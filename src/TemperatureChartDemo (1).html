@@ -1,0 +1,953 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>DCSoft.WASM_体温单demo</title>
+    <!-- <link href="https://cdn.jsdelivr.net/npm/element-ui@2.15.14/lib/theme-chalk/index.min.css" rel="stylesheet"> -->
+    <link rel="icon" href="http://117.89.85.111:8086/img/DC-Logo.png">
+    <link rel="stylesheet" href="http://117.89.85.111:8086/css/elementui.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            border-radius: 10px;
+            opacity: 0.2;
+            background: #e6e6e6;
+        }
+
+        html,
+        body,
+        .temperature-chart-container {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            overflow: hidden;
+            background: #ddf1ec;
+            font-size: 14px;
+        }
+
+
+
+        .temperature-chart-container {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .temperature-chart-header,
+        .temperature-chart-footer {
+            width: 100%;
+            overflow: hidden;
+            padding: 0 20px;
+            box-shadow: 0 1px 10px #ccc;
+        }
+
+        .temperature-chart-body {
+            flex: 1;
+            overflow: hidden;
+            display: flex;
+
+        }
+
+        .temperature-chart-body-left {
+            width: 260px;
+            background: linear-gradient(to right, #a6d8cd, #86c9ba7d);
+            height: 100%;
+            overflow-y: auto;
+            padding: 20px 0;
+        }
+
+        .temperature-chart-body-center {
+            flex: 1;
+            height: 100%;
+            overflow-y: auto;
+            background: #fff;
+            border-right: 1px solid #f0f0f0;
+            padding: 40px;
+            box-sizing: border-box;
+        }
+
+        .temperature-chart-body-right {
+            flex: 1;
+            background: #ffffff;
+            height: 100%;
+            padding: 0;
+            overflow: auto;
+        }
+
+        .user-list-box {
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            padding: 0 20px;
+        }
+
+        .icon-svg {
+            width: 30px;
+            height: 30px;
+            /* fill: #fff; */
+        }
+
+        .user-list-item {
+            width: 100%;
+            text-align: center;
+            cursor: pointer;
+            vertical-align: middle;
+            margin-bottom: 20px;
+            padding: 10px;
+            border-radius: 6px;
+            color: #fff;
+            display: flex;
+            align-items: center;
+            font-size: 16px;
+        }
+
+        .user-list-item-icon {
+            width: 35px;
+            height: 35px;
+            background: #fff;
+            border-radius: 50%;
+            padding: 7px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 10px;
+        }
+
+        .user-list-item.user-list-item-active,
+        .user-list-item:hover {
+            background: #FFFFFF;
+            color: #79c4b3;
+        }
+
+        .icon-svg {
+            fill: #a6d8cd;
+            width: 100%;
+        }
+
+        .user-list-item-active .user-list-item-icon,
+        .user-list-item:hover .user-list-item-icon {
+            background: #a6d8cd;
+        }
+
+        .user-list-item-active .user-list-item-icon .icon-svg,
+        .user-list-item:hover .user-list-item-icon .icon-svg {
+            fill: #fff;
+        }
+
+        .current-user-message-box {
+            width: 100%;
+            height: auto;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            padding: 16px 20px;
+            margin-top: 20px;
+            align-items: flex-end;
+            box-shadow: 0 0 8px 0 rgba(232, 237, 250, .6), 0 2px 4px 0 rgba(232, 237, 250, .5);
+        }
+
+        .current-user-message-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 25px;
+            background: #a6d8cd;
+            padding: 10px;
+        }
+
+        .icon-svg-current-user {
+            width: 30px;
+            height: 30px;
+            fill: #fff;
+            text-align: center;
+        }
+
+        .current-user-message-item {
+            /* margin-left: 42px; */
+            color: #727171;
+        }
+
+        .current-user-message-item.current-user-message-name {
+            display: flex;
+        }
+
+        .current-user-message-name-title {
+            color: #1d8b98;
+            font-size: 22px;
+        }
+
+        .current-user-message-name-age,
+        .current-user-message-temperature-value {
+            color: #606266;
+            margin-top: 2px;
+        }
+
+        .current-user-message-temperature-title {
+            color: #909399;
+        }
+
+        .current-user-message-opration-box {
+            box-shadow: 0 0 8px 0 rgba(232, 237, 250, .6), 0 2px 4px 0 rgba(232, 237, 250, .5);
+            margin-top: 20px;
+            padding: 20px;
+        }
+
+        .current-user-message-opration {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px;
+            align-items: center;
+        }
+
+        .el-button:hover,
+        .el-button:active,
+        .el-button:focus {
+            background-color: #ddf1ec;
+            color: #1d8b98;
+            border-color: #1d8b98;
+        }
+
+        .save-button,
+        .el-button--primary {
+            background-color: #1d8b98;
+            color: #fff;
+            border-color: #1d8b98;
+        }
+
+        .el-date-table td.current:not(.disabled) span {
+            background-color: #1d8b98;
+            color: #fff;
+            border-color: #1d8b98;
+        }
+
+        .el-date-table td.available:hover,
+        .el-picker-panel__shortcut:hover,
+        .el-date-picker__header-label.active,
+        .el-date-picker__header-label:hover,
+        .el-picker-panel__icon-btn:hover,
+        .el-date-table td.today span {
+            color: #1d8b98;
+        }
+
+        .el-button.save-button:hover {
+            opacity: 0.8;
+        }
+
+        .current-user-message-table,
+        .current-user-message-footerHeader {
+            width: 100%;
+            padding: 20px;
+            padding-top: 0;
+        }
+
+        .current-user-message-footerHeader-item {
+            width: 100%;
+            height: 40px;
+            display: flex;
+            margin-top: -1px;
+        }
+
+        .current-user-message-footerHeader-xueya-value {
+            display: flex;
+            flex: 1;
+            padding: 1px;
+            border: 1px solid #dcdfe6;
+        }
+
+        .current-user-message-footerHeader-xueya-value-input2,
+        .current-user-message-footerHeader-xueya-value-input1 {
+            flex: 1;
+        }
+
+        .current-user-message-footerHeader-xueya-value .el-input__inner {
+            width: 100%;
+            height: 100%;
+            border-radius: 0;
+        }
+
+        .current-user-message-footerHeader-xueya-value-input2 .el-input__inner {
+            margin-left: -1px;
+        }
+
+        .current-user-message-footerHeader-xueya-value-input1 .el-input__inner:focus {
+            border-right: 2px solid #1d8b98;
+        }
+
+        .current-user-message-footerHeader-item-title {
+            width: 40%;
+            height: 100%;
+            background: #fafafa;
+            border: 1px solid #dcdfe6;
+            line-height: 38px;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+            padding: 0 10px;
+            border-right: none;
+        }
+
+        .current-user-message-footerHeader-item-value-input {
+            width: 100%;
+            height: 100%;
+        }
+
+        .current-user-message-footerHeader-item-value {
+            flex: 1;
+            padding: 1px;
+            border: 1px solid #dcdfe6;
+        }
+
+
+        .current-user-message-footerHeader-item-value-input input {
+            border-radius: 0 !important;
+            width: 100%;
+            height: 100% !important;
+            border: 1px solid transparent;
+        }
+
+        .el-input__inner:focus {
+            border: 1px solid #1d8b98;
+        }
+
+        svg[dctype="page"] {
+            border-radius: 0 !important;
+            border: none !important;
+            background-color: transparent !important;
+        }
+
+        text[dctype="typesign"] {
+            fill: #C0C4CC !important;
+            font-size: 14px !important;
+        }
+
+        .current-user-message-table-reset {
+            color: #409EFF;
+            cursor: pointer;
+
+        }
+
+        .current-user-message-table-reset:hover {
+            color: #66b1ff;
+        }
+
+        .current-user-message-opration-right-warning {
+            padding: 8px 16px;
+            background-color: #fff6f7;
+            border-radius: 4px;
+            border-left: 5px solid #fe6c6f;
+            margin: 0 20px;
+            color: #fe6c6f;
+            display: flex;
+            margin-top: 10px;
+        }
+
+        .current-user-message-opration-top-menu {
+            display: flex;
+            width: 100%;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .current-user-message-opration-top-menu>div {
+            margin-left: 20px;
+        }
+
+        .current-user-message-opration-top-menu>div>i {
+            font-size: 20px;
+            color: #606266;
+            cursor: pointer;
+        }
+
+        .current-user-message-opration-top-menu>div>i:hover {
+            color: #66b1ff;
+        }
+    </style>
+</head>
+
+<body>
+    <div id="TemperatureChart" class="temperature-chart-container">
+        <div class="temperature-chart-header">
+            <img src="https://www.dcwriter.cn/static/images/logo2.png" style="width: 277px;" alt="">
+        </div>
+        <div class="temperature-chart-body">
+            <div class="temperature-chart-body-left">
+                <div class="user-list-box">
+                    <div v-for="(user, index) in userList" :key="index"
+                        :class="{'user-list-item': true, 'user-list-item-active': currentUserwardAdmissionNumber === user.wardAdmissionNumber}"
+                        @click="setCurrentUserwardAdmissionNumber(user)">
+                        <div class="user-list-item-icon">
+                            <svg v-if="user.sex === '女'" xmlns="http://www.w3.org/2000/svg" class="icon-svg"
+                                viewBox="0 0 1025 1024" version="1.1">
+                                <path
+                                    d="M613.312 626.496v-11.2h151.296V318.08c0-124.736-113.152-225.856-252.608-225.856S259.392 193.344 259.392 318.08v297.216h151.36v11.072h-0.256L115.648 820.16v107.136H908.48v-105.92l-295.168-194.88z m7.68 186.752c-72.192 69.824-109.504-36.416-109.504-36.416s-37.312 106.24-109.568 36.416c0 0-31.744-20.544-35.136-158.208l144.704 121.728L656.192 655.04c-3.392 137.6-35.2 158.208-35.2 158.208z" />
+                            </svg>
+                            <svg v-else xmlns="http://www.w3.org/2000/svg" class="icon-svg" viewBox="0 0 1024 1024"
+                                version="1.1">
+                                <path
+                                    d="M826.034315 767.732217c-189.434951-16.933994-200.724281-103.184473-200.724282-103.184473V578.071479c110.635431-43.125239 144.503419-208.175239 144.50342-208.175239 0-65.703899-31.83591-67.735978-31.83591-67.735977V195.588991C745.202714 17.443369 638.405656 58.762316 637.050936 58.762316S576.765916 11.798704 576.765916 11.798704c-41.318946-31.83591-133.21409 10.837756-133.21409 10.837757h-3.838372c-104.087619 2.709439-131.18201 78.573734-131.18201 78.573734l1.806292 196.885909c-54.188782 0-46.963611 76.993228-46.963611 76.993228 0 84.444186 146.309712 200.498494 146.309712 200.498495 9.25725 110.635431-48.769904 166.856292-48.769904 166.856292a946.723184 946.723184 0 0 0-211.787824 37.480574l-8.805677 2.935226a227.141312 227.141312 0 0 0-135.471956 139.987687v101.152394h1014.233375v-78.573734C1020.888144 829.14617 826.034315 767.732217 826.034315 767.732217z" />
+                            </svg>
+                        </div>
+                        <div class="user-list-item-message">
+                            <div>{{ user.name }}({{ user.sex }},{{ user.age }}岁)</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="temperature-chart-body-center">
+                <div class="current-user-message-box">
+
+                    <div class="current-user-message-item current-user-message-name">
+                        <div class="current-user-message-icon">
+                            <template>
+                                <svg xmlns="http://www.w3.org/2000/svg" class="icon-svg" viewBox="0 0 1024 1024"
+                                    version="1.1">
+                                    <path
+                                        d="M826.034315 767.732217c-189.434951-16.933994-200.724281-103.184473-200.724282-103.184473V578.071479c110.635431-43.125239 144.503419-208.175239 144.50342-208.175239 0-65.703899-31.83591-67.735978-31.83591-67.735977V195.588991C745.202714 17.443369 638.405656 58.762316 637.050936 58.762316S576.765916 11.798704 576.765916 11.798704c-41.318946-31.83591-133.21409 10.837756-133.21409 10.837757h-3.838372c-104.087619 2.709439-131.18201 78.573734-131.18201 78.573734l1.806292 196.885909c-54.188782 0-46.963611 76.993228-46.963611 76.993228 0 84.444186 146.309712 200.498494 146.309712 200.498495 9.25725 110.635431-48.769904 166.856292-48.769904 166.856292a946.723184 946.723184 0 0 0-211.787824 37.480574l-8.805677 2.935226a227.141312 227.141312 0 0 0-135.471956 139.987687v101.152394h1014.233375v-78.573734C1020.888144 829.14617 826.034315 767.732217 826.034315 767.732217z" />
+                                </svg>
+                            </template>
+                        </div>
+                    </div>
+                    <template v-for="(item,index) in HeaderLabelProperties">
+                        <div class="current-user-message-item current-user-message-temperature">
+                            <div class="current-user-message-temperature-title">{{item.Title}}</div>
+                            <div class="current-user-message-temperature-value">{{item.Value}}</div>
+                        </div>
+                    </template>
+                </div>
+                <div class="current-user-message-opration-box">
+                    <div class="current-user-message-opration" style="padding: 5px 20px;box-sizing:border-box;">
+                        <div class="current-user-message-opration-top-menu">
+                            <div @click="ShowDesignerDialog()" title="打开设计器">
+                                <i class="el-icon-edit-outline"></i>
+                            </div>
+                            <div @click="openFile()" title="打开本地XML文件"><i class="el-icon-folder-opened"></i>
+                            </div>
+                            <div @click="downloadFile()" title="下载到本地"><i class="el-icon-download"></i>
+                            </div>
+                            <!-- <div @click="TemperatureFileNew()" title="创建空白体温单"><i class="el-icon-document-add
+"></i>
+                            </div> -->
+                            <div @click="PrintTemperatureDocument()" title="打印"><i class="el-icon-printer
+                            "></i>
+                            </div>
+
+                        </div>
+
+                    </div>
+                    <div v-if="newCurrentDate === null" class="current-user-message-opration-right-warning">
+                        <span>
+                            <i style="font-size:20px;color: #F56C6C;margin-right: 4px;" class="el-icon-warning"></i>
+                        </span>
+                        <span>请先选择测量日期，再进行测量数据录入。</span>
+                    </div>
+
+                    <div class="current-user-message-opration" style="padding: 5px 20px;box-sizing: border-box;">
+                        <div class="current-user-message-opration-left">
+                            <el-button size="small" @click="saveYAxisInfos()" class="save-button">保存</el-button>
+                            <el-button size="small" @click="resetYAxisInfo()">重置</el-button>
+                        </div>
+                        <div class="current-user-message-opration-right">
+                            <el-date-picker size="small" v-model="newCurrentDate" type="date" placeholder="选择测量日期"
+                                :picker-options="pickerOptions" format="yyyy年MM月dd日" value-format="yyyy-MM-dd"
+                                @change="changeCurrentDate">
+                            </el-date-picker>
+                        </div>
+                    </div>
+
+                    <div class="current-user-message-table">
+                        <el-table v-if="YAxisInfoList.length > 0" :data="YAxisInfoList" :border="true"
+                            style="width: 100%">
+                            <el-table-column v-if="YAxisInfoList.length > 0" prop="dc_dateTime_222" label="时间"
+                                width="60">
+                                <template slot-scope="scope">
+                                    <span>
+                                        {{ scope.row.dc_dateTime_222+":00" }}
+                                    </span>
+                                </template>
+                            </el-table-column>
+                            <template v-for="(item,index) in YAxisInfos">
+                                <el-table-column v-if="item.Style!=='Text'" :prop="item.Name" :label="item.Title">
+                                    <template slot-scope="scope">
+                                        <div>
+                                            <el-input :disabled="!newCurrentDate" v-model="scope.row[item.Name]"
+                                                size="mini" :placeholder="'请输入'+item.Title"></el-input>
+                                        </div>
+                                    </template>
+                                </el-table-column>
+                            </template>
+
+
+                            <el-table-column v-if="YAxisInfos.length > 0" label="操作">
+                                <template slot-scope="scope">
+                                    <span class="current-user-message-table-reset"
+                                        @click="resetYAxisInfo(scope.$index)">重置</span>
+                                </template>
+                            </el-table-column>
+                        </el-table>
+                    </div>
+                    <div class="current-user-message-footerHeader">
+                        <div v-for="(item,index) in footerFormList" :key="index"
+                            class="current-user-message-footerHeader-item">
+                            <div class="current-user-message-footerHeader-item-title">
+                                {{item.Title}}
+                            </div>
+                            <template v-if="item.Name === 'xueya'">
+                                <div class="current-user-message-footerHeader-xueya-value">
+                                    <el-input :disabled="!newCurrentDate" size="mini"
+                                        class="current-user-message-footerHeader-xueya-value-input1"
+                                        v-model="footerObject.xueya.xueya1.Value" :placeholder="'请输入血压'"></el-input>
+                                    <el-input :disabled="!newCurrentDate" size="mini"
+                                        class="current-user-message-footerHeader-xueya-value-input2"
+                                        v-model="footerObject.xueya.xueya2.Value" :placeholder="'请输入血压'"></el-input>
+                                </div>
+                            </template>
+                            <template v-else>
+                                <div class="current-user-message-footerHeader-item-value">
+                                    <el-input :disabled="!newCurrentDate" :id="item.Name" size="mini"
+                                        class="current-user-message-footerHeader-item-value-input"
+                                        v-model="item['Value']" :placeholder="'请输入'+item.Title"></el-input>
+                                </div>
+                            </template>
+
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="temperature-chart-body-right">
+                <div id="myWriterControl" dctype="DCTemperatureControlForWASM"
+                    style="background: #fff;width: 100%;height: 100%;">
+                </div>
+            </div>
+        </div>
+        <div class="temperature-chart-footer"></div>
+    </div>
+    <base href="/" target="_blank">
+    <script src="
+http://117.89.85.111:8086/js/vue.js"></script>
+    <script src="http://117.89.85.111:8086/js/elementui.js"></script>
+    <script src="http://117.89.85.111:8085/ServicePage.aspx?wasmres=dcwriter5.js"></script>
+    <script>
+        new Vue({
+            el: '#TemperatureChart',
+            data() {
+                return {
+                    oldYAxisInfoList: '',//用于判断页面是否修改的旧数据
+                    YAxisInfoList: [],//y轴数据列表
+                    footerFormList: [],
+                    YAxisInfos: null,
+                    HeaderLabelProperties: [],
+                    footerObject: {
+                        "xueya": {
+                            "xueya1": {
+                                "Value": "",
+                                "Time": this.newCurrentDate + " 01:00:00"
+                            },
+                            "xueya2": {
+                                "Value": "",
+                                "Time": this.newCurrentDate + " 13:00:00"
+                            }
+                        }
+                    },
+                    currentDate: null,
+                    newCurrentDate: null,
+                    currentUserwardAdmissionNumber: "123456",
+                    pickerOptions: {
+                        disabledDate(time) {
+                            return time.getTime() > Date.now();
+                        },
+                        shortcuts: [{
+                            text: '今天',
+                            onClick(picker) {
+                                picker.$emit('pick', new Date());
+                            }
+                        }, {
+                            text: '昨天',
+                            onClick(picker) {
+                                const date = new Date();
+                                date.setTime(date.getTime() - 3600 * 1000 * 24);
+                                picker.$emit('pick', date);
+                            }
+                        }, {
+                            text: '一周前',
+                            onClick(picker) {
+                                const date = new Date();
+                                date.setTime(date.getTime() - 3600 * 1000 * 24 * 7);
+                                picker.$emit('pick', date);
+                            }
+                        }]
+                    },
+
+                    userList: [
+                        { name: '杨某某', sex: '男', age: 59, ward: '一病区', wardAdmissionNumber: '123456', wardAdmissionDate: '2022-01-11' },
+                        { name: '李小红', sex: '女', age: 30, ward: '二病区', wardAdmissionNumber: '654321', wardAdmissionDate: '2022-01-10' },
+                        { name: '王大力', sex: '男', age: 45, ward: '三病区', wardAdmissionNumber: '987654', wardAdmissionDate: '2022-01-02' },
+                        { name: '刘芳芳', sex: '女', age: 22, ward: '四病区', wardAdmissionNumber: '135792', wardAdmissionDate: '2022-01-03' },
+                        { name: '赵阳阳', sex: '男', age: 28, ward: '五病区', wardAdmissionNumber: '246810', wardAdmissionDate: '2022-01-04' },
+                        { name: '陈小明', sex: '男', age: 35, ward: '六病区', wardAdmissionNumber: '369258', wardAdmissionDate: '2022-01-05' },
+                        { name: '杨婷婷', sex: '女', age: 27, ward: '七病区', wardAdmissionNumber: '159357', wardAdmissionDate: '2022-01-06' },
+                        { name: '孙建国', sex: '男', age: 50, ward: '八病区', wardAdmissionNumber: '753159', wardAdmissionDate: '2022-01-07' },
+                        { name: '周丽丽', sex: '女', age: 33, ward: '九病区', wardAdmissionNumber: '852963', wardAdmissionDate: '2022-01-08' },
+                        { name: '吴刚才', sex: '男', age: 40, ward: '十病区', wardAdmissionNumber: '456789', wardAdmissionDate: '2022-01-09' },
+                        { name: '朱莉莉', sex: '女', age: 29, ward: '一病区', wardAdmissionNumber: '987123', wardAdmissionDate: '2022-01-10' },
+                    ],
+                };
+            },
+            watch: {
+                currentUserwardAdmissionNumber(newVal, oldVal) {
+                    if (newVal !== oldVal) {
+                        console.log(newVal, '==========当前用户发生改变');
+                    }
+                }
+            },
+            created() { },
+            mounted() {
+                // 静态JS文件加载完成后创建编辑器实例
+                var ctl = document.getElementById("myWriterControl");
+                ctl.EventTemperatureControlInit = this.EventTemperatureControlInit;
+                ctl.EventBackgroundLineClick = function () {
+                    console.log('11111111111111点击背景线11111111111111111111');
+                };
+                CreateTemperatureControlForWASM(ctl);
+                ctl.EventDesignerControlConfirmAfter = this.EventDesignerControlConfirmAfter;
+            },
+            methods: {
+                openFile() {
+                    var ctl = document.getElementById("myWriterControl");
+                    ctl.LoadTemperatureDocumentFromFile();
+                },
+                downloadFile() {
+                    var ctl = document.getElementById("myWriterControl");
+                    ctl.SaveTemperatureDocumentToFile();
+                },
+                TemperatureFileNew() {
+                    var ctl = document.getElementById("myWriterControl");
+                    ctl.TemperatureFileNew();
+                },
+                PrintTemperatureDocument() {
+                    var ctl = document.getElementById("myWriterControl");
+                    ctl.PrintTemperatureDocument({
+                        //PrintMode: "OddPage", //EvenPage  OddPage
+                        //SpecifyPageIndexs: "1,3,4-6"
+                        //FromPage: 2,
+                        ToPage: 3,
+                    });
+                },
+                inputValue(e, item) {
+                    console.log(item, '===============item');
+                },
+                ShowDesignerDialog() {
+                    var ctl = document.getElementById("myWriterControl");
+                    var SaveTemperatureDocumentToString = ctl.SaveTemperatureDocumentToString();//获取设计的xml文档
+                    ctl.ShowDesignerDialog(SaveTemperatureDocumentToString);
+                },
+                saveYAxisInfos() {
+                    //先保证选择了时间
+                    if (!this.newCurrentDate) {
+                        return;
+                    }
+                    var yaxisinfos = {};
+                    var that = this;
+                    var ctl = document.getElementById("myWriterControl");
+                    this.YAxisInfoList.filter(item => {
+                        Object.keys(item).filter(key => {
+                            if (key !== "dc_dateTime_222") {
+                                var itemInfo = {
+                                    Value: item[key],
+                                    Time: "" + that.newCurrentDate + " " + item.dc_dateTime_222 + ":00:00"
+                                };
+                                yaxisinfos?.[key]?.length ? yaxisinfos[key].push(itemInfo) : yaxisinfos[key] = [itemInfo];
+                            }
+
+                        });
+                    });
+
+
+                    that.footerFormList.map(item => {
+                        if (item.Name !== 'xueya' && item.Name !== 'huxi') {
+                            yaxisinfos[item.Name] = {
+                                Value: item.Value,
+                                Time: that.newCurrentDate + " 08:00:00"
+                            };
+                        }
+                    });
+
+                    //血压
+                    yaxisinfos['xueya'] = [{ ...that.footerObject.xueya.xueya1 }, { ...that.footerObject.xueya.xueya2 }];
+
+                    console.log(yaxisinfos, '================保存的数据');
+
+                    var yaxisinfosValues = Object.keys(yaxisinfos) || [];
+                    if (yaxisinfosValues && yaxisinfosValues.length) {
+                        yaxisinfosValues.map(key => {
+                            if (key === "huxi" || key === "xueya") {
+                                yaxisinfos?.[key]?.length && yaxisinfos[key].map(file => {
+                                    file.Text = file.Value;
+                                    delete file.Value;
+                                });
+                                console.log(key, yaxisinfos[key], '=================huxi-xueya');
+                                ctl.SetSpecialItemsValue(key, yaxisinfos[key]);
+                            } else {
+                                var result = ctl.SetYAxisInfosValue(key, yaxisinfos[key]);
+                                if (result !== true) {
+                                    this.$message({
+                                        message: key + '保存失败,请检查',
+                                        type: 'error'
+                                    });
+                                }
+                            }
+
+                        });
+                    }
+
+                    //数据保留，用于对比修改内容
+                    this.oldYAxisInfoList = JSON.stringify(this.YAxisInfoList) + JSON.stringify(this.footerFormList) + JSON.stringify(this.footerObject);
+
+                    this.$message({
+                        message: '保存成功',
+                        type: 'success'
+                    });
+                },
+                resetYAxisInfo(index = null) {
+                    //先保证选择了时间
+                    if (!this.newCurrentDate) {
+                        return;
+                    }
+                    if (index === null) {
+                        //把当前日期下所有数据全部置空
+                        this.YAxisInfoList.filter(item => {
+                            Object.keys(item).filter(key => {
+                                if (key !== "dc_dateTime_222") {
+                                    item[key] = "";
+                                }
+                            });
+                        });
+                        //页脚数据置空
+                        this.footerFormList.filter(item => item['Value'] = "");
+                        //血压值置空
+                        Object.assign(this.footerObject['xueya'], { ...this.$options.data().footerObject['xueya'] });
+                        //数据保留，用于对比修改内容
+                        this.oldYAxisInfoList = JSON.stringify(this.YAxisInfoList) + JSON.stringify(this.footerFormList) + JSON.stringify(this.footerObject);
+                    } else {
+                        //当前点击行的数据全部置空
+                        Object.keys(this.YAxisInfoList[index]).filter(key => {
+                            if (key !== "dc_dateTime_222") {
+                                this.YAxisInfoList[index][key] = "";
+                            }
+                        });
+                    }
+                },
+                changeCurrentDate() {
+                    var that = this;
+
+                    if (that.currentDate !== null && (that.oldYAxisInfoList !== (JSON.stringify(this.YAxisInfoList) + JSON.stringify(this.footerFormList) + JSON.stringify(this.footerObject)))) {
+                        that.$confirm(`日期为${that.currentDate}的数据将被清除，是否确认？`, '提示', {
+                            confirmButtonText: '确定',
+                            cancelButtonText: '取消',
+                            type: 'warning',
+                            center: true
+                        }).then(() => {
+                            that.currentDate = that.newCurrentDate;
+                            that.changeDateFormatYAxisDatas(that.currentDate);
+                        }).catch(() => {
+                            that.newCurrentDate = that.currentDate;
+                        });
+                    } else {
+                        that.currentDate = that.newCurrentDate;
+                        that.changeDateFormatYAxisDatas(that.currentDate);
+                    }
+
+                },
+                // dataTime:下拉选择时间时的日期
+                changeDateFormatYAxisDatas(dataTime = null) {
+                    var rootElement = document.getElementById("myWriterControl");
+                    let that = this;
+
+                    //部分数据需要重置
+                    ['footerFormList', 'oldYAxisInfoList', 'YAxisInfoList', 'YAxisInfos'].map(item => {
+                        this[item] = that.$options.data()[item];
+                    });
+
+                    //页脚的表单数据
+                    that.footerFormList = deepCopy(rootElement.GetSpecialItemsProperties());//页脚数据
+                    var footerValueList = deepCopy(rootElement.GetSpecialItemsValue());//页脚数据值
+                    var xueyaFlag = false;//用于判断血压是否需要置空
+
+                    that.footerFormList.map((file, index) => {
+                        //删除呼吸，不在页脚内容中展示
+                        if (file.Name === 'huxi') {
+                            that.footerFormList.splice(index, 1);
+                        }
+                        //页脚数据值复显
+                        footerValueList?.length && footerValueList.map(item => {
+                            item?.Datas.map(data => {
+                                if (data.Time) {
+                                    if (item.Name === 'xueya') {
+                                        //单独对血压值处理
+                                        var time1 = new Date(data.Time).getTime();
+                                        var time2 = new Date(dataTime + " 01:00:00").getTime();
+                                        var time3 = new Date(dataTime + " 13:00:00").getTime();
+                                        if (time1 === time2) {
+                                            xueyaFlag = true;
+                                            that.footerObject['xueya']['xueya1'] = data;
+                                        } else if (time1 === time3) {
+                                            xueyaFlag = true;
+                                            that.footerObject['xueya']['xueya2'] = data;
+                                        }
+                                    } else {
+                                        if (file.Name === item.Name) {
+                                            //其他页脚属性值，默认都是八点
+                                            var time1 = new Date(data.Time).getTime();
+                                            var time2 = new Date(dataTime + " 08:00:00").getTime();
+                                            if (time1 === time2) {
+                                                file['Value'] = data.Value;
+                                            }
+                                        }
+                                    }
+                                }
+                            });
+                        });
+                    });
+                    //是否需要重置血压数据
+                    if (!xueyaFlag) {
+                        Object.assign(that.footerObject['xueya'], { ...this.$options.data().footerObject['xueya'] });
+                    }
+
+                    that.YAxisInfos = deepCopy(rootElement.GetYAxisInfosProperties());;//y轴数据
+                    that.YAxisInfos.push({
+                        "Title": "呼吸",
+                        "Name": "huxi",
+                        "Style": "Value",
+                    });
+
+                    let Values = deepCopy([...rootElement.GetYAxisInfosValue(), ...rootElement.GetSpecialItemsValue()]);//y轴数据值
+                    var YAxisInfoItem = {};
+                    var newYAxisDatas = [];
+
+
+
+                    //非空文档时，初始化Y轴数据
+                    if (Values?.length) {
+                        //如果Valus里面有值，则查找每一个y轴数据,并且合并数据。目的是为了获取到数据最早的测量时间
+                        that.YAxisInfos.map(item => {
+                            newYAxisDatas = [...newYAxisDatas, ...Values.find(V => V.Name === item.Name)?.Datas || []];
+                        });
+                        //找到y轴上最早的测量时间
+                        var minTime = newYAxisDatas.sort((a, b) => new Date(a.Time).getTime() - new Date(b.Time).getTime())?.[0]?.Time || "";
+                        //设置最早日期为默认日期
+                        this.newCurrentDate = this.currentDate = dataTime ? dataTime : minTime.split(' ')?.[0] || "";
+                    }
+                    //初始化空值
+                    that.YAxisInfos.map(item => (item.Style !== "Text") && (YAxisInfoItem[item.Name] = ''));
+                    //暂时先写死，每天六个时间点 "2,6,10,14,18,22" "1,5,9,13,17,21"
+                    "2,6,10,14,18,22".split(',').filter(item => {
+                        if (Values?.length) {
+                            var currentTimeStr = this.newCurrentDate + ' ' + (item < 10 ? '0' + item : item) + ':00:00';
+                            Values.filter(V => {
+                                // 根据每一个时间节点获取值
+                                if (Object.keys(YAxisInfoItem).indexOf(V.Name) !== -1) {
+                                    YAxisInfoItem[V.Name] = V.Datas.find(VData => new Date(VData.Time).getTime() === new Date(currentTimeStr).getTime())?.Value || null;
+                                    //做小数位保留
+                                    YAxisInfoItem[V.Name] = (typeof YAxisInfoItem[V.Name] === 'number') ? YAxisInfoItem[V.Name].toFixed(1) : YAxisInfoItem[V.Name];
+                                }
+                            });
+                        }
+                        //将当前日期数据给页面表格，dc_dateTime_222是时间，对接口没有实际意义，仅用于页面显示
+                        that.YAxisInfoList.push({
+                            ...YAxisInfoItem,
+                            dc_dateTime_222: (item < 10 ? '0' + item : item)
+                        });
+                    });
+
+                    console.log(that.YAxisInfoList, '=================Y轴数据');
+
+                    //数据保留，用于对比修改内容
+                    that.oldYAxisInfoList = JSON.stringify(that.YAxisInfoList) + JSON.stringify(that.footerFormList) + JSON.stringify(that.footerObject);
+                },
+                EventTemperatureControlInit(rootElement) {
+                    console.log("编辑器加载完成事件：EventTemperatureControlInit");
+
+                    var loadResult = rootElement.LoadTemperatureDocumentFromString(xml);
+                    if (!loadResult) { return; }//文档加载失败时不获取数据
+                    // //病号信息获取
+                    this.HeaderLabelProperties = deepCopy(rootElement.GetHeaderLabelProperties());
+                    console.log(this.HeaderLabelProperties, '===========headerLabel');
+
+                    this.changeDateFormatYAxisDatas();//数据初始化
+                },
+                EventDesignerControlConfirmAfter() {
+                    var rootElement = document.getElementById("myWriterControl");
+                    // this.EventTemperatureControlInit(rootElement)
+                    // console.log("确认关闭设计器后");
+                    this.HeaderLabelProperties = deepCopy(rootElement.GetHeaderLabelProperties());
+                    this.changeDateFormatYAxisDatas();//数据初始化
+
+                },
+                setCurrentUserwardAdmissionNumber(user) {
+                    var rootElement = document.getElementById("myWriterControl");
+                    var loadResult = rootElement.LoadTemperatureDocumentFromString(xml);
+                    if (!loadResult) { return; }//文档加载失败时不获取数据
+                    this.changeDateFormatYAxisDatas(null);
+
+                    rootElement.DesignerMode(true);
+                    this.HeaderLabelProperties.map(item => {
+                        if (item.Title === '姓名') {
+                            item.Value = user.name;
+                        } else if (item.Title === '性别') {
+                            item.Value = user.sex;
+                        } else if (item.Title === '年龄') {
+                            item.Value = user.age;
+                        } else if (item.Title === "科别") {
+                            item.Value = user.ward;
+                        }
+                        rootElement.SetHeaderLabelProperties(item.UID, item);
+                    });
+                    rootElement.DesignerMode(false);
+                    this.HeaderLabelProperties = deepCopy(rootElement.GetHeaderLabelProperties());
+                    console.log(this.HeaderLabelProperties, '===========headerLabel');
+
+                    this.currentUserwardAdmissionNumber = user.wardAdmissionNumber;
+                }
+            },
+        });
+        //深拷贝
+        var deepCopy = function (obj) {
+            if (typeof obj !== 'object' || obj === null) {
+                return obj;
+            }
+            let copy = Array.isArray(obj) ? [] : {};
+
+            for (let key in obj) {
+                if (obj.hasOwnProperty(key)) {
+                    copy[key] = deepCopy(obj[key]);
+                }
+            }
+
+            return copy;
+        };
+
+    </script>
+    <script>
+
+        var xml = '<?xml version="1.0" encoding="utf-16"?>\n<TemperatureDocument xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">\n  <Config Version="1.0">\n    <DataGridTopPadding>0.1</DataGridTopPadding>\n    <DataGridBottomPadding>0.1</DataGridBottomPadding>\n    <Labels />\n    <PageIndexText>第[%pageindex%]周</PageIndexText>\n    <PageSettings />\n    <GridYSplitInfo />\n    <Zones />\n    <Ticks>\n      <Tick Value="2" Text="2" ColorValue="#FF0000" />\n      <Tick Value="6" Text="6" ColorValue="#FF0000" />\n      <Tick Value="10" Text="10" />\n      <Tick Value="14" Text="14" />\n      <Tick Value="18" Text="18" />\n      <Tick Value="22" Text="22" ColorValue="#FF0000" />\n    </Ticks>\n    <FontName>宋体</FontName>\n    <Title>北京某某医院</Title>\n    <HeaderLabels>\n      <Label Title="姓名" Value="杨某某" SeperatorChar="58" />\n      <Label Title="性别" Value="男" SeperatorChar="58" />\n      <Label Title="年龄" Value="59" SeperatorChar="58" />\n      <Label Title="入院日期" Value="2014-06-25" SeperatorChar="58" />\n      <Label Title="科别" Value="一病区" SeperatorChar="58" />\n      <Label Title="床号" Value="101-2" SeperatorChar="58" />\n      <Label Title="病案号" Value="2006062101791" SeperatorChar="58" />\n    </HeaderLabels>\n    <HeaderLines>\n      <Line Title="日期" FontSize="0" FontBold="false" />\n      <Line Title="住院日期" FontSize="0" FontBold="false" StartDateKeyword="入院" ValueType="GlobalDayIndex" />\n      <Line Title="手术日期" FontSize="0" FontBold="false" StartDateKeyword="手术" ValueType="DayIndex" />\n      <Line Title="时间" FontSize="0" FontBold="false" ValueType="HourTick" />\n    </HeaderLines>\n    <FooterLines>\n      <Line Name="huxi" Title="呼吸 次/分" FontSize="0" FontBold="false" SpecifyHeight="100" UpAndDownTextType="ShowByTick" ValueType="TickText" />\n      <Line Name="xueya" Title="血压" FontSize="0" FontBold="false" TickStep="3" ValueType="TickText" />\n      <Line Name="ruliang" Title="入量 ml" FontSize="0" FontBold="false" TickStep="6" ValueType="TickText" />\n      <Line Name="chuliang" Title="出量 ml" FontSize="0" FontBold="false" TickStep="6" ValueType="TickText" />\n      <Line Name="xiaobian" Title="小便 次/日" FontSize="0" FontBold="false" TickStep="6" ValueType="TickText" />\n      <Line Name="dabian" Title="大便 次/日" FontSize="0" FontBold="false" TickStep="6" ValueType="TickText" />\n      <Line Name="guoming" Title="药物过敏" FontSize="0" FontBold="false" TickStep="6" ValueType="TickText" />\n      <Line Name="tizhong" Title="体重 kg" FontSize="0" FontBold="false" TickStep="6" ValueType="TickText" />\n      <Line Name="shengao" Title="身高 cm" FontSize="0" FontBold="false" TickStep="6" ValueType="TickText" />\n    </FooterLines>\n    <YAxisInfos>\n      <YAxis Name="tiwen" FontSize="0" FontBold="false" Title="体温" AlertLineColorValue="#FF0000" MaxValue="42" MinValue="34" ColorValueForPointValue="#000000" ColorValueForDownValue="#FF0000" ColorValueForUpValue="#FF0000" SymbolStyle="Cross" SymbolColorValue="#0000FF">\n        <AbNormalRangeSettings>\n          <NormalRangeBackColor />\n          <OutofNormalRangeBackColor />\n        </AbNormalRangeSettings>\n      </YAxis>\n      <YAxis Name="maibo" FontSize="0" FontBold="false" Title="脉搏" AlertLineColorValue="#FF0000" MaxValue="180" MinValue="20" ColorValueForPointValue="#000000" ColorValueForDownValue="#FF0000" ColorValueForUpValue="#FF0000">\n        <AbNormalRangeSettings>\n          <NormalRangeBackColor />\n          <OutofNormalRangeBackColor />\n        </AbNormalRangeSettings>\n      </YAxis>\n      <YAxis Name="wenben" FontSize="0" FontBold="false" Style="Text" TitleVisible="false" Title="文本" YSplitNum="7" AlertLineColorValue="#FF0000" ColorValueForPointValue="#000000" ColorValueForDownValue="#FF0000" ColorValueForUpValue="#FF0000">\n        <AbNormalRangeSettings>\n          <NormalRangeBackColor />\n          <OutofNormalRangeBackColor />\n        </AbNormalRangeSettings>\n      </YAxis>\n    </YAxisInfos>\n  </Config>\n  <Parameters />\n  <Datas />\n</TemperatureDocument>';
+
+        var xml2 = '<?xml version="1.0" encoding="utf-16"?>\n<TemperatureDocument xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">\n  <Config Version="1.0">\n    <DataGridTopPadding>0.1</DataGridTopPadding>\n    <DataGridBottomPadding>0.1</DataGridBottomPadding>\n    <Labels>\n      <Label Text="体温单演示" FontName="宋体" FontSize="9" FontBold="false" Left="950" Top="170" Width="300" Height="80" />\n      <Label FontName="宋体" FontSize="9" FontBold="false" Left="200" Width="150" Height="150" />\n    </Labels>\n    <PageIndexText>第[%pageindex%]页</PageIndexText>\n    <PageSettings>\n      <LeftMargin>50</LeftMargin>\n      <TopMargin>50</TopMargin>\n      <RightMargin>50</RightMargin>\n      <BottomMargin>50</BottomMargin>\n    </PageSettings>\n    <FooterDescription>说明：脉搏（●）、体温（口温°，腋温×，肛温○）</FooterDescription>\n    <GridYSplitInfo />\n    <Zones />\n    <Ticks>\n      <Tick Value="2" Text="2" ColorValue="#FF0000" />\n      <Tick Value="6" Text="6" ColorValue="#FF0000" />\n      <Tick Value="10" Text="10" />\n      <Tick Value="14" Text="14" />\n      <Tick Value="18" Text="18" />\n      <Tick Value="22" Text="22" ColorValue="#FF0000" />\n    </Ticks>\n    <FontName>宋体</FontName>\n    <BigVerticalGridLineColorValue>#000000</BigVerticalGridLineColorValue>\n    <GridLineColorValue>#E0E0E0</GridLineColorValue>\n    <Title>南京都昌信息科技有限公司</Title>\n    <SpecifyTitleHeight>300</SpecifyTitleHeight>\n    <HeaderLabels>\n      <Label Title="姓名" ParameterName="name" SeperatorChar="58" />\n      <Label Title="性别" ParameterName="sex" SeperatorChar="58" />\n      <Label Title="病区" ParameterName="section" SeperatorChar="58" />\n      <Label Title="住院号" ParameterName="id" SeperatorChar="58" />\n      <Label Title="住院日期" ParameterName="indate" SeperatorChar="58" />\n    </HeaderLabels>\n    <HeaderLines>\n      <Line Title="日期" FontSize="0" FontBold="false" />\n      <Line Title="住院天数" FontSize="0" FontBold="false" ValueType="GlobalDayIndex" />\n      <Line Title="术后天数" FontSize="0" FontBold="false" StartDateKeyword="手术" ValueType="DayIndex" />\n      <Line Name="wendang" Title="病历文档" FontSize="0" FontBold="false" LayoutType="HorizCascade" TickStep="6" ValueType="Data" />\n      <Line LoopTextList="上午,下午" FontSize="0" FontBold="false" TickStep="3" ValueType="TickText" />\n      <Line Title="时刻" FontSize="0" FontBold="false" ValueType="HourTick" />\n    </HeaderLines>\n    <FooterLines>\n      <Line Name="huxi" Title="呼吸" FontSize="0" FontBold="false" SpecifyHeight="80" ValueType="TickText" />\n      <Line Name="xiaobian" Title="小便" FontSize="0" FontBold="false" TickStep="6" ValueType="TickText" />\n      <Line Name="zhuangtai2" Title="状态" FontSize="0" FontBold="false" LayoutType="Free" ValueType="Data" />\n      <Line Name="huaxueyaopin" Title="化疗药品" FontSize="0" FontBold="false" LayoutType="Free" ValueType="Data" />\n      <Line Name="mazuiyaopin" Title="麻醉药品" FontSize="0" FontBold="false" LayoutType="Free" ValueType="Data" />\n      <Line Name="xiongguan" Title="胸管" FontSize="0" FontBold="false" LayoutType="Free" ValueType="Data" />\n    </FooterLines>\n    <YAxisInfos>\n      <YAxis Name="tiwen" FontSize="0" FontBold="false" AllowOutofRange="true" EnableLanternValue="true" Title="体温" AlertLineColorValue="#FF0000" RedLineValue="37" MaxValue="42" MinValue="34" ColorValueForPointValue="#000000" ColorValueForDownValue="#FF0000" ColorValueForUpValue="#FF0000" SymbolStyle="Cross" BottomTitle="摄氏" SymbolColorValue="#0000FF">\n        <AbNormalRangeSettings>\n          <NormalRangeBackColor />\n          <OutofNormalRangeBackColor />\n        </AbNormalRangeSettings>\n      </YAxis>\n      <YAxis Name="maibo" FontSize="0" FontBold="false" HollowCovertTargetName="tiwen" ShadowName="xinlv" Title="脉搏" AlertLineColorValue="#FF0000" MaxValue="180" MinValue="20" ColorValueForPointValue="#000000" ColorValueForDownValue="#FF0000" ColorValueForUpValue="#FF0000" BottomTitle="次/分" TitleColorValue="#FF0000">\n        <AbNormalRangeSettings>\n          <NormalRangeBackColor />\n          <OutofNormalRangeBackColor />\n        </AbNormalRangeSettings>\n      </YAxis>\n      <YAxis Name="xinlv" FontSize="0" FontBold="false" Title="心率" AlertLineColorValue="#FF0000" MaxValue="180" MinValue="20" ColorValueForPointValue="#000000" ColorValueForDownValue="#FF0000" ColorValueForUpValue="#FF0000">\n        <AbNormalRangeSettings>\n          <NormalRangeBackColor />\n          <OutofNormalRangeBackColor />\n        </AbNormalRangeSettings>\n      </YAxis>\n      <YAxis Name="yanya" FontSize="0" FontBold="false" Title="眼压" AlertLineColorValue="#FF0000" MaxValue="40" ColorValueForPointValue="#000000" ColorValueForDownValue="#FF0000" ColorValueForUpValue="#FF0000" SymbolColorValue="#008000">\n        <AbNormalRangeSettings>\n          <NormalRangeBackColor />\n          <OutofNormalRangeBackColor />\n        </AbNormalRangeSettings>\n      </YAxis>\n      <YAxis Name="shili" FontSize="0" FontBold="false" Title="视力" AlertLineColorValue="#FF0000" MaxValue="5.2" ColorValueForPointValue="#000000" ColorValueForDownValue="#FF0000" ColorValueForUpValue="#FF0000" SymbolStyle="HollowCicle" SymbolColorValue="#0000FF">\n        <AbNormalRangeSettings>\n          <NormalRangeBackColor />\n          <OutofNormalRangeBackColor />\n        </AbNormalRangeSettings>\n      </YAxis>\n      <YAxis Name="wenben" FontSize="0" FontBold="false" Style="Text" Title="文本内容" AlertLineColorValue="#FF0000" ColorValueForPointValue="#000000" ColorValueForDownValue="#FF0000" ColorValueForUpValue="#FF0000">\n        <AbNormalRangeSettings>\n          <NormalRangeBackColor />\n          <OutofNormalRangeBackColor />\n        </AbNormalRangeSettings>\n      </YAxis>\n      <YAxis Name="wenben2" FontSize="0" FontBold="false" Style="Text" Title="文本内容2" AlertLineColorValue="#FF0000" ColorValueForPointValue="#000000" ColorValueForDownValue="#FF0000" ColorValueForUpValue="#FF0000" SymbolColorValue="#000000">\n        <AbNormalRangeSettings>\n          <NormalRangeBackColor />\n          <OutofNormalRangeBackColor />\n        </AbNormalRangeSettings>\n      </YAxis>\n    </YAxisInfos>\n  </Config>\n  <Parameters />\n  <Datas>\n    <Data Name="xiaobian">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T00:00:00" Text="10">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T00:00:00" Text="10">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-26T00:00:00" Text="10">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-01T00:00:00" Text="10">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-07T00:00:00" Text="10">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-13T00:00:00" Text="10">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-19T00:00:00" Text="10">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="dabian">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-21T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-22T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-23T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-24T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-25T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-26T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-27T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-28T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-29T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-30T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-31T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-01T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-02T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-03T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-04T00:00:00" Text="3">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="ruliang">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-21T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-22T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-23T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-24T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-25T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-26T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-27T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-28T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-29T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-30T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-31T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-01T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-02T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-03T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-04T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-05T00:00:00" Text="800">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="tiwen">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T09:00:00" Value="39.87151" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T13:00:00" Value="40.06638" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T17:00:00" Value="40.41947" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T21:00:00" Value="40.64264" LanternValue="39.14264" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T01:00:00" Value="40.86491" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T05:00:00" Value="40.89119" LanternValue="41.89119" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T09:00:00" Value="41.28428" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T13:00:00" Value="41.72377" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T17:00:00" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T21:00:00" Value="41.88099" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T01:00:00" Value="42.166" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T05:00:00" Value="42.5398" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T09:00:00" Value="42.59103" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T13:00:00" Value="42.76498" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T17:00:00" Value="43" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T21:00:00" Value="42.62804" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T01:00:00" Value="42.14947" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T05:00:00" Value="41.98458" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T09:00:00" Value="41.65854" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T13:00:00" Value="41.32325" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T17:00:00" Value="41.19828" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T21:00:00" Value="41.11002" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T01:00:00" Value="41.08611" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T05:00:00" Value="41.05315" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T09:00:00" Value="40.95189" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T13:00:00" Value="40.56199" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T17:00:00" Value="40.1659" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T21:00:00" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T01:00:00" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T05:00:00" Value="39.99123" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T09:00:00" Value="39.97389" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T13:00:00" Value="39.61821" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T17:00:00" Value="39.18633" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T21:00:00" Value="38.70483" LanternValue="37.20483" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T01:00:00" Value="38.25069" Text="">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="huxi">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T13:00:00" Text="37">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T17:00:00" Text="38">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T21:00:00" Text="38">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T01:00:00" Text="R">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T05:00:00" Text="41">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T09:00:00" Text="R">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T13:00:00" Text="43">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T17:00:00" Text="45">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T21:00:00" Text="46">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T01:00:00" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T05:00:00" Text="48">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T09:00:00" Text="49">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T13:00:00" Text="51">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T17:00:00" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T21:00:00" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T01:00:00" Text="53">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T05:00:00" Text="55">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T09:00:00" Text="57">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T13:00:00" Text="58">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T17:00:00" Text="60">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="yanya">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T08:00:00" Value="17.8037" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T12:00:00" Value="18.58035" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T16:00:00" Value="20.17776" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T20:00:00" Value="20.79806" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T00:00:00" Value="21.83121" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T04:00:00" Value="22.13382" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T08:00:00" Value="22.44009" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T12:00:00" Value="24.34854" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T16:00:00" Value="26.25683" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T20:00:00" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T00:00:00" Value="27.0728" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T04:00:00" Value="28.68066" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T08:00:00" Value="29.87254" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T12:00:00" Value="31.60394" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T16:00:00" Value="32.97303" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T20:00:00" Value="33.60333" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T00:00:00" Value="34.76553" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T04:00:00" Value="36.03648" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T08:00:00" Value="36.52704" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T12:00:00" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T16:00:00" Value="37.35695" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T20:00:00" Value="38.64728" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T00:00:00" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T04:00:00" Value="40" Text="">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="shili">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T09:00:00" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T13:00:00" Value="3.170095" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T17:00:00" Value="3.241349" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T21:00:00" Value="3.389504" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T01:00:00" Value="3.473359" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T05:00:00" Value="3.667361" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T09:00:00" Value="3.772594" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T13:00:00" Value="3.976552" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T17:00:00" Value="4.184238" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T21:00:00" Value="4.257107" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T01:00:00" Value="4.27328" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T05:00:00" Value="4.286916" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T09:00:00" Value="4.532" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T13:00:00" Value="4.630565" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T17:00:00" Value="4.755535" Text="">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T21:00:00" Text="">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="zhuangtai2">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T08:00:00" Text="重症监护Z1" ColorValue="#FF1493">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-17T18:00:00" Text="1级护理A1床" ColorValue="#FF00FF">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T10:00:00" Text="2级护理A1床" ColorValue="#FF9999">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T08:00:00" Text="手术" ColorValue="#9400D3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T10:00:00" Text="重症监护Z3" ColorValue="#FF1493">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-22T11:00:00" Text="1级护理A1床" ColorValue="#FF00FF">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-26T21:00:00" Text="2级护理A1床" ColorValue="#FF9999">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-03T20:00:00" Text="3级护理A1床" ColorValue="#00FF7F">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-07T14:00:00" Text="1级护理B3床" ColorValue="#00FF7F">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-11T18:00:00" Text="请假" ColorValue="#AAAAAA">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-16T08:00:00" Text="3级护理B3床" ColorValue="#00FF7F">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="qingmeisu2">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T00:00:00" Value="0" Text="0">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T04:00:00" Value="3" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T04:00:00" Value="1" Text="1">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-23T08:00:00" Value="0" Text="0">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-24T16:00:00" Value="0" Text="0">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-29T20:00:00" Value="3" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-03T04:00:00" Value="1" Text="1">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-08T16:00:00" Value="2" Text="2">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-09T16:00:00" Value="0" Text="0">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-11T16:00:00" Value="0" Text="0">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-16T04:00:00" Value="3" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-18T12:00:00" Value="1" Text="1">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-21T20:00:00" Value="1" Text="1">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-22T20:00:00" Value="3" Text="3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-04-23T20:00:00" Value="1" Text="1">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="huaxueyaopin">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T06:00:00" Text="紫杉醇1000" ColorValue="#3294F7">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T02:00:00" Text="无" ColorValue="#FFFFFF">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-18T04:00:00" Text="奈达铂1500" ColorValue="#F7C916">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-21T02:00:00" Text="多西他赛500" ColorValue="#E25B00">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-26T12:00:00" Text="紫杉醇1500" ColorValue="#32CD32">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-27T18:00:00" Text="无" ColorValue="#FFFFFF">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="xiongguan">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T09:00:00" Text="右下胸,直径10mm" ColorValue="#CCCCCC">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-24T10:00:00" Text=" " ColorValue="#FFFFFF">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="mazuiyaopin">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T08:00:00" Text="芬太尼" ColorValue="#CCCCCC">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T17:00:00" Text=" " ColorValue="#FFFFFF">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="wenben">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T08:00:00" Text="上午八时入院">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T20:00:00" Text="下午八时血生化">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T07:00:00" Text="敏感菌检查">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-15T16:00:00" Text="下午四时CT">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T08:00:00" Text="上午八时手术">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T17:00:00" Text="心脏起搏术">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-31T22:00:00" Text="又做了手术">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="wenben2">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T09:00:00" Value="0" Text="不在">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-16T02:00:00" Value="0" Text="不愿">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="wendang">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T12:00:00" Text="入院记录">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T14:00:00" Text="首次病程">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-14T16:00:00" Text="病危通知书">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T10:00:00" Text="术前讨论">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-19T13:00:00" Text="手术通知书">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2016-03-20T10:00:00" Text="手术记录">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Title="不及时填写，扣5分。" Time="2016-03-21T02:00:00" Text="抢救记录" ColorValue="#FF9999">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n  </Datas>\n</TemperatureDocument>';
+        var ysj = `<?xml version="1.0" encoding="utf-16"?>\n<TemperatureDocument xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">\n  <Config Version="1.0">\n    <DataGridTopPadding>0.1</DataGridTopPadding>\n    <DataGridBottomPadding>0.1</DataGridBottomPadding>\n    <Labels />\n    <PageIndexText>第[%pageindex%]周</PageIndexText>\n    <PageSettings />\n    <GridYSplitInfo />\n    <Zones />\n    <Ticks>\n      <Tick Value="2" Text="2" ColorValue="#FF0000" />\n      <Tick Value="6" Text="6" ColorValue="#FF0000" />\n      <Tick Value="10" Text="10" />\n      <Tick Value="14" Text="14" />\n      <Tick Value="18" Text="18" />\n      <Tick Value="22" Text="22" ColorValue="#FF0000" />\n    </Ticks>\n    <FontName>宋体</FontName>\n    <Title>北京某某医院</Title>\n    <HeaderLabels>\n      <Label Title="姓名" Value="杨某某" SeperatorChar="58" />\n      <Label Title="性别" Value="男" SeperatorChar="58" />\n      <Label Title="年龄" Value="59" SeperatorChar="58" />\n      <Label Title="入院日期" Value="2014-06-25" SeperatorChar="58" />\n      <Label Title="科别" Value="一病区" SeperatorChar="58" />\n      <Label Title="床号" Value="101-2" SeperatorChar="58" />\n      <Label Title="病案号" Value="2006062101791" SeperatorChar="58" />\n    </HeaderLabels>\n    <HeaderLines>\n      <Line Title="日期" FontName="宋体" FontSize="9" FontBold="false" />\n      <Line Title="住院日期" FontName="宋体" FontSize="9" FontBold="false" StartDateKeyword="入院" ValueType="GlobalDayIndex" />\n      <Line Title="手术日期" FontName="宋体" FontSize="9" FontBold="false" StartDateKeyword="手术" ValueType="DayIndex" />\n      <Line Title="时间" FontName="宋体" FontSize="9" FontBold="false" ValueType="HourTick" />\n    </HeaderLines>\n    <FooterLines>\n      <Line Name="huxi" Title="呼吸 次/分" FontName="宋体" FontSize="9" FontBold="false" SpecifyHeight="100" UpAndDownTextType="ShowByTick" ValueType="TickText" />\n      <Line Name="xueya" Title="血压" FontName="宋体" FontSize="9" FontBold="false" TickStep="3" ValueType="TickText" />\n      <Line Name="ruliang" Title="入量 ml" FontName="宋体" FontSize="9" FontBold="false" TickStep="6" ValueType="TickText" />\n      <Line Name="chuliang" Title="出量 ml" FontName="宋体" FontSize="9" FontBold="false" TickStep="6" ValueType="TickText" />\n      <Line Name="xiaobian" Title="小便 次/日" FontName="宋体" FontSize="9" FontBold="false" TickStep="6" ValueType="TickText" />\n      <Line Name="dabian" Title="大便 次/日" FontName="宋体" FontSize="9" FontBold="false" TickStep="6" ValueType="TickText" />\n      <Line Name="guoming" Title="药物过敏" FontName="宋体" FontSize="9" FontBold="false" TickStep="6" ValueType="TickText" />\n      <Line Name="tizhong" Title="体重 kg" FontName="宋体" FontSize="9" FontBold="false" TickStep="6" ValueType="TickText" />\n      <Line Name="shengao" Title="身高 cm" FontName="宋体" FontSize="9" FontBold="false" TickStep="6" ValueType="TickText" />\n    </FooterLines>\n    <YAxisInfos>\n      <YAxis Name="tiwen" FontSize="0" FontBold="false" Title="体温" AlertLineColorValue="#FF0000" MaxValue="42" MinValue="34" ColorValueForPointValue="#000000" ColorValueForDownValue="#FF0000" ColorValueForUpValue="#FF0000" SymbolStyle="Cross" SymbolColorValue="#0000FF">\n        <AbNormalRangeSettings>\n          <NormalRangeBackColor />\n          <OutofNormalRangeBackColor />\n        </AbNormalRangeSettings>\n      </YAxis>\n      <YAxis Name="maibo" FontSize="0" FontBold="false" Title="脉搏" AlertLineColorValue="#FF0000" MaxValue="180" MinValue="20" ColorValueForPointValue="#000000" ColorValueForDownValue="#FF0000" ColorValueForUpValue="#FF0000">\n        <AbNormalRangeSettings>\n          <NormalRangeBackColor />\n          <OutofNormalRangeBackColor />\n        </AbNormalRangeSettings>\n      </YAxis>\n      <YAxis Name="wenben" FontSize="0" FontBold="false" Style="Text" TitleVisible="false" Title="文本" YSplitNum="7" AlertLineColorValue="#FF0000" ColorValueForPointValue="#000000" ColorValueForDownValue="#FF0000" ColorValueForUpValue="#FF0000">\n        <AbNormalRangeSettings>\n          <NormalRangeBackColor />\n          <OutofNormalRangeBackColor />\n        </AbNormalRangeSettings>\n      </YAxis>\n    </YAxisInfos>\n  </Config>\n  <Parameters />\n  <Datas>\n    <Data Name="tiwen">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T02:00:00" Value="39">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T06:00:00" Value="35">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T10:00:00" Value="36">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T14:00:00" Value="37">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T18:00:00" Value="38">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T22:00:00" Value="39">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T02:00:00" Value="36">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T06:00:00" Value="36">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T10:00:00" Value="36">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T14:00:00" Value="36">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T18:00:00" Value="36">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T22:00:00" Value="36">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T02:00:00" Value="35.8">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T06:00:00" Value="35.8">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T10:00:00" Value="35.8">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T14:00:00" Value="35.8">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T18:00:00" Value="35.8">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T22:00:00" Value="35.8">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T02:00:00" Value="36.1">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T06:00:00" Value="36.2">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T10:00:00" Value="36.3">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T14:00:00" Value="36.4">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T18:00:00" Value="36.5">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T22:00:00" Value="36.6">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="maibo">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T02:00:00" Value="130">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T06:00:00" Value="105">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T10:00:00" Value="130">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T14:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T18:00:00" Value="102">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T22:00:00" Value="100">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T02:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T06:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T10:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T14:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T18:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T22:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T02:00:00" Value="80">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T06:00:00" Value="80">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T10:00:00" Value="80">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T14:00:00" Value="80">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T18:00:00" Value="80">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T22:00:00" Value="80">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T02:00:00" Value="100">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T06:00:00" Value="101">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T10:00:00" Value="102">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T14:00:00" Value="103">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T18:00:00" Value="104">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T22:00:00" Value="105">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="huxi">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T02:00:00" Value="99">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T06:00:00" Value="80">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T10:00:00" Value="45">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T14:00:00" Value="60">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T18:00:00" Value="80">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T22:00:00" Value="70">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T02:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T06:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T10:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T14:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T18:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T22:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T02:00:00" Value="60">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T06:00:00" Value="60">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T10:00:00" Value="60">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T14:00:00" Value="60">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T18:00:00" Value="60">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T22:00:00" Value="60">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T02:00:00" Value="50">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T06:00:00" Value="51">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T10:00:00" Value="52">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T14:00:00" Value="53">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T18:00:00" Value="54">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T22:00:00" Value="55">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="xueya">\n      <Values>\n        <Value FontSize="0" FontBold="false" Title="早血压" Time="2024-05-26T01:00:00" Value="130">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Title="晚血压" Time="2024-05-26T13:00:00" Value="150">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Title="早血压" Time="2024-05-27T01:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Title="晚血压" Time="2024-05-27T13:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Title="早血压" Time="2024-05-28T01:00:00" Value="100">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Title="晚血压" Time="2024-05-28T13:00:00" Value="200">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Title="早血压" Time="2024-05-29T01:00:00" Value="1">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Title="晚血压" Time="2024-05-29T13:00:00" Value="2">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="ruliang">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T08:00:00" Value="55">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T08:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T08:00:00" Value="101">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T08:00:00" Value="3">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="chuliang">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T08:00:00" Value="66">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T08:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T08:00:00" Value="102">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T08:00:00" Value="4">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="xiaobian">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T08:00:00" Value="77">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T08:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T08:00:00" Value="103">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T08:00:00" Value="5">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="dabian">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T08:00:00" Value="88">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T08:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T08:00:00" Value="104">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T08:00:00" Value="6">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="guoming">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T08:00:00" Value="99">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T08:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T08:00:00" Value="105">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T08:00:00" Value="7">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="tizhong">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T08:00:00" Value="1010">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T08:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T08:00:00" Value="106">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T08:00:00" Value="8">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n    <Data Name="shengao">\n      <Values>\n        <Value FontSize="0" FontBold="false" Time="2024-05-26T08:00:00" Value="2020">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-27T08:00:00" Value="120">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-28T08:00:00" Value="107">\n          <VerifiedColor />\n        </Value>\n        <Value FontSize="0" FontBold="false" Time="2024-05-29T08:00:00" Value="9">\n          <VerifiedColor />\n        </Value>\n      </Values>\n    </Data>\n  </Datas>\n</TemperatureDocument>`;
+
+    </script>
+</body>
+
+</html>

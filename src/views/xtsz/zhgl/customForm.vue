@@ -1,0 +1,131 @@
+<template>
+  <el-form :model="formData" :rules="formRules" :label-width="formAttrs.labelWidth || 100" v-bind="formAttrs" ref="formRef">
+    <el-row :gutter="formAttrs.gutter || 0">
+      <el-col :span="item.span || 24" v-for="(item, index) in formConfig" :key="item.prop">
+        <el-form-item :label="item.label" :prop="item.prop" :rules="item.rules">
+          <!-- 根据不同类型生成对应控件 -->
+          <template v-if="item.type === 'input'">
+            <el-input v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" />
+          </template>
+
+          <template v-if="item.type === 'input-number'">
+            <el-input-number v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" />
+          </template>
+
+          <template v-else-if="item.type === 'tree-select'">
+            <el-tree-select v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" :data="item.options" />
+          </template>
+
+          <template v-else-if="item.type === 'select'">
+            <el-select v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)">
+              <el-option v-for="(option, index) in item.options" :key="option?.[getAttrs(formData, item)?.valueKey] ||option.value" :label="option?.[getAttrs(formData, item)?.labelKey] ||option.label" :value="option?.[getAttrs(formData, item)?.valueKey] ||option.value" />
+            </el-select>
+          </template>
+
+          <template v-else-if="item.type === 'search-select-val'">
+            <search-selectval v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)">
+              <el-option v-for="(option, index) in item.options" :key="option.label" :label="option.label" :value="option.value" />
+            </search-selectval>
+          </template>
+
+          <template v-else-if="item.type === 'radio'">
+            <el-radio-group v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)">
+              <el-radio v-for="(option, index) in item.options" :key="option.label" :value="option.value">
+                {{ option.label }}
+              </el-radio>
+            </el-radio-group>
+          </template>
+
+          <template v-else-if="item.type === 'checkbox'">
+            <el-checkbox-group v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)">
+              <el-checkbox v-for="(option, index) in item.options" :key="option.label" :label="option.value">
+                {{ option.label }}
+              </el-checkbox>
+            </el-checkbox-group>
+          </template>
+
+          <template v-else-if="item.type === 'switch'">
+            <el-switch v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" style="width: 100%" />
+          </template>
+
+          <template v-else-if="item.type === 'date'">
+            <el-date-picker v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" style="width: 100%" />
+          </template>
+
+          <!-- 如果没有匹配到任何类型，使用slot提供自定义内容 -->
+          <template v-else>
+            <slot :name="item.prop" :item="item" :events="getEvents(formData, item)" :index="index" />
+          </template>
+        </el-form-item>
+      </el-col>
+    </el-row>
+  </el-form>
+</template>
+
+<script setup>
+import { ref, useAttrs } from "vue";
+import SearchSelectval from "@/components/searchSelectVal/index.vue";
+
+const formAttrs = useAttrs();
+
+/**
+ * @type FormConfig
+ * @property { string } type 控件类型
+ * @property { string } label 控件名称
+ * @property { string } prop 字段名称
+ * @property { Object } [rules] 验证规则
+ * @property { Object } [attrs] 控件属性
+ * @property { Object } [events] 控件事件
+ * @property { Array } [options] 选项列表
+ */
+
+/**
+ * @type {Object} props
+ * @property { FormConfig[] } formConfig 表单配置
+ */
+const props = defineProps({
+  formConfig: {
+    type: Array,
+    required: true
+  },
+  formData: {
+    type: Object,
+    required: true
+  },
+  formRules: {
+    type: Object,
+    default: () => ({})
+  }
+});
+
+// 获取 formRef 引用
+const formRef = ref(null);
+
+const getAttrs = (formData, item) => {
+  if (typeof item.attrs == 'function') {
+    return item.attrs(formData, item);
+  }
+  if (typeof item.attrs == 'object') {
+    return item.attrs
+  }
+  return {};
+}
+
+const getEvents = (formData, item) => {
+  if (typeof item.events == 'function') {
+    return item.events(formData, item);
+  }
+  if (typeof item.events == 'object') {
+    return item.events
+  }
+  return {};
+}
+
+defineExpose({
+  getRef: () => formRef.value
+});
+</script>
+
+<style scoped>
+/* 添加样式 */
+</style>

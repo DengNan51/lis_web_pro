@@ -1,0 +1,80 @@
+<!--租户管理-->
+<template>
+  <el-dialog :model-value="true" width="500" title="租户管理" @close="emits('close')">
+    <CustomForm ref="formRef" :form-data="formData" :form-config="formConfig"></CustomForm>
+    <div class="flex justify-center">
+      <el-button @click="emits('close')">取消</el-button>
+      <el-button @click="handleSave" type="primary">确定</el-button>
+    </div>
+  </el-dialog>
+</template>
+
+<script setup>
+import CustomForm from "@/views/xtsz/zhgl/customForm.vue";
+import { computed, ref } from "vue";
+import { saveOrUpdate } from "@/api/server/xtsz/zhgl.js";
+import { ElMessage } from "element-plus";
+
+const emits = defineEmits(["close", "success"]);
+
+const formData = ref({});
+const formConfig = computed(() => [
+  {
+    type: "input",
+    label: "租户名称",
+    prop: "medinsName",
+    rules: [{ required: true, message: "请输入", trigger: "blur" }],
+    attrs: {
+      placeholder: "请输入",
+      maxlength: 20
+    },
+    events: {}
+  },
+  {
+    type: "select",
+    label: "解决方案",
+    prop: "solution",
+    rules: [{ required: true, message: "请输入", trigger: "blur" }],
+    options: [{ label: "智能审核标准版", value: "智能审核标准版" }],
+    attrs: {
+      placeholder: "请输入",
+      maxlength: 20
+    },
+    events: {}
+  }
+]);
+
+const formRef = ref();
+
+const handleSave = async () => {
+  try {
+    await formRef.value.getRef().validate();
+    console.log("成功");
+
+    const res = await saveOrUpdate({
+      ...formData.value,
+      pid: "0"
+    });
+    if (res.code == 0) {
+      ElMessage.success("保存成功");
+    }
+    emits("close");
+    emits("success");
+  } catch (e) {
+    console.log("校验失败", e);
+  }
+};
+
+const setDefaultData = (data) => {
+  if (!data) return;
+  for (const dataKey in data) {
+    formData.value[dataKey] = data[dataKey];
+  }
+};
+
+defineExpose({
+  setDefaultData
+});
+</script>
+
+<style scoped lang="scss"></style>

@@ -1,0 +1,23 @@
+/**
+ * @file: index.scss
+ * @description: 
+ * @author: chaixixi
+ * @created: 2024/6/6
+ */
+/**
+引入element-plus
+ */
+@import "element-plus/dist/index.css";
+/**
+引入全局样式
+
+ */
+@import "../assets/base.css";
+@import '../assets/main.scss';
+@import "./element-plus.scss";
+@import "./root.scss";
+/**
+引入内联样式
+ */
+@import "./ui.scss";
+@import "./tailwind.scss";

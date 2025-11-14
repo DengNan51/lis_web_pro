@@ -1,0 +1,59 @@
+/**
+ * @file: root.sass
+ * @description: 
+ * @author: chaixixi
+ * @created: 2024/5/28
+ */
+
+/* 隐藏滚动条 */
+.hide-scrollbar {
+  scrollbar-width: none!important; /* Firefox */
+  -ms-overflow-style: none!important;  /* Internet Explorer 10+ */
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none!important;  /* Safari and Chrome */
+}
+:root {
+
+  /**
+    黑暗表格
+   */
+  .dark-table {
+    --el-border-color-lighter: #1A1B23;
+    --el-fill-color-blank: #1A1B23;
+    --el-bg-color: #1A1B23;
+    --el-fill-color-light: #8a8a8c;
+    --el-table-header-text-color: #8a8a8c;
+    .el-table__header-wrapper th{
+      background: #13141D!important;
+      color: #C5C5C8!important;
+      padding: 8px 0!important;
+      //text-align: center;
+    }
+    //--el-text-color-regular: #8a8a8c;
+  }
+  /**
+  黑暗select
+   */
+  .dark-select{
+    --el-select-dropdown__item-hover-color: #1A1B23;
+  }
+  /**
+    双列左侧圆形table
+ */
+  .circle-table {
+    //--el-border-color-lighter: #fff;
+    //--el-fill-color-blank: #1A1B23;
+    //--el-bg-color: #fff;
+    //--el-fill-color-light: #f00; // hover颜色
+    //--el-table-header-text-color: #8a8a8c;
+    //.el-table__header-wrapper th{
+    //  background: #fff!important;
+    //  color: #666!important;
+    //  padding: 8px 0!important;
+    //  //text-align: center;
+    //}
+
+  }
+}

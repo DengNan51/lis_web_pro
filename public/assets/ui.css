@@ -1,0 +1,4123 @@
+@charset "UTF-8";
+.ui-nowrap {
+  white-space: nowrap;
+}
+
+/*自动换行*/
+.ui-flex-wrap {
+  flex-wrap: wrap;
+}
+
+.ui-flex {
+  display: flex;
+}
+
+.ui-flex-shrink {
+  flex-shrink: 0;
+}
+
+.ui-jtop {
+  justify-content: flex-start;
+}
+
+/*子元素居右*/
+.ui-jright {
+  justify-content: flex-end;
+}
+
+/*内容两边对其*/
+.ui-cont-rl {
+  justify-content: space-between;
+}
+
+/*水平内容平均分配*/
+.ui-cont-sa {
+  justify-content: space-around;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+/*---滚动条默认显示样式--*/
+::-webkit-scrollbar {
+  /*滚动条整体样式*/
+  width: 12px;
+  /*高宽分别对应横竖滚动条的尺寸*/
+  height: 12px;
+}
+
+::-webkit-scrollbar-thumb {
+  /*滚动条里面小方块*/
+  border-radius: 10px;
+  -webkit-box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.2);
+  background: #cccccc;
+}
+
+::-webkit-scrollbar-track {
+  /*滚动条里面轨道*/
+  -webkit-box-shadow: inset 0 0 5px rgba(0, 0, 0, 0.2);
+  border-radius: 10px;
+  background: #eaeaea;
+}
+
+/*在父元素定义子元素对其方式*/
+/*左右居中*/
+.ui-jcenter {
+  justify-content: center;
+}
+
+/*上下居中*/
+.ui-cont-center {
+  align-items: center;
+}
+
+/*上对其*/
+.ui-cont-flex-start {
+  align-items: flex-start;
+}
+
+/*下对其*/
+.ui-cont-flex-end {
+  align-items: flex-end;
+}
+
+/*文字基线对其*/
+.ui-cont-baseline {
+  align-items: baseline;
+}
+
+.ui-inline-block {
+  display: inline-block;
+}
+
+.ui-center {
+  justify-content: center;
+}
+
+/*横向布局*/
+.ui-row {
+  flex-direction: row;
+}
+
+/*垂直布局*/
+.ui-column {
+  flex-direction: column;
+}
+
+.box_s {
+  display: flex;
+  flex-direction: column;
+}
+
+/*鼠标手型*/
+.ui-cous {
+  cursor: pointer;
+}
+
+/*背景颜色*/
+.ui-b-white {
+  background: var(--c1);
+}
+
+.ui-b-fen {
+  background: var(--c2);
+}
+
+.ui-b-zi {
+  background: var(--c3);
+}
+
+.ui-b-red {
+  background: var(--c4);
+}
+
+.ui-b-green {
+  background: var(--c5);
+}
+
+.ui-b-green3 {
+  background: var(--c11);
+}
+
+.ui-b-green2 {
+  background: var(--c9);
+}
+
+.ui-b-blue {
+  background: var(--c6);
+}
+
+.ui-b-dark {
+  background: var(--c7);
+}
+
+.ui-b-light-dark {
+  background: var(--c12);
+}
+
+.ui-b-black {
+  background: var(--c8);
+}
+
+/*字体颜色*/
+.ui-c-white {
+  color: var(--c1);
+}
+
+.ui-c-fen {
+  color: var(--c2);
+}
+
+.ui-c-zi {
+  color: var(--c3);
+}
+
+.ui-c-red {
+  color: var(--c4) !important;
+}
+
+.ui-c-green {
+  color: var(--c5);
+}
+
+.ui-c-blue {
+  color: var(--c6);
+}
+
+.ui-c-dark {
+  color: var(--c7);
+}
+
+.ui-c-light-dark {
+  color: var(--c12);
+}
+
+.ui-c-black {
+  color: var(--c8);
+}
+
+.ui-c-green2 {
+  color: var(--c9);
+}
+
+.ui-box-shadow {
+  box-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.1);
+}
+
+.ui-cursor {
+  cursor: pointer;
+}
+
+.ui-hide2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.ui-hide3 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+}
+
+.ui-hide1 {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/*文字对齐方式*/
+.ui-font-center {
+  text-align: center;
+}
+
+.ui-font-right {
+  text-align: right;
+}
+
+
+/*字体加粗*/
+.ui-font-bold {
+  font-weight: bold;
+}
+
+/*字体大小1-50*/
+.ui-size-1 {
+  font-size: 1px;
+}
+
+.ui-size-2 {
+  font-size: 2px;
+}
+
+.ui-size-3 {
+  font-size: 3px;
+}
+
+.ui-size-4 {
+  font-size: 4px;
+}
+
+.ui-size-5 {
+  font-size: 5px;
+}
+
+.ui-size-6 {
+  font-size: 6px;
+}
+
+.ui-size-7 {
+  font-size: 7px;
+}
+
+.ui-size-8 {
+  font-size: 8px;
+}
+
+.ui-size-9 {
+  font-size: 9px;
+}
+
+.ui-size-10 {
+  font-size: 10px;
+}
+
+.ui-size-11 {
+  font-size: 11px;
+}
+
+.ui-size-12 {
+  font-size: 12px;
+}
+
+.ui-size-13 {
+  font-size: 13px;
+}
+
+.ui-size-14 {
+  font-size: 14px;
+}
+
+.ui-size-15 {
+  font-size: 15px;
+}
+
+.ui-size-16 {
+  font-size: 16px;
+}
+
+.ui-size-17 {
+  font-size: 17px;
+}
+
+.ui-size-18 {
+  font-size: 18px;
+}
+
+.ui-size-19 {
+  font-size: 19px;
+}
+
+.ui-size-20 {
+  font-size: 20px;
+}
+
+.ui-size-21 {
+  font-size: 21px;
+}
+
+.ui-size-22 {
+  font-size: 22px;
+}
+
+.ui-size-23 {
+  font-size: 23px;
+}
+
+.ui-size-24 {
+  font-size: 24px;
+}
+
+.ui-size-25 {
+  font-size: 25px;
+}
+
+.ui-size-26 {
+  font-size: 26px;
+}
+
+.ui-size-27 {
+  font-size: 27px;
+}
+
+.ui-size-28 {
+  font-size: 28px;
+}
+
+.ui-size-29 {
+  font-size: 29px;
+}
+
+.ui-size-30 {
+  font-size: 30px;
+}
+
+.ui-size-31 {
+  font-size: 31px;
+}
+
+.ui-size-32 {
+  font-size: 32px;
+}
+
+.ui-size-33 {
+  font-size: 33px;
+}
+
+.ui-size-34 {
+  font-size: 34px;
+}
+
+.ui-size-35 {
+  font-size: 35px;
+}
+
+.ui-size-36 {
+  font-size: 36px;
+}
+
+.ui-size-37 {
+  font-size: 37px;
+}
+
+.ui-size-38 {
+  font-size: 38px;
+}
+
+.ui-size-39 {
+  font-size: 39px;
+}
+
+.ui-size-40 {
+  font-size: 40px;
+}
+
+.ui-size-41 {
+  font-size: 41px;
+}
+
+.ui-size-42 {
+  font-size: 42px;
+}
+
+.ui-size-43 {
+  font-size: 43px;
+}
+
+.ui-size-44 {
+  font-size: 44px;
+}
+
+.ui-size-45 {
+  font-size: 45px;
+}
+
+.ui-size-46 {
+  font-size: 46px;
+}
+
+.ui-size-47 {
+  font-size: 47px;
+}
+
+.ui-size-48 {
+  font-size: 48px;
+}
+
+.ui-size-49 {
+  font-size: 49px;
+}
+
+.ui-size-50 {
+  font-size: 50px;
+}
+
+/*定义盒子宽度占比*/
+/*flex1-12*/
+/*使用 flex-1*/
+.ui-flex-1 {
+  flex: 1;
+}
+
+.ui-flex-2 {
+  flex: 2;
+}
+
+.ui-flex-3 {
+  flex: 3;
+}
+
+.ui-flex-4 {
+  flex: 4;
+}
+
+.ui-flex-5 {
+  flex: 5;
+}
+
+.ui-flex-6 {
+  flex: 6;
+}
+
+.ui-flex-7 {
+  flex: 7;
+}
+
+.ui-flex-8 {
+  flex: 8;
+}
+
+.ui-flex-9 {
+  flex: 9;
+}
+
+.ui-flex-10 {
+  flex: 10;
+}
+
+.ui-flex-11 {
+  flex: 11;
+}
+
+.ui-flex-12 {
+  flex: 12;
+}
+
+.ui-flex-13 {
+  flex: 13;
+}
+
+/*margin0-40*/
+/*使用 mgl-10*/
+.ui-mgl-0 {
+  margin-left: 0px;
+}
+
+.ui-mgl-2 {
+  margin-left: 2px;
+}
+
+.ui-mgl-4 {
+  margin-left: 4px;
+}
+
+.ui-mgl-6 {
+  margin-left: 6px;
+}
+
+.ui-mgl-8 {
+  margin-left: 8px;
+}
+
+.ui-mgl-10 {
+  margin-left: 10px;
+}
+
+.ui-mgl-12 {
+  margin-left: 12px;
+}
+
+.ui-mgl-14 {
+  margin-left: 14px;
+}
+
+.ui-mgl-16 {
+  margin-left: 16px;
+}
+
+.ui-mgl-18 {
+  margin-left: 18px;
+}
+
+.ui-mgl-20 {
+  margin-left: 20px;
+}
+
+.ui-mgl-22 {
+  margin-left: 22px;
+}
+
+.ui-mgl-24 {
+  margin-left: 24px;
+}
+
+.ui-mgl-26 {
+  margin-left: 26px;
+}
+
+.ui-mgl-28 {
+  margin-left: 28px;
+}
+
+.ui-mgl-30 {
+  margin-left: 30px;
+}
+
+.ui-mgl-32 {
+  margin-left: 32px;
+}
+
+.ui-mgl-34 {
+  margin-left: 34px;
+}
+
+.ui-mgl-36 {
+  margin-left: 36px;
+}
+
+.ui-mgl-38 {
+  margin-left: 38px;
+}
+
+.ui-mgl-40 {
+  margin-left: 40px;
+}
+
+.ui-mgl-42 {
+  margin-left: 42px;
+}
+
+/*使用 mgr-10*/
+/*margin0-40*/
+.ui-mgr-0 {
+  margin-right: 0px;
+}
+
+.ui-mgr-2 {
+  margin-right: 2px;
+}
+
+.ui-mgr-4 {
+  margin-right: 4px;
+}
+
+.ui-mgr-6 {
+  margin-right: 6px;
+}
+
+.ui-mgr-8 {
+  margin-right: 8px;
+}
+
+.ui-mgr-10 {
+  margin-right: 10px;
+}
+
+.ui-mgr-12 {
+  margin-right: 12px;
+}
+
+.ui-mgr-14 {
+  margin-right: 14px;
+}
+
+.ui-mgr-16 {
+  margin-right: 16px;
+}
+
+.ui-mgr-18 {
+  margin-right: 18px;
+}
+
+.ui-mgr-20 {
+  margin-right: 20px;
+}
+
+.ui-mgr-22 {
+  margin-right: 22px;
+}
+
+.ui-mgr-24 {
+  margin-right: 24px;
+}
+
+.ui-mgr-26 {
+  margin-right: 26px;
+}
+
+.ui-mgr-28 {
+  margin-right: 28px;
+}
+
+.ui-mgr-30 {
+  margin-right: 30px;
+}
+
+.ui-mgr-32 {
+  margin-right: 32px;
+}
+
+.ui-mgr-34 {
+  margin-right: 34px;
+}
+
+.ui-mgr-36 {
+  margin-right: 36px;
+}
+
+.ui-mgr-38 {
+  margin-right: 38px;
+}
+
+.ui-mgr-40 {
+  margin-right: 40px;
+}
+
+.ui-mgr-42 {
+  margin-right: 42px;
+}
+
+/*使用 mgt-10*/
+/*margin0-40*/
+.ui-mgt-0 {
+  margin-top: 0px;
+}
+
+.ui-mgt-2 {
+  margin-top: 2px;
+}
+
+.ui-mgt-4 {
+  margin-top: 4px;
+}
+
+.ui-mgt-6 {
+  margin-top: 6px;
+}
+
+.ui-mgt-8 {
+  margin-top: 8px;
+}
+
+.ui-mgt-10 {
+  margin-top: 10px;
+}
+
+.ui-mgt-12 {
+  margin-top: 12px;
+}
+
+.ui-mgt-14 {
+  margin-top: 14px;
+}
+
+.ui-mgt-16 {
+  margin-top: 16px;
+}
+
+.ui-mgt-18 {
+  margin-top: 18px;
+}
+
+.ui-mgt-20 {
+  margin-top: 20px;
+}
+
+.ui-mgt-22 {
+  margin-top: 22px;
+}
+
+.ui-mgt-24 {
+  margin-top: 24px;
+}
+
+.ui-mgt-26 {
+  margin-top: 26px;
+}
+
+.ui-mgt-28 {
+  margin-top: 28px;
+}
+
+.ui-mgt-30 {
+  margin-top: 30px;
+}
+
+.ui-mgt-32 {
+  margin-top: 32px;
+}
+
+.ui-mgt-34 {
+  margin-top: 34px;
+}
+
+.ui-mgt-36 {
+  margin-top: 36px;
+}
+
+.ui-mgt-38 {
+  margin-top: 38px;
+}
+
+.ui-mgt-40 {
+  margin-top: 40px;
+}
+
+.ui-mgt-42 {
+  margin-top: 42px;
+}
+
+/*margin0-40*/
+/*使用 mgb-10*/
+.ui-mgb-0 {
+  margin-bottom: 0px;
+}
+
+.ui-mgb-2 {
+  margin-bottom: 2px;
+}
+
+.ui-mgb-4 {
+  margin-bottom: 4px;
+}
+
+.ui-mgb-6 {
+  margin-bottom: 6px;
+}
+
+.ui-mgb-8 {
+  margin-bottom: 8px;
+}
+
+.ui-mgb-10 {
+  margin-bottom: 10px;
+}
+
+.ui-mgb-12 {
+  margin-bottom: 12px;
+}
+
+.ui-mgb-14 {
+  margin-bottom: 14px;
+}
+
+.ui-mgb-16 {
+  margin-bottom: 16px;
+}
+
+.ui-mgb-18 {
+  margin-bottom: 18px;
+}
+
+.ui-mgb-20 {
+  margin-bottom: 20px;
+}
+
+.ui-mgb-22 {
+  margin-bottom: 22px;
+}
+
+.ui-mgb-24 {
+  margin-bottom: 24px;
+}
+
+.ui-mgb-26 {
+  margin-bottom: 26px;
+}
+
+.ui-mgb-28 {
+  margin-bottom: 28px;
+}
+
+.ui-mgb-30 {
+  margin-bottom: 30px;
+}
+
+.ui-mgb-32 {
+  margin-bottom: 32px;
+}
+
+.ui-mgb-34 {
+  margin-bottom: 34px;
+}
+
+.ui-mgb-36 {
+  margin-bottom: 36px;
+}
+
+.ui-mgb-38 {
+  margin-bottom: 38px;
+}
+
+.ui-mgb-40 {
+  margin-bottom: 40px;
+}
+
+.ui-mgb-42 {
+  margin-bottom: 42px;
+}
+
+/*pd0-40*/
+/*使用 pdb-10*/
+.ui-pdb-0 {
+  padding-bottom: 0px;
+}
+
+.ui-pdb-2 {
+  padding-bottom: 2px;
+}
+
+.ui-pdb-4 {
+  padding-bottom: 4px;
+}
+
+.ui-pdb-6 {
+  padding-bottom: 6px;
+}
+
+.ui-pdb-8 {
+  padding-bottom: 8px;
+}
+
+.ui-pdb-10 {
+  padding-bottom: 10px;
+}
+
+.ui-pdb-12 {
+  padding-bottom: 12px;
+}
+
+.ui-pdb-14 {
+  padding-bottom: 14px;
+}
+
+.ui-pdb-16 {
+  padding-bottom: 16px;
+}
+
+.ui-pdb-18 {
+  padding-bottom: 18px;
+}
+
+.ui-pdb-20 {
+  padding-bottom: 20px;
+}
+
+.ui-pdb-22 {
+  padding-bottom: 22px;
+}
+
+.ui-pdb-24 {
+  padding-bottom: 24px;
+}
+
+.ui-pdb-26 {
+  padding-bottom: 26px;
+}
+
+.ui-pdb-28 {
+  padding-bottom: 28px;
+}
+
+.ui-pdb-30 {
+  padding-bottom: 30px;
+}
+
+.ui-pdb-32 {
+  padding-bottom: 32px;
+}
+
+.ui-pdb-34 {
+  padding-bottom: 34px;
+}
+
+.ui-pdb-36 {
+  padding-bottom: 36px;
+}
+
+.ui-pdb-38 {
+  padding-bottom: 38px;
+}
+
+.ui-pdb-40 {
+  padding-bottom: 40px;
+}
+
+.ui-pdb-42 {
+  padding-bottom: 42px;
+}
+
+/*pd0-40*/
+.ui-pdt-0 {
+  padding-top: 0px;
+}
+
+.ui-pdt-2 {
+  padding-top: 2px;
+}
+
+.ui-pdt-4 {
+  padding-top: 4px;
+}
+
+.ui-pdt-6 {
+  padding-top: 6px;
+}
+
+.ui-pdt-8 {
+  padding-top: 8px;
+}
+
+.ui-pdt-10 {
+  padding-top: 10px;
+}
+
+.ui-pdt-12 {
+  padding-top: 12px;
+}
+
+.ui-pdt-14 {
+  padding-top: 14px;
+}
+
+.ui-pdt-16 {
+  padding-top: 16px;
+}
+
+.ui-pdt-18 {
+  padding-top: 18px;
+}
+
+.ui-pdt-20 {
+  padding-top: 20px;
+}
+
+.ui-pdt-22 {
+  padding-top: 22px;
+}
+
+.ui-pdt-24 {
+  padding-top: 24px;
+}
+
+.ui-pdt-26 {
+  padding-top: 26px;
+}
+
+.ui-pdt-28 {
+  padding-top: 28px;
+}
+
+.ui-pdt-30 {
+  padding-top: 30px;
+}
+
+.ui-pdt-32 {
+  padding-top: 32px;
+}
+
+.ui-pdt-34 {
+  padding-top: 34px;
+}
+
+.ui-pdt-36 {
+  padding-top: 36px;
+}
+
+.ui-pdt-38 {
+  padding-top: 38px;
+}
+
+.ui-pdt-40 {
+  padding-top: 40px;
+}
+
+.ui-pdt-42 {
+  padding-top: 42px;
+}
+
+/*pd0-40*/
+.ui-pdl-0 {
+  padding-left: 0px;
+}
+
+.ui-pdl-2 {
+  padding-left: 2px;
+}
+
+.ui-pdl-4 {
+  padding-left: 4px;
+}
+
+.ui-pdl-6 {
+  padding-left: 6px;
+}
+
+.ui-pdl-8 {
+  padding-left: 8px;
+}
+
+.ui-pdl-10 {
+  padding-left: 10px;
+}
+
+.ui-pdl-12 {
+  padding-left: 12px;
+}
+
+.ui-pdl-14 {
+  padding-left: 14px;
+}
+
+.ui-pdl-16 {
+  padding-left: 16px;
+}
+
+.ui-pdl-18 {
+  padding-left: 18px;
+}
+
+.ui-pdl-20 {
+  padding-left: 20px;
+}
+
+.ui-pdl-22 {
+  padding-left: 22px;
+}
+
+.ui-pdl-24 {
+  padding-left: 24px;
+}
+
+.ui-pdl-26 {
+  padding-left: 26px;
+}
+
+.ui-pdl-28 {
+  padding-left: 28px;
+}
+
+.ui-pdl-30 {
+  padding-left: 30px;
+}
+
+.ui-pdl-32 {
+  padding-left: 32px;
+}
+
+.ui-pdl-34 {
+  padding-left: 34px;
+}
+
+.ui-pdl-36 {
+  padding-left: 36px;
+}
+
+.ui-pdl-38 {
+  padding-left: 38px;
+}
+
+.ui-pdl-40 {
+  padding-left: 40px;
+}
+
+.ui-pdl-42 {
+  padding-left: 42px;
+}
+
+/*pd0-40*/
+.ui-pdr-0 {
+  padding-right: 0px;
+}
+
+.ui-pdr-2 {
+  padding-right: 2px;
+}
+
+.ui-pdr-4 {
+  padding-right: 4px;
+}
+
+.ui-pdr-6 {
+  padding-right: 6px;
+}
+
+.ui-pdr-8 {
+  padding-right: 8px;
+}
+
+.ui-pdr-10 {
+  padding-right: 10px;
+}
+
+.ui-pdr-12 {
+  padding-right: 12px;
+}
+
+.ui-pdr-14 {
+  padding-right: 14px;
+}
+
+.ui-pdr-16 {
+  padding-right: 16px;
+}
+
+.ui-pdr-18 {
+  padding-right: 18px;
+}
+
+.ui-pdr-20 {
+  padding-right: 20px;
+}
+
+.ui-pdr-22 {
+  padding-right: 22px;
+}
+
+.ui-pdr-24 {
+  padding-right: 24px;
+}
+
+.ui-pdr-26 {
+  padding-right: 26px;
+}
+
+.ui-pdr-28 {
+  padding-right: 28px;
+}
+
+.ui-pdr-30 {
+  padding-right: 30px;
+}
+
+.ui-pdr-32 {
+  padding-right: 32px;
+}
+
+.ui-pdr-34 {
+  padding-right: 34px;
+}
+
+.ui-pdr-36 {
+  padding-right: 36px;
+}
+
+.ui-pdr-38 {
+  padding-right: 38px;
+}
+
+.ui-pdr-40 {
+  padding-right: 40px;
+}
+
+.ui-pdr-42 {
+  padding-right: 42px;
+}
+
+/*h0-100*/
+.ui-h-0 {
+  height: 0px;
+}
+
+.ui-h-2 {
+  height: 2px;
+}
+
+.ui-h-4 {
+  height: 4px;
+}
+
+.ui-h-6 {
+  height: 6px;
+}
+
+.ui-h-8 {
+  height: 8px;
+}
+
+.ui-h-10 {
+  height: 10px;
+}
+
+.ui-h-12 {
+  height: 12px;
+}
+
+.ui-h-14 {
+  height: 14px;
+}
+
+.ui-h-16 {
+  height: 16px;
+}
+
+.ui-h-18 {
+  height: 18px;
+}
+
+.ui-h-20 {
+  height: 20px;
+}
+
+.ui-h-22 {
+  height: 22px;
+}
+
+.ui-h-24 {
+  height: 24px;
+}
+
+.ui-h-26 {
+  height: 26px;
+}
+
+.ui-h-28 {
+  height: 28px;
+}
+
+.ui-h-30 {
+  height: 30px;
+}
+
+.ui-h-32 {
+  height: 32px;
+}
+
+.ui-h-34 {
+  height: 34px;
+}
+
+.ui-h-36 {
+  height: 36px;
+}
+
+.ui-h-38 {
+  height: 38px;
+}
+
+.ui-h-40 {
+  height: 40px;
+}
+
+.ui-h-42 {
+  height: 42px;
+}
+
+.ui-h-44 {
+  height: 44px;
+}
+
+.ui-h-46 {
+  height: 46px;
+}
+
+.ui-h-48 {
+  height: 48px;
+}
+
+.ui-h-50 {
+  height: 50px;
+}
+
+.ui-h-52 {
+  height: 52px;
+}
+
+.ui-h-54 {
+  height: 54px;
+}
+
+.ui-h-56 {
+  height: 56px;
+}
+
+.ui-h-58 {
+  height: 58px;
+}
+
+.ui-h-60 {
+  height: 60px;
+}
+
+.ui-h-62 {
+  height: 62px;
+}
+
+.ui-h-64 {
+  height: 64px;
+}
+
+.ui-h-66 {
+  height: 66px;
+}
+
+.ui-h-68 {
+  height: 68px;
+}
+
+.ui-h-70 {
+  height: 70px;
+}
+
+.ui-h-72 {
+  height: 72px;
+}
+
+.ui-h-74 {
+  height: 74px;
+}
+
+.ui-h-76 {
+  height: 76px;
+}
+
+.ui-h-78 {
+  height: 78px;
+}
+
+.ui-h-80 {
+  height: 80px;
+}
+
+.ui-h-82 {
+  height: 82px;
+}
+
+.ui-h-84 {
+  height: 84px;
+}
+
+.ui-h-86 {
+  height: 86px;
+}
+
+.ui-h-88 {
+  height: 88px;
+}
+
+.ui-h-90 {
+  height: 90px;
+}
+
+.ui-h-92 {
+  height: 92px;
+}
+
+.ui-h-94 {
+  height: 94px;
+}
+
+.ui-h-96 {
+  height: 96px;
+}
+
+.ui-h-98 {
+  height: 98px;
+}
+
+.ui-h-100 {
+  height: 100px;
+}
+
+.ui-h-102 {
+  height: 102px;
+}
+
+/*w0-100*/
+.ui-w-0 {
+  width: 0px;
+}
+
+.ui-w-2 {
+  width: 2px;
+}
+
+.ui-w-4 {
+  width: 4px;
+}
+
+.ui-w-6 {
+  width: 6px;
+}
+
+.ui-w-8 {
+  width: 8px;
+}
+
+.ui-w-10 {
+  width: 10px;
+}
+
+.ui-w-12 {
+  width: 12px;
+}
+
+.ui-w-14 {
+  width: 14px;
+}
+
+.ui-w-16 {
+  width: 16px;
+}
+
+.ui-w-18 {
+  width: 18px;
+}
+
+.ui-w-20 {
+  width: 20px;
+}
+
+.ui-w-22 {
+  width: 22px;
+}
+
+.ui-w-24 {
+  width: 24px;
+}
+
+.ui-w-26 {
+  width: 26px;
+}
+
+.ui-w-28 {
+  width: 28px;
+}
+
+.ui-w-30 {
+  width: 30px;
+}
+
+.ui-w-32 {
+  width: 32px;
+}
+
+.ui-w-34 {
+  width: 34px;
+}
+
+.ui-w-36 {
+  width: 36px;
+}
+
+.ui-w-38 {
+  width: 38px;
+}
+
+.ui-w-40 {
+  width: 40px;
+}
+
+.ui-w-42 {
+  width: 42px;
+}
+
+.ui-w-44 {
+  width: 44px;
+}
+
+.ui-w-46 {
+  width: 46px;
+}
+
+.ui-w-48 {
+  width: 48px;
+}
+
+.ui-w-50 {
+  width: 50px;
+}
+
+.ui-w-52 {
+  width: 52px;
+}
+
+.ui-w-54 {
+  width: 54px;
+}
+
+.ui-w-56 {
+  width: 56px;
+}
+
+.ui-w-58 {
+  width: 58px;
+}
+
+.ui-w-60 {
+  width: 60px;
+}
+
+.ui-w-62 {
+  width: 62px;
+}
+
+.ui-w-64 {
+  width: 64px;
+}
+
+.ui-w-66 {
+  width: 66px;
+}
+
+.ui-w-68 {
+  width: 68px;
+}
+
+.ui-w-70 {
+  width: 70px;
+}
+
+.ui-w-72 {
+  width: 72px;
+}
+
+.ui-w-74 {
+  width: 74px;
+}
+
+.ui-w-76 {
+  width: 76px;
+}
+
+.ui-w-78 {
+  width: 78px;
+}
+
+.ui-w-80 {
+  width: 80px;
+}
+
+.ui-w-82 {
+  width: 82px;
+}
+
+.ui-w-84 {
+  width: 84px;
+}
+
+.ui-w-86 {
+  width: 86px;
+}
+
+.ui-w-88 {
+  width: 88px;
+}
+
+.ui-w-90 {
+  width: 90px;
+}
+
+.ui-w-92 {
+  width: 92px;
+}
+
+.ui-w-94 {
+  width: 94px;
+}
+
+.ui-w-96 {
+  width: 96px;
+}
+
+.ui-w-98 {
+  width: 98px;
+}
+
+.ui-w-100 {
+  width: 100px;
+}
+
+.ui-w-102 {
+  width: 102px;
+}
+
+.ui-w-104 {
+  width: 104px;
+}
+
+.ui-w-106 {
+  width: 106px;
+}
+
+.ui-w-108 {
+  width: 108px;
+}
+
+.ui-w-110 {
+  width: 110px;
+}
+
+.ui-w-112 {
+  width: 112px;
+}
+
+.ui-w-114 {
+  width: 114px;
+}
+
+.ui-w-116 {
+  width: 116px;
+}
+
+.ui-w-118 {
+  width: 118px;
+}
+
+.ui-w-120 {
+  width: 120px;
+}
+
+.ui-w-122 {
+  width: 122px;
+}
+
+.ui-w-124 {
+  width: 124px;
+}
+
+.ui-w-126 {
+  width: 126px;
+}
+
+.ui-w-128 {
+  width: 128px;
+}
+
+.ui-w-130 {
+  width: 130px;
+}
+
+.ui-w-132 {
+  width: 132px;
+}
+
+.ui-w-134 {
+  width: 134px;
+}
+
+.ui-w-136 {
+  width: 136px;
+}
+
+.ui-w-138 {
+  width: 138px;
+}
+
+.ui-w-140 {
+  width: 140px;
+}
+
+.ui-w-142 {
+  width: 142px;
+}
+
+.ui-w-144 {
+  width: 144px;
+}
+
+.ui-w-146 {
+  width: 146px;
+}
+
+.ui-w-148 {
+  width: 148px;
+}
+
+.ui-w-150 {
+  width: 150px;
+}
+
+.ui-w-152 {
+  width: 152px;
+}
+
+.ui-w-154 {
+  width: 154px;
+}
+
+.ui-w-156 {
+  width: 156px;
+}
+
+.ui-w-158 {
+  width: 158px;
+}
+
+.ui-w-160 {
+  width: 160px;
+}
+
+.ui-w-162 {
+  width: 162px;
+}
+
+.ui-w-164 {
+  width: 164px;
+}
+
+.ui-w-166 {
+  width: 166px;
+}
+
+.ui-w-168 {
+  width: 168px;
+}
+
+.ui-w-170 {
+  width: 170px;
+}
+
+.ui-w-172 {
+  width: 172px;
+}
+
+.ui-w-174 {
+  width: 174px;
+}
+
+.ui-w-176 {
+  width: 176px;
+}
+
+.ui-w-178 {
+  width: 178px;
+}
+
+.ui-w-180 {
+  width: 180px;
+}
+
+.ui-w-182 {
+  width: 182px;
+}
+
+.ui-w-184 {
+  width: 184px;
+}
+
+.ui-w-186 {
+  width: 186px;
+}
+
+.ui-w-188 {
+  width: 188px;
+}
+
+.ui-w-190 {
+  width: 190px;
+}
+
+.ui-w-192 {
+  width: 192px;
+}
+
+.ui-w-194 {
+  width: 194px;
+}
+
+.ui-w-196 {
+  width: 196px;
+}
+
+.ui-w-198 {
+  width: 198px;
+}
+
+.ui-w-200 {
+  width: 200px;
+}
+
+.ui-w-202 {
+  width: 202px;
+}
+
+.ui-w-204 {
+  width: 204px;
+}
+
+.ui-w-206 {
+  width: 206px;
+}
+
+.ui-w-208 {
+  width: 208px;
+}
+
+.ui-w-210 {
+  width: 210px;
+}
+
+.ui-w-212 {
+  width: 212px;
+}
+
+.ui-w-214 {
+  width: 214px;
+}
+
+.ui-w-216 {
+  width: 216px;
+}
+
+.ui-w-218 {
+  width: 218px;
+}
+
+.ui-w-220 {
+  width: 220px;
+}
+
+.ui-w-222 {
+  width: 222px;
+}
+
+.ui-w-224 {
+  width: 224px;
+}
+
+.ui-w-226 {
+  width: 226px;
+}
+
+.ui-w-228 {
+  width: 228px;
+}
+
+.ui-w-230 {
+  width: 230px;
+}
+
+.ui-w-232 {
+  width: 232px;
+}
+
+.ui-w-234 {
+  width: 234px;
+}
+
+.ui-w-236 {
+  width: 236px;
+}
+
+.ui-w-238 {
+  width: 238px;
+}
+
+.ui-w-240 {
+  width: 240px;
+}
+
+.ui-w-242 {
+  width: 242px;
+}
+
+.ui-w-244 {
+  width: 244px;
+}
+
+.ui-w-246 {
+  width: 246px;
+}
+
+.ui-w-248 {
+  width: 248px;
+}
+
+.ui-w-250 {
+  width: 250px;
+}
+
+.ui-w-252 {
+  width: 252px;
+}
+
+.ui-w-254 {
+  width: 254px;
+}
+
+.ui-w-256 {
+  width: 256px;
+}
+
+.ui-w-258 {
+  width: 258px;
+}
+
+.ui-w-260 {
+  width: 260px;
+}
+
+.ui-w-262 {
+  width: 262px;
+}
+
+.ui-w-264 {
+  width: 264px;
+}
+
+.ui-w-266 {
+  width: 266px;
+}
+
+.ui-w-268 {
+  width: 268px;
+}
+
+.ui-w-270 {
+  width: 270px;
+}
+
+.ui-w-272 {
+  width: 272px;
+}
+
+.ui-w-274 {
+  width: 274px;
+}
+
+.ui-w-276 {
+  width: 276px;
+}
+
+.ui-w-278 {
+  width: 278px;
+}
+
+.ui-w-280 {
+  width: 280px;
+}
+
+.ui-w-282 {
+  width: 282px;
+}
+
+.ui-w-284 {
+  width: 284px;
+}
+
+.ui-w-286 {
+  width: 286px;
+}
+
+.ui-w-288 {
+  width: 288px;
+}
+
+.ui-w-290 {
+  width: 290px;
+}
+
+.ui-w-292 {
+  width: 292px;
+}
+
+.ui-w-294 {
+  width: 294px;
+}
+
+.ui-w-296 {
+  width: 296px;
+}
+
+.ui-w-298 {
+  width: 298px;
+}
+
+.ui-w-300 {
+  width: 300px;
+}
+
+.ui-w-302 {
+  width: 302px;
+}
+
+.ui-w-304 {
+  width: 304px;
+}
+
+.ui-w-306 {
+  width: 306px;
+}
+
+.ui-w-308 {
+  width: 308px;
+}
+
+.ui-w-310 {
+  width: 310px;
+}
+
+.ui-w-312 {
+  width: 312px;
+}
+
+.ui-w-314 {
+  width: 314px;
+}
+
+.ui-w-316 {
+  width: 316px;
+}
+
+.ui-w-318 {
+  width: 318px;
+}
+
+.ui-w-320 {
+  width: 320px;
+}
+
+.ui-w-322 {
+  width: 322px;
+}
+
+.ui-w-324 {
+  width: 324px;
+}
+
+.ui-w-326 {
+  width: 326px;
+}
+
+.ui-w-328 {
+  width: 328px;
+}
+
+.ui-w-330 {
+  width: 330px;
+}
+
+.ui-w-332 {
+  width: 332px;
+}
+
+.ui-w-334 {
+  width: 334px;
+}
+
+.ui-w-336 {
+  width: 336px;
+}
+
+.ui-w-338 {
+  width: 338px;
+}
+
+.ui-w-340 {
+  width: 340px;
+}
+
+.ui-w-342 {
+  width: 342px;
+}
+
+.ui-w-344 {
+  width: 344px;
+}
+
+.ui-w-346 {
+  width: 346px;
+}
+
+.ui-w-348 {
+  width: 348px;
+}
+
+.ui-w-350 {
+  width: 350px;
+}
+
+.ui-w-352 {
+  width: 352px;
+}
+
+.ui-w-354 {
+  width: 354px;
+}
+
+.ui-w-356 {
+  width: 356px;
+}
+
+.ui-w-358 {
+  width: 358px;
+}
+
+.ui-w-360 {
+  width: 360px;
+}
+
+.ui-w-362 {
+  width: 362px;
+}
+
+.ui-w-364 {
+  width: 364px;
+}
+
+.ui-w-366 {
+  width: 366px;
+}
+
+.ui-w-368 {
+  width: 368px;
+}
+
+.ui-w-370 {
+  width: 370px;
+}
+
+.ui-w-372 {
+  width: 372px;
+}
+
+.ui-w-374 {
+  width: 374px;
+}
+
+.ui-w-376 {
+  width: 376px;
+}
+
+.ui-w-378 {
+  width: 378px;
+}
+
+.ui-w-380 {
+  width: 380px;
+}
+
+.ui-w-382 {
+  width: 382px;
+}
+
+.ui-w-384 {
+  width: 384px;
+}
+
+.ui-w-386 {
+  width: 386px;
+}
+
+.ui-w-388 {
+  width: 388px;
+}
+
+.ui-w-390 {
+  width: 390px;
+}
+
+.ui-w-392 {
+  width: 392px;
+}
+
+.ui-w-394 {
+  width: 394px;
+}
+
+.ui-w-396 {
+  width: 396px;
+}
+
+.ui-w-398 {
+  width: 398px;
+}
+
+.ui-w-400 {
+  width: 400px;
+}
+
+.ui-w-402 {
+  width: 402px;
+}
+
+.ui-w-404 {
+  width: 404px;
+}
+
+.ui-w-406 {
+  width: 406px;
+}
+
+.ui-w-408 {
+  width: 408px;
+}
+
+.ui-w-410 {
+  width: 410px;
+}
+
+.ui-w-412 {
+  width: 412px;
+}
+
+.ui-w-414 {
+  width: 414px;
+}
+
+.ui-w-416 {
+  width: 416px;
+}
+
+.ui-w-418 {
+  width: 418px;
+}
+
+.ui-w-420 {
+  width: 420px;
+}
+
+.ui-w-422 {
+  width: 422px;
+}
+
+.ui-w-424 {
+  width: 424px;
+}
+
+.ui-w-426 {
+  width: 426px;
+}
+
+.ui-w-428 {
+  width: 428px;
+}
+
+.ui-w-430 {
+  width: 430px;
+}
+
+.ui-w-432 {
+  width: 432px;
+}
+
+.ui-w-434 {
+  width: 434px;
+}
+
+.ui-w-436 {
+  width: 436px;
+}
+
+.ui-w-438 {
+  width: 438px;
+}
+
+.ui-w-440 {
+  width: 440px;
+}
+
+.ui-w-442 {
+  width: 442px;
+}
+
+.ui-w-444 {
+  width: 444px;
+}
+
+.ui-w-446 {
+  width: 446px;
+}
+
+.ui-w-448 {
+  width: 448px;
+}
+
+.ui-w-450 {
+  width: 450px;
+}
+
+.ui-w-452 {
+  width: 452px;
+}
+
+.ui-w-454 {
+  width: 454px;
+}
+
+.ui-w-456 {
+  width: 456px;
+}
+
+.ui-w-458 {
+  width: 458px;
+}
+
+.ui-w-460 {
+  width: 460px;
+}
+
+.ui-w-462 {
+  width: 462px;
+}
+
+.ui-w-464 {
+  width: 464px;
+}
+
+.ui-w-466 {
+  width: 466px;
+}
+
+.ui-w-468 {
+  width: 468px;
+}
+
+.ui-w-470 {
+  width: 470px;
+}
+
+.ui-w-472 {
+  width: 472px;
+}
+
+.ui-w-474 {
+  width: 474px;
+}
+
+.ui-w-476 {
+  width: 476px;
+}
+
+.ui-w-478 {
+  width: 478px;
+}
+
+.ui-w-480 {
+  width: 480px;
+}
+
+.ui-w-482 {
+  width: 482px;
+}
+
+.ui-w-484 {
+  width: 484px;
+}
+
+.ui-w-486 {
+  width: 486px;
+}
+
+.ui-w-488 {
+  width: 488px;
+}
+
+.ui-w-490 {
+  width: 490px;
+}
+
+.ui-w-492 {
+  width: 492px;
+}
+
+.ui-w-494 {
+  width: 494px;
+}
+
+.ui-w-496 {
+  width: 496px;
+}
+
+.ui-w-498 {
+  width: 498px;
+}
+
+.ui-w-500 {
+  width: 500px;
+}
+
+.ui-w-502 {
+  width: 502px;
+}
+
+.ui-w-504 {
+  width: 504px;
+}
+
+.ui-w-506 {
+  width: 506px;
+}
+
+.ui-w-508 {
+  width: 508px;
+}
+
+.ui-w-510 {
+  width: 510px;
+}
+
+.ui-w-512 {
+  width: 512px;
+}
+
+.ui-w-514 {
+  width: 514px;
+}
+
+.ui-w-516 {
+  width: 516px;
+}
+
+.ui-w-518 {
+  width: 518px;
+}
+
+.ui-w-520 {
+  width: 520px;
+}
+
+.ui-w-522 {
+  width: 522px;
+}
+
+.ui-w-524 {
+  width: 524px;
+}
+
+.ui-w-526 {
+  width: 526px;
+}
+
+.ui-w-528 {
+  width: 528px;
+}
+
+.ui-w-530 {
+  width: 530px;
+}
+
+.ui-w-532 {
+  width: 532px;
+}
+
+.ui-w-534 {
+  width: 534px;
+}
+
+.ui-w-536 {
+  width: 536px;
+}
+
+.ui-w-538 {
+  width: 538px;
+}
+
+.ui-w-540 {
+  width: 540px;
+}
+
+.ui-w-542 {
+  width: 542px;
+}
+
+.ui-w-544 {
+  width: 544px;
+}
+
+.ui-w-546 {
+  width: 546px;
+}
+
+.ui-w-548 {
+  width: 548px;
+}
+
+.ui-w-550 {
+  width: 550px;
+}
+
+.ui-w-552 {
+  width: 552px;
+}
+
+.ui-w-554 {
+  width: 554px;
+}
+
+.ui-w-556 {
+  width: 556px;
+}
+
+.ui-w-558 {
+  width: 558px;
+}
+
+.ui-w-560 {
+  width: 560px;
+}
+
+.ui-w-562 {
+  width: 562px;
+}
+
+.ui-w-564 {
+  width: 564px;
+}
+
+.ui-w-566 {
+  width: 566px;
+}
+
+.ui-w-568 {
+  width: 568px;
+}
+
+.ui-w-570 {
+  width: 570px;
+}
+
+.ui-w-572 {
+  width: 572px;
+}
+
+.ui-w-574 {
+  width: 574px;
+}
+
+.ui-w-576 {
+  width: 576px;
+}
+
+.ui-w-578 {
+  width: 578px;
+}
+
+.ui-w-580 {
+  width: 580px;
+}
+
+.ui-w-582 {
+  width: 582px;
+}
+
+.ui-w-584 {
+  width: 584px;
+}
+
+.ui-w-586 {
+  width: 586px;
+}
+
+.ui-w-588 {
+  width: 588px;
+}
+
+.ui-w-590 {
+  width: 590px;
+}
+
+.ui-w-592 {
+  width: 592px;
+}
+
+.ui-w-594 {
+  width: 594px;
+}
+
+.ui-w-596 {
+  width: 596px;
+}
+
+.ui-w-598 {
+  width: 598px;
+}
+
+.ui-w-600 {
+  width: 600px;
+}
+
+.ui-w-602 {
+  width: 602px;
+}
+
+.ui-w-604 {
+  width: 604px;
+}
+
+.ui-w-606 {
+  width: 606px;
+}
+
+.ui-w-608 {
+  width: 608px;
+}
+
+.ui-w-610 {
+  width: 610px;
+}
+
+.ui-w-612 {
+  width: 612px;
+}
+
+.ui-w-614 {
+  width: 614px;
+}
+
+.ui-w-616 {
+  width: 616px;
+}
+
+.ui-w-618 {
+  width: 618px;
+}
+
+.ui-w-620 {
+  width: 620px;
+}
+
+.ui-w-622 {
+  width: 622px;
+}
+
+.ui-w-624 {
+  width: 624px;
+}
+
+.ui-w-626 {
+  width: 626px;
+}
+
+.ui-w-628 {
+  width: 628px;
+}
+
+.ui-w-630 {
+  width: 630px;
+}
+
+.ui-w-632 {
+  width: 632px;
+}
+
+.ui-w-634 {
+  width: 634px;
+}
+
+.ui-w-636 {
+  width: 636px;
+}
+
+.ui-w-638 {
+  width: 638px;
+}
+
+.ui-w-640 {
+  width: 640px;
+}
+
+.ui-w-642 {
+  width: 642px;
+}
+
+.ui-w-644 {
+  width: 644px;
+}
+
+.ui-w-646 {
+  width: 646px;
+}
+
+.ui-w-648 {
+  width: 648px;
+}
+
+.ui-w-650 {
+  width: 650px;
+}
+
+.ui-w-652 {
+  width: 652px;
+}
+
+.ui-w-654 {
+  width: 654px;
+}
+
+.ui-w-656 {
+  width: 656px;
+}
+
+.ui-w-658 {
+  width: 658px;
+}
+
+.ui-w-660 {
+  width: 660px;
+}
+
+.ui-w-662 {
+  width: 662px;
+}
+
+.ui-w-664 {
+  width: 664px;
+}
+
+.ui-w-666 {
+  width: 666px;
+}
+
+.ui-w-668 {
+  width: 668px;
+}
+
+.ui-w-670 {
+  width: 670px;
+}
+
+.ui-w-672 {
+  width: 672px;
+}
+
+.ui-w-674 {
+  width: 674px;
+}
+
+.ui-w-676 {
+  width: 676px;
+}
+
+.ui-w-678 {
+  width: 678px;
+}
+
+.ui-w-680 {
+  width: 680px;
+}
+
+.ui-w-682 {
+  width: 682px;
+}
+
+.ui-w-684 {
+  width: 684px;
+}
+
+.ui-w-686 {
+  width: 686px;
+}
+
+.ui-w-688 {
+  width: 688px;
+}
+
+.ui-w-690 {
+  width: 690px;
+}
+
+.ui-w-692 {
+  width: 692px;
+}
+
+.ui-w-694 {
+  width: 694px;
+}
+
+.ui-w-696 {
+  width: 696px;
+}
+
+.ui-w-698 {
+  width: 698px;
+}
+
+.ui-w-700 {
+  width: 700px;
+}
+
+.ui-w-702 {
+  width: 702px;
+}
+
+/*lh0-100*/
+.ui-lh-0 {
+  line-height: 0px;
+}
+
+.ui-lh-2 {
+  line-height: 2px;
+}
+
+.ui-lh-4 {
+  line-height: 4px;
+}
+
+.ui-lh-6 {
+  line-height: 6px;
+}
+
+.ui-lh-8 {
+  line-height: 8px;
+}
+
+.ui-lh-10 {
+  line-height: 10px;
+}
+
+.ui-lh-12 {
+  line-height: 12px;
+}
+
+.ui-lh-14 {
+  line-height: 14px;
+}
+
+.ui-lh-16 {
+  line-height: 16px;
+}
+
+.ui-lh-18 {
+  line-height: 18px;
+}
+
+.ui-lh-20 {
+  line-height: 20px;
+}
+
+.ui-lh-22 {
+  line-height: 22px;
+}
+
+.ui-lh-24 {
+  line-height: 24px;
+}
+
+.ui-lh-26 {
+  line-height: 26px;
+}
+
+.ui-lh-28 {
+  line-height: 28px;
+}
+
+.ui-lh-30 {
+  line-height: 30px;
+}
+
+.ui-lh-32 {
+  line-height: 32px;
+}
+
+.ui-lh-34 {
+  line-height: 34px;
+}
+
+.ui-lh-36 {
+  line-height: 36px;
+}
+
+.ui-lh-38 {
+  line-height: 38px;
+}
+
+.ui-lh-40 {
+  line-height: 40px;
+}
+
+.ui-lh-42 {
+  line-height: 42px;
+}
+
+.ui-lh-44 {
+  line-height: 44px;
+}
+
+.ui-lh-46 {
+  line-height: 46px;
+}
+
+.ui-lh-48 {
+  line-height: 48px;
+}
+
+.ui-lh-50 {
+  line-height: 50px;
+}
+
+.ui-lh-52 {
+  line-height: 52px;
+}
+
+.ui-lh-54 {
+  line-height: 54px;
+}
+
+.ui-lh-56 {
+  line-height: 56px;
+}
+
+.ui-lh-58 {
+  line-height: 58px;
+}
+
+.ui-lh-60 {
+  line-height: 60px;
+}
+
+.ui-lh-62 {
+  line-height: 62px;
+}
+
+.ui-lh-64 {
+  line-height: 64px;
+}
+
+.ui-lh-66 {
+  line-height: 66px;
+}
+
+.ui-lh-68 {
+  line-height: 68px;
+}
+
+.ui-lh-70 {
+  line-height: 70px;
+}
+
+.ui-lh-72 {
+  line-height: 72px;
+}
+
+.ui-lh-74 {
+  line-height: 74px;
+}
+
+.ui-lh-76 {
+  line-height: 76px;
+}
+
+.ui-lh-78 {
+  line-height: 78px;
+}
+
+.ui-lh-80 {
+  line-height: 80px;
+}
+
+.ui-lh-82 {
+  line-height: 82px;
+}
+
+.ui-lh-84 {
+  line-height: 84px;
+}
+
+.ui-lh-86 {
+  line-height: 86px;
+}
+
+.ui-lh-88 {
+  line-height: 88px;
+}
+
+.ui-lh-90 {
+  line-height: 90px;
+}
+
+.ui-lh-92 {
+  line-height: 92px;
+}
+
+.ui-lh-94 {
+  line-height: 94px;
+}
+
+.ui-lh-96 {
+  line-height: 96px;
+}
+
+.ui-lh-98 {
+  line-height: 98px;
+}
+
+.ui-lh-100 {
+  line-height: 100px;
+}
+
+.ui-lh-102 {
+  line-height: 102px;
+}
+
+/*边框样式*/
+/*圆角1-50*/
+.ui-br-0 {
+  border-radius: 0px;
+}
+
+.ui-br-1 {
+  border-radius: 1px;
+}
+
+.ui-br-2 {
+  border-radius: 2px;
+}
+
+.ui-br-3 {
+  border-radius: 3px;
+}
+
+.ui-br-4 {
+  border-radius: 4px;
+}
+
+.ui-br-5 {
+  border-radius: 5px;
+}
+
+.ui-br-6 {
+  border-radius: 6px;
+}
+
+.ui-br-7 {
+  border-radius: 7px;
+}
+
+.ui-br-8 {
+  border-radius: 8px;
+}
+
+.ui-br-9 {
+  border-radius: 9px;
+}
+
+.ui-br-10 {
+  border-radius: 10px;
+}
+
+.ui-br-11 {
+  border-radius: 11px;
+}
+
+.ui-br-12 {
+  border-radius: 12px;
+}
+
+.ui-br-13 {
+  border-radius: 13px;
+}
+
+.ui-br-14 {
+  border-radius: 14px;
+}
+
+.ui-br-15 {
+  border-radius: 15px;
+}
+
+.ui-br-16 {
+  border-radius: 16px;
+}
+
+.ui-br-17 {
+  border-radius: 17px;
+}
+
+.ui-br-18 {
+  border-radius: 18px;
+}
+
+.ui-br-19 {
+  border-radius: 19px;
+}
+
+.ui-br-20 {
+  border-radius: 20px;
+}
+
+.ui-br-21 {
+  border-radius: 21px;
+}
+
+.ui-br-22 {
+  border-radius: 22px;
+}
+
+.ui-br-23 {
+  border-radius: 23px;
+}
+
+.ui-br-24 {
+  border-radius: 24px;
+}
+
+.ui-br-25 {
+  border-radius: 25px;
+}
+
+.ui-br-26 {
+  border-radius: 26px;
+}
+
+.ui-br-27 {
+  border-radius: 27px;
+}
+
+.ui-br-28 {
+  border-radius: 28px;
+}
+
+.ui-br-29 {
+  border-radius: 29px;
+}
+
+.ui-br-30 {
+  border-radius: 30px;
+}
+
+.ui-br-31 {
+  border-radius: 31px;
+}
+
+.ui-br-32 {
+  border-radius: 32px;
+}
+
+.ui-br-33 {
+  border-radius: 33px;
+}
+
+.ui-br-34 {
+  border-radius: 34px;
+}
+
+.ui-br-35 {
+  border-radius: 35px;
+}
+
+.ui-br-36 {
+  border-radius: 36px;
+}
+
+.ui-br-37 {
+  border-radius: 37px;
+}
+
+.ui-br-38 {
+  border-radius: 38px;
+}
+
+.ui-br-39 {
+  border-radius: 39px;
+}
+
+.ui-br-40 {
+  border-radius: 40px;
+}
+
+.ui-br-41 {
+  border-radius: 41px;
+}
+
+.ui-br-42 {
+  border-radius: 42px;
+}
+
+.ui-br-43 {
+  border-radius: 43px;
+}
+
+.ui-br-44 {
+  border-radius: 44px;
+}
+
+.ui-br-45 {
+  border-radius: 45px;
+}
+
+.ui-br-46 {
+  border-radius: 46px;
+}
+
+.ui-br-47 {
+  border-radius: 47px;
+}
+
+.ui-br-48 {
+  border-radius: 48px;
+}
+
+.ui-br-49 {
+  border-radius: 49px;
+}
+
+.ui-br-50 {
+  border-radius: 50px;
+}
+
+.ui-br-51 {
+  border-radius: 51px;
+}
+
+/*边框样式宽度1-5*/
+.ui-bd-button-green-0 {
+  border: solid 0px var(--c5);
+}
+
+.ui-bd-button-green-1 {
+  border: solid 1px var(--c5);
+}
+
+.ui-bd-button-green-2 {
+  border: solid 2px var(--c5);
+}
+
+.ui-bd-button-green-3 {
+  border: solid 3px var(--c5);
+}
+
+.ui-bd-button-green-4 {
+  border: solid 4px var(--c5);
+}
+
+.ui-bd-button-green-5 {
+  border: solid 5px var(--c5);
+}
+
+.ui-bd-button-green-6 {
+  border: solid 6px var(--c5);
+}
+
+.ui-bd-button-blue-0 {
+  border: solid 0px var(--c6);
+}
+
+.ui-bd-button-blue-1 {
+  border: solid 1px var(--c6);
+}
+
+.ui-bd-button-blue-2 {
+  border: solid 2px var(--c6);
+}
+
+.ui-bd-button-blue-3 {
+  border: solid 3px var(--c6);
+}
+
+.ui-bd-button-blue-4 {
+  border: solid 4px var(--c6);
+}
+
+.ui-bd-button-blue-5 {
+  border: solid 5px var(--c6);
+}
+
+.ui-bd-button-blue-6 {
+  border: solid 6px var(--c6);
+}
+
+.ui-bd-button-black-0 {
+  border: solid 0px var(--c7);
+}
+
+.ui-bd-button-black-1 {
+  border: solid 1px var(--c7);
+}
+
+.ui-bd-button-black-2 {
+  border: solid 2px var(--c7);
+}
+
+.ui-bd-button-black-3 {
+  border: solid 3px var(--c7);
+}
+
+.ui-bd-button-black-4 {
+  border: solid 4px var(--c7);
+}
+
+.ui-bd-button-black-5 {
+  border: solid 5px var(--c7);
+}
+
+.ui-bd-button-black-6 {
+  border: solid 6px var(--c7);
+}
+
+.ui-bd-button-dark-0 {
+  border: solid 0px var(--c10);
+}
+
+.ui-bd-button-dark-1 {
+  border: solid 1px var(--c10);
+}
+
+.ui-bd-button-dark-2 {
+  border: solid 2px var(--c10);
+}
+
+.ui-bd-button-dark-3 {
+  border: solid 3px var(--c10);
+}
+
+.ui-bd-button-dark-4 {
+  border: solid 4px var(--c10);
+}
+
+.ui-bd-button-dark-5 {
+  border: solid 5px var(--c10);
+}
+
+.ui-bd-button-dark-6 {
+  border: solid 6px var(--c10);
+}
+
+.ui-bdb-0 {
+  border-bottom: solid 0px var(--c10);
+}
+
+.ui-bdb-1 {
+  border-bottom: solid 1px var(--c10);
+}
+
+.ui-bdb-2 {
+  border-bottom: solid 2px var(--c10);
+}
+
+.ui-bdb-3 {
+  border-bottom: solid 3px var(--c10);
+}
+
+.ui-bdb-4 {
+  border-bottom: solid 4px var(--c10);
+}
+
+.ui-bdb-5 {
+  border-bottom: solid 5px var(--c10);
+}
+
+.ui-bdb-6 {
+  border-bottom: solid 6px var(--c10);
+}
+
+.ui-bdt-0 {
+  border-top: solid 0px var(--c10);
+}
+
+.ui-bdt-1 {
+  border-top: solid 1px var(--c10);
+}
+
+.ui-bdt-2 {
+  border-top: solid 2px var(--c10);
+}
+
+.ui-bdt-3 {
+  border-top: solid 3px var(--c10);
+}
+
+.ui-bdt-4 {
+  border-top: solid 4px var(--c10);
+}
+
+.ui-bdt-5 {
+  border-top: solid 5px var(--c10);
+}
+
+.ui-bdt-6 {
+  border-top: solid 6px var(--c10);
+}
+
+.ui-bdl-0 {
+  border-left: solid 0px var(--c10);
+}
+
+.ui-bdl-1 {
+  border-left: solid 1px var(--c10);
+}
+
+.ui-bdl-2 {
+  border-left: solid 2px var(--c10);
+}
+
+.ui-bdl-3 {
+  border-left: solid 3px var(--c10);
+}
+
+.ui-bdl-4 {
+  border-left: solid 4px var(--c10);
+}
+
+.ui-bdl-5 {
+  border-left: solid 5px var(--c10);
+}
+
+.ui-bdl-6 {
+  border-left: solid 6px var(--c10);
+}
+
+.ui-bdr-0 {
+  border-right: solid 0px var(--c10);
+}
+
+.ui-bdr-1 {
+  border-right: solid 1px var(--c10);
+}
+
+.ui-bdr-2 {
+  border-right: solid 2px var(--c10);
+}
+
+.ui-bdr-3 {
+  border-right: solid 3px var(--c10);
+}
+
+.ui-bdr-4 {
+  border-right: solid 4px var(--c10);
+}
+
+.ui-bdr-5 {
+  border-right: solid 5px var(--c10);
+}
+
+.ui-bdr-6 {
+  border-right: solid 6px var(--c10);
+}
+
+.ui-bdt-none {
+  border-top: none !important;
+}
+
+.ui-bdl-none {
+  border-left: none !important;
+}
+
+.ui-bdr-none {
+  border-right: none !important;
+}
+
+.ui-bdb-none {
+  border-bottom: none !important;
+}
+
+.ui-h100 {
+  height: 100%;
+}
+
+.ui-w100 {
+  width: 100%;
+}
+
+/*element ui 样式调整*/
+/*el-menu导航*/
+.el-menu--horizontal > .el-menu-item.is-active,
+.el-menu--horizontal > .el-submenu.is-active .el-submenu__title {
+  border-bottom: solid 4px var(--c5) !important;
+}
+
+.el-popover {
+  overflow: auto;
+}
+
+/**
+  @auther pmz
+ */
+.ui-border {
+  border: 1px solid var(--el-border-color-lighter);
+}
+
+.ui-top-border {
+  border-top: 1px solid var(--el-border-color-lighter);
+}
+
+.ui-bottom-border {
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+
+.ui-left-border {
+  border-left: 1px solid var(--el-border-color-lighter);
+}
+
+.ui-right-border {
+  border-right: 1px solid var(--el-border-color-lighter);
+}
+
+.ui-margin2 {
+  margin: 2px;
+}
+
+.ui-top-margin2 {
+  margin-top: 2px;
+}
+
+.ui-left-margin2 {
+  margin-left: 2px;
+}
+
+.ui-right-margin2 {
+  margin-right: 2px;
+}
+
+.ui-bottom-margin2 {
+  margin-bottom: 2px;
+}
+
+.ui-padding2 {
+  padding: 2px;
+}
+
+.ui-top-padding2 {
+  padding-top: 2px;
+}
+
+.ui-left-padding2 {
+  padding-left: 2px;
+}
+
+.ui-right-padding2 {
+  padding-right: 2px;
+}
+
+.ui-bottom-padding2 {
+  margin-bottom: 2px;
+}
+
+.ui-margin4 {
+  margin: 4px;
+}
+
+.ui-top-margin4 {
+  margin-top: 4px;
+}
+
+.ui-left-margin4 {
+  margin-left: 4px;
+}
+
+.ui-right-margin4 {
+  margin-right: 4px;
+}
+
+.ui-bottom-margin4 {
+  margin-bottom: 4px;
+}
+
+.ui-padding4 {
+  padding: 4px;
+}
+
+.ui-top-padding4 {
+  padding-top: 4px;
+}
+
+.ui-left-padding4 {
+  padding-left: 4px;
+}
+
+.ui-right-padding4 {
+  padding-right: 4px;
+}
+
+.ui-bottom-padding4 {
+  margin-bottom: 4px;
+}
+
+.ui-margin6 {
+  margin: 6px;
+}
+
+.ui-top-margin6 {
+  margin-top: 6px;
+}
+
+.ui-left-margin6 {
+  margin-left: 6px;
+}
+
+.ui-right-margin6 {
+  margin-right: 6px;
+}
+
+.ui-bottom-margin6 {
+  margin-bottom: 6px;
+}
+
+.ui-padding6 {
+  padding: 6px;
+}
+
+.ui-top-padding6 {
+  padding-top: 6px;
+}
+
+.ui-left-padding6 {
+  padding-left: 6px;
+}
+
+.ui-right-padding6 {
+  padding-right: 6px;
+}
+
+.ui-bottom-padding6 {
+  margin-bottom: 6px;
+}
+
+.ui-margin8 {
+  margin: 8px;
+}
+
+.ui-top-margin8 {
+  margin-top: 8px;
+}
+
+.ui-left-margin8 {
+  margin-left: 8px;
+}
+
+.ui-right-margin8 {
+  margin-right: 8px;
+}
+
+.ui-bottom-margin8 {
+  margin-bottom: 8px;
+}
+
+.ui-padding8 {
+  padding: 8px;
+}
+
+.ui-top-padding8 {
+  padding-top: 8px;
+}
+
+.ui-left-padding8 {
+  padding-left: 8px;
+}
+
+.ui-right-padding8 {
+  padding-right: 8px;
+}
+
+.ui-bottom-padding8 {
+  margin-bottom: 8px;
+}
+
+.ui-margin10 {
+  margin: 10px;
+}
+
+.ui-top-margin10 {
+  margin-top: 10px;
+}
+
+.ui-left-margin10 {
+  margin-left: 10px;
+}
+
+.ui-right-margin10 {
+  margin-right: 10px;
+}
+
+.ui-bottom-margin10 {
+  margin-bottom: 10px;
+}
+
+.ui-padding10 {
+  padding: 10px;
+}
+
+.ui-top-padding10 {
+  padding-top: 10px;
+}
+
+.ui-left-padding10 {
+  padding-left: 10px;
+}
+
+.ui-right-padding10 {
+  padding-right: 10px;
+}
+
+.ui-bottom-padding10 {
+  margin-bottom: 10px;
+}
+
+.ui-margin12 {
+  margin: 12px;
+}
+
+.ui-top-margin12 {
+  margin-top: 12px;
+}
+
+.ui-left-margin12 {
+  margin-left: 12px;
+}
+
+.ui-right-margin12 {
+  margin-right: 12px;
+}
+
+.ui-bottom-margin12 {
+  margin-bottom: 12px;
+}
+
+.ui-padding12 {
+  padding: 12px;
+}
+
+.ui-top-padding12 {
+  padding-top: 12px;
+}
+
+.ui-left-padding12 {
+  padding-left: 12px;
+}
+
+.ui-right-padding12 {
+  padding-right: 12px;
+}
+
+.ui-bottom-padding12 {
+  margin-bottom: 12px;
+}
+
+.ui-margin14 {
+  margin: 14px;
+}
+
+.ui-top-margin14 {
+  margin-top: 14px;
+}
+
+.ui-left-margin14 {
+  margin-left: 14px;
+}
+
+.ui-right-margin14 {
+  margin-right: 14px;
+}
+
+.ui-bottom-margin14 {
+  margin-bottom: 14px;
+}
+
+.ui-padding14 {
+  padding: 14px;
+}
+
+.ui-top-padding14 {
+  padding-top: 14px;
+}
+
+.ui-left-padding14 {
+  padding-left: 14px;
+}
+
+.ui-right-padding14 {
+  padding-right: 14px;
+}
+
+.ui-bottom-padding14 {
+  margin-bottom: 14px;
+}
+
+.ui-margin16 {
+  margin: 16px;
+}
+
+.ui-top-margin16 {
+  margin-top: 16px;
+}
+
+.ui-left-margin16 {
+  margin-left: 16px;
+}
+
+.ui-right-margin16 {
+  margin-right: 16px;
+}
+
+.ui-bottom-margin16 {
+  margin-bottom: 16px;
+}
+
+.ui-padding16 {
+  padding: 16px;
+}
+
+.ui-top-padding16 {
+  padding-top: 16px;
+}
+
+.ui-left-padding16 {
+  padding-left: 16px;
+}
+
+.ui-right-padding16 {
+  padding-right: 16px;
+}
+
+.ui-bottom-padding16 {
+  margin-bottom: 16px;
+}
+
+.ui-margin24 {
+  margin: 24px;
+}
+
+.ui-top-margin24 {
+  margin-top: 24px;
+}
+
+.ui-left-margin24 {
+  margin-left: 24px;
+}
+
+.ui-right-margin24 {
+  margin-right: 24px;
+}
+
+.ui-bottom-margin24 {
+  margin-bottom: 24px;
+}
+
+.ui-padding24 {
+  padding: 24px;
+}
+
+.ui-top-padding24 {
+  padding-top: 24px;
+}
+
+.ui-left-padding24 {
+  padding-left: 24px;
+}
+
+.ui-right-padding24 {
+  padding-right: 24px;
+}
+
+.ui-bottom-padding24 {
+  margin-bottom: 24px;
+}
+
+.ui-margin32 {
+  margin: 32px;
+}
+
+.ui-top-margin32 {
+  margin-top: 32px;
+}
+
+.ui-left-margin32 {
+  margin-left: 32px;
+}
+
+.ui-right-margin32 {
+  margin-right: 32px;
+}
+
+.ui-bottom-margin32 {
+  margin-bottom: 32px;
+}
+
+.ui-padding32 {
+  padding: 32px;
+}
+
+.ui-top-padding32 {
+  padding-top: 32px;
+}
+
+.ui-left-padding32 {
+  padding-left: 32px;
+}
+
+.ui-right-padding32 {
+  padding-right: 32px;
+}
+
+.ui-bottom-padding32 {
+  margin-bottom: 32px;
+}
+
+.ui-margin40 {
+  margin: 40px;
+}
+
+.ui-top-margin40 {
+  margin-top: 40px;
+}
+
+.ui-left-margin40 {
+  margin-left: 40px;
+}
+
+.ui-right-margin40 {
+  margin-right: 40px;
+}
+
+.ui-bottom-margin40 {
+  margin-bottom: 40px;
+}
+
+.ui-padding40 {
+  padding: 40px;
+}
+
+.ui-top-padding40 {
+  padding-top: 40px;
+}
+
+.ui-left-padding40 {
+  padding-left: 40px;
+}
+
+.ui-right-padding40 {
+  padding-right: 40px;
+}
+
+.ui-bottom-padding40 {
+  margin-bottom: 40px;
+}
+
+.ui-flex-column {
+  display: flex;
+  flex-direction: column;
+}
+
+.ui-column {
+  flex-direction: column;
+}
+
+.pull-left {
+  float: left;
+}
+
+.ui-line-height {
+  line-height: 1;
+}
+
+.pull-right {
+  float: right;
+}
+
+.w-20 {
+  width: 20%;
+}
+
+.w-25 {
+  width: 25%;
+}
+
+.w-33 {
+  width: 33%;
+}
+
+.w-40 {
+  width: 40%;
+}
+
+.w-50 {
+  width: 50%;
+}
+
+.w-66 {
+  width: 66%;
+}
+
+.w-75 {
+  width: 75%;
+}
+
+.w-100 {
+  width: 100% !important;
+}
+
+.ui-table {
+  display: table;
+  border-collapse: collapse;
+}
+
+.ui-table-row {
+  display: table-row;
+}
+
+.ui-table-cell {
+  display: table-cell;
+}
+
+.ui-overflow {
+  overflow: auto;
+}
+
+.ui-overflow-hidden {
+  overflow: hidden;
+}
+
+.ui-clear:after {
+  display: table;
+  content: "";
+  clear: both;
+}
+
+.ui-word-break {
+  word-break: break-all;
+}
+
+.ui-flex-justify {
+  display: flex;
+  justify-content: space-between;
+}
+
+.ui-relative {
+  position: relative;
+}
+
+.ui-boxsizing {
+  box-sizing: border-box;
+}
+
+.ui-searchBox {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.ui-searchBox > div {
+  display: flex;
+  align-items: center;
+  padding: 0 10px 15px 0;
+}
+
+.ui-searchBox > div > span {
+  white-space: nowrap;
+}
+
+.ui-searchBox > div > .el-input, .ui-searchBox > div .el-select {
+  width: 200px;
+}
+
+.ui-flex-center-center {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.ui-round-border-color-err {
+  color: red !important;
+  border: 1px solid red  !important;
+}
+
+.ui-round-border-color-woring {
+  color: #e6a23c  !important;
+  border: 1px solid #e6a23c  !important;
+}
+
+.ui-round-border-color-none {
+  color: #909399  !important;
+  border: 1px solid #909399  !important;
+}
+
+.ui-round-border-color-main {
+  color: #409eff  !important;
+  border: 1px solid #409eff  !important;
+}

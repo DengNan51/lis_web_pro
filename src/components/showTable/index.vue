@@ -1,0 +1,149 @@
+<!-- 
+import ShowTable from "@/components/showTable/index.vue";
+
+const columns = [
+  { prop: "key1", label: "任务编码" },
+  { prop: "key1", label: "就诊ID" },
+  { prop: "key1", label: "触发场景" },
+  { prop: "key1", label: "场景类型" },
+  { prop: "key1", label: "触发科室" },
+  { prop: "key1", label: "触发用户" },
+  { prop: "key1", label: "开始时间" },
+  { prop: "key1", label: "分析时长(秒)" },
+  { prop: "key1", label: "分析规则数量" },
+  { prop: "key1", label: "是否违规" },
+  { prop: "key1", label: "疑点数量" },
+  { prop: "key1", label: "疑点总额" },
+  { prop: "key1", label: "任务状态" },
+  { prop: "operate", label: "操作", width: "100px", fixed: "right" }
+];
+
+<ShowTable ref="tableRef" class="flex-1" :columns="columns">
+  <template #operate="{ row }">
+    <el-button link size="small" type="primary" @click="xq(row)">详情</el-button>
+  </template>
+</ShowTable>
+-->
+<template>
+  <div class="w-full h-full flex flex-col overflow-hidden">
+    <el-table
+      class="flex-1"
+      :data="tableData"
+      :stripe="props.stripe"
+      :border="props.border"
+      :show-header="props.showHeader"
+      :highlight-current-row="props.highlightCurrentRow"
+      :row-style="props.rowStyle"
+      @current-change="handleCurrentChange"
+      @selection-change="handleSelectionChange"
+    >
+      <!-- 多选 -->
+      <el-table-column v-if="props.isShowSelection" type="selection" width="55" />
+      <!-- 序号 -->
+      <el-table-column v-if="props.indexType" type="index" label="序号" width="55" align="center">
+        <template #default="{ $index }">
+          {{ (currentPage - 1) * pageSize + $index + 1 }}
+        </template>
+      </el-table-column>
+      <!-- 其它 -->
+      <template v-for="(item, index) in props.columns" :key="index">
+        <el-table-column
+          :type="item.type || null"
+          :prop="item.prop || null"
+          :label="item.label || null"
+          :width="item.width || null"
+          :min-width="item.minWidth || null"
+          :fixed="item.fixed || COLUMNDEFAULT.fixed"
+          :show-overflow-tooltip="item.showOverflowTooltip || COLUMNDEFAULT.showOverflowTooltip"
+          :align="item.align || COLUMNDEFAULT.align"
+        >
+          <template #default="{ row, $index }">
+            <slot :name="item.prop" :row="row" :index="$index">
+              {{ row[item.prop] }}
+            </slot>
+          </template>
+        </el-table-column>
+      </template>
+
+      <template #empty>
+        <el-empty description="暂无数据" />
+      </template>
+    </el-table>
+    <Pagination v-if="props.paginationIsShow" :pager-count="props.pagerCount" :small="props.small" :total="total" :page="currentPage" :size="pageSize" @onChange="PaginationChange" />
+  </div>
+</template>
+
+<script setup>
+import { onMounted, reactive, ref } from "vue";
+import { useTable } from "./useTable.js";
+import Pagination from "@/components/pagination/index.vue";
+
+// 列默认设置
+const COLUMNDEFAULT = {
+  showOverflowTooltip: true, //内容过长是否显示内容
+  fixed: false, //列固定位置
+  align: "left" //对齐方式
+};
+const props = defineProps({
+  // table 设置
+  columns: { type: Array, default: [] }, // table 列设置
+  stripe: { type: Boolean, default: false }, //是否斑马纹
+  border: { type: Boolean, default: true }, //边框
+  showHeader: { type: Boolean, default: true }, //是否显示表头
+  highlightCurrentRow: { type: Boolean, default: false }, //是否要高亮当前行
+  isShowSelection: { type: Boolean, default: false }, //是否开启多选
+  isShowOperate: { type: Boolean, default: false }, //是否展示table操作列
+  indexType: { type: Boolean, default: true }, //是否展示序号
+  pageOrgin: { type: String, default: '' }, //来自哪个页面
+  rowStyle: {
+    type: Function,
+    default: ({ row, rowIndex }) => {
+      // console.log('设置某行样式', row, rowIndex);
+    }
+  },
+
+  // 分页器 设置
+  paginationIsShow: { type: Boolean, default: true }, //是否使用
+  pagerCount: { type: Number, default: 7 }, //最大页码数量
+  small: { type: Boolean, default: false }, //是否使用小型分页
+
+  // 查询
+  getListApi: { type: Function, default: null },//查询接口
+});
+/**
+ * handleCurrentChange 单选
+ * handleSelectionChange 多选
+ */
+const emits = defineEmits(["handleCurrentChange", "handleSelectionChange"]);
+
+/**
+ * tableData table展示数据
+ * currentPage 页码
+ * pageSize 页码数
+ * getList 查询列表
+ * PaginationChange 分页器回调
+ */
+const { tableData, currentPage, pageSize, total, getList, PaginationChange } = useTable(props.getListApi, props.paginationIsShow,props.pageOrgin);
+
+// 单选
+const handleCurrentChange = (row, oldrow) => {
+  // 没设置单行高亮，不能执行方法
+  if (!props.highlightCurrentRow) return;
+  emits("handleCurrentChange", row, oldrow);
+};
+// 多选
+const handleSelectionChange = (row) => {
+  // 没设置多选，不能执行方法
+  if (!props.isShowSelection) return;
+  emits("handleSelectionChange", row);
+};
+
+onMounted(() => {});
+
+defineExpose({
+  getList,//查询函数
+  tableData,//table数据
+});
+</script>
+
+<style lang="scss" scoped></style>
