@@ -2,18 +2,18 @@
  * @Author: zkp 13548170205@163.com
  * @Date: 2024-06-19 16:25:35
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-14 17:38:04
+ * @LastEditTime: 2025-11-17 13:58:32
  * @FilePath: \medicalsystem\src\views\systemSettings\components\tree.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
 <template>
   <div class="tree">
     <el-input class="w-[196px]" v-model="filterText" placeholder="请输入" clearable v-if="props.filter" />
-    <el-tree
+    <el-scrollbar height="100%">
+      <el-tree
       ref="treeRef"
       default-expand-all
       :data="props.treeData"
-      style="height: 100%; overflow: auto"
       :highlight-current="true"
       :props="defaultProps"
       :node-key="props.nodeKey"
@@ -21,6 +21,7 @@
       @check-change="checkChange"
       :show-checkbox="props.showCheckbox"
       :filter-node-method="filterNode"
+      style="padding:4px 12px"
     >
       <!-- 自定义节点内容预防内容显示不完全 -->
       <!--      <template #default="{ node, data }">-->
@@ -33,7 +34,8 @@
       <!--          <span class="node-label">{{ data.label }}</span>-->
       <!--        </el-tooltip>-->
       <!--      </template>-->
-    </el-tree>
+      </el-tree>
+    </el-scrollbar>
   </div>
 </template>
 <script setup>
@@ -80,12 +82,12 @@ const setCurrent = (id) => {
 
 const handleNodeClick = (data, node, component) => {
   // 若为父节点（存在子节点），不允许高亮选中，立即清除 current
-  if (Array.isArray(data?.children) && data.children.length > 0) {
-    nextTick(() => treeRef.value?.setCurrentKey(null));
-    // 仍然抛出点击事件，便于外部联动（如切换左侧分类）
-    emits("onClickNode", { data, node, component });
-    return;
-  }
+  // if (Array.isArray(data?.children) && data.children.length > 0) {
+  //   nextTick(() => treeRef.value?.setCurrentKey(null));
+  //   // 仍然抛出点击事件，便于外部联动（如切换左侧分类）
+  //   emits("onClickNode", { data, node, component });
+  //   return;
+  // }
   // 叶子节点，允许高亮与联动
   emits("onClickNode", { data, node, component });
 };
@@ -187,8 +189,8 @@ onMounted(() => {
   :deep(.el-tree-node__children) {
   }
   :deep(.el-tree > .el-tree-node > .el-tree-node__content) {
-    background-color: #fff !important;
-    border-color: #e5e6eb !important;
+    // background-color: #fff !important;
+    // border-color: #e5e6eb !important;
   }
   :deep(.el-tree > .el-tree-node > .el-tree-node__content > .el-tree-node__label) {
     padding-left: 12px;
