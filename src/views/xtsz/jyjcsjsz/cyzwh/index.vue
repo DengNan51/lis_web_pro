@@ -8,6 +8,7 @@
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
             <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
             <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
+            <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
             <el-input class="w-[260px]" v-model="query.keyword" placeholder="采样组名称/简称/简码" clearable @change="refreshTable(true)" />

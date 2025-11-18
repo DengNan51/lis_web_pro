@@ -7,6 +7,7 @@
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
             <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
+            <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
             <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
@@ -32,7 +33,6 @@
         <div class="flex items-center pt-[6px] px-1 pb-3">
           <div class="flex-1 text-[#333] font-semibold">采样管详情</div>
           <div class="flex gap-2">
-            <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="isAdding || !selectedRow || !selectedRow.id">删除</el-button>
             <el-button type="primary" @click="handleSave" :disabled="!(isAdding || (selectedRow && selectedRow.id))">保存</el-button>
           </div>
         </div>
@@ -233,7 +233,6 @@ const handleEnable = async (enabled) => {
   } catch (e) {}
 };
 
-// 已移除未使用的 handleDelete（与 handleDeleteCurrent 重复）
 
 // 允许父级动态修改树id
 watch(
