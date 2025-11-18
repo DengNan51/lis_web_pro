@@ -100,9 +100,9 @@ import {
   sysRoleSaveOrUpdate, //新增或编辑角色
   sysRoleDelete //删除角色
 } from "@/api/server/xtsz/jsqx.js";
-import JBXX from "@/views/xtsz/jgjcdsjssz/jsgl/components/jbxx.vue";
-import CDQX from "@/views/xtsz/jgjcdsjssz/jsgl/components/cdqx.vue";
-import BDYH from "@/views/xtsz/jgjcdsjssz/jsgl/components/bdyy.vue";
+import JBXX from "@/views/xtsz/jcsjsz/jsgl/components/jbxx.vue";
+import CDQX from "@/views/xtsz/jcsjsz/jsgl/components/cdqx.vue";
+import BDYH from "@/views/xtsz/jcsjsz/jsgl/components/bdyy.vue";
 import { useSso } from "@/stores/sso.js";
 import Pagination from "@/components/pagination/index.vue";
 
