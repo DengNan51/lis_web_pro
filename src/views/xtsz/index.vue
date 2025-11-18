@@ -52,9 +52,7 @@ const treeData = ref([
     key: "jgjcdsjssz",
     label: "机构基础数据设置",
     children: [
-      { key: "jzzgl", label: "机构组管理" },
       { key: "jggl", label: "机构管理" },
-      { key: "ksgl", label: "科室管理" },
       { key: "jsgl", label: "角色管理" },
       { key: "yhgl", label: "用户管理" }
     ]
@@ -97,13 +95,11 @@ const compMap = {
     // xmypyj: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/xmypyj/index.vue")),
     // yqwszl: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/yqwszl/index.vue")),
     // wswjygc: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/wswjygc/index.vue")),
-    // jzzgl: defineAsyncComponent(() => import("@/views/xtsz/jgjcdsjssz/jzzgl/index.vue")),
-    // jggl: defineAsyncComponent(() => import("@/views/xtsz/jgjcdsjssz/jggl/index.vue")),
-    // ksgl: defineAsyncComponent(() => import("@/views/xtsz/jgjcdsjssz/ksgl/index.vue")),
-    // jsgl: defineAsyncComponent(() => import("@/views/xtsz/jgjcdsjssz/jsgl/index.vue")),
-    // yhgl: defineAsyncComponent(() => import("@/views/xtsz/jgjcdsjssz/yhgl/index.vue")),
-    // ywzd: defineAsyncComponent(() => import("@/views/xtsz/ywzd/index.vue")),
-    // ywqxcs: defineAsyncComponent(() => import("@/views/xtsz/ywqxcs/index.vue")),
+    jggl: defineAsyncComponent(() => import("@/views/xtsz/jgjcdsjssz/jggl/index.vue")),
+    jsgl: defineAsyncComponent(() => import("@/views/xtsz/jgjcdsjssz/jsgl/index.vue")),
+    yhgl: defineAsyncComponent(() => import("@/views/xtsz/jgjcdsjssz/yhgl/index.vue")),
+    ywzd: defineAsyncComponent(() => import("@/views/xtsz/ywzd/index.vue")),
+    ywqxcs: defineAsyncComponent(() => import("@/views/xtsz/ywqxcs/index.vue")),
     // sfdzm: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/index.vue")),
     // ks: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/ks/index.vue")),
     // nl: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/nl/index.vue")),
