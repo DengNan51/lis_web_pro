@@ -49,23 +49,16 @@ const treeData = ref([
     ]
   },
   {
-    key: "jgjcdsjssz",
-    label: "机构基础数据设置",
+    key: "jcdsjssz",
+    label: "基础数据设置",
     children: [
-      { key: "jzzgl", label: "机构组管理" },
       { key: "jggl", label: "机构管理" },
       { key: "ksgl", label: "科室管理" },
       { key: "jsgl", label: "角色管理" },
-      { key: "yhgl", label: "用户管理" }
+      { key: "yhgl", label: "用户管理" },
+      { key: "ywzd", label: "业务字典" },
+      { key: "ywqxcs", label: "业务权限参数" },
     ]
-  },
-  {
-    key: "ywzd",
-    label: "业务字典"
-  },
-  {
-    key: "ywqxcs",
-    label: "业务权限参数"
   },
   {
     key: "sfdzm",
@@ -84,7 +77,7 @@ const compMap = {
     cygwh: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/cygwh/index.vue")),
     cyzwh: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/cyzwh/index.vue")),
     zyzwh: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/zyzwh/index.vue")),
-    // jyzsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/jyzsz/index.vue")),
+    jyzsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/jyzsz/index.vue")),
     // xmsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/xmsz/index.vue")),
     // yssz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/yssz/index.vue")),
     ffgz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/ffgz/index.vue")),

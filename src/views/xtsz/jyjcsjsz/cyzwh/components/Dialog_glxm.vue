@@ -10,7 +10,7 @@
           </div>
         </div>
         <div class="flex-1 min-h-0 overflow-auto">
-          <ShowTable ref="leftTbl" class="flex-1" :columns="leftColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="leftApi" @handleSelectionChange="onLeftSelection" />
+          <ShowTable ref="leftTbl" class="flex-1" :columns="leftColumns" :is-show-selection="true" :pagination-is-show="false" :get-list-api="leftApi" @handleSelectionChange="onLeftSelection" />
         </div>
       </div>
 
@@ -36,12 +36,6 @@
         </div>
       </div>
     </div>
-    <template #footer>
-      <span class="dialog-footer">
-        <el-button @click="visible = false">取消</el-button>
-        <el-button type="primary" @click="saveAll">保存</el-button>
-      </span>
-    </template>
   </el-dialog>
 </template>
 
@@ -54,7 +48,7 @@ const props = defineProps({
   groupId: { type: [String, Number], default: null },
   groupName: { type: String, default: "" }
 });
-const emits = defineEmits(["save"]);
+const emits = defineEmits(["success",]);
 
 const visible = ref(false);
 // UI 文本
@@ -152,6 +146,7 @@ const moveToRight = () => {
 // 保存
 const saveLeft = async () => {
   ElMessage.success("左侧已保存（Mock）");
+  emits("success");
 };
 const saveAll = async () => {
   // TODO: 调用接口保存 leftData.value 为该组的关联列表
