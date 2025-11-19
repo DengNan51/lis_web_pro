@@ -46,17 +46,6 @@ const router = createRouter({
       name: 'login',
       component: () => import('../views/login.vue')
     },
-    {
-      path: '/ybsh',
-      name: 'ybsh',
-      component: () => import('../views/ybsh/index.vue')
-    },
-    {
-      path: '/hisDetails',
-      name: 'hisDetails',
-      component: () => import('../views/hisDetails/DetailComponent.vue')
-    },
-
     // ...gettreeList(routes.flat(Infinity))
   ]
 })

@@ -1,4 +1,4 @@
-# 医保智能审核平台-前端
+# 区域检验系统-前端
 
 This template should help get you started developing with Vue 3 in Vite.
 
