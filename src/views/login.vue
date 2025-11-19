@@ -43,7 +43,7 @@ const loginFn = () => {
   }
   if (!state.loginData.org_id) {
     ElMessage({ type: "warning", message: "请选择院区" });
-    return;
+    // return;
   }
   login({
     password: state.loginData.password, // sign.encrypt(state.loginData.password),

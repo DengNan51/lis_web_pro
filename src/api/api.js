@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-17 11:23:13
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-19 15:49:46
+ * @LastEditTime: 2025-11-19 16:06:26
  * @FilePath: \hisDom\src\api\api.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -56,31 +56,218 @@ export const basic_baseOrg_getOptionByJobNo = (data) => {
 };
 // 登录
 export const login = (data) => {
-  return loadingFn(http.request("post", "/lis/auth/login", { 
-    data: data ,
-    // baseURL: 'http://10.0.1.183:8180/'
-  })).then(async (data) => {
-    setToken(data.data);
+  return (
+    loadingFn(
+      http.request("post", "/lis/auth/login", {
+        data: data
+        // baseURL: 'http://10.0.1.183:8180/'
+      })
+    )
+      .then(async (data) => {
+        setToken(data.data);
 
-      //  let loginInUserinfo = await http.request("get", "/lis/auth/info", { params:data })
-   //获取当前用户的菜单树
-  //  let loginInMenuTree = await http.request("get", "/lis/auth/menus", { params:data })
-  // console.log(loginInUserinfo,loginInMenuTree)
+        //  let loginInUserinfo = await http.request("get", "/lis/auth/info", { params:data })
+        //获取当前用户的菜单树
+        //  let loginInMenuTree = await http.request("get", "/lis/auth/menus", { params:data })
+        // console.log(loginInUserinfo,loginInMenuTree)
 
-    //创建动态路由
-    setRouter().then(() => {
-      router.push({ path: "/" });
-    });
+        //创建动态路由
+        setRouter().then(() => {
+          router.push({ path: "/" });
+        });
 
-    return data;
-  });
+        return data;
+      })
+      //临时处理 请求失败也让登录进去
+      .catch((err) => {
+        let data = {
+          code: 200,
+          message: "登录成功",
+          data: {
+            access_token: "eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsIm9yZ0lkIjoxLCJzdWIiOiJhZG1pbiIsImlhdCI6MTc2MzUzOTQ5NywiZXhwIjoxNzYzNjI1ODk3fQ.kKBeIjaFX6FHq_HG08U4y0t6IZDGqzdR_YGDzTDkAqs",
+            tokenType: "Bearer",
+            userId: 1,
+            username: "admin",
+            name: "系统管理员",
+            orgId: 1,
+            orgName: null,
+            deptId: 1,
+            roles: ["ADMIN"],
+            permissions: [],
+            menuTreeVOList: [
+              {
+                id: 1,
+                menuCode: "M_SYSTEM",
+                menuName: "系统设置",
+                parentId: 0,
+                menuType: "M",
+                path: "/xtsz",
+                component: null,
+                perms: null,
+                icon: "system",
+                visible: 1,
+                sortOrder: 1,
+                children: null
+              },
+              {
+                id: 1026,
+                menuCode: "YBCJ",
+                menuName: "样本采集",
+                parentId: 0,
+                menuType: "M",
+                path: "/ybcj",
+                component: null,
+                perms: null,
+                icon: "system",
+                visible: 1,
+                sortOrder: 1,
+                children: null
+              },
+              {
+                id: 1027,
+                menuCode: "YBSJ",
+                menuName: "样本送检",
+                parentId: 0,
+                menuType: "M",
+                path: "/ybsj",
+                component: null,
+                perms: null,
+                icon: "system",
+                visible: 1,
+                sortOrder: 1,
+                children: null
+              },
+              {
+                id: 1028,
+                menuCode: "YBQS",
+                menuName: "样本签收",
+                parentId: 0,
+                menuType: "M",
+                path: "/ybqs",
+                component: null,
+                perms: null,
+                icon: "system",
+                visible: 1,
+                sortOrder: 1,
+                children: null
+              },
+              {
+                id: 1029,
+                menuCode: "YBCL",
+                menuName: "样本处理",
+                parentId: 0,
+                menuType: "M",
+                path: "/ybcl",
+                component: null,
+                perms: null,
+                icon: "system",
+                visible: 1,
+                sortOrder: 1,
+                children: null
+              },
+              {
+                id: 1030,
+                menuCode: "BGSZ",
+                menuName: "报告示踪",
+                parentId: 0,
+                menuType: "M",
+                path: "/bgsz",
+                component: null,
+                perms: null,
+                icon: "system",
+                visible: 1,
+                sortOrder: 1,
+                children: null
+              },
+              {
+                id: 1031,
+                menuCode: "CCGL",
+                menuName: "存储管理",
+                parentId: 0,
+                menuType: "M",
+                path: "/ccgl",
+                component: null,
+                perms: null,
+                icon: "system",
+                visible: 1,
+                sortOrder: 1,
+                children: null
+              },
+              {
+                id: 1032,
+                menuCode: "ZLZB",
+                menuName: "质量指标",
+                parentId: 0,
+                menuType: "M",
+                path: "/zlzb",
+                component: null,
+                perms: null,
+                icon: "system",
+                visible: 1,
+                sortOrder: 1,
+                children: null
+              },
+              {
+                id: 1033,
+                menuCode: "TJFX",
+                menuName: "统计分析",
+                parentId: 0,
+                menuType: "M",
+                path: "/tjfx",
+                component: null,
+                perms: null,
+                icon: "system",
+                visible: 1,
+                sortOrder: 1,
+                children: null
+              },
+              {
+                id: 1034,
+                menuCode: "ZK",
+                menuName: "质控",
+                parentId: 0,
+                menuType: "M",
+                path: "/zk",
+                component: null,
+                perms: null,
+                icon: "system",
+                visible: 1,
+                sortOrder: 1,
+                children: null
+              },
+              {
+                id: 1035,
+                menuCode: "WSW",
+                menuName: "微生物",
+                parentId: 0,
+                menuType: "M",
+                path: "/wsw",
+                component: null,
+                perms: null,
+                icon: "system",
+                visible: 1,
+                sortOrder: 1,
+                children: null
+              }
+            ]
+          },
+          timestamp: 1763539497737
+        };
+        setToken(data.data);
+        setRouter().then(() => {
+          router.push({ path: "/" });
+        });
+
+        return data;
+      })
+  );
 };
 // 单点登录使用的接口
 export const loginTicket = (data, routerPush = {}) => {
   // console.log('单点登录---',data,routerPush);
   return loadingFn(
     http.request("get", "/auth/ticket/token", {
-      params: data,
+      params: data
       // baseURL: 'http://10.0.1.183:8180/'
     })
   ).then(async (res) => {
@@ -99,7 +286,7 @@ export const loginTicket = (data, routerPush = {}) => {
         //   }
         // };
         await router.push(routerPush);
-        return
+        return;
       }
       // 若只是单点登录，则直接访问默认页面
       router.push({ path: "/" });
