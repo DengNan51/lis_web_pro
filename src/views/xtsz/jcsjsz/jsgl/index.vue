@@ -21,7 +21,7 @@
           <el-button type="primary" icon="Plus" @click="handleAddRole">新增</el-button>
           <el-button type="success" plain>启用</el-button>
           <el-button type="warning" plain>停用</el-button>
-          <el-button type="danger" plain>删除</el-button>
+          <el-button type="danger" plain @click="handleDelete(row)">删除</el-button>
         </div>
       </div>
       <div class="flex-1 mt-2 flex flex-col overflow-auto">
@@ -35,12 +35,6 @@
             <template #default="{ row }">
               <el-tag v-if="row.status === '1'" effect="plain" type="success">启用</el-tag>
               <el-tag v-if="row.status === '0'" effect="plain" type="info">停用</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="90" align="center">
-            <template #default="{ row }">
-              <el-button link type="primary" size="small" @click.stop="handleEdit(row)">编辑</el-button>
-              <el-button link type="danger" size="small" @click.stop="handleDelete(row)">删除</el-button>
             </template>
           </el-table-column>
         </el-table>
@@ -64,28 +58,6 @@
         <el-empty description="请选择角色！" />
       </div>
     </div>
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500" :before-close="handleClose" destroy-on-close>
-      <el-form label-position="right" label-width="auto" :model="state.formLabelAlign" ref="formRef">
-        <el-form-item label="编码" required prop="roleCode" :rules="rules.notNull_Change_blur">
-          <el-input v-model="state.formLabelAlign.roleCode" placeholder="请输入" clearable />
-        </el-form-item>
-        <el-form-item label="角色名称" required prop="roleName" :rules="rules.notNull_Change_blur">
-          <el-input v-model="state.formLabelAlign.roleName" placeholder="请输入" clearable />
-        </el-form-item>
-        <el-form-item label="描述">
-          <el-input v-model="state.formLabelAlign.remark" placeholder="请输入" type="textarea" clearable />
-        </el-form-item>
-        <el-form-item label="状态">
-          <el-switch v-model="state.formLabelAlign.tstatus" active-value="1" inactive-value="0" />
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="handleClose">取消</el-button>
-          <el-button type="primary" @click="handleSave">保存</el-button>
-        </div>
-      </template>
-    </el-dialog>
   </div>
 </template>
 
@@ -128,8 +100,6 @@ const beforeLeaveTabItem = (tab) => {
   // })
   // return p
 };
-const dialogVisible = ref(false);
-const dialogTitle = ref("");
 const formRef = ref();
 const tableRef = ref();
 const state = reactive({
@@ -221,28 +191,12 @@ const paginationChange = ({ page, size }) => {
 };
 
 //新增角色
+const isAdd = ref(false)
 const handleAddRole = () => {
-  dialogVisible.value = true;
-  dialogTitle.value = "新增角色";
+  isAdd.value = true
+  activeName.value = "jbxx"
 };
 
-//编辑角色
-const handleEdit = (row) => {
-  if (!row) {
-    return;
-  }
-  dialogVisible.value = true;
-  dialogTitle.value = `编辑角色`;
-  state.formLabelAlign = {
-    roleName: row.roleName,
-    roleCode: row.roleCode,
-    roleKey: row.roleKey,
-    remark: row.remark,
-    tstatus: row.status,
-    // roleType: row.roleType, // 添加角色类型
-    roleId: row.roleId // 保留角色ID
-  };
-};
 
 // 删除操作
 const handleDelete = (row) => {
@@ -318,49 +272,6 @@ const getRoleList = async () => {
       currentRoleId.value = null;
       state.currentRow = null;
     });
-};
-
-//新增弹窗保存
-const handleSave = () => {
-  formRef.value.validate((valid, fields) => {
-    if (valid) {
-      const formData = {
-        roleId: state.formLabelAlign.roleId || undefined, // 只有编辑时传
-        roleName: state.formLabelAlign.roleName, // 角色名称
-        roleCode: state.formLabelAlign.roleCode, // 角色编码
-        roleKey: state.formLabelAlign.roleKey, // 角色权限字符
-        // roleType: state.formLabelAlign.roleType, // 角色类型
-        remark: state.formLabelAlign.remark, // 备注
-        status: state.formLabelAlign.tstatus, // 状态
-        // 超管使用选择的机构，非超管不传
-        medinsId: defineData.isAdmin ? defineData.selectedOrgId : null
-      };
-      sysRoleSaveOrUpdate(formData).then((res) => {
-        if (res.code == 0) {
-          ElMessage({
-            message: "保存成功",
-            type: "success"
-          });
-          handleClose();
-          getRoleList();
-        }
-      });
-    }
-  });
-};
-
-const handleClose = (done) => {
-  dialogVisible.value = false;
-  state.formLabelAlign = {
-    roleName: "",
-    roleCode: "",
-    roleKey: "",
-    remark: "",
-    tstatus: "0",
-    // roleType: "1",
-    roleId: ""
-  };
-  formRef.value.resetFields();
 };
 
 // 超管权限判断
