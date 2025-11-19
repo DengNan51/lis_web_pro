@@ -54,7 +54,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import { getTableList, detail, save, changeStatus, del } from "@/api/server/xtsz/jyjcsjsz/cygwh";
 import ShowTable from "@/components/showTable/index.vue";
-import Jcxx from "./components/Jcxx.vue";
+import Jbxx from "./components/Jbxx.vue";
 import Cyzxm from "./components/Cyzxm.vue";
 // 从父级传入当前树id（若父级未传，会使用内部存储）
 const props = defineProps({ typeId: { type: [String, Number], default: "" } });
@@ -69,11 +69,11 @@ const selectedRow = ref(null);
 const isAdding = ref(false);
 
 const tabs = [
-  { label: "基础信息", name: "Jcxx" },
+  { label: "基本信息", name: "Jbxx" },
   { label: "采样组项目", name: "Cyzxm" }
 ];
 const compMap = {
-  Jcxx,
+  Jbxx,
   Cyzxm
 };
 // mock 开关与数据
@@ -90,7 +90,7 @@ const MOCK_DATA = Array.from({ length: 37 }).map((_, i) => ({
 }));
 
 // 右侧 Tabs + 动态组件（外部组件）
-const activeTab = ref("Jcxx");
+const activeTab = ref("Jbxx");
 
 // ShowTable 列配置
 const columns = [
