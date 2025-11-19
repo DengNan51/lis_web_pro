@@ -1,18 +1,18 @@
 <template>
-  <el-dialog v-model="visible" width="860px" :close-on-click-modal="false" :destroy-on-close="true" title="新增/编辑项目参考值">
+  <el-dialog v-model="visible" width="1000px" :close-on-click-modal="false" :destroy-on-close="true" title="新增/编辑项目参考值">
     <div class="max-h-[70vh] overflow-auto pr-1">
       <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
         <!-- 年龄段 -->
         <template #ageRange>
           <div class="flex items-center gap-2">
-            <el-input v-model.number="form.ageLow" placeholder="" style="width: 120px" />
+            <el-input v-model.number="form.ageLow" placeholder="" style="width: 80px" />
             <el-select v-model="form.ageLowUnit" style="width: 80px">
               <el-option label="年" value="y" />
               <el-option label="月" value="m" />
               <el-option label="日" value="d" />
             </el-select>
             <span>—</span>
-            <el-input v-model.number="form.ageHigh" placeholder="" style="width: 120px" />
+            <el-input v-model.number="form.ageHigh" placeholder="" style="width: 80px" />
             <el-select v-model="form.ageHighUnit" style="width: 80px">
               <el-option label="年" value="y" />
               <el-option label="月" value="m" />
@@ -24,34 +24,38 @@
         <!-- 参考值范围 -->
         <template #refRange>
           <div class="flex items-center gap-2">
-            <el-tag type="info" effect="plain" color="#B7E3FF" style="border-color:#B7E3FF">L</el-tag>
+            <!-- <el-tag type="info" effect="plain" color="#B7E3FF" style="border-color:#B7E3FF">L</el-tag> -->
+             <el-input v-model.number="form.refLow" placeholder="" style="width: 60px;" class="inputBg1"/>
             <el-select v-model="form.refLowOp" style="width: 70px">
               <el-option label="<" value="lt" />
               <el-option label="≤" value="le" />
             </el-select>
-            <el-input v-model.number="form.refMid" placeholder="" style="width: 140px" />
+            <el-input v-model.number="form.refMid" placeholder="" style="width: 80px" />
             <el-select v-model="form.refHighOp" style="width: 70px">
               <el-option label="<" value="lt" />
               <el-option label="≤" value="le" />
             </el-select>
-            <el-tag type="danger" effect="plain" color="#FFCDD2" style="border-color:#FFCDD2">H</el-tag>
+            <el-input v-model.number="form.refHigh" placeholder="" style="width: 60px;" class="inputBg2" />
+            <!-- <el-tag type="danger" effect="plain" color="#FFCDD2" style="border-color:#FFCDD2">H</el-tag> -->
           </div>
         </template>
 
         <!-- 危急值范围 -->
         <template #criticalRange>
           <div class="flex items-center gap-2">
-            <el-tag type="info" effect="plain" color="#B3B7FF" style="border-color:#B3B7FF">LL</el-tag>
+            <!-- <el-tag type="info" effect="plain" color="#B3B7FF" style="border-color:#B3B7FF">LL</el-tag> -->
+             <el-input v-model.number="form.criticalLow" placeholder="" style="width: 60px;" class="inputBg3"/>
             <el-select v-model="form.criticalLowOp" style="width: 70px">
               <el-option label="<" value="lt" />
               <el-option label="≤" value="le" />
             </el-select>
-            <el-input v-model.number="form.criticalMid" placeholder="" style="width: 140px" />
+            <el-input v-model.number="form.criticalMid" placeholder="" style="width: 80px" />
             <el-select v-model="form.criticalHighOp" style="width: 70px">
               <el-option label="<" value="lt" />
               <el-option label="≤" value="le" />
             </el-select>
-            <el-tag type="danger" effect="plain" color="#FF6B6B" style="border-color:#FF6B6B">HH</el-tag>
+            <el-input v-model.number="form.criticalHigh" placeholder="" style="width: 60px;"  class="inputBg4"/>
+            <!-- <el-tag type="danger" effect="plain" color="#FF6B6B" style="border-color:#FF6B6B">HH</el-tag> -->
           </div>
         </template>
       </CustomForm>
@@ -133,5 +137,25 @@ const handleSave = async () => {
 defineExpose({ open })
 </script>
 
-<style scoped></style>
+<style scoped lang="scss">
+
+:deep(.inputBg1 .el-input__wrapper) {
+  background-color: #FF6B6B !important;
+  box-shadow: 0 0 0 1px #FF6B6B inset;
+}
+:deep(.inputBg2 .el-input__wrapper) {
+  background-color: #FFCDD2 !important;
+  box-shadow: 0 0 0 1px #FFCDD2 inset;
+}
+:deep(.inputBg3 .el-input__wrapper) {
+  background-color: #B3B7FF !important;
+  box-shadow: 0 0 0 1px #B3B7FF inset;
+}
+:deep(.inputBg4 .el-input__wrapper) {
+  background-color: #B7E3FF !important;
+  box-shadow: 0 0 0 1px #B7E3FF inset;
+}
+
+
+</style>
 

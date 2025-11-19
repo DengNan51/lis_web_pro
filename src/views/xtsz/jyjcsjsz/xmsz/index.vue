@@ -81,19 +81,19 @@ import ShowTable from '@/components/showTable/index.vue'
 // 右侧组件
 import Jbxx from './components/Jbxx.vue'
 import Xmckzwh from './components/Xmckzwh.vue'
-// import Zhxm from './components/Zhxm.vue'
-// import Xzyqfp from './components/Xzyqfp.vue'
-// import Xmdz from './components/Xmdz.vue'
-// import TATcsjg from './components/TATcsjg.vue'
+import Zhxm from './components/Zhxm.vue'
+import Xzyqfp from './components/Xzyqfp.vue'
+import Xmdz from './components/Xmdz.vue'
+import TATcsjg from './components/TATcsjg.vue'
 import Xmdy from './components/Xmdy.vue'
 
 const compMap = { 
     Jbxx,
     Xmckzwh,
-    // Zhxm,
-    // Xzyqfp,
-    // Xmdz,
-    // TATcsjg,
+    Zhxm,
+    Xzyqfp,
+    Xmdz,
+    TATcsjg,
     Xmdy
 }
 
@@ -121,7 +121,6 @@ const MOCK_DATA = Array.from({ length: 36 }).map((_, i) => ({
 }))
 
 const columns = [
-  { type: 'index', label: '序号', width: 70 },
   { prop: 'code', label: '项目编码', width: 120 },
   { prop: 'name', label: '项目名称', minWidth: 140, showOverflowTooltip: true },
   { prop: 'enName', label: '英文名称', minWidth: 120, showOverflowTooltip: true },
