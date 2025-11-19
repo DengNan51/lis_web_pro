@@ -43,15 +43,15 @@
     </div>
     <el-divider direction="vertical" style="height: 100%" />
     <div class="flex flex-col flex-1 overflow-hidden pr-3 pb-[12px]">
-      <el-tabs v-model="activeName" class="demo-tabs" v-if="state.currentRow?.roleCode" @tab-click="handleClick" :before-leave="beforeLeaveTabItem" style="height: 100%; display: flex; flex-direction: column">
+      <el-tabs v-model="activeName" class="demo-tabs" v-if="state.currentRow?.roleCode || isAdd" @tab-click="handleClick" :before-leave="beforeLeaveTabItem" style="height: 100%; display: flex; flex-direction: column">
         <el-tab-pane label="基本信息" name="jbxx" :lazy="true" class="h-[100%]">
           <JBXX v-if="activeName === 'jbxx'" :params="sjqxParams" @refresh-role-list="refreshRoleListChange" />
         </el-tab-pane>
         <el-tab-pane label="菜单权限" name="cdqx" :lazy="true" class="h-[100%]">
           <CDQX v-if="activeName === 'cdqx'" :params="cdqxParams" @refresh-role-list="refreshRoleListChange" />
         </el-tab-pane>
-        <el-tab-pane label="绑定用户" name="fpyh" :lazy="true" class="h-[100%]">
-          <BDYH v-if="activeName === 'fpyh'" :params="fpyhParams" />
+        <el-tab-pane label="绑定用户" name="bdyh" :lazy="true" class="h-[100%]">
+          <BDYH v-if="activeName === 'bdyh'" :params="fpyhParams" />
         </el-tab-pane>
       </el-tabs>
       <div v-else class="h-[100%] flex items-center justify-center">
