@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-17 11:23:13
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-07-03 10:02:28
+ * @LastEditTime: 2025-11-19 15:49:46
  * @FilePath: \hisDom\src\api\api.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -52,15 +52,21 @@ export const loadingFn = (httprequist) => {
 
 //获取机构
 export const basic_baseOrg_getOptionByJobNo = (data) => {
-  return http.request("get", "/auth/allOrg", { params: data });
+  return http.request("get", "/lis/auth/allOrg", { params: data });
 };
 // 登录
 export const login = (data) => {
-  return loadingFn(http.request("post", "/auth/login", { 
+  return loadingFn(http.request("post", "/lis/auth/login", { 
     data: data ,
     // baseURL: 'http://10.0.1.183:8180/'
-  })).then((data) => {
+  })).then(async (data) => {
     setToken(data.data);
+
+      //  let loginInUserinfo = await http.request("get", "/lis/auth/info", { params:data })
+   //获取当前用户的菜单树
+  //  let loginInMenuTree = await http.request("get", "/lis/auth/menus", { params:data })
+  // console.log(loginInUserinfo,loginInMenuTree)
+
     //创建动态路由
     setRouter().then(() => {
       router.push({ path: "/" });

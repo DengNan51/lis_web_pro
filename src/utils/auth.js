@@ -1,8 +1,8 @@
 /*
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-17 11:39:23
- * @LastEditors: yingjb bnaohaore@163.com
- * @LastEditTime: 2024-05-20 16:48:22
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2025-11-19 15:16:43
  * @FilePath: \hisDom\src\utils\auth.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -205,7 +205,7 @@ const recursive = (serviceArr = [], localArr = []) => {
     // 跳过未启动菜单
     if (item.status == 0) continue;
 
-    const found = localArr.find(l => l.path === item.component);
+    const found = localArr.find(l => l.path === item.path);
     if (!found) continue;
 
     // 按原逻辑在原对象上修改
@@ -237,7 +237,7 @@ const recursive = (serviceArr = [], localArr = []) => {
   }
 
   // 排序保持原逻辑
-  return result.sort((a, b) => a.orderNum - b.orderNum);
+  return result.sort((a, b) => a.sortOrder - b.sortOrder);
 };
 
 
@@ -265,7 +265,7 @@ export const setRouter = async () => {
     });
     const menuRoters = routlist.flat(Infinity);
 
-    const menuDataList = recursive(ssoStore?.ssoData?.data?.menuTree, getTreeList(menuRoters));
+    const menuDataList = recursive(ssoStore?.ssoData?.data?.menuTreeVOList, getTreeList(menuRoters));
     ssoStore.set_menuRoters(menuDataList);
 
     /*    const userInfo = localStorage.getItem('user-info') ? JSON.parse(localStorage.getItem('user-info')) : {}

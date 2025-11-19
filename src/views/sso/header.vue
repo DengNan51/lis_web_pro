@@ -112,7 +112,7 @@ onBeforeUnmount(() => {
   <div class="his_dom_header flex items-center box-border">
     <div class="flex items-center h-full pl-4">
       <img src="@/assets/image/login.png" width="34" height="24" />
-      <el-text style="font-size: 18px; color: #fff" class="ml-2">医保智能审核平台</el-text>
+      <el-text style="font-size: 18px; color: #fff" class="ml-2">区域检验系统</el-text>
     </div>
     <div class="flex flex-1 h-full overflow-hidden ml-[15px]">
       <div class="left-comp-box flex-1">
@@ -123,7 +123,7 @@ onBeforeUnmount(() => {
           <el-avatar :size="28" src="https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png" />
           <el-dropdown trigger="click" class="ml-2 cursor-pointer">
             <span class="flex ui-cont-center">
-              {{ store_sso.ssoData?.data?.nickName }}
+              {{ store_sso.ssoData?.data?.name }}
               <el-icon class="ml-[6px]">
                 <arrow-down />
               </el-icon>
