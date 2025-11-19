@@ -1,10 +1,8 @@
 <template>
   <div class="jbxx">
-    <div class="flex justify-end">
-    <el-button type="primary" @click="handleAddRole">保存</el-button>
-    </div>
-    <div class="flex justify-start text-sm font-semibold leading-[22px] mb-3">
-     新增/编辑角色信息
+     <div class="flex justify-between items-center mb-3">
+      <div class="text-sm font-semibold leading-[22px]">新增/编辑角色信息</div>
+      <el-button type="primary" @click="handleAddRole">保存</el-button>
     </div>
     <el-form class="" label-position="top" label-width="auto" :model="formData" ref="formRef">
       <div class="flex">
