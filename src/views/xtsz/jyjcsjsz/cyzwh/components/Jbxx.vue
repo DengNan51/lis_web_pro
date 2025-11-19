@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-17 14:28:40
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-18 11:35:53
+ * @LastEditTime: 2025-11-18 17:08:54
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\cyzwh\components\Jcxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -12,7 +12,7 @@
       <el-button class="ml-2" type="primary" @click="onSave">保存</el-button>
     </div>
     <div class="flex-1 min-h-0 overflow-auto pr-1">
-      <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
+      <CustomForm ref="formRef" :form-data="form" :form-config="formConfig"/>
     </div>
   </div>
 </template>

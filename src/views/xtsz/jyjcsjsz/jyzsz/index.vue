@@ -27,9 +27,9 @@
         </div>
 
         <el-tabs v-model="activeTab" class="px-1">
-          <el-tab-pane label="基础信息" name="jbxx" />
-          <el-tab-pane label="小组项目" name="xzxm" />
-          <el-tab-pane label="小组短语" name="xzdy" />
+          <el-tab-pane label="基本信息" name="Jbxx" />
+          <el-tab-pane label="小组项目" name="Xzxm" />
+          <el-tab-pane label="小组短语" name="Xzdy" />
         </el-tabs>
 
         <div class="flex-1 min-h-0">
@@ -54,13 +54,13 @@ import Jbxx from './components/Jbxx.vue'
 import Xzxm from './components/Xzxm.vue'
 import Xzdy from './components/Xzdy.vue'
 
-const compMap = { jbxx: Jbxx, xzxm: Xzxm, xzdy: Xzdy }
+const compMap = { Jbxx: Jbxx, Xzxm: Xzxm, Xzdy: Xzdy }
 
 const query = reactive({ keyword: '' })
 const tableRef = ref()
 const selectedRow = ref(null)
 const isAdding = ref(false)
-const activeTab = ref('jbxx')
+const activeTab = ref('Jbxx')
 const rightComp = ref()
 
 // mock
@@ -110,7 +110,7 @@ const onRowClick = (row) => {
 const handleAdd = () => {
   selectedRow.value = null
   isAdding.value = true
-  activeTab.value = 'jbxx'
+  activeTab.value = 'Jbxx'
 }
 
 const handleReset = () => {
@@ -122,7 +122,7 @@ const onChildSave = () => {
 }
 
 const addPhraseRow = () => {
-  if (activeTab.value === 'xzdy') rightComp.value?.addBlankRow?.()
+  if (activeTab.value === 'Xzdy') rightComp.value?.addBlankRow?.()
 }
 
 const handleDeleteCurrent = async () => {
