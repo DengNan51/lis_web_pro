@@ -1,0 +1,217 @@
+<template>
+  <div class="h-full w-full flex flex-col overflow-hidden bg-white">
+    <div class="flex-1 flex overflow-hidden p-3 gap-3">
+      <!-- 左侧：表格 -->
+      <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0">
+        <div class="flex items-center gap-2 bg-[#f7f8fa] py-[10px] px-3">
+          <div class="flex gap-2">
+            <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
+            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
+            <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
+            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
+          </div>
+          <div class="ml-auto flex gap-2 items-center">
+            <el-input class="w-[260px]" v-model="query.keyword" placeholder="名称/缩写/简码" clearable @change="refreshTable(true)" />
+          </div>
+        </div>
+        <div class="flex-1 min-h-0">
+          <ShowTable
+            ref="tableRef"
+            class="flex-1"
+            :columns="columns"
+            :highlight-current-row="true"
+            :pagination-is-show="true"
+            :get-list-api="getListApi"
+            @handleCurrentChange="onRowClick"
+          >
+            <template #color="{ row }">
+              <div :style="{ width: '100%', height: '22px', background: row.color, borderRadius: '3px', border: '1px solid #e5e6eb' }"></div>
+            </template>
+            <template #enabled="{ row }">
+              <el-tag :type="row.enabled ? 'success' : 'danger'" size="small">{{ row.enabled ? '启用' : '停用' }}</el-tag>
+            </template>
+          </ShowTable>
+        </div>
+      </div>
+
+      <!-- 右侧：详情表单 -->
+      <div class="h-full w-[40vw] border border-[#e5e6eb] rounded-md p-3 border-l-[2px] border-l-[#f2f3f5]">
+        <div class="flex items-center pt-[6px] px-1 pb-3">
+          <div class="flex-1 text-[#333] font-semibold">药敏结果状态详情</div>
+          <div class="flex gap-2">
+            <el-button type="primary" @click="handleSave" :disabled="!(isAdding || (selectedRow && selectedRow.id))">保存</el-button>
+          </div>
+        </div>
+        <template v-if="isAdding || (selectedRow && selectedRow.id)">
+          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
+            <template #color>
+              <el-color-picker v-model="form.color" show-alpha />
+            </template>
+          </CustomForm>
+        </template>
+        <template v-else>
+          <el-empty description="请选择左侧记录" />
+        </template>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, onMounted, watch, computed } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Plus } from '@element-plus/icons-vue'
+import ShowTable from '@/components/showTable/index.vue'
+import CustomForm from '@/views/xtsz/zhgl/customForm.vue'
+
+// 父级可传入树 id
+const props = defineProps({ typeId: { type: [String, Number], default: '' } })
+const currentTypeId = ref(props.typeId)
+
+const query = reactive({ keyword: '' })
+const tableRef = ref()
+const tableData = ref([])
+const pager = reactive({ page: 1, pageSize: 20, total: 0 })
+const selectedRow = ref(null)
+const isAdding = ref(false)
+
+const dictTypeOptions = [
+  { label: '药敏结果状态', value: '药敏结果状态' },
+]
+
+// mock 数据
+const USE_MOCK = true
+const MOCK_DATA = Array.from({ length: 36 }).map((_, i) => ({
+  id: i + 1,
+  dictType: '药敏结果状态',
+  name: ['敏感S','耐药R','中介I','SDD','阳性+','阴性-','POS','NEG'][i % 8],
+  shortName: ['敏感','耐药','中介','SDD','阳性','阴性','阳性','阴性'][i % 8],
+  py: ['MG','NY','ZJ','SDD','YX','YX','POS','NEG'][i % 8],
+  color: ['#67C23A','#F56C6C','#E6A23C','#409EFF','#67C23A','#F56C6C','#67C23A','#409EFF'][i % 8],
+  userCode: `U${1000 + i}`,
+  enabled: i % 2 === 0,
+}))
+
+const formRef = ref()
+const emptyForm = {
+  id: '',
+  dictType: '药敏结果状态',
+  name: '',
+  code: '',
+  shortName: '',
+  py: '',
+  color: '#E6A23C',
+  userCode: '',
+  remark: '',
+  enabled: true,
+}
+const form = reactive({ ...emptyForm })
+
+// 表单配置（颜色用 slot 渲染）
+const formConfig = computed(() => [
+  { type: 'input', label: '药敏状态名称', span: 12, prop: 'name', rules: [{ required: true, message: '请输入', trigger: 'blur' }] },
+  { type: 'input', label: '药敏状态编码', span: 12, prop: 'code' },
+  { type: 'input', label: '简称', span: 12, prop: 'shortName' },
+  { type: 'select', label: '字典类型', span: 12, prop: 'dictType', options: dictTypeOptions },
+  { type: 'slot', label: '颜色', span: 12, prop: 'color' },
+  { type: 'input', label: '简码', span: 12, prop: 'py' },
+  { type: 'input', label: '用户编码', span: 12, prop: 'userCode' },
+  { type: 'input', label: '备注', span: 24, prop: 'remark' },
+  { type: 'switch', label: '启用', span: 12, prop: 'enabled' },
+])
+
+// 表格列
+const columns = [
+  { prop: 'dictType', label: '字典类型', width: 120 },
+  { prop: 'name', label: '药敏状态名称', minWidth: 140, showOverflowTooltip: true },
+  { prop: 'shortName', label: '简称', width: 100 },
+  { prop: 'py', label: '简码', width: 100 },
+  { prop: 'color', label: '颜色', width: 90 },
+  { prop: 'enabled', label: '是否启用', width: 100 },
+]
+
+// 数据源（ShowTable）
+const getListApi = async (params) => {
+  const keyword = (params?.keyword || query.keyword || '').toLowerCase()
+  if (USE_MOCK) {
+    const filtered = MOCK_DATA.filter((r) => {
+      const text = `${r.name}|${r.shortName}|${r.py}`.toLowerCase()
+      return !keyword || text.includes(keyword)
+    })
+    const start = ((params?.pageIndex || params?.pageNum || params?.currentPage || 1) - 1) * (params?.pageSize || 20)
+    const end = start + (params?.pageSize || 20)
+    const records = filtered.slice(start, end)
+    tableData.value = records
+    pager.total = filtered.length
+    pager.page = params?.currentPage || params?.pageIndex || 1
+    pager.pageSize = params?.pageSize || 20
+    return { code: 200, data: { records, total: filtered.length } }
+  }
+  return { code: 200, data: { records: [], total: 0 } }
+}
+
+const refreshTable = (reset = false) => {
+  tableRef.value?.getList({ keyword: query.keyword, typeId: currentTypeId.value }, reset)
+}
+
+const onRowClick = async (row) => {
+  selectedRow.value = row
+  isAdding.value = false
+  Object.assign(form, row)
+}
+
+const handleAdd = () => {
+  Object.assign(form, emptyForm)
+  selectedRow.value = null
+  isAdding.value = true
+}
+
+const handleSave = async () => {
+  try {
+    await formRef.value?.validate?.()
+    ElMessage.success('保存成功（Mock）')
+    refreshTable()
+  } catch (e) {}
+}
+
+const handleDeleteCurrent = async () => {
+  if (!selectedRow.value || !selectedRow.value.id) return
+  try {
+    await ElMessageBox.confirm('确认删除当前数据？', '提示', { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' })
+    ElMessage.success('删除成功（Mock）')
+    selectedRow.value = null
+    handleAdd()
+    refreshTable(true)
+  } catch (e) {}
+}
+
+const handleEnable = async (enabled) => {
+  if (!selectedRow.value || !selectedRow.value.id) return
+  try {
+    selectedRow.value.enabled = enabled
+    form.enabled = enabled
+    ElMessage.success('状态已更新（Mock）')
+    refreshTable()
+  } catch (e) {}
+}
+
+watch(
+  () => props.typeId,
+  (val) => {
+    currentTypeId.value = val
+    refreshTable(true)
+    selectedRow.value = null
+    isAdding.value = false
+    Object.assign(form, emptyForm)
+  }
+)
+
+onMounted(() => {
+  refreshTable(true)
+})
+</script>
+
+<style scoped lang="scss">
+/* 页面主要使用原子类控制布局，保留样式占位以便按需扩展 */
+</style>
+
