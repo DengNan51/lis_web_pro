@@ -106,7 +106,6 @@ const MOCK_DATA = Array.from({ length: 30 }).map((_, i) => ({
 }))
 
 const columns = [
-  { prop: 'idx', label: '序号', width: 80 },
   { prop: 'labGroup', label: '检验小组', width: 120 },
   { prop: 'ruleGroup', label: '规则组', minWidth: 120, showOverflowTooltip: true },
   { prop: 'ruleName', label: '规则名称', minWidth: 120, showOverflowTooltip: true },

@@ -21,21 +21,26 @@ const treeRef = ref();
 // 左侧功能树（可后续替换为接口返回）
 const treeData = ref([
   {
-    key: "jyjcsjsz",
-    label: "检验基础数据设置",
+    key: "wswxtt",
+    label: "微生物相关统计",
     children: [
-      { key: "cygwh", label: "采样管维护" },
-      { key: "cyzwh", label: "采样组维护" },
-      { key: "zyzwh", label: "专业组维护" },
-      { key: "jyzsz", label: "检验组设置" },
-      { key: "xmsz", label: "项目设置" },
-      { key: "yqsz", label: "仪器设置" },
-      { key: "ffgz", label: "分发规则" },
-      { key: "zjshgz", label: "专家审核规则" }
+      { key: "yxbbtj", label: "阳性标本统计" },
+      { key: "yxlbtj", label: "阳性率统计" },
+      { key: "ysslbtj", label: "样本数量统计" },
+      { key: "jzblbtj", label: "细菌占比统计" },
+      { key: "jxndlbtj", label: "细菌耐药率统计" },
+      { key: "ybndlbtj", label: "抗生素耐药率统计" },
+      { key: "ybsslbtj", label: "抗生素数量统计" },
+      { key: "zjshmxbtj", label: "多重耐药明细统计" },
+      { key: "tpjgtj", label: "涂片结果统计" }
     ]
   },
   {
-    key: "wswjsdzs",
+    key: "whonet",
+    label: "Whonet",
+  },
+  {
+    key: "wswjcsjsz",
     label: "微生物基础数据设置",
     children: [
       { key: "wswwh", label: "微生物维护" },
@@ -48,57 +53,25 @@ const treeData = ref([
       { key: "wswjygc", label: "微生物检验过程" }
     ]
   },
-  {
-    key: "jcdsjssz",
-    label: "基础数据设置",
-    children: [
-      { key: "jggl", label: "机构管理" },
-      { key: "jsgl", label: "角色管理" },
-      { key: "yhgl", label: "用户管理" },
-      { key: "ywzd", label: "业务字典" },
-      { key: "ywqxcs", label: "业务权限参数" },
-    ]
-  },
-  {
-    key: "sfdzm",
-    label: "三方对照码",
-    children: [
-      { key: "ks", label: "科室" },
-      { key: "nl", label: "年龄" },
-      { key: "xb", label: "性别" },
-      { key: "jzlx", label: "就诊类型" }
-    ]
-  }
 ]);
 
 const activeKey = ref("");
 const compMap = {
-    cygwh: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/cygwh/index.vue")),
-    cyzwh: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/cyzwh/index.vue")),
-    zyzwh: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/zyzwh/index.vue")),
-    jyzsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/jyzsz/index.vue")),
-    xmsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/xmsz/index.vue")),
-    yqsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/yqsz/index.vue")),
-    ffgz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/ffgz/index.vue")),
-    zjshgz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/zjshgz/index.vue")),
-    // wswwh: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/wswwh/index.vue")),
-    // ksswh: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/ksswh/index.vue")),
-    // ymjgzt: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/ymjgzt/index.vue")),
-    // pyjwh: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/pyjwh/index.vue")),
-    // ymzwh: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/ymzwh/index.vue")),
-    // xmypyj: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/xmypyj/index.vue")),
-    // yqwszl: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/yqwszl/index.vue")),
-    // wswjygc: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/wswjygc/index.vue")),
-    jggl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/jggl/index.vue")),
-    jsgl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/jsgl/index.vue")),
-    yhgl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/yhgl/index.vue")),
-    ywzd: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywzd/index.vue")),
-    ywqxcs: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywqxcs/index.vue")),
-    // sfdzm: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/index.vue")),
-    // ks: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/ks/index.vue")),
-    // nl: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/nl/index.vue")),
-    // xb: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/xb/index.vue")),
-    // jzlx: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/jzlx/index.vue")),
+
+  // 微生物相关统计
+
+  // Whonet
+
+  // 微生物基础数据设置
+  wswwh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/wswwh/index.vue")),
+  ksswh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ksswh/index.vue")),
+  // ksswh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ksswh/index.vue")),
+  ymjgzt: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ymjgzt/index.vue")),
+  pyjwh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/pyjwh/index.vue")),
+  // ymzwh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ymzwh/index.vue")),
+  // xmypyj: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/xmypyj/index.vue")),
+  // yqwszl: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/yqwszl/index.vue")),
+  // wswjygc: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/wswjygc/index.vue")),
 };
 const activeComp = shallowRef(null);
 const activeProps = reactive({});
