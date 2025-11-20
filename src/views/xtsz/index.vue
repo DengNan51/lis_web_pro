@@ -73,14 +73,14 @@ const compMap = {
   jggl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/jggl/index.vue")),
   jsgl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/jsgl/index.vue")),
   yhgl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/yhgl/index.vue")),
+  jjrwh: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/jjrwh/index.vue")),
   ywzd: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywzd/index.vue")),
-  ywqxcs: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywqxcs/index.vue"))
+  ywqxcs: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywqxcs/index.vue")),
   // 三方对照码
-  // sfdzm: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/index.vue")),
-  // ks: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/ks/index.vue")),
-  // nl: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/nl/index.vue")),
-  // xb: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/xb/index.vue")),
-  // jzlx: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/jzlx/index.vue")),
+    ks: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/ks/index.vue")),
+    nl: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/nl/index.vue")),
+    xb: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/xb/index.vue")),
+    jzlx: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/jzlx/index.vue")),
 };
 const activeComp = shallowRef(null);
 const activeProps = reactive({});
