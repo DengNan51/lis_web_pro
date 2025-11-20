@@ -215,6 +215,7 @@ const goNextMonth = () => {
   flex-direction: column;
   align-items: center;
   justify-content: space-between;
+  height: 100%;
 }
 .date-text {
   font-weight: 600;
@@ -252,5 +253,12 @@ const goNextMonth = () => {
 ::v-deep .el_calendar .el-calendar__body{
 display: flex;
 flex: 1;
+}
+:deep(.el-calendar-table){
+  height: 100%;
+  
+}
+:deep(.el-calendar-day){
+  height: 100%;
 }
 </style>
