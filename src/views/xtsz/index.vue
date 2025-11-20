@@ -31,21 +31,7 @@ const treeData = ref([
       { key: "xmsz", label: "项目设置" },
       { key: "yqsz", label: "仪器设置" },
       { key: "ffgz", label: "分发规则" },
-      { key: "zjsx", label: "专家审核规则" }
-    ]
-  },
-  {
-    key: "wswjsdzs",
-    label: "微生物基础数据设置",
-    children: [
-      { key: "wswwh", label: "微生物维护" },
-      { key: "ksswh", label: "抗生素维护" },
-      { key: "ymzwh", label: "药敏组维护" },
-      { key: "ymjgzt", label: "药敏结果状态" },
-      { key: "pyjwh", label: "培养基维护" },
-      { key: "xmypyj", label: "项目与培养基" },
-      { key: "yqwszl", label: "仪器微生物对照" },
-      { key: "wswjygc", label: "微生物检验过程" }
+      { key: "zjshgz", label: "专家审核规则" }
     ]
   },
   {
@@ -55,8 +41,9 @@ const treeData = ref([
       { key: "jggl", label: "机构管理" },
       { key: "jsgl", label: "角色管理" },
       { key: "yhgl", label: "用户管理" },
+      { key: "jjrwh", label: "节假日维护" },
       { key: "ywzd", label: "业务字典" },
-      { key: "ywqxcs", label: "业务权限参数" },
+      { key: "ywqxcs", label: "业务权限参数" }
     ]
   },
   {
@@ -73,32 +60,27 @@ const treeData = ref([
 
 const activeKey = ref("");
 const compMap = {
-    cygwh: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/cygwh/index.vue")),
-    cyzwh: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/cyzwh/index.vue")),
-    zyzwh: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/zyzwh/index.vue")),
-    jyzsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/jyzsz/index.vue")),
-    xmsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/xmsz/index.vue")),
-    yqsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/yqsz/index.vue")),
-    ffgz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/ffgz/index.vue")),
-    // zjsx: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/zjsx/index.vue")),
-    // wswwh: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/wswwh/index.vue")),
-    // ksswh: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/ksswh/index.vue")),
-    // ymjgzt: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/ymjgzt/index.vue")),
-    // pyjwh: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/pyjwh/index.vue")),
-    // ymzwh: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/ymzwh/index.vue")),
-    // xmypyj: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/xmypyj/index.vue")),
-    // yqwszl: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/yqwszl/index.vue")),
-    // wswjygc: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/wswjygc/index.vue")),
-    jggl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/jggl/index.vue")),
-    jsgl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/jsgl/index.vue")),
-    yhgl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/yhgl/index.vue")),
-    ywzd: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywzd/index.vue")),
-    ywqxcs: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywqxcs/index.vue")),
-    // sfdzm: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/index.vue")),
-    // ks: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/ks/index.vue")),
-    // nl: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/nl/index.vue")),
-    // xb: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/xb/index.vue")),
-    // jzlx: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/jzlx/index.vue")),
+  // 检验基础数据设置
+  cygwh: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/cygwh/index.vue")),
+  cyzwh: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/cyzwh/index.vue")),
+  zyzwh: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/zyzwh/index.vue")),
+  jyzsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/jyzsz/index.vue")),
+  xmsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/xmsz/index.vue")),
+  yqsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/yqsz/index.vue")),
+  ffgz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/ffgz/index.vue")),
+  zjshgz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/zjshgz/index.vue")),
+  // 基础数据设置
+  jggl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/jggl/index.vue")),
+  jsgl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/jsgl/index.vue")),
+  yhgl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/yhgl/index.vue")),
+  ywzd: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywzd/index.vue")),
+  ywqxcs: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywqxcs/index.vue"))
+  // 三方对照码
+  // sfdzm: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/index.vue")),
+  // ks: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/ks/index.vue")),
+  // nl: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/nl/index.vue")),
+  // xb: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/xb/index.vue")),
+  // jzlx: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/jzlx/index.vue")),
 };
 const activeComp = shallowRef(null);
 const activeProps = reactive({});
@@ -115,7 +97,7 @@ const switchComp = (key) => {
 };
 
 const onTreeClick = ({ data } = {}) => {
-    console.log('data',data)
+  console.log("data", data);
   // 只允许点击叶子节点切换组件
   if (data && (!data.children || data.children.length === 0)) {
     switchComp(data.key);
