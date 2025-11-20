@@ -29,7 +29,7 @@ const treeData = ref([
       { key: "zyzwh", label: "专业组维护" },
       { key: "jyzsz", label: "检验组设置" },
       { key: "xmsz", label: "项目设置" },
-      { key: "yssz", label: "仪器设置" },
+      { key: "yqsz", label: "仪器设置" },
       { key: "ffgz", label: "分发规则" },
       { key: "zjsx", label: "专家审核规则" }
     ]
@@ -78,7 +78,7 @@ const compMap = {
     zyzwh: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/zyzwh/index.vue")),
     jyzsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/jyzsz/index.vue")),
     xmsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/xmsz/index.vue")),
-    // yssz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/yssz/index.vue")),
+    yqsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/yqsz/index.vue")),
     ffgz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/ffgz/index.vue")),
     // zjsx: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/zjsx/index.vue")),
     // wswwh: defineAsyncComponent(() => import("@/views/xtsz/wswjsdzs/wswwh/index.vue")),
