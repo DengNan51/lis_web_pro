@@ -95,10 +95,10 @@ const compMap = {
     ywzd: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywzd/index.vue")),
     ywqxcs: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywqxcs/index.vue")),
     // sfdzm: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/index.vue")),
-    // ks: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/ks/index.vue")),
-    // nl: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/nl/index.vue")),
-    // xb: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/xb/index.vue")),
-    // jzlx: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/jzlx/index.vue")),
+    ks: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/ks/index.vue")),
+    nl: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/nl/index.vue")),
+    xb: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/xb/index.vue")),
+    jzlx: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/jzlx/index.vue")),
 };
 const activeComp = shallowRef(null);
 const activeProps = reactive({});

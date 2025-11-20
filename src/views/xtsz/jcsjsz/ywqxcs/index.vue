@@ -21,6 +21,7 @@
           <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi">
             <!-- 授权情况列：编辑态展示下拉，浏览态展示文字 -->
             <template #authStatus="{ row }">
+              {{row}}
               <template v-if="isEdit">
                 <el-select v-model="editBuffer[row.id]" class="w-full" :teleported="true">
                   <el-option v-for="opt in getOptions(row)" :key="opt.value" :label="opt.label" :value="opt.value" />
