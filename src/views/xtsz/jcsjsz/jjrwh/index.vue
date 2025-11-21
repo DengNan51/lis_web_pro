@@ -250,9 +250,9 @@ const goNextMonth = () => {
 .section { padding: 8px 4px 16px; }
 .section + .section { border-top: 1px solid #f2f3f5; padding-top: 16px; }
 .section-title { font-size: 14px; color: #333; margin-bottom: 10px; }
-::v-deep .el_calendar .el-calendar__body{
-display: flex;
-flex: 1;
+:deep(.el-calendar .el-calendar__body) {
+  display: flex;
+  flex: 1;
 }
 :deep(.el-calendar-table){
   height: 100%;
