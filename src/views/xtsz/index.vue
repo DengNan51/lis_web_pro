@@ -4,7 +4,7 @@
       <Tree ref="treeRef" :tree-data="treeData" node-key="key" @onClickNode="onTreeClick" />
     </div>
 
-    <div class="flex-1 h-full overflow-hidden" style="background: #fff">
+    <div class="flex-1 h-full overflow-hidden pl-[8px]" style="background: #fff">
       <keep-alive>
         <component :is="activeComp" v-bind="activeProps" :key="activeKey" />
       </keep-alive>

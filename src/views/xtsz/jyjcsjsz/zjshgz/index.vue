@@ -1,9 +1,9 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
-    <div class="flex-1 flex overflow-hidden p-3 gap-3">
+    <div class="flex-1 flex overflow-hidden">
       <!-- 左侧：规则列表 -->
-      <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0">
-        <div class="flex items-center gap-2 bg-[#f7f8fa] py-[10px] px-3">
+      <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
+        <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
             <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
@@ -37,11 +37,7 @@
       </div>
 
       <!-- 右侧：Tabs+详情 -->
-      <div class="h-full w-[42vw] border border-[#e5e6eb] rounded-md p-3 border-l-[2px] border-l-[#f2f3f5] flex flex-col">
-        <div class="flex items-center pt-[6px] px-1 pb-3">
-          <div class="flex-1 text-[#333] font-semibold">审核规则</div>
-        </div>
-
+      <div class="h-full w-[42vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col">
         <el-tabs v-model="activeTab" class="px-1">
           <el-tab-pane label="审核规则" name="Shgz" />
           <el-tab-pane label="审核规则明细" name="Shgzmx" />
