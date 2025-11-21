@@ -39,93 +39,14 @@
     </div>
     <Pagination class="px-[8px]" :total="dateil.total" :page="dateil.match.currentPage" :size="dateil.match.pageSize" @onChange="onChange" />
 
-    <el-dialog v-model="dateil.dialogVisible" :title="dateil.dialogTitle" width="600px" align-center @close="cancel" top="10vh">
-      <el-form ref="formDataRef" :model="dateil.formData" label-width="auto" :rules="dateil.rules" class="h-[65vh] overflow-y-auto">
-        <div class="!w-full flex flex-wrap justify-start gap-[0px]">
-          <div class="w-[95%]">
-            <el-form-item label="机构编码" prop="nickName">
-              <el-input v-model="dateil.formData.nickName" placeholder="请输入" clearable />
-            </el-form-item>
-          </div>
-          <div class="w-[95%]">
-            <el-form-item label="组织机构代码" prop="userName">
-              <el-input v-model="dateil.formData.userName" placeholder="请输入" clearable />
-            </el-form-item>
-          </div>
-          <div class="w-[95%]">
-            <el-form-item label="国家医保编码" prop="userName">
-              <el-input v-model="dateil.formData.userName" placeholder="请输入" clearable />
-            </el-form-item>
-          </div>
-          <div class="w-[95%]">
-            <el-form-item label="机构名称" prop="userName">
-              <el-input v-model="dateil.formData.userName" placeholder="请输入" clearable />
-            </el-form-item>
-          </div>
-          <div class="w-[95%]">
-            <el-form-item label="机构类别" prop="roleIdList">
-              <el-select v-model="dateil.formData.roleIdList" placeholder="请输入" clearable multiple collapse-tags>
-                <el-option v-for="item in options.roleList" :key="item.roleId" :label="item.roleName" :value="item.roleId" />
-              </el-select>
-            </el-form-item>
-          </div>
-          <div class="w-[95%]">
-            <el-form-item label="机构等级" prop="roleIdList">
-              <el-select v-model="dateil.formData.roleIdList" placeholder="请输入" clearable multiple collapse-tags>
-                <el-option v-for="item in options.roleList" :key="item.roleId" :label="item.roleName" :value="item.roleId" />
-              </el-select>
-            </el-form-item>
-          </div>
-          <div class="w-[95%]">
-            <el-form-item label="机构负责人" prop="userName">
-              <el-input v-model="dateil.formData.userName" placeholder="请输入" clearable />
-            </el-form-item>
-          </div>
-          <div class="w-[95%]">
-            <el-form-item label="联系电话" prop="phonenumber">
-              <el-input v-model="dateil.formData.phonenumber" placeholder="请输入" clearable />
-            </el-form-item>
-          </div>
-          <div class="w-[95%]">
-            <el-form-item label="区域检验机构类别" prop="phonenumber">
-              <el-checkbox-group v-model="dateil.formData.type">
-                <el-checkbox label="送出机构" value="1" />
-                <el-checkbox label="接收机构" value="2" />
-              </el-checkbox-group>
-            </el-form-item>
-          </div>
-          <div class="w-[95%] xzhq">
-            <el-form-item label="行政区划" prop="userName" class="flex flex-nowrap">
-              <el-select v-model="dateil.formData.roleIdList" placeholder="请输入" clearable multiple collapse-tags>
-                <el-option v-for="item in options.roleList" :key="item.roleId" :label="item.roleName" :value="item.roleId" />
-              </el-select>
-              <el-select v-model="dateil.formData.roleIdList" placeholder="请输入" clearable multiple collapse-tags>
-                <el-option v-for="item in options.roleList" :key="item.roleId" :label="item.roleName" :value="item.roleId" />
-              </el-select>
-              <el-select v-model="dateil.formData.roleIdList" placeholder="请输入" clearable multiple collapse-tags>
-                <el-option v-for="item in options.roleList" :key="item.roleId" :label="item.roleName" :value="item.roleId" />
-              </el-select>
-            </el-form-item>
-          </div>
-          <div class="w-[95%]">
-            <el-form-item label="详细地址" prop="userName">
-              <el-input v-model="dateil.formData.userName" placeholder="请输入" clearable />
-            </el-form-item>
-          </div>
-          <div class="w-[95%]">
-            <el-form-item label="是否启用" prop="status">
-              <el-switch v-model="dateil.formData.status" active-value="1" inactive-value="0" />
-            </el-form-item>
-          </div>
-        </div>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="cancel()">取消</el-button>
-          <el-button type="primary" @click="confirm()">保存</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <FormDialog
+      v-model="dateil.dialogVisible"
+      :title="dateil.dialogTitle"
+      :rules="dateil.rules"
+      :form-data="dateil.formData"
+      :role-list="options.roleList"
+      @saved="onDialogSaved"
+    />
   </div>
 </template>
 
@@ -137,6 +58,7 @@ import { webSysUserPage, webSysUserSaveOrUpdate, webSysUserDelete, webSysUserFin
 import { webSysDeptTreeList } from "@/api/server/xtsz/kszz.js";
 import { basic_baseOrg_getOptionByJobNo } from "@/api/api.js";
 import { querySysRoleListAll } from "@/api/server/xtsz/jsqx.js";
+import FormDialog from "./formDialog.vue";
 
 const RULES = () => {
   let obj = {
@@ -175,7 +97,6 @@ const FORMDATA = () => {
   };
 };
 
-const formDataRef = ref();
 const tableRef = ref();
 const dateil = reactive({
   match: MATCH(),
@@ -286,35 +207,9 @@ const delAll = () => {
     });
 };
 
-// 确认
-const confirm = () => {
-  formDataRef.value.validate(async (valid, fields) => {
-    if (valid) {
-      let { userId, password, ...obj } = dateil.formData;
-      if (dateil.dialogTitle === "编辑用户配置") {
-        obj.userId = userId;
-      }
-      if (dateil.dialogTitle === "新增用户配置") {
-        obj.password = password;
-      }
-      try {
-        let res = await webSysUserSaveOrUpdate(obj);
-        await webSysUserPageApi();
-        ElMessage.success("成功");
-        formDataRef.value.resetFields();
-        dateil.dialogVisible = false;
-      } catch (error) {
-        console.error(error);
-      }
-    } else {
-      console.error(fields);
-    }
-  });
-};
-// 取消
-const cancel = () => {
-  formDataRef.value.resetFields();
-  dateil.dialogVisible = false;
+// 子组件保存完成回调：刷新列表并重置表单
+const onDialogSaved = async () => {
+  await webSysUserPageApi();
   dateil.formData = FORMDATA();
 };
 
