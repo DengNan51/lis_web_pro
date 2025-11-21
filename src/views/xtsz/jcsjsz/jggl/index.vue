@@ -39,14 +39,7 @@
     </div>
     <Pagination class="px-[8px]" :total="dateil.total" :page="dateil.match.currentPage" :size="dateil.match.pageSize" @onChange="onChange" />
 
-    <FormDialog
-      v-model="dateil.dialogVisible"
-      :title="dateil.dialogTitle"
-      :rules="dateil.rules"
-      :form-data="dateil.formData"
-      :role-list="options.roleList"
-      @saved="onDialogSaved"
-    />
+    <FormDialog v-model="dateil.dialogVisible" :title="dateil.dialogTitle" :rules="dateil.rules" :formData="dateil.formData" @saved="onDialogSaved" />
   </div>
 </template>
 
@@ -54,7 +47,15 @@
 import { onMounted, reactive, ref } from "vue";
 import Pagination from "@/components/pagination/index.vue";
 import { dayjs, ElMessage, ElMessageBox } from "element-plus";
-import { webSysUserPage, webSysUserSaveOrUpdate, webSysUserDelete, webSysUserFindById, webSysUserResetPassword, webSysUserSync } from "@/api/server/xtsz/yhgl.js";
+import {
+  getPrganizationPage, //  分页查询机构列表
+  getPrganizationPageDetails, //  根据ID查询机构
+  addPrganization, //  新增机构
+  updatePrganization, //  修改机构
+  deletePrganization, //  删除机构
+  getPrganizationEnable, //  批量启用机构
+  getPrganizationDisable //  批量停用机构
+} from "@/api/server/xtsz/jcsjsz/jggl.js";
 import { webSysDeptTreeList } from "@/api/server/xtsz/kszz.js";
 import { basic_baseOrg_getOptionByJobNo } from "@/api/api.js";
 import { querySysRoleListAll } from "@/api/server/xtsz/jsqx.js";
@@ -84,16 +85,20 @@ const MATCH = () => {
 };
 const FORMDATA = () => {
   return {
-    userId: null, //用户ID
-    nickName: null, //姓名
-    userName: null, //工号
-    deptIdList: [], //科室组织
-    phonenumber: null, //手机号码
-    roleIdList: [], //角色id列表
-    password: null, //密码
-    userType: "2", //用户类型
-    status: "1", //状态
-    type: []
+    orgCode: '', //机构编码
+    organizationCode: '', //组织机构代码
+    nationalInsuranceCode: '', //国家医保编码
+    orgName: '', //机构名称
+    orgCategory: '', //机构类别
+    orgLevel:'', //机构等级
+    orgLeader: '', //机构负责人
+    contactPhone: "", //联系电话
+    regionalLabCategory:[], //区域检验机构类别
+    province:'', //地址省
+    city:'', //地址市
+    district:'', //地址区
+    address:'', //详细地址
+    status: "1", //是否启用
   };
 };
 
@@ -113,11 +118,6 @@ const dateil = reactive({
   formData: FORMDATA(),
   rules: RULES(),
   userIds: []
-});
-const options = reactive({
-  ssjgList: [], //所属机构
-  kszzList: [], //科室组织
-  roleList: [] //角色
 });
 // 分页器
 const onChange = ({ page, size }) => {
@@ -149,9 +149,7 @@ const edit = async (row) => {
   try {
     let res = await webSysUserFindById({ userId: row.userId });
     if (res.code === 0) {
-      let { deptList, roleList, ...obj } = res.data;
-      obj.deptIdList = deptList.map((item) => item.deptId);
-      obj.roleIdList = roleList.map((item) => item.roleId);
+      let {...obj } = res.data;
       dateil.formData = obj;
       dateil.dialogTitle = "编辑机构";
       dateil.dialogVisible = true;
@@ -237,7 +235,7 @@ onMounted(() => {
 </script>
 
 <style lang="scss" scoped>
-::v-deep .xzhq .el-form-item__content{
-   flex-wrap: nowrap; 
+::v-deep .xzhq .el-form-item__content {
+  flex-wrap: nowrap;
 }
 </style>

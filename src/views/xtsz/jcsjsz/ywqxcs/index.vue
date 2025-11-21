@@ -1,6 +1,6 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
-    <div class="flex-1 flex overflow-hidden p-3 gap-3">
+    <div class="flex-1 flex overflow-hidden px-3 gap-3">
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0">
         <div class="toolbar">
           <div class="flex gap-2 items-center">
@@ -190,7 +190,7 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 0px;
+  padding: 12px 0px;
   border-bottom: 1px solid #e5e6eb;
 }
 </style>
