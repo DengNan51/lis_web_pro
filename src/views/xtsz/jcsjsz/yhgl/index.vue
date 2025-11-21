@@ -12,7 +12,7 @@
           </div>
           <div class="flex items-center ml-3">
             <span>所属科室</span>
-            <el-select v-if="defineData.isAdmin" v-model="defineData.selectedOrgId" placeholder="请选择所属状态 " class="w-[200px] ml-2" @change="getRoleList">
+            <el-select v-model="defineData.selectedOrgId" placeholder="请选择所属状态 " class="w-[200px] ml-2" @change="getRoleList">
               <el-option v-for="item in selectOptions.orgOptions" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
           </div>
