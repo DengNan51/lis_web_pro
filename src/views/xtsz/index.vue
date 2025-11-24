@@ -47,16 +47,6 @@ const treeData = ref([
       { key: "sfdzm", label: "三方对照码" },
     ]
   },
-  {
-    key: "sfdzm",
-    label: "三方对照码",
-    children: [
-      { key: "ks", label: "科室" },
-      { key: "nl", label: "年龄" },
-      { key: "xb", label: "性别" },
-      { key: "jzlx", label: "就诊类型" }
-    ]
-  }
 ]);
 
 const activeKey = ref("");
@@ -78,11 +68,6 @@ const compMap = {
   ywzd: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywzd/index.vue")),
   ywqxcs: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywqxcs/index.vue")),
   sfdzm: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/sfdzm/index.vue")),
-  // 三方对照码
-  ks: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/ks/index.vue")),
-  nl: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/nl/index.vue")),
-  xb: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/xb/index.vue")),
-  jzlx: defineAsyncComponent(() => import("@/views/xtsz/sfdzm/jzlx/index.vue"))
 };
 const activeComp = shallowRef(null);
 const activeProps = reactive({});

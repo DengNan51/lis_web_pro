@@ -7,7 +7,7 @@
 
 <script setup>
 import { reactive, watch, computed, ref } from 'vue'
-import CustomForm from '@/views/xtsz/zhgl/customForm.vue'
+import CustomForm from '@/components/CustomForm/index.vue'
 
 const props = defineProps({ leftTableItem: { type: Object, default: () => ({}) } })
 

@@ -28,7 +28,7 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import CustomForm from '@/views/xtsz/zhgl/customForm.vue'
+import CustomForm from '@/components/CustomForm/index.vue'
 
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },

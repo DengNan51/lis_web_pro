@@ -74,7 +74,7 @@
 <script setup>
 import { ref, reactive, computed, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
-import CustomForm from '@/views/xtsz/zhgl/customForm.vue'
+import CustomForm from '@/components/CustomForm/index.vue'
 
 // 对外暴露：open(mode, row)
 const state = reactive({ visible: false, mode: 'add' })

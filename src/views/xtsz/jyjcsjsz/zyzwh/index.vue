@@ -53,7 +53,7 @@ import { ref, reactive, onMounted, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import ShowTable from '@/components/showTable/index.vue'
-import CustomForm from '@/views/xtsz/zhgl/customForm.vue'
+import CustomForm from '@/components/CustomForm/index.vue'
 
 // 允许父级传入筛选用的 typeId（如有需要），此处先保留
 const props = defineProps({ typeId: { type: [String, Number], default: '' } })

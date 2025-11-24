@@ -119,5 +119,15 @@ export const jyzssz_changeStatus = (data) => {
   });
 };
 
-
-
+//导出模板
+// export const testExportExcel = (data = {}, fileName) => {
+//   return loadingFn(
+//     http.request("get", "/main/test/export/excel", {
+//       params: data,
+//       responseType: 'blob',
+//       fileName,
+//       fileExt: 'xlsx',
+//       // baseURL
+//     })
+//   );
+// };

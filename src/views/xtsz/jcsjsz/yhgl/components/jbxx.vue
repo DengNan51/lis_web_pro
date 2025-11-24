@@ -44,7 +44,7 @@
 
 <script setup>
 import { ref, reactive,getCurrentInstance  } from "vue";
-import CustomForm from "@/views/xtsz/zhgl/customForm.vue";
+import CustomForm from "@/components/CustomForm/index.vue";
 import rules from "@/utils/validatorRules.js";
 const { proxy } = getCurrentInstance()
 const LOCAL_DICTS = proxy.$LOCAL_DICTS

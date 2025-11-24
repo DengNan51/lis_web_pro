@@ -12,7 +12,6 @@ export const userKey = "user-info";
 import router from "@/router";
 import dayjs from "dayjs";
 import { ElMessage } from "element-plus";
-import { sysMenuTreeList } from "@/api/server/xtsz/jsqx.js";
 /**
  * 通过`multiple-tabs`是否在`cookie`中，判断用户是否已经登录系统，
  * 从而支持多标签页打开已经登录的系统后无需再登录。

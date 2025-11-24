@@ -71,7 +71,7 @@
     import { ElMessage, ElMessageBox } from 'element-plus'
     import { Plus } from '@element-plus/icons-vue'
     import ShowTable from '@/components/showTable/index.vue'
-    import CustomForm from '@/views/xtsz/zhgl/customForm.vue'
+    import CustomForm from '@/components/CustomForm/index.vue'
 
     // 表格/表单组件引用
     const tableRef = ref()
