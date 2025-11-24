@@ -52,13 +52,13 @@ export const loadingFn = (httprequist) => {
 
 //获取机构
 export const basic_baseOrg_getOptionByJobNo = (data) => {
-  return http.request("get", "/lis/auth/allOrg", { params: data });
+  return http.request("get", "/auth/allOrg", { params: data });
 };
 // 登录
 export const login = (data) => {
   return (
     loadingFn(
-      http.request("post", "/lis/auth/login", {
+      http.request("post", "/auth/login", {
         data: data
         // baseURL: 'http://10.0.1.183:8180/'
       })
@@ -66,9 +66,9 @@ export const login = (data) => {
       .then(async (data) => {
         setToken(data.data);
 
-        //  let loginInUserinfo = await http.request("get", "/lis/auth/info", { params:data })
+        //  let loginInUserinfo = await http.request("get", "/auth/info", { params:data })
         //获取当前用户的菜单树
-        //  let loginInMenuTree = await http.request("get", "/lis/auth/menus", { params:data })
+        //  let loginInMenuTree = await http.request("get", "/auth/menus", { params:data })
         // console.log(loginInUserinfo,loginInMenuTree)
 
         //创建动态路由

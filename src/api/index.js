@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-17 11:22:59
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-06-30 13:44:11
+ * @LastEditTime: 2025-11-24 14:29:38
  * @FilePath: \hisDom\src\api\index.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -162,9 +162,10 @@ class Httpserver {
                 return acc;
             }, {});
         }
+        let apiUrl = '/lis'+ url;
         const config = {
             method,
-            url,
+            url:apiUrl,
             ...param,
             ...axiosConfig
         }
