@@ -92,6 +92,11 @@ import {
   sysRoleSaveUserRole, //保存分配用户(添加用户弹窗保存)
   sysDeptTreeList //获取科室树列表
 } from "@/api/server/xtsz/jsqx.js";
+import {
+  getRoleBindUsers, //角色绑定用户（批量）
+  getRoleUnbindUsers, //角色解绑用户（批量）
+  getUsers, //查询角色绑定的用户列表
+} from "@/api/server/xtsz/jcsjsz/jsgl.js";
 import { ElMessage, ElMessageBox } from "element-plus";
 
 const assignedUserTable = ref([]);

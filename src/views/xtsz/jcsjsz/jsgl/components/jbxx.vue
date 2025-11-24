@@ -30,7 +30,7 @@ import {
   updateRole //修改角色
 } from "@/api/server/xtsz/jcsjsz/jsgl.js";
 const props = defineProps({
-  jcxxParams: { type: Object, default: () => ({}) } // 基础数据参数
+  params: { type: Object, default: () => ({}) } // 基础数据参数
 });
 const emit = defineEmits(["saved"]);
 const formData = reactive({
@@ -71,8 +71,8 @@ const handleAddRole = () => {
   });
 };
 
-// 监听 props.jcxxParams.currentRow 的变化，自动同步到 formData
-watch(() => props.jcxxParams.currentRow, (newRow) => {
+// 监听 props.params.currentRow 的变化，自动同步到 formData
+watch(() => props.params.currentRow, (newRow) => {
   if (newRow) {
     Object.keys(formData).forEach(key => {
       if (newRow[key] !== undefined) {
