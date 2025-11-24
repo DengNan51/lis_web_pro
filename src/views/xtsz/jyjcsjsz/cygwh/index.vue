@@ -51,7 +51,7 @@
 import { ref, reactive, onMounted, watch, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
-import { getTableList, detail, save, changeStatus, del } from "@/api/server/xtsz/jyjcsjsz/cygwh";
+import { getTableList, detail, save, changeStatus, del } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/views/xtsz/zhgl/customForm.vue";
 // 从父级传入当前树id（若父级未传，会使用内部存储）

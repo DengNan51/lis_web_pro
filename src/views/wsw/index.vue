@@ -65,7 +65,7 @@ const compMap = {
   // 微生物基础数据设置
   wswwh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/wswwh/index.vue")),
   ksswh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ksswh/index.vue")),
-  // ymzwh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ymzwh/index.vue")),
+  ymzwh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ymzwh/index.vue")),
   ymjgzt: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ymjgzt/index.vue")),
   pyjwh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/pyjwh/index.vue")),
   xmypyj: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/xmypyj/index.vue")),

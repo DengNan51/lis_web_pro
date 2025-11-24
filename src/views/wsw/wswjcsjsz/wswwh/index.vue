@@ -1,9 +1,20 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
-    <div class="flex-1 flex overflow-hidden p-3 gap-3">
+    <div class="flex-1 flex overflow-hidden">
       <!-- 左侧：表格 -->
-      <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0">
-        <div class="flex items-center gap-2 bg-[#f7f8fa] py-[10px] px-3">
+      <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
+        <div class="flex items-center gap-2 mb-[12px]">
+          <div class="mr-auto flex gap-2 items-center">
+            <el-input class="w-[260px]" v-model="query.keyword" placeholder="微生物名称/简称/代码" clearable @change="refreshTable(true)" />
+            <span>药敏组</span>
+            <el-select v-model="query.drugGroup" placeholder="请选择药敏组" clearable @change="refreshTable(true)" class="w-[200px]">
+              <el-option v-for="item in drugGroupOptions" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+            <el-button type="primary" @click="refreshTable(true)">查询</el-button>
+            <el-button plain @click="resetQuery">重置</el-button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
             <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
@@ -32,9 +43,9 @@
       </div>
 
       <!-- 右侧：详情表单 -->
-      <div class="h-full w-[40vw] border border-[#e5e6eb] rounded-md p-3 border-l-[2px] border-l-[#f2f3f5]">
+      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-3 border-l-[1px] border-l-[#f2f3f5]">
         <div class="flex items-center pt-[6px] px-1 pb-3">
-          <div class="flex-1 text-[#333] font-semibold">微生物详情</div>
+          <div class="flex-1 text-[#333] text-[14px] font-semibold">微生物详情</div>
           <div class="flex gap-2">
             <el-button type="primary" @click="handleSave" :disabled="!(isAdding || (selectedRow && selectedRow.id))">保存</el-button>
           </div>
@@ -171,7 +182,13 @@ const getListApi = async (params) => {
 }
 
 const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword, typeId: currentTypeId.value }, reset)
+  tableRef.value?.getList({ keyword: query.keyword, drugGroup: query.drugGroup }, reset)
+}
+
+const resetQuery = () => {
+  query.keyword = ""
+  query.drugGroup = ""
+  refreshTable(true)
 }
 
 const onRowClick = async (row) => {

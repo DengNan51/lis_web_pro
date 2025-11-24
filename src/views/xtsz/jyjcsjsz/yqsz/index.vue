@@ -3,20 +3,28 @@
     <div class="flex-1 flex overflow-hidden">
       <div class="titile flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center gap-2 mb-[12px]">
-          <div class="flex gap-2">
-            <el-button type="primary" @click="addInstrument">新增</el-button>
-            <el-button type="success" plain :disabled="!selectedRow || !selectedRow.id" @click="handleEnable(true)">启用</el-button>
-            <el-button type="warning" plain :disabled="!selectedRow || !selectedRow.id" @click="handleEnable(false)">停用</el-button>
-            <el-button type="danger" plain :disabled="!selectedRow || !selectedRow.id" @click="delInstruments">删除</el-button>
-          </div>
-          <div class="ml-auto flex items-center gap-2">
+          <div class="mr-auto flex items-center gap-2">
             <el-input v-model="kw" class="w-[240px]" placeholder="项目名称/代码/英文名称" clearable @change="reloadLeft" />
+            <span>专业</span>
             <el-select v-model="filter.major" class="w-[140px]" placeholder="专业" clearable @change="reloadLeft">
               <el-option v-for="m in majorOptions" :key="m.value" :label="m.label" :value="m.value" />
             </el-select>
+            <span>项目</span>
             <el-select v-model="filter.group" class="w-[140px]" placeholder="小组" clearable @change="reloadLeft">
               <el-option v-for="g in groupOptions" :key="g.value" :label="g.label" :value="g.value" />
             </el-select>
+            <!-- 查询 -->
+            <el-button type="primary" @click="reloadLeft">查询</el-button>
+            <!-- 重置 -->
+            <el-button plain @click="resetQuery">重置</el-button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 mb-[12px]">
+          <div class="flex gap-2">
+            <el-button type="primary" @click="addInstrument" :icon="Plus">新增</el-button>
+            <el-button type="success" plain :disabled="!selectedRow || !selectedRow.id" @click="handleEnable(true)">启用</el-button>
+            <el-button type="warning" plain :disabled="!selectedRow || !selectedRow.id" @click="handleEnable(false)">停用</el-button>
+            <el-button type="danger" plain :disabled="!selectedRow || !selectedRow.id" @click="delInstruments">删除</el-button>
           </div>
         </div>
         <div class="flex-1 min-h-0">
@@ -49,6 +57,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Jbxx from "./components/Jbxx.vue";
 import Cqxm from "./components/Cqxm.vue";
+import { Plus } from "@element-plus/icons-vue";
 
 const kw = ref("");
 const filter = reactive({ major: "", group: "", enabledOnly: false });
@@ -106,8 +115,14 @@ const getLeftApi = async (pager) => {
   return { code: 200, data: { records: list.slice(start, start + pageSize), total: list.length } };
 };
 
-const reloadLeft = () => leftTbl.value?.getList({}, true);
-
+const reloadLeft = () => leftTbl.value?.getList({ keyword: kw.value, major: filter.major, group: filter.group, enabledOnly: filter.enabledOnly }, true);
+const resetQuery = () => {
+  kw.value = "";
+  filter.major = "";
+  filter.group = "";
+  filter.enabledOnly = false;
+  reloadLeft();
+};
 const onRowClick = (row) => {
   selectedRow.value = row;
 };
