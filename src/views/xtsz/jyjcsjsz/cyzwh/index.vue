@@ -52,7 +52,7 @@
 import { ref, reactive, onMounted, watch, shallowRef } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
-import { getTableList, detail, save, changeStatus, del } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { cyzwh_getTableList, cyzwh_save, cyzwh_changeStatus, cyzwh_del } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import ShowTable from "@/components/showTable/index.vue";
 import Jbxx from "./components/Jbxx.vue";
 import Cyzxm from "./components/Cyzxm.vue";
@@ -117,7 +117,7 @@ const getListApi = async (params) => {
     pager.pageSize = params?.pageSize || 20;
     return { code: 200, data: { records, total: filtered.length } };
   }
-  const res = await getTableList({
+  const res = await cyzwh_getTableList({
     keyword: query.keyword,
     typeId: currentTypeId.value,
     page: params?.currentPage || params?.pageIndex || 1,
@@ -150,7 +150,7 @@ const handleAdd = () => {
 const handleSave = async (data) => {
   try {
     const payload = { ...(data || {}), typeId: currentTypeId.value };
-    const res = await save(payload);
+    const res = await cyzwh_save(payload);
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("保存成功");
       refreshTable();
@@ -162,7 +162,7 @@ const handleDeleteCurrent = async () => {
   if (!selectedRow.value || !selectedRow.value.id) return;
   try {
     await ElMessageBox.confirm("是否确定删除此检验组", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
-    const res = await del({ id: selectedRow.value.id });
+    const res = await cyzwh_del({ id: selectedRow.value.id });
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("删除成功");
       refreshTable();
@@ -175,7 +175,7 @@ const handleDeleteCurrent = async () => {
 const handleEnable = async (enabled) => {
   if (!selectedRow.value || !selectedRow.value.id) return;
   try {
-    const res = await changeStatus({ id: selectedRow.value.id, enabled });
+    const res = await cyzwh_changeStatus({ id: selectedRow.value.id, enabled });
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("状态已更新");
       selectedRow.value.enabled = enabled;
