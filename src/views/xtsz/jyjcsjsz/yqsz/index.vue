@@ -1,8 +1,8 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
-    <div class="flex-1 flex overflow-hidden p-3 gap-3">
-      <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0">
-        <div class="flex items-center gap-2 bg-[#f7f8fa] py-[10px] px-3">
+    <div class="flex-1 flex overflow-hidden">
+      <div class="titile flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
+        <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="addInstrument">新增</el-button>
             <el-button type="success" plain :disabled="!selectedRow || !selectedRow.id" @click="handleEnable(true)">启用</el-button>
@@ -24,8 +24,8 @@
         </div>
       </div>
 
-      <div class="h-full w-[40vw] border border-[#e5e6eb] rounded-md p-3 border-l-[2px] border-l-[#f2f3f5] flex flex-col min-h-0">
-        <div class="flex items-center pt-[6px] px-1 pb-3">
+      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col min-h-0">
+        <div class="flex items-center">
           <el-tabs v-model="activeTab" class="flex-1">
             <el-tab-pane v-for="(t, idx) in tabs" :key="idx" :label="t.label" :name="t.name" />
           </el-tabs>

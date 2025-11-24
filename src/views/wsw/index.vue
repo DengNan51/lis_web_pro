@@ -49,7 +49,7 @@ const treeData = ref([
       { key: "ymjgzt", label: "药敏结果状态" },
       { key: "pyjwh", label: "培养基维护" },
       { key: "xmypyj", label: "项目与培养基" },
-      { key: "yqwszl", label: "仪器微生物对照" },
+      { key: "yqwswdz", label: "仪器微生物对照" },
       { key: "wswjygc", label: "微生物检验过程" }
     ]
   },
@@ -65,13 +65,12 @@ const compMap = {
   // 微生物基础数据设置
   wswwh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/wswwh/index.vue")),
   ksswh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ksswh/index.vue")),
-  // ksswh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ksswh/index.vue")),
+  // ymzwh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ymzwh/index.vue")),
   ymjgzt: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ymjgzt/index.vue")),
   pyjwh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/pyjwh/index.vue")),
-  // ymzwh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ymzwh/index.vue")),
-  // xmypyj: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/xmypyj/index.vue")),
-  // yqwszl: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/yqwszl/index.vue")),
-  // wswjygc: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/wswjygc/index.vue")),
+  xmypyj: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/xmypyj/index.vue")),
+  yqwswdz: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/yqwswdz/index.vue")),
+  wswjygc: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/wswjygc/index.vue")),
 };
 const activeComp = shallowRef(null);
 const activeProps = reactive({});
