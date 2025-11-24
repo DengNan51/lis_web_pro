@@ -38,6 +38,7 @@ import print from "@/components/print/index.vue"
 import BasicTable from "@/components/basicTable/basicTable.vue";
 import ZYButton from "@/components/ZYButton/index.vue";
 const script = document.createElement('script')
+
 // 设置script的type和src属性
 // script.type = 'text/javascript'
 // script.src = import.meta.env.VITE_DCE_NET_HOST + '/MyWriter/MoreHandleDCWriterServicePage?wasmres=dcwriter5.js'
@@ -46,6 +47,9 @@ const script = document.createElement('script')
 for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
   app.component(key, component)
 } //导入所有图标并进行全局注册
+//本地字典
+import LOCAL_DICTS from "./stores/localDicts";
+app.config.globalProperties.$LOCAL_DICTS = LOCAL_DICTS;
 
 app.component("print", print);
 app.component('searchSelectval', searchSelectval);
