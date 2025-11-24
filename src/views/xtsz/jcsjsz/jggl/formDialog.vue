@@ -112,7 +112,6 @@ const moniList = ref([
 const props = defineProps({
   modelValue: { type: Boolean, default: false }, // 弹窗显隐 v-model
   title: { type: String, default: "" },
-  rules: { type: Object, default: () => ({}) },
   formData: { type: Object, default: () => ({}) }
 });
 const emit = defineEmits(["update:modelValue", "saved"]);
