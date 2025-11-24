@@ -10,7 +10,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
-import CustomForm from '@/views/xtsz/zhgl/customForm.vue'
+import CustomForm from '@/components/CustomForm/index.vue'
 import { ElMessage } from 'element-plus'
 
 const props = defineProps({

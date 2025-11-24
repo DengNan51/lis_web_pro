@@ -53,7 +53,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import { cygwh_getTableList, cygwh_save, cygwh_changeStatus, cygwh_del } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import ShowTable from "@/components/showTable/index.vue";
-import CustomForm from "@/views/xtsz/zhgl/customForm.vue";
+import CustomForm from "@/components/CustomForm/index.vue";
 // 从父级传入当前树id（若父级未传，会使用内部存储）
 const props = defineProps({ typeId: { type: [String, Number], default: "" } });
 

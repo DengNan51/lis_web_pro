@@ -54,7 +54,6 @@ import {
   getPrganizationEnable, //  批量启用机构
   getPrganizationDisable //  批量停用机构
 } from "@/api/server/xtsz/jcsjsz/jggl.js";
-import { webSysDeptTreeList } from "@/api/server/xtsz/kszz.js";
 import { basic_baseOrg_getOptionByJobNo } from "@/api/api.js";
 import { querySysRoleListAll } from "@/api/server/xtsz/jsqx.js";
 import FormDialog from "./formDialog.vue";

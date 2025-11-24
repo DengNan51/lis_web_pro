@@ -44,7 +44,7 @@
 
 <script setup>
 import { ref, reactive } from "vue";
-import CustomForm from "@/views/xtsz/zhgl/customForm.vue";
+import CustomForm from "@/components/CustomForm/index.vue";
 import rules from "@/utils/validatorRules.js";
 
 const formData = reactive({

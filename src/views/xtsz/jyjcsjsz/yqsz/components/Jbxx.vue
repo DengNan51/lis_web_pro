@@ -14,7 +14,7 @@
 <script setup>
 import { ref, reactive, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
-import CustomForm from "@/views/xtsz/zhgl/customForm.vue";
+import CustomForm from "@/components/CustomForm/index.vue";
 import DialogConfigYQ from "./Dialog_config_yq.vue";
 
 const props = defineProps({

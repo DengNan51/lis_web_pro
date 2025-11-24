@@ -41,7 +41,7 @@
 import { ref, reactive, computed, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import CustomForm from "@/views/xtsz/zhgl/customForm.vue";
+import CustomForm from "@/components/CustomForm/index.vue";
 
 const emits = defineEmits(["save"]);
 
