@@ -4,17 +4,20 @@
       <!-- 左侧 -->
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center gap-2 mb-[12px]">
-          <div class="flex gap-2">
-            <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
-          </div>
-          <div class="ml-auto flex gap-2 items-center">
+          <div class="mr-auto flex gap-2 items-center">
             <el-input class="w-[260px]" v-model="query.keyword" placeholder="项目名称/编码/英文名称" clearable @change="refreshTable(true)" />
             <el-select class="w-[180px]" v-model="query.group" placeholder="全部科室/小组" :teleported="false" @change="refreshTable(true)">
               <el-option v-for="opt in groupOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
             </el-select>
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
+            <el-button plain @click="resetQuery">重置</el-button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 mb-[12px]">
+          <div class="flex gap-2">
+            <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
+            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
+            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
           </div>
         </div>
         <div class="flex-1 min-h-0">
@@ -270,6 +273,12 @@ const getListApi = async (params) => {
 
 const refreshTable = (reset = false) => {
   tableRef.value?.getList({ keyword: query.keyword, group: query.group, typeId: currentTypeId.value }, reset);
+};
+
+const resetQuery = () => {
+  query.keyword = "";
+  query.group = "";
+  refreshTable(true);
 };
 
 const onRowClick = async (row) => {

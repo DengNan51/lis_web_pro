@@ -2,16 +2,16 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-21 11:07:19
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-21 11:43:00
+ * @LastEditTime: 2025-11-24 09:42:44
  * @FilePath: \lis_web\src\views\wsw\wswjcsjsz\wswjygc\index.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
-    <div class="flex-1 flex overflow-hidden p-3 gap-3">
+    <div class="flex-1 flex overflow-hidden">
       <!-- 左侧列表 -->
-      <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0">
-        <div class="flex items-center gap-2 bg-[#f7f8fa] py-[10px] px-3">
+      <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
+        <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
             <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
@@ -28,8 +28,8 @@
       </div>
 
       <!-- 右侧详情 -->
-      <div class="h-full w-[40vw] border border-[#e5e6eb] rounded-md p-3 border-l-[2px] border-l-[#f2f3f5] flex flex-col min-h-0">
-        <div class="flex items-center pt-[6px] px-1 pb-3">
+      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[2px] border-l-[#f2f3f5] flex flex-col min-h-0">
+        <div class="flex items-center px-1 pb-3">
           <el-tabs v-model="activeTab" class="flex-1">
             <el-tab-pane label="检验过程基本信息" name="Jbxx" />
             <el-tab-pane label="默认项" name="Mrx" />

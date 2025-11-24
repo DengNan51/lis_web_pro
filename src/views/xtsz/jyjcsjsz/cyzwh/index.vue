@@ -52,7 +52,7 @@
 import { ref, reactive, onMounted, watch, shallowRef } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
-import { getTableList, detail, save, changeStatus, del } from "@/api/server/xtsz/jyjcsjsz/cygwh";
+import { getTableList, detail, save, changeStatus, del } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import ShowTable from "@/components/showTable/index.vue";
 import Jbxx from "./components/Jbxx.vue";
 import Cyzxm from "./components/Cyzxm.vue";

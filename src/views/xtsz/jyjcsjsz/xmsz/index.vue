@@ -4,24 +4,30 @@
       <!-- 左侧：项目列表 -->
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center gap-2 mb-[12px]">
+          <div class="mr-auto flex gap-2 items-center">
+            <el-input class="w-[230px]" v-model="query.keyword" placeholder="项目名称/代码/英文名/快捷码" clearable @change="refreshTable(true)" />
+            <!-- 筛选：专业、全部(占位) -->
+             <span>专业</span>
+            <el-select v-model="query.major" placeholder="专业" class="w-[180px]" clearable @change="refreshTable(true)">
+              <el-option v-for="m in majorOptions" :key="m.value" :label="m.label" :value="m.value" />
+            </el-select>
+            <span>项目</span>
+            <el-select v-model="query.scope" placeholder="全部" class="w-[180px]" clearable @change="refreshTable(true)">
+              <el-option label="全部" value="all" />
+              <el-option label="启用" value="enabled" />
+              <el-option label="停用" value="disabled" />
+            </el-select>
+            <el-button type="primary" @click="refreshTable(true)">查询</el-button>
+            <!-- 重置 -->
+            <el-button plain @click="resetQuery">重置</el-button>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
             <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
             <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
-          </div>
-          <div class="ml-auto flex gap-2 items-center">
-            <!-- 筛选：专业、全部(占位) -->
-            <el-select v-model="query.major" placeholder="专业" class="w-[100px]" clearable @change="refreshTable(true)">
-              <el-option v-for="m in majorOptions" :key="m.value" :label="m.label" :value="m.value" />
-            </el-select>
-            <el-select v-model="query.scope" placeholder="全部" class="w-[100px]" clearable @change="refreshTable(true)">
-              <el-option label="全部" value="all" />
-              <el-option label="启用" value="enabled" />
-              <el-option label="停用" value="disabled" />
-            </el-select>
-            <el-input class="w-[160px]" v-model="query.keyword" placeholder="项目名称/代码/英文名/快捷码" clearable @change="refreshTable(true)" />
-            <el-button type="primary" @click="refreshTable(true)">查询</el-button>
           </div>
         </div>
         <div class="flex-1 min-h-0">
@@ -134,6 +140,13 @@ const getListApi = async (params) => {
 
 const refreshTable = (reset = false) => {
   tableRef.value?.getList({ keyword: query.keyword, major: query.major, scope: query.scope }, reset);
+};
+
+const resetQuery = () => {
+  query.keyword = "";
+  query.major = "";
+  query.scope = "all";
+  refreshTable(true);
 };
 
 const onRowClick = (row) => {
