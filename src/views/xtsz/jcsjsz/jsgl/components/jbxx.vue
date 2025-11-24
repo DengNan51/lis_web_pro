@@ -1,29 +1,23 @@
 <template>
   <div class="jbxx">
-     <div class="flex justify-between items-center mb-3">
+    <div class="flex justify-between items-center mb-3">
       <div class="text-sm font-semibold leading-[22px]">新增/编辑角色信息</div>
       <el-button type="primary" @click="handleAddRole">保存</el-button>
     </div>
     <el-form class="" label-position="top" label-width="auto" :model="formData" ref="formRef">
       <div class="flex">
-        <el-form-item class="w-[50%] mr-2.5" label="编码" required prop="roleCode" :rules="rules.notNull_Change_blur">
+        <el-form-item class="w-[50%] mr-2.5" label="编码">
           <el-input v-model="formData.roleCode" placeholder="请输入" clearable />
         </el-form-item>
-        <el-form-item class="w-[50%]" label="所属机构" required prop="roleName" :rules="rules.notNull_Change_blur">
-          <el-select v-model="formData.roleCode">
-            <el-option label="机构1" value="1"></el-option>
-            <el-option label="机构2" value="2"></el-option>
-          </el-select>
+        <el-form-item label="角色名称" class="w-[50%]" required prop="roleName" :rules="rules.notNull_Change_blur">
+          <el-input v-model="formData.roleName" placeholder="请输入" clearable />
         </el-form-item>
       </div>
-      <el-form-item label="角色名称" required prop="roleName" :rules="rules.notNull_Change_blur">
-        <el-input v-model="formData.roleName" placeholder="请输入" clearable />
-      </el-form-item>
       <el-form-item label="描述">
-        <el-input v-model="formData.remark" placeholder="请输入" type="textarea" clearable />
+        <el-input v-model="formData.description" placeholder="请输入" type="textarea" clearable />
       </el-form-item>
       <el-form-item label="是否启用">
-        <el-switch v-model="formData.tstatus" active-value="1" inactive-value="0" />
+        <el-switch v-model="formData.status" active-value="1" inactive-value="0" />
       </el-form-item>
     </el-form>
   </div>
@@ -31,13 +25,35 @@
 <script setup>
 import { ref, reactive, onMounted, onUnmounted, computed, nextTick } from "vue";
 import rules from "@/utils/validatorRules.js";
+import {
+  addRow, //新增角色
+  updateRole //修改角色
+} from "@/api/server/xtsz/jcsjsz/jsgl.js";
+const emit = defineEmits(["saved"]);
 const formData = reactive({
   roleCode: "",
   roleName: "",
-  remark: "",
-  tstatus: true
+  description: "",
+  status: '1'
 });
+const formRef = ref(null);
+//保存
 const handleAddRole = () => {
-  console.log('保存');
-}
+  formRef.value.validate(async (valid) => {
+    if (!valid) return;
+    try {
+      // 直接提交本地表单数据
+      addRow({
+        ...formData
+      }).then((res) => {
+        if (res.code == "0") {
+          ElMessage.success("成功");
+          emit("refreshRoleList"); // 通知父级刷新列表
+        }
+      });
+    } catch (e) {
+      console.error(e);
+    }
+  });
+};
 </script>
