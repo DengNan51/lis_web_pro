@@ -29,9 +29,9 @@
     </div>
     <el-divider direction="vertical" style="height: 100%" />
     <div class="flex flex-col flex-1 overflow-hidden pr-3 pb-[12px]">
-      <el-tabs v-model="activeName" class="demo-tabs" v-if="state.currentRow?.roleCode || isAdd" @tab-click="handleClick" :before-leave="beforeLeaveTabItem" style="height: 100%; display: flex; flex-direction: column">
+      <el-tabs v-model="activeName" class="demo-tabs" v-if="state.currentRow?.id || isAdd" @tab-click="handleClick" :before-leave="beforeLeaveTabItem" style="height: 100%; display: flex; flex-direction: column">
         <el-tab-pane label="基本信息" name="jbxx" :lazy="true" class="h-[100%]">
-          <JBXX v-if="activeName === 'jbxx'" :params="sjqxParams" @refreshRoleList="refreshRoleListChange" />
+          <JBXX v-if="activeName === 'jbxx'" :params="jcxxParams" @refreshRoleList="refreshRoleListChange" />
         </el-tab-pane>
         <el-tab-pane label="菜单权限" name="cdqx" :lazy="true" class="h-[100%]">
           <CDQX v-if="activeName === 'cdqx'" :params="cdqxParams" @refreshRoleList="refreshRoleListChange" />
@@ -112,10 +112,10 @@ const cdqxParams = computed(() => ({
   id: currentRoleId.value,
 }));
 
-// 数据权限参数
-const sjqxParams = computed(() => ({
+// 基础数据参数
+const jcxxParams = computed(() => ({
   id: currentRoleId.value,
-  dataScope: state.currentRow?.dataScope
+  currentRow:state.currentRow,
 }));
 // 绑定用户参数
 const bdyhParams = computed(() => ({
@@ -176,7 +176,6 @@ const handleDelete = () => {
 // 处理行点击事件
 const handleRowClick = (row) => {
   console.log(row);
-
   currentRoleId.value = row.id; // 更新当前选中的角色Id
   state.currentRow = row; // 保存当前行数据
 };
