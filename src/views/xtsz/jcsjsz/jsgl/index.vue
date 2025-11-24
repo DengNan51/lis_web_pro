@@ -58,7 +58,6 @@ import {
   addRow, //新增角色
   updateRole, //修改角色
   deleteRole, //删除角色
-  getRoleUpdateMenus, //更新角色菜单关联（先删后插）
   getRoleBindUsers, //角色绑定用户（批量）
   getRoleUnbindUsers, //角色解绑用户（批量）
   getUsers, //查询角色绑定的用户列表

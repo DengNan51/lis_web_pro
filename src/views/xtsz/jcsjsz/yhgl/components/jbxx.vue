@@ -22,13 +22,13 @@
         </template>
         <template #avatar>
           <el-upload class="avatar-uploader" action="" :auto-upload="false" :show-file-list="false" accept="image/*" @change="onAvatarChange">
-            <img v-if="formData.avatar" :src="formData.avatar" class="w-[120px] h-[120px] object-cover rounded" />
+            <img v-if="formData.photoFile" :src="formData.photoFile" class="w-[120px] h-[120px] object-cover rounded" />
             <div v-else class="w-[120px] h-[120px] border border-dashed border-[#e5e6eb] rounded flex items-center justify-center text-[#999]">点击上传图片</div>
           </el-upload>
         </template>
         <template #signature>
           <el-upload class="avatar-uploader" action="" :auto-upload="false" :show-file-list="false" accept="image/*" @change="onSignChange">
-            <img v-if="formData.signature" :src="formData.signature" class="w-[120px] h-[120px] object-cover rounded" />
+            <img v-if="formData.signatureFile" :src="formData.signatureFile" class="w-[120px] h-[120px] object-cover rounded" />
             <div v-else class="w-[120px] h-[120px] border border-dashed border-[#e5e6eb] rounded flex items-center justify-center text-[#999]">点击上传图片</div>
           </el-upload>
         </template>
@@ -49,44 +49,44 @@ import rules from "@/utils/validatorRules.js";
 
 const formData = reactive({
   staffCode: "",
-  jobNo: "",
+  username: "",
   name: "",
   idType: "",
-  idNo: "",
+  idNumber: "",
   gender: "",
-  birthday: "",
+  birthDate: "",
   age: null,
   nation: "",
   major: "",
   education: "",
   degree: "",
   graduateSchool: "",
-  mobile: "",
-  politics: "",
+  phone: "",
+  politicalStatus: "",
   maritalStatus: "",
   nativePlace: "",
-  insuranceCode: "",
+  medicalInsuranceCode: "",
   province: "",
   city: "",
   district: "",
   address: "",
-  avatar: "",
-  signature: "",
-  auditorPwd: "",
+  photoFile: "",
+  signatureFile: "",
+  auditorPassword: "",
   org: "",
-  dept: "",
-  workType: "",
-  title: "",
-  role: "",
-  duty: "",
-  nurseType: "",
-  status: "",
+  deptId: "",
+  jobCategory: "",
+  professionalTitle: "",
+  jobCategory: "",
+  position: "",
+  medicalCategory: "",
+  employmentStatus: "",
   entryDate: "",
-  qualification: "",
-  practiceNo: "",
+  qualificationType: "",
+  practiceCertificate: "",
   remark: "",
-  intro: "",
-  enabled: true
+  profile: "",
+  status: true
 });
 
 const options = reactive({
@@ -107,44 +107,44 @@ const jobFormRef = ref();
 
 const baseFormConfig = [
   { type: "input", label: "员工编码", prop: "staffCode", span: 8 },
-  { type: "input", label: "工号", prop: "jobNo", span: 8, rules: rules.notNull_Change_blur },
+  { type: "input", label: "工号", prop: "username", span: 8, rules: rules.notNull_Change_blur },
   { type: "input", label: "姓名", prop: "name", span: 8, rules: rules.notNull_Change_blur },
   { type: "select", label: "证件类型", prop: "idType", span: 8, options: options.common },
-  { type: "input", label: "证件号", prop: "idNo", span: 8 },
+  { type: "input", label: "证件号", prop: "idNumber", span: 8 },
   { type: "select", label: "性别", prop: "gender", span: 8, options: options.common },
-  { type: "date", label: "出生日期", prop: "birthday", span: 8, attrs: { type: "date", placeholder: "请选择", style: "width:100%" } },
+  { type: "date", label: "出生日期", prop: "birthDate", span: 8, attrs: { type: "date", placeholder: "请选择", style: "width:100%" } },
   { type: "input-number", label: "年龄", prop: "age", span: 8, attrs: { min: 0, max: 150, controls: false } },
   { type: "select", label: "民族", prop: "nation", span: 8, options: options.common },
   { type: "input", label: "专业", prop: "major", span: 8 },
   { type: "select", label: "学历", prop: "education", span: 8, options: options.common },
   { type: "select", label: "学位", prop: "degree", span: 8, options: options.common },
   { type: "input", label: "毕业院校", prop: "graduateSchool", span: 8 },
-  { type: "input", label: "手机号", prop: "mobile", span: 8, rules: rules.notNull_Change_blur },
-  { type: "select", label: "政治面貌", prop: "politics", span: 8, options: options.common },
+  { type: "input", label: "手机号", prop: "phone", span: 8, rules: rules.notNull_Change_blur },
+  { type: "select", label: "政治面貌", prop: "politicalStatus", span: 8, options: options.common },
   { type: "select", label: "婚姻状况", prop: "maritalStatus", span: 8, options: options.common },
   { type: "select", label: "籍贯", prop: "nativePlace", span: 8, options: options.common },
-  { type: "input", label: "国家医保编码", prop: "insuranceCode", span: 8, rules: rules.notNull_Change_blur },
+  { type: "input", label: "国家医保编码", prop: "medicalInsuranceCode", span: 8, rules: rules.notNull_Change_blur },
   { type: "slot", label: "家庭住址", prop: "address", span: 24 },
-  { type: "slot", label: "个人照片", prop: "avatar", span: 3 },
-  { type: "slot", label: "电子签名", prop: "signature", span: 3 },
-  { type: "input", label: "审核人密码", prop: "auditorPwd", span: 6 }
+  { type: "slot", label: "个人照片", prop: "photoFile", span: 3 },
+  { type: "slot", label: "电子签名", prop: "signatureFile", span: 3 },
+  { type: "input", label: "审核人密码", prop: "auditorPassword", span: 6 }
 ];
 
 const jobFormConfig = [
   { type: "select", label: "所属机构", prop: "org", span: 8, rules: rules.notNull_Change_blur, options: options.common },
-  { type: "select", label: "所属科室", prop: "dept", span: 16, rules: rules.notNull_Change_blur, options: options.common },
-  { type: "select", label: "工种类别", prop: "workType", span: 8, options: options.common },
-  { type: "select", label: "职称", prop: "title", span: 8, options: options.common },
-  { type: "select", label: "岗位角色", prop: "role", span: 8, options: options.common },
-  { type: "select", label: "职务", prop: "duty", span: 8, options: options.common },
-  { type: "input", label: "医护类别", prop: "nurseType", span: 8, rules: rules.notNull_Change_blur },
-  { type: "select", label: "在职状态", prop: "status", span: 8, rules: rules.notNull_Change_blur, options: options.common },
+  { type: "select", label: "所属科室", prop: "deptId", span: 16, rules: rules.notNull_Change_blur, options: options.common },
+  { type: "select", label: "工种类别", prop: "jobCategory", span: 8, options: options.common },
+  { type: "select", label: "职称", prop: "professionalTitle", span: 8, options: options.common },
+  { type: "select", label: "岗位角色", prop: "jobCategory", span: 8, options: options.common },
+  { type: "select", label: "职务", prop: "position", span: 8, options: options.common },
+  { type: "input", label: "医护类别", prop: "medicalCategory", span: 8, rules: rules.notNull_Change_blur },
+  { type: "select", label: "在职状态", prop: "employmentStatus", span: 8, rules: rules.notNull_Change_blur, options: options.common },
   { type: "date", label: "入职日期", prop: "entryDate", span: 8, attrs: { type: "date", placeholder: "请选择" } },
-  { type: "select", label: "职业资格证", prop: "qualification", span: 8, options: options.common },
-  { type: "input", label: "执业证号", prop: "practiceNo", span: 8 },
+  { type: "select", label: "职业资格证", prop: "qualificationType", span: 8, options: options.common },
+  { type: "input", label: "执业证号", prop: "practiceCertificate", span: 8 },
   { type: "input", label: "备注", prop: "remark", span: 24 },
-  { type: "input", label: "人员简介", prop: "intro", span: 24, attrs: { type: "textarea", rows: 3 } },
-  { type: "switch", label: "是否启用", prop: "enabled", span: 24, attrs: { "active-value": true, "inactive-value": false } }
+  { type: "input", label: "人员简介", prop: "profile", span: 24, attrs: { type: "textarea", rows: 3 } },
+  { type: "switch", label: "是否启用", prop: "status", span: 24, attrs: { "active-value": true, "inactive-value": false } }
 ];
 
 const formRules = reactive({});
@@ -165,10 +165,10 @@ const fileToBase64 = (file) =>
     reader.readAsDataURL(file.raw || file);
   });
 const onAvatarChange = async (file) => {
-  formData.avatar = await fileToBase64(file);
+  formData.photoFile = await fileToBase64(file);
 };
 const onSignChange = async (file) => {
-  formData.signature = await fileToBase64(file);
+  formData.signatureFile = await fileToBase64(file);
 };
 </script>
 

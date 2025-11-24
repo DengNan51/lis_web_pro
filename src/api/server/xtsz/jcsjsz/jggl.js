@@ -6,7 +6,7 @@
 
 //  分页查询机构列表
  export const getPrganizationPage = (data) => {
-   return http.request("post", "/lis/system/organization/page", {
+   return http.request("post", "/system/organization/page", {
      data: data
    });
  };
@@ -14,7 +14,7 @@
 
 //  根据ID查询机构
  export const getPrganizationPageDetails = (data) => {
-    return http.request("get", `/lis/system/organization/${data.id}`, {
+    return http.request("get", `/system/organization/${data.id}`, {
       params: data
     });
   };
@@ -22,14 +22,14 @@
 
   //  新增机构
  export const addPrganization = (data) => {
-    return http.request("post", "/lis/system/organization", {
+    return http.request("post", "/system/organization", {
       data: data
     });
   };
 
     //  修改机构
  export const updatePrganization = (data) => {
-    return http.request("put", "/lis/system/organization", {
+    return http.request("put", "/system/organization", {
       data: data
     });
   };
@@ -37,7 +37,7 @@
 
       //  删除机构
  export const deletePrganization = (data) => {
-    return http.request("delete", `/lis/system/organization/${data.id}`, {
+    return http.request("delete", `/system/organization/${data.id}`, {
       data: data
     });
   };
@@ -45,14 +45,14 @@
 
     //  批量启用机构
  export const getPrganizationEnable = (data) => {
-    return http.request("post", "/lis/system/organization/batchEnable", {
+    return http.request("post", "/system/organization/batchEnable", {
       data: data
     });
   };
 
       //  批量停用机构
  export const getPrganizationDisable = (data) => {
-    return http.request("post", "/lis/system/organization/batchDisable", {
+    return http.request("post", "/system/organization/batchDisable", {
       data: data
     });
   };
