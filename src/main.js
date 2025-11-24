@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-16 15:22:01
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-07-11 10:55:12
+ * @LastEditTime: 2025-11-24 18:00:00
  * @FilePath: \hisDom\src\main.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -47,9 +47,6 @@ const script = document.createElement('script')
 for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
   app.component(key, component)
 } //导入所有图标并进行全局注册
-//本地字典
-import LOCAL_DICTS from "./stores/localDicts";
-app.config.globalProperties.$LOCAL_DICTS = LOCAL_DICTS;
 
 app.component("print", print);
 app.component('searchSelectval', searchSelectval);
