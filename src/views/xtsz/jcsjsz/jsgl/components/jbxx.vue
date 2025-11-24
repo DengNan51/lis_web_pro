@@ -23,18 +23,22 @@
   </div>
 </template>
 <script setup>
-import { ref, reactive, onMounted, onUnmounted, computed, nextTick } from "vue";
+import { ref, reactive, onMounted, onUnmounted, computed, nextTick,watch } from "vue";
 import rules from "@/utils/validatorRules.js";
 import {
   addRow, //新增角色
   updateRole //修改角色
 } from "@/api/server/xtsz/jcsjsz/jsgl.js";
+const props = defineProps({
+  jcxxParams: { type: Object, default: () => ({}) } // 基础数据参数
+});
 const emit = defineEmits(["saved"]);
 const formData = reactive({
+  id:'',
   roleCode: "",
   roleName: "",
   description: "",
-  status: '1'
+  status: "1"
 });
 const formRef = ref(null);
 //保存
@@ -42,18 +46,39 @@ const handleAddRole = () => {
   formRef.value.validate(async (valid) => {
     if (!valid) return;
     try {
-      // 直接提交本地表单数据
-      addRow({
-        ...formData
-      }).then((res) => {
-        if (res.code == "0") {
-          ElMessage.success("成功");
-          emit("refreshRoleList"); // 通知父级刷新列表
-        }
-      });
+      if (formData.id) {
+        //编辑
+        updateRole({...formData}).then((res) => {
+          if (res.code == "0") {
+            ElMessage.success("编辑成功");
+            emit("refreshRoleList"); // 通知父级刷新列表
+          }
+        });
+      } else {
+        // 新增
+        addRow({
+          ...formData
+        }).then((res) => {
+          if (res.code == "0") {
+            ElMessage.success("新增成功");
+            emit("refreshRoleList"); // 通知父级刷新列表
+          }
+        });
+      }
     } catch (e) {
       console.error(e);
     }
   });
 };
+
+// 监听 props.jcxxParams.currentRow 的变化，自动同步到 formData
+watch(() => props.jcxxParams.currentRow, (newRow) => {
+  if (newRow) {
+    Object.keys(formData).forEach(key => {
+      if (newRow[key] !== undefined) {
+        formData[key] = newRow[key]
+      }
+    })
+  }
+}, { immediate: true, deep: true })
 </script>

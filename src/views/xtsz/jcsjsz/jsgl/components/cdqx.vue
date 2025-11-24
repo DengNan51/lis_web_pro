@@ -73,7 +73,7 @@ const fetchMenuTreeData = async () => {
       emptyText.value = "暂无菜单数据";
 
       // 如果有角色ID，设置选中状态
-      if (props.params.roleId) {
+      if (props.params.id) {
         await setTreeCheckedKeys();
       }
     } else {
@@ -89,10 +89,10 @@ const fetchMenuTreeData = async () => {
 
 // 设置树形组件的选中状态
 const setTreeCheckedKeys = async () => {
-  if (!props.params.roleId) return;
+  if (!props.params.id) return;
 
   try {
-    const res = await sysRoleFindMenuListByRoleId(props.params.roleId);
+    const res = await sysRoleFindMenuListByRoleId(props.params.id);
     if (res.code === 0) {
       const checkedIds = Array.isArray(res.data) ? res.data : [];
       defaultCheckedKeys.value = checkedIds;
@@ -125,7 +125,7 @@ const clearTreeCheckedKeys = () => {
 watch(
   () => props.params,
   (newParams) => {
-    if (!newParams.roleId) {
+    if (!newParams.id) {
       // 没有角色ID时加载完整菜单树（不设置选中状态）
       if (!menuTreeLoaded.value) {
         fetchMenuTreeData();
@@ -149,7 +149,7 @@ watch(
 
 // 保存菜单权限
 const handleSaveMenu = async () => {
-  if (!props.params.roleId) {
+  if (!props.params.id) {
     ElMessage.warning("请先选择角色");
     return;
   }
@@ -171,7 +171,7 @@ const handleSaveMenu = async () => {
     }
 
     const params = {
-      roleId: props.params.roleId,
+      roleId: props.params.id,
       menuIdList: checkedNodes?.map((item) => item?.menuId)
     };
 
