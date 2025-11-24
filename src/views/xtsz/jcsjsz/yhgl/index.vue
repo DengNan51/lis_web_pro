@@ -54,10 +54,10 @@
     <div class="flex flex-col flex-1 overflow-hidden pr-3 pb-[12px]">
       <el-tabs v-model="activeName" class="demo-tabs" v-if="state.currentRow?.id || isAdd" @tab-click="handleClick" :before-leave="beforeLeaveTabItem" style="height: 100%; display: flex; flex-direction: column">
         <el-tab-pane label="基本信息" name="jbxx" :lazy="true" class="h-[100%]">
-          <JBXX v-if="activeName === 'jbxx'" :params="jbxxParams" @refresh-role-list="refreshRoleListChange" />
+          <JBXX v-if="activeName === 'jbxx'" :params="jbxxParams" @refreshRoleList="refreshRoleListChange" />
         </el-tab-pane>
         <el-tab-pane label="菜单权限" name="cdqx" :lazy="true" class="h-[100%]">
-          <CDQX v-if="activeName === 'cdqx'" :params="cdqxParams" @refresh-role-list="refreshRoleListChange" />
+          <CDQX v-if="activeName === 'cdqx'" :params="cdqxParams" @refreshRoleList="refreshRoleListChange" />
         </el-tab-pane>
       </el-tabs>
       <div v-else class="h-[100%] flex items-center justify-center">
@@ -159,9 +159,10 @@ const cdqxParams = computed(() => ({
   isAdmin: defineData.isAdmin
 }));
 
-// 数据权限参数
+// 基本信息参数
 const jbxxParams = computed(() => ({
   id: currentUserId.value,
+  currentRow:state.currentRow,
   medinsId: currentMedinsId.value,
   dataScope: state.currentRow?.dataScope
 }));
