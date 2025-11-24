@@ -341,7 +341,7 @@ onMounted(async () => {
     }
   }
   activeName.value = "jbxx";
-  getUserList();
+  // getUserList();
 });
 </script>
 

@@ -43,9 +43,11 @@
 </template>
 
 <script setup>
-import { ref, reactive } from "vue";
+import { ref, reactive,getCurrentInstance  } from "vue";
 import CustomForm from "@/views/xtsz/zhgl/customForm.vue";
 import rules from "@/utils/validatorRules.js";
+const { proxy } = getCurrentInstance()
+const LOCAL_DICTS = proxy.$LOCAL_DICTS
 
 const formData = reactive({
   staffCode: "",
@@ -109,9 +111,9 @@ const baseFormConfig = [
   { type: "input", label: "员工编码", prop: "staffCode", span: 8 },
   { type: "input", label: "工号", prop: "username", span: 8, rules: rules.notNull_Change_blur },
   { type: "input", label: "姓名", prop: "name", span: 8, rules: rules.notNull_Change_blur },
-  { type: "select", label: "证件类型", prop: "idType", span: 8, options: options.common },
+  { type: "select", label: "证件类型", prop: "idType", span: 8, options: LOCAL_DICTS.ID_TYPE },
   { type: "input", label: "证件号", prop: "idNumber", span: 8 },
-  { type: "select", label: "性别", prop: "gender", span: 8, options: options.common },
+  { type: "select", label: "性别", prop: "gender", span: 8, options: LOCAL_DICTS.SEX },
   { type: "date", label: "出生日期", prop: "birthDate", span: 8, attrs: { type: "date", placeholder: "请选择", style: "width:100%" } },
   { type: "input-number", label: "年龄", prop: "age", span: 8, attrs: { min: 0, max: 150, controls: false } },
   { type: "select", label: "民族", prop: "nation", span: 8, options: options.common },
