@@ -74,11 +74,6 @@ import dayjs from "dayjs";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { basic_baseOrg_getOptionByJobNo } from "@/api/api";
 import {
-  querySysRolePage, //左侧列表查询
-  sysRoleSaveOrUpdate, //新增或编辑角色
-  sysRoleDelete //删除角色
-} from "@/api/server/xtsz/jsqx.js";
-import {
   getMenuTree, //查询菜单树
   getUserPage, //分页查询用户列表
   getUserPageDetails, //根据ID查询用户

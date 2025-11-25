@@ -19,10 +19,10 @@
 <script setup>
 import { ref, watch, nextTick } from "vue";
 import {
-  sysMenuTreeList, // 获取菜单树列表
-  sysRoleFindMenuListByRoleId, // 根据角色ID获取已选中的菜单
-  sysRoleSaveRoleMenu // 保存菜单权限
-} from "@/api/server/xtsz/jsqx.js";
+  getMenuTree,//查询菜单树
+  getMenuIdListByUserId, //根据角色ID查询菜单
+  getSaveUserMenu, //更新角色菜单关联（保存）
+} from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { ElMessage } from "element-plus";
 const seachValue = ref("");
 // 树组件实例
@@ -53,33 +53,26 @@ const props = defineProps({
 });
 
 // 定义事件用于通知父组件
-const emit = defineEmits(["refresh-role-list"]);
+const emit = defineEmits(["refreshRoleList"]);
 
 // 获取菜单树数据
 const fetchMenuTreeData = async () => {
   try {
-    // 构建请求参数
-    const requestParams = {};
+    getMenuTree({}).then((res) => {
+      if (res.code == 0) {
+        menuTreeData.value = res.data || [];
+        menuTreeLoaded.value = true;
+        emptyText.value = "暂无菜单数据";
 
-    // 如果是超管，且父组件传递了机构ID，则添加medinsId参数
-    if (props.params.isAdmin && props.params.medinsId) {
-      requestParams.medinsId = props.params.medinsId;
-    }
-
-    const res = await sysMenuTreeList({ ...requestParams, status: 1 });
-    if (res.code === 0) {
-      menuTreeData.value = res.data || [];
-      menuTreeLoaded.value = true;
-      emptyText.value = "暂无菜单数据";
-
-      // 如果有角色ID，设置选中状态
-      if (props.params.roleId) {
-        await setTreeCheckedKeys();
+        // 如果有角色ID，设置选中状态
+        if (props.params.id) {
+          setTreeCheckedKeys();
+        }
+      } else {
+        ElMessage.error("菜单数据加载失败：" + res.message);
+        emptyText.value = "菜单加载失败，请重试";
       }
-    } else {
-      ElMessage.error("菜单数据加载失败：" + res.message);
-      emptyText.value = "菜单加载失败，请重试";
-    }
+    });
   } catch (error) {
     console.error("获取菜单树失败:", error);
     ElMessage.error("菜单数据加载失败");
@@ -89,23 +82,24 @@ const fetchMenuTreeData = async () => {
 
 // 设置树形组件的选中状态
 const setTreeCheckedKeys = async () => {
-  if (!props.params.roleId) return;
+  if (!props.params.id) return;
 
   try {
-    const res = await sysRoleFindMenuListByRoleId(props.params.roleId);
-    if (res.code === 0) {
-      const checkedIds = Array.isArray(res.data) ? res.data : [];
-      defaultCheckedKeys.value = checkedIds;
+    getMenuIdListByUserId({ id: props.params.id }).then((res) => {
+      if (res.code == 0) {
+        const checkedIds = Array.isArray(res.data) ? res.data : [];
+        defaultCheckedKeys.value = checkedIds;
 
-      // 设置树组件选中状态
-      nextTick(() => {
-        if (menuTree.value) {
-          menuTree.value.setCheckedKeys(checkedIds);
-        }
-      });
-    } else {
-      ElMessage.error("获取菜单选中状态失败：" + res.message);
-    }
+        // 设置树组件选中状态
+        nextTick(() => {
+          if (menuTree.value) {
+            menuTree.value.setCheckedKeys(checkedIds);
+          }
+        });
+      } else {
+        ElMessage.error("获取菜单选中状态失败：" + res.message);
+      }
+    });
   } catch (error) {
     console.error("获取菜单选中状态失败:", error);
   }
@@ -125,7 +119,7 @@ const clearTreeCheckedKeys = () => {
 watch(
   () => props.params,
   (newParams) => {
-    if (!newParams.roleId) {
+    if (!newParams.id) {
       // 没有角色ID时加载完整菜单树（不设置选中状态）
       if (!menuTreeLoaded.value) {
         fetchMenuTreeData();
@@ -149,7 +143,7 @@ watch(
 
 // 保存菜单权限
 const handleSaveMenu = async () => {
-  if (!props.params.roleId) {
+  if (!props.params.id) {
     ElMessage.warning("请先选择角色");
     return;
   }
@@ -159,11 +153,6 @@ const handleSaveMenu = async () => {
 
     // 获取所有选中的节点（全选节点）
     const checkedNodes = menuTree.value.getCheckedNodes(false, true);
-    // 过滤出叶子节点（没有子节点的节点）
-    // const leafNodes = checkedNodes.filter(node => !node.children || node.children.length === 0);
-
-    // 提取叶子节点的ID
-    // const leafNodeIds = leafNodes.map(node => node.menuId);
     // 如果没有选中任何菜单
     if (checkedNodes?.length === 0) {
       ElMessage.warning("请至少选择一个菜单权限");
@@ -171,18 +160,19 @@ const handleSaveMenu = async () => {
     }
 
     const params = {
-      roleId: props.params.roleId,
-      menuIdList: checkedNodes?.map((item) => item?.menuId)
+      roleId: props.params.id,
+      menuIds: checkedNodes?.map((item) => item?.menuId)
     };
-
-    const res = await sysRoleSaveRoleMenu(params);
-    if (res.code === 0) {
+     
+    getSaveUserMenu(params).then((res) => {
+  if (res.code == 0) {
       ElMessage.success("保存成功");
       // 通知父组件刷新
-      emit("refresh-role-list");
+      emit("refreshRoleList");
     } else {
       ElMessage.error(res.message || "保存失败");
     }
+    })  
   } catch (error) {
     ElMessage.error("保存失败，请重试");
   } finally {

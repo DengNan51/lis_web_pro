@@ -13,6 +13,13 @@ export const getMenuTree = (data) => {
   });
 };
 
+       //  保存用户菜单
+       export const getSaveUserMenu = (data) => {
+        return http.request("post", "/system/user/saveUserMenu", {
+          data: data
+        });
+      };
+
 
 //  分页查询用户列表
 export const getUserPage = (data) => {

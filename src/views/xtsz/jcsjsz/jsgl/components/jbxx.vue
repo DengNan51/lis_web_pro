@@ -32,7 +32,7 @@ import {
 const props = defineProps({
   params: { type: Object, default: () => ({}) } // 基础数据参数
 });
-const emit = defineEmits(["saved"]);
+const emit = defineEmits(["refreshRoleList"]);
 const formData = reactive({
   id:'',
   roleCode: "",

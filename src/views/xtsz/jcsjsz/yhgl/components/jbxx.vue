@@ -146,7 +146,7 @@ const jobFormConfig = [
   { type: "select", label: "检验小组", prop: "jobCategory", span: 8, options: options.common,attrs: { placeholder: "请选择" } },
   { type: "select", label: "职称", prop: "professionalTitle", span: 8, options: LOCAL_DICTS.PROFESSIONAL_TITLE ,attrs: { placeholder: "请选择" }},
   { type: "select", label: "职务", prop: "position", span: 8, options: options.common,attrs: { placeholder: "请选择" } },
-  { type: "input", label: "医护类别", prop: "medicalCategory", span: 8, rules: rules.notNull_Change_blur,attrs: { placeholder: "请输入" } },
+  { type: "input", label: "医护类别", prop: "medicalCategory", span: 8,attrs: { placeholder: "请输入" } },
   { type: "select", label: "在职状态", prop: "employmentStatus", span: 8, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { placeholder: "请选择" } , options: LOCAL_DICTS.EMPLOYMENT_STATUS },
   { type: "date", label: "入职日期", prop: "entryDate", span: 8, attrs: { type: "date", placeholder: "请选择" } },
   { type: "select", label: "职业资格证", prop: "qualificationType", span: 8, options: options.common,attrs: { placeholder: "请选择" } },
