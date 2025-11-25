@@ -7,6 +7,9 @@
           <template v-if="item.type === 'input'">
             <el-input v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" />
           </template>
+          <template v-if="item.type === 'color'">
+            <el-input v-model="formData[item.prop]" type="color" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" class="w-[60px]" />{{ formData[item.prop] }}
+          </template>
 
           <template v-if="item.type === 'input-number'">
             <el-input-number v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" />

@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-14 14:46:10
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-24 16:26:09
+ * @LastEditTime: 2025-11-25 16:09:39
  * @FilePath: \lis_web\src\api\server\xtsz\jyjcsjsz\jyjcsjsz.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -14,24 +14,29 @@ import { http } from "@/api/index";
 import { loadingFn } from "@/api/api.js";
 
 // const baseURL="http://192.168.1.100:8080/api/ybsh";
-
+//获取业务字典
+export const getFixedDictData = (data) => {
+  return http.request("post", "/pub/dict/types", {
+    data: data
+  });
+};
 //采样管维护----------------
 //分页查询
 export const cygwh_getTableList = (data) => {
-  return http.request("get", "/pubSample/query/page", {
-    params: data
+  return http.request("post", "/pubSample/query/page", {
+    data: data
   });
 };
 //新增
 export const cygwh_save = (data) => {
-  return http.request("get", "/pubSample/save", {
+  return http.request("post", "/pubSample/save", {
     data: data
   });
 };
 //删除
 export const cygwh_del = (data) => {
-  return http.request("get", "/pubSample/remove/ids", {
-    params: data
+  return http.request("post", "/pubSample/remove/ids", {
+    data: data
   });
 };
 //修改状态
@@ -44,20 +49,20 @@ export const cygwh_changeStatus = (data) => {
 //采样组维护----------------
 //分页查询
 export const cyzwh_getTableList = (data) => {
-  return http.request("get", "/pubSampleGroup/query/page", {
-    params: data
+  return http.request("post", "/pubSampleGroup/query/page", {
+    data: data
   });
 };
 //新增
 export const cyzwh_save = (data) => {
-  return http.request("get", "/pubSampleGroup/save", {
+  return http.request("post", "/pubSampleGroup/save", {
     data: data
   });
 };
 //删除
 export const cyzwh_del = (data) => {
-  return http.request("get", "/pubSampleGroup/remove/ids", {
-    params: data
+  return http.request("post", "/pubSampleGroup/remove/ids", {
+    data: data
   });
 };
 //修改状态
@@ -67,23 +72,75 @@ export const cyzwh_changeStatus = (data) => {
   });
 };
 
+//采样组关联项目
+//新增
+export const cyzgl_save = (data) => {
+  return http.request("post", "/pubSampleGroupRelItem/save", {
+    data: data
+  });
+};
+//删除
+export const cyzgl_del = (data) => {
+  return http.request("post", "/pubSampleGroupRelItem/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const cyzgl_changeStatus = (data) => {
+  return http.request("post", "/pubSampleGroupRelItem/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const cyzgl_getTableList = (data) => {
+  return http.request("post", "/pubSampleGroupRelItem/query/page", {
+    data: data
+  });
+};
+
+//检验项目
+//新增
+export const jyxm_save = (data) => {
+  return http.request("post", "/pubItem/save", {
+    data: data
+  });
+};
+//删除
+export const jyxm_del = (data) => {
+  return http.request("post", "/pubItem/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const jyxm_changeStatus = (data) => {
+  return http.request("post", "/pubItem/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const jyxm_getTableList = (data) => {
+  return http.request("post", "/pubItem/query/page", {
+    data: data
+  });
+};
+
 //专业类型维护----------------
 //分页查询
 export const zylxwh_getTableList = (data) => {
-  return http.request("get", "/pubSampleSpecialty/query/page", {
-    params: data
+  return http.request("post", "/pubSampleSpecialty/query/page", {
+    data: data
   });
 };
 //新增
 export const zylxwh_save = (data) => {
-  return http.request("get", "/pubSampleSpecialty/save", {
+  return http.request("post", "/pubSampleSpecialty/save", {
     data: data
   });
 };
 //删除
 export const zylxwh_del = (data) => {
-  return http.request("get", "/pubSampleSpecialty/remove/ids", {
-    params: data
+  return http.request("post", "/pubSampleSpecialty/remove/ids", {
+    data: data
   });
 };
 //修改状态
@@ -96,20 +153,20 @@ export const zylxwh_changeStatus = (data) => {
 //检验组设置----------------
 //分页查询
 export const jyzssz_getTableList = (data) => {
-  return http.request("get", "/pubTestGroup/query/page", {
-    params: data
+  return http.request("post", "/pubTestGroup/query/page", {
+    data: data
   });
 };
 //新增
 export const jyzssz_save = (data) => {
-  return http.request("get", "/pubTestGroup/save", {
+  return http.request("post", "/pubTestGroup/save", {
     data: data
   });
 };
 //删除
 export const jyzssz_del = (data) => {
-  return http.request("get", "/pubTestGroup/remove/ids", {
-    params: data
+  return http.request("post", "/pubTestGroup/remove/ids", {
+    data: data
   });
 };
 //修改状态
@@ -118,6 +175,133 @@ export const jyzssz_changeStatus = (data) => {
     data: data
   });
 };
+//检验组关联
+//新增
+export const jyzgl_save = (data) => {
+  return http.request("post", "/pubTestGroupRelItem/save", {
+    data: data
+  });
+};
+//删除
+export const jyzgl_del = (data) => {
+  return http.request("post", "/pubTestGroupRelItem/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const jyzgl_changeStatus = (data) => {
+  return http.request("post", "/pubTestGroupRelItem/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const jyzgl_getTableList = (data) => {
+  return http.request("post", "/pubTestGroupRelItem/query/page", {
+    data: data
+  });
+};
+//修改内容
+export const jyzgl_update = (data) => {
+  return http.request("post", "/pubTestGroupRelItem/update/content", {
+    data: data
+  });
+};
+//检验组短语
+//新增
+export const jyzdy_save = (data) => {
+  return http.request("post", "/pubTestGroupPhrase/save", {
+    data: data
+  });
+};
+//删除
+export const jyzdy_del = (data) => {
+  return http.request("post", "/pubTestGroupPhrase/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const jyzdy_changeStatus = (data) => {
+  return http.request("post", "/pubTestGroupPhrase/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const jyzdy_getTableList = (data) => {
+  return http.request("post", "/pubTestGroupPhrase/query/page", {
+    data: data
+  });
+};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 //导出模板
 // export const testExportExcel = (data = {}, fileName) => {

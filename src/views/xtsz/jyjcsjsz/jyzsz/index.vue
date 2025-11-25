@@ -6,8 +6,8 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
+            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.tstatus === 1">启用</el-button>
+            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.tstatus === 0">停用</el-button>
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
@@ -16,7 +16,11 @@
           </div>
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick" />
+          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="jyzssz_getTableList" @handleCurrentChange="onRowClick">
+            <template #tstatus="{ row }">
+              <el-tag :type="row.tstatus === 1 ? 'success' : 'danger'" size="small">{{ row.tstatus === 1 ? '启用' : '停用' }}</el-tag>
+            </template>
+          </ShowTable>
         </div>
       </div>
 
@@ -42,105 +46,87 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
-import ShowTable from '@/components/showTable/index.vue'
-import Jbxx from './components/Jbxx.vue'
-import Xzxm from './components/Xzxm.vue'
-import Xzdy from './components/Xzdy.vue'
+import { ref, reactive, onMounted, computed } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { Plus } from "@element-plus/icons-vue";
+import ShowTable from "@/components/showTable/index.vue";
+import Jbxx from "./components/Jbxx.vue";
+import Xzxm from "./components/Xzxm.vue";
+import Xzdy from "./components/Xzdy.vue";
+import { jyzssz_getTableList, jyzssz_del, jyzssz_changeStatus } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+const compMap = { Jbxx: Jbxx, Xzxm: Xzxm, Xzdy: Xzdy };
 
-const compMap = { Jbxx: Jbxx, Xzxm: Xzxm, Xzdy: Xzdy }
+const query = reactive({ keyword: "" });
+const tableRef = ref();
+const selectedRow = ref(null);
+const isAdding = ref(false);
+const activeTab = ref("Jbxx");
+const rightComp = ref();
 
-const query = reactive({ keyword: '' })
-const tableRef = ref()
-const selectedRow = ref(null)
-const isAdding = ref(false)
-const activeTab = ref('Jbxx')
-const rightComp = ref()
-
-// mock
-const USE_MOCK = true
-const MOCK_DATA = Array.from({ length: 30 }).map((_, i) => ({
-  id: i + 1,
-  name: `生化${i + 1}组`,
-  abbr: `SH${i + 1}`,
-  enName: `BIO${i + 1}`,
-  group: '生化',
-  owner: '张三',
-  showChart: i % 3 === 0,
-  enabled: i % 2 === 0,
-}))
+// 已移除本地 mock，全部走后端
 
 const columns = [
-  { type: 'index', label: '序号', width: 70 },
-  { prop: 'abbr', label: '快捷码', minWidth: 90, showOverflowTooltip: true },
-  { prop: 'name', label: '检验组名称', minWidth: 140, showOverflowTooltip: true },
-  { prop: 'enName', label: '英文名称', minWidth: 120, showOverflowTooltip: true },
-  { prop: 'group', label: '大组', width: 100 },
-  { prop: 'showChart', label: '显示图形', width: 100 },
-  { prop: 'owner', label: '负责人', width: 100 },
-  { prop: 'enabled', label: '是否启用', width: 110 },
-]
+  { prop: "quickCode", label: "快捷码", minWidth: 100, showOverflowTooltip: true },
+  { prop: "tname", label: "检验组名称", minWidth: 140, showOverflowTooltip: true },
+  { prop: "enName", label: "英文名称", minWidth: 120, showOverflowTooltip: true },
+  { prop: "spcialtyName", label: "专业类型", minWidth: 120, showOverflowTooltip: true },
+  { prop: "graphicFlag", label: "显示图形", width: 100 },
+  { prop: "deliveryFlag", label: "外送组", width: 100 },
+  { prop: "principal", label: "负责人", width: 120 },
+  { prop: "tstatus", label: "是否启用", width: 110 }
+];
 
-const getListApi = async (params) => {
-  const keyword = (params?.keyword || query.keyword || '').toLowerCase()
-  if (USE_MOCK) {
-    const filtered = MOCK_DATA.filter(r => !keyword || r.name.toLowerCase().includes(keyword) || String(r.abbr).toLowerCase().includes(keyword) || String(r.enName).toLowerCase().includes(keyword))
-    const start = ((params?.currentPage || 1) - 1) * (params?.pageSize || 20)
-    const records = filtered.slice(start, start + (params?.pageSize || 20))
-    return { code: 200, data: { records, total: filtered.length } }
-  }
-  return { code: 200, data: { records: [], total: 0 } }
-}
+// 列表由 ShowTable + jyzssz_getTableList 直接驱动
 
 const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword }, reset)
-}
+  tableRef.value?.getList({ keyword: query.keyword }, reset);
+};
 
 const onRowClick = (row) => {
-  selectedRow.value = row
-  isAdding.value = false
-}
+  selectedRow.value = row;
+  isAdding.value = false;
+};
 
 const handleAdd = () => {
-  selectedRow.value = null
-  isAdding.value = true
-  activeTab.value = 'Jbxx'
-}
-
-const handleReset = () => {
-  rightComp.value?.reset?.()
-}
+  selectedRow.value = null;
+  isAdding.value = true;
+  activeTab.value = "Jbxx";
+};
 
 const onChildSave = () => {
-  refreshTable()
-}
+  refreshTable();
+};
 
 const addPhraseRow = () => {
-  if (activeTab.value === 'Xzdy') rightComp.value?.addBlankRow?.()
-}
+  if (activeTab.value === "Xzdy") rightComp.value?.addBlankRow?.();
+};
 
 const handleDeleteCurrent = async () => {
-  if (!selectedRow.value || !selectedRow.value.id) return
+  if (!selectedRow.value || !selectedRow.value.id) return;
   try {
-    await ElMessageBox.confirm('确认删除当前检验组？', '提示', { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' })
-    ElMessage.success('删除成功（Mock）')
-    refreshTable(true)
-    selectedRow.value = null
-    handleAdd()
+    await ElMessageBox.confirm("确认删除当前检验组？", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
+    const res = await jyzssz_del({ ids: [selectedRow.value.id] });
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("删除成功");
+      refreshTable(true);
+      selectedRow.value = null;
+      handleAdd();
+    }
   } catch (e) {}
-}
+};
 
 const handleEnable = async (enabled) => {
-  if (!selectedRow.value || !selectedRow.value.id) return
-  selectedRow.value.enabled = enabled
-  ElMessage.success('状态已更新（Mock）')
-  refreshTable()
-}
+  if (!selectedRow.value || !selectedRow.value.id) return;
+  const status = enabled ? 1 : 0;
+  const res = await jyzssz_changeStatus({ ids: [selectedRow.value.id], status });
+  if (res?.code === 0 || res?.code === 200) {
+    selectedRow.value.tstatus = status;
+    ElMessage.success("状态已更新");
+    refreshTable();
+  }
+};
 
-onMounted(() => refreshTable(true))
+onMounted(() => refreshTable(true));
 </script>
 
 <style scoped></style>
-

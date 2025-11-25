@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-18 09:24:11
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-18 14:44:07
+ * @LastEditTime: 2025-11-25 17:48:38
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\jyzsz\components\Xzdy.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -17,7 +17,7 @@
       <el-button type="primary" @click="triggerSave">保存</el-button>
     </div>
     <div class="flex-1 min-h-0">
-      <ShowTable ref="tblRef" class="flex-1" :columns="columns" :pagination-is-show="true" :is-show-selection="true" :get-list-api="getListApi" @handleSelectionChange="onSelectionChange">
+      <ShowTable ref="tblRef" class="flex-1" :columns="columns" :pagination-is-show="false" :is-show-selection="true" :get-list-api="getListApi" @handleSelectionChange="onSelectionChange">
         <template #type="{ row }">
           <el-select v-model="row.type" placeholder="请选择" :disabled="!row._editable" style="width: 100%">
             <el-option v-for="opt in typeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
@@ -32,10 +32,11 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { cloneDeep } from "lodash";
+import { jyzdy_save, jyzdy_del, jyzdy_getTableList } from '@/api/server/xtsz/jyjcsjsz/jyjcsjsz'
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) }
@@ -55,12 +56,16 @@ const addBlankRow = () => {
 };
 
 const triggerSave = async () => {
-  let saveData = cloneDeep(tblRef.value.tableData);
-  console.log(saveData);
+  const raw = cloneDeep(tblRef.value.tableData || [])
+  const payload = raw.map(r => ({ id: r.id, groupId: props.selectedId, type: r.type, content: r.content }))
+  if (!payload.length) return ElMessage.error('无可保存的数据')
   try {
-    // TODO: 调用接口保存 saveData 为该组的关联列表
-    ElMessage.success("保存成功");
-    emits("save");
+    const res = await jyzdy_save(payload)
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("保存成功");
+      emits("save");
+      tblRef.value?.getList({ groupId: props.selectedId }, true)
+    }
   } catch (e) {
     ElMessage.error("保存失败");
   }
@@ -73,9 +78,12 @@ const deleteSelected = async () => {
   if (!selectedRows.value.length) return ElMessage.error("请勾选要删除的数据！");
   try {
     await ElMessageBox.confirm("确认删除选中的数据？", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
-    // TODO: 删除 api selectedRows.value
-    ElMessage.success("删除成功");
-    tblRef.value?.getList({}, true);
+    const ids = selectedRows.value.map(r => r.id)
+    const res = await jyzdy_del({ ids })
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("删除成功");
+      tblRef.value?.getList({ groupId: props.selectedId }, true);
+    }
   } catch (e) {}
 };
 const selectedRows = ref([]);
@@ -83,23 +91,14 @@ const onSelectionChange = (rows) => {
   selectedRows.value = rows;
 };
 const getListApi = async (params) => {
-  // Mock phrases bound to current group
-  const USE_MOCK = true;
-  if (USE_MOCK) {
-    const MOCK = Array.from({ length: 8 }).map((_, i) => ({
-      id: i + 1,
-      type: i % 3 === 0 ? "sampleRemark" : i % 3 === 1 ? "recheckDesc" : "examComment",
-      content: `示例短语 ${i + 1}`,
-      _editable: false
-    }));
-    const start = ((params?.currentPage || 1) - 1) * (params?.pageSize || 20);
-    const records = MOCK.slice(start, start + (params?.pageSize || 20));
-    return { code: 200, data: { records, total: MOCK.length } };
-  }
-  // TODO: 替换为真实接口，基于 props.selectedId 查询该组短语
-  return { code: 200, data: { records: [], total: 0 } };
+  const pageNum = params?.currentPage || 1
+  const pageSize = 999
+  const res = await jyzdy_getTableList({ pageNum, pageSize, groupId: props.selectedId })
+  return res
 };
-
+onMounted(() => {
+  tblRef.value?.getList({ groupId: props.selectedId }, true)
+})
 defineExpose({ addBlankRow, triggerSave, reset });
 </script>
 

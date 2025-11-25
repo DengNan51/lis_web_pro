@@ -6,30 +6,30 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
+            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.tstatus === 1">启用</el-button>
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
+            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.tstatus === 0">停用</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
             <el-input class="w-[260px]" v-model="query.keyword" placeholder="采样管名称/简称/简码" clearable @change="refreshTable(true)" />
           </div>
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
+          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="cygwh_getTableList" @handleCurrentChange="onRowClick">
             <template #color="{ row }">
               <div class="flex items-center gap-2">
                 <div :style="{ width: '100%', height: '28px', background: row.color, borderRadius: '3px', border: '1px solid #e5e6eb' }"></div>
               </div>
             </template>
-            <template #enabled="{ row }">
-              <el-tag :type="row.enabled ? 'success' : 'danger'" size="small">{{ row.enabled ? "启用" : "停用" }}</el-tag>
+            <template #tstatus="{ row }">
+              <el-tag :type="row.tstatus === 1 ? 'success' : 'danger'" size="small">{{ row.tstatus === 1 ? "启用" : "停用" }}</el-tag>
             </template>
           </ShowTable>
         </div>
       </div>
 
       <!-- 右侧 -->
-      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] border-l-[1px] border-l-[#f2f3f5] ">
+      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] border-l-[1px] border-l-[#f2f3f5]">
         <div class="flex items-center px-1 pb-3">
           <div class="flex-1 text-[#333] text-[14px] font-semibold">采样管详情</div>
           <div class="flex gap-2">
@@ -51,7 +51,7 @@
 import { ref, reactive, onMounted, watch, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
-import { cygwh_getTableList, cygwh_save, cygwh_changeStatus, cygwh_del } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { cygwh_getTableList, cygwh_save, cygwh_changeStatus, cygwh_del, getFixedDictData } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 // 从父级传入当前树id（若父级未传，会使用内部存储）
@@ -61,126 +61,309 @@ const currentTypeId = ref(props.typeId);
 
 const query = reactive({ keyword: "" });
 const tableRef = ref();
-const tableData = ref([]); // 保留：供颜色/插槽等可能访问
 const pager = reactive({ page: 1, pageSize: 20, total: 0 }); // 兼容旧逻辑（不再直接使用）
 const selectedRow = ref(null);
 const isAdding = ref(false);
 
-const unitOptions = [
-  { label: "ml", value: "ml" },
-  { label: "L", value: "L" }
-];
-
-// mock 开关与数据
-const USE_MOCK = true;
-const MOCK_DATA = Array.from({ length: 37 }).map((_, i) => ({
-  id: i + 1,
-  name: `xx试管${i + 1}`,
-  abbr: `X${i + 1}`,
-  capacity: 3,
-  minVolume: 1,
-  unit: "ml",
-  color: i % 3 === 0 ? "#F56C6C" : i % 3 === 1 ? "#67C23A" : "#409EFF",
-  enabled: i % 2 === 0
-}));
-
+const unitOptions = ref([
+  { label: "ml", value: "1" },
+  { label: "L", value: "2" }
+]);
+const sglxOptions = ref([
+  { label: "试管", value: "1" },
+  { label: "管", value: "2" }
+]);
+let arr = ["org_level", "org_category"];
+const data = {
+  code: 200,
+  message: "操作成功",
+  data: {
+    org_level: [
+      {
+        id: 2,
+        type: "org_level",
+        code: "2",
+        name: "三级乙等",
+        value: "2",
+        status: 1,
+        nameShort: "SJYD",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 3,
+        type: "org_level",
+        code: "3",
+        name: "三级丙等",
+        value: "3",
+        status: 1,
+        nameShort: "SJBD",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 4,
+        type: "org_level",
+        code: "4",
+        name: "二级甲等",
+        value: "4",
+        status: 1,
+        nameShort: "EJJD",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 5,
+        type: "org_level",
+        code: "5",
+        name: "二级乙等",
+        value: "5",
+        status: 1,
+        nameShort: "EJYD",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 6,
+        type: "org_level",
+        code: "6",
+        name: "二级丙等",
+        value: "6",
+        status: 1,
+        nameShort: "EJBD",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 7,
+        type: "org_level",
+        code: "7",
+        name: "一级甲等",
+        value: "7",
+        status: 1,
+        nameShort: "YJJD",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 8,
+        type: "org_level",
+        code: "8",
+        name: "一级乙等",
+        value: "8",
+        status: 1,
+        nameShort: "YJYD",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 9,
+        type: "org_level",
+        code: "9",
+        name: "一级丙等",
+        value: "9",
+        status: 1,
+        nameShort: "YJBD",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 10,
+        type: "org_level",
+        code: "10",
+        name: "未定级",
+        value: "10",
+        status: 1,
+        nameShort: "WDJ",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 1,
+        type: "org_level",
+        code: "1",
+        name: "三级甲等",
+        value: "1",
+        status: 1,
+        nameShort: "SJJD",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-25 10:24:14"
+      }
+    ],
+    org_category: [
+      {
+        id: 11,
+        type: "org_category",
+        code: "1",
+        name: "综合医院",
+        value: "1",
+        status: 1,
+        nameShort: "ZHYY",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 12,
+        type: "org_category",
+        code: "2",
+        name: "中医医院",
+        value: "2",
+        status: 1,
+        nameShort: "ZYYY",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 13,
+        type: "org_category",
+        code: "3",
+        name: "专科医院",
+        value: "3",
+        status: 1,
+        nameShort: "ZKYY",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 14,
+        type: "org_category",
+        code: "4",
+        name: "妇幼保健院",
+        value: "4",
+        status: 1,
+        nameShort: "FYBJY",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 15,
+        type: "org_category",
+        code: "5",
+        name: "社区卫生服务中心",
+        value: "5",
+        status: 1,
+        nameShort: "SQWSFWZX",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 16,
+        type: "org_category",
+        code: "6",
+        name: "乡镇卫生院",
+        value: "6",
+        status: 1,
+        nameShort: "XZWSY",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 17,
+        type: "org_category",
+        code: "7",
+        name: "疾病预防控制中心",
+        value: "7",
+        status: 1,
+        nameShort: "JBYFKZZX",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 18,
+        type: "org_category",
+        code: "8",
+        name: "诊所",
+        value: "8",
+        status: 1,
+        nameShort: "ZS",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 19,
+        type: "org_category",
+        code: "9",
+        name: "卫生室",
+        value: "9",
+        status: 1,
+        nameShort: "WSS",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      },
+      {
+        id: 20,
+        type: "org_category",
+        code: "10",
+        name: "其他",
+        value: "10",
+        status: 1,
+        nameShort: "QT",
+        createTime: "2025-11-18 14:43:25",
+        updateTime: "2025-11-18 14:43:25"
+      }
+    ]
+  },
+  timestamp: 1764038013555
+};
 const formRef = ref();
 const emptyForm = {
   id: "",
-  name: "",
-  abbr: "",
+  code: "",
+  tname: "",
   nameShort: "",
-  description: "",
-  tubeType: "",
-  sampleVolume: "",
-  capacity: "",
-  minVolume: "",
+  shortCode: "",
   unit: "",
+  remark: "",
+  tubeType: "",
+  sampeVolume: "",
+  minSampeVolume: "",
+  tsort: 0,
   color: "#FF4D4F",
-  orderNo: "",
-  enabled: true
+  tstatus: 1
 };
 const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
-  { type: "input", label: "采样管名称", span: 12, prop: "name", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
-  { type: "input", label: "简称", span: 12, prop: "abbr", attrs: { placeholder: "请输入内容" } },
-  { type: "input", label: "简码", span: 12, prop: "nameShort", attrs: { placeholder: "请输入内容" } },
-  { type: "select", label: "单位", span: 12, prop: "unit", rules: [{ required: true, message: "请选择", trigger: "change" }], attrs: { placeholder: "请输入内容" }, options: unitOptions },
-  { type: "input", label: "说明", span: 12, prop: "description", attrs: { placeholder: "请输入内容" } },
-  {
-    type: "select",
-    label: "试管类型",
-    span: 12,
-    prop: "tubeType",
-    rules: [{ required: true, message: "请选择", trigger: "change" }],
-    options: [
-      { label: "抗凝管", value: "抗凝管" },
-      { label: "普通管", value: "普通管" }
-    ]
-  },
-  { type: "input", label: "采样量", span: 12, prop: "sampleVolume", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
-  { type: "input", label: "最小采样量", span: 12, prop: "minVolume", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
-  { type: "input", label: "序号", span: 12, prop: "orderNo", attrs: { placeholder: "请输入内容" } },
+  { type: "input", label: "采样管名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
+  { type: "input", label: "简称", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
+  { type: "input", label: "简码", span: 12, prop: "shortCode", attrs: { placeholder: "请输入内容" } },
+  { type: "select", label: "单位", span: 12, prop: "unit", rules: [{ required: true, message: "请选择", trigger: "change" }], attrs: { placeholder: "请选择", labelKey: "name", valueKey: "id" }, options: unitOptions.value },
+  { type: "input", label: "说明", span: 12, prop: "remark", attrs: { placeholder: "请输入内容" } },
+  { type: "select", label: "试管类型", span: 12, prop: "tubeType", attrs: { placeholder: "请选择", labelKey: "name", valueKey: "id" }, rules: [{ required: true, message: "请选择", trigger: "change" }], options: sglxOptions.value },
+  { type: "input", label: "采样量", span: 12, prop: "sampeVolume", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
+  { type: "input", label: "最小采样量", span: 12, prop: "minSampeVolume", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
+  { type: "input", label: "序号", span: 12, prop: "tsort", attrs: { placeholder: "请输入内容" } },
   { type: "color", label: "颜色", span: 12, prop: "color" },
-  { type: "switch", label: "启用", span: 12, prop: "enabled" }
+  { type: "switch", label: "启用", span: 12, prop: "tstatus", attrs: { activeValue: 1, inactiveValue: 0 } }
 ]);
 
+const getFixedDictDataFunc = async () => {
+  const res = await getFixedDictData([
+    "TubeTypeEnum", //试管类型
+    "UnitEnum" //单位
+  ]);
+  unitOptions.value = res.data.UnitEnum;
+  sglxOptions.value = res.data.TubeTypeEnum;
+};
 // ShowTable 列配置
 const columns = [
-  { prop: "name", label: "采样容器名称", minWidth: 120, showOverflowTooltip: true },
-  { prop: "abbr", label: "简称", minWidth: 100, showOverflowTooltip: true },
-  { prop: "capacity", label: "容积", minWidth: 100 },
-  { prop: "minVolume", label: "最小采样量", minWidth: 110 },
+  { prop: "tname", label: "采样管名称", minWidth: 120, showOverflowTooltip: true },
+  { prop: "nameShort", label: "简称", minWidth: 100, showOverflowTooltip: true },
+  { prop: "sampeVolume", label: "采样量", minWidth: 100 },
+  { prop: "minSampeVolume", label: "最小采样量", minWidth: 110 },
   { prop: "unit", label: "单位", width: 100 },
   { prop: "color", label: "颜色", width: 85 },
-  { prop: "enabled", label: "是否启用", width: 110 }
+  { prop: "tstatus", label: "是否启用", width: 110 }
 ];
 
-// ShowTable 数据源函数（兼容 mock 与接口）
-const getListApi = async (params) => {
-  const keyword = (params?.keyword || query.keyword || "").toLowerCase();
-  if (USE_MOCK) {
-    const filtered = MOCK_DATA.filter((r) => !keyword || r.name.toLowerCase().includes(keyword) || String(r.abbr).toLowerCase().includes(keyword));
-    const start = ((params?.pageIndex || params?.pageNum || params?.currentPage || 1) - 1) * (params?.pageSize || 20);
-    const end = start + (params?.pageSize || 20);
-    const records = filtered.slice(start, end);
-    // 也同步给旧 tableData/pager，方便其他逻辑使用
-    tableData.value = records;
-    pager.total = filtered.length;
-    pager.page = params?.currentPage || params?.pageIndex || 1;
-    pager.pageSize = params?.pageSize || 20;
-    return { code: 200, data: { records, total: filtered.length } };
-  }
-  const res = await cygwh_getTableList({
-    keyword: query.keyword,
-    typeId: currentTypeId.value,
-    page: params?.currentPage || params?.pageIndex || 1,
-    pageSize: params?.pageSize || 20
-  });
-  // 尝试同步给本地状态（非必须）
-  const d = res?.data || {};
-  const records = Array.isArray(d) ? d : d.records || d.list || d.rows || [];
-  tableData.value = records;
-  pager.total = typeof d.total === "number" ? d.total : res?.total || records.length;
-  return res;
-};
-
 const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword, typeId: currentTypeId.value }, reset);
+  tableRef.value?.getList({ keyword: query.keyword }, reset);
 };
-
-// 旧 getTable 已被 ShowTable 取代
 
 const onRowClick = async (row) => {
-  try {
-    selectedRow.value = row;
-    isAdding.value = false;
-    const res = await cygwh_del({ id: row.id });
-    Object.assign(form, res?.data || {});
-  } catch (e) {
-    Object.assign(form, row);
-  }
+  selectedRow.value = row;
+  isAdding.value = false;
+  Object.assign(form, row || {});
 };
 
 const handleAdd = () => {
@@ -197,7 +380,7 @@ const handleResetForm = () => {
 const handleSave = async () => {
   try {
     await formRef.value.validate();
-    const payload = { ...form, typeId: currentTypeId.value };
+    const payload = { ...form };
     const res = await cygwh_save(payload);
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("保存成功");
@@ -210,7 +393,7 @@ const handleDeleteCurrent = async () => {
   if (!selectedRow.value || !selectedRow.value.id) return;
   try {
     await ElMessageBox.confirm("确认删除当前数据？", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
-    const res = await cygwh_del({ id: selectedRow.value.id });
+    const res = await cygwh_del({ ids: [selectedRow.value.id] });
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("删除成功");
       refreshTable();
@@ -223,16 +406,16 @@ const handleDeleteCurrent = async () => {
 const handleEnable = async (enabled) => {
   if (!selectedRow.value || !selectedRow.value.id) return;
   try {
-    const res = await cygwh_changeStatus({ id: selectedRow.value.id, enabled });
+    const status = enabled ? 1 : 0;
+    const res = await cygwh_changeStatus({ ids: [selectedRow.value.id], status });
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("状态已更新");
-      selectedRow.value.enabled = enabled;
-      form.enabled = enabled;
+      selectedRow.value.tstatus = status;
+      form.tstatus = status;
       refreshTable();
     }
   } catch (e) {}
 };
-
 
 // 允许父级动态修改树id
 watch(
@@ -248,6 +431,7 @@ watch(
 
 onMounted(async () => {
   refreshTable(true);
+  getFixedDictDataFunc();
 });
 </script>
 
