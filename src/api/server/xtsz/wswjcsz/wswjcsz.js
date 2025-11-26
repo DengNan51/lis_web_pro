@@ -114,4 +114,31 @@ export const ymjgzt_getTableList = (data) => {
     });
   };
   
+
+  
+  //培养基维护----------------
+//分页查询
+export const pyjwh_getTableList = (data) => {
+    return http.request("post", "/pubCulture/query/page", {
+      data: data
+    });
+  };
+  //新增
+  export const pyjwh_save = (data) => {
+    return http.request("post", "/pubCulture/save", {
+      data: data
+    });
+  };
+  //删除
+  export const pyjwh_del = (data) => {
+    return http.request("post", "/pubCulture/remove/ids", {
+      data: data
+    });
+  };
+  //修改状态
+  export const pyjwh_changeStatus = (data) => {
+    return http.request("post", "/pubCulture/update/status", {
+      data: data
+    });
+  };
   
