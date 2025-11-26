@@ -6,9 +6,9 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.tstatus === 1">启用</el-button>
+            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.status === 1">启用</el-button>
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.tstatus === 0">停用</el-button>
+            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
             <el-input class="w-[260px]" v-model="query.keyword" placeholder="采样管名称/简称/简码" clearable @change="refreshTable(true)" />
@@ -21,8 +21,8 @@
                 <div :style="{ width: '100%', height: '28px', background: row.color, borderRadius: '3px', border: '1px solid #e5e6eb' }"></div>
               </div>
             </template>
-            <template #tstatus="{ row }">
-              <el-tag :type="row.tstatus === 1 ? 'success' : 'danger'" size="small">{{ row.tstatus === 1 ? "启用" : "停用" }}</el-tag>
+            <template #status="{ row }">
+              <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">{{ row.status === 1 ? "启用" : "停用" }}</el-tag>
             </template>
           </ShowTable>
         </div>
@@ -319,7 +319,7 @@ const emptyForm = {
   minSampeVolume: "",
   tsort: 0,
   color: "#FF4D4F",
-  tstatus: 1
+  status: 1
 };
 const form = reactive({ ...emptyForm });
 
@@ -334,7 +334,7 @@ const formConfig = computed(() => [
   { type: "input", label: "最小采样量", span: 12, prop: "minSampeVolume", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
   { type: "input", label: "序号", span: 12, prop: "tsort", attrs: { placeholder: "请输入内容" } },
   { type: "color", label: "颜色", span: 12, prop: "color" },
-  { type: "switch", label: "启用", span: 12, prop: "tstatus", attrs: { activeValue: 1, inactiveValue: 0 } }
+  { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } }
 ]);
 
 const getFixedDictDataFunc = async () => {
@@ -353,7 +353,7 @@ const columns = [
   { prop: "minSampeVolume", label: "最小采样量", minWidth: 110 },
   { prop: "unit", label: "单位", width: 100 },
   { prop: "color", label: "颜色", width: 85 },
-  { prop: "tstatus", label: "是否启用", width: 110 }
+  { prop: "status", label: "是否启用", width: 110 }
 ];
 
 const refreshTable = (reset = false) => {
@@ -410,8 +410,8 @@ const handleEnable = async (enabled) => {
     const res = await cygwh_changeStatus({ ids: [selectedRow.value.id], status });
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("状态已更新");
-      selectedRow.value.tstatus = status;
-      form.tstatus = status;
+      selectedRow.value.status = status;
+      form.status = status;
       refreshTable();
     }
   } catch (e) {}

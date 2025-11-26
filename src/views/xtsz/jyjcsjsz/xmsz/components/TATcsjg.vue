@@ -1,40 +1,39 @@
 <template>
   <div class="h-full flex flex-col">
-    <div class="mb-2 flex justify-end items-center gap-2">
-      <el-button type="primary" @click="openConfig">超时类型配置</el-button>
-      <el-button type="danger" plain :disabled="!selection.length" @click="onDelete">删除</el-button>
-      <el-button type="primary" @click="addRow">新增</el-button>
+    <div class="mb-2 flex justify-start items-center gap-2">
+      <el-button type="primary" @click="addRow" :icon="Plus">新增</el-button>
+      <el-button plain @click="openConfig">超时类型配置</el-button>
     </div>
     <div class="flex-1 min-h-0">
-      <ShowTable ref="tblRef" :columns="columns" :is-show-selection="true" :pagination-is-show="true" :page-size="10" @handleSelectionChange="onSelChange">
-        <template #systemType="{ row }">
+      <ShowTable ref="tblRef" :columns="columns" :is-show-selection="false" :pagination-is-show="true" :page-size="10" :get-list-api="getListApi">
+        <template #configId="{ row }">
           <template v-if="row.__editing">
-            <el-select v-model="row.type" class="w-[160px]" placeholder="请选择">
-              <el-option v-for="opt in timeoutTypeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+            <el-select v-model="row.configId" class="w-[160px]" placeholder="请选择">
+              <el-option v-for="opt in timeoutTypeOptions" :key="opt.id" :label="opt.tname" :value="opt.id" />
             </el-select>
           </template>
           <template v-else>
-            {{ timeoutTypeOptions.find((o) => o.value === row.type)?.label || "-" }}
+            {{ timeoutTypeOptions.find((o) => o.id === row.configId)?.tname || "-" }}
           </template>
         </template>
 
-        <template #timeoutValue="{ row }">
+        <template #timeoutPeriod="{ row }">
           <template v-if="row.__editing">
-            <el-input-number v-model="row.timeout" :min="0" :max="9999" controls-position="right" />
+            <el-input v-model="row.timeoutPeriod" />
           </template>
           <template v-else>
-            {{ row.timeout ?? "" }}
+            {{ row.timeoutPeriod ?? "" }}
           </template>
         </template>
 
-        <template #unit="{ row }">
+        <template #timeoutUnit="{ row }">
           <template v-if="row.__editing">
-            <el-select v-model="row.unit" class="w-[120px]">
+            <el-select v-model="row.timeoutUnit" class="w-[120px]">
               <el-option v-for="opt in unitOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
             </el-select>
           </template>
           <template v-else>
-            {{ unitOptions.find((o) => o.value === row.unit)?.label || "" }}
+            {{ unitOptions.find((o) => o.value === row.timeoutUnit)?.label || "" }}
           </template>
         </template>
 
@@ -49,12 +48,12 @@
           </template>
         </template>
 
-        <template #enabled="{ row }">
+        <template #status="{ row }">
           <template v-if="row.__editing">
-            <el-switch v-model="row.enabled" />
+            <el-switch v-model="row.status" />
           </template>
           <template v-else>
-            {{ row.enabled ? "启用" : "停用" }}
+            {{ row.status == 1 ? "启用" : "停用" }}
           </template>
         </template>
 
@@ -64,31 +63,30 @@
             <el-button link type="danger" @click="cancelEdit(row)">取消</el-button>
           </template>
           <template v-else>
-            <el-button link type="primary" @click="row.__editing = true">编辑</el-button>
+            <el-button link type="primary" @click="startEdit(row)">编辑</el-button>
+            <el-button link type="danger" @click="onDelete(row)">删除</el-button>
           </template>
         </template>
       </ShowTable>
     </div>
 
-    <DialogConfigTAT ref="dlgRef" @saved="onConfigSaved" />
+    <DialogConfigTAT ref="dlgRef" @save="onConfigSaved" :selectedId="props.selectedId" />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from "vue";
+import { ref, reactive, onMounted, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import DialogConfigTAT from "./Dialog_config_TAT.vue";
-
+import { Plus } from "@element-plus/icons-vue";
+import { xmsz_tatcsjg_getTableList, xmsz_tatcsjg_save, xmsz_tatcsjg_del, xmsz_tatcsjg_config_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+const props = defineProps({ selectedId: { type: [String, Number], default: null } });
 const tblRef = ref(null);
 const dlgRef = ref(null);
-const selection = ref([]);
+let editingFlag = ref(false);
 
-const timeoutTypeOptions = ref([
-  { label: "送检时间", value: "send" },
-  { label: "分拣时间", value: "sort" },
-  { label: "审核时间", value: "audit" }
-]);
+const timeoutTypeOptions = ref([]);
 
 const unitOptions = [
   { label: "小时", value: "h" },
@@ -103,60 +101,96 @@ const sampleTypeOptions = [
 ];
 
 let autoId = 0;
-const dataSource = ref([
-  { id: ++autoId, type: "send", timeout: 2, unit: "h", sampleType: "all", enabled: true },
-  { id: ++autoId, type: "sort", timeout: null, unit: "h", sampleType: "all", enabled: false },
-  { id: ++autoId, type: "audit", timeout: null, unit: "h", sampleType: "all", enabled: false }
-]);
 
 const columns = [
-  { type: "index", label: "序号", width: 70 },
-  { prop: "systemType", label: "超时类型", minWidth: 140, slot: true },
-  { prop: "timeoutValue", label: "超时时间", minWidth: 120, slot: true },
-  { prop: "unit", label: "单位", width: 120, slot: true },
+  { prop: "configId", label: "超时类型", minWidth: 160, slot: true },
+  { prop: "timeoutPeriod", label: "超时时间", minWidth: 140, slot: true },
+  { prop: "timeoutUnit", label: "单位", width: 120, slot: true },
   { prop: "sampleType", label: "样本类型", minWidth: 140, slot: true },
-  { prop: "enabled", label: "是否启用", width: 120, slot: true },
+  { prop: "status", label: "是否启用", width: 100, slot: true },
   { prop: "action", label: "操作", width: 120, fixed: "right", slot: true }
 ];
 
-const onSelChange = (rows) => (selection.value = rows || []);
+const getListApi = async (params) => {
+  const pageNum = params?.currentPage || 1;
+  const pageSize = params?.pageSize || 10;
+  const itemId = props.selectedId;
+  const keyword = "";
+  const res = await xmsz_tatcsjg_getTableList({ pageNum, pageSize, keyword, itemId });
+  return res;
+};
+
+const refresh = (reset = false) => tblRef.value?.getList({}, reset);
 
 const addRow = () => {
-  tblRef.value.tableData.push({ id: ++autoId, type: "", timeout: null, unit: "h", sampleType: "all", enabled: true, __editing: true });
+  // 仅允许一行处于编辑
+  const hasEditing = (tblRef.value?.tableData || []).some((r) => r.__editing);
+  if (hasEditing) return ElMessage.warning("存在未保存行数据，请先保存");
+  const newRow = { id: `tmp_${++autoId}`, type: "", timeout: null, unit: "h", sampleType: "all", enabled: true, __editing: true, __isNew: true };
+  // 插到当前页首行
+  tblRef.value.tableData = [newRow, ...(tblRef.value.tableData || [])];
 };
 
 const cancelEdit = (row) => {
-  if (!row.timeout && !row.type && row.id === autoId) {
-    // 如果是刚新增且未填写直接移除
-    const idx = dataSource.value.findIndex((r) => r.id === row.id);
-    if (idx > -1) dataSource.value.splice(idx, 1);
+  if (row.__isNew) {
+    const list = tblRef.value.tableData || [];
+    const idx = list.findIndex((r) => r.id === row.id);
+    if (idx > -1) list.splice(idx, 1);
+    tblRef.value.tableData = [...list];
     return;
   }
   row.__editing = false;
 };
 
-const saveRow = (row) => {
-  if (!row.type) return ElMessage.warning("请选择超时类型");
-  row.__editing = false;
-  ElMessage.success("已保存");
+const saveRow = async (row) => {
+  if (!row.configId) return ElMessage.warning("请选择超时类型");
+  const res = await xmsz_tatcsjg_save({
+    ...row,
+    itemId: props.selectedId
+  });
+  if (res?.code === 0 || res?.code === 200) {
+    ElMessage.success("保存成功");
+    refresh(true);
+  }
 };
 
-const onDelete = async () => {
-  if (!selection.value.length) return;
+const onDelete = async (row) => {
   try {
-    await ElMessageBox.confirm(`确认删除选中的 ${selection.value.length} 条记录吗？`, "提示", { type: "warning" });
-    const ids = new Set(selection.value.map((r) => r.id));
-    dataSource.value = dataSource.value.filter((r) => !ids.has(r.id));
-    selection.value = [];
-    ElMessage.success("删除成功");
+    await ElMessageBox.confirm("确认删除该行记录吗？", "提示", { type: "warning" });
+    const ids = [row.id];
+    const res = await xmsz_tatcsjg_del({ ids });
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("删除成功");
+      refresh();
+    }
   } catch (e) {}
 };
 
-const openConfig = () => dlgRef.value?.open({ list: timeoutTypeOptions.value });
-const onConfigSaved = (newTypes) => {
-  // 更新类型下拉
-  timeoutTypeOptions.value = newTypes;
+const startEdit = (row) => {
+  const hasEditing = (tblRef.value?.tableData || []).some((r) => r.__editing);
+  if (hasEditing) return ElMessage.warning("存在未保存行数据，请先保存");
+  row.__editing = true;
 };
+
+const openConfig = () => dlgRef.value?.open({ list: timeoutTypeOptions.value });
+const onConfigSaved = () => {
+  getConfigList();
+  refresh();
+};
+const getConfigList = async () => {
+  const res = await xmsz_tatcsjg_config_getTableList({ pageNum: 1, pageSize: 999, itemId: props.selectedId });
+  timeoutTypeOptions.value = res?.data?.records || [];
+};
+onMounted(async () => {
+  getConfigList();
+});
+watch(
+  () => props.selectedId,
+  () => {
+    getConfigList();
+    refresh();
+  }
+);
 </script>
 
 <style scoped>

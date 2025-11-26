@@ -40,9 +40,9 @@
 import { ref, reactive, nextTick, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-
+import {yqsz_yqxm_save,yqsz_yqxm_del,yqsz_yqxm_getTableList,xmsz_getTableList} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 const props = defineProps({
-  groupId: { type: [String, Number], default: null },
+  selectedId: { type: [String, Number], default: null },
   groupName: { type: String, default: "" }
 });
 const emits = defineEmits(["success",]);
@@ -55,39 +55,36 @@ const leftTitle = computed(() => (props.groupName ? `${props.groupName} 已关�
 const leftKeyword = ref("");
 const rightKeyword = ref("");
 
-// 列配置（可按需扩展）
+// 列配置（对齐后端返回字段）
 const leftColumns = [
-  { prop: "code", label: "项目编码", width: 120 },
-  { prop: "name", label: "项目名称", minWidth: 160 },
-  { prop: "en", label: "英文名称", minWidth: 120 },
-  { prop: "userCode", label: "用户编码", minWidth: 120 }
+  { prop: "itemCode", label: "项目编码", width: 120 },
+  { prop: "itemName", label: "项目名称", minWidth: 160 },
+  { prop: "enName", label: "英文名称", minWidth: 120 },
 ];
 const rightColumns = [
   { prop: "code", label: "项目编码", width: 120 },
-  { prop: "name", label: "项目名称", minWidth: 160 },
-  { prop: "en", label: "英文名称", minWidth: 120 },
+  { prop: "tname", label: "项目名称", minWidth: 160 },
+  { prop: "enName", label: "英文名称", minWidth: 120 },
 ];
 
-// Mock 数据状态（后续替换为接口）
-const leftData = ref([]); // 已关联
-const rightData = ref([]); // 未指定
+// 选择缓存（仅用于前端勾选，不再用本地数据源）
 
-// 初始化/重置在 open() 中进行
-
-// 表接口
+// 表接口：左侧=已关联项目，右侧=项目库
 const leftApi = async (params) => {
-  const kw = (leftKeyword.value || "").toLowerCase();
-  const filtered = leftData.value.filter((r) => !kw || r.name.toLowerCase().includes(kw) || r.en.toLowerCase().includes(kw) || r.code.toLowerCase().includes(kw));
-  const start = ((params?.currentPage || 1) - 1) * (params?.pageSize || 10);
-  return { code: 200, data: { records: filtered.slice(start, start + (params?.pageSize || 10)), total: filtered.length } };
+  const pageNum = params?.currentPage || 1;
+  const pageSize = params?.pageSize || 10;
+  const offset = (pageNum - 1) * pageSize;
+  const keyword = leftKeyword.value || undefined;
+  const instrumentId = props.selectedId || undefined;
+  const res = await yqsz_yqxm_getTableList({ pageNum, pageSize, offset, keyword, instrumentId });
+  return res;
 };
 const rightApi = async (params) => {
-  const kw = (rightKeyword.value || "").toLowerCase();
-  let list = rightData.value;
-  // 下拉筛选
-  const filtered = list.filter((r) => !kw || r.name.toLowerCase().includes(kw) || r.en.toLowerCase().includes(kw) || r.code.toLowerCase().includes(kw));
-  const start = ((params?.currentPage || 1) - 1) * (params?.pageSize || 10);
-  return { code: 200, data: { records: filtered.slice(start, start + (params?.pageSize || 10)), total: filtered.length } };
+  const pageNum = params?.currentPage || 1;
+  const pageSize = params?.pageSize || 10;
+  const keyword = rightKeyword.value || undefined;
+  const res = await xmsz_getTableList({ pageNum, pageSize, keyword });
+  return res;
 };
 const leftTbl = ref(null);
 const rightTbl = ref(null);
@@ -97,57 +94,37 @@ const rightSel = ref([]);
 const onLeftSelection = (rows) => (leftSel.value = rows || []);
 const onRightSelection = (rows) => (rightSel.value = rows || []);
 
-// 移动
-const moveToLeft = () => {
-  if (!rightSel.value.length) return;
-  const ids = new Set(rightSel.value.map((r) => r.id));
-  const moved = rightData.value.filter((r) => ids.has(r.id));
-  rightData.value = rightData.value.filter((r) => !ids.has(r.id));
-  leftData.value = [...leftData.value, ...moved];
+// 加入/移除（与参照弹窗一致，调用后端接口）
+const moveToLeft = async () => {
+  if (!rightSel.value.length || !props.selectedId) return;
+  const itemIds = rightSel.value.map((r) => r.id);
+  await yqsz_yqxm_save({ instrumentId: props.selectedId, itemIds });
   rightSel.value = [];
-  nextTick(() => {
-    rightTbl.value?.getList({}, true);
-    leftTbl.value?.getList({}, true);
-  });
-};
-const moveToRight = () => {
-  if (!leftSel.value.length) return;
-  const ids = new Set(leftSel.value.map((r) => r.id));
-  const moved = leftData.value.filter((r) => ids.has(r.id));
-  leftData.value = leftData.value.filter((r) => !ids.has(r.id));
-  rightData.value = [...rightData.value, ...moved];
   leftSel.value = [];
-  nextTick(() => {
-    rightTbl.value?.getList({}, true);
-    leftTbl.value?.getList({}, true);
-  });
+  rightTbl.value?.getList({ instrumentId: props.selectedId }, true);
+  leftTbl.value?.getList({ instrumentId: props.selectedId }, true);
+  ElMessage.success("加入成功");
+};
+const moveToRight = async () => {
+  if (!leftSel.value.length) return;
+  const ids = leftSel.value.map((r) => r.id);
+  await yqsz_yqxm_del({ ids });
+  leftSel.value = [];
+  rightSel.value = [];
+  rightTbl.value?.getList({ instrumentId: props.selectedId }, true);
+  leftTbl.value?.getList({ instrumentId: props.selectedId }, true);
+  ElMessage.success("移除成功");
 };
 
-// 保存
+// 保存（此弹窗按操作即保存，保留事件以兼容父组件刷新）
 const saveLeft = async () => {
-  ElMessage.success("左侧已保存（Mock）");
   emits("success");
 };
 const saveAll = async () => {
-  // TODO: 调用接口保存 leftData.value 为该组的关联列表
-  emits("save", { groupId: props.groupId, items: leftData.value });
-  ElMessage.success("已保存关联项目（Mock）");
+  emits("success");
   visible.value = false;
 };
 const open = () => {
-  // 打开时加载 mock 数据（或请求接口）
-  leftData.value = Array.from({ length: 6 }).map((_, i) => ({ id: i + 100, code: `AL${String(i + 1).padStart(4, "0")}`, name: `已关联项目${i + 1}`, en: `LE${i + 1}` }));
-  rightData.value = Array.from({ length: 20 }).map((_, i) => {
-    const assignedCount = i % 3; // 0未指定,1唯一,2多个
-    return {
-      id: i + 1,
-      code: `BH${String(i + 1).padStart(4, "0")}`,
-      name: `项目${i + 1}`,
-      en: `EN${i + 1}`,
-      onlyOne: assignedCount === 1 ? "是" : "否",
-      assignedCount
-    };
-  });
   visible.value = true;
   nextTick(() => {
     leftTbl.value?.getList({}, true);

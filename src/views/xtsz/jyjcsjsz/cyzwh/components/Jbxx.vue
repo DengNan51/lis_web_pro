@@ -37,7 +37,7 @@ const emptyForm = {
   specialty: null,
   printNum: 0,
   tsort: 0,
-  tstatus: 1
+  status: 1
 };
 const form = reactive({ ...emptyForm });
 const emits = defineEmits(["save", "delete", "reset"]);
@@ -65,7 +65,7 @@ const formConfig = computed(() => [
   { type: "select", label: "专业", span: 12, prop: "specialty", rules: [{ required: true, message: "请选择", trigger: "change" }], options: specialtyOptions.value },
   { type: "input-number", label: "打印份数", span: 12, prop: "printNum", rules: [{ required: false }], attrs: { placeholder: "请输入正整数", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "input", label: "说明", span: 24, prop: "remark", attrs: { placeholder: "请输入说明" } },
-  { type: "switch", label: "启用", span: 12, prop: "tstatus", attrs: { activeValue: 1, inactiveValue: 0 } }
+  { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } }
 ]);
 
 const onSave = async () => {

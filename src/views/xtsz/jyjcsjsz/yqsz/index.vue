@@ -58,7 +58,7 @@ import ShowTable from "@/components/showTable/index.vue";
 import Jbxx from "./components/Jbxx.vue";
 import Cqxm from "./components/Cqxm.vue";
 import { Plus } from "@element-plus/icons-vue";
-
+import { yqsz_getTableList, yqsz_save, yqsz_del, yqsz_changeStatus } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 const kw = ref("");
 const filter = reactive({ major: "", group: "", enabledOnly: false });
 const tabs = [
@@ -79,40 +79,24 @@ const groupOptions = [
   { label: "免疫组", value: "myz" }
 ];
 
-let autoId = 100;
-const MOCK = Array.from({ length: 15 }).map((_, i) => ({
-  id: ++autoId,
-  yqbm: String(1000 + i),
-  yqmc: "仪器" + (i + 1),
-  yqjc: "简称" + (i + 1),
-  group: i % 2 ? "shz" : "myz",
-  major: i % 2 ? "sh" : "my",
-  computer: "WKS-0" + (i + 1),
-  prog: "LISAgent",
-  enabled: i % 3 !== 0
-}));
-
 const leftColumns = [
-  { prop: "yqbm", label: "仪器编码", width: 100 },
-  { prop: "yqmc", label: "仪器名称", minWidth: 140 },
-  { prop: "yqjc", label: "简称", minWidth: 100 },
-  { prop: "group", label: "所属小组", minWidth: 120 },
-  { prop: "major", label: "专业", minWidth: 100 },
-  { prop: "computer", label: "计算机名", minWidth: 140 },
-  { prop: "prog", label: "通讯程序名称", minWidth: 160 }
+  { prop: "code", label: "仪器编码", width: 100 },
+  { prop: "tname", label: "仪器名称", minWidth: 140 },
+  { prop: "nameShort", label: "简称", minWidth: 100 },
+  { prop: "groupName", label: "所属小组", minWidth: 120 },
+  { prop: "specialtyName", label: "专业", minWidth: 100 },
+  { prop: "computerName", label: "计算机名", minWidth: 140 },
+  { prop: "communication", label: "通讯程序名称", minWidth: 160 },
+  { prop: "bothwayFlag", label: "是否双向", minWidth: 160 },
+  { prop: "status", label: "是否启用", minWidth: 160 },
 ];
 
 const getLeftApi = async (pager) => {
-  let list = [...MOCK];
-  const kwd = kw.value?.toLowerCase?.() || "";
-  if (kwd) list = list.filter((r) => r.yqmc.toLowerCase().includes(kwd) || r.yqbm.includes(kwd));
-  if (filter.major) list = list.filter((r) => r.major === filter.major);
-  if (filter.group) list = list.filter((r) => r.group === filter.group);
-  if (filter.enabledOnly) list = list.filter((r) => r.enabled);
-  const pageSize = pager?.pageSize || 10;
-  const currentPage = pager?.currentPage || 1;
-  const start = (currentPage - 1) * pageSize;
-  return { code: 200, data: { records: list.slice(start, start + pageSize), total: list.length } };
+  const pageNum = pager?.currentPage || 1;
+  const pageSize = pager?.pageSize || 20;
+  const keyword = kw.value || undefined;
+  const res = await yqsz_getTableList({ pageNum, pageSize, keyword });
+  return res;
 };
 
 const reloadLeft = () => leftTbl.value?.getList({ keyword: kw.value, major: filter.major, group: filter.group, enabledOnly: filter.enabledOnly }, true);
@@ -130,34 +114,34 @@ const onRowClick = (row) => {
 const delInstruments = async () => {
   if (!selectedRow.value || !selectedRow.value.id) return;
   await ElMessageBox.confirm("是否确定删除此仪器", "提示", { type: "warning" });
-  const id = selectedRow.value.id;
-  for (let i = MOCK.length - 1; i >= 0; i--)
-    if (MOCK[i].id === id) {
-      MOCK.splice(i, 1);
-      break;
-    }
-  selectedRow.value = null;
-  reloadLeft();
-  ElMessage.success("删除成功");
+  const res = await yqsz_del({ ids: [selectedRow.value.id] });
+  if (res?.code === 0 || res?.code === 200) {
+    selectedRow.value = null;
+    reloadLeft();
+    ElMessage.success("删除成功");
+  }
 };
 
 const handleEnable = async (enabled) => {
   if (!selectedRow.value || !selectedRow.value.id) return;
-  const id = selectedRow.value.id;
-  const row = MOCK.find((r) => r.id === id);
-  if (row) row.enabled = !!enabled;
-  ElMessage.success("状态已更新");
-  reloadLeft();
+  const status = enabled ? 1 : 0;
+  const res = await yqsz_changeStatus({ ids: [selectedRow.value.id], status });
+  if (res?.code === 0 || res?.code === 200) {
+    ElMessage.success("状态已更新");
+    reloadLeft();
+  }
 };
 
 const addInstrument = () => {
-  const row = { id: ++autoId, yqbm: String(autoId), yqmc: "", yqjc: "", group: "", major: "", computer: "", prog: "", enabled: true };
-  MOCK.unshift(row);
-  reloadLeft();
-  selectedRow.value = row;
+  // 准备新增，右侧表单填写后保存
+  selectedRow.value = { id: null };
+  activeTab.value = "Jbxx";
 };
 
-const onSavedJbxx = () => ElMessage.success("保存成功");
+const onSavedJbxx = () => {
+  ElMessage.success("保存成功");
+  reloadLeft();
+};
 </script>
 
 <style scoped>

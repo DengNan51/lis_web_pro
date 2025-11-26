@@ -12,39 +12,49 @@
 import { ref, reactive, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import CustomForm from '@/components/CustomForm/index.vue'
-
+import { xmsz_fpxz_save } from '@/api/server/xtsz/jyjcsjsz/jyjcsjsz'
 const emits = defineEmits(['success'])
 
 const visible = ref(false)
 const formRef = ref(null)
 
 const groupOptions = [
-  { label: '化学发光', value: 'chemilum' },
-  { label: '生化', value: 'bio' },
-  { label: '免疫', value: 'immun' },
+  { label: '化学发光', value: 1 },
+  { label: '生化', value: 2 },
+  { label: '免疫', value: 3 },
 ]
-const yesNoOptions = [ { label: '是', value: true }, { label: '否', value: false } ]
+const yesNoOptions = [ { label: '是', value: 1 }, { label: '否', value: 0 } ]
 
-const emptyForm = { group: '', isDefault: false, defaultValue: '' }
+const emptyForm = { id: null, itemId: null, groupId: null, defaultFlag: 0, defaultValue: '' }
 const form = reactive({ ...emptyForm })
 
 const formConfig = computed(() => [
-  { type: 'select', label: '选择小组', span: 24, prop: 'group', options: groupOptions, rules: [{ required: true, message: '请选择', trigger: 'change' }] },
-  { type: 'select', label: '是否缺省', span: 24, prop: 'isDefault', options: yesNoOptions },
+  { type: 'select', label: '选择小组', span: 24, prop: 'groupId', options: groupOptions, rules: [{ required: true, message: '请选择', trigger: 'change' }] },
+  { type: 'select', label: '是否缺省', span: 24, prop: 'defaultFlag', options: yesNoOptions },
   { type: 'input', label: '缺省值', span: 24, prop: 'defaultValue', attrs: { placeholder: '请输入' } },
 ])
 
 const open = (payload = {}) => {
-  Object.assign(form, emptyForm, payload)
+  Object.assign(form, emptyForm)
+  form.itemId = payload?.itemId ?? null
   visible.value = true
 }
 
 const handleSave = async () => {
   await formRef.value?.validate?.()
-  // TODO: 调用保存接口
-  ElMessage.success('保存成功（Mock）')
-  visible.value = false
-  emits('success')
+  const payload = {
+    id: form.id,
+    itemId: form.itemId,
+    groupId: form.groupId,
+    defaultFlag: form.defaultFlag,
+    defaultValue: form.defaultValue,
+  }
+  const res = await xmsz_fpxz_save(payload)
+  if (res?.code === 0 || res?.code === 200) {
+    ElMessage.success('保存成功')
+    visible.value = false
+    emits('success')
+  }
 }
 
 defineExpose({ open })

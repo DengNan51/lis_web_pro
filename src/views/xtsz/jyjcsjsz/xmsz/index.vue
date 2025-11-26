@@ -7,11 +7,11 @@
           <div class="mr-auto flex gap-2 items-center">
             <el-input class="w-[230px]" v-model="query.keyword" placeholder="项目名称/代码/英文名/快捷码" clearable @change="refreshTable(true)" />
             <!-- 筛选：专业、全部(占位) -->
-             <span>专业</span>
+            <span class="whitespace-nowrap">专业</span>
             <el-select v-model="query.major" placeholder="专业" class="w-[180px]" clearable @change="refreshTable(true)">
               <el-option v-for="m in majorOptions" :key="m.value" :label="m.label" :value="m.value" />
             </el-select>
-            <span>项目</span>
+            <span class="whitespace-nowrap">项目</span>
             <el-select v-model="query.scope" placeholder="全部" class="w-[180px]" clearable @change="refreshTable(true)">
               <el-option label="全部" value="all" />
               <el-option label="启用" value="enabled" />
@@ -32,8 +32,11 @@
         </div>
         <div class="flex-1 min-h-0">
           <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
-            <template #tstatus="{ row }">
-              <el-tag :type="row.tstatus === 1 ? 'success' : 'danger'" size="small">{{ row.tstatus === 1 ? '启用' : '停用' }}</el-tag>
+            <template #chargeFlag="{ row }">
+              <el-tag :type="row.chargeFlag === 1 ? 'success' : 'danger'" size="small">{{ row.chargeFlag === 1 ? '是' : '否' }}</el-tag>
+            </template>
+            <template #calFlag="{ row }">
+              <el-tag :type="row.calFlag === 1 ? 'success' : 'danger'" size="small">{{ row.calFlag === 1 ? '是' : '否' }}</el-tag>
             </template>
           </ShowTable>
         </div>
@@ -111,7 +114,11 @@ const columns = [
   { prop: "unit", label: "单位", width: 100 },
   { prop: "formatName", label: "结果格式", width: 110 },
   { prop: "itemPrecision", label: "精确度", width: 100 },
-  { prop: "tstatus", label: "状态", width: 90 }
+  { prop: "testMethod", label: "检验方法", width: 100 },
+  { prop: "calFlag", label: "计算项目", width: 100 },
+  { prop: "tsort", label: "显示次序", width: 100 },
+  { prop: "chargeFlag", label: "是否收费", width: 100 },
+  { prop: "significance", label: "临床意义", width: 100 },
 ];
 
 const getListApi = async (params) => {
@@ -169,7 +176,7 @@ const handleEnable = async (enabled) => {
   const status = enabled ? 1 : 0
   const res = await xmsz_changeStatus({ ids: [selectedRow.value.id], status })
   if (res?.code === 0 || res?.code === 200) {
-    selectedRow.value.tstatus = status
+    selectedRow.value.status = status
     ElMessage.success("状态已更新");
     refreshTable();
   }
