@@ -13,3 +13,105 @@
 
 import { http } from "@/api/index";
 import { loadingFn } from "@/api/api.js";
+//微生物维护----------------
+//分页查询
+export const wswwh_getTableList = (data) => {
+  return http.request("post", "/pubMicrobe/query/page", {
+    data: data
+  });
+};
+//新增
+export const wswwh_save = (data) => {
+  return http.request("post", "/pubMicrobe/save", {
+    data: data
+  });
+};
+//删除
+export const wswwh_del = (data) => {
+  return http.request("post", "/pubMicrobe/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const wswwh_changeStatus = (data) => {
+  return http.request("post", "/pubMicrobe/update/status", {
+    data: data
+  });
+};
+//药敏组关联微生物
+export const wswwh_relevancySensitive = (data) => {
+  return http.request("post", "/pubMicrobe/relevancySensitive", {
+    data: data
+  });
+};
+
+//导入
+export const wswwh_importData = (data) => {
+  return http.request("post", "/pubMicrobe/import/excel", {
+    data: data
+  });
+};
+
+
+//抗生素维护----------------
+//分页查询
+export const ksswh_getTableList = (data) => {
+    return http.request("post", "/pubAntibiotic/query/page", {
+      data: data
+    });
+  };
+  //新增
+  export const ksswh_save = (data) => {
+    return http.request("post", "/pubAntibiotic/save", {
+      data: data
+    });
+  };
+  //删除
+  export const ksswh_del = (data) => {
+    return http.request("post", "/pubAntibiotic/remove/ids", {
+      data: data
+    });
+  };
+  //修改状态
+  export const ksswh_changeStatus = (data) => {
+    return http.request("post", "/pubAntibiotic/update/status", {
+      data: data
+    });
+  };
+  
+  //导入
+  export const ksswh_importData = (data) => {
+    return http.request("post", "/pubAntibiotic/import/excel", {
+      data: data
+    });
+  };
+  
+
+
+  //药敏结果状态----------------
+//分页查询
+export const ymjgzt_getTableList = (data) => {
+    return http.request("post", "/pubDrugSensitiveResultStatus/query/page", {
+      data: data
+    });
+  };
+  //新增
+  export const ymjgzt_save = (data) => {
+    return http.request("post", "/pubDrugSensitiveResultStatus/save", {
+      data: data
+    });
+  };
+  //删除
+  export const ymjgzt_del = (data) => {
+    return http.request("post", "/pubDrugSensitiveResultStatus/remove/ids", {
+      data: data
+    });
+  };
+  //修改状态
+  export const ymjgzt_changeStatus = (data) => {
+    return http.request("post", "/pubDrugSensitiveResultStatus/update/status", {
+      data: data
+    });
+  };
+  
+  
