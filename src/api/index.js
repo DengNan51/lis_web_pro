@@ -121,8 +121,8 @@ class Httpserver {
         if (httpCode === 401) {
           ElMessage.error(error?.response?.data?.message || "登录已失效，请重新登录");
           // 清空本地缓存
-          removeToken();
-          router.push("/login");
+          // removeToken();
+          // router.push("/login");
         } else if (httpCode === 400) {
           // 前端参数错误
           ElMessage.error(error?.response?.data?.message || "参数错误");

@@ -5,12 +5,9 @@
       <div class="flex-1 h-full border border-[#e5e6eb] rounded-md p-3 min-h-0 min-w-0 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
           <div class="text-[#666]">{{ leftTitle }}</div>
-          <div class="ml-auto flex items-center gap-2">
-            <el-button type="primary" @click="saveLeft">保存</el-button>
-          </div>
         </div>
         <div class="flex-1 min-h-0 overflow-auto">
-          <ShowTable ref="leftTbl" class="flex-1" :columns="leftColumns" :is-show-selection="true" :pagination-is-show="false" :get-list-api="leftApi" @handleSelectionChange="onLeftSelection" />
+          <ShowTable ref="leftTbl" class="flex-1" :columns="leftColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="leftApi" @handleSelectionChange="onLeftSelection" />
         </div>
       </div>
 
@@ -23,12 +20,10 @@
       <!-- 右：未指定至样本组 -->
       <div class="flex-1 h-full border border-[#e5e6eb] rounded-md p-3 min-h-0 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
-          <el-select class="w-[220px]" v-model="rightAssignType" :teleported="false" @change="$refs.rightTbl?.getList({}, true)">
-            <el-option v-for="opt in rightAssignOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
-          </el-select>
+          <div class="text-[#666]">全部项目</div>
           <div class="ml-auto flex items-center gap-2">
-            <el-input class="w-[280px]" v-model="rightKeyword" placeholder="项目名称/编码/英文名称" clearable @change="$refs.rightTbl?.getList({}, true)" />
-            <el-button type="primary" @click="$refs.rightTbl?.getList({}, true)">查询</el-button>
+            <el-input class="w-[280px]" v-model="rightKeyword" placeholder="项目名称/编码/英文名称" clearable @change="$refs.rightTbl?.getList({keyword: rightKeyword,groupId: props.groupId}, true)" />
+            <el-button type="primary" @click="$refs.rightTbl?.getList({keyword: rightKeyword,groupId: props.groupId}, true)">查询</el-button>
           </div>
         </div>
         <div class="flex-1 min-h-0 overflow-auto">
@@ -43,7 +38,7 @@
 import { ref, reactive, nextTick, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-
+import { jyzgl_save, jyzgl_del, jyzgl_getTableList, jyxm_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 const props = defineProps({
   groupId: { type: [String, Number], default: null },
   groupName: { type: String, default: "" }
@@ -60,22 +55,17 @@ const rightKeyword = ref("");
 
 // 列配置（可按需扩展）
 const leftColumns = [
-  { prop: "code", label: "项目编码", width: 120 },
-  { prop: "name", label: "项目名称", minWidth: 160 },
-  { prop: "en", label: "英文名称", minWidth: 120 },
-  { prop: "userCode", label: "用户编码", minWidth: 120 }
+  { prop: "itemId", label: "项目编码", width: 120 },
+  { prop: "itemName", label: "项目名称", minWidth: 160 },
+  { prop: "itemEnName", label: "英文名称", minWidth: 120 }
 ];
 const rightColumns = [
   { prop: "code", label: "项目编码", width: 120 },
-  { prop: "name", label: "项目名称", minWidth: 160 },
-  { prop: "en", label: "英文名称", minWidth: 120 },
-  { prop: "onlyOne", label: "唯一采样组", width: 100 },
-  { prop: "assignedCount", label: "指定至采样组", width: 120 }
+  { prop: "tname", label: "项目名称", minWidth: 160 },
+  { prop: "enName", label: "英文名称", minWidth: 120 },
 ];
 
-// Mock 数据状态（后续替换为接口）
-const leftData = ref([]); // 已关联
-const rightData = ref([]); // 未指定
+// 勾选数据缓存
 // 右侧下拉筛选
 const rightAssignType = ref("unassigned");
 const rightAssignOptions = [
@@ -89,25 +79,18 @@ const rightAssignOptions = [
 
 // 表接口
 const leftApi = async (params) => {
-  const kw = (leftKeyword.value || "").toLowerCase();
-  const filtered = leftData.value.filter((r) => !kw || r.name.toLowerCase().includes(kw) || r.en.toLowerCase().includes(kw) || r.code.toLowerCase().includes(kw));
-  const start = ((params?.currentPage || 1) - 1) * (params?.pageSize || 10);
-  return { code: 200, data: { records: filtered.slice(start, start + (params?.pageSize || 10)), total: filtered.length } };
+  const pageNum = params?.currentPage || 1;
+  const pageSize = params?.pageSize || 10;
+  const res = await jyzgl_getTableList({ pageNum, pageSize, groupId: props.groupId });
+  return res
 };
 const rightApi = async (params) => {
-  const kw = (rightKeyword.value || "").toLowerCase();
-  let list = rightData.value;
-  // 下拉筛选
-  list = list.filter((r) => {
-    if (rightAssignType.value === "all") return true;
-    if (rightAssignType.value === "unassigned") return (r.assignedCount || 0) === 0;
-    if (rightAssignType.value === "unique") return (r.assignedCount || 0) === 1;
-    if (rightAssignType.value === "multiple") return (r.assignedCount || 0) >= 2;
-    return true;
-  });
-  const filtered = list.filter((r) => !kw || r.name.toLowerCase().includes(kw) || r.en.toLowerCase().includes(kw) || r.code.toLowerCase().includes(kw));
-  const start = ((params?.currentPage || 1) - 1) * (params?.pageSize || 10);
-  return { code: 200, data: { records: filtered.slice(start, start + (params?.pageSize || 10)), total: filtered.length } };
+  const pageNum = params?.currentPage || 1;
+  const pageSize = params?.pageSize || 10;
+  const keyword = rightKeyword.value || '';
+  const res = await jyxm_getTableList({ pageNum, pageSize, keyword ,groupId: props.groupId});
+
+  return res
 };
 const leftTbl = ref(null);
 const rightTbl = ref(null);
@@ -118,38 +101,40 @@ const onLeftSelection = (rows) => (leftSel.value = rows || []);
 const onRightSelection = (rows) => (rightSel.value = rows || []);
 
 // 移动
-const moveToLeft = () => {
+const moveToLeft = async () => {
   if (!rightSel.value.length) return;
-  const ids = new Set(rightSel.value.map((r) => r.id));
-  const moved = rightData.value.filter((r) => ids.has(r.id));
-  rightData.value = rightData.value.filter((r) => !ids.has(r.id));
-  leftData.value = [...leftData.value, ...moved];
-  rightSel.value = [];
-  nextTick(() => {
-    rightTbl.value?.getList({}, true);
-    leftTbl.value?.getList({}, true);
-  });
+  const itemIds = rightSel.value.map(r => r.id)
+  const payload = [{ groupId: props.groupId, itemIds }]
+  const res = await jyzgl_save(payload)
+  if (res?.code === 0 || res?.code === 200) {
+    ElMessage.success('加入成功')
+    rightSel.value = []
+    leftSel.value = []
+    nextTick(() => {
+      rightTbl.value?.clearSelection?.()
+      leftTbl.value?.clearSelection?.()
+      rightTbl.value?.getList({groupId: props.groupId,keyword: rightKeyword.value}, true)
+      leftTbl.value?.getList({groupId: props.groupId}, true)
+    })
+  }
 };
-const moveToRight = () => {
+const moveToRight = async () => {
   if (!leftSel.value.length) return;
-  const ids = new Set(leftSel.value.map((r) => r.id));
-  const moved = leftData.value.filter((r) => ids.has(r.id));
-  leftData.value = leftData.value.filter((r) => !ids.has(r.id));
-  rightData.value = [...rightData.value, ...moved];
-  leftSel.value = [];
-  nextTick(() => {
-    rightTbl.value?.getList({}, true);
-    leftTbl.value?.getList({}, true);
-  });
+  const ids = leftSel.value.map(r => r.id)
+  const res = await jyzgl_del({ ids })
+  if (res?.code === 0 || res?.code === 200) {
+    ElMessage.success('移除成功')
+    rightSel.value = []
+    leftSel.value = []
+    nextTick(() => {
+      rightTbl.value?.clearSelection?.()
+      leftTbl.value?.clearSelection?.()
+      rightTbl.value?.getList({groupId: props.groupId,keyword: rightKeyword.value}, true)
+      leftTbl.value?.getList({groupId: props.groupId}, true)
+    })
+  }
 };
 
-// 保存
-const saveLeft = async () => {
-  // TODO: 调用接口保存 leftData.value 为该组的关联列表
-  visible.value = false
-  ElMessage.success("左侧已保存（Mock）");
-  emits("success");
-};
 const saveAll = async () => {
   // TODO: 调用接口保存 leftData.value 为该组的关联列表
   emits("save", { groupId: props.groupId, items: leftData.value });
@@ -157,23 +142,10 @@ const saveAll = async () => {
   visible.value = false;
 };
 const open = () => {
-  // 打开时加载 mock 数据（或请求接口）
-  leftData.value = Array.from({ length: 6 }).map((_, i) => ({ id: i + 100, code: `AL${String(i + 1).padStart(4, "0")}`, name: `已关联项目${i + 1}`, en: `LE${i + 1}` }));
-  rightData.value = Array.from({ length: 20 }).map((_, i) => {
-    const assignedCount = i % 3; // 0未指定,1唯一,2多个
-    return {
-      id: i + 1,
-      code: `BH${String(i + 1).padStart(4, "0")}`,
-      name: `项目${i + 1}`,
-      en: `EN${i + 1}`,
-      onlyOne: assignedCount === 1 ? "是" : "否",
-      assignedCount
-    };
-  });
   visible.value = true;
   nextTick(() => {
-    leftTbl.value?.getList({}, true);
-    rightTbl.value?.getList({}, true);
+    leftTbl.value?.getList({groupId: props.groupId}, true);
+    rightTbl.value?.getList({groupId: props.groupId,keyword: rightKeyword.value}, true);
   });
 };
 const onClose = () => {
