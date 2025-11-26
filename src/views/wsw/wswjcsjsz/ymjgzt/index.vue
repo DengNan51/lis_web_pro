@@ -27,8 +27,8 @@
             <template #color="{ row }">
               <div :style="{ width: '100%', height: '22px', background: row.color, borderRadius: '3px', border: '1px solid #e5e6eb' }"></div>
             </template>
-            <template #enabled="{ row }">
-              <el-tag :type="row.enabled ? 'success' : 'danger'" size="small">{{ row.enabled ? '启用' : '停用' }}</el-tag>
+            <template #status="{ row }">
+              <el-tag :type="Number(row.status) === 1 ? 'success' : 'danger'" size="small">{{ Number(row.status) === 1 ? '启用' : '停用' }}</el-tag>
             </template>
           </ShowTable>
         </div>
@@ -61,6 +61,7 @@
 import { ref, reactive, onMounted, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
+import { ymjgzt_getTableList, ymjgzt_save, ymjgzt_changeStatus, ymjgzt_del } from "@/api/server/xtsz/wswjcsz/wswjcsz.js";
 import ShowTable from '@/components/showTable/index.vue'
 import CustomForm from '@/components/CustomForm/index.vue'
 
@@ -70,94 +71,82 @@ const currentTypeId = ref(props.typeId)
 
 const query = reactive({ keyword: '' })
 const tableRef = ref()
-const tableData = ref([])
 const pager = reactive({ page: 1, pageSize: 20, total: 0 })
 const selectedRow = ref(null)
 const isAdding = ref(false)
+
+const isOk = (code) => code === 0 || code === 200
 
 const dictTypeOptions = [
   { label: '药敏结果状态', value: '药敏结果状态' },
 ]
 
-// mock 数据
-const USE_MOCK = true
-const MOCK_DATA = Array.from({ length: 36 }).map((_, i) => ({
-  id: i + 1,
-  dictType: '药敏结果状态',
-  name: ['敏感S','耐药R','中介I','SDD','阳性+','阴性-','POS','NEG'][i % 8],
-  shortName: ['敏感','耐药','中介','SDD','阳性','阴性','阳性','阴性'][i % 8],
-  py: ['MG','NY','ZJ','SDD','YX','YX','POS','NEG'][i % 8],
-  color: ['#67C23A','#F56C6C','#E6A23C','#409EFF','#67C23A','#F56C6C','#67C23A','#409EFF'][i % 8],
-  userCode: `U${1000 + i}`,
-  enabled: i % 2 === 0,
-}))
+// 去除 mock，使用真实接口
 
 const formRef = ref()
 const emptyForm = {
   id: '',
-  dictType: '药敏结果状态',
-  name: '',
+  tname: '',
   code: '',
-  shortName: '',
-  py: '',
-  color: '#E6A23C',
+  nameShort: '',
   userCode: '',
+  dictType: '',
+  color: '#E6A23C',
   remark: '',
-  enabled: true,
+  status: 1,
+  isDelete: 0,
+  createByName: '',
+  createById: '',
+  updateByName: '',
+  updateById: ''
 }
 const form = reactive({ ...emptyForm })
 
 // 表单配置（颜色用 slot 渲染）
 const formConfig = computed(() => [
-  { type: 'input', label: '药敏状态名称', span: 12, prop: 'name', rules: [{ required: true, message: '请输入', trigger: 'blur' }] },
+  { type: 'input', label: '药敏状态名称', span: 12, prop: 'tname', rules: [{ required: true, message: '请输入', trigger: 'blur' }] },
   { type: 'input', label: '药敏状态编码', span: 12, prop: 'code' },
-  { type: 'input', label: '简称', span: 12, prop: 'shortName' },
+  { type: 'input', label: '简称', span: 12, prop: 'nameShort' },
   { type: 'select', label: '字典类型', span: 12, prop: 'dictType', options: dictTypeOptions },
   { type: 'slot', label: '颜色', span: 12, prop: 'color' },
-  { type: 'input', label: '简码', span: 12, prop: 'py' },
   { type: 'input', label: '用户编码', span: 12, prop: 'userCode' },
   { type: 'input', label: '备注', span: 24, prop: 'remark' },
-  { type: 'switch', label: '启用', span: 12, prop: 'enabled' },
+  { type: 'switch', label: '启用', span: 12, prop: 'status' },
 ])
 
 // 表格列
 const columns = [
   { prop: 'dictType', label: '字典类型', width: 120 },
-  { prop: 'name', label: '药敏状态名称', minWidth: 140, showOverflowTooltip: true },
-  { prop: 'shortName', label: '简称', width: 100 },
-  { prop: 'py', label: '简码', width: 100 },
+  { prop: 'tname', label: '药敏状态名称', minWidth: 140, showOverflowTooltip: true },
+  { prop: 'userCode', label: '编码', width: 100 },
+  { prop: 'nameShort', label: '简称', width: 100 },
   { prop: 'color', label: '颜色', width: 90 },
-  { prop: 'enabled', label: '是否启用', width: 100 },
+  { prop: 'status', label: '是否启用', width: 100 },
 ]
 
 // 数据源（ShowTable）
 const getListApi = async (params) => {
-  const keyword = (params?.keyword || query.keyword || '').toLowerCase()
-  if (USE_MOCK) {
-    const filtered = MOCK_DATA.filter((r) => {
-      const text = `${r.name}|${r.shortName}|${r.py}`.toLowerCase()
-      return !keyword || text.includes(keyword)
-    })
-    const start = ((params?.pageIndex || params?.pageNum || params?.currentPage || 1) - 1) * (params?.pageSize || 20)
-    const end = start + (params?.pageSize || 20)
-    const records = filtered.slice(start, end)
-    tableData.value = records
-    pager.total = filtered.length
-    pager.page = params?.currentPage || params?.pageIndex || 1
-    pager.pageSize = params?.pageSize || 20
-    return { code: 200, data: { records, total: filtered.length } }
-  }
-  return { code: 200, data: { records: [], total: 0 } }
+  const pageNum = params?.pageNum || params?.currentPage || pager.page || 1
+  const pageSize = params?.pageSize || pager.pageSize || 20
+  const payload = { pageNum, pageSize, offset: 0, keyword: query.keyword || '' }
+  const res = await ymjgzt_getTableList(payload)
+  const list = res?.data?.records || []
+  pager.total = res?.data?.total || 0
+  pager.page = pageNum
+  pager.pageSize = pageSize
+  return { code: res?.code ?? 200, data: { records: list, total: pager.total } }
 }
 
 const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword, typeId: currentTypeId.value }, reset)
+  tableRef.value?.getList({ keyword: query.keyword }, reset)
+  selectedRow.value = null
 }
 
 const onRowClick = async (row) => {
+  if (!row) return
   selectedRow.value = row
   isAdding.value = false
-  Object.assign(form, row)
+  Object.assign(form, { ...emptyForm, ...row, status: Number(row.status) === 1 ? true : false })
 }
 
 const handleAdd = () => {
@@ -169,8 +158,28 @@ const handleAdd = () => {
 const handleSave = async () => {
   try {
     await formRef.value?.validate?.()
-    ElMessage.success('保存成功（Mock）')
-    refreshTable()
+    const payload = {
+      id: form.id || 0,
+      tname: form.tname,
+      code: form.code,
+      nameShort: form.nameShort,
+      userCode: form.userCode,
+      dictType: form.dictType,
+      color: form.color,
+      remark: form.remark,
+      status: Number(form.status) === 1 ? 1 : 0,
+      isDelete: 0,
+      createByName: form.createByName || '',
+      createById: form.createById || '',
+      updateByName: form.updateByName || '',
+      updateById: form.updateById || ''
+    }
+    if (!payload.id) delete payload.id
+    const res = await ymjgzt_save(payload)
+    if (isOk(res?.code)) {
+      ElMessage.success('保存成功')
+      refreshTable(true)
+    }
   } catch (e) {}
 }
 
@@ -178,20 +187,26 @@ const handleDeleteCurrent = async () => {
   if (!selectedRow.value || !selectedRow.value.id) return
   try {
     await ElMessageBox.confirm('确认删除当前数据？', '提示', { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' })
-    ElMessage.success('删除成功（Mock）')
-    selectedRow.value = null
-    handleAdd()
-    refreshTable(true)
+    const res = await ymjgzt_del({ ids: [selectedRow.value.id] })
+    if (isOk(res?.code)) {
+      ElMessage.success('删除成功')
+      selectedRow.value = null
+      handleAdd()
+      refreshTable(true)
+    }
   } catch (e) {}
 }
 
 const handleEnable = async (enabled) => {
   if (!selectedRow.value || !selectedRow.value.id) return
   try {
-    selectedRow.value.enabled = enabled
-    form.enabled = enabled
-    ElMessage.success('状态已更新（Mock）')
-    refreshTable()
+    const res = await ymjgzt_changeStatus({ ids: [selectedRow.value.id], status: enabled ? 1 : 0 })
+    if (isOk(res?.code)) {
+      selectedRow.value.status = enabled ? 1 : 0
+      form.status = enabled ? 1 : 0
+      ElMessage.success('状态已更新')
+      refreshTable()
+    }
   } catch (e) {}
 }
 

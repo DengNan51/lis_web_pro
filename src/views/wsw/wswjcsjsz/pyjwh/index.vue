@@ -15,15 +15,11 @@
           </div>
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable
-            ref="tableRef"
-            class="flex-1"
-            :columns="columns"
-            :highlight-current-row="true"
-            :pagination-is-show="true"
-            :get-list-api="getListApi"
-            @handleCurrentChange="onRowClick"
-          />
+          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
+            <template #status="{ row }">
+              <el-tag :type="Number(row.status) === 1 ? 'success' : 'danger'" size="small">{{ Number(row.status) === 1 ? "启用" : "停用" }}</el-tag>
+            </template>
+          </ShowTable>
         </div>
       </div>
 
@@ -47,183 +43,208 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, watch, computed } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
-import ShowTable from '@/components/showTable/index.vue'
-import CustomForm from '@/components/CustomForm/index.vue'
+import { ref, reactive, onMounted, watch, computed } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { Plus } from "@element-plus/icons-vue";
+import { pyjwh_getTableList, pyjwh_save, pyjwh_changeStatus, pyjwh_del } from "@/api/server/xtsz/wswjcsz/wswjcsz.js";
+import ShowTable from "@/components/showTable/index.vue";
+import CustomForm from "@/components/CustomForm/index.vue";
 
 // 父级可传入树 id
-const props = defineProps({ typeId: { type: [String, Number], default: '' } })
-const currentTypeId = ref(props.typeId)
+const props = defineProps({ typeId: { type: [String, Number], default: "" } });
+const currentTypeId = ref(props.typeId);
 
-const query = reactive({ keyword: '' })
-const tableRef = ref()
-const tableData = ref([])
-const pager = reactive({ page: 1, pageSize: 20, total: 0 })
-const selectedRow = ref(null)
-const isAdding = ref(false)
+const query = reactive({ keyword: "" });
+const tableRef = ref();
+const pager = reactive({ page: 1, pageSize: 20, total: 0 });
+const selectedRow = ref(null);
+const isAdding = ref(false);
+
+const isOk = (code) => code === 0 || code === 200;
 
 // 选项（示例）
-const cultureNatureOptions = [
-  { label: '好氧', value: '好氧' },
-  { label: '厌氧', value: '厌氧' },
-  { label: '微需氧', value: '微需氧' },
-]
-const timeUnitOptions = [
-  { label: '小时', value: '小时' },
-  { label: '分钟', value: '分钟' },
-]
-const conditionOptions = [
-  { label: '35°', value: '35°' },
-  { label: '36°', value: '36°' },
-  { label: '37°', value: '37°' },
-]
+const cultureTypeOptions = [
+  { label: "需氧", value: "1" },
+  { label: "厌氧", value: "2" }
+];
+const cultureConditionOptions = [
+  { label: "35°", value: "35°" },
+  { label: "36°", value: "36°" },
+  { label: "37°", value: "37°" }
+];
+const cultureResultUnitOptions = [
+  { label: "小时", value: "小时" },
+  { label: "分钟", value: "分钟" }
+];
 
-// mock 数据
-const USE_MOCK = true
-const MOCK_DATA = Array.from({ length: 46 }).map((_, i) => ({
-  id: i + 1,
-  name: `培养基${i + 1}`,
-  abbr: `PY${i + 1}`,
-  enName: `Medium-${i + 1}`,
-  quickCode: `M${String(i + 1).padStart(3, '0')}`,
-  nature: cultureNatureOptions[i % cultureNatureOptions.length].value,
-  condition: ['35°','36°','37°'][i % 3],
-  resultTime: `${24 + (i % 3) * 12}`,
-  timeUnit: '小时',
-  orderNo: i + 1,
-  enabled: i % 2 === 0,
-}))
+// 去除 mock，使用真实接口
 
-const formRef = ref()
+const formRef = ref();
 const emptyForm = {
-  id: '',
-  name: '',
-  userCode: '',
-  abbr: '',
-  enName: '',
-  quickCode: '',
-  nature: '',
-  condition: '',
-  resultTime: '',
-  timeUnit: '小时',
-  orderNo: '',
-  remark: '',
-  enabled: true,
-}
-const form = reactive({ ...emptyForm })
+  id: "",
+  tname: "",
+  userCode: "",
+  nameSort: "",
+  enName: "",
+  quickCode: "",
+  cultureType: "",
+  cultureCondition: "",
+  cultureResultTime: "",
+  cultureResultUnit: "小时",
+  tsort: "",
+  remark: "",
+  status: 1,
+  isDelete: 0,
+  createByName: "",
+  createById: "",
+  updateByName: "",
+  updateById: ""
+};
+const form = reactive({ ...emptyForm });
 
 // 表单配置
 const formConfig = computed(() => [
-  { type: 'input', label: '培养基名称', span: 12, prop: 'name', rules: [{ required: true, message: '请输入', trigger: 'blur' }] },
-  { type: 'input', label: '用户编码', span: 12, prop: 'userCode' },
-  { type: 'input', label: '简称', span: 12, prop: 'abbr' },
-  { type: 'input', label: '英文名称', span: 12, prop: 'enName' },
-  { type: 'input', label: '快捷码', span: 12, prop: 'quickCode' },
-  { type: 'select', label: '培养性质', span: 12, prop: 'nature', options: cultureNatureOptions },
-  { type: 'select', label: '培养条件', span: 12, prop: 'condition', options: conditionOptions },
-  { type: 'select', label: '结果提示时间', span: 12, prop: 'resultTime', options: [
-      { label: '24', value: '24' },
-      { label: '36', value: '36' },
-      { label: '48', value: '48' },
-    ] },
-  { type: 'select', label: '结果时间单位', span: 12, prop: 'timeUnit', options: timeUnitOptions },
-  { type: 'input', label: '显示顺序', span: 12, prop: 'orderNo' },
-  { type: 'input', label: '备注', span: 24, prop: 'remark' },
-  { type: 'switch', label: '启用', span: 12, prop: 'enabled' },
-])
+  { type: "input", label: "培养基名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
+  { type: "input", label: "用户编码", span: 12, prop: "userCode" },
+  { type: "input", label: "简称", span: 12, prop: "nameSort" },
+  { type: "input", label: "英文名称", span: 12, prop: "enName" },
+  { type: "input", label: "快捷码", span: 12, prop: "quickCode" },
+  { type: "select", label: "培养种类", span: 12, prop: "cultureType", options: cultureTypeOptions },
+  { type: "select", label: "培养条件", span: 12, prop: "cultureCondition", options: cultureConditionOptions },
+  {
+    type: "select",
+    label: "结果提示时间",
+    span: 12,
+    prop: "cultureResultTime",
+    options: [
+      { label: "24", value: 24 },
+      { label: "36", value: 36 },
+      { label: "48", value: 48 }
+    ]
+  },
+  { type: "select", label: "结果时间单位", span: 12, prop: "cultureResultUnit", options: cultureResultUnitOptions },
+  { type: "input", label: "显示顺序", span: 12, prop: "tsort" },
+  { type: "input", label: "备注", span: 24, prop: "remark" },
+  { type: "switch", label: "启用", span: 12, prop: "status" }
+]);
 
 // 表格列
 const columns = [
-  { prop: 'name', label: '培养基名称', minWidth: 140, showOverflowTooltip: true },
-  { prop: 'nature', label: '培养性质', width: 110 },
-  { prop: 'condition', label: '培养条件', width: 110 },
-  { prop: 'resultTime', label: '结果提示时间', width: 120 },
-  { prop: 'abbr', label: '简称', width: 100 },
-  { prop: 'enName', label: '英文名称', minWidth: 140, showOverflowTooltip: true },
-  { prop: 'enabled', label: '是否启用', width: 100 },
-]
+  { prop: "tname", label: "培养基名称", minWidth: 140, showOverflowTooltip: true },
+  { prop: "cultureType", label: "培养种类", width: 110 },
+  { prop: "cultureCondition", label: "培养条件", width: 110 },
+  { prop: "cultureResultTime", label: "结果提示时间", width: 120 },
+  { prop: "nameSort", label: "简称", width: 100 },
+  { prop: "enName", label: "英文名称", minWidth: 140, showOverflowTooltip: true },
+  { prop: "quickCode", label: "快捷码", minWidth: 140, showOverflowTooltip: true },
+  { prop: "userCode", label: "用户编码", minWidth: 140, showOverflowTooltip: true },
+  { prop: "tsort", label: "显示顺序", minWidth: 140, showOverflowTooltip: true },
+  { prop: "status", label: "是否启用", width: 100 }
+];
 
 // 数据源（ShowTable）
 const getListApi = async (params) => {
-  const keyword = (params?.keyword || query.keyword || '').toLowerCase()
-  if (USE_MOCK) {
-    const filtered = MOCK_DATA.filter((r) => {
-      const text = `${r.name}|${r.abbr}|${r.enName}|${r.quickCode}`.toLowerCase()
-      return !keyword || text.includes(keyword)
-    })
-    const start = ((params?.pageIndex || params?.pageNum || params?.currentPage || 1) - 1) * (params?.pageSize || 20)
-    const end = start + (params?.pageSize || 20)
-    const records = filtered.slice(start, end)
-    tableData.value = records
-    pager.total = filtered.length
-    pager.page = params?.currentPage || params?.pageIndex || 1
-    pager.pageSize = params?.pageSize || 20
-    return { code: 200, data: { records, total: filtered.length } }
-  }
-  return { code: 200, data: { records: [], total: 0 } }
-}
+  const pageNum = params?.pageNum || params?.currentPage || pager.page || 1;
+  const pageSize = params?.pageSize || pager.pageSize || 20;
+  const payload = { pageNum, pageSize, offset: 0, keyword: query.keyword || "" };
+  const res = await pyjwh_getTableList(payload);
+  const list = res?.data?.records || [];
+  pager.total = res?.data?.total || 0;
+  pager.page = pageNum;
+  pager.pageSize = pageSize;
+  return { code: res?.code ?? 200, data: { records: list, total: pager.total } };
+};
 
 const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword, typeId: currentTypeId.value }, reset)
-}
+  tableRef.value?.getList({ keyword: query.keyword }, reset);
+};
 
 const onRowClick = async (row) => {
-  selectedRow.value = row
-  isAdding.value = false
-  Object.assign(form, row)
-}
+  if (!row) return;
+  selectedRow.value = row;
+  isAdding.value = false;
+  Object.assign(form, { ...emptyForm, ...row, status: Number(row.status) === 1 ? true : false });
+};
 
 const handleAdd = () => {
-  Object.assign(form, emptyForm)
-  selectedRow.value = null
-  isAdding.value = true
-}
+  Object.assign(form, emptyForm);
+  selectedRow.value = null;
+  isAdding.value = true;
+};
 
 const handleSave = async () => {
   try {
-    await formRef.value?.validate?.()
-    ElMessage.success('保存成功（Mock）')
-    refreshTable()
+    await formRef.value?.validate?.();
+    const payload = {
+      id: form.id || 0,
+      tname: form.tname,
+      userCode: form.userCode,
+      nameSort: form.nameSort,
+      enName: form.enName,
+      quickCode: form.quickCode,
+      cultureType: form.cultureType,
+      cultureCondition: form.cultureCondition,
+      cultureResultTime: Number(form.cultureResultTime) || 0,
+      cultureResultUnit: form.cultureResultUnit,
+      tsort: Number(form.tsort) || 0,
+      remark: form.remark,
+      status: Number(form.status) === 1 ? 1 : 0,
+      isDelete: 0,
+      createByName: form.createByName || "",
+      createById: form.createById || "",
+      updateByName: form.updateByName || "",
+      updateById: form.updateById || ""
+    };
+    if (!payload.id) delete payload.id;
+    const res = await pyjwh_save(payload);
+    if (isOk(res?.code)) {
+      ElMessage.success("保存成功");
+      refreshTable(true);
+    }
   } catch (e) {}
-}
+};
 
 const handleDeleteCurrent = async () => {
-  if (!selectedRow.value || !selectedRow.value.id) return
+  if (!selectedRow.value || !selectedRow.value.id) return;
   try {
-    await ElMessageBox.confirm('确认删除当前数据？', '提示', { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' })
-    ElMessage.success('删除成功（Mock）')
-    selectedRow.value = null
-    handleAdd()
-    refreshTable(true)
+    await ElMessageBox.confirm("确认删除当前数据？", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
+    const res = await pyjwh_del({ ids: [selectedRow.value.id] });
+    if (isOk(res?.code)) {
+      ElMessage.success("删除成功");
+      selectedRow.value = null;
+      handleAdd();
+      refreshTable(true);
+    }
   } catch (e) {}
-}
+};
 
 const handleEnable = async (enabled) => {
-  if (!selectedRow.value || !selectedRow.value.id) return
+  if (!selectedRow.value || !selectedRow.value.id) return;
   try {
-    selectedRow.value.enabled = enabled
-    form.enabled = enabled
-    ElMessage.success('状态已更新（Mock）')
-    refreshTable()
+    const res = await pyjwh_changeStatus({ ids: [selectedRow.value.id], status: enabled ? 1 : 0 });
+    if (isOk(res?.code)) {
+      selectedRow.value.status = enabled ? 1 : 0;
+      form.status = enabled ? 1 : 0;
+      ElMessage.success("状态已更新");
+      refreshTable();
+    }
   } catch (e) {}
-}
+};
 
 watch(
   () => props.typeId,
   (val) => {
-    currentTypeId.value = val
-    refreshTable(true)
-    selectedRow.value = null
-    isAdding.value = false
-    Object.assign(form, emptyForm)
+    currentTypeId.value = val;
+    refreshTable(true);
+    selectedRow.value = null;
+    isAdding.value = false;
+    Object.assign(form, emptyForm);
   }
-)
+);
 
 onMounted(() => {
-  refreshTable(true)
-})
+  refreshTable(true);
+});
 </script>
 
 <style scoped lang="scss">

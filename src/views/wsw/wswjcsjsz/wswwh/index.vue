@@ -7,8 +7,13 @@
           <div class="mr-auto flex gap-2 items-center">
             <el-input class="w-[260px]" v-model="query.keyword" placeholder="微生物名称/简称/代码" clearable @change="refreshTable(true)" />
             <span>药敏组</span>
-            <el-select v-model="query.drugGroup" placeholder="请选择药敏组" clearable @change="refreshTable(true)" class="w-[200px]">
+            <el-select v-model="query.drugSensitiveGroup" placeholder="请选择药敏组" clearable @change="refreshTable(true)" class="w-[200px]">
               <el-option v-for="item in drugGroupOptions" :key="item.value" :label="item.label" :value="item.value" />
+            </el-select>
+            <span>关联药品组</span>
+            <el-select v-model="query.isRelevanceDrugGroup" placeholder="是否关联" clearable @change="refreshTable(true)" class="w-[140px]">
+              <el-option label="关联" :value="'1'" />
+              <el-option label="不关联" :value="'0'" />
             </el-select>
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
             <el-button plain @click="resetQuery">重置</el-button>
@@ -20,9 +25,10 @@
             <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
             <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
+            <el-button plain @click="handleImport">导入</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
-            <el-input class="w-[260px]" v-model="query.keyword" placeholder="微生物名称/简称/代码" clearable @change="refreshTable(true)" />
+            <!-- 预留：额外筛选输入框位 -->
           </div>
         </div>
         <div class="flex-1 min-h-0">
@@ -35,8 +41,8 @@
             :get-list-api="getListApi"
             @handleCurrentChange="onRowClick"
           >
-            <template #enabled="{ row }">
-              <el-tag :type="row.enabled ? 'success' : 'danger'" size="small">{{ row.enabled ? '启用' : '停用' }}</el-tag>
+            <template #status="{ row }">
+              <el-tag :type="Number(row.status) === 1 ? 'success' : 'danger'" size="small">{{ Number(row.status) === 1 ? '启用' : '停用' }}</el-tag>
             </template>
           </ShowTable>
         </div>
@@ -68,12 +74,13 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import ShowTable from '@/components/showTable/index.vue'
 import CustomForm from '@/components/CustomForm/index.vue'
+import { wswwh_getTableList, wswwh_save, wswwh_changeStatus, wswwh_del, wswwh_importData } from "@/api/server/xtsz/wswjcsz/wswjcsz.js";
 
 // 可由父级传入当前树 id
 const props = defineProps({ typeId: { type: [String, Number], default: '' } })
 const currentTypeId = ref(props.typeId)
 
-const query = reactive({ keyword: '' })
+const query = reactive({ keyword: '', drugSensitiveGroup: undefined, isRelevanceDrugGroup: undefined })
 const tableRef = ref()
 const tableData = ref([])
 const pager = reactive({ page: 1, pageSize: 20, total: 0 })
@@ -85,117 +92,132 @@ const gramOptions = [
   { label: '阳性', value: '阳性' },
   { label: '阴性', value: '阴性' },
 ]
+// 药敏组（接口为 number，这里示例 0/1，可按后端实际枚举扩展）
 const drugGroupOptions = [
-  { label: '常规', value: '常规' },
-  { label: '超菌', value: '超菌' },
+  { label: '组 0', value: 0 },
+  { label: '组 1', value: 1 },
 ]
 
-// mock 数据
-const USE_MOCK = true
-const MOCK_DATA = Array.from({ length: 58 }).map((_, i) => ({
-  id: i + 1,
-  name: `微生物${i + 1}`,
-  abbr: `WSW${i + 1}`,
-  enName: `Microbe-${i + 1}`,
-  quickCode: `Q${String(i + 1).padStart(3, '0')}`,
-  drugGroup: i % 2 ? '常规' : '超菌',
-  userCode: `U${1000 + i}`,
-  enabled: i % 3 !== 0,
-  orderNo: i + 1,
-}))
+// 去除 mock，使用真实接口
 
 const formRef = ref()
 const emptyForm = {
   id: '',
-  name: '',
-  abbr: '',
+  tname: '',
+  code: '',
+  nameShort: '',
   enName: '',
   quickCode: '',
-  drugGroup: '',
-  genus: '',
+  userCode: '',
+  drugSensitiveGroup: undefined,
+  bacterialAttr: '',
   gramType: '',
   instrumentCode: '',
   whonetCode: '',
   standardCode: '',
   vendorCode: '',
-  userCode: '',
-  auxCode1: '',
-  auxCode2: '',
-  orderNo: '',
+  tsort: '',
+  assistCodeOne: '',
+  assistCodeTwo: '',
   remark: '',
-  enabled: true,
+  status: 1,
+  isDelete: 0,
+  createByName: '',
+  createById: '',
+  updateByName: '',
+  updateById: ''
 }
 const form = reactive({ ...emptyForm })
 
 // 表单配置
 const formConfig = computed(() => [
-  { type: 'input', label: '微生物名称', span: 12, prop: 'name', rules: [{ required: true, message: '请输入', trigger: 'blur' }] },
-  { type: 'input', label: '微生物简称', span: 12, prop: 'abbr' },
+  { type: 'input', label: '微生物名称', span: 12, prop: 'tname', rules: [{ required: true, message: '请输入', trigger: 'blur' }] },
+  { type: 'input', label: '编码', span: 12, prop: 'code' },
+  { type: 'input', label: '简称', span: 12, prop: 'nameShort' },
   { type: 'input', label: '英文名称', span: 12, prop: 'enName' },
   { type: 'input', label: '快捷码', span: 12, prop: 'quickCode' },
-  { type: 'select', label: '药敏组', span: 12, prop: 'drugGroup', options: drugGroupOptions },
-  { type: 'input', label: '菌属', span: 12, prop: 'genus' },
+  { type: 'select', label: '药敏组', span: 12, prop: 'drugSensitiveGroup', options: drugGroupOptions },
+  { type: 'input', label: '菌属', span: 12, prop: 'bacterialAttr' },
   { type: 'select', label: '革兰染色类型', span: 12, prop: 'gramType', options: gramOptions },
   { type: 'input', label: '仪器码(东)', span: 12, prop: 'instrumentCode' },
   { type: 'input', label: 'Whonet代码', span: 12, prop: 'whonetCode' },
   { type: 'input', label: '标准代码', span: 12, prop: 'standardCode' },
   { type: 'input', label: '厂商代码', span: 12, prop: 'vendorCode' },
-  { type: 'input', label: '显示顺序', span: 12, prop: 'orderNo' },
+  { type: 'input', label: '显示顺序', span: 12, prop: 'tsort' },
   { type: 'input', label: '用户编码', span: 12, prop: 'userCode' },
-  { type: 'input', label: '辅码代码1', span: 12, prop: 'auxCode1' },
-  { type: 'input', label: '辅码代码2', span: 12, prop: 'auxCode2' },
+  { type: 'input', label: '辅助码1', span: 12, prop: 'assistCodeOne' },
+  { type: 'input', label: '辅助码2', span: 12, prop: 'assistCodeTwo' },
   { type: 'input', label: '备注', span: 24, prop: 'remark' },
-  { type: 'switch', label: '启用', span: 12, prop: 'enabled' },
+  { type: 'switch', label: '启用', span: 12, prop: 'status' },
 ])
 
 // 表格列
 const columns = [
-  { prop: 'name', label: '微生物名称', minWidth: 140, showOverflowTooltip: true },
-  { prop: 'abbr', label: '简称', minWidth: 90, showOverflowTooltip: true },
+  { prop: 'tname', label: '微生物名称', minWidth: 140, showOverflowTooltip: true },
+  { prop: 'nameShort', label: '简称', minWidth: 90, showOverflowTooltip: true },
   { prop: 'enName', label: '英文名称', minWidth: 140, showOverflowTooltip: true },
   { prop: 'quickCode', label: '快捷码', width: 100 },
-  { prop: 'drugGroup', label: '药敏组', width: 100 },
+  { prop: 'quickCode', label: '微生物编码', width: 100 },
   { prop: 'userCode', label: '用户编码', minWidth: 110 },
-  { prop: 'orderNo', label: '显示顺序', width: 100 },
-  { prop: 'enabled', label: '是否启用', width: 100 },
+  { prop: 'status', label: '是否启用', width: 100 },
+  { prop: 'tsort', label: '显示顺序', width: 100 },
+  { prop: 'drugSensitiveGroupName', label: '药敏组', width: 100 },
+  { prop: 'bacterialAttrName', label: '菌属', width: 100 },
+  { prop: 'gramType', label: '革兰氏染色类型', minWidth: 120 },
+  { prop: 'instrumentCode', label: '仪器代码', width: 100 },
+  { prop: 'whonetCode', label: 'whonet代码', width: 100 },
+  { prop: 'standardCode', label: '标准代码', width: 100 },
+  { prop: 'assistCodeOne', label: '辅助代码1', width: 100 },
+  { prop: 'assistCodeTwo', label: '辅助代码2', width: 100 },
 ]
 
 // 数据源（ShowTable）
 const getListApi = async (params) => {
-  const keyword = (params?.keyword || query.keyword || '').toLowerCase()
-  if (USE_MOCK) {
-    const filtered = MOCK_DATA.filter((r) => {
-      const text = `${r.name}|${r.abbr}|${r.enName}|${r.quickCode}|${r.userCode}`.toLowerCase()
-      return !keyword || text.includes(keyword)
-    })
-    const start = ((params?.pageIndex || params?.pageNum || params?.currentPage || 1) - 1) * (params?.pageSize || 20)
-    const end = start + (params?.pageSize || 20)
-    const records = filtered.slice(start, end)
-    tableData.value = records
-    pager.total = filtered.length
-    pager.page = params?.currentPage || params?.pageIndex || 1
-    pager.pageSize = params?.pageSize || 20
-    return { code: 200, data: { records, total: filtered.length } }
+  const pageNum = params?.pageNum || params?.currentPage || pager.page || 1
+  const pageSize = params?.pageSize || pager.pageSize || 20
+  const payload = {
+    pageNum,
+    pageSize,
+    keyword: query.keyword || '',
+    drugSensitiveGroup: query.drugSensitiveGroup,
+    isRelevanceDrugGroup: query.isRelevanceDrugGroup,
   }
-  // 如需对接接口，在此返回真实请求结果
-  return { code: 200, data: { records: [], total: 0 } }
+  const res = await wswwh_getTableList(payload)
+  const list = res?.data?.records || []
+  tableData.value = list
+  pager.total = res?.data?.total || 0
+  pager.page = pageNum
+  pager.pageSize = pageSize
+  return { code: res?.code ?? 0, data: { records: list, total: pager.total } }
 }
 
 const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword, drugGroup: query.drugGroup }, reset)
+  tableRef.value?.getList({
+    keyword: query.keyword,
+    drugSensitiveGroup: query.drugSensitiveGroup,
+    isRelevanceDrugGroup: query.isRelevanceDrugGroup,
+  }, reset)
+  selectedRow.value = null
 }
 
 const resetQuery = () => {
-  query.keyword = ""
-  query.drugGroup = ""
+  query.keyword = ''
+  query.drugSensitiveGroup = undefined
+  query.isRelevanceDrugGroup = undefined
   refreshTable(true)
 }
 
 const onRowClick = async (row) => {
-  selectedRow.value = row
+  if (row) {
+      selectedRow.value = row
   isAdding.value = false
-  // mock：直接填充 row；对接接口时可请求详情
-  Object.assign(form, row)
+  // 使用接口字段填充表单，且将行内 status(1/0) 转换为表单可编辑的 1/0 或布尔
+  Object.assign(form, {
+    ...emptyForm,
+    ...row,
+    status: Number(row.status) === 1 ? true : false,
+  })
+  }
 }
 
 const handleAdd = () => {
@@ -207,9 +229,40 @@ const handleAdd = () => {
 const handleSave = async () => {
   try {
     await formRef.value?.validate?.()
-    // mock：提示成功；实际可提交到后端
-    ElMessage.success('保存成功（Mock）')
-    refreshTable()
+    const payload = {
+      id: form.id || 0,
+      tname: form.tname,
+      code: form.code,
+      nameShort: form.nameShort,
+      enName: form.enName,
+      quickCode: form.quickCode,
+      userCode: form.userCode,
+      drugSensitiveGroup: form.drugSensitiveGroup ?? 0,
+      bacterialAttr: form.bacterialAttr,
+      gramType: form.gramType,
+      instrumentCode: form.instrumentCode,
+      whonetCode: form.whonetCode,
+      standardCode: form.standardCode,
+      vendorCode: form.vendorCode,
+      tsort: Number(form.tsort) || 0,
+      assistCodeOne: form.assistCodeOne,
+      assistCodeTwo: form.assistCodeTwo,
+      remark: form.remark,
+      status: Number(form.status) === 1 ? 1 : 0,
+      isDelete: 0,
+      createByName: form.createByName || '',
+      createById: form.createById || '',
+      updateByName: form.updateByName || '',
+      updateById: form.updateById || '',
+    }
+    if (!payload.id) {
+      delete payload.id 
+    }
+    const res = await wswwh_save(payload)
+    if ((res?.code ?? 1) === 200) {
+      ElMessage.success('保存成功')
+      refreshTable(true)
+    }
   } catch (e) {}
 }
 
@@ -217,20 +270,36 @@ const handleDeleteCurrent = async () => {
   if (!selectedRow.value || !selectedRow.value.id) return
   try {
     await ElMessageBox.confirm('确认删除当前数据？', '提示', { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' })
-    ElMessage.success('删除成功（Mock）')
-    selectedRow.value = null
-    handleAdd()
-    refreshTable(true)
+    const res = await wswwh_del({ ids: [selectedRow.value.id] })
+    if ((res?.code ?? 1) === 200) {
+      ElMessage.success('删除成功')
+      selectedRow.value = null
+      handleAdd()
+      refreshTable(true)
+    }
   } catch (e) {}
 }
 
 const handleEnable = async (enabled) => {
   if (!selectedRow.value || !selectedRow.value.id) return
   try {
-    selectedRow.value.enabled = enabled
-    form.enabled = enabled
-    ElMessage.success('状态已更新（Mock）')
-    refreshTable()
+    const res = await wswwh_changeStatus({ ids: [selectedRow.value.id], status: enabled ? 1 : 0 })
+    if ((res?.code ?? 1) === 200) {
+      selectedRow.value.status = enabled ? 1 : 0
+      form.status = enabled ? 1 : 0
+      ElMessage.success('状态已更新')
+      refreshTable()
+    }
+  } catch (e) {}
+}
+
+const handleImport = async () => {
+  try {
+    const res = await wswwh_importData()
+    if ((res?.code ?? 1) === 200) {
+      ElMessage.success('导入成功')
+      refreshTable(true)
+    }
   } catch (e) {}
 }
 
