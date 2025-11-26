@@ -38,7 +38,7 @@
 import { ref, reactive, nextTick, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import { jyzgl_save, jyzgl_del, jyzgl_getTableList, jyxm_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { jyzgl_save, jyzgl_del, jyzgl_getTableList, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 const props = defineProps({
   groupId: { type: [String, Number], default: null },
   groupName: { type: String, default: "" }
@@ -88,7 +88,7 @@ const rightApi = async (params) => {
   const pageNum = params?.currentPage || 1;
   const pageSize = params?.pageSize || 10;
   const keyword = rightKeyword.value || '';
-  const res = await jyxm_getTableList({ pageNum, pageSize, keyword ,groupId: props.groupId});
+  const res = await xmsz_getTableList({ pageNum, pageSize, keyword ,groupId: props.groupId});
 
   return res
 };

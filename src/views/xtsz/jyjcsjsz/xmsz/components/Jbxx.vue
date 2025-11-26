@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-18 15:10:58
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-19 09:35:41
+ * @LastEditTime: 2025-11-26 10:05:34
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -12,28 +12,31 @@
       <el-button type="primary" @click="handleSave">保存</el-button>
     </div>
     <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
-      <template #calcExpr="{ item }">
-          <div>
-            <el-input v-model="item.calcExpr" placeholder="请输入" clearable>
-              <template #append>
-                <el-button type="primary" :icon="Edit" @click="openDialog_jsgs">添加</el-button>
-              </template>
-            </el-input>
-          </div>
-      </template>
-      <template #realTimeCalc="{ item }">
-        <span><el-checkbox v-model="item.realTimeCalc" label="实时计算" /></span>
+      <template #calFlag="{ item }">
+        <div class="flex items-center gap-2">
+          <el-radio-group v-model="item.calFlag" class="w-[200px]">
+            <el-radio :label="1">是</el-radio>
+            <el-radio :label="0">否</el-radio>
+          </el-radio-group>
+          <el-input v-model="item.realCalMath" placeholder="根据公式或字段计算结果" clearable disabled>
+            <template #append>
+              <el-button type="primary" :icon="Edit" @click="openDialog_jsgs"></el-button>
+            </template>
+          </el-input>
+          <el-checkbox v-model="item.realCalFlag" :true-label="1" :false-label="0" label="实时计算" />
+        </div>
       </template>
     </CustomForm>
+    <Dialog_jsgs_jbxx ref="dialog_jsgs_jbxx" @save="(val)=>{ form.realCalMath = val }"/>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch } from "vue";
+import { ref, reactive, computed, watch } from "vue"; 
 import CustomForm from "@/components/CustomForm/index.vue";
 import { ElMessage } from "element-plus";
 import { Edit } from "@element-plus/icons-vue";
-
+import { xmsz_save } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) }
@@ -41,102 +44,81 @@ const props = defineProps({
 const emits = defineEmits(["save"]);
 
 const formRef = ref();
+const dialog_jsgs_jbxx = ref();
+// 与后端字段对齐
 const emptyForm = {
   id: "",
   code: "",
-  name: "",
+  tname: "",
   enName: "",
-  abbr: "",
+  quickCode: "",
   unit: "",
-  resultFormat: "数字",
-  precision: 1,
-  method: "",
-  orderNo: 1,
-  chargeable: false,
-  clinicMeaning: "",
-  major: "",
-  price: 1,
-  isReport: true,
-  calcItem: false,
-  calcExpr: "",
-  realTimeCalc: false
+  resultFormat: 0,
+  itemPrecision: 0,
+  testMethod: "",
+  tsort: 1,
+  specialtyId: "",
+  price: 0,
+  significance: "",
+  typeFlag: 0,
+  chargeFlag: 0,
+  reportFlag: 1,
+  orderFlag: 0,
+  emptyFlag: 0,
+  sampleUniqueFlag: 0,
+  calFlag: 0,
+  realCalFlag: 0,
+  romanMathType: 0,
+  realCalMath: "",
+  status: 1,
 };
 const form = reactive({ ...emptyForm });
 
-const majorOptions = [
-  { label: "生化", value: "生化" },
-  { label: "免疫", value: "免疫" }
-];
-const formatOptions = [
-  { label: "数字", value: "数字" },
-  { label: "字符", value: "字符" }
-];
-const methodOptions = [
-  { label: "化学发光", value: "化学发光" },
-  { label: "比色法", value: "比色法" }
-];
+const majorOptions = [ { label: "生化", value: 1 }, { label: "免疫", value: 2 } ];
+const formatOptions = [ { label: "数字", value: 1 }, { label: "字符", value: 2 } ];
+const methodOptions = [ { label: "化学发光", value: "chemiluminescence" }, { label: "比色法", value: "colorimetry" } ];
 
 const formConfig = computed(() => [
-  { type: "input", label: "项目编码", span: 12, prop: "code", attrs: { disabled: true, placeholder: "保存后自动生成" } },
-  { type: "input", label: "项目名称", span: 12, prop: "name", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "英文名称", span: 12, prop: "enName" },
-  { type: "input", label: "快捷码", span: 12, prop: "abbr" },
-  {
-    type: "select",
-    label: "单位",
-    span: 12,
-    prop: "unit",
-    options: [
-      { label: "/uL", value: "/uL" },
-      { label: "mg/dL", value: "mg/dL" }
-    ],
-    rules: [{ required: false, message: "请选择", trigger: "change" }]
-  },
-  { type: "select", label: "结果格式", span: 12, prop: "resultFormat", options: formatOptions, rules: [{ required: false, message: "请选择", trigger: "change" }] },
-  { type: "input", label: "精确度", span: 12, prop: "precision", attrs: { type: "number", min: 0 }, rules: [{ required: false, message: "请输入", trigger: "blur" }] },
-  { type: "select", label: "检测方法", span: 12, prop: "method", options: methodOptions },
-  { type: "input", label: "显示序号", span: 12, prop: "orderNo", attrs: { type: "number", min: 1 }, rules: [{ required: false, message: "请输入", trigger: "blur" }] },
-  { type: "select", label: "专业", span: 12, prop: "major", options: majorOptions },
-  { type: "input", label: "价格", span: 12, prop: "price", attrs: { type: "number", min: 0 } },
-  { type: "input", label: "临床意义", span: 12, prop: "clinicMeaning" },
-  {
-    type: "radio",
-    label: "项目类型",
-    span: 12,
-    prop: "type",
-    options: [
-      { label: "单项", value: "单项" },
-      { label: "组合", value: "组合" },
-      { label: "组套", value: "组套" }
-    ]
-  },
-  { type: "switch", label: "是否收费", span: 12, prop: "chargeable" },
-  { type: "switch", label: "是否报告项目", span: 12, prop: "isReport" },
-  { type: "switch", label: "是否医嘱项目", span: 12, prop: "isOrder" },
-  { type: "switch", label: "是否允许空值", span: 12, prop: "allowNull" },
-  { span: 12 },
-  { type: "switch", label: "是否计算项目", span: 6, prop: "calcItem" },
-  { type: "input", label: "计算表达式", span: 12, prop: "calcExpr", attrs: { type: "text", placeholder: "根据公式或字段计算结果" } },
-  { type: "slot",label: "", labelWidth:'10px',span:4, prop: "realTimeCalc", attrs: {} }
+  { type: "input", label: "编码", span: 8, prop: "code", attrs: { disabled: true, placeholder: "保存后自动生成" } },
+  { type: "input", label: "项目名称", span: 8, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
+  { type: "input", label: "英文名称", span: 8, prop: "enName" },
+  { type: "input", label: "快捷码", span: 8, prop: "quickCode", attrs: { disabled: true, placeholder: "自动生成" } },
+  { type: "select", label: "单位", span: 8, prop: "unit", options: [ { label: "/uL", value: "/uL" }, { label: "mg/dL", value: "mg/dL" } ] },
+  { type: "select", label: "结果格式", span: 8, prop: "resultFormat", options: formatOptions },
+  { type: "input", label: "精确度", span: 8, prop: "itemPrecision", attrs: { type: "number", min: 0 } },
+  { type: "select", label: "检测方法", span: 8, prop: "testMethod", options: methodOptions },
+  { type: "input", label: "显示序号", span: 8, prop: "tsort", attrs: { type: "number", min: 1 } },
+  { type: "select", label: "专业", span: 8, prop: "specialtyId", options: majorOptions },
+  { type: "input", label: "价格", span: 8, prop: "price", attrs: { type: "number", min: 0 } },
+  { type: "input", label: "临床意义", span: 16, prop: "significance" },
+  { type: "radio", label: "项目类型", span: 8, prop: "typeFlag", options: [ { label: "单项", value: 1 }, { label: "组合", value: 2 }, { label: "组套", value: 3 } ] },
+  { type: "radio", label: "是否收费", span: 8, prop: "chargeFlag", options: [ { label: "是", value: 1 }, { label: "否", value: 0 } ] },
+  { type: "radio", label: "是否报告项目", span: 8, prop: "reportFlag", options: [ { label: "是", value: 1 }, { label: "否", value: 0 } ] },
+  { type: "radio", label: "是否医嘱项目", span: 8, prop: "orderFlag", options: [ { label: "是", value: 1 }, { label: "否", value: 0 } ] },
+  { type: "radio", label: "是否允许空值", span: 8, prop: "emptyFlag", options: [ { label: "是", value: 1 }, { label: "否", value: 0 } ] },
+  { type: "radio", label: "是否唯一采样组", span: 8, prop: "sampleUniqueFlag", options: [ { label: "是", value: 1 }, { label: "否", value: 0 } ] },
+  { type: "slot", label: "是否计算项目", span: 24, prop: "calFlag" },
 ]);
 
-watch(
-  () => form.calcItem,
-  (v) => {
-    if (!v) form.calcExpr = "";
-  }
-);
+watch(() => form.calFlag, (v) => { if (!v) form.realCalMath = "" })
+
+watch(() => props.selectedRow, (row) => {
+  if (row && row.id) Object.assign(form, { ...emptyForm, ...row })
+  else Object.assign(form, emptyForm)
+}, { immediate: true, deep: true })
 
 const reset = () => Object.assign(form, emptyForm);
 const handleSave = async () => {
   await formRef.value?.validate?.();
-  // TODO: 保存 api
-  // 模拟后端生成项目编码
-  if (!form.code) form.code = `XM${Date.now().toString().slice(-6)}`;
-  ElMessage.success("保存成功");
-  emits("save");
+  const res = await xmsz_save({ ...form })
+  if (res?.code === 0 || res?.code === 200) {
+    ElMessage.success("保存成功");
+    emits("save");
+  }
 };
-
+const openDialog_jsgs = () => {
+  dialog_jsgs_jbxx.value.open(form.realCalMath);
+};
 defineExpose({ reset });
 </script>
 

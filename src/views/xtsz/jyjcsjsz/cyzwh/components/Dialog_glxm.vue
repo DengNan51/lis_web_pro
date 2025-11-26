@@ -48,7 +48,7 @@
 import { ref, reactive, nextTick, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import { cyzgl_save,cyzgl_del,cyzgl_getTableList,jyxm_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { cyzgl_save,cyzgl_del,cyzgl_getTableList,xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 const props = defineProps({
   groupId: { type: [String, Number], default: null },
   groupName: { type: String, default: "" }
@@ -76,7 +76,7 @@ const rightColumns = [
   { prop: "sampleUniqueFlag", label: "唯一采样组", width: 100 },
 ];
 
-// 右侧下拉筛选（对应 jyxm_getTableList 的 type）
+// 右侧下拉筛选（对应 xmsz_getTableList 的 type）
 const rightAssignType = ref(0);
 const rightAssignOptions = [
   { label: "全部项目", value: 0 }
@@ -93,7 +93,7 @@ const leftApi = async (params) => {
   return res;
 };
 const rightApi = async (params) => {
-  const res = await jyxm_getTableList({
+  const res = await xmsz_getTableList({
     pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 10,
     keyword: rightKeyword.value,
