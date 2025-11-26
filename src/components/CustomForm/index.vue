@@ -57,7 +57,7 @@
 
           <!-- 如果没有匹配到任何类型，使用slot提供自定义内容 -->
           <template v-else>
-            <slot :name="item.prop" :item="item" :events="getEvents(formData, item)" :index="index" />
+            <slot :name="item.prop" :item="item" :formData="formData" :events="getEvents(formData, item)" :index="index" />
           </template>
         </el-form-item>
       </el-col>

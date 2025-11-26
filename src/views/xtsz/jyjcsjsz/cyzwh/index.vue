@@ -6,8 +6,8 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.tstatus === 1">启用</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.tstatus === 0">停用</el-button>
+            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.status === 1">启用</el-button>
+            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button>
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
@@ -21,8 +21,8 @@
                 <div :style="{ width: '100%', height: '28px', background: row.color, borderRadius: '3px', border: '1px solid #e5e6eb' }"></div>
               </div>
             </template>
-            <template #tstatus="{ row }">
-              <el-tag :type="row.tstatus === 1 ? 'success' : 'danger'" size="small">{{ row.tstatus === 1 ? "启用" : "停用" }}</el-tag>
+            <template #status="{ row }">
+              <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">{{ row.status === 1 ? "启用" : "停用" }}</el-tag>
             </template>
           </ShowTable>
         </div>
@@ -84,7 +84,7 @@ const columns = [
   { prop: "sampleName", label: "采样管", minWidth: 120 },
   { prop: "printNum", label: "打印份数", minWidth: 100 },
   { prop: "specialtyName", label: "专业", minWidth: 120 },
-  { prop: "tstatus", label: "是否启用", width: 110 }
+  { prop: "status", label: "是否启用", width: 110 }
 ];
 
 const refreshTable = (reset = false) => {
@@ -133,7 +133,7 @@ const handleEnable = async (enabled) => {
     const res = await cyzwh_changeStatus({ ids: [selectedRow.value.id], status });
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("状态已更新");
-      selectedRow.value.tstatus = status;
+      selectedRow.value.status = status;
       refreshTable();
     }
   } catch (e) {}

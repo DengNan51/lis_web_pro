@@ -6,8 +6,8 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.tstatus === 1">启用</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.tstatus === 0">停用</el-button>
+            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.status === 1">启用</el-button>
+            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button>
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
@@ -17,8 +17,8 @@
         </div>
         <div class="flex-1 min-h-0">
           <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="jyzssz_getTableList" @handleCurrentChange="onRowClick">
-            <template #tstatus="{ row }">
-              <el-tag :type="row.tstatus === 1 ? 'success' : 'danger'" size="small">{{ row.tstatus === 1 ? '启用' : '停用' }}</el-tag>
+            <template #status="{ row }">
+              <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">{{ row.status === 1 ? '启用' : '停用' }}</el-tag>
             </template>
           </ShowTable>
         </div>
@@ -73,7 +73,7 @@ const columns = [
   { prop: "graphicFlag", label: "显示图形", width: 100 },
   { prop: "deliveryFlag", label: "外送组", width: 100 },
   { prop: "principal", label: "负责人", width: 120 },
-  { prop: "tstatus", label: "是否启用", width: 110 }
+  { prop: "status", label: "是否启用", width: 110 }
 ];
 
 // 列表由 ShowTable + jyzssz_getTableList 直接驱动
@@ -120,7 +120,7 @@ const handleEnable = async (enabled) => {
   const status = enabled ? 1 : 0;
   const res = await jyzssz_changeStatus({ ids: [selectedRow.value.id], status });
   if (res?.code === 0 || res?.code === 200) {
-    selectedRow.value.tstatus = status;
+    selectedRow.value.status = status;
     ElMessage.success("状态已更新");
     refreshTable();
   }

@@ -16,6 +16,7 @@ import { ref, watch } from "vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import DialogGlxm from "./Dialog_glxm.vue";
+import {yqsz_yqxm_save,yqsz_yqxm_del,yqsz_yqxm_getTableList} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 const dlgRef = ref(null);
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
@@ -59,6 +60,7 @@ const onDelete = async () => {
 const openDialog = () => {
   dlgRef.value?.open();
 };
+
 defineExpose({});
 </script>
 

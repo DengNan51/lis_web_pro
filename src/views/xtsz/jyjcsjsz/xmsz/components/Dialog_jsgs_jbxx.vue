@@ -4,8 +4,8 @@
       <!-- 左侧：项目列表 -->
       <div class="flex-1 h-full border border-[#e5e6eb] rounded-md p-3 min-h-0 min-w-0 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
-          <el-input class="w-[260px]" v-model="keyword" placeholder="名称/编码/快捷码搜索" clearable @change="leftTbl?.getList({}, true)" />
-          <el-button type="primary" @click="leftTbl?.getList({}, true)">查询</el-button>
+          <el-input class="w-[260px]" v-model="keyword" placeholder="名称/编码/快捷码搜索" clearable @change="leftTbl?.getList({keyword: keyword.value}, true)" />
+          <el-button type="primary" @click="leftTbl?.getList({keyword: keyword}, true)">查询</el-button>
         </div>
         <div class="flex-1 min-h-0 overflow-auto">
           <ShowTable
@@ -38,7 +38,7 @@
         <div class="mt-3">
           <div class="text-[#666] mb-2">快捷公式</div>
           <div class="flex gap-2 flex-wrap">
-            <el-button v-for="q in quickList" :key="q.label" @click="applyQuick(q.expr)">{{ q.label }}</el-button>
+            <el-button v-for="q in quickList" :key="q.id" @click="applyQuick(q.id)">{{ q.name }}</el-button>
           </div>
         </div>
         <div class="mt-auto pt-3 text-right">
@@ -50,11 +50,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, nextTick } from 'vue'
+import { ref, reactive, computed, nextTick,onMounted } from 'vue'
 import ShowTable from '@/components/showTable/index.vue'
 import CustomForm from '@/components/CustomForm/index.vue'
 import { ElMessage } from 'element-plus'
-import { xmsz_getTableList } from '@/api/server/xtsz/jyjcsjsz/jyjcsjsz'
+import { xmsz_getTableList,getFixedDictData } from '@/api/server/xtsz/jyjcsjsz/jyjcsjsz'
 
 const emits = defineEmits(['save'])
 
@@ -72,14 +72,11 @@ const formConfig = computed(() => [
 
 const leftColumns = [
   { prop: 'code', label: '项目编码', width: 120 },
-  { prop: 'abbr', label: '快捷码', width: 120 },
-  { prop: 'name', label: '项目名称', minWidth: 160, showOverflowTooltip: true },
+  { prop: 'quickCode', label: '快捷码', width: 120,attrs: {valueKey: 'id',labelKey: 'name'}},
+  { prop: 'tname', label: '项目名称', minWidth: 160, showOverflowTooltip: true },
 ]
 
-const quickList = [
-  { label: '罗马公式-绝经前', expr: '(EXP(2.38*ln([52301])+0.0626*ln([52800])-12)*100/(1+EXP(2.38*ln([52301])+0.0626*ln([52800])-12)))' },
-  { label: '罗马公式-绝经后', expr: '(EXP(2.38*ln([52301])+0.0626*ln([52800])-12))' },
-]
+const quickList = ref([])
 
 const leftApi = async (params) => {
   const pageNum = params?.currentPage || 1
@@ -111,18 +108,14 @@ const insertAtCaret = (text) => {
   })
 }
 
-const onRowClick = (row) => {
-  if (!row?.code) return
-  insertAtCaret(`[${row.code}]`)
-}
+
 
 const applyQuick = (expr) => {
   form.calcExpr = expr
-  // 清除列表勾选/高亮
-  leftTbl.value?.clearSelection?.()
 }
 
 const handleConfirm = () => {
+    console.log('123',form.calcExpr)
   emits('save', form.calcExpr)
   ElMessage.success('已填入计算公式')
   visible.value = false
@@ -130,11 +123,21 @@ const handleConfirm = () => {
 
 const open = (initialExpr = '') => {
   form.calcExpr = initialExpr || ''
+  keyword.value = ''
   visible.value = true
-  nextTick(() => leftTbl.value?.getList({}, true))
+  nextTick(() => leftTbl.value?.getList({keyword: keyword.value}, true))
 }
 const onClose = () => { visible.value = false }
 
+const getDictData = async () => {
+  const res = await getFixedDictData(['RomaFormulaEnum'])
+  quickList.value = res.data.RomaFormulaEnum
+}
+
+onMounted(() => {
+  leftTbl.value?.getList({keyword: keyword.value}, true)
+  getDictData()
+})
 defineExpose({ open })
 </script>
 

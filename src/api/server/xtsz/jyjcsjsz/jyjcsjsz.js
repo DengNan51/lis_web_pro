@@ -1,8 +1,16 @@
 /*
  * @Author: yxw 1145917248@qq.com
+ * @Date: 2025-11-26 10:58:39
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2025-11-26 17:51:31
+ * @FilePath: \lis_web\src\api\server\xtsz\jyjcsjsz\jyjcsjsz.js
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+ */
+/*
+ * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-14 14:46:10
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-26 10:14:37
+ * @LastEditTime: 2025-11-26 14:58:22
  * @FilePath: \lis_web\src\api\server\xtsz\jyjcsjsz\jyjcsjsz.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -284,6 +292,185 @@ export const xmsz_zhxm_getTableList = (data) => {
     data: data
   });
 };
+
+// 项目设置-小组仪器分配-分配小组
+// 新增
+export const xmsz_fpxz_save = (data) => {
+  return http.request("post", "/pubItemRelGroup/save", {
+    data: data
+  });
+};
+//删除
+export const xmsz_fpxz_del = (data) => {
+  return http.request("post", "/pubItemRelGroup/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const xmsz_fpxz_changeStatus = (data) => {
+  return http.request("post", "/pubItemRelGroup/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const xmsz_fpxz_getTableList = (data) => {
+  return http.request("post", "/pubItemRelGroup/query/page", {
+    data: data
+  });
+};
+//// 项目设置-小组仪器分配-分配仪器
+// 新增
+export const xmsz_fpyq_save = (data) => {
+  return http.request("post", "/pubItemRelInstrument/save", {
+    data: data
+  });
+};
+//删除
+export const xmsz_fpyq_del = (data) => {
+  return http.request("post", "/pubItemRelInstrument/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const xmsz_fpyq_changeStatus = (data) => {
+  return http.request("post", "/pubItemRelInstrument/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const xmsz_fpyq_getTableList = (data) => {
+  return http.request("post", "/pubItemRelInstrument/query/page", {
+    data: data
+  });
+};
+//项目设置-TAT超时警告
+//新增
+export const xmsz_tatcsjg_save = (data) => {
+  return http.request("post", "/pubItemTat/save", {
+    data: data
+  });
+};
+//删除
+export const xmsz_tatcsjg_del = (data) => {
+  return http.request("post", "/pubItemTat/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const xmsz_tatcsjg_changeStatus = (data) => {
+  return http.request("post", "/pubItemTat/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const xmsz_tatcsjg_getTableList = (data) => {
+  return http.request("post", "/pubItemTat/query/page", {
+    data: data
+  });
+};
+//项目设置-TAT超时警告-超时类型配置
+//新增
+export const xmsz_tatcsjg_config_save = (data) => {
+  return http.request("post", "/pubItemTatConfig/save", {
+    data: data
+  });
+};
+//删除
+export const xmsz_tatcsjg_config_del = (data) => {
+  return http.request("post", "/pubItemTatConfig/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const xmsz_tatcsjg_config_changeStatus = (data) => {
+  return http.request("post", "/pubItemTatConfig/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const xmsz_tatcsjg_config_getTableList = (data) => {
+  return http.request("post", "/pubItemTatConfig/query/page", {
+    data: data
+  });
+};
+
+//项目设置-项目短语
+//新增
+export const xmsz_xmdy_save = (data) => {
+  return http.request("post", "/pubItemPhrase/save", {
+    data: data
+  });
+};
+//删除
+export const xmsz_xmdy_del = (data) => {
+  return http.request("post", "/pubItemPhrase/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const xmsz_xmdy_changeStatus = (data) => {
+  return http.request("post", "/pubItemPhrase/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const xmsz_xmdy_getTableList = (data) => {
+  return http.request("post", "/pubItemPhrase/query/page", {
+    data: data
+  });
+};
+
+//仪器设置
+//新增
+export const yqsz_save = (data) => {
+  return http.request("post", "/pubInstrument/save", {
+    data: data
+  });
+};
+//删除
+export const yqsz_del = (data) => {
+  return http.request("post", "/pubInstrument/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const yqsz_changeStatus = (data) => {
+  return http.request("post", "/pubInstrument/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const yqsz_getTableList = (data) => {
+  return http.request("post", "/pubInstrument/query/page", {
+    data: data
+  });
+};
+//仪器设置-仪器项目
+//新增
+export const yqsz_yqxm_save = (data) => {
+  return http.request("post", "/pubInstrumentRelItem/save", {
+    data: data
+  });
+};
+//删除
+export const yqsz_yqxm_del = (data) => {
+  return http.request("post", "/pubInstrumentRelItem/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const yqsz_yqxm_changeStatus = (data) => {
+  return http.request("post", "/pubInstrumentRelItem/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const yqsz_yqxm_getTableList = (data) => {
+  return http.request("post", "/pubInstrumentRelItem/query/page", {
+    data: data
+  });
+};
+
 
 
 

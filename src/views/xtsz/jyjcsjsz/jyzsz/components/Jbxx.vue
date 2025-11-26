@@ -44,7 +44,7 @@ const emptyForm = {
   deliveryUnit: "",
   principal: "",
   remark: "",
-  tstatus: 1
+  status: 1
 };
 const form = reactive({ ...emptyForm });
 
@@ -71,8 +71,8 @@ const formConfig = computed(() => [
   { type: "select", label: "专业功能类型", span: 12, prop: "spcialtyType", options: spcialtyTypeOptions, rules: [{ required: true, message: "请选择", trigger: "change" }] },
   { type: "switch", label: "外送组", span: 12, prop: "deliveryFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "select", label: "专业功能界面", span: 12, prop: "graphicType", options: graphicTypeOptions, rules: [{ required: true, message: "请选择", trigger: "change" }] },
-  { type: "switch", label: "启用", span: 12, prop: "tstatus", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "select", label: "外送单位", span: 12, prop: "deliveryUnit", options: deliveryUnitOptions, attrs: { placeholder: "请选择" }, rules: [{ required: form.tstatus === 1, message: "请选择", trigger: "change" }] },
+  { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
+  { type: "select", label: "外送单位", span: 12, prop: "deliveryUnit", options: deliveryUnitOptions, attrs: { placeholder: "请选择" }, rules: [{ required: form.status === 1, message: "请选择", trigger: "change" }] },
   { type: "input", label: "小组描述", span: 12, prop: "remark" },
   { type: "input", label: "负责人", span: 12, prop: "principal" }
 ]);

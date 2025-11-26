@@ -54,7 +54,7 @@ export const useTable = (getListApi, paginationIsShow,pageOrgin) => {
       }
     } catch (error) {
       console.error(error);
-      ElMessage.error('查询接口报错！')
+      // ElMessage.error('查询接口报错！')
     }
   }
   // 分页器

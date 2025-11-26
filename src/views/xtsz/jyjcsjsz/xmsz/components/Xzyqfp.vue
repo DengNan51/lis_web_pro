@@ -15,7 +15,7 @@
         :is-show-selection="true"
         :pagination-is-show="true"
         :get-list-api="groupApi"
-        @handleSelectionChange="rows => (selGroups = rows || [])"
+        @handleSelectionChange="rows => (selGroups.value = rows || [])"
       />
     </div>
 
@@ -34,7 +34,7 @@
         :is-show-selection="true"
         :pagination-is-show="true"
         :get-list-api="deviceApi"
-        @handleSelectionChange="rows => (selDevices = rows || [])"
+        @handleSelectionChange="rows => (selDevices.value = rows || [])"
       />
     </div>
 
@@ -44,12 +44,12 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref,watch } from 'vue'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import ShowTable from '@/components/showTable/index.vue'
 import Dialog_add_xzyqfp_xz from './Dialog_add_xzyqfp_xz.vue'
 import Dialog_add_xzyqfp_yq from './Dialog_add_xzyqfp_yq.vue'
-
+import { xmsz_fpxz_getTableList, xmsz_fpxz_del, xmsz_fpyq_getTableList, xmsz_fpyq_del } from '@/api/server/xtsz/jyjcsjsz/jyjcsjsz'
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) },
@@ -66,43 +66,31 @@ let selDevices = ref([])
 const groupColumns = [
   { type: 'index', label: '序号', width: 70 },
   { prop: 'groupName', label: '小组名称', minWidth: 160 },
-  { prop: 'isDefaultDesc', label: '是否缺省', width: 120 },
+  { prop: 'defaultFlag', label: '是否缺省', width: 120 },
   { prop: 'defaultValue', label: '缺省值', width: 120 },
-  { prop: 'assignTime', label: '分配时间', minWidth: 160 },
 ]
 
 const deviceColumns = [
   { type: 'index', label: '序号', width: 70 },
-  { prop: 'deviceName', label: '仪器名称', minWidth: 160 },
-  { prop: 'channel', label: '通道号', minWidth: 120 },
-  { prop: 'workGroup', label: '工作小组', minWidth: 120 },
-  { prop: 'assignTime', label: '分配时间', minWidth: 160 },
+  { prop: 'instrumentName', label: '仪器名称', minWidth: 160 },
+  { prop: 'instrumentChannel', label: '通道号', minWidth: 120 },
 ]
 
-// Mock 数据
-const GROUPS = Array.from({ length: 8 }).map((_, i) => ({
-  id: i + 1,
-  groupName: ['化学发光','生化','免疫'][i % 3],
-  isDefault: i % 2 === 0,
-  isDefaultDesc: i % 2 === 0 ? '是' : '否',
-  defaultValue: i % 2 === 0 ? '默认值' : '',
-  assignTime: '2025-11-19 10:00:00',
-}))
-const DEVICES = Array.from({ length: 8 }).map((_, i) => ({
-  id: i + 1,
-  deviceName: ['罗氏cobas','迈瑞BS'][i % 2],
-  channel: i % 2 === 0 ? '白细胞' : 'Hb',
-  workGroup: ['WBC','BIO'][i % 2],
-  assignTime: '2025-11-19 10:00:00',
-}))
-
 const groupApi = async (params) => {
-  const start = ((params?.currentPage || 1) - 1) * (params?.pageSize || 10)
-  return { code: 200, data: { records: GROUPS.slice(start, start + (params?.pageSize || 10)), total: GROUPS.length } }
+  const pageNum = params?.currentPage || 1
+  const pageSize = params?.pageSize || 10
+  const itemId = props.selectedId
+  const keyword = ''
+  const res = await xmsz_fpxz_getTableList({ pageNum, pageSize, keyword, itemId })
+  return res
 }
 const deviceApi = async (params) => {
-  const start = ((params?.currentPage || 1) - 1) * (params?.pageSize || 10)
-  return { code: 200, data: { records: DEVICES.slice(start, start + (params?.pageSize || 10)), total: DEVICES.length } }
+  const pageNum = params?.currentPage || 1
+  const pageSize = params?.pageSize || 10
+  const itemId = props.selectedId
+  const keyword = ''
+  const res = await xmsz_fpyq_getTableList({ pageNum, pageSize, keyword, itemId })
+  return res
 }
 
 const refreshGroups = (reset=false) => groupTbl.value?.getList({}, reset)
@@ -112,24 +100,35 @@ const cancelGroup = async () => {
   if (!selGroups.value.length) return
   try {
     await ElMessageBox.confirm(`确定取消分配选中的 ${selGroups.value.length} 个小组？`, '二次确认', { type: 'warning' })
-    // TODO: 调用删除接口
-    ElMessage.success('已取消分配（Mock）')
-    refreshGroups(true)
+    const ids = selGroups.value.map(r => r.id)
+    const res = await xmsz_fpxz_del({ ids })
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success('已取消分配')
+      refreshGroups(true)
+    }
   } catch (e) {}
 }
 const cancelDevice = async () => {
   if (!selDevices.value.length) return
   try {
     await ElMessageBox.confirm(`确定取消分配选中的 ${selDevices.value.length} 台仪器？`, '二次确认', { type: 'warning' })
-    // TODO: 调用删除接口
-    ElMessage.success('已取消分配（Mock）')
-    refreshDevices(true)
+    const ids = selDevices.value.map(r => r.id)
+    const res = await xmsz_fpyq_del({ ids })
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success('已取消分配')
+      refreshDevices(true)
+    }
   } catch (e) {}
 }
 
 const openGroupDialog = () => dlgGroup.value?.open({ itemId: props.selectedId })
 const openDeviceDialog = () => dlgDevice.value?.open({ itemId: props.selectedId })
 
+watch(() => props.selectedId, () => {
+  if (!props.selectedId) return
+  refreshGroups()
+  refreshDevices()
+})
 </script>
 
 <style scoped></style>

@@ -40,7 +40,7 @@
 import { ref, reactive, nextTick, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-
+import {yqsz_yqxm_save,yqsz_yqxm_del,yqsz_yqxm_getTableList,xmsz_getTableList} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 const props = defineProps({
   groupId: { type: [String, Number], default: null },
   groupName: { type: String, default: "" }
