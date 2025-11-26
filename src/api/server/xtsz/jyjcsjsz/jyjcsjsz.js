@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-14 14:46:10
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-25 16:09:39
+ * @LastEditTime: 2025-11-26 10:14:37
  * @FilePath: \lis_web\src\api\server\xtsz\jyjcsjsz\jyjcsjsz.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -98,31 +98,7 @@ export const cyzgl_getTableList = (data) => {
   });
 };
 
-//检验项目
-//新增
-export const jyxm_save = (data) => {
-  return http.request("post", "/pubItem/save", {
-    data: data
-  });
-};
-//删除
-export const jyxm_del = (data) => {
-  return http.request("post", "/pubItem/remove/ids", {
-    data: data
-  });
-};
-//修改状态
-export const jyxm_changeStatus = (data) => {
-  return http.request("post", "/pubItem/update/status", {
-    data: data
-  });
-};
-//分页查询
-export const jyxm_getTableList = (data) => {
-  return http.request("post", "/pubItem/query/page", {
-    data: data
-  });
-};
+
 
 //专业类型维护----------------
 //分页查询
@@ -232,7 +208,82 @@ export const jyzdy_getTableList = (data) => {
   });
 };
 
+// 项目设置
+// 新增
+export const xmsz_save = (data) => {
+  return http.request("post", "/pubItem/save", {
+    data: data
+  });
+};
+// 删除
+export const xmsz_del = (data) => {
+  return http.request("post", "/pubItem/remove/ids", {
+    data: data
+  });
+};
+// 修改状态
+export const xmsz_changeStatus = (data) => {
+  return http.request("post", "/pubItem/update/status", {
+    data: data
+  });
+};
+// 分页查询
+export const xmsz_getTableList = (data) => {
+  return http.request("post", "/pubItem/query/page", {
+    data: data
+  });
+};
 
+//项目设置-项目参考值维护
+//新增
+export const xmsz_xmckzwh_save = (data) => {
+  return http.request("post", "/pubItemReference/save", {
+    data: data
+  });
+};
+//删除
+export const xmsz_xmckzwh_del = (data) => {
+  return http.request("post", "/pubItemReference/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const xmsz_xmckzwh_changeStatus = (data) => {
+  return http.request("post", "/pubItemReference/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const xmsz_xmckzwh_getTableList = (data) => {
+  return http.request("post", "/pubItemReference/query/page", {
+    data: data
+  });
+};
+//项目设置-组合项目
+//新增
+export const xmsz_zhxm_save = (data) => {
+  return http.request("post", "/pubItemRelComb/save", {
+    data: data
+  });
+};
+//删除
+export const xmsz_zhxm_del = (data) => {
+  return http.request("post", "/pubItemRelComb/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const xmsz_zhxm_changeStatus = (data) => {
+  return http.request("post", "/pubItemRelComb/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const xmsz_zhxm_getTableList = (data) => {
+  return http.request("post", "/pubItemRelComb/query/page", {
+    data: data
+  });
+};
 
 
 

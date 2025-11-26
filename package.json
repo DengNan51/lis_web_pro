@@ -8,6 +8,7 @@
     "build": "run-p \"build-only {@}\" --",
     "build:online": "rimraf dist && vite build --mode online",
     "build:internaltest": "rimraf dist && vite build --mode internaltest",
+    "build:qa": "rimraf dist && vite build --mode qa",
     "preview": "vite preview",
     "build-only": "vite build",
     "type-check": "vue-tsc --build --force"

@@ -31,7 +31,11 @@
           </div>
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick" />
+          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
+            <template #tstatus="{ row }">
+              <el-tag :type="row.tstatus === 1 ? 'success' : 'danger'" size="small">{{ row.tstatus === 1 ? '启用' : '停用' }}</el-tag>
+            </template>
+          </ShowTable>
         </div>
       </div>
 
@@ -65,7 +69,7 @@ import { ref, reactive, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-
+import { xmsz_del, xmsz_changeStatus, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 // 右侧组件
 import Jbxx from "./components/Jbxx.vue";
 import Xmckzwh from "./components/Xmckzwh.vue";
@@ -92,54 +96,36 @@ const isAdding = ref(false);
 const activeTab = ref("Jbxx");
 const rightComp = ref();
 
-// mock
-const USE_MOCK = true;
+// 选项（占位，可对接字典）
 const majorOptions = [
-  { label: "生化", value: "SH" },
-  { label: "免疫", value: "MY" },
-  { label: "检验", value: "JY" }
+  { label: "全部", value: "" },
+  { label: "生化", value: 1 },
+  { label: "免疫", value: 2 }
 ];
-const MOCK_DATA = Array.from({ length: 36 }).map((_, i) => ({
-  id: i + 1,
-  code: `XM${String(i + 1).padStart(4, "0")}`,
-  name: `项目${i + 1}`,
-  enName: ["WBC", "RBC", "HGB", "PLT", "ALT", "AST"][i % 6] || `EN${i + 1}`,
-  abbr: ["WBC", "RBC", "HGB", "PLT", "ALT", "AST"][i % 6] || `AB${i + 1}`,
-  unit: i % 2 === 0 ? "/uL" : "mg/dL",
-  resultFormat: i % 2 === 0 ? "数字" : "字符",
-  precision: (i % 3) + 1,
-  enabled: i % 2 === 0,
-  major: i % 2 === 0 ? "SH" : "MY"
-}));
 
 const columns = [
   { prop: "code", label: "项目编码", width: 120 },
-  { prop: "name", label: "项目名称", minWidth: 140, showOverflowTooltip: true },
+  { prop: "tname", label: "项目名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "enName", label: "英文名称", minWidth: 120, showOverflowTooltip: true },
-  { prop: "abbr", label: "快捷码", width: 100 },
+  { prop: "quickCode", label: "快捷码", width: 100 },
   { prop: "unit", label: "单位", width: 100 },
-  { prop: "resultFormat", label: "结果格式", width: 110 },
-  { prop: "precision", label: "精确度", width: 100 }
+  { prop: "formatName", label: "结果格式", width: 110 },
+  { prop: "itemPrecision", label: "精确度", width: 100 },
+  { prop: "tstatus", label: "状态", width: 90 }
 ];
 
 const getListApi = async (params) => {
-  const keyword = (params?.keyword || query.keyword || "").toLowerCase();
-  const major = params?.major ?? query.major;
-  const scope = params?.scope ?? query.scope;
-  if (USE_MOCK) {
-    let filtered = MOCK_DATA.filter((r) => !keyword || r.name.toLowerCase().includes(keyword) || r.code.toLowerCase().includes(keyword) || String(r.enName).toLowerCase().includes(keyword) || String(r.abbr).toLowerCase().includes(keyword));
-    if (major) filtered = filtered.filter((r) => r.major === major);
-    if (scope === "enabled") filtered = filtered.filter((r) => r.enabled);
-    if (scope === "disabled") filtered = filtered.filter((r) => !r.enabled);
-    const start = ((params?.currentPage || 1) - 1) * (params?.pageSize || 20);
-    const records = filtered.slice(start, start + (params?.pageSize || 20));
-    return { code: 200, data: { records, total: filtered.length } };
-  }
-  return { code: 200, data: { records: [], total: 0 } };
+  const pageNum = params?.currentPage || 1
+  const pageSize = params?.pageSize || 20
+  const keyword = params?.keyword ?? query.keyword
+  const type = query.major || undefined
+  const sampleGroupType = undefined
+  const res = await xmsz_getTableList({ pageNum, pageSize, keyword, type, sampleGroupType })
+  return res
 };
 
 const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword, major: query.major, scope: query.scope }, reset);
+  tableRef.value?.getList({ keyword: query.keyword }, reset);
 };
 
 const resetQuery = () => {
@@ -168,18 +154,25 @@ const handleDeleteCurrent = async () => {
   if (!selectedRow.value || !selectedRow.value.id) return;
   try {
     await ElMessageBox.confirm("确认删除当前项目？", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
-    ElMessage.success("删除成功（Mock）");
-    refreshTable(true);
-    selectedRow.value = null;
-    handleAdd();
+    const res = await xmsz_del({ ids: [selectedRow.value.id] })
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("删除成功");
+      refreshTable(true);
+      selectedRow.value = null;
+      handleAdd();
+    }
   } catch (e) {}
 };
 
 const handleEnable = async (enabled) => {
   if (!selectedRow.value || !selectedRow.value.id) return;
-  selectedRow.value.enabled = enabled;
-  ElMessage.success("状态已更新（Mock）");
-  refreshTable();
+  const status = enabled ? 1 : 0
+  const res = await xmsz_changeStatus({ ids: [selectedRow.value.id], status })
+  if (res?.code === 0 || res?.code === 200) {
+    selectedRow.value.tstatus = status
+    ElMessage.success("状态已更新");
+    refreshTable();
+  }
 };
 
 onMounted(() => refreshTable(true));
