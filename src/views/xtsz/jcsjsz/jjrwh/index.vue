@@ -4,26 +4,31 @@
     <div class="flex flex-1 overflow-hidden px-[16px] pb-[8px]">
       <!-- v-model 绑定当前显示月份中的某一天（Date 对象） -->
       <el-calendar v-model="state.current" class="flex flex-col flex-1 el_calendar">
-        <!-- 自定义头部：年份/月份下拉 + 上个月/今天/下个月 -->
-        <template #header="{date}">
-          <div class="flex items-center justify-end w-full py-[8px]">
-            <div class="flex items-center gap-[8px] mr-[20px]">
-              <!-- 年份切换：点击切换年份（保持当前选中天的“日期号”） -->
-              <el-select v-model="ui.year" class="w-[120px]" @change="onChangeYear">
-                <el-option v-for="y in yearOptions" :key="y" :label="`${y} 年`" :value="y" />
-              </el-select>
-              <!-- 月份切换：点击切换月份（保持当前选中天的“日期号”） -->
-              <el-select v-model="ui.month" class="w-[100px]" @change="onChangeMonth">
-                <el-option v-for="m in 12" :key="m" :label="`${m} 月`" :value="m" />
-              </el-select>
+        <!-- 自定义头部：左侧月份 + 前后箭头，右侧分段切换（上个月/今天/下个月） -->
+        <template #header="{ date }">
+          <div class="flex flex-col flex-1">
+            <div class="calendar-toolbar flex items-center justify-start mb-[18px]">
+              <!-- 左右箭头切换 -->
+              <div class="cal-left flex items-center mr-6">
+                <el-button circle plain class="nav-btn" @click="onArrowPrev">
+                  <el-icon><ArrowLeft /></el-icon>
+                </el-button>
+                <div class="cal-title mx-3 text-sm font-semibold">{{ ui.year }}年{{ ui.month }}月</div>
+                <el-button circle plain class="nav-btn" @click="onArrowNext">
+                  <el-icon><ArrowRight /></el-icon>
+                </el-button>
+              </div>
+              <!-- tab切换 -->
+              <div class="cal-seg">
+                <button :class="['seg-item', seg.active === 'prev' && 'active']" @click="onSeg('prev')">上个月</button>
+                <button :class="['seg-item', seg.active === 'today' && 'active']" @click="onSeg('today')">今天</button>
+                <button :class="['seg-item', seg.active === 'next' && 'active']" @click="onSeg('next')">下个月</button>
+              </div>
             </div>
-            <div class="flex items-center gap-[8px]">
-              <!-- 上个月：切换到“选中天”的上个月（若无该天，落到当月最后一天） -->
-              <el-button plain @click="goPrevMonth">上个月</el-button>
-              <!-- 今天：切回今天（并作为选中天） -->
-              <el-button plain @click="goToday">今天</el-button>
-              <!-- 下个月：切换到“选中天”的下个月（若无该天，落到当月最后一天） -->
-              <el-button plain @click="goNextMonth">下个月</el-button>
+            <div class="flex justify-between items-center">
+              <div class="week_style flex-1" v-for="(item, index) in weeOptions" :key="index">
+                {{ item }}
+              </div>
             </div>
           </div>
         </template>
@@ -37,12 +42,15 @@
             <!-- 右上角：休假状态为休假时显示“休” -->
             <span v-if="getMeta(data.day).isOff === true" class="badge right">休</span>
 
-            <!-- 日期：放在上方（MM-DD） -->
-            <div class="date-text">{{ formatMd(data.date) }}</div>
-            <!-- 设置节日：放在下方，今天为红色，其它天为蓝色 -->
-            <div class="set-link" :class="isToday(data.date) ? 'today' : 'normal'" @click.stop="openSetting(data)">
-              设置节日
-            </div>
+            <!-- 日期：放在上方（DD），非当月置灰 -->
+            <div class="date-text" :class="data.type !== 'current-month' ? 'out' : ''">{{ formatMd(data.date) }}</div>
+            <!-- 设置节日：仅当月显示；今天为红色，其它天为蓝色 -->
+            <div
+              v-if="data.type === 'current-month'"
+              class="set-link"
+              :class="isToday(data.date) ? 'today' : 'normal'"
+              @click.stop="openSetting(data)"
+            >设置节日</div>
           </div>
         </template>
       </el-calendar>
@@ -81,128 +89,152 @@
 // - 日期格子：上方显示 MM-DD，下方显示“设置节日”（今天是红色，其它为蓝色）。
 // - 设置弹窗：可设置休假状态和节假日类型，保存后在左上角显示类型，右上角为“休”。
 
-import { reactive } from 'vue'
-import { dayjs, ElMessage } from 'element-plus'
-
+import { reactive } from "vue";
+import { dayjs, ElMessage } from "element-plus";
+import { ArrowLeft, ArrowRight } from "@element-plus/icons-vue";
+const weeOptions = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 // 年份候选（向前后各 7 年）
-const yearOptions = Array.from({ length: 15 }).map((_, i) => dayjs().year() - 7 + i)
+const yearOptions = Array.from({ length: 15 }).map((_, i) => dayjs().year() - 7 + i);
 
 // 日历当前日期与选中天（选中天用于“按选中天的日期号”跨月跳转）
 const state = reactive({
   current: new Date(), // el-calendar 当前显示月份中的某一天
-  selectedKey: dayjs().format('YYYY-MM-DD') // 选中天（YYYY-MM-DD）
-})
+  selectedKey: dayjs().format("YYYY-MM-DD") // 选中天（YYYY-MM-DD）
+});
 
 // 头部下拉与 current 同步的 年/月
 const ui = reactive({
   year: dayjs(state.current).year(),
   month: dayjs(state.current).month() + 1
-})
+});
+
+// 右侧分段切换当前激活项（prev/today/next）
+const seg = reactive({ active: "" });
 
 // 每天的节日设置：{ [yyyy-MM-dd]: { isOff: boolean|null, holidayType: string } }
-const metaMap = reactive({})
+const metaMap = reactive({});
 
-const holidayTypeOptions = ['元旦', '春节', '清明节', '劳动节', '端午节', '中秋节', '国庆节']
+const holidayTypeOptions = ["元旦", "春节", "清明节", "劳动节", "端午节", "中秋节", "国庆节"];
 
 // 弹窗与表单
-const dialog = reactive({ visible: false })
-const form = reactive({ key: '', isOff: true, holidayType: '' })
+const dialog = reactive({ visible: false });
+const form = reactive({ key: "", isOff: true, holidayType: "" });
 
 // 工具方法
-const isToday = (d) => dayjs(d).isSame(dayjs(), 'day')
-const formatMd = (d) => dayjs(d).format('MM-DD')
-const getMeta = (key) => metaMap[key] || { isOff: null, holidayType: '' }
+const isToday = (d) => dayjs(d).isSame(dayjs(), "day");
+const formatMd = (d) => dayjs(d).format("DD");
+const getMeta = (key) => metaMap[key] || { isOff: null, holidayType: "" };
 
 // 将 v-model current 同步到 ui.year/ui.month
 const syncUiFromCurrent = () => {
-  const d = dayjs(state.current)
-  ui.year = d.year()
-  ui.month = d.month() + 1
-}
+  const d = dayjs(state.current);
+  ui.year = d.year();
+  ui.month = d.month() + 1;
+};
 
 // 选择日期（仅更新选中天，不打开弹窗）
 const setSelected = (data) => {
-  state.selectedKey = data.day
-}
+  state.selectedKey = data.day;
+};
 
 // 打开设置弹窗
 const openSetting = (data) => {
-  setSelected(data)
-  const meta = getMeta(data.day)
-  form.key = data.day
-  form.isOff = meta.isOff === null ? false : meta.isOff
-  form.holidayType = meta.holidayType || ''
-  dialog.visible = true
-}
+  setSelected(data);
+  const meta = getMeta(data.day);
+  form.key = data.day;
+  form.isOff = meta.isOff === null ? false : meta.isOff;
+  form.holidayType = meta.holidayType || "";
+  dialog.visible = true;
+};
 
 // 保存设置
 const saveSetting = () => {
-  if (!form.key) return
-  metaMap[form.key] = { isOff: form.isOff, holidayType: form.holidayType }
-  ElMessage.success('已保存')
-  dialog.visible = false
-}
+  if (!form.key) return;
+  metaMap[form.key] = { isOff: form.isOff, holidayType: form.holidayType };
+  ElMessage.success("已保存");
+  dialog.visible = false;
+};
 
 // 清空设置
 const clearSetting = () => {
-  if (!form.key) return
-  delete metaMap[form.key]
-  ElMessage.success('已清空设置')
-  dialog.visible = false
-}
+  if (!form.key) return;
+  delete metaMap[form.key];
+  ElMessage.success("已清空设置");
+  dialog.visible = false;
+};
 
 // 年份切换：保持“选中天”的日期号
 const onChangeYear = (y) => {
-  const sel = dayjs(state.selectedKey)
-  const last = dayjs(`${y}-01-01`).month(ui.month - 1).daysInMonth()
-  const safe = Math.min(sel.date(), last)
-  const next = dayjs(`${y}-${String(ui.month).padStart(2, '0')}-${String(safe).padStart(2, '0')}`)
-  state.current = next.toDate()
-  state.selectedKey = next.format('YYYY-MM-DD')
-}
+  const sel = dayjs(state.selectedKey);
+  const last = dayjs(`${y}-01-01`)
+    .month(ui.month - 1)
+    .daysInMonth();
+  const safe = Math.min(sel.date(), last);
+  const next = dayjs(`${y}-${String(ui.month).padStart(2, "0")}-${String(safe).padStart(2, "0")}`);
+  state.current = next.toDate();
+  state.selectedKey = next.format("YYYY-MM-DD");
+};
 
 // 月份切换：保持“选中天”的日期号
 const onChangeMonth = (m) => {
-  const sel = dayjs(state.selectedKey)
-  const base = sel.year(ui.year).month(m - 1)
-  const last = base.daysInMonth()
-  const safe = Math.min(sel.date(), last)
-  const next = base.date(safe)
-  state.current = next.toDate()
-  state.selectedKey = next.format('YYYY-MM-DD')
-}
+  const sel = dayjs(state.selectedKey);
+  const base = sel.year(ui.year).month(m - 1);
+  const last = base.daysInMonth();
+  const safe = Math.min(sel.date(), last);
+  const next = base.date(safe);
+  state.current = next.toDate();
+  state.selectedKey = next.format("YYYY-MM-DD");
+};
 
 // 上个月：按“选中天”的日期号跳转
 const goPrevMonth = () => {
-  const sel = dayjs(state.selectedKey).startOf('day')
-  const base = sel.startOf('month').subtract(1, 'month')
-  const last = base.daysInMonth()
-  const safe = Math.min(sel.date(), last)
-  const next = base.date(safe)
-  state.current = next.toDate()
-  state.selectedKey = next.format('YYYY-MM-DD')
-  syncUiFromCurrent()
-}
+  const sel = dayjs(state.selectedKey).startOf("day");
+  const base = sel.startOf("month").subtract(1, "month");
+  const last = base.daysInMonth();
+  const safe = Math.min(sel.date(), last);
+  const next = base.date(safe);
+  state.current = next.toDate();
+  state.selectedKey = next.format("YYYY-MM-DD");
+  syncUiFromCurrent();
+};
 
 // 今天
 const goToday = () => {
-  const now = dayjs()
-  state.current = now.toDate()
-  state.selectedKey = now.format('YYYY-MM-DD')
-  syncUiFromCurrent()
-}
+  const now = dayjs();
+  state.current = now.toDate();
+  state.selectedKey = now.format("YYYY-MM-DD");
+  syncUiFromCurrent();
+};
 
 // 下个月：按“选中天”的日期号跳转
 const goNextMonth = () => {
-  const sel = dayjs(state.selectedKey).startOf('day')
-  const base = sel.startOf('month').add(1, 'month')
-  const last = base.daysInMonth()
-  const safe = Math.min(sel.date(), last)
-  const next = base.date(safe)
-  state.current = next.toDate()
-  state.selectedKey = next.format('YYYY-MM-DD')
-  syncUiFromCurrent()
-}
+  const sel = dayjs(state.selectedKey).startOf("day");
+  const base = sel.startOf("month").add(1, "month");
+  const last = base.daysInMonth();
+  const safe = Math.min(sel.date(), last);
+  const next = base.date(safe);
+  state.current = next.toDate();
+  state.selectedKey = next.format("YYYY-MM-DD");
+  syncUiFromCurrent();
+};
+
+// header 左侧箭头
+const onArrowPrev = () => {
+  seg.active = "prev";
+  goPrevMonth();
+};
+const onArrowNext = () => {
+  seg.active = "next";
+  goNextMonth();
+};
+
+// 右侧分段按钮
+const onSeg = (key) => {
+  seg.active = key;
+  if (key === "prev") return goPrevMonth();
+  if (key === "today") return goToday();
+  if (key === "next") return goNextMonth();
+};
 </script>
 
 <style scoped>
@@ -221,12 +253,19 @@ const goNextMonth = () => {
   font-weight: 600;
   color: #1f2937;
 }
+.date-text.out {
+  color: #9ca3af;
+}
 .set-link {
   font-size: 12px;
   cursor: pointer;
 }
-.set-link.normal { color: #3b82f6; }
-.set-link.today { color: #e11d48; }
+.set-link.normal {
+  color: #3b82f6;
+}
+.set-link.today {
+  color: #e11d48;
+}
 
 /* 左上角 节假日类型、右上角“休” */
 .badge {
@@ -239,26 +278,129 @@ const goNextMonth = () => {
   border-radius: 9px;
   color: #fff;
 }
-.badge.left { left: 8px; background: #60a5fa; }
+.badge.left {
+  left: 8px;
+  background: #60a5fa;
+}
 .badge.right {
-  right: 0; top: 0;
+  right: 0;
+  top: 0;
   background: #22c55e;
   border-bottom-left-radius: 0;
   padding: 0 6px;
 }
 
-.section { padding: 8px 4px 16px; }
-.section + .section { border-top: 1px solid #f2f3f5; padding-top: 16px; }
-.section-title { font-size: 14px; color: #333; margin-bottom: 10px; }
+.section {
+  padding: 8px 4px 16px;
+}
+.section + .section {
+  border-top: 1px solid #f2f3f5;
+  padding-top: 16px;
+}
+.section-title {
+  font-size: 14px;
+  color: #333;
+  margin-bottom: 10px;
+}
+:deep(.el-calendar .el-calendar__header) {
+  padding: 12px 12px 4px;
+  margin-bottom: 18px;
+  margin-top: 10px;
+}
 :deep(.el-calendar .el-calendar__body) {
+  padding: 4px 12px 12px;
   display: flex;
   flex: 1;
 }
-:deep(.el-calendar-table){
-  height: 100%;
-  
+:deep(.el-calendar__header),
+:deep(.el-calendar__body) {
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 10px 0 rgba(53, 98, 236, 0.12);
 }
-:deep(.el-calendar-day){
+
+:deep(.el-calendar-table) {
   height: 100%;
+}
+:deep(.el-calendar__header),
+:deep(.el-calendar-table),
+:deep(.el-calendar-table tr),
+:deep(.el-calendar-table th),
+:deep(.el-calendar-table td) {
+  border: none !important;
+}
+:deep(.el-calendar-day) {
+  height: 100%;
+}
+/* 表头（周一~周日）与内容对齐：与 td 一致的外间距、圆角胶囊样式 */
+:deep(.el-calendar-table thead th) {
+  padding: 4px;
+  background: transparent;
+}
+:deep(.el-calendar-table thead th > div),
+:deep(.el-calendar-table thead th) {
+  border-radius: 8px;
+  background: #f4f6ff; /* 轻浅底色，贴近视觉稿 */
+  color: #666;
+  text-align: center;
+  height: 40px;
+  line-height: 40px;
+}
+/* 单元格外边距（通过 td 内边距实现视觉上的间距） */
+:deep(.el-calendar-table td) {
+  padding: 4px;
+  background: transparent;
+}
+:deep(.el-calendar-table thead) {
+  display: none;
+}
+/* 单元格边框与圆角、背景色 */
+:deep(.el-calendar-day) {
+  height: 100%;
+  border-radius: 8px;
+  border: 1px solid var(--Gray-Gray3-, #e7e7e7);
+  background: #fff;
+}
+.cal-seg {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  background: #fff;
+  border: 1px solid #e7e7e7;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.seg-item {
+  appearance: none;
+  border: 0;
+  background: #fff;
+  color: #303133;
+  height: 32px;
+  line-height: 32px;
+  padding: 0 16px;
+  cursor: pointer;
+  font-size: 14px;
+}
+.seg-item + .seg-item {
+  border-left: 1px solid #e7e7e7;
+}
+.seg-item:hover {
+  background: #f7f8fa;
+}
+.seg-item.active {
+  background: #3b82f6;
+  color: #fff;
+}
+.week_style {
+  border-radius: 8px;
+  background: var(--Brand-Brand1-Light, #f2f3ff);
+  display: flex;
+  height: 44px;
+  line-height: 44px;
+  /* padding: 6px 71px; */
+  margin: 4px;
+  justify-content: center;
+  align-items: center;
+  flex: 1 0 0;
 }
 </style>
