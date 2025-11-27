@@ -1,3 +1,11 @@
+<!--
+ * @Author: yxw 1145917248@qq.com
+ * @Date: 2025-11-26 18:13:24
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2025-11-27 10:26:53
+ * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\yqsz\components\Cqxm.vue
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+-->
 <template>
   <div class="h-full flex flex-col">
     <div class="mb-2 flex justify-end items-center gap-2">
@@ -12,7 +20,7 @@
 </template>
 
 <script setup>
-import { ref, watch } from "vue";
+import { ref, watch,onMounted } from "vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import DialogGlxm from "./Dialog_glxm.vue";
@@ -62,6 +70,9 @@ const openDialog = () => {
 };
 watch(() => props.selectedId, () => {
   tbl.value?.getList({ instrumentId: props.selectedId }, true);
+});
+onMounted(() => {
+  tbl.value?.getList({ instrumentId: props.selectedId, }, true);
 });
 defineExpose({});
 </script>
