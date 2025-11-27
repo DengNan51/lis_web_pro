@@ -21,7 +21,7 @@
 <script setup>
 import { ref, reactive, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { xmypyj_getTableList, xmypyj_save, xmypyj_changeStatus, xmypyj_del, dictListByType, pyjwh_getTableList } from "@/api/server/xtsz/wswjcsz/wswjcsz.js";
+import { xmypyj_getTableList, xmypyj_save, xmypyj_changeStatus, xmypyj_del, dictListByType, pyjwh_getTableList } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_config from "./components/Dialog_config.vue";
 

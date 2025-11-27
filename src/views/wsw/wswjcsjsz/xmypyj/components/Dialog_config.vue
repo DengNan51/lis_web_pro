@@ -54,7 +54,7 @@
 import { ref, reactive, computed, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { xmypyj_save } from "@/api/server/xtsz/wswjcsz/wswjcsz.js";
+import { xmypyj_save } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 const props = defineProps({
   // 项目名称/编码数据
   projectList: { type: Array, default: () => [] },

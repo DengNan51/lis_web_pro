@@ -46,7 +46,7 @@
 import { ref, reactive, onMounted, watch, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
-import { pyjwh_getTableList, pyjwh_save, pyjwh_changeStatus, pyjwh_del } from "@/api/server/xtsz/wswjcsz/wswjcsz.js";
+import { pyjwh_getTableList, pyjwh_save, pyjwh_changeStatus, pyjwh_del } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 
