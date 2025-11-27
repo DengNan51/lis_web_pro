@@ -95,7 +95,7 @@ const getFixedDictDataFunc = async () => {
 const getMediaList = () => {
   pyjwh_getTableList({
     pageNum: 1,
-    pageSize: -1,
+    pageSize: 9999,
     keyword: ""
   }).then((res) => {
     if (res.code == 200) {
