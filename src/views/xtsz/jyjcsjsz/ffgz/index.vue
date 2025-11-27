@@ -16,8 +16,8 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
+            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.tstatus === 1">启用</el-button>
+            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.tstatus === 0">停用</el-button>
           </div>
         </div>
         <div class="flex-1 min-h-0">
@@ -39,17 +39,17 @@
             <!-- 样本区间号（起止） -->
             <template #sampleRange>
               <div class="flex items-center gap-2 w-full">
-                <el-input v-model="form.sampleRangeStart" placeholder="开始号" />
+                <el-input-number v-model="form.startNo" :controls="false" placeholder="开始号" style="width: 100%" />
                 <span class="text-[#999]">—</span>
-                <el-input v-model="form.sampleRangeEnd" placeholder="结束号" />
+                <el-input-number v-model="form.endNo" :controls="false" placeholder="结束号" style="width: 100%" />
               </div>
             </template>
             <!-- 时间范围（起止） -->
             <template #timeRange>
               <div class="flex items-center gap-2 w-full">
-                <el-input v-model="form.timeStart" placeholder="00:00:00" />
+                <el-input v-model="form.beginTime" placeholder="00:00:00" />
                 <span class="text-[#999]">—</span>
-                <el-input v-model="form.timeEnd" placeholder="23:59:59" />
+                <el-input v-model="form.endTime" placeholder="23:59:59" />
               </div>
             </template>
             <!-- 分发至星期（表单内部） -->
@@ -58,7 +58,6 @@
                 <el-checkbox-group v-model="form.weekDays">
                   <el-checkbox v-for="opt in weekOptions" :key="opt.value" :label="opt.value">{{ opt.label }}</el-checkbox>
                 </el-checkbox-group>
-                <el-checkbox v-model="form.includeHolidays">遇法定节假日</el-checkbox>
               </div>
             </template>
           </CustomForm>
@@ -77,7 +76,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-
+import { yqsz_ffgz_getTableList, yqsz_ffgz_save, yqsz_ffgz_del, yqsz_ffgz_changeStatus } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 // 可选父级入参
 const props = defineProps({ typeId: { type: [String, Number], default: "" } });
 const currentTypeId = ref(props.typeId);
@@ -93,73 +92,59 @@ const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
 
-// Mock 数据
-const USE_MOCK = true;
-const MOCK_DATA = Array.from({ length: 50 }).map((_, i) => ({
-  id: i + 1,
-  ruleName: `规则${i + 1}`,
-  code: 7000 + i,
-  sampleRange: `${(i % 3) + 1}-${(i % 3) + 9999}`,
-  orderType: i % 2 === 0 ? "按病人" : "按条码",
-  groupName: i % 2 === 0 ? "生化" : "免疫",
-  enabled: i % 3 !== 0
-}));
-
 // 表单
 const formRef = ref();
 const emptyForm = {
-  id: "",
-  ruleType: "default",
-  ruleName: "",
-  sampleRangeStart: "",
-  sampleRangeEnd: "",
-  timeStart: "00:00:00",
-  timeEnd: "23:59:59",
-  nextOrderNo: 1,
-  sendDept: "",
-  sampleType: "",
-  priority: "",
-  urgent: false,
-  autoPrint: false,
+  id: null,
+  type: 0,
+  tname: "",
+  startNo: null,
+  endNo: null,
   prefix: "",
-  retainDays: "",
-  resetPeriod: "day",
+  beginTime: "00:00:00",
+  endTime: "23:59:59",
+  cycle: "",
+  nextNo: 1,
   visitType: "",
-  collectGroup: "",
-  groupName: "",
-  subGroupName: "",
-  enabled: true,
-  printCount: null,
+  sendDept: null,
+  sampleGroup: null,
+  sampleType: "",
+  tsort: null,
+  distributionGroup: null,
+  emerFlag: 0,
+  autoPrintFlag: 0,
+  printNum: null,
   remark: "",
   weekDays: [],
-  includeHolidays: false
+  filterHoliday: 0,
+  status: 1
 };
 const form = reactive({ ...emptyForm });
 // 星期选项（周一至周日）
 const weekOptions = [
-  { label: "星期一", value: "Mon" },
-  { label: "星期二", value: "Tue" },
-  { label: "星期三", value: "Wed" },
-  { label: "星期四", value: "Thu" },
-  { label: "星期五", value: "Fri" },
-  { label: "星期六", value: "Sat" },
-  { label: "星期天", value: "Sun" }
+  { name: "星期一", id: "1" },
+  { name: "星期二", id: "2" },
+  { name: "星期三", id: "3" },
+  { name: "星期四", id: "4" },
+  { name: "星期五", id: "5" },
+  { name: "星期六", id: "6" },
+  { name: "星期天", id: "7" },
+  { name: "遇法定节假日", id: "0" }
 ];
-
 const formConfig = computed(() => [
   {
     type: "select",
     label: "规则类型",
     span: 12,
-    prop: "ruleType",
+    prop: "type",
     attrs: { placeholder: "请选择" },
     options: [
-      { label: "默认规则", value: "default" },
-      { label: "按科室规则", value: "dept" },
-      { label: "按小组规则", value: "group" }
+      { label: "默认规则", value: 0 },
+      { label: "按科室规则", value: 1 },
+      { label: "按小组规则", value: 2 }
     ]
   },
-  { type: "input", label: "规则名称", span: 12, prop: "ruleName", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
+  { type: "input", label: "规则名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
   { type: "slot", label: "样本区间号", span: 12, prop: "sampleRange" },
   { type: "input", label: "样本号前缀", span: 12, prop: "prefix", attrs: { placeholder: "请输入内容" } },
   { type: "slot", label: "时间范围", span: 12, prop: "timeRange" },
@@ -167,14 +152,14 @@ const formConfig = computed(() => [
     type: "select",
     label: "复位周期",
     span: 12,
-    prop: "resetPeriod",
+    prop: "cycle",
     options: [
-      { label: "日", value: "day" },
-      { label: "周", value: "week" },
-      { label: "月", value: "month" }
+      { label: "日", value: "1" },
+      { label: "周", value: "2" },
+      { label: "月", value: "3" }
     ]
   },
-  { type: "input-number", label: "下一样本号", span: 12, prop: "nextOrderNo", attrs: { min: 1, step: 1, precision: 0, controlsPosition: "right" } },
+  { type: "input-number", label: "下一样本号", span: 12, prop: "nextNo", attrs: { min: 1, step: 1, precision: 0, controlsPosition: "right" } },
   {
     type: "select",
     label: "就诊类型",
@@ -191,18 +176,18 @@ const formConfig = computed(() => [
     span: 12,
     prop: "sendDept",
     options: [
-      { label: "门诊", value: "opd" },
-      { label: "住院", value: "ipd" }
+      { label: "门诊", value: 1 },
+      { label: "住院", value: 2 }
     ]
   },
   {
     type: "select",
     label: "采样组",
     span: 12,
-    prop: "collectGroup",
+    prop: "sampleGroup",
     options: [
-      { label: "生化", value: "bio" },
-      { label: "免疫", value: "imm" }
+      { label: "生化", value: 1 },
+      { label: "免疫", value: 2 }
     ]
   },
   {
@@ -215,60 +200,50 @@ const formConfig = computed(() => [
       { label: "血浆", value: "plasma" }
     ]
   },
-  {
-    type: "select",
-    label: "小组名称",
-    span: 12,
-    prop: "groupName",
-    options: [
-      { label: "一组", value: "g1" },
-      { label: "二组", value: "g2" }
-    ]
-  },
-  { type: "input", label: "优先次序", span: 12, prop: "priority", attrs: { placeholder: "请输入内容" } },
+  { type: "input-number", label: "优先次序", span: 12, prop: "tsort", attrs: { min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   {
     type: "select",
     label: "分发小组",
     span: 12,
-    prop: "subGroupName",
+    prop: "distributionGroup",
     options: [
-      { label: "A 线", value: "lineA" },
-      { label: "B 线", value: "lineB" }
+      { label: "A 线", value: 1 },
+      { label: "B 线", value: 2 }
     ]
   },
-  { type: "switch", label: "急查标识", span: 12, prop: "urgent" },
-  { type: "switch", label: "是否启用", span: 12, prop: "enabled" },
-  { type: "switch", label: "自动打印", span: 12, prop: "autoPrint" },
-  { type: "input-number", label: "打印份数", span: 12, prop: "printCount", attrs: { min: 1, step: 1, precision: 0, controlsPosition: "right", placeholder: "请输入正整数", style: { width: "100%" } } },
+  { type: "switch", label: "急查标识", span: 12, prop: "emerFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
+  { type: "switch", label: "是否启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
+  { type: "switch", label: "自动打印", span: 12, prop: "autoPrintFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
+  { type: "input-number", label: "打印份数", span: 12, prop: "printNum", attrs: { min: 1, step: 1, precision: 0, controlsPosition: "right", placeholder: "请输入正整数", style: { width: "100%" } } },
   { type: "input", label: "备注", span: 24, prop: "remark", attrs: { placeholder: "请输入内容" } },
   { type: "slot", label: "分发至星期", span: 24, prop: "weekSection" }
 ]);
 
 // 表格列
 const columns = [
-  { prop: "code", label: "规则编码", width: 120 },
-  { prop: "ruleName", label: "规则名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "sampleRange", label: "样本区间内", minWidth: 120 },
-  { prop: "orderType", label: "分单类型", minWidth: 100 },
-  { prop: "groupName", label: "小组名称", minWidth: 100 },
-  { prop: "enabled", label: "是否启用", width: 110 }
+  { prop: "id", label: "规则编码", width: 120 },
+  { prop: "tname", label: "规则名称", minWidth: 140, showOverflowTooltip: true },
+  { prop: "sampleRange", label: "样本区间内", minWidth: 120, formatter: (row) => `${row.startNo || ""}-${row.endNo || ""}` },
+  { prop: "typeName", label: "规则类型", minWidth: 100 },
+  { prop: "sampleGroupName", label: "采样组", minWidth: 100 },
+  { prop: "distributionGroupName", label: "分发小组", minWidth: 100 },
+  { prop: "tstatus", label: "是否启用", width: 110, formatter: (row) => (row.tstatus === 1 ? "启用" : "停用") }
 ];
 
 // 数据源
 const getListApi = async (params) => {
-  const keyword = (params?.keyword || query.keyword || "").toLowerCase();
-  const group = params?.group ?? query.group;
-  if (USE_MOCK) {
-    let list = MOCK_DATA;
-    if (group) list = list.filter((r) => (group === "bio" ? r.groupName === "生化" : r.groupName === "免疫"));
-    const filtered = list.filter((r) => !keyword || r.ruleName.toLowerCase().includes(keyword) || String(r.code).includes(keyword));
-    const start = ((params?.pageIndex || params?.pageNum || params?.currentPage || 1) - 1) * (params?.pageSize || 20);
-    const end = start + (params?.pageSize || 20);
-    const records = filtered.slice(start, end);
-    return { code: 200, data: { records, total: filtered.length } };
+  const res = await yqsz_ffgz_getTableList({
+    pageNum: params?.pageNum || params?.currentPage || 1,
+    pageSize: params?.pageSize || 20,
+    offset: ((params?.pageNum || params?.currentPage || 1) - 1) * (params?.pageSize || 20),
+    keyword: params?.keyword || query.keyword || "",
+    sampleGroup: query.group || 0,
+    distributionGroup: 0
+  });
+  if (res.code === 0) {
+    return { code: 0, data: { records: res.data.records || [], total: res.data.total || 0 } };
   }
-  // TODO: 接口对接
-  return { code: 200, data: { records: [], total: 0 } };
+  return { code: -1, data: { records: [], total: 0 } };
 };
 
 const refreshTable = (reset = false) => {
@@ -284,7 +259,20 @@ const resetQuery = () => {
 const onRowClick = async (row) => {
   selectedRow.value = row;
   isAdding.value = false;
-  Object.assign(form, row);
+  // 转换接口数据到表单
+  const weekDays = [];
+  if (row.monday === 1) weekDays.push("Mon");
+  if (row.tuesday === 1) weekDays.push("Tue");
+  if (row.wednesday === 1) weekDays.push("Wed");
+  if (row.thursday === 1) weekDays.push("Thu");
+  if (row.friday === 1) weekDays.push("Fri");
+  if (row.saturday === 1) weekDays.push("Sat");
+  if (row.sunday === 1) weekDays.push("Sun");
+  Object.assign(form, {
+    ...row,
+    weekDays,
+    status: row.tstatus
+  });
 };
 
 const handleAdd = () => {
@@ -296,28 +284,59 @@ const handleAdd = () => {
 const handleSave = async () => {
   try {
     await formRef.value?.validate?.();
-    ElMessage.success("保存成功（Mock）");
-    refreshTable();
-  } catch (e) {}
+    // 转换 weekDays 到星期字段
+    const saveData = {
+      ...form,
+      monday: form.weekDays.includes("Mon") ? 1 : 0,
+      tuesday: form.weekDays.includes("Tue") ? 1 : 0,
+      wednesday: form.weekDays.includes("Wed") ? 1 : 0,
+      thursday: form.weekDays.includes("Thu") ? 1 : 0,
+      friday: form.weekDays.includes("Fri") ? 1 : 0,
+      saturday: form.weekDays.includes("Sat") ? 1 : 0,
+      sunday: form.weekDays.includes("Sun") ? 1 : 0
+    };
+    delete saveData.weekDays;
+    const res = await yqsz_ffgz_save(saveData);
+    if (res.code === 0) {
+      ElMessage.success("保存成功");
+      refreshTable();
+      isAdding.value = false;
+    }
+  } catch (e) {
+    console.error("保存失败", e);
+  }
 };
 
 const handleDeleteCurrent = async () => {
   if (!selectedRow.value || !selectedRow.value.id) return;
   try {
     await ElMessageBox.confirm("确认删除当前数据？", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
-    ElMessage.success("删除成功（Mock）");
-    refreshTable(true);
-    selectedRow.value = null;
-    handleAdd();
-  } catch (e) {}
+    const res = await yqsz_ffgz_del({ ids: [selectedRow.value.id] });
+    if (res.code === 0) {
+      ElMessage.success("删除成功");
+      refreshTable(true);
+      selectedRow.value = null;
+      handleAdd();
+    }
+  } catch (e) {
+    if (e !== "cancel") {
+      console.error("删除失败", e);
+    }
+  }
 };
 
 const handleEnable = async (enabled) => {
   if (!selectedRow.value || !selectedRow.value.id) return;
-  selectedRow.value.enabled = enabled;
-  form.enabled = enabled;
-  ElMessage.success("状态已更新（Mock）");
-  refreshTable();
+  const res = await yqsz_ffgz_changeStatus({
+    ids: [selectedRow.value.id],
+    status: enabled ? 1 : 0
+  });
+  if (res.code === 0) {
+    ElMessage.success("状态已更新");
+    selectedRow.value.tstatus = enabled ? 1 : 0;
+    form.status = enabled ? 1 : 0;
+    refreshTable();
+  }
 };
 
 watch(

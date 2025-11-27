@@ -15,7 +15,7 @@
     <div class="flex-1 min-h-0 overflow-auto pr-1">
       <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
     </div>
-    <DialogConfigYQ ref="dlgRef" />
+    <DialogConfigYQ ref="dlgRef" :selectedId="props.selectedId"/>
   </div>
 </template>
 
