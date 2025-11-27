@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-26 09:08:36
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-26 09:09:45
+ * @LastEditTime: 2025-11-27 15:52:35
  * @FilePath: \lis_web\src\api\server\xtsz\wswjcsz\wswjcsz.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -176,3 +176,64 @@ export const xmypyj_getTableList = (data) => {
       data: data
     });
   };
+
+
+
+  //药敏组维护
+  //新增
+  export const ymgzwh_save = (data) => {
+    return http.request("post", "/pubDrugSensitive/save", {
+      data: data
+    });
+  };
+  //删除
+  export const ymgzwh_del = (data) => {
+    return http.request("post", "/pubDrugSensitive/remove/ids", {
+      data: data
+    });
+  };
+  //修改状态
+  export const ymgzwh_changeStatus = (data) => {
+    return http.request("post", "/pubDrugSensitive/update/status", {
+      data: data
+    });
+  };
+  //分页查询
+  export const ymgzwh_getTableList = (data) => {
+    return http.request("post", "/pubDrugSensitive/query/page", {
+      data: data
+    });
+  };
+
+  //药敏组维护-参考范围
+  //分页查询
+  export const ymgzwh_ckfw_getTableList = (data) => {
+    return http.request("post", "/pubDrugSensitiveAntibiotic/query/page", {
+      data: data
+    });
+  };
+  //新增-外面的表格批量保存
+  export const ymgzwh_ckfw_save = (data) => {
+    return http.request("post", "/pubDrugSensitiveAntibiotic/save", {
+      data: data
+    });
+  };
+  //删除
+  export const ymgzwh_ckfw_del = (data) => {
+    return http.request("post", "/pubDrugSensitiveAntibiotic/remove/ids", {
+      data: data
+    });
+  };
+  //修改状态
+  export const ymgzwh_ckfw_changeStatus = (data) => {
+    return http.request("post", "/pubDrugSensitiveAntibiotic/update/status", {
+      data: data
+    });
+  };
+  //加入
+  export const ymgzwh_ckfw_add_gl = (data) => {
+    return http.request("post", "/pubDrugSensitiveAntibiotic/join", {
+      data: data
+    });
+  };
+  

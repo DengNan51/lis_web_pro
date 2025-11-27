@@ -20,12 +20,14 @@
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="isAdding || !selectedRow || !selectedRow.id">删除</el-button>
+            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.status === 1">启用</el-button>
+            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button>
           </div>
         </div>
         <div class="flex-1 min-h-0">
           <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
-            <template #enabled="{ row }">
-              <el-tag :type="row.enabled ? 'success' : 'danger'" size="small">{{ row.enabled ? "是" : "否" }}</el-tag>
+            <template #status="{ row }">
+              <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">{{ row.status === 1 ? "是" : "否" }}</el-tag>
             </template>
           </ShowTable>
         </div>
@@ -39,7 +41,7 @@
         </el-tabs>
         <div class="flex-1 min-h-0">
           <template v-if="isAdding || (selectedRow && selectedRow.id)">
-            <component :is="compMap[activeTab]" :left-table-item="selectedRow" @save="refreshTable" />
+            <component :is="compMap[activeTab]" :selectedId="selectedRow.id" :left-table-item="selectedRow" @save="refreshTable" />
           </template>
           <template v-else>
             <el-empty description="请选择左侧记录" />
@@ -51,60 +53,51 @@
 </template>
 
 <script setup>
-import { ref, reactive, defineAsyncComponent } from "vue";
+import { ref, reactive, defineAsyncComponent,onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { Plus } from "@element-plus/icons-vue";
+import {ymgzwh_del, ymgzwh_changeStatus, ymgzwh_getTableList } from "@/api/server/wsw/wswjcsz/wswjcsz";
 // 右侧组件
 const compMap = {
   Jbxx: defineAsyncComponent(() => import("./components/Jbxx.vue")),
   Ckfw: defineAsyncComponent(() => import("./components/Ckfw.vue"))
 };
 
-const query = reactive({ keyword: "", scope: "all" });
+const query = reactive({ keyword: "", drugGroup: "all" });
 const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
 const activeTab = ref("Jbxx");
 
-// mock 数据
-const USE_MOCK = true;
-const MOCK_DATA = Array.from({ length: 60 }).map((_, i) => ({
-  id: i + 1,
-  name: ["革兰阳性菌", "革兰阴性菌", "厌氧菌"][i % 3] + (i + 1),
-  abbr: "YM" + (i + 1),
-  quickCode: "Y" + String(i + 1).padStart(3, "0"),
-  code: "G" + String(i + 1).padStart(3, "0"),
-  enabled: i % 2 === 0,
-  orderNo: i + 1
-}));
-
 const columns = [
   { type: "index", label: "序号", width: 60 },
-  { prop: "name", label: "药敏组名称", minWidth: 160, showOverflowTooltip: true },
-  { prop: "abbr", label: "简称", width: 100 },
+  { prop: "tname", label: "药敏组名称", minWidth: 160, showOverflowTooltip: true },
+  { prop: "nameShort", label: "简称", width: 100 },
   { prop: "quickCode", label: "快捷码", width: 100 },
   { prop: "code", label: "编码", width: 120 },
-  { prop: "enabled", label: "是否启用", width: 100 },
-  { prop: "orderNo", label: "显示顺序", width: 100 }
+  { prop: "status", label: "是否启用", width: 100 },
+  { prop: "tsort", label: "显示顺序", width: 100 }
 ];
 
 const getListApi = async (params) => {
-  const keyword = (params?.keyword || query.keyword || "").toLowerCase();
-  const scope = params?.scope ?? query.scope;
-  if (USE_MOCK) {
-    let filtered = MOCK_DATA.filter((r) => !keyword || r.name.toLowerCase().includes(keyword) || r.abbr.toLowerCase().includes(keyword) || r.code.toLowerCase().includes(keyword));
-    if (scope === "enabled") filtered = filtered.filter((r) => r.enabled);
-    if (scope === "disabled") filtered = filtered.filter((r) => !r.enabled);
-    const start = ((params?.currentPage || 1) - 1) * (params?.pageSize || 20);
-    const records = filtered.slice(start, start + (params?.pageSize || 20));
-    return { code: 200, data: { records, total: filtered.length } };
-  }
-  return { code: 200, data: { records: [], total: 0 } };
+  const res = await ymgzwh_getTableList({
+    pageNum: params?.pageNum || params?.currentPage || 1,
+    pageSize: params?.pageSize || 20,
+    offset: params?.pageNum || 20,
+    keyword: params?.keyword || query.keyword || ""
+  });
+  return res
 };
 
 const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword, scope: query.scope }, reset);
+  tableRef.value?.getList({ keyword: query.keyword, drugGroup: query.drugGroup }, reset);
+};
+
+const resetQuery = () => {
+  query.keyword = "";
+  query.drugGroup = "all";
+  refreshTable(true);
 };
 
 const onRowClick = (row) => {
@@ -113,7 +106,7 @@ const onRowClick = (row) => {
 };
 
 const handleAdd = () => {
-  selectedRow.value = { id: undefined, name: "", abbr: "", quickCode: "", code: "", orderNo: "", enabled: true };
+  selectedRow.value = { id: null, tname: "", nameShort: "", quickCode: "", code: "", tsort: null, remark: "", status: 1 };
   isAdding.value = true;
   activeTab.value = "Jbxx";
 };
@@ -121,13 +114,36 @@ const handleAdd = () => {
 const handleDeleteCurrent = async () => {
   if (!selectedRow.value || !selectedRow.value.id) return;
   try {
-    await ElMessageBox.confirm("确认删除当前药敏组？", "提示", { type: "warning" });
-    ElMessage.success("删除成功（Mock）");
-    selectedRow.value = null;
-    isAdding.value = false;
-    refreshTable(true);
-  } catch (e) {}
+    await ElMessageBox.confirm("确认删除当前药敏组？", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
+    const res = await ymgzwh_del({ ids: [selectedRow.value.id] });
+    if (res.code === 0) {
+      ElMessage.success("删除成功");
+      selectedRow.value = null;
+      isAdding.value = false;
+      refreshTable(true);
+    }
+  } catch (e) {
+    if (e !== "cancel") {
+      console.error("删除失败", e);
+    }
+  }
 };
+
+const handleEnable = async (enabled) => {
+  if (!selectedRow.value || !selectedRow.value.id) return;
+  const res = await ymgzwh_changeStatus({
+    ids: [selectedRow.value.id],
+    status: enabled ? 1 : 0
+  });
+  if (res.code === 0) {
+    ElMessage.success("状态已更新");
+    selectedRow.value.status = enabled ? 1 : 0;
+    refreshTable();
+  }
+};
+onMounted(() => {
+  refreshTable(true);
+});
 </script>
 
 <style scoped></style>
