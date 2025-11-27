@@ -6,14 +6,7 @@
         <!-- 项目名称/编码（占 4 列） -->
         <div class="col-span-4 border border-[#e5e6eb] rounded-md overflow-hidden">
           <div class="px-2 py-1 text-[13px] text-[#666] bg-[#f7f8fa]">项目名称/编码</div>
-          <el-table
-            ref="projTableRef"
-            :data="projectList"
-            height="350"
-            border
-            style="width: 100%"
-            @selection-change="(rows)=> sel.projects = rows"
-          >
+          <el-table ref="projTableRef" :data="props.projectList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.itemIds = rows)">
             <el-table-column type="selection" width="46" align="center" />
             <el-table-column prop="projectName" label="项目名称" min-width="120" show-overflow-tooltip />
             <el-table-column prop="projectCode" label="项目编码" width="100" />
@@ -23,14 +16,7 @@
         <!-- 样本类型（占 3 列） -->
         <div class="col-span-3 border border-[#e5e6eb] rounded-md overflow-hidden">
           <div class="px-2 py-1 text-[13px] text-[#666] bg-[#f7f8fa]">样本类型名称</div>
-          <el-table
-            ref="sampleTableRef"
-            :data="sampleTypeList"
-            height="350"
-            border
-            style="width: 100%"
-            @selection-change="(rows)=> sel.sampleTypes = rows"
-          >
+          <el-table ref="sampleTableRef" :data="props.sampleTypeList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.sampleTypes = rows)">
             <el-table-column type="selection" width="46" align="center" />
             <el-table-column prop="name" label="样本类型名称" min-width="120" />
           </el-table>
@@ -39,14 +25,7 @@
         <!-- 培养基（占 5 列） -->
         <div class="col-span-5 border border-[#e5e6eb] rounded-md overflow-hidden">
           <div class="px-2 py-1 text-[13px] text-[#666] bg-[#f7f8fa]">培养基</div>
-          <el-table
-            ref="mediaTableRef"
-            :data="mediaList"
-            height="350"
-            border
-            style="width: 100%"
-            @selection-change="(rows)=> sel.media = rows"
-          >
+          <el-table ref="mediaTableRef" :data="props.mediaList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.cultureIds = rows)">
             <el-table-column type="selection" width="46" align="center" />
             <el-table-column prop="name" label="培养基名称" min-width="120" show-overflow-tooltip />
             <el-table-column prop="type" label="培养基种类" width="110" />
@@ -72,128 +51,145 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, nextTick } from 'vue'
-import { ElMessage } from 'element-plus'
-import CustomForm from '@/components/CustomForm/index.vue'
-
+import { ref, reactive, computed, nextTick } from "vue";
+import { ElMessage } from "element-plus";
+import CustomForm from "@/components/CustomForm/index.vue";
+import { xmypyj_save } from "@/api/server/xtsz/wswjcsz/wswjcsz.js";
+const props = defineProps({
+  // 项目名称/编码数据
+  projectList: { type: Array, default: () => [] },
+  //样本类型表格数据
+  sampleTypeList: { type: Array, default: () => [] },
+  // 培养基表格数据
+  mediaList: { type: Array, default: () => [] }
+});
 // 对外暴露：open(mode, row)
-const state = reactive({ visible: false, mode: 'add' })
-const emit = defineEmits(['success'])
+const state = reactive({ visible: false, mode: "add" });
+const emit = defineEmits(["success"]);
 
 // 三个表格的列表与勾选
-const projTableRef = ref()
-const sampleTableRef = ref()
-const mediaTableRef = ref()
+const projTableRef = ref();
+const sampleTableRef = ref();
+const mediaTableRef = ref();
 
-// mock 数据
-const projectList = ref([
-  { id: 1, projectName: '细菌', projectCode: '10010' },
-  { id: 2, projectName: '血培养', projectCode: '20020' },
-  { id: 3, projectName: '凝血', projectCode: '30030' },
-])
-const sampleTypeList = ref([
-  { id: 'st1', name: '全血' },
-  { id: 'st2', name: '血清' },
-  { id: 'st3', name: '血浆' },
-  { id: 'st4', name: '胸水' },
-  { id: 'st5', name: '脑脊液' },
-  { id: 'st6', name: '咽拭子' },
-  { id: 'st7', name: '尿液' },
-])
-const mediaList = ref([
-  { id: 'm1', name: 'cs1', type: '厌氧', temp: '35°' },
-  { id: 'm2', name: 'cs2', type: '2', temp: '35°' },
-  { id: 'm3', name: 'cs3', type: '好氧', temp: '37°' },
-])
-
-const sel = reactive({ projects: [], sampleTypes: [], media: [] })
+// 三个表格的选中数据存储
+const sel = reactive({ itemIds: [], sampleTypes: [], cultureIds: [] });
 
 // 表单
-const formRef = ref()
+const formRef = ref();
 const form = reactive({
-  delayMinutes: '',
-  autoReportMinutes: '60',
-  isDefault: false,
-  autoDesc: '',
-  autoNote: ''
-})
+  cultureDelay: "",
+  autoNegative: "60",
+  defaultFlag: 1,
+  cultureRuluce: "",
+  cultureDesc: "",
+  cultureRemark: ""
+});
 
 const formConfig = computed(() => [
   {
-    type: 'input', label: '培养延时', prop: 'delayMinutes', span: 8,
-    attrs: { placeholder: '单位（分钟）' }
+    type: "input",
+    label: "培养延时",
+    prop: "cultureDelay",
+    span: 8,
+    attrs: { placeholder: "单位（分钟）" }
   },
-  { type: 'input', label: '自动报阳', prop: 'autoReportMinutes', span: 8 },
-  { type: 'switch', label: '默认', prop: 'isDefault', span: 8 },
-  { type: 'input', label: '自动培养描述', prop: 'autoDesc', span: 24 },
-  { type: 'textarea', label: '自动培养备注', prop: 'autoNote', span: 24, attrs: { rows: 3 } }
-])
+  { type: "input", label: "自动报阴", prop: "autoNegative", span: 8 ,attrs: { placeholder:'请输入'}},
+  { type: "switch", label: "默认", prop: "defaultFlag", span: 8, attrs: { "active-value": 1, "inactive-value": 0 } },
+  { type: "input", label: "培养结果", prop: "cultureRuluce", span: 8,attrs: { placeholder:'请输入'} },
+  { type: "input", label: "自动培养描述", prop: "cultureDesc", span: 24 ,attrs: { placeholder:'请输入'}},
+  { type: "input", label: "自动培养备注", prop: "cultureRemark", span: 24, attrs: { rows: 3 ,type:'textarea',placeholder:'请输入'} }
+]);
 
 const resetSelections = async () => {
-  sel.projects = []
-  sel.sampleTypes = []
-  sel.media = []
-  await nextTick()
-  projTableRef.value?.clearSelection?.()
-  sampleTableRef.value?.clearSelection?.()
-  mediaTableRef.value?.clearSelection?.()
-}
+  sel.itemIds = [];
+  sel.sampleTypes = [];
+  sel.cultureIds = [];
+  await nextTick();
+  projTableRef.value?.clearSelection?.();
+  sampleTableRef.value?.clearSelection?.();
+  mediaTableRef.value?.clearSelection?.();
+};
 
 const pickByNameOrCode = (list, row, fields) => {
   // 在 list 中根据 row 的某些字段（名称/编码）进行匹配
-  return list.filter((item) => fields.some((f) => {
-    const a = String(item[f[0]] || '').toLowerCase()
-    const b = String(row[f[1]] || '').toLowerCase()
-    return a && b && a === b
-  }))
-}
+  return list.filter((item) =>
+    fields.some((f) => {
+      const a = String(item[f[0]] || "").toLowerCase();
+      const b = String(row[f[1]] || "").toLowerCase();
+      return a && b && a === b;
+    })
+  );
+};
 
-const open = async (mode = 'add', row = {}) => {
-  state.mode = mode
-  state.visible = true
-  // 表单
-  form.delayMinutes = row.delayHours || ''
-  form.autoReportMinutes = row.autoPositive ? '60' : ''
-  form.isDefault = !!row.isDefault
-  form.autoDesc = row.resultNote || ''
-  form.autoNote = ''
+const open = async (mode = "add", row = {}) => {
+  state.mode = mode;
+  state.visible = true;
+  if (mode === "add") {
+    // 新增置空表单
+    form.cultureDelay = "";
+    form.autoNegative = "";
+    form.defaultFlag = 1;
+    form.cultureRuluce = "";
+    form.cultureDesc = "";
+    form.cultureRemark = "";
+  }
+  await nextTick();
+  await resetSelections();
 
-  await nextTick()
-  await resetSelections()
-
-  if (mode === 'edit' && row) {
+  if (mode === "edit" && row) {
+    // 编辑回显表单
+    form.id = row.id;
+    form.cultureDelay = row.cultureDelay || "";
+    form.autoNegative = row.autoNegative || "";
+    form.defaultFlag = row.defaultFlag || null;
+    form.cultureRuluce = row.cultureRuluce || "";
+    form.cultureDesc = row.cultureDesc || "";
+    form.cultureRemark = row.cultureRemark || "";
     // 预勾选：项目
-    const projMatches = pickByNameOrCode(projectList.value, row, [ ['projectName','projectName'], ['projectCode','projectCode'] ])
-    projMatches.forEach((r)=> projTableRef.value?.toggleRowSelection?.(r, true))
+    const projMatches = pickByNameOrCode(props.projectList, row, [
+      ["projectName", "projectName"],
+      ["projectCode", "projectCode"]
+    ]);
+    projMatches.forEach((r) => projTableRef.value?.toggleRowSelection?.(r, true));
 
     // 预勾选：样本类型
-    const stMatches = pickByNameOrCode(sampleTypeList.value, row, [ ['name','sampleType'] ])
-    stMatches.forEach((r)=> sampleTableRef.value?.toggleRowSelection?.(r, true))
+    const stMatches = pickByNameOrCode(props.sampleTypeList, row, [["name", "sampleType"]]);
+    stMatches.forEach((r) => sampleTableRef.value?.toggleRowSelection?.(r, true));
 
     // 预勾选：培养基
-    const mMatches = pickByNameOrCode(mediaList.value, row, [ ['name','mediumName'] ])
-    mMatches.forEach((r)=> mediaTableRef.value?.toggleRowSelection?.(r, true))
+    const mMatches = pickByNameOrCode(props.mediaList, row, [["name", "mediumName"]]);
+    mMatches.forEach((r) => mediaTableRef.value?.toggleRowSelection?.(r, true));
   }
-}
+};
 
-const close = () => { state.visible = false }
+const close = () => {
+  state.visible = false;
+};
 
 const handleSave = async () => {
-  await formRef.value?.validate?.()
+  await formRef.value?.validate?.();
   // 汇总数据
   const payload = {
-    projects: sel.projects.map((x)=> ({ id: x.id, name: x.projectName, code: x.projectCode })),
-    sampleTypes: sel.sampleTypes.map((x)=> ({ id: x.id, name: x.name })),
-    media: sel.media.map((x)=> ({ id: x.id, name: x.name, type: x.type, temp: x.temp })),
-    form: { ...form }
+    itemIds: sel.itemIds.map((item) => item.id),
+    sampleTypes: sel.sampleTypes.map((item) => item.id),
+    cultureIds: sel.cultureIds.map((item) => item.id),
+    ...form
+  };
+  payload.itemIds = [5];
+  if (!payload.itemIds.length) {
+    return ElMessage.warning("请至少选择一个项目");
   }
-  // mock 成功
-  ElMessage.success('保存成功（Mock）')
-  emit('success', payload)
-  close()
-}
+  xmypyj_save(payload).then((res) => {
+    if (res.code == 200) {
+      ElMessage.success("保存成功");
+      emit("success", payload);
+      close();
+    }
+  });
+};
 
-defineExpose({ open })
+defineExpose({ open });
 </script>
 
 <style scoped>

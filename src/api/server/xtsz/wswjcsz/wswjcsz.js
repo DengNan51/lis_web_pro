@@ -13,6 +13,13 @@
 
 import { http } from "@/api/index";
 import { loadingFn } from "@/api/api.js";
+
+//批量获取字典
+export const dictListByType = (data) => {
+    return http.request("post", "/system/dict/dictListByType", {
+      data: data
+    });
+  };
 //微生物维护----------------
 //分页查询
 export const wswwh_getTableList = (data) => {
@@ -142,3 +149,30 @@ export const pyjwh_getTableList = (data) => {
     });
   };
   
+
+
+    //项目与培养基----------------
+//分页查询
+export const xmypyj_getTableList = (data) => {
+    return http.request("post", "/pubCultureItem/query/page", {
+      data: data
+    });
+  };
+  //新增
+  export const xmypyj_save = (data) => {
+    return http.request("post", "/pubCultureItem/save", {
+      data: data
+    });
+  };
+  //删除
+  export const xmypyj_del = (data) => {
+    return http.request("post", "/pubCultureItem/remove/ids", {
+      data: data
+    });
+  };
+  //修改状态
+  export const xmypyj_changeStatus = (data) => {
+    return http.request("post", "/pubCultureItem/update/status", {
+      data: data
+    });
+  };
