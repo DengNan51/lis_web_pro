@@ -27,9 +27,9 @@
           <div class="px-2 py-1 text-[13px] text-[#666] bg-[#f7f8fa]">培养基</div>
           <el-table ref="mediaTableRef" :data="props.mediaList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.cultureIds = rows.map((item) => item.id))">
             <el-table-column type="selection" width="46" align="center" />
-            <el-table-column prop="name" label="培养基名称" min-width="120" show-overflow-tooltip />
-            <el-table-column prop="type" label="培养基种类" width="110" />
-            <el-table-column prop="temp" label="培养基温度" width="110" />
+            <el-table-column prop="tname" label="培养基名称" min-width="120" show-overflow-tooltip />
+            <el-table-column prop="cultureTypeName" label="培养基种类" width="110" />
+            <el-table-column prop="cultureCondition" label="培养基温度" width="110" />
           </el-table>
         </div>
       </div>
