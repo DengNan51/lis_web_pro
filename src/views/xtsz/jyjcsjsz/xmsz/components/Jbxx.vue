@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-18 15:10:58
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-26 10:05:34
+ * @LastEditTime: 2025-11-26 13:44:26
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -12,18 +12,16 @@
       <el-button type="primary" @click="handleSave">保存</el-button>
     </div>
     <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
-      <template #calFlag="{ item }">
-        <div class="flex items-center gap-2">
-          <el-radio-group v-model="item.calFlag" class="w-[200px]">
+      <template #calFlag="{ formData }">
+        <div class="flex items-start gap-2">
+          <el-radio-group v-model="form.calFlag" class="w-[150px]">
             <el-radio :label="1">是</el-radio>
             <el-radio :label="0">否</el-radio>
           </el-radio-group>
-          <el-input v-model="item.realCalMath" placeholder="根据公式或字段计算结果" clearable disabled>
-            <template #append>
-              <el-button type="primary" :icon="Edit" @click="openDialog_jsgs"></el-button>
-            </template>
+          <el-input v-model="form.realCalMath" type="textarea" :autosize="{ minRows: 1, maxRows: 4 }" class="w-[400px]"  placeholder="根据公式或字段计算结果" clearable disabled>
           </el-input>
-          <el-checkbox v-model="item.realCalFlag" :true-label="1" :false-label="0" label="实时计算" />
+          <el-button type="primary" :icon="Edit" @click="openDialog_jsgs"></el-button>
+          <el-checkbox v-model="form.realCalFlag" :true-label="1" :false-label="0" label="实时计算" />
         </div>
       </template>
     </CustomForm>
@@ -34,6 +32,7 @@
 <script setup>
 import { ref, reactive, computed, watch } from "vue"; 
 import CustomForm from "@/components/CustomForm/index.vue";
+import Dialog_jsgs_jbxx from "./Dialog_jsgs_jbxx.vue";
 import { ElMessage } from "element-plus";
 import { Edit } from "@element-plus/icons-vue";
 import { xmsz_save } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
@@ -53,24 +52,24 @@ const emptyForm = {
   enName: "",
   quickCode: "",
   unit: "",
-  resultFormat: 0,
-  itemPrecision: 0,
+  resultFormat: null,
+  itemPrecision: null,
   testMethod: "",
-  tsort: 1,
+  tsort: null,
   specialtyId: "",
-  price: 0,
+  price: null,
   significance: "",
-  typeFlag: 0,
-  chargeFlag: 0,
-  reportFlag: 1,
-  orderFlag: 0,
-  emptyFlag: 0,
-  sampleUniqueFlag: 0,
-  calFlag: 0,
-  realCalFlag: 0,
-  romanMathType: 0,
+  typeFlag: null,
+  chargeFlag: null,
+  reportFlag: null,
+  orderFlag: null,
+  emptyFlag: null,
+  sampleUniqueFlag: null,
+  calFlag: null,
+  realCalFlag: null,
+  romanMathType: null,
   realCalMath: "",
-  status: 1,
+  status: null,
 };
 const form = reactive({ ...emptyForm });
 
@@ -90,7 +89,7 @@ const formConfig = computed(() => [
   { type: "input", label: "显示序号", span: 8, prop: "tsort", attrs: { type: "number", min: 1 } },
   { type: "select", label: "专业", span: 8, prop: "specialtyId", options: majorOptions },
   { type: "input", label: "价格", span: 8, prop: "price", attrs: { type: "number", min: 0 } },
-  { type: "input", label: "临床意义", span: 16, prop: "significance" },
+  { type: "input", label: "临床意义", span: 8, prop: "significance" },
   { type: "radio", label: "项目类型", span: 8, prop: "typeFlag", options: [ { label: "单项", value: 1 }, { label: "组合", value: 2 }, { label: "组套", value: 3 } ] },
   { type: "radio", label: "是否收费", span: 8, prop: "chargeFlag", options: [ { label: "是", value: 1 }, { label: "否", value: 0 } ] },
   { type: "radio", label: "是否报告项目", span: 8, prop: "reportFlag", options: [ { label: "是", value: 1 }, { label: "否", value: 0 } ] },
@@ -100,7 +99,7 @@ const formConfig = computed(() => [
   { type: "slot", label: "是否计算项目", span: 24, prop: "calFlag" },
 ]);
 
-watch(() => form.calFlag, (v) => { if (!v) form.realCalMath = "" })
+// watch(() => form.calFlag, (v) => { if (!v) form.realCalMath = "" })
 
 watch(() => props.selectedRow, (row) => {
   if (row && row.id) Object.assign(form, { ...emptyForm, ...row })
@@ -117,6 +116,7 @@ const handleSave = async () => {
   }
 };
 const openDialog_jsgs = () => {
+  console.log('123',form.realCalMath)
   dialog_jsgs_jbxx.value.open(form.realCalMath);
 };
 defineExpose({ reset });
