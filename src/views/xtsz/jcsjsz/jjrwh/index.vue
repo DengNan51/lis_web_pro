@@ -38,19 +38,14 @@
           <!-- data: { date: Date, day: 'YYYY-MM-DD', type, isSelected } -->
           <div class="cell-wrapper" @click.stop="setSelected(data)">
             <!-- 左上角：节假日类型（如果设置了） -->
-            <span v-if="getMeta(data.day).holidayType" class="badge left">{{ getMeta(data.day).holidayType }}</span>
+            <span v-if="getMeta(data.day).holidayNames" class="badge left">{{ getMeta(data.day).holidayNames }}</span>
             <!-- 右上角：休假状态为休假时显示“休” -->
-            <span v-if="getMeta(data.day).isOff === true" class="badge right">休</span>
+            <span v-if="getMeta(data.day).type === 0" class="badge right">休</span>
 
             <!-- 日期：放在上方（DD），非当月置灰 -->
             <div class="date-text" :class="data.type !== 'current-month' ? 'out' : ''">{{ formatMd(data.date) }}</div>
             <!-- 设置节日：仅当月显示；今天为红色，其它天为蓝色 -->
-            <div
-              v-if="data.type === 'current-month'"
-              class="set-link"
-              :class="isToday(data.date) ? 'today' : 'normal'"
-              @click.stop="openSetting(data)"
-            >设置节日</div>
+            <div v-if="data.type === 'current-month'" class="set-link" :class="isToday(data.date) ? 'today' : 'normal'" @click.stop="openSetting(data)">设置节日</div>
           </div>
         </template>
       </el-calendar>
@@ -60,16 +55,18 @@
     <el-dialog v-model="dialog.visible" title="节假日设置" width="560px" append-to-body destroy-on-close>
       <div class="section">
         <div class="section-title">休假日状态</div>
-        <el-radio-group v-model="form.isOff">
-          <el-radio :label="true">休假日</el-radio>
-          <el-radio :label="false">工作日</el-radio>
+        <el-radio-group v-model="form.type">
+          <el-radio :value="0">休假日</el-radio>
+          <el-radio :value="1">工作日</el-radio>
         </el-radio-group>
       </div>
       <div class="section">
         <div class="section-title">节假日类型</div>
-        <el-select v-model="form.holidayType" class="w-full" clearable placeholder="请选择节假日类型">
-          <el-option v-for="opt in holidayTypeOptions" :key="opt" :label="opt" :value="opt" />
-        </el-select>
+        <el-checkbox-group v-model="form.holidayCodes">
+          <el-checkbox-button v-for="item in holidayList" :key="item.code" :value="item.code">
+            {{ item.name }}
+          </el-checkbox-button>
+        </el-checkbox-group>
       </div>
       <template #footer>
         <div class="dialog-footer">
@@ -89,8 +86,15 @@
 // - 日期格子：上方显示 MM-DD，下方显示“设置节日”（今天是红色，其它为蓝色）。
 // - 设置弹窗：可设置休假状态和节假日类型，保存后在左上角显示类型，右上角为“休”。
 
-import { reactive } from "vue";
+import { onMounted, reactive, ref } from "vue";
 import { dayjs, ElMessage } from "element-plus";
+import {
+  getHolidayList, // 查询节假日列表
+  getHolidayeDetails, //  根据ID查询节假日
+  addHoliday, //  保存或更新节假日（根据日期判断：存在则更新，不存在则新增）
+  deleteHoliday //  删除节假日
+} from "@/api/server/xtsz/jcsjsz/jjrwh.js";
+import { dictListByType } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 import { ArrowLeft, ArrowRight } from "@element-plus/icons-vue";
 const weeOptions = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
 // 年份候选（向前后各 7 年）
@@ -111,19 +115,19 @@ const ui = reactive({
 // 右侧分段切换当前激活项（prev/today/next）
 const seg = reactive({ active: "" });
 
-// 每天的节日设置：{ [yyyy-MM-dd]: { isOff: boolean|null, holidayType: string } }
+// 每天的节日设置：{ [yyyy-MM-dd]: { id:number|null, type:number|null, holidayCodes:string, holidayNames:string } }
 const metaMap = reactive({});
 
 const holidayTypeOptions = ["元旦", "春节", "清明节", "劳动节", "端午节", "中秋节", "国庆节"];
 
 // 弹窗与表单
 const dialog = reactive({ visible: false });
-const form = reactive({ key: "", isOff: true, holidayType: "" });
+const form = reactive({ key: "", id: null, type: 1, holidayCodes: [] });
 
 // 工具方法
 const isToday = (d) => dayjs(d).isSame(dayjs(), "day");
 const formatMd = (d) => dayjs(d).format("DD");
-const getMeta = (key) => metaMap[key] || { isOff: null, holidayType: "" };
+const getMeta = (key) => metaMap[key] || { id: null, type: null, holidayCodes: "", holidayNames: "" };
 
 // 将 v-model current 同步到 ui.year/ui.month
 const syncUiFromCurrent = () => {
@@ -137,30 +141,55 @@ const setSelected = (data) => {
   state.selectedKey = data.day;
 };
 
-// 打开设置弹窗
-const openSetting = (data) => {
+// 打开设置弹窗：如果已有记录，按 id 查询详情填充
+const openSetting = async (data) => {
   setSelected(data);
   const meta = getMeta(data.day);
   form.key = data.day;
-  form.isOff = meta.isOff === null ? false : meta.isOff;
-  form.holidayType = meta.holidayType || "";
+  form.id = meta.id;
+  if (meta.id) {
+    const res = await getHolidayeDetails({ id: meta.id });
+    const d = res?.data || {};
+    form.type = typeof d.type === "number" ? d.type : 1;
+    form.holidayCodes = (d.holidayCodes || "").split(",").filter(Boolean);
+  } else {
+    form.type = 1;
+    form.holidayCodes = [];
+  }
   dialog.visible = true;
 };
 
 // 保存设置
-const saveSetting = () => {
+const saveSetting = async () => {
   if (!form.key) return;
-  metaMap[form.key] = { isOff: form.isOff, holidayType: form.holidayType };
-  ElMessage.success("已保存");
-  dialog.visible = false;
+  const payload = {
+    holidayDate: form.key,
+    holidayCodes: (form.holidayCodes || []).join(","),
+    type: Number(form.type)
+  };
+  const res = await addHoliday(payload);
+  if (res?.code === 0 || res?.code === 200) {
+    ElMessage.success("已保存");
+    await loadMonth();
+    dialog.visible = false;
+  }
 };
 
-// 清空设置
-const clearSetting = () => {
+// 清空设置（调用后端删除）
+const clearSetting = async () => {
   if (!form.key) return;
-  delete metaMap[form.key];
-  ElMessage.success("已清空设置");
-  dialog.visible = false;
+  const meta = getMeta(form.key);
+  if (meta.id) {
+    const res = await deleteHoliday({ id: meta.id });
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("已清空设置");
+      await loadMonth();
+      dialog.visible = false;
+    }
+  } else {
+    // 本地无记录，仅关闭
+    dialog.visible = false;
+  }
 };
 
 // 年份切换：保持“选中天”的日期号
@@ -173,6 +202,8 @@ const onChangeYear = (y) => {
   const next = dayjs(`${y}-${String(ui.month).padStart(2, "0")}-${String(safe).padStart(2, "0")}`);
   state.current = next.toDate();
   state.selectedKey = next.format("YYYY-MM-DD");
+  syncUiFromCurrent();
+  loadMonth();
 };
 
 // 月份切换：保持“选中天”的日期号
@@ -184,6 +215,8 @@ const onChangeMonth = (m) => {
   const next = base.date(safe);
   state.current = next.toDate();
   state.selectedKey = next.format("YYYY-MM-DD");
+  syncUiFromCurrent();
+  loadMonth();
 };
 
 // 上个月：按“选中天”的日期号跳转
@@ -196,6 +229,7 @@ const goPrevMonth = () => {
   state.current = next.toDate();
   state.selectedKey = next.format("YYYY-MM-DD");
   syncUiFromCurrent();
+  loadMonth();
 };
 
 // 今天
@@ -204,6 +238,7 @@ const goToday = () => {
   state.current = now.toDate();
   state.selectedKey = now.format("YYYY-MM-DD");
   syncUiFromCurrent();
+  loadMonth();
 };
 
 // 下个月：按“选中天”的日期号跳转
@@ -216,6 +251,7 @@ const goNextMonth = () => {
   state.current = next.toDate();
   state.selectedKey = next.format("YYYY-MM-DD");
   syncUiFromCurrent();
+  loadMonth();
 };
 
 // header 左侧箭头
@@ -235,6 +271,40 @@ const onSeg = (key) => {
   if (key === "today") return goToday();
   if (key === "next") return goNextMonth();
 };
+
+//节假日类型
+const holidayList = ref([]);
+//获取字典值
+const getFixedDictDataFunc = async () => {
+  const res = await dictListByType([
+    "holiday" //节假日类型
+  ]);
+  holidayList.value = res.data.holiday;
+};
+
+// 加载当月节假日列表
+const loadMonth = async () => {
+  const payload = { year: ui.year, month: ui.month };
+  const res = await getHolidayList(payload);
+  const list = res?.data || [];
+  // 重置并写入
+  Object.keys(metaMap).forEach((k) => delete metaMap[k]);
+  list.forEach((it) => {
+    if (it?.holidayDate) {
+      metaMap[it.holidayDate] = {
+        id: it.id ?? null,
+        type: typeof it.type === "number" ? it.type : null,
+        holidayCodes: it.holidayCodes || "",
+        holidayNames: it.holidayNames || ""
+      };
+    }
+  });
+};
+
+onMounted(() => {
+  getFixedDictDataFunc();
+  loadMonth();
+});
 </script>
 
 <style scoped>
@@ -403,4 +473,23 @@ const onSeg = (key) => {
   align-items: center;
   flex: 1 0 0;
 }
+:deep(.el-checkbox-group) {
+  padding: 12px;
+  background-color: #f9fafc;
+  border-radius: 8px;
+}
+/* 节假日类型复选项：添加边距与圆角，呈现接近 plain 按钮的样式 */
+:deep(.el-checkbox-button) {
+  margin: 6px 8px;
+  border-radius: 6px; /* 外层也圆角，避免相邻按钮方角叠在一起 */
+}
+:deep(.el-checkbox-button__inner) {
+  border-radius: 6px !important;
+  padding: 6px 12px;
+  background-color: #fff; /* plain 背景 */
+  border: 1px solid var(--el-border-color);
+  color: var(--el-text-color-regular);
+  box-shadow: none;
+}
+
 </style>
