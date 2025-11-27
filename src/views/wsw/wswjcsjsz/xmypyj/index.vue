@@ -14,14 +14,14 @@
         </ShowTable>
       </div>
     </div>
-    <Dialog_config ref="relationDlgRef" @success="refreshTable(true)" :projectList="projectList" :sampleTypeList="sampleTypeList" :mediaList="mediaList"/>
+    <Dialog_config ref="relationDlgRef" @success="refreshTable(true)" :projectList="projectList" :sampleTypeList="sampleTypeList" :mediaList="mediaList" />
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { xmypyj_getTableList, xmypyj_save, xmypyj_changeStatus, xmypyj_del,dictListByType ,pyjwh_getTableList} from "@/api/server/xtsz/wswjcsz/wswjcsz.js";
+import { xmypyj_getTableList, xmypyj_save, xmypyj_changeStatus, xmypyj_del, dictListByType, pyjwh_getTableList } from "@/api/server/xtsz/wswjcsz/wswjcsz.js";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_config from "./components/Dialog_config.vue";
 
@@ -50,9 +50,7 @@ const getListApi = async (params) => {
   const pageSize = params?.pageSize || 20;
   const payload = { pageNum, pageSize, offset: 0, keyword: query.keyword || "" };
   const res = await xmypyj_getTableList(payload);
-  const records = res?.data?.records || [];
-  const total = res?.data?.total || 0;
-  return { code: res?.code ?? 200, data: { records, total } };
+  return res;
 };
 
 const refreshTable = (reset = false) => {
@@ -61,6 +59,9 @@ const refreshTable = (reset = false) => {
 
 const onEdit = (row) => {
   console.log(row, "row");
+  row.itemIds = row.itemId;
+  row.sampleTypes = row.sampleTypeId;
+  row.cultureIds = row.cultureId;
   relationDlgRef.value.open("edit", row);
 };
 
@@ -79,7 +80,7 @@ const openRelationDlg = () => {
   relationDlgRef.value.open("add");
 };
 // 项目名称/编码数据
-const projectList = ref([])
+const projectList = ref([]);
 //样本类型表格数据
 const sampleTypeList = ref([]);
 // 培养基表格数据
@@ -95,21 +96,17 @@ const getFixedDictDataFunc = async () => {
 const getMediaList = () => {
   pyjwh_getTableList({
     pageNum: 1,
-    pageSize: -1,
+    pageSize: 999,
     keyword: ""
   }).then((res) => {
-    if (res.code == 200) {
-      mediaList.value = res.data.records || [];
-    }
+    mediaList.value = res.data.records || [];
   });
 };
 onMounted(() => {
   refreshTable(true);
   getFixedDictDataFunc();
-  getMediaList()
+  getMediaList();
 });
 </script>
 
-<style scoped>
-</style>
-
+<style scoped></style>
