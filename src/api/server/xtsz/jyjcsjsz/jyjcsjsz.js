@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-26 10:58:39
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-26 17:51:31
+ * @LastEditTime: 2025-11-27 13:37:14
  * @FilePath: \lis_web\src\api\server\xtsz\jyjcsjsz\jyjcsjsz.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -445,6 +445,35 @@ export const yqsz_getTableList = (data) => {
     data: data
   });
 };
+//仪器设置-仪器配置
+//新增
+export const yqsz_yqcfg_save = (data) => {
+  return http.request("post", "/pubInstrumentCom/save", {
+    data: data
+  });
+};
+//删除
+export const yqsz_yqcfg_del = (data) => {
+  return http.request("post", "/pubInstrumentCom/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const yqsz_yqcfg_changeStatus = (data) => {
+  return http.request("post", "/pubInstrumentCom/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const yqsz_yqcfg_getTableList = (data) => {
+  return http.request("post", "/pubInstrumentCom/query/page", {
+    data: data
+  });
+};
+//根据id查询
+export const yqsz_yqcfg_getById = (id) => {
+  return http.request("get", `/pubInstrumentCom/get/${id}`);
+};
 //仪器设置-仪器项目
 //新增
 export const yqsz_yqxm_save = (data) => {
@@ -473,7 +502,105 @@ export const yqsz_yqxm_getTableList = (data) => {
 
 //分发规则
 //新增
+export const yqsz_ffgz_save = (data) => {
+  return http.request("post", "/pubDistributionRule/save", {
+    data: data
+  });
+};
+//删除
+export const yqsz_ffgz_del = (data) => {
+  return http.request("post", "/pubDistributionRule/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const yqsz_ffgz_changeStatus = (data) => {
+  return http.request("post", "/pubDistributionRule/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const yqsz_ffgz_getTableList = (data) => {
+  return http.request("post", "/pubDistributionRule/query/page", {
+    data: data
+  });
+};
 
+//专家审核规则
+//新增
+export const zjshgz_save = (data) => {
+  return http.request("post", "/pubProfessorRule/save", {
+    data: data
+  });
+};
+//删除
+export const zjshgz_del = (data) => {
+  return http.request("post", "/pubProfessorRule/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const zjshgz_changeStatus = (data) => {
+  return http.request("post", "/pubProfessorRule/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const zjshgz_getTableList = (data) => {
+  return http.request("post", "/pubProfessorRule/query/page", {
+    data: data
+  });
+};
+//专家审核规则-规则明细
+//新增
+export const zjshgzmx_save = (data) => {
+  return http.request("post", "/pubProfessorRuleDetail/save", {
+    data: data
+  });
+};
+//删除
+export const zjshgzmx_del = (data) => {
+  return http.request("post", "/pubProfessorRuleDetail/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const zjshgzmx_changeStatus = (data) => {
+  return http.request("post", "/pubProfessorRuleDetail/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const zjshgzmx_getTableList = (data) => {
+  return http.request("post", "/pubProfessorRuleDetail/query/page", {
+    data: data
+  });
+};
+//专家审核规则-微生物审核
+//新增
+export const wswsh_save = (data) => {
+  return http.request("post", "/pubMicrobialRule/save", {
+    data: data
+  });
+};
+//删除
+export const wswsh_del = (data) => {
+  return http.request("post", "/pubMicrobialRule/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const wswsh_changeStatus = (data) => {
+  return http.request("post", "/pubMicrobialRule/update/status", {
+    data: data
+  });
+};
+//分页查询
+export const wswsh_getTableList = (data) => {
+  return http.request("post", "/pubMicrobialRule/query/page", {
+    data: data
+  });
+};
 
 
 

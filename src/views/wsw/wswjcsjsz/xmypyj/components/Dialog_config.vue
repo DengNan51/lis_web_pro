@@ -6,7 +6,7 @@
         <!-- 项目名称/编码（占 4 列） -->
         <div class="col-span-4 border border-[#e5e6eb] rounded-md overflow-hidden">
           <div class="px-2 py-1 text-[13px] text-[#666] bg-[#f7f8fa]">项目名称/编码</div>
-          <el-table ref="projTableRef" :data="props.projectList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.itemIds = rows)">
+          <el-table ref="projTableRef" :data="props.projectList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.itemIds = rows.map((item) => item.id))">
             <el-table-column type="selection" width="46" align="center" />
             <el-table-column prop="projectName" label="项目名称" min-width="120" show-overflow-tooltip />
             <el-table-column prop="projectCode" label="项目编码" width="100" />
@@ -16,7 +16,7 @@
         <!-- 样本类型（占 3 列） -->
         <div class="col-span-3 border border-[#e5e6eb] rounded-md overflow-hidden">
           <div class="px-2 py-1 text-[13px] text-[#666] bg-[#f7f8fa]">样本类型名称</div>
-          <el-table ref="sampleTableRef" :data="props.sampleTypeList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.sampleTypes = rows)">
+          <el-table ref="sampleTableRef" :data="props.sampleTypeList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.sampleTypes = rows.map((item) => item.id))">
             <el-table-column type="selection" width="46" align="center" />
             <el-table-column prop="name" label="样本类型名称" min-width="120" />
           </el-table>
@@ -25,7 +25,7 @@
         <!-- 培养基（占 5 列） -->
         <div class="col-span-5 border border-[#e5e6eb] rounded-md overflow-hidden">
           <div class="px-2 py-1 text-[13px] text-[#666] bg-[#f7f8fa]">培养基</div>
-          <el-table ref="mediaTableRef" :data="props.mediaList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.cultureIds = rows)">
+          <el-table ref="mediaTableRef" :data="props.mediaList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.cultureIds = rows.map((item) => item.id))">
             <el-table-column type="selection" width="46" align="center" />
             <el-table-column prop="tname" label="培养基名称" min-width="120" show-overflow-tooltip />
             <el-table-column prop="cultureTypeName" label="培养基种类" width="110" />
@@ -54,7 +54,7 @@
 import { ref, reactive, computed, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { xmypyj_save } from "@/api/server/xtsz/wswjcsz/wswjcsz.js";
+import { xmypyj_save } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 const props = defineProps({
   // 项目名称/编码数据
   projectList: { type: Array, default: () => [] },
@@ -94,32 +94,21 @@ const formConfig = computed(() => [
     span: 8,
     attrs: { placeholder: "单位（分钟）" }
   },
-  { type: "input", label: "自动报阴", prop: "autoNegative", span: 8 ,attrs: { placeholder:'请输入'}},
+  { type: "input", label: "自动报阴", prop: "autoNegative", span: 8, attrs: { placeholder: "请输入" } },
   { type: "switch", label: "默认", prop: "defaultFlag", span: 8, attrs: { "active-value": 1, "inactive-value": 0 } },
-  { type: "input", label: "培养结果", prop: "cultureRuluce", span: 8,attrs: { placeholder:'请输入'} },
-  { type: "input", label: "自动培养描述", prop: "cultureDesc", span: 24 ,attrs: { placeholder:'请输入'}},
-  { type: "input", label: "自动培养备注", prop: "cultureRemark", span: 24, attrs: { rows: 3 ,type:'textarea',placeholder:'请输入'} }
+  { type: "input", label: "培养结果", prop: "cultureRuluce", span: 8, attrs: { placeholder: "请输入" } },
+  { type: "input", label: "自动培养描述", prop: "cultureDesc", span: 24, attrs: { placeholder: "请输入" } },
+  { type: "input", label: "自动培养备注", prop: "cultureRemark", span: 24, attrs: { rows: 3, type: "textarea", placeholder: "请输入" } }
 ]);
 
 const resetSelections = async () => {
-  sel.itemIds = [];
-  sel.sampleTypes = [];
-  sel.cultureIds = [];
+  sel.itemIds = []; //项目id
+  sel.sampleTypes = []; //样本类型id
+  sel.cultureIds = []; //培养基id
   await nextTick();
   projTableRef.value?.clearSelection?.();
   sampleTableRef.value?.clearSelection?.();
   mediaTableRef.value?.clearSelection?.();
-};
-
-const pickByNameOrCode = (list, row, fields) => {
-  // 在 list 中根据 row 的某些字段（名称/编码）进行匹配
-  return list.filter((item) =>
-    fields.some((f) => {
-      const a = String(item[f[0]] || "").toLowerCase();
-      const b = String(row[f[1]] || "").toLowerCase();
-      return a && b && a === b;
-    })
-  );
 };
 
 const open = async (mode = "add", row = {}) => {
@@ -146,19 +135,18 @@ const open = async (mode = "add", row = {}) => {
     form.cultureRuluce = row.cultureRuluce || "";
     form.cultureDesc = row.cultureDesc || "";
     form.cultureRemark = row.cultureRemark || "";
-    // 预勾选：项目
-    const projMatches = pickByNameOrCode(props.projectList, row, [
-      ["projectName", "projectName"],
-      ["projectCode", "projectCode"]
-    ]);
+
+    sel.itemIds = row.itemIds;
+    // sel.sampleTypes = row.sampleTypes;
+    sel.sampleTypes = [37,38];
+    sel.cultureIds = row.cultureIds;
+
+    //根据ids勾选表格的勾选项目
+    let projMatches = props.projectList.filter((item) => sel.itemIds.includes(item.id));
+    let stMatches = props.sampleTypeList.filter((item) => sel.sampleTypes.includes(item.id));
+    let mMatches = props.mediaList.filter((item) => sel.cultureIds.includes(item.id));
     projMatches.forEach((r) => projTableRef.value?.toggleRowSelection?.(r, true));
-
-    // 预勾选：样本类型
-    const stMatches = pickByNameOrCode(props.sampleTypeList, row, [["name", "sampleType"]]);
     stMatches.forEach((r) => sampleTableRef.value?.toggleRowSelection?.(r, true));
-
-    // 预勾选：培养基
-    const mMatches = pickByNameOrCode(props.mediaList, row, [["name", "mediumName"]]);
     mMatches.forEach((r) => mediaTableRef.value?.toggleRowSelection?.(r, true));
   }
 };
@@ -171,12 +159,11 @@ const handleSave = async () => {
   await formRef.value?.validate?.();
   // 汇总数据
   const payload = {
-    itemIds: sel.itemIds.map((item) => item.id),
-    sampleTypes: sel.sampleTypes.map((item) => item.id),
-    cultureIds: sel.cultureIds.map((item) => item.id),
+    itemIds: sel.itemIds,
+    sampleTypes: sel.sampleTypes,
+    cultureIds: sel.cultureIds,
     ...form
   };
-  payload.itemIds = [5];
   if (!payload.itemIds.length) {
     return ElMessage.warning("请至少选择一个项目");
   }
@@ -192,6 +179,4 @@ const handleSave = async () => {
 defineExpose({ open });
 </script>
 
-<style scoped>
-</style>
-
+<style scoped></style>

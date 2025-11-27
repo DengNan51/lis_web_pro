@@ -52,7 +52,7 @@
 </template>
 
 <script setup>
-import { ref, reactive } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Jbxx from "./components/Jbxx.vue";
@@ -88,7 +88,7 @@ const leftColumns = [
   { prop: "computerName", label: "计算机名", minWidth: 140 },
   { prop: "communication", label: "通讯程序名称", minWidth: 160 },
   { prop: "bothwayFlag", label: "是否双向", minWidth: 160 },
-  { prop: "status", label: "是否启用", minWidth: 160 },
+  { prop: "status", label: "是否启用", minWidth: 160 }
 ];
 
 const getLeftApi = async (pager) => {
@@ -99,7 +99,10 @@ const getLeftApi = async (pager) => {
   return res;
 };
 
-const reloadLeft = () => leftTbl.value?.getList({ keyword: kw.value, major: filter.major, group: filter.group, enabledOnly: filter.enabledOnly }, true);
+const reloadLeft = () => {
+  //自动点击表格第一行
+  leftTbl.value?.getList({ keyword: kw.value, major: filter.major, group: filter.group, enabledOnly: filter.enabledOnly }, true);
+};
 const resetQuery = () => {
   kw.value = "";
   filter.major = "";
@@ -142,6 +145,9 @@ const onSavedJbxx = () => {
   ElMessage.success("保存成功");
   reloadLeft();
 };
+onMounted(() => {
+  reloadLeft();
+});
 </script>
 
 <style scoped>

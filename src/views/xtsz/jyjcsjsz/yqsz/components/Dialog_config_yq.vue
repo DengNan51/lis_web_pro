@@ -2,105 +2,88 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-19 17:53:23
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-20 10:19:37
+ * @LastEditTime: 2025-11-27 11:22:53
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\yqsz\components\Dialog_config_yq.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
 <template>
-  <el-dialog v-model="visible" :title="title" width="720px" :close-on-click-modal="false">
+  <el-dialog v-model="visible" :title="title" width="720px" :close-on-click-modal="false" @close="emit('save')">
     <div class="mb-2 text-[#666]">仪器端口参数</div>
     <el-tabs v-model="activeTab">
-      <el-tab-pane label="COM口" name="com">
-        <el-form :model="comForm" label-width="90px" class="w-[520px]">
-          <el-form-item label="端口">
-            <el-select v-model="comForm.port">
-              <el-option v-for="p in comPorts" :key="p" :label="p" :value="p" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="波特率">
-            <el-select v-model="comForm.baud">
-              <el-option v-for="b in baudRates" :key="b" :label="b" :value="b" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="数据位">
-            <el-select v-model="comForm.dataBits">
-              <el-option v-for="b in [5,6,7,8]" :key="b" :label="b" :value="b" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="停止位">
-            <el-select v-model="comForm.stopBits">
-              <el-option v-for="b in [1,2]" :key="b" :label="b" :value="b" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="校验位">
-            <el-select v-model="comForm.parity">
-              <el-option label="N (无)" value="N" />
-              <el-option label="E (偶)" value="E" />
-              <el-option label="O (奇)" value="O" />
-            </el-select>
-          </el-form-item>
-        </el-form>
-      </el-tab-pane>
-
-      <el-tab-pane label="TCP/IP" name="tcp">
-        <el-form :model="tcpForm" label-width="110px" class="w-[520px]">
-          <el-form-item label="通讯端">
-            <el-select v-model="tcpForm.role">
-              <el-option label="服务端" value="server" />
-              <el-option label="客户端" value="client" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="仪器地址">
-            <el-input v-model="tcpForm.instIp" />
-          </el-form-item>
-          <el-form-item label="仪器端口">
-            <el-input v-model="tcpForm.instPort" />
-          </el-form-item>
-          <el-form-item label="本机通讯地址">
-            <el-input v-model="tcpForm.localIp" />
-          </el-form-item>
-          <el-form-item label="监听端口">
-            <el-input v-model="tcpForm.listenPort" />
-          </el-form-item>
-        </el-form>
-      </el-tab-pane>
-
-      <el-tab-pane label="共享文本" name="share">
-        <el-form :model="shareForm" label-width="100px" class="w-[560px]">
-          <el-form-item label="order路径">
-            <el-input v-model="shareForm.orderPath" />
-          </el-form-item>
-          <el-form-item label="result路径">
-            <el-input v-model="shareForm.resultPath" />
-          </el-form-item>
-        </el-form>
-      </el-tab-pane>
-
-      <el-tab-pane label="USB" name="usb">
-        <div class="text-[#888] p-3">暂无内容</div>
-      </el-tab-pane>
-
-      <el-tab-pane label="酶标" name="mb">
-        <el-form :model="mbForm" label-width="100px" class="w-[560px]">
-          <el-form-item label="主波长">
-            <el-input v-model="mbForm.mainWave" placeholder="多个参数用;隔开" />
-          </el-form-item>
-          <el-form-item label="次波长">
-            <el-input v-model="mbForm.subWave" placeholder="多个参数用;隔开" />
-          </el-form-item>
-          <el-form-item label="进班方式">
-            <el-input v-model="mbForm.shiftMode" placeholder="多个参数用;隔开" />
-          </el-form-item>
-          <el-form-item label="震板频率">
-            <el-input v-model="mbForm.vibrateFreq" placeholder="多个参数用;隔开" />
-          </el-form-item>
-          <el-form-item label="震板时间">
-            <el-input v-model="mbForm.vibrateTime" placeholder="多个参数用;隔开" />
-          </el-form-item>
-        </el-form>
-      </el-tab-pane>
+      <el-tab-pane v-for="item in selectOptions.instrumentPortTypeEnum" :key="item.id" :label="item.name" :name="item.id"></el-tab-pane>
     </el-tabs>
-
+    <el-form :model="formData" label-width="90px" class="w-[520px]" v-if="activeTab == '0'">
+      <el-form-item label="端口">
+        <el-select v-model="formData.comPort">
+          <el-option v-for="item in selectOptions.instrumentComEnum" :key="item.id" :label="item.name" :value="item.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="波特率">
+        <el-select v-model="formData.comBaudRate">
+          <el-option v-for="item in selectOptions.instrumentComBaudRateEnum" :key="item.id" :label="item.name" :value="item.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="数据位">
+        <el-select v-model="formData.comDataBit">
+          <el-option v-for="item in selectOptions.instrumentComDataBitsEnum" :key="item.id" :label="item.name" :value="item.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="停止位">
+        <el-select v-model="formData.comStopBit">
+          <el-option v-for="item in selectOptions.instrumentComStopBitsEnum" :key="item.id" :label="item.name" :value="item.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="校验位">
+        <el-select v-model="formData.comCheckBit">
+          <el-option v-for="item in selectOptions.instrumentComParityEnum" :key="item.id" :label="item.name" :value="item.id" />
+        </el-select>
+      </el-form-item>
+    </el-form>
+    <el-form :model="formData" label-width="110px" class="w-[520px]" v-if="activeTab == '1'">
+      <el-form-item label="通讯端">
+        <el-select v-model="formData.tcpTerminal">
+          <el-option v-for="item in selectOptions.instrumentTcpEndpointEnum" :key="item.id" :label="item.name" :value="item.id" />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="仪器地址">
+        <el-input v-model="formData.tcpInstrumentAddress" />
+      </el-form-item>
+      <el-form-item label="仪器端口">
+        <el-input v-model="formData.tcpInstrumentPort" />
+      </el-form-item>
+      <el-form-item label="本机通讯地址">
+        <el-input v-model="formData.tcpLocalAdress" />
+      </el-form-item>
+      <el-form-item label="监听端口">
+        <el-input v-model="formData.tcpLocalPort" />
+      </el-form-item>
+    </el-form>
+    <el-form :model="formData" label-width="100px" class="w-[560px]" v-if="activeTab == '2'">
+      <el-form-item label="order路径">
+        <el-input v-model="formData.fileOrderPath" />
+      </el-form-item>
+      <el-form-item label="result路径">
+        <el-input v-model="formData.fileResultPath" />
+      </el-form-item>
+    </el-form>
+    <div class="text-[#888] p-3" v-if="activeTab == '3'">暂无内容</div>
+    <el-form :model="formData" label-width="100px" class="w-[560px]" v-if="activeTab == '4'">
+      <el-form-item label="主波长">
+        <el-input v-model="formData.enzyMasterWaveLength" placeholder="多个参数用;隔开" />
+      </el-form-item>
+      <el-form-item label="次波长">
+        <el-input v-model="formData.enzySecondWaveLength" placeholder="多个参数用;隔开" />
+      </el-form-item>
+      <el-form-item label="进班方式">
+        <el-input v-model="formData.enzyEnterWay" placeholder="多个参数用;隔开" />
+      </el-form-item>
+      <el-form-item label="震板频率">
+        <el-input v-model="formData.enzyVibrationFreq" placeholder="多个参数用;隔开" />
+      </el-form-item>
+      <el-form-item label="震板时间">
+        <el-input v-model="formData.enzyPlateTime" placeholder="多个参数用;隔开" />
+      </el-form-item>
+    </el-form>
     <template #footer>
       <el-button @click="visible = false">取消</el-button>
       <el-button type="primary" @click="savePort">保存</el-button>
@@ -109,28 +92,114 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ref, reactive } from "vue";
+import { ElMessage } from "element-plus";
+import { yqsz_yqcfg_save, yqsz_yqcfg_getById, getFixedDictData } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+const props = defineProps({
+  selectedId: {
+    type: Number,
+    default: null
+  }
+});
+const emit = defineEmits(["save"]);
+const visible = ref(false);
+const title = ref("仪器端口参数");
 
-const visible = ref(false)
-const title = ref('仪器端口参数')
+const activeTab = ref("0");
 
-const activeTab = ref('com')
-const comPorts = ['COM1','COM2','COM3','COM4']
-const baudRates = ['9600','19200','38400','57600','115200']
-const comForm = reactive({ port: 'COM1', baud: '115200', dataBits: 8, stopBits: 1, parity: 'N' })
+const formData = ref({
+  id: null,
+  instrumentId: null,
+  type: null,
+  typeName: null,
+  comPort: null,
+  comPortName: null,
+  comBaudRate: null,
+  comBaudRateName: null,
+  comDataBit: null,
+  comDataBitName: null,
+  comStopBit: null,
+  comStopBitName: null,
+  comCheckBit: null,
+  comCheckBitName: null,
+  tcpTerminal: null,
+  tcpTerminalName: null,
+  tcpInstrumentAddress: null,
+  tcpInstrumentPort: null,
+  tcpLocalAdress: null,
+  tcpLocalPort: null,
+  fileOrderPath: null,
+  fileResultPath: null,
+  enzyMasterWaveLength: null,
+  enzySecondWaveLength: null,
+  enzyEnterWay: null,
+  enzyVibrationFreq: null,
+  enzyPlateTime: null,
+  isDelete: null,
+  createByName: null,
+  createById: null,
+  updateByName: null,
+  updateById: null
+});
 
-const tcpForm = reactive({ role: 'server', instIp: '', instPort: '', localIp: '', listenPort: '' })
-const shareForm = reactive({ orderPath: '', resultPath: '' })
-const mbForm = reactive({ mainWave: '', subWave: '', shiftMode: '', vibrateFreq: '', vibrateTime: '' })
+const open = async () => {
+  visible.value = true;
+  await getDictData();
+  if (props.selectedId) {
+    const res = await yqsz_yqcfg_getById(props.selectedId);
+    formData.value = { ...res.data };
+    activeTab.value = res.data?.type || "0";
+  }
+};
+const selectOptions = reactive({
+  instrumentPortTypeEnum: [], //仪器-仪器端口-参数类型
+  instrumentComEnum: [], //仪器-仪器端口-COM口-端口
+  instrumentComBaudRateEnum: [], //仪器-仪器端口-COM口-波特率
+  instrumentComDataBitsEnum: [], //仪器-仪器端口-COM口-数据位
+  instrumentComStopBitsEnum: [], //仪器-仪器端口-COM口-停止位
+  instrumentComParityEnum: [], //仪器-仪器端口-COM口-校验位
+  instrumentTcpEndpointEnum: [] //仪器-仪器端口-TCP/IP-通讯端
+});
+const getDictData = async () => {
+  //   仪器-仪器端口-参数类型 InstrumentPortTypeEnum
+  // 仪器-仪器端口-COM口-端口 InstrumentComEnum
+  // 仪器-仪器端口-COM口-波特率 InstrumentComBaudRateEnum
+  // 仪器-仪器端口-COM口-数据位 InstrumentComDataBitsEnum
+  // 仪器-仪器端口-COM口-停止位 InstrumentComStopBitsEnum
+  // 仪器-仪器端口-COM口-校验位 InstrumentComParityEnum
+  // 仪器-仪器端口-TCP/IP-通讯端 InstrumentTcpEndpointEnum
+  const res = await getFixedDictData(["InstrumentPortTypeEnum", "InstrumentComEnum", "InstrumentComBaudRateEnum", "InstrumentComDataBitsEnum", "InstrumentComStopBitsEnum", "InstrumentComParityEnum", "InstrumentTcpEndpointEnum"]);
+  // 仪器-仪器端口-参数类型
+  selectOptions.instrumentPortTypeEnum = res.data["InstrumentPortTypeEnum"] || [];
+  // 仪器-仪器端口-COM口-端口
+  selectOptions.instrumentComEnum = res.data["InstrumentComEnum"] || [];
+  // 仪器-仪器端口-COM口-波特率
+  selectOptions.instrumentComBaudRateEnum = res.data["InstrumentComBaudRateEnum"] || [];
+  // 仪器-仪器端口-COM口-数据位
+  selectOptions.instrumentComDataBitsEnum = res.data["InstrumentComDataBitsEnum"] || [];
+  // 仪器-仪器端口-COM口-停止位
+  selectOptions.instrumentComStopBitsEnum = res.data["InstrumentComStopBitsEnum"] || [];
+  // 仪器-仪器端口-COM口-校验位
+  selectOptions.instrumentComParityEnum = res.data["InstrumentComParityEnum"] || [];
+  // 仪器-仪器端口-TCP/IP-通讯端
+  selectOptions.instrumentTcpEndpointEnum = res.data["InstrumentTcpEndpointEnum"] || [];
+};
+const savePort = async () => {
+  const res = await yqsz_yqcfg_save({...formData.value,type:activeTab.value,instrumentId:props.selectedId});
 
-const open = () => { visible.value = true }
-const savePort = () => { ElMessage.success('保存成功'); visible.value = false }
+  ElMessage.success("保存成功");
+  visible.value = false;
+  emit("save");
+};
 
-defineExpose({ open })
+defineExpose({ open });
 </script>
 
 <style scoped>
-:deep(.el-input__wrapper){ background:#fff; }
-:deep(.el-dialog__body){ overflow: hidden; }
+:deep(.el-input__wrapper) {
+  background: #fff;
+}
+:deep(.el-dialog__body) {
+  overflow: hidden;
+}
 </style>
