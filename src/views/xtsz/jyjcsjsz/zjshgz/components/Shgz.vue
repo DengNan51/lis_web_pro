@@ -26,108 +26,179 @@
   </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 import CustomForm from '@/components/CustomForm/index.vue'
-
+import {zjshgz_save  } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) },
 })
 const emits = defineEmits(['save'])
+const selectOptions = reactive({
+  jgjbOptions: [
+    { id: 0, name: "正常" },
+    { id: 1, name: "警示" },
+    { id: 2, name: "警告" },
+    { id: 3, name: "严重警告" },
+    { id: 4, name: "危及" }
+  ], //级别
+  yblxOptions: [
+    { id: "", name: "全部样本类型" },
+    { id: 0, name: "未指定" },
+    { id: 1, name: "已指定" },
+    { id: 2, name: "血清" },
+    { id: 3, name: "全血" },
+    { id: 4, name: "尿液" },
+    { id: 5, name: "胸水" },
+    { id: 6, name: "腹水" },
+    { id: 7, name: "脑脊液" }
+  ], //样本类型
 
+});
 const formRef = ref()
 const form = reactive({
-  labGroup: '',
-  ruleName: '',
+  id: 0,
+  sampleGroup: 0,
+  tname: '',
   ruleGroup: '',
-  level: '',
-  innerLogic: 'and',
-  popupTip: false,
-  enabled: false,
-  instrument: '',
-  dept: '',
-  sampleType: '',
-  gender: '',
-  ageFrom: '',
-  ageFromUnit: 'y',
-  ageTo: '',
-  ageToUnit: 'y',
-  diagnosis: '',
-  ruleDetail: '',
+  warnLevel: 0,
+  relation: 0,
+  tipFlag: 0,
+  instrumentId: 0,
+  deptId: 0,
+  sampleType: 0,
+  sex: 0,
+  ageLow: 0,
+  ageLowUnit: 0,
+  ageHigh: 0,
+  ageHighUnit: 0,
+  diagnos: '',
+  micrPositive: 0,
+  micrAntibioticDrugFlag: 0,
+  micrAntibioticPositiveFlag: 0,
+  micrAntibioticDifFlag: 0,
+  micrWarnFlag: 0,
+  micrWarnLevel: 0,
+  status: 0,
+  resultRule: ''
 })
 
 const labGroupOptions = [
-  { label: '化学发光', value: '化学发光' },
-  { label: '免疫', value: '免疫' },
-  { label: '微生物', value: '微生物' },
+  { label: '化学发光', value: 1 },
+  { label: '免疫', value: 2 },
+  { label: '微生物', value: 3 },
 ]
-const levelOptions = [
-  { label: '提示', value: '提示' },
-  { label: '警告', value: '警告' },
-  { label: '严重', value: '严重' },
+const relationOptions = [
+  { label: 'and', value: 0 },
+  { label: 'or', value: 1 },
 ]
-const instrumentOptions = [
-  { label: '仪器A', value: 'A' },
-  { label: '仪器B', value: 'B' },
+const genderOptions = [
+  { label: '不限', value: 0 },
+  { label: '男', value: 1 },
+  { label: '女', value: 2 },
 ]
-const deptOptions = [
-  { label: '内科', value: 'NK' },
-  { label: '外科', value: 'WK' },
-]
-const sampleTypeOptions = [
-  { label: '血清', value: 'serum' },
-  { label: '血浆', value: 'plasma' },
-  { label: '全血', value: 'wb' },
-]
-const diagnosisOptions = [
-  { label: '不限', value: '' },
-  { label: '乙肝', value: 'HepB' },
-  { label: '肝硬化', value: 'LC' },
+const ageUnitOptions = [
+  { label: '年', value: 0 },
+  { label: '月', value: 1 },
+  { label: '日', value: 2 },
 ]
 
-// 单一表单配置（含三个分区标题的 slot）
 const formConfig = computed(() => [
   { type: 'slot', label: '', labelWidth: '10px', span: 24, prop: 'titleBase' },
-  { type: 'select', label: '检验小组', span: 8, prop: 'labGroup', options: labGroupOptions, rules: [{ required: true, message: '请选择', trigger: 'change' }] },
-  { type: 'input', label: '规则名称', span: 8, prop: 'ruleName', rules: [{ required: true, message: '请输入', trigger: 'blur' }] },
+  { type: 'select', label: '检验小组', span: 8, prop: 'sampleGroup', options: labGroupOptions, rules: [{ required: true, message: '请选择', trigger: 'change' }] },
+  { type: 'input', label: '规则名称', span: 8, prop: 'tname', rules: [{ required: true, message: '请输入', trigger: 'blur' }] },
   { type: 'input', label: '规则组', span: 8, prop: 'ruleGroup' },
-  { type: 'select', label: '警示级别', span: 8, prop: 'level', options: levelOptions },
-  { type: 'select', label: '规则内关系', span: 8, prop: 'innerLogic', options: [ { label: 'and', value: 'and' }, { label: 'or', value: 'or' } ] },
-  { type: 'switch', label: '弹窗提示', span: 4, prop: 'popupTip' },
-  { type: 'switch', label: '是否启用', span: 4, prop: 'enabled' },
+  { type: 'select', label: '警示级别', span: 8, prop: 'warnLevel', options: selectOptions.jgjbOptions },
+  { type: 'select', label: '规则内关系', span: 8, prop: 'relation', options: relationOptions },
+  { type: 'switch', label: '弹窗提示', span: 4, prop: 'tipFlag', attrs: { activeValue: 1, inactiveValue: 0 } },
+  { type: 'switch', label: '是否启用', span: 4, prop: 'status', attrs: { activeValue: 1, inactiveValue: 0 } },
 
   { type: 'slot', label: '', labelWidth: '10px', span: 24, prop: 'titleFilter' },
-  { type: 'select', label: '仪器', span: 8, prop: 'instrument', options: instrumentOptions, attrs: { clearable: true } },
-  { type: 'select', label: '科室', span: 8, prop: 'dept', options: deptOptions, attrs: { clearable: true } },
-  { type: 'select', label: '样本类型', span: 8, prop: 'sampleType', options: sampleTypeOptions, attrs: { clearable: true } },
-  { type: 'select', label: '性别', span: 8, prop: 'gender', options: [ { label: '不限', value: '' }, { label: '男', value: 'M' }, { label: '女', value: 'F' } ] },
-  { type: 'input', label: '年龄起', span: 4, prop: 'ageFrom' },
-  { type: 'select', label: '单位', span: 4, prop: 'ageFromUnit', options: [ { label: '年', value: 'y' }, { label: '月', value: 'm' }, { label: '日', value: 'd' } ] },
-  { type: 'input', label: '年龄止', span: 4, prop: 'ageTo' },
-  { type: 'select', label: '单位', span: 4, prop: 'ageToUnit', options: [ { label: '年', value: 'y' }, { label: '月', value: 'm' }, { label: '日', value: 'd' } ] },
-  { type: 'select', label: '临床诊断', span: 8, prop: 'diagnosis', options: diagnosisOptions, attrs: { filterable: true } },
+  { type: 'input', label: '仪器ID', span: 8, prop: 'instrumentId', attrs: { type: 'number' } },
+  { type: 'input', label: '科室ID', span: 8, prop: 'deptId', attrs: { type: 'number' } },
+  { type: 'select', label: '样本类型', span: 8, prop: 'sampleType', options: selectOptions.yblxOptions },
+  { type: 'select', label: '性别', span: 8, prop: 'sex', options: genderOptions },
+  { type: 'input', label: '年龄起', span: 4, prop: 'ageLow', attrs: { type: 'number' } },
+  { type: 'select', label: '单位', span: 4, prop: 'ageLowUnit', options: ageUnitOptions },
+  { type: 'input', label: '年龄止', span: 4, prop: 'ageHigh', attrs: { type: 'number' } },
+  { type: 'select', label: '单位', span: 4, prop: 'ageHighUnit', options: ageUnitOptions },
+  { type: 'input', label: '临床诊断', span: 8, prop: 'diagnos' },
 
   { type: 'slot', label: '', labelWidth: '10px', span: 24, prop: 'titleDetail' },
-  { type: 'input', label: '', span: 24, prop: 'ruleDetail', attrs: { type: 'textarea', rows: 8, placeholder: '请录入规则表达式或明细' } },
+  { type: 'input', label: '', span: 24, prop: 'resultRule', attrs: { type: 'textarea', rows: 8, placeholder: '自动生成规则表达式或明细',disabled:true } },
 ])
 
 const reset = () => {
-  for (const k of Object.keys(form)) form[k] = k.includes('Unit') ? form[k] : ''
-  form.innerLogic = 'and'
-  form.popupTip = false
-  form.enabled = false
-  form.ageFromUnit = 'y'
-  form.ageToUnit = 'y'
+  form.id = 0
+  form.sampleGroup = 0
+  form.tname = ''
+  form.ruleGroup = ''
+  form.warnLevel = 0
+  form.relation = 0
+  form.tipFlag = 0
+  form.instrumentId = 0
+  form.deptId = 0
+  form.sampleType = 0
+  form.sex = 0
+  form.ageLow = 0
+  form.ageLowUnit = 0
+  form.ageHigh = 0
+  form.ageHighUnit = 0
+  form.diagnos = ''
+  form.micrPositive = 0
+  form.micrAntibioticDrugFlag = 0
+  form.micrAntibioticPositiveFlag = 0
+  form.micrAntibioticDifFlag = 0
+  form.micrWarnFlag = 0
+  form.micrWarnLevel = 0
+  form.status = 0
+  form.resultRule = ''
+}
+
+const loadData = () => {
+  if (props.selectedRow && props.selectedRow.id) {
+    Object.assign(form, {
+      id: props.selectedRow.id || 0,
+      sampleGroup: props.selectedRow.sampleGroup || 0,
+      tname: props.selectedRow.tname || '',
+      ruleGroup: props.selectedRow.ruleGroup || '',
+      warnLevel: props.selectedRow.warnLevel || 0,
+      relation: props.selectedRow.relation || 0,
+      tipFlag: props.selectedRow.tipFlag || 0,
+      instrumentId: props.selectedRow.instrumentId || 0,
+      deptId: props.selectedRow.deptId || 0,
+      sampleType: props.selectedRow.sampleType || 0,
+      sex: props.selectedRow.sex || 0,
+      ageLow: props.selectedRow.ageLow || 0,
+      ageLowUnit: props.selectedRow.ageLowUnit || 0,
+      ageHigh: props.selectedRow.ageHigh || 0,
+      ageHighUnit: props.selectedRow.ageHighUnit || 0,
+      diagnos: props.selectedRow.diagnos || '',
+      micrPositive: props.selectedRow.micrPositive || 0,
+      micrAntibioticDrugFlag: props.selectedRow.micrAntibioticDrugFlag || 0,
+      micrAntibioticPositiveFlag: props.selectedRow.micrAntibioticPositiveFlag || 0,
+      micrAntibioticDifFlag: props.selectedRow.micrAntibioticDifFlag || 0,
+      micrWarnFlag: props.selectedRow.micrWarnFlag || 0,
+      micrWarnLevel: props.selectedRow.micrWarnLevel || 0,
+      status: props.selectedRow.tstatus || 0,
+      resultRule: props.selectedRow.resultRule || ''
+    })
+  } else {
+    reset()
+  }
 }
 
 const handleSave = async () => {
   await formRef.value?.validate?.()
-  ElMessage.success('保存成功（Mock）')
+  await zjshgz_save(form)
+  ElMessage.success('保存成功')
   emits('save')
 }
 
-defineExpose({ reset })
+watch(() => props.selectedRow, loadData, { deep: true, immediate: true })
+
+defineExpose({ reset, loadData })
 </script>
 
 <style scoped></style>

@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-26 10:58:39
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-27 13:37:14
+ * @LastEditTime: 2025-11-28 17:14:10
  * @FilePath: \lis_web\src\api\server\xtsz\jyjcsjsz\jyjcsjsz.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -553,51 +553,26 @@ export const zjshgz_getTableList = (data) => {
 };
 //专家审核规则-规则明细
 //新增
-export const zjshgzmx_save = (data) => {
+export const zjshgz_mx_save = (data) => {
   return http.request("post", "/pubProfessorRuleDetail/save", {
     data: data
   });
 };
 //删除
-export const zjshgzmx_del = (data) => {
+export const zjshgz_mx_del = (data) => {
   return http.request("post", "/pubProfessorRuleDetail/remove/ids", {
     data: data
   });
 };
 //修改状态
-export const zjshgzmx_changeStatus = (data) => {
+export const zjshgz_mx_changeStatus = (data) => {
   return http.request("post", "/pubProfessorRuleDetail/update/status", {
     data: data
   });
 };
 //分页查询
-export const zjshgzmx_getTableList = (data) => {
+export const zjshgz_mx_getTableList = (data) => {
   return http.request("post", "/pubProfessorRuleDetail/query/page", {
-    data: data
-  });
-};
-//专家审核规则-微生物审核
-//新增
-export const wswsh_save = (data) => {
-  return http.request("post", "/pubMicrobialRule/save", {
-    data: data
-  });
-};
-//删除
-export const wswsh_del = (data) => {
-  return http.request("post", "/pubMicrobialRule/remove/ids", {
-    data: data
-  });
-};
-//修改状态
-export const wswsh_changeStatus = (data) => {
-  return http.request("post", "/pubMicrobialRule/update/status", {
-    data: data
-  });
-};
-//分页查询
-export const wswsh_getTableList = (data) => {
-  return http.request("post", "/pubMicrobialRule/query/page", {
     data: data
   });
 };
