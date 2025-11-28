@@ -22,7 +22,7 @@
           <el-option v-for="s in selectOptions.isSpecifyMicrobeOptions" :key="s.id" :label="s.name" :value="s.id" />
         </el-select>
         <el-select v-model="refQuery.expType" class="w-[120px]" placeholder="请选择" @change="refreshRef(true)">
-          <el-option v-for="s in selectOptions.ffOptions" :key="s.id" :label="s.name" :value="s.id" />
+          <el-option v-for="s in selectOptions.sylxOptions" :key="s.id" :label="s.name" :value="s.id" />
         </el-select>
         <el-select v-model="refQuery.sampleType" class="w-[140px]" placeholder="全部样本类型" clearable @change="refreshRef(true)" :empty-values="[null, undefined]" :value-on-clear="null">
           <el-option v-for="s in selectOptions.yblxOptions" :key="s.id" :label="s.name" :value="s.id" />
@@ -129,9 +129,9 @@
       </ShowTable>
     </div>
     <!-- 关联微生物 -->
-    <Dialog_glwsw ref="dialog_glwswRef" :selectedId="selectedId" @save="refreshMicrobe(true)"/>
+    <Dialog_glwsw ref="dialog_glwswRef" :selectedId="selectedId" :selectedName="props.leftTableItem?.tname" @save="refreshMicrobe(true)"/>
     <!-- 关联抗生素 -->
-    <Dialog_glkss ref="dialog_glkssRef" :selectedId="selectedId" @save="refreshRef(true)"/>
+    <Dialog_glkss ref="dialog_glkssRef" :selectedId="selectedId" :selectedName="props.leftTableItem?.tname" @save="refreshRef(true)"/>
   </div>
 </template>
 
@@ -168,11 +168,11 @@ const selectOptions = reactive({
     { id: 3, name: "严重警告" },
     { id: 4, name: "危及" }
   ], //级别
-  ffOptions: [
-    { id: 0, name: "MIC" },
-    { id: 1, name: "K-B" },
-    { id: 2, name: "ETest" },
-    { id: 3, name: "稀释法" }
+  sylxOptions: [
+    { id: 1, name: "MIC" },
+    { id: 2, name: "K-B" },
+    { id: 3, name: "ETest" },
+    { id: 4, name: "稀释法" }
   ], //是否
   yblxOptions: [
     { id: "", name: "全部样本类型" },
