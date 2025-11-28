@@ -37,7 +37,7 @@
         <template #date-cell="{ data }">
           <!-- data: { date: Date, day: 'YYYY-MM-DD', type, isSelected } -->
           <div class="cell-wrapper" @click.stop="setSelected(data)">
-            <div class="flex justify-between w-full">
+            <div class="flex justify-between w-full relative">
               <!-- 左上角：节假日类型（如果设置了） -->
               <span v-if="getMeta(data.day).holidayNames" class="badge left">{{ getMeta(data.day).holidayNames }}</span>
               <!-- 右上角：休假状态为休假时显示“休” -->
@@ -340,6 +340,8 @@ onMounted(() => {
 
 /* 左上角 节假日类型、右上角“休” */
 .badge.left {
+  position: absolute;
+  left: 5px;
   display: flex;
   padding: 2px 8px;
   justify-content: center;
@@ -359,6 +361,8 @@ onMounted(() => {
   line-height: 20px; /* 166.667% */
 }
 .badge.right {
+  position: absolute;
+  right: 5px;
   background: #22c55e;
   border-radius: 9px;
   border-bottom-left-radius: 0;
