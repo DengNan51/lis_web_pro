@@ -17,8 +17,6 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
           </div>
         </div>
@@ -53,7 +51,7 @@ import { ref, reactive, onMounted, defineAsyncComponent } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-
+import {zjshgz_del, zjshgz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 // 右侧组件（延迟加载）
 const Shgz = defineAsyncComponent(() => import("./components/Shgz.vue"));
 const Shgzmx = defineAsyncComponent(() => import("./components/Shgzmx.vue"));
@@ -68,46 +66,29 @@ const isAdding = ref(false);
 const activeTab = ref("Shgz");
 const rightComp = ref();
 
-// mock
-const USE_MOCK = true;
 const groupOptions = [
-  { label: "化学发光", value: "FIA" },
-  { label: "免疫", value: "MY" },
-  { label: "微生物", value: "WSW" }
+  { label: "化学发光", value: 1 },
+  { label: "免疫", value: 2 },
+  { label: "微生物", value: 3 }
 ];
-const MOCK_DATA = Array.from({ length: 30 }).map((_, i) => ({
-  id: i + 1,
-  idx: i + 1,
-  labGroup: ["化学发光", "免疫", "微生物"][i % 3],
-  ruleGroup: ["乙肝五项", "血常规", "肝功"][i % 3],
-  ruleName: ["大三阳", "小三阳", "一般规则"][i % 3],
-  ruleDesc: "HBSAG=阳性 or HBEAG=阳性",
-  enabled: i % 2 === 0,
-  group: ["FIA", "MY", "WSW"][i % 3]
-}));
 
 const columns = [
-  { prop: "labGroup", label: "检验小组", width: 120 },
+  { prop: "sampleGroupName", label: "检验小组", width: 120 },
   { prop: "ruleGroup", label: "规则组", minWidth: 120, showOverflowTooltip: true },
-  { prop: "ruleName", label: "规则名称", minWidth: 120, showOverflowTooltip: true },
-  { prop: "ruleDesc", label: "规则说明", minWidth: 220, showOverflowTooltip: true },
-  { prop: "enabled", label: "是否启用", width: 100, formatter: (row) => (row.enabled ? "是" : "否") }
+  { prop: "tname", label: "规则名称", minWidth: 120, showOverflowTooltip: true },
+  { prop: "resultRule", label: "规则说明", minWidth: 220, showOverflowTooltip: true },
+  { prop: "tstatus", label: "是否启用", width: 100, formatter: (row) => (row.tstatus === 1 ? "是" : "否") }
 ];
 
 const getListApi = async (params) => {
-  const keyword = (params?.keyword || query.keyword || "").toLowerCase();
-  const group = params?.group ?? query.group;
-  const scope = params?.scope ?? query.scope;
-  if (USE_MOCK) {
-    let filtered = MOCK_DATA.filter((r) => !keyword || String(r.ruleGroup).toLowerCase().includes(keyword) || String(r.ruleName).toLowerCase().includes(keyword));
-    if (group) filtered = filtered.filter((r) => r.group === group);
-    if (scope === "enabled") filtered = filtered.filter((r) => r.enabled);
-    if (scope === "disabled") filtered = filtered.filter((r) => !r.enabled);
-    const start = ((params?.currentPage || 1) - 1) * (params?.pageSize || 20);
-    const records = filtered.slice(start, start + (params?.pageSize || 20));
-    return { code: 200, data: { records, total: filtered.length } };
-  }
-  return { code: 200, data: { records: [], total: 0 } };
+  const res = await zjshgz_getTableList({
+    pageNum: params?.currentPage || 1,
+    pageSize: params?.pageSize || 20,
+    offset: ((params?.currentPage || 1) - 1) * (params?.pageSize || 20),
+    keyword: params?.keyword || query.keyword || "",
+    sampleGroup: query.group || 0
+  });
+  return res;
 };
 
 const refreshTable = (reset = false) => {
@@ -144,7 +125,8 @@ const handleDeleteCurrent = async () => {
       confirmButtonText: "确定",
       cancelButtonText: "取消"
     });
-    ElMessage.success("删除成功（Mock）");
+    await zjshgz_del({ ids: [selectedRow.value.id] });
+    ElMessage.success("删除成功");
     refreshTable(true);
     selectedRow.value = null;
     handleAdd();

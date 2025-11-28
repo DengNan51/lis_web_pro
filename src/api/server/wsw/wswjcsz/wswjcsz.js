@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-26 09:08:36
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-27 15:52:35
+ * @LastEditTime: 2025-11-28 16:23:02
  * @FilePath: \lis_web\src\api\server\xtsz\wswjcsz\wswjcsz.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -48,6 +48,12 @@ export const wswwh_changeStatus = (data) => {
 //药敏组关联微生物
 export const wswwh_relevancySensitive = (data) => {
   return http.request("post", "/pubMicrobe/relevancySensitive", {
+    data: data
+  });
+};
+//取消药敏组关联微生物
+export const wswwh_cancelRelevancySensitive = (data) => {
+  return http.request("post", "/pubMicrobe/cancel/relevancySensitive", {
     data: data
   });
 };
@@ -237,3 +243,149 @@ export const xmypyj_getTableList = (data) => {
     });
   };
   
+
+
+  //微生物检验过程
+  //分页查询
+  export const wswjygc_getTableList = (data) => {
+    return http.request("post", "/pubMicrobeProcess/query/page", {
+      data: data
+    });
+  };
+  //更新微生物检验过程
+  export const wswjygc_update = (data) => {
+    return http.request("post", "/pubMicrobeProcess/update", {
+      data: data
+    });
+  };
+
+  //分页查询默认项
+  export const wswjygc_getDefaultList = (data) => {
+    return http.request("post", "/pubMicrobeProcess/default/query/page", {
+      data: data
+    });
+  };
+  //批量更新默认项
+  export const wswjygc_updateDefault = (data) => {
+    return http.request("post", "/pubMicrobeProcess/default/update", {
+      data: data
+    });
+  };
+  //分页查询默认项下的常用项列表
+  export const wswjygc_getDefaultList_item = (data) => {
+    return http.request("post", "/pubMicrobeProcess/common/query/page", {
+      data: data
+    });
+  };
+//批量更常用项目
+export const wswjygc_updateDefault_item = (data) => {
+    return http.request("post", "/pubMicrobeProcess/common/update", {
+      data: data
+    });
+  };
+//删除常用项
+export const wswjygc_delDefault_item = (data) => {
+    return http.request("post", "/pubMicrobeProcess/common/remove/ids", {
+      data: data
+    });
+  };
+
+
+
+// 仪器微生物对照
+//分页查询
+export const yqwswdz_getTableList = (data) => {
+    return http.request("post", "/pubInstrument/query/page", {
+      data: data
+    });
+  };
+//仪器微生物对照-仪器微生物
+//分页查询--查询仪器已关联微生物列表
+export const yqwswdz_yqwsw_getTableList = (data) => {
+    return http.request("post", "/instrumentRel/microbe/list", {
+      data: data
+    });
+  };
+//新增仪器关联微生物 (也是加入)
+export const yqwswdz_yqwsw_add_gl = (data) => {
+    return http.request("post", "/instrumentRel/microbe/add", {
+      data: data
+    });
+  };
+//删除仪器关联微生物 (也是移除)
+export const yqwswdz_yqwsw_del_gl = (data) => {
+    return http.request("post", "/instrumentRel/microbe/remove", {
+      data: data
+    });
+  };
+//仪器微生物自动对照
+export const yqwswdz_yqwsw_auto = (data) => {
+    return http.request("post", "/instrumentRel/microbe/autoMatch", {
+      data: data
+    });
+  };
+
+//仪器抗生素对照
+//分页查询--查询仪器已关联抗生素列表
+export const yqwswdz_yqkss_getTableList = (data) => {
+    return http.request("post", "/instrumentRel/antibiotic/list", {
+      data: data
+    });
+  };
+//新增仪器关联抗生素 (也是加入)
+export const yqwswdz_yqkss_add_gl = (data) => {
+    return http.request("post", "/instrumentRel/antibiotic/add", {
+      data: data
+    });
+  };
+//删除仪器关联抗生素 (也是移除)
+export const yqwswdz_yqkss_del_gl = (data) => {
+    return http.request("post", "/instrumentRel/antibiotic/remove", {
+      data: data
+    });
+  };
+//仪器抗生素更新(保存)
+export const yqwswdz_yqkss_update = (data) => {
+    return http.request("post", "/instrumentRel/antibiotic/update", {
+      data: data
+    });
+  };
+
+//仪器药敏结果对照
+//查询仪器已关联药敏结果列表
+export const yqwswdz_yqymjg_getTableList = (data) => {
+    return http.request("post", "/instrumentRel/drugSensitiveResultStatus/list", {
+      data: data
+    });
+  };
+//新增仪器关联药敏结果 (也是加入)
+export const yqwswdz_yqymjg_add_gl = (data) => {
+    return http.request("post", "/instrumentRel/drugSensitiveResultStatus/add", {
+      data: data
+    });
+  };
+//删除仪器关联药敏结果 (也是移除)
+export const yqwswdz_yqymjg_del_gl = (data) => {
+    return http.request("post", "/instrumentRel/drugSensitiveResultStatus/remove", {
+      data: data
+    });
+  };
+//仪器培养基对照
+//查询仪器已关联培养基列表
+export const yqwswdz_yqpyj_getTableList = (data) => {
+    return http.request("post", "/instrumentRel/culture/list", {
+      data: data
+    });
+  };
+//新增仪器关联培养基 (也是加入)
+export const yqwswdz_yqpyj_add_gl = (data) => {
+    return http.request("post", "/instrumentRel/culture/add", {
+      data: data
+    });
+  };
+//删除仪器关联培养基 (也是移除)
+export const yqwswdz_yqpyj_del_gl = (data) => {
+    return http.request("post", "/instrumentRel/culture/remove", {
+      data: data
+    });
+  };

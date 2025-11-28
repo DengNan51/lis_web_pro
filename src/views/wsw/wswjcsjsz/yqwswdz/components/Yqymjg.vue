@@ -3,70 +3,87 @@
     <div class="flex items-center justify-between pb-2">
       <el-input v-model="query.keyword" placeholder="请输入药敏结果名称/缩写" clearable @change="refresh(true)" class="w-[360px]" />
       <div class="flex gap-2">
-        <el-button type="primary" @click="onSave">保存</el-button>
+        <el-button type="danger" plain @click="onDelete">删除</el-button>
+        <el-button type="primary" @click="onRelate">关联药敏结果</el-button>
       </div>
     </div>
     <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
-      <ShowTable ref="tableRef" class="h-full" :columns="columns" :get-list-api="getList" :pagination-is-show="true">
-        <template #checked="{ row }"><el-checkbox v-model="row.checked" /></template>
-        <template #orderNo="{ row }"><el-input v-model="row.orderNo" /></template>
-        <template #mapCode="{ row }"><el-input v-model="row.mapCode" /></template>
+      <ShowTable ref="tableRef" class="h-full" :columns="columns" :get-list-api="getList" :pagination-is-show="true" :is-show-selection="true" @handleSelectionChange="onSelectionChange">
+        <template #instrumentCode="{ row }"><el-input v-model="row.instrumentCode" size="small" /></template>
       </ShowTable>
     </div>
+    <Dialog_glymjg ref="dialogRef" :selectedId="props.selectedId" :selectedName="props.leftTableItem.tname" @success="refresh(true)" />
   </div>
 </template>
 
 <script setup>
 import { reactive, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import ShowTable from '@/components/showTable/index.vue'
+import Dialog_glymjg from './Dialog_glymjg.vue'
+import { yqwswdz_yqymjg_getTableList, yqwswdz_yqymjg_del_gl } from '@/api/server/wsw/wswjcsz/wswjcsz'
 
-const props = defineProps({ leftTableItem: { type: Object, default: () => ({}) } })
+const props = defineProps({ 
+  leftTableItem: { type: Object, default: () => ({}) },
+  selectedId: { type: [String, Number], default: '' }
+})
 
 const query = reactive({ keyword: '' })
+const dialogRef = ref()
 const columns = [
-  { prop: 'checked', label: '', width: 60 },
-  { type: 'index', label: '序号', width: 60 },
-  { prop: 'name', label: '药敏结果名称', minWidth: 160 },
-  { prop: 'abbr', label: '缩写', minWidth: 100 },
-  { prop: 'orderNo', label: '显示顺序', width: 120 },
-  { prop: 'mapCode', label: '对照码', width: 140 },
+  { prop: 'code', label: '药敏状态编码', minWidth: 160 },
+  { prop: 'nameShort', label: '药敏状态简称', minWidth: 160 },
+  { prop: 'tname', label: '药敏状态名称', minWidth: 160 },
+  { prop: 'instrumentCode', label: '对照码', width: 140 },
 ]
 
-const db = reactive(
-  Array.from({ length: 30 }).map((_, i) => ({
-    id: i + 1,
-    checked: Math.random() > 0.5,
-    name: `结果-${i + 1}`,
-    abbr: `R${i + 1}`,
-    orderNo: i + 1,
-    mapCode: `R${1000 + i}`,
-  }))
-)
-
 const tableRef = ref()
+const selectedRows = ref([])
+
 const getList = async (params) => {
-  const page = params?.currentPage || params?.pageIndex || 1
-  const size = params?.pageSize || 20
-  const start = (page - 1) * size
-  const end = start + size
-  const kw = (params?.keyword ?? query.keyword ?? '').trim()
-  const filtered = kw ? db.filter((r) => r.name.includes(kw) || r.abbr.includes(kw)) : db
-  const records = filtered.slice(start, end)
-  return { code: 200, data: { records, total: filtered.length } }
+  if (!props.selectedId) {
+    return { code: 0, data: { records: [], total: 0 } }
+  }
+  const res = await yqwswdz_yqymjg_getTableList({
+    pageNum: params?.currentPage || 1,
+    pageSize: params?.pageSize || 20,
+    offset: ((params?.currentPage || 1) - 1) * (params?.pageSize || 20),
+    keyword: params?.keyword || query.keyword || '',
+    id: props.selectedId
+  })
+  return res
 }
+
 const refresh = (reset = false) => tableRef.value?.getList({ keyword: query.keyword }, reset)
-const onSave = () => {
-  console.debug('save YMJG payload:', JSON.parse(JSON.stringify(db)), 'instrument:', props.leftTableItem)
-  ElMessage.success('保存成功（Mock）')
+
+const onSelectionChange = (rows) => {
+  selectedRows.value = rows || []
+}
+
+const onDelete = async () => {
+  if (!selectedRows.value.length) return ElMessage.warning('请勾选需要删除的行')
+  try {
+    await ElMessageBox.confirm('确认删除选中的药敏结果？', '提示', { type: 'warning' })
+    const ids = selectedRows.value.map((r) => r.id)
+    await yqwswdz_yqymjg_del_gl({ ids })
+    ElMessage.success('删除成功')
+    selectedRows.value = []
+    refresh(true)
+  } catch (e) {}
+}
+
+const onRelate = () => {
+  dialogRef.value.open()
 }
 watch(
-  () => props.leftTableItem,
-  () => {
-    query.keyword = ''
-    refresh(true)
+  () => props.selectedId,
+  (v) => {
+    if (v) {
+      query.keyword = ''
+      refresh(true)
+    }
   },
-  { deep: true }
+  { immediate: true }
 )
 </script>
 

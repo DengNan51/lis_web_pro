@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-21 11:07:19
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-24 09:42:44
+ * @LastEditTime: 2025-11-28 11:33:28
  * @FilePath: \lis_web\src\views\wsw\wswjcsjsz\wswjygc\index.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -12,32 +12,31 @@
       <!-- 左侧列表 -->
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center gap-2 mb-[12px]">
-          <div class="flex gap-2">
-            <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
-            <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
-          </div>
           <div class="ml-auto flex gap-2 items-center">
             <el-input class="w-[260px]" v-model="query.keyword" placeholder="检验过程名称/编码" clearable @change="refreshTable(true)" />
           </div>
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick" />
+          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
+            <template #status="{ row }">
+             <el-tag :type="row.status === 1 ? 'success' : 'danger'">{{ row.status === 1 ? '启用' : '停用' }}</el-tag>
+            </template>
+          </ShowTable>
         </div>
       </div>
 
       <!-- 右侧详情 -->
-      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[2px] border-l-[#f2f3f5] flex flex-col min-h-0">
+      <div class="h-full w-[50vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[2px] border-l-[#f2f3f5] flex flex-col min-h-0">
         <div class="flex items-center px-1 pb-3">
           <el-tabs v-model="activeTab" class="flex-1">
             <el-tab-pane label="检验过程基本信息" name="Jbxx" />
             <el-tab-pane label="默认项" name="Mrx" />
+            <el-tab-pane label="常用项默认值" name="Cyxmrz" />
           </el-tabs>
         </div>
         <div class="flex-1 min-h-0">
           <template v-if="isAdding || (selectedRow && selectedRow.id)">
-            <component :is="compMap[activeTab]" :key="activeTab" :leftTableItem="selectedRow" :disabled-delete="isAdding || !selectedRow || !selectedRow.id" ref="rightRef" />
+            <component :is="compMap[activeTab]" :key="activeTab" :leftTableItem="selectedRow" :selectedId="selectedRow.id" ref="rightRef" @save="refreshTable"/>
           </template>
           <template v-else>
             <el-empty description="请选择左侧记录" />
@@ -55,7 +54,8 @@ import { Plus } from '@element-plus/icons-vue'
 import ShowTable from '@/components/showTable/index.vue'
 import Jbxx from './components/Jbxx.vue'
 import Mrx from './components/Mrx.vue'
-
+import Cyxmrz from './components/Cyxmrz.vue'
+import {wswjygc_getTableList}from '@/api/server/wsw/wswjcsz/wswjcsz.js'
 // 父级可传入树id
 const props = defineProps({ typeId: { type: [String, Number], default: '' } })
 const currentTypeId = ref(props.typeId)
@@ -67,40 +67,29 @@ const isAdding = ref(false)
 const activeTab = ref('Jbxx')
 const rightRef = ref()
 
-const compMap = { Jbxx, Mrx }
+const compMap = { Jbxx, Mrx, Cyxmrz }
 
 // 列定义
 const columns = [
-  { prop: 'name', label: '微生物检验过程', minWidth: 140, showOverflowTooltip: true },
+  { prop: 'process', label: '微生物检验过程', minWidth: 140, showOverflowTooltip: true },
   { prop: 'code', label: '编码', width: 120 },
-  { prop: 'displayName', label: '显示名称', minWidth: 140, showOverflowTooltip: true },
-  { prop: 'prevProc', label: '上检验过程', width: 120 },
-  { prop: 'enabled', label: '是否启用', width: 100 },
+  { prop: 'tname', label: '显示名称', minWidth: 140, showOverflowTooltip: true },
+  { prop: 'prevProcessName', label: '上检验过程', width: 120 },
+  { prop: 'tsort', label: '显示顺序', width: 100 },
+  { prop: 'status', label: '是否启用', width: 100,},
 ]
 
-// Mock 数据
-const USE_MOCK = true
-const MOCK_DATA = [
-  { id: 1, name: '染片', code: 'ZP', displayName: '染片', prevProc: '微生培养', orderNo: 1, enabled: true, isPrompt: true },
-  { id: 2, name: '接种', code: 'JZ', displayName: '接种', prevProc: '染片', orderNo: 2, enabled: true, isPrompt: false },
-  { id: 3, name: '培养', code: 'PY', displayName: '培养', prevProc: '接种', orderNo: 3, enabled: true, isPrompt: false },
-]
-
+// 调用真实接口
 const getListApi = async (params) => {
-  const keyword = (params?.keyword || query.keyword || '').toLowerCase()
-  if (USE_MOCK) {
-    const filtered = MOCK_DATA.filter((r) => {
-      const text = `${r.name}|${r.code}|${r.displayName}`.toLowerCase()
-      return !keyword || text.includes(keyword)
-    })
-    const page = params?.currentPage || params?.pageIndex || 1
-    const size = params?.pageSize || 20
-    const start = (page - 1) * size
-    const end = start + size
-    const records = filtered.slice(start, end)
-    return { code: 200, data: { records, total: filtered.length } }
-  }
-  return { code: 200, data: { records: [], total: 0 } }
+  const res = await wswjygc_getTableList({
+    pageNum: params?.currentPage || 1,
+    pageSize: params?.pageSize || 20,
+    offset: ((params?.currentPage || 1) - 1) * (params?.pageSize || 20),
+    keyword: params?.keyword || query.keyword || ''
+  })
+ 
+    return res
+ 
 }
 
 const refreshTable = (reset = false) => tableRef.value?.getList({ keyword: query.keyword, typeId: currentTypeId.value }, reset)
@@ -109,30 +98,6 @@ const onRowClick = (row) => {
   selectedRow.value = row
   isAdding.value = false
 }
-
-const handleAdd = () => {
-  selectedRow.value = { id: '', name: '', code: '', displayName: '', prevProc: '', orderNo: '', enabled: true, isPrompt: false }
-  isAdding.value = true
-}
-
-const handleDeleteCurrent = async () => {
-  if (!selectedRow.value || !selectedRow.value.id) return
-  try {
-    await ElMessageBox.confirm('确认删除该检验过程？', '提示', { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' })
-    ElMessage.success('删除成功（Mock）')
-    selectedRow.value = null
-    handleAdd()
-    refreshTable(true)
-  } catch (e) {}
-}
-
-const handleEnable = async (enabled) => {
-  if (!selectedRow.value) return
-  selectedRow.value.enabled = enabled
-  ElMessage.success('状态已更新（Mock）')
-  refreshTable()
-}
-
 onMounted(() => refreshTable(true))
 </script>
 

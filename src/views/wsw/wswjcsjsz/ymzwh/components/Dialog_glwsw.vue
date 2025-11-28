@@ -4,7 +4,7 @@
       <!-- 左：已关联微生物 -->
       <div class="flex-1 h-full border border-[#e5e6eb] rounded-md p-3 min-h-0 min-w-0 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
-          <div class="text-[#666]">葡萄球菌已关联微生物</div>
+          <div class="text-[#666]">{{ props.selectedName }}已关联微生物</div>
         </div>
         <div class="flex-1 min-h-0 overflow-auto">
           <ShowTable 
@@ -54,10 +54,11 @@
 import { ref, reactive, nextTick, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import { wswwh_getTableList, wswwh_relevancySensitive, wswwh_del } from "@/api/server/wsw/wswjcsz/wswjcsz";
+import { wswwh_getTableList, wswwh_relevancySensitive, wswwh_cancelRelevancySensitive } from "@/api/server/wsw/wswjcsz/wswjcsz";
 
 const props = defineProps({
-  selectedId: { type: [String, Number], default: null }
+  selectedId: { type: [String, Number], default: null },
+  selectedName: { type: String, default: "" }
 });
 
 const emits = defineEmits(["save"]);
@@ -122,10 +123,10 @@ const moveToLeft = async () => {
     ElMessage.warning("请选择要加入的微生物");
     return;
   }
-  const microbeIds = rightSel.value.map((r) => r.id);
+  const ids = rightSel.value.map((r) => r.id);
   await wswwh_relevancySensitive({ 
-    drugSensitiveId: props.selectedId, 
-    microbeIds 
+    sensitivityId: props.selectedId, 
+    ids 
   });
   ElMessage.success("加入成功");
   rightSel.value = [];
@@ -142,7 +143,7 @@ const moveToRight = async () => {
     return;
   }
   const ids = leftSel.value.map((r) => r.id);
-  await wswwh_del({ ids });
+  await wswwh_cancelRelevancySensitive({ ids,sensitivityId:props.selectedId });
   ElMessage.success("移除成功");
   leftSel.value = [];
   rightSel.value = [];
