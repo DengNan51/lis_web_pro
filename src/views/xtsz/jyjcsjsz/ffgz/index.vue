@@ -55,7 +55,7 @@
             <!-- 分发至星期（表单内部） -->
             <template #weekSection>
               <div class="flex items-center flex-wrap gap-4">
-                <el-checkbox-group v-model="form.weekDays">
+                <el-checkbox-group v-model="form.distributeDays">
                   <el-checkbox v-for="opt in weekOptions" :key="opt.value" :label="opt.value">{{ opt.label }}</el-checkbox>
                 </el-checkbox-group>
               </div>
@@ -115,7 +115,7 @@ const emptyForm = {
   autoPrintFlag: 0,
   printNum: null,
   remark: "",
-  weekDays: [],
+  distributeDays: [],
   filterHoliday: 0,
   status: 1
 };
@@ -260,17 +260,8 @@ const onRowClick = async (row) => {
   selectedRow.value = row;
   isAdding.value = false;
   // 转换接口数据到表单
-  const weekDays = [];
-  if (row.monday === 1) weekDays.push("Mon");
-  if (row.tuesday === 1) weekDays.push("Tue");
-  if (row.wednesday === 1) weekDays.push("Wed");
-  if (row.thursday === 1) weekDays.push("Thu");
-  if (row.friday === 1) weekDays.push("Fri");
-  if (row.saturday === 1) weekDays.push("Sat");
-  if (row.sunday === 1) weekDays.push("Sun");
   Object.assign(form, {
     ...row,
-    weekDays,
     status: row.tstatus
   });
 };
@@ -284,18 +275,9 @@ const handleAdd = () => {
 const handleSave = async () => {
   try {
     await formRef.value?.validate?.();
-    // 转换 weekDays 到星期字段
     const saveData = {
       ...form,
-      monday: form.weekDays.includes("Mon") ? 1 : 0,
-      tuesday: form.weekDays.includes("Tue") ? 1 : 0,
-      wednesday: form.weekDays.includes("Wed") ? 1 : 0,
-      thursday: form.weekDays.includes("Thu") ? 1 : 0,
-      friday: form.weekDays.includes("Fri") ? 1 : 0,
-      saturday: form.weekDays.includes("Sat") ? 1 : 0,
-      sunday: form.weekDays.includes("Sun") ? 1 : 0
     };
-    delete saveData.weekDays;
     const res = await yqsz_ffgz_save(saveData);
     if (res.code === 0) {
       ElMessage.success("保存成功");
