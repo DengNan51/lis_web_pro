@@ -8,190 +8,352 @@
       </div>
     </div>
     <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
-      <ShowTable
-        ref="microbeRef"
-        :columns="microbeColumns"
-        :get-list-api="getMicrobeList"
-        :pagination-is-show="true"
-      />
+      <ShowTable ref="microbeRef" :columns="microbeColumns" :get-list-api="getMicrobeList" :pagination-is-show="true" :highlight-current-row="true" @handleCurrentChange="handleMicrobeRowClick" />
     </div>
 
     <!-- 分页间距 -->
-    <div class="py-3" />
+    <div class="py-[6px]" />
 
     <!-- 下部：参考范围维护 -->
     <div class="flex items-center justify-between pb-2">
       <div class="flex gap-2 items-center">
         <el-input v-model="refQuery.keyword" placeholder="请输入你需要搜索微生物、抗生素" clearable @change="refreshRef(true)" class="w-[280px]" />
-        <el-select v-model="refQuery.expType" class="w-[120px]" placeholder="MIC" @change="refreshRef(true)">
-          <el-option label="MIC" value="MIC" />
-          <el-option label="KB" value="KB" />
+        <el-select v-model="refQuery.isSpecifyMicrobe" class="w-[120px]" placeholder="请选择" @change="refreshRef(true)" :empty-values="[null, undefined]" :value-on-clear="null">
+          <el-option v-for="s in selectOptions.isSpecifyMicrobeOptions" :key="s.id" :label="s.name" :value="s.id" />
         </el-select>
-        <el-select v-model="refQuery.sampleType" class="w-[140px]" placeholder="全部样本类型" clearable @change="refreshRef(true)">
-          <el-option v-for="s in sampleTypeOptions" :key="s.value" :label="s.label" :value="s.value" />
+        <el-select v-model="refQuery.expType" class="w-[120px]" placeholder="请选择" @change="refreshRef(true)">
+          <el-option v-for="s in selectOptions.ffOptions" :key="s.id" :label="s.name" :value="s.id" />
         </el-select>
-      </div>
-      <div class="flex gap-2">
-        <el-button @click="toggleEdit">{{ editable ? '收起编辑' : '展开编辑' }}</el-button>
-        <el-button type="primary" @click="saveRef">保存</el-button>
-        <el-button type="primary" @click="relateAtb">关联抗生素</el-button>
+        <el-select v-model="refQuery.sampleType" class="w-[140px]" placeholder="全部样本类型" clearable @change="refreshRef(true)" :empty-values="[null, undefined]" :value-on-clear="null">
+          <el-option v-for="s in selectOptions.yblxOptions" :key="s.id" :label="s.name" :value="s.id" />
+        </el-select>
+        <!-- 查询按钮 -->
+        <el-button type="primary" @click="refreshRef(true)">查询</el-button>
+        <!-- 重置按钮 -->
+        <el-button @click="initFunc">重置</el-button>
       </div>
     </div>
-
+    <div class="flex gap-2 items-center mb-[12px]">
+      <el-button type="primary" @click="saveRef">保存</el-button>
+      <el-button type="primary" @click="relateAtb">关联抗生素</el-button>
+    </div>
     <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
-      <ShowTable
-        ref="refRef"
-        class="h-full"
-        :columns="refColumns"
-        :get-list-api="getRefList"
-        :pagination-is-show="true"
-      >
-        <template #expType="{ row }">
-          <el-select v-model="row.expType" class="w-full">
-            <el-option label="MIC" value="MIC" />
-            <el-option label="KB" value="KB" />
+      <ShowTable ref="refRef" class="h-full" :columns="refColumns" :get-list-api="getRefList" :pagination-is-show="false">
+        <!-- 下拉选择插槽 -->
+        <template #microbeId="{ row }">
+          <el-select v-model="row.microbeId" class="w-full" size="small">
+            <el-option v-for="m in microbesDB" :key="m.id" :label="m.tname" :value="m.id" />
           </el-select>
         </template>
         <template #sampleType="{ row }">
-          <el-select v-model="row.sampleType" class="w-full" clearable>
-            <el-option v-for="s in sampleTypeOptions" :key="s.value" :label="s.label" :value="s.value" />
+          <el-select v-model="row.sampleType" class="w-full" size="small" clearable>
+            <el-option v-for="s in selectOptions.yblxOptions" :key="s.id" :label="s.name" :value="s.id" />
           </el-select>
         </template>
-        <template #unit="{ row }">
-          <el-input v-model="row.unit" />
+        <template #sensitiveResultLevel="{ row }">
+          <el-select v-model="row.sensitiveResultLevel" class="w-full" size="small" clearable>
+            <el-option v-for="s in selectOptions.jgjbOptions" :key="s.id" :label="s.name" :value="s.id" />
+          </el-select>
         </template>
-        <template #groupAbcu="{ row }">
-          <el-input v-model="row.groupAbcu" />
+        <template #resistantResultLevel="{ row }">
+          <el-select v-model="row.resistantResultLevel" class="w-full" size="small" clearable>
+            <el-option v-for="s in selectOptions.jgjbOptions" :key="s.id" :label="s.name" :value="s.id" />
+          </el-select>
         </template>
-        <template #atbName="{ row }">
-          <el-link type="primary">{{ row.atbName }}</el-link>
+        <template #intermeResultLevel="{ row }">
+          <el-select v-model="row.intermeResultLevel" class="w-full" size="small" clearable>
+            <el-option v-for="s in selectOptions.jgjbOptions" :key="s.id" :label="s.name" :value="s.id" />
+          </el-select>
+        </template>
+
+        <!-- 文本输入框插槽 -->
+        <template #resultUnit="{ row }">
+          <el-input v-model="row.resultUnit" size="small" />
+        </template>
+        <template #reportGroup="{ row }">
+          <el-input v-model="row.reportGroup" size="small" />
+        </template>
+        <template #refShowLow="{ row }">
+          <el-input v-model="row.refShowLow" size="small" />
+        </template>
+        <template #refShowHigh="{ row }">
+          <el-input v-model="row.refShowHigh" size="small" />
+        </template>
+        <template #refLow="{ row }">
+          <el-input v-model="row.refLow" size="small" />
+        </template>
+        <template #refHigh="{ row }">
+          <el-input v-model="row.refHigh" size="small" />
+        </template>
+        <template #sensitiveReplace="{ row }">
+          <el-input v-model="row.sensitiveReplace" size="small" />
+        </template>
+        <template #sensitiveResult="{ row }">
+          <el-input v-model="row.sensitiveResult" size="small" />
+        </template>
+        <template #resistantReplace="{ row }">
+          <el-input v-model="row.resistantReplace" size="small" />
+        </template>
+        <template #resistantResult="{ row }">
+          <el-input v-model="row.resistantResult" size="small" />
+        </template>
+        <template #intermeReplace="{ row }">
+          <el-input v-model="row.intermeReplace" size="small" />
+        </template>
+        <template #intermeResult="{ row }">
+          <el-input v-model="row.intermeResult" size="small" />
+        </template>
+        <template #sensitiveResultRemark="{ row }">
+          <el-input v-model="row.sensitiveResultRemark" size="small" />
+        </template>
+        <template #resistantResultRemark="{ row }">
+          <el-input v-model="row.resistantResultRemark" size="small" />
+        </template>
+        <template #intermeResultRemark="{ row }">
+          <el-input v-model="row.intermeResultRemark" size="small" />
+        </template>
+        <template #sddReplace="{ row }">
+          <el-input v-model="row.sddReplace" size="small" />
+        </template>
+
+        <!-- 复选框插槽 -->
+        <template #useFlag="{ row }">
+          <el-checkbox v-model="row.useFlag" :true-value="1" :false-value="0" />
+        </template>
+        <template #defaultUseFlag="{ row }">
+          <el-checkbox v-model="row.defaultUseFlag" :true-value="1" :false-value="0" />
+        </template>
+        <template #reportFlag="{ row }">
+          <el-checkbox v-model="row.reportFlag" :true-value="1" :false-value="0" />
         </template>
       </ShowTable>
     </div>
+    <!-- 关联微生物 -->
+    <Dialog_glwsw ref="dialog_glwswRef" :selectedId="selectedId" @save="refreshMicrobe(true)"/>
+    <!-- 关联抗生素 -->
+    <Dialog_glkss ref="dialog_glkssRef" :selectedId="selectedId" @save="refreshRef(true)"/>
   </div>
 </template>
 
 <script setup>
-import { reactive, ref, watch } from 'vue'
-import { ElMessage } from 'element-plus'
-import ShowTable from '@/components/showTable/index.vue'
-
-const props = defineProps({ leftTableItem: { type: Object, default: () => ({}) } })
-
+import { reactive, ref, watch, onMounted } from "vue";
+import { ElMessage } from "element-plus";
+import ShowTable from "@/components/showTable/index.vue";
+import Dialog_glwsw from "./Dialog_glwsw.vue";
+import Dialog_glkss from "./Dialog_glkss.vue";
+import { wswwh_getTableList, ymgzwh_ckfw_getTableList, ymgzwh_ckfw_save } from "@/api/server/wsw/wswjcsz/wswjcsz";
+const props = defineProps({
+  leftTableItem: { type: Object, default: () => ({}) },
+  selectedId: { type: [String, Number], default: null }
+});
+const dialog_glwswRef=ref(null);
+const dialog_glkssRef=ref(null);
 // 顶部微生物表
-const microbeQuery = reactive({ keyword: '' })
+const microbeQuery = reactive({ keyword: "" });
+const topWswRow = ref({}); //顶部微生物表选中行
+const lastSelectedMicrobeId = ref(null); //记录上次选中的微生物ID，用于判断是否点击同一行
 const microbeColumns = [
-  { type: 'index', label: '序号', width: 60 },
-  { prop: 'name', label: '微生物名称', minWidth: 160 },
-  { prop: 'abbr', label: '简称', width: 100 },
-  { prop: 'genus', label: '菌属', width: 120 },
-  { prop: 'gram', label: '革兰氏染色类型', minWidth: 140 },
-  { prop: 'instrumentCode', label: '仪器代码', width: 120 },
-  { prop: 'whonet', label: 'Whonet代码', width: 140 },
-]
+  { prop: "tname", label: "微生物名称", minWidth: 160 },
+  { prop: "nameShort", label: "简称", width: 100 },
+  { prop: "bacterialAttrName", label: "菌属", width: 120 },
+  { prop: "gramType", label: "革兰氏染色类型", minWidth: 140 },
+  { prop: "instrumentCode", label: "仪器代码", width: 120 },
+  { prop: "whonetCode", label: "Whonet代码", width: 140 }
+];
+const selectOptions = reactive({
+  jgjbOptions: [
+    { id: 0, name: "正常" },
+    { id: 1, name: "警示" },
+    { id: 2, name: "警告" },
+    { id: 3, name: "严重警告" },
+    { id: 4, name: "危及" }
+  ], //级别
+  ffOptions: [
+    { id: 0, name: "MIC" },
+    { id: 1, name: "K-B" },
+    { id: 2, name: "ETest" },
+    { id: 3, name: "稀释法" }
+  ], //是否
+  yblxOptions: [
+    { id: "", name: "全部样本类型" },
+    { id: 0, name: "未指定" },
+    { id: 1, name: "已指定" },
+    { id: 2, name: "血清" },
+    { id: 3, name: "全血" },
+    { id: 4, name: "尿液" },
+    { id: 5, name: "胸水" },
+    { id: 6, name: "腹水" },
+    { id: 7, name: "脑脊液" }
+  ], //样本类型
+  isSpecifyMicrobeOptions: [
+    { id: "", name: "全部" },
+    { id: 0, name: "未指定微生物" },
+    { id: 1, name: "已指定微生物" },
+    { id: 2, name: "当前选中微生物" }
+  ]
+});
+const microbesDB = ref([]);
 
-const microbesDB = reactive(
-  Array.from({ length: 80 }).map((_, i) => ({
-    id: i + 1,
-    name: `微生物-${i + 1}`,
-    abbr: `WSW${i + 1}`,
-    genus: ['链球菌', '葡萄球菌', '埃希菌'][i % 3],
-    gram: i % 2 === 0 ? '阳性' : '阴性',
-    instrumentCode: `INS-${100 + i}`,
-    whonet: `W-${1000 + i}`,
-  }))
-)
-
-const microbeRef = ref()
+const microbeRef = ref();
 const getMicrobeList = async (params) => {
-  const page = params?.currentPage || 1
-  const size = params?.pageSize || 20
-  const kw = (params?.keyword ?? microbeQuery.keyword ?? '').trim().toLowerCase()
-  const filtered = kw
-    ? microbesDB.filter((r) => `${r.name}|${r.abbr}|${r.genus}|${r.gram}`.toLowerCase().includes(kw))
-    : microbesDB
-  const start = (page - 1) * size
-  const records = filtered.slice(start, start + size)
-  return { code: 200, data: { records, total: filtered.length } }
-}
-const refreshMicrobe = (reset = false) => microbeRef.value?.getList({ keyword: microbeQuery.keyword }, reset)
+  if (!props.selectedId) {
+    return { code: 0, data: { records: [], total: 0 } };
+  }
+  const res = await wswwh_getTableList({
+    pageNum: params?.currentPage || 1,
+    pageSize: params?.pageSize || 20,
+    keyword: params?.keyword ?? microbeQuery.keyword ?? "",
+    drugSensitiveGroup: props.selectedId
+  });
+  // 更新本地微生物列表用于下面的下拉选项
+  microbesDB.value = res.data.records || [];
+  return res;
+};
+const refreshMicrobe = (reset = false) => microbeRef.value?.getList({ keyword: microbeQuery.keyword }, reset);
 
-// 参考范围表
-const sampleTypeOptions = [
-  { label: '全部样本类型', value: '' },
-  { label: '血液', value: '血液' },
-  { label: '尿液', value: '尿液' },
-  { label: '痰液', value: '痰液' },
-]
-const refQuery = reactive({ keyword: '', expType: 'MIC', sampleType: '' })
-const editable = ref(true)
+// 微生物表格行点击事件
+const handleMicrobeRowClick = (row, oldRow) => {
+  // 如果点击的是同一行，则取消选中
+  if (row && lastSelectedMicrobeId.value === row.id) {
+    topWswRow.value = {};
+    lastSelectedMicrobeId.value = null;
+    // 延迟刷新微生物表格以清除高亮显示
+    setTimeout(() => {
+      refreshMicrobe(false);
+    }, 100);
+  } else {
+    // 选中新行
+    topWswRow.value = row || {};
+    lastSelectedMicrobeId.value = row?.id || null;
+  }
+};
+
+const refQuery = reactive({
+  keyword: "",
+  isSpecifyMicrobe: "", //指定微生物类型
+  expType: null, //实验类型
+  sampleType: null //样本类型
+});
+const editable = ref(true);
 
 const refColumns = [
-  { type: 'index', label: '序号', width: 60 },
-  { prop: 'microbeName', label: '微生物名称', minWidth: 160 },
-  { prop: 'expType', label: '药敏实验型', width: 120 },
-  { prop: 'atbName', label: '抗生素名称', minWidth: 160 },
-  { prop: 'atbType', label: '抗生素类别', width: 140 },
-  { prop: 'sampleType', label: '样本类型', width: 140 },
-  { prop: 'unit', label: '结果单位', width: 120 },
-  { prop: 'groupAbcu', label: '报告组ABCU', width: 140 },
-]
+  { type: "index", label: "序号", width: 60 },
+  { prop: "microbeId", label: "微生物名称", minWidth: 160 }, //插槽：下拉
+  { prop: "experimentalTypeName", label: "药敏实验类型", width: 140 },
+  { prop: "antibioticName", label: "抗生素名称", minWidth: 160 },
+  { prop: "sampleTypeName", label: "样本类型", width: 140 }, //插槽：下拉
+  { prop: "resultUnit", label: "结果单位", width: 120 }, //插槽：文本输入框
+  { prop: "reportGroup", label: "报告组ABCU", width: 140 }, //插槽：文本输入框
+  { prop: "refShowLow", label: "参考显示低值", width: 140 }, //插槽：文本输入框
+  { prop: "refShowHigh", label: "参考显示高值", width: 140 }, //插槽：文本输入框
+  { prop: "refLow", label: "参考低值", width: 140 }, //插槽：文本输入框
+  { prop: "refHigh", label: "参考高值", width: 140 }, //插槽：文本输入框
+  { prop: "sensitiveReplace", label: "S状态替换", width: 140 }, //插槽：文本输入框
+  { prop: "sensitiveResult", label: "S结果备注", width: 140 }, //插槽：文本输入框
+  { prop: "resistantReplace", label: "R状态替换", width: 140 }, //插槽：文本输入框
+  { prop: "resistantResult", label: "R结果备注", width: 140 }, //插槽：文本输入框
+  { prop: "intermeReplace", label: "I状态替换", width: 140 }, //插槽：文本输入框
+  { prop: "intermeResult", label: "I结果备注", width: 140 }, //插槽：文本输入框
+  { prop: "sensitiveResultLevel", label: "S结果警示级别", width: 150 }, //插槽：下拉
+  { prop: "sensitiveResultRemark", label: "S结果警示备注", width: 150 }, //插槽：文本输入框
+  { prop: "resistantResultLevel", label: "R结果警示级别", width: 150 }, //插槽：下拉
+  { prop: "resistantResultRemark", label: "R结果警示备注", width: 150 }, //插槽：文本输入框
+  { prop: "intermeResultLevel", label: "I结果警示级别", width: 150 }, //插槽：下拉
+  { prop: "intermeResultRemark", label: "I结果警示备注", width: 150 }, //插槽：文本输入框
+  { prop: "sddReplace", label: "SDD替换中介", width: 140 }, //插槽：文本输入框
+  { prop: "useFlag", label: "是否使用", width: 100 }, // 插槽：复选框
+  { prop: "defaultUseFlag", label: "默认采用", width: 100 }, //插槽：复选框
+  { prop: "reportFlag", label: "是否报告", width: 100 } //插槽：复选框
+];
 
-const refDB = reactive(
-  Array.from({ length: 80 }).map((_, i) => ({
-    id: i + 1,
-    microbeName: ['大肠埃希菌', '肺炎克雷伯菌', '金黄色葡萄球菌'][i % 3],
-    expType: 'MIC',
-    atbName: ['阿莫西林', '头孢噻肟', '左氧氟沙星'][i % 3],
-    atbType: ['β-内酰胺', '头孢菌素', '喹诺酮'][i % 3],
-    sampleType: ['血液', '尿液', '痰液'][i % 3],
-    unit: i % 2 === 0 ? 'mg/L' : 'μg/mL',
-    groupAbcu: '',
-  }))
-)
-
-const refRef = ref()
+const refRef = ref();
 const getRefList = async (params) => {
-  const page = params?.currentPage || 1
-  const size = params?.pageSize || 20
-  const kw = (params?.keyword ?? refQuery.keyword ?? '').trim().toLowerCase()
-  const expType = params?.expType ?? refQuery.expType
-  const sampleType = params?.sampleType ?? refQuery.sampleType
-  let filtered = refDB.filter(
-    (r) =>
-      (!kw || `${r.microbeName}|${r.atbName}|${r.atbType}`.toLowerCase().includes(kw)) &&
-      (!expType || r.expType === expType) &&
-      (!sampleType || r.sampleType === sampleType)
-  )
-  const start = (page - 1) * size
-  const records = filtered.slice(start, start + size)
-  return { code: 200, data: { records, total: filtered.length } }
-}
-const refreshRef = (reset = false) => refRef.value?.getList({ keyword: refQuery.keyword, expType: refQuery.expType, sampleType: refQuery.sampleType }, reset)
+  if (!props.selectedId) {
+    return { code: 0, data: { records: [], total: 0 } };
+  }
+  const res = await ymgzwh_ckfw_getTableList({
+    pageNum: params?.currentPage || 1,
+    pageSize: params?.pageSize || 20,
+    offset: ((params?.currentPage || 1) - 1) * (params?.pageSize || 20),
+    keyword: params?.keyword ?? refQuery.keyword ?? "",
+    sensitiveId: props.selectedId, //药敏组ID
+    experimentalType: refQuery.expType, //实验类型
+    sampleType: refQuery.sampleType, //样本类型
+    isSpecifyMicrobe: refQuery.isSpecifyMicrobe, //指定微生物类型
+    microbeId: topWswRow.value?.id || "" //微生物ID
+  });
+
+  return res;
+};
+const refreshRef = (reset = false) =>
+  refRef.value?.getList(
+    {
+      keyword: refQuery.keyword,
+      expType: refQuery.expType,
+      sampleType: refQuery.sampleType
+    },
+    reset
+  );
 
 // actions
-const relateMicrobe = () => ElMessage.info('关联微生物（Mock）')
-const relateAtb = () => ElMessage.info('关联抗生素（Mock）')
-const toggleEdit = () => (editable.value = !editable.value)
-const saveRef = () => {
-  const payload = JSON.parse(JSON.stringify(refDB))
-  console.debug('save CKFW payload:', payload)
-  ElMessage.success('保存成功（Mock）')
-  refreshRef()
+const relateMicrobe = () =>{
+  dialog_glwswRef.value.openDialog();
 }
+const relateAtb = () =>{
+  dialog_glkssRef.value.openDialog();
+}
+const saveRef = async () => {
+  if (!refRef.value.tableData || refRef.value.tableData.length === 0) {
+    ElMessage.warning("没有数据可保存");
+    return;
+  }
+  const res = await ymgzwh_ckfw_save(refRef.value.tableData);
+  ElMessage.success("保存成功");
+  refreshRef();
+};
 
-// 切换左侧记录时刷新
+// 监听 topWswRow 变化，自动设置 isSpecifyMicrobe 并刷新下面表格
 watch(
-  () => props.leftTableItem,
-  () => {
-    microbeQuery.keyword = ''
-    refQuery.keyword = ''
-    refreshMicrobe(true)
-    refreshRef(true)
+  () => topWswRow.value,
+  (newVal) => {
+    if (newVal && newVal.id) {
+      // 有选中的微生物，设置为“当前选中微生物”
+      refQuery.isSpecifyMicrobe = 2;
+    } else {
+      // 取消选中，恢复为“全部”
+      refQuery.isSpecifyMicrobe = "";
+    }
+    // 刷新参考范围表格
+    refreshRef(true);
   },
   { deep: true }
-)
+);
+
+// 切换左侧记录时刷新，初始化所有筛选条件
+watch(
+  () => props.selectedId,
+  (newId) => {
+    if (newId) {
+      // 初始化所有筛选条件
+      initFunc();
+    }
+  }
+);
+const initFunc = () => {
+  microbeQuery.keyword = "";
+  topWswRow.value = {};
+  lastSelectedMicrobeId.value = null;
+  refQuery.keyword = "";
+  refQuery.isSpecifyMicrobe = "";
+  refQuery.expType = null;
+  refQuery.sampleType = "";
+  // 刷新两个表格
+  refreshMicrobe(true);
+  refreshRef(true);
+};
+onMounted(() => {
+  initFunc();
+});
 </script>
 
 <style scoped></style>
-
