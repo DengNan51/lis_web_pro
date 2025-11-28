@@ -37,11 +37,12 @@
         <template #date-cell="{ data }">
           <!-- data: { date: Date, day: 'YYYY-MM-DD', type, isSelected } -->
           <div class="cell-wrapper" @click.stop="setSelected(data)">
-            <!-- 左上角：节假日类型（如果设置了） -->
-            <span v-if="getMeta(data.day).holidayNames" class="badge left">{{ getMeta(data.day).holidayNames }}</span>
-            <!-- 右上角：休假状态为休假时显示“休” -->
-            <span v-if="getMeta(data.day).type === 0" class="badge right">休</span>
-
+            <div class="flex justify-between w-full">
+              <!-- 左上角：节假日类型（如果设置了） -->
+              <span v-if="getMeta(data.day).holidayNames" class="badge left">{{ getMeta(data.day).holidayNames }}</span>
+              <!-- 右上角：休假状态为休假时显示“休” -->
+              <span v-if="getMeta(data.day).type === 0" class="badge right">休</span>
+            </div>
             <!-- 日期：放在上方（DD），非当月置灰 -->
             <div class="date-text" :class="data.type !== 'current-month' ? 'out' : ''">{{ formatMd(data.date) }}</div>
             <!-- 设置节日：仅当月显示；今天为红色，其它天为蓝色 -->
@@ -338,24 +339,28 @@ onMounted(() => {
 }
 
 /* 左上角 节假日类型、右上角“休” */
-.badge {
-  position: absolute;
-  top: 6px;
-  font-size: 12px;
-  line-height: 18px;
-  height: 18px;
-  padding: 0 8px;
-  border-radius: 9px;
-  color: #fff;
-}
 .badge.left {
-  left: 8px;
-  background: #60a5fa;
+  display: flex;
+  padding: 2px 8px;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  border-radius: 100px;
+  border: 1px solid var(--Warning-Warning2-Focus, #ffd9c2);
+  background: var(--Warning-Warning1-Light, #fff1e9);
+  color: var(--Warning-Warning5-Normal, #e37318);
+  text-align: center;
+
+  /* Body/Small */
+  font-family: "PingFang SC";
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 20px; /* 166.667% */
 }
 .badge.right {
-  right: 0;
-  top: 0;
   background: #22c55e;
+  border-radius: 9px;
   border-bottom-left-radius: 0;
   padding: 0 6px;
 }
@@ -491,5 +496,4 @@ onMounted(() => {
   color: var(--el-text-color-regular);
   box-shadow: none;
 }
-
 </style>
