@@ -39,7 +39,18 @@
           <div class="cell-wrapper" @click.stop="setSelected(data)">
             <div class="flex justify-between w-full relative">
               <!-- 左上角：节假日类型（如果设置了） -->
-              <span v-if="getMeta(data.day).holidayNames" class="badge left">{{ getMeta(data.day).holidayNames }}</span>
+              <div v-if="getMeta(data.day).holidayNames" class="shou_jjr flex">
+                <span
+                  v-for="(item, index) in getMeta(data.day)
+                    .holidayNames.split('、')
+                    .map((item) => item.trim())
+                    .filter((item) => item)"
+                  :key="index"
+                  class="badge left"
+                >
+                  {{ item }}
+                </span>
+              </div>
               <!-- 右上角：休假状态为休假时显示“休” -->
               <span v-if="getMeta(data.day).type === 0" class="badge right">休</span>
             </div>
@@ -339,11 +350,14 @@ onMounted(() => {
 }
 
 /* 左上角 节假日类型、右上角“休” */
-.badge.left {
+.shou_jjr {
   position: absolute;
   left: 5px;
+}
+.badge.left {
   display: flex;
   padding: 2px 8px;
+  margin-right: 5px;
   justify-content: center;
   align-items: center;
   gap: 8px;
