@@ -45,6 +45,7 @@ const treeData = ref([
       { key: "ywzd", label: "业务字典" },
       { key: "ywqxcs", label: "业务权限参数" },
       { key: "sfdzm", label: "三方对照码" },
+      { key: "sjypz", label: "数据源配置" },
     ]
   },
 ]);
@@ -68,6 +69,7 @@ const compMap = {
   ywzd: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywzd/index.vue")),
   ywqxcs: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywqxcs/index.vue")),
   sfdzm: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/sfdzm/index.vue")),
+  sjypz: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/sjypz/index.vue")),
 };
 const activeComp = shallowRef(null);
 const activeProps = reactive({});
