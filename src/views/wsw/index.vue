@@ -15,7 +15,9 @@
 <script setup>
 import { ref, shallowRef, onMounted, nextTick, reactive, defineAsyncComponent } from "vue";
 import Tree from "@/views/xtsz/components/tree.vue";
-
+import {getChildMenu} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js"
+import { useRoute } from "vue-router";
+const route = useRoute();
 const treeRef = ref();
 const defaultProps = {
   children: 'children',
@@ -23,39 +25,39 @@ const defaultProps = {
 }
 // 左侧功能树（可后续替换为接口返回）
 const treeData = ref([
-  {
-    path: "wswxtt",
-    menuName: "微生物相关统计",
-    children: [
-      { path: "yxbbtj", menuName: "阳性标本统计" },
-      { path: "yxlbtj", menuName: "阳性率统计" },
-      { path: "ysslbtj", menuName: "样本数量统计" },
-      { path: "jzblbtj", menuName: "细菌占比统计" },
-      { path: "jxndlbtj", menuName: "细菌耐药率统计" },
-      { path: "ybndlbtj", menuName: "抗生素耐药率统计" },
-      { path: "ybsslbtj", menuName: "抗生素数量统计" },
-      { path: "zjshmxbtj", menuName: "多重耐药明细统计" },
-      { path: "tpjgtj", menuName: "涂片结果统计" }
-    ]
-  },
-  {
-    path: "whonet",
-    menuName: "Whonet",
-  },
-  {
-    path: "wswjcsjsz",
-    menuName: "微生物基础数据设置",
-    children: [
-      { path: "wswwh", menuName: "微生物维护" },
-      { path: "ksswh", menuName: "抗生素维护" },
-      { path: "ymzwh", menuName: "药敏组维护" },
-      { path: "ymjgzt", menuName: "药敏结果状态" },
-      { path: "pyjwh", menuName: "培养基维护" },
-      { path: "xmypyj", menuName: "项目与培养基" },
-      { path: "yqwswdz", menuName: "仪器微生物对照" },
-      { path: "wswjygc", menuName: "微生物检验过程" }
-    ]
-  },
+  // {
+  //   path: "wswxtt",
+  //   menuName: "微生物相关统计",
+  //   children: [
+  //     { path: "yxbbtj", menuName: "阳性标本统计" },
+  //     { path: "yxlbtj", menuName: "阳性率统计" },
+  //     { path: "ysslbtj", menuName: "样本数量统计" },
+  //     { path: "jzblbtj", menuName: "细菌占比统计" },
+  //     { path: "jxndlbtj", menuName: "细菌耐药率统计" },
+  //     { path: "ybndlbtj", menuName: "抗生素耐药率统计" },
+  //     { path: "ybsslbtj", menuName: "抗生素数量统计" },
+  //     { path: "zjshmxbtj", menuName: "多重耐药明细统计" },
+  //     { path: "tpjgtj", menuName: "涂片结果统计" }
+  //   ]
+  // },
+  // {
+  //   path: "whonet",
+  //   menuName: "Whonet",
+  // },
+  // {
+  //   path: "wswjcsjsz",
+  //   menuName: "微生物基础数据设置",
+  //   children: [
+  //     { path: "wswwh", menuName: "微生物维护" },
+  //     { path: "ksswh", menuName: "抗生素维护" },
+  //     { path: "ymzwh", menuName: "药敏组维护" },
+  //     { path: "ymjgzt", menuName: "药敏结果状态" },
+  //     { path: "pyjwh", menuName: "培养基维护" },
+  //     { path: "xmypyj", menuName: "项目与培养基" },
+  //     { path: "yqwswdz", menuName: "仪器微生物对照" },
+  //     { path: "wswjygc", menuName: "微生物检验过程" }
+  //   ]
+  // },
 ]);
 
 const activeKey = ref("");
@@ -99,6 +101,22 @@ const onTreeClick = ({ data } = {}) => {
     switchComp(data.path);
   }
 };
+// 递归过滤掉 path 为空的菜单项
+const filterEmptyPath = (menus) => {
+  if (!Array.isArray(menus)) return [];
+  return menus.filter(item => {
+    // 过滤掉 path 为空、null、undefined 的项
+    if (!item.path || item.path.trim() === '') {
+      return false;
+    }
+    // 如果有子菜单，递归过滤
+    if (item.children && item.children.length > 0) {
+      item.children = filterEmptyPath(item.children);
+    }
+    return true;
+  });
+};
+
 const routerId= ref('')
 onMounted(async () => {
     let menuTreeVOList= JSON.parse(localStorage.getItem("user-info"))?.data?.menuTreeVOList || []
@@ -112,7 +130,8 @@ onMounted(async () => {
     userId:userId,
     parentId:routerId.value,
   })
-  // treeData.value=menuInfo.data || []
+  // 过滤掉 path 为空的菜单项
+  treeData.value = filterEmptyPath(menuInfo.data || [])
   // treeData.value=[
   //   {
   //   path: "wswxtt",

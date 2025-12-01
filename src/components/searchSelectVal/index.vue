@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-04-28 14:17:48
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-01 13:21:13
+ * @LastEditTime: 2025-12-01 15:53:41
  * @FilePath: \pure-admin-thin-develop\src\components\earchSelect\index.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -25,7 +25,7 @@
       style="width: 100%; min-width: 120px"
       remote
       :remote-method="remoteMethods"
-      :filterable="props.includeKeyword"
+      filterable
       @change="changeFn"
       :size="props.size"
     >
@@ -133,8 +133,8 @@ const props = defineProps({
     type: String
   },
   defaults: {
-    default: [],
-    type: Array
+    type: Array,
+    default: () => []
   },
   // todo 没有考虑如果有默认值的时候 props.value如何的问题 需要后面修改下
   bindItem: {

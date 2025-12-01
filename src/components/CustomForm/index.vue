@@ -1,5 +1,5 @@
 <template>
-  <el-form :model="formData" :rules="formRules" :label-width="formAttrs.labelWidth || 100" v-bind="formAttrs" ref="formRef">
+    <el-form :model="formData" :rules="formRules" :label-width="formAttrs.labelWidth || 100" v-bind="formAttrs" ref="formRef">
     <el-row :gutter="formAttrs.gutter || 12">
       <el-col :span="item.span || 24" v-for="(item, index) in formConfig" :key="item.prop">
         <el-form-item :label="item.label" :prop="item.prop" :rules="item.rules" :label-width="item.labelWidth" :label-position="item.labelPosition || 'top'">
@@ -8,7 +8,7 @@
             <el-input v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" />
           </template>
           <template v-if="item.type === 'color'">
-            <el-input v-model="formData[item.prop]" type="color" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" class="w-[60px]" />{{ formData[item.prop] }}
+            <el-input v-model="formData[item.prop]" type="color" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" class="w-[60px]" />
           </template>
 
           <template v-if="item.type === 'input-number'">
@@ -131,6 +131,12 @@ defineExpose({
 });
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 /* 添加样式 */
+.el-input-number{
+  width: 100%;
+}
+:deep(.el-input-number .el-input__inner){
+  text-align: left;
+}
 </style>

@@ -6,19 +6,18 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.tstaus === 1">启用</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.tstaus === 0">停用</el-button>
+            <!-- <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.status === 1">启用</el-button> -->
+            <!-- <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button> -->
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
             <el-input class="w-[260px]" v-model="query.keyword" placeholder="专业类型名称/简称/英文" clearable @change="refreshTable(true)" />
-            <el-button type="primary" @click="refreshTable(true)">查询</el-button>
           </div>
         </div>
         <div class="flex-1 min-h-0">
           <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="zylxwh_getTableList" @handleCurrentChange="onRowClick">
-            <template #tstaus="{ row }">
-              <el-tag :type="row.tstaus === 1 ? 'success' : 'danger'" size="small">{{ row.tstaus === 1 ? "启用" : "停用" }}</el-tag>
+            <template #status="{ row }">
+              <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">{{ row.status === 1 ? "启用" : "停用" }}</el-tag>
             </template>
           </ShowTable>
         </div>
@@ -69,16 +68,16 @@ const emptyForm = {
   enName: "",
   nameShort: "",
   remark: "",
-  tstaus: 1
+  status: 1
 };
 const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
   { type: "input", label: "专业类型名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
   { type: "input", label: "英文名称", span: 12, prop: "enName", attrs: { placeholder: "请输入内容" } },
-  { type: "input", label: "简称", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
+  { type: "input", label: "简称", span: 12, prop: "nameShort", attrs: { placeholder: "请输入", disabled: false } },
   { type: "input", label: "说明", span: 12, prop: "remark", attrs: { placeholder: "请输入内容" } },
-  { type: "switch", label: "启用", span: 12, prop: "tstaus", attrs: { activeValue: 1, inactiveValue: 0 } }
+  { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } }
 ]);
 
 // 列配置
@@ -86,7 +85,7 @@ const columns = [
   { prop: "tname", label: "专业类型名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "nameShort", label: "简称", minWidth: 100, showOverflowTooltip: true },
   { prop: "enName", label: "英文名称", minWidth: 120, showOverflowTooltip: true },
-  { prop: "tstaus", label: "是否启用", width: 110 }
+  { prop: "status", label: "是否启用", width: 110 }
 ];
 
 // 数据源
@@ -140,8 +139,8 @@ const handleEnable = async (enabled) => {
   try {
     const status = enabled ? 1 : 0;
     const res = await zylxwh_changeStatus({ ids: [selectedRow.value.id], status });
-    selectedRow.value.tstaus = status;
-    form.tstaus = status;
+    selectedRow.value.status = status;
+    form.status = status;
     ElMessage.success("状态已更新");
     refreshTable();
   } catch (e) {}

@@ -16,8 +16,8 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.tstatus === 1">启用</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.tstatus === 0">停用</el-button>
+            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.status === 1">启用</el-button>
+            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button>
           </div>
         </div>
         <div class="flex-1 min-h-0">
@@ -227,7 +227,7 @@ const columns = [
   { prop: "typeName", label: "规则类型", minWidth: 100 },
   { prop: "sampleGroupName", label: "采样组", minWidth: 100 },
   { prop: "distributionGroupName", label: "分发小组", minWidth: 100 },
-  { prop: "tstatus", label: "是否启用", width: 110, formatter: (row) => (row.tstatus === 1 ? "启用" : "停用") }
+  { prop: "status", label: "是否启用", width: 110, formatter: (row) => (row.status === 1 ? "启用" : "停用") }
 ];
 
 // 数据源
@@ -262,7 +262,7 @@ const onRowClick = async (row) => {
   // 转换接口数据到表单
   Object.assign(form, {
     ...row,
-    status: row.tstatus
+    status: row.status
   });
 };
 
@@ -315,7 +315,7 @@ const handleEnable = async (enabled) => {
   });
   if (res.code === 0) {
     ElMessage.success("状态已更新");
-    selectedRow.value.tstatus = enabled ? 1 : 0;
+    selectedRow.value.status = enabled ? 1 : 0;
     form.status = enabled ? 1 : 0;
     refreshTable();
   }

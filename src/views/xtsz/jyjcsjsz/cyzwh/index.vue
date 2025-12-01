@@ -6,8 +6,8 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.status === 1">启用</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button>
+            <!-- <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.status === 1">启用</el-button> -->
+            <!-- <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button> -->
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
@@ -29,7 +29,7 @@
       </div>
 
       <!-- 右侧 -->
-      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col min-h-0">
+      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col min-h-0" style="box-sizing: border-box;">
         <div class="flex items-center px-1 pb-3">
           <el-tabs v-model="activeTab" class="flex-1">
             <el-tab-pane v-for="(item, index) in tabs" :key="index" :label="item.label" :name="item.name" />
@@ -80,10 +80,9 @@ const activeTab = ref("Jbxx");
 const columns = [
   { prop: "tname", label: "采样组名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "nameShort", label: "简称", minWidth: 120, showOverflowTooltip: true },
-  { prop: "sampleTypeName", label: "样本类型", minWidth: 120 },
-  { prop: "sampleName", label: "采样管", minWidth: 120 },
   { prop: "printNum", label: "打印份数", minWidth: 100 },
-  { prop: "specialtyName", label: "专业", minWidth: 120 },
+  { prop: "specialtyName", label: "专业组", minWidth: 120 },
+  { prop: "sampleTypeName", label: "样本类型", minWidth: 120 },
   { prop: "status", label: "是否启用", width: 110 }
 ];
 

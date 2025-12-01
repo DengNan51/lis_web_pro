@@ -6,19 +6,22 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.status === 1">启用</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button>
+            <!-- <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.status === 1">启用</el-button> -->
+            <!-- <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button> -->
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
             <el-input class="w-[260px]" v-model="query.keyword" placeholder="小组名称/快捷码/英文名称" clearable @change="refreshTable(true)" />
-            <el-button type="primary" @click="refreshTable(true)">查询</el-button>
+            <!-- <el-button type="primary" @click="refreshTable(true)">查询</el-button> -->
           </div>
         </div>
         <div class="flex-1 min-h-0">
           <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="jyzssz_getTableList" @handleCurrentChange="onRowClick">
             <template #status="{ row }">
-              <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">{{ row.status === 1 ? '启用' : '停用' }}</el-tag>
+              <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">{{ row.status === 1 ? "启用" : "停用" }}</el-tag>
+            </template>
+            <template #graphicFlag="{ row }">
+              {{ row.graphicFlag === 1 ? "是" : "否" }}
             </template>
           </ShowTable>
         </div>
@@ -69,9 +72,8 @@ const columns = [
   { prop: "quickCode", label: "快捷码", minWidth: 100, showOverflowTooltip: true },
   { prop: "tname", label: "检验组名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "enName", label: "英文名称", minWidth: 120, showOverflowTooltip: true },
-  { prop: "spcialtyName", label: "专业类型", minWidth: 120, showOverflowTooltip: true },
+  { prop: "spcialtyTypeName", label: "专业类型", minWidth: 120, showOverflowTooltip: true },
   { prop: "graphicFlag", label: "显示图形", width: 100 },
-  { prop: "deliveryFlag", label: "外送组", width: 100 },
   { prop: "principal", label: "负责人", width: 120 },
   { prop: "status", label: "是否启用", width: 110 }
 ];

@@ -181,7 +181,7 @@ const loadData = () => {
       micrAntibioticDifFlag: props.selectedRow.micrAntibioticDifFlag || 0,
       micrWarnFlag: props.selectedRow.micrWarnFlag || 0,
       micrWarnLevel: props.selectedRow.micrWarnLevel || 0,
-      status: props.selectedRow.tstatus || 0,
+      status: props.selectedRow.status || 0,
       resultRule: props.selectedRow.resultRule || ''
     })
   } else {
