@@ -1,13 +1,13 @@
 <template>
   <div class="h-full w-full flex overflow-hidden">
-    <div class="h-full" style="width: 220px; background: #fff; border-right: 1px solid #e5e6eb">
-      <Tree ref="treeRef" :tree-data="treeData" node-key="key" @onClickNode="onTreeClick" />
+    <div class="h-full" style="width: 200px; background: #fff; border-right: 1px solid #e5e6eb">
+      <Tree ref="treeRef" :tree-data="treeData" :props="defaultProps" node-key="path" @onClickNode="onTreeClick"/>
     </div>
 
-    <div class="flex-1 h-full overflow-hidden pl-[8px]" style="background: #fff">
-      <keep-alive>
+    <div class="flex-1 h-full overflow-hidden pl-[0px]" style="background: #fff">
+      <!-- <keep-alive> -->
         <component :is="activeComp" v-bind="activeProps" :key="activeKey" />
-      </keep-alive>
+      <!-- </keep-alive> -->
     </div>
   </div>
 </template>
@@ -15,37 +15,42 @@
 <script setup>
 import { ref, shallowRef, onMounted, nextTick, reactive, defineAsyncComponent } from "vue";
 import Tree from "@/views/xtsz/components/tree.vue";
-
+import { useRoute } from "vue-router";
+import {getChildMenu} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js"
+const route = useRoute();
 const treeRef = ref();
-
+const defaultProps = {
+  children: 'children',
+  label: 'menuName'
+}
 // 左侧功能树（可后续替换为接口返回）
 const treeData = ref([
   {
-    key: "jyjcsjsz",
-    label: "检验基础数据设置",
+    path: "jyjcsjsz",
+    menuName: "检验基础数据设置",
     children: [
-      { key: "cygwh", label: "采样管维护" },
-      { key: "cyzwh", label: "采样组维护" },
-      { key: "zylxwh", label: "专业类型维护" },
-      { key: "jyzsz", label: "检验组设置" },
-      { key: "xmsz", label: "项目设置" },
-      { key: "yqsz", label: "仪器设置" },
-      { key: "ffgz", label: "分发规则" },
-      { key: "zjshgz", label: "专家审核规则" }
+      { path: "cygwh", menuName: "采样管维护" },
+      { path: "cyzwh", menuName: "采样组维护" },
+      { path: "zylxwh", menuName: "专业类型维护" },
+      { path: "jyzsz", menuName: "检验组设置" },
+      { path: "xmsz", menuName: "项目设置" },
+      { path: "yqsz", menuName: "仪器设置" },
+      { path: "ffgz", menuName: "分发规则" },
+      { path: "zjshgz", menuName: "专家审核规则" }
     ]
   },
   {
-    key: "jcdsjssz",
-    label: "基础数据设置",
+    path: "jcdsjssz",
+    menuName: "基础数据设置",
     children: [
-      { key: "jggl", label: "机构管理" },
-      { key: "jsgl", label: "角色管理" },
-      { key: "yhgl", label: "用户管理" },
-      { key: "jjrwh", label: "节假日维护" },
-      { key: "ywzd", label: "业务字典" },
-      { key: "ywqxcs", label: "业务权限参数" },
-      { key: "sfdzm", label: "三方对照码" },
-      { key: "sjypz", label: "数据源配置" },
+      { path: "jggl", menuName: "机构管理" },
+      { path: "jsgl", menuName: "角色管理" },
+      { path: "yhgl", menuName: "用户管理" },
+      { path: "jjrwh", menuName: "节假日维护" },
+      { path: "ywzd", menuName: "业务字典" },
+      { path: "ywqxcs", menuName: "业务权限参数" },
+      { path: "sfdzm", menuName: "三方对照码" },
+      { path: "sjypz", menuName: "数据源配置" },
     ]
   },
 ]);
@@ -74,14 +79,17 @@ const compMap = {
 const activeComp = shallowRef(null);
 const activeProps = reactive({});
 
-const switchComp = (key) => {
-  if (!key) return;
-  const comp = compMap[key];
+const switchComp = (path) => {
+  if (!path) return;
+  // "path"为 "/cygwh" 去掉斜杠 
+  let charToDelete = "/";
+  let newPath=path.replace(charToDelete, '')
+  const comp = compMap[newPath];
   if (comp) {
-    activeKey.value = key;
+    activeKey.value = newPath;
     activeComp.value = comp;
     // 将当前叶子节点 key 作为 typeId 传递
-    activeProps.typeId = key;
+    activeProps.typeId = newPath;
   }
 };
 
@@ -89,18 +97,30 @@ const onTreeClick = ({ data } = {}) => {
   console.log("data", data);
   // 只允许点击叶子节点切换组件
   if (data && (!data.children || data.children.length === 0)) {
-    switchComp(data.key);
+    switchComp(data.path);
   }
 };
-
+const routerId= ref('')
 onMounted(async () => {
+  let menuTreeVOList= JSON.parse(localStorage.getItem("user-info"))?.data?.menuTreeVOList || []
+  let userId= JSON.parse(localStorage.getItem("user-info"))?.data?.userId || ''
+  //获取当前路由
+  const currentPath = route.path;
+  if(currentPath){
+    routerId.value =menuTreeVOList.find(item=>item.path===currentPath)?.id
+  }
+  let menuInfo=await getChildMenu({
+    userId:userId,
+    parentId:routerId.value,
+  })
+  // treeData.value=menuInfo.data || []
   await nextTick();
   // 默认选中第一个叶子并加载
   const firstGroup = treeData.value?.[0];
   const firstLeaf = firstGroup?.children?.[0];
   if (firstLeaf) {
-    treeRef.value?.setCurrent(firstLeaf.key);
-    switchComp(firstLeaf.key);
+    treeRef.value?.setCurrent(firstLeaf.path);
+    switchComp(firstLeaf.path);
   }
 });
 </script>

@@ -373,3 +373,7 @@ export const documents_page = (data) => {
 export const updatePassword = (data) => {
   return http.request("post", "/basic/baseUser/updatePassword", { data: data });
 };
+// 修改密码 /baseUser/updatePassword
+export const getDicts = (data) => {
+  return http.request("post", "/system/dict/dictListByType", { data: data });
+};

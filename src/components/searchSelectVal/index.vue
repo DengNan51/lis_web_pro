@@ -1,8 +1,8 @@
 <!--
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-04-28 14:17:48
- * @LastEditors: zkp 13548170205@163.com
- * @LastEditTime: 2024-05-11 15:33:34
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2025-12-01 13:21:13
  * @FilePath: \pure-admin-thin-develop\src\components\earchSelect\index.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -25,7 +25,7 @@
       style="width: 100%; min-width: 120px"
       remote
       :remote-method="remoteMethods"
-      filterable
+      :filterable="props.includeKeyword"
       @change="changeFn"
       :size="props.size"
     >
@@ -35,8 +35,8 @@
       <template #tag v-if="slots.tag">
         <slot name="tag"></slot>
       </template>
-      <div v-if="state.isEnd" class="ui-flex ui-cont-center ui-jcenter">没有更多</div>
-      <div v-if="!state.isEnd" class="ui-flex ui-cont-center ui-jcenter">加载中...</div>
+      <div v-if="state.isEnd" class="ui-flex ui-cont-center ui-jcenter text-[#a8aba2] text-[12px]">没有更多</div>
+      <div v-if="!state.isEnd" class="ui-flex ui-cont-center ui-jcenter text-[#a8aba2] text-[12px]">加载中...</div>
     </el-select>
   </div>
 </template>
@@ -259,5 +259,6 @@ watch(
 
 <style scoped>
 .searchSelect_temp_out {
+  width: 100%;
 }
 </style>

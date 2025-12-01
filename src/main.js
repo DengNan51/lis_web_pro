@@ -49,7 +49,7 @@ for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
 } //导入所有图标并进行全局注册
 
 app.component("print", print);
-app.component('searchSelectval', searchSelectval);
+app.component('searchSelectVal', searchSelectval);
 app.component('BasicTable', BasicTable);
 app.component('ZYButton', ZYButton);
 

@@ -1,8 +1,8 @@
 <!--
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-20 16:28:31
- * @LastEditors: yingjb bnaohaore@163.com
- * @LastEditTime: 2024-05-23 09:36:04
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2025-12-01 10:20:42
  * @FilePath: \hisDom\src\views\sso\menu.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -237,7 +237,7 @@ let state = reactive({
 const handleSelect = (key, keyPath) => {
   console.log(key);
 };
-const toPath = (path) => {
+const toPath = (path,item) => {
   router.push({ path: path });
 };
 onMounted(() => {
@@ -263,7 +263,7 @@ watch(
   <div class="ui-h100 headerMenuOut" style="width: 100%">
     <el-menu style="width: 100%" class="ui-h100" :default-active="state.activeIndex" mode="horizontal" ellipsis @select="handleSelect" v-if="ssoStore.menuRoters.length > 0">
       <template v-for="(item, index) in ssoStore.menuRoters">
-        <el-menu-item :key="item.path + 'd' + index" @click="toPath(item.path)" v-if="!item.children || item.children.length == 0" :index="item.path" :class="!item.cchildren ? 'one_active' : null" :style="{ color: !item.cchildren ? '' : '#000' }">
+        <el-menu-item :key="item.path + 'd' + index" @click="toPath(item.path,item)" v-if="!item.children || item.children.length == 0" :index="item.path" :class="!item.cchildren ? 'one_active' : null" :style="{ color: !item.cchildren ? '' : '#000' }">
           {{ item.meta.title }}
         </el-menu-item>
         <el-sub-menu v-if="item.children && item.children.length >= 0" :key="item.path + 'v' + index" :index="item.path">
@@ -272,7 +272,7 @@ watch(
           </template>
           <div class="two_cen">
             <template v-for="(items, indexs) in item.children">
-              <el-menu-item :key="items.path + 'q' + indexs" @click="toPath(items.path)" v-if="!items.children || items.children.length == 0" :index="items.path" style="font-size: 14px" :style="{ color: ['doctor', 'nurse'].includes(items.meta.type) ? 'red' : '' }">
+              <el-menu-item :key="items.path + 'q' + indexs" @click="toPath(items.path,items)" v-if="!items.children || items.children.length == 0" :index="items.path" style="font-size: 14px" :style="{ color: ['doctor', 'nurse'].includes(items.meta.type) ? 'red' : '' }">
                 {{ items.meta.title }}
               </el-menu-item>
               <el-sub-menu :key="items.path + 'w' + indexs" v-if="items.children && items.children.length >= 0" :index="items.path">
@@ -281,7 +281,7 @@ watch(
                 </template>
                 <div class="three_cen">
                   <template v-for="(itemss, indexss) in items.children" :key="itemss.path">
-                    <el-menu-item :keys="itemss.path + 'uu' + indexss" @click="toPath(itemss.path)" :index="itemss.path" style="font-size: 14px">
+                    <el-menu-item :keys="itemss.path + 'uu' + indexss" @click="toPath(itemss.path,itemss)" :index="itemss.path" style="font-size: 14px">
                       {{ itemss.meta.title }}
                     </el-menu-item>
                   </template>

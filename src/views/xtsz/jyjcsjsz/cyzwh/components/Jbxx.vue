@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-17 14:28:40
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-25 11:40:12
+ * @LastEditTime: 2025-12-01 11:44:45
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\cyzwh\components\Jcxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -12,7 +12,28 @@
       <el-button class="ml-2" type="primary" @click="onSave">保存</el-button>
     </div>
     <div class="flex-1 min-h-0 overflow-auto pr-1">
-      <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
+      <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
+        <template #sampleId="{ row }">
+          <!-- <el-select v-model="form.sampleId" placeholder="请选择" clearable>
+            <el-option v-for="item in tubeOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select> -->
+           <searchSelectVal
+              v-model="form.sampleId"
+              placeholder="请选择采样管"
+              clearable
+              class="w-[240px]"
+              :httpFn="cygwh_getTableList"
+              :sendData="{}"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="false"
+              
+            />
+        </template>
+      </CustomForm>
     </div>
   </div>
 </template>
@@ -20,7 +41,7 @@
 <script setup>
 import { ref, reactive, computed, watch, onMounted } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-
+import { cygwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   disabledDelete: { type: Boolean, default: false },
@@ -60,7 +81,7 @@ const formConfig = computed(() => [
   { type: "select", label: "样本类型", span: 12, prop: "sampleType", rules: [{ required: true, message: "请选择", trigger: "change" }], options: sampleTypeOptions.value },
   { type: "input", label: "简称", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
 
-  { type: "select", label: "采样管", span: 12, prop: "sampleId", rules: [{ required: true, message: "请选择", trigger: "change" }], options: tubeOptions.value },
+  { type: "slot", label: "采样管", span: 12, prop: "sampleId", rules: [{ required: true, message: "请选择", trigger: "change" }], options: tubeOptions.value },
   { type: "input-number", label: "排序", span: 12, prop: "tsort", rules: [{ required: false }], attrs: { placeholder: "请输入正整数", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "select", label: "专业", span: 12, prop: "specialty", rules: [{ required: true, message: "请选择", trigger: "change" }], options: specialtyOptions.value },
   { type: "input-number", label: "打印份数", span: 12, prop: "printNum", rules: [{ required: false }], attrs: { placeholder: "请输入正整数", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
