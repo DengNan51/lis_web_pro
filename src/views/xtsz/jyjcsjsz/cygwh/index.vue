@@ -54,6 +54,13 @@ import { Plus } from "@element-plus/icons-vue";
 import { cygwh_getTableList, cygwh_save, cygwh_changeStatus, cygwh_del, getFixedDictData } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
+import { useDicts,useFixedDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+  "TubeTypeEnum", //采样管-试管类型
+]);
+const { dicts } = useDicts([
+  "sample_type", //样本类型字典类型
+]);
 // 从父级传入当前树id（若父级未传，会使用内部存储）
 const props = defineProps({ typeId: { type: [String, Number], default: "" } });
 
@@ -327,9 +334,9 @@ const formConfig = computed(() => [
   { type: "input", label: "采样管名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
   { type: "input", label: "简称", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
   { type: "input", label: "简码", span: 12, prop: "shortCode", attrs: { placeholder: "请输入内容" } },
-  { type: "select", label: "单位", span: 12, prop: "unit", rules: [{ required: true, message: "请选择", trigger: "change" }], attrs: { placeholder: "请选择", labelKey: "name", valueKey: "id" }, options: unitOptions.value },
+  { type: "select", label: "单位", span: 12, prop: "unit", rules: [{ required: true, message: "请选择", trigger: "change" }], attrs: { placeholder: "请选择", labelKey: "name", valueKey: "id" }, options: dicts.value.sample_type },
   { type: "input", label: "说明", span: 12, prop: "remark", attrs: { placeholder: "请输入内容" } },
-  { type: "select", label: "试管类型", span: 12, prop: "tubeType", attrs: { placeholder: "请选择", labelKey: "name", valueKey: "id" }, rules: [{ required: true, message: "请选择", trigger: "change" }], options: sglxOptions.value },
+  { type: "select", label: "试管类型", span: 12, prop: "tubeType", labelKey: "name", valueKey: "id", attrs: { placeholder: "请选择", labelKey: "name", valueKey: "id" }, rules: [{ required: true, message: "请选择", trigger: "change" }], options: fixedDicts.value.TubeTypeEnum },
   { type: "input", label: "采样量", span: 12, prop: "sampeVolume", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
   { type: "input", label: "最小采样量", span: 12, prop: "minSampeVolume", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
   { type: "input", label: "序号", span: 12, prop: "tsort", attrs: { placeholder: "请输入内容" } },

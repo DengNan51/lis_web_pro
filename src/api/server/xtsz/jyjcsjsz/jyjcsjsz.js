@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-26 10:58:39
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-28 17:14:10
+ * @LastEditTime: 2025-12-01 13:34:06
  * @FilePath: \lis_web\src\api\server\xtsz\jyjcsjsz\jyjcsjsz.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -28,6 +28,20 @@ export const getFixedDictData = (data) => {
     data: data
   });
 };
+//根据ID查询菜单 get
+export const getMenuById = (id) => {
+  return http.request("get", `/system/menu/${id}`);
+}
+//查询菜单树 get
+export const getMenuTree = () => {
+  return http.request("get", `/system/menu/tree`);
+}
+//获取子菜单
+export const getChildMenu = (data) => {
+  return http.request("get", '/auth/getSubmenu', {
+    params: data
+  });
+}
 //采样管维护----------------
 //分页查询
 export const cygwh_getTableList = (data) => {
