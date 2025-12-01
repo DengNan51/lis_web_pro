@@ -10,7 +10,7 @@
 
     <div class="flex-1 pt-[12px]" style="overflow: hidden">
       <el-scrollbar>
-        <el-tree ref="menuTree" :data="menuTreeData" :props="treeProps" node-key="menuId" show-checkbox :default-expand-all="true" :highlight-current="true" @check-change="handleTreeNodeCheck" :empty-text="emptyText" />
+        <el-tree ref="menuTree" :data="menuTreeData" :props="treeProps" node-key="id" show-checkbox :default-expand-all="true" :highlight-current="true" @check-change="handleTreeNodeCheck" :empty-text="emptyText" />
       </el-scrollbar>
     </div>
   </div>
@@ -61,7 +61,7 @@ const emit = defineEmits(["refreshRoleList"]);
 const fetchMenuTreeData = async () => {
   try {
     getMenuTree({}).then((res) => {
-      if (res.code == 0) {
+      if (res.code == 200) {
         menuTreeData.value = res.data || [];
         menuTreeLoaded.value = true;
         emptyText.value = "暂无菜单数据";
@@ -88,7 +88,7 @@ const setTreeCheckedKeys = async () => {
 
   try {
     getMenuListByRoleId({ id: props.params.id }).then((res) => {
-      if (res.code == 0) {
+      if (res.code == 200) {
         const checkedIds = Array.isArray(res.data) ? res.data : [];
         defaultCheckedKeys.value = checkedIds;
 
@@ -160,14 +160,14 @@ const handleSaveMenu = async () => {
       ElMessage.warning("请至少选择一个菜单权限");
       return;
     }
-
+   console.log(checkedNodes,'checkedNodes');
     const params = {
       roleId: props.params.id,
-      menuIds: checkedNodes?.map((item) => item?.menuId)
+      menuIds: checkedNodes?.map((item) => item?.id)
     };
      
     getRoleUpdateMenus(params).then((res) => {
-  if (res.code == 0) {
+  if (res.code == 200) {
       ElMessage.success("保存成功");
       // 通知父组件刷新
       emit("refreshRoleList");

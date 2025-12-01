@@ -59,7 +59,7 @@ const emit = defineEmits(["refreshRoleList"]);
 const fetchMenuTreeData = async () => {
   try {
     getMenuTree({}).then((res) => {
-      if (res.code == 0) {
+      if (res.code == 200) {
         menuTreeData.value = res.data || [];
         menuTreeLoaded.value = true;
         emptyText.value = "暂无菜单数据";
@@ -86,7 +86,7 @@ const setTreeCheckedKeys = async () => {
 
   try {
     getMenuIdListByUserId({ id: props.params.id }).then((res) => {
-      if (res.code == 0) {
+      if (res.code == 200) {
         const checkedIds = Array.isArray(res.data) ? res.data : [];
         defaultCheckedKeys.value = checkedIds;
 
@@ -165,7 +165,7 @@ const handleSaveMenu = async () => {
     };
      
     getSaveUserMenu(params).then((res) => {
-  if (res.code == 0) {
+  if (res.code == 200) {
       ElMessage.success("保存成功");
       // 通知父组件刷新
       emit("refreshRoleList");
