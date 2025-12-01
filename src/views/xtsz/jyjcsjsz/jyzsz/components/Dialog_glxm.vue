@@ -150,6 +150,7 @@ const open = () => {
 };
 const onClose = () => {
   visible.value = false;
+  emits('success')
 };
 defineExpose({ open });
 </script>

@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-18 15:10:58
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-26 13:44:26
+ * @LastEditTime: 2025-12-01 17:54:12
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -12,6 +12,24 @@
       <el-button type="primary" @click="handleSave">保存</el-button>
     </div>
     <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
+      <!-- 专业 -->
+        <template #specialtyId="{ formData }">
+            <searchSelectVal
+              v-model="form.specialtyId"
+              placeholder="请选择"
+              clearable
+              class="w-[240px]"
+              :httpFn="zylxwh_getTableList"
+              :sendData="{}"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              :defaults="[{ id: form.specialtyId, tname: form.specialtyName }]"
+            />
+      </template>
       <template #calFlag="{ formData }">
         <div class="flex items-start gap-2">
           <el-radio-group v-model="form.calFlag" class="w-[150px]">
@@ -35,13 +53,16 @@ import CustomForm from "@/components/CustomForm/index.vue";
 import Dialog_jsgs_jbxx from "./Dialog_jsgs_jbxx.vue";
 import { ElMessage } from "element-plus";
 import { Edit } from "@element-plus/icons-vue";
-import { xmsz_save } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_save,zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) }
 });
 const emits = defineEmits(["save"]);
-
+const { fixedDicts } = useFixedDicts([
+  "ItemResultFormatEnum ", //结果格式
+]);
 const formRef = ref();
 const dialog_jsgs_jbxx = ref();
 // 与后端字段对齐
@@ -83,11 +104,11 @@ const formConfig = computed(() => [
   { type: "input", label: "英文名称", span: 8, prop: "enName" },
   { type: "input", label: "快捷码", span: 8, prop: "quickCode", attrs: { disabled: true, placeholder: "自动生成" } },
   { type: "select", label: "单位", span: 8, prop: "unit", options: [ { label: "/uL", value: "/uL" }, { label: "mg/dL", value: "mg/dL" } ] },
-  { type: "select", label: "结果格式", span: 8, prop: "resultFormat", options: formatOptions },
+  { type: "select", label: "结果格式", span: 8, prop: "resultFormat", options: fixedDicts.value.ItemResultFormatEnum ,attrs:{ labelKey: "name", valueKey: "id", placeholder: "请选择" }},
   { type: "input", label: "精确度", span: 8, prop: "itemPrecision", attrs: { type: "number", min: 0 } },
   { type: "select", label: "检测方法", span: 8, prop: "testMethod", options: methodOptions },
   { type: "input", label: "显示序号", span: 8, prop: "tsort", attrs: { type: "number", min: 1 } },
-  { type: "select", label: "专业", span: 8, prop: "specialtyId", options: majorOptions },
+  { type: "slot", label: "专业", span: 8, prop: "specialtyId"},
   { type: "input", label: "价格", span: 8, prop: "price", attrs: { type: "number", min: 0 } },
   { type: "input", label: "临床意义", span: 8, prop: "significance" },
   { type: "radio", label: "项目类型", span: 8, prop: "typeFlag", options: [ { label: "单项", value: 1 }, { label: "组合", value: 2 }, { label: "组套", value: 3 } ] },

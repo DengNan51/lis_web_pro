@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-25 09:10:08
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-25 15:57:44
+ * @LastEditTime: 2025-12-01 17:24:25
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\jyzsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -12,7 +12,43 @@
       <!-- 保存按钮 -->
       <el-button type="primary" @click="handleSave">保存</el-button>
     </div>
-    <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px" />
+    <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
+      <template #spcialtyId="{ formData }">
+        <searchSelectVal
+          v-model="form.spcialtyId"
+          placeholder="请选择"
+          clearable
+          class="w-[240px]"
+          :httpFn="zylxwh_getTableList"
+          :sendData="{}"
+          label="tname"
+          value="id"
+          listName="records"
+          pageSizeKey="pageSize"
+          pageKey="pageNum"
+          :includeKeyword="true"
+          :defaults="[{ id: form.spcialtyId, tname: form.spcialtyName }]"
+        />
+      </template>
+      <!-- 外送单位 -->
+      <template #deliveryUnit="{ formData }">
+        <searchSelectVal
+          v-model="form.deliveryUnit"
+          placeholder="请选择"
+          clearable
+          class="w-[240px]"
+          :httpFn="getPrganizationPage"
+          :sendData="{ regionalLabCategory: 1 }"
+          label="orgName"
+          value="id"
+          listName="records"
+          pageSizeKey="pageSize"
+          pageKey="pageNum"
+          :includeKeyword="true"
+          :defaults="[{ id: form.deliveryUnit, tname: form.deliveryUnitName }]"
+        />
+      </template>
+    </CustomForm>
   </div>
 </template>
 
@@ -20,13 +56,19 @@
 import { ref, reactive, computed, watch } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { ElMessage } from "element-plus";
-import { jyzssz_save } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { jyzssz_save, zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl";
+import { useDicts } from "@/hooks/useDicts";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) }
 });
 const emits = defineEmits(["save"]);
 
+const { dicts } = useDicts([
+  "SpecialtyFunctionTypeEnum", //专业功能类型
+  "SpecialtyFunctionUiEnum" //专业功能界面
+]);
 const formRef = ref();
 // 与后端字段保持一致
 const emptyForm = {
@@ -42,6 +84,7 @@ const emptyForm = {
   spcialtyType: "",
   graphicType: "",
   deliveryUnit: "",
+  deliveryUnitName: "",
   principal: "",
   remark: "",
   status: 1
@@ -53,26 +96,20 @@ const spcialtyOptions = [
   { label: "生化", value: 1 },
   { label: "免疫", value: 2 }
 ];
-const spcialtyTypeOptions = [{ label: "通用", value: "common" }];
-const graphicTypeOptions = [{ label: "常规", value: "normal" }];
-const deliveryUnitOptions = [
-  { label: "外送单位1", value: "u1" },
-  { label: "外送单位2", value: "u2" }
-];
 
 const formConfig = computed(() => [
   { type: "input", label: "检验组名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
   { type: "input", label: "小组编码", span: 12, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
   { type: "input", label: "快捷码", span: 12, prop: "quickCode", attrs: { placeholder: "自动生成", disabled: true } },
   { type: "input", label: "英文名称", span: 12, prop: "enName" },
-  { type: "input", label: "序号", span: 12, prop: "tsort" },
-  { type: "select", label: "专业类型", span: 12, prop: "spcialtyId", options: spcialtyOptions, rules: [{ required: true, message: "请选择", trigger: "change" }] },
+  { type: "input", label: "序号", span: 12, prop: "tsort", attrs: { type: "number" } },
+  { type: "slot", label: "专业类型", span: 12, prop: "spcialtyId", rules: [{ required: true, message: "请选择", trigger: "change" }] },
   { type: "switch", label: "显示图形", span: 12, prop: "graphicFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "select", label: "专业功能类型", span: 12, prop: "spcialtyType", options: spcialtyTypeOptions, rules: [{ required: true, message: "请选择", trigger: "change" }] },
+  { type: "select", label: "专业功能类型", span: 12, prop: "spcialtyType", options: dicts.value.SpecialtyFunctionTypeEnum, rules: [{ required: true, message: "请选择", trigger: "change" }], attrs: { labelKey: "name", valueKey: "id", placeholder: "请选择" } },
   { type: "switch", label: "外送组", span: 12, prop: "deliveryFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "select", label: "专业功能界面", span: 12, prop: "graphicType", options: graphicTypeOptions, rules: [{ required: true, message: "请选择", trigger: "change" }] },
+  { type: "select", label: "专业功能界面", span: 12, prop: "graphicType", options: dicts.value.SpecialtyFunctionUiEnum, rules: [{ required: true, message: "请选择", trigger: "change" }], attrs: { labelKey: "name", valueKey: "id", placeholder: "请选择" } },
   { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "select", label: "外送单位", span: 12, prop: "deliveryUnit", options: deliveryUnitOptions, attrs: { placeholder: "请选择" }, rules: [{ required: form.status === 1, message: "请选择", trigger: "change" }] },
+  { type: "slot", label: "外送单位", span: 12, prop: "deliveryUnit", attrs: { placeholder: "请选择" }, rules: [{ required: form.status === 1, message: "请选择", trigger: "change" }] },
   { type: "input", label: "小组描述", span: 12, prop: "remark" },
   { type: "input", label: "负责人", span: 12, prop: "principal" }
 ]);
@@ -94,10 +131,8 @@ const reset = () => Object.assign(form, emptyForm);
 const handleSave = async () => {
   await formRef.value?.validate?.();
   const res = await jyzssz_save({ ...form });
-  if (res?.code === 0 || res?.code === 200) {
-    ElMessage.success("保存成功");
-    emits("save");
-  }
+  ElMessage.success("保存成功");
+  emits("save");
 };
 // expose
 defineExpose({ reset });

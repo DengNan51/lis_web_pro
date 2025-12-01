@@ -8,14 +8,25 @@
             <el-input class="w-[230px]" v-model="query.keyword" placeholder="项目名称/代码/英文名/快捷码" clearable @change="refreshTable(true)" />
             <!-- 筛选：专业、全部(占位) -->
             <span class="whitespace-nowrap">专业</span>
-            <el-select v-model="query.major" placeholder="专业" class="w-[180px]" clearable @change="refreshTable(true)">
-              <el-option v-for="m in majorOptions" :key="m.value" :label="m.label" :value="m.value" />
-            </el-select>
+            <searchSelectVal
+              v-model="query.specialtyId"
+              placeholder="请选择"
+              clearable
+              class="!w-[180px]"
+              :httpFn="zylxwh_getTableList"
+              :sendData="{}"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              :defaults="[]"
+              style="width: 180px"
+            />
             <span class="whitespace-nowrap">项目</span>
-            <el-select v-model="query.scope" placeholder="全部" class="w-[180px]" clearable @change="refreshTable(true)">
-              <el-option label="全部" value="all" />
-              <el-option label="启用" value="enabled" />
-              <el-option label="停用" value="disabled" />
+            <el-select v-model="query.itemType" placeholder="全部" class="w-[180px]" clearable @change="refreshTable(true)">
+              <el-option v-for="(item,index) in fixedDicts.ItemQueryTypeEnum" :key="index" :label="item.name" :value="item.id" />
             </el-select>
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
             <!-- 重置 -->
@@ -25,18 +36,18 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
+            <!-- <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
+            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button> -->
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
           </div>
         </div>
         <div class="flex-1 min-h-0">
           <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
             <template #chargeFlag="{ row }">
-              <el-tag :type="row.chargeFlag === 1 ? 'success' : 'danger'" size="small">{{ row.chargeFlag === 1 ? '是' : '否' }}</el-tag>
+              <el-tag :type="row.chargeFlag === 1 ? 'success' : 'danger'" size="small">{{ row.chargeFlag === 1 ? "是" : "否" }}</el-tag>
             </template>
             <template #calFlag="{ row }">
-              <el-tag :type="row.calFlag === 1 ? 'success' : 'danger'" size="small">{{ row.calFlag === 1 ? '是' : '否' }}</el-tag>
+              <el-tag :type="row.calFlag === 1 ? 'success' : 'danger'" size="small">{{ row.calFlag === 1 ? "是" : "否" }}</el-tag>
             </template>
           </ShowTable>
         </div>
@@ -72,7 +83,7 @@ import { ref, reactive, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { xmsz_del, xmsz_changeStatus, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_del, xmsz_changeStatus, xmsz_getTableList, zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 // 右侧组件
 import Jbxx from "./components/Jbxx.vue";
 import Xmckzwh from "./components/Xmckzwh.vue";
@@ -81,7 +92,10 @@ import Xzyqfp from "./components/Xzyqfp.vue";
 import Xmdz from "./components/Xmdz.vue";
 import TATcsjg from "./components/TATcsjg.vue";
 import Xmdy from "./components/Xmdy.vue";
-
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+  "ItemQueryTypeEnum" //项目类型
+]);
 const compMap = {
   Jbxx,
   Xmckzwh,
@@ -92,7 +106,7 @@ const compMap = {
   Xmdy
 };
 
-const query = reactive({ keyword: "", major: "", scope: "all" });
+const query = reactive({ keyword: "", specialtyId: "", itemType: "" });
 const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
@@ -114,21 +128,21 @@ const columns = [
   { prop: "unit", label: "单位", width: 100 },
   { prop: "formatName", label: "结果格式", width: 110 },
   { prop: "itemPrecision", label: "精确度", width: 100 },
-  { prop: "testMethod", label: "检验方法", width: 100 },
+  { prop: "testMethodName", label: "检验方法", width: 100 },
   { prop: "calFlag", label: "计算项目", width: 100 },
   { prop: "tsort", label: "显示次序", width: 100 },
   { prop: "chargeFlag", label: "是否收费", width: 100 },
-  { prop: "significance", label: "临床意义", width: 100 },
+  { prop: "significance", label: "临床意义", width: 100 }
 ];
 
 const getListApi = async (params) => {
-  const pageNum = params?.currentPage || 1
-  const pageSize = params?.pageSize || 20
-  const keyword = params?.keyword ?? query.keyword
-  const type = query.major || undefined
-  const sampleGroupType = undefined
-  const res = await xmsz_getTableList({ pageNum, pageSize, keyword, type, sampleGroupType })
-  return res
+  const pageNum = params?.currentPage || 1;
+  const pageSize = params?.pageSize || 20;
+  const keyword = params?.keyword ?? query.keyword;
+  const itemType = query.itemType;
+  const sampleGroupType = query.specialtyId;
+  const res = await xmsz_getTableList({ pageNum, pageSize, keyword, itemType, sampleGroupType });
+  return res;
 };
 
 const refreshTable = (reset = false) => {
@@ -137,8 +151,8 @@ const refreshTable = (reset = false) => {
 
 const resetQuery = () => {
   query.keyword = "";
-  query.major = "";
-  query.scope = "all";
+  query.itemType = "";
+  query.specialtyId = "";
   refreshTable(true);
 };
 
@@ -161,7 +175,7 @@ const handleDeleteCurrent = async () => {
   if (!selectedRow.value || !selectedRow.value.id) return;
   try {
     await ElMessageBox.confirm("确认删除当前项目？", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
-    const res = await xmsz_del({ ids: [selectedRow.value.id] })
+    const res = await xmsz_del({ ids: [selectedRow.value.id] });
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("删除成功");
       refreshTable(true);
@@ -173,10 +187,10 @@ const handleDeleteCurrent = async () => {
 
 const handleEnable = async (enabled) => {
   if (!selectedRow.value || !selectedRow.value.id) return;
-  const status = enabled ? 1 : 0
-  const res = await xmsz_changeStatus({ ids: [selectedRow.value.id], status })
+  const status = enabled ? 1 : 0;
+  const res = await xmsz_changeStatus({ ids: [selectedRow.value.id], status });
   if (res?.code === 0 || res?.code === 200) {
-    selectedRow.value.status = status
+    selectedRow.value.status = status;
     ElMessage.success("状态已更新");
     refreshTable();
   }

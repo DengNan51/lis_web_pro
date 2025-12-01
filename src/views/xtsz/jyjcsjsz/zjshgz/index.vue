@@ -77,7 +77,7 @@ const columns = [
   { prop: "ruleGroup", label: "规则组", minWidth: 120, showOverflowTooltip: true },
   { prop: "tname", label: "规则名称", minWidth: 120, showOverflowTooltip: true },
   { prop: "resultRule", label: "规则说明", minWidth: 220, showOverflowTooltip: true },
-  { prop: "tstatus", label: "是否启用", width: 100, formatter: (row) => (row.tstatus === 1 ? "是" : "否") }
+  { prop: "status", label: "是否启用", width: 100, formatter: (row) => (row.status === 1 ? "是" : "否") }
 ];
 
 const getListApi = async (params) => {

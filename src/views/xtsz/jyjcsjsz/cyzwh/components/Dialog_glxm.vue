@@ -9,7 +9,7 @@
         <div class="flex-1 min-h-0 overflow-auto">
           <ShowTable ref="leftTbl" class="flex-1" :columns="leftColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="leftApi" @handleSelectionChange="onLeftSelection">
             <template #sampleUniqueFlag="{ row }">
-              {{ row.sampleUniqueFlag === 1 ? '是' : '否' }}
+              {{ row.sampleUniqueFlag === 1 ? "是" : "否" }}
             </template>
           </ShowTable>
         </div>
@@ -18,14 +18,14 @@
       <!-- 中间按钮 -->
       <div class="w-[80px] flex flex-col items-center justify-center gap-3">
         <el-button type="primary" @click="moveToLeft" :disabled="!rightSel.length">< 加入</el-button>
-        <el-button type="primary" @click="moveToRight" :disabled="!leftSel.length" style="margin-left: 0;">移除 ></el-button>
+        <el-button type="primary" @click="moveToRight" :disabled="!leftSel.length" style="margin-left: 0">移除 ></el-button>
       </div>
 
       <!-- 右：未指定至样本组 -->
       <div class="flex-1 h-full border border-[#e5e6eb] rounded-md p-3 min-h-0 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
-          <el-select class="w-[220px]" v-model="rightAssignType" :teleported="false" @change="$refs.rightTbl?.getList({}, true)">
-            <el-option v-for="opt in rightAssignOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+          <el-select class="w-[220px]" v-model="rightAssignType" :teleported="false" @change="$refs.rightTbl?.getList({}, true)" :empty-values="['', null, undefined]" :value-on-clear="3">
+            <el-option v-for="(opt,index) in fixedDicts.SampleGroupItemTypeEnum" :key="index" :label="opt.name" :value="opt.id" />
           </el-select>
           <div class="ml-auto flex items-center gap-2">
             <el-input class="w-[280px]" v-model="rightKeyword" placeholder="项目名称/编码/英文名称" clearable @change="$refs.rightTbl?.getList({}, true)" />
@@ -35,7 +35,7 @@
         <div class="flex-1 min-h-0 overflow-auto">
           <ShowTable ref="rightTbl" class="flex-1" :columns="rightColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="rightApi" @handleSelectionChange="onRightSelection">
             <template #sampleUniqueFlag="{ row }">
-              {{ row.sampleUniqueFlag === 1 ? '是' : '否' }}
+              {{ row.sampleUniqueFlag === 1 ? "是" : "否" }}
             </template>
           </ShowTable>
         </div>
@@ -48,13 +48,16 @@
 import { ref, reactive, nextTick, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import { cyzgl_save,cyzgl_del,cyzgl_getTableList,xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { cyzgl_save, cyzgl_del, cyzgl_getTableList, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { useFixedDicts } from "@/hooks/useDicts";
 const props = defineProps({
   groupId: { type: [String, Number], default: null },
   groupName: { type: String, default: "" }
 });
-const emits = defineEmits(["success",]);
-
+const emits = defineEmits(["success"]);
+const { fixedDicts } = useFixedDicts([
+  "SampleGroupItemTypeEnum" //采样组-过滤项目类型 SampleGroupItemTypeEnum
+]);
 const visible = ref(false);
 // UI 文本
 const leftTitle = computed(() => (props.groupName ? `${props.groupName} 已关联项目` : "已关联项目"));
@@ -67,28 +70,24 @@ const rightKeyword = ref("");
 const leftColumns = [
   { prop: "itemCode", label: "项目编码", width: 120 },
   { prop: "itemName", label: "项目名称", minWidth: 160 },
-  { prop: "enName", label: "英文名称", minWidth: 120 },
+  { prop: "enName", label: "英文名称", minWidth: 120 }
 ];
 const rightColumns = [
   { prop: "code", label: "项目编码", width: 120 },
   { prop: "tname", label: "项目名称", minWidth: 160 },
   { prop: "enName", label: "英文名称", minWidth: 120 },
-  { prop: "sampleUniqueFlag", label: "唯一采样组", width: 100 },
+  { prop: "sampleUniqueFlag", label: "唯一采样组", width: 100 }
 ];
 
 // 右侧下拉筛选（对应 xmsz_getTableList 的 type）
-const rightAssignType = ref(0);
-const rightAssignOptions = [
-  { label: "全部项目", value: 0 }
-];
-
+const rightAssignType = ref(3);
 // 表接口（左：已关联；右：未关联）
 const leftApi = async (params) => {
   const res = await cyzgl_getTableList({
     pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 10,
     keyword: leftKeyword.value,
-    groupId: props.groupId,
+    groupId: props.groupId
   });
   return res;
 };
@@ -98,7 +97,7 @@ const rightApi = async (params) => {
     pageSize: params?.pageSize || 10,
     keyword: rightKeyword.value,
     groupId: props.groupId,
-    type: rightAssignType.value,
+    sampleGroupType: rightAssignType.value
   });
   return res;
 };
@@ -117,9 +116,9 @@ const moveToLeft = async () => {
   await cyzgl_save({ groupId: props.groupId, itemIds });
   rightSel.value = [];
   leftSel.value = [];
-  rightTbl.value?.getList({groupId: props.groupId}, true);
-  leftTbl.value?.getList({groupId: props.groupId}, true);
-  ElMessage.success('加入成功');
+  rightTbl.value?.getList({ groupId: props.groupId }, true);
+  leftTbl.value?.getList({ groupId: props.groupId }, true);
+  ElMessage.success("加入成功");
 };
 const moveToRight = async () => {
   if (!leftSel.value.length) return;
@@ -127,9 +126,9 @@ const moveToRight = async () => {
   await cyzgl_del({ ids });
   leftSel.value = [];
   rightSel.value = [];
-  rightTbl.value?.getList({groupId: props.groupId}, true);
-  leftTbl.value?.getList({groupId: props.groupId}, true);
-  ElMessage.success('移除成功');
+  rightTbl.value?.getList({ groupId: props.groupId }, true);
+  leftTbl.value?.getList({ groupId: props.groupId }, true);
+  ElMessage.success("移除成功");
 };
 
 // 保存
@@ -144,14 +143,16 @@ const saveAll = async () => {
   visible.value = false;
 };
 const open = () => {
+  rightAssignType.value = 3;
   visible.value = true;
   nextTick(() => {
-    leftTbl.value?.getList({groupId: props.groupId}, true);
-    rightTbl.value?.getList({groupId: props.groupId}, true);
+    leftTbl.value?.getList({ groupId: props.groupId }, true);
+    rightTbl.value?.getList({ groupId: props.groupId }, true);
   });
 };
 const onClose = () => {
   visible.value = false;
+  emits("success");
 };
 defineExpose({ open });
 </script>

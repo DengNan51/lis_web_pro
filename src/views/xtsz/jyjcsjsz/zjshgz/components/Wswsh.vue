@@ -104,7 +104,7 @@ const handleSave = async () => {
     micrAntibioticDifFlag: form.micrAntibioticDifFlag,
     micrWarnFlag: form.micrWarnFlag,
     micrWarnLevel: form.micrWarnLevel,
-    status: props.selectedRow.tstatus
+    status: props.selectedRow.status
   };
   await zjshgz_save(payload);
   ElMessage.success("保存成功");

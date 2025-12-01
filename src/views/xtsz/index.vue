@@ -100,6 +100,22 @@ const onTreeClick = ({ data } = {}) => {
     switchComp(data.path);
   }
 };
+// 递归过滤掉 path 为空的菜单项
+const filterEmptyPath = (menus) => {
+  if (!Array.isArray(menus)) return [];
+  return menus.filter(item => {
+    // 过滤掉 path 为空、null、undefined 的项
+    if (!item.path || item.path.trim() === '') {
+      return false;
+    }
+    // 如果有子菜单，递归过滤
+    if (item.children && item.children.length > 0) {
+      item.children = filterEmptyPath(item.children);
+    }
+    return true;
+  });
+};
+
 const routerId= ref('')
 onMounted(async () => {
   let menuTreeVOList= JSON.parse(localStorage.getItem("user-info"))?.data?.menuTreeVOList || []
@@ -113,7 +129,8 @@ onMounted(async () => {
     userId:userId,
     parentId:routerId.value,
   })
-  // treeData.value=menuInfo.data || []
+  // 过滤掉 path 为空的菜单项
+  // treeData.value = filterEmptyPath(menuInfo.data || [])
   await nextTick();
   // 默认选中第一个叶子并加载
   const firstGroup = treeData.value?.[0];
