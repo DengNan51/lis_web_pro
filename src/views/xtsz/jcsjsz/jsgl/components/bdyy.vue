@@ -15,8 +15,8 @@
         <el-table-column type="selection" align="center" width="40" />
         <el-table-column type="index" align="center" width="40" label="序号" />
         <el-table-column prop="userName" show-overflow-tooltip label="工号" />
-        <el-table-column prop="nickName" show-overflow-tooltip label="姓名" />
-        <el-table-column prop="nickName" show-overflow-tooltip label="性别" />
+        <el-table-column prop="keyWord" show-overflow-tooltip label="姓名" />
+        <el-table-column prop="keyWord" show-overflow-tooltip label="性别" />
         <el-table-column prop="userId" show-overflow-tooltip label="所属机构" />
         <el-table-column prop="deptStr" show-overflow-tooltip min-width="130px" label="所属科室" />
         <el-table-column prop="deptStr" show-overflow-tooltip min-width="130px" label="所属病区" />
@@ -45,13 +45,13 @@
             </div>
             <div class="flex flex-row items-center">
               <span class="w-[60px] mr-2">用户类别</span>
-              <el-select v-model="search.deptId" size="size" style="width: 240px" placeholder="请选择用户类别" clearable>
+              <el-select v-model="search.medicalCategory" size="size" style="width: 240px" placeholder="请选择用户类别" clearable>
                 <el-option v-for="item in select.deptIdOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </div>
           </div>
           <div class="flex flex-row items-center">
-            <el-input v-model="search.nickName" placeholder="请输入工号/姓名进行搜索" clearable />
+            <el-input v-model="search.keyWord" placeholder="请输入工号/姓名进行搜索" clearable />
           </div>
         </div>
         <el-table :data="unAssignedUserTable" stripe style="width: 100%" height="100%" highlight-current-row show-overflow-tooltip border @selection-change="handleUnassignedSelectionChange">
@@ -59,8 +59,8 @@
           <el-table-column type="index" align="center" label="序号" />
           <el-table-column type="index" align="center" width="40" label="序号" />
           <el-table-column prop="userName" show-overflow-tooltip label="工号" />
-          <el-table-column prop="nickName" show-overflow-tooltip label="姓名" />
-          <el-table-column prop="nickName" show-overflow-tooltip label="性别" />
+          <el-table-column prop="keyWord" show-overflow-tooltip label="姓名" />
+          <el-table-column prop="keyWord" show-overflow-tooltip label="性别" />
           <el-table-column prop="userId" show-overflow-tooltip label="所属机构" />
           <el-table-column prop="deptStr" show-overflow-tooltip min-width="130px" label="所属科室" />
           <el-table-column prop="deptStr" show-overflow-tooltip min-width="130px" label="所属病区" />
@@ -87,16 +87,17 @@ import { onMounted, ref, watch } from "vue";
 import dayjs from "dayjs";
 import {
   sysRoleCancelAuth, //取消授权
-  sysRoleAssignedUserList, //已分配用户列表
-  sysRoleUnassignedUserList, //未分配用户列表
   sysRoleSaveUserRole, //保存分配用户(添加用户弹窗保存)
   sysDeptTreeList //获取科室树列表
 } from "@/api/server/xtsz/jsqx.js";
 import {
   getRoleBindUsers, //角色绑定用户（批量）
   getRoleUnbindUsers, //角色解绑用户（批量）
-  getUsers, //查询角色绑定的用户列表
+  getUsers //查询角色绑定的用户列表
 } from "@/api/server/xtsz/jcsjsz/jsgl.js";
+import {
+  getListByRoleId //根据角色id查询用户信息
+} from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { ElMessage, ElMessageBox } from "element-plus";
 
 const assignedUserTable = ref([]);
@@ -111,13 +112,14 @@ const handleUnassignedSelectionChange = (val) => {
   unassignedSelection.value = val; // 正确更新选中项
 };
 
-const seachValue = ref('')
+const seachValue = ref("");
 const dialogVisible = ref(false);
 const dialogTitle = ref("");
 
 const search = ref({
-  nickName: "",
-  deptId: ""
+  keyWord: "",
+  deptId: "",
+  medicalCategory:''
 });
 
 //下拉选项
@@ -133,28 +135,11 @@ const props = defineProps({
   }
 });
 
-// // 监听roleId的变化
-// watch(
-//   () => props.params.roleId,
-//   (newVal) => {
-//     console.log(newVal, "111111111111");
-//     if (newVal) {
-//       getAssignedUserList(props.params);
-//     } else {
-//       console.log("请选中角色");
-//       clearData();
-//     }
-//   },
-//   {
-//     immediate: true, deep: true
-//   }
-// );
-
 // 监听roleId的变化
 watch(
   () => props.params,
   (newVal) => {
-    if (newVal && newVal.roleId) {
+    if (newVal && newVal.id) {
       getAssignedUserList(newVal);
     } else {
       clearData();
@@ -182,8 +167,9 @@ const handleSelectionChange = (val) => {
 const handleClose = (done) => {
   dialogVisible.value = false;
   search.value = {
-    nickName: "",
-    deptId: ""
+    keyWord: "",
+    deptId: "",
+    medicalCategory:''
   };
 };
 
@@ -202,9 +188,10 @@ const transformTreeToOptions = (tree) => {
   return options;
 };
 
-//添加用户
+//新增成员
 const handleAddUsers = async () => {
-  if (!props.params.roleId) {
+  console.log(props.params, "props.params");
+  if (!props.params.id) {
     ElMessage.warning("请先选择角色");
     return;
   }
@@ -275,12 +262,12 @@ const executeCancelAuthorization = (userIds) => {
   })
     .then(() => {
       // const params = {
-      //   roleId: props.params.roleId,
+      //   id: props.params.id,
       //   userIds: userIds,
       // };
       sysRoleCancelAuth({
         userIdList: userIds,
-        roleId: props.params.roleId
+        id: props.params.id
       })
         .then((res) => {
           if (res.code == 0) {
@@ -301,16 +288,14 @@ const executeCancelAuthorization = (userIds) => {
 
 // 获取已分配用户列表
 const getAssignedUserList = (params) => {
-  // const { roleId, medinsId } = params;
-  sysRoleAssignedUserList(params)
+  getUsers({
+    roleId: params.id,
+    pageNum: 1,
+    pageSize: 999
+  })
     .then((res) => {
-      if (res.code == 0) {
-        assignedUserTable.value = res.data.map((item) => {
-          item.status = item.status == 1 ? "启用" : "停用";
-          item.createTime = dayjs(item.createTime).format("YYYY-MM-DD HH:mm:ss");
-          item.disbaled = false;
-          return item;
-        });
+      if (res.code == 200) {
+        assignedUserTable.value = res.data || []
       } else {
         ElMessage.error(res.msg || "获取列表失败");
         assignedUserTable.value = [];
@@ -322,22 +307,21 @@ const getAssignedUserList = (params) => {
     });
 };
 
-// 获取未分配用户列表
+// 根据角色id查询用户信息
 const handleList = () => {
-  // const { roleId, medinsId } = params;
+  // const { id, medinsId } = params;
   const params = {
-    ...props.params, // 包含roleId和medinsId
-    ...search.value // 包含nickName和deptId
+    pageNum: 1,
+    pageSize: 999,
+    roleId:props.params.id,
+    deptId: search.deptId,
+    keyWord: search.keyWord,
+    medicalCategory:search.medicalCategory
   };
-  sysRoleUnassignedUserList(params)
+  getListByRoleId(params)
     .then((res) => {
-      if (res.code == 0) {
-        unAssignedUserTable.value = res.data.map((item) => {
-          item.status = item.status == 1 ? "启用" : "停用";
-          item.assignStatus = item.assignStatus == 0 ? "未授权" : "已授权";
-          item.createTime = dayjs(item.createTime).format("YYYY-MM-DD HH:mm:ss");
-          return item;
-        });
+      if (res.code == 200) {
+        unAssignedUserTable.value = res.data.records;
       } else {
         ElMessage.error(res.msg || "获取列表失败");
         assignedUserTable.value = [];
@@ -359,7 +343,7 @@ const handleSave = async () => {
   try {
     const userIdList = unassignedSelection.value.map((item) => item.userId);
     const params = {
-      roleId: props.params.roleId,
+      id: props.params.id,
       userIdList: userIdList
     };
 

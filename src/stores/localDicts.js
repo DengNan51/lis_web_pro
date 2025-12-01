@@ -57,14 +57,54 @@ export const EMPLOYMENT_STATUS = [
   { label: "副主任技师", value: "15" },
   { label: "主任技师", value: "16" },
 ];
-
+//机构类别
+export const DEPT_TYPE = [
+  { label: "综合医院", value: "1" },
+  { label: "中医医院", value: "2" },
+  { label: "中西医结合医院", value: "3" },
+  { label: "民族医医院", value: "4" },
+  { label: "专科医院", value: "5" },
+  { label: "康复医院", value: "6" },
+  { label: "妇幼保健院", value: "7" },
+  { label: "乡(镇)卫生院", value: "8" },
+  { label: "街道卫生院", value: "9" },
+  { label: "综合门诊部", value: "10" },
+  { label: "专科门诊部", value: "11" },
+  { label: "中医门诊部", value: "12" },
+  { label: "中西医结合门诊部", value: "13" },
+  { label: "民族医门诊部", value: "14" },
+  { label: "卫生所（室）", value: "15" },
+  { label: "急救中心", value: "16" },
+  { label: "临床检验中心", value: "17" },
+  { label: "专科疾病防治院", value: "18" },
+  { label: "专科疾病防治所", value: "19" },
+  { label: "专科疾病防治站", value: "20" },
+  { label: "其他诊疗机构", value: "21" }
+];
+//机构等级
+//机构等级
+export const DEPT_LEVEL = [
+  { label: "一级甲等", value: "1" },
+  { label: "一级乙等", value: "2" },
+  { label: "一级丙等", value: "3" },
+  { label: "二级甲等", value: "4" },
+  { label: "二级乙等", value: "5" },
+  { label: "二级丙等", value: "6" },
+  { label: "三级特等", value: "7" },
+  { label: "三级甲等", value: "8" },
+  { label: "三级乙等", value: "9" },
+  { label: "三级丙等", value: "10" },
+  { label: "无等级", value: "11" }
+];
 // 其他字典...
 
 export const LOCAL_DICTS = {
   SEX,
   ID_TYPE,
   PROFESSIONAL_TITLE,
-  EMPLOYMENT_STATUS
+  EMPLOYMENT_STATUS,
+  DEPT_TYPE,
+  DEPT_LEVEL,
 };
 
 export default LOCAL_DICTS;

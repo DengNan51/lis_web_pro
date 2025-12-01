@@ -57,3 +57,10 @@
     });
   };
 
+
+  //  获取地区树
+ export const getRegionTree = (data) => {
+  return http.request("get", '/system/region/tree', {
+    params: data
+  });
+};

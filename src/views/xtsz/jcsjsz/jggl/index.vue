@@ -22,11 +22,11 @@
         <el-table-column min-width="160" show-overflow-tooltip prop="regionalLabCategoryName" label="区域检验机构类型" align="center" />
         <el-table-column min-width="160" show-overflow-tooltip prop="orgLeader" label="联系人" align="center" />
         <el-table-column min-width="160" show-overflow-tooltip prop="contactPhone" label="联系方式" align="center" />
-        <el-table-column min-width="160" show-overflow-tooltip prop="name" label="address" align="center" />
+        <el-table-column min-width="160" show-overflow-tooltip prop="address" label="机构地址" align="center" />
         <el-table-column min-width="80" show-overflow-tooltip prop="status" label="状态" align="center">
           <template #default="{ row }">
-            <el-tag v-if="row.status === '1'" effect="plain" type="success">启用</el-tag>
-            <el-tag v-if="row.status === '0'" effect="plain" type="danger">停用</el-tag>
+            <el-tag v-if="row.status == '1'" effect="plain" type="success">启用</el-tag>
+            <el-tag v-if="row.status == '0'" effect="plain" type="danger">停用</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="操作" min-width="100" align="center" fixed="right">
@@ -39,7 +39,7 @@
     </div>
     <Pagination class="px-[8px]" :total="dateil.total" :page="dateil.match.pageNum" :size="dateil.match.pageSize" @onChange="onChange" />
 
-    <FormDialog v-model="dateil.dialogVisible" :title="dateil.dialogTitle" :formData="dateil.formData" @saved="onDialogSaved" />
+    <FormDialog v-model="dateil.dialogVisible" :title="dateil.dialogTitle" :formData="dateil.formData" :regionTreeData="regionTreeData"  @saved="onDialogSaved" />
   </div>
 </template>
 
@@ -52,7 +52,8 @@ import {
   getPrganizationPageDetails, //  根据ID查询机构
   deletePrganization, //  删除机构
   getPrganizationEnable, //  批量启用机构
-  getPrganizationDisable //  批量停用机构
+  getPrganizationDisable, //  批量停用机构
+  getRegionTree,//获取地区树
 } from "@/api/server/xtsz/jcsjsz/jggl.js";
 import { basic_baseOrg_getOptionByJobNo } from "@/api/api.js";
 import { querySysRoleListAll } from "@/api/server/xtsz/jsqx.js";
@@ -88,13 +89,7 @@ const tableRef = ref();
 const dateil = reactive({
   match: MATCH(),
   total: 0,
-  tableList: [
-    {
-      code: "B2342",
-      name: "医院",
-      status: "1"
-    }
-  ],
+  tableList: [],
   dialogVisible: false,
   dialogTitle: "新增机构",
   formData: FORMDATA(),
@@ -129,7 +124,10 @@ const add = async () => {
 const edit = async (row) => {
   try {
     let res = await getPrganizationPageDetails({ id: row.id });
-    if (res.code === 0) {
+    if (res.code === 200) {
+      res.data.orgCategory = res.data.orgCategory + ''
+      res.data.orgLevel = res.data.orgLevel + ''
+      res.data.status = res.data.status + ''
       let {...obj } = res.data;
       dateil.formData = obj;
       dateil.dialogTitle = "编辑机构";
@@ -148,8 +146,8 @@ const del = (row) => {
   })
     .then(async () => {
       try {
-        let res = await deletePrganization([row.id]);
-        if (res.code === 0) {
+        let res = await deletePrganization({id:row.id});
+        if (res.code === 200) {
           ElMessage.success("成功");
           await webSysUserPageApi();
         }
@@ -174,7 +172,7 @@ async function webSysUserPageApi() {
     let { ...match } = dateil.match;
     // 开始查询
     let res = await getPrganizationPage(match);
-    if (res.code === 0) {
+    if (res.code === 200) {
       dateil.tableList = res.data.records;
       dateil.total = res.data.total;
     }
@@ -182,8 +180,19 @@ async function webSysUserPageApi() {
     console.error(error);
   }
 }
+
+//获取地区树
+const regionTreeData = ref([])
+const getRegionTreeData = () => {
+getRegionTree({}).then((res) => {
+if (res.code == 200) {
+  regionTreeData.value = res.data || []
+}
+})
+}
 onMounted(() => {
   //   webSysUserPageApi();
+  getRegionTreeData()
 });
 </script>
 

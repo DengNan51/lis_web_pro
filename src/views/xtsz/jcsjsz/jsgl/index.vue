@@ -19,8 +19,8 @@
           <el-table-column prop="description" label="描述" show-overflow-tooltip />
           <el-table-column width="65" prop="status" label="是否启用" show-overflow-tooltip>
             <template #default="{ row }">
-              <el-tag v-if="row.status === '1'" effect="plain" type="success">启用</el-tag>
-              <el-tag v-if="row.status === '0'" effect="plain" type="info">停用</el-tag>
+              <el-tag v-if="row.status == '1'" effect="plain" type="success">启用</el-tag>
+              <el-tag v-if="row.status == '0'" effect="plain" type="info">停用</el-tag>
             </template>
           </el-table-column>
         </el-table>
@@ -155,9 +155,9 @@ const handleDelete = () => {
     type: "warning"
   })
     .then(() => {
-      deleteRole(state.currentRow.id)
+      deleteRole({id:state.currentRow.id})
         .then((res) => {
-          if (res.code === 0) {
+          if (res.code == 200) {
             ElMessage.success("删除成功");
             getRoleList();
           } else {
