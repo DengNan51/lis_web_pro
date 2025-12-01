@@ -4,13 +4,13 @@
       <div class="flex">
         <div class="flex items-center mr-2">
           <span class="mr-2">字典类型</span>
-          <el-select v-model="query.dictType" class="w-[160px]" placeholder="字典类型">
+          <el-select v-model="query.type" class="w-[160px]" placeholder="字典类型">
             <el-option label="项目" value="项目" />
           </el-select>
         </div>
         <el-input class="w-[300px] mr-3" v-model="query.keyword" placeholder="名称/编码" clearable @change="refresh()" />
         <el-button type="primary" @click="refresh()">查询</el-button>
-        <el-button @click="saveAll">重置</el-button>
+        <el-button @click="resetQuery">重置</el-button>
       </div>
       <div class="flex">
         <el-button type="primary" plain @click="openCopyDialog">复制对照</el-button>
@@ -19,40 +19,38 @@
     </div>
     <div class="flex-1 min-h-0 p-3">
       <div class="h-full border border-[#e5e6eb] rounded-md overflow-hidden">
-        <el-table :data="tableData" height="100%" border highlight-current-row :header-cell-style="{ background: '#f7f8fa', color: '#333' }">
+        <el-table v-loading="loading" :data="tableData" height="100%" border highlight-current-row :header-cell-style="{ background: '#f7f8fa', color: '#333' }">
           <el-table-column type="index" label="行号" width="70" />
           <el-table-column prop="itemName" label="项目名称" min-width="160" show-overflow-tooltip />
-          <el-table-column prop="itemCode" label="项目编码" width="120" />
-          <el-table-column prop="itemAlias" label="项目简称" width="120">
+          <el-table-column prop="code" label="项目编码" width="120" />
+          <el-table-column prop="nameShort" label="项目简称" width="120">
             <template #default="{ row }">
-              {{ row.itemAlias }}
+              {{ row.nameShort }}
             </template>
           </el-table-column>
-          <el-table-column prop="hisCode" label="HIS" width="120">
+          <!-- 动态列：项目简称和对照名称之间的列 -->
+          <el-table-column 
+            v-for="col in dynamicColumns" 
+            :key="col.property"
+            :prop="col.property" 
+            :label="col.label" 
+            width="140"
+          >
             <template #default="{ row }">
-              <el-input v-model="row.hisCode" placeholder="" />
+              <el-input v-model="row[col.property]" placeholder="" />
             </template>
           </el-table-column>
-          <el-table-column prop="code2" label="CODE_2（平台）" width="140">
+          <el-table-column prop="tname" label="对照名称" min-width="160">
             <template #default="{ row }">
-              <el-input v-model="row.code2" placeholder="" />
+              <el-input v-model="row.tname" placeholder="" />
             </template>
           </el-table-column>
-          <el-table-column prop="code3" label="CODE_3" width="120">
+          <el-table-column prop="matchType" label="对照类型" width="120">
             <template #default="{ row }">
-              <el-input v-model="row.code3" placeholder="" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="mappingName" label="对照名称" min-width="160">
-            <template #default="{ row }">
-              <el-input v-model="row.mappingName" placeholder="" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="mappingType" label="对照类型" width="120">
-            <template #default="{ row }">
-              <el-select v-model="row.mappingType" class="w-full">
-                <el-option label="进口" value="进口" />
-                <el-option label="出口" value="出口" />
+              <el-select v-model="row.matchType" class="w-full">
+                <el-option label="进出" value="1" />
+                <el-option label="进" value="2" />
+                <el-option label="出" value="3" />
               </el-select>
             </template>
           </el-table-column>
@@ -60,129 +58,113 @@
       </div>
     </div>
 
-    <el-dialog v-model="copyDlg.visible" title="复制对照" width="720px" append-to-body destroy-on-close>
-      <div class="flex items-center gap-2 mb-3">
-        <el-input class="flex-1" v-model="copyDlg.keyword" placeholder="请输入项目名称/编码" clearable @change="filterCopyList" />
-        <el-select v-model="copyDlg.fromSystem" class="w-[140px]" placeholder="选择系统">
-          <el-option v-for="opt in systemOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
-        </el-select>
-        <el-select v-model="copyDlg.toSystem" class="w-[140px]" placeholder="复制至">
-          <el-option v-for="opt in copyToOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
-        </el-select>
-      </div>
-      <el-table :data="copyDlg.filtered" height="360px" border @selection-change="onCopySelectionChange" :header-cell-style="{ background: '#f7f8fa', color: '#333' }">
-        <el-table-column type="selection" width="50" />
-        <el-table-column type="index" label="序号" width="70" />
-        <el-table-column prop="systemType" label="选择系统类型" width="120" />
-        <el-table-column prop="itemName" label="项目名称" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="itemCode" label="项目编码" width="120" />
-      </el-table>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="copyDlg.visible = false">取消</el-button>
-          <el-button type="primary" @click="applyCopy">复制</el-button>
-        </div>
-      </template>
-    </el-dialog>
+    <!-- 复制对照弹框组件 -->
+    <TableDialog v-model="copyDlgVisible" :table-data="tableData" @copy-applied="handleCopyApplied" />
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted } from "vue";
 import { ElMessage } from "element-plus";
-
-const query = reactive({ dictType: "项目", keyword: "" });
+import {
+  getDictTypeList, // 查询字典类型下拉框列表
+  getQueryPage, //  分页查询
+  getSave, //  保存
+  getTableColName, //  查询表列名
+  getByDataSource, //  按数据源系统查询对照码（复制对照弹框中的表数据）
+} from "@/api/server/xtsz/jcsjsz/sfdzm.js";
+import TableDialog from './tableDialog.vue';
+const query = reactive({ type: "项目", keyword: "", dateSourceId: "" });
 const tableData = ref([]);
+const copyDlgVisible = ref(false);
+const dynamicColumns = ref([]); // 动态列配置
+const loading = ref(false);
 
+// 加载动态列配置
+const loadDynamicColumns = async () => {
+  try {
+    const response = await getTableColName();
+    if (response.code === 200 && response.data) {
+      // 过滤掉项目简称和对照名称，获取中间的动态列
+      dynamicColumns.value = response.data ||[]
+    }
+  } catch (error) {
+    console.error('获取动态列配置失败:', error);
+    // 使用默认列配置作为后备
+    dynamicColumns.value = [];
+  }
+};
+
+// 加载表格数据
 const loadList = async () => {
-  const mock = [
-    { id: 1, itemName: "乙肝表面抗原", itemCode: "10010", itemAlias: "HBSAG", hisCode: "10030", code2: "10030", code3: "10030", mappingName: "", mappingType: "进口" },
-    { id: 2, itemName: "乙肝表面抗体", itemCode: "10020", itemAlias: "HBSAB", hisCode: "", code2: "", code3: "", mappingName: "", mappingType: "出口" }
-  ];
-  tableData.value = mock;
+  try {
+    loading.value = true;
+    const params = {
+      keyword: query.keyword,
+      type: query.type,
+      dateSourceId: query.dateSourceId
+    };
+    const response = await getQueryPage(params);
+    if (response.code === 200 && response.data?.records) {
+      tableData.value = response.data.records;
+    } else {
+      ElMessage.error(response.message || '获取数据失败');
+      tableData.value = [];
+    }
+  } catch (error) {
+    console.error('获取表格数据失败:', error);
+    ElMessage.error('获取数据失败');
+    tableData.value = [];
+  } finally {
+    loading.value = false;
+  }
 };
 
 const refresh = () => {
   loadList();
 };
 
-const saveAll = async () => {
-  ElMessage.success("已保存");
+// 重置查询条件
+const resetQuery = () => {
+  query.keyword = "";
+  query.dateSourceId = "";
+  loadList();
 };
 
-const copyDlg = reactive({
-  visible: false,
-  keyword: "",
-  fromSystem: "住院",
-  toSystem: "全部系统",
-  list: [],
-  filtered: [],
-  selection: []
-});
-
-const systemOptions = [
-  { label: "住院", value: "住院" },
-  { label: "门诊", value: "门诊" },
-  { label: "体检", value: "体检" }
-];
-const copyToOptions = [{ label: "全部系统", value: "全部系统" }, ...systemOptions];
+const saveAll = async () => {
+  try {
+    if (tableData.value.length === 0) {
+      ElMessage.warning('没有数据需要保存');
+      return;
+    }
+    
+    const response = await getSave(tableData.value);
+    if (response.code === 200) {
+      ElMessage.success('保存成功');
+      loadList(); // 重新加载数据
+    } else {
+      ElMessage.error(response.message || '保存失败');
+    }
+  } catch (error) {
+    console.error('保存失败:', error);
+    ElMessage.error('保存失败');
+  }
+};
 
 const openCopyDialog = () => {
-  copyDlg.visible = true;
-  copyDlg.keyword = "";
-  copyDlg.fromSystem = "住院";
-  copyDlg.toSystem = "全部系统";
-  copyDlg.list = Array.from({ length: 12 }).map((_, i) => ({
-    id: i + 1,
-    systemType: i % 3 === 0 ? "住院" : i % 3 === 1 ? "门诊" : "体检",
-    itemName: i % 2 === 0 ? "白细胞" : "血红蛋白",
-    itemCode: 10000 + i
-  }));
-  filterCopyList();
+  copyDlgVisible.value = true;
 };
 
-const filterCopyList = () => {
-  const kw = (copyDlg.keyword || "").toLowerCase();
-  copyDlg.filtered = copyDlg.list.filter((r) => {
-    const text = `${r.itemName}|${r.itemCode}|${r.systemType}`.toLowerCase();
-    const okKw = !kw || text.includes(kw);
-    const okSys = !copyDlg.fromSystem || r.systemType === copyDlg.fromSystem;
-    return okKw && okSys;
-  });
+// 处理复制应用事件
+const handleCopyApplied = (updatedData) => {
+  // 复制成功后重新加载数据
+  loadList();
 };
 
-const onCopySelectionChange = (rows) => {
-  copyDlg.selection = rows;
-};
-
-const applyCopy = () => {
-  if (!copyDlg.selection?.length) return (copyDlg.visible = false);
-  const mapByCode = new Map(tableData.value.map((r) => [String(r.itemCode), r]));
-  copyDlg.selection.forEach((sr) => {
-    const key = String(sr.itemCode);
-    const target = mapByCode.get(key);
-    if (target) {
-      target.mappingName = sr.itemName;
-      if (!target.hisCode) target.hisCode = String(sr.itemCode);
-    } else {
-      tableData.value.push({
-        id: Date.now() + Math.random(),
-        itemName: sr.itemName,
-        itemCode: String(sr.itemCode),
-        itemAlias: "",
-        hisCode: String(sr.itemCode),
-        code2: "",
-        code3: "",
-        mappingName: sr.itemName,
-        mappingType: "进口"
-      });
-    }
-  });
-  ElMessage.success("已复制到列表，可直接保存");
-  copyDlg.visible = false;
-};
-
-onMounted(loadList);
+onMounted(() => {
+  loadDynamicColumns();
+  loadList();
+});
 </script>
 
 <style scoped>
