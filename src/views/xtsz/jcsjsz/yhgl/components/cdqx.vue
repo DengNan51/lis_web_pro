@@ -10,7 +10,7 @@
 
     <div class="flex-1 pt-[12px]" style="overflow: hidden">
       <el-scrollbar>
-        <el-tree ref="menuTree" :data="menuTreeData" :props="treeProps" node-key="menuId" show-checkbox :default-expand-all="true" :highlight-current="true" @check-change="handleTreeNodeCheck" :empty-text="emptyText" />
+        <el-tree ref="menuTree" :data="menuTreeData" :props="treeProps" node-key="id" show-checkbox :default-expand-all="true" :highlight-current="true" @check-change="handleTreeNodeCheck" :empty-text="emptyText" />
       </el-scrollbar>
     </div>
   </div>
@@ -20,8 +20,8 @@
 import { ref, watch, nextTick } from "vue";
 import {
   getMenuTree,//查询菜单树
-  getMenuIdListByUserId, //根据角色ID查询菜单
-  getSaveUserMenu, //更新角色菜单关联（保存）
+  getMenuIdListByUserId, //根据用户ID查询菜单
+  getSaveUserMenu, //更新用户菜单关联（保存）
 } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { ElMessage } from "element-plus";
 const seachValue = ref("");
@@ -64,7 +64,7 @@ const fetchMenuTreeData = async () => {
         menuTreeLoaded.value = true;
         emptyText.value = "暂无菜单数据";
 
-        // 如果有角色ID，设置选中状态
+        // 如果有用户ID，设置选中状态
         if (props.params.id) {
           setTreeCheckedKeys();
         }
@@ -120,7 +120,7 @@ watch(
   () => props.params,
   (newParams) => {
     if (!newParams.id) {
-      // 没有角色ID时加载完整菜单树（不设置选中状态）
+      // 没有用户ID时加载完整菜单树（不设置选中状态）
       if (!menuTreeLoaded.value) {
         fetchMenuTreeData();
       } else {
@@ -128,7 +128,7 @@ watch(
         clearTreeCheckedKeys();
       }
     } else {
-      // 有角色ID时
+      // 有用户ID时
       if (menuTreeLoaded.value) {
         // 如果菜单树已加载，直接设置选中状态
         setTreeCheckedKeys();
@@ -144,7 +144,7 @@ watch(
 // 保存菜单权限
 const handleSaveMenu = async () => {
   if (!props.params.id) {
-    ElMessage.warning("请先选择角色");
+    ElMessage.warning("请先选择用户");
     return;
   }
 
@@ -160,8 +160,8 @@ const handleSaveMenu = async () => {
     }
 
     const params = {
-      roleId: props.params.id,
-      menuIds: checkedNodes?.map((item) => item?.menuId)
+      userId: props.params.id,
+      menuIdList: checkedNodes?.map((item) => item?.id)
     };
      
     getSaveUserMenu(params).then((res) => {

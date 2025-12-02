@@ -33,30 +33,78 @@
           </el-upload>
         </template>
       </CustomForm>
-
       <div class="flex justify-between items-center my-3">
         <div class="text-sm font-semibold leading-[22px]">职位信息</div>
       </div>
-      <CustomForm ref="jobFormRef" :form-data="formData" :form-config="jobFormConfig" :form-rules="formRules" label-position="top" label-width="auto" :gutter="12" />
+      <CustomForm ref="jobFormRef" :form-data="formData" :form-config="jobFormConfig" :form-rules="formRules" label-position="top" label-width="auto" :gutter="12">
+          <template #roleIdList="{ formData }">
+            <!-- 改为多选 -->
+            <searchSelectVal
+              v-model="formData.roleIdList"
+              placeholder="请选择"
+              clearable
+              class="w-full"
+              :httpFn="getRolePage"
+              :sendData="{}"
+              label="roleName"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              :defaults="[{ id: formData.roleIdList, tname: formData.roleIdListName }]"
+            />
+          </template>
+             <template #groupIdList="{ formData }">
+            <searchSelectVal
+              v-model="formData.groupIdList"
+              placeholder="请选择"
+              clearable
+              class="w-full"
+              :httpFn="jyzssz_getTableList"
+              :sendData="{}"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              :defaults="[{ id: formData.groupIdList, tname: formData.jobCategoryName }]"
+            />
+          </template>
+      </CustomForm>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive,getCurrentInstance,watch } from "vue";
+import { ref, reactive,getCurrentInstance,watch,computed } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import rules from "@/utils/validatorRules.js";
 import { LOCAL_DICTS } from "@/stores/localDicts";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { dicts } = useDicts([
+   "dept", //科室下拉框
+  "hospital_position", //职务
+  "gender",//性别
+]);
 import {
   addUser, //新增用户
   updateUser, //修改用户
 } from "@/api/server/xtsz/jcsjsz/yhgl.js";
+import {
+  getRolePage, //分页查询角色列表(岗位角色下拉框用)
+} from "@/api/server/xtsz/jcsjsz/jsgl.js";
+import { 
+  jyzssz_getTableList,//检验小组下拉框用
+} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+
 const props = defineProps({
   params: { type: Object, default: () => ({}) } // 基础数据参数
 });
 const emit = defineEmits(["refreshRoleList"]);
 const formData = reactive({
-  staffCode: "",
+  employeeCode: "",
   username: "",
   name: "",
   idType: "",
@@ -72,7 +120,6 @@ const formData = reactive({
   phone: "",
   politicalStatus: "",
   maritalStatus: "",
-  nativePlace: "",
   medicalInsuranceCode: "",
   province: "",
   city: "",
@@ -83,9 +130,9 @@ const formData = reactive({
   auditorPassword: "",
   org: "",
   deptId: "",
-  jobCategory: "",
+  roleIdList: "",
   professionalTitle: "",
-  jobCategory: "",
+  groupIdList: "",
   position: "",
   medicalCategory: "",
   employmentStatus: "",
@@ -113,48 +160,50 @@ const options = reactive({
 const baseFormRef = ref();
 const jobFormRef = ref();
 
-const baseFormConfig = [
-  { type: "input", label: "员工编码", prop: "staffCode", span: 8 ,attrs: { placeholder: "请输入" }},
+const baseFormConfig =  computed(() => 
+[
+  { type: "input", label: "员工编码", prop: "employeeCode", span: 8 ,attrs: { placeholder: "请输入" }},
   { type: "input", label: "工号", prop: "username", span: 8, rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
   { type: "input", label: "姓名", prop: "name", span: 8, rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
   { type: "select", label: "证件类型", prop: "idType", span: 8, options: LOCAL_DICTS.ID_TYPE ,attrs: { placeholder: "请选择" }},
   { type: "input", label: "证件号", prop: "idNumber", span: 8,attrs: { placeholder: "请输入" } },
-  { type: "select", label: "性别", prop: "gender", span: 8, options: LOCAL_DICTS.SEX ,attrs: { placeholder: "请选择" }},
+  { type: "select", label: "性别", prop: "gender", span: 8, options: dicts.value.gender ,attrs: { placeholder: "请选择",valueKey:'code',labelKey:'name' }},
   { type: "date", label: "出生日期", prop: "birthDate", span: 8, attrs: { type: "date", placeholder: "请选择", style: "width:100%" } },
   { type: "input-number", label: "年龄", prop: "age", span: 8, attrs: { min: 0, max: 150, controls: false ,placeholder: "请输入" } },
-  { type: "select", label: "民族", prop: "nation", span: 8, options: options.common ,attrs: { placeholder: "请选择" }},
+  { type: "select", label: "民族", prop: "nation", span: 8, options: LOCAL_DICTS.NATION_LIST ,attrs: { placeholder: "请选择" }},
   { type: "input", label: "专业", prop: "major", span: 8 ,attrs: { placeholder: "请输入" }},
-  { type: "select", label: "学历", prop: "education", span: 8, options: options.common,attrs: { placeholder: "请选择" } },
-  { type: "select", label: "学位", prop: "degree", span: 8, options: options.common ,attrs: { placeholder: "请选择" }},
+  { type: "select", label: "学历", prop: "education", span: 8, options: LOCAL_DICTS.EDUCATIONAL,attrs: { placeholder: "请选择" } },
+  { type: "select", label: "学位", prop: "degree", span: 8, options: LOCAL_DICTS.DEGREE ,attrs: { placeholder: "请选择" }},
   { type: "input", label: "毕业院校", prop: "graduateSchool", span: 8,attrs: { placeholder: "请输入" } },
   { type: "input", label: "手机号", prop: "phone", span: 8, rules: [{ required: true, message: "请输入", trigger: "blur" },{ pattern: /^1[3-9]\d{9}$/, message: "请输入正确的手机号码", trigger: "blur" }], attrs: { placeholder: "请输入" } },
-  { type: "select", label: "政治面貌", prop: "politicalStatus", span: 8, options: options.common ,attrs: { placeholder: "请选择" }},
-  { type: "select", label: "婚姻状况", prop: "maritalStatus", span: 8, options: options.common ,attrs: { placeholder: "请选择" }},
-  { type: "select", label: "籍贯", prop: "nativePlace", span: 8, options: options.common,attrs: { placeholder: "请选择" } },
+  { type: "select", label: "政治面貌", prop: "politicalStatus", span: 8, options: LOCAL_DICTS.POLITICAL_AFFILIATION ,attrs: { placeholder: "请选择" }},
+  { type: "select", label: "婚姻状况", prop: "maritalStatus", span: 8, options: LOCAL_DICTS.MARITAL_STATUS ,attrs: { placeholder: "请选择" }},
   { type: "input", label: "国家医保编码", prop: "medicalInsuranceCode", span: 8, rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" }  },
   { type: "slot", label: "家庭住址", prop: "address", span: 24 },
   { type: "slot", label: "个人照片", prop: "photoFile", span: 3 },
   { type: "slot", label: "电子签名", prop: "signatureFile", span: 3 },
   { type: "input", label: "审核人密码", prop: "auditorPassword", span: 6,attrs: { placeholder: "请输入" } }
-];
+]
+)
 
-const jobFormConfig = [
-  // { type: "select", label: "所属机构", prop: "org", span: 8, rules: rules.notNull_Change_blur, options: options.common },
-  { type: "select", label: "所属科室", prop: "deptId", span: 8, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { placeholder: "请选择" } , options: options.common },
-  // { type: "select", label: "工种类别", prop: "jobCategory", span: 8, options: options.common },
-  { type: "select", label: "岗位角色", prop: "jobCategory", span: 8, options: options.common,attrs: { placeholder: "请选择" } },
-  { type: "select", label: "检验小组", prop: "jobCategory", span: 8, options: options.common,attrs: { placeholder: "请选择" } },
+const jobFormConfig = computed (() =>
+[
+  { type: "select", label: "所属科室", prop: "deptId", span: 8, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs:{ placeholder: "请选择",valueKey:'code',labelKey:'name' } , options: dicts.value.dept },
+  { type: "slot", label: "岗位角色", prop: "roleIdList", span: 8,attrs: { placeholder: "请选择" } },
+  { type: "slot", label: "检验小组", prop: "groupIdList", span: 8,attrs: { placeholder: "请选择" } },
   { type: "select", label: "职称", prop: "professionalTitle", span: 8, options: LOCAL_DICTS.PROFESSIONAL_TITLE ,attrs: { placeholder: "请选择" }},
-  { type: "select", label: "职务", prop: "position", span: 8, options: options.common,attrs: { placeholder: "请选择" } },
-  { type: "input", label: "医护类别", prop: "medicalCategory", span: 8,attrs: { placeholder: "请输入" } },
+  { type: "select", label: "职务", prop: "position", span: 8, options: dicts.value.hospital_position,attrs: { placeholder: "请选择" ,valueKey:'code',labelKey:'name'} },
+  { type: "select", label: "医护类别", prop: "medicalCategory", span: 8,options: LOCAL_DICTS.USER_TYPE,attrs: { placeholder: "请选择" } },
   { type: "select", label: "在职状态", prop: "employmentStatus", span: 8, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { placeholder: "请选择" } , options: LOCAL_DICTS.EMPLOYMENT_STATUS },
   { type: "date", label: "入职日期", prop: "entryDate", span: 8, attrs: { type: "date", placeholder: "请选择" } },
-  { type: "select", label: "职业资格证", prop: "qualificationType", span: 8, options: options.common,attrs: { placeholder: "请选择" } },
+  { type: "select", label: "职业资格证", prop: "qualificationType", span: 8, options: LOCAL_DICTS.PROFESSIONAL_QUALIFICATION_CERTIFICATE,attrs: { placeholder: "请选择" } },
   { type: "input", label: "执业证号", prop: "practiceCertificate", span: 8 ,attrs: { placeholder: "请输入" }},
   { type: "input", label: "备注", prop: "remark", span: 16,attrs: { placeholder: "请输入" } },
   { type: "input", label: "人员简介", prop: "profile", span: 24, attrs: { type: "textarea", rows: 3 } ,attrs: { placeholder: "请输入" }},
   { type: "switch", label: "是否启用", prop: "status", span: 24, attrs: { "active-value": true, "inactive-value": false } }
-];
+]
+)
+
 
 const formRules = reactive({});
 

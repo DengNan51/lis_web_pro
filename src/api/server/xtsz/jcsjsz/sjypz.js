@@ -30,7 +30,7 @@ export const addDataSource= (data) => {
 
      //  删除数据源
 export const deleteDataSource= (data) => {
-   return http.request("delete", '/thrDataSource/remove/ids', {
+   return http.request("post", '/thrDataSource/remove/ids', {
      data: data
    });
  };

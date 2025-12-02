@@ -5,8 +5,8 @@
       <el-select v-model="dateSourceId" class="w-[140px]" placeholder="选择系统" @change="loadCopyData">
         <el-option v-for="opt in systemOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
       </el-select>
-      <el-select v-model="targetDateSource" class="w-[140px]" placeholder="复制至">
-        <el-option v-for="opt in copyToOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+      <el-select v-model="targetDateSourceIds" class="w-[140px]" placeholder="复制至"  multiple>
+        <el-option v-for="opt in systemOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
       </el-select>
     </div>
     <el-table :data="dialogTableData" height="360px" border @selection-change="onCopySelectionChange" :header-cell-style="{ background: '#f7f8fa', color: '#333' }">
@@ -60,13 +60,12 @@ const visible = computed({
 // 弹框内部状态
 const keyword = ref("");
 const dateSourceId = ref(""); // 初始为空，等待系统选项加载
-const targetDateSource = ref("全部系统");
+const targetDateSourceIds = ref([]);
 const dialogTableData = ref([]);
 const selection = ref([]);
 
 // 系统选项
 const systemOptions = ref([]);
-const copyToOptions = computed(() => [{ label: "全部系统", value: "all" }, ...systemOptions.value]);
 
 // 加载数据源系统选项（下拉框）
 const loadSystemOptions = async () => {
@@ -77,6 +76,9 @@ const loadSystemOptions = async () => {
         label: item.tname,
         value: String(item.id) // 使用ID作为值
       }));
+      targetDateSourceIds.value = systemOptions.value.map((item) => item.value)
+       dateSourceId.value = systemOptions.value[0]?.value || "";
+      console.log(targetDateSourceIds.value);
     }
   } catch (error) {
     console.error('获取数据源系统失败:', error);
@@ -97,6 +99,7 @@ const loadCopyData = async () => {
     
     const response = await getByDataSource(params);
     if (response.code === 200 && response.data?.records) {
+      console.log(response.data?.records,'response.data?.records');
       dialogTableData.value = response.data.records || [];
     
     } else{
@@ -113,25 +116,23 @@ const onCopySelectionChange = (rows) => {
 
 // 应用复制
 const applyCopy = async () => {
-  if (!selection.value?.length) {
-    ElMessage.warning("请选择要复制的数据");
-    return;
-  }
-
   if (!dateSourceId.value) {
     ElMessage.warning("请选择来源系统");
     return;
   }
-  if (!targetDateSource.value) {
-    ElMessage.warning("请选择目标系统");
+   if (!targetDateSourceIds.value.length) {
+    ElMessage.warning("请选择复制至哪个系统系统");
     return;
   }
-
+  if (!selection.value?.length) {
+    ElMessage.warning("请选择要复制的数据");
+    return;
+  }
   try {
     // 调用复制对照API
     const params = {
       dateSourceId: parseInt(dateSourceId.value),
-      targetDateSource: parseInt(targetDateSource.value),
+      targetDateSourceIds: targetDateSourceIds.value,
       ids: selection.value.map(item => item.id)
     };
     
@@ -156,7 +157,7 @@ const handleClose = () => {
   // 重置状态
   keyword.value = "";
   dateSourceId.value = systemOptions.value[0]?.value || "";
-  targetDateSource.value = "全部系统";
+  targetDateSourceIds.value = [];
   selection.value = [];
 };
 
@@ -166,9 +167,9 @@ watch(visible, (newVal) => {
     loadSystemOptions();
     // 等待系统选项加载完成后再加载复制数据
     nextTick(() => {
-      if (dateSourceId.value) {
+      // if (dateSourceId.value) {
         loadCopyData();
-      }
+      // }
     });
   }
 });
