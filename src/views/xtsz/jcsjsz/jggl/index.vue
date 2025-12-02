@@ -191,7 +191,7 @@ if (res.code == 200) {
 })
 }
 onMounted(() => {
-  //   webSysUserPageApi();
+    webSysUserPageApi();
   getRegionTreeData()
 });
 </script>
