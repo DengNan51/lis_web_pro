@@ -42,6 +42,12 @@ import {
   addDataSource, //  新增/修改 保存
   deleteDataSource //  删除数据源
 } from "@/api/server/xtsz/jcsjsz/sjypz.js";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+   "DataBaseTypeEnum", //数据库类型
+   "DataBaseDriverEnum", //数据库驱动
+   "DateSourceConnectTypeEnum",//连接方式
+]);
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 
@@ -50,14 +56,14 @@ const tableRef = ref();
 
 // ShowTable 列配置（与截图字段一致）
 const columns = [
-  { type: "index", label: "编码", width: 80 },
+  { type: "index", label: "编码", minWidth: 80 },
   { prop: "tname", label: "数据源名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "dataBaseTypeName", label: "数据库类型", width: 120 },
-  { prop: "connectTypeName", label: "连接方式", width: 120 },
-  { prop: "hostName", label: "主机名", width: 160, showOverflowTooltip: true },
-  { prop: "userName", label: "用户名", width: 120 },
-  { prop: "dataBaseName", label: "数据库", width: 140 },
-  { prop: "readColName", label: "数据源识别字段", width: 160 },
+  { prop: "dataBaseTypeName", label: "数据库类型", minWidth: 120 },
+  { prop: "connectTypeName", label: "连接方式", minWidth: 120 },
+  { prop: "hostName", label: "主机名", minWidth: 160, showOverflowTooltip: true },
+  { prop: "userName", label: "用户名", minWidth: 120 },
+  { prop: "dataBaseName", label: "数据库", minWidth: 140 },
+  { prop: "readColName", label: "数据源识别字段", minWidth: 160 },
   { prop: "actions", label: "操作", width: 140, slot: true }
 ];
 
@@ -99,16 +105,13 @@ const formConfig = computed(() => {
       prop: "connectType",
       label: "连接方式",
       span: 12,
-      attrs: { placeholder: "请选择连接方式" },
-      options: [
-        { label: "数据库", value: "1" },
-        { label: "web", value: "2" },
-      ]
+      attrs: { placeholder: "请选择连接方式",valueKey:'id',labelKey:'name' },
+      options: fixedDicts.value.DateSourceConnectTypeEnum
     }
   ];
 
   // 如果选择了web连接方式，只显示连接方式和地址
-  if (form.connectType === "2") {
+  if (form.connectType === 2) {
     baseConfig.push(
       { type: "input", prop: "address", label: "地址", span: 12, attrs: { placeholder: "请输入地址" }, rules: [{ required: true, message: "请输入地址", trigger: "blur" }] },
          {
@@ -129,7 +132,7 @@ const formConfig = computed(() => {
     );
   } 
   // 如果选择了数据库连接方式，显示所有数据库相关字段
-  else if (form.connectType === "1") {
+  else if (form.connectType === 1) {
     baseConfig.push(
       { type: "input", prop: "tname", label: "数据源名称", span: 12, attrs: { placeholder: "请输入数据源名称" }, rules: [{ required: true, message: "必填", trigger: "blur" }] },
       { type: "input", prop: "dataBaseName", label: "数据库名称", span: 12, attrs: { placeholder: "请输入数据库名" }, rules: [{ required: true, message: "必填", trigger: "blur" }] },
@@ -141,24 +144,16 @@ const formConfig = computed(() => {
         prop: "dataBaseType",
         label: "数据库类型",
         span: 12,
-        attrs: { placeholder: "请选择" },
-        options: [
-          { label: "MySQL", value: "mysql" },
-          { label: "PostgreSQL", value: "postgres" },
-          { label: "SQLServer", value: "mssql" }
-        ]
+        attrs: { placeholder: "请选择",valueKey:'id',labelKey:'name' },
+        options: fixedDicts.value.DataBaseTypeEnum
       },
       {
         type: "select",
         prop: "driverClass",
         label: "数据库驱动",
         span: 12,
-        attrs: { placeholder: "请选择驱动" },
-        options: [
-          { label: "MySQL", value: "mysql" },
-          { label: "PostgreSQL", value: "postgres" },
-          { label: "SQLServer", value: "mssql" }
-        ]
+        attrs: { placeholder: "请选择驱动",valueKey:'id',labelKey:'name' },
+        options: fixedDicts.value.DataBaseDriverEnum
       },
       {
         type: "select",
@@ -167,10 +162,12 @@ const formConfig = computed(() => {
         span: 12,
         attrs: { placeholder: "请选择读取字段" },
         options: [
-          { label: "CODE_1", value: "CODE_1" },
-          { label: "CODE_2", value: "CODE_2" },
-          { label: "CODE_3", value: "CODE_3" }
-        ],
+          {label:'CODE_1',value:'CODE_1'},
+          {label:'CODE_2',value:'CODE_2'},
+          {label:'CODE_3',value:'CODE_3'},
+          {label:'CODE_4',value:'CODE_4'},
+          {label:'CODE_5',value:'CODE_5'},
+          ],
         rules: [{ required: true, message: "请选择", trigger: "change" }]
       },
       { type: "input", prop: "address", label: "地址", span: 12, attrs: { placeholder: "请输入地址" }, rules: [{ required: true, message: "请输入地址", trigger: "blur" }] },
