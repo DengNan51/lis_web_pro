@@ -82,7 +82,6 @@ export const DEPT_TYPE = [
   { label: "其他诊疗机构", value: "21" }
 ];
 //机构等级
-//机构等级
 export const DEPT_LEVEL = [
   { label: "一级甲等", value: "1" },
   { label: "一级乙等", value: "2" },
@@ -96,6 +95,14 @@ export const DEPT_LEVEL = [
   { label: "三级丙等", value: "10" },
   { label: "无等级", value: "11" }
 ];
+export const USER_TYPE = [
+  { label: "全部", value: "" },
+  { label: "医生", value: "1" },
+  { label: "护师", value: "2" },
+  { label: "医技师", value: "3" },
+  { label: "二级甲等", value: "4" },
+  { label: "其他", value: "5" },
+];
 // 其他字典...
 
 export const LOCAL_DICTS = {
@@ -105,6 +112,7 @@ export const LOCAL_DICTS = {
   EMPLOYMENT_STATUS,
   DEPT_TYPE,
   DEPT_LEVEL,
+  USER_TYPE,
 };
 
 export default LOCAL_DICTS;
