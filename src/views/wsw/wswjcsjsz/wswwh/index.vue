@@ -5,10 +5,10 @@
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="mr-auto flex gap-2 items-center">
-            <el-input class="w-[260px]" v-model="query.keyword" placeholder="微生物名称/简称/代码" clearable @change="refreshTable(true)" />
+            <el-input class="w-[260px]" v-model="query.keyword" placeholder="微生物名称/简称/快捷码" clearable @change="refreshTable(true)" />
             <span>药敏组</span>
             <el-select v-model="query.drugSensitiveGroup" placeholder="请选择药敏组" clearable @change="refreshTable(true)" class="w-[200px]">
-              <el-option v-for="item in drugGroupOptions" :key="item.value" :label="item.label" :value="item.value" />
+              <el-option v-for="(item,index) in drugGroupOptions" :key="index" :label="item.tname" :value="item.id" />
             </el-select>
             <span>关联药品组</span>
             <el-select v-model="query.isRelevanceDrugGroup" placeholder="是否关联" clearable @change="refreshTable(true)" class="w-[140px]">
@@ -22,10 +22,10 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
+            <!-- <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button> -->
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
-            <el-button plain @click="handleImport">导入</el-button>
+            <!-- <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button> -->
+            <el-button type="primary" @click="handleImport">导入</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
             <!-- 预留：额外筛选输入框位 -->
@@ -49,7 +49,7 @@
       </div>
 
       <!-- 右侧：详情表单 -->
-      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-3 border-l-[1px] border-l-[#f2f3f5]">
+      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-3 pb-[30px] border-l-[1px] border-l-[#f2f3f5]">
         <div class="flex items-center pt-[6px] px-1 pb-3">
           <div class="flex-1 text-[#333] text-[14px] font-semibold">微生物详情</div>
           <div class="flex gap-2">
@@ -57,7 +57,9 @@
           </div>
         </div>
         <template v-if="isAdding || (selectedRow && selectedRow.id)">
-          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
+           <el-scrollbar>
+              <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
+           </el-scrollbar>
         </template>
         <template v-else>
           <el-empty description="请选择左侧记录" />
@@ -75,6 +77,9 @@ import { Plus } from '@element-plus/icons-vue'
 import ShowTable from '@/components/showTable/index.vue'
 import CustomForm from '@/components/CustomForm/index.vue'
 import { wswwh_getTableList, wswwh_save, wswwh_changeStatus, wswwh_del, wswwh_importData } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
+import { 
+  ymgzwh_getTableList ,//药敏组下拉框
+ } from "@/api/server/wsw/wswjcsz/wswjcsz";
 
 // 可由父级传入当前树 id
 const props = defineProps({ typeId: { type: [String, Number], default: '' } })
@@ -92,11 +97,7 @@ const gramOptions = [
   { label: '阳性', value: '阳性' },
   { label: '阴性', value: '阴性' },
 ]
-// 药敏组（接口为 number，这里示例 0/1，可按后端实际枚举扩展）
-const drugGroupOptions = [
-  { label: '组 0', value: 0 },
-  { label: '组 1', value: 1 },
-]
+
 
 // 去除 mock，使用真实接口
 
@@ -136,7 +137,7 @@ const formConfig = computed(() => [
   { type: 'input', label: '简称', span: 12, prop: 'nameShort' },
   { type: 'input', label: '英文名称', span: 12, prop: 'enName' },
   { type: 'input', label: '快捷码', span: 12, prop: 'quickCode' },
-  { type: 'select', label: '药敏组', span: 12, prop: 'drugSensitiveGroup', options: drugGroupOptions },
+  { type: 'select', label: '药敏组', span: 12, prop: 'drugSensitiveGroupName', options: drugGroupOptions },
   { type: 'input', label: '菌属', span: 12, prop: 'bacterialAttr' },
   { type: 'select', label: '革兰染色类型', span: 12, prop: 'gramType', options: gramOptions },
   { type: 'input', label: '仪器码(东)', span: 12, prop: 'instrumentCode' },
@@ -314,9 +315,21 @@ watch(
     Object.assign(form, emptyForm)
   }
 )
-
+// 药敏组
+const drugGroupOptions =ref([]) 
+const getYmzList = () => {
+  ymgzwh_getTableList({
+    pageNum:1,
+    pageSize:999
+  }).then((res)=>{
+      if(res.code == 200){
+        drugGroupOptions.value = res.data.records
+      }
+  })
+}
 onMounted(() => {
   refreshTable(true)
+  getYmzList()
 })
 </script>
 
