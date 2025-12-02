@@ -6,9 +6,9 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
+            <!-- <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button> -->
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button>
+            <!-- <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button> -->
           </div>
           <div class="ml-auto flex gap-2 items-center">
             <el-input class="w-[260px]" v-model="query.keyword" placeholder="名称/缩写/简码" clearable @change="refreshTable(true)" />
@@ -35,19 +35,21 @@
       </div>
 
       <!-- 右侧：详情表单 -->
-      <div class="h-full w-[40vw] border border-[#e5e6eb] rounded-md p-3 border-l-[1px] border-l-[#f2f3f5]">
-        <div class="flex items-center px-1 pb-3">
+      <div class="h-full w-[40vw] border border-[#e5e6eb] rounded-md p-3 pb-[30px] border-l-[1px] border-l-[#f2f3f5]">
+        <div class="flex items-center px-1 pb-3 ">
           <div class="flex-1 text-[#333] text-[14px] font-semibold">药敏结果状态详情</div>
           <div class="flex gap-2">
             <el-button type="primary" @click="handleSave" :disabled="!(isAdding || (selectedRow && selectedRow.id))">保存</el-button>
           </div>
         </div>
         <template v-if="isAdding || (selectedRow && selectedRow.id)">
+          <el-scrollbar>
           <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
             <template #color>
               <el-color-picker v-model="form.color" show-alpha />
             </template>
           </CustomForm>
+           </el-scrollbar>
         </template>
         <template v-else>
           <el-empty description="请选择左侧记录" />
@@ -64,7 +66,10 @@ import { Plus } from '@element-plus/icons-vue'
 import { ymjgzt_getTableList, ymjgzt_save, ymjgzt_changeStatus, ymjgzt_del } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 import ShowTable from '@/components/showTable/index.vue'
 import CustomForm from '@/components/CustomForm/index.vue'
-
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { dicts } = useDicts([
+   "result_status", //字典类型
+]);
 // 父级可传入树 id
 const props = defineProps({ typeId: { type: [String, Number], default: '' } })
 const currentTypeId = ref(props.typeId)
@@ -104,10 +109,10 @@ const form = reactive({ ...emptyForm })
 
 // 表单配置（颜色用 slot 渲染）
 const formConfig = computed(() => [
-  { type: 'input', label: '药敏状态名称', span: 12, prop: 'tname', rules: [{ required: true, message: '请输入', trigger: 'blur' }] },
-  { type: 'input', label: '药敏状态编码', span: 12, prop: 'code' },
+  { type: 'input', label: '状态名称', span: 12, prop: 'tname', rules: [{ required: true, message: '请输入', trigger: 'blur' }] },
+  { type: 'input', label: '状态编码', span: 12, prop: 'code' },
   { type: 'input', label: '简称', span: 12, prop: 'nameShort' },
-  { type: 'select', label: '字典类型', span: 12, prop: 'dictType', options: dictTypeOptions },
+  { type: 'select', label: '字典类型', span: 12, prop: 'dictType', options: dicts.value.result_status ,attrs: { placeholder: "请选择",valueKey:'id',labelKey:'name' },},
   { type: 'slot', label: '颜色', span: 12, prop: 'color' },
   { type: 'input', label: '用户编码', span: 12, prop: 'userCode' },
   { type: 'input', label: '备注', span: 24, prop: 'remark' },
@@ -117,7 +122,7 @@ const formConfig = computed(() => [
 // 表格列
 const columns = [
   { prop: 'dictType', label: '字典类型', width: 120 },
-  { prop: 'tname', label: '药敏状态名称', minWidth: 140, showOverflowTooltip: true },
+  { prop: 'tname', label: '状态名称', minWidth: 140, showOverflowTooltip: true },
   { prop: 'userCode', label: '编码', width: 100 },
   { prop: 'nameShort', label: '简称', width: 100 },
   { prop: 'color', label: '颜色', width: 90 },

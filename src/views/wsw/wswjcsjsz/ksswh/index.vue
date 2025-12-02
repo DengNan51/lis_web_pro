@@ -5,7 +5,7 @@
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="mr-auto flex gap-2 items-center">
-            <el-input class="!w-[200px]" v-model="query.keyword" placeholder="抗生素名称/简称/代码" clearable @change="refreshTable(true)" />
+            <el-input class="!w-[200px]" v-model="query.keyword" placeholder="搜索抗生素" clearable @change="refreshTable(true)" />
             <span>抗生素类型</span>
             <el-select v-model="query.antibioticType" placeholder="请选择抗生素类型" clearable @change="refreshTable(true)" class="w-[200px]">
               <el-option v-for="item in atbTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
@@ -17,22 +17,23 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || Number(selectedRow.status) === 1">启用</el-button>
+            <!-- <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || Number(selectedRow.status) === 1">启用</el-button> -->
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || Number(selectedRow.status) === 0">停用</el-button>
+              <el-button type="primary" @click="handleImport">导入</el-button>
+            <!-- <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || Number(selectedRow.status) === 0">停用</el-button> -->
           </div>
         </div>
         <div class="flex-1 min-h-0">
           <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
             <template #status="{ row }">
-              <el-tag :type="Number(row.status) === 1 ? 'success' : 'danger'" size="small">{{ Number(row.status) === 1 ? "启用" : "停用" }}</el-tag>
+              <el-tag :type="Number(row.status) == 1 ? 'success' : 'danger'" size="small">{{ Number(row.status) === 1 ? "启用" : "停用" }}</el-tag>
             </template>
           </ShowTable>
         </div>
       </div>
 
       <!-- 右侧：详情表单 -->
-      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-3 border-l-[1px] border-l-[#f2f3f5]">
+      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-3 pb-[30px] border-l-[1px] border-l-[#f2f3f5]">
         <div class="flex items-center px-1 pb-3">
           <div class="flex-1 text-[#333] text-[14px] font-semibold">抗生素详情</div>
           <div class="flex gap-2">
@@ -40,7 +41,9 @@
           </div>
         </div>
         <template v-if="isAdding || (selectedRow && selectedRow.id)">
+           <el-scrollbar>
           <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
+           </el-scrollbar>
         </template>
         <template v-else>
           <el-empty description="请选择左侧记录" />
@@ -54,7 +57,7 @@
 import { ref, reactive, onMounted, watch, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
-import { ksswh_getTableList, ksswh_save, ksswh_changeStatus, ksswh_del } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
+import { ksswh_getTableList, ksswh_save, ksswh_changeStatus, ksswh_del ,ksswh_importData} from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 
@@ -70,8 +73,9 @@ const isAdding = ref(false);
 
 // 抗生素类型（占位选项，如需可替换为真实字典）
 const atbTypeOptions = [
-  { label: "A 类", value: "A" },
-  { label: "B 类", value: "B" }
+  { label: "抗生素", value: "1" },
+  { label: "辅助实验", value: "2" },
+  { label: "联合抗生素", value: "3" },
 ];
 
 // 去除 mock，使用真实接口
@@ -252,6 +256,17 @@ const handleEnable = async (enabled) => {
     }
   } catch (e) {}
 };
+
+//导入
+const handleImport = async () => {
+  try {
+    const res = await ksswh_importData()
+    if ((res?.code ?? 1) === 200) {
+      ElMessage.success('导入成功')
+      refreshTable(true)
+    }
+  } catch (e) {}
+}
 
 watch(
   () => props.typeId,

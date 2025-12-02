@@ -1,11 +1,13 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden">
-    <div class="flex items-center justify-end pb-2">
-      <el-button type="primary" @click="onSave">保存</el-button>
-    </div>
-    <div class="flex-1 min-h-0">
-      <CustomForm :form-config="formConfig" :form-data="form" :form-attrs="{ labelWidth: 100, gutter: 12 }" ref="formRef" />
-    </div>
+    <el-scrollbar>
+      <div class="flex items-center justify-end pb-2">
+        <el-button type="primary" @click="onSave">保存</el-button>
+      </div>
+      <div class="flex-1 min-h-0 overflow-hidden">
+        <CustomForm :form-config="formConfig" :form-data="form" :form-attrs="{ labelWidth: 100, gutter: 12 }" ref="formRef" />
+      </div>
+    </el-scrollbar>
   </div>
 </template>
 
@@ -14,9 +16,7 @@ import { ref, reactive, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { ymgzwh_save } from "@/api/server/wsw/wswjcsz/wswjcsz";
-const props = defineProps(
-  { leftTableItem: { type: Object, default: () => ({}) }, 
-  selectedId: { type: [String, Number], default: null } });
+const props = defineProps({ leftTableItem: { type: Object, default: () => ({}) }, selectedId: { type: [String, Number], default: null } });
 const emit = defineEmits(["save"]);
 
 const formRef = ref();
