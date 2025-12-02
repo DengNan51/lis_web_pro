@@ -13,89 +13,109 @@
     <!-- 规则设置表单 -->
     <div class="mt-3 border border-dashed border-[#e5e6eb] rounded-md p-3">
       <div class="text-[#4e5969] font-medium mb-2">规则设置</div>
-      <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="150px">
-        <template #judgeGroup>
-          <div class="flex items-center gap-6">
-             <el-radio-group v-model="form.compareJudgFlag">
-              <el-radio :label="1">比对判断最近一次历史结果</el-radio>
-              <el-radio :label="2">
-                比对判断
-                <el-input v-model="form.compareDay" placeholder="" class="w-[100px]" />
-                天以内上一次历史结果
-                </el-radio>
-            </el-radio-group>           
-          </div>
-        </template>
-        <template #calcLogic>
-          <div>
-            <p class="flex items-center gap-2">
-              <span class="whitespace-nowrap">计算逻辑：</span>
-              <el-input v-model="form.itemRules" placeholder="计算公式"></el-input>
-            </p>
-            <p class="text-[#999]">计算逻辑举例：项目A编码+项目B编码>100;项目A编码+项目B编码<项目C编码; 项目A编码/项目B编码>10等</p>
-          </div>
-        </template>
-      </CustomForm>
+      <template v-if="selectedRow?.id">
+        <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="150px">
+          <!-- 单个项目 -->
+          <template #singleItemId>
+              <searchSelectVal
+                v-model="form.singleItemId"
+                placeholder="请选择"
+                clearable
+                class="w-[240px]"
+                :httpFn="xmsz_getTableList"
+                :sendData="{}"
+                label="tname"
+                value="id"
+                listName="records"
+                pageSizeKey="pageSize"
+                pageKey="pageNum"
+                :includeKeyword="true"
+                :defaults="[{ id: form.singleItemId, tname: form.singleItemName }]"
+              />
+          </template>
+          <template #judgeGroup>
+            <div class="flex items-center gap-6">
+               <el-radio-group v-model="form.compareJudgFlag">
+                <el-radio :label="1">比对判断最近一次历史结果</el-radio>
+                <el-radio :label="2">
+                  比对判断
+                  <el-input v-model="form.compareDay" placeholder="" class="w-[100px]" />
+                  天以内上一次历史结果
+                  </el-radio>
+              </el-radio-group>           
+            </div>
+          </template>
+          <template #calcLogic>
+            <div>
+              <p class="flex items-center gap-2">
+                <span class="whitespace-nowrap">计算逻辑：</span>
+                <el-input v-model="form.itemRules" placeholder="计算公式"></el-input>
+              </p>
+              <p class="text-[#999]">计算逻辑举例：项目A编码+项目B编码>100;项目A编码+项目B编码<项目C编码; 项目A编码/项目B编码>10等</p>
+            </div>
+          </template>
+        </CustomForm>
+      </template>
+      <template v-else>
+        <el-empty description="请选择上方表格记录" />
+      </template>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch } from "vue";
+import { ref, reactive, computed, watch, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-import {zjshgz_mx_save,zjshgz_mx_del,zjshgz_mx_getTableList  } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { zjshgz_mx_save, zjshgz_mx_del, zjshgz_mx_getTableList, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { useFixedDicts, useDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+  "AuditRuleWarningLevelEnum", //警告级别
+  "AuditRuleRelationEnum", //规则内关系
+  "AuditRuleResultTypeEnum", //结果类型
+  // "AuditRuleCompareTypeEnum", //对比方式
+]);
+
 const emits = defineEmits(["save"]);
 const props = defineProps({
   selectedId: {
     type: [String, Number],
-    default: 0
-  },
-  selectedRow: {
-    type: Object,
-    default: () => ({})
+    default: ''
   }
-})
+});
 const tableRef = ref();
 const selectedRow = ref(null);
 const formRef = ref();
 
-const form = reactive({
-  id: 0,
-  professorId: 0,
-  resultType: 0,
-  singleItemId: 0,
-  compareWay: 0,
+const emptyForm = {
+  id: null,
+  professorId: null,
+  resultType: null,
+  singleItemId: null,
+  singleItemName: "",
+  compareWay: null,
   compareValue: "",
-  dellaPercent: 0,
+  dellaPercent: null,
   historyCompareValue: "",
   compareJudgFlag: 1,
-  compareDay: 0,
+  compareDay: null,
   itemRules: ""
-});
+};
+const form = reactive({ ...emptyForm });
 
-const resultTypeOptions = [
-  { label: "定性结果", value: 0 },
-  { label: "数值结果", value: 1 }
-];
-const itemOptions = [
-  { label: "WBC", value: 1 },
-  { label: "ALT", value: 2 },
-  { label: "AST", value: 3 }
-];
-const compareOps = [
-  { label: ">", value: 0 },
-  { label: ">=", value: 1 },
-  { label: "<", value: 2 },
-  { label: "<=", value: 3 },
-  { label: "==", value: 4 }
-];
+const AuditRuleCompareTypeEnum =[
+  {id:'>',name:'>'},
+  {id:'>=',name:'>='},
+  {id:'<',name:'<'},
+  {id:'<=',name:'<='},
+  {id:'=',name:'='},
+]
 
 const formConfig = computed(() => [
-  { type: "select", label: "结果类型", span: 8, prop: "resultType", options: resultTypeOptions },
-  { type: "select", label: "单个项目", span: 8, prop: "singleItemId", options: itemOptions },
-  { type: "select", label: "对比方式", span: 8, prop: "compareWay", options: compareOps },
+  { type: "select", label: "结果类型", span: 8, prop: "resultType", options: fixedDicts.value.AuditRuleResultTypeEnum,attrs:{valueKey:'id',labelKey:'name'} },
+  { type: "slot", label: "单个项目", span: 8, prop: "singleItemId" },
+  { type: "select", label: "对比方式", span: 8, prop: "compareWay", options:AuditRuleCompareTypeEnum,attrs:{valueKey:'id',labelKey:'name'} },
   { type: "input", label: "对比数值", span: 8, prop: "compareValue" },
 
   { type: "input", label: "Della百分比", span: 8, prop: "dellaPercent", attrs: { type: "number" } },
@@ -105,16 +125,13 @@ const formConfig = computed(() => [
 ]);
 
 const columns = [
-  { type: "index", label: "序号", width: 80 },
   { prop: "itemCodes", label: "项目编码", minWidth: 140 },
   { prop: "itemNames", label: "参与项目", minWidth: 160, showOverflowTooltip: true },
   { prop: "resultRule", label: "规则明细", minWidth: 200, showOverflowTooltip: true }
 ];
 
 const getListApi = async (params) => {
-  if (!props.selectedId) {
-    return { code: 0, data: { records: [], total: 0 } };
-  }
+
   const res = await zjshgz_mx_getTableList({
     pageNum: params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
@@ -129,20 +146,10 @@ const refreshTable = (reset = false) => tableRef.value?.getList({}, reset);
 
 const onRowClick = (row) => {
   selectedRow.value = row;
-  if (row && row.id) {
-    Object.assign(form, {
-      id: row.id || 0,
-      professorId: row.professorId || props.selectedId,
-      resultType: row.resultType || 0,
-      singleItemId: row.singleItemId || 0,
-      compareWay: row.compareWay || 0,
-      compareValue: row.compareValue || "",
-      dellaPercent: row.dellaPercent || 0,
-      historyCompareValue: row.historyCompareValue || "",
-      compareJudgFlag: row.compareJudgFlag || 1,
-      compareDay: row.compareDay || 0,
-      itemRules: row.itemRules || ""
-    });
+  if (row?.id) {
+    Object.assign(form, row);
+  } else {
+    Object.assign(form, emptyForm);
   }
 };
 
@@ -162,13 +169,19 @@ const handleDelete = async () => {
     await ElMessageBox.confirm("确认删除当前明细？", "提示", { type: "warning" });
     await zjshgz_mx_del({ ids: [selectedRow.value.id] });
     ElMessage.success("删除成功");
-    refreshTable(true);
     selectedRow.value = null;
+    Object.assign(form, emptyForm);
+    refreshTable(true);
   } catch (e) {}
 };
 
+onMounted(() => {
+  refreshTable(true);
+});
 watch(() => props.selectedId, (v) => {
   if (v) {
+    selectedRow.value = null;
+    Object.assign(form, emptyForm);
     refreshTable(true);
   }
 }, { immediate: true });

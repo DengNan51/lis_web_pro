@@ -10,21 +10,21 @@
           <template #groupFlags>
             <div class="flex flex-col gap-3">
               <div class="flex items-center gap-2">
-                <el-checkbox v-model="form.micrPositive" :active-value="1" :inactive-value="0">微生物检验过程阳性</el-checkbox>
+                <el-checkbox v-model="form.micrPositive" :true-value="1" :false-value="0">微生物检验过程阳性</el-checkbox>
               </div>
               <div class="flex items-center gap-2">
-                <el-checkbox v-model="form.micrAntibioticDrugFlag" :active-value="1" :inactive-value="0">抗生素药敏-耐药</el-checkbox>
+                <el-checkbox v-model="form.micrAntibioticDrugFlag" :true-value="1" :false-value="0">抗生素药敏-耐药</el-checkbox>
               </div>
               <div class="flex items-center gap-2">
-                <el-checkbox v-model="form.micrAntibioticPositiveFlag" :active-value="1" :inactive-value="0">抗生素药敏-阳性</el-checkbox>
+                <el-checkbox v-model="form.micrAntibioticPositiveFlag" :true-value="1" :false-value="0">抗生素药敏-阳性</el-checkbox>
               </div>
               <div class="flex items-center gap-2">
-                <el-checkbox v-model="form.micrAntibioticDifFlag" :active-value="1" :inactive-value="0">药敏历史比对差异大</el-checkbox>
+                <el-checkbox v-model="form.micrAntibioticDifFlag" :true-value="1" :false-value="0">药敏历史比对差异大</el-checkbox>
               </div>
               <div class="flex items-center gap-3">
-                <el-checkbox v-model="form.micrWarnFlag" :active-value="1" :inactive-value="0">警示级别</el-checkbox>
+                <el-checkbox v-model="form.micrWarnFlag" :true-value="1" :false-value="0">警示级别</el-checkbox>
                 <el-select v-model="form.micrWarnLevel" class="w-[180px]" :disabled="!form.micrWarnFlag">
-                  <el-option v-for="o in selectOptions.jgjbOptions" :key="o.id" :label="o.name" :value="o.id" />
+                  <el-option v-for="o in fixedDicts.AuditRuleWarningLevelEnum" :key="o.id" :label="o.name" :value="o.id" />
                 </el-select>
               </div>
             </div>
@@ -36,10 +36,15 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch } from "vue";
+import { ref, reactive, computed, watch, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { zjshgz_save } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { useFixedDicts, useDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+  "AuditRuleWarningLevelEnum" //警告级别
+]);
+
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) }
@@ -48,7 +53,7 @@ const emits = defineEmits(["save"]);
 
 const formRef = ref();
 const form = reactive({
-  id: 0,
+  id: null,
   micrPositive: 0,
   micrAntibioticDrugFlag: 0,
   micrAntibioticPositiveFlag: 0,
@@ -57,21 +62,11 @@ const form = reactive({
   micrWarnLevel: 0
 });
 
-const selectOptions = reactive({
-  jgjbOptions: [
-    { id: 0, name: "正常" },
-    { id: 1, name: "警示" },
-    { id: 2, name: "警告" },
-    { id: 3, name: "严重警告" },
-    { id: 4, name: "危及" }
-  ] //级别
-});
-
 const formConfig = computed(() => [{ type: "slot", label: "", labelWidth: "10px", span: 24, prop: "groupFlags" }]);
 
 const loadData = () => {
   if (props.selectedRow && props.selectedRow.id) {
-    form.id = props.selectedRow.id || 0;
+    form.id = props.selectedRow.id;
     form.micrPositive = props.selectedRow.micrPositive || 0;
     form.micrAntibioticDrugFlag = props.selectedRow.micrAntibioticDrugFlag || 0;
     form.micrAntibioticPositiveFlag = props.selectedRow.micrAntibioticPositiveFlag || 0;
@@ -79,7 +74,7 @@ const loadData = () => {
     form.micrWarnFlag = props.selectedRow.micrWarnFlag || 0;
     form.micrWarnLevel = props.selectedRow.micrWarnLevel || 0;
   } else {
-    form.id = 0;
+    form.id = null;
     form.micrPositive = 0;
     form.micrAntibioticDrugFlag = 0;
     form.micrAntibioticPositiveFlag = 0;
@@ -95,22 +90,13 @@ const handleSave = async () => {
     return;
   }
   await formRef.value?.validate?.();
-  const payload = {
-    ...props.selectedRow,
-    id: form.id,
-    micrPositive: form.micrPositive,
-    micrAntibioticDrugFlag: form.micrAntibioticDrugFlag,
-    micrAntibioticPositiveFlag: form.micrAntibioticPositiveFlag,
-    micrAntibioticDifFlag: form.micrAntibioticDifFlag,
-    micrWarnFlag: form.micrWarnFlag,
-    micrWarnLevel: form.micrWarnLevel,
-    status: props.selectedRow.status
-  };
-  await zjshgz_save(payload);
+  await zjshgz_save({ ...props.selectedRow,...form });
   ElMessage.success("保存成功");
   emits("save");
 };
-
+onMounted(() => {
+  loadData();
+});
 watch(() => props.selectedRow, loadData, { deep: true, immediate: true });
 
 defineExpose({});

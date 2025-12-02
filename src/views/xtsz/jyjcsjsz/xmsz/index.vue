@@ -60,7 +60,7 @@
           <el-tab-pane label="项目参考值维护" name="Xmckzwh" />
           <el-tab-pane label="组合项目" name="Zhxm" />
           <el-tab-pane label="小组仪器分配" name="Xzyqfp" />
-          <el-tab-pane label="项目对照" name="Xmdz" />
+          <!-- <el-tab-pane label="项目对照" name="Xmdz" /> -->
           <el-tab-pane label="TAT超时警告" name="TATcsjg" />
           <el-tab-pane label="项目短语" name="Xmdy" />
         </el-tabs>
@@ -112,13 +112,6 @@ const selectedRow = ref(null);
 const isAdding = ref(false);
 const activeTab = ref("Jbxx");
 const rightComp = ref();
-
-// 选项（占位，可对接字典）
-const majorOptions = [
-  { label: "全部", value: "" },
-  { label: "生化", value: 1 },
-  { label: "免疫", value: 2 }
-];
 
 const columns = [
   { prop: "code", label: "项目编码", width: 120 },

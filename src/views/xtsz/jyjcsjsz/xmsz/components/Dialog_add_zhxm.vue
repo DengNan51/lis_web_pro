@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-19 16:41:38
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-26 17:09:48
+ * @LastEditTime: 2025-12-02 11:24:48
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Dialog_add_zhxm.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -64,7 +64,7 @@ import ShowTable from '@/components/showTable/index.vue'
 import { xmsz_zhxm_save,xmsz_zhxm_del, xmsz_zhxm_getTableList,xmsz_getTableList } from '@/api/server/xtsz/jyjcsjsz/jyjcsjsz'
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
-  itemName: { type: String, default: '' },
+  selectedName: { type: String, default: '' },
 })
 const emits = defineEmits(['success'])
 
@@ -72,7 +72,7 @@ const visible = ref(false)
 const leftTbl = ref(null)
 const rightTbl = ref(null)
 
-const leftTitle = computed(() => (props.itemName ? `${props.itemName} 关联项目` : '已关联项目'))
+const leftTitle = computed(() => (props.selectedName ? `${props.selectedName} 关联项目` : '已关联项目'))
 
 // 搜索
 const leftKeyword = ref('')
@@ -149,13 +149,19 @@ const moveToRight = async () => {
 
 // 打开
 const open = () => {
+  rightKeyword.value = ''
   visible.value = true
   nextTick(() => {
     leftTbl.value?.getList({}, true)
     rightTbl.value?.getList({}, true)
   })
 }
-const onClose = () => { visible.value = false }
+const onClose = () => { 
+  leftSel.value = []
+  rightSel.value = []
+  visible.value = false
+  emits('success')
+ }
 
 defineExpose({ open })
 </script>

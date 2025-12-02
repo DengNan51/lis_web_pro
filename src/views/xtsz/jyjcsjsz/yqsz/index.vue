@@ -3,15 +3,13 @@
     <div class="flex-1 flex overflow-hidden">
       <div class="titile flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center gap-2 mb-[12px]">
-          <div class="mr-auto flex items-center gap-2">
-            <el-input v-model="kw" class="w-[240px]" placeholder="项目名称/代码/英文名称" clearable @change="reloadLeft" />
+          <div class="mr-auto flex items-center gap-2 whitespace-nowrap">
+            <el-input v-model="searchData.keyword" class="w-[240px]" placeholder="项目名称/代码/英文名称" clearable @change="reloadLeft" />
             <span>专业</span>
-            <el-select v-model="filter.major" class="w-[140px]" placeholder="专业" clearable @change="reloadLeft">
-              <el-option v-for="m in majorOptions" :key="m.value" :label="m.label" :value="m.value" />
-            </el-select>
+            <searchSelectVal v-model="searchData.spcialtyId" placeholder="请选择" clearable :httpFn="zylxwh_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
             <span>项目</span>
-            <el-select v-model="filter.group" class="w-[140px]" placeholder="小组" clearable @change="reloadLeft">
-              <el-option v-for="g in groupOptions" :key="g.value" :label="g.label" :value="g.value" />
+            <el-select v-model="searchData.itemType" class="w-[140px]" placeholder="请选择" clearable @change="reloadLeft">
+              <el-option v-for="g in fixedDicts.ItemQueryTypeEnum" :key="g.id" :label="g.name" :value="g.id" />
             </el-select>
             <!-- 查询 -->
             <el-button type="primary" @click="reloadLeft">查询</el-button>
@@ -22,13 +20,22 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="addInstrument" :icon="Plus">新增</el-button>
-            <el-button type="success" plain :disabled="!selectedRow || !selectedRow.id" @click="handleEnable(true)">启用</el-button>
-            <el-button type="warning" plain :disabled="!selectedRow || !selectedRow.id" @click="handleEnable(false)">停用</el-button>
+            <!-- <el-button type="success" plain :disabled="!selectedRow || !selectedRow.id" @click="handleEnable(true)">启用</el-button> -->
+            <!-- <el-button type="warning" plain :disabled="!selectedRow || !selectedRow.id" @click="handleEnable(false)">停用</el-button> -->
             <el-button type="danger" plain :disabled="!selectedRow || !selectedRow.id" @click="delInstruments">删除</el-button>
           </div>
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="leftTbl" :columns="leftColumns" :get-list-api="getLeftApi" :pagination-is-show="true" :highlight-current-row="true" @handleCurrentChange="onRowClick" />
+          <ShowTable ref="leftTbl" :columns="leftColumns" :get-list-api="getLeftApi" :pagination-is-show="true" :highlight-current-row="true" @handleCurrentChange="onRowClick">
+            <!-- 是否双向 -->
+            <template #bothwayFlag="{ row }">
+              <el-tag :type="row.bothwayFlag === 1 ? 'success' : 'danger'">{{ row.bothwayFlag === 1 ? "是" : "否" }}</el-tag>
+            </template>
+            <!-- 是否启用 -->
+            <template #status="{ row }">
+              <el-tag :type="row.status === 1 ? 'success' : 'danger'">{{ row.status === 1 ? "是" : "否" }}</el-tag>
+            </template>
+          </ShowTable>
         </div>
       </div>
 
@@ -39,7 +46,7 @@
           </el-tabs>
         </div>
         <div class="flex-1 min-h-0">
-          <template v-if="selectedRow">
+          <template v-if="isAdding || (selectedRow && selectedRow.id)">
             <component :is="compMap[activeTab]" :selected-id="selectedRow?.id" :selected-row="selectedRow" @saved="onSavedJbxx" />
           </template>
           <template v-else>
@@ -58,9 +65,17 @@ import ShowTable from "@/components/showTable/index.vue";
 import Jbxx from "./components/Jbxx.vue";
 import Cqxm from "./components/Cqxm.vue";
 import { Plus } from "@element-plus/icons-vue";
-import { yqsz_getTableList, yqsz_save, yqsz_del, yqsz_changeStatus } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { yqsz_getTableList, yqsz_save, yqsz_del, yqsz_changeStatus, zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+  "ItemQueryTypeEnum" //项目类型
+]);
+const { dicts } = useDicts([
+  "ItemQueryTypeEnum" //项目类型
+]);
 const kw = ref("");
-const filter = reactive({ major: "", group: "", enabledOnly: false });
+const isAdding = ref(false);
+const searchData = reactive({ keyword: "", spcialtyId: "", itemType: 0 });
 const tabs = [
   { label: "基本信息", name: "Jbxx" },
   { label: "仪器项目", name: "Cqxm" }
@@ -69,15 +84,6 @@ const compMap = { Jbxx, Cqxm };
 const activeTab = ref("Jbxx");
 const leftTbl = ref(null);
 const selectedRow = ref(null);
-const majorOptions = [
-  { label: "生化", value: "sh" },
-  { label: "免疫", value: "my" }
-];
-const groupOptions = [
-  { label: "全部", value: "" },
-  { label: "生化组", value: "shz" },
-  { label: "免疫组", value: "myz" }
-];
 
 const leftColumns = [
   { prop: "code", label: "仪器编码", width: 100 },
@@ -95,19 +101,18 @@ const getLeftApi = async (pager) => {
   const pageNum = pager?.currentPage || 1;
   const pageSize = pager?.pageSize || 20;
   const keyword = kw.value || undefined;
-  const res = await yqsz_getTableList({ pageNum, pageSize, keyword });
+  const res = await yqsz_getTableList({ pageNum, pageSize, keyword, ...searchData });
   return res;
 };
 
 const reloadLeft = () => {
   //自动点击表格第一行
-  leftTbl.value?.getList({ keyword: kw.value, major: filter.major, group: filter.group, enabledOnly: filter.enabledOnly }, true);
+  leftTbl.value?.getList({ ...searchData }, true);
 };
 const resetQuery = () => {
-  kw.value = "";
-  filter.major = "";
-  filter.group = "";
-  filter.enabledOnly = false;
+  searchData.keyword = "";
+  searchData.spcialtyId = "";
+  searchData.itemType = 0;
   reloadLeft();
 };
 const onRowClick = (row) => {
@@ -137,12 +142,14 @@ const handleEnable = async (enabled) => {
 
 const addInstrument = () => {
   // 准备新增，右侧表单填写后保存
-  selectedRow.value = { id: null };
+  isAdding.value = true;
+  selectedRow.value = null;
   activeTab.value = "Jbxx";
 };
 
 const onSavedJbxx = () => {
-  ElMessage.success("保存成功");
+  isAdding.value = false;
+  selectedRow.value = null;
   reloadLeft();
 };
 onMounted(() => {
