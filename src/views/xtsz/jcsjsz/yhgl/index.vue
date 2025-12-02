@@ -7,15 +7,15 @@
           <div class="flex items-center mr-3">
             <span>所属科室</span>
             <el-select v-model="defineData.deptId" placeholder="请选择所属科室 " class="w-[200px] ml-2" @change="getUserList">
-              <el-option v-for="item in selectOptions.orgOptions" :key="item.value" :label="item.label" :value="item.value" />
+              <el-option v-for="(item,index) in dicts.dept" :key="index" :label="item.name" :value="item.id" />
             </el-select>
           </div>
-          <el-button type="primary" icon="Plus" @click="getUserList">查询</el-button>
-          <el-button type="primary" icon="Plus" @click="handleReset">重置</el-button>
+          <el-button type="primary" @click="getUserList">查询</el-button>
+          <el-button type="primary" @click="handleReset">重置</el-button>
         </div>
         <div class="flex">
           <el-button type="primary" icon="Plus" @click="handleAddRole">新增</el-button>
-          <el-button type="info" plain>重置密码</el-button>
+          <el-button type="info" plain @click="handleResetPassword">重置密码</el-button>
           <el-button type="danger" plain @click="handleDelete()">删除</el-button>
         </div>
       </div>
@@ -29,21 +29,20 @@
           <el-table-column prop="name" label="姓名" show-overflow-tooltip />
           <el-table-column prop="idNumber" label="证件号" show-overflow-tooltip />
           <el-table-column prop="birthDate" label="出生日期" show-overflow-tooltip />
-          <el-table-column prop="gender" label="性别" show-overflow-tooltip />
+          <el-table-column prop="genderName" label="性别" show-overflow-tooltip />
           <el-table-column prop="age" label="年龄" show-overflow-tooltip />
           <el-table-column prop="nation" label="民族" show-overflow-tooltip />
           <el-table-column prop="phone" label="手机号" show-overflow-tooltip />
           <el-table-column prop="roleKey" label="状态" show-overflow-tooltip />
           <el-table-column prop="education" label="学历" show-overflow-tooltip />
           <el-table-column prop="politicalStatus" label="政治面貌" show-overflow-tooltip />
-          <el-table-column prop="nativePlace" label="籍贯" show-overflow-tooltip />
           <el-table-column prop="deptId" label="所属科室" show-overflow-tooltip />
           <el-table-column prop="professionalTitle" label="职称" show-overflow-tooltip />
-          <el-table-column prop="position" label="职务" show-overflow-tooltip />
+          <el-table-column prop="hospitalPosition" label="职务" show-overflow-tooltip />
           <el-table-column width="65" prop="status" label="是否启用" show-overflow-tooltip>
             <template #default="{ row }">
-              <el-tag v-if="row.status === '1'" effect="plain" type="success">启用</el-tag>
-              <el-tag v-if="row.status === '0'" effect="plain" type="info">停用</el-tag>
+              <el-tag v-if="row.status == '1'" effect="plain" type="success">启用</el-tag>
+              <el-tag v-if="row.status == '0'" effect="plain" type="info">停用</el-tag>
             </template>
           </el-table-column>
         </el-table>
@@ -86,6 +85,10 @@ import {
   getListByRoleId, //根据角色id查询用户信息
   getMenuIdListByUserId //根据用户id查询菜单
 } from "@/api/server/xtsz/jcsjsz/yhgl.js";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { dicts } = useDicts([
+   "dept", //科室下拉框
+]);
 import JBXX from "@/views/xtsz/jcsjsz/yhgl/components/jbxx.vue";
 import CDQX from "@/views/xtsz/jcsjsz/yhgl/components/cdqx.vue";
 import { useSso } from "@/stores/sso.js";
@@ -205,6 +208,35 @@ const handleAddRole = () => {
   activeName.value = "jbxx";
 };
 
+//重置密码
+const handleResetPassword = () => {
+  if (!state.currentRow?.id) {
+    return  ElMessage.warning('请选择用户数据进行重置');
+  }
+  ElMessageBox.confirm('是否重置为初始密码？', "警告", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning"
+  })
+    .then(() => {
+      getResetPassword([state.currentRow.id])
+        .then((res) => {
+          if (res.code === 200) {
+            ElMessage.success("重置成功");
+            getUserList();
+          } else {
+            ElMessage.error(res.message || "重置失败");
+          }
+        })
+        .catch((error) => {
+          console.error("重置失败:", error);
+          ElMessage.error("重置失败");
+        });
+    })
+    .catch(() => {});
+};
+
+
 // 删除操作
 const handleDelete = () => {
   ElMessageBox.confirm(`确定删除角色"${state.currentRow.username}"吗？`, "警告", {
@@ -213,9 +245,9 @@ const handleDelete = () => {
     type: "warning"
   })
     .then(() => {
-      deleteUser(state.currentRow.id)
+      deleteUser({id:state.currentRow.id})
         .then((res) => {
-          if (res.code === 0) {
+          if (res.code === 200) {
             ElMessage.success("删除成功");
             getUserList();
           } else {
@@ -248,7 +280,11 @@ const getUserList = async () => {
   };
   await getUserPage(params)
     .then((res) => {
-      state.leftTableData = res.data.records;
+      res.data.records.forEach(item => {
+        item.deptId=item.deptId+''
+        item.gender=item.gender+''
+      });;
+      state.leftTableData = res.data.records
       paginationInfo.total = Number(res.data.total);
       // 保留当前选中行（如果有）
       if (state.currentRow) {
@@ -337,7 +373,7 @@ onMounted(async () => {
     }
   }
   activeName.value = "jbxx";
-  // getUserList();
+  getUserList();
 });
 </script>
 

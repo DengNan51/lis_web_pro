@@ -5,7 +5,7 @@
       <!-- 左侧：类型/分类 列表，用于切换右侧数据的筛选范围 -->
       <div class="w-[260px] h-full overflow-hidden flex flex-col min-h-0 bor_right">
         <div class="p-3 border-b border-[#f2f3f5]">
-          <el-input v-model="nameShort" placeholder="请输入名称/拼音码" clearable @change="getLeftList" />
+          <el-input v-model="keyword" placeholder="请输入名称/拼音码" clearable @change="getLeftList" />
         </div>
         <div class="flex-1 overflow-auto">
           <el-menu :default-active="String(currentTypeId)" class="w-full left-menu px-2.5 border-none" @select="onSelectLeft">
@@ -23,7 +23,7 @@
           </div>
           <div class="ml-auto flex gap-2 items-center">
             <!-- 右侧列表的关键词过滤，仅作用于右侧数据 -->
-            <el-input class="w-[280px]" v-model="query.nameShort" placeholder="请输入名称/拼音码" clearable @change="refreshTable(true)" />
+            <el-input class="w-[280px]" v-model="query.keyword" placeholder="请输入名称/拼音码" clearable @change="refreshTable(true)" />
           </div>
         </div>
 
@@ -84,12 +84,12 @@ const tableRef = ref();
 const formRef = ref();
 
 // 左侧列表搜索词、数据、当前选中类型ID（用于筛选右侧数据）
-const nameShort = ref("");
+const keyword = ref("");
 const leftList = ref([]);
 const currentTypeId = ref("");
 
 // 右侧表格查询条件与当前选中行
-const query = reactive({ nameShort: "" });
+const query = reactive({ keyword: "" });
 const selectedRow = ref(null);
 
 // 弹窗状态：visible 控制显示；title 区分“新增/编辑”
@@ -122,11 +122,11 @@ const columns = [
 ];
 
 // 获取左侧类型列表
-// 业务：根据 nameShort 过滤；若未选中类型则默认选中第一项；随后刷新右侧表格
+// 业务：根据 keyword 过滤；若未选中类型则默认选中第一项；随后刷新右侧表格
 const getLeftList = async () => {
   getDictTypes({
     type: "",
-    nameShort: nameShort.value
+    keyword: keyword.value
   }).then((res) => {
     if (res.code == "200") {
       leftList.value =
@@ -149,7 +149,7 @@ const getListApi = async (params) => {
     pageSize: params?.pageSize || 20,
     type: currentTypeId.value,
     name: "",
-    nameShort: query.nameShort
+    keyword: query.keyword
   });
   return res;
 };
@@ -157,7 +157,7 @@ const getListApi = async (params) => {
 // 触发表格刷新；reset=true 时重置分页
 const refreshTable = (reset = false) => {
   if (currentTypeId.value) {
-    tableRef.value?.getList({ nameShort: query.nameShort, type: currentTypeId.value }, reset);
+    tableRef.value?.getList({ keyword: query.keyword, type: currentTypeId.value }, reset);
   }
 };
 

@@ -4,8 +4,8 @@
       <div class="flex">
         <div class="flex items-center mr-2">
           <span class="mr-2">字典类型</span>
-          <el-select v-model="query.type" class="w-[160px]" placeholder="字典类型">
-            <el-option label="项目" value="项目" />
+          <el-select v-model="query.type" class="w-[160px]" placeholder="请选择" clearable>
+            <el-option v-for="(item,index) in dictionaryTypeList" :key="index" :label="item.name" :value="item.type" />
           </el-select>
         </div>
         <el-input class="w-[300px] mr-3" v-model="query.keyword" placeholder="名称/编码" clearable @change="refresh()" />
@@ -22,8 +22,8 @@
         <el-table v-loading="loading" :data="tableData" height="100%" border highlight-current-row :header-cell-style="{ background: '#f7f8fa', color: '#333' }">
           <el-table-column type="index" label="行号" width="70" />
           <el-table-column prop="itemName" label="项目名称" min-width="160" show-overflow-tooltip />
-          <el-table-column prop="code" label="项目编码" width="120" />
-          <el-table-column prop="nameShort" label="项目简称" width="120">
+          <el-table-column prop="code" label="项目编码" min-width="160" />
+          <el-table-column prop="nameShort" label="项目简称" min-width="160">
             <template #default="{ row }">
               {{ row.nameShort }}
             </template>
@@ -34,7 +34,7 @@
             :key="col.property"
             :prop="col.property" 
             :label="col.label" 
-            width="140"
+            min-width="160"
           >
             <template #default="{ row }">
               <el-input v-model="row[col.property]" placeholder="" />
@@ -73,8 +73,9 @@ import {
   getTableColName, //  查询表列名
   getByDataSource, //  按数据源系统查询对照码（复制对照弹框中的表数据）
 } from "@/api/server/xtsz/jcsjsz/sfdzm.js";
+import { LOCAL_DICTS } from "@/stores/localDicts";
 import TableDialog from './tableDialog.vue';
-const query = reactive({ type: "项目", keyword: "", dateSourceId: "" });
+const query = reactive({ type: "", keyword: "", dateSourceId: "" });
 const tableData = ref([]);
 const copyDlgVisible = ref(false);
 const dynamicColumns = ref([]); // 动态列配置
@@ -100,9 +101,10 @@ const loadList = async () => {
   try {
     loading.value = true;
     const params = {
+      pageNum: 1,
+      pageSize: 999,
       keyword: query.keyword,
       type: query.type,
-      dateSourceId: query.dateSourceId
     };
     const response = await getQueryPage(params);
     if (response.code === 200 && response.data?.records) {
@@ -160,8 +162,18 @@ const handleCopyApplied = (updatedData) => {
   // 复制成功后重新加载数据
   loadList();
 };
-
+const dictionaryTypeList =ref([])
+const getDictsSelect = () => {
+  getDictTypeList({}).then((res) => {
+   if (res.code == 200) {
+    dictionaryTypeList.value = res.data ||[]
+   }else{
+    dictionaryTypeList.value = []
+   }
+  })
+}
 onMounted(() => {
+  getDictsSelect()
   loadDynamicColumns();
   loadList();
 });

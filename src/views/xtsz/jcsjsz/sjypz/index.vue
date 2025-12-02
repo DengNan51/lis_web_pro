@@ -53,7 +53,7 @@ const columns = [
   { type: "index", label: "编码", width: 80 },
   { prop: "tname", label: "数据源名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "dataBaseTypeName", label: "数据库类型", width: 120 },
-  { prop: "connectType", label: "连接方式", width: 120 },
+  { prop: "connectTypeName", label: "连接方式", width: 120 },
   { prop: "hostName", label: "主机名", width: 160, showOverflowTooltip: true },
   { prop: "userName", label: "用户名", width: 120 },
   { prop: "dataBaseName", label: "数据库", width: 140 },
@@ -67,7 +67,7 @@ const getListApi = async (params) => {
     const response = await getDataSource(params);
     return response;
   } catch (error) {
-    console.error('获取数据源列表失败:', error);
+    console.error("获取数据源列表失败:", error);
     return { code: 500, data: { records: [], total: 0 } };
   }
 };
@@ -87,60 +87,107 @@ const form = reactive({
   password: "",
   dataBaseName: "",
   driverClass: "",
-  readCol: ""
+  readCol: "",
+  address: ""
 });
 
 // CustomForm 配置：每项包括类型/字段/key/占位文本/可选项等
-const formConfig = computed(() => [
-     {
-    type: "select",
-    prop: "connectType",
-    label: "连接方式",
-    span: 12,
-    attrs: { placeholder: '请选择连接方式' },
-    options: [
-      { label: "MySQL", value: "mysql" },
-      { label: "PostgreSQL", value: "postgres" },
-      { label: "SQLServer", value: "mssql" }
-    ]
-  },
-  { type: "input", prop: "tname", label: "数据源名称", span: 12, attrs: { placeholder: '请输入数据源名称' }, rules: [{ required: true, message: "必填", trigger: "blur" }] },
-  { type: "input", prop: "dataBaseName", label: "数据库名称", span: 12, attrs: { placeholder: '请输入数据库名' }, rules: [{ required: true, message: "必填", trigger: "blur" }] },
-   { type: "input", prop: "hostName", label: "主机名称", span: 12, attrs: { placeholder: '请输入主机名称' }, rules: [{ required: true, message: "必填", trigger: "blur" }] },
-  { type: "input", prop: "userName", label: "用户名", span: 12, attrs: { placeholder: '请输入用户名' }, rules: [{ required: true, message: "必填", trigger: "blur" }] },
-  { type: "input", prop: "password", label: "密码", span: 12, attrs: { type: "password", placeholder: "请输入密码" } },
-  { type: "input", prop: "dataBaseType", label: "数据库类型", span: 12, attrs: { placeholder: '请输入数据库类型' }, rules: [{ required: true, message: "必填", trigger: "blur" }] },
-  {
-    type: "select",
-    prop: "driverClass",
-    label: "数据库驱动",
-    span: 12,
-    attrs: { placeholder: '请选择驱动' },
-    options: [
-      { label: "MySQL", value: "mysql" },
-      { label: "PostgreSQL", value: "postgres" },
-      { label: "SQLServer", value: "mssql" }
-    ]
-  },
-  {
-    type: "select",
-    prop: "readCol",
-    label: "读取字段",
-    span: 12,
-    attrs: { placeholder: '请选择读取字段' },
-    options: [
-      { label: "CODE_1", value: "CODE_1" },
-      { label: "CODE_2", value: "CODE_2" },
-      { label: "CODE_3", value: "CODE_3" }
-    ],
-    rules: [{ required: true, message: "必选", trigger: "change" }]
+const formConfig = computed(() => {
+  const baseConfig = [
+    {
+      type: "select",
+      prop: "connectType",
+      label: "连接方式",
+      span: 12,
+      attrs: { placeholder: "请选择连接方式" },
+      options: [
+        { label: "数据库", value: "1" },
+        { label: "web", value: "2" },
+      ]
+    }
+  ];
+
+  // 如果选择了web连接方式，只显示连接方式和地址
+  if (form.connectType === "2") {
+    baseConfig.push(
+      { type: "input", prop: "address", label: "地址", span: 12, attrs: { placeholder: "请输入地址" }, rules: [{ required: true, message: "请输入地址", trigger: "blur" }] },
+         {
+        type: "select",
+        prop: "readCol",
+        label: "读取字段",
+        span: 12,
+        attrs: { placeholder: "请选择读取字段" },
+        options: [
+          { label: "CODE_1", value: "CODE_1" },
+          { label: "CODE_2", value: "CODE_2" },
+          { label: "CODE_3", value: "CODE_3" },
+          { label: "CODE_4", value: "CODE_4" },
+          { label: "CODE_5", value: "CODE_5" },
+        ],
+        rules: [{ required: true, message: "请选择", trigger: "change" }]
+      }
+    );
+  } 
+  // 如果选择了数据库连接方式，显示所有数据库相关字段
+  else if (form.connectType === "1") {
+    baseConfig.push(
+      { type: "input", prop: "tname", label: "数据源名称", span: 12, attrs: { placeholder: "请输入数据源名称" }, rules: [{ required: true, message: "必填", trigger: "blur" }] },
+      { type: "input", prop: "dataBaseName", label: "数据库名称", span: 12, attrs: { placeholder: "请输入数据库名" }, rules: [{ required: true, message: "必填", trigger: "blur" }] },
+      { type: "input", prop: "hostName", label: "主机名称", span: 12, attrs: { placeholder: "请输入主机名称" }, rules: [{ required: true, message: "必填", trigger: "blur" }] },
+      { type: "input", prop: "userName", label: "用户名", span: 12, attrs: { placeholder: "请输入用户名" }, rules: [{ required: true, message: "必填", trigger: "blur" }] },
+      { type: "input", prop: "password", label: "密码", span: 12, attrs: { type: "password", placeholder: "请输入密码" } },
+       {
+        type: "select",
+        prop: "dataBaseType",
+        label: "数据库类型",
+        span: 12,
+        attrs: { placeholder: "请选择" },
+        options: [
+          { label: "MySQL", value: "mysql" },
+          { label: "PostgreSQL", value: "postgres" },
+          { label: "SQLServer", value: "mssql" }
+        ]
+      },
+      {
+        type: "select",
+        prop: "driverClass",
+        label: "数据库驱动",
+        span: 12,
+        attrs: { placeholder: "请选择驱动" },
+        options: [
+          { label: "MySQL", value: "mysql" },
+          { label: "PostgreSQL", value: "postgres" },
+          { label: "SQLServer", value: "mssql" }
+        ]
+      },
+      {
+        type: "select",
+        prop: "readCol",
+        label: "读取字段",
+        span: 12,
+        attrs: { placeholder: "请选择读取字段" },
+        options: [
+          { label: "CODE_1", value: "CODE_1" },
+          { label: "CODE_2", value: "CODE_2" },
+          { label: "CODE_3", value: "CODE_3" }
+        ],
+        rules: [{ required: true, message: "请选择", trigger: "change" }]
+      },
+      { type: "input", prop: "address", label: "地址", span: 12, attrs: { placeholder: "请输入地址" }, rules: [{ required: true, message: "请输入地址", trigger: "blur" }] },
+    );
   }
-])
+  // 如果没有选择连接方式，只显示连接方式字段
+  else {
+    // 不添加其他字段
+  }
+
+  return baseConfig;
+});
 
 // 打开新增弹框
 const onAdd = () => {
   dlg.mode = "add";
-  Object.assign(form, { id: null, tname: "", dataBaseType: "", connectType: "", hostName: "", userName: "", password: "", dataBaseName: "", driverClass: "", readCol: "" });
+  Object.assign(form, { id: null, tname: "", dataBaseType: "", connectType: "", hostName: "", userName: "", password: "", dataBaseName: "", driverClass: "", readCol: "", address: "" });
   dlg.visible = true;
 };
 
@@ -149,24 +196,28 @@ const onEdit = async (row) => {
   try {
     dlg.mode = "edit";
     // 调用API获取详细信息
-    const response = await getDataSourceDetails(row.id);
+    const response = await getDataSourceDetails({id:row.id});
     if (response.code === 200 && response.data) {
       Object.assign(form, response.data);
       dlg.visible = true;
     } else {
-      ElMessage.error('获取数据源详情失败');
+      ElMessage.error("获取数据源详情失败");
     }
   } catch (error) {
-    console.error('获取数据源详情失败:', error);
-    ElMessage.error('获取数据源详情失败');
+    console.error("获取数据源详情失败:", error);
+    ElMessage.error("获取数据源详情失败");
   }
 };
 
 // 删除行
 const onDelete = async (row) => {
   try {
-    await ElMessageBox.confirm("确认删除该数据源？", "提示", { type: "warning" });
-    const response = await deleteDataSource(row.id);
+    await ElMessageBox.confirm("确认删除该数据源？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
+    const response = await deleteDataSource({ids:[row.id]});
     if (response.code === 200) {
       ElMessage.success("删除成功");
       tableRef.value?.getList({}, false);
@@ -174,8 +225,8 @@ const onDelete = async (row) => {
       ElMessage.error(response.message || "删除失败");
     }
   } catch (error) {
-    if (error !== 'cancel') {
-      console.error('删除数据源失败:', error);
+    if (error !== "cancel") {
+      console.error("删除数据源失败:", error);
       ElMessage.error("删除失败");
     }
   }
@@ -197,7 +248,7 @@ const onSave = async () => {
       ElMessage.error(response.message || "保存失败");
     }
   } catch (error) {
-    console.error('保存数据源失败:', error);
+    console.error("保存数据源失败:", error);
     ElMessage.error("保存失败");
   }
 };
