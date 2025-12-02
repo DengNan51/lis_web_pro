@@ -3,11 +3,11 @@
     <div class="flex flex-row justify-between items-center mb-3">
       <div class="text-sm font-semibold leading-[22px">超级管理员】绑定用户</div>
       <div class="flex">
-        <el-input class="w-[200px] mr-3" placeholder="请输入用户姓名/工号" suffix-icon="Search" v-model="keyWord" clearable />
+        <el-input class="w-[200px] mr-3" placeholder="请输入用户姓名/工号" suffix-icon="Search" v-model="keyword" clearable  @change="getAssignedUserList(props.params)"/>
       </div>
     </div>
     <div class="flex flex-row">
-      <el-button type="primary" @click="handleList" :disabled="assignedUserTable?.tstatus == 1">新增</el-button>
+      <el-button type="primary" @click="handleAdd" :disabled="assignedUserTable?.tstatus == 1">新增</el-button>
       <el-button type="info" plain @click="handleBatchCancelAuthorization" :disabled="assignedUserTable?.tstatus == 1 || selection.length == 0">批量解绑</el-button>
     </div>
     <div class="flex-1 pt-[12px] overflow-hedden">
@@ -19,16 +19,14 @@
         <el-table-column prop="gender" show-overflow-tooltip label="性别" />
         <el-table-column prop="orgName" show-overflow-tooltip label="所属机构" />
         <el-table-column prop="deptName" show-overflow-tooltip min-width="130px" label="所属科室" />
-        <el-table-column prop="deptStr" show-overflow-tooltip min-width="130px" label="所属病区" />
         <el-table-column prop="medicalCategory" show-overflow-tooltip min-width="130px" label="人员类别" />
         <el-table-column prop="professionalTitle" show-overflow-tooltip min-width="130px" label="职称" />
         <el-table-column prop="position" show-overflow-tooltip min-width="130px" label="职务" />
         <el-table-column prop="roleNames" show-overflow-tooltip min-width="130px" label="角色" />
         <el-table-column prop="phone" show-overflow-tooltip min-width="130px" label="手机" />
-        <el-table-column prop="deptStr" show-overflow-tooltip min-width="130px" label="邮箱" />
         <el-table-column align="center" label="操作" width="80">
           <template #default="scope">
-            <el-button type="primary" size="small" link @click="handleSingleCancelAuthorization(scope.row)" :disabled="scope.row.status == 1">解绑</el-button>
+            <el-button type="primary" link @click="handleSingleCancelAuthorization(scope.row)" :disabled="scope.row.status == 1">解绑</el-button>
           </template>
         </el-table-column>
       </el-table>
@@ -39,23 +37,24 @@
           <div class="flex">
             <div class="flex flex-row items-center mr-3">
               <span class="w-[30px] mr-2">科室</span>
-              <el-select v-model="search.deptId" size="size" style="width: 240px" placeholder="请选择科室" clearable>
-                <el-option v-for="(item,index) in dicts.dept" :key="index" :label="item.name" :value="item.id" />
+              <el-select v-model="search.deptId" style="width: 240px" placeholder="请选择科室" clearable @change="handleList" :empty-values="[null, undefined]" :value-on-clear="null">
+                <el-option label="全部" value="" />
+                <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.code" />
               </el-select>
             </div>
             <div class="flex flex-row items-center">
               <span class="w-[60px] mr-2">用户类别</span>
-              <el-select v-model="search.medicalCategory" size="size" style="width: 240px" placeholder="请选择用户类别" clearable>
-                <el-option v-for="item in select.deptIdOptions" :key="item.value" :label="item.label" :value="item.value" />
+              <el-select v-model="search.medicalCategory" style="width: 240px" placeholder="请选择用户类别" clearable :empty-values="[null, undefined]" :value-on-clear="null" @change="handleList">
+                <el-option v-for="item in LOCAL_DICTS.USER_TYPE" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
             </div>
           </div>
           <div class="flex flex-row items-center">
-            <el-input v-model="search.keyWord" placeholder="请输入工号/姓名进行搜索" clearable />
+            <el-input v-model="search.keyword" placeholder="请输入工号/姓名进行搜索" clearable @change="handleList"/>
           </div>
         </div>
         <el-table :data="unAssignedUserTable" stripe style="width: 100%" height="100%" highlight-current-row show-overflow-tooltip border @selection-change="handleUnassignedSelectionChange">
-          <el-table-column type="selection" align="center" width="40" :selectable="(row) => row.assignStatus == '未解绑'" />
+          <el-table-column type="selection" align="center" width="40" />
           <el-table-column type="index" align="center" label="序号" />
           <el-table-column type="index" align="center" width="40" label="序号" />
           <el-table-column prop="username" show-overflow-tooltip label="工号" />
@@ -63,13 +62,11 @@
           <el-table-column prop="gender" show-overflow-tooltip label="性别" />
           <el-table-column prop="orgName" show-overflow-tooltip label="所属机构" />
           <el-table-column prop="deptName" show-overflow-tooltip min-width="130px" label="所属科室" />
-          <el-table-column prop="deptStr" show-overflow-tooltip min-width="130px" label="所属病区" />
           <el-table-column prop="jobCategory" show-overflow-tooltip min-width="130px" label="用户类别" />
           <el-table-column prop="professionalTitle" show-overflow-tooltip min-width="130px" label="职称" />
           <el-table-column prop="position" show-overflow-tooltip min-width="130px" label="职务" />
           <el-table-column prop="roleNames" show-overflow-tooltip min-width="130px" label="角色" />
           <el-table-column prop="phone" show-overflow-tooltip min-width="130px" label="手机" />
-          <el-table-column prop="deptStr" show-overflow-tooltip min-width="130px" label="邮箱" />
         </el-table>
       </div>
       <template #footer>
@@ -93,6 +90,7 @@ import {
 import {
   getListByRoleId //根据角色id查询用户信息
 } from "@/api/server/xtsz/jcsjsz/yhgl.js";
+import { LOCAL_DICTS } from "@/stores/localDicts";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { dicts } = useDicts([
@@ -110,13 +108,13 @@ const handleUnassignedSelectionChange = (val) => {
   unassignedSelection.value = val; // 正确更新选中项
 };
 
-const keyWord = ref("");
+const keyword = ref("");
 const dialogVisible = ref(false);
 
 const search = ref({
-  keyWord: "",
+  keyword: "",
   deptId: "",
-  medicalCategory:''
+  medicalCategory: ""
 });
 
 //下拉选项
@@ -164,9 +162,9 @@ const handleSelectionChange = (val) => {
 const handleClose = (done) => {
   dialogVisible.value = false;
   search.value = {
-    keyWord: "",
+    keyword: "",
     deptId: "",
-    medicalCategory:''
+    medicalCategory: ""
   };
 };
 
@@ -188,7 +186,7 @@ const handleSingleCancelAuthorization = (row) => {
 
 // 解绑操作（分为批量和单行）
 const executeCancelAuthorization = (userIds) => {
-  ElMessageBox.confirm("确定要解绑拿吗？", "提示", {
+  ElMessageBox.confirm("确定要解绑吗？", "提示", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning"
@@ -196,11 +194,11 @@ const executeCancelAuthorization = (userIds) => {
     .then(() => {
       const params = {
         roleId: props.params.id,
-        userIds: userIds,
+        userIds: userIds
       };
       getRoleUnbindUsers(params)
         .then((res) => {
-          if (res.code == 0) {
+          if (res.code == 200) {
             ElMessage.success("取消解绑成功");
             getAssignedUserList(props.params);
           } else {
@@ -221,11 +219,12 @@ const getAssignedUserList = (params) => {
   getUsers({
     roleId: params.id,
     pageNum: 1,
-    pageSize: 999
+    pageSize: 999,
+    keyword:keyword.value
   })
     .then((res) => {
       if (res.code == 200) {
-        assignedUserTable.value = res.data || []
+        assignedUserTable.value = res.data || [];
       } else {
         ElMessage.error(res.msg || "获取列表失败");
         assignedUserTable.value = [];
@@ -238,16 +237,20 @@ const getAssignedUserList = (params) => {
 };
 
 // 点击新增按钮
+const handleAdd = () => {
+  dialogVisible.value = true;
+  handleList()
+}
+//查询新增成员弹框中的数据
 const handleList = () => {
-  // const { id, medinsId } = params;
-  dialogVisible.value = true
+  console.log(11,search.deptId,search.keyword,search.medicalCategory);
   const params = {
     pageNum: 1,
     pageSize: 999,
-    roleId:props.params.id,
-    deptId: search.deptId,
-    keyWord: search.keyWord,
-    medicalCategory:search.medicalCategory
+    roleId: props.params.id,
+    deptId: search.value.deptId,
+    keyword: search.value.keyword,
+    medicalCategory: search.value.medicalCategory
   };
   getListByRoleId(params)
     .then((res) => {
@@ -263,6 +266,7 @@ const handleList = () => {
       assignedUserTable.value = [];
     });
 };
+
 
 // 新增成员弹框确定（保存）
 const handleSave = async () => {
