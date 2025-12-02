@@ -9,11 +9,11 @@
         <template #configId="{ row }">
           <template v-if="row.__editing">
             <el-select v-model="row.configId" class="w-[160px]" placeholder="请选择">
-              <el-option v-for="opt in timeoutTypeOptions" :key="opt.id" :label="opt.tname" :value="opt.id" />
+              <el-option v-for="opt in fixedDicts.ItemTatTypeTimeEnum" :key="opt.id" :label="opt.name" :value="opt.id" />
             </el-select>
           </template>
           <template v-else>
-            {{ timeoutTypeOptions.find((o) => o.id === row.configId)?.tname || "-" }}
+            {{ fixedDicts.ItemTatTypeTimeEnum.find((o) => o.id === row.configId)?.name || "" }}
           </template>
         </template>
 
@@ -29,22 +29,22 @@
         <template #timeoutUnit="{ row }">
           <template v-if="row.__editing">
             <el-select v-model="row.timeoutUnit" class="w-[120px]">
-              <el-option v-for="opt in unitOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+              <el-option v-for="opt in fixedDicts.timeoutUnit" :key="opt.id" :label="opt.name" :value="opt.id" />
             </el-select>
           </template>
           <template v-else>
-            {{ unitOptions.find((o) => o.value === row.timeoutUnit)?.label || "" }}
+            {{ fixedDicts.timeoutUnit.find((o) => o.id === row.timeoutUnit)?.name || "" }}
           </template>
         </template>
 
         <template #sampleType="{ row }">
           <template v-if="row.__editing">
             <el-select v-model="row.sampleType" class="w-[140px]">
-              <el-option v-for="opt in sampleTypeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+              <el-option v-for="opt in dicts.sample_type" :key="opt.id" :label="opt.name" :value="opt.id" />
             </el-select>
           </template>
           <template v-else>
-            {{ sampleTypeOptions.find((o) => o.value === row.sampleType)?.label || "" }}
+            {{ dicts.sample_type.find((o) => o.id === row.sampleType)?.name || "" }}
           </template>
         </template>
 
@@ -81,24 +81,17 @@ import ShowTable from "@/components/showTable/index.vue";
 import DialogConfigTAT from "./Dialog_config_TAT.vue";
 import { Plus } from "@element-plus/icons-vue";
 import { xmsz_tatcsjg_getTableList, xmsz_tatcsjg_save, xmsz_tatcsjg_del, xmsz_tatcsjg_config_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+  "ItemTatTypeTimeEnum", //超时类型
+  "timeoutUnit" //单位
+]);
+const { dicts } = useDicts([
+  "sample_type" //样本类型
+]);
 const props = defineProps({ selectedId: { type: [String, Number], default: null } });
 const tblRef = ref(null);
 const dlgRef = ref(null);
-let editingFlag = ref(false);
-
-const timeoutTypeOptions = ref([]);
-
-const unitOptions = [
-  { label: "小时", value: "h" },
-  { label: "分钟", value: "m" }
-];
-
-const sampleTypeOptions = [
-  { label: "全部", value: "all" },
-  { label: "血清", value: "serum" },
-  { label: "血浆", value: "plasma" },
-  { label: "尿液", value: "urine" }
-];
 
 let autoId = 0;
 
@@ -126,7 +119,16 @@ const addRow = () => {
   // 仅允许一行处于编辑
   const hasEditing = (tblRef.value?.tableData || []).some((r) => r.__editing);
   if (hasEditing) return ElMessage.warning("存在未保存行数据，请先保存");
-  const newRow = { id: `tmp_${++autoId}`, type: "", timeout: null, unit: "h", sampleType: "all", enabled: true, __editing: true, __isNew: true };
+  const newRow = { 
+    id: `tmp_${++autoId}`, 
+    configId: null, 
+    timeoutPeriod: null, 
+    timeoutUnit: null, 
+    sampleType: null, 
+    status: 1, 
+    __editing: true, 
+    __isNew: true 
+  };
   // 插到当前页首行
   tblRef.value.tableData = [newRow, ...(tblRef.value.tableData || [])];
 };
@@ -139,56 +141,77 @@ const cancelEdit = (row) => {
     tblRef.value.tableData = [...list];
     return;
   }
+  // 恢复原始数据
+  if (row.__originalData) {
+    Object.assign(row, row.__originalData);
+    delete row.__originalData;
+  }
   row.__editing = false;
 };
 
 const saveRow = async (row) => {
   if (!row.configId) return ElMessage.warning("请选择超时类型");
+  if (!row.timeoutPeriod) return ElMessage.warning("请输入超时时间");
+  if (!row.timeoutUnit) return ElMessage.warning("请选择单位");
+  if (!row.sampleType) return ElMessage.warning("请选择样本类型");
+  
+  // 过滤掉临时字段
+  const { __editing, __isNew, __originalData, ...saveData } = row;
   const res = await xmsz_tatcsjg_save({
-    ...row,
+    ...saveData,
     itemId: props.selectedId
   });
-  if (res?.code === 0 || res?.code === 200) {
-    ElMessage.success("保存成功");
-    refresh(true);
-  }
+  ElMessage.success("保存成功");
+  refresh(true);
 };
 
 const onDelete = async (row) => {
   try {
     await ElMessageBox.confirm("确认删除该行记录吗？", "提示", { type: "warning" });
+    // 如果是新增未保存的行，直接从列表移除
+    if (row.__isNew) {
+      const list = tblRef.value.tableData || [];
+      const idx = list.findIndex((r) => r.id === row.id);
+      if (idx > -1) list.splice(idx, 1);
+      tblRef.value.tableData = [...list];
+      return;
+    }
+    // 已保存的行，调用删除接口
     const ids = [row.id];
     const res = await xmsz_tatcsjg_del({ ids });
-    if (res?.code === 0 || res?.code === 200) {
-      ElMessage.success("删除成功");
-      refresh();
-    }
+    ElMessage.success("删除成功");
+    refresh();
   } catch (e) {}
 };
 
 const startEdit = (row) => {
   const hasEditing = (tblRef.value?.tableData || []).some((r) => r.__editing);
   if (hasEditing) return ElMessage.warning("存在未保存行数据，请先保存");
+  // 保存原始数据，用于取消时恢复
+  row.__originalData = {
+    configId: row.configId,
+    timeoutPeriod: row.timeoutPeriod,
+    timeoutUnit: row.timeoutUnit,
+    sampleType: row.sampleType,
+    status: row.status
+  };
   row.__editing = true;
 };
 
-const openConfig = () => dlgRef.value?.open({ list: timeoutTypeOptions.value });
+const openConfig = () => dlgRef.value?.open();
 const onConfigSaved = () => {
-  getConfigList();
   refresh();
 };
-const getConfigList = async () => {
-  const res = await xmsz_tatcsjg_config_getTableList({ pageNum: 1, pageSize: 999, itemId: props.selectedId });
-  timeoutTypeOptions.value = res?.data?.records || [];
-};
+
 onMounted(async () => {
-  getConfigList();
+  if (!props.selectedId) return;
+  refresh(true);
 });
 watch(
   () => props.selectedId,
   () => {
-    getConfigList();
-    refresh();
+    if (!props.selectedId) return;
+    refresh(true);
   }
 );
 </script>

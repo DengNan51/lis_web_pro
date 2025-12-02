@@ -15,7 +15,9 @@
         :is-show-selection="true"
         :pagination-is-show="true"
         :get-list-api="groupApi"
-        @handleSelectionChange="rows => (selGroups.value = rows || [])"
+        :highlight-current-row="true"
+        @handleSelectionChange="rows => (selGroups = rows || [])"
+        @handleCurrentChange="onGroupRowClick"
       />
     </div>
 
@@ -29,22 +31,26 @@
         </div>
       </div>
       <ShowTable
+      v-show="currentGroupId"
         ref="deviceTbl"
         :columns="deviceColumns"
         :is-show-selection="true"
         :pagination-is-show="true"
         :get-list-api="deviceApi"
-        @handleSelectionChange="rows => (selDevices.value = rows || [])"
+        @handleSelectionChange="rows => (selDevices = rows || [])"
       />
+      <div v-show="!currentGroupId">
+        <el-empty description="请先选择一个小组" />
+      </div>
     </div>
 
-    <Dialog_add_xzyqfp_xz ref="dlgGroup" @success="refreshGroups(true)" />
-    <Dialog_add_xzyqfp_yq ref="dlgDevice" @success="refreshDevices(true)" />
+    <Dialog_add_xzyqfp_xz ref="dlgGroup" :selected-id="props.selectedId" @success="refreshGroups(true)" />
+    <Dialog_add_xzyqfp_yq ref="dlgDevice" :selected-id="props.selectedId" :group-id="currentGroupId" @success="refreshDevices(true)" />
   </div>
 </template>
 
 <script setup>
-import { ref,watch } from 'vue'
+import { ref,watch,onMounted } from 'vue'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import ShowTable from '@/components/showTable/index.vue'
 import Dialog_add_xzyqfp_xz from './Dialog_add_xzyqfp_xz.vue'
@@ -60,20 +66,22 @@ const deviceTbl = ref(null)
 const dlgGroup = ref(null)
 const dlgDevice = ref(null)
 
-let selGroups = ref([])
-let selDevices = ref([])
+const selGroups = ref([])
+const selDevices = ref([])
+const currentGroupId = ref(null) // 当前选中的小组ID
 
 const groupColumns = [
-  { type: 'index', label: '序号', width: 70 },
   { prop: 'groupName', label: '小组名称', minWidth: 160 },
-  { prop: 'defaultFlag', label: '是否缺省', width: 120 },
+  { prop: 'defaultFlag', label: '是否缺省', width: 120 ,formatter: (row) => row.defaultFlag === 1 ? '是' : '否'},
   { prop: 'defaultValue', label: '缺省值', width: 120 },
+  { prop: 'updateTime', label: '分配时间', width: 120 },
 ]
 
 const deviceColumns = [
-  { type: 'index', label: '序号', width: 70 },
   { prop: 'instrumentName', label: '仪器名称', minWidth: 160 },
   { prop: 'instrumentChannel', label: '通道号', minWidth: 120 },
+  { prop: 'groupName', label: '小组', minWidth: 120 },
+  { prop: 'updateTime', label: '分配时间', minWidth: 120 },
 ]
 
 const groupApi = async (params) => {
@@ -88,8 +96,9 @@ const deviceApi = async (params) => {
   const pageNum = params?.currentPage || 1
   const pageSize = params?.pageSize || 10
   const itemId = props.selectedId
+  const groupId = currentGroupId.value
   const keyword = ''
-  const res = await xmsz_fpyq_getTableList({ pageNum, pageSize, keyword, itemId })
+  const res = await xmsz_fpyq_getTableList({ pageNum, pageSize, keyword, itemId, groupId })
   return res
 }
 
@@ -104,6 +113,12 @@ const cancelGroup = async () => {
     const res = await xmsz_fpxz_del({ ids })
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success('已取消分配')
+      // 如果删除了当前选中的小组，清空选择
+      const deletedGroupIds = selGroups.value.map(r => r.groupId)
+      if (deletedGroupIds.includes(currentGroupId.value)) {
+        currentGroupId.value = null
+        refreshDevices(true)
+      }
       refreshGroups(true)
     }
   } catch (e) {}
@@ -122,12 +137,30 @@ const cancelDevice = async () => {
 }
 
 const openGroupDialog = () => dlgGroup.value?.open({ itemId: props.selectedId })
-const openDeviceDialog = () => dlgDevice.value?.open({ itemId: props.selectedId })
+const openDeviceDialog = () => {
+  if (!currentGroupId.value) {
+    ElMessage.warning('请先点击上方表格选择一个小组')
+    return
+  }
+  dlgDevice.value?.open({ itemId: props.selectedId })
+}
 
-watch(() => props.selectedId, () => {
+// 点击小组行时触发
+const onGroupRowClick = (row) => {
+  currentGroupId.value = row?.groupId
+  refreshDevices(true)
+}
+
+onMounted(() => {
   if (!props.selectedId) return
   refreshGroups()
-  refreshDevices()
+  // 初始不查询设备列表，等待点击小组后再查询
+})
+watch(() => props.selectedId, () => {
+  if (!props.selectedId) return
+  currentGroupId.value = null // 重置选中的小组
+  refreshGroups()
+  // 切换项目时不查询设备列表
 })
 </script>
 

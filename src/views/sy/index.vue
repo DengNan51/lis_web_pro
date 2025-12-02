@@ -1,6 +1,6 @@
 <!-- 首页 -->
 <template>
-  <div class="hisDom_home_out">
+  <div class="hisDom_home_out" v-if="false">
     <div class="flex flex-row">
       <el-radio-group v-model="radio" @change="handleRadioChange">
         <el-radio-button label="今日" value="1" />
@@ -246,9 +246,12 @@
       </div>
     </div>
   </div>
+  <div v-else>
+    首页
+  </div>
 </template>
 
-<script setup>
+<!-- <script setup>
 import { ref, onMounted, onUnmounted, watch, computed } from "vue";
 import * as echarts from "echarts";
 import { useRouter } from "vue-router";
@@ -1206,4 +1209,4 @@ onUnmounted(() => {
     transition: all 0.3s ease;
   }
 }
-</style>
+</style> -->

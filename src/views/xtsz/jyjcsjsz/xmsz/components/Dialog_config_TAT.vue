@@ -1,3 +1,11 @@
+<!--
+ * @Author: yxw 1145917248@qq.com
+ * @Date: 2025-12-01 18:00:12
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2025-12-02 14:59:39
+ * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Dialog_config_TAT.vue
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+-->
 <template>
   <el-dialog v-model="visible" width="1000px" :close-on-click-modal="false" title="超时类型配置">
     <div class="flex gap-4">
@@ -5,24 +13,6 @@
         <ShowTable ref="tblRef" :columns="columns" :get-list-api="getListApi" :is-show-selection="false" :pagination-is-show="false" row-key="value" />
       </div>
       <div class="w-[360px] bg-white p-4 rounded">
-        <!-- <el-form :model="form" label-width="90px">
-          <el-form-item label="类型名称">
-            <el-input v-model="form.label" disabled />
-          </el-form-item>
-          <el-form-item label="开始节点">
-            <el-select v-model="form.startNode" placeholder="请选择">
-              <el-option v-for="opt in nodeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="结束节点">
-            <el-select v-model="form.endNode" placeholder="请选择">
-              <el-option v-for="opt in nodeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
-            </el-select>
-          </el-form-item>
-          <el-form-item label="是否启用">
-            <el-switch v-model="form.enabled" />
-          </el-form-item>
-        </el-form> -->
         <CustomForm ref="formRef" :form-data="form" :form-config="formConfig"></CustomForm>
       </div>
     </div>
@@ -39,6 +29,10 @@ import ShowTable from "@/components/showTable/index.vue";
 import { ElMessage } from "element-plus";
 import { xmsz_tatcsjg_config_getTableList, xmsz_tatcsjg_config_save } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import CustomForm from "@/components/CustomForm/index.vue";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+  "ItemProcessNodeEnum" //超时类型
+]);
 const props = defineProps({ selectedId: { type: [String, Number], default: null } });
 const emits = defineEmits(["save"]);
 
@@ -49,42 +43,33 @@ const columns = [
   { prop: "tname", label: "类型名称", minWidth: 140 },
   { prop: "startType", label: "开始节点", minWidth: 120 },
   { prop: "endType", label: "结束节点", minWidth: 120 },
-  { prop: "status", label: "是否启用", width: 100 }
+  { prop: "status", label: "是否启用", width: 100, formatter: (row) => (row.status == 1 ? "启用" : "停用") }
 ];
-
-const nodeOptions = [
-  { label: "采样时间", value: "collect" },
-  { label: "接收时间", value: "receive" },
-  { label: "核收时间", value: "check" },
-  { label: "上机时间", value: "onmachine" },
-  { label: "审核时间", value: "audit" }
-];
-
 const form = reactive({
   id: "",
   itemId: props.selectedId,
-  tname: "",
-  startNode: "",
+  tname: null,
+  startNode: null,
   endType: null,
   staus: false
 });
 const formConfig = computed(() => [
   { type: "input", label: "类型名称", span: 24, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "select", label: "开始节点", span: 24, prop: "startNode", options: nodeOptions },
-  { type: "select", label: "结束节点", span: 24, prop: "endType", options: nodeOptions },
-  { type: "switch", label: "是否启用", span: 24, prop: "staus" }
+  { type: "select", label: "开始节点", span: 24, prop: "startNode", options: fixedDicts.value.ItemProcessNodeEnum, attrs: { "value-key": "id", "label-key": "name" } },
+  { type: "select", label: "结束节点", span: 24, prop: "endType", options: fixedDicts.value.ItemProcessNodeEnum, attrs: { "value-key": "id", "label-key": "name" } },
+  { type: "switch", label: "是否启用", span: 24, prop: "staus", attrs: { activeValue: 1, inactiveValue: 0 } }
 ]);
 const open = () => {
   visible.value = true;
   form.value = {
-    id: "",
+    id: null,
     itemId: props.selectedId,
-    tname: "",
-    startNode: "",
-    endType: '',
+    tname: null,
+    startNode: null,
+    endType: "",
     staus: true
   };
-  tblRef.value?.getList({ id: props.selectedId }, true);
+  tblRef.value?.getList({ itemId: props.selectedId }, true);
 };
 const getListApi = (data) => {
   return xmsz_tatcsjg_config_getTableList({ itemId: props.selectedId });
@@ -93,7 +78,7 @@ const save = () => {
   //调保存接口
   xmsz_tatcsjg_config_save({ ...form.value, itemId: props.selectedId }).then(() => {
     ElMessage.success("保存成功");
-    tblRef.value?.getList({ id: props.selectedId }, true);
+    tblRef.value?.getList({ itemId: props.selectedId }, true);
     visible.value = false;
     emits("save");
   });

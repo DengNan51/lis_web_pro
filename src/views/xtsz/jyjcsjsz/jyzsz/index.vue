@@ -16,7 +16,7 @@
           </div>
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="jyzssz_getTableList" @handleCurrentChange="onRowClick">
+          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="jyzsz_getTableList" @handleCurrentChange="onRowClick">
             <template #status="{ row }">
               <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">{{ row.status === 1 ? "启用" : "停用" }}</el-tag>
             </template>
@@ -56,7 +56,7 @@ import ShowTable from "@/components/showTable/index.vue";
 import Jbxx from "./components/Jbxx.vue";
 import Xzxm from "./components/Xzxm.vue";
 import Xzdy from "./components/Xzdy.vue";
-import { jyzssz_getTableList, jyzssz_del, jyzssz_changeStatus } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { jyzsz_getTableList, jyzssz_del, jyzssz_changeStatus } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 const compMap = { Jbxx: Jbxx, Xzxm: Xzxm, Xzdy: Xzdy };
 
 const query = reactive({ keyword: "" });
@@ -78,7 +78,7 @@ const columns = [
   { prop: "status", label: "是否启用", width: 110 }
 ];
 
-// 列表由 ShowTable + jyzssz_getTableList 直接驱动
+// 列表由 ShowTable + jyzsz_getTableList 直接驱动
 
 const refreshTable = (reset = false) => {
   tableRef.value?.getList({ keyword: query.keyword }, reset);

@@ -1,68 +1,75 @@
+<!--
+ * @Author: yxw 1145917248@qq.com
+ * @Date: 2025-11-26 18:13:24
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2025-12-02 13:51:14
+ * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Dialog_add_xzyqfp_yq.vue
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+-->
 <template>
-  <el-dialog v-model="visible" width="520px" :close-on-click-modal="false" title="分配仪器">
-    <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px" />
+  <el-dialog v-model="visible" width="520px" :close-on-click-modal="false" title="分配仪器" @close="handleClose">
+    <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
+      <template #instrumentId>
+        <searchSelectVal v-model="form.instrumentId" placeholder="请选择" clearable class="w-[240px]" :httpFn="yqsz_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
+      </template>
+    </CustomForm>
     <template #footer>
       <el-button @click="visible = false">取消</el-button>
       <el-button type="primary" @click="handleSave">保存</el-button>
     </template>
   </el-dialog>
-  </template>
+</template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
-import { ElMessage } from 'element-plus'
-import CustomForm from '@/components/CustomForm/index.vue'
-import { xmsz_fpyq_save } from '@/api/server/xtsz/jyjcsjsz/jyjcsjsz'
-const emits = defineEmits(['success'])
+import { ref, reactive, computed } from "vue";
+import { ElMessage } from "element-plus";
+import CustomForm from "@/components/CustomForm/index.vue";
+import { xmsz_fpyq_save, yqsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+const emits = defineEmits(["success"]);
+const props = defineProps({
+  selectedId: {
+    type: [String, Number],
+    default: null
+  },
+  groupId: {
+    type: [String, Number],
+    default: null
+  }
+});
+const visible = ref(false);
+const formRef = ref(null);
 
-const visible = ref(false)
-const formRef = ref(null)
-
-const deviceOptions = [
-  { label: '罗氏cobas', value: 1 },
-  { label: '迈瑞BS', value: 2 },
-]
-const groupOptions = [
-  { label: '化学发光', value: 1 },
-  { label: '生化', value: 2 },
-  { label: '免疫', value: 3 },
-]
-
-const emptyForm = { id: null, itemId: null, groupId: null, instrumentId: null, instrumentChannel: '' }
-const form = reactive({ ...emptyForm })
+const emptyForm = { id: null, itemId: null, groupId: null, instrumentId: null, instrumentChannel: "" };
+const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
-  { type: 'select', label: '工作小组', span: 24, prop: 'groupId', options: groupOptions, rules: [{ required: true, message: '请选择', trigger: 'change' }] },
-  { type: 'select', label: '选择仪器', span: 24, prop: 'instrumentId', options: deviceOptions, rules: [{ required: true, message: '请选择', trigger: 'change' }] },
-  { type: 'input', label: '仪器通道号', span: 24, prop: 'instrumentChannel', attrs: { placeholder: '请输入' } },
-])
+  { type: "slot", label: "选择仪器", span: 24, prop: "instrumentId", rules: [{ required: true, message: "请选择", trigger: "change" }] },
+  { type: "input", label: "仪器通道号", span: 24, prop: "instrumentChannel", attrs: { placeholder: "请输入" } }
+]);
 
-const open = (payload = {}) => {
-  Object.assign(form, emptyForm)
-  form.itemId = payload?.itemId ?? null
-  form.groupId = payload?.groupId ?? null
-  visible.value = true
-}
+const open = () => {
+  Object.assign(form, emptyForm);
+  visible.value = true;
+};
 
 const handleSave = async () => {
-  await formRef.value?.validate?.()
-  const payload = {
-    id: form.id,
-    itemId: form.itemId,
-    groupId: form.groupId,
-    instrumentId: form.instrumentId,
-    instrumentChannel: form.instrumentChannel,
-  }
-  const res = await xmsz_fpyq_save(payload)
-  if (res?.code === 0 || res?.code === 200) {
-    ElMessage.success('保存成功')
-    visible.value = false
-    emits('success')
-  }
-}
+  await formRef.value?.validate?.();
+  await xmsz_fpyq_save({
+    ...form,
+    itemId: props.selectedId,
+    groupId: props.groupId,
+  });
+  ElMessage.success("保存成功");
+  visible.value = false;
+  emits("success");
+};
 
-defineExpose({ open })
+const handleClose = () => {
+  Object.assign(form, emptyForm);
+  visible.value = false;
+  emits("success");
+};
+defineExpose({ open });
 </script>
 
 <style scoped></style>
-
