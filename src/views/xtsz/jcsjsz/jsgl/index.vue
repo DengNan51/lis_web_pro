@@ -217,7 +217,7 @@ const getRoleList = async () => {
 onMounted(async () => {
   currentRoleId.value = null;
   activeName.value = "jbxx";
-  // getRoleList();
+  getRoleList();
 });
 </script>
 
