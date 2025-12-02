@@ -2,53 +2,57 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-25 09:10:08
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-01 17:24:25
+ * @LastEditTime: 2025-12-02 20:07:14
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\jyzsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
 <template>
-  <div class="h-full w-full flex flex-col">
-    <div class="flex justify-end items-center mb-2">
-      <!-- 保存按钮 -->
-      <el-button type="primary" @click="handleSave">保存</el-button>
-    </div>
-    <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
-      <template #spcialtyId="{ formData }">
-        <searchSelectVal
-          v-model="form.spcialtyId"
-          placeholder="请选择"
-          clearable
-          class="w-[240px]"
-          :httpFn="zylxwh_getTableList"
-          :sendData="{}"
-          label="tname"
-          value="id"
-          listName="records"
-          pageSizeKey="pageSize"
-          pageKey="pageNum"
-          :includeKeyword="true"
-          :defaults="[{ id: form.spcialtyId, tname: form.spcialtyName }]"
-        />
-      </template>
-      <!-- 外送单位 -->
-      <template #deliveryUnit="{ formData }">
-        <searchSelectVal
-          v-model="form.deliveryUnit"
-          placeholder="请选择"
-          clearable
-          class="w-[240px]"
-          :httpFn="getPrganizationPage"
-          :sendData="{ regionalLabCategory: 1 }"
-          label="orgName"
-          value="id"
-          listName="records"
-          pageSizeKey="pageSize"
-          pageKey="pageNum"
-          :includeKeyword="true"
-          :defaults="[{ id: form.deliveryUnit, tname: form.deliveryUnitName }]"
-        />
-      </template>
-    </CustomForm>
+  <div class="h-full w-full flex flex-col overflow-hidden">
+    <el-scrollbar>
+      <div class="flex justify-end items-center mb-2">
+        <!-- 保存按钮 -->
+        <el-button type="primary" @click="handleSave">保存</el-button>
+      </div>
+      <div class="flex-1 min-h-0 overflow-hidden">
+      <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
+        <template #spcialtyId="{ formData }">
+          <searchSelectVal
+            v-model="form.spcialtyId"
+            placeholder="请选择"
+            clearable
+            class="w-[240px]"
+            :httpFn="zylxwh_getTableList"
+            :sendData="{}"
+            label="tname"
+            value="id"
+            listName="records"
+            pageSizeKey="pageSize"
+            pageKey="pageNum"
+            :includeKeyword="true"
+            :defaults="[{ id: form.spcialtyId, tname: form.spcialtyName }]"
+          />
+        </template>
+        <!-- 外送单位 -->
+        <template #deliveryUnit="{ formData }">
+          <searchSelectVal
+            v-model="form.deliveryUnit"
+            placeholder="请选择"
+            clearable
+            class="w-[240px]"
+            :httpFn="getPrganizationPage"
+            :sendData="{ regionalLabCategory: 1 }"
+            label="orgName"
+            value="id"
+            listName="records"
+            pageSizeKey="pageSize"
+            pageKey="pageNum"
+            :includeKeyword="true"
+            :defaults="[{ id: form.deliveryUnit, tname: form.deliveryUnitName }]"
+          />
+        </template>
+      </CustomForm>
+      </div>
+    </el-scrollbar>
   </div>
 </template>
 

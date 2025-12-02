@@ -7,9 +7,7 @@
           <div class="mr-auto flex gap-2 items-center">
             <el-input class="w-[200px]" v-model="query.keyword" placeholder="规则组/规则名称" clearable @change="refreshTable(true)" />
             <span>检验小组</span>
-            <el-select v-model="query.group" placeholder="检验小组" class="w-[200px]" clearable @change="refreshTable(true)">
-              <el-option v-for="m in groupOptions" :key="m.value" :label="m.label" :value="m.value" />
-            </el-select>
+            <searchSelectVal v-model="query.sampleGroup" placeholder="请选择" clearable :httpFn="jyzsz_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
             <el-button plain @click="resetQuery">重置</el-button>
           </div>
@@ -51,7 +49,8 @@ import { ref, reactive, onMounted, defineAsyncComponent } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import {zjshgz_del, zjshgz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { zjshgz_del, zjshgz_getTableList,jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+
 // 右侧组件（延迟加载）
 const Shgz = defineAsyncComponent(() => import("./components/Shgz.vue"));
 const Shgzmx = defineAsyncComponent(() => import("./components/Shgzmx.vue"));
@@ -59,18 +58,13 @@ const Wswsh = defineAsyncComponent(() => import("./components/Wswsh.vue"));
 
 const compMap = { Shgz, Shgzmx, Wswsh };
 
-const query = reactive({ keyword: "", group: "", scope: "all" });
+const query = reactive({ keyword: "", sampleGroup: null });
 const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
 const activeTab = ref("Shgz");
 const rightComp = ref();
 
-const groupOptions = [
-  { label: "化学发光", value: 1 },
-  { label: "免疫", value: 2 },
-  { label: "微生物", value: 3 }
-];
 
 const columns = [
   { prop: "sampleGroupName", label: "检验小组", width: 120 },
@@ -86,19 +80,18 @@ const getListApi = async (params) => {
     pageSize: params?.pageSize || 20,
     offset: ((params?.currentPage || 1) - 1) * (params?.pageSize || 20),
     keyword: params?.keyword || query.keyword || "",
-    sampleGroup: query.group || 0
+    sampleGroup: query.sampleGroup
   });
   return res;
 };
 
 const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword, group: query.group, scope: query.scope }, reset);
+  tableRef.value?.getList({ keyword: query.keyword, sampleGroup: query.sampleGroup }, reset);
 };
 // 重置查询
 const resetQuery = () => {
   query.keyword = "";
-  query.group = "";
-  query.scope = "all";
+  query.sampleGroup = null;
   refreshTable(true);
 };
 

@@ -21,7 +21,7 @@
 
           <template v-else-if="item.type === 'select'">
             <el-select v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)">
-              <el-option v-for="(option, index) in item.options" :key="option?.[getAttrs(formData, item)?.valueKey] ||option.value" :label="option?.[getAttrs(formData, item)?.labelKey] ||option.label" :value="option?.[getAttrs(formData, item)?.valueKey] ||option.value" />
+              <el-option v-for="(option, index) in item.options" :key="option?.[getAttrs(formData, item)?.valueKey] ?? option.value" :label="option?.[getAttrs(formData, item)?.labelKey] ?? option.label" :value="option?.[getAttrs(formData, item)?.valueKey] ?? option.value" />
             </el-select>
           </template>
 

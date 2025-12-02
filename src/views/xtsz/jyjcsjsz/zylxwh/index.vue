@@ -24,7 +24,7 @@
       </div>
 
       <!-- 右侧：表单 -->
-      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] p-3 border-l-[1px] border-l-[#f2f3f5]">
+      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] p-3 pb-[24px] border-l-[1px] border-l-[#f2f3f5]">
         <div class="flex items-center px-1 pb-3">
           <div class="flex-1 text-[#333] text-[14px] font-semibold">专业类型详情</div>
           <div class="flex gap-2">
@@ -32,7 +32,9 @@
           </div>
         </div>
         <template v-if="isAdding || (selectedRow && selectedRow.id)">
-          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
+          <el-scrollbar>
+            <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
+          </el-scrollbar>
         </template>
         <template v-else>
           <el-empty description="请选择左侧记录" />

@@ -1,3 +1,11 @@
+<!--
+ * @Author: yxw 1145917248@qq.com
+ * @Date: 2025-11-26 18:13:24
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2025-12-02 11:26:53
+ * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Zhxm.vue
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+-->
 <template>
   <div class="h-full w-full flex flex-col">
     <div class="flex items-center gap-2 mb-2">
@@ -8,7 +16,7 @@
       <el-input v-model="query.keyword" class="w-[260px]" placeholder="请输入项目名称/编码/简称" clearable @keyup.enter.native="refresh(true)" />
     </div>
     <ShowTable ref="tblRef" :columns="columns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="getListApi" @handleSelectionChange="onSelectionChange" />
-    <Dialog_add_zhxm ref="dialogRef" :selectedId="props.selectedId" @success="refresh(true)" />
+    <Dialog_add_zhxm ref="dialogRef" :selectedId="props.selectedId" :selectedName="props.selectedRow?.tname" @success="refresh(true)" />
   </div>
   
 </template>
@@ -66,7 +74,7 @@ const batchDelete = async () => {
 };
 
 const openAdd = () => {
-  dialogRef.value?.open({ itemId: props.selectedId, itemName: props.selectedRow?.tname });
+  dialogRef.value?.open();
 };
 </script>
 
