@@ -62,7 +62,13 @@ export const wswwh_cancelRelevancySensitive = (data) => {
 export const wswwh_importData = (data) => {
   return http.request("post", "/pubMicrobe/import/excel", {
     data: data
-  });
+  },
+  {
+    headers: {
+        "Content-Type": "multipart/form-data",
+    },
+}
+  );
 };
 
 
@@ -96,7 +102,13 @@ export const ksswh_getTableList = (data) => {
   export const ksswh_importData = (data) => {
     return http.request("post", "/pubAntibiotic/import/excel", {
       data: data
-    });
+    },
+    {
+      headers: {
+          "Content-Type": "multipart/form-data",
+      },
+  }
+    );
   };
     
   //培养基维护----------------

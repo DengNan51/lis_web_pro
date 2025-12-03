@@ -66,6 +66,7 @@
         </template>
       </div>
     </div>
+     <DictImport v-model="showImportDialog" @import="handleDialogImport" modelName="导入"/>
   </div>
   
 </template>
@@ -76,11 +77,15 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
 import ShowTable from '@/components/showTable/index.vue'
 import CustomForm from '@/components/CustomForm/index.vue'
+import DictImport from '@/components/DictImport/index.vue'
 import { wswwh_getTableList, wswwh_save, wswwh_changeStatus, wswwh_del, wswwh_importData } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 import { 
   ymgzwh_getTableList ,//药敏组下拉框
  } from "@/api/server/wsw/wswjcsz/wswjcsz";
-
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { dicts } = useDicts([
+   "bacterial_attr", //菌属
+]);
 // 可由父级传入当前树 id
 const props = defineProps({ typeId: { type: [String, Number], default: '' } })
 const currentTypeId = ref(props.typeId)
@@ -137,15 +142,15 @@ const formConfig = computed(() => [
   { type: 'input', label: '简称', span: 12, prop: 'nameShort' },
   { type: 'input', label: '英文名称', span: 12, prop: 'enName' },
   { type: 'input', label: '快捷码', span: 12, prop: 'quickCode' },
-  { type: 'select', label: '药敏组', span: 12, prop: 'drugSensitiveGroupName', options: drugGroupOptions },
-  { type: 'input', label: '菌属', span: 12, prop: 'bacterialAttr' },
+  { type: 'input', label: '用户编码', span: 12, prop: 'userCode' },
+  { type: 'select', label: '药敏组', span: 12, prop: 'drugSensitiveGroup', options: drugGroupOptions.value,attrs:{ placeholder: "请选择",valueKey:'id',labelKey:'tname' }  },
+  { type: 'select', label: '菌属', span: 12, prop: 'bacterialAttr',options: dicts.value.bacterial_attr,attrs:{ placeholder: "请选择",valueKey:'id',labelKey:'tname' } },
   { type: 'select', label: '革兰染色类型', span: 12, prop: 'gramType', options: gramOptions },
   { type: 'input', label: '仪器码(东)', span: 12, prop: 'instrumentCode' },
   { type: 'input', label: 'Whonet代码', span: 12, prop: 'whonetCode' },
   { type: 'input', label: '标准代码', span: 12, prop: 'standardCode' },
   { type: 'input', label: '厂商代码', span: 12, prop: 'vendorCode' },
   { type: 'input', label: '显示顺序', span: 12, prop: 'tsort' },
-  { type: 'input', label: '用户编码', span: 12, prop: 'userCode' },
   { type: 'input', label: '辅助码1', span: 12, prop: 'assistCodeOne' },
   { type: 'input', label: '辅助码2', span: 12, prop: 'assistCodeTwo' },
   { type: 'input', label: '备注', span: 24, prop: 'remark' },
@@ -294,16 +299,28 @@ const handleEnable = async (enabled) => {
   } catch (e) {}
 }
 
+//点击导入按钮
+const showImportDialog = ref(false)
 const handleImport = async () => {
-  try {
-    const res = await wswwh_importData()
-    if ((res?.code ?? 1) === 200) {
-      ElMessage.success('导入成功')
-      refreshTable(true)
-    }
-  } catch (e) {}
+    showImportDialog.value = true;
 }
-
+//调导入数据接口
+const handleDialogImport =  (file) => {
+  console.log("导入文件:", file);
+    // 创建FormData对象
+    const formData2 = new FormData();
+    formData2.append("file", file);
+    // 调用导入接口
+    wswwh_importData(formData2).then((res) => {
+    if (res.code == 200) {
+      ElMessage.success("导入成功！");
+      showImportDialog.value = false;
+       refreshTable(true)
+    } else {
+      ElMessage.error(res.message || "导入失败");
+    }
+    });
+};
 // 允许父级更新树 id
 watch(
   () => props.typeId,

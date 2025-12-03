@@ -39,9 +39,7 @@
                     <el-input v-model="form.cultureResultTime" placeholder="请输入" class="input-with-select">
                       <template #append>
                         <el-select v-model="form.cultureResultUnit" placeholder="Select" style="width: 115px">
-                          <el-option label="Restaurant" value="1" />
-                          <el-option label="Order No." value="2" />
-                          <el-option label="Tel" value="3" />
+                          <el-option v-for="(item,index) in fixedDicts.TimeUnitEnum" :key="index" :label="item.name" :value="item.id" />
                         </el-select>
                       </template>
                     </el-input>
@@ -65,7 +63,10 @@ import { Plus } from "@element-plus/icons-vue";
 import { pyjwh_getTableList, pyjwh_save, pyjwh_changeStatus, pyjwh_del } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+   "TimeUnitEnum", //时间单位
+]);
 // 父级可传入树 id
 const props = defineProps({ typeId: { type: [String, Number], default: "" } });
 const currentTypeId = ref(props.typeId);
@@ -124,18 +125,9 @@ const formConfig = computed(() => [
   { type: "select", label: "培养种类", span: 12, prop: "cultureType", options: cultureTypeOptions },
   { type: "input", label: "培养条件", span: 12, prop: "cultureCondition" }, //之前是下拉框，谢鑫喊改成输入框
   { type: "slot", label: "培养结果时间", prop: "time", span: 12 },
-
-  {
-    type: "input",
-    label: "结果提示时间",
-    span: 12,
-    prop: "cultureResultTime"
-  },
-  { type: "select", label: "结果时间单位", span: 12, prop: "cultureResultUnit", options: cultureResultUnitOptions },
-
   { type: "input", label: "显示顺序", span: 12, prop: "tsort" },
+  { type: "switch", label: "启用", span: 12, prop: "status" },
   { type: "input", label: "备注", span: 24, prop: "remark" },
-  { type: "switch", label: "启用", span: 12, prop: "status" }
 ]);
 
 // 表格列
