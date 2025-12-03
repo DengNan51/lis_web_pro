@@ -6,12 +6,6 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="mr-auto flex gap-2 items-center">
             <el-input class="w-[200px]" v-model="query.keyword" placeholder="药敏组名称/简称/编码" clearable @change="refreshTable(true)" />
-            <span>药敏组</span>
-            <el-select v-model="query.drugGroup" placeholder="全部/启用/停用" class="w-[200px]" clearable @change="refreshTable(true)">
-              <el-option label="全部" value="all" />
-              <el-option label="启用" value="enabled" />
-              <el-option label="停用" value="disabled" />
-            </el-select>
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
             <el-button plain @click="resetQuery">重置</el-button>
           </div>
@@ -53,18 +47,18 @@
 </template>
 
 <script setup>
-import { ref, reactive, defineAsyncComponent,onMounted } from "vue";
+import { ref, reactive, defineAsyncComponent, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { Plus } from "@element-plus/icons-vue";
-import {ymgzwh_del, ymgzwh_changeStatus, ymgzwh_getTableList } from "@/api/server/wsw/wswjcsz/wswjcsz";
+import { ymgzwh_del, ymgzwh_changeStatus, ymgzwh_getTableList } from "@/api/server/wsw/wswjcsz/wswjcsz";
 // 右侧组件
 const compMap = {
   Jbxx: defineAsyncComponent(() => import("./components/Jbxx.vue")),
   Ckfw: defineAsyncComponent(() => import("./components/Ckfw.vue"))
 };
 
-const query = reactive({ keyword: "", drugGroup: "all" });
+const query = reactive({ keyword: "" });
 const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
@@ -86,16 +80,15 @@ const getListApi = async (params) => {
     offset: params?.pageNum || 20,
     keyword: params?.keyword || query.keyword || ""
   });
-  return res
+  return res;
 };
 
 const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword, drugGroup: query.drugGroup }, reset);
+  tableRef.value?.getList({ keyword: query.keyword }, reset);
 };
 
 const resetQuery = () => {
   query.keyword = "";
-  query.drugGroup = "all";
   refreshTable(true);
 };
 
