@@ -72,16 +72,15 @@ const rightKeyword = ref("");
 // 列配置
 const leftColumns = [
   { prop: "tname", label: "微生物名称", minWidth: 160 },
-  { prop: "bacterialAttrName", label: "菌属", width: 120 },
-  { prop: "gramType", label: "革兰氏", width: 100 },
-  { prop: "instrumentCode", label: "编码", width: 100 }
+  { prop: "nameShort", label: "简称", width: 120 },
+  { prop: "code", label: "编码", width: 100 },
 ];
 
 const rightColumns = [
+  { prop: "drugSensitiveGroupName", label: "药敏组名称", minWidth: 160 },
   { prop: "tname", label: "微生物名称", minWidth: 160 },
-  { prop: "bacterialAttrName", label: "菌属", width: 120 },
-  { prop: "gramType", label: "革兰氏", width: 100 },
-  { prop: "instrumentCode", label: "编码", width: 100 }
+  { prop: "nameShort", label: "简称", width: 120 },
+  { prop: "code", label: "编码", width: 100 }
 ];
 
 // 表接口
@@ -166,6 +165,7 @@ const onClose = () => {
   visible.value = false;
   leftSel.value = [];
   rightSel.value = [];
+  emits("save");
 };
 
 defineExpose({ openDialog });

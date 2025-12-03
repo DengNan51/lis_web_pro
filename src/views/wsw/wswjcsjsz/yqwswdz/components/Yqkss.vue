@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-21 13:49:05
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-28 14:45:19
+ * @LastEditTime: 2025-12-03 15:18:18
  * @FilePath: \lis_web\src\views\wsw\wswjcsjsz\yqwswdz\components\Yqkss.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -18,13 +18,13 @@
     </div>
     <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
       <ShowTable ref="tableRef" class="h-full" :columns="columns" :get-list-api="getList" :pagination-is-show="true" :is-show-selection="true" @handleSelectionChange="onSelectionChange">
-        <template #expType="{ row }">
-          <el-select v-model="row.expType" size="small" class="w-full" placeholder="请选择">
-            <el-option v-for="s in selectOptions.sylxOptions" :key="s.id" :label="s.name" :value="s.id" />
+        <template #drugSensitiveType="{ row }">
+          <el-select v-model="row.drugSensitiveType" size="small" class="w-full" placeholder="请选择">
+            <el-option v-for="s in fixedDicts.ExperimentalTypeEnum" :key="s.id" :label="s.name" :value="s.id" />
           </el-select>
         </template>
         <template #tsort="{ row }"><el-input v-model="row.tsort" size="small" /></template>
-        <template #instrumentCode="{ row }"><el-input v-model="row.instrumentCode" size="small" /></template>
+        <template #instrumentCodes="{ row }"><el-input v-model="row.instrumentCodes" size="small" /></template>
       </ShowTable>
     </div>
     <Dialog_glkss ref="dialogRef" :selectedId="props.selectedId" :selectedName="props.leftTableItem.tname" @success="refresh(true)" />
@@ -32,12 +32,15 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from "vue";
+import { reactive, ref, watch,onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_glkss from "./Dialog_glkss.vue";
 import { yqwswdz_yqkss_getTableList, yqwswdz_yqkss_del_gl, yqwswdz_yqkss_update } from "@/api/server/wsw/wswjcsz/wswjcsz";
-
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+  "ExperimentalTypeEnum" //试验类型
+]);
 const props = defineProps({
   leftTableItem: { type: Object, default: () => ({}) },
   selectedId: { type: [String, Number], default: "" }
@@ -50,17 +53,10 @@ const columns = [
   { prop: "enName", label: "英文名称", minWidth: 160 },
   { prop: "nameShort", label: "简称", minWidth: 100 },
   { prop: "tsort", label: "显示顺序", width: 120 },
-  { prop: "expType", label: "药敏实验类型", width: 120 },
-  { prop: "instrumentCode", label: "对照码", width: 140 }
+  { prop: "drugSensitiveType", label: "药敏实验类型", width: 120 },
+  { prop: "instrumentCodes", label: "对照码", width: 140 }
 ];
-const selectOptions = reactive({
-  sylxOptions: [
-    { id: 1, name: "MIC" },
-    { id: 2, name: "K-B" },
-    { id: 3, name: "ETest" },
-    { id: 4, name: "稀释法" }
-  ] //实验类型
-});
+
 const tableRef = ref();
 const selectedRows = ref([]);
 
@@ -69,9 +65,8 @@ const getList = async (params) => {
     return { code: 0, data: { records: [], total: 0 } };
   }
   const res = await yqwswdz_yqkss_getTableList({
-    pageNum: params?.currentPage || 1,
+    pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
-    offset: ((params?.currentPage || 1) - 1) * (params?.pageSize || 20),
     keyword: params?.keyword || query.keyword || "",
     id: props.selectedId
   });
@@ -107,15 +102,7 @@ const onSave = async () => {
       ElMessage.warning("没有数据可保存");
       return;
     }
-    const payload = tableData.map((item) => ({
-      id: item.id || 0,
-      antibioticId: item.antibioticId,
-      instrumentId: props.selectedId,
-      expType: item.expType,
-      tsort: item.tsort,
-      instrumentCode: item.instrumentCode
-    }));
-    await yqwswdz_yqkss_update(payload);
+    await yqwswdz_yqkss_update(tableData);
     ElMessage.success("保存成功");
     refresh(true);
   } catch (e) {
@@ -132,6 +119,9 @@ watch(
   },
   { immediate: true }
 );
+onMounted(() => {
+  refresh(true);
+});
 </script>
 
 <style scoped></style>
