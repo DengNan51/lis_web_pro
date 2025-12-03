@@ -20,15 +20,15 @@
         <el-input v-model="refQuery.keyword" placeholder="请输入你需要搜索微生物、抗生素" clearable @change="refreshRef(true)" class="w-[250px]" />
         <!-- 是否指定微生物 -->
         <el-select v-model="refQuery.isSpecifyMicrobe" class="w-[120px]" placeholder="请选择" @change="refreshRef(true)" :empty-values="[null, undefined]" :value-on-clear="null">
-          <el-option v-for="s in selectOptions.isSpecifyMicrobeOptions" :key="s.id" :label="s.name" :value="s.id" />
+          <el-option v-for="s in selectOptions.isSpecifyMicrobeOptions" :key="s.value" :label="s.name" :value="s.value" />
         </el-select>
         <!-- 试验类型 -->
         <el-select v-model="refQuery.experimentalType" class="w-[120px]" placeholder="请选择" @change="refreshRef(true)">
-          <el-option v-for="s in fixedDicts.ExperimentalTypeEnum" :key="s.id" :label="s.name" :value="s.id" />
+          <el-option v-for="s in fixedDicts.ExperimentalTypeEnum" :key="s.value" :label="s.name" :value="s.value" />
         </el-select>
         <!-- 样本类型 -->
         <el-select v-model="refQuery.sampleType" class="w-[140px]" placeholder="请选择" clearable @change="refreshRef(true)" :empty-values="[null, undefined]" :value-on-clear="null">
-          <el-option v-for="s in dicts.sample_type" :key="s.id" :label="s.name" :value="s.id" />
+          <el-option v-for="s in dicts.sample_type" :key="s.value" :label="s.name" :value="s.value" />
         </el-select>
         <!-- 查询按钮 -->
         <el-button type="primary" @click="refreshRef(true)">查询</el-button>
@@ -64,25 +64,25 @@
         <!-- 样本类型 -->
         <template #sampleType="{ row }">
           <el-select v-model="row.sampleType" class="w-full" size="small" clearable>
-            <el-option v-for="s in dicts.sample_type" :key="s.id" :label="s.name" :value="s.id" />
+            <el-option v-for="s in dicts.sample_type" :key="s.value" :label="s.name" :value="s.value" />
           </el-select>
         </template>
         <!-- 敏感结果级别 -->
         <template #sensitiveResultLevel="{ row }">
           <el-select v-model="row.sensitiveResultLevel" class="w-full" size="small" clearable>
-            <el-option v-for="s in fixedDicts.WarningLevelEnum" :key="s.id" :label="s.name" :value="s.id" />
+            <el-option v-for="s in fixedDicts.WarningLevelEnum" :key="s.value" :label="s.name" :value="s.value" />
           </el-select>
         </template>
         <!-- 抗生素耐药结果级别 -->
         <template #resistantResultLevel="{ row }">
           <el-select v-model="row.resistantResultLevel" class="w-full" size="small" clearable>
-            <el-option v-for="s in fixedDicts.WarningLevelEnum" :key="s.id" :label="s.name" :value="s.id" />
+            <el-option v-for="s in fixedDicts.WarningLevelEnum" :key="s.value" :label="s.name" :value="s.value" />
           </el-select>
         </template>
         <!-- 中间结果级别 -->
         <template #intermeResultLevel="{ row }">
           <el-select v-model="row.intermeResultLevel" class="w-full" size="small" clearable>
-            <el-option v-for="s in fixedDicts.WarningLevelEnum" :key="s.id" :label="s.name" :value="s.id" />
+            <el-option v-for="s in fixedDicts.WarningLevelEnum" :key="s.value" :label="s.name" :value="s.value" />
           </el-select>
         </template>
 
@@ -191,10 +191,10 @@ const microbeColumns = [
 ];
 const selectOptions = reactive({
   isSpecifyMicrobeOptions: [
-    { id: "", name: "全部" },
-    { id: 0, name: "未指定微生物" },
-    { id: 1, name: "已指定微生物" },
-    { id: 2, name: "当前选中微生物" }
+    { value: "", name: "全部" },
+    { value: 0, name: "未指定微生物" },
+    { value: 1, name: "已指定微生物" },
+    { value: 2, name: "当前选中微生物" }
   ]
 });
 const microbesDB = ref([]);

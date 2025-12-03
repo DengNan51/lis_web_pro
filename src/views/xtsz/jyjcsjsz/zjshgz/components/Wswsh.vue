@@ -24,7 +24,7 @@
               <div class="flex items-center gap-3">
                 <el-checkbox v-model="form.micrWarnFlag" :true-value="1" :false-value="0">警示级别</el-checkbox>
                 <el-select v-model="form.micrWarnLevel" class="w-[180px]" :disabled="!form.micrWarnFlag">
-                  <el-option v-for="o in fixedDicts.AuditRuleWarningLevelEnum" :key="o.id" :label="o.name" :value="o.id" />
+                  <el-option v-for="o in fixedDicts.AuditRuleWarningLevelEnum" :key="o.value" :label="o.name" :value="o.value" />
                 </el-select>
               </div>
             </div>

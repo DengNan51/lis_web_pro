@@ -112,7 +112,7 @@ const formConfig = computed(() => [
   { type: 'input', label: '状态名称', span: 12, prop: 'tname', rules: [{ required: true, message: '请输入', trigger: 'blur' }] },
   { type: 'input', label: '状态编码', span: 12, prop: 'code' },
   { type: 'input', label: '简称', span: 12, prop: 'nameShort' },
-  { type: 'select', label: '字典类型', span: 12, prop: 'dictType', options: dicts.value.result_status ,attrs: { placeholder: "请选择",valueKey:'id',labelKey:'name' },},
+  { type: 'select', label: '字典类型', span: 12, prop: 'dictType', options: dicts.value.result_status ,attrs: { placeholder: "请选择",valueKey: "value",labelKey:'name' },},
   { type: 'slot', label: '颜色', span: 12, prop: 'color' },
   { type: 'input', label: '用户编码', span: 12, prop: 'userCode' },
   { type: 'input', label: '备注', span: 24, prop: 'remark' },

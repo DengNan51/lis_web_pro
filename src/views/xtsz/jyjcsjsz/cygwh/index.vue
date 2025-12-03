@@ -98,7 +98,7 @@ const formConfig = computed(() => [
   { type: "input", label: "简码", span: 12, prop: "shortCode", attrs: { placeholder: "自动生成", disabled: true } },
   { type: "input", label: "单位", span: 12, prop: "unit", rules: [{ required: true, message: "请选择", trigger: "change" }], attrs: { placeholder: "请输入内容" } },
   { type: "input", label: "说明", span: 12, prop: "remark", attrs: { placeholder: "请输入内容" } },
-  { type: "select", label: "试管类型", span: 12, prop: "tubeType", labelKey: "name", valueKey: "id", attrs: { placeholder: "请选择", labelKey: "name", valueKey: "id" }, rules: [{ required: true, message: "请选择", trigger: "change" }], options: fixedDicts.value.TubeTypeEnum },
+  { type: "select", label: "试管类型", span: 12, prop: "tubeType", labelKey: "name", valueKey: "value", attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" }, rules: [{ required: true, message: "请选择", trigger: "change" }], options: fixedDicts.value.TubeTypeEnum },
   { type: "input", label: "采样量", span: 12, prop: "sampeVolume", rules: [{ required: false, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
   { type: "input", label: "最小采样量", span: 12, prop: "minSampeVolume", rules: [{ required: false, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
   { type: "input", label: "序号", span: 12, prop: "tsort", attrs: { placeholder: "请输入内容", type: "number" } },

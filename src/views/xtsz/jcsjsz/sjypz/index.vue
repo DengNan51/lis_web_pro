@@ -105,7 +105,7 @@ const formConfig = computed(() => {
       prop: "connectType",
       label: "连接方式",
       span: 12,
-      attrs: { placeholder: "请选择连接方式",valueKey:'id',labelKey:'name' },
+      attrs: { placeholder: "请选择连接方式",valueKey: "value",labelKey:'name' },
       options: fixedDicts.value.DateSourceConnectTypeEnum
     }
   ];
@@ -144,7 +144,7 @@ const formConfig = computed(() => {
         prop: "dataBaseType",
         label: "数据库类型",
         span: 12,
-        attrs: { placeholder: "请选择",valueKey:'id',labelKey:'name' },
+        attrs: { placeholder: "请选择",valueKey: "value",labelKey:'name' },
         options: fixedDicts.value.DataBaseTypeEnum
       },
       {
@@ -152,7 +152,7 @@ const formConfig = computed(() => {
         prop: "driverClass",
         label: "数据库驱动",
         span: 12,
-        attrs: { placeholder: "请选择驱动",valueKey:'id',labelKey:'name' },
+        attrs: { placeholder: "请选择驱动",valueKey: "value",labelKey:'name' },
         options: fixedDicts.value.DataBaseDriverEnum
       },
       {

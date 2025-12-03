@@ -34,12 +34,12 @@
             </template>
             <template #positiveType="{ row }">
               <el-select v-model="row.positiveType" size="small" style="width: 100%" :empty-values="[null, undefined]" :value-on-clear="null">
-                <el-option v-for="item in selectOptions.yxyxOptions" :key="item.id" :label="item.name" :value="item.id" />
+                <el-option v-for="item in fixedDicts.MicrobeProcessPositiveEnum" :key="item.value" :label="item.name" :value="item.value" />
               </el-select>
             </template>
             <template #specificItem="{ row }">
               <el-select v-model="row.specificItem" size="small" style="width: 100%" :empty-values="[null, undefined]" :value-on-clear="null">
-                <el-option v-for="item in selectOptions.specItemOptions" :key="item.id" :label="item.name" :value="item.id" />
+                <el-option v-for="item in selectOptions.specItemOptions" :key="item.value" :label="item.name" :value="item.value" />
               </el-select>
             </template>
             <template #specificSampleType="{ row }">
@@ -58,13 +58,14 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch, nextTick ,onMounted} from "vue";
+import { reactive, ref, watch, nextTick, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { wswjygc_getDefaultList, wswjygc_getDefaultList_item, wswjygc_updateDefault_item, wswjygc_delDefault_item } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { fixedDicts } = useFixedDicts([
-  "AuditRuleWarningLevelEnum" //采样管-试管类型
+  "MicrobeProcessWarningLevelEnum", //警示级别枚举
+  "MicrobeProcessPositiveEnum", //报阳类型枚举
 ]);
 const { dicts } = useDicts([
   "sample_type" //样本类型字典类型
@@ -75,34 +76,11 @@ const props = defineProps({
 });
 const emit = defineEmits(["save"]);
 const selectOptions = reactive({
-  // jgjbOptions: [
-  //   { id: "", name: "正常" },
-  //   { id: "1", name: "警示" },
-  //   { id: "2", name: "警告" },
-  //   { id: "3", name: "严重警告" },
-  //   { id: "4", name: "危及" }
-  // ], //级别
-  yxyxOptions: [
-    { id: "", name: "全部报阳类型" },
-    { id: "0", name: "阴性" },
-    { id: "1", name: "阳性" }
-  ], //报阳类型
-  // yblxOptions: [
-  //   { id: "", name: "全部样本类型" },
-  //   { id: "0", name: "未指定" },
-  //   { id: "1", name: "已指定" },
-  //   { id: "2", name: "血清" },
-  //   { id: "3", name: "全血" },
-  //   { id: "4", name: "尿液" },
-  //   { id: "5", name: "胸水" },
-  //   { id: "6", name: "腹水" },
-  //   { id: "7", name: "脑脊液" }
-  // ], //样本类型
   specItemOptions: [
-    { id: "", name: "全部" },
-    { id: 0, name: "未指定微生物" },
-    { id: 1, name: "已指定微生物" },
-    { id: 2, name: "当前选中微生物" }
+    { value: "", name: "全部" },
+    { value: "0", name: "未指定微生物" },
+    { value: "1", name: "已指定微生物" },
+    { value: "2", name: "当前选中微生物" }
   ], //特定项目
   specSampleTypeOptions: []
 });
@@ -132,7 +110,7 @@ const selectedRightRows = ref([]);
 // 左侧数据加载（获取默认项，commonFlag=1）
 const getLeftList = async (params) => {
   if (!props.selectedId) {
-    return { code: 0, data: { records: [], total: 0 } }
+    return { code: 0, data: { records: [], total: 0 } };
   }
   const res = await wswjygc_getDefaultList({
     pageNum: params?.pageNum || params?.currentPage || 1,
@@ -140,42 +118,42 @@ const getLeftList = async (params) => {
     keyword: params?.keyword || leftQuery.keyword || "",
     id: props.selectedId,
     commonFlag: 1
-  })
-  return res
-}
+  });
+  return res;
+};
 
 // 右侧数据加载（获取常用项详情）
 const getRightList = async (params) => {
   if (!selectedLeftRow.value || !selectedLeftRow.value.id) {
-    return { code: 0, data: { records: [], total: 0 } }
+    return { code: 0, data: { records: [], total: 0 } };
   }
   const res = await wswjygc_getDefaultList_item({
     pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 9999,
     keyword: params?.keyword || "",
     id: selectedLeftRow.value.id
-  })
-  return res
-}
+  });
+  return res;
+};
 
 // 左侧行点击事件
 const onLeftRowClick = (row) => {
-  selectedLeftRow.value = row
-  selectedRightRows.value = []
+  selectedLeftRow.value = row;
+  selectedRightRows.value = [];
   nextTick(() => {
-    rightRef.value?.getList({}, true)
-  })
-}
+    rightRef.value?.getList({}, true);
+  });
+};
 
 // 右侧勾选事件
 const onRightSelection = (rows) => {
-  selectedRightRows.value = rows || []
-}
+  selectedRightRows.value = rows || [];
+};
 
 // 刷新左侧
 const refreshLeft = (reset = false) => {
-  leftRef.value?.getList({ keyword: leftQuery.keyword }, reset)
-}
+  leftRef.value?.getList({ keyword: leftQuery.keyword }, reset);
+};
 
 // 新增右侧行（本地新增，保存时一起提交）
 const addRightRow = () => {
@@ -264,19 +242,19 @@ watch(
   () => props.selectedId,
   (v) => {
     if (v) {
-      leftQuery.keyword = ""
-      selectedLeftRow.value = null
-      selectedRightRows.value = []
-      refreshLeft(true)
+      leftQuery.keyword = "";
+      selectedLeftRow.value = null;
+      selectedRightRows.value = [];
+      refreshLeft(true);
     }
   }
-)
+);
 
 onMounted(() => {
   if (props.selectedId) {
-    refreshLeft(true)
+    refreshLeft(true);
   }
-})
+});
 </script>
 
 <style scoped></style>

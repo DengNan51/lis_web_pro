@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-17 14:28:40
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-01 16:30:10
+ * @LastEditTime: 2025-12-03 16:46:55
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\cyzwh\components\Jcxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -88,7 +88,7 @@ const formRef = ref();
 
 const formConfig = computed(() => [
   { type: "input", label: "采样组名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入名称" } },
-  { type: "select", label: "样本类型", span: 12, prop: "sampleType", rules: [{ required: true, message: "请选择", trigger: "change" }], options: dicts.value.sample_type ,attrs:{valueKey:"id",labelKey:"name"}},
+  { type: "select", label: "样本类型", span: 12, prop: "sampleType", rules: [{ required: true, message: "请选择", trigger: "change" }], options: dicts.value.sample_type ,attrs:{valueKey: "value",labelKey:"name"}},
   { type: "input", label: "简称", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
 
   { type: "slot", label: "采样管", span: 12, prop: "sampleId", rules: [{ required: true, message: "请选择", trigger: "change" }] },
