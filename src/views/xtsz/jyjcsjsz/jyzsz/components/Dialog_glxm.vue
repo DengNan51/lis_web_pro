@@ -104,8 +104,10 @@ const onRightSelection = (rows) => (rightSel.value = rows || []);
 const moveToLeft = async () => {
   if (!rightSel.value.length) return;
   const itemIds = rightSel.value.map(r => r.id)
-  const payload = [{ groupId: props.groupId, itemIds }]
-  const res = await jyzgl_save(payload)
+  const res = await jyzgl_save({
+    itemIds,
+    groupId: props.groupId
+  })
   if (res?.code === 0 || res?.code === 200) {
     ElMessage.success('加入成功')
     rightSel.value = []
