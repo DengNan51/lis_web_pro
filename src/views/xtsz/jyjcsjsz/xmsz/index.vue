@@ -26,7 +26,7 @@
             />
             <span class="whitespace-nowrap">项目</span>
             <el-select v-model="query.itemType" placeholder="全部" class="w-[180px]" clearable @change="refreshTable(true)">
-              <el-option v-for="(item,index) in fixedDicts.ItemQueryTypeEnum" :key="index" :label="item.name" :value="item.id" />
+              <el-option v-for="(item,index) in fixedDicts.ItemQueryTypeEnum" :key="index" :label="item.name" :value="item.value" />
             </el-select>
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
             <!-- 重置 -->

@@ -7,7 +7,7 @@
           <div class="flex items-center mr-3">
             <span>所属科室</span>
             <el-select v-model="defineData.deptId" placeholder="请选择所属科室 " class="w-[200px] ml-2" @change="getUserList">
-              <el-option v-for="(item,index) in dicts.dept" :key="index" :label="item.name" :value="item.id" />
+              <el-option v-for="(item,index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
             </el-select>
           </div>
           <el-button type="primary" @click="getUserList">查询</el-button>

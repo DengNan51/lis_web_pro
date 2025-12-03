@@ -20,7 +20,7 @@
       <ShowTable ref="tableRef" class="h-full" :columns="columns" :get-list-api="getList" :pagination-is-show="true" :is-show-selection="true" @handleSelectionChange="onSelectionChange">
         <template #drugSensitiveType="{ row }">
           <el-select v-model="row.drugSensitiveType" size="small" class="w-full" placeholder="请选择">
-            <el-option v-for="s in fixedDicts.ExperimentalTypeEnum" :key="s.id" :label="s.name" :value="s.id" />
+            <el-option v-for="s in fixedDicts.ExperimentalTypeEnum" :key="s.value" :label="s.name" :value="s.value" />
           </el-select>
         </template>
         <template #tsort="{ row }"><el-input v-model="row.tsort" size="small" /></template>

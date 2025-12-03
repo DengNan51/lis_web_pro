@@ -39,7 +39,7 @@
               <span class="w-[30px] mr-2">科室</span>
               <el-select v-model="search.deptId" style="width: 240px" placeholder="请选择科室" clearable @change="handleList" :empty-values="[null, undefined]" :value-on-clear="null">
                 <el-option label="全部" value="" />
-                <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.code" />
+                <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
               </el-select>
             </div>
             <div class="flex flex-row items-center">

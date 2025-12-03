@@ -25,7 +25,7 @@
       <div class="flex-1 h-full border border-[#e5e6eb] rounded-md p-3 min-h-0 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
           <el-select class="w-[220px]" v-model="rightAssignType" :teleported="false" @change="$refs.rightTbl?.getList({}, true)" :empty-values="['', null, undefined]" :value-on-clear="3">
-            <el-option v-for="(opt,index) in fixedDicts.SampleGroupItemTypeEnum" :key="index" :label="opt.name" :value="opt.id" />
+            <el-option v-for="(opt,index) in fixedDicts.SampleGroupItemTypeEnum" :key="index" :label="opt.name" :value="opt.value" />
           </el-select>
           <div class="ml-auto flex items-center gap-2">
             <el-input class="w-[280px]" v-model="rightKeyword" placeholder="项目名称/编码/英文名称" clearable @change="$refs.rightTbl?.getList({}, true)" />

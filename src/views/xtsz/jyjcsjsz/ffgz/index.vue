@@ -94,7 +94,7 @@
               <template #weekSection>
                 <div class="flex items-center flex-wrap gap-4">
                   <el-checkbox-group v-model="form.distributeDays">
-                    <el-checkbox v-for="opt in fixedDicts.DayOfWeekEnum" :key="opt.id" :label="opt.id">{{ opt.name }}</el-checkbox>
+                    <el-checkbox v-for="opt in fixedDicts.DayOfWeekEnum" :key="opt.value" :label="opt.value">{{ opt.name }}</el-checkbox>
                   </el-checkbox-group>
                 </div>
               </template>
@@ -168,17 +168,17 @@ const emptyForm = {
 const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
-  { type: "select", label: "规则类型", span: 12, prop: "type", options: fixedDicts.value.RuleTypeEnum, attrs: { placeholder: "请选择", labelKey: "name", valueKey: "id" } },
+  { type: "select", label: "规则类型", span: 12, prop: "type", options: fixedDicts.value.RuleTypeEnum, attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" } },
   { type: "input", label: "规则名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
   { type: "slot", label: "样本区间号", span: 12, prop: "sampleRange" },
   { type: "input", label: "样本号前缀", span: 12, prop: "prefix", attrs: { placeholder: "请输入内容" } },
   { type: "slot", label: "时间范围", span: 12, prop: "timeRange" },
-  { type: "select", label: "复位周期", span: 12, prop: "cycle", options: fixedDicts.value.ResetCycleEnum, attrs: { labelKey: "name", valueKey: "id" } },
+  { type: "select", label: "复位周期", span: 12, prop: "cycle", options: fixedDicts.value.ResetCycleEnum, attrs: { labelKey: "name", valueKey: "value" } },
   { type: "input-number", label: "下一样本号", span: 12, prop: "nextNo", attrs: { min: 1, step: 1, precision: 0, controlsPosition: "right" } },
-  { type: "select", label: "就诊类型", span: 12, prop: "visitType", options: fixedDicts.value.visitType, attrs: { labelKey: "name", valueKey: "id" } },
-  { type: "select", label: "送检科室", span: 12, prop: "sendDept", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "id" } },
+  { type: "select", label: "就诊类型", span: 12, prop: "visitType", options: fixedDicts.value.visitType, attrs: { labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "送检科室", span: 12, prop: "sendDept", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value" } },
   { type: "slot", label: "采样组", span: 12, prop: "sampleGroupId" },
-  { type: "select", label: "样本类型", span: 12, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "id" } },
+  { type: "select", label: "样本类型", span: 12, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" } },
   { type: "slot", label: "分发小组", span: 12, prop: "distributionGroupId" },
   { type: "input-number", label: "优先次序", span: 12, prop: "tsort", attrs: { min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "switch", label: "急查标识", span: 12, prop: "emerFlag", attrs: { activeValue: 1, inactiveValue: 0 } },

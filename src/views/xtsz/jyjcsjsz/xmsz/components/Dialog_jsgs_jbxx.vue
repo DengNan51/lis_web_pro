@@ -72,7 +72,7 @@ const formConfig = computed(() => [
 
 const leftColumns = [
   { prop: 'code', label: '项目编码', width: 120 },
-  { prop: 'quickCode', label: '快捷码', width: 120,attrs: {valueKey: 'id',labelKey: 'name'}},
+  { prop: 'quickCode', label: '快捷码', width: 120,attrs: {valueKey: "value",labelKey: 'name'}},
   { prop: 'tname', label: '项目名称', minWidth: 160, showOverflowTooltip: true },
 ]
 

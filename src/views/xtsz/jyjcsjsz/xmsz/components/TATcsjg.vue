@@ -9,11 +9,11 @@
         <template #configId="{ row }">
           <template v-if="row.__editing">
             <el-select v-model="row.configId" class="w-[160px]" placeholder="请选择">
-              <el-option v-for="opt in fixedDicts.ItemTatTypeTimeEnum" :key="opt.id" :label="opt.name" :value="opt.id" />
+              <el-option v-for="opt in fixedDicts.ItemTatTypeTimeEnum" :key="opt.value" :label="opt.name" :value="opt.value" />
             </el-select>
           </template>
           <template v-else>
-            {{ fixedDicts.ItemTatTypeTimeEnum.find((o) => o.id === row.configId)?.name || "" }}
+            {{ fixedDicts.ItemTatTypeTimeEnum.find((o) => o.value === row.configId)?.name || "" }}
           </template>
         </template>
 
@@ -29,22 +29,22 @@
         <template #timeoutUnit="{ row }">
           <template v-if="row.__editing">
             <el-select v-model="row.timeoutUnit" class="w-[120px]">
-              <el-option v-for="opt in fixedDicts.timeoutUnit" :key="opt.id" :label="opt.name" :value="opt.id" />
+              <el-option v-for="opt in fixedDicts.timeoutUnit" :key="opt.value" :label="opt.name" :value="opt.value" />
             </el-select>
           </template>
           <template v-else>
-            {{ fixedDicts.timeoutUnit.find((o) => o.id === row.timeoutUnit)?.name || "" }}
+            {{ fixedDicts.timeoutUnit.find((o) => o.value === row.timeoutUnit)?.name || "" }}
           </template>
         </template>
 
         <template #sampleType="{ row }">
           <template v-if="row.__editing">
             <el-select v-model="row.sampleType" class="w-[140px]">
-              <el-option v-for="opt in dicts.sample_type" :key="opt.id" :label="opt.name" :value="opt.id" />
+              <el-option v-for="opt in dicts.sample_type" :key="opt.value" :label="opt.name" :value="opt.value" />
             </el-select>
           </template>
           <template v-else>
-            {{ dicts.sample_type.find((o) => o.id === row.sampleType)?.name || "" }}
+            {{ dicts.sample_type.find((o) => o.value === row.sampleType)?.name || "" }}
           </template>
         </template>
 

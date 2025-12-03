@@ -9,7 +9,7 @@
             <searchSelectVal v-model="searchData.spcialtyId" placeholder="请选择" clearable :httpFn="zylxwh_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
             <span>项目</span>
             <el-select v-model="searchData.itemType" class="w-[140px]" placeholder="请选择" clearable @change="reloadLeft">
-              <el-option v-for="g in fixedDicts.ItemQueryTypeEnum" :key="g.id" :label="g.name" :value="g.id" />
+              <el-option v-for="g in fixedDicts.ItemQueryTypeEnum" :key="g.value" :label="g.name" :value="g.value" />
             </el-select>
             <!-- 查询 -->
             <el-button type="primary" @click="reloadLeft">查询</el-button>

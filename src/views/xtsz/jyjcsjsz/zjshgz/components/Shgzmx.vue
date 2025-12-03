@@ -117,9 +117,9 @@ const AuditRuleCompareTypeEnum =[
 ]
 
 const formConfig = computed(() => [
-  { type: "select", label: "结果类型", span: 8, prop: "resultType", options: fixedDicts.value.AuditRuleResultTypeEnum,attrs:{valueKey:'id',labelKey:'name'} },
+  { type: "select", label: "结果类型", span: 8, prop: "resultType", options: fixedDicts.value.AuditRuleResultTypeEnum,attrs:{valueKey: "value",labelKey:'name'} },
   { type: "slot", label: "单个项目", span: 8, prop: "singleItemId" },
-  { type: "select", label: "对比方式", span: 8, prop: "compareWay", options:AuditRuleCompareTypeEnum,attrs:{valueKey:'id',labelKey:'name'} },
+  { type: "select", label: "对比方式", span: 8, prop: "compareWay", options:AuditRuleCompareTypeEnum,attrs:{valueKey: "value",labelKey:'name'} },
   { type: "input", label: "对比数值", span: 8, prop: "compareValue" },
 
   { type: "input", label: "Della百分比", span: 8, prop: "dellaPercent", attrs: { type: "number" } },

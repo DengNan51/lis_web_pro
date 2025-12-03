@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-18 15:10:58
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-02 20:08:15
+ * @LastEditTime: 2025-12-03 16:43:10
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -113,9 +113,9 @@ const formConfig = computed(() => [
   { type: "input", label: "英文名称", span: 8, prop: "enName" },
   { type: "input", label: "快捷码", span: 8, prop: "quickCode", attrs: { disabled: true, placeholder: "自动生成" } },
   { type: "input", label: "单位", span: 8, prop: "unit", attrs: { placeholder: "请输入" } },
-  { type: "select", label: "结果格式", span: 8, prop: "resultFormat", options: fixedDicts.value.ItemResultFormatEnum, attrs: { labelKey: "name", valueKey: "id", placeholder: "请选择" } },
+  { type: "select", label: "结果格式", span: 8, prop: "resultFormat", options: fixedDicts.value.ItemResultFormatEnum, attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
   { type: "input", label: "精确度", span: 8, prop: "itemPrecision", attrs: { type: "number", min: 0 } },
-  { type: "select", label: "检测方法", span: 8, prop: "testMethod", options: dicts.value.test_method, attrs: { labelKey: "name", valueKey: "id", placeholder: "请选择" } },
+  { type: "select", label: "检测方法", span: 8, prop: "testMethod", options: dicts.value.test_method, attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
   { type: "input", label: "显示序号", span: 8, prop: "tsort", attrs: { type: "number", min: 1 } },
   { type: "slot", label: "专业", span: 8, prop: "specialtyId" },
   { type: "input", label: "价格", span: 8, prop: "price", attrs: { type: "number", min: 0 } },

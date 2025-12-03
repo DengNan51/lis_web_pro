@@ -62,7 +62,7 @@
                 <span>-</span>
                 <el-input-number v-model="form.ageHigh" placeholder="结束年龄" :controls="false" :min="0" style="width: 110px" />
                 <el-select v-model="form.ageUnit" style="width: 95px" placeholder="单位">
-                  <el-option v-for="(item, index) in dicts.age_unit" :key="index" :label="item.name" :value="item.id" />
+                  <el-option v-for="(item, index) in dicts.age_unit" :key="index" :label="item.name" :value="item.value" />
                 </el-select>
               </div>
             </template>
@@ -126,18 +126,18 @@ const formConfig = computed(() => [
   { type: "slot", label: "检验小组", span: 8, prop: "sampleGroup", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "input", label: "规则名称", span: 8, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入规则名称" } },
   { type: "input", label: "规则组", span: 8, prop: "ruleGroup", attrs: { placeholder: "请输入规则组" } },
-  { type: "select", label: "警示级别", span: 8, prop: "warnLevel", options: fixedDicts.value.AuditRuleWarningLevelEnum, attrs: { placeholder: "请选择警示级别", labelKey: "name", valueKey: "id" } },
-  { type: "select", label: "规则内关系", span: 8, prop: "relation", options: fixedDicts.value.AuditRuleRelationEnum, attrs: { placeholder: "请选择规则内关系", labelKey: "name", valueKey: "id" } },
+  { type: "select", label: "警示级别", span: 8, prop: "warnLevel", options: fixedDicts.value.AuditRuleWarningLevelEnum, attrs: { placeholder: "请选择警示级别", labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "规则内关系", span: 8, prop: "relation", options: fixedDicts.value.AuditRuleRelationEnum, attrs: { placeholder: "请选择规则内关系", labelKey: "name", valueKey: "value" } },
   { type: "switch", label: "弹窗提示", span: 4, prop: "tipFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "switch", label: "是否启用", span: 4, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
   // 选择条件
   { type: "slot", label: "", labelWidth: "10px", span: 24, prop: "titleFilter" },
   { type: "slot", label: "仪器", span: 8, prop: "instrumentId" },
-  { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { placeholder: "请选择科室", labelKey: "name", valueKey: "id" } },
-  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { placeholder: "请选择样本类型", labelKey: "name", valueKey: "id" } },
-  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { placeholder: "请选择性别", labelKey: "name", valueKey: "id" } },
+  { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { placeholder: "请选择科室", labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { placeholder: "请选择样本类型", labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { placeholder: "请选择性别", labelKey: "name", valueKey: "value" } },
   { type: "slot", label: "年龄范围", span: 12, prop: "ageRange" },
-  { type: "select", label: "临床诊断", span: 8, prop: "diagnos", options: dicts.value.icd, attrs: { placeholder: "请选择临床诊断", labelKey: "name", valueKey: "id", multiple: true, collapseTags: true, collapseTagsTooltip: true } },
+  { type: "select", label: "临床诊断", span: 8, prop: "diagnos", options: dicts.value.icd, attrs: { placeholder: "请选择临床诊断", labelKey: "name", valueKey: "value", multiple: true, collapseTags: true, collapseTagsTooltip: true } },
   // 规则明细
   { type: "slot", label: "", labelWidth: "10px", span: 24, prop: "titleDetail" },
   { type: "input", label: "", span: 24, prop: "resultRule", attrs: { type: "textarea", rows: 3, placeholder: "自动生成规则表达式或明细", disabled: true } }

@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-19 17:53:23
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-02 16:26:22
+ * @LastEditTime: 2025-12-03 16:54:30
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\yqsz\components\Dialog_config_yq.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -10,39 +10,39 @@
   <el-dialog v-model="visible" :title="title" width="720px" :close-on-click-modal="false" @close="emit('save')">
     <div class="mb-2 text-[#666]">仪器端口参数</div>
     <el-tabs v-model="activeTab">
-      <el-tab-pane v-for="item in fixedDicts.InstrumentPortTypeEnum" :key="item.id" :label="item.name" :name="item.id"></el-tab-pane>
+      <el-tab-pane v-for="item in fixedDicts.InstrumentPortTypeEnum" :key="item.value" :label="item.name" :name="item.value"></el-tab-pane>
     </el-tabs>
     <el-form :model="formData" label-width="90px" class="w-[520px]" v-if="activeTab == '1'">
       <el-form-item label="端口">
         <el-select v-model="formData.comPort">
-          <el-option v-for="item in fixedDicts.InstrumentComEnum" :key="item.id" :label="item.name" :value="item.id" />
+          <el-option v-for="item in fixedDicts.InstrumentComEnum" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="波特率">
         <el-select v-model="formData.comBaudRate">
-          <el-option v-for="item in fixedDicts.InstrumentComBaudRateEnum" :key="item.id" :label="item.name" :value="item.id" />
+          <el-option v-for="item in fixedDicts.InstrumentComBaudRateEnum" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="数据位">
         <el-select v-model="formData.comDataBit">
-          <el-option v-for="item in fixedDicts.instrumentComDataBitsEnum" :key="item.id" :label="item.name" :value="item.id" />
+          <el-option v-for="item in fixedDicts.instrumentComDataBitsEnum" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="停止位">
         <el-select v-model="formData.comStopBit">
-          <el-option v-for="item in fixedDicts.instrumentComStopBitsEnum" :key="item.id" :label="item.name" :value="item.id" />
+          <el-option v-for="item in fixedDicts.instrumentComStopBitsEnum" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="校验位">
         <el-select v-model="formData.comCheckBit">
-          <el-option v-for="item in fixedDicts.instrumentComParityEnum" :key="item.id" :label="item.name" :value="item.id" />
+          <el-option v-for="item in fixedDicts.instrumentComParityEnum" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
       </el-form-item>
     </el-form>
     <el-form :model="formData" label-width="110px" class="w-[520px]" v-if="activeTab == '2'">
       <el-form-item label="通讯端">
         <el-select v-model="formData.tcpTerminal">
-          <el-option v-for="item in fixedDicts.InstrumentTcpEndpointEnum" :key="item.id" :label="item.name" :value="item.id" />
+          <el-option v-for="item in fixedDicts.InstrumentTcpEndpointEnum" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
       </el-form-item>
       <el-form-item label="仪器地址">
