@@ -1,8 +1,8 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden">
     <div class="flex justify-end items-center mb-2 gap-2">
+      <el-button type="primary" @click="addRule">添加规则</el-button>
       <el-button type="danger" plain :disabled="!selectedRow?.id" @click="handleDelete">删除</el-button>
-      <el-button type="primary" :disabled="!selectedRow?.id" @click="handleSave">保存</el-button>
     </div>
 
     <!-- 表格区域 -->
@@ -12,8 +12,11 @@
 
     <!-- 规则设置表单 -->
     <div class="mt-3 border border-dashed border-[#e5e6eb] rounded-md p-3">
-      <div class="text-[#4e5969] font-medium mb-2">规则设置</div>
-      <template v-if="selectedRow?.id">
+      <div class="text-[#4e5969] font-medium mb-2 flex items-center justify-between">
+        <span>规则设置</span>
+        <el-button type="primary" :disabled="!(selectedRow?.id || isAdding)" @click="handleSave">{{ isAdding ? '新增' : '保存' }}</el-button>
+      </div>
+      <template v-if="selectedRow?.id || isAdding">
         <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="150px">
           <!-- 单个项目 -->
           <template #singleItemId>
@@ -57,7 +60,7 @@
         </CustomForm>
       </template>
       <template v-else>
-        <el-empty description="请选择上方表格记录" />
+        <el-empty description="请点击上方表格记录查看详情，或点击【添加规则】新增" />
       </template>
     </div>
   </div>
@@ -86,6 +89,7 @@ const props = defineProps({
 });
 const tableRef = ref();
 const selectedRow = ref(null);
+const isAdding = ref(false);
 const formRef = ref();
 
 const emptyForm = {
@@ -145,6 +149,7 @@ const getListApi = async (params) => {
 const refreshTable = (reset = false) => tableRef.value?.getList({}, reset);
 
 const onRowClick = (row) => {
+  isAdding.value = false;
   selectedRow.value = row;
   if (row?.id) {
     Object.assign(form, row);
@@ -153,13 +158,25 @@ const onRowClick = (row) => {
   }
 };
 
+const addRule = () => {
+  // 清除表格选中和高亮
+  tableRef.value?.setCurrentRow();
+  selectedRow.value = null;
+  isAdding.value = true;
+  // 清空表单
+  Object.assign(form, emptyForm);
+};
+
 const handleSave = async () => {
-  if (!selectedRow.value?.id) return;
+  if (!selectedRow.value?.id && !isAdding.value) return;
   await formRef.value?.validate?.();
   form.professorId = props.selectedId;
   await zjshgz_mx_save(form);
-  ElMessage.success("保存成功");
-  refreshTable();
+  ElMessage.success(isAdding.value ? "新增成功" : "保存成功");
+  isAdding.value = false;
+  selectedRow.value = null;
+  Object.assign(form, emptyForm);
+  refreshTable(true);
   emits("save");
 };
 
@@ -181,6 +198,7 @@ onMounted(() => {
 watch(() => props.selectedId, (v) => {
   if (v) {
     selectedRow.value = null;
+    isAdding.value = false;
     Object.assign(form, emptyForm);
     refreshTable(true);
   }
