@@ -61,7 +61,7 @@
               placeholder="请选择"
               clearable
               class="w-full"
-              :httpFn="jyzssz_getTableList"
+              :httpFn="jyzsz_getTableList"
               :sendData="{}"
               label="tname"
               value="id"
@@ -96,7 +96,7 @@ import {
   getRolePage, //分页查询角色列表(岗位角色下拉框用)
 } from "@/api/server/xtsz/jcsjsz/jsgl.js";
 import { 
-  jyzssz_getTableList,//检验小组下拉框用
+  jyzsz_getTableList,//检验小组下拉框用
 } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 
 const props = defineProps({
