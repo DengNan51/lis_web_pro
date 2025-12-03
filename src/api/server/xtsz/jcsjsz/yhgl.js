@@ -96,3 +96,11 @@ export const getMenuIdListByUserId = (data) => {
     params: data
   });
 };
+
+
+      //  上传文件并获取文件名称
+      export const getUploadAndGetName = (data) => {
+        return http.request("post", "/system/minio/uploadAndGetName", {
+          data: data
+        });
+      };
