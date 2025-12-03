@@ -71,7 +71,6 @@ const compMap = {
   wswwh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/wswwh/index.vue")),
   ksswh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ksswh/index.vue")),
   ymzwh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ymzwh/index.vue")),
-  ymjgzt: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/ymjgzt/index.vue")),
   pyjwh: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/pyjwh/index.vue")),
   xmypyj: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/xmypyj/index.vue")),
   yqwswdz: defineAsyncComponent(() => import("@/views/wsw/wswjcsjsz/yqwswdz/index.vue")),

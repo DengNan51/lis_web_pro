@@ -36,7 +36,8 @@ const treeData = ref([
       { path: "xmsz", menuName: "项目设置" },
       { path: "yqsz", menuName: "仪器设置" },
       { path: "ffgz", menuName: "分发规则" },
-      { path: "zjshgz", menuName: "专家审核规则" }
+      { path: "zjshgz", menuName: "专家审核规则" },
+      { path: "jgztth", menuName: "结果状态替换" },
     ]
   },
   {
@@ -66,6 +67,8 @@ const compMap = {
   yqsz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/yqsz/index.vue")),
   ffgz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/ffgz/index.vue")),
   zjshgz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/zjshgz/index.vue")),
+  jgztth: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/jgztth/index.vue")),
+
   // 基础数据设置
   jggl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/jggl/index.vue")),
   jsgl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/jsgl/index.vue")),

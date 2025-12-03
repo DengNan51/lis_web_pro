@@ -22,6 +22,7 @@
 import { ref, reactive, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { xmypyj_getTableList, xmypyj_save, xmypyj_changeStatus, xmypyj_del, dictListByType, pyjwh_getTableList } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
+import { xmsz_getTableList } from '@/api/server/xtsz/jyjcsjsz/jyjcsjsz'
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_config from "./components/Dialog_config.vue";
 
@@ -85,6 +86,14 @@ const projectList = ref([]);
 const sampleTypeList = ref([]);
 // 培养基表格数据
 const mediaList = ref([]);
+//获取项目值
+const getProjectList = () => {
+  xmsz_getTableList({}).then((res) => {
+    if (res.code == 200) {
+      projectList.value = res.data.records
+    }
+  })
+}
 //获取字典值
 const getFixedDictDataFunc = async () => {
   const res = await dictListByType([
@@ -104,6 +113,7 @@ const getMediaList = () => {
 };
 onMounted(() => {
   refreshTable(true);
+  getProjectList()
   getFixedDictDataFunc();
   getMediaList();
 });

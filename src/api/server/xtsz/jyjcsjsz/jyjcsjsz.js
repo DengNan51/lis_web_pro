@@ -592,6 +592,33 @@ export const zjshgz_mx_getTableList = (data) => {
 };
 
 
+  //结果状态替换----------------
+//分页查询
+export const jgztth_getTableList = (data) => {
+  return http.request("post", "/pubDrugSensitiveResultStatus/query/page", {
+    data: data
+  });
+};
+//新增
+export const jgztth_save = (data) => {
+  return http.request("post", "/pubDrugSensitiveResultStatus/save", {
+    data: data
+  });
+};
+//删除
+export const jgztth_del = (data) => {
+  return http.request("post", "/pubDrugSensitiveResultStatus/remove/ids", {
+    data: data
+  });
+};
+//修改状态
+export const jgztth_changeStatus = (data) => {
+  return http.request("post", "/pubDrugSensitiveResultStatus/update/status", {
+    data: data
+  });
+};
+
+
 
 
 

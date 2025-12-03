@@ -98,37 +98,7 @@ export const ksswh_getTableList = (data) => {
       data: data
     });
   };
-  
-
-
-  //药敏结果状态----------------
-//分页查询
-export const ymjgzt_getTableList = (data) => {
-    return http.request("post", "/pubDrugSensitiveResultStatus/query/page", {
-      data: data
-    });
-  };
-  //新增
-  export const ymjgzt_save = (data) => {
-    return http.request("post", "/pubDrugSensitiveResultStatus/save", {
-      data: data
-    });
-  };
-  //删除
-  export const ymjgzt_del = (data) => {
-    return http.request("post", "/pubDrugSensitiveResultStatus/remove/ids", {
-      data: data
-    });
-  };
-  //修改状态
-  export const ymjgzt_changeStatus = (data) => {
-    return http.request("post", "/pubDrugSensitiveResultStatus/update/status", {
-      data: data
-    });
-  };
-  
-
-  
+    
   //培养基维护----------------
 //分页查询
 export const pyjwh_getTableList = (data) => {
