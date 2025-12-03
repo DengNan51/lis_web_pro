@@ -43,7 +43,7 @@ import { ref, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { yqwswdz_yqymjg_getTableList, yqwswdz_yqymjg_add_gl, yqwswdz_yqymjg_del_gl } from "@/api/server/wsw/wswjcsz/wswjcsz";
-import { ymjgzt_getTableList } from "@/api/server/wsw/wswjcsz/wswjcsz";
+import { jgztth_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
@@ -85,7 +85,7 @@ const leftApi = async (params) => {
 };
 
 const rightApi = async (params) => {
-  const res = await ymjgzt_getTableList({
+  const res = await jgztth_getTableList({
     pageNum: params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
     offset: ((params?.currentPage || 1) - 1) * (params?.pageSize || 20),

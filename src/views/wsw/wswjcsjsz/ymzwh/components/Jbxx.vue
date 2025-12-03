@@ -1,3 +1,11 @@
+<!--
+ * @Author: yxw 1145917248@qq.com
+ * @Date: 2025-12-03 09:04:50
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2025-12-03 10:49:05
+ * @FilePath: \lis_web\src\views\wsw\wswjcsjsz\ymzwh\components\Jbxx.vue
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+-->
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden">
     <el-scrollbar>
@@ -34,7 +42,7 @@ const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
   { type: "input", label: "药敏组名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "药敏组编码", span: 12, prop: "code" },
+  { type: "input", label: "药敏组编码", span: 12, prop: "code", attrs: { disabled: true, palceholder: "自动生成" } },
   { type: "input", label: "简称", span: 12, prop: "nameShort" },
   { type: "input", label: "快捷码", span: 12, prop: "quickCode" },
   { type: "input-number", label: "显示顺序", span: 12, prop: "tsort", attrs: { min: 0, step: 1, precision: 0, controlsPosition: "right", style: { width: "100%" } } },
@@ -54,11 +62,9 @@ const getData = () => JSON.parse(JSON.stringify(form));
 const onSave = async () => {
   try {
     await formRef.value?.validate?.();
-    const res = await ymgzwh_save(form);
-    if (res.code === 0) {
-      ElMessage.success("保存成功");
-      emit("save");
-    }
+    await ymgzwh_save(form);
+    ElMessage.success("保存成功");
+    emit("save");
   } catch (e) {
     console.error("保存失败", e);
   }
