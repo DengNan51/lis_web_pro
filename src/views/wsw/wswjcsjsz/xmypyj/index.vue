@@ -60,9 +60,9 @@ const refreshTable = (reset = false) => {
 
 const onEdit = (row) => {
   console.log(row, "row");
-  row.itemIds = row.itemId;
-  row.sampleTypes = row.sampleTypeId;
-  row.cultureIds = row.cultureId;
+  row.itemIds = [row.itemId];
+  row.sampleTypes = [Number(row.sampleType)];
+  row.cultureIds = [row.cultureId];
   relationDlgRef.value.open("edit", row);
 };
 

@@ -32,9 +32,21 @@
           </div>
         </div>
         <template v-if="isAdding || (selectedRow && selectedRow.id)">
-           <el-scrollbar>
-          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
-           </el-scrollbar>
+          <el-scrollbar>
+            <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
+              <template #time>
+                  <div class="w-full flex jtzz">
+                    <el-input v-model="form.cultureResultTime" placeholder="请输入" class="input-with-select">
+                      <template #append>
+                        <el-select v-model="form.cultureResultUnit" placeholder="Select" style="width: 115px">
+                          <el-option v-for="(item,index) in fixedDicts.TimeUnitEnum" :key="index" :label="item.name" :value="item.id" />
+                        </el-select>
+                      </template>
+                    </el-input>
+                </div>
+              </template>
+            </CustomForm>
+          </el-scrollbar>
         </template>
         <template v-else>
           <el-empty description="请选择左侧记录" />
@@ -51,7 +63,10 @@ import { Plus } from "@element-plus/icons-vue";
 import { pyjwh_getTableList, pyjwh_save, pyjwh_changeStatus, pyjwh_del } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+   "TimeUnitEnum", //时间单位
+]);
 // 父级可传入树 id
 const props = defineProps({ typeId: { type: [String, Number], default: "" } });
 const currentTypeId = ref(props.typeId);
@@ -69,11 +84,6 @@ const cultureTypeOptions = [
   { label: "需氧", value: "1" },
   { label: "厌氧", value: "2" }
 ];
-const cultureConditionOptions = [
-  { label: "35°", value: "35°" },
-  { label: "36°", value: "36°" },
-  { label: "37°", value: "37°" }
-];
 const cultureResultUnitOptions = [
   { label: "小时", value: "小时" },
   { label: "分钟", value: "分钟" }
@@ -86,7 +96,7 @@ const emptyForm = {
   id: "",
   tname: "",
   userCode: "",
-  nameSort: "",
+  nameShort: "",
   enName: "",
   quickCode: "",
   cultureType: "",
@@ -100,7 +110,8 @@ const emptyForm = {
   createByName: "",
   createById: "",
   updateByName: "",
-  updateById: ""
+  updateById: "",
+  time: ""
 };
 const form = reactive({ ...emptyForm });
 
@@ -108,26 +119,15 @@ const form = reactive({ ...emptyForm });
 const formConfig = computed(() => [
   { type: "input", label: "培养基名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
   { type: "input", label: "用户编码", span: 12, prop: "userCode" },
-  { type: "input", label: "简称", span: 12, prop: "nameSort" },
+  { type: "input", label: "简称", span: 12, prop: "nameShort" },
   { type: "input", label: "英文名称", span: 12, prop: "enName" },
   { type: "input", label: "快捷码", span: 12, prop: "quickCode" },
   { type: "select", label: "培养种类", span: 12, prop: "cultureType", options: cultureTypeOptions },
-  { type: "select", label: "培养条件", span: 12, prop: "cultureCondition", options: cultureConditionOptions },
-  {
-    type: "select",
-    label: "结果提示时间",
-    span: 12,
-    prop: "cultureResultTime",
-    options: [
-      { label: "24", value: 24 },
-      { label: "36", value: 36 },
-      { label: "48", value: 48 }
-    ]
-  },
-  { type: "select", label: "结果时间单位", span: 12, prop: "cultureResultUnit", options: cultureResultUnitOptions },
+  { type: "input", label: "培养条件", span: 12, prop: "cultureCondition" }, //之前是下拉框，谢鑫喊改成输入框
+  { type: "slot", label: "培养结果时间", prop: "time", span: 12 },
   { type: "input", label: "显示顺序", span: 12, prop: "tsort" },
+  { type: "switch", label: "启用", span: 12, prop: "status" },
   { type: "input", label: "备注", span: 24, prop: "remark" },
-  { type: "switch", label: "启用", span: 12, prop: "status" }
 ]);
 
 // 表格列
@@ -136,7 +136,7 @@ const columns = [
   { prop: "cultureType", label: "培养种类", width: 110 },
   { prop: "cultureCondition", label: "培养条件", width: 110 },
   { prop: "cultureResultTime", label: "结果提示时间", width: 120 },
-  { prop: "nameSort", label: "简称", width: 100 },
+  { prop: "nameShort", label: "简称", width: 100 },
   { prop: "enName", label: "英文名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "quickCode", label: "快捷码", minWidth: 140, showOverflowTooltip: true },
   { prop: "userCode", label: "用户编码", minWidth: 140, showOverflowTooltip: true },
@@ -158,7 +158,7 @@ const getListApi = async (params) => {
 };
 
 const refreshTable = (reset = false) => {
-  selectedRow.value = null
+  selectedRow.value = null;
   tableRef.value?.getList({ keyword: query.keyword }, reset);
 };
 
@@ -182,7 +182,7 @@ const handleSave = async () => {
       id: form.id || 0,
       tname: form.tname,
       userCode: form.userCode,
-      nameSort: form.nameSort,
+      nameShort: form.nameShort,
       enName: form.enName,
       quickCode: form.quickCode,
       cultureType: form.cultureType,

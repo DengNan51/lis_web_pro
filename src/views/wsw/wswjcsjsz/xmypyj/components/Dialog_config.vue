@@ -127,6 +127,7 @@ const open = async (mode = "add", row = {}) => {
   await resetSelections();
 
   if (mode === "edit" && row) {
+    console.log(row,'rowwww');
     // 编辑回显表单
     form.id = row.id;
     form.cultureDelay = row.cultureDelay || "";
@@ -137,8 +138,8 @@ const open = async (mode = "add", row = {}) => {
     form.cultureRemark = row.cultureRemark || "";
 
     sel.itemIds = row.itemIds;
-    // sel.sampleTypes = row.sampleTypes;
-    sel.sampleTypes = [37,38];
+    sel.sampleTypes = row.sampleTypes;
+    // sel.sampleTypes = [37,38];
     sel.cultureIds = row.cultureIds;
 
     //根据ids勾选表格的勾选项目
