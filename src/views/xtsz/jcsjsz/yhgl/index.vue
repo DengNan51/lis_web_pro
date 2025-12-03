@@ -1,13 +1,13 @@
 <template>
   <div class="jsqx h-full">
     <div class="pl-[12px] pt-[12px] flex flex-col flex-1 overflow-hidden">
-      <div class="flex flex-col ">
+      <div class="flex flex-col">
         <div class="flex flex-wrap mb-2.5">
           <el-input class="w-[220px] mr-3" placeholder="请输入姓名/拼音码/员工编码" suffix-icon="Search" v-model="state.keyword" @change="getUserList" clearable />
           <div class="flex items-center mr-3">
             <span>所属科室</span>
             <el-select v-model="defineData.deptId" placeholder="请选择所属科室 " class="w-[200px] ml-2" @change="getUserList">
-              <el-option v-for="(item,index) in dicts.dept" :key="index" :label="item.name" :value="item.id" />
+              <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.id" />
             </el-select>
           </div>
           <el-button type="primary" @click="getUserList">查询</el-button>
@@ -51,9 +51,9 @@
     </div>
     <el-divider direction="vertical" style="height: 100%" />
     <div class="flex flex-col flex-1 overflow-hidden pr-3 pb-[12px]">
-      <el-tabs v-model="activeName" class="demo-tabs" v-if="state.currentRow?.id || isAdd" @tab-click="handleClick" :before-leave="beforeLeaveTabItem" style="height: 100%; display: flex; flex-direction: column">
+      <el-tabs v-model="activeName" class="demo-tabs" v-if="state.currentRow?.id || isAdd" @tab-click="handleClick" style="height: 100%; display: flex; flex-direction: column">
         <el-tab-pane label="基本信息" name="jbxx" :lazy="true" class="h-[100%]">
-          <JBXX v-if="activeName === 'jbxx'" :params="jbxxParams" @refreshRoleList="refreshRoleListChange" />
+          <JBXX v-if="activeName === 'jbxx'" :params="jbxxParams" @refreshRoleList="refreshRoleListChange" :regionTreeData="regionTreeData" />
         </el-tab-pane>
         <el-tab-pane label="菜单权限" name="cdqx" :lazy="true" class="h-[100%]">
           <CDQX v-if="activeName === 'cdqx'" :params="cdqxParams" @refreshRoleList="refreshRoleListChange" />
@@ -85,9 +85,12 @@ import {
   getListByRoleId, //根据角色id查询用户信息
   getMenuIdListByUserId //根据用户id查询菜单
 } from "@/api/server/xtsz/jcsjsz/yhgl.js";
+import {
+  getRegionTree //获取地区树
+} from "@/api/server/xtsz/jcsjsz/jggl.js";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { dicts } = useDicts([
-   "dept", //科室下拉框
+  "dept" //科室下拉框
 ]);
 import JBXX from "@/views/xtsz/jcsjsz/yhgl/components/jbxx.vue";
 import CDQX from "@/views/xtsz/jcsjsz/yhgl/components/cdqx.vue";
@@ -98,23 +101,6 @@ const ssoStore = useSso();
 const activeName = ref("");
 const handleClick = (tab, event) => {
   // console.log(tab, event);
-};
-//横向切换前判断是否保存
-const beforeLeaveTabItem = (tab) => {
-  // console.log('tab',tab)
-  //跟产品确认功能暂时不做
-  // let p = new Promise((resolve, reject) => {
-  //   ElMessageBox.confirm('此操作将取消当前操作，是否继续？', '提示', {
-  //     confirmButtonText: '确定',
-  //     cancelButtonText: '取消',
-  //     type: 'warning'
-  //   }).then(() => {
-  //     resolve(true)
-  //   }).catch(() => {
-  //     resolve(false)
-  //   })
-  // })
-  // return p
 };
 const formRef = ref();
 const tableRef = ref();
@@ -144,46 +130,21 @@ const refreshRoleListChange = async () => {
     tableRef.value.setCurrentRow(row);
   });
 };
-
-// 超管时必传机构ID，非超管不传
-const currentMedinsId = computed(() => {
-  return defineData.isAdmin ? defineData.deptId : null;
-});
-
 // 菜单权限参数
 const cdqxParams = computed(() => ({
-  id: currentUserId.value,
-  medinsId: currentMedinsId.value,
-  isAdmin: defineData.isAdmin
+  id: currentUserId.value
 }));
 
 // 基本信息参数
 const jbxxParams = computed(() => ({
   id: currentUserId.value,
-  currentRow:state.currentRow,
-  medinsId: currentMedinsId.value,
+  currentRow: state.currentRow,
   dataScope: state.currentRow?.dataScope
-}));
-// 分配用户参数
-const fpyhParams = computed(() => ({
-  id: currentUserId.value,
-  medinsId: currentMedinsId.value
 }));
 
 const defineData = reactive({
-  isAdmin: null,
   orgOptions: "",
-  deptId: "",
-  currentUserOrgId: "" // 存储当前用户机构ID
-});
-
-//下拉选项
-const selectOptions = reactive({
-  stateOptions: [
-    { label: "启用", value: "1" },
-    { label: "停用", value: "0" }
-  ],
-  orgOptions: [{ label: "1", value: "1" }]
+  deptId: ""
 });
 
 // 当前选中角色roleId
@@ -211,9 +172,9 @@ const handleAddRole = () => {
 //重置密码
 const handleResetPassword = () => {
   if (!state.currentRow?.id) {
-    return  ElMessage.warning('请选择用户数据进行重置');
+    return ElMessage.warning("请选择用户数据进行重置");
   }
-  ElMessageBox.confirm('是否重置为初始密码？', "警告", {
+  ElMessageBox.confirm("是否重置为初始密码？", "警告", {
     confirmButtonText: "确定",
     cancelButtonText: "取消",
     type: "warning"
@@ -236,7 +197,6 @@ const handleResetPassword = () => {
     .catch(() => {});
 };
 
-
 // 删除操作
 const handleDelete = () => {
   ElMessageBox.confirm(`确定删除角色"${state.currentRow.username}"吗？`, "警告", {
@@ -245,7 +205,7 @@ const handleDelete = () => {
     type: "warning"
   })
     .then(() => {
-      deleteUser({id:state.currentRow.id})
+      deleteUser({ id: state.currentRow.id })
         .then((res) => {
           if (res.code === 200) {
             ElMessage.success("删除成功");
@@ -276,15 +236,15 @@ const getUserList = async () => {
     pageNum: paginationInfo.pageNum,
     pageSize: paginationInfo.pageSize,
     keyword: state.keyword,
-    deptId:defineData.deptId
+    deptId: defineData.deptId
   };
   await getUserPage(params)
     .then((res) => {
-      res.data.records.forEach(item => {
-        item.deptId=item.deptId+''
-        item.gender=item.gender+''
-      });;
-      state.leftTableData = res.data.records
+      res.data.records.forEach((item) => {
+        item.deptId = item.deptId + "";
+        item.gender = item.gender + "";
+      });
+      state.leftTableData = res.data.records;
       paginationInfo.total = Number(res.data.total);
       // 保留当前选中行（如果有）
       if (state.currentRow) {
@@ -310,70 +270,26 @@ const getUserList = async () => {
     });
 };
 //重置
-const handleReset= () => {
-state.keyword = ''
-defineData.deptId = ''
-getUserList()
-}
-// 超管权限判断
-const checkAdminStatus = () => {
-  try {
-    const userInfoStr = localStorage.getItem("user-info");
-    if (!userInfoStr) {
-      console.log("没有找到用户信息");
-      defineData.isAdmin = false;
-      return;
-    }
-
-    const userInfo = JSON.parse(userInfoStr);
-    defineData.isAdmin = !!userInfo.data?.is_admin;
-  } catch (e) {
-    console.error("解析用户信息失败:", e);
-    defineData.isAdmin = false;
-  }
+const handleReset = () => {
+  state.keyword = "";
+  defineData.deptId = "";
+  getUserList();
 };
 
+//获取地区树
+const regionTreeData = ref([]);
+const getRegionTreeData = () => {
+  getRegionTree({}).then((res) => {
+    if (res.code == 200) {
+      regionTreeData.value = res.data || [];
+    }
+  });
+};
 onMounted(async () => {
-  checkAdminStatus(); // 检查管理员状态
   currentUserId.value = null;
-  // 获取机构列表
-  try {
-    const res = await basic_baseOrg_getOptionByJobNo();
-    selectOptions.orgOptions = (res.data || []).map((org) => ({
-      label: org.medinsName,
-      value: org.medinsId
-    }));
-
-    // 设置默认机构（超管时）
-    // if (defineData.isAdmin && selectOptions.orgOptions.length > 0) {
-    //   // 默认"内置机构-智能审核平台"
-    //   const defaultOrg = selectOptions.orgOptions.find(
-    //     (org) => org.label === "内置机构-智能审核平台"
-    //   );
-
-    //   defineData.deptId = defaultOrg
-    //     ? defaultOrg.value
-    //     : selectOptions.orgOptions[0].value;
-    // }
-    if (defineData.isAdmin && selectOptions.orgOptions.length > 0) {
-      // defineData.deptId = selectOptions.orgOptions[0].value;
-      defineData.deptId = ssoStore.ssoData.data?.medinsId;
-    }
-  } catch (error) {
-    console.error("获取机构列表失败:", error);
-  }
-
-  // 获取当前用户机构ID（非超管时）
-  if (!defineData.isAdmin) {
-    try {
-      const userInfo = JSON.parse(localStorage.getItem("user-info"));
-      state.currentUserOrgId = userInfo?.data?.medinsId || "";
-    } catch (error) {
-      console.error("获取用户机构ID失败:", error);
-    }
-  }
   activeName.value = "jbxx";
   getUserList();
+  getRegionTreeData();
 });
 </script>
 

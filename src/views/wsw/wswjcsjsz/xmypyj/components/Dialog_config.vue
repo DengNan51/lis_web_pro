@@ -16,7 +16,7 @@
         <!-- 样本类型（占 3 列） -->
         <div class="col-span-3 border border-[#e5e6eb] rounded-md overflow-hidden">
           <div class="px-2 py-1 text-[13px] text-[#666] bg-[#f7f8fa]">样本类型名称</div>
-          <el-table ref="sampleTableRef" :data="props.sampleTypeList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.sampleTypes = rows.map((item) => item.id))">
+          <el-table ref="sampleTableRef" :data="props.sampleTypeList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.sampleTypes = rows.map((item) => item.value))">
             <el-table-column type="selection" width="46" align="center" />
             <el-table-column prop="name" label="样本类型名称" min-width="120" />
           </el-table>
@@ -144,7 +144,7 @@ const open = async (mode = "add", row = {}) => {
 
     //根据ids勾选表格的勾选项目
     let projMatches = props.projectList.filter((item) => sel.itemIds.includes(item.id));
-    let stMatches = props.sampleTypeList.filter((item) => sel.sampleTypes.includes(item.id));
+    let stMatches = props.sampleTypeList.filter((item) => sel.sampleTypes.includes(item.value));
     let mMatches = props.mediaList.filter((item) => sel.cultureIds.includes(item.id));
     projMatches.forEach((r) => projTableRef.value?.toggleRowSelection?.(r, true));
     stMatches.forEach((r) => sampleTableRef.value?.toggleRowSelection?.(r, true));

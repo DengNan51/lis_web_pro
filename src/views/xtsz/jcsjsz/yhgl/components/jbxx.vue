@@ -8,15 +8,15 @@
       <CustomForm ref="baseFormRef" :form-data="formData" :form-config="baseFormConfig" :form-rules="formRules" label-position="top" label-width="auto" :gutter="12">
         <template #homeAddress>
           <div class="w-full flex jtzz">
-            <el-select class="pr-2" v-model="formData.province" clearable placeholder="请选择省">
-              <el-option v-for="o in options.area" :key="o.value" :label="o.label" :value="o.value" />
-            </el-select>
-            <el-select class="pr-2" v-model="formData.city" clearable placeholder="请选择市">
-              <el-option v-for="o in options.area" :key="'c' + o.value" :label="o.label" :value="o.value" />
-            </el-select>
-            <el-select class="pr-2" v-model="formData.district" clearable placeholder="请选择区">
-              <el-option v-for="o in options.area" :key="'d' + o.value" :label="o.label" :value="o.value" />
-            </el-select>
+            <el-cascader
+              v-model="formData.homeAddress"
+              :options="regionTreeData"
+              :props="cascaderProps"
+              placeholder="请选择省市区"
+              clearable
+              class="w-full"
+              @change="handleAddressChange"
+            />
             <el-input v-model="formData.address" placeholder="请输入详细地址" clearable />
           </div>
         </template>
@@ -105,9 +105,9 @@ import {
 import {
   jyzsz_getTableList //检验小组下拉框用
 } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
-
 const props = defineProps({
-  params: { type: Object, default: () => ({}) } // 基础数据参数
+  params: { type: Object, default: () => ({}) }, // 基础数据参数
+  regionTreeData: { type: Array, default: () => ([]) }, //区域选择数据
 });
 const emit = defineEmits(["refreshRoleList"]);
 const formData = reactive({
@@ -168,6 +168,34 @@ const options = reactive({
 const baseFormRef = ref();
 const jobFormRef = ref();
 
+// 级联选择器配置
+const cascaderProps = {
+  value: 'code',
+  label: 'name',
+  children: 'children'
+};
+
+// 处理地址选择变化
+const handleAddressChange = (value) => {
+  if (value && value.length >= 1) {
+    formData.province = value[0];
+  } else {
+    formData.province = '';
+  }
+  
+  if (value && value.length >= 2) {
+    formData.city = value[1];
+  } else {
+    formData.city = '';
+  }
+  
+  if (value && value.length >= 3) {
+    formData.district = value[2];
+  } else {
+    formData.district = '';
+  }
+};
+
 const baseFormConfig = computed(() => [
   { type: "input", label: "员工编码", prop: "employeeCode", span: 8, attrs: { placeholder: "请输入" } },
   { type: "input", label: "工号", prop: "username", span: 8, rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
@@ -215,7 +243,7 @@ const jobFormConfig = computed(() => [
   { type: "input", label: "执业证号", prop: "practiceCertificate", span: 8, attrs: { placeholder: "请输入" } },
   { type: "input", label: "备注", prop: "remark", span: 16, attrs: { placeholder: "请输入" } },
   { type: "input", label: "人员简介", prop: "profile", span: 24, attrs: { type: "textarea", rows: 3 }, attrs: { placeholder: "请输入" } },
-  { type: "switch", label: "是否启用", prop: "status", span: 24, attrs: { "active-value": true, "inactive-value": false } }
+  { type: "switch", label: "是否启用", prop: "status", span: 24, attrs: { "active-value": 1, "inactive-value": 0 } }
 ]);
 
 const formRules = reactive({});
@@ -228,7 +256,7 @@ const handleAddRole = async () => {
       if (formData.id) {
         //编辑
         updateUser({ ...formData }).then((res) => {
-          if (res.code == "0") {
+          if (res.code == "200") {
             ElMessage.success("编辑成功");
             emit("refreshRoleList"); // 通知父级刷新列表
           }
@@ -238,7 +266,7 @@ const handleAddRole = async () => {
         addUser({
           ...formData
         }).then((res) => {
-          if (res.code == "0") {
+          if (res.code == "200") {
             ElMessage.success("新增成功");
             emit("refreshRoleList"); // 通知父级刷新列表
           }
@@ -274,10 +302,22 @@ watch(
           formData[key] = newRow[key];
         }
       });
+      
+      // 处理省市区回显：将省市区字段转换为级联选择器需要的数组格式
+      if (newRow.province || newRow.city || newRow.district) {
+        const addressArray = [];
+        if (newRow.province) addressArray.push(newRow.province);
+        if (newRow.city) addressArray.push(newRow.city);
+        if (newRow.district) addressArray.push(newRow.district);
+        formData.homeAddress = addressArray;
+      } else {
+        formData.homeAddress = [];
+      }
     }
   },
   { immediate: true, deep: true }
 );
+
 </script>
 
 <style lang="scss" scoped>
