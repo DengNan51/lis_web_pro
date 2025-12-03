@@ -63,7 +63,7 @@
 import { ref, reactive, onMounted, watch, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus } from '@element-plus/icons-vue'
-import { ymjgzt_getTableList, ymjgzt_save, ymjgzt_changeStatus, ymjgzt_del } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
+import { jgztth_getTableList, jgztth_save, jgztth_changeStatus, jgztth_del } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import ShowTable from '@/components/showTable/index.vue'
 import CustomForm from '@/components/CustomForm/index.vue'
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
@@ -134,7 +134,7 @@ const getListApi = async (params) => {
   const pageNum = params?.pageNum || params?.currentPage || pager.page || 1
   const pageSize = params?.pageSize || pager.pageSize || 20
   const payload = { pageNum, pageSize, offset: 0, keyword: query.keyword || '' }
-  const res = await ymjgzt_getTableList(payload)
+  const res = await jgztth_getTableList(payload)
   const list = res?.data?.records || []
   pager.total = res?.data?.total || 0
   pager.page = pageNum
@@ -180,7 +180,7 @@ const handleSave = async () => {
       updateById: form.updateById || ''
     }
     if (!payload.id) delete payload.id
-    const res = await ymjgzt_save(payload)
+    const res = await jgztth_save(payload)
     if (isOk(res?.code)) {
       ElMessage.success('保存成功')
       refreshTable(true)
@@ -192,7 +192,7 @@ const handleDeleteCurrent = async () => {
   if (!selectedRow.value || !selectedRow.value.id) return
   try {
     await ElMessageBox.confirm('确认删除当前数据？', '提示', { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' })
-    const res = await ymjgzt_del({ ids: [selectedRow.value.id] })
+    const res = await jgztth_del({ ids: [selectedRow.value.id] })
     if (isOk(res?.code)) {
       ElMessage.success('删除成功')
       selectedRow.value = null
@@ -205,7 +205,7 @@ const handleDeleteCurrent = async () => {
 const handleEnable = async (enabled) => {
   if (!selectedRow.value || !selectedRow.value.id) return
   try {
-    const res = await ymjgzt_changeStatus({ ids: [selectedRow.value.id], status: enabled ? 1 : 0 })
+    const res = await jgztth_changeStatus({ ids: [selectedRow.value.id], status: enabled ? 1 : 0 })
     if (isOk(res?.code)) {
       selectedRow.value.status = enabled ? 1 : 0
       form.status = enabled ? 1 : 0

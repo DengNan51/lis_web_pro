@@ -8,8 +8,8 @@
           <div class="px-2 py-1 text-[13px] text-[#666] bg-[#f7f8fa]">项目名称/编码</div>
           <el-table ref="projTableRef" :data="props.projectList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.itemIds = rows.map((item) => item.id))">
             <el-table-column type="selection" width="46" align="center" />
-            <el-table-column prop="projectName" label="项目名称" min-width="120" show-overflow-tooltip />
-            <el-table-column prop="projectCode" label="项目编码" width="100" />
+            <el-table-column prop="tname" label="项目名称" min-width="120" show-overflow-tooltip />
+            <el-table-column prop="code" label="项目编码" width="100" />
           </el-table>
         </div>
 
