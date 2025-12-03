@@ -17,15 +17,18 @@
     <!-- 下部：参考范围维护 -->
     <div class="flex items-center justify-between pb-2">
       <div class="flex gap-2 items-center">
-        <el-input v-model="refQuery.keyword" placeholder="请输入你需要搜索微生物、抗生素" clearable @change="refreshRef(true)" class="w-[280px]" />
+        <el-input v-model="refQuery.keyword" placeholder="请输入你需要搜索微生物、抗生素" clearable @change="refreshRef(true)" class="w-[250px]" />
+        <!-- 是否指定微生物 -->
         <el-select v-model="refQuery.isSpecifyMicrobe" class="w-[120px]" placeholder="请选择" @change="refreshRef(true)" :empty-values="[null, undefined]" :value-on-clear="null">
           <el-option v-for="s in selectOptions.isSpecifyMicrobeOptions" :key="s.id" :label="s.name" :value="s.id" />
         </el-select>
-        <el-select v-model="refQuery.expType" class="w-[120px]" placeholder="请选择" @change="refreshRef(true)">
-          <el-option v-for="s in selectOptions.sylxOptions" :key="s.id" :label="s.name" :value="s.id" />
+        <!-- 试验类型 -->
+        <el-select v-model="refQuery.experimentalType" class="w-[120px]" placeholder="请选择" @change="refreshRef(true)">
+          <el-option v-for="s in fixedDicts.ExperimentalTypeEnum" :key="s.id" :label="s.name" :value="s.id" />
         </el-select>
-        <el-select v-model="refQuery.sampleType" class="w-[140px]" placeholder="全部样本类型" clearable @change="refreshRef(true)" :empty-values="[null, undefined]" :value-on-clear="null">
-          <el-option v-for="s in selectOptions.yblxOptions" :key="s.id" :label="s.name" :value="s.id" />
+        <!-- 样本类型 -->
+        <el-select v-model="refQuery.sampleType" class="w-[140px]" placeholder="请选择" clearable @change="refreshRef(true)" :empty-values="[null, undefined]" :value-on-clear="null">
+          <el-option v-for="s in dicts.sample_type" :key="s.id" :label="s.name" :value="s.id" />
         </el-select>
         <!-- 查询按钮 -->
         <el-button type="primary" @click="refreshRef(true)">查询</el-button>
@@ -40,29 +43,46 @@
     <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
       <ShowTable ref="refRef" class="h-full" :columns="refColumns" :get-list-api="getRefList" :pagination-is-show="false">
         <!-- 下拉选择插槽 -->
+        <!-- 微生物 -->
         <template #microbeId="{ row }">
-          <el-select v-model="row.microbeId" class="w-full" size="small">
-            <el-option v-for="m in microbesDB" :key="m.id" :label="m.tname" :value="m.id" />
-          </el-select>
+          <searchSelectVal
+              v-model="row.microbeId"
+              placeholder="请选择"
+              clearable
+              class="w-[240px]"
+              :httpFn="wswwh_getTableList"
+              :sendData="{}"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              :defaults="[{ id: row.microbeId, tname: row.microbeName }]"
+          />
         </template>
+        <!-- 样本类型 -->
         <template #sampleType="{ row }">
           <el-select v-model="row.sampleType" class="w-full" size="small" clearable>
-            <el-option v-for="s in selectOptions.yblxOptions" :key="s.id" :label="s.name" :value="s.id" />
+            <el-option v-for="s in dicts.sample_type" :key="s.id" :label="s.name" :value="s.id" />
           </el-select>
         </template>
+        <!-- 敏感结果级别 -->
         <template #sensitiveResultLevel="{ row }">
           <el-select v-model="row.sensitiveResultLevel" class="w-full" size="small" clearable>
-            <el-option v-for="s in selectOptions.jgjbOptions" :key="s.id" :label="s.name" :value="s.id" />
+            <el-option v-for="s in fixedDicts.WarningLevelEnum" :key="s.id" :label="s.name" :value="s.id" />
           </el-select>
         </template>
+        <!-- 抗生素耐药结果级别 -->
         <template #resistantResultLevel="{ row }">
           <el-select v-model="row.resistantResultLevel" class="w-full" size="small" clearable>
-            <el-option v-for="s in selectOptions.jgjbOptions" :key="s.id" :label="s.name" :value="s.id" />
+            <el-option v-for="s in fixedDicts.WarningLevelEnum" :key="s.id" :label="s.name" :value="s.id" />
           </el-select>
         </template>
+        <!-- 中间结果级别 -->
         <template #intermeResultLevel="{ row }">
           <el-select v-model="row.intermeResultLevel" class="w-full" size="small" clearable>
-            <el-option v-for="s in selectOptions.jgjbOptions" :key="s.id" :label="s.name" :value="s.id" />
+            <el-option v-for="s in fixedDicts.WarningLevelEnum" :key="s.id" :label="s.name" :value="s.id" />
           </el-select>
         </template>
 
@@ -142,6 +162,15 @@ import ShowTable from "@/components/showTable/index.vue";
 import Dialog_glwsw from "./Dialog_glwsw.vue";
 import Dialog_glkss from "./Dialog_glkss.vue";
 import { wswwh_getTableList, ymgzwh_ckfw_getTableList, ymgzwh_ckfw_save } from "@/api/server/wsw/wswjcsz/wswjcsz";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+  "ExperimentalTypeEnum", //试验类型
+  "WarningLevelEnum", //中间结果级别
+
+]);
+const { dicts } = useDicts([
+  "sample_type" //样本类型
+]);
 const props = defineProps({
   leftTableItem: { type: Object, default: () => ({}) },
   selectedId: { type: [String, Number], default: null }
@@ -161,30 +190,6 @@ const microbeColumns = [
   { prop: "whonetCode", label: "Whonet代码", width: 140 }
 ];
 const selectOptions = reactive({
-  jgjbOptions: [
-    { id: 0, name: "正常" },
-    { id: 1, name: "警示" },
-    { id: 2, name: "警告" },
-    { id: 3, name: "严重警告" },
-    { id: 4, name: "危及" }
-  ], //级别
-  sylxOptions: [
-    { id: 1, name: "MIC" },
-    { id: 2, name: "K-B" },
-    { id: 3, name: "ETest" },
-    { id: 4, name: "稀释法" }
-  ], //是否
-  yblxOptions: [
-    { id: "", name: "全部样本类型" },
-    { id: 0, name: "未指定" },
-    { id: 1, name: "已指定" },
-    { id: 2, name: "血清" },
-    { id: 3, name: "全血" },
-    { id: 4, name: "尿液" },
-    { id: 5, name: "胸水" },
-    { id: 6, name: "腹水" },
-    { id: 7, name: "脑脊液" }
-  ], //样本类型
   isSpecifyMicrobeOptions: [
     { id: "", name: "全部" },
     { id: 0, name: "未指定微生物" },
@@ -231,7 +236,7 @@ const handleMicrobeRowClick = (row, oldRow) => {
 const refQuery = reactive({
   keyword: "",
   isSpecifyMicrobe: "", //指定微生物类型
-  expType: null, //实验类型
+  experimentalType: null, //实验类型
   sampleType: null //样本类型
 });
 const editable = ref(true);
@@ -241,7 +246,7 @@ const refColumns = [
   { prop: "microbeId", label: "微生物名称", minWidth: 160 }, //插槽：下拉
   { prop: "experimentalTypeName", label: "药敏实验类型", width: 140 },
   { prop: "antibioticName", label: "抗生素名称", minWidth: 160 },
-  { prop: "sampleTypeName", label: "样本类型", width: 140 }, //插槽：下拉
+  { prop: "sampleType", label: "样本类型", width: 140 }, //插槽：下拉
   { prop: "resultUnit", label: "结果单位", width: 120 }, //插槽：文本输入框
   { prop: "reportGroup", label: "报告组ABCU", width: 140 }, //插槽：文本输入框
   { prop: "refShowLow", label: "参考显示低值", width: 140 }, //插槽：文本输入框
@@ -274,10 +279,9 @@ const getRefList = async (params) => {
   const res = await ymgzwh_ckfw_getTableList({
     pageNum: params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
-    offset: ((params?.currentPage || 1) - 1) * (params?.pageSize || 20),
     keyword: params?.keyword ?? refQuery.keyword ?? "",
     sensitiveId: props.selectedId, //药敏组ID
-    experimentalType: refQuery.expType, //实验类型
+    experimentalType: refQuery.experimentalType, //实验类型
     sampleType: refQuery.sampleType, //样本类型
     isSpecifyMicrobe: refQuery.isSpecifyMicrobe, //指定微生物类型
     microbeId: topWswRow.value?.id || "" //微生物ID
@@ -289,8 +293,10 @@ const refreshRef = (reset = false) =>
   refRef.value?.getList(
     {
       keyword: refQuery.keyword,
-      expType: refQuery.expType,
-      sampleType: refQuery.sampleType
+      experimentalType: refQuery.experimentalType,
+      sampleType: refQuery.sampleType,
+      isSpecifyMicrobe: refQuery.isSpecifyMicrobe,
+      microbeId: topWswRow.value?.id || ""
     },
     reset
   );
@@ -345,7 +351,7 @@ const initFunc = () => {
   lastSelectedMicrobeId.value = null;
   refQuery.keyword = "";
   refQuery.isSpecifyMicrobe = "";
-  refQuery.expType = null;
+  refQuery.experimentalType = null;
   refQuery.sampleType = "";
   // 刷新两个表格
   refreshMicrobe(true);

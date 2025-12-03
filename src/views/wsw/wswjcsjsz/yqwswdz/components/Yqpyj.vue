@@ -5,11 +5,12 @@
       <div class="flex gap-2">
         <el-button type="danger" plain @click="onDelete">删除</el-button>
         <el-button type="primary" @click="onRelate">关联培养基</el-button>
+        <el-button type="primary" @click="onSave">保存</el-button>
       </div>
     </div>
     <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
       <ShowTable ref="tableRef" class="h-full" :columns="columns" :get-list-api="getList" :pagination-is-show="true" :is-show-selection="true" @handleSelectionChange="onSelectionChange">
-        <template #instrumentCode="{ row }"><el-input v-model="row.instrumentCode" size="small" /></template>
+        <template #instrumentCodes="{ row }"><el-input v-model="row.instrumentCodes" size="small" /></template>
       </ShowTable>
     </div>
     <Dialog_glpyj ref="dialogRef" :selectedId="props.selectedId" :selectedName="props.leftTableItem.tname" @success="refresh(true)" />
@@ -17,11 +18,11 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from 'vue'
+import { reactive, ref, watch,onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import ShowTable from '@/components/showTable/index.vue'
 import Dialog_glpyj from "./Dialog_glpyj.vue"
-import { yqwswdz_yqpyj_getTableList, yqwswdz_yqpyj_del_gl } from '@/api/server/wsw/wswjcsz/wswjcsz'
+import { yqwswdz_yqpyj_getTableList, yqwswdz_yqpyj_del_gl, yqwswdz_yqpyj_update } from '@/api/server/wsw/wswjcsz/wswjcsz'
 
 const props = defineProps({ 
   leftTableItem: { type: Object, default: () => ({}) },
@@ -34,7 +35,7 @@ const columns = [
   { prop: 'tname', label: '培养基名称', minWidth: 160 },
   { prop: 'userCode', label: '编号', minWidth: 120 },
   { prop: 'nameSort', label: '简称', width: 100 },
-  { prop: 'instrumentCode', label: '对照码', width: 140 },
+  { prop: 'instrumentCodes', label: '对照码', width: 140 },
 ]
 
 const tableRef = ref()
@@ -45,9 +46,8 @@ const getList = async (params) => {
     return { code: 0, data: { records: [], total: 0 } }
   }
   const res = await yqwswdz_yqpyj_getTableList({
-    pageNum: params?.currentPage || 1,
+    pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
-    offset: ((params?.currentPage || 1) - 1) * (params?.pageSize || 20),
     keyword: params?.keyword || query.keyword || '',
     id: props.selectedId
   })
@@ -75,6 +75,21 @@ const onDelete = async () => {
 const onRelate = () => {
   dialogRef.value.open()
 }
+
+const onSave = async () => {
+  try {
+    const tableData = tableRef.value?.tableData || []
+    if (!tableData.length) {
+      ElMessage.warning('没有数据可保存')
+      return
+    }
+    await yqwswdz_yqpyj_update(tableData)
+    ElMessage.success('保存成功')
+    refresh(true)
+  } catch (e) {
+    console.error('保存失败', e)
+  }
+}
 watch(
   () => props.selectedId,
   (v) => {
@@ -85,6 +100,9 @@ watch(
   },
   { immediate: true }
 )
+onMounted(() => {
+  refresh(true);
+});
 </script>
 
 <style scoped></style>

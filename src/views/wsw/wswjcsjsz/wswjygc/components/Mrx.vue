@@ -23,17 +23,20 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from "vue";
-import { ElMessage } from "element-plus";
-import ShowTable from "@/components/showTable/index.vue";
-import { wswjygc_getDefaultList, wswjygc_updateDefault } from '@/api/server/wsw/wswjcsz/wswjcsz.js'
+import { ref, watch, onMounted } from "vue"
+import { ElMessage } from "element-plus"
+import ShowTable from "@/components/showTable/index.vue"
+import { wswjygc_getDefaultList, wswjygc_updateDefault } from "@/api/server/wsw/wswjcsz/wswjcsz"
+
 const props = defineProps({
   leftTableItem: { type: Object, default: () => ({}) },
   selectedId: { type: [String, Number], default: "" }
-});
-const emit = defineEmits(['save']);
+})
 
-// ShowTable 列
+const emit = defineEmits(["save"])
+
+const mainRef = ref()
+
 const mainColumns = [
   { prop: "tname", label: "默认项名称", minWidth: 140 },
   { prop: "showName", label: "默认项显示名称", minWidth: 160 },
@@ -44,42 +47,45 @@ const mainColumns = [
   { prop: "defaultValue", label: "默认值", width: 120 },
   { prop: "overResultFlag", label: "结果叠加", width: 100 },
   { prop: "emptyFlag", label: "报告值不允许为空", width: 140 }
-];
-const mainRef = ref();
+]
+
+const getMainList = async (params) => {
+  if (!props.selectedId) {
+    return { code: 0, data: { records: [], total: 0 } }
+  }
+  const res = await wswjygc_getDefaultList({
+    pageNum: params?.pageNum || params?.currentPage || 1,
+    pageSize: params?.pageSize || 9999,
+    keyword: params?.keyword || "",
+    id: props.selectedId,
+    commonFlag: 0
+  })
+  return res
+}
+
+const refreshTable = (reset = false) => mainRef.value?.getList({}, reset)
+
 watch(
   () => props.selectedId,
   (v) => {
     if (v) {
-      refreshTable(true);
+      refreshTable(true)
     }
-  },
-  { immediate: true }
-);
-
-// ShowTable 数据函数
-const getMainList = async (params) => {
-  if (!props.selectedId) {
-    return { code: 0, data: { records: [], total: 0 } };
   }
-  const res = await wswjygc_getDefaultList({
-    pageNum: params?.currentPage || 1,
-    pageSize: params?.pageSize || 9999,
-    offset: ((params?.currentPage || 1) - 1) * (params?.pageSize || 9999),
-    keyword: params?.keyword || '',
-    id: props.selectedId,
-    commonFlag: 0
-  });
-  return res
-};
+)
 
-const refreshTable = (reset = false) => mainRef.value?.getList({}, reset);
+onMounted(() => {
+  if (props.selectedId) {
+    refreshTable(true)
+  }
+})
 
 const save = async () => {
   try {
-    const tableData = mainRef.value?.tableData || [];
+    const tableData = mainRef.value?.tableData || []
     if (!tableData.length) {
-      ElMessage.warning('没有数据可保存');
-      return;
+      ElMessage.warning("没有数据可保存")
+      return
     }
     const payload = tableData.map(item => ({
       id: item.id,
@@ -91,19 +97,15 @@ const save = async () => {
       emptyFlag: item.emptyFlag,
       tsort: item.tsort,
       defaultValue: item.defaultValue
-    }));
-    const res = await wswjygc_updateDefault(payload);
-    if (res.code === 0) {
-      ElMessage.success('保存成功');
-      emit('save');
-      refreshTable();
-    } else {
-      ElMessage.error(res.message || '保存失败');
-    }
+    }))
+    await wswjygc_updateDefault(payload)
+    ElMessage.success("保存成功")
+    emit("save")
+    refreshTable()
   } catch (e) {
-    console.error('保存失败', e);
+    console.error("保存失败", e)
   }
-};
+}
 </script>
 
 <style scoped></style>

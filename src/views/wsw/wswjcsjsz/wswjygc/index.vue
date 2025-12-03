@@ -1,11 +1,3 @@
-<!--
- * @Author: yxw 1145917248@qq.com
- * @Date: 2025-11-21 11:07:19
- * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-28 11:33:28
- * @FilePath: \lis_web\src\views\wsw\wswjcsjsz\wswjygc\index.vue
- * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
--->
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="flex-1 flex overflow-hidden">
@@ -79,17 +71,13 @@ const columns = [
   { prop: 'status', label: '是否启用', width: 100,},
 ]
 
-// 调用真实接口
 const getListApi = async (params) => {
   const res = await wswjygc_getTableList({
-    pageNum: params?.currentPage || 1,
+    pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
-    offset: ((params?.currentPage || 1) - 1) * (params?.pageSize || 20),
-    keyword: params?.keyword || query.keyword || ''
+    keyword: params?.keyword || query.keyword || ""
   })
- 
-    return res
- 
+  return res
 }
 
 const refreshTable = (reset = false) => tableRef.value?.getList({ keyword: query.keyword, typeId: currentTypeId.value }, reset)

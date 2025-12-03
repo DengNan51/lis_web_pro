@@ -7,12 +7,15 @@
         <el-button type="danger" plain @click="onDelete">删除</el-button>
         <el-button type="primary" @click="onAutoMap">自动对照</el-button>
         <el-button type="primary" @click="onRelate">关联微生物</el-button>
+        <el-button type="primary" @click="onSave">保存</el-button>
       </div>
     </div>
 
     <!-- 表格区域 -->
     <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
       <ShowTable ref="tableRef" class="h-full" :columns="columns" :get-list-api="getList" :pagination-is-show="true" :is-show-selection="true" @handleSelectionChange="onSelectionChange">
+        <template #tsort="{ row }"><el-input v-model="row.tsort" size="small" /></template>
+        <template #instrumentCodes="{ row }"><el-input v-model="row.instrumentCodes" size="small" /></template>
       </ShowTable>
     </div>
     <Dialog_glwsw ref="dialogRef" :selectedId="props.selectedId" :selectedName="props.leftTableItem.tname" @success="refresh(true)" />
@@ -20,11 +23,11 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from "vue";
-import { ElMessage } from "element-plus";
+import { reactive, ref, watch, onMounted } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_glwsw from "./Dialog_glwsw.vue";
-import { yqwswdz_yqwsw_getTableList,yqwswdz_yqwsw_del_gl,yqwswdz_yqwsw_auto } from "@/api/server/wsw/wswjcsz/wswjcsz";
+import { yqwswdz_yqwsw_getTableList, yqwswdz_yqwsw_del_gl, yqwswdz_yqwsw_auto, yqwswdz_yqwsw_update } from "@/api/server/wsw/wswjcsz/wswjcsz";
 const props = defineProps({
   leftTableItem: { type: Object, default: () => ({}) },
   selectedId: { type: String, default: "" }
@@ -37,7 +40,7 @@ const columns = [
   { prop: "enName", label: "英文名称", minWidth: 160 },
   { prop: "nameShort", label: "简称", minWidth: 100 },
   { prop: "tsort", label: "显示顺序", width: 120 },
-  { prop: "instrumentCode", label: "对照码", width: 140 }
+  { prop: "instrumentCodes", label: "对照码", width: 140 }
 ];
 
 const tableRef = ref();
@@ -46,9 +49,8 @@ const getList = async (params) => {
     return { code: 0, data: { records: [], total: 0 } };
   }
   const res = await yqwswdz_yqwsw_getTableList({
-    pageNum: params?.currentPage || 1,
+    pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
-    offset: ((params?.currentPage || 1) - 1) * (params?.pageSize || 20),
     keyword: params?.keyword || query.keyword || "",
     id: props.selectedId
   });
@@ -65,23 +67,45 @@ const onSelectionChange = (rows) => {
 
 const onDelete = async () => {
   if (!selectedRows.value.length) return ElMessage.warning("请勾选需要删除的行");
-  const ids = selectedRows.value.map((r) => r.id);
-  await yqwswdz_yqwsw_del_gl({ ids });
-  ElMessage.success("删除成功");
-  selectedRows.value = [];
-  refresh(true);
+  try {
+    await ElMessageBox.confirm("确认删除选中的微生物？", "提示", { type: "warning" });
+    const ids = selectedRows.value.map((r) => r.id);
+    await yqwswdz_yqwsw_del_gl({ ids });
+    ElMessage.success("删除成功");
+    selectedRows.value = [];
+    refresh(true);
+  } catch (e) {}
 };
 
 const onAutoMap = async () => {
   if (!selectedRows.value.length) return ElMessage.warning("请勾选需要对照的微生物");
-  const ids = selectedRows.value.map((r) => r.id);
-  await yqwswdz_yqwsw_auto({ ids });
-  ElMessage.success("自动对照成功");
-  selectedRows.value = [];
-  refresh(true);
+  try {
+    const ids = selectedRows.value.map((r) => r.id);
+    await yqwswdz_yqwsw_auto({ ids });
+    ElMessage.success("自动对照成功");
+    selectedRows.value = [];
+    refresh(true);
+  } catch (e) {
+    console.error("自动对照失败", e);
+  }
 };
 const onRelate = () => {
   dialogRef.value.open();
+};
+
+const onSave = async () => {
+  try {
+    const tableData = tableRef.value?.tableData || [];
+    if (!tableData.length) {
+      ElMessage.warning("没有数据可保存");
+      return;
+    }
+    await yqwswdz_yqwsw_update(tableData);
+    ElMessage.success("保存成功");
+    refresh(true);
+  } catch (e) {
+    console.error("保存失败", e);
+  }
 };
 
 
@@ -96,6 +120,9 @@ watch(
   },
   { immediate: true }
 );
+onMounted(() => {
+  refresh(true);
+});
 </script>
 
 <style scoped></style>

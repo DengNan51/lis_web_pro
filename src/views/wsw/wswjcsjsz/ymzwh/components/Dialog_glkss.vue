@@ -5,17 +5,18 @@
         <!-- 实验类型筛选 -->
         <div class="flex items-center gap-2 mb-2">
           <span class="text-[#666]">选择指定实验类型抗生素:</span>
-          <span>实验性:</span>
-          <el-radio-group v-model="expType">
-            <el-radio v-for="s in selectOptions.sylxOptions" :key="s.id" :label="s.name" :value="s.id" />
+          <span>实验类型:</span>
+          <el-radio-group v-model="experimentalType">
+            <el-radio v-for="s in fixedDicts.ExperimentalTypeEnum" :key="s.id" :label="s.name" :value="s.id" />
           </el-radio-group>
           <span class="text-[#666] ml-4">微生物选择:</span>
-          <el-select :empty-values="[null, undefined]" :value-on-clear="null" v-model="microbeType" class="w-[160px]" placeholder="请选择">
-            <el-option v-for="s in selectOptions.microbeTypeOptions" :key="s.id" :label="s.name" :value="s.id" />
-          </el-select>
+          <!-- <el-select :empty-values="[null, undefined]" :value-on-clear="null" v-model="microbeType" class="w-[160px]" placeholder="请选择">
+            <el-option v-for="s in fixedDicts.microbeTypeOptions" :key="s.id" :label="s.name" :value="s.id" />
+          </el-select> -->
+          <searchSelectVal v-model="microbeType" placeholder="请选择" clearable class="w-[240px]" :httpFn="wswwh_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
           <span>样本类型:</span>
           <el-select :empty-values="[null, undefined]" :value-on-clear="null" v-model="sampleType" class="w-[160px]" placeholder="请选择">
-            <el-option v-for="s in selectOptions.yblxOptions" :key="s.id" :label="s.name" :value="s.id" />
+            <el-option v-for="s in dicts.sample_type" :key="s.id" :label="s.name" :value="s.id" />
           </el-select>
           <!-- 重置 -->
           <el-button plain @click="reset">重置</el-button>
@@ -63,8 +64,14 @@
 import { ref, reactive, nextTick, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import { ymgzwh_ckfw_getTableList, ymgzwh_ckfw_add_gl, ymgzwh_ckfw_del, ksswh_getTableList } from "@/api/server/wsw/wswjcsz/wswjcsz";
-
+import { ymgzwh_ckfw_getTableList, ymgzwh_ckfw_add_gl, ymgzwh_ckfw_del, ksswh_getTableList, wswwh_getTableList } from "@/api/server/wsw/wswjcsz/wswjcsz";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+  "ExperimentalTypeEnum" //试验类型
+]);
+const { dicts } = useDicts([
+  "sample_type" //样本类型
+]);
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedName: { type: String, default: "" }
@@ -75,28 +82,11 @@ const emits = defineEmits(["save"]);
 const visible = ref(false);
 
 // 筛选条件
-const expType = ref("0"); // 实验类型：0-实验性, 1-MIC, 2-KB, 3-Etest, 4-稀释法
-const microbeType = ref(""); // 微生物类型
-const sampleType = ref(""); //样本类型
+const experimentalType = ref(null); // 实验类型：0-实验类型, 1-MIC, 2-KB, 3-Etest, 4-稀释法
+const microbeType = ref(null); // 微生物类型
+const sampleType = ref(null); //样本类型
 const rightKeyword = ref(""); //抗生素名称/抗生素代码/简称
 const selectOptions = reactive({
-  sylxOptions: [
-    { id: 1, name: "MIC" },
-    { id: 2, name: "K-B" },
-    { id: 3, name: "ETest" },
-    { id: 4, name: "稀释法" }
-  ], //实验类型
-  yblxOptions: [
-    { id: "", name: "全部样本类型" },
-    { id: 0, name: "未指定" },
-    { id: 1, name: "已指定" },
-    { id: 2, name: "血清" },
-    { id: 3, name: "全血" },
-    { id: 4, name: "尿液" },
-    { id: 5, name: "胸水" },
-    { id: 6, name: "腹水" },
-    { id: 7, name: "脑脊液" }
-  ], //样本类型
   microbeTypeOptions: [
     { id: "", name: "全部" },
     { id: 0, name: "未指定微生物" },
@@ -106,19 +96,20 @@ const selectOptions = reactive({
 });
 // 列配置
 const leftColumns = [
-  { prop: "microbeShortName", label: "微生物简称", width: 120 },
+  { prop: "microbeName", label: "微生物名称", width: 120 },
   { prop: "experimentalTypeName", label: "实验类型", width: 100 },
   { prop: "antibioticName", label: "抗生素名称", minWidth: 140 },
-  { prop: "instrumentCode", label: "代码", width: 80 },
-  { prop: "antibioticEnglishType", label: "抗生素类型", width: 120 },
-  { prop: "useProductCode", label: "用户编码", width: 100 }
+  { prop: "antibioticCode", label: "编码", width: 80 },
+  { prop: "antibioticTypeName", label: "抗生素类型", width: 120 },
+  { prop: "usercode", label: "用户编码", width: 100 }
 ];
 
 const rightColumns = [
   { prop: "tname", label: "抗生素名称", minWidth: 140 },
-  { prop: "instrumentCode", label: "代码", width: 80 },
-  { prop: "enName", label: "英文名", minWidth: 120 },
-  { prop: "antibioticEnglishType", label: "抗生素类型", width: 120 }
+  { prop: "nameShort", label: "简称", width: 80 },
+  { prop: "code", label: "编码", width: 80 },
+  { prop: "antibioticTypeName", label: "抗生素类型", width: 120 },
+  { prop: "usercode", label: "用户编码", width: 100 }
 ];
 
 // 表接口
@@ -130,7 +121,9 @@ const leftApi = async (params) => {
     pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 10,
     sensitiveId: props.selectedId, // 药敏组ID
-    microbeId: microbeType.value
+    microbeId: microbeType.value,
+    sampleType: sampleType.value,
+    experimentalType: experimentalType.value
   });
   return res;
 };
@@ -165,7 +158,7 @@ const moveToLeft = async () => {
     antibioticIds: antibioticIds, //抗生素ID
     microbeId: microbeType.value, //微生物ID
     sampleType: sampleType.value, //样本类型
-    experimentalType: expType.value //实验类型实验类型 1:MIC 2:k-B 3:ETest 4:稀释法
+    experimentalType: experimentalType.value //实验类型实验类型 1:MIC 2:k-B 3:ETest 4:稀释法
   });
   ElMessage.success("加入成功");
   rightSel.value = [];
@@ -193,9 +186,9 @@ const moveToRight = async () => {
 
 // 重置
 const reset = () => {
-  expType.value = "0";
-  microbeType.value = "";
-  sampleType.value = "";
+  experimentalType.value = 0;
+  microbeType.value = null;
+  sampleType.value = null;
   rightKeyword.value = "";
   leftTbl.value?.getList({}, true);
   rightTbl.value?.getList({}, true);
@@ -219,8 +212,9 @@ const confirm = () => {
 
 const openDialog = () => {
   visible.value = true;
-  expType.value = "0";
-  microbeType.value = "";
+  experimentalType.value = 0;
+  microbeType.value = null;
+  sampleType.value = null;
   rightKeyword.value = "";
   nextTick(() => {
     leftTbl.value?.getList({}, true);
@@ -232,6 +226,7 @@ const onClose = () => {
   visible.value = false;
   leftSel.value = [];
   rightSel.value = [];
+  emits("save");
 };
 
 defineExpose({ openDialog });

@@ -20,8 +20,8 @@
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="isAdding || !selectedRow || !selectedRow.id">删除</el-button>
-            <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.status === 1">启用</el-button>
-            <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button>
+            <!-- <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.status === 1">启用</el-button> -->
+            <!-- <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button> -->
           </div>
         </div>
         <div class="flex-1 min-h-0">
@@ -71,7 +71,6 @@ const isAdding = ref(false);
 const activeTab = ref("Jbxx");
 
 const columns = [
-  { type: "index", label: "序号", width: 60 },
   { prop: "tname", label: "药敏组名称", minWidth: 160, showOverflowTooltip: true },
   { prop: "nameShort", label: "简称", width: 100 },
   { prop: "quickCode", label: "快捷码", width: 100 },
