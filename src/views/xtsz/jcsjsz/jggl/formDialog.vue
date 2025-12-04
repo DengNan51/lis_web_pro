@@ -48,7 +48,7 @@
           </el-form-item>
         </div>
         <div class="w-[95%]">
-          <el-form-item label="区域检验机构类别"  prop="regionalLabCategoryArray">
+          <el-form-item label="区域检验机构类别" prop="regionalLabCategoryArray">
             <el-checkbox-group v-model="regionalLabCategoryArray" @change="handleRegionalLabCategoryChange">
               <el-checkbox label="送出机构" :value="0" />
               <el-checkbox label="接收机构" :value="1" />
@@ -56,18 +56,13 @@
           </el-form-item>
         </div>
         <div class="w-[95%]">
-          <el-form-item label="行政区划" required prop="province" :rules="rules.notNull_Change_blur">
-            <el-tree-select
-              v-model="selectedRegionId"
-              :data="props.regionTreeData"
-              :props="treeProps"
-              :render-after-expand="false"
-              :default-expanded-keys="[]"
-              placeholder="请选择行政区划"
+          <el-form-item label="行政区划">
+            <el-cascader
+              v-model="regionValue"
+              :options="props.regionTreeData"
+              :props="cascaderProps"
+              placeholder="请选择省市区"
               clearable
-              check-strictly
-              :key="treeKey"
-              node-key="id"
               class="w-full"
               @change="handleRegionChange"
             />
@@ -114,24 +109,23 @@ const emit = defineEmits(["update:modelValue", "saved"]);
 
 const visible = ref(props.modelValue);
 const formRef = ref();
-const treeKey = ref(0); // 用于强制重新渲染树组件
-const selectedRegionId = ref(null); // 选中的区域ID
+const regionValue = ref([]); // 级联选择器的值 [省code, 市code, 区code]
 const regionalLabCategoryArray = ref([]); // 区域检验机构类别数组（用于UI显示）
 
-// 树形组件配置
-const treeProps = {
-  value: 'id',
-  label: 'name',
-  children: 'children'
+// 级联选择器配置
+const cascaderProps = {
+  value: 'code', // 使用id作为值
+  label: 'name', // 显示name
+  children: 'children' // 子节点字段
 };
 
 // 本地可编辑副本，避免直接改 props
 const localForm = reactive({ 
   ...props.formData,
-  // 保持原有字段结构，确保类型一致
-  province: props.formData.province || null,
-  city: props.formData.city || null,
-  district: props.formData.district || null,
+  // 确保字段存在且类型一致
+  province: props.formData.province || '',
+  city: props.formData.city || '',
+  district: props.formData.district || '',
   regionalLabCategory: props.formData.regionalLabCategory !== undefined && props.formData.regionalLabCategory !== null ? props.formData.regionalLabCategory : null
 });
 
@@ -161,67 +155,42 @@ const initRegionalLabCategoryArray = () => {
 
 // 处理区域选择变化
 const handleRegionChange = (value) => {
-  console.log(value,selectedRegionId,'value');
-  if (!value) {
-    // 清空选择
-    localForm.province = null;
-    localForm.city = null;
-    localForm.district = null;
-    return;
+  console.log('级联选择变化:', value);
+  
+  // 重置省市区字段
+  localForm.province = '';
+  localForm.city = '';
+  localForm.district = '';
+  
+  if (value && value.length >= 1) {
+    // 省份
+    localForm.province = value[0];
   }
   
-  // 查找选中的节点及其父级路径
-  const regionPath = findRegionPath(value, props.regionTreeData);
-  if (regionPath && regionPath.length > 0) {
-    // 根据路径层级分别赋值ID
-    localForm.province = regionPath[0]?.id || null; // 省份ID
-    localForm.city = regionPath[1]?.id || null;     // 城市ID
-    localForm.district = regionPath[2]?.id || null; // 区县ID
+  if (value && value.length >= 2) {
+    // 城市
+    localForm.city = value[1];
+  }
+  
+  if (value && value.length >= 3) {
+    // 区县
+    localForm.district = value[2];
   }
 };
 
-// 查找区域路径的辅助函数
-const findRegionPath = (targetId, data, path = []) => {
-  for (const item of data) {
-    if (item.id === targetId) {
-      return [...path, item];
-    }
-    if (item.children && item.children.length > 0) {
-      const result = findRegionPath(targetId, item.children, [...path, item]);
-      if (result) {
-        return result;
+// 初始化级联选择器的值（从省市区字段回显）
+const initRegionValue = () => {
+  const tempValue = [];
+  if (localForm.province) {
+    tempValue.push(localForm.province);
+    if (localForm.city) {
+      tempValue.push(localForm.city);
+      if (localForm.district) {
+        tempValue.push(localForm.district);
       }
     }
   }
-  return null;
-};
-
-// 初始化时根据省市区ID值找到对应的区域ID
-const initSelectedRegionId = () => {
-  if (localForm.province || localForm.city || localForm.district) {
-    // 优先使用district，其次city，最后province来查找
-    const searchId = localForm.district || localForm.city || localForm.province;
-    if (searchId !== null && searchId !== undefined) {
-      // 直接使用ID作为选中值
-      selectedRegionId.value = searchId;
-    }
-  }
-};
-
-// 根据ID查找区域节点的辅助函数（保留用于其他可能的用途）
-const findRegionById = (targetId, data) => {
-  for (const item of data) {
-    if (item.id === targetId) {
-      return item;
-    }
-    if (item.children && item.children.length > 0) {
-      const result = findRegionById(targetId, item.children);
-      if (result) {
-        return result;
-      }
-    }
-  }
-  return null;
+  regionValue.value = tempValue;
 };
 
 watch(
@@ -233,16 +202,15 @@ watch(
       Object.assign(localForm, { 
         ...props.formData,
         // 确保类型一致
-        province: props.formData.province || null,
-        city: props.formData.city || null,
-        district: props.formData.district || null,
+        province: props.formData.province || '',
+        city: props.formData.city || '',
+        district: props.formData.district || '',
         regionalLabCategory: props.formData.regionalLabCategory !== undefined && props.formData.regionalLabCategory !== null ? props.formData.regionalLabCategory : null
       });
-      // 强制重新渲染树组件，确保数据更新
-      treeKey.value++;
-      // 初始化选中的区域ID
+      
+      // 初始化级联选择器和复选框
       nextTick(() => {
-        initSelectedRegionId();
+        initRegionValue();
         initRegionalLabCategoryArray();
       });
     }
@@ -257,20 +225,21 @@ watch(
     Object.assign(localForm, { 
       ...v || {},
       // 确保类型一致
-      province: v?.province || null,
-      city: v?.city || null,
-      district: v?.district || null,
+      province: v?.province || '',
+      city: v?.city || '',
+      district: v?.district || '',
       regionalLabCategory: v?.regionalLabCategory !== undefined && v?.regionalLabCategory !== null ? v?.regionalLabCategory : null
     });
+    
     // 当表单数据变化时，重新初始化
     nextTick(() => {
-      initSelectedRegionId();
+      initRegionValue();
       initRegionalLabCategoryArray();
     });
   }
 );
 
-//保存
+// 保存
 const onConfirm = () => {
   formRef.value.validate(async (valid) => {
     if (!valid) return;
@@ -293,24 +262,26 @@ const onConfirm = () => {
     }
   });
 };
+
 const onCancel = () => {
   visible.value = false;
 };
+
 const onClose = () => {
   // 关闭时重置表单（仅重置校验状态）
   formRef.value?.clearValidate?.();
   // 重置字段
-  selectedRegionId.value = null;
-  localForm.province = null;
-  localForm.city = null;
-  localForm.district = null;
+  regionValue.value = [];
+  localForm.province = '';
+  localForm.city = '';
+  localForm.district = '';
   regionalLabCategoryArray.value = [];
 };
 </script>
 
 <style scoped lang="scss">
-/* 树形选择器样式优化 */
-::v-deep .el-tree-select {
+/* 级联选择器样式优化 */
+::v-deep .el-cascader {
   width: 100%;
 }
 </style>

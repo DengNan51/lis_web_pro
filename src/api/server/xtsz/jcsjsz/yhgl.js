@@ -102,5 +102,11 @@ export const getMenuIdListByUserId = (data) => {
       export const getUploadAndGetName = (data) => {
         return http.request("post", "/system/minio/uploadAndGetName", {
           data: data
-        });
+        },
+        {
+          headers: {
+              "Content-Type": "multipart/form-data",
+          },
+      }
+        );
       };
