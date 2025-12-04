@@ -22,13 +22,13 @@
         </template>
         <template #photoFile>
           <el-upload class="avatar-uploader" action="" :auto-upload="false" :show-file-list="false" accept="image/*" @change="onAvatarChange">
-            <img v-if="formData.photoFile" :src="formData.photoFile" class="w-[120px] h-[120px] object-cover rounded" />
-            <div class="w-[120px] h-[120px] border border-dashed border-[#e5e6eb] rounded flex items-center justify-center text-[#999]">点击上传图片</div>
+            <img v-if="formData.photoFileUrl" :src="formData.photoFileUrl" class="w-[120px] h-[120px] object-cover rounded" />
+            <div v-else class="w-[120px] h-[120px] border border-dashed border-[#e5e6eb] rounded flex items-center justify-center text-[#999]">点击上传图片</div>
           </el-upload>
         </template>
         <template #signatureFile>
           <el-upload class="avatar-uploader" action="" :auto-upload="false" :show-file-list="false" accept="image/*" @change="onSignChange">
-            <img v-if="formData.signatureFile" :src="formData.signatureFile" class="w-[120px] h-[120px] object-cover rounded" />
+            <img v-if="formData.signatureFileUrl" :src="formData.signatureFileUrl" class="w-[120px] h-[120px] object-cover rounded" />
             <div v-else class="w-[120px] h-[120px] border border-dashed border-[#e5e6eb] rounded flex items-center justify-center text-[#999]">点击上传图片</div>
           </el-upload>
         </template>
@@ -55,7 +55,7 @@
             :collapse-tags="true"
             :collapse-tags-tooltip="true"
             :includeKeyword="true"
-            :defaults="[{ id: formData.roleIdList, tname: formData.roleIdListName }]"
+            :defaults="formData.roleList"
           />
         </template>
         <template #groupIdList="{ formData }">
@@ -75,7 +75,7 @@
             :collapse-tags="true"
             :collapse-tags-tooltip="true"
             :includeKeyword="true"
-            :defaults="[{ id: formData.groupIdList, tname: formData.jobCategoryName }]"
+            :defaults="formData.pubTestGroupVOList"
           />
         </template>
       </CustomForm>
@@ -135,17 +135,19 @@ const formData = reactive({
   city: "",
   district: "",
   address: "",
-  photoFile: "",
-  photoFileName: "", // 个人照片文件名称
-  signatureFile: "",
-  signatureFileName: "", // 电子签名文件名称
+  photoFile: "",          // 个人照片文件名称（提交给后端）
+  photoFileUrl: "",       // 个人照片预览 URL
+  signatureFile: "",      // 电子签名文件名称（提交给后端）
+  signatureFileUrl: "",   // 电子签名预览 URL
   auditorPassword: "",
   org: "",
   deptId: "",
   roleIdList: "",
   professionalTitle: "",
   groupIdList: "",
-  position: "",
+  roleList:[],
+  pubTestGroupVOList:[],
+  hospitalPosition: "",
   medicalCategory: "",
   employmentStatus: "",
   entryDate: "",
@@ -239,7 +241,7 @@ const jobFormConfig = computed(() => [
   { type: "slot", label: "岗位角色", prop: "roleIdList", span: 8, attrs: { placeholder: "请选择" } },
   { type: "slot", label: "检验小组", prop: "groupIdList", span: 8, attrs: { placeholder: "请选择" } },
   { type: "select", label: "职称", prop: "professionalTitle", span: 8, options: LOCAL_DICTS.PROFESSIONAL_TITLE, attrs: { placeholder: "请选择" } },
-  { type: "select", label: "职务", prop: "position", span: 8, options: dicts.value.hospital_position, attrs: { placeholder: "请选择", valueKey: "value", labelKey: "name" } },
+  { type: "select", label: "职务", prop: "hospitalPosition", span: 8, options: dicts.value.hospital_position, attrs: { placeholder: "请选择", valueKey: "value", labelKey: "name" } },
   { type: "select", label: "医护类别", prop: "medicalCategory", span: 8, options: LOCAL_DICTS.USER_TYPE, attrs: { placeholder: "请选择" } },
   { type: "select", label: "在职状态", prop: "employmentStatus", span: 8, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { placeholder: "请选择" }, options: LOCAL_DICTS.EMPLOYMENT_STATUS },
   { type: "date", label: "入职日期", prop: "entryDate", span: 8, attrs: { type: "date", placeholder: "请选择" } },
@@ -259,25 +261,9 @@ const handleAddRole = async () => {
     try {
       // 准备提交数据，使用文件名称而不是base64
       const submitData = { ...formData };
-      
-      // 个人照片：如果有文件名称则使用文件名称，否则清空
-      if (submitData.photoFileName) {
-        submitData.photoFile = submitData.photoFileName;
-      } else {
-        submitData.photoFile = '';
-      }
-      
-      // 电子签名：如果有文件名称则使用文件名称，否则清空
-      if (submitData.signatureFileName) {
-        submitData.signatureFile = submitData.signatureFileName;
-      } else {
-        submitData.signatureFile = '';
-      }
-      
       // 移除临时字段
-      delete submitData.photoFileName;
-      delete submitData.signatureFileName;
-      
+      delete submitData.photoFileUrl;
+      delete submitData.signatureFileUrl;
       if (formData.id) {
         //编辑
         updateUser(submitData).then((res) => {
@@ -331,16 +317,16 @@ const onAvatarChange = async (file) => {
   try {
     // 立即显示图片预览
     const base64 = await fileToBase64(file);
-    formData.photoFile = base64;
+    formData.photoFileUrl = base64;
     
     // 上传文件并获取文件名称
     const fileName = await uploadFile(file);
     // 将文件名称保存到formData中，提交时使用
-    formData.photoFileName = fileName;
+    formData.photoFile = fileName;
   } catch (error) {
     ElMessage.error('个人照片上传失败');
+    formData.photoFileUrl = '';
     formData.photoFile = '';
-    formData.photoFileName = '';
   }
 };
 
@@ -348,16 +334,16 @@ const onSignChange = async (file) => {
   try {
     // 立即显示图片预览
     const base64 = await fileToBase64(file);
-    formData.signatureFile = base64;
+    formData.signatureFileUrl = base64;
     
     // 上传文件并获取文件名称
     const fileName = await uploadFile(file);
     // 将文件名称保存到formData中，提交时使用
-    formData.signatureFileName = fileName;
+    formData.signatureFile  = fileName;
   } catch (error) {
     ElMessage.error('电子签名上传失败');
+    formData.signatureFileUrl = '';
     formData.signatureFile = '';
-    formData.signatureFileName = '';
   }
 };
 
@@ -383,18 +369,25 @@ watch(
         formData.homeAddress = [];
       }
       
-      // 处理图片回显：如果后端返回的是文件路径，需要转换为可显示的URL
-      if (newRow.photoFile && typeof newRow.photoFile === 'string' && !newRow.photoFile.startsWith('data:')) {
-        // 如果是文件路径，需要转换为完整的URL（假设后端有文件访问接口）
-        // 这里假设文件路径是相对路径，需要拼接基础URL
-        // 具体实现需要根据后端文件访问方式调整
-        formData.photoFile = newRow.photoFile; // 直接使用路径，让后端处理访问
+      // 处理图片回显
+      // 个人照片文件名和url
+      if (newRow.photoFile) {
+        formData.photoFile = newRow.photoFile; 
       }
-      
-      if (newRow.signatureFile && typeof newRow.signatureFile === 'string' && !newRow.signatureFile.startsWith('data:')) {
-        // 如果是文件路径，需要转换为完整的URL
-        formData.signatureFile = newRow.signatureFile; // 直接使用路径，让后端处理访问
+       if (newRow.photoFileUrl ) {
+        formData.photoFileUrl = newRow.photoFileUrl ;
       }
+      // 电子签名文件名和url
+      if (newRow.signatureFile) {
+        formData.signatureFile = newRow.signatureFile;
+      }
+        if (newRow.signatureFileUrl ) {
+        formData.signatureFileUrl  = newRow.signatureFileUrl ;
+      }
+      //处理岗位角色和检验小组回显
+      formData.roleIdList = newRow.roleList.map(item => item.id)
+      formData.groupIdList = newRow.pubTestGroupVOList.map(item => item.id)
+
     }
   },
   { immediate: true, deep: true }

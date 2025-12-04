@@ -139,6 +139,7 @@ const paginationChange = ({ page, size }) => {
 //新增角色
 const isAdd = ref(false)
 const handleAddRole = () => {
+  state.currentRow = {id:null,roleCode:'',roleName:'',description:'',status:1}
   isAdd.value = true
   activeName.value = "jbxx"
 };
