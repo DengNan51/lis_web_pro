@@ -27,6 +27,7 @@ const columns = [
 <template>
   <div class="w-full h-full flex flex-col overflow-hidden">
     <el-table
+      ref="elTableRef"
       class="flex-1"
       :data="tableData"
       :stripe="props.stripe"
@@ -138,11 +139,14 @@ const handleSelectionChange = (row) => {
   emits("handleSelectionChange", row);
 };
 
+const elTableRef = ref();
+
 onMounted(() => {});
 
 defineExpose({
   getList,//查询函数
   tableData,//table数据
+  elTableRef,//el-table ref，可访问原生方法如 setCurrentRow
 });
 </script>
 

@@ -100,7 +100,6 @@ const save = async () => {
     }))
     await wswjygc_updateDefault(payload)
     ElMessage.success("保存成功")
-    emit("save")
     refreshTable()
   } catch (e) {
     console.error("保存失败", e)

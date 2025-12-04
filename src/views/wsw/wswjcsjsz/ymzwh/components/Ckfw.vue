@@ -17,17 +17,17 @@
     <!-- 下部：参考范围维护 -->
     <div class="flex items-center justify-between pb-2">
       <div class="flex gap-2 items-center">
-        <el-input v-model="refQuery.keyword" placeholder="请输入你需要搜索微生物、抗生素" clearable @change="refreshRef(true)" class="w-[250px]" />
+        <el-input v-model="refQuery.keyword" placeholder="请输入你需要搜索微生物、抗生素" clearable class="w-[250px]" />
         <!-- 是否指定微生物 -->
-        <el-select v-model="refQuery.isSpecifyMicrobe" class="w-[120px]" placeholder="请选择" @change="refreshRef(true)" :empty-values="[null, undefined]" :value-on-clear="null">
+        <el-select v-model="refQuery.isSpecifyMicrobe" class="w-[120px]" placeholder="请选择" :empty-values="[null, undefined]" :value-on-clear="null">
           <el-option v-for="s in selectOptions.isSpecifyMicrobeOptions" :key="s.value" :label="s.name" :value="s.value" />
         </el-select>
         <!-- 试验类型 -->
-        <el-select v-model="refQuery.experimentalType" class="w-[120px]" placeholder="请选择" @change="refreshRef(true)">
+        <el-select v-model="refQuery.experimentalType" class="w-[120px]" placeholder="请选择">
           <el-option v-for="s in fixedDicts.ExperimentalTypeEnum" :key="s.value" :label="s.name" :value="s.value" />
         </el-select>
         <!-- 样本类型 -->
-        <el-select v-model="refQuery.sampleType" class="w-[140px]" placeholder="请选择" clearable @change="refreshRef(true)" :empty-values="[null, undefined]" :value-on-clear="null">
+        <el-select v-model="refQuery.sampleType" class="w-[140px]" placeholder="请选择" clearable :empty-values="[null, undefined]" :value-on-clear="null">
           <el-option v-for="s in dicts.sample_type" :key="s.value" :label="s.name" :value="s.value" />
         </el-select>
         <!-- 查询按钮 -->
@@ -156,7 +156,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch, onMounted } from "vue";
+import { reactive, ref, watch, onMounted, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_glwsw from "./Dialog_glwsw.vue";
@@ -189,14 +189,25 @@ const microbeColumns = [
   { prop: "instrumentCode", label: "仪器代码", width: 120 },
   { prop: "whonetCode", label: "Whonet代码", width: 140 }
 ];
-const selectOptions = reactive({
-  isSpecifyMicrobeOptions: [
+
+// 动态选项：根据是否选中微生物决定是否显示"当前选中微生物"
+const selectOptions = computed(() => {
+  const baseOptions = [
     { value: "", name: "全部" },
     { value: 0, name: "未指定微生物" },
-    { value: 1, name: "已指定微生物" },
-    { value: 2, name: "当前选中微生物" }
-  ]
+    { value: 1, name: "已指定微生物" }
+  ];
+  
+  // 只有选中了微生物时，才显示"当前选中微生物"选项
+  if (topWswRow.value && topWswRow.value.id) {
+    baseOptions.push({ value: 2, name: "当前选中微生物" });
+  }
+  
+  return {
+    isSpecifyMicrobeOptions: baseOptions
+  };
 });
+
 const microbesDB = ref([]);
 
 const microbeRef = ref();
@@ -240,6 +251,7 @@ const refQuery = reactive({
   sampleType: null //样本类型
 });
 const editable = ref(true);
+const isManualClearSelection = ref(false); // 标志位：是否是手动清空选中
 
 const refColumns = [
   { type: "index", label: "序号", width: 60 },
@@ -289,7 +301,19 @@ const getRefList = async (params) => {
 
   return res;
 };
-const refreshRef = (reset = false) =>
+const refreshRef = (reset = false) => {
+  // 如果选择了"全部"，清空上面表格的选中状态
+  if (refQuery.isSpecifyMicrobe === "") {
+    isManualClearSelection.value = true; // 标记为手动清空
+    topWswRow.value = {};
+    lastSelectedMicrobeId.value = null;
+    // 刷新微生物表格清除高亮
+    setTimeout(() => {
+      microbeRef.value?.getList({ keyword: microbeQuery.keyword }, false);
+      isManualClearSelection.value = false; // 重置标志位
+    }, 50);
+  }
+  
   refRef.value?.getList(
     {
       keyword: refQuery.keyword,
@@ -300,6 +324,7 @@ const refreshRef = (reset = false) =>
     },
     reset
   );
+};
 
 // actions
 const relateMicrobe = () =>{
@@ -322,12 +347,19 @@ const saveRef = async () => {
 watch(
   () => topWswRow.value,
   (newVal) => {
+    // 如果是手动清空选中（选择"全部"导致的），不自动修改 isSpecifyMicrobe
+    if (isManualClearSelection.value) {
+      return;
+    }
+    
     if (newVal && newVal.id) {
-      // 有选中的微生物，设置为“当前选中微生物”
+      // 有选中的微生物，设置为"当前选中微生物"
       refQuery.isSpecifyMicrobe = 2;
     } else {
-      // 取消选中，恢复为“全部”
-      refQuery.isSpecifyMicrobe = "";
+      // 取消选中，如果当前值是"当前选中微生物"，则重置为"全部"
+      if (refQuery.isSpecifyMicrobe === 2) {
+        refQuery.isSpecifyMicrobe = "";
+      }
     }
     // 刷新参考范围表格
     refreshRef(true);

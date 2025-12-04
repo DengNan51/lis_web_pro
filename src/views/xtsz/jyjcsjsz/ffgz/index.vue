@@ -209,10 +209,8 @@ const getListApi = async (params) => {
     distributionGroupId: query.distributionGroupId,
     distributionGroup: 0
   });
-  if (res.code === 0) {
-    return { code: 0, data: { records: res.data.records || [], total: res.data.total || 0 } };
-  }
-  return { code: -1, data: { records: [], total: 0 } };
+
+  return res;
 };
 
 const refreshTable = (reset = false) => {

@@ -29,7 +29,7 @@
             </template>
             <template #warnLevel="{ row }">
               <el-select v-model="row.warnLevel" size="small" style="width: 100%" :empty-values="[null, undefined]" :value-on-clear="null">
-                <el-option v-for="item in fixedDicts.AuditRuleWarningLevelEnum" :key="item.value" :label="item.name" :value="item.value" />
+                <el-option v-for="item in fixedDicts.MicrobeProcessWarningLevelEnum" :key="item.value" :label="item.name" :value="item.value" />
               </el-select>
             </template>
             <template #positiveType="{ row }">
@@ -219,7 +219,7 @@ const saveRight = async () => {
       return;
     }
     const payload = tableData.map((item) => ({
-      id: item.id || 0,
+      id: item.id,
       defaultId: selectedLeftRow.value.id,
       result: item.result,
       warnLevel: item.warnLevel,
@@ -230,7 +230,6 @@ const saveRight = async () => {
     const res = await wswjygc_updateDefault_item(payload);
 
     ElMessage.success("保存成功");
-    emit("save");
     rightRef.value?.getList({}, true);
   } catch (e) {
     console.error("保存失败", e);
