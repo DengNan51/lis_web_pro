@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-25 09:10:08
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-02 20:07:14
+ * @LastEditTime: 2025-12-04 09:45:58
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\jyzsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -70,8 +70,8 @@ const props = defineProps({
 const emits = defineEmits(["save"]);
 
 const { dicts } = useDicts([
-  "SpecialtyFunctionTypeEnum", //专业功能类型
-  "SpecialtyFunctionUiEnum" //专业功能界面
+  "TestGroupSpecialtyTypeEnum", //专业功能类型
+  "TestGroupSpecialtyUIEnum" //专业功能界面
 ]);
 const formRef = ref();
 // 与后端字段保持一致
@@ -109,9 +109,9 @@ const formConfig = computed(() => [
   { type: "input", label: "序号", span: 12, prop: "tsort", attrs: { type: "number" } },
   { type: "slot", label: "专业类型", span: 12, prop: "spcialtyId", rules: [{ required: true, message: "请选择", trigger: "change" }] },
   { type: "switch", label: "显示图形", span: 12, prop: "graphicFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "select", label: "专业功能类型", span: 12, prop: "spcialtyType", options: dicts.value.SpecialtyFunctionTypeEnum, rules: [{ required: true, message: "请选择", trigger: "change" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
+  { type: "select", label: "专业功能类型", span: 12, prop: "spcialtyType", options: dicts.value.TestGroupSpecialtyTypeEnum, rules: [{ required: true, message: "请选择", trigger: "change" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
   { type: "switch", label: "外送组", span: 12, prop: "deliveryFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "select", label: "专业功能界面", span: 12, prop: "graphicType", options: dicts.value.SpecialtyFunctionUiEnum, rules: [{ required: true, message: "请选择", trigger: "change" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
+  { type: "select", label: "专业功能界面", span: 12, prop: "graphicType", options: dicts.value.TestGroupSpecialtyUIEnum, rules: [{ required: true, message: "请选择", trigger: "change" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
   { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "slot", label: "外送单位", span: 12, prop: "deliveryUnit", attrs: { placeholder: "请选择" }, rules: [{ required: form.status === 1, message: "请选择", trigger: "change" }] },
   { type: "input", label: "小组描述", span: 12, prop: "remark" },
