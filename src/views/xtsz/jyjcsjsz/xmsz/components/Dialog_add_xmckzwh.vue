@@ -113,7 +113,7 @@
 import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { xmsz_xmckzwh_save, jyzsz_getTableList, yqsz_getTableList,xmsz_xmckzwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_xmckzwh_save, jyzsz_getTableList, yqsz_getTableList,xmsz_xmckzwh_getTableList,xmsz_xmckzwh_getQualitative } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null }
