@@ -281,6 +281,12 @@ export const xmsz_xmckzwh_getTableList = (data) => {
     data: data
   });
 };
+//查询定性参考值
+export const xmsz_xmckzwh_getQualitative = (data) => {
+  return http.request("post", "/pubItemReference/query/refQualitative", {
+    data: data
+  });
+};
 //项目设置-组合项目
 //新增
 export const xmsz_zhxm_save = (data) => {
