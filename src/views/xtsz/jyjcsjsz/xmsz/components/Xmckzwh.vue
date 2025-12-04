@@ -85,7 +85,7 @@ const getListApi = async (params) => {
 };
 
 const refresh = (reset = false) => tblRef.value?.getList({ ...query }, reset);
-const openAdd = () => dialogRef.value?.open({ itemId: props.selectedId });
+const openAdd = () => dialogRef.value?.open();
 const resetQuery = () => {
   query.groupId = "";
   query.sampleType = "";

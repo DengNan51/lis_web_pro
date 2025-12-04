@@ -94,7 +94,7 @@
         <!-- 定性参考值 -->
         <template #refQualitative>
           <el-select v-model="form.refQualitative" :multiple="false" filterable allow-create default-first-option :reserve-keyword="false" placeholder="Choose tags for your article" >
-            <el-option v-for="(item,index) in qualitativeOptions" :key="index" :label="item.name" :value="item.id" />
+            <el-option v-for="(item,index) in qualitativeOptions" :key="index" :label="item" :value="item" />
           </el-select>
         </template>
       </CustomForm>
@@ -113,7 +113,7 @@
 import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { xmsz_xmckzwh_save, jyzsz_getTableList, yqsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_xmckzwh_save, jyzsz_getTableList, yqsz_getTableList,xmsz_xmckzwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null }
@@ -155,11 +155,7 @@ const emptyForm = {
 };
 const form = reactive({ ...emptyForm });
 
-const qualitativeOptions = ref([
-  { name: "默认空", id: "0" },
-  { name: "阳性", id: "1" },
-  { name: "阴性", id: "2" }
-]);
+const qualitativeOptions = ref([]);
 
 const formConfig = computed(() => [
   { type: "slot", label: "小组", span: 8, prop: "groupId", rules: [{ required: true, message: "请选择", trigger: "change" }] },
@@ -173,9 +169,10 @@ const formConfig = computed(() => [
   { type: "slot", label: "定性参考值", span: 8, prop: "refQualitative", options: qualitativeOptions }
 ]);
 
-const open = (payload = {}) => {
-  Object.assign(form, emptyForm, payload);
+const open = async () => {
+  Object.assign(form, emptyForm);
   visible.value = true;
+  qualitativeOptions.value = await xmsz_xmckzwh_getQualitative();
 };
 
 
