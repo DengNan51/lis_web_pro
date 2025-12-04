@@ -85,6 +85,7 @@
 
 <script setup>
 import { ref, reactive, getCurrentInstance, watch, computed } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
 import rules from "@/utils/validatorRules.js";
 import { LOCAL_DICTS } from "@/stores/localDicts";
@@ -111,6 +112,7 @@ const props = defineProps({
 });
 const emit = defineEmits(["refreshRoleList"]);
 const formData = reactive({
+  id:'',
   employeeCode: "",
   username: "",
   name: "",
@@ -134,7 +136,9 @@ const formData = reactive({
   district: "",
   address: "",
   photoFile: "",
+  photoFileName: "", // 个人照片文件名称
   signatureFile: "",
+  signatureFileName: "", // 电子签名文件名称
   auditorPassword: "",
   org: "",
   deptId: "",
@@ -251,11 +255,32 @@ const formRules = reactive({});
 const handleAddRole = async () => {
   const ok1 = await baseFormRef.value?.validate?.().catch(() => false);
   const ok2 = await jobFormRef.value?.validate?.().catch(() => false);
-  if (ok1 !== false && ok2 !== false) {
+  if (ok1 && ok2 ) {
     try {
+      // 准备提交数据，使用文件名称而不是base64
+      const submitData = { ...formData };
+      
+      // 个人照片：如果有文件名称则使用文件名称，否则清空
+      if (submitData.photoFileName) {
+        submitData.photoFile = submitData.photoFileName;
+      } else {
+        submitData.photoFile = '';
+      }
+      
+      // 电子签名：如果有文件名称则使用文件名称，否则清空
+      if (submitData.signatureFileName) {
+        submitData.signatureFile = submitData.signatureFileName;
+      } else {
+        submitData.signatureFile = '';
+      }
+      
+      // 移除临时字段
+      delete submitData.photoFileName;
+      delete submitData.signatureFileName;
+      
       if (formData.id) {
         //编辑
-        updateUser({ ...formData }).then((res) => {
+        updateUser(submitData).then((res) => {
           if (res.code == "200") {
             ElMessage.success("编辑成功");
             emit("refreshRoleList"); // 通知父级刷新列表
@@ -263,9 +288,7 @@ const handleAddRole = async () => {
         });
       } else {
         // 新增
-        addUser({
-          ...formData
-        }).then((res) => {
+        addUser(submitData).then((res) => {
           if (res.code == "200") {
             ElMessage.success("新增成功");
             emit("refreshRoleList"); // 通知父级刷新列表
@@ -285,11 +308,57 @@ const fileToBase64 = (file) =>
     reader.onerror = rej;
     reader.readAsDataURL(file.raw || file);
   });
-const onAvatarChange = async (file) => {
-  formData.photoFile = await fileToBase64(file);
+
+// 上传文件并获取文件名称
+const uploadFile = async (file) => {
+  try {
+    const formData = new FormData();
+    formData.append('file', file.raw || file);
+    
+    const res = await getUploadAndGetName(formData);
+    if (res.code == 200) {
+      return res.data; // 返回文件名称
+    } else {
+      throw new Error(res.message || '上传失败');
+    }
+  } catch (error) {
+    console.error('文件上传失败:', error);
+    throw error;
+  }
 };
+
+const onAvatarChange = async (file) => {
+  try {
+    // 立即显示图片预览
+    const base64 = await fileToBase64(file);
+    formData.photoFile = base64;
+    
+    // 上传文件并获取文件名称
+    const fileName = await uploadFile(file);
+    // 将文件名称保存到formData中，提交时使用
+    formData.photoFileName = fileName;
+  } catch (error) {
+    ElMessage.error('个人照片上传失败');
+    formData.photoFile = '';
+    formData.photoFileName = '';
+  }
+};
+
 const onSignChange = async (file) => {
-  formData.signatureFile = await fileToBase64(file);
+  try {
+    // 立即显示图片预览
+    const base64 = await fileToBase64(file);
+    formData.signatureFile = base64;
+    
+    // 上传文件并获取文件名称
+    const fileName = await uploadFile(file);
+    // 将文件名称保存到formData中，提交时使用
+    formData.signatureFileName = fileName;
+  } catch (error) {
+    ElMessage.error('电子签名上传失败');
+    formData.signatureFile = '';
+    formData.signatureFileName = '';
+  }
 };
 
 // 监听 props.params.currentRow 的变化，自动同步到 formData
@@ -312,6 +381,19 @@ watch(
         formData.homeAddress = addressArray;
       } else {
         formData.homeAddress = [];
+      }
+      
+      // 处理图片回显：如果后端返回的是文件路径，需要转换为可显示的URL
+      if (newRow.photoFile && typeof newRow.photoFile === 'string' && !newRow.photoFile.startsWith('data:')) {
+        // 如果是文件路径，需要转换为完整的URL（假设后端有文件访问接口）
+        // 这里假设文件路径是相对路径，需要拼接基础URL
+        // 具体实现需要根据后端文件访问方式调整
+        formData.photoFile = newRow.photoFile; // 直接使用路径，让后端处理访问
+      }
+      
+      if (newRow.signatureFile && typeof newRow.signatureFile === 'string' && !newRow.signatureFile.startsWith('data:')) {
+        // 如果是文件路径，需要转换为完整的URL
+        formData.signatureFile = newRow.signatureFile; // 直接使用路径，让后端处理访问
       }
     }
   },
