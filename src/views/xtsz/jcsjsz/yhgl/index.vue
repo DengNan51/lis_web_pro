@@ -36,7 +36,7 @@
           <el-table-column prop="roleKey" label="状态" show-overflow-tooltip />
           <el-table-column prop="education" label="学历" show-overflow-tooltip />
           <el-table-column prop="politicalStatus" label="政治面貌" show-overflow-tooltip />
-          <el-table-column prop="deptId" label="所属科室" show-overflow-tooltip />
+          <el-table-column prop="deptName" label="所属科室" show-overflow-tooltip />
           <el-table-column prop="professionalTitle" label="职称" show-overflow-tooltip />
           <el-table-column prop="hospitalPosition" label="职务" show-overflow-tooltip />
           <el-table-column width="65" prop="status" label="是否启用" show-overflow-tooltip>
