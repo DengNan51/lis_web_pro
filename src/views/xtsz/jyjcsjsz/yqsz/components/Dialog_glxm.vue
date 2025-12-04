@@ -1,5 +1,5 @@
 <template>
-  <el-dialog :model-value="visible" title="添加关联项目" width="80%" :close-on-click-modal="false" @close="onClose">
+  <el-dialog :model-value="visible" title="添加关联项目" width="1500px" :close-on-click-modal="false" @close="onClose">
     <div class="h-[60vh] flex gap-3 min-w-0 overflow-hidden">
       <!-- 左：已关联项目 -->
       <div class="flex-1 h-full border border-[#e5e6eb] rounded-md p-3 min-h-0 min-w-0 flex flex-col">

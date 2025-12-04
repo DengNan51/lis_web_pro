@@ -39,8 +39,8 @@
           <template #judgeGroup>
             <div class="flex items-center gap-6">
                <el-radio-group v-model="form.compareJudgFlag">
-                <el-radio :label="1">比对判断最近一次历史结果</el-radio>
-                <el-radio :label="2">
+                <el-radio :value="1">比对判断最近一次历史结果</el-radio>
+                <el-radio :value="2">
                   比对判断
                   <el-input v-model="form.compareDay" placeholder="" class="w-[100px]" />
                   天以内上一次历史结果
@@ -117,9 +117,9 @@ const AuditRuleCompareTypeEnum =[
 ]
 
 const formConfig = computed(() => [
-  { type: "select", label: "结果类型", span: 8, prop: "resultType", options: fixedDicts.value.AuditRuleResultTypeEnum,attrs:{valueKey: "value",labelKey:'name'} },
+  { type: "select", label: "结果类型", span: 8, prop: "resultType", options: fixedDicts.value.AuditRuleResultTypeEnum,attrs:{valueKey:'id',labelKey:'name'} },
   { type: "slot", label: "单个项目", span: 8, prop: "singleItemId" },
-  { type: "select", label: "对比方式", span: 8, prop: "compareWay", options:AuditRuleCompareTypeEnum,attrs:{valueKey: "value",labelKey:'name'} },
+  { type: "select", label: "对比方式", span: 8, prop: "compareWay", options:AuditRuleCompareTypeEnum,attrs:{valueKey:'id',labelKey:'name'} },
   { type: "input", label: "对比数值", span: 8, prop: "compareValue" },
 
   { type: "input", label: "Della百分比", span: 8, prop: "dellaPercent", attrs: { type: "number" } },
@@ -160,7 +160,7 @@ const onRowClick = (row) => {
 
 const addRule = () => {
   // 清除表格选中和高亮
-  tableRef.value?.setCurrentRow();
+  tableRef.value?.elTableRef?.setCurrentRow();
   selectedRow.value = null;
   isAdding.value = true;
   // 清空表单

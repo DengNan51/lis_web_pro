@@ -158,12 +158,12 @@ const form = reactive({ ...emptyForm });
 const qualitativeOptions = ref([]);
 
 const formConfig = computed(() => [
-  { type: "slot", label: "小组", span: 8, prop: "groupId", rules: [{ required: true, message: "请选择", trigger: "change" }] },
+  { type: "slot", label: "小组", span: 8, prop: "groupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value" } },
-  { type: "slot", label: "仪器", span: 8, prop: "instrumentId", rules: [{ required: true, message: "请选择", trigger: "change" }] },
+  { type: "slot", label: "仪器", span: 8, prop: "instrumentId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "年龄", span: 8, prop: "ageRange" },
   { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { labelKey: "name", valueKey: "value" } },
-  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" }, rules: [{ required: true, message: "请选择", trigger: "change" }] },
+  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" }, rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "项目参考值", span: 8, prop: "refRange" },
   { type: "slot", label: "危急值", span: 8, prop: "criticalRange" },
   { type: "slot", label: "定性参考值", span: 8, prop: "refQualitative", options: qualitativeOptions }

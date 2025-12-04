@@ -8,12 +8,21 @@
       <ShowTable ref="tblRef" :columns="columns" :is-show-selection="false" :pagination-is-show="true" :page-size="10" :get-list-api="getListApi">
         <template #configId="{ row }">
           <template v-if="row.__editing">
-            <el-select v-model="row.configId" class="w-[160px]" placeholder="请选择">
-              <el-option v-for="opt in fixedDicts.ItemTatTypeTimeEnum" :key="opt.value" :label="opt.name" :value="opt.value" />
-            </el-select>
-          </template>
-          <template v-else>
-            {{ fixedDicts.ItemTatTypeTimeEnum.find((o) => o.value === row.configId)?.name || "" }}
+            <searchSelectVal
+              v-model="row.configId"
+              placeholder="请选择"
+              clearable
+              class="w-[240px]"
+              :httpFn="xmsz_tatcsjg_config_getTableList"
+              :sendData="{ itemId: props.selectedId }"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              :defaults="[{ id: row.configId, tname: row.configName }]"
+            />
           </template>
         </template>
 
@@ -29,11 +38,11 @@
         <template #timeoutUnit="{ row }">
           <template v-if="row.__editing">
             <el-select v-model="row.timeoutUnit" class="w-[120px]">
-              <el-option v-for="opt in fixedDicts.timeoutUnit" :key="opt.value" :label="opt.name" :value="opt.value" />
+              <el-option v-for="opt in fixedDicts.ItemTatTypeTimeEnum" :key="opt.value" :label="opt.name" :value="opt.value" />
             </el-select>
           </template>
           <template v-else>
-            {{ fixedDicts.timeoutUnit.find((o) => o.value === row.timeoutUnit)?.name || "" }}
+            {{ fixedDicts.ItemTatTypeTimeEnum.find((o) => o.value === row.timeoutUnit)?.name || "" }}
           </template>
         </template>
 
@@ -50,7 +59,7 @@
 
         <template #status="{ row }">
           <template v-if="row.__editing">
-            <el-switch v-model="row.status" />
+            <el-switch v-model="row.status" :active-value="1" :inactive-value="0" />
           </template>
           <template v-else>
             {{ row.status == 1 ? "启用" : "停用" }}
@@ -83,8 +92,8 @@ import { Plus } from "@element-plus/icons-vue";
 import { xmsz_tatcsjg_getTableList, xmsz_tatcsjg_save, xmsz_tatcsjg_del, xmsz_tatcsjg_config_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { fixedDicts } = useFixedDicts([
-  "ItemTatTypeTimeEnum", //超时类型
-  "timeoutUnit" //单位
+  "ItemProcessNodeEnum", //超时类型
+  "ItemTatTypeTimeEnum" //单位
 ]);
 const { dicts } = useDicts([
   "sample_type" //样本类型
@@ -119,15 +128,15 @@ const addRow = () => {
   // 仅允许一行处于编辑
   const hasEditing = (tblRef.value?.tableData || []).some((r) => r.__editing);
   if (hasEditing) return ElMessage.warning("存在未保存行数据，请先保存");
-  const newRow = { 
-    id: `tmp_${++autoId}`, 
-    configId: null, 
-    timeoutPeriod: null, 
-    timeoutUnit: null, 
-    sampleType: null, 
-    status: 1, 
-    __editing: true, 
-    __isNew: true 
+  const newRow = {
+    id: null,
+    configId: null,
+    timeoutPeriod: null,
+    timeoutUnit: null,
+    sampleType: null,
+    status: 1,
+    __editing: true,
+    __isNew: true
   };
   // 插到当前页首行
   tblRef.value.tableData = [newRow, ...(tblRef.value.tableData || [])];
@@ -154,7 +163,7 @@ const saveRow = async (row) => {
   if (!row.timeoutPeriod) return ElMessage.warning("请输入超时时间");
   if (!row.timeoutUnit) return ElMessage.warning("请选择单位");
   if (!row.sampleType) return ElMessage.warning("请选择样本类型");
-  
+
   // 过滤掉临时字段
   const { __editing, __isNew, __originalData, ...saveData } = row;
   const res = await xmsz_tatcsjg_save({
