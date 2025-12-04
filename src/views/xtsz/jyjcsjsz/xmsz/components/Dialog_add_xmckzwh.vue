@@ -173,6 +173,7 @@ const open = async () => {
   Object.assign(form, emptyForm);
   visible.value = true;
   qualitativeOptions.value = await xmsz_xmckzwh_getQualitative();
+  console.log('1231')
 };
 
 
