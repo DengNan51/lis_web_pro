@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-01 18:00:12
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-04 13:39:28
+ * @LastEditTime: 2025-12-04 16:02:46
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Dialog_config_TAT.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -51,7 +51,7 @@ const form = reactive({
   tname: null,
   startNode: null,
   endType: null,
-  staus: false
+  staus: 0
 });
 const formConfig = computed(() => [
   { type: "input", label: "类型名称", span: 24, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
@@ -67,7 +67,7 @@ const open = () => {
     tname: null,
     startNode: null,
     endType: "",
-    staus: true
+    staus: 0
   };
   tblRef.value?.getList({ itemId: props.selectedId }, true);
 };

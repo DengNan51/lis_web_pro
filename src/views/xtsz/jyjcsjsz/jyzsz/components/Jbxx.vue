@@ -108,13 +108,13 @@ const formConfig = computed(() => [
   { type: "input", label: "快捷码", span: 12, prop: "quickCode", attrs: { placeholder: "自动生成", disabled: true } },
   { type: "input", label: "英文名称", span: 12, prop: "enName" },
   { type: "input", label: "序号", span: 12, prop: "tsort", attrs: { type: "number" } },
-  { type: "slot", label: "专业类型", span: 12, prop: "spcialtyId", rules: [{ required: true, message: "请选择", trigger: "change" }] },
+  { type: "slot", label: "专业类型", span: 12, prop: "spcialtyId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "switch", label: "显示图形", span: 12, prop: "graphicFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "select", label: "专业功能类型", span: 12, prop: "spcialtyType", options: fixedDicts.value.TestGroupSpecialtyTypeEnum, rules: [{ required: true, message: "请选择", trigger: "change" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
+  { type: "select", label: "专业功能类型", span: 12, prop: "spcialtyType", options: fixedDicts.value.TestGroupSpecialtyTypeEnum, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
   { type: "switch", label: "外送组", span: 12, prop: "deliveryFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "select", label: "专业功能界面", span: 12, prop: "graphicType", options: fixedDicts.value.TestGroupSpecialtyUIEnum, rules: [{ required: true, message: "请选择", trigger: "change" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
+  { type: "select", label: "专业功能界面", span: 12, prop: "graphicType", options: fixedDicts.value.TestGroupSpecialtyUIEnum, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
   { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "slot", label: "外送单位", span: 12, prop: "deliveryUnit", attrs: { placeholder: "请选择" }, rules: [{ required: form.status === 1, message: "请选择", trigger: "change" }] },
+  { type: "slot", label: "外送单位", span: 12, prop: "deliveryUnit", attrs: { placeholder: "请选择" }, rules: [{ required: form.status === 1, message: "请选择", trigger: "blur" }] },
   { type: "input", label: "小组描述", span: 12, prop: "remark" },
   { type: "input", label: "负责人", span: 12, prop: "principal" }
 ]);

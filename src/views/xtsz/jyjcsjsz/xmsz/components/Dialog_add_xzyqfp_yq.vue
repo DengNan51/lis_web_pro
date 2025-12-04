@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-26 18:13:24
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-02 13:51:14
+ * @LastEditTime: 2025-12-04 16:10:36
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Dialog_add_xzyqfp_yq.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -43,7 +43,7 @@ const emptyForm = { id: null, itemId: null, groupId: null, instrumentId: null, i
 const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
-  { type: "slot", label: "选择仪器", span: 24, prop: "instrumentId", rules: [{ required: true, message: "请选择", trigger: "change" }] },
+  { type: "slot", label: "选择仪器", span: 24, prop: "instrumentId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "input", label: "仪器通道号", span: 24, prop: "instrumentChannel", attrs: { placeholder: "请输入" } }
 ]);
 

@@ -96,7 +96,7 @@ const formConfig = computed(() => [
   { type: "input", label: "编码", span: 8, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入", disabled: false } },
   { type: "input", label: "仪器名称", span: 8, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
   { type: "input", label: "简称", span: 8, prop: "nameShort", attrs: { placeholder: "请输入内容" } },
-  { type: "slot", label: "所属小组", span: 8, prop: "groupId", rules: [{ required: true, message: "请选择", trigger: "change" }] },
+  { type: "slot", label: "所属小组", span: 8, prop: "groupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "专业", span: 8, prop: "specialtyId", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
   { type: "input", label: "计算机名", span: 8, prop: "computerName", attrs: { placeholder: "请输入内容" } },
   { type: "input", label: "通讯程序名称", span: 8, prop: "communication", attrs: { placeholder: "请输入内容" } },

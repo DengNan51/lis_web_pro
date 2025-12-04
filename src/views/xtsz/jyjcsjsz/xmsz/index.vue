@@ -4,8 +4,8 @@
       <!-- 左侧：项目列表 -->
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center gap-2 mb-[12px]">
-          <div class="mr-auto flex gap-2 items-center">
-            <el-input class="w-[230px]" v-model="query.keyword" placeholder="项目名称/代码/英文名/快捷码" clearable @change="refreshTable(true)" />
+          <div class="mr-auto flex gap-2 items-center flex-wrap">
+            <el-input class="w-[180px]" v-model="query.keyword" placeholder="项目名称/代码/英文名" clearable @change="refreshTable(true)" />
             <!-- 筛选：专业、全部(占位) -->
             <span class="whitespace-nowrap">专业</span>
             <searchSelectVal
@@ -25,7 +25,7 @@
               style="width: 180px"
             />
             <span class="whitespace-nowrap">项目</span>
-            <el-select v-model="query.itemType" placeholder="全部" class="w-[180px]" clearable @change="refreshTable(true)">
+            <el-select v-model="query.itemType" placeholder="请选择" class="w-[180px]" clearable @change="refreshTable(true)">
               <el-option v-for="(item,index) in fixedDicts.ItemQueryTypeEnum" :key="index" :label="item.name" :value="item.value" />
             </el-select>
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
@@ -106,7 +106,7 @@ const compMap = {
   Xmdy
 };
 
-const query = reactive({ keyword: "", specialtyId: "", itemType: "" });
+const query = reactive({ keyword: "", specialtyId: "", itemType: "1" });
 const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
@@ -144,7 +144,7 @@ const refreshTable = (reset = false) => {
 
 const resetQuery = () => {
   query.keyword = "";
-  query.itemType = "";
+  query.itemType = "1";
   query.specialtyId = "";
   refreshTable(true);
 };

@@ -37,7 +37,7 @@ const emptyForm = { id: null, itemId: null, groupId: null, defaultFlag: 0, defau
 const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
-  { type: "slot", label: "选择小组", span: 24, prop: "groupId", rules: [{ required: true, message: "请选择", trigger: "change" }] },
+  { type: "slot", label: "选择小组", span: 24, prop: "groupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "select", label: "是否缺省", span: 24, prop: "defaultFlag", options: yesNoOptions },
   { type: "input", label: "缺省值", span: 24, prop: "defaultValue", attrs: { placeholder: "请输入" } }
 ]);

@@ -1,7 +1,7 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="flex items-center gap-2 p-3 pb-0">
-      <el-input class="w-[300px]" v-model="query.keyword" placeholder="检验项目名/简码/代码" clearable @change="refreshTable(true)" />
+      <el-input class="w-[300px]" v-model="query.keyword" placeholder="检验项目名称/简码/代码" clearable @change="refreshTable(true)" />
       <el-button type="primary" class="ml-auto" @click="openRelationDlg">设置项目与培养基关系</el-button>
     </div>
     <div class="flex-1 min-h-0 p-3">
