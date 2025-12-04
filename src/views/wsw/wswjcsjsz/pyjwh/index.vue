@@ -99,7 +99,7 @@ const emptyForm = {
   nameShort: "",
   enName: "",
   quickCode: "",
-  cultureType: "",
+  cultureType: "1",
   cultureCondition: "",
   cultureResultTime: "",
   cultureResultUnit: "小时",

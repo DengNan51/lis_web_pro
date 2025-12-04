@@ -7,7 +7,7 @@
           <div class="flex items-center mr-3">
             <span>所属科室</span>
             <el-select v-model="defineData.deptId" placeholder="请选择所属科室 " class="w-[200px] ml-2" @change="getUserList">
-              <el-option v-for="(item,index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
+              <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
             </el-select>
           </div>
           <el-button type="primary" @click="getUserList">查询</el-button>
@@ -124,6 +124,7 @@ const state = reactive({
 const refreshRoleListChange = async () => {
   console.log("currentUserId.value", currentUserId.value);
   await getUserList();
+  state.currentRow = null
   nextTick(() => {
     // 回显选中数据
     let row = state.leftTableData.find((item) => item.id === currentUserId.value);
@@ -165,6 +166,50 @@ const paginationChange = ({ page, size }) => {
 //新增角色
 const isAdd = ref(false);
 const handleAddRole = () => {
+  state.currentRow = {
+    id: "",
+    employeeCode: "",
+    username: "",
+    name: "",
+    idType: "",
+    idNumber: "",
+    gender: "",
+    birthDate: "",
+    age: null,
+    nation: "",
+    major: "",
+    education: "",
+    degree: "",
+    graduateSchool: "",
+    phone: "",
+    politicalStatus: "",
+    maritalStatus: "",
+    medicalInsuranceCode: "",
+    homeAddress: [],
+    province: "",
+    city: "",
+    district: "",
+    address: "",
+    photoFile: "", // 个人照片文件名称（提交给后端）
+    photoFileUrl: "", // 个人照片预览 URL
+    signatureFile: "", // 电子签名文件名称（提交给后端）
+    signatureFileUrl: "", // 电子签名预览 URL
+    auditorPassword: "",
+    org: "",
+    deptId: "",
+    roleIdList: "",
+    professionalTitle: "",
+    groupIdList: "",
+    position: "",
+    medicalCategory: "",
+    employmentStatus: "",
+    entryDate: "",
+    qualificationType: "",
+    practiceCertificate: "",
+    remark: "",
+    profile: "",
+    status: true
+  };
   isAdd.value = true;
   activeName.value = "jbxx";
 };
