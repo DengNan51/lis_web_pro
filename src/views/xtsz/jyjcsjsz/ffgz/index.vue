@@ -120,12 +120,12 @@ import { useFixedDicts, useDicts } from "@/hooks/useDicts";
 const { fixedDicts } = useFixedDicts([
   "RuleTypeEnum", //规则类型
   "ResetCycleEnum", //复位周期
-  "DayOfWeekEnum", //星期
-  "visitType" //就诊类型
+  "DayOfWeekEnum" //星期
 ]);
 const { dicts } = useDicts([
   "sample_type", //样本类型
-  "dept" //科室
+  "dept", //科室
+  "visitType" //就诊类型
 ]);
 // 可选父级入参
 const props = defineProps({ typeId: { type: [String, Number], default: "" } });
@@ -175,7 +175,7 @@ const formConfig = computed(() => [
   { type: "slot", label: "时间范围", span: 12, prop: "timeRange" },
   { type: "select", label: "复位周期", span: 12, prop: "cycle", options: fixedDicts.value.ResetCycleEnum, attrs: { labelKey: "name", valueKey: "value" } },
   { type: "input-number", label: "下一样本号", span: 12, prop: "nextNo", attrs: { min: 1, step: 1, precision: 0, controlsPosition: "right" } },
-  { type: "select", label: "就诊类型", span: 12, prop: "visitType", options: fixedDicts.value.visitType, attrs: { labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "就诊类型", span: 12, prop: "visitType", options: dicts.value.visitType, attrs: { labelKey: "name", valueKey: "value" } },
   { type: "select", label: "送检科室", span: 12, prop: "sendDept", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value" } },
   { type: "slot", label: "采样组", span: 12, prop: "sampleGroupId" },
   { type: "select", label: "样本类型", span: 12, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" } },

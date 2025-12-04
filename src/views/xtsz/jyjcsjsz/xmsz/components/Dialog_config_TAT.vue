@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-01 18:00:12
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-02 14:59:39
+ * @LastEditTime: 2025-12-04 13:39:28
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Dialog_config_TAT.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -55,8 +55,8 @@ const form = reactive({
 });
 const formConfig = computed(() => [
   { type: "input", label: "类型名称", span: 24, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "select", label: "开始节点", span: 24, prop: "startNode", options: fixedDicts.value.ItemProcessNodeEnum, attrs: { "value-key": "id", "label-key": "name" } },
-  { type: "select", label: "结束节点", span: 24, prop: "endType", options: fixedDicts.value.ItemProcessNodeEnum, attrs: { "value-key": "id", "label-key": "name" } },
+  { type: "select", label: "开始节点", span: 24, prop: "startNode", options: fixedDicts.value.ItemProcessNodeEnum, attrs: { valueKey: "value", labelKey: "name" } },
+  { type: "select", label: "结束节点", span: 24, prop: "endType", options: fixedDicts.value.ItemProcessNodeEnum, attrs: { valueKey: "value", labelKey: "name" } },
   { type: "switch", label: "是否启用", span: 24, prop: "staus", attrs: { activeValue: 1, inactiveValue: 0 } }
 ]);
 const open = () => {

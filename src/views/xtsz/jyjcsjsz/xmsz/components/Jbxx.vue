@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-18 15:10:58
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-03 16:43:10
+ * @LastEditTime: 2025-12-04 11:31:12
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -38,7 +38,7 @@
                 <el-radio :label="1">是</el-radio>
                 <el-radio :label="0">否</el-radio>
               </el-radio-group>
-              <el-input v-model="form.realCalMath" type="textarea" :autosize="{ minRows: 1, maxRows: 4 }" class="w-[400px]" placeholder="根据公式或字段计算结果" clearable disabled></el-input>
+              <el-input v-model="form.realCalMath" type="textarea" :autosize="{ minRows: 1, maxRows: 4 }" class="w-[18vw]" placeholder="根据公式或字段计算结果" clearable disabled></el-input>
               <el-button type="primary" :icon="Edit" @click="openDialog_jsgs"></el-button>
               <el-checkbox v-model="form.realCalFlag" :true-label="1" :false-label="0" label="实时计算" />
             </div>
@@ -100,7 +100,7 @@ const emptyForm = {
   emptyFlag: null,
   sampleUniqueFlag: null,
   calFlag: null,
-  realCalFlag: null,
+  realCalFlag: 0,
   romanMathType: null,
   realCalMath: "",
   status: null
@@ -198,11 +198,9 @@ watch(
 const reset = () => Object.assign(form, emptyForm);
 const handleSave = async () => {
   await formRef.value?.validate?.();
-  const res = await xmsz_save({ ...form });
-  if (res?.code === 0 || res?.code === 200) {
-    ElMessage.success("保存成功");
-    emits("save");
-  }
+  await xmsz_save({ ...form });
+  ElMessage.success("保存成功");
+  emits("save");
 };
 const openDialog_jsgs = () => {
   console.log("123", form.realCalMath);

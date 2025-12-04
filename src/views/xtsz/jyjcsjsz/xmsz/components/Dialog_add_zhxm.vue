@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-19 16:41:38
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-02 11:24:48
+ * @LastEditTime: 2025-12-04 11:44:52
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Dialog_add_zhxm.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -105,7 +105,10 @@ const rightApi = async (params) => {
   const pageNum = params?.currentPage || 1
   const pageSize = params?.pageSize || 10
   const keyword = rightKeyword.value || ''
-  const res = await xmsz_getTableList({ pageNum, pageSize, keyword })
+  const res = await xmsz_getTableList({ pageNum, pageSize, keyword,
+    itemType:'3',//固定默认传3
+    excludeItemType:props.selectedId,
+   })
   return res
 }
 

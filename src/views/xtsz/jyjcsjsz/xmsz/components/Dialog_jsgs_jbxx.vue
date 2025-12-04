@@ -38,7 +38,7 @@
         <div class="mt-3">
           <div class="text-[#666] mb-2">快捷公式</div>
           <div class="flex gap-2 flex-wrap">
-            <el-button v-for="q in quickList" :key="q.id" @click="applyQuick(q.id)">{{ q.name }}</el-button>
+            <el-button v-for="q in quickList" :key="q.value" @click="applyQuick(q.value)">{{ q.name }}</el-button>
           </div>
         </div>
         <div class="mt-auto pt-3 text-right">
