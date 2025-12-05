@@ -117,6 +117,7 @@ const seach = (reset = false) => {
 };
 // 新增
 const add = async () => {
+  dateil.formData = FORMDATA()
   dateil.dialogTitle = "新增机构";
   dateil.dialogVisible = true;
 };

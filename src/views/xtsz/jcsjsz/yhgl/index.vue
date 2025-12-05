@@ -23,22 +23,21 @@
         <el-table ref="tableRef" :data="state.leftTableData" style="width: 100%" height="100%" highlight-current-row border @row-click="handleRowClick">
           <el-table-column type="index" label="序号" width="50" align="center" />
           <el-table-column prop="employeeCode" label="员工编码" show-overflow-tooltip />
-          <el-table-column prop="roleName" label="国家编码" show-overflow-tooltip />
           <el-table-column prop="username" label="工号" show-overflow-tooltip />
-          <el-table-column prop="employmentStatus" label="在职状态" show-overflow-tooltip />
+          <el-table-column prop="employmentStatusName" label="在职状态" show-overflow-tooltip />
           <el-table-column prop="name" label="姓名" show-overflow-tooltip />
+          <el-table-column prop="idTypeName" label="证件类型" show-overflow-tooltip />
           <el-table-column prop="idNumber" label="证件号" show-overflow-tooltip />
           <el-table-column prop="birthDate" label="出生日期" show-overflow-tooltip />
           <el-table-column prop="genderName" label="性别" show-overflow-tooltip />
           <el-table-column prop="age" label="年龄" show-overflow-tooltip />
-          <el-table-column prop="nation" label="民族" show-overflow-tooltip />
+          <el-table-column prop="nationName" label="民族" show-overflow-tooltip />
           <el-table-column prop="phone" label="手机号" show-overflow-tooltip />
-          <el-table-column prop="roleKey" label="状态" show-overflow-tooltip />
-          <el-table-column prop="education" label="学历" show-overflow-tooltip />
-          <el-table-column prop="politicalStatus" label="政治面貌" show-overflow-tooltip />
+          <el-table-column prop="educationName" label="学历" show-overflow-tooltip />
+          <el-table-column prop="politicalStatusName" label="政治面貌" show-overflow-tooltip />
           <el-table-column prop="deptName" label="所属科室" show-overflow-tooltip />
-          <el-table-column prop="professionalTitle" label="职称" show-overflow-tooltip />
-          <el-table-column prop="hospitalPosition" label="职务" show-overflow-tooltip />
+          <el-table-column prop="professionalTitleName" label="职称" show-overflow-tooltip />
+          <el-table-column prop="hospitalPositionName" label="职务" show-overflow-tooltip />
           <el-table-column width="65" prop="status" label="是否启用" show-overflow-tooltip>
             <template #default="{ row }">
               <el-tag v-if="row.status == '1'" effect="plain" type="success">启用</el-tag>
@@ -95,6 +94,7 @@ const { dicts } = useDicts([
 import JBXX from "@/views/xtsz/jcsjsz/yhgl/components/jbxx.vue";
 import CDQX from "@/views/xtsz/jcsjsz/yhgl/components/cdqx.vue";
 import { useSso } from "@/stores/sso.js";
+import { getDictLabel } from '@/utils/dictUtils.js'
 import Pagination from "@/components/pagination/index.vue";
 
 const ssoStore = useSso();
@@ -270,7 +270,7 @@ const handleDelete = () => {
 // 处理行点击事件
 const handleRowClick = (row) => {
   console.log(row);
-
+  
   currentUserId.value = row.id; // 更新当前选中的roleId
   state.currentRow = row; // 保存当前行数据
 };
@@ -289,7 +289,16 @@ const getUserList = async () => {
         item.deptId = item.deptId + "";
         item.gender = item.gender + "";
       });
-      state.leftTableData = res.data.records;
+      const processedData = res.data.records.map((item) =>({
+        ...item,
+         employmentStatusName: getDictLabel('EMPLOYMENT_STATUS', item.employmentStatus),//在职状态name
+         idTypeName: getDictLabel('ID_TYPE', item.idType),//证件类型name
+         nationName: getDictLabel('NATION_LIST', item.nation),//民族name
+         educationName: getDictLabel('EDUCATIONAL', item.education),//学历name
+         politicalStatusName: getDictLabel('POLITICAL_AFFILIATION', item.politicalStatus),//政治面貌name
+         professionalTitleName: getDictLabel('PROFESSIONAL_TITLE', item.professionalTitle),//职称name
+      }));
+      state.leftTableData = processedData
       paginationInfo.total = Number(res.data.total);
       // 保留当前选中行（如果有）
       if (state.currentRow) {
