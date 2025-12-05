@@ -155,11 +155,6 @@ const handleSaveMenu = async () => {
 
     // 获取所有选中的节点（全选节点）
     const checkedNodes = menuTree.value.getCheckedNodes(false, true);
-    // 如果没有选中任何菜单
-    if (checkedNodes?.length === 0) {
-      ElMessage.warning("请至少选择一个菜单权限");
-      return;
-    }
    console.log(checkedNodes,'checkedNodes');
     const params = {
       roleId: props.params.id,
