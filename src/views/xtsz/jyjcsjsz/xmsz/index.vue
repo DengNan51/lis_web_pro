@@ -148,8 +148,8 @@ const getListApi = async (params) => {
   const pageSize = params?.pageSize || 20;
   const keyword = params?.keyword ?? query.keyword;
   const itemType = query.itemType;
-  const sampleGroupType = query.specialtyId;
-  const res = await xmsz_getTableList({ pageNum, pageSize, keyword, itemType, sampleGroupType });
+  const specialtyId = query.specialtyId;
+  const res = await xmsz_getTableList({ pageNum, pageSize, keyword, itemType, specialtyId });
   return res;
 };
 

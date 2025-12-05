@@ -16,6 +16,7 @@
 import { ref, shallowRef, onMounted, nextTick, reactive, defineAsyncComponent } from "vue";
 import Tree from "@/views/xtsz/components/tree.vue";
 import {getChildMenu} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js"
+import { ScaleToOriginal } from '@element-plus/icons-vue';
 import { useRoute } from "vue-router";
 const route = useRoute();
 const treeRef = ref();
@@ -100,13 +101,23 @@ const onTreeClick = ({ data } = {}) => {
     switchComp(data.path);
   }
 };
-// 递归过滤掉 path 为空的菜单项
+
+// 图标映射表
+const iconMap = {
+  '微生物基础数据设置': ScaleToOriginal,
+};
+
+// 递归过滤掉 path 为空的菜单项，并添加图标
 const filterEmptyPath = (menus) => {
   if (!Array.isArray(menus)) return [];
   return menus.filter(item => {
     // 过滤掉 path 为空、null、undefined 的项
     if (!item.path || item.path.trim() === '') {
       return false;
+    }
+    // 根据菜单名称匹配图标
+    if (item.menuName && iconMap[item.menuName]) {
+      item.icon = iconMap[item.menuName];
     }
     // 如果有子菜单，递归过滤
     if (item.children && item.children.length > 0) {
