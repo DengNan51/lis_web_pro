@@ -15,13 +15,13 @@
               class="w-[240px]"
               :httpFn="xmsz_tatcsjg_config_getTableList"
               :sendData="{ itemId: props.selectedId }"
-              label="tname"
-              value="id"
+              label="configName"
+              value="configId"
               listName="records"
               pageSizeKey="pageSize"
               pageKey="pageNum"
               :includeKeyword="true"
-              :defaults="[{ id: row.configId, tname: row.configName }]"
+              :defaults="[{ configId: row.configId, configName: row.configName }]"
             />
           </template>
         </template>

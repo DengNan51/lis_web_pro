@@ -10,11 +10,11 @@
             <el-select v-model="query.drugSensitiveGroup" placeholder="请选择药敏组" clearable @change="refreshTable(true)" class="w-[180px]">
               <el-option v-for="(item,index) in drugGroupOptions" :key="index" :label="item.tname" :value="item.id" />
             </el-select>
-            <span>关联药品组</span>
+            <!-- <span>关联药品组</span>
             <el-select v-model="query.isRelevanceDrugGroup" placeholder="是否关联" clearable @change="refreshTable(true)" class="w-[140px]">
               <el-option label="关联" :value="'1'" />
               <el-option label="不关联" :value="'0'" />
-            </el-select>
+            </el-select> -->
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
             <el-button plain @click="resetQuery">重置</el-button>
           </div>
@@ -151,8 +151,8 @@ const formConfig = computed(() => [
   { type: 'input', label: '标准代码', span: 12, prop: 'standardCode' },
   { type: 'input', label: '厂商代码', span: 12, prop: 'vendorCode' },
   { type: 'input', label: '显示顺序', span: 12, prop: 'tsort' },
-  { type: 'input', label: '辅助码1', span: 12, prop: 'assistCodeOne' },
-  { type: 'input', label: '辅助码2', span: 12, prop: 'assistCodeTwo' },
+  { type: 'input', label: '辅助代码1', span: 12, prop: 'assistCodeOne' },
+  { type: 'input', label: '辅助代码2', span: 12, prop: 'assistCodeTwo' },
   { type: 'input', label: '备注', span: 24, prop: 'remark' },
   { type: 'switch', label: '启用', span: 12, prop: 'status' },
 ])
