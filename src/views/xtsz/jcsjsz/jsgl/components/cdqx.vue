@@ -3,21 +3,31 @@
     <div class="flex flex-row justify-between items-center">
       <div class="text-sm font-semibold leading-[22px]">【超级管理员】菜单权限</div>
       <div class="flex">
-        <el-input class="w-[200px] mr-3" placeholder="请输入菜单名称" suffix-icon="Search" v-model="seachValue" clearable />
+        <el-input class="w-[200px] mr-3" placeholder="请输入菜单名称" suffix-icon="Search" v-model="searchValue" clearable @input="handleSearch" />
         <el-button type="primary" @click="handleSaveMenu" :loading="saveLoading">保存</el-button>
       </div>
     </div>
 
     <div class="flex-1 pt-[12px]" style="overflow: hidden">
       <el-scrollbar>
-        <el-tree ref="menuTree" :data="menuTreeData" :props="treeProps" node-key="id" show-checkbox :default-expand-all="true" :highlight-current="true" @check-change="handleTreeNodeCheck" :empty-text="emptyText" />
+        <el-tree 
+          ref="menuTree" 
+          :data="filteredMenuTreeData" 
+          :props="treeProps" 
+          node-key="id" 
+          show-checkbox 
+          :default-expand-all="true" 
+          :highlight-current="true" 
+          @check-change="handleTreeNodeCheck" 
+          :empty-text="emptyText" 
+        />
       </el-scrollbar>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, watch, nextTick } from "vue";
+import { ref, watch, nextTick, computed } from "vue";
 import {
   getMenuListByRoleId, //根据角色ID查询菜单
   getRoleUpdateMenus //更新角色菜单关联（保存）
@@ -26,11 +36,13 @@ import {
   getMenuTree //查询菜单树
 } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { ElMessage } from "element-plus";
-const seachValue = ref("");
+const searchValue = ref("");
 // 树组件实例
 const menuTree = ref(null);
-// 菜单树数据
-const menuTreeData = ref([]);
+// 菜单树原始数据
+const menuTreeRawData = ref([]);
+// 过滤后的菜单树数据
+const filteredMenuTreeData = ref([]);
 // 默认选中的菜单ID
 const defaultCheckedKeys = ref([]);
 // 保存按钮加载状态
@@ -57,12 +69,58 @@ const props = defineProps({
 // 定义事件用于通知父组件
 const emit = defineEmits(["refreshRoleList"]);
 
+// 深度搜索菜单树
+const searchMenuTree = (nodes, keyword) => {
+  if (!keyword) return nodes;
+  
+  const result = [];
+  
+  nodes.forEach(node => {
+    // 克隆节点，避免修改原始数据
+    const newNode = { ...node };
+    
+    // 如果当前节点匹配关键字
+    const isMatch = newNode.menuName && newNode.menuName.includes(keyword);
+    
+    // 如果有子节点，递归搜索
+    if (newNode.children && newNode.children.length > 0) {
+      const filteredChildren = searchMenuTree(newNode.children, keyword);
+      
+      // 如果子节点有匹配的，或者当前节点匹配，则保留该节点
+      if (filteredChildren.length > 0 || isMatch) {
+        newNode.children = filteredChildren;
+        result.push(newNode);
+      }
+    } else {
+      // 如果是叶子节点且匹配，则保留
+      if (isMatch) {
+        result.push(newNode);
+      }
+    }
+  });
+  
+  return result;
+};
+
+// 处理搜索
+const handleSearch = () => {
+  if (!searchValue.value.trim()) {
+    // 如果搜索框为空，显示完整树
+    filteredMenuTreeData.value = [...menuTreeRawData.value];
+  } else {
+    // 执行本地搜索
+    filteredMenuTreeData.value = searchMenuTree(menuTreeRawData.value, searchValue.value.trim());
+  }
+};
+
 // 获取菜单树数据
 const fetchMenuTreeData = async () => {
   try {
     getMenuTree({}).then((res) => {
       if (res.code == 200) {
-        menuTreeData.value = res.data || [];
+        menuTreeRawData.value = res.data || [];
+        // 初始化时显示完整数据
+        filteredMenuTreeData.value = [...menuTreeRawData.value];
         menuTreeLoaded.value = true;
         emptyText.value = "暂无菜单数据";
 
@@ -173,14 +231,6 @@ const handleSaveMenu = async () => {
 
     // 获取所有选中的叶子节点（只包含子节点）
     const checkedLeafNodes = getCheckedLeafNodes();
-    
-    // 如果没有选中任何叶子节点，可以询问用户是否要保存
-    if (checkedLeafNodes.length === 0) {
-      ElMessage.warning("没有选中的菜单项，请至少选择一个菜单");
-      saveLoading.value = false;
-      return;
-    }
-    
     const params = {
       roleId: props.params.id,
       menuIds: checkedLeafNodes.map((item) => item?.id)
@@ -214,6 +264,8 @@ const handleTreeNodeCheck = (val, state) => {
     defaultCheckedKeys.value = defaultCheckedKeys.value.filter((item) => item !== val.deptId);
   }
 };
+defineExpose({ setTreeCheckedKeys });
+
 </script>
 
 <style scoped>

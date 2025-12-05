@@ -55,7 +55,7 @@
           <JBXX v-if="activeName === 'jbxx'" :params="jbxxParams" @refreshRoleList="refreshRoleListChange" :regionTreeData="regionTreeData" />
         </el-tab-pane>
         <el-tab-pane label="菜单权限" name="cdqx" :lazy="true" class="h-[100%]">
-          <CDQX v-if="activeName === 'cdqx'" :params="cdqxParams" @refreshRoleList="refreshRoleListChange" />
+          <CDQX ref="cdqxRef" v-if="activeName === 'cdqx'" :params="cdqxParams" @refreshRoleList="refreshRoleListChange" />
         </el-tab-pane>
       </el-tabs>
       <div v-else class="h-[100%] flex items-center justify-center">
@@ -121,14 +121,16 @@ const state = reactive({
   currentRow: null // 存储当前选中的行数据
 });
 
+const cdqxRef = ref(null)
 const refreshRoleListChange = async () => {
   console.log("currentUserId.value", currentUserId.value);
   await getUserList();
-  state.currentRow = null
+  // state.currentRow = null
   nextTick(() => {
     // 回显选中数据
     let row = state.leftTableData.find((item) => item.id === currentUserId.value);
     tableRef.value.setCurrentRow(row);
+    cdqxRef.value.setTreeCheckedKeys();
   });
 };
 // 菜单权限参数
