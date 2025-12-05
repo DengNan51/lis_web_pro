@@ -26,9 +26,7 @@
       <!-- 右侧：Tabs+详情 -->
       <div class="h-full w-[42vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col">
         <el-tabs v-model="activeTab" class="px-1">
-          <el-tab-pane label="审核规则" name="Shgz" />
-          <el-tab-pane label="审核规则明细" name="Shgzmx" />
-          <el-tab-pane label="微生物审核" name="Wswsh" />
+          <el-tab-pane v-for="(tab, index) in tabs" :key="index" :label="tab.label" :name="tab.name" :disabled="isTabDisabled(tab.name)" />
         </el-tabs>
 
         <div class="flex-1 min-h-0">
@@ -62,7 +60,25 @@ const query = reactive({ keyword: "", sampleGroup: null });
 const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
+
+const tabs = ref([
+  { label: "审核规则", name: "Shgz" },
+  { label: "审核规则明细", name: "Shgzmx" },
+  { label: "微生物审核", name: "Wswsh" }
+]);
+
 const activeTab = ref("Shgz");
+
+// 判断 tab 是否禁用
+const isTabDisabled = (tabName) => {
+  if (tabName === "Shgz") {
+    // 审核规则：新增或选中行时可点击
+    return !(isAdding.value || (selectedRow.value && selectedRow.value.id));
+  } else {
+    // 其他选项：必须选中行（非新增状态）才能点击
+    return !(selectedRow.value && selectedRow.value.id && !isAdding.value);
+  }
+};
 const rightComp = ref();
 
 
@@ -98,6 +114,10 @@ const resetQuery = () => {
 const onRowClick = (row) => {
   selectedRow.value = row;
   isAdding.value = false;
+  // 如果当前 tab 被禁用，切换到审核规则
+  if (isTabDisabled(activeTab.value)) {
+    activeTab.value = "Shgz";
+  }
 };
 
 const handleAdd = () => {

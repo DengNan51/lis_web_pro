@@ -32,7 +32,7 @@
       <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col min-h-0" style="box-sizing: border-box;">
         <div class="flex items-center px-1 pb-3">
           <el-tabs v-model="activeTab" class="flex-1">
-            <el-tab-pane v-for="(item, index) in tabs" :key="index" :label="item.label" :name="item.name" />
+            <el-tab-pane v-for="(item, index) in tabs" :key="index" :label="item.label" :name="item.name" :disabled="isTabDisabled(item.name)"/>
           </el-tabs>
         </div>
         <div class="flex-1 min-h-0">
@@ -49,7 +49,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, watch, shallowRef } from "vue";
+import { ref, reactive, onMounted, watch, shallowRef, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import { cyzwh_getTableList, cyzwh_save, cyzwh_changeStatus, cyzwh_del } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
@@ -66,16 +66,28 @@ const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
 
-const tabs = [
+const tabs = ref([
   { label: "基本信息", name: "Jbxx" },
   { label: "采样组项目", name: "Cyzxm" }
-];
+]);
+
 const compMap = {
   Jbxx,
   Cyzxm
 };
 
 const activeTab = ref("Jbxx");
+
+// 判断 tab 是否禁用
+const isTabDisabled = (tabName) => {
+  if (tabName === "Jbxx") {
+    // 基本信息：新增或选中行时可点击
+    return !(isAdding.value || (selectedRow.value && selectedRow.value.id));
+  } else {
+    // 其他选项：必须选中行（非新增状态）才能点击
+    return !(selectedRow.value && selectedRow.value.id && !isAdding.value);
+  }
+};
 
 const columns = [
   { prop: "tname", label: "采样组名称", minWidth: 140, showOverflowTooltip: true },
@@ -93,11 +105,17 @@ const refreshTable = (reset = false) => {
 const onRowClick = async (row) => {
   selectedRow.value = row;
   isAdding.value = false;
+  // 如果当前 tab 被禁用，切换到基本信息
+  if (isTabDisabled(activeTab.value)) {
+    activeTab.value = "Jbxx";
+  }
 };
 
 const handleAdd = () => {
   selectedRow.value = null;
   isAdding.value = true;
+  // 切换到基本信息 tab
+  activeTab.value = "Jbxx";
 };
 
 const handleSave = async (data) => {
@@ -106,6 +124,14 @@ const handleSave = async (data) => {
     const res = await cyzwh_save(payload);
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("保存成功");
+      // 如果是新增，保存后切换为非新增状态
+      if (isAdding.value) {
+        isAdding.value = false;
+        // 可以设置 selectedRow 为新增的记录（如果后端返回了 id）
+        if (res?.data?.id) {
+          selectedRow.value = res.data;
+        }
+      }
       refreshTable();
     }
   } catch (e) {}
@@ -145,6 +171,8 @@ watch(
     refreshTable(true);
     selectedRow.value = null;
     isAdding.value = false;
+    // 切换到基本信息 tab
+    activeTab.value = "Jbxx";
   }
 );
 
