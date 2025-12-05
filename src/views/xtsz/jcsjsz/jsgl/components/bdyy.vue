@@ -14,7 +14,7 @@
       <el-table :data="assignedUserTable" stripe border height="100%" @selection-change="handleSelectionChange">
         <el-table-column type="selection" align="center" width="40" />
         <el-table-column type="index" align="center" width="40" label="序号" />
-        <el-table-column prop="employeeCode" show-overflow-tooltip label="工号" />
+        <el-table-column prop="username" show-overflow-tooltip label="工号" />
         <el-table-column prop="name" show-overflow-tooltip label="姓名" />
         <el-table-column prop="gender" show-overflow-tooltip label="性别" />
         <el-table-column prop="orgName" show-overflow-tooltip label="所属机构" />

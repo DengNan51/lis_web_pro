@@ -3,14 +3,25 @@
     <div class="flex flex-row justify-between items-center">
       <div class="text-sm font-semibold leading-[22px]">【超级管理员】菜单权限</div>
       <div class="flex">
-        <el-input class="w-[200px] mr-3" placeholder="请输入菜单名称" suffix-icon="Search" v-model="seachValue" clearable />
+        <el-input class="w-[200px] mr-3" placeholder="请输入菜单名称" suffix-icon="Search" v-model="searchValue" clearable />
         <el-button type="primary" @click="handleSaveMenu" :loading="saveLoading">保存</el-button>
       </div>
     </div>
 
     <div class="flex-1 pt-[12px]" style="overflow: hidden">
       <el-scrollbar>
-        <el-tree ref="menuTree" :data="menuTreeData" :props="treeProps" node-key="id" show-checkbox :default-expand-all="true" :highlight-current="true" @check-change="handleTreeNodeCheck" :empty-text="emptyText" />
+        <el-tree 
+          ref="menuTree" 
+          :data="menuTreeData" 
+          :props="treeProps" 
+          node-key="id" 
+          show-checkbox 
+          :default-expand-all="true" 
+          :highlight-current="true" 
+          @check-change="handleTreeNodeCheck" 
+          :filter-node-method="filterNode" 
+          :empty-text="emptyText" 
+        />
       </el-scrollbar>
     </div>
   </div>
@@ -26,7 +37,7 @@ import {
   getMenuTree //查询菜单树
 } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { ElMessage } from "element-plus";
-const seachValue = ref("");
+const searchValue = ref("");
 // 树组件实例
 const menuTree = ref(null);
 // 菜单树数据
@@ -56,6 +67,17 @@ const props = defineProps({
 
 // 定义事件用于通知父组件
 const emit = defineEmits(["refreshRoleList"]);
+
+// 监听搜索值变化，调用树的过滤方法
+watch(() => searchValue.value, (val) => {
+  menuTree.value.filter(val)
+})
+
+// El Tree内置过滤方法
+const filterNode = (value, data) => {
+  if (!value) return true
+  return data.menuName.includes(value)
+}
 
 // 获取菜单树数据
 const fetchMenuTreeData = async () => {
@@ -173,14 +195,6 @@ const handleSaveMenu = async () => {
 
     // 获取所有选中的叶子节点（只包含子节点）
     const checkedLeafNodes = getCheckedLeafNodes();
-    
-    // 如果没有选中任何叶子节点，可以询问用户是否要保存
-    if (checkedLeafNodes.length === 0) {
-      ElMessage.warning("没有选中的菜单项，请至少选择一个菜单");
-      saveLoading.value = false;
-      return;
-    }
-    
     const params = {
       roleId: props.params.id,
       menuIds: checkedLeafNodes.map((item) => item?.id)
@@ -214,6 +228,8 @@ const handleTreeNodeCheck = (val, state) => {
     defaultCheckedKeys.value = defaultCheckedKeys.value.filter((item) => item !== val.deptId);
   }
 };
+defineExpose({ setTreeCheckedKeys });
+
 </script>
 
 <style scoped>

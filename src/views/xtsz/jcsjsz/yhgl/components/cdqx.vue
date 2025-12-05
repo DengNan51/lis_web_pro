@@ -10,7 +10,7 @@
 
     <div class="flex-1 pt-[12px]" style="overflow: hidden">
       <el-scrollbar>
-        <el-tree ref="menuTree" :data="menuTreeData" :props="treeProps" node-key="id" show-checkbox :default-expand-all="true" :highlight-current="true" @check-change="handleTreeNodeCheck" :empty-text="emptyText" />
+        <el-tree ref="menuTree" :data="menuTreeData" :props="treeProps" node-key="id" show-checkbox :default-expand-all="true" :highlight-current="true" @check-change="handleTreeNodeCheck" :filter-node-method="filterNode" :empty-text="emptyText" />
       </el-scrollbar>
     </div>
   </div>
@@ -79,6 +79,18 @@ const fetchMenuTreeData = async () => {
     emptyText.value = "菜单加载失败，请重试";
   }
 };
+
+ watch(() => seachValue.value, (val) => {
+  console.log(11212131);
+  menuTree.value.filter(val)
+})
+
+const filterNode = (value,data) => {
+  console.log(value,'value');
+  console.log(data,'fwef');
+  if (!value) return true
+  return data.menuName.includes(value)
+}
 
 // 设置树形组件的选中状态
 const setTreeCheckedKeys = async () => {
@@ -203,6 +215,10 @@ const handleTreeNodeCheck = (val, state) => {
     defaultCheckedKeys.value = defaultCheckedKeys.value.filter((item) => item !== val.deptId);
   }
 };
+
+
+defineExpose({ setTreeCheckedKeys });
+
 </script>
 
 <style scoped>
