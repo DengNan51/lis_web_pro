@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-18 15:10:58
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-04 11:31:12
+ * @LastEditTime: 2025-12-05 15:57:27
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -181,7 +181,8 @@ const formConfig = computed(() => [
       { label: "否", value: 0 }
     ]
   },
-  { type: "slot", label: "是否计算项目", span: 24, prop: "calFlag" }
+  { type: "slot", label: "是否计算项目", span: 24, prop: "calFlag" },
+  { type: "switch", label: "是否启用", span: 4, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
 ]);
 
 // watch(() => form.calFlag, (v) => { if (!v) form.realCalMath = "" })
