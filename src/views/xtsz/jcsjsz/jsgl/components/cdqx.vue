@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col flex-1 h-[100%]">
     <div class="flex flex-row justify-between items-center">
-      <div class="text-sm font-semibold leading-[22px">【超级管理员】菜单权限</div>
+      <div class="text-sm font-semibold leading-[22px]">【超级管理员】菜单权限</div>
       <div class="flex">
         <el-input class="w-[200px] mr-3" placeholder="请输入菜单名称" suffix-icon="Search" v-model="seachValue" clearable />
         <el-button type="primary" @click="handleSaveMenu" :loading="saveLoading">保存</el-button>
@@ -143,7 +143,25 @@ watch(
   { immediate: true, deep: true }
 );
 
-// 保存菜单权限
+// 检查节点是否为叶子节点（子节点）
+const isLeafNode = (node) => {
+  return !node.children || node.children.length === 0;
+};
+
+// 获取所有选中的叶子节点（只包含子节点）
+const getCheckedLeafNodes = () => {
+  if (!menuTree.value) return [];
+  
+  // 获取所有选中的节点（全选节点）
+  const allCheckedNodes = menuTree.value.getCheckedNodes(false, true);
+  
+  // 过滤出叶子节点（子节点）
+  const leafNodes = allCheckedNodes.filter(node => isLeafNode(node));
+  
+  return leafNodes;
+};
+
+// 保存菜单权限 - 只传递选中的子节点
 const handleSaveMenu = async () => {
   if (!props.params.id) {
     ElMessage.warning("请先选择角色");
@@ -153,24 +171,35 @@ const handleSaveMenu = async () => {
   try {
     saveLoading.value = true;
 
-    // 获取所有选中的节点（全选节点）
-    const checkedNodes = menuTree.value.getCheckedNodes(false, true);
-   console.log(checkedNodes,'checkedNodes');
+    // 获取所有选中的叶子节点（只包含子节点）
+    const checkedLeafNodes = getCheckedLeafNodes();
+    
+    // 如果没有选中任何叶子节点，可以询问用户是否要保存
+    if (checkedLeafNodes.length === 0) {
+      ElMessage.warning("没有选中的菜单项，请至少选择一个菜单");
+      saveLoading.value = false;
+      return;
+    }
+    
     const params = {
       roleId: props.params.id,
-      menuIds: checkedNodes?.map((item) => item?.id)
+      menuIds: checkedLeafNodes.map((item) => item?.id)
     };
+    
+    console.log('保存的叶子节点菜单:', checkedLeafNodes);
+    console.log('保存的菜单ID:', params.menuIds);
      
     getRoleUpdateMenus(params).then((res) => {
-  if (res.code == 200) {
-      ElMessage.success("保存成功");
-      // 通知父组件刷新
-      emit("refreshRoleList");
-    } else {
-      ElMessage.error(res.message || "保存失败");
-    }
+      if (res.code == 200) {
+        ElMessage.success("保存成功");
+        // 通知父组件刷新
+        emit("refreshRoleList");
+      } else {
+        ElMessage.error(res.message || "保存失败");
+      }
     })  
   } catch (error) {
+    console.error("保存失败:", error);
     ElMessage.error("保存失败，请重试");
   } finally {
     saveLoading.value = false;
