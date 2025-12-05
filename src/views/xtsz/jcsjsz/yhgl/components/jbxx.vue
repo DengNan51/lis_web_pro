@@ -203,14 +203,14 @@ const handleAddressChange = (value) => {
 };
 
 const baseFormConfig = computed(() => [
-  { type: "input", label: "员工编码", prop: "employeeCode", span: 8, attrs: { placeholder: "请输入" } },
+  { type: "input", label: "员工编码", prop: "employeeCode", span: 8, attrs: { placeholder: "请输入" ,disabled:true} },
   { type: "input", label: "工号", prop: "username", span: 8, rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
   { type: "input", label: "姓名", prop: "name", span: 8, rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
   { type: "select", label: "证件类型", prop: "idType", span: 8, options: LOCAL_DICTS.ID_TYPE, attrs: { placeholder: "请选择" } },
   { type: "input", label: "证件号", prop: "idNumber", span: 8, attrs: { placeholder: "请输入" } },
   { type: "select", label: "性别", prop: "gender", span: 8, options: dicts.value.gender, attrs: { placeholder: "请选择", valueKey: "value", labelKey: "name" } },
   { type: "date", label: "出生日期", prop: "birthDate", span: 8, attrs: { type: "date", placeholder: "请选择", style: "width:100%" } },
-  { type: "input-number", label: "年龄", prop: "age", span: 8, attrs: { min: 0, max: 150, controls: false, placeholder: "请输入" } },
+  { type: "input", label: "年龄", prop: "age", span: 8, attrs: { min: 0, max: 150, controls: false, placeholder: "请输入",disabled:true } },
   { type: "select", label: "民族", prop: "nation", span: 8, options: LOCAL_DICTS.NATION_LIST, attrs: { placeholder: "请选择" } },
   { type: "input", label: "专业", prop: "major", span: 8, attrs: { placeholder: "请输入" } },
   { type: "select", label: "学历", prop: "education", span: 8, options: LOCAL_DICTS.EDUCATIONAL, attrs: { placeholder: "请选择" } },
@@ -233,7 +233,7 @@ const baseFormConfig = computed(() => [
   { type: "slot", label: "家庭住址", prop: "homeAddress", span: 24 },
   { type: "slot", label: "个人照片", prop: "photoFile", span: 6 },
   { type: "slot", label: "电子签名", prop: "signatureFile", span: 6 },
-  { type: "input", label: "审核人密码", prop: "auditorPassword", span: 6, attrs: { placeholder: "请输入" } }
+  { type: "input", label: "审核人密码", prop: "auditorPassword", span: 6, attrs: { placeholder: "请输入", type:'password',showPassword:true} }
 ]);
 
 const jobFormConfig = computed(() => [

@@ -7,7 +7,7 @@
             <el-input class="w-[260px] mr-1" v-model="query.keyword" placeholder="请输入名称/拼音码" clearable @change="refreshTable(true)" />
             <div class="flex items-center">
               <span class="mr-2">类型</span>
-              <el-select class="w-[180px]" v-model="query.paramType" placeholder="全部类型" :teleported="false" @change="refreshTable(true)">
+              <el-select class="w-[180px]" v-model="query.paramType" placeholder="全部类型" :teleported="false" @change="refreshTable(true)" clearable>
                 <el-option v-for="opt in typeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
               </el-select>
             </div>
@@ -53,9 +53,10 @@ import {
 const typeOptions = [
   { label: "全部类型", value: "" },
   { label: "前处理", value: "前处理" },
+  { label: "常规检验", value: "常规检验" },
   { label: "微生物检验", value: "微生物检验" },
-  { label: "凝血", value: "凝血" },
-  { label: "血库", value: "血库" }
+  { label: "全局", value: "全局" },
+  { label: "质控", value: "质控" },
 ];
 const aaa = (val) => {
   console.log(val, "vallll");
