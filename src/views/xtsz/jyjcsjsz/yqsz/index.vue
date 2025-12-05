@@ -42,7 +42,7 @@
       <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col min-h-0">
         <div class="flex items-center">
           <el-tabs v-model="activeTab" class="flex-1">
-            <el-tab-pane v-for="(t, idx) in tabs" :key="idx" :label="t.label" :name="t.name" />
+            <el-tab-pane v-for="(t, idx) in tabs" :key="idx" :label="t.label" :name="t.name" :disabled="isTabDisabled(t.name)" />
           </el-tabs>
         </div>
         <div class="flex-1 min-h-0">
@@ -76,12 +76,25 @@ const { dicts } = useDicts([
 const kw = ref("");
 const isAdding = ref(false);
 const searchData = reactive({ keyword: "", spcialtyId: "", itemType: 0 });
-const tabs = [
+
+const tabs = ref([
   { label: "基本信息", name: "Jbxx" },
   { label: "仪器项目", name: "Cqxm" }
-];
+]);
+
 const compMap = { Jbxx, Cqxm };
 const activeTab = ref("Jbxx");
+
+// 判断 tab 是否禁用
+const isTabDisabled = (tabName) => {
+  if (tabName === "Jbxx") {
+    // 基本信息：新增或选中行时可点击
+    return !(isAdding.value || (selectedRow.value && selectedRow.value.id));
+  } else {
+    // 其他选项：必须选中行（非新增状态）才能点击
+    return !(selectedRow.value && selectedRow.value.id && !isAdding.value);
+  }
+};
 const leftTbl = ref(null);
 const selectedRow = ref(null);
 
@@ -117,6 +130,11 @@ const resetQuery = () => {
 };
 const onRowClick = (row) => {
   selectedRow.value = row;
+  isAdding.value = false;
+  // 如果当前 tab 被禁用，切换到基本信息
+  if (isTabDisabled(activeTab.value)) {
+    activeTab.value = "Jbxx";
+  }
 };
 
 const delInstruments = async () => {

@@ -30,8 +30,7 @@
       <!-- 右侧：组详情 -->
       <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col min-h-0">
         <el-tabs v-model="activeTab" class="px-1">
-          <el-tab-pane label="基本信息" name="Jbxx" />
-          <el-tab-pane label="参考范围" name="Ckfw" />
+          <el-tab-pane v-for="(tab, index) in tabs" :key="index" :label="tab.label" :name="tab.name" :disabled="isTabDisabled(tab.name)" />
         </el-tabs>
         <div class="flex-1 min-h-0">
           <template v-if="isAdding || (selectedRow && selectedRow.id)">
@@ -62,7 +61,24 @@ const query = reactive({ keyword: "" });
 const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
+
+const tabs = ref([
+  { label: "基本信息", name: "Jbxx" },
+  { label: "参考范围", name: "Ckfw" }
+]);
+
 const activeTab = ref("Jbxx");
+
+// 判断 tab 是否禁用
+const isTabDisabled = (tabName) => {
+  if (tabName === "Jbxx") {
+    // 基本信息：新增或选中行时可点击
+    return !(isAdding.value || (selectedRow.value && selectedRow.value.id));
+  } else {
+    // 其他选项：必须选中行（非新增状态）才能点击
+    return !(selectedRow.value && selectedRow.value.id && !isAdding.value);
+  }
+};
 
 const columns = [
   { prop: "tname", label: "药敏组名称", minWidth: 160, showOverflowTooltip: true },
@@ -95,6 +111,10 @@ const resetQuery = () => {
 const onRowClick = (row) => {
   selectedRow.value = row;
   isAdding.value = false;
+  // 如果当前 tab 被禁用，切换到基本信息
+  if (isTabDisabled(activeTab.value)) {
+    activeTab.value = "Jbxx";
+  }
 };
 
 const handleAdd = () => {
@@ -112,6 +132,7 @@ const handleDeleteCurrent = async () => {
       ElMessage.success("删除成功");
       selectedRow.value = null;
       isAdding.value = false;
+      activeTab.value = "Jbxx"; // 切换到基本信息
       refreshTable(true);
     }
   } catch (e) {
