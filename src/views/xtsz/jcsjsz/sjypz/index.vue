@@ -113,6 +113,7 @@ const formConfig = computed(() => {
   // 如果选择了web连接方式，只显示连接方式和地址
   if (form.connectType == 2) {
     baseConfig.push(
+      { type: "input", prop: "tname", label: "数据源名称", span: 12, attrs: { placeholder: "请输入数据源名称" }, rules: [{ required: true, message: "必填", trigger: "blur" }] },
       { type: "input", prop: "address", label: "地址", span: 12, attrs: { placeholder: "请输入地址" }, rules: [{ required: true, message: "请输入地址", trigger: "blur" }] },
          {
         type: "select",
