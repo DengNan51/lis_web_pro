@@ -25,35 +25,35 @@ const defaultProps = {
 }
 // 左侧功能树（可后续替换为接口返回）
 const treeData = ref([
-  {
-    path: "jyjcsjsz",
-    menuName: "检验基础数据设置",
-    children: [
-      { path: "cygwh", menuName: "采样管维护" },
-      { path: "cyzwh", menuName: "采样组维护" },
-      { path: "zylxwh", menuName: "专业类型维护" },
-      { path: "jyzsz", menuName: "检验组设置" },
-      { path: "xmsz", menuName: "项目设置" },
-      { path: "yqsz", menuName: "仪器设置" },
-      { path: "ffgz", menuName: "分发规则" },
-      { path: "zjshgz", menuName: "专家审核规则" },
-      { path: "jgztth", menuName: "结果状态替换" },
-    ]
-  },
-  {
-    path: "jcdsjssz",
-    menuName: "基础数据设置",
-    children: [
-      { path: "jggl", menuName: "机构管理" },
-      { path: "jsgl", menuName: "角色管理" },
-      { path: "yhgl", menuName: "用户管理" },
-      { path: "jjrwh", menuName: "节假日维护" },
-      { path: "ywzd", menuName: "业务字典" },
-      { path: "ywqxcs", menuName: "业务权限参数" },
-      { path: "sfdzm", menuName: "三方对照码" },
-      { path: "sjypz", menuName: "数据源配置" },
-    ]
-  },
+  // {
+  //   path: "jyjcsjsz",
+  //   menuName: "检验基础数据设置",
+  //   children: [
+  //     { path: "cygwh", menuName: "采样管维护" },
+  //     { path: "cyzwh", menuName: "采样组维护" },
+  //     { path: "zylxwh", menuName: "专业类型维护" },
+  //     { path: "jyzsz", menuName: "检验组设置" },
+  //     { path: "xmsz", menuName: "项目设置" },
+  //     { path: "yqsz", menuName: "仪器设置" },
+  //     { path: "ffgz", menuName: "分发规则" },
+  //     { path: "zjshgz", menuName: "专家审核规则" },
+  //     { path: "jgztth", menuName: "结果状态替换" },
+  //   ]
+  // },
+  // {
+  //   path: "jcdsjssz",
+  //   menuName: "基础数据设置",
+  //   children: [
+  //     { path: "jggl", menuName: "机构管理" },
+  //     { path: "jsgl", menuName: "角色管理" },
+  //     { path: "yhgl", menuName: "用户管理" },
+  //     { path: "jjrwh", menuName: "节假日维护" },
+  //     { path: "ywzd", menuName: "业务字典" },
+  //     { path: "ywqxcs", menuName: "业务权限参数" },
+  //     { path: "sfdzm", menuName: "三方对照码" },
+  //     { path: "sjypz", menuName: "数据源配置" },
+  //   ]
+  // },
 ]);
 
 const activeKey = ref("");
@@ -133,7 +133,7 @@ onMounted(async () => {
     parentId:routerId.value,
   })
   // 过滤掉 path 为空的菜单项
-  // treeData.value = filterEmptyPath(menuInfo.data || [])
+  treeData.value = filterEmptyPath(menuInfo.data || [])
   await nextTick();
   // 默认选中第一个叶子并加载
   const firstGroup = treeData.value?.[0];

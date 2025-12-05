@@ -22,7 +22,7 @@
 </template>
 
 <script setup>
-import { ref, reactive } from "vue";
+import { ref, reactive,onMounted } from "vue";
 import { ElMessageBox, ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_add_zhxm from "./Dialog_add_zhxm.vue";
@@ -76,6 +76,9 @@ const batchDelete = async () => {
 const openAdd = () => {
   dialogRef.value?.open();
 };
+onMounted(() => {
+  refresh(true);
+});
 </script>
 
 <style scoped></style>

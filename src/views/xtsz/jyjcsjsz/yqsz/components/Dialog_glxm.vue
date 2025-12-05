@@ -80,7 +80,7 @@ const rightApi = async (params) => {
   const pageNum = params?.currentPage || 1;
   const pageSize = params?.pageSize || 10;
   const keyword = rightKeyword.value || undefined;
-  const res = await xmsz_getTableList({ pageNum, pageSize, keyword });
+  const res = await xmsz_getTableList({ pageNum, pageSize, keyword,excludeInstrumentId:props.selectedId });
   return res;
 };
 const leftTbl = ref(null);
