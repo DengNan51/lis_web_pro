@@ -2,7 +2,7 @@
  * @Author: zkp 13548170205@163.com
  * @Date: 2024-06-19 16:25:35
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-01 10:21:14
+ * @LastEditTime: 2025-12-05 16:59:20
  * @FilePath: \medicalsystem\src\views\systemSettings\components\tree.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -11,23 +11,20 @@
     <el-input class="w-[196px]" v-model="filterText" placeholder="请输入" clearable v-if="props.filter" />
     <el-scrollbar height="100%">
       <el-tree ref="treeRef" default-expand-all :data="props.treeData" :highlight-current="true" :props="defaultProps" :node-key="props.nodeKey" @node-click="handleNodeClick" @check-change="checkChange" :show-checkbox="props.showCheckbox" :filter-node-method="filterNode" style="padding: 4px 12px">
-        <!-- 自定义节点内容预防内容显示不完全 -->
-        <!--      <template #default="{ node, data }">-->
-        <!--        <el-tooltip-->
-        <!--            class="item"-->
-        <!--            effect="dark"-->
-        <!--            :content="data.label"-->
-        <!--            placement="top-start"-->
-        <!--            >-->
-        <!--          <span class="node-label">{{ data.label }}</span>-->
-        <!--        </el-tooltip>-->
-        <!--      </template>-->
+        <!-- 自定义节点内容，支持图标显示 -->
+        <template #default="{ node, data }">
+          <span class="custom-tree-node ml-[12px]">
+            <component v-if="data.icon" :is="data.icon" class="node-icon" />
+            <span class="node-label">{{ node.label }}</span>
+          </span>
+        </template>
       </el-tree>
     </el-scrollbar>
   </div>
 </template>
 <script setup>
 import { onMounted, ref, nextTick, watch } from "vue";
+import * as ElementPlusIconsVue from '@element-plus/icons-vue';
 
 const props = defineProps({
   treeData: {
@@ -167,5 +164,24 @@ onMounted(() => {
 :deep(.el-tree--highlight-current .el-tree-node.is-current > .el-tree-node__content) {
   background-color: #b5c7ff !important;
   border-radius: 8px;
+}
+.custom-tree-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+.node-icon {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+.node-label {
+  flex: 1;
+}
+
+
+:deep(.el-tree-node__expand-icon){
+ display: none; 
 }
 </style>
