@@ -72,6 +72,12 @@
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @selection-change="handleSelectionChange" />
     </div>
+    
+    <!-- 打包弹框 -->
+    <Dialog_db ref="dialogDbRef" @openDeliveryDialog="handleOpenDeliveryDialog" @refresh="handleRefresh" />
+    
+    <!-- 运送单弹框 -->
+    <Dialog_ysd ref="dialogYsdRef" @refresh="handleRefresh" />
   </div>
 </template>
 
@@ -80,10 +86,14 @@ import { ref, reactive } from "vue";
 import { ElMessage } from "element-plus";
 import { Refresh, Check, Box, Document, Close } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
+import Dialog_db from "./Dialog_db.vue";
+import Dialog_ysd from "./Dialog_ysd.vue";
 import { ybsj_wsj_getTableList, ybsj_wsj_confirmDelivery, ybsj_wsj_pack, ybsj_wsj_deliveryNote, ybsj_wsj_cancelDelivery } from "@/api/server/ybcj/ybcj.js";
 
 const tableRef = ref();
 const selectedRows = ref([]);
+const dialogDbRef = ref();
+const dialogYsdRef = ref();
 
 const query = reactive({
   type: "",
@@ -152,12 +162,18 @@ const handleSelectionChange = (selection) => {
   selectedRows.value = selection;
 };
 
+// 打开运送单弹框（从打包弹框触发）
+const handleOpenDeliveryDialog = () => {
+  const ids = selectedRows.value.map((row) => row.id);
+  dialogYsdRef.value?.open(ids);
+};
+
 // 统一操作处理
 const handleConfirm = async (type) => {
-  if (!selectedRows.value || selectedRows.value.length === 0) {
-    ElMessage.warning("请选择记录");
-    return;
-  }
+  // if (!selectedRows.value || selectedRows.value.length === 0) {
+  //   ElMessage.warning("请选择记录");
+  //   return;
+  // }
 
   const ids = selectedRows.value.map((row) => row.id);
 
@@ -170,11 +186,11 @@ const handleConfirm = async (type) => {
         break;
       case "pack":
         // 打包（打开弹窗）
-        ElMessage.info("打包弹窗功能待开发");
+        dialogDbRef.value?.open(ids);
         return;
       case "ysd":
         // 运送单（打开弹窗）
-        ElMessage.info("运送单弹窗功能待开发");
+        dialogYsdRef.value?.open(ids);
         return;
       case "print_cdtm":
         // 重打条码

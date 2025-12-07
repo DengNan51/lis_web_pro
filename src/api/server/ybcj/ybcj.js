@@ -218,3 +218,117 @@ export const ybsj_ybth_refresh = (data) => {
     data: data
   });
 };
+
+// ==================== 样本签收接口 ====================
+
+// 未签收 - 获取列表
+export const ybqs_wqs_getTableList = (data) => {
+  return http.request("post", "/sample/receive/unreceived/list", {
+    data: data
+  });
+};
+
+// 未签收 - 确认签收
+export const ybqs_wqs_confirmReceive = (data) => {
+  return http.request("post", "/sample/receive/unreceived/confirm", {
+    data: data
+  });
+};
+
+// 未签收列表 - 获取列表
+export const ybqs_wqsList_getTableList = (data) => {
+  return http.request("post", "/sample/receive/unreceived/list/page", {
+    data: data
+  });
+};
+
+// 未签收列表 - 转至签收
+export const ybqs_wqsList_transferReceive = (data) => {
+  return http.request("post", "/sample/receive/unreceived/transfer", {
+    data: data
+  });
+};
+
+// 未签收列表 - 打开
+export const ybqs_wqsList_open = (data) => {
+  return http.request("post", "/sample/receive/unreceived/open", {
+    data: data
+  });
+};
+
+// 未签收列表 - 选框
+export const ybqs_wqsList_checkbox = (data) => {
+  return http.request("post", "/sample/receive/unreceived/checkbox", {
+    data: data
+  });
+};
+
+// 签收未发放 - 获取列表
+export const ybqs_qswff_getTableList = (data) => {
+  return http.request("post", "/sample/receive/received/unfilled/list", {
+    data: data
+  });
+};
+
+// 签收未发放 - 分类
+export const ybqs_qswff_category = (data) => {
+  return http.request("post", "/sample/receive/received/unfilled/category", {
+    data: data
+  });
+};
+
+// 签收未发放 - 打开
+export const ybqs_qswff_open = (data) => {
+  return http.request("post", "/sample/receive/received/unfilled/open", {
+    data: data
+  });
+};
+
+// 签收未发放 - 试管架
+export const ybqs_qswff_tubeRack = (data) => {
+  return http.request("post", "/sample/receive/received/unfilled/tubeRack", {
+    data: data
+  });
+};
+
+// 签收未发放 - 送达确认
+export const ybqs_qswff_deliveryConfirm = (data) => {
+  return http.request("post", "/sample/receive/received/unfilled/deliveryConfirm", {
+    data: data
+  });
+};
+
+// 签收未发放 - 退回样本
+export const ybqs_qswff_returnSample = (data) => {
+  return http.request("post", "/sample/receive/received/unfilled/returnSample", {
+    data: data
+  });
+};
+
+// 已发放 - 获取列表
+export const ybqs_yff_getTableList = (data) => {
+  return http.request("post", "/sample/receive/filled/list", {
+    data: data
+  });
+};
+
+// 已发放 - 查询
+export const ybqs_yff_search = (data) => {
+  return http.request("post", "/sample/receive/filled/search", {
+    data: data
+  });
+};
+
+// 已发放 - 打开
+export const ybqs_yff_open = (data) => {
+  return http.request("post", "/sample/receive/filled/open", {
+    data: data
+  });
+};
+
+// 已发放 - 退回样本
+export const ybqs_yff_returnSample = (data) => {
+  return http.request("post", "/sample/receive/filled/returnSample", {
+    data: data
+  });
+};

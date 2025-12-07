@@ -2,18 +2,6 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-06 10:15:00
  * @Description: 未采样列表页面
- * 
- * 【MOCK 数据使用说明】
- * 1. 当前使用 MOCK 数据进行开发测试
- * 2. 切换到真实接口方法：
- *    - 将 useMock 变量改为 false（第 131 行）
- *    - 删除所有带 "MOCK 数据开始/结束" 注释的代码块
- *    - 删除所有带 "MOCK 模式 - 后期删除" 注释的代码块
- * 3. 表格行颜色说明：
- *    - 绿色：正常/已确认
- *    - 白色：待处理
- *    - 粉红色：警告状态
- *    - 红色：作废条码
 -->
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">

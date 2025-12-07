@@ -127,6 +127,8 @@ const getEvents = (formData, item) => {
 defineExpose({
   getRef: () => formRef.value,
   validate: (...args) => formRef.value?.validate?.(...args),
+  validateField: (...args) => formRef.value?.validateField?.(...args),
+  clearValidate: (...args) => formRef.value?.clearValidate?.(...args),
   resetFields: () => formRef.value?.resetFields?.(),
 });
 </script>
