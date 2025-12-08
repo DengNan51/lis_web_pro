@@ -96,7 +96,7 @@ const formConfig = computed(() => [
   { type: "input", label: "采样管名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
   { type: "input", label: "简称", span: 12, prop: "nameShort", attrs: { placeholder: "请输入" } },
   { type: "input", label: "简码", span: 12, prop: "shortCode", attrs: { placeholder: "自动生成", disabled: true } },
-  { type: "input", label: "单位", span: 12, prop: "unit", rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
+  { type: "input", label: "单位", span: 12, prop: "unit", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
   { type: "input", label: "说明", span: 12, prop: "remark", attrs: { placeholder: "请输入内容" } },
   { type: "select", label: "试管类型", span: 12, prop: "tubeType", labelKey: "name", valueKey: "value", attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" }, rules: [{ required: true, message: "请选择", trigger: "blur" }], options: fixedDicts.value.TubeTypeEnum },
   { type: "input", label: "采样量", span: 12, prop: "sampeVolume", rules: [{ required: false, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
@@ -151,6 +151,8 @@ const handleSave = async () => {
     const res = await cygwh_save(payload);
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("保存成功");
+      selectedRow.value = null;
+      isAdding.value = false;
       refreshTable();
     }
   } catch (e) {}
@@ -165,7 +167,7 @@ const handleDeleteCurrent = async () => {
       ElMessage.success("删除成功");
       refreshTable();
       selectedRow.value = null;
-      handleAdd();
+      isAdding.value = false;
     }
   } catch (e) {}
 };

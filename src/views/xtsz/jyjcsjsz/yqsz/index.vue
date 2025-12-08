@@ -145,6 +145,7 @@ const delInstruments = async () => {
   const res = await yqsz_del({ ids: [selectedRow.value.id] });
   if (res?.code === 0 || res?.code === 200) {
     selectedRow.value = null;
+    isAdding.value = false;
     reloadLeft();
     ElMessage.success("删除成功");
   }

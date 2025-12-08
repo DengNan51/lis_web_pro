@@ -232,39 +232,12 @@ const handleAdd = () => {
 const handleSave = async () => {
   try {
     await formRef.value?.validate?.();
-    const payload = {
-      id: form.id || 0,
-      tname: form.tname,
-      code: form.code,
-      nameShort: form.nameShort,
-      enName: form.enName,
-      quickCode: form.quickCode,
-      userCode: form.userCode,
-      drugSensitiveGroup: form.drugSensitiveGroup ?? 0,
-      bacterialAttr: form.bacterialAttr,
-      gramType: form.gramType,
-      instrumentCode: form.instrumentCode,
-      whonetCode: form.whonetCode,
-      standardCode: form.standardCode,
-      vendorCode: form.vendorCode,
-      tsort: Number(form.tsort) || 0,
-      assistCodeOne: form.assistCodeOne,
-      assistCodeTwo: form.assistCodeTwo,
-      remark: form.remark,
-      status: Number(form.status) === 1 ? 1 : 0,
-      isDelete: 0,
-      createByName: form.createByName || "",
-      createById: form.createById || "",
-      updateByName: form.updateByName || "",
-      updateById: form.updateById || ""
-    };
-    if (!payload.id) {
-      delete payload.id;
-    }
-    const res = await wswwh_save(payload);
+    const res = await wswwh_save({ ...form });
     if ((res?.code ?? 1) === 200) {
       ElMessage.success("保存成功");
       refreshTable(true);
+      isAdding.value = false;
+      selectedRow.value = null;
     }
   } catch (e) {}
 };
@@ -277,7 +250,7 @@ const handleDeleteCurrent = async () => {
     if ((res?.code ?? 1) === 200) {
       ElMessage.success("删除成功");
       selectedRow.value = null;
-      handleAdd();
+      isAdding.value = false;
       refreshTable(true);
     }
   } catch (e) {}
