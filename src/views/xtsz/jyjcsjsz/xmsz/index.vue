@@ -7,9 +7,9 @@
           <div class="mr-auto flex gap-2 items-center flex-wrap">
             <el-input class="w-[180px]" v-model="query.keyword" placeholder="项目名称/代码/英文名" clearable @change="refreshTable(true)" />
             <!-- 筛选：专业、全部(占位) -->
-            <span class="whitespace-nowrap">专业</span>
+            <span class="whitespace-nowrap text-[rgba(0,0,0,.6)] text-[14px]">专业</span>
             <searchSelectVal v-model="query.specialtyId" placeholder="请选择" clearable class="!w-[180px]" :httpFn="zylxwh_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 180px" />
-            <span class="whitespace-nowrap">项目</span>
+            <span class="whitespace-nowrap text-[rgba(0,0,0,.6)] text-[14px]">项目</span>
             <el-select v-model="query.itemType" placeholder="请选择" class="w-[180px]" clearable @change="refreshTable(true)">
               <el-option v-for="(item, index) in fixedDicts.ItemQueryTypeEnum" :key="index" :label="item.name" :value="item.value" />
             </el-select>

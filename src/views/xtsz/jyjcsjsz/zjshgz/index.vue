@@ -6,7 +6,7 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="mr-auto flex gap-2 items-center">
             <el-input class="w-[200px]" v-model="query.keyword" placeholder="规则组/规则名称" clearable @change="refreshTable(true)" />
-            <span>检验小组</span>
+            <span class="text-[rgba(0,0,0,.6)] text-[14px]">检验小组</span>
             <searchSelectVal v-model="query.sampleGroup" placeholder="请选择" clearable :httpFn="jyzsz_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
             <el-button plain @click="resetQuery">重置</el-button>

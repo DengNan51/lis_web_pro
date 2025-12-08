@@ -19,11 +19,11 @@
       <div class="flex gap-2 items-center">
         <el-input v-model="refQuery.keyword" placeholder="请输入你需要搜索微生物、抗生素" clearable class="w-[250px]" />
         <!-- 是否指定微生物 -->
-        <el-select v-model="refQuery.isSpecifyMicrobe" class="w-[120px]" placeholder="请选择" :empty-values="[null, undefined]" :value-on-clear="null">
+        <el-select v-model="refQuery.isSpecifyMicrobe" class="w-[120px]" placeholder="请选择" :empty-values="[null, undefined]" :value-on-clear="null" clearable>
           <el-option v-for="s in selectOptions.isSpecifyMicrobeOptions" :key="s.value" :label="s.name" :value="s.value" />
         </el-select>
         <!-- 试验类型 -->
-        <el-select v-model="refQuery.experimentalType" class="w-[120px]" placeholder="请选择">
+        <el-select v-model="refQuery.experimentalType" class="w-[120px]" placeholder="请选择" clearable>
           <el-option v-for="s in fixedDicts.ExperimentalTypeEnum" :key="s.value" :label="s.name" :value="s.value" />
         </el-select>
         <!-- 样本类型 -->
@@ -46,19 +46,19 @@
         <!-- 微生物 -->
         <template #microbeId="{ row }">
           <searchSelectVal
-              v-model="row.microbeId"
-              placeholder="请选择"
-              clearable
-              class="w-[240px]"
-              :httpFn="wswwh_getTableList"
-              :sendData="{}"
-              label="tname"
-              value="id"
-              listName="records"
-              pageSizeKey="pageSize"
-              pageKey="pageNum"
-              :includeKeyword="true"
-              :defaults="[{ id: row.microbeId, tname: row.microbeName }]"
+            v-model="row.microbeId"
+            placeholder="请选择"
+            clearable
+            class="w-[240px]"
+            :httpFn="wswwh_getTableList"
+            :sendData="{}"
+            label="tname"
+            value="id"
+            listName="records"
+            pageSizeKey="pageSize"
+            pageKey="pageNum"
+            :includeKeyword="true"
+            :defaults="[{ id: row.microbeId, tname: row.microbeName }]"
           />
         </template>
         <!-- 样本类型 -->
@@ -149,9 +149,9 @@
       </ShowTable>
     </div>
     <!-- 关联微生物 -->
-    <Dialog_glwsw ref="dialog_glwswRef" :selectedId="selectedId" :selectedName="props.leftTableItem?.tname" @save="refreshMicrobe(true)"/>
+    <Dialog_glwsw ref="dialog_glwswRef" :selectedId="selectedId" :selectedName="props.leftTableItem?.tname" @save="refreshMicrobe(true)" />
     <!-- 关联抗生素 -->
-    <Dialog_glkss ref="dialog_glkssRef" :selectedId="selectedId" :selectedName="props.leftTableItem?.tname" @save="refreshRef(true)"/>
+    <Dialog_glkss ref="dialog_glkssRef" :selectedId="selectedId" :selectedName="props.leftTableItem?.tname" @save="refreshRef(true)" />
   </div>
 </template>
 
@@ -165,8 +165,7 @@ import { wswwh_getTableList, ymgzwh_ckfw_getTableList, ymgzwh_ckfw_save } from "
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { fixedDicts } = useFixedDicts([
   "ExperimentalTypeEnum", //试验类型
-  "WarningLevelEnum", //中间结果级别
-
+  "WarningLevelEnum" //中间结果级别
 ]);
 const { dicts } = useDicts([
   "sample_type" //样本类型
@@ -175,8 +174,8 @@ const props = defineProps({
   leftTableItem: { type: Object, default: () => ({}) },
   selectedId: { type: [String, Number], default: null }
 });
-const dialog_glwswRef=ref(null);
-const dialog_glkssRef=ref(null);
+const dialog_glwswRef = ref(null);
+const dialog_glkssRef = ref(null);
 // 顶部微生物表
 const microbeQuery = reactive({ keyword: "" });
 const topWswRow = ref({}); //顶部微生物表选中行
@@ -197,12 +196,12 @@ const selectOptions = computed(() => {
     { value: 0, name: "未指定微生物" },
     { value: 1, name: "已指定微生物" }
   ];
-  
+
   // 只有选中了微生物时，才显示"当前选中微生物"选项
   if (topWswRow.value && topWswRow.value.id) {
     baseOptions.push({ value: 2, name: "当前选中微生物" });
   }
-  
+
   return {
     isSpecifyMicrobeOptions: baseOptions
   };
@@ -312,7 +311,7 @@ const refreshRef = (reset = false) => {
       isManualClearSelection.value = false; // 重置标志位
     }, 50);
   }
-  
+
   refRef.value?.getList(
     {
       keyword: refQuery.keyword,
@@ -326,12 +325,12 @@ const refreshRef = (reset = false) => {
 };
 
 // actions
-const relateMicrobe = () =>{
+const relateMicrobe = () => {
   dialog_glwswRef.value.openDialog();
-}
-const relateAtb = () =>{
+};
+const relateAtb = () => {
   dialog_glkssRef.value.openDialog();
-}
+};
 const saveRef = async () => {
   if (!refRef.value.tableData || refRef.value.tableData.length === 0) {
     ElMessage.warning("没有数据可保存");
@@ -350,7 +349,7 @@ watch(
     if (isManualClearSelection.value) {
       return;
     }
-    
+
     if (newVal && newVal.id) {
       // 有选中的微生物，设置为"当前选中微生物"
       refQuery.isSpecifyMicrobe = 2;

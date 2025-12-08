@@ -59,7 +59,7 @@ const form = reactive({
   micrAntibioticPositiveFlag: 0,
   micrAntibioticDifFlag: 0,
   micrWarnFlag: 0,
-  micrWarnLevel: 0
+  micrWarnLevel: null
 });
 
 const formConfig = computed(() => [{ type: "slot", label: "", labelWidth: "10px", span: 24, prop: "groupFlags" }]);
@@ -72,7 +72,7 @@ const loadData = () => {
     form.micrAntibioticPositiveFlag = props.selectedRow.micrAntibioticPositiveFlag || 0;
     form.micrAntibioticDifFlag = props.selectedRow.micrAntibioticDifFlag || 0;
     form.micrWarnFlag = props.selectedRow.micrWarnFlag || 0;
-    form.micrWarnLevel = props.selectedRow.micrWarnLevel || 0;
+    form.micrWarnLevel = props.selectedRow.micrWarnLevel;
   } else {
     form.id = null;
     form.micrPositive = 0;
@@ -80,7 +80,7 @@ const loadData = () => {
     form.micrAntibioticPositiveFlag = 0;
     form.micrAntibioticDifFlag = 0;
     form.micrWarnFlag = 0;
-    form.micrWarnLevel = 0;
+    form.micrWarnLevel = null;
   }
 };
 

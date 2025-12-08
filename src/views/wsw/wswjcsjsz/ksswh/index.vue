@@ -6,7 +6,7 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="mr-auto flex gap-2 items-center">
             <el-input class="!w-[200px]" v-model="query.keyword" placeholder="抗生素名称/简称/简码" clearable @change="refreshTable(true)" />
-            <span>抗生素类型</span>
+            <span class="text-[rgba(0,0,0,.6)] text-[14px]">抗生素类型</span>
             <el-select v-model="query.antibioticType" placeholder="请选择抗生素类型" clearable @change="refreshTable(true)" class="w-[200px]">
               <el-option v-for="item in atbTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
