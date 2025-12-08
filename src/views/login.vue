@@ -178,7 +178,7 @@ onBeforeUnmount(() => {
           登录
         </div> -->
         <el-input @blur="getOrgList" size="large" placeholder="请输入工号" style="margin-bottom: 12px" v-model="state.loginData.username"></el-input>
-        <el-input size="large" placeholder="请输入密码" type="password" style="margin-bottom: 12px" v-model="state.loginData.password"></el-input>
+        <el-input size="large" placeholder="请输入密码" type="password" style="margin-bottom: 12px" v-model="state.loginData.password" show-password></el-input>
         <el-select filterable size="large" v-model="state.loginData.org_id" placeholder="请选择院区" clearable>
           <el-option v-for="(item, ind) in state.jgList" :key="ind" :label="item.orgName" :value="item.id"></el-option>
         </el-select>

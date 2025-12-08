@@ -69,7 +69,7 @@ const handleSavePassword = async () => {
       currentPassword: formData.value.currentPassword,
       currentPasswordDuplicate: formData.value.currentPasswordDuplicate
     }).then((res) => {
-      if (res.code === 0) {
+      if (res.code === 0 || res.code === 200) {
         ElMessage.success('密码修改成功!请重新登录');
         state.xgmm_visible = false;
         loginOutFn()
@@ -142,13 +142,13 @@ onBeforeUnmount(() => {
       :close-on-press-escape="state.isSdTc" :show-close="state.isSdTc" @close="close">
       <el-form ref="ruleFormRef" :model="formData" :rules="rules" label-width="auto">
         <el-form-item label="原密码" prop="originalPassword">
-          <el-input v-model="formData.originalPassword" placeholder="请输入" clearable :show-password="false" />
+          <el-input v-model="formData.originalPassword" placeholder="请输入" type="password" show-password />
         </el-form-item>
         <el-form-item label="新密码" prop="currentPassword">
-          <el-input v-model="formData.currentPassword" placeholder="请输入" clearable :show-password="false" />
+          <el-input v-model="formData.currentPassword" placeholder="请输入" type="password" show-password />
         </el-form-item>
         <el-form-item label="确认密码" prop="currentPasswordDuplicate">
-          <el-input v-model="formData.currentPasswordDuplicate" placeholder="请输入" clearable :show-password="false" />
+          <el-input v-model="formData.currentPasswordDuplicate" placeholder="请输入" type="password" show-password />
         </el-form-item>
       </el-form>
       <template #footer>
