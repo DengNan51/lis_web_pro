@@ -96,6 +96,7 @@ const refreshTable = (reset = false) => {
 };
 
 const onRowClick = async (row) => {
+  formRef.value?.clearValidate?.();
   try {
     selectedRow.value = row;
     isAdding.value = false;
@@ -132,6 +133,7 @@ const handleDeleteCurrent = async () => {
   } catch (e) {}
 };
 const handleAdd = () => {
+  formRef.value?.clearValidate?.();
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
   isAdding.value = true;

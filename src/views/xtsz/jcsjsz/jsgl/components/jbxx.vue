@@ -70,6 +70,7 @@ const handleAddRole = async () => {
 // 监听 props.params.currentRow 的变化，自动同步到 formData
 watch(() => props.params.currentRow, (newRow) => {
   if (newRow) {
+  formRef.value?.clearValidate?.();
     const row = { ...newRow };
     row.status = row.status + '';
     Object.assign(formData, row);

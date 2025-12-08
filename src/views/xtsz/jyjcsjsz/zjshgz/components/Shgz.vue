@@ -162,9 +162,18 @@ const handleSave = async () => {
   emits("save");
 };
 
-watch(() => props.selectedRow, loadData, { deep: true, immediate: true });
+watch(
+  () => props.selectedRow,
+  (newValue, oldValue) => {
+    // 清除表单验证
+    formRef.value?.clearValidate?.();
+    // 加载数据
+    loadData();
+  },
+  { deep: true, immediate: true }
+);
 
-defineExpose({ reset, loadData });
+defineExpose({ reset, loadData, formRef });
 </script>
 
 <style scoped></style>

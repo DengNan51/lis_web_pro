@@ -164,12 +164,15 @@ const refreshTable = (reset = false) => {
 
 const onRowClick = async (row) => {
   if (!row) return;
+  formRef.value?.clearValidate?.();
   selectedRow.value = row;
   isAdding.value = false;
   Object.assign(form, { ...emptyForm, ...row, status: Number(row.status) === 1 ? true : false });
 };
 
 const handleAdd = () => {
+  //重置表单校验
+  formRef.value?.clearValidate?.();
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
   Object.assign(form, emptyForm);

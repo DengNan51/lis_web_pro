@@ -123,13 +123,14 @@ const formConfig = computed(() => [
 watch(
   () => props.selectedRow,
   (row) => {
-    if (row && row.id) {
+    formRef.value?.clearValidate?.();
+    if (row) {
       Object.assign(form, { ...emptyForm, ...row });
     } else {
       Object.assign(form, emptyForm);
     }
   },
-  { immediate: true, deep: true }
+  {  deep: true }
 );
 
 const reset = () => Object.assign(form, emptyForm);
@@ -140,7 +141,7 @@ const handleSave = async () => {
   emits("save");
 };
 // expose
-defineExpose({ reset });
+defineExpose({ reset,formRef });
 </script>
 
 <style scoped></style>

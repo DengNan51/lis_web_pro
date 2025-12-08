@@ -88,7 +88,7 @@ const formRef = ref();
 
 const formConfig = computed(() => [
   { type: "input", label: "采样组名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入名称" } },
-  { type: "select", label: "样本类型", span: 12, prop: "sampleType", rules: [{ required: true, message: "请选择", trigger: "blur" }], options: dicts.value.sample_type ,attrs:{valueKey: "value",labelKey:"name"}},
+  { type: "select", label: "样本类型", span: 12, prop: "sampleType", rules: [{ required: true, message: "请选择", trigger: "blur" }], options: dicts.value.sample_type, attrs: { valueKey: "value", labelKey: "name" } },
   { type: "input", label: "简称", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
 
   { type: "slot", label: "采样管", span: 12, prop: "sampleId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
@@ -118,6 +118,7 @@ const onReset = () => {
 watch(
   () => props.leftTableItem,
   (row) => {
+    formRef.value?.clearValidate?.();
     if (row && row.id) {
       Object.assign(form, { ...emptyForm, ...row });
     } else {
@@ -126,6 +127,7 @@ watch(
   },
   { immediate: true, deep: true }
 );
+defineExpose({ formRef });
 </script>
 
 <style scoped></style>

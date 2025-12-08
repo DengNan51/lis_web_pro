@@ -124,12 +124,14 @@ const refreshTable = (reset = false) => {
 };
 
 const onRowClick = async (row) => {
+  formRef.value?.clearValidate?.();
   selectedRow.value = row;
   isAdding.value = false;
   Object.assign(form, row || {});
 };
 
 const handleAdd = () => {
+  formRef.value?.clearValidate?.();
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
   Object.assign(form, emptyForm);

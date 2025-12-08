@@ -75,6 +75,7 @@ const formConfig = computed(() => [
 watch(
   () => props.leftTableItem,
   (val) => {
+    formRef.value?.clearValidate?.();
     Object.assign(form, emptyForm, val || {});
   },
   { immediate: true, deep: true }

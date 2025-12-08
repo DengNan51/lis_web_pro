@@ -47,7 +47,7 @@
         </div>
         <div class="flex-1 min-h-0">
           <template v-if="isAdding || (selectedRow && selectedRow.id)">
-            <component :is="compMap[activeTab]" :selected-id="selectedRow?.id" :selected-row="selectedRow" @saved="onSavedJbxx" />
+            <component ref="rightComp" :is="compMap[activeTab]" :selected-id="selectedRow?.id" :selected-row="selectedRow" @saved="onSavedJbxx" />
           </template>
           <template v-else>
             <el-empty description="请选择左侧记录" />
@@ -81,6 +81,8 @@ const tabs = ref([
   { label: "基本信息", name: "Jbxx" },
   { label: "仪器项目", name: "Cqxm" }
 ]);
+
+const rightComp = ref();
 
 const compMap = { Jbxx, Cqxm };
 const activeTab = ref("Jbxx");
@@ -159,6 +161,7 @@ const handleEnable = async (enabled) => {
 };
 
 const addInstrument = () => {
+  rightComp.value?.formRef?.clearValidate?.();
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
   // 准备新增，右侧表单填写后保存
