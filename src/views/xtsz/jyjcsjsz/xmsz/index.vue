@@ -159,6 +159,7 @@ const onRowClick = (row) => {
 };
 
 const handleAdd = () => {
+  rightComp.value?.formRef?.clearValidate?.();
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
   selectedRow.value = null;

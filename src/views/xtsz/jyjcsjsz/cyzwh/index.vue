@@ -29,15 +29,15 @@
       </div>
 
       <!-- 右侧 -->
-      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col min-h-0" style="box-sizing: border-box;">
+      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col min-h-0" style="box-sizing: border-box">
         <div class="flex items-center px-1 pb-3">
           <el-tabs v-model="activeTab" class="flex-1">
-            <el-tab-pane v-for="(item, index) in tabs" :key="index" :label="item.label" :name="item.name" :disabled="isTabDisabled(item.name)"/>
+            <el-tab-pane v-for="(item, index) in tabs" :key="index" :label="item.label" :name="item.name" :disabled="isTabDisabled(item.name)" />
           </el-tabs>
         </div>
         <div class="flex-1 min-h-0">
           <template v-if="isAdding || (selectedRow && selectedRow.id)">
-            <component :is="compMap[activeTab]" :selected-id="selectedRow?.id" :disabled-delete="isAdding || !selectedRow || !selectedRow.id" :leftTableItem="selectedRow" @save="handleSave" @delete="handleDeleteCurrent" />
+            <component ref="rightComp" :is="compMap[activeTab]" :selected-id="selectedRow?.id" :disabled-delete="isAdding || !selectedRow || !selectedRow.id" :leftTableItem="selectedRow" @save="handleSave" @delete="handleDeleteCurrent" />
           </template>
           <template v-else>
             <el-empty description="请选择左侧记录" />
@@ -70,6 +70,7 @@ const tabs = ref([
   { label: "基本信息", name: "Jbxx" },
   { label: "采样组项目", name: "Cyzxm" }
 ]);
+const rightComp = ref();
 
 const compMap = {
   Jbxx,
@@ -112,6 +113,7 @@ const onRowClick = async (row) => {
 };
 
 const handleAdd = () => {
+  rightComp.value?.formRef?.clearValidate?.();
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
   selectedRow.value = null;

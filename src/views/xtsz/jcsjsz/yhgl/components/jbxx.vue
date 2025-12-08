@@ -8,15 +8,7 @@
       <CustomForm ref="baseFormRef" :form-data="formData" :form-config="baseFormConfig" :form-rules="formRules" label-position="top" label-width="auto" :gutter="12">
         <template #homeAddress>
           <div class="w-full flex jtzz">
-            <el-cascader
-              v-model="formData.homeAddress"
-              :options="regionTreeData"
-              :props="cascaderProps"
-              placeholder="请选择省市区"
-              clearable
-              class="w-full"
-              @change="handleAddressChange"
-            />
+            <el-cascader v-model="formData.homeAddress" :options="regionTreeData" :props="cascaderProps" placeholder="请选择省市区" clearable class="w-full" @change="handleAddressChange" />
             <el-input v-model="formData.address" placeholder="请输入详细地址" clearable />
           </div>
         </template>
@@ -108,11 +100,11 @@ import {
 } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 const props = defineProps({
   params: { type: Object, default: () => ({}) }, // 基础数据参数
-  regionTreeData: { type: Array, default: () => ([]) }, //区域选择数据
+  regionTreeData: { type: Array, default: () => [] } //区域选择数据
 });
 const emit = defineEmits(["refreshRoleList"]);
 const formData = reactive({
-  id:'',
+  id: "",
   employeeCode: "",
   username: "",
   name: "",
@@ -130,23 +122,23 @@ const formData = reactive({
   politicalStatus: "",
   maritalStatus: "",
   medicalInsuranceCode: "",
-  homeAddress:[],
+  homeAddress: [],
   province: "",
   city: "",
   district: "",
   address: "",
-  photoFile: "",          // 个人照片文件名称（提交给后端）
-  photoFileUrl: "",       // 个人照片预览 URL
-  signatureFile: "",      // 电子签名文件名称（提交给后端）
-  signatureFileUrl: "",   // 电子签名预览 URL
+  photoFile: "", // 个人照片文件名称（提交给后端）
+  photoFileUrl: "", // 个人照片预览 URL
+  signatureFile: "", // 电子签名文件名称（提交给后端）
+  signatureFileUrl: "", // 电子签名预览 URL
   auditorPassword: "",
   org: "",
   deptId: "",
   roleIdList: "",
   professionalTitle: "",
   groupIdList: "",
-  roleList:[],
-  pubTestGroupVOList:[],
+  roleList: [],
+  pubTestGroupVOList: [],
   hospitalPosition: "",
   medicalCategory: "",
   employmentStatus: "",
@@ -176,9 +168,9 @@ const jobFormRef = ref();
 
 // 级联选择器配置
 const cascaderProps = {
-  value: 'code',
-  label: 'name',
-  children: 'children'
+  value: "code",
+  label: "name",
+  children: "children"
 };
 
 // 处理地址选择变化
@@ -186,31 +178,31 @@ const handleAddressChange = (value) => {
   if (value && value.length >= 1) {
     formData.province = value[0];
   } else {
-    formData.province = '';
+    formData.province = "";
   }
-  
+
   if (value && value.length >= 2) {
     formData.city = value[1];
   } else {
-    formData.city = '';
+    formData.city = "";
   }
-  
+
   if (value && value.length >= 3) {
     formData.district = value[2];
   } else {
-    formData.district = '';
+    formData.district = "";
   }
 };
 
 const baseFormConfig = computed(() => [
-  { type: "input", label: "员工编码", prop: "employeeCode", span: 8, attrs: { placeholder: "请输入" ,disabled:true} },
+  { type: "input", label: "员工编码", prop: "employeeCode", span: 8, attrs: { placeholder: "请输入", disabled: true } },
   { type: "input", label: "工号", prop: "username", span: 8, rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
   { type: "input", label: "姓名", prop: "name", span: 8, rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
   { type: "select", label: "证件类型", prop: "idType", span: 8, options: LOCAL_DICTS.ID_TYPE, attrs: { placeholder: "请选择" } },
   { type: "input", label: "证件号", prop: "idNumber", span: 8, attrs: { placeholder: "请输入" } },
   { type: "select", label: "性别", prop: "gender", span: 8, options: dicts.value.gender, attrs: { placeholder: "请选择", valueKey: "value", labelKey: "name" } },
   { type: "date", label: "出生日期", prop: "birthDate", span: 8, attrs: { type: "date", placeholder: "请选择", style: "width:100%" } },
-  { type: "input", label: "年龄", prop: "age", span: 8, attrs: { min: 0, max: 150, controls: false, placeholder: "请输入",disabled:true } },
+  { type: "input", label: "年龄", prop: "age", span: 8, attrs: { min: 0, max: 150, controls: false, placeholder: "请输入", disabled: true } },
   { type: "select", label: "民族", prop: "nation", span: 8, options: LOCAL_DICTS.NATION_LIST, attrs: { placeholder: "请选择" } },
   { type: "input", label: "专业", prop: "major", span: 8, attrs: { placeholder: "请输入" } },
   { type: "select", label: "学历", prop: "education", span: 8, options: LOCAL_DICTS.EDUCATIONAL, attrs: { placeholder: "请选择" } },
@@ -233,7 +225,7 @@ const baseFormConfig = computed(() => [
   { type: "slot", label: "家庭住址", prop: "homeAddress", span: 24 },
   { type: "slot", label: "个人照片", prop: "photoFile", span: 6 },
   { type: "slot", label: "电子签名", prop: "signatureFile", span: 6 },
-  { type: "input", label: "审核人密码", prop: "auditorPassword", span: 6, attrs: { placeholder: "请输入", type:'password',showPassword:true} }
+  { type: "input", label: "审核人密码", prop: "auditorPassword", span: 6, attrs: { placeholder: "请输入", type: "password", showPassword: true } }
 ]);
 
 const jobFormConfig = computed(() => [
@@ -257,7 +249,7 @@ const formRules = reactive({});
 const handleAddRole = async () => {
   const ok1 = await baseFormRef.value?.validate?.().catch(() => false);
   const ok2 = await jobFormRef.value?.validate?.().catch(() => false);
-  if (ok1 && ok2 ) {
+  if (ok1 && ok2) {
     try {
       // 准备提交数据，使用文件名称而不是base64
       const submitData = { ...formData };
@@ -299,16 +291,16 @@ const fileToBase64 = (file) =>
 const uploadFile = async (file) => {
   try {
     const formData = new FormData();
-    formData.append('file', file.raw || file);
-    
+    formData.append("file", file.raw || file);
+
     const res = await getUploadAndGetName(formData);
     if (res.code == 200) {
       return res.data; // 返回文件名称
     } else {
-      throw new Error(res.message || '上传失败');
+      throw new Error(res.message || "上传失败");
     }
   } catch (error) {
-    console.error('文件上传失败:', error);
+    console.error("文件上传失败:", error);
     throw error;
   }
 };
@@ -318,15 +310,15 @@ const onAvatarChange = async (file) => {
     // 立即显示图片预览
     const base64 = await fileToBase64(file);
     formData.photoFileUrl = base64;
-    
+
     // 上传文件并获取文件名称
     const fileName = await uploadFile(file);
     // 将文件名称保存到formData中，提交时使用
     formData.photoFile = fileName;
   } catch (error) {
-    ElMessage.error('个人照片上传失败');
-    formData.photoFileUrl = '';
-    formData.photoFile = '';
+    ElMessage.error("个人照片上传失败");
+    formData.photoFileUrl = "";
+    formData.photoFile = "";
   }
 };
 
@@ -335,15 +327,15 @@ const onSignChange = async (file) => {
     // 立即显示图片预览
     const base64 = await fileToBase64(file);
     formData.signatureFileUrl = base64;
-    
+
     // 上传文件并获取文件名称
     const fileName = await uploadFile(file);
     // 将文件名称保存到formData中，提交时使用
-    formData.signatureFile  = fileName;
+    formData.signatureFile = fileName;
   } catch (error) {
-    ElMessage.error('电子签名上传失败');
-    formData.signatureFileUrl = '';
-    formData.signatureFile = '';
+    ElMessage.error("电子签名上传失败");
+    formData.signatureFileUrl = "";
+    formData.signatureFile = "";
   }
 };
 
@@ -352,12 +344,14 @@ watch(
   () => props.params.currentRow,
   (newRow) => {
     if (newRow) {
+      baseFormRef.value?.clearValidate?.();
+      jobFormRef.value?.clearValidate?.();
       Object.keys(formData).forEach((key) => {
         if (newRow[key] !== undefined) {
           formData[key] = newRow[key];
         }
       });
-      
+
       // 处理省市区回显：将省市区字段转换为级联选择器需要的数组格式
       if (newRow.province || newRow.city || newRow.district) {
         const addressArray = [];
@@ -368,31 +362,29 @@ watch(
       } else {
         formData.homeAddress = [];
       }
-      
+
       // 处理图片回显
       // 个人照片文件名和url
       if (newRow.photoFile) {
-        formData.photoFile = newRow.photoFile; 
+        formData.photoFile = newRow.photoFile;
       }
-       if (newRow.photoFileUrl ) {
-        formData.photoFileUrl = newRow.photoFileUrl ;
+      if (newRow.photoFileUrl) {
+        formData.photoFileUrl = newRow.photoFileUrl;
       }
       // 电子签名文件名和url
       if (newRow.signatureFile) {
         formData.signatureFile = newRow.signatureFile;
       }
-        if (newRow.signatureFileUrl ) {
-        formData.signatureFileUrl  = newRow.signatureFileUrl ;
+      if (newRow.signatureFileUrl) {
+        formData.signatureFileUrl = newRow.signatureFileUrl;
       }
       //处理岗位角色和检验小组回显
-      formData.roleIdList = newRow?.roleList?.map(item => item.id) || []
-      formData.groupIdList = newRow?.pubTestGroupVOList?.map(item => item.id) || []
-
+      formData.roleIdList = newRow?.roleList?.map((item) => item.id) || [];
+      formData.groupIdList = newRow?.pubTestGroupVOList?.map((item) => item.id) || [];
     }
   },
   { immediate: true, deep: true }
 );
-
 </script>
 
 <style lang="scss" scoped>

@@ -7,7 +7,7 @@
           <el-button type="danger" plain @click="handleDelete()">删除</el-button>
         </div>
           <div class="flex flex-wrap mb-2.5">
-          <el-input class="w-[200px]" placeholder="请输入角色名称/拼音码" suffix-icon="Search" v-model="state.roleName" @change="getRoleList" clearable />
+          <el-input class="w-[200px]" placeholder="请输入角色名称/拼音码" suffix-icon="Search" v-model="state.keyword" @change="getRoleList" clearable />
         </div>
       </div>
       <div class="flex-1 mt-2 flex flex-col overflow-auto">
@@ -91,7 +91,7 @@ const beforeLeaveTabItem = (tab) => {
 const tableRef = ref();
 const state = reactive({
   leftTableData: [],
-  roleName: "",
+  keyword: "",
   currentRow: null // 存储当前选中的行数据
 });
 
@@ -188,7 +188,7 @@ const getRoleList = async () => {
   const params = {
     pageNum: paginationInfo.pageNum,
     pageSize: paginationInfo.pageSize,
-    roleName: state.roleName,
+    keyword: state.keyword,
   };
   await getRolePage(params)
     .then((res) => {

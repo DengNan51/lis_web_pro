@@ -190,6 +190,7 @@ const formConfig = computed(() => [
 watch(
   () => props.selectedRow,
   (row) => {
+    formRef.value?.clearValidate?.();
     if (row && row.id) Object.assign(form, { ...emptyForm, ...row });
     else Object.assign(form, emptyForm);
   },
@@ -207,7 +208,7 @@ const openDialog_jsgs = () => {
   console.log("123", form.realCalMath);
   dialog_jsgs_jbxx.value.open(form.realCalMath);
 };
-defineExpose({ reset });
+defineExpose({ reset ,formRef});
 </script>
 
 <style scoped></style>

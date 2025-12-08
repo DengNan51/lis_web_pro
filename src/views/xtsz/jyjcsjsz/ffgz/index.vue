@@ -224,6 +224,7 @@ const resetQuery = () => {
 };
 
 const onRowClick = async (row) => {
+    formRef.value?.clearValidate?.();
   selectedRow.value = row;
   isAdding.value = false;
   // 转换接口数据到表单
@@ -231,6 +232,7 @@ const onRowClick = async (row) => {
 };
 
 const handleAdd = () => {
+    formRef.value?.clearValidate?.();
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
   Object.assign(form, emptyForm);

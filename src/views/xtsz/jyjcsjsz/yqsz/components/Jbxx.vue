@@ -126,6 +126,7 @@ const onSave = async () => {
 watch(
   () => props.selectedRow,
   (val) => {
+    formRef.value?.clearValidate?.();
     if (!val) {
       Object.assign(form, { id: null, code: null, tname: "", nameShort: "", groupId: null, specialtyId: null, computerName: "", communication: "", startNo: null, endNo: null, remark: "", bothwayFlag: null, status: null, isDelete: null });
       return;
@@ -134,6 +135,7 @@ watch(
   },
   { immediate: true, deep: false }
 );
+defineExpose({ formRef });
 </script>
 
 <style scoped>
