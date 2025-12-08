@@ -112,6 +112,8 @@ const onRowClick = async (row) => {
 };
 
 const handleAdd = () => {
+  // 取消表格高亮
+  tableRef.value?.elTableRef?.setCurrentRow();
   selectedRow.value = null;
   isAdding.value = true;
   // 切换到基本信息 tab

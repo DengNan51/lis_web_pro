@@ -8,25 +8,10 @@
             <el-input class="w-[180px]" v-model="query.keyword" placeholder="项目名称/代码/英文名" clearable @change="refreshTable(true)" />
             <!-- 筛选：专业、全部(占位) -->
             <span class="whitespace-nowrap">专业</span>
-            <searchSelectVal
-              v-model="query.specialtyId"
-              placeholder="请选择"
-              clearable
-              class="!w-[180px]"
-              :httpFn="zylxwh_getTableList"
-              :sendData="{}"
-              label="tname"
-              value="id"
-              listName="records"
-              pageSizeKey="pageSize"
-              pageKey="pageNum"
-              :includeKeyword="true"
-              :defaults="[]"
-              style="width: 180px"
-            />
+            <searchSelectVal v-model="query.specialtyId" placeholder="请选择" clearable class="!w-[180px]" :httpFn="zylxwh_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 180px" />
             <span class="whitespace-nowrap">项目</span>
             <el-select v-model="query.itemType" placeholder="请选择" class="w-[180px]" clearable @change="refreshTable(true)">
-              <el-option v-for="(item,index) in fixedDicts.ItemQueryTypeEnum" :key="index" :label="item.name" :value="item.value" />
+              <el-option v-for="(item, index) in fixedDicts.ItemQueryTypeEnum" :key="index" :label="item.name" :value="item.value" />
             </el-select>
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
             <!-- 重置 -->
@@ -174,6 +159,8 @@ const onRowClick = (row) => {
 };
 
 const handleAdd = () => {
+  // 取消表格高亮
+  tableRef.value?.elTableRef?.setCurrentRow();
   selectedRow.value = null;
   isAdding.value = true;
   activeTab.value = "Jbxx";

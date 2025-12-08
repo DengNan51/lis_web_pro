@@ -2,17 +2,55 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-19 14:48:11
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-19 14:59:06
+ * @LastEditTime: 2025-12-07 09:35:00
  * @FilePath: \lis_web\src\views\ybqs\index.vue
- * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+ * @Description: 样本签收主页面
 -->
 <template>
-    <div>样本签收</div>
+  <div class="h-full w-full flex flex-col overflow-hidden bg-white">
+    <!-- Tabs导航 -->
+    <el-tabs v-model="activeTab" class="px-4 pt-2" @tab-change="handleTabChange">
+      <el-tab-pane label="未签收" name="wqs" />
+      <el-tab-pane label="未签收列表" name="wqsList" />
+      <el-tab-pane label="签收未分发" name="qswff" />
+      <el-tab-pane label="已分发" name="yff" />
+    </el-tabs>
+
+    <!-- 动态组件内容区 -->
+    <div class="flex-1 overflow-hidden">
+      <component :is="currentComponent" />
+    </div>
+  </div>
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, computed } from 'vue';
+import Wqs from './components/Wqs.vue';
+import WqsList from './components/Wqs_list.vue';
+import Qswff from './components/Qswff.vue';
+import Yff from './components/Yff.vue';
 
+const activeTab = ref('wqs');
+
+const componentMap = {
+  wqs: Wqs,
+  wqsList: WqsList,
+  qswff: Qswff,
+  yff: Yff
+};
+
+const currentComponent = computed(() => componentMap[activeTab.value]);
+
+const handleTabChange = (name) => {
+  console.log('切换到标签页:', name);
+};
 </script>
 
-<style scoped></style>
+<style scoped>
+:deep(.el-tabs__nav-wrap::after) {
+  display: none;
+}
+:deep(.el-tabs__header) {
+  margin-bottom: 0;
+}
+</style>

@@ -15,20 +15,12 @@
           </div>
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable
-            ref="tableRef"
-            class="flex-1"
-            :columns="columns"
-            :highlight-current-row="true"
-            :pagination-is-show="true"
-            :get-list-api="getListApi"
-            @handleCurrentChange="onRowClick"
-          >
+          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
             <template #color="{ row }">
               <div :style="{ width: '100%', height: '22px', background: row.color, borderRadius: '3px', border: '1px solid #e5e6eb' }"></div>
             </template>
             <template #status="{ row }">
-              <el-tag :type="Number(row.status) === 1 ? 'success' : 'danger'" size="small">{{ Number(row.status) === 1 ? '启用' : '停用' }}</el-tag>
+              <el-tag :type="Number(row.status) === 1 ? 'success' : 'danger'" size="small">{{ Number(row.status) === 1 ? "启用" : "停用" }}</el-tag>
             </template>
           </ShowTable>
         </div>
@@ -36,7 +28,7 @@
 
       <!-- 右侧：详情表单 -->
       <div class="h-full w-[40vw] border border-[#e5e6eb] rounded-md p-3 pb-[30px] border-l-[1px] border-l-[#f2f3f5]">
-        <div class="flex items-center px-1 pb-3 ">
+        <div class="flex items-center px-1 pb-3">
           <div class="flex-1 text-[#333] text-[14px] font-semibold">药敏结果状态详情</div>
           <div class="flex gap-2">
             <el-button type="primary" @click="handleSave" :disabled="!(isAdding || (selectedRow && selectedRow.id))">保存</el-button>
@@ -44,12 +36,12 @@
         </div>
         <template v-if="isAdding || (selectedRow && selectedRow.id)">
           <el-scrollbar>
-          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
-            <template #color>
-              <el-color-picker v-model="form.color" show-alpha />
-            </template>
-          </CustomForm>
-           </el-scrollbar>
+            <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
+              <template #color>
+                <el-color-picker v-model="form.color" show-alpha />
+              </template>
+            </CustomForm>
+          </el-scrollbar>
         </template>
         <template v-else>
           <el-empty description="请选择左侧记录" />
@@ -60,109 +52,109 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, watch, computed } from 'vue'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus } from '@element-plus/icons-vue'
+import { ref, reactive, onMounted, watch, computed } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { Plus } from "@element-plus/icons-vue";
 import { jgztth_getTableList, jgztth_save, jgztth_changeStatus, jgztth_del } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
-import ShowTable from '@/components/showTable/index.vue'
-import CustomForm from '@/components/CustomForm/index.vue'
+import ShowTable from "@/components/showTable/index.vue";
+import CustomForm from "@/components/CustomForm/index.vue";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { dicts } = useDicts([
-   "result_status", //字典类型
+  "result_status" //字典类型
 ]);
 // 父级可传入树 id
-const props = defineProps({ typeId: { type: [String, Number], default: '' } })
-const currentTypeId = ref(props.typeId)
+const props = defineProps({ typeId: { type: [String, Number], default: "" } });
+const currentTypeId = ref(props.typeId);
 
-const query = reactive({ keyword: '' })
-const tableRef = ref()
-const pager = reactive({ page: 1, pageSize: 20, total: 0 })
-const selectedRow = ref(null)
-const isAdding = ref(false)
+const query = reactive({ keyword: "" });
+const tableRef = ref();
+const pager = reactive({ page: 1, pageSize: 20, total: 0 });
+const selectedRow = ref(null);
+const isAdding = ref(false);
 
-const isOk = (code) => code === 0 || code === 200
+const isOk = (code) => code === 0 || code === 200;
 
-const dictTypeOptions = [
-  { label: '药敏结果状态', value: '药敏结果状态' },
-]
+const dictTypeOptions = [{ label: "药敏结果状态", value: "药敏结果状态" }];
 
 // 去除 mock，使用真实接口
 
-const formRef = ref()
+const formRef = ref();
 const emptyForm = {
-  id: '',
-  tname: '',
-  code: '',
-  nameShort: '',
-  userCode: '',
-  dictType: '',
-  color: '#E6A23C',
-  remark: '',
+  id: "",
+  tname: "",
+  code: "",
+  nameShort: "",
+  userCode: "",
+  dictType: "",
+  color: "#E6A23C",
+  remark: "",
   status: 1,
   isDelete: 0,
-  createByName: '',
-  createById: '',
-  updateByName: '',
-  updateById: ''
-}
-const form = reactive({ ...emptyForm })
+  createByName: "",
+  createById: "",
+  updateByName: "",
+  updateById: ""
+};
+const form = reactive({ ...emptyForm });
 
 // 表单配置（颜色用 slot 渲染）
 const formConfig = computed(() => [
-  { type: 'input', label: '状态名称', span: 12, prop: 'tname', rules: [{ required: true, message: '请输入', trigger: 'blur' }] },
-  { type: 'input', label: '状态编码', span: 12, prop: 'code' },
-  { type: 'input', label: '简称', span: 12, prop: 'nameShort' },
-  { type: 'select', label: '字典类型', span: 12, prop: 'dictType', options: dicts.value.result_status ,attrs: { placeholder: "请选择",valueKey: "value",labelKey:'name' },},
-  { type: 'slot', label: '颜色', span: 12, prop: 'color' },
-  { type: 'input', label: '用户编码', span: 12, prop: 'userCode' },
-  { type: 'input', label: '备注', span: 24, prop: 'remark' },
-  { type: 'switch', label: '启用', span: 12, prop: 'status' },
-])
+  { type: "input", label: "状态名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
+  { type: "input", label: "状态编码", span: 12, prop: "code" },
+  { type: "input", label: "简称", span: 12, prop: "nameShort" },
+  { type: "select", label: "字典类型", span: 12, prop: "dictType", options: dicts.value.result_status, attrs: { placeholder: "请选择", valueKey: "value", labelKey: "name" } },
+  { type: "slot", label: "颜色", span: 12, prop: "color" },
+  { type: "input", label: "用户编码", span: 12, prop: "userCode" },
+  { type: "input", label: "备注", span: 24, prop: "remark" },
+  { type: "switch", label: "启用", span: 12, prop: "status" }
+]);
 
 // 表格列
 const columns = [
-  { prop: 'dictType', label: '字典类型', width: 120 },
-  { prop: 'tname', label: '状态名称', minWidth: 140, showOverflowTooltip: true },
-  { prop: 'userCode', label: '编码', width: 100 },
-  { prop: 'nameShort', label: '简称', width: 100 },
-  { prop: 'color', label: '颜色', width: 90 },
-  { prop: 'status', label: '是否启用', width: 100 },
-]
+  { prop: "dictType", label: "字典类型", width: 120 },
+  { prop: "tname", label: "状态名称", minWidth: 140, showOverflowTooltip: true },
+  { prop: "userCode", label: "编码", width: 100 },
+  { prop: "nameShort", label: "简称", width: 100 },
+  { prop: "color", label: "颜色", width: 90 },
+  { prop: "status", label: "是否启用", width: 100 }
+];
 
 // 数据源（ShowTable）
 const getListApi = async (params) => {
-  const pageNum = params?.pageNum || params?.currentPage || pager.page || 1
-  const pageSize = params?.pageSize || pager.pageSize || 20
-  const payload = { pageNum, pageSize, offset: 0, keyword: query.keyword || '' }
-  const res = await jgztth_getTableList(payload)
-  const list = res?.data?.records || []
-  pager.total = res?.data?.total || 0
-  pager.page = pageNum
-  pager.pageSize = pageSize
-  return { code: res?.code ?? 200, data: { records: list, total: pager.total } }
-}
+  const pageNum = params?.pageNum || params?.currentPage || pager.page || 1;
+  const pageSize = params?.pageSize || pager.pageSize || 20;
+  const payload = { pageNum, pageSize, offset: 0, keyword: query.keyword || "" };
+  const res = await jgztth_getTableList(payload);
+  const list = res?.data?.records || [];
+  pager.total = res?.data?.total || 0;
+  pager.page = pageNum;
+  pager.pageSize = pageSize;
+  return { code: res?.code ?? 200, data: { records: list, total: pager.total } };
+};
 
 const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword }, reset)
-  selectedRow.value = null
-}
+  tableRef.value?.getList({ keyword: query.keyword }, reset);
+  selectedRow.value = null;
+};
 
 const onRowClick = async (row) => {
-  if (!row) return
-  selectedRow.value = row
-  isAdding.value = false
-  Object.assign(form, { ...emptyForm, ...row, status: Number(row.status) === 1 ? true : false })
-}
+  if (!row) return;
+  selectedRow.value = row;
+  isAdding.value = false;
+  Object.assign(form, { ...emptyForm, ...row, status: Number(row.status) === 1 ? true : false });
+};
 
 const handleAdd = () => {
-  Object.assign(form, emptyForm)
-  selectedRow.value = null
-  isAdding.value = true
-}
+  // 取消表格高亮
+  tableRef.value?.elTableRef?.setCurrentRow();
+  Object.assign(form, emptyForm);
+  selectedRow.value = null;
+  isAdding.value = true;
+};
 
 const handleSave = async () => {
   try {
-    await formRef.value?.validate?.()
+    await formRef.value?.validate?.();
     const payload = {
       id: form.id || 0,
       tname: form.tname,
@@ -174,64 +166,63 @@ const handleSave = async () => {
       remark: form.remark,
       status: Number(form.status) === 1 ? 1 : 0,
       isDelete: 0,
-      createByName: form.createByName || '',
-      createById: form.createById || '',
-      updateByName: form.updateByName || '',
-      updateById: form.updateById || ''
-    }
-    if (!payload.id) delete payload.id
-    const res = await jgztth_save(payload)
+      createByName: form.createByName || "",
+      createById: form.createById || "",
+      updateByName: form.updateByName || "",
+      updateById: form.updateById || ""
+    };
+    if (!payload.id) delete payload.id;
+    const res = await jgztth_save(payload);
     if (isOk(res?.code)) {
-      ElMessage.success('保存成功')
-      refreshTable(true)
+      ElMessage.success("保存成功");
+      refreshTable(true);
     }
   } catch (e) {}
-}
+};
 
 const handleDeleteCurrent = async () => {
-  if (!selectedRow.value || !selectedRow.value.id) return
+  if (!selectedRow.value || !selectedRow.value.id) return;
   try {
-    await ElMessageBox.confirm('确认删除当前数据？', '提示', { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' })
-    const res = await jgztth_del({ ids: [selectedRow.value.id] })
+    await ElMessageBox.confirm("确认删除当前数据？", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
+    const res = await jgztth_del({ ids: [selectedRow.value.id] });
     if (isOk(res?.code)) {
-      ElMessage.success('删除成功')
-      selectedRow.value = null
-      handleAdd()
-      refreshTable(true)
+      ElMessage.success("删除成功");
+      selectedRow.value = null;
+      handleAdd();
+      refreshTable(true);
     }
   } catch (e) {}
-}
+};
 
 const handleEnable = async (enabled) => {
-  if (!selectedRow.value || !selectedRow.value.id) return
+  if (!selectedRow.value || !selectedRow.value.id) return;
   try {
-    const res = await jgztth_changeStatus({ ids: [selectedRow.value.id], status: enabled ? 1 : 0 })
+    const res = await jgztth_changeStatus({ ids: [selectedRow.value.id], status: enabled ? 1 : 0 });
     if (isOk(res?.code)) {
-      selectedRow.value.status = enabled ? 1 : 0
-      form.status = enabled ? 1 : 0
-      ElMessage.success('状态已更新')
-      refreshTable()
+      selectedRow.value.status = enabled ? 1 : 0;
+      form.status = enabled ? 1 : 0;
+      ElMessage.success("状态已更新");
+      refreshTable();
     }
   } catch (e) {}
-}
+};
 
 watch(
   () => props.typeId,
   (val) => {
-    currentTypeId.value = val
-    refreshTable(true)
-    selectedRow.value = null
-    isAdding.value = false
-    Object.assign(form, emptyForm)
+    currentTypeId.value = val;
+    refreshTable(true);
+    selectedRow.value = null;
+    isAdding.value = false;
+    Object.assign(form, emptyForm);
   }
-)
+);
 
 onMounted(() => {
-  refreshTable(true)
-})
+  refreshTable(true);
+});
 </script>
 
 <style scoped lang="scss">
 /* 页面主要使用原子类控制布局，保留样式占位以便按需扩展 */
 </style>
-

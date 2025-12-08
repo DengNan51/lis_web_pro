@@ -132,9 +132,12 @@ const handleDeleteCurrent = async () => {
   } catch (e) {}
 };
 const handleAdd = () => {
+  // 取消表格高亮
+  tableRef.value?.elTableRef?.setCurrentRow();
   isAdding.value = true;
   selectedRow.value = null;
   Object.assign(form, emptyForm);
+
 };
 const handleEnable = async (enabled) => {
   if (!selectedRow.value || !selectedRow.value.id) return;

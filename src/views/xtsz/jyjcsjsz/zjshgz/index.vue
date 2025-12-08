@@ -47,7 +47,7 @@ import { ref, reactive, onMounted, defineAsyncComponent } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { zjshgz_del, zjshgz_getTableList,jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { zjshgz_del, zjshgz_getTableList, jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 
 // 右侧组件（延迟加载）
 const Shgz = defineAsyncComponent(() => import("./components/Shgz.vue"));
@@ -80,7 +80,6 @@ const isTabDisabled = (tabName) => {
   }
 };
 const rightComp = ref();
-
 
 const columns = [
   { prop: "sampleGroupName", label: "检验小组", width: 120 },
@@ -121,6 +120,8 @@ const onRowClick = (row) => {
 };
 
 const handleAdd = () => {
+  // 取消表格高亮
+  tableRef.value?.elTableRef?.setCurrentRow();
   selectedRow.value = null;
   isAdding.value = true;
   activeTab.value = "Shgz";

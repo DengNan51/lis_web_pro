@@ -35,14 +35,14 @@
           <el-scrollbar>
             <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
               <template #time>
-                  <div class="w-full flex jtzz">
-                    <el-input v-model="form.cultureResultTime" placeholder="请输入" class="input-with-select">
-                      <template #append>
-                        <el-select v-model="form.cultureResultUnit" placeholder="Select" style="width: 115px">
-                          <el-option v-for="(item,index) in fixedDicts.TimeUnitEnum" :key="index" :label="item.name" :value="item.id" />
-                        </el-select>
-                      </template>
-                    </el-input>
+                <div class="w-full flex jtzz">
+                  <el-input v-model="form.cultureResultTime" placeholder="请输入" class="input-with-select">
+                    <template #append>
+                      <el-select v-model="form.cultureResultUnit" placeholder="Select" style="width: 115px">
+                        <el-option v-for="(item, index) in fixedDicts.TimeUnitEnum" :key="index" :label="item.name" :value="item.id" />
+                      </el-select>
+                    </template>
+                  </el-input>
                 </div>
               </template>
             </CustomForm>
@@ -65,7 +65,7 @@ import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { fixedDicts } = useFixedDicts([
-   "TimeUnitEnum", //时间单位
+  "TimeUnitEnum" //时间单位
 ]);
 // 父级可传入树 id
 const props = defineProps({ typeId: { type: [String, Number], default: "" } });
@@ -127,7 +127,7 @@ const formConfig = computed(() => [
   { type: "slot", label: "培养结果时间", prop: "time", span: 12 },
   { type: "input", label: "显示顺序", span: 12, prop: "tsort" },
   { type: "switch", label: "启用", span: 12, prop: "status" },
-  { type: "input", label: "备注", span: 24, prop: "remark" },
+  { type: "input", label: "备注", span: 24, prop: "remark" }
 ]);
 
 // 表格列
@@ -170,6 +170,8 @@ const onRowClick = async (row) => {
 };
 
 const handleAdd = () => {
+  // 取消表格高亮
+  tableRef.value?.elTableRef?.setCurrentRow();
   Object.assign(form, emptyForm);
   selectedRow.value = null;
   isAdding.value = true;
@@ -253,4 +255,3 @@ onMounted(() => {
 <style scoped lang="scss">
 /* 页面主要使用原子类控制布局，保留样式占位以便按需扩展 */
 </style>
-

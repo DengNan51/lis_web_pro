@@ -19,7 +19,7 @@
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
             <!-- <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || Number(selectedRow.status) === 1">启用</el-button> -->
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
-              <el-button type="primary" @click="handleImport">导入</el-button>
+            <el-button type="primary" @click="handleImport">导入</el-button>
             <!-- <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || Number(selectedRow.status) === 0">停用</el-button> -->
           </div>
         </div>
@@ -41,16 +41,16 @@
           </div>
         </div>
         <template v-if="isAdding || (selectedRow && selectedRow.id)">
-           <el-scrollbar>
-          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
-           </el-scrollbar>
+          <el-scrollbar>
+            <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
+          </el-scrollbar>
         </template>
         <template v-else>
           <el-empty description="请选择左侧记录" />
         </template>
       </div>
     </div>
-     <DictImport v-model="showImportDialog" @import="handleDialogImport" modelName="导入"/>
+    <DictImport v-model="showImportDialog" @import="handleDialogImport" modelName="导入" />
   </div>
 </template>
 
@@ -58,10 +58,10 @@
 import { ref, reactive, onMounted, watch, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
-import { ksswh_getTableList, ksswh_save, ksswh_changeStatus, ksswh_del ,ksswh_importData} from "@/api/server/wsw/wswjcsz/wswjcsz.js";
+import { ksswh_getTableList, ksswh_save, ksswh_changeStatus, ksswh_del, ksswh_importData } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-import DictImport from '@/components/DictImport/index.vue'
+import DictImport from "@/components/DictImport/index.vue";
 // 可由父级传入当前树 id
 const props = defineProps({ typeId: { type: [String, Number], default: "" } });
 const currentTypeId = ref(props.typeId);
@@ -76,7 +76,7 @@ const isAdding = ref(false);
 const atbTypeOptions = [
   { label: "抗生素", value: "1" },
   { label: "辅助实验", value: "2" },
-  { label: "联合抗生素", value: "3" },
+  { label: "联合抗生素", value: "3" }
 ];
 
 // 去除 mock，使用真实接口
@@ -127,7 +127,7 @@ const formConfig = computed(() => [
   { type: "input", label: "辅助代码1", span: 12, prop: "assistCodeOne" },
   { type: "input", label: "辅助代码2", span: 12, prop: "assistCodeTwo" },
   { type: "input", label: "备注", span: 12, prop: "remark" },
-  { type: "switch", label: "启用", span: 24, prop: "status" },
+  { type: "switch", label: "启用", span: 24, prop: "status" }
 ]);
 
 // 表格列
@@ -147,7 +147,7 @@ const columns = [
   { prop: "standardCode", label: "标准代码", width: 110 },
   { prop: "vendorCode", label: "厂商代码", width: 110 },
   { prop: "assistCodeOne", label: "辅助代码1", width: 110 },
-  { prop: "assistCodeTwo", label: "辅助代码2", width: 110 },
+  { prop: "assistCodeTwo", label: "辅助代码2", width: 110 }
 ];
 
 // 数据源（ShowTable）
@@ -188,6 +188,8 @@ const onRowClick = async (row) => {
 };
 
 const handleAdd = () => {
+  // 取消表格高亮
+  tableRef.value?.elTableRef?.setCurrentRow();
   Object.assign(form, emptyForm);
   selectedRow.value = null;
   isAdding.value = true;
@@ -253,32 +255,32 @@ const handleEnable = async (enabled) => {
       form.status = enabled ? 1 : 0;
       ElMessage.success("状态已更新");
       refreshTable();
-      selectedRow.value = null
+      selectedRow.value = null;
     }
   } catch (e) {}
 };
 
 //点击导入按钮
-const showImportDialog = ref(false)
+const showImportDialog = ref(false);
 const handleImport = async () => {
- showImportDialog.value = true;
-}
+  showImportDialog.value = true;
+};
 //调导入数据接口
-const handleDialogImport =  (file) => {
+const handleDialogImport = (file) => {
   console.log("导入文件:", file);
-    // 创建FormData对象
-    const formData2 = new FormData();
-    formData2.append("file", file);
-    // 调用导入接口
-    ksswh_importData(formData2).then((res) => {
+  // 创建FormData对象
+  const formData2 = new FormData();
+  formData2.append("file", file);
+  // 调用导入接口
+  ksswh_importData(formData2).then((res) => {
     if (res.code == 200) {
       ElMessage.success("导入成功！");
       showImportDialog.value = false;
-       refreshTable(true)
+      refreshTable(true);
     } else {
       ElMessage.error(res.message || "导入失败");
     }
-    });
+  });
 };
 watch(
   () => props.typeId,
