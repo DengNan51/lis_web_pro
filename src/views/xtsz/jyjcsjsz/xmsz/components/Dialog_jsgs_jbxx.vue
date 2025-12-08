@@ -29,7 +29,7 @@
               v-model="form.calcExpr"
               type="textarea"
               :rows="10"
-              placeholder="(示例) EXP(2.38*ln([52301])+0.0626*ln([52800])-12)*100/(1+EXP(2.38*ln([52301])+0.0626*ln([52800])-12))"
+              placeholder="请输入公式"
               @click="rememberCaret"
               @keyup.native="rememberCaret"
             />

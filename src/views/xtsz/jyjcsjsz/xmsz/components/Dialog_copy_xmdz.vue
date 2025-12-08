@@ -42,7 +42,6 @@ const systemOptions = [
 ]
 
 const columns = [
-  { type: 'index', label: '序号', width: 70 },
   { prop: 'systemTypeLabel', label: '对接系统类型', minWidth: 140 },
   { prop: 'itemName', label: '项目名称', minWidth: 160 },
   { prop: 'itemCode', label: '项目编码', width: 120 },

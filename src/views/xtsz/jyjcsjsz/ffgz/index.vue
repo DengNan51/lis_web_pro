@@ -148,7 +148,7 @@ const emptyForm = {
   beginTime: "00:00:00",
   endTime: "23:59:59",
   cycle: null,
-  nextNo: 1,
+  nextNo: null,
   visitType: null,
   sendDept: null,
   sampleGroupId: null,

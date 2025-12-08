@@ -24,7 +24,7 @@
       <!-- 右：未指定至样本组 -->
       <div class="flex-1 h-full border border-[#e5e6eb] rounded-md p-3 min-h-0 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
-          <el-select class="w-[220px]" v-model="rightAssignType" :teleported="false" @change="$refs.rightTbl?.getList({}, true)" :empty-values="['', null, undefined]" :value-on-clear="3">
+          <el-select class="w-[220px]" v-model="rightAssignType" @change="$refs.rightTbl?.getList({}, true)" :empty-values="['', null, undefined]" value-on-clear="4">
             <el-option v-for="(opt,index) in fixedDicts.SampleGroupItemTypeEnum" :key="index" :label="opt.name" :value="opt.value" />
           </el-select>
           <div class="ml-auto flex items-center gap-2">
@@ -80,7 +80,7 @@ const rightColumns = [
 ];
 
 // 右侧下拉筛选（对应 xmsz_getTableList 的 type）
-const rightAssignType = ref(3);
+const rightAssignType = ref('4');
 // 表接口（左：已关联；右：未关联）
 const leftApi = async (params) => {
   const res = await cyzgl_getTableList({
@@ -143,7 +143,7 @@ const saveAll = async () => {
   visible.value = false;
 };
 const open = () => {
-  rightAssignType.value = 3;
+  rightAssignType.value = "4";
   visible.value = true;
   nextTick(() => {
     leftTbl.value?.getList({ groupId: props.groupId }, true);

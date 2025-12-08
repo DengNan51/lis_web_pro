@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-25 09:10:08
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-04 13:35:20
+ * @LastEditTime: 2025-12-08 14:38:58
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\jyzsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -82,7 +82,7 @@ const emptyForm = {
   tname: "",
   quickCode: "",
   enName: "",
-  tsort: 0,
+  tsort: null,
   spcialtyId: null,
   graphicFlag: 0,
   deliveryFlag: 0,
@@ -107,7 +107,7 @@ const formConfig = computed(() => [
   { type: "input", label: "小组编码", span: 12, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
   { type: "input", label: "快捷码", span: 12, prop: "quickCode", attrs: { placeholder: "自动生成", disabled: true } },
   { type: "input", label: "英文名称", span: 12, prop: "enName" },
-  { type: "input", label: "序号", span: 12, prop: "tsort", attrs: { type: "number" } },
+  { type: "input", label: "排序", span: 12, prop: "tsort", attrs: { type: "number",placeholder: "请输入", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "slot", label: "专业类型", span: 12, prop: "spcialtyId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "switch", label: "显示图形", span: 12, prop: "graphicFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "select", label: "专业功能类型", span: 12, prop: "spcialtyType", options: fixedDicts.value.TestGroupSpecialtyTypeEnum, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
