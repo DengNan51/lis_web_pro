@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-26 18:13:24
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-27 10:26:53
+ * @LastEditTime: 2025-12-08 14:21:24
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\yqsz\components\Cqxm.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -35,7 +35,6 @@ const tbl = ref(null);
 const selection = ref([]);
 const keyword = ref("");
 const columns = [
-  { type: "index", label: "序号", width: 70 },
   { prop: "itemCode", label: "项目编码", width: 120 },
   { prop: "itemName", label: "项目名称", minWidth: 160 },
   { prop: "channel", label: "通道号", width: 120 },

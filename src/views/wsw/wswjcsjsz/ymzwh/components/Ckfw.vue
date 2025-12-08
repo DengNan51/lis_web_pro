@@ -254,7 +254,6 @@ const editable = ref(true);
 const isManualClearSelection = ref(false); // 标志位：是否是手动清空选中
 
 const refColumns = [
-  { type: "index", label: "序号", width: 60 },
   { prop: "microbeId", label: "微生物名称", minWidth: 160 }, //插槽：下拉
   { prop: "experimentalTypeName", label: "药敏实验类型", width: 140 },
   { prop: "antibioticName", label: "抗生素名称", minWidth: 160 },
