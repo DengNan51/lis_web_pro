@@ -824,11 +824,19 @@ const ruleData = {
     validator: notNull,
     trigger: "change"
   },
+  
   {
     validator: notNull,
     trigger: "blur"
   }
   ],
+    // 不为空 blur
+    notNull_blur: [
+    {
+      validator: notNull,
+      trigger: "blur"
+    }
+    ],
   //  正数
   positiveNumber_NotNull_Change: [{
     validator: positiveNumber_NotNull,

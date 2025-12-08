@@ -385,8 +385,8 @@ watch(
         formData.signatureFileUrl  = newRow.signatureFileUrl ;
       }
       //处理岗位角色和检验小组回显
-      formData.roleIdList = newRow.roleList.map(item => item.id)
-      formData.groupIdList = newRow.pubTestGroupVOList.map(item => item.id)
+      formData.roleIdList = newRow?.roleList?.map(item => item.id) || []
+      formData.groupIdList = newRow?.pubTestGroupVOList?.map(item => item.id) || []
 
     }
   },
