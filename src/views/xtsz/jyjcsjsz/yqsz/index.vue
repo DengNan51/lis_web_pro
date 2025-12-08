@@ -26,7 +26,7 @@
           </div>
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="leftTbl" :columns="leftColumns" :get-list-api="getLeftApi" :pagination-is-show="true" :highlight-current-row="true" @handleCurrentChange="onRowClick">
+          <ShowTable ref="tableRef" :columns="leftColumns" :get-list-api="getLeftApi" :pagination-is-show="true" :highlight-current-row="true" @handleCurrentChange="onRowClick">
             <!-- 是否双向 -->
             <template #bothwayFlag="{ row }">
               <el-tag :type="row.bothwayFlag === 1 ? 'success' : 'danger'">{{ row.bothwayFlag === 1 ? "是" : "否" }}</el-tag>
@@ -95,7 +95,7 @@ const isTabDisabled = (tabName) => {
     return !(selectedRow.value && selectedRow.value.id && !isAdding.value);
   }
 };
-const leftTbl = ref(null);
+const tableRef = ref(null);
 const selectedRow = ref(null);
 
 const leftColumns = [
@@ -120,7 +120,7 @@ const getLeftApi = async (pager) => {
 
 const reloadLeft = () => {
   //自动点击表格第一行
-  leftTbl.value?.getList({ ...searchData }, true);
+  tableRef.value?.getList({ ...searchData }, true);
 };
 const resetQuery = () => {
   searchData.keyword = "";
@@ -159,6 +159,8 @@ const handleEnable = async (enabled) => {
 };
 
 const addInstrument = () => {
+  // 取消表格高亮
+  tableRef.value?.elTableRef?.setCurrentRow();
   // 准备新增，右侧表单填写后保存
   isAdding.value = true;
   selectedRow.value = null;

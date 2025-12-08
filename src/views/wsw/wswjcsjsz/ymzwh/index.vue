@@ -118,6 +118,8 @@ const onRowClick = (row) => {
 };
 
 const handleAdd = () => {
+  // 取消表格高亮
+  tableRef.value?.elTableRef?.setCurrentRow();
   selectedRow.value = { id: null, tname: "", nameShort: "", quickCode: "", code: "", tsort: null, remark: "", status: 1 };
   isAdding.value = true;
   activeTab.value = "Jbxx";

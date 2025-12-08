@@ -231,6 +231,8 @@ const onRowClick = async (row) => {
 };
 
 const handleAdd = () => {
+  // 取消表格高亮
+  tableRef.value?.elTableRef?.setCurrentRow();
   Object.assign(form, emptyForm);
   selectedRow.value = null;
   isAdding.value = true;
