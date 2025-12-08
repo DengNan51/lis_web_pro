@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-18 15:14:50
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-02 11:03:21
+ * @LastEditTime: 2025-12-08 15:48:57
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Xmckzwh.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -10,13 +10,13 @@
   <div class="h-full w-full flex flex-col">
     <!-- 顶部筛选 + 新增 -->
     <div class="flex items-center gap-2 mb-2 whitespace-nowrap">
-      <span>小组</span>
+      <span class="text-[rgba(0,0,0,.6)] text-[14px]">小组</span>
       <searchSelectVal v-model="query.groupId" placeholder="请选择" clearable :httpFn="jyzsz_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px;" />
-      <span>样本类型</span>
+      <span class="text-[rgba(0,0,0,.6)] text-[14px]">样本类型</span>
       <el-select v-model="query.sampleType" placeholder="全部样本类型" class="!w-[160px]" clearable @change="refresh(true)">
         <el-option v-for="(s,index) in dicts.sample_type" :key="index" :label="s.name" :value="s.id" />
       </el-select>
-      <span>仪器</span>
+      <span class="text-[rgba(0,0,0,.6)] text-[14px]">仪器</span>
       <searchSelectVal v-model="query.instrumentId" placeholder="请选择" clearable :httpFn="yqsz_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px;" />
       <!-- 查询 -->
       <el-button type="primary" @click="refresh(true)">查询</el-button>

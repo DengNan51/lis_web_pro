@@ -3,19 +3,17 @@
     <div class="flex-1 flex overflow-hidden">
       <!-- 左侧：药敏组列表 -->
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
-        <div class="flex items-center gap-2 mb-[12px]">
-          <div class="mr-auto flex gap-2 items-center">
-            <el-input class="w-[200px]" v-model="query.keyword" placeholder="药敏组名称/简称/编码" clearable @change="refreshTable(true)" />
-            <el-button type="primary" @click="refreshTable(true)">查询</el-button>
-            <el-button plain @click="resetQuery">重置</el-button>
-          </div>
-        </div>
-        <div class="flex items-center gap-2 mb-[12px]">
+        <div class="flex items-center justify-between gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="isAdding || !selectedRow || !selectedRow.id">删除</el-button>
             <!-- <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.status === 1">启用</el-button> -->
             <!-- <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button> -->
+          </div>
+          <div class="flex gap-2 items-center">
+            <el-input class="w-[200px]" v-model="query.keyword" placeholder="药敏组名称/简称/编码" clearable @change="refreshTable(true)" />
+            <!-- <el-button type="primary" @click="refreshTable(true)">查询</el-button>
+            <el-button plain @click="resetQuery">重置</el-button> -->
           </div>
         </div>
         <div class="flex-1 min-h-0">

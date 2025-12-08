@@ -2,7 +2,7 @@
  * @Author: zkp 13548170205@163.com
  * @Date: 2024-06-19 16:25:35
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-05 16:59:20
+ * @LastEditTime: 2025-12-08 15:35:57
  * @FilePath: \medicalsystem\src\views\systemSettings\components\tree.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -12,12 +12,12 @@
     <el-scrollbar height="100%">
       <el-tree ref="treeRef" default-expand-all :data="props.treeData" :highlight-current="true" :props="defaultProps" :node-key="props.nodeKey" @node-click="handleNodeClick" @check-change="checkChange" :show-checkbox="props.showCheckbox" :filter-node-method="filterNode" style="padding: 4px 12px">
         <!-- 自定义节点内容，支持图标显示 -->
-        <template #default="{ node, data }">
+        <!-- <template #default="{ node, data }">
           <span class="custom-tree-node ml-[12px]">
             <component v-if="data.icon" :is="data.icon" class="node-icon" />
             <span class="node-label">{{ node.label }}</span>
           </span>
-        </template>
+        </template> -->
       </el-tree>
     </el-scrollbar>
   </div>
@@ -156,7 +156,7 @@ onMounted(() => {
   height: 32px;
 }
 :deep(.el-tree > .el-tree-node > .el-tree-node__content > .el-tree-node__label) {
-  padding-left: 12px;
+  // padding-left: 12px;
   font-weight: 600;
   color: #000000e5;
   font-size: 14px;
@@ -165,23 +165,23 @@ onMounted(() => {
   background-color: #b5c7ff !important;
   border-radius: 8px;
 }
-.custom-tree-node {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex: 1;
-}
-.node-icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-.node-label {
-  flex: 1;
-}
+// .custom-tree-node {
+//   display: flex;
+//   align-items: center;
+//   gap: 6px;
+//   flex: 1;
+// }
+// .node-icon {
+//   width: 16px;
+//   height: 16px;
+//   flex-shrink: 0;
+// }
+// .node-label {
+//   flex: 1;
+// }
 
 
-:deep(.el-tree-node__expand-icon){
- display: none; 
-}
+// :deep(.el-tree-node__expand-icon){
+//  display: none; 
+// }
 </style>
