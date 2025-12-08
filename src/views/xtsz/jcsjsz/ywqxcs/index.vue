@@ -6,7 +6,7 @@
           <div class="flex gap-2 items-center">
             <el-input class="w-[260px] mr-1" v-model="query.keyword" placeholder="请输入名称/拼音码" clearable @change="refreshTable(true)" />
             <div class="flex items-center">
-              <span class="mr-2">类型</span>
+              <span class="mr-2 text-[rgba(0,0,0,.6)] text-[14px]">类型</span>
               <el-select class="w-[180px]" v-model="query.paramType" placeholder="全部类型" :teleported="false" @change="refreshTable(true)" clearable>
                 <el-option v-for="opt in typeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
               </el-select>

@@ -3,7 +3,7 @@
     <div class="flex justify-between p-3 pb-0">
       <div class="flex">
         <div class="flex items-center mr-2">
-          <span class="mr-2">字典类型</span>
+          <span class="mr-2 text-[rgba(0,0,0,.6)] text-[14px]">字典类型</span>
           <el-select v-model="query.type" class="w-[160px]" placeholder="请选择" clearable>
             <el-option v-for="(item,index) in dictionaryTypeList" :key="index" :label="item.name" :value="item.type" />
           </el-select>

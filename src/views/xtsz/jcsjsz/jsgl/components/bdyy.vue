@@ -65,7 +65,6 @@
           @selection-change="handleUnassignedSelectionChange"
         >
           <el-table-column type="selection" align="center" width="40" />
-          <el-table-column type="index" align="center" label="序号" />
           <el-table-column type="index" align="center" width="40" label="序号" />
           <el-table-column prop="username" show-overflow-tooltip label="工号" />
           <el-table-column prop="name" show-overflow-tooltip label="姓名" />
