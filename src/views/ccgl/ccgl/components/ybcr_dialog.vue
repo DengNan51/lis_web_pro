@@ -1,6 +1,6 @@
 <template>
-  <el-dialog v-model="visible" title="样本存入" width="400px" destroy-on-close @close="handleClose">
-    <div class="bg-[#8B8B00] p-4 rounded">
+  <el-dialog v-model="visible" title="样本存入" width="600px" destroy-on-close @close="handleClose">
+    <div class="p-4 rounded">
       <el-radio-group v-model="storeMode" class="mb-4">
         <el-radio value="auto">自动跟随</el-radio>
         <el-radio value="manual">选中位置开始</el-radio>

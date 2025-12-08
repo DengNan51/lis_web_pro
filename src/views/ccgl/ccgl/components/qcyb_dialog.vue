@@ -1,6 +1,6 @@
 <template>
-  <el-dialog v-model="visible" title="取出样本" width="350px" destroy-on-close @close="handleClose">
-    <div class="bg-[#8B8B00] p-4 rounded flex gap-2">
+  <el-dialog v-model="visible" title="取出样本" width="600px" destroy-on-close @close="handleClose">
+    <div class="p-4 rounded flex gap-2">
       <el-input v-model="barcode" placeholder="扫描条码" clearable class="flex-1" @keyup.enter="handleConfirm" />
       <el-button type="primary" @click="handleConfirm">确认取出</el-button>
     </div>

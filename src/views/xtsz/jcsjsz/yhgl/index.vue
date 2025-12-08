@@ -168,6 +168,7 @@ const paginationChange = ({ page, size }) => {
 //新增角色
 const isAdd = ref(false);
 const handleAddRole = () => {
+  tableRef.value?.setCurrentRow();
   state.currentRow = {
     id: "",
     employeeCode: "",

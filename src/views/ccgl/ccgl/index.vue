@@ -254,6 +254,7 @@ const onRackRowClick = (row) => {
 
 // 点击样本格子
 const onSampleCellClick = (item, index) => {
+  console.log(item,'itemmmm');
   selectedSampleCell.value = { ...item, index }
 }
 
