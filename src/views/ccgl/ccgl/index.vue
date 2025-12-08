@@ -1,7 +1,7 @@
 <template>
   <div class="h-full w-full flex overflow-hidden bg-white">
     <!-- 左侧区域 -->
-    <div class="w-[45%] h-full flex flex-col overflow-hidden border-r border-[#e5e6eb] p-3">
+    <div class="w-[45%] h-full flex flex-col overflow-hidden border-0 border-r-[1px] border-solid border-[#E7E7E7] py-3">
       <!-- 上方：冰箱列表 -->
       <div class="flex-1 flex flex-col overflow-hidden border border-[#e5e6eb] rounded-md p-3 mb-3">
         <div class="flex justify-between items-center gap-2 mb-3">
@@ -21,7 +21,7 @@
       </div>
 
       <!-- 下方：生化冰箱试管架列表 -->
-      <div class="flex-1 flex flex-col overflow-hidden border border-[#e5e6eb] rounded-md p-3">
+      <div class="flex-1 flex flex-col overflow-hidden border border-[#e5e6eb] rounded-md px-3">
         <div class="flex items-center gap-2 mb-3">
           <div class="flex items-center">
           <span class="font-semibold text-[14px] mr-3">生化冰箱试管架列表</span>
@@ -46,16 +46,16 @@
     </div>
 
     <!-- 右侧区域 -->
-    <div v-if="selectedRack" class="flex-1 h-full flex overflow-hidden p-3 pl-[0px]">
+    <div v-if="selectedRack" class="flex flex-1 flex-col h-full overflow-hidden p-3 pl-[0px]">
       <!-- 右侧左边：样本位置网格 -->
-      <div class="w-2/5 h-full flex flex-col overflow-hidden pr-3">
-        <div class="flex-1 overflow-auto border border-[#e5e6eb] rounded-md p-1.5">
-          <div class="grid gap-2" :style="gridStyle">
+      <div class="flex flex-1 flex-col overflow-hidden p-3 mb-3">
+        <div class="flex-1 overflow-auto border border-[#e5e6eb] rounded-md">
+          <div class="grid gap-2 m-auto w-fit min-h-full place-content-center" :style="gridStyle">
             <div
               v-for="(item, index) in samplePositions"
               :key="index"
               class="sample-cell cursor-pointer"
-              :class="getSampleCellClass(item)"
+              :class="[getSampleCellClass(item), { 'sample-cell-selected': selectedSampleCell?.index === index }]"
               @click="onSampleCellClick(item, index)"
             >
               {{ index + 1 }}
@@ -65,7 +65,7 @@
       </div>
 
       <!-- 右侧右边：操作按钮和使用情况表格 -->
-      <div class="flex-1 h-full flex flex-col overflow-hidden">
+      <div class="flex-1 flex flex-col overflow-hidden p-3">
         <div class="flex items-center gap-2 mb-3">
           <el-button type="primary" @click="openTakeOutDialog">取出样本</el-button>
           <el-button type="warning" @click="openReStoreDialog">再存入</el-button>
@@ -79,6 +79,7 @@
             :highlight-current-row="true"
             :pagination-is-show="false"
             :get-list-api="getUsageListApi"
+            @handleCurrentChange="onUsageRowClick"
           />
         </div>
       </div>
@@ -170,8 +171,9 @@ const getRackListApi = async (params) => {
     return { code: 200, data: { records: [], total: 0 } }
   }
   const mockData = [
-    { xh: 1, zt: '待存', ccybsl: 2, sgjbm: 'xx', sgjmc: '生化试管架2', jzlx: '10x10' },
-    { xh: 2, zt: '存满', ccybsl: 100, sgjbm: 'xx', sgjmc: '生化试管架1', jzlx: '10x10' }
+    { xh: 1, zt: '待存', ccybsl: 2, sgjbm: 'SG001', sgjmc: '5x5试管架', jzlx: '5x5' },
+    { xh: 2, zt: '待存', ccybsl: 10, sgjbm: 'SG002', sgjmc: '10x10试管架', jzlx: '10x10' },
+    { xh: 3, zt: '存满', ccybsl: 225, sgjbm: 'SG003', sgjmc: '15x15试管架', jzlx: '15x15' }
   ]
   return { code: 200, data: { records: mockData, total: mockData.length } }
 }
@@ -180,7 +182,13 @@ const getRackListApi = async (params) => {
 const getUsageListApi = async (params) => {
   // TODO: 替换为真实接口
   const mockData = []
-  const total = selectedRack.value ? 100 : 0
+  let total = 0
+  if (selectedRack.value?.jzlx) {
+    const match = selectedRack.value.jzlx.match(/(\d+)x(\d+)/i)
+    if (match) {
+      total = parseInt(match[1]) * parseInt(match[2])
+    }
+  }
   for (let i = 1; i <= total; i++) {
     mockData.push({
       wz: i,
@@ -218,8 +226,17 @@ const samplePositions = computed(() => {
   return []
 })
 
-// 网格样式 - 固定每行5个
+// 网格样式 - 根据架子类型动态计算列数
 const gridStyle = computed(() => {
+  if (!selectedRack.value || !selectedRack.value.jzlx) {
+    return { gridTemplateColumns: 'repeat(5, 1fr)' }
+  }
+  // 解析架子类型，如 "5x5" -> 5列, "10x10" -> 10列, "15x15" -> 15列
+  const match = selectedRack.value.jzlx.match(/(\d+)x(\d+)/i)
+  if (match) {
+    const cols = parseInt(match[2])
+    return { gridTemplateColumns: `repeat(${cols}, 1fr)` }
+  }
   return { gridTemplateColumns: 'repeat(5, 1fr)' }
 })
 
@@ -241,7 +258,10 @@ const onFreezerRowClick = async (row) => {
     if (tableData && tableData.length > 0) {
       rackTableRef.value?.elTableRef?.setCurrentRow(tableData[0])
       selectedRack.value = tableData[0]
-      usageTableRef.value?.getList({}, true)
+      // 等待右侧区域渲染完成后再加载使用情况表格
+      nextTick(() => {
+        usageTableRef.value?.getList({}, true)
+      })
     }
   })
 }
@@ -249,13 +269,35 @@ const onFreezerRowClick = async (row) => {
 // 点击试管架行
 const onRackRowClick = (row) => {
   selectedRack.value = row
-  usageTableRef.value?.getList({}, true)
+  // 等待右侧区域渲染完成后再加载使用情况表格
+  nextTick(() => {
+    usageTableRef.value?.getList({}, true)
+  })
 }
 
 // 点击样本格子
 const onSampleCellClick = (item, index) => {
-  console.log(item,'itemmmm');
+  console.log(item,'item');
   selectedSampleCell.value = { ...item, index }
+  // 同步选中表格对应行（样式和选中数据都更新）
+  const tableData = usageTableRef.value?.tableData
+  if (tableData && tableData[index]) {
+    usageTableRef.value?.elTableRef?.setCurrentRow(tableData[index])
+  }
+}
+
+// 点击使用情况表格行
+const onUsageRowClick = (row) => {
+  console.log(row,'row');
+  
+  if (!row) return
+  // 根据表格行的位置(wz字段)找到对应的网格索引(样式和选中数据都更新)
+  const index = row.wz - 1
+  const positions = samplePositions.value
+  if (positions && positions[index]) {
+    selectedSampleCell.value = { ...positions[index], index }
+  }
+  console.log(selectedSampleCell.value,'selectedSampleCell');
 }
 
 // 刷新冰箱表格
@@ -328,12 +370,12 @@ onMounted(() => {
 <style scoped lang="scss">
 .sample-cell {
   display: flex;
-  width: 44px;
-  height: 44px;
+  width: 35px;
+  height: 35px;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  border-radius: 8px;
+  border-radius: 50%;
   user-select: none;
   font-family: "PingFang SC";
   font-size: 14px;
@@ -357,8 +399,10 @@ onMounted(() => {
   border: 1px solid #dcdfe6;
   background: #fff;
   color: #606266;
-  // &:hover {
-  //   border-color: #409EFF;
-  // }
+}
+
+.sample-cell-selected {
+  border: 2px solid #409EFF !important;
+  box-shadow: 0 0 4px rgba(64, 158, 255, 0.5);
 }
 </style>
