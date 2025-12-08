@@ -208,6 +208,7 @@ const resetQuery = () => {
 
 const onRowClick = async (row) => {
   if (row) {
+    formRef.value?.clearValidate?.();
     selectedRow.value = row;
     isAdding.value = false;
     // 使用接口字段填充表单，且将行内 status(1/0) 转换为表单可编辑的 1/0 或布尔
@@ -220,6 +221,7 @@ const onRowClick = async (row) => {
 };
 
 const handleAdd = () => {
+  formRef.value?.clearValidate?.();
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
   Object.assign(form, emptyForm);

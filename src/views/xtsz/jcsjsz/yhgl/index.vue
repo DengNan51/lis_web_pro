@@ -5,7 +5,7 @@
         <div class="flex flex-wrap mb-2.5">
           <el-input class="w-[220px] mr-3" placeholder="请输入姓名/拼音码/员工编码" suffix-icon="Search" v-model="state.keyword" @change="getUserList" clearable />
           <div class="flex items-center mr-3">
-            <span>所属科室</span>
+            <span class="text-[rgba(0,0,0,.6)] text-[14px]">所属科室</span>
             <el-select v-model="defineData.deptId" placeholder="请选择所属科室 " class="w-[200px] ml-2" @change="getUserList">
               <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
             </el-select>
