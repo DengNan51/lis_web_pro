@@ -98,6 +98,8 @@ const getListApi = async (params) => {
 };
 
 const refreshTable = (reset = false) => {
+  selectedRow.value = null;
+  isAdding.value = false;
   tableRef.value?.getList({ keyword: query.keyword }, reset);
 };
 

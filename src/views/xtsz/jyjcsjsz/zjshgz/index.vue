@@ -129,6 +129,8 @@ const handleAdd = () => {
 
 const onChildSave = () => {
   refreshTable();
+  isAdding.value = false;
+  selectedRow.value = null;
 };
 
 const handleDeleteCurrent = async () => {
@@ -143,7 +145,7 @@ const handleDeleteCurrent = async () => {
     ElMessage.success("删除成功");
     refreshTable(true);
     selectedRow.value = null;
-    handleAdd();
+    isAdding.value = false;
   } catch (e) {}
 };
 

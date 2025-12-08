@@ -148,7 +148,7 @@ const handleDeleteCurrent = async () => {
       ElMessage.success("删除成功");
       refreshTable();
       selectedRow.value = null;
-      handleAdd();
+      isAdding.value = false;
     }
   } catch (e) {}
 };

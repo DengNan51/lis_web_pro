@@ -155,27 +155,12 @@ const handleAdd = () => {
 const handleSave = async () => {
   try {
     await formRef.value?.validate?.();
-    const payload = {
-      id: form.id || 0,
-      tname: form.tname,
-      code: form.code,
-      nameShort: form.nameShort,
-      userCode: form.userCode,
-      dictType: form.dictType,
-      color: form.color,
-      remark: form.remark,
-      status: Number(form.status) === 1 ? 1 : 0,
-      isDelete: 0,
-      createByName: form.createByName || "",
-      createById: form.createById || "",
-      updateByName: form.updateByName || "",
-      updateById: form.updateById || ""
-    };
-    if (!payload.id) delete payload.id;
-    const res = await jgztth_save(payload);
+    const res = await jgztth_save({ ...form });
     if (isOk(res?.code)) {
       ElMessage.success("保存成功");
       refreshTable(true);
+      isAdding.value = false;
+      selectedRow.value = null;
     }
   } catch (e) {}
 };
@@ -188,7 +173,7 @@ const handleDeleteCurrent = async () => {
     if (isOk(res?.code)) {
       ElMessage.success("删除成功");
       selectedRow.value = null;
-      handleAdd();
+      isAdding.value = false;
       refreshTable(true);
     }
   } catch (e) {}

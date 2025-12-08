@@ -115,6 +115,8 @@ const handleSave = async () => {
     await formRef.value?.validate?.();
     const res = await zylxwh_save({ ...form });
     ElMessage.success("保存成功");
+    selectedRow.value = null;
+    isAdding.value = false;
     refreshTable();
   } catch (e) {}
 };
@@ -128,7 +130,7 @@ const handleDeleteCurrent = async () => {
     ElMessage.success("删除成功");
     refreshTable(true);
     selectedRow.value = null;
-    handleAdd();
+    isAdding.value = false;
   } catch (e) {}
 };
 const handleAdd = () => {

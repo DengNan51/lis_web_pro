@@ -246,6 +246,7 @@ const handleSave = async () => {
       ElMessage.success("保存成功");
       refreshTable();
       isAdding.value = false;
+      selectedRow.value = null;
     }
   } catch (e) {
     console.error("保存失败", e);
@@ -261,7 +262,7 @@ const handleDeleteCurrent = async () => {
       ElMessage.success("删除成功");
       refreshTable(true);
       selectedRow.value = null;
-      handleAdd();
+      isAdding.value = false;
     }
   } catch (e) {
     if (e !== "cancel") {

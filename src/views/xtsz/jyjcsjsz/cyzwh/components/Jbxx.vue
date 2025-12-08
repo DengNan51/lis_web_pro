@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-17 14:28:40
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-08 14:37:55
+ * @LastEditTime: 2025-12-08 17:31:43
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\cyzwh\components\Jcxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -90,9 +90,8 @@ const formConfig = computed(() => [
   { type: "input", label: "采样组名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入名称" } },
   { type: "select", label: "样本类型", span: 12, prop: "sampleType", rules: [{ required: true, message: "请选择", trigger: "blur" }], options: dicts.value.sample_type ,attrs:{valueKey: "value",labelKey:"name"}},
   { type: "input", label: "简称", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
-
   { type: "slot", label: "采样管", span: 12, prop: "sampleId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
-  { type: "input-number", label: "排序", span: 12, prop: "tsort", rules: [{ required: true }], attrs: { placeholder: "请输入正整数", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
+  { type: "input-number", label: "排序", span: 12, prop: "tsort", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入正整数", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "slot", label: "专业", span: 12, prop: "specialtyId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "input-number", label: "打印份数", span: 12, prop: "printNum", rules: [{ required: false }], attrs: { placeholder: "请输入正整数", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "input", label: "说明", span: 12, prop: "remark", attrs: { placeholder: "请输入说明" } },
