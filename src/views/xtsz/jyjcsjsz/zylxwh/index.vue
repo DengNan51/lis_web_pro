@@ -75,10 +75,10 @@ const emptyForm = {
 const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
-  { type: "input", label: "专业类型名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
-  { type: "input", label: "英文名称", span: 12, prop: "enName", attrs: { placeholder: "请输入内容" } },
+  { type: "input", label: "专业类型名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
+  { type: "input", label: "英文名称", span: 12, prop: "enName", attrs: { placeholder: "请输入" } },
   { type: "input", label: "简称", span: 12, prop: "nameShort", attrs: { placeholder: "请输入", disabled: false } },
-  { type: "input", label: "说明", span: 12, prop: "remark", attrs: { placeholder: "请输入内容" } },
+  { type: "input", label: "说明", span: 12, prop: "remark", attrs: { placeholder: "请输入" } },
   { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } }
 ]);
 

@@ -24,7 +24,7 @@
           </el-select>
         </template>
         <template #content="{ row }">
-          <el-input v-model="row.content" :disabled="!row._editable" placeholder="请输入内容" />
+          <el-input v-model="row.content" :disabled="!row._editable" placeholder="请输入" />
         </template>
       </ShowTable>
     </div>
