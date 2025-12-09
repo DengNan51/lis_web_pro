@@ -7,7 +7,7 @@
         <el-button @click="handleChangeStatus('2')" type="warning" plain>停用</el-button> -->
       </div>
       <div class="flex items-center">
-        <el-input v-model="dateil.match.keyWord" class="w-[480px]" clearable placeholder="请输入机构名称/拼音码" @change="seach" />
+        <el-input v-model="dateil.match.keyword" class="w-[480px]" clearable placeholder="请输入机构名称/拼音码" @change="seach" />
       </div>
     </div>
     <div class="flex-1 overflow-hidden flex flex-col px-[16px]">
@@ -19,7 +19,14 @@
         <el-table-column min-width="160" show-overflow-tooltip prop="orgName" label="机构名称" align="center" />
         <el-table-column min-width="160" show-overflow-tooltip prop="orgCategoryName" label="机构类别" align="center" />
         <el-table-column min-width="160" show-overflow-tooltip prop="orgLevelName" label="机构等级" align="center" />
-        <el-table-column min-width="160" show-overflow-tooltip prop="regionalLabCategoryName" label="区域检验机构类型" align="center" />
+        <el-table-column min-width="160" show-overflow-tooltip prop="regionalLabCategory" label="区域检验机构类型" align="center">
+          <template #default="{ row }">
+            {{row.regionalLabCategory == 0? '送出机构':
+            row.regionalLabCategory == 1? '接收机构':
+            row.regionalLabCategory == 2? '送出机构，接收机构' :''
+            }}
+          </template>
+        </el-table-column>
         <el-table-column min-width="160" show-overflow-tooltip prop="orgLeader" label="联系人" align="center" />
         <el-table-column min-width="160" show-overflow-tooltip prop="contactPhone" label="联系方式" align="center" />
         <el-table-column min-width="160" show-overflow-tooltip prop="address" label="机构地址" align="center" />
@@ -57,6 +64,7 @@ import {
 } from "@/api/server/xtsz/jcsjsz/jggl.js";
 import { basic_baseOrg_getOptionByJobNo } from "@/api/api.js";
 import { querySysRoleListAll } from "@/api/server/xtsz/jsqx.js";
+import { getDictLabel } from '@/utils/dictUtils.js'
 import FormDialog from "./formDialog.vue";
 const MATCH = () => {
   let match = {
@@ -174,7 +182,12 @@ async function webSysUserPageApi() {
     // 开始查询
     let res = await getPrganizationPage(match);
     if (res.code === 200) {
-      dateil.tableList = res.data.records;
+         const processedData = res.data.records.map((item) =>({
+        ...item,
+         orgLevelName: getDictLabel('DEPT_LEVEL', item.orgLevel),//在职状态name
+         orgCategoryName: getDictLabel('DEPT_TYPE', item.orgCategory),//在职状态name
+      }));
+      dateil.tableList = processedData;
       dateil.total = res.data.total;
     }
   } catch (error) {

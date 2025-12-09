@@ -131,6 +131,7 @@ const localForm = reactive({
 
 // 处理区域检验机构类别变化
 const handleRegionalLabCategoryChange = (value) => {
+  console.log(value,'value');
   // 将数组转换为数字值（与后端数据类型保持一致）
   if (value.length === 0) {
     localForm.regionalLabCategory = null;
@@ -148,8 +149,12 @@ const initRegionalLabCategoryArray = () => {
     regionalLabCategoryArray.value = [];
   } else if (value === 2 || value === '2') {
     regionalLabCategoryArray.value = [0, 1]; // 两个都选中
+  } else if (value === 0 || value === '0') {
+    regionalLabCategoryArray.value = [0]; // 送出机构
+  } else if (value === 1 || value === '1') {
+    regionalLabCategoryArray.value = [1]; // 接收机构
   } else {
-    regionalLabCategoryArray.value = [parseInt(value)]; // 单个选中
+    regionalLabCategoryArray.value = [];
   }
 };
 
