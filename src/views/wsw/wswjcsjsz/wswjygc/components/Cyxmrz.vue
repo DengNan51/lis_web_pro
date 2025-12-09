@@ -18,7 +18,7 @@
         <div class="flex gap-2">
           <el-button type="primary" @click="addRightRow" :disabled="!selectedLeftRow">新增</el-button>
           <el-button type="danger" plain @click="deleteRightRows" :disabled="!selectedRightRows.length">删除</el-button>
-          <el-button type="primary" @click="saveRight" :disabled="!selectedLeftRow">保存</el-button>
+          <zy-button type="primary" @click="saveRight" :disabled="!selectedLeftRow">保存</zy-button>
         </div>
       </div>
       <div class="flex-1 min-h-0 overflow-hidden">

@@ -31,7 +31,7 @@
         <div class="flex items-center px-1 pb-3">
           <div class="flex-1 text-[#333] text-[14px] font-semibold">药敏结果状态详情</div>
           <div class="flex gap-2">
-            <el-button type="primary" @click="handleSave" :disabled="!(isAdding || (selectedRow && selectedRow.id))">保存</el-button>
+            <zy-button type="primary" @click="handleSave" :disabled="!(isAdding || (selectedRow && selectedRow.id))">保存</zy-button>
           </div>
         </div>
         <template v-if="isAdding || (selectedRow && selectedRow.id)">

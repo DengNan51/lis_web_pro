@@ -13,7 +13,7 @@
       <div class="flex gap-2">
         <el-button type="danger" plain @click="onDelete">删除</el-button>
         <el-button type="primary" @click="onRelate">关联抗生素</el-button>
-        <el-button type="primary" @click="onSave">保存</el-button>
+        <zy-button type="primary" @click="onSave">保存</zy-button>
       </div>
     </div>
     <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">

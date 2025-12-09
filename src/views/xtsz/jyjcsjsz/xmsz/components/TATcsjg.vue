@@ -68,7 +68,7 @@
 
         <template #action="{ row }">
           <template v-if="row.__editing">
-            <el-button link type="primary" @click="saveRow(row)">保存</el-button>
+            <zy-button link type="primary" @click="saveRow(row)">保存</zy-button>
             <el-button link type="danger" @click="cancelEdit(row)">取消</el-button>
           </template>
           <template v-else>

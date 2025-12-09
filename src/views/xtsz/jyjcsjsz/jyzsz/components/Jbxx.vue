@@ -11,7 +11,7 @@
     <el-scrollbar>
       <div class="flex justify-end items-center mb-2">
         <!-- 保存按钮 -->
-        <el-button type="primary" @click="handleSave">保存</el-button>
+        <zy-button type="primary" @click="handleSave">保存</zy-button>
       </div>
       <div class="flex-1 min-h-0 overflow-hidden">
       <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">

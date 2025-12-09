@@ -14,7 +14,7 @@
       <!-- 添加 前端添加-->
       <el-button type="primary" @click="addBlankRow">添加</el-button>
       <!-- 保存 -->
-      <el-button type="primary" @click="triggerSave">保存</el-button>
+      <zy-button type="primary" @click="triggerSave">保存</zy-button>
     </div>
     <div class="flex-1 min-h-0">
       <ShowTable ref="tblRef" class="flex-1" :columns="columns" :pagination-is-show="false" :is-show-selection="true" :get-list-api="getListApi" @handleSelectionChange="onSelectionChange">

@@ -2,7 +2,7 @@
   <div class="h-full w-full flex flex-col">
     <el-scrollbar>
       <div class="flex justify-end items-center mb-2">
-        <el-button type="primary" @click="handleSave">保存</el-button>
+        <zy-button type="primary" @click="handleSave">保存</zy-button>
       </div>
 
       <div class="flex-1 min-h-0 overflow-hidden pr-1">

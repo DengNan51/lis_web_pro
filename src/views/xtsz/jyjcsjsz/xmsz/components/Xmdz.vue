@@ -9,7 +9,7 @@
         <el-button type="danger" plain @click="deleteSelected" :disabled="!selection.length">删除</el-button>
         <el-button type="primary" @click="openCopyDialog">复制对照</el-button>
         <el-button type="primary" @click="addRow">新增</el-button>
-        <el-button type="primary" @click="save">保存</el-button>
+        <zy-button type="primary" @click="save">保存</zy-button>
       </div>
     </div>
 

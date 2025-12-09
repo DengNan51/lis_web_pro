@@ -83,7 +83,7 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="onCancel">取消</el-button>
-        <el-button type="primary" @click="onConfirm">保存</el-button>
+        <zy-button type="primary" @click="onConfirm">保存</zy-button>
       </div>
     </template>
   </el-dialog>

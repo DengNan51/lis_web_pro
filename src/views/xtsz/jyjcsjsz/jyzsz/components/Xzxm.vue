@@ -14,7 +14,7 @@
       <!-- 添加关联项目 -->
       <el-button type="primary" @click="oppenDialog_glxm">添加关联项目</el-button>
       <!-- 保存 -->
-      <el-button type="primary" @click="triggerSave">保存</el-button>
+      <zy-button type="primary" @click="triggerSave">保存</zy-button>
     </div>
     <ShowTable
       ref="tblRef"

@@ -7,7 +7,7 @@
         <el-button type="danger" plain @click="onDelete">删除</el-button>
         <el-button type="primary" @click="onAutoMap">自动对照</el-button>
         <el-button type="primary" @click="onRelate">关联微生物</el-button>
-        <el-button type="primary" @click="onSave">保存</el-button>
+        <zy-button type="primary" @click="onSave">保存</zy-button>
       </div>
     </div>
 

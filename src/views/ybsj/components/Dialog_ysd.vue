@@ -79,7 +79,7 @@
       <div class="flex items-center justify-end gap-2">
         <el-button @click="handleSkip">暂不填写</el-button>
         <el-button type="primary" @click="handleSaveAndPrint">保存并打送</el-button>
-        <el-button type="primary" @click="handleConfirm">保存</el-button>
+        <zy-button type="primary" @click="handleConfirm">保存</zy-button>
       </div>
     </template>
   </el-dialog>

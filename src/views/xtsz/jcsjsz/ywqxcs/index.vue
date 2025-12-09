@@ -16,7 +16,7 @@
           </div>
           <div class="ml-auto flex gap-2 items-center">
             <el-button type="primary" :disabled="isEdit" @click="isEdit = true">编辑</el-button>
-            <el-button type="primary" :disabled="!isEdit" @click="handleSave" class="margin_l">保存</el-button>
+            <zy-button type="primary" :disabled="!isEdit" @click="handleSave" class="margin_l">保存</zy-button>
           </div>
         </div>
 

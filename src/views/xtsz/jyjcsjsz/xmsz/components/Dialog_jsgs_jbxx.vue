@@ -42,7 +42,7 @@
           </div>
         </div>
         <div class="mt-auto pt-3 text-right">
-          <el-button type="primary" @click="handleConfirm">保存</el-button>
+          <zy-button type="primary" @click="handleConfirm">保存</zy-button>
         </div>
       </div>
     </div>

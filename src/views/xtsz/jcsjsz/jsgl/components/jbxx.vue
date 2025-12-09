@@ -2,7 +2,7 @@
   <div class="jbxx">
     <div class="flex justify-between items-center mb-3">
       <div class="text-sm font-semibold leading-[22px]">新增/编辑角色信息</div>
-      <el-button type="primary" @click="handleAddRole">保存</el-button>
+      <zy-button type="primary" @click="handleAddRole">保存</zy-button>
     </div>
     <CustomForm ref="formRef" :form-data="formData" :form-config="formConfig" />
   </div>

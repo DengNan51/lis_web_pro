@@ -14,7 +14,7 @@
       </div>
       <div class="flex">
         <el-button type="primary" plain @click="openCopyDialog">复制对照</el-button>
-        <el-button type="primary" @click="saveAll">保存</el-button>
+        <zy-button type="primary" @click="saveAll">保存</zy-button>
       </div>
     </div>
     <div class="flex-1 min-h-0 p-3">

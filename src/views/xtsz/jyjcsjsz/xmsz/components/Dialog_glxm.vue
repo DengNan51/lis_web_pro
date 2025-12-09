@@ -6,7 +6,7 @@
         <div class="flex items-center gap-2 mb-2">
           <div class="text-[#666]">{{ leftTitle }}</div>
           <div class="ml-auto flex items-center gap-2">
-            <el-button type="primary" @click="saveLeft">保存</el-button>
+            <zy-button type="primary" @click="saveLeft">保存</zy-button>
           </div>
         </div>
         <div class="flex-1 min-h-0 overflow-auto">

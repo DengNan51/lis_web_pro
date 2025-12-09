@@ -51,7 +51,7 @@
       <template #footer>
         <span class="dialog-footer">
           <el-button @click="dialog.visible = false">取消</el-button>
-          <el-button type="primary" @click="handleSave">保存</el-button>
+          <zy-button type="primary" @click="handleSave">保存</zy-button>
         </span>
       </template>
     </el-dialog>

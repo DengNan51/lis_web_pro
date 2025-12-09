@@ -4,7 +4,7 @@
       <div class="text-sm font-semibold leading-[22px]">【超级管理员】菜单权限</div>
       <div class="flex">
         <el-input class="w-[200px] mr-3" placeholder="请输入菜单名称" suffix-icon="Search" v-model="searchValue" clearable />
-        <el-button type="primary" @click="handleSaveMenu" :loading="saveLoading">保存</el-button>
+        <zy-button type="primary" @click="handleSaveMenu" :loading="saveLoading">保存</zy-button>
       </div>
     </div>
 

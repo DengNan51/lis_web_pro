@@ -8,7 +8,7 @@
     </CustomForm>
     <template #footer>
       <el-button @click="visible = false">取消</el-button>
-      <el-button type="primary" @click="handleSave">保存</el-button>
+      <zy-button type="primary" @click="handleSave">保存</zy-button>
     </template>
   </el-dialog>
 </template>

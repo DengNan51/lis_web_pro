@@ -3,7 +3,7 @@
     <!-- 顶部工具栏 -->
     <div class="flex justify-between items-center gap-2 pb-2">
       <div class="flex gap-2">
-        <el-button type="primary" @click="save">保存</el-button>
+        <zy-button type="primary" @click="save">保存</zy-button>
       </div>
     </div>
     <!-- 上：默认项表格（ShowTable），自适应高度 -->
