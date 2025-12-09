@@ -295,6 +295,11 @@ const handleAddRole = async () => {
   const ok1 = await baseFormRef.value?.validate?.().catch(() => false);
   const ok2 = await jobFormRef.value?.validate?.().catch(() => false);
   if (ok1 && ok2) {
+    // 如果证件类型为居民身份证，校验身份证格式
+    if (formData.idType === "1" && formData.idNumber && !isValidIdCard(formData.idNumber)) {
+      ElMessage.warning("请输入正确的身份证号码");
+      return;
+    }
     try {
       // 准备提交数据，使用文件名称而不是base64
       const submitData = { ...formData };
