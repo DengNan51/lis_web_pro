@@ -128,7 +128,7 @@ const form = reactive({ ...emptyForm });
 // 表单配置
 const formConfig = computed(() => [
   { type: "input", label: "微生物名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "编码", span: 12, prop: "code" },
+  { type: "input", label: "微生物编码", span: 12, prop: "code" },
   { type: "input", label: "简称", span: 12, prop: "nameShort" },
   { type: "input", label: "英文名称", span: 12, prop: "enName" },
   { type: "input", label: "快捷码", span: 12, prop: "quickCode" },

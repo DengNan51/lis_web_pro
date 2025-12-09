@@ -13,10 +13,10 @@
                 <el-checkbox v-model="form.micrPositive" :true-value="1" :false-value="0">微生物检验过程阳性</el-checkbox>
               </div>
               <div class="flex items-center gap-2">
-                <el-checkbox v-model="form.micrAntibioticDrugFlag" :true-value="1" :false-value="0">抗生素药敏-耐药</el-checkbox>
+                <el-checkbox v-model="form.micrAntibioticDrugFlag" :true-value="1" :false-value="0">抗生素药敏=耐药</el-checkbox>
               </div>
               <div class="flex items-center gap-2">
-                <el-checkbox v-model="form.micrAntibioticPositiveFlag" :true-value="1" :false-value="0">抗生素药敏-阳性</el-checkbox>
+                <el-checkbox v-model="form.micrAntibioticPositiveFlag" :true-value="1" :false-value="0">抗生素药敏=阳性</el-checkbox>
               </div>
               <div class="flex items-center gap-2">
                 <el-checkbox v-model="form.micrAntibioticDifFlag" :true-value="1" :false-value="0">药敏历史比对差异大</el-checkbox>

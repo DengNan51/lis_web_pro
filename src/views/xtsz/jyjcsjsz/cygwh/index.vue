@@ -101,7 +101,7 @@ const formConfig = computed(() => [
   { type: "select", label: "试管类型", span: 12, prop: "tubeType", labelKey: "name", valueKey: "value", attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" }, rules: [{ required: true, message: "请选择", trigger: "blur" }], options: fixedDicts.value.TubeTypeEnum },
   { type: "input", label: "采样量", span: 12, prop: "sampeVolume", rules: [{ required: false, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
   { type: "input", label: "最小采样量", span: 12, prop: "minSampeVolume", rules: [{ required: false, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
-  { type: "input", label: "排序", span: 12, prop: "tsort", attrs: { placeholder: "请输入", type: "number" } },
+  { type: "input", label: "显示序号", span: 12, prop: "tsort", attrs: { placeholder: "请输入", type: "number" } },
   { type: "color", label: "颜色", span: 12, prop: "color" },
   { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } }
 ]);
