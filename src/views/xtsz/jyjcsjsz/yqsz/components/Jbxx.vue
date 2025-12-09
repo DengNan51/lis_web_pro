@@ -23,7 +23,7 @@
               clearable
               class="w-[240px]"
               :httpFn="jyzsz_getTableList"
-              :sendData="{}"
+              :sendData="{status: 1}"
               label="tname"
               value="id"
               listName="records"
@@ -41,7 +41,7 @@
               clearable
               class="w-[240px]"
               :httpFn="zylxwh_getTableList"
-              :sendData="{}"
+              :sendData="{status: 1}"
               label="tname"
               value="id"
               listName="records"
@@ -76,16 +76,16 @@ const dlgRef = ref(null);
 
 const formRef = ref();
 const form = reactive({
-  id: null,
-  code: null,
+  id: "",
+  code: "",
   tname: "",
   nameShort: "",
-  groupId: null,
-  specialtyId: null,
+  groupId: "",
+  specialtyId: "",
   computerName: "",
   communication: "",
-  startNo: null,
-  endNo: null,
+  startNo: "",
+  endNo: "",
   remark: "",
   bothwayFlag: 0,
   status: 1,
@@ -128,7 +128,7 @@ watch(
   (val) => {
     formRef.value?.clearValidate?.();
     if (!val) {
-      Object.assign(form, { id: null, code: null, tname: "", nameShort: "", groupId: null, specialtyId: null, computerName: "", communication: "", startNo: null, endNo: null, remark: "", bothwayFlag: null, status: null, isDelete: null });
+      Object.assign(form, { id: "", code: "", tname: "", nameShort: "", groupId: "", specialtyId: "", computerName: "", communication: "", startNo: "", endNo: "", remark: "", bothwayFlag: 0, status: 1, isDelete: 0 });
       return;
     }
     Object.assign(form, val);

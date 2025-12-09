@@ -41,7 +41,7 @@
 
           <template v-else-if="item.type === 'checkbox'">
             <el-checkbox-group v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)">
-              <el-checkbox v-for="(option, index) in item.options" :key="option.label" :label="option.value">
+              <el-checkbox v-for="(option, index) in item.options" :key="option.label" :value="option.value">
                 {{ option.label }}
               </el-checkbox>
             </el-checkbox-group>

@@ -6,7 +6,7 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="mr-auto flex gap-2 items-center">
             <el-input class="w-[260px]" v-model="query.keyword" placeholder="项目名称/编码/英文名称" clearable @change="refreshTable(true)" />
-            <searchSelectVal v-model="query.distributionGroupId" placeholder="请选择" clearable :httpFn="jyzsz_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
+            <searchSelectVal v-model="query.distributionGroupId" placeholder="请选择" clearable :httpFn="jyzsz_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
             <el-button plain @click="resetQuery">重置</el-button>
           </div>
@@ -63,7 +63,7 @@
                   clearable
                   class="w-[240px]"
                   :httpFn="cyzwh_getTableList"
-                  :sendData="{}"
+                  :sendData="{status: 1}"
                   label="tname"
                   value="id"
                   listName="records"
@@ -80,7 +80,7 @@
                   clearable
                   class="w-[240px]"
                   :httpFn="jyzsz_getTableList"
-                  :sendData="{}"
+                  :sendData="{status: 1}"
                   label="tname"
                   value="id"
                   listName="records"
@@ -94,7 +94,7 @@
               <template #weekSection>
                 <div class="flex items-center flex-wrap gap-4">
                   <el-checkbox-group v-model="form.distributeDays">
-                    <el-checkbox v-for="opt in fixedDicts.DayOfWeekEnum" :key="opt.value" :label="opt.value">{{ opt.name }}</el-checkbox>
+                    <el-checkbox v-for="opt in fixedDicts.DayOfWeekEnum" :key="opt.value" :value="opt.value">{{ opt.name }}</el-checkbox>
                   </el-checkbox-group>
                 </div>
               </template>

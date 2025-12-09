@@ -44,7 +44,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed,watch,onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import ShowTable from '@/components/showTable/index.vue'
 import Dialog_copy_xmdz from './Dialog_copy_xmdz.vue'
@@ -124,6 +124,15 @@ const onCopied = (rows) => {
   tblRef.value.tableData.push(...appended)
 }
 
+watch(() => props.selectedId, (v) => {
+  if (v) {
+    refresh(true)
+  }
+})
+onMounted(() => {
+  refresh(true)
+})
+defineExpose({ addRow, deleteSelected, save })
 </script>
 
 <style scoped></style>

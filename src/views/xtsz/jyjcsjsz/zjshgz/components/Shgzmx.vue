@@ -26,7 +26,7 @@
                 clearable
                 class="w-[240px]"
                 :httpFn="xmsz_getTableList"
-                :sendData="{}"
+                :sendData="{status: 1}"
                 label="tname"
                 value="id"
                 listName="records"
@@ -93,17 +93,17 @@ const isAdding = ref(false);
 const formRef = ref();
 
 const emptyForm = {
-  id: null,
-  professorId: null,
-  resultType: null,
-  singleItemId: null,
+  id: "",
+  professorId: "",
+  resultType: "",
+  singleItemId: "",
   singleItemName: "",
-  compareWay: null,
+  compareWay: "",
   compareValue: "",
-  dellaPercent: null,
+  dellaPercent: "",
   historyCompareValue: "",
   compareJudgFlag: 1,
-  compareDay: null,
+  compareDay: "",
   itemRules: ""
 };
 const form = reactive({ ...emptyForm });
