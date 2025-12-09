@@ -48,7 +48,7 @@
           </template>
 
           <template v-else-if="item.type === 'switch'">
-            <el-switch v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" style="width: 100%" />
+            <el-switch v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" />
           </template>
 
           <template v-else-if="item.type === 'date'">

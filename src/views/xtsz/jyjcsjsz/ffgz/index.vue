@@ -5,7 +5,7 @@
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="mr-auto flex gap-2 items-center">
-            <el-input class="w-[260px]" v-model="query.keyword" placeholder="项目名称/编码/英文名称" clearable @change="refreshTable(true)" />
+            <el-input class="w-[260px]" v-model="query.keyword" placeholder="规则名称" clearable @change="refreshTable(true)" />
             <searchSelectVal v-model="query.distributionGroupId" placeholder="请选择" clearable :httpFn="jyzsz_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
             <el-button plain @click="resetQuery">重置</el-button>

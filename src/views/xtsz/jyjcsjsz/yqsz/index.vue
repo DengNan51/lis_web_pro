@@ -4,13 +4,13 @@
       <div class="titile flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="mr-auto flex items-center gap-2 whitespace-nowrap">
-            <el-input v-model="searchData.keyword" class="w-[240px]" placeholder="项目名称/代码/英文名称" clearable @change="reloadLeft" />
+            <el-input v-model="searchData.keyword" class="w-[240px]" placeholder="仪器名称/代码/英文名称" clearable @change="reloadLeft" />
             <span class="text-[rgba(0,0,0,.6)] text-[14px]">专业</span>
-            <searchSelectVal v-model="searchData.spcialtyId" placeholder="请选择" clearable :httpFn="zylxwh_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
-            <span class="text-[rgba(0,0,0,.6)] text-[14px]">项目</span>
+            <searchSelectVal v-model="searchData.spcialtyId" placeholder="请选择" clearable :httpFn="zylxwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
+            <!-- <span class="text-[rgba(0,0,0,.6)] text-[14px]">项目</span>
             <el-select v-model="searchData.itemType" class="w-[140px]" placeholder="请选择" clearable @change="reloadLeft">
               <el-option v-for="g in fixedDicts.ItemQueryTypeEnum" :key="g.value" :label="g.name" :value="g.value" />
-            </el-select>
+            </el-select> -->
             <!-- 查询 -->
             <el-button type="primary" @click="reloadLeft">查询</el-button>
             <!-- 重置 -->
@@ -75,7 +75,11 @@ const { dicts } = useDicts([
 ]);
 const kw = ref("");
 const isAdding = ref(false);
-const searchData = reactive({ keyword: "", spcialtyId: "", itemType: '1' });
+const searchData = reactive({
+  keyword: "",
+  spcialtyId: ""
+  // itemType: '1'
+});
 
 const tabs = ref([
   { label: "基本信息", name: "Jbxx" },
@@ -106,7 +110,7 @@ const leftColumns = [
   { prop: "nameShort", label: "简称", minWidth: 100 },
   { prop: "groupName", label: "所属小组", minWidth: 120 },
   { prop: "specialtyName", label: "专业", minWidth: 100 },
-  { prop: "computerName", label: "计算机名", minWidth: 140 },
+  { prop: "computerName", label: "计算机名称", minWidth: 140 },
   { prop: "communication", label: "通讯程序名称", minWidth: 160 },
   { prop: "bothwayFlag", label: "是否双向", minWidth: 160 },
   { prop: "status", label: "是否启用", minWidth: 160 }
@@ -127,7 +131,7 @@ const reloadLeft = () => {
 const resetQuery = () => {
   searchData.keyword = "";
   searchData.spcialtyId = "";
-  searchData.itemType = '1';
+  // searchData.itemType = '1';
   reloadLeft();
 };
 const onRowClick = (row) => {

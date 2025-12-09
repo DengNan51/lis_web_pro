@@ -102,7 +102,7 @@ const formConfig = computed(() => [
   { type: "input", label: "小组编码", span: 12, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
   { type: "input", label: "快捷码", span: 12, prop: "quickCode", attrs: { placeholder: "自动生成", disabled: true } },
   { type: "input", label: "英文名称", span: 12, prop: "enName" },
-  { type: "input", label: "排序", span: 12, prop: "tsort", attrs: { type: "number",placeholder: "请输入", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
+  { type: "input", label: "显示序号", span: 12, prop: "tsort", attrs: { type: "number",placeholder: "请输入", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "slot", label: "专业类型", span: 12, prop: "spcialtyId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "switch", label: "显示图形", span: 12, prop: "graphicFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "select", label: "专业功能类型", span: 12, prop: "spcialtyType", options: fixedDicts.value.TestGroupSpecialtyTypeEnum, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },

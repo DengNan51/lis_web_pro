@@ -19,7 +19,11 @@
           </div>
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick" />
+          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
+            <template #status="{ row }">
+              <el-tag :type="row.status === 1 ? 'success' : 'danger'">{{ row.status === 1 ? '启用' : '停用' }}</el-tag>
+            </template>
+          </ShowTable>
         </div>
       </div>
 
@@ -85,8 +89,8 @@ const columns = [
   { prop: "sampleGroupName", label: "检验小组", width: 120 },
   { prop: "ruleGroup", label: "规则组", minWidth: 120, showOverflowTooltip: true },
   { prop: "tname", label: "规则名称", minWidth: 120, showOverflowTooltip: true },
-  { prop: "resultRule", label: "规则说明", minWidth: 220, showOverflowTooltip: true },
-  { prop: "status", label: "是否启用", width: 100, formatter: (row) => (row.status === 1 ? "是" : "否") }
+  { prop: "resultRule", label: "规则明细", minWidth: 220, showOverflowTooltip: true },
+  { prop: "status", label: "是否启用", width: 100,}
 ];
 
 const getListApi = async (params) => {

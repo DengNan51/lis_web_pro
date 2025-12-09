@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-18 15:10:58
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-09 14:42:24
+ * @LastEditTime: 2025-12-09 15:50:50
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -14,6 +14,16 @@
       </div>
       <div class="flex-1 min-h-0 overflow-hidden">
         <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
+          <!-- 编码 -->
+          <template #code>
+            <el-input
+              v-model="form.code"
+              type="number"
+              placeholder="请输入编码"
+              :disabled="!!props.selectedId"
+              @blur="handleCodeBlur"
+            />
+          </template>
           <!-- 专业 -->
           <template #specialtyId="{ formData }">
             <searchSelectVal
@@ -34,13 +44,13 @@
           </template>
           <template #calFlag="{ formData }">
             <div class="flex items-start gap-2">
-              <el-radio-group v-model="form.calFlag" class="w-[150px]">
+              <el-radio-group v-model="form.calFlag" class="w-[150px]" @change="()=>{if(form.calFlag === 0){form.realCalFlag = 0}}">
                 <el-radio :value="1">是</el-radio>
                 <el-radio :value="0">否</el-radio>
               </el-radio-group>
               <el-input v-model="form.realCalMath" type="textarea" :autosize="{ minRows: 1, maxRows: 4 }" class="w-[18vw]" placeholder="根据公式或字段计算结果" clearable disabled></el-input>
-              <el-button type="primary" :icon="Edit" @click="openDialog_jsgs"></el-button>
-              <el-checkbox v-model="form.realCalFlag" :true-value="1" :false-value="0" label="实时计算" />
+              <el-button type="primary" :icon="Edit" @click="openDialog_jsgs" :disabled="form.calFlag === 0"></el-button>
+              <el-checkbox v-model="form.realCalFlag" :true-value="1" :false-value="0" label="实时计算" :disabled="form.calFlag === 0" />
             </div>
           </template>
         </CustomForm>
@@ -108,18 +118,18 @@ const emptyForm = {
 const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
-  { type: "input", label: "编码", span: 8, prop: "code", attrs: { disabled: false, placeholder: "请输入" } },
-  { type: "input", label: "项目名称", span: 8, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "英文名称", span: 8, prop: "enName" },
+  { type: "slot", label: "编码", span: 8, prop: "code", rules: [{ required: true, message: "请输入编码", trigger: "blur" }] },
+  { type: "input", label: "项目名称", span: 8, prop: "tname", rules: [{ required: true, message: "请输入项目名称", trigger: "blur" }], attrs: { placeholder: "请输入项目名称" } },
+  { type: "input", label: "英文名称", span: 8, prop: "enName", attrs: { placeholder: "请输入英文名称" } },
   { type: "input", label: "快捷码", span: 8, prop: "quickCode", attrs: { disabled: true, placeholder: "自动生成" } },
-  { type: "input", label: "单位", span: 8, prop: "unit", attrs: { placeholder: "请输入" } },
-  { type: "select", label: "结果格式", span: 8, prop: "resultFormat", options: fixedDicts.value.ItemResultFormatEnum, attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
-  { type: "input", label: "精确度", span: 8, prop: "itemPrecision", attrs: { type: "number", min: 0 } },
-  { type: "select", label: "检测方法", span: 8, prop: "testMethod", options: dicts.value.test_method, attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
-  { type: "input", label: "显示排序", span: 8, prop: "tsort", attrs: { type: "number", min: 1 } },
+  { type: "input", label: "单位", span: 8, prop: "unit", attrs: { placeholder: "请输入单位" } },
+  { type: "select", label: "结果格式", span: 8, prop: "resultFormat", options: fixedDicts.value.ItemResultFormatEnum, attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择结果格式" } },
+  { type: "input", label: "精确度", span: 8, prop: "itemPrecision", attrs: { type: "number", min: 0, placeholder: "请输入精确度" } },
+  { type: "select", label: "检测方法", span: 8, prop: "testMethod", options: dicts.value.test_method, attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择检测方法" } },
+  { type: "input-number", label: "显示序号", span: 8, prop: "tsort", rules: [{ required: true, message: "请输入显示序号", trigger: "blur" }], attrs: { placeholder: "请输入显示序号", step: 1, min: 1, stepStrictly: true, controls: false } },
   { type: "slot", label: "专业", span: 8, prop: "specialtyId" },
-  { type: "input", label: "价格", span: 8, prop: "price", attrs: { type: "number", min: 0 } },
-  { type: "input", label: "临床意义", span: 8, prop: "significance" },
+  { type: "input", label: "价格", span: 8, prop: "price", attrs: { type: "number", min: 0, placeholder: "请输入价格" } },
+  { type: "input", label: "临床意义", span: 8, prop: "significance", attrs: { placeholder: "请输入临床意义" } },
   {
     type: "radio",
     label: "项目类型",
@@ -207,6 +217,13 @@ const handleSave = async () => {
 const openDialog_jsgs = () => {
   console.log("123", form.realCalMath);
   dialog_jsgs_jbxx.value.open(form.realCalMath);
+};
+
+// 编码失去焦点时自动赋值给显示序号（仅新增时）
+const handleCodeBlur = () => {
+  if (!props.selectedId && form.code) {
+    form.tsort = form.code;
+  }
 };
 defineExpose({ reset, formRef });
 </script>
