@@ -126,7 +126,7 @@ const formConfig = computed(() => [
   { type: "input", label: "培养条件", span: 12, prop: "cultureCondition" }, //之前是下拉框，谢鑫喊改成输入框
   { type: "slot", label: "培养结果时间", prop: "time", span: 12 },
   { type: "input", label: "显示顺序", span: 12, prop: "tsort" },
-  { type: "switch", label: "启用", span: 12, prop: "status" },
+  { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "input", label: "备注", span: 24, prop: "remark" }
 ]);
 
