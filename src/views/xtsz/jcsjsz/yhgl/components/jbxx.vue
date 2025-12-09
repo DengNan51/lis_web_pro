@@ -389,6 +389,54 @@ const onSignChange = async (file) => {
   }
 };
 
+// 表单初始值，用于重置
+const initialFormData = {
+  id: "",
+  employeeCode: "",
+  username: "",
+  name: "",
+  idType: "",
+  idNumber: "",
+  gender: "",
+  birthDate: "",
+  age: "",
+  nation: "",
+  major: "",
+  education: "",
+  degree: "",
+  graduateSchool: "",
+  phone: "",
+  politicalStatus: "",
+  maritalStatus: "",
+  medicalInsuranceCode: "",
+  homeAddress: [],
+  province: "",
+  city: "",
+  district: "",
+  address: "",
+  photoFile: "",
+  photoFileUrl: "",
+  signatureFile: "",
+  signatureFileUrl: "",
+  auditorPassword: "",
+  org: "",
+  deptId: "",
+  roleIdList: [],
+  professionalTitle: "",
+  groupIdList: [],
+  roleList: [],
+  pubTestGroupVOList: [],
+  hospitalPosition: "",
+  medicalCategory: "",
+  employmentStatus: "",
+  entryDate: "",
+  qualificationType: "",
+  practiceCertificate: "",
+  remark: "",
+  profile: "",
+  status: true
+};
+
 // 监听 props.params.currentRow 的变化，自动同步到 formData
 watch(
   () => props.params.currentRow,
@@ -396,8 +444,17 @@ watch(
     if (newRow) {
       baseFormRef.value?.clearValidate?.();
       jobFormRef.value?.clearValidate?.();
+      // 先重置为初始值，避免上一条数据残留
+      Object.keys(initialFormData).forEach((key) => {
+        if (key === 'homeAddress' || key === 'roleIdList' || key === 'groupIdList' || key === 'roleList' || key === 'pubTestGroupVOList') {
+          formData[key] = [];
+        } else {
+          formData[key] = initialFormData[key];
+        }
+      });
+      // 再用新数据覆盖（只覆盖有值的字段）
       Object.keys(formData).forEach((key) => {
-        if (newRow[key] !== undefined) {
+        if (newRow[key] !== undefined && newRow[key] !== null) {
           formData[key] = newRow[key];
         }
       });
