@@ -39,8 +39,8 @@
           <template #judgeGroup>
             <div class="flex items-center gap-6">
                <el-radio-group v-model="form.compareJudgFlag">
-                <el-radio :value="1">比对判断最近一次历史结果</el-radio>
-                <el-radio :value="2">
+                <el-radio value="1">比对判断最近一次历史结果</el-radio>
+                <el-radio value="2">
                   比对判断
                   <el-input v-model="form.compareDay" placeholder="" class="w-[100px]" />
                   天以内上一次历史结果
@@ -102,7 +102,7 @@ const emptyForm = {
   compareValue: "",
   dellaPercent: "",
   historyCompareValue: "",
-  compareJudgFlag: 1,
+  compareJudgFlag: '1',
   compareDay: "",
   itemRules: ""
 };

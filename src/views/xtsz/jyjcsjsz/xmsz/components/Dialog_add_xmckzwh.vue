@@ -10,7 +10,7 @@
             clearable
             class="w-[240px]"
             :httpFn="jyzsz_getTableList"
-            :sendData="{}"
+            :sendData="{itemId: props.selectedId}"
             label="tname"
             value="id"
             listName="records"
@@ -28,7 +28,7 @@
             clearable
             class="w-[240px]"
             :httpFn="yqsz_getTableList"
-            :sendData="{status: 1}"
+            :sendData="{status: 1, itemId: props.selectedId}"
             label="tname"
             value="id"
             listName="records"
