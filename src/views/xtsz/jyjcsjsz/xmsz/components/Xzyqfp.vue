@@ -18,7 +18,11 @@
         :highlight-current-row="true"
         @handleSelectionChange="rows => (selGroups = rows || [])"
         @handleCurrentChange="onGroupRowClick"
-      />
+      >
+      <template #defaultFlag="{ row }">
+        <el-tag :type="row.defaultFlag == 1 ? 'success' : 'danger'">{{ row.defaultFlag == 1 ? "是" : "否" }}</el-tag>
+      </template>
+    </ShowTable>
     </div>
 
     <!-- 关联仪器 -->
@@ -72,7 +76,7 @@ const currentGroupId = ref(null) // 当前选中的小组ID
 
 const groupColumns = [
   { prop: 'groupName', label: '小组名称', minWidth: 160 },
-  { prop: 'defaultFlag', label: '是否缺省', width: 120 ,formatter: (row) => row.defaultFlag === 1 ? '是' : '否'},
+  { prop: 'defaultFlag', label: '是否缺省', width: 120 },
   { prop: 'defaultValue', label: '缺省值', width: 120 },
   { prop: 'updateTime', label: '分配时间', width: 120 },
 ]
@@ -108,7 +112,7 @@ const refreshDevices = (reset=false) => deviceTbl.value?.getList({}, reset)
 const cancelGroup = async () => {
   if (!selGroups.value.length) return
   try {
-    await ElMessageBox.confirm(`确定取消分配选中的 ${selGroups.value.length} 个小组？`, '二次确认', { type: 'warning' })
+    await ElMessageBox.confirm(`确定取消分配选中的 ${selGroups.value.length} 个小组？`, '提示！', { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' })
     const ids = selGroups.value.map(r => r.id)
     const res = await xmsz_fpxz_del({ ids })
     if (res?.code === 0 || res?.code === 200) {
@@ -126,7 +130,7 @@ const cancelGroup = async () => {
 const cancelDevice = async () => {
   if (!selDevices.value.length) return
   try {
-    await ElMessageBox.confirm(`确定取消分配选中的 ${selDevices.value.length} 台仪器？`, '二次确认', { type: 'warning' })
+    await ElMessageBox.confirm(`确定取消分配选中的 ${selDevices.value.length} 台仪器？`, '提示！', { type: 'warning', confirmButtonText: '确定', cancelButtonText: '取消' })
     const ids = selDevices.value.map(r => r.id)
     const res = await xmsz_fpyq_del({ ids })
     if (res?.code === 0 || res?.code === 200) {

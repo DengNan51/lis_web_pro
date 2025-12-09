@@ -6,7 +6,7 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="mr-auto flex gap-2 items-center">
             <el-input class="w-[260px]" v-model="query.keyword" placeholder="规则名称" clearable @change="refreshTable(true)" />
-            <searchSelectVal v-model="query.distributionGroupId" placeholder="请选择" clearable :httpFn="jyzsz_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
+            <searchSelectVal v-model="query.distributionGroupId" placeholder="请选择" clearable :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
             <el-button plain @click="resetQuery">重置</el-button>
           </div>
@@ -63,7 +63,7 @@
                   clearable
                   class="w-[240px]"
                   :httpFn="cyzwh_getTableList"
-                  :sendData="{status: 1}"
+                  :sendData="{ status: 1 }"
                   label="tname"
                   value="id"
                   listName="records"
@@ -80,7 +80,7 @@
                   clearable
                   class="w-[240px]"
                   :httpFn="jyzsz_getTableList"
-                  :sendData="{status: 1}"
+                  :sendData="{ status: 1 }"
                   label="tname"
                   value="id"
                   listName="records"
@@ -224,7 +224,7 @@ const resetQuery = () => {
 };
 
 const onRowClick = async (row) => {
-    formRef.value?.clearValidate?.();
+  formRef.value?.clearValidate?.();
   selectedRow.value = row;
   isAdding.value = false;
   // 转换接口数据到表单
@@ -232,7 +232,7 @@ const onRowClick = async (row) => {
 };
 
 const handleAdd = () => {
-    formRef.value?.clearValidate?.();
+  formRef.value?.clearValidate?.();
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
   Object.assign(form, emptyForm);
@@ -244,12 +244,10 @@ const handleSave = async () => {
   try {
     await formRef.value?.validate?.();
     const res = await yqsz_ffgz_save({ ...form });
-    if (res.code === 0) {
-      ElMessage.success("保存成功");
-      refreshTable();
-      isAdding.value = false;
-      selectedRow.value = null;
-    }
+    ElMessage.success("保存成功");
+    isAdding.value = false;
+    selectedRow.value = null;
+    refreshTable();
   } catch (e) {
     console.error("保存失败", e);
   }
