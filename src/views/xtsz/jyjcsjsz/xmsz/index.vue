@@ -121,7 +121,7 @@ const columns = [
   { prop: "unit", label: "单位", width: 100 },
   { prop: "formatName", label: "结果格式", width: 110 },
   { prop: "itemPrecision", label: "精确度", width: 100 },
-  { prop: "testMethodName", label: "检验方法", width: 100 },
+  { prop: "testMethodName", label: "检测方法", width: 100 },
   { prop: "calFlag", label: "计算项目", width: 100 },
   { prop: "tsort", label: "显示次序", width: 100 },
   { prop: "chargeFlag", label: "是否收费", width: 100 },
