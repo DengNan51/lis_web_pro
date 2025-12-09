@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-25 09:10:08
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-08 17:11:49
+ * @LastEditTime: 2025-12-09 12:19:35
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\jyzsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -109,7 +109,7 @@ const formConfig = computed(() => [
   { type: "switch", label: "外送组", span: 12, prop: "deliveryFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "select", label: "专业功能界面", span: 12, prop: "graphicType", options: fixedDicts.value.TestGroupSpecialtyUIEnum, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
   { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "slot", label: "外送单位", span: 12, prop: "deliveryUnit", attrs: { placeholder: "请选择" }, rules: [{ required: form.status === 1, message: "请选择", trigger: "blur" }] },
+  { type: "slot", label: "外送单位", span: 12, prop: "deliveryUnit", attrs: { placeholder: "请选择" }, rules: [{ required: form.deliveryFlag === 1, message: "请选择", trigger: "blur" }] },
   { type: "input", label: "小组描述", span: 12, prop: "remark" },
   { type: "input", label: "负责人", span: 12, prop: "principal" }
 ]);
