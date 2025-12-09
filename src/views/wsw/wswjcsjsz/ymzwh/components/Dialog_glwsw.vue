@@ -101,7 +101,8 @@ const rightApi = async (params) => {
   const res = await wswwh_getTableList({
     pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 10,
-    keyword: rightKeyword.value
+    keyword: rightKeyword.value,
+    notDrugSensitiveGroup: props.selectedId
     // 不传 drugSensitiveGroup，获取全部微生物
   });
   return res;
