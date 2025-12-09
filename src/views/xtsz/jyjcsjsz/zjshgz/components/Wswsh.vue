@@ -53,13 +53,13 @@ const emits = defineEmits(["save"]);
 
 const formRef = ref();
 const form = reactive({
-  id: null,
+  id: "",
   micrPositive: 0,
   micrAntibioticDrugFlag: 0,
   micrAntibioticPositiveFlag: 0,
   micrAntibioticDifFlag: 0,
   micrWarnFlag: 0,
-  micrWarnLevel: null
+  micrWarnLevel: ""
 });
 
 const formConfig = computed(() => [{ type: "slot", label: "", labelWidth: "10px", span: 24, prop: "groupFlags" }]);

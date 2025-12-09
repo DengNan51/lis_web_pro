@@ -28,7 +28,7 @@
             clearable
             class="w-[240px]"
             :httpFn="yqsz_getTableList"
-            :sendData="{}"
+            :sendData="{status: 1}"
             label="tname"
             value="id"
             listName="records"

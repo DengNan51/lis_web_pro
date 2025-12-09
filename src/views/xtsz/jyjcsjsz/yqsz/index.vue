@@ -6,7 +6,7 @@
           <div class="mr-auto flex items-center gap-2 whitespace-nowrap">
             <el-input v-model="searchData.keyword" class="w-[240px]" placeholder="项目名称/代码/英文名称" clearable @change="reloadLeft" />
             <span class="text-[rgba(0,0,0,.6)] text-[14px]">专业</span>
-            <searchSelectVal v-model="searchData.spcialtyId" placeholder="请选择" clearable :httpFn="zylxwh_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
+            <searchSelectVal v-model="searchData.spcialtyId" placeholder="请选择" clearable :httpFn="zylxwh_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
             <span class="text-[rgba(0,0,0,.6)] text-[14px]">项目</span>
             <el-select v-model="searchData.itemType" class="w-[140px]" placeholder="请选择" clearable @change="reloadLeft">
               <el-option v-for="g in fixedDicts.ItemQueryTypeEnum" :key="g.value" :label="g.name" :value="g.value" />

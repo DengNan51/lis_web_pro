@@ -11,13 +11,13 @@
     <!-- 顶部筛选 + 新增 -->
     <div class="flex items-center gap-2 mb-2 whitespace-nowrap">
       <span class="text-[rgba(0,0,0,.6)] text-[14px]">小组</span>
-      <searchSelectVal v-model="query.groupId" placeholder="请选择" clearable :httpFn="jyzsz_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px;" />
+      <searchSelectVal v-model="query.groupId" placeholder="请选择" clearable :httpFn="jyzsz_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px;" />
       <span class="text-[rgba(0,0,0,.6)] text-[14px]">样本类型</span>
       <el-select v-model="query.sampleType" placeholder="全部样本类型" class="!w-[160px]" clearable @change="refresh(true)">
         <el-option v-for="(s,index) in dicts.sample_type" :key="index" :label="s.name" :value="s.id" />
       </el-select>
       <span class="text-[rgba(0,0,0,.6)] text-[14px]">仪器</span>
-      <searchSelectVal v-model="query.instrumentId" placeholder="请选择" clearable :httpFn="yqsz_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px;" />
+      <searchSelectVal v-model="query.instrumentId" placeholder="请选择" clearable :httpFn="yqsz_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px;" />
       <!-- 查询 -->
       <el-button type="primary" @click="refresh(true)">查询</el-button>
       <!-- 重置 -->
@@ -34,7 +34,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted,watch } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_add_xmckzwh from "./Dialog_add_xmckzwh.vue";
 import { xmsz_xmckzwh_getTableList, yqsz_getTableList, jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
@@ -93,6 +93,11 @@ const resetQuery = () => {
   refresh(true);
 };
 
+watch(() => props.selectedId, (v) => {
+  if (v) {
+    refresh(true)
+  }
+})
 onMounted(async () => {
   refresh(true);
 });

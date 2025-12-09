@@ -51,7 +51,7 @@
             clearable
             class="w-[240px]"
             :httpFn="wswwh_getTableList"
-            :sendData="{}"
+            :sendData="{status: 1}"
             label="tname"
             value="id"
             listName="records"

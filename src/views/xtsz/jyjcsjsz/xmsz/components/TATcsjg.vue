@@ -14,7 +14,7 @@
               clearable
               class="w-[240px]"
               :httpFn="xmsz_tatcsjg_config_getTableList"
-              :sendData="{ itemId: props.selectedId }"
+              :sendData="{ itemId: props.selectedId,status: 1 }"
               label="configName"
               value="configId"
               listName="records"

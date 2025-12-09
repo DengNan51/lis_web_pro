@@ -13,7 +13,7 @@
               clearable
               class="w-[240px]"
               :httpFn="wswjygc_getTableList"
-              :sendData="{}"
+              :sendData="{status: 1}"
               label="tname"
               value="id"
               listName="records"
@@ -52,7 +52,7 @@ const emptyForm = {
   code: "",
   process: "",
   tname: "",
-  prevProcessId: null,
+  prevProcessId: "",
   prevProcessName: "",
   level: "",
   tsort: "",

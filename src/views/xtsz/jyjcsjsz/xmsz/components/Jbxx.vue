@@ -22,7 +22,7 @@
               clearable
               class="w-[240px]"
               :httpFn="zylxwh_getTableList"
-              :sendData="{}"
+              :sendData="{status: 1}"
               label="tname"
               value="id"
               listName="records"
@@ -35,12 +35,12 @@
           <template #calFlag="{ formData }">
             <div class="flex items-start gap-2">
               <el-radio-group v-model="form.calFlag" class="w-[150px]">
-                <el-radio :label="1">是</el-radio>
-                <el-radio :label="0">否</el-radio>
+                <el-radio :value="1">是</el-radio>
+                <el-radio :value="0">否</el-radio>
               </el-radio-group>
               <el-input v-model="form.realCalMath" type="textarea" :autosize="{ minRows: 1, maxRows: 4 }" class="w-[18vw]" placeholder="根据公式或字段计算结果" clearable disabled></el-input>
               <el-button type="primary" :icon="Edit" @click="openDialog_jsgs"></el-button>
-              <el-checkbox v-model="form.realCalFlag" :true-label="1" :false-label="0" label="实时计算" />
+              <el-checkbox v-model="form.realCalFlag" :true-value="1" :false-value="0" label="实时计算" />
             </div>
           </template>
         </CustomForm>
@@ -86,24 +86,24 @@ const emptyForm = {
   enName: "",
   quickCode: "",
   unit: "",
-  resultFormat: null,
-  itemPrecision: null,
-  testMethod: null,
-  tsort: null,
+  resultFormat: "",
+  itemPrecision: "",
+  testMethod: "",
+  tsort: "",
   specialtyId: "",
-  price: null,
+  price: "",
   significance: "",
-  typeFlag: null,
-  chargeFlag: null,
-  reportFlag: null,
-  orderFlag: null,
-  emptyFlag: null,
-  sampleUniqueFlag: null,
-  calFlag: null,
+  typeFlag: "",
+  chargeFlag: "",
+  reportFlag: "",
+  orderFlag: "",
+  emptyFlag: "",
+  sampleUniqueFlag: "",
+  calFlag: "",
   realCalFlag: 0,
-  romanMathType: null,
+  romanMathType: "",
   realCalMath: "",
-  status: null
+  status: ""
 };
 const form = reactive({ ...emptyForm });
 
