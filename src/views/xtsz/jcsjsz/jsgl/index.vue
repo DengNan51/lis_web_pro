@@ -33,10 +33,10 @@
         <el-tab-pane label="基本信息" name="jbxx" :lazy="true" class="h-[100%]">
           <JBXX v-if="activeName === 'jbxx'" :params="jcxxParams" @refreshRoleList="refreshRoleListChange" />
         </el-tab-pane>
-        <el-tab-pane label="菜单权限" name="cdqx" :lazy="true" class="h-[100%]">
-          <CDQX ref="cdqxRef" v-if="activeName === 'cdqx'" :params="cdqxParams" @refreshRoleList="refreshRoleListChange" />
+        <el-tab-pane label="菜单权限" name="cdqx" :lazy="true" class="h-[100%]" :disabled="!state.currentRow?.id">
+          <CDQX ref="cdqxRef" v-if="activeName === 'cdqx'" :params="cdqxParams" @refreshRoleList="refreshRoleListChange('cdqx')" />
         </el-tab-pane>
-        <el-tab-pane label="绑定用户" name="bdyh" :lazy="true" class="h-[100%]">
+        <el-tab-pane label="绑定用户" name="bdyh" :lazy="true" class="h-[100%]" :disabled="!state.currentRow?.id">
           <BDYH v-if="activeName === 'bdyh'" :params="bdyhParams" />
         </el-tab-pane>
       </el-tabs>
@@ -97,14 +97,16 @@ const state = reactive({
 
 const cdqxRef = ref(null)
 //子组件通知刷新父组件
-const refreshRoleListChange = async () => {
+const refreshRoleListChange = async (val) => {
   console.log("currentRoleId.value", currentRoleId.value);
   await getRoleList();
   nextTick(() => {
     // 回显选中数据
     let row = state.leftTableData.find((item) => item.id === currentRoleId.value);
     tableRef.value.setCurrentRow(row);
-    cdqxRef.value.setTreeCheckedKeys();
+    if (val == 'cdqx') {
+    cdqxRef?.value.setTreeCheckedKeys();
+    }
   });
 };
 

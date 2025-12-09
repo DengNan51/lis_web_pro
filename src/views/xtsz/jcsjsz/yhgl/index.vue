@@ -54,8 +54,8 @@
         <el-tab-pane label="基本信息" name="jbxx" :lazy="true" class="h-[100%]">
           <JBXX v-if="activeName === 'jbxx'" :params="jbxxParams" @refreshRoleList="refreshRoleListChange" :regionTreeData="regionTreeData" />
         </el-tab-pane>
-        <el-tab-pane label="菜单权限" name="cdqx" :lazy="true" class="h-[100%]">
-          <CDQX ref="cdqxRef" v-if="activeName === 'cdqx'" :params="cdqxParams" @refreshRoleList="refreshRoleListChange" />
+        <el-tab-pane label="菜单权限" name="cdqx" :lazy="true" class="h-[100%]" :disabled="!state.currentRow?.id">
+          <CDQX ref="cdqxRef" v-if="activeName === 'cdqx'" :params="cdqxParams" @refreshRoleList="refreshRoleListChange('cdqx')"/>
         </el-tab-pane>
       </el-tabs>
       <div v-else class="h-[100%] flex items-center justify-center">
@@ -122,7 +122,7 @@ const state = reactive({
 });
 
 const cdqxRef = ref(null)
-const refreshRoleListChange = async () => {
+const refreshRoleListChange = async (val) => {
   console.log("currentUserId.value", currentUserId.value);
   await getUserList();
   // state.currentRow = null
@@ -130,7 +130,9 @@ const refreshRoleListChange = async () => {
     // 回显选中数据
     let row = state.leftTableData.find((item) => item.id === currentUserId.value);
     tableRef.value.setCurrentRow(row);
-    cdqxRef.value.setTreeCheckedKeys();
+    if (val == 'cdqx') {
+    cdqxRef.value.setTreeCheckedKeys(); 
+    }
   });
 };
 // 菜单权限参数
