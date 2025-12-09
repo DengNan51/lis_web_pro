@@ -1,163 +1,61 @@
 <!--
- * @Author: @tangby 447765893@qq.com
- * @Date: 2024-07-17 17:43:10
- * @LastEditors: @tangby 447765893@qq.com
- * @LastEditTime: 2025-03-15 13:46:57
- * @FilePath: \medicalsystem\src\components\hisButton\index.vue
- * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+ * @Author: yxw 1145917248@qq.com
+ * @Date: 2025-11-14 10:21:29
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2025-12-09 10:49:21
+ * @FilePath: \lis_web\src\components\ZYButton\index.vue
+ * @Description: 支持节流和防抖的按钮组件，防止重复点击
 -->
 <template>
-  <div class="his_button">
-    <el-button
-      :class="[
-        props.plain ? 'plainClass' : '',
-        props.plain ? 'custom-hover' : '',
-      ]"
-      v-bind="$attrs"
-      :loading="props.loading"
-      :plain="props.plain"
-      :style="props.plain ? getButtonStyle(props.color) : ''"
-      :type="props.type"
-      :icon="props.icon"
-      :disabled="props.disabled"
-      :size="props.size"
-      @click="debounceClick"
-      :color="props.color"
-    >
-      {{ props.text }}
-      <template v-if="props.svg" #icon>
-        <img :src="getIconSrc(props.svg)" alt="" />
-      </template>
-      <slot />
-    </el-button>
-  </div>
+  <el-button v-bind="$attrs" :size="size" @click="handleClick">
+    {{ text }}
+    <slot />
+  </el-button>
 </template>
 
 <script setup>
-import { reactive, ref, toRefs, useSlots } from "vue";
-import { debounce, throttle } from "lodash";
-// 导入你所有可能用到的 SVG 图标
+import { computed } from "vue";
+import { throttle, debounce } from "lodash";
 
 const props = defineProps({
-  plain: {
-    type: Boolean,
-    default: true,
-  },
-  color: {
-    type: String,
-    default: "",
-  },
-  icon: {
-    type: [String,Object],
-    default: "",
-  },
-  type: {
-    type: String,
-    default: "",
-  },
   text: {
     type: String,
-    default: "",
+    default: ""
   },
-  svg: {
+  mode: {
     type: String,
-    default: "",
+    default: "throttle", // 备注：'throttle'是节流，'debounce'是防抖
+    validator: (value) => ["throttle", "debounce"].includes(value)
   },
-  throttleTime: {
+  wait: {
     type: Number,
-    default: 2e3,
-  },
-  loading: {
-    type: Boolean,
-    default: false,
-  },
-  disabled: {
-    type: Boolean,
-    default: false,
+    default: 2000
   },
   size: {
     type: String,
-    default:
-      window.screen.width < 1920 || window.screen.height < 1080
-        ? "small"
-        : "default",
-  },
-  borderColorFilter: {
-    // 边框颜色的滤镜 默认0.5
-    type: Number,
-    default: 0.5,
-  },
+    default: window.screen.width < 1920 || window.screen.height < 1080 ? "small" : "default"
+  }
 });
+
 const emits = defineEmits(["click"]);
-const click = () => {
-  emits("click");
-};
 
-const debounceClick = throttle(click, props.throttleTime);
-
-const hexToRgba = (hex, opacity = 0.3) => {
-  // 去掉#号
-  hex = hex.replace("#", "");
-  // 处理3位和6位的十六进制颜色
-  if (hex.length === 3) {
-    hex = hex
-      .split("")
-      .map((hexChar) => hexChar + hexChar)
-      .join("");
-  }
-  // 将十六进制颜色转换为RGB
-  const bigint = parseInt(hex, 16);
-  const r = (bigint >> 16) & 255;
-  const g = (bigint >> 8) & 255;
-  const b = bigint & 255;
-  // 返回rgba颜色值
-  return `rgba(${r}, ${g}, ${b}, ${opacity})`;
-};
-
-const getButtonStyle = (color) => {
-  if (props.disabled) {
-    // return {
-    //   "--hover-color": color,
-    //   "--hover-bg-color": hexToRgba(color, 0.1),
-    //   "--hover-border-color": hexToRgba(color, 0.5),
-    //   filter: "grayscale(100%)" // 添加灰度滤镜
-    // };
-    return {
-      "--hover-color": "#CCCCCC", // 禁用时的字体颜色（灰色）
-      "--hover-bg-color": "#FFFFFF", // 禁用时的背景颜色（浅灰）
-      "--hover-border-color": "#CCCCCC", // 禁用时的边框颜色（灰色）
-    };
+// 根据模式动态选择节流或防抖
+const handleClick = computed(() => {
+  const clickHandler = () => emits("click");
+  
+  if (props.mode === "debounce") {
+    // 防抖：停止操作后延迟执行
+    return debounce(clickHandler, props.wait);
   } else {
-    return {
-      "--hover-color": color,
-      "--hover-bg-color": hexToRgba(color, 0.1),
-      "--hover-border-color": hexToRgba(color, props.borderColorFilter),
-    };
+    // 节流：固定时间间隔内只执行一次（默认）
+    return throttle(clickHandler, props.wait, { 
+      leading: true, 
+      trailing: false 
+    });
   }
-};
-
-const getIconSrc = (slot) => {
-  switch (slot) {
-    case "export":
-      return '';
-    default:
-      return "";
-  }
-};
+}).value;
 </script>
 
 <style lang="scss" scoped>
-.his_button {
-  font-size: 0px;
-  .plainClass {
-    background-color: #ffffff !important;
-    color: var(--hover-color) !important;
-    border: 1.5px solid var(--hover-border-color) !important;
-  }
-  .custom-hover:hover {
-    color: var(--hover-color) !important;
-    background-color: var(--hover-bg-color) !important;
-    border: 1.5px solid var(--hover-border-color) !important;
-  }
-}
+/* 样式通过 $attrs 传递给 el-button */
 </style>

@@ -11,7 +11,7 @@
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
-            <el-input class="w-[260px]" v-model="query.keyword" placeholder="专业类型名称/简称/英文" clearable @change="refreshTable(true)" />
+            <el-input class="w-[260px]" v-model="query.keyword" placeholder="专业类型名称/简称/简码" clearable @change="refreshTable(true)" />
           </div>
         </div>
         <div class="flex-1 min-h-0">
@@ -28,7 +28,7 @@
         <div class="flex items-center px-1 pb-3">
           <div class="flex-1 text-[#333] text-[14px] font-semibold">专业类型详情</div>
           <div class="flex gap-2">
-            <el-button type="primary" @click="handleSave" :disabled="!(isAdding || (selectedRow && selectedRow.id))">保存</el-button>
+            <zy-button type="primary" @click="handleSave" :loading="saveLoading" :disabled="!(isAdding || (selectedRow && selectedRow.id))">保存</zy-button>
           </div>
         </div>
         <template v-if="isAdding || (selectedRow && selectedRow.id)">
@@ -60,6 +60,7 @@ const query = reactive({ keyword: "" });
 const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
+const saveLoading = ref(false);
 
 // 表单
 const formRef = ref();
@@ -112,14 +113,20 @@ const handleResetForm = () => {
 };
 
 const handleSave = async () => {
+  if (saveLoading.value) return;
   try {
+    saveLoading.value = true;
     await formRef.value?.validate?.();
     const res = await zylxwh_save({ ...form });
     ElMessage.success("保存成功");
     selectedRow.value = null;
     isAdding.value = false;
     refreshTable();
-  } catch (e) {}
+  } catch (e) {
+    console.error(e);
+  } finally {
+    saveLoading.value = false;
+  }
 };
 
 const handleDeleteCurrent = async () => {
