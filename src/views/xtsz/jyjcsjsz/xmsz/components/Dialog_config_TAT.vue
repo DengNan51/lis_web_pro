@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-01 18:00:12
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-09 16:55:06
+ * @LastEditTime: 2025-12-09 18:39:14
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Dialog_config_TAT.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -56,7 +56,7 @@ const form = ref({
   tname: null,
   startType: null,
   endType: null,
-  staus: 0
+  status: 0
 });
 const formConfig = computed(() => [
   { 
@@ -85,7 +85,7 @@ const formConfig = computed(() => [
     rules: [{ required: true, message: "请选择结束节点", trigger: "blur" }],
     attrs: { valueKey: "value", labelKey: "name", placeholder: "请选择结束节点" } 
   },
-  { type: "switch", label: "是否启用", span: 24, prop: "staus", attrs: { activeValue: 1, inactiveValue: 0 } }
+  { type: "switch", label: "是否启用", span: 24, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } }
 ]);
 const open = async () => {
   visible.value = true;
@@ -95,7 +95,7 @@ const open = async () => {
     tname: null,
     startType: null,
     endType: "",
-    staus: 0
+    status: 0
   };
   // 等待 DOM 更新后再调用 getList
   await nextTick();
@@ -130,7 +130,7 @@ const onRowClick = async (row) => {
       tname: row.tname,
       startType: row.startType,
       endType: row.endType,
-      staus: row.status
+      status: row.status
     };
     // 等待表单数据更新后清除验证
     await nextTick();
@@ -146,7 +146,7 @@ const resetForm = async () => {
     tname: null,
     startType: null,
     endType: null,
-    staus: 0
+    status: 0
   };
   // 等待表单数据更新后清除验证
   await nextTick();
