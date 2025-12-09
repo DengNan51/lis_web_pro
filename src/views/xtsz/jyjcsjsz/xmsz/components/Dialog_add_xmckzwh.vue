@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" width="1100px" :close-on-click-modal="false" :destroy-on-close="true" title="新增/编辑项目参考值">
+  <el-dialog v-model="visible" width="1150px" :close-on-click-modal="false" :destroy-on-close="true" title="新增/编辑项目参考值">
     <div class="max-h-[70vh] pr-1">
       <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
         <!-- 检验小组 -->
@@ -53,7 +53,7 @@
         <template #refRange>
           <div class="flex items-center gap-2">
             <div style="width: 35px" class="inputBg1">L</div>
-            <el-select v-model="form.refLowOperator" style="width: 50px" placeholder="">
+            <el-select v-model="form.refLowOperator" style="width: 60px" placeholder="">
               <el-option label=">" value=">" />
               <el-option label="<" value="<" />
               <el-option label="≤" value="≤" />
@@ -61,7 +61,7 @@
             </el-select>
             <el-input type="number" v-model="form.refLow" placeholder="" style="width: 60px" />
             <el-input type="number" v-model="form.refHigh" placeholder="" style="width: 60px" />
-            <el-select v-model="form.refHighOperator" style="width: 50px" placeholder="">
+            <el-select v-model="form.refHighOperator" style="width: 60px" placeholder="">
               <el-option label=">" value=">" />
               <el-option label="<" value="<" />
               <el-option label="≤" value="≤" />
@@ -74,7 +74,7 @@
         <template #criticalRange>
           <div class="flex items-center gap-2">
             <div style="width: 35px" class="inputBg1">LL</div>
-            <el-select v-model="form.criticalLowOperator" style="width: 50px" placeholder="">
+            <el-select v-model="form.criticalLowOperator" style="width: 60px" placeholder="">
               <el-option label="<" value="<" />
               <el-option label="≤" value="≤" />
               <el-option label=">" value=">" />
@@ -82,7 +82,7 @@
             </el-select>
             <el-input type="number" v-model="form.criticalLow" placeholder="" style="width: 60px" />
             <el-input type="number" v-model="form.criticalHigh" placeholder="" style="width: 60px" />
-            <el-select v-model="form.criticalHighOperator" style="width: 50px" placeholder="">
+            <el-select v-model="form.criticalHighOperator" style="width: 60px" placeholder="">
               <el-option label=">" value=">" />
               <el-option label="<" value="<" />
               <el-option label="≤" value="≤" />
@@ -93,7 +93,7 @@
         </template>
         <!-- 定性参考值 -->
         <template #refQualitative>
-          <el-select v-model="form.refQualitative" :multiple="false" filterable allow-create default-first-option :reserve-keyword="false" placeholder="Choose tags for your article" >
+          <el-select v-model="form.refQualitative" :multiple="false" filterable allow-create default-first-option :reserve-keyword="false" placeholder="请选择或输入" >
             <el-option v-for="(item,index) in qualitativeOptions" :key="index" :label="item" :value="item" />
           </el-select>
         </template>
