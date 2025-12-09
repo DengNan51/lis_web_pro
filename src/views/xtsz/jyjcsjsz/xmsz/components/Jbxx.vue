@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-18 15:10:58
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-08 14:22:19
+ * @LastEditTime: 2025-12-09 14:42:24
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -22,7 +22,7 @@
               clearable
               class="w-[240px]"
               :httpFn="zylxwh_getTableList"
-              :sendData="{}"
+              :sendData="{ status: 1 }"
               label="tname"
               value="id"
               listName="records"
@@ -35,12 +35,12 @@
           <template #calFlag="{ formData }">
             <div class="flex items-start gap-2">
               <el-radio-group v-model="form.calFlag" class="w-[150px]">
-                <el-radio :label="1">是</el-radio>
-                <el-radio :label="0">否</el-radio>
+                <el-radio :value="1">是</el-radio>
+                <el-radio :value="0">否</el-radio>
               </el-radio-group>
               <el-input v-model="form.realCalMath" type="textarea" :autosize="{ minRows: 1, maxRows: 4 }" class="w-[18vw]" placeholder="根据公式或字段计算结果" clearable disabled></el-input>
               <el-button type="primary" :icon="Edit" @click="openDialog_jsgs"></el-button>
-              <el-checkbox v-model="form.realCalFlag" :true-label="1" :false-label="0" label="实时计算" />
+              <el-checkbox v-model="form.realCalFlag" :true-value="1" :false-value="0" label="实时计算" />
             </div>
           </template>
         </CustomForm>
@@ -86,24 +86,24 @@ const emptyForm = {
   enName: "",
   quickCode: "",
   unit: "",
-  resultFormat: null,
-  itemPrecision: null,
-  testMethod: null,
-  tsort: null,
+  resultFormat: "",
+  itemPrecision: "",
+  testMethod: "",
+  tsort: "",
   specialtyId: "",
-  price: null,
+  price: "",
   significance: "",
-  typeFlag: null,
-  chargeFlag: null,
-  reportFlag: null,
-  orderFlag: null,
-  emptyFlag: null,
-  sampleUniqueFlag: null,
-  calFlag: null,
+  typeFlag: 1,
+  chargeFlag: 0,
+  reportFlag: 1,
+  orderFlag: 0,
+  emptyFlag: 0,
+  sampleUniqueFlag: 1,
+  calFlag: 0,
   realCalFlag: 0,
-  romanMathType: null,
+  romanMathType: "",
   realCalMath: "",
-  status: null
+  status: 1,
 };
 const form = reactive({ ...emptyForm });
 
@@ -182,7 +182,7 @@ const formConfig = computed(() => [
     ]
   },
   { type: "slot", label: "是否计算项目", span: 24, prop: "calFlag" },
-  { type: "switch", label: "是否启用", span: 4, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
+  { type: "switch", label: "是否启用", span: 4, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } }
 ]);
 
 // watch(() => form.calFlag, (v) => { if (!v) form.realCalMath = "" })
@@ -208,7 +208,7 @@ const openDialog_jsgs = () => {
   console.log("123", form.realCalMath);
   dialog_jsgs_jbxx.value.open(form.realCalMath);
 };
-defineExpose({ reset ,formRef});
+defineExpose({ reset, formRef });
 </script>
 
 <style scoped></style>

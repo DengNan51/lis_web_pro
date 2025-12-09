@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-18 09:23:40
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-01 17:16:43
+ * @LastEditTime: 2025-12-09 13:48:46
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\jyzsz\components\Xzxm.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -38,7 +38,7 @@
 </template>
 
 <script setup>
-import { ref,onMounted } from 'vue'
+import { ref,onMounted,watch } from 'vue'
 import ShowTable from '@/components/showTable/index.vue'
 import Dialog_glxm from './Dialog_glxm.vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
@@ -104,6 +104,12 @@ const deleteSelected = async() => {
 const oppenDialog_glxm = () => {
   dialogRef.value.open()
 }
+
+watch(() => props.selectedId, (v) => {
+  if (v) {
+    reset()
+  }
+}) 
 onMounted(() => {
   reset()
 })

@@ -29,12 +29,12 @@ const emit = defineEmits(["save"]);
 
 const formRef = ref();
 const emptyForm = {
-  id: null,
+  id: "",
   tname: "",
   code: "",
   nameShort: "",
   quickCode: "",
-  tsort: null,
+  tsort: "",
   remark: "",
   status: 1
 };

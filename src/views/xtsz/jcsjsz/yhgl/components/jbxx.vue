@@ -37,7 +37,7 @@
             clearable
             class="w-full"
             :httpFn="getRolePage"
-            :sendData="{}"
+            :sendData="{status: 1}"
             label="roleName"
             value="id"
             listName="records"
@@ -57,7 +57,7 @@
             clearable
             class="w-full"
             :httpFn="jyzsz_getTableList"
-            :sendData="{}"
+            :sendData="{status: 1}"
             label="tname"
             value="id"
             listName="records"
@@ -112,7 +112,7 @@ const formData = reactive({
   idNumber: "",
   gender: "",
   birthDate: "",
-  age: null,
+  age: "",
   nation: "",
   major: "",
   education: "",

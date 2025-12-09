@@ -8,7 +8,7 @@
             <el-input class="w-[180px]" v-model="query.keyword" placeholder="项目名称/代码/英文名" clearable @change="refreshTable(true)" />
             <!-- 筛选：专业、全部(占位) -->
             <span class="whitespace-nowrap text-[rgba(0,0,0,.6)] text-[14px]">专业</span>
-            <searchSelectVal v-model="query.specialtyId" placeholder="请选择" clearable class="!w-[180px]" :httpFn="zylxwh_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 180px" />
+            <searchSelectVal v-model="query.specialtyId" placeholder="请选择" clearable class="!w-[180px]" :httpFn="zylxwh_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 180px" />
             <span class="whitespace-nowrap text-[rgba(0,0,0,.6)] text-[14px]">项目</span>
             <el-select v-model="query.itemType" placeholder="请选择" class="w-[180px]" clearable @change="refreshTable(true)">
               <el-option v-for="(item, index) in fixedDicts.ItemQueryTypeEnum" :key="index" :label="item.name" :value="item.value" />
@@ -121,7 +121,7 @@ const columns = [
   { prop: "unit", label: "单位", width: 100 },
   { prop: "formatName", label: "结果格式", width: 110 },
   { prop: "itemPrecision", label: "精确度", width: 100 },
-  { prop: "testMethodName", label: "检验方法", width: 100 },
+  { prop: "testMethodName", label: "检测方法", width: 100 },
   { prop: "calFlag", label: "计算项目", width: 100 },
   { prop: "tsort", label: "显示次序", width: 100 },
   { prop: "chargeFlag", label: "是否收费", width: 100 },

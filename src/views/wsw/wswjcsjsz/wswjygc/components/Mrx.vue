@@ -10,13 +10,13 @@
     <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
       <ShowTable ref="mainRef" class="h-full" :columns="mainColumns" :get-list-api="getMainList" :pagination-is-show="false">
         <template #showName="{ row }"><el-input v-model="row.showName" /></template>
-        <template #useFlag="{ row }"><el-checkbox v-model="row.useFlag" :true-label="1" :false-label="0" /></template>
-        <template #reportFlag="{ row }"><el-checkbox v-model="row.reportFlag" :true-label="1" :false-label="0" /></template>
+        <template #useFlag="{ row }"><el-checkbox v-model="row.useFlag" :true-value="1" :false-value="0" /></template>
+        <template #reportFlag="{ row }"><el-checkbox v-model="row.reportFlag" :true-value="1" :false-value="0" /></template>
         <template #tsort="{ row }"><el-input v-model="row.tsort" /></template>
-        <template #commonFlag="{ row }"><el-checkbox v-model="row.commonFlag" :true-label="1" :false-label="0" /></template>
+        <template #commonFlag="{ row }"><el-checkbox v-model="row.commonFlag" :true-value="1" :false-value="0" /></template>
         <template #defaultValue="{ row }"><el-input v-model="row.defaultValue" /></template>
-        <template #overResultFlag="{ row }"><el-checkbox v-model="row.overResultFlag" :true-label="1" :false-label="0" /></template>
-        <template #emptyFlag="{ row }"><el-checkbox v-model="row.emptyFlag" :true-label="1" :false-label="0" /></template>
+        <template #overResultFlag="{ row }"><el-checkbox v-model="row.overResultFlag" :true-value="1" :false-value="0" /></template>
+        <template #emptyFlag="{ row }"><el-checkbox v-model="row.emptyFlag" :true-value="1" :false-value="0" /></template>
       </ShowTable>
     </div>
   </div>

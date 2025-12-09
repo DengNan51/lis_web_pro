@@ -13,7 +13,7 @@
           <!-- <el-select :empty-values="[null, undefined]" :value-on-clear="null" v-model="microbeType" class="w-[160px]" placeholder="请选择">
             <el-option v-for="s in fixedDicts.microbeTypeOptions" :key="s.id" :label="s.name" :value="s.id" />
           </el-select> -->
-          <searchSelectVal v-model="microbeType" placeholder="请选择" clearable class="w-[240px]" :httpFn="wswwh_getTableList" :sendData="{}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
+          <searchSelectVal v-model="microbeType" placeholder="请选择" clearable class="w-[240px]" :httpFn="wswwh_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
           <span>样本类型:</span>
           <el-select :empty-values="[null, undefined]" :value-on-clear="null" v-model="sampleType" class="w-[160px]" placeholder="请选择">
             <el-option v-for="s in dicts.sample_type" :key="s.value" :label="s.name" :value="s.value" />

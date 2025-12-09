@@ -28,7 +28,7 @@
                 clearable
                 class="w-[240px]"
                 :httpFn="jyzsz_getTableList"
-                :sendData="{}"
+                :sendData="{status: 1}"
                 label="tname"
                 value="id"
                 listName="records"
@@ -46,7 +46,7 @@
                 clearable
                 class="w-[240px]"
                 :httpFn="yqsz_getTableList"
-                :sendData="{ type: 'instrument' }"
+                :sendData="{ type: 'instrument',status: 1 }"
                 label="tname"
                 value="id"
                 listName="records"
@@ -98,22 +98,22 @@ const emits = defineEmits(["save"]);
 
 const formRef = ref();
 const emptyForm = {
-  id: null,
-  sampleGroup: null,
+  id: "",
+  sampleGroup: "",
   sampleGroupName: "",
   tname: "",
   ruleGroup: "",
-  warnLevel: null,
-  relation: null,
+  warnLevel: "",
+  relation: "",
   tipFlag: 0,
-  instrumentId: null,
+  instrumentId: "",
   instrumentName: "",
-  deptId: null,
-  sampleType: null,
-  sex: null,
-  ageLow: null,
-  ageUnit: null,
-  ageHigh: null,
+  deptId: "",
+  sampleType: "",
+  sex: "",
+  ageLow: "",
+  ageUnit: "",
+  ageHigh: "",
   diagnos: "",
   status: 0,
   resultRule: ""
