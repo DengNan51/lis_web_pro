@@ -275,7 +275,7 @@ const handleDelete = () => {
 // 处理行点击事件
 const handleRowClick = (row) => {
   console.log(row);
-  
+  state.currentRow = []
   currentUserId.value = row.id; // 更新当前选中的roleId
   state.currentRow = row; // 保存当前行数据
 };
@@ -291,8 +291,11 @@ const getUserList = async () => {
   await getUserPage(params)
     .then((res) => {
       res.data.records.forEach((item) => {
-        item.deptId = item.deptId + "";
-        item.gender = item.gender + "";
+        item.deptId = item.deptId?.toString();
+        // gender可能是0，需要用!= null判断而不是直接用if(item.gender)
+        if (item.gender != null) {
+          item.gender = item.gender.toString();
+        }
       });
       const processedData = res.data.records.map((item) =>({
         ...item,
