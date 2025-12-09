@@ -1,7 +1,7 @@
 <template>
   <div class="flex flex-col flex-1 h-[100%]">
     <div class="flex flex-row justify-between items-center mb-3">
-      <div class="text-sm font-semibold leading-[22px]">超级管理员】绑定用户</div>
+      <div class="text-sm font-semibold leading-[22px]">【超级管理员】绑定用户</div>
       <div class="flex">
         <el-input class="w-[200px] mr-3" placeholder="请输入用户姓名/工号" suffix-icon="Search" v-model="keyword" clearable  @change="getAssignedUserList(props.params)"/>
       </div>
@@ -64,8 +64,8 @@
           border 
           @selection-change="handleUnassignedSelectionChange"
         >
-          <el-table-column type="selection" align="center" width="40" />
-          <el-table-column type="index" align="center" width="40" label="序号" />
+          <el-table-column type="selection" width="40" />
+          <el-table-column type="index" width="40" label="序号" />
           <el-table-column prop="username" show-overflow-tooltip label="工号" />
           <el-table-column prop="name" show-overflow-tooltip label="姓名" />
           <el-table-column prop="genderName" show-overflow-tooltip label="性别" />

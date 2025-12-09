@@ -194,6 +194,51 @@ const handleAddressChange = (value) => {
   }
 };
 
+// 验证身份证号码格式（18位）
+const isValidIdCard = (idNumber) => {
+  if (!idNumber || idNumber.length !== 18) return false;
+  const reg = /^[1-9]\d{5}(19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[\dXx]$/;
+  return reg.test(idNumber);
+};
+
+// 从身份证号码解析信息
+const parseIdCardInfo = (idNumber) => {
+  if (!isValidIdCard(idNumber)) return null;
+  // 出生日期：第7-14位
+  const birthYear = idNumber.substring(6, 10);
+  const birthMonth = idNumber.substring(10, 12);
+  const birthDay = idNumber.substring(12, 14);
+  const birthDate = `${birthYear}-${birthMonth}-${birthDay}`;
+  // 性别：第17位，奇数为男，偶数为女
+  const genderCode = parseInt(idNumber.charAt(16), 10);
+  const gender = genderCode % 2 === 1 ? "1" : "2"; // 1-男 2-女
+  // 年龄：根据出生日期计算
+  const today = new Date();
+  const birth = new Date(birthDate);
+  let age = today.getFullYear() - birth.getFullYear();
+  const monthDiff = today.getMonth() - birth.getMonth();
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+    age--;
+  }
+  return { birthDate, gender, age };
+};
+
+// 监听证件类型和证件号变化，自动填充性别、出生日期、年龄
+watch(
+  () => [formData.idType, formData.idNumber],
+  ([idType, idNumber]) => {
+    // 仅当证件类型为居民身份证（value="1"）时解析
+    if (idType === "1" && idNumber) {
+      const info = parseIdCardInfo(idNumber);
+      if (info) {
+        formData.gender = info.gender;
+        formData.birthDate = info.birthDate;
+        formData.age = info.age;
+      }
+    }
+  }
+);
+
 const baseFormConfig = computed(() => [
   { type: "input", label: "员工编码", prop: "employeeCode", span: 8, attrs: { placeholder: "请输入", disabled: true } },
   { type: "input", label: "工号", prop: "username", span: 8, rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
@@ -250,6 +295,11 @@ const handleAddRole = async () => {
   const ok1 = await baseFormRef.value?.validate?.().catch(() => false);
   const ok2 = await jobFormRef.value?.validate?.().catch(() => false);
   if (ok1 && ok2) {
+    // 如果证件类型为居民身份证，校验身份证格式
+    if (formData.idType === "1" && formData.idNumber && !isValidIdCard(formData.idNumber)) {
+      ElMessage.warning("请输入正确的身份证号码");
+      return;
+    }
     try {
       // 准备提交数据，使用文件名称而不是base64
       const submitData = { ...formData };
