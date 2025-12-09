@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-25 09:10:08
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-02 20:28:11
+ * @LastEditTime: 2025-12-09 17:16:11
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\yqsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -10,7 +10,7 @@
   <div class="h-full w-full flex flex-col overflow-hidden">
     <el-scrollbar>
       <div class="flex items-center justify-end pb-3 gap-2">
-        <el-button type="primary" @click="openPortConfig">仪器端口参数</el-button>
+        <el-button type="primary" @click="openPortConfig" :disabled="!props.selectedId">仪器端口参数</el-button>
         <zy-button class="ml-2" type="primary" @click="onSave">保存</zy-button>
       </div>
       <div class="flex-1 min-h-0 overflow-hidden ">

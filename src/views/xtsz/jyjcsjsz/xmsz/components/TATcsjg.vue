@@ -15,13 +15,13 @@
               class="w-[240px]"
               :httpFn="xmsz_tatcsjg_config_getTableList"
               :sendData="{ itemId: props.selectedId,status: 1 }"
-              label="configName"
-              value="configId"
+              label="tname"
+              value="id"
               listName="records"
               pageSizeKey="pageSize"
               pageKey="pageNum"
               :includeKeyword="true"
-              :defaults="[{ configId: row.configId, configName: row.configName }]"
+              :defaults="[{ id: row.configId, tname: row.configName }]"
             />
           </template>
         </template>
@@ -37,7 +37,7 @@
 
         <template #timeoutUnit="{ row }">
           <template v-if="row.__editing">
-            <el-select v-model="row.timeoutUnit" class="w-[120px]">
+            <el-select v-model="row.timeoutUnit">
               <el-option v-for="opt in fixedDicts.ItemTatTypeTimeEnum" :key="opt.value" :label="opt.name" :value="opt.value" />
             </el-select>
           </template>
@@ -48,7 +48,7 @@
 
         <template #sampleType="{ row }">
           <template v-if="row.__editing">
-            <el-select v-model="row.sampleType" class="w-[140px]">
+            <el-select v-model="row.sampleType">
               <el-option v-for="opt in dicts.sample_type" :key="opt.value" :label="opt.name" :value="opt.value" />
             </el-select>
           </template>
