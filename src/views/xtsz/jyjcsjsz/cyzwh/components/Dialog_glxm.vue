@@ -76,7 +76,8 @@ const rightColumns = [
   { prop: "code", label: "项目编码", width: 120 },
   { prop: "tname", label: "项目名称", minWidth: 160 },
   { prop: "enName", label: "英文名称", minWidth: 120 },
-  { prop: "sampleUniqueFlag", label: "唯一采样组", width: 100 }
+  { prop: "sampleUniqueFlag", label: "唯一采样组", width: 80 },
+  { prop: "sampleGroupNames", label: "指定到采样组", minWidth: 120 },
 ];
 
 // 右侧下拉筛选（对应 xmsz_getTableList 的 type）

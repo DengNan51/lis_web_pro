@@ -94,17 +94,17 @@ const form = reactive({
 
 const formConfig = computed(() => [
   { type: "input", label: "编码", span: 8, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入", disabled: false } },
-  { type: "input", label: "仪器名称", span: 8, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
-  { type: "input", label: "简称", span: 8, prop: "nameShort", attrs: { placeholder: "请输入内容" } },
+  { type: "input", label: "仪器名称", span: 8, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
+  { type: "input", label: "简称", span: 8, prop: "nameShort", attrs: { placeholder: "请输入" } },
   { type: "slot", label: "所属小组", span: 8, prop: "groupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "专业", span: 8, prop: "specialtyId", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "计算机名", span: 8, prop: "computerName", attrs: { placeholder: "请输入内容" } },
-  { type: "input", label: "通讯程序名称", span: 8, prop: "communication", attrs: { placeholder: "请输入内容" } },
+  { type: "input", label: "计算机名", span: 8, prop: "computerName", attrs: { placeholder: "请输入" } },
+  { type: "input", label: "通讯程序名称", span: 8, prop: "communication", attrs: { placeholder: "请输入" } },
   { type: "input-number", label: "起始样本号", span: 4, prop: "startNo", attrs: { min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "input-number", label: "截至样本号", span: 4, prop: "endNo", attrs: { min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "switch", label: "是否双向", span: 4, prop: "bothwayFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "switch", label: "是否启用", span: 4, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "input", label: "备注", span: 24, prop: "remark", attrs: { type: "textarea", rows: 2, placeholder: "请输入内容" } }
+  { type: "input", label: "备注", span: 24, prop: "remark", attrs: { type: "textarea", rows: 2, placeholder: "请输入" } }
 ]);
 
 const openPortConfig = () => {

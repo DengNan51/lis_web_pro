@@ -183,30 +183,11 @@ const handleAdd = () => {
 const handleSave = async () => {
   try {
     await formRef.value?.validate?.();
-    const payload = {
-      id: form.id || 0,
-      tname: form.tname,
-      userCode: form.userCode,
-      nameShort: form.nameShort,
-      enName: form.enName,
-      quickCode: form.quickCode,
-      cultureType: form.cultureType,
-      cultureCondition: form.cultureCondition,
-      cultureResultTime: Number(form.cultureResultTime) || 0,
-      cultureResultUnit: form.cultureResultUnit,
-      tsort: Number(form.tsort) || 0,
-      remark: form.remark,
-      status: Number(form.status) === 1 ? 1 : 0,
-      isDelete: 0,
-      createByName: form.createByName || "",
-      createById: form.createById || "",
-      updateByName: form.updateByName || "",
-      updateById: form.updateById || ""
-    };
-    if (!payload.id) delete payload.id;
-    const res = await pyjwh_save(payload);
+    const res = await pyjwh_save({ ...form });
     if (isOk(res?.code)) {
       ElMessage.success("保存成功");
+      isAdding.value = false;
+      selectedRow.value = null;
       refreshTable(true);
     }
   } catch (e) {}
@@ -220,7 +201,7 @@ const handleDeleteCurrent = async () => {
     if (isOk(res?.code)) {
       ElMessage.success("删除成功");
       selectedRow.value = null;
-      handleAdd();
+      isAdding.value = false;
       refreshTable(true);
     }
   } catch (e) {}

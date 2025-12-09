@@ -169,9 +169,9 @@ const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
   { type: "select", label: "规则类型", span: 12, prop: "type", options: fixedDicts.value.RuleTypeEnum, attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" } },
-  { type: "input", label: "规则名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
+  { type: "input", label: "规则名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
   { type: "slot", label: "样本区间号", span: 12, prop: "sampleRange" },
-  { type: "input", label: "样本号前缀", span: 12, prop: "prefix", attrs: { placeholder: "请输入内容" } },
+  { type: "input", label: "样本号前缀", span: 12, prop: "prefix", attrs: { placeholder: "请输入" } },
   { type: "slot", label: "时间范围", span: 12, prop: "timeRange" },
   { type: "select", label: "复位周期", span: 12, prop: "cycle", options: fixedDicts.value.ResetCycleEnum, attrs: { labelKey: "name", valueKey: "value" } },
   { type: "input-number", label: "下一样本号", span: 12, prop: "nextNo", attrs: { min: 1, step: 1, precision: 0, controlsPosition: "right" } },
@@ -185,7 +185,7 @@ const formConfig = computed(() => [
   { type: "switch", label: "是否启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "input-number", label: "打印份数", span: 12, prop: "printNum", attrs: { min: 1, step: 1, precision: 0, controlsPosition: "right", placeholder: "请输入正整数", style: { width: "100%" } } },
   { type: "switch", label: "自动打印", span: 12, prop: "autoPrintFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "input", label: "备注", span: 12, prop: "remark", attrs: { placeholder: "请输入内容" } },
+  { type: "input", label: "备注", span: 12, prop: "remark", attrs: { placeholder: "请输入" } },
   { type: "slot", label: "分发至星期", span: 24, prop: "weekSection" }
 ]);
 
@@ -248,6 +248,7 @@ const handleSave = async () => {
       ElMessage.success("保存成功");
       refreshTable();
       isAdding.value = false;
+      selectedRow.value = null;
     }
   } catch (e) {
     console.error("保存失败", e);
@@ -263,7 +264,7 @@ const handleDeleteCurrent = async () => {
       ElMessage.success("删除成功");
       refreshTable(true);
       selectedRow.value = null;
-      handleAdd();
+      isAdding.value = false;
     }
   } catch (e) {
     if (e !== "cancel") {

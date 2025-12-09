@@ -177,7 +177,6 @@ const handleSave = async () => {
   selectedRow.value = null;
   Object.assign(form, emptyForm);
   refreshTable(true);
-  emits("save");
 };
 
 const handleDelete = async () => {
