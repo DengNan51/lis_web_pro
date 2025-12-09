@@ -200,9 +200,9 @@ const handleAddRole = () => {
     auditorPassword: "",
     org: "",
     deptId: "",
-    roleIdList: "",
+    roleIdList: [],
     professionalTitle: "",
-    groupIdList: "",
+    groupIdList: [],
     position: "",
     medicalCategory: "",
     employmentStatus: "",
@@ -301,7 +301,7 @@ const getUserList = async () => {
          politicalStatusName: getDictLabel('POLITICAL_AFFILIATION', item.politicalStatus),//政治面貌name
          professionalTitleName: getDictLabel('PROFESSIONAL_TITLE', item.professionalTitle),//职称name
       }));
-      state.leftTableData = processedData
+      state.leftTableData = processedData ||[]
       paginationInfo.total = Number(res.data.total);
       // 保留当前选中行（如果有）
       if (state.currentRow) {

@@ -134,9 +134,9 @@ const formData = reactive({
   auditorPassword: "",
   org: "",
   deptId: "",
-  roleIdList: "",
+  roleIdList: [],
   professionalTitle: "",
-  groupIdList: "",
+  groupIdList: [],
   roleList: [],
   pubTestGroupVOList: [],
   hospitalPosition: "",
@@ -378,9 +378,11 @@ watch(
       if (newRow.signatureFileUrl) {
         formData.signatureFileUrl = newRow.signatureFileUrl;
       }
-      //处理岗位角色和检验小组回显
-      formData.roleIdList = newRow?.roleList?.map((item) => item.id) || [];
-      formData.groupIdList = newRow?.pubTestGroupVOList?.map((item) => item.id) || [];
+      //处理岗位角色和检验小组回显（过滤掉id为null的项）
+      formData.roleList = newRow?.roleList?.filter((item) => item.id != null) || [];
+      formData.pubTestGroupVOList = newRow?.pubTestGroupVOList?.filter((item) => item.id != null) || [];
+      formData.roleIdList = formData.roleList.map((item) => item.id);
+      formData.groupIdList = formData.pubTestGroupVOList.map((item) => item.id);
     }
   },
   { immediate: true, deep: true }
