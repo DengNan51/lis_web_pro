@@ -185,7 +185,7 @@ const onRowClick = async (row) => {
   formRef.value?.clearValidate?.();
   selectedRow.value = row;
   isAdding.value = false;
-  Object.assign(form, { ...emptyForm, ...row, status: Number(row.status) === 1 ? true : false });
+  Object.assign(form, { ...emptyForm, ...row});
 };
 
 const handleAdd = () => {
