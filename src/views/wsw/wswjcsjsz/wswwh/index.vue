@@ -214,8 +214,7 @@ const onRowClick = async (row) => {
     // 使用接口字段填充表单，且将行内 status(1/0) 转换为表单可编辑的 1/0 或布尔
     Object.assign(form, {
       ...emptyForm,
-      ...row,
-      status: Number(row.status) === 1 ? true : false
+      ...row
     });
   }
 };

@@ -133,7 +133,7 @@ const formConfig = computed(() => [
 // 表格列
 const columns = [
   { prop: "tname", label: "培养基名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "cultureType", label: "培养种类", width: 110 },
+  { prop: "cultureTypeName", label: "培养种类", width: 110 },
   { prop: "cultureCondition", label: "培养条件", width: 110 },
   { prop: "cultureResultTime", label: "结果提示时间", width: 120 },
   { prop: "nameShort", label: "简称", width: 100 },
@@ -141,7 +141,7 @@ const columns = [
   { prop: "quickCode", label: "快捷码", minWidth: 140, showOverflowTooltip: true },
   { prop: "userCode", label: "用户编码", minWidth: 140, showOverflowTooltip: true },
   { prop: "tsort", label: "显示顺序", minWidth: 140, showOverflowTooltip: true },
-  { prop: "status", label: "是否启用", width: 100 }
+  { prop: "status", label: "是否启用", width: 100,attrs: { activeValue: 1, inactiveValue: 0 } }
 ];
 
 // 数据源（ShowTable）
@@ -167,7 +167,7 @@ const onRowClick = async (row) => {
   formRef.value?.clearValidate?.();
   selectedRow.value = row;
   isAdding.value = false;
-  Object.assign(form, { ...emptyForm, ...row, status: Number(row.status) === 1 ? true : false });
+  Object.assign(form, { ...emptyForm, ...row});
 };
 
 const handleAdd = () => {
