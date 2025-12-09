@@ -144,7 +144,7 @@ const formConfig = computed(() => [
   { type: "input", label: "辅助代码1", span: 12, prop: "assistCodeOne" },
   { type: "input", label: "辅助代码2", span: 12, prop: "assistCodeTwo" },
   { type: "input", label: "备注", span: 24, prop: "remark" },
-  { type: "switch", label: "启用", span: 12, prop: "status" }
+  { type: "switch", label: "启用", span: 12, prop: "status" ,attrs: { activeValue: 1, inactiveValue: 0 }}
 ]);
 
 // 表格列
