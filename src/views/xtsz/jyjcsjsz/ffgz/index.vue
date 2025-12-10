@@ -258,7 +258,7 @@ const handleDeleteCurrent = async () => {
   try {
     await ElMessageBox.confirm("确认删除当前数据？", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
     const res = await yqsz_ffgz_del({ ids: [selectedRow.value.id] });
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("删除成功");
       refreshTable(true);
       selectedRow.value = null;
