@@ -53,8 +53,15 @@ const getListApi = async (params) => {
 };
 
 const onDelete = async () => {
+  console.log(selection.value,'selection.value');
   if (!selection.value.length) return;
-  await ElMessageBox.confirm(`确认删除选中的 ${selection.value.length} 条记录吗？`, "提示", { type: "warning" });
+  await ElMessageBox.confirm(`确认删除选中的 ${selection.value.length} 条记录吗？`, "提示", 
+  {
+     type: "warning" ,
+     confirmButtonText: "确认",    // 确认按钮文字
+     cancelButtonText: "取消",     // 取消按钮文字
+  
+  });
   const ids = selection.value.map((r) => r.id);
   const res = await yqsz_yqxm_del({ ids });
   if (res?.code === 0 || res?.code === 200) {
