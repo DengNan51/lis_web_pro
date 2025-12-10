@@ -176,7 +176,11 @@ const saveRow = async (row) => {
 
 const onDelete = async (row) => {
   try {
-    await ElMessageBox.confirm("确认删除该行记录吗？", "提示", { type: "warning" });
+    await ElMessageBox.confirm("确认删除该行记录吗？", "提示", { 
+      type: "warning" ,
+      confirmButtonText: "确认",    // 确认按钮文字
+      cancelButtonText: "取消",     // 取消按钮文字
+      });
     // 如果是新增未保存的行，直接从列表移除
     if (row.__isNew) {
       const list = tblRef.value.tableData || [];

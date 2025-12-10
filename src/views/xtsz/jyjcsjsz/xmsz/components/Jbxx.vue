@@ -143,7 +143,7 @@ const formConfig = computed(() => [
   },
   {
     type: "radio",
-    label: "是否收费",
+    label: "是否收费项目",
     span: 8,
     prop: "chargeFlag",
     options: [
@@ -173,7 +173,7 @@ const formConfig = computed(() => [
   },
   {
     type: "radio",
-    label: "是否允许空值",
+    label: "是否允许空结果",
     span: 8,
     prop: "emptyFlag",
     options: [
