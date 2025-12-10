@@ -12,7 +12,7 @@
     </div>
     <div class="flex-1 overflow-hidden flex flex-col px-[16px]">
       <el-table class="flex-1" ref="tableRef" :data="dateil.tableList" border @selection-change="handleSelectionChange" @row-click="rowClick">
-        <el-table-column type="selection" width="40" align="center" />
+        <!-- <el-table-column type="selection" width="40" align="center" /> -->
         <el-table-column type="index" label="序号" width="50" align="center" />
         <el-table-column min-width="200" show-overflow-tooltip prop="orgCode" label="机构编码" align="center" />
         <el-table-column min-width="160" show-overflow-tooltip prop="organizationCode" label="组织机构代码" align="center" />

@@ -14,7 +14,7 @@
       <searchSelectVal v-model="query.groupId" placeholder="请选择" clearable :httpFn="jyzsz_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px;" />
       <span class="text-[rgba(0,0,0,.6)] text-[14px]">样本类型</span>
       <el-select v-model="query.sampleType" placeholder="全部样本类型" class="!w-[160px]" clearable @change="refresh(true)">
-        <el-option v-for="(s,index) in dicts.sample_type" :key="index" :label="s.name" :value="s.id" />
+        <el-option v-for="(s,index) in dicts.sample_type" :key="index" :label="s.name" :value="s.value" />
       </el-select>
       <span class="text-[rgba(0,0,0,.6)] text-[14px]">仪器</span>
       <searchSelectVal v-model="query.instrumentId" placeholder="请选择" clearable :httpFn="yqsz_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px;" />

@@ -78,9 +78,9 @@ const emit = defineEmits(["save"]);
 const selectOptions = reactive({
   specItemOptions: [
     { value: "", name: "全部" },
-    { value: "0", name: "未指定微生物" },
-    { value: "1", name: "已指定微生物" },
-    { value: "2", name: "当前选中微生物" }
+    { value: 0, name: "未指定微生物" },
+    { value: 1, name: "已指定微生物" },
+    { value: 2, name: "当前选中微生物" }
   ], //特定项目
   specSampleTypeOptions: []
 });

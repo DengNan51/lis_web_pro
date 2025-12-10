@@ -106,8 +106,8 @@ const rightApi = async (params) => {
   const pageSize = params?.pageSize || 10
   const keyword = rightKeyword.value || ''
   const res = await xmsz_getTableList({ pageNum, pageSize, keyword,
-    itemType:'3',//固定默认传3
-    excludeItemType:props.selectedId,
+    // itemType:'3',//固定默认传3
+    selectedItemId:props.selectedId,
    })
   return res
 }
