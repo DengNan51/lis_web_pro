@@ -23,7 +23,7 @@
           <el-tabs v-model="activeTab" class="flex-1">
             <el-tab-pane label="检验过程基本信息" name="Jbxx" />
             <el-tab-pane label="默认项" name="Mrx" />
-            <el-tab-pane label="常用项默认值" name="Cyxmrz" />
+            <el-tab-pane label="默认项常用值" name="Cyxmrz" />
           </el-tabs>
         </div>
         <div class="flex-1 min-h-0">
@@ -66,7 +66,7 @@ const columns = [
   { prop: 'process', label: '微生物检验过程', minWidth: 140, showOverflowTooltip: true },
   { prop: 'code', label: '编码', width: 120 },
   { prop: 'tname', label: '显示名称', minWidth: 140, showOverflowTooltip: true },
-  { prop: 'prevProcessName', label: '上检验过程', width: 120 },
+  { prop: 'prevProcessName', label: '上级检验过程', width: 120 },
   { prop: 'tsort', label: '显示顺序', width: 100 },
   { prop: 'status', label: '是否启用', width: 100,},
 ]

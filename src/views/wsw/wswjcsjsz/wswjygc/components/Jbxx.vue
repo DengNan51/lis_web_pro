@@ -2,7 +2,7 @@
   <div class="h-full w-full overflow-hidden px-2">
     <el-scrollbar>
       <div class="mb-2 text-[#666] flex items-center justify-end">
-        <zy-button type="primary" @click="onSave" :icon="Plus" class="ml-auto">保存</zy-button>
+        <zy-button type="primary" @click="onSave" class="ml-auto">保存</zy-button>
       </div>
       <div class="flex-1 min-h-0 overflow-hidden">
         <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="110px">

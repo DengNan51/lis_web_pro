@@ -118,6 +118,7 @@ const formConfig = computed(() => [
 watch(
   () => props.selectedRow,
   (row) => {
+    console.log(row,'rowww');
     formRef.value?.clearValidate?.();
     if (row) {
       Object.assign(form, { ...emptyForm, ...row });
@@ -125,7 +126,7 @@ watch(
       Object.assign(form, emptyForm);
     }
   },
-  {  deep: true }
+  { immediate: true, deep: true }
 );
 
 const reset = () => Object.assign(form, emptyForm);
