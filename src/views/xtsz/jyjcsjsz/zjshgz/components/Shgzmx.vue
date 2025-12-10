@@ -182,7 +182,11 @@ const handleSave = async () => {
 const handleDelete = async () => {
   if (!selectedRow.value?.id) return;
   try {
-    await ElMessageBox.confirm("确认删除当前明细？", "提示", { type: "warning" });
+    await ElMessageBox.confirm("确认删除当前明细？", "提示", {
+       type: "warning",
+       confirmButtonText: "确认",    // 确认按钮文字
+       cancelButtonText: "取消",     // 取消按钮文字
+        });
     await zjshgz_mx_del({ ids: [selectedRow.value.id] });
     ElMessage.success("删除成功");
     selectedRow.value = null;
