@@ -213,7 +213,7 @@ const handleAddRole = () => {
     practiceCertificate: "",
     remark: "",
     profile: "",
-    status: true
+    status: 1
   };
   isAdd.value = true;
   activeName.value = "jbxx";
