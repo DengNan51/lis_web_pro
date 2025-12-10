@@ -115,7 +115,7 @@ const emptyForm = {
   ageUnit: "",
   ageHigh: "",
   diagnos: "",
-  status: 0,
+  status: 1,
   resultRule: ""
 };
 const form = reactive({ ...emptyForm });

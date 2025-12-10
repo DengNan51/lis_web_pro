@@ -147,7 +147,7 @@ const formData = reactive({
   practiceCertificate: "",
   remark: "",
   profile: "",
-  status: true
+  status: 1
 });
 
 const options = reactive({
@@ -434,7 +434,7 @@ const initialFormData = {
   practiceCertificate: "",
   remark: "",
   profile: "",
-  status: true
+  status: 1
 };
 
 // 监听 props.params.currentRow 的变化，自动同步到 formData
