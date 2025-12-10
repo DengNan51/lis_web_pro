@@ -132,7 +132,8 @@ const rightApi = async (params) => {
   const res = await ksswh_getTableList({
     pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 10,
-    keyword: rightKeyword.value
+    keyword: rightKeyword.value,
+    excludeAntibioticId:props.selectedId
   });
   return res;
 };
