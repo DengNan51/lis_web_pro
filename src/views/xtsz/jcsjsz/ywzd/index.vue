@@ -106,7 +106,7 @@ const emptyForm = {
 const form = reactive({ ...emptyForm });
 // 表单渲染配置：描述每个表单项的类型、校验与占位文案
 const formConfig = computed(() => [
-  { type: "input", label: "编码", span: 24, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" }, attrs: { placeholder: "自动或手工填写" } },
+  { type: "input", label: "编码", span: 24, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" }, attrs: { placeholder: "请输入编码" } },
   { type: "input", label: "名称", span: 24, prop: "name", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
   { type: "input", label: "值", span: 24, prop: "value", attrs: { placeholder: "请输入内容", type: "number" } },
   { type: "switch", label: "是否启用", span: 24, prop: "status", attrs: { placeholder: "请输入内容", "active-value": 1, "inactive-value": 0 } }
