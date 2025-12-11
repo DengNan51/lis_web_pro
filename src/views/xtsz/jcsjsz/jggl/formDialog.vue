@@ -43,7 +43,7 @@
           </el-form-item>
         </div>
         <div class="w-[95%]">
-          <el-form-item label="联系电话" required prop="contactPhone" :rules="rules.mobileNum_NotNull_Blur">
+          <el-form-item label="联系电话" required prop="contactPhone" :rules="rules.notNull_Change_blur">
             <el-input v-model="localForm.contactPhone" placeholder="请输入" clearable />
           </el-form-item>
         </div>
