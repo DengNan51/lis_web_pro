@@ -6,7 +6,7 @@
           <el-input class="w-[220px] mr-3" placeholder="请输入姓名/拼音码/员工编码" suffix-icon="Search" v-model="state.keyword" @change="getUserList" clearable />
           <div class="flex items-center mr-3">
             <span class="text-[rgba(0,0,0,.6)] text-[14px]">所属科室</span>
-            <el-select v-model="defineData.deptId" placeholder="请选择所属科室 " class="w-[200px] ml-2" @change="getUserList">
+            <el-select v-model="defineData.deptId" placeholder="请选择所属科室 " class="w-[200px] ml-2" @change="getUserList" clearable>
               <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
             </el-select>
           </div>
@@ -289,7 +289,7 @@ const getUserList = async () => {
     pageNum: paginationInfo.pageNum,
     pageSize: paginationInfo.pageSize,
     keyword: state.keyword,
-    deptId: defineData.deptId
+    deptId: defineData.deptId?Number(defineData.deptId) : null
   };
   await getUserPage(params)
     .then((res) => {

@@ -79,6 +79,7 @@ const compMap = {
   ywqxcs: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/ywqxcs/index.vue")),
   sfdzm: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/sfdzm/index.vue")),
   sjypz: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/sjypz/index.vue")),
+  xtcssz: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/xtcssz/index.vue")),
 };
 const activeComp = shallowRef(null);
 const activeProps = reactive({});

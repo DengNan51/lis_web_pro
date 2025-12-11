@@ -1,0 +1,49 @@
+<template>
+  <div class="h-full w-full flex flex-col overflow-hidden bg-white p-[12px]">
+    <!-- 顶部 Tab -->
+    <div class="flex items-center border-b border-[#e5e6eb]">
+      <el-tabs v-model="activeTab" class="flex-1">
+        <el-tab-pane v-for="(item, index) in tabs" :key="index" :label="item.label" :name="item.name" />
+      </el-tabs>
+    </div>
+    <!-- 动态组件内容区 -->
+    <div class="flex-1 min-h-0 pt-[12px] overflow-hidden">
+      <component ref="rightComp" :is="compMap[activeTab]" />
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { ref } from "vue";
+import Qcl from "./components/Qcl.vue";
+import Cgjy from "./components/Cgjy.vue";
+import Wswjy from "./components/Wswjy.vue";
+import Jk from "./components/Jk.vue";
+import Tmgzsz from "./components/Tmgzsz.vue";
+
+const rightComp = ref();
+
+const tabs = ref([
+  { label: "前处理", name: "Qcl" },
+  { label: "常规检验", name: "Cgjy" },
+  { label: "微生物检验", name: "Wswjy" },
+  { label: "接口", name: "Jk" },
+  { label: "条码规则设置", name: "Tmgzsz" }
+]);
+
+const compMap = {
+  Qcl,
+  Cgjy,
+  Wswjy,
+  Jk,
+  Tmgzsz
+};
+
+const activeTab = ref("Qcl");
+</script>
+
+<style scoped lang="scss">
+:deep(.el-tabs__header) {
+  margin-bottom: 0;
+}
+</style>
