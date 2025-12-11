@@ -40,22 +40,15 @@ export const PROFESSIONAL_TITLE = [
 ];
 //在职状态
 export const EMPLOYMENT_STATUS = [
-  { label: "医师", value: "1" },
-  { label: "主治医师", value: "2" },
-  { label: "副主任医师", value: "3" },
-  { label: "主任医师", value: "4" },
-  { label: "护师", value: "5" },
-  { label: "主管护师", value: "6" },
-  { label: "副主任护师", value: "7" },
-  { label: "主任护师", value: "8" },
-  { label: "药师", value: "9" },
-  { label: "主管药师", value: "10" },
-  { label: "副主任药师", value: "11" },
-  { label: "主任药师", value: "12" },
-  { label: "技师", value: "13" },
-  { label: "主管技师", value: "14" },
-  { label: "副主任技师", value: "15" },
-  { label: "主任技师", value: "16" }
+  { label: "正式员工", value: "1" },
+  { label: "外聘员工", value: "2" },
+  { label: "返聘员工", value: "3" },
+  { label: "临时员工", value: "4" },
+  { label: "其他员工", value: "5" },
+  { label: "试用员工", value: "6" },
+  { label: "离职员工", value: "7" },
+  { label: "退休员工", value: "8" },
+  { label: "实习员工", value: "9" },
 ];
 //机构类别
 export const DEPT_TYPE = [
