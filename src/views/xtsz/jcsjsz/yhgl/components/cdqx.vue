@@ -92,7 +92,19 @@ const filterNode = (value,data) => {
   return data.menuName.includes(value)
 }
 
-// 设置树形组件的选中状态
+// 从树中获取所有叶子节点ID
+const getLeafNodeIds = (nodes, leafIds = []) => {
+  nodes.forEach(node => {
+    if (!node.children || node.children.length === 0) {
+      leafIds.push(node.id);
+    } else {
+      getLeafNodeIds(node.children, leafIds);
+    }
+  });
+  return leafIds;
+};
+
+// 设置树形组件的选中状态（只回显叶子节点）
 const setTreeCheckedKeys = async () => {
   if (!props.params.id) return;
 
@@ -102,10 +114,15 @@ const setTreeCheckedKeys = async () => {
         const checkedIds = Array.isArray(res.data) ? res.data : [];
         defaultCheckedKeys.value = checkedIds;
 
+        // 获取菜单树中所有叶子节点ID
+        const allLeafIds = getLeafNodeIds(menuTreeData.value);
+        // 只回显叶子节点，让el-tree自动处理父节点的半选/全选状态
+        const leafCheckedIds = checkedIds.filter(id => allLeafIds.includes(id));
+
         // 设置树组件选中状态
         nextTick(() => {
           if (menuTree.value) {
-            menuTree.value.setCheckedKeys(checkedIds);
+            menuTree.value.setCheckedKeys(leafCheckedIds);
           }
         });
       } else {
@@ -158,20 +175,20 @@ const isLeafNode = (node) => {
   return !node.children || node.children.length === 0;
 };
 
-// 获取所有选中的叶子节点（只包含子节点）
-const getCheckedLeafNodes = () => {
+// 获取所有选中的节点（包括父节点和子节点）
+const getAllCheckedNodes = () => {
   if (!menuTree.value) return [];
   
-  // 获取所有选中的节点（全选节点）
-  const allCheckedNodes = menuTree.value.getCheckedNodes(false, true);
+  // 获取所有全选的节点
+  const checkedNodes = menuTree.value.getCheckedNodes();
+  // 获取所有半选的节点（父节点部分子节点被选中）
+  const halfCheckedNodes = menuTree.value.getHalfCheckedNodes();
   
-  // 过滤出叶子节点（子节点）
-  const leafNodes = allCheckedNodes.filter(node => isLeafNode(node));
-  
-  return leafNodes;
+  // 合并全选和半选节点
+  return [...checkedNodes, ...halfCheckedNodes];
 };
 
-// 保存菜单权限 - 修改：只传递选中的子节点
+// 保存菜单权限 - 传递所有选中的节点（包括父节点和子节点）
 const handleSaveMenu = async () => {
   if (!props.params.id) {
     ElMessage.warning("请先选择用户");
@@ -181,14 +198,15 @@ const handleSaveMenu = async () => {
   try {
     saveLoading.value = true;
 
-    // 获取所有选中的叶子节点（只包含子节点）
-    const checkedLeafNodes = getCheckedLeafNodes();
+    // 获取所有选中的节点（包括父节点和子节点）
+    const allCheckedNodes = getAllCheckedNodes();
     const params = {
       userId: props.params.id,
-      menuIdList: checkedLeafNodes.map((item) => item?.id)
+      menuIdList: allCheckedNodes.map((item) => item?.id)
     };
     
-    console.log("保存的叶子节点菜单ID:", params.menuIdList);
+    console.log("保存的所有菜单节点:", allCheckedNodes);
+    console.log("保存的菜单ID:", params.menuIdList);
      
     getSaveUserMenu(params).then((res) => {
       if (res.code == 200) {
