@@ -44,7 +44,7 @@ export const webSysUserDelete = (data = {}) => {
 // 修改密码
 export const webSysUserUpdatePassword = (data = {}) => {
   return loadingFn(
-    http.request("post", "/main/web/sysUser/updatePassword", {
+    http.request("post", "/system/user/updatePassword", {
       data,
       // baseURL:'http://10.0.1.183:8180/'
     })

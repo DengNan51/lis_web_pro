@@ -27,20 +27,20 @@ const loginOutFn = () => {
 
 const ruleFormRef = ref();
 const formData = ref({
-  originalPassword: null,// 原密码
-  currentPassword: null,// 现密码
-  currentPasswordDuplicate: null,// 确认密码
+  currentPassword: null,// 原密码
+  newPassword: null,// 现密码
+  confirmPassword: null,// 确认密码
 });
 const rules = {
-  originalPassword: [
-    { required: true, message: '不能为空', trigger: 'blur' },
-    { min: 5, message: '密码长度不能小于5位', trigger: 'blur' }
-  ],
   currentPassword: [
     { required: true, message: '不能为空', trigger: 'blur' },
     { min: 5, message: '密码长度不能小于5位', trigger: 'blur' }
   ],
-  currentPasswordDuplicate: [
+  newPassword: [
+    { required: true, message: '不能为空', trigger: 'blur' },
+    { min: 5, message: '密码长度不能小于5位', trigger: 'blur' }
+  ],
+  confirmPassword: [
     { required: true, message: '不能为空', trigger: 'blur' },
     { min: 5, message: '密码长度不能小于5位', trigger: 'blur' }
   ],
@@ -60,14 +60,14 @@ const handleSavePassword = async () => {
       console.error('error submit!', fields)
       return
     }
-    if (formData.value.currentPassword !== formData.value.currentPasswordDuplicate) {
+    if (formData.value.newPassword !== formData.value.confirmPassword) {
       return ElMessage.error('两次输入的密码不一致');
     }
     webSysUserUpdatePassword({
       userId: state.userInfo.data.user_id,
-      originalPassword: formData.value.originalPassword,
       currentPassword: formData.value.currentPassword,
-      currentPasswordDuplicate: formData.value.currentPasswordDuplicate
+      newPassword: formData.value.newPassword,
+      confirmPassword: formData.value.confirmPassword
     }).then((res) => {
       if (res.code === 0 || res.code === 200) {
         ElMessage.success('密码修改成功!请重新登录');
@@ -141,14 +141,14 @@ onBeforeUnmount(() => {
     <el-dialog v-model="state.xgmm_visible" :title="state.isSdTc?'修改密码':'修改初始密码'" width="400" :close-on-click-modal="state.isSdTc"
       :close-on-press-escape="state.isSdTc" :show-close="state.isSdTc" @close="close">
       <el-form ref="ruleFormRef" :model="formData" :rules="rules" label-width="auto">
-        <el-form-item label="原密码" prop="originalPassword">
-          <el-input v-model="formData.originalPassword" placeholder="请输入" type="password" show-password />
-        </el-form-item>
-        <el-form-item label="新密码" prop="currentPassword">
+        <el-form-item label="原密码" prop="currentPassword">
           <el-input v-model="formData.currentPassword" placeholder="请输入" type="password" show-password />
         </el-form-item>
-        <el-form-item label="确认密码" prop="currentPasswordDuplicate">
-          <el-input v-model="formData.currentPasswordDuplicate" placeholder="请输入" type="password" show-password />
+        <el-form-item label="新密码" prop="newPassword">
+          <el-input v-model="formData.newPassword" placeholder="请输入" type="password" show-password />
+        </el-form-item>
+        <el-form-item label="确认密码" prop="confirmPassword">
+          <el-input v-model="formData.confirmPassword" placeholder="请输入" type="password" show-password />
         </el-form-item>
       </el-form>
       <template #footer>
