@@ -43,7 +43,7 @@ import { ref, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { yqwswdz_yqpyj_getTableList, yqwswdz_yqpyj_add_gl, yqwswdz_yqpyj_del_gl } from "@/api/server/wsw/wswjcsz/wswjcsz";
-import { pyjwh_getTableList } from "@/api/server/wsw/wswjcsz/wswjcsz";
+import { yqwswdz_yqpyj_unsetList } from "@/api/server/wsw/wswjcsz/wswjcsz";
 
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
@@ -85,11 +85,12 @@ const leftApi = async (params) => {
 };
 
 const rightApi = async (params) => {
-  const res = await pyjwh_getTableList({
+  const res = await yqwswdz_yqpyj_unsetList({
     pageNum: params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
     offset: ((params?.currentPage || 1) - 1) * (params?.pageSize || 20),
-    keyword: rightKeyword.value || ""
+    keyword: rightKeyword.value || "",
+    id: props.selectedId
   });
   return res;
 };
