@@ -152,7 +152,7 @@ const handleAddRole = () => {
 
 // 删除操作
 const handleDelete = () => {
-  if (!state.currentRow.id) {
+  if (!state.currentRow?.id) {
     return ElMessage.warning("请选择要删除的角色数据");
   }
   ElMessageBox.confirm(`确定删除角色"${state.currentRow.roleName}"吗？`, "警告", {
