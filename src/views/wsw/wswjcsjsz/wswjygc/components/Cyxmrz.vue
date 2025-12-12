@@ -44,7 +44,7 @@
             </template>
             <template #specificSampleType="{ row }">
               <el-select v-model="row.specificSampleType" size="small" style="width: 100%" :empty-values="[null, undefined]" :value-on-clear="null">
-                <el-option v-for="item in dicts.sample_type" :key="item.value" :label="item.label" :value="item.value" />
+                <el-option v-for="item in dicts.sample_type" :key="item.value" :label="item.name" :value="item.value" />
               </el-select>
             </template>
           </ShowTable>
@@ -78,9 +78,9 @@ const emit = defineEmits(["save"]);
 const selectOptions = reactive({
   specItemOptions: [
     { value: "", name: "全部" },
-    { value: 0, name: "未指定微生物" },
-    { value: 1, name: "已指定微生物" },
-    { value: 2, name: "当前选中微生物" }
+    { value: "0", name: "未指定微生物" },
+    { value: "1", name: "已指定微生物" },
+    { value: "2", name: "当前选中微生物" }
   ], //特定项目
   specSampleTypeOptions: []
 });
@@ -168,7 +168,7 @@ const addRightRow = () => {
     result: "",
     warnLevel: "",
     positiveType: "",
-    specificItem: 0,
+    specificItem: '0',
     specificSampleType: ""
   };
   currentData.push(newRow);
