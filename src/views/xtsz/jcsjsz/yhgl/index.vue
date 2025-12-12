@@ -300,6 +300,7 @@ const getUserList = async () => {
           item.gender = item.gender.toString();
         }
       });
+      //映射前端定义的字典值
       const processedData = res.data.records.map((item) =>({
         ...item,
          employmentStatusName: getDictLabel('EMPLOYMENT_STATUS', item.employmentStatus),//在职状态name
@@ -311,21 +312,10 @@ const getUserList = async () => {
       }));
       state.leftTableData = processedData ||[]
       paginationInfo.total = Number(res.data.total);
-      // 保留当前选中行（如果有）
-      if (state.currentRow) {
-        const currentRowId = state.currentRow.id;
-        const newRow = state.leftTableData.find((row) => row.id === currentRowId);
-        if (newRow) {
-          state.currentRow = newRow;
-          currentUserId.value = currentRowId;
-        } else {
-          currentUserId.value = null;
-          state.currentRow = null;
-        }
-      } else {
-        currentUserId.value = null;
-        state.currentRow = null;
-      }
+      // 刷新后清除选中状态
+      currentUserId.value = null;
+      state.currentRow = null;
+      isAdd.value = false;
     })
     .catch((error) => {
       console.error("error:", error);
