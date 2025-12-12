@@ -303,7 +303,12 @@ export const yqwswdz_yqwsw_update = (data) => {
     data: data
   });
 };
-
+//查询仪器未关联微生物列表
+export const yqwswdz_yqwsw_unsetList = (data) => {
+  return http.request("post", "/instrumentRel/microbe/unsetList", {
+    data: data
+  });
+};
 //仪器抗生素对照
 //分页查询--查询仪器已关联抗生素列表
 export const yqwswdz_yqkss_getTableList = (data) => {
@@ -329,7 +334,12 @@ export const yqwswdz_yqkss_update = (data) => {
     data: data
   });
 };
-
+//查询仪器未关联抗生素列表
+export const yqwswdz_yqkss_unsetList = (data) => {
+  return http.request("post", "/instrumentRel/antibiotic/unsetList", {
+    data: data
+  });
+};
 //仪器药敏结果对照
 //查询仪器已关联药敏结果列表
 export const yqwswdz_yqymjg_getTableList = (data) => {
@@ -355,6 +365,12 @@ export const yqwswdz_yqymjg_update = (data) => {
     data: data
   });
 };
+//查询仪器未关联药敏结果列表
+export const yqwswdz_yqymjg_unsetList = (data) => {
+  return http.request("post", "/instrumentRel/drugSensitiveResultStatus/unsetList", {
+    data: data
+  });
+};
 //仪器培养基对照
 //查询仪器已关联培养基列表
 export const yqwswdz_yqpyj_getTableList = (data) => {
@@ -377,6 +393,12 @@ export const yqwswdz_yqpyj_del_gl = (data) => {
 //仪器培养基更新(保存)
 export const yqwswdz_yqpyj_update = (data) => {
   return http.request("post", "/instrumentRel/culture/update", {
+    data: data
+  });
+};
+//查询仪器未关联培养基列表
+export const yqwswdz_yqpyj_unsetList = (data) => {
+  return http.request("post", "/instrumentRel/culture/unsetList", {
     data: data
   });
 };

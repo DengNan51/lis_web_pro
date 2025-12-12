@@ -48,7 +48,7 @@ import { ref, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { yqwswdz_yqkss_getTableList, yqwswdz_yqkss_add_gl, yqwswdz_yqkss_del_gl } from "@/api/server/wsw/wswjcsz/wswjcsz";
-import { ksswh_getTableList } from "@/api/server/wsw/wswjcsz/wswjcsz";
+import { yqwswdz_yqkss_unsetList } from "@/api/server/wsw/wswjcsz/wswjcsz";
 
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
@@ -93,12 +93,13 @@ const leftApi = async (params) => {
 };
 
 const rightApi = async (params) => {
-  const res = await ksswh_getTableList({
+  const res = await yqwswdz_yqkss_unsetList({
     pageNum: params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
     offset: ((params?.currentPage || 1) - 1) * (params?.pageSize || 20),
     keyword: rightKeyword.value || "",
-    antibioticType: antibioticType.value || ""
+    antibioticType: antibioticType.value || "",
+    id: props.selectedId
   });
   return res;
 };
