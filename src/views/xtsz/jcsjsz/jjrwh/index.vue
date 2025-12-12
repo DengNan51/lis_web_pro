@@ -67,7 +67,7 @@
     <el-dialog v-model="dialog.visible" title="节假日设置" width="560px" append-to-body destroy-on-close>
       <div class="section">
         <div class="section-title">休假日状态</div>
-        <el-radio-group v-model="form.type">
+        <el-radio-group v-model="form.type" @change="handleTypeChange">
           <el-radio :value="0">休假日</el-radio>
           <el-radio :value="1">工作日</el-radio>
         </el-radio-group>
@@ -313,6 +313,9 @@ const loadMonth = async () => {
   });
 };
 
+const handleTypeChange = (val) => {
+form.holidayCodes = []
+}
 onMounted(() => {
   getFixedDictDataFunc();
   loadMonth();
