@@ -42,9 +42,23 @@
       </div>
       <div class="flex-1 overflow-auto border border-[#e5e6eb] rounded">
         <div v-if="settingsList.length > 0" class="p-3">
-          <div v-for="item in settingsList" :key="item.id" class="flex items-center justify-start py-2 border-b border-[#000000] last:border-b-0">
-            <span class="text-sm flex-1">{{ item.name }}</span>
-            <el-checkbox class="flex-1" v-model="item.checked" />
+          <div v-for="item in settingsList" :key="item.id" class="w-[70%] flex items-center justify-between py-2 border-b border-[#000000] last:border-b-0">
+            <span class="text-sm">{{ item.name }}</span>
+            <el-checkbox v-if="item.type == '1'" class="" v-model="item.checked" />
+            <div v-if="item.type == '2'" class="flex items-center">
+              <el-input v-model="item.value1" class="w-[100px] mr-2" placeholder="请输入" clearable />
+              <span class="">天</span>
+            </div>
+            <div v-if="item.type == '3'" class="flex items-center">
+              <el-input v-model="item.value1" class="w-[100px] mr-2" placeholder="百分比值" clearable />
+              <span class="mr-2">超过该比值是提示状态⬆⬇</span>
+            </div>
+            <div v-if="item.type == '4'" class="flex items-center w-[300px]">
+              <el-select v-model="item.value1" placeholder="请选择" clearable>
+                <el-option label="0-不采用仪器结果状态根据参考范围计算" value="1"></el-option>
+                <el-option label="选项2" value="2"></el-option>
+              </el-select>
+            </div>
           </div>
         </div>
         <el-empty v-else description="请选择检验组" :image-size="80" class="h-full flex items-center justify-center" />
@@ -166,9 +180,10 @@ const fetchSettings = (groupId) => {
   // TODO: 调用接口获取默认设置
   // 模拟数据
   settingsList.value = [
-    { id: 1, name: "检验者与审核者不同", checked: false },
-    { id: 2, name: "开启二审", checked: false },
-    { id: 3, name: "审核时指定审核日期时间", checked: false }
+    { id: 1, name: "检验者与审核者不同", checked: false, type: "1" },
+    { id: 2, name: "开启二审", checked: false, type: "2" },
+    { id: 3, name: "审核时指定审核日期时间", checked: false, type: "3" },
+    { id: 4, name: "啦啦啦", checked: false, type: "4" }
   ];
 };
 
