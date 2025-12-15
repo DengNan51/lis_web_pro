@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-19 14:47:46
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-06 11:17:07
+ * @LastEditTime: 2025-12-15 14:02:04
  * @FilePath: \lis_web\src\views\ybcj\index.vue
  * @Description: 样本采集主页面
 -->
@@ -10,9 +10,9 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <!-- Tabs导航 -->
     <el-tabs v-model="activeTab" class="px-4 pt-2" @tab-change="handleTabChange">
-      <el-tab-pane label="未采样" name="wcy" />
-      <el-tab-pane label="未采样列表" name="wcyList" />
-      <el-tab-pane label="已采样" name="ycy" />
+      <el-tab-pane label="未采样" name="Wcy" />
+      <el-tab-pane label="未采样列表" name="WcyList" />
+      <el-tab-pane label="已采样" name="Ycy" />
     </el-tabs>
 
     <!-- 动态组件内容区 -->
@@ -28,12 +28,12 @@ import Wcy from './components/Wcy.vue';
 import WcyList from './components/Wcy_list.vue';
 import Ycy from './components/Ycy.vue';
 
-const activeTab = ref('wcy');
+const activeTab = ref('Wcy');
 
 const componentMap = {
-  wcy: Wcy,
-  wcyList: WcyList,
-  ycy: Ycy
+  Wcy,
+  WcyList,
+  Ycy
 };
 
 const currentComponent = computed(() => componentMap[activeTab.value]);
