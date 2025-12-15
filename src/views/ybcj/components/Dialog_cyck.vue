@@ -11,30 +11,25 @@
  *    - 删除所有带 "MOCK 模式 - 后期删除" 注释的代码块
 -->
 <template>
-  <el-dialog v-model="visible" title="采样" width="90%" :close-on-click-modal="false" destroy-on-close>
+  <el-dialog v-model="visible" title="采样窗口" width="90%" :close-on-click-modal="false" destroy-on-close>
     <!-- 顶部筛选区域 -->
-    <div class="flex items-center justify-center gap-3 mb-4 bg-[#fff] px-4 py-3 rounded">
-      <div class="flex items-center gap-3">
-        <el-date-picker v-model="query.date" type="date" placeholder="2025-10-10" value-format="YYYY-MM-DD" class="w-[140px] !h-[40px]" size="default" />
-        <el-input v-model="query.keyword" placeholder="请输入入条码号" clearable class="w-[280px] h-[40px]" size="default" @keyup.enter="handleSearch">
-          <template #prefix>
-            <el-icon><Search /></el-icon>
-          </template>
-          <template #append>
-            <el-button type="primary" @click="handleSearch" class="h-[40px]">查询</el-button>
-          </template>
-        </el-input>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <el-button type="primary" @click="handleConfirmBarcode" class="h-[40px]">确认条码</el-button>
-        <el-button type="primary" @click="handleConfirmSample" class="h-[40px]">确认采样</el-button>
-      </div>
+    <div class="flex items-center justify-center gap-3 mb-4 pt-2">
+      <el-date-picker v-model="query.date" type="date" placeholder="2025-10-10" value-format="YYYY-MM-DD" class="w-[140px] !h-[45px]" size="large" @change="handleSearch" />
+      <el-input v-model="query.keyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[450px] h-[45px]" size="large" @keyup.enter="handleSearch">
+        <template #prefix>
+          <el-icon><Search /></el-icon>
+        </template>
+        <template #append>
+          <el-button type="primary" @click="handleSearch">查询</el-button>
+        </template>
+      </el-input>
+      <el-button type="primary" size="large" @click="handleConfirmBarcode" class="h-[45px]">确认条码</el-button>
+      <el-button type="primary" size="large" @click="handleConfirmSample" class="h-[45px]">确认采样</el-button>
     </div>
 
     <!-- 表格区域 -->
-    <div class="h-[500px] overflow-hidden">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" @selection-change="handleSelectionChange" />
+    <div class="h-[660px] overflow-hidden">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :index-type="true" @selection-change="handleSelectionChange" />
     </div>
   </el-dialog>
 </template>
@@ -149,7 +144,7 @@ const getMockData = (pageNum, pageSize, keyword) => {
         code: 200,
         data: {
           total: filteredList.length,
-          list: pagedList
+          records: pagedList
         }
       });
     }, 300);
@@ -274,11 +269,24 @@ defineExpose({
   padding: 20px;
 }
 
+/* 日期选择器样式 */
+:deep(.el-date-editor) {
+  background-color: #fff;
+  box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.08);
+  border-radius: 10px;
+  border: none;
+}
+
+:deep(.el-date-editor .el-input__wrapper) {
+  box-shadow: none;
+  border-radius: 10px;
+}
+
 /* 搜索框样式 */
 :deep(.el-input__wrapper) {
   background-color: #fff;
-//   box-shadow: none;
-//   border-radius: 10px 0 0 10px;
+  box-shadow: none;
+  border-radius: 10px 0 0 10px;
   border: none;
   padding-left: 20px;
 }
@@ -315,8 +323,9 @@ defineExpose({
   font-size: 16px;
   font-weight: 500;
   margin: 0;
-//   padding: 0 30px;
+  padding: 0 30px;
   height: 100%;
+  border-radius: 0 10px 10px 0;
 }
 
 :deep(.el-input-group__append .el-button:hover) {
@@ -327,5 +336,51 @@ defineExpose({
 :deep(.el-input--large) {
   box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.08);
   border-radius: 10px;
+}
+
+/* 按钮样式 */
+:deep(.el-button--primary) {
+  background-color: #4361ee;
+  border-color: #4361ee;
+  font-weight: 500;
+  padding: 0 28px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px 0 rgba(67, 97, 238, 0.2);
+  font-size: 16px;
+  border: none;
+}
+
+:deep(.el-button--primary:hover) {
+  background-color: #5771f0;
+  border-color: #5771f0;
+  box-shadow: 0 4px 12px 0 rgba(67, 97, 238, 0.3);
+}
+
+/* 表格样式优化 */
+:deep(.el-table) {
+  background: #fff;
+  border: 1px solid #e5e6eb;
+}
+
+:deep(.el-table__header-wrapper) {
+  background: #f9fafb;
+}
+
+:deep(.el-table th) {
+  background-color: #f9fafb;
+  color: #333;
+  font-weight: 600;
+  font-size: 14px;
+  border-bottom: 1px solid #e5e6eb;
+}
+
+:deep(.el-table td) {
+  border-bottom: 1px solid #f2f3f5;
+  color: #606266;
+  font-size: 14px;
+}
+
+:deep(.el-table__body tr:hover > td) {
+  background-color: #f9fafb;
 }
 </style>

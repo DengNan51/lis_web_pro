@@ -60,7 +60,7 @@ const columns = [
         >
           <template #default="{ row, $index }">
             <slot :name="item.prop" :row="row" :index="$index">
-              {{ row[item.prop] }}
+              {{ item.format ? item.format(row) : row[item.prop] }}
             </slot>
           </template>
         </el-table-column>
