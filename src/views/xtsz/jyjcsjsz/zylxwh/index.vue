@@ -65,11 +65,12 @@ const saveLoading = ref(false);
 // 表单
 const formRef = ref();
 const emptyForm = {
-  id: "",
-  code: "",
+  id: "", 
+  code: "", //编码
+  nameShort: "", //简码
+  shortCode: "", //快捷码
   tname: "",
   enName: "",
-  nameShort: "",
   remark: "",
   status: 1
 };
@@ -78,7 +79,9 @@ const form = reactive({ ...emptyForm });
 const formConfig = computed(() => [
   { type: "input", label: "专业类型名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
   { type: "input", label: "英文名称", span: 12, prop: "enName", attrs: { placeholder: "请输入" } },
-  { type: "input", label: "简称", span: 12, prop: "nameShort", attrs: { placeholder: "请输入", disabled: false } },
+  { type: "input", label: "编码", span: 12, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }],attrs: { placeholder: "请输入", disabled: !isAdding.value } },
+  { type: "input", label: "简码", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
+  { type: "input", label: "快捷码", span: 12, prop: "shortCode", attrs: { placeholder: "请输入"} },
   { type: "input", label: "说明", span: 12, prop: "remark", attrs: { placeholder: "请输入" } },
   { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } }
 ]);
@@ -86,7 +89,7 @@ const formConfig = computed(() => [
 // 列配置
 const columns = [
   { prop: "tname", label: "专业类型名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "nameShort", label: "简称", minWidth: 100, showOverflowTooltip: true },
+  { prop: "nameShort", label: "简码", minWidth: 100, showOverflowTooltip: true },
   { prop: "enName", label: "英文名称", minWidth: 120, showOverflowTooltip: true },
   { prop: "status", label: "是否启用", width: 110 }
 ];

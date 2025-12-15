@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-18 15:14:50
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-08 15:48:57
+ * @LastEditTime: 2025-12-15 18:05:48
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Xmckzwh.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -54,19 +54,15 @@ const dialogRef = ref();
 
 const query = reactive({ groupId: "", sampleType: "", instrumentId: "" });
 
-const groupOptions = ref([]);
-const sampleTypeOptions = ref([]);
-const instrumentOptions = ref([]);
-
 const columns = [
   { prop: "sexName", label: "性别", width: 80 },
-  { prop: "ageLow", label: "年龄低值", width: 100 },
-  { prop: "ageHigh", label: "年龄高值", width: 100 },
-  { prop: "refLow", label: "参考低值", width: 100 },
-  { prop: "refHigh", label: "参考高值", width: 100 },
+  { prop: "ageLow", label: "年龄低值", width: 100,format: (row) => `${row?.ageLow || ''} ${row?.ageUnitName||''}` },
+  { prop: "ageHigh", label: "年龄高值", width: 100,format: (row) => `${row?.ageHigh || ''} ${row?.ageUnitName||''}` },
+  { prop: "refLow", label: "参考低值", width: 100,format: (row) => `${row?.refLowOperator || ''} ${row?.refLow || ''}` },
+  { prop: "refHigh", label: "参考高值", width: 100,format: (row) => `${row?.refHighOperator || ''} ${row?.refHigh || ''}` },
   { prop: "refQualitative", label: "定性参考值", width: 120 },
-  { prop: "criticalLow", label: "危急低值", width: 100 },
-  { prop: "criticalHigh", label: "危急高值", width: 100 },
+  { prop: "criticalLow", label: "危急低值", width: 100,format: (row) => `${row?.criticalLowOperator || ''} ${row?.criticalLow || ''}` },
+  { prop: "criticalHigh", label: "危急高值", width: 100,format: (row) => `${row?.criticalHighOperator || ''} ${row?.criticalHigh || ''}` },
   { prop: "instrumentName", label: "仪器", minWidth: 140, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", width: 120 },
   { prop: "groupName", label: "小组", width: 120 }

@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-18 15:10:58
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-09 15:50:50
+ * @LastEditTime: 2025-12-15 13:54:50
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -20,7 +20,7 @@
               v-model="form.code"
               type="number"
               placeholder="请输入编码"
-              :disabled="!!props.selectedId"
+              :disabled="props.selectedId"
               @blur="handleCodeBlur"
             />
           </template>
@@ -91,7 +91,9 @@ const dialog_jsgs_jbxx = ref();
 // 与后端字段对齐
 const emptyForm = {
   id: "",
-  code: "",
+  code: "",//编码
+  nameShort:"", //简码
+  shortCode:"",//快捷码
   tname: "",
   enName: "",
   quickCode: "",
@@ -119,13 +121,14 @@ const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
   { type: "slot", label: "编码", span: 8, prop: "code", rules: [{ required: true, message: "请输入编码", trigger: "blur" }] },
+  { type: "input", label: "简码", span: 8, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
+  { type: "input", label: "快捷码", span: 8, prop: "shortCode", attrs: { placeholder: "请输入"} },
   { type: "input", label: "项目名称", span: 8, prop: "tname", rules: [{ required: true, message: "请输入项目名称", trigger: "blur" }], attrs: { placeholder: "请输入项目名称" } },
   { type: "input", label: "英文名称", span: 8, prop: "enName", attrs: { placeholder: "请输入英文名称" } },
-  { type: "input", label: "快捷码", span: 8, prop: "quickCode", attrs: { disabled: true, placeholder: "自动生成" } },
   { type: "input", label: "单位", span: 8, prop: "unit", attrs: { placeholder: "请输入单位" } },
   { type: "select", label: "结果格式", span: 8, prop: "resultFormat", options: fixedDicts.value.ItemResultFormatEnum, attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择结果格式" } },
   { type: "input", label: "精确度", span: 8, prop: "itemPrecision", attrs: { type: "number", min: 0, placeholder: "请输入精确度" } },
-  { type: "select", label: "检测方法", span: 8, prop: "testMethod", options: dicts.value.test_method, attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择检测方法" } },
+  { type: "select", label: "检测方法", span: 8, prop: "testMethod", options: dicts.value.test_method, attrs: { filterable:true,labelKey: "name", valueKey: "value", placeholder: "请选择检测方法" } },
   { type: "input-number", label: "显示序号", span: 8, prop: "tsort", rules: [{ required: true, message: "请输入显示序号", trigger: "blur" }], attrs: { placeholder: "请输入显示序号", step: 1, min: 1, stepStrictly: true, controls: false } },
   { type: "slot", label: "专业", span: 8, prop: "specialtyId" },
   { type: "input", label: "价格", span: 8, prop: "price", attrs: { type: "number", min: 0, placeholder: "请输入价格" } },

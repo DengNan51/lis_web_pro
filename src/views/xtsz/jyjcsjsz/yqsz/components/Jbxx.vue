@@ -77,9 +77,10 @@ const dlgRef = ref(null);
 const formRef = ref();
 const form = reactive({
   id: "",
-  code: "",
   tname: "",
-  nameShort: "",
+  code: "",//编码
+  nameShort: "", //简码
+  shortCode: "", //快捷码
   groupId: "",
   specialtyId: "",
   computerName: "",
@@ -93,9 +94,10 @@ const form = reactive({
 });
 
 const formConfig = computed(() => [
-  { type: "input", label: "编码", span: 8, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入", disabled: false } },
+  { type: "input", label: "编码", span: 8, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }],attrs: { placeholder: "请输入", disabled:props.selectedId } },
+  { type: "input", label: "简码", span: 8, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
+  { type: "input", label: "快捷码", span: 8, prop: "shortCode", attrs: { placeholder: "请输入"} },
   { type: "input", label: "仪器名称", span: 8, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
-  { type: "input", label: "简称", span: 8, prop: "nameShort", attrs: { placeholder: "请输入" } },
   { type: "slot", label: "所属小组", span: 8, prop: "groupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "专业", span: 8, prop: "specialtyId", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
   { type: "input", label: "计算机名称", span: 8, prop: "computerName", attrs: { placeholder: "请输入" } },
@@ -128,7 +130,7 @@ watch(
   (val) => {
     formRef.value?.clearValidate?.();
     if (!val) {
-      Object.assign(form, { id: "", code: "", tname: "", nameShort: "", groupId: "", specialtyId: "", computerName: "", communication: "", startNo: "", endNo: "", remark: "", bothwayFlag: 0, status: 1, isDelete: 0 });
+      Object.assign(form, { id: "", code: "", tname: "", nameShort: "", shortCode:"", groupId: "", specialtyId: "", computerName: "", communication: "", startNo: "", endNo: "", remark: "", bothwayFlag: 0, status: 1, isDelete: 0 });
       return;
     }
     Object.assign(form, val);

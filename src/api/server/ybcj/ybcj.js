@@ -6,6 +6,18 @@
 
 import { http } from "@/api/index";
 
+export const getDeptList = (data) => {
+  return http.request("post", "/pub/dept/list", {
+    data: data
+  });
+};
+// el-tag 统计信息
+export const public_tagColorAndCount = (data) => {
+  return http.request("post", "/sample/collect/tagColorAndCount", {
+    data: data
+  });
+};
+
 // ==================== 未采样 ====================
 
 // 未采样-分页查询
