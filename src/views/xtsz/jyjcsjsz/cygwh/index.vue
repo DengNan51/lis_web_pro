@@ -77,10 +77,10 @@ const isAdding = ref(false);
 const formRef = ref();
 const emptyForm = {
   id: "",
-  code: "",
   tname: "",
-  nameShort: "",
-  shortCode: "",
+  code: "", //编码
+  nameShort: "", //简码
+  shortCode: "", //快捷码
   unit: "",
   remark: "",
   tubeType: "",
@@ -94,8 +94,9 @@ const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
   { type: "input", label: "采样管名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
-  { type: "input", label: "简称", span: 12, prop: "nameShort", attrs: { placeholder: "请输入" } },
-  { type: "input", label: "简码", span: 12, prop: "shortCode", attrs: { placeholder: "自动生成", disabled: true } },
+  { type: "input", label: "编码", span: 12, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }],attrs: { placeholder: "请输入", disabled: !isAdding.value } },
+  { type: "input", label: "简码", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
+  { type: "input", label: "快捷码", span: 12, prop: "shortCode", attrs: { placeholder: "请输入"} },
   { type: "input", label: "单位", span: 12, prop: "unit", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
   { type: "input", label: "说明", span: 12, prop: "remark", attrs: { placeholder: "请输入" } },
   { type: "select", label: "试管类型", span: 12, prop: "tubeType", labelKey: "name", valueKey: "value", attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" }, rules: [{ required: true, message: "请选择", trigger: "blur" }], options: fixedDicts.value.TubeTypeEnum },
@@ -109,7 +110,7 @@ const formConfig = computed(() => [
 // ShowTable 列配置
 const columns = [
   { prop: "tname", label: "采样管名称", minWidth: 120, showOverflowTooltip: true },
-  { prop: "nameShort", label: "简称", minWidth: 100, showOverflowTooltip: true },
+  { prop: "nameShort", label: "简码", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampeVolume", label: "采样量", minWidth: 100 },
   { prop: "minSampeVolume", label: "最小采样量", minWidth: 110 },
   { prop: "unit", label: "单位", width: 100 },

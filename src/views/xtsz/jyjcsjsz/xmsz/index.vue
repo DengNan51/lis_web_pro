@@ -117,7 +117,7 @@ const columns = [
   { prop: "code", label: "项目编码", width: 120 },
   { prop: "tname", label: "项目名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "enName", label: "英文名称", minWidth: 120, showOverflowTooltip: true },
-  { prop: "quickCode", label: "快捷码", width: 100 },
+  { prop: "shortCode ", label: "快捷码", width: 100 },
   { prop: "unit", label: "单位", width: 100 },
   { prop: "formatName", label: "结果格式", width: 110 },
   { prop: "itemPrecision", label: "精确度", width: 100 },
