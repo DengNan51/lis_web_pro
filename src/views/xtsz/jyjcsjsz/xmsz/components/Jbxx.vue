@@ -20,7 +20,7 @@
               v-model="form.code"
               type="number"
               placeholder="请输入编码"
-              :disabled="!!props.selectedId"
+              :disabled="props.selectedId"
               @blur="handleCodeBlur"
             />
           </template>
@@ -91,7 +91,9 @@ const dialog_jsgs_jbxx = ref();
 // 与后端字段对齐
 const emptyForm = {
   id: "",
-  code: "",
+  code: "",//编码
+  nameShort:"", //简码
+  shortCode:"",//快捷码
   tname: "",
   enName: "",
   quickCode: "",
@@ -119,9 +121,10 @@ const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
   { type: "slot", label: "编码", span: 8, prop: "code", rules: [{ required: true, message: "请输入编码", trigger: "blur" }] },
+  { type: "input", label: "简码", span: 8, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
+  { type: "input", label: "快捷码", span: 8, prop: "shortCode", attrs: { placeholder: "请输入"} },
   { type: "input", label: "项目名称", span: 8, prop: "tname", rules: [{ required: true, message: "请输入项目名称", trigger: "blur" }], attrs: { placeholder: "请输入项目名称" } },
   { type: "input", label: "英文名称", span: 8, prop: "enName", attrs: { placeholder: "请输入英文名称" } },
-  { type: "input", label: "快捷码", span: 8, prop: "quickCode", attrs: { disabled: true, placeholder: "自动生成" } },
   { type: "input", label: "单位", span: 8, prop: "unit", attrs: { placeholder: "请输入单位" } },
   { type: "select", label: "结果格式", span: 8, prop: "resultFormat", options: fixedDicts.value.ItemResultFormatEnum, attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择结果格式" } },
   { type: "input", label: "精确度", span: 8, prop: "itemPrecision", attrs: { type: "number", min: 0, placeholder: "请输入精确度" } },

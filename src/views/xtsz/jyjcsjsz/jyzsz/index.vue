@@ -85,7 +85,7 @@ const rightComp = ref();
 // 已移除本地 mock，全部走后端
 
 const columns = [
-  { prop: "quickCode", label: "快捷码", minWidth: 100, showOverflowTooltip: true },
+  { prop: "shortCode", label: "快捷码", minWidth: 100, showOverflowTooltip: true },
   { prop: "tname", label: "检验组名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "enName", label: "英文名称", minWidth: 120, showOverflowTooltip: true },
   { prop: "spcialtyTypeName", label: "专业类型", minWidth: 120, showOverflowTooltip: true },

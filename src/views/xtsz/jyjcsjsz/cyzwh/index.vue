@@ -92,7 +92,7 @@ const isTabDisabled = (tabName) => {
 
 const columns = [
   { prop: "tname", label: "采样组名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "nameShort", label: "简称", minWidth: 120, showOverflowTooltip: true },
+  { prop: "nameShort", label: "简码", minWidth: 120, showOverflowTooltip: true },
   { prop: "printNum", label: "打印份数", minWidth: 100 },
   { prop: "specialtyName", label: "专业组", minWidth: 120 },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 120 },

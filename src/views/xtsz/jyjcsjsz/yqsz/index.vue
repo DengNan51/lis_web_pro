@@ -107,7 +107,7 @@ const selectedRow = ref(null);
 const leftColumns = [
   { prop: "code", label: "仪器编码", width: 100 },
   { prop: "tname", label: "仪器名称", minWidth: 140 },
-  { prop: "nameShort", label: "简称", minWidth: 100 },
+  { prop: "nameShort", label: "简码", minWidth: 100 },
   { prop: "groupName", label: "所属小组", minWidth: 120 },
   { prop: "specialtyName", label: "专业", minWidth: 100 },
   { prop: "computerName", label: "计算机名称", minWidth: 140 },
