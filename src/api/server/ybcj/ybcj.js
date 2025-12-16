@@ -224,13 +224,26 @@ export const ybsj_ybth_confirm = (data) => {
   });
 };
 
-// 退回样本 - 刷新
-export const ybsj_ybth_refresh = (data) => {
-  return http.request("post", "/sample/delivery/returned/refresh", {
+// 退回样本 - 撤销退回
+export const ybsj_ybth_cancelReturn = (data) => {
+  return http.request("post", "/sample/delivery/returned/cancel", {
     data: data
   });
 };
 
+// 退回样本 - 重打条码
+export const ybsj_ybth_reprintBarcode = (data) => {
+  return http.request("post", "/sample/delivery/returned/reprintBarcode", {
+    data: data
+  });
+};
+
+// 退回样本 - 作废条码
+export const ybsj_ybth_invalidBarcode = (data) => {
+  return http.request("post", "/sample/delivery/returned/invalidBarcode", {
+    data: data
+  });
+};
 // ==================== 样本签收接口 ====================
 
 // 未签收 - 获取列表
@@ -341,6 +354,55 @@ export const ybqs_yff_open = (data) => {
 // 已发放 - 退回样本
 export const ybqs_yff_returnSample = (data) => {
   return http.request("post", "/sample/receive/filled/returnSample", {
+    data: data
+  });
+};
+
+// 外送样本 - 获取列表
+export const ybqs_wsyb_getTableList = (data) => {
+  return http.request("post", "/sample/receive/external/list", {
+    data: data
+  });
+};
+
+// 外送样本 - 重打条码
+export const ybqs_wsyb_reprintBarcode = (data) => {
+  return http.request("post", "/sample/receive/external/reprintBarcode", {
+    data: data
+  });
+};
+
+// 外送样本 - 退回标本
+export const ybqs_wsyb_returnSample = (data) => {
+  return http.request("post", "/sample/receive/external/returnSample", {
+    data: data
+  });
+};
+
+// 退回样本 - 获取列表
+export const ybqs_thyb_getTableList = (data) => {
+  return http.request("post", "/sample/receive/returned/list", {
+    data: data
+  });
+};
+
+// 退回样本 - 重打条码
+export const ybqs_thyb_reprintBarcode = (data) => {
+  return http.request("post", "/sample/receive/returned/reprintBarcode", {
+    data: data
+  });
+};
+
+// 退回样本 - 确认退回
+export const ybqs_thyb_confirmReturn = (data) => {
+  return http.request("post", "/sample/receive/returned/confirm", {
+    data: data
+  });
+};
+
+// 退回样本 - 撤销退回
+export const ybqs_thyb_cancelReturn = (data) => {
+  return http.request("post", "/sample/receive/returned/cancel", {
     data: data
   });
 };

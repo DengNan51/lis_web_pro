@@ -38,9 +38,9 @@
 
       <!-- 表格区域 -->
       <div class="flex-1 overflow-hidden">
-        <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getListApi" :is-show-selection="true" :index-type="true" @selection-change="handleSelectionChange">
-          <template #sampleType="{ row }">
-            <el-tag :color="row.sampleTypeColor" style="color: #fff" :hit="false">{{ row.sampleTypeName }}</el-tag>
+        <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getListApi" :is-show-selection="true" :index-type="true" @handleSelectionChange="handleSelectionChange">
+          <template #tubeType="{ row }">
+            <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
           </template>
         </ShowTable>
       </div>
@@ -83,16 +83,16 @@ const USE_MOCK = true;
 const mockData = {
   total: 50,
   list: [
-    { id: 1, barcode: "2022102400001", patientName: "张三", gender: "男", age: "45", sampleType:1,sampleTypeColor:'#FCD34D',sampleTypeName: "红管", barcodeLocation: "采血台A", sampleType: "静脉血", applyTime: "血常规" },
-    { id: 2, barcode: "2022102400002", patientName: "李四", gender: "女", age: "32", sampleType:2,sampleTypeColor:'#9CA3AF',sampleTypeName: "紫管", barcodeLocation: "采血台B", sampleType: "静脉血", applyTime: "生化检验" },
-    { id: 3, barcode: "2022102400003", patientName: "王五", gender: "男", age: "58", sampleType:3,sampleTypeColor:'#FCA5A5',sampleTypeName: "黄管", barcodeLocation: "采血台A", sampleType: "静脉血", applyTime: "肝功能" },
-    { id: 4, barcode: "2022102400004", patientName: "赵六", gender: "男", age: "67", sampleType:4,sampleTypeColor:'#F97316',sampleTypeName: "蓝管", barcodeLocation: "采血台C", sampleType: "静脉血", applyTime: "凝血功能" },
-    { id: 5, barcode: "2022102400005", patientName: "刘七", gender: "女", age: "41", sampleType:5,sampleTypeColor:'#F97316',sampleTypeName: "绿管", barcodeLocation: "采血台B", sampleType: "静脉血", applyTime: "肾功能" },
-    { id: 6, barcode: "2022102400006", patientName: "陈八", gender: "男", age: "29", sampleType:6,sampleTypeColor:'#FCD34D',sampleTypeName: "红管", barcodeLocation: "采血台A", sampleType: "静脉血", applyTime: "血常规" },
-    { id: 7, barcode: "2022102400007", patientName: "杨九", gender: "女", age: "54", sampleType:7,sampleTypeColor:'#9CA3AF',sampleTypeName: "紫管", barcodeLocation: "采血台C", sampleType: "静脉血", applyTime: "血型鉴定" },
-    { id: 8, barcode: "2022102400008", patientName: "周十", gender: "男", age: "36", sampleType:8,sampleTypeColor:'#FCA5A5',sampleTypeName: "黄管", barcodeLocation: "采血台B", sampleType: "静脉血", applyTime: "生化检验" },
-    { id: 9, barcode: "2022102400009", patientName: "吴十一", gender: "女", age: "48", sampleType:9,sampleTypeColor:'#F97316',sampleTypeName: "红管", barcodeLocation: "采血台A", sampleType: "静脉血", applyTime: "血常规" },
-    { id: 10, barcode: "2022102400010", patientName: "郑十二", gender: "男", age: "63", sampleType:10,sampleTypeColor:'#FCD34D',sampleTypeName: "蓝管", barcodeLocation: "采血台C", sampleType: "静脉血", applyTime: "凝血功能" }
+    { id: 1, barcode: "2022102400001", patientName: "张三", gender: "男", age: "45", sampleType:1,tubeTypeColor:'#FCD34D',tubeTypeName: "红管", barcodeLocation: "采血台A", sampleType: "静脉血", applyTime: "血常规" },
+    { id: 2, barcode: "2022102400002", patientName: "李四", gender: "女", age: "32", sampleType:2,tubeTypeColor:'#9CA3AF',tubeTypeName: "紫管", barcodeLocation: "采血台B", sampleType: "静脉血", applyTime: "生化检验" },
+    { id: 3, barcode: "2022102400003", patientName: "王五", gender: "男", age: "58", sampleType:3,tubeTypeColor:'#FCA5A5',tubeTypeName: "黄管", barcodeLocation: "采血台A", sampleType: "静脉血", applyTime: "肝功能" },
+    { id: 4, barcode: "2022102400004", patientName: "赵六", gender: "男", age: "67", sampleType:4,tubeTypeColor:'#F97316',tubeTypeName: "蓝管", barcodeLocation: "采血台C", sampleType: "静脉血", applyTime: "凝血功能" },
+    { id: 5, barcode: "2022102400005", patientName: "刘七", gender: "女", age: "41", sampleType:5,tubeTypeColor:'#F97316',tubeTypeName: "绿管", barcodeLocation: "采血台B", sampleType: "静脉血", applyTime: "肾功能" },
+    { id: 6, barcode: "2022102400006", patientName: "陈八", gender: "男", age: "29", sampleType:6,tubeTypeColor:'#FCD34D',tubeTypeName: "红管", barcodeLocation: "采血台A", sampleType: "静脉血", applyTime: "血常规" },
+    { id: 7, barcode: "2022102400007", patientName: "杨九", gender: "女", age: "54", sampleType:7,tubeTypeColor:'#9CA3AF',tubeTypeName: "紫管", barcodeLocation: "采血台C", sampleType: "静脉血", applyTime: "血型鉴定" },
+    { id: 8, barcode: "2022102400008", patientName: "周十", gender: "男", age: "36", sampleType:8,tubeTypeColor:'#FCA5A5',tubeTypeName: "黄管", barcodeLocation: "采血台B", sampleType: "静脉血", applyTime: "生化检验" },
+    { id: 9, barcode: "2022102400009", patientName: "吴十一", gender: "女", age: "48", sampleType:9,tubeTypeColor:'#F97316',tubeTypeName: "红管", barcodeLocation: "采血台A", sampleType: "静脉血", applyTime: "血常规" },
+    { id: 10, barcode: "2022102400010", patientName: "郑十二", gender: "男", age: "63", sampleType:10,tubeTypeColor:'#FCD34D',tubeTypeName: "蓝管", barcodeLocation: "采血台C", sampleType: "静脉血", applyTime: "凝血功能" }
   ]
 };
 

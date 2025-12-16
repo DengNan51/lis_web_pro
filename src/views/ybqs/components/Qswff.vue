@@ -7,32 +7,19 @@
     <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
         <el-input v-model="query.keyword" placeholder="条码号/包裹号" clearable class="w-[180px]" @change="handleSearch" />
-        
+
         <span class="text-sm text-gray-600">送检时间</span>
-        <el-date-picker 
-          v-model="query.dateRange" 
-          type="daterange" 
-          range-separator="-" 
-          start-placeholder="开始日期" 
-          end-placeholder="结束日期" 
-          value-format="YYYY-MM-DD" 
-          class="!w-[240px]" 
-        />
-        
+        <el-date-picker v-model="query.deliveryDate" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
+
         <span class="text-sm text-gray-600">就诊类型</span>
-        <el-select v-model="query.deptControl" placeholder="全部" clearable class="w-[180px]">
+        <el-select v-model="query.groupType" placeholder="全部" clearable class="w-[180px]">
           <el-option label="全部" value="" />
           <el-option label="门诊" value="1" />
           <el-option label="住院" value="2" />
         </el-select>
-        
         <span class="text-sm text-gray-600">送检科室</span>
-        <el-select v-model="query.supplementArea" placeholder="全部" clearable class="w-[180px]">
-          <el-option label="全部" value="" />
-          <el-option label="内科" value="1" />
-          <el-option label="外科" value="2" />
-        </el-select>
-        
+        <searchSelectVal v-model="query.dept" placeholder="请选择" clearable class="!w-[240px]" :httpFn="getDeptList" :sendData="{ type: query.hospital }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
+
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset">重置</el-button>
       </div>
@@ -42,77 +29,86 @@
     <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
       <div class="flex items-center gap-2">
         <el-button type="primary" @click="handelConfig('ff')">分发</el-button>
-        <el-button @click="handelConfig('pb')">打包</el-button>
-        <el-button @click="handelConfig('syd')">运送单</el-button>
         <el-button @click="handelConfig('sqd')">申请单</el-button>
         <el-button @click="handelConfig('print_cdtm')">重打条码</el-button>
         <el-button @click="handelConfig('thbb')">退回标本</el-button>
       </div>
-      
-      <!-- 统计信息 -->
+
+      <!-- 统计信息标识-->
       <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2">
-          <div class="w-[14px] h-[14px] bg-[#FCD34D]"></div>
-          <span class="text-sm">尿常规 {{ statistics.yellow }}</span>
+        <div class="flex items-center gap-2" v-for="(item, index) in tagCount" :key="index">
+          <div class="w-[14px] h-[14px]" :style="{ backgroundColor: item.color }"></div>
+          <span class="text-sm">{{ item.sampleTubeName }} {{ item.count }}</span>
         </div>
-        <div class="flex items-center gap-2">
-          <div class="w-[14px] h-[14px] bg-[#9CA3AF]"></div>
-          <span class="text-sm">粪便  {{ statistics.gray }}</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <div class="w-[14px] h-[14px] bg-[#FCA5A5]"></div>
-          <span class="text-sm">临检血液 {{ statistics.blood }}</span>
-        </div>
-         <el-tag type="danger" size="small">签收失败({{ statistics.fail }})</el-tag>
+        <el-tag type="danger" size="small" class="cursor-pointer" @click="handleShowException">签收失败({{ statistics.fail }})</el-tag>
       </div>
     </div>
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable 
-        ref="tableRef" 
-        :columns="columns" 
-        :highlight-current-row="false" 
-        :pagination-is-show="true" 
-        :get-list-api="getListApi" 
-        :is-show-selection="true"
-        :row-style="getRowStyle"
-        @selection-change="handleSelectionChange" 
-      />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" @handleSelectionChange="handleSelectionChange">
+        <template #tubeType="{ row }">
+          <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
+        </template>
+        <template #isEmergency="{ row }">
+          <el-tag type="danger" v-if="row.isEmergency">急</el-tag>
+        </template>
+      </ShowTable>
     </div>
+
+    <!-- 分发弹窗 -->
+    <Dialog_ff ref="dialogFfRef" @refresh="handleSearch" />
+
+    <!-- 申请单弹窗 -->
+    <Dialog_sqd ref="dialogSqdRef" />
+
+    <!-- 重打条码弹窗 -->
+    <Dialog_cdtm ref="dialogCdtmRef" :title="printDialogTitle" :columns="printDialogColumns" @refresh="handleSearch" />
+
+    <!-- 退回标本弹窗 -->
+    <Dialog_thbb ref="dialogThbbRef" @refresh="handleSearch" />
+
+    <!-- 签收失败弹窗 -->
+    <Dialog_qssb ref="dialogQssbRef" @refresh="handleSearch" />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import { 
-  ybqs_qswff_getTableList, 
-  ybqs_qswff_category, 
-  ybqs_qswff_open, 
-  ybqs_qswff_tubeRack, 
-  ybqs_qswff_deliveryConfirm, 
-  ybqs_qswff_returnSample 
-} from "@/api/server/ybcj/ybcj.js";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import Dialog_ff from "./Dialog_ff.vue";
+import Dialog_sqd from "../../ybcj/components/Dialog_sqd.vue";
+import Dialog_cdtm from "@/views/ybcj/components/Dialog_print_hd.vue";
+import Dialog_thbb from "./Dialog_thbb.vue";
+import Dialog_qssb from "./Dialog_qssb.vue";
+import { getDeptList, ybqs_qswff_getTableList } from "@/api/server/ybcj/ybcj.js";
+import { USE_MOCK, mockWqsListData, mockApiResponse } from "../mockData";
 
 const tableRef = ref();
 const selectedRows = ref([]);
+const dialogFfRef = ref(); // 分发弹窗
+const dialogSqdRef = ref(); // 申请单
+const dialogCdtmRef = ref(); // 重打条码弹窗
+const dialogThbbRef = ref(); // 退回标本弹窗
+const dialogQssbRef = ref(); // 签收失败弹窗
+const printDialogTitle = ref("");
+const printDialogColumns = ref([]);
 
 const query = reactive({
   keyword: "",
-  dateRange: [],
-  deptControl: "",
-  supplementArea: "",
-  deliveryOrg: ""
+  deliveryDate: [],
+  groupType: "",
+  dept: "",
+  hospital: ""
 });
 
 const statistics = reactive({
-  yellow: 210,
-  gray: 100,
-  blood: 420,
-  fail: 5
+  fail: 5 // 默认值，实际应从Mock或API获取
 });
+
+const tagCount = ref([]);
 
 const columns = [
   { prop: "barcode", label: "条码号", width: 140 },
@@ -141,38 +137,74 @@ const columns = [
   { prop: "diagnosis", label: "诊断", minWidth: 140, showOverflowTooltip: true }
 ];
 
-// 行样式函数
-const getRowStyle = ({ row }) => {
-  const styles = {
-    1: { backgroundColor: "#FEF3C7" }, // 黄色
-    2: { backgroundColor: "#E5E7EB" }, // 灰色
-    3: { backgroundColor: "#FECACA" }  // 粉红色
-  };
-  return styles[row.status] || {};
+// 获取Mock数据
+const getMockData = () => {
+  let filteredList = [...mockWqsListData.records];
+
+  // 关键字搜索
+  if (query.keyword) {
+    filteredList = filteredList.filter((item) => item.barcode?.includes(query.keyword) || item.packageNo?.includes(query.keyword));
+  }
+
+  return mockApiResponse({
+    total: filteredList.length,
+    records: filteredList
+  });
+};
+
+// 获取样本类型统计数据
+const getTagCountData = async () => {
+  if (USE_MOCK) {
+    tagCount.value = [
+      { sampleTubeName: "尿常规", color: "#FCD34D", count: 210 },
+      { sampleTubeName: "粪便", color: "#9CA3AF", count: 100 },
+      { sampleTubeName: "临检血液", color: "#FCA5A5", count: 420 },
+      { sampleTubeName: "痰液", color: "#F97316", count: 10 },
+      { sampleTubeName: "呕吐物", color: "#F97316", count: 5 }
+    ];
+    // 同时更新失败数量
+    statistics.fail = 5;
+    return;
+  }
+
+  // 真实API调用
+  // const res = await public_tagColorAndCount({});
+  // tagCount.value = res.data;
+  // statistics.fail = res.data.fail || 0;
 };
 
 const getListApi = async (params) => {
+  if (USE_MOCK) {
+    return await getMockData();
+  }
+
   const pageNum = params?.currentPage || 1;
   const pageSize = params?.pageSize || 20;
 
   const res = await ybqs_qswff_getTableList({
     pageNum,
     pageSize,
-    ...query
+    keyword: query.keyword,
+    deliveryDate: query.deliveryDate,
+    groupType: query.groupType,
+    dept: query.dept
   });
   return res;
 };
 
 const handleSearch = () => {
   tableRef.value?.getList({}, true);
+  getTagCountData();
 };
 
 const handleReset = () => {
-  query.keyword = "";
-  query.dateRange = [];
-  query.deptControl = "";
-  query.supplementArea = "";
-  query.deliveryOrg = "";
+  Object.assign(query, {
+    keyword: "",
+    deliveryDate: [],
+    groupType: "",
+    dept: "",
+    hospital: ""
+  });
   handleSearch();
 };
 
@@ -180,141 +212,87 @@ const handleSelectionChange = (selection) => {
   selectedRows.value = selection;
 };
 
-// 分类
-const handleCategory = async () => {
-  if (!selectedRows.value || selectedRows.value.length === 0) {
-    ElMessage.warning("请选择记录");
-    return;
-  }
-
-  try {
-    const ids = selectedRows.value.map((row) => row.id);
-    await ybqs_qswff_category({ ids });
-    ElMessage.success("分类成功");
-    handleSearch();
-  } catch (error) {
-    console.error("操作失败:", error);
-    ElMessage.error(error?.message || "操作失败");
-  }
+// 查看签收失败
+const handleShowException = () => {
+  dialogQssbRef.value?.open();
 };
 
-// 打开
-const handleOpen = async () => {
-  if (!selectedRows.value || selectedRows.value.length === 0) {
-    ElMessage.warning("请选择记录");
-    return;
-  }
-
-  try {
-    const ids = selectedRows.value.map((row) => row.id);
-    await ybqs_qswff_open({ ids });
-    ElMessage.success("打开成功");
-  } catch (error) {
-    console.error("操作失败:", error);
-    ElMessage.error(error?.message || "操作失败");
-  }
-};
-
-// 试管架
-const handleTubeRack = async () => {
-  if (!selectedRows.value || selectedRows.value.length === 0) {
-    ElMessage.warning("请选择记录");
-    return;
-  }
-
-  try {
-    const ids = selectedRows.value.map((row) => row.id);
-    await ybqs_qswff_tubeRack({ ids });
-    ElMessage.success("试管架操作成功");
-    handleSearch();
-  } catch (error) {
-    console.error("操作失败:", error);
-    ElMessage.error(error?.message || "操作失败");
-  }
-};
-
-// 送达确认
-const handleDeliveryConfirm = async () => {
-  if (!selectedRows.value || selectedRows.value.length === 0) {
-    ElMessage.warning("请选择记录");
-    return;
-  }
-
-  try {
-    const ids = selectedRows.value.map((row) => row.id);
-    await ybqs_qswff_deliveryConfirm({ ids });
-    ElMessage.success("送达确认成功");
-    handleSearch();
-  } catch (error) {
-    console.error("操作失败:", error);
-    ElMessage.error(error?.message || "操作失败");
-  }
-};
-
-// 退回样本
-const handleReturnSample = async () => {
-  if (!selectedRows.value || selectedRows.value.length === 0) {
-    ElMessage.warning("请选择记录");
-    return;
-  }
-
-  try {
-    const ids = selectedRows.value.map((row) => row.id);
-    await ybqs_qswff_returnSample({ ids });
-    ElMessage.success("退回样本成功");
-    handleSearch();
-  } catch (error) {
-    console.error("操作失败:", error);
-    ElMessage.error(error?.message || "操作失败");
-  }
-};
-
-// 统一操作处理
-const handelConfig = async (type) => {
-  if (!selectedRows.value || selectedRows.value.length === 0) {
-    ElMessage.warning("请选择记录");
-    return;
-  }
-
-  const ids = selectedRows.value.map((row) => row.id);
-
-  try {
-    switch (type) {
-      case "ff":
-        // 分发
-        await ybqs_qswff_category({ ids });
-        ElMessage.success("分发成功");
-        break;
-      case "pb":
-        // 打包
-        ElMessage.info("打包功能待开发");
-        return;
-      case "syd":
-        // 运送单
-        ElMessage.info("运送单功能待开发");
-        return;
-      case "sqd":
-        // 申请单
-        await ybqs_qswff_open({ ids });
-        ElMessage.success("申请单操作成功");
-        break;
-      case "print_cdtm":
-        // 重打条码
-        await ybqs_qswff_tubeRack({ ids });
-        ElMessage.success("重打条码成功");
-        break;
-      case "thbb":
-        // 退回标本
-        await ybqs_qswff_returnSample({ ids });
-        ElMessage.success("退回标本成功");
-        break;
+// 统一操作处理 - 使用配置化模式
+const handelConfig = async (action) => {
+  const actionConfig = {
+    // 分发
+    ff: {
+      needSelection: true,
+      handler: () => {
+        dialogFfRef.value?.open(selectedRows.value);
+      }
+    },
+    // 申请单
+    sqd: {
+      needSelection: true,
+      handler: () => {
+        dialogSqdRef.value?.open(selectedRows.value);
+      }
+    },
+    // 重打条码
+    print_cdtm: {
+      needSelection: true,
+      handler: () => {
+        // 打开打印回单弹窗
+        printDialogTitle.value = "打印回单";
+        printDialogColumns.value = [
+          { prop: "registrationNo", label: "登记号", minWidth: 120 },
+          { prop: "patientName", label: "患者姓名", minWidth: 100 },
+          { prop: "barcode", label: "条码号", minWidth: 140 },
+          { prop: "orderTime", label: "开单时间", minWidth: 160 }
+        ];
+        dialogCdtmRef.value?.openDialog(selectedRows.value);
+      }
+    },
+    // 退回标本
+    thbb: {
+      needSelection: true,
+      handler: () => {
+        dialogThbbRef.value?.open(selectedRows.value);
+      }
     }
-    handleSearch();
+  };
+
+  // 配置验证
+  const config = actionConfig[action];
+  if (!config) {
+    ElMessage.warning("未知操作");
+    return;
+  }
+
+  if (config.needSelection && !selectedRows.value?.length) {
+    ElMessage.warning("请选择要操作的记录");
+    return;
+  }
+
+  try {
+    config.handler();
   } catch (error) {
-    console.error("操作失败:", error);
+    console.error(`${action}操作失败:`, error);
     ElMessage.error(error?.message || "操作失败");
   }
 };
+
+// 组件挂载时加载数据
+onMounted(() => {
+  handleSearch();
+});
 </script>
 
-<style scoped></style>
+<style scoped lang="scss">
+/* 签收失败标签点击效果 */
+.cursor-pointer {
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.cursor-pointer:hover {
+  transform: scale(1.05);
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.3);
+}
+</style>

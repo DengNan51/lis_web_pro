@@ -10,7 +10,7 @@
     </div>
 
     <!-- 表格区域 -->
-    <div class="h-[400px]">
+    <div class="h-[560px]">
       <ShowTable
         ref="tableRef"
         :columns="columns"

@@ -49,9 +49,9 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @selection-change="handleSelectionChange">
-        <template #sampleType="{ row }">
-          <el-tag :color="row.sampleTypeColor" style="color: #fff" :hit="false">{{ row.sampleTypeName }}</el-tag>
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+        <template #tubeType="{ row }">
+          <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
         </template>
         <template #isEmergency="{ row }">
           <el-tag type="danger" v-if="row.isEmergency">急</el-tag>
@@ -137,8 +137,8 @@ const mockData = {
       patientName: "张三",
       gender: "男",
       age: 20,
-      sampleTypeColor: "#FCD34D",
-      sampleTypeName: "黄管",
+      tubeTypeColor: "#FCD34D",
+      tubeTypeName: "黄管",
       sampleType: "尿液",
       barcode: "MYZ2506180424",
       isEmergency: "否",
@@ -161,8 +161,8 @@ const mockData = {
       patientName: "李四",
       gender: "男",
       age: 88,
-      sampleTypeColor: "#F97316",
-      sampleTypeName: "紫管",
+      tubeTypeColor: "#F97316",
+      tubeTypeName: "紫管",
       sampleType: "血液",
       barcode: "MYZ2506180425",
       isEmergency: "是",
@@ -185,8 +185,8 @@ const mockData = {
       patientName: "王五",
       gender: "男",
       age: 20,
-      sampleTypeColor: "#FCA5A5",
-      sampleTypeName: "红管",
+      tubeTypeColor: "#FCA5A5",
+      tubeTypeName: "红管",
       sampleType: "血液",
       barcode: "MYZ2506180426",
       isEmergency: "否",
@@ -209,8 +209,8 @@ const mockData = {
       patientName: "赵六",
       gender: "男",
       age: 20,
-      sampleTypeColor: "#9CA3AF",
-      sampleTypeName: "绿管",
+      tubeTypeColor: "#9CA3AF",
+      tubeTypeName: "绿管",
       sampleType: "血液",
       barcode: "MYZ2506180427",
       isEmergency: "否",
@@ -233,8 +233,8 @@ const mockData = {
       patientName: "钱七",
       gender: "男",
       age: 40,
-      sampleTypeColor: "#FCD34D",
-      sampleTypeName: "红管",
+      tubeTypeColor: "#FCD34D",
+      tubeTypeName: "红管",
       sampleType: "血液",
       barcode: "MYZ2506180428",
       isEmergency: "是",

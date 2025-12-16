@@ -110,6 +110,7 @@ const props = defineProps({
 
   // 查询
   getListApi: { type: Function, default: null },//查询接口
+  data: { type: Array, default: null }, //直接传入的数据（优先级高于 getListApi）
 });
 /**
  * handleCurrentChange 单选
@@ -124,7 +125,7 @@ const emits = defineEmits(["handleCurrentChange", "handleSelectionChange"]);
  * getList 查询列表
  * PaginationChange 分页器回调
  */
-const { tableData, currentPage, pageSize, total, getList, PaginationChange } = useTable(props.getListApi, props.paginationIsShow,props.pageOrgin);
+const { tableData, currentPage, pageSize, total, getList, PaginationChange } = useTable(props.getListApi, props.paginationIsShow, props.pageOrgin, props.data);
 
 // 单选
 const handleCurrentChange = (row, oldrow) => {

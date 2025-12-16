@@ -2,7 +2,7 @@
  * @Description: 作废条码弹窗组件
 -->
 <template>
-  <el-dialog v-model="visible" width="80%" :close-on-click-modal="false" destroy-on-close>
+  <el-dialog v-model="visible" width="50vw" :close-on-click-modal="false" destroy-on-close>
     <template #header>
       <div class="flex items-center gap-2">
         <el-icon color="#f56c6c" :size="20"><WarningFilled /></el-icon>
