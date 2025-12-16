@@ -6,19 +6,19 @@ import JSEncrypt from "jsencrypt";
 import { useSso } from "@/stores/sso";
 import { setRouter } from "@/utils/auth";
 import router from "@/router";
-var hospitalName = import.meta.env.VITE_PUBLIC_NAME;
-var sign = new JSEncrypt();
-//公钥
-var PUBLIC_KEY = "MIGJAoGBAJ6+M8xt58isp+AbpvRLxZ8AnhI3LeLL6kw1mCVE7P1+U+Dp7IX0XBinuz2/vZO3YOASoK1lpDjUsnpPWp0uzHXgQ2OCZjiMBXxS/XY0DzC6QDwH4G8do5ncv1ZCIo1te+SAZ93/kSiy+MlKkJBOAO3ZYFNWkmNFUP1iLQJvwt/bAgMBAAE=";
-//加密
+
+const hospitalName = import.meta.env.VITE_PUBLIC_NAME;
+const sign = new JSEncrypt();
+const PUBLIC_KEY = "MIGJAoGBAJ6+M8xt58isp+AbpvRLxZ8AnhI3LeLL6kw1mCVE7P1+U+Dp7IX0XBinuz2/vZO3YOASoK1lpDjUsnpPWp0uzHXgQ2OCZjiMBXxS/XY0DzC6QDwH4G8do5ncv1ZCIo1te+SAZ93/kSiy+MlKkJBOAO3ZYFNWkmNFUP1iLQJvwt/bAgMBAAE=";
 sign.setPublicKey(PUBLIC_KEY);
+
 const store_sso = useSso();
-let isLogin = computed(() => {
+const isLogin = computed(() => {
   return !!store_sso.ssoData.accessToken;
 });
 const state = reactive({
   getQrTypeInterval: null,
-  loginType: 1, //1 密码 2 二维码
+  loginType: 1, // 1-密码登录 2-二维码登录
   caData: {
     hospital_code: "",
     objectId: "",
@@ -43,18 +43,14 @@ const loginFn = () => {
   }
   if (!state.loginData.org_id) {
     ElMessage({ type: "warning", message: "请选择院区" });
-    // return;
   }
   login({
-    password: state.loginData.password, // sign.encrypt(state.loginData.password),
+    password: state.loginData.password,
     username: state.loginData.username,
     orgId: state.loginData.org_id
   });
 };
-// const setHospitCode = (data) => {
-//   let hospitalCode = data.split("&")[1];
-//   localStorage.setItem("hospitalCode", hospitalCode);
-// };
+
 const handleChangeLoginType = (type) => {
   if (type == 1) {
     clearInterval(state.getQrTypeInterval);
@@ -70,14 +66,13 @@ const handleChangeLoginType = (type) => {
   }
 };
 const handleSelectYq = async () => {
-  console.log("state.caData.hospital_code", state.caData.hospital_code);
   if (!state.caData.hospital_code) return ElMessage.warning("请选择院区");
-  // 清空二维码
+
   state.caData.objectId = "";
   state.caData.base64 = "";
-  // 清空定时器
+
   if (state.getQrTypeInterval) clearInterval(state.getQrTypeInterval);
-  // 生成二维码
+
   await getQrCode({ hospitalCode: state.caData.hospital_code }).then((res) => {
     state.caData.objectId = res.data.object_id;
     state.caData.base64 = `data:image/png;base64,${res.data.qr_code}`;
@@ -87,20 +82,19 @@ const handleSelectYq = async () => {
     state.getQrTypeInterval = setInterval(getQrTypeFn, 2000);
   }
 };
+
 const getQrTypeFn = () => {
   getQrType({
-    // hospitalId:import.meta.env.VITE_CA_HOSPITAL_ID,
     object_id: state.caData.objectId,
     hospitalCode: state.caData.hospital_code
   })
     .then((res) => {
       if (res.code == 200) {
         clearInterval(state.getQrTypeInterval);
-        console.log(res.result);
       }
     })
     .catch((err) => {
-      console.log(err);
+      console.error("二维码验证失败:", err);
     });
 };
 const getOrgList = () => {
@@ -109,7 +103,6 @@ const getOrgList = () => {
     return;
   }
   basic_baseOrg_getOptionByJobNo({ username: state.loginData.username }).then((data) => {
-    console.log(data);
     state.jgList = data.data || [];
     state.caData.hospital_code = data.data[0]?.id;
   });
@@ -126,110 +119,176 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="ssmz_login_out">
-    <!-- <div class="ui-flex ui-cont-center">
-      <span class="ui-size-22 ui-font-bold ui-mgr-12">{{ hospitalName }}</span>
-      <span style="color: #666666">XINJIANG </span>
-      <span
-        style="
-          width: 6px;
-          height: 6px;
-          background: #d9d9d9;
-          border-radius: 6px;
-          margin: 0 8px;
-        "
-      ></span>
-    </div> -->
-    <!-- <div
-      class="ui-flex ui-flex-1 ui-cont-center"
-      style="width: 60%; margin-left: 20px"
-    >
-      <div class="ui-flex-7 ssmz_login_bgimg">
-       
-      </div>
-    </div> -->
-    <div class="ui-flex ui-flex-1 ui-cont-center"></div>
-    <div class="ui-flex ui-cont-center" style="position: fixed; right: 15%; height: 100%; top: 0">
-      <div
-        v-if="state.loginType == 1"
-        class="ui-flex-column"
-        style="width: 482px; background: linear-gradient(165.52deg, rgba(255, 255, 255, 0.72) -0.18%, rgba(255, 255, 255, 0.81) 47.11%, rgba(255, 255, 255, 0.72) 60.8%, rgba(255, 255, 255, 0.8) 89.1%); padding: 92px 26px 117px 26px; border-radius: 14px; position: relative; overflow: hidden"
-      >
-        <!-- <img
-          @click="handleChangeLoginType(2)"
-          src="/assets/image/scanCode.jpg"
-          width="50px"
-          class="ui-cous"
-          style="position: absolute; right: 5px; top: 5px"
-        /> -->
-        <div style="font-size: 24px; color: #333333; text-align: center; margin-bottom: 59px; display: flex; justify-content: center; align-items: center">
-          <img src="/assets/image/logo.png" alt="" style="width: 40px; height: 30px" />
+  <div class="login-container">
+    <div class="login-spacer"></div>
+
+    <div class="logo-title">
+      <img src="/assets/image/login_logo.png" alt="logo" />
+      伊宁人民医院
+    </div>
+
+    <div class="login-form-wrapper">
+      <!-- 密码登录 -->
+      <div v-if="state.loginType == 1" class="login-form password-login">
+        <div class="login-header">
+          <img src="/assets/image/logo.png" alt="系统logo" />
           区域检验系统
         </div>
-        <!-- <div
-          style="
-            font-size: 20px;
-            color: #3562ec;
-            text-align: center;
-            margin-bottom: 30px;
-            margin-top: 10px;
-          "
-        >
-          登录
-        </div> -->
-        <el-input @blur="getOrgList" size="large" placeholder="请输入工号" style="margin-bottom: 12px" v-model="state.loginData.username"></el-input>
-        <el-input size="large" placeholder="请输入密码" type="password" style="margin-bottom: 12px" v-model="state.loginData.password" show-password></el-input>
-        <el-select filterable size="large" v-model="state.loginData.org_id" placeholder="请选择院区" clearable>
-          <el-option v-for="(item, ind) in state.jgList" :key="ind" :label="item.orgName" :value="item.id"></el-option>
+
+        <el-input @blur="getOrgList" size="large" placeholder="请输入工号" v-model="state.loginData.username" class="form-input" />
+        <el-input size="large" placeholder="请输入密码" type="password" v-model="state.loginData.password" show-password class="form-input" />
+        <el-select filterable size="large" v-model="state.loginData.org_id" placeholder="请选择院区" clearable class="form-input">
+          <el-option v-for="(item, ind) in state.jgList" :key="ind" :label="item.orgName" :value="item.id" />
         </el-select>
-        <div style="text-align: center; margin-top: 48px">
-          <el-button size="large" type="primary" @click="loginFn" style="width: 100%; display: flex" class="btnloginout">
+
+        <div class="login-button-wrapper">
+          <el-button size="large" type="primary" @click="loginFn" class="login-button">
             登录
-            <el-icon class="el-icon--right"><ArrowRight /></el-icon>
+            <el-icon :size="18"><Right /></el-icon>
           </el-button>
         </div>
       </div>
-      <div v-if="state.loginType == 2" class="ui-flex-column" style="width: 442px; background: white; padding: 40px 60px 140px 60px; border-radius: 14px; position: relative; overflow: hidden">
+
+      <!-- 二维码登录 -->
+      <div v-if="state.loginType == 2" class="login-form qrcode-login">
         <el-select v-model="state.caData.hospital_code" @change="handleSelectYq" class="mb-5" placeholder="请选择院区">
-          <el-option v-for="(item, ind) in state.jgList" :key="ind" :label="item.orgName" :value="item.id"></el-option>
+          <el-option v-for="(item, ind) in state.jgList" :key="ind" :label="item.orgName" :value="item.id" />
         </el-select>
-        <img width="100%" :src="state.caData.base64 ? state.caData.base64 : '/assets/image/scanCode.jpg'" />
-        <el-button @click="handleChangeLoginType(1)" type="primary" class="mt-[22px]">返回密码登录</el-button>
+        <img class="qrcode-image" :src="state.caData.base64 || '/assets/image/scanCode.jpg'" alt="二维码" />
+        <el-button @click="handleChangeLoginType(1)" type="primary" class="back-button">返回密码登录</el-button>
       </div>
     </div>
-    <div class="ui-font-center ui-size-14" style="color: #262626">技术支持：新疆众友信息科技有限公司</div>
+
+    <div class="footer-text">技术支持：新疆众友信息科技有限公司</div>
   </div>
 </template>
 
-<style lang="scss">
-.ssmz_login_out {
-  margin: 0;
+<style lang="scss" scoped>
+.login-container {
   display: flex;
   flex-direction: column;
-
   width: 100%;
   height: 100%;
-  padding: 12px 24px 18px 24px;
-
-  background: url("/assets/image/login.png") center center no-repeat;
+  margin: 0;
+  padding: 12px 24px 18px;
+  background: url("/assets/image/loginbg_ls.png") center center no-repeat;
   background-size: 100% auto;
-  .btnloginout {
-    span {
-      display: flex;
-      justify-content: space-between;
-      width: 100%;
+
+  .login-spacer {
+    flex: 1;
+  }
+
+  .logo-title {
+    position: fixed;
+    left: 32px;
+    top: 32px;
+    display: flex;
+    align-items: center;
+    color: rgba(0, 0, 0, 0.9);
+    font-family: "PingFang SC";
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 28px;
+
+    img {
+      width: 28px;
+      margin-right: 12px;
     }
   }
-  .el-select__wrapper,
-  .el-input__wrapper {
-    box-shadow: 0 0 0 0 inset !important;
-    border-bottom: 1px solid var(--el-border-color) !important;
-    background: rgba(1, 1, 1, 0);
+
+  .login-form-wrapper {
+    position: fixed;
+    right: 11%;
+    top: 0;
+    display: flex;
+    align-items: center;
+    height: 100%;
   }
-  // .ssmz_login_bgimg {
-  //   height: 100%;
-  //   background: url("/assets/image/login.png") center center no-repeat;
-  //   background-size: 100% auto;
-  // }
+
+  .login-form {
+    display: flex;
+    flex-direction: column;
+    border-radius: 14px;
+    position: relative;
+    overflow: hidden;
+
+    &.password-login {
+      width: 482px;
+      padding: 92px 36px 117px;
+      background: linear-gradient(165.52deg, rgba(255, 255, 255, 0.72) -0.18%, rgba(255, 255, 255, 0.81) 47.11%, rgba(255, 255, 255, 0.72) 60.8%, rgba(255, 255, 255, 0.8) 89.1%);
+
+      .login-header {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 77px;
+        color: #333;
+        text-align: center;
+        font-family: "PingFang SC";
+        font-size: 24px;
+        font-style: normal;
+        font-weight: 500;
+        line-height: 32px; /* 133.333% */
+        letter-spacing: 1px;
+
+        img {
+          width: 40px;
+          height: 30px;
+        }
+      }
+
+      .form-input {
+        margin-bottom: 12px;
+      }
+
+      .login-button-wrapper {
+        text-align: center;
+        margin-top: 48px;
+      }
+
+      .login-button {
+        width: 100%;
+        font-size: 16px;
+
+        :deep(span) {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          width: 100%;
+        }
+      }
+    }
+
+    &.qrcode-login {
+      width: 442px;
+      padding: 40px 60px 140px;
+      background: white;
+
+      .qrcode-image {
+        width: 100%;
+      }
+
+      .back-button {
+        margin-top: 22px;
+      }
+    }
+  }
+
+  :deep(.el-select__wrapper),
+  :deep(.el-input__wrapper) {
+    box-shadow: none !important;
+    border-bottom: 1px solid var(--el-border-color) !important;
+    background: transparent;
+  }
+
+  .footer-text {
+    color: #333;
+    text-align: center;
+    font-family: "PingFang SC";
+    font-size: 16px;
+    font-style: normal;
+    font-weight: 400;
+    line-height: 20px; /* 125% */
+  }
 }
 </style>
