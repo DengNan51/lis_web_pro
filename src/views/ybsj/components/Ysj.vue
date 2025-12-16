@@ -15,17 +15,15 @@
           <el-option label="急诊" value="3" />
         </el-select>
 
-        <el-input v-model="query.keyword" placeholder="请输入患者住院号、门诊号、条码号" clearable class="w-[240px]" />
-        <span>送检时间</span>
-        <el-date-picker v-model="query.dateRange" type="datetimerange" range-separator="至" start-placeholder="2025-01-01" end-placeholder="2025-01-01" value-format="YYYY-MM-DD HH:mm:ss" class="!w-[320px]" />
-        <span>外送机构</span>
-        <el-select v-model="query.selectedOption" placeholder="全部" class="w-[120px] ml-4">
-          <el-option label="全部" value="" />
-          <el-option label="已确认" value="1" />
-          <el-option label="未确认" value="2" />
-        </el-select>
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" />
+
+        <span class="text-sm text-gray-600">日期</span>
+        <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
+
+        <span class="text-sm text-gray-600">科室选择</span>
+        <searchSelectVal v-model="query.dept" placeholder="请选择科室" clearable class="!w-[240px]" :httpFn="getDeptList" :sendData="{ type: query.type }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
         <el-button type="primary" @click="handleSearch">查询</el-button>
-        <el-button @click="handleRefresh" plain>重置</el-button>
+        <el-button @click="handleReset">重置</el-button>
       </div>
     </div>
 
@@ -41,52 +39,83 @@
         </el-button>
       </div>
 
-      <!-- 统计信息 -->
+      <!-- 统计信息标识-->
       <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2">
-          <div class="w-[14px] h-[14px] bg-[#FCD34D]"></div>
-          <span class="text-sm">尿常规 {{ statistics.urine }}</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <div class="w-[14px] h-[14px] bg-[#9CA3AF]"></div>
-          <span class="text-sm">粪便 {{ statistics.stool }}</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <div class="w-[14px] h-[14px] bg-[#FCA5A5]"></div>
-          <span class="text-sm">临检血液 {{ statistics.error }}</span>
+        <div class="flex items-center gap-2" v-for="(item,index) in tagCount" :key="index">
+          <div class="w-[14px] h-[14px]" :style="{ backgroundColor: item.color }"></div>
+          <span class="text-sm">{{ item.sampleTubeName }} {{ item.count }}</span>
         </div>
       </div>
     </div>
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @selection-change="handleSelectionChange" />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+        <template #tubeType="{ row }">
+          <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
+        </template>
+        <template #isEmergency="{ row }">
+          <el-tag type="danger" v-if="row.isEmergency">急</el-tag>
+        </template>
+      </ShowTable>
     </div>
+
+    <!-- 运送单弹框 -->
+    <Dialog_ysd ref="dialogYsdRef" @refresh="handleSearch" />
+    
+    <!-- 取消签收弹框 -->
+    <Dialog_cancel 
+      ref="dialogCancelRef" 
+      title="取消签收" 
+      message="是否取消签收以下条码？"
+      :columns="cancelColumns"
+      :tableData="cancelDialogData"
+      @confirm="handleCancelConfirm"
+    />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
-import { Refresh, Star } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { ybsj_ysj_getTableList, ybsj_ysj_search, ybsj_ysj_refresh, ybsj_ysj_evaluate } from "@/api/server/ybcj/ybcj.js";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import Dialog_ysd from "./Dialog_ysd.vue";
+import Dialog_cancel from "./Dialog_cancel.vue";
+import {
+  getDeptList, //科室列表
+  public_tagColorAndCount, //统计信息
+  ybsj_ysj_getTableList,
+  ybsj_ysj_search,
+  ybsj_ysj_refresh,
+  ybsj_ysj_evaluate
+} from "@/api/server/ybcj/ybcj.js";
+import { USE_MOCK, mockSentData, mockTagCount, mockApiResponse } from "../mockData";
 
 const tableRef = ref();
 const selectedRows = ref([]);
-const selectedOption = ref("");
+const dialogYsdRef = ref();
+const dialogCancelRef = ref();
+const cancelDialogData = ref([]); // 取消签收弹窗的数据
 
 const query = reactive({
   type: "",
   keyword: "",
-  dateRange: []
+  dateRange: [],
+  dept: ""
 });
 
-const statistics = reactive({
-  urine: 210,
-  stool: 100,
-  error: 420
-});
+const tagCount = ref([]);
+
+// 取消签收弹窗的表格列配置
+const cancelColumns = [
+  { prop: "registrationNo", label: "登记号", width: 120 },
+  { prop: "patientName", label: "患者姓名", width: 100 },
+  { prop: "barcode", label: "条码号", width: 150 },
+  { prop: "hospitalDeliveryTime", label: "送检时间", width: 160 },
+  { prop: "testItem", label: "申请项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "sampleType", label: "样本类型", width: 100 }
+];
 
 const columns = [
   { prop: "hospitalDeliveryTime", label: "院内送检时间", width: 160 },
@@ -122,39 +151,91 @@ const columns = [
   { prop: "diagnosis", label: "诊断", minWidth: 140, showOverflowTooltip: true }
 ];
 
-// 行样式函数
+// ==================== Mock 数据 ====================
+// 获取Mock数据（支持分页和搜索）
+const getMockData = (pageNum, pageSize, keyword) => {
+  let filteredList = [...mockSentData.records];
+  
+  // 关键字搜索
+  if (keyword) {
+    filteredList = filteredList.filter(
+      (item) =>
+        item.registrationNo?.includes(keyword) ||
+        item.patientName?.includes(keyword) ||
+        item.barcode?.includes(keyword)
+    );
+  }
+  
+  // 分页
+  const start = (pageNum - 1) * pageSize;
+  const end = start + pageSize;
+  const pagedList = filteredList.slice(start, end);
+  
+  return mockApiResponse({
+    total: filteredList.length,
+    records: pagedList
+  });
+};
+
+// 状态常量
+const STATUS = {
+  CONFIRMED: 1, // 已确认 - 浅绿色
+  INVALID: 2 // 作废 - 红色
+};
+
+// 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
   const styles = {
-    1: { backgroundColor: "#FEF3C7" }, // 黄色
-    2: { backgroundColor: "#E5E7EB" }, // 灰色
-    3: { backgroundColor: "#FECACA" } // 粉红色
+    [STATUS.INVALID]: { backgroundColor: "#FCA5A5" }, // 红色 - 作废
+    [STATUS.CONFIRMED]: { backgroundColor: "#D1FAE5" } // 浅绿色 - 已确认
   };
   return styles[row.status] || {};
 };
 
+// 获取列表数据
 const getListApi = async (params) => {
-  const pageNum = params?.currentPage || 1;
-  const pageSize = params?.pageSize || 20;
+  if (USE_MOCK) {
+    return await getMockData(params?.currentPage || 1, params?.pageSize || 20, query.keyword);
+  }
 
-  const res = await ybsj_ysj_getTableList({
-    pageNum,
-    pageSize,
-    ...query,
-    selectedOption: selectedOption.value
+  return await ybsj_ysj_getTableList({
+    pageNum: params?.currentPage || 1,
+    pageSize: params?.pageSize || 20,
+    ...query
   });
-  return res;
 };
 
+// 获取统计信息
+const getTagCount = async () => {
+  try {
+    if (USE_MOCK) {
+      tagCount.value = mockTagCount;
+      return;
+    }
+    
+    const res = await public_tagColorAndCount({});
+    if (res.code === 200) {
+      tagCount.value = res.data || [];
+    }
+  } catch (error) {
+    console.error("获取统计信息失败:", error);
+  }
+};
+
+// 查询
 const handleSearch = () => {
   tableRef.value?.getList({}, true);
+  getTagCount();
 };
 
-const handleRefresh = () => {
-  // 重置筛选条件
-  query.type = "";
-  query.keyword = "";
-  query.dateRange = [];
-  query.selectedOption = "";
+// 重置查询条件
+const handleReset = () => {
+  Object.assign(query, {
+    type: "",
+    keyword: "",
+    dateRange: [],
+    dept: ""
+  });
   handleSearch();
 };
 
@@ -162,33 +243,68 @@ const handleSelectionChange = (selection) => {
   selectedRows.value = selection;
 };
 
+// 取消签收确认回调
+const handleCancelConfirm = async (data) => {
+  try {
+    const ids = data.map((row) => row.id);
+    await ybsj_ysj_evaluate({ ids });
+    ElMessage.success("取消签收成功");
+    handleSearch();
+  } catch (error) {
+    console.error("取消签收失败:", error);
+    ElMessage.error(error?.message || "取消签收失败");
+  }
+};
+
 // 统一操作处理
-const handelConfirm = async (type) => {
-  if (!selectedRows.value || selectedRows.value.length === 0) {
-    ElMessage.warning("请选择记录");
+const handelConfirm = async (action) => {
+  const actionConfig = {
+    // 运送单
+    ysd: {
+      needSelection: false,
+      handler: () => {
+        const ids = selectedRows.value.map((row) => row.id);
+        dialogYsdRef.value?.open(ids);
+      }
+    },
+    // 取消签收
+    cancel: {
+      needSelection: false,
+      handler: () => {
+        cancelDialogData.value = selectedRows.value;
+        dialogCancelRef.value?.open();
+      }
+    }
+  };
+
+  const config = actionConfig[action];
+  if (!config) {
+    ElMessage.warning("未知操作");
     return;
   }
 
-  const ids = selectedRows.value.map((row) => row.id);
+  if (config.needSelection && !selectedRows.value?.length) {
+    ElMessage.warning("请选择要操作的记录");
+    return;
+  }
 
   try {
-    switch (type) {
-      case "ysd":
-        // 运送单（打开弹窗）
-        ElMessage.info("运送单弹窗功能待开发");
-        return;
-      case "cancel":
-        // 取消签收
-        await ybsj_ysj_evaluate({ ids });
-        ElMessage.success("取消签收成功");
-        break;
+    const ids = selectedRows.value.map((row) => row.id);
+    await config.handler(ids);
+    // 弹窗类操作不需要刷新，由弹窗回调处理
+    if (action !== "ysd" && action !== "cancel") {
+      handleSearch();
     }
-    handleSearch();
   } catch (error) {
-    console.error("操作失败:", error);
+    console.error(`${action}操作失败:`, error);
     ElMessage.error(error?.message || "操作失败");
   }
 };
+
+// 组件挂载时加载数据
+onMounted(() => {
+  handleSearch();
+});
 </script>
 
 <style scoped></style>

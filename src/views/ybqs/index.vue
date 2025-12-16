@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-19 14:48:11
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-07 09:35:00
+ * @LastEditTime: 2025-12-16 15:37:10
  * @FilePath: \lis_web\src\views\ybqs\index.vue
  * @Description: 样本签收主页面
 -->
@@ -10,10 +10,12 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <!-- Tabs导航 -->
     <el-tabs v-model="activeTab" class="px-4 pt-2" @tab-change="handleTabChange">
-      <el-tab-pane label="未签收" name="wqs" />
-      <el-tab-pane label="未签收列表" name="wqsList" />
-      <el-tab-pane label="签收未分发" name="qswff" />
-      <el-tab-pane label="已分发" name="yff" />
+      <el-tab-pane label="未签收" name="Wqs" />
+      <el-tab-pane label="未签收列表" name="WqsList" />
+      <el-tab-pane label="签收未分发" name="Qswff" />
+      <el-tab-pane label="已分发" name="Yff" />
+      <el-tab-pane label="外送样本" name="Wsyb" />
+      <el-tab-pane label="退回样本" name="Thyb" />
     </el-tabs>
 
     <!-- 动态组件内容区 -->
@@ -29,14 +31,18 @@ import Wqs from './components/Wqs.vue';
 import WqsList from './components/Wqs_list.vue';
 import Qswff from './components/Qswff.vue';
 import Yff from './components/Yff.vue';
+import Wsyb from './components/Wsyb.vue';
+import Thyb from './components/Thyb.vue';
 
-const activeTab = ref('wqs');
+const activeTab = ref('Wqs');
 
 const componentMap = {
-  wqs: Wqs,
-  wqsList: WqsList,
-  qswff: Qswff,
-  yff: Yff
+  Wqs,
+  WqsList,
+  Qswff,
+  Yff,
+  Wsyb,
+  Thyb,
 };
 
 const currentComponent = computed(() => componentMap[activeTab.value]);

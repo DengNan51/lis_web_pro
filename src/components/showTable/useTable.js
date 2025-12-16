@@ -1,13 +1,15 @@
 import { ElMessage } from 'element-plus';
-import { ref, onMounted, getCurrentInstance } from 'vue';
+import { ref, onMounted, getCurrentInstance, watch } from 'vue';
 
 /**
  * 
  * @param {*} getListApi 分页查询接口
  * @param {*} paginationIsShow 是否启用了分页查询
+ * @param {*} pageOrgin 页面来源
+ * @param {*} directData 直接传入的数据
  * @returns 
  */
-export const useTable = (getListApi, paginationIsShow,pageOrgin) => {
+export const useTable = (getListApi, paginationIsShow, pageOrgin, directData) => {
   // 默认查询条件
   const currentPage = ref(1);
   const pageSize = ref(20);
@@ -21,6 +23,13 @@ export const useTable = (getListApi, paginationIsShow,pageOrgin) => {
    */
   async function getList (match = {}, reset = false) {
     try {
+      // 如果直接传入了数据，优先使用直接传入的数据
+      if (directData) {
+        tableData.value = directData;
+        total.value = directData.length;
+        return;
+      }
+      
       // 重置查询
       if (paginationIsShow && reset) {
         currentPage.value = 1;
@@ -63,6 +72,14 @@ export const useTable = (getListApi, paginationIsShow,pageOrgin) => {
     pageSize.value = size;
     getList();
   }
+
+  // 监听 directData 变化，自动更新 tableData
+  watch(() => directData, (newData) => {
+    if (newData) {
+      tableData.value = newData;
+      total.value = newData.length;
+    }
+  }, { deep: true, immediate: true });
 
   return {
     tableData,//table数据

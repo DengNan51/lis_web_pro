@@ -2,7 +2,7 @@
  * @Description: 打印回单/打印条码弹窗组件（通用）
 -->
 <template>
-  <el-dialog v-model="visible" :title="dialogTitle" width="70%" :close-on-click-modal="false" destroy-on-close>
+  <el-dialog v-model="visible" :title="dialogTitle" width="600px" :close-on-click-modal="false" destroy-on-close draggable :modal="false" :modal-penetrable="true"  :close-on-press-escape="false" bottom="3vh" right="3vw">
     <!-- 统计信息区域 -->
     <div class="flex items-center gap-4 mb-4 text-sm">
       <span>共计: <span class="font-semibold text-blue-600">{{ statistics.total }}</span></span>
@@ -11,7 +11,7 @@
     </div>
 
     <!-- 表格区域 -->
-    <div class="h-[450px] overflow-hidden">
+    <div class="h-[400px] overflow-hidden">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getListApi" />
     </div>
 
@@ -39,7 +39,7 @@ const props = defineProps({
       { prop: "patientName", label: "患者姓名", minWidth: 100 },
       { prop: "barcode", label: "条码号", minWidth: 140 },
       { prop: "orderTime", label: "开单时间", minWidth: 160 },
-      { prop: "printStatus", label: "打印状态", minWidth: 100 }
+      // { prop: "printStatus", label: "打印状态", minWidth: 100 }
     ]
   },
   data: {
