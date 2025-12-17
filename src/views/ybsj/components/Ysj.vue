@@ -8,11 +8,9 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select v-model="query.type" placeholder="全部" clearable class="w-[100px]" :empty-values="[null, undefined]" :value-on-clear="null">
+        <el-select v-model="query.visitType" placeholder="全部" clearable class="w-[100px]" :empty-values="[null, undefined]" :value-on-clear="null">
           <el-option label="全部" value="" />
-          <el-option label="住院" value="1" />
-          <el-option label="门诊" value="2" />
-          <el-option label="急诊" value="3" />
+          <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
 
         <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" />
@@ -21,7 +19,9 @@
         <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
 
         <span class="text-sm text-gray-600">科室选择</span>
-        <searchSelectVal v-model="query.dept" placeholder="请选择科室" clearable class="!w-[240px]" :httpFn="getDeptList" :sendData="{ type: query.type }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
+        <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable>
+          <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
+        </el-select>
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset">重置</el-button>
       </div>
@@ -51,11 +51,11 @@
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
-        <template #tubeType="{ row }">
-          <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
+        <template #sampleGroupName="{ row }">
+          <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
         </template>
-        <template #isEmergency="{ row }">
-          <el-tag type="danger" v-if="row.isEmergency">急</el-tag>
+        <template #urgentFlag="{ row }">
+          <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag><span v-else></span>
         </template>
       </ShowTable>
     </div>
@@ -79,18 +79,16 @@
 import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import Dialog_ysd from "./Dialog_ysd.vue";
 import Dialog_cancel from "./Dialog_cancel.vue";
-import {
-  getDeptList, //科室列表
-  public_tagColorAndCount, //统计信息
-  ybsj_ysj_getTableList,
-  ybsj_ysj_search,
-  ybsj_ysj_refresh,
-  ybsj_ysj_evaluate
-} from "@/api/server/ybcj/ybcj.js";
-import { USE_MOCK, mockSentData, mockTagCount, mockApiResponse } from "../mockData";
+import { ybsj_getTableListByStatus, ybcj_batchCancelSend, ybcj_statisticsCount } from "@/api/server/ybsj/ybsj.js";
+import { useDicts } from "@/hooks/useDicts";
+import dayjs from "dayjs";
+
+const { dicts } = useDicts([
+  "dept", //科室
+  "visitType" //就诊类型
+]);
 
 const tableRef = ref();
 const selectedRows = ref([]);
@@ -99,83 +97,46 @@ const dialogCancelRef = ref();
 const cancelDialogData = ref([]); // 取消签收弹窗的数据
 
 const query = reactive({
-  type: "",
+  visitType: "",
   keyword: "",
-  dateRange: [],
-  dept: ""
+  dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+  deptId: ""
 });
 
 const tagCount = ref([]);
 
 // 取消签收弹窗的表格列配置
 const cancelColumns = [
-  { prop: "registrationNo", label: "登记号", width: 120 },
+  { prop: "visitNo", label: "登记号", width: 120 },
   { prop: "patientName", label: "患者姓名", width: 100 },
-  { prop: "barcode", label: "条码号", width: 150 },
-  { prop: "hospitalDeliveryTime", label: "送检时间", width: 160 },
-  { prop: "testItem", label: "申请项目", minWidth: 120, showOverflowTooltip: true },
-  { prop: "sampleType", label: "样本类型", width: 100 }
+  { prop: "barCode", label: "条码号", width: 150 },
+  { prop: "inspectTime", label: "送检时间", width: 160 },
+  { prop: "applyItems", label: "申请项目", minWidth: 120, showOverflowTooltip: true }
 ];
 
 const columns = [
-  { prop: "hospitalDeliveryTime", label: "院内送检时间", width: 160 },
-  { prop: "sender", label: "送到人", width: 100 },
-  { prop: "externalTime", label: "外送时间", width: 140 },
-  { prop: "externalPerson", label: "外送人", width: 100 },
-  { prop: "packageCode", label: "包装条码", width: 140 },
-  { prop: "externalOrderNo", label: "外送单号", width: 140 },
-  { prop: "deliveryMethod", label: "配送方式", width: 100 },
-  { prop: "externalOrg", label: "外送机构", width: 140 },
+  { prop: "inspectTime", label: "送检时间", width: 160 },
+  { prop: "inspectUser", label: "送检人", width: 100 },
+  { prop: "packageCode", label: "包装条码", width: 130 },
+  { prop: "visitNo", label: "登记号", width: 120 },
   { prop: "patientName", label: "患者姓名", width: 100 },
-  { prop: "gender", label: "性别", width: 60 },
-  { prop: "age", label: "年龄", width: 70 },
-  { prop: "tubeType", label: "分管类型", width: 100 },
-  { prop: "barcode", label: "条码号", width: 140 },
-  { prop: "isEmergency", label: "是否紧急", width: 90 },
-  { prop: "testItem", label: "申请项目", minWidth: 120, showOverflowTooltip: true },
-  { prop: "sampleStatus", label: "样本状态", width: 100 },
-  { prop: "hospitalReceive", label: "院内签收", width: 140 },
-  { prop: "receiver", label: "签收人", width: 100 },
-  { prop: "externalReceiveTime", label: "外送签收时间", width: 160 },
-  { prop: "externalReceiver", label: "外送签收人", width: 120 },
-  { prop: "sampler", label: "采样人", width: 100 },
-  { prop: "registrationNo", label: "登记号", width: 120 },
-  { prop: "outpatientNo", label: "门诊号", width: 100 },
-  { prop: "inpatientNo", label: "住院号", width: 100 },
-  { prop: "applyDept", label: "申请科室", width: 120 },
-  { prop: "applyDoctor", label: "申请医师", width: 100 },
+  { prop: "patientSexName", label: "性别", width: 60 },
+  { prop: "patientAge", label: "年龄", width: 80 },
+  { prop: "sampleGroupName", label: "管型", width: 100 },
+  { prop: "barCode", label: "条码号", width: 140 },
+  { prop: "urgentFlag", label: "加急", width: 80 },
+  { prop: "applyItems", label: "申请项目", minWidth: 140, showOverflowTooltip: true },
+  { prop: "status", label: "样本状态", width: 100 },
+  { prop: "sampleTime", label: "采样时间", width: 160 },
+  { prop: "sampleUser", label: "采样人", width: 100 },
+  { prop: "applyDeptName", label: "申请科室", width: 120 },
+  { prop: "applyUserName", label: "申请医师", width: 100 },
   { prop: "applyTime", label: "申请时间", width: 160 },
-  { prop: "applyOrderNo", label: "申请单号", width: 140 },
-  { prop: "patientSource", label: "病人来源", width: 100 },
+  { prop: "applyCode", label: "申请单号", width: 140 },
+  { prop: "visitType", label: "就诊类型", width: 100 },
   { prop: "phone", label: "联系电话", width: 120 },
-  { prop: "diagnosis", label: "诊断", minWidth: 140, showOverflowTooltip: true }
+  { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
 ];
-
-// ==================== Mock 数据 ====================
-// 获取Mock数据（支持分页和搜索）
-const getMockData = (pageNum, pageSize, keyword) => {
-  let filteredList = [...mockSentData.records];
-  
-  // 关键字搜索
-  if (keyword) {
-    filteredList = filteredList.filter(
-      (item) =>
-        item.registrationNo?.includes(keyword) ||
-        item.patientName?.includes(keyword) ||
-        item.barcode?.includes(keyword)
-    );
-  }
-  
-  // 分页
-  const start = (pageNum - 1) * pageSize;
-  const end = start + pageSize;
-  const pagedList = filteredList.slice(start, end);
-  
-  return mockApiResponse({
-    total: filteredList.length,
-    records: pagedList
-  });
-};
 
 // 状态常量
 const STATUS = {
@@ -194,28 +155,31 @@ const getRowStyle = ({ row }) => {
 
 // 获取列表数据
 const getListApi = async (params) => {
-  if (USE_MOCK) {
-    return await getMockData(params?.currentPage || 1, params?.pageSize || 20, query.keyword);
-  }
-
-  return await ybsj_ysj_getTableList({
+  const res = await ybsj_getTableListByStatus({
     pageNum: params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
-    ...query
+    keyword: query.keyword,
+    visitType: query.visitType || undefined,
+    sampleTimeStart: query.dateRange?.[0] || undefined,
+    sampleTimeEnd: query.dateRange?.[1] || undefined,
+    deptId: query.deptId || undefined,
+    status: 4 // 4-内部已送检
   });
+  return res;
 };
 
 // 获取统计信息
 const getTagCount = async () => {
   try {
-    if (USE_MOCK) {
-      tagCount.value = mockTagCount;
-      return;
-    }
-    
-    const res = await public_tagColorAndCount({});
-    if (res.code === 200) {
-      tagCount.value = res.data || [];
+    const res = await ybcj_statisticsCount({
+      visitType: query.visitType,
+      startTime: query.dateRange?.[0],
+      endTime: query.dateRange?.[1],
+      applyDeptId: query.deptId,
+      status: 4 // 4-内部已送检
+    });
+    if (res && res.data) {
+      tagCount.value = res.data;
     }
   } catch (error) {
     console.error("获取统计信息失败:", error);
@@ -231,10 +195,10 @@ const handleSearch = () => {
 // 重置查询条件
 const handleReset = () => {
   Object.assign(query, {
-    type: "",
+    visitType: "",
     keyword: "",
-    dateRange: [],
-    dept: ""
+    dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+    deptId: ""
   });
   handleSearch();
 };
@@ -243,16 +207,16 @@ const handleSelectionChange = (selection) => {
   selectedRows.value = selection;
 };
 
-// 取消签收确认回调
+// 取消签收确认回调（取消送检）
 const handleCancelConfirm = async (data) => {
   try {
     const ids = data.map((row) => row.id);
-    await ybsj_ysj_evaluate({ ids });
-    ElMessage.success("取消签收成功");
+    await ybcj_batchCancelSend(ids);
+    ElMessage.success("取消送检成功");
     handleSearch();
   } catch (error) {
-    console.error("取消签收失败:", error);
-    ElMessage.error(error?.message || "取消签收失败");
+    console.error("取消送检失败:", error);
+    ElMessage.error(error?.message || "取消送检失败");
   }
 };
 

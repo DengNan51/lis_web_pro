@@ -33,8 +33,8 @@
       <!-- 表格区域 -->
       <div class="flex-1 overflow-hidden">
         <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getListApi" :is-show-selection="true" :index-type="true" @handleSelectionChange="handleSelectionChange">
-          <template #tubeType="{ row }">
-            <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
+          <template #sampleTubeName="{ row }">
+            <el-tag :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
           </template>
         </ShowTable>
       </div>
@@ -47,8 +47,12 @@ import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { ybqs_wqs_getTableList, ybqs_wqs_confirmReceive } from "@/api/server/ybcj/ybcj.js";
-import { USE_MOCK, mockWqsData, mockApiResponse } from "../mockData";
+import { 
+  ybqs_getSampleInfoByBarcode,
+  ybqs_getTableListByStatus,
+  ybqs_batchSignSample_plqs,
+  ybqs_statisticsCount
+} from "@/api/server/ybqs/ybcj.js";
 import bgImage from "@/assets/image/ybcj_view/ybcj_bg.png";
 const tableRef = ref();
 const selectedRows = ref([]);
@@ -62,80 +66,48 @@ const query = reactive({
 const tagCount = ref([]);
 
 const columns = [
-  { prop: "deliveryTime", label: "送检机构", minWidth: 100 },
-  { prop: "arrivalTime", label: "送检科室", minWidth: 100 },
-  { prop: "barcode", label: "条码号", minWidth: 120 },
+  { prop: "sendingInstitutionName", label: "送检机构", minWidth: 120 },
+  { prop: "sendDeptName", label: "送检科室", minWidth: 100 },
+  { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
-  { prop: "address", label: "性别", minWidth: 60, showOverflowTooltip: true },
+  { prop: "genderName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 60 },
-  { prop: "expressSource", label: "就诊类型", minWidth: 100 },
-  { prop: "tubeType", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
-  { prop: "sampleCode", label: "样本类型", minWidth: 100 },
-  { prop: "sampleNo", label: "申请项目", minWidth: 100 },
+  { prop: "visitTypeName", label: "就诊类型", minWidth: 100 },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100 },
+  { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
+  { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true }
 ];
-
-// ==================== Mock 数据 ====================
-// 获取Mock数据
-const getMockData = () => {
-  let filteredList = [...mockWqsData.records];
-  
-  // 关键字搜索
-  if (searchKeyword.value) {
-    filteredList = filteredList.filter(
-      (item) =>
-        item.barcode?.includes(searchKeyword.value) ||
-        item.patientName?.includes(searchKeyword.value)
-    );
-  }
-  
-  return mockApiResponse({
-    total: filteredList.length,
-    records: filteredList
-  });
-};
 
 // 获取样本类型统计数据
 const getTagCountData = async () => {
-  if (USE_MOCK) {
-    tagCount.value = [
-      { sampleTubeName: "黄管", color: "#FCD34D", count: 210 },
-      { sampleTubeName: "灰管", color: "#9CA3AF", count: 100 },
-      { sampleTubeName: "粉红色管", color: "#FCA5A5", count: 420 },
-      { sampleTubeName: "急", color: "#EF4444", count: 10 }
-    ];
-    return;
+  try {
+    const res = await ybqs_statisticsCount({
+      status: 4, // 4:未签收
+      startTime: query.date,
+      endTime: query.date
+    });
+    if (res && res.data) {
+      tagCount.value = res.data;
+    }
+  } catch (error) {
+    console.error('获取统计数据失败:', error);
   }
-
-  // 真实API调用
-  // const res = await public_tagColorAndCount({});
-  // tagCount.value = res.data;
-};
-
-// 行样式函数
-const getRowStyle = ({ row }) => {
-  const styles = {
-    1: { backgroundColor: "#FEF3C7" }, // 黄色
-    2: { backgroundColor: "#E5E7EB" }, // 灰色
-    3: { backgroundColor: "#FECACA" }, // 粉红色
-    4: { backgroundColor: "#FCA5A5" } // 红色
-  };
-  return styles[row.status] || {};
 };
 
 // ==================== API 调用 ====================
 // 获取列表数据
 const getListApi = async (params) => {
-  if (USE_MOCK) {
-    return await getMockData();
-  }
-
   const pageNum = params?.currentPage || 1;
   const pageSize = params?.pageSize || 20;
 
-  const res = await ybqs_wqs_getTableList({
+  const res = await ybqs_getTableListByStatus({
     pageNum,
     pageSize,
-    keyword: searchKeyword.value
+    keyword: searchKeyword.value,
+    barCode: searchKeyword.value,
+    startTime: query.date,
+    endTime: query.date,
+    status: 4 // 4:未签收
   });
   return res;
 };
@@ -157,14 +129,8 @@ const handleConfirmReceive = async () => {
   }
 
   try {
-    if (USE_MOCK) {
-      ElMessage.success("确认签收成功（Mock）");
-      handleSearch();
-      return;
-    }
-
-    const ids = selectedRows.value.map((row) => row.id);
-    await ybqs_wqs_confirmReceive({ ids });
+    const ids = selectedRows.value.map((row) => row.labApplyId);
+    await ybqs_batchSignSample_plqs(ids);
     ElMessage.success("确认签收成功");
     handleSearch();
   } catch (error) {
@@ -174,9 +140,9 @@ const handleConfirmReceive = async () => {
 };
 
 // 组件挂载时加载数据
-onMounted(() => {
-  handleSearch();
-});
+// onMounted(() => {
+//   handleSearch();
+// });
 </script>
 
 <style scoped lang="scss">

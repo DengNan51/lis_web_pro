@@ -17,8 +17,12 @@
           <el-option label="门诊" value="1" />
           <el-option label="住院" value="2" />
         </el-select>
-        <span class="text-sm text-gray-600">送检科室</span>
-        <searchSelectVal v-model="query.dept" placeholder="请选择" clearable class="!w-[240px]" :httpFn="getDeptList" :sendData="{ type: query.hospital }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
+        <div class="flex items-center">
+          <span class="text-sm text-gray-600">送检科室</span>
+          <el-select v-model="query.dept" placeholder="请选择所属科室" class="w-[200px] ml-2" @change="handleSearch" clearable>
+            <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
+          </el-select>
+        </div>
 
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset">重置</el-button>
@@ -47,11 +51,12 @@
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" @handleSelectionChange="handleSelectionChange">
-        <template #tubeType="{ row }">
-          <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
+        <template #sampleTubeName="{ row }">
+          <el-tag :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
-        <template #isEmergency="{ row }">
-          <el-tag type="danger" v-if="row.isEmergency">急</el-tag>
+        <template #urgentFlag="{ row }">
+          <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
+          <span v-else>-</span>
         </template>
       </ShowTable>
     </div>
@@ -83,8 +88,12 @@ import Dialog_sqd from "../../ybcj/components/Dialog_sqd.vue";
 import Dialog_cdtm from "@/views/ybcj/components/Dialog_print_hd.vue";
 import Dialog_thbb from "./Dialog_thbb.vue";
 import Dialog_qssb from "./Dialog_qssb.vue";
-import { getDeptList, ybqs_qswff_getTableList } from "@/api/server/ybcj/ybcj.js";
-import { USE_MOCK, mockWqsListData, mockApiResponse } from "../mockData";
+import { ybqs_getTableListByStatus, ybqs_statisticsCount } from "@/api/server/ybqs/ybcj.js";
+import { useDicts } from "@/hooks/useDicts";
+
+const { dicts } = useDicts([
+  "dept" //科室下拉框
+]);
 
 const tableRef = ref();
 const selectedRows = ref([]);
@@ -111,83 +120,65 @@ const statistics = reactive({
 const tagCount = ref([]);
 
 const columns = [
-  { prop: "barcode", label: "条码号", width: 140 },
-  { prop: "packageNo", label: "包裹号", width: 120 },
-  { prop: "registrationNo", label: "登记号", width: 120 },
+  { prop: "barCode", label: "条码号", width: 140 },
+  { prop: "packageCode", label: "包裹号", width: 120 },
+  { prop: "visitNo", label: "就诊号(登记号)", width: 140 },
   { prop: "bedNo", label: "床号", width: 80 },
+  { prop: "urgentFlag", label: "加急", width: 60 },
   { prop: "patientName", label: "姓名", width: 100 },
-  { prop: "gender", label: "性别", width: 60 },
+  { prop: "genderName", label: "性别", width: 60 },
   { prop: "age", label: "年龄", width: 70 },
-  { prop: "tubeType", label: "分管类型", width: 100 },
-  { prop: "sampleType", label: "样本类型", width: 100 },
-  { prop: "isEmergency", label: "急", width: 60 },
-  { prop: "testItem", label: "申请项目", minWidth: 120, showOverflowTooltip: true },
-  { prop: "sampleStatus", label: "样本状态", width: 100 },
-  { prop: "receiver", label: "签收人", width: 100 },
-  { prop: "receiveTime", label: "签收时间", width: 160 },
-  { prop: "outpatientNo", label: "门诊号", width: 100 },
-  { prop: "inpatientNo", label: "住院号", width: 100 },
+  { prop: "sampleTubeName", label: "分管类型", width: 100 },
+  { prop: "sampleTypeName", label: "样本类型", width: 100 },
+  { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "statusName", label: "样本状态", width: 100 },
+  { prop: "inspectTime", label: "送检时间", width: 160 },
+  { prop: "externalOrgName", label: "送检机构", width: 120 },
+  { prop: "sendDeptName", label: "送检科室", width: 120 },
+  { prop: "outHospitalNo", label: "门诊号", width: 100 },
+  { prop: "inHospitalNo", label: "住院号", width: 100 },
   { prop: "sampleTime", label: "采样时间", width: 160 },
-  { prop: "applyTime", label: "申请时间", width: 160 },
-  { prop: "applyDept", label: "申请科室", width: 120 },
-  { prop: "applyDoctor", label: "申请医师", width: 100 },
-  { prop: "applyOrderNo", label: "申请单号", width: 140 },
-  { prop: "visitType", label: "就诊类型", width: 100 },
+  { prop: "applyDeptName", label: "申请科室", width: 120 },
+  { prop: "applyUserName", label: "申请人", width: 100 },
+  { prop: "applyCode", label: "申请单号", width: 140 },
+  { prop: "visitTypeName", label: "就诊类型", width: 100 },
   { prop: "phone", label: "联系电话", width: 120 },
-  { prop: "diagnosis", label: "诊断", minWidth: 140, showOverflowTooltip: true }
+  { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
 ];
-
-// 获取Mock数据
-const getMockData = () => {
-  let filteredList = [...mockWqsListData.records];
-
-  // 关键字搜索
-  if (query.keyword) {
-    filteredList = filteredList.filter((item) => item.barcode?.includes(query.keyword) || item.packageNo?.includes(query.keyword));
-  }
-
-  return mockApiResponse({
-    total: filteredList.length,
-    records: filteredList
-  });
-};
 
 // 获取样本类型统计数据
 const getTagCountData = async () => {
-  if (USE_MOCK) {
-    tagCount.value = [
-      { sampleTubeName: "尿常规", color: "#FCD34D", count: 210 },
-      { sampleTubeName: "粪便", color: "#9CA3AF", count: 100 },
-      { sampleTubeName: "临检血液", color: "#FCA5A5", count: 420 },
-      { sampleTubeName: "痰液", color: "#F97316", count: 10 },
-      { sampleTubeName: "呕吐物", color: "#F97316", count: 5 }
-    ];
-    // 同时更新失败数量
-    statistics.fail = 5;
-    return;
+  try {
+    const res = await ybqs_statisticsCount({
+      status: 6, // 6:签收未分发
+      startTime: query.deliveryDate?.[0],
+      endTime: query.deliveryDate?.[1],
+      sendDept: query.dept,
+      visitType: query.groupType,
+      keyword: query.keyword
+    });
+    if (res && res.data) {
+      tagCount.value = res.data;
+    }
+  } catch (error) {
+    console.error('获取统计数据失败:', error);
   }
-
-  // 真实API调用
-  // const res = await public_tagColorAndCount({});
-  // tagCount.value = res.data;
-  // statistics.fail = res.data.fail || 0;
 };
 
 const getListApi = async (params) => {
-  if (USE_MOCK) {
-    return await getMockData();
-  }
-
   const pageNum = params?.currentPage || 1;
   const pageSize = params?.pageSize || 20;
 
-  const res = await ybqs_qswff_getTableList({
+  const res = await ybqs_getTableListByStatus({
     pageNum,
     pageSize,
     keyword: query.keyword,
-    deliveryDate: query.deliveryDate,
-    groupType: query.groupType,
-    dept: query.dept
+    barCode: query.keyword,
+    startTime: query.deliveryDate?.[0],
+    endTime: query.deliveryDate?.[1],
+    visitType: query.groupType,
+    sendDept: query.dept,
+    status: 6 // 6:签收未分发
   });
   return res;
 };

@@ -6,403 +6,90 @@
 
 import { http } from "@/api/index";
 
-export const getDeptList = (data) => {
-  return http.request("post", "/pub/dept/list", {
-    data: data
-  });
-};
-// el-tag 统计信息
-export const public_tagColorAndCount = (data) => {
-  return http.request("post", "/sample/collect/tagColorAndCount", {
-    data: data
-  });
-};
 
-// ==================== 未采样 ====================
 
-// 未采样-分页查询
-export const ybcj_wcy_getTableList = (data) => {
-  return http.request("post", "/sample/collect/uncollected/page", {
+//样本采集-样本采集查询   （根据条码号查详情）
+export const ybcj_getTableListByBarcode = (data) => {
+  return http.request("post", "/sampleCollection/pageSimpleList", {
     data: data
   });
 };
 
-// 未采样-确认采样
-export const ybcj_wcy_confirm = (data) => {
-  return http.request("post", "/sample/collect/confirm", {
+//LabApplyStatus
+// NOT_SAMPLED( value:"g"description:"未采样")
+// 3 usages
+// BARCODE_PRINTED( value:"1"description:"条码已打印")
+// 3 usages
+// CONFIRMED( value:"2"description:"条码已确认")SAMPLED( value:"3"，description:"已采样(未送检)")INTERNAL_SENT( value:"4",description:"内部已送检(未签收)")
+// 5 usages
+// 4 usages
+// 4 usages
+// EXTERNAL_SENT( value:"5"description:"外部已送检(未签收)")
+// 3 usages
+// RECEIVED( value:"6",description:"已签收"),
+// 3 usages
+// description:"已分发")DISTRIBUTED( value:"7",
+// 5 usages
+// RETURNED( value:"8"description:"已退回")
+// 6 usages
+// INVALIDATE( value:"9"description:"作废")
+// 3 usages
+// BARCODE NOT PRINTED( value: "10"description:"条码打印失败")
+// 7 usages
+// description:"检验中")IN_INSPECTION( value: "11".
+// 3 usages
+// FIRST_REVIEW( value:"12",description:"初审")
+// 3 usages
+// description:"复审");SECOND_REVIEW( value:"13")
+
+//样本采集-样本采集分页查询   
+export const ybcj_getTableListByStatus = (data) => {
+  return http.request("post", "/sampleCollection/pageList", {
     data: data
   });
 };
 
-// 未采样-修改资料
-export const ybcj_wcy_updateInfo = (data) => {
-  return http.request("post", "/sample/collect/updateInfo", {
+//样本采集-确认条码
+export const ybcj_confirmBarcode_qrtm = (data) => {
+  return http.request("post", "/sampleCollection/confirmBarcode", {
+    data: data
+  });
+};
+//样本采集-确认采样
+export const ybcj_confirmSample_qrcy = (data) => {
+  return http.request("post", "/sampleCollection/confirmSample", {
+    data: data
+  });
+};
+//样本采集-重打条码  暂时不对接
+export const ybcj_reprintBarcode = (data) => {
+  return http.request("post", "/sampleCollection/reprintBarcode", {
+    data: data
+  });
+};
+//样本采集-打印条码 暂时不对接
+export const ybcj_printBarcode = (data) => {
+  return http.request("post", "/sampleCollection/printBarcode", {
+    data: data
+  });
+};
+//样本采集-样本收集统计 （统计信息）
+export const ybcj_statisticsCount = (data) => {
+  return http.request("post", "/sampleCollection/statistics", {
+    data: data
+  });
+};
+//样本采集-取消采样
+export const ybcj_cancelSample = (data) => {
+  return http.request("post", "/sampleCollection/cancelSample", {
+    data: data
+  });
+};
+//样本采集-作废条码
+export const ybcj_invalidateBarcode_zftm = (data) => {
+  return http.request("post", "/sampleCollection/invalidateBarcode", {
     data: data
   });
 };
 
-// ==================== 未采样列表 ====================
 
-// 未采样列表-分页查询
-export const ybcj_wcyList_getTableList = (data) => {
-  return http.request("post", "/sample/collect/uncollected/list/page", {
-    data: data
-  });
-};
-
-// 未采样列表-采样确认
-export const ybcj_wcyList_confirmSample = (data) => {
-  return http.request("post", "/sample/collect/list/confirm", {
-    data: data
-  });
-};
-
-// 未采样列表-确认完毕
-export const ybcj_wcyList_confirmComplete = (data) => {
-  return http.request("post", "/sample/collect/list/complete", {
-    data: data
-  });
-};
-
-// 未采样列表-确认失败
-export const ybcj_wcyList_confirmFail = (data) => {
-  return http.request("post", "/sample/collect/list/fail", {
-    data: data
-  });
-};
-
-// 未采样列表-打印条码
-export const ybcj_wcyList_printBarcode = (data) => {
-  return http.request("post", "/sample/collect/list/printBarcode", {
-    data: data
-  });
-};
-
-// 未采样列表-重打条码
-export const ybcj_wcyList_reprintBarcode = (data) => {
-  return http.request("post", "/sample/collect/list/reprintBarcode", {
-    data: data
-  });
-};
-
-// 未采样列表-申请单
-export const ybcj_wcyList_printApplication = (data) => {
-  return http.request("post", "/sample/collect/list/printApplication", {
-    data: data
-  });
-};
-
-// ==================== 已采样 ====================
-
-// 已采样-分页查询
-export const ybcj_ycy_getTableList = (data) => {
-  return http.request("post", "/sample/collect/collected/page", {
-    data: data
-  });
-};
-
-// 已采样-打印条码
-export const ybcj_ycy_printBarcode = (data) => {
-  return http.request("post", "/sample/collect/collected/printBarcode", {
-    data: data
-  });
-};
-
-// 已采样-重打条码
-export const ybcj_ycy_reprintBarcode = (data) => {
-  return http.request("post", "/sample/collect/collected/reprintBarcode", {
-    data: data
-  });
-};
-
-// 已采样-申请单
-export const ybcj_ycy_printApplication = (data) => {
-  return http.request("post", "/sample/collect/collected/printApplication", {
-    data: data
-  });
-};
-
-// ==================== 公共接口 ====================
-
-// 获取科室列表
-export const ybcj_getDeptList = (data) => {
-  return http.request("post", "/pub/dept/list", {
-    data: data
-  });
-};
-
-// 获取病区列表
-export const ybcj_getWardList = (data) => {
-  return http.request("post", "/pub/ward/list", {
-    data: data
-  });
-};
-
-// 获取统计数据
-export const ybcj_getStatistics = (data) => {
-  return http.request("post", "/sample/collect/statistics", {
-    data: data
-  });
-};
-
-// ==================== 样本送检接口 ====================
-
-// 未送检 - 获取列表
-export const ybsj_wsj_getTableList = (data) => {
-  return http.request("post", "/sample/delivery/unsent/list", {
-    data: data
-  });
-};
-
-// 未送检 - 送检完成
-export const ybsj_wsj_confirmDelivery = (data) => {
-  return http.request("post", "/sample/delivery/unsent/confirm", {
-    data: data
-  });
-};
-
-// 未送检 - 打包（打开弹窗）
-export const ybsj_wsj_pack = (data) => {
-  return http.request("post", "/sample/delivery/unsent/pack", {
-    data: data
-  });
-};
-
-// 未送检 - 运送单（打开弹窗）
-export const ybsj_wsj_deliveryNote = (data) => {
-  return http.request("post", "/sample/delivery/unsent/deliveryNote", {
-    data: data
-  });
-};
-
-// 未送检 - 取消送检
-export const ybsj_wsj_cancelDelivery = (data) => {
-  return http.request("post", "/sample/delivery/unsent/cancel", {
-    data: data
-  });
-};
-
-// 已送检 - 获取列表
-export const ybsj_ysj_getTableList = (data) => {
-  return http.request("post", "/sample/delivery/sent/list", {
-    data: data
-  });
-};
-
-// 已送检 - 查询
-export const ybsj_ysj_search = (data) => {
-  return http.request("post", "/sample/delivery/sent/search", {
-    data: data
-  });
-};
-
-// 已送检 - 刷新
-export const ybsj_ysj_refresh = (data) => {
-  return http.request("post", "/sample/delivery/sent/refresh", {
-    data: data
-  });
-};
-
-// 已送检 - 送检评价
-export const ybsj_ysj_evaluate = (data) => {
-  return http.request("post", "/sample/delivery/sent/evaluate", {
-    data: data
-  });
-};
-
-// 退回样本 - 获取列表
-export const ybsj_ybth_getTableList = (data) => {
-  return http.request("post", "/sample/delivery/returned/list", {
-    data: data
-  });
-};
-
-// 退回样本 - 确认
-export const ybsj_ybth_confirm = (data) => {
-  return http.request("post", "/sample/delivery/returned/confirm", {
-    data: data
-  });
-};
-
-// 退回样本 - 撤销退回
-export const ybsj_ybth_cancelReturn = (data) => {
-  return http.request("post", "/sample/delivery/returned/cancel", {
-    data: data
-  });
-};
-
-// 退回样本 - 重打条码
-export const ybsj_ybth_reprintBarcode = (data) => {
-  return http.request("post", "/sample/delivery/returned/reprintBarcode", {
-    data: data
-  });
-};
-
-// 退回样本 - 作废条码
-export const ybsj_ybth_invalidBarcode = (data) => {
-  return http.request("post", "/sample/delivery/returned/invalidBarcode", {
-    data: data
-  });
-};
-// ==================== 样本签收接口 ====================
-
-// 未签收 - 获取列表
-export const ybqs_wqs_getTableList = (data) => {
-  return http.request("post", "/sample/receive/unreceived/list", {
-    data: data
-  });
-};
-
-// 未签收 - 确认签收
-export const ybqs_wqs_confirmReceive = (data) => {
-  return http.request("post", "/sample/receive/unreceived/confirm", {
-    data: data
-  });
-};
-
-// 未签收列表 - 获取列表
-export const ybqs_wqsList_getTableList = (data) => {
-  return http.request("post", "/sample/receive/unreceived/list/page", {
-    data: data
-  });
-};
-
-// 未签收列表 - 转至签收
-export const ybqs_wqsList_transferReceive = (data) => {
-  return http.request("post", "/sample/receive/unreceived/transfer", {
-    data: data
-  });
-};
-
-// 未签收列表 - 打开
-export const ybqs_wqsList_open = (data) => {
-  return http.request("post", "/sample/receive/unreceived/open", {
-    data: data
-  });
-};
-
-// 未签收列表 - 选框
-export const ybqs_wqsList_checkbox = (data) => {
-  return http.request("post", "/sample/receive/unreceived/checkbox", {
-    data: data
-  });
-};
-
-// 签收未发放 - 获取列表
-export const ybqs_qswff_getTableList = (data) => {
-  return http.request("post", "/sample/receive/received/unfilled/list", {
-    data: data
-  });
-};
-
-// 签收未发放 - 分类
-export const ybqs_qswff_category = (data) => {
-  return http.request("post", "/sample/receive/received/unfilled/category", {
-    data: data
-  });
-};
-
-// 签收未发放 - 打开
-export const ybqs_qswff_open = (data) => {
-  return http.request("post", "/sample/receive/received/unfilled/open", {
-    data: data
-  });
-};
-
-// 签收未发放 - 试管架
-export const ybqs_qswff_tubeRack = (data) => {
-  return http.request("post", "/sample/receive/received/unfilled/tubeRack", {
-    data: data
-  });
-};
-
-// 签收未发放 - 送达确认
-export const ybqs_qswff_deliveryConfirm = (data) => {
-  return http.request("post", "/sample/receive/received/unfilled/deliveryConfirm", {
-    data: data
-  });
-};
-
-// 签收未发放 - 退回样本
-export const ybqs_qswff_returnSample = (data) => {
-  return http.request("post", "/sample/receive/received/unfilled/returnSample", {
-    data: data
-  });
-};
-
-// 已发放 - 获取列表
-export const ybqs_yff_getTableList = (data) => {
-  return http.request("post", "/sample/receive/filled/list", {
-    data: data
-  });
-};
-
-// 已发放 - 查询
-export const ybqs_yff_search = (data) => {
-  return http.request("post", "/sample/receive/filled/search", {
-    data: data
-  });
-};
-
-// 已发放 - 打开
-export const ybqs_yff_open = (data) => {
-  return http.request("post", "/sample/receive/filled/open", {
-    data: data
-  });
-};
-
-// 已发放 - 退回样本
-export const ybqs_yff_returnSample = (data) => {
-  return http.request("post", "/sample/receive/filled/returnSample", {
-    data: data
-  });
-};
-
-// 外送样本 - 获取列表
-export const ybqs_wsyb_getTableList = (data) => {
-  return http.request("post", "/sample/receive/external/list", {
-    data: data
-  });
-};
-
-// 外送样本 - 重打条码
-export const ybqs_wsyb_reprintBarcode = (data) => {
-  return http.request("post", "/sample/receive/external/reprintBarcode", {
-    data: data
-  });
-};
-
-// 外送样本 - 退回标本
-export const ybqs_wsyb_returnSample = (data) => {
-  return http.request("post", "/sample/receive/external/returnSample", {
-    data: data
-  });
-};
-
-// 退回样本 - 获取列表
-export const ybqs_thyb_getTableList = (data) => {
-  return http.request("post", "/sample/receive/returned/list", {
-    data: data
-  });
-};
-
-// 退回样本 - 重打条码
-export const ybqs_thyb_reprintBarcode = (data) => {
-  return http.request("post", "/sample/receive/returned/reprintBarcode", {
-    data: data
-  });
-};
-
-// 退回样本 - 确认退回
-export const ybqs_thyb_confirmReturn = (data) => {
-  return http.request("post", "/sample/receive/returned/confirm", {
-    data: data
-  });
-};
-
-// 退回样本 - 撤销退回
-export const ybqs_thyb_cancelReturn = (data) => {
-  return http.request("post", "/sample/receive/returned/cancel", {
-    data: data
-  });
-};
