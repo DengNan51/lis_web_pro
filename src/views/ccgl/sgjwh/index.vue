@@ -89,18 +89,20 @@ const form = reactive({ ...emptyForm });
 const formConfig = computed(() => [
   { type: "input", label: "试管架名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
   { type: "input", label: "编码", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
+  { type: "input", label: "简码", span: 12, prop: "tname",attrs: { placeholder: "自动生成",disabled:true }, },
   { type: "select", label: "架子类型", span: 12, prop: "tname", options: drugGroupOptions.value, attrs: { placeholder: "请选择", valueKey: "id", labelKey: "tname" }, rules: [{ required: true, message: "请输入", trigger: "blur" }] },
   { type: "select", label: "选择冰箱", span: 12, prop: "tname", options: drugGroupOptions.value, attrs: { placeholder: "请选择", valueKey: "id", labelKey: "tname" }, rules: [{ required: true, message: "请输入", trigger: "blur" }] },
   { type: "slot", label: "存储时间", span: 12, prop: "ccsj", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
+  { type: "switch", label: "启用自动销毁", span: 12, prop: "status" },
   { type: "slot", label: "自动销毁时间", span: 12, prop: "zdxhsj" },
   { type: "switch", label: "启用", span: 12, prop: "status" },
-  { type: "switch", label: "启用自动销毁", span: 12, prop: "status" }
 ]);
 
 // 表格列
 const columns = [
-  { prop: "tname", label: "试管架编码", minWidth: 140, showOverflowTooltip: true },
-  { prop: "nameShort", label: "试管架名称", minWidth: 90, showOverflowTooltip: true },
+  { prop: "tname", label: "编码", minWidth: 100, showOverflowTooltip: true },
+  { prop: "nameShort", label: "试管架名称", minWidth: 100, showOverflowTooltip: true },
+  { prop: "nameShort", label: "简码", minWidth: 100, showOverflowTooltip: true },
   { prop: "enName", label: "架子类型", minWidth: 140, showOverflowTooltip: true },
   { prop: "quickCode", label: "存储时间", width: 100 },
   { prop: "quickCode", label: "自动销毁时间", width: 100 },
