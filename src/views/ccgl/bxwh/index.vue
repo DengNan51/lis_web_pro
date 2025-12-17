@@ -5,7 +5,7 @@
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px] whitespace-nowrap">
         <div class="flex justify-between items-center gap-2 mb-[12px]">
           <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-          <el-input class="w-[180px]" v-model="query.keyword" placeholder="微生物名称/简称/简码" clearable @change="refreshTable(true)" :suffix-icon="Search" />
+          <el-input class="w-[180px]" v-model="query.keyword" placeholder="冰箱名称/简称/简码" clearable @change="refreshTable(true)" :suffix-icon="Search" />
         </div>
         <div class="flex-1 min-h-0">
           <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
@@ -87,11 +87,11 @@ const form = reactive({ ...emptyForm });
 
 // 表单配置
 const formConfig = computed(() => [
-  { type: "input", label: "试管架名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
+  { type: "input", label: "冰箱名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
   { type: "input", label: "编码", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "简称", span: 12, prop: "tname",attrs: { placeholder: "请输入", valueKey: "id", labelKey: "tname" ,disabled:true}},
+  { type: "input", label: "简码", span: 12, prop: "tname",attrs: { placeholder: "请输入", valueKey: "id", labelKey: "tname" ,disabled:true}},
   { type: "input", label: "可存架子数", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "switch", label: "启用", span: 12, prop: "status" },
+  { type: "switch", label: "是否启用", span: 12, prop: "status" },
   { type: "input", label: "备注", span: 12, prop: "tname"},
 ]);
 

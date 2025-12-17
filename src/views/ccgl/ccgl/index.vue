@@ -5,8 +5,8 @@
       <!-- 上方：冰箱列表 -->
       <div class="flex-1 flex flex-col overflow-hidden border border-[#e5e6eb] rounded-md p-3 mb-3">
         <div class="flex justify-between items-center gap-2 mb-3">
+          <el-input class="w-[200px]" v-model="query.keyword" placeholder="冰箱名称/简称/简码" clearable @keyup.enter="refreshFreezerTable(true)" />
           <el-button type="primary" @click="openSampleLocationDialog">样本位置查询</el-button>
-          <el-input class="w-[200px]" v-model="query.keyword" placeholder="按生物名称/简称/简码" clearable @keyup.enter="refreshFreezerTable(true)" />
         </div>
         <div class="flex-1 min-h-0">
           <ShowTable
@@ -25,7 +25,7 @@
         <div class="flex items-center gap-2 mb-3">
           <div class="flex items-center">
           <span class="font-semibold text-[14px] mr-3">生化冰箱试管架列表</span>
-          <el-input class="w-[200px]" v-model="sampleQuery.keyword" placeholder="按生物名称/简称/简码" clearable @keyup.enter="refreshFreezerTable(true)" />
+          <el-input class="w-[200px]" v-model="sampleQuery.keyword" placeholder="试管架名称/简称/简码" clearable @keyup.enter="refreshFreezerTable(true)" />
           </div>
           <div class="ml-auto flex gap-2">
             <el-button type="primary" @click="openSampleStoreDialog">样本存入</el-button>
@@ -129,10 +129,10 @@ const selectedSampleCell = ref(null)
 
 // 冰箱表格列配置
 const freezerColumns = [
+  { prop: 'bxmc', label: 'dadrwe', minWidth: 100 },
   { prop: 'bxmc', label: '冰箱名称', minWidth: 100 },
   { prop: 'kczjs', label: '可存架子数', width: 100 },
   { prop: 'yczjs', label: '已存架子数', width: 100 },
-  { prop: 'sfqy', label: '是否启用', width: 80 }
 ]
 
 // 试管架表格列配置
