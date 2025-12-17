@@ -12,7 +12,7 @@
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" />
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch"/>
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
@@ -97,9 +97,10 @@ import Dialog_sjwc from "./Dialog_sjwc.vue";
 import Dialog_db from "./Dialog_db.vue";
 import Dialog_ysd from "./Dialog_ysd.vue";
 import Dialog_cancel from "./Dialog_cancel.vue";
-import { ybsj_getTableListByStatus, ybsj_internalSentComplete, ybcj_batchCancelSample, ybcj_statisticsCount } from "@/api/server/ybsj/ybsj.js";
+import { ybsj_getTableListByStatus, ybsj_internalSentComplete, ybcj_batchCancelSample, ybsj_statisticsCount } from "@/api/server/ybsj/ybsj.js";
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
+import { cloneDeep } from "lodash";
 
 const { dicts } = useDicts([
   "dept", //科室
@@ -187,7 +188,7 @@ const getListApi = async (params) => {
 // 获取统计信息
 const getTagCount = async () => {
   try {
-    const res = await ybcj_statisticsCount({
+    const res = await ybsj_statisticsCount({
       visitType: query.visitType,
       startTime: query.dateRange?.[0],
       endTime: query.dateRange?.[1],
@@ -274,7 +275,7 @@ const handleConfirm = async (action) => {
       needSelection: false,
       handler: () => {
         // 深拷贝selectedRows传入打包弹框
-        dialogDbRef.value?.open(JSON.parse(JSON.stringify(selectedRows.value)));
+        dialogDbRef.value?.open(cloneDeep(selectedRows.value));
       }
     },
     // 运送单

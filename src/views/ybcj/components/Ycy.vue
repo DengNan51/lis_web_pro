@@ -13,7 +13,7 @@
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="请输入登记号/姓名/门诊号/住院号" clearable class="w-[240px]" />
+        <el-input v-model="query.keyword" placeholder="请输入登记号/姓名/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch"/>
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />

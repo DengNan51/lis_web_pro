@@ -102,7 +102,8 @@ const handleAddSample = () => {
     ElMessage.warning("请输入条码");
     return;
   }
-  // TODO: 如果需要根据条码查询并添加样本，可在此实现
+  // TODO: 如果需要根据条码查询并添加样本，可在此实现 
+  //通过接口查一条数据 push到表格中  然后清空输入框
   ElMessage.info("此功能后续完善");
 };
 

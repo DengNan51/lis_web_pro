@@ -6,7 +6,7 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-input v-model="query.keyword" placeholder="条码号/包裹号" clearable class="w-[180px]" @change="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="条码号/包裹号" clearable class="w-[180px]" @keyup.enter="handleSearch"/>
 
         <span class="text-sm text-gray-600">送检时间</span>
         <el-date-picker v-model="query.deliveryDate" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
@@ -14,12 +14,11 @@
         <span class="text-sm text-gray-600">就诊类型</span>
         <el-select v-model="query.groupType" placeholder="全部" clearable class="w-[180px]">
           <el-option label="全部" value="" />
-          <el-option label="门诊" value="1" />
-          <el-option label="住院" value="2" />
+          <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
         <div class="flex items-center">
           <span class="text-sm text-gray-600">送检科室</span>
-          <el-select v-model="query.dept" placeholder="请选择所属科室" class="w-[200px] ml-2" @change="handleSearch" clearable>
+          <el-select v-model="query.dept" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable>
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
@@ -92,7 +91,8 @@ import { ybqs_getTableListByStatus, ybqs_statisticsCount } from "@/api/server/yb
 import { useDicts } from "@/hooks/useDicts";
 
 const { dicts } = useDicts([
-  "dept" //科室下拉框
+  "dept", //科室下拉框
+  "visitType" //就诊类型
 ]);
 
 const tableRef = ref();

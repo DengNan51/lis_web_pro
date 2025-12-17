@@ -9,14 +9,14 @@
     <!-- 顶部搜索区域 - 居中布局 -->
     <div class="flex items-center justify-center pt-[70px] pb-[58px]">
       <el-date-picker v-model="query.date" type="date" placeholder="2022/10/24" value-format="YYYY-MM-DD" class="w-[140px] !h-[50px]" size="large" />
-      <el-input v-model="query.keyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[450px] h-[50px] ml-[12px] mr-[12px]" @change="handleSearch" size="large">
+      <el-input v-model="query.keyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[450px] h-[50px] ml-[12px] mr-[12px]"  @keyup.enter="handleSearch" size="large">
         <template #prefix>
           <el-icon>
             <Search />
           </el-icon>
         </template>
         <template #append>
-          <el-button type="primary">查询</el-button>
+          <el-button type="primary" @click="handleSearch">查询</el-button>
         </template>
       </el-input>
       <el-button type="primary" size="large" @click="handle_qrtm" class="h-[50px]">确认条码</el-button>

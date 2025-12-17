@@ -75,8 +75,8 @@ export const ybcj_resendAfterReturn = (data) => {
   });
 };
 //样本采集-样本收集统计 （统计信息）
-export const ybcj_statisticsCount = (data) => {
-  return http.request("post", "/sampleCollection/statistics", {
+export const ybsj_statisticsCount = (data) => {
+  return http.request("post", "/labApply/sendInspectionCount", {
     data: data
   });
 };
