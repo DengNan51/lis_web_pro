@@ -9,6 +9,8 @@
 
 <script setup>
 import { ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
+import { ccgl_takeOutSample } from "@/api/server/ccgl/ccgl.js"
 
 const props = defineProps({
   modelValue: {
@@ -22,7 +24,7 @@ const emit = defineEmits(['update:modelValue', 'confirm'])
 // 弹框显示状态
 const visible = ref(false)
 
-// 条码
+// 条码号
 const barcode = ref('')
 
 // 监听 modelValue 变化
@@ -38,11 +40,27 @@ watch(visible, (val) => {
   emit('update:modelValue', val)
 })
 
-// 确认取出
-const handleConfirm = () => {
-  console.log('取出样本', { barcode: barcode.value })
-  emit('confirm', { barcode: barcode.value })
-  // TODO: 实现取出逻辑
+// 确认取出（调用ccgl_takeOutSample接口）
+const handleConfirm = async () => {
+  if (!barcode.value) {
+    ElMessage.warning('请输入条码号')
+    return
+  }
+  try {
+    const res = await ccgl_takeOutSample({
+      barCode: barcode.value // 条码号
+    })
+    if (res.code === 0) {
+      ElMessage.success('取出成功')
+      emit('confirm', { barCode: barcode.value })
+      barcode.value = '' // 清空条码，方便继续扫描
+    } else {
+      ElMessage.error(res.message || '取出失败')
+    }
+  } catch (error) {
+    console.error('取出样本失败:', error)
+    ElMessage.error('取出失败')
+  }
 }
 
 // 关闭弹框
