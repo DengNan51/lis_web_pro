@@ -28,7 +28,7 @@ const columns = [
   <div class="w-full h-full flex flex-col overflow-hidden">
     <el-table
       ref="elTableRef"
-      class="flex-1"
+      :class="['flex-1']"
       :data="tableData"
       :stripe="props.stripe"
       :border="props.border"
@@ -60,7 +60,7 @@ const columns = [
         >
           <template #default="{ row, $index }">
             <slot :name="item.prop" :row="row" :index="$index">
-              {{ row[item.prop] }}
+              {{ item.format ? item.format(row) : row[item.prop] }}
             </slot>
           </template>
         </el-table-column>
@@ -110,6 +110,7 @@ const props = defineProps({
 
   // 查询
   getListApi: { type: Function, default: null },//查询接口
+  data: { type: Array, default: null }, //直接传入的数据（优先级高于 getListApi）
 });
 /**
  * handleCurrentChange 单选
@@ -124,7 +125,7 @@ const emits = defineEmits(["handleCurrentChange", "handleSelectionChange"]);
  * getList 查询列表
  * PaginationChange 分页器回调
  */
-const { tableData, currentPage, pageSize, total, getList, PaginationChange } = useTable(props.getListApi, props.paginationIsShow,props.pageOrgin);
+const { tableData, currentPage, pageSize, total, getList, PaginationChange } = useTable(props.getListApi, props.paginationIsShow, props.pageOrgin, props.data);
 
 // 单选
 const handleCurrentChange = (row, oldrow) => {
@@ -150,4 +151,18 @@ defineExpose({
 });
 </script>
 
-<style lang="scss" scoped></style>
+<style lang="scss" scoped>
+.no-hover{
+
+}
+//el-table 取消鼠标悬浮时行高亮效果
+ :deep(.el-table tbody tr) {
+  // pointer-events:none;
+}
+:deep(.el-table tbody tr:hover>td) { 
+     background: #f5f7fa!important
+  }
+:deep(.el-table__body tr.current-row > td.el-table__cell ) { 
+     background: #d7e0fb !important
+  }
+</style>

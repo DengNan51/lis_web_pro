@@ -27,17 +27,13 @@
           <el-option label="门诊" value="2" />
           <el-option label="急诊" value="3" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" />
+        <el-input v-model="query.keyword" placeholder="请输入登记号/姓名/门诊号/住院号" clearable class="w-[240px]" />
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
 
         <span class="text-sm text-gray-600">科室选择</span>
-        <el-select v-model="query.dept" placeholder="请选择" clearable class="w-[160px]" :empty-values="[null, undefined, '']" :value-on-clear="null">
-          <el-option label="全部" value="" />
-          <el-option label="内科" value="1" />
-          <el-option label="外科" value="2" />
-        </el-select>
+        <searchSelectVal v-model="query.dept" placeholder="请选择采样管" clearable class="!w-[240px]" :httpFn="getDeptList" :sendData="{ type: query.hospital }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset">重置</el-button>
       </div>
@@ -45,55 +41,62 @@
 
     <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
       <!-- 操作按钮组 -->
-      <div class="flex items-center gap-2">
-        <el-button type="danger" plain @click="handleStatusChange('cancel')">
-          取消采样
-        </el-button>
-        <el-button @click="handleStatusChange('print_hd')">
-          打印回单
-        </el-button>
-        <el-button @click="handleStatusChange('print_tm')">
-          重打条码
-        </el-button>
-        <el-button @click="handleStatusChange('fail')">
-          作废条码
-        </el-button>
-        <el-button @click="handleStatusChange('apply')">
-          申请单
-        </el-button>
+      <div class="flex items-center">
+        <el-button type="danger" plain @click="handleStatusChange('cancel')">取消采样</el-button>
+        <el-button @click="handleStatusChange('print_hd')">打印回单</el-button>
+        <el-button @click="handleStatusChange('print_tm')">重打条码</el-button>
+        <el-button @click="handleStatusChange('fail')">作废条码</el-button>
+        <el-button @click="handleStatusChange('apply')">申请单</el-button>
       </div>
       <!-- 统计信息标识-->
       <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2">
-          <div class="w-[14px] h-[14px] bg-[#FCD34D]"></div>
-          <span class="text-sm">尿常规 {{ statistics.urine }}</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <div class="w-[14px] h-[14px] bg-[#9CA3AF]"></div>
-          <span class="text-sm">粪便 {{ statistics.stool }}</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <div class="w-[14px] h-[14px] bg-[#FCA5A5]"></div>
-          <span class="text-sm">临检血液 {{ statistics.blood }}</span>
+        <div class="flex items-center gap-2" v-for="(item,index) in tagCount" :key="index">
+          <div class="w-[14px] h-[14px]" :style="{ backgroundColor: item.color }"></div>
+          <span class="text-sm">{{ item.sampleTubeName }} {{ item.count }}</span>
         </div>
       </div>
     </div>
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @selection-change="handleSelectionChange" />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+        <template #sampleType="{ row }">
+          <el-tag :color="row.sampleTypeColor" style="color: #fff" :hit="false">{{ row.sampleTypeName }}</el-tag>
+        </template>
+        <template #isEmergency="{ row }">
+          <el-tag type="danger" v-if="row.isEmergency">急</el-tag>
+          <span v-else></span>
+        </template>
+      </ShowTable>
     </div>
     <Dialog_zftm ref="dialog_zftmRef" @success="handleSearch" />
+    <Dialog_print_hd ref="dialog_print_hdRef" :title="printDialogTitle" :columns="printDialogColumns" />
+    <Dialog_sqd ref="dialog_sqdRef" />
+    <Dialog_zf ref="dialog_zfRef" @success="handleSearch" />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
-import { RefreshLeft, Printer, Document, Tickets } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { ybcj_wcyList_getTableList, ybcj_wcyList_confirmSample, ybcj_wcyList_confirmComplete, ybcj_wcyList_confirmFail, ybcj_wcyList_printBarcode, ybcj_wcyList_reprintBarcode, ybcj_wcyList_printApplication, ybcj_getStatistics } from "@/api/server/ybcj/ybcj.js";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import {
+  getDeptList, //获取科室列表
+  public_tagColorAndCount, //统计信息
+  ybcj_wcyList_getTableList, //未采样列表-分页查询
+  ybcj_wcyList_confirmSample, //未采样列表-采样确认
+  ybcj_wcyList_confirmComplete, //未采样列表-确认完毕
+  ybcj_wcyList_confirmFail, //未采样列表-确认失败
+  ybcj_wcyList_printBarcode, //未采样列表-打印条码
+  ybcj_wcyList_reprintBarcode, //未采样列表-重打条码
+  ybcj_wcyList_printApplication, //未采样列表-申请单
+  ybcj_getStatistics
+} from "@/api/server/ybcj/ybcj.js";
 import Dialog_zftm from "./Dialog_zftm.vue";
+import Dialog_print_hd from "./Dialog_print_hd.vue";
+import Dialog_sqd from "./Dialog_sqd.vue";
+import Dialog_zf from "./Dialog_zf.vue";
 const tableRef = ref();
 const selectedRows = ref([]);
 const activeStatus = ref("all");
@@ -107,43 +110,40 @@ const query = reactive({
   specimen: ""
 });
 
-const statistics = reactive({
-  urine: 210,
-  stool: 2,
-  blood: 420
-});
 
 const columns = [
-  { prop: "registrationNo", label: "申请时间", minWidth: 120 },
-  { prop: "patientName", label: "采样时间", minWidth: 100 },
-  { prop: "gender", label: "采样员", minWidth: 60 },
-  { prop: "age", label: "登记号", minWidth: 70 },
-  { prop: "tubeType", label: "患者姓名", minWidth: 100 },
-  { prop: "sampleType", label: "性别", minWidth: 100 },
-  { prop: "barcode", label: "年龄", minWidth: 140 },
-  { prop: "isEmergency", label: "性别", minWidth: 90 },
-  { prop: "testItem", label: "分管类型", minWidth: 120 },
-  { prop: "price", label: "条码号", minWidth: 80 },
-  { prop: "quantity", label: "是否紧急", minWidth: 70 },
-  { prop: "amount", label: "申请项目", minWidth: 90 },
-  { prop: "orderTime", label: "单价", minWidth: 160 },
-  { prop: "dept", label: "数量", minWidth: 100 },
-  { prop: "doctor", label: "金额", minWidth: 100 },
-  { prop: "applicationNo", label: "样本状态", minWidth: 130 },
-  { prop: "patientType", label: "申请科室", minWidth: 90 }
+  { prop: "orderTime", label: "申请时间", minWidth: 160 },
+  { prop: "sampleTime", label: "采样时间", minWidth: 160 },
+  { prop: "sampler", label: "采样员", minWidth: 100 },
+  { prop: "registrationNo", label: "登记号", minWidth: 120 },
+  { prop: "patientName", label: "患者姓名", minWidth: 100 },
+  { prop: "gender", label: "性别", minWidth: 60 },
+  { prop: "age", label: "年龄", minWidth: 70 },
+  { prop: "tubeType", label: "分管类型", minWidth: 100 },
+  { prop: "barcode", label: "条码号", minWidth: 140 },
+  { prop: "isEmergency", label: "是否紧急", minWidth: 90 },
+  { prop: "testItem", label: "申请项目", minWidth: 120 },
+  { prop: "price", label: "单价", minWidth: 80 },
+  { prop: "quantity", label: "数量", minWidth: 70 },
+  { prop: "amount", label: "金额", minWidth: 90 },
+  { prop: "sampleStatus", label: "样本状态", minWidth: 100 },
+  { prop: "dept", label: "申请科室", minWidth: 100 },
+  { prop: "doctor", label: "申请医生", minWidth: 100 },
+  { prop: "applicationNo", label: "申请单号", minWidth: 130 },
+  { prop: "patientType", label: "病人类型", minWidth: 90 },
+  { prop: "diagnosis", label: "诊断", minWidth: 140, showOverflowTooltip: true }
 ];
 const dialog_zftmRef = ref();
+const dialog_print_hdRef = ref();
+const dialog_sqdRef = ref();
+const dialog_zfRef = ref();
+const tagCount = ref([]);
+const printDialogTitle = ref("");
+const printDialogColumns = ref([]);
 // ==================== MOCK 数据开始 - 后期删除 ====================
 const useMock = true; // 改为 false 使用真实接口
 
-// 状态常量
-const STATUS = {
-  NORMAL: 1, // 正常 - 绿色
-  PENDING: 2, // 待处理 - 白色
-  WARNING: 3, // 警告 - 粉红色
-  INVALID: 4, // 作废 - 红色
-  CONFIRMED: 5 // 已确认 - 浅绿色
-};
+
 
 const mockData = {
   total: 50,
@@ -155,9 +155,14 @@ const mockData = {
       gender: "男",
       age: 20,
       tubeType: "黄管",
+      sampleTypeColor: "#FCD34D",
+      sampleTypeName: "尿液",
       sampleType: "尿液",
       barcode: "MYZ2506180424",
-      isEmergency: "否",
+      isEmergency: false,
+      sampleTime: "2025-01-01 11:00",
+      sampler: "李护士",
+      sampleStatus: "已采样",
       testItem: "尿常规",
       price: "10.00",
       quantity: "1.00",
@@ -169,7 +174,7 @@ const mockData = {
       patientType: "住院",
       phone: "18888888888",
       diagnosis: "住院",
-      status: STATUS.CONFIRMED
+      status:0,
     },
     {
       id: 2,
@@ -178,9 +183,14 @@ const mockData = {
       gender: "男",
       age: 88,
       tubeType: "紫管",
+      sampleTypeColor: "#F97316",
+      sampleTypeName: "血液",
       sampleType: "血液",
       barcode: "MYZ2506180425",
-      isEmergency: "是",
+      isEmergency: true,
+      sampleTime: "2025-01-01 11:05",
+      sampler: "王护士",
+      sampleStatus: "已采样",
       testItem: "血常规",
       price: "10.00",
       quantity: "10.00",
@@ -192,7 +202,7 @@ const mockData = {
       patientType: "住院",
       phone: "18888888888",
       diagnosis: "住院",
-      status: STATUS.PENDING
+      status:1,
     },
     {
       id: 3,
@@ -201,9 +211,14 @@ const mockData = {
       gender: "男",
       age: 20,
       tubeType: "红管",
+      sampleTypeColor: "#FCA5A5",
+      sampleTypeName: "血液",
       sampleType: "血液",
       barcode: "MYZ2506180426",
-      isEmergency: "否",
+      isEmergency: false,
+      sampleTime: "2025-01-01 11:10",
+      sampler: "李护士",
+      sampleStatus: "已采样",
       testItem: "肝功能",
       price: "10.00",
       quantity: "1.00",
@@ -215,123 +230,8 @@ const mockData = {
       patientType: "住院",
       phone: "18888888888",
       diagnosis: "住院",
-      status: STATUS.PENDING
+      status:2,
     },
-    {
-      id: 4,
-      registrationNo: "REG20221024004",
-      patientName: "赵六",
-      gender: "男",
-      age: 20,
-      tubeType: "绿管",
-      sampleType: "血液",
-      barcode: "MYZ2506180427",
-      isEmergency: "否",
-      testItem: "肾功能",
-      price: "10.00",
-      quantity: "1.00",
-      amount: "10.00",
-      orderTime: "2025-01-01 10:30",
-      dept: "眼科住院部一区东病房",
-      doctor: "张主任",
-      applicationNo: "1243214214312431",
-      patientType: "住院",
-      phone: "18888888888",
-      diagnosis: "住院",
-      status: STATUS.WARNING
-    },
-    {
-      id: 5,
-      registrationNo: "REG20221024005",
-      patientName: "钱七",
-      gender: "男",
-      age: 40,
-      tubeType: "红管",
-      sampleType: "血液",
-      barcode: "MYZ2506180428",
-      isEmergency: "是",
-      testItem: "血常规",
-      price: "10.00",
-      quantity: "10.00",
-      amount: "10.00",
-      orderTime: "2025-01-01 10:30",
-      dept: "眼科住院部一区东病房",
-      doctor: "张主任",
-      applicationNo: "1243214214312431",
-      patientType: "住院",
-      phone: "18888888888",
-      diagnosis: "住院",
-      status: STATUS.INVALID
-    },
-    {
-      id: 6,
-      registrationNo: "REG20221024006",
-      patientName: "孙八",
-      gender: "男",
-      age: 60,
-      tubeType: "红管",
-      sampleType: "血液",
-      barcode: "MYZ2506180429",
-      isEmergency: "否",
-      testItem: "血常规",
-      price: "10.00",
-      quantity: "10.00",
-      amount: "10.00",
-      orderTime: "2025-01-01 10:30",
-      dept: "眼科住院部一区东病房",
-      doctor: "张主任",
-      applicationNo: "1243214214312431",
-      patientType: "住院",
-      phone: "18888888888",
-      diagnosis: "住院",
-      status: STATUS.INVALID
-    },
-    {
-      id: 7,
-      registrationNo: "REG20221024007",
-      patientName: "周九",
-      gender: "女",
-      age: 40,
-      tubeType: "黄管",
-      sampleType: "尿液",
-      barcode: "MYZ2506180430",
-      isEmergency: "否",
-      testItem: "尿常规",
-      price: "10.00",
-      quantity: "1.00",
-      amount: "10.00",
-      orderTime: "2025-01-01 10:30",
-      dept: "内科",
-      doctor: "李医生",
-      applicationNo: "1243214214312431",
-      patientType: "住院",
-      phone: "18888888888",
-      diagnosis: "住院",
-      status: STATUS.WARNING
-    },
-    {
-      id: 8,
-      registrationNo: "REG20221024008",
-      patientName: "吴十",
-      gender: "女",
-      age: 40,
-      tubeType: "黄管",
-      sampleType: "尿液",
-      barcode: "MYZ2506180430",
-      isEmergency: "否",
-      testItem: "尿常规",
-      price: "10.00",
-      quantity: "1.00",
-      amount: "10.00",
-      orderTime: "2025-01-01 10:30",
-      dept: "内科",
-      doctor: "李医生",
-      applicationNo: "1243214214312431",
-      patientType: "住院",
-      phone: "18888888888",
-      diagnosis: "住院",
-      status: STATUS.WARNING
-    }
   ]
 };
 
@@ -354,19 +254,20 @@ const getMockData = (pageNum, pageSize, keyword) => {
         code: 200,
         data: {
           total: filteredList.length,
-          list: pagedList
+          records: pagedList
         }
       });
     }, 300);
   });
 };
-
+// 状态常量
+const STATUS = {
+  INVALID: 1, // 作废 - 红色
+  CONFIRMED: 2 // 已确认 - 浅绿色
+};
 // 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
   const styles = {
-    [STATUS.NORMAL]: { backgroundColor: "#D1FAE5" }, // 绿色 - 正常
-    [STATUS.PENDING]: { backgroundColor: "#FFFFFF" }, // 白色 - 待处理
-    [STATUS.WARNING]: { backgroundColor: "#FECACA" }, // 粉红色 - 警告
     [STATUS.INVALID]: { backgroundColor: "#FCA5A5" }, // 红色 - 作废
     [STATUS.CONFIRMED]: { backgroundColor: "#D1FAE5" } // 浅绿色 - 已确认
   };
@@ -395,8 +296,26 @@ const getListApi = async (params) => {
   return res;
 };
 
+// 获取样本类型统计数据
+const getTagCountData = async () => {
+  if (useMock) {
+    tagCount.value = [
+      { sampleTubeName: "粪便", color: "#FCD34D", count: 210 },
+      { sampleTubeName: "尿液", color: "#9CA3AF", count: 100 },
+      { sampleTubeName: "血液", color: "#FCA5A5", count: 420 },
+      { sampleTubeName: "痰液", color: "#F97316", count: 10 },
+      { sampleTubeName: "呕吐物", color: "#F97316", count: 5 }
+    ];
+    return;
+  }
+
+  const res = await public_tagColorAndCount({});
+  tagCount.value = res.data;
+};
+
 const handleSearch = () => {
   tableRef.value?.getList({}, true);
+  getTagCountData();
 };
 
 const handleReset = () => {
@@ -413,74 +332,92 @@ const handleSelectionChange = (selection) => {
   selectedRows.value = selection;
 };
 
-const handleStatusChange = async (status) => {
-  //   if (!selectedRows.value || selectedRows.value.length === 0) {
-  //     ElMessage.warning("请选择记录");
-  //     return;
-  //   }
-
-  activeStatus.value = status;
-  const ids = selectedRows.value.map((row) => row.id);
-
-  try {
-    // 真实接口
-    switch (status) {
-      case "cancel":
-        // 取消采样
+const handleStatusChange = async (action) => {
+  const actionConfig = {
+    // 取消采样
+    cancel: {
+      needSelection: true,
+      handler: async (ids) => {
+        // 采样完成样本可点【取消采样】 样本状态=1代表未采样
+        const selectedRows = tableRef.value?.getSelection();
+        if (!selectedRows || selectedRows.every(item => item.status !== 1)) {
+          ElMessage.error("已采样的数据才能取消采样！");
+          return;
+        }
         await ybcj_wcyList_confirmSample({ ids });
         ElMessage.success("取消采样成功");
-        break;
-      case "print_hd":
-        // 打印回单
-        await ybcj_wcyList_printBarcode({ ids });
-        ElMessage.success("打印回单成功");
-        break;
-      case "print_tm":
-        // 重打条码
-        await ybcj_wcyList_reprintBarcode({ ids });
-        ElMessage.success("重打条码成功");
-        break;
-      case "fail":
-        // 打开作废条码弹窗
-        dialog_zftmRef.value.openDialog(ids, selectedRows.value);
-        return; // 弹窗操作不需要刷新
-      case "apply":
-        // 申请单
-        await ybcj_wcyList_printApplication({ ids });
-        ElMessage.success("打印申请单成功");
-        break;
+      }
+    },
+    // 打印回单
+    print_hd: {
+      needSelection: false,
+      handler: async () => {
+        printDialogTitle.value = "打印回单";
+        printDialogColumns.value = [
+          { prop: "registrationNo", label: "登记号", minWidth: 120 },
+          { prop: "patientName", label: "患者姓名", minWidth: 100 },
+          { prop: "barcode", label: "条码号", minWidth: 140 },
+          { prop: "orderTime", label: "开单时间", minWidth: 160 }
+        ];
+        dialog_print_hdRef.value?.openDialog(selectedRows.value);
+      }
+    },
+    // 重打条码
+    print_tm: {
+      needSelection: false,
+      handler: async () => {
+        printDialogTitle.value = "条码打印";
+        printDialogColumns.value = [
+          { prop: "registrationNo", label: "登记号", minWidth: 120 },
+          { prop: "patientName", label: "患者姓名", minWidth: 100 },
+          { prop: "barcode", label: "条码号", minWidth: 140 },
+          { prop: "orderTime", label: "开单时间", minWidth: 160 }
+        ];
+        dialog_print_hdRef.value?.openDialog(selectedRows.value);
+      }
+    },
+    // 作废条码
+    fail: {
+      needSelection: false,
+      handler: async () => {
+        dialog_zfRef.value?.openDialog(selectedRows.value);
+      }
+    },
+    // 申请单
+    apply: {
+      needSelection: false,
+      handler: async () => {
+        dialog_sqdRef.value?.openDialog();
+      }
     }
-    handleSearch();
-  } catch (error) {
-    console.error("操作失败:", error);
-    ElMessage.error(error?.message || "操作失败");
-  }
-};
+  };
 
-const handlePrintApplication = async () => {
-  if (!selectedRows.value || selectedRows.value.length === 0) {
-    ElMessage.warning("请选择记录");
+  const config = actionConfig[action];
+  if (!config) {
+    ElMessage.warning("未知操作");
+    return;
+  }
+
+  if (config.needSelection && !selectedRows.value?.length) {
+    ElMessage.warning("请选择要操作的记录");
     return;
   }
 
   try {
+    activeStatus.value = action;
     const ids = selectedRows.value.map((row) => row.id);
-
-    // MOCK 模式 - 后期删除
-    if (useMock) {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      ElMessage.success(`已打印 ${ids.length} 条记录的申请单`);
-      return;
-    }
-
-    // 真实接口
-    await ybcj_wcyList_printApplication({ ids });
-    ElMessage.success("打印申请单成功");
+    await config.handler(ids);
+    handleSearch();
   } catch (error) {
-    console.error("打印失败:", error);
-    ElMessage.error(error?.message || "打印失败");
+    console.error(`${action}操作失败:`, error);
+    ElMessage.error(error?.message || "操作失败");
   }
 };
+
+// 组件挂载时加载数据
+onMounted(() => {
+  handleSearch();
+});
 </script>
 
 <style scoped></style>

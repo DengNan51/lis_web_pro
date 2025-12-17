@@ -34,7 +34,6 @@ import { reactive, watch, computed, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { wswjygc_update, wswjygc_getTableList } from "@/api/server/wsw/wswjcsz/wswjcsz";
 import { useFixedDicts } from "@/hooks/useDicts";
 
