@@ -43,9 +43,10 @@
 </template>
 
 <script setup>
-import { ref, reactive } from "vue";
+import { ref } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
+import { ybcj_batchPackage_db } from "@/api/server/ybsj/ybsj.js";
 
 const emits = defineEmits(["openDeliveryDialog", "refresh"]);
 
@@ -57,29 +58,18 @@ const selectedIds = ref([]);
 
 // 表格列定义
 const columns = [
-  { prop: "sampleType", label: "样本类型", minWidth: 100 },
-  { prop: "testItem", label: "检验项目", minWidth: 120 },
+  { prop: "sampleGroupName", label: "样本类型", minWidth: 100 },
+  { prop: "applyItems", label: "检验项目", minWidth: 120 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
-  { prop: "gender", label: "性别", minWidth: 60 },
-  { prop: "age", label: "年龄", minWidth: 80 },
-  { prop: "orgName", label: "所属机构", minWidth: 140 },
-  { prop: "externalOrg", label: "外送机构", minWidth: 140 },
-  { prop: "packageNo", label: "包裹号", minWidth: 120 },
-  { prop: "barcode", label: "条码号", minWidth: 140 },
+  { prop: "patientSexName", label: "性别", minWidth: 60 },
+  { prop: "patientAge", label: "年龄", minWidth: 80 },
+  { prop: "packageCode", label: "包裹号", minWidth: 120 },
+  { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "operate", label: "操作", width: 80, fixed: "right" }
 ];
 
-// 表格数据 - 用于存储已添加的样本
+// 表格数据 - 用于存储已添加的样本（深拷贝自父组件selectedRows）
 const tableData = ref([]);
-
-// Mock数据示例
-const mockSampleData = [
-  { id: 1, sampleType: "血浆", testItem: "血常规", patientName: "张三丰", gender: "男", age: "17岁", orgName: "黑玉维吉尔医院", externalOrg: "", packageNo: "2323213", barcode: "" },
-  { id: 2, sampleType: "", testItem: "", patientName: "张三丰", gender: "男", age: "6个月", orgName: "黑玉维吉尔医院", externalOrg: "", packageNo: "123213123", barcode: "" },
-  { id: 3, sampleType: "", testItem: "", patientName: "李相奚", gender: "女", age: "1岁1月", orgName: "黑玉维吉尔医院", externalOrg: "", packageNo: "1231233", barcode: "" },
-  { id: 4, sampleType: "", testItem: "", patientName: "李莲花", gender: "男", age: "67岁", orgName: "黑玉维吉尔医院", externalOrg: "", packageNo: "12312312", barcode: "" },
-  { id: 5, sampleType: "", testItem: "", patientName: "方有病", gender: "女", age: "3岁", orgName: "黑玉维吉尔医院", externalOrg: "", packageNo: "12312312", barcode: "" }
-];
 
 // 获取列表数据
 const getListApi = async () => {
@@ -92,17 +82,13 @@ const getListApi = async () => {
   };
 };
 
-// 打开弹框
-const open = (ids = []) => {
+// 打开弹框 - 接收selectedRows并深拷贝
+const open = (selectedRows = []) => {
   dialogVisible.value = true;
-  selectedIds.value = ids;
   
-  // 如果有传入的ID，加载对应数据
-  if (ids && ids.length > 0) {
-    tableData.value = mockSampleData.slice(0, ids.length);
-  } else {
-    tableData.value = [];
-  }
+  // 深拷贝selectedRows，避免影响父组件数据
+  tableData.value = JSON.parse(JSON.stringify(selectedRows));
+  selectedIds.value = tableData.value.map(item => item.id);
   
   // 刷新表格
   setTimeout(() => {
@@ -110,38 +96,23 @@ const open = (ids = []) => {
   }, 100);
 };
 
-// 查询并添加样本
+// 查询并添加样本 - 暂不实现，打包只显示已选中的数据
 const handleAddSample = () => {
   if (!searchKeyword.value) {
     ElMessage.warning("请输入条码");
     return;
   }
-  
-  // 模拟添加样本到列表
-  const newSample = {
-    id: Date.now(),
-    sampleType: "血浆",
-    testItem: "血常规",
-    patientName: "新患者",
-    gender: "男",
-    age: "30岁",
-    orgName: "黑玉维吉尔医院",
-    externalOrg: "",
-    packageNo: searchKeyword.value,
-    barcode: searchKeyword.value
-  };
-  
-  tableData.value.push(newSample);
-  tableRef.value?.getList?.();
-  searchKeyword.value = "";
-  ElMessage.success("添加成功");
+  // TODO: 如果需要根据条码查询并添加样本，可在此实现 
+  //通过接口查一条数据 push到表格中  然后清空输入框
+  ElMessage.info("此功能后续完善");
 };
 
-// 移除样本
+// 移除样本 - 仅前端移除
 const handleRemove = (row) => {
   const index = tableData.value.findIndex((item) => item.id === row.id);
   if (index > -1) {
     tableData.value.splice(index, 1);
+    selectedIds.value = tableData.value.map(item => item.id);
     tableRef.value?.getList?.();
     ElMessage.success("移除成功");
   }
@@ -162,14 +133,14 @@ const handleCancel = () => {
 
 // 打包并填写运送单
 const handlePackAndDelivery = async () => {
-  if (tableData.value.length === 0) {
-    ElMessage.warning("请添加样本");
+  if (selectedIds.value.length === 0) {
+    ElMessage.warning("请选择样本");
     return;
   }
   
   try {
-    // 这里调用打包接口
-    // await packApi({ samples: tableData.value, printAfterPack: printAfterPack.value });
+    // 调用打包接口
+    await ybcj_batchPackage_db(selectedIds.value);
     
     ElMessage.success("打包成功");
     dialogVisible.value = false;
@@ -185,14 +156,14 @@ const handlePackAndDelivery = async () => {
 
 // 确认打包
 const handleConfirmPack = async () => {
-  if (tableData.value.length === 0) {
-    ElMessage.warning("请添加样本");
+  if (selectedIds.value.length === 0) {
+    ElMessage.warning("请选择样本");
     return;
   }
   
   try {
-    // 这里调用打包接口
-    // await packApi({ samples: tableData.value, printAfterPack: printAfterPack.value });
+    // 调用打包接口
+    await ybcj_batchPackage_db(selectedIds.value);
     
     ElMessage.success("打包成功");
     dialogVisible.value = false;

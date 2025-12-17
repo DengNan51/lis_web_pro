@@ -34,138 +34,141 @@
 </template>
 
 <script setup>
-import { ref, reactive,computed } from "vue";
+import { ref, reactive, computed, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import { WarningFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { ybcj_wcyList_confirmFail } from "@/api/server/ybcj/ybcj.js";
+import { ybcj_invalidateBarcode_zftm } from "@/api/server/ybcj/ybcj.js";
+import { getListByRoleId } from "@/api/server/xtsz/jcsjsz/yhgl.js";
+import { useDicts } from "@/hooks/useDicts";
+
+const { dicts } = useDicts([
+  "sample_invalid_reason" //作废原因
+]);
 
 const visible = ref(false);
 const formRef = ref();
 const selectedList = ref([]);
 const currentIds = ref([]);
-
+const userList = ref([]); // 用户列表
+const formType = ref();
 const emits = defineEmits(["success"]);
-const selectionOptions = ref({
-  zfyy: [
-    { label: "样本不合格", value: "样本不合格" },
-    { label: "采样错误", value: "采样错误" },
-    { label: "患者要求", value: "患者要求" },
-    { label: "其他", value: "其他" }
-  ]
-});
+
 // 表单数据
 const form = reactive({
-  cancelReason: "",
-  processMethod: "",
-  processTime: "",
-  processor: ""
+  invalidReason: "", // 作废原因
+  effluentDispose: "", // 废液处理方式
+  processor: "" // 处理人
 });
 
 // 表单验证规则
-const formRules = computed(() => {
-    // 未采集不显示废液处理、处理时间、处理人，不做必填校验
-    if (selectedList.value.length > 0 && selectedList.value[0].sampleTime === "") {
-      return {
-        cancelReason: [{ required: true, message: "请输入或选择作废原因", trigger: "blur" }],
-      };
-    }
-  return {
-    cancelReason: [{ required: true, message: "请输入或选择作废原因", trigger: "blur" }],
-    processMethod: [{ required: true, message: "请填写废液处理方式", trigger: "blur" }],
-    processor: [{ required: true, message: "请输入处理人", trigger: "blur" }]
-  };
-});
+const formRules = {
+  invalidReason: [{ required: true, message: "请选择作废原因", trigger: "change" }],
+  processor: [{ required: true, message: "请选择或输入处理人", trigger: "blur" }]
+};
 
 // 表单配置
-const formConfig = [
-  {
-    type: "select",
-    label: "作废原因",
-    prop: "cancelReason",
-    props: selectionOptions.value.zfyy,
-    span: 12
-  },
-  {
-    type: "input",
-    label: "废液处理",
-    prop: "processMethod",
-    span: 12,
-    attrs: {
-      placeholder: "请填写处理方式"
-    }
-  },
-  {
-    type: "date",
-    label: "处理时间",
-    prop: "processTime",
-    span: 12,
-    attrs: {
-      type: "datetime",
-      placeholder: "请选择处理时间",
-      valueFormat: "YYYY-MM-DD HH:mm:ss",
-      format: "YYYY-MM-DD HH:mm:ss"
-    }
-  },
-  {
-    type: "input",
-    label: "处理人",
-    prop: "processor",
-    span: 12,
-    attrs: {
-      placeholder: "请输入处理人"
-    }
+const formConfig = computed(() => {
+  //未采集不显示废液处理、处理时间、处理人，不做必填校验
+  if (formType.value == 2) {
+    return [
+      {
+        type: "select",
+        label: "作废原因",
+        prop: "invalidReason",
+        options: dicts.value.sample_invalid_reason,
+        span: 24,
+        attrs: {
+          placeholder: "请选择作废原因",
+          labelKey: "name",
+          valueKey: "value"
+        }
+      }
+    ];
   }
-];
+  return [
+    {
+      type: "select",
+      label: "作废原因",
+      prop: "invalidReason",
+      options: dicts.value.sample_invalid_reason,
+      span: 12,
+      attrs: {
+        placeholder: "请选择作废原因",
+        labelKey: "name",
+        valueKey: "value"
+      }
+    },
+    {
+      type: "input",
+      label: "废液处理",
+      prop: "effluentDispose",
+      span: 12,
+      attrs: {
+        placeholder: "请填写处理方式（未采集时可不填）"
+      }
+    },
+    {
+      type: "date",
+      label: "处理时间",
+      prop: "invalidTime",
+      options: userList.value,
+      span: 12,
+      attrs: {
+        type: "datetime",
+        placeholder: "请选择处理时间",
+        valueForm: "YYYY-MM-DD",
+        format: "YYYY-MM-DD"
+      }
+    },
+    {
+      type: "select",
+      label: "处理人",
+      prop: "invalidUser",
+      options: userList.value,
+      span: 12,
+      attrs: {
+        placeholder: "请选择或输入处理人",
+        labelKey: "userName",
+        valueKey: "userName",
+        filterable: true,
+        allowCreate: true
+      }
+    }
+  ];
+});
 const tableRef = ref();
 const columns = [
-  {
-    label: "登记号",
-    prop: "registrationNo"
-  },
-  {
-    label: "患者姓名",
-    prop: "patientName"
-  },
-  {
-    label: "条码号",
-    prop: "barcode"
-  },
-  {
-    label: "采样时间",
-    prop: "sampleTime"
-  },
-  {
-    label: "申请项目",
-    prop: "testItem"
-  },
-  {
-    label: "样本类型",
-    prop: "sampleType"
-  }
+  { label: "登记号", prop: "visitNo", width: 120 },
+  { label: "患者姓名", prop: "patientName", width: 100 },
+  { label: "条码号", prop: "barCode", width: 140 },
+  { label: "申请项目", prop: "appliedItems", minWidth: 150, showOverflowTooltip: true },
+  { label: "样本类型", prop: "sampleTypeName", width: 100 }
 ];
 const getListApi = async () => {
-  let res = await ybcj_wcyList_confirmFail({
-    ids: currentIds.value
-  });
-  return res;
+  // 直接返回选中的数据
+  return {
+    code: 200,
+    data: {
+      total: selectedList.value.length,
+      records: selectedList.value
+    }
+  };
 };
 // 打开弹窗
-const openDialog = (ids, rows) => {
-  //   if (!ids || ids.length === 0) {
-  //     ElMessage.warning("请选择要作废的记录");
-  //     return;
-  //   }
-
-  currentIds.value = ids || [];
-  selectedList.value = rows || [];
+const openDialog = (rows, type) => {
+  if (!rows || rows.length === 0) {
+    ElMessage.warning("请选择要作废的记录");
+    return;
+  }
+  formType.value = type;
+  selectedList.value = rows;
   visible.value = true;
 
   // 重置表单
-  form.cancelReason = "";
-  form.processMethod = "";
-  form.processTime = "";
+  form.invalidReason = "";
+  form.effluentDispose = "";
   form.processor = "";
 
   tableRef.value?.getList?.();
@@ -177,9 +180,12 @@ const handleConfirm = async () => {
     // 表单验证
     await formRef.value?.validate?.();
 
+    // 获取条码号列表
+    const applyIds = selectedList.value.map((item) => item.id);
+
     // 调用作废接口
-    await ybcj_wcyList_confirmFail({
-      ids: currentIds.value,
+    await ybcj_invalidateBarcode_zftm({
+      applyIds,
       ...form
     });
 
@@ -193,6 +199,26 @@ const handleConfirm = async () => {
     }
   }
 };
+
+// 获取用户列表
+const getUserList = async () => {
+  try {
+    const res = await getListByRoleId({
+      pageSize: 9999,
+      pageNum: 1
+    });
+    if (res && res.data && res.data.records) {
+      userList.value = res.data.records;
+    }
+  } catch (error) {
+    console.error("获取用户列表失败:", error);
+  }
+};
+
+// 组件挂载时加载用户列表
+onMounted(() => {
+  getUserList();
+});
 
 defineExpose({
   openDialog

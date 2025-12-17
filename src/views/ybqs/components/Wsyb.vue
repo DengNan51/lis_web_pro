@@ -52,7 +52,7 @@
           <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
         </template>
         <template #isEmergency="{ row }">
-          <el-tag type="danger" v-if="row.isEmergency">急</el-tag>
+          <el-tag type="danger" v-if="row.isEmergency">急</el-tag><span v-else></span>
         </template>
       </ShowTable>
     </div>
@@ -80,7 +80,7 @@ import Dialog_cdtm from "@/views/ybcj/components/Dialog_print_hd.vue";
 import Dialog_thbb from "./Dialog_thbb.vue";
 import Dialog_qssb from "./Dialog_qssb.vue";
 import Dialog_ysd from "./Dialog_ysd.vue";
-import { getDeptList, ybqs_wsyb_getTableList } from "@/api/server/ybcj/ybcj.js";
+import { getDeptList, ybqs_wsyb_getTableList } from "@/api/server/ybcj/ybcjTest.js";
 import { USE_MOCK, mockWqsListData, mockApiResponse } from "../mockData";
 
 const tableRef = ref();

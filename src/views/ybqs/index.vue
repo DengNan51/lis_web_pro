@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-19 14:48:11
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-16 15:37:10
+ * @LastEditTime: 2025-12-17 09:32:47
  * @FilePath: \lis_web\src\views\ybqs\index.vue
  * @Description: 样本签收主页面
 -->
@@ -14,8 +14,8 @@
       <el-tab-pane label="未签收列表" name="WqsList" />
       <el-tab-pane label="签收未分发" name="Qswff" />
       <el-tab-pane label="已分发" name="Yff" />
-      <el-tab-pane label="外送样本" name="Wsyb" />
-      <el-tab-pane label="退回样本" name="Thyb" />
+      <!-- <el-tab-pane label="外送样本" name="Wsyb" />
+      <el-tab-pane label="退回样本" name="Thyb" /> -->
     </el-tabs>
 
     <!-- 动态组件内容区 -->
@@ -41,8 +41,8 @@ const componentMap = {
   WqsList,
   Qswff,
   Yff,
-  Wsyb,
-  Thyb,
+  // Wsyb,//外送样本 暂时不做后续完善
+  // Thyb,//退回样本 暂时不做后续完善
 };
 
 const currentComponent = computed(() => componentMap[activeTab.value]);

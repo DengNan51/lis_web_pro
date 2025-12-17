@@ -4,13 +4,13 @@
 <template>
   <el-dialog v-model="visible" title="送检" width="500px" :close-on-click-modal="false" destroy-on-close>
     <el-form :model="form" :rules="rules" ref="formRef" label-width="100px">
-      <el-form-item label="送检人" prop="sender" required>
-        <el-input v-model="form.sender" placeholder="请输入送检人" clearable />
+      <el-form-item label="送检人" prop="sendUser" required>
+        <el-input v-model="form.sendUser" placeholder="请输入送检人" clearable />
       </el-form-item>
       
-      <el-form-item label="送检时间" prop="deliveryTime" required>
+      <el-form-item label="送检时间" prop="sendTime" required>
         <el-date-picker
-          v-model="form.deliveryTime"
+          v-model="form.sendTime"
           type="datetime"
           placeholder="选择送检时间"
           value-format="YYYY-MM-DD HH:mm:ss"
@@ -32,20 +32,20 @@
 <script setup>
 import { ref, reactive } from "vue";
 import { ElMessage } from "element-plus";
-
+import dayjs from "dayjs"
 const visible = ref(false);
 const formRef = ref();
 const loading = ref(false);
 const selectedIds = ref([]);
 
 const form = reactive({
-  sender: "",
-  deliveryTime: ""
+  sendUser: "",
+  sendTime: "",//默认当前时间
 });
 
 const rules = {
-  sender: [{ required: true, message: "请输入送检人", trigger: "blur" }],
-  deliveryTime: [{ required: true, message: "请选择送检时间", trigger: "change" }]
+  sendUser: [{ required: true, message: "请输入送检人", trigger: "blur" }],
+  sendTime: [{ required: true, message: "请选择送检时间", trigger: "change" }]
 };
 
 const emit = defineEmits(["confirm", "success"]);
@@ -54,8 +54,8 @@ const emit = defineEmits(["confirm", "success"]);
 const open = (ids) => {
   selectedIds.value = ids || [];
   // 设置默认值
-  form.sender = "";
-  form.deliveryTime = getCurrentTime();
+  form.sendUser = "";
+  form.sendTime = getCurrentTime();
   visible.value = true;
 };
 
@@ -85,7 +85,7 @@ const handleConfirm = async () => {
     
     // 触发父组件的确认事件
     emit("confirm", {
-      ids: selectedIds.value,
+      applyIds: selectedIds.value,
       ...form
     });
     

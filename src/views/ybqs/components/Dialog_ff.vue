@@ -47,6 +47,7 @@ import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { cyzwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { ybqs_manualDistribution_ff } from "@/api/server/ybqs/ybcj.js";
 const emits = defineEmits(["refresh"]);
 
 const visible = ref(false);
@@ -57,9 +58,9 @@ const batchGroup = ref("");
 
 // 表格列定义
 const columns = [
-  { prop: "barcode", label: "条码号", minWidth: 140 },
-  { prop: "testItem", label: "检验项", minWidth: 150, showOverflowTooltip: true },
-  { prop: "sampleType", label: "标本", minWidth: 100 },
+  { prop: "barCode", label: "条码号", minWidth: 140 },
+  { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "groupId", label: "分发小组", minWidth: 200 }
 ];
 
@@ -90,10 +91,10 @@ const open = (data = []) => {
   // 初始化表格数据
   if (data && data.length > 0) {
     tableData.value = data.map((item) => ({
-      id: item.id,
-      barcode: item.barcode || "",
-      testItem: item.testItem || "",
-      sampleType: item.sampleType || "",
+      labApplyId: item.labApplyId || item.id, // 使用labApplyId字段
+      barCode: item.barCode || "",
+      appliedItems: item.appliedItems || "",
+      sampleTypeName: item.sampleTypeName || "",
       groupId: "", // 分发小组ID
       groupName: "" // 分发小组名称
     }));
@@ -101,26 +102,26 @@ const open = (data = []) => {
     // 使用Mock数据
     tableData.value = [
       {
-        id: 1,
-        barcode: "20231132132",
-        testItem: "凝血四项",
-        sampleType: "血浆",
+        labApplyId: 1,
+        barCode: "20231132132",
+        appliedItems: "凝血四项",
+        sampleTypeName: "血浆",
         groupId: "",
         groupName: ""
       },
       {
-        id: 2,
-        barcode: "20231131231",
-        testItem: "肝功五项",
-        sampleType: "血浆",
+        labApplyId: 2,
+        barCode: "20231131231",
+        appliedItems: "肝功五项",
+        sampleTypeName: "血浆",
         groupId: "",
         groupName: ""
       },
       {
-        id: 3,
-        barcode: "20231130987",
-        testItem: "尿常规",
-        sampleType: "尿液",
+        labApplyId: 3,
+        barCode: "20231130987",
+        appliedItems: "尿常规",
+        sampleTypeName: "尿液",
         groupId: "",
         groupName: ""
       }
@@ -141,15 +142,12 @@ const handleConfirm = async () => {
   try {
     // 构建提交数据
     const submitData = tableData.value.map((row) => ({
-      id: row.id,
+      labApplyId: row.labApplyId, // 使用labApplyId字段
       groupId: row.groupId
     }));
 
     // 调用分发API
-    // await ybqs_distribute({ items: submitData });
-
-    // Mock 延迟
-    await new Promise((resolve) => setTimeout(resolve, 500));
+    await ybqs_manualDistribution_ff(submitData);
 
     ElMessage.success(`已成功分发 ${tableData.value.length} 个标本`);
     visible.value = false;
