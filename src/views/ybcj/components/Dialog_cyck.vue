@@ -118,7 +118,7 @@ const handleOperation = async (operationName, apiFunction, options = {}) => {
 
 const handleConfirmBarcode = () => handleOperation("确认条码", ybcj_confirmBarcode_qrtm, { successMessage: "确认条码成功" });
 
-const handleConfirmSample = () => {
+const handleConfirmSample = async () => {
   if (!selectedRows.value || selectedRows.value.length === 0) {
     ElMessage.warning("请选择要确认的记录");
     return;
@@ -126,7 +126,7 @@ const handleConfirmSample = () => {
 
   try {
     const ids = selectedRows.value.map((row) => row.id);
-    ybcj_confirmSample_qrcy(ids);
+    await ybcj_confirmSample_qrcy(ids);
     ElMessage.success("确认采样成功");
     visible.value = false;
     emits("success");
