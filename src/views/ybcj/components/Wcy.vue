@@ -8,8 +8,8 @@
   <div class="h-full w-full flex flex-col overflow-hidden relative" :style="{ backgroundImage: `url(${bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }">
     <!-- 顶部搜索区域 - 居中布局 -->
     <div class="flex items-center justify-center pt-[70px] pb-[58px]">
-      <el-date-picker v-model="query.date" type="date" placeholder="2022/10/24" value-format="YYYY-MM-DD" class="w-[140px] !h-[50px]" size="large" />
-      <el-input v-model="query.keyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[450px] h-[50px] ml-[12px] mr-[12px]"  @keyup.enter="handleSearch" size="large">
+      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px] !h-[50px]" size="large" @change="handleSearch"/>
+      <el-input v-model="query.keyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[450px] h-[50px] ml-[12px] mr-[12px]" @keyup.enter="handleSearch" size="large">
         <template #prefix>
           <el-icon>
             <Search />
@@ -29,7 +29,7 @@
       <!-- 统计信息 -->
       <div class="flex items-center justify-between mb-[14px]">
         <div class="flex items-center gap-4">
-          <div class="flex items-center gap-2" v-for="(item,index) in tagCount" :key="index">
+          <div class="flex items-center gap-2" v-for="(item, index) in tagCount" :key="index">
             <div class="w-[14px] h-[14px]" :style="{ backgroundColor: item.color }"></div>
             <span class="text-sm">{{ item.sampleTubeName }} {{ item.count }}</span>
           </div>
@@ -38,7 +38,7 @@
 
       <!-- 表格区域 -->
       <div class="flex-1 overflow-hidden">
-        <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getListApi" :is-show-selection="true" :index-type="true" @handleSelectionChange="handleSelectionChange">
+        <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getListApi" :is-show-selection="true" :index-type="true" @handleSelectionChange="handleSelectionChange" :row-style="getRowStyle">
           <template #sampleTubeName="{ row }">
             <el-tag :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
           </template>
@@ -53,31 +53,21 @@ import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { 
-  ybcj_getTableListByBarcode, 
-  ybcj_confirmBarcode_qrtm, 
-  ybcj_confirmSample_qrcy,
-  ybcj_statisticsCount 
-} from "@/api/server/ybcj/ybcj.js";
-import { useDicts } from "@/hooks/useDicts";
+import { ybcj_getTableListByBarcode, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy, ybcj_statisticsCount } from "@/api/server/ybcj/ybcj.js";
 import bgImage from "@/assets/image/ybcj_view/ybcj_bg.png";
-
-const { dicts } = useDicts([
-  "dept", //科室
-  "visitType" //就诊类型
-]);
-
+import dayjs from "dayjs";
 const tableRef = ref();
 const selectedRows = ref([]);
 
 const query = reactive({
-  date: "",
+  date: dayjs().format("YYYY-MM-DD"),
   keyword: ""
 });
 
 const columns = [
   { prop: "barcode", label: "条码号", minWidth: 140 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
+  { prop: "patientSexName", label: "性别", minWidth: 100 },
   { prop: "age", label: "年龄", minWidth: 60 },
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100 },
   { prop: "sampeVolume", label: "采样量提示", minWidth: 120 },
@@ -90,7 +80,7 @@ const tagCount = ref([]);
 const getListApi = async (params) => {
   const res = await ybcj_getTableListByBarcode({
     visitNo: query.keyword,
-    date: query.date,
+    date: query.date
   });
   return res;
 };
@@ -107,21 +97,29 @@ const getTagCountData = async () => {
       tagCount.value = res.data;
     }
   } catch (error) {
-    console.error('获取统计数据失败:', error);
+    console.error("获取统计数据失败:", error);
   }
 };
 // 查询
 const handleSearch = () => {
-
   tableRef.value?.getList({}, true);
+  //勾选表格中所有数据
+  tableRef.value?.elTableRef?.toggleAllSelection();
   getTagCountData();
 };
 
 // 选择变化
 const handleSelectionChange = (selection) => {
+  console.log('选择变化', selection);
   selectedRows.value = selection;
 };
-
+// 行样式函数 - 根据状态设置背景色
+const getRowStyle = ({ row }) => {
+  const styles = {
+    2: { backgroundColor: "#D1FAE5" }, // 浅绿色 - 条码已确认
+  };
+  return styles[row.status] || {};
+};
 // 通用操作处理（抽取公共逻辑）
 const handleOperation = async (operationName, apiFunction, options = {}) => {
   const { requireSingle = true, successMessage = "操作成功" } = options;

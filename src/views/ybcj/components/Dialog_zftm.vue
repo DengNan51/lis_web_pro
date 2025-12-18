@@ -79,6 +79,7 @@ const formConfig = computed(() => {
         prop: "invalidReason",
         options: dicts.value.sample_invalid_reason,
         span: 24,
+        rules: [{ required: true, message: "请选择作废原因", trigger: "change" }],
         attrs: {
           placeholder: "请选择作废原因",
           labelKey: "name",
@@ -94,6 +95,7 @@ const formConfig = computed(() => {
       prop: "invalidReason",
       options: dicts.value.sample_invalid_reason,
       span: 12,
+      rules: [{ required: true, message: "请选择作废原因", trigger: "change" }],
       attrs: {
         placeholder: "请选择作废原因",
         labelKey: "name",
@@ -105,8 +107,9 @@ const formConfig = computed(() => {
       label: "废液处理",
       prop: "effluentDispose",
       span: 12,
+      rules: [{ required: true, message: "请填写处理方式", trigger: "blur" }],
       attrs: {
-        placeholder: "请填写处理方式（未采集时可不填）"
+        placeholder: "请填写处理方式"
       }
     },
     {
@@ -115,6 +118,7 @@ const formConfig = computed(() => {
       prop: "invalidTime",
       options: userList.value,
       span: 12,
+      rules: [{ required: true, message: "请选择处理时间", trigger: "blur" }],
       attrs: {
         type: "datetime",
         placeholder: "请选择处理时间",
@@ -128,6 +132,7 @@ const formConfig = computed(() => {
       prop: "invalidUser",
       options: userList.value,
       span: 12,
+      rules: [{ required: true, message: "请选择或输入处理人", trigger: "blur" }],
       attrs: {
         placeholder: "请选择或输入处理人",
         labelKey: "userName",
@@ -139,13 +144,26 @@ const formConfig = computed(() => {
   ];
 });
 const tableRef = ref();
-const columns = [
-  { label: "登记号", prop: "visitNo", width: 120 },
-  { label: "患者姓名", prop: "patientName", width: 100 },
-  { label: "条码号", prop: "barCode", width: 140 },
-  { label: "申请项目", prop: "appliedItems", minWidth: 150, showOverflowTooltip: true },
-  { label: "样本类型", prop: "sampleTypeName", width: 100 }
-];
+const columns = computed(() => {
+  if (formType.value == 2) {
+    return [
+      { label: "登记号", prop: "visitNo", minWidth: 120 },
+      { label: "患者姓名", prop: "patientName", minWidth: 100 },
+      { label: "条码号", prop: "barCode", minWidth: 140 },
+      { label: "申请项目", prop: "appliedItems", minWidth: 150, showOverflowTooltip: true },
+      { label: "样本类型", prop: "sampleTypeName", minWidth: 100 }
+    ];
+  } else {
+    return [
+      { label: "登记号", prop: "visitNo", minWidth: 120 },
+      { label: "患者姓名", prop: "patientName", minWidth: 100 },
+      { label: "条码号", prop: "barCode", minWidth: 140 },
+      { label: "采样时间", prop: "sampleTime", minWidth: 140 },
+      { label: "申请项目", prop: "appliedItems", minWidth: 150, showOverflowTooltip: true },
+      { label: "样本类型", prop: "sampleTypeName", minWidth: 100 }
+    ];
+  }
+});
 const getListApi = async () => {
   // 直接返回选中的数据
   return {
@@ -172,6 +190,7 @@ const openDialog = (rows, type) => {
   form.processor = "";
 
   tableRef.value?.getList?.();
+  getUserList();
 };
 
 // 确认作废
@@ -216,9 +235,7 @@ const getUserList = async () => {
 };
 
 // 组件挂载时加载用户列表
-onMounted(() => {
-  getUserList();
-});
+onMounted(() => {});
 
 defineExpose({
   openDialog

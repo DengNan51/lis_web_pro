@@ -5,8 +5,7 @@
   <div class="h-full w-full flex flex-col overflow-hidden relative" :style="{ backgroundImage: `url(${bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }">
     <!-- 顶部搜索区域 - 居中布局 -->
     <div class="flex items-center justify-center pt-[70px] pb-[58px]">
-      <el-date-picker v-model="query.date" type="date" placeholder="2022/10/24" value-format="YYYY-MM-DD" class="w-[140px] !h-[50px]" size="large" />
-      <el-input v-model="searchKeyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[450px] h-[50px] ml-[12px] mr-[12px]" @keyup.enter="handleSearch" size="large">
+      <el-input v-model="searchKeyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[480px] h-[50px] ml-[12px] mr-[12px]" @keyup.enter="handleSearch" size="large">
         <template #prefix>
           <el-icon>
             <Search />
@@ -54,14 +53,10 @@ import {
   ybqs_statisticsCount
 } from "@/api/server/ybqs/ybcj.js";
 import bgImage from "@/assets/image/ybcj_view/ybcj_bg.png";
+import dayjs from "dayjs";
 const tableRef = ref();
 const selectedRows = ref([]);
 const searchKeyword = ref("");
-
-const query = reactive({
-  date: "",
-  keyword: ""
-});
 
 const tagCount = ref([]);
 
@@ -83,8 +78,6 @@ const getTagCountData = async () => {
   try {
     const res = await ybqs_statisticsCount({
       status: 4, // 4:未签收
-      startTime: query.date,
-      endTime: query.date
     });
     if (res && res.data) {
       tagCount.value = res.data;
@@ -103,10 +96,7 @@ const getListApi = async (params) => {
   const res = await ybqs_getTableListByStatus({
     pageNum,
     pageSize,
-    keyword: searchKeyword.value,
     barCode: searchKeyword.value,
-    startTime: query.date,
-    endTime: query.date,
     status: 4 // 4:未签收
   });
   return res;
@@ -114,6 +104,8 @@ const getListApi = async (params) => {
 
 const handleSearch = () => {
   tableRef.value?.getList({}, true);
+  //勾选表格中所有数据
+  tableRef.value?.elTableRef?.toggleAllSelection();
   getTagCountData();
 };
 

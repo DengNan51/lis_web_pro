@@ -124,7 +124,7 @@ const columns = [
   { prop: "patientAge", label: "年龄", width: 80 },
   { prop: "sampleGroupName", label: "管型", width: 100 },
   { prop: "barCode", label: "条码号", width: 140 },
-  { prop: "urgentFlag", label: "加急", width: 80 },
+  { prop: "urgentFlag", label: "急", width: 80 },
   { prop: "applyItems", label: "申请项目", minWidth: 140, showOverflowTooltip: true },
   { prop: "status", label: "样本状态", width: 100 },
   { prop: "sampleTime", label: "采样时间", width: 160 },
