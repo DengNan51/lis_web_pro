@@ -35,7 +35,7 @@ import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { mockReturnSampleData, mockRejectReasons } from "../mockData";
+import { ybqs_rollback } from "@/api/server/ybqs/ybcj.js";
 
 const emits = defineEmits(["refresh"]);
 
@@ -48,8 +48,8 @@ const selectedIds = ref([]);
 // 表格数据
 const tableData = ref([]);
 
-// 拒收原因配置
-const rejectReasons = ref(mockRejectReasons);
+// 拒收原因配置 - 可从接口获取
+const rejectReasons = ref([]);
 
 // 表单数据
 const formData = reactive({
@@ -87,20 +87,24 @@ const formConfig = computed(() => [
 
 // 表格列定义
 const columns = [
-  { prop: "sampleType", label: "样本类型", minWidth: 100 },
-  { prop: "testItem", label: "检验项目", minWidth: 120 },
+  { prop: "barCode", label: "条码号", minWidth: 140 },
+  { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
+  { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "patientName", label: "姓名", minWidth: 100 },
-  { prop: "gender", label: "性别", minWidth: 60 },
+  { prop: "genderName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 80 },
-  { prop: "orgName", label: "所属机构", minWidth: 140 },
-  { prop: "deptName", label: "所属科室", minWidth: 120 },
-  { prop: "testNo", label: "检验号", minWidth: 120 }
+  { prop: "externalOrgName", label: "送检机构", minWidth: 140 },
+  { prop: "sendDeptName", label: "送检科室", minWidth: 120 }
 ];
 
 // 打开弹窗
 const open = (data = []) => {
   visible.value = true;
-  tableData.value = data;
+  // 保存labApplyId字段
+  tableData.value = data.map(item => ({
+    ...item,
+    labApplyId: item.labApplyId || item.id
+  }));
   handleClearForm();
 };
 //清空表单及表单验证
@@ -122,15 +126,15 @@ const handleSearch = () => {
 
   // 模拟查询并添加到表格
   const newSample = {
-    id: Date.now(),
-    sampleType: "血浆",
-    testItem: "血常规",
+    labApplyId: Date.now(),
+    barCode: searchKeyword.value,
+    sampleTypeName: "血浆",
+    appliedItems: "血常规",
     patientName: "新患者",
-    gender: "男",
-    age: "30岁",
-    orgName: "黑玉维吉尔医院",
-    deptName: "内科",
-    testNo: searchKeyword.value
+    genderName: "男",
+    age: 30,
+    externalOrgName: "黑玉维吉尔医院",
+    sendDeptName: "内科"
   };
 
   tableData.value.push(newSample);
@@ -161,16 +165,21 @@ const handleConfirmReject = async () => {
     // 验证表单
     await formRef.value.validate();
 
-    // 这里调用拒收接口
-    // await rejectSampleApi({
-    //   samples: tableData.value,
-    //   ...formData
-    // });
+    // 调用退回接口
+    const labApplyIds = tableData.value.map(item => item.labApplyId);
+    await ybqs_rollback({
+      labApplyIds,
+      rejectType: formData.rejectType,
+      rejectReason: formData.rejectReason,
+      handleOpinion: formData.handleOpinion
+    });
 
     ElMessage.success("拒收成功");
     visible.value = false;
     emits("refresh");
   } catch (error) {
+    console.error('拒收失败:', error);
+    ElMessage.error(error?.message || '拒收失败');
   }
 };
 

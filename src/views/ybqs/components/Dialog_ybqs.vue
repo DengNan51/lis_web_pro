@@ -54,7 +54,7 @@ import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { USE_MOCK, mockWqsData, mockApiResponse } from "../mockData";
-import { ybqs_wqs_getTableList } from "@/api/server/ybcj/ybcj.js";
+import { ybqs_wqs_getTableList } from "@/api/server/ybcj/ybcjTest.js";
 
 const emits = defineEmits(["confirm", "refresh"]);
 
