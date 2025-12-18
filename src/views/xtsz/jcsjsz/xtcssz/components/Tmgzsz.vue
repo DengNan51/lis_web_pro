@@ -28,11 +28,11 @@
             <!-- 机构插槽 -->
             <template #orgCode>
               <div class="flex w-full items-center gap-2">
-                <el-select v-model="block.formData.jgType" placeholder="请选择" class="w-[40%]" @change="clearValidate(block.key, 'orgCode')">
-                  <el-option label="机构编码" value="jgbm" />
-                  <el-option label="机构简码" value="jgjm" />
+                <el-select v-model="block.formData.orgCodeType" placeholder="请选择" class="w-[40%]" @change="handleJgTypeChange(block)">
+                  <el-option label="机构编码" value="1" />
+                  <el-option label="机构简码" value="2" />
                 </el-select>
-                <el-input v-model="block.formData.orgCode" placeholder="" class="flex-1" @input="clearValidate(block.key, 'orgCode')" />
+                <el-input v-model="block.formData.orgCode" placeholder="" class="flex-1" disabled @input="clearValidate(block.key, 'orgCode')" />
                 <span class="text-sm text-[#666]">前</span>
                 <el-input v-model="block.formData.orgCodeSubLength" placeholder="" class="w-[60px]" @input="clearValidate(block.key, 'orgCode')" />
                 <span class="text-sm text-[#666]">位</span>
@@ -63,6 +63,13 @@ import {
   getBarCodeConfig, // 查询条码规则
   getBarCodeConfigSave // 保存条码规则
 } from "@/api/server/xtsz/jcsjsz/xtcssz.js";
+import {
+  getPrganizationPageDetails, //  根据ID查询机构
+} from "@/api/server/xtsz/jcsjsz/jggl.js";
+import { useSso } from "@/stores/sso.js"
+
+const ssoStore = useSso()
+const orgId = ssoStore.ssoData?.data?.orgId
 
 // 表单ref集合
 const formRefs = ref({});
@@ -91,7 +98,7 @@ const createFormData = (defaults = {}) => {
     id: defaults.id || null, // 记录ID，保存时需要
     visitType: defaults.visitType || "", 
     barCodeLength: defaults.barCodeLength || "", // 条码号长度
-    jgType: defaults.jgType || "jgbm", // 机构类型（前端使用，不传后端）
+    orgCodeType: defaults.orgCodeType || "", // 机构类型（前端使用，不传后端）
     orgCode: defaults.orgCode || "", // 机构编码
     orgCodeSubLength: defaults.orgCodeSubLength || "0", // 机构编码截取长度
     prefix: defaults.prefix || "", // 前缀
@@ -99,14 +106,14 @@ const createFormData = (defaults = {}) => {
     datePreview: defaults.datePreview || "", // 日期预览（前端使用，不传后端）
     seriaNumberLength: defaults.seriaNumberLength || "5", // 流水号长度
     suffix: defaults.suffix || "", // 后缀
-    packgeFlag: defaults.packgeFlag || 0 // 是否是包裹标识 0:否 1:是
+    packageFlag: defaults.packageFlag || 0 // 是否是包裹标识 0:否 1:是
   });
 };
 
 // 创建机构自定义校验函数
 const createJgValidator = (formData) => {
   return (rule, value, callback) => {
-    if (!formData.jgType) {
+    if (!formData.orgCodeType) {
       callback(new Error("请选择机构类型"));
     } else if (!formData.orgCode) {
       callback(new Error("请输入机构编码"));
@@ -118,11 +125,27 @@ const createJgValidator = (formData) => {
   };
 };
 
+// 条码号长度校验器（12-20的数字）
+const barCodeLengthValidator = (rule, value, callback) => {
+  if (!value) {
+    callback(new Error("请输入条码号长度"));
+  } else if (!/^\d+$/.test(value)) {
+    callback(new Error("请输入数字"));
+  } else {
+    const num = Number(value);
+    if (num < 12 || num > 20) {
+      callback(new Error("条码号长度必须在12-20之间"));
+    } else {
+      callback();
+    }
+  }
+};
+
 // 创建表单配置的工厂函数
 const createFormConfig = (block) => {
   const labelPrefix = block.labelPrefix || "条码";
   return [
-    { type: "input", label: `${labelPrefix}号长度`, prop: "barCodeLength", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
+    { type: "input", label: `${labelPrefix}号长度`, prop: "barCodeLength", span: 24, attrs: { placeholder: "请输入12-20的数字"}, labelPosition: "left", rules: [{ required: true, validator: barCodeLengthValidator, trigger: "blur" }] },
     { type: "slot", label: `${labelPrefix}机构`, prop: "orgCode", span: 24, labelPosition: "left", rules: [{ required: true, validator: createJgValidator(block.formData), trigger: "change" }] },
     { type: "input", label: `${labelPrefix}号前缀`, prop: "prefix", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left" },
     { type: "slot", label: `${labelPrefix}号日期`, prop: "dateFormat", span: 24, labelPosition: "left", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
@@ -138,7 +161,9 @@ const formBlocks = reactive([]);
 const initFormBlocks = (records) => {
   formBlocks.length = 0; // 清空数组
   records.forEach((record) => {
-    const isPackage = record.packgeFlag === 1; // 是否是包裹
+    console.log(record.packageFlag,'record.packageFlag');
+    const isPackage = record.packageFlag === 1; // 是否是包裹
+    console.log(isPackage,'isPackage');
     const block = {
       key: record.visitType, // 使用visitType作为key
       visitTypeName: record.visitTypeName || "", // 标题
@@ -149,13 +174,14 @@ const initFormBlocks = (records) => {
         visitType:record.visitType,
         id: record.id,
         barCodeLength: String(record.barCodeLength || ""),
+        orgCodeType:record.orgCodeType || "",
         orgCode: record.orgCode || "",
         orgCodeSubLength: String(record.orgCodeSubLength || "0"),
         prefix: record.prefix || "",
         dateFormat: record.dateFormat || "YYYYMMDD",
         seriaNumberLength: String(record.seriaNumberLength || "5"),
         suffix: record.suffix || "",
-        packgeFlag: record.packgeFlag || 0
+        packageFlag: record.packageFlag || 0
       }),
       formConfig: []
     };
@@ -173,64 +199,6 @@ const initFormBlocks = (records) => {
   });
 };
 
-// 假数据，接口出错时使用
-const getMockData = () => {
-  return [
-    {
-      id: 1,
-      visitType: "1",
-      visitTypeName: "门诊",
-      barCodeLength: 15,
-      orgCode: "FXE231231442",
-      orgCodeSubLength: 0,
-      prefix: "MT",
-      dateFormat: "YYYYMMDD",
-      seriaNumberLength: 5,
-      suffix: "",
-      packgeFlag: 0
-    },
-    {
-      id: 2,
-      visitType: "2",
-      visitTypeName: "住院",
-      barCodeLength: 13,
-      orgCode: "FXE231231442",
-      orgCodeSubLength: 0,
-      prefix: "ZY",
-      dateFormat: "YYYYMMDD",
-      seriaNumberLength: 5,
-      suffix: "",
-      packgeFlag: 0
-    },
-    {
-      id: 3,
-      visitType: "3",
-      visitTypeName: "",
-      barCodeLength: 12,
-      orgCode: "12",
-      orgCodeSubLength: 12,
-      prefix: "MT",
-      dateFormat: "YYYYMMDD",
-      seriaNumberLength: 5,
-      suffix: "",
-      packgeFlag: 1
-    },
-      {
-      id: 4,
-      visitType: "4",
-      visitTypeName: "检验",
-      barCodeLength: 44,
-      orgCode: "12",
-      orgCodeSubLength: 77,
-      prefix: "MT",
-      dateFormat: "YYYYMMDD",
-      seriaNumberLength: 44,
-      suffix: "",
-      packgeFlag: 0
-    }
-  ];
-};
-
 // 查询条码规则配置
 const fetchBarCodeConfig = async () => {
   try {
@@ -241,30 +209,54 @@ const fetchBarCodeConfig = async () => {
       offset: 0,
       keyword: ""
     });
-    if (res.code === 0 && res.data?.records?.length) {
+    if (res.code === 200 && res.data?.records?.length) {
       // 接口成功，初始化表单区块
       initFormBlocks(res.data.records);
-    } else {
-      // 接口返回空数据，使用假数据
-      console.warn("接口返回空数据，使用假数据");
-      initFormBlocks(getMockData());
-    }
+    } 
   } catch (error) {
-    // 接口出错，使用假数据
-    console.error("查询条码规则接口出错:", error);
-    ElMessage.warning("获取数据失败，已加载默认数据");
-    initFormBlocks(getMockData());
+    console.log(error,'error');
   }
 };
 
+//根据id查询结构
+const organizationData = ref({})
+const getOrganization = () => {
+  getPrganizationPageDetails({id:orgId}).then((res) => {
+     if (res.code == 200) {
+       organizationData.value = res.data 
+       console.log(organizationData.value,'organizationData.value');
+       
+     }else{
+      organizationData.value = {}
+     }
+  })
+}
 // 页面加载时查询数据
 onMounted(() => {
+console.log('orgId:', orgId) // 输出: 1
+  getOrganization()
   fetchBarCodeConfig();
 });
 
 // 清除校验
 const clearValidate = (blockKey, prop) => {
   formRefs.value[blockKey]?.clearValidate?.(prop);
+};
+
+/**
+ * 机构类型下拉框变化时，填充对应的编码值
+ * 2 - 机构简码：填充 organizationData.nameShort
+ * 1 - 机构编码：填充 organizationData.orgCode
+ */
+const handleJgTypeChange = (block) => {
+  clearValidate(block.key, 'orgCode')
+  if (block.formData.orgCodeType === '2') {
+    // 机构简码
+    block.formData.orgCode = organizationData.value?.nameShort || ''
+  } else if (block.formData.orgCodeType === '1') {
+    // 机构编码
+    block.formData.orgCode = organizationData.value?.orgCode || ''
+  }
 };
 
 // 条码模板预览
@@ -289,6 +281,7 @@ const handleSave = async () => {
       visitType:block.formData.visitType,
       barCodeLength: Number(block.formData.barCodeLength) || 0,
       orgCode: block.formData.orgCode,
+      orgCodeType:block.formData.orgCodeType,
       orgCodeSubLength: Number(block.formData.orgCodeSubLength) || 0,
       prefix: block.formData.prefix,
       dateFormat: block.formData.dateFormat,
@@ -298,7 +291,7 @@ const handleSave = async () => {
     console.log("保存的数据:", submitData);
     // 调用保存接口
     const res = await getBarCodeConfigSave(submitData);
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("保存成功");
       // 保存成功后重新查询
       fetchBarCodeConfig();
