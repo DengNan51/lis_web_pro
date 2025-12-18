@@ -67,8 +67,12 @@
             <!-- 下拉框类型 -->
             <div v-else-if="item.valueType === 'select'" class="flex items-center w-[300px]">
               <el-select v-model="item.paramValue" placeholder="请选择" clearable>
-                <el-option label="0-不采用仪器结果状态根据参考范围计算" value="0"></el-option>
-                <el-option label="1-采用仪器结果状态" value="1"></el-option>
+                <el-option 
+                  v-for="(item,index) in parseValueDescription(item.valueDescription)" 
+                  :key="index" 
+                  :label="item.tname" 
+                  :value="item.id"
+                />
               </el-select>
             </div>
           </div>
@@ -129,8 +133,9 @@ const fetchMenuList = async () => {
       keyword: searchKeyword.value,
       paramType: "常规检验" // 固定传"常规检验"
     });
-    if (res?.code === 200 || res?.code === 0) {
+    if (res?.code === 200 || res?.code === 0) {      
       menuList.value = res.data?.records || [];
+      console.log(menuList.value,'menuList.value');
       // 默认选中第一项并加载检验组
       if (menuList.value.length > 0 && !selectedMenu.value) {
         handleMenuClick(menuList.value[0]);
@@ -280,7 +285,10 @@ const handleDeleteGroup = () => {
   })
     .then(async () => {
       try {
-        const res = await getTestGroupDelete({ ids: deleteIds });
+        const res = await getTestGroupDelete({
+           ids: deleteIds ,
+           subcategoryParamTypeId:selectedMenu.value.id, //最左侧选中数据的id
+           });
         if (res?.code === 200 || res?.code === 0) {
           // 如果当前选中的组被删除了，清空右侧
           if (currentGroup.value && deleteIds.includes(currentGroup.value.id)) {
@@ -305,6 +313,27 @@ const handleDeleteGroup = () => {
 
 // 默认设置列表数据
 const settingsList = ref([]);
+
+/**
+ * 解析 valueDescription 字段
+ * 接口返回格式：{"1":"不允许编辑","2":"允许手工核收单编辑"}
+ * 返回数组格式：[{ id: "1", tname: "不允许编辑" }, { id: "2", tname: "允许手工核收单编辑" }]
+ */
+const parseValueDescription = (valueDescription) => {
+  if (!valueDescription) return []
+  try {
+    const obj = JSON.parse(valueDescription)
+    // 将对象转换为数组，每项包含 id 和 tname
+    return Object.entries(obj).map(([key, value]) => ({
+      id: key,
+      tname: value
+    }))
+  } catch (e) {
+    console.error('解析 valueDescription 失败:', e)
+    return []
+  }
+}
+
 // 查询右侧默认设置（参数配置列表）
 const fetchSettings = async () => {
   if (!selectedMenu.value || !currentGroup.value) return;
@@ -352,7 +381,7 @@ const handleSaveSettings = async () => {
 
 onMounted(() => {
   // 页面加载时查询左侧列表
-  // fetchMenuList();
+  fetchMenuList();
 });
 </script>
 
