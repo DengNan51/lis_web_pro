@@ -1,5 +1,13 @@
 <!--
  * @Author: yxw 1145917248@qq.com
+ * @Date: 2025-12-17 18:03:54
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2025-12-18 16:43:40
+ * @FilePath: \lis_web\src\views\ybsj\components\Wsj.vue
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+-->
+<!--
+ * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-06 15:25:00
  * @Description: 未送检页面
 -->
@@ -12,7 +20,7 @@
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch"/>
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
@@ -30,26 +38,16 @@
     <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
       <!-- 操作按钮组 -->
       <div class="flex items-center gap-2">
-        <el-button type="primary" @click="handleConfirm('sjwc')">
-          送检完成
-        </el-button>
-        <el-button @click="handleConfirm('pack')">
-          打包
-        </el-button>
-        <el-button @click="handleConfirm('ysd')">
-          运送单
-        </el-button>
-        <el-button @click="handleConfirm('print_cdtm')">
-          重打条码
-        </el-button>
-        <el-button @click="handleConfirm('cancel')">
-          取消采样
-        </el-button>
+        <el-button type="primary" @click="handleConfirm('sjwc')">送检完成</el-button>
+        <el-button @click="handleConfirm('pack')">打包</el-button>
+        <el-button @click="handleConfirm('ysd')">运送单</el-button>
+        <el-button @click="handleConfirm('print_cdtm')">重打条码</el-button>
+        <el-button @click="handleConfirm('cancel')">取消采样</el-button>
       </div>
 
       <!-- 统计信息标识-->
       <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2" v-for="(item,index) in tagCount" :key="index">
+        <div class="flex items-center gap-2" v-for="(item, index) in tagCount" :key="index">
           <div class="w-[14px] h-[14px]" :style="{ backgroundColor: item.color }"></div>
           <span class="text-sm">{{ item.sampleTubeName }} {{ item.count }}</span>
         </div>
@@ -63,29 +61,23 @@
           <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag><span v-else></span>
+          <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag>
+          <span v-else></span>
         </template>
       </ShowTable>
     </div>
-    
+
     <!-- 送检完成弹框 -->
     <Dialog_sjwc ref="dialogSjwcRef" @confirm="handleSjwcConfirm" />
-    
+
     <!-- 打包弹框 -->
     <Dialog_db ref="dialogDbRef" @openDeliveryDialog="handleOpenDeliveryDialog" @refresh="handleRefresh" />
-    
+
     <!-- 运送单弹框 -->
     <Dialog_ysd ref="dialogYsdRef" @refresh="handleRefresh" />
-    
+
     <!-- 取消采样弹框 -->
-    <Dialog_cancel 
-      ref="dialogCancelRef" 
-      title="取消采样" 
-      message="是否取消采样以下条码？"
-      :columns="cancelColumns"
-      :tableData="cancelDialogData"
-      @confirm="handleCancelConfirm"
-    />
+    <Dialog_cancel ref="dialogCancelRef" title="取消采样" message="是否取消采样以下条码？" :columns="cancelColumns" :tableData="cancelDialogData" @confirm="handleCancelConfirm" />
   </div>
 </template>
 
@@ -130,7 +122,8 @@ const cancelColumns = [
   { prop: "patientName", label: "患者姓名", width: 100 },
   { prop: "barCode", label: "条码号", width: 150 },
   { prop: "sampleTime", label: "采样时间", width: 160 },
-  { prop: "applyItems", label: "申请项目", minWidth: 120, showOverflowTooltip: true }
+  { prop: "applyItems", label: "申请项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "sampleGroupName", label: "分管类型", minWidth: 120, showOverflowTooltip: true }
 ];
 
 const columns = [
@@ -141,18 +134,16 @@ const columns = [
   { prop: "patientName", label: "患者姓名", width: 100 },
   { prop: "patientSexName", label: "性别", width: 60 },
   { prop: "patientAge", label: "年龄", width: 80 },
-  { prop: "sampleGroupName", label: "管型", width: 100 },
+  { prop: "sampleGroupName", label: "分管类型", width: 100 },
   { prop: "barCode", label: "条码号", width: 140 },
+  { prop: "urgentFlag", label: "急", width: 80 },
   { prop: "applyItems", label: "申请项目", minWidth: 140, showOverflowTooltip: true },
-  { prop: "urgentFlag", label: "加急", width: 80 },
   { prop: "status", label: "样本状态", width: 100 },
-  { prop: "applyTime", label: "申请时间", width: 160 },
-  { prop: "applyDeptName", label: "申请科室", width: 100 },
-  { prop: "applyUserName", label: "申请医生", width: 100 },
-  { prop: "applyCode", label: "申请单号", width: 130 },
-  { prop: "visitType", label: "就诊类型", width: 90 },
-  { prop: "phone", label: "联系电话", width: 120 },
-  { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
+  { prop: "patientId", label: "登记号", width: 160 },
+  { prop: "outpatientNum", label: "门诊号", width: 100 },
+  { prop: "hospitalizationNum", label: "住院号", width: 100 },
+  { prop: "applyDeptName", label: "申请科室", width: 130 },
+  { prop: "applyUserName", label: "申请医师", width: 90 }
 ];
 
 // 状态常量
@@ -163,11 +154,11 @@ const STATUS = {
 
 // 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
-  const styles = {
-    [STATUS.INVALID]: { backgroundColor: "#FCA5A5" }, // 红色 - 作废
-    [STATUS.CONFIRMED]: { backgroundColor: "#D1FAE5" } // 浅绿色 - 已确认
-  };
-  return styles[row.status] || {};
+  // const styles = {
+  //   [STATUS.INVALID]: { backgroundColor: "#FCA5A5" }, // 红色 - 作废
+  //   [STATUS.CONFIRMED]: { backgroundColor: "#D1FAE5" } // 浅绿色 - 已确认
+  // };
+  // return styles[row.status] || {};
 };
 
 // 获取列表数据
@@ -176,10 +167,10 @@ const getListApi = async (params) => {
     pageNum: params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
     keyword: query.keyword,
-    visitType: query.visitType || undefined,
-    sampleTimeStart: query.dateRange?.[0] || undefined,
-    sampleTimeEnd: query.dateRange?.[1] || undefined,
-    deptId: query.deptId || undefined,
+    visitType: query.visitType,
+    sampleTimeStart: query.dateRange?.[0],
+    sampleTimeEnd: query.dateRange?.[1],
+    deptId: query.deptId,
     status: 3 // 3-已采样（未送检）
   });
   return res;
@@ -190,9 +181,9 @@ const getTagCount = async () => {
   try {
     const res = await ybsj_statisticsCount({
       visitType: query.visitType,
-      startTime: query.dateRange?.[0],
-      endTime: query.dateRange?.[1],
-      applyDeptId: query.deptId,
+      sampleTimeStart: query.dateRange?.[0], //采样时间开始
+      sampleTimeEnd: query.dateRange?.[1], //采样时间结束
+      deptId: query.deptId,
       status: 3 // 3-已采样（未送检）
     });
     if (res && res.data) {
@@ -235,9 +226,9 @@ const handleOpenDeliveryDialog = () => {
 };
 
 // 送检完成确认回调
-const handleSjwcConfirm = async (ids) => {
+const handleSjwcConfirm = async (obj) => {
   try {
-    await ybsj_internalSentComplete(ids);
+    await ybsj_internalSentComplete(obj);
     ElMessage.success("送检完成");
     handleSearch();
   } catch (error) {
@@ -275,7 +266,7 @@ const handleConfirm = async (action) => {
       needSelection: false,
       handler: () => {
         // 深拷贝selectedRows传入打包弹框
-        dialogDbRef.value?.open(cloneDeep(selectedRows.value));
+        dialogDbRef.value?.open(cloneDeep());
       }
     },
     // 运送单
@@ -296,7 +287,7 @@ const handleConfirm = async (action) => {
     },
     // 取消采样
     cancel: {
-      needSelection: false,
+      needSelection: true,
       handler: () => {
         cancelDialogData.value = selectedRows.value;
         dialogCancelRef.value?.open();

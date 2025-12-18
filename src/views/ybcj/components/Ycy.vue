@@ -53,8 +53,8 @@
         <template #sampleType="{ row }">
           <el-tag :color="row.sampleTypeColor" style="color: #fff" :hit="false">{{ row.sampleTypeName }}</el-tag>
         </template>
-        <template #isEmergency="{ row }">
-          <el-tag type="danger" v-if="row.isEmergency">急</el-tag>
+        <template #urgentFlag="{ row }">
+          <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
           <span v-else></span>
         </template>
       </ShowTable>
@@ -93,19 +93,21 @@ const query = reactive({
 
 
 const columns = [
-  { prop: "orderTime", label: "医嘱时间", width: 160 },
-  { prop: "visitNo", label: "登记号", width: 120 },
-  { prop: "patientName", label: "患者姓名", width: 100 },
-  { prop: "patientSex", label: "性别", width: 60 },
-  { prop: "age", label: "年龄", width: 70 },
-  { prop: "sampleTubeName", label: "分管类型", width: 100 },
-  { prop: "barCode", label: "条码号", width: 140 },
-  { prop: "urgentFlag", label: "是否紧急", width: 90 },
+  { prop: "orderTime", label: "申请时间", minWidth: 160 },
+  { prop: "orderTime", label: "采样时间", minWidth: 160 },
+  { prop: "orderTime", label: "采样员", minWidth: 160 },
+  { prop: "visitNo", label: "登记号", minWidth: 120 },
+  { prop: "patientName", label: "患者姓名", minWidth: 100 },
+  { prop: "patientSexName", label: "性别", minWidth: 60 },
+  { prop: "age", label: "年龄", minWidth: 70 },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100 },
+  { prop: "barCode", label: "条码号", minWidth: 140 },
+  { prop: "urgentFlag", label: "急", minWidth: 90 },
   { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
-  { prop: "applyDeptName", label: "申请科室", width: 120 },
-  { prop: "applyUserName", label: "申请医生", width: 100 },
-  { prop: "applyCode", label: "申请单号", width: 140 },
-  { prop: "visitTypeName", label: "病人类型", width: 100 },
+  { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
+  { prop: "applyUserName", label: "申请医生", minWidth: 100 },
+  { prop: "applyCode", label: "申请单号", minWidth: 140 },
+  { prop: "visitTypeName", label: "病人类型", minWidth: 100 },
   { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
 ];
 const dialog_zftmRef = ref();
@@ -118,7 +120,6 @@ const printDialogColumns = ref([]);
 // 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
   const styles = {
-    3: { backgroundColor: "#D1FAE5" }, // 浅绿色 - 已采样
     9: { backgroundColor: "#FCA5A5" } // 红色 - 作废
   };
   return styles[row.status] || {};

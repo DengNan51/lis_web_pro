@@ -56,12 +56,33 @@ export const ybcj_batchInvalidate_zf = (data) => {
     data: data
   });
 };
+// -----------------------------------------打包弹框要用到的接口
 //样本送检-批量打包
 export const ybcj_batchPackage_db = (data) => {
   return http.request("post", "/labApply/batchPackage", {
     data: data
   });
 };
+//样本送检-打包-根据条码查询包裹
+export const ybsj_getPackageByBarcode = (data) => {
+  return http.request("get", "/labApply/unpackByBarCode", {
+    params: data
+  });
+};
+//样本送检-打包-查询已达包列表
+export const ybsj_getPackageList = (data) => {
+  return http.request("post", "/labApply/packedList", {
+    data: data
+  });
+};
+//样本送检-打包-批量取消打包
+export const ybsj_batchCancelPackage = (data) => {
+  return http.request("post", "/labApply/batchCancelPackage", {
+    data: data
+  });
+};
+
+// -----------------------------------------
 //样本送检-批量取消送检
 export const ybcj_batchCancelSend = (data) => {
   return http.request("post", "/labApply/batchCancelSend", {

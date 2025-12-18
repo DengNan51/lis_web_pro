@@ -13,7 +13,7 @@
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
 
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch"/>
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
@@ -40,7 +40,7 @@
 
       <!-- 统计信息标识-->
       <div class="flex items-center gap-4">
-        <div class="flex items-center gap-2" v-for="(item,index) in tagCount" :key="index">
+        <div class="flex items-center gap-2" v-for="(item, index) in tagCount" :key="index">
           <div class="w-[14px] h-[14px]" :style="{ backgroundColor: item.color }"></div>
           <span class="text-sm">{{ item.sampleTubeName }} {{ item.count }}</span>
         </div>
@@ -54,20 +54,21 @@
           <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag><span v-else></span>
+          <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag>
+          <span v-else></span>
         </template>
       </ShowTable>
     </div>
 
     <!-- 送检完成弹框 -->
     <Dialog_sjwc ref="dialogSjwcRef" @confirm="handleSjwcConfirm" />
-    
+
     <!-- 打包弹框 -->
     <Dialog_db ref="dialogDbRef" @openDeliveryDialog="handleOpenDeliveryDialog" @refresh="handleRefresh" />
-    
+
     <!-- 运送单弹框 -->
     <Dialog_ysd ref="dialogYsdRef" @refresh="handleRefresh" />
-    
+
     <!-- 作废条码弹框 -->
     <Dialog_zf ref="dialogZfRef" @success="handleSearch" />
   </div>
@@ -122,7 +123,7 @@ const columns = [
   { prop: "sampleGroupName", label: "管型", width: 100 },
   { prop: "barCode", label: "条码号", width: 140 },
   { prop: "applyItems", label: "申请项目", minWidth: 140, showOverflowTooltip: true },
-  { prop: "urgentFlag", label: "加急", width: 80 },
+  { prop: "urgentFlag", label: "急", width: 80 },
   { prop: "applyTime", label: "申请时间", width: 160 },
   { prop: "applyDeptName", label: "申请科室", width: 100 },
   { prop: "applyUserName", label: "申请医生", width: 100 },
@@ -132,19 +133,10 @@ const columns = [
   { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
 ];
 
-// 状态常量
-const STATUS = {
-  CONFIRMED: 1, // 已确认 - 浅绿色
-  INVALID: 2, // 作废 - 红色
-  RETURNED: 4 // 退回 - 红色高亮
-};
-
 // 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
   const styles = {
-    [STATUS.INVALID]: { backgroundColor: "#FCA5A5" }, // 红色 - 作废
-    [STATUS.CONFIRMED]: { backgroundColor: "#D1FAE5" }, // 浅绿色 - 已确认
-    [STATUS.RETURNED]: { backgroundColor: "#EF4444", color: "#FFFFFF" } // 红色高亮 + 白色文字 - 退回
+    9: { backgroundColor: "#FCA5A5" } // 红色 - 作废
   };
   return styles[row.status] || {};
 };
@@ -240,8 +232,7 @@ const handleConfig = async (action) => {
     pack: {
       needSelection: false,
       handler: () => {
-        // 深拷贝selectedRows传入打包弹框
-        dialogDbRef.value?.open(JSON.parse(JSON.stringify(selectedRows.value)));
+        dialogDbRef.value?.open();
       }
     },
     // 运送单

@@ -124,7 +124,7 @@ const columns = [
   { prop: "packageCode", label: "包裹号", width: 120 },
   { prop: "visitNo", label: "就诊号(登记号)", width: 140 },
   { prop: "bedNo", label: "床号", width: 80 },
-  { prop: "urgentFlag", label: "加急", width: 60 },
+  { prop: "urgentFlag", label: "急", width: 60 },
   { prop: "patientName", label: "姓名", width: 100 },
   { prop: "genderName", label: "性别", width: 60 },
   { prop: "age", label: "年龄", width: 70 },

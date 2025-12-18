@@ -51,8 +51,8 @@
         <template #tubeType="{ row }">
           <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
         </template>
-        <template #isEmergency="{ row }">
-          <el-tag type="danger" v-if="row.isEmergency">急</el-tag><span v-else></span>
+        <template #urgentFlag="{ row }">
+          <el-tag type="danger" v-if="row.urgentFlag">急</el-tag><span v-else></span>
         </template>
       </ShowTable>
     </div>
@@ -132,7 +132,7 @@ const columns = [
   { prop: "gender", label: "性别", width: 60 },
   { prop: "age", label: "年龄", width: 70 },
   { prop: "sampleType", label: "样本类型", width: 100 },
-  { prop: "isEmergency", label: "急", width: 60 },
+  { prop: "urgentFlag", label: "急", width: 60 },
   { prop: "testItem", label: "申请项目", minWidth: 120, showOverflowTooltip: true },
   { prop: "sampleTime", label: "采样时间", width: 160 },
   { prop: "applyTime", label: "申请时间", width: 160 },
