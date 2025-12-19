@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-17 18:03:54
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-18 16:43:40
+ * @LastEditTime: 2025-12-19 13:39:04
  * @FilePath: \lis_web\src\views\ybsj\components\Wsj.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -23,14 +23,24 @@
         <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
-        <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
+        <el-date-picker
+          v-model="query.dateRange"
+          type="datetimerange"
+          range-separator="-"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          format="YYYY-MM-DD HH:mm:ss"
+          value-format="YYYY-MM-DD HH:mm:ss"
+          class="!w-[360px]"
+          :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
+        />
 
         <span class="text-sm text-gray-600">科室选择</span>
         <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable>
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
         <el-button type="primary" @click="handleSearch">查询</el-button>
-        <el-button @click="handleReset">重置</el-button>
+        <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
       </div>
     </div>
 
@@ -58,7 +68,7 @@
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
         <template #sampleGroupName="{ row }">
-          <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
+          <el-tag :color="row.color" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag>
@@ -71,7 +81,7 @@
     <Dialog_sjwc ref="dialogSjwcRef" @confirm="handleSjwcConfirm" />
 
     <!-- 打包弹框 -->
-    <Dialog_db ref="dialogDbRef" @openDeliveryDialog="handleOpenDeliveryDialog" @refresh="handleRefresh" />
+    <Dialog_db ref="dialogDbRef" :type="3" @openDeliveryDialog="handleOpenDeliveryDialog" @refresh="handleRefresh" />
 
     <!-- 运送单弹框 -->
     <Dialog_ysd ref="dialogYsdRef" @refresh="handleRefresh" />
@@ -110,7 +120,10 @@ const cancelDialogData = ref([]); // 取消采样弹窗的数据
 const query = reactive({
   visitType: "",
   keyword: "",
-  dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+  dateRange: [
+    dayjs().format("YYYY-MM-DD 00:00:00"),
+    dayjs().format("YYYY-MM-DD 23:59:59")
+  ],
   deptId: ""
 });
 
@@ -205,7 +218,7 @@ const handleReset = () => {
   Object.assign(query, {
     visitType: "",
     keyword: "",
-    dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+    dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
     deptId: ""
   });
   handleSearch();

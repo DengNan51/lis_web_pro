@@ -5,7 +5,7 @@
   <div>
     <!-- 顶部查询区域 -->
     <div class="flex items-center gap-3 mb-4 pt-[12px]">
-      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px]" />
+      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px]" :clearable="false" />
       <el-input v-model="query.barcode" placeholder="请输入条码/包裹号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
       <el-button type="primary" @click="handleSearch">查询</el-button>
     </div>
@@ -24,7 +24,7 @@
 
       <!-- 右侧表格 - 包裹详情 -->
       <div class="flex-[6] overflow-hidden">
-        <ShowTable ref="rightTableRef" :columns="rightColumns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getRightListApi" :index-type="true" />
+        <ShowTable ref="rightTableRef" :columns="rightColumns" :highlight-current-row="false" :pagination-is-show="false" :data="rightListData" :index-type="true" :empty-description="!currentPackage ? '请选择包裹' : '暂无数据'" />
       </div>
     </div>
 
@@ -36,14 +36,19 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { ybsj_getPackageList, ybsj_batchCancelPackage } from "@/api/server/ybsj/ybsj.js";
 import dayjs from "dayjs";
 
 const emits = defineEmits(["close"]);
-
+const props = defineProps({
+  type: {
+    type: [String, Number],
+    default: 3 //SAMPLED("3", "已采样"),RETURNED("8", "已退回")
+  }
+});
 const leftTableRef = ref();
 const rightTableRef = ref();
 const currentPackage = ref(null);
@@ -74,20 +79,10 @@ const rightColumns = [
 const getPackageListApi = async () => {
   try {
     const res = await ybsj_getPackageList({
-      queryTime: query.date, // 查询日期
-      keyword: query.barcode // 条码号/包裹号
+      queryTime: query.date ? query.date + " 00:00:00" : "", // 查询日期
+      keyword: query.barcode, // 条码号/包裹号
+      status: props.type
     });
-
-    // 接口返回的是数组，需要转换为 ShowTable 需要的格式
-    if (res && res.data) {
-      return {
-        code: res.code,
-        data: {
-          list: res.data || [],
-          total: res.data?.length || 0
-        }
-      };
-    }
     return res;
   } catch (error) {
     console.error("获取包裹列表失败:", error);
@@ -101,23 +96,12 @@ const getPackageListApi = async () => {
   }
 };
 
-// 获取右侧详情数据
-const getRightListApi = async () => {
-  return {
-    code: 200,
-    data: {
-      list: rightListData.value,
-      total: rightListData.value.length
-    }
-  };
-};
-
 // 查询
 const handleSearch = () => {
   leftTableRef.value?.getList?.({}, true);
+  currentPackage.value = null;
   // 清空右侧详情
   rightListData.value = [];
-  rightTableRef.value?.getList?.();
 };
 
 // 选择包裹 - 显示右侧详情（根据接口文档 PackedListVO 结构）
@@ -127,7 +111,6 @@ const handlePackageSelect = (row) => {
   currentPackage.value = row;
   // 右侧数据从选中行的 detailVOList 字段获取
   rightListData.value = row.detailVOList || [];
-  rightTableRef.value?.getList?.();
 };
 
 // 取消打包
@@ -152,7 +135,6 @@ const handleCancelPackage = async (row) => {
     // 清空右侧详情
     rightListData.value = [];
     currentPackage.value = null;
-    rightTableRef.value?.getList?.();
     // 重新查询左侧列表
     handleSearch();
   } catch (error) {
@@ -194,10 +176,7 @@ const reset = () => {
   rightListData.value = [];
   currentPackage.value = null;
 };
-onMounted(() => {
-  reset();
-  leftTableRef.value?.getList?.({}, true);
-});
+
 defineExpose({ init, reset });
 </script>
 

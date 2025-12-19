@@ -8,7 +8,7 @@
   <div class="h-full w-full flex flex-col overflow-hidden relative" :style="{ backgroundImage: `url(${bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }">
     <!-- 顶部搜索区域 - 居中布局 -->
     <div class="flex items-center justify-center pt-[70px] pb-[58px]">
-      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px] !h-[50px]" size="large" @change="handleSearch"/>
+      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px] !h-[50px]" size="large" @change="handleSearch" />
       <el-input v-model="query.keyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[450px] h-[50px] ml-[12px] mr-[12px]" @keyup.enter="handleSearch" size="large">
         <template #prefix>
           <el-icon>
@@ -19,7 +19,7 @@
           <el-button type="primary" @click="handleSearch">查询</el-button>
         </template>
       </el-input>
-      <el-button type="primary" size="large" @click="handle_qrtm" class="h-[50px]">确认条码</el-button>
+      <el-button type="primary" size="large" @click="handle_qrtm" class="h-[50px]" v-if="businessPermission.qcl_001.paramValue=='1'">确认条码</el-button>
       <el-button type="primary" size="large" @click="handle_zdzb" class="h-[50px]">重打条码</el-button>
       <el-button type="primary" size="large" @click="handle_qrcc" class="h-[50px]">确认采集</el-button>
     </div>
@@ -56,6 +56,11 @@ import ShowTable from "@/components/showTable/index.vue";
 import { ybcj_getTableListByBarcode, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy, ybcj_statisticsCount } from "@/api/server/ybcj/ybcj.js";
 import bgImage from "@/assets/image/ybcj_view/ybcj_bg.png";
 import dayjs from "dayjs";
+import { useBusinessPermission } from "@/hooks/useDicts";
+const { businessPermission } = useBusinessPermission([
+  "qcl_001", 
+]);
+
 const tableRef = ref();
 const selectedRows = ref([]);
 
@@ -80,7 +85,7 @@ const tagCount = ref([]);
 const getListApi = async (params) => {
   const res = await ybcj_getTableListByBarcode({
     visitNo: query.keyword,
-    date: query.date
+    date: query.date ? query.date + " 00:00:00" : ""
   });
   return res;
 };
@@ -89,8 +94,8 @@ const getListApi = async (params) => {
 const getTagCountData = async () => {
   try {
     const res = await ybcj_statisticsCount({
-      startTime: query.date,
-      endTime: query.date,
+      startTime: query.date ? query.date + " 00:00:00" : "",
+      endTime: query.date ? query.date + " 23:59:59" : "",
       status: 0 // 0-未采样
     });
     if (res && res.data) {
@@ -101,8 +106,10 @@ const getTagCountData = async () => {
   }
 };
 // 查询
-const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+const handleSearch = async () => {
+  await tableRef.value?.getList({}, true);
+  // 等待 DOM 更新完成后再执行全选
+  await nextTick();
   //勾选表格中所有数据
   tableRef.value?.elTableRef?.toggleAllSelection();
   getTagCountData();
@@ -110,13 +117,13 @@ const handleSearch = () => {
 
 // 选择变化
 const handleSelectionChange = (selection) => {
-  console.log('选择变化', selection);
+  console.log("选择变化", selection);
   selectedRows.value = selection;
 };
 // 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
   const styles = {
-    2: { backgroundColor: "#D1FAE5" }, // 浅绿色 - 条码已确认
+    2: { backgroundColor: "#D1FAE5" } // 浅绿色 - 条码已确认
   };
   return styles[row.status] || {};
 };

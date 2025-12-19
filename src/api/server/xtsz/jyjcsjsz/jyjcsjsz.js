@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-26 10:58:39
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-03 15:21:37
+ * @LastEditTime: 2025-12-19 14:48:59
  * @FilePath: \lis_web\src\api\server\xtsz\jyjcsjsz\jyjcsjsz.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -28,6 +28,13 @@ export const getFixedDictData = (data) => {
     data: data
   });
 };
+//通过编码查询参数----用于业务控制按钮权限
+export const getBusinessPermissionByCode = (data) => {
+  return http.request("post", "/system/params/paramsListByCode", {
+    data: data
+  });
+};
+
 //根据ID查询菜单 get
 export const getMenuById = (id) => {
   return http.request("get", `/system/menu/${id}`);

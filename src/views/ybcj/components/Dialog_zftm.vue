@@ -15,7 +15,7 @@
 
     <!-- 选中记录表格 -->
     <div class="mb-4 border border-gray-200 rounded">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getListApi" :is-show-selection="false" />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="false" />
     </div>
 
     <!-- 表单 -->
@@ -40,7 +40,7 @@ import { WarningFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { ybcj_invalidateBarcode_zftm } from "@/api/server/ybcj/ybcj.js";
-import { getListByRoleId } from "@/api/server/xtsz/jcsjsz/yhgl.js";
+import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { useDicts } from "@/hooks/useDicts";
 
 const { dicts } = useDicts([
@@ -83,7 +83,9 @@ const formConfig = computed(() => {
         attrs: {
           placeholder: "请选择作废原因",
           labelKey: "name",
-          valueKey: "value"
+          valueKey: "value",
+          filterable: true,
+          allowCreate: true
         }
       }
     ];
@@ -99,7 +101,9 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "请选择作废原因",
         labelKey: "name",
-        valueKey: "value"
+        valueKey: "value",
+        filterable: true,
+        allowCreate: true
       }
     },
     {
@@ -116,14 +120,13 @@ const formConfig = computed(() => {
       type: "date",
       label: "处理时间",
       prop: "invalidTime",
-      options: userList.value,
       span: 12,
       rules: [{ required: true, message: "请选择处理时间", trigger: "blur" }],
       attrs: {
         type: "datetime",
         placeholder: "请选择处理时间",
-        valueForm: "YYYY-MM-DD",
-        format: "YYYY-MM-DD"
+        valueFormat: "YYYY-MM-DD HH:mm:ss",
+        format: "YYYY-MM-DD HH:mm:ss"
       }
     },
     {
@@ -135,8 +138,8 @@ const formConfig = computed(() => {
       rules: [{ required: true, message: "请选择或输入处理人", trigger: "blur" }],
       attrs: {
         placeholder: "请选择或输入处理人",
-        labelKey: "userName",
-        valueKey: "userName",
+        labelKey: "name",
+        valueKey: "name",
         filterable: true,
         allowCreate: true
       }
@@ -164,16 +167,7 @@ const columns = computed(() => {
     ];
   }
 });
-const getListApi = async () => {
-  // 直接返回选中的数据
-  return {
-    code: 200,
-    data: {
-      total: selectedList.value.length,
-      records: selectedList.value
-    }
-  };
-};
+
 // 打开弹窗
 const openDialog = (rows, type) => {
   if (!rows || rows.length === 0) {
@@ -189,7 +183,6 @@ const openDialog = (rows, type) => {
   form.effluentDispose = "";
   form.processor = "";
 
-  tableRef.value?.getList?.();
   getUserList();
 };
 
@@ -222,7 +215,7 @@ const handleConfirm = async () => {
 // 获取用户列表
 const getUserList = async () => {
   try {
-    const res = await getListByRoleId({
+    const res = await getUserPage({
       pageSize: 9999,
       pageNum: 1
     });

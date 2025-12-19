@@ -6,12 +6,12 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-input v-model="query.keyword" placeholder="条码号/包裹号" clearable class="w-[180px]" @keyup.enter="handleSearch"></el-input>
+        <el-input v-model="query.keyword" placeholder="条码号/包裹号" clearable class="w-[240px]" @keyup.enter="handleSearch"></el-input>
         <span class="text-sm text-gray-600">送检时间</span>
-        <el-date-picker v-model="query.deliveryDate" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
+        <el-date-picker v-model="query.deliveryDate" type="datetimerange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]" :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]" />
 
         <span class="text-sm text-gray-600">送检机构</span>
-        <searchSelectVal v-model="query.receiveType" placeholder="请选择" clearable class="!w-[240px]" :httpFn="getDeptList" :sendData="{ type: query.hospital }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
+        <searchSelectVal v-model="query.receiveType" placeholder="请选择" clearable class="!w-[240px]" :httpFn="getPrganizationPage" :sendData="{}" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
         <div class="flex items-center">
           <span class="text-sm text-gray-600">送检科室</span>
           <el-select v-model="query.dept" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable>
@@ -93,7 +93,9 @@ import {
   ybqs_batchSignSample_plqs,
   ybqs_statisticsCount
 } from "@/api/server/ybqs/ybcj.js";
+import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 import { useDicts } from "@/hooks/useDicts";
+import dayjs from "dayjs";
 
 const { dicts } = useDicts([
   "dept" //科室下拉框
@@ -111,7 +113,7 @@ const printDialogTitle = ref("");
 const printDialogColumns = ref([]);
 const query = reactive({
   keyword: "",
-  deliveryDate: [],
+  deliveryDate: [dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')],
   receiveType: "",
   dept: ""
 });
@@ -196,7 +198,7 @@ const handleSelectionChange = (selection) => {
 const handleReset = () => {
   Object.assign(query, {
     keyword: "",
-    deliveryDate: [],
+    deliveryDate: [dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')],
     receiveType: "",
     dept: ""
   });

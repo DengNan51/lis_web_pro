@@ -42,7 +42,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -61,7 +61,7 @@ const searchKeyword = ref("");
 const tagCount = ref([]);
 
 const columns = [
-  { prop: "sendingInstitutionName", label: "送检机构", minWidth: 120 },
+  { prop: "externalOrgName", label: "送检机构", minWidth: 120 },
   { prop: "sendDeptName", label: "送检科室", minWidth: 100 },
   { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
@@ -102,10 +102,24 @@ const getListApi = async (params) => {
   return res;
 };
 
-const handleSearch = () => {
-  tableRef.value?.getList({}, true);
-  //勾选表格中所有数据
+/**
+ * 查询数据并默认全选
+ * 优化说明：
+ * 1. 使用 async/await 等待数据加载完成
+ * 2. 使用 nextTick 确保 DOM 更新完成后再执行全选
+ * 3. 这样可以确保全选时表格已经有数据了
+ */
+const handleSearch = async () => {
+  // 等待数据加载完成
+  await tableRef.value?.getList({}, true);
+  
+  // 等待 DOM 更新完成后再执行全选
+  await nextTick();
+  
+  // 此时数据已加载且 DOM 已更新，可以安全地执行全选
   tableRef.value?.elTableRef?.toggleAllSelection();
+  
+  // 更新统计数据
   getTagCountData();
 };
 
@@ -124,6 +138,7 @@ const handleConfirmReceive = async () => {
     const ids = selectedRows.value.map((row) => row.labApplyId);
     await ybqs_batchSignSample_plqs(ids);
     ElMessage.success("确认签收成功");
+    searchKeyword.value="";
     handleSearch();
   } catch (error) {
     console.error("操作失败:", error);

@@ -16,14 +16,15 @@
         <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
-        <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
+        <el-date-picker v-model="query.dateRange" type="datetimerange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]"
+        :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
 
         <span class="text-sm text-gray-600">科室选择</span>
         <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable>
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
         <el-button type="primary" @click="handleSearch">查询</el-button>
-        <el-button @click="handleReset">重置</el-button>
+        <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
       </div>
     </div>
 
@@ -31,7 +32,7 @@
     <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
       <!-- 操作按钮组 -->
       <div class="flex items-center gap-2">
-        <el-button type="primary" @click="handleConfig('sjwc')">送检完成</el-button>
+        <el-button type="primary" @click="handleConfig('sjwc')" v-if="businessPermission.qcl_010.paramValue=='1'">送检完成</el-button>
         <el-button @click="handleConfig('pack')">打包</el-button>
         <el-button @click="handleConfig('ysd')">运送单</el-button>
         <el-button @click="handleConfig('print_cdtm')">重打条码</el-button>
@@ -51,7 +52,7 @@
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
         <template #sampleGroupName="{ row }">
-          <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
+          <el-tag :color="row.color" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag>
@@ -64,7 +65,7 @@
     <Dialog_sjwc ref="dialogSjwcRef" @confirm="handleSjwcConfirm" />
 
     <!-- 打包弹框 -->
-    <Dialog_db ref="dialogDbRef" @openDeliveryDialog="handleOpenDeliveryDialog" @refresh="handleRefresh" />
+    <Dialog_db ref="dialogDbRef" :type="8" @openDeliveryDialog="handleOpenDeliveryDialog" @refresh="handleRefresh" />
 
     <!-- 运送单弹框 -->
     <Dialog_ysd ref="dialogYsdRef" @refresh="handleRefresh" />
@@ -85,7 +86,10 @@ import Dialog_zf from "./Dialog_zf.vue";
 import { ybsj_getTableListByStatus, ybcj_resendAfterReturn, ybsj_statisticsCount } from "@/api/server/ybsj/ybsj.js";
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
-
+import { useBusinessPermission } from "@/hooks/useDicts";
+const { businessPermission } = useBusinessPermission([
+  "qcl_010", //是否允许退回样本二次送检
+]);
 const { dicts } = useDicts([
   "dept", //科室
   "visitType" //就诊类型
@@ -101,7 +105,7 @@ const dialogZfRef = ref();
 const query = reactive({
   visitType: "",
   keyword: "",
-  dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+  dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
   deptId: ""
 });
 
@@ -185,7 +189,7 @@ const handleReset = () => {
   Object.assign(query, {
     visitType: "",
     keyword: "",
-    dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+    dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
     deptId: ""
   });
   handleSearch();

@@ -7,7 +7,7 @@
   <el-dialog v-model="visible" title="采样窗口" width="90%" :close-on-click-modal="false" destroy-on-close @close="handleClose">
     <!-- 顶部筛选区域 -->
     <div class="flex items-center justify-center gap-3 mb-4 pt-2">
-      <el-date-picker v-model="query.date" type="date" placeholder="2025-10-10" value-format="YYYY-MM-DD" class="w-[140px] !h-[45px]" size="large" @change="handleSearch" />
+      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px] !h-[45px]" size="large" @change="handleSearch" />
       <el-input v-model="query.keyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[450px] h-[45px]" size="large" @keyup.enter="handleSearch">
         <template #prefix>
           <el-icon><Search /></el-icon>
@@ -33,7 +33,7 @@ import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { ybcj_getTableListByBarcode, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy } from "@/api/server/ybcj/ybcj.js";
-
+import dayjs from "dayjs";
 const visible = ref(false);
 const tableRef = ref();
 const selectedRows = ref([]);
@@ -65,7 +65,7 @@ const openDialog = (ids) => {
   visible.value = true;
 
   // 重置查询条件
-  query.date = "";
+  query.date = dayjs().format("YYYY-MM-DD");
   query.keyword = "";
 
   // 延迟加载表格数据，确保弹窗已打开
@@ -77,13 +77,15 @@ const openDialog = (ids) => {
 const getListApi = async (params) => {
   const res = await ybcj_getTableListByBarcode({
     visitNo: query.keyword,
-    date: query.date
+    date: query.date ? query.date + " 00:00:00" : ""
   });
   return res;
 };
 
-const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+const handleSearch = async () => {
+  await tableRef.value?.getList({}, true);
+  // 等待 DOM 更新完成后再执行全选
+  await nextTick();
   //默认勾选所有
   tableRef.value?.elTableRef?.toggleAllSelection();
 };

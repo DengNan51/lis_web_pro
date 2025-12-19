@@ -30,7 +30,7 @@
         <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
-        <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
+        <el-date-picker v-model="query.dateRange" type="datetimerange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]" :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]" />
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
@@ -48,8 +48,8 @@
       <div class="flex items-center">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
         <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrtm')">确认条码</el-button>
-        <el-button @click="handleStatusChange('print_hd')">打印回单</el-button>
+        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue=='1'">确认条码</el-button>
+        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue=='1'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
         <el-button @click="handleStatusChange('apply')">申请单</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
@@ -93,6 +93,12 @@ import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
 import Dialog_zftm from "./Dialog_zftm.vue";
 import dayjs from "dayjs";
+import { useBusinessPermission } from "@/hooks/useDicts";
+const { businessPermission } = useBusinessPermission([
+  "qcl_001", //确认条码
+  "qcl_006", //打印回单
+
+]);
 import { useSso } from "@/stores/sso.js";
 const store_sso = useSso();
 const { dicts } = useDicts([
@@ -106,7 +112,7 @@ const activeStatus = ref("all");
 const query = reactive({
   visitType: "",
   keyword: "",
-  dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")], //默认当天
+  dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
   dept: ""
 });
 const columns = [
@@ -187,7 +193,7 @@ const handleReset = () => {
   Object.assign(query, {
     visitType: "",
     keyword: "",
-    dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")], //默认当天
+    dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
     dept: ""
   });
   handleSearch();

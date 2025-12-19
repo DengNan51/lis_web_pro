@@ -5,16 +5,16 @@
   <div>
     <!-- 顶部查询区域 -->
     <div class="flex items-center gap-3 mb-4 pt-[12px]">
-      <el-input v-model="query.barcode" placeholder="请输入条码" clearable class="w-[240px]" @keyup.enter="handleAddSample">
+      <el-input v-model="query.barcode" placeholder="请输入条码" clearable class="w-[340px]" @keyup.enter="handleAddSample">
         <template #append>
-          <el-button type="primary" @click="handleAddSample">添加</el-button>
+          <el-button type="primary" @click="handleAddSample" style="background-color: #4361ee; border-color: #4361ee; color: #fff; border-radius: 0 4px 4px 0">添加</el-button>
         </template>
       </el-input>
     </div>
 
     <!-- 表格区域 -->
     <div class="h-[560px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getListApi" :index-type="true">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="tableData" :index-type="true">
         <template #operate="{ row }">
           <el-button link type="primary" size="small" @click="handleRemove(row)">移除</el-button>
         </template>
@@ -41,7 +41,12 @@ import ShowTable from "@/components/showTable/index.vue";
 import { ybcj_batchPackage_db, ybsj_getPackageByBarcode } from "@/api/server/ybsj/ybsj.js";
 
 const emits = defineEmits(["success", "cancel"]);
-
+const props = defineProps({
+  type: {
+    type: [String, Number],
+    default: 3//SAMPLED("3", "已采样"),RETURNED("8", "已退回")
+  }
+});
 const tableRef = ref();
 const printAfterPack = ref(true);
 const tableData = ref([]);
@@ -62,16 +67,6 @@ const columns = [
   { prop: "operate", label: "操作", width: 80, fixed: "right" }
 ];
 
-// 获取列表数据
-const getListApi = async () => {
-  return {
-    code: 200,
-    data: {
-      list: tableData.value,
-      total: tableData.value.length
-    }
-  };
-};
 
 // 查询并添加样本（根据接口文档 GET /labApply/unpackByBarCode）
 const handleAddSample = async () => {
@@ -83,7 +78,8 @@ const handleAddSample = async () => {
 
   try {
     const res = await ybsj_getPackageByBarcode({
-      barCode: barcode
+      barCode: barcode,
+      status: props.type
     });
 
     if (res && res.data) {
@@ -96,9 +92,7 @@ const handleAddSample = async () => {
       }
 
       // 添加到表格
-      tableData.value.push(res.data);
-      tableRef.value?.getList?.();
-
+      tableData.value = [...tableData.value, res.data];
       // 清空输入框
       query.barcode = "";
       ElMessage.success("添加成功");
@@ -135,15 +129,11 @@ const handleConfirmPack = async () => {
 
   try {
     // 二次确认
-    await ElMessageBox.confirm(
-      `确定要打包 ${tableData.value.length} 个样本吗？`,
-      "确认打包",
-      {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
-        type: "warning"
-      }
-    );
+    await ElMessageBox.confirm(`确定要打包 ${tableData.value.length} 个样本吗？`, "确认打包", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
 
     loading.value = true;
     const ids = tableData.value.map((item) => item.id);
@@ -154,7 +144,6 @@ const handleConfirmPack = async () => {
     tableData.value = [];
     query.barcode = "";
     tableRef.value?.getList?.();
-
     emits("success");
   } catch (error) {
     // 用户取消操作

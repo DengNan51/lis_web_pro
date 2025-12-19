@@ -38,7 +38,9 @@ import { WarningFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { ybcj_batchInvalidate_zf } from "@/api/server/ybsj/ybsj.js";
-import { getListByRoleId } from "@/api/server/xtsz/jcsjsz/yhgl.js";
+import {
+  getUserPage
+} from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { useDicts } from "@/hooks/useDicts";
 
 const { dicts } = useDicts([
@@ -119,8 +121,8 @@ const formConfig = computed(() => [
     span: 12,
     attrs: {
       placeholder: "请选择或输入处理人",
-      labelKey: "userName",
-      valueKey: "userName",
+      labelKey: "name",
+      valueKey: "name",
       filterable: true,
       allowCreate: true
     }
@@ -138,7 +140,7 @@ const openDialog = (rows) => {
     ElMessage.warning("请选择要作废的记录");
     return;
   }
-  
+
   selectedList.value = rows;
   visible.value = true;
 
@@ -191,7 +193,7 @@ const handleConfirm = async () => {
 // 获取用户列表
 const getUserList = async () => {
   try {
-    const res = await getListByRoleId({
+    const res = await getUserPage({
       pageSize: 9999,
       pageNum: 1
     });
