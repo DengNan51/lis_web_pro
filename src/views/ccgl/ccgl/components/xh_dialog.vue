@@ -53,7 +53,7 @@ const handleConfirm = async () => {
     const res = await ccgl_sampleDisposal({
       barCode: barCode.value
     })
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success('销毁成功')
       emit('confirm', { barCode: barCode.value })
       barCode.value = '' // 清空条码，方便继续扫描

@@ -21,10 +21,20 @@ const props = defineProps({
   tubeRackId: {
     type: Number,
     default: null
+  },
+  // 当前选中的位置下标（rackIndex）
+  selectedRackIndex: {
+    type: Number,
+    default: 0
+  },
+  // 右侧表格数据（用于获取第一条未使用的位置）
+  detailList: {
+    type: Array,
+    default: () => []
   }
 })
 
-const emit = defineEmits(['update:modelValue', 'confirm'])
+const emit = defineEmits(['update:modelValue', 'confirm', 'selectPosition'])
 
 // 弹框显示状态
 const visible = ref(false)
@@ -56,14 +66,30 @@ const handleConfirm = async () => {
     return
   }
   try {
+    // 计算selectedRackIndex
+    let rackIndex = 0
+    if (props.selectedRackIndex > 0) {
+      // 有选中位置，使用选中的位置
+      rackIndex = props.selectedRackIndex
+    } else {
+      // 没有选中位置，找第一条未使用的位置（status === 1 表示未使用）
+      const firstEmpty = props.detailList.find(item => item.status === 1)
+      rackIndex = firstEmpty ? firstEmpty.rackIndex : 0
+      // 通知父组件更新选中状态
+      if (rackIndex > 0) {
+        emit('selectPosition', rackIndex)
+      }
+    }
+
     const res = await ccgl_sampleReSave({
       barCode: barcode.value, // 条码号
-      tubeRackId: props.tubeRackId // 试管架ID
+      tubeRackId: props.tubeRackId, // 试管架ID
+      selectedRackIndex: rackIndex // 被选中的位置下标
     })
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success('再存入成功')
-      emit('confirm', { barCode: barcode.value, tubeRackId: props.tubeRackId })
-      barcode.value = '' // 清空条码，方便继续扫描
+      emit('confirm', { barCode: barcode.value, tubeRackId: props.tubeRackId, selectedRackIndex: rackIndex })
+      visible.value = false // 关闭弹框
     } else {
       ElMessage.error(res.message || '再存入失败')
     }

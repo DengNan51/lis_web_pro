@@ -50,7 +50,7 @@ const handleConfirm = async () => {
     const res = await ccgl_takeOutSample({
       barCode: barcode.value // 条码号
     })
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success('取出成功')
       emit('confirm', { barCode: barcode.value })
       barcode.value = '' // 清空条码，方便继续扫描

@@ -33,7 +33,7 @@
       <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-3 pb-[30px] border-l-[1px] border-l-[#f2f3f5]">
         <div class="flex flex-col pt-[6px] px-1 pb-3">
           <div class="flex-1 text-[#333] text-[14px] font-semibold mb-3">试管架详情</div>
-          <div class="flex gap-2">
+          <div class="flex justify-end gap-2">
             <zy-button type="primary" @click="handleSave" :disabled="!(isAdding || (selectedRow && selectedRow.id))">保存</zy-button>
             <!-- <el-button plain @click="resetForm">重置</el-button> -->
           </div>
@@ -78,7 +78,9 @@ import {
   sgjwh_getTableDetails, //详情
   sgjwh_save //保存
 } from "@/api/server/ccgl/ccgl.js";
-
+import {
+  bxwh_getTableList, //列表
+} from "@/api/server/ccgl/ccgl.js";
 //  搜索与分页 
 const query = reactive({ keyword: "" }); // 搜索关键字
 const tableRef = ref(); // 表格组件ref
@@ -105,9 +107,9 @@ const form = reactive({ ...emptyForm });
 //  架子类型选项 
 // rackSpec: 1-5×5, 2-10×10, 3-15×15
 const rackSpecOptions = ref([
-  { value: 1, label: "5×5" },
-  { value: 2, label: "10×10" },
-  { value: 3, label: "15×15" }
+  { value: '1', label: "5×5" },
+  { value: '2', label: "10×10" },
+  { value: '3', label: "15×15" }
 ]);
 // 架子类型映射，用于表格显示
 const rackSpecMap = {
@@ -118,7 +120,19 @@ const rackSpecMap = {
 
 //  冰箱选项（TODO: 需要从接口获取） 
 const fridgeOptions = ref([]);
-
+const getfridgeOptions = () => {
+  bxwh_getTableList({
+      pageNum: 1,
+      pageSize:999,
+      keyword: ""
+  }).then((res) => {
+ if (res.code === 200) {
+      fridgeOptions.value = res.data.records;
+    }else{
+      fridgeOptions.value = [];
+    }
+  })
+}
 //  表单配置 
 const formConfig = computed(() => [
   { type: "input", label: "试管架名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入试管架名称", trigger: "blur" }] },
@@ -154,7 +168,7 @@ const getListApi = async (params) => {
       offset: 0,
       keyword: query.keyword || ""
     });
-    if (res.code === 0) {
+    if (res.code === 200) {
       return {
         code: 200,
         data: {
@@ -189,8 +203,8 @@ const onRowClick = async (row) => {
     isAdding.value = false;
     try {
       // 调用详情接口获取完整数据
-      const res = await sgjwh_getTableDetails(row.id);
-      if (res.code === 0 && res.data) {
+      const res = await sgjwh_getTableDetails({id:row.id});
+      if (res.code === 200 && res.data) {
         // 填充表单数据
         Object.assign(form, {
           ...emptyForm,
@@ -244,7 +258,7 @@ const handleSave = async () => {
     }
     // 调用保存接口
     const res = await sgjwh_save(payload);
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("保存成功");
       isAdding.value = false;
       refreshTable(true);
@@ -273,6 +287,7 @@ watch(
 //  页面加载 
 onMounted(() => {
   refreshTable(true);
+  getfridgeOptions()
 });
 </script>
 
