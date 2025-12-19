@@ -88,7 +88,7 @@ const handleSearch = async () => {
     const res = await ccgl_sampleLocation({
       barCode: queryForm.barCode
     })
-    if (res.code === 0 && res.data) {
+    if (res.code === 200 && res.data) {
       // 接口返回对象，塞到数组第一条
       tableData.value = [res.data]
     } else {

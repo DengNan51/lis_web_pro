@@ -89,13 +89,27 @@
     <YbwzccDialog v-model="sampleLocationDialogVisible" />
 
     <!-- 样本存入弹框 -->
-    <YbcrDialog v-model="sampleStoreDialogVisible" :tubeRackId="selectedRack?.id" @confirm="handleStoreConfirm" />
+    <YbcrDialog 
+      v-model="sampleStoreDialogVisible" 
+      :tubeRackId="selectedRack?.id" 
+      :selectedRackIndex="selectedSampleCell?.rackIndex || 0"
+      :detailList="rackDetailData.detailList"
+      @confirm="handleStoreConfirm"
+      @selectPosition="handleSelectPosition"
+    />
 
     <!-- 取出样本弹框 -->
     <QcybDialog v-model="takeOutDialogVisible" @confirm="handleTakeOutConfirm" />
 
     <!-- 再存入弹框 -->
-    <ZcrDialog v-model="reStoreDialogVisible" :tubeRackId="selectedRack?.id" @confirm="handleReStoreConfirm" />
+    <ZcrDialog 
+      v-model="reStoreDialogVisible" 
+      :tubeRackId="selectedRack?.id" 
+      :selectedRackIndex="selectedSampleCell?.rackIndex || 0"
+      :detailList="rackDetailData.detailList"
+      @confirm="handleReStoreConfirm"
+      @selectPosition="handleSelectPosition"
+    />
 
     <!-- 操作记录弹框 -->
     <CzjlDialog 
@@ -191,7 +205,7 @@ const getFreezerListApi = async (params) => {
       offset: 0,
       keyword: query.keyword || ''
     })
-    if (res.code === 0) {
+    if (res.code === 200) {
       return {
         code: 200,
         data: {
@@ -221,7 +235,7 @@ const getRackListApi = async (params) => {
       keyword: sampleQuery.keyword || '',
       fridgeId: selectedFreezer.value.id // 冰箱ID
     })
-    if (res.code === 0) {
+    if (res.code === 200) {
       return {
         code: 200,
         data: {
@@ -256,7 +270,7 @@ const loadRackDetail = async (rackId) => {
   }
   try {
     const res = await ccgl_rackDetail({ id: rackId })
-    if (res.code === 0 && res.data) {
+    if (res.code === 200 && res.data) {
       rackDetailData.value = {
         rackSpec: res.data.rackSpec || '',
         detailList: res.data.detailList || []
@@ -437,13 +451,41 @@ const sampleStoreDialogVisible = ref(false)
 const openSampleStoreDialog = () => {
   sampleStoreDialogVisible.value = true
 }
+// 处理弹框中自动选中位置（当没有选中位置时，自动选中第一个未使用的位置）
+const handleSelectPosition = (rackIndex) => {
+  const index = rackIndex - 1 // rackIndex从1开始，index从0开始
+  const positions = samplePositions.value
+  if (positions && positions[index]) {
+    selectedSampleCell.value = { ...positions[index], index }
+    // 同步选中表格对应行
+    const tableData = usageTableRef.value?.tableData
+    if (tableData && tableData[index]) {
+      usageTableRef.value?.elTableRef?.setCurrentRow(tableData[index])
+    }
+  }
+}
 const handleStoreConfirm = (data) => {
   console.log('样本存入成功', data)
-  // 存入成功后刷新试管架列表和右侧详情
-  refreshRackTable(true)
+  // 存入成功后只刷新右侧数据，保持选中状态不变
   if (selectedRack.value?.id) {
+    // 保存当前选中的位置信息
+    const currentSelectedIndex = selectedSampleCell.value?.index
     loadRackDetail(selectedRack.value.id).then(() => {
       usageTableRef.value?.getList({}, true)
+      // 刷新后恢复选中状态
+      if (currentSelectedIndex !== undefined && currentSelectedIndex !== null) {
+        nextTick(() => {
+          const positions = samplePositions.value
+          if (positions && positions[currentSelectedIndex]) {
+            selectedSampleCell.value = { ...positions[currentSelectedIndex], index: currentSelectedIndex }
+            // 同步选中表格对应行
+            const tableData = usageTableRef.value?.tableData
+            if (tableData && tableData[currentSelectedIndex]) {
+              usageTableRef.value?.elTableRef?.setCurrentRow(tableData[currentSelectedIndex])
+            }
+          }
+        })
+      }
     })
   }
 }
@@ -471,9 +513,9 @@ const openReStoreDialog = () => {
 }
 const handleReStoreConfirm = (data) => {
   console.log('再存入成功', data)
-  // 再存入成功后刷新试管架列表和右侧详情
-  refreshRackTable(true)
+  // 再存入成功后刷新右侧详情，清空选中状态
   if (selectedRack.value?.id) {
+    selectedSampleCell.value = null // 清空选中状态
     loadRackDetail(selectedRack.value.id).then(() => {
       usageTableRef.value?.getList({}, true)
     })

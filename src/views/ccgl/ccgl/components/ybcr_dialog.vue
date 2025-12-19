@@ -1,11 +1,14 @@
 <template>
   <el-dialog v-model="visible" title="样本存入" width="600px" destroy-on-close @close="handleClose">
     <div class="p-4 rounded">
-      <el-radio-group v-model="saveType" class="mb-4">
-        <el-radio :value="1">自动跟随</el-radio>
-        <el-radio :value="2">选中位置开始</el-radio>
-      </el-radio-group>
-      <el-input v-model="barCode" placeholder="扫描条码自动回车存入" clearable @keyup.enter="handleStoreConfirm" />
+      <div class="mb-4 flex gap-4">
+        <el-checkbox v-model="followFlag" :true-value="1" :false-value="0">自动跟随</el-checkbox>
+        <el-checkbox v-model="selectedFlag" :true-value="1" :false-value="0">选中位置开始</el-checkbox>
+      </div>
+        <div class="p-4 rounded flex gap-2">
+           <el-input v-model="barCode" placeholder="扫描条码自动回车存入" clearable @keyup.enter="handleStoreConfirm" />
+           <el-button type="primary" @click="handleStoreConfirm">确认存入</el-button>
+    </div>
     </div>
   </el-dialog>
 </template>
@@ -24,16 +27,28 @@ const props = defineProps({
   tubeRackId: {
     type: Number,
     default: null
+  },
+  // 当前选中的位置下标（rackIndex）
+  selectedRackIndex: {
+    type: Number,
+    default: 0
+  },
+  // 右侧表格数据（用于获取第一条未使用的位置）
+  detailList: {
+    type: Array,
+    default: () => []
   }
 })
 
-const emit = defineEmits(['update:modelValue', 'confirm'])
+const emit = defineEmits(['update:modelValue', 'confirm', 'selectPosition'])
 
 // 弹框显示状态
 const visible = ref(false)
 
-// 存入类型（1-自动跟随；2-选中位置开始）
-const saveType = ref(1)
+// 是否勾选自动跟随 0-否；1-是
+const followFlag = ref(0)
+// 是否勾选 选中位置开始 0-否；1-是
+const selectedFlag = ref(0)
 // 条码号
 const barCode = ref('')
 
@@ -61,15 +76,36 @@ const handleStoreConfirm = async () => {
     return
   }
   try {
+    // 计算selectedRackIndex
+    let rackIndex = 0
+    if (selectedFlag.value === 1) {
+      // 勾选了"选中位置开始"
+      if (props.selectedRackIndex > 0) {
+        // 有选中位置，使用选中的位置
+        rackIndex = props.selectedRackIndex
+      } else {
+        // 没有选中位置，找第一条未使用的位置（status === 1 表示未使用）
+        const firstEmpty = props.detailList.find(item => item.status === 1)
+        rackIndex = firstEmpty ? firstEmpty.rackIndex : 0
+        // 通知父组件更新选中状态
+        if (rackIndex > 0) {
+          emit('selectPosition', rackIndex)
+        }
+      }
+    }
+    
     const res = await ccgl_sampleSave({
       barCode: barCode.value, // 条码号
       tubeRackId: props.tubeRackId, // 试管架ID
-      saveType: saveType.value // 存入类型（1-自动跟随；2-选中位置开始）
+      selectedRackIndex: rackIndex, // 被选中的位置下标
+      followFlag: followFlag.value, // 是否勾选自动跟随 0-否；1-是
+      selectedFlag: selectedFlag.value // 是否勾选 选中位置开始 0-否；1-是
     })
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success('存入成功')
-      emit('confirm', { barCode: barCode.value, tubeRackId: props.tubeRackId, saveType: saveType.value })
+      emit('confirm', { barCode: barCode.value, tubeRackId: props.tubeRackId, followFlag: followFlag.value, selectedFlag: selectedFlag.value, selectedRackIndex: rackIndex })
       barCode.value = '' // 清空条码，方便继续扫描
+      // 弹框不关闭，可以继续扫码录入
     } else {
       ElMessage.error(res.message || '存入失败')
     }

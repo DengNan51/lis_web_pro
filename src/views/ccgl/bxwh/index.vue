@@ -21,7 +21,7 @@
       <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-3 pb-[30px] border-l-[1px] border-l-[#f2f3f5]">
         <div class="flex flex-col pt-[6px] px-1 pb-3">
           <div class="flex-1 text-[#333] text-[14px] font-semibold mb-3">详情</div>
-          <div class="flex gap-2">
+          <div class="flex justify-end gap-2">
             <zy-button type="primary" @click="handleSave" :disabled="!(isAdding || (selectedRow && selectedRow.id))">保存</zy-button>
           </div>
         </div>
@@ -102,7 +102,7 @@ const getListApi = async (params) => {
       offset: 0,
       keyword: query.keyword || ""
     });
-    if (res.code === 0) {
+    if (res.code === 200) {
       return {
         code: 200,
         data: {
@@ -137,8 +137,8 @@ const onRowClick = async (row) => {
     isAdding.value = false;
     try {
       // 调用详情接口获取完整数据
-      const res = await bxwh_getTableDetails(row.id);
-      if (res.code === 0 && res.data) {
+      const res = await bxwh_getTableDetails({id:row.id});
+      if (res.code === 200 && res.data) {
         // 填充表单数据
         Object.assign(form, {
           ...emptyForm,
@@ -186,7 +186,7 @@ const handleSave = async () => {
     }
     // 调用保存接口
     const res = await bxwh_save(payload);
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("保存成功");
       isAdding.value = false;
       refreshTable(true);
