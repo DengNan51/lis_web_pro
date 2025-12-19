@@ -67,7 +67,7 @@ const columns = [
       </template>
 
       <template #empty>
-        <el-empty description="暂无数据" />
+        <el-empty :description="props.emptyDescription || '暂无数据'" />
       </template>
     </el-table>
     <Pagination v-if="props.paginationIsShow" :pager-count="props.pagerCount" :small="props.small" :total="total" :page="currentPage" :size="pageSize" @onChange="PaginationChange" />
@@ -75,7 +75,7 @@ const columns = [
 </template>
 
 <script setup>
-import { onMounted, reactive, ref } from "vue";
+import { onMounted, reactive, ref, watch } from "vue";
 import { useTable } from "./useTable.js";
 import Pagination from "@/components/pagination/index.vue";
 
@@ -111,6 +111,7 @@ const props = defineProps({
   // 查询
   getListApi: { type: Function, default: null },//查询接口
   data: { type: Array, default: null }, //直接传入的数据（优先级高于 getListApi）
+  emptyDescription: { type: [String, Number, Boolean, Object], default: '暂无数据' }, //空数据描述
 });
 /**
  * handleCurrentChange 单选
@@ -141,6 +142,25 @@ const handleSelectionChange = (row) => {
 };
 
 const elTableRef = ref();
+
+/**
+ * 监听 props.data 变化，实现响应式数据同步
+ * 
+ * 设计说明：
+ * - useTable 接收的 directData 是函数调用时的快照，无法响应后续变化
+ * - 这里通过 watch 监听 props.data，将变化同步到 useTable 返回的 tableData
+ * - 这样既保持了 useTable 的设计，又实现了响应式数据更新
+ */
+watch(
+  () => props.data,
+  (newData) => {
+    if (newData !== null && newData !== undefined) {
+      tableData.value = newData;
+      total.value = newData.length || 0;
+    }
+  },
+  { deep: true, immediate: true }
+);
 
 onMounted(() => {});
 

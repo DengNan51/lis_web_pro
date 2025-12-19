@@ -9,14 +9,28 @@
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select v-model="query.visitType" placeholder="请选择" clearable class="w-[80px]" :empty-values="[null, undefined]" :value-on-clear="null">
+        <el-select
+          v-model="query.visitType"
+          placeholder="请选择"
+          clearable
+          class="w-[80px]"
+          :empty-values="[null, undefined]"
+          :value-on-clear="null"
+          @change="
+            (val) => {
+              if (val === '2') {
+                query.dept = store_sso.ssoData?.data?.deptId;
+              }
+            }
+          "
+        >
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch"/>
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
-        <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
+        <el-date-picker v-model="query.dateRange" type="datetimerange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]" :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]" />
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
@@ -34,8 +48,8 @@
       <div class="flex items-center">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
         <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrtm')">确认条码</el-button>
-        <el-button @click="handleStatusChange('print_hd')">打印回单</el-button>
+        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue=='1'">确认条码</el-button>
+        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue=='1'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
         <el-button @click="handleStatusChange('apply')">申请单</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
@@ -55,8 +69,8 @@
         <template #tubeType="{ row }">
           <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
         </template>
-        <template #isEmergency="{ row }">
-          <el-tag type="danger" v-if="row.isEmergency">急</el-tag>
+        <template #urgentFlag="{ row }">
+          <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
           <span v-else></span>
         </template>
       </ShowTable>
@@ -79,6 +93,14 @@ import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
 import Dialog_zftm from "./Dialog_zftm.vue";
 import dayjs from "dayjs";
+import { useBusinessPermission } from "@/hooks/useDicts";
+const { businessPermission } = useBusinessPermission([
+  "qcl_001", //确认条码
+  "qcl_006", //打印回单
+
+]);
+import { useSso } from "@/stores/sso.js";
+const store_sso = useSso();
 const { dicts } = useDicts([
   "dept", //科室
   "visitType" //就诊类型
@@ -90,25 +112,25 @@ const activeStatus = ref("all");
 const query = reactive({
   visitType: "",
   keyword: "",
-  dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")], //默认当天
+  dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
   dept: ""
 });
 const columns = [
-  { prop: "visitNo", label: "登记号", width: 120 },
-  { prop: "patientName", label: "姓名", width: 100 },
-  { prop: "patientSex", label: "性别", width: 60 },
-  { prop: "age", label: "年龄", width: 70 },
-  { prop: "sampleTubeName", label: "分管类型", width: 100 },
-  { prop: "sampleTypeName", label: "样本类型", width: 100 },
-  { prop: "barCode", label: "条码号", width: 140 },
-  { prop: "urgentFlag", label: "是否紧急", width: 90 },
+  { prop: "visitNo", label: "登记号", minWidth: 120 },
+  { prop: "patientName", label: "姓名", minWidth: 100 },
+  { prop: "patientSexName", label: "性别", minWidth: 60 },
+  { prop: "age", label: "年龄", minWidth: 70 },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100 },
+  { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
+  { prop: "barCode", label: "条码号", minWidth: 140 },
+  { prop: "urgentFlag", label: "急", minWidth: 90 },
   { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
-  { prop: "orderTime", label: "医嘱时间", width: 160 },
-  { prop: "applyDeptName", label: "申请科室", width: 120 },
-  { prop: "applyUserName", label: "申请医生", width: 100 },
-  { prop: "applyCode", label: "申请单号", width: 140 },
-  { prop: "visitTypeName", label: "病人类型", width: 100 },
-  { prop: "phone", label: "联系电话", width: 120 },
+  { prop: "orderTime", label: "医嘱时间", minWidth: 160 },
+  { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
+  { prop: "applyUserName", label: "申请医生", minWidth: 100 },
+  { prop: "applyCode", label: "申请单号", minWidth: 140 },
+  { prop: "visitTypeName", label: "病人类型", minWidth: 100 },
+  { prop: "phone", label: "联系电话", minWidth: 120 },
   { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
 ];
 const dialog_cyckRef = ref();
@@ -171,7 +193,7 @@ const handleReset = () => {
   Object.assign(query, {
     visitType: "",
     keyword: "",
-    dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")], //默认当天
+    dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
     dept: ""
   });
   handleSearch();
@@ -237,7 +259,7 @@ const handleStatusChange = async (action) => {
       needSelection: false,
       handler: async () => {
         // 打开作废条码弹窗
-        dialog_zftmRef.value?.openDialog(selectedRows.value,2);
+        dialog_zftmRef.value?.openDialog(selectedRows.value, 2);
       }
     }
   };

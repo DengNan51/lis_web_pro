@@ -1,5 +1,5 @@
 import { ElMessage } from 'element-plus';
-import { ref, onMounted, getCurrentInstance, watch } from 'vue';
+import { ref, onMounted, getCurrentInstance } from 'vue';
 
 /**
  * 
@@ -72,14 +72,6 @@ export const useTable = (getListApi, paginationIsShow, pageOrgin, directData) =>
     pageSize.value = size;
     getList();
   }
-
-  // 监听 directData 变化，自动更新 tableData
-  watch(() => directData, (newData) => {
-    if (newData) {
-      tableData.value = newData;
-      total.value = newData.length;
-    }
-  }, { deep: true, immediate: true });
 
   return {
     tableData,//table数据

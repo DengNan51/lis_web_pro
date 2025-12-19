@@ -2,19 +2,12 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-06 13:40:00
  * @Description: 采样窗口弹窗组件
- * 
- * 【MOCK 数据使用说明】
- * 1. 当前使用 MOCK 数据进行开发测试
- * 2. 切换到真实接口方法：
- *    - 将 useMock 变量改为 false
- *    - 删除所有带 "MOCK 数据开始/结束" 注释的代码块
- *    - 删除所有带 "MOCK 模式 - 后期删除" 注释的代码块
 -->
 <template>
-  <el-dialog v-model="visible" title="采样窗口" width="90%" :close-on-click-modal="false" destroy-on-close>
+  <el-dialog v-model="visible" title="采样窗口" width="90%" :close-on-click-modal="false" destroy-on-close @close="handleClose">
     <!-- 顶部筛选区域 -->
     <div class="flex items-center justify-center gap-3 mb-4 pt-2">
-      <el-date-picker v-model="query.date" type="date" placeholder="2025-10-10" value-format="YYYY-MM-DD" class="w-[140px] !h-[45px]" size="large" @change="handleSearch" />
+      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px] !h-[45px]" size="large" @change="handleSearch" />
       <el-input v-model="query.keyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[450px] h-[45px]" size="large" @keyup.enter="handleSearch">
         <template #prefix>
           <el-icon><Search /></el-icon>
@@ -29,7 +22,7 @@
 
     <!-- 表格区域 -->
     <div class="h-[660px] overflow-hidden">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :index-type="true" @handleSelectionChange="handleSelectionChange" />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :index-type="false" @handleSelectionChange="handleSelectionChange" />
     </div>
   </el-dialog>
 </template>
@@ -39,7 +32,8 @@ import { ref, reactive } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-
+import { ybcj_getTableListByBarcode, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy } from "@/api/server/ybcj/ybcj.js";
+import dayjs from "dayjs";
 const visible = ref(false);
 const tableRef = ref();
 const selectedRows = ref([]);
@@ -51,116 +45,27 @@ const query = reactive({
 });
 
 const columns = [
-  { prop: "barcode", label: "条号", minWidth: 140 },
+  { prop: "barcode", label: "条码号", minWidth: 140 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
-  { prop: "gender", label: "性别", minWidth: 60 },
-  { prop: "age", label: "年龄", minWidth: 70 },
-  { prop: "tubeType", label: "分管类型", minWidth: 100 },
-  { prop: "sampleSource", label: "样板来源", minWidth: 120 },
-  { prop: "sampleType", label: "样本类型", minWidth: 100 },
-  { prop: "testItem", label: "申请项目", minWidth: 140, showOverflowTooltip: true }
+  { prop: "patientSexName", label: "性别", minWidth: 100 },
+  { prop: "age", label: "年龄", minWidth: 60 },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100 },
+  { prop: "sampeVolume", label: "采样量提示", minWidth: 120 },
+  { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
+  { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true }
 ];
 
-// ==================== MOCK 数据开始 - 后期删除 ====================
-const useMock = true; // 改为 false 使用真实接口
-
-const mockData = {
-  total: 15,
-  list: [
-    {
-      id: 1,
-      barcode: "MYZ2506180424",
-      patientName: "张三",
-      gender: "男",
-      age: 20,
-      tubeType: "黄管",
-      sampleSource: "住院",
-      sampleType: "尿液",
-      testItem: "尿常规"
-    },
-    {
-      id: 2,
-      barcode: "MYZ2506180425",
-      patientName: "李四",
-      gender: "男",
-      age: 88,
-      tubeType: "紫管",
-      sampleSource: "门诊",
-      sampleType: "血液",
-      testItem: "血常规"
-    },
-    {
-      id: 3,
-      barcode: "MYZ2506180426",
-      patientName: "王五",
-      gender: "男",
-      age: 20,
-      tubeType: "红管",
-      sampleSource: "住院",
-      sampleType: "血液",
-      testItem: "肝功能"
-    },
-    {
-      id: 4,
-      barcode: "MYZ2506180427",
-      patientName: "赵六",
-      gender: "男",
-      age: 20,
-      tubeType: "绿管",
-      sampleSource: "急诊",
-      sampleType: "血液",
-      testItem: "肾功能"
-    },
-    {
-      id: 5,
-      barcode: "MYZ2506180428",
-      patientName: "钱七",
-      gender: "男",
-      age: 40,
-      tubeType: "红管",
-      sampleSource: "住院",
-      sampleType: "血液",
-      testItem: "血常规,凝血功能"
-    }
-  ]
-};
-
-const getMockData = (pageNum, pageSize, keyword) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      let filteredList = mockData.list;
-
-      // 关键字过滤
-      if (keyword) {
-        filteredList = filteredList.filter((item) => item.patientName.includes(keyword) || item.barcode.includes(keyword));
-      }
-
-      // 分页
-      const start = (pageNum - 1) * pageSize;
-      const end = start + pageSize;
-      const pagedList = filteredList.slice(start, end);
-
-      resolve({
-        code: 200,
-        data: {
-          total: filteredList.length,
-          records: pagedList
-        }
-      });
-    }, 300);
-  });
-};
-// ==================== MOCK 数据结束 - 后期删除 ====================
-
 const emits = defineEmits(["success"]);
-
+const handleClose = () => {
+  emits("success");
+};
 // 打开弹窗
 const openDialog = (ids) => {
   currentIds.value = ids || [];
   visible.value = true;
 
   // 重置查询条件
-  query.date = "";
+  query.date = dayjs().format("YYYY-MM-DD");
   query.keyword = "";
 
   // 延迟加载表格数据，确保弹窗已打开
@@ -170,59 +75,50 @@ const openDialog = (ids) => {
 };
 
 const getListApi = async (params) => {
-  const pageNum = params?.currentPage || 1;
-  const pageSize = params?.pageSize || 20;
-  const keyword = query.keyword;
-
-  // MOCK 数据模式 - 后期删除这个判断
-  if (useMock) {
-    return await getMockData(pageNum, pageSize, keyword);
-  }
-
-  // 真实接口 - 根据实际接口调整
-  // const res = await ybcj_cyck_getTableList({
-  //   pageNum,
-  //   pageSize,
-  //   ...query,
-  //   ids: currentIds.value
-  // });
-  // return res;
+  const res = await ybcj_getTableListByBarcode({
+    visitNo: query.keyword,
+    date: query.date ? query.date + " 00:00:00" : ""
+  });
+  return res;
 };
 
-const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+const handleSearch = async () => {
+  await tableRef.value?.getList({}, true);
+  // 等待 DOM 更新完成后再执行全选
+  await nextTick();
+  //默认勾选所有
+  tableRef.value?.elTableRef?.toggleAllSelection();
 };
 
 const handleSelectionChange = (selection) => {
   selectedRows.value = selection;
 };
 
-const handleConfirmBarcode = async () => {
-  if (!selectedRows.value || selectedRows.value.length === 0) {
-    ElMessage.warning("请选择要确认的记录");
+// 通用操作处理（抽取公共逻辑）
+const handleOperation = async (operationName, apiFunction, options = {}) => {
+  const { requireSingle = true, successMessage = "操作成功" } = options;
+
+  if (!selectedRows.value?.length) {
+    ElMessage.warning("请选择要操作的记录");
+    return;
+  }
+
+  if (requireSingle && selectedRows.value?.length === 0) {
+    ElMessage.warning("请选择要操作的记录");
     return;
   }
 
   try {
     const ids = selectedRows.value.map((row) => row.id);
-
-    // MOCK 模式 - 后期删除
-    if (useMock) {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      ElMessage.success(`已确认 ${ids.length} 条记录的单号`);
-      handleSearch();
-      return;
-    }
-
-    // 真实接口
-    // await ybcj_cyck_confirmBarcode({ ids });
-    ElMessage.success("确认单号成功");
+    await apiFunction(ids);
+    ElMessage.success(successMessage);
     handleSearch();
   } catch (error) {
-    console.error("确认单号失败:", error);
-    ElMessage.error(error?.message || "确认单号失败");
+    console.error(`${operationName}失败:`, error);
   }
 };
+
+const handleConfirmBarcode = () => handleOperation("确认条码", ybcj_confirmBarcode_qrtm, { successMessage: "确认条码成功" });
 
 const handleConfirmSample = async () => {
   if (!selectedRows.value || selectedRows.value.length === 0) {
@@ -232,24 +128,14 @@ const handleConfirmSample = async () => {
 
   try {
     const ids = selectedRows.value.map((row) => row.id);
-
-    // MOCK 模式 - 后期删除
-    if (useMock) {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      ElMessage.success(`已确认 ${ids.length} 条记录的送样`);
-      visible.value = false;
-      emits("success");
-      return;
-    }
-
-    // 真实接口
-    // await ybcj_cyck_confirmSample({ ids });
-    ElMessage.success("确认送样成功");
+    await ybcj_confirmSample_qrcy(ids);
+    ElMessage.success("确认采样成功");
     visible.value = false;
     emits("success");
+    handleSearch();
   } catch (error) {
-    console.error("确认送样失败:", error);
-    ElMessage.error(error?.message || "确认送样失败");
+    console.error("确认采样失败:", error);
+    ElMessage.error(error?.message || "确认采样失败");
   }
 };
 
