@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-19 14:48:11
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-20 13:34:10
+ * @LastEditTime: 2025-12-20 14:26:37
  * @FilePath: \lis_web\src\views\ybqs\index.vue
  * @Description: 样本签收主页面
 -->
@@ -20,7 +20,7 @@
 </template>
 
 <script setup>
-import { computed } from "vue";
+import { ref, computed, watch } from "vue";
 import Wqs from "./components/Wqs.vue";
 import WqsList from "./components/Wqs_list.vue";
 import Qswff from "./components/Qswff.vue";
@@ -84,14 +84,21 @@ const tabsConfig = computed(() => {
   return list.filter((tab) => tab.show);
 });
 
-// 计算默认激活的 tab（选择第一个可见的 tab）
-const activeTab = computed({
-  get: () => {
-    const firstVisible = tabsConfig.value[0];
-    return firstVisible ? firstVisible.name : "Qswff";
+// 使用 ref 管理 activeTab（可读写）
+const activeTab = ref("");
+
+// 监听 tabsConfig 变化，自动设置第一个可见的 tab
+watch(
+  tabsConfig,
+  (newTabs) => {
+    if (newTabs.length > 0) {
+      // 如果 activeTab 为空或不在可见列表中，设置为第一个
+      if (!activeTab.value || !newTabs.some((tab) => tab.name === activeTab.value)) {
+        activeTab.value = newTabs[0].name;
+      }
+    }
   },
-  set: () => {} // tabs 切换由 el-tabs 内部管理
-});
+);
 
 // 当前显示的组件
 const currentComponent = computed(() => componentMap[activeTab.value]);
