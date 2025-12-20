@@ -203,6 +203,7 @@ const getFreezerListApi = async (params) => {
       pageNum: params?.pageNum || params?.currentPage || 1,
       pageSize: params?.pageSize || 20,
       offset: 0,
+      status:1,
       keyword: query.keyword || ''
     })
     if (res.code === 200) {

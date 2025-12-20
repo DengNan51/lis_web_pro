@@ -48,11 +48,11 @@
                 </div>
               </template>
               <!-- 时间范围（起止） -->
-              <template #beginTime>
+              <template #rangeTime>
                 <div class="flex items-center gap-2 w-full">
-                  <el-input v-model="form.beginTime" placeholder="00:00:00" />
+                  <el-time-picker v-model="form.beginTime" format="HH:mm:ss" value-format="HH:mm:ss" placeholder="开始时间" />
                   <span class="text-[#999]">—</span>
-                  <el-input v-model="form.endTime" placeholder="23:59:59" />
+                  <el-time-picker v-model="form.endTime" format="HH:mm:ss" value-format="HH:mm:ss" placeholder="结束时间" />
                 </div>
               </template>
               <!-- 采样组 -->
@@ -145,8 +145,8 @@ const emptyForm = {
   startNo: null,
   endNo: null,
   prefix: "",
-  beginTime: "00:00:00",
-  endTime: "23:59:59",
+  beginTime: "",
+  endTime: "",
   cycle: null,
   nextNo: null,
   visitType: null,
@@ -167,16 +167,38 @@ const emptyForm = {
 };
 const form = reactive({ ...emptyForm });
 
+// 时间范围校验器
+const timeRangeValidator = (rule, value, callback) => {
+  if (!form.beginTime || !form.endTime) {
+    callback(new Error('请选择时间范围'));
+  } else if (form.beginTime > form.endTime) {
+    callback(new Error('结束时间不能小于开始时间'));
+  } else {
+    callback();
+  }
+};
+
+// 样本区间号校验器
+const sampleRangeValidator = (rule, value, callback) => {
+  if (form.startNo === null || form.startNo === undefined || form.endNo === null || form.endNo === undefined) {
+    callback(new Error('请输入样本区间号'));
+  } else if (form.startNo > form.endNo) {
+    callback(new Error('结束号不能小于开始号'));
+  } else {
+    callback();
+  }
+};
+
 const formConfig = computed(() => [
-  { type: "select", label: "规则类型", span: 12, prop: "type", options: fixedDicts.value.RuleTypeEnum,rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "规则类型", span: 12, prop: "type", options: fixedDicts.value.RuleTypeEnum, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" } },
   { type: "input", label: "规则名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
-  { type: "slot", label: "样本区间号", span: 12, prop: "startNo", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "slot", label: "样本区间号", span: 12, prop: "startNo", rules: [{ required: true, validator: sampleRangeValidator, trigger: "blur" }] },
   { type: "input", label: "样本号前缀", span: 12, prop: "prefix", attrs: { placeholder: "请输入" } },
-  { type: "slot", label: "时间范围", span: 12, prop: "beginTime", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "slot", label: "时间范围", span: 12, prop: "rangeTime", rules: [{ required: true, validator: timeRangeValidator, trigger: "blur" }] },
   { type: "select", label: "复位周期", span: 12, prop: "cycle", options: fixedDicts.value.ResetCycleEnum, attrs: { labelKey: "name", valueKey: "value" } },
   { type: "input-number", label: "下一样本号", span: 12, prop: "nextNo", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { min: 1, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "select", label: "就诊类型", span: 12, prop: "visitType", options: dicts.value.visitType, attrs: { labelKey: "name", valueKey: "value" } },
-  { type: "select", label: "送检科室", span: 12, prop: "sendDepts", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value",multiple:true,clearable:true,collapseTags:true,collapseTagsTooltip:true,filterable:true } },
+  { type: "select", label: "送检科室", span: 12, prop: "sendDepts", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value", multiple: true, clearable: true, collapseTags: true, collapseTagsTooltip: true, filterable: true } },
   { type: "slot", label: "采样组", span: 12, prop: "sampleGroupId" },
   { type: "select", label: "样本类型", span: 12, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" } },
   { type: "slot", label: "分发小组", span: 12, prop: "distributionGroupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
@@ -243,6 +265,16 @@ const handleAdd = () => {
 const handleSave = async () => {
   try {
     await formRef.value?.validate?.();
+    // 额外校验时间范围
+    if (form.beginTime && form.endTime && form.beginTime > form.endTime) {
+      ElMessage.warning('结束时间不能小于开始时间');
+      return;
+    }
+    // 额外校验样本区间号
+    if (form.startNo !== null && form.endNo !== null && form.startNo > form.endNo) {
+      ElMessage.warning('样本结束号不能小于开始号');
+      return;
+    }
     const res = await yqsz_ffgz_save({ ...form });
     ElMessage.success("保存成功");
     isAdding.value = false;
