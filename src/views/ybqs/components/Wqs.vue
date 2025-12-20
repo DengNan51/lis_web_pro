@@ -121,6 +121,7 @@ const handleSearch = async () => {
   
   // 更新统计数据
   getTagCountData();
+  searchKeyword.value="";
 };
 
 const handleSelectionChange = (selection) => {

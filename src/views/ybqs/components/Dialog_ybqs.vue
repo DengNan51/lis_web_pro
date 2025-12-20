@@ -2,15 +2,15 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-16 13:52:50
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-16 14:37:42
+ * @LastEditTime: 2025-12-20 13:54:27
  * @FilePath: \lis_web\src\views\ybqs\components\Dialog_ybqs.vue
  * @Description: 样本签收弹窗
 -->
 <template>
   <el-dialog v-model="visible" title="样本签收" width="1400px" :close-on-click-modal="false" @close="handleClose">
-      <!-- 顶部搜索区域 - 居中布局 -->
+    <!-- 顶部搜索区域 - 居中布局 -->
     <div class="flex items-center justify-center pt-[20px] pb-[20px]">
-      <el-date-picker v-model="query.date" type="date" placeholder="2022/10/24" value-format="YYYY-MM-DD" class="w-[140px] !h-[50px]" @change="handleSearch" size="large" />
+      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px] !h-[50px]" @change="handleSearch" size="large" />
       <el-input v-model="searchKeyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[450px] h-[40px] ml-[12px] mr-[12px]" @change="handleSearch" size="large">
         <template #prefix>
           <el-icon>
@@ -28,7 +28,7 @@
       <!-- 统计信息 -->
       <div class="flex items-center justify-between mb-[14px]">
         <div class="flex items-center gap-4">
-          <div class="flex items-center gap-2" v-for="(item,index) in tagCount" :key="index">
+          <div class="flex items-center gap-2" v-for="(item, index) in tagCount" :key="index">
             <div class="w-[14px] h-[14px]" :style="{ backgroundColor: item.color }"></div>
             <span class="text-sm">{{ item.sampleTubeName }} {{ item.count }}</span>
           </div>
@@ -38,23 +38,22 @@
       <!-- 表格区域 -->
       <div class="flex-1 overflow-hidden">
         <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getListApi" :is-show-selection="true" :index-type="true" @handleSelectionChange="handleSelectionChange">
-          <template #tubeType="{ row }">
-            <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
+          <template #sampleTubeName="{ row }">
+            <el-tag :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
           </template>
         </ShowTable>
       </div>
     </div>
-
   </el-dialog>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { USE_MOCK, mockWqsData, mockApiResponse } from "../mockData";
-import { ybqs_wqs_getTableList } from "@/api/server/ybcj/ybcjTest.js";
+import { ybqs_getTableListByStatus, ybqs_batchSignSample_plqs, ybqs_statisticsCount } from "@/api/server/ybqs/ybcj.js";
+import dayjs from "dayjs";
 
 const emits = defineEmits(["confirm", "refresh"]);
 
@@ -65,82 +64,65 @@ const selectedRows = ref([]);
 const searchKeyword = ref("");
 
 const query = reactive({
-  date: "",
+  date: dayjs().format("YYYY-MM-DD"),
   keyword: ""
 });
 
 const tagCount = ref([]);
 
-// 表格列定义
+// 表格列定义（与 Wqs.vue 保持一致）
 const columns = [
-  { prop: "deliveryTime", label: "送检机构", minWidth: 100 },
-  { prop: "arrivalTime", label: "送检科室", minWidth: 100 },
-  { prop: "barcode", label: "条码号", minWidth: 120 },
+  { prop: "externalOrgName", label: "送检机构", minWidth: 120 },
+  { prop: "sendDeptName", label: "送检科室", minWidth: 100 },
+  { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
-  { prop: "address", label: "性别", minWidth: 60, showOverflowTooltip: true },
+  { prop: "genderName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 60 },
-  { prop: "expressSource", label: "就诊类型", minWidth: 100 },
-  { prop: "tubeType", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
-  { prop: "sampleCode", label: "样本类型", minWidth: 100 },
-  { prop: "sampleNo", label: "申请项目", minWidth: 100 }
+  { prop: "visitTypeName", label: "就诊类型", minWidth: 100 },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100 },
+  { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
+  { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true }
 ];
-
-// 获取Mock数据
-const getMockData = () => {
-  let filteredList = [...mockWqsData.records];
-  
-  // 关键字搜索
-  if (searchKeyword.value) {
-    filteredList = filteredList.filter(
-      (item) =>
-        item.barcode?.includes(searchKeyword.value) ||
-        item.patientName?.includes(searchKeyword.value)
-    );
-  }
-  
-  return mockApiResponse({
-    total: filteredList.length,
-    records: filteredList
-  });
-};
 
 // 获取样本类型统计数据
 const getTagCountData = async () => {
-  if (USE_MOCK) {
-    tagCount.value = [
-      { sampleTubeName: "黄管", color: "#FCD34D", count: 210 },
-      { sampleTubeName: "灰管", color: "#9CA3AF", count: 100 },
-      { sampleTubeName: "粉红色管", color: "#FCA5A5", count: 420 },
-      { sampleTubeName: "急", color: "#EF4444", count: 10 }
-    ];
-    return;
+  try {
+    const res = await ybqs_statisticsCount({
+      status: 4, // 4:未签收
+      date: query.date ? query.date + " 00:00:00" : "" // 如果有日期筛选
+    });
+    if (res && res.data) {
+      tagCount.value = res.data;
+    }
+  } catch (error) {
+    console.error("获取统计数据失败:", error);
   }
-
-  // 真实API调用
-  // const res = await public_tagColorAndCount({});
-  // tagCount.value = res.data;
 };
 
 // 获取列表数据
 const getListApi = async (params) => {
-  if (USE_MOCK) {
-    return await getMockData();
-  }
-
   const pageNum = params?.currentPage || 1;
   const pageSize = params?.pageSize || 20;
 
-  const res = await ybqs_wqs_getTableList({
+  const res = await ybqs_getTableListByStatus({
     pageNum,
     pageSize,
-    keyword: searchKeyword.value
+    barCode: searchKeyword.value,
+    status: 4, // 4:未签收
+    date: query.date ? query.date + " 00:00:00" : "" // 如果有日期筛选
   });
   return res;
 };
 
-const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+const handleSearch = async () => {
+  // 等待数据加载完成
+  await tableRef.value?.getList({}, true);
+  // 等待 DOM 更新完成后再执行全选
+  await nextTick();
+  // 此时数据已加载且 DOM 已更新，可以安全地执行全选
+  tableRef.value?.elTableRef?.toggleAllSelection();
   getTagCountData();
+  searchKeyword.value="";
 };
 
 const handleSelectionChange = (selection) => {
@@ -151,15 +133,15 @@ const handleSelectionChange = (selection) => {
 const open = (data = []) => {
   visible.value = true;
   searchKeyword.value = "";
-  query.date = "";
+  query.date = dayjs().format("YYYY-MM-DD");
   selectedRows.value = [];
-  // 延迟加载数据，确保表格已渲染
-  setTimeout(() => {
-    handleSearch();
-  }, 100);
+  // // 延迟加载数据，确保表格已渲染
+  // setTimeout(() => {
+  //   handleSearch();
+  // }, 100);
 };
 
-// 确认签收（按钮方式）
+// 确认签收
 const handleConfirmReceive = async () => {
   if (!selectedRows.value || selectedRows.value.length === 0) {
     ElMessage.warning("请选择要签收的记录");
@@ -168,11 +150,15 @@ const handleConfirmReceive = async () => {
 
   loading.value = true;
   try {
-    // 触发父组件的确认事件
-    emits("confirm", selectedRows.value);
+    // 调用真实API
+    const ids = selectedRows.value.map((row) => row.labApplyId);
+    await ybqs_batchSignSample_plqs(ids);
 
     ElMessage.success("签收成功");
     visible.value = false;
+
+    // 触发父组件刷新
+    emits("confirm", selectedRows.value);
     emits("refresh");
   } catch (error) {
     console.error("签收失败:", error);
@@ -191,7 +177,7 @@ const handleConfirm = async () => {
 const handleClose = () => {
   selectedRows.value = [];
   searchKeyword.value = "";
-  query.date = "";
+  query.date = dayjs().format("YYYY-MM-DD");
   visible.value = false;
 };
 
