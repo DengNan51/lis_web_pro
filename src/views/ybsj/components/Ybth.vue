@@ -32,7 +32,7 @@
     <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
       <!-- 操作按钮组 -->
       <div class="flex items-center gap-2">
-        <el-button type="primary" @click="handleConfig('sjwc')" v-if="businessPermission.qcl_010.paramValue=='1'">送检完成</el-button>
+        <el-button type="primary" @click="handleConfig('sjwc')" v-if="businessPermission.qcl_010.paramValue!='0'">送检完成</el-button>
         <el-button @click="handleConfig('pack')">打包</el-button>
         <el-button @click="handleConfig('ysd')">运送单</el-button>
         <el-button @click="handleConfig('print_cdtm')">重打条码</el-button>

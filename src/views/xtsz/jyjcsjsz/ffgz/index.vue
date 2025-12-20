@@ -40,7 +40,7 @@
           <el-scrollbar>
             <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
               <!-- 样本区间号（起止） -->
-              <template #sampleRange>
+              <template #startNo>
                 <div class="flex items-center gap-2 w-full">
                   <el-input-number v-model="form.startNo" :controls="false" placeholder="开始号" style="width: 100%" />
                   <span class="text-[#999]">—</span>
@@ -48,7 +48,7 @@
                 </div>
               </template>
               <!-- 时间范围（起止） -->
-              <template #timeRange>
+              <template #beginTime>
                 <div class="flex items-center gap-2 w-full">
                   <el-input v-model="form.beginTime" placeholder="00:00:00" />
                   <span class="text-[#999]">—</span>
@@ -168,18 +168,18 @@ const emptyForm = {
 const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
-  { type: "select", label: "规则类型", span: 12, prop: "type", options: fixedDicts.value.RuleTypeEnum, attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "规则类型", span: 12, prop: "type", options: fixedDicts.value.RuleTypeEnum,rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" } },
   { type: "input", label: "规则名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
-  { type: "slot", label: "样本区间号", span: 12, prop: "sampleRange" },
+  { type: "slot", label: "样本区间号", span: 12, prop: "startNo", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "input", label: "样本号前缀", span: 12, prop: "prefix", attrs: { placeholder: "请输入" } },
-  { type: "slot", label: "时间范围", span: 12, prop: "timeRange" },
+  { type: "slot", label: "时间范围", span: 12, prop: "beginTime", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "select", label: "复位周期", span: 12, prop: "cycle", options: fixedDicts.value.ResetCycleEnum, attrs: { labelKey: "name", valueKey: "value" } },
-  { type: "input-number", label: "下一样本号", span: 12, prop: "nextNo", attrs: { min: 1, step: 1, precision: 0, controlsPosition: "right" } },
+  { type: "input-number", label: "下一样本号", span: 12, prop: "nextNo", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { min: 1, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "select", label: "就诊类型", span: 12, prop: "visitType", options: dicts.value.visitType, attrs: { labelKey: "name", valueKey: "value" } },
-  { type: "select", label: "送检科室", span: 12, prop: "sendDept", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "送检科室", span: 12, prop: "sendDepts", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value",multiple:true,clearable:true,collapseTags:true,collapseTagsTooltip:true,filterable:true } },
   { type: "slot", label: "采样组", span: 12, prop: "sampleGroupId" },
   { type: "select", label: "样本类型", span: 12, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" } },
-  { type: "slot", label: "分发小组", span: 12, prop: "distributionGroupId" },
+  { type: "slot", label: "分发小组", span: 12, prop: "distributionGroupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "input-number", label: "优先次序", span: 12, prop: "tsort", attrs: { min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "switch", label: "急查标识", span: 12, prop: "emerFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "switch", label: "是否启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },

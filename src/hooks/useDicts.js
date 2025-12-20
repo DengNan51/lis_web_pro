@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-01 10:56:14
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-19 14:52:33
+ * @LastEditTime: 2025-12-20 11:14:08
  * @FilePath: \lis_web\src\hooks\useDicts.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -76,14 +76,19 @@ export const useFixedDicts = (dictTypes, isApi = true) => {
 //业务权限按钮控制hooks getBusinessPermissionByCode
 export const useBusinessPermission = (codes = [], isApi = true) => {
   const businessPermission = ref({});
+  
+  // ⭐ 初始化正确的默认值格式（避免取 paramValue 时报错）
   codes.forEach((code) => {
-    businessPermission.value[code] = [];
+    businessPermission.value[code] = { paramValue: '' };
   });
+  
   const getBusinessPermissionList = async () => {
-    let res = [];
-    res = await getBusinessPermissionByCode(codes);
-    businessPermission.value = res.data;
+    const res = await getBusinessPermissionByCode(codes);
+    if (res && res.data) {
+      businessPermission.value = res.data;
+    }
   };
+  
   // 获取当前组件实例
   const instance = getCurrentInstance();
   if (instance) {
@@ -93,5 +98,6 @@ export const useBusinessPermission = (codes = [], isApi = true) => {
       }
     });
   }
+  
   return { businessPermission, getBusinessPermissionList };
 };

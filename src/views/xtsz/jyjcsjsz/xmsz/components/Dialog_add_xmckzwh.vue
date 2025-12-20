@@ -172,7 +172,8 @@ const formConfig = computed(() => [
 const open = async () => {
   Object.assign(form, emptyForm);
   visible.value = true;
-  qualitativeOptions.value = await xmsz_xmckzwh_getQualitative();
+  let res = await xmsz_xmckzwh_getQualitative();
+  qualitativeOptions.value = res.data||[]
   console.log('1231')
 };
 
