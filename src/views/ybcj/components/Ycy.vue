@@ -33,7 +33,7 @@
       <!-- 操作按钮组 -->
       <div class="flex items-center">
         <el-button type="danger" plain @click="handleStatusChange('cancel')">取消采样</el-button>
-        <el-button @click="handleStatusChange('print_hd')">打印回单</el-button>
+        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue!='0'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">重打条码</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
         <el-button @click="handleStatusChange('apply')">申请单</el-button>
@@ -75,7 +75,10 @@ import Dialog_zftm from "./Dialog_zftm.vue";
 import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
 import dayjs from "dayjs";
-
+import { useBusinessPermission } from "@/hooks/useDicts";
+const { businessPermission } = useBusinessPermission([
+  "qcl_006", //是否启用打印回执单功能
+]);
 const { dicts } = useDicts([
   "dept", //科室
   "visitType" //就诊类型
@@ -93,9 +96,9 @@ const query = reactive({
 
 
 const columns = [
-  { prop: "orderTime", label: "申请时间", minWidth: 160 },
-  { prop: "orderTime", label: "采样时间", minWidth: 160 },
-  { prop: "orderTime", label: "采样员", minWidth: 160 },
+  { prop: "applyTime", label: "申请时间", minWidth: 160 },
+  { prop: "sampleTime", label: "采样时间", minWidth: 160 },
+  { prop: "sampleUserName", label: "采样员", minWidth: 160 },
   { prop: "visitNo", label: "登记号", minWidth: 120 },
   { prop: "patientName", label: "患者姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 60 },
