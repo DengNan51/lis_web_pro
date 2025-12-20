@@ -15,10 +15,7 @@
       <div class="flex items-center gap-1">
         <span class="text-sm">操作类型</span>
         <el-select v-model="queryForm.operationType" placeholder="请选择" clearable class="w-[100px]">
-          <el-option label="存入" :value="1" />
-          <el-option label="取出" :value="2" />
-          <el-option label="销毁" :value="3" />
-          <el-option label="再存入" :value="4" />
+          <el-option v-for="(item,index) in fixedDicts.TubuStorageOperationTypeEnum" :key="index" :value="item.value" :label="item.name"/>
         </el-select>
       </div>
       <div class="flex items-center gap-1">
@@ -66,7 +63,10 @@
 import { ref, reactive, watch, nextTick } from 'vue'
 import ShowTable from '@/components/showTable/index.vue'
 import { ccgl_logPage, bxwh_getTableList, ccgl_getLbTableList } from "@/api/server/ccgl/ccgl.js"
-
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+  "TubuStorageOperationTypeEnum" //操作类型下拉框
+]);
 const props = defineProps({
   modelValue: {
     type: Boolean,
@@ -78,15 +78,15 @@ const props = defineProps({
     default: ''
   },
   // 冰箱ID（从父组件传入）
-  fridgeId: {
-    type: Number,
-    default: null
-  },
+  // fridgeId: {
+  //   type: Number,
+  //   default: null
+  // },
   // 试管架ID（从父组件传入）
-  tubeRackId: {
-    type: Number,
-    default: null
-  }
+  // tubeRackId: {
+  //   type: Number,
+  //   default: null
+  // }
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -127,7 +127,7 @@ const columns = [
 const loadFridgeList = async () => {
   try {
     const res = await bxwh_getTableList({ pageNum: 1, pageSize: 100, offset: 0, keyword: '' })
-    if (res.code === 0) {
+    if (res.code === 200) {
       fridgeList.value = res.data?.records || []
     }
   } catch (error) {
@@ -145,7 +145,7 @@ const loadRackList = async () => {
       keyword: '',
       fridgeId: queryForm.fridgeId || undefined
     })
-    if (res.code === 0) {
+    if (res.code === 200) {
       rackList.value = res.data?.records || []
     }
   } catch (error) {
@@ -166,7 +166,7 @@ const getListApi = async (params) => {
       fridgeId: queryForm.fridgeId || undefined,
       tubeRackId: queryForm.tubeRackId || undefined
     })
-    if (res.code === 0) {
+    if (res.code === 200) {
       return {
         code: 200,
         data: {
