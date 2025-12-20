@@ -48,8 +48,8 @@
       <div class="flex items-center">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
         <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue=='1'">确认条码</el-button>
-        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue=='1'">打印回单</el-button>
+        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue!='0'">确认条码</el-button>
+        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue!='0'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
         <el-button @click="handleStatusChange('apply')">申请单</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
@@ -66,8 +66,8 @@
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
-        <template #tubeType="{ row }">
-          <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
+        <template #sampleTubeName="{ row }">
+          <el-tag :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
@@ -96,8 +96,7 @@ import dayjs from "dayjs";
 import { useBusinessPermission } from "@/hooks/useDicts";
 const { businessPermission } = useBusinessPermission([
   "qcl_001", //确认条码
-  "qcl_006", //打印回单
-
+  "qcl_006", //是否启用打印回执单功能
 ]);
 import { useSso } from "@/stores/sso.js";
 const store_sso = useSso();

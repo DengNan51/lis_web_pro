@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-19 14:48:11
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-17 09:32:47
+ * @LastEditTime: 2025-12-20 13:34:10
  * @FilePath: \lis_web\src\views\ybqs\index.vue
  * @Description: 样本签收主页面
 -->
@@ -10,14 +10,8 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <!-- Tabs导航 -->
     <el-tabs v-model="activeTab" class="px-4 pt-2" @tab-change="handleTabChange">
-      <el-tab-pane label="未签收" name="Wqs" />
-      <el-tab-pane label="未签收列表" name="WqsList" />
-      <el-tab-pane label="签收未分发" name="Qswff" />
-      <el-tab-pane label="已分发" name="Yff" />
-      <!-- <el-tab-pane label="外送样本" name="Wsyb" />
-      <el-tab-pane label="退回样本" name="Thyb" /> -->
+      <el-tab-pane :label="tab.label" :name="tab.name" v-for="tab in tabsConfig" :key="tab.name" />
     </el-tabs>
-
     <!-- 动态组件内容区 -->
     <div class="flex-1 overflow-hidden">
       <component :is="currentComponent" />
@@ -26,29 +20,84 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
-import Wqs from './components/Wqs.vue';
-import WqsList from './components/Wqs_list.vue';
-import Qswff from './components/Qswff.vue';
-import Yff from './components/Yff.vue';
-import Wsyb from './components/Wsyb.vue';
-import Thyb from './components/Thyb.vue';
+import { computed } from "vue";
+import Wqs from "./components/Wqs.vue";
+import WqsList from "./components/Wqs_list.vue";
+import Qswff from "./components/Qswff.vue";
+import Yff from "./components/Yff.vue";
+import Wsyb from "./components/Wsyb.vue";
+import Thyb from "./components/Thyb.vue";
+import { useBusinessPermission } from "@/hooks/useDicts";
+const { businessPermission } = useBusinessPermission(["qcl_012"]);
 
-const activeTab = ref('Wqs');
-
+// 组件映射表
 const componentMap = {
   Wqs,
   WqsList,
   Qswff,
   Yff,
-  // Wsyb,//外送样本 暂时不做后续完善
-  // Thyb,//退回样本 暂时不做后续完善
+  Wsyb,
+  Thyb
 };
 
+// Tab 配置（包含显示条件）
+const tabsConfig = computed(() => {
+  let list = [
+    {
+      name: "Wqs",
+      label: "未签收",
+      component: Wqs,
+      show: businessPermission.value.qcl_012?.paramValue == "1"
+    },
+    {
+      name: "WqsList",
+      label: "未签收列表",
+      component: WqsList,
+      show: businessPermission.value.qcl_012?.paramValue == "2"
+    },
+    {
+      name: "Qswff",
+      label: "签收未分发",
+      component: Qswff,
+      show: true // 始终显示
+    },
+    {
+      name: "Yff",
+      label: "已分发",
+      component: Yff,
+      show: true // 始终显示
+    }
+    // 外送样本和退回样本暂时不做
+    // {
+    //   name: "Wsyb",
+    //   label: "外送样本",
+    //   component: Wsyb,
+    //   show: false
+    // },
+    // {
+    //   name: "Thyb",
+    //   label: "退回样本",
+    //   component: Thyb,
+    //   show: false
+    // }
+  ];
+  return list.filter((tab) => tab.show);
+});
+
+// 计算默认激活的 tab（选择第一个可见的 tab）
+const activeTab = computed({
+  get: () => {
+    const firstVisible = tabsConfig.value[0];
+    return firstVisible ? firstVisible.name : "Qswff";
+  },
+  set: () => {} // tabs 切换由 el-tabs 内部管理
+});
+
+// 当前显示的组件
 const currentComponent = computed(() => componentMap[activeTab.value]);
 
 const handleTabChange = (name) => {
-  console.log('切换到标签页:', name);
+  console.log("切换到标签页:", name);
 };
 </script>
 
