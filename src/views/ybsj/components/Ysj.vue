@@ -224,7 +224,7 @@ const handelConfirm = async (action) => {
     },
     // 取消签收
     cancel: {
-      needSelection: false,
+      needSelection: true,
       handler: () => {
         cancelDialogData.value = selectedRows.value;
         dialogCancelRef.value?.open();
@@ -239,7 +239,7 @@ const handelConfirm = async (action) => {
   }
 
   if (config.needSelection && !selectedRows.value?.length) {
-    ElMessage.warning("请选择要操作的记录");
+    ElMessage.warning("请选择要操作的数据");
     return;
   }
 

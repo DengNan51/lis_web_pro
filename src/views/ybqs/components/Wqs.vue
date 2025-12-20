@@ -51,7 +51,7 @@ import {
   ybqs_getTableListByStatus,
   ybqs_batchSignSample_plqs,
   ybqs_statisticsCount
-} from "@/api/server/ybqs/ybcj.js";
+} from "@/api/server/ybqs/ybqs.js";
 import bgImage from "@/assets/image/ybcj_view/ybcj_bg.png";
 import dayjs from "dayjs";
 const tableRef = ref();

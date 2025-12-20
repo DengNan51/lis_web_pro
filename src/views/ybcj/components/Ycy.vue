@@ -227,7 +227,7 @@ const handleStatusChange = async (action) => {
   }
 
   if (config.needSelection && !selectedRows.value?.length) {
-    ElMessage.warning("请选择要操作的记录");
+    ElMessage.warning("请选择要操作的数据");
     return;
   }
 

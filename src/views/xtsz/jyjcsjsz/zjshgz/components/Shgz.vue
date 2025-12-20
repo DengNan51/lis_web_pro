@@ -114,7 +114,7 @@ const emptyForm = {
   ageLow: "",
   ageUnit: "",
   ageHigh: "",
-  diagnos: "",
+  diagnos: [],
   status: 1,
   resultRule: ""
 };

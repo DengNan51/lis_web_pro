@@ -87,7 +87,7 @@ import Dialog_sqd from "../../ybcj/components/Dialog_sqd.vue";
 import Dialog_cdtm from "@/views/ybcj/components/Dialog_print_hd.vue";
 import Dialog_thbb from "./Dialog_thbb.vue";
 import Dialog_qssb from "./Dialog_qssb.vue";
-import { ybqs_getTableListByStatus, ybqs_statisticsCount } from "@/api/server/ybqs/ybcj.js";
+import { ybqs_getTableListByStatus, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 
@@ -258,7 +258,7 @@ const handelConfig = async (action) => {
   }
 
   if (config.needSelection && !selectedRows.value?.length) {
-    ElMessage.warning("请选择要操作的记录");
+    ElMessage.warning("请选择要操作的数据");
     return;
   }
 

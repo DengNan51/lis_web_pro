@@ -52,7 +52,7 @@ import { ref, reactive } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { ybqs_getSampleInfoByBarcode, ybqs_batchSignSample_plqs, ybqs_statisticsCount } from "@/api/server/ybqs/ybcj.js";
+import { ybqs_getSampleInfoByBarcode, ybqs_batchSignSample_plqs, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
 import dayjs from "dayjs";
 
 const emits = defineEmits(["confirm", "refresh"]);
