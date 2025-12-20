@@ -67,11 +67,6 @@ const openDialog = (ids) => {
   // 重置查询条件
   query.date = dayjs().format("YYYY-MM-DD");
   query.keyword = "";
-
-  // 延迟加载表格数据，确保弹窗已打开
-  setTimeout(() => {
-    tableRef.value?.getList({}, true);
-  }, 100);
 };
 
 const getListApi = async (params) => {
@@ -88,6 +83,7 @@ const handleSearch = async () => {
   await nextTick();
   //默认勾选所有
   tableRef.value?.elTableRef?.toggleAllSelection();
+  query.keyword = "";
 };
 
 const handleSelectionChange = (selection) => {

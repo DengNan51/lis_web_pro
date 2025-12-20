@@ -113,6 +113,7 @@ const handleSearch = async () => {
   //勾选表格中所有数据
   tableRef.value?.elTableRef?.toggleAllSelection();
   getTagCountData();
+  query.keyword = "";
 };
 
 // 选择变化
