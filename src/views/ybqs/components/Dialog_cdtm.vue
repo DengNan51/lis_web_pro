@@ -132,7 +132,7 @@ const handleConfirm = async () => {
     emits("refresh");
   } catch (error) {
     console.error("打印失败:", error);
-    ElMessage.error(error?.message || "打印失败");
+    // ElMessage.error(error?.message || "打印失败");
   } finally {
     loading.value = false;
   }

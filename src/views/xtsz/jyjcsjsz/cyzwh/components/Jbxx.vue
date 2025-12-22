@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-17 14:28:40
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-09 13:35:14
+ * @LastEditTime: 2025-12-20 14:29:00
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\cyzwh\components\Jcxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -14,9 +14,9 @@
       </div>
       <div class="flex-1 min-h-0 overflow-hidden">
         <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
-          <template #sampleId="{ formData }">
+          <template #sampleTubeId="{ formData }">
             <searchSelectVal
-              v-model="form.sampleId"
+              v-model="form.sampleTubeId"
               placeholder="请选择采样管"
               clearable
               class="w-[240px]"
@@ -28,7 +28,7 @@
               pageSizeKey="pageSize"
               pageKey="pageNum"
               :includeKeyword="true"
-              :defaults="[{ id: form.sampleId, tname: form.sampleName }]"
+              :defaults="[{ id: form.sampleTubeId, tname: form.sampleTubeName }]"
             />
           </template>
           <template #specialtyId="{ formData }">
@@ -75,8 +75,8 @@ const emptyForm = {
   nameShort: "", //简码
   shortCode: "", //快捷码
   sampleType: "",
-  sampleId: "",
-  sampleName: "",
+  sampleTubeId: "",
+  sampleTubeName: "",
   specialtyId: "",
   specialtyName: "",
   printNum: "",
@@ -93,7 +93,7 @@ const formConfig = computed(() => [
   { type: "input", label: "编码", span: 12, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }],attrs: { placeholder: "请输入", disabled:props.selectedId } },
   { type: "input", label: "简码", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
   { type: "input", label: "快捷码", span: 12, prop: "shortCode", attrs: { placeholder: "请输入"} },
-  { type: "slot", label: "采样管", span: 12, prop: "sampleId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "slot", label: "采样管", span: 12, prop: "sampleTubeId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "input-number", label: "显示序号", span: 12, prop: "tsort", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入正整数", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "slot", label: "专业", span: 12, prop: "specialtyId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "input-number", label: "打印份数", span: 12, prop: "printNum", rules: [{ required: false }], attrs: { placeholder: "请输入正整数", min: 0, step: 1, precision: 0, controlsPosition: "right" } },

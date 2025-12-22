@@ -2,14 +2,13 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-04-09 11:20:31
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-07-11 10:53:06
+ * @LastEditTime: 2025-12-19 16:49:56
  * @FilePath: \pure-admin-thin-develop\src\directives\auth\index.ts
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
 
 import thottles from "@/utils/thottles"
-
-
+import { useSso } from "@/stores/sso.js";
 
 export const thort = {
   mounted(el, binding) {
@@ -96,7 +95,14 @@ const myPermission = (el, binding, vnode) => {
   const { value, modifiers } = binding;
   if (!(value && value.length > 0)) return;
 
-  const hasPermission = checkPermission(value, vnode.ctx.proxy.$route.meta.permissions || []);
+  // 在钩子函数内部动态获取 store（此时 Pinia 已初始化）
+  const store_sso = useSso();
+  
+  // 数据源来源于 store_sso
+  const hasPermission = checkPermission(value, store_sso?.ssoData?.data?.permissions || []);
+  
+  // 备用方案：如果 store 中没有权限数据，尝试从路由 meta 中获取
+  // const hasPermission = checkPermission(value, vnode.ctx.proxy.$route.meta.permissions || []);
 
   if (!hasPermission) {
     if (modifiers.disabled) {
@@ -118,6 +124,7 @@ const myPermission = (el, binding, vnode) => {
   }
 }
 
+// 权限控制指令
 export const permission = {
   mounted(el, binding, vnode) {
     myPermission(el, binding, vnode)
@@ -132,6 +139,9 @@ export const permission = {
     }
   }
 };
+
+// 保留 geigei 作为别名（向后兼容）
+export const geigei = permission;
 
 /** 禁止输入空格指令 */
 export const trimAll = {

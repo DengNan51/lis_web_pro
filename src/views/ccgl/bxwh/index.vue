@@ -5,10 +5,11 @@
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px] whitespace-nowrap">
         <div class="flex justify-between items-center gap-2 mb-[12px]">
           <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-          <el-input class="w-[180px]" v-model="query.keyword" placeholder="微生物名称/简称/简码" clearable @change="refreshTable(true)" :suffix-icon="Search" />
+          <el-input class="w-[180px]" v-model="query.keyword" placeholder="冰箱名称/编码/简码" clearable @change="refreshTable(true)" :suffix-icon="Search" />
         </div>
         <div class="flex-1 min-h-0">
           <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
+            <!-- 状态插槽 -->
             <template #status="{ row }">
               <el-tag :type="Number(row.status) === 1 ? 'success' : 'danger'" size="small">{{ Number(row.status) === 1 ? "启用" : "停用" }}</el-tag>
             </template>
@@ -20,29 +21,13 @@
       <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-3 pb-[30px] border-l-[1px] border-l-[#f2f3f5]">
         <div class="flex flex-col pt-[6px] px-1 pb-3">
           <div class="flex-1 text-[#333] text-[14px] font-semibold mb-3">详情</div>
-          <div class="flex gap-2">
+          <div class="flex justify-end gap-2">
             <zy-button type="primary" @click="handleSave" :disabled="!(isAdding || (selectedRow && selectedRow.id))">保存</zy-button>
-            <el-button plain @click="resetQuery">重置</el-button>
-            <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
           </div>
         </div>
         <template v-if="isAdding || (selectedRow && selectedRow.id)">
           <el-scrollbar>
-            <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
-              <template #ccsj>
-                <div class="w-full flex jtzz">
-                  <el-input v-model="form.ccsj" placeholder="请输入" clearable class="mr-3" />
-                  <span class="mr-3">天</span>
-                </div>
-              </template>
-              <template #zdxhsj>
-                <div class="w-full flex jtzz">
-                  <span class="w-[85px]">存入时间超过</span>
-                  <el-input v-model="form.zdxhsj" placeholder="请输入" clearable class="flex-1" />
-                  <span class="w-[100px]">天自动销毁</span>
-                </div>
-              </template>
-            </CustomForm>
+            <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
           </el-scrollbar>
         </template>
         <template v-else>
@@ -55,199 +40,177 @@
 
 <script setup>
 import { ref, reactive, onMounted, watch, computed } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage } from "element-plus";
 import { Plus, Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { wswwh_getTableList, wswwh_save, wswwh_changeStatus, wswwh_del, wswwh_importData } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
-import { useDicts, useFixedDicts } from "@/hooks/useDicts";
-const { dicts } = useDicts([
-  "bacterial_attr" //菌属
-]);
+import {
+  bxwh_getTableList, //列表
+  bxwh_getTableDetails, //详情
+  bxwh_save //保存
+} from "@/api/server/ccgl/ccgl.js";
+
 // 可由父级传入当前树 id
 const props = defineProps({ typeId: { type: [String, Number], default: "" } });
-const currentTypeId = ref(props.typeId);
 
-const query = reactive({ keyword: ""});
-const tableRef = ref();
-const tableData = ref([]);
-const pager = reactive({ page: 1, pageSize: 20, total: 0 });
-const selectedRow = ref(null);
-const isAdding = ref(false);
+// 搜索与分页
+const query = reactive({ keyword: "" }); // 搜索关键字
+const tableRef = ref(); // 表格组件ref
+const selectedRow = ref(null); // 当前选中行
+const isAdding = ref(false); // 是否新增状态
 
+// 表单相关
 const formRef = ref();
+// 空表单模板，字段与接口对应
 const emptyForm = {
-  id: "",
-  tname: "",
-  ccsj: "",
-  zdxhsj: "",
-  status: 1
+  id: null, // 主键ID
+  tname: "", // 冰箱名称
+  code: "", // 编码
+  nameShort: "", // 简码
+  rackCapacity: null, // 可存架子数
+  status: 1, // 状态（0-停用，1-启用）
+  remark: "" // 备注
 };
 const form = reactive({ ...emptyForm });
 
 // 表单配置
 const formConfig = computed(() => [
-  { type: "input", label: "试管架名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "编码", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "简称", span: 12, prop: "tname",attrs: { placeholder: "请输入", valueKey: "id", labelKey: "tname" ,disabled:true}},
-  { type: "input", label: "可存架子数", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "switch", label: "启用", span: 12, prop: "status" },
-  { type: "input", label: "备注", span: 12, prop: "tname"},
+  { type: "input", label: "冰箱名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入冰箱名称", trigger: "blur" }] },
+  { type: "input", label: "编码", span: 12, prop: "code", rules: [{ required: true, message: "请输入编码", trigger: "blur" }] },
+  { type: "input", label: "简码", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
+  { type: "input", label: "可存架子数", span: 12, prop: "rackCapacity", attrs: { type: "number", min: 0, placeholder: "请输入" }, rules: [{ required: true, message: "请输入可存架子数", trigger: "blur" }] },
+  { type: "switch", label: "是否启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
+  { type: "input", label: "备注", span: 12, prop: "remark", attrs: { placeholder: "请输入备注" } }
 ]);
 
-// 表格列
+// 表格列配置
 const columns = [
-  { prop: "tname", label: "编码", minWidth: 140, showOverflowTooltip: true },
-  { prop: "nameShort", label: "冰箱名称", minWidth: 90, showOverflowTooltip: true },
-  { prop: "enName", label: "简称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "quickCode", label: "可存架子数", width: 100 },
+  { prop: "code", label: "编码", minWidth: 100, showOverflowTooltip: true },
+  { prop: "tname", label: "冰箱名称", minWidth: 120, showOverflowTooltip: true },
+  { prop: "nameShort", label: "简码", minWidth: 100, showOverflowTooltip: true },
+  { prop: "rackCapacity", label: "可存架子数", width: 100 },
   { prop: "status", label: "是否启用", width: 100 }
 ];
 
-// Mock数据 - 根据您的表格列修改
-const mockTableData = [
-  { id: 1, tname: "BX-001", nameShort: "冷藏冰箱A", enName: "冷A", quickCode: "50", status: 1 },
-  { id: 2, tname: "BX-002", nameShort: "冷冻冰箱B", enName: "冻B", quickCode: "30", status: 1 },
-  { id: 3, tname: "BX-003", nameShort: "常温冰箱C", enName: "常C", quickCode: "100", status: 0 },
-  { id: 4, tname: "BX-004", nameShort: "样品冰箱D", enName: "样D", quickCode: "80", status: 1 },
-  { id: 5, tname: "BX-005", nameShort: "备用冰箱E", enName: "备E", quickCode: "60", status: 1 },
-  { id: 6, tname: "BX-006", nameShort: "实验冰箱F", enName: "实F", quickCode: "40", status: 0 },
-  { id: 7, tname: "BX-007", nameShort: "培养冰箱G", enName: "培G", quickCode: "70", status: 1 },
-  { id: 8, tname: "BX-008", nameShort: "试剂冰箱H", enName: "试H", quickCode: "90", status: 1 },
-  { id: 9, tname: "BX-009", nameShort: "检测冰箱I", enName: "检I", quickCode: "55", status: 1 },
-  { id: 10, tname: "BX-010", nameShort: "分析冰箱J", enName: "分J", quickCode: "35", status: 0 },
-  { id: 11, tname: "BX-011", nameShort: "存储冰箱K", enName: "存K", quickCode: "120", status: 1 },
-  { id: 12, tname: "BX-012", nameShort: "运输冰箱L", enName: "运L", quickCode: "25", status: 1 },
-  { id: 13, tname: "BX-013", nameShort: "展示冰箱M", enName: "展M", quickCode: "65", status: 0 },
-  { id: 14, tname: "BX-014", nameShort: "实验冰箱N", enName: "实N", quickCode: "75", status: 1 },
-  { id: 15, tname: "BX-015", nameShort: "备用冰箱O", enName: "备O", quickCode: "85", status: 1 }
-];
-
-// 数据源（ShowTable）- 使用mock数据
+// 列表查询接口
 const getListApi = async (params) => {
-  const pageNum = params?.pageNum || params?.currentPage || pager.page || 1;
-  const pageSize = params?.pageSize || pager.pageSize || 20;
-  
-  // 使用mock数据
-  let filteredData = [...mockTableData];
-  
-  // 搜索过滤
-  if (query.keyword) {
-    const keyword = query.keyword.toLowerCase();
-    filteredData = mockTableData.filter(item => 
-      (item.tname && item.tname.toLowerCase().includes(keyword)) ||
-      (item.nameShort && item.nameShort.toLowerCase().includes(keyword)) ||
-      (item.enName && item.enName.toLowerCase().includes(keyword))
-    );
+  try {
+    // 调用列表查询接口
+    const res = await bxwh_getTableList({
+      pageNum: params?.pageNum || params?.currentPage || 1,
+      pageSize: params?.pageSize || 20,
+      offset: 0,
+      keyword: query.keyword || ""
+    });
+    if (res.code === 200) {
+      return {
+        code: 200,
+        data: {
+          records: res.data?.records || [],
+          total: res.data?.total || 0
+        }
+      };
+    }
+    return { code: 200, data: { records: [], total: 0 } };
+  } catch (error) {
+    console.error("查询冰箱列表失败:", error);
+    return { code: 200, data: { records: [], total: 0 } };
   }
-  
-  // 分页处理
-  const startIndex = (pageNum - 1) * pageSize;
-  const endIndex = pageNum * pageSize;
-  const paginatedData = filteredData.slice(startIndex, endIndex);
-  
-  // 更新数据
-  tableData.value = paginatedData;
-  pager.total = filteredData.length;
-  pager.page = pageNum;
-  pager.pageSize = pageSize;
-  
-  // 返回与API相同的格式
-  return { 
-    code: 200, 
-    data: { 
-      records: paginatedData, 
-      total: filteredData.length 
-    } 
-  };
 };
 
-//刷新
+// 刷新表格
 const refreshTable = (reset = false) => {
-  tableRef.value?.getList(
-    {
-      keyword: query.keyword,
-    },
-    reset
-  );
+  tableRef.value?.getList({ keyword: query.keyword }, reset);
   selectedRow.value = null;
 };
 
-const resetQuery = () => {
-  query.keyword = "";
-  refreshTable(true);
+// 重置表单
+const resetForm = () => {
+  Object.assign(form, emptyForm);
+  formRef.value?.clearValidate?.();
 };
 
+// 行点击事件
 const onRowClick = async (row) => {
-  if (row) {
+  if (row && row.id) {
     selectedRow.value = row;
     isAdding.value = false;
-    // 使用接口字段填充表单，且将行内 status(1/0) 转换为表单可编辑的 1/0 或布尔
-    Object.assign(form, {
-      ...emptyForm,
-      ...row,
-      status: Number(row.status) === 1 ? true : false
-    });
+    try {
+      // 调用详情接口获取完整数据
+      const res = await bxwh_getTableDetails({id:row.id});
+      if (res.code === 200 && res.data) {
+        // 填充表单数据
+        Object.assign(form, {
+          ...emptyForm,
+          id: res.data.id,
+          tname: res.data.tname || "",
+          code: res.data.code || "",
+          nameShort: res.data.nameShort || "",
+          rackCapacity: res.data.rackCapacity,
+          status: res.data.status ?? 1,
+          remark: res.data.remark || ""
+        });
+      }
+    } catch (error) {
+      console.error("查询冰箱详情失败:", error);
+      // ElMessage.error("获取详情失败");
+    }
   }
 };
 
+// 新增
 const handleAdd = () => {
   Object.assign(form, emptyForm);
   selectedRow.value = null;
   isAdding.value = true;
 };
 
+// 保存
 const handleSave = async () => {
   try {
+    // 表单校验
     await formRef.value?.validate?.();
+    // 组装保存参数
     const payload = {
-      id: "",
-      tname: "",
-      ccsj: "",
-      zdxhsj: "",
-      status: 1
+      id: form.id || undefined, // 新增时不传id
+      tname: form.tname,
+      code: form.code,
+      nameShort: form.nameShort,
+      rackCapacity: form.rackCapacity ? Number(form.rackCapacity) : null,
+      status: form.status,
+      remark: form.remark
     };
+    // 新增时删除id字段
     if (!payload.id) {
       delete payload.id;
     }
-    const res = await wswwh_save(payload);
-    if ((res?.code ?? 1) === 200) {
+    // 调用保存接口
+    const res = await bxwh_save(payload);
+    if (res.code === 200) {
       ElMessage.success("保存成功");
+      isAdding.value = false;
       refreshTable(true);
+    } else {
+      ElMessage.error(res.message || "保存失败");
     }
-  } catch (e) {}
+  } catch (error) {
+    console.error("保存冰箱失败:", error);
+  }
 };
 
-const handleDeleteCurrent = async () => {
-  if (!selectedRow.value || !selectedRow.value.id) return;
-  try {
-    await ElMessageBox.confirm("确认删除当前数据？", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
-    const res = await wswwh_del({ ids: [selectedRow.value.id] });
-    if ((res?.code ?? 1) === 200) {
-      ElMessage.success("删除成功");
-      selectedRow.value = null;
-      handleAdd();
-      refreshTable(true);
-    }
-  } catch (e) {}
-};
-
-// 允许父级更新树 id
+// 监听父级传入的typeId变化
 watch(
   () => props.typeId,
   (val) => {
-    currentTypeId.value = val;
     refreshTable(true);
     selectedRow.value = null;
     isAdding.value = false;
     Object.assign(form, emptyForm);
   }
 );
-// 药敏组
-const drugGroupOptions = ref([{ id: "1", tname: "哈哈哈" }]);
 
+// 页面加载
 onMounted(() => {
-  // 加载时显示mock数据
   refreshTable(true);
 });
 </script>

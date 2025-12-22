@@ -49,8 +49,8 @@
         <template #tubeType="{ row }">
           <el-tag :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
         </template>
-        <template #isEmergency="{ row }">
-          <el-tag type="danger" v-if="row.isEmergency">急</el-tag>
+        <template #urgentFlag="{ row }">
+          <el-tag type="danger" v-if="row.urgentFlag">急</el-tag><span v-else></span>
         </template>
       </ShowTable>
     </div>
@@ -74,7 +74,7 @@ import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import Dialog_cdtm from "@/views/ybcj/components/Dialog_print_hd.vue";
 import Dialog_thbb from "./Dialog_thbb.vue";
 import Dialog_qssb from "./Dialog_qssb.vue";
-import { getDeptList, ybqs_thyb_getTableList } from "@/api/server/ybcj/ybcj.js";
+import { getDeptList, ybqs_thyb_getTableList } from "@/api/server/ybcj/ybcjTest.js";
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import { USE_MOCK, mockWqsListData, mockApiResponse } from "../mockData";
 
@@ -110,7 +110,7 @@ const columns = [
   { prop: "gender", label: "性别", width: 60 },
   { prop: "tubeType", label: "分管类型", width: 100 },
   { prop: "sampleType", label: "样本类型", width: 100 },
-  { prop: "isEmergency", label: "急", width: 60 },
+  { prop: "urgentFlag", label: "急", width: 60 },
   { prop: "testItem", label: "申请项", minWidth: 120, showOverflowTooltip: true },
   { prop: "sampleStatus", label: "样本状态", width: 100 },
   { prop: "testGroup", label: "检验组", width: 100 },
@@ -243,7 +243,7 @@ const handelConfig = async (action) => {
   }
 
   if (config.needSelection && !selectedRows.value?.length) {
-    ElMessage.warning("请选择要操作的记录");
+    ElMessage.warning("请选择要操作的数据");
     return;
   }
 
@@ -251,7 +251,7 @@ const handelConfig = async (action) => {
     config.handler();
   } catch (error) {
     console.error(`${action}操作失败:`, error);
-    ElMessage.error(error?.message || "操作失败");
+    // ElMessage.error(error?.message || "操作失败");
   }
 };
 

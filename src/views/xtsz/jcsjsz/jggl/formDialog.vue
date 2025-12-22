@@ -1,7 +1,7 @@
 <template>
   <!-- 机构表单弹框：内部包含表单、校验与保存逻辑 -->
   <el-dialog v-model="visible" :title="title" width="600px" align-center top="10vh" @close="onClose" destroy-on-close>
-    <el-form ref="formRef" :model="localForm" label-width="auto" :rules="rules" class="h-[65vh] overflow-y-auto">
+    <el-form ref="formRef" :model="localForm" label-width="auto" :rules="rules" class="overflow-y-auto">
       <div class="!w-full flex flex-wrap justify-start gap-[0px]">
         <div class="w-[95%]">
           <el-form-item label="机构编码">

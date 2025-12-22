@@ -31,9 +31,9 @@ const formRef = ref();
 const emptyForm = {
   id: "",
   tname: "",
-  code: "",
-  nameShort: "",
-  quickCode: "",
+  code: "", //编码
+  nameShort: "", //简称
+  shortCode: "", //快捷码
   tsort: "",
   remark: "",
   status: 1
@@ -42,9 +42,9 @@ const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
   { type: "input", label: "药敏组名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "药敏组编码", span: 12, prop: "code", attrs: { disabled: false, palceholder: "请输入" } },
-  { type: "input", label: "简称", span: 12, prop: "nameShort" },
-  { type: "input", label: "快捷码", span: 12, prop: "quickCode" },
+  { type: "input", label: "药敏组编码", span: 12, prop: "code", attrs: { disabled: form.id ? true:false, palceholder: "请输入" } },
+  { type: "input", label: "简称", span: 12, prop: "nameShort" ,attrs: { placeholder: "自动生成", disabled:true }},
+  { type: "input", label: "快捷码", span: 12, prop: "shortCode" },
   { type: "input-number", label: "显示顺序", span: 12, prop: "tsort", attrs: { min: 0, step: 1, precision: 0, controlsPosition: "right", style: { width: "100%" } } },
   { type: "input", label: "备注", span: 12, prop: "remark" },
   { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } }

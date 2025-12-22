@@ -5,8 +5,8 @@
       <!-- 上方：冰箱列表 -->
       <div class="flex-1 flex flex-col overflow-hidden border border-[#e5e6eb] rounded-md p-3 mb-3">
         <div class="flex justify-between items-center gap-2 mb-3">
+          <el-input class="w-[200px]" v-model="query.keyword" placeholder="冰箱名称/简称/简码" clearable @keyup.enter="refreshFreezerTable(true)" />
           <el-button type="primary" @click="openSampleLocationDialog">样本位置查询</el-button>
-          <el-input class="w-[200px]" v-model="query.keyword" placeholder="按生物名称/简称/简码" clearable @keyup.enter="refreshFreezerTable(true)" />
         </div>
         <div class="flex-1 min-h-0">
           <ShowTable
@@ -25,7 +25,7 @@
         <div class="flex items-center gap-2 mb-3">
           <div class="flex items-center">
           <span class="font-semibold text-[14px] mr-3">生化冰箱试管架列表</span>
-          <el-input class="w-[200px]" v-model="sampleQuery.keyword" placeholder="按生物名称/简称/简码" clearable @keyup.enter="refreshFreezerTable(true)" />
+          <el-input class="w-[200px]" v-model="sampleQuery.keyword" placeholder="试管架名称/简称/简码" clearable @keyup.enter="refreshRackTable(true)" />
           </div>
           <div class="ml-auto flex gap-2">
             <el-button type="primary" @click="openSampleStoreDialog">样本存入</el-button>
@@ -89,16 +89,38 @@
     <YbwzccDialog v-model="sampleLocationDialogVisible" />
 
     <!-- 样本存入弹框 -->
-    <YbcrDialog v-model="sampleStoreDialogVisible" @confirm="handleStoreConfirm" />
+    <YbcrDialog 
+      v-model="sampleStoreDialogVisible" 
+      :tubeRackId="selectedRack?.id" 
+      :selectedRackIndex="selectedSampleCell?.rackIndex || 0"
+      :detailList="rackDetailData.detailList"
+      @confirm="handleStoreConfirm"
+      @selectPosition="handleSelectPosition"
+    />
 
     <!-- 取出样本弹框 -->
     <QcybDialog v-model="takeOutDialogVisible" @confirm="handleTakeOutConfirm" />
 
     <!-- 再存入弹框 -->
-    <ZcrDialog v-model="reStoreDialogVisible" @confirm="handleReStoreConfirm" />
+    <ZcrDialog 
+      v-model="reStoreDialogVisible" 
+      :tubeRackId="selectedRack?.id" 
+      :selectedRackIndex="selectedSampleCell?.rackIndex || 0"
+      :detailList="rackDetailData.detailList"
+      @confirm="handleReStoreConfirm"
+      @selectPosition="handleSelectPosition"
+    />
 
     <!-- 操作记录弹框 -->
-    <CzjlDialog v-model="operationLogDialogVisible" />
+    <CzjlDialog 
+      v-model="operationLogDialogVisible" 
+      :initBarCode="selectedSampleCell?.detail?.barCode || ''"
+      :fridgeId="selectedFreezer?.id"
+      :tubeRackId="selectedRack?.id"
+    />
+
+    <!-- 销毁弹框 -->
+    <XhDialog v-model="destroyDialogVisible" @confirm="handleDestroyConfirm" />
   </div>
 </template>
 
@@ -106,12 +128,24 @@
 import { ref, reactive, computed, onMounted, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
+import {
+  bxwh_getTableList,//列表-左边上面的冰箱列表
+  ccgl_getLbTableList,  //列表--左边下面的生化冰箱试管架列表
+  ccgl_sampleLocation, //样本位置查询
+  ccgl_sampleSave, //样本存入
+  ccgl_sampleDisposal, //销毁
+  ccgl_rackDetail, //右侧位置显示图和列表查询
+  ccgl_sampleReSave, //再存入
+  ccgl_takeOutSample, //取出样本
+  ccgl_logPage, //分页查询操作记录
+} from "@/api/server/ccgl/ccgl.js";
 import ShowTable from '@/components/showTable/index.vue'
 import YbwzccDialog from './components/ybwzcc_dialog.vue'
 import YbcrDialog from './components/ybcr_dialog.vue'
 import QcybDialog from './components/qcyb_dialog.vue'
 import ZcrDialog from './components/zcr_dialog.vue'
 import CzjlDialog from './components/czjl_dialog.vue'
+import XhDialog from './components/xh_dialog.vue'
 
 // 查询条件
 const query = reactive({ keyword: '' })
@@ -127,117 +161,186 @@ const selectedFreezer = ref(null)
 const selectedRack = ref(null)
 const selectedSampleCell = ref(null)
 
+// 右侧详情数据（来自ccgl_rackDetail接口）
+const rackDetailData = ref({
+  rackSpec: '', // 架子类型（1-5×5, 2-10×10, 3-15×15）
+  detailList: [] // 存储详情列表
+})
+
 // 冰箱表格列配置
 const freezerColumns = [
-  { prop: 'bxmc', label: '冰箱名称', minWidth: 100 },
-  { prop: 'kczjs', label: '可存架子数', width: 100 },
-  { prop: 'yczjs', label: '已存架子数', width: 100 },
-  { prop: 'sfqy', label: '是否启用', width: 80 }
+  { prop: 'code', label: '编码', minWidth: 100 },
+  { prop: 'tname', label: '冰箱名称', minWidth: 100 },
+  { prop: 'nameShort', label: '简码', minWidth: 100 },
+  { prop: 'rackCapacity', label: '可存架子数', width: 100 },
+  { prop: 'storedRackCapacity', label: '已存架子数', width: 100 },
 ]
 
 // 试管架表格列配置
 const rackColumns = [
-  { prop: 'zt', label: '状态', width: 80 },
-  { prop: 'ccybsl', label: '已存标样本数量', width: 120 },
-  { prop: 'sgjbm', label: '试管架编码', minWidth: 100 },
-  { prop: 'sgjmc', label: '试管架名称', minWidth: 100 },
-  { prop: 'jzlx', label: '架子类型', width: 100 },
-  { prop: 'ccsj', label: '存储时间', width: 100 },
+  { prop: 'statusName', label: '状态', width: 80 },
+  { prop: 'storedCapacity', label: '已存标本数量', width: 120 },
+  { prop: 'code', label: '试管架编码', minWidth: 100 },
+  { prop: 'tname', label: '试管架名称', minWidth: 100 },
+  { prop: 'rackSpecName', label: '架子类型', width: 100 },
+  { prop: 'storedTime', label: '存储时间', width: 100 },
 ]
 
-// 样本使用情况表格列配置
+// 样本使用情况表格列配置（字段来自ccgl_rackDetail接口的detailList）
 const usageColumns = [
-  { prop: 'zt', label: '状态', width: 80 },
-  { prop: 'tmbh', label: '条码号', minWidth: 100 },
-  { prop: 'crrq', label: '存入日期', minWidth: 100 },
-  { prop: 'ybh', label: '样本号', minWidth: 80 },
-  { prop: 'jyrq', label: '检验日期', minWidth: 100 },
-  { prop: 'jyxz', label: '检验小组', width: 80 }
+  { prop: 'rackIndex', label: '位置', width: 60 },
+  { prop: 'statusName', label: '状态', width: 80 },
+  { prop: 'barCode', label: '条码号', minWidth: 100 },
+  { prop: 'createTime', label: '存入日期', minWidth: 120 },
+  { prop: 'testTime', label: '检验日期', minWidth: 120 },
+  { prop: 'testGroupName', label: '检验小组', width: 100 }
 ]
 
 // 冰箱列表API
 const getFreezerListApi = async (params) => {
-  // TODO: 替换为真实接口
-  const mockData = [
-    { xh: 1, bxmc: '生化冰箱', kczjs: 10, yczjs: 2, sfqy: '是' }
-  ]
-  return { code: 200, data: { records: mockData, total: mockData.length } }
+  try {
+    const res = await bxwh_getTableList({
+      pageNum: params?.pageNum || params?.currentPage || 1,
+      pageSize: params?.pageSize || 20,
+      offset: 0,
+      status:1,
+      keyword: query.keyword || ''
+    })
+    if (res.code === 200) {
+      return {
+        code: 200,
+        data: {
+          records: res.data?.records || [],
+          total: res.data?.total || 0
+        }
+      }
+    }
+    return { code: 200, data: { records: [], total: 0 } }
+  } catch (error) {
+    console.error('查询冰箱列表失败:', error)
+    return { code: 200, data: { records: [], total: 0 } }
+  }
 }
 
 // 试管架列表API
 const getRackListApi = async (params) => {
-  // TODO: 替换为真实接口
-  if (!selectedFreezer.value) {
+  // 未选中冰箱时返回空数据
+  if (!selectedFreezer.value || !selectedFreezer.value.id) {
     return { code: 200, data: { records: [], total: 0 } }
   }
-  const mockData = [
-    { xh: 1, zt: '待存', ccybsl: 2, sgjbm: 'SG001', sgjmc: '5x5试管架', jzlx: '5x5' },
-    { xh: 2, zt: '待存', ccybsl: 10, sgjbm: 'SG002', sgjmc: '10x10试管架', jzlx: '10x10' },
-    { xh: 3, zt: '存满', ccybsl: 225, sgjbm: 'SG003', sgjmc: '15x15试管架', jzlx: '15x15' }
-  ]
-  return { code: 200, data: { records: mockData, total: mockData.length } }
-}
-
-// 样本使用情况列表API
-const getUsageListApi = async (params) => {
-  // TODO: 替换为真实接口
-  const mockData = []
-  let total = 0
-  if (selectedRack.value?.jzlx) {
-    const match = selectedRack.value.jzlx.match(/(\d+)x(\d+)/i)
-    if (match) {
-      total = parseInt(match[1]) * parseInt(match[2])
-    }
-  }
-  for (let i = 1; i <= total; i++) {
-    mockData.push({
-      wz: i,
-      zt: i <= 2 ? '在存' : '未使用',
-      tmbh: '',
-      crrq: '',
-      ybh: '',
-      jyrq: '',
-      jyxz: ''
+  try {
+    const res = await ccgl_getLbTableList({
+      pageNum: params?.pageNum || params?.currentPage || 1,
+      pageSize: params?.pageSize || 20,
+      offset: 0,
+      keyword: sampleQuery.keyword || '',
+      fridgeId: selectedFreezer.value.id // 冰箱ID
     })
+    if (res.code === 200) {
+      return {
+        code: 200,
+        data: {
+          records: res.data?.records || [],
+          total: res.data?.total || 0
+        }
+      }
+    }
+    return { code: 200, data: { records: [], total: 0 } }
+  } catch (error) {
+    console.error('查询试管架列表失败:', error)
+    return { code: 200, data: { records: [], total: 0 } }
   }
-  return { code: 200, data: { records: mockData, total: mockData.length } }
 }
 
-// 样本位置网格数据
+// 样本使用情况列表API（返回已加载的rackDetailData数据）
+const getUsageListApi = async () => {
+  return { 
+    code: 200, 
+    data: { 
+      records: rackDetailData.value.detailList || [], 
+      total: rackDetailData.value.detailList?.length || 0 
+    } 
+  }
+}
+
+// 加载右侧详情数据（调用ccgl_rackDetail接口）
+const loadRackDetail = async (rackId) => {
+  if (!rackId) {
+    rackDetailData.value = { rackSpec: '', detailList: [] }
+    return
+  }
+  try {
+    const res = await ccgl_rackDetail({ id: rackId })
+    if (res.code === 200 && res.data) {
+      rackDetailData.value = {
+        rackSpec: res.data.rackSpec || '',
+        detailList: res.data.detailList || []
+      }
+    } else {
+      rackDetailData.value = { rackSpec: '', detailList: [] }
+    }
+  } catch (error) {
+    console.error('查询试管架详情失败:', error)
+    rackDetailData.value = { rackSpec: '', detailList: [] }
+  }
+}
+
+// 样本位置网格数据（根据rackDetailData生成）
 const samplePositions = computed(() => {
-  if (!selectedRack.value || !selectedRack.value.jzlx) {
+  if (!selectedRack.value || !rackDetailData.value.rackSpec) {
     return []
   }
-  // 解析架子类型，如 "10x10" -> 100个位置
-  const match = selectedRack.value.jzlx.match(/(\d+)x(\d+)/i)
-  if (match) {
-    const rows = parseInt(match[1])
-    const cols = parseInt(match[2])
-    const total = rows * cols
-    const positions = []
-    for (let i = 0; i < total; i++) {
-      positions.push({
-        index: i,
-        status: i < 2 ? 'occupied' : 'empty' // 模拟前2个已占用
-      })
-    }
-    return positions
+  // 根据rackSpec获取架子规格（1-5×5, 2-10×10, 3-15×15）
+  const rackSpec = parseInt(rackDetailData.value.rackSpec)
+  let rows = 5, cols = 5
+  if (rackSpec === 1) {
+    rows = cols = 5
+  } else if (rackSpec === 2) {
+    rows = cols = 10
+  } else if (rackSpec === 3) {
+    rows = cols = 15
   }
-  return []
+  const total = rows * cols
+  const positions = []
+  const detailList = rackDetailData.value.detailList || []
+  
+  // 创建位置映射，根据rackIndex判断占用状态
+  const occupiedMap = new Map()
+  detailList.forEach(item => {
+    if (item.rackIndex) {
+      occupiedMap.set(item.rackIndex, item)
+    }
+  })
+  
+  for (let i = 0; i < total; i++) {
+    const rackIndex = i + 1 // rackIndex从1开始
+    const detail = occupiedMap.get(rackIndex)
+    positions.push({
+      index: i,
+      rackIndex: rackIndex,
+      // status: 0-已使用，1-未使用
+      status: detail && detail.status === 0 ? 'occupied' : 'empty',
+      detail: detail || null
+    })
+  }
+  return positions
 })
 
-// 网格样式 - 根据架子类型动态计算列数
+// 网格样式 - 根据架子类型动态计算列数（根据rackDetailData.rackSpec）
 const gridStyle = computed(() => {
-  if (!selectedRack.value || !selectedRack.value.jzlx) {
+  if (!rackDetailData.value.rackSpec) {
     return { gridTemplateColumns: 'repeat(5, 1fr)' }
   }
-  // 解析架子类型，如 "5x5" -> 5列, "10x10" -> 10列, "15x15" -> 15列
-  const match = selectedRack.value.jzlx.match(/(\d+)x(\d+)/i)
-  if (match) {
-    const cols = parseInt(match[2])
-    return { gridTemplateColumns: `repeat(${cols}, 1fr)` }
+  const rackSpec = parseInt(rackDetailData.value.rackSpec)
+  let cols = 5
+  if (rackSpec === 1) {
+    cols = 5
+  } else if (rackSpec === 2) {
+    cols = 10
+  } else if (rackSpec === 3) {
+    cols = 15
   }
-  return { gridTemplateColumns: 'repeat(5, 1fr)' }
+  return { gridTemplateColumns: `repeat(${cols}, 1fr)` }
 })
 
 // 获取样本格子样式类
@@ -252,15 +355,18 @@ const getSampleCellClass = (item) => {
 const onFreezerRowClick = async (row) => {
   selectedFreezer.value = row
   selectedRack.value = null
+  rackDetailData.value = { rackSpec: '', detailList: [] } // 清空右侧数据
   await rackTableRef.value?.getList({}, true)
   nextTick(() => {
     const tableData = rackTableRef.value?.tableData
     if (tableData && tableData.length > 0) {
       rackTableRef.value?.elTableRef?.setCurrentRow(tableData[0])
       selectedRack.value = tableData[0]
-      // 等待右侧区域渲染完成后再加载使用情况表格
-      nextTick(() => {
-        usageTableRef.value?.getList({}, true)
+      // 加载右侧详情数据
+      loadRackDetail(tableData[0].id).then(() => {
+        nextTick(() => {
+          usageTableRef.value?.getList({}, true)
+        })
       })
     }
   })
@@ -269,9 +375,12 @@ const onFreezerRowClick = async (row) => {
 // 点击试管架行
 const onRackRowClick = (row) => {
   selectedRack.value = row
-  // 等待右侧区域渲染完成后再加载使用情况表格
-  nextTick(() => {
-    usageTableRef.value?.getList({}, true)
+  selectedSampleCell.value = null // 清空选中的样本格子
+  // 加载右侧详情数据
+  loadRackDetail(row?.id).then(() => {
+    nextTick(() => {
+      usageTableRef.value?.getList({}, true)
+    })
   })
 }
 
@@ -288,16 +397,13 @@ const onSampleCellClick = (item, index) => {
 
 // 点击使用情况表格行
 const onUsageRowClick = (row) => {
-  console.log(row,'row');
-  
   if (!row) return
-  // 根据表格行的位置(wz字段)找到对应的网格索引(样式和选中数据都更新)
-  const index = row.wz - 1
+  // 根据表格行的位置(rackIndex字段)找到对应的网格索引
+  const index = (row.rackIndex || 1) - 1
   const positions = samplePositions.value
   if (positions && positions[index]) {
     selectedSampleCell.value = { ...positions[index], index }
   }
-  console.log(selectedSampleCell.value,'selectedSampleCell');
 }
 
 // 刷新冰箱表格
@@ -305,19 +411,34 @@ const refreshFreezerTable = (reset = false) => {
   freezerTableRef.value?.getList({ keyword: query.keyword }, reset)
 }
 
-
 // 刷新试管架表格
 const refreshRackTable = (reset = false) => {
-   rackTableRef.value?.getList({keyword:sampleQuery.keyword}, reset)
+  rackTableRef.value?.getList({keyword:sampleQuery.keyword}, reset)
 }
+
+// 销毁弹框状态变量声明
+const destroyDialogVisible = ref(false)
+
 // 销毁样本（左下表格旁边的销毁按钮）
 const handleDestroySample = () => {
-  console.log('销毁样本 - 左侧下表格', selectedRack.value)
+  destroyDialogVisible.value = true
 }
 
 // 销毁样本（右侧销毁按钮）
 const handleDestroyRight = () => {
-  console.log('销毁样本 - 右侧', selectedSampleCell.value)
+  destroyDialogVisible.value = true
+}
+
+// 销毁成功回调
+const handleDestroyConfirm = (data) => {
+  console.log('销毁成功', data)
+  // 销毁成功后刷新试管架列表和右侧详情
+  refreshRackTable(true)
+  if (selectedRack.value?.id) {
+    loadRackDetail(selectedRack.value.id).then(() => {
+      usageTableRef.value?.getList({}, true)
+    })
+  }
 }
 
 // ========== 样本位置查询弹框 ==========
@@ -331,9 +452,43 @@ const sampleStoreDialogVisible = ref(false)
 const openSampleStoreDialog = () => {
   sampleStoreDialogVisible.value = true
 }
+// 处理弹框中自动选中位置（当没有选中位置时，自动选中第一个未使用的位置）
+const handleSelectPosition = (rackIndex) => {
+  const index = rackIndex - 1 // rackIndex从1开始，index从0开始
+  const positions = samplePositions.value
+  if (positions && positions[index]) {
+    selectedSampleCell.value = { ...positions[index], index }
+    // 同步选中表格对应行
+    const tableData = usageTableRef.value?.tableData
+    if (tableData && tableData[index]) {
+      usageTableRef.value?.elTableRef?.setCurrentRow(tableData[index])
+    }
+  }
+}
 const handleStoreConfirm = (data) => {
-  console.log('样本存入', data)
-  // TODO: 实现存入逻辑
+  console.log('样本存入成功', data)
+  // 存入成功后只刷新右侧数据，保持选中状态不变
+  if (selectedRack.value?.id) {
+    // 保存当前选中的位置信息
+    const currentSelectedIndex = selectedSampleCell.value?.index
+    loadRackDetail(selectedRack.value.id).then(() => {
+      usageTableRef.value?.getList({}, true)
+      // 刷新后恢复选中状态
+      if (currentSelectedIndex !== undefined && currentSelectedIndex !== null) {
+        nextTick(() => {
+          const positions = samplePositions.value
+          if (positions && positions[currentSelectedIndex]) {
+            selectedSampleCell.value = { ...positions[currentSelectedIndex], index: currentSelectedIndex }
+            // 同步选中表格对应行
+            const tableData = usageTableRef.value?.tableData
+            if (tableData && tableData[currentSelectedIndex]) {
+              usageTableRef.value?.elTableRef?.setCurrentRow(tableData[currentSelectedIndex])
+            }
+          }
+        })
+      }
+    })
+  }
 }
 
 // ========== 取出样本弹框 ==========
@@ -342,8 +497,14 @@ const openTakeOutDialog = () => {
   takeOutDialogVisible.value = true
 }
 const handleTakeOutConfirm = (data) => {
-  console.log('取出样本', data)
-  // TODO: 实现取出逻辑
+  console.log('取出样本成功', data)
+  // 取出成功后刷新试管架列表和右侧详情
+  refreshRackTable(true)
+  if (selectedRack.value?.id) {
+    loadRackDetail(selectedRack.value.id).then(() => {
+      usageTableRef.value?.getList({}, true)
+    })
+  }
 }
 
 // ========== 再存入弹框 ==========
@@ -352,8 +513,14 @@ const openReStoreDialog = () => {
   reStoreDialogVisible.value = true
 }
 const handleReStoreConfirm = (data) => {
-  console.log('再存入', data)
-  // TODO: 实现再存入逻辑
+  console.log('再存入成功', data)
+  // 再存入成功后刷新右侧详情，清空选中状态
+  if (selectedRack.value?.id) {
+    selectedSampleCell.value = null // 清空选中状态
+    loadRackDetail(selectedRack.value.id).then(() => {
+      usageTableRef.value?.getList({}, true)
+    })
+  }
 }
 
 // ========== 操作记录弹框 ==========

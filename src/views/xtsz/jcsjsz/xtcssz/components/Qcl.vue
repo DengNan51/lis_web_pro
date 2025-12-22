@@ -53,8 +53,8 @@ import {
 const typeOptions = [
   { label: "全部类型", value: "" },
   { label: "前处理", value: "前处理" },
-  { label: "常规检验", value: "常规检验" },
-  { label: "微生物检验", value: "微生物检验" },
+  // { label: "常规检验", value: "常规检验" },
+  // { label: "微生物检验", value: "微生物检验" },
   { label: "全局", value: "全局" },
   { label: "质控", value: "质控" },
 ];
@@ -143,7 +143,7 @@ const getListApi = async (params) => {
     }
   } catch (error) {
     console.error("获取参数列表失败:", error);
-    ElMessage.error("获取数据失败");
+    // ElMessage.error("获取数据失败");
     return { code: 200, data: { records: [], total: 0 } };
   }
 };
@@ -195,7 +195,7 @@ const handleSave = async () => {
     }
   } catch (error) {
     console.error("保存失败:", error);
-    ElMessage.error("保存失败");
+    // ElMessage.error("保存失败");
     refreshTable();
   }
 };
