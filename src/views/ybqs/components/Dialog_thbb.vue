@@ -189,11 +189,11 @@ const handleSearch = async () => {
       searchKeyword.value = "";
       ElMessage.success("添加成功");
     } else {
-      ElMessage.warning("未查询到该条码的样本信息");
+      // ElMessage.warning("未查询到该条码的样本信息");
     }
   } catch (error) {
     console.error("查询标本失败:", error);
-    ElMessage.error(error?.message || "查询失败");
+    // ElMessage.error(error?.message || "查询失败");
   } finally {
     loading.value = false;
   }
