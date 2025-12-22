@@ -140,7 +140,7 @@ const handleCancelPackage = async (row) => {
   } catch (error) {
     if (error !== "cancel") {
       console.error("取消打包失败:", error);
-      ElMessage.error(error?.message || "取消打包失败");
+      // ElMessage.error(error?.message || "取消打包失败");
     }
   }
 };
@@ -155,7 +155,7 @@ const handleReprintBarcode = async (row) => {
     ElMessage.success("重打包裹码成功");
   } catch (error) {
     console.error("重打包裹码失败:", error);
-    ElMessage.error(error?.message || "重打包裹码失败");
+    // ElMessage.error(error?.message || "重打包裹码失败");
   }
 };
 

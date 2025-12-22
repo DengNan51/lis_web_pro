@@ -266,7 +266,7 @@ const handelConfig = async (action) => {
     config.handler();
   } catch (error) {
     console.error(`${action}操作失败:`, error);
-    ElMessage.error(error?.message || "操作失败");
+    // ElMessage.error(error?.message || "操作失败");
   }
 };
 

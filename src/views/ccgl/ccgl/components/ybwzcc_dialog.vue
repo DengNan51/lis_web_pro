@@ -99,7 +99,7 @@ const handleSearch = async () => {
     tableRef.value?.getList({}, true)
   } catch (error) {
     console.error('查询样本位置失败:', error)
-    ElMessage.error('查询失败')
+    // ElMessage.error('查询失败')
     tableData.value = []
     tableRef.value?.getList({}, true)
   }

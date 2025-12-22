@@ -203,7 +203,7 @@ const onEdit = async (row) => {
     }
   } catch (error) {
     console.error("获取数据源详情失败:", error);
-    ElMessage.error("获取数据源详情失败");
+    // ElMessage.error("获取数据源详情失败");
   }
 };
 
@@ -225,7 +225,7 @@ const onDelete = async (row) => {
   } catch (error) {
     if (error !== "cancel") {
       console.error("删除数据源失败:", error);
-      ElMessage.error("删除失败");
+      // ElMessage.error("删除失败");
     }
   }
 };
@@ -247,7 +247,7 @@ const onSave = async () => {
     }
   } catch (error) {
     console.error("保存数据源失败:", error);
-    ElMessage.error("保存失败");
+    // ElMessage.error("保存失败");
   }
 };
 const refreshTable = () => {

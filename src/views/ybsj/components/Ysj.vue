@@ -207,7 +207,7 @@ const handleCancelConfirm = async (data) => {
     handleSearch();
   } catch (error) {
     console.error("取消送检失败:", error);
-    ElMessage.error(error?.message || "取消送检失败");
+    // ElMessage.error(error?.message || "取消送检失败");
   }
 };
 
@@ -252,7 +252,7 @@ const handelConfirm = async (action) => {
     }
   } catch (error) {
     console.error(`${action}操作失败:`, error);
-    ElMessage.error(error?.message || "操作失败");
+    // ElMessage.error(error?.message || "操作失败");
   }
 };
 

@@ -131,7 +131,7 @@ const handleConfirmSample = async () => {
     handleSearch();
   } catch (error) {
     console.error("确认采样失败:", error);
-    ElMessage.error(error?.message || "确认采样失败");
+    // ElMessage.error(error?.message || "确认采样失败");
   }
 };
 

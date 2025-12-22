@@ -300,7 +300,7 @@ const handleSave = async () => {
     }
   } catch (error) {
     console.error("保存条码规则接口出错:", error);
-    ElMessage.error("保存失败");
+    // ElMessage.error("保存失败");
   } finally {
   }
 };

@@ -154,7 +154,7 @@ const handleConfirm = async () => {
     emits("refresh");
   } catch (error) {
     console.error("分发失败:", error);
-    ElMessage.error(error?.message || "分发失败");
+    // ElMessage.error(error?.message || "分发失败");
   } finally {
     loading.value = false;
   }

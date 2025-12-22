@@ -217,7 +217,7 @@ const handleSjwcConfirm = async (ids) => {
     handleSearch();
   } catch (error) {
     console.error("送检完成失败:", error);
-    ElMessage.error(error?.message || "送检完成失败");
+    // ElMessage.error(error?.message || "送检完成失败");
   }
 };
 
@@ -284,7 +284,7 @@ const handleConfig = async (action) => {
     }
   } catch (error) {
     console.error(`${action}操作失败:`, error);
-    ElMessage.error(error?.message || "操作失败");
+    // ElMessage.error(error?.message || "操作失败");
   }
 };
 

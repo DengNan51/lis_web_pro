@@ -143,7 +143,7 @@ const handleConfirmReceive = async () => {
     handleSearch();
   } catch (error) {
     console.error("操作失败:", error);
-    ElMessage.error(error?.message || "操作失败");
+    // ElMessage.error(error?.message || "操作失败");
   }
 };
 

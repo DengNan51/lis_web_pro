@@ -185,7 +185,7 @@ const handleConfirm = async () => {
   } catch (error) {
     if (error?.message) {
       console.error("作废失败:", error);
-      ElMessage.error(error?.message || "作废失败");
+      // ElMessage.error(error?.message || "作废失败");
     }
   }
 };

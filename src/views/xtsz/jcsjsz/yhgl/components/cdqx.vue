@@ -75,7 +75,7 @@ const fetchMenuTreeData = async () => {
     });
   } catch (error) {
     console.error("获取菜单树失败:", error);
-    ElMessage.error("菜单数据加载失败");
+    // ElMessage.error("菜单数据加载失败");
     emptyText.value = "菜单加载失败，请重试";
   }
 };
@@ -219,7 +219,7 @@ const handleSaveMenu = async () => {
     })  
   } catch (error) {
     console.error("保存失败:", error);
-    ElMessage.error("保存失败，请重试");
+    // ElMessage.error("保存失败，请重试");
   } finally {
     saveLoading.value = false;
   }

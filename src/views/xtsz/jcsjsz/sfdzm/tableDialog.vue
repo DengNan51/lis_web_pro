@@ -147,7 +147,7 @@ const applyCopy = async () => {
     }
   } catch (error) {
     console.error('复制对照失败:', error);
-    ElMessage.error("复制失败");
+    // ElMessage.error("复制失败");
   }
 };
 

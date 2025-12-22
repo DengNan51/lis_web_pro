@@ -219,7 +219,7 @@ const handleYbqsConfirm = async (data) => {
     handleSearch();
   } catch (error) {
     console.error("签收失败:", error);
-    ElMessage.error(error?.message || "签收失败");
+    // ElMessage.error(error?.message || "签收失败");
   }
 };
 
@@ -314,7 +314,7 @@ const handelConfig = async (action) => {
     handleSearch();
   } catch (error) {
     console.error(`${action}操作失败:`, error);
-    ElMessage.error(error?.message || "操作失败");
+    // ElMessage.error(error?.message || "操作失败");
   }
 };
 

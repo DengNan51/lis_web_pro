@@ -99,7 +99,7 @@ const handleAddSample = async () => {
     }
   } catch (error) {
     console.error("查询条码失败:", error);
-    ElMessage.error(error?.message || "查询条码失败");
+    // ElMessage.error(error?.message || "查询条码失败");
     // 查询失败时也清空输入框，方便重新输入
     query.barcode = "";
   }
@@ -151,7 +151,7 @@ const handleConfirmPack = async () => {
       return;
     }
     console.error("打包失败:", error);
-    ElMessage.error(error?.message || "打包失败");
+    // ElMessage.error(error?.message || "打包失败");
   } finally {
     loading.value = false;
   }

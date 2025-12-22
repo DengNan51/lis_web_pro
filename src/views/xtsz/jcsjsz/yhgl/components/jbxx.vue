@@ -366,7 +366,7 @@ const onAvatarChange = async (file) => {
     // 将文件名称保存到formData中，提交时使用
     formData.photoFile = fileName;
   } catch (error) {
-    ElMessage.error("个人照片上传失败");
+    // ElMessage.error("个人照片上传失败");
     formData.photoFileUrl = "";
     formData.photoFile = "";
   }

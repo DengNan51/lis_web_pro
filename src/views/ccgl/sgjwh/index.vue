@@ -222,7 +222,7 @@ const onRowClick = async (row) => {
       }
     } catch (error) {
       console.error("查询试管架详情失败:", error);
-      ElMessage.error("获取详情失败");
+      // ElMessage.error("获取详情失败");
     }
   }
 };

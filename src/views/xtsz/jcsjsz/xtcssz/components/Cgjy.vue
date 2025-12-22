@@ -268,7 +268,7 @@ const confirmAddGroup = async () => {
     }
   } catch (error) {
     console.error("新增小组失败:", error);
-    ElMessage.error("添加失败");
+    // ElMessage.error("添加失败");
   }
 };
 
@@ -303,7 +303,7 @@ const handleDeleteGroup = () => {
         }
       } catch (error) {
         console.error("删除检验组失败:", error);
-        ElMessage.error("删除失败");
+        // ElMessage.error("删除失败");
       }
     })
     .catch(() => {});
@@ -374,7 +374,7 @@ const handleSaveSettings = async () => {
     }
   } catch (error) {
     console.error("保存设置失败:", error);
-    ElMessage.error("保存失败");
+    // ElMessage.error("保存失败");
   } finally {
   }
 };
