@@ -100,10 +100,10 @@ const formRef = ref();
 const emptyForm = {
   id: "",
   tname: "",
-  code: "",
-  nameShort: "",
+  code: "", //编码
+  nameShort: "", //简称
   enName: "",
-  quickCode: "",
+  shortCode: "", //快捷码
   userCode: "",
   drugSensitiveGroup: undefined,
   bacterialAttr: "",
@@ -128,10 +128,10 @@ const form = reactive({ ...emptyForm });
 // 表单配置
 const formConfig = computed(() => [
   { type: "input", label: "微生物名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "微生物编码", span: 12, prop: "code" },
-  { type: "input", label: "简称", span: 12, prop: "nameShort" },
+  { type: "input", label: "微生物编码", span: 12, prop: "code",attrs: { disabled:form.id?true : false } },
+  { type: "input", label: "简称", span: 12, prop: "nameShort",attrs: { placeholder: "自动生成", disabled:true } },
   { type: "input", label: "英文名称", span: 12, prop: "enName" },
-  { type: "input", label: "快捷码", span: 12, prop: "quickCode" },
+  { type: "input", label: "快捷码", span: 12, prop: "shortCode" },
   { type: "input", label: "用户编码", span: 12, prop: "userCode" },
   { type: "select", label: "药敏组", span: 12, prop: "drugSensitiveGroup", options: drugGroupOptions.value, attrs: { placeholder: "请选择", valueKey: "id", labelKey: "tname" } },
   { type: "select", label: "菌属", span: 12, prop: "bacterialAttr", options: dicts.value.bacterial_attr, attrs: { placeholder: "请选择", valueKey: "value", labelKey: "name" } },
@@ -152,8 +152,8 @@ const columns = [
   { prop: "tname", label: "微生物名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "nameShort", label: "简称", minWidth: 90, showOverflowTooltip: true },
   { prop: "enName", label: "英文名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "quickCode", label: "快捷码", width: 100 },
-  { prop: "quickCode", label: "微生物编码", width: 100 },
+  { prop: "shortCode", label: "快捷码", width: 100 },
+  { prop: "code", label: "微生物编码", width: 100 },
   { prop: "userCode", label: "用户编码", minWidth: 110 },
   { prop: "status", label: "是否启用", width: 100 },
   { prop: "tsort", label: "显示顺序", width: 100 },
