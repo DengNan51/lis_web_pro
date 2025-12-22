@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-26 10:58:39
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-19 14:48:59
+ * @LastEditTime: 2025-12-22 13:22:23
  * @FilePath: \lis_web\src\api\server\xtsz\jyjcsjsz\jyjcsjsz.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -319,7 +319,12 @@ export const xmsz_zhxm_getTableList = (data) => {
     data: data
   });
 };
-
+//修改拆分项目
+export const xmsz_zhxm_updateMergeReport = (data) => {
+  return http.request("post", "/pubItemRelComb/update/mergeReport", {
+    data: data
+  });
+};
 // 项目设置-小组仪器分配-分配小组
 // 新增
 export const xmsz_fpxz_save = (data) => {
