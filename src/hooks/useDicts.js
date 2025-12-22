@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-01 10:56:14
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-20 11:14:08
+ * @LastEditTime: 2025-12-22 10:56:35
  * @FilePath: \lis_web\src\hooks\useDicts.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -11,7 +11,7 @@ import {
   getFixedDictData,
   getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
 } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
-import { ref, onMounted, getCurrentInstance } from "vue";
+import { ref, onBeforeMount, getCurrentInstance } from "vue";
 
 export const useDicts = (dictTypes, isApi = true) => {
   const dicts = ref({});
@@ -29,7 +29,7 @@ export const useDicts = (dictTypes, isApi = true) => {
   // 获取当前组件实例
   const instance = getCurrentInstance();
   if (instance) {
-    onMounted(async () => {
+    onBeforeMount(async () => {
       // 默认初始化获取字典
       if (isApi) {
         await getDictList();
@@ -59,7 +59,7 @@ export const useFixedDicts = (dictTypes, isApi = true) => {
   // 获取当前组件实例
   const instance = getCurrentInstance();
   if (instance) {
-    onMounted(async () => {
+    onBeforeMount(async () => {
       // 默认初始化获取字典
       if (isApi) {
         await getFixedDictList();
@@ -92,7 +92,7 @@ export const useBusinessPermission = (codes = [], isApi = true) => {
   // 获取当前组件实例
   const instance = getCurrentInstance();
   if (instance) {
-    onMounted(async () => {
+    onBeforeMount(async () => {
       if (isApi) {
         await getBusinessPermissionList();
       }
