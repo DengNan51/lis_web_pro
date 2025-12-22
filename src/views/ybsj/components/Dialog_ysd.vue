@@ -443,7 +443,7 @@ const handleSaveAndPrint = async () => {
   } catch (error) {
     if (error !== false) {
       console.error("保存失败:", error);
-      ElMessage.error(error?.message || "请完善表单信息");
+      // ElMessage.error(error?.message || "请完善表单信息");
     }
   }
 };
@@ -477,7 +477,7 @@ const handleConfirm = async () => {
   } catch (error) {
     if (error !== false) {
       console.error("保存失败:", error);
-      ElMessage.error(error?.message || "请完善表单信息");
+      // ElMessage.error(error?.message || "请完善表单信息");
     }
   }
 };

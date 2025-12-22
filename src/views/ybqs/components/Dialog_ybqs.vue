@@ -162,7 +162,7 @@ const handleConfirmReceive = async () => {
     emits("refresh");
   } catch (error) {
     console.error("签收失败:", error);
-    ElMessage.error(error?.message || "签收失败");
+    // ElMessage.error(error?.message || "签收失败");
   } finally {
     loading.value = false;
   }

@@ -111,7 +111,7 @@ const handleStoreConfirm = async () => {
     }
   } catch (error) {
     console.error('样本存入失败:', error)
-    ElMessage.error('存入失败')
+    // ElMessage.error('存入失败')
   }
 }
 

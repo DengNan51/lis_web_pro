@@ -242,7 +242,7 @@ const handleConfirmReject = async () => {
     // 表单验证失败会被 catch 捕获，但不需要提示（Element Plus 会自动提示）
     if (error?.message) {
       console.error("拒收失败:", error);
-      ElMessage.error(error.message || "拒收失败");
+      // ElMessage.error(error.message || "拒收失败");
     }
   } finally {
     loading.value = false;

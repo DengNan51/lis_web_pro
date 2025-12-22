@@ -152,7 +152,7 @@ const handleImport = async () => {
     handleClose();
   } catch (error) {
     console.error("导入处理出错：", error);
-    ElMessage.error("导入处理失败，请重试");
+    // ElMessage.error("导入处理失败，请重试");
   } finally {
     isImporting.value = false;
   }

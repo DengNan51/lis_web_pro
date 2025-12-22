@@ -179,7 +179,7 @@ const handleReSign = async () => {
     emits("refresh");
   } catch (error) {
     console.error("重新签收失败:", error);
-    ElMessage.error(error?.message || "重新签收失败");
+    // ElMessage.error(error?.message || "重新签收失败");
   } finally {
     loading.value = false;
   }

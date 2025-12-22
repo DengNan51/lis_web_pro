@@ -143,7 +143,7 @@ const getListApi = async (params) => {
     }
   } catch (error) {
     console.error("获取参数列表失败:", error);
-    ElMessage.error("获取数据失败");
+    // ElMessage.error("获取数据失败");
     return { code: 200, data: { records: [], total: 0 } };
   }
 };
@@ -195,7 +195,7 @@ const handleSave = async () => {
     }
   } catch (error) {
     console.error("保存失败:", error);
-    ElMessage.error("保存失败");
+    // ElMessage.error("保存失败");
     refreshTable();
   }
 };

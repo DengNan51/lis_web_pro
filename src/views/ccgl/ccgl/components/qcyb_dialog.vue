@@ -59,7 +59,7 @@ const handleConfirm = async () => {
     }
   } catch (error) {
     console.error('取出样本失败:', error)
-    ElMessage.error('取出失败')
+    // ElMessage.error('取出失败')
   }
 }
 

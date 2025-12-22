@@ -115,7 +115,7 @@ const loadList = async () => {
     }
   } catch (error) {
     console.error('获取表格数据失败:', error);
-    ElMessage.error('获取数据失败');
+    // ElMessage.error('获取数据失败');
     tableData.value = [];
   } finally {
     loading.value = false;
@@ -149,7 +149,7 @@ const saveAll = async () => {
     }
   } catch (error) {
     console.error('保存失败:', error);
-    ElMessage.error('保存失败');
+    // ElMessage.error('保存失败');
   }
 };
 
