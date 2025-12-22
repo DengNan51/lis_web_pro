@@ -153,7 +153,7 @@ const onRowClick = async (row) => {
       }
     } catch (error) {
       console.error("查询冰箱详情失败:", error);
-      ElMessage.error("获取详情失败");
+      // ElMessage.error("获取详情失败");
     }
   }
 };

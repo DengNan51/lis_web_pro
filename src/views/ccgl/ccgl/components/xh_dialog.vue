@@ -62,7 +62,7 @@ const handleConfirm = async () => {
     }
   } catch (error) {
     console.error('样本销毁失败:', error)
-    ElMessage.error('销毁失败')
+    // ElMessage.error('销毁失败')
   }
 }
 
