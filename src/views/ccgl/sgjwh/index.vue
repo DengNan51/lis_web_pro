@@ -154,7 +154,7 @@ const columns = [
   { prop: "rackSpec", label: "架子类型", minWidth: 100 },
   { prop: "storageTime", label: "存储时间", width: 100 },
   { prop: "autoDisposalTime", label: "自动销毁时间", width: 120 },
-  { prop: "pubFridgeId", label: "所属冰箱", width: 120 },
+  { prop: "pubFridgeName", label: "所属冰箱", width: 120 },
   { prop: "status", label: "是否启用", width: 100 }
 ];
 

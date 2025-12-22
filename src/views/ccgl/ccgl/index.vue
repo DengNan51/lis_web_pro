@@ -25,7 +25,7 @@
         <div class="flex items-center gap-2 mb-3">
           <div class="flex items-center">
           <span class="font-semibold text-[14px] mr-3">生化冰箱试管架列表</span>
-          <el-input class="w-[200px]" v-model="sampleQuery.keyword" placeholder="试管架名称/简称/简码" clearable @keyup.enter="refreshFreezerTable(true)" />
+          <el-input class="w-[200px]" v-model="sampleQuery.keyword" placeholder="试管架名称/简称/简码" clearable @keyup.enter="refreshRackTable(true)" />
           </div>
           <div class="ml-auto flex gap-2">
             <el-button type="primary" @click="openSampleStoreDialog">样本存入</el-button>
