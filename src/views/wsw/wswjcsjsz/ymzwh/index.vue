@@ -81,7 +81,7 @@ const isTabDisabled = (tabName) => {
 const columns = [
   { prop: "tname", label: "药敏组名称", minWidth: 160, showOverflowTooltip: true },
   { prop: "nameShort", label: "简称", width: 100 },
-  { prop: "quickCode", label: "快捷码", width: 100 },
+  { prop: "shortCode", label: "快捷码", width: 100 },
   { prop: "code", label: "编码", width: 120 },
   { prop: "status", label: "是否启用", width: 100 },
   { prop: "tsort", label: "显示顺序", width: 100 }
@@ -120,7 +120,7 @@ const onRowClick = (row) => {
 const handleAdd = () => {
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
-  selectedRow.value = { id: null, tname: "", nameShort: "", quickCode: "", code: "", tsort: null, remark: "", status: 1 };
+  selectedRow.value = { id: null, tname: "", nameShort: "", shortCode: "", code: "", tsort: null, remark: "", status: 1 };
   isAdding.value = true;
   activeTab.value = "Jbxx";
 };
