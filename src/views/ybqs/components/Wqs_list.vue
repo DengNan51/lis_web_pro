@@ -40,7 +40,7 @@
           <div class="w-[14px] h-[14px]" :style="{ backgroundColor: item.color }"></div>
           <span class="text-sm">{{ item.sampleTubeName }} {{ item.count }}</span>
         </div>
-        <el-tag type="danger" size="small" class="cursor-pointer" @click="handleShowException">签收失败({{ statistics.fail }})</el-tag>
+        <!-- <el-tag type="danger" size="small" class="cursor-pointer" @click="handleShowException">签收失败({{ statistics.fail }})</el-tag> -->
       </div>
     </div>
 
@@ -124,7 +124,7 @@ const tagCount = ref([]);
 
 const columns = [
   { prop: "barCode", label: "条码号", width: 140 },
-  { prop: "visitNo", label: "就诊号(登记号)", width: 140 },
+  { prop: "visitNo", label: "登记号", width: 140 },
   { prop: "bedNo", label: "床号", width: 80 },
   { prop: "urgentFlag", label: "急", width: 60 },
   { prop: "patientName", label: "姓名", width: 100 },
