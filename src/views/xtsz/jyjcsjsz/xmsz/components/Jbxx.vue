@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-18 15:10:58
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-15 13:54:50
+ * @LastEditTime: 2025-12-22 11:39:36
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Jbxx.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -108,9 +108,10 @@ const emptyForm = {
   typeFlag: 1,
   chargeFlag: 0,
   reportFlag: 1,
-  orderFlag: 0,
-  emptyFlag: 0,
-  sampleUniqueFlag: 1,
+  splitFlag: 0,//是否拆分
+  orderFlag: 0,//是否医嘱项目
+  emptyFlag: 0,//是否允许空结果
+  sampleUniqueFlag: 1,//是否唯一采样组
   calFlag: 0,
   realCalFlag: 0,
   romanMathType: "",
@@ -166,6 +167,16 @@ const formConfig = computed(() => [
   },
   {
     type: "radio",
+    label: "是否拆分",
+    span: 8,
+    prop: "splitFlag",
+    options: [
+      { label: "是", value: 1 },
+      { label: "否", value: 0 }
+    ]
+  },
+  {
+    type: "radio",
     label: "是否医嘱项目",
     span: 8,
     prop: "orderFlag",
@@ -194,6 +205,7 @@ const formConfig = computed(() => [
       { label: "否", value: 0 }
     ]
   },
+
   { type: "slot", label: "是否计算项目", span: 24, prop: "calFlag" },
   { type: "switch", label: "是否启用", span: 4, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } }
 ]);
