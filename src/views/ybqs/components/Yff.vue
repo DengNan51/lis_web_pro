@@ -35,7 +35,7 @@
         </div>
 
         <span class="text-sm text-gray-600">检验组</span>
-        <searchSelectVal v-model="query.testGroup" placeholder="请选择" clearable class="!w-[240px]" :httpFn="cyzwh_getTableList" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
+        <searchSelectVal v-model="query.groupId" placeholder="请选择" clearable class="!w-[240px]" :httpFn="cyzwh_getTableList" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
 
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset">重置</el-button>
@@ -113,7 +113,7 @@ const query = reactive({
   deliveryDate: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
   groupType: "",
   dept: "",
-  testGroup: "",
+  groupId: "",
   hospital: ""
 });
 
@@ -164,7 +164,8 @@ const getTagCountData = async () => {
       endTime: query.deliveryDate?.[1],
       sendDept: query.dept,
       visitType: query.groupType,
-      keyword: query.keyword
+      keyword: query.keyword,
+      groupId: query.groupId
     });
     if (res && res.data) {
       tagCount.value = res.data;
@@ -187,6 +188,7 @@ const getListApi = async (params) => {
     endTime: query.deliveryDate?.[1],
     visitType: query.groupType,
     sendDept: query.dept,
+    groupId: query.groupId,
     status: 7 // 7:已分发
   });
   return res;
@@ -213,7 +215,7 @@ const handleReset = () => {
     deliveryDate: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
     groupType: "",
     dept: "",
-    testGroup: "",
+    groupId: "",
     hospital: ""
   });
   handleSearch();
