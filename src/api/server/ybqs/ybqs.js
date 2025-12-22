@@ -72,5 +72,10 @@ export const ybqs_rollback = (data) => {
     data: data
   });
 };
-
+//样本签收-退回标本详情查询
+export const ybqs_getSampleInfoByBarcode_thbb = (data) => {
+  return http.request("post", "/sampleSign/sampleSignDetail", {
+    data: data
+  });
+};
 

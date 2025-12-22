@@ -47,7 +47,7 @@ import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { cyzwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
-import { ybqs_manualDistribution_ff } from "@/api/server/ybqs/ybcj.js";
+import { ybqs_manualDistribution_ff } from "@/api/server/ybqs/ybqs.js";
 const emits = defineEmits(["refresh"]);
 
 const visible = ref(false);

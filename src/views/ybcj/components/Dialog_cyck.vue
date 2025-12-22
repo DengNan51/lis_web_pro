@@ -4,7 +4,7 @@
  * @Description: 采样窗口弹窗组件
 -->
 <template>
-  <el-dialog v-model="visible" title="采样窗口" width="90%" :close-on-click-modal="false" destroy-on-close @close="handleClose">
+  <el-dialog v-model="visible" title="采样窗口" width="1200px" :close-on-click-modal="false" destroy-on-close @close="handleClose">
     <!-- 顶部筛选区域 -->
     <div class="flex items-center justify-center gap-3 mb-4 pt-2">
       <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px] !h-[45px]" size="large" @change="handleSearch" />
@@ -95,12 +95,12 @@ const handleOperation = async (operationName, apiFunction, options = {}) => {
   const { requireSingle = true, successMessage = "操作成功" } = options;
 
   if (!selectedRows.value?.length) {
-    ElMessage.warning("请选择要操作的记录");
+    ElMessage.warning("请选择要操作的数据");
     return;
   }
 
   if (requireSingle && selectedRows.value?.length === 0) {
-    ElMessage.warning("请选择要操作的记录");
+    ElMessage.warning("请选择要操作的数据");
     return;
   }
 

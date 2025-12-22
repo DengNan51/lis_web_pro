@@ -133,12 +133,12 @@ const handleOperation = async (operationName, apiFunction, options = {}) => {
   const { requireSingle = true, successMessage = "操作成功" } = options;
 
   if (!selectedRows.value?.length) {
-    ElMessage.warning("请选择要操作的记录");
+    ElMessage.warning("请选择要操作的数据");
     return;
   }
 
   if (requireSingle && selectedRows.value?.length === 0) {
-    ElMessage.warning("请选择要操作的记录");
+    ElMessage.warning("请选择要操作的数据");
     return;
   }
 

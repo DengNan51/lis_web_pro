@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-16 13:52:50
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-20 13:54:27
+ * @LastEditTime: 2025-12-20 14:14:38
  * @FilePath: \lis_web\src\views\ybqs\components\Dialog_ybqs.vue
  * @Description: 样本签收弹窗
 -->
@@ -52,7 +52,7 @@ import { ref, reactive } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { ybqs_getTableListByStatus, ybqs_batchSignSample_plqs, ybqs_statisticsCount } from "@/api/server/ybqs/ybcj.js";
+import { ybqs_getSampleInfoByBarcode, ybqs_batchSignSample_plqs, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
 import dayjs from "dayjs";
 
 const emits = defineEmits(["confirm", "refresh"]);
@@ -104,7 +104,7 @@ const getListApi = async (params) => {
   const pageNum = params?.currentPage || 1;
   const pageSize = params?.pageSize || 20;
 
-  const res = await ybqs_getTableListByStatus({
+  const res = await ybqs_getSampleInfoByBarcode({
     pageNum,
     pageSize,
     barCode: searchKeyword.value,

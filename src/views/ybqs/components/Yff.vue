@@ -76,7 +76,7 @@
     <Dialog_cdtm ref="dialogCdtmRef" :title="printDialogTitle" :columns="printDialogColumns" @refresh="handleSearch" />
 
     <!-- 退回标本弹窗 -->
-    <Dialog_thbb ref="dialogThbbRef" @refresh="handleSearch" />
+    <Dialog_thbb ref="dialogThbbRef" :status="7" @refresh="handleSearch" />
 
     <!-- 签收失败弹窗 -->
     <Dialog_qssb ref="dialogQssbRef" @refresh="handleSearch" />
@@ -91,7 +91,7 @@ import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import Dialog_cdtm from "@/views/ybcj/components/Dialog_print_hd.vue";
 import Dialog_thbb from "./Dialog_thbb.vue";
 import Dialog_qssb from "./Dialog_qssb.vue";
-import { ybqs_getTableListByStatus, ybqs_statisticsCount } from "@/api/server/ybqs/ybcj.js";
+import { ybqs_getTableListByStatus, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
 import { cyzwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
@@ -254,7 +254,7 @@ const handelConfig = async (action) => {
   }
 
   if (config.needSelection && !selectedRows.value?.length) {
-    ElMessage.warning("请选择要操作的记录");
+    ElMessage.warning("请选择要操作的数据");
     return;
   }
 

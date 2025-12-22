@@ -70,7 +70,7 @@
     <Dialog_cdtm ref="dialogCdtmRef" :title="printDialogTitle" :columns="printDialogColumns" @refresh="handleSearch" />
 
     <!-- 退回标本弹窗 -->
-    <Dialog_thbb ref="dialogThbbRef" @refresh="handleSearch" />
+    <Dialog_thbb ref="dialogThbbRef" :status="4" @refresh="handleSearch" />
 
     <!-- 签收失败弹窗 -->
     <Dialog_qssb ref="dialogQssbRef" @refresh="handleSearch" />
@@ -92,7 +92,7 @@ import {
   ybqs_getTableListByStatus,
   ybqs_batchSignSample_plqs,
   ybqs_statisticsCount
-} from "@/api/server/ybqs/ybcj.js";
+} from "@/api/server/ybqs/ybqs.js";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
@@ -300,7 +300,7 @@ const handelConfig = async (action) => {
   }
 
   if (config.needSelection && !selectedRows.value?.length) {
-    ElMessage.warning("请选择要操作的记录");
+    ElMessage.warning("请选择要操作的数据");
     return;
   }
 
