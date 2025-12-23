@@ -11,7 +11,7 @@
             <!-- <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button> -->
           </div>
           <div class="ml-auto flex gap-2 items-center">
-            <el-input class="w-[260px]" v-model="query.keyword" placeholder="采样管名称/简称/简码" clearable @change="refreshTable(true)" />
+            <el-input class="w-[260px]" v-model="query.keyword" placeholder="采样管名称/简码" clearable @change="refreshTable(true)" />
           </div>
         </div>
         <div class="flex-1 min-h-0">
