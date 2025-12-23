@@ -5,7 +5,7 @@
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="mr-auto flex gap-2 items-center flex-wrap">
-            <el-input class="w-[180px]" v-model="query.keyword" placeholder="项目名称/代码/英文名" clearable @change="refreshTable(true)" />
+            <el-input class="w-[180px]" v-model="query.keyword" placeholder="项目名称/编码/英文名" clearable @change="refreshTable(true)" />
             <!-- 筛选：专业、全部(占位) -->
             <span class="whitespace-nowrap text-[rgba(0,0,0,.6)] text-[14px]">专业</span>
             <searchSelectVal v-model="query.specialtyId" placeholder="请选择" clearable class="!w-[180px]" :httpFn="zylxwh_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 180px" />
