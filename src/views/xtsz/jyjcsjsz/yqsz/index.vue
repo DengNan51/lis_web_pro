@@ -4,7 +4,7 @@
       <div class="titile flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="mr-auto flex items-center gap-2 whitespace-nowrap">
-            <el-input v-model="searchData.keyword" class="w-[240px]" placeholder="仪器名称/代码/英文名称" clearable @change="reloadLeft" />
+            <el-input v-model="searchData.keyword" class="w-[240px]" placeholder="仪器名称/编码/简码" clearable @change="reloadLeft" />
             <span class="text-[rgba(0,0,0,.6)] text-[14px]">专业</span>
             <searchSelectVal v-model="searchData.spcialtyId" placeholder="请选择" clearable :httpFn="zylxwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
             <!-- <span class="text-[rgba(0,0,0,.6)] text-[14px]">项目</span>

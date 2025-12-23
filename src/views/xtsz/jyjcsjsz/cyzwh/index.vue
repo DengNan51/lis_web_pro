@@ -11,7 +11,7 @@
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
-            <el-input class="w-[260px]" v-model="query.keyword" placeholder="采样组名称/简称/简码" clearable @change="refreshTable(true)" />
+            <el-input class="w-[260px]" v-model="query.keyword" placeholder="采样组名称/简码" clearable @change="refreshTable(true)" />
           </div>
         </div>
         <div class="flex-1 min-h-0">
