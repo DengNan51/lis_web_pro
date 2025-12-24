@@ -2,7 +2,7 @@
  * @Author: zkp 13548170205@163.com
  * @Date: 2024-06-19 16:25:35
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-17 13:58:32
+ * @LastEditTime: 2025-12-24 17:18:53
  * @FilePath: \medicalsystem\src\views\systemSettings\components\tree.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -23,23 +23,20 @@
       :filter-node-method="filterNode"
       style="padding:4px 12px"
     >
-      <!-- 自定义节点内容预防内容显示不完全 -->
-      <!--      <template #default="{ node, data }">-->
-      <!--        <el-tooltip-->
-      <!--            class="item"-->
-      <!--            effect="dark"-->
-      <!--            :content="data.label"-->
-      <!--            placement="top-start"-->
-      <!--            >-->
-      <!--          <span class="node-label">{{ data.label }}</span>-->
-      <!--        </el-tooltip>-->
-      <!--      </template>-->
+      <!-- 自定义节点内容，支持图标显示 -->
+      <template #default="{ node, data }">
+        <span class="custom-tree-node ml-[12px]" v-if="data.slot">
+          <component v-if="data.icon" :is="data.icon" class="node-icon" />
+          <span class="node-label">{{ node.label }}</span>
+        </span>
+      </template>
       </el-tree>
     </el-scrollbar>
   </div>
 </template>
 <script setup>
 import { onMounted, ref, nextTick, watch } from "vue";
+import * as ElementPlusIconsVue from '@element-plus/icons-vue';
 
 const props = defineProps({
   treeData: {
@@ -57,13 +54,17 @@ const props = defineProps({
   filter: {
     default: false,
     type: Boolean
+  },
+  props: {
+    type: Object,
+    default: () => ({
+      children: "children",
+      label: "label"
+    })
   }
 });
 const emits = defineEmits(["onClickNode", "selectionChange", "onCheckChange"]);
-const defaultProps = {
-  children: "children",
-  label: "label"
-};
+const defaultProps = props.props;
 const treeRef = ref(null);
 const filterText = ref(null);
 watch(filterText, (val) => {
@@ -72,7 +73,8 @@ watch(filterText, (val) => {
 });
 const filterNode = (value, data) => {
   if (!value) return true;
-  return data.label.includes(value);
+  const labelKey = defaultProps.label || 'label';
+  return data[labelKey]?.includes(value);
 };
 
 //设置选中节点
@@ -144,7 +146,7 @@ onMounted(() => {
     background: none;
   }
 
-  padding: 8px 6px;
+  // padding: 8px 6px;
 
   :deep(.el-tree-node__content) {
     display: flex;
@@ -167,6 +169,7 @@ onMounted(() => {
     background-color: #3562ec !important;
     color: #fff !important;
     border-color: #3562ec !important;
+    font-weight: 800 !important;
   }
 
   :deep(.el-tree-node__label) {
@@ -186,23 +189,38 @@ onMounted(() => {
     transform: rotate(90deg);
   }
 
-  :deep(.el-tree-node__children) {
-  }
-  :deep(.el-tree > .el-tree-node > .el-tree-node__content) {
-    // background-color: #fff !important;
-    // border-color: #e5e6eb !important;
-  }
   :deep(.el-tree > .el-tree-node > .el-tree-node__content > .el-tree-node__label) {
     padding-left: 12px;
     font-weight: 600;
   }
-
-  /* 展开态整行轻高亮 */
-  :deep(.is-expanded > .el-tree-node__content) {
-  }
 }
+
 /* 展开态整行轻高亮 */
 :deep(.el-tree-node__children .is-expanded .el-tree-node__content) {
   color: gray;
+}
+
+/* 自定义节点内容样式 */
+.custom-tree-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1;
+}
+
+.node-icon {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* 当前选中节点的图标颜色 */
+:deep(.el-tree--highlight-current .is-current > .el-tree-node__content) .node-icon {
+  color: #fff;
+}
+
+.node-label {
+  flex: 1;
+  font-size: 14px;
 }
 </style>

@@ -47,6 +47,15 @@ const router = createRouter({
       component: () => import('../views/login.vue')
     },
     // ...gettreeList(routes.flat(Infinity))
+    {
+      path: "/zk/echarts",
+      name: "zk_echarts",
+      sort: 10,
+      meta: {
+          title: "质控图表",
+      },
+      component: () => import("@/views/zk/echarts/index.vue"),
+  },
   ]
 })
 router.beforeEach((to, form) => {
