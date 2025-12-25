@@ -30,12 +30,12 @@
         <div class="flex justify-between items-end">
           <div class="flex flex-col">
             <!-- 标题 -->
-            <div class="text-[14px] text-[#646464] mb-2">{{ item.name }}</div>
+            <div class="text-[16px] mb-2 font-bold">{{ item.name }}</div>
             <!-- 数量 -->
             <div class="text-[32px] font-bold mb-2" :style="{ color: item.countColor }">{{ item.count }}</div>
             <!-- 环比 -->
             <div class="flex items-center text-[12px]">
-              <span class="text-[#999] mr-1">环比</span>
+              <span class="text-[#000000E5] mr-1">环比</span>
               <div class="flex items-center py-1 px-3 rounded" :class="item.huanbi >= 0 ? 'bg-[#FFF0ED]' : 'bg-[#E3F9E9]'">
                  <img :src="item.huanbi >= 0 ? topJtIcon : bottomJtIcon" class="w-3 h-3" alt="" />
               <span :class="item.huanbi >= 0 ? 'text-[#F5222D]' : 'text-[#52C41A]'">{{ Math.abs(item.huanbi) }}%</span>
