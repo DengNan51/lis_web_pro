@@ -1,3 +1,11 @@
+<!--
+ * @Author: yxw 1145917248@qq.com
+ * @Date: 2025-12-22 16:12:31
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2025-12-25 10:14:09
+ * @FilePath: \lis_web\src\components\showTable\index.vue
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+-->
 <!-- 
 import ShowTable from "@/components/showTable/index.vue";
 
@@ -48,17 +56,65 @@ const columns = [
       </el-table-column>
       <!-- 其它 -->
       <template v-for="(item, index) in tableColumns" :key="index">
+        <!-- 支持多级表头 -->
+        <el-table-column v-if="item && item.children && item.children.length > 0 && !item.hidden" :label="item.label" :width="item.width" :min-width="item.minWidth" :fixed="item.fixed" :show-overflow-tooltip="item.showOverflowTooltip" :align="item.align || COLUMNDEFAULT.align">
+          <!-- 父级表头支持自定义 -->
+          <template v-if="item.prop" #header>
+            <slot :name="`${item.prop}-header`">
+              {{ item.label }}
+            </slot>
+          </template>
+
+          <!-- 渲染子列 -->
+          <template v-for="(childCol, childIndex) in item.children" :key="childIndex">
+            <el-table-column
+              v-if="childCol && !childCol.hidden"
+              :type="childCol.type"
+              :prop="childCol.prop"
+              :label="childCol.label"
+              :width="childCol.width"
+              :min-width="childCol.minWidth"
+              :fixed="childCol.fixed"
+              :show-overflow-tooltip="childCol.showOverflowTooltip !== undefined ? childCol.showOverflowTooltip : COLUMNDEFAULT.showOverflowTooltip"
+              :align="childCol.align || COLUMNDEFAULT.align"
+            >
+              <!-- 子列表头支持自定义 -->
+              <template v-if="childCol.prop" #header>
+                <slot :name="`${childCol.prop}-header`">
+                  {{ childCol.label }}
+                </slot>
+              </template>
+
+              <!-- 子列内容 -->
+              <template #default="{ row, $index }">
+                <slot :name="childCol.prop" :row="row" :index="$index">
+                  {{ childCol.format ? childCol.format(row) : row[childCol.prop] }}
+                </slot>
+              </template>
+            </el-table-column>
+          </template>
+        </el-table-column>
+
+        <!-- 普通列 -->
         <el-table-column
-          :type="item.type || null"
-          :prop="item.prop || null"
-          :label="item.label || null"
-          :width="item.width || null"
-          :min-width="item.minWidth || null"
+          v-else-if="item && !item.hidden"
+          :type="item.type"
+          :prop="item.prop"
+          :label="item.label"
+          :width="item.width"
+          :min-width="item.minWidth"
           :fixed="item.fixed || COLUMNDEFAULT.fixed"
-          :show-overflow-tooltip="item.showOverflowTooltip || COLUMNDEFAULT.showOverflowTooltip"
+          :show-overflow-tooltip="item.showOverflowTooltip !== undefined ? item.showOverflowTooltip : COLUMNDEFAULT.showOverflowTooltip"
           :align="item.align || COLUMNDEFAULT.align"
-          v-if="!item.hidden"
         >
+          <!-- 表头支持自定义 -->
+          <template v-if="item.prop" #header>
+            <slot :name="`${item.prop}-header`">
+              {{ item.label }}
+            </slot>
+          </template>
+
+          <!-- 列内容 -->
           <template #default="{ row, $index }">
             <slot :name="item.prop" :row="row" :index="$index">
               {{ item.format ? item.format(row) : row[item.prop] }}
@@ -173,12 +229,7 @@ defineExpose({
 </script>
 
 <style lang="scss" scoped>
-.no-hover {
-}
 //el-table 取消鼠标悬浮时行高亮效果
-:deep(.el-table tbody tr) {
-  // pointer-events:none;
-}
 :deep(.el-table tbody tr:hover > td) {
   background: #f5f7fa !important;
 }
