@@ -57,7 +57,7 @@ const columns = [
       <!-- 其它 -->
       <template v-for="(item, index) in tableColumns" :key="index">
         <!-- 支持多级表头 -->
-        <el-table-column v-if="item && item.children && item.children.length > 0 && !item.hidden" :label="item.label" :width="item.width" :min-width="item.minWidth" :fixed="item.fixed" :show-overflow-tooltip="item.showOverflowTooltip" :align="item.align || COLUMNDEFAULT.align">
+        <el-table-column v-if="item && item.children && item.children.length > 0 && !item.hidden" :label="item.label" :width="item.width" :min-width="item.minWidth" :fixed="item.fixed" :show-overflow-tooltip="item.showOverflowTooltip" :align="item.align || COLUMNDEFAULT.align" :header-align="item.headerAlign" :class-name="item.className" :label-class-name="item.headerClassName">
           <!-- 父级表头支持自定义 -->
           <template v-if="item.prop" #header>
             <slot :name="`${item.prop}-header`">
@@ -77,6 +77,9 @@ const columns = [
               :fixed="childCol.fixed"
               :show-overflow-tooltip="childCol.showOverflowTooltip !== undefined ? childCol.showOverflowTooltip : COLUMNDEFAULT.showOverflowTooltip"
               :align="childCol.align || COLUMNDEFAULT.align"
+              :header-align="childCol.headerAlign"
+              :class-name="childCol.className"
+              :label-class-name="childCol.headerClassName"
             >
               <!-- 子列表头支持自定义 -->
               <template v-if="childCol.prop" #header>
