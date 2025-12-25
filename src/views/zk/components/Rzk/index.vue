@@ -1,5 +1,5 @@
 <template>
-  <div class="rzk">
+  <div class="rzk flex flex-col flex-1 h-full overflow-hidden">
     <!-- 查询条件 -->
     <div class="bg-[#F9FAFB] cx_border flex justify-between items-center py-2 px-3">
       <div class="flex">
@@ -33,14 +33,14 @@
     <!-- 相关信息 -->
     <div class="p-3 text-[14px] text-[#1A1A1A] font-semibold">相关信息</div>
     <!-- 主要内容 -->
-    <div class="content">
+    <div class="content flex flex-1 flex-col overflow-hidden">
       <div class="flex items-center">
         <el-tabs v-model="activeTab" class="flex-1">
           <el-tab-pane v-for="(t, idx) in tabs" :key="idx" :label="t.label" :name="t.name" />
         </el-tabs>
       </div>
-      <div class="flex-1 min-h-0">
-        <component ref="comRef" :is="compMap[activeTab]" />
+      <div class="flex flex-1 flex-col overflow-hidden">
+        <component class="flex-1" ref="comRef" :is="compMap[activeTab]" />
       </div>
     </div>
   </div>

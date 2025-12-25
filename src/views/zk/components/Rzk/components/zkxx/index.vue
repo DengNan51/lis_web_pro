@@ -1,9 +1,9 @@
 <template>
-  <div class="zkxx flex flex-1 flex-col overflow-hidden">
-    <div class="zkxx_top flex-1 min-h-0 px-3">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick" />
+  <div class="zkxx h-full flex flex-1 flex-col overflow-hidden">
+    <div class="zkxx_top flex-1 flex flex-col overflow-hidden min-h-0 px-3">
+      <ShowTable class="flex-1" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick" />
     </div>
-    <div class="zkxx_bottom flex-1 flex flex-col min-h-0">
+    <div class="zkxx_bottom flex-1 flex flex-col overflow-hidden min-h-0">
       <div class="flex items-center">
         <el-tabs v-model="activeTab" class="flex-1">
           <el-tab-pane v-for="(t, idx) in tabs" :key="idx" :label="t.label" :name="t.name" />
@@ -94,7 +94,72 @@ const getListApi = async (params) => {
           batchList: [
             { batchId: "batch_3l_1", batchName: "批号3-L-A", batchType: "low" }
           ]
-        }
+        },
+          { 
+          id: 3, 
+          instrumentQcName: "质控物3", 
+          concentration: "低浓度", 
+          manufacturer: "厂家C", 
+          batchNo: "3-L", 
+          batchExpireDate: "2025-09-30", 
+          batchStartDate: "2025-03-01", 
+          batchEndDate: "2025-09-30",
+          batchList: [
+            { batchId: "batch_3l_1", batchName: "批号3-L-A", batchType: "low" }
+          ]
+        },
+          { 
+          id: 3, 
+          instrumentQcName: "质控物3", 
+          concentration: "低浓度", 
+          manufacturer: "厂家C", 
+          batchNo: "3-L", 
+          batchExpireDate: "2025-09-30", 
+          batchStartDate: "2025-03-01", 
+          batchEndDate: "2025-09-30",
+          batchList: [
+            { batchId: "batch_3l_1", batchName: "批号3-L-A", batchType: "low" }
+          ]
+        },
+          { 
+          id: 3, 
+          instrumentQcName: "质控物3", 
+          concentration: "低浓度", 
+          manufacturer: "厂家C", 
+          batchNo: "3-L", 
+          batchExpireDate: "2025-09-30", 
+          batchStartDate: "2025-03-01", 
+          batchEndDate: "2025-09-30",
+          batchList: [
+            { batchId: "batch_3l_1", batchName: "批号3-L-A", batchType: "low" }
+          ]
+        },
+          { 
+          id: 3, 
+          instrumentQcName: "质控物3", 
+          concentration: "低浓度", 
+          manufacturer: "厂家C", 
+          batchNo: "3-L", 
+          batchExpireDate: "2025-09-30", 
+          batchStartDate: "2025-03-01", 
+          batchEndDate: "2025-09-30",
+          batchList: [
+            { batchId: "batch_3l_1", batchName: "批号3-L-A", batchType: "low" }
+          ]
+        },
+          { 
+          id: 3, 
+          instrumentQcName: "质控物3", 
+          concentration: "低浓度", 
+          manufacturer: "厂家C", 
+          batchNo: "3-L", 
+          batchExpireDate: "2025-09-30", 
+          batchStartDate: "2025-03-01", 
+          batchEndDate: "2025-09-30",
+          batchList: [
+            { batchId: "batch_3l_1", batchName: "批号3-L-A", batchType: "low" }
+          ]
+        },
       ],
       total: 3
     }
