@@ -26,12 +26,18 @@
       </div>
       <div class="flex">
         <el-button @click="resetQuery">操作日志</el-button>
-        <el-button @click="resetQuery">导出</el-button>
-        <el-button @click="resetQuery">打印</el-button>
+        <el-button @click="resetQuery">
+          <img :src="daochuIcon" class="w-4 h-4 mr-1" alt="" />
+          导出
+        </el-button>
+        <el-button @click="resetQuery">
+          <img :src="dayinIcon" class="w-4 h-4 mr-1" alt="" />
+          打印
+        </el-button>
       </div>
     </div>
     <!-- 相关信息 -->
-    <div class="p-3 text-[14px] text-[#1A1A1A] font-semibold">相关信息</div>
+    <div class="px-3 pt-3 text-[14px] text-[#1A1A1A] font-semibold">相关信息</div>
     <!-- 主要内容 -->
     <div class="content flex flex-1 flex-col overflow-hidden">
       <div class="flex items-center">
@@ -53,6 +59,8 @@ import { Plus } from "@element-plus/icons-vue";
 import Zkxx from "./components/zkxx/index.vue";
 import Drpy from "./components/drpy.vue";
 import Sh from "./components/sh.vue";
+import daochuIcon from "@/assets/image/daochu.png";
+import dayinIcon from "@/assets/image/dayin.png";
 const queryForm = reactive({
   jyz: "",
   yq: "",

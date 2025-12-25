@@ -8,7 +8,7 @@
       <el-button type="danger" plain @click="handleDelete">删除</el-button>
     </div>
     <!-- 表格 -->
-    <div class="flex-1 min-h-0 px-3">
+    <div class="flex-1 min-h-0 px-3 pb-3">
       <ShowTable
         ref="tableRef"
         :columns="columns"
