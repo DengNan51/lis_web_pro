@@ -51,7 +51,7 @@
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
         <template #sampleType="{ row }">
-          <el-tag :color="row.sampleTypeColor" style="color: #fff" :hit="false">{{ row.sampleTypeName }}</el-tag>
+          <el-tag :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTypeName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
