@@ -3,18 +3,11 @@
     <!-- 按钮区域 -->
     <div class="flex items-center mb-3">
       <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
-      <el-button type="primary"@click="handleSave">保存</el-button>
+      <el-button type="primary" @click="handleSave">保存</el-button>
       <el-button plain @click="handleOutOfControl">失控处理</el-button>
       <el-button type="danger" plain @click="handleDelete">删除</el-button>
     </div>
-    <ShowTable
-      ref="tableRef"
-      :columns="columns"
-      :highlight-current-row="true"
-      :pagination-is-show="false"
-      :get-list-api="getListApi"
-      @handleCurrentChange="onRowClick"
-    >
+    <ShowTable class="pb-3" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
       <!-- 报告值 - 可编辑 -->
       <template #reportValue="{ row }">
         <el-input v-model="row.reportValue" size="small" placeholder="请输入" clearable />
@@ -93,39 +86,248 @@ const columnConfigByType = {
   // 低浓度类型：显示简化列
   low: ["rowNo", "itemName", "itemShortName", "detectStatus", "receiveDate", "receiveTime", "reportValue", "originalValue", "operator", "qcStatus", "outOfControlRule", "qualitativeDesc", "auditStatus", "handler", "auditor", "remark"],
   // 默认：显示全部列
-  default: ["rowNo", "itemName", "itemShortName", "detectStatus", "receiveDate", "receiveTime", "reportValue", "originalValue", "targetValue", "standardDeviation", "cv", "allowCv", "tea", "allowTe", "qcStatus", "outOfControlRule", "operator", "qualitativeDesc", "auditStatus", "handler", "auditor", "remark"]
+  default: [
+    "rowNo",
+    "itemName",
+    "itemShortName",
+    "detectStatus",
+    "receiveDate",
+    "receiveTime",
+    "reportValue",
+    "originalValue",
+    "targetValue",
+    "standardDeviation",
+    "cv",
+    "allowCv",
+    "tea",
+    "allowTe",
+    "qcStatus",
+    "outOfControlRule",
+    "operator",
+    "qualitativeDesc",
+    "auditStatus",
+    "handler",
+    "auditor",
+    "remark"
+  ]
 };
 
 // 根据批号类型动态计算列配置
 const columns = computed(() => {
   const batchType = props.batchInfo?.batchType || "default";
   const columnKeys = columnConfigByType[batchType] || columnConfigByType.default;
-  return columnKeys.map(key => allColumns[key]).filter(Boolean);
+  return columnKeys.map((key) => allColumns[key]).filter(Boolean);
 });
 
 // 模拟数据（根据不同批号返回不同数据）
 const mockDataByBatch = {
   batch_1h_1: [
-    { id: 1, rowNo: 1, itemName: "葡萄糖", itemShortName: "GLU", receiveDate: "2025-12-20", receiveTime: "08:30", reportValue: "5.6", targetValue: "5.5", standardDeviation: "0.15", cv: "2.7%", allowCv: "5%", tea: "10%", allowTe: "15%", qcStatus: 1, outOfControlRule: "", operator: "张三", auditStatus: "已审核", handler: "李四", auditor: "王五", remark: "" },
-    { id: 2, rowNo: 2, itemName: "尿素", itemShortName: "BUN", receiveDate: "2025-12-20", receiveTime: "08:35", reportValue: "7.2", targetValue: "7.0", standardDeviation: "0.25", cv: "3.5%", allowCv: "6%", tea: "12%", allowTe: "18%", qcStatus: 1, outOfControlRule: "", operator: "张三", auditStatus: "已审核", handler: "李四", auditor: "王五", remark: "" }
+    {
+      id: 1,
+      rowNo: 1,
+      itemName: "葡萄糖",
+      itemShortName: "GLU",
+      receiveDate: "2025-12-20",
+      receiveTime: "08:30",
+      reportValue: "5.6",
+      targetValue: "5.5",
+      standardDeviation: "0.15",
+      cv: "2.7%",
+      allowCv: "5%",
+      tea: "10%",
+      allowTe: "15%",
+      qcStatus: 1,
+      outOfControlRule: "",
+      operator: "张三",
+      auditStatus: "已审核",
+      handler: "李四",
+      auditor: "王五",
+      remark: ""
+    },
+    {
+      id: 2,
+      rowNo: 2,
+      itemName: "尿素",
+      itemShortName: "BUN",
+      receiveDate: "2025-12-20",
+      receiveTime: "08:35",
+      reportValue: "7.2",
+      targetValue: "7.0",
+      standardDeviation: "0.25",
+      cv: "3.5%",
+      allowCv: "6%",
+      tea: "12%",
+      allowTe: "18%",
+      qcStatus: 1,
+      outOfControlRule: "",
+      operator: "张三",
+      auditStatus: "已审核",
+      handler: "李四",
+      auditor: "王五",
+      remark: ""
+    }
   ],
   batch_1h_2: [
-    { id: 1, rowNo: 1, itemName: "肌酐", itemShortName: "CREA", detectStatus: "正常检测", receiveDate: "2025-12-20", receiveTime: "09:00", reportValue: "88", originalValue: "87.5", operator: "张三", qcStatus: 2, outOfControlRule: "1-2S", qualitativeDesc: "警告:偏高", auditStatus: "待审核", handler: "", auditor: "", remark: "需复查" }
+    {
+      id: 1,
+      rowNo: 1,
+      itemName: "肌酐",
+      itemShortName: "CREA",
+      detectStatus: "正常检测",
+      receiveDate: "2025-12-20",
+      receiveTime: "09:00",
+      reportValue: "88",
+      originalValue: "87.5",
+      operator: "张三",
+      qcStatus: 2,
+      outOfControlRule: "1-2S",
+      qualitativeDesc: "警告:偏高",
+      auditStatus: "待审核",
+      handler: "",
+      auditor: "",
+      remark: "需复查"
+    }
   ],
   batch_2m_1: [
-    { id: 1, rowNo: 1, itemName: "总蛋白", itemShortName: "TP", detectStatus: "正常检测", receiveDate: "2025-12-21", receiveTime: "10:00", reportValue: "72", originalValue: "71.8", qcStatus: 1, outOfControlRule: "", operator: "李四", qualitativeDesc: "正常", auditStatus: "已审核", handler: "王五", auditor: "赵六", remark: "" },
-    { id: 2, rowNo: 2, itemName: "白蛋白", itemShortName: "ALB", detectStatus: "正常检测", receiveDate: "2025-12-21", receiveTime: "10:05", reportValue: "45", originalValue: "44.8", qcStatus: 1, outOfControlRule: "", operator: "李四", qualitativeDesc: "正常", auditStatus: "已审核", handler: "王五", auditor: "赵六", remark: "" },
-    { id: 3, rowNo: 3, itemName: "球蛋白", itemShortName: "GLB", detectStatus: "警告未处理", receiveDate: "2025-12-21", receiveTime: "10:10", reportValue: "28", originalValue: "27.5", qcStatus: 2, outOfControlRule: "1-2S", operator: "李四", qualitativeDesc: "警告:偏高", auditStatus: "待审核", handler: "", auditor: "", remark: "" }
+    {
+      id: 1,
+      rowNo: 1,
+      itemName: "总蛋白",
+      itemShortName: "TP",
+      detectStatus: "正常检测",
+      receiveDate: "2025-12-21",
+      receiveTime: "10:00",
+      reportValue: "72",
+      originalValue: "71.8",
+      qcStatus: 1,
+      outOfControlRule: "",
+      operator: "李四",
+      qualitativeDesc: "正常",
+      auditStatus: "已审核",
+      handler: "王五",
+      auditor: "赵六",
+      remark: ""
+    },
+    {
+      id: 2,
+      rowNo: 2,
+      itemName: "白蛋白",
+      itemShortName: "ALB",
+      detectStatus: "正常检测",
+      receiveDate: "2025-12-21",
+      receiveTime: "10:05",
+      reportValue: "45",
+      originalValue: "44.8",
+      qcStatus: 1,
+      outOfControlRule: "",
+      operator: "李四",
+      qualitativeDesc: "正常",
+      auditStatus: "已审核",
+      handler: "王五",
+      auditor: "赵六",
+      remark: ""
+    },
+    {
+      id: 3,
+      rowNo: 3,
+      itemName: "球蛋白",
+      itemShortName: "GLB",
+      detectStatus: "警告未处理",
+      receiveDate: "2025-12-21",
+      receiveTime: "10:10",
+      reportValue: "28",
+      originalValue: "27.5",
+      qcStatus: 2,
+      outOfControlRule: "1-2S",
+      operator: "李四",
+      qualitativeDesc: "警告:偏高",
+      auditStatus: "待审核",
+      handler: "",
+      auditor: "",
+      remark: ""
+    }
   ],
   batch_2m_2: [
-    { id: 1, rowNo: 1, itemName: "谷丙转氨酶", itemShortName: "ALT", detectStatus: "失控未处理", receiveDate: "2025-12-22", receiveTime: "11:00", reportValue: "85", originalValue: "84.2", qcStatus: 3, outOfControlRule: "1-3S", operator: "王五", qualitativeDesc: "失控:严重偏高", auditStatus: "待审核", handler: "", auditor: "", remark: "需重新检测" }
+    {
+      id: 1,
+      rowNo: 1,
+      itemName: "谷丙转氨酶",
+      itemShortName: "ALT",
+      detectStatus: "失控未处理",
+      receiveDate: "2025-12-22",
+      receiveTime: "11:00",
+      reportValue: "85",
+      originalValue: "84.2",
+      qcStatus: 3,
+      outOfControlRule: "1-3S",
+      operator: "王五",
+      qualitativeDesc: "失控:严重偏高",
+      auditStatus: "待审核",
+      handler: "",
+      auditor: "",
+      remark: "需重新检测"
+    }
   ],
   batch_2m_3: [
-    { id: 1, rowNo: 1, itemName: "谷草转氨酶", itemShortName: "AST", detectStatus: "正常检测", receiveDate: "2025-12-22", receiveTime: "14:00", reportValue: "32", originalValue: "31.8", qcStatus: 1, outOfControlRule: "", operator: "赵六", qualitativeDesc: "正常", auditStatus: "已审核", handler: "张三", auditor: "李四", remark: "" }
+    {
+      id: 1,
+      rowNo: 1,
+      itemName: "谷草转氨酶",
+      itemShortName: "AST",
+      detectStatus: "正常检测",
+      receiveDate: "2025-12-22",
+      receiveTime: "14:00",
+      reportValue: "32",
+      originalValue: "31.8",
+      qcStatus: 1,
+      outOfControlRule: "",
+      operator: "赵六",
+      qualitativeDesc: "正常",
+      auditStatus: "已审核",
+      handler: "张三",
+      auditor: "李四",
+      remark: ""
+    }
   ],
   batch_3l_1: [
-    { id: 1, rowNo: 1, itemName: "尿酸", itemShortName: "UA", detectStatus: "正常检测", receiveDate: "2025-12-23", receiveTime: "08:00", reportValue: "320", originalValue: "318", operator: "张三", qcStatus: 1, outOfControlRule: "", qualitativeDesc: "正常", auditStatus: "已审核", handler: "李四", auditor: "王五", remark: "" },
-    { id: 2, rowNo: 2, itemName: "胆固醇", itemShortName: "CHOL", detectStatus: "未按时检测", receiveDate: "2025-12-23", receiveTime: "08:30", reportValue: "", originalValue: "", operator: "", qcStatus: null, outOfControlRule: "", qualitativeDesc: "", auditStatus: "未检测", handler: "", auditor: "", remark: "设备故障" }
+    {
+      id: 1,
+      rowNo: 1,
+      itemName: "尿酸",
+      itemShortName: "UA",
+      detectStatus: "正常检测",
+      receiveDate: "2025-12-23",
+      receiveTime: "08:00",
+      reportValue: "320",
+      originalValue: "318",
+      operator: "张三",
+      qcStatus: 1,
+      outOfControlRule: "",
+      qualitativeDesc: "正常",
+      auditStatus: "已审核",
+      handler: "李四",
+      auditor: "王五",
+      remark: ""
+    },
+    {
+      id: 2,
+      rowNo: 2,
+      itemName: "胆固醇",
+      itemShortName: "CHOL",
+      detectStatus: "未按时检测",
+      receiveDate: "2025-12-23",
+      receiveTime: "08:30",
+      reportValue: "",
+      originalValue: "",
+      operator: "",
+      qcStatus: null,
+      outOfControlRule: "",
+      qualitativeDesc: "",
+      auditStatus: "未检测",
+      handler: "",
+      auditor: "",
+      remark: "设备故障"
+    }
   ]
 };
 
@@ -142,7 +344,7 @@ const getListApi = async (params) => {
   // 根据批号返回对应的模拟数据
   const batchId = props.batchInfo?.batchId;
   const records = mockDataByBatch[batchId] || [];
-  
+
   return {
     code: 200,
     data: {
@@ -202,6 +404,6 @@ onMounted(() => {
 
 <style lang="scss" scoped>
 .ph-container {
-  padding: 12px;
+  padding: 0px 12px;
 }
 </style>

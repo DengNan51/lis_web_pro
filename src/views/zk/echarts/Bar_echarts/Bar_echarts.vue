@@ -1,6 +1,6 @@
 <!-- 柱状图组件 - 质控状态统计 -->
 <template>
-  <div ref="bar_echarts" class="bar-echarts-container"></div>
+  <div ref="bar_echarts" class="bar-echarts-container" :style="{width:props.width,height:props.height}"></div>
 </template>
 
 <script setup>
@@ -30,8 +30,18 @@ const props = defineProps({
     type: Array,
     required: true,
     default: () => []
-  }
+  },
+    width: {
+    type: String,
+    default: ""
+  },
+    height: {
+    type: String,
+    default: ""
+  },
 });
+
+const emit = defineEmits(["click"]);
 
 const bar_echarts = ref(null);
 let myChart = null;
@@ -209,6 +219,12 @@ const initOrUpdateChart = () => {
   };
 
   myChart.setOption(option, true);
+  
+  // 点击事件
+  myChart.off("click");
+  myChart.on("click", (params) => {
+    emit("click", params);
+  });
 };
 
 // 窗口大小变化处理（防抖）
@@ -256,7 +272,7 @@ onUnmounted(() => {
 <style scoped>
 /* 图表容器尺寸：500px × 500px */
 .bar-echarts-container {
-  width: 80vw;
-  height: 500px;
+  /* width: 80vw; */
+  /* height: 500px; */
 }
 </style>
