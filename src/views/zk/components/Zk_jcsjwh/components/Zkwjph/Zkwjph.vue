@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 17:38:51
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-24 18:44:24
+ * @LastEditTime: 2025-12-25 10:16:45
  * @FilePath: \lis_web\src\views\zk\components\Zk_jcsjwh\components\Zkwjph\Zkwjph.vue
  * @Description: 质控物及批号管理
 -->
@@ -29,6 +29,16 @@
             <template #operate="{ row }">
               <el-button link size="small" type="primary" @click="handleEditZkw(row)">编辑</el-button>
               <el-button link size="small" type="danger" @click="handleDeleteZkw(row)">删除</el-button>
+            </template>
+            <template #detailedInfo-header="{ row }">
+              <div class="flex items-center gap-2">
+                <span>浓度水平123div</span>
+              </div>
+            </template>
+            <template #concentrationLevel-header="{ row }">
+              <div class="flex items-center gap-2">
+                <span>123</span>
+              </div>
             </template>
           </ShowTable>
         </div>
@@ -81,8 +91,15 @@ const zkwColumns = [
   { prop: "standardCode", label: "标准编码", minWidth: 120, showOverflowTooltip: true },
   { prop: "shortName", label: "简称", minWidth: 100, showOverflowTooltip: true },
   { prop: "manufacturer", label: "厂家", minWidth: 120, showOverflowTooltip: true },
-  { prop: "concentrationLevel", label: "浓度水平", width: 100 },
-  { prop: "isUsed", label: "是否使用", width: 100 },
+  // 多级表头：将相关字段分组到"详细信息"下
+  {
+    label: "详细信息",
+    prop: "detailedInfo",
+    children: [
+      { prop: "concentrationLevel", label: "浓度水平", width: 100 },
+      { prop: "isUsed", label: "是否使用", width: 100 }
+    ]
+  },
   { prop: "operate", label: "操作", width: 140, fixed: "right" }
 ];
 
