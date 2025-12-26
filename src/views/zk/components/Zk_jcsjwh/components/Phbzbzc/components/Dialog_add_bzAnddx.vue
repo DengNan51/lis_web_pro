@@ -5,7 +5,7 @@
 -->
 <template>
   <el-dialog :model-value="visible" :title="isEdit ? '编辑' : '新增'" width="1200px" :close-on-click-modal="false" @close="onClose">
-    <el-scrollbar class="h-[60vh]">
+    <el-scrollbar class="h-[700px]">
       <div class="flex flex-col pr-4">
         <!-- 基本信息表单 -->
         <CustomForm ref="basicFormRef" :form-data="basicInfo" :form-config="basicFormConfig">

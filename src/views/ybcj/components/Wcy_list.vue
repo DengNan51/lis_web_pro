@@ -67,7 +67,7 @@
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
-          <el-tag :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+          <el-tag class='w-full' :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>

@@ -3,12 +3,11 @@ import { ref, reactive, onBeforeUnmount, onMounted, nextTick } from "vue";
 import { removeToken } from "@/utils/auth";
 import router from "@/router";
 import { loginOut } from "@/api/api";
-import { useSso } from "@/stores/sso.js";
 import menuComp from "./menu.vue";
 import { watch } from "vue";
 import { ElMessage } from "element-plus";
 import { webSysUserUpdatePassword } from "@/api/server/xtsz/yhgl";
-
+import { useSso } from "@/stores/sso.js";
 const store_sso = useSso();
 
 const state = reactive({

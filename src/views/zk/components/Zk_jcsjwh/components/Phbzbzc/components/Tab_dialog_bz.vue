@@ -6,7 +6,7 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden">
     <!-- 功能区 -->
-    <div class="flex flex-col gap-3 mb-3">
+    <div class="flex align-center gap-3 mb-3">
       <!-- 计算方式选择 -->
       <div class="flex items-center gap-3">
         <el-radio-group v-model="calcType">

@@ -58,10 +58,13 @@
             </div>
           </div>
           <div class="flex-1 min-h-0">
-            <template v-if="selectedZkw && selectedZkw.id">
-              <ShowTable ref="phDetailTableRef" class="flex-1" :columns="phDetailColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getPhListApi" @handleCurrentChange="onPhRowClick" />
-            </template>
-            <el-empty v-else description="请先选择上方批号" :image-size="80" />
+              <ShowTable ref="phDetailTableRef" class="flex-1" :columns="phDetailColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getPhListApi" @handleCurrentChange="onPhRowClick">
+                <template #operate="{ row }">
+                  <el-button link size="small" type="primary" @click.stop="handelClickRow('edit', row)">编辑</el-button>
+                  <el-button link size="small" type="danger" @click.stop="handelClickRow('delete', row)">删除</el-button>
+                </template>
+              </ShowTable>
+            <!-- <el-empty v-else description="请先选择上方批号" :image-size="80" /> -->
           </div>
         </div>
       </div>
@@ -140,7 +143,8 @@ const phDetailColumns = [
   { prop: "targetValue", label: "靶值", width: 100 },
   { prop: "standardDeviation", label: "标准差", width: 100 },
   { prop: "cv", label: "CV", width: 100 },
-  { prop: "ccv", label: "CCV", width: 100 }
+  { prop: "ccv", label: "CCV", width: 100 },
+  { prop: "operate", label: "操作", width: 140, fixed: "right", align: "center" }
 ];
 
 /**
@@ -223,7 +227,7 @@ const onZkwRowClick = (row) => {
   selectedZkw.value = row;
   selectedPh.value = null; // 重置批号详情选中项
   // 刷新批号详情表格
-  phDetailTableRef.value?.getList({}, true);
+  phDetailTableRef.value?.getList({ id: selectedZkw.value?.id }, true);
 };
 /**
  * 获取批号详情列表数据（根据选中的批号返回对应数据）
@@ -294,18 +298,22 @@ const onPhRowClick = (row) => {
     rightComp.value.selectedItem = null;
   }
 };
+const handelClickRow = (type, row) => {
+  switch (type) {
+    case "edit":
+      dialogPhRef.value?.open(row);
+
+      break;
+    case "delete":
+      handleDeletePh(row);
+      break;
+  }
+};
 /**
  * 新增批号
  */
 const handleAddPh = () => {
   dialogPhRef.value?.open();
-};
-
-/**
- * 编辑批号
- */
-const handleEditPh = (row) => {
-  dialogPhRef.value?.open(row);
 };
 
 /**
