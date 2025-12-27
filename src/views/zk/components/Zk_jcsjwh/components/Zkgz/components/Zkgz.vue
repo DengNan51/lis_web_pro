@@ -252,8 +252,13 @@ const getUnselectedListApi = async (params) => {
 /**
  * 刷新质控规则表格
  */
-const refreshRuleTable = (reset = false) => {
-  ruleTableRef.value?.getList({}, reset);
+const refreshRuleTable = async(reset = false) => {
+  await ruleTableRef.value?.getList({}, reset);
+  //默认选中第一行
+  if (ruleTableRef.value?.tableData?.length > 0) {
+    ruleTableRef.value?.elTableRef?.setCurrentRow(ruleTableRef.value?.tableData?.[0]);
+    selectedRule.value = ruleTableRef.value?.tableData?.[0];
+  }
 };
 
 /**
@@ -455,15 +460,6 @@ const handleRemove = async (row) => {
 onMounted(() => {
   // 刷新质控规则表格
   refreshRuleTable(true);
-  
-  // 等待表格加载后自动选中第一行
-  setTimeout(() => {
-    const firstRow = ruleTableRef.value?.tableData?.[0];
-    if (firstRow) {
-      ruleTableRef.value?.elTableRef?.setCurrentRow(firstRow);
-      onRuleRowClick(firstRow);
-    }
-  }, 500);
 });
 </script>
 

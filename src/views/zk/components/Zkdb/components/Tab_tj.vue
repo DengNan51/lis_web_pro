@@ -6,64 +6,25 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden">
     <!-- 顶部操作区 -->
-    <div class="flex items-center gap-2 mb-[12px]">
-      <span class="text-[14px] text-[#333]">日期</span>
-      <el-date-picker
-        v-model="dateRange"
-        type="daterange"
-        range-separator="-"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        format="YYYY/MM/DD"
-        value-format="YYYY-MM-DD"
-        style="width: 240px"
-        size="small"
-      />
-      <el-button type="primary" @click="handleStatistics" size="small">查询</el-button>
-      <el-button size="small">留存</el-button>
-      <el-button size="small">打印</el-button>
-      <div class="flex-1"></div>
+    <div class="flex align-center flex-wrap gap-2 mb-[12px]">
+      <div class="flex items-center gap-2">
+        <span class="text-[14px] text-[#333]">日期</span>
+        <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" style="width: 240px" />
+        <!-- 快捷选项 选了月份 上面的日期范围就显示该月一号到该月最后一天 -->
+        <el-date-picker v-model="month" type="month" format="YYYY/MM" value-format="YYYY-MM" style="width: 240px" placeholder="请选择月份" @change="handleMonthChange" />
+      </div>
+      <el-button type="primary" @click="handleStatistics">查询</el-button>
       <el-checkbox v-model="excludeOutOfControl">失控数据不参与计算</el-checkbox>
+      <div class="flex-1"></div>
     </div>
-
-    <!-- 统计日期范围和按钮 -->
-    <div class="flex items-center gap-2 mb-[12px]">
-      <span class="text-[14px] text-[#333]">统计日期</span>
-      <el-date-picker
-        v-model="statisticsDateRange"
-        type="daterange"
-        range-separator="-"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        format="YYYY/MM/DD"
-        value-format="YYYY-MM-DD"
-        style="width: 240px"
-        size="small"
-      />
-      <el-button type="primary" size="small">统计</el-button>
-      <el-checkbox v-model="showOutOfControl">显示不使用质控数据</el-checkbox>
-    </div>
-
     <!-- 上部表格 -->
-    <div class="mb-[12px]">
-      <ShowTable
-        ref="topTableRef"
-        class="h-full"
-        :columns="topColumns"
-        :pagination-is-show="false"
-        :get-list-api="getTopTableListApi"
-      />
+    <div class="mb-[12px] flex-1 min-h-0 overflow-hidden">
+      <ShowTable ref="topTableRef" class="h-full" :columns="topColumns" :pagination-is-show="false" :get-list-api="getTopTableListApi" @handleCurrentChange="handelClickRow" />
     </div>
 
     <!-- 下部表格 -->
-    <div class="flex-1 min-h-0">
-      <ShowTable
-        ref="bottomTableRef"
-        class="h-full"
-        :columns="bottomColumns"
-        :pagination-is-show="false"
-        :get-list-api="getBottomTableListApi"
-      />
+    <div class="flex-1 min-h-0 overflow-hidden">
+      <ShowTable ref="bottomTableRef" class="h-full" :columns="bottomColumns" :pagination-is-show="false" :get-list-api="getBottomTableListApi" />
     </div>
   </div>
 </template>
@@ -79,14 +40,8 @@ const props = defineProps({
 
 const topTableRef = ref();
 const bottomTableRef = ref();
-const dateRange = ref([
-  dayjs().subtract(3, "month").format("YYYY-MM-DD"),
-  dayjs().format("YYYY-MM-DD")
-]);
-const statisticsDateRange = ref([
-  "2022-10-24",
-  "2022-11-15"
-]);
+const dateRange = ref([dayjs().subtract(3, "month").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")]);
+const statisticsDateRange = ref(["2022-10-24", "2022-11-15"]);
 const excludeOutOfControl = ref(false);
 const showOutOfControl = ref(false);
 
@@ -117,6 +72,11 @@ const bottomColumns = [
   { prop: "avgBiasPercent", label: "均值偏倚%", minWidth: 120 }
 ];
 
+const month = ref(dayjs().format("YYYY-MM"));
+const handleMonthChange = (value) => {
+  month.value = value;
+  dateRange.value = [dayjs(value).startOf("month").format("YYYY-MM-DD"), dayjs(value).endOf("month").format("YYYY-MM-DD")];
+};
 /**
  * 获取上部表格数据（Mock）
  */
@@ -253,6 +213,11 @@ const handleStatistics = () => {
 const refreshTables = () => {
   topTableRef.value?.getList({}, true);
   bottomTableRef.value?.getList({}, true);
+};
+
+const handelClickRow = (row) => {
+  console.log(row);
+  // bottomTableRef.value?.getList({ instrument: row.instrument, qcMaterial: row.qcMaterial, item: row.item }, true);
 };
 
 watch(

@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 17:38:51
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-25 10:16:45
+ * @LastEditTime: 2025-12-27 14:37:04
  * @FilePath: \lis_web\src\views\zk\components\Zk_jcsjwh\components\Zkwjph\Zkwjph.vue
  * @Description: 质控物及批号管理
 -->
@@ -187,8 +187,13 @@ const zkw_getTableList = async (params) => {
 };
 
 // 刷新质控物列表
-const refreshZkwTable = (reset = false) => {
-  zkwTableRef.value?.getList({ keyword: zkwQuery.keyword }, reset);
+const refreshZkwTable = async(reset = false) => {
+  await zkwTableRef.value?.getList({ keyword: zkwQuery.keyword }, reset);
+  //默认选中第一行
+  if (zkwTableRef.value?.tableData?.length > 0) {
+    zkwTableRef.value?.elTableRef?.setCurrentRow(zkwTableRef.value?.tableData?.[0]);
+    selectedZkw.value = zkwTableRef.value?.tableData?.[0];
+  }
 };
 
 // 质控物行点击事件

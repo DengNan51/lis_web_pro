@@ -262,10 +262,13 @@ const getTableListApi = async (params) => {
   // ========== 📌 MOCK 数据结束 ==========
 };
 
-const refreshTable = (reset = false) => {
-  selectedRow.value = null;
-  isAdding.value = false;
-  tableRef.value?.getList({ keyword: query.keyword }, reset);
+const refreshTable = async(reset = false) => {
+  await tableRef.value?.getList({ keyword: query.keyword }, reset);
+  //默认选中第一行
+  if (tableRef.value?.tableData?.length > 0) {
+    tableRef.value?.elTableRef?.setCurrentRow(tableRef.value?.tableData?.[0]);
+    selectedRow.value = tableRef.value?.tableData?.[0];
+  }
 };
 
 const onRowClick = async (row) => {

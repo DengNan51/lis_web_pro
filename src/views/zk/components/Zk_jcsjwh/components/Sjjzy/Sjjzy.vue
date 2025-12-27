@@ -86,9 +86,13 @@ const handleRowClick = (row) => {
   selectedRow.value = row;
 };
 
-const refreshLeft = (reset = false) => {
-  selectedRow.value = null;
-  leftRef.value?.getList({ instrumentId: query.instrumentId }, reset);
+const refreshLeft = async(reset = false) => {
+  await leftRef.value?.getList({ instrumentId: query.instrumentId }, reset);
+  //默认选中第一行
+  if (leftRef.value?.tableData?.length > 0) {
+    leftRef.value?.elTableRef?.setCurrentRow(leftRef.value?.tableData?.[0]);
+    selectedRow.value = leftRef.value?.tableData?.[0];
+  }
 };
 
 const compMap = {

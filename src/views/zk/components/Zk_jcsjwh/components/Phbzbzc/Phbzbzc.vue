@@ -210,24 +210,29 @@ const getZkwListApi = async (params) => {
 /**
  * 刷新批号列表
  */
-const refreshPhTable = (reset = false) => {
-  phTableRef.value?.getList(
+const refreshPhTable = async(reset = false) => {
+  await phTableRef.value?.getList(
     {
       keyword: phQuery.keyword,
       instrumentId: query.instrumentId
     },
     reset
   );
+  //默认选中第一行
+  if (phTableRef.value?.tableData?.length > 0) {
+    phTableRef.value?.elTableRef?.setCurrentRow(phTableRef.value?.tableData?.[0]);
+    selectedZkw.value = phTableRef.value?.tableData?.[0];
+  }
 };
 
 /**
  * 批号行点击事件
  */
-const onZkwRowClick = (row) => {
+const onZkwRowClick = async(row) => {
   selectedZkw.value = row;
   selectedPh.value = null; // 重置批号详情选中项
   // 刷新批号详情表格
-  phDetailTableRef.value?.getList({ id: selectedZkw.value?.id }, true);
+  await refreshPhDetailTable(true);
 };
 /**
  * 获取批号详情列表数据（根据选中的批号返回对应数据）
@@ -287,6 +292,14 @@ const getPhListApi = async (params) => {
     }, 200);
   });
   // ========== 📌 MOCK 数据结束 ==========
+};
+const refreshPhDetailTable = async(reset = false) => {
+  await phDetailTableRef.value?.getList({ id: selectedZkw.value?.id }, reset);
+  //默认选中第一行
+  if (phDetailTableRef.value?.tableData?.length > 0) {
+    phDetailTableRef.value?.elTableRef?.setCurrentRow(phDetailTableRef.value?.tableData?.[0]);
+    selectedPh.value = phDetailTableRef.value?.tableData?.[0];
+  }
 };
 /**
  * 批号详情行点击事件

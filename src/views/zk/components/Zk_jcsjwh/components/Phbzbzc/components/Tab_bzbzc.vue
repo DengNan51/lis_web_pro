@@ -158,8 +158,13 @@ const getTopListApi = async (params) => {
 /**
  * 刷新上表格
  */
-const refreshTopTable = () => {
-  topTableRef.value?.getList({id: props.selectedPh.id}, true);
+const refreshTopTable = async() => {
+  await topTableRef.value?.getList({id: props.selectedPh.id}, true);
+  //默认选中第一行
+  if (topTableRef.value?.tableData?.length > 0) {
+    topTableRef.value?.elTableRef?.setCurrentRow(topTableRef.value?.tableData?.[0]);
+    selectedItem.value = topTableRef.value?.tableData?.[0];
+  }
 };
 
 /**

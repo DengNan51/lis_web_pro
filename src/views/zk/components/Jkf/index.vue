@@ -65,15 +65,7 @@
           </div>
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable
-            ref="leftRef"
-            class="h-full"
-            :columns="leftColumns"
-            :highlight-current-row="true"
-            :get-list-api="getLeftList"
-            :pagination-is-show="false"
-            @handleCurrentChange="handleRowClick"
-          />
+          <ShowTable ref="leftRef" class="h-full" :columns="leftColumns" :highlight-current-row="true" :get-list-api="getLeftList" :pagination-is-show="false" @handleCurrentChange="handleRowClick" />
         </div>
       </div>
 
@@ -81,17 +73,12 @@
       <div class="h-full w-[calc(100%-400px)] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col min-h-0">
         <div class="flex items-center gap-2 mb-[12px] px-1">
           <span class="text-[14px] text-[#333]">日期</span>
-          <el-date-picker
-            v-model="dateRange"
-            type="daterange"
-            range-separator="-"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            format="YYYY/MM/DD"
-            value-format="YYYY-MM-DD"
-            @change="handleDateChange"
-            style="width: 240px"
-          />
+          <div class="flex items-center gap-2">
+            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" @change="handleDateChange" style="width: 240px" />
+            <!-- 快捷选项 选了月份 上面的日期范围就显示该月一号到该月最后一天 -->
+            <el-date-picker v-model="month" type="month" format="YYYY/MM" value-format="YYYY-MM" style="width: 240px" placeholder="请选择月份" @change="handleMonthChange" />
+          </div>
+          <el-button type="primary" @click="handleQuery">查询</el-button>
           <div class="flex-1"></div>
         </div>
         <el-tabs v-model="activeName" class="">
@@ -101,12 +88,7 @@
         </el-tabs>
         <div class="flex-1 min-h-0 overflow-hidden">
           <template v-if="selectedRow && selectedRow.id">
-            <component
-              :is="compMap[activeName]"
-              :selected-row="selectedRow"
-              :date-range="dateRange"
-              class="h-full"
-            />
+            <component :is="compMap[activeName]" :selected-row="selectedRow" :date-range="dateRange" class="h-full" />
           </template>
           <template v-else>
             <el-empty description="请选择左侧记录" />
@@ -129,11 +111,16 @@ const query = reactive({
 });
 
 // 默认近三个月
-const dateRange = ref([
-  dayjs().subtract(3, "month").format("YYYY-MM-DD"),
-  dayjs().format("YYYY-MM-DD")
-]);
-
+const dateRange = ref([dayjs().subtract(3, "month").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")]);
+const month = ref(dayjs().format("YYYY-MM"));
+const handleMonthChange = (value) => {
+  month.value = value;
+  dateRange.value = [dayjs(value).startOf("month").format("YYYY-MM-DD"), dayjs(value).endOf("month").format("YYYY-MM-DD")];
+};
+const handleQuery = () => {
+  // 右边请求数据
+  // compMap[activeName.value].value?.handleQuery();
+};
 const leftColumns = [
   { prop: "sequence", label: "序号", width: 80 },
   { prop: "qcMaterial", label: "仪器", minWidth: 120 },
@@ -153,9 +140,7 @@ const getInstrumentList = async (params) => {
       ];
 
       const keyword = params?.keyword?.toLowerCase() || "";
-      const filteredData = keyword
-        ? mockData.filter((item) => item.tname.toLowerCase().includes(keyword))
-        : mockData;
+      const filteredData = keyword ? mockData.filter((item) => item.tname.toLowerCase().includes(keyword)) : mockData;
 
       const page = params?.pageNum || 1;
       const pageSize = params?.pageSize || 20;
@@ -186,15 +171,11 @@ const getQcMaterialList = async (params) => {
       ];
 
       const instrumentId = params?.instrumentId;
-      let filteredData = instrumentId
-        ? mockData.filter((item) => item.instrumentId === instrumentId)
-        : mockData;
+      let filteredData = instrumentId ? mockData.filter((item) => item.instrumentId === instrumentId) : mockData;
 
       const keyword = params?.keyword?.toLowerCase() || "";
       if (keyword) {
-        filteredData = filteredData.filter((item) =>
-          item.tname.toLowerCase().includes(keyword)
-        );
+        filteredData = filteredData.filter((item) => item.tname.toLowerCase().includes(keyword));
       }
 
       const page = params?.pageNum || 1;
@@ -226,15 +207,11 @@ const getItemList = async (params) => {
       ];
 
       const qcMaterialId = params?.qcMaterialId;
-      let filteredData = qcMaterialId
-        ? mockData.filter((item) => item.qcMaterialId === qcMaterialId)
-        : mockData;
+      let filteredData = qcMaterialId ? mockData.filter((item) => item.qcMaterialId === qcMaterialId) : mockData;
 
       const keyword = params?.keyword?.toLowerCase() || "";
       if (keyword) {
-        filteredData = filteredData.filter((item) =>
-          item.tname.toLowerCase().includes(keyword)
-        );
+        filteredData = filteredData.filter((item) => item.tname.toLowerCase().includes(keyword));
       }
 
       const page = params?.pageNum || 1;
@@ -306,8 +283,13 @@ const handleRowClick = (row) => {
   selectedRow.value = row;
 };
 
-const refreshLeft = () => {
-  leftRef.value?.getList({}, true);
+const refreshLeft = async () => {
+  await leftRef.value?.getList({}, true);
+  // 默认高亮选中第一行
+  if (leftRef.value?.tableData?.length > 0) {
+    leftRef.value?.elTableRef?.setCurrentRow(leftRef.value?.tableData?.[0]);
+    selectedRow.value = leftRef.value?.tableData?.[0];
+  }
 };
 
 const compMap = {
@@ -316,8 +298,8 @@ const compMap = {
   Tab_audit: defineAsyncComponent(() => import("./components/Tab_audit.vue"))
 };
 
-onMounted(() => {
-  refreshLeft();
+onMounted(async () => {
+  await refreshLeft();
 });
 </script>
 

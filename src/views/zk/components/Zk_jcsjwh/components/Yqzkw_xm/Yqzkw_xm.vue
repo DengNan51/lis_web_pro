@@ -204,8 +204,13 @@ const getTableList = async (params) => {
 };
 
 // 刷新列表
-const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword }, reset);
+const refreshTable = async(reset = false) => {
+  await tableRef.value?.getList({ keyword: query.keyword }, reset);
+  //默认选中第一行
+  if (tableRef.value?.tableData?.length > 0) {
+    tableRef.value?.elTableRef?.setCurrentRow(tableRef.value?.tableData?.[0]);
+    selectedRow.value = tableRef.value?.tableData?.[0];
+  }
 };
 
 // 行点击事件

@@ -236,7 +236,14 @@ const handleDelete = async () => {
     // 取消删除
   }
 };
-
+//保存
+const handleSave = () => {
+  console.log(tableRef.value?.tableData, 111111111111);
+};
+//失控处理
+const handleOutOfControl = () => {
+  console.log(tableRef.value?.tableData, 111111111111);
+};
 const onTableRowClick = (row) => {
   selectedTableRow.value = row;
 };

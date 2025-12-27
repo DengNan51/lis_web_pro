@@ -190,7 +190,7 @@ const getQcMaterialList = async (params) => {
 const handleInstrumentChange = () => {
   query.qcMaterialId = "";
   query.itemId = "";
-  leftRef.value?.getList({}, true);
+  refreshLeft();
 };
 
 /**
@@ -198,16 +198,23 @@ const handleInstrumentChange = () => {
  */
 const handleQcMaterialChange = () => {
   query.itemId = "";
-  leftRef.value?.getList({}, true);
+  refreshLeft();
 };
 
 /**
  * 项目变化
  */
 const handleItemChange = () => {
-  leftRef.value?.getList({}, true);
+  refreshLeft();
 };
-
+const refreshLeft = async () => {
+  await leftRef.value?.getList({}, true);
+  //默认选中第一行
+  if (leftRef.value?.tableData?.length > 0) {
+    leftRef.value?.elTableRef?.setCurrentRow(leftRef.value?.tableData?.[0]);
+    selectedRow.value = leftRef.value?.tableData?.[0];
+  }
+};
 /**
  * 点击左侧表格行
  */
@@ -224,8 +231,8 @@ const componentMap = {
 const currentComponent = computed(() => componentMap[activeName.value]);
 
 onMounted(() => {
-  leftRef.value?.getList({}, true);
-});  
+  refreshLeft();
+});
 </script>
 
 <style scoped lang="scss"></style>
