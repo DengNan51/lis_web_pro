@@ -103,22 +103,22 @@ const statistics = reactive({
 const tagCount = ref([]);
 
 const columns = [
-  { prop: "barcode", label: "条码号", width: 140 },
-  { prop: "packageNo", label: "包裹号", width: 120 },
-  { prop: "registrationNo", label: "登记号", width: 120 },
-  { prop: "bedNo", label: "床号", width: 80 },
-  { prop: "patientName", label: "姓名", width: 100 },
-  { prop: "gender", label: "性别", width: 60 },
-  { prop: "tubeType", label: "分管类型", width: 100 },
-  { prop: "sampleType", label: "样本类型", width: 100 },
-  { prop: "urgentFlag", label: "急", width: 60 },
+  { prop: "barcode", label: "条码号", minWidth: 140 },
+  { prop: "packageNo", label: "包裹号", minWidth: 120 },
+  { prop: "registrationNo", label: "登记号", minWidth: 120 },
+  { prop: "bedNo", label: "床号", minWidth: 80 },
+  { prop: "patientName", label: "姓名", minWidth: 100 },
+  { prop: "gender", label: "性别", minWidth: 60 },
+  { prop: "tubeType", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
+  { prop: "sampleType", label: "样本类型", minWidth: 100 },
+  { prop: "urgentFlag", label: "急", minWidth: 60 },
   { prop: "testItem", label: "申请项", minWidth: 120, showOverflowTooltip: true },
-  { prop: "sampleStatus", label: "样本状态", width: 100 },
-  { prop: "testGroup", label: "检验组", width: 100 },
-  { prop: "distributionTime", label: "分发时间", width: 160 },
-  { prop: "deliveryMethod", label: "配送方式", width: 120 },
-  { prop: "expressCompany", label: "快递公司", width: 120 },
-  { prop: "outpatientNo", label: "门诊号", width: 100 }
+  { prop: "sampleStatus", label: "样本状态", minWidth: 100 },
+  { prop: "testGroup", label: "检验组", minWidth: 100 },
+  { prop: "distributionTime", label: "分发时间", minWidth: 160 },
+  { prop: "deliveryMethod", label: "配送方式", minWidth: 120 },
+  { prop: "expressCompany", label: "快递公司", minWidth: 120 },
+  { prop: "outpatientNo", label: "门诊号", minWidth: 100 }
 ];
 
 // 获取Mock数据

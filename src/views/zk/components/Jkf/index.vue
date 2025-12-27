@@ -16,7 +16,7 @@
               placeholder="请选择仪器"
               clearable
               class="!w-[240px]"
-              :httpFn="getInstrumentList"
+              :httpFn="yqsz_getTableList"
               :sendData="{ status: 1 }"
               label="tname"
               value="id"
@@ -52,7 +52,7 @@
               placeholder="请选择项目"
               clearable
               class="!w-[240px]"
-              :httpFn="getItemList"
+              :httpFn="xmsz_getTableList"
               :sendData="{ qcMaterialId: query.qcMaterialId }"
               label="tname"
               value="id"
@@ -121,7 +121,7 @@
 import { reactive, ref, defineAsyncComponent, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
-
+import { yqsz_getTableList, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 const query = reactive({
   instrumentId: "",
   qcMaterialId: "",

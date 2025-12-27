@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-16 13:52:50
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-20 14:14:38
+ * @LastEditTime: 2025-12-27 10:13:39
  * @FilePath: \lis_web\src\views\ybqs\components\Dialog_ybqs.vue
  * @Description: 样本签收弹窗
 -->
@@ -79,7 +79,7 @@ const columns = [
   { prop: "genderName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 60 },
   { prop: "visitTypeName", label: "就诊类型", minWidth: 100 },
-  { prop: "sampleTubeName", label: "分管类型", minWidth: 100 },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true }
 ];
@@ -115,12 +115,16 @@ const getListApi = async (params) => {
 };
 
 const handleSearch = async () => {
+  //清空勾选数据
+  selectedRows.value = [];
   // 等待数据加载完成
   await tableRef.value?.getList({}, true);
   // 等待 DOM 更新完成后再执行全选
   await nextTick();
   // 此时数据已加载且 DOM 已更新，可以安全地执行全选
   tableRef.value?.elTableRef?.toggleAllSelection();
+  //获取表格勾选数据
+  selectedRows.value = tableRef.value?.elTableRef?.getSelectionRows();
   getTagCountData();
   searchKeyword.value="";
 };

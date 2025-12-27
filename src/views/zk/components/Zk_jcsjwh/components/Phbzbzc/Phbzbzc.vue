@@ -58,12 +58,12 @@
             </div>
           </div>
           <div class="flex-1 min-h-0">
-              <ShowTable ref="phDetailTableRef" class="flex-1" :columns="phDetailColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getPhListApi" @handleCurrentChange="onPhRowClick">
-                <template #operate="{ row }">
-                  <el-button link size="small" type="primary" @click.stop="handelClickRow('edit', row)">编辑</el-button>
-                  <el-button link size="small" type="danger" @click.stop="handelClickRow('delete', row)">删除</el-button>
-                </template>
-              </ShowTable>
+            <ShowTable ref="phDetailTableRef" class="flex-1" :columns="phDetailColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getPhListApi" @handleCurrentChange="onPhRowClick">
+              <template #operate="{ row }">
+                <el-button link size="small" type="primary" @click.stop="handelClickRow('edit', row)">编辑</el-button>
+                <el-button link size="small" type="danger" @click.stop="handelClickRow('delete', row)">删除</el-button>
+              </template>
+            </ShowTable>
             <!-- <el-empty v-else description="请先选择上方批号" :image-size="80" /> -->
           </div>
         </div>

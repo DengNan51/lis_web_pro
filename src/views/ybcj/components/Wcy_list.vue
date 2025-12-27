@@ -119,7 +119,7 @@ const columns = [
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 70 },
-  { prop: "sampleTubeName", label: "分管类型", minWidth: 100 },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "urgentFlag", label: "急", minWidth: 90 },
