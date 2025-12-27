@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-17 18:03:54
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-19 13:39:04
+ * @LastEditTime: 2025-12-27 10:44:06
  * @FilePath: \lis_web\src\views\ybsj\components\Wsj.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -68,7 +68,7 @@
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
         <template #sampleGroupName="{ row }">
-          <el-tag :color="row.color" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
+          <el-tag class="w-full" :color="row.color" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag>
@@ -120,10 +120,7 @@ const cancelDialogData = ref([]); // 取消采样弹窗的数据
 const query = reactive({
   visitType: "",
   keyword: "",
-  dateRange: [
-    dayjs().format("YYYY-MM-DD 00:00:00"),
-    dayjs().format("YYYY-MM-DD 23:59:59")
-  ],
+  dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
   deptId: ""
 });
 
@@ -140,23 +137,23 @@ const cancelColumns = [
 ];
 
 const columns = [
-  { prop: "sampleTime", label: "采样时间", width: 160 },
-  { prop: "sampleUser", label: "采样人", width: 100 },
-  { prop: "packageCode", label: "包装条码", width: 130 },
-  { prop: "visitNo", label: "登记号", width: 120 },
-  { prop: "patientName", label: "患者姓名", width: 100 },
-  { prop: "patientSexName", label: "性别", width: 60 },
-  { prop: "patientAge", label: "年龄", width: 80 },
-  { prop: "sampleGroupName", label: "分管类型", width: 100 },
-  { prop: "barCode", label: "条码号", width: 140 },
-  { prop: "urgentFlag", label: "急", width: 80 },
-  { prop: "applyItems", label: "申请项目", minWidth: 140, showOverflowTooltip: true },
-  { prop: "status", label: "样本状态", width: 100 },
-  { prop: "patientId", label: "登记号", width: 160 },
-  { prop: "outpatientNum", label: "门诊号", width: 100 },
-  { prop: "hospitalizationNum", label: "住院号", width: 100 },
-  { prop: "applyDeptName", label: "申请科室", width: 130 },
-  { prop: "applyUserName", label: "申请医师", width: 90 }
+  { prop: "sampleTime", label: "采样时间", minWidth: 160 },
+  { prop: "sampleUser", label: "采样人", minWidth: 100 },
+  { prop: "packageCode", label: "包装条码", minWidth: 130 },
+  { prop: "visitNo", label: "登记号", minWidth: 120 },
+  { prop: "patientName", label: "患者姓名", minWidth: 100 },
+  { prop: "patientSexName", label: "性别", minWidth: 60 },
+  { prop: "patientAge", label: "年龄", minWidth: 80 },
+  { prop: "sampleGroupName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
+  { prop: "barCode", label: "条码号", minWidth: 140 },
+  { prop: "urgentFlag", label: "急", minWidth: 80 },
+  { prop: "applyItems", label: "申请项目", minminWidth: 140, showOverflowTooltip: true },
+  { prop: "status", label: "样本状态", minWidth: 100 },
+  { prop: "patientId", label: "登记号", minWidth: 160 },
+  { prop: "outpatientNum", label: "门诊号", minWidth: 100 },
+  { prop: "hospitalizationNum", label: "住院号", minWidth: 100 },
+  { prop: "applyDeptName", label: "申请科室", minWidth: 130 },
+  { prop: "applyUserName", label: "申请医师", minWidth: 90 }
 ];
 
 // 状态常量

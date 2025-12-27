@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 16:40:41
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-24 18:23:43
+ * @LastEditTime: 2025-12-25 11:00:09
  * @FilePath: \lis_web\src\views\zk\components\Zk_jcsjwh\index.vue
  * @Description: 质控基础数据维护
 -->
@@ -26,8 +26,8 @@ import { ref, defineAsyncComponent } from "vue";
 // 动态导入子组件
 const compMap = {
   Zkwjph: defineAsyncComponent(() => import("./components/Zkwjph/Zkwjph.vue")), // 质控物及批号
-  Phbzbzc: defineAsyncComponent(() => import("./components/Phbzbzc/Phbzbzc.vue")), // 批号标准备查
   Yqzkw_xm: defineAsyncComponent(() => import("./components/Yqzkw_xm/Yqzkw_xm.vue")), // 仪器质控物-项目
+  Phbzbzc: defineAsyncComponent(() => import("./components/Phbzbzc/Phbzbzc.vue")), // 批号靶值标准差
   Zkgz: defineAsyncComponent(() => import("./components/Zkgz/Zkgz.vue")), // 质控规则
   Dymb: defineAsyncComponent(() => import("./components/Dymb/Dymb.vue")), // 打印模板
   Cssz: defineAsyncComponent(() => import("./components/Cssz/Cssz.vue")), // 参数设置
@@ -37,8 +37,8 @@ const compMap = {
 // Tab 配置
 const tabs = ref([
   { label: "质控物及批号", name: "Zkwjph" },
-  { label: "批号标准备查", name: "Phbzbzc" },
   { label: "仪器质控物-项目", name: "Yqzkw_xm" },
+  { label: "批号靶值标准差", name: "Phbzbzc" },
   { label: "质控规则", name: "Zkgz" },
   { label: "打印模板", name: "Dymb" },
   { label: "参数设置", name: "Cssz" },

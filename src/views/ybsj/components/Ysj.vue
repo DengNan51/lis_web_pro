@@ -49,7 +49,7 @@
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
         <template #sampleGroupName="{ row }">
-          <el-tag :color="row.color" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
+          <el-tag class='w-full' :color="row.color" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag>
@@ -117,14 +117,14 @@ const columns = [
   { prop: "barCode", label: "条码号", width: 140 },
   { prop: "urgentFlag", label: "急", width: 80 },
   { prop: "applyItems", label: "申请项目", minWidth: 140, showOverflowTooltip: true },
-  { prop: "status", label: "样本状态", width: 100 },
+  { prop: "statusName", label: "样本状态", width: 100 },
   { prop: "sampleTime", label: "采样时间", width: 160 },
   { prop: "sampleUser", label: "采样人", width: 100 },
   { prop: "applyDeptName", label: "申请科室", width: 120 },
   { prop: "applyUserName", label: "申请医师", width: 100 },
   { prop: "applyTime", label: "申请时间", width: 160 },
   { prop: "applyCode", label: "申请单号", width: 140 },
-  { prop: "visitType", label: "就诊类型", width: 100 },
+  { prop: "visitTypeName", label: "就诊类型", width: 100 },
   { prop: "phone", label: "联系电话", width: 120 },
   { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
 ];

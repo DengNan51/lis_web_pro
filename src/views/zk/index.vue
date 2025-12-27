@@ -33,7 +33,7 @@ const treeData = ref([
   { path: "/yzk_single", menuName: "月质控-单浓度", slot:true, icon: Memo },
   { path: "/yzk_more", menuName: "月质控-多浓度", slot:true, icon: Memo },
   { path: "/skcl", menuName: "失控处理", slot:true, icon: Memo },
-  { path: "/zkdbf", menuName: "质控对比", slot:true, icon: Memo },
+  { path: "/zkdb", menuName: "质控对比", slot:true, icon: Memo },
   { path: "/jkf", menuName: "即刻法", slot:true, icon: Memo },
   { path: "/zk_jcsjwh", menuName: "质控基础数据维护", slot:true, icon: Memo }
 ]);
@@ -46,7 +46,7 @@ const compMap = {
   yzk_single: defineAsyncComponent(() => import("@/views/zk/components/Yzk_SingleNd/index.vue")), // 月质控-单浓度
   yzk_more: defineAsyncComponent(() => import("@/views/zk/components/Yzk_MoreNd/index.vue")), // 月质控-多浓度
   skcl: defineAsyncComponent(() => import("@/views/zk/components/Skcl/index.vue")), // 失控处理
-  zkdbf: defineAsyncComponent(() => import("@/views/zk/components/Zkdbf/index.vue")), // 质控对比
+  zkdb: defineAsyncComponent(() => import("@/views/zk/components/Zkdb/index.vue")), // 质控对比
   jkf: defineAsyncComponent(() => import("@/views/zk/components/Jkf/index.vue")), // 即刻法
   zk_jcsjwh: defineAsyncComponent(() => import("@/views/zk/components/Zk_jcsjwh/index.vue")) // 质控基础数据维护
 };
@@ -103,17 +103,17 @@ const filterEmptyPath = (menus) => {
 
 const routerId = ref("");
 onMounted(async () => {
-  let menuTreeVOList = JSON.parse(localStorage.getItem("user-info"))?.data?.menuTreeVOList || [];
-  let userId = JSON.parse(localStorage.getItem("user-info"))?.data?.userId || "";
-  //获取当前路由
-  const currentPath = route.path;
-  if (currentPath) {
-    routerId.value = menuTreeVOList.find((item) => item.path === currentPath)?.id;
-  }
-  let menuInfo = await getChildMenu({
-    userId: userId,
-    parentId: routerId.value
-  });
+  // let menuTreeVOList = JSON.parse(localStorage.getItem("user-info"))?.data?.menuTreeVOList || [];
+  // let userId = JSON.parse(localStorage.getItem("user-info"))?.data?.userId || "";
+  // //获取当前路由
+  // const currentPath = route.path;
+  // if (currentPath) {
+  //   routerId.value = menuTreeVOList.find((item) => item.path === currentPath)?.id;
+  // }
+  // let menuInfo = await getChildMenu({
+  //   userId: userId,
+  //   parentId: routerId.value
+  // });
   // 过滤掉 path 为空的菜单项
   // treeData.value = filterEmptyPath(menuInfo.data || [])
   await nextTick();
