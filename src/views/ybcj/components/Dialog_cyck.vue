@@ -78,11 +78,16 @@ const getListApi = async (params) => {
 };
 
 const handleSearch = async () => {
+  //清空勾选数据
+  selectedRows.value = [];
+  //获取表格数据
   await tableRef.value?.getList({}, true);
   // 等待 DOM 更新完成后再执行全选
   await nextTick();
-  //默认勾选所有
+  //勾选表格中所有数据
   tableRef.value?.elTableRef?.toggleAllSelection();
+  //获取表格勾选数据
+  selectedRows.value = tableRef.value?.elTableRef?.getSelectionRows();
   query.keyword = "";
 };
 

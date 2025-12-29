@@ -40,7 +40,7 @@
       <div class="flex-1 overflow-hidden">
         <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getListApi" :is-show-selection="true" :index-type="true" @handleSelectionChange="handleSelectionChange" :row-style="getRowStyle">
           <template #sampleTubeName="{ row }">
-            <el-tag :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+            <el-tag class='w-full' :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
           </template>
         </ShowTable>
       </div>
@@ -74,7 +74,7 @@ const columns = [
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 100 },
   { prop: "age", label: "年龄", minWidth: 60 },
-  { prop: "sampleTubeName", label: "分管类型", minWidth: 100 },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
   { prop: "sampeVolume", label: "采样量提示", minWidth: 120 },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true }
@@ -107,18 +107,21 @@ const getTagCountData = async () => {
 };
 // 查询
 const handleSearch = async () => {
+  //清空勾选数据
+  selectedRows.value = [];
   await tableRef.value?.getList({}, true);
   // 等待 DOM 更新完成后再执行全选
   await nextTick();
   //勾选表格中所有数据
   tableRef.value?.elTableRef?.toggleAllSelection();
+  //获取表格勾选数据
+  selectedRows.value = tableRef.value?.elTableRef?.getSelectionRows();
   getTagCountData();
   query.keyword = "";
 };
 
 // 选择变化
 const handleSelectionChange = (selection) => {
-  console.log("选择变化", selection);
   selectedRows.value = selection;
 };
 // 行样式函数 - 根据状态设置背景色

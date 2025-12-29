@@ -1,0 +1,310 @@
+<!--
+ * @Author: yxw 1145917248@qq.com
+ * @Date: 2025-12-24 16:40:41
+ * @Description: 即刻法主页面
+-->
+<template>
+  <div class="h-full w-full flex flex-col overflow-hidden bg-white">
+    <div class="flex-1 flex overflow-hidden">
+      <!-- 左侧：检索和表格 -->
+      <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
+        <div class="flex flex-col gap-2 mb-[12px]">
+          <div class="flex gap-2 items-center">
+            <span class="text-[14px] text-[#333] w-[80px]">选择仪器</span>
+            <searchSelectVal
+              v-model="query.instrumentId"
+              placeholder="请选择仪器"
+              clearable
+              class="!w-[240px]"
+              :httpFn="yqsz_getTableList"
+              :sendData="{ status: 1 }"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              @change="handleInstrumentChange"
+            />
+          </div>
+          <div class="flex gap-2 items-center">
+            <span class="text-[14px] text-[#333] w-[80px]">选择质控物</span>
+            <searchSelectVal
+              v-model="query.qcMaterialId"
+              placeholder="请选择质控物"
+              clearable
+              class="!w-[240px]"
+              :httpFn="getQcMaterialList"
+              :sendData="{ instrumentId: query.instrumentId }"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              @change="handleQcMaterialChange"
+            />
+          </div>
+          <div class="flex gap-2 items-center">
+            <span class="text-[14px] text-[#333] w-[80px]">选择项目</span>
+            <searchSelectVal
+              v-model="query.itemId"
+              placeholder="请选择项目"
+              clearable
+              class="!w-[240px]"
+              :httpFn="xmsz_getTableList"
+              :sendData="{ qcMaterialId: query.qcMaterialId }"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              @change="handleItemChange"
+            />
+          </div>
+        </div>
+        <div class="flex-1 min-h-0">
+          <ShowTable ref="leftRef" class="h-full" :columns="leftColumns" :highlight-current-row="true" :get-list-api="getLeftList" :pagination-is-show="false" @handleCurrentChange="handleRowClick" />
+        </div>
+      </div>
+
+      <!-- 右侧：日期选择和标签页 -->
+      <div class="h-full w-[calc(100%-400px)] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col min-h-0">
+        <div class="flex items-center gap-2 mb-[12px] px-1">
+          <span class="text-[14px] text-[#333]">日期</span>
+          <div class="flex items-center gap-2">
+            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" @change="handleDateChange" style="width: 240px" />
+            <!-- 快捷选项 选了月份 上面的日期范围就显示该月一号到该月最后一天 -->
+            <el-date-picker v-model="month" type="month" format="YYYY/MM" value-format="YYYY-MM" style="width: 240px" placeholder="请选择月份" @change="handleMonthChange" />
+          </div>
+          <el-button type="primary" @click="handleQuery">查询</el-button>
+          <div class="flex-1"></div>
+        </div>
+        <el-tabs v-model="activeName" class="">
+          <el-tab-pane label="图形" name="Tab_graph" class="h-full" />
+          <el-tab-pane label="评语" name="Tab_comment" class="h-full" />
+          <el-tab-pane label="审核" name="Tab_audit" class="h-full" />
+        </el-tabs>
+        <div class="flex-1 min-h-0 overflow-hidden">
+          <template v-if="selectedRow && selectedRow.id">
+            <component :is="compMap[activeName]" :selected-row="selectedRow" :date-range="dateRange" class="h-full" />
+          </template>
+          <template v-else>
+            <el-empty description="请选择左侧记录" />
+          </template>
+        </div>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { reactive, ref, defineAsyncComponent, onMounted } from "vue";
+import ShowTable from "@/components/showTable/index.vue";
+import dayjs from "dayjs";
+import { yqsz_getTableList, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+const query = reactive({
+  instrumentId: "",
+  qcMaterialId: "",
+  itemId: ""
+});
+
+// 默认近三个月
+const dateRange = ref([dayjs().subtract(3, "month").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")]);
+const month = ref(dayjs().format("YYYY-MM"));
+const handleMonthChange = (value) => {
+  month.value = value;
+  dateRange.value = [dayjs(value).startOf("month").format("YYYY-MM-DD"), dayjs(value).endOf("month").format("YYYY-MM-DD")];
+};
+const handleQuery = () => {
+  // 右边请求数据
+  // compMap[activeName.value].value?.handleQuery();
+};
+const leftColumns = [
+  { prop: "sequence", label: "序号", width: 80 },
+  { prop: "qcMaterial", label: "仪器", minWidth: 120 },
+  { prop: "itemName", label: "项目名称", minWidth: 140 },
+  { prop: "itemCode", label: "项目简称", minWidth: 120 }
+];
+
+/**
+ * 获取仪器列表（Mock）
+ */
+const getInstrumentList = async (params) => {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const mockData = [
+        { id: 1, tname: "仪器1", code: "YQ001" },
+        { id: 2, tname: "仪器2", code: "YQ002" }
+      ];
+
+      const keyword = params?.keyword?.toLowerCase() || "";
+      const filteredData = keyword ? mockData.filter((item) => item.tname.toLowerCase().includes(keyword)) : mockData;
+
+      const page = params?.pageNum || 1;
+      const pageSize = params?.pageSize || 20;
+      const start = (page - 1) * pageSize;
+      const end = start + pageSize;
+
+      resolve({
+        code: 200,
+        data: {
+          records: filteredData.slice(start, end),
+          total: filteredData.length
+        }
+      });
+    }, 200);
+  });
+};
+
+/**
+ * 获取质控物列表（Mock）
+ */
+const getQcMaterialList = async (params) => {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const mockData = [
+        { id: 1, tname: "质控物1", instrumentId: 1 },
+        { id: 2, tname: "质控物2", instrumentId: 1 },
+        { id: 3, tname: "质控物3", instrumentId: 2 }
+      ];
+
+      const instrumentId = params?.instrumentId;
+      let filteredData = instrumentId ? mockData.filter((item) => item.instrumentId === instrumentId) : mockData;
+
+      const keyword = params?.keyword?.toLowerCase() || "";
+      if (keyword) {
+        filteredData = filteredData.filter((item) => item.tname.toLowerCase().includes(keyword));
+      }
+
+      const page = params?.pageNum || 1;
+      const pageSize = params?.pageSize || 20;
+      const start = (page - 1) * pageSize;
+      const end = start + pageSize;
+
+      resolve({
+        code: 200,
+        data: {
+          records: filteredData.slice(start, end),
+          total: filteredData.length
+        }
+      });
+    }, 200);
+  });
+};
+
+/**
+ * 获取项目列表（Mock）
+ */
+const getItemList = async (params) => {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const mockData = [
+        { id: 1, tname: "项目1", qcMaterialId: 1 },
+        { id: 2, tname: "项目2", qcMaterialId: 1 },
+        { id: 3, tname: "项目3", qcMaterialId: 2 }
+      ];
+
+      const qcMaterialId = params?.qcMaterialId;
+      let filteredData = qcMaterialId ? mockData.filter((item) => item.qcMaterialId === qcMaterialId) : mockData;
+
+      const keyword = params?.keyword?.toLowerCase() || "";
+      if (keyword) {
+        filteredData = filteredData.filter((item) => item.tname.toLowerCase().includes(keyword));
+      }
+
+      const page = params?.pageNum || 1;
+      const pageSize = params?.pageSize || 20;
+      const start = (page - 1) * pageSize;
+      const end = start + pageSize;
+
+      resolve({
+        code: 200,
+        data: {
+          records: filteredData.slice(start, end),
+          total: filteredData.length
+        }
+      });
+    }, 200);
+  });
+};
+
+/**
+ * 获取左侧列表（Mock）
+ */
+const getLeftList = async (params) => {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      const mockData = [
+        { id: 1, sequence: 1, qcMaterial: "区域1", itemName: "项目1", itemCode: "XM001" },
+        { id: 2, sequence: 2, qcMaterial: "区域1", itemName: "项目2", itemCode: "XM002" },
+        { id: 3, sequence: 3, qcMaterial: "区域1", itemName: "项目3", itemCode: "XM003" }
+      ];
+
+      resolve({
+        code: 200,
+        data: {
+          records: mockData,
+          total: mockData.length
+        }
+      });
+    }, 200);
+  });
+};
+
+const leftRef = ref();
+const selectedRow = ref(null);
+const activeName = ref("Tab_graph");
+
+const handleInstrumentChange = () => {
+  query.qcMaterialId = "";
+  query.itemId = "";
+  selectedRow.value = null;
+  refreshLeft();
+};
+
+const handleQcMaterialChange = () => {
+  query.itemId = "";
+  selectedRow.value = null;
+  refreshLeft();
+};
+
+const handleItemChange = () => {
+  selectedRow.value = null;
+  refreshLeft();
+};
+
+const handleDateChange = () => {
+  // 日期变化时刷新数据
+};
+
+const handleRowClick = (row) => {
+  selectedRow.value = row;
+};
+
+const refreshLeft = async () => {
+  await leftRef.value?.getList({}, true);
+  // 默认高亮选中第一行
+  if (leftRef.value?.tableData?.length > 0) {
+    leftRef.value?.elTableRef?.setCurrentRow(leftRef.value?.tableData?.[0]);
+    selectedRow.value = leftRef.value?.tableData?.[0];
+  }
+};
+
+const compMap = {
+  Tab_graph: defineAsyncComponent(() => import("./components/Tab_graph.vue")),
+  Tab_comment: defineAsyncComponent(() => import("./components/Tab_comment.vue")),
+  Tab_audit: defineAsyncComponent(() => import("./components/Tab_audit.vue"))
+};
+
+onMounted(async () => {
+  await refreshLeft();
+});
+</script>
+
+<style scoped lang="scss">
+:deep(.el-tabs__content) {
+  display: none;
+}
+</style>

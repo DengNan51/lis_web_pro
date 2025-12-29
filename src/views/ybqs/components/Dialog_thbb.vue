@@ -5,27 +5,13 @@
   <el-dialog v-model="visible" title="拒收退回" width="1000px" :close-on-click-modal="false" @close="handleClose">
     <!-- 顶部搜索框 -->
     <div class="flex items-center gap-3 mb-4">
-      <el-input 
-        v-model="searchKeyword" 
-        placeholder="请输入标本条码" 
-        clearable 
-        class="w-[300px]" 
-        :loading="loading"
-        @keyup.enter="handleSearch" 
-      />
+      <el-input v-model="searchKeyword" placeholder="请输入标本条码" clearable class="w-[300px]" :loading="loading" @keyup.enter="handleSearch" />
       <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
     </div>
 
     <!-- 表格区域 -->
     <div class="h-[300px] mb-4">
-      <ShowTable 
-        ref="tableRef" 
-        :columns="columns" 
-        :highlight-current-row="false" 
-        :pagination-is-show="false" 
-        :data="tableData" 
-        :index-type="true" 
-      />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="tableData" :index-type="true" />
     </div>
 
     <!-- 底部表单 -->

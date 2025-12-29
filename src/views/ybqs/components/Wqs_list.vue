@@ -48,11 +48,11 @@
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
-          <el-tag :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+          <el-tag class='w-full' :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
-          <span v-else>-</span>
+          <span v-else></span>
         </template>
       </ShowTable>
     </div>
@@ -123,26 +123,26 @@ const statistics = reactive({
 const tagCount = ref([]);
 
 const columns = [
-  { prop: "barCode", label: "条码号", width: 140 },
-  { prop: "visitNo", label: "登记号", width: 140 },
-  { prop: "bedNo", label: "床号", width: 80 },
-  { prop: "urgentFlag", label: "急", width: 60 },
-  { prop: "patientName", label: "姓名", width: 100 },
-  { prop: "genderName", label: "性别", width: 60 },
-  { prop: "age", label: "年龄", width: 70 },
-  { prop: "sampleTubeName", label: "分管类型", width: 100 },
-  { prop: "sampleTypeName", label: "样本类型", width: 100 },
+  { prop: "barCode", label: "条码号", minWidth: 140 },
+  { prop: "visitNo", label: "登记号", minWidth: 140 },
+  { prop: "bedNo", label: "床号", minWidth: 80 },
+  { prop: "urgentFlag", label: "急", minWidth: 60 },
+  { prop: "patientName", label: "姓名", minWidth: 100 },
+  { prop: "genderName", label: "性别", minWidth: 60 },
+  { prop: "age", label: "年龄", minWidth: 70 },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
+  { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
-  { prop: "statusName", label: "样本状态", width: 100 },
-  { prop: "inspectTime", label: "送检时间", width: 160 },
-  { prop: "externalOrgName", label: "送检机构", width: 120 },
-  { prop: "sendDeptName", label: "送检科室", width: 120 },
-  { prop: "sampleTime", label: "采样时间", width: 160 },
-  { prop: "applyDeptName", label: "申请科室", width: 120 },
-  { prop: "applyUserName", label: "申请人", width: 100 },
-  { prop: "applyCode", label: "申请单号", width: 140 },
-  { prop: "visitTypeName", label: "就诊类型", width: 100 },
-  { prop: "phone", label: "联系电话", width: 120 },
+  { prop: "statusName", label: "样本状态", minWidth: 100 },
+  { prop: "inspectTime", label: "送检时间", minWidth: 160 },
+  { prop: "externalOrgName", label: "送检机构", minWidth: 120 },
+  { prop: "sendDeptName", label: "送检科室", minWidth: 120 },
+  { prop: "sampleTime", label: "采样时间", minWidth: 160 },
+  { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
+  { prop: "applyUserName", label: "申请人", minWidth: 100 },
+  { prop: "applyCode", label: "申请单号", minWidth: 140 },
+  { prop: "visitTypeName", label: "就诊类型", minWidth: 100 },
+  { prop: "phone", label: "联系电话", minWidth: 120 },
   { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
 ];
 

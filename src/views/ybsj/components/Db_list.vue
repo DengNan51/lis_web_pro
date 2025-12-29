@@ -69,8 +69,9 @@ const leftColumns = [
 
 // 右侧包裹详情表格列定义（根据接口文档 PackedListDetailVO）
 const rightColumns = [
-  { prop: "sampleGroupName", label: "分管类型", minWidth: 100 },
+  { prop: "sampleGroupName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
+  { prop: "barCode", label: "条码号", minWidth: 100 },
   { prop: "patientName", label: "患者姓名", minWidth: 100 },
   { prop: "visitNo", label: "登记号", minWidth: 120 }
 ];
