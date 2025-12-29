@@ -55,7 +55,7 @@
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
-          <span v-else>-</span>
+          <span v-else></span>
         </template>
       </ShowTable>
     </div>
