@@ -133,7 +133,7 @@ const cancelColumns = [
   { prop: "barCode", label: "条码号", width: 150 },
   { prop: "sampleTime", label: "采样时间", width: 160 },
   { prop: "applyItems", label: "申请项目", minWidth: 120, showOverflowTooltip: true },
-  { prop: "sampleGroupName", label: "分管类型", minWidth: 120, showOverflowTooltip: true }
+  { prop: "sampleGroupName", label: "样本类型", minWidth: 120, showOverflowTooltip: true }
 ];
 
 const columns = [
@@ -268,7 +268,7 @@ const handleConfirm = async (action) => {
       needSelection: false,
       handler: () => {
         const ids = selectedRows.value.map((row) => row.id);
-        dialogSjwcRef.value?.open(ids);
+        dialogSjwcRef.value?.open(ids, row);
       }
     },
     // 打包

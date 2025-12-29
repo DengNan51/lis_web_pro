@@ -6,18 +6,10 @@
 <template>
   <div class="h-full w-full flex overflow-hidden gap-[12px]">
     <!-- 左侧：表格和图表 -->
-    <div class="flex-1 h-full flex flex-col min-h-0">
+    <div class="w-[60%] h-full flex flex-col min-h-0">
       <!-- 上部：表格 -->
       <div class="h-[200px] mb-[12px]">
-        <ShowTable
-          ref="tableRef"
-          class="h-full"
-          :columns="columns"
-          :pagination-is-show="false"
-          :get-list-api="getTableListApi"
-          :is-show-selection="true"
-          @handleSelectionChange="handleSelectionChange"
-        />
+        <ShowTable ref="tableRef" class="h-full" :columns="columns" :pagination-is-show="false" :get-list-api="getTableListApi" :is-show-selection="true" @handleSelectionChange="handleSelectionChange" />
       </div>
       <!-- 下部：图表 -->
       <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md">
@@ -26,45 +18,25 @@
     </div>
 
     <!-- 右侧：动态标签页 -->
-    <div class="w-[50%] h-full flex flex-col min-h-0">
+    <div class="w-[40%] h-full flex flex-col min-h-0">
       <div class="flex items-center gap-2 mb-[12px]">
         <el-button type="primary" @click="handleSave">保存</el-button>
         <el-button type="primary" @click="handleExport">导出</el-button>
         <el-button plain @click="handleOutOfControl">失控处理</el-button>
         <el-button type="danger" plain @click="handleDelete">删除</el-button>
         <div class="flex-1"></div>
-        <el-checkbox v-model="excludeOutOfControl">失控数据不参与计算</el-checkbox>
+        <!-- 多选 -->
+        <el-checkbox-group v-model="selectedQcMaterials">
+          <el-checkbox label="失控数据不参与计算" value="1"></el-checkbox>
+          <el-checkbox label="示不使用质控数据" value="2"></el-checkbox>
+        </el-checkbox-group>
       </div>
-      <el-tabs v-model="activeTabName" class="flex-1 flex flex-col min-h-0">
-        <el-tab-pane label="对比信息" name="compare" class="h-full">
-          <div class="h-full overflow-hidden flex flex-col">
-            <!-- 动态质控物信息卡片 -->
-            <div v-if="selectedQcMaterials.length > 0" class="flex gap-[12px] mb-[12px]">
-              <div
-                v-for="(item, index) in selectedQcMaterials"
-                :key="index"
-                class="flex-1 border border-[#e5e6eb] rounded-md p-[8px]"
-              >
-                <div class="text-[12px] font-semibold mb-[4px]">{{ item.name }}</div>
-                <div class="text-[11px] text-[#666]">
-                  <div>批号：{{ item.batchNo }}</div>
-                  <div>浓度：{{ item.concentration }}</div>
-                </div>
-              </div>
-            </div>
-            <!-- 对比信息表格 -->
-            <div class="flex-1 min-h-0">
-              <ShowTable
-                ref="compareTableRef"
-                class="h-full"
-                :columns="compareColumns"
-                :pagination-is-show="false"
-                :get-list-api="getCompareListApi"
-              />
-            </div>
-          </div>
-        </el-tab-pane>
+      <el-tabs v-model="activeTabName" @change="handleTabChange">
+        <el-tab-pane class="h-full" v-for="(item, index) in rightTabList" :key="index" :label="item.name"></el-tab-pane>
       </el-tabs>
+      <div class="flex-1 min-h-0">
+        <ShowTable ref="compareTableRef" class="h-full" :columns="compareColumns" :pagination-is-show="false" :get-list-api="getCompareListApi" />
+      </div>
     </div>
   </div>
 </template>
@@ -81,9 +53,9 @@ const props = defineProps({
 const tableRef = ref();
 const chartRef = ref();
 const compareTableRef = ref();
-const activeTabName = ref("compare");
-const selectedQcMaterials = ref([]);
-const excludeOutOfControl = ref(false);
+const activeTabName = ref("详细信息"); //
+const selectedQcMaterials = ref([]); //选中的质控物
+const excludeOutOfControl = ref(false); //失控数据不参与计算
 
 // 图表数据
 const chartData = ref({
@@ -132,27 +104,93 @@ const columns = [
 
 // 对比信息表格列配置（动态生成）
 const compareColumns = computed(() => {
-  const baseColumns = [
+  if (activeTabName.value !== "详细信息") {
+    return [
+      { prop: "index", label: "行号", width: 80 },
+      { prop: "acceptDate", label: "接收日期", minWidth: 120 },
+      { prop: "acceptTime", label: "接收时间", minWidth: 100 },
+      { prop: "itemName", label: "项目名称", minWidth: 100 },
+      { prop: "itemShortName", label: "项目简称", minWidth: 100 },
+      { prop: "reportValue", label: "质控数据", minWidth: 100 },
+      { prop: "use", label: "使用", minWidth: 100 },
+      { prop: "targetValue", label: "靶值", minWidth: 100 }
+    ];
+  }
+  const fixedHeader = [
     { prop: "sequence", label: "行号", width: 80 },
     { prop: "acceptDate", label: "接收日期", minWidth: 120 },
     { prop: "acceptTime", label: "接收时间", minWidth: 100 }
   ];
-
-  // 根据勾选的质控物动态添加列
-  selectedQcMaterials.value.forEach((item, index) => {
-    const prefix = `qc${index + 1}`;
-    baseColumns.push(
-      { prop: `${prefix}InstrumentName`, label: `仪器名称`, minWidth: 120 },
-      { prop: `${prefix}ItemName`, label: `项目名称`, minWidth: 120 },
-      { prop: `${prefix}BatchNo`, label: `批号+浓度`, minWidth: 120 },
-      { prop: `${prefix}TargetValue`, label: `靶值`, minWidth: 100 },
-      { prop: `${prefix}Bias`, label: `偏倚`, minWidth: 100 }
-    );
+  //动态内容 后端返回
+  let headerList = [
+    {
+      YIQI: "仪器1",
+      YIQI_PROPS: "batch1",
+      ID: 1,
+      PH: "批号1",
+      CONCENTRATION_LEVEL: "浓度水平1",
+      CHILDREN: [
+        { prop: `reportValue_1`, label: "报告值", width: 100 },
+        { prop: `targetValue_1`, label: "靶值", width: 100 }
+      ]
+    },
+    {
+      YIQI: "仪器2",
+      YIQI_PROPS: "batch2",
+      ID: 2,
+      PH: "批号2",
+      CONCENTRATION_LEVEL: "浓度水平2",
+      CHILDREN: [
+        { prop: `reportValue_2`, label: "报告值", width: 100 },
+        { prop: `targetValue_2`, label: "靶值", width: 100 }
+      ]
+    },
+    {
+      YIQI: "仪器3",
+      YIQI_PROPS: "batch3",
+      ID: 3,
+      PH: "批号3",
+      CONCENTRATION_LEVEL: "浓度水平3",
+      CHILDREN: [
+        { prop: `reportValue_3`, label: "报告值", width: 100 },
+        { prop: `targetValue_3`, label: "靶值", width: 100 }
+      ]
+    }
+  ];
+  let dynamicHeader = headerList.map((item, index) => {
+    return {
+      prop: item.YIQI_PROPS,
+      headerClassName: `batch-header-batch${item.ID}`,
+      label: `${item.YIQI}-${item.PH}-${item.CONCENTRATION_LEVEL}`,
+      width: 100,
+      children: item.CHILDREN
+    };
   });
-
-  return baseColumns;
+  return [
+    // 多级表头：将相关字段分组到"详细信息"下
+    ...fixedHeader,
+    ...dynamicHeader,
+  ];
 });
-
+//右侧标签页列表
+const rightTabList = computed(() => {
+  let fixedList = [
+    {
+      name: "详细信息"
+    }
+  ];
+  let dynamicList = selectedQcMaterials.value.map((item) => {
+    return {
+      name: `${item.concentration}_${item.batchNo}` //浓度+批号
+    };
+  });
+  return [...fixedList, ...dynamicList];
+});
+//标签页切换
+const handleTabChange = (tabName) => {
+  console.log(tabName);
+  getRightTableList();
+};
 /**
  * 获取左侧表格数据（Mock）
  */
@@ -281,16 +319,17 @@ const getCompareListApi = async (params) => {
  * 处理表格勾选变化
  */
 const handleSelectionChange = (selection) => {
-  selectedQcMaterials.value = selection.map((item) => ({
-    name: `${item.instrumentModel}`,
-    batchNo: item.batchNo,
-    concentration: item.concentration
-  }));
-
+  selectedQcMaterials.value = selection;
+  getRightTableList();
   // TODO: 根据勾选项调用接口更新图表数据
   updateChartData(selection);
 };
-
+const getRightTableList = async () => {
+  await compareTableRef.value?.getList({
+    selectedQcMaterials: selectedQcMaterials.value,
+    qcMaterialId: selectedQcMaterials.value.find((item) => item.concentration + "_" + item.batchNo === activeTabName.value)?.id || "对比信息"
+  });
+};
 /**
  * 更新图表数据
  */

@@ -14,7 +14,7 @@
 </template>
 
 <script setup>
-import { ref, reactive } from "vue";
+import { ref, reactive, computed } from "vue";
 import dayjs from "dayjs";
 import CustomForm from "@/components/CustomForm/index.vue";
 
@@ -22,7 +22,7 @@ const visible = ref(false);
 const formRef = ref();
 const loading = ref(false);
 const selectedIds = ref([]);
-
+const selectedRow = ref({});
 const form = reactive({
   sendUser: "",
   sendTime: dayjs().format("YYYY-MM-DD HH:mm:ss") //默认当前时间
@@ -34,7 +34,7 @@ const rules = {
 };
 
 // 表单配置
-const formConfig = [
+const formConfig = computed(() => [
   {
     type: "input",
     label: "送检人",
@@ -54,16 +54,21 @@ const formConfig = [
       type: "datetime",
       placeholder: "选择送检时间",
       valueFormat: "YYYY-MM-DD HH:mm:ss",
-      format: "YYYY-MM-DD HH:mm:ss"
+      format: "YYYY-MM-DD HH:mm:ss",
+      // 设置时间可选范围 时间不能早于采样时间sampleTime 如果sampleTime没值就不限制范围
+      disabledDate: (time) => {
+        return selectedRow.value.sampleTime && time.getTime() < dayjs(selectedRow.value.sampleTime).valueOf();
+      }
     }
   }
-];
+]);
 
 const emit = defineEmits(["confirm", "success"]);
 
 // 打开弹窗
-const open = (ids) => {
+const open = (ids, row) => {
   selectedIds.value = ids || [];
+  selectedRow.value = row;
   // 设置默认值
   form.sendUser = "";
   form.sendTime = dayjs().format("YYYY-MM-DD HH:mm:ss");

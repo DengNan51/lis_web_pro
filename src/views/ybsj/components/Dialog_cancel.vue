@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-16 11:07:30
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-16 11:31:25
+ * @LastEditTime: 2025-12-29 14:11:33
  * @FilePath: \lis_web\src\views\ybsj\components\Dialog_cancel.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -21,7 +21,10 @@
 
     <!-- 数据表格 -->
     <div class="h-[500px] overflow-auto">
-       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="props.tableData" :is-show-selection="false" :row-style="getRowStyle" >
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="props.tableData" :is-show-selection="false" :row-style="getRowStyle">
+        <template #sampleGroupName="{ row }">
+          <el-tag class="w-full" :color="row.color" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
+        </template>
       </ShowTable>
     </div>
 

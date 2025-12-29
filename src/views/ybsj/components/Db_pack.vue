@@ -18,6 +18,9 @@
         <template #operate="{ row }">
           <el-button link type="primary" size="small" @click="handleRemove(row)">移除</el-button>
         </template>
+        <template #sampleGroupName="{ row }">
+          <el-tag class="w-full" :color="row.color" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
+        </template>
       </ShowTable>
     </div>
 
@@ -44,7 +47,7 @@ const emits = defineEmits(["success", "cancel"]);
 const props = defineProps({
   type: {
     type: [String, Number],
-    default: 3//SAMPLED("3", "已采样"),RETURNED("8", "已退回")
+    default: 3 //SAMPLED("3", "已采样"),RETURNED("8", "已退回")
   }
 });
 const tableRef = ref();
@@ -59,14 +62,13 @@ const query = reactive({
 
 // 表格列定义（根据接口文档 UnPackListVO）
 const columns = [
-  { prop: "sampleGroupName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
+  { prop: "sampleGroupName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "patientName", label: "患者姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 60 },
-  { prop: "birthday", label: "出生日期", minWidth: 100,format: (row) => dayjs(row.birthday).format("YYYY-MM-DD") },
+  { prop: "birthday", label: "出生日期", minWidth: 100, format: (row) => dayjs(row.birthday).format("YYYY-MM-DD") },
   { prop: "operate", label: "操作", width: 80, fixed: "right" }
 ];
-
 
 // 查询并添加样本（根据接口文档 GET /labApply/unpackByBarCode）
 const handleAddSample = async () => {

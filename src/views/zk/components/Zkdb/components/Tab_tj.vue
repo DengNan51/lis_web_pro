@@ -19,12 +19,12 @@
     </div>
     <!-- 上部表格 -->
     <div class="mb-[12px] flex-1 min-h-0 overflow-hidden">
-      <ShowTable ref="topTableRef" class="h-full" :columns="topColumns" :pagination-is-show="false" :get-list-api="getTopTableListApi" @handleCurrentChange="handelClickRow" />
+      <ShowTable ref="topTableRef" class="h-full" :columns="topColumns" :pagination-is-show="false" :index-type="false" :get-list-api="getTopTableListApi" @handleCurrentChange="handelClickRow" />
     </div>
 
     <!-- 下部表格 -->
     <div class="flex-1 min-h-0 overflow-hidden">
-      <ShowTable ref="bottomTableRef" class="h-full" :columns="bottomColumns" :pagination-is-show="false" :get-list-api="getBottomTableListApi" />
+      <ShowTable ref="bottomTableRef" class="h-full" :columns="bottomColumns" :pagination-is-show="false" :index-type="false" :get-list-api="getBottomTableListApi" />
     </div>
   </div>
 </template>

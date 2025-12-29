@@ -102,7 +102,8 @@ const cancelColumns = [
   { prop: "patientName", label: "患者姓名", width: 100 },
   { prop: "barCode", label: "条码号", width: 150 },
   { prop: "inspectTime", label: "送检时间", width: 160 },
-  { prop: "applyItems", label: "申请项目", minWidth: 120, showOverflowTooltip: true }
+  { prop: "applyItems", label: "申请项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "sampleGroupName", label: "样本类型", minWidth: 120, showOverflowTooltip: true }
 ];
 
 const columns = [

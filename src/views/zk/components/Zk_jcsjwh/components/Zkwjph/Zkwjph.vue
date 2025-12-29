@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 17:38:51
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-27 14:37:04
+ * @LastEditTime: 2025-12-29 10:36:16
  * @FilePath: \lis_web\src\views\zk\components\Zk_jcsjwh\components\Zkwjph\Zkwjph.vue
  * @Description: 质控物及批号管理
 -->
@@ -73,7 +73,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -86,22 +86,65 @@ const zkwTableRef = ref();
 const selectedZkw = ref(null);
 
 // 质控物列表列配置
-const zkwColumns = [
-  { prop: "zkwName", label: "质控物名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "standardCode", label: "标准编码", minWidth: 120, showOverflowTooltip: true },
-  { prop: "shortName", label: "简称", minWidth: 100, showOverflowTooltip: true },
-  { prop: "manufacturer", label: "厂家", minWidth: 120, showOverflowTooltip: true },
-  // 多级表头：将相关字段分组到"详细信息"下
-  {
-    label: "详细信息",
-    prop: "detailedInfo",
-    children: [
-      { prop: "concentrationLevel", label: "浓度水平", width: 100 },
-      { prop: "isUsed", label: "是否使用", width: 100 }
-    ]
-  },
-  { prop: "operate", label: "操作", width: 140, fixed: "right" }
-];
+const zkwColumns = computed(() => {
+  let fixedHeader = [
+    { prop: "zkwName", label: "质控物名称", minWidth: 140, showOverflowTooltip: true },
+    { prop: "standardCode", label: "标准编码", minWidth: 120, showOverflowTooltip: true },
+    { prop: "shortName", label: "简称", minWidth: 100, showOverflowTooltip: true },
+    { prop: "manufacturer", label: "厂家", minWidth: 120, showOverflowTooltip: true }
+  ];
+  //动态内容 后端返回
+  let headerList = [
+    {
+      YIQI: "仪器1",
+      YIQI_PROPS: "batch1",
+      ID: 1,
+      PH: "批号1",
+      CONCENTRATION_LEVEL: "浓度水平1",
+      CHILDREN: [
+        { prop: `reportValue_1`, label: "报告值", width: 100 },
+        { prop: `targetValue_1`, label: "靶值", width: 100 }
+      ]
+    },
+    {
+      YIQI: "仪器2",
+      YIQI_PROPS: "batch2",
+      ID: 2,
+      PH: "批号2",
+      CONCENTRATION_LEVEL: "浓度水平2",
+      CHILDREN: [
+        { prop: `reportValue_2`, label: "报告值", width: 100 },
+        { prop: `targetValue_2`, label: "靶值", width: 100 }
+      ]
+    },
+    {
+      YIQI: "仪器3",
+      YIQI_PROPS: "batch3",
+      ID: 3,
+      PH: "批号3",
+      CONCENTRATION_LEVEL: "浓度水平3",
+      CHILDREN: [
+        { prop: `reportValue_3`, label: "报告值", width: 100 },
+        { prop: `targetValue_3`, label: "靶值", width: 100 }
+      ]
+    }
+  ];
+  let dynamicHeader = headerList.map((item, index) => {
+    return {
+      prop: item.YIQI_PROPS,
+      headerClassName: `batch-header-batch${item.ID}`,
+      label: `${item.YIQI}-${item.PH}-${item.CONCENTRATION_LEVEL}`,
+      width: 100,
+      children: item.CHILDREN
+    };
+  });
+  return [
+    // 多级表头：将相关字段分组到"详细信息"下
+    ...fixedHeader,
+    ...dynamicHeader,
+    { prop: "operate", label: "操作", width: 140, fixed: "right" }
+  ];
+});
 
 // 质控物列表查询接口
 const zkw_getTableList = async (params) => {
@@ -112,30 +155,12 @@ const zkw_getTableList = async (params) => {
       const keyword = zkwQuery.keyword?.toLowerCase() || "";
       const allData = [
         {
-          id: 1,
-          zkwName: "朗道质控血清L1",
-          standardCode: "LD-QC-L1-2024",
-          shortName: "朗道L1",
-          manufacturer: "朗道生物",
-          concentrationLevel: "L",
-          isUsed: 1
-        },
-        {
-          id: 2,
-          zkwName: "朗道质控血清L2",
-          standardCode: "LD-QC-L2-2024",
-          shortName: "朗道L2",
-          manufacturer: "朗道生物",
-          concentrationLevel: "M",
-          isUsed: 1
-        },
-        {
           id: 3,
           zkwName: "伯乐质控物",
           standardCode: "BR-7600",
           shortName: "伯乐7600",
           manufacturer: "伯乐生命",
-          concentrationLevel: "H",
+          batch1: "H",
           isUsed: 1
         },
         {
@@ -144,17 +169,19 @@ const zkw_getTableList = async (params) => {
           standardCode: "RC-QC-L1",
           shortName: "罗氏L1",
           manufacturer: "罗氏诊断",
-          concentrationLevel: "L",
+
+          batch1: "L",
+          reportValue_1: "36",
+          targetValue_1: "35.002",
+
+          batch2: "L",
+          reportValue_2: "18",
+          targetValue_2: "17",
+          
+          batch3: "L",
+          reportValue_3: "18",
+          targetValue_3: "17",
           isUsed: 0
-        },
-        {
-          id: 5,
-          zkwName: "西门子质控物高值",
-          standardCode: "SM-QC-H",
-          shortName: "西门子H",
-          manufacturer: "西门子",
-          concentrationLevel: "H",
-          isUsed: 1
         }
       ];
 
@@ -187,7 +214,7 @@ const zkw_getTableList = async (params) => {
 };
 
 // 刷新质控物列表
-const refreshZkwTable = async(reset = false) => {
+const refreshZkwTable = async (reset = false) => {
   await zkwTableRef.value?.getList({ keyword: zkwQuery.keyword }, reset);
   //默认选中第一行
   if (zkwTableRef.value?.tableData?.length > 0) {
