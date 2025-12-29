@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-17 18:03:54
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-27 10:44:06
+ * @LastEditTime: 2025-12-29 17:45:17
  * @FilePath: \lis_web\src\views\ybsj\components\Wsj.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -265,10 +265,10 @@ const handleConfirm = async (action) => {
   const actionConfig = {
     // 送检完成
     sjwc: {
-      needSelection: false,
+      needSelection: true,
       handler: () => {
         const ids = selectedRows.value.map((row) => row.id);
-        dialogSjwcRef.value?.open(ids, row);
+        dialogSjwcRef.value?.open(ids, selectedRows.value || {});
       }
     },
     // 打包
