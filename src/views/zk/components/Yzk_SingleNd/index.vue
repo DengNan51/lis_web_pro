@@ -3,8 +3,8 @@
     <!-- 左边区域 -->
     <div class="flex flex-col overflow-hidden w-[180px] left_border">
       <div class="text-[14px] text-[#1A1A1A] font-semibold p-3">检验仪器-项目</div>
-      <el-select v-model="queryForm.nyr" placeholder="请选择日期" class="p-3" clearable>
-        <el-option value="1" label="2025-08" />
+      <el-select v-model="jyzQuery" placeholder="请选择检验组" class="p-3" clearable>
+        <el-option value="1" label="检验组1" />
       </el-select>
       <ProjectTree @node-click="handleTreeNodeClick" />
     </div>
@@ -15,15 +15,32 @@
         <div class="flex">
           <div class="flex items-center mr-2">
             <span class="mr-2 text-[14px] text-[#646464]">日期</span>
-            <el-date-picker v-model="queryForm.rq" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY/MM/DD" value-format="YYYY-MM-DD" clearable />
+            <el-date-picker
+              v-model="queryForm.rq"
+              type="daterange"
+              range-separator="—"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              class="w-[240px]"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              clearable
+            />
           </div>
           <div class="flex items-center mr-2">
-            <el-select v-model="queryForm.nyr" placeholder="请选择日期" class="w-[180px]" clearable>
-              <el-option value="1" label="2025-08" />
-            </el-select>
+            <el-date-picker
+              v-model="queryForm.nyr"
+              type="month"
+              placeholder="月份选择"
+              class="w-[140px]"
+              format="YYYY-MM"
+              value-format="YYYY-MM"
+              clearable
+              @change="onMonthChange"
+            />
           </div>
           <!-- 查询 -->
-          <el-button type="primary" @click="reloadLeft">查询</el-button>
+          <el-button type="primary">查询</el-button>
           <!-- 重置 -->
           <el-button plain @click="resetQuery">重置</el-button>
           <!-- 打印 -->
@@ -56,10 +73,36 @@ import ProjectTree from "./components/projectTree.vue";
 import Zkxx from "./components/zkxx/index.vue";
 import Py from "./components/py.vue";
 import Tj from "./components/tj.vue";
+// 获取当月第一天和最后一天
+const getMonthRange = (date = new Date()) => {
+  const year = date.getFullYear();
+  const month = date.getMonth();
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  
+  const formatDate = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+  
+  return [formatDate(firstDay), formatDate(lastDay)];
+};
+const jyzQuery = ref('')
 const queryForm = reactive({
-  rq: "",
+  rq: getMonthRange(),
   nyr: ""
 });
+
+// 月份选择变化时，更新日期范围
+const onMonthChange = (val) => {
+  if (val) {
+    const [year, month] = val.split('-').map(Number);
+    const date = new Date(year, month - 1, 1);
+    queryForm.rq = getMonthRange(date);
+  }
+};
 
 const handleTreeNodeClick = (data, node) => {
   console.log("选中节点:", data, node);
@@ -72,6 +115,12 @@ const tabs = ref([
   { label: "评语", name: "Py" },
   { label: "统计", name: "Tj" }
 ]);
+
+//重置
+const resetQuery = () => {
+  queryForm.rq = getMonthRange();
+  queryForm.nyr = '';
+}
 </script>
 <style lang="scss" scoped>
 .left_border {
@@ -82,5 +131,8 @@ const tabs = ref([
 }
 :deep(.content .el-tabs__nav) {
   padding: 0px 12px;
+}
+:deep(.content .el-tabs__header) {
+      margin-bottom: 0px !important;
 }
 </style>
