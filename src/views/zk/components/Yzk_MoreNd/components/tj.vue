@@ -33,7 +33,7 @@
     </div>
 
     <!-- 下方表格 -->
-    <div class="h-[200px] flex flex-col overflow-hidden min-h-0 px-3 pb-3">
+    <div class="flex-1 flex flex-col overflow-hidden min-h-0 px-3 pb-3">
       <ShowTable
         ref="bottomTableRef"
         class="flex-1"
