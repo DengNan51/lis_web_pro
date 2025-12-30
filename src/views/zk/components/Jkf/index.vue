@@ -5,12 +5,14 @@
 -->
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
-    <div class="flex-1 flex overflow-hidden">
+    <div class="flex-1 flex overflow-hidden gap-[12px] p-[12px]">
       <!-- 左侧：检索和表格 -->
-      <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
-        <div class="flex flex-col gap-2 mb-[12px]">
-          <div class="flex gap-2 items-center">
-            <span class="text-[14px] text-[#333] w-[80px]">选择仪器</span>
+      <div class="w-[316px] h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0">
+        <!-- 筛选条件 -->
+        <div class="mb-[4px]">
+          <div class="text-[14px] font-semibold mb-[8px]">仪器-项目</div>
+          <div class="mb-[8px] flex items-center justify-end">
+            <span class="text-[14px] text-[#333] w-[80px] text-right mr-[8px]">选择仪器</span>
             <searchSelectVal
               v-model="query.instrumentId"
               placeholder="请选择仪器"
@@ -27,8 +29,8 @@
               @change="handleInstrumentChange"
             />
           </div>
-          <div class="flex gap-2 items-center">
-            <span class="text-[14px] text-[#333] w-[80px]">选择质控物</span>
+          <div class="mb-[8px] flex items-center justify-end">
+            <span class="text-[14px] text-[#333] w-[80px] text-right mr-[8px]">选择质控物</span>
             <searchSelectVal
               v-model="query.qcMaterialId"
               placeholder="请选择质控物"
@@ -45,8 +47,8 @@
               @change="handleQcMaterialChange"
             />
           </div>
-          <div class="flex gap-2 items-center">
-            <span class="text-[14px] text-[#333] w-[80px]">选择项目</span>
+          <div class="mb-[8px] flex items-center justify-end">
+            <span class="text-[14px] text-[#333] w-[80px] text-right mr-[8px]">选择项目</span>
             <searchSelectVal
               v-model="query.itemId"
               placeholder="请选择项目"
@@ -70,8 +72,8 @@
       </div>
 
       <!-- 右侧：日期选择和标签页 -->
-      <div class="h-full w-[calc(100%-400px)] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col min-h-0">
-        <div class="flex items-center gap-2 mb-[12px] px-1">
+      <div class="flex-1 h-full border border-[#e5e6eb] border-solid rounded-md p-[12px] flex flex-col min-h-0 overflow-hidden">
+        <div class="flex items-center gap-2 mb-[8px]">
           <span class="text-[14px] text-[#333]">日期</span>
           <div class="flex items-center gap-2">
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" @change="handleDateChange" style="width: 240px" />
@@ -122,10 +124,9 @@ const handleQuery = () => {
   // compMap[activeName.value].value?.handleQuery();
 };
 const leftColumns = [
-  { prop: "sequence", label: "序号", width: 80 },
-  { prop: "qcMaterial", label: "仪器", minWidth: 120 },
-  { prop: "itemName", label: "项目名称", minWidth: 140 },
-  { prop: "itemCode", label: "项目简称", minWidth: 120 }
+  { prop: "qcMaterial", label: "仪器", minWidth: 80,showOverflowTooltip: true },
+  { prop: "itemName", label: "项目名称", minWidth: 80,showOverflowTooltip: true },
+  { prop: "itemCode", label: "项目简称", minWidth: 80,showOverflowTooltip: true }
 ];
 
 /**
