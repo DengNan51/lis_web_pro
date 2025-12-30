@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-22 16:12:31
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-25 10:14:09
+ * @LastEditTime: 2025-12-30 14:44:46
  * @FilePath: \lis_web\src\components\showTable\index.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -45,9 +45,10 @@ const columns = [
       :row-style="props.rowStyle"
       @current-change="handleCurrentChange"
       @selection-change="handleSelectionChange"
+      @row-click="handleRowClick"
     >
       <!-- 多选 -->
-      <el-table-column v-if="props.isShowSelection" type="selection" width="55" />
+      <el-table-column v-if="props.isShowSelection" type="selection" :width="props.selectionWidth" />
       <!-- 序号 -->
       <el-table-column v-if="props.indexType" type="index" label="序号" width="55" align="center">
         <template #default="{ $index }">
@@ -153,6 +154,8 @@ const props = defineProps({
   showHeader: { type: Boolean, default: true }, //是否显示表头
   highlightCurrentRow: { type: Boolean, default: false }, //是否要高亮当前行
   isShowSelection: { type: Boolean, default: false }, //是否开启多选
+  selectionWidth: { type: Number, default: 55 }, //多选列宽度
+  rowClickToSelect: { type: Boolean, default: false }, //点击行是否自动勾选（需配合isShowSelection使用）
   isShowOperate: { type: Boolean, default: false }, //是否展示table操作列
   indexType: { type: Boolean, default: true }, //是否展示序号
   pageOrgin: { type: String, default: "" }, //来自哪个页面
@@ -195,13 +198,43 @@ const handleCurrentChange = (row, oldrow) => {
   emits("handleCurrentChange", row, oldrow);
 };
 // 多选
-const handleSelectionChange = (row) => {
+const handleSelectionChange = (rows) => {
   // 没设置多选，不能执行方法
   if (!props.isShowSelection) return;
-  emits("handleSelectionChange", row);
+  // 更新内部选中行列表
+  selectedRows.value = rows;
+  emits("handleSelectionChange", rows);
+};
+
+// 点击行自动勾选
+const handleRowClick = (row, column, event) => {
+  // 只有同时开启了多选和点击行勾选功能才执行
+  if (!props.isShowSelection || !props.rowClickToSelect) return;
+  
+  // 如果点击的是多选框列，不处理（多选框有自己的逻辑）
+  if (column && column.type === 'selection') return;
+  
+  // 判断当前行是否已勾选
+  const isSelected = selectedRows.value.includes(row);
+  
+  // 根据是否已勾选来决定高亮行为（只在开启了行高亮时处理）
+  if (props.highlightCurrentRow) {
+    if (isSelected) {
+      // 如果已勾选，取消勾选时也取消高亮
+      elTableRef.value?.setCurrentRow(null);
+    } else {
+      // 如果未勾选，勾选时设置高亮
+      elTableRef.value?.setCurrentRow(row);
+    }
+  }
+  
+  // 切换行的选中状态
+  elTableRef.value?.toggleRowSelection(row);
 };
 
 const elTableRef = ref();
+// 维护当前选中的行列表（用于判断行是否已勾选）
+const selectedRows = ref([]);
 
 /**
  * 监听 props.data 变化，实现响应式数据同步
