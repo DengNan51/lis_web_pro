@@ -1,11 +1,9 @@
 <template>
   <div class="dbxx-container h-full flex flex-col overflow-hidden">
     <!-- 按钮区域 -->
-    <div class="flex items-center gap-2 mb-3 px-3">
-      <el-button type="primary" :icon="Plus" @click="handleAdd">新增</el-button>
+    <div class="flex items-center mb-3 px-3">
       <el-button type="primary" @click="handleSave">保存</el-button>
       <el-button plain @click="handleOutOfControl">失控处理</el-button>
-      <el-button type="danger" plain @click="handleDelete">删除</el-button>
     </div>
     <!-- 表格 -->
     <div class="flex-1 min-h-0 px-3 pb-3">
@@ -211,11 +209,6 @@ const onRowClick = (row) => {
   selectedRow.value = row;
 };
 
-// 新增
-const handleAdd = () => {
-  // TODO: 实现新增逻辑
-  console.log("新增");
-};
 
 // 保存
 const handleSave = () => {
@@ -227,16 +220,6 @@ const handleSave = () => {
 const handleOutOfControl = () => {
   // TODO: 实现失控处理逻辑
   console.log("失控处理");
-};
-
-// 删除
-const handleDelete = () => {
-  if (!selectedRow.value) {
-    ElMessage.warning("请先选择一条记录");
-    return;
-  }
-  // TODO: 实现删除逻辑
-  console.log("删除", selectedRow.value);
 };
 
 // 刷新表格
