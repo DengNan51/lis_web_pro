@@ -14,7 +14,7 @@
           <el-date-picker v-model="queryForm.rq" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY/MM/DD" value-format="YYYY-MM-DD" />
         </div>
         <!-- 查询 -->
-        <el-button type="primary" @click="reloadLeft">查询</el-button>
+        <el-button type="primary">查询</el-button>
         <!-- 重置 -->
         <el-button plain @click="resetQuery">重置</el-button>
       </div>
@@ -233,6 +233,12 @@ const cardData = ref([
     countColor: "#1A1A1A"
   },
 ]);
+
+//重置
+const resetQuery = () => {
+queryForm.jyz = ''
+queryForm.rq = ''
+}
 </script>
 
 <style scoped lang="scss">

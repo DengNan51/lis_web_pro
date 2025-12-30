@@ -20,17 +20,17 @@
           <el-date-picker v-model="queryForm.rq" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY/MM/DD" value-format="YYYY-MM-DD" />
         </div>
         <!-- 查询 -->
-        <el-button type="primary" @click="reloadLeft">查询</el-button>
+        <el-button type="primary">查询</el-button>
         <!-- 重置 -->
         <el-button plain @click="resetQuery">重置</el-button>
       </div>
       <div class="flex">
-        <el-button @click="resetQuery">操作日志</el-button>
-        <el-button @click="resetQuery">
+        <el-button @click="handleCzrz">操作日志</el-button>
+        <el-button @click="handleExport">
           <img :src="daochuIcon" class="w-4 h-4 mr-1" alt="" />
           导出
         </el-button>
-        <el-button @click="resetQuery">
+        <el-button @click="handlePrintf">
           <img :src="dayinIcon" class="w-4 h-4 mr-1" alt="" />
           打印
         </el-button>
@@ -74,6 +74,27 @@ const tabs = ref([
 const activeTab = ref("Zkxx");
 const comRef = ref('Zkxx');
 const compMap = { Zkxx, Drpy, Sh };
+
+//操作日志
+const handleCzrz = () =>{
+ console.log('点击操作日志');
+}
+//重置
+const resetQuery = () => {
+queryForm.jyz = ''
+queryForm.yq = ''
+queryForm.rq = ''
+}
+
+//导出
+const handleExport = () =>{
+ console.log('点击导出');
+}
+
+//打印
+const handlePrintf = () =>{
+ console.log('点击打印');
+}
 </script>
 
 <style scoped lang="scss">
