@@ -15,7 +15,7 @@
         />
       </div>
       <!-- 下方tab切换统计图 -->
-      <div class="chart-area flex flex-col overflow-hidden min-h-[280px] border-t border-[#e7e7e7]">
+      <div class="chart-area flex flex-col overflow-hidden flex-1 border-t border-[#e7e7e7]">
         <div class="flex items-center justify-between px-3 pt-2">
           <div class="chart-tabs flex">
             <div
