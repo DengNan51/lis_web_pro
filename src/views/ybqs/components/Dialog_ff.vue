@@ -6,7 +6,7 @@
     <!-- 顶部批量选择小组 -->
     <div class="flex items-center gap-3 mb-4">
       <span class="text-sm font-medium w-[100px]">批量选择小组：</span>
-      <searchSelectVal v-model="batchGroup" placeholder="请选择" clearable class="!w-[240px]" :httpFn="cyzwh_getTableList" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" @change="handleBatchChange" />
+      <searchSelectVal v-model="batchGroup" placeholder="请选择" clearable class="!w-[240px]" :httpFn="jyzsz_getTableList" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" @change="handleBatchChange" />
     </div>
 
     <!-- 表格区域 -->
@@ -17,7 +17,7 @@
             v-model="row.groupId"
             placeholder="请选择"
             clearable
-            :httpFn="cyzwh_getTableList"
+            :httpFn="jyzsz_getTableList"
             label="tname"
             value="id"
             listName="records"
@@ -46,7 +46,7 @@ import { ref } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
-import { cyzwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import { ybqs_manualDistribution_ff } from "@/api/server/ybqs/ybqs.js";
 const emits = defineEmits(["refresh"]);
 
