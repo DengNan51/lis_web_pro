@@ -2,10 +2,8 @@
   <div class="ph-container h-full flex flex-col overflow-hidden">
     <!-- 按钮区域 -->
     <div class="flex items-center mb-3">
-      <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
       <el-button type="primary" @click="handleSave">保存</el-button>
       <el-button plain @click="handleOutOfControl">失控处理</el-button>
-      <el-button type="danger" plain @click="handleDelete">删除</el-button>
     </div>
     <ShowTable class="pb-3" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
       <!-- 报告值 - 可编辑 -->
@@ -359,12 +357,6 @@ const onRowClick = (row) => {
   selectedRow.value = row;
 };
 
-// 新增
-const handleAdd = () => {
-  // TODO: 实现新增逻辑
-  console.log("新增");
-};
-
 // 保存
 const handleSave = () => {
   // TODO: 实现保存逻辑
@@ -375,16 +367,6 @@ const handleSave = () => {
 const handleOutOfControl = () => {
   // TODO: 实现失控处理逻辑
   console.log("失控处理");
-};
-
-// 删除
-const handleDelete = () => {
-  if (!selectedRow.value) {
-    ElMessage.warning("请先选择一条记录");
-    return;
-  }
-  // TODO: 实现删除逻辑
-  console.log("删除", selectedRow.value);
 };
 
 // 刷新表格
