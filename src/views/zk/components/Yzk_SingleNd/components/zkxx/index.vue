@@ -49,6 +49,7 @@
       <!-- 标题和按钮区域 -->
       <div class="flex items-center px-3 border-b border-[#e7e7e7]">
         <div class="flex items-center">
+      <el-button type="danger" @click="handleDelete">删除</el-button>
           <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
           <el-button v-else type="primary" @click="handleSave">保存</el-button>
           <el-button type="primary" @click="handleReJudge">全部重新判定</el-button>
@@ -177,6 +178,7 @@ const rightColumns = ref([
   { prop: "qcStatus", label: "质控状态", minWidth: 80 },
   { prop: "outOfControlRule", label: "失控规则", minWidth: 80 },
   { prop: "qualitativeDesc", label: "定性描述", minWidth: 100 },
+  { prop: "isUsed", label: "是否使用", minWidth: 80 },
   { prop: "operator", label: "操作者", minWidth: 80 },
   { prop: "remark", label: "备注", minWidth: 100 }
 ]);
@@ -329,6 +331,11 @@ const onLeftRowClick = (row) => {
 // 右侧行点击事件
 const onRightRowClick = (row) => {
   selectedRightRow.value = row;
+};
+// 删除
+const handleDelete = () => {
+  // TODO: 实现删除逻辑
+  console.log("删除");
 };
 
 // 编辑
