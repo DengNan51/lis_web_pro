@@ -269,6 +269,7 @@ h2 {
   background: #fff;
   border-radius: 8px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  height: 600px; /* 固定高度，确保图表正常显示 */
 }
 
 /* 数据信息区域 */
@@ -326,6 +327,7 @@ h2 {
   
   .chart-wrapper {
     padding: 15px;
+    height: 400px; /* 移动端降低高度 */
   }
   
   .scenario-selector :deep(.el-button) {

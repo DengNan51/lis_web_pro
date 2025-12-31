@@ -1,6 +1,6 @@
 <template>
-  <div>
-    <div id="LJ_echarts" ref="LJ_echarts"></div>
+  <div class="lj-echarts-container">
+    <div id="LJ_echarts" ref="LJ_echarts" class="lj-echarts-chart"></div>
   </div>
 </template>
 
@@ -9,142 +9,315 @@ import { ref, onMounted, onUnmounted, watch } from "vue";
 import * as echarts from "echarts";
 
 /**
- * Props定义 - 后端传入的数据格式
- * @param {String} qcName - 质控物名称
- * @param {Number} target - 靶值
- * @param {Number} sd - 标准差
- * @param {Array} qcData - 质控数据点数组 [{ index: 序号, value: 测量值, date: 日期(可选) }]
- * @param {Object} rules - 质控规则配置（可选）
- * @param {Object} colors - 颜色配置（可选）
- * @param {Array} yAxisData - Y轴数据（可选）：null | 对象数组[{label:'-3SD',value:5.0,color:'red'}]
+ * ========================================
+ * LJ_echarts 组件 Props 定义
+ * ========================================
+ * 本组件用于绘制 Levey-Jennings 质控图
+ * 支持自定义 Y 轴数据或自动计算模式
+ * ========================================
  */
 const props = defineProps({
-  // 质控物名称
+  
+  // ========== 基础配置 ==========
+  
+  /**
+   * 质控物名称
+   * @type {String}
+   * @default "质控物1"
+   * @description 显示在图表左上角的标题文本
+   */
   qcName: {
     type: String,
     default: "质控物1"
   },
-  // 靶值
+  
+  /**
+   * 靶值（目标值）
+   * @type {Number}
+   * @required true
+   * @default 5.12
+   * @description 质控的目标值，用于计算偏离程度
+   *              在自定义 Y 轴模式下，仅用于 tooltip 显示
+   *              在自动计算模式下，用于计算 Y 轴刻度和参考线
+   */
   target: {
     type: Number,
     required: true,
     default: 5.12
   },
-  // 标准差
+  
+  /**
+   * 标准差
+   * @type {Number}
+   * @required true
+   * @default 0.256
+   * @description 质控数据的标准差，用于计算控制限
+   *              在自定义 Y 轴模式下，仅用于 tooltip 显示
+   *              在自动计算模式下，用于计算 ±1SD、±2SD、±3SD 线
+   */
   sd: {
     type: Number,
     required: true,
     default: 0.256
   },
-  // 质控数据点
+  
+  // ========== 数据配置 ==========
+  
+  /**
+   * 质控数据点数组
+   * @type {Array}
+   * @required true
+   * @default []
+   * @description 质控数据点列表
+   * @example
+   * [
+   *   {
+   *     xData: '2021-12-01 08:30:15',  // X 轴显示数据（日期或其他）
+   *     value: 4.0,                     // Y 轴数值（必填）
+   *     result: 22.45,                  // 检验结果（可选）
+   *     batch: 1,                       // 批次号（可选）
+   *     status: 'normal',               // 状态：normal/warning/outOfControl（可选）
+   *     controlStatus: '在控',          // 失控判定文本（可选）
+   *     violatedRules: '',              // 违反的规则（可选）
+   *     operator: '张三',               // 操作者（可选）
+   *     remark: ''                      // 备注（可选）
+   *   }
+   * ]
+   */
   qcData: {
     type: Array,
     required: true,
     default: () => []
   },
-  // 质控规则配置（动态）
+  
+  // ========== 规则配置 ==========
+  
+  /**
+   * 质控规则配置
+   * @type {Object}
+   * @description 定义失控、警告、注意等不同级别的控制限规则
+   *              仅在自动计算 Y 轴模式下使用
+   * @default
+   * {
+   *   outOfControl: { upper: 3, lower: -3, enabled: true },   // ±3SD 失控线
+   *   warning: { upper: 2, lower: -2, enabled: true },        // ±2SD 警告线
+   *   attention: { upper: 1, lower: -1, enabled: true }       // ±1SD 注意线
+   * }
+   */
   rules: {
     type: Object,
     default: () => ({
-      // 失控规则（红色区域）
+      // 失控规则（红色区域，±3SD）
       outOfControl: {
-        upper: 3, // 上限：target + 3*sd
-        lower: -3, // 下限：target - 3*sd
-        enabled: true //是否启用
+        upper: 3,        // 上限倍数：target + 3*sd
+        lower: -3,       // 下限倍数：target - 3*sd
+        enabled: true    // 是否启用此规则
       },
-      // 警告规则（橙色区域）
+      // 警告规则（橙色区域，±2SD）
       warning: {
-        upper: 2, // 上限：target + 2*sd
-        lower: -2, // 下限：target - 2*sd
-        enabled: true
+        upper: 2,        // 上限倍数：target + 2*sd
+        lower: -2,       // 下限倍数：target - 2*sd
+        enabled: true    // 是否启用此规则
       },
-      // 注意规则（灰色线）
+      // 注意规则（灰色线，±1SD）
       attention: {
-        upper: 1,
-        lower: -1,
-        enabled: true
+        upper: 1,        // 上限倍数：target + 1*sd
+        lower: -1,       // 下限倍数：target - 1*sd
+        enabled: true    // 是否启用此规则
       }
     })
   },
-  // 颜色配置（动态）
+  
+  // ========== 颜色配置 ==========
+  
+  /**
+   * 颜色配置
+   * @type {Object}
+   * @description 定义不同状态下折线段和数据点的颜色
+   * @default
+   * {
+   *   outOfControl: "#E53935",  // 失控区域颜色（红色）
+   *   warning: "#FF9933",       // 警告区域颜色（橙色）
+   *   normal: "#6CB542",        // 正常区域颜色（绿色）
+   *   target: "#6CB542",        // 靶值线颜色（绿色）
+   *   attention: "#666"         // 注意线颜色（灰色）
+   * }
+   */
   colors: {
     type: Object,
     default: () => ({
-      outOfControl: "#E53935", // 失控区域颜色（红色）
-      warning: "#FF9933", // 警告区域颜色（橙色）
-      normal: "#6CB542", // 正常区域颜色（绿色）
-      target: "#6CB542", // 靶值线颜色（绿色）
-      attention: "#666" // 注意线颜色（灰色）
+      outOfControl: "#E53935",  // 失控区域颜色（红色）
+      warning: "#FF9933",       // 警告区域颜色（橙色）
+      normal: "#6CB542",        // 正常区域颜色（绿色）
+      target: "#6CB542",        // 靶值线颜色（绿色）
+      attention: "#666"         // 注意线颜色（灰色）
     })
   },
-  // Y轴数据配置（可选）- 如果传入则使用外部数据，否则根据 target、sd、rules 自动计算
+  
+  // ========== Y 轴配置（外部数据模式） ==========
+  
+  /**
+   * Y 轴数据配置（可选）
+   * @type {Array|null}
+   * @default null
+   * @description 外部传入的 Y 轴刻度数据
+   *              如果传入，则使用外部数据；否则根据 target、sd、rules 自动计算
+   * @example
+   * [
+   *   { label: "-3SD", value: 1, color: "#ff0000" },  // Y=1 位置显示 "-3SD"
+   *   { label: "-2SD", value: 2, color: "#ff9900" },
+   *   { label: "-1SD", value: 3, color: "#666666" },
+   *   { label: "靶值", value: 4, color: "#00cc00" },  // Y=4 位置显示 "靶值"
+   *   { label: "+1SD", value: 5, color: "#666666" },
+   *   { label: "+2SD", value: 6, color: "#ff9900" },
+   *   { label: "+3SD", value: 7, color: "#ff0000" }   // Y=7 位置显示 "+3SD"
+   * ]
+   */
   yAxisData: {
     type: Array,
-    default: null // null | 对象数组[{label:'-3SD', value:4.6, color:'#E53935'}]
+    default: null
   },
-  // 水平参考线配置（可选）- 与 yAxisData 配合使用
+  
+  /**
+   * 水平参考线配置（可选）
+   * @type {Array|null}
+   * @default null
+   * @description 与 yAxisData 配合使用，定义水平参考线
+   *              如果不传入，则根据 rules 自动生成参考线
+   * @example
+   * [
+   *   { label: "+3SD", value: 7, color: "#ff0000" },  // 在 Y=7 位置绘制红色参考线
+   *   { label: "+2SD", value: 6, color: "#ff9900" },
+   *   { label: "+1SD", value: 5, color: "#999999" },
+   *   { label: "靶值", value: 4, color: "#00cc00" },  // 在 Y=4 位置绘制绿色靶值线（会加粗）
+   *   { label: "-1SD", value: 3, color: "#999999" },
+   *   { label: "-2SD", value: 2, color: "#ff9900" },
+   *   { label: "-3SD", value: 1, color: "#ff0000" }
+   * ]
+   */
   markLines: {
     type: Array,
-    default: null // null | 对象数组[{label:'-3SD', value:1, color:'#ff0000'}]
+    default: null
   },
-  // 图表配置
+  
+  // ========== 图表配置 ==========
+  
+  /**
+   * ECharts 图表配置
+   * @type {Object}
+   * @description 控制图表的显示行为和样式
+   * @default 见下方详细配置
+   */
   echartsConfig: {
     type: Object,
     default: () => ({
-      xAxisType: 'date',           // X轴显示方式：batch-批次, date-日期
-      showDate: false,             // 质控点显示--质控日期
-      showStatus: false,           // 质控点显示--质控状态
-      showResult: true,            // 质控点显示--质控结果
-      showOperator: false,         // 质控点显示--操作者
-      showCrossLine: false,        // 质控点显示--质控竖线（十字辅助线）
-      showSplitLine: true,         // 显示质控实时分割线
-      showLine: true,              // 显示质控图（折线）
-      showPoints: true,            // 显示质控点
-      padZero: false,              // 质控数据精度不够是否补0
-      warningColor: '#FF9933',     // 警告线颜色
-      outOfControlColor: '#E53935' // 失控线颜色
+      /**
+       * X 轴显示方式
+       * @type {String}
+       * @values 'date' | 'batch'
+       * @default 'date'
+       * @description 
+       * - 'date': 使用 qcData 中的 xData 字段（日期时间）
+       * - 'batch': 使用 qcData 中的 batch 字段（批次号）
+       */
+      xAxisType: 'date',
+      
+      /**
+       * 质控点显示 - 质控日期
+       * @type {Boolean}
+       * @default false
+       * @description 是否在数据点标签上显示质控日期
+       */
+      showDate: false,
+      
+      /**
+       * 质控点显示 - 质控状态
+       * @type {Boolean}
+       * @default false
+       * @description 是否在数据点标签上显示质控状态（在控/警告/失控）
+       */
+      showStatus: false,
+      
+      /**
+       * 质控点显示 - 质控结果
+       * @type {Boolean}
+       * @default true
+       * @description 是否在数据点标签上显示检验结果值
+       */
+      showResult: true,
+      
+      /**
+       * 质控点显示 - 操作者
+       * @type {Boolean}
+       * @default false
+       * @description 是否在数据点标签上显示操作者姓名
+       */
+      showOperator: false,
+      
+      /**
+       * 质控点显示 - 质控竖线（十字辅助线）
+       * @type {Boolean}
+       * @default false
+       * @description 是否启用十字准星辅助线
+       *              true: tooltip 触发方式为 axis，显示十字线
+       *              false: tooltip 触发方式为 item，鼠标悬停数据点时显示
+       */
+      showCrossLine: false,
+      
+      /**
+       * 显示质控实时分割线
+       * @type {Boolean}
+       * @default true
+       * @description 是否显示坐标轴的分割线（网格线）
+       *              包括 X 轴的垂直线和 Y 轴的水平线
+       */
+      showSplitLine: true,
+      
+      /**
+       * 显示质控图（折线）
+       * @type {Boolean}
+       * @default true
+       * @description 是否显示连接数据点的折线
+       */
+      showLine: true,
+      
+      /**
+       * 显示质控点
+       * @type {Boolean}
+       * @default true
+       * @description 是否显示数据点圆圈
+       *              注意：即使设为 false，数据标签仍会显示
+       */
+      showPoints: true,
+      
+      /**
+       * 质控数据精度不够是否补 0
+       * @type {Boolean}
+       * @default false
+       * @description 控制数值显示精度
+       *              true: 强制显示 3 位小数（如 4.000）
+       *              false: 根据实际情况显示（如整数显示 4，小数显示 4.123）
+       */
+      padZero: false,
+      
+      /**
+       * 警告线颜色
+       * @type {String}
+       * @default '#FF9933'
+       * @description ±2SD 警告线的颜色（橙色）
+       *              仅在自动计算 Y 轴模式下使用
+       */
+      warningColor: '#FF9933',
+      
+      /**
+       * 失控线颜色
+       * @type {String}
+       * @default '#E53935'
+       * @description ±3SD 失控线的颜色（红色）
+       *              仅在自动计算 Y 轴模式下使用
+       */
+      outOfControlColor: '#E53935'
     })
-  },
-  // 详细信息字段（用于 tooltip 显示）
-  instrument: {
-    type: String,
-    default: ''
-  },
-  qcBatch: {
-    type: String,
-    default: ''
-  },
-  qcExpiry: {
-    type: String,
-    default: ''
-  },
-  testItem: {
-    type: String,
-    default: ''
-  },
-  reagent: {
-    type: String,
-    default: ''
-  },
-  reagentBatch: {
-    type: String,
-    default: ''
-  },
-  calibrator: {
-    type: String,
-    default: ''
-  },
-  calibratorBatch: {
-    type: String,
-    default: ''
-  },
-  testMethod: {
-    type: String,
-    default: ''
-  },
-  resultUnit: {
-    type: String,
-    default: ''
   }
 });
 
@@ -453,30 +626,37 @@ const initOrUpdateChart = () => {
     };
   });
 
+  // ECharts 配置对象
   const option = {
+    // ========== 标题配置 ==========
     title: {
-      text: qcName,
-      left: 10,
-      top: 10,
+      text: qcName,              // 标题文本：质控物名称
+      left: 10,                  // 标题距离容器左侧的距离（px）
+      top: 10,                   // 标题距离容器顶部的距离（px）
       textStyle: {
-        fontSize: 14,
-        fontWeight: "normal"
+        fontSize: 14,            // 标题字体大小
+        fontWeight: "normal"     // 标题字体粗细
       }
     },
+    
+    // ========== 网格配置 ==========
+    // 控制图表在容器中的位置和大小
     grid: {
-      left: 100,
-      right: 100,
-      top: 60,
-      bottom: 60,
-      containLabel: true
+      left: '3%',                 // 网格距离容器左侧的距离（px），为左侧 Y 轴留空间
+      right: '3%',                // 网格距离容器右侧的距离（px），为右侧 Y 轴留空间
+      top: '3%',                   // 网格距离容器顶部的距离（px），为标题和图例留空间
+      bottom: '3%',                // 网格距离容器底部的距离（px），为 X 轴标签留空间
+      containLabel: true         // 网格区域是否包含坐标轴的刻度标签
     },
+    
+    // ========== 提示框配置 ==========
     tooltip: {
-      trigger: echartsConfig.showCrossLine ? "axis" : "item",
-      confine: true,
-      axisPointer: echartsConfig.showCrossLine ? {
-        type: "cross"
+      trigger: echartsConfig.showCrossLine ? "axis" : "item",  // 触发类型：axis-坐标轴触发（十字线），item-数据项触发
+      confine: true,             // 是否将 tooltip 限制在图表区域内
+      axisPointer: echartsConfig.showCrossLine ? {  // 坐标轴指示器配置（十字辅助线）
+        type: "cross"            // 指示器类型：cross-十字准星指示器
       } : undefined,
-      formatter: (params) => {
+      formatter: (params) => {   // 提示框内容格式化函数
         // 如果是十字辅助线模式，参数是数组
         if (echartsConfig.showCrossLine && Array.isArray(params)) {
           const dataPoint = params.find(p => p.seriesName === '数据点');
@@ -492,48 +672,9 @@ const initOrUpdateChart = () => {
           // 构建 tooltip HTML
           let html = '<div style="text-align: left; line-height: 1.8;">';
           
-          // 检验仪器
-          if (props.instrument) {
-            html += `<div>检验仪器: <strong>${props.instrument}</strong></div>`;
-          }
-          
           // 质控物
           if (props.qcName) {
             html += `<div>质控物: <strong>${props.qcName}</strong></div>`;
-          }
-          
-          // 质控物批号
-          if (props.qcBatch) {
-            let batchInfo = `质控物批号: <strong>${props.qcBatch}</strong>`;
-            if (props.qcExpiry) {
-              batchInfo += ` 【${props.qcExpiry}】`;
-            }
-            html += `<div>${batchInfo}</div>`;
-          }
-          
-          // 检验项目
-          if (props.testItem) {
-            html += `<div>检验项目: <strong>${props.testItem}</strong></div>`;
-          }
-          
-          // 试剂
-          if (props.reagent || props.reagentBatch) {
-            html += `<div>试剂: ${props.reagent || ''}</div>`;
-            if (props.reagentBatch) {
-              html += `<div>试剂批号: ${props.reagentBatch}</div>`;
-            }
-          } else {
-            html += `<div>试剂: </div><div>试剂批号: </div>`;
-          }
-          
-          // 校准液
-          if (props.calibrator || props.calibratorBatch) {
-            html += `<div>校准液: ${props.calibrator || ''}</div>`;
-            if (props.calibratorBatch) {
-              html += `<div>校准液批号: ${props.calibratorBatch}</div>`;
-            }
-          } else {
-            html += `<div>校准液: </div><div>校准液批号: </div>`;
           }
           
           // 靶值和标准差
@@ -565,21 +706,6 @@ const initOrUpdateChart = () => {
             html += `<div>违反规则: ${item.violatedRules || ''}</div>`;
           }
           
-          // 原始结果
-          if (item.originalResult !== undefined) {
-            html += `<div>原始结果: ${item.originalResult || ''}</div>`;
-          }
-          
-          // 检验方法
-          if (props.testMethod) {
-            html += `<div>检验方法: ${props.testMethod}</div>`;
-          }
-          
-          // 结果单位
-          if (props.resultUnit) {
-            html += `<div>结果单位: ${props.resultUnit}</div>`;
-          }
-          
           // 备注
           if (item.remark !== undefined) {
             html += `<div>备注: ${item.remark || ''}</div>`;
@@ -596,74 +722,91 @@ const initOrUpdateChart = () => {
         return "";
       }
     },
+    
+    // ========== X 轴配置 ==========
     xAxis: {
-      type: "category",
-      data: xAxisCategories,  // 使用 xData 作为类目
-      boundaryGap: false,  // 折线图不留边界间隙
+      type: "category",          // 坐标轴类型：category-类目轴，适用于离散的类目数据
+      data: xAxisCategories,     // X 轴类目数据：使用 xData（日期）或 batch（批次）
+      boundaryGap: false,        // 坐标轴两边是否留白：false-数据点在刻度线上，true-数据点在刻度中间
+      
+      // X 轴轴线配置
       axisLine: {
-        show: true,
+        show: true,              // 是否显示坐标轴轴线
         lineStyle: {
-          color: "#000",
-          width: 2
+          color: "#000",         // 轴线颜色
+          width: 2               // 轴线宽度（px）
         }
       },
+      
+      // X 轴刻度配置
       axisTick: {
-        show: true,
+        show: true,              // 是否显示坐标轴刻度
         lineStyle: {
-          color: "#000",
-          width: 2
+          color: "#000",         // 刻度线颜色
+          width: 2               // 刻度线宽度（px）
         }
       },
+      
+      // X 轴刻度标签配置
       axisLabel: {
-        color: "#000",
-        fontSize: 12,
-        rotate: echartsConfig.xAxisType === 'date' ? 45 : 0,  // 日期时旋转标签
-        formatter: (value) => {
+        color: "#000",           // 刻度标签文字颜色
+        fontSize: 12,            // 刻度标签文字大小
+        rotate: echartsConfig.xAxisType === 'date' ? 45 : 0,  // 标签旋转角度：日期时旋转 45° 防止重叠
+        formatter: (value) => {  // 刻度标签内容格式化函数
           if (echartsConfig.xAxisType === 'batch') {
-            return '批次 ' + value;
+            return '批次 ' + value;  // 批次模式：显示"批次 X"
           } else {
-            // 如果是日期时间格式，只显示日期部分
+            // 日期模式：如果是日期时间格式，只显示日期部分
             if (value && value.length > 10) {
-              return value.substring(0, 10);
+              return value.substring(0, 10);  // 截取 YYYY-MM-DD 部分
             }
             return value;
           }
         }
       },
+      
+      // X 轴分割线配置（垂直网格线）
       splitLine: {
-        show: echartsConfig.showSplitLine,  // 根据配置显示分割线
+        show: echartsConfig.showSplitLine,  // 是否显示分割线：根据配置控制
         lineStyle: {
-          color: '#e0e0e0',
-          type: 'dashed'
+          color: '#e0e0e0',      // 分割线颜色
+          type: 'dashed'         // 分割线类型：dashed-虚线，solid-实线
         }
       }
     },
+    // ========== Y 轴配置 ==========
     yAxis: [
-      // 左侧Y轴
+      // ---------- 左侧 Y 轴 ----------
       {
-        type: "value",
-        position: "left",
-        min: finalYMin,
-        max: finalYMax,
-        interval: yInterval,
+        type: "value",           // 坐标轴类型：value-数值轴，适用于连续数据
+        position: "left",        // 坐标轴位置：左侧
+        min: finalYMin,          // 坐标轴刻度最小值：根据数据计算或使用外部配置
+        max: finalYMax,          // 坐标轴刻度最大值：根据数据计算或使用外部配置
+        interval: yInterval,     // 坐标轴刻度间隔：每隔多少显示一个刻度
+        
+        // Y 轴轴线配置
         axisLine: {
-          show: true,
+          show: true,            // 是否显示坐标轴轴线
           lineStyle: {
-            color: "#000",
-            width: 2
+            color: "#000",       // 轴线颜色
+            width: 2             // 轴线宽度（px）
           }
         },
+        
+        // Y 轴刻度配置
         axisTick: {
-          show: true,
+          show: true,            // 是否显示坐标轴刻度
           lineStyle: {
-            color: "#000",
-            width: 2
+            color: "#000",       // 刻度线颜色
+            width: 2             // 刻度线宽度（px）
           }
         },
+        
+        // Y 轴刻度标签配置
         axisLabel: {
-          color: "#000",
-          fontSize: 11,
-          formatter: (value) => {
+          color: "#000",         // 刻度标签文字颜色
+          fontSize: 11,          // 刻度标签文字大小
+          formatter: (value) => {  // 刻度标签内容格式化函数
             // 如果使用自定义 Y 轴数据，则根据 yAxisData 显示标签和数值
             if (useCustomYAxis && props.yAxisData) {
               const item = props.yAxisData.find((d) => Math.abs(d.value - value) < 0.01);
@@ -707,37 +850,46 @@ const initOrUpdateChart = () => {
             return value.toFixed(3);
           }
         },
+        
+        // Y 轴分割线配置（水平网格线）
         splitLine: {
-          show: echartsConfig.showSplitLine,  // 根据配置显示分割线
+          show: echartsConfig.showSplitLine,  // 是否显示分割线：根据配置控制
           lineStyle: {
-            color: '#e0e0e0',
-            type: 'dashed'
+            color: '#e0e0e0',    // 分割线颜色
+            type: 'dashed'       // 分割线类型：dashed-虚线
           }
         }
       },
-      // 右侧Y轴
+      
+      // ---------- 右侧 Y 轴 ----------
       {
-        type: "value",
-        position: "right",
-        min: finalYMin,
-        max: finalYMax,
-        interval: yInterval,
+        type: "value",           // 坐标轴类型：数值轴
+        position: "right",       // 坐标轴位置：右侧
+        min: finalYMin,          // 坐标轴刻度最小值：与左侧 Y 轴保持一致
+        max: finalYMax,          // 坐标轴刻度最大值：与左侧 Y 轴保持一致
+        interval: yInterval,     // 坐标轴刻度间隔：与左侧 Y 轴保持一致
+        
+        // Y 轴轴线配置
         axisLine: {
-          show: true,
+          show: true,            // 是否显示坐标轴轴线
           lineStyle: {
-            color: "#000",
-            width: 2
+            color: "#000",       // 轴线颜色
+            width: 2             // 轴线宽度（px）
           }
         },
+        
+        // Y 轴刻度配置
         axisTick: {
-          show: true,
+          show: true,            // 是否显示坐标轴刻度
           lineStyle: {
-            color: "#000",
-            width: 2
+            color: "#000",       // 刻度线颜色
+            width: 2             // 刻度线宽度（px）
           }
         },
+        
+        // Y 轴刻度标签配置
         axisLabel: {
-          color: "#000",
+          color: "#000",         // 刻度标签文字颜色
           fontSize: 11,
           formatter: (value) => {
             // 如果使用自定义 Y 轴数据，则根据 yAxisData 显示标签和数值
@@ -787,8 +939,12 @@ const initOrUpdateChart = () => {
         }
       }
     ],
+    
+    // ========== 系列配置 ==========
+    // series 是一个数组，每个元素代表一个系列（折线、散点等）
     series: [
-      // 如果不使用自定义Y轴，显示Y轴边界线
+      // ---------- Y 轴边界线（仅非自定义 Y 轴模式） ----------
+      // 当不使用外部 Y 轴数据时，显示顶部和底部的灰色边界线
       ...(!useCustomYAxis
         ? [
             // Y轴顶部灰色边界线
@@ -1024,9 +1180,14 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-#LJ_echarts {
-  width: 1200px;
-  height: 600px;
+.lj-echarts-container {
+  width: 100%;
+  height: 100%;
+}
+
+.lj-echarts-chart {
+  width: 100%;
+  height: 100%;
   border: 1px solid #e0e0e0;
 }
 </style>

@@ -28,15 +28,32 @@
               {{ tab.label }}
             </div>
           </div>
-          <el-button type="primary" @click="handleSetDisplayData">设置显示数据</el-button>
+          <el-button type="primary" @click="handleSetDisplayData" v-if="activeChartTab === 'LJ'">设置显示数据</el-button>
         </div>
-        <!-- 统计图占位 -->
-        <div class="flex-1 flex items-center justify-center p-3">
-          <div v-if="activeChartTab === 'LJ'" class="chart-placeholder w-full h-full border border-dashed border-[#ccc] flex items-center justify-center text-[#999]">
-            L-J图占位区域
+        <!-- 统计图 -->
+        <div class="flex-1 flex items-center justify-center p-3 overflow-hidden">
+          <!-- LJ 图 -->
+          <div v-if="activeChartTab === 'LJ'" class="w-full h-full">
+            <LJ_echarts 
+              v-if="ljChartData"
+              :qc-name="ljChartData.qcName"
+              :target="ljChartData.target"
+              :sd="ljChartData.sd"
+              :qc-data="ljChartData.qcData"
+              :y-axis-data="ljChartData.yAxisData"
+              :mark-lines="ljChartData.markLines"
+              :colors="ljChartData.colors"
+              :echarts-config="ljChartData.echartsConfig"
+            />
+            <el-empty v-else description="请选择质控物" />
           </div>
-          <div v-else class="chart-placeholder w-full h-full border border-dashed border-[#ccc] flex items-center justify-center text-[#999]">
-            Z分图占位区域
+          <!-- Z 分图 -->
+          <div v-else class="w-full h-full">
+            <Z_echarts 
+              v-if="zChartData"
+              :chart-data="zChartData"
+            />
+            <el-empty v-else description="请选择质控物" />
           </div>
         </div>
       </div>
@@ -44,12 +61,12 @@
 
     <!-- 右侧区域 -->
     <div class="right-area flex flex-col overflow-hidden w-1/2">
-        <!-- 详细信息 -->
-        <div class="text-[14px] pt-3 px-3 font-semibold mb-2">详细信息</div>
+      <!-- 详细信息 -->
+      <div class="text-[14px] pt-3 px-3 font-semibold mb-2">详细信息</div>
       <!-- 标题和按钮区域 -->
       <div class="flex items-center px-3 border-b border-[#e7e7e7]">
         <div class="flex items-center">
-      <el-button type="danger" @click="handleDelete">删除</el-button>
+          <el-button type="danger" @click="handleDelete">删除</el-button>
           <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
           <el-button v-else type="primary" @click="handleSave">保存</el-button>
           <el-button type="primary" @click="handleReJudge">全部重新判定</el-button>
@@ -117,13 +134,19 @@
         </ShowTable>
       </div>
     </div>
+    
+    <!-- 配置弹框 -->
+    <Dialog_Lj_config ref="dialogLjConfigRef" @save="handleSaveConfig"/>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick } from "vue";
+import { ref, reactive, onMounted, nextTick, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
+import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
+import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
+import Dialog_Lj_config from "@/views/zk/echarts/LJ_echarts/Dialog_Lj_config.vue";
 
 // 左侧表格引用
 const leftTableRef = ref();
@@ -148,6 +171,15 @@ const chartTabs = ref([
   { label: "Z分图", name: "Z" }
 ]);
 const activeChartTab = ref("LJ");
+
+// 配置弹框引用
+const dialogLjConfigRef = ref(null);
+
+// LJ 图表数据
+const ljChartData = ref(null);
+
+// Z 图表数据
+const zChartData = ref(null);
 
 // 左侧表格列配置
 const leftColumns = ref([
@@ -326,12 +358,154 @@ const onLeftRowClick = (row) => {
   selectedLeftRow.value = row;
   // 刷新右侧表格
   refreshRightTable();
+  // 更新图表数据
+  updateChartData(row);
+};
+
+// 更新图表数据
+const updateChartData = (row) => {
+  if (!row) {
+    ljChartData.value = null;
+    zChartData.value = null;
+    return;
+  }
+
+  // 模拟根据选中的质控物生成 LJ 图数据
+  ljChartData.value = {
+    qcName: row.instrumentQcName || '质控物',
+    target: 4,
+    sd: 1,
+    echartsConfig: {
+      xAxisType: 'date',
+      showDate: false,
+      showStatus: false,
+      showResult: true,
+      showOperator: false,
+      showCrossLine: false,
+      showSplitLine: true,
+      showLine: true,
+      showPoints: true,
+      padZero: false,
+      warningColor: '#FF9933',
+      outOfControlColor: '#E53935'
+    },
+    yAxisData: [
+      { label: "-3SD", value: 1, color: "#ff0000" },
+      { label: "-2SD", value: 2, color: "#ff9900" },
+      { label: "-1SD", value: 3, color: "#666666" },
+      { label: "靶值", value: 4, color: "#00cc00" },
+      { label: "+1SD", value: 5, color: "#666666" },
+      { label: "+2SD", value: 6, color: "#ff9900" },
+      { label: "+3SD", value: 7, color: "#ff0000" }
+    ],
+    markLines: [
+      { label: "+3SD", value: 7, color: "#ff0000" },
+      { label: "+2SD", value: 6, color: "#ff9900" },
+      { label: "+1SD", value: 5, color: "#999999" },
+      { label: "靶值", value: 4, color: "#00cc00" },
+      { label: "-1SD", value: 3, color: "#999999" },
+      { label: "-2SD", value: 2, color: "#ff9900" },
+      { label: "-3SD", value: 1, color: "#ff0000" }
+    ],
+    colors: {
+      outOfControl: "#E53935",
+      warning: "#FF9933",
+      normal: "#6CB542",
+      target: "#6CB542",
+      attention: "#666666"
+    },
+    qcData: generateMockQcData(row)
+  };
+
+  // 模拟 Z 图数据
+  zChartData.value = {
+    xAxisData: ['1', '2', '3', '4', '5', '6', '7', '8'],
+    yAxisData: [
+      { label: "-3SD", value: 1, color: "#ff0000" },
+      { label: "-2SD", value: 2, color: "#ff9900" },
+      { label: "-1SD", value: 3, color: "#666666" },
+      { label: "靶值", value: 4, color: "#00cc00" },
+      { label: "+1SD", value: 5, color: "#666666" },
+      { label: "+2SD", value: 6, color: "#ff9900" },
+      { label: "+3SD", value: 7, color: "#ff0000" }
+    ],
+    series: [
+      {
+        name: row.instrumentQcName || '质控物',
+        data: [4.0, 6.2, 4.3, 3.9, 5.1, 4.5, 3.8, 4.2],
+        symbol: 'circle',
+        symbolSize: 8,
+        lineStyle: { width: 2, color: '#1890ff' },
+        itemStyle: { color: '#1890ff' }
+      }
+    ],
+    markLines: [
+      { label: "+3SD", value: 7, color: "#ff0000" },
+      { label: "+2SD", value: 6, color: "#ff9900" },
+      { label: "+1SD", value: 5, color: "#999999" },
+      { label: "靶值", value: 4, color: "#00cc00" },
+      { label: "-1SD", value: 3, color: "#999999" },
+      { label: "-2SD", value: 2, color: "#ff9900" },
+      { label: "-3SD", value: 1, color: "#ff0000" }
+    ]
+  };
+};
+
+// 生成模拟质控数据
+const generateMockQcData = (row) => {
+  const baseDate = new Date('2025-08-20');
+  const data = [];
+  
+  // 生成 8 个数据点
+  for (let i = 0; i < 8; i++) {
+    const currentDate = new Date(baseDate);
+    currentDate.setDate(currentDate.getDate() + i);
+    currentDate.setHours(8 + Math.floor(Math.random() * 8));
+    currentDate.setMinutes(Math.floor(Math.random() * 60));
+    
+    // 随机生成值（1-7 范围内）
+    let value, status, controlStatus;
+    const rand = Math.random();
+    
+    if (rand < 0.7) {
+      // 70% 在控
+      value = 3.5 + Math.random() * 1; // 3.5-4.5
+      status = 'normal';
+      controlStatus = '在控';
+    } else if (rand < 0.9) {
+      // 20% 警告
+      value = Math.random() < 0.5 ? (2 + Math.random()) : (5.5 + Math.random());
+      status = 'warning';
+      controlStatus = '警告';
+    } else {
+      // 10% 失控
+      value = Math.random() < 0.5 ? (1 + Math.random() * 0.8) : (6.2 + Math.random() * 0.8);
+      status = 'outOfControl';
+      controlStatus = '失控';
+    }
+    
+    data.push({
+      xData: currentDate.toISOString().replace('T', ' ').substring(0, 19),
+      value: parseFloat(value.toFixed(2)),
+      result: parseFloat((value * 5 + 10).toFixed(2)),
+      batch: i + 1,
+      status: status,
+      controlStatus: controlStatus,
+      violatedRules: status === 'warning' ? '1-2s' : (status === 'outOfControl' ? '1-3s' : ''),
+      originalResult: '',
+      operator: ['张三', '李四', '王五', '赵六'][Math.floor(Math.random() * 4)],
+      remark: status === 'outOfControl' ? '需重新检测' : ''
+    });
+  }
+  
+  return data;
 };
 
 // 右侧行点击事件
 const onRightRowClick = (row) => {
   selectedRightRow.value = row;
 };
+
 // 删除
 const handleDelete = () => {
   // TODO: 实现删除逻辑
@@ -362,10 +536,24 @@ const handleOutOfControl = () => {
   ElMessage.info("失控处理");
 };
 
-// 设置显示数据
+// 设置显示数据 - 打开配置弹框
 const handleSetDisplayData = () => {
-  console.log("设置显示数据");
-  ElMessage.info("设置显示数据");
+  if (activeChartTab.value === 'LJ' && ljChartData.value) {
+    // 打开 LJ 图配置弹框
+    dialogLjConfigRef.value?.open(ljChartData.value.echartsConfig);
+  } else if (activeChartTab.value === 'Z') {
+    ElMessage.info("Z 图暂无配置项");
+  } else {
+    ElMessage.warning("请先选择质控物");
+  }
+};
+
+// 保存配置
+const handleSaveConfig = (config) => {
+  if (ljChartData.value) {
+    ljChartData.value.echartsConfig = { ...config };
+    ElMessage.success("配置已保存");
+  }
 };
 
 // 刷新左侧表格
@@ -388,6 +576,8 @@ const selectFirstRow = async () => {
     leftTableRef.value?.elTableRef?.setCurrentRow(tableData[0]);
     // 刷新右侧表格
     refreshRightTable();
+    // 更新图表数据
+    updateChartData(tableData[0]);
   }
 };
 
