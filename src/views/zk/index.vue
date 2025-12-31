@@ -1,7 +1,7 @@
 <template>
   <div class="h-full w-full flex overflow-hidden">
     <div class="h-full" style="width: 200px; background: #fff; border-right: 1px solid #e5e6eb">
-      <Tree ref="treeRef" :tree-data="treeData" :props="defaultProps" node-key="path" @onClickNode="onTreeClick" />
+      <Tree ref="treeRef" :tree-data="zkHidden ? [] : treeData" :props="defaultProps" node-key="path" @onClickNode="onTreeClick" />
     </div>
 
     <div class="flex-1 h-full overflow-hidden pl-[0px]" style="background: #fff">
@@ -18,6 +18,10 @@ import Tree from "@/views/xtsz/components/treeStyle0.vue";
 import { useRoute } from "vue-router";
 import { getChildMenu } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import { DataAnalysis, Memo, DocumentCopy, ScaleToOriginal } from "@element-plus/icons-vue";
+
+// 读取环境变量控制是否隐藏质控功能（注意：环境变量的值是字符串）
+const zkHidden = import.meta.env.VITE_HIDDEN_ZK === 'true';
+
 const route = useRoute();
 const treeRef = ref();
 const defaultProps = {
@@ -28,14 +32,14 @@ const defaultProps = {
 // 参考数据结构（实际从 getChildMenu 接口获取）：
 
 const treeData = ref([
-  { path: "/rjk", menuName: "日监控",slot:true, icon: Memo },
-  { path: "/rzk", menuName: "日质控", slot:true, icon: Memo },
-  { path: "/yzk_single", menuName: "月质控-单浓度", slot:true, icon: Memo },
-  { path: "/yzk_more", menuName: "月质控-多浓度", slot:true, icon: Memo },
-  { path: "/skcl", menuName: "失控处理", slot:true, icon: Memo },
-  { path: "/zkdb", menuName: "质控对比", slot:true, icon: Memo },
-  { path: "/jkf", menuName: "即刻法", slot:true, icon: Memo },
-  { path: "/zk_jcsjwh", menuName: "质控基础数据维护", slot:true, icon: Memo }
+  { path: "/rjk", menuName: "日监控", slot: true, icon: Memo },
+  { path: "/rzk", menuName: "日质控", slot: true, icon: Memo },
+  { path: "/yzk_single", menuName: "月质控-单浓度", slot: true, icon: Memo },
+  { path: "/yzk_more", menuName: "月质控-多浓度", slot: true, icon: Memo },
+  { path: "/skcl", menuName: "失控处理", slot: true, icon: Memo },
+  { path: "/zkdb", menuName: "质控对比", slot: true, icon: Memo },
+  { path: "/jkf", menuName: "即刻法", slot: true, icon: Memo },
+  { path: "/zk_jcsjwh", menuName: "质控基础数据维护", slot: true, icon: Memo }
 ]);
 
 const activeKey = ref("");
@@ -76,7 +80,7 @@ const onTreeClick = ({ data } = {}) => {
 };
 // 图标映射表
 const iconMap = {
-  检验基础数据设置: Memo ,
+  检验基础数据设置: Memo,
   基础数据设置: DataAnalysis,
   微生物基础数据设置: ScaleToOriginal
 };

@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 16:40:13
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-29 15:02:53
+ * @LastEditTime: 2025-12-30 11:30:19
  * @FilePath: \lis_web\src\views\zk\components\Skcl\index.vue
  * @Description: 失控处理页面
 -->
@@ -19,14 +19,16 @@
       <!-- 顶部查询区域 -->
       <div class="bg-[#F9FAFB] cx_border flex justify-between items-center py-2 px-3">
         <div class="flex items-center gap-2">
-          <span class="text-[14px] text-[#646464]">区间-质控</span>
-          <el-select v-model="queryForm.interval" placeholder="请选择" class="w-[140px]" clearable>
-            <el-option label="日期" value="date" />
-          </el-select>
-
           <span class="text-[14px] text-[#646464]">日期</span>
-          <el-date-picker v-model="queryForm.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY/MM/DD" format="YYYY/MM/DD" class="w-[240px]" clearable />
-
+          <div class="flex items-center gap-2">
+            <el-date-picker v-model="queryForm.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" @change="handleSearch" style="width: 240px" />
+            <!-- 快捷选项 选了月份 上面的日期范围就显示该月一号到该月最后一天 -->
+            <el-date-picker v-model="queryForm.month" type="month" format="YYYY/MM" value-format="YYYY-MM" style="width: 240px" placeholder="请选择月份" @change="handleMonthChange" />
+          </div>
+          <span class="text-[14px] text-[#646464]">审核状态</span>
+          <el-select v-model="queryForm.auditStatus" placeholder="请选择审核状态" style="width: 240px" @change="handleSearch">
+            <el-option v-for="item in auditStatusOptions" :key="item.value" :label="item.label" :value="item.value" :empty-values="[null,undefined]" :value-on-clear="null"/>
+          </el-select>
           <el-button type="primary" @click="handleSearch">查询</el-button>
           <el-button @click="handleReset">重置</el-button>
           <el-button @click="handlePrint">打印</el-button>
@@ -47,7 +49,7 @@
         </div>
 
         <!-- 下部：表单详情 -->
-        <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded p-3 overflow-auto">
+        <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded p-0 overflow-hidden">
           <div class="flex items-center gap-2 mb-3">
             <el-button type="primary" @click="handleSaveDetail">失控登记</el-button>
             <el-button type="primary" @click="handleReadonlyControl">无需处理</el-button>
@@ -88,13 +90,13 @@
             <template #clinical>
               <!-- 单选 -->
               <el-radio-group v-model="formData.clinical">
-                <el-radio label="1">
+                <el-radio value="1">
                   <template #default>
                     <span>失控处理后值</span>
                     <el-input v-model="formData.clinicalValue" placeholder="请输入" class="w-[100px] ml-[6px]" />
                   </template>
                 </el-radio>
-                <el-radio label="2">采用现有值</el-radio>
+                <el-radio value="2">采用现有值</el-radio>
               </el-radio-group>
             </template>
           </CustomForm>
@@ -120,9 +122,14 @@ import Dialog_reason from "./components/Dialog_reason.vue";
 const queryForm = reactive({
   interval: "date",
   dateRange: [dayjs().subtract(14, "day").format("YYYY/MM/DD"), dayjs().format("YYYY/MM/DD")],
+  auditStatus: "",//审核状态
   selectedInstruments: [] // 左侧树选中的仪器
 });
-
+const auditStatusOptions =ref( [
+  { value: "", label: "全部" },
+  { value: "0", label: "未审核" },
+  { value: "1", label: "已审核" }
+]);
 const tableRef = ref();
 const formRef = ref();
 const dialogReasonRef = ref();
@@ -143,18 +150,23 @@ const columns = [
   { prop: "instrumentName", label: "仪器", minWidth: 120 },
   { prop: "qcMaterialCode", label: "质控物编号", minWidth: 120 },
   { prop: "itemName", label: "项目", minWidth: 100 },
-  { prop: "reportDate", label: "报告日期", minWidth: 110 },
+  { prop: "reportDate", label: "接收日期", minWidth: 110 },
   { prop: "receiveTime", label: "接收时间", minWidth: 100 },
   { prop: "reportValue", label: "报告值", minWidth: 100 },
   { prop: "qcValue", label: "质控值", minWidth: 100 },
+  { prop: "originalValue", label: "原始值", minWidth: 100 },
   { prop: "outOfControlStatus", label: "失控状态", minWidth: 100 },
+  { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
+  { prop: "auditStatus", label: "审核状态", minWidth: 100 },
   { prop: "reasonNames", label: "失控原因", minWidth: 140, showOverflowTooltip: true },
-  { prop: "clinicalImpactNames", label: "临床影响", minWidth: 140, showOverflowTooltip: true },
   { prop: "correctionNames", label: "纠正措施", minWidth: 140, showOverflowTooltip: true },
   { prop: "preventionNames", label: "预防措施", minWidth: 140, showOverflowTooltip: true },
+  { prop: "clinicalImpactNames", label: "临床影响", minWidth: 140, showOverflowTooltip: true },
   { prop: "remarkNames", label: "失控备注", minWidth: 140, showOverflowTooltip: true },
-  { prop: "clinical", label: "临床", minWidth: 100, showOverflowTooltip: true },
-  { prop: "monitor", label: "监控", minWidth: 100, showOverflowTooltip: true }
+  { prop: "handler", label: "处理人", minWidth: 100, showOverflowTooltip: true },
+  { prop: "handlerTime", label: "处理时间", minWidth: 100, showOverflowTooltip: true },
+  { prop: "auditHandler", label: "审核人", minWidth: 100, showOverflowTooltip: true },
+  { prop: "auditTime", label: "审核时间", minWidth: 100, showOverflowTooltip: true },
 ];
 
 // 表单配置
@@ -168,10 +180,10 @@ const formConfig = [
   },
   {
     type: "input",
-    label: "质控物编号",
+    label: "质控物批号",
     prop: "qcMaterialCode",
     span: 6,
-    attrs: { placeholder: "质控物编号", disabled: true }
+    attrs: { placeholder: "质控物批号", disabled: true }
   },
   {
     type: "input",
@@ -214,28 +226,28 @@ const formConfig = [
     label: "处理人",
     prop: "handler",
     span: 6,
-    attrs: { placeholder: "请输入处理人" }
+    attrs: { placeholder: "请输入处理人",disabled: true }
   },
   {
     type: "date",
     label: "处理时间",
     prop: "handlerTime",
     span: 6,
-    attrs: { type: "datetime", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择处理时间" }
+    attrs: { type: "datetime", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择处理时间",disabled: true }
   },
   {
     type: "input",
     label: "审核人",
     prop: "auditor",
     span: 6,
-    attrs: { placeholder: "请输入审核人" }
+    attrs: { placeholder: "请输入审核人",disabled: true }
   },
   {
     type: "date",
     label: "审核时间",
     prop: "auditTime",
     span: 6,
-    attrs: { type: "datetime", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择审核时间" }
+    attrs: { type: "datetime", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择审核时间",disabled: true }
   },
   {
     type: "slot",
@@ -271,7 +283,7 @@ const formConfig = [
     type: "slot",
     label: "",
     prop: "clinical",
-    span: 6
+    span: 12
   },
   {
     type: "input",
@@ -462,6 +474,10 @@ const handleRowClick = (row) => {
   formData.clinicalValue = row.clinicalValue || "";
 };
 
+const handleMonthChange = (value) => {
+  queryForm.month = value;
+  queryForm.dateRange = [dayjs(value).startOf("month").format("YYYY-MM-DD"), dayjs(value).endOf("month").format("YYYY-MM-DD")];
+};
 /**
  * 打开弹框
  */

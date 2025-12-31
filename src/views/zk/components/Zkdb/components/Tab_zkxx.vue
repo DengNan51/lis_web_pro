@@ -9,7 +9,7 @@
     <div class="w-[60%] h-full flex flex-col min-h-0">
       <!-- 上部：表格 -->
       <div class="h-[200px] mb-[12px]">
-        <ShowTable ref="tableRef" class="h-full" :columns="columns" :pagination-is-show="false" :get-list-api="getTableListApi" :is-show-selection="true" @handleSelectionChange="handleSelectionChange" />
+        <ShowTable ref="tableRef" class="h-full" :columns="columns" :pagination-is-show="false" :get-list-api="getTableListApi" :is-show-selection="true" :row-click-to-select="true" :indexType="false" @handleSelectionChange="handleSelectionChange" />
       </div>
       <!-- 下部：图表 -->
       <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md">
@@ -19,24 +19,75 @@
 
     <!-- 右侧：动态标签页 -->
     <div class="w-[40%] h-full flex flex-col min-h-0">
-      <div class="flex items-center gap-2 mb-[12px]">
-        <el-button type="primary" @click="handleSave">保存</el-button>
-        <el-button type="primary" @click="handleExport">导出</el-button>
-        <el-button plain @click="handleOutOfControl">失控处理</el-button>
-        <el-button type="danger" plain @click="handleDelete">删除</el-button>
-        <div class="flex-1"></div>
-        <!-- 多选 -->
-        <el-checkbox-group v-model="selectedQcMaterials">
-          <el-checkbox label="失控数据不参与计算" value="1"></el-checkbox>
-          <el-checkbox label="示不使用质控数据" value="2"></el-checkbox>
-        </el-checkbox-group>
-      </div>
-      <el-tabs v-model="activeTabName" @change="handleTabChange">
-        <el-tab-pane class="h-full" v-for="(item, index) in rightTabList" :key="index" :label="item.name"></el-tab-pane>
-      </el-tabs>
-      <div class="flex-1 min-h-0">
-        <ShowTable ref="compareTableRef" class="h-full" :columns="compareColumns" :pagination-is-show="false" :get-list-api="getCompareListApi" />
-      </div>
+      <template v-if="selectedQcMaterials.length > 0">
+        <div class="flex items-center mb-[12px]">
+          <el-button type="primary" @click="handleOutOfControl">失控处理</el-button>
+          <el-button type="primary" :disabled="isEditMode" @click="handleRejudge">全部重新判定</el-button>
+          <el-button v-if="!isEditMode" type="primary" @click="handleEdit">修改</el-button>
+          <el-button v-else type="primary" @click="handleSave">保存</el-button>
+          <div class="flex-1"></div>
+          <!-- 多选 -->
+          <el-checkbox-group v-model="checkboxValues" class="ml-[12px]">
+            <el-checkbox label="失控数据不参与计算" value="1"></el-checkbox>
+            <el-checkbox label="示不使用质控数据" value="2"></el-checkbox>
+          </el-checkbox-group>
+        </div>
+        <el-tabs v-model="activeTabName" @tab-change="handleTabChange">
+          <el-tab-pane class="h-full" v-for="(item, index) in rightTabList" :key="index" :name="item.name" :label="item.name"></el-tab-pane>
+        </el-tabs>
+        <div class="flex-1 min-h-0">
+          <ShowTable ref="compareTableRef" class="h-full" :columns="compareColumns" :pagination-is-show="false" :indexType="activeTabName === '详细信息' ? false : true" :get-list-api="getCompareListApi">
+            <!-- 动态表头自定义插槽（详细信息标签页的动态多级表头） -->
+            <template v-for="item in headerList" :key="`header-${item.ID}`" v-slot:[`${item.YIQI_PROPS}-header`]>
+              <div v-if="activeTabName === '详细信息'" class="text-center">
+                <div class="font-bold">{{ item.YIQI }}-{{ item.PH }}-{{ item.CONCENTRATION_LEVEL }}</div>
+                <div class="text-sm text-yellow-600 bg-yellow-100 rounded px-1 mt-1">{{ item.PROJECT_NAME }}</div>
+              </div>
+            </template>
+
+            <!-- 详细信息标签页：动态列的可编辑报告值 -->
+            <template v-for="item in headerList" :key="`report-${item.ID}`" v-slot:[`reportValue_${item.ID}`]="{ row, index }">
+              <template v-if="activeTabName === '详细信息'">
+                <el-input v-if="isEditMode" v-model="row[`reportValue_${item.ID}`]" size="small" />
+                <span v-else :class="{ 'text-red-500': row[`reportValue_${item.ID}`] && parseFloat(row[`reportValue_${item.ID}`]) > 30 }">{{ row[`reportValue_${item.ID}`] }}</span>
+              </template>
+            </template>
+
+            <!-- 非详细信息标签页：可编辑的报告值 -->
+            <template #reportValue="{ row, index }">
+              <template v-if="activeTabName !== '详细信息'">
+                <el-input v-if="isEditMode" v-model="row.reportValue" size="small" />
+                <span v-else :class="{ 'text-red-500': row.reportValue && parseFloat(row.reportValue) > 30 }">{{ row.reportValue }}</span>
+              </template>
+            </template>
+
+            <!-- 非详细信息标签页：可编辑的定性描述 -->
+            <template #qualitativeDescription="{ row, index }">
+              <template v-if="activeTabName !== '详细信息'">
+                <el-input v-if="isEditMode" v-model="row.qualitativeDescription" size="small" />
+                <span v-else>{{ row.qualitativeDescription }}</span>
+              </template>
+            </template>
+
+            <!-- 非详细信息标签页：可编辑的备注 -->
+            <template #remark="{ row, index }">
+              <template v-if="activeTabName !== '详细信息'">
+                <el-input v-if="isEditMode" v-model="row.remark" size="small" />
+                <span v-else>{{ row.remark }}</span>
+              </template>
+            </template>
+
+            <!-- 质控状态：用 el-tag 显示 -->
+            <template #qcStatus="{ row, index }">
+              <el-tag v-if="row.qcStatus === '在控'" type="success" size="small">在控</el-tag>
+              <el-tag v-else-if="row.qcStatus === '警告'" type="warning" size="small">警告</el-tag>
+              <el-tag v-else-if="row.qcStatus === '失控'" type="danger" size="small">失控</el-tag>
+              <el-tag v-else type="info" size="small">{{ row.qcStatus }}</el-tag>
+            </template>
+          </ShowTable>
+        </div>
+      </template>
+      <el-empty v-else description="请勾选左侧质控物" />
     </div>
   </div>
 </template>
@@ -47,15 +98,20 @@ import ShowTable from "@/components/showTable/index.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
 
 const props = defineProps({
-  selectedRow: { type: Object, required: true }
+  selectedRows: { type: Array, required: true },
+  selectedRowIds: { type: Array, required: true }
 });
 
 const tableRef = ref();
 const chartRef = ref();
 const compareTableRef = ref();
-const activeTabName = ref("详细信息"); //
-const selectedQcMaterials = ref([]); //选中的质控物
-const excludeOutOfControl = ref(false); //失控数据不参与计算
+const activeTabName = ref("详细信息");
+const selectedQcMaterials = ref([]); // 选中的质控物
+const checkboxValues = ref([]); // 复选框的值
+const isEditMode = ref(false); // 是否处于编辑模式
+const excludeOutOfControl = ref(false); // 失控数据不参与计算
+const headerList = ref([]); // 后端返回的动态表头列表
+const tabList = ref([]); // 后端返回的标签页列表
 
 // 图表数据
 const chartData = ref({
@@ -91,7 +147,7 @@ const chartData = ref({
 
 // 左侧表格列配置
 const columns = [
-  { prop: "sequence", label: "行号", width: 80 },
+  { prop: "sequence", label: "行号", width: 55 },
   { prop: "instrumentModel", label: "仪器-模块", minWidth: 120 },
   { prop: "instrumentSerial", label: "仪器序列号", minWidth: 120 },
   { prop: "concentration", label: "浓度", minWidth: 100 },
@@ -106,82 +162,61 @@ const columns = [
 const compareColumns = computed(() => {
   if (activeTabName.value !== "详细信息") {
     return [
-      { prop: "index", label: "行号", width: 80 },
-      { prop: "acceptDate", label: "接收日期", minWidth: 120 },
-      { prop: "acceptTime", label: "接收时间", minWidth: 100 },
-      { prop: "itemName", label: "项目名称", minWidth: 100 },
-      { prop: "itemShortName", label: "项目简称", minWidth: 100 },
-      { prop: "reportValue", label: "质控数据", minWidth: 100 },
-      { prop: "use", label: "使用", minWidth: 100 },
-      { prop: "targetValue", label: "靶值", minWidth: 100 }
+      { prop: "acceptTime", label: "接收日期", minWidth: 120 },
+      { prop: "acceptTime", label: "接收时间", minWidth: 120 },
+      { prop: "reportValue", label: "报告值", minWidth: 120 },
+      { prop: "originalValue", label: "仪器原始结果", minWidth: 100 },
+      { prop: "targetValue", label: "靶值", minWidth: 100 },
+      { prop: "stdDev", label: "标准差", minWidth: 100 },
+      { prop: "cv", label: "CV", minWidth: 100 },
+      { prop: "allowC", label: "允许C", minWidth: 100 },
+      { prop: "tea", label: "TEa", minWidth: 100 },
+      { prop: "allowTea", label: "允许TEa", minWidth: 100 },
+      { prop: "calcTargetValue", label: "计算靶值", minWidth: 100 },
+      { prop: "calcSD", label: "计算SD", minWidth: 100 },
+      { prop: "calcCV", label: "计算CV", minWidth: 100 },
+      { prop: "qcStatus", label: "质控状态", minWidth: 100 },
+      { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
+      { prop: "qualitativeDescription", label: "定性描述", minWidth: 100 },
+      { prop: "operator", label: "操作者", minWidth: 100 },
+      { prop: "remark", label: "备注", minWidth: 100 }
     ];
   }
-  const fixedHeader = [
-    { prop: "sequence", label: "行号", width: 80 },
-    { prop: "acceptDate", label: "接收日期", minWidth: 120 },
-    { prop: "acceptTime", label: "接收时间", minWidth: 100 }
-  ];
-  //动态内容 后端返回
-  let headerList = [
-    {
-      YIQI: "仪器1",
-      YIQI_PROPS: "batch1",
-      ID: 1,
-      PH: "批号1",
-      CONCENTRATION_LEVEL: "浓度水平1",
-      CHILDREN: [
-        { prop: `reportValue_1`, label: "报告值", width: 100 },
-        { prop: `targetValue_1`, label: "靶值", width: 100 }
-      ]
-    },
-    {
-      YIQI: "仪器2",
-      YIQI_PROPS: "batch2",
-      ID: 2,
-      PH: "批号2",
-      CONCENTRATION_LEVEL: "浓度水平2",
-      CHILDREN: [
-        { prop: `reportValue_2`, label: "报告值", width: 100 },
-        { prop: `targetValue_2`, label: "靶值", width: 100 }
-      ]
-    },
-    {
-      YIQI: "仪器3",
-      YIQI_PROPS: "batch3",
-      ID: 3,
-      PH: "批号3",
-      CONCENTRATION_LEVEL: "浓度水平3",
-      CHILDREN: [
-        { prop: `reportValue_3`, label: "报告值", width: 100 },
-        { prop: `targetValue_3`, label: "靶值", width: 100 }
-      ]
-    }
-  ];
-  let dynamicHeader = headerList.map((item, index) => {
+  const fixedHeader = [{ prop: "acceptTime", label: "接收时间", minWidth: 100 }];
+  // 动态内容 使用后端返回的 headerList
+  const dynamicHeader = headerList.value.map((item, index) => {
     return {
       prop: item.YIQI_PROPS,
       headerClassName: `batch-header-batch${item.ID}`,
-      label: `${item.YIQI}-${item.PH}-${item.CONCENTRATION_LEVEL}`,
-      width: 100,
-      children: item.CHILDREN
+      label: `${item.YIQI}-${item.PH}-${item.CONCENTRATION_LEVEL}`, // 这个label会被插槽替换
+      minWidth: 200,
+      children: item.CHILDREN.map((child) => ({
+        ...child,
+        minWidth: 100
+      }))
     };
   });
   return [
     // 多级表头：将相关字段分组到"详细信息"下
     ...fixedHeader,
-    ...dynamicHeader,
+    ...dynamicHeader
   ];
 });
-//右侧标签页列表
+
+// 右侧标签页列表
 const rightTabList = computed(() => {
-  let fixedList = [
+  const fixedList = [
     {
-      name: "详细信息"
+      name: "详细信息",
+      id: null
     }
   ];
-  let dynamicList = selectedQcMaterials.value.map((item) => {
+  // 使用后端返回的标签页列表
+  const dynamicList = tabList.value.map((item) => {
     return {
-      name: `${item.concentration}_${item.batchNo}` //浓度+批号
+      name: `${item.concentration}_${item.batchNo}`, // 浓度+批号
+      id: item.id,
+      ...item
     };
   });
   return [...fixedList, ...dynamicList];
@@ -189,6 +224,8 @@ const rightTabList = computed(() => {
 //标签页切换
 const handleTabChange = (tabName) => {
   console.log(tabName);
+  // 切换标签页时退出编辑模式
+  isEditMode.value = false;
   getRightTableList();
 };
 /**
@@ -248,59 +285,137 @@ const getTableListApi = async (params) => {
 };
 
 /**
- * 获取对比信息表格数据（Mock）
+ * 获取对比信息表格数据
+ * 详细信息标签页调用对比信息接口
+ * 其他标签页调用质控详情接口（根据id）
  */
 const getCompareListApi = async (params) => {
+  const { tabName, qcMaterialId, selectedIds } = params;
+
+  // 详细信息标签页：调用对比信息接口
+  if (tabName === "详细信息") {
+    // TODO: 调用对比信息接口
+    // return await api.getCompareInfo({ ids: selectedIds });
+    return getCompareInfoMock(params);
+  }
+
+  // 其他标签页：调用质控详情接口
+  // TODO: 调用质控详情接口
+  // return await api.getQcDetail({ id: qcMaterialId });
+  return getQcDetailMock(params);
+};
+
+/**
+ * 获取对比信息（Mock）- 详细信息标签页的动态列数据
+ */
+const getCompareInfoMock = async (params) => {
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      // 根据勾选的质控物动态生成数据
+      const mockData = [
+        {
+          id: 1,
+          acceptTime: "2025-11-11 11:00:00"
+        },
+        {
+          id: 2,
+          acceptTime: "2025-11-11 14:30:00"
+        },
+        {
+          id: 3,
+          acceptTime: "2025-11-11 18:00:00"
+        }
+      ];
+
+      // 为每条数据动态添加勾选质控物对应的列数据
+      const enrichedData = mockData.map((row, rowIndex) => {
+        const newRow = { ...row };
+        selectedQcMaterials.value.forEach((qc) => {
+          // 为每个质控物生成对应的列数据
+          newRow[`reportValue_${qc.id}`] = (Math.random() * 10 + 30).toFixed(0); // 随机报告值
+          newRow[`targetValue_${qc.id}`] = "35.00"; // 靶值
+          newRow[`acceptTime_${qc.id}`] = `${11 + rowIndex}:00:00`; // 接收时间
+        });
+        return newRow;
+      });
+
+      resolve({
+        code: 200,
+        data: {
+          records: enrichedData,
+          total: enrichedData.length
+        }
+      });
+    }, 200);
+  });
+};
+
+/**
+ * 获取质控详情（Mock）
+ */
+const getQcDetailMock = async (params) => {
   return new Promise((resolve) => {
     setTimeout(() => {
       const mockData = [
         {
           id: 1,
-          sequence: 1,
-          acceptDate: "2025-08-26",
-          acceptTime: "15:25:00",
-          qc1InstrumentName: "AU5800-1",
-          qc1ItemName: "ALT",
-          qc1BatchNo: "20231001-L1",
-          qc1TargetValue: "45.2",
-          qc1Bias: "0.3",
-          qc2InstrumentName: "AU5800-2",
-          qc2ItemName: "ALT",
-          qc2BatchNo: "20231002-L2",
-          qc2TargetValue: "46.1",
-          qc2Bias: "-0.2"
+          acceptTime: "2025-08-26 15:25:00",
+          reportValue: "45.2",
+          originalValue: "45.0",
+          targetValue: "45.5",
+          stdDev: "1.2",
+          cv: "2.6",
+          allowC: "3.0",
+          tea: "5.0",
+          allowTea: "6.0",
+          calcTargetValue: "45.3",
+          calcSD: "1.1",
+          calcCV: "2.4",
+          qcStatus: "在控",
+          outOfControlRule: "-",
+          qualitativeDescription: "正常",
+          operator: "张三",
+          remark: ""
         },
         {
           id: 2,
-          sequence: 2,
-          acceptDate: "2025-08-27",
-          acceptTime: "16:30:00",
-          qc1InstrumentName: "AU5800-1",
-          qc1ItemName: "ALT",
-          qc1BatchNo: "20231001-L1",
-          qc1TargetValue: "44.8",
-          qc1Bias: "0.5",
-          qc2InstrumentName: "AU5800-2",
-          qc2ItemName: "ALT",
-          qc2BatchNo: "20231002-L2",
-          qc2TargetValue: "45.9",
-          qc2Bias: "0.1"
+          acceptTime: "2025-08-27 16:30:00",
+          reportValue: "44.8",
+          originalValue: "44.6",
+          targetValue: "45.5",
+          stdDev: "1.3",
+          cv: "2.9",
+          allowC: "3.0",
+          tea: "5.5",
+          allowTea: "6.0",
+          calcTargetValue: "45.1",
+          calcSD: "1.2",
+          calcCV: "2.7",
+          qcStatus: "警告",
+          outOfControlRule: "12S",
+          qualitativeDescription: "接近上限",
+          operator: "李四",
+          remark: "需注意"
         },
         {
           id: 3,
-          sequence: 3,
-          acceptDate: "2025-08-28",
-          acceptTime: "10:15:00",
-          qc1InstrumentName: "AU5800-1",
-          qc1ItemName: "ALT",
-          qc1BatchNo: "20231001-L1",
-          qc1TargetValue: "45.5",
-          qc1Bias: "-0.1",
-          qc2InstrumentName: "AU5800-2",
-          qc2ItemName: "ALT",
-          qc2BatchNo: "20231002-L2",
-          qc2TargetValue: "46.3",
-          qc2Bias: "0.4"
+          acceptTime: "2025-08-28 10:15:00",
+          reportValue: "52.5",
+          originalValue: "52.3",
+          targetValue: "45.5",
+          stdDev: "2.1",
+          cv: "4.5",
+          allowC: "3.0",
+          tea: "8.0",
+          allowTea: "6.0",
+          calcTargetValue: "45.2",
+          calcSD: "2.0",
+          calcCV: "4.4",
+          qcStatus: "失控",
+          outOfControlRule: "13S",
+          qualitativeDescription: "超出控制限",
+          operator: "王五",
+          remark: "需重新检测"
         }
       ];
 
@@ -318,34 +433,120 @@ const getCompareListApi = async (params) => {
 /**
  * 处理表格勾选变化
  */
-const handleSelectionChange = (selection) => {
+const handleSelectionChange = async (selection) => {
   selectedQcMaterials.value = selection;
+
+  if (selection.length === 0) {
+    // 未勾选时清空数据
+    tabList.value = [];
+    headerList.value = [];
+    chartData.value.series = [];
+    activeTabName.value = "详细信息";
+    return;
+  }
+
+  // 获取勾选的ids
+  const selectedIds = selection.map((item) => item.id);
+
+  // 调用接口获取标签页列表和表头列表
+  await getTabListAndHeaderList(selectedIds);
+
+  // 调用接口更新图表数据
+  await updateChartData(selectedIds);
+
+  // 重置为详细信息标签页
+  activeTabName.value = "详细信息";
+
+  // 刷新右侧表格数据
   getRightTableList();
-  // TODO: 根据勾选项调用接口更新图表数据
-  updateChartData(selection);
 };
 const getRightTableList = async () => {
+  // 根据当前标签页查找对应的数据
+  const currentTab = rightTabList.value.find((tab) => tab.name === activeTabName.value);
+
   await compareTableRef.value?.getList({
-    selectedQcMaterials: selectedQcMaterials.value,
-    qcMaterialId: selectedQcMaterials.value.find((item) => item.concentration + "_" + item.batchNo === activeTabName.value)?.id || "对比信息"
+    tabName: activeTabName.value,
+    qcMaterialId: currentTab?.id,
+    selectedIds: selectedQcMaterials.value.map((item) => item.id)
   });
 };
 /**
- * 更新图表数据
+ * 获取标签页列表和表头列表
  */
-const updateChartData = (selection) => {
-  // TODO: 根据勾选的数据调用接口获取图表数据
-  console.log("更新图表数据", selection);
+const getTabListAndHeaderList = async (selectedIds) => {
+  // TODO: 调用接口获取标签页列表和表头列表
+  // 示例：
+  // const res = await api.getTabListAndHeaderList({ ids: selectedIds });
+  // if (res.code === 200) {
+  //   tabList.value = res.data.tabList;
+  //   headerList.value = res.data.headerList;
+  // }
+
+  // Mock数据
+  return new Promise((resolve) => {
+    setTimeout(() => {
+      // 模拟标签页列表
+      tabList.value = selectedQcMaterials.value.map((item, index) => ({
+        id: item.id,
+        concentration: item.concentration,
+        batchNo: item.batchNo,
+        instrumentModel: item.instrumentModel
+      }));
+
+      // 模拟表头列表
+      headerList.value = selectedQcMaterials.value.map((item, index) => ({
+        YIQI: item.instrumentModel,
+        YIQI_PROPS: `batch${item.id}`,
+        ID: item.id,
+        PH: item.batchNo,
+        CONCENTRATION_LEVEL: item.concentration,
+        PROJECT_NAME: item.itemName || "HIV", // 项目名称
+        CHILDREN: [
+          { prop: `reportValue_${item.id}`, label: "报告值", width: 100 },
+          { prop: `targetValue_${item.id}`, label: "靶值", width: 100 },
+          { prop: `acceptTime_${item.id}`, label: "接收时间", width: 120 }
+        ]
+      }));
+
+      resolve();
+    }, 200);
+  });
 };
 
 /**
- * 保存
+ * 更新图表数据
+ */
+const updateChartData = async (selectedIds) => {
+  // TODO: 调用接口获取图表数据
+  // 示例：
+  // const res = await api.getChartData({ ids: selectedIds });
+  // if (res.code === 200) {
+  //   chartData.value = res.data;
+  // }
+
+  console.log("更新图表数据", selectedIds);
+};
+
+/**
+ * 进入编辑模式
+ */
+const handleEdit = () => {
+  isEditMode.value = true;
+};
+
+/**
+ * 保存修改
  */
 const handleSave = () => {
   // TODO: 调用保存接口
-  console.log("保存");
+  console.log("保存", compareTableRef.value?.tableData);
+  // 保存后退出编辑模式
+  isEditMode.value = false;
 };
-
+const handleRejudge = () => {
+  // TODO: 调用重新判定接口
+  console.log("重新判定");
+};
 /**
  * 导出
  */
@@ -371,16 +572,21 @@ const handleDelete = () => {
 };
 
 const refreshTable = () => {
-  tableRef.value?.getList({}, true);
-  compareTableRef.value?.getList({}, true);
+  // 清空选中数据
+  selectedQcMaterials.value = [];
+  tabList.value = [];
+  headerList.value = [];
+  isEditMode.value = false;
+
+  // 刷新表格
+  tableRef.value?.getList({}, true); // 质控物信息
+  activeTabName.value = "详细信息";
 };
 
 watch(
-  () => props.selectedRow,
+  () => props.selectedRowIds,
   (newVal) => {
-    if (newVal && newVal.id) {
-      refreshTable();
-    }
+    refreshTable();
   },
   { immediate: true }
 );

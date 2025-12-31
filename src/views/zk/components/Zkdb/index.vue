@@ -7,11 +7,12 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="flex-1 flex overflow-hidden gap-[12px] p-[12px]">
       <!-- 左侧：筛选和表格 -->
-      <div class="w-[316px] h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
+      <div class="w-[316px] h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0">
         <!-- 筛选条件 -->
-        <div class="mb-[12px]">
+        <div class="mb-[4px]">
           <div class="text-[14px] font-semibold mb-[8px]">仪器-项目</div>
-          <div class="mb-[8px]">
+          <div class="mb-[8px] flex items-center justify-end">
+            <span class="text-[14px] text-[#333] w-[80px] text-right mr-[8px]">选择仪器</span>
             <searchSelectVal
               v-model="query.instrumentId"
               placeholder="请选择仪器"
@@ -28,7 +29,8 @@
               @change="handleInstrumentChange"
             />
           </div>
-          <div class="mb-[8px]">
+          <div class="mb-[8px] flex items-center justify-end">
+            <span class="text-[14px] text-[#333] w-[80px] text-right mr-[8px]">选择质控物</span>
             <searchSelectVal
               v-model="query.qcMaterialId"
               placeholder="请选择质控物"
@@ -45,7 +47,8 @@
               @change="handleQcMaterialChange"
             />
           </div>
-          <div class="mb-[8px]">
+          <div class="mb-[8px] flex items-center justify-end">
+            <span class="text-[14px] text-[#333] w-[80px] text-right mr-[8px]">选择项目</span>
             <searchSelectVal
               v-model="query.itemId"
               placeholder="请选择项目"
@@ -65,7 +68,7 @@
         </div>
         <!-- 左侧表格 -->
         <div class="flex-1 min-h-0">
-          <ShowTable ref="leftRef" class="h-full" :columns="leftColumns" :highlight-current-row="true" :get-list-api="getLeftList" :pagination-is-show="false" @handleCurrentChange="handleRowClick" />
+          <ShowTable ref="leftRef" class="h-full" :columns="leftColumns" :is-show-selection="true" :row-click-to-select="true" :highlight-current-row="false"  :indexType="false" :selection-width="30" :get-list-api="getLeftList" :pagination-is-show="false" @handleSelectionChange="handleSelectionChange" />
         </div>
       </div>
 
@@ -76,7 +79,7 @@
           <el-tab-pane label="统计" name="Tab_tj" class="h-full" />
         </el-tabs>
         <div class="flex-1 min-h-0 overflow-hidden">
-          <component v-if="selectedRow" :is="currentComponent" :selected-row="selectedRow" :selected-id="selectedRow.id" />
+          <component v-if="selectedRows&&selectedRows.length>0" :is="currentComponent" :selected-rows="selectedRows" :selected-row-ids="selectedRowsIds" />
           <el-empty v-else description="请选择左侧数据" />
         </div>
       </div>
@@ -97,16 +100,19 @@ const query = reactive({
 });
 
 const leftRef = ref();
-const selectedRow = ref(null);
+const selectedRows = ref([]);
 const activeName = ref("Tab_zkxx");
-
+const selectedRowsIds = computed(() => {
+  return selectedRows.value.map((item) => item.id);
+});
 // 左侧表格列配置
 const leftColumns = [
-  { prop: "sequence", label: "序号", width: 60 },
-  { prop: "instrument", label: "仪器", minWidth: 80 },
-  { prop: "qcMaterial", label: "质控物", minWidth: 80 },
-  { prop: "item", label: "项目", minWidth: 80 },
-  { prop: "batchNo", label: "批号", minWidth: 80 }
+  { prop: "instrument", label: "仪器", minWidth: 80,showOverflowTooltip: true },
+  { prop: "item", label: "项目名称", minWidth: 80,showOverflowTooltip: true },
+  { prop: "itemCode", label: "项目简称", minWidth: 80,showOverflowTooltip: true },
+  { prop: "qcMaterial", label: "仪器质控物", minWidth: 80,showOverflowTooltip: true },
+  { prop: "batchNo", label: "批号", minWidth: 80,showOverflowTooltip: true },
+  { prop: "conc", label: "浓度", minWidth: 80,showOverflowTooltip: true },
 ];
 
 /**
@@ -121,6 +127,7 @@ const getLeftList = async (params) => {
           sequence: 1,
           instrument: "AU5800",
           qcMaterial: "BIO-RAD",
+          conc: "100",
           item: "ALT",
           batchNo: "20231001"
         },
@@ -129,6 +136,7 @@ const getLeftList = async (params) => {
           sequence: 2,
           instrument: "AU5800",
           qcMaterial: "BIO-RAD",
+          conc: "100",
           item: "AST",
           batchNo: "20231001"
         },
@@ -137,6 +145,7 @@ const getLeftList = async (params) => {
           sequence: 3,
           instrument: "AU5800",
           qcMaterial: "BIO-RAD",
+          conc: "100",
           item: "TP",
           batchNo: "20231001"
         },
@@ -145,6 +154,7 @@ const getLeftList = async (params) => {
           sequence: 4,
           instrument: "AU5800",
           qcMaterial: "BIO-RAD",
+          conc: "100",
           item: "ALB",
           batchNo: "20231001"
         }
@@ -209,17 +219,20 @@ const handleItemChange = () => {
 };
 const refreshLeft = async () => {
   await leftRef.value?.getList({}, true);
-  //默认选中第一行
+  //默认勾选并高亮第一行
   if (leftRef.value?.tableData?.length > 0) {
-    leftRef.value?.elTableRef?.setCurrentRow(leftRef.value?.tableData?.[0]);
-    selectedRow.value = leftRef.value?.tableData?.[0];
+    const firstRow = leftRef.value?.tableData?.[0];
+    // 设置高亮
+    leftRef.value?.elTableRef?.setCurrentRow(firstRow);
+    // 设置勾选
+    leftRef.value?.elTableRef?.toggleRowSelection(firstRow, true);
   }
 };
 /**
  * 点击左侧表格行
  */
-const handleRowClick = (row) => {
-  selectedRow.value = row;
+const handleSelectionChange = (rows) => {
+  selectedRows.value = rows;
 };
 
 // 动态组件映射
