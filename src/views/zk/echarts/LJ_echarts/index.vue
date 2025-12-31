@@ -1,20 +1,8 @@
 <template>
   <div class="lj-demo-container">
-    <h2>📊 Levey-Jennings 质控图演示</h2>
-    
-    <!-- 场景切换按钮 -->
-    <div class="scenario-selector">
-      <h3>📋 测试场景切换：</h3>
-      <el-button-group>
-        <el-button 
-          v-for="(scenario, key) in scenarios" 
-          :key="key"
-          :type="currentScenario === key ? 'primary' : 'default'"
-          @click="switchScenario(key)"
-        >
-          {{ scenario.label }}
-        </el-button>
-      </el-button-group>
+    <div class="header">
+      <h2>📊 Levey-Jennings 质控图演示（使用外部 Y 轴数据）</h2>
+      <el-button type="primary" @click="openConfig">图表配置</el-button>
     </div>
     
     <!-- 图表展示 -->
@@ -24,8 +12,10 @@
         :target="qcChartData.target"
         :sd="qcChartData.sd"
         :qc-data="qcChartData.qcData"
-        :rules="qcChartData.rules"
+        :y-axis-data="qcChartData.yAxisData"
+        :mark-lines="qcChartData.markLines"
         :colors="qcChartData.colors"
+        :echarts-config="qcChartData.echartsConfig"
       />
     </div>
     
@@ -45,124 +35,131 @@
         </el-collapse-item>
       </el-collapse>
     </div>
+    <!-- 配置信息 -->
+    <Dialog_Lj_config ref="dialog_Lj_configRef" @save="handleSaveConfig"/>
   </div>
 </template>
 
 <script setup>
 import { ref } from 'vue'
 import LJ_echarts from './LJ_echarts.vue'
-import {
-  normalQcData,
-  warningQcData,
-  outOfControlQcData,
-  trendUpQcData,
-  trendDownQcData,
-  highVariabilityQcData,
-  spikeQcData,
-  extremeRangeQcData,
-  narrowRangeQcData,
-  customRulesQcData
-} from './mockData.js'
+import { customQcData } from './mockData.js'
+import Dialog_Lj_config from './Dialog_Lj_config.vue'
 
-/**
- * 测试场景定义
- */
-const scenarios = {
-  normal: { label: '正常', data: normalQcData },
-  warning: { label: '警告', data: warningQcData },
-  outOfControl: { label: '失控', data: outOfControlQcData },
-  trendUp: { label: '趋势上升', data: trendUpQcData },
-  trendDown: { label: '趋势下降', data: trendDownQcData },
-  highVariability: { label: '精密度差', data: highVariabilityQcData },
-  spike: { label: '极端值', data: spikeQcData },
-  extremeRange: { label: '极端范围(Y轴自适应)', data: extremeRangeQcData },
-  narrowRange: { label: '窄范围(Y轴自适应)', data: narrowRangeQcData },
-  customRules: { label: '自定义颜色', data: customRulesQcData }
+const dialog_Lj_configRef = ref(null)
+// 当前显示的质控数据
+const qcChartData = ref(customQcData)
+
+// 打开配置弹框
+const openConfig = () => {
+  dialog_Lj_configRef.value.open(qcChartData.value.echartsConfig)
 }
 
-// 当前选中的场景
-const currentScenario = ref('customRules')
-
-// 当前显示的质控数据
-const qcChartData = ref(scenarios[currentScenario.value].data)
+// 保存配置
+const handleSaveConfig = (config) => {
+  qcChartData.value.echartsConfig = { ...config }
+  console.log('配置已保存:', config)
+}
 
 // 折叠面板激活项
 const activeNames = ref(['1'])
-
-/**
- * 切换测试场景
- */
-const switchScenario = (scenarioKey) => {
-  currentScenario.value = scenarioKey
-  qcChartData.value = scenarios[scenarioKey].data
-}
 
 /**
  * 数据结构示例说明
  */
 const dataStructureExample = `
 ═══════════════════════════════════════════════
-  后端API返回数据格式规范
+  后端API返回数据格式规范（使用外部 Y 轴数据）
 ═══════════════════════════════════════════════
 
 📦 完整数据结构：
 {
   "qcName": "质控物1",           // 质控物名称（String）
-  "target": 5.12,                // 靶值（Number）
-  "sd": 0.256,                   // 标准差（Number）
+  "target": 4,                   // 靶值（Number，对应 Y 轴中间位置）
+  "sd": 1,                       // 标准差（Number，对应 Y 轴间隔）
+  
+  "yAxisData": [                 // Y 轴数据配置（Array，必填）
+    { "label": "-3SD", "value": 1, "color": "#ff0000" },
+    { "label": "-2SD", "value": 2, "color": "#ff9900" },
+    { "label": "-1SD", "value": 3, "color": "#666666" },
+    { "label": "靶值", "value": 4, "color": "#00cc00" },
+    { "label": "+1SD", "value": 5, "color": "#666666" },
+    { "label": "+2SD", "value": 6, "color": "#ff9900" },
+    { "label": "+3SD", "value": 7, "color": "#ff0000" }
+  ],
+  
+  "markLines": [                 // 水平参考线配置（Array，必填）
+    { "label": "+3SD", "value": 7, "color": "#ff0000" },
+    { "label": "+2SD", "value": 6, "color": "#ff9900" },
+    { "label": "+1SD", "value": 5, "color": "#999999" },
+    { "label": "靶值", "value": 4, "color": "#00cc00" },
+    { "label": "-1SD", "value": 3, "color": "#999999" },
+    { "label": "-2SD", "value": 2, "color": "#ff9900" },
+    { "label": "-3SD", "value": 1, "color": "#ff0000" }
+  ],
+  
+  "colors": {                    // 颜色配置（Object，可选）
+    "outOfControl": "#E53935",  // 失控区域颜色（红色）
+    "warning": "#FF9933",       // 警告区域颜色（橙色）
+    "normal": "#6CB542",        // 正常区域颜色（绿色）
+    "target": "#6CB542",        // 靶值线颜色（绿色）
+    "attention": "#666666"      // 注意线颜色（灰色）
+  },
+  
   "qcData": [                    // 质控数据点数组（Array）
     {
       "index": 1,                // 序号（Number，必填）
-      "value": 5.101,            // 测量值（Number，必填）
+      "value": 4.1,              // 测量值（Number，必填，范围 1-7）
       "date": "2024-01-01"       // 日期（String，可选）
     }
-  ],
-  "rules": {                     // 质控规则配置（可选）
-    "outOfControl": { 
-      "upper": 3, "lower": -3, "enabled": true 
-    },
-    "warning": { 
-      "upper": 2, "lower": -2, "enabled": true 
-    },
-    "attention": { 
-      "upper": 1, "lower": -1, "enabled": true 
-    }
-  },
-  "colors": {                    // 颜色配置（可选）
-    "outOfControl": "#E53935",   // 失控区域颜色
-    "warning": "#FF9933",        // 警告区域颜色
-    "normal": "#6CB542",         // 正常区域颜色
-    "target": "#6CB542",         // 靶值线颜色
-    "attention": "#666"          // 注意线颜色
-  }
+  ]
 }
 
 📋 字段详细说明：
 
-  qcName  质控物名称，显示在图表左上角
-  target  靶值，用于计算各个SD参考线的位置
-  sd      标准差，用于计算±1SD、±2SD、±3SD的位置
-  qcData  质控数据点数组：
-          ├─ index: 数据点序号，决定在X轴的位置
-          ├─ value: 实际测量值，决定Y轴位置和颜色
-          └─ date:  日期（可选），用于tooltip显示
-  rules   质控规则配置（可选），支持动态配置SD倍数
-  colors  颜色配置（可选），支持自定义各区域颜色
+  qcName    质控物名称，显示在图表左上角
+  target    靶值，对应 Y 轴中间位置（Y=4）
+  sd        标准差，对应 Y 轴刻度间隔（1）
+  
+  yAxisData Y 轴数据配置（正整数 1-7）：
+            ├─ label: Y 轴标签文本（如 "-3SD", "靶值"）
+            ├─ value: Y 轴数值（1-7 的正整数）
+            └─ color: 标签颜色（可选）
+            
+  markLines 水平参考线配置：
+            ├─ label: 参考线标签（如 "+3SD", "靶值"）
+            ├─ value: 参考线 Y 值（对应 yAxisData 的 value）
+            └─ color: 参考线颜色
+  
+  colors    颜色配置（控制折线段和数据点颜色）：
+            ├─ outOfControl: 失控区域颜色（value >= 7 或 value <= 1）
+            ├─ warning: 警告区域颜色（value >= 6 或 value <= 2）
+            ├─ normal: 正常区域颜色（其他范围）
+            ├─ target: 靶值线颜色
+            └─ attention: 注意线颜色
+            
+  qcData    质控数据点数组：
+            ├─ index: 数据点序号，决定在 X 轴的位置（0-10）
+            ├─ value: 实际测量值，范围 1-7（可有小数）
+            └─ date:  日期（可选），用于 tooltip 显示
 
-🎨 默认颜色判定规则：
+⚠️ 重要说明：
 
-  🟢 绿色  值在 ±2SD 范围内           → 正常
-  🟠 橙色  值在 ±2SD 到 ±3SD 之间    → 警告
-  🔴 红色  值超出 ±3SD 范围          → 失控
+  • Y 轴使用正整数（1-7），不是负数
+  • "-3SD" 中的 "-" 只是标签文字，不表示负值
+  • 数据点的 value 值必须在 1-7 范围内
+  • 靶值位于中间位置（Y=4）
+  • X 轴在底部（Y=0，-3SD 下方）
+  • colors 配置控制折线段和数据点的颜色
 
 📊 图表特性：
 
-  • 双Y轴显示，左右对称
-  • Y轴刻度自动对齐SD值
-  • Y轴范围自适应数据
-  • 每段线的颜色根据该段终点的颜色决定
-  • 支持响应式更新，props变化自动重绘
-  • 支持自定义规则和颜色
+  • 双 Y 轴显示，左右对称，显示标签和数值
+  • Y 轴刻度由外部数据指定，不再自动计算
+  • 水平参考线通过 markLine 显示，自动添加封顶线
+  • 靶值线加粗显示（2px）
+  • 折线段和数据点颜色由 colors 配置控制
+  • 支持响应式更新，props 变化自动重绘
   • 鼠标悬停显示详细信息（序号、值、日期、状态）
 `
 
@@ -171,7 +168,7 @@ const dataStructureExample = `
  */
 const usageExample = `
 // ============================================
-//  基础使用示例
+//  使用外部 Y 轴数据（推荐）
 // ============================================
 
 <template>
@@ -180,6 +177,9 @@ const usageExample = `
     :target="chartData.target"
     :sd="chartData.sd"
     :qc-data="chartData.qcData"
+    :y-axis-data="chartData.yAxisData"
+    :mark-lines="chartData.markLines"
+    :colors="chartData.colors"
   />
 </template>
 
@@ -189,69 +189,57 @@ import LJ_echarts from './LJ_echarts.vue'
 
 const chartData = ref({
   qcName: '质控物1',
-  target: 5.12,
-  sd: 0.256,
+  target: 4,    // 靶值对应 Y=4
+  sd: 1,        // SD 间隔为 1
+  
+  // Y 轴数据（正整数 1-7）
+  yAxisData: [
+    { label: "-3SD", value: 1, color: "#ff0000" },
+    { label: "-2SD", value: 2, color: "#ff9900" },
+    { label: "-1SD", value: 3, color: "#666666" },
+    { label: "靶值", value: 4, color: "#00cc00" },
+    { label: "+1SD", value: 5, color: "#666666" },
+    { label: "+2SD", value: 6, color: "#ff9900" },
+    { label: "+3SD", value: 7, color: "#ff0000" }
+  ],
+  
+  // 水平参考线
+  markLines: [
+    { label: "+3SD", value: 7, color: "#ff0000" },
+    { label: "+2SD", value: 6, color: "#ff9900" },
+    { label: "+1SD", value: 5, color: "#999999" },
+    { label: "靶值", value: 4, color: "#00cc00" },
+    { label: "-1SD", value: 3, color: "#999999" },
+    { label: "-2SD", value: 2, color: "#ff9900" },
+    { label: "-3SD", value: 1, color: "#ff0000" }
+  ],
+  
+  // 颜色配置（控制折线段和数据点颜色）
+  colors: {
+    outOfControl: "#E53935", // 失控（红色）value >= 7 或 <= 1
+    warning: "#FF9933",      // 警告（橙色）value >= 6 或 <= 2
+    normal: "#6CB542"        // 正常（绿色）其他范围
+  },
+  
+  // 质控数据点（值在 1-7 范围内）
   qcData: [
-    { index: 1, value: 5.101, date: '2024-01-01' },
-    { index: 2, value: 5.654, date: '2024-01-02' }
+    { index: 1, value: 4.1, date: '2024-01-01' },
+    { index: 2, value: 6.2, date: '2024-01-02' },
+    { index: 3, value: 4.3, date: '2024-01-03' }
   ]
 })
 <\/script>
 
 // ============================================
-//  自定义规则和颜色
+//  注意事项
 // ============================================
 
-<template>
-  <LJ_echarts
-    :qc-name="chartData.qcName"
-    :target="chartData.target"
-    :sd="chartData.sd"
-    :qc-data="chartData.qcData"
-    :rules="chartData.rules"
-    :colors="chartData.colors"
-  />
-</template>
-
-<script setup>
-const chartData = ref({
-  qcName: '质控物1',
-  target: 5.12,
-  sd: 0.256,
-  qcData: [...],
-  rules: {
-    outOfControl: { upper: 3, lower: -3, enabled: true },
-    warning: { upper: 2, lower: -2, enabled: true },
-    attention: { upper: 1, lower: -1, enabled: true }
-  },
-  colors: {
-    outOfControl: '#D32F2F',
-    warning: '#FFA000',
-    normal: '#388E3C'
-  }
-})
-<\/script>
-
-// ============================================
-//  从后端API获取数据
-// ============================================
-
-import axios from 'axios'
-
-const fetchQcData = async () => {
-  try {
-    const response = await axios.get('/api/qc/chart-data', {
-      params: {
-        qcId: 1,
-        startDate: '2024-01-01',
-        endDate: '2024-01-31'
-      }
-    })
-    chartData.value = response.data.data
-  } catch (error) {
-    console.error('获取质控数据失败:', error)
-  }
-}
+1. Y 轴使用正整数值（1-7），不使用负数
+2. "-3SD" 只是标签文字，实际 Y 值是 1
+3. 数据点的 value 必须在 1-7 范围内
+4. 靶值位于 Y=4（中间位置）
+5. markLines 中靶值线会自动加粗（2px）
+6. colors 配置控制折线段和数据点的颜色
 `
 </script>
 
@@ -260,45 +248,18 @@ const fetchQcData = async () => {
   padding: 20px;
 }
 
-h2 {
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
   margin-bottom: 20px;
+}
+
+h2 {
+  margin: 0;
   color: #2c3e50;
   font-size: 24px;
   font-weight: 600;
-}
-
-/* 场景选择器样式 */
-.scenario-selector {
-  margin-bottom: 20px;
-  padding: 20px;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-}
-
-.scenario-selector h3 {
-  margin: 0 0 15px 0;
-  color: #409eff;
-  font-size: 16px;
-  font-weight: 600;
-}
-
-.scenario-selector :deep(.el-button-group) {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.scenario-selector :deep(.el-button) {
-  flex: 0 0 auto;
-  margin: 0 !important;
-  border-radius: 6px !important;
-  transition: all 0.3s ease;
-}
-
-.scenario-selector :deep(.el-button:hover) {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 8px rgba(64, 158, 255, 0.3);
 }
 
 /* 图表包装器 */
