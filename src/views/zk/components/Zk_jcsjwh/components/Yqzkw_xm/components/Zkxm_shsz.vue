@@ -8,12 +8,29 @@
     <div class="flex-1 min-h-0">
       <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="true" :get-list-api="getListApi">
         <!-- 质控日期间隔 -->
+        <template #qcDays-header="{ row }">
+          <div class="flex items-center">
+            <span class="mr-[6px]">质控日期间隔</span>
+            <el-tooltip content="<p>质控日期间隔:不设置默认[1]</p><p>0:质控不是必须的</p><p>1:当日必须做质控</p><p>N:n天内必须做质控</p>" raw-content>
+              <el-icon color="#3562ec"><QuestionFilled /></el-icon>
+            </el-tooltip>
+          </div>
+        </template>
+
         <template #qcDays="{ row }">
           <el-input v-if="!row.editFlag" v-model="row.qcDays" type="number" placeholder="请输入" />
           <span v-else>{{ row.qcDays || "-" }}</span>
         </template>
 
         <!-- 多次失控处理 -->
+        <template #maxFailCount-header="{ row }">
+          <div class="flex items-center">
+            <span class="mr-[6px]">多次失控处理</span>
+            <el-tooltip content="<p>多次失控处理:不设置默认[O]</p><p>0:即使当日没有在控数据，允许检验结果审核</p><p>1:当日必须有在控数据，才能检验结果审核</p><p>2-n:如果项目当日2次或者多次质控后，仍然失控，进行质控审核后，允许检验结果的审核</p>" raw-content>
+              <el-icon color="#3562ec"><QuestionFilled /></el-icon>
+            </el-tooltip>
+          </div>
+        </template>
         <template #maxFailCount="{ row }">
           <el-input v-if="!row.editFlag" v-model="row.maxFailCount" type="number" placeholder="请输入" />
           <span v-else>{{ row.maxFailCount || "-" }}</span>
@@ -41,7 +58,7 @@
       <div class="text-sm font-semibold mb-3">日质控审核设置</div>
       <div class="flex items-center">
         <span class="text-sm text-gray-600">日质控值班时间点：</span>
-        <el-time-picker v-model="form.timeRange" is-range range-separator="至" start-placeholder="开始时间" end-placeholder="结束时间" placeholder="选择时间范围" format="HH:mm:ss" value-format="HH:mm:ss" class="!w-[120px] mr-[12px]" @change="handleSaveFormSettings"/>
+        <el-time-picker v-model="form.timeRange" is-range range-separator="至" start-placeholder="开始时间" end-placeholder="结束时间" placeholder="选择时间范围" format="HH:mm:ss" value-format="HH:mm:ss" class="!w-[120px] mr-[12px]" @change="handleSaveFormSettings" />
         <el-radio-group v-model="form.timeType" @change="handleSaveFormSettings">
           <el-radio :value="0">不判断日审核</el-radio>
           <el-radio :value="1">采用头一天日审核设置</el-radio>
@@ -56,6 +73,7 @@
 import { ref, reactive, watch, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { ElMessage } from "element-plus";
+import { QuestionFilled } from "@element-plus/icons-vue";
 
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },

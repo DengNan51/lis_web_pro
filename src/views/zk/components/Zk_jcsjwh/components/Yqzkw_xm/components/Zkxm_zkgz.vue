@@ -155,11 +155,11 @@ const topColumns = [
   { prop: "itemShortName", label: "项目简称", width: 100 },
   { prop: "qcType", label: "质控类型", width: 140 },
   { prop: "selectedCv", label: "设定cv", width: 100 },
-  { prop: "calculatedCv", label: "允许cv", width: 100 },
-  { prop: "deviationStandardRate", label: "均值偏移达标率", width: 160 },
-  { prop: "isUsed", label: "是否使用", width: 120 },
-  { prop: "calculatedTEa", label: "允许TEa", width: 100 },
-  { prop: "operate", label: "操作", width: 100, fixed: "right", align: "center" }
+  // { prop: "calculatedCv", label: "允许cv", width: 100 },
+  // { prop: "deviationStandardRate", label: "均值偏移达标率", width: 160 },
+  // { prop: "isUsed", label: "是否使用", width: 120 },
+  // { prop: "calculatedTEa", label: "允许TEa", width: 100 },
+  // { prop: "operate", label: "操作", width: 100, fixed: "right", align: "center" }
 ];
 
 // 左侧已选规则列配置
@@ -623,6 +623,9 @@ watch(
   },
   { immediate: true }
 );
+onMounted(() => {
+  refreshTopTable();
+});
 </script>
 
 <style scoped></style>

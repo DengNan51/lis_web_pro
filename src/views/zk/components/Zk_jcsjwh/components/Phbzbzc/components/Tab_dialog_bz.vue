@@ -77,6 +77,8 @@
         <el-button @click="handleCopyPrevious">复制上次批号设置值</el-button>
       </div>
     </div>
+
+
   </div>
 </template>
 
@@ -84,12 +86,14 @@
 import { ref, watch, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
+import Dialog_dx_edit_special from "./Dialog_dx_edit_special.vue";
 
 const props = defineProps({
   basicInfo: { type: Object, default: () => ({}) }
 });
 
 const tableRef = ref();
+
 const calcType = ref(1); // 1-采用计算靶值和计算标准差, 2-采用计算靶值和设定CV
 const calcDateRange = ref([]); // 计算日期范围
 const editType = ref(1); // 1-编辑靶值与标准差, 2-编辑靶值与CV
@@ -97,20 +101,28 @@ const excludeLostControl = ref(false); // 失控数据不参与计算
 
 // 列配置 - 根据编辑类型动态显示
 const columns = computed(() => {
-  const baseColumns = [
-    { prop: "itemName", label: "项目", minWidth: 120 },
-    { prop: "itemShortName", label: "简称", width: 100 }
-  ];
+  let baseColumns = [];
 
   if (editType.value === 1) {
     // 编辑靶值与标准差
-    baseColumns.push({ prop: "targetValue", label: "靶值", width: 120 }, { prop: "standardDeviation", label: "标准差", width: 120 }, { prop: "cv", label: "CV", width: 100 });
+    baseColumns = [
+      { prop: "itemName", label: "项目", minWidth: 120 },
+      { prop: "itemShortName", label: "简称", width: 100 },
+      { prop: "targetValue", label: "靶值", width: 120 },
+      { prop: "standardDeviation", label: "标准差", width: 120 },
+      { prop: "cv", label: "CV", width: 100 },
+      { prop: "specialHandle", label: "特殊处理", width: 150 }
+    ];
   } else {
     // 编辑靶值与CV
-    baseColumns.push({ prop: "targetValue", label: "靶值", width: 120 }, { prop: "cv", label: "CV", width: 120 });
+    baseColumns = [
+      { prop: "itemName", label: "项目", minWidth: 120 },
+      { prop: "itemShortName", label: "简称", width: 100 },
+      { prop: "targetValue", label: "靶值", width: 120 },
+      { prop: "cv", label: "CV", width: 120 },
+      { prop: "specialHandle", label: "特殊处理", width: 150 }
+    ];
   }
-
-  baseColumns.push({ prop: "specialHandle", label: "特殊处理", width: 150 });
 
   return baseColumns;
 });
@@ -230,7 +242,12 @@ const handleCopyPrevious = () => {
 const handleClose = () => {
   // 清空数据逻辑由父组件处理
 };
-
+/**
+ * 打开特殊处理编辑弹框
+ */
+const handleEditSpecialHandle = (row) => {
+  dialogEditSpecialRef.value?.open(row);
+}
 /**
  * 获取数据（供父组件调用）
  */

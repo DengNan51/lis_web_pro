@@ -39,14 +39,13 @@ const dialogRef = ref();
 
 // 表格列配置
 const columns = [
-  { type: "index", label: "序号", width: 80 },
   { prop: "reagentName", label: "试剂名称", minWidth: 160, showOverflowTooltip: true },
   { prop: "manufacturer", label: "厂商", minWidth: 120, showOverflowTooltip: true },
   { prop: "batchCode", label: "批号", minWidth: 120, showOverflowTooltip: true },
   { prop: "validityPeriod", label: "有效期", minWidth: 120 },
   { prop: "startDate", label: "开始日期", minWidth: 120 },
   { prop: "endDate", label: "截至日期", minWidth: 120 },
-  { prop: "currentUsage", label: "当前使用", minWidth: 100 },
+  { prop: "currentUsage", label: "当前使用", minWidth: 100,format: (row) => row.currentUsage === 1 ? "是" : "否" },
   { prop: "action", label: "操作", width: 150, align: "center" }
 ];
 

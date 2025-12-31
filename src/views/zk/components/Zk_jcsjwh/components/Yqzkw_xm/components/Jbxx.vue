@@ -46,12 +46,22 @@ const form = reactive({ ...emptyForm });
 // 表单配置
 const formConfig = computed(() => [
   {
-    type: "input",
+    type: "select",
     label: "仪器选择",
     span: 12,
-    prop: "instrumentName",
+    prop: "specialtyId",
+    options: [],
     rules: [{ required: true, message: "请选择仪器", trigger: "blur" }],
     attrs: { placeholder: "请选择仪器", disabled: true }
+  },
+  {
+    type: "select",
+    label: "质控物选择",
+    span: 12,
+    prop: "standardId",
+    options: [],
+    rules: [{ required: true, message: "请选择质控物", trigger: "blur" }],
+    attrs: { placeholder: "请选择质控物", disabled: true }
   },
   {
     type: "input",
@@ -63,6 +73,14 @@ const formConfig = computed(() => [
   },
   {
     type: "input",
+    label: "质控物分组",
+    span: 12,
+    prop: "qcGroupName",
+    rules: [{ required: true, message: "请输入质控物分组", trigger: "blur" }],
+    attrs: { placeholder: "请输入质控物分组" }
+  },
+  {
+    type: "input",
     label: "仪器模块",
     span: 12,
     prop: "instrumentModule",
@@ -70,17 +88,10 @@ const formConfig = computed(() => [
   },
   {
     type: "input",
-    label: "质控物选择",
+    label: "质控标识",
     span: 12,
-    prop: "qcMaterialName",
-    attrs: { placeholder: "请选择质控物", disabled: true }
-  },
-  {
-    type: "input",
-    label: "质控物分组",
-    span: 12,
-    prop: "qcGroupName",
-    attrs: { placeholder: "请输入质控物分组" }
+    prop: "standardFlag",
+    attrs: { placeholder: "请输入质控标识" }
   },
   {
     type: "input",

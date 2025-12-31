@@ -129,21 +129,22 @@ const compMap = {
 
 // 批号列表列配置
 const phColumns = [
-  { prop: "phName", label: "批号名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "validDate", label: "有效日期", minWidth: 120 },
-  { prop: "startUseDate", label: "开始使用日期", minWidth: 130 },
-  { prop: "endDate", label: "截至日期", minWidth: 120 },
-  { prop: "operate", label: "操作", width: 140, fixed: "right" }
+  { prop: "zkwName", label: "仪器质控物名称", minWidth: 140, showOverflowTooltip: true },
+  { prop: "concentration", label: "浓度", minWidth: 120 },
+  { prop: "group", label: "分组", minWidth: 130 },
+  { prop: "startDate", label: "开始时间", minWidth: 120 },
+  { prop: "endDate", label: "截至时间", width: 140 },
+  { prop: "isUsed", label: "是否使用", width: 140, format: (row) => (row.isUsed === 1 ? "是" : "否") }
 ];
 
 // 批号详情列配置
 const phDetailColumns = [
-  { prop: "itemName", label: "项目名称", minWidth: 140 },
-  { prop: "itemShortName", label: "项目简称", width: 120 },
-  { prop: "targetValue", label: "靶值", width: 100 },
-  { prop: "standardDeviation", label: "标准差", width: 100 },
-  { prop: "cv", label: "CV", width: 100 },
-  { prop: "ccv", label: "CCV", width: 100 },
+  { prop: "zkwName", label: "仪器质控物名称", minWidth: 140 },
+  { prop: "concentration", label: "浓度水平", width: 120 },
+  { prop: "manufacturer", label: "厂家", width: 100 },
+  { prop: "validDate", label: "有效日期", width: 100 },
+  { prop: "startDate", label: "开始使用日期", width: 100 },
+  { prop: "endDate", label: "截至日期", width: 100 },
   { prop: "operate", label: "操作", width: 140, fixed: "right", align: "center" }
 ];
 
@@ -210,7 +211,7 @@ const getZkwListApi = async (params) => {
 /**
  * 刷新批号列表
  */
-const refreshPhTable = async(reset = false) => {
+const refreshPhTable = async (reset = false) => {
   await phTableRef.value?.getList(
     {
       keyword: phQuery.keyword,
@@ -228,7 +229,7 @@ const refreshPhTable = async(reset = false) => {
 /**
  * 批号行点击事件
  */
-const onZkwRowClick = async(row) => {
+const onZkwRowClick = async (row) => {
   selectedZkw.value = row;
   selectedPh.value = null; // 重置批号详情选中项
   // 刷新批号详情表格
@@ -293,7 +294,7 @@ const getPhListApi = async (params) => {
   });
   // ========== 📌 MOCK 数据结束 ==========
 };
-const refreshPhDetailTable = async(reset = false) => {
+const refreshPhDetailTable = async (reset = false) => {
   await phDetailTableRef.value?.getList({ id: selectedZkw.value?.id }, reset);
   //默认选中第一行
   if (phDetailTableRef.value?.tableData?.length > 0) {

@@ -132,7 +132,7 @@ const getListApi = async (params) => {
           isUsedName: "是",
           calculatedTEa: "±15%",
           zkwId: props.selectedId,
-          editFlag: true 
+          editFlag: true
         },
         {
           id: 2,
@@ -296,6 +296,11 @@ watch(
   },
   { immediate: true }
 );
+onMounted(() => {
+  if (props.selectedId) {
+    refreshTable();
+  }
+});
 </script>
 
 <style scoped></style>

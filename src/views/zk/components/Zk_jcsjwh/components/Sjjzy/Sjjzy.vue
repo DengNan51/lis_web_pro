@@ -43,8 +43,9 @@ import ShowTable from "@/components/showTable/index.vue";
 import { yqsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 const query = reactive({ instrumentId: "" });
 const leftColumns = [
-  { prop: "itemName", label: "项目名称", minWidth: 160 },
-  { prop: "itemCode", label: "项目简称", minWidth: 120 }
+  { prop: "tname", label: "仪器", minWidth: 160 },
+  { prop: "itemCode", label: "项目名称", minWidth: 120 },
+  { prop: "itemShortName", label: "项目简称", minWidth: 120 },
 ];
 
 /**
@@ -54,9 +55,9 @@ const getLeftList = async (params) => {
   return new Promise((resolve) => {
     setTimeout(() => {
       const mockData = [
-        { id: 1, itemName: "项目1", itemCode: "SJ001" },
-        { id: 2, itemName: "项目2", itemCode: "SJ002" },
-        { id: 3, itemName: "项目3", itemCode: "SJ003" }
+        { id: 1, tname: "项目1", itemCode: "SJ001", itemShortName: "项目1" },
+        { id: 2, tname: "项目2", itemCode: "SJ002", itemShortName: "项目2" },
+        { id: 3, tname: "项目3", itemCode: "SJ003", itemShortName: "项目3" }
       ];
 
       const keyword = query.instrumentId?.toLowerCase() || "";
