@@ -115,32 +115,41 @@ const tabList = ref([]); // 后端返回的标签页列表
 
 // 图表数据
 const chartData = ref({
-  xAxisData: ["1", "2", "3", "4", "5", "6", "7", "8"],
+  xAxisData: ["0", "1", "2", "3", "4", "5", "6", "7", "8"],
+  // Y轴数据：对象数组格式（标签 + 数值 + 颜色）
+  // value是正整数：0(-3SD) ~ 6(+3SD)，靶值在中间位置value=3
+  yAxisData: [
+    { label: "-3SD", value: 1, color: "#ff0000" },  // 最底部
+    { label: "-2SD", value: 2, color: "#ff9900" },
+    { label: "-1SD", value: 3, color: "#666666" },
+    { label: "靶值", value: 4, color: "#00cc00" },  // 中间位置
+    { label: "+1SD", value: 5, color: "#666666" },
+    { label: "+2SD", value: 6, color: "#ff9900" },
+    { label: "+3SD", value: 7, color: "#ff0000" }   // 最顶部
+  ],
+  // 水平参考线（包含所有SD线和靶值线）
+  markLines: [
+    { label: "+3SD", value: 7, color: "#ff0000" },
+    { label: "+2SD", value: 6, color: "#ff9900" },
+    { label: "+1SD", value: 5, color: "#999999" },
+    { label: "靶值", value: 4, color: "#00cc00" },  // 靶值作为绿色参考线
+    { label: "-1SD", value: 3, color: "#999999" },
+    { label: "-2SD", value: 2, color: "#ff9900" },
+    { label: "-3SD", value: 1, color: "#ff0000" }
+  ],
+  // 折线系列数据（Mock数据）
   series: [
     {
-      name: "在控",
-      data: [6.654, 5.654, 5.654, 6.654, null, null, null, null],
-      color: "#5470c6"
-    },
-    {
-      name: "警告",
-      data: [null, null, null, null, 6.654, 5.654, null, null],
-      color: "#fac858"
-    },
-    {
-      name: "失控",
-      data: [null, null, null, null, null, null, 5.654, 6.654],
-      color: "#ee6666"
-    },
-    {
       name: "质控物1",
-      data: [6.654, 5.654, 5.654, 6.654, 6.654, 5.654, 5.654, 6.654],
-      color: "#91cc75"
+      data: [2, 3.5, 5, 3, null, null, null, null, null],  // 对应Y轴正整数值
+      color: "#333333",
+      symbol: "circle" // 圆形标记
     },
     {
       name: "质控物2",
-      data: [6.654, 5.654, 5.654, 6.654, 6.654, 5.654, 5.654, 6.654],
-      color: "#73c0de"
+      data: [3.5, 2.5, 4.5, 2.2, null, null, null, null, null],  // 对应Y轴正整数值
+      color: "#0066ff",
+      symbol: "triangle" // 三角形标记
     }
   ]
 });
@@ -521,10 +530,49 @@ const updateChartData = async (selectedIds) => {
   // 示例：
   // const res = await api.getChartData({ ids: selectedIds });
   // if (res.code === 200) {
-  //   chartData.value = res.data;
+  //   chartData.value = {
+  //     xAxisData: res.data.xAxisData,
+  //     yAxisData: res.data.yAxisData, // 后端返回的Y轴数据
+  //     markLines: res.data.markLines, // 后端返回的参考线数据
+  //     series: res.data.series.map((item, index) => ({
+  //       ...item,
+  //       symbol: index === 0 ? 'circle' : index === 1 ? 'triangle' : 'diamond' // 不同质控物不同符号
+  //     }))
+  //   };
   // }
 
-  console.log("更新图表数据", selectedIds);
+  // ========== 📌 MOCK 数据开始 ==========
+  // 根据勾选的质控物动态生成折线数据
+  const symbols = ["circle", "triangle", "diamond", "rect", "pin", "arrow"]; // 不同标记符号
+  const colors = ["#333333", "#0066ff", "#00cc66", "#ff6600", "#9933ff", "#ff3366"]; // 不同颜色
+
+  const series = selectedQcMaterials.value.map((qc, index) => ({
+    name: `${qc.instrumentModel}-${qc.concentration}`, // 质控物名称
+    data: generateMockData(), // 生成模拟数据
+    color: colors[index % colors.length],
+    symbol: symbols[index % symbols.length] // 循环使用不同符号
+  }));
+
+  chartData.value.series = series;
+  // ========== 📌 MOCK 数据结束 ==========
+
+  console.log("更新图表数据", selectedIds, chartData.value);
+};
+
+/**
+ * 生成模拟图表数据
+ */
+const generateMockData = () => {
+  const data = [];
+  for (let i = 0; i < 9; i++) {
+    // 随机生成 0 到 6 之间的数据（Y轴正整数值），有些点为null
+    if (Math.random() > 0.2) {
+      data.push(parseFloat((Math.random() * 6).toFixed(3))); // 0-6范围
+    } else {
+      data.push(null);
+    }
+  }
+  return data;
 };
 
 /**

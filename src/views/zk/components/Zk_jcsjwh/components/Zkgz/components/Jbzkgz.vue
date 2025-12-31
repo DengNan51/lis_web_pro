@@ -167,7 +167,7 @@ const columns = [
   { prop: "state", label: "规则状态", minWidth: 120 },
   { prop: "color", label: "颜色", minWidth: 100 },
   { prop: "ruleDesc", label: "规则说明", minWidth: 180, showOverflowTooltip: true },
-  { prop: "status", label: "是否启用", minWidth: 100 }
+  { prop: "status", label: "是否启用", minWidth: 100, format: (row) => row.status === 1 ? "是" : "否" }
 ];
 
 /**
@@ -262,7 +262,7 @@ const getTableListApi = async (params) => {
   // ========== 📌 MOCK 数据结束 ==========
 };
 
-const refreshTable = async(reset = false) => {
+const refreshTable = async (reset = false) => {
   await tableRef.value?.getList({ keyword: query.keyword }, reset);
   //默认选中第一行
   if (tableRef.value?.tableData?.length > 0) {

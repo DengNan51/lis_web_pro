@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 17:38:51
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-29 10:36:16
+ * @LastEditTime: 2025-12-31 10:33:38
  * @FilePath: \lis_web\src\views\zk\components\Zk_jcsjwh\components\Zkwjph\Zkwjph.vue
  * @Description: 质控物及批号管理
 -->
@@ -29,16 +29,6 @@
             <template #operate="{ row }">
               <el-button link size="small" type="primary" @click="handleEditZkw(row)">编辑</el-button>
               <el-button link size="small" type="danger" @click="handleDeleteZkw(row)">删除</el-button>
-            </template>
-            <template #detailedInfo-header="{ row }">
-              <div class="flex items-center gap-2">
-                <span>浓度水平123div</span>
-              </div>
-            </template>
-            <template #concentrationLevel-header="{ row }">
-              <div class="flex items-center gap-2">
-                <span>123</span>
-              </div>
             </template>
           </ShowTable>
         </div>
@@ -89,61 +79,14 @@ const selectedZkw = ref(null);
 const zkwColumns = computed(() => {
   let fixedHeader = [
     { prop: "zkwName", label: "质控物名称", minWidth: 140, showOverflowTooltip: true },
-    { prop: "standardCode", label: "标准编码", minWidth: 120, showOverflowTooltip: true },
+    { prop: "standardCode", label: "编码", minWidth: 120, showOverflowTooltip: true },
     { prop: "shortName", label: "简称", minWidth: 100, showOverflowTooltip: true },
-    { prop: "manufacturer", label: "厂家", minWidth: 120, showOverflowTooltip: true }
+    { prop: "manufacturer", label: "厂家", minWidth: 120, showOverflowTooltip: true },
+    { prop: "manufacturer", label: "浓度", minWidth: 120, showOverflowTooltip: true },
+    { prop: "isUsed", label: "是否使用", minWidth: 100, format: (row) => (row.isUsed === 1 ? "是" : "否") },
+    { prop: "operate", label: "操作", minWidth: 100, fixed: "right" }
   ];
-  //动态内容 后端返回
-  let headerList = [
-    {
-      YIQI: "仪器1",
-      YIQI_PROPS: "batch1",
-      ID: 1,
-      PH: "批号1",
-      CONCENTRATION_LEVEL: "浓度水平1",
-      CHILDREN: [
-        { prop: `reportValue_1`, label: "报告值", width: 100 },
-        { prop: `targetValue_1`, label: "靶值", width: 100 }
-      ]
-    },
-    {
-      YIQI: "仪器2",
-      YIQI_PROPS: "batch2",
-      ID: 2,
-      PH: "批号2",
-      CONCENTRATION_LEVEL: "浓度水平2",
-      CHILDREN: [
-        { prop: `reportValue_2`, label: "报告值", width: 100 },
-        { prop: `targetValue_2`, label: "靶值", width: 100 }
-      ]
-    },
-    {
-      YIQI: "仪器3",
-      YIQI_PROPS: "batch3",
-      ID: 3,
-      PH: "批号3",
-      CONCENTRATION_LEVEL: "浓度水平3",
-      CHILDREN: [
-        { prop: `reportValue_3`, label: "报告值", width: 100 },
-        { prop: `targetValue_3`, label: "靶值", width: 100 }
-      ]
-    }
-  ];
-  let dynamicHeader = headerList.map((item, index) => {
-    return {
-      prop: item.YIQI_PROPS,
-      headerClassName: `batch-header-batch${item.ID}`,
-      label: `${item.YIQI}-${item.PH}-${item.CONCENTRATION_LEVEL}`,
-      width: 100,
-      children: item.CHILDREN
-    };
-  });
-  return [
-    // 多级表头：将相关字段分组到"详细信息"下
-    ...fixedHeader,
-    ...dynamicHeader,
-    { prop: "operate", label: "操作", width: 140, fixed: "right" }
-  ];
+  return fixedHeader;
 });
 
 // 质控物列表查询接口
@@ -177,7 +120,7 @@ const zkw_getTableList = async (params) => {
           batch2: "L",
           reportValue_2: "18",
           targetValue_2: "17",
-          
+
           batch3: "L",
           reportValue_3: "18",
           targetValue_3: "17",

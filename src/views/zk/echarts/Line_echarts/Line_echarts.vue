@@ -36,7 +36,13 @@ const initChart = () => {
 
   const option = {
     tooltip: {
-      trigger: "axis"
+      trigger: "axis", //触发类型：axis：坐标轴触发，item：数据项触发
+      axisPointer: { //坐标轴指示器
+        type: "cross", //十字准星 还有其它模式：line, shadow, cross
+        crossStyle: {
+          color: "#999" //十字准星颜色
+        }
+      }
     },
     legend: {
       data: props.chartData.series?.map((s) => s.name) || []
@@ -48,17 +54,34 @@ const initChart = () => {
       containLabel: true
     },
     xAxis: {
-      type: "category",
+      type: "category", //坐标轴类型：category：类目轴，value：数值轴
       boundaryGap: false,
       data: props.chartData.xAxisData || []
     },
     yAxis: {
-      type: "value"
+      // 如果传入yAxisData则使用类目轴，否则使用数值轴自动计算
+      type: props.chartData.yAxisData && props.chartData.yAxisData.length > 0 ? "category" : "value",//category：类目轴，value：数值轴
+      show: true,
+      // 只有类目轴才需要data属性
+      ...(props.chartData.yAxisData && props.chartData.yAxisData.length > 0 ? { data: props.chartData.yAxisData } : {}),
+      axisLine: {
+        show: true //显示y轴线
+      },
+      axisTick: {
+        show: true //显示y轴刻度
+      },
+      axisLabel: {
+        show: true //显示y轴标签
+      },
+      splitLine: {
+        show: true //显示y轴分割线
+      }
     },
     series: (props.chartData.series || []).map((item) => ({
       name: item.name,
       type: "line",
       data: item.data,
+      smooth: true,
       itemStyle: {
         color: item.color
       },
