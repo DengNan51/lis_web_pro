@@ -7,13 +7,7 @@
   <div class="h-full w-full flex flex-col overflow-hidden">
     <!-- 表格 -->
     <div class="flex-1 min-h-0">
-      <ShowTable 
-        ref="tableRef" 
-        class="flex-1" 
-        :columns="columns" 
-        :pagination-is-show="false" 
-        :data="tableData"
-      >
+      <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="false" :data="tableData">
         <!-- 项目 -->
         <template #itemName="{ row }">
           <span>{{ row.itemName }}</span>
@@ -32,7 +26,7 @@
         <!-- 特殊处理 -->
         <template #specialHandle="{ row }">
           <div class="flex items-center gap-2">
-            <el-button link size="small" @click="handleSpecialEdit(row)">编辑</el-button>
+            <el-button plain size="small" @click="handleSpecialEdit(row)">编辑</el-button>
             <el-select v-model="row.specialHandleType" placeholder="请选择" class="w-[120px]">
               <el-option label="正常判定" value="normal" />
               <el-option label="特殊处理" value="special" />
@@ -41,6 +35,8 @@
         </template>
       </ShowTable>
     </div>
+    <!-- 特殊处理编辑弹框 -->
+    <Dialog_dx_edit_special ref="dialogEditSpecialRef" />
   </div>
 </template>
 
@@ -48,9 +44,10 @@
 import { ref } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
+import Dialog_dx_edit_special from "./Dialog_dx_edit_special.vue";
 
 const tableRef = ref();
-
+const dialogEditSpecialRef = ref(); // 特殊处理编辑弹框引用
 // 列配置
 const columns = [
   { prop: "itemName", label: "项目", minWidth: 140 },
@@ -102,7 +99,7 @@ const tableData = ref([
  * 特殊处理编辑
  */
 const handleSpecialEdit = (row) => {
-  ElMessage.info(`编辑特殊处理：${row.itemName}`);
+  dialogEditSpecialRef.value?.open(row);
 };
 
 /**
@@ -125,4 +122,3 @@ defineExpose({ getData });
 </script>
 
 <style scoped></style>
-

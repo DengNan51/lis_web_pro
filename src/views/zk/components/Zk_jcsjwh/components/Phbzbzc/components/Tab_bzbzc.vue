@@ -11,15 +11,7 @@
         <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
       </div>
       <div class="flex-1 min-h-0">
-        <ShowTable 
-          ref="topTableRef" 
-          class="flex-1" 
-          :columns="topColumns" 
-          :highlight-current-row="true"
-          :pagination-is-show="true" 
-          :get-list-api="getTopListApi"
-          @handleCurrentChange="onRowClick"
-        >
+        <ShowTable ref="topTableRef" class="flex-1" :columns="topColumns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getTopListApi" @handleCurrentChange="onRowClick">
           <template #operate="{ row }">
             <el-button link size="small" type="primary" @click="handleEdit(row)">编辑</el-button>
             <el-button link size="small" type="danger" @click="handleDelete(row)">删除</el-button>
@@ -35,13 +27,7 @@
       </div>
       <div class="flex-1 min-h-0">
         <template v-if="selectedItem && selectedItem.id">
-          <ShowTable 
-            ref="bottomTableRef" 
-            class="flex-1" 
-            :columns="bottomColumns" 
-            :pagination-is-show="true" 
-            :data="bottomData"
-          />
+          <ShowTable ref="bottomTableRef" class="flex-1" :columns="bottomColumns" :pagination-is-show="true" :data="bottomData" />
         </template>
         <el-empty v-else description="请先选择上方项目" :image-size="80" />
       </div>
@@ -53,7 +39,7 @@
 </template>
 
 <script setup>
-import { ref, watch,onMounted } from "vue";
+import { ref, watch, onMounted } from "vue";
 import { Plus } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
@@ -70,19 +56,20 @@ const dialogRef = ref();
 
 // 上表格列配置
 const topColumns = [
-  { prop: "itemName", label: "项目名称", minWidth: 160, showOverflowTooltip: true },
-  { prop: "itemShortName", label: "项目简称", width: 120 },
+  { prop: "startDate", label: "开始日期", minWidth: 160, showOverflowTooltip: true },
+  { prop: "endDate", label: "截至日期", width: 120 },
+  { prop: "remark", label: "备注", width: 120 },
   { prop: "operate", label: "操作", width: 140, fixed: "right", align: "center" }
 ];
 
 // 下表格列配置
 const bottomColumns = [
-  { prop: "phName", label: "批号", width: 140 },
+  { prop: "itemName", label: "项目名称", width: 140 },
+  { prop: "itemShortName", label: "项目简称", width: 140 },
   { prop: "targetValue", label: "靶值", width: 120 },
   { prop: "standardDeviation", label: "标准差", width: 120 },
-  { prop: "startDate", label: "开始日期", minWidth: 160 },
-  { prop: "endDate", label: "截至时间", minWidth: 160 },
-  { prop: "remark", label: "备注", minWidth: 200, showOverflowTooltip: true }
+  { prop: "cv", label: "CV", minWidth: 160 },
+  { prop: "allowableCV", label: "允许CV", minWidth: 160 },
 ];
 
 // 下表格数据
@@ -122,17 +109,13 @@ const getTopListApi = async (params) => {
           id: 3,
           itemName: "血红蛋白",
           itemShortName: "HGB",
-          inforData: [
-            { id: 301, phName: "20250811", targetValue: "150", standardDeviation: "8", startDate: "2025-01-02", endDate: "2025-01-02", remark: "" }
-          ]
+          inforData: [{ id: 301, phName: "20250811", targetValue: "150", standardDeviation: "8", startDate: "2025-01-02", endDate: "2025-01-02", remark: "" }]
         },
         {
           id: 4,
           itemName: "血小板",
           itemShortName: "PLT",
-          inforData: [
-            { id: 401, phName: "20250811", targetValue: "250", standardDeviation: "15", startDate: "2025-01-02", endDate: "2025-01-02", remark: "" }
-          ]
+          inforData: [{ id: 401, phName: "20250811", targetValue: "250", standardDeviation: "15", startDate: "2025-01-02", endDate: "2025-01-02", remark: "" }]
         }
       ];
 
@@ -158,8 +141,8 @@ const getTopListApi = async (params) => {
 /**
  * 刷新上表格
  */
-const refreshTopTable = async() => {
-  await topTableRef.value?.getList({id: props.selectedPh.id}, true);
+const refreshTopTable = async () => {
+  await topTableRef.value?.getList({ id: props.selectedPh.id }, true);
   //默认选中第一行
   if (topTableRef.value?.tableData?.length > 0) {
     topTableRef.value?.elTableRef?.setCurrentRow(topTableRef.value?.tableData?.[0]);
@@ -238,4 +221,3 @@ onMounted(() => {
 </script>
 
 <style scoped></style>
-

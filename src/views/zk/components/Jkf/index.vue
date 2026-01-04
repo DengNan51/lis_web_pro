@@ -124,9 +124,12 @@ const handleQuery = () => {
   // compMap[activeName.value].value?.handleQuery();
 };
 const leftColumns = [
-  { prop: "qcMaterial", label: "仪器", minWidth: 80,showOverflowTooltip: true },
-  { prop: "itemName", label: "项目名称", minWidth: 80,showOverflowTooltip: true },
-  { prop: "itemCode", label: "项目简称", minWidth: 80,showOverflowTooltip: true }
+  { prop: "qcMaterial", label: "仪器", minWidth: 80, showOverflowTooltip: true },
+  { prop: "itemName", label: "项目名称", minWidth: 80, showOverflowTooltip: true },
+  { prop: "itemCode", label: "项目简称", minWidth: 80, showOverflowTooltip: true },
+  { prop: "qcMaterial", label: "仪器质控物", minWidth: 80, showOverflowTooltip: true },
+  { prop: "batchNo", label: "批号", minWidth: 80, showOverflowTooltip: true },
+  { prop: "concentration", label: "浓度", minWidth: 80, showOverflowTooltip: true },
 ];
 
 /**
@@ -238,8 +241,8 @@ const getLeftList = async (params) => {
   return new Promise((resolve) => {
     setTimeout(() => {
       const mockData = [
-        { id: 1, sequence: 1, qcMaterial: "区域1", itemName: "项目1", itemCode: "XM001" },
-        { id: 2, sequence: 2, qcMaterial: "区域1", itemName: "项目2", itemCode: "XM002" },
+        { id: 1, sequence: 1, qcMaterial: "区域1", itemName: "项目1", itemCode: "XM001", qcMaterialId: 1, itemId: 1 },
+        { id: 2, sequence: 2, qcMaterial: "区域1", itemName: "项目2", itemCode: "XM002", qcMaterialId: 1, itemId: 2 },
         { id: 3, sequence: 3, qcMaterial: "区域1", itemName: "项目3", itemCode: "XM003" }
       ];
 

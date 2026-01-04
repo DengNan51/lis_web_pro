@@ -107,13 +107,7 @@ const basicFormConfig = computed(() => [
       format: "YYYY/MM/DD"
     }
   },
-  {
-    type: "input",
-    label: "备注",
-    span: 8,
-    prop: "remark",
-    attrs: { placeholder: "请输入备注" }
-  },
+
   {
     type: "date",
     label: "靶值开始日期",
@@ -135,6 +129,13 @@ const basicFormConfig = computed(() => [
       placeholder: "请选择日期",
       valueFormat: "YYYY-MM-DD"
     }
+  },
+  {
+    type: "input",
+    label: "备注",
+    span: 8,
+    prop: "remark",
+    attrs: { placeholder: "请输入备注" }
   }
 ]);
 

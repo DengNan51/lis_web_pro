@@ -11,13 +11,17 @@
     <div class="flex-1 min-h-0 overflow-hidden">
       <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="false" :get-list-api="getTableListApi">
         <template #value="{ row }">
-          <!-- 单选 -->
-          <el-radio-group v-model="row.value" v-if="row.id === 1">
-            <el-radio :value="1">是</el-radio>
-            <el-radio :value="0">否</el-radio>
-          </el-radio-group>
-          <!-- 复选 -->
-          <el-checkbox v-model="row.status" :true-value="1" :false-value="0" v-else />
+          <div class="flex items-center ml-[12px]">
+            <!-- X轴显示方式：单选框 - 批次/日期 -->
+            <el-radio-group v-if="row.type === 'radio'" v-model="row.value">
+              <el-radio :value="0">批次</el-radio>
+              <el-radio :value="1">日期</el-radio>
+            </el-radio-group>
+            <!-- 质控数据精度：输入框（只能输入0或正整数） -->
+            <el-input v-else-if="row.type === 'input'" v-model.number="row.value" type="number" placeholder="请输入" class="w-[100px]" :min="0" @input="handleInputValidate(row)" />
+            <!-- 其他：复选框 -->
+            <el-checkbox v-else v-model="row.value" :true-value="1" :false-value="0" />
+          </div>
         </template>
       </ShowTable>
     </div>
@@ -33,7 +37,7 @@ const tableRef = ref();
 // 表格列配置
 const columns = [
   { prop: "functionName", label: "参数功能名称", minWidth: 200, showOverflowTooltip: true },
-  { prop: "value", label: "启用", minWidth: 100, align: "center" }
+  { prop: "value", label: "启用", minWidth: 100, align: "left" }
 ];
 
 /**
@@ -44,13 +48,17 @@ const getTableListApi = async (params) => {
   return new Promise((resolve) => {
     setTimeout(() => {
       const mockData = [
-        { id: 1, functionName: "X轴显示方式", value: 0 },
-        { id: 2, functionName: "质控点显示-质控日期", nation: 0, value: 0 },
-        { id: 3, functionName: "质控点显示-质控状态", value: 0 },
-        { id: 4, functionName: "质控点显示-质控结果", value: 1 },
-        { id: 5, functionName: "质控点显示-操作者", value: 0 },
-        { id: 6, functionName: "显示质控实效分割线", value: 0 },
-        { id: 7, functionName: "显示不适用质控点", value: 0 }
+        { id: 1, functionName: "X轴显示方式", type: "radio", value: 1 }, // 0-批次, 1-日期
+        { id: 2, functionName: "质控点显示-质控日期", type: "checkbox", value: 0 },
+        { id: 3, functionName: "质控点显示-质控状态", type: "checkbox", value: 0 },
+        { id: 4, functionName: "质控点显示-质控结果", type: "checkbox", value: 1 },
+        { id: 5, functionName: "质控点显示-操作者", type: "checkbox", value: 0 },
+        { id: 6, functionName: "质控点显示-质控变线", type: "checkbox", value: 0 },
+        { id: 7, functionName: "显示质控实效分割线", type: "checkbox", value: 1 },
+        { id: 8, functionName: "显示质控图", type: "checkbox", value: 1 },
+        { id: 9, functionName: "显示不使用质控点", type: "checkbox", value: 0 },
+        { id: 10, functionName: "质控数据精度", type: "input", value: 3 },
+        { id: 11, functionName: "质控数据转年不报告否和0", type: "checkbox", value: 0 }
       ];
 
       resolve({
@@ -66,6 +74,32 @@ const getTableListApi = async (params) => {
 };
 
 /**
+ * 输入框验证 - 只允许0或正整数
+ */
+const handleInputValidate = (row) => {
+  // 确保值为数字
+  let value = row.value;
+
+  // 如果是空字符串或null，设置为0
+  if (value === "" || value === null || value === undefined) {
+    row.value = 0;
+    return;
+  }
+
+  // 转换为数字
+  value = Number(value);
+
+  // 如果不是数字或小于0，设置为0
+  if (isNaN(value) || value < 0) {
+    row.value = 0;
+    return;
+  }
+
+  // 取整（去除小数部分）
+  row.value = Math.floor(value);
+};
+
+/**
  * 保存设置
  */
 const handleSave = async () => {
@@ -75,14 +109,15 @@ const handleSave = async () => {
     // TODO: 调用保存接口
     // const payload = tableData.map(item => ({
     //   id: item.id,
-    //   nation: item.nation,
-    //   status: item.status
+    //   type: item.type,
+    //   value: item.value
     // }));
     // await saveSettingsApi(payload);
 
     ElMessage.success("保存成功");
   } catch (e) {
     console.error(e);
+    ElMessage.error("保存失败");
   }
 };
 

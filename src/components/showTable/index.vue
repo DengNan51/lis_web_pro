@@ -46,6 +46,7 @@ const columns = [
       @current-change="handleCurrentChange"
       @selection-change="handleSelectionChange"
       @row-click="handleRowClick"
+      @row-dblclick="handleRowDblClick"
     >
       <!-- 多选 -->
       <el-table-column v-if="props.isShowSelection" type="selection" :width="props.selectionWidth" />
@@ -179,8 +180,9 @@ const props = defineProps({
 /**
  * handleCurrentChange 单选
  * handleSelectionChange 多选
+ * handleRowDblClick 双击行
  */
-const emits = defineEmits(["handleCurrentChange", "handleSelectionChange"]);
+const emits = defineEmits(["handleCurrentChange", "handleSelectionChange", "handleRowDblClick"]);
 
 /**
  * tableData table展示数据
@@ -230,6 +232,11 @@ const handleRowClick = (row, column, event) => {
   
   // 切换行的选中状态
   elTableRef.value?.toggleRowSelection(row);
+};
+
+// 双击行
+const handleRowDblClick = (row, column, event) => {
+  emits("handleRowDblClick", row, column, event);
 };
 
 const elTableRef = ref();
