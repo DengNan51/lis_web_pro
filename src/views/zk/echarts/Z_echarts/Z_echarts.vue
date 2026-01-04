@@ -4,7 +4,7 @@
  * @Description: Z值图表组件
 -->
 <template>
-  <div ref="chartDom" class="w-full h-full"></div>
+  <div ref="chartDom" class="z-echarts-container"></div>
 </template>
 
 <script setup>
@@ -25,6 +25,9 @@ const props = defineProps({
 
 const chartDom = ref(null);
 let chartInstance = null;
+
+// 预定义的符号数组，自动循环分配
+const SYMBOLS = ['circle', 'triangle', 'diamond', 'rect', 'roundRect', 'pin', 'arrow'];
 
 const initChart = () => {
   if (!chartDom.value) return;
@@ -145,15 +148,77 @@ const initChart = () => {
 
   const option = {
     tooltip: {
-      trigger: "axis",
-      axisPointer: {
-        type: "cross"
+      trigger: "item", // 改为 item 模式，以便访问单个数据点的详细信息
+      confine: true,
+      formatter: (params) => {
+        if (!params.data) return "";
+        
+        // 构建 tooltip HTML
+        let html = '<div style="text-align: left; line-height: 1.8;">';
+        
+        // 质控物名称
+        if (params.seriesName) {
+          html += `<div style="margin-bottom: 5px;"><strong>${params.seriesName}</strong></div>`;
+        }
+        
+        // 如果数据是对象格式（包含额外信息）
+        if (typeof params.data === 'object' && params.data.value !== undefined) {
+          const item = params.data;
+          
+          // 批次/序号
+          if (params.name) {
+            html += `<div>批次: <strong>${params.name}</strong></div>`;
+          }
+          
+          // 测量值（Y轴值）
+          html += `<div>测量值: <strong>${item.value}</strong></div>`;
+          
+          // 日期
+          if (item.date) {
+            html += `<div>日期: <strong>${item.date}</strong></div>`;
+          }
+          
+          // 操作者
+          if (item.name) {
+            html += `<div>操作者: <strong>${item.name}</strong></div>`;
+          }
+          
+          // 批号
+          if (item.batch) {
+            html += `<div>批号: <strong>${item.batch}</strong></div>`;
+          }
+          
+          // 质控状态
+          if (item.status) {
+            let statusColor = '#000';
+            if (item.status.includes('失控')) statusColor = '#E53935';
+            else if (item.status.includes('警告')) statusColor = '#FF9933';
+            else if (item.status.includes('在控')) statusColor = '#6CB542';
+            html += `<div>状态: <strong style="color: ${statusColor};">${item.status}</strong></div>`;
+          }
+          
+          // 备注
+          if (item.remark) {
+            html += `<div>备注: ${item.remark}</div>`;
+          }
+          
+        } else {
+          // 简单数值格式
+          if (params.name) {
+            html += `<div>批次: <strong>${params.name}</strong></div>`;
+          }
+          html += `<div>测量值: <strong>${params.data}</strong></div>`;
+        }
+        
+        html += '</div>';
+        return html;
       }
     },
     legend: {
-      data: props.chartData.series?.map((s) => ({
+      data: props.chartData.series?.map((s, index) => ({
         name: s.name,
-        icon: s.symbol || "circle" // legend图标与series的symbol匹配
+        // legend图标与series的symbol匹配，自动分配
+        icon: s.symbol || SYMBOLS[index % SYMBOLS.length]
       })) || [],
       top: 10
     },
@@ -212,7 +277,15 @@ const initChart = () => {
     series: (props.chartData.series || []).map((item, index) => ({
       name: item.name,
       type: "line",
-      data: item.data,
+      // 数据处理：支持对象数组（{value, date, name, batch...}）和简单数组（[1, 2, 3]）
+      data: (item.data || []).map((dataItem) => {
+        // 如果是对象格式，直接返回（保留所有字段用于 tooltip）
+        if (typeof dataItem === 'object' && dataItem !== null) {
+          return dataItem;
+        }
+        // 如果是简单数值或 null，直接返回
+        return dataItem;
+      }),
       yAxisIndex: 0, // 所有系列都使用左侧Y轴
       itemStyle: {
         color: item.color || "#5470c6"
@@ -222,7 +295,8 @@ const initChart = () => {
         width: 2
       },
       connectNulls: false, // 不连接空值
-      symbol: item.symbol || "circle", // 支持自定义标记符号：circle, triangle, diamond, rect等
+      // 自动分配标记符号：如果后端没有传入，则按索引循环分配
+      symbol: item.symbol || SYMBOLS[index % SYMBOLS.length],
       symbolSize: 8,
       // 只在第一个系列上显示参考线（避免重复）
       markLine: index === 0 && markLineData.length > 0 ? {
@@ -269,4 +343,11 @@ onBeforeUnmount(() => {
 });
 </script>
 
-<style scoped lang="scss"></style>
+<style scoped lang="scss">
+.z-echarts-container {
+  width: 100%;
+  height: 100%;
+  min-width: 400px;
+  min-height: 400px;
+}
+</style>

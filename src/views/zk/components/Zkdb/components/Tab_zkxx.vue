@@ -140,7 +140,7 @@ const chartData = ref({
   // 折线系列数据（Mock数据）
   series: [
     {
-      name: "质控物1",
+      name: "质控物2h",
       data: [2, 3.5, 5, 3, null, null, null, null, null],  // 对应Y轴正整数值
       color: "#333333",
       symbol: "circle" // 圆形标记

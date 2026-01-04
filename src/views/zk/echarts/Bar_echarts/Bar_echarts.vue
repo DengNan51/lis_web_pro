@@ -103,26 +103,57 @@ const initOrUpdateChart = () => {
         fontSize: 12
       },
       formatter: (params) => {
+        if (!params || params.length === 0) return "";
+        
         let result = `<div style="padding: 5px;">
-          <div style="font-weight: bold; margin-bottom: 5px;">${params[0].axisValue}</div>`;
+          <div style="font-weight: bold; margin-bottom: 8px; font-size: 13px;">${params[0].axisValue}</div>`;
 
         let total = 0;
+        let hasExtraInfo = false;
+        let extraInfo = {};
+        
         params.forEach((item) => {
-          total += item.value;
+          const dataValue = item.data;
+          const displayValue = typeof dataValue === 'object' && dataValue !== null ? dataValue.value : dataValue;
+          total += displayValue || 0;
+          
           result += `
             <div style="display: flex; align-items: center; margin: 3px 0;">
               <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${item.color}; margin-right: 5px;"></span>
               <span style="flex: 1;">${item.seriesName}:</span>
-              <span style="font-weight: bold; margin-left: 10px;">${item.value}</span>
+              <span style="font-weight: bold; margin-left: 10px;">${displayValue || 0}</span>
             </div>`;
+          
+          // 收集额外信息（从第一个有数据的对象中获取）
+          if (!hasExtraInfo && typeof dataValue === 'object' && dataValue !== null) {
+            if (dataValue.date) extraInfo.date = dataValue.date;
+            if (dataValue.operator) extraInfo.operator = dataValue.operator;
+            if (dataValue.remark) extraInfo.remark = dataValue.remark;
+            if (Object.keys(extraInfo).length > 0) hasExtraInfo = true;
+          }
         });
 
         result += `
           <div style="border-top: 1px solid #666; margin-top: 5px; padding-top: 5px; font-weight: bold;">
             总计: ${total}
-          </div>
-        </div>`;
-
+          </div>`;
+        
+        // 显示额外信息
+        if (hasExtraInfo) {
+          result += `<div style="border-top: 1px solid #666; margin-top: 5px; padding-top: 5px; font-size: 11px;">`;
+          if (extraInfo.date) {
+            result += `<div style="margin: 2px 0;">日期: ${extraInfo.date}</div>`;
+          }
+          if (extraInfo.operator) {
+            result += `<div style="margin: 2px 0;">操作者: ${extraInfo.operator}</div>`;
+          }
+          if (extraInfo.remark) {
+            result += `<div style="margin: 2px 0;">备注: ${extraInfo.remark}</div>`;
+          }
+          result += `</div>`;
+        }
+        
+        result += `</div>`;
         return result;
       }
     },
@@ -197,7 +228,15 @@ const initOrUpdateChart = () => {
     series: props.series.map((item) => ({
       name: item.name,
       type: "bar",
-      data: item.data,
+      // 数据处理：支持对象数组（{value, date, operator, remark...}）和简单数组（[1, 2, 3]）
+      data: (item.data || []).map((dataItem) => {
+        // 如果是对象格式，直接返回（保留所有字段用于 tooltip）
+        if (typeof dataItem === 'object' && dataItem !== null) {
+          return dataItem;
+        }
+        // 如果是简单数值，直接返回
+        return dataItem;
+      }),
       barMaxWidth: 40,
       label: {
         show: false, // 如需显示数据标签，改为true
@@ -270,9 +309,11 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-/* 图表容器尺寸：500px × 500px */
+/* 图表容器尺寸 */
 .bar-echarts-container {
-  /* width: 80vw; */
-  /* height: 500px; */
+  width: 100%;
+  height: 100%;
+  min-width: 400px;
+  min-height: 500px;
 }
 </style>
