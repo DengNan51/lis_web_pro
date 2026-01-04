@@ -17,6 +17,10 @@
           <Z_Demo />
         </el-tab-pane>
         
+        <el-tab-pane label="📈 折线图" name="line">
+          <Line_Demo />
+        </el-tab-pane>
+        
         <el-tab-pane label="📖 综合说明" name="docs">
           <div class="docs-container">
             <el-card class="doc-card">
@@ -127,6 +131,43 @@
                   <li>X轴数据（xAxisData）：仪器名称或时间段</li>
                   <li>系列数据（series）：在控、失控、警告等状态数据</li>
                   <li>可选：自定义颜色（colors）</li>
+                </ul>
+              </div>
+            </el-card>
+            
+            <el-card class="doc-card">
+              <template #header>
+                <div class="card-header">
+                  <span>📈 折线图</span>
+                </div>
+              </template>
+              
+              <div class="doc-content">
+                <h3>功能特性</h3>
+                <ul>
+                  <li>✅ 多条折线同时显示</li>
+                  <li>✅ 平滑折线显示</li>
+                  <li>✅ 十字准星辅助线</li>
+                  <li>✅ 图例可切换显示</li>
+                  <li>✅ 响应式设计</li>
+                  <li>✅ 自适应容器大小</li>
+                  <li>✅ 鼠标悬停显示详细数据</li>
+                </ul>
+                
+                <h3>适用场景</h3>
+                <ul>
+                  <li>趋势数据展示</li>
+                  <li>多指标对比分析</li>
+                  <li>时间序列数据可视化</li>
+                  <li>质控数据趋势监控</li>
+                </ul>
+                
+                <h3>数据要求</h3>
+                <ul>
+                  <li>X轴数据（xAxisData）：时间、批次等类目数据</li>
+                  <li>系列数据（series）：折线数据，支持多条</li>
+                  <li>可选：Y轴数据（yAxisData）不传则自动计算</li>
+                  <li>可选：自定义颜色（color）</li>
                 </ul>
               </div>
             </el-card>
@@ -268,6 +309,7 @@ import { ref, nextTick } from 'vue'
 import LJ_Demo from './LJ_echarts/index.vue'
 import Bar_Demo from './Bar_echarts/index.vue'
 import Z_Demo from './Z_echarts/index.vue'
+import Line_Demo from './Line_echarts/index.vue'
 
 // 当前激活的Tab
 const activeTab = ref('lj')

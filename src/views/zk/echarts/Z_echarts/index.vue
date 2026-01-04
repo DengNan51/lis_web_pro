@@ -5,7 +5,10 @@
 -->
 <template>
   <div class="z-demo-container">
-    <h2>📉 Z值质控图演示</h2>
+    <div class="header">
+      <h2>📉 Z值质控图演示</h2>
+      <el-button type="primary" @click="openConfig">图表配置</el-button>
+    </div>
     
     <!-- 图表展示 -->
     <div class="chart-wrapper">
@@ -28,76 +31,39 @@
         </el-collapse-item>
       </el-collapse>
     </div>
+    <!-- 配置信息 -->
+    <DialogEchartsConfig ref="dialogConfigRef" config-type="lj" title="Z值质控图配置" @save="handleSaveConfig"/>
   </div>
 </template>
 
 <script setup>
 import { ref } from 'vue'
 import Z_echarts from './Z_echarts.vue'
+import DialogEchartsConfig from '../DialogEchartsConfig/DialogEchartsConfig.vue'
+import { zChartData } from './mockData'
+
+const dialogConfigRef = ref(null)
 
 // 折叠面板激活项
 const activeNames = ref(['1'])
 
-// 示例数据：多质控物对比（使用对象数组格式）
-const chartData1 = ref({
-  xAxisData: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '10'],
-  yAxisData: [
-    { label: '-3SD', value: 1, color: '#ff0000' },
-    { label: '-2SD', value: 2, color: '#ff9900' },
-    { label: '-1SD', value: 3, color: '#666666' },
-    { label: '靶值', value: 4, color: '#00cc00' },
-    { label: '+1SD', value: 5, color: '#666666' },
-    { label: '+2SD', value: 6, color: '#ff9900' },
-    { label: '+3SD', value: 7, color: '#ff0000' }
-  ],
-  markLines: [
-    { label: '+3SD', value: 7, color: '#ff0000' },
-    { label: '+2SD', value: 6, color: '#ff9900' },
-    { label: '+1SD', value: 5, color: '#999999' },
-    { label: '靶值', value: 4, color: '#00cc00' },
-    { label: '-1SD', value: 3, color: '#999999' },
-    { label: '-2SD', value: 2, color: '#ff9900' },
-    { label: '-3SD', value: 1, color: '#ff0000' }
-  ],
-  series: [
-    {
-      name: '质控物1',
-      // 对象数组格式：支持附加信息（date, name, batch, status, remark）
-      // symbol 会自动分配，无需后端传入
-      data: [
-        { value: 2, date: '2025-01-01', name: '张三', batch: '批号A1', status: '在控' },
-        { value: 3.5, date: '2025-01-02', name: '李四', batch: '批号A1', status: '在控' },
-        { value: 5, date: '2025-01-03', name: '王五', batch: '批号A2', status: '警告' },
-        { value: 3, date: '2025-01-04', name: '赵六', batch: '批号A2', status: '在控' },
-        { value: 4.2, date: '2025-01-06', name: '张三', batch: '批号A3', status: '在控', remark: '正常检测' },
-        { value: 5.5, date: '2025-01-07', name: '李四', batch: '批号A3', status: '警告' },
-        { value: 4, date: '2025-01-08', name: '王五', batch: '批号A4', status: '在控' },
-        { value: 3, date: '2025-01-09', name: '赵六', batch: '批号A4', status: '在控' },
-        { value: 4.5, date: '2025-01-10', name: '张三', batch: '批号A5', status: '在控' },
-        { value: 5, date: '2025-01-11', name: '李四', batch: '批号A5', status: '在控' }
-      ],
-      color: '#333333'
-      // symbol: 自动分配为 'circle'（第0个）
-    },
-    {
-      name: '质控物2',
-      data: [
-        { value: 3, date: '2025-01-01', name: '钱七', batch: '批号B1', status: '在控' },
-        { value: 4, date: '2025-01-02', name: '孙八', batch: '批号B1', status: '在控' },
-        { value: 4.5, date: '2025-01-03', name: '周九', batch: '批号B2', status: '在控' },
-        { value: 5, date: '2025-01-05', name: '吴十', batch: '批号B2', status: '在控' },
-        { value: 4, date: '2025-01-06', name: '钱七', batch: '批号B3', status: '在控' },
-        { value: 3.8, date: '2025-01-07', name: '孙八', batch: '批号B3', status: '在控' },
-        { value: 4.2, date: '2025-01-08', name: '周九', batch: '批号B4', status: '在控' },
-        { value: 5.2, date: '2025-01-09', name: '吴十', batch: '批号B4', status: '警告' },
-        { value: 4, date: '2025-01-10', name: '钱七', batch: '批号B5', status: '在控' },
-        { value: 3.5, date: '2025-01-11', name: '孙八', batch: '批号B5', status: '在控' }
-      ],
-      color: '#0066cc'
-      // symbol: 自动分配为 'triangle'（第1个）
-    },
-  ]
-})
+// 打开配置弹框
+const openConfig = () => {
+  // 确保有 echartsConfig 对象
+  if (!chartData1.value.echartsConfig) {
+    chartData1.value.echartsConfig = {}
+  }
+  dialogConfigRef.value.open(chartData1.value.echartsConfig)
+}
+
+// 保存配置
+const handleSaveConfig = (config) => {
+  chartData1.value.echartsConfig = { ...config }
+  console.log('配置已保存:', config)
+}
+
+// 示例数据：多质控物对比（从 mockData.js 导入）
+const chartData1 = ref(zChartData)
 
 /**
  * 数据结构示例说明
@@ -109,7 +75,7 @@ const dataStructureExample = `
 
 📦 完整数据结构：
 {
-  "xAxisData": ["0", "1", "2", "3", ...],  // X轴数据（批次序号）
+  // 注意：不再使用 xAxisData，X 轴数据从 series.data 中提取
   
   "yAxisData": [                           // Y轴数据配置（必填）
     { "label": "-3SD", "value": 1, "color": "#ff0000" },
@@ -134,24 +100,40 @@ const dataStructureExample = `
   "series": [                              // 折线数据数组
     {
       "name": "质控物1",                    // 质控物名称
-      "data": [                           // 数据点（支持简单数组或对象数组）
-        // 对象格式（推荐）：包含额外信息
-        { "value": 2, "date": "2025-01-01", "name": "张三", "batch": "批号A1", "status": "在控", "remark": "" },
-        { "value": 3.5, "date": "2025-01-02", "name": "李四", "batch": "批号A1", "status": "在控" },
+      "data": [                           // 数据点（对象数组格式，包含date和batch）
+        // 对象格式（推荐）：
+        { 
+          "value": 2,                     // Y轴数值（必填，1-7范围）
+          "date": "2025-01-01",           // 日期（xAxisType='date'时显示）
+          "batch": 1,                     // 批次号（xAxisType='batch'时显示）
+          "name": "张三",                  // 操作者（可选）
+          "status": "在控",                // 质控状态（可选）
+          "remark": ""                    // 备注（可选）
+        },
+        { "value": 3.5, "date": "2025-01-02", "batch": 2, "name": "李四", "status": "在控" },
         null,  // 空值表示缺失数据
-        // 简单格式（兼容）：仅数值
+        // 简单格式（向下兼容）：仅数值
         2, 3.5, 5, null, ...
       ],
       "color": "#333333"                  // 折线颜色（可选）
       // "symbol": 可选，不传则自动分配（circle/triangle/diamond/rect等）
     }
-  ]
+  ],
+  
+  "echartsConfig": {                      // 图表配置（可选，使用LJ质控图配置项）
+    "xAxisType": "date",                 // X轴显示方式：'date'-日期 | 'batch'-批次号
+    "showSplitLine": false,              // 显示分割线（默认false，因为有参考线）
+    "showLine": true,                    // 显示折线（默认true）
+    "showSymbol": true,                  // 显示数据点（默认true）
+    "connectNulls": false,               // 连接空数据点（默认false）
+    "showVerticalLine": false,           // 质控竖线-从点到X轴的垂直连线（默认false）
+    "verticalLineColor": "#2E7D32"       // 质控竖线颜色（深绿色，非必传）
+    // 注意：Z图固定使用折线，不使用平滑曲线（始终为直线连接）
+  }
 }
 
 📋 字段详细说明：
 
-  xAxisData  X轴数据（批次序号）
-  
   yAxisData  Y轴数据配置（正整数 1-7）：
              ├─ label: Y轴标签文本（如 "-3SD", "靶值"）
              ├─ value: Y轴数值（1-7的正整数）
@@ -163,20 +145,30 @@ const dataStructureExample = `
              └─ color: 参考线颜色
   
   series     折线数据数组：
-             ├─ name: 质控物名称（必填）
-             ├─ data: 数据点数组（支持两种格式）
-             │   ├─ 对象格式（推荐）：{ value, date, name, batch, status, remark }
+             ├─ name: 质控物名称
+             ├─ data: 数据点数组（对象数组格式）
+             │   ├─ 对象格式（推荐）：
              │   │   ├─ value: Y轴数值（1-7范围，必填）
-             │   │   ├─ date: 检测日期（可选）
+             │   │   ├─ date: 日期（xAxisType='date'时显示，必填）
+             │   │   ├─ batch: 批次号（xAxisType='batch'时显示，必填）
              │   │   ├─ name: 操作者（可选）
-             │   │   ├─ batch: 批号（可选）
              │   │   ├─ status: 质控状态（可选，如"在控"/"警告"/"失控"）
              │   │   └─ remark: 备注（可选）
-             │   └─ 简单格式（兼容）：直接使用数值，如 2, 3.5, null
+             │   └─ 简单格式（向下兼容）：直接使用数值，如 2, 3.5, null
              ├─ color: 折线颜色（可选）
              └─ symbol: 标记符号（可选，不传则自动分配）
                  ├─ 自动分配顺序：circle → triangle → diamond → rect → roundRect → pin → arrow
                  └─ 也可手动指定：circle/triangle/diamond/rect等
+  
+  echartsConfig 图表配置（可选，使用LJ质控图配置项）：
+             ├─ xAxisType: X轴显示方式（'date'-日期 | 'batch'-批次号，默认date）
+             ├─ showSplitLine: 显示分割线（默认false，因为有参考线）
+             ├─ showLine: 显示折线（默认true）
+             ├─ showSymbol: 显示数据点标记（默认true）
+             ├─ connectNulls: 连接空数据点（默认false）
+             ├─ showVerticalLine: 质控竖线-从点到X轴的垂直连线（默认false）
+             └─ verticalLineColor: 质控竖线颜色（深绿色#2E7D32，非必传）
+             注意：Z图固定使用折线，不使用平滑曲线
 
 ⚠️ 重要说明：
 
@@ -216,7 +208,7 @@ import { ref } from 'vue'
 import Z_echarts from './Z_echarts.vue'
 
 const chartData = ref({
-  xAxisData: ['0', '1', '2', '3', '4', '5', '6', '7', '8'],
+  // 注意：不再使用 xAxisData，X 轴数据从 series.data 中提取
   
   // Y轴数据（正整数 1-7）
   yAxisData: [
@@ -240,49 +232,72 @@ const chartData = ref({
     { label: '-3SD', value: 1, color: '#ff0000' }
   ],
   
-  // 折线数据（值在 1-7 范围内，支持对象数组格式）
+  // 折线数据（对象数组格式，包含 date 和 batch）
   series: [
     {
       name: '质控物1',
-      // 对象数组格式（推荐）：可在 tooltip 中显示更多信息
       data: [
-        { value: 2, date: '2025-01-01', name: '张三', batch: '批号A1', status: '在控' },
-        { value: 3.5, date: '2025-01-02', name: '李四', batch: '批号A1', status: '在控' },
-        { value: 5, date: '2025-01-03', name: '王五', batch: '批号A2', status: '警告' },
+        { value: 2, date: '2025-01-01', batch: 1, name: '张三', status: '在控' },
+        { value: 3.5, date: '2025-01-02', batch: 2, name: '李四', status: '在控' },
+        { value: 5, date: '2025-01-03', batch: 3, name: '王五', status: '警告' },
         null,  // 空值
-        { value: 4.2, date: '2025-01-05', name: '赵六', batch: '批号A3', status: '在控' }
+        { value: 4.2, date: '2025-01-05', batch: 5, name: '赵六', status: '在控' }
       ],
       color: '#333333'
       // symbol: 自动分配为 'circle'
     },
     {
       name: '质控物2',
-      // 简单数组格式（兼容）：仅数值
-      data: [3, 4, 4.5, null, 5, 4, 3.8, 4.2, 5.2],
+      data: [
+        { value: 3, date: '2025-01-01', batch: 1, name: '李四', status: '在控' },
+        { value: 4, date: '2025-01-02', batch: 2, name: '王五', status: '在控' },
+        { value: 4.5, date: '2025-01-03', batch: 3, name: '张三', status: '在控' },
+        null,
+        { value: 5, date: '2025-01-05', batch: 5, name: '赵六', status: '警告' }
+      ],
       color: '#0066cc'
       // symbol: 自动分配为 'triangle'
     }
-  ]
+  ],
+  
+  // 图表配置（可选，使用LJ质控图配置项）
+  echartsConfig: {
+    xAxisType: 'date',            // X轴显示方式：'date'-日期 | 'batch'-批次号
+    showSplitLine: false,         // 显示分割线（默认false）
+    showLine: true,               // 显示折线（默认true）
+    showSymbol: true,             // 显示数据点（默认true）
+    connectNulls: false,          // 连接空数据点（默认false）
+    showVerticalLine: false,      // 质控竖线（默认false）
+    verticalLineColor: '#2E7D32'  // 质控竖线颜色（深绿色，非必传）
+    // 注意：Z图固定使用折线，不使用平滑曲线
+  }
 })
 <\/script>
 
 // 注意事项
 1. ⚠️ 父容器必须设置明确的高度（如 height: 600px）
-2. Y轴使用正整数值（1-7），不使用负数
-3. "-3SD" 只是标签文字，实际 Y 值是 1
-4. 数据点的 value 必须在 1-7 范围内
-5. 靶值位于 Y=4（中间位置）
-6. 封顶线自动生成，无需传入
-7. 靶值线会自动加粗显示（2px）
-8. 支持两种数据格式：
-   - 对象数组：{ value, date, name, batch, status, remark }
-   - 简单数组：直接使用数值（向下兼容）
-9. symbol（标记符号）自动分配，无需后端返回：
+2. ⚠️ 不再使用 xAxisData，X 轴数据从 series.data 中提取
+3. ⚠️ 每个数据点必须包含 date 和 batch 字段，根据 xAxisType 选择显示
+4. Y轴使用正整数值（1-7），不使用负数
+5. "-3SD" 只是标签文字，实际 Y 值是 1
+6. 数据点的 value 必须在 1-7 范围内
+7. 靶值位于 Y=4（中间位置）
+8. 封顶线自动生成，无需传入
+9. 靶值线会自动加粗显示（2px）
+10. 支持两种数据格式：
+   - 对象数组：{ value, date, batch, name, status, remark }
+   - 简单数组：直接使用数值（向下兼容，但不推荐）
+11. symbol（标记符号）自动分配，无需后端返回：
    - 第1个质控物：circle（圆形）
    - 第2个质控物：triangle（三角形）
    - 第3个质控物：diamond（菱形）
    - 第4个质控物：rect（矩形）
    - 后续循环分配...
+12. echartsConfig 可选，不传则使用默认配置
+13. xAxisType 配置：'date'-显示日期 | 'batch'-显示批次号（默认date）
+14. Z图固定使用折线（不使用平滑曲线），配置项与LJ质控图一致
+15. 可通过配置控制：X轴类型、显示折线、分割线、数据点、连接空值、质控竖线等
+16. 质控竖线：从数据点垂直连接到X轴底部，颜色可自定义（默认深绿色）
 `
 </script>
 
@@ -291,8 +306,15 @@ const chartData = ref({
   padding: 20px;
 }
 
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
 h2 {
-  margin: 0 0 20px 0;
+  margin: 0;
   color: #2c3e50;
   font-size: 24px;
   font-weight: 600;
