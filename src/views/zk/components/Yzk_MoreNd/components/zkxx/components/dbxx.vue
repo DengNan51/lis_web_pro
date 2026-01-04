@@ -2,6 +2,7 @@
   <div class="dbxx-container h-full flex flex-col overflow-hidden">
     <!-- 按钮区域 -->
     <div class="flex items-center mb-2 mt-3 px-3">
+      <el-button type="danger" @click="handleDelete">删除</el-button>
       <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
       <el-button v-else type="primary" @click="handleSave">保存</el-button>
       <el-button plain @click="handleOutOfControl">失控处理</el-button>
@@ -174,6 +175,12 @@ const getListApi = async (params) => {
 // 行点击事件
 const onRowClick = (row) => {
   selectedRow.value = row;
+};
+
+// 删除
+const handleDelete = () => {
+  // TODO: 实现删除逻辑
+  console.log("删除");
 };
 
 

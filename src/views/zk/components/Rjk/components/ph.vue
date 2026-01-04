@@ -1,12 +1,12 @@
 <template>
   <div class="ph-container h-full flex flex-col overflow-hidden">
     <!-- 按钮区域 -->
-    <div class="flex items-center mb-3">
+    <!-- <div class="flex items-center mb-3">
       <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
       <el-button type="primary" @click="handleSave">保存</el-button>
       <el-button plain @click="handleOutOfControl">失控处理</el-button>
       <el-button type="danger" plain @click="handleDelete">删除</el-button>
-    </div>
+    </div> -->
     <ShowTable
       class="pb-3"
       ref="tableRef"
@@ -16,18 +16,6 @@
       :get-list-api="getListApi"
       @handleCurrentChange="onRowClick"
     >
-      <!-- 报告值 - 可编辑 -->
-      <template #reportValue="{ row }">
-        <el-input v-model="row.reportValue" size="small" placeholder="请输入" clearable />
-      </template>
-      <!-- 定性描述 - 可编辑 -->
-      <template #qualitativeDesc="{ row }">
-        <el-input v-model="row.qualitativeDesc" size="small" placeholder="请输入" clearable />
-      </template>
-      <!-- 备注 - 可编辑 -->
-      <template #remark="{ row }">
-        <el-input v-model="row.remark" size="small" placeholder="请输入" clearable />
-      </template>
       <!-- 质控状态 -->
       <template #qcStatus="{ row }">
         <el-tag v-if="row.qcStatus === 1" type="success" size="small">在控</el-tag>
@@ -77,7 +65,7 @@ const allColumns = {
   detectStatus: { prop: "detectStatus", label: "检测情况", minWidth: 100 },
   itemName: { prop: "itemName", label: "项目名称", minWidth: 100 },
   itemShortName: { prop: "itemShortName", label: "项目简称", minWidth: 100 },
-  reportValue: { prop: "reportValue", label: "报告值", minWidth: 80, slot: "reportValue" },
+  reportValue: { prop: "reportValue", label: "报告值", minWidth: 80 },
   instrumentResult: { prop: "instrumentResult", label: "仪器结果", minWidth: 100 },
   targetValue: { prop: "targetValue", label: "靶值", minWidth: 80 },
   standardDeviation: { prop: "standardDeviation", label: "标准差", minWidth: 80 },
@@ -87,12 +75,12 @@ const allColumns = {
   allowTe: { prop: "allowTe", label: "允许TEa", minWidth: 80 },
   qcStatus: { prop: "qcStatus", label: "质控状态", minWidth: 80, slot: "qcStatus" },
   outOfControlRule: { prop: "outOfControlRule", label: "失控规则", minWidth: 100, slot: "outOfControlRule" },
-  qualitativeDesc: { prop: "qualitativeDesc", label: "定性描述", minWidth: 120, slot: "qualitativeDesc" },
+  qualitativeDesc: { prop: "qualitativeDesc", label: "定性描述", minWidth: 120 },
   operator: { prop: "operator", label: "操作者", minWidth: 80 },
   auditStatus: { prop: "auditStatus", label: "审核状态", minWidth: 80 },
   handler: { prop: "handler", label: "处理人", minWidth: 80 },
   auditor: { prop: "auditor", label: "审核", minWidth: 80 },
-  remark: { prop: "remark", label: "备注", minWidth: 100, slot: "remark" }
+  remark: { prop: "remark", label: "备注", minWidth: 100 }
 };
 
 // 不同批号类型对应的列配置

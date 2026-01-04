@@ -2,7 +2,9 @@
   <div class="dbxx-container h-full flex flex-col overflow-hidden">
     <!-- 按钮区域 -->
     <div class="flex items-center mb-3 px-3">
-      <el-button type="primary" @click="handleSave">保存</el-button>
+      <el-button type="danger" @click="handleDelete">删除</el-button>
+      <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
+      <el-button v-else type="primary" @click="handleSave">保存</el-button>
       <el-button plain @click="handleOutOfControl">失控处理</el-button>
     </div>
     <!-- 表格 -->
@@ -18,11 +20,13 @@
         <!-- 报告值可编辑 -->
         <template v-for="batch in batchList" :key="`reportValue_${batch.batchId}`" #[`reportValue_${batch.batchId}`]="{ row }">
           <el-input 
+            v-if="isEditing"
             v-model="row[`reportValue_${batch.batchId}`]" 
             size="small" 
             placeholder="请输入" 
             clearable 
           />
+          <span v-else>{{ row[`reportValue_${batch.batchId}`] }}</span>
         </template>
       </ShowTable>
     </div>
@@ -40,6 +44,9 @@ const tableRef = ref();
 
 // 选中行
 const selectedRow = ref(null);
+
+// 是否编辑状态
+const isEditing = ref(false);
 
 // 模拟批号列表（动态二级表头数据源）
 const batchList = ref([
@@ -209,11 +216,23 @@ const onRowClick = (row) => {
   selectedRow.value = row;
 };
 
+// 删除
+const handleDelete = () => {
+  // TODO: 实现删除逻辑
+  console.log("删除");
+};
+
+// 编辑
+const handleEdit = () => {
+  isEditing.value = true;
+};
 
 // 保存
 const handleSave = () => {
   // TODO: 实现保存逻辑
   console.log("保存", tableRef.value?.tableData);
+  isEditing.value = false;
+  ElMessage.success("保存成功");
 };
 
 // 失控处理

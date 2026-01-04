@@ -2,21 +2,26 @@
   <div class="ph-container h-full flex flex-col overflow-hidden">
     <!-- 按钮区域 -->
     <div class="flex items-center mb-3">
-      <el-button type="primary" @click="handleSave">保存</el-button>
+      <el-button type="danger" @click="handleDelete">删除</el-button>
+      <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
+      <el-button v-else type="primary" @click="handleSave">保存</el-button>
       <el-button plain @click="handleOutOfControl">失控处理</el-button>
     </div>
     <ShowTable class="pb-3" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
       <!-- 报告值 - 可编辑 -->
       <template #reportValue="{ row }">
-        <el-input v-model="row.reportValue" size="small" placeholder="请输入" clearable />
+        <el-input v-if="isEditing" v-model="row.reportValue" size="small" placeholder="请输入" clearable />
+        <span v-else>{{ row.reportValue }}</span>
       </template>
       <!-- 定性描述 - 可编辑 -->
       <template #qualitativeDesc="{ row }">
-        <el-input v-model="row.qualitativeDesc" size="small" placeholder="请输入" clearable />
+        <el-input v-if="isEditing" v-model="row.qualitativeDesc" size="small" placeholder="请输入" clearable />
+        <span v-else>{{ row.qualitativeDesc }}</span>
       </template>
       <!-- 备注 - 可编辑 -->
       <template #remark="{ row }">
-        <el-input v-model="row.remark" size="small" placeholder="请输入" clearable />
+        <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable />
+        <span v-else>{{ row.remark }}</span>
       </template>
       <!-- 质控状态 -->
       <template #qcStatus="{ row }">
@@ -49,16 +54,19 @@ const tableRef = ref();
 // 选中行
 const selectedRow = ref(null);
 
+// 是否编辑状态
+const isEditing = ref(false);
+
 // 所有可用的列配置
 const allColumns = {
   rowNo: { prop: "rowNo", label: "行号", width: 60 },
+    receiveDate: { prop: "receiveDate", label: "接收日期", minWidth: 100 },
+  receiveTime: { prop: "receiveTime", label: "接收时间", minWidth: 100 },
+  detectStatus: { prop: "detectStatus", label: "检测情况", minWidth: 100 },
   itemName: { prop: "itemName", label: "项目名称", minWidth: 100 },
   itemShortName: { prop: "itemShortName", label: "项目简称", minWidth: 100 },
-  detectStatus: { prop: "detectStatus", label: "检测情况", minWidth: 100 },
-  receiveDate: { prop: "receiveDate", label: "接收日期", minWidth: 100 },
-  receiveTime: { prop: "receiveTime", label: "接收时间", minWidth: 100 },
   reportValue: { prop: "reportValue", label: "报告值", minWidth: 100, slot: "reportValue" },
-  originalValue: { prop: "originalValue", label: "原始值", minWidth: 100 },
+  originalValue: { prop: "originalValue", label: "仪器原始结果", minWidth: 100 },
   targetValue: { prop: "targetValue", label: "靶值", minWidth: 80 },
   standardDeviation: { prop: "standardDeviation", label: "标准差", minWidth: 80 },
   cv: { prop: "cv", label: "CV", minWidth: 80 },
@@ -67,8 +75,9 @@ const allColumns = {
   allowTe: { prop: "allowTe", label: "允许TE", minWidth: 80 },
   qcStatus: { prop: "qcStatus", label: "质控状态", minWidth: 80, slot: "qcStatus" },
   outOfControlRule: { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
-  operator: { prop: "operator", label: "操作者", minWidth: 80 },
   qualitativeDesc: { prop: "qualitativeDesc", label: "定性描述", minWidth: 120, slot: "qualitativeDesc" },
+  isUsed: { prop: "isUsed", label: "是否使用", minWidth: 80 },
+  operator: { prop: "operator", label: "操作者", minWidth: 80 },
   auditStatus: { prop: "auditStatus", label: "审核状态", minWidth: 80 },
   handler: { prop: "handler", label: "处理人", minWidth: 80 },
   auditor: { prop: "auditor", label: "审核人", minWidth: 80 },
@@ -78,11 +87,11 @@ const allColumns = {
 // 不同批号类型对应的列配置
 const columnConfigByType = {
   // 高浓度类型：显示更多统计列
-  high: ["rowNo", "itemName", "itemShortName", "receiveDate", "receiveTime", "reportValue", "targetValue", "standardDeviation", "cv", "allowCv", "tea", "allowTe", "qcStatus", "outOfControlRule", "operator", "auditStatus", "handler", "auditor", "remark"],
+  high: ["rowNo", "itemName", "itemShortName", "receiveDate", "receiveTime", "reportValue", "targetValue", "standardDeviation", "cv", "allowCv", "tea", "allowTe", "qcStatus", "outOfControlRule", "qualitativeDesc", "isUsed", "operator", "auditStatus", "handler", "auditor", "remark"],
   // 中浓度类型：显示基础列
-  medium: ["rowNo", "itemName", "itemShortName", "detectStatus", "receiveDate", "receiveTime", "reportValue", "originalValue", "qcStatus", "outOfControlRule", "operator", "qualitativeDesc", "auditStatus", "handler", "auditor", "remark"],
+  medium: ["rowNo", "itemName", "itemShortName", "detectStatus", "receiveDate", "receiveTime", "reportValue", "originalValue", "qcStatus", "outOfControlRule", "qualitativeDesc", "isUsed", "operator", "auditStatus", "handler", "auditor", "remark"],
   // 低浓度类型：显示简化列
-  low: ["rowNo", "itemName", "itemShortName", "detectStatus", "receiveDate", "receiveTime", "reportValue", "originalValue", "operator", "qcStatus", "outOfControlRule", "qualitativeDesc", "auditStatus", "handler", "auditor", "remark"],
+  low: ["rowNo", "itemName", "itemShortName", "detectStatus", "receiveDate", "receiveTime", "reportValue", "originalValue", "qcStatus", "outOfControlRule", "qualitativeDesc", "isUsed", "operator", "auditStatus", "handler", "auditor", "remark"],
   // 默认：显示全部列
   default: [
     "rowNo",
@@ -103,6 +112,7 @@ const columnConfigByType = {
     "outOfControlRule",
     "operator",
     "qualitativeDesc",
+    "isUsed",
     "auditStatus",
     "handler",
     "auditor",
@@ -357,10 +367,23 @@ const onRowClick = (row) => {
   selectedRow.value = row;
 };
 
+// 删除
+const handleDelete = () => {
+  // TODO: 实现删除逻辑
+  console.log("删除");
+};
+
+// 编辑
+const handleEdit = () => {
+  isEditing.value = true;
+};
+
 // 保存
 const handleSave = () => {
   // TODO: 实现保存逻辑
-  console.log("保存");
+  console.log("保存", tableRef.value?.tableData);
+  isEditing.value = false;
+  ElMessage.success("保存成功");
 };
 
 // 失控处理

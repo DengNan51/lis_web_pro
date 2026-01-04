@@ -1,7 +1,7 @@
 <template>
   <div class="zkxx h-full flex flex-1 flex-col overflow-hidden">
     <div class="zkxx_top flex-1 flex flex-col overflow-hidden min-h-0 px-3">
-      <ShowTable class="flex-1" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick" />
+      <ShowTable class="flex-1" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick" :is-show-selection="true"  @handleSelectionChange="handleSelectionChange"/>
     </div>
     <div class="zkxx_bottom flex-1 flex flex-col overflow-hidden min-h-0">
       <div class="flex items-center">
@@ -172,7 +172,12 @@ const onRowClick = (row) => {
   // 切换行时，默认选中第一个tab（对比信息）
   activeTab.value = "Dbxx";
 };
-
+// 左侧表格复选框选中事件
+const selectedLeftRows = ref([]);
+const handleSelectionChange = (selection) => {
+  selectedLeftRows.value = selection;
+  console.log("选中的行:", selection);
+};
 // 刷新表格
 const refreshTable = (reset = false) => {
   tableRef.value?.getList({}, reset);

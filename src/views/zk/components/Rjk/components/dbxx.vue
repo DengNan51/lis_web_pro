@@ -1,12 +1,12 @@
 <template>
   <div class="dbxx-container h-full flex flex-col overflow-hidden">
     <!-- 按钮区域 -->
-    <div class="flex items-center gap-2 mb-3 px-3">
+    <!-- <div class="flex items-center gap-2 mb-3 px-3">
       <el-button type="primary" :icon="Plus" @click="handleAdd">新增</el-button>
       <el-button type="primary" @click="handleSave">保存</el-button>
       <el-button plain @click="handleOutOfControl">失控处理</el-button>
       <el-button type="danger" plain @click="handleDelete">删除</el-button>
-    </div>
+    </div> -->
     <!-- 表格 -->
     <div class="flex-1 min-h-0 px-3 pb-3">
       <ShowTable
@@ -17,15 +17,6 @@
         :get-list-api="getListApi"
         @handleCurrentChange="onRowClick"
       >
-        <!-- 报告值可编辑 -->
-        <template v-for="batch in batchList" :key="`reportValue_${batch.batchId}`" #[`reportValue_${batch.batchId}`]="{ row }">
-          <el-input 
-            v-model="row[`reportValue_${batch.batchId}`]" 
-            size="small" 
-            placeholder="请输入" 
-            clearable 
-          />
-        </template>
       </ShowTable>
     </div>
   </div>
@@ -103,8 +94,7 @@ const columns = computed(() => {
           label: "报告值", 
           minWidth: 80,
           align: "center",
-          headerClassName: `batch-header-batch${batchIndex}`,
-          slot: `reportValue_${batch.batchId}`
+          headerClassName: `batch-header-batch${batchIndex}`
         },
         { 
           prop: `targetValue_${batch.batchId}`, 

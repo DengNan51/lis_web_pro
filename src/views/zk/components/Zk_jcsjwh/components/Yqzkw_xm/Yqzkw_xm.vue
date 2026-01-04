@@ -9,27 +9,33 @@
       <!-- 左侧：质控物列表 -->
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center justify-between gap-2 mb-[12px]">
-        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2">
             <!-- 仪器 -->
-            <searchSelectVal v-model="query.specialtyId" placeholder="全部仪器" clearable class="!w-[180px]" :httpFn="yqsz_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 180px" />
-             <!-- 关键字 -->
-             <el-input class="w-[180px]" v-model="query.keyword" placeholder="名称/厂商/简称" clearable @change="refreshTable(true)" />
-        </div>
+            <searchSelectVal
+              v-model="query.specialtyId"
+              placeholder="全部仪器"
+              clearable
+              class="!w-[180px]"
+              :httpFn="yqsz_getTableList"
+              :sendData="{ status: 1 }"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              :defaults="[]"
+            />
+            <!-- 关键字 -->
+            <el-input class="w-[180px]" v-model="query.keyword" placeholder="名称/厂商/简称" clearable @change="refreshTable(true)" />
+          </div>
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
           </div>
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable 
-            ref="tableRef" 
-            class="flex-1" 
-            :columns="columns" 
-            :highlight-current-row="true" 
-            :pagination-is-show="true" 
-            :get-list-api="getTableList" 
-            @handleCurrentChange="onRowClick"
-          >
+          <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getTableList" @handleCurrentChange="onRowClick">
             <template #isUsed="{ row }">
               <el-tag :type="row.isUsed === 1 ? 'success' : 'danger'" size="small">
                 {{ row.isUsed === 1 ? "是" : "否" }}
@@ -46,24 +52,12 @@
         </div>
         <div class="flex items-center">
           <el-tabs v-model="activeTab" class="flex-1">
-            <el-tab-pane 
-              v-for="(item, index) in tabs" 
-              :key="index" 
-              :label="item.label" 
-              :name="item.name" 
-              :disabled="isTabDisabled(item.name)" 
-            />
+            <el-tab-pane v-for="(item, index) in tabs" :key="index" :label="item.label" :name="item.name" :disabled="isTabDisabled(item.name)" />
           </el-tabs>
         </div>
         <div class="flex-1 min-h-0">
           <template v-if="isAdding || (selectedRow && selectedRow.id)">
-            <component 
-              ref="rightComp" 
-              :is="compMap[activeTab]" 
-              :selected-id="selectedRow?.id" 
-              :selected-row="selectedRow"
-              @save="handleSave" 
-            />
+            <component ref="rightComp" :is="compMap[activeTab]" :selected-id="selectedRow?.id" :selected-row="selectedRow" @save="handleSave" />
           </template>
           <template v-else>
             <el-empty description="请选择左侧质控物记录" />
@@ -124,10 +118,10 @@ const isTabDisabled = (tabName) => {
 
 // 列配置
 const columns = [
-  { prop: "zkwName", label: "质控物名称", minWidth: 160, showOverflowTooltip: true },
-  { prop: "manufacturer", label: "厂家", minWidth: 120, showOverflowTooltip: true },
-  { prop: "shortName", label: "简称", minWidth: 100, showOverflowTooltip: true },
-  { prop: "concentrationLevel", label: "浓度水平", width: 100 },
+  { prop: "specialtyName", label: "仪器", minWidth: 160, showOverflowTooltip: true },
+  { prop: "zkwName", label: "仪器质控物名称", minWidth: 160, showOverflowTooltip: true },
+  { prop: "standardName", label: "质控物", minWidth: 160, showOverflowTooltip: true },
+  { prop: "standardFlag", label: "质控标识", minWidth: 120, showOverflowTooltip: true },
   { prop: "isUsed", label: "是否使用", width: 100 }
 ];
 
@@ -173,13 +167,7 @@ const getTableList = async (params) => {
       ];
 
       // 搜索过滤
-      const filteredData = keyword 
-        ? allData.filter((item) => 
-            item.zkwName.toLowerCase().includes(keyword) || 
-            item.manufacturer.toLowerCase().includes(keyword) || 
-            item.shortName.toLowerCase().includes(keyword)
-          ) 
-        : allData;
+      const filteredData = keyword ? allData.filter((item) => item.zkwName.toLowerCase().includes(keyword) || item.manufacturer.toLowerCase().includes(keyword) || item.shortName.toLowerCase().includes(keyword)) : allData;
 
       // 分页
       const page = params?.pageNum || params?.currentPage || 1;
@@ -204,7 +192,7 @@ const getTableList = async (params) => {
 };
 
 // 刷新列表
-const refreshTable = async(reset = false) => {
+const refreshTable = async (reset = false) => {
   await tableRef.value?.getList({ keyword: query.keyword }, reset);
   //默认选中第一行
   if (tableRef.value?.tableData?.length > 0) {
@@ -240,7 +228,7 @@ const handleSave = async (data) => {
     // TODO: 调用保存接口
     // const res = await api.save(data);
     ElMessage.success("保存成功");
-    
+
     // 如果是新增，保存后切换为非新增状态
     if (isAdding.value) {
       isAdding.value = false;
