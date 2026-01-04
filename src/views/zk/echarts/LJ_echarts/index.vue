@@ -50,6 +50,10 @@ const dialogConfigRef = ref(null)
 // 当前显示的质控数据
 const qcChartData = ref(customQcData)
 
+const data=[
+  
+]
+
 // 打开配置弹框
 const openConfig = () => {
   dialogConfigRef.value.open(qcChartData.value.echartsConfig)

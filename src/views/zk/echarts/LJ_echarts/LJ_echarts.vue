@@ -39,21 +39,23 @@ const props = defineProps({
   // ========== 数据配置 ==========
   
   /**
-   * 质控数据数组（包含正常点和排除点）
+   * 质控数据数组（包含正常点和不正常点）
    * 
    * 数据结构：
-   *   - dataId: 数据唯一标识（String | Number，必填）
-   *   - status: 0=排除点（X标记），!=0=正常点（圆形）
-   *   - date: 日期字段（用于xAxisType='date'时显示）
-   *   - batch: 批次号（用于xAxisType='batch'时显示）
+   *   - dataId: 数据唯一标识（String | Number）
+   *   - status: 0=不正常点（X标记），!=0或不传=正常点（圆形）
+   *   - date: 日期字段（用于xAxisType='date'时显示和定位）
+   *   - batch: 批次号（用于xAxisType='batch'时显示和定位）
    *   - value: Y轴数值（1-7范围）
    *   - result: 检验结果（可选）
    *   - operator: 操作者（可选）
    *   - remark: 备注（可选）
    * 
    * 定位规则：
-   *   - 正常点按数组顺序排列：X=0, 1, 2...
-   *   - 排除点通过 dataId 匹配对应正常点的位置
+   *   - X 轴按 date/batch 去重生成（相同日期/批次的点在同一位置）
+   *   - 正常点：在对应 X 轴位置显示圆形，相邻正常点用折线连接
+   *   - 不正常点：在对应 X 轴位置显示 X 标记，不参与折线连接
+   *   - 同一位置可能有多个点（正常点+不正常点），它们会叠加显示
    */
   qcData: {
     type: Array,
@@ -186,65 +188,59 @@ const initOrUpdateChart = () => {
 
   const { target, sd, qcName, qcData: data, rules, colors, echartsConfig } = props; //解构赋值获取props中的值
   
-  // 根据 status 字段分离正常数据点和排除数据点
-  // status = 1: 正常质控点（圆形）
-  // status = 0: 不显示的质控点（X标记）
-  const normalData = data.filter(item => item.status !== 0);
-  const excludedData = data.filter(item => item.status === 0);
-  
-  // 根据配置提取 X 轴数据（使用正常数据点）
-  const xAxisCategories = normalData.map((item, index) => {
+  // 提取所有数据点的 X 轴值（日期或批次）
+  const xAxisValues = data.map((item, index) => {
     if (echartsConfig.xAxisType === 'batch') {
-      // 使用批次
       return item.batch || (index + 1);
     } else {
-      // 使用日期（默认）
-      return item.date || item.index || (index + 1);
+      // 日期模式：取日期全部分
+      const dateStr = item.date || (index + 1);
+      return dateStr;
     }
   });
   
-  // 为每个正常数据点生成 index（如果没有）
-  const processedData = normalData.map((item, index) => ({
-    ...item,
-    index: item.index !== undefined ? item.index : index
-  }));
+  // X 轴去重：构建唯一的 X 轴类目数组
+  const xAxisCategories = [];
+  const xValueToIndexMap = new Map();  // X轴值 -> X轴索引的映射
   
-  // 处理排除的质控点数据（X 标记，status=0）
-  // 排除点通过 dataId 定位到对应的正常点位置
-  const processedExcludedData = excludedData.map((item, arrayIndex) => {
-    let xIndex = 0;  // 默认位置
-    
-    if (!item.dataId) {
-      console.warn('排除点缺少 dataId，无法定位:', item);
-      return null;  // 没有 dataId 则跳过
+  xAxisValues.forEach((xValue) => {
+    if (!xValueToIndexMap.has(xValue)) {
+      xValueToIndexMap.set(xValue, xAxisCategories.length);
+      xAxisCategories.push(xValue);
     }
-    
-    // 通过 dataId 在原始数据中查找对应的正常点
-    // 注意：dataId 可能是字符串或数字
-    const targetData = data.find(d => {
-      // 严格相等比较
-      return d.dataId === item.dataId && d.status !== 0;
-    });
-    
-    if (targetData) {
-      // 找到对应的正常点，获取它在 normalData 中的索引
-      const normalIndex = normalData.findIndex(n => n.dataId === targetData.dataId);
-      if (normalIndex !== -1) {
-        xIndex = normalIndex;
-      } else {
-        console.warn(`排除点 ${item.dataId} 关联的正常点未找到`);
-        return null;
-      }
-    } else {
-      console.warn(`排除点 ${item.dataId} 未找到对应的正常点`);
-      return null;
-    }
-    
+  });
+  
+  console.log('X轴类目（去重后）:', xAxisCategories);
+  console.log('X轴值映射:', xValueToIndexMap);
+  
+  // 给所有数据添加 index（映射到去重后的 X 轴位置）
+  const allDataWithIndex = data.map((item, originalIndex) => {
+    const xValue = xAxisValues[originalIndex];
+    const xIndex = xValueToIndexMap.get(xValue);
     return {
       ...item,
-      index: xIndex  // 保存 0-based 索引用于图表定位
+      index: xIndex  // 在去重后的 X 轴上的位置
     };
-  }).filter(item => item !== null);  // 过滤掉无效的排除点
+  });
+  
+  // 根据 status 字段分离正常数据点和不正常点
+  // status !== 0: 正常质控点（圆形，参与折线）
+  // status === 0: 不正常质控点（X标记，不参与折线）
+  const normalData = allDataWithIndex.filter(item => item.status !== 0);
+  const excludedData = allDataWithIndex.filter(item => item.status === 0);
+  
+  console.log('正常点:', normalData);
+  console.log('不正常点:', excludedData);
+  
+  // 正常数据点（index 已设置）
+  const processedData = normalData.map((item) => ({
+    ...item
+  }));
+  
+  // 不正常点（index 已设置）
+  const processedExcludedData = excludedData.map((item) => ({
+    ...item
+  }));
 
   // 根据动态规则计算SD值
   const sdValues = {
@@ -379,6 +375,7 @@ const initOrUpdateChart = () => {
     const color = getColorByZone(nextZone, colors);
 
     // 创建一个只包含两个点的折线series
+    // 使用每个点的 index 属性（在去重后的 X 轴上的位置）
     lineSegments.push({
       type: "line",
       symbol: "none",
@@ -387,15 +384,15 @@ const initOrUpdateChart = () => {
         width: 3
       },
       data: [
-        [i, currentPoint.value],
-        [i + 1, nextPoint.value]
+        [currentPoint.index, currentPoint.value],
+        [nextPoint.index, nextPoint.value]
       ],
       z: 5
     });
   }
 
   // 准备数据点（使用动态配置）
-  const pointsData = processedData.map((item, index) => {
+  const pointsData = processedData.map((item) => {
     // 根据是否使用自定义 Y 轴来判断区域
     let zone;
     if (useCustomYAxis && props.yAxisData) {
@@ -418,7 +415,7 @@ const initOrUpdateChart = () => {
     
     const color = getColorByZone(zone, colors);
     return {
-      value: [index, item.value],  // 使用索引作为 X 轴位置
+      value: [item.index, item.value],  // 使用 item.index 作为 X 轴位置（去重后的位置）
       itemStyle: {
         color: color,
         borderColor: color,
@@ -501,18 +498,25 @@ const initOrUpdateChart = () => {
       formatter: (params) => {   // 提示框内容格式化函数
         // 如果是十字辅助线模式，参数是数组
         if (echartsConfig.showCrossLine && Array.isArray(params)) {
-          const dataPoint = params.find(p => p.seriesName === '数据点');
+          const dataPoint = params.find(p => p.seriesName === '数据点' || p.seriesName === '不显示的质控点');
           if (dataPoint && dataPoint.data && dataPoint.data.rawData) {
             params = dataPoint;
           } else {
             return '';
           }
         }
-        if (params.seriesName === "数据点" && params.data && params.data.rawData) {
+        
+        // 处理数据点（正常点）和不显示的质控点（不正常点）
+        if ((params.seriesName === "数据点" || params.seriesName === "不显示的质控点") && params.data && params.data.rawData) {
           const item = params.data.rawData;
           
           // 构建 tooltip HTML
           let html = '<div style="text-align: left; line-height: 1.8;">';
+          
+          // 数据类型标识
+          if (params.seriesName === "不显示的质控点") {
+            html += `<div style="color: #ff0000; font-weight: bold;">不正常质控点 ×</div>`;
+          }
           
           // 质控物
           if (props.qcName) {
@@ -522,9 +526,10 @@ const initOrUpdateChart = () => {
           // 靶值和标准差
           html += `<div>靶值: <strong>${props.target}</strong>  标准差: <strong>${props.sd}</strong></div>`;
           
-          // 检验日期
-          if (item.xData) {
-            html += `<div>检验日期: <strong>${item.xData}</strong></div>`;
+          // 检验日期（优先使用 date，其次使用 xData）
+          const dateValue = item.date || item.xData;
+          if (dateValue) {
+            html += `<div>检验日期: <strong>${dateValue}</strong></div>`;
           }
           
           // 批次
@@ -549,8 +554,8 @@ const initOrUpdateChart = () => {
           }
           
           // 备注
-          if (item.remark !== undefined) {
-            html += `<div>备注: ${item.remark || ''}</div>`;
+          if (item.remark !== undefined && item.remark) {
+            html += `<div>备注: ${item.remark}</div>`;
           }
           
           // 操作者

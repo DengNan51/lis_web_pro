@@ -65,10 +65,28 @@
               @change="handleItemChange"
             />
           </div>
+          <div class="mb-[8px] flex items-center justify-end gap-[4px]">
+            <span class="text-[14px] text-[#333] w-[65px] text-right mr-[4px]">日期</span>
+            <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="MM/DD" value-format="YYYY-MM-DD" @change="handleDateChange" />
+            <!-- 快捷选项 选了月份 上面的日期范围就显示该月一号到该月最后一天 -->
+            <el-date-picker v-model="month" type="month" format="YYYY/MM" value-format="YYYY-MM" placeholder="请选择" @change="handleMonthChange" />
+          </div>
         </div>
         <!-- 左侧表格 -->
         <div class="flex-1 min-h-0">
-          <ShowTable ref="leftRef" class="h-full" :columns="leftColumns" :is-show-selection="true" :row-click-to-select="true" :highlight-current-row="false"  :indexType="false" :selection-width="30" :get-list-api="getLeftList" :pagination-is-show="false" @handleSelectionChange="handleSelectionChange" />
+          <ShowTable
+            ref="leftRef"
+            class="h-full"
+            :columns="leftColumns"
+            :is-show-selection="true"
+            :row-click-to-select="true"
+            :highlight-current-row="false"
+            :indexType="false"
+            :selection-width="30"
+            :get-list-api="getLeftList"
+            :pagination-is-show="false"
+            @handleSelectionChange="handleSelectionChange"
+          />
         </div>
       </div>
 
@@ -79,7 +97,7 @@
           <el-tab-pane label="统计" name="Tab_tj" class="h-full" />
         </el-tabs>
         <div class="flex-1 min-h-0 overflow-hidden">
-          <component v-if="selectedRows&&selectedRows.length>0" :is="currentComponent" :selected-rows="selectedRows" :selected-row-ids="selectedRowsIds" />
+          <component v-if="selectedRows && selectedRows.length > 0" :is="currentComponent" :selected-rows="selectedRows" :selected-row-ids="selectedRowsIds" />
           <el-empty v-else description="请选择左侧数据" />
         </div>
       </div>
@@ -107,12 +125,12 @@ const selectedRowsIds = computed(() => {
 });
 // 左侧表格列配置
 const leftColumns = [
-  { prop: "instrument", label: "仪器", minWidth: 80,showOverflowTooltip: true },
-  { prop: "item", label: "项目名称", minWidth: 80,showOverflowTooltip: true },
-  { prop: "itemCode", label: "项目简称", minWidth: 80,showOverflowTooltip: true },
-  { prop: "qcMaterial", label: "仪器质控物", minWidth: 80,showOverflowTooltip: true },
-  { prop: "batchNo", label: "批号", minWidth: 80,showOverflowTooltip: true },
-  { prop: "conc", label: "浓度", minWidth: 80,showOverflowTooltip: true },
+  { prop: "instrument", label: "仪器", minWidth: 80, showOverflowTooltip: true },
+  { prop: "item", label: "项目名称", minWidth: 80, showOverflowTooltip: true },
+  { prop: "itemCode", label: "项目简称", minWidth: 80, showOverflowTooltip: true },
+  { prop: "qcMaterial", label: "仪器质控物", minWidth: 80, showOverflowTooltip: true },
+  { prop: "batchNo", label: "批号", minWidth: 80, showOverflowTooltip: true },
+  { prop: "conc", label: "浓度", minWidth: 80, showOverflowTooltip: true }
 ];
 
 /**

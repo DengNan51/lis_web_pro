@@ -160,10 +160,10 @@ const initOrUpdateChart = () => {
     
     // 网格配置
     grid: {
-      left: 60,
-      right: 40,
-      top: 85,
-      bottom: 60,
+      left: '3%',
+      right: '4%',
+      top: '3%',
+      bottom: '6%',
       containLabel: true
     },
     
@@ -313,7 +313,7 @@ onUnmounted(() => {
 .bar-echarts-container {
   width: 100%;
   height: 100%;
-  min-width: 400px;
-  min-height: 500px;
+  /* min-width: 400px;
+  min-height: 500px; */
 }
 </style>
