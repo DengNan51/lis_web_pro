@@ -64,8 +64,8 @@ const initOrUpdateChart = () => {
     // 标题配置
     title: {
       text: props.title,
-      left: 10,
-      top: 10,
+      left: '3%',
+      top: '3%',
       textStyle: {
         fontSize: 16,
         fontWeight: "600",
@@ -79,8 +79,8 @@ const initOrUpdateChart = () => {
     // 图例配置
     legend: {
       show: true,
-      top: 45,
-      right: 10,
+      top: '3%',
+      right: '3%',
       itemWidth: 20,
       itemHeight: 14,
       textStyle: {
@@ -160,11 +160,11 @@ const initOrUpdateChart = () => {
     
     // 网格配置
     grid: {
-      left: '3%',
-      right: '4%',
-      top: '3%',
+      left: '5%',
+      right: '5%',
+      top: '25%',
       bottom: '6%',
-      containLabel: true
+      // containLabel: true
     },
     
     // X轴配置

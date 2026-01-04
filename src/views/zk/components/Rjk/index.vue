@@ -48,15 +48,13 @@
       </div>
     </div>
     <!-- 柱状图区域 -->
-    <div class="h-[300px] overflow-hidden px-3">
+    <div class="h-[450px] overflow-hidden">
       <BarEcharts 
         ref="chartRef" 
         title="质控状态统计" 
         :x-axis-data="chartXAxisData" 
         :series="chartSeries" 
         @click="handleChartClick"
-        width='80vw'
-        height='300px'
       />
     </div>
     <!-- 相关信息区域 -->
