@@ -4,13 +4,21 @@
     
     <el-scrollbar height="calc(100vh - 80px)">
       <!-- Tab切换 -->
-      <el-tabs v-model="activeTab" type="border-card" class="demo-tabs">
+      <el-tabs v-model="activeTab" type="border-card" class="demo-tabs" @tab-change="handleTabChange">
         <el-tab-pane label="📊 Levey-Jennings 质控图" name="lj">
           <LJ_Demo />
         </el-tab-pane>
         
         <el-tab-pane label="📈 质控状态统计柱状图" name="bar">
           <Bar_Demo />
+        </el-tab-pane>
+        
+        <el-tab-pane label="📉 Z值质控图" name="z">
+          <Z_Demo />
+        </el-tab-pane>
+        
+        <el-tab-pane label="📈 折线图" name="line">
+          <Line_Demo />
         </el-tab-pane>
         
         <el-tab-pane label="📖 综合说明" name="docs">
@@ -55,6 +63,45 @@
             <el-card class="doc-card">
               <template #header>
                 <div class="card-header">
+                  <span>📉 Z值质控图</span>
+                </div>
+              </template>
+              
+              <div class="doc-content">
+                <h3>功能特性</h3>
+                <ul>
+                  <li>✅ 双Y轴显示，左右对称</li>
+                  <li>✅ Y轴使用正整数（1-7），标签显示 -3SD 到 +3SD</li>
+                  <li>✅ 靶值线自动加粗显示（绿色 2px）</li>
+                  <li>✅ 自动封顶线在最大值上方</li>
+                  <li>✅ 支持多质控物同时显示</li>
+                  <li>✅ 不同标记符号区分（圆形、三角形、菱形）</li>
+                  <li>✅ 自动不连接空值数据点</li>
+                  <li>✅ 响应式更新</li>
+                </ul>
+                
+                <h3>适用场景</h3>
+                <ul>
+                  <li>质控数据Z值监控</li>
+                  <li>多质控物对比分析</li>
+                  <li>质控趋势可视化</li>
+                  <li>质控对比页面</li>
+                </ul>
+                
+                <h3>数据要求（⚠️ 重要）</h3>
+                <ul>
+                  <li><strong>Y轴数据</strong>：使用正整数值（1-7），"-3SD"中的"-"只是标签名称</li>
+                  <li><strong>折线数据</strong>：值必须在1-7范围内（可以有小数）</li>
+                  <li><strong>参考线</strong>：传入 -3SD 到 +3SD 的配置（封顶线自动生成）</li>
+                  <li><strong>父容器</strong>：必须设置明确的高度（如 height: 400px）</li>
+                  <li><strong>标记符号</strong>：circle（圆形）、triangle（三角形）、diamond（菱形）、rect（矩形）</li>
+                </ul>
+              </div>
+            </el-card>
+            
+            <el-card class="doc-card">
+              <template #header>
+                <div class="card-header">
                   <span>📈 质控状态统计柱状图</span>
                 </div>
               </template>
@@ -84,6 +131,43 @@
                   <li>X轴数据（xAxisData）：仪器名称或时间段</li>
                   <li>系列数据（series）：在控、失控、警告等状态数据</li>
                   <li>可选：自定义颜色（colors）</li>
+                </ul>
+              </div>
+            </el-card>
+            
+            <el-card class="doc-card">
+              <template #header>
+                <div class="card-header">
+                  <span>📈 折线图</span>
+                </div>
+              </template>
+              
+              <div class="doc-content">
+                <h3>功能特性</h3>
+                <ul>
+                  <li>✅ 多条折线同时显示</li>
+                  <li>✅ 平滑折线显示</li>
+                  <li>✅ 十字准星辅助线</li>
+                  <li>✅ 图例可切换显示</li>
+                  <li>✅ 响应式设计</li>
+                  <li>✅ 自适应容器大小</li>
+                  <li>✅ 鼠标悬停显示详细数据</li>
+                </ul>
+                
+                <h3>适用场景</h3>
+                <ul>
+                  <li>趋势数据展示</li>
+                  <li>多指标对比分析</li>
+                  <li>时间序列数据可视化</li>
+                  <li>质控数据趋势监控</li>
+                </ul>
+                
+                <h3>数据要求</h3>
+                <ul>
+                  <li>X轴数据（xAxisData）：时间、批次等类目数据</li>
+                  <li>系列数据（series）：折线数据，支持多条</li>
+                  <li>可选：Y轴数据（yAxisData）不传则自动计算</li>
+                  <li>可选：自定义颜色（color）</li>
                 </ul>
               </div>
             </el-card>
@@ -133,7 +217,8 @@
               <div class="doc-content">
                 <h3>1. 导入组件</h3>
                 <pre><code>import LJ_echarts from '@/views/zk/echarts/LJ_echarts/LJ_echarts.vue'
-import Bar_echarts from '@/views/zk/echarts/Bar_echarts/Bar_echarts.vue'</code></pre>
+import Bar_echarts from '@/views/zk/echarts/Bar_echarts/Bar_echarts.vue'
+import Z_echarts from '@/views/zk/echarts/Z_echarts/Z_echarts.vue'</code></pre>
                 
                 <h3>2. 使用组件</h3>
                 <pre><code>&lt;template&gt;
@@ -151,6 +236,11 @@ import Bar_echarts from '@/views/zk/echarts/Bar_echarts/Bar_echarts.vue'</code><
     :x-axis-data="barData.xAxisData"
     :series="barData.series"
   /&gt;
+  
+  &lt;!-- ⚠️ Z值质控图 - 父容器必须设置高度 --&gt;
+  &lt;div style="width: 100%; height: 400px;"&gt;
+    &lt;Z_echarts :chart-data="zData" /&gt;
+  &lt;/div&gt;
 &lt;/template&gt;</code></pre>
                 
                 <h3>3. 准备数据</h3>
@@ -170,6 +260,37 @@ const barData = ref({
     { name: '在控', data: [120, 150] },
     { name: '失控', data: [5, 3] }
   ]
+})
+
+// ⚠️ Z值图表数据（Y轴使用正整数1-7）
+const zData = ref({
+  xAxisData: ['0', '1', '2', '3', '4'],
+  yAxisData: [
+    { label: '-3SD', value: 1, color: '#ff0000' },
+    { label: '-2SD', value: 2, color: '#ff9900' },
+    { label: '-1SD', value: 3, color: '#666666' },
+    { label: '靶值', value: 4, color: '#00cc00' },
+    { label: '+1SD', value: 5, color: '#666666' },
+    { label: '+2SD', value: 6, color: '#ff9900' },
+    { label: '+3SD', value: 7, color: '#ff0000' }
+  ],
+  markLines: [
+    { label: '+3SD', value: 7, color: '#ff0000' },
+    { label: '+2SD', value: 6, color: '#ff9900' },
+    { label: '+1SD', value: 5, color: '#999999' },
+    { label: '靶值', value: 4, color: '#00cc00' },
+    { label: '-1SD', value: 3, color: '#999999' },
+    { label: '-2SD', value: 2, color: '#ff9900' },
+    { label: '-3SD', value: 1, color: '#ff0000' }
+  ],
+  series: [
+    {
+      name: '质控物1',
+      data: [2, 3.5, 5, 3, 4.2],
+      color: '#333333',
+      symbol: 'circle'
+    }
+  ]
 })</code></pre>
                 
                 <h3>4. 更多示例</h3>
@@ -184,12 +305,25 @@ const barData = ref({
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { ref, nextTick } from 'vue'
 import LJ_Demo from './LJ_echarts/index.vue'
 import Bar_Demo from './Bar_echarts/index.vue'
+import Z_Demo from './Z_echarts/index.vue'
+import Line_Demo from './Line_echarts/index.vue'
 
 // 当前激活的Tab
 const activeTab = ref('lj')
+
+/**
+ * Tab切换事件处理
+ * 解决 ECharts 在隐藏 tab 中初始化导致的尺寸塌陷问题
+ */
+const handleTabChange = () => {
+  nextTick(() => {
+    // 触发 window resize 事件，让所有 ECharts 实例重新计算尺寸
+    window.dispatchEvent(new Event('resize'))
+  })
+}
 </script>
 
 <style scoped>

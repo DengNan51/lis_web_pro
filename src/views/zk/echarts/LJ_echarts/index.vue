@@ -36,7 +36,7 @@
       </el-collapse>
     </div>
     <!-- 配置信息 -->
-    <Dialog_Lj_config ref="dialog_Lj_configRef" @save="handleSaveConfig"/>
+    <DialogEchartsConfig ref="dialogConfigRef" config-type="lj" @save="handleSaveConfig"/>
   </div>
 </template>
 
@@ -44,15 +44,15 @@
 import { ref } from 'vue'
 import LJ_echarts from './LJ_echarts.vue'
 import { customQcData } from './mockData.js'
-import Dialog_Lj_config from './Dialog_Lj_config.vue'
+import DialogEchartsConfig from '../DialogEchartsConfig/DialogEchartsConfig.vue'
 
-const dialog_Lj_configRef = ref(null)
+const dialogConfigRef = ref(null)
 // 当前显示的质控数据
 const qcChartData = ref(customQcData)
 
 // 打开配置弹框
 const openConfig = () => {
-  dialog_Lj_configRef.value.open(qcChartData.value.echartsConfig)
+  dialogConfigRef.value.open(qcChartData.value.echartsConfig)
 }
 
 // 保存配置
@@ -108,9 +108,21 @@ const dataStructureExample = `
   
   "qcData": [                    // 质控数据点数组（Array）
     {
-      "index": 1,                // 序号（Number，必填）
-      "value": 4.1,              // 测量值（Number，必填，范围 1-7）
-      "date": "2024-01-01"       // 日期（String，可选）
+      "dataId": "qc_001",        // 数据唯一标识（String/Number，必填）
+      "xData": "2024-01-01",     // X轴显示数据（日期/批次，String）
+      "value": 4.1,              // Y轴数值，范围 1-7（Number，可有小数）
+      "batch": 1,                // 批次号（Number，可选）
+      "status": 1,               // 状态标识（Number，重要！）
+      "remark": "备注信息",      // 备注（String，可选）
+      "operator": "操作者"       // 操作者（String，可选）
+    },
+    {
+      "dataId": "qc_002",        // 数据唯一标识（String/Number，必填）
+      "xData": "2024-01-02",     // X轴显示数据（日期/批次，String）
+      "value": 6.2,              // Y轴数值，范围 1-7（Number，可有小数）
+      "batch": 2,                // 批次号（Number，可选）
+      "status": 0,               // 状态标识（Number，重要！）
+      "remark": "数据异常，不参与统计"  // 备注（String，可选）
     }
   ]
 }
@@ -138,10 +150,23 @@ const dataStructureExample = `
             ├─ target: 靶值线颜色
             └─ attention: 注意线颜色
             
-  qcData    质控数据点数组：
-            ├─ index: 数据点序号，决定在 X 轴的位置（0-10）
-            ├─ value: 实际测量值，范围 1-7（可有小数）
-            └─ date:  日期（可选），用于 tooltip 显示
+  qcData    质控数据点数组（统一数组，包含正常点和排除点）：
+            ├─ dataId: 数据唯一标识（String/Number，必填）
+            ├─ xData: X轴显示数据（日期/批次，String）
+            ├─ value: Y轴数值，范围 1-7（Number，可有小数）
+            ├─ batch: 批次号（Number，可选）
+            ├─ status: 状态标识（Number，重要！）
+            │         • status !== 0 或不传：正常质控点（圆形，参与折线）
+            │         • status === 0：排除质控点（X标记，不参与折线）
+            ├─ result: 检验结果（Number，可选）
+            ├─ operator: 操作者（String，可选）
+            ├─ remark: 备注（String，可选）
+            ├─ 定位规则：
+            │   ◦ 正常点按数组顺序排列：X=0, 1, 2...
+            │   ◦ 排除点通过 dataId 匹配对应正常点的位置
+            └─ 控制：
+                ◦ showPoints 配置控制排除点（X 标记）的显示/隐藏
+                ◦ showVerticalLine 配置控制所有点的垂直竖线
 
 ⚠️ 重要说明：
 
@@ -151,6 +176,9 @@ const dataStructureExample = `
   • 靶值位于中间位置（Y=4）
   • X 轴在底部（Y=0，-3SD 下方）
   • colors 配置控制折线段和数据点的颜色
+  • 正常点（status!=0）始终显示，不受配置控制
+  • 排除点（status=0）由 showPoints 配置控制显示/隐藏
+  • dataId 用于排除点定位，不用于排序
 
 📊 图表特性：
 
@@ -180,6 +208,7 @@ const usageExample = `
     :y-axis-data="chartData.yAxisData"
     :mark-lines="chartData.markLines"
     :colors="chartData.colors"
+    :echarts-config="chartData.echartsConfig"
   />
 </template>
 
@@ -221,11 +250,20 @@ const chartData = ref({
     normal: "#6CB542"        // 正常（绿色）其他范围
   },
   
-  // 质控数据点（值在 1-7 范围内）
+  // 质控数据点（值在 1-7 范围内，包含正常点和排除点）
   qcData: [
-    { index: 1, value: 4.1, date: '2024-01-01' },
-    { index: 2, value: 6.2, date: '2024-01-02' },
-    { index: 3, value: 4.3, date: '2024-01-03' }
+    { dataId: 'qc_001', xData: '2024-01-01', value: 4.1, batch: 1, status: 1 },
+    { dataId: 'qc_002', xData: '2024-01-02', value: 6.2, batch: 2, status: 1 },
+    { dataId: 'qc_003', xData: '2024-01-03', value: 4.3, batch: 3, status: 1 },
+    // 排除点示例（与 qc_002 的 dataId 相同，显示在同一位置）
+    { 
+      dataId: 'qc_002', 
+      xData: '2024-01-02 14:00',
+      value: 5.8, 
+      batch: 2,
+      status: 0,              // status=0 表示排除点
+      remark: '数据异常，不参与统计'
+    }
   ]
 })
 <\/script>
