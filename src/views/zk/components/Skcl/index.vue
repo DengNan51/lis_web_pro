@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 16:40:13
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-30 11:30:19
+ * @LastEditTime: 2026-01-05 17:25:45
  * @FilePath: \lis_web\src\views\zk\components\Skcl\index.vue
  * @Description: 失控处理页面
 -->
@@ -27,7 +27,7 @@
           </div>
           <span class="text-[14px] text-[#646464]">审核状态</span>
           <el-select v-model="queryForm.auditStatus" placeholder="请选择审核状态" style="width: 240px" @change="handleSearch">
-            <el-option v-for="item in auditStatusOptions" :key="item.value" :label="item.label" :value="item.value" :empty-values="[null,undefined]" :value-on-clear="null"/>
+            <el-option v-for="item in auditStatusOptions" :key="item.value" :label="item.label" :value="item.value" :empty-values="[null, undefined]" :value-on-clear="null" />
           </el-select>
           <el-button type="primary" @click="handleSearch">查询</el-button>
           <el-button @click="handleReset">重置</el-button>
@@ -51,10 +51,10 @@
         <!-- 下部：表单详情 -->
         <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded p-0 overflow-hidden">
           <div class="flex items-center gap-2 mb-3">
-            <el-button type="primary" @click="handleSaveDetail">失控登记</el-button>
-            <el-button type="primary" @click="handleReadonlyControl">无需处理</el-button>
-            <el-button @click="handleClearStatus">取消状态设置</el-button>
-            <el-button @click="handleInvalidQC">废止此质控</el-button>
+            <el-button type="primary" @click="handelConfig('skcl')">失控处理</el-button>
+            <el-button type="primary" @click="handelConfig('sksh')">失控审核</el-button>
+            <el-button @click="handelConfig('qxztsz')">取消状态设置</el-button>
+            <el-button @click="handelConfig('qxsksh')">取消失控审核</el-button>
           </div>
           <CustomForm ref="formRef" :form-config="formConfig" :form-data="formData" :form-rules="formRules" label-position="top">
             <template #reasonIds>
@@ -87,6 +87,12 @@
                 <el-button @click="openReasonDialog('skbz')">选择</el-button>
               </div>
             </template>
+            <template #auditOpinion>
+              <div class="flex items-center gap-2">
+                <el-input v-model="auditOpinionDisplay" placeholder="请选择失控备注" readonly />
+                <el-button @click="openReasonDialog('shyj')">选择</el-button>
+              </div>
+            </template>
             <template #clinical>
               <!-- 单选 -->
               <el-radio-group v-model="formData.clinical">
@@ -117,18 +123,24 @@ import LeftTree from "./components/LeftTree.vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import Dialog_reason from "./components/Dialog_reason.vue";
-
+import {
+  skcl_getTableList, //失控处理---查询失控处理
+  skcl_skcl, //失控处理---失控处理
+  skcl_skclCancel, //失控处理---取消失控处理
+  skcl_skclSh, //失控处理---失控审核
+  skcl_skclCancelSh //失控处理---取消失控审核
+} from "@/api/server/zk/Skcl";
 // 查询表单
 const queryForm = reactive({
   interval: "date",
   dateRange: [dayjs().subtract(14, "day").format("YYYY/MM/DD"), dayjs().format("YYYY/MM/DD")],
-  auditStatus: "",//审核状态
+  auditStatus: null, //审核状态
   selectedInstruments: [] // 左侧树选中的仪器
 });
-const auditStatusOptions =ref( [
-  { value: "", label: "全部" },
-  { value: "0", label: "未审核" },
-  { value: "1", label: "已审核" }
+const auditStatusOptions = ref([
+  { value: null, label: "全部" },
+  { value: 0, label: "未审核" },
+  { value: 1, label: "已审核" }
 ]);
 const tableRef = ref();
 const formRef = ref();
@@ -148,25 +160,24 @@ const remarkDisplay = computed(() => formData.remarkIds?.map((item) => item.name
 // 表格列配置
 const columns = [
   { prop: "instrumentName", label: "仪器", minWidth: 120 },
-  { prop: "qcMaterialCode", label: "质控物编号", minWidth: 120 },
+  { prop: "qcBatchNumber", label: "质控物批号", minWidth: 120 },
   { prop: "itemName", label: "项目", minWidth: 100 },
-  { prop: "reportDate", label: "接收日期", minWidth: 110 },
+  { prop: "receiveDate", label: "接收日期", minWidth: 110 },
   { prop: "receiveTime", label: "接收时间", minWidth: 100 },
-  { prop: "reportValue", label: "报告值", minWidth: 100 },
-  { prop: "qcValue", label: "质控值", minWidth: 100 },
+  { prop: "reportedValue", label: "报告值", minWidth: 100 },
   { prop: "originalValue", label: "原始值", minWidth: 100 },
   { prop: "outOfControlStatus", label: "失控状态", minWidth: 100 },
   { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
-  { prop: "auditStatus", label: "审核状态", minWidth: 100 },
-  { prop: "reasonNames", label: "失控原因", minWidth: 140, showOverflowTooltip: true },
-  { prop: "correctionNames", label: "纠正措施", minWidth: 140, showOverflowTooltip: true },
-  { prop: "preventionNames", label: "预防措施", minWidth: 140, showOverflowTooltip: true },
-  { prop: "clinicalImpactNames", label: "临床影响", minWidth: 140, showOverflowTooltip: true },
-  { prop: "remarkNames", label: "失控备注", minWidth: 140, showOverflowTooltip: true },
-  { prop: "handler", label: "处理人", minWidth: 100, showOverflowTooltip: true },
-  { prop: "handlerTime", label: "处理时间", minWidth: 100, showOverflowTooltip: true },
-  { prop: "auditHandler", label: "审核人", minWidth: 100, showOverflowTooltip: true },
-  { prop: "auditTime", label: "审核时间", minWidth: 100, showOverflowTooltip: true },
+  { prop: "auditStatus", label: "审核状态", minWidth: 100, format: (row) => row.auditStatus === 0 ? "未审核" : "已审核" },
+  { prop: "outOfControlReason", label: "失控原因", minWidth: 140, showOverflowTooltip: true },
+  { prop: "outOfCorrectiveMeasure", label: "纠正措施", minWidth: 140, showOverflowTooltip: true },
+  { prop: "outOfPreventMeasure", label: "预防措施", minWidth: 140, showOverflowTooltip: true },
+  { prop: "outOfClinicAffect", label: "临床影响", minWidth: 140, showOverflowTooltip: true },
+  { prop: "outOfControlRemark", label: "失控备注", minWidth: 140, showOverflowTooltip: true },
+  { prop: "outOfHandlerUserId", label: "处理人", minWidth: 100, showOverflowTooltip: true },
+  { prop: "outOfHandlerTime", label: "处理时间", minWidth: 160, showOverflowTooltip: true },
+  { prop: "outOfAuditUserName", label: "审核人", minWidth: 100, showOverflowTooltip: true },
+  { prop: "outOfAuditTime", label: "审核时间", minWidth: 160, showOverflowTooltip: true }
 ];
 
 // 表单配置
@@ -226,28 +237,28 @@ const formConfig = [
     label: "处理人",
     prop: "handler",
     span: 6,
-    attrs: { placeholder: "请输入处理人",disabled: true }
+    attrs: { placeholder: "请输入处理人", disabled: true }
   },
   {
     type: "date",
     label: "处理时间",
-    prop: "handlerTime",
+    prop: "outOfHandlerTime",
     span: 6,
-    attrs: { type: "datetime", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择处理时间",disabled: true }
+    attrs: { type: "datetime", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择处理时间", disabled: true }
   },
   {
     type: "input",
     label: "审核人",
-    prop: "auditor",
+    prop: "outOfAuditUserName",
     span: 6,
-    attrs: { placeholder: "请输入审核人",disabled: true }
+    attrs: { placeholder: "请输入审核人", disabled: true }
   },
   {
     type: "date",
     label: "审核时间",
-    prop: "auditTime",
+    prop: "outOfAuditTime",
     span: 6,
-    attrs: { type: "datetime", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择审核时间",disabled: true }
+    attrs: { type: "datetime", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择审核时间", disabled: true }
   },
   {
     type: "slot",
@@ -281,16 +292,15 @@ const formConfig = [
   },
   {
     type: "slot",
+    label: "审核意见",
+    prop: "auditOpinion",
+    span: 6
+  },
+  {
+    type: "slot",
     label: "",
     prop: "clinical",
     span: 12
-  },
-  {
-    type: "input",
-    label: "审核意见",
-    prop: "auditOpinion",
-    span: 24,
-    attrs: { type: "textarea", rows: 3, placeholder: "请输入临床上报内容" }
   }
 ];
 
@@ -343,6 +353,7 @@ const handleSearch = () => {
 const handleReset = () => {
   queryForm.interval = "date";
   queryForm.dateRange = [dayjs().subtract(14, "day").format("YYYY/MM/DD"), dayjs().format("YYYY/MM/DD")];
+  queryForm.auditStatus = null;
   tableRef.value?.getList();
 };
 
@@ -354,93 +365,32 @@ const handlePrint = () => {
 };
 
 /**
- * 获取表格数据（Mock）
+ * 获取表格数据
  */
 const getTableListApi = async (params) => {
-  // ========== 📌 MOCK 数据开始 - 联调时删除此区域 ==========
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          id: 1,
-          sequence: 1,
-          instrumentName: "仪器1",
-          qcMaterialCode: "20250811",
-          itemName: "ALT",
-          reportDate: "2022/10/24",
-          receiveTime: "08:30:15",
-          reportValue: "36.5",
-          qcValue: "35.0",
-          outOfControlStatus: "失控",
-          reasonNames: "试剂问题",
-          clinicalImpactNames: "无影响",
-          correctionNames: "更换试剂",
-          preventionNames: "加强检查",
-          remarkNames: "已处理",
-          clinical: "HIV",
-          monitor: "Anrity"
-        },
-        {
-          id: 2,
-          sequence: 2,
-          instrumentName: "仪器2",
-          qcMaterialCode: "20250812",
-          itemName: "AST",
-          reportDate: "2022/10/25",
-          receiveTime: "09:15:20",
-          reportValue: "42.3",
-          qcValue: "40.0",
-          outOfControlStatus: "警告",
-          reasonNames: "仪器故障",
-          clinicalImpactNames: "轻微影响",
-          correctionNames: "维修仪器",
-          preventionNames: "定期维护",
-          remarkNames: "待处理",
-          clinical: "HBV",
-          monitor: "Mediry"
-        },
-        {
-          id: 3,
-          sequence: 3,
-          instrumentName: "仪器1",
-          qcMaterialCode: "20250813",
-          itemName: "TP",
-          reportDate: "2022/10/26",
-          receiveTime: "10:20:30",
-          reportValue: "68.5",
-          qcValue: "70.0",
-          outOfControlStatus: "在控",
-          reasonNames: "",
-          clinicalImpactNames: "",
-          correctionNames: "",
-          preventionNames: "",
-          remarkNames: "",
-          clinical: "",
-          monitor: ""
-        }
-      ];
+  // 构建查询参数
+  const queryParams = {
+    pageNum: params?.currentPage || 1,
+    pageSize: params?.pageSize || 20,
+    startDate: queryForm.dateRange?.[0] || "",
+    endDate: queryForm.dateRange?.[1] || "",
+    auditStatus: queryForm.auditStatus,
+    processStatus: null, // 处理状态（0-未处理，1-已处理）
+    outOfControlFlag: null, // 失控标识（0-在控，1-失控，2-警告）
+    specialtyId: null,
+    instrumentId: null,
+    qcMaterialId: null,
+    itemId: null
+  };
 
-      const page = params?.pageNum || params?.pageIndex || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 10;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
+  // 如果选中了树节点（质控物），添加到查询条件
+  if (queryForm.selectedInstruments && queryForm.selectedInstruments.length > 0) {
+    // 取第一个选中的质控物ID（如果需要支持多选，需要后端支持）
+    queryParams.qcMaterialId = queryForm.selectedInstruments[0].id;
+  }
 
-      resolve({
-        code: 200,
-        data: {
-          records: mockData.slice(start, end),
-          total: mockData.length,
-          size: pageSize,
-          current: page,
-          pages: Math.ceil(mockData.length / pageSize)
-        }
-      });
-    }, 300);
-  });
-  // ========== 📌 MOCK 数据结束 ==========
-
-  // 🔥 真实接口调用（联调时取消注释）
-  // return await api.getOutOfControlList({ ...params, ...queryForm });
+  const res = await skcl_getTableList(queryParams);
+  return res;
 };
 
 /**
@@ -451,27 +401,27 @@ const handleRowClick = (row) => {
   currentRow.value = row;
 
   // 填充表单数据
-  formData.qcMaterial = row.qcMaterialCode || "";
-  formData.qcMaterialCode = row.qcMaterialCode || "";
+  formData.qcMaterial = row.qcBatchNumber || "";
+  formData.qcMaterialCode = row.qcBatchNumber || "";
   formData.instrumentName = row.instrumentName || "";
   formData.itemName = row.itemName || "";
-  formData.acceptDate = row.reportDate ? `${row.reportDate} ${row.receiveTime}` : "";
+  formData.acceptDate = row.receiveDate ? `${row.receiveDate} ${row.receiveTime || ""}` : "";
   formData.outOfControlStatus = row.outOfControlStatus || "";
-  formData.outOfControlRule = row.outOfControlRule || "1-2S/1-3S";
-  formData.handler = row.handler || "";
-  formData.handlerTime = row.handlerTime || "";
-  formData.auditor = row.auditor || "";
-  formData.auditTime = row.auditTime || "";
+  formData.outOfControlRule = row.outOfControlRule || "";
+  formData.handler = row.outOfHandlerUserId || "";
+  formData.handlerTime = row.outOfHandlerTime || "";
+  formData.auditor = row.outOfAuditUserId || "";
+  formData.auditTime = row.outOfAuditTime || "";
 
-  // Mock 已选失控原因等
-  formData.reasonIds = row.reasonNames ? [{ id: 1, name: row.reasonNames }] : [];
-  formData.correctionIds = row.correctionNames ? [{ id: 1, name: row.correctionNames }] : [];
-  formData.preventionIds = row.preventionNames ? [{ id: 1, name: row.preventionNames }] : [];
-  formData.clinicalImpactIds = row.clinicalImpactNames ? [{ id: 1, name: row.clinicalImpactNames }] : [];
-  formData.remarkIds = row.remarkNames ? [{ id: 1, name: row.remarkNames }] : [];
-  formData.auditOpinion = row.auditOpinion || "";
-  formData.clinical = row.clinical || "1";
-  formData.clinicalValue = row.clinicalValue || "";
+  // 后端返回的是字符串，需要解析为数组
+  formData.reasonIds = row.outOfControlReason ? [{ id: 1, name: row.outOfControlReason }] : [];
+  formData.correctionIds = row.outOfCorrectiveMeasure ? [{ id: 1, name: row.outOfCorrectiveMeasure }] : [];
+  formData.preventionIds = row.outOfPreventMeasure ? [{ id: 1, name: row.outOfPreventMeasure }] : [];
+  formData.clinicalImpactIds = row.outOfClinicAffect ? [{ id: 1, name: row.outOfClinicAffect }] : [];
+  formData.remarkIds = row.outOfControlRemark ? [{ id: 1, name: row.outOfControlRemark }] : [];
+  formData.auditOpinion = row.outOfAuditOpinion || "";
+  formData.clinical = "1";
+  formData.clinicalValue = "";
 };
 
 const handleMonthChange = (value) => {
@@ -494,7 +444,8 @@ const openReasonDialog = (type) => {
     jzcs: { title: "质控-纠正措施", data: formData.correctionIds },
     yfcs: { title: "质控-预防措施", data: formData.preventionIds },
     lcyx: { title: "质控-临床影响", data: formData.clinicalImpactIds },
-    skbz: { title: "质控-失控备注", data: formData.remarkIds }
+    skbz: { title: "质控-失控备注", data: formData.remarkIds },
+    shyj: { title: "质控-审核意见", data: formData.auditOpinion }
   };
 
   const config = typeConfig[type];
@@ -516,7 +467,8 @@ const handleReasonConfirm = (selectedList) => {
     jzcs: "correctionIds",
     yfcs: "preventionIds",
     lcyx: "clinicalImpactIds",
-    skbz: "remarkIds"
+    skbz: "remarkIds",
+    shyj: "auditOpinion"
   };
 
   const prop = typeMap[currentDialogType.value];
@@ -525,6 +477,79 @@ const handleReasonConfirm = (selectedList) => {
   }
 };
 
+const handelConfig = async (action) => {
+  // 检查是否选中行
+  if (!currentRow.value) {
+    ElMessage.warning("请先选择一条数据");
+    return;
+  }
+
+  const actionConfig = {
+    skcl: {
+      handler: async () => {
+        // 构建失控处理请求参数
+        const params = {
+          id: currentRow.value.id,
+          outOfControlReason: formData.reasonIds?.map((item) => item.name).join("、") || "",
+          outOfCorrectiveMeasure: formData.correctionIds?.map((item) => item.name).join("、") || "",
+          outOfPreventMeasure: formData.preventionIds?.map((item) => item.name).join("、") || "",
+          outOfClinicAffect: formData.clinicalImpactIds?.map((item) => item.name).join("、") || "",
+          outOfControlRemark: formData.remarkIds?.map((item) => item.name).join("、") || ""
+        };
+        await skcl_skcl(params);
+        ElMessage.success("失控处理成功");
+      }
+    },
+    sksh: {
+      handler: async () => {
+        // 构建失控审核请求参数
+        const params = {
+          id: currentRow.value.id,
+          auditComment: formData.auditOpinion || ""
+        };
+        await skcl_skclSh(params);
+        ElMessage.success("失控审核成功");
+      }
+    },
+    qxztsz: {
+      handler: async () => {
+        await ElMessageBox.confirm("确认取消失控处理？", "提示", {
+          type: "warning",
+          confirmButtonText: "确定",
+          cancelButtonText: "取消"
+        });
+        await skcl_skclCancel({ id: currentRow.value.id });
+        ElMessage.success("取消失控处理成功");
+      }
+    },
+    qxsksh: {
+      handler: async () => {
+        await ElMessageBox.confirm("确认取消失控审核？", "提示", {
+          type: "warning",
+          confirmButtonText: "确定",
+          cancelButtonText: "取消"
+        });
+        await skcl_skclCancelSh({ id: currentRow.value.id });
+        ElMessage.success("取消失控审核成功");
+      }
+    }
+  };
+
+  const config = actionConfig[action];
+  if (!config) {
+    ElMessage.error("未知操作");
+    return;
+  }
+
+  try {
+    await config.handler();
+    handleSearch();
+  } catch (error) {
+    if (error !== "cancel") {
+      console.error(`${action}操作失败:`, error);
+    }
+  }
+};
 /**
  * 失控登记
  */

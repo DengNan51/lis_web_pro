@@ -57,7 +57,13 @@ import { ref, reactive, computed, watch, nextTick } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-
+import { 
+  skcl_getDictList,//失控处理字典---查询失控处理字典
+  skcl_getDictListByType,//失控处理字典---根据类型查询失控处理字典列表
+  skcl_getDictById,//失控处理字典---根据ID查询失控处理字典
+  skcl_saveOrUpdateDict,//失控处理字典---保存或更新失控处理字典
+  skcl_deleteDict//失控处理字典---删除失控处理字典
+ } from "@/api/server/zk/Skcl";
 const emits = defineEmits(["confirm"]);
 
 const dialogVisible = ref(false);
@@ -86,11 +92,47 @@ const typeLabels = {
   jzcs: "纠正措施",
   yfcs: "预防措施",
   lcyx: "临床影响",
-  skbz: "失控备注"
+  skbz: "失控备注",
+  shyj: "审核意见"
+};
+
+// 类型到后端type的映射（1-失控原因，2-纠正措施，3-预防措施，4-临床影响，5-失控备注，6-审核意见）
+const typeToBackendType = {
+  skyy: 1,
+  jzcs: 2,
+  yfcs: 3,
+  lcyx: 4,
+  skbz: 5,
+  shyj: 6
 };
 
 const dialogTitle = computed(() => currentTitle.value);
 const typeLabel = computed(() => currentTypeLabel.value);
+
+/**
+ * 加载字典数据
+ */
+const loadDictData = async (type) => {
+  try {
+    const backendType = typeToBackendType[type];
+    if (!backendType) return;
+    
+    const res = await skcl_getDictListByType({ type: backendType });
+    if (res && res.data) {
+      // 处理数据格式
+      const processedData = res.data.map(item => ({
+        id: item.id,
+        name: item.name,
+        pinyin: item.name, // 如果后端没有拼音字段，暂时用name代替
+        displayOrder: item.displayOrder
+      }));
+      selectTableData.value = processedData;
+      settingTableData.value = [...processedData];
+    }
+  } catch (error) {
+    console.error("加载字典数据失败:", error);
+  }
+};
 
 // 选择标签页 - 表格列配置
 const selectColumns = computed(() => [
@@ -110,21 +152,11 @@ const settingColumns = computed(() => [
   { prop: "displayOrder", label: "显示顺序", minWidth: 100 }
 ]);
 
-// Mock 数据 - 选择表格数据
-const selectTableData = ref([
-  { id: 1, name: "试剂问题", pinyin: "SJWT", displayOrder: 1 },
-  { id: 2, name: "仪器故障", pinyin: "YQGZ", displayOrder: 2 },
-  { id: 3, name: "操作失误", pinyin: "CZSW", displayOrder: 3 },
-  { id: 4, name: "样本问题", pinyin: "YBWT", displayOrder: 4 },
-  { id: 5, name: "环境因素", pinyin: "HJYS", displayOrder: 5 }
-]);
+// 选择表格数据
+const selectTableData = ref([]);
 
-// Mock 数据 - 设置表格数据
-const settingTableData = ref([
-  { id: 1, name: "试剂问题", pinyin: "SJWT", displayOrder: 1 },
-  { id: 2, name: "仪器故障", pinyin: "YQGZ", displayOrder: 2 },
-  { id: 3, name: "操作失误", pinyin: "CZSW", displayOrder: 3 }
-]);
+// 设置表格数据
+const settingTableData = ref([]);
 
 // 表单配置
 const formConfig = computed(() => [
@@ -166,17 +198,20 @@ const formRules = computed(() => ({
 
 /**
  * 打开弹框
- * @param {String} type - 类型（skyy/jzcs/yfcs/lcyx/skbz）
+ * @param {String} type - 类型（skyy/jzcs/yfcs/lcyx/skbz/shyj）
  * @param {String} title - 弹框标题
  * @param {Array} initialSelected - 初始已选数据（编辑时传入）
  */
-const open = (type, title, initialSelected = []) => {
+const open = async (type, title, initialSelected = []) => {
   currentType.value = type;
   currentTitle.value = title;
   currentTypeLabel.value = typeLabels[type] || "";
 
   dialogVisible.value = true;
   activeTab.value = "select";
+
+  // 加载字典数据
+  await loadDictData(type);
 
   // 设置初始已选列表
   selectedList.value = [...initialSelected];
@@ -247,40 +282,31 @@ const handleSave = async () => {
   try {
     await formRef.value?.validate();
 
+    const backendType = typeToBackendType[currentType.value];
+    const saveParams = {
+      id: currentEditRow.value?.id || undefined,
+      type: backendType,
+      name: formData.name,
+      content: formData.name, // 字典内容暂时用name
+      status: 1, // 启用
+      displayOrder: formData.displayOrder
+    };
+
+    await skcl_saveOrUpdateDict(saveParams);
+
     if (currentEditRow.value) {
-      // 编辑模式
-      const index = settingTableData.value.findIndex((item) => item.id === currentEditRow.value.id);
-      if (index !== -1) {
-        settingTableData.value[index] = {
-          ...currentEditRow.value,
-          name: formData.name,
-          pinyin: formData.pinyin,
-          displayOrder: formData.displayOrder
-        };
-      }
       ElMessage.success("修改成功");
     } else {
-      // 新增模式
-      const newId = Math.max(...settingTableData.value.map((item) => item.id), 0) + 1;
-      settingTableData.value.push({
-        id: newId,
-        name: formData.name,
-        pinyin: formData.pinyin,
-        displayOrder: formData.displayOrder
-      });
       ElMessage.success("新增成功");
     }
 
-    // TODO: 调用保存接口
-    // await api.save({ type: currentType.value, data: formData });
-
-    // 刷新选择列表数据
-    selectTableData.value = [...settingTableData.value];
+    // 重新加载字典数据
+    await loadDictData(currentType.value);
 
     // 清空表单
     handleAdd();
   } catch (error) {
-    console.error("表单验证失败:", error);
+    console.error("保存失败:", error);
   }
 };
 
@@ -300,23 +326,18 @@ const handleDelete = async () => {
       cancelButtonText: "取消"
     });
 
-    // TODO: 调用删除接口
-    // await api.delete({ id: currentEditRow.value.id });
-
-    const index = settingTableData.value.findIndex((item) => item.id === currentEditRow.value.id);
-    if (index !== -1) {
-      settingTableData.value.splice(index, 1);
-    }
-
+    await skcl_deleteDict({ id: currentEditRow.value.id });
     ElMessage.success("删除成功");
 
-    // 刷新选择列表数据
-    selectTableData.value = [...settingTableData.value];
+    // 重新加载字典数据
+    await loadDictData(currentType.value);
 
     // 清空表单
     handleAdd();
   } catch (e) {
-    // 用户取消
+    if (e !== 'cancel') {
+      console.error("删除失败:", e);
+    }
   }
 };
 

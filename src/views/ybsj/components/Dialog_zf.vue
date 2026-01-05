@@ -37,10 +37,9 @@ import { ElMessage } from "element-plus";
 import { WarningFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
+import dayjs from "dayjs";
 import { ybcj_batchInvalidate_zf } from "@/api/server/ybsj/ybsj.js";
-import {
-  getUserPage
-} from "@/api/server/xtsz/jcsjsz/yhgl.js";
+import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { useDicts } from "@/hooks/useDicts";
 
 const { dicts } = useDicts([
@@ -66,7 +65,7 @@ const columns = [
 const form = reactive({
   invalidReason: "", // 作废原因
   effluentDispose: "", // 废液处理方式
-  effluentDisposeTime: "", // 处理时间
+  effluentDisposeTime: dayjs().format("YYYY-MM-DD HH:mm:ss"), // 处理时间
   effluentDisposeUserName: "" // 处理人
 });
 
@@ -104,7 +103,7 @@ const formConfig = computed(() => [
   {
     type: "date",
     label: "处理时间",
-    prop: "effluentDisposeTime",
+    prop: "effluentDisposeTime", //默认当前时间
     span: 12,
     attrs: {
       type: "datetime",
@@ -129,11 +128,6 @@ const formConfig = computed(() => [
   }
 ]);
 
-// 获取当前时间
-const getCurrentTime = () => {
-  return dayjs().format("YYYY-MM-DD HH:mm:ss");
-};
-
 // 打开弹窗
 const openDialog = (rows) => {
   if (!rows || rows.length === 0) {
@@ -147,7 +141,7 @@ const openDialog = (rows) => {
   // 重置表单，作废时间默认当前时间
   form.invalidReason = "";
   form.effluentDispose = "";
-  form.effluentDisposeTime = getCurrentTime();
+  form.effluentDisposeTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
   form.effluentDisposeUserName = "";
 
   tableRef.value?.getList?.();
