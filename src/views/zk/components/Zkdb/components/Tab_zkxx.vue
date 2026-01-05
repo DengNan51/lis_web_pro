@@ -28,8 +28,12 @@
         <div class="flex items-center mb-[12px]">
           <el-button type="primary" @click="handleOutOfControl">失控处理</el-button>
           <el-button type="primary" :disabled="isEditMode" @click="handleRejudge">全部重新判定</el-button>
-          <el-button v-if="!isEditMode" type="primary" @click="handleEdit">修改</el-button>
-          <el-button v-else type="primary" @click="handleSave">保存</el-button>
+          <!-- 详细信息标签页不显示编辑/删除按钮，其他标签页显示 -->
+          <template v-if="activeTabName !== '详细信息'">
+            <el-button v-if="!isEditMode" type="primary" @click="handleEdit">修改</el-button>
+            <el-button v-else type="primary" @click="handleSave">保存</el-button>
+            <el-button type="danger" @click="handleDelete">删除</el-button>
+          </template>
           <el-button type="primary" @click="handleSetChartConfig">图表配置</el-button>
           <div class="flex-1"></div>
           <!-- 多选 -->
@@ -106,7 +110,15 @@ import { ref, computed, watch, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
-
+import {
+  zkdb_zkxx_getTableList, //质控信息---查询质控信息
+  zkdb_zkxx_headerList, //质控信息---质控信息-对比-头信息
+  zkdb_zkxx_db_tableList, //质控信息---质控信息-对比-数据(对比信息)
+  zkdb_zkxx_getDetailByHeaderId, //质控信息---根据headerid查详情
+  zkdb_zkxx_deleteHeaderIdDetail, //质控信息---删除（详情）
+  zkdb_zkxx_updateHeaderIdDetail, //质控信息---修改（详情）
+  zkdb_zkxx_echartData //质控信息---质控对比图
+} from "@/api/server/zk/zkdb.js";
 const props = defineProps({
   selectedRows: { type: Array, required: true },
   selectedRowIds: { type: Array, required: true }
@@ -165,14 +177,16 @@ const chartData = ref({
 // 左侧表格列配置
 const columns = [
   { prop: "sequence", label: "行号", width: 55 },
-  { prop: "instrumentModel", label: "仪器-模块", minWidth: 120 },
-  { prop: "instrumentSerial", label: "仪器序列号", minWidth: 120 },
+  { prop: "instrumentModule", label: "仪器-模块", minWidth: 120 },
+  { prop: "qcMaterialName", label: "仪器质控物", minWidth: 120 },
   { prop: "concentration", label: "浓度", minWidth: 100 },
-  { prop: "manufacturer", label: "厂商", minWidth: 120 },
-  { prop: "batchNo", label: "批号", minWidth: 100 },
+  { prop: "manufacturer", label: "厂家", minWidth: 120 },
+  { prop: "batchNumber", label: "批号", minWidth: 100 },
+  { prop: "batchValidity", label: "批号有效期", minWidth: 120 },
+  { prop: "batchStartDate", label: "批号开始使用日期", minWidth: 140 },
+  { prop: "batchEndDate", label: "批号截至期", minWidth: 120 },
   { prop: "itemName", label: "项目名称", minWidth: 120 },
-  { prop: "itemCode", label: "项目标码", minWidth: 120 },
-  { prop: "qcBatchNo", label: "质控批号", minWidth: 120 }
+  { prop: "itemShortName", label: "项目简称", minWidth: 100 }
 ];
 
 // 对比信息表格列配置（动态生成）
@@ -246,59 +260,23 @@ const handleTabChange = (tabName) => {
   getRightTableList();
 };
 /**
- * 获取左侧表格数据（Mock）
+ * 获取左侧表格数据（质控信息详情）
  */
 const getTableListApi = async (params) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          id: 1,
-          sequence: 1,
-          instrumentModel: "AU5800-1",
-          instrumentSerial: "AU5800001",
-          concentration: "L1",
-          manufacturer: "BIO-RAD",
-          batchNo: "20231001",
-          itemName: "ALT",
-          itemCode: "ALT",
-          qcBatchNo: "QC20231001"
-        },
-        {
-          id: 2,
-          sequence: 2,
-          instrumentModel: "AU5800-2",
-          instrumentSerial: "AU5800002",
-          concentration: "L2",
-          manufacturer: "BIO-RAD",
-          batchNo: "20231002",
-          itemName: "ALT",
-          itemCode: "ALT",
-          qcBatchNo: "QC20231002"
-        },
-        {
-          id: 3,
-          sequence: 3,
-          instrumentModel: "AU5800-1",
-          instrumentSerial: "AU5800001",
-          concentration: "L1",
-          manufacturer: "BIO-RAD",
-          batchNo: "20231003",
-          itemName: "AST",
-          itemCode: "AST",
-          qcBatchNo: "QC20231003"
-        }
-      ];
+  if (!props.selectedRowIds || props.selectedRowIds.length === 0) {
+    return { code: 200, data: { records: [], total: 0 } };
+  }
 
-      resolve({
-        code: 200,
-        data: {
-          records: mockData,
-          total: mockData.length
-        }
-      });
-    }, 200);
-  });
+  const queryParams = {
+    materialItemIds: props.selectedRowIds
+  };
+
+  const res = await zkdb_zkxx_getTableList(queryParams);
+  // 添加序号
+  if (res && res.data) {
+    res.data.sequence = 1;
+  }
+  return res;
 };
 
 /**
@@ -309,17 +287,25 @@ const getTableListApi = async (params) => {
 const getCompareListApi = async (params) => {
   const { tabName, qcMaterialId, selectedIds } = params;
 
-  // 详细信息标签页：调用对比信息接口
-  if (tabName === "详细信息") {
-    // TODO: 调用对比信息接口
-    // return await api.getCompareInfo({ ids: selectedIds });
-    return getCompareInfoMock(params);
+  if (!selectedIds || selectedIds.length === 0) {
+    return { code: 200, data: { records: [], total: 0 } };
   }
 
-  // 其他标签页：调用质控详情接口
-  // TODO: 调用质控详情接口
-  // return await api.getQcDetail({ id: qcMaterialId });
-  return getQcDetailMock(params);
+  // 详细信息标签页：调用对比数据接口
+  if (tabName === "详细信息") {
+    const queryParams = {
+      materialItemIds: selectedIds
+    };
+    const res = await zkdb_zkxx_db_tableList(queryParams);
+    return res;
+  }
+
+  // 其他标签页：调用质控详情接口（根据headerid查询）
+  const queryParams = {
+    materialItemIds: [qcMaterialId]
+  };
+  const res = await zkdb_zkxx_getDetailByHeaderId(queryParams);
+  return res;
 };
 
 /**
@@ -491,82 +477,66 @@ const getRightTableList = async () => {
  * 获取标签页列表和表头列表
  */
 const getTabListAndHeaderList = async (selectedIds) => {
-  // TODO: 调用接口获取标签页列表和表头列表
-  // 示例：
-  // const res = await api.getTabListAndHeaderList({ ids: selectedIds });
-  // if (res.code === 200) {
-  //   tabList.value = res.data.tabList;
-  //   headerList.value = res.data.headerList;
-  // }
+  if (!selectedIds || selectedIds.length === 0) {
+    tabList.value = [];
+    headerList.value = [];
+    return;
+  }
 
-  // Mock数据
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      // 模拟标签页列表
-      tabList.value = selectedQcMaterials.value.map((item, index) => ({
-        id: item.id,
-        concentration: item.concentration,
-        batchNo: item.batchNo,
-        instrumentModel: item.instrumentModel
-      }));
+  const queryParams = {
+    materialItemIds: selectedIds
+  };
 
-      // 模拟表头列表
-      headerList.value = selectedQcMaterials.value.map((item, index) => ({
-        YIQI: item.instrumentModel,
-        YIQI_PROPS: `batch${item.id}`,
-        ID: item.id,
-        PH: item.batchNo,
-        CONCENTRATION_LEVEL: item.concentration,
-        PROJECT_NAME: item.itemName || "HIV", // 项目名称
-        CHILDREN: [
-          { prop: `reportValue_${item.id}`, label: "报告值", width: 100 },
-          { prop: `targetValue_${item.id}`, label: "靶值", width: 100 },
-          { prop: `acceptTime_${item.id}`, label: "接收时间", width: 120 }
-        ]
-      }));
-
-      resolve();
-    }, 200);
-  });
+  const res = await zkdb_zkxx_headerList(queryParams);
+  if (res && res.data) {
+    // 后端返回的数据就是标签页列表，同时包含表头信息
+    tabList.value = res.data || [];
+    
+    // 处理表头列表，构建动态列配置
+    headerList.value = res.data.map((item) => ({
+      YIQI: item.instrumentName,
+      YIQI_PROPS: `batch${item.id}`,
+      ID: item.id,
+      PH: item.batchNumber,
+      CONCENTRATION_LEVEL: item.concentration,
+      PROJECT_NAME: item.itemName,
+      CHILDREN: (item.fields || []).map((field) => ({
+        prop: `${field.field}_${item.id}`,
+        label: field.fieldName,
+        minWidth: 100
+      }))
+    }));
+  }
 };
 
 /**
  * 更新图表数据
  */
 const updateChartData = async (selectedIds) => {
-  // TODO: 调用接口获取图表数据
-  // 示例：
-  // const res = await api.getChartData({ ids: selectedIds });
-  // if (res.code === 200) {
-  //   chartData.value = {
-  //     xAxisData: res.data.xAxisData,
-  //     yAxisData: res.data.yAxisData, // 后端返回的Y轴数据
-  //     markLines: res.data.markLines, // 后端返回的参考线数据
-  //     series: res.data.series.map((item, index) => ({
-  //       ...item,
-  //       symbol: index === 0 ? 'circle' : index === 1 ? 'triangle' : 'diamond' // 不同质控物不同符号
-  //     }))
-  //   };
-  // }
+  if (!selectedIds || selectedIds.length === 0) {
+    chartData.value.series = [];
+    return;
+  }
 
-  // ========== 📌 MOCK 数据开始 ==========
-  // 根据勾选的质控物动态生成折线数据
-  const symbols = ["circle", "triangle", "diamond", "rect", "pin", "arrow"]; // 不同标记符号
-  const colors = ["#333333", "#0066ff", "#00cc66", "#ff6600", "#9933ff", "#ff3366"]; // 不同颜色
+  const queryParams = {
+    materialItemIds: selectedIds
+  };
 
-  const series = selectedQcMaterials.value.map((qc, index) => ({
-    name: `${qc.instrumentModel}-${qc.concentration}`, // 质控物名称
-    data: generateMockData(), // 生成模拟数据
-    symbol: symbols[index % symbols.length], // 循环使用不同符号
-    symbolSize: 8,
-    lineStyle: { width: 2, color: colors[index % colors.length] },
-    itemStyle: { color: colors[index % colors.length] }
-  }));
-
-  chartData.value.series = series;
-  // ========== 📌 MOCK 数据结束 ==========
-
-  console.log("更新图表数据", selectedIds, chartData.value);
+  const res = await zkdb_zkxx_echartData(queryParams);
+  if (res && res.data) {
+    // 后端返回的图表数据，根据实际格式处理
+    // 这里假设后端返回的格式与当前chartData结构兼容
+    if (res.data.series) {
+      chartData.value.series = res.data.series;
+    }
+    // 如果后端还返回了其他配置，也一并更新
+    if (res.data.yAxisData) {
+      chartData.value.yAxisData = res.data.yAxisData;
+    }
+    if (res.data.markLines) {
+      chartData.value.markLines = res.data.markLines;
+    }
+  }
 };
 
 /**
@@ -620,13 +590,34 @@ const handleEdit = () => {
 };
 
 /**
- * 保存修改
+ * 保存修改（仅非详细信息标签页）
  */
-const handleSave = () => {
-  // TODO: 调用保存接口
-  console.log("保存", compareTableRef.value?.tableData);
-  // 保存后退出编辑模式
-  isEditMode.value = false;
+const handleSave = async () => {
+  if (activeTabName.value === "详细信息") {
+    return;
+  }
+
+  const tableData = compareTableRef.value?.tableData || [];
+  if (tableData.length === 0) {
+    return;
+  }
+
+  // 构建更新数据
+  const updateList = tableData.map((row) => ({
+    id: row.id,
+    measuredValue: parseFloat(row.reportValue) || 0
+  }));
+
+  try {
+    await zkdb_zkxx_updateHeaderIdDetail(updateList);
+    import("element-plus").then(({ ElMessage }) => {
+      ElMessage.success("保存成功");
+    });
+    isEditMode.value = false;
+    getRightTableList();
+  } catch (error) {
+    console.error("保存失败:", error);
+  }
 };
 const handleRejudge = () => {
   // TODO: 调用重新判定接口
@@ -674,11 +665,44 @@ const handleOutOfControl = () => {
 };
 
 /**
- * 删除
+ * 删除（仅非详细信息标签页）
  */
-const handleDelete = () => {
-  // TODO: 调用删除接口
-  console.log("删除");
+const handleDelete = async () => {
+  if (activeTabName.value === "详细信息") {
+    return;
+  }
+
+  const tableData = compareTableRef.value?.tableData || [];
+  const selectedRows = compareTableRef.value?.elTableRef?.getSelectionRows() || [];
+  
+  if (selectedRows.length === 0) {
+    import("element-plus").then(({ ElMessage }) => {
+      ElMessage.warning("请先选择要删除的数据");
+    });
+    return;
+  }
+
+  try {
+    await import("element-plus").then(async ({ ElMessageBox, ElMessage }) => {
+      await ElMessageBox.confirm("确认删除选中的数据？", "提示", {
+        type: "warning",
+        confirmButtonText: "确定",
+        cancelButtonText: "取消"
+      });
+
+      // 批量删除
+      for (const row of selectedRows) {
+        await zkdb_zkxx_deleteHeaderIdDetail({ id: row.id });
+      }
+
+      ElMessage.success("删除成功");
+      getRightTableList();
+    });
+  } catch (error) {
+    if (error !== "cancel") {
+      console.error("删除失败:", error);
+    }
+  }
 };
 
 const refreshTable = () => {

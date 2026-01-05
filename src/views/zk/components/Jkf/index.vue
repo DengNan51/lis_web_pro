@@ -36,7 +36,7 @@
               placeholder="请选择质控物"
               clearable
               class="!w-[240px]"
-              :httpFn="getQcMaterialList"
+              :httpFn="zkw_getTableList"
               :sendData="{ instrumentId: query.instrumentId }"
               label="tname"
               value="id"
@@ -110,7 +110,16 @@
 import { reactive, ref, defineAsyncComponent, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
-import { yqsz_getTableList, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import {
+  yqsz_getTableList, //仪器-项目
+  xmsz_getTableList //项目-项目
+} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import {
+  zkw_getTableList //质控物
+} from "@/api/server/zk/Zkjcsjwh.js";
+import {
+  jkf_yqxm_getTableList //仪器-项目
+} from "@/api/server/zk/Jkf.js";
 const query = reactive({
   instrumentId: "",
   qcMaterialId: "",
@@ -129,11 +138,11 @@ const handleQuery = () => {
   // compMap[activeName.value].value?.handleQuery();
 };
 const leftColumns = [
-  { prop: "qcMaterial", label: "仪器", minWidth: 80, showOverflowTooltip: true },
+  { prop: "instrumentName", label: "仪器", minWidth: 80, showOverflowTooltip: true },
   { prop: "itemName", label: "项目名称", minWidth: 80, showOverflowTooltip: true },
-  { prop: "itemCode", label: "项目简称", minWidth: 80, showOverflowTooltip: true },
-  { prop: "qcMaterial", label: "仪器质控物", minWidth: 80, showOverflowTooltip: true },
-  { prop: "batchNo", label: "批号", minWidth: 80, showOverflowTooltip: true },
+  { prop: "itemShortName", label: "项目简称", minWidth: 80, showOverflowTooltip: true },
+  { prop: "qcMaterialName", label: "仪器质控物", minWidth: 80, showOverflowTooltip: true },
+  { prop: "batchNumber", label: "批号", minWidth: 80, showOverflowTooltip: true },
   { prop: "concentration", label: "浓度", minWidth: 80, showOverflowTooltip: true }
 ];
 
@@ -240,26 +249,19 @@ const getItemList = async (params) => {
 };
 
 /**
- * 获取左侧列表（Mock）
+ * 获取左侧列表
  */
 const getLeftList = async (params) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        { id: 1, sequence: 1, qcMaterial: "区域1", itemName: "项目1", itemCode: "XM001", qcMaterialId: 1, itemId: 1 },
-        { id: 2, sequence: 2, qcMaterial: "区域1", itemName: "项目2", itemCode: "XM002", qcMaterialId: 1, itemId: 2 },
-        { id: 3, sequence: 3, qcMaterial: "区域1", itemName: "项目3", itemCode: "XM003" }
-      ];
+  const queryParams = {
+    instrumentId: query.instrumentId || null,
+    qcMaterialId: query.qcMaterialId || null,
+    itemId: query.itemId || null,
+    startDate: dateRange.value?.[0] || "",
+    endDate: dateRange.value?.[1] || ""
+  };
 
-      resolve({
-        code: 200,
-        data: {
-          records: mockData,
-          total: mockData.length
-        }
-      });
-    }, 200);
-  });
+  const res = await jkf_yqxm_getTableList(queryParams);
+  return res;
 };
 
 const leftRef = ref();
@@ -285,7 +287,9 @@ const handleItemChange = () => {
 };
 
 const handleDateChange = () => {
-  // 日期变化时刷新数据
+  month.value = "";
+  selectedRow.value = null;
+  refreshLeft();
 };
 
 const handleRowClick = (row) => {

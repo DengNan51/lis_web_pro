@@ -36,7 +36,7 @@
               placeholder="请选择质控物"
               clearable
               class="!w-[240px]"
-              :httpFn="getQcMaterialList"
+              :httpFn="zkw_getTableList"
               :sendData="{ instrumentId: query.instrumentId }"
               label="tname"
               value="id"
@@ -109,13 +109,26 @@
 import { ref, reactive, computed, onMounted, defineAsyncComponent } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
-import { yqsz_getTableList, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import {
+  yqsz_getTableList, //仪器查询
+  xmsz_getTableList //项目查询
+} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import {
+  zkw_getTableList //质控物查询
+} from "@/api/server/zk/Zkjcsjwh.js";
+import {
+  zkdb_yqxm_getTableList //仪器-项目查询
+} from "@/api/server/zk/zkdb.js";
+import dayjs from "dayjs";
 
 const query = reactive({
   instrumentId: "",
   qcMaterialId: "",
   itemId: ""
 });
+
+const dateRange = ref([dayjs().subtract(14, "day").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")]);
+const month = ref("");
 
 const leftRef = ref();
 const selectedRows = ref([]);
@@ -125,68 +138,46 @@ const selectedRowsIds = computed(() => {
 });
 // 左侧表格列配置
 const leftColumns = [
-  { prop: "instrument", label: "仪器", minWidth: 80, showOverflowTooltip: true },
-  { prop: "item", label: "项目名称", minWidth: 80, showOverflowTooltip: true },
-  { prop: "itemCode", label: "项目简称", minWidth: 80, showOverflowTooltip: true },
-  { prop: "qcMaterial", label: "仪器质控物", minWidth: 80, showOverflowTooltip: true },
-  { prop: "batchNo", label: "批号", minWidth: 80, showOverflowTooltip: true },
-  { prop: "conc", label: "浓度", minWidth: 80, showOverflowTooltip: true }
+  { prop: "instrumentName", label: "仪器", minWidth: 80, showOverflowTooltip: true },
+  { prop: "itemName", label: "项目名称", minWidth: 80, showOverflowTooltip: true },
+  { prop: "itemShortName", label: "项目简称", minWidth: 80, showOverflowTooltip: true },
+  { prop: "qcMaterialName", label: "仪器质控物", minWidth: 80, showOverflowTooltip: true },
+  { prop: "batchNumber", label: "批号", minWidth: 80, showOverflowTooltip: true },
+  { prop: "concentration", label: "浓度", minWidth: 80, showOverflowTooltip: true }
 ];
 
 /**
- * 获取左侧统计表格数据（Mock）
+ * 获取左侧表格数据
  */
 const getLeftList = async (params) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          id: 1,
-          sequence: 1,
-          instrument: "AU5800",
-          qcMaterial: "BIO-RAD",
-          conc: "100",
-          item: "ALT",
-          batchNo: "20231001"
-        },
-        {
-          id: 2,
-          sequence: 2,
-          instrument: "AU5800",
-          qcMaterial: "BIO-RAD",
-          conc: "100",
-          item: "AST",
-          batchNo: "20231001"
-        },
-        {
-          id: 3,
-          sequence: 3,
-          instrument: "AU5800",
-          qcMaterial: "BIO-RAD",
-          conc: "100",
-          item: "TP",
-          batchNo: "20231001"
-        },
-        {
-          id: 4,
-          sequence: 4,
-          instrument: "AU5800",
-          qcMaterial: "BIO-RAD",
-          conc: "100",
-          item: "ALB",
-          batchNo: "20231001"
-        }
-      ];
+  const queryParams = {
+    instrumentId: query.instrumentId || null,
+    qcMaterialId: query.qcMaterialId || null,
+    itemId: query.itemId || null,
+    startDate: dateRange.value?.[0] || "",
+    endDate: dateRange.value?.[1] || ""
+  };
 
-      resolve({
-        code: 200,
-        data: {
-          records: mockData,
-          total: mockData.length
-        }
-      });
-    }, 200);
-  });
+  const res = await zkdb_yqxm_getTableList(queryParams);
+  return res;
+};
+
+/**
+ * 日期范围变化
+ */
+const handleDateChange = () => {
+  month.value = "";
+  refreshLeft();
+};
+
+/**
+ * 月份变化
+ */
+const handleMonthChange = (value) => {
+  if (value) {
+    dateRange.value = [dayjs(value).startOf("month").format("YYYY-MM-DD"), dayjs(value).endOf("month").format("YYYY-MM-DD")];
+    refreshLeft();
+  }
 };
 
 /**
