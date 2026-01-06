@@ -71,6 +71,7 @@ const openDialog = (ids) => {
   // 重置查询条件
   query.date = dayjs().format("YYYY-MM-DD");
   query.keyword = "";
+  tableRef.value.tableData = [];
 };
 
 const getListApi = async (params) => {
