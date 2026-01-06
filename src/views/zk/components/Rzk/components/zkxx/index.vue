@@ -1,7 +1,7 @@
 <template>
   <div class="zkxx h-full flex flex-1 flex-col overflow-hidden">
     <div class="zkxx_top flex-1 flex flex-col overflow-hidden min-h-0 px-3">
-      <ShowTable class="flex-1" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick" :is-show-selection="true"  @handleSelectionChange="handleSelectionChange"/>
+      <ShowTable class="flex-1" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick" :is-show-selection="true"  @handleSelectionChange="handleSelectionChange"/>
     </div>
     <div class="zkxx_bottom flex-1 flex flex-col overflow-hidden min-h-0">
       <div class="flex items-center">
@@ -11,9 +11,9 @@
       </div>
       <div class="flex-1 min-h-0 overflow-hidden">
         <!-- 对比信息 -->
-        <Dbxx v-if="activeTab === 'Dbxx'" ref="dbxxRef" />
+        <Dbxx v-if="activeTab === 'Dbxx'" ref="dbxxRef" :dynamic-headers="dynamicHeaders" :query-form="props.queryForm" :selected-rows="selectedLeftRows" />
         <!-- 动态批号tabs -->
-        <Ph v-else :key="activeTab" ref="phRef" :batch-info="currentBatchInfo" />
+        <Ph v-else :key="activeTab" ref="phRef" :batch-info="currentBatchInfo" :query-form="props.queryForm" />
       </div>
     </div>
   </div>
@@ -24,6 +24,19 @@ import { ref, reactive, computed, watch, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import Dbxx from "./components/dbxx.vue";
 import Ph from "./components/ph.vue";
+import {
+  getQcInfo, //日质控-质控信息（上面表格查询）
+  getCompareInfoHeaders, //对比信息-表头(对比信息的动态表头和对比信息后面动态tab的取值)
+} from "@/api/server/zk/rzk.js";
+
+
+// 接收父组件传递的查询条件
+const props = defineProps({
+  queryForm: {
+    type: Object,
+    default: () => ({})
+  }
+});
 
 // 表格引用
 const tableRef = ref();
@@ -33,137 +46,70 @@ const phRef = ref();
 // 选中行
 const selectedRow = ref(null);
 
-// 表格列配置
+// 表格列配置（使用接口返回字段）
 const columns = [
-  { prop: "instrumentQcName", label: "仪器质控物", minWidth: 140 },
-  { prop: "concentration", label: "浓度", minWidth: 100 },
+  { prop: "qcMaterialName", label: "质控物名称", minWidth: 140 },
+  { prop: "concentrationLevel", label: "浓度", minWidth: 100 },
   { prop: "manufacturer", label: "厂家", minWidth: 100 },
-  { prop: "batchNo", label: "批号", minWidth: 100 },
-  { prop: "batchExpireDate", label: "批号有效期", minWidth: 140 },
-  { prop: "batchStartDate", label: "批号开始使用日期", minWidth: 160 },
-  { prop: "batchEndDate", label: "批号截至期", minWidth: 140 }
+  { prop: "batchId", label: "批号Id", minWidth: 100 },
+  { prop: "batchName", label: "批号", minWidth: 100 },
+  { prop: "validDate", label: "有效日期", minWidth: 140 },
+  { prop: "startUseDate", label: "开始使用日期", minWidth: 160 },
+  { prop: "endUseDate", label: "截止日期", minWidth: 140 }
 ];
 
-// 获取列表数据API（模拟数据包含多个批号）
+// 生成模拟数据
+const getMockData = () => {
+  return [
+    { index: 1, qcMaterialId: 1, qcMaterialName: "质控物1", concentrationLevel: "高浓度", manufacturer: "厂家A", batchId: "batch1", batchName: "批号1-H", validDate: "2025-12-31", startUseDate: "2025-01-01", endUseDate: "2025-12-31" },
+    { index: 2, qcMaterialId: 2, qcMaterialName: "质控物2", concentrationLevel: "中浓度", manufacturer: "厂家B", batchId: "batch2", batchName: "批号2-M", validDate: "2025-06-30", startUseDate: "2025-01-15", endUseDate: "2025-06-30" },
+    { index: 3, qcMaterialId: 3, qcMaterialName: "质控物3", concentrationLevel: "低浓度", manufacturer: "厂家C", batchId: "batch3", batchName: "批号3-L", validDate: "2025-09-30", startUseDate: "2025-03-01", endUseDate: "2025-09-30" }
+  ];
+};
+
+// 获取列表数据API
 const getListApi = async (params) => {
-  // TODO: 替换为实际的API调用
-  // 临时返回模拟数据，每行有不同的批号列表
-  return {
-    code: 200,
-    data: {
-      records: [
-        { 
-          id: 1, 
-          instrumentQcName: "质控物1", 
-          concentration: "高浓度", 
-          manufacturer: "厂家A", 
-          batchNo: "1-H", 
-          batchExpireDate: "2025-12-31", 
-          batchStartDate: "2025-01-01", 
-          batchEndDate: "2025-12-31",
-          // 该行对应的批号列表（动态生成tabs）
-          batchList: [
-            { batchId: "batch_1h_1", batchName: "批号1-H-A", batchType: "high" },
-            { batchId: "batch_1h_2", batchName: "批号1-H-B", batchType: "low" }
-          ]
-        },
-        { 
-          id: 2, 
-          instrumentQcName: "质控物2", 
-          concentration: "中浓度", 
-          manufacturer: "厂家B", 
-          batchNo: "2-M", 
-          batchExpireDate: "2025-06-30", 
-          batchStartDate: "2025-01-15", 
-          batchEndDate: "2025-06-30",
-          batchList: [
-            { batchId: "batch_2m_1", batchName: "批号2-M-A", batchType: "medium" },
-            { batchId: "batch_2m_2", batchName: "批号2-M-B", batchType: "medium" },
-            { batchId: "batch_2m_3", batchName: "批号2-M-C", batchType: "medium" }
-          ]
-        },
-        { 
-          id: 3, 
-          instrumentQcName: "质控物3", 
-          concentration: "低浓度", 
-          manufacturer: "厂家C", 
-          batchNo: "3-L", 
-          batchExpireDate: "2025-09-30", 
-          batchStartDate: "2025-03-01", 
-          batchEndDate: "2025-09-30",
-          batchList: [
-            { batchId: "batch_3l_1", batchName: "批号3-L-A", batchType: "low" }
-          ]
-        },
-          { 
-          id: 3, 
-          instrumentQcName: "质控物3", 
-          concentration: "低浓度", 
-          manufacturer: "厂家C", 
-          batchNo: "3-L", 
-          batchExpireDate: "2025-09-30", 
-          batchStartDate: "2025-03-01", 
-          batchEndDate: "2025-09-30",
-          batchList: [
-            { batchId: "batch_3l_1", batchName: "批号3-L-A", batchType: "low" }
-          ]
-        },
-          { 
-          id: 3, 
-          instrumentQcName: "质控物3", 
-          concentration: "低浓度", 
-          manufacturer: "厂家C", 
-          batchNo: "3-L", 
-          batchExpireDate: "2025-09-30", 
-          batchStartDate: "2025-03-01", 
-          batchEndDate: "2025-09-30",
-          batchList: [
-            { batchId: "batch_3l_1", batchName: "批号3-L-A", batchType: "low" }
-          ]
-        },
-          { 
-          id: 3, 
-          instrumentQcName: "质控物3", 
-          concentration: "低浓度", 
-          manufacturer: "厂家C", 
-          batchNo: "3-L", 
-          batchExpireDate: "2025-09-30", 
-          batchStartDate: "2025-03-01", 
-          batchEndDate: "2025-09-30",
-          batchList: [
-            { batchId: "batch_3l_1", batchName: "批号3-L-A", batchType: "low" }
-          ]
-        },
-          { 
-          id: 3, 
-          instrumentQcName: "质控物3", 
-          concentration: "低浓度", 
-          manufacturer: "厂家C", 
-          batchNo: "3-L", 
-          batchExpireDate: "2025-09-30", 
-          batchStartDate: "2025-03-01", 
-          batchEndDate: "2025-09-30",
-          batchList: [
-            { batchId: "batch_3l_1", batchName: "批号3-L-A", batchType: "low" }
-          ]
-        },
-          { 
-          id: 3, 
-          instrumentQcName: "质控物3", 
-          concentration: "低浓度", 
-          manufacturer: "厂家C", 
-          batchNo: "3-L", 
-          batchExpireDate: "2025-09-30", 
-          batchStartDate: "2025-03-01", 
-          batchEndDate: "2025-09-30",
-          batchList: [
-            { batchId: "batch_3l_1", batchName: "批号3-L-A", batchType: "low" }
-          ]
-        },
-      ],
-      total: 3
+  try {
+    const requestParams = {
+      groupId: props.queryForm?.groupId || '',
+      instrumentId: props.queryForm?.instrumentId || '0',
+      date: props.queryForm?.date || ''
+    };
+    const res = await getQcInfo(requestParams);
+    if (res.code === 200 && res.data && res.data.length > 0) {
+      const records = res.data.map((item, idx) => ({
+        ...item,
+        index: item.index || idx + 1
+      }));
+      return {
+        code: 200,
+        data: {
+          records: records,
+          total: records.length
+        }
+      };
     }
-  };
+    // 接口无数据时使用模拟数据
+    const mockRecords = getMockData();
+    return {
+      code: 200,
+      data: {
+        records: mockRecords,
+        total: mockRecords.length
+      }
+    };
+  } catch (error) {
+    console.error('获取质控信息表格数据失败:', error);
+    // 接口报错时使用模拟数据
+    const mockRecords = getMockData();
+    return {
+      code: 200,
+      data: {
+        records: mockRecords,
+        total: mockRecords.length
+      }
+    };
+  }
 };
 
 // 行点击事件
@@ -172,12 +118,88 @@ const onRowClick = (row) => {
   // 切换行时，默认选中第一个tab（对比信息）
   activeTab.value = "Dbxx";
 };
+
+// 动态表头数据（用于对比信息和动态tabs）
+const dynamicHeaders = ref([]);
+
 // 左侧表格复选框选中事件
 const selectedLeftRows = ref([]);
-const handleSelectionChange = (selection) => {
+const handleSelectionChange = async (selection) => {
   selectedLeftRows.value = selection;
-  console.log("选中的行:", selection);
+  // 复选框变化时调用接口获取动态表头
+  if (selection && selection.length > 0) {
+    await getCompareHeaders(selection);
+    // 刷新对比信息表格
+    dbxxRef.value?.refreshTable?.();
+  } else {
+    // 清空选择时清空动态表头
+    dynamicHeaders.value = [];
+  }
 };
+
+// 获取对比信息表头和动态tabs
+const getCompareHeaders = async (selectedRows) => {
+  try {
+    // 构建compareItems数组
+    const compareItems = selectedRows.map(row => ({
+      qcMaterialId: row.qcMaterialId || null,
+      batchId: row.batchId || '',
+      concentrationLevel: row.concentrationLevel || ''
+    }));
+    const requestParams = {
+      date: props.queryForm?.date || '',
+      compareItems: compareItems
+    };
+    const res = await getCompareInfoHeaders(requestParams);
+    if (res.code === 200 && res.data && res.data.length > 0) {
+      // 处理返回数据，将groupDetail中的lavel改为label
+      dynamicHeaders.value = res.data.map(item => ({
+        ...item,
+        groupDetail: item.groupDetail ? item.groupDetail.map(detail => ({
+          props: detail.props,
+          label: detail.lavel || detail.label || ''
+        })) : []
+      }));
+    } else {
+      // 接口返回失败时使用模拟数据
+      setMockCompareHeaders();
+    }
+  } catch (error) {
+    console.error('获取对比信息表头失败:', error);
+    setMockCompareHeaders();
+  }
+};
+
+// 设置模拟对比信息表头数据
+const setMockCompareHeaders = () => {
+  dynamicHeaders.value = [
+    {
+      tableName: '质控物1-批号1-高浓度',
+      resultId: 'batch1',
+      instrumentId: 1,
+      batchId: 'batch1',
+      concentrationLevel: '高浓度',
+      groupDetail: [
+        { props: 'emptyValue_1', label: '报告值' },
+        { props: 'targetValue_1', label: '靶值' },
+        { props: 'receiveTime_1', label: '接收时间' }
+      ]
+    },
+    {
+      tableName: '质控物2-批号2-中浓度',
+      resultId: 'batch2',
+      instrumentId: 1,
+      batchId: 'batch2',
+      concentrationLevel: '中浓度',
+      groupDetail: [
+        { props: 'emptyValue_2', label: '报告值' },
+        { props: 'targetValue_2', label: '靶值' },
+        { props: 'receiveTime_2', label: '接收时间' }
+      ]
+    }
+  ];
+};
+
 // 刷新表格
 const refreshTable = (reset = false) => {
   tableRef.value?.getList({}, reset);
@@ -186,15 +208,15 @@ const refreshTable = (reset = false) => {
 // 当前激活的tab
 const activeTab = ref("Dbxx");
 
-// 动态生成tabs：对比信息（固定） + 批号列表（动态）
+// 动态生成tabs：对比信息（固定） + 批号列表（动态，根据接口返回的dynamicHeaders）
 const tabs = computed(() => {
   const baseTabs = [{ label: "对比信息", name: "Dbxx" }];
-  // 根据选中行的batchList动态生成批号tabs
-  if (selectedRow.value?.batchList?.length) {
-    selectedRow.value.batchList.forEach((batch) => {
+  // 根据接口返回的dynamicHeaders动态生成批号tabs
+  if (dynamicHeaders.value?.length) {
+    dynamicHeaders.value.forEach((item) => {
       baseTabs.push({
-        label: batch.batchName,
-        name: batch.batchId
+        label: item.tableName,
+        name: item.resultId
       });
     });
   }
@@ -203,10 +225,10 @@ const tabs = computed(() => {
 
 // 当前选中的批号信息（传递给Ph组件）
 const currentBatchInfo = computed(() => {
-  if (activeTab.value === "Dbxx" || !selectedRow.value?.batchList) {
+  if (activeTab.value === "Dbxx" || !dynamicHeaders.value?.length) {
     return null;
   }
-  return selectedRow.value.batchList.find(b => b.batchId === activeTab.value) || null;
+  return dynamicHeaders.value.find(item => item.resultId === activeTab.value) || null;
 });
 
 // 暴露方法给父组件

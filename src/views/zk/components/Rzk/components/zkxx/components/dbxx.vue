@@ -1,12 +1,5 @@
 <template>
   <div class="dbxx-container h-full flex flex-col overflow-hidden">
-    <!-- 按钮区域 -->
-    <div class="flex items-center mb-3 px-3">
-      <el-button type="danger" @click="handleDelete">删除</el-button>
-      <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
-      <el-button v-else type="primary" @click="handleSave">保存</el-button>
-      <el-button plain @click="handleOutOfControl">失控处理</el-button>
-    </div>
     <!-- 表格 -->
     <div class="flex-1 min-h-0 px-3 pb-3">
       <ShowTable
@@ -14,30 +7,38 @@
         :columns="columns"
         :highlight-current-row="true"
         :pagination-is-show="false"
+        :indexType="false"
         :get-list-api="getListApi"
         @handleCurrentChange="onRowClick"
-      >
-        <!-- 报告值可编辑 -->
-        <template v-for="batch in batchList" :key="`reportValue_${batch.batchId}`" #[`reportValue_${batch.batchId}`]="{ row }">
-          <el-input 
-            v-if="isEditing"
-            v-model="row[`reportValue_${batch.batchId}`]" 
-            size="small" 
-            placeholder="请输入" 
-            clearable 
-          />
-          <span v-else>{{ row[`reportValue_${batch.batchId}`] }}</span>
-        </template>
-      </ShowTable>
+      />
+      
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, watch, onMounted } from "vue";
 import { Plus } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
+import {
+  getCompareInfoDetails, //对比信息表格明细
+} from "@/api/server/zk/rzk.js";
+// 接收父组件传递的数据
+const props = defineProps({
+  dynamicHeaders: {
+    type: Array,
+    default: () => []
+  },
+  queryForm: {
+    type: Object,
+    default: () => ({})
+  },
+  selectedRows: {
+    type: Array,
+    default: () => []
+  }
+});
 
 // 表格引用
 const tableRef = ref();
@@ -48,197 +49,154 @@ const selectedRow = ref(null);
 // 是否编辑状态
 const isEditing = ref(false);
 
-// 模拟批号列表（动态二级表头数据源）
-const batchList = ref([
-  { batchId: "batch1", batchName: "批号1-H", bgColor: "#e8f5e9" },
-  { batchId: "batch2", batchName: "批号2-M", bgColor: "#fff3e0" },
-  { batchId: "batch3", batchName: "批号3-H", bgColor: "#ffebee" }
-]);
-
-// 固定列配置
+// 固定列配置（质控项目下的子列，使用接口返回字段）
 const fixedColumns = [
-  { prop: "receiveDate", label: "接收日期", minWidth: 100 },
-  { prop: "receiveTime", label: "接收时间", minWidth: 100 },
-  { prop: "itemName", label: "项目名称", minWidth: 100 },
-  { prop: "itemShortName", label: "项目简称", minWidth: 100 }
+  { prop: "rowNo", label: "序号", width: 60, align: "center" },
+  { prop: "receiveDate", label: "接收日期", minWidth: 100, align: "center" },
+  { prop: "itemName", label: "项目名称", minWidth: 100, align: "center" },
+  { prop: "shortCode", label: "项目简称", minWidth: 100, align: "center" }
 ];
 
 // 动态生成列配置（包含二级表头）
 const columns = computed(() => {
-  // 固定列
-  const cols = [...fixedColumns];
+  // 固定列（质控项目一级表头）
+  const cols = [
+    {
+      label: "质控项目",
+      prop: "zkxm",
+      align: "center",
+      children: fixedColumns
+    }
+  ];
   
-  // 动态批号列（二级表头）
-  batchList.value.forEach((batch) => {
+  // 根据接口返回的dynamicHeaders动态生成批号列（二级表头）
+  const headers = props.dynamicHeaders?.length > 0 ? props.dynamicHeaders : [];
+  headers.forEach((item, index) => {
+    const batchIndex = index + 1;
+    let children = [];
+    // 根据groupDetail生成子列
+    if (item.groupDetail && item.groupDetail.length > 0) {
+      children = item.groupDetail.map(detail => ({
+        prop: detail.props,
+        label: detail.label,
+        minWidth: 80,
+        align: "center",
+        headerClassName: `batch-header-batch${batchIndex}`
+      }));
+    }
     cols.push({
-      label: batch.batchName,
-      prop: batch.batchId, // 用于父级表头的slot命名
-      align: "center", // 表头居中
-      headerClassName: `batch-header-${batch.batchId}`, // 用于样式
-      children: [
-        { 
-          prop: `reportValue_${batch.batchId}`, 
-          label: "报告值", 
-          minWidth: 100,
-          align: "center",
-          headerClassName: `batch-header-${batch.batchId}`,
-          slot: `reportValue_${batch.batchId}`
-        },
-        { 
-          prop: `targetValue_${batch.batchId}`, 
-          label: "靶值", 
-          minWidth: 80,
-          align: "center",
-          headerClassName: `batch-header-${batch.batchId}`
-        }, 
-        { 
-          prop: `time_${batch.batchId}`, 
-          label: "接收时间", 
-          minWidth: 80,
-          align: "center",
-          headerClassName: `batch-header-${batch.batchId}`
-        },
-      ]
+      label: item.tableName,
+      prop: item.resultId,
+      align: "center",
+      headerClassName: `batch-header-batch${batchIndex}`,
+      children: children
     });
   });
   
   return cols;
 });
 
+// 监听dynamicHeaders变化，刷新表格
+watch(() => props.dynamicHeaders, () => {
+  refreshTable();
+}, { deep: true });
+
+// 生成模拟数据
+const getMockData = () => {
+  return [
+    { 
+      id: 1, 
+      rowNo: 1, 
+      receiveDate: "2025-08-26", 
+      itemName: "白细胞", 
+      shortCode: "WBC",
+      emptyValue_1: "36",
+      targetValue_1: "35.002",
+      receiveTime_1: "12:30:00",
+      emptyValue_2: "36",
+      targetValue_2: "35.002",
+      receiveTime_2: "23:30:00"
+    },
+    { 
+      id: 2, 
+      rowNo: 2, 
+      receiveDate: "2025-08-26", 
+      itemName: "红细胞", 
+      shortCode: "RBC",
+      emptyValue_1: "26",
+      targetValue_1: "30.12",
+      receiveTime_1: "11:01:00"
+    }
+  ];
+};
+
 // 获取列表数据API
 const getListApi = async (params) => {
-  // TODO: 替换为实际的API调用
-  // 模拟数据 - 每行包含固定列和动态批号列的数据
-  return {
-    code: 200,
-    data: {
-      records: [
-        { 
-          id: 1, 
-          rowNo: 1, 
-          receiveDate: "2025-08-26", 
-          receiveTime: "15:25:00",
-          itemName: "白细胞", 
-          itemShortName: "WBC",
-          // 批号1数据
-          reportValue_batch1: "36",
-          targetValue_batch1: "35.002",
-          time_batch1: "12:30:00",
-          // 批号2数据
-          reportValue_batch2: "36",
-          targetValue_batch2: "35.002",
-          time_batch2: "23:30:00",
-
-          // 批号3数据
-          reportValue_batch3: "36",
-          targetValue_batch3: "35.002",
-          time_batch3: "16:30:00",
-
-        },
-        { 
-          id: 2, 
-          rowNo: 1, 
-          receiveDate: "", 
-          receiveTime: "",
-          itemName: "", 
-          itemShortName: "RBC",
-          reportValue_batch1: "",
-          targetValue_batch1: "",
-          reportValue_batch2: "",
-          targetValue_batch2: "",
-          reportValue_batch3: "",
-          targetValue_batch3: ""
-        },
-        { 
-          id: 3, 
-          rowNo: 1, 
-          receiveDate: "", 
-          receiveTime: "",
-          itemName: "", 
-          itemShortName: "",
-          reportValue_batch1: "",
-          targetValue_batch1: "",
-          reportValue_batch2: "",
-          targetValue_batch2: "",
-          reportValue_batch3: "",
-          targetValue_batch3: ""
-        },
-        { 
-          id: 4, 
-          rowNo: 1, 
-          receiveDate: "", 
-          receiveTime: "",
-          itemName: "", 
-          itemShortName: "",
-          reportValue_batch1: "45",
-          targetValue_batch1: "23",
-          reportValue_batch2: "",
-          targetValue_batch2: "",
-          reportValue_batch3: "",
-          targetValue_batch3: ""
-        },
-        { 
-          id: 5, 
-          rowNo: 1, 
-          receiveDate: "", 
-          receiveTime: "",
-          itemName: "", 
-          itemShortName: "",
-          reportValue_batch1: "",
-          targetValue_batch1: "",
-          reportValue_batch2: "",
-          targetValue_batch2: "",
-          reportValue_batch3: "",
-          targetValue_batch3: ""
-        },
-        { 
-          id: 6, 
-          rowNo: 1, 
-          receiveDate: "", 
-          receiveTime: "",
-          itemName: "", 
-          itemShortName: "",
-          reportValue_batch1: "18",
-          targetValue_batch1: "12",
-          reportValue_batch2: "",
-          targetValue_batch2: "",
-          reportValue_batch3: "",
-          targetValue_batch3: ""
+  try {
+    // 构建compareItems数组
+    const compareItems = props.selectedRows?.map(row => ({
+      qcMaterialId: row.qcMaterialId || null,
+      batchId: row.batchId || '',
+      concentrationLevel: row.concentrationLevel || ''
+    })) || [];
+    
+    // 如果没有选中行，返回空数据
+    if (compareItems.length === 0) {
+      return {
+        code: 200,
+        data: {
+          records: [],
+          total: 0
         }
-      ],
-      total: 6
+      };
     }
-  };
+    
+    const requestParams = {
+      date: props.queryForm?.date || '',
+      compareItems: compareItems
+    };
+    
+    const res = await getCompareInfoDetails(requestParams);
+    if (res.code === 200 && res.data && res.data.length > 0) {
+      // 处理返回数据，添加序号
+      const records = res.data.map((item, idx) => ({
+        ...item,
+        rowNo: idx + 1
+      }));
+      return {
+        code: 200,
+        data: {
+          records: records,
+          total: records.length
+        }
+      };
+    }
+    // 接口无数据时使用模拟数据
+    const mockRecords = getMockData();
+    return {
+      code: 200,
+      data: {
+        records: mockRecords,
+        total: mockRecords.length
+      }
+    };
+  } catch (error) {
+    console.error('获取对比信息表格数据失败:', error);
+    // 接口报错时使用模拟数据
+    const mockRecords = getMockData();
+    return {
+      code: 200,
+      data: {
+        records: mockRecords,
+        total: mockRecords.length
+      }
+    };
+  }
 };
 
 // 行点击事件
 const onRowClick = (row) => {
   selectedRow.value = row;
-};
-
-// 删除
-const handleDelete = () => {
-  // TODO: 实现删除逻辑
-  console.log("删除");
-};
-
-// 编辑
-const handleEdit = () => {
-  isEditing.value = true;
-};
-
-// 保存
-const handleSave = () => {
-  // TODO: 实现保存逻辑
-  console.log("保存", tableRef.value?.tableData);
-  isEditing.value = false;
-  ElMessage.success("保存成功");
-};
-
-// 失控处理
-const handleOutOfControl = () => {
-  // TODO: 实现失控处理逻辑
-  console.log("失控处理");
 };
 
 // 刷新表格
@@ -248,8 +206,7 @@ const refreshTable = (reset = false) => {
 
 // 暴露方法给父组件
 defineExpose({
-  refreshTable,
-  batchList
+  refreshTable
 });
 
 onMounted(() => {
