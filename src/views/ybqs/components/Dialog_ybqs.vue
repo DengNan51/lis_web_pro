@@ -139,6 +139,7 @@ const open = (data = []) => {
   searchKeyword.value = "";
   query.date = dayjs().format("YYYY-MM-DD");
   selectedRows.value = [];
+  tableRef.value.tableData = [];
   // // 延迟加载数据，确保表格已渲染
   // setTimeout(() => {
   //   handleSearch();
