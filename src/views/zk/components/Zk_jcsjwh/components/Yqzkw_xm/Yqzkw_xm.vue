@@ -12,7 +12,7 @@
           <div class="flex items-center gap-2">
             <!-- 仪器 -->
             <searchSelectVal
-              v-model="query.specialtyId"
+              v-model="query.instrumentId"
               placeholder="全部仪器"
               clearable
               class="!w-[180px]"
@@ -25,6 +25,7 @@
               pageKey="pageNum"
               :includeKeyword="true"
               :defaults="[]"
+              @change="refreshTable(true)"
             />
             <!-- 关键字 -->
             <el-input class="w-[180px]" v-model="query.keyword" placeholder="名称/厂商/简称" clearable @change="refreshTable(true)" />
@@ -36,9 +37,9 @@
         </div>
         <div class="flex-1 min-h-0">
           <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getTableList" @handleCurrentChange="onRowClick">
-            <template #isUsed="{ row }">
-              <el-tag :type="row.isUsed === 1 ? 'success' : 'danger'" size="small">
-                {{ row.isUsed === 1 ? "是" : "否" }}
+            <template #status="{ row }">
+              <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">
+                {{ row.status === 1 ? "启用" : "禁用" }}
               </el-tag>
             </template>
           </ShowTable>
@@ -79,7 +80,13 @@ import Jyff from "./components/Jyff.vue";
 import Zkxm_shsz from "./components/Zkxm_shsz.vue";
 import Zkxm_zkgz from "./components/Zkxm_zkgz.vue";
 import { yqsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
-const query = reactive({ keyword: "" });
+import { 
+  yqzkw_getTableList,
+  yqzkw_add,
+  yqzkw_edit,
+  yqzkw_delete
+ } from "@/api/server/zk/Zkjcsjwh.js";
+const query = reactive({ keyword: "", instrumentId: null });
 const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
@@ -118,77 +125,22 @@ const isTabDisabled = (tabName) => {
 
 // 列配置
 const columns = [
-  { prop: "specialtyName", label: "仪器", minWidth: 160, showOverflowTooltip: true },
-  { prop: "zkwName", label: "仪器质控物名称", minWidth: 160, showOverflowTooltip: true },
-  { prop: "standardName", label: "质控物", minWidth: 160, showOverflowTooltip: true },
-  { prop: "standardFlag", label: "质控标识", minWidth: 120, showOverflowTooltip: true },
-  { prop: "isUsed", label: "是否使用", width: 100 }
+  { prop: "instrumentName", label: "仪器", minWidth: 160, showOverflowTooltip: true },
+  { prop: "instrumentQcName", label: "仪器质控物名称", minWidth: 160, showOverflowTooltip: true },
+  { prop: "qcName", label: "质控物", minWidth: 160, showOverflowTooltip: true },
+  { prop: "qcFlag", label: "质控标识", minWidth: 120, showOverflowTooltip: true },
+  { prop: "status", label: "是否启用", width: 100 }
 ];
 
-// 获取列表数据（Mock）
+// 获取列表数据
 const getTableList = async (params) => {
-  // ========== 📌 MOCK 数据开始 - 联调时替换为真实接口 ==========
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const keyword = query.keyword?.toLowerCase() || "";
-      const allData = [
-        {
-          id: 1,
-          zkwName: "朗道质控血清L1",
-          manufacturer: "朗道生物",
-          shortName: "朗道L1",
-          concentrationLevel: "L",
-          isUsed: 1
-        },
-        {
-          id: 2,
-          zkwName: "朗道质控血清L2",
-          manufacturer: "朗道生物",
-          shortName: "朗道L2",
-          concentrationLevel: "M",
-          isUsed: 1
-        },
-        {
-          id: 3,
-          zkwName: "伯乐质控物",
-          manufacturer: "伯乐生命",
-          shortName: "伯乐7600",
-          concentrationLevel: "H",
-          isUsed: 1
-        },
-        {
-          id: 4,
-          zkwName: "罗氏质控品Level1",
-          manufacturer: "罗氏诊断",
-          shortName: "罗氏L1",
-          concentrationLevel: "L",
-          isUsed: 0
-        }
-      ];
-
-      // 搜索过滤
-      const filteredData = keyword ? allData.filter((item) => item.zkwName.toLowerCase().includes(keyword) || item.manufacturer.toLowerCase().includes(keyword) || item.shortName.toLowerCase().includes(keyword)) : allData;
-
-      // 分页
-      const page = params?.pageNum || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 10;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
-      const paginatedData = filteredData.slice(start, end);
-
-      resolve({
-        code: 200,
-        data: {
-          records: paginatedData,
-          total: filteredData.length,
-          size: pageSize,
-          current: page,
-          pages: Math.ceil(filteredData.length / pageSize)
-        }
-      });
-    }, 300);
+  const res = await yqzkw_getTableList({
+    pageNum: params?.pageNum || params?.currentPage || 1,
+    pageSize: params?.pageSize || 10,
+    keyword: query.keyword,
+    instrumentId: query.instrumentId
   });
-  // ========== 📌 MOCK 数据结束 ==========
+  return res;
 };
 
 // 刷新列表
@@ -225,16 +177,21 @@ const handleAdd = () => {
 // 保存
 const handleSave = async (data) => {
   try {
-    // TODO: 调用保存接口
-    // const res = await api.save(data);
-    ElMessage.success("保存成功");
-
-    // 如果是新增，保存后切换为非新增状态
     if (isAdding.value) {
-      isAdding.value = false;
-      // 模拟返回的 id
-      if (data) {
-        selectedRow.value = { ...data, id: Date.now() };
+      // 新增
+      const res = await yqzkw_add(data);
+      if (res?.code === 0 || res?.code === 200) {
+        ElMessage.success("新增成功");
+        isAdding.value = false;
+        if (res.data) {
+          selectedRow.value = { ...data, id: res.data };
+        }
+      }
+    } else {
+      // 编辑
+      const res = await yqzkw_edit({ ...data, id: selectedRow.value.id });
+      if (res?.code === 0 || res?.code === 200) {
+        ElMessage.success("保存成功");
       }
     }
     refreshTable();
@@ -247,18 +204,19 @@ const handleSave = async (data) => {
 const handleDeleteCurrent = async () => {
   if (!selectedRow.value || !selectedRow.value.id) return;
   try {
-    await ElMessageBox.confirm("确认删除当前质控物？", "提示", {
+    await ElMessageBox.confirm("确认删除当前仪器质控物？", "提示", {
       type: "warning",
       confirmButtonText: "确定",
       cancelButtonText: "取消"
     });
 
-    // TODO: 调用删除接口
-    // const res = await api.delete({ id: selectedRow.value.id });
-    ElMessage.success("删除成功");
-    refreshTable();
-    selectedRow.value = null;
-    isAdding.value = false;
+    const res = await yqzkw_delete({ id: selectedRow.value.id });
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("删除成功");
+      refreshTable();
+      selectedRow.value = null;
+      isAdding.value = false;
+    }
   } catch (e) {
     // 用户取消
   }

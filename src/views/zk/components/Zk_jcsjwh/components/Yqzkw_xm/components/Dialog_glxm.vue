@@ -25,7 +25,7 @@
       <!-- 右：未关联项目 -->
       <div class="flex-1 h-full border border-[#e5e6eb] rounded-md p-3 min-h-0 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
-          <span class="text-[#666]">仪器项目</span>
+          <span class="text-[#666]">未关联仪器</span>
           <div class="ml-auto flex items-center gap-2">
             <el-input class="w-[280px]" v-model="rightKeyword" placeholder="项目名称/编码" clearable @change="$refs.rightTbl?.getList({}, true)" />
             <el-button type="primary" @click="$refs.rightTbl?.getList({}, true)">查询</el-button>
@@ -43,7 +43,14 @@
 import { ref, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-
+import {
+  yqzkw_getProjectList, //左侧列表
+  yqzkw_addProject, //加入
+  yqzkw_deleteProject //移除
+} from "@/api/server/zk/Zkjcsjwh.js";
+import { 
+  yqsz_getTableList,//右侧列表
+ } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 const props = defineProps({
   zkwId: { type: [String, Number], default: null }
 });
@@ -56,58 +63,40 @@ const rightKeyword = ref("");
 
 // 列配置
 const leftColumns = [
-  { prop: "itemCode", label: "项目编码", width: 120 },
+  { prop: "itemId", label: "项目ID", width: 100 },
   { prop: "itemName", label: "项目名称", minWidth: 160 },
-  { prop: "enName", label: "英文名称", minWidth: 120 }
+  { prop: "itemShortName", label: "项目简称", minWidth: 120 }
 ];
 
 const rightColumns = [
-  { prop: "code", label: "项目编码", width: 120 },
-  { prop: "tname", label: "项目名称", minWidth: 160 },
-  { prop: "enName", label: "英文名称", minWidth: 120 }
+  { prop: "id", label: "仪器ID", width: 100 },
+  { prop: "tname", label: "仪器名称", minWidth: 160 },
+  { prop: "code", label: "仪器编码", minWidth: 120 }
 ];
 
-// 左侧已关联项目列表（Mock）
+// 左侧已关联项目列表
 const leftApi = async (params) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        { id: 1, itemCode: "WBC001", itemName: "白细胞", enName: "WBC" },
-        { id: 2, itemCode: "RBC001", itemName: "红细胞", enName: "RBC" }
-      ];
-
-      resolve({
-        code: 200,
-        data: {
-          records: mockData,
-          total: mockData.length
-        }
-      });
-    }, 200);
+  if (!props.zkwId) {
+    return { code: 200, data: { records: [], total: 0 } };
+  }
+  
+  const res = await yqzkw_getProjectList({
+    pageNum: params?.pageNum || params?.currentPage || 1,
+    pageSize: params?.pageSize || 10,
+    instQcMatId: props.zkwId
   });
+  return res;
 };
 
-// 右侧未关联项目列表（Mock）
+// 右侧仪器项目列表
 const rightApi = async (params) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const allData = [
-        { id: 3, code: "HGB001", tname: "血红蛋白", enName: "HGB" },
-        { id: 4, code: "PLT001", tname: "血小板", enName: "PLT" },
-        { id: 5, code: "ALT001", tname: "谷丙转氨酶", enName: "ALT" }
-      ];
-
-      const filteredData = rightKeyword.value ? allData.filter((item) => item.tname.includes(rightKeyword.value) || item.code.includes(rightKeyword.value)) : allData;
-
-      resolve({
-        code: 200,
-        data: {
-          records: filteredData,
-          total: filteredData.length
-        }
-      });
-    }, 200);
+  const res = await yqsz_getTableList({
+    pageNum: params?.pageNum || params?.currentPage || 1,
+    pageSize: params?.pageSize || 10,
+    keyword: rightKeyword.value,
+    status: 1
   });
+  return res;
 };
 
 const leftTbl = ref(null);
@@ -120,28 +109,46 @@ const onRightSelection = (rows) => (rightSel.value = rows || []);
 
 // 加入
 const moveToLeft = async () => {
-  if (!rightSel.value.length || !props.zkwId) return;
+  if (!rightSel.value.length || !props.zkwId) {
+    ElMessage.warning("请选择要加入的项目");
+    return;
+  }
 
-  // TODO: 调用接口
-  ElMessage.success("加入成功");
-
-  rightSel.value = [];
-  leftSel.value = [];
-  rightTbl.value?.getList({}, true);
-  leftTbl.value?.getList({}, true);
+  const itemIds = rightSel.value.map((r) => r.id);
+  const res = await yqzkw_addProject({
+    instQcMatId: props.zkwId,
+    itemIds: itemIds
+  });
+  
+  if (res?.code === 0 || res?.code === 200) {
+    ElMessage.success("加入成功");
+    rightSel.value = [];
+    leftSel.value = [];
+    rightTbl.value?.getList({}, true);
+    leftTbl.value?.getList({}, true);
+    emits("success");
+  }
 };
 
 // 移除
 const moveToRight = async () => {
-  if (!leftSel.value.length) return;
+  if (!leftSel.value.length) {
+    ElMessage.warning("请选择要移除的项目");
+    return;
+  }
 
-  // TODO: 调用接口
+  const ids = leftSel.value.map((r) => r.id);
+  // 批量删除，一个一个调用删除接口
+  for (const id of ids) {
+    await yqzkw_deleteProject({ id });
+  }
+  
   ElMessage.success("移除成功");
-
   leftSel.value = [];
   rightSel.value = [];
   rightTbl.value?.getList({}, true);
   leftTbl.value?.getList({}, true);
+  emits("success");
 };
 
 const open = () => {

@@ -25,11 +25,11 @@
           <el-tab-pane label="校准液" name="Jzy" />
         </el-tabs>
         <div class="flex-1 min-h-0">
-          <template v-if="selectedRow && selectedRow.id">
-            <component :is="compMap[activeName]" :selected-id="selectedRow.id" :selected-row="selectedRow" class="h-full" />
+          <template v-if="selectedRow && selectedRow.itemId">
+            <component :is="compMap[activeName]" :selected-id="selectedRow.itemId" :selected-row="selectedRow" :instrument-id="query.instrumentId" class="h-full" />
           </template>
           <template v-else>
-            <el-empty description="请选择左侧试剂" />
+            <el-empty description="请选择左侧仪器项目" />
           </template>
         </div>
       </div>
@@ -40,43 +40,26 @@
 <script setup>
 import { reactive, ref, defineAsyncComponent, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { yqsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { sjjzy_getTableList } from "@/api/server/zk/Zkjcsjwh";
 const query = reactive({ instrumentId: "" });
 const leftColumns = [
-  { prop: "tname", label: "仪器", minWidth: 160 },
-  { prop: "itemCode", label: "项目名称", minWidth: 120 },
-  { prop: "itemShortName", label: "项目简称", minWidth: 120 },
+  { prop: "instrumentName", label: "仪器", minWidth: 160 },
+  { prop: "itemName", label: "项目名称", minWidth: 120 },
+  { prop: "itemNameShort", label: "项目简称", minWidth: 120 }
 ];
 
 /**
- * 获取左侧试剂列表（Mock）
+ * 获取左侧仪器项目列表
  */
 const getLeftList = async (params) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        { id: 1, tname: "项目1", itemCode: "SJ001", itemShortName: "项目1" },
-        { id: 2, tname: "项目2", itemCode: "SJ002", itemShortName: "项目2" },
-        { id: 3, tname: "项目3", itemCode: "SJ003", itemShortName: "项目3" }
-      ];
-
-      const keyword = query.instrumentId?.toLowerCase() || "";
-      const filteredData = keyword ? mockData.filter((item) => item.itemName.toLowerCase().includes(keyword) || item.itemCode.toLowerCase().includes(keyword)) : mockData;
-
-      const page = params?.pageNum || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 20;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
-
-      resolve({
-        code: 200,
-        data: {
-          records: filteredData.slice(start, end),
-          total: filteredData.length
-        }
-      });
-    }, 200);
+  const res = await sjjzy_getTableList({
+    pageNum: params?.pageNum || params?.currentPage || 1,
+    pageSize: params?.pageSize || 20,
+    instrumentId: query.instrumentId || undefined
   });
+  return res;
 };
 
 const leftRef = ref();
@@ -87,12 +70,14 @@ const handleRowClick = (row) => {
   selectedRow.value = row;
 };
 
-const refreshLeft = async(reset = false) => {
-  await leftRef.value?.getList({ instrumentId: query.instrumentId }, reset);
-  //默认选中第一行
+const refreshLeft = async (reset = false) => {
+  await leftRef.value?.getList({}, reset);
+  // 默认选中第一行
   if (leftRef.value?.tableData?.length > 0) {
     leftRef.value?.elTableRef?.setCurrentRow(leftRef.value?.tableData?.[0]);
     selectedRow.value = leftRef.value?.tableData?.[0];
+  } else {
+    selectedRow.value = null;
   }
 };
 
