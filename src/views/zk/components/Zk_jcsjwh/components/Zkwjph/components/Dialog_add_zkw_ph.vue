@@ -24,7 +24,10 @@
 import { ref, reactive, computed } from 'vue';
 import { ElMessage } from 'element-plus';
 import CustomForm from '@/components/CustomForm/index.vue';
-
+import { 
+  ph_add,//新增批号
+  ph_edit,//编辑批号
+ } from "@/api/server/zk/Zkjcsjwh.js";
 const emits = defineEmits(['success']);
 
 const dialogVisible = ref(false);
@@ -32,79 +35,90 @@ const isEdit = ref(false);
 const formRef = ref();
 const currentZkwId = ref('');
 
-// 表单数据
+// 表单数据（字段映射匹配接口文档）
 const emptyForm = {
   id: '',
-  zkwId: '',          // 质控物ID
-  phName: '',         // 批号名称
+  qcMaterialId: '',   // 质控物ID
+  batchName: '',      // 批号名称
   validDate: '',      // 有效日期
   startUseDate: '',   // 开始使用日期
-  endDate: ''         // 截至日期
+  endUseDate: ''      // 截至日期
 };
 
 const form = reactive({ ...emptyForm });
 
-// 表单配置
+// 表单配置（字段映射匹配接口文档）
 const formConfig = computed(() => [
   { 
     type: 'input', 
     label: '批号名称', 
     span: 12, 
-    prop: 'phName', 
+    prop: 'batchName', 
     rules: [{ required: true, message: '请输入批号名称', trigger: 'blur' }],
-    attrs: { placeholder: '请输入' }
+    attrs: { placeholder: '请输入', },
+    labelPosition: 'left'
   },
   { 
     type: 'date', 
     label: '有效日期', 
     span: 12, 
     prop: 'validDate', 
-    rules: [{ required: true, message: '请选择有效日期', trigger: 'blur' }],
+    rules: [{ required: true, message: '请选择有效日期', trigger: 'change' }],
     attrs: { 
       placeholder: '请选择',
       type: 'date',
-      valueFormat: 'YYYY/MM/DD'
-    }
+      valueFormat: 'YYYY-MM-DD',
+    },
+    labelPosition: 'left'
   },
   { 
     type: 'date', 
     label: '开始使用日期', 
     span: 12, 
     prop: 'startUseDate', 
-    rules: [{ required: true, message: '请选择开始使用日期', trigger: 'blur' }],
+    rules: [{ required: true, message: '请选择开始使用日期', trigger: 'change' }],
     attrs: { 
       placeholder: '请选择',
       type: 'date',
-      valueFormat: 'YYYY/MM/DD'
-    }
+      valueFormat: 'YYYY-MM-DD',
+    },
+    labelPosition: 'left'
   },
+  // 日期控件，必填,YYYY-MM-DD ，开始使用日期选择时不可早于最新一个批号的截至日期，不可晚于有效日期
   { 
     type: 'date', 
     label: '截至日期', 
     span: 12, 
-    prop: 'endDate', 
-    rules: [{ required: true, message: '请选择截至日期', trigger: 'blur' }],
+    prop: 'endUseDate', 
+    rules: [{ required: true, message: '请选择截至日期', trigger: 'change' }],
     attrs: { 
       placeholder: '请选择',
       type: 'date',
-      valueFormat: 'YYYY/MM/DD'
-    }
+      valueFormat: 'YYYY-MM-DD',
+      disabledDate: (time) => {
+        if (form.validDate) {
+          return time.getTime() > new Date(form.validDate).getTime();
+        }
+        return false;
+      }
+    },
+    labelPosition: 'left'
   }
 ]);
 
 /**
  * 打开弹框
  * @param {Object} row - 编辑时传入的行数据
- * @param {String|Number} zkwId - 质控物ID
+ * @param {String|Number} qcMaterialId - 质控物ID
  */
-const open = (row = null, zkwId = '') => {
+const open = (row = null, qcMaterialId = '') => {
   isEdit.value = !!row;
-  currentZkwId.value = zkwId;
+  currentZkwId.value = qcMaterialId;
   
   if (row) {
     Object.assign(form, row);
   } else {
-    Object.assign(form, { ...emptyForm, zkwId });
+    Object.assign(form, { ...emptyForm, qcMaterialId });
   }
   
   dialogVisible.value = true;
@@ -118,20 +132,22 @@ const handleSave = async () => {
   try {
     await formRef.value.validate();
     
-    // 确保 zkwId 存在
-    if (!form.zkwId && currentZkwId.value) {
-      form.zkwId = currentZkwId.value;
+    // 确保 qcMaterialId 存在
+    if (!form.qcMaterialId && currentZkwId.value) {
+      form.qcMaterialId = currentZkwId.value;
     }
     
-    // TODO: 调用保存接口
-    // const res = await api.ph_save(form);
-    // if (res?.code === 0 || res?.code === 200) {
+    // 调用新增/编辑接口
+    const apiFunction = isEdit.value ? ph_edit : ph_add;
+    const res = await apiFunction(form);
+    
+    if (res?.code === 0 || res?.code === 200) {
       ElMessage.success('保存成功');
       dialogVisible.value = false;
       emits('success');
-    // }
+    }
   } catch (e) {
-    console.error('表单验证失败:', e);
+    console.error('保存失败:', e);
   }
 };
 

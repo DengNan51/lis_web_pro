@@ -2,15 +2,9 @@
  * @Description: 新增/编辑质控物弹框
 -->
 <template>
-  <el-dialog 
-    v-model="dialogVisible" 
-    :title="isEdit ? '编辑质控物' : '新增质控物'" 
-    width="650px"
-    :close-on-click-modal="false"
-    @closed="handleClosed"
-  >
+  <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑质控物' : '新增质控物'" width="650px" :close-on-click-modal="false" @closed="handleClosed">
     <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
-    
+
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="dialogVisible = false">关闭</el-button>
@@ -21,79 +15,84 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue';
-import { ElMessage } from 'element-plus';
-import CustomForm from '@/components/CustomForm/index.vue';
-
-const emits = defineEmits(['success']);
+import { ref, reactive, computed } from "vue";
+import { ElMessage } from "element-plus";
+import CustomForm from "@/components/CustomForm/index.vue";
+import {
+  zkw_add, //新增质控物
+  zkw_edit //编辑质控物
+} from "@/api/server/zk/Zkjcsjwh.js";
+import { useFixedDicts } from "@/hooks/useDicts";
+const { fixedDicts } = useFixedDicts([
+  "ConcentrationLevelEnum " //浓度水平
+]);
+const emits = defineEmits(["success"]);
 
 const dialogVisible = ref(false);
 const isEdit = ref(false);
 const formRef = ref();
 
-// 表单数据
+// 表单数据（字段映射匹配接口文档）
 const emptyForm = {
-  id: '',
-  zkwName: '',         // 质控物名称
-  standardCode: '',    // 标准编码
-  shortName: '',       // 简称
-  manufacturer: '',    // 厂家
-  concentrationLevel: 'H',  // 浓度水平
-  isUsed: 1           // 启用状态
+  id: "",
+  qcName: "", // 质控物名称
+  qcCode: "", // 编码
+  nameShort: "", // 简称
+  manufacturer: "", // 厂家
+  concentrationLevel: "H", // 浓度水平
+  status: 1 // 启用状态（1-启用，0-禁用）
 };
 
 const form = reactive({ ...emptyForm });
 
-// 表单配置
+// 表单配置（字段映射匹配接口文档）
 const formConfig = computed(() => [
-  { 
-    type: 'input', 
-    label: '质控物名称', 
-    span: 12, 
-    prop: 'zkwName', 
-    rules: [{ required: true, message: '请输入质控物名称', trigger: 'blur' }],
-    attrs: { placeholder: '请输入' }
+  {
+    type: "input",
+    label: "质控物名称",
+    span: 12,
+    prop: "qcName",
+    rules: [{ required: true, message: "请输入质控物名称", trigger: "blur" }],
+    attrs: { placeholder: "请输入" }
   },
-  { 
-    type: 'input', 
-    label: '标准编码', 
-    span: 12, 
-    prop: 'standardCode', 
-    rules: [{ required: true, message: '请输入标准编码', trigger: 'blur' }],
-    attrs: { placeholder: '请输入' }
+  {
+    type: "input",
+    label: "编码",
+    span: 12,
+    prop: "qcCode",
+    rules: [{ required: true, message: "请输入编码", trigger: "blur" }],
+    attrs: { placeholder: "请输入", disabled: isEdit.value }
   },
-  { 
-    type: 'input', 
-    label: '简称', 
-    span: 12, 
-    prop: 'shortName', 
-    attrs: { placeholder: '请输入' }
+  {
+    type: "input",
+    label: "简称",
+    span: 12,
+    prop: "nameShort",
+    rules: [{ required: true, message: "请输入简称", trigger: "blur" }],
+    attrs: { placeholder: "请输入" }
   },
-  { 
-    type: 'input', 
-    label: '厂家', 
-    span: 12, 
-    prop: 'manufacturer', 
-    attrs: { placeholder: '请输入' }
+  {
+    type: "input",
+    label: "厂家",
+    span: 12,
+    prop: "manufacturer",
+    rules: [{ required: true, message: "请输入厂家", trigger: "blur" }],
+    attrs: { placeholder: "请输入" }
   },
-  { 
-    type: 'select', 
-    label: '浓度水平', 
-    span: 12, 
-    prop: 'concentrationLevel', 
-    rules: [{ required: true, message: '请选择浓度水平', trigger: 'blur' }],
-    attrs: { placeholder: '请选择' },
-    options: [
-      { label: 'L', value: 'L' },
-      { label: 'M', value: 'M' },
-      { label: 'H', value: 'H' }
-    ]
+  {
+    type: "select",
+    label: "浓度水平",
+    span: 12,
+    prop: "concentrationLevel",
+    rules: [{ required: true, message: "请选择浓度水平", trigger: "change" }],
+    attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" },
+    options: fixedDicts.value.ConcentrationLevelEnum
   },
-  { 
-    type: 'switch', 
-    label: '启用', 
-    span: 12, 
-    prop: 'isUsed', 
+  {
+    type: "switch",
+    label: "启用",
+    span: 12,
+    prop: "status",
     attrs: { activeValue: 1, inactiveValue: 0 }
   }
 ]);
@@ -119,16 +118,18 @@ const open = (row = null) => {
 const handleSave = async () => {
   try {
     await formRef.value.validate();
-    
-    // TODO: 调用保存接口
-    // const res = await api.zkw_save(form);
-    // if (res?.code === 0 || res?.code === 200) {
-      ElMessage.success('保存成功');
+
+    // 调用新增/编辑接口
+    const apiFunction = isEdit.value ? zkw_edit : zkw_add;
+    const res = await apiFunction(form);
+
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("保存成功");
       dialogVisible.value = false;
-      emits('success');
-    // }
+      emits("success");
+    }
   } catch (e) {
-    console.error('表单验证失败:', e);
+    console.error("保存失败:", e);
   }
 };
 
@@ -152,4 +153,3 @@ defineExpose({
   gap: 12px;
 }
 </style>
-

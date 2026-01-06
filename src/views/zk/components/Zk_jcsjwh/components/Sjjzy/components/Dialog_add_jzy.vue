@@ -19,25 +19,35 @@
 import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-
+import {
+  sjjzy_addSjOrJzy, //新增试剂/校准液
+  sjjzy_editSjOrJzy //编辑试剂/校准液
+} from "@/api/server/zk/Zkjcsjwh";
 const emit = defineEmits(["refresh"]);
 
 const visible = ref(false);
 const isAdding = ref(false);
 const formRef = ref();
-
-const form = reactive({
+const emptyForm = {
   id: "",
-  reagentId: "",
-  reagentName: "",
-  calibrationName: "",
+  instrumentId: "",
+  itemId: "",
+  type: 1, // 1-校准液
+  name: "",
   manufacturer: "",
-  batchCode: "",
-  validityPeriod: "",
+  batchNo: "",
+  expiryDate: "",
   startDate: "",
   endDate: "",
+  isEnabled: 1,
   batchDescription: "",
-  remark: ""
+  remark: "",
+  shortCode: "",
+  nameShort: "",
+  abbreviation: ""
+};
+const form = reactive({
+  ...emptyForm
 });
 
 const formConfig = computed(() => [
@@ -45,15 +55,15 @@ const formConfig = computed(() => [
     type: "input",
     label: "校准液名称",
     span: 12,
-    prop: "calibrationName",
+    prop: "name",
     rules: [{ required: true, message: "请输入", trigger: "blur" }],
     attrs: { placeholder: "请输入校准液名称" }
   },
   {
     type: "input",
-    label: "简称",
+    label: "简称/别名",
     span: 12,
-    prop: "shortName",
+    prop: "abbreviation",
     attrs: { placeholder: "请输入简称" }
   },
   {
@@ -61,22 +71,14 @@ const formConfig = computed(() => [
     label: "厂商",
     span: 12,
     prop: "manufacturer",
-    rules: [{ required: true, message: "请输入", trigger: "blur" }],
     attrs: { placeholder: "请输入厂商" }
   },
   {
     type: "input",
-    label: "项目",
+    label: "拼音码",
     span: 12,
-    prop: "project",
-    attrs: { placeholder: "请输入项目" }
-  },
-  {
-    type: "input",
-    label: "拼音字母",
-    span: 12,
-    prop: "pinyin",
-    attrs: { placeholder: "请输入拼音字母" }
+    prop: "nameShort",
+    attrs: { placeholder: "请输入拼音码" }
   },
   {
     type: "input",
@@ -89,46 +91,52 @@ const formConfig = computed(() => [
     type: "input",
     label: "校准液批号",
     span: 12,
-    prop: "batchCode",
-    rules: [{ required: true, message: "请输入", trigger: "blur" }],
+    prop: "batchNo",
     attrs: { placeholder: "请输入校准液批号" }
   },
-
   {
-    type: "input",
-    label: "有效日期",
+    type: "date",
+    label: "有效期",
     span: 12,
-    prop: "validityPeriod",
-    rules: [{ required: true, message: "请输入", trigger: "blur" }],
-    attrs: { placeholder: "请输入有效日期" }
+    prop: "expiryDate",
+    attrs: { placeholder: "请选择有效期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD" }
   },
   {
     type: "date",
     label: "开始使用日期",
     span: 12,
     prop: "startDate",
-    rules: [{ required: true, message: "请输入", trigger: "blur" }],
-    attrs: { placeholder: "请输入开始使用日期", format: "yyyy-MM-dd", valueFormat: "yyyy-MM-dd" }
+    attrs: { placeholder: "请选择开始日期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD" }
   },
   {
     type: "date",
-    label: "截至使用日期",
+    label: "截止日期",
     span: 12,
     prop: "endDate",
-    rules: [{ required: true, message: "请输入", trigger: "blur" }],
-    attrs: { placeholder: "请输入截至使用日期", format: "yyyy-MM-dd", valueFormat: "yyyy-MM-dd" }
+    attrs: { placeholder: "请选择截止日期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD" }
+  },
+  {
+    type: "select",
+    label: "是否启用",
+    span: 12,
+    prop: "isEnabled",
+    attrs: { placeholder: "请选择" },
+    options: [
+      { label: "启用", value: 1 },
+      { label: "禁用", value: 0 }
+    ]
   },
   {
     type: "input",
     label: "批号描述",
-    span: 12,
+    span: 24,
     prop: "batchDescription",
     attrs: { placeholder: "请输入批号描述", type: "textarea", rows: 2 }
   },
   {
     type: "input",
     label: "备注",
-    span: 12,
+    span: 24,
     prop: "remark",
     attrs: { placeholder: "请输入备注", type: "textarea", rows: 2 }
   }
@@ -136,18 +144,10 @@ const formConfig = computed(() => [
 
 const openDialog = (data = {}) => {
   isAdding.value = !data.id;
+  // 直接使用对象扩展，处理默认值
   Object.assign(form, {
-    id: data.id || "",
-    reagentId: data.reagentId || "",
-    reagentName: data.reagentName || "",
-    calibrationName: data.calibrationName || "",
-    manufacturer: data.manufacturer || "",
-    batchCode: data.batchCode || "",
-    validityPeriod: data.validityPeriod || "",
-    startDate: data.startDate || "",
-    endDate: data.endDate || "",
-    batchDescription: data.batchDescription || "",
-    remark: data.remark || ""
+    ...emptyForm,
+    ...data // 直接覆盖
   });
   visible.value = true;
   formRef.value?.clearValidate?.();
@@ -160,12 +160,30 @@ const handleClose = () => {
 const handleSave = async () => {
   try {
     await formRef.value.validate();
-    // TODO: 调用保存接口
-    ElMessage.success("保存成功");
-    visible.value = false;
-    emit("refresh");
+
+    const payload = {
+      ...form
+    };
+
+    let res;
+    if (form.id) {
+      // 编辑
+      res = await sjjzy_editSjOrJzy({ ...payload, id: form.id });
+    } else {
+      // 新增
+      res = await sjjzy_addSjOrJzy(payload);
+    }
+
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("保存成功");
+      visible.value = false;
+      emit("refresh");
+    }
   } catch (e) {
-    // 验证失败
+    console.error(e);
+    if (e !== "cancel") {
+      ElMessage.error("保存失败");
+    }
   }
 };
 

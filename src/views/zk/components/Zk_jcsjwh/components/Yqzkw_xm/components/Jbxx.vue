@@ -20,7 +20,10 @@
 import { ref, reactive, computed, watch } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { ElMessage } from "element-plus";
-
+import { 
+  yqzkw_add,
+  yqzkw_edit,
+ } from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) },
@@ -32,13 +35,18 @@ const formRef = ref();
 
 // 表单数据
 const emptyForm = {
-  id: "",
-  zkwName: "", // 质控物名称
-  manufacturer: "", // 厂家
-  shortName: "", // 简称
-  concentrationLevel: "", // 浓度水平
-  standardCode: "", // 标准编码
-  isUsed: 1 // 是否使用
+  id: null,
+  instrumentId: null, // 仪器ID
+  qcMaterialId: null, // 质控物ID
+  instrumentQcName: "", // 仪器质控物名称
+  qcGroup: "", // 质控物分组
+  instrumentModule: "", // 仪器模块
+  qcFlag: "", // 质控标识
+  displayOrder: 0, // 显示顺序
+  status: 1, // 是否启用
+  dailyAuditMode: 0, // 日审核模式
+  dutyStartTime: "", // 日质控值班开始时间
+  dutyEndTime: "" // 日质控值班结束时间
 };
 
 const form = reactive({ ...emptyForm });
@@ -49,34 +57,33 @@ const formConfig = computed(() => [
     type: "select",
     label: "仪器选择",
     span: 12,
-    prop: "specialtyId",
+    prop: "instrumentId",
     options: [],
-    rules: [{ required: true, message: "请选择仪器", trigger: "blur" }],
-    attrs: { placeholder: "请选择仪器", disabled: true }
+    rules: [{ required: true, message: "请选择仪器", trigger: "change" }],
+    attrs: { placeholder: "请选择仪器" }
   },
   {
     type: "select",
     label: "质控物选择",
     span: 12,
-    prop: "standardId",
+    prop: "qcMaterialId",
     options: [],
-    rules: [{ required: true, message: "请选择质控物", trigger: "blur" }],
-    attrs: { placeholder: "请选择质控物", disabled: true }
+    rules: [{ required: true, message: "请选择质控物", trigger: "change" }],
+    attrs: { placeholder: "请选择质控物" }
   },
   {
     type: "input",
     label: "仪器质控物名称",
     span: 12,
-    prop: "zkwName",
-    rules: [{ required: true, message: "请输入质控物名称", trigger: "blur" }],
-    attrs: { placeholder: "请输入质控物名称" }
+    prop: "instrumentQcName",
+    rules: [{ required: true, message: "请输入仪器质控物名称", trigger: "blur" }],
+    attrs: { placeholder: "请输入仪器质控物名称" }
   },
   {
     type: "input",
     label: "质控物分组",
     span: 12,
-    prop: "qcGroupName",
-    rules: [{ required: true, message: "请输入质控物分组", trigger: "blur" }],
+    prop: "qcGroup",
     attrs: { placeholder: "请输入质控物分组" }
   },
   {
@@ -90,7 +97,7 @@ const formConfig = computed(() => [
     type: "input",
     label: "质控标识",
     span: 12,
-    prop: "standardFlag",
+    prop: "qcFlag",
     attrs: { placeholder: "请输入质控标识" }
   },
   {
@@ -104,7 +111,7 @@ const formConfig = computed(() => [
     type: "switch",
     label: "是否启用",
     span: 12,
-    prop: "isUsed",
+    prop: "status",
     attrs: { activeValue: 1, inactiveValue: 0 }
   }
 ]);
@@ -130,7 +137,6 @@ const reset = () => Object.assign(form, emptyForm);
 const handleSave = async () => {
   try {
     await formRef.value?.validate?.();
-    // TODO: 调用保存接口
     emits("save", { ...form });
   } catch (e) {
     console.error(e);

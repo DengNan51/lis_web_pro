@@ -21,37 +21,37 @@
           <span v-else>{{ row.qcTypeName || "-" }}</span>
         </template>
 
-        <!-- 设定cv -->
-        <template #selectedCv="{ row }">
-          <el-input v-model="row.selectedCv" type="number" placeholder="请输入" v-if="!row.editFlag" />
-          <span v-else>{{ row.selectedCv || "-" }}</span>
+        <!-- 设定CV值 -->
+        <template #setCvValue="{ row }">
+          <el-input v-model="row.setCvValue" type="number" placeholder="请输入" v-if="!row.editFlag" />
+          <span v-else>{{ row.setCvValue || "-" }}</span>
         </template>
 
-        <!-- 允许cv -->
-        <template #calculatedCv="{ row }">
-          <el-input v-model="row.calculatedCv" type="number" placeholder="请输入" v-if="!row.editFlag" />
-          <span v-else>{{ row.calculatedCv || "-" }}</span>
+        <!-- 允许CV值 -->
+        <template #allowCvValue="{ row }">
+          <el-input v-model="row.allowCvValue" type="number" placeholder="请输入" v-if="!row.editFlag" />
+          <span v-else>{{ row.allowCvValue || "-" }}</span>
         </template>
 
         <!-- 均值偏移达标率 -->
-        <template #deviationStandardRate="{ row }">
-          <el-input v-model="row.deviationStandardRate" placeholder="请输入" v-if="!row.editFlag" />
-          <span v-else>{{ row.deviationStandardRate || "-" }}</span>
+        <template #meanShiftPassRate="{ row }">
+          <el-input v-model="row.meanShiftPassRate" type="number" placeholder="请输入" v-if="!row.editFlag" />
+          <span v-else>{{ row.meanShiftPassRate || "-" }}</span>
         </template>
 
-        <!-- 是否使用 -->
-        <template #isUsed="{ row }">
-          <el-select v-if="!row.editFlag" v-model="row.isUsed" placeholder="请选择" class="w-full" @change="handleIsUsedChange(row)">
-            <el-option label="是" :value="1" />
-            <el-option label="否" :value="0" />
+        <!-- 是否启用 -->
+        <template #status="{ row }">
+          <el-select v-if="!row.editFlag" v-model="row.status" placeholder="请选择" class="w-full">
+            <el-option label="启用" :value="1" />
+            <el-option label="禁用" :value="0" />
           </el-select>
-          <span v-else>{{ row.isUsedName || "-" }}</span>
+          <span v-else>{{ row.status === 1 ? "启用" : "禁用" }}</span>
         </template>
 
-        <!-- 允许TEa -->
-        <template #calculatedTEa="{ row }">
-          <el-input v-model="row.calculatedTEa" placeholder="请输入" v-if="!row.editFlag" />
-          <span v-else>{{ row.calculatedTEa || "-" }}</span>
+        <!-- 允许TEa值 -->
+        <template #allowTeaValue="{ row }">
+          <el-input v-model="row.allowTeaValue" type="number" placeholder="请输入" v-if="!row.editFlag" />
+          <span v-else>{{ row.allowTeaValue || "-" }}</span>
         </template>
 
         <!-- 操作 -->
@@ -77,7 +77,12 @@ import ShowTable from "@/components/showTable/index.vue";
 import Dialog_glxm from "./Dialog_glxm.vue";
 import Dialog_ckphbzbzc from "./Dialog_ckphbzbzc.vue";
 import { ElMessageBox, ElMessage } from "element-plus";
-
+import { 
+  yqzkw_getProjectList,//质控项目/检验方法/质控项目审核设置/质控项目质控规则---根据仪器质控物id分页查询项目
+  yqzkw_addProject,
+  yqzkw_editProject,
+  yqzkw_deleteProject,
+ } from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) }
@@ -89,100 +94,47 @@ const dialogRef_ckphbzbzc = ref(null);
 
 // 质控类型选项
 const qcTypeOptions = ref([
-  { label: "靶值标准差", value: "1" },
-  { label: "定性", value: "2" }
+  { label: "靶值标准差", value: "0" },
+  { label: "定性", value: "1" }
 ]);
 
 // 列配置
 const columns = [
   { prop: "itemName", label: "项目名称", minWidth: 160, showOverflowTooltip: true },
-  { prop: "enName", label: "项目简称", minWidth: 120, showOverflowTooltip: true },
+  { prop: "itemShortName", label: "项目简称", minWidth: 120, showOverflowTooltip: true },
   { prop: "qcType", label: "质控类型", width: 140 },
-  { prop: "selectedCv", label: "设定cv", width: 120 },
-  { prop: "calculatedCv", label: "允许cv", width: 120 },
-  { prop: "deviationStandardRate", label: "均值偏移达标率", width: 160 },
-  { prop: "isUsed", label: "是否使用", width: 120 },
-  { prop: "calculatedTEa", label: "允许TEa", width: 120 },
+  { prop: "setCvValue", label: "设定CV值", width: 120 },
+  { prop: "allowCvValue", label: "允许CV值", width: 120 },
+  { prop: "meanShiftPassRate", label: "均值偏移达标率(%)", width: 160 },
+  { prop: "status", label: "是否启用", width: 120 },
+  { prop: "allowTeaValue", label: "允许TEa值", width: 120 },
   { prop: "operate", label: "操作", width: 140, fixed: "right" }
 ];
 
 /**
- * 获取列表数据（Mock）
- * editFlag: true-只读模式（显示"编辑"按钮），false-编辑模式（显示"保存"按钮）
+ * 获取列表数据
+ * editFlag: true-只读模式（显示“编辑”按钮），false-编辑模式（显示“保存”按钮）
  */
 const getListApi = async (params) => {
   if (!props.selectedId) {
     return { code: 200, data: { records: [], total: 0 } };
   }
 
-  // ========== 📌 MOCK 数据开始 - 联调时替换为真实接口 ==========
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          id: 1,
-          itemName: "白细胞",
-          enName: "WBC",
-          qcType: "1",
-          qcTypeName: "靶值标准差",
-          selectedCv: "5",
-          calculatedCv: "10",
-          deviationStandardRate: "±15%",
-          isUsed: 1,
-          isUsedName: "是",
-          calculatedTEa: "±15%",
-          zkwId: props.selectedId,
-          editFlag: true
-        },
-        {
-          id: 2,
-          itemName: "红细胞",
-          enName: "RBC",
-          qcType: "1",
-          qcTypeName: "靶值标准差",
-          selectedCv: "8",
-          calculatedCv: "12",
-          deviationStandardRate: "±10%",
-          isUsed: 1,
-          isUsedName: "是",
-          calculatedTEa: "±20%",
-          zkwId: props.selectedId,
-          editFlag: true
-        },
-        {
-          id: 3,
-          itemName: "血红蛋白",
-          enName: "HGB",
-          qcType: "2",
-          qcTypeName: "定性",
-          selectedCv: "6",
-          calculatedCv: "11",
-          deviationStandardRate: "±12%",
-          isUsed: 0,
-          isUsedName: "否",
-          calculatedTEa: "±18%",
-          zkwId: props.selectedId,
-          editFlag: true
-        }
-      ];
-
-      const page = params?.pageNum || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 20;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
-
-      resolve({
-        code: 200,
-        data: {
-          records: mockData.slice(start, end),
-          total: mockData.length,
-          size: pageSize,
-          current: page
-        }
-      });
-    }, 200);
+  const res = await yqzkw_getProjectList({
+    pageNum: params?.pageNum || params?.currentPage || 1,
+    pageSize: params?.pageSize || 20,
+    instQcMatId: props.selectedId
   });
-  // ========== 📌 MOCK 数据结束 ==========
+  
+  // 添加 editFlag 字段
+  if (res?.data?.records) {
+    res.data.records = res.data.records.map(item => ({
+      ...item,
+      editFlag: true
+    }));
+  }
+  
+  return res;
 };
 
 /**
@@ -225,13 +177,6 @@ const handleQcTypeChange = (row) => {
 };
 
 /**
- * 是否使用变化
- */
-const handleIsUsedChange = (row) => {
-  row.isUsedName = row.isUsed === 1 ? "是" : "否";
-};
-
-/**
  * 编辑行
  */
 const handleEdit = (row) => {
@@ -248,17 +193,22 @@ const handleEdit = (row) => {
  */
 const handleSave = async (row) => {
   try {
-    // 表单验证
-    if (!row.qcType) {
-      ElMessage.warning("请选择质控类型");
-      return;
+    // 构造保存数据（只保存可编辑的字段）
+    const payload = [{
+      id: row.id,
+      qcType: row.qcType,
+      setCvValue: row.setCvValue,
+      allowCvValue: row.allowCvValue,
+      meanShiftPassRate: row.meanShiftPassRate,
+      status: row.status,
+      allowTeaValue: row.allowTeaValue
+    }];
+
+    const res = await yqzkw_editProject(payload);
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("保存成功");
+      row.editFlag = true; // 返回只读模式
     }
-
-    // TODO: 调用保存接口
-    // await api.save({ id: row.id, ...row });
-
-    ElMessage.success("保存成功");
-    row.editFlag = true; // 返回只读模式
   } catch (e) {
     console.error(e);
   }
@@ -275,15 +225,16 @@ const handleDelete = async (row) => {
       type: "warning"
     });
 
-    // TODO: 调用删除接口
-    // await api.delete({ id: row.id });
-
-    ElMessage.success("删除成功");
-    refreshTable();
+    const res = await yqzkw_deleteProject({ id: row.id });
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("删除成功");
+      refreshTable();
+    }
   } catch (e) {
     // 用户取消
   }
 };
+
 /**
  * 监听 selectedId 变化，刷新列表
  */

@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-16 13:52:50
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-27 10:13:39
+ * @LastEditTime: 2026-01-06 17:23:06
  * @FilePath: \lis_web\src\views\ybqs\components\Dialog_ybqs.vue
  * @Description: 样本签收弹窗
 -->
@@ -11,7 +11,7 @@
     <!-- 顶部搜索区域 - 居中布局 -->
     <div class="flex items-center justify-center pt-[20px] pb-[20px]">
       <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px] !h-[50px]" @change="handleSearch" size="large" />
-      <el-input v-model="searchKeyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[450px] h-[40px] ml-[12px] mr-[12px]" @change="handleSearch" size="large">
+      <el-input v-model="searchKeyword" placeholder="请输入条码号/包裹号" clearable class="w-[450px] h-[40px] ml-[12px] mr-[12px]" @change="handleSearch" size="large">
         <template #prefix>
           <el-icon>
             <Search />
