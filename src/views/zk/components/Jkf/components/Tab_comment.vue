@@ -20,7 +20,10 @@
 <script setup>
 import { ref, watch, onMounted } from "vue";
 import { ElMessage } from "element-plus";
-
+import {
+  jkf_commentAuditInfo, //查询用户审核意见、系统审核意见、评语数据
+  jkf_saveComment //保存评语
+} from "@/api/server/zk/Jkf.js";
 const props = defineProps({
   selectedRow: { type: Object, required: true },
   dateRange: { type: Array, default: () => [] }
@@ -31,22 +34,48 @@ const comment = ref("");
 /**
  * 加载评语数据
  */
-const loadComment = () => {
-  // TODO: 调用接口获取评语数据
-  setTimeout(() => {
-    comment.value = "这是一条示例评语内容...";
-  }, 200);
+const loadComment = async () => {
+  if (!props.selectedRow || !props.selectedRow.materialItemPeriodId) {
+    comment.value = "";
+    return;
+  }
+
+  try {
+    const params = {
+      materialItemPeriodId: props.selectedRow.materialItemPeriodId,
+      itemId: props.selectedRow.itemId
+    };
+
+    const res = await jkf_commentAuditInfo(params);
+    if (res && res.data) {
+      comment.value = res.data.comment || "";
+    }
+  } catch (error) {
+    console.error("加载评语失败:", error);
+  }
 };
 
 /**
  * 保存评语
  */
 const handleSave = async () => {
+  if (!props.selectedRow || !props.selectedRow.materialItemPeriodId) {
+    ElMessage.warning("请先选择左侧记录");
+    return;
+  }
+
   try {
-    // TODO: 调用保存接口
+    const params = {
+      materialItemPeriodId: props.selectedRow.materialItemPeriodId,
+      itemId: props.selectedRow.itemId,
+      comment: comment.value || ""
+    };
+
+    await jkf_saveComment(params);
     ElMessage.success("保存成功");
-  } catch (e) {
-    console.error(e);
+  } catch (error) {
+    console.error("保存失败:", error);
+    ElMessage.error("保存失败");
   }
 };
 

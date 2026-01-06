@@ -1,3 +1,11 @@
+/*
+ * @Author: yxw 1145917248@qq.com
+ * @Date: 2026-01-04 15:07:30
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2026-01-04 17:23:35
+ * @FilePath: \lis_web\src\views\zk\echarts\Z_echarts\mockData.js
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+ */
 /**
  * Z值质控图 Mock 数据
  * 使用外部传入的 Y 轴数据和水平参考线
@@ -41,7 +49,6 @@ export const zChartData = {
         { value: 2, date: '2025-01-01', batch: 1, name: '张三', status: '在控' },
         { value: 3.5, date: '2025-01-02', batch: 2, name: '李四', status: '在控' },
         { value: 5, date: '2025-01-03', batch: 3, name: '王五', status: '警告' },
-        null,
         { value: 4.2, date: '2025-01-05', batch: 5, name: '赵六', status: '在控' },
         { value: 3, date: '2025-01-06', batch: 6, name: '蓝洋', status: '在控' },
         { value: 2.8, date: '2025-01-07', batch: 7, name: '李四', status: '在控' },
@@ -59,7 +66,6 @@ export const zChartData = {
         { value: 3, date: '2025-01-01', batch: 1, name: '李四', status: '在控' },
         { value: 4, date: '2025-01-02', batch: 2, name: '王五', status: '在控' },
         { value: 4.5, date: '2025-01-03', batch: 3, name: '张三', status: '在控' },
-        null,
         { value: 5, date: '2025-01-05', batch: 5, name: '赵六', status: '警告' },
         { value: 4, date: '2025-01-06', batch: 6, name: '蓝洋', status: '在控' },
         { value: 3.8, date: '2025-01-07', batch: 7, name: '王五', status: '在控' },

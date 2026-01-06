@@ -5,19 +5,20 @@
       <div class="flex">
         <div class="flex items-center mr-2">
           <span class="mr-2 text-[14px] text-[#646464]">检验组</span>
-          <el-select v-model="queryForm.jyz" placeholder="请选择" class="w-[180px]" clearable>
-            <el-option label="选项1" value="1" />
+          <el-select v-model="queryForm.groupId" placeholder="请选择" class="w-[180px]" clearable @change="handleJYZChange">
+            <el-option v-for="(item, index) in jyzList" :key="index" :label="item.tname" :value="item.id" />
           </el-select>
         </div>
         <div class="flex items-center mr-2">
           <span class="mr-2 text-[14px] text-[#646464]">仪器</span>
-          <el-select v-model="queryForm.yq" placeholder="请选择" class="w-[180px]" clearable>
-            <el-option label="选项1" value="1" />
+          <el-select v-model="queryForm.instrumentId" placeholder="请选择" class="w-[180px]" clearable>
+            <el-option v-for="(item, index) in yqList" :key="index" :label="item.tname" :value="item.id" />
           </el-select>
         </div>
         <div class="flex items-center mr-2">
           <span class="mr-2 text-[14px] text-[#646464]">质控日期</span>
-          <el-date-picker v-model="queryForm.rq" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY/MM/DD" value-format="YYYY-MM-DD" />
+          <el-date-picker v-model="queryForm.date" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY/MM/DD"
+            value-format="YYYY-MM-DD" :clearable="false" />
         </div>
         <!-- 查询 -->
         <el-button type="primary">查询</el-button>
@@ -46,7 +47,7 @@
         </el-tabs>
       </div>
       <div class="flex flex-1 flex-col overflow-hidden">
-        <component class="flex-1" ref="comRef" :is="compMap[activeTab]" />
+        <component class="flex-1" ref="comRef" :is="compMap[activeTab]" :query-form="queryForm" />
       </div>
     </div>
   </div>
@@ -61,10 +62,36 @@ import Drpy from "./components/drpy.vue";
 import Sh from "./components/sh.vue";
 import daochuIcon from "@/assets/image/daochu.png";
 import dayinIcon from "@/assets/image/dayin.png";
+import {
+  getCompareInfxoGroupDetail, //相关信息-动态tab的表格明细
+  getCurrentUserCheckGroup, //获取当前用户检验组
+} from "@/api/server/zk/rjk.js";
+import {
+  getPubInstrument, //仪器下拉框查询
+  getQcInfo, //日质控-质控信息（上面表格查询）
+  getCompareInfoHeaders, //对比信息-表头(对比信息的动态表头和对比信息后面动态tab的取值)
+  getCompareInfoDetails, //对比信息表格明细
+  getUpdateProjectDisplayDelete, //动态tabs下的删除
+  getUpdateQcInfo, //动态tabs下的编辑
+  getUpdateDailyComment, //更新当日评语
+  getDailyComment, //获取当日评语
+  getDailyAuditOpinion, //获取当日审核意见
+  getUpdateDailyAuditOpinion, //审核
+
+} from "@/api/server/zk/rzk.js";
+// 获取当天日期
+const getTodayDate = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, '0');
+  const day = String(today.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
 const queryForm = reactive({
-  jyz: "",
-  yq: "",
-  rq: "1"
+  groupId: "",
+  instrumentId: "",
+  date: getTodayDate()
 });
 const tabs = ref([
   { label: "质控信息", name: "Zkxx" },
@@ -76,31 +103,74 @@ const comRef = ref('Zkxx');
 const compMap = { Zkxx, Drpy, Sh };
 
 //操作日志
-const handleCzrz = () =>{
- console.log('点击操作日志');
+const handleCzrz = () => {
+  console.log('点击操作日志');
 }
 //重置
 const resetQuery = () => {
-queryForm.jyz = ''
-queryForm.yq = ''
-queryForm.rq = ''
+  queryForm.groupId = ''
+  queryForm.instrumentId = ''
+  queryForm.date = ''
 }
 
 //导出
-const handleExport = () =>{
- console.log('点击导出');
+const handleExport = () => {
+  console.log('点击导出');
 }
 
 //打印
-const handlePrintf = () =>{
- console.log('点击打印');
+const handlePrintf = () => {
+  console.log('点击打印');
 }
+
+//获取检验组下拉数据
+const jyzList = ref([])
+const getjyzList = () => {
+  getCurrentUserCheckGroup({}).then(res => {
+    if (res.code === 200) {
+      jyzList.value = res.data || []
+    }
+  })
+};
+//检验组下拉框变化
+const handleJYZChange = (val) => {
+  // 检验组变化时，清空仪器选择
+  queryForm.instrumentId = ''
+  yqList.value = []
+  // 如果检验组有值，则查询仪器列表
+  if (val) {
+    getyqList()
+  }
+}
+//获取仪器下拉数据
+const yqList = ref([])
+const getyqList = () => {
+  getPubInstrument({
+    pageNum: 1,
+    pageSize: 999,
+    groupId: queryForm.groupId
+  }).then(res => {
+    if (res.code === 200 && res.data && res.data.records) {
+      yqList.value = res.data.records || []
+      // 如果有数据，默认选中第一个
+      if (yqList.value.length > 0) {
+        queryForm.instrumentId = yqList.value[0].id
+      }
+    }
+  })
+};
+
+onMounted(() => {
+  getjyzList()
+})
+
 </script>
 
 <style scoped lang="scss">
 .cx_border {
   border-bottom: 1px solid var(--Gray-Gray3-, #e7e7e7);
 }
+
 :deep(.content .el-tabs__nav) {
   padding: 0px 12px;
 }

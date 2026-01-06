@@ -18,26 +18,83 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, watch, onMounted } from "vue";
 import { ElMessage } from "element-plus";
+import {
+  getUpdateDailyComment, //更新当日评语
+  getDailyComment, //获取当日评语
+} from "@/api/server/zk/rzk.js";
+
+// 接收父组件传递的查询条件
+const props = defineProps({
+  queryForm: {
+    type: Object,
+    default: () => ({})
+  }
+});
 
 // 评语内容
 const comment = ref("");
 
-// 保存
-const handleSave = () => {
+// 获取当日评语
+const fetchDailyComment = async () => {
+  try {
+    const requestParams = {
+      groupId: props.queryForm?.groupId || '',
+      instrumentId: props.queryForm?.instrumentId || '',
+      date: props.queryForm?.date || ''
+    };
+    const res = await getDailyComment(requestParams);
+    if (res.code === 200) {
+      comment.value = res.data || '';
+    }
+  } catch (error) {
+    console.error('获取当日评语失败:', error);
+  }
+};
+
+// 保存评语
+const handleSave = async () => {
   if (!comment.value.trim()) {
     ElMessage.warning("请输入评语内容");
     return;
   }
-  // TODO: 调用保存接口
-  console.log("保存评语:", comment.value);
-  ElMessage.success("保存成功");
+  try {
+    const requestParams = {
+      groupId: props.queryForm?.groupId || '',
+      instrumentId: props.queryForm?.instrumentId || '',
+      date: props.queryForm?.date || '',
+      comment: comment.value
+    };
+    const res = await getUpdateDailyComment(requestParams);
+    if (res.code === 200) {
+      ElMessage.success("保存成功");
+    } else {
+      ElMessage.error(res.message || "保存失败");
+    }
+  } catch (error) {
+    console.error('保存评语失败:', error);
+    ElMessage.error("保存失败");
+  }
 };
+
+// 监听查询条件变化，重新获取评语
+watch(() => props.queryForm, () => {
+  if (props.queryForm?.groupId && props.queryForm?.instrumentId && props.queryForm?.date) {
+    fetchDailyComment();
+  }
+}, { deep: true });
 
 // 暴露方法给父组件
 defineExpose({
-  comment
+  comment,
+  fetchDailyComment
+});
+
+onMounted(() => {
+  // if (props.queryForm?.groupId && props.queryForm?.instrumentId && props.queryForm?.date) {
+    fetchDailyComment();
+  // }
 });
 </script>
 

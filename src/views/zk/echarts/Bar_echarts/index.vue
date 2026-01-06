@@ -264,7 +264,8 @@ h2 {
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 600px; /* 添加最小高度，确保图表正常显示 */
+  height: 600px; /* 添加最小高度，确保图表正常显示 */
+  
 }
 
 /* 数据信息区域 */

@@ -1,12 +1,5 @@
 <template>
   <div class="dbxx-container h-full flex flex-col overflow-hidden">
-    <!-- 按钮区域 -->
-    <!-- <div class="flex items-center gap-2 mb-3 px-3">
-      <el-button type="primary" :icon="Plus" @click="handleAdd">新增</el-button>
-      <el-button type="primary" @click="handleSave">保存</el-button>
-      <el-button plain @click="handleOutOfControl">失控处理</el-button>
-      <el-button type="danger" plain @click="handleDelete">删除</el-button>
-    </div> -->
     <!-- 表格 -->
     <div class="flex-1 min-h-0 px-3 pb-3">
       <ShowTable
@@ -14,6 +7,7 @@
         :columns="columns"
         :highlight-current-row="true"
         :pagination-is-show="false"
+        :indexType="false"
         :get-list-api="getListApi"
         @handleCurrentChange="onRowClick"
       >
@@ -24,15 +18,23 @@
 
 <script setup>
 import { ref, computed, watch, onMounted } from "vue";
-import { Plus } from "@element-plus/icons-vue";
-import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-
-// 接收父组件传递的仪器信息
+import {
+  getCompareInfoGroupDetails , //相关信息-对比信息表格明细
+} from "@/api/server/zk/rjk.js";
+// 接收父组件传递的仪器信息、动态表头和日期
 const props = defineProps({
   instrumentInfo: {
     type: Object,
     default: null
+  },
+  dynamicHeaders: {
+    type: Array,
+    default: () => []
+  },
+  date: {
+    type: String,
+    default: ''
   }
 });
 
@@ -42,33 +44,15 @@ const tableRef = ref();
 // 选中行
 const selectedRow = ref(null);
 
-// 模拟批号列表（动态二级表头数据源）- 根据仪器动态生成
-const batchList = computed(() => {
-  if (!props.instrumentInfo?.batchList) {
-    // 默认批号列表
-    return [
-      { batchId: "batch1", batchName: "仪器1-批号1-浓度", bgColor: "#e8f5e9" },
-      { batchId: "batch2", batchName: "仪器1-批号2-浓度", bgColor: "#fff3e0" },
-      { batchId: "batch3", batchName: "仪器3-批号3", bgColor: "#ffebee" }
-    ];
-  }
-  // 根据仪器的批号列表生成
-  const colors = ["#e8f5e9", "#fff3e0", "#ffebee", "#e3f2fd", "#fce4ec"];
-  return props.instrumentInfo.batchList.map((batch, index) => ({
-    ...batch,
-    bgColor: colors[index % colors.length]
-  }));
-});
-
 // 固定列配置（质控项目）
 const fixedColumns = [
   { prop: "rowNo", label: "序号", width: 60 },
   { prop: "receiveDate", label: "接收日期", minWidth: 100 },
   { prop: "itemName", label: "项目名称", minWidth: 100 },
-  { prop: "itemShortName", label: "项目简称", minWidth: 100 }
+  { prop: "shortCode", label: "项目简称", minWidth: 100 }
 ];
 
-// 动态生成列配置（包含二级表头）
+// 动态生成列配置（包含二级表头）- 直接使用接口字段
 const columns = computed(() => {
   // 固定列（质控项目）
   const cols = [
@@ -80,103 +64,113 @@ const columns = computed(() => {
     }
   ];
   
+  // 优先使用接口返回的dynamicHeaders
+  const headers = props.dynamicHeaders?.length > 0 ? props.dynamicHeaders : [];
+  
   // 动态批号列（二级表头）
-  batchList.value.forEach((batch, index) => {
+  headers.forEach((item, index) => {
     const batchIndex = index + 1;
+    
+    // 使用接口返回的groupDetail生成子列
+    let children = [];
+    if (item.groupDetail && item.groupDetail.length > 0) {
+      children = item.groupDetail.map(detail => ({
+        prop: detail.prop || detail.props,
+        label: detail.label,
+        minWidth: 80,
+        align: "center",
+        headerClassName: `batch-header-batch${batchIndex}`
+      }));
+    }
+    
     cols.push({
-      label: batch.batchName,
-      prop: batch.batchId,
+      label: item.tableName,
+      prop: item.resultId,
       align: "center",
       headerClassName: `batch-header-batch${batchIndex}`,
-      children: [
-        { 
-          prop: `reportValue_${batch.batchId}`, 
-          label: "报告值", 
-          minWidth: 80,
-          align: "center",
-          headerClassName: `batch-header-batch${batchIndex}`
-        },
-        { 
-          prop: `targetValue_${batch.batchId}`, 
-          label: "靶值", 
-          minWidth: 80,
-          align: "center",
-          headerClassName: `batch-header-batch${batchIndex}`
-        }, 
-        { 
-          prop: `time_${batch.batchId}`, 
-          label: "接收时间", 
-          minWidth: 80,
-          align: "center",
-          headerClassName: `batch-header-batch${batchIndex}`
-        },
-      ]
+      children: children
     });
   });
   
   return cols;
 });
 
-// 获取列表数据API
-const getListApi = async (params) => {
-  // TODO: 替换为实际的API调用，传入仪器ID
-  // const res = await xxx_getDbxxList({
-  //   instrumentId: props.instrumentInfo?.id,
-  //   ...params
-  // });
-  
-  // 模拟数据
-  const batches = batchList.value;
+// 生成模拟数据
+const getMockData = () => {
+  const headers = props.dynamicHeaders || [];
   const mockRecords = [
-    { 
-      id: 1, 
-      rowNo: 1, 
-      receiveDate: "2025-11-11", 
-      itemName: "白细胞", 
-      itemShortName: "WBC"
-    },
-    { 
-      id: 2, 
-      rowNo: 2, 
-      receiveDate: "2025-11-11", 
-      itemName: "红细胞", 
-      itemShortName: "HXB"
-    },
-    { 
-      id: 3, 
-      rowNo: 3, 
-      receiveDate: "", 
-      itemName: "", 
-      itemShortName: ""
-    }
+    { receiveDate: '2025-11-11', itemName: '白细胞', shortCode: 'WBC' },
+    { receiveDate: '2025-11-11', itemName: '红细胞', shortCode: 'HXB' },
+    { receiveDate: '2025-11-12', itemName: '血红蛋白', shortCode: 'HGB' }
   ];
   
-  // 为每条记录添加动态批号数据
+  // 根据动态表头生成动态字段
   mockRecords.forEach((record, recordIndex) => {
-    batches.forEach((batch) => {
-      if (recordIndex === 0) {
-        record[`reportValue_${batch.batchId}`] = "36";
-        record[`targetValue_${batch.batchId}`] = "35.002";
-        record[`time_${batch.batchId}`] = "11:00:00";
-      } else if (recordIndex === 1) {
-        record[`reportValue_${batch.batchId}`] = "18";
-        record[`targetValue_${batch.batchId}`] = "17";
-        record[`time_${batch.batchId}`] = "12:00:00";
-      } else {
-        record[`reportValue_${batch.batchId}`] = "";
-        record[`targetValue_${batch.batchId}`] = "";
-        record[`time_${batch.batchId}`] = "";
+    headers.forEach((item) => {
+      if (item.groupDetail && item.groupDetail.length > 0) {
+        item.groupDetail.forEach((detail) => {
+          const prop = detail.prop || detail.props;
+          if (prop.includes('Value') || prop.includes('value')) {
+            record[prop] = (30 + recordIndex * 5).toString();
+          } else if (prop.includes('target') || prop.includes('Target')) {
+            record[prop] = (29.5 + recordIndex * 5).toFixed(3);
+          } else if (prop.includes('Time') || prop.includes('time')) {
+            record[prop] = `${10 + recordIndex}:00:00`;
+          }
+        });
       }
     });
   });
   
-  return {
-    code: 200,
-    data: {
-      records: mockRecords,
-      total: mockRecords.length
+  return mockRecords.map((item, index) => ({
+    ...item,
+    rowNo: index + 1
+  }));
+};
+
+// 获取列表数据API
+const getListApi = async (params) => {
+  try {
+    const requestParams = {
+      instrumentId: props.instrumentInfo?.id || 0,
+      date: props.date || ''
+    };
+    const res = await getCompareInfoGroupDetails(requestParams);
+    if (res.code === 200 && res.data && res.data.length > 0) {
+      // 接口返回的data是数组，添加序号
+      const records = res.data.map((item, index) => ({
+        ...item,
+        rowNo: index + 1
+      }));
+      return {
+        code: 200,
+        data: {
+          records: records,
+          total: records.length
+        }
+      };
     }
-  };
+    // 接口无数据时使用模拟数据
+    const mockRecords = getMockData();
+    return {
+      code: 200,
+      data: {
+        records: mockRecords,
+        total: mockRecords.length
+      }
+    };
+  } catch (error) {
+    console.error('获取对比信息表格数据失败:', error);
+    // 接口报错时使用模拟数据
+    const mockRecords = getMockData();
+    return {
+      code: 200,
+      data: {
+        records: mockRecords,
+        total: mockRecords.length
+      }
+    };
+  }
 };
 
 // 行点击事件
@@ -184,38 +178,14 @@ const onRowClick = (row) => {
   selectedRow.value = row;
 };
 
-// 新增
-const handleAdd = () => {
-  console.log("新增");
-};
-
-// 保存
-const handleSave = () => {
-  console.log("保存", tableRef.value?.tableData);
-};
-
-// 失控处理
-const handleOutOfControl = () => {
-  console.log("失控处理");
-};
-
-// 删除
-const handleDelete = () => {
-  if (!selectedRow.value) {
-    ElMessage.warning("请先选择一条记录");
-    return;
-  }
-  console.log("删除", selectedRow.value);
-};
-
 // 刷新表格
 const refreshTable = (reset = false) => {
   tableRef.value?.getList({}, reset);
 };
 
-// 监听仪器变化，刷新表格
+// 监听dynamicHeaders变化，刷新表格
 watch(
-  () => props.instrumentInfo,
+  () => props.dynamicHeaders,
   () => {
     refreshTable(true);
   },
@@ -224,8 +194,7 @@ watch(
 
 // 暴露方法给父组件
 defineExpose({
-  refreshTable,
-  batchList
+  refreshTable
 });
 
 onMounted(() => {

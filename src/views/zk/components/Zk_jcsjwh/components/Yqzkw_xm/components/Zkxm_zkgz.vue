@@ -7,15 +7,7 @@
   <div class="h-full w-full flex flex-col overflow-hidden">
     <!-- 上部：质控项目表格 -->
     <div class="flex-1 min-h-0 border-b pb-3">
-      <ShowTable 
-        ref="topTableRef" 
-        class="flex-1" 
-        :columns="topColumns" 
-        :pagination-is-show="true" 
-        :highlight-current-row="true"
-        :get-list-api="getQcItemsApi"
-        @handleCurrentChange="handleCurrentChange"
-      >
+      <ShowTable ref="topTableRef" class="flex-1" :columns="topColumns" :pagination-is-show="true" :highlight-current-row="true" :get-list-api="getQcItemsApi" @handleCurrentChange="handleCurrentChange">
         <!-- 质控类型 -->
         <template #qcType="{ row }">
           <el-select v-if="!row.editFlag" v-model="row.qcType" placeholder="请选择" class="w-full" @change="handleQcTypeChange(row)">
@@ -72,13 +64,7 @@
         <div class="text-sm font-semibold mb-3">已选规则</div>
         <div class="flex-1 min-h-0">
           <template v-if="selectedItem && selectedItem.id">
-            <ShowTable 
-              ref="leftTableRef" 
-              class="flex-1" 
-              :columns="leftColumns" 
-              :pagination-is-show="true" 
-              :get-list-api="getSelectedRulesApi"
-            >
+            <ShowTable ref="leftTableRef" class="flex-1" :columns="leftColumns" :pagination-is-show="true" :get-list-api="getSelectedRulesApi">
               <!-- 是否默认 -->
               <template #isDefault="{ row }">
                 <el-radio-group v-model="row.isDefault" @change="handleSetDefault(row, 'left')">
@@ -101,13 +87,7 @@
         <div class="text-sm font-semibold mb-3">可选规则</div>
         <div class="flex-1 min-h-0">
           <template v-if="selectedItem && selectedItem.id">
-            <ShowTable 
-              ref="rightTableRef" 
-              class="flex-1" 
-              :columns="rightColumns" 
-              :pagination-is-show="true" 
-              :get-list-api="getAvailableRulesApi"
-            >
+            <ShowTable ref="rightTableRef" class="flex-1" :columns="rightColumns" :pagination-is-show="true" :get-list-api="getAvailableRulesApi">
               <!-- 是否默认 -->
               <template #isDefault="{ row }">
                 <el-radio-group v-model="row.isDefault" @change="handleSetDefault(row, 'right')">
@@ -132,7 +112,13 @@
 import { ref, watch, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { ElMessage } from "element-plus";
-
+import {
+  yqzkw_getProjectList, //质控项目/检验方法/质控项目审核设置/质控项目质控规则---根据仪器质控物id分页查询项目
+  yqzkw_addRule, //加入
+  yqzkw_deleteRule, //移除
+  yqzkw_getProjectById, //根据仪器质控物项目ID分页查询质控规则列表
+  zkgz_getTableList //下面右侧规则列表
+} from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) }
@@ -154,7 +140,7 @@ const topColumns = [
   { prop: "itemName", label: "项目名称", minWidth: 160, showOverflowTooltip: true },
   { prop: "itemShortName", label: "项目简称", width: 100 },
   { prop: "qcType", label: "质控类型", width: 140 },
-  { prop: "selectedCv", label: "设定cv", width: 100 },
+  { prop: "selectedCv", label: "设定cv", width: 100 }
   // { prop: "calculatedCv", label: "允许cv", width: 100 },
   // { prop: "deviationStandardRate", label: "均值偏移达标率", width: 160 },
   // { prop: "isUsed", label: "是否使用", width: 120 },
@@ -164,292 +150,86 @@ const topColumns = [
 
 // 左侧已选规则列配置
 const leftColumns = [
-  { prop: "isDefault", label: "是否默认", width: 100 },
+  { prop: "isDefault", label: "是否默认", width: 100, format: (row) => (row.isDefault === 1 ? "是" : "否") },
   { prop: "ruleName", label: "规则名称", minWidth: 140 },
-  { prop: "ruleDesc", label: "规则说明", minWidth: 180, showOverflowTooltip: true },
+  { prop: "ruleDescription", label: "规则说明", minWidth: 180, showOverflowTooltip: true },
   { prop: "operate", label: "操作", width: 80, fixed: "right", align: "center" }
 ];
 
-// 右侧可选规则列配置
+// 右侧可选规则组列配置
 const rightColumns = [
-  { prop: "isDefault", label: "是否默认", width: 100 },
-  { prop: "ruleName", label: "规则名称", minWidth: 140 },
-  { prop: "ruleDesc", label: "规则说明", minWidth: 180, showOverflowTooltip: true },
+  { prop: "isDefault", label: "是否默认", width: 100, format: (row) => (row.isDefault === 1 ? "是" : "否") },
+  { prop: "groupName", label: "规则组名称", minWidth: 140 },
+  { prop: "groupDescription", label: "规则组说明", minWidth: 180, showOverflowTooltip: true },
   { prop: "operate", label: "操作", width: 80, fixed: "right", align: "center" }
 ];
 
 /**
- * 获取上方质控项目列表（Mock）
+ * 获取上方质控项目列表
  */
 const getQcItemsApi = async (params) => {
   if (!props.selectedId) {
     return { code: 200, data: { records: [], total: 0 } };
   }
 
-  // ========== 📌 MOCK 数据开始 - 联调时替换为真实接口 ==========
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          id: 1,
-          itemName: "白细胞",
-          itemShortName: "WBC",
-          qcType: "1",
-          qcTypeName: "靶值标准差",
-          selectedCv: "5",
-          calculatedCv: "10",
-          deviationStandardRate: "±15%",
-          isUsed: 1,
-          isUsedName: "是",
-          calculatedTEa: "±15%",
-          editFlag: true
-        },
-        {
-          id: 2,
-          itemName: "红细胞",
-          itemShortName: "RBC",
-          qcType: "1",
-          qcTypeName: "靶值标准差",
-          selectedCv: "8",
-          calculatedCv: "12",
-          deviationStandardRate: "±10%",
-          isUsed: 1,
-          isUsedName: "是",
-          calculatedTEa: "±20%",
-          editFlag: true
-        },
-        {
-          id: 3,
-          itemName: "血红蛋白",
-          itemShortName: "HGB",
-          qcType: "2",
-          qcTypeName: "定性",
-          selectedCv: "6",
-          calculatedCv: "11",
-          deviationStandardRate: "±12%",
-          isUsed: 0,
-          isUsedName: "否",
-          calculatedTEa: "±18%",
-          editFlag: true
-        },
-        {
-          id: 4,
-          itemName: "血小板",
-          itemShortName: "PLT",
-          qcType: "1",
-          qcTypeName: "靶值标准差",
-          selectedCv: "7",
-          calculatedCv: "13",
-          deviationStandardRate: "±14%",
-          isUsed: 1,
-          isUsedName: "是",
-          calculatedTEa: "±16%",
-          editFlag: true
-        }
-      ];
-
-      const page = params?.pageNum || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 10;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
-
-      resolve({
-        code: 200,
-        data: {
-          records: mockData.slice(start, end),
-          total: mockData.length,
-          size: pageSize,
-          current: page
-        }
-      });
-    }, 200);
+  const res = await yqzkw_getProjectList({
+    pageNum: params?.pageNum || params?.currentPage || 1,
+    pageSize: params?.pageSize || 10,
+    instQcMatId: props.selectedId
   });
-  // ========== 📌 MOCK 数据结束 ==========
+
+  // 添加 editFlag 字段
+  if (res?.data?.records) {
+    res.data.records = res.data.records.map((item) => ({
+      ...item,
+      editFlag: true
+    }));
+  }
+
+  return res;
 };
 
 /**
- * 获取已选规则列表（Mock）
+ * 获取已选规则列表
  * 根据选中的质控项目ID查询
  */
 const getSelectedRulesApi = async (params) => {
   if (!selectedItem.value || !selectedItem.value.id) {
-    return { code: 200, data: { records: [], total: 0 } };
+    return { code: 200, data: [], total: 0 };
   }
 
-  // ========== 📌 MOCK 数据开始 - 联调时替换为真实接口 ==========
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      // 根据不同项目返回不同的已选规则
-      const mockDataMap = {
-        1: [ // 白细胞
-          {
-            id: 101,
-            isDefault: 1,
-            ruleName: "1-2S",
-            ruleDesc: "一个质控结果超出均值±2s控制限"
-          },
-          {
-            id: 102,
-            isDefault: 0,
-            ruleName: "1-3S/2-2S/R-4S",
-            ruleDesc: "复合规则：1-3S或2-2S或R-4S"
-          }
-        ],
-        2: [ // 红细胞
-          {
-            id: 201,
-            isDefault: 1,
-            ruleName: "1-3S/2-2S/R-4S",
-            ruleDesc: "复合规则：1-3S或2-2S或R-4S"
-          }
-        ],
-        3: [ // 血红蛋白
-          {
-            id: 301,
-            isDefault: 1,
-            ruleName: "2-2S",
-            ruleDesc: "连续两个质控结果超出同侧均值±2s控制限"
-          },
-          {
-            id: 302,
-            isDefault: 0,
-            ruleName: "4-1S",
-            ruleDesc: "连续4个质控结果超出同侧均值±1s控制限"
-          }
-        ],
-        4: [ // 血小板
-          {
-            id: 401,
-            isDefault: 1,
-            ruleName: "1-2S",
-            ruleDesc: "一个质控结果超出均值±2s控制限"
-          }
-        ]
-      };
+  const res = await yqzkw_getProjectById({ instQcMatItemId: selectedItem.value.id });
 
-      const itemId = selectedItem.value.id;
-      const mockData = mockDataMap[itemId] || [];
+  // 将数据转换为分页格式
+  if (res?.data) {
+    return {
+      code: res.code,
+      data: {
+        records: res.data,
+        total: res.data.length
+      }
+    };
+  }
 
-      const page = params?.pageNum || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 10;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
-
-      resolve({
-        code: 200,
-        data: {
-          records: mockData.slice(start, end),
-          total: mockData.length,
-          size: pageSize,
-          current: page
-        }
-      });
-    }, 200);
-  });
-  // ========== 📌 MOCK 数据结束 ==========
+  return { code: 200, data: { records: [], total: 0 } };
 };
 
 /**
- * 获取可选规则列表（Mock）
- * 根据选中的质控项目ID查询，排除已选规则
+ * 获取可选规则列表（质控规则组）
+ * 根据选中的质控项目ID查询
  */
 const getAvailableRulesApi = async (params) => {
   if (!selectedItem.value || !selectedItem.value.id) {
     return { code: 200, data: { records: [], total: 0 } };
   }
 
-  // ========== 📌 MOCK 数据开始 - 联调时替换为真实接口 ==========
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      // 所有可选规则
-      const allRules = [
-        {
-          id: 1,
-          isDefault: 0,
-          ruleName: "1-2S",
-          ruleDesc: "一个质控结果超出均值±2s控制限"
-        },
-        {
-          id: 2,
-          isDefault: 0,
-          ruleName: "1-3S/2-2S/R-4S",
-          ruleDesc: "复合规则：1-3S或2-2S或R-4S"
-        },
-        {
-          id: 3,
-          isDefault: 0,
-          ruleName: "2-2S",
-          ruleDesc: "连续两个质控结果超出同侧均值±2s控制限"
-        },
-        {
-          id: 4,
-          isDefault: 0,
-          ruleName: "R-4S",
-          ruleDesc: "一个批内两个质控结果的差值超过4s"
-        },
-        {
-          id: 5,
-          isDefault: 0,
-          ruleName: "4-1S",
-          ruleDesc: "连续4个质控结果超出同侧均值±1s控制限"
-        },
-        {
-          id: 6,
-          isDefault: 0,
-          ruleName: "10-X",
-          ruleDesc: "连续10个质控结果落在均值的同一侧"
-        },
-        {
-          id: 7,
-          isDefault: 0,
-          ruleName: "7T",
-          ruleDesc: "连续7个质控结果呈现递增或递减趋势"
-        },
-        {
-          id: 8,
-          isDefault: 0,
-          ruleName: "9X",
-          ruleDesc: "连续9个质控结果落在均值同一侧的±1s范围内"
-        }
-      ];
-
-      // 根据不同项目，已选规则的ID不同，这里模拟排除逻辑
-      const selectedRuleIdsMap = {
-        1: [101, 102], // 对应规则 1-2S 和 1-3S/2-2S/R-4S (id: 1, 2)
-        2: [201],      // 对应规则 1-3S/2-2S/R-4S (id: 2)
-        3: [301, 302], // 对应规则 2-2S 和 4-1S (id: 3, 5)
-        4: [401]       // 对应规则 1-2S (id: 1)
-      };
-
-      const itemId = selectedItem.value.id;
-      const selectedRuleIds = selectedRuleIdsMap[itemId] || [];
-      
-      // 模拟排除逻辑：根据已选规则的原始ID来过滤
-      const selectedRuleNames = [];
-      if (itemId === 1) selectedRuleNames.push("1-2S", "1-3S/2-2S/R-4S");
-      if (itemId === 2) selectedRuleNames.push("1-3S/2-2S/R-4S");
-      if (itemId === 3) selectedRuleNames.push("2-2S", "4-1S");
-      if (itemId === 4) selectedRuleNames.push("1-2S");
-
-      const mockData = allRules.filter(rule => !selectedRuleNames.includes(rule.ruleName));
-
-      const page = params?.pageNum || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 10;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
-
-      resolve({
-        code: 200,
-        data: {
-          records: mockData.slice(start, end),
-          total: mockData.length,
-          size: pageSize,
-          current: page
-        }
-      });
-    }, 200);
+  // 查询所有质控规则组
+  const res = await zkgz_getTableList({
+    pageNum: params?.pageNum || params?.currentPage || 1,
+    pageSize: params?.pageSize || 10
   });
-  // ========== 📌 MOCK 数据结束 ==========
+
+  return res;
 };
 
 /**
@@ -527,9 +307,9 @@ const handleSetDefault = async (row, tableType) => {
     //   isDefault: row.isDefault
     // });
 
-    ElMessage.success(`已设置为${row.isDefault === 1 ? '默认' : '非默认'}规则`);
+    ElMessage.success(`已设置为${row.isDefault === 1 ? "默认" : "非默认"}规则`);
     // 刷新表格
-    if (tableType === 'left') {
+    if (tableType === "left") {
       leftTableRef.value?.getList({}, true);
     } else {
       rightTableRef.value?.getList({}, true);
@@ -569,15 +349,15 @@ const handleAddRule = async (row) => {
       return;
     }
 
-    // TODO: 调用加入接口
-    // await api.addRule({
-    //   zkwId: props.selectedId,
-    //   itemId: selectedItem.value.id,
-    //   ruleId: row.id
-    // });
+    const res = await yqzkw_addRule({
+      instQcMatItemId: selectedItem.value.id,
+      ruleGroupId: row.id
+    });
 
-    ElMessage.success(`规则"${row.ruleName}"已加入`);
-    refreshBothTables();
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success(`规则组“${row.ruleName || row.groupName}”已加入`);
+      refreshBothTables();
+    }
   } catch (e) {
     console.error(e);
     ElMessage.error("加入失败");
@@ -594,15 +374,15 @@ const handleRemoveRule = async (row) => {
       return;
     }
 
-    // TODO: 调用移除接口
-    // await api.removeRule({
-    //   zkwId: props.selectedId,
-    //   itemId: selectedItem.value.id,
-    //   ruleId: row.id
-    // });
+    const res = await yqzkw_deleteRule({
+      instQcMatItemId: selectedItem.value.id,
+      ruleGroupId: row.id
+    });
 
-    ElMessage.success(`规则"${row.ruleName}"已移除`);
-    refreshBothTables();
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success(`规则组“${row.ruleName || row.groupName}”已移除`);
+      refreshBothTables();
+    }
   } catch (e) {
     console.error(e);
     ElMessage.error("移除失败");

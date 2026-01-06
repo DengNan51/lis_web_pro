@@ -26,7 +26,8 @@
           </template>
           <!-- 编辑/新增状态按钮 -->
           <template v-else>
-            <el-button type="primary" @click="handleClickConfig('save')">保存</el-button>
+            <el-button type="primary" @click="handleClickConfig('add')" :icon="Plus">继续新增</el-button>
+            <el-button type="success" @click="handleClickConfig('save')">保存</el-button>
             <el-button @click="handleClickConfig('cancel')">取消</el-button>
           </template>
         </div>
@@ -38,12 +39,10 @@
       <div class="flex-1 min-h-0">
         <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="false" :get-list-api="getTableListApi" :highlight-current-row="true" @handleCurrentChange="onTableRowClick">
           <template #acceptDate="{ row }">
-            <el-date-picker v-if="row._isNew" v-model="row.acceptDate" type="date" placeholder="选择日期" format="YYYY/MM/DD" value-format="YYYY/MM/DD" style="width: 100%" />
-            <span v-else>{{ row.acceptDate }}</span>
+            <span>{{ row.acceptDate }}</span>
           </template>
           <template #acceptTime="{ row }">
-            <el-time-picker v-if="row._isNew" v-model="row.acceptTime" placeholder="选择时间" format="HH:mm" value-format="HH:mm" style="width: 100%" />
-            <span v-else>{{ row.acceptTime }}</span>
+            <span>{{ row.acceptTime }}</span>
           </template>
           <template #qcData="{ row }">
             <el-input v-if="row._isEditing" v-model="row.qcData" placeholder="请输入报告值" />
@@ -77,6 +76,11 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import Line_echarts from "@/views/zk/echarts/Line_echarts/Line_echarts.vue";
+import {
+  jkf_saveOrUpdate, //保存/修改
+  jkf_delete, //删除
+  jkf_chart //查询
+} from "@/api/server/zk/Jkf.js";
 import { useSso } from "@/stores/sso.js";
 const store_sso = useSso();
 
@@ -122,86 +126,46 @@ const chartData = ref({
 
 // 表格列配置
 const columns = [
-  { prop: "acceptDate", label: "接受日期", minWidth: 120 },
-  { prop: "acceptTime", label: "接受时间", minWidth: 100 },
-  { prop: "qcData", label: "报告值", minWidth: 120 },
-  { prop: "timeBelow", label: "Sl下限", minWidth: 100 },
-  { prop: "timeAbove", label: "Sl上限", minWidth: 100 },
-  { prop: "timeBlow", label: "偏离%", minWidth: 100 },
+  { prop: "receiveTime", label: "接收时间", minWidth: 150 },
+  { prop: "qcData", label: "质控数据", minWidth: 120 },
+  { prop: "siLowerLimit", label: "SI下限", minWidth: 100 },
+  { prop: "siUpperLimit", label: "SI上限", minWidth: 100 },
+  { prop: "deviationPercent", label: "偏离%", minWidth: 100 },
   { prop: "targetValue", label: "靶值", minWidth: 100 },
-  { prop: "standardDeviation", label: "标准差", minWidth: 100 },
-  { prop: "qcStatus", label: "质控状态", minWidth: 100 },
-  { prop: "isUsed", label: "是否使用", minWidth: 100,format: (row) => row.isUsed === 1 ? "是" : "否" },
-  { prop: "operator", label: "操作者", minWidth: 100 },
-  { prop: "remark", label: "备注", minWidth: 150 }
+  { prop: "stdDev", label: "标准差", minWidth: 100 },
+  { prop: "status", label: "质控状态", minWidth: 100 },
+  { prop: "useFlag", label: "是否使用", minWidth: 100, format: (row) => (row.useFlag === 1 ? "是" : "否") },
+  { prop: "operatorUser", label: "操作者", minWidth: 100 },
+  { prop: "remarks", label: "备注", minWidth: 150 }
 ];
 
 /**
- * 获取表格数据（Mock）
+ * 获取表格数据
  */
 const getTableListApi = async (params) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          id: 1,
-          sequence: 1,
-          qcDate: "2022/10/24",
-          qcTime: "08:30",
-          qcData: "2.5",
-          isUsed: 1,
-          timeBelow: "1.5",
-          timeAbove: "3.5",
-          qcStatus: "在控",
-          resultPercent: "95%",
-          standardDeviation: "0.5",
-          operator: "张三",
-          remark: "",
-          _isEditing: false
-        },
-        {
-          id: 2,
-          sequence: 2,
-          qcDate: "2022/10/25",
-          qcTime: "09:00",
-          qcData: "2.8",
-          isUsed: 1,
-          timeBelow: "1.5",
-          timeAbove: "3.5",
-          qcStatus: "警告",
-          resultPercent: "92%",
-          standardDeviation: "0.6",
-          operator: "李四",
-          remark: "",
-          _isEditing: false
-        },
-        {
-          id: 3,
-          sequence: 3,
-          qcDate: "2022/10/26",
-          qcTime: "10:15",
-          qcData: "3.8",
-          isUsed: 0,
-          timeBelow: "1.5",
-          timeAbove: "3.5",
-          qcStatus: "失控",
-          resultPercent: "88%",
-          standardDeviation: "0.8",
-          operator: "王五",
-          remark: "数据异常",
-          _isEditing: false
-        }
-      ];
+  if (!props.selectedRow || !props.selectedRow.materialItemPeriodId) {
+    return { code: 200, data: { records: [], total: 0 } };
+  }
 
-      resolve({
-        code: 200,
-        data: {
-          records: mockData,
-          total: mockData.length
-        }
-      });
-    }, 200);
-  });
+  const queryParams = {
+    materialItemPeriodId: props.selectedRow.materialItemPeriodId,
+    itemId: props.selectedRow.itemId,
+    pageNum: 1,
+    pageSize: 999
+  };
+
+  // 调用详细信息接口
+  const res = await jkf_chart(queryParams);
+
+  // 添加编辑标记
+  if (res && res.data && res.data.records) {
+    res.data.records = res.data.records.map((item) => ({
+      ...item,
+      _isEditing: false
+    }));
+  }
+
+  return res;
 };
 
 const refreshTable = () => {
@@ -217,24 +181,25 @@ const handleFilterChange = () => {
  * 更新图表数据
  */
 const updateChartData = async () => {
+  if (!props.selectedRow || !props.selectedRow.materialItemPeriodId) {
+    return;
+  }
+
   try {
-    // TODO: 调用接口获取最新的图表数据
     const params = {
-      instrumentId: props.selectedRow?.id,
-      startDate: props.dateRange?.[0],
-      endDate: props.dateRange?.[1],
-      dataFilter: dataFilter.value
+      materialItemPeriodId: props.selectedRow.materialItemPeriodId,
+      itemId: props.selectedRow.itemId,
+      pageNum: 1,
+      pageSize: 999
     };
-    console.log("更新图表数据参数：", params);
-    
-    // 模拟接口返回数据
-    // const response = await getChartDataApi(params);
-    // chartData.value = response.data;
-    
-    ElMessage.success("图表数据已更新");
+
+    const res = await jkf_chart(params);
+    if (res && res.data) {
+      // 后端返回的数据格式与Line_echarts组件需要的一致
+      chartData.value = res.data;
+    }
   } catch (error) {
     console.error("更新图表数据失败：", error);
-    ElMessage.error("更新图表数据失败");
   }
 };
 
@@ -244,13 +209,14 @@ const updateChartData = async () => {
  */
 const handleClickConfig = async (type) => {
   switch (type) {
-    case 'add':
-      // 新增
+    case "add":
+      // 新增 - 支持连续新增多条
+      const now = new Date();
       const newRow = {
         id: Date.now(),
         sequence: (tableRef.value?.tableData?.length || 0) + 1,
-        acceptDate: "",
-        acceptTime: "",
+        acceptDate: null,
+        acceptTime: null,
         qcData: "",
         isUsed: 1,
         timeBelow: "",
@@ -272,10 +238,11 @@ const handleClickConfig = async (type) => {
         }
         tableRef.value.tableData.unshift(newRow); // 添加到表格顶部
         selectedTableRow.value = newRow;
+        ElMessage.success(`已添加第 ${tableRef.value.tableData.filter((r) => r._isNew).length} 条新记录，请继续填写或点击保存`);
       }
       break;
 
-    case 'edit':
+    case "edit":
       // 编辑 - 批量编辑模式
       if (!tableRef.value?.tableData || tableRef.value.tableData.length === 0) {
         ElMessage.warning("暂无数据可编辑");
@@ -284,57 +251,48 @@ const handleClickConfig = async (type) => {
       // 备份所有表格数据
       editingTableData.value = JSON.parse(JSON.stringify(tableRef.value.tableData));
       // 将所有行设置为可编辑状态
-      tableRef.value.tableData.forEach(row => {
+      tableRef.value.tableData.forEach((row) => {
         row._isEditing = true;
       });
       isEditing.value = true;
       break;
 
-    case 'save':
+    case "save":
       // 保存 - 批量保存
       if (!tableRef.value?.tableData) return;
-      
+
       // 收集所有需要保存的数据
       const dataToSave = [];
       const newRows = [];
-      
+
       for (const row of tableRef.value.tableData) {
         // 新增的数据验证
         if (row._isNew) {
-          if (!row.acceptDate) {
-            ElMessage.warning("请填写所有新增数据的接受日期");
-            return;
-          }
-          if (!row.acceptTime) {
-            ElMessage.warning("请填写所有新增数据的接受时间");
-            return;
-          }
           if (!row.qcData) {
             ElMessage.warning("请填写所有新增数据的报告值");
             return;
           }
           newRows.push({
-            acceptDate: row.acceptDate,
-            acceptTime: row.acceptTime,
-            qcData: row.qcData,
-            isUsed: row.isUsed,
-            remark: row.remark
+            materialItemPeriodId: props.selectedRow.materialItemPeriodId,
+            itemId: props.selectedRow.itemId,
+            qcData: parseFloat(row.qcData) || 0,
+            status: row.useFlag || 1,
+            remark: row.remarks || ""
           });
         } else {
           // 编辑的数据：只收集修改过的字段
-          const originalRow = editingTableData.value.find(r => r.id === row.id);
+          const originalRow = editingTableData.value.find((r) => r.id === row.id);
           if (originalRow) {
-            const hasChanges = 
-              row.qcData !== originalRow.qcData ||
-              row.isUsed !== originalRow.isUsed ||
-              row.remark !== originalRow.remark;
-            
+            const hasChanges = row.qcData !== originalRow.qcData || row.isUsed !== originalRow.isUsed || row.remark !== originalRow.remark;
+
             if (hasChanges) {
               dataToSave.push({
                 id: row.id,
-                qcData: row.qcData,
-                isUsed: row.isUsed,
-                remark: row.remark
+                materialItemPeriodId: props.selectedRow.materialItemPeriodId,
+                itemId: props.selectedRow.itemId,
+                qcData: parseFloat(row.qcData) || 0,
+                status: row.useFlag || 1,
+                remark: row.remarks || ""
               });
             }
           }
@@ -345,7 +303,7 @@ const handleClickConfig = async (type) => {
       if (dataToSave.length === 0 && newRows.length === 0) {
         ElMessage.info("没有数据需要保存");
         // 退出编辑模式
-        tableRef.value.tableData.forEach(row => {
+        tableRef.value.tableData.forEach((row) => {
           row._isEditing = false;
         });
         isEditing.value = false;
@@ -354,59 +312,58 @@ const handleClickConfig = async (type) => {
       }
 
       try {
-        // TODO: 调用批量保存接口
-        const params = {
-          updateList: dataToSave,
-          addList: newRows
-        };
-        console.log("批量保存数据：", params);
-        
-        // 模拟保存成功
+        // 合并新增和更新的数据
+        const allData = [...newRows, ...dataToSave];
+
+        // 调用批量保存接口
+        await jkf_saveOrUpdate(allData);
+
         const successMsg = [];
         if (newRows.length > 0) successMsg.push(`新增${newRows.length}条`);
         if (dataToSave.length > 0) successMsg.push(`修改${dataToSave.length}条`);
-        ElMessage.success(`保存成功${successMsg.length > 0 ? '：' + successMsg.join('，') : ''}`);
-        
+        ElMessage.success(`保存成功${successMsg.length > 0 ? "：" + successMsg.join("，") : ""}`);
+
         // 退出编辑模式
-        tableRef.value.tableData.forEach(row => {
+        tableRef.value.tableData.forEach((row) => {
           row._isEditing = false;
           delete row._isNew;
         });
         isEditing.value = false;
         editingTableData.value = [];
-        
+
         // 刷新表格数据
         refreshTable();
-        
+
         // 更新图表数据
         await updateChartData();
       } catch (error) {
+        console.error("保存失败:", error);
         ElMessage.error("保存失败");
       }
       break;
 
-    case 'cancel':
+    case "cancel":
       // 取消 - 批量取消
       if (!tableRef.value?.tableData) return;
-      
+
       // 移除所有新增的行
-      tableRef.value.tableData = tableRef.value.tableData.filter(row => !row._isNew);
-      
+      tableRef.value.tableData = tableRef.value.tableData.filter((row) => !row._isNew);
+
       // 恢复所有编辑行的原始数据
-      tableRef.value.tableData.forEach(row => {
-        const originalRow = editingTableData.value.find(r => r.id === row.id);
+      tableRef.value.tableData.forEach((row) => {
+        const originalRow = editingTableData.value.find((r) => r.id === row.id);
         if (originalRow) {
           Object.assign(row, originalRow);
         }
         row._isEditing = false;
       });
-      
+
       isEditing.value = false;
       editingTableData.value = [];
       selectedTableRow.value = null;
       break;
 
-    case 'delete':
+    case "delete":
       // 删除
       if (!selectedTableRow.value) return;
       try {
@@ -415,59 +372,58 @@ const handleClickConfig = async (type) => {
           confirmButtonText: "确定",
           cancelButtonText: "取消"
         });
-        // TODO: 调用删除接口
-        console.log("删除数据ID：", selectedTableRow.value.id);
+
+        await jkf_delete({ id: selectedTableRow.value.id });
         ElMessage.success("删除成功");
         selectedTableRow.value = null;
         refreshTable();
+        await updateChartData();
       } catch (e) {
-        // 取消删除
+        if (e !== "cancel") {
+          console.error("删除失败:", e);
+        }
       }
       break;
 
-    case 'outOfControl':
+    case "outOfControl":
       // 失控处理 - 批量操作
       if (!tableRef.value?.tableData || tableRef.value.tableData.length === 0) {
         ElMessage.warning("暂无数据");
         return;
       }
-      
+
       // 筛选出所有失控状态的数据
-      const outOfControlData = tableRef.value.tableData.filter(row => row.qcStatus === "失控");
-      
+      const outOfControlData = tableRef.value.tableData.filter((row) => row.qcStatus === "失控");
+
       if (outOfControlData.length === 0) {
         ElMessage.info("当前没有失控数据需要处理");
         return;
       }
-      
+
       try {
-        await ElMessageBox.confirm(
-          `检测到 ${outOfControlData.length} 条失控数据，是否进行批量处理？`,
-          "失控处理确认",
-          {
-            type: "warning",
-            confirmButtonText: "确定处理",
-            cancelButtonText: "取消",
-            distinguishCancelAndClose: true
-          }
-        );
-        
+        await ElMessageBox.confirm(`检测到 ${outOfControlData.length} 条失控数据，是否进行批量处理？`, "失控处理确认", {
+          type: "warning",
+          confirmButtonText: "确定处理",
+          cancelButtonText: "取消",
+          distinguishCancelAndClose: true
+        });
+
         // TODO: 调用失控处理接口
         const params = {
-          ids: outOfControlData.map(row => row.id),
+          ids: outOfControlData.map((row) => row.id),
           handleType: "batch", // 批量处理标识
           operator: store_sso.ssoData?.data?.name || ""
         };
         console.log("批量失控处理参数：", params);
-        
+
         // 模拟处理成功
         ElMessage.success(`成功处理 ${outOfControlData.length} 条失控数据`);
-        
+
         // 刷新表格和图表
         refreshTable();
         await updateChartData();
       } catch (error) {
-        if (error === 'cancel' || error === 'close') {
+        if (error === "cancel" || error === "close") {
           // 用户取消操作
           return;
         }

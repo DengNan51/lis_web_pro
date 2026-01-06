@@ -8,12 +8,16 @@
     <!-- 左侧 -->
     <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px] pl-[0]">
       <div class="flex items-center gap-2 mb-[12px]">
-        <div class="flex gap-2">
+     
+        <div class="flex gap-2 items-center">
+          <span class="whitespace-nowrap">质控类型</span>
+          <el-select v-model="query.ruleType" placeholder="请选择" clearable @change="refreshTable(true)" class="w-[180px]">
+            <el-option v-for="item in ruleTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+          </el-select>
+        </div>
+        <div class="flex gap-2 ml-auto">
           <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
           <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
-        </div>
-        <div class="ml-auto flex gap-2 items-center">
-          <el-input class="w-[260px]" v-model="query.keyword" placeholder="规则名称/编号" clearable @change="refreshTable(true)" />
         </div>
       </div>
       <div class="flex-1 min-h-0">
@@ -60,7 +64,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-
+import { zkgz_getTableList, zkgz_add, zkgz_edit, zkgz_delete } from "@/api/server/zk/Zkjcsjwh.js";
 const query = reactive({ keyword: "" });
 const tableRef = ref();
 const selectedRow = ref(null);
@@ -70,19 +74,24 @@ const formRef = ref();
 const emptyForm = {
   id: "",
   ruleName: "",
-  ruleCode: "",
-  ruleType: 1,
-  ruleDesc: "",
-  ruleFormula: "",
+  ruleDescription: "",
+  nResult: null,
+  mResult: null,
+  xLimit: null,
+  yLimit: null,
   color: "#FF4500",
-  isUsed: 1
+  isEnabled: 1,
+  ruleType: 0
 };
 const form = reactive({ ...emptyForm });
 
 // 规则类型选项
 const ruleTypeOptions = [
-  { label: "失控", value: 1 },
-  { label: "警告", value: 2 }
+  { label: "N-xS", value: 0 },
+  { label: "R-xS", value: 1 },
+  { label: "N-T", value: 2 },
+  { label: "N-X", value: 3 },
+  { label: "M of N-xS", value: 4 }
 ];
 
 // 是否启用选项
@@ -95,48 +104,18 @@ const formConfig = computed(() => [
   {
     type: "input",
     label: "基本质控规则名称",
-    span: 12,
-    prop: "",
-    rules: [{ required: true, message: "请输入", trigger: "blur" }],
+    span: 24,
+    prop: "ruleName",
+    rules: [{ required: true, message: "请输入规则名称", trigger: "blur" }],
     attrs: { placeholder: "请输入规则名称" }
   },
   {
-    type: "input",
-    label: "N个结果",
-    span: 12,
-    prop: "ruleCode",
-    rules: [{ required: true, message: "请输入", trigger: "blur" }],
-    attrs: { placeholder: "请输入规则编号", disabled: !isAdding.value }
-  },
-  {
-    type: "input",
-    label: "M结果",
-    span: 12,
-    prop: "ruleType",
-    rules: [{ required: true, message: "请输入", trigger: "blur" }],
-    attrs: { placeholder: "请输入M结果" }
-  },
-  {
-    type: "input",
-    label: "X轴限",
-    span: 12,
-    prop: "ruleDesc",
-    attrs: { placeholder: "请输入规则说明" }
-  },
-  {
-    type: "input",
-    label: "Y轴限",
-    span: 12,
-    prop: "ruleDesc",
-    attrs: { placeholder: "请输入规则说明" }
-  },
-  {
     type: "select",
-    label: "规则状态",
+    label: "规则类型",
     span: 12,
     prop: "ruleType",
-    rules: [{ required: true, message: "请选择", trigger: "blur" }],
-    attrs: { placeholder: "请选择规则状态" },
+    rules: [{ required: true, message: "请选择规则类型", trigger: "change" }],
+    attrs: { placeholder: "请选择规则类型" },
     options: ruleTypeOptions
   },
   {
@@ -146,120 +125,71 @@ const formConfig = computed(() => [
     prop: "color"
   },
   {
+    type: "input-number",
+    label: "N结果",
+    span: 12,
+    prop: "nResult",
+    attrs: { placeholder: "请输入N结果", min: 0 }
+  },
+  {
+    type: "input-number",
+    label: "M结果",
+    span: 12,
+    prop: "mResult",
+    attrs: { placeholder: "请输入M结果", min: 0 }
+  },
+  {
+    type: "input-number",
+    label: "X限值",
+    span: 12,
+    prop: "xLimit",
+    attrs: { placeholder: "请输入X限值", step: 0.1 }
+  },
+  {
+    type: "input-number",
+    label: "Y限值",
+    span: 12,
+    prop: "yLimit",
+    attrs: { placeholder: "请输入Y限值", step: 0.1 }
+  },
+  {
     type: "input",
     label: "规则说明",
     span: 24,
-    prop: "ruleFormula",
+    prop: "ruleDescription",
     attrs: { placeholder: "请输入规则说明", type: "textarea", rows: 3 }
   },
   {
     type: "switch",
     label: "是否启用",
     span: 12,
-    prop: "isUsed",
-    attrs: { placeholder: "请选择", activeValue: 1, inactiveValue: 0 }
+    prop: "isEnabled",
+    attrs: { activeValue: 1, inactiveValue: 0 }
   }
 ]);
 
 // ShowTable 列配置
 const columns = [
   { prop: "ruleName", label: "基本质控规则名称", minWidth: 160, showOverflowTooltip: true },
-  { prop: "state", label: "规则状态", minWidth: 120 },
-  { prop: "color", label: "颜色", minWidth: 100 },
-  { prop: "ruleDesc", label: "规则说明", minWidth: 180, showOverflowTooltip: true },
-  { prop: "status", label: "是否启用", minWidth: 100, format: (row) => row.status === 1 ? "是" : "否" }
+  { prop: "ruleType", label: "规则类型", width: 120, format: (row) => {
+    const item = ruleTypeOptions.find(opt => opt.value === row.ruleType);
+    return item ? item.label : "-";
+  }},
+  { prop: "color", label: "颜色", width: 100 },
+  { prop: "ruleDescription", label: "规则说明", minWidth: 180, showOverflowTooltip: true },
+  { prop: "isEnabled", label: "是否启用", width: 100, format: (row) => (row.isEnabled === 1 ? "是" : "否") }
 ];
 
 /**
- * 获取表格列表（Mock）
+ * 获取表格列表
  */
 const getTableListApi = async (params) => {
-  // ========== 📌 MOCK 数据开始 - 联调时替换为真实接口 ==========
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          id: 1,
-          ruleName: "1-2S",
-          ruleCode: "1-2S",
-          ruleType: 2,
-          ruleDesc: "2个标准差警告规则",
-          ruleFormula: "1个质控值超出均值±2SD但未超出±3SD",
-          color: "#FF4500",
-          isUsed: 1
-        },
-        {
-          id: 2,
-          ruleName: "2-2S",
-          ruleCode: "2-2S",
-          ruleType: 1,
-          ruleDesc: "连续2点超出2个标准差",
-          ruleFormula: "2个连续的质控值超出均值±2SD",
-          color: "#FF0000",
-          isUsed: 1
-        },
-        {
-          id: 3,
-          ruleName: "1-3S",
-          ruleCode: "1-3S",
-          ruleType: 1,
-          ruleDesc: "3个标准差失控规则",
-          ruleFormula: "1个质控值超出均值±3SD",
-          color: "#FF0000",
-          isUsed: 1
-        },
-        {
-          id: 4,
-          ruleName: "R-4S",
-          ruleCode: "R-4S",
-          ruleType: 1,
-          ruleDesc: "极差超过4个标准差",
-          ruleFormula: "同批内两个质控值之间差值>4SD",
-          color: "#FF0000",
-          isUsed: 1
-        },
-        {
-          id: 5,
-          ruleName: "4-1S",
-          ruleCode: "4-1S",
-          ruleType: 1,
-          ruleDesc: "连续4点超出1个标准差",
-          ruleFormula: "连续4个质控值在均值同一侧且均超出±1SD",
-          color: "#FFA500",
-          isUsed: 1
-        },
-        {
-          id: 6,
-          ruleName: "10X",
-          ruleCode: "10X",
-          ruleType: 1,
-          ruleDesc: "连续10点在均值一侧",
-          ruleFormula: "连续10个质控值都在均值的同一侧",
-          color: "#FFA500",
-          isUsed: 0
-        }
-      ];
-
-      const keyword = query.keyword?.toLowerCase() || "";
-      const filteredData = keyword ? mockData.filter((item) => item.ruleName.toLowerCase().includes(keyword) || item.ruleCode.toLowerCase().includes(keyword)) : mockData;
-
-      const page = params?.pageNum || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 10;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
-
-      resolve({
-        code: 200,
-        data: {
-          records: filteredData.slice(start, end),
-          total: filteredData.length,
-          size: pageSize,
-          current: page
-        }
-      });
-    }, 200);
+  const res = await zkgz_getTableList({
+    ...params,
+    keyword: query.keyword,
+    ruleType: query.ruleType
   });
-  // ========== 📌 MOCK 数据结束 ==========
+  return res;
 };
 
 const refreshTable = async (reset = false) => {
@@ -297,13 +227,16 @@ const handleSave = async () => {
     await formRef.value.validate();
     const payload = { ...form };
 
-    // TODO: 调用保存接口
-    // const res = await saveRuleApi(payload);
-
-    ElMessage.success("保存成功");
-    selectedRow.value = null;
-    isAdding.value = false;
-    refreshTable();
+    // 调用保存接口
+    const apiFunction = isAdding.value ? zkgz_add : zkgz_edit;
+    const res = await apiFunction(payload);
+    
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("保存成功");
+      selectedRow.value = null;
+      isAdding.value = false;
+      refreshTable();
+    }
   } catch (e) {
     console.error(e);
   }
@@ -318,13 +251,13 @@ const handleDeleteCurrent = async () => {
       cancelButtonText: "取消"
     });
 
-    // TODO: 调用删除接口
-    // await deleteRuleApi({ ids: [selectedRow.value.id] });
-
-    ElMessage.success("删除成功");
-    refreshTable();
-    selectedRow.value = null;
-    isAdding.value = false;
+    const res = await zkgz_delete({ id: selectedRow.value.id });
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("删除成功");
+      refreshTable();
+      selectedRow.value = null;
+      isAdding.value = false;
+    }
   } catch (e) {
     // 用户取消
   }

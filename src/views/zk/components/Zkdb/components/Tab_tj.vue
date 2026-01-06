@@ -33,9 +33,12 @@
 import { ref, watch, onMounted } from "vue";
 import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
-
+import {
+  zkdb_tj_getTableList, //质控对比---统计---质控对比统计
+} from "@/api/server/zk/zkdb.js";
 const props = defineProps({
-  selectedRow: { type: Object, required: true }
+  selectedRows: { type: Array, required: true },
+  selectedRowIds: { type: Array, required: true }
 });
 
 const topTableRef = ref();
@@ -58,18 +61,18 @@ const topColumns = [
 
 // 下部表格列配置
 const bottomColumns = [
-  { prop: "period", label: "", width: 120 },
+  { prop: "dimension", label: "统计维度", width: 140 },
   { prop: "qcCount", label: "质控次数", minWidth: 100 },
-  { prop: "sd1", label: "±1SD包内", minWidth: 100 },
-  { prop: "sd2", label: "±2SD包内", minWidth: 100 },
-  { prop: "sd3", label: "±3SD包内", minWidth: 100 },
+  { prop: "within1SdCount", label: "±1SD包内", minWidth: 100 },
+  { prop: "within2SdCount", label: "±2SD包内", minWidth: 100 },
+  { prop: "within3SdCount", label: "±3SD包内", minWidth: 100 },
   { prop: "calculatedTargetValue", label: "计算靶值", minWidth: 100 },
   { prop: "calculatedStandardDeviation", label: "计算标准差", minWidth: 120 },
-  { prop: "calculatedCv", label: "计算CV", minWidth: 100 },
-  { prop: "biasValue", label: "均值偏倚", minWidth: 100 },
+  { prop: "calculatedCv", label: "计算CV", minWidth: 100, format: (row) => row.calculatedCv ? `${(row.calculatedCv * 100).toFixed(2)}%` : "" },
+  { prop: "meanDeviationRate", label: "均值偏移率", minWidth: 100, format: (row) => row.meanDeviationRate ? `${(row.meanDeviationRate * 100).toFixed(2)}%` : "" },
   { prop: "outOfControlCount", label: "失控次数", minWidth: 100 },
-  { prop: "inControlRate", label: "在控率", minWidth: 100 },
-  { prop: "avgBiasPercent", label: "均值偏倚%", minWidth: 120 }
+  { prop: "inControlRate", label: "在控率", minWidth: 100, format: (row) => row.inControlRate ? `${(row.inControlRate * 100).toFixed(2)}%` : "" },
+  { prop: "meanDeviationComplianceRate", label: "均值偏移达标率", minWidth: 140, format: (row) => row.meanDeviationComplianceRate ? `${(row.meanDeviationComplianceRate * 100).toFixed(2)}%` : "" }
 ];
 
 const month = ref(dayjs().format("YYYY-MM"));
@@ -78,128 +81,45 @@ const handleMonthChange = (value) => {
   dateRange.value = [dayjs(value).startOf("month").format("YYYY-MM-DD"), dayjs(value).endOf("month").format("YYYY-MM-DD")];
 };
 /**
- * 获取上部表格数据（Mock）
+ * 获取上部表格数据（从父组件传入的selectedRows）
  */
 const getTopTableListApi = async (params) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          id: 1,
-          instrument: "AU5800",
-          qcMaterial: "BIO-RAD",
-          item: "ALT",
-          batchNo: "20231001",
-          targetValue: "45.2",
-          standardDeviation: "2.3",
-          setCv: "5.1%"
-        }
-      ];
+  // 上部表格显示选中的质控物信息
+  const records = props.selectedRows.map((row, index) => ({
+    id: row.materialItemId || row.id,
+    sequence: index + 1,
+    instrumentName: row.instrumentName,
+    qcMaterialName: row.qcMaterialName,
+    itemName: row.itemName,
+    batchNumber: row.batchNumber,
+    concentration: row.concentration
+  }));
 
-      resolve({
-        code: 200,
-        data: {
-          records: mockData,
-          total: mockData.length
-        }
-      });
-    }, 200);
-  });
+  return {
+    code: 200,
+    data: {
+      records: records,
+      total: records.length
+    }
+  };
 };
 
 /**
- * 获取下部表格数据（Mock）
+ * 获取下部表格数据（统计数据）
  */
 const getBottomTableListApi = async (params) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          id: 1,
-          period: "本月",
-          qcCount: "15",
-          sd1: "13",
-          sd2: "15",
-          sd3: "15",
-          calculatedTargetValue: "45.8",
-          calculatedStandardDeviation: "2.1",
-          calculatedCv: "4.6%",
-          biasValue: "0.6",
-          outOfControlCount: "0",
-          inControlRate: "100%",
-          avgBiasPercent: "1.3%"
-        },
-        {
-          id: 2,
-          period: "上月",
-          qcCount: "18",
-          sd1: "16",
-          sd2: "18",
-          sd3: "18",
-          calculatedTargetValue: "44.9",
-          calculatedStandardDeviation: "2.4",
-          calculatedCv: "5.3%",
-          biasValue: "-0.3",
-          outOfControlCount: "0",
-          inControlRate: "100%",
-          avgBiasPercent: "-0.7%"
-        },
-        {
-          id: 3,
-          period: "近2个月",
-          qcCount: "33",
-          sd1: "29",
-          sd2: "33",
-          sd3: "33",
-          calculatedTargetValue: "45.3",
-          calculatedStandardDeviation: "2.3",
-          calculatedCv: "5.1%",
-          biasValue: "0.1",
-          outOfControlCount: "0",
-          inControlRate: "100%",
-          avgBiasPercent: "0.2%"
-        },
-        {
-          id: 4,
-          period: "近3个月",
-          qcCount: "48",
-          sd1: "42",
-          sd2: "48",
-          sd3: "48",
-          calculatedTargetValue: "45.1",
-          calculatedStandardDeviation: "2.2",
-          calculatedCv: "4.9%",
-          biasValue: "-0.1",
-          outOfControlCount: "0",
-          inControlRate: "100%",
-          avgBiasPercent: "-0.2%"
-        },
-        {
-          id: 5,
-          period: "累计至今天",
-          qcCount: "120",
-          sd1: "108",
-          sd2: "120",
-          sd3: "120",
-          calculatedTargetValue: "45.4",
-          calculatedStandardDeviation: "2.3",
-          calculatedCv: "5.1%",
-          biasValue: "0.2",
-          outOfControlCount: "0",
-          inControlRate: "100%",
-          avgBiasPercent: "0.4%"
-        }
-      ];
+  if (!props.selectedRowIds || props.selectedRowIds.length === 0) {
+    return { code: 200, data: { records: [], total: 0 } };
+  }
 
-      resolve({
-        code: 200,
-        data: {
-          records: mockData,
-          total: mockData.length
-        }
-      });
-    }, 200);
-  });
+  const queryParams = {
+    materialItemIds: props.selectedRowIds,
+    startDate: dateRange.value?.[0] || "",
+    endDate: dateRange.value?.[1] || ""
+  };
+
+  const res = await zkdb_tj_getTableList(queryParams);
+  return res;
 };
 
 /**
@@ -221,13 +141,13 @@ const handelClickRow = (row) => {
 };
 
 watch(
-  () => props.selectedRow,
+  () => props.selectedRowIds,
   (newVal) => {
-    if (newVal && newVal.id) {
+    if (newVal && newVal.length > 0) {
       refreshTables();
     }
   },
-  { immediate: true }
+  { immediate: true, deep: true }
 );
 
 onMounted(() => {

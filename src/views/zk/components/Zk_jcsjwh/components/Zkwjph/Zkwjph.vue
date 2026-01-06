@@ -20,10 +20,10 @@
           </div>
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="zkwTableRef" class="flex-1" :columns="zkwColumns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="zkw_getTableList" @handleCurrentChange="onZkwRowClick">
-            <template #isUsed="{ row }">
-              <el-tag :type="row.isUsed === 1 ? 'success' : 'danger'" size="small">
-                {{ row.isUsed === 1 ? "是" : "否" }}
+          <ShowTable ref="zkwTableRef" class="flex-1" :columns="zkwColumns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getZkwListApi" @handleCurrentChange="onZkwRowClick">
+            <template #status="{ row }">
+              <el-tag :type="row.status === 1 ? 'success' : 'danger'" size="small">
+                {{ row.status === 1 ? "是" : "否" }}
               </el-tag>
             </template>
             <template #operate="{ row }">
@@ -44,7 +44,7 @@
           <el-input class="w-[300px]" v-model="phQuery.keyword" placeholder="批号名称" clearable @change="refreshPhTable(true)" />
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="phTableRef" class="flex-1" :columns="phColumns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="ph_getTableList">
+          <ShowTable ref="phTableRef" class="flex-1" :columns="phColumns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getPhListApi">
             <template #operate="{ row }">
               <el-button link size="small" type="primary" @click="handleEditPh(row)">编辑</el-button>
               <el-button link size="small" type="danger" @click="handleDeletePh(row)">删除</el-button>
@@ -69,7 +69,12 @@ import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_add_zkw from "./components/Dialog_add_zkw.vue";
 import Dialog_add_zkw_ph from "./components/Dialog_add_zkw_ph.vue";
-
+import { 
+  zkw_getTableList,//质控物分页查询
+  zkw_delete,//删除质控物
+  ph_getTableList,//批号分页查询
+  ph_delete,//删除批号
+ } from "@/api/server/zk/Zkjcsjwh.js";
 // ============== 质控物相关 ==============
 const zkwQuery = reactive({ keyword: "" });
 const zkwTableRef = ref();
@@ -78,82 +83,24 @@ const selectedZkw = ref(null);
 // 质控物列表列配置
 const zkwColumns = computed(() => {
   let fixedHeader = [
-    { prop: "zkwName", label: "质控物名称", minWidth: 140, showOverflowTooltip: true },
-    { prop: "standardCode", label: "编码", minWidth: 120, showOverflowTooltip: true },
-    { prop: "shortName", label: "简称", minWidth: 100, showOverflowTooltip: true },
+    { prop: "qcName", label: "质控物名称", minWidth: 140, showOverflowTooltip: true },
+    { prop: "qcCode", label: "编码", minWidth: 120, showOverflowTooltip: true },
+    { prop: "nameShort", label: "简称", minWidth: 100, showOverflowTooltip: true },
     { prop: "manufacturer", label: "厂家", minWidth: 120, showOverflowTooltip: true },
-    { prop: "manufacturer", label: "浓度", minWidth: 120, showOverflowTooltip: true },
-    { prop: "isUsed", label: "是否使用", minWidth: 100, format: (row) => (row.isUsed === 1 ? "是" : "否") },
+    { prop: "concentrationLevel", label: "浓度", minWidth: 120, showOverflowTooltip: true },
+    { prop: "status", label: "是否使用", minWidth: 100, format: (row) => (row.status === 1 ? "是" : "否") },
     { prop: "operate", label: "操作", minWidth: 100, fixed: "right" }
   ];
   return fixedHeader;
 });
 
-// 质控物列表查询接口
-const zkw_getTableList = async (params) => {
-  // ========== 📌 MOCK 数据开始 - 联调时删除此区域 ==========
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      // 模拟搜索过滤
-      const keyword = zkwQuery.keyword?.toLowerCase() || "";
-      const allData = [
-        {
-          id: 3,
-          zkwName: "伯乐质控物",
-          standardCode: "BR-7600",
-          shortName: "伯乐7600",
-          manufacturer: "伯乐生命",
-          batch1: "H",
-          isUsed: 1
-        },
-        {
-          id: 4,
-          zkwName: "罗氏质控品Level1",
-          standardCode: "RC-QC-L1",
-          shortName: "罗氏L1",
-          manufacturer: "罗氏诊断",
-
-          batch1: "L",
-          reportValue_1: "36",
-          targetValue_1: "35.002",
-
-          batch2: "L",
-          reportValue_2: "18",
-          targetValue_2: "17",
-
-          batch3: "L",
-          reportValue_3: "18",
-          targetValue_3: "17",
-          isUsed: 0
-        }
-      ];
-
-      // 搜索过滤
-      const filteredData = keyword ? allData.filter((item) => item.zkwName.toLowerCase().includes(keyword) || item.manufacturer.toLowerCase().includes(keyword) || item.shortName.toLowerCase().includes(keyword)) : allData;
-
-      // 分页（useTable 传递的是 pageNum/pageIndex 和 pageSize）
-      const page = params?.pageNum || params?.pageIndex || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 10;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
-      const paginatedData = filteredData.slice(start, end);
-
-      resolve({
-        code: 200,
-        data: {
-          records: paginatedData,
-          total: filteredData.length,
-          size: pageSize,
-          current: page,
-          pages: Math.ceil(filteredData.length / pageSize)
-        }
-      });
-    }, 300);
+// 质控物列表查询接口（参考 Wcy.vue 的 getListApi 写法）
+const getZkwListApi = async (params) => {
+  const res = await zkw_getTableList({
+    ...params,
+    keyword: zkwQuery.keyword
   });
-  // ========== 📌 MOCK 数据结束 ==========
-
-  // 🔥 真实接口调用（联调时取消注释）
-  // return await api.zkw_getList({ ...params, ...zkwQuery });
+  return res;
 };
 
 // 刷新质控物列表
@@ -192,16 +139,15 @@ const handleDeleteZkw = async (row) => {
       cancelButtonText: "取消"
     });
 
-    // TODO: 调用删除接口
-    // const res = await api.zkw_delete({ id: row.id });
-    // if (res?.code === 0 || res?.code === 200) {
-    ElMessage.success("删除成功");
-    refreshZkwTable();
-    if (selectedZkw.value?.id === row.id) {
-      selectedZkw.value = null;
-      refreshPhTable(true);
+    const res = await zkw_delete({ id: row.id });
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("删除成功");
+      refreshZkwTable();
+      if (selectedZkw.value?.id === row.id) {
+        selectedZkw.value = null;
+        refreshPhTable(true);
+      }
     }
-    // }
   } catch (e) {
     // 用户取消
   }
@@ -220,164 +166,25 @@ const phTableRef = ref();
 
 // 批号列表列配置
 const phColumns = [
-  { prop: "phName", label: "批号名称", minWidth: 140, showOverflowTooltip: true },
+  { prop: "batchName", label: "批号名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "validDate", label: "有效日期", minWidth: 120 },
   { prop: "startUseDate", label: "开始使用日期", minWidth: 130 },
-  { prop: "endDate", label: "截至日期", minWidth: 120 },
+  { prop: "endUseDate", label: "截至日期", minWidth: 120 },
   { prop: "operate", label: "操作", width: 140, fixed: "right" }
 ];
 
-// 批号列表查询接口
-const ph_getTableList = async (params) => {
+// 批号列表查询接口（参考 Wcy.vue 的 getListApi 写法）
+const getPhListApi = async (params) => {
   if (!selectedZkw.value || !selectedZkw.value.id) {
-    return { code: 200, data: { list: [], total: 0 } };
+    return { code: 200, data: { records: [], total: 0 } };
   }
-
-  // ========== 📌 MOCK 数据开始 - 联调时删除此区域 ==========
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const keyword = phQuery.keyword?.toLowerCase() || "";
-      const zkwId = selectedZkw.value.id;
-
-      // 模拟不同质控物的批号数据
-      const mockDataMap = {
-        1: [
-          // 朗道质控血清L1
-          {
-            id: 101,
-            zkwId: 1,
-            phName: "20250811",
-            validDate: "2025/12/31",
-            startUseDate: "2025/08/11",
-            endDate: "2025/12/31"
-          },
-          {
-            id: 102,
-            zkwId: 1,
-            phName: "20250615",
-            validDate: "2025/10/15",
-            startUseDate: "2025/06/15",
-            endDate: "2025/10/15"
-          },
-          {
-            id: 103,
-            zkwId: 1,
-            phName: "20250320",
-            validDate: "2025/08/20",
-            startUseDate: "2025/03/20",
-            endDate: "2025/08/20"
-          }
-        ],
-        2: [
-          // 朗道质控血清L2
-          {
-            id: 201,
-            zkwId: 2,
-            phName: "20250901",
-            validDate: "2026/01/01",
-            startUseDate: "2025/09/01",
-            endDate: "2026/01/01"
-          },
-          {
-            id: 202,
-            zkwId: 2,
-            phName: "20250701",
-            validDate: "2025/11/01",
-            startUseDate: "2025/07/01",
-            endDate: "2025/11/01"
-          }
-        ],
-        3: [
-          // 伯乐质控物
-          {
-            id: 301,
-            zkwId: 3,
-            phName: "BR2024120",
-            validDate: "2025/12/01",
-            startUseDate: "2024/12/01",
-            endDate: "2025/12/01"
-          },
-          {
-            id: 302,
-            zkwId: 3,
-            phName: "BR2024080",
-            validDate: "2025/08/01",
-            startUseDate: "2024/08/01",
-            endDate: "2025/08/01"
-          },
-          {
-            id: 303,
-            zkwId: 3,
-            phName: "BR2024050",
-            validDate: "2025/05/01",
-            startUseDate: "2024/05/01",
-            endDate: "2025/05/01"
-          }
-        ],
-        4: [
-          // 罗氏质控品Level1
-          {
-            id: 401,
-            zkwId: 4,
-            phName: "RC20250715",
-            validDate: "2026/01/15",
-            startUseDate: "2025/07/15",
-            endDate: "2026/01/15"
-          }
-        ],
-        5: [
-          // 西门子质控物高值
-          {
-            id: 501,
-            zkwId: 5,
-            phName: "SM2024H001",
-            validDate: "2025/10/01",
-            startUseDate: "2024/10/01",
-            endDate: "2025/10/01"
-          },
-          {
-            id: 502,
-            zkwId: 5,
-            phName: "SM2024H002",
-            validDate: "2025/11/15",
-            startUseDate: "2024/11/15",
-            endDate: "2025/11/15"
-          }
-        ]
-      };
-
-      const allData = mockDataMap[zkwId] || [];
-
-      // 搜索过滤
-      const filteredData = keyword ? allData.filter((item) => item.phName.toLowerCase().includes(keyword)) : allData;
-
-      // 分页（useTable 传递的是 pageNum/pageIndex 和 pageSize）
-      const page = params?.pageNum || params?.pageIndex || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 10;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
-      const paginatedData = filteredData.slice(start, end);
-
-      resolve({
-        code: 200,
-        data: {
-          records: paginatedData,
-          total: filteredData.length,
-          size: pageSize,
-          current: page,
-          pages: Math.ceil(filteredData.length / pageSize)
-        }
-      });
-    }, 200);
+  
+  const res = await ph_getTableList({
+    ...params,
+    keyword: phQuery.keyword,
+    qcMaterialId: selectedZkw.value.id
   });
-  // ========== 📌 MOCK 数据结束 ==========
-
-  // 🔥 真实接口调用（联调时取消注释）
-  // return await api.ph_getList({
-  //   ...params,
-  //   ...phQuery,
-  //   zkwId: selectedZkw.value.id
-  // });
+  return res;
 };
 
 // 刷新批号列表
@@ -385,7 +192,7 @@ const refreshPhTable = (reset = false) => {
   phTableRef.value?.getList(
     {
       keyword: phQuery.keyword,
-      zkwId: selectedZkw.value?.id
+      qcMaterialId: selectedZkw.value?.id
     },
     reset
   );
@@ -414,12 +221,11 @@ const handleDeletePh = async (row) => {
       cancelButtonText: "取消"
     });
 
-    // TODO: 调用删除接口
-    // const res = await api.ph_delete({ id: row.id });
-    // if (res?.code === 0 || res?.code === 200) {
-    ElMessage.success("删除成功");
-    refreshPhTable();
-    // }
+    const res = await ph_delete({ id: row.id });
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("删除成功");
+      refreshPhTable();
+    }
   } catch (e) {
     // 用户取消
   }

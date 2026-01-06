@@ -18,39 +18,51 @@
 
 <script setup>
 import { ref, onMounted } from "vue";
-
+import { skcl_getTreeList } from "@/api/server/zk/Skcl";
 const treeRef = ref();
 const defaultProps = {
   children: "children",
-  label: "label"
+  label: "name"
 };
 
 // 默认展开的节点
 const defaultExpandedKeys = ref([]);
 
-// Mock 树形数据
-const treeData = ref([
-  {
-    id: "shenghua",
-    label: "生化",
-    children: [
-      { id: "sh_yq1", label: "仪器1", type: "instrument" },
-      { id: "sh_yq2", label: "仪器2", type: "instrument" },
-      { id: "sh_yq3", label: "仪器3", type: "instrument" }
-    ]
-  },
-  {
-    id: "mianyi",
-    label: "免疫",
-    children: [
-      { id: "my_yq1", label: "仪器1", type: "instrument" },
-      { id: "my_yq2", label: "仪器2", type: "instrument" },
-      { id: "my_yq3", label: "仪器3", type: "instrument" }
-    ]
-  }
-]);
+// 树形数据
+const treeData = ref([]);
 
 const emits = defineEmits(["check"]);
+
+/**
+ * 加载树形数据
+ */
+const loadTreeData = async () => {
+  try {
+    const res = await skcl_getTreeList();
+    if (res && res.data) {
+      // 递归处理树形数据，标记仪器节点类型
+      const processTreeData = (nodes) => {
+        return nodes.map(node => {
+          const processed = {
+            ...node,
+            // type=3 表示质控物（叶子节点），实际应该选择仪器节点（type=2）
+            type: node.type === 2 ? 'instrument' : node.type === 3 ? 'qcMaterial' : 'specialty'
+          };
+          if (node.children && node.children.length > 0) {
+            processed.children = processTreeData(node.children);
+          }
+          return processed;
+        });
+      };
+      
+      treeData.value = processTreeData(res.data);
+      // 默认展开所有专业节点
+      defaultExpandedKeys.value = treeData.value.map(item => item.id);
+    }
+  } catch (error) {
+    console.error("加载树形数据失败:", error);
+  }
+};
 
 /**
  * 处理树节点勾选事件
@@ -58,14 +70,13 @@ const emits = defineEmits(["check"]);
 const handleCheck = (data, checked) => {
   // 获取所有选中的节点
   const checkedNodes = treeRef.value.getCheckedNodes();
-  // 只获取仪器类型的节点（叶子节点）
-  const instrumentNodes = checkedNodes.filter(node => node.type === "instrument");
-  emits("check", instrumentNodes);
+  // 只获取质控物类型的节点（type=3，叶子节点）
+  const qcMaterialNodes = checkedNodes.filter(node => node.type === "qcMaterial");
+  emits("check", qcMaterialNodes);
 };
 
 onMounted(() => {
-  // 默认展开所有节点
-  defaultExpandedKeys.value = treeData.value.map(item => item.id);
+  loadTreeData();
 });
 
 defineExpose({
