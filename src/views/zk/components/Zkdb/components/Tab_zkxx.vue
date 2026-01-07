@@ -99,9 +99,9 @@
       </template>
       <el-empty v-else description="请勾选左侧质控物" />
     </div>
-    
+
     <!-- Z图配置弹框 -->
-    <DialogEchartsConfig ref="dialogZConfigRef" config-type="line" title="Z值图配置" @save="handleSaveZConfig"/>
+    <DialogEchartsConfig ref="dialogZConfigRef" config-type="line" title="Z值图配置" @save="handleSaveZConfig" />
   </div>
 </template>
 
@@ -164,13 +164,13 @@ const chartData = ref({
   series: [],
   // echartsConfig: 从后端获取的配置信息（刷新页面后会重新获取）
   echartsConfig: {
-    xAxisType: 'date',
+    xAxisType: "date",
     showSplitLine: false,
     showLine: true,
     showSymbol: true,
     connectNulls: false,
     showVerticalLine: false,
-    verticalLineColor: '#2E7D32'
+    verticalLineColor: "#2E7D32"
   }
 });
 
@@ -491,7 +491,7 @@ const getTabListAndHeaderList = async (selectedIds) => {
   if (res && res.data) {
     // 后端返回的数据就是标签页列表，同时包含表头信息
     tabList.value = res.data || [];
-    
+
     // 处理表头列表，构建动态列配置
     headerList.value = res.data.map((item) => ({
       YIQI: item.instrumentName,
@@ -543,43 +543,43 @@ const updateChartData = async (selectedIds) => {
  * 生成模拟Z图数据（Y轴值使用1-7范围，包含date和batch）
  */
 const generateMockData = () => {
-  const baseDate = new Date('2025-01-01');
+  const baseDate = new Date("2025-01-01");
   return Array.from({ length: 10 }, (_, i) => {
     const currentDate = new Date(baseDate);
     currentDate.setDate(currentDate.getDate() + i);
-    
+
     // 有些点为null
     if (Math.random() > 0.2) {
       const rand = Math.random();
       let value;
       let status;
-      
+
       // 生成1-7范围的值
       if (rand < 0.7) {
         // 70% 在控：3-5
         value = 3.5 + Math.random() * 1.5;
-        status = '在控';
+        status = "在控";
       } else if (rand < 0.9) {
         // 20% 警告：2-3 或 5-6
-        value = Math.random() < 0.5 ? (2 + Math.random()) : (5 + Math.random());
-        status = '警告';
+        value = Math.random() < 0.5 ? 2 + Math.random() : 5 + Math.random();
+        status = "警告";
       } else {
         // 10% 失控：1-2 或 6-7
-        value = Math.random() < 0.5 ? (1 + Math.random()) : (6 + Math.random());
-        status = '失控';
+        value = Math.random() < 0.5 ? 1 + Math.random() : 6 + Math.random();
+        status = "失控";
       }
-      
+
       return {
         value: parseFloat(value.toFixed(1)),
         date: currentDate.toISOString().substring(0, 10),
         batch: i + 1,
-        name: ['张三', '李四', '王五', '赵六'][Math.floor(Math.random() * 4)],
+        name: ["张三", "李四", "王五", "赵六"][Math.floor(Math.random() * 4)],
         status: status
       };
     } else {
       return null;
     }
-  }).filter(item => item !== null); // 过滤掉null值
+  }).filter((item) => item !== null); // 过滤掉null值
 };
 
 /**
@@ -639,8 +639,8 @@ const handleSetChartConfig = () => {
     dialogZConfigRef.value?.open(chartData.value.echartsConfig);
   } else {
     // 使用 Element Plus 的 ElMessage
-    import('element-plus').then(({ ElMessage }) => {
-      ElMessage.warning('请先勾选质控物');
+    import("element-plus").then(({ ElMessage }) => {
+      ElMessage.warning("请先勾选质控物");
     });
   }
 };
@@ -651,8 +651,8 @@ const handleSetChartConfig = () => {
 const handleSaveZConfig = (config) => {
   chartData.value.echartsConfig = { ...config };
   // 使用 Element Plus 的 ElMessage
-  import('element-plus').then(({ ElMessage }) => {
-    ElMessage.success('Z图配置已保存');
+  import("element-plus").then(({ ElMessage }) => {
+    ElMessage.success("Z图配置已保存");
   });
 };
 
@@ -674,7 +674,7 @@ const handleDelete = async () => {
 
   const tableData = compareTableRef.value?.tableData || [];
   const selectedRows = compareTableRef.value?.elTableRef?.getSelectionRows() || [];
-  
+
   if (selectedRows.length === 0) {
     import("element-plus").then(({ ElMessage }) => {
       ElMessage.warning("请先选择要删除的数据");

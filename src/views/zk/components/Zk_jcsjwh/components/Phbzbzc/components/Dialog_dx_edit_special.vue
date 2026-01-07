@@ -1,4 +1,4 @@
-<!--
+specialList<!--
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-31 11:40:00
  * @Description: 定性-特殊处理编辑弹框
@@ -8,10 +8,9 @@
     <div class="flex gap-4 h-[500px]">
       <!-- 左侧列表区域 -->
       <div class="flex-1 border rounded-md p-2 flex flex-col">
-        <div class="text-sm text-gray-600 mb-2">已添加项目列表</div>
         <div class="flex-1 overflow-y-auto space-y-1">
           <div
-            v-for="(item, index) in itemList"
+            v-for="(item, index) in specialList"
             :key="index"
             :class="[
               'p-3 rounded cursor-pointer transition-all',
@@ -22,7 +21,7 @@
           >
             {{ item.label }}:{{ item.result }}
           </div>
-          <el-empty v-if="itemList.length === 0" description="暂无数据" :image-size="80" />
+          <el-empty v-if="specialList.length === 0" description="暂无数据" :image-size="80" />
         </div>
       </div>
 
@@ -68,11 +67,12 @@ import { ref, computed, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 
 const visible = ref(false);
-const itemList = ref([]); // 左侧列表数据
+const specialList = ref([]); // 左侧列表数据
 const selectedIndex = ref(null); // 当前选中的索引
-const currentType = ref("靶值"); // 当前选择的类型
+const currentType = ref("1"); // 当前选择的类型
 const currentResult = ref(""); // 当前输入的定性结果
 const rowData = ref(null); // 当前编辑的行数据（从父组件传入）
+const updateCallback = ref(null); // 更新specialInfo的回调函数
 
 const typeOptions = [
   { value: "1", label: "靶值" },
@@ -92,7 +92,7 @@ const canMoveUp = computed(() => {
  * 判断是否可以下移
  */
 const canMoveDown = computed(() => {
-  return selectedIndex.value !== null && selectedIndex.value < itemList.value.length - 1;
+  return selectedIndex.value !== null && selectedIndex.value < specialList.value.length - 1;
 });
 
 /**
@@ -118,7 +118,7 @@ const getItemClass = (type) => {
  */
 const handleSelectItem = (index) => {
   selectedIndex.value = index;
-  const item = itemList.value[index];
+  const item = specialList.value[index];
   // 回显到右侧
   currentType.value = item.type;
   currentResult.value = item.result;
@@ -138,7 +138,7 @@ const handleAdd = () => {
   }
 
   // 添加到列表
-  itemList.value.push({
+  specialList.value.push({
     type: currentType.value,
     result: currentResult.value.trim()
   });
@@ -155,9 +155,9 @@ const handleMoveUp = () => {
   if (!canMoveUp.value) return;
 
   const index = selectedIndex.value;
-  const temp = itemList.value[index];
-  itemList.value[index] = itemList.value[index - 1];
-  itemList.value[index - 1] = temp;
+  const temp = specialList.value[index];
+  specialList.value[index] = specialList.value[index - 1];
+  specialList.value[index - 1] = temp;
   selectedIndex.value = index - 1;
 };
 
@@ -168,9 +168,9 @@ const handleMoveDown = () => {
   if (!canMoveDown.value) return;
 
   const index = selectedIndex.value;
-  const temp = itemList.value[index];
-  itemList.value[index] = itemList.value[index + 1];
-  itemList.value[index + 1] = temp;
+  const temp = specialList.value[index];
+  specialList.value[index] = specialList.value[index + 1];
+  specialList.value[index + 1] = temp;
   selectedIndex.value = index + 1;
 };
 
@@ -186,9 +186,9 @@ const handleDelete = () => {
     type: "warning"
   })
     .then(() => {
-      itemList.value.splice(selectedIndex.value, 1);
+      specialList.value.splice(selectedIndex.value, 1);
       selectedIndex.value = null;
-      currentType.value = "靶值";
+      currentType.value = "1";
       currentResult.value = "";
       ElMessage.success("删除成功");
     })
@@ -196,20 +196,19 @@ const handleDelete = () => {
 };
 
 /**
- * 保存
+ * 保存 - 前端保存，更新specialInfo
  */
 const handleSave = async () => {
-  if (itemList.value.length === 0) {
+  if (specialList.value.length === 0) {
     ElMessage.warning("请至少添加一项");
     return;
   }
 
   try {
-    // TODO: 调用保存接口
-    // await api.saveSpecialHandle({
-    //   id: rowData.value?.id,
-    //   items: itemList.value
-    // });
+    // 前端保存：调用回调函数更新父组件的specialInfo
+    if (updateCallback.value && rowData.value) {
+      updateCallback.value(rowData.value.id, specialList.value);
+    }
 
     ElMessage.success("保存成功");
     handleClose();
@@ -225,37 +224,42 @@ const handleSave = async () => {
 const handleClose = () => {
   visible.value = false;
   // 清空数据
-  itemList.value = [];
+  specialList.value = [];
   selectedIndex.value = null;
-  currentType.value = "靶值";
+  currentType.value = "1";
   currentResult.value = "";
   rowData.value = null;
+  updateCallback.value = null;
 };
 
 /**
  * 打开弹框
+ * @param {Object} row - 行数据，包含specialInfo字段
+ * @param {Function} callback - 更新specialInfo的回调函数
  */
-const open = async (row) => {
+const open = async (row, callback) => {
   visible.value = true;
   rowData.value = row;
+  updateCallback.value = callback;
 
-  // TODO: 调用接口获取列表数据
-  // const res = await api.getSpecialHandleList({ id: row.id });
-  // itemList.value = res.data || [];
-
-  // Mock数据
-  itemList.value = [
-    { type: "1", label: "靶值", result: "-" },
-    { type: "2", label: "失控", result: "+" },
-    { type: "3", label: "警告", result: "其它" }
-  ];
+  // 从行数据的specialInfo字段中读取数据
+  if (row && row.specialInfo && Array.isArray(row.specialInfo)) {
+    specialList.value = JSON.parse(JSON.stringify(row.specialInfo)); // 深拷贝
+  } else {
+    // 如果没有specialInfo，使用Mock数据
+    specialList.value = [
+      { type: "1", label: "靶值", result: "-" },
+      { type: "2", label: "失控", result: "+" },
+      { type: "3", label: "警告", result: "其它" }
+    ];
+  }
 };
 
 // 监听弹框打开，重置选中状态
 watch(visible, (newVal) => {
   if (newVal) {
     selectedIndex.value = null;
-    currentType.value = "靶值";
+    currentType.value = "1";
     currentResult.value = "";
   }
 });
