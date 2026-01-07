@@ -103,6 +103,12 @@ import Tab_bzbzc from "./components/Tab_bzbzc.vue";
 import Tab_dx from "./components/Tab_dx.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { yqsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { 
+  phzbzc_getInstrumentQcMaterialList,//phTableRef的查询接口
+  phzbzc_getBatchPage,//phDetailTableRef的查询接口
+  phzbzc_getBatchById,//phDetailTableRef点击编辑查询详情
+  phzbzc_deleteBatch,//phDetailTableRef点击删除
+ } from "@/api/server/zk/Zkjcsjwh";
 
 const query = reactive({ instrumentId: null });
 const phQuery = reactive({ keyword: "" });
@@ -127,85 +133,48 @@ const compMap = {
   dx: Tab_dx
 };
 
-// 批号列表列配置
+// 仪器质控物列表列配置
 const phColumns = [
-  { prop: "zkwName", label: "仪器质控物名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "concentration", label: "浓度", minWidth: 120 },
-  { prop: "group", label: "分组", minWidth: 130 },
-  { prop: "startDate", label: "开始时间", minWidth: 120 },
-  { prop: "endDate", label: "截至时间", width: 140 },
-  { prop: "isUsed", label: "是否使用", width: 140, format: (row) => (row.isUsed === 1 ? "是" : "否") }
+  { prop: "instrumentQcName", label: "仪器质控物名称", minWidth: 180, showOverflowTooltip: true },
+  { prop: "concentrationLevel", label: "浓度水平", minWidth: 120 },
+  { prop: "qcGroup", label: "质控物分组", minWidth: 130 }
 ];
 
-// 批号详情列配置
+// 仪器质控物批号列表列配置
 const phDetailColumns = [
-  { prop: "zkwName", label: "仪器质控物名称", minWidth: 140 },
-  { prop: "concentration", label: "浓度水平", width: 120 },
-  { prop: "manufacturer", label: "厂家", width: 100 },
-  { prop: "validDate", label: "有效日期", width: 100 },
-  { prop: "startDate", label: "开始使用日期", width: 100 },
-  { prop: "endDate", label: "截至日期", width: 100 },
+  { prop: "instrumentQcName", label: "仪器质控物名称", minWidth: 160, showOverflowTooltip: true },
+  { prop: "concentrationLevel", label: "浓度水平", width: 100 },
+  { prop: "manufacturer", label: "厂家", width: 120 },
+  { prop: "batchName", label: "批号", width: 140 },
+  { prop: "validDate", label: "有效日期", width: 140 },
+  { prop: "startUseDate", label: "开始使用日期", width: 150 },
+  { prop: "endUseDate", label: "截至日期", width: 140 },
   { prop: "operate", label: "操作", width: 140, fixed: "right", align: "center" }
 ];
 
 /**
- * 获取质控物列表（Mock）
+ * 获取仪器质控物列表
  */
 const getZkwListApi = async (params) => {
-  // ========== 📌 MOCK 数据开始 - 联调时替换为真实接口 ==========
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          id: 1,
-          phName: "20250811",
-          validDate: "2025/12/31",
-          startUseDate: "2025/08/11",
-          endDate: "2025/12/31"
-        },
-        {
-          id: 2,
-          phName: "20250615",
-          validDate: "2025/10/15",
-          startUseDate: "2025/06/15",
-          endDate: "2025/10/15"
-        },
-        {
-          id: 3,
-          phName: "20250320",
-          validDate: "2025/08/20",
-          startUseDate: "2025/03/20",
-          endDate: "2025/08/20"
-        },
-        {
-          id: 4,
-          phName: "20250115",
-          validDate: "2025/06/15",
-          startUseDate: "2025/01/15",
-          endDate: "2025/06/15"
-        }
-      ];
-
-      const keyword = phQuery.keyword?.toLowerCase() || "";
-      const filteredData = keyword ? mockData.filter((item) => item.phName.toLowerCase().includes(keyword)) : mockData;
-
-      const page = params?.pageNum || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 10;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
-
-      resolve({
-        code: 200,
-        data: {
-          records: filteredData.slice(start, end),
-          total: filteredData.length,
-          size: pageSize,
-          current: page
-        }
-      });
-    }, 200);
-  });
-  // ========== 📌 MOCK 数据结束 ==========
+  if (!query.instrumentId) {
+    return { code: 200, data: [] };
+  }
+  
+  try {
+    const res = await phzbzc_getInstrumentQcMaterialList({ instrumentId: query.instrumentId });
+    if (res.code === 200 && Array.isArray(res.data)) {
+      // 处理数据，添加id字段
+      const records = res.data.map(item => ({
+        ...item,
+        id: item.instrumentQcMaterialId // 使用instrumentQcMaterialId作为主键
+      }));
+      return { code: 200, data: records };
+    }
+    return { code: 200, data: [] };
+  } catch (error) {
+    console.error('获取仪器质控物列表失败:', error);
+    return { code: 200, data: [] };
+  }
 };
 
 /**
@@ -236,68 +205,61 @@ const onZkwRowClick = async (row) => {
   await refreshPhDetailTable(true);
 };
 /**
- * 获取批号详情列表数据（根据选中的批号返回对应数据）
+ * 获取仪器质控物批号列表（根据选中的仪器质控物查询）
  */
 const getPhListApi = async (params) => {
   if (!selectedZkw.value || !selectedZkw.value.id) {
     return { code: 200, data: { records: [], total: 0 } };
   }
 
-  // ========== 📌 MOCK 数据开始 - 联调时替换为真实接口 ==========
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      // 根据不同批号返回不同的详情数据
-      const mockDataMap = {
-        1: [
-          // 批号 20250811
-          { id: 101, itemName: "白细胞", itemShortName: "WBC", targetValue: "10.5", standardDeviation: "0.5", cv: "4.8%", ccv: "5.2%" },
-          { id: 102, itemName: "红细胞", itemShortName: "RBC", targetValue: "4.2", standardDeviation: "0.3", cv: "7.1%", ccv: "7.5%" },
-          { id: 103, itemName: "血红蛋白", itemShortName: "HGB", targetValue: "150", standardDeviation: "8", cv: "5.3%", ccv: "5.7%" },
-          { id: 104, itemName: "血小板", itemShortName: "PLT", targetValue: "250", standardDeviation: "15", cv: "6.0%", ccv: "6.5%" }
-        ],
-        2: [
-          // 批号 20250615
-          { id: 201, itemName: "白细胞", itemShortName: "WBC", targetValue: "11.2", standardDeviation: "0.6", cv: "5.4%", ccv: "5.8%" },
-          { id: 202, itemName: "红细胞", itemShortName: "RBC", targetValue: "4.5", standardDeviation: "0.4", cv: "8.9%", ccv: "9.2%" },
-          { id: 203, itemName: "血小板", itemShortName: "PLT", targetValue: "260", standardDeviation: "18", cv: "6.9%", ccv: "7.3%" }
-        ],
-        3: [
-          // 批号 20250320
-          { id: 301, itemName: "血红蛋白", itemShortName: "HGB", targetValue: "145", standardDeviation: "7", cv: "4.8%", ccv: "5.2%" },
-          { id: 302, itemName: "中性粒细胞", itemShortName: "NEU", targetValue: "65", standardDeviation: "5", cv: "7.7%", ccv: "8.2%" },
-          { id: 303, itemName: "淋巴细胞", itemShortName: "LYM", targetValue: "28", standardDeviation: "3.5", cv: "12.5%", ccv: "13.0%" }
-        ],
-        4: [
-          // 批号 20250115
-          { id: 401, itemName: "淋巴细胞", itemShortName: "LYM", targetValue: "25", standardDeviation: "3", cv: "12.0%", ccv: "12.5%" },
-          { id: 402, itemName: "单核细胞", itemShortName: "MONO", targetValue: "8", standardDeviation: "1.2", cv: "15.0%", ccv: "15.5%" }
-        ]
-      };
-
-      const mockData = mockDataMap[selectedZkw.value.id] || [];
-
-      const page = params?.pageNum || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 10;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
-
-      resolve({
+  try {
+    const res = await phzbzc_getBatchPage({
+      pageNum: params?.pageNum || params?.currentPage || 1,
+      pageSize: params?.pageSize || 10,
+      keyword: phQuery.keyword || "",
+      instrumentQcMaterialId: selectedZkw.value.id
+    });
+    
+    if (res.code === 200 && res.data) {
+      // 处理数据，添加id字段并统一字段名
+      const records = (res.data.records || []).map(item => ({
+        ...item,
+        id: item.batchId // 使用batchId作为主键
+      }));
+      
+      return {
         code: 200,
         data: {
-          records: mockData.slice(start, end),
-          total: mockData.length,
-          size: pageSize,
-          current: page
+          records,
+          total: res.data.total || 0,
+          size: res.data.size || params?.pageSize || 10,
+          current: res.data.current || 1
         }
-      });
-    }, 200);
-  });
-  // ========== 📌 MOCK 数据结束 ==========
+      };
+    }
+    return { code: 200, data: { records: [], total: 0 } };
+  } catch (error) {
+    console.error('获取批号列表失败:', error);
+    ElMessage.error('获取批号列表失败');
+    return { code: 200, data: { records: [], total: 0 } };
+  }
 };
+/**
+ * 刷新批号详情表格
+ */
 const refreshPhDetailTable = async (reset = false) => {
-  await phDetailTableRef.value?.getList({ id: selectedZkw.value?.id }, reset);
-  //默认选中第一行
-  if (phDetailTableRef.value?.tableData?.length > 0) {
+  if (!selectedZkw.value || !selectedZkw.value.id) {
+    return;
+  }
+  await phDetailTableRef.value?.getList(
+    {
+      keyword: phQuery.keyword,
+      instrumentQcMaterialId: selectedZkw.value.id
+    },
+    reset
+  );
+  // 默认选中第一行
+  if (reset && phDetailTableRef.value?.tableData?.length > 0) {
     phDetailTableRef.value?.elTableRef?.setCurrentRow(phDetailTableRef.value?.tableData?.[0]);
     selectedPh.value = phDetailTableRef.value?.tableData?.[0];
   }
@@ -312,14 +274,16 @@ const onPhRowClick = (row) => {
     rightComp.value.selectedItem = null;
   }
 };
-const handelClickRow = (type, row) => {
+/**
+ * 批号表格操作
+ */
+const handelClickRow = async (type, row) => {
   switch (type) {
     case "edit":
-      dialogPhRef.value?.open(row);
-
+      await dialogPhRef.value?.open(row);
       break;
     case "delete":
-      handleDeletePh(row);
+      await handleDeletePh(row);
       break;
   }
 };
@@ -327,31 +291,40 @@ const handelClickRow = (type, row) => {
  * 新增批号
  */
 const handleAddPh = () => {
-  dialogPhRef.value?.open();
+  if (!selectedZkw.value || !selectedZkw.value.id) {
+    ElMessage.warning('请先选择仪器质控物');
+    return;
+  }
+  dialogPhRef.value?.open(null, selectedZkw.value);
 };
 
 /**
- * 删除批号
+ * 删除仪器质控物批号
  */
 const handleDeletePh = async (row) => {
   try {
-    await ElMessageBox.confirm("确认删除当前批号？", "提示", {
+    await ElMessageBox.confirm("确认删除当前批号关联？删除后将无法恢复！", "提示", {
       type: "warning",
       confirmButtonText: "确定",
       cancelButtonText: "取消"
     });
 
-    // TODO: 调用删除接口
-    // await api.deletePh({ id: row.id });
-
-    ElMessage.success("删除成功");
-    refreshPhTable();
-    if (selectedZkw.value?.id === row.id) {
-      selectedZkw.value = null;
-      selectedPh.value = null;
+    const res = await phzbzc_deleteBatch({ id: row.id });
+    if (res.code === 200) {
+      ElMessage.success("删除成功");
+      await refreshPhDetailTable(true);
+      // 如果删除的是当前选中项，清空选中状态
+      if (selectedPh.value?.id === row.id) {
+        selectedPh.value = null;
+      }
+    } else {
+      ElMessage.error(res.message || '删除失败');
     }
   } catch (e) {
-    // 用户取消
+    if (e !== 'cancel') {
+      console.error('删除批号失败:', e);
+      ElMessage.error('删除失败');
+    }
   }
 };
 
@@ -359,7 +332,7 @@ const handleDeletePh = async (row) => {
  * 批号保存成功回调
  */
 const onPhSaveSuccess = () => {
-  refreshPhTable();
+  refreshPhDetailTable(true);
 };
 
 // 监听批号选择变化，重置批号详情选择
