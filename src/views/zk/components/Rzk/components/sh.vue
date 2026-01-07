@@ -1,7 +1,8 @@
 <template>
-  <div class="sh-container h-full flex flex-col overflow-hidden p-3">
+  <div class="sh-container h-full flex flex-col overflow-hidden px-3">
     <!-- 按钮区域 -->
-    <div class="flex items-center gap-2 mb-3">
+    <div class="flex items-center mb-3">
+      <el-button type="primary" @click="handleCancelAudit">取消审核</el-button>
       <el-button type="primary" @click="handleAudit">审核</el-button>
       <el-button type="primary" @click="handleSave">保存</el-button>
     </div>
@@ -9,7 +10,7 @@
     <!-- 用户日审核意见 -->
     <div class="text-[14px] text-[#1A1A1A] mb-2">用户日审核意见</div>
     <el-input
-      v-model="userComment"
+      v-model="auditComment"
       type="textarea"
       placeholder="请输入内容"
       :rows="8"
@@ -19,7 +20,7 @@
     <!-- 系统日审核意见 -->
     <div class="text-[14px] text-[#1A1A1A] mb-2">系统日审核意见</div>
     <el-input
-      v-model="systemComment"
+      v-model="autoAuditComment"
       type="textarea"
       placeholder="请输入内容"
       :rows="8"
@@ -29,33 +30,156 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
-import { ElMessage } from "element-plus";
+import { ref, watch, onMounted } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import {
+  getDailyAuditOpinion, //获取当日审核意见
+  getUpdateDailyAuditOpinion, //审核
+  getCancelDailyAuditOpinion,//取消审核
+  getSaveDailyAuditOpinion,//审核保存
+} from "@/api/server/zk/rzk.js";
+
+// 接收父组件传递的查询条件
+const props = defineProps({
+  queryForm: {
+    type: Object,
+    default: () => ({})
+  }
+});
 
 // 用户日审核意见
-const userComment = ref("");
+const auditComment = ref("");
 
 // 系统日审核意见
-const systemComment = ref("");
+const autoAuditComment = ref("");
+
+// 获取审核意见数据
+const fetchAuditOpinion = async () => {
+  if (!props.queryForm.groupId || !props.queryForm.instrumentId || !props.queryForm.date) {
+    return;
+  }
+  
+  try {
+    const params = {
+      groupId: props.queryForm.groupId,
+      instrumentId: props.queryForm.instrumentId,
+      date: props.queryForm.date
+    };
+    const res = await getDailyAuditOpinion(params);
+    if (res.code === 200 && res.data) {
+      auditComment.value = res.data.auditComment || '';
+      autoAuditComment.value = res.data.autoAuditComment || '';
+    }
+  } catch (error) {
+    console.error('获取审核意见失败:', error);
+  }
+};
 
 // 审核
-const handleAudit = () => {
-  // TODO: 调用审核接口
-  console.log("审核", { userComment: userComment.value, systemComment: systemComment.value });
-  ElMessage.success("审核成功");
+const handleAudit = async () => {
+  if (!props.queryForm.groupId || !props.queryForm.instrumentId || !props.queryForm.date) {
+    ElMessage.warning('请先选择检验组、仪器和日期');
+    return;
+  }
+  
+  try {
+    const params = {
+      date: props.queryForm.date,
+      groupId: props.queryForm.groupId,
+      instrumentId: props.queryForm.instrumentId,
+      auditComment: auditComment.value,
+      autoAuditComment: autoAuditComment.value
+    };
+    const res = await getUpdateDailyAuditOpinion(params);
+    if (res.code === 200) {
+      ElMessage.success('审核成功');
+      fetchAuditOpinion();
+    } else {
+      ElMessage.error(res.message || '审核失败');
+    }
+  } catch (error) {
+    console.error('审核失败:', error);
+    ElMessage.error('审核失败');
+  }
+};
+
+// 取消审核
+const handleCancelAudit = async () => {
+  if (!props.queryForm.groupId || !props.queryForm.instrumentId || !props.queryForm.date) {
+    ElMessage.warning('请先选择检验组、仪器和日期');
+    return;
+  }
+  
+  try {
+    await ElMessageBox.confirm('确定要取消审核吗？', '提示', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning'
+    });
+    
+    const params = {
+      groupId: props.queryForm.groupId,
+      instrumentId: props.queryForm.instrumentId,
+      date: props.queryForm.date
+    };
+    const res = await getCancelDailyAuditOpinion(params);
+    if (res.code === 200) {
+      ElMessage.success('取消审核成功');
+      fetchAuditOpinion();
+    } else {
+      ElMessage.error(res.message || '取消审核失败');
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      console.error('取消审核失败:', error);
+      ElMessage.error('取消审核失败');
+    }
+  }
 };
 
 // 保存
-const handleSave = () => {
-  // TODO: 调用保存接口
-  console.log("保存", { userComment: userComment.value, systemComment: systemComment.value });
-  ElMessage.success("保存成功");
+const handleSave = async () => {
+  if (!props.queryForm.groupId || !props.queryForm.instrumentId || !props.queryForm.date) {
+    ElMessage.warning('请先选择检验组、仪器和日期');
+    return;
+  }
+  
+  try {
+    const params = {
+      date: props.queryForm.date,
+      groupId: props.queryForm.groupId,
+      instrumentId: props.queryForm.instrumentId,
+      auditComment: auditComment.value,
+      autoAuditComment: autoAuditComment.value
+    };
+    const res = await getSaveDailyAuditOpinion(params);
+    if (res.code === 200) {
+      ElMessage.success('保存成功');
+    } else {
+      ElMessage.error(res.message || '保存失败');
+    }
+  } catch (error) {
+    console.error('保存失败:', error);
+    ElMessage.error('保存失败');
+  }
 };
+
+// 监听查询条件变化，重新获取数据
+watch(() => [props.queryForm.groupId, props.queryForm.instrumentId, props.queryForm.date], () => {
+  fetchAuditOpinion();
+}, { deep: true });
 
 // 暴露方法给父组件
 defineExpose({
-  userComment,
-  systemComment
+  auditComment,
+  autoAuditComment,
+  fetchAuditOpinion
+});
+
+onMounted(() => {
+  console.log('我进了审核页面');
+  
+  fetchAuditOpinion();
 });
 </script>
 

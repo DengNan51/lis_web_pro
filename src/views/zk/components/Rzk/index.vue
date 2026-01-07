@@ -77,7 +77,9 @@ import {
   getDailyComment, //获取当日评语
   getDailyAuditOpinion, //获取当日审核意见
   getUpdateDailyAuditOpinion, //审核
-
+  getCancelDailyAuditOpinion,//取消审核
+  getSaveDailyAuditOpinion,//审核保存
+  getExportCompareInfoGroupDetail,//导出对比信息分组明细
 } from "@/api/server/zk/rzk.js";
 // 获取当天日期
 const getTodayDate = () => {
@@ -114,8 +116,23 @@ const resetQuery = () => {
 }
 
 //导出
-const handleExport = () => {
-  console.log('点击导出');
+const handleExport = async () => {
+  if (!queryForm.groupId || !queryForm.instrumentId || !queryForm.date) {
+    ElMessage.warning('请先选择检验组、仪器和质控日期');
+    return;
+  }
+  
+  try {
+    const params = {
+      date: queryForm.date,
+      instrumentId: queryForm.instrumentId,
+      groupId: queryForm.groupId
+    };
+    await getExportCompareInfoGroupDetail(params);
+  } catch (error) {
+    console.error('导出失败:', error);
+    ElMessage.error('导出失败');
+  }
 }
 
 //打印

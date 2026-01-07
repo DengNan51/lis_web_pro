@@ -52,8 +52,6 @@ import {
   getMonthlyLjGraphic, //L-J图数据查询
   getMonthlyZScoreGraphic, //Z分数图数据查询
   getMonthlyQualitativeGraphic, //定性图查询
-  getCompareInfoHeaders, //对比信息-表头
-  getCompareInfoList, //对比信息-列表数据
   getCompareInfoListByBatch, //对比信息-按批次查询列数据
   getCompareInfoDelete, //动态tabs批次-删除
   getCompareInfoSave, //动态tabs批次-编辑保存
@@ -116,7 +114,7 @@ const getMockTreeData = () => {
         {
           instrumentName: "生化分析仪1",
           instrumentId: 101,
-          ItemList: [
+          itemList: [
             { id: 1001, instrumentId: 101, itemId: 1, itemCode: "GLU", itemName: "葡萄糖", channelNo: "1", standChannelNo: "1", bothDiluentTimes: "" },
             { id: 1002, instrumentId: 101, itemId: 2, itemCode: "ALT", itemName: "谷丙转氨酶", channelNo: "2", standChannelNo: "2", bothDiluentTimes: "" }
           ]
