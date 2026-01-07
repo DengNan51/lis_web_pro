@@ -91,7 +91,8 @@ const selectedTopRow = ref(null);
 
 // 上方表格列配置
 const topColumns = ref([
-  { prop: "qcName", label: "仪器质控物名称", minWidth: 120 },
+  { prop: "instrumentName", label: "仪器", minWidth: 120 },
+  { prop: "qcName", label: "质控物", minWidth: 120 },
   { prop: "itemName", label: "项目", minWidth: 100 },
   { prop: "batchName", label: "批号", minWidth: 100 },
   { prop: "targetValue", label: "靶值", minWidth: 100 },
@@ -205,7 +206,8 @@ const getBottomListApi = async (params) => {
       startTime: dateRange.value?.[0] || '',
       endTime: dateRange.value?.[1] || '',
       outOfControlDateFlag: excludeOutOfControl.value ? 1 : 0,
-      batchId: selectedTopRow.value.batchId
+      batchId: selectedTopRow.value.batchId,
+      periodDetailId: selectedTopRow.value.periodDetailId,
     };
     const res = await getStatsData(requestParams);
     if (res.code === 200 && res.data) {
