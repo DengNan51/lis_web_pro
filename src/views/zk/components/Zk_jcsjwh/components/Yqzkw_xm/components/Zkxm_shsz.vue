@@ -38,10 +38,10 @@
 
         <!-- 是否启用 -->
         <template #status="{ row }">
-          <el-radio-group v-if="!row.editFlag" v-model="row.status">
-            <el-radio :value="1">启用</el-radio>
-            <el-radio :value="0">禁用</el-radio>
-          </el-radio-group>
+          <el-select v-if="!row.editFlag" v-model="row.status" placeholder="请选择" class="w-full">
+            <el-option label="是" :value="1" />
+            <el-option label="否" :value="0" />
+          </el-select>
           <span v-else>{{ row.status === 1 ? "启用" : "禁用" }}</span>
         </template>
 

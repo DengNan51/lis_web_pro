@@ -127,7 +127,7 @@ const loadResultUnitOptions = async () => {
   try {
     const res = await yqzkw_getDefaultResultUnit();
     if (res?.data) {
-      resultUnitOptions.value = res.data;
+      resultUnitOptions.value = res.data || [];
     }
   } catch (e) {
     console.error(e);

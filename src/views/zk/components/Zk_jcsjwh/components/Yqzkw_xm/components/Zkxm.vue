@@ -12,7 +12,7 @@
       </div>
     </div>
     <div class="flex-1 min-h-0">
-      <ShowTable ref="tbl" class="flex-1" :columns="columns" :pagination-is-show="true" :is-show-selection="false" :get-list-api="getListApi">
+      <ShowTable ref="tbl" class="flex-1" :columns="columns" :pagination-is-show="true" :is-show-selection="false" :get-list-api="getListApi" :highlight-current-row="true" @handleCurrentChange="handelClickRow_Zkw">
         <!-- 质控类型 -->
         <template #qcType="{ row }">
           <el-select v-if="!row.editFlag" v-model="row.qcType" placeholder="请选择" class="w-full" @change="handleQcTypeChange(row)">
@@ -36,29 +36,29 @@
         <!-- 均值偏移达标率 -->
         <template #meanShiftPassRate="{ row }">
           <el-input v-model="row.meanShiftPassRate" type="number" placeholder="请输入" v-if="!row.editFlag" />
-          <span v-else>{{ row.meanShiftPassRate || "-" }}</span>
+          <span v-else>{{ row?.meanShiftPassRate ? row.meanShiftPassRate + "%" : "" }}</span>
         </template>
 
-        <!-- 是否启用 -->
+        <!-- 是否使用 -->
         <template #status="{ row }">
           <el-select v-if="!row.editFlag" v-model="row.status" placeholder="请选择" class="w-full">
-            <el-option label="启用" :value="1" />
-            <el-option label="禁用" :value="0" />
+            <el-option label="是" :value="1" />
+            <el-option label="否" :value="0" />
           </el-select>
-          <span v-else>{{ row.status === 1 ? "启用" : "禁用" }}</span>
+          <span v-else>{{ row.status === 1 ? "是" : "否" }}</span>
         </template>
 
         <!-- 允许TEa值 -->
         <template #allowTeaValue="{ row }">
           <el-input v-model="row.allowTeaValue" type="number" placeholder="请输入" v-if="!row.editFlag" />
-          <span v-else>{{ row.allowTeaValue || "-" }}</span>
+          <span v-else>{{ row.allowTeaValue ? "±" + row.allowTeaValue : "" }}</span>
         </template>
 
         <!-- 操作 -->
         <template #operate="{ row }">
-          <el-button link size="small" type="primary" @click="handleEdit(row)" v-if="row.editFlag">编辑</el-button>
-          <el-button link size="small" type="primary" @click="handleSave(row)" v-else>保存</el-button>
-          <el-button link size="small" type="danger" @click="handleDelete(row)">删除</el-button>
+          <el-button link size="small" type="primary" @click.stop="handleEdit(row)" v-if="row.editFlag">编辑</el-button>
+          <el-button link size="small" type="primary" @click.stop="handleSave(row)" v-else>保存</el-button>
+          <el-button link size="small" type="danger" @click.stop="handleDelete(row)">删除</el-button>
         </template>
       </ShowTable>
     </div>
@@ -67,7 +67,7 @@
     <Dialog_glxm ref="dialogRef_glxm" :zkw-id="props.selectedId" @success="refreshTable" />
 
     <!-- 查看批号靶值标准差弹框 -->
-    <Dialog_ckphbzbzc ref="dialogRef_ckphbzbzc" />
+    <Dialog_ckphbzbzc ref="dialogRef_ckphbzbzc" :item-id="tableRowItem.itemId" :selected-id="props.selectedId" />
   </div>
 </template>
 
@@ -77,12 +77,11 @@ import ShowTable from "@/components/showTable/index.vue";
 import Dialog_glxm from "./Dialog_glxm.vue";
 import Dialog_ckphbzbzc from "./Dialog_ckphbzbzc.vue";
 import { ElMessageBox, ElMessage } from "element-plus";
-import { 
-  yqzkw_getProjectList,//质控项目/检验方法/质控项目审核设置/质控项目质控规则---根据仪器质控物id分页查询项目
-  yqzkw_addProject,
+import {
+  yqzkw_getProjectList, //质控项目/检验方法/质控项目审核设置/质控项目质控规则---根据仪器质控物id分页查询项目
   yqzkw_editProject,
-  yqzkw_deleteProject,
- } from "@/api/server/zk/Zkjcsjwh.js";
+  yqzkw_deleteProject
+} from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) }
@@ -91,7 +90,7 @@ const props = defineProps({
 const tbl = ref(null);
 const dialogRef_glxm = ref(null);
 const dialogRef_ckphbzbzc = ref(null);
-
+const tableRowItem = ref({});
 // 质控类型选项
 const qcTypeOptions = ref([
   { label: "靶值标准差", value: "0" },
@@ -106,7 +105,7 @@ const columns = [
   { prop: "setCvValue", label: "设定CV值", width: 120 },
   { prop: "allowCvValue", label: "允许CV值", width: 120 },
   { prop: "meanShiftPassRate", label: "均值偏移达标率(%)", width: 160 },
-  { prop: "status", label: "是否启用", width: 120 },
+  { prop: "status", label: "是否使用", width: 120 },
   { prop: "allowTeaValue", label: "允许TEa值", width: 120 },
   { prop: "operate", label: "操作", width: 140, fixed: "right" }
 ];
@@ -125,15 +124,15 @@ const getListApi = async (params) => {
     pageSize: params?.pageSize || 20,
     instQcMatId: props.selectedId
   });
-  
+
   // 添加 editFlag 字段
   if (res?.data?.records) {
-    res.data.records = res.data.records.map(item => ({
+    res.data.records = res.data.records.map((item) => ({
       ...item,
       editFlag: true
     }));
   }
-  
+
   return res;
 };
 
@@ -161,6 +160,10 @@ const openDialog_glxm = () => {
 const openDialog_ckphbzbzc = () => {
   if (!props.selectedId) {
     ElMessage.warning("请先选择质控物");
+    return;
+  }
+  if (!tableRowItem.value.id) {
+    ElMessage.warning("请先选择项目");
     return;
   }
   dialogRef_ckphbzbzc.value?.open();
@@ -194,15 +197,17 @@ const handleEdit = (row) => {
 const handleSave = async (row) => {
   try {
     // 构造保存数据（只保存可编辑的字段）
-    const payload = [{
-      id: row.id,
-      qcType: row.qcType,
-      setCvValue: row.setCvValue,
-      allowCvValue: row.allowCvValue,
-      meanShiftPassRate: row.meanShiftPassRate,
-      status: row.status,
-      allowTeaValue: row.allowTeaValue
-    }];
+    const payload = [
+      {
+        id: row.id,
+        qcType: row.qcType,
+        setCvValue: row.setCvValue,
+        allowCvValue: row.allowCvValue,
+        meanShiftPassRate: row.meanShiftPassRate,
+        status: row.status,
+        allowTeaValue: row.allowTeaValue
+      }
+    ];
 
     const res = await yqzkw_editProject(payload);
     if (res?.code === 0 || res?.code === 200) {
@@ -235,6 +240,9 @@ const handleDelete = async (row) => {
   }
 };
 
+const handelClickRow_Zkw = (row) => {
+  tableRowItem.value = row;
+};
 /**
  * 监听 selectedId 变化，刷新列表
  */
@@ -245,7 +253,7 @@ watch(
       refreshTable();
     }
   },
-  { immediate: true }
+  { immediate: false }
 );
 onMounted(() => {
   if (props.selectedId) {
