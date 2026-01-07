@@ -2,6 +2,20 @@
   <div class="zkxx zkxx_mb h-full flex overflow-hidden">
     <!-- 左侧区域 -->
     <div class="left-area flex flex-col overflow-hidden w-1/2">
+      <div class="flex items-center px-3 mt-3 w-[500px]">
+            <span class="mr-2 text-[14px] text-[#646464]">日期</span>
+            <el-date-picker
+              v-model="dateRange"
+              type="daterange"
+              range-separator="—"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              class=""
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              clearable
+            />
+          </div>
       <!-- 上方表格 -->
       <div class="table-area flex-1 flex flex-col overflow-hidden min-h-0 p-3">
         <ShowTable
@@ -84,7 +98,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, nextTick } from "vue";
+import { ref, reactive, computed, onMounted, nextTick, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
@@ -92,6 +106,35 @@ import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
 import Dbxx from "./components/dbxx.vue";
 import Ph from "./components/ph.vue";
+import { getMaterialList } from "@/api/server/zk/yzk_dnd.js";
+
+// 接收父组件传递的数据
+const props = defineProps({
+  selectedItem: {
+    type: Object,
+    default: null
+  }
+});
+
+// 获取当月第一天和最后一天
+const getMonthRange = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  
+  const formatDate = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+  
+  return [formatDate(firstDay), formatDate(lastDay)];
+};
+
+const dateRange = ref(getMonthRange())
 
 // 左侧表格引用
 const leftTableRef = ref();
@@ -177,14 +220,14 @@ const rightColumns = ref([
   { prop: "remark", label: "备注", minWidth: 100 }
 ]);
 
-// 获取左侧列表数据API（包含动态批号列表）
-const getLeftListApi = async (params) => {
+// mock数据
+const getMockLeftData = () => {
   return {
     code: 200,
     data: {
       records: [
         {
-          id: 1,
+          batchId: 1,
           instrumentQcName: "质控物1",
           concentration: "L",
           manufacturer: "",
@@ -192,7 +235,6 @@ const getLeftListApi = async (params) => {
           batchExpireDate: "2025/10/30",
           batchStartDate: "2025/08/30",
           batchEndDate: "2025/10/30",
-          // 动态批号列表
           batchList: [
             { batchId: "batch_L", batchName: "批号-L", batchType: "low" },
             { batchId: "batch_M", batchName: "批号-M", batchType: "medium" },
@@ -200,7 +242,7 @@ const getLeftListApi = async (params) => {
           ]
         },
         {
-          id: 2,
+          batchId: 2,
           instrumentQcName: "质控物2",
           concentration: "H",
           manufacturer: "",
@@ -213,7 +255,7 @@ const getLeftListApi = async (params) => {
           ]
         },
         {
-          id: 3,
+          batchId: 3,
           instrumentQcName: "质控物3",
           concentration: "M",
           manufacturer: "",
@@ -230,6 +272,45 @@ const getLeftListApi = async (params) => {
       total: 3
     }
   };
+};
+
+// 获取左侧列表数据API（包含动态批号列表）
+const getLeftListApi = async (params) => {
+  // 如果没有选中项目，返回空数据
+  if (!props.selectedItem) {
+    return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
+  }
+  
+  try {
+    const requestParams = {
+      instrumentId: props.selectedItem.instrumentId,
+      itemId: props.selectedItem.itemId,
+      startTime: dateRange.value?.[0] || '',
+      endTime: dateRange.value?.[1] || ''
+    };
+    const res = await getMaterialList(requestParams);
+    if (res.code === 200 && res.data) {
+      return {
+        code: 200,
+        data: {
+          records: res.data || [],
+          total: res.data?.length || 0
+        }
+      };
+    }
+    // 接口无数据时使用mock数据
+    return getMockLeftData();
+  } catch (error) {
+    console.error('获取质控信息列表失败:', error);
+    // 接口失败时使用mock数据
+    return getMockLeftData();
+  }
 };
 
 // 获取右侧列表数据API
@@ -487,7 +568,7 @@ const generateMockQcData = (selectedRows) => {
     
     data.push({
       dataId: `qc_${currentDate.toISOString().substring(0, 10).replace(/-/g, '')}_${String(i + 1).padStart(3, '0')}`,
-      date: currentDate.toISOString().replace('T', ' ').substring(0, 19),
+      date: currentDate.toISOString().substring(0, 10),
       value: parseFloat(value.toFixed(1)),
       result: parseFloat((value * 5 + 10).toFixed(2)),
       batch: `${i + 1}-${i + 1}`,
@@ -508,7 +589,7 @@ const generateMockQcData = (selectedRows) => {
     excludedDate.setMinutes(30);
     data.push({
       dataId: `qc_excluded_001`,
-      date: excludedDate.toISOString().replace('T', ' ').substring(0, 19),
+      date: excludedDate.toISOString().substring(0, 10),
       value: 6.2,
       result: 42.5,
       batch: '3-3',
@@ -608,6 +689,16 @@ const selectFirstRow = async () => {
 // 暴露方法给父组件
 defineExpose({
   refreshLeftTable
+});
+
+// 监听selectedItem变化，重新查询左侧表格
+watch(() => props.selectedItem, (newVal) => {
+  if (newVal) {
+    refreshLeftTable(true);
+    setTimeout(() => {
+      selectFirstRow();
+    }, 300);
+  }
 });
 
 onMounted(async () => {
