@@ -34,10 +34,14 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_add_jzy from "./Dialog_add_jzy.vue";
-
+import {
+  sjjzy_getSjOrJzyListById, //根据项目ID分页查询试剂/校准液
+  sjjzy_deleteSjOrJzy //根据id删除试剂/校准液
+} from "@/api/server/zk/Zkjcsjwh";
 const props = defineProps({
   selectedId: { type: [String, Number], required: true },
-  selectedRow: { type: Object, default: () => ({}) }
+  selectedRow: { type: Object, default: () => ({}) },
+  instrumentId: { type: [String, Number], default: null }
 });
 
 const tableRef = ref();
@@ -45,50 +49,31 @@ const dialogRef = ref();
 
 // 表格列配置
 const columns = [
-  { prop: "calibrationName", label: "校准液名称", minWidth: 160, showOverflowTooltip: true },
+  { prop: "name", label: "校准液名称", minWidth: 160, showOverflowTooltip: true },
   { prop: "manufacturer", label: "厂商", minWidth: 120, showOverflowTooltip: true },
-  { prop: "batchCode", label: "批号", minWidth: 120, showOverflowTooltip: true },
-  { prop: "validityPeriod", label: "有效期", minWidth: 120 },
+  { prop: "batchNo", label: "批号", minWidth: 120, showOverflowTooltip: true },
+  { prop: "expiryDate", label: "有效期", minWidth: 120 },
   { prop: "startDate", label: "开始日期", minWidth: 120 },
   { prop: "endDate", label: "截至日期", minWidth: 120 },
-  { prop: "currentUsage", label: "当前使用", minWidth: 100,format: (row) => row.currentUsage === 1 ? "是" : "否" },
+  { prop: "isEnabled", label: "是否启用", minWidth: 100, format: (row) => (row.isEnabled === 1 ? "是" : "否") },
   { prop: "action", label: "操作", width: 150, align: "center" }
 ];
 
 /**
- * 获取校准液列表（Mock）
+ * 获取校准液列表
  */
 const getTableListApi = async (params) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          id: 1,
-          reagentId: props.selectedId,
-          calibrationName: "校准液1",
-          manufacturer: "厂商1",
-          batchCode: "20250901",
-          validityPeriod: "2025/11/11",
-          startDate: "2025/10/11",
-          endDate: "2025/11/11",
-          currentUsage: "是"
-        }
-      ];
+  if (!props.selectedId) {
+    return { code: 200, data: { records: [], total: 0 } };
+  }
 
-      const page = params?.pageNum || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 10;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
-
-      resolve({
-        code: 200,
-        data: {
-          records: mockData.slice(start, end),
-          total: mockData.length
-        }
-      });
-    }, 200);
+  const res = await sjjzy_getSjOrJzyListById({
+    pageNum: params?.pageNum || params?.currentPage || 1,
+    pageSize: params?.pageSize || 10,
+    itemId: props.selectedId,
+    type: 1 // 1-校准液
   });
+  return res;
 };
 
 const refreshTable = () => {
@@ -96,7 +81,11 @@ const refreshTable = () => {
 };
 
 const handleAdd = () => {
-  dialogRef.value?.openDialog({ reagentId: props.selectedId, reagentName: props.selectedRow.reagentName });
+  dialogRef.value?.openDialog({
+    itemId: props.selectedId,
+    instrumentId: props.instrumentId,
+    type: 1 // 1-校准液
+  });
 };
 
 const handleEdit = (row) => {
@@ -110,11 +99,17 @@ const handleDelete = async (row) => {
       confirmButtonText: "确定",
       cancelButtonText: "取消"
     });
-    // TODO: 调用删除接口
-    ElMessage.success("删除成功");
-    refreshTable();
+
+    const res = await sjjzy_deleteSjOrJzy({ id: row.id });
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("删除成功");
+      refreshTable();
+    }
   } catch (e) {
-    // 取消删除
+    if (e !== "cancel") {
+      console.error(e);
+      ElMessage.error("删除失败");
+    }
   }
 };
 

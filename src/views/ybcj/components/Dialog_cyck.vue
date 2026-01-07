@@ -22,7 +22,11 @@
 
     <!-- 表格区域 -->
     <div class="h-[660px] overflow-hidden">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :index-type="false" @handleSelectionChange="handleSelectionChange" />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :index-type="false" @handleSelectionChange="handleSelectionChange">
+        <template #sampleTubeName="{ row }">
+          <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+        </template>
+      </ShowTable>
     </div>
   </el-dialog>
 </template>
@@ -67,6 +71,7 @@ const openDialog = (ids) => {
   // 重置查询条件
   query.date = dayjs().format("YYYY-MM-DD");
   query.keyword = "";
+  tableRef.value.tableData = [];
 };
 
 const getListApi = async (params) => {

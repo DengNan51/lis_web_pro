@@ -5,7 +5,7 @@
   <div class="h-full w-full flex flex-col overflow-hidden relative" :style="{ backgroundImage: `url(${bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }">
     <!-- 顶部搜索区域 - 居中布局 -->
     <div class="flex items-center justify-center pt-[70px] pb-[58px]">
-      <el-input v-model="searchKeyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[480px] h-[50px] ml-[12px] mr-[12px]" @keyup.enter="handleSearch" size="large">
+      <el-input v-model="searchKeyword" placeholder="请输入条码号/包裹号" clearable class="w-[480px] h-[50px] ml-[12px] mr-[12px]" @keyup.enter="handleSearch" size="large">
         <template #prefix>
           <el-icon>
             <Search />

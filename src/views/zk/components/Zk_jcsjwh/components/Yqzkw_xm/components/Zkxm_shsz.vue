@@ -8,7 +8,7 @@
     <div class="flex-1 min-h-0">
       <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="true" :get-list-api="getListApi">
         <!-- 质控日期间隔 -->
-        <template #qcDays-header="{ row }">
+        <template #qcDayInterval-header="{ row }">
           <div class="flex items-center">
             <span class="mr-[6px]">质控日期间隔</span>
             <el-tooltip content="<p>质控日期间隔:不设置默认[1]</p><p>0:质控不是必须的</p><p>1:当日必须做质控</p><p>N:n天内必须做质控</p>" raw-content>
@@ -17,13 +17,13 @@
           </div>
         </template>
 
-        <template #qcDays="{ row }">
-          <el-input v-if="!row.editFlag" v-model="row.qcDays" type="number" placeholder="请输入" />
-          <span v-else>{{ row.qcDays || "-" }}</span>
+        <template #qcDayInterval="{ row }">
+          <el-input v-if="!row.editFlag" v-model="row.qcDayInterval" type="number" placeholder="请输入" />
+          <span v-else>{{ row.qcDayInterval || "-" }}</span>
         </template>
 
         <!-- 多次失控处理 -->
-        <template #maxFailCount-header="{ row }">
+        <template #multiOutControlHandle-header="{ row }">
           <div class="flex items-center">
             <span class="mr-[6px]">多次失控处理</span>
             <el-tooltip content="<p>多次失控处理:不设置默认[O]</p><p>0:即使当日没有在控数据，允许检验结果审核</p><p>1:当日必须有在控数据，才能检验结果审核</p><p>2-n:如果项目当日2次或者多次质控后，仍然失控，进行质控审核后，允许检验结果的审核</p>" raw-content>
@@ -31,18 +31,18 @@
             </el-tooltip>
           </div>
         </template>
-        <template #maxFailCount="{ row }">
-          <el-input v-if="!row.editFlag" v-model="row.maxFailCount" type="number" placeholder="请输入" />
-          <span v-else>{{ row.maxFailCount || "-" }}</span>
+        <template #multiOutControlHandle="{ row }">
+          <el-input v-if="!row.editFlag" v-model="row.multiOutControlHandle" placeholder="请输入" />
+          <span v-else>{{ row.multiOutControlHandle || "-" }}</span>
         </template>
 
-        <!-- 是否使用 -->
-        <template #isUsed="{ row }">
-          <el-radio-group v-if="!row.editFlag" v-model="row.isUsed" @change="handleIsUsedChange(row)">
-            <el-radio :value="1">是</el-radio>
-            <el-radio :value="0">否</el-radio>
+        <!-- 是否启用 -->
+        <template #status="{ row }">
+          <el-radio-group v-if="!row.editFlag" v-model="row.status">
+            <el-radio :value="1">启用</el-radio>
+            <el-radio :value="0">禁用</el-radio>
           </el-radio-group>
-          <span v-else>{{ row.isUsedName || "-" }}</span>
+          <span v-else>{{ row.status === 1 ? "启用" : "禁用" }}</span>
         </template>
 
         <!-- 操作 -->
@@ -59,7 +59,7 @@
       <div class="flex items-center">
         <span class="text-sm text-gray-600">日质控值班时间点：</span>
         <el-time-picker v-model="form.timeRange" is-range range-separator="至" start-placeholder="开始时间" end-placeholder="结束时间" placeholder="选择时间范围" format="HH:mm:ss" value-format="HH:mm:ss" class="!w-[120px] mr-[12px]" @change="handleSaveFormSettings" />
-        <el-radio-group v-model="form.timeType" @change="handleSaveFormSettings">
+        <el-radio-group v-model="form.dailyAuditMode" @change="handleSaveFormSettings">
           <el-radio :value="0">不判断日审核</el-radio>
           <el-radio :value="1">采用头一天日审核设置</el-radio>
         </el-radio-group>
@@ -74,7 +74,12 @@ import { ref, reactive, watch, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { ElMessage } from "element-plus";
 import { QuestionFilled } from "@element-plus/icons-vue";
-
+import {
+  yqzkw_getProjectList, //质控项目/检验方法/质控项目审核设置/质控项目质控规则---根据仪器质控物id分页查询项目
+  yqzkw_editProject,
+  yqzkw_deleteProject,
+  yqzkw_edit
+} from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) }
@@ -85,81 +90,49 @@ const tableRef = ref(null);
 // 日质控审核设置表单
 const form = reactive({
   timeRange: ["00:00:00", "08:00:00"], // 默认时间范围
-  timeType: 0 // 0-不判断日审核，1-采用头一天日审核设置
+  dailyAuditMode: 0 // 0-不判断日审核，1-采用头一天日审核设置
 });
 
 // 列配置
 const columns = [
   { prop: "itemName", label: "项目名称", minWidth: 120, showOverflowTooltip: true },
   { prop: "itemShortName", label: "项目简称", minWidth: 120 },
-  { prop: "qcDays", label: "质控日期间隔", minWidth: 160 },
-  { prop: "maxFailCount", label: "多次失控处理", minWidth: 160 },
-  { prop: "isUsed", label: "是否使用", minWidth: 120 },
+  { prop: "qcDayInterval", label: "质控日期间隔", minWidth: 160 },
+  { prop: "multiOutControlHandle", label: "多次失控处理", minWidth: 160 },
+  { prop: "status", label: "是否启用", minWidth: 120 },
   { prop: "operate", label: "操作", width: 100, fixed: "right" }
 ];
 
 /**
- * 获取列表数据（Mock）
- * editFlag: true-只读模式（显示"编辑"按钮），false-编辑模式（显示"保存"按钮）
+ * 获取列表数据
+ * editFlag: true-只读模式（显示“编辑”按钮），false-编辑模式（显示“保存”按钮）
  */
 const getListApi = async (params) => {
   if (!props.selectedId) {
     return { code: 200, data: { records: [], total: 0 } };
   }
 
-  // ========== 📌 MOCK 数据开始 - 联调时替换为真实接口 ==========
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          id: 1,
-          itemName: "白细胞",
-          itemShortName: "WBC",
-          qcDays: "1",
-          maxFailCount: "0",
-          isUsed: 1,
-          isUsedName: "是",
-          editFlag: true // 默认只读模式
-        },
-        {
-          id: 2,
-          itemName: "红细胞",
-          itemShortName: "RBC",
-          qcDays: "1",
-          maxFailCount: "0",
-          isUsed: 1,
-          isUsedName: "是",
-          editFlag: true
-        },
-        {
-          id: 3,
-          itemName: "血红蛋白",
-          itemShortName: "HGB",
-          qcDays: "2",
-          maxFailCount: "1",
-          isUsed: 0,
-          isUsedName: "否",
-          editFlag: true
-        }
-      ];
-
-      resolve({
-        code: 200,
-        data: {
-          records: mockData,
-          total: mockData.length
-        }
-      });
-    }, 200);
+  const res = await yqzkw_getProjectList({
+    pageNum: params?.pageNum || params?.currentPage || 1,
+    pageSize: params?.pageSize || 20,
+    instQcMatId: props.selectedId
   });
-  // ========== 📌 MOCK 数据结束 ==========
-};
 
-/**
- * 是否使用变化
- */
-const handleIsUsedChange = (row) => {
-  row.isUsedName = row.isUsed === 1 ? "是" : "否";
+  // 添加 editFlag 字段
+  if (res?.data?.records) {
+    res.data.records = res.data.records.map((item) => ({
+      ...item,
+      editFlag: true
+    }));
+
+    // 第一条赋值给表单
+    if (res.data.records.length > 0) {
+      form.dailyAuditMode = res.data.records[0].dailyAuditMode || 0;
+      form.timeRange = [res.data.records[0].dutyStartTime || "00:00:00", res.data.records[0].dutyEndTime || "08:00:00"];
+    }
+  }
+
+  return res;
 };
 
 /**
@@ -179,21 +152,21 @@ const handleEdit = (row) => {
  */
 const handleSave = async (row) => {
   try {
-    // 表单验证
-    if (!row.qcDays) {
-      ElMessage.warning("请输入质控日期间隔");
-      return;
-    }
-    if (!row.maxFailCount && row.maxFailCount !== 0) {
-      ElMessage.warning("请输入多次失控处理");
-      return;
-    }
+    // 构造保存数据
+    const payload = [
+      {
+        id: row.id,
+        qcDayInterval: row.qcDayInterval,
+        multiOutControlHandle: row.multiOutControlHandle,
+        status: row.status
+      }
+    ];
 
-    // TODO: 调用保存接口
-    // await api.saveItem({ zkwId: props.selectedId, id: row.id, qcDays: row.qcDays, maxFailCount: row.maxFailCount, isUsed: row.isUsed });
-
-    ElMessage.success("保存成功");
-    row.editFlag = true; // 返回只读模式
+    const res = await yqzkw_editProject(payload);
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("保存成功");
+      row.editFlag = true; // 返回只读模式
+    }
   } catch (e) {
     console.error(e);
     ElMessage.error("保存失败");
@@ -211,15 +184,21 @@ const handleSaveFormSettings = async () => {
       return;
     }
 
-    // TODO: 调用保存接口
-    // await api.saveSettings({
-    //   zkwId: props.selectedId,
-    //   startTime: form.timeRange[0],
-    //   endTime: form.timeRange[1],
-    //   timeType: form.timeType
-    // });
+    if (!props.selectedRow || !props.selectedRow.id) {
+      ElMessage.warning("请先选择仪器质控物");
+      return;
+    }
 
-    ElMessage.success("日质控审核设置保存成功");
+    const res = await yqzkw_edit({
+      ...props.selectedRow,
+      dutyStartTime: form.timeRange[0],
+      dutyEndTime: form.timeRange[1],
+      dailyAuditMode: form.dailyAuditMode
+    });
+
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("日质控审核设置保存成功");
+    }
   } catch (e) {
     console.error(e);
     ElMessage.error("保存失败");
@@ -241,11 +220,11 @@ const loadFormSettings = async () => {
     // TODO: 调用接口加载设置
     // const res = await api.getSettings({ zkwId: props.selectedId });
     // form.timeRange = [res.data.startTime, res.data.endTime];
-    // form.timeType = res.data.timeType;
+    // form.dailyAuditMode = res.data.dailyAuditMode;
 
     // Mock 数据
     form.timeRange = ["00:00:00", "08:00:00"];
-    form.timeType = 0;
+    form.dailyAuditMode = 0;
   } catch (e) {
     console.error(e);
   }
@@ -264,7 +243,16 @@ watch(
   },
   { immediate: false }
 );
-
+watch(
+  () => props.selectedRow,
+  (newForm) => {
+    if (newForm) {
+      form.dailyAuditMode = newForm.dailyAuditMode;
+      form.timeRange = [newForm.dutyStartTime, newForm.dutyEndTime];
+    }
+  },
+  { deep: true }
+);
 onMounted(() => {
   if (props.selectedId) {
     refreshTable();
