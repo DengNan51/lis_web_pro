@@ -49,10 +49,6 @@ import Py from "./components/py.vue";
 import Tj from "./components/tj.vue";
 import {
   getInstrumentItemList, //查询小组-仪器-项目
-  getMonthlyComment, //查询月质控评语
-  getMonthlyCommentSave, //保存月质控评语
-  getStatsBatchList, //统计-质控物批次列表(统计上面的表格)
-  getStatsData, //统计-统计数据（统计下面的表格）
   getMonthlyLjGraphic, //L-J图数据查询
   getMonthlyZScoreGraphic, //Z分数图数据查询
   getMonthlyQualitativeGraphic, //定性图查询
@@ -141,7 +137,7 @@ const transformTreeData = (data) => {
       label: instrument.instrumentName,
       type: 'instrument',
       instrumentId: instrument.instrumentId,
-      children: (instrument.ItemList || []).map(item => ({
+      children: (instrument.itemList || []).map(item => ({
         id: item.id,
         label: item.itemName,
         type: 'item',

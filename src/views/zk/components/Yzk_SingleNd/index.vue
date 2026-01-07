@@ -99,7 +99,7 @@ const getMockTreeData = () => {
         {
           instrumentName: "生化分析仪1",
           instrumentId: 101,
-          ItemList: [
+          itemList: [
             { id: 1001, instrumentId: 101, itemId: 1, itemCode: "GLU", itemName: "葡萄糖", channelNo: "1", standChannelNo: "1", bothDiluentTimes: "" },
             { id: 1002, instrumentId: 101, itemId: 2, itemCode: "ALT", itemName: "谷丙转氨酶", channelNo: "2", standChannelNo: "2", bothDiluentTimes: "" },
             { id: 1003, instrumentId: 101, itemId: 3, itemCode: "AST", itemName: "谷草转氨酶", channelNo: "3", standChannelNo: "3", bothDiluentTimes: "" }
@@ -108,7 +108,7 @@ const getMockTreeData = () => {
         {
           instrumentName: "生化分析仪2",
           instrumentId: 102,
-          ItemList: [
+          itemList: [
             { id: 1004, instrumentId: 102, itemId: 4, itemCode: "UREA", itemName: "尿素", channelNo: "1", standChannelNo: "1", bothDiluentTimes: "" },
             { id: 1005, instrumentId: 102, itemId: 5, itemCode: "CREA", itemName: "肌酐", channelNo: "2", standChannelNo: "2", bothDiluentTimes: "" }
           ]
@@ -122,7 +122,7 @@ const getMockTreeData = () => {
         {
           instrumentName: "免疫分析仪1",
           instrumentId: 201,
-          ItemList: [
+          itemList: [
             { id: 2001, instrumentId: 201, itemId: 6, itemCode: "TSH", itemName: "促甲状腺激素", channelNo: "1", standChannelNo: "1", bothDiluentTimes: "" },
             { id: 2002, instrumentId: 201, itemId: 7, itemCode: "T3", itemName: "三碘甲状腺原氨酸", channelNo: "2", standChannelNo: "2", bothDiluentTimes: "" }
           ]
@@ -143,7 +143,7 @@ const transformTreeData = (data) => {
       label: instrument.instrumentName,
       type: 'instrument',
       instrumentId: instrument.instrumentId,
-      children: (instrument.ItemList || []).map(item => ({
+      children: (instrument.itemList || []).map(item => ({
         id: item.id,
         label: item.itemName,
         type: 'item',

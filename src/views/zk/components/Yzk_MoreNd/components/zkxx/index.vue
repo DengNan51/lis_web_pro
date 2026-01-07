@@ -85,9 +85,9 @@
       <!-- tab内容区域 -->
       <div class="flex-1 min-h-0 overflow-hidden">
         <!-- 对比信息 -->
-        <Dbxx v-if="activeRightTab === 'Dbxx'" ref="dbxxRef" />
+        <Dbxx v-if="activeRightTab === 'Dbxx'" ref="dbxxRef" :dynamic-headers="dynamicHeaders" :selected-item="props.selectedItem" :date-range="dateRange" :selected-rows="selectedLeftRows" />
         <!-- 动态批号tabs -->
-        <Ph v-else :key="activeRightTab" ref="phRef" :batch-info="currentBatchInfo" />
+        <Ph v-else :key="activeRightTab" ref="phRef" :batch-info="currentBatchInfo" :selected-item="props.selectedItem" :date-range="dateRange" />
       </div>
     </div>
   </div>
@@ -106,7 +106,7 @@ import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
 import Dbxx from "./components/dbxx.vue";
 import Ph from "./components/ph.vue";
-import { getMaterialList } from "@/api/server/zk/yzk_dnd.js";
+import { getMaterialList, getCompareInfoHeaders } from "@/api/server/zk/yzk_dnd.js";
 
 // 接收父组件传递的数据
 const props = defineProps({
@@ -164,15 +164,18 @@ const chartTabs = ref([
 // 右侧tab
 const activeRightTab = ref("Dbxx");
 
+// 动态表头数据（传递给dbxx组件）
+const dynamicHeaders = ref([]);
+
 // 动态生成右侧tabs：对比信息（固定） + 批号列表（动态）
 const rightTabs = computed(() => {
   const baseTabs = [{ label: "对比信息", name: "Dbxx" }];
-  // 根据选中行的batchList动态生成批号tabs
-  if (selectedLeftRow.value?.batchList?.length) {
-    selectedLeftRow.value.batchList.forEach((batch) => {
+  // 根据接口返回的dynamicHeaders动态生成批号tabs
+  if (dynamicHeaders.value?.length) {
+    dynamicHeaders.value.forEach((item) => {
       baseTabs.push({
-        label: batch.batchName,
-        name: batch.batchId
+        label: item.tableName,
+        name: item.resultId
       });
     });
   }
@@ -181,10 +184,10 @@ const rightTabs = computed(() => {
 
 // 当前选中的批号信息（传递给Ph组件）
 const currentBatchInfo = computed(() => {
-  if (activeRightTab.value === "Dbxx" || !selectedLeftRow.value?.batchList) {
+  if (activeRightTab.value === "Dbxx" || !dynamicHeaders.value?.length) {
     return null;
   }
-  return selectedLeftRow.value.batchList.find(b => b.batchId === activeRightTab.value) || null;
+  return dynamicHeaders.value.find(item => item.resultId === activeRightTab.value) || null;
 });
 
 // 左侧表格列配置
@@ -420,11 +423,80 @@ const onLeftRowClick = (row) => {
 
 // 左侧表格复选框选中事件
 const selectedLeftRows = ref([]);
-const handleSelectionChange = (selection) => {
+const handleSelectionChange = async (selection) => {
   selectedLeftRows.value = selection;
   console.log("选中的行:", selection);
   // 更新图表数据（根据多选生成图表）
   updateChartData();
+  // 调用接口获取动态表头和tabs数据
+  await getCompareHeaders(selection);
+  // 切换到对比信息tab
+  activeRightTab.value = "Dbxx";
+  // 刷新对比信息表格
+  dbxxRef.value?.refreshTable?.();
+};
+
+// 获取对比信息表头和动态tabs
+const getCompareHeaders = async (selection) => {
+  // 如果没有选中项目或没有选中行，清空动态表头
+  if (!props.selectedItem || !selection || selection.length === 0) {
+    dynamicHeaders.value = [];
+    return;
+  }
+  
+  try {
+    // 收集选中行的batchId
+    const batchIds = selection.map(row => row.batchId).filter(id => id);
+    
+    const params = {
+      instrumentId: props.selectedItem.instrumentId,
+      itemId: props.selectedItem.itemId,
+      startTime: dateRange.value?.[0] || '',
+      endTime: dateRange.value?.[1] || '',
+      batchIds: batchIds
+    };
+    const res = await getCompareInfoHeaders(params);
+    if (res.code === 200 && res.data && res.data.length > 0) {
+      // 直接使用接口返回的数据
+      dynamicHeaders.value = res.data;
+    } else {
+      // 接口返回失败时使用模拟数据
+      setMockCompareHeaders(selection);
+    }
+  } catch (error) {
+    console.error('获取对比信息表头失败:', error);
+    setMockCompareHeaders(selection);
+  }
+};
+
+// 设置模拟对比信息表头数据
+const setMockCompareHeaders = () => {
+  dynamicHeaders.value = [
+    {
+      tableName: '质控物1-批号1-高浓度',
+      resultId: 'batch1',
+      instrumentId: 1,
+      batchId: 'batch1',
+      concentrationLevel: '高浓度',
+      groupDetail: [
+        { properties: 'emptyValue_1', label: '报告值' },
+        { properties: 'targetValue_1', label: '靶值' },
+        { properties: 'receiveTime_1', label: '接收时间' }
+      ]
+    },
+    {
+      tableName: '质控物2-批号2-中浓度',
+      resultId: 'batch2',
+      instrumentId: 1,
+      batchId: 'batch2',
+      concentrationLevel: '中浓度',
+      groupDetail: [
+        { properties: 'emptyValue_2', label: '报告值' },
+        { properties: 'targetValue_2', label: '靶值' },
+        { properties: 'receiveTime_2', label: '接收时间' }
+      ]
+    }
+  ];
 };
 
 // 更新图表数据
