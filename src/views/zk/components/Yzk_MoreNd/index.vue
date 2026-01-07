@@ -1,7 +1,7 @@
 <template>
   <div class="h-full flex flex-1 overflow-hidden">
     <!-- 左边区域 -->
-    <div class="flex flex-col overflow-hidden w-[180px] left_border">
+    <div class="flex flex-col overflow-hidden w-[200px] left_border">
       <div class="text-[14px] text-[#1A1A1A] font-semibold p-3">检验仪器-项目</div>
       <el-select v-model="jyzQuery" placeholder="请选择检验组" class="p-3" clearable>
         <el-option value="1" label="检验组1" />
