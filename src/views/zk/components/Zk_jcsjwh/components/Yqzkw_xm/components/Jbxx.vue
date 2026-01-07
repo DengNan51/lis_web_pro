@@ -10,7 +10,42 @@
         <el-button type="primary" @click="handleSave">保存</el-button>
       </div>
       <div class="flex-1 min-h-0 overflow-hidden">
-        <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
+        <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
+          <template #instrumentId="{ formData }">
+            <searchSelectVal
+              v-model="form.instrumentId"
+              placeholder="请选择仪器"
+              clearable
+              class="!w-[100%]"
+              :httpFn="yqsz_getTableList"
+              :sendData="{ status: 1 }"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              :defaults="[{ id: form.instrumentId, tname: form.instrumentName }]"
+            />
+          </template>
+          <template #qcMaterialId="{ formData }">
+            <searchSelectVal
+              v-model="form.qcMaterialId"
+              placeholder="请选择质控物"
+              clearable
+              class="!w-[100%]"
+              :httpFn="zkw_getTableList"
+              :sendData="{ status: 1 }"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              :defaults="[{ id: form.qcMaterialId, tname: form.qcMaterialName }]"
+            />
+          </template>
+        </CustomForm>
       </div>
     </el-scrollbar>
   </div>
@@ -20,13 +55,17 @@
 import { ref, reactive, computed, watch } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { ElMessage } from "element-plus";
-import { 
+import {
   yqzkw_add,
   yqzkw_edit,
- } from "@/api/server/zk/Zkjcsjwh.js";
+  zkw_getTableList //质控物分页查询
+} from "@/api/server/zk/Zkjcsjwh.js";
+import {
+  yqsz_getTableList //仪器分页查询
+} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
-  selectedRow: { type: Object, default: () => ({}) },
+  selectedRow: { type: Object, default: () => ({}) }
 });
 
 const emits = defineEmits(["save", "delete"]);
@@ -37,6 +76,7 @@ const formRef = ref();
 const emptyForm = {
   id: null,
   instrumentId: null, // 仪器ID
+  instrumentName: "", // 仪器名称
   qcMaterialId: null, // 质控物ID
   instrumentQcName: "", // 仪器质控物名称
   qcGroup: "", // 质控物分组
@@ -54,21 +94,21 @@ const form = reactive({ ...emptyForm });
 // 表单配置
 const formConfig = computed(() => [
   {
-    type: "select",
+    type: "slot",
     label: "仪器选择",
     span: 12,
     prop: "instrumentId",
     options: [],
-    rules: [{ required: true, message: "请选择仪器", trigger: "change" }],
+    rules: [{ required: true, message: "请选择仪器", trigger: "blur" }],
     attrs: { placeholder: "请选择仪器" }
   },
   {
-    type: "select",
+    type: "slot",
     label: "质控物选择",
     span: 12,
     prop: "qcMaterialId",
     options: [],
-    rules: [{ required: true, message: "请选择质控物", trigger: "change" }],
+    rules: [{ required: true, message: "请选择质控物", trigger: "blur" }],
     attrs: { placeholder: "请选择质控物" }
   },
   {

@@ -39,7 +39,7 @@ const emptyForm = {
   qcCode: "", // 编码
   nameShort: "", // 简称
   manufacturer: "", // 厂家
-  concentrationLevel: "H", // 浓度水平
+  concentrationLevel: "", // 浓度水平
   status: 1 // 启用状态（1-启用，0-禁用）
 };
 
@@ -68,7 +68,7 @@ const formConfig = computed(() => [
     label: "简称",
     span: 12,
     prop: "nameShort",
-    rules: [{ required: true, message: "请输入简称", trigger: "blur" }],
+    rules: [{ required: false, message: "请输入简称", trigger: "blur" }],
     attrs: { placeholder: "请输入" }
   },
   {
@@ -76,7 +76,7 @@ const formConfig = computed(() => [
     label: "厂家",
     span: 12,
     prop: "manufacturer",
-    rules: [{ required: true, message: "请输入厂家", trigger: "blur" }],
+    rules: [{ required: false, message: "请输入厂家", trigger: "blur" }],
     attrs: { placeholder: "请输入" }
   },
   {
@@ -84,7 +84,7 @@ const formConfig = computed(() => [
     label: "浓度水平",
     span: 12,
     prop: "concentrationLevel",
-    rules: [{ required: true, message: "请选择浓度水平", trigger: "change" }],
+    rules: [{ required: false, message: "请选择浓度水平", trigger: "change" }],
     attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" },
     options: fixedDicts.value.ConcentrationLevelEnum
   },
