@@ -1,16 +1,8 @@
 /*
  * @Author: yxw 1145917248@qq.com
- * @Date: 2025-11-26 10:58:39
- * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-22 13:22:23
- * @FilePath: \lis_web\src\api\server\xtsz\jyjcsjsz\jyjcsjsz.js
- * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
- */
-/*
- * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-14 14:46:10
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-26 14:58:22
+ * @LastEditTime: 2026-01-07 15:06:19
  * @FilePath: \lis_web\src\api\server\xtsz\jyjcsjsz\jyjcsjsz.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -38,17 +30,17 @@ export const getBusinessPermissionByCode = (data) => {
 //根据ID查询菜单 get
 export const getMenuById = (id) => {
   return http.request("get", `/system/menu/${id}`);
-}
+};
 //查询菜单树 get
 export const getMenuTree = () => {
   return http.request("get", `/system/menu/tree`);
-}
+};
 //获取子菜单
 export const getChildMenu = (data) => {
-  return http.request("get", '/auth/getSubmenu', {
+  return http.request("get", "/auth/getSubmenu", {
     params: data
   });
-}
+};
 //采样管维护----------------
 //分页查询
 export const cygwh_getTableList = (data) => {
@@ -126,8 +118,6 @@ export const cyzgl_getTableList = (data) => {
     data: data
   });
 };
-
-
 
 //专业类型维护----------------
 //分页查询
@@ -531,7 +521,11 @@ export const yqsz_yqxm_getTableList = (data) => {
     data: data
   });
 };
-
+export const yqsz_yqxm_updateTableItem = (data) => {
+  return http.request("post", "/pubInstrumentRelItem/update/content", {
+    data: data
+  });
+};
 //分发规则
 //新增
 export const yqsz_ffgz_save = (data) => {
@@ -609,8 +603,7 @@ export const zjshgz_mx_getTableList = (data) => {
   });
 };
 
-
-  //结果状态替换----------------
+//结果状态替换----------------
 //分页查询
 export const jgztth_getTableList = (data) => {
   return http.request("post", "/pubDrugSensitiveResultStatus/query/page", {
@@ -635,75 +628,6 @@ export const jgztth_changeStatus = (data) => {
     data: data
   });
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 //导出模板
 // export const testExportExcel = (data = {}, fileName) => {

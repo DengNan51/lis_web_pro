@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-29 17:37:03
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-06 15:30:56
+ * @LastEditTime: 2026-01-07 11:33:19
  * @FilePath: \lis_web\src\api\server\zk\Zkjcsjwh.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -128,7 +128,7 @@ export const yqzkw_addRule = (data) => {
     data: data
   });
 };
-//仪器质控物-项目---质控项目质控规则---移除 /instrumentQcMaterial/item/rule/delete 
+//仪器质控物-项目---质控项目质控规则---移除 /instrumentQcMaterial/item/rule/delete
 // @NotNull(message = "仪器质控物项目ID不能为空") private Long instQcMatItemId;
 // @NotNull(message = "规则组ID不能为空") private Long ruleGroupId
 export const yqzkw_deleteRule = (data) => {
@@ -138,7 +138,7 @@ export const yqzkw_deleteRule = (data) => {
 };
 //仪器质控物-项目---质控项目---根据仪器质控物ID和项目ID查询靶值信息(查看批号靶值标准差)
 export const yqzkw_getBatchTargetStdDev = (data) => {
-  return http.request("post", '/qc/base/instrument/item/targetValue', {
+  return http.request("post", "/qc/base/instrument/item/targetValue", {
     data: data
   });
 };
@@ -148,11 +148,6 @@ export const yqzkw_getDefaultResultUnit = (data) => {
     data: data
   });
 };
-
-
-
-
-
 
 //质控规则----------------------------------------------------------------------------------
 //质控规则---分页查询规则列表 /qc/base/rule/page
@@ -204,19 +199,109 @@ export const zkgz_deleteRuleGroup = (data) => {
   });
 };
 
-
-
-
-
-
-
-
-
-
-
-
-
-
+//批号靶值标准差----------------------------------------------------------------------------------
+//批号靶值标准差---根据仪器ID查询仪器质控物列表 get /qc/base/instrumentQcMaterial/list/{instrumentId}
+export const phzbzc_getInstrumentQcMaterialList = (data) => {
+  return http.request("get", `/qc/base/instrumentQcMaterial/list/${data.instrumentId}`, {
+    data: data
+  });
+};
+//靶值标准差---仪器质控物批号关联查询 post /qc/base/instrumentQcMaterial/batch/page
+export const phzbzc_getBatchPage = (data) => {
+  return http.request("post", `/qc/base/instrumentQcMaterial/batch/page`, {
+    data: data
+  });
+};
+//靶值标准差---根据ID查询仪器质控物批号关联详情 get /qc/base/instrumentQcMaterial/batch/{id}
+export const phzbzc_getBatchById = (data) => {
+  return http.request("get", `/qc/base/instrumentQcMaterial/batch/${data.id}`, {
+    data: data
+  });
+};
+//靶值标准差---新增仪器质控物批号关联 post /qc/base/instrumentQcMaterial/batch
+export const phzbzc_addBatch = (data) => {
+  return http.request("post", `/qc/base/instrumentQcMaterial/batch`, {
+    data: data
+  });
+};
+//靶值标准差---编辑仪器质控物批号关联 put /qc/base/instrumentQcMaterial/batch
+export const phzbzc_editBatch = (data) => {
+  return http.request("put", `/qc/base/instrumentQcMaterial/batch`, {
+    data: data
+  });
+};
+//靶值标准差---根据ID删除仪器质控物批号关联 delete /qc/base/instrumentQcMaterial/batch/{id}
+export const phzbzc_deleteBatch = (data) => {
+  return http.request("delete", `/qc/base/instrumentQcMaterial/batch/${data.id}`, {
+    data: data
+  });
+};
+//靶值标准差---根据批号ID分页查询周期(靶值标准差列表) POST /qc/base/batch/period
+export const phzbzc_getTargetStdDevByBatchId = (data) => {
+  return http.request("post", `/qc/base/batch/period`, {
+    data: data
+  });
+};
+//靶值标准差---分页查询时间段明细 （靶值标准差的某条详情列表接口查询） post /qc/base/period/detail/page
+export const phzbzc_getTargetStdDevDetailPage = (data) => {
+  return http.request("post", `/qc/base/period/detail/page`, {
+    data: data
+  });
+};
+//靶值标准差---根据批号ID分页查询定性配置（定性列表） post  /qc/base/batch/qualitative/page
+export const phzbzc_getQualitativePage = (data) => {
+  return http.request("post", `/qc/base/batch/qualitative/page`, {
+    data: data
+  });
+};
+//靶值标准差---根据仪器质控物ID返回初始化时间段配置 get /qc/base/instrumentQcMaterial/initialPeriodConfig/{instrumentQcMaterialId}/{batchId}
+export const phzbzc_getInitConfig = (data) => {
+  return http.request("get", `/qc/base/instrumentQcMaterial/initialPeriodConfig/${data.instrumentQcMaterialId}/${data.batchId}`, {
+    data: data
+  });
+};
+//靶值标准差---根据时间段配置ID查询详情 get /qc/base/period/config/{id}
+export const phzbzc_getConfigById = (data) => {
+  return http.request("get", `/qc/base/period/config/${data.id}`, {
+    data: data
+  });
+};
+//靶值标准差---根据批号ID删除定性时间段配置 delete /qc/base/qualitative/period/batch/{batchId}
+export const phzbzc_deleteQualitativeByBatch = (data) => {
+  return http.request("delete", `/qc/base/qualitative/period/batch/${data.batchId}`, {
+    data: data
+  });
+};
+//靶值标准差---计算靶值标准差CV值 post /qc/base/cv/calculate
+export const phzbzc_calculateCv = (data) => {
+  return http.request("post", `/qc/base/cv/calculate`, {
+    data: data
+  });
+};
+//靶值标准差---删除时间段配置 delete /qc/base/period/config/{id}
+export const phzbzc_deleteTargetStdDevConfig = (data) => {
+  return http.request("delete", `/qc/base/period/config/${data.id}`, {
+    data: data
+  });
+};
+//靶值标准差---保存时间段配置 post /qc/base/period/config
+export const phzbzc_saveConfig = (data) => {
+  return http.request("post", `/qc/base/period/config`, {
+    data: data
+  });
+};
+//靶值标准差---编辑时间段配置 put /qc/base/period/config
+export const phzbzc_editConfig = (data) => {
+  return http.request("put", `/qc/base/period/config`, {
+    data: data
+  });
+};
+//靶值标准差---查询上次批号设置值 get /qc/base/period/lastSettings/{periodId}
+export const phzbzc_getLastSettings = (data) => {
+  return http.request("get", `/qc/base/period/lastSettings/${data.periodId}`, {
+    data: data
+  });
+};
 
 // 参数设置----------------------------------------------------------------------------------
 //参数设置---查询质控图展示参数列表 /qc/base/chart/display/param/list/{orgId}

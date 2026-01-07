@@ -28,8 +28,8 @@
           <div class="flex items-center gap-2">
             <el-button plain size="small" @click="handleSpecialEdit(row)">编辑</el-button>
             <el-select v-model="row.specialHandleType" placeholder="请选择" class="w-[120px]">
-              <el-option label="正常判定" value="normal" />
-              <el-option label="特殊处理" value="special" />
+              <el-option label="正常判定" value="1" />
+              <el-option label="特殊处理" value="2" />
             </el-select>
           </div>
         </template>
@@ -57,49 +57,26 @@ const columns = [
 ];
 
 // 表格数据（Mock）
-const tableData = ref([
-  {
-    id: 1,
-    itemName: "白细胞",
-    itemShortName: "WBC",
-    qualitativeDesc: "",
-    specialHandleType: "normal"
-  },
-  {
-    id: 2,
-    itemName: "红细胞",
-    itemShortName: "RBC",
-    qualitativeDesc: "",
-    specialHandleType: "normal"
-  },
-  {
-    id: 3,
-    itemName: "血红蛋白",
-    itemShortName: "HGB",
-    qualitativeDesc: "",
-    specialHandleType: "normal"
-  },
-  {
-    id: 4,
-    itemName: "血小板",
-    itemShortName: "PLT",
-    qualitativeDesc: "",
-    specialHandleType: "normal"
-  },
-  {
-    id: 5,
-    itemName: "中性粒细胞",
-    itemShortName: "NEU",
-    qualitativeDesc: "",
-    specialHandleType: "normal"
-  }
-]);
+const tableData = ref([]);
 
 /**
- * 特殊处理编辑
+ * 特殊处理编辑 - 传递specialInfo给弹框
  */
 const handleSpecialEdit = (row) => {
-  dialogEditSpecialRef.value?.open(row);
+  dialogEditSpecialRef.value?.open(row, updateSpecialInfo);
+};
+
+/**
+ * 更新specialInfo - 由Dialog_dx_edit_special调用（前端保存）
+ * @param {Number} rowId - 行的id
+ * @param {Array} newSpecialInfo - 新的specialInfo数组
+ */
+const updateSpecialInfo = (rowId, newSpecialInfo) => {
+  const row = tableData.value.find((item) => item.id === rowId);
+  if (row) {
+    row.specialInfo = newSpecialInfo;
+    console.log(`已更新行 ${rowId} 的 specialInfo:`, newSpecialInfo);
+  }
 };
 
 /**
@@ -118,7 +95,16 @@ const getData = () => {
   };
 };
 
-defineExpose({ getData });
+/**
+ * 加载数据（编辑时由父组件调用）
+ */
+const loadData = (data) => {
+  if (data && Array.isArray(data)) {
+    tableData.value = data;
+  }
+};
+
+defineExpose({ getData, loadData });
 </script>
 
 <style scoped></style>
