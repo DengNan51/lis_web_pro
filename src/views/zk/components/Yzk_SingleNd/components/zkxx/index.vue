@@ -2,6 +2,20 @@
   <div class="zkxx zkxx_mb h-full flex overflow-hidden">
     <!-- 左侧区域 -->
     <div class="left-area flex flex-col overflow-hidden w-1/2">
+       <div class="flex items-center px-3 mt-3 w-[500px]">
+            <span class="mr-2 text-[14px] text-[#646464]">日期</span>
+            <el-date-picker
+              v-model="dateRange"
+              type="daterange"
+              range-separator="—"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              class=""
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              clearable
+            />
+          </div>
       <!-- 上方表格 -->
       <div class="table-area flex-1 flex flex-col overflow-hidden min-h-0 p-3">
         <ShowTable
@@ -89,27 +103,20 @@
           :get-list-api="getRightListApi"
           @handleCurrentChange="onRightRowClick"
         >
-          <!-- 报值可编辑 -->
-          <template #reportValue="{ row }">
+          <!-- 报告值可编辑 -->
+          <template #emptyValue="{ row }">
             <el-input
               v-if="isEditing"
-              v-model="row.reportValue"
+              v-model="row.emptyValue"
               size="small"
               placeholder="请输入"
               clearable
             />
-            <span v-else>{{ row.reportValue }}</span>
+            <span v-else>{{ row.emptyValue }}</span>
           </template>
-          <!-- 定性描述可编辑 -->
+          <!-- 定性描述 -->
           <template #qualitativeDesc="{ row }">
-            <el-input
-              v-if="isEditing"
-              v-model="row.qualitativeDesc"
-              size="small"
-              placeholder="请输入"
-              clearable
-            />
-            <span v-else>{{ row.qualitativeDesc }}</span>
+            <span>{{ row.qualitativeDesc }}</span>
           </template>
           <!-- 备注可编辑 -->
           <template #remark="{ row }">
@@ -123,12 +130,12 @@
             <span v-else>{{ row.remark }}</span>
           </template>
           <!-- 质控状态 -->
-          <template #qcStatus="{ row }">
+          <template #outOfControlFlagName="{ row }">
             <span
               class="px-2 py-1 text-white text-[12px]"
-              :style="{ backgroundColor: getStatusColor(row.qcStatus) }"
+              :style="{ backgroundColor: getStatusColor(row.outOfControlFlagName) }"
             >
-              {{ row.qcStatus }}
+              {{ row.outOfControlFlagName }}
             </span>
           </template>
         </ShowTable>
@@ -149,7 +156,41 @@ import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
+import { 
+  getMaterialList, //质控信息列表
+  getMaterialDetailList, //详细信息（质控信息右边的表格）
+  getMaterialSave, //详细信息-编辑（质控信息右边的表格）
+  getMaterialDelete, //详细信息-删除（质控信息右边的表格）
+  getMaterialReProcess,//详细信息-重新判定（质控信息右边的表格）
+ } from "@/api/server/zk/yzk_dnd.js";
 
+// 接收父组件传递的数据
+const props = defineProps({
+  selectedItem: {
+    type: Object,
+    default: null
+  }
+});
+
+// 获取当月第一天和最后一天
+const getMonthRange = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  const month = today.getMonth();
+  const firstDay = new Date(year, month, 1);
+  const lastDay = new Date(year, month + 1, 0);
+  
+  const formatDate = (d) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+  
+  return [formatDate(firstDay), formatDate(lastDay)];
+};
+
+const dateRange = ref(getMonthRange())
 // 左侧表格引用
 const leftTableRef = ref();
 // 右侧表格引用
@@ -187,73 +228,119 @@ const zChartData = ref(null);
 
 // 左侧表格列配置
 const leftColumns = ref([
-  { prop: "instrumentQcName", label: "仪器质控物", minWidth: 100 },
-  { prop: "concentration", label: "浓度", minWidth: 60 },
+  { prop: "qcName", label: "仪器质控物", minWidth: 100 },
+  { prop: "concentrationLevel", label: "浓度", minWidth: 80 },
   { prop: "manufacturer", label: "厂家", minWidth: 80 },
-  { prop: "batchNo", label: "批号", minWidth: 100 },
-  { prop: "batchExpireDate", label: "批号有效期", minWidth: 100 },
-  { prop: "batchStartDate", label: "批号开始使用日期", minWidth: 130 },
-  { prop: "batchEndDate", label: "批号截至日期", minWidth: 100 }
+  { prop: "batchName", label: "批号", minWidth: 100 },
+  // { prop: "qcTypeName", label: "质控类型", minWidth: 80 },
+  { prop: "validDate", label: "批号有效期", minWidth: 100 },
+  { prop: "startUseDate", label: "批号开始使用日期", minWidth: 130 },
+  { prop: "endUseDate", label: "批号截至日期", minWidth: 100 }
 ]);
 
-// 右侧表格列配置（根据图2和图3去重后的字段）
+// 右侧表格列配置
 const rightColumns = ref([
   { prop: "receiveDate", label: "接收日期", minWidth: 100 },
   { prop: "receiveTime", label: "接收时间", minWidth: 100 },
-  { prop: "reportValue", label: "报告值", minWidth: 80 },
-  { prop: "instrumentResult", label: "仪器原始结果", minWidth: 110 },
+  { prop: "emptyValue", label: "报告值", minWidth: 80, slotName: "emptyValue" },
+  { prop: "measuredValue", label: "仪器原始结果", minWidth: 110 },
   { prop: "targetValue", label: "靶值", minWidth: 80 },
-  { prop: "sd", label: "标准差", minWidth: 80 },
-  { prop: "cv", label: "CV", minWidth: 60 },
-  { prop: "allowCv", label: "允许CV", minWidth: 80 },
-  { prop: "tea", label: "TEa", minWidth: 60 },
-  { prop: "allowTea", label: "允许TEa", minWidth: 80 },
-  { prop: "calcTargetValue", label: "计算靶值", minWidth: 80 },
-  { prop: "calcSd", label: "计算SD", minWidth: 80 },
-  { prop: "calcCv", label: "计算CV", minWidth: 80 },
-  { prop: "qcStatus", label: "质控状态", minWidth: 80 },
-  { prop: "outOfControlRule", label: "失控规则", minWidth: 80 },
-  { prop: "qualitativeDesc", label: "定性描述", minWidth: 100 },
-  { prop: "isUsed", label: "是否使用", minWidth: 80 },
-  { prop: "operator", label: "操作者", minWidth: 80 },
-  { prop: "remark", label: "备注", minWidth: 100 }
+  { prop: "stdDev", label: "标准差", minWidth: 80 },
+  { prop: "cvValue", label: "CV", minWidth: 60 },
+  { prop: "allowCvValue", label: "允许CV", minWidth: 80 },
+  { prop: "teaValue", label: "TEa", minWidth: 60 },
+  { prop: "allowTeaValue", label: "允许TEa", minWidth: 80 },
+  { prop: "calculatedTargetValue", label: "计算靶值", minWidth: 80 },
+  { prop: "calculatedStandardDeviation", label: "计算SD", minWidth: 80 },
+  { prop: "calculatedCv", label: "计算CV", minWidth: 80 },
+  { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slotName: "outOfControlFlagName" },
+  { prop: "ruleName", label: "失控规则", minWidth: 80 },
+  { prop: "qualitativeDesc", label: "定性描述", minWidth: 100, slotName: "qualitativeDesc" },
+  { prop: "outOfIsProcessed", label: "是否使用", minWidth: 80 },
+  { prop: "qcOperatorName", label: "操作者", minWidth: 80 },
+  { prop: "remark", label: "备注", minWidth: 100, slotName: "remark" }
 ]);
 
 // 获取左侧列表数据API
 const getLeftListApi = async (params) => {
+  // 如果没有选中项目，返回空数据
+  if (!props.selectedItem) {
+    return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
+  }
+  
+  try {
+    const requestParams = {
+      instrumentId: props.selectedItem.instrumentId,
+      itemId: props.selectedItem.itemId,
+      startTime: dateRange.value?.[0] || '',
+      endTime: dateRange.value?.[1] || ''
+    };
+    const res = await getMaterialList(requestParams);
+    if (res.code === 200 && res.data) {
+      return {
+        code: 200,
+        data: {
+          records: res.data || [],
+          total: res.data?.length || 0
+        }
+      };
+    }
+    // 接口无数据时使用mock数据
+    return getMockLeftData();
+  } catch (error) {
+    console.error('获取质控信息列表失败:', error);
+    // 接口失败时使用mock数据
+    return getMockLeftData();
+  }
+};
+
+// mock数据
+const getMockLeftData = () => {
   return {
     code: 200,
     data: {
       records: [
         {
-          id: 1,
-          instrumentQcName: "质控物1",
-          concentration: "L",
+          batchId: 1,
+          qcName: "质控物1",
+          concentrationLevel: "L",
           manufacturer: "",
-          batchNo: "20250801",
-          batchExpireDate: "2025/10/30",
-          batchStartDate: "2025/08/30",
-          batchEndDate: "2025/10/30"
+          batchName: "20250801",
+          qcType: "0",
+          qcTypeName: "靠值标准差",
+          validDate: "2025/10/30",
+          startUseDate: "2025/08/30",
+          endUseDate: "2025/10/30"
         },
         {
-          id: 2,
-          instrumentQcName: "质控物2",
-          concentration: "H",
+          batchId: 2,
+          qcName: "质控物2",
+          concentrationLevel: "H",
           manufacturer: "",
-          batchNo: "20250801",
-          batchExpireDate: "",
-          batchStartDate: "",
-          batchEndDate: ""
+          batchName: "20250802",
+          qcType: "1",
+          qcTypeName: "定性",
+          validDate: "",
+          startUseDate: "",
+          endUseDate: ""
         },
         {
-          id: 3,
-          instrumentQcName: "质控物3",
-          concentration: "M",
+          batchId: 3,
+          qcName: "质控物3",
+          concentrationLevel: "M",
           manufacturer: "",
-          batchNo: "20250801",
-          batchExpireDate: "",
-          batchStartDate: "",
-          batchEndDate: ""
+          batchName: "20250803",
+          qcType: "0",
+          qcTypeName: "靠值标准差",
+          validDate: "",
+          startUseDate: "",
+          endUseDate: ""
         }
       ],
       total: 3
@@ -264,7 +351,7 @@ const getLeftListApi = async (params) => {
 // 获取右侧列表数据API
 const getRightListApi = async (params) => {
   // 如果没有选中左侧行，返回空数据
-  if (!selectedLeftRow.value) {
+  if (!selectedLeftRow.value || !props.selectedItem) {
     return {
       code: 200,
       data: {
@@ -273,7 +360,53 @@ const getRightListApi = async (params) => {
       }
     };
   }
-  // 模拟根据左侧选中行返回不同数据
+  
+  try {
+    const requestParams = {
+      instrumentId: props.selectedItem.instrumentId,
+      itemId: props.selectedItem.itemId,
+      startTime: dateRange.value?.[0] || '',
+      endTime: dateRange.value?.[1] || '',
+      batchId: selectedLeftRow.value.batchId,
+      outOfControlDateFlag: checkOptions.excludeCalc ? 1 : 0,
+      deleteDateFlag: checkOptions.showUnused ? 1 : 0
+    };
+    const res = await getMaterialDetailList(requestParams);
+    if (res.code === 200 && res.data) {
+      // 处理返回数据，添加质控状态名称
+      const records = (res.data || []).map(item => ({
+        ...item,
+        outOfControlFlagName: getOutOfControlFlagName(item.outOfControlFlag)
+      }));
+      return {
+        code: 200,
+        data: {
+          records,
+          total: records.length
+        }
+      };
+    }
+    // 接口无数据时使用mock数据
+    return getMockRightData();
+  } catch (error) {
+    console.error('获取质控详情列表失败:', error);
+    // 接口失败时使用mock数据
+    return getMockRightData();
+  }
+};
+
+// 获取质控状态名称
+const getOutOfControlFlagName = (flag) => {
+  const flagMap = {
+    0: '在控',
+    1: '失控',
+    2: '警告'
+  };
+  return flagMap[flag] || '未知';
+};
+
+// mock数据 - 右侧表格
+const getMockRightData = () => {
   return {
     code: 200,
     data: {
@@ -282,63 +415,66 @@ const getRightListApi = async (params) => {
           id: 1,
           receiveDate: "2025-08-26",
           receiveTime: "15:25:00",
-          reportValue: "5.654",
-          instrumentResult: "5.654",
+          emptyValue: 5.654,
+          measuredValue: 5.654,
           targetValue: "5.12",
-          sd: "0.256",
-          cv: "5.0",
-          allowCv: "6.0",
-          tea: "8",
-          allowTea: "10",
-          calcTargetValue: "5.12",
-          calcSd: "0.256",
-          calcCv: "5.0",
-          qcStatus: "在控",
-          outOfControlRule: "",
+          stdDev: 0.256,
+          cvValue: 5.0,
+          allowCvValue: 6.0,
+          teaValue: 8,
+          allowTeaValue: 10,
+          calculatedTargetValue: 5.12,
+          calculatedStandardDeviation: 0.256,
+          calculatedCv: 5.0,
+          outOfControlFlag: 0,
+          outOfControlFlagName: "在控",
+          ruleName: "",
           qualitativeDesc: "",
-          operator: "张三",
+          qcOperatorName: "张三",
           remark: ""
         },
         {
           id: 2,
           receiveDate: "2025-08-25",
           receiveTime: "14:30:00",
-          reportValue: "5.183",
-          instrumentResult: "5.183",
+          emptyValue: 5.183,
+          measuredValue: 5.183,
           targetValue: "5.12",
-          sd: "0.256",
-          cv: "5.0",
-          allowCv: "6.0",
-          tea: "8",
-          allowTea: "10",
-          calcTargetValue: "5.12",
-          calcSd: "0.256",
-          calcCv: "5.0",
-          qcStatus: "警告",
-          outOfControlRule: "1-2S/1-3S",
+          stdDev: 0.256,
+          cvValue: 5.0,
+          allowCvValue: 6.0,
+          teaValue: 8,
+          allowTeaValue: 10,
+          calculatedTargetValue: 5.12,
+          calculatedStandardDeviation: 0.256,
+          calculatedCv: 5.0,
+          outOfControlFlag: 2,
+          outOfControlFlagName: "警告",
+          ruleName: "1-2S/1-3S",
           qualitativeDesc: "",
-          operator: "李四",
+          qcOperatorName: "李四",
           remark: ""
         },
         {
           id: 3,
           receiveDate: "2025-08-24",
           receiveTime: "10:15:00",
-          reportValue: "5.101",
-          instrumentResult: "5.101",
+          emptyValue: 5.101,
+          measuredValue: 5.101,
           targetValue: "5.12",
-          sd: "0.256",
-          cv: "5.0",
-          allowCv: "6.0",
-          tea: "8",
-          allowTea: "10",
-          calcTargetValue: "5.12",
-          calcSd: "0.256",
-          calcCv: "5.0",
-          qcStatus: "失控",
-          outOfControlRule: "1-2S",
+          stdDev: 0.256,
+          cvValue: 5.0,
+          allowCvValue: 6.0,
+          teaValue: 8,
+          allowTeaValue: 10,
+          calculatedTargetValue: 5.12,
+          calculatedStandardDeviation: 0.256,
+          calculatedCv: 5.0,
+          outOfControlFlag: 1,
+          outOfControlFlagName: "失控",
+          ruleName: "1-2S",
           qualitativeDesc: "",
-          operator: "王五",
+          qcOperatorName: "王五",
           remark: ""
         }
       ],
@@ -581,9 +717,24 @@ const onRightRowClick = (row) => {
 };
 
 // 删除
-const handleDelete = () => {
-  // TODO: 实现删除逻辑
-  console.log("删除");
+const handleDelete = async () => {
+  if (!selectedRightRow.value) {
+    ElMessage.warning("请先选择要删除的数据");
+    return;
+  }
+  try {
+    const res = await getMaterialDelete({ ids: [selectedRightRow.value.id] });
+    if (res.code === 200) {
+      ElMessage.success("删除成功");
+      selectedRightRow.value = null;
+      refreshRightTable();
+    } else {
+      ElMessage.error(res.message || "删除失败");
+    }
+  } catch (error) {
+    console.error("删除失败:", error);
+    ElMessage.error("删除失败");
+  }
 };
 
 // 编辑
@@ -592,22 +743,59 @@ const handleEdit = () => {
 };
 
 // 保存
-const handleSave = () => {
-  isEditing.value = false;
-  console.log("保存数据", rightTableRef.value?.tableData);
-  ElMessage.success("保存成功");
+const handleSave = async () => {
+  const tableData = rightTableRef.value?.tableData;
+  if (!tableData || tableData.length === 0) {
+    ElMessage.warning("没有可保存的数据");
+    return;
+  }
+  try {
+    // 构造保存参数：取所有数据的id、emptyValue、remark(auditComment)
+    const saveData = tableData.map(item => ({
+      id: item.id,
+      emptyValue: item.emptyValue,
+      auditComment: item.remark || ''
+    }));
+    const res = await getMaterialSave(saveData);
+    if (res.code === 200) {
+      isEditing.value = false;
+      ElMessage.success("保存成功");
+      refreshRightTable();
+    } else {
+      ElMessage.error(res.message || "保存失败");
+    }
+  } catch (error) {
+    console.error("保存失败:", error);
+    ElMessage.error("保存失败");
+  }
 };
 
 // 全部重新判定
-const handleReJudge = () => {
-  console.log("全部重新判定");
-  ElMessage.info("全部重新判定");
+const handleReJudge = async () => {
+  const tableData = rightTableRef.value?.tableData;
+  if (!tableData || tableData.length === 0) {
+    ElMessage.warning("没有可重新判定的数据");
+    return;
+  }
+  try {
+    // 取所有数据的id
+    const ids = tableData.map(item => item.id);
+    const res = await getMaterialReProcess({ ids });
+    if (res.code === 200) {
+      ElMessage.success("重新判定成功");
+      refreshRightTable();
+    } else {
+      ElMessage.error(res.message || "重新判定失败");
+    }
+  } catch (error) {
+    console.error("重新判定失败:", error);
+    ElMessage.error("重新判定失败");
+  }
 };
 
 // 失控处理
 const handleOutOfControl = () => {
   console.log("失控处理");
-  ElMessage.info("失控处理");
 };
 
 // 设置显示数据 - 打开配置弹框
@@ -670,12 +858,54 @@ defineExpose({
   refreshRightTable
 });
 
+// 监听父组件传递的selectedItem变化
+watch(() => props.selectedItem, async (newVal) => {
+  if (newVal) {
+    // 清空选中状态
+    selectedLeftRow.value = null;
+    selectedRightRow.value = null;
+    ljChartData.value = null;
+    zChartData.value = null;
+    // 刷新左侧表格
+    await refreshLeftTable();
+    // 等待数据加载完成后选中第一行
+    setTimeout(() => {
+      selectFirstRow();
+    }, 300);
+  }
+}, { immediate: true });
+
+// 监听日期范围变化
+watch(dateRange, async (newVal) => {
+  if (props.selectedItem) {
+    await refreshLeftTable();
+    setTimeout(() => {
+      selectFirstRow();
+    }, 300);
+  }
+});
+
+// 监听复选框变化，刷新右侧表格
+watch(() => checkOptions.excludeCalc, () => {
+  if (selectedLeftRow.value) {
+    refreshRightTable();
+  }
+});
+
+watch(() => checkOptions.showUnused, () => {
+  if (selectedLeftRow.value) {
+    refreshRightTable();
+  }
+});
+
 onMounted(async () => {
-  await refreshLeftTable();
-  // 等待数据加载完成后选中第一行
-  setTimeout(() => {
-    selectFirstRow();
-  }, 300);
+  // 如果有选中项目，刷新表格
+  if (props.selectedItem) {
+    await refreshLeftTable();
+    setTimeout(() => {
+      selectFirstRow();
+    }, 300);
+  }
 });
 </script>
 

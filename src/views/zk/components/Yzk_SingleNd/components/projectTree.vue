@@ -1,7 +1,8 @@
 <template>
   <div class="project-tree">
     <el-tree
-      :data="treeData"
+      ref="treeRef"
+      :data="props.treeData"
       :props="defaultProps"
       default-expand-all
       node-key="id"
@@ -14,6 +15,15 @@
 <script setup>
 import { ref } from "vue";
 
+const treeRef = ref(null);
+
+const props = defineProps({
+  treeData: {
+    type: Array,
+    default: () => []
+  }
+});
+
 const emit = defineEmits(["node-click"]);
 
 const defaultProps = {
@@ -21,64 +31,19 @@ const defaultProps = {
   label: "label"
 };
 
-// 假数据
-const treeData = ref([
-  {
-    id: 1,
-    label: "生化",
-    children: [
-      {
-        id: 11,
-        label: "仪器1",
-        children: [
-          { id: 111, label: "项目1" },
-          { id: 112, label: "项目2" }
-        ]
-      },
-      {
-        id: 12,
-        label: "仪器2",
-        children: [
-          { id: 121, label: "项目1" },
-          { id: 122, label: "项目2" }
-        ]
-      }
-    ]
-  },
-  {
-    id: 2,
-    label: "免疫",
-    children: [
-      {
-        id: 21,
-        label: "仪器1",
-        children: [
-          { id: 211, label: "项目1" },
-          { id: 212, label: "项目2" }
-        ]
-      }
-    ]
-  },
-  {
-    id: 3,
-    label: "血常规",
-    children: [
-      {
-        id: 31,
-        label: "仪器1",
-        children: [
-          { id: 311, label: "项目1" },
-          { id: 312, label: "项目2" },
-          { id: 313, label: "项目3" }
-        ]
-      }
-    ]
-  }
-]);
-
 const handleNodeClick = (data, node) => {
   emit("node-click", data, node);
 };
+
+// 设置当前选中节点
+const setCurrentKey = (key) => {
+  treeRef.value?.setCurrentKey(key);
+};
+
+// 暴露方法给父组件
+defineExpose({
+  setCurrentKey
+});
 </script>
 
 <style lang="scss" scoped>
