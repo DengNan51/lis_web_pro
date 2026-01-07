@@ -1,5 +1,5 @@
 <template>
-  <div class="drpy-container h-full flex flex-col overflow-hidden p-3">
+  <div class="drpy-container h-full flex flex-col overflow-hidden px-3">
     <!-- 保存按钮 -->
     <div class="mb-3">
       <el-button type="primary" @click="handleSave">保存</el-button>
