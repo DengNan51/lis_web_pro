@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 17:38:51
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-31 10:33:38
+ * @LastEditTime: 2026-01-07 17:03:37
  * @FilePath: \lis_web\src\views\zk\components\Zk_jcsjwh\components\Zkwjph\Zkwjph.vue
  * @Description: 质控物及批号管理
 -->
@@ -69,6 +69,7 @@ import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_add_zkw from "./components/Dialog_add_zkw.vue";
 import Dialog_add_zkw_ph from "./components/Dialog_add_zkw_ph.vue";
+import dayjs from "dayjs";
 import { 
   zkw_getTableList,//质控物分页查询
   zkw_delete,//删除质控物
@@ -167,9 +168,9 @@ const phTableRef = ref();
 // 批号列表列配置
 const phColumns = [
   { prop: "batchName", label: "批号名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "validDate", label: "有效日期", minWidth: 120 },
-  { prop: "startUseDate", label: "开始使用日期", minWidth: 130 },
-  { prop: "endUseDate", label: "截至日期", minWidth: 120 },
+  { prop: "validDate", label: "有效日期", minWidth: 120,format: (row) => dayjs(row.validDate).format("YYYY-MM-DD") },
+  { prop: "startUseDate", label: "开始使用日期", minWidth: 130,format: (row) => dayjs(row.startUseDate).format("YYYY-MM-DD") },
+  { prop: "endUseDate", label: "截至日期", minWidth: 120,format: (row) => dayjs(row.endUseDate).format("YYYY-MM-DD") },
   { prop: "operate", label: "操作", width: 140, fixed: "right" }
 ];
 

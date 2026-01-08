@@ -15,7 +15,7 @@
               <!-- 仪器选择 -->
               <searchSelectVal
                 v-model="query.instrumentId"
-                placeholder="全部仪器"
+                placeholder="请选择仪器"
                 clearable
                 class="!w-[180px]"
                 :httpFn="yqsz_getTableList"
@@ -32,12 +32,12 @@
               <!-- 关键字搜索 -->
               <el-input class="w-[200px]" v-model="phQuery.keyword" placeholder="批号名称" clearable @change="refreshPhTable(true)" />
             </div>
-            <div class="flex gap-2">
+            <!-- <div class="flex gap-2">
               <el-button type="primary" @click="handleAddPh" :icon="Plus">新增</el-button>
-            </div>
+            </div> -->
           </div>
           <div class="flex-1 min-h-0">
-            <ShowTable ref="phTableRef" class="flex-1" :columns="phColumns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getZkwListApi" @handleCurrentChange="onZkwRowClick">
+            <ShowTable ref="phTableRef" class="flex-1" :columns="phColumns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getZkwListApi" @handleCurrentChange="onZkwRowClick" :empty-description="query.instrumentId ? null : '请先选择上方仪器'">
               <template #operate="{ row }">
                 <el-button link size="small" type="primary" @click="handleEditPh(row)">编辑</el-button>
                 <el-button link size="small" type="danger" @click="handleDeletePh(row)">删除</el-button>
@@ -51,7 +51,7 @@
           <div class="flex items-center justify-between px-1 pb-3">
             <div class="flex-1 text-[#333] text-[14px] font-semibold">
               <span>仪器质控物批号</span>
-              <el-button type="primary" @click="handleAddPh" :icon="Plus" class="ml-[12px]" :disabled="!selectedZkw || !selectedZkw.id">新增</el-button>
+              <el-button type="primary" @click="handleAddPh" :icon="Plus" class="ml-[12px]" :disabled="!selectedZkw || !selectedZkw.instrumentQcMaterialId">新增</el-button>
             </div>
             <div class="w-[200px]">
               <el-input v-model="phQuery.keyword" placeholder="批号名称" clearable @change="refreshPhTable(true)" />
@@ -103,12 +103,12 @@ import Tab_bzbzc from "./components/Tab_bzbzc.vue";
 import Tab_dx from "./components/Tab_dx.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { yqsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
-import { 
-  phzbzc_getInstrumentQcMaterialList,//phTableRef的查询接口
-  phzbzc_getBatchPage,//phDetailTableRef的查询接口
-  phzbzc_getBatchById,//phDetailTableRef点击编辑查询详情
-  phzbzc_deleteBatch,//phDetailTableRef点击删除
- } from "@/api/server/zk/Zkjcsjwh";
+import {
+  phzbzc_getInstrumentQcMaterialList, //phTableRef的查询接口
+  phzbzc_getBatchPage, //phDetailTableRef的查询接口
+  phzbzc_getBatchById, //phDetailTableRef点击编辑查询详情
+  phzbzc_deleteBatch //phDetailTableRef点击删除
+} from "@/api/server/zk/Zkjcsjwh";
 
 const query = reactive({ instrumentId: null });
 const phQuery = reactive({ keyword: "" });
@@ -159,22 +159,9 @@ const getZkwListApi = async (params) => {
   if (!query.instrumentId) {
     return { code: 200, data: [] };
   }
-  
-  try {
-    const res = await phzbzc_getInstrumentQcMaterialList({ instrumentId: query.instrumentId });
-    if (res.code === 200 && Array.isArray(res.data)) {
-      // 处理数据，添加id字段
-      const records = res.data.map(item => ({
-        ...item,
-        id: item.instrumentQcMaterialId // 使用instrumentQcMaterialId作为主键
-      }));
-      return { code: 200, data: records };
-    }
-    return { code: 200, data: [] };
-  } catch (error) {
-    console.error('获取仪器质控物列表失败:', error);
-    return { code: 200, data: [] };
-  }
+
+  const res = await phzbzc_getInstrumentQcMaterialList({ instrumentId: query.instrumentId });
+  return res;
 };
 
 /**
@@ -208,53 +195,25 @@ const onZkwRowClick = async (row) => {
  * 获取仪器质控物批号列表（根据选中的仪器质控物查询）
  */
 const getPhListApi = async (params) => {
-  if (!selectedZkw.value || !selectedZkw.value.id) {
-    return { code: 200, data: { records: [], total: 0 } };
-  }
-
-  try {
-    const res = await phzbzc_getBatchPage({
-      pageNum: params?.pageNum || params?.currentPage || 1,
-      pageSize: params?.pageSize || 10,
-      keyword: phQuery.keyword || "",
-      instrumentQcMaterialId: selectedZkw.value.id
-    });
-    
-    if (res.code === 200 && res.data) {
-      // 处理数据，添加id字段并统一字段名
-      const records = (res.data.records || []).map(item => ({
-        ...item,
-        id: item.batchId // 使用batchId作为主键
-      }));
-      
-      return {
-        code: 200,
-        data: {
-          records,
-          total: res.data.total || 0,
-          size: res.data.size || params?.pageSize || 10,
-          current: res.data.current || 1
-        }
-      };
-    }
-    return { code: 200, data: { records: [], total: 0 } };
-  } catch (error) {
-    console.error('获取批号列表失败:', error);
-    ElMessage.error('获取批号列表失败');
-    return { code: 200, data: { records: [], total: 0 } };
-  }
+  const res = await phzbzc_getBatchPage({
+    pageNum: params?.pageNum || params?.currentPage || 1,
+    pageSize: params?.pageSize || 10,
+    keyword: phQuery.keyword || "",
+    instrumentQcMaterialId: selectedZkw.value.instrumentQcMaterialId
+  });
+  return res;
 };
 /**
  * 刷新批号详情表格
  */
 const refreshPhDetailTable = async (reset = false) => {
-  if (!selectedZkw.value || !selectedZkw.value.id) {
+  if (!selectedZkw.value || !selectedZkw.value.instrumentQcMaterialId) {
     return;
   }
   await phDetailTableRef.value?.getList(
     {
       keyword: phQuery.keyword,
-      instrumentQcMaterialId: selectedZkw.value.id
+      instrumentQcMaterialId: selectedZkw.value.instrumentQcMaterialId
     },
     reset
   );
@@ -280,7 +239,7 @@ const onPhRowClick = (row) => {
 const handelClickRow = async (type, row) => {
   switch (type) {
     case "edit":
-      await dialogPhRef.value?.open(row);
+      await dialogPhRef.value?.open(row, selectedZkw.value);
       break;
     case "delete":
       await handleDeletePh(row);
@@ -291,8 +250,8 @@ const handelClickRow = async (type, row) => {
  * 新增批号
  */
 const handleAddPh = () => {
-  if (!selectedZkw.value || !selectedZkw.value.id) {
-    ElMessage.warning('请先选择仪器质控物');
+  if (!selectedZkw.value || !selectedZkw.value.instrumentQcMaterialId) {
+    ElMessage.warning("请先选择仪器质控物");
     return;
   }
   dialogPhRef.value?.open(null, selectedZkw.value);
@@ -318,12 +277,12 @@ const handleDeletePh = async (row) => {
         selectedPh.value = null;
       }
     } else {
-      ElMessage.error(res.message || '删除失败');
+      ElMessage.error(res.message || "删除失败");
     }
   } catch (e) {
-    if (e !== 'cancel') {
-      console.error('删除批号失败:', e);
-      ElMessage.error('删除失败');
+    if (e !== "cancel") {
+      console.error("删除批号失败:", e);
+      ElMessage.error("删除失败");
     }
   }
 };

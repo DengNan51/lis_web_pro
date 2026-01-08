@@ -290,7 +290,8 @@ const getFormConfig = (index) => computed(() => [
     attrs: {
       type: "date",
       placeholder: "请选择时间",
-      valueFormat: "YYYY/MM/DD"
+      valueFormat: "YYYY-MM-DD HH:mm:ss",
+      format: "YYYY-MM-DD HH:mm:ss"
     }
   },
   {
@@ -317,7 +318,8 @@ const getFormConfig = (index) => computed(() => [
     attrs: {
       type: "datetime",
       placeholder: "请选择时间",
-      valueFormat: "YYYY-MM-DD HH:mm:ss"
+      valueFormat: "YYYY-MM-DD HH:mm:ss",
+      format: "YYYY-MM-DD HH:mm:ss"
     }
   },
   {
@@ -342,7 +344,8 @@ const getFormConfig = (index) => computed(() => [
     attrs: {
       type: "datetime",
       placeholder: "请选择时间",
-      valueFormat: "YYYY-MM-DD HH:mm:ss"
+      valueFormat: "YYYY-MM-DD HH:mm:ss",
+      format: "YYYY-MM-DD HH:mm:ss"
     }
   },
   {

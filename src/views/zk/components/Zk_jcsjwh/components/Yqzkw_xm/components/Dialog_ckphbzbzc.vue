@@ -4,15 +4,15 @@
  * @Description: 查看批号靶值标准差弹框
 -->
 <template>
-  <el-dialog :model-value="visible" title="查看批号靶值标准差" width="1200px" :close-on-click-modal="false" @close="onClose">
-    <div class="h-[60vh] flex flex-col">
+  <el-dialog :model-value="visible" title="查看批号靶值标准差" width="1000px" :close-on-click-modal="false" @close="onClose">
+    <div class="h-[50vh] flex flex-col">
       <div class="flex-1 min-h-0">
         <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="true" :get-list-api="getListApi" />
       </div>
     </div>
-    <template #footer>
+    <!-- <template #footer>
       <el-button @click="onClose">关闭</el-button>
-    </template>
+    </template> -->
   </el-dialog>
 </template>
 
@@ -21,7 +21,8 @@ import { ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { yqzkw_getBatchTargetStdDev } from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
-  selectedId: { type: [String, Number], default: null }
+  selectedId: { type: [String, Number], default: null },
+  itemId: { type: [String, Number], default: null }
 });
 const visible = ref(false);
 const tableRef = ref(null);
@@ -38,7 +39,8 @@ const columns = [
 // 获取列表数据（Mock）
 const getListApi = async (params) => {
   let res = await yqzkw_getBatchTargetStdDev({
-    instQcMatItemId: props.selectedId,
+    instQcMatId: props.selectedId,
+    itemId: props.itemId,//项目id
     pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 10
   });

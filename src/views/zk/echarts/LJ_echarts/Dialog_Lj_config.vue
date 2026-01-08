@@ -124,10 +124,10 @@ const formData = reactive({
   xAxisType: 'date',           // X轴显示方式：batch-批次, date-日期
   showDate: false,             // 质控点显示--质控日期
   showStatus: false,           // 质控点显示--质控状态
-  showResult: true,            // 质控点显示--质控结果（默认勾选）
+  showResult: false,            // 质控点显示--质控结果（默认不勾选）
   showOperator: false,         // 质控点显示--操作者
   showVerticalLine: false,     // 质控点显示--质控竖线（从点到X轴的垂直连线，默认不勾选）
-  showSplitLine: true,         // 显示质控实时分割线（默认勾选）
+  showSplitLine: false,         // 显示质控实时分割线（默认勾选）
   showLine: true,              // 显示质控图（折线，默认勾选）
   showPoints: true,            // 显示质控点（控制 excludedQcData 叉叉点的显示，默认勾选）
   padZero: false,              // 质控数据精度不够是否补0

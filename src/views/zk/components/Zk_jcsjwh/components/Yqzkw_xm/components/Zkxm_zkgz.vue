@@ -60,7 +60,7 @@
     <!-- 下部：左右分栏 - 已选规则 和 可选规则 -->
     <div class="flex-1 flex gap-[12px] overflow-hidden">
       <!-- 左侧：已选规则 -->
-      <div class="flex-1 h-full border border-[#e5e6eb] rounded-md min-h-0 flex flex-col overflow-hidden p-3">
+      <div class="flex-1 h-full border border-[#e5e6eb] rounded-md min-h-0 flex flex-col overflow-hidden">
         <div class="text-sm font-semibold mb-3">已选规则</div>
         <div class="flex-1 min-h-0">
           <template v-if="selectedItem && selectedItem.id">
@@ -83,7 +83,7 @@
       </div>
 
       <!-- 右侧：可选规则 -->
-      <div class="flex-1 h-full border border-[#e5e6eb] rounded-md min-h-0 flex flex-col overflow-hidden p-3">
+      <div class="flex-1 h-full border border-[#e5e6eb] rounded-md min-h-0 flex flex-col overflow-hidden">
         <div class="text-sm font-semibold mb-3">可选规则</div>
         <div class="flex-1 min-h-0">
           <template v-if="selectedItem && selectedItem.id">
