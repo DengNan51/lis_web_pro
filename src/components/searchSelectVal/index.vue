@@ -28,6 +28,7 @@
       filterable
       @change="changeFn"
       :size="props.size"
+      :disabled="props.disabled"
     >
       <el-option v-for="item in state.dataList" :key="item[props.value]" :label="item[props.label]" :value="props.bindItem ? item : item[props.value]">
         <slot :row="item" />
@@ -138,6 +139,10 @@ const props = defineProps({
   },
   // todo 没有考虑如果有默认值的时候 props.value如何的问题 需要后面修改下
   bindItem: {
+    default: false,
+    type: Boolean
+  },
+  disabled: {
     default: false,
     type: Boolean
   }
