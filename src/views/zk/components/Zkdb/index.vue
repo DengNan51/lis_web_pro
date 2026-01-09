@@ -134,7 +134,8 @@ const leftRef = ref();
 const selectedRows = ref([]);
 const activeName = ref("Tab_zkxx");
 const selectedRowsIds = computed(() => {
-  return selectedRows.value.map((item) => item.id);
+  console.log(selectedRows.value.map((item) => item.materialItemId),'312313131');
+  return selectedRows.value.map((item) => item.materialItemId);
 });
 // 左侧表格列配置
 const leftColumns = [

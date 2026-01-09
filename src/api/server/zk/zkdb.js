@@ -20,6 +20,12 @@ export const zkdb_zkxx_getTableList = (data) => {
     data: data
   });
 };
+//质控对比---质控信息---质控信息-对比-明细
+export const zkdb_zkxx_comparisonDetail = (data) => {
+  return http.request("post", "/qcComparison/comparisonDetail", {
+    data: data
+  });
+};
 //质控对比---质控信息---质控信息-对比-头信息
 export const zkdb_zkxx_headerList = (data) => {
   return http.request("post", "/qcComparison/comparisonHeader", {
@@ -32,9 +38,9 @@ export const zkdb_zkxx_db_tableList = (data) => {
     data: data
   });
 };
-//质控对比---质控信息---根据headerid查详情
+//质控对比---质控信息---根据headerid查详情--新改的
 export const zkdb_zkxx_getDetailByHeaderId = (data) => {
-  return http.request("post", "/qcComparison/comparisonDetail", {
+  return http.request("post", "/qcComparison/periodDetail", {
     data: data
   });
 };

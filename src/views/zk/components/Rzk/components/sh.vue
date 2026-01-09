@@ -169,11 +169,17 @@ watch(() => [props.queryForm.groupId, props.queryForm.instrumentId, props.queryF
   fetchAuditOpinion();
 }, { deep: true });
 
+// 刷新数据（供父组件调用）
+const refreshTable = () => {
+  fetchAuditOpinion();
+};
+
 // 暴露方法给父组件
 defineExpose({
   auditComment,
   autoAuditComment,
-  fetchAuditOpinion
+  fetchAuditOpinion,
+  refreshTable
 });
 
 onMounted(() => {

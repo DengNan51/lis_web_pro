@@ -1,12 +1,12 @@
 <template>
   <div class="rjk flex flex-col flex-1 h-full overflow-hidden">
     <!-- 查询条件 -->
-    <div class="bg-[#F9FAFB] cx_border flex justify-between items-center py-2 px-3">
+    <div class="bg-[#F9FAFB] cx_border flex justify-between items-center py-2 px-3 flex-shrink-0">
       <div class="flex">
         <div class="flex items-center mr-2">
           <span class="mr-2 text-[14px] text-[#646464]">检验组</span>
           <el-select v-model="queryForm.groupId" placeholder="请选择" class="w-[180px]" clearable>
-            <el-option v-for="(item,index) in jyzList" :key="index" :label="item.tname" :value="item.id" />
+            <el-option v-for="(item, index) in jyzList" :key="index" :label="item.tname" :value="item.id" />
           </el-select>
         </div>
         <div class="flex items-center mr-2">
@@ -14,66 +14,60 @@
           <el-date-picker v-model="queryForm.date" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY-MM-DD" value-format="YYYY-MM-DD" :clearable="false" />
         </div>
         <!-- 查询 -->
-        <el-button type="primary">查询</el-button>
+        <el-button type="primary" @click="handleQuery">查询</el-button>
         <!-- 重置 -->
         <el-button plain @click="resetQuery">重置</el-button>
       </div>
     </div>
-    <!-- 卡片区域 -->
-    <div class="card-container flex gap-4 p-3">
-      <div 
-        v-for="(item, index) in cardData" 
-        :key="index" 
-        class="stat-card flex-1 relative rounded-lg p-8 bg-no-repeat bg-cover bg-right"
-        :style="{ backgroundImage: `url(${item.bgImage})` }"
-      >
-        <div class="flex justify-between items-end">
-          <div class="flex flex-col">
-            <!-- 标题 -->
-            <div class="text-[16px] mb-2 font-bold">{{ item.name }}</div>
-            <!-- 数量 -->
-            <div class="text-[32px] font-bold mb-2" :style="{ color: item.countColor }">{{ item.count }}</div>
-            <!-- 环比 -->
-            <div class="flex items-center text-[12px]">
-              <span class="text-[#000000E5] mr-1">环比</span>
-              <div class="flex items-center py-1 px-3 rounded" :class="item.huanbi >= 0 ? 'bg-[#FFF0ED]' : 'bg-[#E3F9E9]'">
-                 <img :src="item.huanbi >= 0 ? topJtIcon : bottomJtIcon" class="w-3 h-3" alt="" />
-              <span :class="item.huanbi >= 0 ? 'text-[#F5222D]' : 'text-[#52C41A]'">{{ Math.abs(item.huanbi) }}%</span>
+    <!-- 滚动区域 -->
+    <el-scrollbar class="flex-1">
+      <div class="scroll-content">
+        <!-- 卡片区域 -->
+        <div class="card-container flex gap-4 p-3">
+          <div v-for="(item, index) in cardData" :key="index" class="stat-card flex-1 relative rounded-lg p-8 bg-no-repeat bg-cover bg-right" :style="{ backgroundImage: `url(${item.bgImage})` }">
+            <div class="flex justify-between items-end">
+              <div class="flex flex-col">
+                <!-- 标题 -->
+                <div class="text-[16px] mb-2 font-bold">{{ item.name }}</div>
+                <!-- 数量 -->
+                <div class="text-[32px] font-bold mb-2" :style="{ color: item.countColor }">{{ item.count }}</div>
+                <!-- 环比 -->
+                <div class="flex items-center text-[12px]">
+                  <span class="text-[#000000E5] mr-1">环比</span>
+                  <div class="flex items-center py-1 px-3 rounded" :class="item.huanbi >= 0 ? 'bg-[#FFF0ED]' : 'bg-[#E3F9E9]'">
+                    <img :src="item.huanbi >= 0 ? topJtIcon : bottomJtIcon" class="w-3 h-3" alt="" />
+                    <span :class="item.huanbi >= 0 ? 'text-[#F5222D]' : 'text-[#52C41A]'">{{ Math.abs(item.huanbi) }}%</span>
+                  </div>
+                </div>
               </div>
+              <!-- 图标 -->
+              <img :src="item.icon" class="w-16 h-16" alt="" />
             </div>
           </div>
-          <!-- 图标 -->
-          <img :src="item.icon" class="w-16 h-16" alt="" />
+        </div>
+        <!-- 柱状图区域 -->
+        <div class="h-[450px] overflow-hidden">
+          <BarEcharts ref="chartRef" title="质控状态统计" :x-axis-data="chartXAxisData" :series="chartSeries" @click="handleChartClick" />
+        </div>
+        <!-- 相关信息区域 -->
+        <div class="info-container flex flex-col min-h-[400px]">
+          <div class="px-3 pt-3 text-[14px] text-[#1A1A1A] font-semibold">相关信息</div>
+          <div class="flex-1 flex flex-col">
+            <div class="flex items-center">
+              <el-tabs v-model="activeTab" class="flex-1">
+                <el-tab-pane v-for="(t, idx) in tabs" :key="idx" :label="t.label" :name="t.name" />
+              </el-tabs>
+            </div>
+            <div class="flex-1 min-h-[300px]">
+              <!-- 对比信息 -->
+              <Dbxx v-if="activeTab === 'Dbxx'" ref="dbxxRef" :instrument-info="selectedInstrument" :dynamic-headers="dynamicHeaders" :date="queryForm.date" />
+              <!-- 动态批号tabs -->
+              <Ph v-else :key="activeTab" ref="phRef" :batch-info="currentBatchInfo" :instrument-info="selectedInstrument" :date="queryForm.date" />
+            </div>
+          </div>
         </div>
       </div>
-    </div>
-    <!-- 柱状图区域 -->
-    <div class="h-[450px] overflow-hidden">
-      <BarEcharts 
-        ref="chartRef" 
-        title="质控状态统计" 
-        :x-axis-data="chartXAxisData" 
-        :series="chartSeries" 
-        @click="handleChartClick"
-      />
-    </div>
-    <!-- 相关信息区域 -->
-    <div class="info-container flex-1 flex flex-col overflow-hidden min-h-0">
-      <div class="px-3 pt-3 text-[14px] text-[#1A1A1A] font-semibold">相关信息</div>
-      <div class="flex-1 flex flex-col overflow-hidden min-h-0">
-        <div class="flex items-center">
-          <el-tabs v-model="activeTab" class="flex-1">
-            <el-tab-pane v-for="(t, idx) in tabs" :key="idx" :label="t.label" :name="t.name" />
-          </el-tabs>
-        </div>
-        <div class="flex-1 min-h-0 overflow-hidden">
-          <!-- 对比信息 -->
-          <Dbxx v-if="activeTab === 'Dbxx'" ref="dbxxRef" :instrument-info="selectedInstrument" :dynamic-headers="dynamicHeaders" :date="queryForm.date" />
-          <!-- 动态批号tabs -->
-          <Ph v-else :key="activeTab" ref="phRef" :batch-info="currentBatchInfo" :instrument-info="selectedInstrument" :date="queryForm.date" />
-        </div>
-      </div>
-    </div>
+    </el-scrollbar>
   </div>
 </template>
 
@@ -104,15 +98,15 @@ import {
   getInstrumentItemStats, //仪器项目数量统计（柱状图）
   getCompareInfoHeaders, //相关信息-表头(相关信息的动态表头和相关信息后面动态tab的取值)
   getCompareInfxoGroupDetail, //相关信息-动态tab的表格明细
-  getCompareInfoGroupDetails , //相关信息-对比信息表格明细
-  getCurrentUserCheckGroup , //获取当前用户检验组
+  getCompareInfoGroupDetails, //相关信息-对比信息表格明细
+  getCurrentUserCheckGroup //获取当前用户检验组
 } from "@/api/server/zk/rjk.js";
 // 获取当天日期
 const getToday = () => {
   const today = new Date();
   const year = today.getFullYear();
-  const month = String(today.getMonth() + 1).padStart(2, '0');
-  const day = String(today.getDate()).padStart(2, '0');
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
   return `${year}-${month}-${day}`;
 };
 
@@ -155,7 +149,7 @@ const currentBatchInfo = computed(() => {
   if (activeTab.value === "Dbxx" || !dynamicHeaders.value?.length) {
     return null;
   }
-  return dynamicHeaders.value.find(item => item.resultId === activeTab.value) || null;
+  return dynamicHeaders.value.find((item) => item.resultId === activeTab.value) || null;
 });
 
 // 柱状图数据
@@ -189,8 +183,8 @@ const handleChartClick = async (params) => {
 const getCompareHeaders = async (instrumentId) => {
   try {
     const params = {
-      instrumentId: instrumentId || 0,
-      date: queryForm.date || ''
+      instrumentId: instrumentId || null,
+      date: queryForm.date || ""
     };
     const res = await getCompareInfoHeaders(params);
     if (res.code === 200 && res.data && res.data.length > 0) {
@@ -201,7 +195,7 @@ const getCompareHeaders = async (instrumentId) => {
       setMockCompareHeaders();
     }
   } catch (error) {
-    console.error('获取对比信息表头失败:', error);
+    console.error("获取对比信息表头失败:", error);
     setMockCompareHeaders();
   }
 };
@@ -210,27 +204,27 @@ const getCompareHeaders = async (instrumentId) => {
 const setMockCompareHeaders = () => {
   dynamicHeaders.value = [
     {
-      tableName: '仪器1-批号1-浓度',
-      resultId: 'batch1',
+      tableName: "仪器1-批号1-浓度",
+      resultId: "batch1",
       instrumentId: selectedInstrument.value?.id || 1,
-      batchId: 'batch1',
-      concentrationLevel: 'high',
+      batchId: "batch1",
+      concentrationLevel: "high",
       groupDetail: [
-        { props: 'reportValue_1', label: '报告值' },
-        { props: 'targetValue_1', label: '靶值' },
-        { props: 'receiveTime_1', label: '接收时间' }
+        { props: "reportValue_1", label: "报告值" },
+        { props: "targetValue_1", label: "靶值" },
+        { props: "receiveTime_1", label: "接收时间" }
       ]
     },
     {
-      tableName: '仪器1-批号2-浓度',
-      resultId: 'batch2',
+      tableName: "仪器1-批号2-浓度",
+      resultId: "batch2",
       instrumentId: selectedInstrument.value?.id || 1,
-      batchId: 'batch2',
-      concentrationLevel: 'medium',
+      batchId: "batch2",
+      concentrationLevel: "medium",
       groupDetail: [
-        { props: 'reportValue_2', label: '报告值' },
-        { props: 'targetValue_2', label: '靶值' },
-        { props: 'receiveTime_2', label: '接收时间' }
+        { props: "reportValue_2", label: "报告值" },
+        { props: "targetValue_2", label: "靶值" },
+        { props: "receiveTime_2", label: "接收时间" }
       ]
     }
   ];
@@ -238,46 +232,46 @@ const setMockCompareHeaders = () => {
 
 // 卡片数据
 const cardData = ref([
-  { 
-    name: "警告", 
-    count: 0, 
-    huanbi: 0, 
-    bgImage: bgWarning, 
+  {
+    name: "警告",
+    count: 0,
+    huanbi: 0,
+    bgImage: bgWarning,
     icon: iconWarning,
     countColor: "#1A1A1A"
   },
-  { 
-    name: "失控", 
-    count: 0, 
-    huanbi: 0, 
-    bgImage: bgError, 
+  {
+    name: "失控",
+    count: 0,
+    huanbi: 0,
+    bgImage: bgError,
     icon: iconError,
     countColor: "#1A1A1A"
   },
-  { 
-    name: "失控未处理", 
-    count: 0, 
-    huanbi: 0, 
-    bgImage: bgErrorWcl, 
+  {
+    name: "失控未处理",
+    count: 0,
+    huanbi: 0,
+    bgImage: bgErrorWcl,
     icon: iconErrorWcl,
     countColor: "#1A1A1A"
   },
-  { 
-    name: "未作质控仪器", 
-    count: 0, 
-    huanbi: 0, 
-    bgImage: bgNouse, 
+  {
+    name: "未作质控仪器",
+    count: 0,
+    huanbi: 0,
+    bgImage: bgNouse,
     icon: iconNoUse,
     countColor: "#1A1A1A"
-  },
+  }
 ]);
 
 // 获取仪器状态统计（卡片数据）
 const getCardData = async () => {
   try {
     const params = {
-      date: queryForm.date || '',
-      groupId: queryForm.groupId || 0
+      date: queryForm.date || "",
+      groupId: queryForm.groupId || ""
     };
     const res = await getInstrumentStatus(params);
     if (res.code === 200 && res.data) {
@@ -296,7 +290,7 @@ const getCardData = async () => {
       setMockCardData();
     }
   } catch (error) {
-    console.error('获取仪器状态统计失败:', error);
+    console.error("获取仪器状态统计失败:", error);
     // 接口调用失败时使用模拟数据
     setMockCardData();
   }
@@ -314,46 +308,56 @@ const setMockCardData = () => {
   cardData.value[3].huanbi = -35.1;
 };
 
+//查询
+const handleQuery = () => {
+  getCardData();
+  getChartData();
+};
+
 //重置
 const resetQuery = () => {
-queryForm.groupId = ''
-queryForm.date = ''
-}
+  queryForm.groupId = "";
+  queryForm.date = "";
+  getCardData();
+  getChartData();
+};
 //获取检验组下拉数据
-const jyzList = ref([])
-const getjyzList = () => {
-getCurrentUserCheckGroup({}).then(res => {
+const jyzList = ref([]);
+const getjyzList = async () => {
+  const res = await getCurrentUserCheckGroup({});
   if (res.code === 200) {
-    jyzList.value = res.data || []
+    jyzList.value = res.data || [];
+    if (jyzList.value.length > 0) {
+      queryForm.groupId = jyzList.value[0].id;
+    }
   }
-})
 };
 // 获取柱状图数据
 const getChartData = async () => {
   try {
     const params = {
-      date: queryForm.date || '',
-      groupId: queryForm.groupId || 0
+      date: queryForm.date || "",
+      groupId: queryForm.groupId || ""
     };
     const res = await getInstrumentItemStats(params);
     if (res.code === 200 && res.data && res.data.length > 0) {
       const data = res.data;
       // 更新仪器列表
-      instrumentList.value = data.map(item => ({
+      instrumentList.value = data.map((item) => ({
         id: item.instrumentId,
         name: item.instrumentName,
         batchList: [] // 批号列表需要单独接口获取
       }));
       // 更新X轴数据（仪器名称）
-      chartXAxisData.value = data.map(item => item.instrumentName);
+      chartXAxisData.value = data.map((item) => item.instrumentName);
       // 更新柱状图系列数据
       const inControlData = [];
       const warningData = [];
       const outOfControlData = [];
       const notDoingQcData = [];
       const noTargetValueSdData = [];
-      
-      data.forEach(item => {
+
+      data.forEach((item) => {
         // 取details数组第一个元素（如果有）
         const detail = item.details && item.details.length > 0 ? item.details[0] : {};
         inControlData.push(detail.inControl || 0);
@@ -362,7 +366,7 @@ const getChartData = async () => {
         notDoingQcData.push(detail.notDoingQc || 0);
         noTargetValueSdData.push(detail.noTargetValueSd || 0);
       });
-      
+
       chartSeries.value = [
         { name: "在控", data: inControlData },
         { name: "警告", data: warningData },
@@ -375,7 +379,7 @@ const getChartData = async () => {
       setMockChartData();
     }
   } catch (error) {
-    console.error('获取柱状图数据失败:', error);
+    console.error("获取柱状图数据失败:", error);
     setMockChartData();
   }
 };
@@ -398,8 +402,9 @@ const setMockChartData = () => {
   ];
 };
 
-onMounted(() => {
-  getjyzList();
+onMounted(async () => {
+  // 先获取检验组列表并设置默认值，再调用其他接口
+  await getjyzList();
   getCardData();
   getChartData();
 });

@@ -71,8 +71,8 @@ const getMockData = () => {
 const getListApi = async (params) => {
   try {
     const requestParams = {
-      groupId: props.queryForm?.groupId || '',
-      instrumentId: props.queryForm?.instrumentId || '0',
+      groupId: props.queryForm?.groupId || null,
+      instrumentId: props.queryForm?.instrumentId || null,
       date: props.queryForm?.date || ''
     };
     const res = await getQcInfo(requestParams);

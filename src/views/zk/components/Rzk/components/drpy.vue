@@ -85,10 +85,16 @@ watch(() => props.queryForm, () => {
   }
 }, { deep: true });
 
+// 刷新数据（供父组件调用）
+const refreshTable = () => {
+  fetchDailyComment();
+};
+
 // 暴露方法给父组件
 defineExpose({
   comment,
-  fetchDailyComment
+  fetchDailyComment,
+  refreshTable
 });
 
 onMounted(() => {
