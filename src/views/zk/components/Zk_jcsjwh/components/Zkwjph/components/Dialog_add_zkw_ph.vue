@@ -60,7 +60,7 @@ const formConfig = computed(() => [
     attrs: {
       placeholder: "请选择",
       type: "datetime",
-      valueFormat: "YYYY-MM-DD HH:mm:ss",
+      valueFormat: "YYYY-MM-DD 00:00:00",
       format: "YYYY-MM-DD"
     }
   },
@@ -73,7 +73,7 @@ const formConfig = computed(() => [
     attrs: {
       placeholder: "请选择",
       type: "datetime",
-      valueFormat: "YYYY-MM-DD HH:mm:ss",
+      valueFormat: "YYYY-MM-DD 00:00:00",
       format: "YYYY-MM-DD"
     }
   },
@@ -87,7 +87,7 @@ const formConfig = computed(() => [
     attrs: {
       placeholder: "请选择",
       type: "datetime",
-      valueFormat: "YYYY-MM-DD HH:mm:ss",
+      valueFormat: "YYYY-MM-DD 00:00:00",
       format: "YYYY-MM-DD"
       // disabledDate: (time) => {
       //   if (form.validDate) {
