@@ -9,17 +9,17 @@
     <div class="flex align-center flex-wrap gap-2 mb-[12px]">
       <div class="flex items-center gap-2">
         <span class="text-[14px] text-[#333]">日期</span>
-        <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" style="width: 240px" />
+        <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 240px" />
         <!-- 快捷选项 选了月份 上面的日期范围就显示该月一号到该月最后一天 -->
-        <el-date-picker v-model="month" type="month" format="YYYY/MM" value-format="YYYY-MM" style="width: 240px" placeholder="请选择月份" @change="handleMonthChange" />
+        <el-date-picker v-model="month" type="month" format="YYYY-MM" value-format="YYYY-MM" style="width: 240px" placeholder="请选择月份" @change="handleMonthChange" />
       </div>
       <el-button type="primary" @click="handleStatistics">查询</el-button>
-      <el-checkbox v-model="excludeOutOfControl">失控数据不参与计算</el-checkbox>
+      <el-checkbox v-model="outOfIsCal">失控数据不参与计算</el-checkbox>
       <div class="flex-1"></div>
     </div>
     <!-- 上部表格 -->
     <div class="mb-[12px] flex-1 min-h-0 overflow-hidden">
-      <ShowTable ref="topTableRef" class="h-full" :columns="topColumns" :pagination-is-show="false" :index-type="false" :get-list-api="getTopTableListApi" @handleCurrentChange="handelClickRow" />
+      <ShowTable ref="topTableRef" class="h-full" :columns="topColumns" :pagination-is-show="false"  :highlight-current-row="true" :index-type="false" :get-list-api="getTopTableListApi" @handleCurrentChange="handelClickRow" />
     </div>
 
     <!-- 下部表格 -->
@@ -34,6 +34,7 @@ import { ref, watch, onMounted } from "vue";
 import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
 import {
+  zkdb_zkxx_getDetailByHeaderId, //质控对比---质控信息---根据headerid查详情
   zkdb_tj_getTableList, //质控对比---统计---质控对比统计
 } from "@/api/server/zk/zkdb.js";
 const props = defineProps({
@@ -45,18 +46,18 @@ const topTableRef = ref();
 const bottomTableRef = ref();
 const dateRange = ref([dayjs().subtract(3, "month").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")]);
 const statisticsDateRange = ref(["2022-10-24", "2022-11-15"]);
-const excludeOutOfControl = ref(false);
+const outOfIsCal = ref(false);
 const showOutOfControl = ref(false);
 
 // 上部表格列配置
 const topColumns = [
-  { prop: "instrument", label: "仪器", minWidth: 120 },
-  { prop: "qcMaterial", label: "质控物", minWidth: 120 },
-  { prop: "item", label: "项目", minWidth: 120 },
-  { prop: "batchNo", label: "批号", minWidth: 100 },
+  { prop: "instrumentName", label: "仪器", minWidth: 120 },
+  { prop: "qcMaterialName", label: "质控物", minWidth: 120 },
+  { prop: "itemName", label: "项目", minWidth: 120 },
+  { prop: "batchNumber", label: "批号", minWidth: 100 },
   { prop: "targetValue", label: "靶值", minWidth: 100 },
-  { prop: "standardDeviation", label: "标准差", minWidth: 100 },
-  { prop: "setCv", label: "设定CV", minWidth: 100 }
+  { prop: "sdValue", label: "标准差", minWidth: 100 },
+  { prop: "cvValue", label: "设定CV", minWidth: 100 }
 ];
 
 // 下部表格列配置
@@ -85,23 +86,17 @@ const handleMonthChange = (value) => {
  */
 const getTopTableListApi = async (params) => {
   // 上部表格显示选中的质控物信息
-  const records = props.selectedRows.map((row, index) => ({
-    id: row.materialItemId || row.id,
-    sequence: index + 1,
-    instrumentName: row.instrumentName,
-    qcMaterialName: row.qcMaterialName,
-    itemName: row.itemName,
-    batchNumber: row.batchNumber,
-    concentration: row.concentration
-  }));
-
-  return {
-    code: 200,
-    data: {
-      records: records,
-      total: records.length
-    }
+   if (!props.selectedRowIds || props.selectedRowIds.length === 0) {
+    return { code: 200, data: { records: [], total: 0 } };
+  }
+   const queryParams = {
+    materialItemIds: props.selectedRowIds,
+    startDate: dateRange.value?.[0] || "",
+    endDate: dateRange.value?.[1] || ""
   };
+
+  const res = await zkdb_zkxx_getDetailByHeaderId(queryParams);
+  return res;
 };
 
 /**
@@ -115,7 +110,9 @@ const getBottomTableListApi = async (params) => {
   const queryParams = {
     materialItemIds: props.selectedRowIds,
     startDate: dateRange.value?.[0] || "",
-    endDate: dateRange.value?.[1] || ""
+    endDate: dateRange.value?.[1] || "",
+    matItemPeriodDetailId:topClickRow.value.matItemPeriodDetailId,
+    outOfIsCal:outOfIsCal ? 1 : 0
   };
 
   const res = await zkdb_tj_getTableList(queryParams);
@@ -126,17 +123,23 @@ const getBottomTableListApi = async (params) => {
  * 统计按钮点击
  */
 const handleStatistics = () => {
-  // TODO: 调用统计接口
+  // TODO: 调用统计上面的接口
   refreshTables();
 };
 
 const refreshTables = () => {
   topTableRef.value?.getList({}, true);
-  bottomTableRef.value?.getList({}, true);
 };
 
+//上面表格的点击事件
+const topClickRow = ref({})
 const handelClickRow = (row) => {
-  console.log(row);
+  topClickRow.value = row
+  if (!topClickRow.value) {
+    return
+  }
+  bottomTableRef.value?.getList({}, true);
+  console.log(row,'rwe33e4234234');
   // bottomTableRef.value?.getList({ instrument: row.instrument, qcMaterial: row.qcMaterial, item: row.item }, true);
 };
 

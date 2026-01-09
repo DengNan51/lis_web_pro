@@ -28,7 +28,10 @@ import { Plus } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_add_bzAnddx from "./Dialog_add_bzAnddx.vue";
-
+import{
+  phzbzc_getQualitativePage,//获取定性列表
+  phzbzc_deleteQualitativeByBatch,//删除定性
+} from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
   selectedPh: { type: Object, default: () => ({}) }
 });
@@ -38,67 +41,43 @@ const dialogRef = ref();
 
 // 列配置
 const columns = [
-  { prop: "itemName", label: "项目名称", minWidth: 160, showOverflowTooltip: true },
-  { prop: "itemShortName", label: "项目简称", width: 120 },
-  { prop: "qualitativeDesc", label: "定性描述", minWidth: 200, showOverflowTooltip: true },
-  { prop: "operate", label: "操作", width: 140, fixed: "right", align: "center" }
+  { prop: "itemName", label: "项目名称", minWidth: 140, showOverflowTooltip: true },
+  { prop: "qualitativeDescription", label: "定性描述", minWidth: 200, showOverflowTooltip: true },
+  { prop: "operate", label: "操作", width: 180, fixed: "right", align: "center" }
 ];
 
 /**
- * 获取列表（Mock）
+ * 获取定性列表数据（根据批号ID分页查询定性配置）
  */
 const getListApi = async (params) => {
   if (!props.selectedPh || !props.selectedPh.id) {
     return { code: 200, data: { records: [], total: 0 } };
   }
 
-  // ========== 📌 MOCK 数据开始 - 联调时替换为真实接口 ==========
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          id: 1,
-          itemName: "白细胞",
-          itemShortName: "WBC",
-          qualitativeDesc: "正常判定"
-        },
-        {
-          id: 2,
-          itemName: "红细胞",
-          itemShortName: "RBC",
-          qualitativeDesc: "正常判定"
-        },
-        {
-          id: 3,
-          itemName: "血红蛋白",
-          itemShortName: "HGB",
-          qualitativeDesc: "正常判定"
-        },
-        {
-          id: 4,
-          itemName: "血小板",
-          itemShortName: "PLT",
-          qualitativeDesc: "异常判定"
-        }
-      ];
+  try {
+    const res = await phzbzc_getQualitativePage({
+      pageNum: params?.pageNum || params?.currentPage || 1,
+      pageSize: params?.pageSize || 10,
+      batchId: props.selectedPh.id
+    });
 
-      const page = params?.pageNum || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 10;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
-
-      resolve({
+    if (res.code === 200 && res.data) {
+      return {
         code: 200,
         data: {
-          records: mockData.slice(start, end),
-          total: mockData.length,
-          size: pageSize,
-          current: page
+          records: res.data.records || [],
+          total: res.data.total || 0,
+          size: res.data.size || params?.pageSize || 10,
+          current: res.data.current || 1
         }
-      });
-    }, 200);
-  });
-  // ========== 📌 MOCK 数据结束 ==========
+      };
+    }
+    return { code: 200, data: { records: [], total: 0 } };
+  } catch (error) {
+    console.error('获取定性列表失败:', error);
+    ElMessage.error('获取定性列表失败');
+    return { code: 200, data: { records: [], total: 0 } };
+  }
 };
 
 /**
@@ -129,19 +108,28 @@ const handleEdit = (row) => {
 };
 
 /**
- * 删除
+ * 删除定性配置（根据批号ID删除）
  */
 const handleDelete = async (row) => {
   try {
-    await ElMessageBox.confirm(`确定删除项目"${row.itemName}"吗？`, "提示", {
-      type: "warning"
+    await ElMessageBox.confirm("确认删除当前批号的所有定性配置？删除后将无法恢复！", "提示", {
+      type: "warning",
+      confirmButtonText: "确定",
+      cancelButtonText: "取消"
     });
 
-    // TODO: 调用删除接口
-    ElMessage.success("删除成功");
-    refreshTable();
+    const res = await phzbzc_deleteQualitativeByBatch({ batchId: props.selectedPh.id });
+    if (res.code === 200) {
+      ElMessage.success("删除成功");
+      await refreshTable();
+    } else {
+      ElMessage.error(res.message || '删除失败');
+    }
   } catch (e) {
-    // 用户取消
+    if (e !== 'cancel') {
+      console.error('删除失败:', e);
+      ElMessage.error('删除失败');
+    }
   }
 };
 

@@ -69,7 +69,7 @@
             <span class="text-[14px] text-[#333] w-[65px] text-right mr-[4px]">日期</span>
             <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="MM/DD" value-format="YYYY-MM-DD" @change="handleDateChange" />
             <!-- 快捷选项 选了月份 上面的日期范围就显示该月一号到该月最后一天 -->
-            <el-date-picker v-model="month" type="month" format="YYYY/MM" value-format="YYYY-MM" placeholder="请选择" @change="handleMonthChange" />
+            <el-date-picker v-model="month" type="month" format="YYYY-MM" value-format="YYYY-MM" placeholder="请选择" @change="handleMonthChange" />
           </div>
         </div>
         <!-- 左侧表格 -->
@@ -134,7 +134,8 @@ const leftRef = ref();
 const selectedRows = ref([]);
 const activeName = ref("Tab_zkxx");
 const selectedRowsIds = computed(() => {
-  return selectedRows.value.map((item) => item.id);
+  console.log(selectedRows.value.map((item) => item.materialItemId),'312313131');
+  return selectedRows.value.map((item) => item.materialItemId);
 });
 // 左侧表格列配置
 const leftColumns = [

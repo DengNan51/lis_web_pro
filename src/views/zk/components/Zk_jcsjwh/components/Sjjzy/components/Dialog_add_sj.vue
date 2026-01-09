@@ -100,21 +100,21 @@ const formConfig = computed(() => [
     label: "有效期",
     span: 12,
     prop: "expiryDate",
-    attrs: { placeholder: "请选择有效期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD" }
+    attrs: { placeholder: "请选择有效期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD 00:00:00" }
   },
   {
     type: "date",
     label: "开始使用日期",
     span: 12,
     prop: "startDate",
-    attrs: { placeholder: "请选择开始日期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD" }
+    attrs: { placeholder: "请选择开始日期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD 00:00:00" }
   },
   {
     type: "date",
     label: "截止日期",
     span: 12,
     prop: "endDate",
-    attrs: { placeholder: "请选择截止日期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD" }
+    attrs: { placeholder: "请选择截止日期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD 00:00:00" }
   },
   {
     type: "select",
@@ -183,7 +183,7 @@ const handleSave = async () => {
   } catch (e) {
     console.error(e);
     if (e !== "cancel") {
-      ElMessage.error("保存失败");
+      // ElMessage.error("保存失败");
     }
   }
 };

@@ -17,13 +17,13 @@
         </div>
         <div class="flex items-center mr-2">
           <span class="mr-2 text-[14px] text-[#646464]">质控日期</span>
-          <el-date-picker v-model="queryForm.date" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY/MM/DD"
+          <el-date-picker v-model="queryForm.date" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY-MM-DD"
             value-format="YYYY-MM-DD" :clearable="false" />
         </div>
         <!-- 查询 -->
-        <el-button type="primary">查询</el-button>
+        <el-button type="primary" @click="handleQuery">查询</el-button>
         <!-- 重置 -->
-        <el-button plain @click="resetQuery">重置</el-button>
+        <el-button plain @click="handleReset">重置</el-button>
       </div>
       <div class="flex">
         <el-button @click="handleCzrz">操作日志</el-button>
@@ -77,7 +77,9 @@ import {
   getDailyComment, //获取当日评语
   getDailyAuditOpinion, //获取当日审核意见
   getUpdateDailyAuditOpinion, //审核
-
+  getCancelDailyAuditOpinion,//取消审核
+  getSaveDailyAuditOpinion,//审核保存
+  getExportCompareInfoGroupDetail,//导出对比信息分组明细
 } from "@/api/server/zk/rzk.js";
 // 获取当天日期
 const getTodayDate = () => {
@@ -106,16 +108,47 @@ const compMap = { Zkxx, Drpy, Sh };
 const handleCzrz = () => {
   console.log('点击操作日志');
 }
+//查询
+const handleQuery = () => {
+  // 调用当前tab组件的刷新方法
+  comRef.value?.refreshTable?.();
+};
+
 //重置
-const resetQuery = () => {
-  queryForm.groupId = ''
-  queryForm.instrumentId = ''
-  queryForm.date = ''
-}
+const handleReset = async () => {
+  // 重置查询条件
+  if (jyzList.value.length > 0) {
+    queryForm.groupId = jyzList.value[0].id;
+    // 重新获取仪器列表并默认选中第一个
+    await getyqList();
+  } else {
+    queryForm.groupId = '';
+    queryForm.instrumentId = '';
+    yqList.value = [];
+  }
+  queryForm.date = getTodayDate();
+  // 调用当前tab组件的刷新方法
+  comRef.value?.refreshTable?.();
+};
 
 //导出
-const handleExport = () => {
-  console.log('点击导出');
+const handleExport = async () => {
+  if (!queryForm.groupId || !queryForm.instrumentId || !queryForm.date) {
+    ElMessage.warning('请先选择检验组、仪器和质控日期');
+    return;
+  }
+  
+  try {
+    const params = {
+      date: queryForm.date,
+      instrumentId: queryForm.instrumentId,
+      groupId: queryForm.groupId
+    };
+    await getExportCompareInfoGroupDetail(params);
+  } catch (error) {
+    console.error('导出失败:', error);
+    ElMessage.error('导出失败');
+  }
 }
 
 //打印
@@ -124,13 +157,17 @@ const handlePrintf = () => {
 }
 
 //获取检验组下拉数据
-const jyzList = ref([])
-const getjyzList = () => {
-  getCurrentUserCheckGroup({}).then(res => {
-    if (res.code === 200) {
-      jyzList.value = res.data || []
+const jyzList = ref([]);
+const getjyzList = async () => {
+  const res = await getCurrentUserCheckGroup({});
+  if (res.code === 200) {
+    jyzList.value = res.data || [];
+    if (jyzList.value.length > 0) {
+      queryForm.groupId = jyzList.value[0].id;
+      // 等待仪器列表获取完成
+      await getyqList();
     }
-  })
+  }
 };
 //检验组下拉框变化
 const handleJYZChange = (val) => {
@@ -143,25 +180,27 @@ const handleJYZChange = (val) => {
   }
 }
 //获取仪器下拉数据
-const yqList = ref([])
-const getyqList = () => {
-  getPubInstrument({
+const yqList = ref([]);
+const getyqList = async () => {
+  const res = await getPubInstrument({
     pageNum: 1,
     pageSize: 999,
     groupId: queryForm.groupId
-  }).then(res => {
-    if (res.code === 200 && res.data && res.data.records) {
-      yqList.value = res.data.records || []
-      // 如果有数据，默认选中第一个
-      if (yqList.value.length > 0) {
-        queryForm.instrumentId = yqList.value[0].id
-      }
+  });
+  if (res.code === 200 && res.data && res.data.records) {
+    yqList.value = res.data.records || [];
+    // 如果有数据，默认选中第一个
+    if (yqList.value.length > 0) {
+      queryForm.instrumentId = yqList.value[0].id;
     }
-  })
+  }
 };
 
-onMounted(() => {
-  getjyzList()
+onMounted(async () => {
+  // 等待检验组和仪器列表获取完成后，再刷新子组件数据
+  await getjyzList();
+  // 数据准备好后，刷新当前tab组件
+  comRef.value?.refreshTable?.();
 })
 
 </script>

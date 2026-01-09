@@ -27,6 +27,7 @@ import { ref, onMounted, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
+import dayjs from "dayjs";
 import Dialog_add_sj from "./Dialog_add_sj.vue";
 import {
   sjjzy_getSjOrJzyListById, //根据项目ID分页查询试剂/校准液
@@ -46,9 +47,9 @@ const columns = [
   { prop: "name", label: "试剂名称", minWidth: 160, showOverflowTooltip: true },
   { prop: "manufacturer", label: "厂商", minWidth: 120, showOverflowTooltip: true },
   { prop: "batchNo", label: "批号", minWidth: 120, showOverflowTooltip: true },
-  { prop: "expiryDate", label: "有效期", minWidth: 120 },
-  { prop: "startDate", label: "开始日期", minWidth: 120 },
-  { prop: "endDate", label: "截至日期", minWidth: 120 },
+  { prop: "expiryDate", label: "有效期", minWidth: 120, format: (row) => dayjs(row.expiryDate).format("YYYY-MM-DD") },
+  { prop: "startDate", label: "开始日期", minWidth: 120, format: (row) => dayjs(row.startDate).format("YYYY-MM-DD") },
+  { prop: "endDate", label: "截至日期", minWidth: 120, format: (row) => dayjs(row.endDate).format("YYYY-MM-DD") },
   { prop: "isEnabled", label: "是否启用", minWidth: 100, format: (row) => (row.isEnabled === 1 ? "是" : "否") },
   { prop: "action", label: "操作", width: 150, align: "center" }
 ];

@@ -29,7 +29,7 @@
           <el-button type="primary" @click="handleOutOfControl">失控处理</el-button>
           <el-button type="primary" :disabled="isEditMode" @click="handleRejudge">全部重新判定</el-button>
           <!-- 详细信息标签页不显示编辑/删除按钮，其他标签页显示 -->
-          <template v-if="activeTabName !== '详细信息'">
+          <template v-if="activeTabName !== '对比信息'">
             <el-button v-if="!isEditMode" type="primary" @click="handleEdit">修改</el-button>
             <el-button v-else type="primary" @click="handleSave">保存</el-button>
             <el-button type="danger" @click="handleDelete">删除</el-button>
@@ -46,10 +46,10 @@
           <el-tab-pane class="h-full" v-for="(item, index) in rightTabList" :key="index" :name="item.name" :label="item.name"></el-tab-pane>
         </el-tabs>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="compareTableRef" class="h-full" :columns="compareColumns" :pagination-is-show="false" :indexType="activeTabName === '详细信息' ? false : true" :get-list-api="getCompareListApi">
+          <ShowTable ref="compareTableRef" class="h-full" :columns="compareColumns" :pagination-is-show="false" :indexType="activeTabName === '对比信息' ? false : true" :get-list-api="getCompareListApi">
             <!-- 动态表头自定义插槽（详细信息标签页的动态多级表头） -->
             <template v-for="item in headerList" :key="`header-${item.ID}`" v-slot:[`${item.YIQI_PROPS}-header`]>
-              <div v-if="activeTabName === '详细信息'" class="text-center">
+              <div v-if="activeTabName === '对比信息'" class="text-center">
                 <div class="font-bold">{{ item.YIQI }}-{{ item.PH }}-{{ item.CONCENTRATION_LEVEL }}</div>
                 <div class="text-sm text-yellow-600 bg-yellow-100 rounded px-1 mt-1">{{ item.PROJECT_NAME }}</div>
               </div>
@@ -57,7 +57,7 @@
 
             <!-- 详细信息标签页：动态列的可编辑报告值 -->
             <template v-for="item in headerList" :key="`report-${item.ID}`" v-slot:[`reportValue_${item.ID}`]="{ row, index }">
-              <template v-if="activeTabName === '详细信息'">
+              <template v-if="activeTabName === '对比信息'">
                 <el-input v-if="isEditMode" v-model="row[`reportValue_${item.ID}`]" size="small" />
                 <span v-else :class="{ 'text-red-500': row[`reportValue_${item.ID}`] && parseFloat(row[`reportValue_${item.ID}`]) > 30 }">{{ row[`reportValue_${item.ID}`] }}</span>
               </template>
@@ -65,7 +65,7 @@
 
             <!-- 非详细信息标签页：可编辑的报告值 -->
             <template #reportValue="{ row, index }">
-              <template v-if="activeTabName !== '详细信息'">
+              <template v-if="activeTabName !== '对比信息'">
                 <el-input v-if="isEditMode" v-model="row.reportValue" size="small" />
                 <span v-else :class="{ 'text-red-500': row.reportValue && parseFloat(row.reportValue) > 30 }">{{ row.reportValue }}</span>
               </template>
@@ -73,7 +73,7 @@
 
             <!-- 非详细信息标签页：可编辑的定性描述 -->
             <template #qualitativeDescription="{ row, index }">
-              <template v-if="activeTabName !== '详细信息'">
+              <template v-if="activeTabName !== '对比信息'">
                 <el-input v-if="isEditMode" v-model="row.qualitativeDescription" size="small" />
                 <span v-else>{{ row.qualitativeDescription }}</span>
               </template>
@@ -81,7 +81,7 @@
 
             <!-- 非详细信息标签页：可编辑的备注 -->
             <template #remark="{ row, index }">
-              <template v-if="activeTabName !== '详细信息'">
+              <template v-if="activeTabName !== '对比信息'">
                 <el-input v-if="isEditMode" v-model="row.remark" size="small" />
                 <span v-else>{{ row.remark }}</span>
               </template>
@@ -99,9 +99,9 @@
       </template>
       <el-empty v-else description="请勾选左侧质控物" />
     </div>
-    
+
     <!-- Z图配置弹框 -->
-    <DialogEchartsConfig ref="dialogZConfigRef" config-type="line" title="Z值图配置" @save="handleSaveZConfig"/>
+    <DialogEchartsConfig ref="dialogZConfigRef" config-type="line" title="Z值图配置" @save="handleSaveZConfig" />
   </div>
 </template>
 
@@ -117,7 +117,8 @@ import {
   zkdb_zkxx_getDetailByHeaderId, //质控信息---根据headerid查详情
   zkdb_zkxx_deleteHeaderIdDetail, //质控信息---删除（详情）
   zkdb_zkxx_updateHeaderIdDetail, //质控信息---修改（详情）
-  zkdb_zkxx_echartData //质控信息---质控对比图
+  zkdb_zkxx_echartData ,//质控信息---质控对比图
+  zkdb_zkxx_comparisonDetail,//质控对比---质控信息---质控信息-对比-明细
 } from "@/api/server/zk/zkdb.js";
 const props = defineProps({
   selectedRows: { type: Array, required: true },
@@ -129,7 +130,7 @@ const chartRef = ref();
 const compareTableRef = ref();
 // Z图配置弹框引用
 const dialogZConfigRef = ref(null);
-const activeTabName = ref("详细信息");
+const activeTabName = ref("对比信息");
 const selectedQcMaterials = ref([]); // 选中的质控物
 const checkboxValues = ref([]); // 复选框的值
 const isEditMode = ref(false); // 是否处于编辑模式
@@ -164,13 +165,13 @@ const chartData = ref({
   series: [],
   // echartsConfig: 从后端获取的配置信息（刷新页面后会重新获取）
   echartsConfig: {
-    xAxisType: 'date',
+    xAxisType: "date",
     showSplitLine: false,
     showLine: true,
     showSymbol: true,
     connectNulls: false,
     showVerticalLine: false,
-    verticalLineColor: '#2E7D32'
+    verticalLineColor: "#2E7D32"
   }
 });
 
@@ -191,21 +192,21 @@ const columns = [
 
 // 对比信息表格列配置（动态生成）
 const compareColumns = computed(() => {
-  if (activeTabName.value !== "详细信息") {
+  if (activeTabName.value !== "对比信息") {
     return [
-      { prop: "acceptTime", label: "接收日期", minWidth: 120 },
-      { prop: "acceptTime", label: "接收时间", minWidth: 120 },
+      { prop: "receiveDate", label: "接收日期", minWidth: 120 },
+      { prop: "receiveTime", label: "接收时间", minWidth: 120 },
       { prop: "reportValue", label: "报告值", minWidth: 120 },
-      { prop: "originalValue", label: "仪器原始结果", minWidth: 100 },
+      { prop: "originalInstrumentResult", label: "仪器原始结果", minWidth: 100 },
       { prop: "targetValue", label: "靶值", minWidth: 100 },
-      { prop: "stdDev", label: "标准差", minWidth: 100 },
-      { prop: "cv", label: "CV", minWidth: 100 },
-      { prop: "allowC", label: "允许C", minWidth: 100 },
-      { prop: "tea", label: "TEa", minWidth: 100 },
-      { prop: "allowTea", label: "允许TEa", minWidth: 100 },
-      { prop: "calcTargetValue", label: "计算靶值", minWidth: 100 },
-      { prop: "calcSD", label: "计算SD", minWidth: 100 },
-      { prop: "calcCV", label: "计算CV", minWidth: 100 },
+      { prop: "sdValue", label: "标准差", minWidth: 100 },
+      { prop: "cvValue", label: "CV", minWidth: 100 },
+      { prop: "allowedCv", label: "允许C", minWidth: 100 },
+      { prop: "teaValue", label: "TEa", minWidth: 100 },
+      { prop: "allowedTea", label: "允许TEa", minWidth: 100 },
+      { prop: "calculatedTargetValue", label: "计算靶值", minWidth: 100 },
+      { prop: "calculatedSd", label: "计算SD", minWidth: 100 },
+      { prop: "calculatedCv", label: "计算CV", minWidth: 100 },
       { prop: "qcStatus", label: "质控状态", minWidth: 100 },
       { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
       { prop: "qualitativeDescription", label: "定性描述", minWidth: 100 },
@@ -213,7 +214,7 @@ const compareColumns = computed(() => {
       { prop: "remark", label: "备注", minWidth: 100 }
     ];
   }
-  const fixedHeader = [{ prop: "acceptTime", label: "接收时间", minWidth: 100 }];
+  const fixedHeader = [{ prop: "receiveTime", label: "接收时间", minWidth: 100 }];
   // 动态内容 使用后端返回的 headerList
   const dynamicHeader = headerList.value.map((item, index) => {
     return {
@@ -227,8 +228,9 @@ const compareColumns = computed(() => {
       }))
     };
   });
+  console.log(dynamicHeader,'dynamicHeader');
   return [
-    // 多级表头：将相关字段分组到"详细信息"下
+    // 多级表头：将相关字段分组到"对比信息"下
     ...fixedHeader,
     ...dynamicHeader
   ];
@@ -238,14 +240,14 @@ const compareColumns = computed(() => {
 const rightTabList = computed(() => {
   const fixedList = [
     {
-      name: "详细信息",
+      name: "对比信息",
       id: null
     }
   ];
   // 使用后端返回的标签页列表
   const dynamicList = tabList.value.map((item) => {
     return {
-      name: `${item.concentration}_${item.batchNo}`, // 浓度+批号
+      name: `${item.concentration}_${item.batchNumber}`, // 浓度+批号
       id: item.id,
       ...item
     };
@@ -263,10 +265,10 @@ const handleTabChange = (tabName) => {
  * 获取左侧表格数据（质控信息详情）
  */
 const getTableListApi = async (params) => {
+  console.log(props.selectedRowIds,'props.selectedRowIds');
   if (!props.selectedRowIds || props.selectedRowIds.length === 0) {
     return { code: 200, data: { records: [], total: 0 } };
   }
-
   const queryParams = {
     materialItemIds: props.selectedRowIds
   };
@@ -285,26 +287,28 @@ const getTableListApi = async (params) => {
  * 其他标签页调用质控详情接口（根据id）
  */
 const getCompareListApi = async (params) => {
-  const { tabName, qcMaterialId, selectedIds } = params;
+  const { tabName, qcMaterialId, selectedMaterialBatchIds } = params;
 
-  if (!selectedIds || selectedIds.length === 0) {
+  if (!selectedMaterialBatchIds || selectedMaterialBatchIds.length === 0) {
     return { code: 200, data: { records: [], total: 0 } };
   }
 
   // 详细信息标签页：调用对比数据接口
-  if (tabName === "详细信息") {
+  if (tabName === "对比信息") {
     const queryParams = {
-      materialItemIds: selectedIds
+      materialBatchIds: selectedMaterialBatchIds
     };
     const res = await zkdb_zkxx_db_tableList(queryParams);
+    console.log(res,'ress');
+    
     return res;
   }
 
   // 其他标签页：调用质控详情接口（根据headerid查询）
   const queryParams = {
-    materialItemIds: [qcMaterialId]
+    materialBatchIds: selectedMaterialBatchIds
   };
-  const res = await zkdb_zkxx_getDetailByHeaderId(queryParams);
+  const res = await zkdb_zkxx_comparisonDetail(queryParams);
   return res;
 };
 
@@ -438,27 +442,28 @@ const getQcDetailMock = async (params) => {
  */
 const handleSelectionChange = async (selection) => {
   selectedQcMaterials.value = selection;
-
+   console.log(selectedQcMaterials.value,'selectedQcMaterials.value');
   if (selection.length === 0) {
     // 未勾选时清空数据
     tabList.value = [];
     headerList.value = [];
     chartData.value.series = [];
-    activeTabName.value = "详细信息";
+    activeTabName.value = "对比信息";
     return;
   }
 
   // 获取勾选的ids
   const selectedIds = selection.map((item) => item.id);
-
+  const materialBatchIds = selection.map((item) => item.materialBatchId);
+  
   // 调用接口获取标签页列表和表头列表
-  await getTabListAndHeaderList(selectedIds);
+  await getTabListAndHeaderList(materialBatchIds);
 
   // 调用接口更新图表数据
-  await updateChartData(selectedIds);
+  await updateChartData(materialBatchIds);
 
   // 重置为详细信息标签页
-  activeTabName.value = "详细信息";
+  activeTabName.value = "对比信息";
 
   // 刷新右侧表格数据
   getRightTableList();
@@ -467,31 +472,36 @@ const getRightTableList = async () => {
   // 根据当前标签页查找对应的数据
   const currentTab = rightTabList.value.find((tab) => tab.name === activeTabName.value);
 
+  // 获取勾选数据的materialBatchId合集数组
+  const selectedMaterialBatchIds = selectedQcMaterials.value
+    .map((item) => item.materialBatchId)
+    .filter((id) => id !== undefined && id !== null);
+
   await compareTableRef.value?.getList({
     tabName: activeTabName.value,
     qcMaterialId: currentTab?.id,
-    selectedIds: selectedQcMaterials.value.map((item) => item.id)
+    selectedMaterialBatchIds: selectedMaterialBatchIds
   });
 };
 /**
  * 获取标签页列表和表头列表
  */
-const getTabListAndHeaderList = async (selectedIds) => {
-  if (!selectedIds || selectedIds.length === 0) {
+const getTabListAndHeaderList = async (materialBatchIds) => {
+  if (!materialBatchIds || materialBatchIds.length === 0) {
     tabList.value = [];
     headerList.value = [];
     return;
   }
 
   const queryParams = {
-    materialItemIds: selectedIds
+    materialBatchIds: materialBatchIds
   };
 
   const res = await zkdb_zkxx_headerList(queryParams);
   if (res && res.data) {
     // 后端返回的数据就是标签页列表，同时包含表头信息
     tabList.value = res.data || [];
-    
+
     // 处理表头列表，构建动态列配置
     headerList.value = res.data.map((item) => ({
       YIQI: item.instrumentName,
@@ -501,8 +511,8 @@ const getTabListAndHeaderList = async (selectedIds) => {
       CONCENTRATION_LEVEL: item.concentration,
       PROJECT_NAME: item.itemName,
       CHILDREN: (item.fields || []).map((field) => ({
-        prop: `${field.field}_${item.id}`,
-        label: field.fieldName,
+        prop: `${field.field}_${item.id}`, //_${item.id}
+        label: field.fieldName, 
         minWidth: 100
       }))
     }));
@@ -512,14 +522,14 @@ const getTabListAndHeaderList = async (selectedIds) => {
 /**
  * 更新图表数据
  */
-const updateChartData = async (selectedIds) => {
-  if (!selectedIds || selectedIds.length === 0) {
+const updateChartData = async (materialBatchIds) => {
+  if (!materialBatchIds || materialBatchIds.length === 0) {
     chartData.value.series = [];
     return;
   }
 
   const queryParams = {
-    materialItemIds: selectedIds
+    materialBatchIds: materialBatchIds
   };
 
   const res = await zkdb_zkxx_echartData(queryParams);
@@ -543,43 +553,43 @@ const updateChartData = async (selectedIds) => {
  * 生成模拟Z图数据（Y轴值使用1-7范围，包含date和batch）
  */
 const generateMockData = () => {
-  const baseDate = new Date('2025-01-01');
+  const baseDate = new Date("2025-01-01");
   return Array.from({ length: 10 }, (_, i) => {
     const currentDate = new Date(baseDate);
     currentDate.setDate(currentDate.getDate() + i);
-    
+
     // 有些点为null
     if (Math.random() > 0.2) {
       const rand = Math.random();
       let value;
       let status;
-      
+
       // 生成1-7范围的值
       if (rand < 0.7) {
         // 70% 在控：3-5
         value = 3.5 + Math.random() * 1.5;
-        status = '在控';
+        status = "在控";
       } else if (rand < 0.9) {
         // 20% 警告：2-3 或 5-6
-        value = Math.random() < 0.5 ? (2 + Math.random()) : (5 + Math.random());
-        status = '警告';
+        value = Math.random() < 0.5 ? 2 + Math.random() : 5 + Math.random();
+        status = "警告";
       } else {
         // 10% 失控：1-2 或 6-7
-        value = Math.random() < 0.5 ? (1 + Math.random()) : (6 + Math.random());
-        status = '失控';
+        value = Math.random() < 0.5 ? 1 + Math.random() : 6 + Math.random();
+        status = "失控";
       }
-      
+
       return {
         value: parseFloat(value.toFixed(1)),
         date: currentDate.toISOString().substring(0, 10),
         batch: i + 1,
-        name: ['张三', '李四', '王五', '赵六'][Math.floor(Math.random() * 4)],
+        name: ["张三", "李四", "王五", "赵六"][Math.floor(Math.random() * 4)],
         status: status
       };
     } else {
       return null;
     }
-  }).filter(item => item !== null); // 过滤掉null值
+  }).filter((item) => item !== null); // 过滤掉null值
 };
 
 /**
@@ -593,7 +603,7 @@ const handleEdit = () => {
  * 保存修改（仅非详细信息标签页）
  */
 const handleSave = async () => {
-  if (activeTabName.value === "详细信息") {
+  if (activeTabName.value === "对比信息") {
     return;
   }
 
@@ -639,8 +649,8 @@ const handleSetChartConfig = () => {
     dialogZConfigRef.value?.open(chartData.value.echartsConfig);
   } else {
     // 使用 Element Plus 的 ElMessage
-    import('element-plus').then(({ ElMessage }) => {
-      ElMessage.warning('请先勾选质控物');
+    import("element-plus").then(({ ElMessage }) => {
+      ElMessage.warning("请先勾选质控物");
     });
   }
 };
@@ -651,8 +661,8 @@ const handleSetChartConfig = () => {
 const handleSaveZConfig = (config) => {
   chartData.value.echartsConfig = { ...config };
   // 使用 Element Plus 的 ElMessage
-  import('element-plus').then(({ ElMessage }) => {
-    ElMessage.success('Z图配置已保存');
+  import("element-plus").then(({ ElMessage }) => {
+    ElMessage.success("Z图配置已保存");
   });
 };
 
@@ -668,13 +678,13 @@ const handleOutOfControl = () => {
  * 删除（仅非详细信息标签页）
  */
 const handleDelete = async () => {
-  if (activeTabName.value === "详细信息") {
+  if (activeTabName.value === "对比信息") {
     return;
   }
 
   const tableData = compareTableRef.value?.tableData || [];
   const selectedRows = compareTableRef.value?.elTableRef?.getSelectionRows() || [];
-  
+
   if (selectedRows.length === 0) {
     import("element-plus").then(({ ElMessage }) => {
       ElMessage.warning("请先选择要删除的数据");
@@ -714,7 +724,7 @@ const refreshTable = () => {
 
   // 刷新表格
   tableRef.value?.getList({}, true); // 质控物信息
-  activeTabName.value = "详细信息";
+  activeTabName.value = "对比信息";
 };
 
 watch(

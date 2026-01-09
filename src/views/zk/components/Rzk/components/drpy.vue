@@ -1,5 +1,5 @@
 <template>
-  <div class="drpy-container h-full flex flex-col overflow-hidden p-3">
+  <div class="drpy-container h-full flex flex-col overflow-hidden px-3">
     <!-- 保存按钮 -->
     <div class="mb-3">
       <el-button type="primary" @click="handleSave">保存</el-button>
@@ -85,10 +85,16 @@ watch(() => props.queryForm, () => {
   }
 }, { deep: true });
 
+// 刷新数据（供父组件调用）
+const refreshTable = () => {
+  fetchDailyComment();
+};
+
 // 暴露方法给父组件
 defineExpose({
   comment,
-  fetchDailyComment
+  fetchDailyComment,
+  refreshTable
 });
 
 onMounted(() => {

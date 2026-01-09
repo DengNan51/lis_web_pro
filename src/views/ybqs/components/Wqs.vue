@@ -78,6 +78,7 @@ const getTagCountData = async () => {
   try {
     const res = await ybqs_statisticsCount({
       status: 4, // 4:未签收
+      barCode: searchKeyword.value,
     });
     if (res && res.data) {
       tagCount.value = res.data;

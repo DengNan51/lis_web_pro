@@ -11,6 +11,8 @@
         :qc-name="qcChartData.qcName"
         :target="qcChartData.target"
         :sd="qcChartData.sd"
+        :limit-up="qcChartData.limitUp"
+        :limit-down="qcChartData.limitDown"
         :qc-data="qcChartData.qcData"
         :y-axis-data="qcChartData.yAxisData"
         :mark-lines="qcChartData.markLines"
@@ -73,33 +75,38 @@ const activeNames = ref(['1'])
  */
 const dataStructureExample = `
 ═══════════════════════════════════════════════
-  后端API返回数据格式规范（使用外部 Y 轴数据）
+  LJ 质控图数据格式规范
 ═══════════════════════════════════════════════
 
 📦 完整数据结构：
 {
-  "qcName": "质控物1",           // 质控物名称（String）
-  "target": 4,                   // 靶值（Number，对应 Y 轴中间位置）
-  "sd": 1,                       // 标准差（Number，对应 Y 轴间隔）
+  "qcName": "质控物1",           // 质控物名称
+  "target": 5,                   // 靶值（Y 轴中间位置）
+  "sd": 1,                       // 标准差（Y 轴间隔）
+  "limitUp": 9,                  // 极限最高值（可选）- 超出会截断到此值
+  "limitDown": 1,                // 极限最低值（可选）- 低于会截断到此值
   
-  "yAxisData": [                 // Y 轴数据配置（Array，必填）
-    { "label": "-3SD", "value": 1, "color": "#ff0000" },
-    { "label": "-2SD", "value": 2, "color": "#ff9900" },
-    { "label": "-1SD", "value": 3, "color": "#666666" },
-    { "label": "靶值", "value": 4, "color": "#00cc00" },
-    { "label": "+1SD", "value": 5, "color": "#666666" },
-    { "label": "+2SD", "value": 6, "color": "#ff9900" },
-    { "label": "+3SD", "value": 7, "color": "#ff0000" }
+  "yAxisData": [                 // Y 轴刻度配置（自定义模式必填）
+    { "label": "-3SD", "value": 2, "color": "#ff0000" },
+    { "label": "-2SD", "value": 3, "color": "#ff9900" },
+    { "label": "-1SD", "value": 4, "color": "#666666" },
+    { "label": "靶值", "value": 5, "color": "#00cc00" },
+    { "label": "+1SD", "value": 6, "color": "#666666" },
+    { "label": "+2SD", "value": 7, "color": "#ff9900" },
+    { "label": "+3SD", "value": 8, "color": "#ff0000" }
+    // hidden=true 时该刻度标签不显示（但参与计算）
   ],
   
-  "markLines": [                 // 水平参考线配置（Array，必填）
-    { "label": "+3SD", "value": 7, "color": "#ff0000" },
-    { "label": "+2SD", "value": 6, "color": "#ff9900" },
-    { "label": "+1SD", "value": 5, "color": "#999999" },
-    { "label": "靶值", "value": 4, "color": "#00cc00" },
-    { "label": "-1SD", "value": 3, "color": "#999999" },
-    { "label": "-2SD", "value": 2, "color": "#ff9900" },
-    { "label": "-3SD", "value": 1, "color": "#ff0000" }
+  "markLines": [                 // 水平参考线配置（自定义模式必填）
+    { "label": "+3SD", "value": 8, "color": "#ff0000" },
+    { "label": "+2SD", "value": 7, "color": "#ff9900" },
+    { "label": "+1SD", "value": 6, "color": "#999999" },
+    { "label": "靶值", "value": 5, "color": "#00cc00" },
+    { "label": "-1SD", "value": 4, "color": "#999999" },
+    { "label": "-2SD", "value": 3, "color": "#ff9900" },
+    { "label": "-3SD", "value": 2, "color": "#ff0000" }
+    // hidden=true 时该水平线不显示
+    // 极限值线会自动添加（深灰色虚线）
   ],
   
   "colors": {                    // 颜色配置（Object，可选）
@@ -110,89 +117,123 @@ const dataStructureExample = `
     "attention": "#666666"      // 注意线颜色（灰色）
   },
   
-  "qcData": [                    // 质控数据点数组（Array）
+  "qcData": [                    // 质控数据点数组
     {
-      "dataId": "qc_001",        // 数据唯一标识（String/Number，必填）
-      "xData": "2024-01-01",     // X轴显示数据（日期/批次，String）
-      "value": 4.1,              // Y轴数值，范围 1-7（Number，可有小数）
-      "batch": 1,                // 批次号（Number，可选）
-      "status": 1,               // 状态标识（Number，重要！）
-      "remark": "备注信息",      // 备注（String，可选）
-      "operator": "操作者"       // 操作者（String，可选）
+      "dataId": "qc_001",        // 唯一标识（必填）
+      "date": "2024-01-01",      // 日期（date 模式必填）
+      "value": 5.2,              // Y 轴数值（必填）
+      "batch": 1,                // 批次号（batch 模式必填）
+      "status": 1,               // 1=正常点（圆形），0=排除点（X标记）
+      "result": 25.3,            // 检验结果（可选）
+      "operator": "张三",        // 操作者（可选）
+      "remark": "正常"           // 备注（可选）
     },
     {
-      "dataId": "qc_002",        // 数据唯一标识（String/Number，必填）
-      "xData": "2024-01-02",     // X轴显示数据（日期/批次，String）
-      "value": 6.2,              // Y轴数值，范围 1-7（Number，可有小数）
-      "batch": 2,                // 批次号（Number，可选）
-      "status": 0,               // 状态标识（Number，重要！）
-      "remark": "数据异常，不参与统计"  // 备注（String，可选）
+      "dataId": "qc_002",
+      "date": "2024-01-02",
+      "value": 20,               // 超过极限值 9，会截断显示在 9
+      "batch": 2,
+      "status": 1,
+      "result": 80.5,
+      "operator": "李四",
+      "remark": "超限"
+    },
+    {
+      "dataId": "qc_003",
+      "date": "2024-01-03",
+      "value": 4.8,
+      "batch": 3,
+      "status": 0,               // 排除点（X 标记）
+      "remark": "异常数据"
     }
-  ]
+  ],
+  
+  "echartsConfig": {             // 图表配置（可选）
+    "xAxisType": "date",         // X 轴类型：'date' | 'batch'
+    "showSplitLine": false,      // 显示网格线
+    "showLine": true,            // 显示折线
+    "showPoints": true,          // 显示排除点（X 标记）
+    "showResult": true           // 点标签显示结果值
+  }
 }
 
-📋 字段详细说明：
+📋 字段说明：
 
-  qcName    质控物名称，显示在图表左上角
-  target    靶值，对应 Y 轴中间位置（Y=4）
-  sd        标准差，对应 Y 轴刻度间隔（1）
-  
-  yAxisData Y 轴数据配置（正整数 1-7）：
-            ├─ label: Y 轴标签文本（如 "-3SD", "靶值"）
-            ├─ value: Y 轴数值（1-7 的正整数）
-            └─ color: 标签颜色（可选）
-            
-  markLines 水平参考线配置：
-            ├─ label: 参考线标签（如 "+3SD", "靶值"）
-            ├─ value: 参考线 Y 值（对应 yAxisData 的 value）
-            └─ color: 参考线颜色
-  
-  colors    颜色配置（控制折线段和数据点颜色）：
-            ├─ outOfControl: 失控区域颜色（value >= 7 或 value <= 1）
-            ├─ warning: 警告区域颜色（value >= 6 或 value <= 2）
-            ├─ normal: 正常区域颜色（其他范围）
-            ├─ target: 靶值线颜色
-            └─ attention: 注意线颜色
-            
-  qcData    质控数据点数组（统一数组，包含正常点和排除点）：
-            ├─ dataId: 数据唯一标识（String/Number，必填）
-            ├─ xData: X轴显示数据（日期/批次，String）
-            ├─ value: Y轴数值，范围 1-7（Number，可有小数）
-            ├─ batch: 批次号（Number，可选）
-            ├─ status: 状态标识（Number，重要！）
-            │         • status !== 0 或不传：正常质控点（圆形，参与折线）
-            │         • status === 0：排除质控点（X标记，不参与折线）
-            ├─ result: 检验结果（Number，可选）
-            ├─ operator: 操作者（String，可选）
-            ├─ remark: 备注（String，可选）
-            ├─ 定位规则：
-            │   ◦ 正常点按数组顺序排列：X=0, 1, 2...
-            │   ◦ 排除点通过 dataId 匹配对应正常点的位置
-            └─ 控制：
-                ◦ showPoints 配置控制排除点（X 标记）的显示/隐藏
-                ◦ showVerticalLine 配置控制所有点的垂直竖线
+【基础配置】
+  qcName      质控物名称
+  target      靶值（Y 轴中间位置，如 5）
+  sd          标准差（Y 轴间隔，如 1）
+  limitUp     极限最高值（超出截断到此值，点标签显示原始值）
+  limitDown   极限最低值（低于截断到此值，点标签显示原始值）
+
+【Y 轴配置】（自定义模式必填）
+  yAxisData   Y 轴刻度配置数组
+              ├─ label: 标签文本（如 "-3SD"）
+              ├─ value: Y 轴数值（正整数，如 2-8）
+              ├─ color: 标签颜色（可选）
+              └─ hidden: true=不显示标签（但参与Y轴范围计算）
+
+  markLines   水平参考线配置数组
+              ├─ label: 线标签（如 "+3SD"）
+              ├─ value: Y 值（对应 yAxisData）
+              ├─ color: 线颜色
+              └─ hidden: true=不显示线
+              注：极限值线自动添加（深灰虚线）
+
+【数据点】
+  qcData      质控数据数组（包含正常点和排除点）
+              ├─ dataId: 唯一标识（必填）
+              ├─ date: 日期（date 模式必填）
+              ├─ batch: 批次号（batch 模式必填）
+              ├─ value: Y 轴数值（必填）
+              ├─ status: 1=正常点（圆形，参与折线）
+              │          0=排除点（X 标记，不参与折线）
+              ├─ result: 检验结果（可选）
+              ├─ operator: 操作者（可选）
+              └─ remark: 备注（可选）
+
+【显示控制】
+  echartsConfig
+              ├─ xAxisType: 'date' | 'batch'
+              ├─ showSplitLine: 显示网格线（默认 false）
+              ├─ showLine: 显示折线（默认 true）
+              ├─ showPoints: 显示排除点/X标记（默认 true）
+              ├─ showVerticalLine: 显示垂直连线（默认 false）
+              └─ showResult: 点标签显示结果值（默认 true）
 
 ⚠️ 重要说明：
 
-  • Y 轴使用正整数（1-7），不是负数
-  • "-3SD" 中的 "-" 只是标签文字，不表示负值
-  • 数据点的 value 值必须在 1-7 范围内
-  • 靶值位于中间位置（Y=4）
-  • X 轴在底部（Y=0，-3SD 下方）
-  • colors 配置控制折线段和数据点的颜色
-  • 正常点（status!=0）始终显示，不受配置控制
-  • 排除点（status=0）由 showPoints 配置控制显示/隐藏
-  • dataId 用于排除点定位，不用于排序
+  【Y 轴数值】
+  • 使用正整数（如 2-8），不使用负数
+  • "-3SD" 只是标签文字，实际 Y 值是正数
+  • 靶值在中间位置（如 Y=5）
+  • X 轴在底部（Y=0）
+
+  【极限值截断】
+  • 超出 limitUp 的点：位置在极限值，标签显示原始值
+  • 低于 limitDown 的点：位置在极限值，标签显示原始值
+  • 极限值线自动添加（深灰色虚线，宽度 1px）
+  • Tooltip 会显示"原始值"字段
+
+  【hidden 属性】
+  • yAxisData.hidden=true：不显示该刻度标签（但参与Y轴范围计算）
+  • markLines.hidden=true：不显示该水平线
+
+  【数据点显示】
+  • 正常点（status!=0）：圆形，参与折线，始终显示
+  • 排除点（status=0）：X 标记，不参与折线，受 showPoints 控制
+  • 折线段颜色根据质控状态自动着色（红/橙/绿）
 
 📊 图表特性：
 
-  • 双 Y 轴显示，左右对称，显示标签和数值
-  • Y 轴刻度由外部数据指定，不再自动计算
-  • 水平参考线通过 markLine 显示，自动添加封顶线
-  • 靶值线加粗显示（2px）
-  • 折线段和数据点颜色由 colors 配置控制
-  • 支持响应式更新，props 变化自动重绘
-  • 鼠标悬停显示详细信息（序号、值、日期、状态）
+  • 双 Y 轴显示（左右对称）
+  • 自定义 Y 轴刻度（yAxisData）或自动计算模式
+  • 自动添加封顶线（灰色实线）
+  • 折线段根据质控状态着色（红/橙/绿）
+  • 支持极限值截断显示
+  • 支持隐藏特定刻度和参考线
+  • 响应式更新，props 变化自动重绘
+  • 鼠标悬停显示详细 Tooltip
 `
 
 /**
@@ -200,7 +241,7 @@ const dataStructureExample = `
  */
 const usageExample = `
 // ============================================
-//  使用外部 Y 轴数据（推荐）
+//  Vue 组件使用示例
 // ============================================
 
 <template>
@@ -208,6 +249,8 @@ const usageExample = `
     :qc-name="chartData.qcName"
     :target="chartData.target"
     :sd="chartData.sd"
+    :limit-up="chartData.limitUp"
+    :limit-down="chartData.limitDown"
     :qc-data="chartData.qcData"
     :y-axis-data="chartData.yAxisData"
     :mark-lines="chartData.markLines"
@@ -222,66 +265,93 @@ import LJ_echarts from './LJ_echarts.vue'
 
 const chartData = ref({
   qcName: '质控物1',
-  target: 4,    // 靶值对应 Y=4
-  sd: 1,        // SD 间隔为 1
+  target: 5,      // 靶值（Y 轴中间位置）
+  sd: 1,          // 标准差（Y 轴间隔）
+  limitUp: 9,     // 极限最高值（超出截断）
+  limitDown: 1,   // 极限最低值（低于截断）
   
-  // Y 轴数据（正整数 1-7）
+  // Y 轴刻度配置
   yAxisData: [
-    { label: "-3SD", value: 1, color: "#ff0000" },
-    { label: "-2SD", value: 2, color: "#ff9900" },
-    { label: "-1SD", value: 3, color: "#666666" },
-    { label: "靶值", value: 4, color: "#00cc00" },
-    { label: "+1SD", value: 5, color: "#666666" },
-    { label: "+2SD", value: 6, color: "#ff9900" },
-    { label: "+3SD", value: 7, color: "#ff0000" }
+    { label: "-3SD", value: 2, color: "#ff0000" },
+    { label: "-2SD", value: 3, color: "#ff9900" },
+    { label: "-1SD", value: 4, color: "#666666" },
+    { label: "靶值", value: 5, color: "#00cc00" },
+    { label: "+1SD", value: 6, color: "#666666" },
+    { label: "+2SD", value: 7, color: "#ff9900" },
+    { label: "+3SD", value: 8, color: "#ff0000" }
+    // hidden: true 可隐藏标签
   ],
   
-  // 水平参考线
+  // 水平参考线配置
   markLines: [
-    { label: "+3SD", value: 7, color: "#ff0000" },
-    { label: "+2SD", value: 6, color: "#ff9900" },
-    { label: "+1SD", value: 5, color: "#999999" },
-    { label: "靶值", value: 4, color: "#00cc00" },
-    { label: "-1SD", value: 3, color: "#999999" },
-    { label: "-2SD", value: 2, color: "#ff9900" },
-    { label: "-3SD", value: 1, color: "#ff0000" }
+    { label: "+3SD", value: 8, color: "#ff0000" },
+    { label: "+2SD", value: 7, color: "#ff9900" },
+    { label: "+1SD", value: 6, color: "#999999" },
+    { label: "靶值", value: 5, color: "#00cc00" },
+    { label: "-1SD", value: 4, color: "#999999" },
+    { label: "-2SD", value: 3, color: "#ff9900" },
+    { label: "-3SD", value: 2, color: "#ff0000" }
+    // hidden: true 可隐藏参考线
   ],
   
-  // 颜色配置（控制折线段和数据点颜色）
+  // 颜色配置（控制折线段颜色）
   colors: {
-    outOfControl: "#E53935", // 失控（红色）value >= 7 或 <= 1
-    warning: "#FF9933",      // 警告（橙色）value >= 6 或 <= 2
-    normal: "#6CB542"        // 正常（绿色）其他范围
+    outOfControl: "#E53935",  // 失控红色
+    warning: "#FF9933",       // 警告橙色
+    normal: "#6CB542"         // 正常绿色
   },
   
-  // 质控数据点（值在 1-7 范围内，包含正常点和排除点）
+  // 质控数据点
   qcData: [
-    { dataId: 'qc_001', xData: '2024-01-01', value: 4.1, batch: 1, status: 1 },
-    { dataId: 'qc_002', xData: '2024-01-02', value: 6.2, batch: 2, status: 1 },
-    { dataId: 'qc_003', xData: '2024-01-03', value: 4.3, batch: 3, status: 1 },
-    // 排除点示例（与 qc_002 的 dataId 相同，显示在同一位置）
+    { 
+      dataId: 'qc_001', 
+      date: '2024-01-01', 
+      value: 5.2, 
+      batch: 1, 
+      status: 1,              // 1=正常点（圆形）
+      result: 25.3,
+      operator: '张三'
+    },
     { 
       dataId: 'qc_002', 
-      xData: '2024-01-02 14:00',
-      value: 5.8, 
-      batch: 2,
-      status: 0,              // status=0 表示排除点
-      remark: '数据异常，不参与统计'
+      date: '2024-01-02', 
+      value: 20,              // 超限，会截断到 9
+      batch: 2, 
+      status: 1,
+      result: 80.5,
+      operator: '李四'
+    },
+    { 
+      dataId: 'qc_003', 
+      date: '2024-01-03', 
+      value: 4.8, 
+      batch: 3, 
+      status: 0,              // 0=排除点（X标记）
+      remark: '异常数据'
     }
-  ]
+  ],
+  
+  // 图表配置
+  echartsConfig: {
+    xAxisType: 'date',        // X 轴类型
+    showSplitLine: false,     // 显示网格线
+    showLine: true,           // 显示折线
+    showPoints: true,         // 显示排除点
+    showResult: true          // 显示结果值
+  }
 })
 <\/script>
 
 // ============================================
-//  注意事项
+//  关键要点
 // ============================================
 
-1. Y 轴使用正整数值（1-7），不使用负数
-2. "-3SD" 只是标签文字，实际 Y 值是 1
-3. 数据点的 value 必须在 1-7 范围内
-4. 靶值位于 Y=4（中间位置）
-5. markLines 中靶值线会自动加粗（2px）
-6. colors 配置控制折线段和数据点的颜色
+1. Y 轴使用正整数（如 2-8），"-3SD" 只是标签
+2. 极限值截断：点位置在极限值，标签显示原始值
+3. status=1 正常点（圆形），status=0 排除点（X标记）
+4. hidden=true 可隐藏Y轴刻度标签或参考线
+5. 折线段颜色根据质控状态自动着色
+6. 极限值线自动添加（深灰虚线）
 `
 </script>
 

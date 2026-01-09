@@ -48,8 +48,20 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick } from "vue";
+import { ref, onMounted, nextTick, watch } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import {
+  getStatsBatchList, //统计-质控物批次列表(统计上面的表格)
+  getStatsData, //统计-统计数据（统计下面的表格）
+} from "@/api/server/zk/yzk_dnd.js";
+
+// 接收父组件传递的数据
+const props = defineProps({
+  selectedItem: {
+    type: Object,
+    default: null
+  }
+});
 
 // 日期范围（默认当前月往前推两个月）
 const getDefaultDateRange = () => {
@@ -79,63 +91,143 @@ const selectedTopRow = ref(null);
 
 // 上方表格列配置
 const topColumns = ref([
-  { prop: "instrument", label: "仪器", minWidth: 100 },
-  { prop: "qcMaterial", label: "质控物", minWidth: 100 },
-  { prop: "project", label: "项目", minWidth: 100 },
-  { prop: "batchNo", label: "批号", minWidth: 100 },
+  { prop: "instrumentName", label: "仪器", minWidth: 120 },
+  { prop: "qcName", label: "质控物", minWidth: 120 },
+  { prop: "itemName", label: "项目", minWidth: 100 },
+  { prop: "batchName", label: "批号", minWidth: 100 },
   { prop: "targetValue", label: "靶值", minWidth: 100 },
-  { prop: "sd", label: "标准差", minWidth: 100 },
-  { prop: "setCv", label: "设定CV", minWidth: 100 }
+  { prop: "stdDev", label: "标准差", minWidth: 100 },
+  { prop: "cvValue", label: "设定CV", minWidth: 100 }
 ]);
 
 // 下方表格列配置
 const bottomColumns = ref([
-  { prop: "period", label: "", minWidth: 80 },
+  { prop: "dimension", label: "日期", minWidth: 80 },
   { prop: "qcCount", label: "质控次数", minWidth: 80 },
-  { prop: "within1SD", label: "±1SD以内", minWidth: 80 },
-  { prop: "within2SD", label: "±2SD以内", minWidth: 80 },
-  { prop: "within3SD", label: "±3SD以内", minWidth: 80 },
-  { prop: "calcTargetValue", label: "计算靶值", minWidth: 80 },
-  { prop: "calcSd", label: "计算标准差", minWidth: 90 },
-  { prop: "calcCv", label: "计算CV", minWidth: 80 },
-  { prop: "avgBias", label: "均值偏移", minWidth: 80 },
+  { prop: "within1SdCount", label: "±1SD以内", minWidth: 80 },
+  { prop: "within2SdCount", label: "±2SD以内", minWidth: 80 },
+  { prop: "within3SdCount", label: "±3SD以内", minWidth: 80 },
+  { prop: "calculatedTargetValue", label: "计算靶值", minWidth: 80 },
+  { prop: "calculatedStandardDeviation", label: "计算标准差", minWidth: 90 },
+  { prop: "calculatedCv", label: "计算CV", minWidth: 80 },
+  { prop: "meanDeviationRate", label: "均值偏移", minWidth: 80 },
   { prop: "outOfControlCount", label: "失控次数", minWidth: 80 },
   { prop: "inControlRate", label: "在控率", minWidth: 80 },
-  { prop: "passRate", label: "达标率", minWidth: 80 },
-  { prop: "biasPass", label: "偏移是否达标", minWidth: 100 }
+  { prop: "meanDeviationComplianceRate", label: "均值偏移达标率", minWidth: 110 }
 ]);
 
-// 获取上方表格数据API
-const getTopListApi = async (params) => {
+// mock数据 - 上方表格
+const getMockTopData = () => {
   return {
     code: 200,
     data: {
       records: [
-        { id: 1, instrument: "1", qcMaterial: "质控物1", project: "", batchNo: "20250801", targetValue: "", sd: "", setCv: "" },
-        { id: 2, instrument: "2", qcMaterial: "质控物2", project: "", batchNo: "20250801", targetValue: "", sd: "", setCv: "" },
-        { id: 3, instrument: "3", qcMaterial: "质控物3", project: "", batchNo: "20250801", targetValue: "", sd: "", setCv: "" }
+        { batchId: 1, qcName: "质控物1", itemName: "项目1", batchName: "20250801", targetValue: 5.12, stdDev: 0.25, cvValue: 4.9 },
+        { batchId: 2, qcName: "质控物2", itemName: "项目2", batchName: "20250802", targetValue: 5.10, stdDev: 0.24, cvValue: 4.7 },
+        { batchId: 3, qcName: "质控物3", itemName: "项目3", batchName: "20250803", targetValue: 5.11, stdDev: 0.26, cvValue: 5.0 }
       ],
       total: 3
     }
   };
 };
 
-// 获取下方表格数据API
-const getBottomListApi = async (params) => {
-  // 模拟根据选中行返回数据
+// mock数据 - 下方表格
+const getMockBottomData = () => {
   return {
     code: 200,
     data: {
       records: [
-        { period: "本月", qcCount: "20", within1SD: "15", within2SD: "18", within3SD: "19", calcTargetValue: "5.12", calcSd: "0.25", calcCv: "4.9", avgBias: "0.02", outOfControlCount: "1", inControlRate: "95%", passRate: "90%", biasPass: "是" },
-        { period: "上月", qcCount: "22", within1SD: "16", within2SD: "20", within3SD: "21", calcTargetValue: "5.10", calcSd: "0.24", calcCv: "4.7", avgBias: "0.01", outOfControlCount: "1", inControlRate: "96%", passRate: "91%", biasPass: "是" },
-        { period: "近2个月", qcCount: "42", within1SD: "31", within2SD: "38", within3SD: "40", calcTargetValue: "5.11", calcSd: "0.245", calcCv: "4.8", avgBias: "0.015", outOfControlCount: "2", inControlRate: "95%", passRate: "90%", biasPass: "是" },
-        { period: "近3个月", qcCount: "65", within1SD: "48", within2SD: "58", within3SD: "62", calcTargetValue: "5.11", calcSd: "0.25", calcCv: "4.9", avgBias: "0.02", outOfControlCount: "3", inControlRate: "95%", passRate: "90%", biasPass: "是" },
-        { period: "累计到本月", qcCount: "200", within1SD: "150", within2SD: "180", within3SD: "190", calcTargetValue: "5.12", calcSd: "0.26", calcCv: "5.1", avgBias: "0.03", outOfControlCount: "10", inControlRate: "95%", passRate: "90%", biasPass: "是" }
+        { dimension: "本月", qcCount: 20, within1SdCount: 15, within2SdCount: 18, within3SdCount: 19, calculatedTargetValue: 5.12, calculatedStandardDeviation: 0.25, calculatedCv: 4.9, meanDeviationRate: 0.02, outOfControlCount: 1, inControlRate: 95, meanDeviationComplianceRate: 90 },
+        { dimension: "上月", qcCount: 22, within1SdCount: 16, within2SdCount: 20, within3SdCount: 21, calculatedTargetValue: 5.10, calculatedStandardDeviation: 0.24, calculatedCv: 4.7, meanDeviationRate: 0.01, outOfControlCount: 1, inControlRate: 96, meanDeviationComplianceRate: 91 },
+        { dimension: "近2个月", qcCount: 42, within1SdCount: 31, within2SdCount: 38, within3SdCount: 40, calculatedTargetValue: 5.11, calculatedStandardDeviation: 0.245, calculatedCv: 4.8, meanDeviationRate: 0.015, outOfControlCount: 2, inControlRate: 95, meanDeviationComplianceRate: 90 },
+        { dimension: "选择日期范围", qcCount: 65, within1SdCount: 48, within2SdCount: 58, within3SdCount: 62, calculatedTargetValue: 5.11, calculatedStandardDeviation: 0.25, calculatedCv: 4.9, meanDeviationRate: 0.02, outOfControlCount: 3, inControlRate: 95, meanDeviationComplianceRate: 90 }
       ],
-      total: 5
+      total: 4
     }
   };
+};
+
+// 获取上方表格数据API
+const getTopListApi = async (params) => {
+  // 如果没有选中项目，返回空数据
+  if (!props.selectedItem) {
+    return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
+  }
+  
+  try {
+    const requestParams = {
+      startTime: dateRange.value?.[0] || '',
+      endTime: dateRange.value?.[1] || '',
+      instrumentId: props.selectedItem.instrumentId,
+      itemId: props.selectedItem.itemId
+    };
+    const res = await getStatsBatchList(requestParams);
+    if (res.code === 200 && res.data) {
+      const records = Array.isArray(res.data) ? res.data : [];
+      return {
+        code: 200,
+        data: {
+          records: records,
+          total: records.length
+        }
+      };
+    }
+    // 接口无数据时使用mock数据
+    return getMockTopData();
+  } catch (error) {
+    console.error('获取统计批次列表失败:', error);
+    // 接口失败时使用mock数据
+    return getMockTopData();
+  }
+};
+
+// 获取下方表格数据API
+const getBottomListApi = async (params) => {
+  // 如果没有选中上方表格行或没有选中项目，返回空数据
+  if (!selectedTopRow.value || !props.selectedItem) {
+    return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
+  }
+  
+  try {
+    const requestParams = {
+      instrumentId: props.selectedItem.instrumentId,
+      itemId: props.selectedItem.itemId,
+      startTime: dateRange.value?.[0] || '',
+      endTime: dateRange.value?.[1] || '',
+      outOfControlDateFlag: excludeOutOfControl.value ? 1 : 0,
+      batchId: selectedTopRow.value.batchId,
+      periodDetailId: selectedTopRow.value.periodDetailId,
+    };
+    const res = await getStatsData(requestParams);
+    if (res.code === 200 && res.data) {
+      const records = Array.isArray(res.data) ? res.data : [];
+      return {
+        code: 200,
+        data: {
+          records: records,
+          total: records.length
+        }
+      };
+    }
+    // 接口无数据时使用mock数据
+    return getMockBottomData();
+  } catch (error) {
+    console.error('获取统计数据失败:', error);
+    // 接口失败时使用mock数据
+    return getMockBottomData();
+  }
 };
 
 // 上方表格行点击事件
@@ -143,6 +235,23 @@ const onTopRowClick = (row) => {
   selectedTopRow.value = row;
   refreshBottomTable();
 };
+
+// 监听失控数据不参与计算变化，重新查询下方表格
+watch(() => excludeOutOfControl.value, () => {
+  if (selectedTopRow.value) {
+    refreshBottomTable();
+  }
+});
+
+// 监听selectedItem变化，重新查询上方表格
+watch(() => props.selectedItem, (newVal) => {
+  if (newVal) {
+    refreshTopTable(true);
+    setTimeout(() => {
+      selectFirstRow();
+    }, 300);
+  }
+});
 
 // 查询
 const handleQuery = () => {

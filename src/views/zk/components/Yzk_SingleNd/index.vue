@@ -1,48 +1,22 @@
 <template>
   <div class="h-full flex flex-1 overflow-hidden">
     <!-- 左边区域 -->
-    <div class="flex flex-col overflow-hidden w-[180px] left_border">
+    <div class="flex flex-col overflow-hidden w-[200px] left_border">
       <div class="text-[14px] text-[#1A1A1A] font-semibold p-3">检验仪器-项目</div>
-      <el-select v-model="jyzQuery" placeholder="请选择检验组" class="p-3" clearable>
-        <el-option value="1" label="检验组1" />
+      <el-select v-model="groupId" placeholder="请选择检验组" class="p-3" clearable>
+        <el-option v-for="(item, index) in jyzList" :key="index" :label="item.tname" :value="item.id" />
       </el-select>
-      <ProjectTree @node-click="handleTreeNodeClick" />
+      <ProjectTree ref="projectTreeRef" :tree-data="treeData" @node-click="handleTreeNodeClick" />
     </div>
     <!-- 右侧区域 -->
     <div class="flex flex-1 flex-col overflow-hidden">
       <!-- 查询条件 -->
       <div class="bg-[#F9FAFB] cx_border flex justify-between items-center py-2 px-3">
         <div class="flex">
-          <div class="flex items-center mr-2">
-            <span class="mr-2 text-[14px] text-[#646464]">日期</span>
-            <el-date-picker
-              v-model="queryForm.rq"
-              type="daterange"
-              range-separator="—"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
-              class="w-[240px]"
-              format="YYYY-MM-DD"
-              value-format="YYYY-MM-DD"
-              clearable
-            />
-          </div>
-          <div class="flex items-center mr-2">
-            <el-date-picker
-              v-model="queryForm.nyr"
-              type="month"
-              placeholder="月份选择"
-              class="w-[140px]"
-              format="YYYY-MM"
-              value-format="YYYY-MM"
-              clearable
-              @change="onMonthChange"
-            />
-          </div>
           <!-- 查询 -->
-          <el-button type="primary">查询</el-button>
+          <!-- <el-button type="primary">查询</el-button> -->
           <!-- 重置 -->
-          <el-button plain @click="resetQuery">重置</el-button>
+          <!-- <el-button plain @click="resetQuery">重置</el-button> -->
           <!-- 打印 -->
           <el-button @click="resetQuery">
             <img :src="dayinIcon" class="w-4 h-4 mr-1" alt="" />
@@ -58,7 +32,7 @@
           </el-tabs>
         </div>
         <div class="flex flex-1 flex-col overflow-hidden">
-          <component class="flex-1" ref="comRef" :is="compMap[activeTab]" />
+          <component class="flex-1" ref="comRef" :is="compMap[activeTab]" :selected-item="selectedItem" />
         </div>
       </div>
     </div>
@@ -73,39 +47,180 @@ import ProjectTree from "./components/projectTree.vue";
 import Zkxx from "./components/zkxx/index.vue";
 import Py from "./components/py.vue";
 import Tj from "./components/tj.vue";
-// 获取当月第一天和最后一天
-const getMonthRange = (date = new Date()) => {
-  const year = date.getFullYear();
-  const month = date.getMonth();
-  const firstDay = new Date(year, month, 1);
-  const lastDay = new Date(year, month + 1, 0);
-  
-  const formatDate = (d) => {
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
-  };
-  
-  return [formatDate(firstDay), formatDate(lastDay)];
-};
-const jyzQuery = ref('')
-const queryForm = reactive({
-  rq: getMonthRange(),
-  nyr: ""
-});
+import {
+  getInstrumentItemList, //查询小组-仪器-项目
+  getMaterialList, //质控信息列表
+  getStatsBatchList, //统计-质控物批次列表(统计上面的表格)
+  getStatsData, //统计-统计数据（统计下面的表格）
+  getMonthlyLjGraphic, //L-J图数据查询
+  getMonthlyZScoreGraphic, //Z分数图数据查询
+  getMonthlyQualitativeGraphic, //定性图查询
+} from "@/api/server/zk/yzk_dnd.js";
+import {
+  getCurrentUserCheckGroup, //获取当前用户检验组
+} from "@/api/server/zk/rjk.js";
 
-// 月份选择变化时，更新日期范围
-const onMonthChange = (val) => {
-  if (val) {
-    const [year, month] = val.split('-').map(Number);
-    const date = new Date(year, month - 1, 1);
-    queryForm.rq = getMonthRange(date);
+const groupId = ref('')
+const treeData = ref([])
+// 选中的项目（树的最后一层）
+const selectedItem = ref(null)
+// 树组件引用
+const projectTreeRef = ref(null)
+
+//获取树数据
+const getTreeData = async () => {
+  if (!groupId.value) {
+    treeData.value = [];
+    return;
+  }
+  try {
+    const res = await getInstrumentItemList({ id: groupId.value });
+    if (res.code === 200 && res.data && res.data.length > 0) {
+      // 转换接口数据为树结构
+      treeData.value = transformTreeData(res.data);
+    } else {
+      // 无数据时使用mock数据
+      treeData.value = transformTreeData(getMockTreeData());
+    }
+  } catch (error) {
+    console.error('获取树数据失败:', error);
+    // 接口失败时使用mock数据
+    treeData.value = transformTreeData(getMockTreeData());
   }
 };
 
+// mock数据
+const getMockTreeData = () => {
+  return [
+    {
+      testGroupId: 1,
+      testGroupName: "生化组",
+      instrumentList: [
+        {
+          instrumentName: "生化分析仪1",
+          instrumentId: 101,
+          itemList: [
+            { id: 1001, instrumentId: 101, itemId: 1, itemCode: "GLU", itemName: "葡萄糖", channelNo: "1", standChannelNo: "1", bothDiluentTimes: "" },
+            { id: 1002, instrumentId: 101, itemId: 2, itemCode: "ALT", itemName: "谷丙转氨酶", channelNo: "2", standChannelNo: "2", bothDiluentTimes: "" },
+            { id: 1003, instrumentId: 101, itemId: 3, itemCode: "AST", itemName: "谷草转氨酶", channelNo: "3", standChannelNo: "3", bothDiluentTimes: "" }
+          ]
+        },
+        {
+          instrumentName: "生化分析仪2",
+          instrumentId: 102,
+          itemList: [
+            { id: 1004, instrumentId: 102, itemId: 4, itemCode: "UREA", itemName: "尿素", channelNo: "1", standChannelNo: "1", bothDiluentTimes: "" },
+            { id: 1005, instrumentId: 102, itemId: 5, itemCode: "CREA", itemName: "肌酐", channelNo: "2", standChannelNo: "2", bothDiluentTimes: "" }
+          ]
+        }
+      ]
+    },
+    {
+      testGroupId: 2,
+      testGroupName: "免疫组",
+      instrumentList: [
+        {
+          instrumentName: "免疫分析仪1",
+          instrumentId: 201,
+          itemList: [
+            { id: 2001, instrumentId: 201, itemId: 6, itemCode: "TSH", itemName: "促甲状腺激素", channelNo: "1", standChannelNo: "1", bothDiluentTimes: "" },
+            { id: 2002, instrumentId: 201, itemId: 7, itemCode: "T3", itemName: "三碘甲状腺原氨酸", channelNo: "2", standChannelNo: "2", bothDiluentTimes: "" }
+          ]
+        }
+      ]
+    }
+  ];
+};
+
+// 转换接口数据为树结构
+const transformTreeData = (data) => {
+  return data.map(group => ({
+    id: group.testGroupId,
+    label: group.testGroupName,
+    type: 'group',
+    children: (group.instrumentList || []).map(instrument => ({
+      id: instrument.instrumentId,
+      label: instrument.instrumentName,
+      type: 'instrument',
+      instrumentId: instrument.instrumentId,
+      children: (instrument.itemList || []).map(item => ({
+        id: item.id, //这个id暂时没用，后续需要的话可以赋值，一直不需要的话可以删除
+        label: item.itemName,
+        type: 'item',
+        itemId: item.itemId,
+        instrumentId: item.instrumentId,
+        itemCode: item.itemCode
+      }))
+    }))
+  }));
+};
+
+// 监听检验组变化
+watch(groupId, (newVal) => {
+  selectedItem.value = null; // 清空选中项目
+  getTreeData();
+});
+
+// 监听树数据变化，默认选中第一个项目
+watch(treeData, (newVal) => {
+  if (newVal && newVal.length > 0) {
+    // 找到第一个项目节点
+    const firstItem = findFirstItem(newVal);
+    if (firstItem) {
+      selectedItem.value = {
+        instrumentId: firstItem.instrumentId,
+        itemId: firstItem.itemId,
+        itemName: firstItem.label,
+        itemCode: firstItem.itemCode
+      };
+      // 设置树的选中样式
+      setTimeout(() => {
+        projectTreeRef.value?.setCurrentKey(firstItem.id);
+      }, 100);
+    }
+  }
+}, { immediate: true });
+
+// 查找第一个项目节点
+const findFirstItem = (nodes) => {
+  for (const node of nodes) {
+    if (node.type === 'item') {
+      return node;
+    }
+    if (node.children && node.children.length > 0) {
+      const found = findFirstItem(node.children);
+      if (found) return found;
+    }
+  }
+  return null;
+};
+
+//获取检验组下拉数据
+const jyzList = ref([])
+const getjyzList = () => {
+  getCurrentUserCheckGroup({}).then(res => {
+    if (res.code === 200) {
+      jyzList.value = res.data || []
+      if (jyzList.value.length) {
+        groupId.value = jyzList.value[0].id
+      }
+      
+    }
+  })
+};
+
 const handleTreeNodeClick = (data, node) => {
-  console.log("选中节点:", data, node);
+  console.log(data,'data');
+  // 只有点击最后一层（项目）才触发查询
+  if (data.type === 'item') {
+    selectedItem.value = {
+      instrumentId: data.instrumentId,
+      itemId: data.itemId,
+      itemName: data.label,
+      itemCode: data.itemCode
+    };
+  }
+  // 上两层只做展开和收起效果，不触发查询
 };
 const activeTab = ref("Zkxx");
 const comRef = ref('Zkxx');
@@ -118,9 +233,12 @@ const tabs = ref([
 
 //重置
 const resetQuery = () => {
-  queryForm.rq = getMonthRange();
-  queryForm.nyr = '';
+  groupId.value = '';
 }
+
+onMounted(() => {
+  getjyzList();
+});
 </script>
 <style lang="scss" scoped>
 .left_border {

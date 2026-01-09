@@ -75,9 +75,27 @@ export const getDailyComment = (data) => {
       });
     };
 
-//详情
-export const bxwh_getTableDetails = (data) => {
-  return http.request("get", `/tubeStorage/fridge/${data.id}`, {
-    params: data
-  });
-};
+   //取消审核
+   export const getCancelDailyAuditOpinion = (data) => {
+    return http.request("post", '/qc/daily/cancelDailyAuditOpinion', {
+        data: data
+    });
+  };
+
+   //审核保存
+   export const getSaveDailyAuditOpinion = (data) => {
+    return http.request("post", '/qc/daily/saveDailyAuditOpinion', {
+        data: data
+    });
+  };
+
+
+     //导出对比信息分组明细
+     export const getExportCompareInfoGroupDetail = (data) => {
+      return http.request("post", '/qc/daily/exportCompareInfoGroupDetail', {
+          data: data,
+          responseType: "blob",
+          fileName: '对比信息分组明细导出',
+          fileExt: 'xlsx',
+      });
+    };

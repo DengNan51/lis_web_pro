@@ -124,7 +124,7 @@ const loadDictData = async (type) => {
         id: item.id,
         name: item.name,
         pinyin: item.name, // 如果后端没有拼音字段，暂时用name代替
-        displayOrder: item.displayOrder
+        tsort: item.tsort
       }));
       selectTableData.value = processedData;
       settingTableData.value = [...processedData];
@@ -138,7 +138,7 @@ const loadDictData = async (type) => {
 const selectColumns = computed(() => [
   { prop: "name", label: currentTypeLabel.value, minWidth: 200 },
   { prop: "pinyin", label: "拼音字头", minWidth: 120 },
-  { prop: "displayOrder", label: "显示顺序", minWidth: 100 }
+  { prop: "tsort", label: "显示顺序", minWidth: 100 }
 ]);
 
 // 已选列表 - 表格列配置
@@ -149,7 +149,7 @@ const settingColumns = computed(() => [
   { prop: "index", label: "行号", width: 80 },
   { prop: "name", label: currentTypeLabel.value, minWidth: 200 },
   { prop: "pinyin", label: "拼音字头", minWidth: 120 },
-  { prop: "displayOrder", label: "显示顺序", minWidth: 100 }
+  { prop: "tsort", label: "显示顺序", minWidth: 100 }
 ]);
 
 // 选择表格数据
@@ -177,7 +177,7 @@ const formConfig = computed(() => [
   {
     type: "input-number",
     label: "显示顺序",
-    prop: "displayOrder",
+    prop: "tsort",
     span: 12,
     attrs: { placeholder: "请输入显示顺序", min: 0 }
   }
@@ -187,13 +187,13 @@ const formConfig = computed(() => [
 const formData = reactive({
   name: "",
   pinyin: "",
-  displayOrder: 0
+  tsort: 0
 });
 
 // 表单验证规则
 const formRules = computed(() => ({
   name: [{ required: true, message: `请输入${currentTypeLabel.value}`, trigger: "blur" }],
-  displayOrder: [{ required: true, message: "请输入显示顺序", trigger: "blur" }]
+  tsort: [{ required: true, message: "请输入显示顺序", trigger: "blur" }]
 }));
 
 /**
@@ -260,7 +260,7 @@ const handleRowClick = (row) => {
   currentEditRow.value = row;
   formData.name = row.name;
   formData.pinyin = row.pinyin;
-  formData.displayOrder = row.displayOrder;
+  formData.tsort = row.tsort;
 };
 
 /**
@@ -271,7 +271,7 @@ const handleAdd = () => {
   currentEditRow.value = null;
   formData.name = "";
   formData.pinyin = "";
-  formData.displayOrder = settingTableData.value.length + 1;
+  formData.tsort = settingTableData.value.length + 1;
   formRef.value?.clearValidate();
 };
 
@@ -289,7 +289,7 @@ const handleSave = async () => {
       name: formData.name,
       content: formData.name, // 字典内容暂时用name
       status: 1, // 启用
-      displayOrder: formData.displayOrder
+      tsort: formData.tsort
     };
 
     await skcl_saveOrUpdateDict(saveParams);

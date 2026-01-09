@@ -27,7 +27,7 @@
       </div>
       <div class="flex-1 min-h-0">
         <template v-if="selectedItem && selectedItem.id">
-          <ShowTable ref="bottomTableRef" class="flex-1" :columns="bottomColumns" :pagination-is-show="true" :data="bottomData" />
+          <ShowTable ref="bottomTableRef" class="flex-1" :columns="bottomColumns" :pagination-is-show="true" :get-list-api="getBottomListApi" />
         </template>
         <el-empty v-else description="请先选择上方项目" :image-size="80" />
       </div>
@@ -44,7 +44,11 @@ import { Plus } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_add_bzAnddx from "./Dialog_add_bzAnddx.vue";
-
+import {
+  phzbzc_getTargetStdDevByBatchId,//topTableRef靶值标准差列表
+  phzbzc_getTargetStdDevDetailPage,//bottomTableRef靶值标准差详情列表
+  phzbzc_deleteTargetStdDevConfig,//删除
+} from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
   selectedPh: { type: Object, default: () => ({}) }
 });
@@ -54,88 +58,91 @@ const bottomTableRef = ref();
 const selectedItem = ref(null);
 const dialogRef = ref();
 
-// 上表格列配置
+// 上表格列配置（靶值标准差时间段列表）
 const topColumns = [
-  { prop: "startDate", label: "开始日期", minWidth: 160, showOverflowTooltip: true },
-  { prop: "endDate", label: "截至日期", width: 120 },
-  { prop: "remark", label: "备注", width: 120 },
+  { prop: "targetValueStartDate", label: "靶值开始日期", minWidth: 160, showOverflowTooltip: true },
+  { prop: "targetValueEndDate", label: "靶值结束日期", width: 160 },
+  { prop: "remark", label: "备注", minWidth: 120, showOverflowTooltip: true },
   { prop: "operate", label: "操作", width: 140, fixed: "right", align: "center" }
 ];
 
 // 下表格列配置
 const bottomColumns = [
-  { prop: "itemName", label: "项目名称", width: 140 },
-  { prop: "itemShortName", label: "项目简称", width: 140 },
-  { prop: "targetValue", label: "靶值", width: 120 },
-  { prop: "standardDeviation", label: "标准差", width: 120 },
-  { prop: "cv", label: "CV", minWidth: 160 },
-  { prop: "allowableCV", label: "允许CV", minWidth: 160 },
+  { prop: "itemName", label: "项目名称", width: 140, showOverflowTooltip: true },
+  { prop: "itemShortName", label: "项目简称", width: 100 },
+  { prop: "targetValue", label: "靶值", width: 100 },
+  { prop: "stdDev", label: "标准差", width: 100 },
+  { prop: "cvValue", label: "CV值", width: 100 },
+  { prop: "allowCvValue", label: "允许CV值", width: 120 },
+  { prop: "specialHandle", label: "特殊处理", width: 120 }
 ];
 
-// 下表格数据
-const bottomData = ref([]);
-
 /**
- * 获取上表格列表（Mock）
+ * 获取上表格列表（根据批号ID分页查询周期）
  */
 const getTopListApi = async (params) => {
   if (!props.selectedPh || !props.selectedPh.id) {
     return { code: 200, data: { records: [], total: 0 } };
   }
 
-  // ========== 📌 MOCK 数据开始 - 联调时替换为真实接口 ==========
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          id: 1,
-          itemName: "白细胞",
-          itemShortName: "WBC",
-          inforData: [
-            { id: 101, phName: "20250811", targetValue: "10.5", standardDeviation: "0.5", startDate: "2025-01-02", endDate: "2025-01-02", remark: "" },
-            { id: 102, phName: "20250615", targetValue: "10.8", standardDeviation: "0.6", startDate: "2025-02-01", endDate: "2025-02-28", remark: "测试备注" }
-          ]
-        },
-        {
-          id: 2,
-          itemName: "红细胞",
-          itemShortName: "RBC",
-          inforData: [
-            { id: 201, phName: "20250811", targetValue: "4.2", standardDeviation: "0.3", startDate: "2025-01-02", endDate: "2025-01-02", remark: "" },
-            { id: 202, phName: "20250615", targetValue: "4.5", standardDeviation: "0.4", startDate: "2025-03-01", endDate: "2025-03-31", remark: "" }
-          ]
-        },
-        {
-          id: 3,
-          itemName: "血红蛋白",
-          itemShortName: "HGB",
-          inforData: [{ id: 301, phName: "20250811", targetValue: "150", standardDeviation: "8", startDate: "2025-01-02", endDate: "2025-01-02", remark: "" }]
-        },
-        {
-          id: 4,
-          itemName: "血小板",
-          itemShortName: "PLT",
-          inforData: [{ id: 401, phName: "20250811", targetValue: "250", standardDeviation: "15", startDate: "2025-01-02", endDate: "2025-01-02", remark: "" }]
-        }
-      ];
+  try {
+    const res = await phzbzc_getTargetStdDevByBatchId({
+      pageNum: params?.pageNum || params?.currentPage || 1,
+      pageSize: params?.pageSize || 10,
+      batchId: props.selectedPh.id
+    });
 
-      const page = params?.pageNum || params?.currentPage || 1;
-      const pageSize = params?.pageSize || 10;
-      const start = (page - 1) * pageSize;
-      const end = start + pageSize;
-
-      resolve({
+    if (res.code === 200 && res.data) {
+      return {
         code: 200,
         data: {
-          records: mockData.slice(start, end),
-          total: mockData.length,
-          size: pageSize,
-          current: page
+          records: res.data.records || [],
+          total: res.data.total || 0,
+          size: res.data.size || params?.pageSize || 10,
+          current: res.data.current || 1
         }
-      });
-    }, 200);
-  });
-  // ========== 📌 MOCK 数据结束 ==========
+      };
+    }
+    return { code: 200, data: { records: [], total: 0 } };
+  } catch (error) {
+    console.error('获取靶值标准差列表失败:', error);
+    ElMessage.error('获取靶值标准差列表失败');
+    return { code: 200, data: { records: [], total: 0 } };
+  }
+};
+
+/**
+ * 获取下表格列表（分页查询时间段明细）
+ */
+const getBottomListApi = async (params) => {
+  if (!selectedItem.value || !selectedItem.value.id) {
+    return { code: 200, data: { records: [], total: 0 } };
+  }
+
+  try {
+    const res = await phzbzc_getTargetStdDevDetailPage({
+      pageNum: params?.pageNum || params?.currentPage || 1,
+      pageSize: params?.pageSize || 10,
+      periodId: selectedItem.value.id
+    });
+
+    if (res.code === 200 && res.data) {
+      return {
+        code: 200,
+        data: {
+          records: res.data.records || [],
+          total: res.data.total || 0,
+          size: res.data.size || params?.pageSize || 10,
+          current: res.data.current || 1
+        }
+      };
+    }
+    return { code: 200, data: { records: [], total: 0 } };
+  } catch (error) {
+    console.error('获取靶值标准差明细失败:', error);
+    ElMessage.error('获取靶值标准差明细失败');
+    return { code: 200, data: { records: [], total: 0 } };
+  }
 };
 
 /**
@@ -151,12 +158,12 @@ const refreshTopTable = async () => {
 };
 
 /**
- * 行点击事件
+ * 行点击事件 - 点击后刷新下表格
  */
 const onRowClick = (row) => {
   selectedItem.value = row;
-  // 从选中行的 inforData 中获取详情数据
-  bottomData.value = row.inforData || [];
+  // 刷新下表格数据
+  bottomTableRef.value?.getList({ id: row.id }, true);
 };
 
 /**
@@ -180,19 +187,32 @@ const handleEdit = (row) => {
 };
 
 /**
- * 删除
+ * 删除时间段配置
  */
 const handleDelete = async (row) => {
   try {
-    await ElMessageBox.confirm(`确定删除项目"${row.itemName}"吗？`, "提示", {
-      type: "warning"
+    await ElMessageBox.confirm("确认删除当前时间段配置？删除后将无法恢复！", "提示", {
+      type: "warning",
+      confirmButtonText: "确定",
+      cancelButtonText: "取消"
     });
 
-    // TODO: 调用删除接口
-    ElMessage.success("删除成功");
-    refreshTopTable();
+    const res = await phzbzc_deleteTargetStdDevConfig({ id: row.id });
+    if (res.code === 200) {
+      ElMessage.success("删除成功");
+      await refreshTopTable();
+      // 如果删除的是当前选中项，清空选中状态
+      if (selectedItem.value?.id === row.id) {
+        selectedItem.value = null;
+      }
+    } else {
+      ElMessage.error(res.message || '删除失败');
+    }
   } catch (e) {
-    // 用户取消
+    if (e !== 'cancel') {
+      console.error('删除失败:', e);
+      ElMessage.error('删除失败');
+    }
   }
 };
 
@@ -210,7 +230,6 @@ watch(
     if (newVal && newVal.id) {
       refreshTopTable();
       selectedItem.value = null;
-      bottomData.value = [];
     }
   },
   { immediate: false }

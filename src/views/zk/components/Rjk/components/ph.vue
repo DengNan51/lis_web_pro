@@ -98,7 +98,7 @@ const getListApi = async (params) => {
       instrumentId: props.instrumentInfo?.id || 0,
       batchId: props.batchInfo?.batchId || '',
       concentrationLevel: props.batchInfo?.concentrationLevel || '',
-      qcMaterialId: props.batchInfo?.resultId || 0,
+      // qcMaterialId: props.batchInfo?.resultId || 0,
       date: props.date || ''
     };
     const res = await getCompareInfxoGroupDetail(requestParams);

@@ -10,115 +10,144 @@ import * as echarts from "echarts";
 
 /**
  * LJ_echarts - Levey-Jennings 质控图组件
- * 支持自定义 Y 轴数据或自动计算模式
+ *
+ * 功能特性：
+ * - 支持自定义 Y 轴数据或自动计算模式
+ * - 支持极限值截断显示
+ * - 支持隐藏特定 Y 轴刻度和参考线
+ * - 支持正常点和排除点混合显示
+ * - 折线段颜色根据质控状态自动着色
  */
 const props = defineProps({
-  
   // ========== 基础配置 ==========
-  
-  /** 质控物名称（显示在图表标题） */
+
+  /** 质控物名称 */
   qcName: {
     type: String,
     default: "质控物1"
   },
-  
-  /** 靶值（目标值） - 用于计算偏离程度 */
+
+  /** 靶值（Y 轴中间位置对应值） */
   target: {
     type: Number,
     required: true,
     default: 5.12
   },
-  
-  /** 标准差 - 用于计算 ±1SD、±2SD、±3SD 控制限 */
+
+  /** 标准差（用于计算 ±1SD、±2SD、±3SD） */
   sd: {
     type: Number,
     required: true,
     default: 0.256
   },
-  
+
   // ========== 数据配置 ==========
-  
+
   /**
-   * 质控数据数组（包含正常点和不正常点）
-   * 
-   * 数据结构：
-   *   - dataId: 数据唯一标识（String | Number）
-   *   - status: 0=不正常点（X标记），!=0或不传=正常点（圆形）
-   *   - date: 日期字段（用于xAxisType='date'时显示和定位）
-   *   - batch: 批次号（用于xAxisType='batch'时显示和定位）
-   *   - value: Y轴数值（1-7范围）
-   *   - result: 检验结果（可选）
-   *   - operator: 操作者（可选）
-   *   - remark: 备注（可选）
-   * 
-   * 定位规则：
-   *   - X 轴按 date/batch 去重生成（相同日期/批次的点在同一位置）
-   *   - 正常点：在对应 X 轴位置显示圆形，相邻正常点用折线连接
-   *   - 不正常点：在对应 X 轴位置显示 X 标记，不参与折线连接
-   *   - 同一位置可能有多个点（正常点+不正常点），它们会叠加显示
+   * 质控数据数组
+   * 必填字段：dataId, value, date/batch
+   * 可选字段：status, result, operator, remark
+   *
+   * status 说明：
+   * - status !== 0：正常点（圆形，参与折线连接）
+   * - status === 0：排除点（X 标记，不参与折线连接）
    */
   qcData: {
     type: Array,
     required: true,
     default: () => []
   },
-  
-  // ========== 规则配置（自动计算 Y 轴模式）==========
-  
-  /** 质控规则配置 - 定义 ±1SD、±2SD、±3SD 控制限 */
+
+  // ========== 规则配置（自动计算模式）==========
+
+  /** 质控规则：定义 ±1SD、±2SD、±3SD 控制限 */
   rules: {
     type: Object,
     default: () => ({
-      outOfControl: { upper: 3, lower: -3, enabled: true },   // ±3SD 失控线（红色）
-      warning: { upper: 2, lower: -2, enabled: true },        // ±2SD 警告线（橙色）
-      attention: { upper: 1, lower: -1, enabled: true }       // ±1SD 注意线（灰色）
+      outOfControl: { upper: 3, lower: -3, enabled: true }, // ±3SD 失控线
+      warning: { upper: 2, lower: -2, enabled: true }, // ±2SD 警告线
+      attention: { upper: 1, lower: -1, enabled: true } // ±1SD 注意线
     })
   },
-  
-  /** 颜色配置 - 定义不同状态下折线段和数据点的颜色 */
+
+  /** 颜色配置：折线段和数据点颜色 */
   colors: {
     type: Object,
     default: () => ({
-      outOfControl: "#E53935",  // 失控（红色）
-      warning: "#FF9933",       // 警告（橙色）
-      normal: "#6CB542",        // 正常（绿色）
-      target: "#6CB542",        // 靶值线（绿色）
-      attention: "#666"         // 注意线（灰色）
+      outOfControl: "#E53935", // 失控红色
+      warning: "#FF9933", // 警告橙色
+      normal: "#6CB542", // 正常绿色
+      target: "#6CB542", // 靶值线绿色
+      attention: "#666" // 注意线灰色
     })
   },
-  
-  // ========== Y 轴配置（可选，不传则自动计算） ==========
-  
-  /** Y 轴刻度数据 - 如：[{ label: "-3SD", value: 1 }, ...] */
+
+  // ========== Y 轴配置（自定义模式） ==========
+
+  /**
+   * Y 轴刻度配置（可选）
+   * 格式：[{ label, value, color, hidden }]
+   * hidden=true 时不显示该刻度标签
+   */
   yAxisData: {
     type: Array,
     default: null
   },
-  
-  /** 水平参考线配置 - 与 yAxisData 配合使用 */
+
+  /**
+   * 水平参考线配置（可选）
+   * 格式：[{ label, value, color, hidden }]
+   * hidden=true 时不显示该参考线
+   */
   markLines: {
     type: Array,
     default: null
   },
-  
-  /** ECharts 图表配置 - 控制图表的显示行为和样式 */
+
+  // ========== 图表配置 ==========
+
+  /** 图表显示行为配置 */
   echartsConfig: {
     type: Object,
     default: () => ({
-      xAxisType: 'date',              // X轴类型：'date'-日期 | 'batch'-批次号
-      showDate: false,                // 数据点标签是否显示日期
-      showStatus: false,              // 数据点标签是否显示状态（在控/警告/失控）
-      showResult: true,               // 数据点标签是否显示检验结果值
-      showOperator: false,            // 数据点标签是否显示操作者
-      showSplitLine: true,            // 是否显示网格线
-      showLine: true,                 // 是否显示折线
-      showVerticalLine: false,        // 是否显示从数据点到X轴的垂直连线
-      showPoints: true,               // 是否显示排除点（X标记）
-      padZero: false,                 // 数值是否强制显示3位小数
-      warningColor: '#FF9933',        // 警告线颜色（±2SD，橙色）
-      outOfControlColor: '#E53935',   // 失控线颜色（±3SD，红色）
-      verticalLineColor: '#2E7D32'    // 垂直连线颜色（深绿色）
+      xAxisType: "date", // X 轴类型：'date' | 'batch'
+      showDate: false, // 点标签显示日期
+      showStatus: false, // 点标签显示状态
+      showResult: true, // 点标签显示结果值
+      showOperator: false, // 点标签显示操作者
+      showSplitLine: false, // 显示实时分割线（深绿色竖线）
+      showLine: true, // 显示折线
+      showVerticalLine: false, // 显示垂直连线
+      showPoints: true, // 显示排除点（X 标记）
+      padZero: false, // 强制3位小数
+      warningColor: "#FF9933", // 警告线颜色
+      outOfControlColor: "#E53935", // 失控线颜色
+      verticalLineColor: "#2E7D32", // 垂直连线颜色
+      splitLineColor: "#2E7D32", // 实时分割线颜色（深绿色）
+      hiddenTopLine: false // 是否隐藏封顶线（默认显示）
     })
+  },
+
+  // ========== 极限值配置 ==========
+
+  /**
+   * 极限最高值（可选）
+   * 超出此值的点会被截断显示在极限线上
+   * 点标签显示原始值，点位置在极限值
+   */
+  limitUp: {
+    type: Number,
+    default: null
+  },
+
+  /**
+   * 极限最低值（可选）
+   * 低于此值的点会被截断显示在极限线上
+   * 点标签显示原始值，点位置在极限值
+   */
+  limitDown: {
+    type: Number,
+    default: null
   }
 });
 
@@ -186,61 +215,85 @@ const initOrUpdateChart = () => {
     myChart = echarts.init(LJ_echarts.value);
   }
 
-  const { target, sd, qcName, qcData: data, rules, colors, echartsConfig } = props; //解构赋值获取props中的值
-  
+  const { target, sd, qcName, qcData: data, rules, colors, echartsConfig, limitUp, limitDown } = props; //解构赋值获取props中的值
+
   // 提取所有数据点的 X 轴值（日期或批次）
   const xAxisValues = data.map((item, index) => {
-    if (echartsConfig.xAxisType === 'batch') {
-      return item.batch || (index + 1);
+    if (echartsConfig.xAxisType === "batch") {
+      return item.batch || index + 1;
     } else {
       // 日期模式：取日期全部分
-      const dateStr = item.date || (index + 1);
+      const dateStr = item.date || index + 1;
       return dateStr;
     }
   });
-  
+
   // X 轴去重：构建唯一的 X 轴类目数组
   const xAxisCategories = [];
-  const xValueToIndexMap = new Map();  // X轴值 -> X轴索引的映射
-  
+  const xValueToIndexMap = new Map(); // X轴值 -> X轴索引的映射
+
   xAxisValues.forEach((xValue) => {
     if (!xValueToIndexMap.has(xValue)) {
       xValueToIndexMap.set(xValue, xAxisCategories.length);
       xAxisCategories.push(xValue);
     }
   });
-  
-  console.log('X轴类目（去重后）:', xAxisCategories);
-  console.log('X轴值映射:', xValueToIndexMap);
-  
+
+  console.log("X轴类目（去重后）:", xAxisCategories);
+  console.log("X轴值映射:", xValueToIndexMap);
+
   // 给所有数据添加 index（映射到去重后的 X 轴位置）
   const allDataWithIndex = data.map((item, originalIndex) => {
     const xValue = xAxisValues[originalIndex];
     const xIndex = xValueToIndexMap.get(xValue);
     return {
       ...item,
-      index: xIndex  // 在去重后的 X 轴上的位置
+      index: xIndex // 在去重后的 X 轴上的位置
     };
   });
-  
+
   // 根据 status 字段分离正常数据点和不正常点
   // status !== 0: 正常质控点（圆形，参与折线）
   // status === 0: 不正常质控点（X标记，不参与折线）
-  const normalData = allDataWithIndex.filter(item => item.status !== 0);
-  const excludedData = allDataWithIndex.filter(item => item.status === 0);
-  
-  console.log('正常点:', normalData);
-  console.log('不正常点:', excludedData);
-  
-  // 正常数据点（index 已设置）
-  const processedData = normalData.map((item) => ({
-    ...item
-  }));
-  
-  // 不正常点（index 已设置）
-  const processedExcludedData = excludedData.map((item) => ({
-    ...item
-  }));
+  const normalData = allDataWithIndex.filter((item) => item.status !== 0);
+  const excludedData = allDataWithIndex.filter((item) => item.status === 0);
+
+  console.log("正常点:", normalData);
+  console.log("不正常点:", excludedData);
+
+  // 正常数据点（index 已设置）- 添加极限值截断处理
+  const processedData = normalData.map((item) => {
+    let clampedValue = item.value;
+    // 如果设置了极限值，截断数据
+    if (limitUp !== null && item.value > limitUp) {
+      clampedValue = limitUp;
+    }
+    if (limitDown !== null && item.value < limitDown) {
+      clampedValue = limitDown;
+    }
+    return {
+      ...item,
+      originalValue: item.value, // 保存原始值用于tooltip显示
+      value: clampedValue // 使用截断后的值显示
+    };
+  });
+
+  // 不正常点（index 已设置）- 添加极限值截断处理
+  const processedExcludedData = excludedData.map((item) => {
+    let clampedValue = item.value;
+    // 如果设置了极限值，截断数据
+    if (limitUp !== null && item.value > limitUp) {
+      clampedValue = limitUp;
+    }
+    if (limitDown !== null && item.value < limitDown) {
+      clampedValue = limitDown;
+    }
+    return {
+      ...item,
+      originalValue: item.value, // 保存原始值用于tooltip显示
+      value: clampedValue // 使用截断后的值显示
+    };
+  });
 
   // 根据动态规则计算SD值
   const sdValues = {
@@ -267,12 +320,34 @@ const initOrUpdateChart = () => {
   if (props.yAxisData && Array.isArray(props.yAxisData) && props.yAxisData.length > 0) {
     // 使用外部传入的 Y 轴数据（参考 Z_echarts 实现）
     useCustomYAxis = true;
+    // 使用所有 yAxisData 计算基础范围（包括 hidden 的项），保证刻度一致
     const values = props.yAxisData.map((item) => item.value);
-    const minValue = Math.min(...values); // 1
-    const maxValue = Math.max(...values); // 7
-    yInterval = values.length > 1 ? (maxValue - minValue) / (values.length - 1) : sd; // 1
+    const originalMinValue = Math.min(...values); // 原始最小值 1
+    const originalMaxValue = Math.max(...values); // 原始最大值 7
+
+    // 基于原始 yAxisData 计算间隔（保持刻度一致）
+    yInterval = values.length > 1 ? (originalMaxValue - originalMinValue) / (values.length - 1) : sd; // 1
+
+    // 确定实际的最小值和最大值（考虑极限值）
+    let minValue = originalMinValue;
+    let maxValue = originalMaxValue;
+
+    // 考虑极限值的影响 - 极限值可能超出 yAxisData 范围
+    if (limitUp !== null && limitUp > maxValue) {
+      maxValue = limitUp; // 如果极限上限大于最大值，使用极限上限
+    }
+    if (limitDown !== null && limitDown < minValue) {
+      minValue = limitDown; // 如果极限下限小于最小值，使用极限下限
+    }
+
+    // 设置Y轴范围
     finalYMin = 0; // X 轴在底部（-3SD 下方）
-    finalYMax = maxValue + yInterval; // 封顶线位置（Y=8）
+    // 如果隐藏封顶线且有极限值，Y轴最大值就是极限值；否则在最大值上方留一个刻度
+    if (echartsConfig.hiddenTopLine && limitUp !== null && limitUp >= maxValue) {
+      finalYMax = limitUp; // 隐藏封顶线时，Y轴最大值就是极限值
+    } else {
+      finalYMax = maxValue + yInterval; // 封顶线位置（在最大值上方留一个刻度）
+    }
   } else {
     // 自动计算 Y 轴（原有逻辑）
     let dataMin = target;
@@ -300,6 +375,19 @@ const initOrUpdateChart = () => {
 
     // 5. 刻度间隔固定为1个SD
     yInterval = sd;
+
+    // 6. 如果设置了极限值，调整Y轴范围以包含极限值
+    if (limitUp !== null) {
+      // 如果隐藏封顶线，Y轴最大值就是极限值；否则在极限值上方留0.5个SD
+      if (echartsConfig.hiddenTopLine) {
+        finalYMax = Math.max(finalYMax, limitUp);
+      } else {
+        finalYMax = Math.max(finalYMax, limitUp + sd * 0.5);
+      }
+    }
+    if (limitDown !== null) {
+      finalYMin = Math.min(finalYMin, limitDown - sd * 0.5);
+    }
   }
 
   // 准备X轴数据（从0开始到10）
@@ -311,35 +399,64 @@ const initOrUpdateChart = () => {
   // 准备 markLine 数据（如果使用外部 markLines）
   let markLineData = [];
   if (useCustomYAxis && props.markLines && Array.isArray(props.markLines)) {
-    markLineData = props.markLines.map((line) => ({
+    // 过滤掉 hidden 的项
+    const visibleMarkLines = props.markLines.filter((line) => !line.hidden);
+    markLineData = visibleMarkLines.map((line) => ({
       yAxis: line.value,
       label: {
         show: false // 不显示参考线标签，只显示Y轴刻度标签
       },
       lineStyle: {
         color: line.color || "#333",
-        width: line.label === "靶值" ? 2 : 1, // 靶值线加粗
+        width: line.label === "靶值" ? 1 : 1, // 靶值线加粗
         type: "solid"
       }
     }));
 
-    // 自动添加顶部封顶线（灰色）
-    const values = props.yAxisData.map((item) => item.value);
-    const maxValue = Math.max(...values); // 7
-    const minValue = Math.min(...values); // 1
-    const intervalValue = values.length > 1 ? (maxValue - minValue) / (values.length - 1) : 1; // 1
+    // 自动添加顶部封顶线（灰色）- 使用 finalYMax（已考虑极限值）
+    // 根据 hiddenTopLine 参数控制是否显示封顶线
+    if (!echartsConfig.hiddenTopLine) {
+      markLineData.push({
+        yAxis: finalYMax, // 使用已经计算好的 Y 轴最大值（包含极限值考虑）
+        label: {
+          show: false
+        },
+        lineStyle: {
+          color: "#999999", // 灰色
+          width: 1,
+          type: "solid"
+        }
+      });
+    }
 
-    markLineData.push({
-      yAxis: maxValue + intervalValue, // 在最大值大一个刻度位置（Y=8）
-      label: {
-        show: false
-      },
-      lineStyle: {
-        color: "#999999", // 灰色
-        width: 1,
-        type: "solid"
-      }
-    });
+    // 添加极限值线
+    if (limitUp !== null) {
+      markLineData.push({
+        yAxis: limitUp,
+        label: {
+          show: false
+        },
+        lineStyle: {
+          color: "#666666", // 深灰色
+          width: 1,
+          type: echartsConfig.hiddenTopLine ? "solid" : "dashed" // 虚线表示极限
+        }
+      });
+    }
+
+    if (limitDown !== null) {
+      markLineData.push({
+        yAxis: limitDown,
+        label: {
+          show: false
+        },
+        lineStyle: {
+          color: "#666666", // 深灰色
+          width: 1,
+          type: "dashed" // 虚线表示极限
+        }
+      });
+    }
   }
 
   // 准备线段series，每段线根据终点颜色变化（使用动态配置）
@@ -347,17 +464,18 @@ const initOrUpdateChart = () => {
   for (let i = 0; i < processedData.length - 1; i++) {
     const currentPoint = processedData[i];
     const nextPoint = processedData[i + 1];
-    
+
     // 根据是否使用自定义 Y 轴来判断区域
     let nextZone;
     if (useCustomYAxis && props.yAxisData) {
       // 使用外部 Y 轴数据时，根据数值在 Y 轴上的位置判断区域
-      const yAxisValues = props.yAxisData.map(item => item.value);
-      const targetValue = yAxisValues.find(v => {
-        const item = props.yAxisData.find(d => d.value === v);
-        return item && item.label === "靶值";
-      }) || yAxisValues[Math.floor(yAxisValues.length / 2)]; // 默认中间值
-      
+      const yAxisValues = props.yAxisData.map((item) => item.value);
+      const targetValue =
+        yAxisValues.find((v) => {
+          const item = props.yAxisData.find((d) => d.value === v);
+          return item && item.label === "靶值";
+        }) || yAxisValues[Math.floor(yAxisValues.length / 2)]; // 默认中间值
+
       const value = nextPoint.value;
       // 根据与靶值的偏离判断区域
       if (value >= yAxisValues[yAxisValues.length - 1] || value <= yAxisValues[0]) {
@@ -371,8 +489,14 @@ const initOrUpdateChart = () => {
       // 使用原有逻辑
       nextZone = getZone(nextPoint.value, target, sd, rules);
     }
-    
-    const color = getColorByZone(nextZone, colors);
+
+    // 使用 mergedColors（需要在此之前定义）
+    const tempColors = {
+      ...colors,
+      outOfControl: echartsConfig.outOfControlColor || colors.outOfControl,
+      warning: echartsConfig.warningColor || colors.warning
+    };
+    const color = getColorByZone(nextZone, tempColors);
 
     // 创建一个只包含两个点的折线series
     // 使用每个点的 index 属性（在去重后的 X 轴上的位置）
@@ -381,7 +505,7 @@ const initOrUpdateChart = () => {
       symbol: "none",
       lineStyle: {
         color: color,
-        width: 3
+        width: 2
       },
       data: [
         [currentPoint.index, currentPoint.value],
@@ -391,15 +515,22 @@ const initOrUpdateChart = () => {
     });
   }
 
+  // 合并颜色配置：优先使用 echartsConfig 中的配置，否则使用 colors 的默认值
+  const mergedColors = {
+    ...colors,
+    outOfControl: echartsConfig.outOfControlColor || colors.outOfControl,
+    warning: echartsConfig.warningColor || colors.warning
+  };
+
   // 准备数据点（使用动态配置）
   const pointsData = processedData.map((item) => {
     // 根据是否使用自定义 Y 轴来判断区域
     let zone;
     if (useCustomYAxis && props.yAxisData) {
       // 使用外部 Y 轴数据时，根据数值在 Y 轴上的位置判断区域
-      const yAxisValues = props.yAxisData.map(v => v.value);
+      const yAxisValues = props.yAxisData.map((v) => v.value);
       const value = item.value;
-      
+
       // 根据与 Y 轴范围的关系判断区域
       if (value >= yAxisValues[yAxisValues.length - 1] || value <= yAxisValues[0]) {
         zone = "outOfControl"; // 超出最外层范围（失控）
@@ -412,14 +543,14 @@ const initOrUpdateChart = () => {
       // 使用原有逻辑
       zone = getZone(item.value, target, sd, rules);
     }
-    
-    const color = getColorByZone(zone, colors);
+
+    const color = getColorByZone(zone, mergedColors);
     return {
-      value: [item.index, item.value],  // 使用 item.index 作为 X 轴位置（去重后的位置）
+      value: [item.index, item.value], // 使用 item.index 作为 X 轴位置（去重后的位置）
       itemStyle: {
         color: color,
         borderColor: color,
-        borderWidth: 2
+        borderWidth: 1
       },
       label: {
         show: true,
@@ -427,41 +558,42 @@ const initOrUpdateChart = () => {
         formatter: () => {
           // 根据配置显示不同内容
           const parts = [];
-          
-          // 默认显示值
-          const precision = echartsConfig.padZero ? 3 : (item.value % 1 === 0 ? 0 : 3);
-          parts.push(item.value.toFixed(precision));
-          
+
+          // 默认显示值 - 如果有原始值（被截断的情况），显示原始值
+          const displayValue = item.originalValue !== undefined ? item.originalValue : item.value;
+          const precision = echartsConfig.padZero ? 3 : displayValue % 1 === 0 ? 0 : 3;
+          parts.push(displayValue.toFixed(precision));
+
           // 质控日期
           if (echartsConfig.showDate && item.xData) {
             parts.push(item.xData.substring(0, 10));
           }
-          
+
           // 质控状态
           if (echartsConfig.showStatus && item.controlStatus) {
             parts.push(item.controlStatus);
           }
-          
+
           // 质控结果
           if (echartsConfig.showResult && item.result !== undefined) {
             parts.push(item.result.toString());
           }
-          
+
           // 操作者
           if (echartsConfig.showOperator && item.operator) {
             parts.push(item.operator);
           }
-          
-          return parts.join('\n');
+
+          return parts.join("\n");
         },
         color: "#000",
-        fontSize: 11,
-        backgroundColor: "rgba(255, 255, 255, 0.9)",
+        fontSize: 12,
+        // backgroundColor: "rgba(255, 255, 255, 0.9)",
         padding: [2, 4],
         borderRadius: 2
       },
       // 存储完整数据用于tooltip
-      rawData: item  // 存储原始数据对象
+      rawData: item // 存储原始数据对象
     };
   });
 
@@ -469,195 +601,214 @@ const initOrUpdateChart = () => {
   const option = {
     // ========== 标题配置 ==========
     title: {
-      text: qcName,              // 标题文本：质控物名称
-      left: 10,                  // 标题距离容器左侧的距离（px）
-      top: 10,                   // 标题距离容器顶部的距离（px）
+      text: qcName, // 标题文本：质控物名称
+      left: 10, // 标题距离容器左侧的距离（px）
+      top: 10, // 标题距离容器顶部的距离（px）
       textStyle: {
-        fontSize: 14,            // 标题字体大小
-        fontWeight: "normal"     // 标题字体粗细
+        fontSize: 14, // 标题字体大小
+        fontWeight: "normal" // 标题字体粗细
       }
     },
-    
+
     // ========== 网格配置 ==========
     // 控制图表在容器中的位置和大小
     grid: {
-      left: '3%',                 // 网格距离容器左侧的距离（px），为左侧 Y 轴留空间
-      right: '3%',                // 网格距离容器右侧的距离（px），为右侧 Y 轴留空间
-      top: '3%',                   // 网格距离容器顶部的距离（px），为标题和图例留空间
-      bottom: '3%',                // 网格距离容器底部的距离（px），为 X 轴标签留空间
-      containLabel: true         // 网格区域是否包含坐标轴的刻度标签
+      left: "3%", // 网格距离容器左侧的距离（px），为左侧 Y 轴留空间
+      right: "3%", // 网格距离容器右侧的距离（px），为右侧 Y 轴留空间
+      top: echartsConfig.hiddenTopLine ? "8%" : "3%", // 隐藏封顶线时增加顶部空间，防止数据点标签被裁剪
+      bottom: "3%", // 网格距离容器底部的距离（px），为 X 轴标签留空间
+      containLabel: true // 网格区域是否包含坐标轴的刻度标签
     },
-    
+
     // ========== 提示框配置 ==========
     tooltip: {
-      trigger: echartsConfig.showCrossLine ? "axis" : "item",  // 触发类型：axis-坐标轴触发（十字线），item-数据项触发
-      confine: true,             // 是否将 tooltip 限制在图表区域内
-      axisPointer: echartsConfig.showCrossLine ? {  // 坐标轴指示器配置（十字辅助线）
-        type: "cross"            // 指示器类型：cross-十字准星指示器
-      } : undefined,
-      formatter: (params) => {   // 提示框内容格式化函数
+      trigger: echartsConfig.showCrossLine ? "axis" : "item", // 触发类型：axis-坐标轴触发（十字线），item-数据项触发
+      confine: true, // 是否将 tooltip 限制在图表区域内
+      axisPointer: echartsConfig.showCrossLine
+        ? {
+            // 坐标轴指示器配置（十字辅助线）
+            type: "cross" // 指示器类型：cross-十字准星指示器
+          }
+        : undefined,
+      formatter: (params) => {
+        // 提示框内容格式化函数
         // 如果是十字辅助线模式，参数是数组
         if (echartsConfig.showCrossLine && Array.isArray(params)) {
-          const dataPoint = params.find(p => p.seriesName === '数据点' || p.seriesName === '不显示的质控点');
+          const dataPoint = params.find((p) => p.seriesName === "数据点" || p.seriesName === "不显示的质控点");
           if (dataPoint && dataPoint.data && dataPoint.data.rawData) {
             params = dataPoint;
           } else {
-            return '';
+            return "";
           }
         }
-        
+
         // 处理数据点（正常点）和不显示的质控点（不正常点）
         if ((params.seriesName === "数据点" || params.seriesName === "不显示的质控点") && params.data && params.data.rawData) {
           const item = params.data.rawData;
-          
+
           // 构建 tooltip HTML
           let html = '<div style="text-align: left; line-height: 1.8;">';
-          
+
           // 数据类型标识
           if (params.seriesName === "不显示的质控点") {
             html += `<div style="color: #ff0000; font-weight: bold;">不正常质控点 ×</div>`;
           }
-          
+
           // 质控物
           if (props.qcName) {
             html += `<div>质控物: <strong>${props.qcName}</strong></div>`;
           }
-          
+
           // 靶值和标准差
           html += `<div>靶值: <strong>${props.target}</strong>  标准差: <strong>${props.sd}</strong></div>`;
-          
+
           // 检验日期（优先使用 date，其次使用 xData）
           const dateValue = item.date || item.xData;
           if (dateValue) {
             html += `<div>检验日期: <strong>${dateValue}</strong></div>`;
           }
-          
+
           // 批次
           if (item.batch !== undefined) {
             html += `<div>批次: <strong>${item.batch}</strong></div>`;
           }
-          
+
+          // 原始值（如果被截断）
+          if (item.originalValue !== undefined && item.originalValue !== item.value) {
+            html += `<div>原始值: <strong style="color: #ff0000;">${item.originalValue.toFixed(3)}</strong></div>`;
+          }
+
           // 检验结果
           if (item.result !== undefined) {
-            let statusColor = '#000';
+            let statusColor = "#000";
             if (item.controlStatus) {
-              if (item.controlStatus.includes('失控')) statusColor = '#E53935';
-              else if (item.controlStatus.includes('警告')) statusColor = '#FF9933';
-              else if (item.controlStatus.includes('在控')) statusColor = '#6CB542';
+              if (item.controlStatus.includes("失控")) statusColor = "#E53935";
+              else if (item.controlStatus.includes("警告")) statusColor = "#FF9933";
+              else if (item.controlStatus.includes("在控")) statusColor = "#6CB542";
             }
-            html += `<div>检验结果: <strong>${item.result}</strong>  失控判定: <strong style="color: ${statusColor};">${item.controlStatus || ''}</strong></div>`;
+            html += `<div>检验结果: <strong>${item.result}</strong>  失控判定: <strong style="color: ${statusColor};">${item.controlStatus || ""}</strong></div>`;
           }
-          
+
           // 违反规则
           if (item.violatedRules !== undefined) {
-            html += `<div>违反规则: ${item.violatedRules || ''}</div>`;
+            html += `<div>违反规则: ${item.violatedRules || ""}</div>`;
           }
-          
+
           // 备注
           if (item.remark !== undefined && item.remark) {
             html += `<div>备注: ${item.remark}</div>`;
           }
-          
+
           // 操作者
           if (item.operator) {
             html += `<div>操作者: <strong>${item.operator}</strong></div>`;
           }
-          
-          html += '</div>';
+
+          html += "</div>";
           return html;
         }
         return "";
       }
     },
-    
+
     // ========== X 轴配置 ==========
     xAxis: {
-      type: "category",          // 坐标轴类型：category-类目轴，适用于离散的类目数据
-      data: xAxisCategories,     // X 轴类目数据：使用 xData（日期）或 batch（批次）
-      boundaryGap: false,        // 坐标轴两边是否留白：false-数据点在刻度线上，true-数据点在刻度中间
-      
+      type: "category", // 坐标轴类型：category-类目轴，适用于离散的类目数据
+      data: xAxisCategories, // X 轴类目数据：使用 xData（日期）或 batch（批次）
+      boundaryGap: false, // 坐标轴两边是否留白：false-数据点在刻度线上，true-数据点在刻度中间
+
       // X 轴轴线配置
       axisLine: {
-        show: true,              // 是否显示坐标轴轴线
+        show: true, // 是否显示坐标轴轴线
         lineStyle: {
-          color: "#000",         // 轴线颜色
-          width: 2               // 轴线宽度（px）
+          color: "#000", // 轴线颜色
+          width: 1 // 轴线宽度（px）
         }
       },
-      
+
       // X 轴刻度配置
       axisTick: {
-        show: true,              // 是否显示坐标轴刻度
+        show: true, // 是否显示坐标轴刻度
         lineStyle: {
-          color: "#000",         // 刻度线颜色
-          width: 2               // 刻度线宽度（px）
+          color: "#000", // 刻度线颜色
+          width: 1 // 刻度线宽度（px）
         }
       },
-      
+
       // X 轴刻度标签配置
       axisLabel: {
-        color: "#000",           // 刻度标签文字颜色
-        fontSize: 12,            // 刻度标签文字大小
-        rotate: echartsConfig.xAxisType === 'date' ? 45 : 0,  // 标签旋转角度：日期时旋转 45° 防止重叠
-        formatter: (value) => {  // 刻度标签内容格式化函数
-          if (echartsConfig.xAxisType === 'batch') {
-            return '批次 ' + value;  // 批次模式：显示"批次 X"
+        color: "#000", // 刻度标签文字颜色
+        fontSize: 12, // 刻度标签文字大小
+        rotate: echartsConfig.xAxisType === "date" ? 45 : 0, // 标签旋转角度：日期时旋转 45° 防止重叠
+        formatter: (value) => {
+          // 刻度标签内容格式化函数
+          if (echartsConfig.xAxisType === "batch") {
+            return "批次 " + value; // 批次模式：显示"批次 X"
           } else {
             // 日期模式：如果是日期时间格式，只显示日期部分
             if (value && value.length > 10) {
-              return value.substring(0, 10);  // 截取 YYYY-MM-DD 部分
+              return value.substring(0, 10); // 截取 YYYY-MM-DD 部分
             }
             return value;
           }
         }
       },
-      
-      // X 轴分割线配置（垂直网格线）
+
+      // X 轴分割线配置（垂直网格线）- 固定不显示
       splitLine: {
-        show: echartsConfig.showSplitLine,  // 是否显示分割线：根据配置控制
-        lineStyle: {
-          color: '#999999',      // 分割线颜色（灰色）
-          type: 'dashed'          // 分割线类型：solid-实线 虚线-dashed
-        }
+        show: false // 网格线固定不显示
       }
     },
     // ========== Y 轴配置 ==========
     yAxis: [
       // ---------- 左侧 Y 轴 ----------
       {
-        type: "value",           // 坐标轴类型：value-数值轴，适用于连续数据
-        position: "left",        // 坐标轴位置：左侧
-        min: finalYMin,          // 坐标轴刻度最小值：根据数据计算或使用外部配置
-        max: finalYMax,          // 坐标轴刻度最大值：根据数据计算或使用外部配置
-        interval: yInterval,     // 坐标轴刻度间隔：每隔多少显示一个刻度
-        
+        type: "value", // 坐标轴类型：value-数值轴，适用于连续数据
+        position: "left", // 坐标轴位置：左侧
+        min: finalYMin, // 坐标轴刻度最小值：根据数据计算或使用外部配置
+        max: finalYMax, // 坐标轴刻度最大值：根据数据计算或使用外部配置
+        interval: yInterval, // 坐标轴刻度间隔：每隔多少显示一个刻度
+
         // Y 轴轴线配置
         axisLine: {
-          show: true,            // 是否显示坐标轴轴线
+          show: true, // 是否显示坐标轴轴线
           lineStyle: {
-            color: "#000",       // 轴线颜色
-            width: 2             // 轴线宽度（px）
+            color: "#000", // 轴线颜色
+            width: 1 // 轴线宽度（px）
           }
         },
-        
+
         // Y 轴刻度配置
         axisTick: {
-          show: true,            // 是否显示坐标轴刻度
+          show: false, // 是否显示坐标轴刻度
           lineStyle: {
-            color: "#000",       // 刻度线颜色
-            width: 2             // 刻度线宽度（px）
+            color: "#000", // 刻度线颜色
+            width: 1 // 刻度线宽度（px）
           }
         },
-        
+
         // Y 轴刻度标签配置
         axisLabel: {
-          color: "#000",         // 刻度标签文字颜色
-          fontSize: 11,          // 刻度标签文字大小
-          formatter: (value) => {  // 刻度标签内容格式化函数
+          color: "#000", // 刻度标签文字颜色
+          fontSize: 11, // 刻度标签文字大小
+          formatter: (value) => {
+            // 刻度标签内容格式化函数
             // 如果使用自定义 Y 轴数据，则根据 yAxisData 显示标签和数值
             if (useCustomYAxis && props.yAxisData) {
-              const item = props.yAxisData.find((d) => Math.abs(d.value - value) < 0.01);
-              return item ? `${item.label}\n${item.value.toFixed(3)}` : "";
+              const item = props.yAxisData.find((d) => Math.abs(d.value - value) < 0.01 && !d.hidden);
+              if (item) {
+                return `${item.label}\n${item.value.toFixed(3)}`;
+              }
+
+              // // 检查是否是极限值
+              // if (limitUp !== null && Math.abs(value - limitUp) < 0.01) {
+              //   return `高限\n${limitUp.toFixed(3)}`;
+              // }
+              // if (limitDown !== null && Math.abs(value - limitDown) < 0.01) {
+              //   return `低限\n${limitDown.toFixed(3)}`;
+              // }
+
+              return "";
             }
 
             // 否则使用原有的自动计算逻辑
@@ -697,52 +848,60 @@ const initOrUpdateChart = () => {
             return value.toFixed(3);
           }
         },
-        
-        // Y 轴分割线配置（水平网格线）
+
+        // Y 轴分割线配置（水平网格线）- 固定不显示
         splitLine: {
-          show: echartsConfig.showSplitLine,  // 是否显示分割线：根据配置控制
-          lineStyle: {
-            color: '#999999',    // 分割线颜色（灰色）
-            type: 'solid'        // 分割线类型：solid-实线
-          }
+          show: false // 网格线固定不显示
         }
       },
-      
+
       // ---------- 右侧 Y 轴 ----------
       {
-        type: "value",           // 坐标轴类型：数值轴
-        position: "right",       // 坐标轴位置：右侧
-        min: finalYMin,          // 坐标轴刻度最小值：与左侧 Y 轴保持一致
-        max: finalYMax,          // 坐标轴刻度最大值：与左侧 Y 轴保持一致
-        interval: yInterval,     // 坐标轴刻度间隔：与左侧 Y 轴保持一致
-        
+        type: "value", // 坐标轴类型：数值轴
+        position: "right", // 坐标轴位置：右侧
+        min: finalYMin, // 坐标轴刻度最小值：与左侧 Y 轴保持一致
+        max: finalYMax, // 坐标轴刻度最大值：与左侧 Y 轴保持一致
+        interval: yInterval, // 坐标轴刻度间隔：与左侧 Y 轴保持一致
+
         // Y 轴轴线配置
         axisLine: {
-          show: true,            // 是否显示坐标轴轴线
+          show: true, // 是否显示坐标轴轴线
           lineStyle: {
-            color: "#000",       // 轴线颜色
-            width: 2             // 轴线宽度（px）
+            color: "#000", // 轴线颜色
+            width: 1 // 轴线宽度（px）
           }
         },
-        
+
         // Y 轴刻度配置
         axisTick: {
-          show: true,            // 是否显示坐标轴刻度
+          show: false, // 是否显示坐标轴刻度
           lineStyle: {
-            color: "#000",       // 刻度线颜色
-            width: 2             // 刻度线宽度（px）
+            color: "#000", // 刻度线颜色
+            width: 1 // 刻度线宽度（px）
           }
         },
-        
+
         // Y 轴刻度标签配置
         axisLabel: {
-          color: "#000",         // 刻度标签文字颜色
+          color: "#000", // 刻度标签文字颜色
           fontSize: 11,
           formatter: (value) => {
             // 如果使用自定义 Y 轴数据，则根据 yAxisData 显示标签和数值
             if (useCustomYAxis && props.yAxisData) {
-              const item = props.yAxisData.find((d) => Math.abs(d.value - value) < 0.01);
-              return item ? `${item.label}\n${item.value.toFixed(3)}` : "";
+              const item = props.yAxisData.find((d) => Math.abs(d.value - value) < 0.01 && !d.hidden);
+              if (item) {
+                return `${item.label}\n${item.value.toFixed(3)}`;
+              }
+
+              // // 检查是否是极限值
+              // if (limitUp !== null && Math.abs(value - limitUp) < 0.01) {
+              //   return `高限\n${limitUp.toFixed(3)}`;
+              // }
+              // if (limitDown !== null && Math.abs(value - limitDown) < 0.01) {
+              //   return `低限\n${limitDown.toFixed(3)}`;
+              // }
+
+              return "";
             }
 
             // 否则使用原有的自动计算逻辑
@@ -782,11 +941,11 @@ const initOrUpdateChart = () => {
           }
         },
         splitLine: {
-          show: false  // 右侧 Y 轴不显示分割线，避免重复
+          show: false // 右侧 Y 轴不显示分割线，避免重复
         }
       }
     ],
-    
+
     // ========== 系列配置 ==========
     // series 是一个数组，每个元素代表一个系列（折线、散点等）
     series: [
@@ -794,8 +953,8 @@ const initOrUpdateChart = () => {
       // 当不使用外部 Y 轴数据时，显示顶部和底部的灰色边界线
       ...(!useCustomYAxis
         ? [
-            // Y轴顶部灰色边界线
-            {
+            // Y轴顶部灰色边界线 - 根据 hiddenTopLine 参数控制是否显示
+            ...(!echartsConfig.hiddenTopLine ? [{
               name: "Y轴上边界",
               type: "line",
               symbol: "none",
@@ -811,7 +970,7 @@ const initOrUpdateChart = () => {
               yAxisIndex: 0,
               silent: true,
               z: 0
-            },
+            }] : []),
             // Y轴底部灰色边界线
             {
               name: "Y轴下边界",
@@ -843,8 +1002,8 @@ const initOrUpdateChart = () => {
                     type: "line",
                     symbol: "none",
                     lineStyle: {
-                      color: colors.outOfControl,
-                      width: 2
+                      color: echartsConfig.outOfControlColor || colors.outOfControl,
+                      width: 1
                     },
                     data: [
                       [0, sd3Plus],
@@ -862,8 +1021,8 @@ const initOrUpdateChart = () => {
                     type: "line",
                     symbol: "none",
                     lineStyle: {
-                      color: colors.warning,
-                      width: 2
+                      color: echartsConfig.warningColor || colors.warning,
+                      width: 1
                     },
                     data: [
                       [0, sd2Plus],
@@ -899,7 +1058,7 @@ const initOrUpdateChart = () => {
               symbol: "none",
               lineStyle: {
                 color: colors.target,
-                width: 2
+                width: 1
               },
               data: [
                 [0, target],
@@ -934,8 +1093,8 @@ const initOrUpdateChart = () => {
                     type: "line",
                     symbol: "none",
                     lineStyle: {
-                      color: colors.warning,
-                      width: 2
+                      color: echartsConfig.warningColor || colors.warning,
+                      width: 1
                     },
                     data: [
                       [0, sd2Minus],
@@ -953,8 +1112,8 @@ const initOrUpdateChart = () => {
                     type: "line",
                     symbol: "none",
                     lineStyle: {
-                      color: colors.outOfControl,
-                      width: 2
+                      color: echartsConfig.outOfControlColor || colors.outOfControl,
+                      width: 1
                     },
                     data: [
                       [0, sd3Minus],
@@ -968,51 +1127,151 @@ const initOrUpdateChart = () => {
         : []),
       // 添加所有线段（根据下一个点颜色）- 根据配置控制是否显示折线
       ...(echartsConfig.showLine ? lineSegments.map((seg) => ({ ...seg, yAxisIndex: 0 })) : []),
+      // 实时分割线（深绿色竖线）- 在 showSplitLine=true 的数据点位置显示
+      // 正常点的实时分割线
+      ...(echartsConfig.showSplitLine
+        ? processedData
+            .filter((item) => item.showSplitLine === true) // 只处理 showSplitLine=true 的点
+            .map((item, idx) => {
+              return {
+                name: `实时分割线${idx}`,
+                type: "line",
+                symbol: "none",
+                lineStyle: {
+                  color: echartsConfig.splitLineColor || "#2E7D32", // 深绿色，可配置
+                  width: 2,
+                  type: "solid" // 实线
+                },
+                data: [
+                  [item.index, finalYMin], // 从Y轴底部
+                  [item.index, finalYMax] // 到Y轴顶部
+                ],
+                z: 4, // 层级：在折线段(z:5)之下，在参考线之上
+                yAxisIndex: 0,
+                silent: true, // 不响应鼠标事件
+                animation: false // 不显示动画
+              };
+            })
+        : []),
+      // 不正常点（status=0）的实时分割线
+      ...(echartsConfig.showSplitLine
+        ? processedExcludedData
+            .filter((item) => item.showSplitLine === true) // 只处理 showSplitLine=true 的点
+            .map((item, idx) => {
+              return {
+                name: `实时分割线(排除点)${idx}`,
+                type: "line",
+                symbol: "none",
+                lineStyle: {
+                  color: echartsConfig.splitLineColor || "#2E7D32", // 深绿色，可配置
+                  width: 2,
+                  type: "solid" // 实线
+                },
+                data: [
+                  [item.index, finalYMin], // 从Y轴底部
+                  [item.index, finalYMax] // 到Y轴顶部
+                ],
+                z: 4, // 层级：在折线段(z:5)之下，在参考线之上
+                yAxisIndex: 0,
+                silent: true, // 不响应鼠标事件
+                animation: false // 不显示动画
+              };
+            })
+        : []),
+      // 实时分割线日期标签（批次模式下在分割线右侧、X轴上方显示日期）
+      ...(echartsConfig.showSplitLine && echartsConfig.xAxisType === 'batch'
+        ? (() => {
+            // 合并正常点和排除点中 showSplitLine=true 的数据
+            const allSplitLineData = [
+              ...processedData.filter(item => item.showSplitLine === true),
+              ...processedExcludedData.filter(item => item.showSplitLine === true)
+            ];
+            
+            // 过滤出有日期的数据点
+            const dateLabels = allSplitLineData
+              .filter(item => item.date)
+              .map(item => {
+                // 提取日期部分（YYYY-MM-DD）
+                const dateStr = item.date.substring(0, 10);
+                return {
+                  value: [item.index, finalYMin], // X轴位置，Y轴底部
+                  label: {
+                    show: true,
+                    formatter: dateStr,
+                    position: 'right', // 分割线右侧
+                    offset: [0, -12], // 右侧5px，上方12px
+                    color: '#666',
+                    fontSize: 11,
+                    fontWeight: 'normal',
+                    // backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                    padding: [1, 1],
+                    borderRadius: 2
+                  }
+                };
+              });
+            
+            return dateLabels.length > 0 ? [{
+              name: '分割线日期标签',
+              type: 'scatter',
+              symbol: 'circle',
+              symbolSize: 0, // 不显示符号
+              data: dateLabels,
+              z: 12, // 最上层
+              yAxisIndex: 0,
+              silent: true
+            }] : [];
+          })()
+        : []),
       // 添加从正常数据点到X轴的垂直连线 - 根据配置控制是否显示
-      ...(echartsConfig.showVerticalLine ? processedData.map((item, index) => {
-        return {
-          name: `垂直线${index}`,
-          type: "line",
-          symbol: "none",
-          lineStyle: {
-            color: echartsConfig.verticalLineColor || '#2E7D32',  // 使用配置的颜色，默认深绿色
-            width: 1,
-            type: "solid"  // 实线样式
-          },
-          data: [
-            [index, finalYMin],  // 从X轴底部开始
-            [index, item.value]  // 到数据点位置
-          ],
-          z: 1,  // 层级设为最低，在其他元素下方
-          yAxisIndex: 0,
-          silent: true  // 不响应鼠标事件
-        };
-      }) : []),
+      ...(echartsConfig.showVerticalLine
+        ? processedData.map((item, index) => {
+            return {
+              name: `垂直线${index}`,
+              type: "line",
+              symbol: "none",
+              lineStyle: {
+                color: echartsConfig.verticalLineColor || "#CCCCCC", // 使用配置的颜色，默认浅灰色
+                width: 1,
+                type: "dashed" // 实线样式solid 虚线dashed
+              },
+              data: [
+                [item.index, finalYMin], // 从X轴底部开始，使用 item.index 而非数组索引
+                [item.index, item.value] // 到数据点位置
+              ],
+              z: 6, // 层级高于折线段(z:5)，避免被遮挡
+              yAxisIndex: 0,
+              silent: true // 不响应鼠标事件
+            };
+          })
+        : []),
       // 添加从 excludedQcData（X标记）到X轴的垂直连线 - 根据配置控制是否显示
-      ...(echartsConfig.showVerticalLine && echartsConfig.showPoints ? processedExcludedData.map((item, idx) => {
-        return {
-          name: `排除点垂直线${idx}`,
-          type: "line",
-          symbol: "none",
-          lineStyle: {
-            color: echartsConfig.verticalLineColor || '#2E7D32',  // 使用配置的颜色，默认深绿色
-            width: 1,
-            type: "solid"  // 实线样式
-          },
-          data: [
-            [item.index, finalYMin],  // 从X轴底部开始
-            [item.index, item.value]  // 到X标记位置
-          ],
-          z: 1,  // 层级设为最低，在其他元素下方
-          yAxisIndex: 0,
-          silent: true  // 不响应鼠标事件
-        };
-      }) : []),
+      ...(echartsConfig.showVerticalLine && echartsConfig.showPoints
+        ? processedExcludedData.map((item, idx) => {
+            return {
+              name: `排除点垂直线${idx}`,
+              type: "line",
+              symbol: "none",
+              lineStyle: {
+                // color: echartsConfig.verticalLineColor || "#CCCCCC", // 使用配置的颜色，默认浅灰色
+                color: 'red', // 使用配置的颜色，红色
+                width: 1,
+                type: "dashed" // 实线样式solid 虚线dashed
+              },
+              data: [
+                [item.index, finalYMin], // 从X轴底部开始
+                [item.index, item.value] // 到X标记位置
+              ],
+              z: 6, // 层级高于折线段(z:5)，避免被遮挡
+              yAxisIndex: 0,
+              silent: true // 不响应鼠标事件
+            };
+          })
+        : []),
       // 数据点（在折线的拐点上）- 始终显示
       {
         name: "数据点",
         type: "scatter",
-        symbolSize: 14,  // 正常数据点始终显示
+        symbolSize: 12, // 正常数据点始终显示
         data: pointsData,
         z: 10,
         yAxisIndex: 0,
@@ -1027,39 +1286,43 @@ const initOrUpdateChart = () => {
             : undefined
       },
       // 不显示的质控点（用叉叉标记）- 根据 showPoints 控制显示
-      ...(echartsConfig.showPoints && processedExcludedData.length > 0 ? (() => {
-        const excludedPointsData = processedExcludedData.map((item) => {
-          const xIndex = item.index !== undefined ? item.index : 0;
-          return {
-            value: [xIndex, item.value],
-            rawData: item,  // 保存原始数据用于 tooltip
-            itemStyle: {
-              color: '#999999'
-            }
-          };
-        });
-        
-        return [{
-          name: "不显示的质控点",
-          type: "scatter",
-          symbol: 'circle',  // 使用圆形作为基础（实际不显示）
-          symbolSize: 1,  // 符号尺寸设为最小
-          itemStyle: {
-            color: 'transparent',  // 透明，不显示符号本身
-            borderWidth: 0
-          },
-          label: {
-            show: true,  // 显示标签
-            formatter: '×',  // 使用 × 字符
-            fontSize: 18,  // 字体大小
-            fontWeight: 'bold',  // 加粗
-            color: '#ff0000'  // 红色
-          },
-          data: excludedPointsData,
-          z: 11,  // 层级高于普通数据点
-          yAxisIndex: 0
-        }];
-      })() : [])
+      ...(echartsConfig.showPoints && processedExcludedData.length > 0
+        ? (() => {
+            const excludedPointsData = processedExcludedData.map((item) => {
+              const xIndex = item.index !== undefined ? item.index : 0;
+              return {
+                value: [xIndex, item.value],
+                rawData: item, // 保存原始数据用于 tooltip
+                itemStyle: {
+                  color: "#999999"
+                }
+              };
+            });
+
+            return [
+              {
+                name: "不显示的质控点",
+                type: "scatter",
+                symbol: "circle", // 使用圆形作为基础（实际不显示）
+                symbolSize: 1, // 符号尺寸设为最小
+                itemStyle: {
+                  color: "transparent", // 透明，不显示符号本身
+                  borderWidth: 0
+                },
+                label: {
+                  show: true, // 显示标签
+                  formatter: "×", // 使用 × 字符
+                  fontSize: 18, // 字体大小
+                  fontWeight: "bold", // 加粗
+                  color: "#ff0000" // 红色
+                },
+                data: excludedPointsData,
+                z: 11, // 层级高于普通数据点
+                yAxisIndex: 0
+              }
+            ];
+          })()
+        : [])
     ]
   };
 
@@ -1076,7 +1339,7 @@ onMounted(() => {
 
 // 监听props变化，更新图表
 watch(
-  () => [props.target, props.sd, props.qcData, props.qcName, props.yAxisData, props.markLines, props.echartsConfig],
+  () => [props.target, props.sd, props.qcData, props.qcName, props.yAxisData, props.markLines, props.echartsConfig, props.limitUp, props.limitDown],
   () => {
     initOrUpdateChart();
   },

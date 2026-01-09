@@ -35,7 +35,7 @@
         </div>
 
         <span class="text-sm text-gray-600">检验组</span>
-        <searchSelectVal v-model="query.groupId" placeholder="请选择" clearable class="!w-[240px]" :httpFn="cyzwh_getTableList" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
+        <searchSelectVal v-model="query.groupId" placeholder="请选择" clearable class="!w-[240px]" :httpFn="jyzsz_getTableList" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
 
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset">重置</el-button>
@@ -92,7 +92,7 @@ import Dialog_cdtm from "@/views/ybcj/components/Dialog_print_hd.vue";
 import Dialog_thbb from "./Dialog_thbb.vue";
 import Dialog_qssb from "./Dialog_qssb.vue";
 import { ybqs_getTableListByStatus, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
-import { cyzwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { cyzwh_getTableList,jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 const { dicts } = useDicts([
@@ -138,6 +138,7 @@ const columns = [
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "appliedItems", label: "申请项目", minminWidth: 150, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 100 },
+  { prop: "groupName", label: "检验组", minWidth: 100 },
   { prop: "distributeTime", label: "分发时间", minWidth: 160 },
   { prop: "deliveryWay", label: "配送方式", minWidth: 100 },
   { prop: "deliveryCompany", label: "快递公司", minWidth: 120 },
