@@ -53,7 +53,7 @@
           <div class="flex items-center gap-2 mb-3">
             <el-button type="primary" @click="handelConfig('skcl')">失控处理</el-button>
             <el-button type="primary" @click="handelConfig('sksh')">失控审核</el-button>
-            <el-button @click="handelConfig('qxztsz')">取消状态设置</el-button>
+            <el-button @click="handelConfig('qxztsz')">取消失控处理</el-button>
             <el-button @click="handelConfig('qxsksh')">取消失控审核</el-button>
           </div>
           <CustomForm ref="formRef" :form-config="formConfig" :form-data="formData" :form-rules="formRules" label-position="top">

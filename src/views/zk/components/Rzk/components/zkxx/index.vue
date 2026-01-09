@@ -237,7 +237,7 @@ defineExpose({
 });
 
 onMounted(() => {
-  refreshTable();
+  // 不在这里自动查询，由父组件在数据准备好后调用refreshTable
 });
 </script>
 

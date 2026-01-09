@@ -194,19 +194,19 @@ const columns = [
 const compareColumns = computed(() => {
   if (activeTabName.value !== "对比信息") {
     return [
-      { prop: "acceptTime", label: "接收日期", minWidth: 120 },
-      { prop: "acceptTime", label: "接收时间", minWidth: 120 },
+      { prop: "receiveDate", label: "接收日期", minWidth: 120 },
+      { prop: "receiveTime", label: "接收时间", minWidth: 120 },
       { prop: "reportValue", label: "报告值", minWidth: 120 },
-      { prop: "originalValue", label: "仪器原始结果", minWidth: 100 },
+      { prop: "originalInstrumentResult", label: "仪器原始结果", minWidth: 100 },
       { prop: "targetValue", label: "靶值", minWidth: 100 },
-      { prop: "stdDev", label: "标准差", minWidth: 100 },
-      { prop: "cv", label: "CV", minWidth: 100 },
-      { prop: "allowC", label: "允许C", minWidth: 100 },
-      { prop: "tea", label: "TEa", minWidth: 100 },
-      { prop: "allowTea", label: "允许TEa", minWidth: 100 },
-      { prop: "calcTargetValue", label: "计算靶值", minWidth: 100 },
-      { prop: "calcSD", label: "计算SD", minWidth: 100 },
-      { prop: "calcCV", label: "计算CV", minWidth: 100 },
+      { prop: "sdValue", label: "标准差", minWidth: 100 },
+      { prop: "cvValue", label: "CV", minWidth: 100 },
+      { prop: "allowedCv", label: "允许C", minWidth: 100 },
+      { prop: "teaValue", label: "TEa", minWidth: 100 },
+      { prop: "allowedTea", label: "允许TEa", minWidth: 100 },
+      { prop: "calculatedTargetValue", label: "计算靶值", minWidth: 100 },
+      { prop: "calculatedSd", label: "计算SD", minWidth: 100 },
+      { prop: "calculatedCv", label: "计算CV", minWidth: 100 },
       { prop: "qcStatus", label: "质控状态", minWidth: 100 },
       { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
       { prop: "qualitativeDescription", label: "定性描述", minWidth: 100 },
@@ -214,7 +214,7 @@ const compareColumns = computed(() => {
       { prop: "remark", label: "备注", minWidth: 100 }
     ];
   }
-  const fixedHeader = [{ prop: "acceptTime", label: "接收时间", minWidth: 100 }];
+  const fixedHeader = [{ prop: "receiveTime", label: "接收时间", minWidth: 100 }];
   // 动态内容 使用后端返回的 headerList
   const dynamicHeader = headerList.value.map((item, index) => {
     return {
@@ -228,6 +228,7 @@ const compareColumns = computed(() => {
       }))
     };
   });
+  console.log(dynamicHeader,'dynamicHeader');
   return [
     // 多级表头：将相关字段分组到"对比信息"下
     ...fixedHeader,
@@ -246,7 +247,7 @@ const rightTabList = computed(() => {
   // 使用后端返回的标签页列表
   const dynamicList = tabList.value.map((item) => {
     return {
-      name: `${item.concentration}_${item.batchNo}`, // 浓度+批号
+      name: `${item.concentration}_${item.batchNumber}`, // 浓度+批号
       id: item.id,
       ...item
     };
@@ -510,8 +511,8 @@ const getTabListAndHeaderList = async (materialBatchIds) => {
       CONCENTRATION_LEVEL: item.concentration,
       PROJECT_NAME: item.itemName,
       CHILDREN: (item.fields || []).map((field) => ({
-        prop: `${field.field}_${item.id}`,
-        label: field.fieldName,
+        prop: `${field.field}_${item.id}`, //_${item.id}
+        label: field.fieldName, 
         minWidth: 100
       }))
     }));

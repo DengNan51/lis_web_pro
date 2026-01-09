@@ -196,8 +196,11 @@ const getyqList = async () => {
   }
 };
 
-onMounted(() => {
-  getjyzList()
+onMounted(async () => {
+  // 等待检验组和仪器列表获取完成后，再刷新子组件数据
+  await getjyzList();
+  // 数据准备好后，刷新当前tab组件
+  comRef.value?.refreshTable?.();
 })
 
 </script>
