@@ -8,36 +8,53 @@
     <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
       <!-- 仪器质控物 -->
       <template #instrumentQcMaterialId>
-        <searchSelectVal 
-          v-model="form.instrumentQcMaterialId" 
-          placeholder="请选择仪器质控物" 
-          clearable 
-          class="w-full" 
-          :httpFn="mockGetInstrumentQcList" 
-          :sendData="{}" 
-          label="instrumentQcName" 
-          value="instrumentQcMaterialId" 
-          listName="data" 
-          :includeKeyword="false" 
-          :disabled="isEdit"
+        <searchSelectVal
+          v-model="form.instrumentQcMaterialId"
+          placeholder="请选择仪器质控物"
+          clearable
+          class="w-full"
+          :httpFn="zkw_getTableList"
+          :sendData="{}"
+          label="qcName"
+          value="qcCode"
+          listName="data"
+          :includeKeyword="false"
+          :disabled="true"
+          :defaults="[
+            {
+              qcCode: form.instrumentQcMaterialId,
+              qcName: form.instrumentQcName
+            }
+          ]"
         />
       </template>
       <!-- 质控物及批号 -->
       <template #batchId>
-        <searchSelectVal 
-          v-model="form.batchId" 
-          placeholder="请选择质控物及批号" 
-          clearable 
-          class="w-full" 
-          :httpFn="mockGetQcBatchList" 
-          :sendData="{}" 
-          label="batchName" 
-          value="id" 
-          listName="records" 
-          pageSizeKey="pageSize" 
-          pageKey="pageNum" 
+        <searchSelectVal
+          v-model="form.batchId"
+          placeholder="请选择质控物及批号"
+          clearable
+          class="w-full"
+          :httpFn="ph_getTableList"
+          :sendData="{ qcMaterialId: form.instrumentQcMaterialId }"
+          label="batchName"
+          value="qcMaterialId"
+          listName="records"
+          pageSizeKey="pageSize"
+          pageKey="pageNum"
           :includeKeyword="true"
           :disabled="isEdit"
+          :defaults="[
+            {
+              batchId: form.qcMaterialAndBatchName,
+              batchName: form.qcMaterialAndBatchName
+            }
+          ]"
+          @change="(val,datas)=>{
+            console.log(val,datas)
+            form.startUseDate = datas.startUseDate;
+            form.endUseDate = datas.endUseDate;
+          }"
         />
       </template>
     </CustomForm>
@@ -58,6 +75,10 @@ import {
   phzbzc_addBatch, //新增
   phzbzc_editBatch, //编辑
   phzbzc_getBatchById //查询详情
+} from "@/api/server/zk/Zkjcsjwh.js";
+import {
+  zkw_getTableList, //质控物
+  ph_getTableList //批号
 } from "@/api/server/zk/Zkjcsjwh.js";
 const emits = defineEmits(["success"]);
 
@@ -103,7 +124,8 @@ const formConfig = computed(() => [
       type: "datetime",
       placeholder: "请选择日期时间",
       valueFormat: "YYYY-MM-DD HH:mm:ss",
-      format: "YYYY-MM-DD HH:mm:ss"
+      format: "YYYY-MM-DD HH:mm:ss",
+      disabled: isEdit.value
     }
   },
   {
@@ -115,7 +137,8 @@ const formConfig = computed(() => [
       type: "datetime",
       placeholder: "请选择日期时间",
       valueFormat: "YYYY-MM-DD HH:mm:ss",
-      format: "YYYY-MM-DD HH:mm:ss"
+      format: "YYYY-MM-DD HH:mm:ss",
+      disabled: isEdit.value
     }
   },
   {
@@ -123,7 +146,7 @@ const formConfig = computed(() => [
     label: "质控标识",
     span: 24,
     prop: "qcFlag",
-    attrs: { placeholder: "请输入质控标识" }
+    attrs: { placeholder: "请输入质控标识", disabled: isEdit.value }
   },
   {
     type: "input",
@@ -138,54 +161,18 @@ const formConfig = computed(() => [
   }
 ]);
 
-/**
- * 获取仪器质控物列表（仅新增时可用）
- */
-const mockGetInstrumentQcList = async (params) => {
-  // 这里需要根据仪器ID获取仪器质控物列表
-  // 由于没有相关接口，直接返回空
-  return {
-    code: 200,
-    data: currentInstrumentQcMaterial.value ? [currentInstrumentQcMaterial.value] : []
-  };
-};
-
-/**
- * 获取质控物批号列表（Mock）
- */
-const mockGetQcBatchList = async (params) => {
-  // TODO: 这里需要调用真实接口获取质控物批号列表
-  // 目前使用Mock数据
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        { id: 1, batchName: "20250811" },
-        { id: 2, batchName: "20250615" },
-        { id: 3, batchName: "20250901" }
-      ];
-      resolve({
-        code: 200,
-        data: {
-          records: mockData,
-          total: mockData.length
-        }
-      });
-    }, 200);
-  });
-};
-
 // 当前仪器质控物信息（新增时使用）
-const currentInstrumentQcMaterial = ref(null);
+const currentInstrumentQcMaterial = ref({});
 
 /**
  * 打开弹框
  * @param {Object} row - 编辑时的数据
- * @param {Object} instrumentQcMaterial - 新增时选中的仪器质控物
+ * @param {Object} topSlectRow - 新增时选中的仪器质控物
  */
-const open = async (row, instrumentQcMaterial) => {
+const open = async (row, topSlectRow) => {
   isEdit.value = !!row;
-  currentInstrumentQcMaterial.value = instrumentQcMaterial;
-  
+  currentInstrumentQcMaterial.value = topSlectRow;
+
   if (row) {
     // 编辑模式：调接口查询详情
     try {
@@ -193,30 +180,33 @@ const open = async (row, instrumentQcMaterial) => {
       if (res.code === 200 && res.data) {
         Object.assign(form, {
           id: res.data.id,
-          instrumentQcMaterialId: res.data.instrumentQcMaterialId || row.instrumentQcMaterialId,
-          batchId: res.data.batchId || row.batchId,
+          instrumentQcMaterialId: res.data.instrumentQcMaterialId,
+          instrumentQcName: res.data.instrumentQcName,
+          qcMaterialAndBatchName: res.data.qcMaterialAndBatchName,
+          batchId: res.data.qcMaterialAndBatchName,
           startUseDate: res.data.startUseDate,
           endUseDate: res.data.endUseDate,
           qcFlag: res.data.qcFlag,
           remark: res.data.remark
         });
       } else {
-        ElMessage.error('获取详情失败');
+        // ElMessage.error("获取详情失败");
         return;
       }
     } catch (error) {
-      console.error('查询批号详情失败:', error);
-      ElMessage.error('查询详情失败');
+      console.error("查询批号详情失败:", error);
+      // ElMessage.error("查询详情失败");
       return;
     }
   } else {
     // 新增模式：清空表单，设置默认值
     Object.assign(form, {
       ...emptyForm,
-      instrumentQcMaterialId: instrumentQcMaterial?.id || ""
+      instrumentQcMaterialId: topSlectRow?.instrumentQcMaterialId,
+      instrumentQcName: topSlectRow?.instrumentQcName
     });
   }
-  
+
   visible.value = true;
 };
 
@@ -226,6 +216,7 @@ const open = async (row, instrumentQcMaterial) => {
 const onClose = () => {
   visible.value = false;
   formRef.value?.clearValidate?.();
+  currentInstrumentQcMaterial.value = {};
   Object.assign(form, emptyForm);
 };
 
@@ -246,7 +237,7 @@ const handleSave = async () => {
     if (isEdit.value) {
       // 编辑
       res = await phzbzc_editBatch({
-        id: form.id,
+        id: form.instrumentQcMaterialId,
         remark: form.remark
       });
     } else {
@@ -259,11 +250,11 @@ const handleSave = async () => {
       onClose();
       emits("success");
     } else {
-      ElMessage.error(res.message || '保存失败');
+      ElMessage.error(res.message || "保存失败");
     }
   } catch (e) {
-    console.error('保存失败:', e);
-    ElMessage.error('保存失败');
+    console.error("保存失败:", e);
+    ElMessage.error("保存失败");
   }
 };
 

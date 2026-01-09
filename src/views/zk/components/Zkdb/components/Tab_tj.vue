@@ -9,9 +9,9 @@
     <div class="flex align-center flex-wrap gap-2 mb-[12px]">
       <div class="flex items-center gap-2">
         <span class="text-[14px] text-[#333]">日期</span>
-        <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" style="width: 240px" />
+        <el-date-picker v-model="dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 240px" />
         <!-- 快捷选项 选了月份 上面的日期范围就显示该月一号到该月最后一天 -->
-        <el-date-picker v-model="month" type="month" format="YYYY/MM" value-format="YYYY-MM" style="width: 240px" placeholder="请选择月份" @change="handleMonthChange" />
+        <el-date-picker v-model="month" type="month" format="YYYY-MM" value-format="YYYY-MM" style="width: 240px" placeholder="请选择月份" @change="handleMonthChange" />
       </div>
       <el-button type="primary" @click="handleStatistics">查询</el-button>
       <el-checkbox v-model="outOfIsCal">失控数据不参与计算</el-checkbox>

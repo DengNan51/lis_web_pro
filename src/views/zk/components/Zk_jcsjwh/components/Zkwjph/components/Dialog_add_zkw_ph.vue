@@ -59,8 +59,9 @@ const formConfig = computed(() => [
     rules: [{ required: true, message: "请选择有效日期", trigger: "change" }],
     attrs: {
       placeholder: "请选择",
-      type: "date",
-      valueFormat: "YYYY-MM-DD"
+      type: "datetime",
+      valueFormat: "YYYY-MM-DD HH:mm:ss",
+      format: "YYYY-MM-DD"
     }
   },
   {
@@ -71,8 +72,9 @@ const formConfig = computed(() => [
     rules: [{ required: true, message: "请选择开始使用日期", trigger: "change" }],
     attrs: {
       placeholder: "请选择",
-      type: "date",
-      valueFormat: "YYYY-MM-DD"
+      type: "datetime",
+      valueFormat: "YYYY-MM-DD HH:mm:ss",
+      format: "YYYY-MM-DD"
     }
   },
   // 日期控件，必填,YYYY-MM-DD ，开始使用日期选择时不可早于最新一个批号的截至日期，不可晚于有效日期
@@ -84,8 +86,9 @@ const formConfig = computed(() => [
     rules: [{ required: true, message: "请选择截至日期", trigger: "change" }],
     attrs: {
       placeholder: "请选择",
-      type: "date",
-      valueFormat: "YYYY-MM-DD",
+      type: "datetime",
+      valueFormat: "YYYY-MM-DD HH:mm:ss",
+      format: "YYYY-MM-DD"
       // disabledDate: (time) => {
       //   if (form.validDate) {
       //     return time.getTime() <= new Date(form.validDate).getTime();

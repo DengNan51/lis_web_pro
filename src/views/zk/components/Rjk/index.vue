@@ -11,7 +11,7 @@
         </div>
         <div class="flex items-center mr-2">
           <span class="mr-2 text-[14px] text-[#646464]">质控日期</span>
-          <el-date-picker v-model="queryForm.date" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY/MM/DD" value-format="YYYY-MM-DD" :clearable="false" />
+          <el-date-picker v-model="queryForm.date" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY-MM-DD" value-format="YYYY-MM-DD" :clearable="false" />
         </div>
         <!-- 查询 -->
         <el-button type="primary" @click="handleQuery">查询</el-button>

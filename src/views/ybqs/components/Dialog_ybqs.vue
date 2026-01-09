@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-16 13:52:50
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-06 17:23:06
+ * @LastEditTime: 2026-01-08 15:04:12
  * @FilePath: \lis_web\src\views\ybqs\components\Dialog_ybqs.vue
  * @Description: 样本签收弹窗
 -->
@@ -89,6 +89,7 @@ const getTagCountData = async () => {
   try {
     const res = await ybqs_statisticsCount({
       status: 4, // 4:未签收
+      barCode: searchKeyword.value,
       date: query.date ? query.date + " 00:00:00" : "" // 如果有日期筛选
     });
     if (res && res.data) {

@@ -48,12 +48,12 @@
             <el-input v-if="row._isEditing" v-model="row.qcData" placeholder="请输入报告值" />
             <span v-else>{{ row.qcData }}</span>
           </template>
-          <template #isUsed="{ row }">
-            <el-select v-if="row._isEditing" v-model="row.isUsed" placeholder="请选择" style="width: 100%">
+          <template #useFlag="{ row }">
+            <el-select v-if="row._isEditing" v-model="row.useFlag" placeholder="请选择" style="width: 100%">
               <el-option label="是" :value="1" />
               <el-option label="否" :value="0" />
             </el-select>
-            <span v-else>{{ row.isUsed === 1 ? "是" : "否" }}</span>
+            <span v-else>{{ row.useFlag === 1 ? "是" : "否" }}</span>
           </template>
           <template #remark="{ row }">
             <el-input v-if="row._isEditing" v-model="row.remark" placeholder="请输入备注" />
@@ -79,7 +79,8 @@ import Line_echarts from "@/views/zk/echarts/Line_echarts/Line_echarts.vue";
 import {
   jkf_saveOrUpdate, //保存/修改
   jkf_delete, //删除
-  jkf_chart //查询
+  jkf_chart, //查询
+  jkf_getChartDetailList
 } from "@/api/server/zk/Jkf.js";
 import { useSso } from "@/stores/sso.js";
 const store_sso = useSso();
@@ -98,30 +99,30 @@ const editingTableData = ref([]); // 编辑前的表格数据备份
 
 // 图表数据
 const chartData = ref({
-  xAxisData: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
+  // xAxisData: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
   // yAxisData: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], // 可选：不传则Y轴自动计算
-  series: [
-    {
-      name: "N2S",
-      data: [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4],
-      color: "#5470c6"
-    },
-    {
-      name: "N3S",
-      data: [0.5, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9],
-      color: "#91cc75"
-    },
-    {
-      name: "上线",
-      data: [2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0],
-      color: "#fac858"
-    },
-    {
-      name: "下线",
-      data: [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3],
-      color: "#ee6666"
-    }
-  ]
+  // series: [
+  //   {
+  //     name: "N2S",
+  //     data: [0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.3, 1.4],
+  //     color: "#5470c6"
+  //   },
+  //   {
+  //     name: "N3S",
+  //     data: [0.5, 1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9],
+  //     color: "#91cc75"
+  //   },
+  //   {
+  //     name: "上线",
+  //     data: [2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0, 2.0],
+  //     color: "#fac858"
+  //   },
+  //   {
+  //     name: "下线",
+  //     data: [0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3, 0.3],
+  //     color: "#ee6666"
+  //   }
+  // ]
 });
 
 // 表格列配置
@@ -136,14 +137,14 @@ const columns = [
   { prop: "status", label: "质控状态", minWidth: 100 },
   { prop: "useFlag", label: "是否使用", minWidth: 100, format: (row) => (row.useFlag === 1 ? "是" : "否") },
   { prop: "operatorUser", label: "操作者", minWidth: 100 },
-  { prop: "remarks", label: "备注", minWidth: 150 }
+  { prop: "remark", label: "备注", minWidth: 150 }
 ];
 
 /**
  * 获取表格数据
  */
-const getTableListApi = async (params) => {
-  if (!props.selectedRow || !props.selectedRow.materialItemPeriodId) {
+const getChartData = async (params) => {
+  if (!props.selectedRow || !props.selectedRow.itemId) {
     return { code: 200, data: { records: [], total: 0 } };
   }
 
@@ -156,6 +157,24 @@ const getTableListApi = async (params) => {
 
   // 调用详细信息接口
   const res = await jkf_chart(queryParams);
+  chartData.value = res.data;
+
+};
+const getTableListApi = async () => {
+  console.log("获取表格数据", props.selectedRow);
+  if (!props.selectedRow || !props.selectedRow.itemId) {
+    return { code: 200, data: { records: [], total: 0 } };
+  }
+
+  const queryParams = {
+    materialItemPeriodId: props.selectedRow.materialItemPeriodId,
+    itemId: props.selectedRow.itemId,
+    pageNum: 1,
+    pageSize: 999
+  };
+
+  // 调用详细信息接口
+  const res = await jkf_getChartDetailList(queryParams);
 
   // 添加编辑标记
   if (res && res.data && res.data.records) {
@@ -168,8 +187,9 @@ const getTableListApi = async (params) => {
   return res;
 };
 
-const refreshTable = () => {
-  tableRef.value?.getList({}, true);
+const refreshTable = async () => {
+  await tableRef.value?.getList({}, true);
+  await getChartData();
 };
 
 const handleFilterChange = () => {
@@ -218,7 +238,7 @@ const handleClickConfig = async (type) => {
         acceptDate: null,
         acceptTime: null,
         qcData: "",
-        isUsed: 1,
+        useFlag: 1,
         timeBelow: "",
         timeAbove: "",
         timeBlow: "",
@@ -236,9 +256,9 @@ const handleClickConfig = async (type) => {
           editingTableData.value = JSON.parse(JSON.stringify(tableRef.value.tableData));
           isEditing.value = true;
         }
-        tableRef.value.tableData.unshift(newRow); // 添加到表格顶部
+        tableRef.value.tableData.push(newRow); // 添加到表格顶部
         selectedTableRow.value = newRow;
-        ElMessage.success(`已添加第 ${tableRef.value.tableData.filter((r) => r._isNew).length} 条新记录，请继续填写或点击保存`);
+        // ElMessage.success(`已添加第 ${tableRef.value.tableData.filter((r) => r._isNew).length} 条新记录，请继续填写或点击保存`);
       }
       break;
 
@@ -283,7 +303,7 @@ const handleClickConfig = async (type) => {
           // 编辑的数据：只收集修改过的字段
           const originalRow = editingTableData.value.find((r) => r.id === row.id);
           if (originalRow) {
-            const hasChanges = row.qcData !== originalRow.qcData || row.isUsed !== originalRow.isUsed || row.remark !== originalRow.remark;
+            const hasChanges = row.qcData !== originalRow.qcData || row.useFlag !== originalRow.useFlag || row.remark !== originalRow.remark;
 
             if (hasChanges) {
               dataToSave.push({
@@ -437,10 +457,10 @@ const handleClickConfig = async (type) => {
 };
 const onTableRowClick = (row) => {
   // 编辑模式下阻止切换选中行
-  if (isEditing.value) {
-    ElMessage.warning("请先保存或取消当前操作");
-    return;
-  }
+  // if (isEditing.value) {
+  //   // ElMessage.warning("请先保存或取消当前操作");
+  //   return;
+  // }
   selectedTableRow.value = row;
 };
 

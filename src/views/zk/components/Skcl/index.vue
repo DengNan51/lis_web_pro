@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 16:40:13
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-05 17:25:45
+ * @LastEditTime: 2026-01-08 15:07:34
  * @FilePath: \lis_web\src\views\zk\components\Skcl\index.vue
  * @Description: 失控处理页面
 -->
@@ -21,9 +21,9 @@
         <div class="flex items-center gap-2">
           <span class="text-[14px] text-[#646464]">日期</span>
           <div class="flex items-center gap-2">
-            <el-date-picker v-model="queryForm.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" @change="handleSearch" style="width: 240px" />
+            <el-date-picker v-model="queryForm.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" @change="handleSearch" style="width: 240px" />
             <!-- 快捷选项 选了月份 上面的日期范围就显示该月一号到该月最后一天 -->
-            <el-date-picker v-model="queryForm.month" type="month" format="YYYY/MM" value-format="YYYY-MM" style="width: 240px" placeholder="请选择月份" @change="handleMonthChange" />
+            <el-date-picker v-model="queryForm.month" type="month" format="YYYY-MM" value-format="YYYY-MM" style="width: 240px" placeholder="请选择月份" @change="handleMonthChange" />
           </div>
           <span class="text-[14px] text-[#646464]">审核状态</span>
           <el-select v-model="queryForm.auditStatus" placeholder="请选择审核状态" style="width: 240px" @change="handleSearch">
@@ -133,7 +133,7 @@ import {
 // 查询表单
 const queryForm = reactive({
   interval: "date",
-  dateRange: [dayjs().subtract(14, "day").format("YYYY/MM/DD"), dayjs().format("YYYY/MM/DD")],
+  dateRange: [dayjs().subtract(14, "day").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
   auditStatus: null, //审核状态
   selectedInstruments: [] // 左侧树选中的仪器
 });
@@ -168,7 +168,7 @@ const columns = [
   { prop: "originalValue", label: "原始值", minWidth: 100 },
   { prop: "outOfControlStatus", label: "失控状态", minWidth: 100 },
   { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
-  { prop: "auditStatus", label: "审核状态", minWidth: 100, format: (row) => row.auditStatus === 0 ? "未审核" : "已审核" },
+  { prop: "auditStatus", label: "审核状态", minWidth: 100, format: (row) => (row.auditStatus === 0 ? "未审核" : "已审核") },
   { prop: "outOfControlReason", label: "失控原因", minWidth: 140, showOverflowTooltip: true },
   { prop: "outOfCorrectiveMeasure", label: "纠正措施", minWidth: 140, showOverflowTooltip: true },
   { prop: "outOfPreventMeasure", label: "预防措施", minWidth: 140, showOverflowTooltip: true },
@@ -261,6 +261,9 @@ const formConfig = [
     attrs: { type: "datetime", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择审核时间", disabled: true }
   },
   {
+    span: 6
+  },
+  {
     type: "slot",
     label: "失控原因",
     prop: "reasonIds",
@@ -300,7 +303,7 @@ const formConfig = [
     type: "slot",
     label: "",
     prop: "clinical",
-    span: 12
+    span: 24
   }
 ];
 
@@ -352,7 +355,7 @@ const handleSearch = () => {
  */
 const handleReset = () => {
   queryForm.interval = "date";
-  queryForm.dateRange = [dayjs().subtract(14, "day").format("YYYY/MM/DD"), dayjs().format("YYYY/MM/DD")];
+  queryForm.dateRange = [dayjs().subtract(14, "day").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")];
   queryForm.auditStatus = null;
   tableRef.value?.getList();
 };
