@@ -322,6 +322,8 @@ const initOrUpdateChart = () => {
   if (currentHighlightedIndex.value !== null) {
     // 延迟一帧，确保图表已经渲染完成
     nextTick(() => {
+
+      //绘制背景矩形
       const grid = myChart.getModel().getComponent("grid", 0);
 
       // 获取网格区域信息
@@ -404,8 +406,10 @@ const handleResize = () => {
   resizeTimer = setTimeout(() => {
     if (myChart) {
       myChart.resize();
+      //重新绘制背景矩形
+      initOrUpdateChart();
     }
-  }, 100);
+  }, 200);
 };
 
 // 组件挂载

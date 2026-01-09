@@ -5,7 +5,28 @@
 -->
 <template>
   <el-dialog v-model="visible" :title="dialogTitle" width="650px" :before-close="handleClose">
-    <CustomForm ref="formRef" :form-data="formData" :form-config="formConfig" label-width="140px" />
+    <CustomForm ref="formRef" :form-data="formData" :form-config="formConfig" label-width="140px">
+      <template #ruleIds>
+        <searchSelectVal
+          v-model="formData.ruleIds"
+          placeholder="请选择仪器质控物"
+          clearable
+          class="w-full"
+          :httpFn="zkgz_getTableList"
+          :sendData="{}"
+          label="ruleName"
+          value="id"
+          listName="records"
+          :includeKeyword="false"
+          :disabled="false"
+          :multiple="true"
+          :defaults="[
+           
+          ]"
+        />
+      </template>
+
+    </CustomForm>
 
     <template #footer>
       <div class="flex justify-end gap-2">
@@ -75,7 +96,7 @@ const formConfig = computed(() => [
     ]
   },
   {
-    type: "select",
+    type: "slot",
     label: "选择基本质控规则",
     span: 24,
     prop: "ruleIds",
@@ -111,16 +132,16 @@ const dialogTitle = computed(() => {
 /**
  * 获取基本质控规则列表
  */
-const loadBasicRules = async () => {
-  try {
-    const res = await zkgz_getTableList({ pageNum: 1, pageSize: 999 });
-    if (res?.code === 0 || res?.code === 200) {
-      basicRuleOptions.value = res.data?.records || [];
-    }
-  } catch (e) {
-    console.error("获取基本质控规则失败:", e);
-  }
-};
+// const loadBasicRules = async () => {
+//   try {
+//     const res = await zkgz_getTableList({ pageNum: 1, pageSize: 999 });
+//     if (res?.code === 0 || res?.code === 200) {
+//       basicRuleOptions.value = res.data?.records || [];
+//     }
+//   } catch (e) {
+//     console.error("获取基本质控规则失败:", e);
+//   }
+// };
 
 /**
  * 打开弹框
@@ -130,7 +151,7 @@ const open = async (row = null) => {
   isEdit.value = !!row;
   
   // 加载基本质控规则选项
-  await loadBasicRules();
+  // await loadBasicRules();
 
   if (row) {
     // 编辑模式，回显数据
