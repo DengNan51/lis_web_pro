@@ -14,9 +14,9 @@
       </div>
     <ShowTable class="pb-3" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
       <!-- 报告值 - 可编辑 -->
-      <template #reportValue="{ row }">
-        <el-input v-if="isEditing" v-model="row.reportValue" size="small" placeholder="请输入" clearable />
-        <span v-else>{{ row.reportValue }}</span>
+      <template #emptyValue="{ row }">
+        <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable />
+        <span v-else>{{ row.emptyValue }}</span>
       </template>
       <!-- 备注 - 可编辑 -->
       <template #remark="{ row }">
@@ -78,7 +78,7 @@ const selectedRow = ref(null);
 const columns = ref([
   { prop: "receiveDate", label: "接收日期", minWidth: 100 },
   { prop: "receiveTime", label: "接收时间", minWidth: 100 },
-  { prop: "reportValue", label: "报告值", minWidth: 100, slot: "reportValue" },
+  { prop: "emptyValue", label: "报告值", minWidth: 100, slot: "emptyValue" },
   { prop: "originalInstrumentResult", label: "仪器原始结果", minWidth: 110 },
   { prop: "targetValue", label: "靶值", minWidth: 80 },
   { prop: "sdValue", label: "标准差", minWidth: 80 },
@@ -103,7 +103,7 @@ const getMockData = () => {
       id: 1,
       receiveDate: "2025-12-20",
       receiveTime: "08:30",
-      reportValue: "5.6",
+      emptyValue: "5.6",
       originalInstrumentResult: "5.6",
       targetValue: "5.5",
       sdValue: "0.15",
@@ -124,7 +124,7 @@ const getMockData = () => {
       id: 2,
       receiveDate: "2025-12-20",
       receiveTime: "08:35",
-      reportValue: "7.2",
+      emptyValue: "7.2",
       originalInstrumentResult: "7.2",
       targetValue: "7.0",
       sdValue: "0.25",
@@ -145,7 +145,7 @@ const getMockData = () => {
       id: 3,
       receiveDate: "2025-12-21",
       receiveTime: "09:00",
-      reportValue: "88",
+      emptyValue: "88",
       originalInstrumentResult: "87.5",
       targetValue: "85",
       sdValue: "2.5",
@@ -267,7 +267,7 @@ const handleSave = async () => {
     const tableData = tableRef.value?.tableData || [];
     const saveData = tableData.map(row => ({
       id: row.id,
-      reportValue: row.reportValue,
+      emptyValue: row.emptyValue,
       remark: row.remark
     }));
     

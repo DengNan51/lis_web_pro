@@ -149,6 +149,7 @@ const getMockBottomData = () => {
 
 // 获取上方表格数据API
 const getTopListApi = async (params) => {
+  console.log(props.selectedItem,'props.selectedItem');
   // 如果没有选中项目，返回空数据
   if (!props.selectedItem) {
     return {
@@ -173,7 +174,7 @@ const getTopListApi = async (params) => {
         code: 200,
         data: {
           records: Array.isArray(res.data) ? res.data : [],
-          total: records.length
+          total: res.data.length
         }
       };
     }

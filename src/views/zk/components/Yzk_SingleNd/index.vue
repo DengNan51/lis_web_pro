@@ -144,7 +144,7 @@ const transformTreeData = (data) => {
       type: 'instrument',
       instrumentId: instrument.instrumentId,
       children: (instrument.itemList || []).map(item => ({
-        id: item.id,
+        id: item.id, //这个id暂时没用，后续需要的话可以赋值，一直不需要的话可以删除
         label: item.itemName,
         type: 'item',
         itemId: item.itemId,
@@ -201,11 +201,16 @@ const getjyzList = () => {
   getCurrentUserCheckGroup({}).then(res => {
     if (res.code === 200) {
       jyzList.value = res.data || []
+      if (jyzList.value.length) {
+        groupId.value = jyzList.value[0].id
+      }
+      
     }
   })
 };
 
 const handleTreeNodeClick = (data, node) => {
+  console.log(data,'data');
   // 只有点击最后一层（项目）才触发查询
   if (data.type === 'item') {
     selectedItem.value = {

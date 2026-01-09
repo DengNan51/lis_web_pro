@@ -754,7 +754,7 @@ const handleSave = async () => {
     const saveData = tableData.map(item => ({
       id: item.id,
       emptyValue: item.emptyValue,
-      auditComment: item.remark || ''
+      remark: item.remark || ''
     }));
     const res = await getMaterialSave(saveData);
     if (res.code === 200) {
