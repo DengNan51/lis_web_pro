@@ -9,13 +9,7 @@
       <el-button type="primary" @click="handleAdd" :icon="Plus">新增校准液</el-button>
     </div>
     <div class="flex-1 min-h-0">
-      <ShowTable 
-        ref="tableRef" 
-        class="flex-1" 
-        :columns="columns" 
-        :pagination-is-show="true" 
-        :get-list-api="getTableListApi"
-      >
+      <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="true" :get-list-api="getTableListApi">
         <template #action="{ row }">
           <el-button type="primary" link @click="handleEdit(row)">编辑</el-button>
           <el-button type="danger" link @click="handleDelete(row)">删除</el-button>
@@ -29,7 +23,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted,watch } from "vue";
+import { ref, onMounted, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -38,6 +32,7 @@ import {
   sjjzy_getSjOrJzyListById, //根据项目ID分页查询试剂/校准液
   sjjzy_deleteSjOrJzy //根据id删除试剂/校准液
 } from "@/api/server/zk/Zkjcsjwh";
+import dayjs from "dayjs";
 const props = defineProps({
   selectedId: { type: [String, Number], required: true },
   selectedRow: { type: Object, default: () => ({}) },
@@ -52,9 +47,9 @@ const columns = [
   { prop: "name", label: "校准液名称", minWidth: 160, showOverflowTooltip: true },
   { prop: "manufacturer", label: "厂商", minWidth: 120, showOverflowTooltip: true },
   { prop: "batchNo", label: "批号", minWidth: 120, showOverflowTooltip: true },
-  { prop: "expiryDate", label: "有效期", minWidth: 120 },
-  { prop: "startDate", label: "开始日期", minWidth: 120 },
-  { prop: "endDate", label: "截至日期", minWidth: 120 },
+  { prop: "expiryDate", label: "有效期", minWidth: 120, format: (row) => dayjs(row.expiryDate).format("YYYY-MM-DD") },
+  { prop: "startDate", label: "开始日期", minWidth: 120, format: (row) => dayjs(row.startDate).format("YYYY-MM-DD") },
+  { prop: "endDate", label: "截至日期", minWidth: 120, format: (row) => dayjs(row.endDate).format("YYYY-MM-DD") },
   { prop: "isEnabled", label: "是否启用", minWidth: 100, format: (row) => (row.isEnabled === 1 ? "是" : "否") },
   { prop: "action", label: "操作", width: 150, align: "center" }
 ];
@@ -113,9 +108,12 @@ const handleDelete = async (row) => {
   }
 };
 
-watch(() => props.selectedId, () => {
-  refreshTable();
-});
+watch(
+  () => props.selectedId,
+  () => {
+    refreshTable();
+  }
+);
 onMounted(() => {
   refreshTable();
 });

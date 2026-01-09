@@ -8,7 +8,6 @@
     <!-- 左侧 -->
     <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px] pl-[0]">
       <div class="flex items-center gap-2 mb-[12px]">
-     
         <div class="flex gap-2 items-center">
           <span class="whitespace-nowrap">质控类型</span>
           <el-select v-model="query.ruleType" placeholder="请选择" clearable @change="refreshTable(true)" class="w-[180px]">
@@ -171,10 +170,15 @@ const formConfig = computed(() => [
 // ShowTable 列配置
 const columns = [
   { prop: "ruleName", label: "基本质控规则名称", minWidth: 160, showOverflowTooltip: true },
-  { prop: "ruleType", label: "规则类型", width: 120, format: (row) => {
-    const item = ruleTypeOptions.find(opt => opt.value === row.ruleType);
-    return item ? item.label : "-";
-  }},
+  {
+    prop: "ruleType",
+    label: "规则类型",
+    width: 120,
+    format: (row) => {
+      const item = ruleTypeOptions.find((opt) => opt.value === row.ruleType);
+      return item ? item.label : "-";
+    }
+  },
   { prop: "color", label: "颜色", width: 100 },
   { prop: "ruleDescription", label: "规则说明", minWidth: 180, showOverflowTooltip: true },
   { prop: "isEnabled", label: "是否启用", width: 100, format: (row) => (row.isEnabled === 1 ? "是" : "否") }
@@ -212,13 +216,21 @@ const handleAdd = () => {
   formRef.value?.clearValidate?.();
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
+  
+  // 清空 form 对象的所有属性（删除之前从 row 中赋值的额外字段）
+  Object.keys(form).forEach(key => delete form[key]);
+  // 重新赋值 emptyForm 的字段
   Object.assign(form, emptyForm);
+  
   selectedRow.value = null;
   isAdding.value = true;
 };
 
 const handleCancel = () => {
   isAdding.value = false;
+  // 清空 form 对象的所有属性
+  Object.keys(form).forEach(key => delete form[key]);
+  // 重新赋值 emptyForm 的字段
   Object.assign(form, emptyForm);
 };
 
@@ -226,11 +238,10 @@ const handleSave = async () => {
   try {
     await formRef.value.validate();
     const payload = { ...form };
-
     // 调用保存接口
     const apiFunction = isAdding.value ? zkgz_add : zkgz_edit;
     const res = await apiFunction(payload);
-    
+
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("保存成功");
       selectedRow.value = null;
