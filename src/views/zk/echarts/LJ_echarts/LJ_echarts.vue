@@ -115,14 +115,16 @@ const props = defineProps({
       showStatus: false, // 点标签显示状态
       showResult: true, // 点标签显示结果值
       showOperator: false, // 点标签显示操作者
-      showSplitLine: false, // 显示网格线
+      showSplitLine: false, // 显示实时分割线（深绿色竖线）
       showLine: true, // 显示折线
       showVerticalLine: false, // 显示垂直连线
       showPoints: true, // 显示排除点（X 标记）
       padZero: false, // 强制3位小数
       warningColor: "#FF9933", // 警告线颜色
       outOfControlColor: "#E53935", // 失控线颜色
-      verticalLineColor: "#2E7D32" // 垂直连线颜色
+      verticalLineColor: "#2E7D32", // 垂直连线颜色
+      splitLineColor: "#2E7D32", // 实时分割线颜色（深绿色）
+      hiddenTopLine: false // 是否隐藏封顶线（默认显示）
     })
   },
 
@@ -340,7 +342,12 @@ const initOrUpdateChart = () => {
 
     // 设置Y轴范围
     finalYMin = 0; // X 轴在底部（-3SD 下方）
-    finalYMax = maxValue + yInterval; // 封顶线位置（在最大值上方留一个刻度）
+    // 如果隐藏封顶线且有极限值，Y轴最大值就是极限值；否则在最大值上方留一个刻度
+    if (echartsConfig.hiddenTopLine && limitUp !== null && limitUp >= maxValue) {
+      finalYMax = limitUp; // 隐藏封顶线时，Y轴最大值就是极限值
+    } else {
+      finalYMax = maxValue + yInterval; // 封顶线位置（在最大值上方留一个刻度）
+    }
   } else {
     // 自动计算 Y 轴（原有逻辑）
     let dataMin = target;
@@ -371,7 +378,12 @@ const initOrUpdateChart = () => {
 
     // 6. 如果设置了极限值，调整Y轴范围以包含极限值
     if (limitUp !== null) {
-      finalYMax = Math.max(finalYMax, limitUp + sd * 0.5);
+      // 如果隐藏封顶线，Y轴最大值就是极限值；否则在极限值上方留0.5个SD
+      if (echartsConfig.hiddenTopLine) {
+        finalYMax = Math.max(finalYMax, limitUp);
+      } else {
+        finalYMax = Math.max(finalYMax, limitUp + sd * 0.5);
+      }
     }
     if (limitDown !== null) {
       finalYMin = Math.min(finalYMin, limitDown - sd * 0.5);
@@ -402,17 +414,20 @@ const initOrUpdateChart = () => {
     }));
 
     // 自动添加顶部封顶线（灰色）- 使用 finalYMax（已考虑极限值）
-    markLineData.push({
-      yAxis: finalYMax, // 使用已经计算好的 Y 轴最大值（包含极限值考虑）
-      label: {
-        show: false
-      },
-      lineStyle: {
-        color: "#999999", // 灰色
-        width: 1,
-        type: "solid"
-      }
-    });
+    // 根据 hiddenTopLine 参数控制是否显示封顶线
+    if (!echartsConfig.hiddenTopLine) {
+      markLineData.push({
+        yAxis: finalYMax, // 使用已经计算好的 Y 轴最大值（包含极限值考虑）
+        label: {
+          show: false
+        },
+        lineStyle: {
+          color: "#999999", // 灰色
+          width: 1,
+          type: "solid"
+        }
+      });
+    }
 
     // 添加极限值线
     if (limitUp !== null) {
@@ -424,7 +439,7 @@ const initOrUpdateChart = () => {
         lineStyle: {
           color: "#666666", // 深灰色
           width: 1,
-          type: "dashed" // 虚线表示极限
+          type: echartsConfig.hiddenTopLine ? "solid" : "dashed" // 虚线表示极限
         }
       });
     }
@@ -475,7 +490,13 @@ const initOrUpdateChart = () => {
       nextZone = getZone(nextPoint.value, target, sd, rules);
     }
 
-    const color = getColorByZone(nextZone, colors);
+    // 使用 mergedColors（需要在此之前定义）
+    const tempColors = {
+      ...colors,
+      outOfControl: echartsConfig.outOfControlColor || colors.outOfControl,
+      warning: echartsConfig.warningColor || colors.warning
+    };
+    const color = getColorByZone(nextZone, tempColors);
 
     // 创建一个只包含两个点的折线series
     // 使用每个点的 index 属性（在去重后的 X 轴上的位置）
@@ -493,6 +514,13 @@ const initOrUpdateChart = () => {
       z: 5
     });
   }
+
+  // 合并颜色配置：优先使用 echartsConfig 中的配置，否则使用 colors 的默认值
+  const mergedColors = {
+    ...colors,
+    outOfControl: echartsConfig.outOfControlColor || colors.outOfControl,
+    warning: echartsConfig.warningColor || colors.warning
+  };
 
   // 准备数据点（使用动态配置）
   const pointsData = processedData.map((item) => {
@@ -516,7 +544,7 @@ const initOrUpdateChart = () => {
       zone = getZone(item.value, target, sd, rules);
     }
 
-    const color = getColorByZone(zone, colors);
+    const color = getColorByZone(zone, mergedColors);
     return {
       value: [item.index, item.value], // 使用 item.index 作为 X 轴位置（去重后的位置）
       itemStyle: {
@@ -587,7 +615,7 @@ const initOrUpdateChart = () => {
     grid: {
       left: "3%", // 网格距离容器左侧的距离（px），为左侧 Y 轴留空间
       right: "3%", // 网格距离容器右侧的距离（px），为右侧 Y 轴留空间
-      top: "3%", // 网格距离容器顶部的距离（px），为标题和图例留空间
+      top: echartsConfig.hiddenTopLine ? "8%" : "3%", // 隐藏封顶线时增加顶部空间，防止数据点标签被裁剪
       bottom: "3%", // 网格距离容器底部的距离（px），为 X 轴标签留空间
       containLabel: true // 网格区域是否包含坐标轴的刻度标签
     },
@@ -726,13 +754,9 @@ const initOrUpdateChart = () => {
         }
       },
 
-      // X 轴分割线配置（垂直网格线）
+      // X 轴分割线配置（垂直网格线）- 固定不显示
       splitLine: {
-        show: echartsConfig.showSplitLine, // 是否显示分割线：根据配置控制
-        lineStyle: {
-          color: "#999999", // 分割线颜色（灰色）
-          type: "dashed" // 分割线类型：solid-实线 虚线-dashed
-        }
+        show: false // 网格线固定不显示
       }
     },
     // ========== Y 轴配置 ==========
@@ -825,13 +849,9 @@ const initOrUpdateChart = () => {
           }
         },
 
-        // Y 轴分割线配置（水平网格线）
+        // Y 轴分割线配置（水平网格线）- 固定不显示
         splitLine: {
-          show: echartsConfig.showSplitLine, // 是否显示分割线：根据配置控制
-          lineStyle: {
-            color: "#999999", // 分割线颜色（灰色）
-            type: "solid" // 分割线类型：solid-实线
-          }
+          show: false // 网格线固定不显示
         }
       },
 
@@ -933,8 +953,8 @@ const initOrUpdateChart = () => {
       // 当不使用外部 Y 轴数据时，显示顶部和底部的灰色边界线
       ...(!useCustomYAxis
         ? [
-            // Y轴顶部灰色边界线
-            {
+            // Y轴顶部灰色边界线 - 根据 hiddenTopLine 参数控制是否显示
+            ...(!echartsConfig.hiddenTopLine ? [{
               name: "Y轴上边界",
               type: "line",
               symbol: "none",
@@ -950,7 +970,7 @@ const initOrUpdateChart = () => {
               yAxisIndex: 0,
               silent: true,
               z: 0
-            },
+            }] : []),
             // Y轴底部灰色边界线
             {
               name: "Y轴下边界",
@@ -982,7 +1002,7 @@ const initOrUpdateChart = () => {
                     type: "line",
                     symbol: "none",
                     lineStyle: {
-                      color: colors.outOfControl,
+                      color: echartsConfig.outOfControlColor || colors.outOfControl,
                       width: 1
                     },
                     data: [
@@ -1001,7 +1021,7 @@ const initOrUpdateChart = () => {
                     type: "line",
                     symbol: "none",
                     lineStyle: {
-                      color: colors.warning,
+                      color: echartsConfig.warningColor || colors.warning,
                       width: 1
                     },
                     data: [
@@ -1073,7 +1093,7 @@ const initOrUpdateChart = () => {
                     type: "line",
                     symbol: "none",
                     lineStyle: {
-                      color: colors.warning,
+                      color: echartsConfig.warningColor || colors.warning,
                       width: 1
                     },
                     data: [
@@ -1092,7 +1112,7 @@ const initOrUpdateChart = () => {
                     type: "line",
                     symbol: "none",
                     lineStyle: {
-                      color: colors.outOfControl,
+                      color: echartsConfig.outOfControlColor || colors.outOfControl,
                       width: 1
                     },
                     data: [
@@ -1107,6 +1127,101 @@ const initOrUpdateChart = () => {
         : []),
       // 添加所有线段（根据下一个点颜色）- 根据配置控制是否显示折线
       ...(echartsConfig.showLine ? lineSegments.map((seg) => ({ ...seg, yAxisIndex: 0 })) : []),
+      // 实时分割线（深绿色竖线）- 在 showSplitLine=true 的数据点位置显示
+      // 正常点的实时分割线
+      ...(echartsConfig.showSplitLine
+        ? processedData
+            .filter((item) => item.showSplitLine === true) // 只处理 showSplitLine=true 的点
+            .map((item, idx) => {
+              return {
+                name: `实时分割线${idx}`,
+                type: "line",
+                symbol: "none",
+                lineStyle: {
+                  color: echartsConfig.splitLineColor || "#2E7D32", // 深绿色，可配置
+                  width: 2,
+                  type: "solid" // 实线
+                },
+                data: [
+                  [item.index, finalYMin], // 从Y轴底部
+                  [item.index, finalYMax] // 到Y轴顶部
+                ],
+                z: 4, // 层级：在折线段(z:5)之下，在参考线之上
+                yAxisIndex: 0,
+                silent: true, // 不响应鼠标事件
+                animation: false // 不显示动画
+              };
+            })
+        : []),
+      // 不正常点（status=0）的实时分割线
+      ...(echartsConfig.showSplitLine
+        ? processedExcludedData
+            .filter((item) => item.showSplitLine === true) // 只处理 showSplitLine=true 的点
+            .map((item, idx) => {
+              return {
+                name: `实时分割线(排除点)${idx}`,
+                type: "line",
+                symbol: "none",
+                lineStyle: {
+                  color: echartsConfig.splitLineColor || "#2E7D32", // 深绿色，可配置
+                  width: 2,
+                  type: "solid" // 实线
+                },
+                data: [
+                  [item.index, finalYMin], // 从Y轴底部
+                  [item.index, finalYMax] // 到Y轴顶部
+                ],
+                z: 4, // 层级：在折线段(z:5)之下，在参考线之上
+                yAxisIndex: 0,
+                silent: true, // 不响应鼠标事件
+                animation: false // 不显示动画
+              };
+            })
+        : []),
+      // 实时分割线日期标签（批次模式下在分割线右侧、X轴上方显示日期）
+      ...(echartsConfig.showSplitLine && echartsConfig.xAxisType === 'batch'
+        ? (() => {
+            // 合并正常点和排除点中 showSplitLine=true 的数据
+            const allSplitLineData = [
+              ...processedData.filter(item => item.showSplitLine === true),
+              ...processedExcludedData.filter(item => item.showSplitLine === true)
+            ];
+            
+            // 过滤出有日期的数据点
+            const dateLabels = allSplitLineData
+              .filter(item => item.date)
+              .map(item => {
+                // 提取日期部分（YYYY-MM-DD）
+                const dateStr = item.date.substring(0, 10);
+                return {
+                  value: [item.index, finalYMin], // X轴位置，Y轴底部
+                  label: {
+                    show: true,
+                    formatter: dateStr,
+                    position: 'right', // 分割线右侧
+                    offset: [0, -12], // 右侧5px，上方12px
+                    color: '#666',
+                    fontSize: 11,
+                    fontWeight: 'normal',
+                    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                    padding: [1, 1],
+                    borderRadius: 2
+                  }
+                };
+              });
+            
+            return dateLabels.length > 0 ? [{
+              name: '分割线日期标签',
+              type: 'scatter',
+              symbol: 'circle',
+              symbolSize: 0, // 不显示符号
+              data: dateLabels,
+              z: 12, // 最上层
+              yAxisIndex: 0,
+              silent: true
+            }] : [];
+          })()
+        : []),
       // 添加从正常数据点到X轴的垂直连线 - 根据配置控制是否显示
       ...(echartsConfig.showVerticalLine
         ? processedData.map((item, index) => {

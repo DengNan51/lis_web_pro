@@ -66,6 +66,12 @@
             <el-checkbox v-model="formData.showPoints" />
           </div>
 
+          <!-- 隐藏封顶线 -->
+          <div class="config-item">
+            <label class="config-label">隐藏封顶线</label>
+            <el-checkbox v-model="formData.hiddenTopLine" />
+          </div>
+
           <!-- 质控数据精度不够是否补0 -->
           <div class="config-item">
             <label class="config-label">质控数据精度不够是否补0</label>
@@ -96,6 +102,15 @@
             <div class="color-picker-wrapper">
               <el-color-picker v-model="formData.verticalLineColor" />
               <span class="color-text">{{ formData.verticalLineColor }}</span>
+            </div>
+          </div>
+
+          <!-- 实时分割线颜色 -->
+          <div class="config-item">
+            <label class="config-label">实时分割线颜色</label>
+            <div class="color-picker-wrapper">
+              <el-color-picker v-model="formData.splitLineColor" />
+              <span class="color-text">{{ formData.splitLineColor }}</span>
             </div>
           </div>
         </template>
@@ -199,6 +214,8 @@ const formData = reactive({
   warningColor: "#FF9933",
   outOfControlColor: "#E53935",
   verticalLineColor: "#2E7D32",
+  splitLineColor: "#2E7D32",
+  hiddenTopLine: false,
 
   // 通用折线图配置
   showLegend: true,
@@ -240,7 +257,9 @@ const open = (config = {}) => {
       padZero: config.padZero !== undefined ? config.padZero : false,
       warningColor: config.warningColor || "#FF9933",
       outOfControlColor: config.outOfControlColor || "#E53935",
-      verticalLineColor: config.verticalLineColor || "#2E7D32"
+      verticalLineColor: config.verticalLineColor || "#2E7D32",
+      splitLineColor: config.splitLineColor || "#2E7D32",
+      hiddenTopLine: config.hiddenTopLine !== undefined ? config.hiddenTopLine : false
     });
   } else {
     // 通用折线图配置
@@ -287,6 +306,8 @@ const handleSave = () => {
     config.warningColor = formData.warningColor;
     config.outOfControlColor = formData.outOfControlColor;
     config.verticalLineColor = formData.verticalLineColor;
+    config.splitLineColor = formData.splitLineColor;
+    config.hiddenTopLine = formData.hiddenTopLine;
   } else {
     config.showLegend = formData.showLegend;
     config.showSplitLine = formData.showSplitLine;

@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-31 17:19:53
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-04 11:21:52
+ * @LastEditTime: 2026-01-09 09:39:43
  * @FilePath: \lis_web\src\views\zk\echarts\LJ_echarts\Dialog_Lj_config.vue
  * @Description: 质控图配置弹框
 -->
@@ -53,9 +53,9 @@
         <el-checkbox v-model="formData.showVerticalLine" />
       </div>
 
-      <!-- 显示质控实时分割线 -->
+      <!-- 显示质控实时分割线（深绿色竖线） -->
       <div class="config-item">
-        <label class="config-label">显示质控实时分割线</label>
+        <label class="config-label">显示质控实时分割线（深绿色竖线）</label>
         <el-checkbox v-model="formData.showSplitLine" />
       </div>
 
@@ -67,8 +67,14 @@
 
       <!-- 显示质控点（控制叉叉点的显示） -->
       <div class="config-item">
-        <label class="config-label">显示质控点（叉叉标记）</label>
+        <label class="config-label">显示质控点</label>
         <el-checkbox v-model="formData.showPoints" />
+      </div>
+
+      <!-- 隐藏封顶线 -->
+      <div class="config-item">
+        <label class="config-label">隐藏封顶线</label>
+        <el-checkbox v-model="formData.hiddenTopLine" />
       </div>
 
       <!-- 质控数据精度不够是否补0 -->
@@ -103,6 +109,15 @@
           <span class="color-text">{{ formData.verticalLineColor }}</span>
         </div>
       </div>
+
+      <!-- 实时分割线颜色 -->
+      <div class="config-item">
+        <label class="config-label">实时分割线颜色</label>
+        <div class="color-picker-wrapper">
+          <el-color-picker v-model="formData.splitLineColor" />
+          <span class="color-text">{{ formData.splitLineColor }}</span>
+        </div>
+      </div>
     </div>
 
     <template #footer>
@@ -127,13 +142,15 @@ const formData = reactive({
   showResult: false,            // 质控点显示--质控结果（默认不勾选）
   showOperator: false,         // 质控点显示--操作者
   showVerticalLine: false,     // 质控点显示--质控竖线（从点到X轴的垂直连线，默认不勾选）
-  showSplitLine: false,         // 显示质控实时分割线（默认勾选）
+  showSplitLine: false,         // 显示质控实时分割线（深绿色竖线，默认不勾选）
   showLine: true,              // 显示质控图（折线，默认勾选）
   showPoints: true,            // 显示质控点（控制 excludedQcData 叉叉点的显示，默认勾选）
+  hiddenTopLine: false,        // 隐藏封顶线（默认显示）
   padZero: false,              // 质控数据精度不够是否补0
   warningColor: '#FF9933',     // 警告线颜色
   outOfControlColor: '#E53935', // 失控线颜色
-  verticalLineColor: '#2E7D32' // 质控竖线颜色（深绿色，默认值）
+  verticalLineColor: '#CCCCCC', // 质控竖线颜色（浅灰色，默认值）
+  splitLineColor: '#2E7D32'     // 实时分割线颜色（深绿色，默认值）
 })
 
 // 打开弹框
