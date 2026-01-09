@@ -588,7 +588,7 @@ const initOrUpdateChart = () => {
         },
         color: "#000",
         fontSize: 12,
-        backgroundColor: "rgba(255, 255, 255, 0.9)",
+        // backgroundColor: "rgba(255, 255, 255, 0.9)",
         padding: [2, 4],
         borderRadius: 2
       },
@@ -1203,7 +1203,7 @@ const initOrUpdateChart = () => {
                     color: '#666',
                     fontSize: 11,
                     fontWeight: 'normal',
-                    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                    // backgroundColor: 'rgba(255, 255, 255, 0.8)',
                     padding: [1, 1],
                     borderRadius: 2
                   }

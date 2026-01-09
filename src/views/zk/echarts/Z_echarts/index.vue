@@ -75,16 +75,20 @@ const dataStructureExample = `
 
 📦 完整数据结构：
 {
+  // ⚠️ 重要：limitUp 和 limitDown 在顶层，不在 echartsConfig 中
+  "limitUp": 9,                            // 极限最高值（可选，超出此值会被截断显示）
+  "limitDown": 1,                          // 极限最低值（可选，低于此值会被截断显示）
+  
   // 注意：不再使用 xAxisData，X 轴数据从 series.data 中提取
   
   "yAxisData": [                           // Y轴数据配置（必填）
-    { "label": "-3SD", "value": 1, "color": "#ff0000" },
-    { "label": "-2SD", "value": 2, "color": "#ff9900" },
-    { "label": "-1SD", "value": 3, "color": "#666666" },
-    { "label": "靶值", "value": 4, "color": "#00cc00" },
-    { "label": "+1SD", "value": 5, "color": "#666666" },
-    { "label": "+2SD", "value": 6, "color": "#ff9900" },
-    { "label": "+3SD", "value": 7, "color": "#ff0000" }
+    { "label": "-3SD", "value": 2, "color": "#ff0000", "hidden": false },
+    { "label": "-2SD", "value": 3, "color": "#ff9900" },
+    { "label": "-1SD", "value": 4, "color": "#666666", "hidden": false },
+    { "label": "靶值", "value": 5, "color": "#00cc00" },
+    { "label": "+1SD", "value": 6, "color": "#666666", "hidden": false },
+    { "label": "+2SD", "value": 7, "color": "#ff9900" },
+    { "label": "+3SD", "value": 8, "color": "#ff0000" }
   ],
   
   "markLines": [                           // 水平参考线配置（必填）
@@ -103,17 +107,21 @@ const dataStructureExample = `
       "data": [                           // 数据点（对象数组格式，包含date和batch）
         // 对象格式（推荐）：
         { 
-          "value": 2,                     // Y轴数值（必填，1-7范围）
-          "date": "2025-01-01",           // 日期（xAxisType='date'时显示）
-          "batch": 1,                     // 批次号（xAxisType='batch'时显示）
-          "name": "张三",                  // 操作者（可选）
-          "status": "在控",                // 质控状态（可选）
-          "remark": ""                    // 备注（可选）
+          "dataId": "2025-01-01_1-1",     // 唯一标识（推荐格式：日期_批次）
+          "value": 4.0,                   // Y轴数值（必填，2-8范围）
+          "date": "2025-01-01 08:30:15",  // 日期时间（xAxisType='date'时显示）
+          "batch": "1-1",                 // 批次号（xAxisType='batch'时显示）
+          "status": 1,                    // ⚠️ 重要：0=不正常点（显示红色×，不参与折线），1或其他=正常点
+          "name": "张三",                  // 操作者（可选，showOperator时显示）
+          "controlStatus": "在控",         // 质控状态字符串（可选，showStatus时显示："在控"/"警告"/"失控"）
+          "remark": "",                   // 备注（可选，tooltip显示）
+          "showSplitLine": true          // 显示实时分割线（可选）
         },
-        { "value": 3.5, "date": "2025-01-02", "batch": 2, "name": "李四", "status": "在控" },
+        { "dataId": "2025-01-02_2-2", "value": 20, "date": "2025-01-02 09:10:20", "batch": "2-2", "status": 0, "name": "李四", "controlStatus": "在控", "showSplitLine": true },
+        { "dataId": "2025-01-03_3-3", "value": 4.3, "date": "2025-01-03 10:15:30", "batch": "3-3", "status": 1, "name": "王五", "controlStatus": "在控" },
         null,  // 空值表示缺失数据
-        // 简单格式（向下兼容）：仅数值
-        2, 3.5, 5, null, ...
+        // 简单格式（不推荐，仅向下兼容）：
+        4.0, 3.8, null, ...
       ],
       "color": "#333333"                  // 折线颜色（可选）
       // "symbol": 可选，不传则自动分配（circle/triangle/diamond/rect等）
@@ -122,39 +130,63 @@ const dataStructureExample = `
   
   "echartsConfig": {                      // 图表配置（可选，使用LJ质控图配置项）
     "xAxisType": "date",                 // X轴显示方式：'date'-日期 | 'batch'-批次号
-    "showSplitLine": false,              // 显示分割线（默认false，因为有参考线）
+    "showSplitLine": false,              // 显示实时分割线（深绿色竖线，默认false）
     "showLine": true,                    // 显示折线（默认true）
-    "showSymbol": true,                  // 显示数据点（默认true）
+    "showSymbol": true,                  // 显示数据点符号（默认true）
+    "showPoints": true,                  // 显示质控点-包括叉叉标记（默认true，false时隐藏status=0的×）
     "connectNulls": false,               // 连接空数据点（默认false）
     "showVerticalLine": false,           // 质控竖线-从点到X轴的垂直连线（默认false）
-    "verticalLineColor": "#2E7D32"       // 质控竖线颜色（深绿色，非必传）
-    // 注意：Z图固定使用折线，不使用平滑曲线（始终为直线连接）
+    "verticalLineColor": "#cccccc",      // 质控竖线颜色（浅灰色，非必传）
+    "hiddenTopLine": false,              // 是否隐藏封顶线（默认false，true时极限最高值线成为封顶线）
+    "warningColor": "#FF9933",           // 警告线颜色（±2SD，橙色，非必传）
+    "outOfControlColor": "#E53935",      // 失控线颜色（±3SD，红色，非必传）
+    "splitLineColor": "#2E7D32",         // 实时分割线颜色（深绿色，非必传）
+    // 质控点标签显示配置（参考LJ质控图）
+    "showDate": false,                   // 质控点显示--质控日期（默认false）
+    "showStatus": false,                 // 质控点显示--质控状态（默认false）
+    "showResult": true,                  // 质控点显示--质控结果（默认true）
+    "showOperator": false,               // 质控点显示--操作者（默认false）
+    "padZero": false                     // 质控数据精度不够是否补0（默认false）
+    // ⚠️ 注意：
+    // - Z图固定使用折线，不使用平滑曲线（始终为直线连接）
+    // - 所有 markLines 参考线为实线
+    // - X轴标签自动倾斜45度（防止重叠）
+    // - limitUp 和 limitDown 在顶层，不在 echartsConfig 中
   }
 }
 
 📋 字段详细说明：
 
-  yAxisData  Y轴数据配置（正整数 1-7）：
+  limitUp/limitDown  极限值配置（在顶层，不在 echartsConfig 中）：
+             ├─ limitUp: 极限最高值（超出此值的数据会被截断显示在此线上）
+             └─ limitDown: 极限最低值（低于此值的数据会被截断显示在此线上）
+
+  yAxisData  Y轴数据配置（对象数组）：
              ├─ label: Y轴标签文本（如 "-3SD", "靶值"）
-             ├─ value: Y轴数值（1-7的正整数）
-             └─ color: 标签颜色（可选）
+             ├─ value: Y轴数值（正整数，例如 2-8）
+             ├─ color: 标签颜色（可选）
+             └─ hidden: 是否隐藏该刻度标签（可选，默认 false）
              
-  markLines  水平参考线配置：
+  markLines  水平参考线配置（所有参考线为实线）：
              ├─ label: 参考线标签（如 "+3SD", "靶值"）
              ├─ value: 参考线 Y 值（对应 yAxisData 的 value）
-             └─ color: 参考线颜色
+             ├─ color: 参考线颜色
+             └─ hidden: 是否隐藏该参考线（可选，默认 false）
   
   series     折线数据数组：
              ├─ name: 质控物名称
              ├─ data: 数据点数组（对象数组格式）
              │   ├─ 对象格式（推荐）：
-             │   │   ├─ value: Y轴数值（1-7范围，必填）
-             │   │   ├─ date: 日期（xAxisType='date'时显示，必填）
+             │   │   ├─ dataId: 唯一标识（推荐格式：日期_批次）
+             │   │   ├─ value: Y轴数值（必填，例如 2-8 范围）
+             │   │   ├─ date: 日期时间（xAxisType='date'时显示，必填）
              │   │   ├─ batch: 批次号（xAxisType='batch'时显示，必填）
-             │   │   ├─ name: 操作者（可选）
-             │   │   ├─ status: 质控状态（可选，如"在控"/"警告"/"失控"）
-             │   │   └─ remark: 备注（可选）
-             │   └─ 简单格式（向下兼容）：直接使用数值，如 2, 3.5, null
+             │   │   ├─ status: ⚠️ 数字类型（0=不正常点，显示红色×不参与折线；1或其他=正常点）
+             │   │   ├─ name: 操作者（可选，showOperator=true时显示在标签中）
+             │   │   ├─ controlStatus: 质控状态字符串（可选，showStatus=true时显示："在控"/"警告"/"失控"）
+             │   │   ├─ remark: 备注（可选，tooltip 中显示）
+             │   │   └─ showSplitLine: 是否显示实时分割线（可选）
+             │   └─ 简单格式（不推荐，仅向下兼容）：直接使用数值，如 4.0, 3.8, null
              ├─ color: 折线颜色（可选）
              └─ symbol: 标记符号（可选，不传则自动分配）
                  ├─ 自动分配顺序：circle → triangle → diamond → rect → roundRect → pin → arrow
@@ -162,35 +194,71 @@ const dataStructureExample = `
   
   echartsConfig 图表配置（可选，使用LJ质控图配置项）：
              ├─ xAxisType: X轴显示方式（'date'-日期 | 'batch'-批次号，默认date）
-             ├─ showSplitLine: 显示分割线（默认false，因为有参考线）
+             ├─ showSplitLine: 显示实时分割线（深绿色竖线，默认false）
              ├─ showLine: 显示折线（默认true）
-             ├─ showSymbol: 显示数据点标记（默认true）
+             ├─ showSymbol: 显示数据点符号（默认true）
+             ├─ showPoints: 显示质控点（包括×标记，默认true，false时隐藏status=0的点）
              ├─ connectNulls: 连接空数据点（默认false）
              ├─ showVerticalLine: 质控竖线-从点到X轴的垂直连线（默认false）
-             └─ verticalLineColor: 质控竖线颜色（深绿色#2E7D32，非必传）
-             注意：Z图固定使用折线，不使用平滑曲线
+             ├─ verticalLineColor: 质控竖线颜色（浅灰色#cccccc，非必传）
+             ├─ hiddenTopLine: 是否隐藏封顶线（默认false，true时极限最高值线成为封顶线）
+             ├─ warningColor: 警告线颜色（±2SD，橙色#FF9933，非必传）
+             ├─ outOfControlColor: 失控线颜色（±3SD，红色#E53935，非必传）
+             ├─ splitLineColor: 实时分割线颜色（深绿色#2E7D32，非必传）
+             ├─ showDate: 质控点标签显示日期（默认false）
+             ├─ showStatus: 质控点标签显示状态（默认false）
+             ├─ showResult: 质控点标签显示结果（默认true）
+             ├─ showOperator: 质控点标签显示操作者（默认false）
+             └─ padZero: 数据精度不够是否补0（默认false）
+             
+             ⚠️ 注意：
+             - Z图固定使用折线，不使用平滑曲线
+             - 所有 markLines 参考线为实线
+             - X轴标签自动倾斜45度（防止数据多时重叠）
+             - limitUp 和 limitDown 在顶层，不在 echartsConfig 中
 
 ⚠️ 重要说明：
 
-  • Y轴使用正整数（1-7），不是负数
-  • "-3SD" 中的 "-" 只是标签文字，不表示负值
-  • 数据点的 value 值必须在 1-7 范围内
-  • 靶值位于中间位置（Y=4）
-  • X轴在底部（Y=0，-3SD 下方）
-  • 封顶线组件自动添加，无需传入
+  • **数据点状态区分**：
+    - status = 0：不正常点，显示红色 × 标记，不参与折线连接
+    - status = 1 或其他值：正常点，显示符号（圆形/三角形等），参与折线连接
+    - controlStatus：质控状态字符串（"在控"/"警告"/"失控"）
+  
+  • **Y轴数值说明**：
+    - Y轴使用正整数（例如 2-8），不是负数
+    - "-3SD" 中的 "-" 只是标签文字，不表示负值
+    - 数据点的 value 值应在 Y轴范围内（例如 2-8）
+    - 靶值位于中间位置（例如 Y=5）
+    - X轴在底部（Y=0，-3SD 下方）
+  
+  • **极限值截断功能**：
+    - 配置 limitUp 和 limitDown 后，超出极限值的数据点会被截断显示在极限值线上
+    - Tooltip 会显示原始值和截断后的显示位置
+    - 极限值线为深灰色 (#666666)
+    - hiddenTopLine=false 时：limitUp 为虚线，limitDown 为虚线
+    - hiddenTopLine=true 时：limitUp 为实线（成为封顶线），limitDown 为虚线
+  
+  • **封顶线说明**：
+    - 封顶线组件自动添加在最大值上方，无需传入
+    - hiddenTopLine=true 时隐藏封顶线，此时极限最高值线成为封顶线
 
 📊 图表特性：
 
-  • 双Y轴显示，左右对称
-  • Y轴刻度由外部数据指定
-  • 水平参考线通过 markLine 显示
-  • 靶值线自动加粗显示（2px）
-  • 封顶线自动添加在最大值上方
-  • 支持多质控物同时显示
-  • 不同标记符号区分质控物
-  • 自动不连接空值数据点
-  • 响应式更新，props变化自动重绘
-  • 支持对象数组格式，tooltip显示详细信息（日期、操作者、批号、状态、备注）
+  • ✅ 双Y轴显示（左右对称）
+  • ✅ Y轴刻度由外部数据指定（yAxisData）
+  • ✅ 水平参考线通过 markLines 显示（所有为实线）
+  • ✅ 封顶线自动添加在最大值上方
+  • ✅ 支持极限值截断显示（limitUp/limitDown）
+  • ✅ 支持不正常点标记（status=0 显示红色×）
+  • ✅ 支持质控点标签显示（日期、状态、结果、操作者）
+  • ✅ X轴标签自动倾斜45度（防止重叠）
+  • ✅ 支持多质控物同时显示
+  • ✅ 不同标记符号区分质控物（自动分配）
+  • ✅ 自动不连接空值数据点
+  • ✅ 响应式更新，props变化自动重绘
+  • ✅ Tooltip显示详细信息（日期、操作者、批号、状态、备注）
+  • ✅ 所有参考线为实线（不同于 LJ图）
+  • ✅ 固定使用折线连接（不支持平滑曲线）
 `
 
 /**
@@ -208,28 +276,32 @@ import { ref } from 'vue'
 import Z_echarts from './Z_echarts.vue'
 
 const chartData = ref({
+  // ⚠️ 注意：limitUp 和 limitDown 在顶层，不在 echartsConfig 中
+  limitUp: 9,                        // 极限最高值
+  limitDown: 1,                      // 极限最低值
+  
   // 注意：不再使用 xAxisData，X 轴数据从 series.data 中提取
   
-  // Y轴数据（正整数 1-7）
+  // Y轴数据配置
   yAxisData: [
-    { label: '-3SD', value: 1, color: '#ff0000' },
-    { label: '-2SD', value: 2, color: '#ff9900' },
-    { label: '-1SD', value: 3, color: '#666666' },
-    { label: '靶值', value: 4, color: '#00cc00' },
-    { label: '+1SD', value: 5, color: '#666666' },
-    { label: '+2SD', value: 6, color: '#ff9900' },
-    { label: '+3SD', value: 7, color: '#ff0000' }
+    { label: '-3SD', value: 2, color: '#ff0000', hidden: false },
+    { label: '-2SD', value: 3, color: '#ff9900' },
+    { label: '-1SD', value: 4, color: '#666666', hidden: false },
+    { label: '靶值', value: 5, color: '#00cc00' },
+    { label: '+1SD', value: 6, color: '#666666', hidden: false },
+    { label: '+2SD', value: 7, color: '#ff9900' },
+    { label: '+3SD', value: 8, color: '#ff0000' }
   ],
   
-  // 水平参考线
+  // 水平参考线配置（所有为实线）
   markLines: [
-    { label: '+3SD', value: 7, color: '#ff0000' },
-    { label: '+2SD', value: 6, color: '#ff9900' },
-    { label: '+1SD', value: 5, color: '#999999' },
-    { label: '靶值', value: 4, color: '#00cc00' },
-    { label: '-1SD', value: 3, color: '#999999' },
-    { label: '-2SD', value: 2, color: '#ff9900' },
-    { label: '-3SD', value: 1, color: '#ff0000' }
+    { label: '+3SD', value: 8, color: '#ff0000', hidden: false },
+    { label: '+2SD', value: 7, color: '#ff9900' },
+    { label: '+1SD', value: 6, color: '#999999', hidden: false },
+    { label: '靶值', value: 5, color: '#00cc00' },
+    { label: '-1SD', value: 4, color: '#999999', hidden: false },
+    { label: '-2SD', value: 3, color: '#ff9900' },
+    { label: '-3SD', value: 2, color: '#ff0000', hidden: false }
   ],
   
   // 折线数据（对象数组格式，包含 date 和 batch）
@@ -237,67 +309,108 @@ const chartData = ref({
     {
       name: '质控物1',
       data: [
-        { value: 2, date: '2025-01-01', batch: 1, name: '张三', status: '在控' },
-        { value: 3.5, date: '2025-01-02', batch: 2, name: '李四', status: '在控' },
-        { value: 5, date: '2025-01-03', batch: 3, name: '王五', status: '警告' },
+        { 
+          dataId: '2025-01-01_1-1',
+          value: 4.0,
+          date: '2025-01-01 08:30:15',
+          batch: '1-1',
+          status: 1,                    // 1=正常点
+          name: '张三',
+          controlStatus: '在控'
+        },
+        { 
+          dataId: '2025-01-02_2-2',
+          value: 20,                    // 超过 limitUp，会被截断显示
+          date: '2025-01-02 09:10:20',
+          batch: '2-2',
+          status: 0,                    // 0=不正常点，显示红色×
+          name: '李四',
+          controlStatus: '在控',
+          showSplitLine: true           // 显示实时分割线
+        },
+        { 
+          dataId: '2025-01-03_3-3',
+          value: 4.3,
+          date: '2025-01-03 10:15:30',
+          batch: '3-3',
+          status: 1,
+          name: '王五',
+          controlStatus: '在控'
+        },
         null,  // 空值
-        { value: 4.2, date: '2025-01-05', batch: 5, name: '赵六', status: '在控' }
+        { 
+          dataId: '2025-01-05_5-5',
+          value: 5.1,
+          date: '2025-01-05 13:42:30',
+          batch: '5-5',
+          status: 0,                    // 不正常点
+          name: '蓝洋',
+          controlStatus: '警告'
+        }
       ],
       color: '#333333'
       // symbol: 自动分配为 'circle'
-    },
-    {
-      name: '质控物2',
-      data: [
-        { value: 3, date: '2025-01-01', batch: 1, name: '李四', status: '在控' },
-        { value: 4, date: '2025-01-02', batch: 2, name: '王五', status: '在控' },
-        { value: 4.5, date: '2025-01-03', batch: 3, name: '张三', status: '在控' },
-        null,
-        { value: 5, date: '2025-01-05', batch: 5, name: '赵六', status: '警告' }
-      ],
-      color: '#0066cc'
-      // symbol: 自动分配为 'triangle'
     }
   ],
   
   // 图表配置（可选，使用LJ质控图配置项）
   echartsConfig: {
-    xAxisType: 'date',            // X轴显示方式：'date'-日期 | 'batch'-批次号
-    showSplitLine: false,         // 显示分割线（默认false）
-    showLine: true,               // 显示折线（默认true）
-    showSymbol: true,             // 显示数据点（默认true）
-    connectNulls: false,          // 连接空数据点（默认false）
-    showVerticalLine: false,      // 质控竖线（默认false）
-    verticalLineColor: '#2E7D32'  // 质控竖线颜色（深绿色，非必传）
+    xAxisType: 'date',                // X轴显示方式：'date'-日期 | 'batch'-批次号
+    showSplitLine: false,             // 显示实时分割线（默认false）
+    showLine: true,                   // 显示折线（默认true）
+    showSymbol: true,                 // 显示数据点符号（默认true）
+    showPoints: true,                 // 显示质控点-包括×标记（默认true，false时隐藏）
+    connectNulls: false,              // 连接空数据点（默认false）
+    showVerticalLine: false,          // 质控竖线（默认false）
+    verticalLineColor: '#cccccc',     // 质控竖线颜色（浅灰色）
+    hiddenTopLine: false,             // 是否隐藏封顶线（默认false）
+    warningColor: '#FF9933',          // 警告线颜色（±2SD，橙色）
+    outOfControlColor: '#E53935',     // 失控线颜色（±3SD，红色）
+    splitLineColor: '#2E7D32',        // 实时分割线颜色（深绿色）
+    // 质控点标签显示配置
+    showDate: false,                  // 标签显示日期（默认false）
+    showStatus: false,                // 标签显示状态（默认false）
+    showResult: true,                 // 标签显示结果（默认true）
+    showOperator: false,              // 标签显示操作者（默认false）
+    padZero: false                    // 数据精度不够是否补0（默认false）
     // 注意：Z图固定使用折线，不使用平滑曲线
+    // 注意：所有 markLines 参考线为实线
+    // 注意：X轴标签自动倾斜45度
   }
 })
 <\/script>
 
 // 注意事项
 1. ⚠️ 父容器必须设置明确的高度（如 height: 600px）
-2. ⚠️ 不再使用 xAxisData，X 轴数据从 series.data 中提取
-3. ⚠️ 每个数据点必须包含 date 和 batch 字段，根据 xAxisType 选择显示
-4. Y轴使用正整数值（1-7），不使用负数
-5. "-3SD" 只是标签文字，实际 Y 值是 1
-6. 数据点的 value 必须在 1-7 范围内
-7. 靶值位于 Y=4（中间位置）
-8. 封顶线自动生成，无需传入
-9. 靶值线会自动加粗显示（2px）
-10. 支持两种数据格式：
-   - 对象数组：{ value, date, batch, name, status, remark }
-   - 简单数组：直接使用数值（向下兼容，但不推荐）
-11. symbol（标记符号）自动分配，无需后端返回：
-   - 第1个质控物：circle（圆形）
-   - 第2个质控物：triangle（三角形）
-   - 第3个质控物：diamond（菱形）
-   - 第4个质控物：rect（矩形）
-   - 后续循环分配...
-12. echartsConfig 可选，不传则使用默认配置
-13. xAxisType 配置：'date'-显示日期 | 'batch'-显示批次号（默认date）
-14. Z图固定使用折线（不使用平滑曲线），配置项与LJ质控图一致
-15. 可通过配置控制：X轴类型、显示折线、分割线、数据点、连接空值、质控竖线等
-16. 质控竖线：从数据点垂直连接到X轴底部，颜色可自定义（默认深绿色）
+2. ⚠️ limitUp 和 limitDown 在 chartData 顶层，不在 echartsConfig 中
+3. ⚠️ 不再使用 xAxisData，X 轴数据从 series.data 中提取
+4. ⚠️ 每个数据点必须包含 date 和 batch 字段，根据 xAxisType 选择显示
+5. ⚠️ status 字段为数字类型：0=不正常点（显示×），1或其他=正常点
+6. ⚠️ controlStatus 字段为字符串类型："在控"/"警告"/"失控"
+7. Y轴使用正整数值（例如 2-8），不使用负数
+8. "-3SD" 只是标签文字，实际 Y 值是正数（例如 2）
+9. 数据点的 value 值应在 Y轴范围内（例如 2-8）
+10. 靶值位于中间位置（例如 Y=5）
+11. 封顶线自动生成，无需传入
+12. 支持两种数据格式：
+    - 对象数组（推荐）：{ dataId, value, date, batch, status, name, controlStatus, remark, showSplitLine }
+    - 简单数组（不推荐）：直接使用数值（向下兼容）
+13. symbol（标记符号）自动分配，无需后端返回：
+    - 第1个质控物：circle（圆形）
+    - 第2个质控物：triangle（三角形）
+    - 第3个质控物：diamond（菱形）
+    - 第4个质控物：rect（矩形）
+    - 后续循环分配...
+14. echartsConfig 可选，不传则使用默认配置
+15. xAxisType 配置：'date'-显示日期 | 'batch'-显示批次号（默认date）
+16. Z图固定使用折线（不使用平滑曲线），配置项与LJ质控图一致
+17. 所有 markLines 参考线为实线（不同于 LJ图）
+18. X轴标签自动倾斜45度（防止数据多时重叠）
+19. 质控竖线：从数据点垂直连接到X轴底部，颜色可自定义（默认浅灰色 #cccccc）
+20. showPoints=false 时会隐藏 status=0 的不正常点（包括×标记和垂直线）
+21. 质控点标签配置（showDate、showStatus、showResult、showOperator、padZero）
+22. 极限值截断：超出 limitUp/limitDown 的数据会被截断显示在极限值线上
+23. hiddenTopLine=true 时，极限最高值线成为封顶线（实线）
 `
 </script>
 

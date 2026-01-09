@@ -213,7 +213,7 @@ const formData = reactive({
   padZero: false,
   warningColor: "#FF9933",
   outOfControlColor: "#E53935",
-  verticalLineColor: "#2E7D32",
+  verticalLineColor: "#cccccc",
   splitLineColor: "#2E7D32",
   hiddenTopLine: false,
 
@@ -257,7 +257,7 @@ const open = (config = {}) => {
       padZero: config.padZero !== undefined ? config.padZero : false,
       warningColor: config.warningColor || "#FF9933",
       outOfControlColor: config.outOfControlColor || "#E53935",
-      verticalLineColor: config.verticalLineColor || "#2E7D32",
+      verticalLineColor: config.verticalLineColor || "#CCCCCC",
       splitLineColor: config.splitLineColor || "#2E7D32",
       hiddenTopLine: config.hiddenTopLine !== undefined ? config.hiddenTopLine : false
     });

@@ -1,7 +1,23 @@
 <!--
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-26 17:40:41
- * @Description: Z值图表组件
+ * @Description: Z值质控图组件（Z-Score Chart）
+ * 
+ * 功能特性：
+ * - 支持 Z 值标准化显示（-3SD ~ +3SD）
+ * - 支持极限值截断显示（limitUp/limitDown）
+ * - 支持不正常点标记（status=0 显示红色×，不参与折线连接）
+ * - 支持质控点标签显示（日期、状态、结果、操作者）
+ * - 支持 X 轴标签自动倾斜（防止重叠）
+ * - 支持质控竖线和实时分割线
+ * - 支持封顶线隐藏（hiddenTopLine）
+ * - 所有参考线（markLines）为实线
+ * - 固定使用折线连接（不支持平滑曲线）
+ * 
+ * 使用示例：
+ * <Z_echarts :chart-data="zChartData" />
+ * 
+ * 详细配置请查看 index.vue 文件
 -->
 <template>
   <div ref="chartDom" class="z-echarts-container"></div>
@@ -11,15 +27,42 @@
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from "vue";
 import * as echarts from "echarts";
 
+/**
+ * 组件 Props
+ * @property {Object} chartData - 图表数据配置对象
+ * @property {Number} chartData.limitUp - 极限最高值，超出此值的数据会被截断显示
+ * @property {Number} chartData.limitDown - 极限最低值，低于此值的数据会被截断显示
+ * @property {Array} chartData.yAxisData - Y轴刻度配置，格式：[{label:'-3SD', value:2, color:'#ff0000', hidden:false}]
+ * @property {Array} chartData.series - 折线数据，格式：[{name:'质控物1', data:[{value, date, batch, status, name, controlStatus}], color:'#333'}]
+ * @property {Array} chartData.markLines - 水平参考线配置，格式：[{label:'+3SD', value:8, color:'#ff0000', hidden:false}]
+ * @property {Object} chartData.echartsConfig - 图表显示配置
+ * @property {String} chartData.echartsConfig.xAxisType - X轴显示方式：'date'(日期) | 'batch'(批次号)
+ * @property {Boolean} chartData.echartsConfig.showLine - 是否显示折线，默认 true
+ * @property {Boolean} chartData.echartsConfig.showSymbol - 是否显示数据点符号，默认 true
+ * @property {Boolean} chartData.echartsConfig.showPoints - 是否显示质控点（包括×标记），默认 true
+ * @property {Boolean} chartData.echartsConfig.showVerticalLine - 是否显示质控竖线，默认 false
+ * @property {Boolean} chartData.echartsConfig.showSplitLine - 是否显示实时分割线，默认 false
+ * @property {Boolean} chartData.echartsConfig.hiddenTopLine - 是否隐藏封顶线，默认 false
+ * @property {Boolean} chartData.echartsConfig.showDate - 质控点标签是否显示日期，默认 false
+ * @property {Boolean} chartData.echartsConfig.showStatus - 质控点标签是否显示状态，默认 false
+ * @property {Boolean} chartData.echartsConfig.showResult - 质控点标签是否显示结果，默认 true
+ * @property {Boolean} chartData.echartsConfig.showOperator - 质控点标签是否显示操作者，默认 false
+ * @property {Boolean} chartData.echartsConfig.padZero - 数据精度不够是否补0，默认 false
+ * @property {String} chartData.echartsConfig.verticalLineColor - 质控竖线颜色，默认 '#cccccc'
+ * @property {String} chartData.echartsConfig.warningColor - 警告线颜色（±2SD），默认 '#FF9933'
+ * @property {String} chartData.echartsConfig.outOfControlColor - 失控线颜色（±3SD），默认 '#E53935'
+ * @property {String} chartData.echartsConfig.splitLineColor - 实时分割线颜色，默认 '#2E7D32'
+ */
 const props = defineProps({
   chartData: {
     type: Object,
     default: () => ({
-      // 注意：不再使用 xAxisData，X 轴数据从 series.data 中提取
-      yAxisData: null, // Y轴数据：null | 数字数组[1,2,3...] | 对象数组[{label:'-3SD',value:1,color:'red'}]
-      series: [], // 折线数据：[{name:'质控物1',data:[{value,date,batch,...}],symbol:'circle'}]
-      markLines: [], // 水平参考线：[{label:'-3SD',value:1,color:'red'}]
-      echartsConfig: {} // 图表配置（包含 xAxisType: 'date'|'batch'）
+      limitUp: null, // 极限最高值
+      limitDown: null, // 极限最低值
+      yAxisData: [], // Y轴刻度：[{label:'-3SD', value:2, color:'#ff0000', hidden:false}]
+      series: [], // 折线数据：[{name:'质控物1', data:[...], color:'#333'}]
+      markLines: [], // 水平参考线：[{label:'+3SD', value:8, color:'#ff0000', hidden:false}]
+      echartsConfig: {} // 图表配置
     })
   }
 });
@@ -28,8 +71,24 @@ const chartDom = ref(null);
 let chartInstance = null;
 
 // 预定义的符号数组，自动循环分配
-const SYMBOLS = ['circle', 'triangle', 'diamond', 'rect', 'roundRect', 'pin', 'arrow'];
+const SYMBOLS = ["circle", "triangle", "diamond", "rect", "roundRect", "pin", "arrow"];
 
+/**
+ * 初始化或更新图表
+ *
+ * 主要流程：
+ * 1. 读取配置参数（xAxisType、showLine、showSymbol、showPoints 等）
+ * 2. 分离正常点和不正常点（status !== 0 和 status === 0）
+ * 3. 提取 X 轴分类数据（日期或批次号）
+ * 4. 构建 Y 轴配置（支持对象数组格式自定义刻度）
+ * 5. 构建水平参考线（markLines + 极限值线 + 封顶线）
+ * 6. 构建 series 数据：
+ *    - 折线 series（只包含正常点）
+ *    - 散点 series（不正常点显示×标记）
+ *    - 垂直线 series（质控竖线）
+ *    - 实时分割线 series
+ * 7. 应用图表配置并渲染
+ */
 const initChart = () => {
   if (!chartDom.value) return;
 
@@ -40,19 +99,77 @@ const initChart = () => {
 
   chartInstance = echarts.init(chartDom.value);
 
-  // 获取配置，提供默认值（使用与 LJ 图相同的配置项）
+  // ========== 1. 读取图表配置参数 ==========
   const config = props.chartData.echartsConfig || {};
   // LJ 图配置项
-  const xAxisType = config.xAxisType || 'date'; // X轴类型：'date'-日期 | 'batch'-批次号
+  const xAxisType = config.xAxisType || "date"; // X轴类型：'date'-日期 | 'batch'-批次号
   const showSplitLine = config.showSplitLine !== undefined ? config.showSplitLine : false;
   const showLine = config.showLine !== undefined ? config.showLine : true; // 是否显示折线
   const smooth = false; // Z图固定使用折线，不使用平滑曲线
-  const showSymbol = config.showSymbol !== undefined ? config.showSymbol : true;
+  const showSymbol = config.showSymbol !== undefined ? config.showSymbol : true; // 显示数据点符号
+  const showPoints = config.showPoints !== undefined ? config.showPoints : true; // 显示质控点（LJ配置项）
   const connectNulls = config.connectNulls !== undefined ? config.connectNulls : false;
   const showVerticalLine = config.showVerticalLine !== undefined ? config.showVerticalLine : false; // 质控竖线
-  const verticalLineColor = config.verticalLineColor || '#2E7D32'; // 质控竖线颜色
+  const verticalLineColor = config.verticalLineColor || "#cccccc"; // 质控竖线颜色
+  const hiddenTopLine = config.hiddenTopLine !== undefined ? config.hiddenTopLine : false; // 是否隐藏封顶线
+  const warningColor = config.warningColor || "#FF9933"; // 警告线颜色
+  const outOfControlColor = config.outOfControlColor || "#E53935"; // 失控线颜色
+  const splitLineColor = config.splitLineColor || "#2E7D32"; // 实时分割线颜色
+  // 标签显示配置项（参考 LJ 图）
+  const showDate = config.showDate !== undefined ? config.showDate : false; // 显示日期
+  const showStatus = config.showStatus !== undefined ? config.showStatus : false; // 显示状态
+  const showResult = config.showResult !== undefined ? config.showResult : true; // 显示结果
+  const showOperator = config.showOperator !== undefined ? config.showOperator : false; // 显示操作者
+  const padZero = config.padZero !== undefined ? config.padZero : false; // 数据精度不够是否补0
 
-  // 从 series.data 中提取 X 轴数据（使用第一个 series）
+  // ========== 读取极限值配置 ==========
+  // 从 chartData 顶层读取极限值（不再从 echartsConfig 中读取）
+  const limitUp = props.chartData.limitUp !== undefined ? props.chartData.limitUp : null; // 极限最高值
+  const limitDown = props.chartData.limitDown !== undefined ? props.chartData.limitDown : null; // 极限最低值
+
+  // ========== 2. 分离正常点和不正常点（根据 status 字段）==========
+  /**
+   * 数据点分类规则：
+   * - status !== 0 或 status 未定义：正常点
+   *   - 显示为圆形（或其他符号）
+   *   - 参与折线连接
+   *   - 显示在折线 series 中
+   *
+   * - status === 0：不正常点
+   *   - 显示为红色 × 标记
+   *   - 不参与折线连接
+   *   - 显示在散点 series 中
+   *   - 可通过 showPoints 配置隐藏
+   */
+  let normalSeriesData = [];
+  let excludedSeriesData = [];
+
+  if (props.chartData.series && props.chartData.series.length > 0) {
+    const firstSeries = props.chartData.series[0];
+    if (firstSeries.data && Array.isArray(firstSeries.data)) {
+      firstSeries.data.forEach((dataItem, index) => {
+        if (dataItem && typeof dataItem === "object") {
+          const itemWithIndex = { ...dataItem, index }; // 添加 index 用于定位
+          if (dataItem.status === 0) {
+            excludedSeriesData.push(itemWithIndex);
+          } else {
+            normalSeriesData.push(itemWithIndex);
+          }
+        } else {
+          // 简单数值或 null，视为正常数据
+          normalSeriesData.push(dataItem);
+        }
+      });
+    }
+  }
+
+  // ========== 3. 提取 X 轴分类数据 ==========
+  /**
+   * 从 series.data 中提取 X 轴数据（使用第一个 series，包含所有数据点）
+   * 根据 xAxisType 配置选择显示：
+   * - 'date'：显示日期（取 date 字段的前10位，格式 YYYY-MM-DD）
+   * - 'batch'：显示批次号（使用 batch 字段）
+   */
   let xAxisCategories = [];
   if (props.chartData.series && props.chartData.series.length > 0) {
     const firstSeries = props.chartData.series[0];
@@ -61,43 +178,70 @@ const initChart = () => {
         if (dataItem === null || dataItem === undefined) {
           return index.toString(); // 空值使用索引
         }
-        
-        if (typeof dataItem === 'object') {
+
+        if (typeof dataItem === "object") {
           // 根据 xAxisType 选择显示 date 或 batch
-          if (xAxisType === 'batch') {
-            return dataItem.batch !== undefined ? dataItem.batch : (index + 1);
+          if (xAxisType === "batch") {
+            return dataItem.batch !== undefined ? dataItem.batch : index + 1;
           } else {
             // 默认使用 date
-            return dataItem.date || (index + 1);
+            return dataItem.date || index + 1;
           }
         }
-        
+
         // 简单数值类型，使用索引
         return index.toString();
       });
     }
   }
 
-  // 处理Y轴数据
+  // ========== 4. 构建 Y 轴配置 ==========
+  /**
+   * Y 轴配置支持三种模式：
+   * 1. 对象数组：[{label:'-3SD', value:2, color:'#ff0000', hidden:false}, ...]
+   *    - 自定义刻度标签和位置
+   *    - 支持颜色配置（hidden属性控制标签显示）
+   *    - Y轴从0开始，最大值根据 hiddenTopLine 动态计算
+   *
+   * 2. 数字数组：[1, 2, 3, 4, 5, 6, 7]
+   *    - 简单数值刻度
+   *
+   * 3. null：使用默认配置
+   */
   let yAxisConfig = {};
   const yAxisData = props.chartData.yAxisData;
 
   if (yAxisData && Array.isArray(yAxisData) && yAxisData.length > 0) {
     // 判断是对象数组还是普通数组
     if (typeof yAxisData[0] === "object" && yAxisData[0].label !== undefined) {
-      // 对象数组：[{label:'-3SD', value:1, color:'red'}, ...]
+      // 对象数组模式：[{label:'-3SD', value:2, color:'#ff0000'}, ...]
       const labels = yAxisData.map((item) => item.label);
       const values = yAxisData.map((item) => item.value);
 
       // 计算Y轴范围：Y轴从0开始（X轴在-3SD下方），顶部到封顶线位置
-      const minValue = Math.min(...values);  // 1
-      const maxValue = Math.max(...values);  // 7
+      const minValue = Math.min(...values); // 例如：2
+      const maxValue = Math.max(...values); // 例如：8
       const intervalValue = values.length > 1 ? (maxValue - minValue) / (values.length - 1) : 1;
-      
+
+      // 计算 Y 轴最大值（参考 LJ_echarts 逻辑）
+      let finalYMax;
+      // 如果隐藏封顶线且有极限值，Y轴最大值就是极限值；否则在最大值上方留一个刻度
+      if (hiddenTopLine && limitUp !== null && limitUp >= maxValue) {
+        finalYMax = limitUp; // 隐藏封顶线时，Y轴最大值就是极限值（极限值线成为封顶线）
+      } else {
+        // 显示封顶线时：封顶线在最大值上方一个刻度
+        // 如果有 limitUp 且 limitUp >= maxValue，封顶线应该在 limitUp 之上
+        if (limitUp !== null && limitUp >= maxValue) {
+          finalYMax = limitUp + intervalValue; // 封顶线在极限值之上
+        } else {
+          finalYMax = maxValue + intervalValue; // 封顶线在最大值上方留一个刻度
+        }
+      }
+
       yAxisConfig = {
         type: "value",
         min: 0, // X轴在底部，Y轴从0开始（-3SD下方）
-        max: maxValue + intervalValue, // 顶部到封顶线位置（Y=8），不再留空
+        max: finalYMax, // 根据 hiddenTopLine 动态设置
         interval: intervalValue,
         axisLabel: {
           formatter: (value) => {
@@ -152,151 +296,213 @@ const initChart = () => {
     };
   }
 
-  // 构建水平参考线配置
-  const markLineData = (props.chartData.markLines || []).map((line) => ({
-    yAxis: line.value,
-    label: {
-      show: false // 不显示参考线标签，只显示Y轴刻度标签
-    },
-    lineStyle: {
-      color: line.color || "#333",
-      width: line.label === "靶值" ? 2 : 1, // 靶值线加粗
-      type: "solid"//solid 实线 dashed 虚线
+  // 构建水平参考线配置（支持颜色配置）
+  const markLineData = (props.chartData.markLines || []).map((line) => {
+    // 根据标签选择颜色：优先使用 echartsConfig 配置，否则使用 markLines 中的颜色
+    let lineColor = line.color || "#333";
+    if (line.label.includes("3SD")) {
+      lineColor = outOfControlColor;
+    } else if (line.label.includes("2SD")) {
+      lineColor = warningColor;
     }
-  }));
 
-  // 自动添加顶部封顶线（灰色）
-  if (yAxisData && Array.isArray(yAxisData) && yAxisData.length > 0 && typeof yAxisData[0] === "object") {
-    const values = yAxisData.map((item) => item.value);
-    const maxValue = Math.max(...values);  // 7
-    const minValue = Math.min(...values);  // 1
-    const intervalValue = values.length > 1 ? (maxValue - minValue) / (values.length - 1) : 1;  // 1
-    
+    return {
+      yAxis: line.value,
+      label: {
+        show: false // 不显示参考线标签，只显示Y轴刻度标签
+      },
+      lineStyle: {
+        color: lineColor,
+        width: line.label === "靶值" ? 1 : 1,
+        type: "solid" // 所有 markLines 参考线都为实线
+      }
+    };
+  });
+
+  // 添加极限值线（如果配置了极限值）
+  if (limitUp !== null) {
     markLineData.push({
-      yAxis: maxValue + intervalValue, // 在最大值大一个刻度位置（Y=8）
+      yAxis: limitUp,
+      label: {
+        show: false
+      },
+      lineStyle: {
+        color: "#666666", // 深灰色
+        width: 1,
+        type: hiddenTopLine ? "solid" : "dashed" // 隐藏封顶线时，极限最高值线为实线（成为封顶线）
+      }
+    });
+  }
+  if (limitDown !== null) {
+    markLineData.push({
+      yAxis: limitDown,
+      label: {
+        show: false
+      },
+      lineStyle: {
+        color: "#666666", // 深灰色
+        width: 1,
+        type: "dashed" // 极限最低值始终为虚线
+      }
+    });
+  }
+
+  // 自动添加顶部封顶线（灰色）- 使用 finalYMax（已考虑极限值）
+  // 根据 hiddenTopLine 参数控制是否显示封顶线
+  if (!hiddenTopLine && yAxisConfig.max !== undefined) {
+    markLineData.push({
+      yAxis: yAxisConfig.max, // 使用已经计算好的 Y 轴最大值（包含极限值考虑）
       label: {
         show: false
       },
       lineStyle: {
         color: "#999999", // 灰色
         width: 1,
-        type: "solid",//solid 实线，dashed 虚线
+        type: "solid"
       }
     });
   }
 
   const option = {
     tooltip: {
-      trigger: "axis", // 固定使用 axis 模式
-      axisPointer: {
-        type: "cross",
-        crossStyle: {
-          color: "#999"
-        }
-      },
-      confine: true,
+      // trigger: "axis", // 固定使用 axis 模式
+      // axisPointer: {
+      //   type: "cross",
+      //   crossStyle: {
+      //     color: "#999"
+      //   }
+      // },
+      // confine: true,
+      trigger: "axis", // 触发类型：axis-坐标轴触发（十字线），item-数据项触发
+      confine: true, // 是否将 tooltip 限制在图表区域内
+      axisPointer:undefined,
       formatter: (params) => {
         // axis 模式下 params 是数组
         if (!params || !Array.isArray(params) || params.length === 0) return "";
-        
+
         // 构建 tooltip HTML
         let html = '<div style="text-align: left; line-height: 1.8;">';
-        
+
         // 显示批次/X轴值
         if (params[0].name) {
           html += `<div style="margin-bottom: 8px; font-weight: 600;">批次: ${params[0].name}</div>`;
         }
-        
+
         // 遍历所有系列
         params.forEach((param) => {
           if (!param.data && param.data !== 0) return;
-          
+
           html += '<div style="margin-bottom: 5px; padding: 3px 0; border-bottom: 1px solid #eee;">';
-          
-          // 系列名称和颜色标记
-          html += `<div style="margin-bottom: 3px;">
-            <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${param.color}; margin-right: 5px;"></span>
-            <strong>${param.seriesName}</strong>
-          </div>`;
-          
+
+          // 数据类型标识
+          if (param.seriesName === "不正常点") {
+            html += `<div style="color: #ff0000; font-weight: bold;">不正常点 ×</div>`;
+          } else {
+            // 系列名称和颜色标记
+            html += `<div style="margin-bottom: 3px;">
+              <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${param.color}; margin-right: 5px;"></span>
+              <strong>${param.seriesName}</strong>
+            </div>`;
+          }
+
+          // 处理不正常点的 rawData
+          let item;
+          if (param.seriesName === "不正常点" && param.data && param.data.rawData) {
+            item = param.data.rawData;
+          } else if (Array.isArray(param.data) && param.data.length >= 3 && typeof param.data[2] === "object") {
+            // 正常点的数据格式 [index, value, dataObject]
+            item = param.data[2];
+          } else if (typeof param.data === "object" && param.data !== null && param.data.value !== undefined) {
+            item = param.data;
+          }
+
           // 如果数据是对象格式（包含额外信息）
-          if (typeof param.data === 'object' && param.data !== null && param.data.value !== undefined) {
-            const item = param.data;
-            
-            // 测量值（Y轴值）
-            html += `<div style="padding-left: 15px;">测量值: <strong>${item.value}</strong></div>`;
-            
+          if (item) {
+            // 测量值（Y轴值）- 如果有原始值则显示原始值
+            if (item.originalValue !== undefined) {
+              html += `<div style="padding-left: 15px;">测量值: <strong style="color: #E53935;">${item.originalValue}</strong> <span style="color: #999;">(显示在 ${item.value})</span></div>`;
+            } else {
+              html += `<div style="padding-left: 15px;">测量值: <strong>${item.value}</strong></div>`;
+            }
+
             // 日期
             if (item.date) {
               html += `<div style="padding-left: 15px;">日期: ${item.date}</div>`;
             }
-            
+
             // 操作者
             if (item.name) {
               html += `<div style="padding-left: 15px;">操作者: ${item.name}</div>`;
             }
-            
+
             // 批号
             if (item.batch) {
               html += `<div style="padding-left: 15px;">批号: ${item.batch}</div>`;
             }
-            
+
             // 质控状态
-            if (item.status) {
-              let statusColor = '#000';
-              if (item.status.includes('失控')) statusColor = '#E53935';
-              else if (item.status.includes('警告')) statusColor = '#FF9933';
-              else if (item.status.includes('在控')) statusColor = '#6CB542';
-              html += `<div style="padding-left: 15px;">状态: <strong style="color: ${statusColor};">${item.status}</strong></div>`;
+            if (item.controlStatus && typeof item.controlStatus === "string") {
+              let statusColor = "#000";
+              if (item.controlStatus.includes("失控")) statusColor = "#E53935";
+              else if (item.controlStatus.includes("警告")) statusColor = "#FF9933";
+              else if (item.controlStatus.includes("在控")) statusColor = "#6CB542";
+              html += `<div style="padding-left: 15px;">状态: <strong style="color: ${statusColor};">${item.controlStatus}</strong></div>`;
             }
-            
+
             // 备注
             if (item.remark) {
               html += `<div style="padding-left: 15px;">备注: ${item.remark}</div>`;
             }
-            
           } else {
             // 简单数值格式
-            html += `<div style="padding-left: 15px;">测量值: <strong>${param.data}</strong></div>`;
+            const displayValue = Array.isArray(param.data) ? param.data[1] : param.data;
+            html += `<div style="padding-left: 15px;">测量值: <strong>${displayValue}</strong></div>`;
           }
-          
-          html += '</div>';
+
+          html += "</div>";
         });
-        
-        html += '</div>';
+
+        html += "</div>";
         return html;
       }
     },
     legend: {
       show: true, // 始终显示图例
-      data: props.chartData.series?.map((s, index) => ({
-        name: s.name,
-        // legend图标与series的symbol匹配，自动分配
-        icon: s.symbol || SYMBOLS[index % SYMBOLS.length]
-      })) || [],
+      data:
+        props.chartData.series?.map((s, index) => ({
+          name: s.name,
+          // legend图标与series的symbol匹配，自动分配
+          icon: s.symbol || SYMBOLS[index % SYMBOLS.length]
+        })) || [],
       top: 10
     },
     grid: {
       left: "4%",
       right: "4%",
-      bottom: "2%",
-      top: "6%",
+      bottom: "15%", // 增加底部空间，为倾斜的 X 轴标签预留空间
+      top: hiddenTopLine ? "8%" : "6%", // 隐藏封顶线时增加顶部空间，防止数据点标签被裁剪
       containLabel: true
     },
     xAxis: {
       type: "category",
       boundaryGap: false,
       data: xAxisCategories, // 从 series.data 中提取的 X 轴数据
+      axisLine: {
+        show: true,
+        lineStyle: {
+          color: "#333"
+        }
+      },
+      axisTick: {
+        show: true
+      },
       axisLabel: {
-        interval: 0,
-        rotate: 0
+        rotate: 45, // 标签倾斜 45 度，避免数据过多时重叠
+        interval: "auto", // 自动计算间隔，避免标签重叠
+        fontSize: 11
       },
       splitLine: {
-        show: showSplitLine,
-        lineStyle: {
-          color: '#999999', // 灰色实线
-          type: 'solid'
-        }
+        show: false // X轴不显示分割线
       }
     },
     yAxis: [
@@ -336,85 +542,318 @@ const initChart = () => {
       }
     ],
     series: [
-      // 折线 series（根据 showLine 控制）
-      ...(showLine ? (props.chartData.series || []).map((item, index) => ({
-        name: item.name,
-        type: "line",
-        // 数据处理：支持对象数组（{value, date, name, batch, status...}）和简单数组（[1, 2, 3]）
-        data: (item.data || []).map((dataItem) => {
-          // 如果是对象格式，直接返回（保留所有字段用于 tooltip）
-          if (typeof dataItem === 'object' && dataItem !== null) {
-            return dataItem;
-          }
-          // 如果是简单数值或 null，直接返回
-          return dataItem;
-        }),
-        yAxisIndex: 0, // 所有系列都使用左侧Y轴
-        smooth: smooth, // 应用平滑配置
-        itemStyle: {
-          color: item.color || "#5470c6"
-        },
-        lineStyle: {
-          color: item.color || "#5470c6",
-          width: 2
-        },
-        connectNulls: connectNulls, // 应用连接空值配置
-        // 自动分配标记符号：如果后端没有传入，则按索引循环分配
-        symbol: showSymbol ? (item.symbol || SYMBOLS[index % SYMBOLS.length]) : 'none',
-        symbolSize: showSymbol ? 8 : 0,
-        // 只在第一个系列上显示参考线（避免重复）
-        markLine: index === 0 && markLineData.length > 0 ? {
-          silent: true,
-          symbol: "none",
-          data: markLineData
-        } : undefined
-      })) : []),
+      // 折线 series（根据 showLine 控制，只显示正常点 status !== 0）
+      ...(showLine
+        ? (props.chartData.series || []).map((item, index) => ({
+            name: item.name,
+            type: "line",
+            // 数据处理：只使用正常数据（status !== 0），支持对象数组和简单数组
+            data: normalSeriesData.map((dataItem, dataIndex) => {
+              // 如果是对象格式
+              if (typeof dataItem === "object" && dataItem !== null) {
+                let processedValue = dataItem.value;
+                let originalValue = dataItem.value;
+
+                // 极限值截断处理
+                if (limitUp !== null && dataItem.value > limitUp) {
+                  processedValue = limitUp;
+                }
+                if (limitDown !== null && dataItem.value < limitDown) {
+                  processedValue = limitDown;
+                }
+
+                // 使用原始 index（从 itemWithIndex）来定位 X 轴
+                return [
+                  dataItem.index,
+                  processedValue,
+                  {
+                    ...dataItem,
+                    value: processedValue,
+                    originalValue: originalValue !== processedValue ? originalValue : undefined
+                  }
+                ];
+              }
+              // 如果是简单数值，也进行极限值截断
+              if (typeof dataItem === "number") {
+                let processedValue = dataItem;
+                if (limitUp !== null && dataItem > limitUp) {
+                  processedValue = limitUp;
+                }
+                if (limitDown !== null && dataItem < limitDown) {
+                  processedValue = limitDown;
+                }
+                return [dataIndex, processedValue];
+              }
+              // null 或其他情况
+              return [dataIndex, null];
+            }),
+            yAxisIndex: 0, // 所有系列都使用左侧Y轴
+            smooth: smooth, // 应用平滑配置
+            itemStyle: {
+              color: item.color || "#5470c6"
+            },
+            lineStyle: {
+              color: item.color || "#5470c6",
+              width: 2
+            },
+            connectNulls: connectNulls, // 应用连接空值配置
+            // 自动分配标记符号：如果后端没有传入，则按索引循环分配
+            symbol: showSymbol ? item.symbol || SYMBOLS[index % SYMBOLS.length] : "none",
+            symbolSize: showSymbol ? 8 : 0,
+            // 数据点标签（参考 LJ 图）
+            label: {
+              show: true,
+              position: "top",
+              formatter: (params) => {
+                // params.data 格式: [index, value, dataObject]
+                if (!Array.isArray(params.data) || params.data.length < 3) return "";
+
+                const dataItem = params.data[2];
+                if (!dataItem) return "";
+
+                const parts = [];
+
+                // 默认显示值 - 如果有原始值（被截断的情况），显示原始值
+                const displayValue = dataItem.originalValue !== undefined ? dataItem.originalValue : dataItem.value;
+                const precision = padZero ? 3 : displayValue % 1 === 0 ? 0 : 3;
+                parts.push(displayValue.toFixed(precision));
+
+                // 质控日期
+                if (showDate && dataItem.date) {
+                  parts.push(dataItem.date.substring(0, 10));
+                }
+
+                // 质控状态
+                if (showStatus && dataItem.controlStatus) {
+                  parts.push(dataItem.controlStatus);
+                }
+
+                // 质控结果（这里使用 value 作为结果）
+                if (showResult && dataItem.value !== undefined) {
+                  parts.push(dataItem.value.toString());
+                }
+
+                // 操作者
+                if (showOperator && dataItem.name) {
+                  parts.push(dataItem.name);
+                }
+
+                return parts.join("\n");
+              },
+              color: "#000",
+              fontSize: 12,
+              // backgroundColor: "rgba(255, 255, 255, 0.9)",
+              padding: [1, 1],
+              borderRadius: 2
+            },
+            // 只在第一个系列上显示参考线（避免重复）
+            markLine:
+              index === 0 && markLineData.length > 0
+                ? {
+                    silent: true,
+                    symbol: "none",
+                    data: markLineData
+                  }
+                : undefined
+          }))
+        : []),
+      // 不正常点（status=0）的 X 标记显示 - 根据 showPoints 控制显示/隐藏
+      ...(showPoints && excludedSeriesData.length > 0
+        ? [
+            {
+              name: "不正常点",
+              type: "scatter",
+              symbol: "circle", // 使用圆形作为基础（实际不显示）
+              symbolSize: 1, // 符号尺寸设为最小
+              itemStyle: {
+                color: "transparent", // 透明，不显示符号本身
+                borderWidth: 0
+              },
+              label: {
+                show: true, // 显示标签
+                position: "top",
+                formatter: () => {
+                  // 不正常点只显示 × 符号
+                  return "×";
+                },
+                fontSize: 18, // 字体大小
+                fontWeight: "bold", // 加粗
+                color: "#ff0000" // 红色
+              },
+              data: excludedSeriesData.map((dataItem) => {
+                let processedValue = dataItem.value;
+                let originalValue = dataItem.value;
+
+                // 极限值截断处理
+                if (limitUp !== null && dataItem.value > limitUp) {
+                  processedValue = limitUp;
+                }
+                if (limitDown !== null && dataItem.value < limitDown) {
+                  processedValue = limitDown;
+                }
+
+                return {
+                  value: [dataItem.index, processedValue],
+                  rawData: {
+                    ...dataItem,
+                    value: processedValue,
+                    originalValue: originalValue !== processedValue ? originalValue : undefined
+                  }
+                };
+              }),
+              z: 11, // 层级高于普通数据点
+              yAxisIndex: 0
+            }
+          ]
+        : []),
       // 垂直线 series（根据 showVerticalLine 控制）
-      ...(showVerticalLine && props.chartData.series && props.chartData.series.length > 0 
+      ...(showVerticalLine && props.chartData.series && props.chartData.series.length > 0
         ? props.chartData.series.flatMap((seriesItem, seriesIndex) => {
             const seriesData = seriesItem.data || [];
-            return seriesData.map((dataItem, dataIndex) => {
-              // 跳过 null 值
-              if (dataItem === null || dataItem === undefined) return null;
-              
-              const yValue = typeof dataItem === 'object' ? dataItem.value : dataItem;
-              if (yValue === null || yValue === undefined) return null;
-              
-              // 计算 Y 轴最小值（X 轴底部位置）
-              const yMin = yAxisConfig.min || 0;
-              
-              return {
-                name: `垂直线_${seriesIndex}_${dataIndex}`,
-                type: "line",
-                symbol: "none",
-                lineStyle: {
-                  color: verticalLineColor, // 使用配置的颜色
-                  width: 1,
-                  type: "solid"
-                },
-                data: [
-                  [dataIndex, yMin],     // 从X轴底部开始
-                  [dataIndex, yValue]    // 到数据点位置
-                ],
-                z: 1,  // 层级设为最低，在其他元素下方
-                yAxisIndex: 0,
-                silent: true  // 不响应鼠标事件
-              };
-            }).filter(item => item !== null);  // 过滤掉 null 值
+            return seriesData
+              .map((dataItem, dataIndex) => {
+                // 跳过 null 值
+                if (dataItem === null || dataItem === undefined) return null;
+
+                // 如果是对象格式且 showPoints=false，跳过不正常点（status=0）的垂直线
+                if (typeof dataItem === "object" && dataItem.status === 0 && !showPoints) {
+                  return null;
+                }
+
+                const yValue = typeof dataItem === "object" ? dataItem.value : dataItem;
+                if (yValue === null || yValue === undefined) return null;
+
+                // 计算 Y 轴最小值（X 轴底部位置）
+                const yMin = yAxisConfig.min || 0;
+
+                return {
+                  name: `垂直线_${seriesIndex}_${dataIndex}`,
+                  type: "line",
+                  symbol: "none",
+                  lineStyle: {
+                    color: verticalLineColor, // 使用配置的颜色
+                    width: 1,
+                    type: "dashed" //虚线
+                  },
+                  data: [
+                    [dataIndex, yMin], // 从X轴底部开始
+                    [dataIndex, yValue] // 到数据点位置
+                  ],
+                  z: 1, // 层级设为最低，在其他元素下方
+                  yAxisIndex: 0,
+                  silent: true // 不响应鼠标事件
+                };
+              })
+              .filter((item) => item !== null); // 过滤掉 null 值
           })
         : []),
+      // 实时分割线 series（深绿色竖线，根据数据点的 showSplitLine 属性控制）
+      ...(config.showSplitLine && props.chartData.series && props.chartData.series.length > 0
+        ? props.chartData.series.flatMap((seriesItem, seriesIndex) => {
+            const seriesData = seriesItem.data || [];
+            return seriesData
+              .map((dataItem, dataIndex) => {
+                // 只处理有 showSplitLine=true 的数据点
+                if (!dataItem || typeof dataItem !== "object" || !dataItem.showSplitLine) return null;
+
+                const yValue = dataItem.value;
+                if (yValue === null || yValue === undefined) return null;
+
+                // 计算 Y 轴最大值和最小值
+                const yMin = yAxisConfig.min || 0;
+                const yMax = yAxisConfig.max || 10;
+
+                return {
+                  name: `实时分割线_${seriesIndex}_${dataIndex}`,
+                  type: "line",
+                  symbol: "none",
+                  lineStyle: {
+                    color: splitLineColor, // 使用配置的实时分割线颜色
+                    width: 2,
+                    type: "solid"
+                  },
+                  data: [
+                    [dataIndex, yMin], // 从Y轴底部开始
+                    [dataIndex, yMax] // 到Y轴顶部
+                  ],
+                  z: 4, // 层级在参考线上方，折线下方
+                  yAxisIndex: 0,
+                  silent: true // 不响应鼠标事件
+                };
+              })
+              .filter((item) => item !== null);
+          })
+        : []),
+      // 实时分割线日期标签（批次模式专用）
+      ...(config.showSplitLine && xAxisType === "batch" && props.chartData.series && props.chartData.series.length > 0
+        ? (() => {
+            // 合并所有系列中 showSplitLine=true 的数据
+            const allSplitLineData = [];
+            props.chartData.series.forEach((seriesItem) => {
+              const seriesData = seriesItem.data || [];
+              seriesData.forEach((dataItem, dataIndex) => {
+                if (dataItem && typeof dataItem === "object" && dataItem.showSplitLine && dataItem.date) {
+                  allSplitLineData.push({
+                    index: dataIndex,
+                    date: dataItem.date
+                  });
+                }
+              });
+            });
+
+            // 去重（同一位置可能有多个系列的数据点）
+            const uniqueData = allSplitLineData.filter((item, index, self) => index === self.findIndex((t) => t.index === item.index));
+
+            // 生成日期标签
+            const dateLabels = uniqueData.map((item) => {
+              const dateStr = item.date.substring(0, 10); // 提取 YYYY-MM-DD
+              return {
+                value: [item.index, yAxisConfig.min || 0],
+                label: {
+                  show: true,
+                  formatter: dateStr,
+                  position: "right", // 分割线右侧
+                  offset: [5, -12], // 右侧5px，上方12px
+                  color: "#666",
+                  fontSize: 11,
+                  // backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                  padding: [2, 4],
+                  borderRadius: 2
+                }
+              };
+            });
+
+            return dateLabels.length > 0
+              ? [
+                  {
+                    name: "分割线日期标签",
+                    type: "scatter",
+                    symbolSize: 0,
+                    data: dateLabels,
+                    z: 12,
+                    yAxisIndex: 0,
+                    silent: true
+                  }
+                ]
+              : [];
+          })()
+        : []),
       // 如果没有折线但有参考线，添加一个隐藏的 series 来显示 markLine
-      ...(!showLine && markLineData.length > 0 ? [{
-        name: "参考线",
-        type: "line",
-        data: [],  // 空数据
-        yAxisIndex: 0,
-        markLine: {
-          silent: true,
-          symbol: "none",
-          data: markLineData
-        }
-      }] : [])
+      ...(!showLine && markLineData.length > 0
+        ? [
+            {
+              name: "参考线",
+              type: "line",
+              data: [], // 空数据
+              yAxisIndex: 0,
+              markLine: {
+                silent: true,
+                symbol: "none",
+                data: markLineData
+              }
+            }
+          ]
+        : [])
     ]
   };
 
