@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-29 17:37:04
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-08 18:00:06
+ * @LastEditTime: 2026-01-09 09:23:08
  * @FilePath: \lis_web\src\views\zk\echarts\LJ_echarts\mockData.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -29,14 +29,16 @@ export const customQcData = {
     showStatus: false, // 质控点显示--质控状态
     showResult: false, // 质控点显示--质控结果（默认勾选）
     showOperator: false, // 质控点显示--操作者
-    showVerticalLine: true, // 质控点显示--质控竖线（从点到X轴的垂直连线，默认不勾选）
-    showSplitLine: false, // 显示质控实时分割线（默认勾选）
+    showVerticalLine: false, // 质控点显示--质控竖线（从点到X轴的垂直连线，默认不勾选）
+    showSplitLine: true, // 显示质控实时分割线（深绿色竖线，默认不勾选）
     showLine: true, // 显示质控图（折线，默认勾选）
     showPoints: true, // 显示质控点（控制 excludedQcData 叉叉点的显示，默认勾选）
     padZero: false, // 质控数据精度不够是否补0
     warningColor: "#FF9933", // 警告线颜色
     outOfControlColor: "#E53935", // 失控线颜色
-    verticalLineColor: "#CCCCCC" // 质控竖线颜色（深绿色，非必传，默认深绿色实线）
+    verticalLineColor: "#CCCCCC", // 质控竖线颜色（浅灰色，非必传）
+    splitLineColor: "#2E7D32", // 实时分割线颜色（深绿色，非必传）
+    hiddenTopLine: false // 是否隐藏封顶线（默认显示，非必传）
   },
   // Y 轴数据配置（正整数 1-7）
   yAxisData: [
@@ -120,7 +122,8 @@ export const customQcData = {
       violatedRules: "",
       originalResult: "",
       operator: "张三",
-      remark: ""
+      remark: "",
+      showSplitLine: true // 显示质控实时分割线
     },
     {
       // 不正常点示例（X标记）
@@ -187,7 +190,8 @@ export const customQcData = {
       violatedRules: "1-2s",
       originalResult: "",
       operator: "赵六",
-      remark: ""
+      remark: "",
+      showSplitLine: true // 显示质控实时分割线
     },
     {
       dataId: "qc_20211206_001",
@@ -301,7 +305,8 @@ export const customQcData = {
       batch: '6-6',  // 用于 batch 模式下定位
       status: 0, // status=0 表示不正常点（X 标记，不参与折线）
       operator: "王五",
-      remark: "重复检测，舍弃数据"
+      remark: "重复检测，舍弃数据",
+      showSplitLine: true // 显示质控实时分割线
     },
     {
       dataId: "qc_20211214_002",  // 独立的 dataId
@@ -714,7 +719,8 @@ export const customQcData = {
       violatedRules: "",
       originalResult: "",
       operator: "王五",
-      remark: "异常数据舍弃"
+      remark: "异常数据舍弃",
+      showSplitLine: true,//显示实时分割线
     },
     {
       dataId: "qc_20220112_001",
