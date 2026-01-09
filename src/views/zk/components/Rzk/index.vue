@@ -21,9 +21,9 @@
             value-format="YYYY-MM-DD" :clearable="false" />
         </div>
         <!-- 查询 -->
-        <el-button type="primary">查询</el-button>
+        <el-button type="primary" @click="handleQuery">查询</el-button>
         <!-- 重置 -->
-        <el-button plain @click="resetQuery">重置</el-button>
+        <el-button plain @click="handleReset">重置</el-button>
       </div>
       <div class="flex">
         <el-button @click="handleCzrz">操作日志</el-button>
@@ -108,12 +108,28 @@ const compMap = { Zkxx, Drpy, Sh };
 const handleCzrz = () => {
   console.log('点击操作日志');
 }
+//查询
+const handleQuery = () => {
+  // 调用当前tab组件的刷新方法
+  comRef.value?.refreshTable?.();
+};
+
 //重置
-const resetQuery = () => {
-  queryForm.groupId = ''
-  queryForm.instrumentId = ''
-  queryForm.date = ''
-}
+const handleReset = async () => {
+  // 重置查询条件
+  if (jyzList.value.length > 0) {
+    queryForm.groupId = jyzList.value[0].id;
+    // 重新获取仪器列表并默认选中第一个
+    await getyqList();
+  } else {
+    queryForm.groupId = '';
+    queryForm.instrumentId = '';
+    yqList.value = [];
+  }
+  queryForm.date = getTodayDate();
+  // 调用当前tab组件的刷新方法
+  comRef.value?.refreshTable?.();
+};
 
 //导出
 const handleExport = async () => {
@@ -141,13 +157,17 @@ const handlePrintf = () => {
 }
 
 //获取检验组下拉数据
-const jyzList = ref([])
-const getjyzList = () => {
-  getCurrentUserCheckGroup({}).then(res => {
-    if (res.code === 200) {
-      jyzList.value = res.data || []
+const jyzList = ref([]);
+const getjyzList = async () => {
+  const res = await getCurrentUserCheckGroup({});
+  if (res.code === 200) {
+    jyzList.value = res.data || [];
+    if (jyzList.value.length > 0) {
+      queryForm.groupId = jyzList.value[0].id;
+      // 等待仪器列表获取完成
+      await getyqList();
     }
-  })
+  }
 };
 //检验组下拉框变化
 const handleJYZChange = (val) => {
@@ -160,21 +180,20 @@ const handleJYZChange = (val) => {
   }
 }
 //获取仪器下拉数据
-const yqList = ref([])
-const getyqList = () => {
-  getPubInstrument({
+const yqList = ref([]);
+const getyqList = async () => {
+  const res = await getPubInstrument({
     pageNum: 1,
     pageSize: 999,
     groupId: queryForm.groupId
-  }).then(res => {
-    if (res.code === 200 && res.data && res.data.records) {
-      yqList.value = res.data.records || []
-      // 如果有数据，默认选中第一个
-      if (yqList.value.length > 0) {
-        queryForm.instrumentId = yqList.value[0].id
-      }
+  });
+  if (res.code === 200 && res.data && res.data.records) {
+    yqList.value = res.data.records || [];
+    // 如果有数据，默认选中第一个
+    if (yqList.value.length > 0) {
+      queryForm.instrumentId = yqList.value[0].id;
     }
-  })
+  }
 };
 
 onMounted(() => {

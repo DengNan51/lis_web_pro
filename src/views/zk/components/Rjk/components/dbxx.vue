@@ -149,8 +149,8 @@ const getListApi = async (params) => {
           total: records.length
         }
       };
-    }
-    // 接口无数据时使用模拟数据
+    }else{
+   // 接口无数据时使用模拟数据
     const mockRecords = getMockData();
     return {
       code: 200,
@@ -159,6 +159,7 @@ const getListApi = async (params) => {
         total: mockRecords.length
       }
     };
+    }
   } catch (error) {
     console.error('获取对比信息表格数据失败:', error);
     // 接口报错时使用模拟数据
