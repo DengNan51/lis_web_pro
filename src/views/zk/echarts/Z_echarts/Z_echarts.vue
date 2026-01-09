@@ -375,7 +375,7 @@ const initChart = () => {
       // confine: true,
       trigger: "axis", // 触发类型：axis-坐标轴触发（十字线），item-数据项触发
       confine: true, // 是否将 tooltip 限制在图表区域内
-      axisPointer:undefined,
+      axisPointer: undefined,
       formatter: (params) => {
         // axis 模式下 params 是数组
         if (!params || !Array.isArray(params) || params.length === 0) return "";
@@ -671,14 +671,13 @@ const initChart = () => {
               },
               label: {
                 show: true, // 显示标签
-                position: "top",
+                fontSize: 18, // 字体大小
+                fontWeight: "bold", // 加粗
+                color: "#ff0000", // 红色
                 formatter: () => {
                   // 不正常点只显示 × 符号
                   return "×";
-                },
-                fontSize: 18, // 字体大小
-                fontWeight: "bold", // 加粗
-                color: "#ff0000" // 红色
+                }
               },
               data: excludedSeriesData.map((dataItem) => {
                 let processedValue = dataItem.value;
