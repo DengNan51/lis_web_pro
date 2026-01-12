@@ -64,10 +64,10 @@
     </div>
 
     <!-- 关联项目弹框 -->
-    <Dialog_glxm ref="dialogRef_glxm" :zkw-id="props.selectedId" @success="refreshTable" />
+    <Dialog_glxm ref="dialogRef_glxm" :zkw-id="props.selectedId" :selected-row="props.selectedRow" @success="refreshTable" />
 
     <!-- 查看批号靶值标准差弹框 -->
-    <Dialog_ckphbzbzc ref="dialogRef_ckphbzbzc" :item-id="tableRowItem.itemId" :selected-id="props.selectedId" />
+    <Dialog_ckphbzbzc ref="dialogRef_ckphbzbzc" :item-id="tableRowItem.itemId" :selected-id="props.selectedId" :selected-row="props.selectedRow" />
   </div>
 </template>
 
@@ -230,7 +230,7 @@ const handleDelete = async (row) => {
       type: "warning"
     });
 
-    const res = await yqzkw_deleteProject({ id: row.id });
+    const res = await yqzkw_deleteProject({ ids: [row.id] });
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("删除成功");
       refreshTable();

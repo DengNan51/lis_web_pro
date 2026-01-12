@@ -48,7 +48,7 @@ export const EMPLOYMENT_STATUS = [
   { label: "试用员工", value: "6" },
   { label: "离职员工", value: "7" },
   { label: "退休员工", value: "8" },
-  { label: "实习员工", value: "9" },
+  { label: "实习员工", value: "9" }
 ];
 //机构类别
 export const DEPT_TYPE = [
@@ -99,7 +99,7 @@ export const USER_TYPE = [
   { label: "其他", value: "5" }
 ];
 
-//民族 
+//民族
 export const NATION_LIST = [
   { label: "汉族", value: "01" },
   { label: "维吾尔族", value: "02" },
@@ -161,68 +161,83 @@ export const NATION_LIST = [
 
 //学历
 const EDUCATIONAL = [
-  { label: "研究生", value: '1' },
-  { label: "大学本科", value: '2' },
-  { label: "大专", value: '3' },
-  { label: "中专", value: '4' },
-  { label: "技校", value: '5' },
-  { label: "高中", value: '6' },
-  { label: "初中及以下", value: '7' },
-  { label: "博士", value: '8' },
-  { label: "小学", value: '9' }
+  { label: "研究生", value: "1" },
+  { label: "大学本科", value: "2" },
+  { label: "大专", value: "3" },
+  { label: "中专", value: "4" },
+  { label: "技校", value: "5" },
+  { label: "高中", value: "6" },
+  { label: "初中及以下", value: "7" },
+  { label: "博士", value: "8" },
+  { label: "小学", value: "9" }
 ];
 
 //学位
 const DEGREE = [
-  { label: "博士", value: '1' },
-  { label: "硕士", value: '2' },
-  { label: "学士", value: '3' },
-  { label: "其他", value: '4' },
-]
+  { label: "博士", value: "1" },
+  { label: "硕士", value: "2" },
+  { label: "学士", value: "3" },
+  { label: "其他", value: "4" }
+];
 
-//政治面貌 
+//政治面貌
 const POLITICAL_AFFILIATION = [
-  { label: "中国农工民主党党员", value: '1' },
-  { label: "中国致公党党员", value: '2' },
-  { label: "九三学社社员", value: '3' },
-  { label: "台湾民主自治同盟盟员", value: '4' },
-  { label: "政治面貌不详或未说明", value: '5' },
-  { label: "中国共产党党员", value: '6' },
-  { label: "中国共产党预备党员", value: '7' },
-  { label: "中国共产主义青年团团员", value: '8' },
-  { label: "中国国民党革命委员会会员", value: '9' },
-  { label: "无党派民主人士", value: '10' },
+  { label: "中国农工民主党党员", value: "1" },
+  { label: "中国致公党党员", value: "2" },
+  { label: "九三学社社员", value: "3" },
+  { label: "台湾民主自治同盟盟员", value: "4" },
+  { label: "政治面貌不详或未说明", value: "5" },
+  { label: "中国共产党党员", value: "6" },
+  { label: "中国共产党预备党员", value: "7" },
+  { label: "中国共产主义青年团团员", value: "8" },
+  { label: "中国国民党革命委员会会员", value: "9" },
+  { label: "无党派民主人士", value: "10" }
 ];
 
-//婚姻状况 
+//婚姻状况
 const MARITAL_STATUS = [
-  { label: "未婚", value: '1' },
-  { label: "已婚", value: '2' },
-  { label: "初婚", value: '3' },
-  { label: "再婚", value: '4' },
-  { label: "复婚", value: '5' },
-  { label: "丧偶", value: '6' },
-  { label: "离婚", value: '7' },
-  { label: "未说明的婚姻状况", value: '8' },
+  { label: "未婚", value: "1" },
+  { label: "已婚", value: "2" },
+  { label: "初婚", value: "3" },
+  { label: "再婚", value: "4" },
+  { label: "复婚", value: "5" },
+  { label: "丧偶", value: "6" },
+  { label: "离婚", value: "7" },
+  { label: "未说明的婚姻状况", value: "8" }
 ];
 
-//职业资格证           
+//职业资格证
 const PROFESSIONAL_QUALIFICATION_CERTIFICATE = [
-  { label: "医师", value: '1' },
-  { label: "护士", value: '2' },
-  { label: "药学", value: '3' },
-  { label: "检验技师", value: '4' },
+  { label: "医师", value: "1" },
+  { label: "护士", value: "2" },
+  { label: "药学", value: "3" },
+  { label: "检验技师", value: "4" }
 ];
 
-//三方对照码的字典类型          
+//三方对照码的字典类型
 const DICTIONARY_TYPE = [
-  { label: "科室", value: '1' },
-  { label: "性别", value: '2' },
-  { label: "年龄", value: '3' },
-  { label: "就诊类型", value: '4' },
-  { label: "样本类型", value: '5' },
+  { label: "科室", value: "1" },
+  { label: "性别", value: "2" },
+  { label: "年龄", value: "3" },
+  { label: "就诊类型", value: "4" },
+  { label: "样本类型", value: "5" }
 ];
 // 其他字典...
+//质控物-浓度水平
+const ConcentrationLevelEnum = [
+  //  H("0", "H"),
+  // L("1", "L"),
+  // M("2", "M"),
+  // HIGH("3", "高"),
+  // LOW("4", "低"),
+  // MEDIUM("5", "中");
+  { label: "H", value: "0" },
+  { label: "L", value: "1" },
+  { label: "M", value: "2" },
+  { label: "HIGH", value: "3" },
+  { label: "LOW", value: "4" },
+  { label: "MEDIUM", value: "5" }
+];
 
 export const LOCAL_DICTS = {
   SEX,
@@ -239,6 +254,7 @@ export const LOCAL_DICTS = {
   MARITAL_STATUS,
   PROFESSIONAL_QUALIFICATION_CERTIFICATE,
   DICTIONARY_TYPE,
+  ConcentrationLevelEnum //质控物-浓度水平
 };
 
 export default LOCAL_DICTS;

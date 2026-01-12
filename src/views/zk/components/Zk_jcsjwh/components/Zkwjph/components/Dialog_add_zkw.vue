@@ -23,8 +23,9 @@ import {
   zkw_edit //编辑质控物
 } from "@/api/server/zk/Zkjcsjwh.js";
 import { useFixedDicts } from "@/hooks/useDicts";
+import { LOCAL_DICTS } from "@/stores/localDicts";
 const { fixedDicts } = useFixedDicts([
-  "ConcentrationLevelEnum " //浓度水平
+  // "ConcentrationLevelEnum " //浓度水平
 ]);
 const emits = defineEmits(["success"]);
 
@@ -86,7 +87,7 @@ const formConfig = computed(() => [
     prop: "concentrationLevel",
     rules: [{ required: false, message: "请选择浓度水平", trigger: "change" }],
     attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" },
-    options: fixedDicts.value.ConcentrationLevelEnum
+    options: LOCAL_DICTS.ConcentrationLevelEnum
   },
   {
     type: "switch",
