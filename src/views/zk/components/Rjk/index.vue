@@ -191,43 +191,12 @@ const getCompareHeaders = async (instrumentId) => {
       // 直接使用接口返回的数据，不做转换
       dynamicHeaders.value = res.data;
     } else {
-      // 接口返回失败时使用模拟数据
-      setMockCompareHeaders();
+      dynamicHeaders.value = [];
     }
   } catch (error) {
     console.error("获取对比信息表头失败:", error);
-    setMockCompareHeaders();
+    dynamicHeaders.value = [];
   }
-};
-
-// 设置模拟对比信息表头数据（保持与接口字段一致）
-const setMockCompareHeaders = () => {
-  dynamicHeaders.value = [
-    {
-      tableName: "仪器1-批号1-浓度",
-      resultId: "batch1",
-      instrumentId: selectedInstrument.value?.id || 1,
-      batchId: "batch1",
-      concentrationLevel: "high",
-      groupDetail: [
-        { props: "reportValue_1", label: "报告值" },
-        { props: "targetValue_1", label: "靶值" },
-        { props: "receiveTime_1", label: "接收时间" }
-      ]
-    },
-    {
-      tableName: "仪器1-批号2-浓度",
-      resultId: "batch2",
-      instrumentId: selectedInstrument.value?.id || 1,
-      batchId: "batch2",
-      concentrationLevel: "medium",
-      groupDetail: [
-        { props: "reportValue_2", label: "报告值" },
-        { props: "targetValue_2", label: "靶值" },
-        { props: "receiveTime_2", label: "接收时间" }
-      ]
-    }
-  ];
 };
 
 // 卡片数据
@@ -375,31 +344,17 @@ const getChartData = async () => {
         { name: "无靶值标准差", data: noTargetValueSdData }
       ];
     } else {
-      // 接口返回失败时使用模拟数据
-      setMockChartData();
+      //获取失败，置空
+      instrumentList.value = []
+      chartXAxisData.value = []
+      chartSeries.value = []
     }
   } catch (error) {
-    console.error("获取柱状图数据失败:", error);
-    setMockChartData();
+      //获取失败，置空
+      instrumentList.value = []
+      chartXAxisData.value = []
+      chartSeries.value = []
   }
-};
-
-// 设置模拟柱状图数据
-const setMockChartData = () => {
-  instrumentList.value = [
-    { id: 1, name: "仪器1", batchList: [{ batchId: "batch1", batchName: "批号1", batchType: "high" }] },
-    { id: 2, name: "仪器2-1", batchList: [{ batchId: "batch2", batchName: "批号2", batchType: "medium" }] },
-    { id: 3, name: "仪器2-2", batchList: [{ batchId: "batch3", batchName: "批号3", batchType: "low" }] },
-    { id: 4, name: "仪器3", batchList: [{ batchId: "batch4", batchName: "批号4", batchType: "high" }] }
-  ];
-  chartXAxisData.value = ["仪器1", "仪器2-1", "仪器2-2", "仪器3"];
-  chartSeries.value = [
-    { name: "在控", data: [23, 23, 23, 23] },
-    { name: "警告", data: [18, 17, 18, 17] },
-    { name: "失控", data: [15, 15, 15, 15] },
-    { name: "未做质控", data: [11, 11, 11, 11] },
-    { name: "无靶值标准差", data: [11, 11, 11, 11] }
-  ];
 };
 
 onMounted(async () => {

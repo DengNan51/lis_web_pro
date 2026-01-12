@@ -263,6 +263,7 @@ const rightColumns = ref([
 
 // 获取左侧列表数据API
 const getLeftListApi = async (params) => {
+  console.log(props.selectedItem,'props.selectedItem');
   // 如果没有选中项目，返回空数据
   if (!props.selectedItem) {
     return {
@@ -283,6 +284,7 @@ const getLeftListApi = async (params) => {
     };
     const res = await getMaterialList(requestParams);
     if (res.code === 200 && res.data) {
+      
       return {
         code: 200,
         data: {
@@ -290,63 +292,26 @@ const getLeftListApi = async (params) => {
           total: res.data?.length || 0
         }
       };
+    }else{
+        return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
     }
-    // 接口无数据时使用mock数据
-    return getMockLeftData();
   } catch (error) {
-    console.error('获取质控信息列表失败:', error);
-    // 接口失败时使用mock数据
-    return getMockLeftData();
+      return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
   }
 };
 
-// mock数据
-const getMockLeftData = () => {
-  return {
-    code: 200,
-    data: {
-      records: [
-        {
-          batchId: 1,
-          qcName: "质控物1",
-          concentrationLevel: "L",
-          manufacturer: "",
-          batchName: "20250801",
-          qcType: "0",
-          qcTypeName: "靠值标准差",
-          validDate: "2025/10/30",
-          startUseDate: "2025/08/30",
-          endUseDate: "2025/10/30"
-        },
-        {
-          batchId: 2,
-          qcName: "质控物2",
-          concentrationLevel: "H",
-          manufacturer: "",
-          batchName: "20250802",
-          qcType: "1",
-          qcTypeName: "定性",
-          validDate: "",
-          startUseDate: "",
-          endUseDate: ""
-        },
-        {
-          batchId: 3,
-          qcName: "质控物3",
-          concentrationLevel: "M",
-          manufacturer: "",
-          batchName: "20250803",
-          qcType: "0",
-          qcTypeName: "靠值标准差",
-          validDate: "",
-          startUseDate: "",
-          endUseDate: ""
-        }
-      ],
-      total: 3
-    }
-  };
-};
 
 // 获取右侧列表数据API
 const getRightListApi = async (params) => {
@@ -750,11 +715,10 @@ const handleSave = async () => {
     return;
   }
   try {
-    // 构造保存参数：取所有数据的id、emptyValue、remark(auditComment)
+    // 构造保存参数：传整个table列表，报告值传字符串型
     const saveData = tableData.map(item => ({
-      id: item.id,
-      emptyValue: item.emptyValue,
-      remark: item.remark || ''
+      ...item,
+      emptyValue: item.emptyValue?.toString(),
     }));
     const res = await getMaterialSave(saveData);
     if (res.code === 200) {
@@ -837,10 +801,28 @@ const refreshRightTable = (reset = false) => {
   rightTableRef.value?.getList({}, reset);
 };
 
+// 清空所有数据（供父组件调用）
+const clearData = () => {
+  selectedLeftRow.value = null;
+  selectedRightRow.value = null;
+  ljChartData.value = null;
+  zChartData.value = null;
+  // 清空表格数据
+  if (leftTableRef.value?.tableData) {
+    leftTableRef.value.tableData.length = 0;
+  }
+  if (rightTableRef.value?.tableData) {
+    rightTableRef.value.tableData.length = 0;
+  }
+};
+
 // 默认选中左侧表格第一行
 const selectFirstRow = async () => {
   await nextTick();
+  
   const tableData = leftTableRef.value?.tableData;
+  console.log(tableData,'tableData');
+  
   if (tableData && tableData.length > 0) {
     selectedLeftRow.value = tableData[0];
     // 设置表格高亮
@@ -855,7 +837,8 @@ const selectFirstRow = async () => {
 // 暴露方法给父组件
 defineExpose({
   refreshLeftTable,
-  refreshRightTable
+  refreshRightTable,
+  clearData
 });
 
 // 监听父组件传递的selectedItem变化
@@ -871,7 +854,7 @@ watch(() => props.selectedItem, async (newVal) => {
     // 等待数据加载完成后选中第一行
     setTimeout(() => {
       selectFirstRow();
-    }, 300);
+    }, 1000);
   }
 }, { immediate: true });
 
@@ -881,7 +864,7 @@ watch(dateRange, async (newVal) => {
     await refreshLeftTable();
     setTimeout(() => {
       selectFirstRow();
-    }, 300);
+    }, 1000);
   }
 });
 
@@ -900,11 +883,13 @@ watch(() => checkOptions.showUnused, () => {
 
 onMounted(async () => {
   // 如果有选中项目，刷新表格
+  console.log(props.selectedItem,'props.selectedItem');
+  
   if (props.selectedItem) {
     await refreshLeftTable();
     setTimeout(() => {
       selectFirstRow();
-    }, 300);
+    }, 1000);
   }
 });
 </script>

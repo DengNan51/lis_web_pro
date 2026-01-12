@@ -77,59 +77,23 @@ const getTreeData = async () => {
     const res = await getInstrumentItemList({ id: groupId.value });
     if (res.code === 200 && res.data && res.data.length > 0) {
       // 转换接口数据为树结构
+      res.data.forEach(data => {
+        data.instrumentList.forEach((instrumentList) => {
+          instrumentList.itemList.forEach((itemList,index) => {
+            itemList.id = itemList.instrumentId +'_'+ index
+          })
+        })
+      });
       treeData.value = transformTreeData(res.data);
     } else {
       // 无数据时使用mock数据
-      treeData.value = transformTreeData(getMockTreeData());
+      treeData.value = []
     }
   } catch (error) {
     console.error('获取树数据失败:', error);
     // 接口失败时使用mock数据
-    treeData.value = transformTreeData(getMockTreeData());
+    treeData.value = []
   }
-};
-
-// mock数据
-const getMockTreeData = () => {
-  return [
-    {
-      testGroupId: 1,
-      testGroupName: "生化组",
-      instrumentList: [
-        {
-          instrumentName: "生化分析仪1",
-          instrumentId: 101,
-          itemList: [
-            { id: 1001, instrumentId: 101, itemId: 1, itemCode: "GLU", itemName: "葡萄糖", channelNo: "1", standChannelNo: "1", bothDiluentTimes: "" },
-            { id: 1002, instrumentId: 101, itemId: 2, itemCode: "ALT", itemName: "谷丙转氨酶", channelNo: "2", standChannelNo: "2", bothDiluentTimes: "" },
-            { id: 1003, instrumentId: 101, itemId: 3, itemCode: "AST", itemName: "谷草转氨酶", channelNo: "3", standChannelNo: "3", bothDiluentTimes: "" }
-          ]
-        },
-        {
-          instrumentName: "生化分析仪2",
-          instrumentId: 102,
-          itemList: [
-            { id: 1004, instrumentId: 102, itemId: 4, itemCode: "UREA", itemName: "尿素", channelNo: "1", standChannelNo: "1", bothDiluentTimes: "" },
-            { id: 1005, instrumentId: 102, itemId: 5, itemCode: "CREA", itemName: "肌酐", channelNo: "2", standChannelNo: "2", bothDiluentTimes: "" }
-          ]
-        }
-      ]
-    },
-    {
-      testGroupId: 2,
-      testGroupName: "免疫组",
-      instrumentList: [
-        {
-          instrumentName: "免疫分析仪1",
-          instrumentId: 201,
-          itemList: [
-            { id: 2001, instrumentId: 201, itemId: 6, itemCode: "TSH", itemName: "促甲状腺激素", channelNo: "1", standChannelNo: "1", bothDiluentTimes: "" },
-            { id: 2002, instrumentId: 201, itemId: 7, itemCode: "T3", itemName: "三碘甲状腺原氨酸", channelNo: "2", standChannelNo: "2", bothDiluentTimes: "" }
-          ]
-        }
-      ]
-    }
-  ];
 };
 
 // 转换接口数据为树结构
@@ -158,6 +122,8 @@ const transformTreeData = (data) => {
 // 监听检验组变化
 watch(groupId, (newVal) => {
   selectedItem.value = null; // 清空选中项目
+  // 清空右侧子组件数据
+  comRef.value?.clearData?.();
   getTreeData();
 });
 

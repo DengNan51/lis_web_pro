@@ -180,6 +180,7 @@ const getListApi = async (params) => {
   
   try {
     const requestParams = {
+      instrumentId: props.selectedItem.instrumentId,
       itemId: props.selectedItem.itemId,
       startTime: props.dateRange?.[0] || '',
       endTime: props.dateRange?.[1] || '',
@@ -265,10 +266,9 @@ const handleEdit = () => {
 const handleSave = async () => {
   try {
     const tableData = tableRef.value?.tableData || [];
-    const saveData = tableData.map(row => ({
-      id: row.id,
-      emptyValue: row.emptyValue,
-      remark: row.remark
+    const saveData = tableData.map(item => ({
+      ...item,
+      emptyValue: item.emptyValue?.toString(),
     }));
     
     const res = await getCompareInfoSave(saveData);

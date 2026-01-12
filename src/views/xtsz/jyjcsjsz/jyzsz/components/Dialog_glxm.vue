@@ -55,7 +55,7 @@ const rightKeyword = ref("");
 
 // 列配置（可按需扩展）
 const leftColumns = [
-  { prop: "itemId", label: "项目编码", width: 120 },
+  { prop: "itemCode", label: "项目编码", width: 120 },
   { prop: "itemName", label: "项目名称", minWidth: 160 },
   { prop: "itemEnName", label: "英文名称", minWidth: 120 }
 ];

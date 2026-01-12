@@ -216,7 +216,7 @@ const getBottomListApi = async (params) => {
         code: 200,
         data: {
           records: Array.isArray(res.data) ? res.data : [],
-          total: records.length
+          total: Array.isArray(res.data) ? res.data.length : 0
         }
       };
     }
@@ -276,7 +276,7 @@ watch(() => props.selectedItem, (newVal) => {
     refreshTopTable(true);
     setTimeout(() => {
       selectFirstRow();
-    }, 300);
+    }, 500);
   }
 });
 
@@ -285,7 +285,7 @@ onMounted(async () => {
   // 等待数据加载完成后选中第一行
   setTimeout(() => {
     selectFirstRow();
-  }, 300);
+  }, 500);
 });
 </script>
 

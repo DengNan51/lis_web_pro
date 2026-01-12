@@ -101,7 +101,7 @@
                     <el-radio value="1">
                       <template #default>
                         <span>失控处理后值</span>
-                        <el-input v-model="formData.clinicalValue" placeholder="请输入" class="w-[100px] ml-[6px]" />
+                        <el-input v-model="formData.outOfControlHandleValue" placeholder="请输入" class="w-[100px] ml-[6px]" />
                       </template>
                     </el-radio>
                     <el-radio value="2">采用现有值</el-radio>
@@ -173,7 +173,7 @@ const columns = [
   { prop: "originalValue", label: "原始值", minWidth: 100 },
   { prop: "outOfControlStatusName", label: "失控状态", minWidth: 100 },
   { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
-  { prop: "outOfControlStatusName", label: "审核状态", minWidth: 100, format: (row) => (row.auditStatus === 0 ? "未审核" : "已审核") },
+  { prop: "outOfIsProcessedName", label: "审核状态", minWidth: 100 },
   { prop: "outOfControlReason", label: "失控原因", minWidth: 140, showOverflowTooltip: true },
   { prop: "outOfCorrectiveMeasure", label: "纠正措施", minWidth: 140, showOverflowTooltip: true },
   { prop: "outOfPreventMeasure", label: "预防措施", minWidth: 140, showOverflowTooltip: true },
@@ -332,7 +332,7 @@ const formData = reactive({
   remarkIds: [],
   auditOpinion: [], // 审核意见
   clinical: "1", // 临床选项：1-失控处理后值，2-采用现有值
-  clinicalValue: "" // 失控处理后值
+  outOfControlHandleValue: "" // 失控处理后值
 });
 
 // 表单验证规则
@@ -429,7 +429,7 @@ const handleRowClick = (row) => {
   formData.remarkIds = row.outOfControlRemark ? [{ id: 1, name: row.outOfControlRemark }] : [];
   formData.auditOpinion = row.outOfAuditOpinion ? [{ id: 1, name: row.outOfAuditOpinion }] : [];
   formData.clinical = "1";
-  formData.clinicalValue = "";
+  formData.outOfControlHandleValue = "";
 };
 
 const handleMonthChange = (value) => {
@@ -505,7 +505,8 @@ const handelConfig = async (action) => {
           outOfCorrectiveMeasure: formData.correctionIds?.map((item) => item.name).join("、") || "",
           outOfPreventMeasure: formData.preventionIds?.map((item) => item.name).join("、") || "",
           outOfClinicAffect: formData.clinicalImpactIds?.map((item) => item.name).join("、") || "",
-          outOfControlRemark: formData.remarkIds?.map((item) => item.name).join("、") || ""
+          outOfControlRemark: formData.remarkIds?.map((item) => item.name).join("、") || "",
+          outOfControlHandleValue:formData.clinical == '1'? formData.outOfControlHandleValue : ''
         };
         await skcl_skcl(params);
         ElMessage.success("失控处理成功");

@@ -150,25 +150,20 @@ const getListApi = async (params) => {
         }
       };
     }else{
-   // 接口无数据时使用模拟数据
-    const mockRecords = getMockData();
     return {
       code: 200,
       data: {
-        records: mockRecords,
-        total: mockRecords.length
+        records: [],
+        total: 0
       }
     };
     }
   } catch (error) {
-    console.error('获取对比信息表格数据失败:', error);
-    // 接口报错时使用模拟数据
-    const mockRecords = getMockData();
     return {
       code: 200,
       data: {
-        records: mockRecords,
-        total: mockRecords.length
+        records: [],
+        total: 0
       }
     };
   }
