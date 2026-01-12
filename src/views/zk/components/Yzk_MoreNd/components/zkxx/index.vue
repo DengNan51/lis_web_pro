@@ -193,34 +193,12 @@ const currentBatchInfo = computed(() => {
 // 左侧表格列配置
 const leftColumns = ref([
   { prop: "instrumentQcName", label: "仪器质控物", minWidth: 100 },
-  { prop: "concentration", label: "浓度", minWidth: 60 },
+  { prop: "concentrationLevel", label: "浓度", minWidth: 60 },
   { prop: "manufacturer", label: "厂家", minWidth: 80 },
-  { prop: "batchNo", label: "批号", minWidth: 100 },
-  { prop: "batchExpireDate", label: "批号有效期", minWidth: 100 },
-  { prop: "batchStartDate", label: "批号开始使用日期", minWidth: 130 },
-  { prop: "batchEndDate", label: "批号截至日期", minWidth: 100 }
-]);
-
-// 右侧表格列配置（根据图2和图3去重后的字段）
-const rightColumns = ref([
-  { prop: "receiveDate", label: "接收日期", minWidth: 100 },
-  { prop: "receiveTime", label: "接收时间", minWidth: 100 },
-  { prop: "reportValue", label: "报告值", minWidth: 80 },
-  { prop: "instrumentResult", label: "仪器原始结果", minWidth: 110 },
-  { prop: "targetValue", label: "靶值", minWidth: 80 },
-  { prop: "sd", label: "标准差", minWidth: 80 },
-  { prop: "cv", label: "CV", minWidth: 60 },
-  { prop: "allowCv", label: "允许CV", minWidth: 80 },
-  { prop: "tea", label: "TEa", minWidth: 60 },
-  { prop: "allowTea", label: "允许TEa", minWidth: 80 },
-  { prop: "calcTargetValue", label: "计算靶值", minWidth: 80 },
-  { prop: "calcSd", label: "计算SD", minWidth: 80 },
-  { prop: "calcCv", label: "计算CV", minWidth: 80 },
-  { prop: "qcStatus", label: "质控状态", minWidth: 80 },
-  { prop: "outOfControlRule", label: "失控规则", minWidth: 80 },
-  { prop: "qualitativeDesc", label: "定性描述", minWidth: 100 },
-  { prop: "operator", label: "操作者", minWidth: 80 },
-  { prop: "remark", label: "备注", minWidth: 100 }
+  { prop: "batchId", label: "批号", minWidth: 100 },
+  { prop: "validDate", label: "批号有效期", minWidth: 100 },
+  { prop: "startUseDate", label: "批号开始使用日期", minWidth: 130 },
+  { prop: "endUseDate", label: "批号截至日期", minWidth: 100 }
 ]);
 
 // mock数据
@@ -769,7 +747,7 @@ watch(() => props.selectedItem, (newVal) => {
     refreshLeftTable(true);
     setTimeout(() => {
       selectFirstRow();
-    }, 300);
+    }, 500);
   }
 });
 
@@ -778,7 +756,7 @@ onMounted(async () => {
   // 等待数据加载完成后选中第一行
   setTimeout(() => {
     selectFirstRow();
-  }, 300);
+  }, 500);
 });
 
 </script>

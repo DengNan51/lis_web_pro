@@ -80,9 +80,10 @@ const columns = [
   { prop: "outOfControlFlag", label: "质控状态", minWidth: 80, slot: "outOfControlFlag" },
   { prop: "ruleName", label: "失控规则", minWidth: 100 },
   { prop: "qualitativeDesc", label: "定性描述", minWidth: 120 },
-  { prop: "outOfIsProcessed", label: "失控是否处理", minWidth: 100 },
+  { prop: "isUseName", label: "是否使用", minWidth: 80 },
+  { prop: "outOfIsProcessedName", label: "失控是否处理", minWidth: 100 },
   { prop: "qcOperatorName", label: "质控操作人", minWidth: 100 },
-  { prop: "auditStatus", label: "审核状态", minWidth: 80 },
+  { prop: "auditStatusName", label: "审核状态", minWidth: 80 },
   { prop: "outOfHandlerUserName", label: "失控处理人", minWidth: 100 },
   { prop: "auditUserName", label: "审核人", minWidth: 80 },
   { prop: "remark", label: "备注", minWidth: 120, slot: "remark" }
@@ -231,6 +232,11 @@ const handleSave = async () => {
 
 // 失控处理
 const handleOutOfControl = () => {
+  const tableData = tableRef.value?.tableData || [];
+  if (tableData.length === 0) {
+    ElMessage.warning('没有需要处理的数据');
+    return;
+  }
   // TODO: 实现失控处理逻辑
   console.log("失控处理");
 };
