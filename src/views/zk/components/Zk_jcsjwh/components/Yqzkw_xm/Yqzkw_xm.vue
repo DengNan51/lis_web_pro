@@ -127,7 +127,7 @@ const isTabDisabled = (tabName) => {
 const columns = [
   { prop: "instrumentName", label: "仪器", minWidth: 160, showOverflowTooltip: true },
   { prop: "instrumentQcName", label: "仪器质控物名称", minWidth: 160, showOverflowTooltip: true },
-  { prop: "qcName", label: "质控物", minWidth: 160, showOverflowTooltip: true },
+  { prop: "qcMaterialName", label: "质控物", minWidth: 160, showOverflowTooltip: true },
   { prop: "qcFlag", label: "质控标识", minWidth: 120, showOverflowTooltip: true },
   { prop: "status", label: "是否启用", width: 100 }
 ];

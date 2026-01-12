@@ -66,11 +66,11 @@
           <template v-if="selectedItem && selectedItem.id">
             <ShowTable ref="leftTableRef" class="flex-1" :columns="leftColumns" :pagination-is-show="true" :get-list-api="getSelectedRulesApi">
               <!-- 是否默认 -->
-              <template #isDefault="{ row }">
+              <!-- <template #isDefault="{ row }">
                 <el-radio-group v-model="row.isDefault" @change="handleSetDefault(row, 'left')">
                   <el-radio :value="1">是</el-radio>
                 </el-radio-group>
-              </template>
+              </template> -->
 
               <!-- 操作 -->
               <template #operate="{ row }">
@@ -89,11 +89,11 @@
           <template v-if="selectedItem && selectedItem.id">
             <ShowTable ref="rightTableRef" class="flex-1" :columns="rightColumns" :pagination-is-show="true" :get-list-api="getAvailableRulesApi">
               <!-- 是否默认 -->
-              <template #isDefault="{ row }">
+              <!-- <template #isDefault="{ row }">
                 <el-radio-group v-model="row.isDefault" @change="handleSetDefault(row, 'right')">
                   <el-radio :value="1">是</el-radio>
                 </el-radio-group>
-              </template>
+              </template> -->
 
               <!-- 操作 -->
               <template #operate="{ row }">
@@ -109,7 +109,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from "vue";
+import { ref, watch, onMounted, nextTick } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { ElMessage } from "element-plus";
 import {
@@ -117,7 +117,7 @@ import {
   yqzkw_addRule, //加入
   yqzkw_deleteRule, //移除
   yqzkw_getProjectById, //根据仪器质控物项目ID分页查询质控规则列表
-  zkgz_getTableList //下面右侧规则列表
+  zkgz_getRuleGroupList //下面右侧规则列表
 } from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
@@ -224,7 +224,7 @@ const getAvailableRulesApi = async (params) => {
   }
 
   // 查询所有质控规则组
-  const res = await zkgz_getTableList({
+  const res = await zkgz_getRuleGroupList({
     pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 10
   });
@@ -236,8 +236,10 @@ const getAvailableRulesApi = async (params) => {
  * 上方表格行点击事件
  * 选中行后，刷新下方两个表格
  */
-const handleCurrentChange = (row) => {
+const handleCurrentChange = async(row) => {
   selectedItem.value = row;
+  console.log('top-id',row.id);
+  await nextTick();
   if (row && row.id) {
     refreshBothTables();
   }
@@ -360,7 +362,7 @@ const handleAddRule = async (row) => {
     }
   } catch (e) {
     console.error(e);
-    ElMessage.error("加入失败");
+    // ElMessage.error("加入失败");
   }
 };
 

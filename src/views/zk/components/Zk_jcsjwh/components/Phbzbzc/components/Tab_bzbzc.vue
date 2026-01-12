@@ -45,9 +45,9 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_add_bzAnddx from "./Dialog_add_bzAnddx.vue";
 import {
-  phzbzc_getTargetStdDevByBatchId,//topTableRef靶值标准差列表
-  phzbzc_getTargetStdDevDetailPage,//bottomTableRef靶值标准差详情列表
-  phzbzc_deleteTargetStdDevConfig,//删除
+  phzbzc_getTargetStdDevByBatchId, //topTableRef靶值标准差列表
+  phzbzc_getTargetStdDevDetailPage, //bottomTableRef靶值标准差详情列表
+  phzbzc_deleteTargetStdDevConfig //删除
 } from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
   selectedPh: { type: Object, default: () => ({}) }
@@ -81,7 +81,7 @@ const bottomColumns = [
  * 获取上表格列表（根据批号ID分页查询周期）
  */
 const getTopListApi = async (params) => {
-  if (!props.selectedPh || !props.selectedPh.id) {
+  if (!props.selectedPh || !props.selectedPh.batchId) {
     return { code: 200, data: { records: [], total: 0 } };
   }
 
@@ -89,7 +89,7 @@ const getTopListApi = async (params) => {
     const res = await phzbzc_getTargetStdDevByBatchId({
       pageNum: params?.pageNum || params?.currentPage || 1,
       pageSize: params?.pageSize || 10,
-      batchId: props.selectedPh.id
+      batchId: props.selectedPh.batchId
     });
 
     if (res.code === 200 && res.data) {
@@ -105,8 +105,8 @@ const getTopListApi = async (params) => {
     }
     return { code: 200, data: { records: [], total: 0 } };
   } catch (error) {
-    console.error('获取靶值标准差列表失败:', error);
-    ElMessage.error('获取靶值标准差列表失败');
+    console.error("获取靶值标准差列表失败:", error);
+    ElMessage.error("获取靶值标准差列表失败");
     return { code: 200, data: { records: [], total: 0 } };
   }
 };
@@ -115,6 +115,7 @@ const getTopListApi = async (params) => {
  * 获取下表格列表（分页查询时间段明细）
  */
 const getBottomListApi = async (params) => {
+  console.log("进来了");
   if (!selectedItem.value || !selectedItem.value.id) {
     return { code: 200, data: { records: [], total: 0 } };
   }
@@ -139,8 +140,8 @@ const getBottomListApi = async (params) => {
     }
     return { code: 200, data: { records: [], total: 0 } };
   } catch (error) {
-    console.error('获取靶值标准差明细失败:', error);
-    ElMessage.error('获取靶值标准差明细失败');
+    console.error("获取靶值标准差明细失败:", error);
+    // ElMessage.error("获取靶值标准差明细失败");
     return { code: 200, data: { records: [], total: 0 } };
   }
 };
@@ -149,11 +150,13 @@ const getBottomListApi = async (params) => {
  * 刷新上表格
  */
 const refreshTopTable = async () => {
-  await topTableRef.value?.getList({ id: props.selectedPh.id }, true);
+  await topTableRef.value?.getList({ batchId: props.selectedPh.batchId }, true);
   //默认选中第一行
   if (topTableRef.value?.tableData?.length > 0) {
     topTableRef.value?.elTableRef?.setCurrentRow(topTableRef.value?.tableData?.[0]);
     selectedItem.value = topTableRef.value?.tableData?.[0];
+    await bottomTableRef.value?.getList({ id: topTableRef.value?.tableData?.[0].id }, true);
+    console.log("执行力");
   }
 };
 
@@ -170,7 +173,7 @@ const onRowClick = (row) => {
  * 新增
  */
 const handleAdd = () => {
-  if (!props.selectedPh || !props.selectedPh.id) {
+  if (!props.selectedPh || !props.selectedPh.batchId) {
     ElMessage.warning("请先选择批号");
     return;
   }
@@ -206,12 +209,12 @@ const handleDelete = async (row) => {
         selectedItem.value = null;
       }
     } else {
-      ElMessage.error(res.message || '删除失败');
+      ElMessage.error(res.message || "删除失败");
     }
   } catch (e) {
-    if (e !== 'cancel') {
-      console.error('删除失败:', e);
-      ElMessage.error('删除失败');
+    if (e !== "cancel") {
+      console.error("删除失败:", e);
+      ElMessage.error("删除失败");
     }
   }
 };
@@ -227,7 +230,7 @@ const onSaveSuccess = () => {
 watch(
   () => props.selectedPh,
   (newVal) => {
-    if (newVal && newVal.id) {
+    if (newVal && newVal.batchId) {
       refreshTopTable();
       selectedItem.value = null;
     }
