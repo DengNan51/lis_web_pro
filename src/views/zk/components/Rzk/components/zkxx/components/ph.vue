@@ -10,12 +10,12 @@
     <ShowTable class="pb-3" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
       <!-- 报告值 - 可编辑 -->
       <template #emptyValue="{ row }">
-        <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable />
+        <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1"/>
         <span v-else>{{ row.emptyValue }}</span>
       </template>
       <!-- 备注 - 可编辑 -->
       <template #remark="{ row }">
-        <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable />
+        <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1"/>
         <span v-else>{{ row.remark }}</span>
       </template>
       <!-- 质控状态 -->

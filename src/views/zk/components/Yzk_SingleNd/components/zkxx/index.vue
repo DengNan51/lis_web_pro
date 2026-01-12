@@ -80,10 +80,11 @@
       <!-- 标题和按钮区域 -->
       <div class="flex items-center px-3 border-b border-[#e7e7e7]">
         <div class="flex items-center">
+          <el-button type="primary" @click="refreshRightTable">刷新</el-button>
           <el-button type="danger" @click="handleDelete">删除</el-button>
           <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
           <el-button v-else type="primary" @click="handleSave">保存</el-button>
-          <el-button type="primary" @click="handleReJudge">全部重新判定</el-button>
+          <zy-button type="primary" :disabled="isEditing" @click="handleReJudge">全部重新判定</zy-button>
           <el-button type="danger" plain @click="handleOutOfControl">失控处理</el-button>
         </div>
       </div>
@@ -151,7 +152,7 @@
 
 <script setup>
 import { ref, reactive, onMounted, nextTick, watch } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage,ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
@@ -688,6 +689,11 @@ const handleDelete = async () => {
     return;
   }
   try {
+    await ElMessageBox.confirm("确认删除该条数据？", "提示", {
+      type: "warning",
+      confirmButtonText: "确定",
+      cancelButtonText: "取消"
+    });
     const res = await getMaterialDelete({ ids: [selectedRightRow.value.id] });
     if (res.code === 200) {
       ElMessage.success("删除成功");
@@ -697,8 +703,10 @@ const handleDelete = async () => {
       ElMessage.error(res.message || "删除失败");
     }
   } catch (error) {
-    console.error("删除失败:", error);
-    ElMessage.error("删除失败");
+    if (error !== 'cancel') {
+      console.error("删除失败:", error);
+      ElMessage.error("删除失败");
+    }
   }
 };
 
@@ -742,6 +750,11 @@ const handleReJudge = async () => {
     return;
   }
   try {
+    await ElMessageBox.confirm("确认对所有数据进行重新判定？", "提示", {
+      type: "warning",
+      confirmButtonText: "确定",
+      cancelButtonText: "取消"
+    });
     // 取所有数据的id
     const ids = tableData.map(item => item.id);
     const res = await getMaterialReProcess({ ids });
@@ -752,8 +765,10 @@ const handleReJudge = async () => {
       ElMessage.error(res.message || "重新判定失败");
     }
   } catch (error) {
-    console.error("重新判定失败:", error);
-    ElMessage.error("重新判定失败");
+    if (error !== 'cancel') {
+      console.error("重新判定失败:", error);
+      ElMessage.error("重新判定失败");
+    }
   }
 };
 
