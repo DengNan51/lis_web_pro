@@ -47,7 +47,7 @@
         </div>
         <!-- 柱状图区域 -->
         <div class="h-[450px] overflow-hidden">
-          <BarEcharts ref="chartRef" title="质控状态统计" :x-axis-data="chartXAxisData" :series="chartSeries" @click="handleChartClick" />
+          <BarEcharts ref="chartRef" title="质控状态统计" :x-axis-data="chartXAxisData" :series="chartSeries" :default-index="chartDefaultIndex" @click="handleChartClick" />
         </div>
         <!-- 相关信息区域 -->
         <div class="info-container flex flex-col min-h-[400px]">
@@ -154,19 +154,18 @@ const currentBatchInfo = computed(() => {
 
 // 柱状图数据
 const chartXAxisData = ref([]);
-const chartSeries = ref([
-  { name: "在控", data: [] },
-  { name: "警告", data: [] },
-  { name: "失控", data: [] },
-  { name: "未做质控", data: [] },
-  { name: "无靶值标准差", data: [] }
-]);
+const chartSeries = ref([]);
+// 柱状图默认选中索引（details有值的第一条数据）
+const chartDefaultIndex = ref(0);
 
 // 仪器数据（用于点击时获取批号列表）
 const instrumentList = ref([]);
 
 // 柱状图点击事件（点击仪器名称）
-const handleChartClick = async (params) => {
+const handleChartClick = async (params) => { 
+  console.log('dianjier2erzs',params);
+console.log(instrumentList.value,'instrumentList.value');
+
   // 获取点击的仪器索引
   const dataIndex = params.dataIndex;
   if (dataIndex !== undefined && dataIndex >= 0 && instrumentList.value[dataIndex]) {
@@ -256,25 +255,25 @@ const getCardData = async () => {
       cardData.value[3].huanbi = parseFloat(data.noQcRate) || 0;
     } else {
       // 接口返回失败时使用模拟数据,后面对完接口删掉这些相关的
-      setMockCardData();
+      cardData.value[0].count =  0;
+      cardData.value[0].huanbi =  0;
+      cardData.value[1].count =  0;
+      cardData.value[1].huanbi =  0;
+      cardData.value[2].count = 0;
+      cardData.value[2].huanbi =  0;
+      cardData.value[3].count =  0;
+      cardData.value[3].huanbi =  0;
     }
   } catch (error) {
-    console.error("获取仪器状态统计失败:", error);
-    // 接口调用失败时使用模拟数据
-    setMockCardData();
+     cardData.value[0].count =  0;
+      cardData.value[0].huanbi =  0;
+      cardData.value[1].count =  0;
+      cardData.value[1].huanbi =  0;
+      cardData.value[2].count = 0;
+      cardData.value[2].huanbi =  0;
+      cardData.value[3].count =  0;
+      cardData.value[3].huanbi =  0;
   }
-};
-
-// 设置模拟卡片数据
-const setMockCardData = () => {
-  cardData.value[0].count = 1;
-  cardData.value[0].huanbi = -35.1;
-  cardData.value[1].count = 0;
-  cardData.value[1].huanbi = 35.1;
-  cardData.value[2].count = 0;
-  cardData.value[2].huanbi = 35.1;
-  cardData.value[3].count = 3;
-  cardData.value[3].huanbi = -35.1;
 };
 
 //查询
@@ -319,41 +318,54 @@ const getChartData = async () => {
       }));
       // 更新X轴数据（仪器名称）
       chartXAxisData.value = data.map((item) => item.instrumentName);
-      // 更新柱状图系列数据
-      const inControlData = [];
-      const warningData = [];
-      const outOfControlData = [];
-      const notDoingQcData = [];
-      const noTargetValueSdData = [];
-
-      data.forEach((item) => {
+      // 更新柱状图系列数据 - 按仪器分组，每个仪器包含各状态数据
+      chartSeries.value = data.map((item) => {
         // 取details数组第一个元素（如果有）
         const detail = item.details && item.details.length > 0 ? item.details[0] : {};
-        inControlData.push(detail.inControl || 0);
-        warningData.push(detail.warning || 0);
-        outOfControlData.push(detail.outOfControl || 0);
-        notDoingQcData.push(detail.notDoingQc || 0);
-        noTargetValueSdData.push(detail.noTargetValueSd || 0);
+        return {
+          name: item.instrumentName,
+          yqId: item.instrumentId,
+          data: [
+            { label: "在控", value: detail.inControl || 0 },
+            { label: "失控", value: detail.outOfControl || 0 },
+            { label: "警告", value: detail.warning || 0 },
+            { label: "未做质控", value: detail.notDoingQc || 0 },
+            { label: "无靶值标准差", value: detail.noTargetValueSd || 0 }
+          ]
+        };
       });
-
-      chartSeries.value = [
-        { name: "在控", data: inControlData },
-        { name: "警告", data: warningData },
-        { name: "失控", data: outOfControlData },
-        { name: "未做质控", data: notDoingQcData },
-        { name: "无靶值标准差", data: noTargetValueSdData }
-      ];
+      // 计算默认选中索引：找到 details 有值的第一条数据
+      const firstValidIndex = data.findIndex((item) => {
+        const detail = item.details && item.details.length > 0 ? item.details[0] : null;
+        if (!detail) return false;
+        // 判断 details 中是否有任意字段有值（大于0）
+        return (detail.inControl || 0) > 0 || 
+               (detail.outOfControl || 0) > 0 || 
+               (detail.warning || 0) > 0 || 
+               (detail.notDoingQc || 0) > 0 || 
+               (detail.noTargetValueSd || 0) > 0;
+      });
+      chartDefaultIndex.value = firstValidIndex >= 0 ? firstValidIndex : 0;
+      // 默认选中第一条有效数据，调用动态表头和刷新对比信息接口
+      if (instrumentList.value.length > 0) {
+        const defaultIndex = firstValidIndex >= 0 ? firstValidIndex : 0;
+        selectedInstrument.value = instrumentList.value[defaultIndex];
+        activeTab.value = "Dbxx";
+        await getCompareHeaders(selectedInstrument.value.id);
+      }
     } else {
       //获取失败，置空
-      instrumentList.value = []
-      chartXAxisData.value = []
-      chartSeries.value = []
+      instrumentList.value = [];
+      chartXAxisData.value = [];
+      chartSeries.value = [];
+      chartDefaultIndex.value = 0;
     }
   } catch (error) {
       //获取失败，置空
-      instrumentList.value = []
-      chartXAxisData.value = []
-      chartSeries.value = []
+      instrumentList.value = [];
+      chartXAxisData.value = [];
+      chartSeries.value = [];
+      chartDefaultIndex.value = 0;
   }
 };
 
