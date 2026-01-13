@@ -101,34 +101,6 @@ watch(() => props.dynamicHeaders, () => {
   refreshTable();
 }, { deep: true });
 
-// 生成模拟数据
-const getMockData = () => {
-  return [
-    { 
-      id: 1, 
-      rowNo: 1, 
-      receiveDate: "2025-08-26", 
-      itemName: "白细胞", 
-      shortCode: "WBC",
-      emptyValue_1: "36",
-      targetValue_1: "35.002",
-      receiveTime_1: "12:30:00",
-      emptyValue_2: "36",
-      targetValue_2: "35.002",
-      receiveTime_2: "23:30:00"
-    },
-    { 
-      id: 2, 
-      rowNo: 2, 
-      receiveDate: "2025-08-26", 
-      itemName: "红细胞", 
-      shortCode: "RBC",
-      emptyValue_1: "26",
-      targetValue_1: "30.12",
-      receiveTime_1: "11:01:00"
-    }
-  ];
-};
 
 // 获取列表数据API
 const getListApi = async (params) => {
@@ -171,24 +143,20 @@ const getListApi = async (params) => {
         }
       };
     }
-    // 接口无数据时使用模拟数据
-    const mockRecords = getMockData();
     return {
       code: 200,
       data: {
-        records: mockRecords,
-        total: mockRecords.length
+        records: [],
+        total: 0
       }
     };
   } catch (error) {
     console.error('获取对比信息表格数据失败:', error);
-    // 接口报错时使用模拟数据
-    const mockRecords = getMockData();
     return {
       code: 200,
       data: {
-        records: mockRecords,
-        total: mockRecords.length
+        records: [],
+        total: 0
       }
     };
   }

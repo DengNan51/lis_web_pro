@@ -1,7 +1,7 @@
 <template>
   <div class="zkxx h-full flex flex-1 flex-col overflow-hidden">
     <div class="zkxx_top flex-1 flex flex-col overflow-hidden min-h-0 px-3">
-      <ShowTable class="flex-1" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick" :is-show-selection="true"  @handleSelectionChange="handleSelectionChange"/>
+      <ShowTable class="flex-1" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick" :is-show-selection="true" @handleSelectionChange="handleSelectionChange" />
     </div>
     <div class="zkxx_bottom flex-1 flex flex-col overflow-hidden min-h-0">
       <div class="flex items-center">
@@ -26,9 +26,8 @@ import Dbxx from "./components/dbxx.vue";
 import Ph from "./components/ph.vue";
 import {
   getQcInfo, //日质控-质控信息（上面表格查询）
-  getCompareInfoHeaders, //对比信息-表头(对比信息的动态表头和对比信息后面动态tab的取值)
+  getCompareInfoHeaders //对比信息-表头(对比信息的动态表头和对比信息后面动态tab的取值)
 } from "@/api/server/zk/rzk.js";
-
 
 // 接收父组件传递的查询条件
 const props = defineProps({
@@ -73,7 +72,7 @@ const getListApi = async (params) => {
     const requestParams = {
       groupId: props.queryForm?.groupId || null,
       instrumentId: props.queryForm?.instrumentId || null,
-      date: props.queryForm?.date || ''
+      date: props.queryForm?.date || ""
     };
     const res = await getQcInfo(requestParams);
     if (res.code === 200 && res.data && res.data.length > 0) {
@@ -89,24 +88,20 @@ const getListApi = async (params) => {
         }
       };
     }
-    // 接口无数据时使用模拟数据
-    const mockRecords = getMockData();
     return {
       code: 200,
       data: {
-        records: mockRecords,
-        total: mockRecords.length
+        records: [],
+        total: 0
       }
     };
   } catch (error) {
-    console.error('获取质控信息表格数据失败:', error);
-    // 接口报错时使用模拟数据
-    const mockRecords = getMockData();
+    console.error("获取质控信息表格数据失败:", error);
     return {
       code: 200,
       data: {
-        records: mockRecords,
-        total: mockRecords.length
+        records: [],
+        total: 0
       }
     };
   }
@@ -141,63 +136,34 @@ const handleSelectionChange = async (selection) => {
 const getCompareHeaders = async (selectedRows) => {
   try {
     // 构建compareItems数组
-    const compareItems = selectedRows.map(row => ({
+    const compareItems = selectedRows.map((row) => ({
       qcMaterialId: row.qcMaterialId || null,
-      batchId: row.batchId || '',
-      concentrationLevel: row.concentrationLevel || ''
+      batchId: row.batchId || "",
+      concentrationLevel: row.concentrationLevel || ""
     }));
     const requestParams = {
-      date: props.queryForm?.date || '',
+      date: props.queryForm?.date || "",
       compareItems: compareItems
     };
     const res = await getCompareInfoHeaders(requestParams);
     if (res.code === 200 && res.data && res.data.length > 0) {
       // 处理返回数据，将groupDetail中的lavel改为label
-      dynamicHeaders.value = res.data.map(item => ({
+      dynamicHeaders.value = res.data.map((item) => ({
         ...item,
-        groupDetail: item.groupDetail ? item.groupDetail.map(detail => ({
-          props: detail.props,
-          label: detail.lavel || detail.label || ''
-        })) : []
+        groupDetail: item.groupDetail
+          ? item.groupDetail.map((detail) => ({
+              props: detail.props,
+              label: detail.lavel || detail.label || ""
+            }))
+          : []
       }));
     } else {
-      // 接口返回失败时使用模拟数据
-      setMockCompareHeaders();
+      dynamicHeaders.value = [];
     }
   } catch (error) {
-    console.error('获取对比信息表头失败:', error);
-    setMockCompareHeaders();
+    console.error("获取对比信息表头失败:", error);
+    dynamicHeaders.value = [];
   }
-};
-
-// 设置模拟对比信息表头数据
-const setMockCompareHeaders = () => {
-  dynamicHeaders.value = [
-    {
-      tableName: '质控物1-批号1-高浓度',
-      resultId: 'batch1',
-      instrumentId: 1,
-      batchId: 'batch1',
-      concentrationLevel: '高浓度',
-      groupDetail: [
-        { props: 'emptyValue_1', label: '报告值' },
-        { props: 'targetValue_1', label: '靶值' },
-        { props: 'receiveTime_1', label: '接收时间' }
-      ]
-    },
-    {
-      tableName: '质控物2-批号2-中浓度',
-      resultId: 'batch2',
-      instrumentId: 1,
-      batchId: 'batch2',
-      concentrationLevel: '中浓度',
-      groupDetail: [
-        { props: 'emptyValue_2', label: '报告值' },
-        { props: 'targetValue_2', label: '靶值' },
-        { props: 'receiveTime_2', label: '接收时间' }
-      ]
-    }
-  ];
 };
 
 // 刷新表格
@@ -228,7 +194,7 @@ const currentBatchInfo = computed(() => {
   if (activeTab.value === "Dbxx" || !dynamicHeaders.value?.length) {
     return null;
   }
-  return dynamicHeaders.value.find(item => item.resultId === activeTab.value) || null;
+  return dynamicHeaders.value.find((item) => item.resultId === activeTab.value) || null;
 });
 
 // 暴露方法给父组件

@@ -89,38 +89,6 @@ const columns = [
   { prop: "remark", label: "备注", minWidth: 120, slot: "remark" }
 ];
 
-// 生成模拟数据
-const getMockData = () => {
-  return [
-    {
-      resultId:1,
-      rowNo: 1,
-      itemName: "葡萄糖",
-      shortCode: "GLU",
-      checkSituation: "正常检测",
-      receiveDate: "2025-12-20",
-      receiveTime: "08:30",
-      emptyValue: 5.6,
-      measuredValue: 5.5,
-      targetValue: "5.5",
-      stdDev: 0.15,
-      cvValue: 2.7,
-      allowCvValue: 5,
-      teaValue: 10,
-      allowTeaValue: 15,
-      outOfControlFlag: 0,
-      outOfControlFlagName: "在控",
-      ruleName: "2313",
-      qualitativeDesc: "hahah",
-      qcOperatorName: "张三",
-      auditStatus: 1,
-      auditUserName: "王五",
-      outOfHandlerUserName: "12313",
-      remark: "12313"
-    }
-  ];
-};
-
 // 获取列表数据API
 const getListApi = async (params) => {
   try {
@@ -144,23 +112,19 @@ const getListApi = async (params) => {
         }
       };
     }
-    // 接口无数据时使用模拟数据
-    const mockRecords = getMockData();
     return {
       code: 200,
       data: {
-        records: mockRecords,
-        total: mockRecords.length
+        records: [],
+        total: 0
       }
     };
   } catch (error) {
-    console.error('获取动态tab表格数据失败:', error);
-    const mockRecords = getMockData();
     return {
       code: 200,
       data: {
-        records: mockRecords,
-        total: mockRecords.length
+        records: [],
+        total: 0
       }
     };
   }
