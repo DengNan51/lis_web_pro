@@ -36,7 +36,7 @@
               class="!w-[100%]"
               :httpFn="zkw_getTableList"
               :sendData="{ status: 1 }"
-              label="tname"
+              label="qcName"
               value="id"
               listName="records"
               pageSizeKey="pageSize"
