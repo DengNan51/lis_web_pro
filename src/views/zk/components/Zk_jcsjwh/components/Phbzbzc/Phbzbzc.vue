@@ -81,7 +81,7 @@
         </div>
         <div class="flex-1 min-h-0 overflow-hidden">
           <template v-if="selectedPh && selectedPh.batchId">
-            <component ref="rightComp" :is="compMap[activeTab]" :selected-ph="selectedPh" :key="selectedPh.batchId" />
+            <component ref="rightComp" :is="compMap[activeTab]" :selected-ph="selectedPh" :key="selectedPh.batchId" :search-instrument-id="query.instrumentId" />
           </template>
           <el-empty v-else description="请先选择左侧批号详情" :image-size="80" />
         </div>

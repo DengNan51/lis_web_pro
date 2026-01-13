@@ -24,7 +24,7 @@ import {
   sjjzy_editSjOrJzy //编辑试剂/校准液
 } from "@/api/server/zk/Zkjcsjwh";
 const emit = defineEmits(["refresh"]);
-
+const props = defineProps({});
 const visible = ref(false);
 const isAdding = ref(false);
 const formRef = ref();
