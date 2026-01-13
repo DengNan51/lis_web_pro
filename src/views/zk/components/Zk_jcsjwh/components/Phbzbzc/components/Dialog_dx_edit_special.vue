@@ -1,4 +1,5 @@
-specialList<!--
+specialList
+<!--
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-31 11:40:00
  * @Description: 定性-特殊处理编辑弹框
@@ -9,18 +10,7 @@ specialList<!--
       <!-- 左侧列表区域 -->
       <div class="flex-1 border rounded-md p-2 flex flex-col">
         <div class="flex-1 overflow-y-auto space-y-1">
-          <div
-            v-for="(item, index) in specialList"
-            :key="index"
-            :class="[
-              'p-3 rounded cursor-pointer transition-all',
-              selectedIndex === index ? 'ring-2 ring-blue-500' : '',
-              getItemClass(item.type)
-            ]"
-            @click="handleSelectItem(index)"
-          >
-            {{ item.label }}:{{ item.result }}
-          </div>
+          <div v-for="(item, index) in specialList" :key="index" :class="['p-3 rounded cursor-pointer transition-all', selectedIndex === index ? 'ring-2 ring-blue-500' : '', getItemClass(item.type)]" @click="handleSelectItem(index)">{{ item.label }}:{{ item.result }}</div>
           <el-empty v-if="specialList.length === 0" description="暂无数据" :image-size="80" />
         </div>
       </div>
@@ -30,7 +20,7 @@ specialList<!--
         <div class="mb-4">
           <div class="text-sm text-gray-600 mb-2">类型</div>
           <el-radio-group v-model="currentType" class="flex">
-            <el-radio v-for="(item,index) in typeOptions" :key="index" :value="item.value">{{ item.label }}</el-radio>
+            <el-radio v-for="(item, index) in typeOptions" :key="index" :value="item.value">{{ item.label }}</el-radio>
           </el-radio-group>
         </div>
 
@@ -108,7 +98,7 @@ const getItemClass = (type) => {
       return "bg-yellow-500 text-white hover:bg-yellow-600";
     case "4": // 在控 灰色
       return "bg-gray-500 text-white hover:bg-gray-600";
-    default:// 其他
+    default: // 其他
       return "bg-white border border-gray-300 hover:bg-gray-50";
   }
 };

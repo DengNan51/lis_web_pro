@@ -34,12 +34,12 @@
     </div>
 
     <!-- 新增/编辑弹框 -->
-    <Dialog_add_bzAnddx ref="dialogRef" @success="onSaveSuccess" />
+    <Dialog_add_bzAnddx ref="dialogRef" :search-instrument-id="searchInstrumentId" @success="onSaveSuccess" />
   </div>
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from "vue";
+import { ref, watch, onMounted, nextTick } from "vue";
 import { Plus } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
@@ -50,7 +50,8 @@ import {
   phzbzc_deleteTargetStdDevConfig //删除
 } from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
-  selectedPh: { type: Object, default: () => ({}) }
+  selectedPh: { type: Object, default: () => ({}) },
+  searchInstrumentId: { type: [Number, String], default: 0 }
 });
 
 const topTableRef = ref();
@@ -68,13 +69,13 @@ const topColumns = [
 
 // 下表格列配置
 const bottomColumns = [
-  { prop: "itemName", label: "项目名称", width: 140, showOverflowTooltip: true },
-  { prop: "itemShortName", label: "项目简称", width: 100 },
-  { prop: "targetValue", label: "靶值", width: 100 },
-  { prop: "stdDev", label: "标准差", width: 100 },
-  { prop: "cvValue", label: "CV值", width: 100 },
-  { prop: "allowCvValue", label: "允许CV值", width: 120 },
-  { prop: "specialHandle", label: "特殊处理", width: 120 }
+  { prop: "itemName", label: "项目名称", minWidth: 140, showOverflowTooltip: true },
+  { prop: "itemShortName", label: "项目简称", minWidth: 100 },
+  { prop: "targetValue", label: "靶值", minWidth: 100 },
+  { prop: "stdDev", label: "标准差", minWidth: 100 },
+  { prop: "cvValue", label: "CV值", minWidth: 100 },
+  { prop: "allowCvValue", label: "允许CV值", minWidth: 120 },
+  { prop: "specialHandle", label: "特殊处理", minWidth: 120 }
 ];
 
 /**
@@ -115,7 +116,6 @@ const getTopListApi = async (params) => {
  * 获取下表格列表（分页查询时间段明细）
  */
 const getBottomListApi = async (params) => {
-  console.log("进来了");
   if (!selectedItem.value || !selectedItem.value.id) {
     return { code: 200, data: { records: [], total: 0 } };
   }
@@ -155,8 +155,12 @@ const refreshTopTable = async () => {
   if (topTableRef.value?.tableData?.length > 0) {
     topTableRef.value?.elTableRef?.setCurrentRow(topTableRef.value?.tableData?.[0]);
     selectedItem.value = topTableRef.value?.tableData?.[0];
+    // 等待 DOM 更新后再请求下表格数据
+    await nextTick();
     await bottomTableRef.value?.getList({ id: topTableRef.value?.tableData?.[0].id }, true);
-    console.log("执行力");
+  } else {
+    // 表格数据为空时，清空选中项
+    selectedItem.value = null;
   }
 };
 
@@ -164,6 +168,10 @@ const refreshTopTable = async () => {
  * 行点击事件 - 点击后刷新下表格
  */
 const onRowClick = (row) => {
+  if (!row || !row.id) {
+    selectedItem.value = null;
+    return;
+  }
   selectedItem.value = row;
   // 刷新下表格数据
   bottomTableRef.value?.getList({ id: row.id }, true);
@@ -177,7 +185,7 @@ const handleAdd = () => {
     ElMessage.warning("请先选择批号");
     return;
   }
-  // 传递批号信息给弹框
+  // 传递批号信息给弹框，仪器ID通过 props 传递
   dialogRef.value?.open(null, "bzbzc", props.selectedPh);
 };
 
@@ -185,7 +193,7 @@ const handleAdd = () => {
  * 编辑
  */
 const handleEdit = (row) => {
-  // 传递项目信息和批号信息给弹框
+  // 传递项目信息、批号信息给弹框，仪器ID通过 props 传递
   dialogRef.value?.open(row, "bzbzc", props.selectedPh);
 };
 
@@ -222,17 +230,17 @@ const handleDelete = async (row) => {
 /**
  * 保存成功回调
  */
-const onSaveSuccess = () => {
-  refreshTopTable();
+const onSaveSuccess = async () => {
+  await refreshTopTable();
 };
 
 // 监听 selectedPh 变化
 watch(
   () => props.selectedPh,
-  (newVal) => {
+  async (newVal) => {
     if (newVal && newVal.batchId) {
-      refreshTopTable();
-      selectedItem.value = null;
+      selectedItem.value = null; // 先清空选中项
+      await refreshTopTable();    // 再刷新表格（会自动选中第一行）
     }
   },
   { immediate: false }

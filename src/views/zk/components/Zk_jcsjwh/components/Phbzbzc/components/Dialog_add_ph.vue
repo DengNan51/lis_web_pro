@@ -237,7 +237,7 @@ const handleSave = async () => {
     if (isEdit.value) {
       // 编辑
       res = await phzbzc_editBatch({
-        id: form.instrumentQcMaterialId,
+        id: form.id,
         remark: form.remark
       });
     } else {
