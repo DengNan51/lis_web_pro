@@ -35,7 +35,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, reactive } from "vue";
+import { ref, computed, watch, onMounted, reactive,inject } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { 
@@ -43,7 +43,8 @@ import {
   getCompareInfoSave, 
   getCompareInfoDelete 
 } from "@/api/server/zk/yzk_dnd.js";
-
+// 注入切换组件的方法
+const switchZkComp = inject('switchZkComp', null);
 // 接收父组件传递的批号信息
 const props = defineProps({
   batchInfo: {
@@ -287,7 +288,21 @@ const handleSave = async () => {
 
 // 失控处理
 const handleOutOfControl = () => {
-  // TODO: 实现失控处理逻辑
+  const tableData = tableRef.value?.tableData || [];
+   if (tableData.length === 0) {
+    ElMessage.warning('没有需要处理的数据');
+    return;
+  }
+  // 提取表格数据中的 resultId 数组
+  const insQcPeriodResultIds = tableData
+    .filter(item => item.id)
+    .map(item => item.id);
+      // 跳转到失控处理页面，携带 resultId 数组
+  if (switchZkComp) {
+    switchZkComp('/skcl', { insQcPeriodResultIds });
+  } else {
+    ElMessage.warning('无法跳转到失控处理页面');
+  }
   console.log("失控处理");
 };
 

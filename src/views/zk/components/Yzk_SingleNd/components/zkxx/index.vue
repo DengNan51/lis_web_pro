@@ -153,7 +153,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick, watch } from "vue";
+import { ref, reactive, onMounted, nextTick, watch,inject } from "vue";
 import { ElMessage,ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
@@ -167,7 +167,8 @@ import {
   getMaterialReProcess,//详细信息-重新判定（质控信息右边的表格）
   getMonthlyLjGraphic, //L-J图数据查询
  } from "@/api/server/zk/yzk_dnd.js";
-
+// 注入切换组件的方法
+const switchZkComp = inject('switchZkComp', null);
 // 接收父组件传递的数据
 const props = defineProps({
   selectedItem: {
@@ -841,6 +842,21 @@ const handleReJudge = async () => {
 
 // 失控处理
 const handleOutOfControl = () => {
+  const tableData = rightTableRef.value?.tableData || [];
+   if (tableData.length === 0) {
+    ElMessage.warning('没有需要处理的数据');
+    return;
+  }
+  // 提取表格数据中的 resultId 数组
+  const insQcPeriodResultIds = tableData
+    .filter(item => item.id)
+    .map(item => item.id);
+      // 跳转到失控处理页面，携带 resultId 数组
+  if (switchZkComp) {
+    switchZkComp('/skcl', { insQcPeriodResultIds });
+  } else {
+    ElMessage.warning('无法跳转到失控处理页面');
+  }
   console.log("失控处理");
 };
 

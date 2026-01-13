@@ -30,7 +30,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from "vue";
+import { ref, computed, watch, onMounted, inject } from "vue";
 import { Plus } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
@@ -41,6 +41,10 @@ import {
   getUpdateProjectDisplayDelete, //动态tabs下的删除
   getUpdateQcInfo, //动态tabs下的编辑
 } from "@/api/server/zk/rzk.js";
+
+// 注入切换组件的方法
+const switchZkComp = inject('switchZkComp', null);
+
 // 接收父组件传递的数据
 const props = defineProps({
   batchInfo: {
@@ -201,8 +205,16 @@ const handleOutOfControl = () => {
     ElMessage.warning('没有需要处理的数据');
     return;
   }
-  // TODO: 实现失控处理逻辑
-  console.log("失控处理");
+  // 提取表格数据中的 resultId 数组
+  const insQcPeriodResultIds = tableData
+    .filter(item => item.resultId)
+    .map(item => item.resultId);
+  // 跳转到失控处理页面，携带 resultId 数组
+  if (switchZkComp) {
+    switchZkComp('/skcl', { insQcPeriodResultIds });
+  } else {
+    ElMessage.warning('无法跳转到失控处理页面');
+  }
 };
 
 // 刷新表格

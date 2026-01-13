@@ -13,7 +13,7 @@
 </template>
 
 <script setup>
-import { ref, shallowRef, onMounted, nextTick, reactive, defineAsyncComponent } from "vue";
+import { ref, shallowRef, onMounted, nextTick, reactive, defineAsyncComponent, provide } from "vue";
 import Tree from "@/views/xtsz/components/treeStyle0.vue";
 import { useRoute } from "vue-router";
 import { getChildMenu } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
@@ -57,7 +57,10 @@ const compMap = {
 const activeComp = shallowRef(null);
 const activeProps = reactive({});
 
-const switchComp = (path) => {
+// 跳转时携带的数据（如从日质控跳转到失控处理时携带的 resultId 数组）
+const transferData = ref(null);
+
+const switchComp = (path, data = null) => {
   if (!path) return;
   // "path"为 "/cygwh" 去掉斜杠
   let charToDelete = "/";
@@ -68,8 +71,19 @@ const switchComp = (path) => {
     activeComp.value = comp;
     // 将当前叶子节点 key 作为 typeId 传递
     activeProps.typeId = newPath;
+    // 保存跳转时携带的数据
+    transferData.value = data;
+    // 同步更新左侧树的选中状态
+    treeRef.value?.setCurrent("/" + newPath);
   }
 };
+
+// 提供切换组件的方法给子组件使用
+provide('switchZkComp', switchComp);
+// 提供获取跳转数据的方法
+provide('getZkTransferData', () => transferData.value);
+// 提供清除跳转数据的方法
+provide('clearZkTransferData', () => { transferData.value = null; });
 
 const onTreeClick = ({ data } = {}) => {
   console.log("data", data);
