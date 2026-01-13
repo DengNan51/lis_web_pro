@@ -120,7 +120,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from "vue";
+import { ref, reactive, computed, onMounted, inject } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
 import LeftTree from "./components/LeftTree.vue";
@@ -134,6 +134,13 @@ import {
   skcl_skclSh, //失控处理---失控审核
   skcl_skclCancelSh //失控处理---取消失控审核
 } from "@/api/server/zk/Skcl";
+
+// 注入获取跳转数据的方法
+const getZkTransferData = inject('getZkTransferData', null);
+const clearZkTransferData = inject('clearZkTransferData', null);
+
+// 从日质控跳转过来携带的 resultId 数组
+const transferResultIds = ref([]);
 // 查询表单
 const queryForm = reactive({
   interval: "date",
@@ -391,6 +398,11 @@ const getTableListApi = async (params) => {
     itemId: null
   };
 
+  // 如果有从日质控跳转过来的 resultId 数组，添加到查询条件
+  if (transferResultIds.value && transferResultIds.value.length > 0) {
+    queryParams.insQcPeriodResultIds = transferResultIds.value;
+  }
+
   // 如果选中了树节点（质控物），添加到查询条件
   if (queryForm.selectedInstruments && queryForm.selectedInstruments.length > 0) {
     // 取第一个选中的质控物ID（如果需要支持多选，需要后端支持）
@@ -639,6 +651,21 @@ const handleInvalidQC = async () => {
     // 用户取消
   }
 };
+
+onMounted(() => {
+  // 获取跳转数据
+  const transferData = getZkTransferData?.();
+  if (transferData && transferData.insQcPeriodResultIds && transferData.insQcPeriodResultIds.length > 0) {
+    // 从日质控跳转过来，携带了 resultId 数组
+    transferResultIds.value = transferData.insQcPeriodResultIds;
+    // 清空日期和审核状态查询条件
+    queryForm.dateRange = [];
+    queryForm.auditStatus = null;
+    // 清除跳转数据，避免下次进入页面时还携带
+    clearZkTransferData?.();
+  }
+  handleSearch();
+});
 </script>
 
 <style scoped lang="scss">
