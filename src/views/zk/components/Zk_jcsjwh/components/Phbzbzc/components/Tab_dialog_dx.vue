@@ -6,7 +6,7 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden">
     <!-- 表格 -->
-    <div class="flex-1 min-h-0">
+    <div class="h-[400px]">
       <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="false" :data="tableData">
         <!-- 项目 -->
         <template #itemName="{ row }">
@@ -27,9 +27,10 @@
         <template #specialHandle="{ row }">
           <div class="flex items-center gap-2">
             <el-button plain size="small" @click="handleSpecialEdit(row)">编辑</el-button>
-            <el-select v-model="row.specialHandleType" placeholder="请选择" class="w-[120px]">
-              <el-option label="正常判定" value="1" />
-              <el-option label="特殊处理" value="2" />
+            <el-select v-model="row.specialHandle" placeholder="请选择" class="w-[120px]">
+              <el-option label="正常判定" value="0" />
+              <el-option label="即刻法" value="1" />
+              <el-option label="不参与" value="2" />
             </el-select>
           </div>
         </template>

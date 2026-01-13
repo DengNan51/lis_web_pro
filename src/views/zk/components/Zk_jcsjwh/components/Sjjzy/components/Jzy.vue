@@ -18,7 +18,7 @@
     </div>
 
     <!-- 新增/编辑弹框 -->
-    <Dialog_add_jzy ref="dialogRef" @refresh="refreshTable" />
+    <Dialog_add_jzy ref="dialogRef" @refresh="refreshTable" :search-instrument-id="props.instrumentId" />
   </div>
 </template>
 
@@ -36,7 +36,6 @@ import dayjs from "dayjs";
 const props = defineProps({
   selectedId: { type: [String, Number], required: true },
   selectedRow: { type: Object, default: () => ({}) },
-  instrumentId: { type: [String, Number], default: null }
 });
 
 const tableRef = ref();
@@ -78,7 +77,7 @@ const refreshTable = () => {
 const handleAdd = () => {
   dialogRef.value?.openDialog({
     itemId: props.selectedId,
-    instrumentId: props.instrumentId,
+    instrumentId: props.selectedRow?.instrumentId,
     type: 1 // 1-校准液
   });
 };

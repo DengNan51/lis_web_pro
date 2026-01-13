@@ -18,7 +18,7 @@
     </div>
 
     <!-- 新增/编辑弹框 -->
-    <Dialog_add_bzAnddx ref="dialogRef" @success="onSaveSuccess" />
+    <Dialog_add_bzAnddx ref="dialogRef" :search-instrument-id="searchInstrumentId" @success="onSaveSuccess" />
   </div>
 </template>
 
@@ -33,7 +33,8 @@ import{
   phzbzc_deleteQualitativeByBatch,//删除定性
 } from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
-  selectedPh: { type: Object, default: () => ({}) }
+  selectedPh: { type: Object, default: () => ({}) },
+  searchInstrumentId: { type: [Number, String], default: 0 }
 });
 
 const tableRef = ref();
@@ -50,7 +51,7 @@ const columns = [
  * 获取定性列表数据（根据批号ID分页查询定性配置）
  */
 const getListApi = async (params) => {
-  if (!props.selectedPh || !props.selectedPh.id) {
+  if (!props.selectedPh || !props.selectedPh.batchId) {
     return { code: 200, data: { records: [], total: 0 } };
   }
 
@@ -58,7 +59,7 @@ const getListApi = async (params) => {
     const res = await phzbzc_getQualitativePage({
       pageNum: params?.pageNum || params?.currentPage || 1,
       pageSize: params?.pageSize || 10,
-      batchId: props.selectedPh.id
+      batchId: props.selectedPh.batchId
     });
 
     if (res.code === 200 && res.data) {
@@ -84,18 +85,18 @@ const getListApi = async (params) => {
  * 刷新表格
  */
 const refreshTable = () => {
-  tableRef.value?.getList({id:props.selectedPh.id}, true);
+  tableRef.value?.getList({id:props.selectedPh.batchId}, true);
 };
 
 /**
  * 新增
  */
 const handleAdd = () => {
-  if (!props.selectedPh || !props.selectedPh.id) {
+  if (!props.selectedPh || !props.selectedPh.batchId) {
     ElMessage.warning("请先选择批号");
     return;
   }
-  // 传递批号信息给弹框
+  // 传递批号信息给弹框，仪器ID通过 props 传递
   dialogRef.value?.open(null, "dx", props.selectedPh);
 };
 
@@ -103,7 +104,7 @@ const handleAdd = () => {
  * 编辑
  */
 const handleEdit = (row) => {
-  // 传递项目信息和批号信息给弹框
+  // 传递项目信息、批号信息给弹框，仪器ID通过 props 传递
   dialogRef.value?.open(row, "dx", props.selectedPh);
 };
 
@@ -118,7 +119,7 @@ const handleDelete = async (row) => {
       cancelButtonText: "取消"
     });
 
-    const res = await phzbzc_deleteQualitativeByBatch({ batchId: props.selectedPh.id });
+    const res = await phzbzc_deleteQualitativeByBatch({ batchId: props.selectedPh.batchId });
     if (res.code === 200) {
       ElMessage.success("删除成功");
       await refreshTable();
@@ -144,7 +145,7 @@ const onSaveSuccess = () => {
 watch(
   () => props.selectedPh,
   (newVal) => {
-    if (newVal && newVal.id) {
+    if (newVal && newVal.batchId) {
       refreshTable();
     }
   },

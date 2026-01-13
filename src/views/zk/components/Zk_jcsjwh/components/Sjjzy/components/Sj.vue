@@ -35,8 +35,7 @@ import {
 } from "@/api/server/zk/Zkjcsjwh";
 const props = defineProps({
   selectedId: { type: [String, Number], required: true },
-  selectedRow: { type: Object, default: () => ({}) },
-  instrumentId: { type: [String, Number], default: null }
+  selectedRow: { type: Object, default: () => ({}) }
 });
 
 const tableRef = ref();
@@ -78,7 +77,7 @@ const refreshTable = () => {
 const handleAdd = () => {
   dialogRef.value?.openDialog({
     itemId: props.selectedId,
-    instrumentId: props.instrumentId,
+    instrumentId: props.selectedRow?.instrumentId,
     type: 0 // 0-试剂
   });
 };

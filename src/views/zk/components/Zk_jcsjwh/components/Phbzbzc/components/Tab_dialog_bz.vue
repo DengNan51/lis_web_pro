@@ -9,9 +9,9 @@
     <div class="flex align-center gap-3 mb-3">
       <!-- 计算方式选择 -->
       <div class="flex items-center gap-3">
-        <el-radio-group v-model="calcType">
-          <el-radio :value="1">采用计算靶值和计算标准差</el-radio>
-          <el-radio :value="2">采用计算靶值和设定CV</el-radio>
+        <el-radio-group v-model="calcType" @change="changeCalcTypeFunc">
+          <el-radio :value="0">采用计算靶值和计算标准差</el-radio>
+          <el-radio :value="1">采用计算靶值和设定CV</el-radio>
         </el-radio-group>
       </div>
 
@@ -19,7 +19,7 @@
       <div class="flex items-center gap-2 flex-wrap">
         <span class="text-sm text-gray-600">计算日期范围:</span>
         <div class="!w-[350px] overflow-hidden">
-          <el-date-picker v-model="calcDateRange" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" />
+          <el-date-picker v-model="calcDateRange" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD 00:00:00" format="YYYY-MM-DD" />
         </div>
         <el-button type="primary" @click="handleCalc">计算</el-button>
         <div class="flex-1"></div>
@@ -27,7 +27,7 @@
     </div>
 
     <!-- 表格 -->
-    <div class="flex-1 min-h-0">
+    <div class="h-[400px]">
       <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="false" :data="tableData">
         <!-- 项目 -->
         <template #itemName="{ row }">
@@ -45,20 +45,21 @@
         </template>
 
         <!-- 标准差 标准差 - 根据editType控制编辑状态 -->
-        <template #standardDeviation="{ row }">
-          <el-input v-model="row.standardDeviation" type="number" placeholder="请输入" step="0.01" :disabled="editType !== 1" />
+        <template #stdDev="{ row }">
+          <el-input v-model="row.stdDev" type="number" placeholder="请输入" step="0.01" :disabled="editType !== 0" />
         </template>
 
         <!-- CV -->
-        <template #cv="{ row }">
-          <el-input v-model="row.cv" type="number" placeholder="请输入" />
+        <template #cvValue="{ row }">
+          <el-input v-model="row.cvValue" type="number" placeholder="请输入" :disabled="editType !== 1" />
         </template>
 
         <!-- 特殊处理 -->
         <template #specialHandle="{ row }">
-          <el-select v-model="row.specialHandleType" placeholder="请选择" class="w-full">
-            <el-option label="正常判定" value="normal" />
-            <el-option label="特殊处理" value="special" />
+          <el-select v-model="row.specialHandle" placeholder="请选择" class="w-full">
+            <el-option label="正常判定" value="0" />
+            <el-option label="即刻法" value="1" />
+            <el-option label="不参与" value="2" />
           </el-select>
         </template>
       </ShowTable>
@@ -67,11 +68,11 @@
     <!-- 底部选项 -->
     <div class="flex items-center gap-4 mt-3 pt-3 border-t">
       <el-radio-group v-model="editType">
-        <el-radio :value="1">编辑靶值与标准差</el-radio>
-        <el-radio :value="2">编辑靶值与CV</el-radio>
+        <el-radio :value="0">编辑靶值与标准差</el-radio>
+        <el-radio :value="1">编辑靶值与CV</el-radio>
       </el-radio-group>
 
-      <el-checkbox v-model="excludeLostControl">失控数据不参与计算</el-checkbox>
+      <el-checkbox v-model="excludeLostControl" :active-value="1" :inactive-value="0">失控数据不参与计算</el-checkbox>
 
       <div class="ml-auto flex gap-2">
         <el-button @click="handleCopyPrevious">复制上次批号设置值</el-button>
@@ -89,92 +90,29 @@ import {
   phzbzc_getLastSettings //查询上次批号设置值
 } from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
-  basicInfo: { type: Object, default: () => ({}) }
+  basicInfo: { type: Object, default: () => ({}) },
+  searchInstrumentId: { type: [Number, String], default: 0 }
 });
 
 const tableRef = ref();
 
-const calcType = ref(1); // 1-采用计算靶值和计算标准差, 2-采用计算靶值和设定CV
+const calcType = ref(0); // 0-采用计算靶值和计算标准差, 1-采用计算靶值和设定CV
 const calcDateRange = ref([]); // 计算日期范围
-const editType = ref(1); // 1-编辑靶值与标准差, 2-编辑靶值与CV
-const excludeLostControl = ref(false); // 失控数据不参与计算
+const editType = ref(0); // 0-编辑靶值与标准差, 1-编辑靶值与CV
+const excludeLostControl = ref(0); // 失控数据不参与计算
 
 // 列配置 - 固定列，不根据editType控制显隐
 const columns = [
   { prop: "itemName", label: "项目", minWidth: 120 },
   { prop: "itemShortName", label: "简称", width: 100 },
   { prop: "targetValue", label: "靶值", width: 120 },
-  { prop: "standardDeviation", label: "标准差", width: 120 },
-  { prop: "cv", label: "CV", width: 100 },
+  { prop: "stdDev", label: "标准差", width: 120 },
+  { prop: "cvValue", label: "CV", width: 100 },
   { prop: "specialHandle", label: "特殊处理", width: 150 }
 ];
 
-// 表格数据（Mock）
-const tableData = ref([
-  {
-    id: 1,
-    itemName: "白细胞",
-    itemShortName: "WBC",
-    targetValue: "",
-    standardDeviation: "",
-    cv: "",
-    specialHandleType: "normal"
-  },
-  {
-    id: 2,
-    itemName: "红细胞",
-    itemShortName: "RBC",
-    targetValue: "",
-    standardDeviation: "",
-    cv: "",
-    specialHandleType: "normal"
-  },
-  {
-    id: 3,
-    itemName: "血红蛋白",
-    itemShortName: "HGB",
-    targetValue: "",
-    standardDeviation: "",
-    cv: "",
-    specialHandleType: "normal"
-  },
-  {
-    id: 4,
-    itemName: "血小板",
-    itemShortName: "PLT",
-    targetValue: "",
-    standardDeviation: "",
-    cv: "",
-    specialHandleType: "normal"
-  },
-  {
-    id: 5,
-    itemName: "中性粒细胞",
-    itemShortName: "NEU",
-    targetValue: "",
-    standardDeviation: "",
-    cv: "",
-    specialHandleType: "normal"
-  },
-  {
-    id: 6,
-    itemName: "淋巴细胞",
-    itemShortName: "LYM",
-    targetValue: "",
-    standardDeviation: "",
-    cv: "",
-    specialHandleType: "normal"
-  },
-  {
-    id: 7,
-    itemName: "单核细胞",
-    itemShortName: "MON",
-    targetValue: "",
-    standardDeviation: "",
-    cv: "",
-    specialHandleType: "normal"
-  }
-]);
+// 表格数据
+const tableData = ref([]);
 
 /**
  * 计算 - 调接口返回tableRef的数据
@@ -188,37 +126,37 @@ const handleCalc = async () => {
   try {
     // 组装计算请求参数
     const calcData = {
-      items: tableData.value.map(item => ({
-        itemId: item.itemId || item.id,
-        setCv: item.cv || item.cvValue || 0
+      items: tableData.value.map((item) => ({
+        itemId: item.itemId,
+        setCv: item.cvValue
       })),
       startDate: calcDateRange.value[0],
       endDate: calcDateRange.value[1],
-      calcMode: calcType.value, // 1-标准差，2-CV
-      instrumentId: props.basicInfo?.instrumentId, // 需要从上级传入仪器ID
-      includeOutOfControlData: !excludeLostControl.value
+      calcMode: calcType.value, // 0-标准差，1-CV
+      instrumentId: props.searchInstrumentId, // 需要从上级传入仪器ID
+      includeOutOfControlData: excludeLostControl.value //失控数据不参与计算 0 不参与 1 参与
     };
 
     const res = await phzbzc_calculateCv(calcData);
-    
+
     if (res.code === 200 && Array.isArray(res.data)) {
       // 更新表格数据
       tableData.value = tableData.value.map((item) => {
-        const calcResult = res.data.find(r => r.itemId === (item.itemId || item.id));
+        const calcResult = res.data.find((r) => r.itemId === item.itemId);
         if (calcResult) {
           return {
             ...item,
-            targetValue: calcResult.targetValue,
-            standardDeviation: calcResult.standardDeviation || calcResult.stdDev,
-            cv: calcResult.cv || calcResult.cvValue
+            targetValue: calcResult.targetValue,//靶值
+            stdDev: calcResult.standardDeviation,//标准差
+            cvValue: calcResult.cv//CV
           };
         }
         return item;
       });
-      
+
       ElMessage.success("计算完成");
     } else {
-      ElMessage.error(res.message || '计算失败');
+      ElMessage.error(res.message || "计算失败");
     }
   } catch (error) {
     console.error("计算失败:", error);
@@ -265,6 +203,18 @@ const getData = () => {
 const loadData = (data) => {
   if (data && Array.isArray(data)) {
     tableData.value = data;
+  }
+};
+//计算方式变化
+const changeCalcTypeFunc = () => {
+  if (calcType.value === 0) {
+    // 0-采用计算靶值和计算标准差
+  } else if (calcType.value === 1) {
+    // 1-采用计算靶值和设定CV
+    tableData.value.forEach((item) => {
+      item.cvValue = item.setCvValue;
+    });
+    editType.value = 1;
   }
 };
 
