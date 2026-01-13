@@ -17,10 +17,10 @@ import * as echarts from "echarts";
  *       name: "仪器一",
  *       yqId: "1",
  *       data: [
- *         { lebel: "在控", value: 120, date: "2025-01", operator: "张三", remark: "运行正常" },
- *         { lebel: "失控", value: 5, ... },
- *         { lebel: "警告", value: 10, ... },
- *         { lebel: "未做质控", value: 2, ... }
+ *         { label: "在控", value: 120, date: "2025-01", operator: "张三", remark: "运行正常" },
+ *         { label: "失控", value: 5, ... },
+ *         { label: "警告", value: 10, ... },
+ *         { label: "未做质控", value: 2, ... }
  *       ]
  *     },
  *     ...
@@ -82,7 +82,7 @@ const currentHighlightedIndex = ref(props.defaultIndex); // 使用传入的 defa
 
 /**
  * 数据转换：将仪器分组的数据转换为状态分组的数据
- * 输入：series = [{ name: "仪器一", data: [{ lebel: "在控", value: 120 }, ...] }, ...]
+ * 输入：series = [{ name: "仪器一", data: [{ label: "在控", value: 120 }, ...] }, ...]
  * 输出：{ xAxisData: ["仪器一", "仪器二", ...], series: [{ name: "在控", data: [120, 5, ...] }, ...] }
  */
 const transformData = () => {
@@ -90,7 +90,7 @@ const transformData = () => {
   const xAxisData = props.series.map(item => item.name);
   
   // 获取所有状态标签（从第一个仪器的数据中提取）
-  const statusLabels = props.series[0]?.data?.map(d => d.lebel) || [];
+  const statusLabels = props.series[0]?.data?.map(d => d.label) || [];
   
   // 按状态重组数据
   const transformedSeries = statusLabels.map((label, labelIndex) => {

@@ -52,9 +52,11 @@
               v-if="ljChartData"
               :qc-name="ljChartData.qcName"
               :target="ljChartData.target"
+              :limitUp="ljChartData.limitUp"
+              :limitDown="ljChartData.limitDown"
               :sd="ljChartData.sd"
               :qc-data="ljChartData.qcData"
-              :y-axis-data="ljChartData.yAxisData"
+              :y-axis-data="ljChartData.yaxisData"
               :mark-lines="ljChartData.markLines"
               :colors="ljChartData.colors"
               :echarts-config="ljChartData.echartsConfig"
@@ -163,6 +165,7 @@ import {
   getMaterialSave, //详细信息-编辑（质控信息右边的表格）
   getMaterialDelete, //详细信息-删除（质控信息右边的表格）
   getMaterialReProcess,//详细信息-重新判定（质控信息右边的表格）
+  getMonthlyLjGraphic, //L-J图数据查询
  } from "@/api/server/zk/yzk_dnd.js";
 
 // 接收父组件传递的数据
@@ -469,68 +472,82 @@ const onLeftRowClick = (row) => {
 };
 
 // 更新图表数据
-const updateChartData = (row) => {
+const updateChartData = async (row) => {
   if (!row) {
     ljChartData.value = null;
     zChartData.value = null;
     return;
   }
 
-  // 模拟根据选中的质控物生成 LJ 图数据
-  ljChartData.value = {
-    qcName: row.instrumentQcName || '质控物',
-    target: 4, // Y轴靶值位置
-    sd: 1, // Y轴间隔
-    // echartsConfig: 从后端获取的配置信息（刷新页面后会重新获取）
-    echartsConfig: {
-      xAxisType: 'date',
-      showDate: false,
-      showStatus: false,
-      showResult: true,
-      showOperator: false,
-      showVerticalLine: false,
-      showSplitLine: true,
-      showLine: true,
-      showPoints: true,
-      padZero: false,
-      warningColor: '#FF9933',
-      outOfControlColor: '#E53935',
-      verticalLineColor: '#2E7D32'
-    },
-    // Y轴数据（1-7范围）
-    yAxisData: [
-      { label: "-3SD", value: 1, color: "#ff0000" },
-      { label: "-2SD", value: 2, color: "#ff9900" },
-      { label: "-1SD", value: 3, color: "#666666" },
-      { label: "靶值", value: 4, color: "#00cc00" },
-      { label: "+1SD", value: 5, color: "#666666" },
-      { label: "+2SD", value: 6, color: "#ff9900" },
-      { label: "+3SD", value: 7, color: "#ff0000" }
-    ],
-    // 水平参考线
-    markLines: [
-      { label: "+3SD", value: 7, color: "#ff0000" },
-      { label: "+2SD", value: 6, color: "#ff9900" },
-      { label: "+1SD", value: 5, color: "#999999" },
-      { label: "靶值", value: 4, color: "#00cc00" },
-      { label: "-1SD", value: 3, color: "#999999" },
-      { label: "-2SD", value: 2, color: "#ff9900" },
-      { label: "-3SD", value: 1, color: "#ff0000" }
-    ],
-    colors: {
-      outOfControl: "#E53935",
-      warning: "#FF9933",
-      normal: "#6CB542",
-      target: "#6CB542",
-      attention: "#666666"
-    },
-    qcData: generateMockQcData(row)
-  };
+  // 调用接口获取 LJ 图数据
+  try {
+    const requestParams = {
+      batchIds: [row.batchId],
+      startTime: dateRange.value?.[0] || '',
+      endTime: dateRange.value?.[1] || '',
+      instrumentId: props.selectedItem?.instrumentId,
+      itemId: props.selectedItem?.itemId
+    };
+    const res = await getMonthlyLjGraphic(requestParams);
+    if (res.code === 200 && res.data && res.data.length > 0) {
+      console.log('获取LJ图数据成功:', res.data);
+      const ljData = res.data[0];
+      // 映射接口返回数据到 LJ 图组件所需格式
+      ljChartData.value = {
+        qcName: ljData.qcName || row.qcName || '质控物',
+        target: ljData.target || 5,
+        sd: ljData.sd || 1,
+        limitUp: ljData.limitUp || 9, // 极限最高值 - 超出此值的点会被截断显示在线上
+        limitDown: ljData.limitDown || 1, // 极限最低值 - 低于此值的点会被截断显示在线上
+        targetValueStartDate: ljData.targetValueStartDate,
+        targetValueEndDate: ljData.targetValueEndDate,
+        // 图表配置（使用默认配置，后续可从接口获取）
+        echartsConfig: {
+          xAxisType: 'date',
+          showDate: false,
+          showStatus: false,
+          showResult: true,
+          showOperator: false,
+          showVerticalLine: false,
+          showSplitLine: true,
+          showLine: true,
+          showPoints: true,
+          padZero: false,
+          warningColor: '#FF9933',
+          outOfControlColor: '#E53935',
+          verticalLineColor: '#2E7D32'
+        },
+        // Y轴数据
+        yaxisData: ljData.yaxisData || [],
+        // 水平参考线
+        markLines: ljData.markLines || [],
+        // 颜色配置
+        colors: ljData.colors || {
+          outOfControl: "#E53935",
+          warning: "#FF9933",
+          normal: "#6CB542",
+          target: "#6CB542",
+          attention: "#666666"
+        },
+        // 质控数据
+        qcData: ljData.qcData || [],
+        // 多系列数据（如果有）
+        series: ljData.series || []
+      };
+    } else {
+      // 接口无数据时使用模拟数据
+      // ljChartData.value = getMockLjData(row);
+    }
+  } catch (error) {
+    console.error('获取LJ图数据失败:', error);
+    // 接口失败时使用模拟数据
+    // ljChartData.value = getMockLjData(row);
+  }
 
-  // 模拟 Z 图数据
+  // 模拟 Z 图数据（后续可替换为接口调用）
   zChartData.value = {
     // Y轴数据（1-7范围）
-    yAxisData: [
+    yaxisData: [
       { label: "-3SD", value: 1, color: "#ff0000" },
       { label: "-2SD", value: 2, color: "#ff9900" },
       { label: "-1SD", value: 3, color: "#666666" },
@@ -551,7 +568,7 @@ const updateChartData = (row) => {
     ],
     series: [
       {
-        name: row.instrumentQcName || '质控物',
+        name: row.qcName || '质控物',
         data: generateZMockData(),
         color: '#333333'
       }
@@ -566,6 +583,56 @@ const updateChartData = (row) => {
       showVerticalLine: false,
       verticalLineColor: '#2E7D32'
     }
+  };
+};
+
+// 获取模拟LJ图数据
+const getMockLjData = (row) => {
+  return {
+    qcName: row.qcName || '质控物',
+    target: 4,
+    sd: 1,
+    echartsConfig: {
+      xAxisType: 'date',
+      showDate: false,
+      showStatus: false,
+      showResult: true,
+      showOperator: false,
+      showVerticalLine: false,
+      showSplitLine: true,
+      showLine: true,
+      showPoints: true,
+      padZero: false,
+      warningColor: '#FF9933',
+      outOfControlColor: '#E53935',
+      verticalLineColor: '#2E7D32'
+    },
+    yaxisData: [
+      { label: "-3SD", value: 1, color: "#ff0000" },
+      { label: "-2SD", value: 2, color: "#ff9900" },
+      { label: "-1SD", value: 3, color: "#666666" },
+      { label: "靶值", value: 4, color: "#00cc00" },
+      { label: "+1SD", value: 5, color: "#666666" },
+      { label: "+2SD", value: 6, color: "#ff9900" },
+      { label: "+3SD", value: 7, color: "#ff0000" }
+    ],
+    markLines: [
+      { label: "+3SD", value: 7, color: "#ff0000" },
+      { label: "+2SD", value: 6, color: "#ff9900" },
+      { label: "+1SD", value: 5, color: "#999999" },
+      { label: "靶值", value: 4, color: "#00cc00" },
+      { label: "-1SD", value: 3, color: "#999999" },
+      { label: "-2SD", value: 2, color: "#ff9900" },
+      { label: "-3SD", value: 1, color: "#ff0000" }
+    ],
+    colors: {
+      outOfControl: "#E53935",
+      warning: "#FF9933",
+      normal: "#6CB542",
+      target: "#6CB542",
+      attention: "#666666"
+    },
+    qcData: generateMockQcData(row)
   };
 };
 
