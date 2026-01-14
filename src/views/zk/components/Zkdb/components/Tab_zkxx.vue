@@ -106,7 +106,8 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted } from "vue";
+import { ref, computed, watch, onMounted,inject } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
@@ -120,6 +121,7 @@ import {
   zkdb_zkxx_echartData ,//质控信息---质控对比图
   zkdb_zkxx_comparisonDetail,//质控对比---质控信息---质控信息-对比-明细
 } from "@/api/server/zk/zkdb.js";
+const switchZkComp = inject('switchZkComp', null);
 const props = defineProps({
   selectedRows: { type: Array, required: true },
   selectedRowIds: { type: Array, required: true }
@@ -670,7 +672,21 @@ const handleSaveZConfig = (config) => {
  * 失控处理
  */
 const handleOutOfControl = () => {
-  // TODO: 调用失控处理接口
+   const tableData = compareTableRef.value?.tableData || [];
+   if (tableData.length === 0) {
+    ElMessage.warning('没有需要处理的数据');
+    return;
+  }
+  // 提取表格数据中的 resultId 数组
+  const insQcPeriodResultIds = tableData
+    .filter(item => item.id)
+    .map(item => item.id);
+      // 跳转到失控处理页面，携带 resultId 数组
+  if (switchZkComp) {
+    switchZkComp('/skcl', { insQcPeriodResultIds });
+  } else {
+    ElMessage.warning('无法跳转到失控处理页面');
+  }
   console.log("失控处理");
 };
 

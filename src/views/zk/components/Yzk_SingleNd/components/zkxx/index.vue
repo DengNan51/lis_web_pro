@@ -74,7 +74,14 @@
         <ShowTable ref="rightTableRef" class="flex-1" :columns="rightColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getRightListApi" @handleCurrentChange="onRightRowClick">
           <!-- 报告值可编辑 -->
           <template #emptyValue="{ row }">
-            <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable />
+            <el-input
+              v-if="isEditing"
+              v-model="row.emptyValue"
+              size="small"
+              placeholder="请输入"
+              clearable
+              :disabled="row.auditStatus == '1'"
+            />
             <span v-else>{{ row.emptyValue }}</span>
           </template>
           <!-- 定性描述 -->
@@ -83,7 +90,14 @@
           </template>
           <!-- 备注可编辑 -->
           <template #remark="{ row }">
-            <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable />
+            <el-input
+              v-if="isEditing"
+              v-model="row.remark"
+              size="small"
+              placeholder="请输入"
+              clearable
+              :disabled="row.auditStatus == '1'"
+            />
             <span v-else>{{ row.remark }}</span>
           </template>
           <!-- 质控状态 -->
@@ -211,7 +225,7 @@ const rightColumns = ref([
   { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slotName: "outOfControlFlagName" },
   { prop: "ruleName", label: "失控规则", minWidth: 80 },
   { prop: "qualitativeDesc", label: "定性描述", minWidth: 100, slotName: "qualitativeDesc" },
-  { prop: "outOfIsProcessed", label: "是否使用", minWidth: 80 },
+  { prop: "statusName", label: "是否使用", minWidth: 80 },
   { prop: "qcOperatorName", label: "操作者", minWidth: 80 },
   { prop: "remark", label: "备注", minWidth: 100, slotName: "remark" }
 ]);
