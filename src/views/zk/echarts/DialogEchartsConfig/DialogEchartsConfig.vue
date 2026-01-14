@@ -67,16 +67,16 @@
           </div>
 
           <!-- 隐藏封顶线 -->
-          <div class="config-item">
+          <!-- <div class="config-item">
             <label class="config-label">隐藏封顶线</label>
             <el-checkbox v-model="formData.hiddenTopLine" />
-          </div>
+          </div> -->
 
           <!-- 质控数据精度不够是否补0 -->
-          <div class="config-item">
+          <!-- <div class="config-item">
             <label class="config-label">质控数据精度不够是否补0</label>
             <el-checkbox v-model="formData.padZero" />
-          </div>
+          </div> -->
 
           <!-- 警告线颜色 -->
           <div class="config-item">
@@ -97,22 +97,22 @@
           </div>
 
           <!-- 质控竖线颜色 -->
-          <div class="config-item">
+          <!-- <div class="config-item">
             <label class="config-label">质控竖线颜色</label>
             <div class="color-picker-wrapper">
               <el-color-picker v-model="formData.verticalLineColor" />
               <span class="color-text">{{ formData.verticalLineColor }}</span>
             </div>
-          </div>
+          </div> -->
 
           <!-- 实时分割线颜色 -->
-          <div class="config-item">
+          <!-- <div class="config-item">
             <label class="config-label">实时分割线颜色</label>
             <div class="color-picker-wrapper">
               <el-color-picker v-model="formData.splitLineColor" />
               <span class="color-text">{{ formData.splitLineColor }}</span>
             </div>
-          </div>
+          </div> -->
         </template>
 
         <!-- 通用折线图配置 (Z图和Line图) -->
@@ -215,7 +215,7 @@ const formData = reactive({
   outOfControlColor: "#E53935",
   verticalLineColor: "#cccccc",
   splitLineColor: "#2E7D32",
-  hiddenTopLine: false,
+  hiddenTopLine: true,//隐藏封顶线
 
   // 通用折线图配置
   showLegend: true,

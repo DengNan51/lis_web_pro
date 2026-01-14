@@ -32,7 +32,7 @@
                 :limitDown="ljChartData.limitDown"
                 :sd="ljChartData.sd"
                 :qc-data="ljChartData.qcData"
-                :y-axis-data="ljChartData.yaxisData"
+                :y-axis-data="ljChartData.yAxisData"
                 :mark-lines="ljChartData.markLines"
                 :colors="ljChartData.colors"
                 :echarts-config="ljChartData.echartsConfig"
