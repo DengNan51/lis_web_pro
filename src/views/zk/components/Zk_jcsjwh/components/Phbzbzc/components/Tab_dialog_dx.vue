@@ -61,22 +61,26 @@ const columns = [
 const tableData = ref([]);
 
 /**
- * 特殊处理编辑 - 传递specialInfo给弹框
+ * 特殊处理编辑 - 传递行对象和索引给弹框
  */
 const handleSpecialEdit = (row) => {
-  dialogEditSpecialRef.value?.open(row, updateSpecialInfo);
+  // 找到该行在表格中的索引
+  const rowIndex = tableData.value.findIndex((item) => item === row);
+  if (rowIndex !== -1) {
+    dialogEditSpecialRef.value?.open(row, rowIndex, updateSpecialInfo);
+  }
 };
 
 /**
  * 更新specialInfo - 由Dialog_dx_edit_special调用（前端保存）
- * @param {Number} rowId - 行的id
+ * @param {Number} rowIndex - 行在表格中的索引
  * @param {Array} newSpecialInfo - 新的specialInfo数组
  */
-const updateSpecialInfo = (rowId, newSpecialInfo) => {
-  const row = tableData.value.find((item) => item.id === rowId);
-  if (row) {
-    row.specialInfo = newSpecialInfo;
-    console.log(`已更新行 ${rowId} 的 specialInfo:`, newSpecialInfo);
+const updateSpecialInfo = (rowIndex, newSpecialInfo) => {
+  // 通过索引直接更新表格数据
+  if (tableData.value[rowIndex]) {
+    tableData.value[rowIndex].specialInfo = newSpecialInfo;
+    console.log(`已更新第 ${rowIndex + 1} 行（${tableData.value[rowIndex].itemName}）的 specialInfo:`, newSpecialInfo);
   }
 };
 
