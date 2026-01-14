@@ -114,6 +114,7 @@
               size="small"
               placeholder="请输入"
               clearable
+              :disabled="row.auditStatus == '1'"
             />
             <span v-else>{{ row.emptyValue }}</span>
           </template>
@@ -129,6 +130,7 @@
               size="small"
               placeholder="请输入"
               clearable
+              :disabled="row.auditStatus == '1'"
             />
             <span v-else>{{ row.remark }}</span>
           </template>
@@ -261,7 +263,7 @@ const rightColumns = ref([
   { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slotName: "outOfControlFlagName" },
   { prop: "ruleName", label: "失控规则", minWidth: 80 },
   { prop: "qualitativeDesc", label: "定性描述", minWidth: 100, slotName: "qualitativeDesc" },
-  { prop: "outOfIsProcessed", label: "是否使用", minWidth: 80 },
+  { prop: "statusName", label: "是否使用", minWidth: 80 },
   { prop: "qcOperatorName", label: "操作者", minWidth: 80 },
   { prop: "remark", label: "备注", minWidth: 100, slotName: "remark" }
 ]);
