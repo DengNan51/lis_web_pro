@@ -1,6 +1,6 @@
 <template>
   <div class="lj-echarts-container">
-    <div id="LJ_echarts" ref="LJ_echarts" class="lj-echarts-chart"></div>
+    <div ref="LJ_echarts" class="lj-echarts-chart"></div>
   </div>
 </template>
 
