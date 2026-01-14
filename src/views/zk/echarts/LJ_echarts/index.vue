@@ -4,7 +4,10 @@
       <h2>📊 Levey-Jennings 质控图演示（使用外部 Y 轴数据）</h2>
       <el-button type="primary" @click="openConfig">图表配置</el-button>
     </div>
-    
+    <div>
+      <el-button type="primary" @click="changeChartData('custom')">理想数据</el-button>
+      <el-button type="primary" @click="changeChartData('real')">实际数据</el-button>
+    </div>
     <!-- 图表展示 -->
     <div class="chart-wrapper">
       <LJ_echarts 
@@ -45,17 +48,23 @@
 <script setup>
 import { ref } from 'vue'
 import LJ_echarts from './LJ_echarts.vue'
-import { customQcData } from './mockData.js'
+import { customQcData,realData } from './mockData.js'
 import DialogEchartsConfig from '../DialogEchartsConfig/DialogEchartsConfig.vue'
 
 const dialogConfigRef = ref(null)
 // 当前显示的质控数据
-const qcChartData = ref(customQcData)
+const qcChartData = ref(realData)
 
 const data=[
   
 ]
-
+const changeChartData=(type)=>{
+  if(type==='custom'){
+    qcChartData.value=customQcData
+  }else{
+    qcChartData.value=realData
+  }
+}
 // 打开配置弹框
 const openConfig = () => {
   dialogConfigRef.value.open(qcChartData.value.echartsConfig)

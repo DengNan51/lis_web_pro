@@ -216,6 +216,7 @@ const initOrUpdateChart = () => {
   }
 
   const { target, sd, qcName, qcData: data, rules, colors, echartsConfig, limitUp, limitDown } = props; //解构赋值获取props中的值
+  console.log("极限值检查:", { limitUp, limitDown, hiddenTopLine: echartsConfig.hiddenTopLine });
 
   // 提取所有数据点的 X 轴值（日期或批次）
   const xAxisValues = data.map((item, index) => {
@@ -227,7 +228,7 @@ const initOrUpdateChart = () => {
       return dateStr;
     }
   });
-
+  console.log("xAxisValues--------1111111111111111111", xAxisValues);
   // X 轴去重：构建唯一的 X 轴类目数组
   const xAxisCategories = [];
   const xValueToIndexMap = new Map(); // X轴值 -> X轴索引的映射
@@ -277,7 +278,7 @@ const initOrUpdateChart = () => {
       value: clampedValue // 使用截断后的值显示
     };
   });
-
+  console.log("processedData--------2222", processedData);
   // 不正常点（index 已设置）- 添加极限值截断处理
   const processedExcludedData = excludedData.map((item) => {
     let clampedValue = item.value;
@@ -297,57 +298,72 @@ const initOrUpdateChart = () => {
 
   // 根据动态规则计算SD值
   const sdValues = {
-    outOfControlPlus: target + Math.abs(rules.outOfControl.upper) * sd,
-    outOfControlMinus: target + rules.outOfControl.lower * sd,
-    warningPlus: target + Math.abs(rules.warning.upper) * sd,
-    warningMinus: target + rules.warning.lower * sd,
-    attentionPlus: target + Math.abs(rules.attention.upper) * sd,
-    attentionMinus: target + rules.attention.lower * sd
+    outOfControlPlus: target + Math.abs(rules.outOfControl.upper) * sd, //失控线的上限
+    outOfControlMinus: target + rules.outOfControl.lower * sd, //失控线的下限
+    warningPlus: target + Math.abs(rules.warning.upper) * sd, //警告线的上限
+    warningMinus: target + rules.warning.lower * sd, //警告线的下限
+    attentionPlus: target + Math.abs(rules.attention.upper) * sd, //注意线的上限
+    attentionMinus: target + rules.attention.lower * sd //注意线的下限
   };
-
+  console.log("sdValues--------33333333", sdValues);
   // 为了兼容性，保留原有变量名
-  const sd3Plus = sdValues.outOfControlPlus;
-  const sd2Plus = sdValues.warningPlus;
-  const sd1Plus = sdValues.attentionPlus;
-  const sd1Minus = sdValues.attentionMinus;
-  const sd2Minus = sdValues.warningMinus;
-  const sd3Minus = sdValues.outOfControlMinus;
+  const sd3Plus = sdValues.outOfControlPlus; //失控线的上限
+  const sd2Plus = sdValues.warningPlus; //警告线的上限
+  const sd1Plus = sdValues.attentionPlus; //注意线的上限
+  const sd1Minus = sdValues.attentionMinus; //注意线的下限
+  const sd2Minus = sdValues.warningMinus; //警告线的下限
+  const sd3Minus = sdValues.outOfControlMinus; //失控线的下限
 
   // 计算 Y 轴配置（支持外部传入或自动计算）
   let finalYMin, finalYMax, yInterval;
+  // yInterval : Y轴间隔
+  // finalYMin : Y轴最小值
+  // finalYMax : Y轴最大值
   let useCustomYAxis = false; // 是否使用自定义 Y 轴
 
   if (props.yAxisData && Array.isArray(props.yAxisData) && props.yAxisData.length > 0) {
-    // 使用外部传入的 Y 轴数据（参考 Z_echarts 实现）
+    console.log("进入自定义Y轴判断------", props.yAxisData);
+    // 使用外部传入的 Y 轴数据
     useCustomYAxis = true;
-    // 使用所有 yAxisData 计算基础范围（包括 hidden 的项），保证刻度一致
-    const values = props.yAxisData.map((item) => item.value);
-    const originalMinValue = Math.min(...values); // 原始最小值 1
-    const originalMaxValue = Math.max(...values); // 原始最大值 7
 
-    // 基于原始 yAxisData 计算间隔（保持刻度一致）
-    yInterval = values.length > 1 ? (originalMaxValue - originalMinValue) / (values.length - 1) : sd; // 1
+    // 从 yAxisData 中提取所有值并排序
+    const values = props.yAxisData.map((item) => item.value).sort((a, b) => a - b);
+    const minDataValue = values[0]; // 最小值，例如：3.948 (-3SD)
+    const maxDataValue = values[values.length - 1]; // 最大值，例如：5.286 (+3SD)
 
-    // 确定实际的最小值和最大值（考虑极限值）
-    let minValue = originalMinValue;
-    let maxValue = originalMaxValue;
+    // 计算刻度间隔（yAxisData 相邻值的间隔，通常等于 SD）
+    yInterval = values.length > 1 ? (maxDataValue - minDataValue) / (values.length - 1) : sd;
+    console.log("yInterval 计算结果:", yInterval, "SD:", sd);
 
-    // 考虑极限值的影响 - 极限值可能超出 yAxisData 范围
-    if (limitUp !== null && limitUp > maxValue) {
-      maxValue = limitUp; // 如果极限上限大于最大值，使用极限上限
-    }
-    if (limitDown !== null && limitDown < minValue) {
-      minValue = limitDown; // 如果极限下限小于最小值，使用极限下限
-    }
+    // 设置 Y轴最小值：在最小数据值下方留一个刻度间隔
+    // 这样可以确保 -3SD 不会紧贴底部
+    finalYMin = minDataValue - yInterval;
 
-    // 设置Y轴范围
-    finalYMin = 0; // X 轴在底部（-3SD 下方）
-    // 如果隐藏封顶线且有极限值，Y轴最大值就是极限值；否则在最大值上方留一个刻度
-    if (echartsConfig.hiddenTopLine && limitUp !== null && limitUp >= maxValue) {
-      finalYMax = limitUp; // 隐藏封顶线时，Y轴最大值就是极限值
+    // 设置 Y轴最大值
+    if (echartsConfig.hiddenTopLine && limitUp !== null) {
+      // 隐藏封顶线时，Y轴最大值略高于 limitUp，留出微小空间确保线条可见
+      // 留出 5% 的间隔，确保线条不会被裁剪
+      finalYMax = limitUp + yInterval * 0.05;
     } else {
-      finalYMax = maxValue + yInterval; // 封顶线位置（在最大值上方留一个刻度）
+      // 显示封顶线时，在最大值或 limitUp 上方留一个完整刻度间隔
+      // 确保 limitUp 线在可见范围内，需要在 limitUp 上方留空间
+      let topValue = maxDataValue;
+      if (limitUp !== null && limitUp > maxDataValue) {
+        topValue = limitUp; // 如果 limitUp 更大，使用 limitUp
+      }
+      // 在顶部值上方留一个刻度间隔，确保 limitUp 线完全可见
+      finalYMax = topValue + yInterval;
     }
+
+    console.log("自定义Y轴范围:", {
+      finalYMin,
+      finalYMax,
+      yInterval,
+      minDataValue,
+      maxDataValue,
+      limitUp,
+      limitDown
+    });
   } else {
     // 自动计算 Y 轴（原有逻辑）
     let dataMin = target;
@@ -378,29 +394,54 @@ const initOrUpdateChart = () => {
 
     // 6. 如果设置了极限值，调整Y轴范围以包含极限值
     if (limitUp !== null) {
-      // 如果隐藏封顶线，Y轴最大值就是极限值；否则在极限值上方留0.5个SD
+      // 确保极限值线可见
       if (echartsConfig.hiddenTopLine) {
-        finalYMax = Math.max(finalYMax, limitUp);
+        // 隐藏封顶线时，在极限值上方留出微小空间（5%的间隔）
+        finalYMax = Math.max(finalYMax, limitUp + sd * 0.001);
       } else {
-        finalYMax = Math.max(finalYMax, limitUp + sd * 0.5);
+        // 显示封顶线时，在极限值上方留0.5个SD
+        finalYMax = Math.max(finalYMax, limitUp + sd * 0.001);
       }
     }
     if (limitDown !== null) {
-      finalYMin = Math.min(finalYMin, limitDown - sd * 0.5);
+      finalYMin = Math.min(finalYMin, limitDown - sd * 0.1);
     }
   }
 
-  // 准备X轴数据（从0开始到10）
+  // 准备X轴数据（从0开始到10） 这里为什么写的是0到10？是不是应该动态获取x轴数据？
+
   const xAxisData = [];
-  for (let i = 0; i <= 10; i++) {
+  for (let i = 0; i <= xAxisCategories.length; i++) {
     xAxisData.push(i);
   }
-
+  console.log("xAxisData--------55555555", xAxisData);
   // 准备 markLine 数据（如果使用外部 markLines）
   let markLineData = [];
   if (useCustomYAxis && props.markLines && Array.isArray(props.markLines)) {
     // 过滤掉 hidden 的项
-    const visibleMarkLines = props.markLines.filter((line) => !line.hidden);
+    let visibleMarkLines = props.markLines.filter((line) => !line.hidden);
+    console.log("visibleMarkLines--------66666666", visibleMarkLines);
+    // 如果隐藏封顶线，过滤掉最顶部和最底部的线（±3SD），因为它们会被 limitUp/limitDown 线替代
+    // if (echartsConfig.hiddenTopLine) {
+    //   if (limitUp !== null) {
+    //     // 找出最大值的线（+3SD）
+    //     // const maxValue = Math.max(...visibleMarkLines.map((line) => line.value));
+    //     const maxValue = limitUp;
+    //     console.log("maxValue--------77777777", maxValue);
+    //     // 过滤掉最大值的线，保留其他线
+    //     visibleMarkLines = visibleMarkLines.filter((line) => line.value !== maxValue);
+    //   }
+    //   if (limitDown !== null) {
+    //     // 找出最小值的线（-3SD）
+    //     // const minValue = Math.min(...visibleMarkLines.map((line) => line.value));
+    //     const minValue = limitDown;
+    //     console.log("minValue--------88888888", minValue);
+    //     // 过滤掉最小值的线，保留其他线
+    //     visibleMarkLines = visibleMarkLines.filter((line) => line.value !== minValue);
+    //   }
+    //   console.log("visibleMarkLines--------888888end", visibleMarkLines);
+    // }
+
     markLineData = visibleMarkLines.map((line) => ({
       yAxis: line.value,
       label: {
@@ -412,7 +453,7 @@ const initOrUpdateChart = () => {
         type: "solid"
       }
     }));
-
+    console.log("markLineData--------99999999", markLineData);
     // 自动添加顶部封顶线（灰色）- 使用 finalYMax（已考虑极限值）
     // 根据 hiddenTopLine 参数控制是否显示封顶线
     if (!echartsConfig.hiddenTopLine) {
@@ -430,43 +471,60 @@ const initOrUpdateChart = () => {
     }
 
     // 添加极限值线
-    if (limitUp !== null) {
+    if (limitUp !== null && limitUp !== undefined) {
+      console.log("添加极限最高值线 limitUp:", limitUp, "finalYMax:", finalYMax);
       markLineData.push({
         yAxis: limitUp,
         label: {
           show: false
         },
         lineStyle: {
-          color: "#666666", // 深灰色
-          width: 1,
-          type: echartsConfig.hiddenTopLine ? "solid" : "dashed" // 虚线表示极限
+          color: echartsConfig.hiddenTopLine ? "#999999" : "#E53935", // 隐藏封顶线时用灰色，否则用红色
+          width: 1, // 增加线宽，使其更明显
+          type: echartsConfig.hiddenTopLine ? "solid" : "dashed" // 隐藏封顶线时为实线
         }
       });
+    } else {
+      console.warn("limitUp 为空，不添加极限最高值线");
     }
 
-    if (limitDown !== null) {
+    if (limitDown !== null && limitDown !== undefined) {
+      console.log("添加极限最低值线 limitDown:", limitDown);
       markLineData.push({
         yAxis: limitDown,
         label: {
           show: false
         },
         lineStyle: {
-          color: "#666666", // 深灰色
+          color: "#E53935", // 红色
           width: 1,
           type: "dashed" // 虚线表示极限
         }
       });
+    } else {
+      console.warn("limitDown 为空，不添加极限最低值线");
     }
   }
-
+  //把markLineData根据值排序，升序
+  markLineData.sort((a, b) => a.yAxis - b.yAxis);
+  console.log("markLineData 最终结果（已排序）:", markLineData);
+  console.log(
+    "markLineData 详情:",
+    markLineData.map((line) => ({
+      yAxis: line.yAxis,
+      color: line.lineStyle?.color,
+      type: line.lineStyle?.type,
+      width: line.lineStyle?.width
+    }))
+  );
   // 准备线段series，每段线根据终点颜色变化（使用动态配置）
   const lineSegments = [];
   for (let i = 0; i < processedData.length - 1; i++) {
-    const currentPoint = processedData[i];
-    const nextPoint = processedData[i + 1];
+    const currentPoint = processedData[i]; //当前点
+    const nextPoint = processedData[i + 1]; //下一个点
 
     // 根据是否使用自定义 Y 轴来判断区域
-    let nextZone;
+    let nextZone; //下一个区域
     if (useCustomYAxis && props.yAxisData) {
       // 使用外部 Y 轴数据时，根据数值在 Y 轴上的位置判断区域
       const yAxisValues = props.yAxisData.map((item) => item.value);
@@ -675,7 +733,7 @@ const initOrUpdateChart = () => {
 
           // 原始值（如果被截断）
           if (item.originalValue !== undefined && item.originalValue !== item.value) {
-            html += `<div>原始值: <strong style="color: #ff0000;">${item.originalValue.toFixed(3)}</strong></div>`;
+            html += `<div>原始值: <strong style="color: #ff0000;">${item.originalValue}</strong></div>`;
           }
 
           // 检验结果
@@ -768,7 +826,6 @@ const initOrUpdateChart = () => {
         min: finalYMin, // 坐标轴刻度最小值：根据数据计算或使用外部配置
         max: finalYMax, // 坐标轴刻度最大值：根据数据计算或使用外部配置
         interval: yInterval, // 坐标轴刻度间隔：每隔多少显示一个刻度
-
         // Y 轴轴线配置
         axisLine: {
           show: true, // 是否显示坐标轴轴线
@@ -795,12 +852,13 @@ const initOrUpdateChart = () => {
             // 刻度标签内容格式化函数
             // 如果使用自定义 Y 轴数据，则根据 yAxisData 显示标签和数值
             if (useCustomYAxis && props.yAxisData) {
+              // 查找匹配的 yAxisData 项（容差 0.01）
               const item = props.yAxisData.find((d) => Math.abs(d.value - value) < 0.01 && !d.hidden);
               if (item) {
-                return `${item.label}\n${item.value.toFixed(3)}`;
+                return `${item.label}\n${item.value}`;
               }
 
-              // // 检查是否是极限值
+              // 检查是否是极限值
               // if (limitUp !== null && Math.abs(value - limitUp) < 0.01) {
               //   return `高限\n${limitUp.toFixed(3)}`;
               // }
@@ -808,6 +866,7 @@ const initOrUpdateChart = () => {
               //   return `低限\n${limitDown.toFixed(3)}`;
               // }
 
+              // 不匹配的刻度不显示标签
               return "";
             }
 
@@ -844,8 +903,8 @@ const initOrUpdateChart = () => {
               return `靶值\n${target.toFixed(3)}`;
             }
 
-            // 其他刻度只显示数值
-            return value.toFixed(3);
+            // 其他刻度不显示标签
+            return "";
           }
         },
 
@@ -888,17 +947,17 @@ const initOrUpdateChart = () => {
           formatter: (value) => {
             // 如果使用自定义 Y 轴数据，则根据 yAxisData 显示标签和数值
             if (useCustomYAxis && props.yAxisData) {
-              const item = props.yAxisData.find((d) => Math.abs(d.value - value) < 0.01 && !d.hidden);
+              const item = props.yAxisData.find((d) => Math.abs(d.value - value) < 0.0001 && !d.hidden);
               if (item) {
-                return `${item.label}\n${item.value.toFixed(3)}`;
+                return `${item.label}\n${item.value}`;
               }
 
               // // 检查是否是极限值
               // if (limitUp !== null && Math.abs(value - limitUp) < 0.01) {
-              //   return `高限\n${limitUp.toFixed(3)}`;
+              //   return `高限\n${limitUp}`;
               // }
               // if (limitDown !== null && Math.abs(value - limitDown) < 0.01) {
-              //   return `低限\n${limitDown.toFixed(3)}`;
+              //   return `低限\n${limitDown}`;
               // }
 
               return "";
@@ -910,34 +969,34 @@ const initOrUpdateChart = () => {
 
             // 检查是否接近失控线
             if (Math.abs(sdOffset - rules.outOfControl.upper) < tolerance && rules.outOfControl.enabled) {
-              return `+${Math.abs(rules.outOfControl.upper)}SD\n${sdValues.outOfControlPlus.toFixed(3)}`;
+              return `+${Math.abs(rules.outOfControl.upper)}SD\n${sdValues.outOfControlPlus}`;
             }
             if (Math.abs(sdOffset - rules.outOfControl.lower) < tolerance && rules.outOfControl.enabled) {
-              return `${rules.outOfControl.lower}SD\n${sdValues.outOfControlMinus.toFixed(3)}`;
+              return `${rules.outOfControl.lower}SD\n${sdValues.outOfControlMinus}`;
             }
 
             // 检查是否接近警告线
             if (Math.abs(sdOffset - rules.warning.upper) < tolerance && rules.warning.enabled) {
-              return `+${Math.abs(rules.warning.upper)}SD\n${sdValues.warningPlus.toFixed(3)}`;
+              return `+${Math.abs(rules.warning.upper)}SD\n${sdValues.warningPlus}`;
             }
             if (Math.abs(sdOffset - rules.warning.lower) < tolerance && rules.warning.enabled) {
-              return `${rules.warning.lower}SD\n${sdValues.warningMinus.toFixed(3)}`;
+              return `${rules.warning.lower}SD\n${sdValues.warningMinus}`;
             }
 
             // 检查是否接近注意线
             if (Math.abs(sdOffset - rules.attention.upper) < tolerance && rules.attention.enabled) {
-              return `+${Math.abs(rules.attention.upper)}SD\n${sdValues.attentionPlus.toFixed(3)}`;
+              return `+${Math.abs(rules.attention.upper)}SD\n${sdValues.attentionPlus}`;
             }
             if (Math.abs(sdOffset - rules.attention.lower) < tolerance && rules.attention.enabled) {
-              return `${rules.attention.lower}SD\n${sdValues.attentionMinus.toFixed(3)}`;
+              return `${rules.attention.lower}SD\n${sdValues.attentionMinus}`;
             }
 
             // 检查是否是靶值
             if (Math.abs(sdOffset) < tolerance) {
-              return `靶值\n${target.toFixed(3)}`;
+              return `靶值\n${target}`;
             }
 
-            return value.toFixed(3);
+            return value;
           }
         },
         splitLine: {
@@ -954,23 +1013,27 @@ const initOrUpdateChart = () => {
       ...(!useCustomYAxis
         ? [
             // Y轴顶部灰色边界线 - 根据 hiddenTopLine 参数控制是否显示
-            ...(!echartsConfig.hiddenTopLine ? [{
-              name: "Y轴上边界",
-              type: "line",
-              symbol: "none",
-              lineStyle: {
-                color: "#CCCCCC",
-                width: 1,
-                type: "solid"
-              },
-              data: [
-                [0, finalYMax],
-                [10, finalYMax]
-              ],
-              yAxisIndex: 0,
-              silent: true,
-              z: 0
-            }] : []),
+            ...(!echartsConfig.hiddenTopLine
+              ? [
+                  {
+                    name: "Y轴上边界",
+                    type: "line",
+                    symbol: "none",
+                    lineStyle: {
+                      color: "#CCCCCC",
+                      width: 1,
+                      type: "solid"
+                    },
+                    data: [
+                      [0, finalYMax],
+                      [10, finalYMax]
+                    ],
+                    yAxisIndex: 0,
+                    silent: true,
+                    z: 0
+                  }
+                ]
+              : []),
             // Y轴底部灰色边界线
             {
               name: "Y轴下边界",
@@ -1007,7 +1070,7 @@ const initOrUpdateChart = () => {
                     },
                     data: [
                       [0, sd3Plus],
-                      [10, sd3Plus]
+                      [xAxisCategories.length - 1, sd3Plus]
                     ],
                     yAxisIndex: 0
                   }
@@ -1026,7 +1089,7 @@ const initOrUpdateChart = () => {
                     },
                     data: [
                       [0, sd2Plus],
-                      [10, sd2Plus]
+                      [xAxisCategories.length - 1, sd2Plus]
                     ],
                     yAxisIndex: 0
                   }
@@ -1045,7 +1108,7 @@ const initOrUpdateChart = () => {
                     },
                     data: [
                       [0, sd1Plus],
-                      [10, sd1Plus]
+                      [xAxisCategories.length - 1, sd1Plus]
                     ],
                     yAxisIndex: 0
                   }
@@ -1062,7 +1125,7 @@ const initOrUpdateChart = () => {
               },
               data: [
                 [0, target],
-                [10, target]
+                [xAxisCategories.length - 1, target]
               ],
               yAxisIndex: 0
             },
@@ -1079,7 +1142,7 @@ const initOrUpdateChart = () => {
                     },
                     data: [
                       [0, sd1Minus],
-                      [10, sd1Minus]
+                      [xAxisCategories.length - 1, sd1Minus]
                     ],
                     yAxisIndex: 0
                   }
@@ -1098,7 +1161,7 @@ const initOrUpdateChart = () => {
                     },
                     data: [
                       [0, sd2Minus],
-                      [10, sd2Minus]
+                      [xAxisCategories.length - 1, sd2Minus]
                     ],
                     yAxisIndex: 0
                   }
@@ -1117,7 +1180,7 @@ const initOrUpdateChart = () => {
                     },
                     data: [
                       [0, sd3Minus],
-                      [10, sd3Minus]
+                      [xAxisCategories.length - 1, sd3Minus]
                     ],
                     yAxisIndex: 0
                   }
@@ -1179,18 +1242,15 @@ const initOrUpdateChart = () => {
             })
         : []),
       // 实时分割线日期标签（批次模式下在分割线右侧、X轴上方显示日期）
-      ...(echartsConfig.showSplitLine && echartsConfig.xAxisType === 'batch'
+      ...(echartsConfig.showSplitLine && echartsConfig.xAxisType === "batch"
         ? (() => {
             // 合并正常点和排除点中 showSplitLine=true 的数据
-            const allSplitLineData = [
-              ...processedData.filter(item => item.showSplitLine === true),
-              ...processedExcludedData.filter(item => item.showSplitLine === true)
-            ];
-            
+            const allSplitLineData = [...processedData.filter((item) => item.showSplitLine === true), ...processedExcludedData.filter((item) => item.showSplitLine === true)];
+
             // 过滤出有日期的数据点
             const dateLabels = allSplitLineData
-              .filter(item => item.date)
-              .map(item => {
+              .filter((item) => item.date)
+              .map((item) => {
                 // 提取日期部分（YYYY-MM-DD）
                 const dateStr = item.date.substring(0, 10);
                 return {
@@ -1198,28 +1258,32 @@ const initOrUpdateChart = () => {
                   label: {
                     show: true,
                     formatter: dateStr,
-                    position: 'right', // 分割线右侧
+                    position: "right", // 分割线右侧
                     offset: [0, -12], // 右侧5px，上方12px
-                    color: '#666',
+                    color: "#666",
                     fontSize: 11,
-                    fontWeight: 'normal',
+                    fontWeight: "normal",
                     // backgroundColor: 'rgba(255, 255, 255, 0.8)',
                     padding: [1, 1],
                     borderRadius: 2
                   }
                 };
               });
-            
-            return dateLabels.length > 0 ? [{
-              name: '分割线日期标签',
-              type: 'scatter',
-              symbol: 'circle',
-              symbolSize: 0, // 不显示符号
-              data: dateLabels,
-              z: 12, // 最上层
-              yAxisIndex: 0,
-              silent: true
-            }] : [];
+
+            return dateLabels.length > 0
+              ? [
+                  {
+                    name: "分割线日期标签",
+                    type: "scatter",
+                    symbol: "circle",
+                    symbolSize: 0, // 不显示符号
+                    data: dateLabels,
+                    z: 12, // 最上层
+                    yAxisIndex: 0,
+                    silent: true
+                  }
+                ]
+              : [];
           })()
         : []),
       // 添加从正常数据点到X轴的垂直连线 - 根据配置控制是否显示
@@ -1253,7 +1317,7 @@ const initOrUpdateChart = () => {
               symbol: "none",
               lineStyle: {
                 // color: echartsConfig.verticalLineColor || "#CCCCCC", // 使用配置的颜色，默认浅灰色
-                color: 'red', // 使用配置的颜色，红色
+                color: "red", // 使用配置的颜色，红色
                 width: 1,
                 type: "dashed" // 实线样式solid 虚线dashed
               },
