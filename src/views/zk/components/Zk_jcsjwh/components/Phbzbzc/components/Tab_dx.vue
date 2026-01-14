@@ -119,17 +119,17 @@ const handleDelete = async (row) => {
       cancelButtonText: "取消"
     });
 
-    const res = await phzbzc_deleteQualitativeByBatch({ batchId: props.selectedPh.batchId });
+    const res = await phzbzc_deleteQualitativeByBatch({ id: row.id });
     if (res.code === 200) {
       ElMessage.success("删除成功");
-      await refreshTable();
+      refreshTable();
     } else {
-      ElMessage.error(res.message || '删除失败');
+      // ElMessage.error(res.message || '删除失败');
     }
   } catch (e) {
     if (e !== 'cancel') {
       console.error('删除失败:', e);
-      ElMessage.error('删除失败');
+      // ElMessage.error('删除失败');
     }
   }
 };

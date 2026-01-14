@@ -62,6 +62,7 @@ const selectedIndex = ref(null); // 当前选中的索引
 const currentType = ref("1"); // 当前选择的类型
 const currentResult = ref(""); // 当前输入的定性结果
 const rowData = ref(null); // 当前编辑的行数据（从父组件传入）
+const rowIndex = ref(null); // 当前行在表格中的索引
 const updateCallback = ref(null); // 更新specialInfo的回调函数
 
 const typeOptions = [
@@ -129,6 +130,7 @@ const handleAdd = () => {
 
   // 添加到列表
   specialList.value.push({
+    label: typeOptions.find((item) => item.value === currentType.value).label,
     type: currentType.value,
     result: currentResult.value.trim()
   });
@@ -196,8 +198,9 @@ const handleSave = async () => {
 
   try {
     // 前端保存：调用回调函数更新父组件的specialInfo
-    if (updateCallback.value && rowData.value) {
-      updateCallback.value(rowData.value.id, specialList.value);
+    // 传递行索引，准确定位表格数据
+    if (updateCallback.value && rowIndex.value !== null) {
+      updateCallback.value(rowIndex.value, specialList.value);
     }
 
     ElMessage.success("保存成功");
@@ -219,29 +222,28 @@ const handleClose = () => {
   currentType.value = "1";
   currentResult.value = "";
   rowData.value = null;
+  rowIndex.value = null;
   updateCallback.value = null;
 };
 
 /**
  * 打开弹框
  * @param {Object} row - 行数据，包含specialInfo字段
+ * @param {Number} index - 行在表格中的索引
  * @param {Function} callback - 更新specialInfo的回调函数
  */
-const open = async (row, callback) => {
+const open = async (row, index, callback) => {
   visible.value = true;
   rowData.value = row;
+  rowIndex.value = index;
   updateCallback.value = callback;
 
   // 从行数据的specialInfo字段中读取数据
   if (row && row.specialInfo && Array.isArray(row.specialInfo)) {
     specialList.value = JSON.parse(JSON.stringify(row.specialInfo)); // 深拷贝
   } else {
-    // 如果没有specialInfo，使用Mock数据
-    specialList.value = [
-      { type: "1", label: "靶值", result: "-" },
-      { type: "2", label: "失控", result: "+" },
-      { type: "3", label: "警告", result: "其它" }
-    ];
+    // 如果没有specialInfo，使用空数组
+    specialList.value = [];
   }
 };
 
