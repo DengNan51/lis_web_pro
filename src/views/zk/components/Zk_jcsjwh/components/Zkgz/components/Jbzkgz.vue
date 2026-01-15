@@ -21,9 +21,9 @@
       </div>
       <div class="flex-1 min-h-0">
         <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getTableListApi" @handleCurrentChange="onRowClick">
-          <template #ruleType="{ row }">
+          <!-- <template #ruleType="{ row }">
             <el-tag :type="row.ruleType === 1 ? 'success' : 'warning'" size="small">{{ row.ruleType === 1 ? "失控" : "警告" }}</el-tag>
-          </template>
+          </template> -->
           <template #color="{ row }">
             <div class="flex items-center gap-2">
               <div :style="{ width: '100%', height: '28px', background: row.color, borderRadius: '3px', border: '1px solid #e5e6eb' }"></div>
@@ -114,7 +114,15 @@ const formConfig = computed(() => [
     span: 12,
     prop: "ruleType",
     rules: [{ required: true, message: "请选择规则类型", trigger: "change" }],
-    attrs: { placeholder: "请选择规则类型" },
+    attrs: {
+      placeholder: "请选择规则类型",
+      onChange: (value) => {
+        if (value === 1) {
+          form.xLimit = 4;
+        }
+      }
+    },
+
     options: ruleTypeOptions
   },
   {
@@ -136,7 +144,7 @@ const formConfig = computed(() => [
     label: "X倍",
     span: 12,
     prop: "xLimit",
-    attrs: { placeholder: "请输入X限值", step: 0.1, disabled: query.ruleType === 1 }
+    attrs: { placeholder: "请输入X限值", step: 0.1, disabled: form.ruleType === 1 }
   },
   {
     type: "input-number",
@@ -145,7 +153,7 @@ const formConfig = computed(() => [
     prop: "yLimit",
     attrs: { placeholder: "请输入Y限值", step: 0.1 }
   },
-   {
+  {
     type: "color",
     label: "颜色",
     span: 12,
@@ -221,9 +229,6 @@ const handleAdd = () => {
   Object.keys(form).forEach((key) => delete form[key]);
   // 重新赋值 emptyForm 的字段
   Object.assign(form, emptyForm);
-  if (query.ruleType === 1) {
-    form.xLimit = 4;
-  }
   selectedRow.value = null;
   isAdding.value = true;
 };
