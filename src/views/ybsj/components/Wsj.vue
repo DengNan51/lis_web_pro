@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-17 18:03:54
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-29 17:45:17
+ * @LastEditTime: 2026-01-15 15:43:03
  * @FilePath: \lis_web\src\views\ybsj\components\Wsj.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -148,7 +148,7 @@ const columns = [
   { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "urgentFlag", label: "急", minWidth: 80 },
   { prop: "applyItems", label: "申请项目", minminWidth: 140, showOverflowTooltip: true },
-  { prop: "status", label: "样本状态", minWidth: 100 },
+  { prop: "statusName", label: "样本状态", minWidth: 100 },
   { prop: "patientId", label: "登记号", minWidth: 160 },
   { prop: "outpatientNum", label: "门诊号", minWidth: 100 },
   { prop: "hospitalizationNum", label: "住院号", minWidth: 100 },
