@@ -74,22 +74,11 @@ const columns = [
   { prop: "outOfIsProcessed", label: "失控规则", minWidth: 100, slot: "outOfIsProcessed" },
   { prop: "qualitativeDesc", label: "定性描述", minWidth: 120 },
   { prop: "qcOperatorName", label: "操作者", minWidth: 80 },
-  { prop: "auditStatus", label: "审核状态", minWidth: 80 },
+  { prop: "auditStatusName", label: "审核状态", minWidth: 80 },
   { prop: "processedUserName", label: "处理人", minWidth: 80 },
   { prop: "auditUserName", label: "审核", minWidth: 80 },
   { prop: "remark", label: "备注", minWidth: 100 }
 ];
-
-// 生成模拟数据（使用接口字段）
-const getMockData = () => {
-  return [
-    { id: 1, receiveDate: "2025-01-01", receiveTime: "07:00:32", checkSituation: "正常检测", itemName: "白细胞", shortCode: "WBC", emptyValue: 23.2, measuredValue: 23.1, targetValue: "23.0", stdDev: 0.5, cvValue: 2.1, allowCvValue: 5.0, teaValue: 10.0, allowTeaValue: 15.0, outOfControlFlag: 0, ruleName: "", qualitativeDesc: "", qcOperatorName: "张三", auditStatus: 1, processedUserName: "", auditUserName: "李四", remark: "" },
-    { id: 2, receiveDate: "2025-01-01", receiveTime: "07:01:32", checkSituation: "警告未处理", itemName: "红细胞", shortCode: "RBC", emptyValue: 4.5, measuredValue: 4.6, targetValue: "4.5", stdDev: 0.2, cvValue: 4.4, allowCvValue: 5.0, teaValue: 8.0, allowTeaValue: 12.0, outOfControlFlag: 2, ruleName: "1-2S", qualitativeDesc: "", qcOperatorName: "张三", auditStatus: 0, processedUserName: "", auditUserName: "", remark: "" },
-    { id: 3, receiveDate: "2025-01-01", receiveTime: "07:02:32", checkSituation: "失控未处理", itemName: "血红蛋白", shortCode: "HGB", emptyValue: 135, measuredValue: 138, targetValue: "130", stdDev: 3.0, cvValue: 6.2, allowCvValue: 5.0, teaValue: 10.0, allowTeaValue: 15.0, outOfControlFlag: 1, ruleName: "1-3S", qualitativeDesc: "偏高", qcOperatorName: "李四", auditStatus: 0, processedUserName: "", auditUserName: "", remark: "" },
-    { id: 4, receiveDate: "2025-01-01", receiveTime: "07:03:32", checkSituation: "正常检测", itemName: "血小板", shortCode: "PLT", emptyValue: 200, measuredValue: 198, targetValue: "195", stdDev: 8.0, cvValue: 4.1, allowCvValue: 6.0, teaValue: 12.0, allowTeaValue: 18.0, outOfControlFlag: 0, ruleName: "", qualitativeDesc: "", qcOperatorName: "王五", auditStatus: 1, processedUserName: "", auditUserName: "赵六", remark: "" },
-    { id: 5, receiveDate: "2025-01-01", receiveTime: "07:04:32", checkSituation: "未按时检测", itemName: "淋巴细胞", shortCode: "LYM", emptyValue: null, measuredValue: null, targetValue: "", stdDev: null, cvValue: null, allowCvValue: null, teaValue: null, allowTeaValue: null, outOfControlFlag: null, ruleName: "", qualitativeDesc: "", qcOperatorName: "", auditStatus: 0, processedUserName: "", auditUserName: "", remark: "" }
-  ].map((item, index) => ({ ...item, rowNo: index + 1 }));
-};
 
 // 获取列表数据API
 const getListApi = async (params) => {
@@ -114,25 +103,21 @@ const getListApi = async (params) => {
           total: records.length
         }
       };
-    }
-    // 接口无数据时使用模拟数据
-    const mockRecords = getMockData();
-    return {
+    }else{
+        return {
       code: 200,
       data: {
-        records: mockRecords,
-        total: mockRecords.length
+        records: [],
+        total: 0
       }
     };
+    }
   } catch (error) {
-    console.error('获取动态tab表格数据失败:', error);
-    // 接口报错时使用模拟数据
-    const mockRecords = getMockData();
     return {
       code: 200,
       data: {
-        records: mockRecords,
-        total: mockRecords.length
+        records: [],
+        total: 0
       }
     };
   }

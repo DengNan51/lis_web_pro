@@ -38,7 +38,7 @@
           :httpFn="ph_getTableList"
           :sendData="{ qcMaterialId: form.instrumentQcMaterialId }"
           label="batchName"
-          value="qcMaterialId"
+          value="id"
           listName="records"
           pageSizeKey="pageSize"
           pageKey="pageNum"
@@ -46,7 +46,7 @@
           :disabled="isEdit"
           :defaults="[
             {
-              batchId: form.qcMaterialAndBatchName,
+              id: form.qcMaterialAndBatchName,
               batchName: form.qcMaterialAndBatchName
             }
           ]"
@@ -180,7 +180,7 @@ const open = async (row, topSlectRow) => {
       if (res.code === 200 && res.data) {
         Object.assign(form, {
           id: res.data.id,
-          instrumentQcMaterialId: res.data.instrumentQcMaterialId,
+          instrumentQcMaterialId: topSlectRow.instrumentQcMaterialId,
           instrumentQcName: res.data.instrumentQcName,
           qcMaterialAndBatchName: res.data.qcMaterialAndBatchName,
           batchId: res.data.qcMaterialAndBatchName,
@@ -237,7 +237,7 @@ const handleSave = async () => {
     if (isEdit.value) {
       // 编辑
       res = await phzbzc_editBatch({
-        id: form.instrumentQcMaterialId,
+        id: form.id,
         remark: form.remark
       });
     } else {

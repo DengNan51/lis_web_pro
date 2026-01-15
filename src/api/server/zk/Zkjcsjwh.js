@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-29 17:37:03
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-07 11:33:19
+ * @LastEditTime: 2026-01-13 16:44:23
  * @FilePath: \lis_web\src\api\server\zk\Zkjcsjwh.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -112,7 +112,7 @@ export const yqzkw_editProject = (data) => {
 };
 //仪器质控物-项目---质控项目/检验方法/质控项目审核设置/质控项目质控规则---根据id删除仪器质控物项目（删除仪器质控物项目）
 export const yqzkw_deleteProject = (data) => {
-  return http.request("DELETE", `/qc/base/instrumentQcMaterial/item/${data.id}`, {
+  return http.request("DELETE", `/qc/base/instrumentQcMaterial/item`, {
     data: data
   });
 };
@@ -268,7 +268,7 @@ export const phzbzc_getConfigById = (data) => {
 };
 //靶值标准差---根据批号ID删除定性时间段配置 delete /qc/base/qualitative/period/batch/{batchId}
 export const phzbzc_deleteQualitativeByBatch = (data) => {
-  return http.request("delete", `/qc/base/qualitative/period/batch/${data.batchId}`, {
+  return http.request("delete", `/qc/base/qualitative/period/batch/${data.id}`, {
     data: data
   });
 };

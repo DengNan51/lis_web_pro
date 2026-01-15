@@ -1,4 +1,5 @@
-specialList<!--
+specialList
+<!--
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-31 11:40:00
  * @Description: 定性-特殊处理编辑弹框
@@ -9,18 +10,7 @@ specialList<!--
       <!-- 左侧列表区域 -->
       <div class="flex-1 border rounded-md p-2 flex flex-col">
         <div class="flex-1 overflow-y-auto space-y-1">
-          <div
-            v-for="(item, index) in specialList"
-            :key="index"
-            :class="[
-              'p-3 rounded cursor-pointer transition-all',
-              selectedIndex === index ? 'ring-2 ring-blue-500' : '',
-              getItemClass(item.type)
-            ]"
-            @click="handleSelectItem(index)"
-          >
-            {{ item.label }}:{{ item.result }}
-          </div>
+          <div v-for="(item, index) in specialList" :key="index" :class="['p-3 rounded cursor-pointer transition-all', selectedIndex === index ? 'ring-2 ring-blue-500' : '', getItemClass(item.type)]" @click="handleSelectItem(index)">{{ item.label }}:{{ item.result }}</div>
           <el-empty v-if="specialList.length === 0" description="暂无数据" :image-size="80" />
         </div>
       </div>
@@ -30,7 +20,7 @@ specialList<!--
         <div class="mb-4">
           <div class="text-sm text-gray-600 mb-2">类型</div>
           <el-radio-group v-model="currentType" class="flex">
-            <el-radio v-for="(item,index) in typeOptions" :key="index" :value="item.value">{{ item.label }}</el-radio>
+            <el-radio v-for="(item, index) in typeOptions" :key="index" :value="item.value">{{ item.label }}</el-radio>
           </el-radio-group>
         </div>
 
@@ -65,13 +55,14 @@ specialList<!--
 <script setup>
 import { ref, computed, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-
+import { cloneDeep } from "lodash";
 const visible = ref(false);
 const specialList = ref([]); // 左侧列表数据
 const selectedIndex = ref(null); // 当前选中的索引
 const currentType = ref("1"); // 当前选择的类型
 const currentResult = ref(""); // 当前输入的定性结果
 const rowData = ref(null); // 当前编辑的行数据（从父组件传入）
+const rowIndex = ref(null); // 当前行在表格中的索引
 const updateCallback = ref(null); // 更新specialInfo的回调函数
 
 const typeOptions = [
@@ -108,7 +99,7 @@ const getItemClass = (type) => {
       return "bg-yellow-500 text-white hover:bg-yellow-600";
     case "4": // 在控 灰色
       return "bg-gray-500 text-white hover:bg-gray-600";
-    default:// 其他
+    default: // 其他
       return "bg-white border border-gray-300 hover:bg-gray-50";
   }
 };
@@ -139,6 +130,7 @@ const handleAdd = () => {
 
   // 添加到列表
   specialList.value.push({
+    label: typeOptions.find((item) => item.value === currentType.value).label,
     type: currentType.value,
     result: currentResult.value.trim()
   });
@@ -206,8 +198,9 @@ const handleSave = async () => {
 
   try {
     // 前端保存：调用回调函数更新父组件的specialInfo
-    if (updateCallback.value && rowData.value) {
-      updateCallback.value(rowData.value.id, specialList.value);
+    // 传递行索引，准确定位表格数据
+    if (updateCallback.value && rowIndex.value !== null) {
+      updateCallback.value(rowIndex.value, specialList.value);
     }
 
     ElMessage.success("保存成功");
@@ -229,29 +222,31 @@ const handleClose = () => {
   currentType.value = "1";
   currentResult.value = "";
   rowData.value = null;
+  rowIndex.value = null;
   updateCallback.value = null;
 };
 
 /**
  * 打开弹框
  * @param {Object} row - 行数据，包含specialInfo字段
+ * @param {Number} index - 行在表格中的索引
  * @param {Function} callback - 更新specialInfo的回调函数
  */
-const open = async (row, callback) => {
+const open = async (row, index, callback) => {
   visible.value = true;
   rowData.value = row;
+  rowIndex.value = index;
   updateCallback.value = callback;
 
   // 从行数据的specialInfo字段中读取数据
-  if (row && row.specialInfo && Array.isArray(row.specialInfo)) {
-    specialList.value = JSON.parse(JSON.stringify(row.specialInfo)); // 深拷贝
+  if (row && row.dynamicPanelJson) {
+    console.log("123", row.dynamicPanelJson);
+    // dynamicPanelJson 是json字符串 需要转成list
+    specialList.value = cloneDeep(JSON.parse(row.dynamicPanelJson)); // 深拷贝
+    console.log("456", specialList.value);
   } else {
-    // 如果没有specialInfo，使用Mock数据
-    specialList.value = [
-      { type: "1", label: "靶值", result: "-" },
-      { type: "2", label: "失控", result: "+" },
-      { type: "3", label: "警告", result: "其它" }
-    ];
+    // 如果没有specialInfo，使用空数组
+    specialList.value = [];
   }
 };
 

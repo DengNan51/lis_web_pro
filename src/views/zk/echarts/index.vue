@@ -312,7 +312,7 @@ import Z_Demo from './Z_echarts/index.vue'
 import Line_Demo from './Line_echarts/index.vue'
 
 // 当前激活的Tab
-const activeTab = ref('bar')
+const activeTab = ref('lj')
 
 /**
  * Tab切换事件处理

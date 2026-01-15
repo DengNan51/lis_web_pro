@@ -50,62 +50,66 @@
 
         <!-- 下部：表单详情 -->
         <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded p-0 overflow-hidden">
-          <div class="flex items-center gap-2 mb-3">
-            <el-button type="primary" @click="handelConfig('skcl')">失控处理</el-button>
-            <el-button type="primary" @click="handelConfig('sksh')">失控审核</el-button>
-            <el-button @click="handelConfig('qxztsz')">取消失控处理</el-button>
-            <el-button @click="handelConfig('qxsksh')">取消失控审核</el-button>
-          </div>
-          <CustomForm ref="formRef" :form-config="formConfig" :form-data="formData" :form-rules="formRules" label-position="top">
-            <template #reasonIds>
-              <div class="flex items-center gap-2">
-                <el-input v-model="reasonDisplay" placeholder="请选择失控原因" readonly />
-                <el-button @click="openReasonDialog('skyy')">选择</el-button>
+          <el-scrollbar class="h-full">
+            <div class="p-3">
+              <div class="flex items-center gap-2 mb-3">
+                <el-button type="primary" @click="handelConfig('skcl')">失控处理</el-button>
+                <el-button type="primary" @click="handelConfig('sksh')">失控审核</el-button>
+                <el-button @click="handelConfig('qxztsz')">取消失控处理</el-button>
+                <el-button @click="handelConfig('qxsksh')">取消失控审核</el-button>
               </div>
-            </template>
-            <template #correctionIds>
-              <div class="flex items-center gap-2">
-                <el-input v-model="correctionDisplay" placeholder="请选择纠正措施" readonly />
-                <el-button @click="openReasonDialog('jzcs')">选择</el-button>
-              </div>
-            </template>
-            <template #preventionIds>
-              <div class="flex items-center gap-2">
-                <el-input v-model="preventionDisplay" placeholder="请选择预防措施" readonly />
-                <el-button @click="openReasonDialog('yfcs')">选择</el-button>
-              </div>
-            </template>
-            <template #clinicalImpactIds>
-              <div class="flex items-center gap-2">
-                <el-input v-model="clinicalImpactDisplay" placeholder="请选择临床影响" readonly />
-                <el-button @click="openReasonDialog('lcyx')">选择</el-button>
-              </div>
-            </template>
-            <template #remarkIds>
-              <div class="flex items-center gap-2">
-                <el-input v-model="remarkDisplay" placeholder="请选择失控备注" readonly />
-                <el-button @click="openReasonDialog('skbz')">选择</el-button>
-              </div>
-            </template>
-            <template #auditOpinion>
-              <div class="flex items-center gap-2">
-                <el-input v-model="auditOpinionDisplay" placeholder="请选择失控备注" readonly />
-                <el-button @click="openReasonDialog('shyj')">选择</el-button>
-              </div>
-            </template>
-            <template #clinical>
-              <!-- 单选 -->
-              <el-radio-group v-model="formData.clinical">
-                <el-radio value="1">
-                  <template #default>
-                    <span>失控处理后值</span>
-                    <el-input v-model="formData.clinicalValue" placeholder="请输入" class="w-[100px] ml-[6px]" />
-                  </template>
-                </el-radio>
-                <el-radio value="2">采用现有值</el-radio>
-              </el-radio-group>
-            </template>
-          </CustomForm>
+              <CustomForm ref="formRef" :form-config="formConfig" :form-data="formData" :form-rules="formRules" label-position="top">
+                <template #reasonIds>
+                  <div class="flex items-center gap-2">
+                    <el-input v-model="reasonDisplay" placeholder="请选择失控原因" readonly />
+                    <el-button @click="openReasonDialog('skyy')">选择</el-button>
+                  </div>
+                </template>
+                <template #correctionIds>
+                  <div class="flex items-center gap-2">
+                    <el-input v-model="correctionDisplay" placeholder="请选择纠正措施" readonly />
+                    <el-button @click="openReasonDialog('jzcs')">选择</el-button>
+                  </div>
+                </template>
+                <template #preventionIds>
+                  <div class="flex items-center gap-2">
+                    <el-input v-model="preventionDisplay" placeholder="请选择预防措施" readonly />
+                    <el-button @click="openReasonDialog('yfcs')">选择</el-button>
+                  </div>
+                </template>
+                <template #clinicalImpactIds>
+                  <div class="flex items-center gap-2">
+                    <el-input v-model="clinicalImpactDisplay" placeholder="请选择临床影响" readonly />
+                    <el-button @click="openReasonDialog('lcyx')">选择</el-button>
+                  </div>
+                </template>
+                <template #remarkIds>
+                  <div class="flex items-center gap-2">
+                    <el-input v-model="remarkDisplay" placeholder="请选择失控备注" readonly />
+                    <el-button @click="openReasonDialog('skbz')">选择</el-button>
+                  </div>
+                </template>
+                <template #auditOpinion>
+                  <div class="flex items-center gap-2">
+                    <el-input v-model="auditOpinionDisplay" placeholder="请选择审核意见" readonly />
+                    <el-button @click="openReasonDialog('shyj')">选择</el-button>
+                  </div>
+                </template>
+                <template #clinical>
+                  <!-- 单选 -->
+                  <el-radio-group v-model="formData.clinical">
+                    <el-radio value="1">
+                      <template #default>
+                        <span>失控处理后值</span>
+                        <el-input v-model="formData.outOfControlHandleValue" placeholder="请输入" class="w-[100px] ml-[6px]" />
+                      </template>
+                    </el-radio>
+                    <el-radio value="2">采用现有值</el-radio>
+                  </el-radio-group>
+                </template>
+              </CustomForm>
+            </div>
+          </el-scrollbar>
         </div>
       </div>
     </div>
@@ -116,7 +120,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from "vue";
+import { ref, reactive, computed, onMounted, inject } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
 import LeftTree from "./components/LeftTree.vue";
@@ -130,6 +134,13 @@ import {
   skcl_skclSh, //失控处理---失控审核
   skcl_skclCancelSh //失控处理---取消失控审核
 } from "@/api/server/zk/Skcl";
+
+// 注入获取跳转数据的方法
+const getZkTransferData = inject('getZkTransferData', null);
+const clearZkTransferData = inject('clearZkTransferData', null);
+
+// 从日质控跳转过来携带的 resultId 数组
+const transferResultIds = ref([]);
 // 查询表单
 const queryForm = reactive({
   interval: "date",
@@ -156,6 +167,7 @@ const correctionDisplay = computed(() => formData.correctionIds?.map((item) => i
 const preventionDisplay = computed(() => formData.preventionIds?.map((item) => item.name).join("、") || "");
 const clinicalImpactDisplay = computed(() => formData.clinicalImpactIds?.map((item) => item.name).join("、") || "");
 const remarkDisplay = computed(() => formData.remarkIds?.map((item) => item.name).join("、") || "");
+const auditOpinionDisplay = computed(() => formData.auditOpinion?.map((item) => item.name).join("、") || "");
 
 // 表格列配置
 const columns = [
@@ -166,15 +178,15 @@ const columns = [
   { prop: "receiveTime", label: "接收时间", minWidth: 100 },
   { prop: "reportedValue", label: "报告值", minWidth: 100 },
   { prop: "originalValue", label: "原始值", minWidth: 100 },
-  { prop: "outOfControlStatus", label: "失控状态", minWidth: 100 },
+  { prop: "outOfControlStatusName", label: "失控状态", minWidth: 100 },
   { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
-  { prop: "auditStatus", label: "审核状态", minWidth: 100, format: (row) => (row.auditStatus === 0 ? "未审核" : "已审核") },
+  { prop: "outOfIsProcessedName", label: "审核状态", minWidth: 100 },
   { prop: "outOfControlReason", label: "失控原因", minWidth: 140, showOverflowTooltip: true },
   { prop: "outOfCorrectiveMeasure", label: "纠正措施", minWidth: 140, showOverflowTooltip: true },
   { prop: "outOfPreventMeasure", label: "预防措施", minWidth: 140, showOverflowTooltip: true },
   { prop: "outOfClinicAffect", label: "临床影响", minWidth: 140, showOverflowTooltip: true },
   { prop: "outOfControlRemark", label: "失控备注", minWidth: 140, showOverflowTooltip: true },
-  { prop: "outOfHandlerUserId", label: "处理人", minWidth: 100, showOverflowTooltip: true },
+  { prop: "outOfHandlerUserName", label: "处理人", minWidth: 100, showOverflowTooltip: true },
   { prop: "outOfHandlerTime", label: "处理时间", minWidth: 160, showOverflowTooltip: true },
   { prop: "outOfAuditUserName", label: "审核人", minWidth: 100, showOverflowTooltip: true },
   { prop: "outOfAuditTime", label: "审核时间", minWidth: 160, showOverflowTooltip: true }
@@ -221,7 +233,7 @@ const formConfig = [
   {
     type: "input",
     label: "失控状态",
-    prop: "outOfControlStatus",
+    prop: "outOfControlStatusName",
     span: 6,
     attrs: { placeholder: "失控状态", disabled: true }
   },
@@ -235,7 +247,7 @@ const formConfig = [
   {
     type: "input",
     label: "处理人",
-    prop: "handler",
+    prop: "outOfHandlerUserName",
     span: 6,
     attrs: { placeholder: "请输入处理人", disabled: true }
   },
@@ -314,20 +326,20 @@ const formData = reactive({
   instrumentName: "",
   itemName: "",
   acceptDate: "", // 接受日期
-  outOfControlStatus: "", // 失控状态
+  outOfControlStatusName: "", // 失控状态
   outOfControlRule: "", // 失控规则
-  handler: "",
-  handlerTime: "", // 处理时间
-  auditor: "", // 审核人
-  auditTime: "", // 审核时间
+  outOfHandlerUserName: "",//处理人
+  outOfHandlerTime: "", // 处理时间
+  outOfAuditUserName: "", // 审核人
+  outOfAuditTime: "", // 审核时间
   reasonIds: [],
   correctionIds: [],
   preventionIds: [],
   clinicalImpactIds: [],
   remarkIds: [],
-  auditOpinion: "", // 审核意见
+  auditOpinion: [], // 审核意见
   clinical: "1", // 临床选项：1-失控处理后值，2-采用现有值
-  clinicalValue: "" // 失控处理后值
+  outOfControlHandleValue: "" // 失控处理后值
 });
 
 // 表单验证规则
@@ -386,6 +398,11 @@ const getTableListApi = async (params) => {
     itemId: null
   };
 
+  // 如果有从日质控跳转过来的 resultId 数组，添加到查询条件
+  if (transferResultIds.value && transferResultIds.value.length > 0) {
+    queryParams.insQcPeriodResultIds = transferResultIds.value;
+  }
+
   // 如果选中了树节点（质控物），添加到查询条件
   if (queryForm.selectedInstruments && queryForm.selectedInstruments.length > 0) {
     // 取第一个选中的质控物ID（如果需要支持多选，需要后端支持）
@@ -409,12 +426,12 @@ const handleRowClick = (row) => {
   formData.instrumentName = row.instrumentName || "";
   formData.itemName = row.itemName || "";
   formData.acceptDate = row.receiveDate ? `${row.receiveDate} ${row.receiveTime || ""}` : "";
-  formData.outOfControlStatus = row.outOfControlStatus || "";
+  formData.outOfControlStatusName = row.outOfControlStatusName || "";
   formData.outOfControlRule = row.outOfControlRule || "";
-  formData.handler = row.outOfHandlerUserId || "";
-  formData.handlerTime = row.outOfHandlerTime || "";
-  formData.auditor = row.outOfAuditUserId || "";
-  formData.auditTime = row.outOfAuditTime || "";
+  formData.outOfHandlerUserName = row.outOfHandlerUserName || "";
+  formData.outOfHandlerTime = row.outOfHandlerTime || "";
+  formData.outOfAuditUserName = row.outOfAuditUserName || "";
+  formData.outOfAuditTime = row.outOfAuditTime || "";
 
   // 后端返回的是字符串，需要解析为数组
   formData.reasonIds = row.outOfControlReason ? [{ id: 1, name: row.outOfControlReason }] : [];
@@ -422,9 +439,9 @@ const handleRowClick = (row) => {
   formData.preventionIds = row.outOfPreventMeasure ? [{ id: 1, name: row.outOfPreventMeasure }] : [];
   formData.clinicalImpactIds = row.outOfClinicAffect ? [{ id: 1, name: row.outOfClinicAffect }] : [];
   formData.remarkIds = row.outOfControlRemark ? [{ id: 1, name: row.outOfControlRemark }] : [];
-  formData.auditOpinion = row.outOfAuditOpinion || "";
+  formData.auditOpinion = row.outOfAuditOpinion ? [{ id: 1, name: row.outOfAuditOpinion }] : [];
   formData.clinical = "1";
-  formData.clinicalValue = "";
+  formData.outOfControlHandleValue = "";
 };
 
 const handleMonthChange = (value) => {
@@ -475,9 +492,12 @@ const handleReasonConfirm = (selectedList) => {
   };
 
   const prop = typeMap[currentDialogType.value];
+  console.log(selectedList,'selectedList');
+  console.log(prop,'prop');
   if (prop) {
     formData[prop] = selectedList;
   }
+  console.log(formData,'formData');
 };
 
 const handelConfig = async (action) => {
@@ -497,7 +517,8 @@ const handelConfig = async (action) => {
           outOfCorrectiveMeasure: formData.correctionIds?.map((item) => item.name).join("、") || "",
           outOfPreventMeasure: formData.preventionIds?.map((item) => item.name).join("、") || "",
           outOfClinicAffect: formData.clinicalImpactIds?.map((item) => item.name).join("、") || "",
-          outOfControlRemark: formData.remarkIds?.map((item) => item.name).join("、") || ""
+          outOfControlRemark: formData.remarkIds?.map((item) => item.name).join("、") || "",
+          outOfControlHandleValue:formData.clinical == '1'? formData.outOfControlHandleValue : ''
         };
         await skcl_skcl(params);
         ElMessage.success("失控处理成功");
@@ -507,8 +528,8 @@ const handelConfig = async (action) => {
       handler: async () => {
         // 构建失控审核请求参数
         const params = {
-          id: currentRow.value.id,
-          auditComment: formData.auditOpinion || ""
+          id: currentRow.value.id, 
+          auditComment: formData.auditOpinion?.map((item) => item.name).join("、") || ""
         };
         await skcl_skclSh(params);
         ElMessage.success("失控审核成功");
@@ -630,6 +651,21 @@ const handleInvalidQC = async () => {
     // 用户取消
   }
 };
+
+onMounted(() => {
+  // 获取跳转数据
+  const transferData = getZkTransferData?.();
+  if (transferData && transferData.insQcPeriodResultIds && transferData.insQcPeriodResultIds.length > 0) {
+    // 从日质控跳转过来，携带了 resultId 数组
+    transferResultIds.value = transferData.insQcPeriodResultIds;
+    // 清空日期和审核状态查询条件
+    queryForm.dateRange = [];
+    queryForm.auditStatus = null;
+    // 清除跳转数据，避免下次进入页面时还携带
+    clearZkTransferData?.();
+  }
+  handleSearch();
+});
 </script>
 
 <style scoped lang="scss">

@@ -5,7 +5,7 @@
 -->
 <template>
   <el-dialog :model-value="visible" :title="isEdit ? '编辑' : '新增'" width="1200px" :close-on-click-modal="false" @close="onClose">
-    <el-scrollbar class="h-[700px]">
+    <el-scrollbar class="h-[730px]">
       <div class="flex flex-col pr-4">
         <!-- 基本信息表单 -->
         <CustomForm ref="basicFormRef" :form-data="basicInfo" :form-config="basicFormConfig">
@@ -23,10 +23,10 @@
         <div class="flex-1 flex flex-col min-h-0">
           <el-tabs v-model="activeTab" class="flex-1">
             <el-tab-pane label="靶值标准差" name="bzbzc" :disabled="editableTab !== 'bzbzc'">
-              <Tab_dialog_bz ref="bzTabRef" :basic-info="basicInfo" />
+              <Tab_dialog_bz ref="bzTabRef" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" />
             </el-tab-pane>
             <el-tab-pane label="定性" name="dx" :disabled="editableTab !== 'dx'">
-              <Tab_dialog_dx ref="dxTabRef" :basic-info="basicInfo" />
+              <Tab_dialog_dx ref="dxTabRef" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" />
             </el-tab-pane>
           </el-tabs>
         </div>
@@ -41,20 +41,22 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from "vue";
+import { ref, reactive, computed, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
 import Tab_dialog_bz from "./Tab_dialog_bz.vue";
 import Tab_dialog_dx from "./Tab_dialog_dx.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
-import{
-  phzbzc_getInitConfig,//根据仪器质控物ID返回初始化时间段配置 新增的时候请求默认数据
-  phzbzc_getConfigById,//根据时间段配置ID查询详情 编辑的时候请求
-  phzbzc_saveConfig,//新增保存
-  phzbzc_editConfig,//编辑保存
+import {
+  phzbzc_getInitConfig, //根据仪器质控物ID返回初始化时间段配置 新增的时候请求默认数据
+  phzbzc_getConfigById, //根据时间段配置ID查询详情 编辑的时候请求
+  phzbzc_saveConfig, //新增保存
+  phzbzc_editConfig //编辑保存
 } from "@/api/server/zk/Zkjcsjwh.js";
 const emits = defineEmits(["success"]);
-
+const props = defineProps({
+  searchInstrumentId: { type: [Number, String], default: 0 }
+});
 const visible = ref(false);
 const isEdit = ref(false);
 const basicFormRef = ref();
@@ -94,14 +96,14 @@ const basicFormConfig = computed(() => [
   {
     type: "input",
     label: "批号名称",
-    span: 12,
+    span: 6,
     prop: "batchName",
     attrs: { placeholder: "批号名称", disabled: true }
   },
   {
     type: "date",
     label: "开始使用日期",
-    span: 12,
+    span: 6,
     prop: "startUseDate",
     attrs: {
       type: "date",
@@ -114,7 +116,7 @@ const basicFormConfig = computed(() => [
   {
     type: "date",
     label: "截至使用日期",
-    span: 12,
+    span: 6,
     prop: "endUseDate",
     attrs: {
       type: "date",
@@ -124,60 +126,62 @@ const basicFormConfig = computed(() => [
       disabled: true
     }
   },
-  {
-    type: "date",
-    label: "计算开始时间",
-    span: 12,
-    prop: "calculationStartTime",
-    attrs: {
-      type: "datetime",
-      placeholder: "请选择计算开始时间",
-      valueFormat: "YYYY-MM-DD HH:mm:ss",
-      format: "YYYY-MM-DD HH:mm:ss"
-    },
-    rules: [{ required: true, message: "请选择计算开始时间", trigger: "change" }]
-  },
-  {
-    type: "date",
-    label: "计算结束时间",
-    span: 12,
-    prop: "calculationEndTime",
-    attrs: {
-      type: "datetime",
-      placeholder: "请选择计算结束时间",
-      valueFormat: "YYYY-MM-DD HH:mm:ss",
-      format: "YYYY-MM-DD HH:mm:ss"
-    },
-    rules: [{ required: true, message: "请选择计算结束时间", trigger: "change" }]
-  },
+  // {
+  //   type: "date",
+  //   label: "计算开始时间",
+  //   span: 6,
+  //   prop: "calculationStartTime",
+  //   attrs: {
+  //     type: "datetime",
+  //     placeholder: "请选择计算开始时间",
+  //     valueFormat: "YYYY-MM-DD HH:mm:ss",
+  //     format: "YYYY-MM-DD HH:mm:ss"
+  //   },
+  //   rules: [{ required: true, message: "请选择计算开始时间", trigger: "change" }]
+  // },
+  // {
+  //   type: "date",
+  //   label: "计算结束时间",
+  //   span: 6,
+  //   prop: "calculationEndTime",
+  //   attrs: {
+  //     type: "datetime",
+  //     placeholder: "请选择计算结束时间",
+  //     valueFormat: "YYYY-MM-DD HH:mm:ss",
+  //     format: "YYYY-MM-DD HH:mm:ss"
+  //   },
+  //   rules: [{ required: true, message: "请选择计算结束时间", trigger: "change" }]
+  // },
   {
     type: "date",
     label: "靶值开始日期",
-    span: 12,
+    span: 6,
     prop: "targetValueStartDate",
     attrs: {
-      type: "date",
       placeholder: "请选择靶值开始日期",
-      valueFormat: "YYYY-MM-DD",
-      format: "YYYY-MM-DD"
+      valueFormat: "YYYY-MM-DD 00:00:00",
+      format: "YYYY-MM-DD",
+      type: "datetime"
     },
-    rules: [{ required: true, message: "请选择靶值开始日期", trigger: "change" }]
+    rules: [{ required: activeTab.value === "bzbzc", message: "请选择靶值开始日期", trigger: "change" }]
   },
   {
     type: "date",
     label: "靶值截至日期",
-    span: 8,
-    prop: "targetEndDate",
-    rules: [{ required: true, message: "请选择靶值截至日期", trigger: "change" }],
+    span: 6,
+    prop: "targetValueEndDate",
+    rules: [{ required: activeTab.value === "bzbzc", message: "请选择靶值截至日期", trigger: "change" }],
     attrs: {
       placeholder: "请选择日期",
-      valueFormat: "YYYY-MM-DD"
+      valueFormat: "YYYY-MM-DD 00:00:00",
+      format: "YYYY-MM-DD",
+      type: "datetime"
     }
   },
   {
     type: "input",
     label: "备注",
-    span: 8,
+    span: 6,
     prop: "remark",
     attrs: { placeholder: "请输入备注" }
   }
@@ -232,6 +236,7 @@ const mockGetPhList = async (params) => {
  * @param {Object} row - 编辑时的数据
  * @param {String} tabType - 打开时的tab类型：bzbzc 或 dx
  * @param {Object} selectedPh - 选中的批号信息
+ * @param {Number|String} searchInstrumentId - 仪器ID
  */
 const open = async (row, tabType = "bzbzc", selectedPh = null) => {
   isEdit.value = !!row;
@@ -241,72 +246,117 @@ const open = async (row, tabType = "bzbzc", selectedPh = null) => {
   visible.value = true;
 
   if (row) {
-    // 编辑模式：调用接口查询详情
-    try {
-      const res = await phzbzc_getConfigById({ id: row.id });
-      if (res.code === 200 && res.data) {
-        // 填充基本信息
-        Object.assign(basicInfo, {
-          id: res.data.id,
-          batchId: res.data.batchId,
-          batchName: res.data.batchName || "",
-          startUseDate: res.data.startUseDate || "",
-          endUseDate: res.data.endUseDate || "",
-          calculationStartTime: res.data.calculationStartTime || "",
-          calculationEndTime: res.data.calculationEndTime || "",
-          targetValueStartDate: res.data.targetValueStartDate || "",
-          targetValueEndDate: res.data.targetValueEndDate || "",
-          remark: res.data.remark || ""
-        });
-        
-        // 调用子组件加载数据
-        if (tabType === 'bzbzc' && res.data.periodDetails) {
-          await bzTabRef.value?.loadData?.(res.data.periodDetails);
-        } else if (tabType === 'dx' && res.data.qualitativePeriods) {
-          await dxTabRef.value?.loadData?.(res.data.qualitativePeriods);
-        }
-      } else {
-        ElMessage.error('获取详情失败');
+    // 编辑模式
+    if (tabType === "dx") {
+      // 定性编辑：直接使用列表行数据，不调用接口
+      //清空basicInfo
+      for (const key in basicInfo) {
+        basicInfo[key] = "";
       }
-    } catch (error) {
-      console.error('查询详情失败:', error);
-      ElMessage.error('查询详情失败');
+
+      // 填充基本信息（从 selectedPh 或 row 中获取）
+      Object.assign(basicInfo, {
+        id: row.id,
+        batchId: selectedPh.batchId,
+        batchName: selectedPh.batchName,
+        startUseDate: selectedPh.startUseDate,
+        endUseDate: selectedPh.endUseDate,
+        calculationStartTime: row.calculationStartTime,
+        calculationEndTime: row.calculationEndTime,
+        targetValueStartDate: row.targetValueStartDate,
+        targetValueEndDate: row.targetValueEndDate,
+        remark: row.remark
+      });
+      console.log("-----------", row.qualitativePeriods);
+      // 等待 DOM 更新完成，确保子组件完全挂载
+      await nextTick();
+      // 直接使用 row 中的表格数据
+      await dxTabRef.value?.loadData?.(row.qualitativePeriods);
+    } else {
+      // 靶值标准差编辑：调用接口查询详情
+      try {
+        const res = await phzbzc_getConfigById({ id: row.id });
+        if (res.code === 200 && res.data) {
+          //清空basicInfo
+          for (const key in basicInfo) {
+            basicInfo[key] = "";
+          }
+          // 填充基本信息
+          Object.assign(basicInfo, {
+            id: res.data.id,
+            batchId: res.data.batchId,
+            batchName: res.data.batchName,
+            startUseDate: res.data.startUseDate,
+            endUseDate: res.data.endUseDate,
+            calculationStartTime: res.data.calculationStartTime,
+            calculationEndTime: res.data.calculationEndTime,
+            targetValueStartDate: res.data.targetValueStartDate,
+            targetValueEndDate: res.data.targetValueEndDate || "",
+            remark: res.data.remark || ""
+          });
+
+          // 等待 DOM 更新完成，确保子组件完全挂载
+          await nextTick();
+          // 调用子组件加载数据
+          if (res.data.periodDetails) {
+            await bzTabRef.value?.loadData?.(res.data.periodDetails);
+          }
+        } else {
+          ElMessage.error("获取详情失败");
+        }
+      } catch (error) {
+        console.error("查询详情失败:", error);
+        ElMessage.error("查询详情失败");
+      }
     }
   } else {
     // 新增模式：调用接口获取初始化数据
-    if (!selectedPh || !selectedPh.id || !selectedPh.instrumentQcMaterialId) {
-      ElMessage.warning('批号信息不完整');
+    if (!selectedPh || !selectedPh.batchId || !selectedPh.instrumentQcMaterialId) {
+      ElMessage.warning("批号信息不完整");
       return;
     }
-    
+
     try {
       const res = await phzbzc_getInitConfig({
         instrumentQcMaterialId: selectedPh.instrumentQcMaterialId,
-        batchId: selectedPh.id
+        batchId: selectedPh.batchId
       });
-      
+
       if (res.code === 200 && res.data) {
+        for (const key in basicInfo) {
+          basicInfo[key] = "";
+        }
         // 填充基本信息
         Object.assign(basicInfo, {
           ...emptyInfo,
-          batchId: selectedPh.id,
+          batchId: selectedPh.batchId,
           batchName: res.data.batchName || "",
           startUseDate: res.data.startUseDate || "",
           endUseDate: res.data.endUseDate || ""
         });
-        
+
+        // 等待 DOM 更新完成，确保子组件完全挂载
+        await nextTick();
         // 加载初始化表格数据
-        if (tabType === 'bzbzc' && res.data.targetValueItemList) {
-          await bzTabRef.value?.loadData?.(res.data.targetValueItemList);
-        } else if (tabType === 'dx' && res.data.qualitativeItemList) {
-          await dxTabRef.value?.loadData?.(res.data.qualitativeItemList);
+        if (tabType === "bzbzc" && res.data.targetValueItemList) {
+          let tableData = res.data.targetValueItemList.map((item) => ({
+            ...item,
+            specialHandle: "0"
+          }));
+          await bzTabRef.value?.loadData?.(tableData);
+        } else if (tabType === "dx" && res.data.qualitativeItemList) {
+          let tableData = res.data.qualitativeItemList.map((item) => ({
+            ...item,
+            specialHandle: "0"
+          }));
+          await dxTabRef.value?.loadData?.(tableData);
         }
       } else {
-        ElMessage.error('获取初始化数据失败');
+        ElMessage.error("获取初始化数据失败");
       }
     } catch (error) {
-      console.error('获取初始化数据失败:', error);
-      ElMessage.error('获取初始化数据失败');
+      console.error("获取初始化数据失败:", error);
+      ElMessage.error("获取初始化数据失败");
     }
   }
 };
@@ -331,39 +381,39 @@ const handleSave = async () => {
     await basicFormRef.value?.validate?.();
 
     // 获取tab内的数据
-    const tabData = activeTab.value === 'bzbzc' 
-      ? bzTabRef.value?.getData() 
-      : dxTabRef.value?.getData();
+    const tabData = activeTab.value === "bzbzc" ? bzTabRef.value?.getData() : dxTabRef.value?.getData();
 
     // 组装保存数据
     const saveData = {
       batchId: basicInfo.batchId,
+      useDateStart: basicInfo.startUseDate, //使用开始日期
+      useDateEnd: basicInfo.endUseDate, //使用结束日期
       calculationStartTime: basicInfo.calculationStartTime,
       calculationEndTime: basicInfo.calculationEndTime,
       targetValueStartDate: basicInfo.targetValueStartDate,
       targetValueEndDate: basicInfo.targetValueEndDate,
       remark: basicInfo.remark,
       calcMode: tabData?.calcMode || 1, // 计算方式：1-标准差，2-CV
-      includeOutOfControlData: tabData?.excludeLostControl ? false : true
+      includeOutOfControlData: tabData?.excludeLostControl //失控数据不参与计算 0 不参与 1 参与
     };
 
     // 添加表格数据
-    if (activeTab.value === 'bzbzc') {
+    if (activeTab.value === "bzbzc") {
       // 靶值标准差数据
-      saveData.periodDetails = (tabData?.tableData || []).map(item => ({
+      saveData.periodDetails = (tabData?.tableData || []).map((item) => ({
         itemId: item.itemId,
         cvValue: item.cvValue || item.cv || 0,
         targetValue: item.targetValue || 0,
         stdDev: item.standardDeviation || item.stdDev || 0,
-        specialHandle: item.specialHandleType === 'special' ? 1 : 0
+        specialHandle: item.specialHandle
       }));
     } else {
       // 定性数据
-      saveData.qualitativePeriods = (tabData?.tableData || []).map(item => ({
+      saveData.qualitativePeriods = (tabData?.tableData || []).map((item) => ({
         itemId: item.itemId,
-        qualitativeDescription: item.qualitativeDesc || "",
-        specialHandle: item.specialHandleType === 'special' ? 1 : 0,
-        dynamicPanelJson: item.specialInfo ? JSON.stringify(item.specialInfo) : ""
+        qualitativeDescription: item.qualitativeDescription,
+        specialHandle: item.specialHandle,
+        dynamicPanelJson: item.dynamicPanelJson
       }));
     }
 
@@ -385,11 +435,11 @@ const handleSave = async () => {
       onClose();
       emits("success");
     } else {
-      ElMessage.error(res.message || '保存失败');
+      // ElMessage.error(res.message || "保存失败");
     }
   } catch (e) {
-    console.error('保存失败:', e);
-    ElMessage.error('保存失败');
+    console.error("保存失败:", e);
+    // ElMessage.error("保存失败");
   }
 };
 

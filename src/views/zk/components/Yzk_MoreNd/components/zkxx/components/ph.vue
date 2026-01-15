@@ -15,12 +15,12 @@
     <ShowTable class="pb-3" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
       <!-- 报告值 - 可编辑 -->
       <template #emptyValue="{ row }">
-        <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable />
+        <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'"/>
         <span v-else>{{ row.emptyValue }}</span>
       </template>
       <!-- 备注 - 可编辑 -->
       <template #remark="{ row }">
-        <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable />
+        <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'"/>
         <span v-else>{{ row.remark }}</span>
       </template>
       <!-- 质控状态 -->
@@ -35,7 +35,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted, reactive } from "vue";
+import { ref, computed, watch, onMounted, reactive,inject } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { 
@@ -43,7 +43,8 @@ import {
   getCompareInfoSave, 
   getCompareInfoDelete 
 } from "@/api/server/zk/yzk_dnd.js";
-
+// 注入切换组件的方法
+const switchZkComp = inject('switchZkComp', null);
 // 接收父组件传递的批号信息
 const props = defineProps({
   batchInfo: {
@@ -92,6 +93,7 @@ const columns = ref([
   { prop: "qcStatus", label: "质控状态", minWidth: 80, slot: "qcStatus" },
   { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
   { prop: "qualitativeDescription", label: "定性描述", minWidth: 100 },
+  { prop: "statusName", label: "是否使用", minWidth: 80 },
   { prop: "operator", label: "操作者", minWidth: 80 },
   { prop: "remark", label: "备注", minWidth: 120, slot: "remark" }
 ]);
@@ -180,6 +182,7 @@ const getListApi = async (params) => {
   
   try {
     const requestParams = {
+      instrumentId: props.selectedItem.instrumentId,
       itemId: props.selectedItem.itemId,
       startTime: props.dateRange?.[0] || '',
       endTime: props.dateRange?.[1] || '',
@@ -265,10 +268,9 @@ const handleEdit = () => {
 const handleSave = async () => {
   try {
     const tableData = tableRef.value?.tableData || [];
-    const saveData = tableData.map(row => ({
-      id: row.id,
-      emptyValue: row.emptyValue,
-      remark: row.remark
+    const saveData = tableData.map(item => ({
+      ...item,
+      emptyValue: item.emptyValue?.toString(),
     }));
     
     const res = await getCompareInfoSave(saveData);
@@ -287,7 +289,21 @@ const handleSave = async () => {
 
 // 失控处理
 const handleOutOfControl = () => {
-  // TODO: 实现失控处理逻辑
+  const tableData = tableRef.value?.tableData || [];
+   if (tableData.length === 0) {
+    ElMessage.warning('没有需要处理的数据');
+    return;
+  }
+  // 提取表格数据中的 resultId 数组
+  const insQcPeriodResultIds = tableData
+    .filter(item => item.id)
+    .map(item => item.id);
+      // 跳转到失控处理页面，携带 resultId 数组
+  if (switchZkComp) {
+    switchZkComp('/skcl', { insQcPeriodResultIds });
+  } else {
+    ElMessage.warning('无法跳转到失控处理页面');
+  }
   console.log("失控处理");
 };
 

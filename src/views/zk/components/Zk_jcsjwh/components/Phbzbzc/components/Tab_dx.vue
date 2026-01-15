@@ -18,22 +18,24 @@
     </div>
 
     <!-- 新增/编辑弹框 -->
-    <Dialog_add_bzAnddx ref="dialogRef" @success="onSaveSuccess" />
+    <Dialog_add_bzAnddx ref="dialogRef" :search-instrument-id="searchInstrumentId" @success="onSaveSuccess" />
   </div>
 </template>
 
 <script setup>
-import { ref, watch,onMounted } from "vue";
+import { ref, watch, onMounted } from "vue";
 import { Plus } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_add_bzAnddx from "./Dialog_add_bzAnddx.vue";
-import{
-  phzbzc_getQualitativePage,//获取定性列表
-  phzbzc_deleteQualitativeByBatch,//删除定性
+import { cloneDeep } from "lodash";
+import {
+  phzbzc_getQualitativePage, //获取定性列表
+  phzbzc_deleteQualitativeByBatch //删除定性
 } from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
-  selectedPh: { type: Object, default: () => ({}) }
+  selectedPh: { type: Object, default: () => ({}) },
+  searchInstrumentId: { type: [Number, String], default: 0 }
 });
 
 const tableRef = ref();
@@ -50,7 +52,7 @@ const columns = [
  * 获取定性列表数据（根据批号ID分页查询定性配置）
  */
 const getListApi = async (params) => {
-  if (!props.selectedPh || !props.selectedPh.id) {
+  if (!props.selectedPh || !props.selectedPh.batchId) {
     return { code: 200, data: { records: [], total: 0 } };
   }
 
@@ -58,7 +60,7 @@ const getListApi = async (params) => {
     const res = await phzbzc_getQualitativePage({
       pageNum: params?.pageNum || params?.currentPage || 1,
       pageSize: params?.pageSize || 10,
-      batchId: props.selectedPh.id
+      batchId: props.selectedPh.batchId
     });
 
     if (res.code === 200 && res.data) {
@@ -74,8 +76,8 @@ const getListApi = async (params) => {
     }
     return { code: 200, data: { records: [], total: 0 } };
   } catch (error) {
-    console.error('获取定性列表失败:', error);
-    ElMessage.error('获取定性列表失败');
+    console.error("获取定性列表失败:", error);
+    ElMessage.error("获取定性列表失败");
     return { code: 200, data: { records: [], total: 0 } };
   }
 };
@@ -84,18 +86,18 @@ const getListApi = async (params) => {
  * 刷新表格
  */
 const refreshTable = () => {
-  tableRef.value?.getList({id:props.selectedPh.id}, true);
+  tableRef.value?.getList({ id: props.selectedPh.batchId }, true);
 };
 
 /**
  * 新增
  */
 const handleAdd = () => {
-  if (!props.selectedPh || !props.selectedPh.id) {
+  if (!props.selectedPh || !props.selectedPh.batchId) {
     ElMessage.warning("请先选择批号");
     return;
   }
-  // 传递批号信息给弹框
+  // 传递批号信息给弹框，仪器ID通过 props 传递
   dialogRef.value?.open(null, "dx", props.selectedPh);
 };
 
@@ -103,8 +105,9 @@ const handleAdd = () => {
  * 编辑
  */
 const handleEdit = (row) => {
-  // 传递项目信息和批号信息给弹框
-  dialogRef.value?.open(row, "dx", props.selectedPh);
+  // 传递项目信息、批号信息给弹框，仪器ID通过 props 传递
+  let tableRow = cloneDeep({ ...row, qualitativePeriods: tableRef.value?.tableData });
+  dialogRef.value?.open(tableRow, "dx", props.selectedPh);
 };
 
 /**
@@ -118,17 +121,17 @@ const handleDelete = async (row) => {
       cancelButtonText: "取消"
     });
 
-    const res = await phzbzc_deleteQualitativeByBatch({ batchId: props.selectedPh.id });
+    const res = await phzbzc_deleteQualitativeByBatch({ id: row.id });
     if (res.code === 200) {
       ElMessage.success("删除成功");
-      await refreshTable();
+      refreshTable();
     } else {
-      ElMessage.error(res.message || '删除失败');
+      // ElMessage.error(res.message || '删除失败');
     }
   } catch (e) {
-    if (e !== 'cancel') {
-      console.error('删除失败:', e);
-      ElMessage.error('删除失败');
+    if (e !== "cancel") {
+      console.error("删除失败:", e);
+      // ElMessage.error('删除失败');
     }
   }
 };
@@ -144,7 +147,7 @@ const onSaveSuccess = () => {
 watch(
   () => props.selectedPh,
   (newVal) => {
-    if (newVal && newVal.id) {
+    if (newVal && newVal.batchId) {
       refreshTable();
     }
   },

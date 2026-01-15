@@ -6,7 +6,7 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden">
     <!-- 表格 -->
-    <div class="flex-1 min-h-0">
+    <div class="h-[400px]">
       <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="false" :data="tableData">
         <!-- 项目 -->
         <template #itemName="{ row }">
@@ -27,9 +27,10 @@
         <template #specialHandle="{ row }">
           <div class="flex items-center gap-2">
             <el-button plain size="small" @click="handleSpecialEdit(row)">编辑</el-button>
-            <el-select v-model="row.specialHandleType" placeholder="请选择" class="w-[120px]">
-              <el-option label="正常判定" value="1" />
-              <el-option label="特殊处理" value="2" />
+            <el-select v-model="row.specialHandle" placeholder="请选择" class="w-[120px]">
+              <el-option label="正常判定" :value="0" />
+              <el-option label="即刻法" :value="1" />
+              <el-option label="不参与" :value="2" />
             </el-select>
           </div>
         </template>
@@ -52,7 +53,7 @@ const dialogEditSpecialRef = ref(); // 特殊处理编辑弹框引用
 const columns = [
   { prop: "itemName", label: "项目", minWidth: 140 },
   { prop: "itemShortName", label: "简称", width: 100 },
-  { prop: "qualitativeDesc", label: "定性描述", minWidth: 200 },
+  { prop: "qualitativeDescription", label: "定性描述", minWidth: 200 },
   { prop: "specialHandle", label: "特殊处理", minWidth: 200 }
 ];
 
@@ -60,22 +61,27 @@ const columns = [
 const tableData = ref([]);
 
 /**
- * 特殊处理编辑 - 传递specialInfo给弹框
+ * 特殊处理编辑 - 传递行对象和索引给弹框
  */
 const handleSpecialEdit = (row) => {
-  dialogEditSpecialRef.value?.open(row, updateSpecialInfo);
+  // 找到该行在表格中的索引
+  const rowIndex = tableData.value.findIndex((item) => item === row);
+  if (rowIndex !== -1) {
+    dialogEditSpecialRef.value?.open(row, rowIndex, updateSpecialInfo);
+  }
 };
 
 /**
  * 更新specialInfo - 由Dialog_dx_edit_special调用（前端保存）
- * @param {Number} rowId - 行的id
+ * @param {Number} rowIndex - 行在表格中的索引
  * @param {Array} newSpecialInfo - 新的specialInfo数组
  */
-const updateSpecialInfo = (rowId, newSpecialInfo) => {
-  const row = tableData.value.find((item) => item.id === rowId);
-  if (row) {
-    row.specialInfo = newSpecialInfo;
-    console.log(`已更新行 ${rowId} 的 specialInfo:`, newSpecialInfo);
+const updateSpecialInfo = (rowIndex, newSpecialInfo) => {
+  // 通过索引直接更新表格数据
+  if (tableData.value[rowIndex]) {
+    //newSpecialInfo是list 需要转成json字符串
+    tableData.value[rowIndex].dynamicPanelJson = JSON.stringify(newSpecialInfo);
+    console.log(`已更新第 ${rowIndex + 1} 行（${tableData.value[rowIndex].itemName}）的 dynamicPanelJson:`, newSpecialInfo);
   }
 };
 
@@ -99,9 +105,8 @@ const getData = () => {
  * 加载数据（编辑时由父组件调用）
  */
 const loadData = (data) => {
-  if (data && Array.isArray(data)) {
+    console.log('123',data)
     tableData.value = data;
-  }
 };
 
 defineExpose({ getData, loadData });

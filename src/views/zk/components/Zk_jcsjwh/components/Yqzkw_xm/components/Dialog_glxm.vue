@@ -9,7 +9,7 @@
       <!-- 左：已关联项目 -->
       <div class="flex-1 h-full border border-[#e5e6eb] rounded-md p-3 min-h-0 min-w-0 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
-          <div class="text-[#666]">已关联项目</div>
+          <div class="text-[#666]">关联项目</div>
         </div>
         <div class="flex-1 min-h-0 overflow-auto">
           <ShowTable ref="leftTbl" class="flex-1" :columns="leftColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="leftApi" @handleSelectionChange="onLeftSelection" />
@@ -25,7 +25,7 @@
       <!-- 右：未关联项目 -->
       <div class="flex-1 h-full border border-[#e5e6eb] rounded-md p-3 min-h-0 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
-          <span class="text-[#666]">未关联仪器</span>
+          <span class="text-[#666]">仪器项目</span>
           <div class="ml-auto flex items-center gap-2">
             <el-input class="w-[280px]" v-model="rightKeyword" placeholder="项目名称/编码" clearable @change="$refs.rightTbl?.getList({}, true)" />
             <el-button type="primary" @click="$refs.rightTbl?.getList({}, true)">查询</el-button>
@@ -49,10 +49,11 @@ import {
   yqzkw_deleteProject //移除
 } from "@/api/server/zk/Zkjcsjwh.js";
 import { 
-  yqsz_getTableList,//右侧列表
+  yqsz_yqxm_getTableList,//右侧列表
  } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 const props = defineProps({
-  zkwId: { type: [String, Number], default: null }
+  zkwId: { type: [String, Number], default: null },
+  selectedRow: { type: Object, default: () => ({}), required: true }
 });
 
 const emits = defineEmits(["success"]);
@@ -69,9 +70,9 @@ const leftColumns = [
 ];
 
 const rightColumns = [
-  { prop: "id", label: "仪器ID", width: 100 },
-  { prop: "tname", label: "仪器名称", minWidth: 160 },
-  { prop: "code", label: "仪器编码", minWidth: 120 }
+  { prop: "itemCode", label: "项目编码", width: 100 },
+  { prop: "itemName", label: "项目名称", minWidth: 160 },
+  { prop: "enName", label: "项目简称", minWidth: 120 }
 ];
 
 // 左侧已关联项目列表
@@ -90,11 +91,13 @@ const leftApi = async (params) => {
 
 // 右侧仪器项目列表
 const rightApi = async (params) => {
-  const res = await yqsz_getTableList({
+  console.log(11111111111,props.selectedRow);
+  const res = await yqsz_yqxm_getTableList({
     pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 10,
     keyword: rightKeyword.value,
-    status: 1
+    status: 1,
+    instrumentId: props.selectedRow.instrumentId
   });
   return res;
 };
@@ -114,7 +117,7 @@ const moveToLeft = async () => {
     return;
   }
 
-  const itemIds = rightSel.value.map((r) => r.id);
+  const itemIds = rightSel.value.map((r) => r.itemId);
   const res = await yqzkw_addProject({
     instQcMatId: props.zkwId,
     itemIds: itemIds
@@ -139,9 +142,7 @@ const moveToRight = async () => {
 
   const ids = leftSel.value.map((r) => r.id);
   // 批量删除，一个一个调用删除接口
-  for (const id of ids) {
-    await yqzkw_deleteProject({ id });
-  }
+ await yqzkw_deleteProject({ids});
   
   ElMessage.success("移除成功");
   leftSel.value = [];

@@ -69,16 +69,17 @@ const bottomColumns = [
   { prop: "within3SdCount", label: "±3SD包内", minWidth: 100 },
   { prop: "calculatedTargetValue", label: "计算靶值", minWidth: 100 },
   { prop: "calculatedStandardDeviation", label: "计算标准差", minWidth: 120 },
-  { prop: "calculatedCv", label: "计算CV", minWidth: 100, format: (row) => row.calculatedCv ? `${(row.calculatedCv * 100).toFixed(2)}%` : "" },
-  { prop: "meanDeviationRate", label: "均值偏移率", minWidth: 100, format: (row) => row.meanDeviationRate ? `${(row.meanDeviationRate * 100).toFixed(2)}%` : "" },
+  { prop: "calculatedCv", label: "计算CV", minWidth: 100, format: (row) => row.calculatedCv ? `${(row.calculatedCv).toFixed(2)}%` : "" },
+  { prop: "meanDeviationRate", label: "均值偏移率", minWidth: 100, format: (row) => row.meanDeviationRate ? `${(row.meanDeviationRate).toFixed(2)}%` : "" },
   { prop: "outOfControlCount", label: "失控次数", minWidth: 100 },
-  { prop: "inControlRate", label: "在控率", minWidth: 100, format: (row) => row.inControlRate ? `${(row.inControlRate * 100).toFixed(2)}%` : "" },
+  { prop: "inControlRate", label: "在控率", minWidth: 100, format: (row) => row.inControlRate ? `${(row.inControlRate).toFixed(2)}%` : "" },
   { prop: "meanDeviationComplianceRate", label: "均值偏移达标率", minWidth: 140, format: (row) => row.meanDeviationComplianceRate ? `${(row.meanDeviationComplianceRate * 100).toFixed(2)}%` : "" }
 ];
 
 const month = ref(dayjs().format("YYYY-MM"));
 const handleMonthChange = (value) => {
   month.value = value;
+  if (!value) return;
   dateRange.value = [dayjs(value).startOf("month").format("YYYY-MM-DD"), dayjs(value).endOf("month").format("YYYY-MM-DD")];
 };
 /**

@@ -95,39 +95,6 @@ const columns = computed(() => {
   return cols;
 });
 
-// 生成模拟数据
-const getMockData = () => {
-  const headers = props.dynamicHeaders || [];
-  const mockRecords = [
-    { receiveDate: '2025-11-11', itemName: '白细胞', shortCode: 'WBC' },
-    { receiveDate: '2025-11-11', itemName: '红细胞', shortCode: 'HXB' },
-    { receiveDate: '2025-11-12', itemName: '血红蛋白', shortCode: 'HGB' }
-  ];
-  
-  // 根据动态表头生成动态字段
-  mockRecords.forEach((record, recordIndex) => {
-    headers.forEach((item) => {
-      if (item.groupDetail && item.groupDetail.length > 0) {
-        item.groupDetail.forEach((detail) => {
-          const prop = detail.prop || detail.props;
-          if (prop.includes('Value') || prop.includes('value')) {
-            record[prop] = (30 + recordIndex * 5).toString();
-          } else if (prop.includes('target') || prop.includes('Target')) {
-            record[prop] = (29.5 + recordIndex * 5).toFixed(3);
-          } else if (prop.includes('Time') || prop.includes('time')) {
-            record[prop] = `${10 + recordIndex}:00:00`;
-          }
-        });
-      }
-    });
-  });
-  
-  return mockRecords.map((item, index) => ({
-    ...item,
-    rowNo: index + 1
-  }));
-};
-
 // 获取列表数据API
 const getListApi = async (params) => {
   try {
@@ -150,25 +117,20 @@ const getListApi = async (params) => {
         }
       };
     }else{
-   // 接口无数据时使用模拟数据
-    const mockRecords = getMockData();
     return {
       code: 200,
       data: {
-        records: mockRecords,
-        total: mockRecords.length
+        records: [],
+        total: 0
       }
     };
     }
   } catch (error) {
-    console.error('获取对比信息表格数据失败:', error);
-    // 接口报错时使用模拟数据
-    const mockRecords = getMockData();
     return {
       code: 200,
       data: {
-        records: mockRecords,
-        total: mockRecords.length
+        records: [],
+        total: 0
       }
     };
   }

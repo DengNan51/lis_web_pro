@@ -26,7 +26,7 @@
         </el-tabs>
         <div class="flex-1 min-h-0">
           <template v-if="selectedRow && selectedRow.itemId">
-            <component :is="compMap[activeName]" :selected-id="selectedRow.itemId" :selected-row="selectedRow" :instrument-id="query.instrumentId" class="h-full" />
+            <component :is="compMap[activeName]" :selected-id="selectedRow.itemId" :selected-row="selectedRow" class="h-full" />
           </template>
           <template v-else>
             <el-empty description="请选择左侧仪器项目" />

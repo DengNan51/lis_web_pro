@@ -26,7 +26,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, watch, nextTick } from "vue";
 import * as echarts from "echarts";
-
+import dayjs from "dayjs";
 /**
  * 组件 Props
  * @property {Object} chartData - 图表数据配置对象
@@ -499,7 +499,8 @@ const initChart = () => {
       axisLabel: {
         rotate: 45, // 标签倾斜 45 度，避免数据过多时重叠
         interval: "auto", // 自动计算间隔，避免标签重叠
-        fontSize: 11
+        fontSize: 11,
+        formatter:(value)=>dayjs(value).format("YYYY-MM-DD")
       },
       splitLine: {
         show: false // X轴不显示分割线

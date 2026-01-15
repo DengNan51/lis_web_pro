@@ -10,7 +10,7 @@
       <div class="flex items-center gap-2 mb-[12px]">
         <div class="flex gap-2 items-center">
           <span class="whitespace-nowrap">质控类型</span>
-          <el-select v-model="query.ruleType" placeholder="请选择" clearable @change="refreshTable(true)" class="w-[180px]">
+          <el-select v-model="query.ruleType" placeholder="请选择" clearable @change="refreshTable(true)" class="w-[180px]" :empty-values="[null, undefined]" :value-on-clear="null">
             <el-option v-for="item in ruleTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </div>
@@ -64,7 +64,7 @@ import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { zkgz_getTableList, zkgz_add, zkgz_edit, zkgz_delete } from "@/api/server/zk/Zkjcsjwh.js";
-const query = reactive({ keyword: "" });
+const query = reactive({ keyword: "", ruleType: null });
 const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
@@ -118,31 +118,25 @@ const formConfig = computed(() => [
     options: ruleTypeOptions
   },
   {
-    type: "color",
-    label: "颜色",
-    span: 12,
-    prop: "color"
-  },
-  {
     type: "input-number",
-    label: "N结果",
+    label: "N个结果",
     span: 12,
     prop: "nResult",
     attrs: { placeholder: "请输入N结果", min: 0 }
   },
   {
     type: "input-number",
-    label: "M结果",
+    label: "M个结果",
     span: 12,
     prop: "mResult",
     attrs: { placeholder: "请输入M结果", min: 0 }
   },
   {
     type: "input-number",
-    label: "X限值",
+    label: "X倍",
     span: 12,
     prop: "xLimit",
-    attrs: { placeholder: "请输入X限值", step: 0.1 }
+    attrs: { placeholder: "请输入X限值", step: 0.1, disabled: query.ruleType === 1 }
   },
   {
     type: "input-number",
@@ -150,6 +144,12 @@ const formConfig = computed(() => [
     span: 12,
     prop: "yLimit",
     attrs: { placeholder: "请输入Y限值", step: 0.1 }
+  },
+   {
+    type: "color",
+    label: "颜色",
+    span: 12,
+    prop: "color"
   },
   {
     type: "input",
@@ -216,12 +216,14 @@ const handleAdd = () => {
   formRef.value?.clearValidate?.();
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
-  
+
   // 清空 form 对象的所有属性（删除之前从 row 中赋值的额外字段）
-  Object.keys(form).forEach(key => delete form[key]);
+  Object.keys(form).forEach((key) => delete form[key]);
   // 重新赋值 emptyForm 的字段
   Object.assign(form, emptyForm);
-  
+  if (query.ruleType === 1) {
+    form.xLimit = 4;
+  }
   selectedRow.value = null;
   isAdding.value = true;
 };
@@ -229,7 +231,7 @@ const handleAdd = () => {
 const handleCancel = () => {
   isAdding.value = false;
   // 清空 form 对象的所有属性
-  Object.keys(form).forEach(key => delete form[key]);
+  Object.keys(form).forEach((key) => delete form[key]);
   // 重新赋值 emptyForm 的字段
   Object.assign(form, emptyForm);
 };

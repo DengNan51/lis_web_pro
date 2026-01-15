@@ -24,7 +24,8 @@ import {
   sjjzy_editSjOrJzy //编辑试剂/校准液
 } from "@/api/server/zk/Zkjcsjwh";
 const emit = defineEmits(["refresh"]);
-
+const props = defineProps({
+});
 const visible = ref(false);
 const isAdding = ref(false);
 const formRef = ref();
@@ -99,21 +100,21 @@ const formConfig = computed(() => [
     label: "有效期",
     span: 12,
     prop: "expiryDate",
-    attrs: { placeholder: "请选择有效期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD 00:00:00",type: "datetime" }
+    attrs: { placeholder: "请选择有效期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD 00:00:00", type: "datetime" }
   },
   {
     type: "date",
     label: "开始使用日期",
     span: 12,
     prop: "startDate",
-    attrs: { placeholder: "请选择开始日期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD 00:00:00",type: "datetime" }
+    attrs: { placeholder: "请选择开始日期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD 00:00:00", type: "datetime" }
   },
   {
     type: "date",
     label: "截止日期",
     span: 12,
     prop: "endDate",
-    attrs: { placeholder: "请选择截止日期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD 00:00:00",type: "datetime" }
+    attrs: { placeholder: "请选择截止日期", format: "YYYY-MM-DD", valueFormat: "YYYY-MM-DD 00:00:00", type: "datetime" }
   },
   {
     type: "select",
