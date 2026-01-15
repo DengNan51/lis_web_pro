@@ -4,7 +4,7 @@
  * @Description: 质控对比-质控信息页签
 -->
 <template>
-  <div class="h-full w-full flex overflow-hidden gap-[12px]">
+  <div class="h-full w-full flex overflow-hidden">
     <!-- 左侧：表格和图表 -->
     <div class="w-[60%] h-full flex flex-col min-h-0">
       <!-- 上部：表格 -->
@@ -25,7 +25,7 @@
     <!-- 右侧：动态标签页 -->
     <div class="w-[40%] h-full flex flex-col min-h-0">
       <template v-if="selectedQcMaterials.length > 0">
-        <div class="flex items-center mb-[12px]">
+        <div class="flex items-center mb-[12px] overflow-scroll">
           <el-button type="primary" @click="handleOutOfControl">失控处理</el-button>
           <el-button type="primary" :disabled="isEditMode" @click="handleRejudge">全部重新判定</el-button>
           <!-- 详细信息标签页不显示编辑/删除按钮，其他标签页显示 -->
@@ -39,11 +39,11 @@
           <!-- 多选 -->
           <el-checkbox-group v-model="checkboxValues" class="ml-[12px]">
             <el-checkbox label="失控数据不参与计算" value="1"></el-checkbox>
-            <el-checkbox label="示不使用质控数据" value="2"></el-checkbox>
+            <el-checkbox label="显示不使用质控数据" value="2"></el-checkbox>
           </el-checkbox-group>
         </div>
         <el-tabs v-model="activeTabName" @tab-change="handleTabChange">
-          <el-tab-pane class="h-full" v-for="(item, index) in rightTabList" :key="index" :name="item.name" :label="item.name"></el-tab-pane>
+          <el-tab-pane class="h-full" v-for="(item, index) in rightTabList" :key="index" :name="item.tabKey" :label="item.name"></el-tab-pane>
         </el-tabs>
         <div class="flex-1 min-h-0">
           <ShowTable ref="compareTableRef" class="h-full" :columns="compareColumns" :pagination-is-show="false" :indexType="activeTabName === '对比信息' ? false : true" :get-list-api="getCompareListApi">
@@ -243,13 +243,15 @@ const rightTabList = computed(() => {
   const fixedList = [
     {
       name: "对比信息",
+      tabKey: "对比信息",
       id: null
     }
   ];
   // 使用后端返回的标签页列表
   const dynamicList = tabList.value.map((item) => {
     return {
-      name: `${item.concentration}_${item.batchNumber}`, // 浓度+批号
+      name: `${item.itemName}-${item.instrumentName}-${item.concentration}-${item.batchNumber}`, // 浓度+批号
+      tabKey: String(item.id),
       id: item.id,
       ...item
     };
@@ -258,7 +260,7 @@ const rightTabList = computed(() => {
 });
 //标签页切换
 const handleTabChange = (tabName) => {
-  console.log(tabName);
+  console.log(tabName,'wrwrwerwr');
   // 切换标签页时退出编辑模式
   isEditMode.value = false;
   getRightTableList();
@@ -307,8 +309,12 @@ const getCompareListApi = async (params) => {
   }
 
   // 其他标签页：调用质控详情接口（根据headerid查询）
+  if (!qcMaterialId) {
+    return { code: 200, data: { records: [], total: 0 } };
+  }
+
   const queryParams = {
-    materialBatchIds: selectedMaterialBatchIds
+    matItemPeriodDetailId: qcMaterialId
   };
   const res = await zkdb_zkxx_comparisonDetail(queryParams);
   return res;
@@ -472,7 +478,7 @@ const handleSelectionChange = async (selection) => {
 };
 const getRightTableList = async () => {
   // 根据当前标签页查找对应的数据
-  const currentTab = rightTabList.value.find((tab) => tab.name === activeTabName.value);
+  const currentTab = rightTabList.value.find((tab) => tab.tabKey === activeTabName.value);
 
   // 获取勾选数据的materialBatchId合集数组
   const selectedMaterialBatchIds = selectedQcMaterials.value
