@@ -50,24 +50,45 @@
         <div class="flex-1 flex items-center justify-center p-3 overflow-hidden">
           <!-- LJ 图 -->
           <div v-if="activeChartTab === 'LJ'" class="w-full h-full">
-            <LJ_echarts 
-              v-if="ljChartData"
-              :qc-name="ljChartData.qcName"
-              :target="ljChartData.target"
-              :sd="ljChartData.sd"
-              :qc-data="ljChartData.qcData"
-              :rules="ljChartData.rules"
-              :colors="ljChartData.colors"
-              :echarts-config="ljChartData.echartsConfig"
-            />
+            <template v-if="showLjChart">
+              <div class="w-full h-full overflow-auto">
+                <div
+                  v-for="(ljItem, idx) in ljChartDataList"
+                  :key="idx"
+                  class="w-full"
+                  :style="{ height: ljChartDataList.length > 1 ? '420px' : '100%' }"
+                >
+                  <LJ_echarts
+                    :qc-name="ljItem.qcName"
+                    :target="ljItem.target"
+                    :limitUp="ljItem.limitUp"
+                    :limitDown="ljItem.limitDown"
+                    :sd="ljItem.sd"
+                    :qc-data="ljItem.qcData"
+                    :y-axis-data="ljItem.yAxisData"
+                    :mark-lines="ljItem.markLines"
+                    :colors="ljItem.colors"
+                    :echarts-config="ljItem.echartsConfig"
+                  />
+                </div>
+              </div>
+            </template>
             <el-empty v-else description="请选择质控物" />
           </div>
           <!-- Z 分图 -->
           <div v-else class="w-full h-full">
-            <Z_echarts 
-              v-if="zChartData"
-              :chart-data="zChartData"
-            />
+            <template v-if="showZChart">
+              <div class="w-full h-full overflow-auto">
+                <div
+                  v-for="(zItem, idx) in zChartDataList"
+                  :key="idx"
+                  class="w-full"
+                  :style="{ height: zChartDataList.length > 1 ? '420px' : '100%' }"
+                >
+                  <Z_echarts :chart-data="zItem" />
+                </div>
+              </div>
+            </template>
             <el-empty v-else description="请选择质控物" />
           </div>
         </div>
@@ -106,7 +127,12 @@ import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
 import Dbxx from "./components/dbxx.vue";
 import Ph from "./components/ph.vue";
-import { getMaterialList, getCompareInfoHeaders } from "@/api/server/zk/yzk_dnd.js";
+import { 
+  getMaterialList, 
+  getCompareInfoHeaders,
+  getMonthlyLjGraphic, //L-J图数据查询
+  getMonthlyZScoreGraphic //Z图数据查询
+ } from "@/api/server/zk/yzk_dnd.js";
 
 // 接收父组件传递的数据
 const props = defineProps({
@@ -149,17 +175,21 @@ const dialogZConfigRef = ref(null);
 const selectedLeftRow = ref(null);
 
 // LJ 图表数据
-// 注意：echartsConfig 配置信息来源于后端，刷新页面后会重新从后端获取，前端保存只是临时修改
-const ljChartData = ref(null);
+const showLjChart = ref(false);
+const ljChartDataList = ref([]);
 
 // Z 图表数据
-const zChartData = ref(null);
+const showZChart = ref(false);
+const zChartDataList = ref([]);
 
 // 统计图tab
 const chartTabs = ref([
   { label: "L-J图", name: "LJ" },
   { label: "Z分图", name: "Z" }
 ]);
+
+//默认L-J图
+const activeChartTab = ref("LJ");
 
 // 右侧tab
 const activeRightTab = ref("Dbxx");
@@ -478,225 +508,123 @@ const setMockCompareHeaders = () => {
 };
 
 // 更新图表数据
-const updateChartData = () => {
+const updateChartData = async () => {
   // 优先使用多选数据，其次使用单选
   const selectedRows = selectedLeftRows.value.length > 0 ? selectedLeftRows.value : (selectedLeftRow.value ? [selectedLeftRow.value] : []);
 
   if (selectedRows.length === 0) {
-    ljChartData.value = null;
-    zChartData.value = null;
+    ljChartDataList.value = [];
+    showLjChart.value = false;
+    zChartDataList.value = [];
+    showZChart.value = false;
     return;
   }
 
-  // 生成 LJ 图数据（多个质控物合并显示，Y轴使用1-7范围）
-  // TODO: 从后端获取配置信息
-  const qcName = selectedRows.map(r => r.instrumentQcName).join(' + ');
-  ljChartData.value = {
-    qcName: qcName,
-    target: 4, // Y轴靶值位置
-    sd: 1, // Y轴间隔
-    // echartsConfig: 从后端获取的配置信息（刷新页面后会重新获取）
-    echartsConfig: {
-      xAxisType: 'date',
-      showDate: false,
-      showStatus: false,
-      showResult: true,
-      showOperator: false,
-      showVerticalLine: false,
-      showSplitLine: true,
-      showLine: true,
-      showPoints: true,
-      padZero: false,
-      warningColor: '#FF9933',
-      outOfControlColor: '#E53935',
-      verticalLineColor: '#2E7D32'
-    },
-    // Y轴数据（1-7范围）
-    yAxisData: [
-      { label: "-3SD", value: 1, color: "#ff0000" },
-      { label: "-2SD", value: 2, color: "#ff9900" },
-      { label: "-1SD", value: 3, color: "#666666" },
-      { label: "靶值", value: 4, color: "#00cc00" },
-      { label: "+1SD", value: 5, color: "#666666" },
-      { label: "+2SD", value: 6, color: "#ff9900" },
-      { label: "+3SD", value: 7, color: "#ff0000" }
-    ],
-    // 水平参考线
-    markLines: [
-      { label: "+3SD", value: 7, color: "#ff0000" },
-      { label: "+2SD", value: 6, color: "#ff9900" },
-      { label: "+1SD", value: 5, color: "#999999" },
-      { label: "靶值", value: 4, color: "#00cc00" },
-      { label: "-1SD", value: 3, color: "#999999" },
-      { label: "-2SD", value: 2, color: "#ff9900" },
-      { label: "-3SD", value: 1, color: "#ff0000" }
-    ],
-    colors: {
-      outOfControl: "#E53935",
-      warning: "#FF9933",
-      normal: "#6CB542",
-      target: "#6CB542",
-      attention: "#666666"
-    },
-    qcData: generateMockQcData(selectedRows)
+  const batchIds = selectedRows.map((r) => r.batchId).filter((id) => id);
+  if (!batchIds.length) {
+    ljChartDataList.value = [];
+    showLjChart.value = false;
+    zChartDataList.value = [];
+    showZChart.value = false;
+    return;
+  }
+
+  const requestParams = {
+    batchIds,
+    startTime: dateRange.value?.[0] || "",
+    endTime: dateRange.value?.[1] || "",
+    instrumentId: props.selectedItem?.instrumentId,
+    itemId: props.selectedItem?.itemId
   };
 
-  // 生成 Z 图数据（多个质控物多条线，Y轴使用1-7范围）
-  // TODO: 从后端获取配置信息
-  const colors = ["#333333", "#0066ff", "#00cc66", "#ff6600", "#9933ff", "#ff3366"];
-  zChartData.value = {
-    // Y轴数据（1-7范围）
-    yAxisData: [
-      { label: "-3SD", value: 1, color: "#ff0000" },
-      { label: "-2SD", value: 2, color: "#ff9900" },
-      { label: "-1SD", value: 3, color: "#666666" },
-      { label: "靶值", value: 4, color: "#00cc00" },
-      { label: "+1SD", value: 5, color: "#666666" },
-      { label: "+2SD", value: 6, color: "#ff9900" },
-      { label: "+3SD", value: 7, color: "#ff0000" }
-    ],
-    // 水平参考线
-    markLines: [
-      { label: "+3SD", value: 7, color: "#ff0000" },
-      { label: "+2SD", value: 6, color: "#ff9900" },
-      { label: "+1SD", value: 5, color: "#999999" },
-      { label: "靶值", value: 4, color: "#00cc00" },
-      { label: "-1SD", value: 3, color: "#999999" },
-      { label: "-2SD", value: 2, color: "#ff9900" },
-      { label: "-3SD", value: 1, color: "#ff0000" }
-    ],
-    series: selectedRows.map((row, idx) => ({
-      name: row.instrumentQcName,
-      data: generateZMockData(),
-      color: colors[idx % colors.length]
-    })),
-    // echartsConfig: 从后端获取的配置信息（刷新页面后会重新获取）
-    echartsConfig: {
-      xAxisType: 'date',
-      showSplitLine: false,
-      showLine: true,
-      showSymbol: true,
-      connectNulls: false,
-      showVerticalLine: false,
-      verticalLineColor: '#2E7D32'
-    }
-  };
-};
-
-// 生成模拟LJ质控数据（Y轴值使用1-7范围）
-const generateMockQcData = (selectedRows) => {
-  const baseDate = new Date('2021-12-01');
-  const data = [];
-  
-  // 生成 8 个数据点
-  for (let i = 0; i < 8; i++) {
-    const currentDate = new Date(baseDate);
-    currentDate.setDate(currentDate.getDate() + i);
-    currentDate.setHours(8 + Math.floor(Math.random() * 8));
-    currentDate.setMinutes(Math.floor(Math.random() * 60));
-    
-    let value, controlStatus, status;
-    const rand = Math.random();
-    
-    // 生成1-7范围的值
-    if (rand < 0.7) {
-      // 在控：3-5（靶值附近）
-      value = 3.5 + Math.random() * 1.5;
-      status = 1;
-      controlStatus = '在控';
-    } else if (rand < 0.9) {
-      // 警告：2-3 或 5-6
-      value = Math.random() < 0.5 ? (2 + Math.random()) : (5 + Math.random());
-      status = 1;
-      controlStatus = '警告';
-    } else {
-      // 失控：1-2 或 6-7
-      value = Math.random() < 0.5 ? (1 + Math.random()) : (6 + Math.random());
-      status = 1;
-      controlStatus = '失控';
-    }
-    
-    data.push({
-      dataId: `qc_${currentDate.toISOString().substring(0, 10).replace(/-/g, '')}_${String(i + 1).padStart(3, '0')}`,
-      date: currentDate.toISOString().substring(0, 10),
-      value: parseFloat(value.toFixed(1)),
-      result: parseFloat((value * 5 + 10).toFixed(2)),
-      batch: `${i + 1}-${i + 1}`,
-      status: status,
-      controlStatus: controlStatus,
-      violatedRules: controlStatus === '警告' ? '1-2s' : (controlStatus === '失控' ? '1-3s' : ''),
-      originalResult: '',
-      operator: ['张三', '李四', '王五', '赵六'][Math.floor(Math.random() * 4)],
-      remark: controlStatus === '失控' ? '需重新检测' : ''
-    });
+  // LJ 图
+  const res = await getMonthlyLjGraphic(requestParams);
+  if (res && res.code === 200 && Array.isArray(res.data) && res.data.length > 0) {
+    ljChartDataList.value = (res.data || []).map((ljData) => ({
+      qcName: ljData.qcName || selectedRows.map((r) => r.instrumentQcName).join(" + ") || "质控物",
+      target: ljData.target,
+      sd: ljData.sd,
+      limitUp: ljData.limitUp,
+      limitDown: ljData.limitDown,
+      targetValueStartDate: ljData.targetValueStartDate,
+      targetValueEndDate: ljData.targetValueEndDate,
+      echartsConfig: {
+        xAxisType: "date",
+        showDate: false,
+        showStatus: false,
+        showResult: true,
+        showOperator: false,
+        showVerticalLine: false,
+        showSplitLine: false,
+        showLine: true,
+        showPoints: true,
+        padZero: false,
+        hiddenTopLine: true,
+        warningColor: "#FF9933",
+        outOfControlColor: "#E53935",
+        verticalLineColor: "#2E7D32"
+      },
+      yAxisData: ljData.yAxisData,
+      markLines: ljData.markLines,
+      colors: ljData.colors,
+      qcData: ljData.qcData
+    }));
+    await nextTick();
+    showLjChart.value = ljChartDataList.value.length > 0;
+  } else {
+    ljChartDataList.value = [];
+    showLjChart.value = false;
   }
-  
-  // 添加 1 个不正常点（status=0，X标记）
-  if (data.length >= 3) {
-    const excludedDate = new Date(baseDate);
-    excludedDate.setDate(excludedDate.getDate() + 2);
-    excludedDate.setHours(14);
-    excludedDate.setMinutes(30);
-    data.push({
-      dataId: `qc_excluded_001`,
-      date: excludedDate.toISOString().substring(0, 10),
-      value: 6.2,
-      result: 42.5,
-      batch: '3-3',
-      status: 0, // 不正常点（X标记）
-      controlStatus: '警告',
-      violatedRules: '1-2s',
-      originalResult: '',
-      operator: '王五',
-      remark: '数据异常，不参与统计'
-    });
-  }
-  
-  return data;
-};
 
-// 生成Z图模拟数据（Y轴值使用1-7范围，包含date和batch）
-const generateZMockData = () => {
-  const baseDate = new Date('2025-01-01');
-  return Array.from({ length: 10 }, (_, i) => {
-    const currentDate = new Date(baseDate);
-    currentDate.setDate(currentDate.getDate() + i);
-    
-    const rand = Math.random();
-    let value;
-    let status;
-    
-    // 生成1-7范围的值
-    if (rand < 0.7) {
-      // 在控：3-5
-      value = 3.5 + Math.random() * 1.5;
-      status = '在控';
-    } else if (rand < 0.9) {
-      // 警告：2-3 或 5-6
-      value = Math.random() < 0.5 ? (2 + Math.random()) : (5 + Math.random());
-      status = '警告';
-    } else {
-      // 失控：1-2 或 6-7
-      value = Math.random() < 0.5 ? (1 + Math.random()) : (6 + Math.random());
-      status = '失控';
-    }
-    
-    return {
-      value: parseFloat(value.toFixed(1)),
-      date: currentDate.toISOString().substring(0, 10),
-      batch: i + 1,
-      name: ['张三', '李四', '王五', '赵六'][Math.floor(Math.random() * 4)],
-      status: status
-    };
-  });
+  // Z 图
+  const zRes = await getMonthlyZScoreGraphic(requestParams);
+  if (zRes && zRes.code === 200 && Array.isArray(zRes.data) && zRes.data.length > 0) {
+    zChartDataList.value = (zRes.data || []).map((zData) => ({
+      limitUp: zData.limitUp,
+      limitDown: zData.limitDown,
+      yAxisData: zData.yAxisData,
+      markLines: zData.markLines,
+      series: (zData.series || []).map((s) => ({
+        ...s,
+        data: (s.data || []).map((p) => ({
+          ...p,
+          name: p.operator,
+          controlStatus: p.qcStatusName,
+          remark: p.remark ?? p.remarks
+        }))
+      })),
+      echartsConfig: {
+        xAxisType: "date",
+        showDate: false,
+        showStatus: false,
+        showResult: true,
+        showOperator: false,
+        showVerticalLine: false,
+        showSplitLine: false,
+        showLine: true,
+        showPoints: true,
+        padZero: false,
+        hiddenTopLine: true,
+        warningColor: "#FF9933",
+        outOfControlColor: "#E53935",
+        verticalLineColor: "#2E7D32",
+        splitLineColor: "#2E7D32"
+      }
+    }));
+    await nextTick();
+    showZChart.value = zChartDataList.value.length > 0;
+  } else {
+    zChartDataList.value = [];
+    showZChart.value = false;
+  }
 };
 
 // 设置显示数据 - 打开配置弹框
 const handleSetDisplayData = () => {
-  if (activeChartTab.value === 'LJ' && ljChartData.value) {
-    dialogLjConfigRef.value?.open(ljChartData.value.echartsConfig);
-  } else if (activeChartTab.value === 'Z' && zChartData.value) {
-    dialogZConfigRef.value?.open(zChartData.value.echartsConfig);
+  if (activeChartTab.value === "LJ" && ljChartDataList.value && ljChartDataList.value.length > 0) {
+    dialogLjConfigRef.value?.open(ljChartDataList.value[0].echartsConfig);
+  } else if (activeChartTab.value === "Z" && zChartDataList.value && zChartDataList.value.length > 0) {
+    dialogZConfigRef.value?.open(zChartDataList.value[0].echartsConfig);
   } else {
     ElMessage.warning("请先选择质控物");
   }
@@ -704,16 +632,22 @@ const handleSetDisplayData = () => {
 
 // 保存LJ图配置
 const handleSaveConfig = (config) => {
-  if (ljChartData.value) {
-    ljChartData.value.echartsConfig = { ...config };
+  if (ljChartDataList.value && ljChartDataList.value.length > 0) {
+    ljChartDataList.value = ljChartDataList.value.map((item) => ({
+      ...item,
+      echartsConfig: { ...config }
+    }));
     ElMessage.success("LJ图配置已保存");
   }
 };
 
 // 保存Z图配置
 const handleSaveZConfig = (config) => {
-  if (zChartData.value) {
-    zChartData.value.echartsConfig = { ...config };
+  if (zChartDataList.value && zChartDataList.value.length > 0) {
+    zChartDataList.value = zChartDataList.value.map((item) => ({
+      ...item,
+      echartsConfig: { ...config }
+    }));
     ElMessage.success("Z图配置已保存");
   }
 };
@@ -744,7 +678,24 @@ defineExpose({
 // 监听selectedItem变化，重新查询左侧表格
 watch(() => props.selectedItem, (newVal) => {
   if (newVal) {
+    selectedLeftRow.value = null;
+    selectedLeftRows.value = [];
+    dynamicHeaders.value = [];
+    ljChartDataList.value = [];
+    showLjChart.value = false;
+    zChartDataList.value = [];
+    showZChart.value = false;
     refreshLeftTable(true);
+    setTimeout(() => {
+      selectFirstRow();
+    }, 500);
+  }
+});
+
+// 监听日期范围变化
+watch(dateRange, async () => {
+  if (props.selectedItem) {
+    await refreshLeftTable(true);
     setTimeout(() => {
       selectFirstRow();
     }, 500);
