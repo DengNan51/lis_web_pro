@@ -1,7 +1,7 @@
 <template>
   <div class="h-full w-full flex overflow-hidden">
     <div class="h-full" style="width: 200px; background: #fff; border-right: 1px solid #e5e6eb">
-      <Tree ref="treeRef" :tree-data="zkHidden ? [] : treeData" :props="defaultProps" node-key="path" @onClickNode="onTreeClick" />
+      <Tree ref="treeRef" :tree-data="treeData" :props="defaultProps" node-key="path" @onClickNode="onTreeClick" />
     </div>
 
     <div class="flex-1 h-full overflow-hidden pl-[0px]" style="background: #fff">
@@ -19,8 +19,6 @@ import { useRoute } from "vue-router";
 import { getChildMenu } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import { DataAnalysis, Memo, DocumentCopy, ScaleToOriginal } from "@element-plus/icons-vue";
 
-// 读取环境变量控制是否隐藏质控功能（注意：环境变量的值是字符串）
-const zkHidden = import.meta.env.VITE_HIDDEN_ZK === 'true';
 
 const route = useRoute();
 const treeRef = ref();
