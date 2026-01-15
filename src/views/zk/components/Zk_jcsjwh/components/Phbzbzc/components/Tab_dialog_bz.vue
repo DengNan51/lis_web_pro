@@ -57,9 +57,9 @@
         <!-- 特殊处理 -->
         <template #specialHandle="{ row }">
           <el-select v-model="row.specialHandle" placeholder="请选择" class="w-full">
-            <el-option label="正常判定" value="0" />
-            <el-option label="即刻法" value="1" />
-            <el-option label="不参与" value="2" />
+            <el-option label="正常判定" :value="0" />
+            <el-option label="即刻法" :value="1" />
+            <el-option label="不参与" :value="2" />
           </el-select>
         </template>
       </ShowTable>
@@ -146,9 +146,9 @@ const handleCalc = async () => {
         if (calcResult) {
           return {
             ...item,
-            targetValue: calcResult.targetValue,//靶值
-            stdDev: calcResult.standardDeviation,//标准差
-            cvValue: calcResult.cv//CV
+            targetValue: calcResult.targetValue, //靶值
+            stdDev: calcResult.standardDeviation, //标准差
+            cvValue: calcResult.cv //CV
           };
         }
         return item;

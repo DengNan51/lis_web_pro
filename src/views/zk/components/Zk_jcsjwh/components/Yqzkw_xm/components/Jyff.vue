@@ -16,19 +16,19 @@
             v-if="!row.editFlag"
             @change="
               () => {
-                row.testMethodName = row.testMethod;
+                row.testMethodName = dicts.qc_default_check_method.find(item => item.value === row.testMethod)?.name;
               }
             "
           >
             <el-option v-for="item in dicts.qc_default_check_method" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
-          <span v-else>{{ row.testMethodName || "-" }}</span>
+          <span v-else>{{ dicts.qc_default_check_method.find(item => item.value === row.testMethod)?.name }}</span>
         </template>
         <template #defaultResultUnit="{ row }">
           <el-select v-model="row.defaultResultUnit" placeholder="请选择" class="w-full" filterable allow-create default-first-option :disabled="row.editFlag" v-if="!row.editFlag">
             <el-option v-for="item in resultUnitOptions" :key="item" :label="item" :value="item" />
           </el-select>
-          <span v-else>{{ row.defaultResultUnit || "-" }}</span>
+          <span v-else>{{ row.defaultResultUnit }}</span>
         </template>
         <template #operate="{ row }">
           <el-button link size="small" type="primary" @click="handleEdit(row)" v-if="row.editFlag">编辑</el-button>
@@ -117,6 +117,7 @@ const handleSave = async (row) => {
       ElMessage.success("保存成功");
       row.editFlag = true;
       tableRef.value?.getList({ id: props.selectedId }, true);
+      loadResultUnitOptions();
     }
   } catch (e) {
     console.error(e);

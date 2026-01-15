@@ -64,7 +64,7 @@ const query = reactive({
 const leftColumns = [
   { prop: "packageCode", label: "包裹号", minWidth: 120 },
   { prop: "count", label: "样本数量", minWidth: 100 },
-  { prop: "operate", label: "操作", width: 200, fixed: "right" }
+  { prop: "operate", label: "操作",minWidth: 80, fixed: "right" }
 ];
 
 // 右侧包裹详情表格列定义（根据接口文档 PackedListDetailVO）

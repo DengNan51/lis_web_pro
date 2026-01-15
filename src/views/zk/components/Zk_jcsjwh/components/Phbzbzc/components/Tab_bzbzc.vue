@@ -44,6 +44,7 @@ import { Plus } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_add_bzAnddx from "./Dialog_add_bzAnddx.vue";
+import dayjs from "dayjs";
 import {
   phzbzc_getTargetStdDevByBatchId, //topTableRef靶值标准差列表
   phzbzc_getTargetStdDevDetailPage, //bottomTableRef靶值标准差详情列表
@@ -61,8 +62,8 @@ const dialogRef = ref();
 
 // 上表格列配置（靶值标准差时间段列表）
 const topColumns = [
-  { prop: "targetValueStartDate", label: "靶值开始日期", minWidth: 160, showOverflowTooltip: true },
-  { prop: "targetValueEndDate", label: "靶值结束日期", width: 160 },
+  { prop: "targetValueStartDate", label: "靶值开始日期", minWidth: 160, showOverflowTooltip: true,format:(row)=>dayjs(row.targetValueStartDate).format("YYYY-MM-DD") },
+  { prop: "targetValueEndDate", label: "靶值结束日期", width: 160,format:(row)=>dayjs(row.targetValueEndDate).format("YYYY-MM-DD") },
   { prop: "remark", label: "备注", minWidth: 120, showOverflowTooltip: true },
   { prop: "operate", label: "操作", width: 140, fixed: "right", align: "center" }
 ];

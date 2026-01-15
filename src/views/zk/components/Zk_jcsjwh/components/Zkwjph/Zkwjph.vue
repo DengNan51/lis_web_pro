@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 17:38:51
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-07 17:03:37
+ * @LastEditTime: 2026-01-15 17:18:22
  * @FilePath: \lis_web\src\views\zk\components\Zk_jcsjwh\components\Zkwjph\Zkwjph.vue
  * @Description: 质控物及批号管理
 -->
@@ -70,6 +70,7 @@ import ShowTable from "@/components/showTable/index.vue";
 import Dialog_add_zkw from "./components/Dialog_add_zkw.vue";
 import Dialog_add_zkw_ph from "./components/Dialog_add_zkw_ph.vue";
 import dayjs from "dayjs";
+import { LOCAL_DICTS } from "@/stores/localDicts";
 import { 
   zkw_getTableList,//质控物分页查询
   zkw_delete,//删除质控物
@@ -88,7 +89,7 @@ const zkwColumns = computed(() => {
     { prop: "qcCode", label: "编码", minWidth: 120, showOverflowTooltip: true },
     { prop: "nameShort", label: "简称", minWidth: 100, showOverflowTooltip: true },
     { prop: "manufacturer", label: "厂家", minWidth: 120, showOverflowTooltip: true },
-    { prop: "concentrationLevel", label: "浓度", minWidth: 120, showOverflowTooltip: true },
+    { prop: "concentrationLevel", label: "浓度", minWidth: 120, showOverflowTooltip: true,format: (row) => LOCAL_DICTS.ConcentrationLevelEnum.find((item) => item.value === row.concentrationLevel)?.label },
     { prop: "status", label: "是否使用", minWidth: 100, format: (row) => (row.status === 1 ? "是" : "否") },
     { prop: "operate", label: "操作", minWidth: 100, fixed: "right" }
   ];
@@ -134,7 +135,7 @@ const handleEditZkw = (row) => {
 // 删除质控物
 const handleDeleteZkw = async (row) => {
   try {
-    await ElMessageBox.confirm("确认删除当前质控物？", "提示", {
+    await ElMessageBox.confirm(`是否确定删除在用质控物【${row.qcName}】？`, "提示", {
       type: "warning",
       confirmButtonText: "确定",
       cancelButtonText: "取消"

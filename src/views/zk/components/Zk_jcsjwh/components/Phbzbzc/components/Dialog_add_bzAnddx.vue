@@ -41,7 +41,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from "vue";
+import { ref, reactive, computed, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
 import Tab_dialog_bz from "./Tab_dialog_bz.vue";
@@ -161,7 +161,7 @@ const basicFormConfig = computed(() => [
       placeholder: "请选择靶值开始日期",
       valueFormat: "YYYY-MM-DD 00:00:00",
       format: "YYYY-MM-DD",
-      type: "datetime"
+      type: "date"
     },
     rules: [{ required: activeTab.value === "bzbzc", message: "请选择靶值开始日期", trigger: "change" }]
   },
@@ -175,7 +175,7 @@ const basicFormConfig = computed(() => [
       placeholder: "请选择日期",
       valueFormat: "YYYY-MM-DD 00:00:00",
       format: "YYYY-MM-DD",
-      type: "datetime"
+      type: "date"
     }
   },
   {
@@ -257,21 +257,21 @@ const open = async (row, tabType = "bzbzc", selectedPh = null) => {
       // 填充基本信息（从 selectedPh 或 row 中获取）
       Object.assign(basicInfo, {
         id: row.id,
-        batchId: row.batchId,
-        batchName: row.batchName,
-        startUseDate: row.startUseDate,
-        endUseDate: row.endUseDate,
+        batchId: selectedPh.batchId,
+        batchName: selectedPh.batchName,
+        startUseDate: selectedPh.startUseDate,
+        endUseDate: selectedPh.endUseDate,
         calculationStartTime: row.calculationStartTime,
         calculationEndTime: row.calculationEndTime,
         targetValueStartDate: row.targetValueStartDate,
         targetValueEndDate: row.targetValueEndDate,
         remark: row.remark
       });
-
+      console.log("-----------", row.qualitativePeriods);
+      // 等待 DOM 更新完成，确保子组件完全挂载
+      await nextTick();
       // 直接使用 row 中的表格数据
-      if (row.qualitativePeriods && Array.isArray(row.qualitativePeriods)) {
-        await dxTabRef.value?.loadData?.(row.qualitativePeriods);
-      }
+      await dxTabRef.value?.loadData?.(row.qualitativePeriods);
     } else {
       // 靶值标准差编辑：调用接口查询详情
       try {
@@ -295,6 +295,8 @@ const open = async (row, tabType = "bzbzc", selectedPh = null) => {
             remark: res.data.remark || ""
           });
 
+          // 等待 DOM 更新完成，确保子组件完全挂载
+          await nextTick();
           // 调用子组件加载数据
           if (res.data.periodDetails) {
             await bzTabRef.value?.loadData?.(res.data.periodDetails);
@@ -333,6 +335,8 @@ const open = async (row, tabType = "bzbzc", selectedPh = null) => {
           endUseDate: res.data.endUseDate || ""
         });
 
+        // 等待 DOM 更新完成，确保子组件完全挂载
+        await nextTick();
         // 加载初始化表格数据
         if (tabType === "bzbzc" && res.data.targetValueItemList) {
           let tableData = res.data.targetValueItemList.map((item) => ({
@@ -407,9 +411,9 @@ const handleSave = async () => {
       // 定性数据
       saveData.qualitativePeriods = (tabData?.tableData || []).map((item) => ({
         itemId: item.itemId,
-        qualitativeDescription: item.qualitativeDesc || "",
+        qualitativeDescription: item.qualitativeDescription,
         specialHandle: item.specialHandle,
-        dynamicPanelJson: item.specialInfo ? JSON.stringify(item.specialInfo) : ""
+        dynamicPanelJson: item.dynamicPanelJson
       }));
     }
 

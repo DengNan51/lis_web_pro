@@ -211,10 +211,10 @@ const formData = reactive({
   showLine: true,
   showPoints: true,
   padZero: false,
-  warningColor: "#FF9933",
-  outOfControlColor: "#E53935",
-  verticalLineColor: "#cccccc",
-  splitLineColor: "#2E7D32",
+  warningColor: "#FF9933",//警告线颜色
+  outOfControlColor: "#E53935",//失控线颜色
+  verticalLineColor: "#cccccc",//质控竖线颜色
+  splitLineColor: "#2E7D32",//分割线颜色
   hiddenTopLine: true,//隐藏封顶线
 
   // 通用折线图配置
