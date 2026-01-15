@@ -55,7 +55,7 @@ specialList
 <script setup>
 import { ref, computed, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-
+import { cloneDeep } from "lodash";
 const visible = ref(false);
 const specialList = ref([]); // 左侧列表数据
 const selectedIndex = ref(null); // 当前选中的索引
@@ -239,8 +239,11 @@ const open = async (row, index, callback) => {
   updateCallback.value = callback;
 
   // 从行数据的specialInfo字段中读取数据
-  if (row && row.specialInfo && Array.isArray(row.specialInfo)) {
-    specialList.value = JSON.parse(JSON.stringify(row.specialInfo)); // 深拷贝
+  if (row && row.dynamicPanelJson) {
+    console.log("123", row.dynamicPanelJson);
+    // dynamicPanelJson 是json字符串 需要转成list
+    specialList.value = cloneDeep(JSON.parse(row.dynamicPanelJson)); // 深拷贝
+    console.log("456", specialList.value);
   } else {
     // 如果没有specialInfo，使用空数组
     specialList.value = [];

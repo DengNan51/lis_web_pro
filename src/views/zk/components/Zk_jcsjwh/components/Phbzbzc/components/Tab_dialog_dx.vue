@@ -28,9 +28,9 @@
           <div class="flex items-center gap-2">
             <el-button plain size="small" @click="handleSpecialEdit(row)">编辑</el-button>
             <el-select v-model="row.specialHandle" placeholder="请选择" class="w-[120px]">
-              <el-option label="正常判定" value="0" />
-              <el-option label="即刻法" value="1" />
-              <el-option label="不参与" value="2" />
+              <el-option label="正常判定" :value="0" />
+              <el-option label="即刻法" :value="1" />
+              <el-option label="不参与" :value="2" />
             </el-select>
           </div>
         </template>
@@ -53,7 +53,7 @@ const dialogEditSpecialRef = ref(); // 特殊处理编辑弹框引用
 const columns = [
   { prop: "itemName", label: "项目", minWidth: 140 },
   { prop: "itemShortName", label: "简称", width: 100 },
-  { prop: "qualitativeDesc", label: "定性描述", minWidth: 200 },
+  { prop: "qualitativeDescription", label: "定性描述", minWidth: 200 },
   { prop: "specialHandle", label: "特殊处理", minWidth: 200 }
 ];
 
@@ -79,8 +79,9 @@ const handleSpecialEdit = (row) => {
 const updateSpecialInfo = (rowIndex, newSpecialInfo) => {
   // 通过索引直接更新表格数据
   if (tableData.value[rowIndex]) {
-    tableData.value[rowIndex].specialInfo = newSpecialInfo;
-    console.log(`已更新第 ${rowIndex + 1} 行（${tableData.value[rowIndex].itemName}）的 specialInfo:`, newSpecialInfo);
+    //newSpecialInfo是list 需要转成json字符串
+    tableData.value[rowIndex].dynamicPanelJson = JSON.stringify(newSpecialInfo);
+    console.log(`已更新第 ${rowIndex + 1} 行（${tableData.value[rowIndex].itemName}）的 dynamicPanelJson:`, newSpecialInfo);
   }
 };
 
@@ -104,9 +105,8 @@ const getData = () => {
  * 加载数据（编辑时由父组件调用）
  */
 const loadData = (data) => {
-  if (data && Array.isArray(data)) {
+    console.log('123',data)
     tableData.value = data;
-  }
 };
 
 defineExpose({ getData, loadData });

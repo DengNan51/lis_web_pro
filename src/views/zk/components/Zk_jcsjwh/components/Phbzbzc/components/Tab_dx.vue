@@ -23,14 +23,15 @@
 </template>
 
 <script setup>
-import { ref, watch,onMounted } from "vue";
+import { ref, watch, onMounted } from "vue";
 import { Plus } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_add_bzAnddx from "./Dialog_add_bzAnddx.vue";
-import{
-  phzbzc_getQualitativePage,//获取定性列表
-  phzbzc_deleteQualitativeByBatch,//删除定性
+import { cloneDeep } from "lodash";
+import {
+  phzbzc_getQualitativePage, //获取定性列表
+  phzbzc_deleteQualitativeByBatch //删除定性
 } from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
   selectedPh: { type: Object, default: () => ({}) },
@@ -75,8 +76,8 @@ const getListApi = async (params) => {
     }
     return { code: 200, data: { records: [], total: 0 } };
   } catch (error) {
-    console.error('获取定性列表失败:', error);
-    ElMessage.error('获取定性列表失败');
+    console.error("获取定性列表失败:", error);
+    ElMessage.error("获取定性列表失败");
     return { code: 200, data: { records: [], total: 0 } };
   }
 };
@@ -85,7 +86,7 @@ const getListApi = async (params) => {
  * 刷新表格
  */
 const refreshTable = () => {
-  tableRef.value?.getList({id:props.selectedPh.batchId}, true);
+  tableRef.value?.getList({ id: props.selectedPh.batchId }, true);
 };
 
 /**
@@ -105,7 +106,8 @@ const handleAdd = () => {
  */
 const handleEdit = (row) => {
   // 传递项目信息、批号信息给弹框，仪器ID通过 props 传递
-  dialogRef.value?.open(row, "dx", props.selectedPh);
+  let tableRow = cloneDeep({ ...row, qualitativePeriods: tableRef.value?.tableData });
+  dialogRef.value?.open(tableRow, "dx", props.selectedPh);
 };
 
 /**
@@ -127,8 +129,8 @@ const handleDelete = async (row) => {
       // ElMessage.error(res.message || '删除失败');
     }
   } catch (e) {
-    if (e !== 'cancel') {
-      console.error('删除失败:', e);
+    if (e !== "cancel") {
+      console.error("删除失败:", e);
       // ElMessage.error('删除失败');
     }
   }
