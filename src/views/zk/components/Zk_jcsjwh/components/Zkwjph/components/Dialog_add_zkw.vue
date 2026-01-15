@@ -61,8 +61,8 @@ const formConfig = computed(() => [
     label: "编码",
     span: 12,
     prop: "qcCode",
-    rules: [{ required: true, message: "请输入编码", trigger: "blur" }],
-    attrs: { placeholder: "请输入", disabled: isEdit.value }
+    rules: [{ required: false, message: "请输入编码", trigger: "blur",placeholder: "自动生成" }],
+    attrs: { placeholder: "请输入", disabled: true }
   },
   {
     type: "input",
@@ -86,7 +86,7 @@ const formConfig = computed(() => [
     span: 12,
     prop: "concentrationLevel",
     rules: [{ required: false, message: "请选择浓度水平", trigger: "change" }],
-    attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" },
+    attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value",clearable: true },
     options: LOCAL_DICTS.ConcentrationLevelEnum
   },
   {

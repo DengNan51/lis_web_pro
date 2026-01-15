@@ -161,7 +161,7 @@ const basicFormConfig = computed(() => [
       placeholder: "请选择靶值开始日期",
       valueFormat: "YYYY-MM-DD 00:00:00",
       format: "YYYY-MM-DD",
-      type: "datetime"
+      type: "date"
     },
     rules: [{ required: activeTab.value === "bzbzc", message: "请选择靶值开始日期", trigger: "change" }]
   },
@@ -175,7 +175,7 @@ const basicFormConfig = computed(() => [
       placeholder: "请选择日期",
       valueFormat: "YYYY-MM-DD 00:00:00",
       format: "YYYY-MM-DD",
-      type: "datetime"
+      type: "date"
     }
   },
   {

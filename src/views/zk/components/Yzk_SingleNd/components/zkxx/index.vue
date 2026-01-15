@@ -11,7 +11,7 @@
         <ShowTable ref="leftTableRef" class="flex-1" :columns="leftColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getLeftListApi" @handleCurrentChange="onLeftRowClick" />
       </div>
       <!-- 下方tab切换统计图 -->
-      <div class="chart-area flex flex-col overflow-hidden flex-1 border-t border-[#e7e7e7]">
+      <div v-if="selectedLeftRow?.qcType == '0'" class="chart-area flex flex-col overflow-hidden flex-1 border-t border-[#e7e7e7]">
         <div class="flex items-center justify-between px-3 pt-2">
           <div class="chart-tabs flex">
             <div v-for="(tab, idx) in chartTabs" :key="idx" class="chart-tab px-4 py-1 cursor-pointer text-[14px] border border-[#e7e7e7]" :class="{ active: activeChartTab === tab.name }" @click="activeChartTab = tab.name">
@@ -65,6 +65,30 @@
             </template>
             <el-empty v-else description="请选择质控物" />
           </div>
+        </div>
+      </div>
+      <!-- 定性图 -->
+      <div v-if="selectedLeftRow?.qcType == '1'" class="chart-area flex flex-col overflow-hidden flex-1 border-t border-[#e7e7e7]">
+        <div class="flex items-center justify-between px-3 pt-2">
+          <div class="chart-tabs flex">
+            <div class="chart-tab px-4 py-1 text-[14px] border border-[#e7e7e7] active">定性图</div>
+          </div>
+          <el-button type="primary" @click="handleSetDisplayData">设置显示数据</el-button>
+        </div>
+        <div class="flex-1 flex items-center justify-center p-3 overflow-hidden">
+          <template v-if="showQualitativeChart">
+            <div class="w-full h-full overflow-auto">
+              <div
+                v-for="(qItem, idx) in qualitativeChartDataList"
+                :key="idx"
+                class="w-full"
+                :style="{ height: qualitativeChartDataList.length > 1 ? '420px' : '100%' }"
+              >
+                <Z_echarts :chart-data="qItem" />
+              </div>
+            </div>
+          </template>
+          <el-empty v-else description="请选择质控物" />
         </div>
       </div>
     </div>
@@ -151,7 +175,8 @@ import {
   getMaterialDelete, //详细信息-删除（质控信息右边的表格）
   getMaterialReProcess, //详细信息-重新判定（质控信息右边的表格）
   getMonthlyLjGraphic, //L-J图数据查询
-  getMonthlyZScoreGraphic //Z图数据查询
+  getMonthlyZScoreGraphic ,//Z图数据查询
+  getMonthlyQualitativeGraphic, //定性图查询
 } from "@/api/server/zk/yzk_dnd.js";
 
 // 接收父组件传递的数据
@@ -181,6 +206,7 @@ const getMonthRange = () => {
 };
 const showLjChart=ref(false)
 const showZChart=ref(false)
+const showQualitativeChart = ref(false)
 const dateRange = ref(getMonthRange());
 // 左侧表格引用
 const leftTableRef = ref();
@@ -216,6 +242,9 @@ const ljChartDataList = ref([]);
 
 // Z 图表数据
 const zChartDataList = ref([]);
+
+// 定性图表数据
+const qualitativeChartDataList = ref([]);
 
 // 左侧表格列配置
 const leftColumns = ref([
@@ -463,6 +492,63 @@ const updateChartData = async (row) => {
     showLjChart.value = false;
     zChartDataList.value = [];
     showZChart.value = false;
+    qualitativeChartDataList.value = [];
+    showQualitativeChart.value = false;
+    return;
+  }
+//  qcType = 1 定性图     qcType=0 定量图（lj图和z图）
+  if (row.qcType == '1') {
+    ljChartDataList.value = [];
+    showLjChart.value = false;
+    zChartDataList.value = [];
+    showZChart.value = false;
+
+    const requestParams = {
+      batchIds: [row.batchId],
+      startTime: dateRange.value?.[0] || "",
+      endTime: dateRange.value?.[1] || "",
+      instrumentId: props.selectedItem?.instrumentId,
+      itemId: props.selectedItem?.itemId
+    };
+
+    const qRes = await getMonthlyQualitativeGraphic(requestParams);
+    if (qRes && qRes.code === 200 && Array.isArray(qRes.data) && qRes.data.length > 0) {
+      qualitativeChartDataList.value = (qRes.data || []).map((qData) => ({
+        yAxisData: qData.yAxisData,
+        markLines: qData.markLines,
+        series: (qData.series || []).map((s) => ({
+          ...s,
+          data: (s.data || []).map((p) => ({
+            ...p,
+            name: p.operator,
+            controlStatus: p.qcStatusName,
+            remark: p.remark ?? p.remarks
+          }))
+        })),
+        echartsConfig: {
+          xAxisType: "date",
+          showDate: false,
+          showStatus: false,
+          showResult: true,
+          showOperator: false,
+          showVerticalLine: false,
+          showSplitLine: false,
+          showLine: true,
+          showPoints: true,
+          padZero: false,
+          hiddenTopLine: true,
+          warningColor: "#FF9933",
+          outOfControlColor: "#E53935",
+          verticalLineColor: "#2E7D32",
+          splitLineColor: "#2E7D32"
+        }
+      }));
+      await nextTick();
+      showQualitativeChart.value = qualitativeChartDataList.value.length > 0;
+    } else {
+      qualitativeChartDataList.value = [];
+      showQualitativeChart.value = false;
+    }
     return;
   }
 
@@ -560,6 +646,9 @@ const updateChartData = async (row) => {
     zChartDataList.value = [];
     showZChart.value = false;
   }
+
+  qualitativeChartDataList.value = [];
+  showQualitativeChart.value = false;
 };
 
 // 右侧行点击事件
@@ -685,6 +774,8 @@ const handleSetDisplayData = () => {
   } else if (activeChartTab.value === "Z" && zChartDataList.value && zChartDataList.value.length > 0) {
     // 打开 Z 图配置弹框
     dialogZConfigRef.value?.open(zChartDataList.value[0].echartsConfig);
+  } else if (selectedLeftRow.value?.qcType == '1' && qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
+    dialogZConfigRef.value?.open(qualitativeChartDataList.value[0].echartsConfig);
   } else {
     ElMessage.warning("请先选择质控物");
   }
@@ -710,6 +801,14 @@ const handleSaveZConfig = (config) => {
     }));
     ElMessage.success("Z图配置已保存");
   }
+
+  if (qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
+    qualitativeChartDataList.value = qualitativeChartDataList.value.map((item) => ({
+      ...item,
+      echartsConfig: { ...config }
+    }));
+    ElMessage.success("Z图配置已保存");
+  }
 };
 
 // 刷新左侧表格
@@ -730,6 +829,8 @@ const clearData = () => {
   showLjChart.value = false;
   zChartDataList.value = [];
   showZChart.value = false;
+  qualitativeChartDataList.value = [];
+  showQualitativeChart.value = false;
   // 清空表格数据
   if (leftTableRef.value?.tableData) {
     leftTableRef.value.tableData.length = 0;
@@ -776,6 +877,8 @@ watch(
       showLjChart.value = false;
       zChartDataList.value = [];
       showZChart.value = false;
+      qualitativeChartDataList.value = [];
+      showQualitativeChart.value = false;
       // 刷新左侧表格
       await refreshLeftTable();
       // 等待数据加载完成后选中第一行

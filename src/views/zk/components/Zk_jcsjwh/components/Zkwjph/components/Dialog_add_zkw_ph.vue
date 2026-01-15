@@ -59,7 +59,7 @@ const formConfig = computed(() => [
     rules: [{ required: true, message: "请选择有效日期", trigger: "change" }],
     attrs: {
       placeholder: "请选择",
-      type: "datetime",
+      type: "date",
       valueFormat: "YYYY-MM-DD 00:00:00",
       format: "YYYY-MM-DD"
     }
@@ -72,7 +72,7 @@ const formConfig = computed(() => [
     rules: [{ required: true, message: "请选择开始使用日期", trigger: "change" }],
     attrs: {
       placeholder: "请选择",
-      type: "datetime",
+      type: "date",
       valueFormat: "YYYY-MM-DD 00:00:00",
       format: "YYYY-MM-DD"
     }
@@ -86,7 +86,7 @@ const formConfig = computed(() => [
     rules: [{ required: true, message: "请选择截至日期", trigger: "change" }],
     attrs: {
       placeholder: "请选择",
-      type: "datetime",
+      type: "date",
       valueFormat: "YYYY-MM-DD 00:00:00",
       format: "YYYY-MM-DD"
       // disabledDate: (time) => {

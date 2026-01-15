@@ -26,6 +26,10 @@
               pageKey="pageNum"
               :includeKeyword="true"
               :defaults="[{ id: form.instrumentId, tname: form.instrumentName }]"
+              @change="(val,data)=>{
+                form.instrumentName = data.tname;
+                handleChangeYqAndZkw()
+              }"
             />
           </template>
           <template #qcMaterialId="{ formData }">
@@ -42,8 +46,15 @@
               pageSizeKey="pageSize"
               pageKey="pageNum"
               :includeKeyword="true"
-              :defaults="[{ id: form.qcMaterialId, tname: form.qcMaterialName }]"
-            />
+              :defaults="[{ id: form.qcMaterialId, qcName: form.qcMaterialName }]"
+              @change="(val,data)=>{
+                console.log(val,data,data.qcName)
+                form.qcMaterialName = data.qcName;
+                handleChangeYqAndZkw()
+              }"
+            >
+              <template #default="{ row }">{{ row.qcName }} / {{ row.concentrationLevel }} / {{ row.manufacturer }}</template>
+            </searchSelectVal>
           </template>
         </CustomForm>
       </div>
@@ -78,6 +89,7 @@ const emptyForm = {
   instrumentId: null, // 仪器ID
   instrumentName: "", // 仪器名称
   qcMaterialId: null, // 质控物ID
+  qcMaterialName: "", // 质控物名称
   instrumentQcName: "", // 仪器质控物名称
   qcGroup: "", // 质控物分组
   instrumentModule: "", // 仪器模块
@@ -187,7 +199,11 @@ const handleSave = async () => {
 const handleDelete = () => {
   emits("delete");
 };
-
+const handleChangeYqAndZkw = () => {
+    if(!props.selectedId&&form.instrumentName&&form.qcMaterialName){
+        form.instrumentQcName = form.instrumentName + '-' + form.qcMaterialName;
+    }
+};
 defineExpose({ reset, formRef });
 </script>
 

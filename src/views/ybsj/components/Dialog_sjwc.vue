@@ -26,7 +26,7 @@ const visible = ref(false);
 const formRef = ref();
 const loading = ref(false);
 const selectedIds = ref([]);
-const selectedRow = ref({});
+const selectedRows = ref({});
 const form = reactive({
   sendUser: "",
   sendTime: dayjs().format("YYYY-MM-DD HH:mm:ss") //默认当前时间
@@ -71,7 +71,14 @@ const formConfig = computed(() => [
       format: "YYYY-MM-DD HH:mm:ss",
       // 设置时间可选范围 时间不能早于采样时间sampleTime 如果sampleTime没值就不限制范围
       disabledDate: (time) => {
-        return selectedRow.value.sampleTime && time.getTime() < dayjs(selectedRow.value.sampleTime).valueOf();
+        //selectedRows为list，需要遍历查出时间最大的sampleTime 然后可选范围必须大于这个最大时间
+        let maxSampleTime = dayjs().valueOf();// 最大采样时间
+        selectedRows.value.forEach((item) => {
+          if (item.sampleTime && dayjs(item.sampleTime).valueOf() > maxSampleTime) {
+            maxSampleTime = dayjs(item.sampleTime).valueOf();
+          }
+        });
+        return time.getTime() < maxSampleTime;
       }
     }
   }
@@ -80,9 +87,9 @@ const formConfig = computed(() => [
 const emit = defineEmits(["confirm", "success"]);
 
 // 打开弹窗
-const open = (ids, row) => {
+const open = (ids, rows) => {
   selectedIds.value = ids || [];
-  selectedRow.value = row;
+  selectedRows.value = rows;
   // 设置默认值
   form.sendUser = "";
   form.sendTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
