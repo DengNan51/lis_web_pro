@@ -79,6 +79,7 @@ const bottomColumns = [
 const month = ref(dayjs().format("YYYY-MM"));
 const handleMonthChange = (value) => {
   month.value = value;
+  if (!value) return;
   dateRange.value = [dayjs(value).startOf("month").format("YYYY-MM-DD"), dayjs(value).endOf("month").format("YYYY-MM-DD")];
 };
 /**
