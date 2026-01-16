@@ -618,23 +618,23 @@ const initOrUpdateChart = () => {
           const parts = [];
 
           // 默认显示值 - 如果有原始值（被截断的情况），显示原始值
-          const displayValue = item.originalValue !== undefined ? item.originalValue : item.value;
-          const precision = echartsConfig.padZero ? 3 : displayValue % 1 === 0 ? 0 : 3;
-          parts.push(displayValue.toFixed(precision));
+          // const displayValue = item.originalValue !== undefined ? item.originalValue : item.value;
+          // const precision = echartsConfig.padZero ? 3 : displayValue % 1 === 0 ? 0 : 3;
+          // parts.push(displayValue.toFixed(precision));
 
           // 质控日期
-          if (echartsConfig.showDate && item.xData) {
-            parts.push(item.xData.substring(0, 10));
+          if (echartsConfig.showDate && item.date) {
+            parts.push(item.date);
           }
 
           // 质控状态
-          if (echartsConfig.showStatus && item.controlStatus) {
-            parts.push(item.controlStatus);
+          if (echartsConfig.showStatus && item.qcStatusName) {
+            parts.push(item.qcStatusName);
           }
 
           // 质控结果
-          if (echartsConfig.showResult && item.result !== undefined) {
-            parts.push(item.result.toString());
+          if (echartsConfig.showResult && item.measuredValue !== undefined) {
+            parts.push(item.measuredValue.toString());
           }
 
           // 操作者
