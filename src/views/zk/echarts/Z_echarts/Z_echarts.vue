@@ -32,9 +32,9 @@ import dayjs from "dayjs";
  * @property {Object} chartData - 图表数据配置对象
  * @property {Number} chartData.limitUp - 极限最高值，超出此值的数据会被截断显示
  * @property {Number} chartData.limitDown - 极限最低值，低于此值的数据会被截断显示
- * @property {Array} chartData.yAxisData - Y轴刻度配置，格式：[{label:'-3SD', value:2, color:'#ff0000', hidden:false}]
- * @property {Array} chartData.series - 折线数据，格式：[{name:'质控物1', data:[{value, date, batch, status, name, controlStatus}], color:'#333'}]
- * @property {Array} chartData.markLines - 水平参考线配置，格式：[{label:'+3SD', value:8, color:'#ff0000', hidden:false}]
+ * @property {Array} chartData.yAxisData - Y轴刻度配置，格式：[{label:'-3SD', value:-21.429, color:'#ff0000', hidden:false}]（value为实际SD值）
+ * @property {Array} chartData.series - 折线数据，格式：[{name:'质控物1', data:[{value, date, batch, status, name, controlStatus}], color:'#333'}]（value为实际测量值）
+ * @property {Array} chartData.markLines - 水平参考线配置，格式：[{label:'+3SD', value:55.725, color:'#ff0000', hidden:false}]（value为实际SD值）
  * @property {Object} chartData.echartsConfig - 图表显示配置
  * @property {String} chartData.echartsConfig.xAxisType - X轴显示方式：'date'(日期) | 'batch'(批次号)
  * @property {Boolean} chartData.echartsConfig.showLine - 是否显示折线，默认 true
@@ -129,39 +129,40 @@ const initChart = () => {
 
   // ========== 2. 分离正常点和不正常点（根据 status 字段）==========
   /**
-   * 数据点分类规则：
-   * - status !== 0 或 status 未定义：正常点
-   *   - 显示为圆形（或其他符号）
-   *   - 参与折线连接
-   *   - 显示在折线 series 中
-   *
-   * - status === 0：不正常点
-   *   - 显示为红色 × 标记
-   *   - 不参与折线连接
-   *   - 显示在散点 series 中
-   *   - 可通过 showPoints 配置隐藏
+   * 正常点：status !== 0，显示为折线上的点
+   * 不正常点：status === 0，显示为红色 × 标记
+   * 为每个系列分别处理正常点和不正常点
    */
-  let normalSeriesData = [];//正常点
-  let excludedSeriesData = [];//不正常点
+  const seriesProcessedData = (props.chartData.series || []).map((series) => {
+    const normalData = []; // 正常点
+    const excludedData = []; // 不正常点
 
-  if (props.chartData.series && props.chartData.series.length > 0) {
-    const firstSeries = props.chartData.series[0];
-    if (firstSeries.data && Array.isArray(firstSeries.data)) {
-      firstSeries.data.forEach((dataItem, index) => {
+    if (series.data && Array.isArray(series.data)) {
+      series.data.forEach((dataItem, index) => {
         if (dataItem && typeof dataItem === "object") {
           const itemWithIndex = { ...dataItem, index }; // 添加 index 用于定位
           if (dataItem.status === 0) {
-            excludedSeriesData.push(itemWithIndex);
+            excludedData.push(itemWithIndex);
           } else {
-            normalSeriesData.push(itemWithIndex);
+            normalData.push(itemWithIndex);
           }
         } else {
           // 简单数值或 null，视为正常数据
-          normalSeriesData.push(dataItem);
+          normalData.push(dataItem);
         }
       });
     }
-  }
+
+    return {
+      seriesName: series.name,
+      color: series.color,
+      symbol: series.symbol,
+      normalData,
+      excludedData
+    };
+  });
+
+  console.log('seriesProcessedData----每个系列的正常点和不正常点', seriesProcessedData);
 
   // ========== 3. 提取 X 轴分类数据 ==========
   /**
@@ -198,10 +199,12 @@ const initChart = () => {
   // ========== 4. 构建 Y 轴配置 ==========
   /**
    * Y 轴配置支持三种模式：
-   * 1. 对象数组：[{label:'-3SD', value:2, color:'#ff0000', hidden:false}, ...]
+   * 1. 对象数组：[{label:'-3SD', value:-21.429, color:'#ff0000', hidden:false}, ...]
    *    - 自定义刻度标签和位置
    *    - 支持颜色配置（hidden属性控制标签显示）
-   *    - Y轴从0开始，最大值根据 hiddenTopLine 动态计算
+   *    - value 为实际 SD 值（可以是负数）
+   *    - Y 轴范围：最小刻度下方一个刻度间隔 ~ 最大值或极限值（根据 hiddenTopLine）
+   *    - X 轴显示在底部（最小刻度下方）
    *
    * 2. 数字数组：[1, 2, 3, 4, 5, 6, 7]
    *    - 简单数值刻度
@@ -218,10 +221,13 @@ const initChart = () => {
       const labels = yAxisData.map((item) => item.label);
       const values = yAxisData.map((item) => item.value);
 
-      // 计算Y轴范围：Y轴从0开始（X轴在-3SD下方），顶部到封顶线位置
-      const minValue = Math.min(...values); // 例如：2
-      const maxValue = Math.max(...values); // 例如：8
-      const intervalValue = values.length > 1 ? (maxValue - minValue) / (values.length - 1) : 1;
+      // 计算Y轴范围：确保 X 轴在图表底部
+      const minValue = Math.min(...values); // 例如：-21.429
+      const maxValue = Math.max(...values); // 例如：55.725
+      const intervalValue = values.length > 1 ? (maxValue - minValue) / (values.length - 1) : 1; //间隔刻度
+
+      // 计算 Y 轴最小值：在最小刻度值下方留一个刻度空间，让 X 轴显示在底部
+      const finalYMin = minValue - intervalValue;
 
       // 计算 Y 轴最大值（参考 LJ_echarts 逻辑）
       let finalYMax;
@@ -240,7 +246,7 @@ const initChart = () => {
 
       yAxisConfig = {
         type: "value",
-        min: 0, // X轴在底部，Y轴从0开始（-3SD下方）
+        min: finalYMin, // X轴在底部（最小刻度下方一个刻度位置）
         max: finalYMax, // 根据 hiddenTopLine 动态设置
         interval: intervalValue,
         axisLabel: {
@@ -500,7 +506,7 @@ const initChart = () => {
         rotate: 45, // 标签倾斜 45 度，避免数据过多时重叠
         interval: "auto", // 自动计算间隔，避免标签重叠
         fontSize: 11,
-        formatter:(value)=>dayjs(value).format("YYYY-MM-DD")
+        formatter: (value) => dayjs(value).format("YYYY-MM-DD")
       },
       splitLine: {
         show: false // X轴不显示分割线
@@ -545,11 +551,11 @@ const initChart = () => {
     series: [
       // 折线 series（根据 showLine 控制，只显示正常点 status !== 0）
       ...(showLine
-        ? (props.chartData.series || []).map((item, index) => ({
-            name: item.name,
+        ? seriesProcessedData.map((processedItem, index) => ({
+            name: processedItem.seriesName,
             type: "line",
-            // 数据处理：只使用正常数据（status !== 0），支持对象数组和简单数组
-            data: normalSeriesData.map((dataItem, dataIndex) => {
+            // 数据处理：只使用该系列的正常数据（status !== 0）
+            data: processedItem.normalData.map((dataItem, dataIndex) => {
               // 如果是对象格式
               if (typeof dataItem === "object" && dataItem !== null) {
                 let processedValue = dataItem.value;
@@ -591,15 +597,15 @@ const initChart = () => {
             yAxisIndex: 0, // 所有系列都使用左侧Y轴
             smooth: smooth, // 应用平滑配置
             itemStyle: {
-              color: item.color || "#5470c6"
+              color: processedItem.color || "#5470c6"
             },
             lineStyle: {
-              color: item.color || "#5470c6",
+              color: processedItem.color || "#5470c6",
               width: 2
             },
             connectNulls: connectNulls, // 应用连接空值配置
             // 自动分配标记符号：如果后端没有传入，则按索引循环分配
-            symbol: showSymbol ? item.symbol || SYMBOLS[index % SYMBOLS.length] : "none",
+            symbol: showSymbol ? processedItem.symbol || SYMBOLS[index % SYMBOLS.length] : "none",
             symbolSize: showSymbol ? 8 : 0,
             // 数据点标签（参考 LJ 图）
             label: {
@@ -608,37 +614,29 @@ const initChart = () => {
               formatter: (params) => {
                 // params.data 格式: [index, value, dataObject]
                 if (!Array.isArray(params.data) || params.data.length < 3) return "";
-
                 const dataItem = params.data[2];
                 if (!dataItem) return "";
-
                 const parts = [];
-
                 // 默认显示值 - 如果有原始值（被截断的情况），显示原始值
                 // const displayValue = dataItem.originalValue !== undefined ? dataItem.originalValue : dataItem.value;
                 // const precision = padZero ? 3 : displayValue % 1 === 0 ? 0 : 3;
                 // parts.push(displayValue.toFixed(precision));
-
                 // 质控日期
                 if (showDate && dataItem.date) {
                   parts.push(dataItem.date);
                 }
-
                 // 质控状态
                 if (showStatus && dataItem.qcStatusName) {
                   parts.push(dataItem.qcStatusName);
                 }
-
                 // 质控结果
                 if (showResult && dataItem.measuredValue !== undefined) {
                   parts.push(dataItem.measuredValue.toString());
                 }
-
                 // 操作者
                 if (showOperator && dataItem.operator) {
                   parts.push(dataItem.operator);
                 }
-
                 return parts.join("\n");
               },
               color: "#000",
@@ -659,52 +657,61 @@ const initChart = () => {
           }))
         : []),
       // 不正常点（status=0）的 X 标记显示 - 根据 showPoints 控制显示/隐藏
-      ...(showPoints && excludedSeriesData.length > 0
-        ? [
-            {
-              name: "不正常点",
-              type: "scatter",
-              symbol: "circle", // 使用圆形作为基础（实际不显示）
-              symbolSize: 1, // 符号尺寸设为最小
-              itemStyle: {
-                color: "transparent", // 透明，不显示符号本身
-                borderWidth: 0
-              },
-              label: {
-                show: true, // 显示标签
-                fontSize: 18, // 字体大小
-                fontWeight: "bold", // 加粗
-                color: "#ff0000", // 红色
-                formatter: () => {
-                  // 不正常点只显示 × 符号
-                  return "×";
-                }
-              },
-              data: excludedSeriesData.map((dataItem) => {
-                let processedValue = dataItem.value;
-                let originalValue = dataItem.value;
-
-                // 极限值截断处理
-                if (limitUp !== null && dataItem.value > limitUp) {
-                  processedValue = limitUp;
-                }
-                if (limitDown !== null && dataItem.value < limitDown) {
-                  processedValue = limitDown;
-                }
-
-                return {
-                  value: [dataItem.index, processedValue],
-                  rawData: {
-                    ...dataItem,
-                    value: processedValue,
-                    originalValue: originalValue !== processedValue ? originalValue : undefined
+      // 为每个系列分别创建不正常点散点图
+      ...(showPoints
+        ? seriesProcessedData.flatMap((processedItem, seriesIndex) => {
+            // 如果该系列没有不正常点，返回空数组
+            if (processedItem.excludedData.length === 0) return [];
+            return [
+              {
+                name: `${processedItem.seriesName}-不正常点`,
+                type: "scatter",
+                // 不在图例中显示不正常点（通过监听 legend 事件来控制显示/隐藏）
+                legendHoverLink: false,
+                // 添加自定义属性，用于关联到对应的折线系列
+                _parentSeriesName: processedItem.seriesName,
+                symbol: "circle", // 使用圆形作为基础（实际不显示）
+                symbolSize: 1, // 符号尺寸设为最小
+                itemStyle: {
+                  color: "transparent", // 透明，不显示符号本身
+                  borderWidth: 0
+                },
+                label: {
+                  show: true, // 显示标签
+                  fontSize: 18, // 字体大小
+                  fontWeight: "bold", // 加粗
+                  color: "#ff0000", // 红色
+                  formatter: () => {
+                    // 不正常点只显示 × 符号
+                    return "×";
                   }
-                };
-              }),
-              z: 11, // 层级高于普通数据点
-              yAxisIndex: 0
-            }
-          ]
+                },
+                data: processedItem.excludedData.map((dataItem) => {
+                  let processedValue = dataItem.value;
+                  let originalValue = dataItem.value;
+
+                  // 极限值截断处理
+                  if (limitUp !== null && dataItem.value > limitUp) {
+                    processedValue = limitUp;
+                  }
+                  if (limitDown !== null && dataItem.value < limitDown) {
+                    processedValue = limitDown;
+                  }
+
+                  return {
+                    value: [dataItem.index, processedValue],
+                    rawData: {
+                      ...dataItem,
+                      value: processedValue,
+                      originalValue: originalValue !== processedValue ? originalValue : undefined
+                    }
+                  };
+                }),
+                z: 11, // 层级高于普通数据点
+                yAxisIndex: 0
+              }
+            ];
+          })
         : []),
       // 垂直线 series（根据 showVerticalLine 控制）
       ...(showVerticalLine && props.chartData.series && props.chartData.series.length > 0
@@ -724,7 +731,7 @@ const initChart = () => {
                 if (yValue === null || yValue === undefined) return null;
 
                 // 计算 Y 轴最小值（X 轴底部位置）
-                const yMin = yAxisConfig.min || 0;
+                const yMin = yAxisConfig.min !== undefined ? yAxisConfig.min : 0;
 
                 return {
                   name: `垂直线_${seriesIndex}_${dataIndex}`,
@@ -760,8 +767,8 @@ const initChart = () => {
                 if (yValue === null || yValue === undefined) return null;
 
                 // 计算 Y 轴最大值和最小值
-                const yMin = yAxisConfig.min || 0;
-                const yMax = yAxisConfig.max || 10;
+                const yMin = yAxisConfig.min !== undefined ? yAxisConfig.min : 0;
+                const yMax = yAxisConfig.max !== undefined ? yAxisConfig.max : 10;
 
                 return {
                   name: `实时分割线_${seriesIndex}_${dataIndex}`,
@@ -808,7 +815,7 @@ const initChart = () => {
             const dateLabels = uniqueData.map((item) => {
               const dateStr = item.date.substring(0, 10); // 提取 YYYY-MM-DD
               return {
-                value: [item.index, yAxisConfig.min || 0],
+                value: [item.index, yAxisConfig.min !== undefined ? yAxisConfig.min : 0],
                 label: {
                   show: true,
                   formatter: dateStr,
@@ -858,6 +865,26 @@ const initChart = () => {
   };
 
   chartInstance.setOption(option);
+
+  // 监听图例选择变化事件，控制不正常点的显示/隐藏
+  chartInstance.off('legendselectchanged'); // 先移除旧的监听器
+  chartInstance.on('legendselectchanged', (params) => {
+    // params.selected 包含所有系列的选中状态，例如 { '质控物1': true, '质控物2': false }
+    const currentOption = chartInstance.getOption();
+    const series = currentOption.series;
+    
+    // 遍历所有系列，找到不正常点散点图并设置其显示状态
+    series.forEach((s, index) => {
+      if (s._parentSeriesName && params.selected[s._parentSeriesName] !== undefined) {
+        // 根据父系列的选中状态来显示/隐藏不正常点
+        const shouldShow = params.selected[s._parentSeriesName];
+        chartInstance.dispatchAction({
+          type: shouldShow ? 'legendSelect' : 'legendUnSelect',
+          name: s.name
+        });
+      }
+    });
+  });
 
   // 监听窗口大小变化
   window.addEventListener("resize", handleResize);
