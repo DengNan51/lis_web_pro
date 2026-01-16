@@ -8,7 +8,7 @@
     <el-scrollbar>
       <div class="config-container">
         <!-- LJ质控图专有配置 -->
-        <template v-if="configType === 'lj'">
+        <template v-if="configType === 'lj' || configType === 'z'">
           <!-- X轴显示方式 -->
           <div class="config-item">
             <label class="config-label">X轴显示方式</label>
@@ -115,7 +115,7 @@
           </div> -->
         </template>
 
-        <!-- 通用折线图配置 (Z图和Line图) -->
+        <!-- 通用折线图配置 (Line图) -->
         <template v-else>
           <!-- 显示图例 -->
           <div class="config-item">
@@ -187,7 +187,7 @@ const props = defineProps({
   configType: {
     type: String,
     default: "line",
-    validator: (value) => ["lj", "line"].includes(value)
+    validator: (value) => ["lj", "z", "line"].includes(value)
   },
   // 弹框标题（可选，不传则根据类型自动生成）
   title: {
@@ -211,11 +211,11 @@ const formData = reactive({
   showLine: true,
   showPoints: true,
   padZero: false,
-  warningColor: "#FF9933",//警告线颜色
-  outOfControlColor: "#E53935",//失控线颜色
-  verticalLineColor: "#cccccc",//质控竖线颜色
-  splitLineColor: "#2E7D32",//分割线颜色
-  hiddenTopLine: true,//隐藏封顶线
+  warningColor: "#FF9933", //警告线颜色
+  outOfControlColor: "#E53935", //失控线颜色
+  verticalLineColor: "#cccccc", //质控竖线颜色
+  splitLineColor: "#2E7D32", //分割线颜色
+  hiddenTopLine: true, //隐藏封顶线
 
   // 通用折线图配置
   showLegend: true,

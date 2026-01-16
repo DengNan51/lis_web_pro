@@ -545,6 +545,7 @@ const updateChartData = async (materialBatchIds) => {
   };
 
   const res = await zkdb_zkxx_echartData(queryParams);
+  console.log('res---------',res)
   if (res && res.data) {
     // 后端返回的图表数据，根据实际格式处理
     // 这里假设后端返回的格式与当前chartData结构兼容
