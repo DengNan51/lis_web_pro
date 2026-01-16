@@ -1,7 +1,7 @@
 <template>
   <el-dialog v-model="visible" title="样本存入" width="600px" destroy-on-close @close="handleClose">
     <div class="p-4 rounded">
-      <div class="mb-4 flex gap-4">
+      <div class="mb-4 pl-4 flex gap-4">
         <el-checkbox v-model="followFlag" :true-value="1" :false-value="0">自动跟随</el-checkbox>
         <el-checkbox v-model="selectedFlag" :true-value="1" :false-value="0">选中位置开始</el-checkbox>
       </div>
@@ -46,9 +46,9 @@ const emit = defineEmits(['update:modelValue', 'confirm', 'selectPosition'])
 const visible = ref(false)
 
 // 是否勾选自动跟随 0-否；1-是
-const followFlag = ref(0)
+const followFlag = ref(1)
 // 是否勾选 选中位置开始 0-否；1-是
-const selectedFlag = ref(0)
+const selectedFlag = ref(1)
 // 条码号
 const barCode = ref('')
 
