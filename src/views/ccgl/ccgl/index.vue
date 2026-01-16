@@ -24,7 +24,7 @@
       <div class="flex-1 flex flex-col overflow-hidden border border-[#e5e6eb] rounded-md px-3">
         <div class="flex items-center gap-2 mb-3">
           <div class="flex items-center">
-          <span class="font-semibold text-[14px] mr-3">生化冰箱试管架列表</span>
+          <span class="font-semibold text-[14px] mr-3">{{selectedFreezer?.tname}}试管架列表</span>
           <el-input class="w-[200px]" v-model="sampleQuery.keyword" placeholder="试管架名称/简称/简码" clearable @keyup.enter="refreshRackTable(true)" />
           </div>
           <div class="ml-auto flex gap-2">
@@ -79,6 +79,7 @@
             :highlight-current-row="true"
             :pagination-is-show="false"
             :get-list-api="getUsageListApi"
+            :indexType="false"
             @handleCurrentChange="onUsageRowClick"
           />
         </div>

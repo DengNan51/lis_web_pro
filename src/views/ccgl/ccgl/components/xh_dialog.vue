@@ -1,11 +1,12 @@
 <template>
   <el-dialog v-model="visible" title="销毁样本" width="600px" destroy-on-close @close="handleClose">
-    <div class="p-4 rounded">
+    <div class="p-4 rounded flex gap-2">
       <el-input v-model="barCode" placeholder="扫描条码" clearable @keyup.enter="handleConfirm">
-        <template #append>
-          <el-button type="primary" @click="handleConfirm">确认销毁</el-button>
-        </template>
+        <!-- <template #append> -->
+        <!-- </template> -->
       </el-input>
+          <el-button type="primary" @click="handleConfirm">确认销毁</el-button>
+
     </div>
   </el-dialog>
 </template>
