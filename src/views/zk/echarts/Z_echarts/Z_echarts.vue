@@ -141,8 +141,8 @@ const initChart = () => {
    *   - 显示在散点 series 中
    *   - 可通过 showPoints 配置隐藏
    */
-  let normalSeriesData = [];
-  let excludedSeriesData = [];
+  let normalSeriesData = [];//正常点
+  let excludedSeriesData = [];//不正常点
 
   if (props.chartData.series && props.chartData.series.length > 0) {
     const firstSeries = props.chartData.series[0];
@@ -615,28 +615,28 @@ const initChart = () => {
                 const parts = [];
 
                 // 默认显示值 - 如果有原始值（被截断的情况），显示原始值
-                const displayValue = dataItem.originalValue !== undefined ? dataItem.originalValue : dataItem.value;
-                const precision = padZero ? 3 : displayValue % 1 === 0 ? 0 : 3;
-                parts.push(displayValue.toFixed(precision));
+                // const displayValue = dataItem.originalValue !== undefined ? dataItem.originalValue : dataItem.value;
+                // const precision = padZero ? 3 : displayValue % 1 === 0 ? 0 : 3;
+                // parts.push(displayValue.toFixed(precision));
 
                 // 质控日期
                 if (showDate && dataItem.date) {
-                  parts.push(dataItem.date.substring(0, 10));
+                  parts.push(dataItem.date);
                 }
 
                 // 质控状态
-                if (showStatus && dataItem.controlStatus) {
-                  parts.push(dataItem.controlStatus);
+                if (showStatus && dataItem.qcStatusName) {
+                  parts.push(dataItem.qcStatusName);
                 }
 
-                // 质控结果（这里使用 value 作为结果）
-                if (showResult && dataItem.value !== undefined) {
-                  parts.push(dataItem.value.toString());
+                // 质控结果
+                if (showResult && dataItem.measuredValue !== undefined) {
+                  parts.push(dataItem.measuredValue.toString());
                 }
 
                 // 操作者
-                if (showOperator && dataItem.name) {
-                  parts.push(dataItem.name);
+                if (showOperator && dataItem.operator) {
+                  parts.push(dataItem.operator);
                 }
 
                 return parts.join("\n");
