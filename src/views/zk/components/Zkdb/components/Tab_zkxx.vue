@@ -35,12 +35,11 @@
             <el-button type="danger" @click="handleDelete">删除</el-button>
           </template>
           <el-button type="primary" @click="handleSetChartConfig">图表配置</el-button>
-          <div class="flex-1"></div>
           <!-- 多选 -->
-          <el-checkbox-group v-model="checkboxValues" class="ml-[12px]">
-            <el-checkbox label="失控数据不参与计算" value="1"></el-checkbox>
-            <el-checkbox label="显示不使用质控数据" value="2"></el-checkbox>
-          </el-checkbox-group>
+          <div class="pl-4 flex gap-4 items-center">
+            <el-checkbox v-model="outOfIsCal" :true-value="1" :false-value="0">失控数据不参与计算</el-checkbox>
+            <el-checkbox v-model="showUnusedData" :true-value="1" :false-value="0">显示不使用质控数据</el-checkbox>
+          </div>
         </div>
         <el-tabs v-model="activeTabName" @tab-change="handleTabChange">
           <el-tab-pane class="h-full" v-for="(item, index) in rightTabList" :key="index" :name="item.tabKey" :label="item.name"></el-tab-pane>
@@ -106,7 +105,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onMounted,inject } from "vue";
+import { ref, computed, watch, onMounted, inject } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
@@ -118,10 +117,10 @@ import {
   zkdb_zkxx_getDetailByHeaderId, //质控信息---根据headerid查详情
   zkdb_zkxx_deleteHeaderIdDetail, //质控信息---删除（详情）
   zkdb_zkxx_updateHeaderIdDetail, //质控信息---修改（详情）
-  zkdb_zkxx_echartData ,//质控信息---质控对比图
-  zkdb_zkxx_comparisonDetail,//质控对比---质控信息---质控信息-对比-明细
+  zkdb_zkxx_echartData, //质控信息---质控对比图
+  zkdb_zkxx_comparisonDetail //质控对比---质控信息---质控信息-对比-明细
 } from "@/api/server/zk/zkdb.js";
-const switchZkComp = inject('switchZkComp', null);
+const switchZkComp = inject("switchZkComp", null);
 const props = defineProps({
   selectedRows: { type: Array, required: true },
   selectedRowIds: { type: Array, required: true }
@@ -134,7 +133,8 @@ const compareTableRef = ref();
 const dialogZConfigRef = ref(null);
 const activeTabName = ref("对比信息");
 const selectedQcMaterials = ref([]); // 选中的质控物
-const checkboxValues = ref([]); // 复选框的值
+const outOfIsCal = ref(1); // 失控数据不参与计算
+const showUnusedData = ref(1); // 显示不使用质控数据
 const isEditMode = ref(false); // 是否处于编辑模式
 const excludeOutOfControl = ref(false); // 失控数据不参与计算
 const headerList = ref([]); // 后端返回的动态表头列表
@@ -230,7 +230,7 @@ const compareColumns = computed(() => {
       }))
     };
   });
-  console.log(dynamicHeader,'dynamicHeader');
+  console.log(dynamicHeader, "dynamicHeader");
   return [
     // 多级表头：将相关字段分组到"对比信息"下
     ...fixedHeader,
@@ -260,7 +260,7 @@ const rightTabList = computed(() => {
 });
 //标签页切换
 const handleTabChange = (tabName) => {
-  console.log(tabName,'wrwrwerwr');
+  console.log(tabName, "wrwrwerwr");
   // 切换标签页时退出编辑模式
   isEditMode.value = false;
   getRightTableList();
@@ -269,7 +269,7 @@ const handleTabChange = (tabName) => {
  * 获取左侧表格数据（质控信息详情）
  */
 const getTableListApi = async (params) => {
-  console.log(props.selectedRowIds,'props.selectedRowIds');
+  console.log(props.selectedRowIds, "props.selectedRowIds");
   if (!props.selectedRowIds || props.selectedRowIds.length === 0) {
     return { code: 200, data: { records: [], total: 0 } };
   }
@@ -300,11 +300,13 @@ const getCompareListApi = async (params) => {
   // 详细信息标签页：调用对比数据接口
   if (tabName === "对比信息") {
     const queryParams = {
+         outOfIsCal:outOfIsCal.value,
+    showUnusedData:showUnusedData.value,
       materialBatchIds: selectedMaterialBatchIds
     };
     const res = await zkdb_zkxx_db_tableList(queryParams);
-    console.log(res,'ress');
-    
+    console.log(res, "ress");
+
     return res;
   }
 
@@ -314,6 +316,8 @@ const getCompareListApi = async (params) => {
   }
 
   const queryParams = {
+       outOfIsCal:outOfIsCal.value,
+    showUnusedData:showUnusedData.value,
     matItemPeriodDetailId: qcMaterialId
   };
   const res = await zkdb_zkxx_comparisonDetail(queryParams);
@@ -450,7 +454,7 @@ const getQcDetailMock = async (params) => {
  */
 const handleSelectionChange = async (selection) => {
   selectedQcMaterials.value = selection;
-   console.log(selectedQcMaterials.value,'selectedQcMaterials.value');
+  console.log(selectedQcMaterials.value, "selectedQcMaterials.value");
   if (selection.length === 0) {
     // 未勾选时清空数据
     tabList.value = [];
@@ -463,7 +467,7 @@ const handleSelectionChange = async (selection) => {
   // 获取勾选的ids
   const selectedIds = selection.map((item) => item.id);
   const materialBatchIds = selection.map((item) => item.materialBatchId);
-  
+
   // 调用接口获取标签页列表和表头列表
   await getTabListAndHeaderList(materialBatchIds);
 
@@ -481,9 +485,7 @@ const getRightTableList = async () => {
   const currentTab = rightTabList.value.find((tab) => tab.tabKey === activeTabName.value);
 
   // 获取勾选数据的materialBatchId合集数组
-  const selectedMaterialBatchIds = selectedQcMaterials.value
-    .map((item) => item.materialBatchId)
-    .filter((id) => id !== undefined && id !== null);
+  const selectedMaterialBatchIds = selectedQcMaterials.value.map((item) => item.materialBatchId).filter((id) => id !== undefined && id !== null);
 
   await compareTableRef.value?.getList({
     tabName: activeTabName.value,
@@ -502,6 +504,8 @@ const getTabListAndHeaderList = async (materialBatchIds) => {
   }
 
   const queryParams = {
+    outOfIsCal:outOfIsCal.value,
+    showUnusedData:showUnusedData.value,
     materialBatchIds: materialBatchIds
   };
 
@@ -520,7 +524,7 @@ const getTabListAndHeaderList = async (materialBatchIds) => {
       PROJECT_NAME: item.itemName,
       CHILDREN: (item.fields || []).map((field) => ({
         prop: `${field.field}_${item.id}`, //_${item.id}
-        label: field.fieldName, 
+        label: field.fieldName,
         minWidth: 100
       }))
     }));
@@ -679,20 +683,18 @@ const handleSaveZConfig = (config) => {
  * 失控处理
  */
 const handleOutOfControl = () => {
-   const tableData = compareTableRef.value?.tableData || [];
-   if (tableData.length === 0) {
-    ElMessage.warning('没有需要处理的数据');
+  const tableData = compareTableRef.value?.tableData || [];
+  if (tableData.length === 0) {
+    ElMessage.warning("没有需要处理的数据");
     return;
   }
   // 提取表格数据中的 resultId 数组
-  const insQcPeriodResultIds = tableData
-    .filter(item => item.id)
-    .map(item => item.id);
-      // 跳转到失控处理页面，携带 resultId 数组
+  const insQcPeriodResultIds = tableData.filter((item) => item.id).map((item) => item.id);
+  // 跳转到失控处理页面，携带 resultId 数组
   if (switchZkComp) {
-    switchZkComp('/skcl', { insQcPeriodResultIds });
+    switchZkComp("/skcl", { insQcPeriodResultIds });
   } else {
-    ElMessage.warning('无法跳转到失控处理页面');
+    ElMessage.warning("无法跳转到失控处理页面");
   }
   console.log("失控处理");
 };
@@ -756,6 +758,25 @@ watch(
     refreshTable();
   },
   { immediate: true }
+);
+
+watch(
+  () => [outOfIsCal.value, showUnusedData.value],
+  async () => {
+    if (!selectedQcMaterials.value || selectedQcMaterials.value.length === 0) {
+      return;
+    }
+
+    const materialBatchIds = selectedQcMaterials.value.map((item) => item.materialBatchId).filter((id) => id !== undefined && id !== null);
+    await getTabListAndHeaderList(materialBatchIds);
+    // await updateChartData(materialBatchIds);
+
+    const currentTab = rightTabList.value.find((tab) => tab.tabKey === activeTabName.value);
+    if (!currentTab) {
+      activeTabName.value = "对比信息";
+    }
+    getRightTableList();
+  }
 );
 
 onMounted(() => {
