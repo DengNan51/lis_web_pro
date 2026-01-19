@@ -121,10 +121,9 @@ const formConfig = computed(() => [
     span: 12,
     prop: "startUseDate",
     attrs: {
-      type: "datetime",
-      placeholder: "请选择日期时间",
-      valueFormat: "YYYY-MM-DD HH:mm:ss",
-      format: "YYYY-MM-DD HH:mm:ss",
+      placeholder: "请选择日期",
+      valueFormat: "YYYY-MM-DD HH:00:00:00",
+      format: "YYYY-MM-DD",
       disabled: isEdit.value
     }
   },
@@ -134,10 +133,9 @@ const formConfig = computed(() => [
     span: 12,
     prop: "endUseDate",
     attrs: {
-      type: "datetime",
-      placeholder: "请选择日期时间",
-      valueFormat: "YYYY-MM-DD HH:mm:ss",
-      format: "YYYY-MM-DD HH:mm:ss",
+      placeholder: "请选择日期",
+      valueFormat: "YYYY-MM-DD HH:00:00:00",
+      format: "YYYY-MM-DD",
       disabled: isEdit.value
     }
   },
@@ -172,7 +170,8 @@ const currentInstrumentQcMaterial = ref({});
 const open = async (row, topSlectRow) => {
   isEdit.value = !!row;
   currentInstrumentQcMaterial.value = topSlectRow;
-
+  //清空表单验证
+  formRef.value?.clearValidate?.();
   if (row) {
     // 编辑模式：调接口查询详情
     try {
@@ -250,11 +249,11 @@ const handleSave = async () => {
       onClose();
       emits("success");
     } else {
-      ElMessage.error(res.message || "保存失败");
+      // ElMessage.error(res.message || "保存失败");
     }
   } catch (e) {
     console.error("保存失败:", e);
-    ElMessage.error("保存失败");
+    // ElMessage.error("保存失败");
   }
 };
 

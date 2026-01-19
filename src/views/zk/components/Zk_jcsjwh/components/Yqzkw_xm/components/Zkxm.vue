@@ -18,19 +18,19 @@
           <el-select v-if="!row.editFlag" v-model="row.qcType" placeholder="请选择" class="w-full" @change="handleQcTypeChange(row)">
             <el-option v-for="item in qcTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
-          <span v-else>{{ row.qcTypeName || "-" }}</span>
+          <span v-else>{{ qcTypeOptions.find(item => item.value === row.qcType)?.label }}</span>
         </template>
 
         <!-- 设定CV值 -->
         <template #setCvValue="{ row }">
           <el-input v-model="row.setCvValue" type="number" placeholder="请输入" v-if="!row.editFlag" />
-          <span v-else>{{ row.setCvValue || "-" }}</span>
+          <span v-else>{{ row.setCvValue}}</span>
         </template>
 
         <!-- 允许CV值 -->
         <template #allowCvValue="{ row }">
           <el-input v-model="row.allowCvValue" type="number" placeholder="请输入" v-if="!row.editFlag" />
-          <span v-else>{{ row.allowCvValue || "-" }}</span>
+          <span v-else>{{ row.allowCvValue }}</span>
         </template>
 
         <!-- 均值偏移达标率 -->

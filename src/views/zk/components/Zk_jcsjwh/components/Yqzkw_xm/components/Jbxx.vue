@@ -95,7 +95,7 @@ const emptyForm = {
   qcGroup: "", // 质控物分组
   instrumentModule: "", // 仪器模块
   qcFlag: "", // 质控标识
-  displayOrder: 0, // 显示顺序
+  displayOrder: null, // 显示顺序
   status: 1, // 是否启用
   dailyAuditMode: 0, // 日审核模式
   dutyStartTime: "", // 日质控值班开始时间
@@ -154,11 +154,11 @@ const formConfig = computed(() => [
     attrs: { placeholder: "请输入质控标识" }
   },
   {
-    type: "input",
+    type: "input-number",
     label: "显示顺序",
     span: 12,
     prop: "displayOrder",
-    attrs: { type: "number", placeholder: "请输入显示顺序" }
+    attrs: { placeholder: "请输入显示顺序",min:0,max:9999,step:1,stepStrictly:true }
   },
   {
     type: "switch",

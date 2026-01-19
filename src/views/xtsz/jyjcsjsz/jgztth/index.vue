@@ -111,7 +111,7 @@ const formConfig = computed(() => [
 
 // 表格列
 const columns = [
-  { prop: "dictType", label: "字典类型", width: 120 },
+  { prop: "dictTypeName", label: "字典类型", width: 120 },
   { prop: "tname", label: "状态名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "userCode", label: "编码", width: 100 },
   { prop: "nameShort", label: "简称", width: 100 },
