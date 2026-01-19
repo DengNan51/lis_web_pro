@@ -64,7 +64,7 @@
         <div class="text-sm font-semibold mb-3">已选规则</div>
         <div class="flex-1 min-h-0">
           <template v-if="selectedItem && selectedItem.id">
-            <ShowTable ref="leftTableRef" class="flex-1" :columns="leftColumns" :pagination-is-show="true" :get-list-api="getSelectedRulesApi">
+            <ShowTable ref="leftTableRef" class="flex-1" :columns="leftColumns" :pagination-is-show="false" :get-list-api="getSelectedRulesApi">
               <!-- 是否默认 -->
               <!-- <template #isDefault="{ row }">
                 <el-radio-group v-model="row.isDefault" @change="handleSetDefault(row, 'left')">
@@ -87,7 +87,7 @@
         <div class="text-sm font-semibold mb-3">可选规则</div>
         <div class="flex-1 min-h-0">
           <template v-if="selectedItem && selectedItem.id">
-            <ShowTable ref="rightTableRef" class="flex-1" :columns="rightColumns" :pagination-is-show="true" :get-list-api="getAvailableRulesApi">
+            <ShowTable ref="rightTableRef" class="flex-1" :columns="rightColumns" :pagination-is-show="false" :get-list-api="getAvailableRulesApi">
               <!-- 是否默认 -->
               <!-- <template #isDefault="{ row }">
                 <el-radio-group v-model="row.isDefault" @change="handleSetDefault(row, 'right')">
@@ -225,8 +225,8 @@ const getAvailableRulesApi = async (params) => {
 
   // 查询所有质控规则组
   const res = await zkgz_getRuleGroupList({
-    pageNum: params?.pageNum || params?.currentPage || 1,
-    pageSize: params?.pageSize || 10
+    // pageNum: params?.pageNum || params?.currentPage || 1,
+    // pageSize: 999
   });
 
   return res;
@@ -236,9 +236,9 @@ const getAvailableRulesApi = async (params) => {
  * 上方表格行点击事件
  * 选中行后，刷新下方两个表格
  */
-const handleCurrentChange = async(row) => {
+const handleCurrentChange = async (row) => {
   selectedItem.value = row;
-  console.log('top-id',row.id);
+  console.log("top-id", row.id);
   await nextTick();
   if (row && row.id) {
     refreshBothTables();

@@ -143,9 +143,9 @@ const phColumns = [
 // 仪器质控物批号列表列配置
 const phDetailColumns = [
   { prop: "instrumentQcName", label: "仪器质控物名称", minWidth: 160, showOverflowTooltip: true },
+  { prop: "batchName", label: "批号", width: 140 },
   { prop: "concentrationLevel", label: "浓度水平", width: 100 },
   { prop: "manufacturer", label: "厂家", width: 120 },
-  { prop: "batchName", label: "批号", width: 140 },
   { prop: "validDate", label: "有效日期", width: 140 },
   { prop: "startUseDate", label: "开始使用日期", width: 150 },
   { prop: "endUseDate", label: "截至日期", width: 140 },
