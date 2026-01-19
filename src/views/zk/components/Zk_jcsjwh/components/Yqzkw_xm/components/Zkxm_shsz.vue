@@ -99,7 +99,6 @@ const columns = [
   { prop: "itemShortName", label: "项目简称", minWidth: 120 },
   { prop: "qcDayInterval", label: "质控日期间隔", minWidth: 160 },
   { prop: "multiOutControlHandle", label: "多次失控处理", minWidth: 160 },
-  { prop: "status", label: "是否启用", minWidth: 120 },
   { prop: "operate", label: "操作", width: 100, fixed: "right" }
 ];
 

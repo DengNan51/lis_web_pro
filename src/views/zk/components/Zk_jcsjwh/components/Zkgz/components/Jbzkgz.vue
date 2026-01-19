@@ -141,13 +141,13 @@ const formConfig = computed(() => [
     prop: "xLimit",
     attrs: { placeholder: "请输入X限值", step: 0.1, disabled: form.ruleType === 1 }
   },
-  {
-    type: "input-number",
-    label: "Y限值",
-    span: 12,
-    prop: "yLimit",
-    attrs: { placeholder: "请输入Y限值", step: 0.1 }
-  },
+  // {
+  //   type: "input-number",
+  //   label: "Y限值",
+  //   span: 12,
+  //   prop: "yLimit",
+  //   attrs: { placeholder: "请输入Y限值", step: 0.1 }
+  // },
   {
     type: "color",
     label: "颜色",

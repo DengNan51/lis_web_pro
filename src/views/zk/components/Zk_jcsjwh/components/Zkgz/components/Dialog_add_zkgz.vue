@@ -54,7 +54,7 @@ const formData = reactive({
   id: null,
   groupName: "",
   groupRuleStatus: 0,
-  isDefault: 0,
+  isDefault: 1,
   ruleIds: [],
   groupDescription: ""
 });
@@ -66,8 +66,8 @@ const formConfig = computed(() => [
     label: "质控规则组名称",
     span: 24,
     prop: "groupName",
-    rules: [{ required: true, message: "请输入质控规则组名称", trigger: "blur" }],
-    attrs: { placeholder: "请输入质控规则组名称", maxlength: 50, showWordLimit: true }
+    rules: [{ required: true, message: "请输入质控规则组名称", trigger: "change" }],
+    attrs: { placeholder: "根据选中的基本质控规则自动生成",disabled: true }
   },
   // {
   //   type: "select",
@@ -116,7 +116,7 @@ const formConfig = computed(() => [
       placeholder: "请输入说明",
       type: "textarea",
       rows: 4,
-      maxlength: 200,
+      maxlength: 50,
       showWordLimit: true
     }
   }
@@ -167,7 +167,7 @@ const open = async (row = null) => {
       id: null,
       groupName: "",
       groupRuleStatus: 0,
-      isDefault: 0,
+      isDefault: 1,
       ruleIds: [],
       groupDescription: ""
     });

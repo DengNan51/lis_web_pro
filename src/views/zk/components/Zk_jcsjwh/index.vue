@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 16:40:41
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-25 11:00:09
+ * @LastEditTime: 2026-01-19 10:48:07
  * @FilePath: \lis_web\src\views\zk\components\Zk_jcsjwh\index.vue
  * @Description: 质控基础数据维护
 -->
@@ -40,7 +40,7 @@ const tabs = ref([
   { label: "仪器质控物-项目", name: "Yqzkw_xm" },
   { label: "批号靶值标准差", name: "Phbzbzc" },
   { label: "质控规则", name: "Zkgz" },
-  { label: "打印模板", name: "Dymb" },
+  // { label: "打印模板", name: "Dymb" },
   { label: "参数设置", name: "Cssz" },
   { label: "试剂校准液", name: "Sjjzy" }
 ]);
