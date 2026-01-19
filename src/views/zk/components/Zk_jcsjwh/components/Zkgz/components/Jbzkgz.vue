@@ -64,6 +64,7 @@ import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { zkgz_getTableList, zkgz_add, zkgz_edit, zkgz_delete } from "@/api/server/zk/Zkjcsjwh.js";
+import { LOCAL_DICTS } from "@/stores/localDicts.js";
 const query = reactive({ keyword: "", ruleType: null });
 const tableRef = ref();
 const selectedRow = ref(null);
@@ -85,13 +86,7 @@ const emptyForm = {
 const form = reactive({ ...emptyForm });
 
 // 规则类型选项
-const ruleTypeOptions = [
-  { label: "N-xS", value: 0 },
-  { label: "R-xS", value: 1 },
-  { label: "N-T", value: 2 },
-  { label: "N-X", value: 3 },
-  { label: "M of N-xS", value: 4 }
-];
+const ruleTypeOptions = LOCAL_DICTS.RULE_TYPE;
 
 // 是否启用选项
 const isUsedOptions = [

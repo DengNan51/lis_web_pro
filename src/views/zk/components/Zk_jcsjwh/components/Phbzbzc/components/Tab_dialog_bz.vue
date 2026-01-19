@@ -41,17 +41,17 @@
 
         <!-- 靶值 -->
         <template #targetValue="{ row }">
-          <el-input v-model="row.targetValue" type="number" placeholder="请输入" />
+          <el-input v-model="row.targetValue" type="number" placeholder="请输入" @change="handleTargetValueChange(row)" />
         </template>
 
         <!-- 标准差 标准差 - 根据editType控制编辑状态 -->
         <template #stdDev="{ row }">
-          <el-input v-model="row.stdDev" type="number" placeholder="请输入" step="0.01" :disabled="editType !== 0" />
+          <el-input v-model="row.stdDev" type="number" placeholder="请输入" step="0.01" :disabled="editType !== 0" @change="handleStdDevChange(row)" />
         </template>
 
         <!-- CV -->
         <template #cvValue="{ row }">
-          <el-input v-model="row.cvValue" type="number" placeholder="请输入" :disabled="editType !== 1" />
+          <el-input v-model="row.cvValue" type="number" placeholder="请输入" :disabled="editType !== 1" @change="handleCvValueChange(row)" />
         </template>
 
         <!-- 特殊处理 -->
@@ -218,6 +218,39 @@ const changeCalcTypeFunc = () => {
   }
 };
 
+//editType 0 编辑靶值与标准差 1 编辑靶值与CV
+// 靶值 除以 标准差 = CV
+//靶值变化
+const handleTargetValueChange = (row) => {
+  console.log("handleTargetValueChange", row);
+  if (editType.value === 0) {
+    //编辑靶值与标准差
+    row.cvValue = row.targetValue / row.stdDev;
+  } else if (editType.value === 1) {
+    //编辑靶值与CV
+    row.stdDev = row.targetValue / row.cvValue;
+  }
+};
+//标准差变化
+const handleStdDevChange = (row) => {
+  console.log("handleStdDevChange", row);
+  if (editType.value === 0) {
+    //编辑靶值与标准差
+    row.cvValue = row.targetValue / row.stdDev;
+  } else if (editType.value === 1) {
+    //编辑靶值与CV =1的时候标准差不可编辑 不会进入这个else if
+  }
+};
+//CV变化
+const handleCvValueChange = (row) => {
+  console.log("handleCvValueChange", row);
+  if (editType.value === 0) {
+    //编辑靶值与标准差 =0的时候cv不可编辑 不会进入这个else if
+  } else if (editType.value === 1) {
+    //编辑靶值与CV
+    row.stdDev = row.targetValue / row.cvValue;
+  }
+};
 // 监听基本信息变化，初始化使用日期范围
 watch(
   () => props.basicInfo?.dateRange,

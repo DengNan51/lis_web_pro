@@ -238,6 +238,14 @@ const ConcentrationLevelEnum = [
   { label: "LOW", value: "4" },
   { label: "MEDIUM", value: "5" }
 ];
+//规则类型选项
+const RULE_TYPE = [
+  { label: "N-xS", value: 0 },
+  { label: "R-xS", value: 1 },
+  { label: "N-T", value: 2 },
+  { label: "N-X", value: 3 },
+  { label: "M of N-xS", value: 4 }
+];
 
 export const LOCAL_DICTS = {
   SEX,
@@ -254,7 +262,8 @@ export const LOCAL_DICTS = {
   MARITAL_STATUS,
   PROFESSIONAL_QUALIFICATION_CERTIFICATE,
   DICTIONARY_TYPE,
-  ConcentrationLevelEnum //质控物-浓度水平
+  ConcentrationLevelEnum, //质控物-浓度水平
+  RULE_TYPE //规则类型
 };
 
 export default LOCAL_DICTS;

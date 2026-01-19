@@ -53,7 +53,7 @@
                 handleChangeYqAndZkw()
               }"
             >
-              <template #default="{ row }">{{ row.qcName }} / {{ row.concentrationLevel }} / {{ row.manufacturer }}</template>
+              <template #default="{ row }">{{ row.qcName }} / {{LOCAL_DICTS.ConcentrationLevelEnum.find(item=>item.value===row.concentrationLevel)?.label }} / {{ row.manufacturer }}</template>
             </searchSelectVal>
           </template>
         </CustomForm>
@@ -66,6 +66,7 @@
 import { ref, reactive, computed, watch } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { ElMessage } from "element-plus";
+import { LOCAL_DICTS } from "@/stores/localDicts";
 import {
   yqzkw_add,
   yqzkw_edit,
