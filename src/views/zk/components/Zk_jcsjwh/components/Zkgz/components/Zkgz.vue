@@ -142,7 +142,7 @@ const handleDeleteRule = async () => {
   if (!selectedRule.value || !selectedRule.value.id) return;
 
   try {
-    await ElMessageBox.confirm("确认删除当前质控规则组？", "提示", {
+    await ElMessageBox.confirm(`是否确定删除质控规则【${selectedRule.value.groupName}】？`, "提示", {
       type: "warning",
       confirmButtonText: "确定",
       cancelButtonText: "取消"
