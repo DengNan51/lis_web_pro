@@ -57,7 +57,12 @@
     });
   };
 
-
+   //操作记录-试管架查询下拉选项
+   export const ccgl_getTubeRackList = (data) => {
+    return http.request("post", "/tubeStorage/tubeRack/query/page", {
+      data: data
+    });
+  };
 
 
  //------------------------试管架维护接口---------------------------
