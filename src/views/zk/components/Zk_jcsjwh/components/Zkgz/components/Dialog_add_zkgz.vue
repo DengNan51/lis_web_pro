@@ -13,19 +13,17 @@
           clearable
           class="w-full"
           :httpFn="zkgz_getTableList"
-          :sendData="{}"
+          :sendData="{ status: 1 }"
           label="ruleName"
           value="id"
           listName="records"
           :includeKeyword="false"
           :disabled="false"
           :multiple="true"
-          :defaults="[
-           
-          ]"
+          :defaults="[]"
+          @change="changeRuleIdsFunc"
         />
       </template>
-
     </CustomForm>
 
     <template #footer>
@@ -41,11 +39,11 @@
 import { ref, reactive, computed, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { 
-  zkgz_addRuleGroup,//保存-新增
-  zkgz_editRuleGroup,//保存-编辑
-  zkgz_getTableList,//选择基本质控规则下拉
- } from "@/api/server/zk/Zkjcsjwh.js";
+import {
+  zkgz_addRuleGroup, //保存-新增
+  zkgz_editRuleGroup, //保存-编辑
+  zkgz_getTableList //选择基本质控规则下拉
+} from "@/api/server/zk/Zkjcsjwh.js";
 const visible = ref(false);
 const formRef = ref();
 const isEdit = ref(false); // 是否为编辑模式
@@ -71,18 +69,18 @@ const formConfig = computed(() => [
     rules: [{ required: true, message: "请输入质控规则组名称", trigger: "blur" }],
     attrs: { placeholder: "请输入质控规则组名称", maxlength: 50, showWordLimit: true }
   },
-  {
-    type: "select",
-    label: "质控类型",
-    span: 24,
-    prop: "groupRuleStatus",
-    rules: [{ required: true, message: "请选择质控类型", trigger: "change" }],
-    attrs: { placeholder: "请选择质控类型" },
-    options: [
-      { label: "警告", value: 0 },
-      { label: "失控", value: 1 }
-    ]
-  },
+  // {
+  //   type: "select",
+  //   label: "质控类型",
+  //   span: 24,
+  //   prop: "groupRuleStatus",
+  //   rules: [{ required: true, message: "请选择质控类型", trigger: "change" }],
+  //   attrs: { placeholder: "请选择质控类型" },
+  //   options: [
+  //     { label: "警告", value: 0 },
+  //     { label: "失控", value: 1 }
+  //   ]
+  // },
   {
     type: "select",
     label: "是否默认",
@@ -101,11 +99,11 @@ const formConfig = computed(() => [
     span: 24,
     prop: "ruleIds",
     rules: [{ required: true, message: "请选择基本质控规则", trigger: "change" }],
-    attrs: { 
-      placeholder: "请选择基本质控规则", 
-      multiple: true, 
-      collapseTags: true, 
-      collapseTagsTooltip: true 
+    attrs: {
+      placeholder: "请选择基本质控规则",
+      multiple: true,
+      collapseTags: true,
+      collapseTagsTooltip: true
     },
     options: basicRuleOptions.value
   },
@@ -114,12 +112,12 @@ const formConfig = computed(() => [
     label: "说明",
     span: 24,
     prop: "groupDescription",
-    attrs: { 
-      placeholder: "请输入说明", 
-      type: "textarea", 
-      rows: 4, 
-      maxlength: 200, 
-      showWordLimit: true 
+    attrs: {
+      placeholder: "请输入说明",
+      type: "textarea",
+      rows: 4,
+      maxlength: 200,
+      showWordLimit: true
     }
   }
 ]);
@@ -149,7 +147,7 @@ const dialogTitle = computed(() => {
 const open = async (row = null) => {
   visible.value = true;
   isEdit.value = !!row;
-  
+
   // 加载基本质控规则选项
   // await loadBasicRules();
 
@@ -157,10 +155,10 @@ const open = async (row = null) => {
     // 编辑模式，回显数据
     Object.assign(formData, {
       id: row.id,
-      groupName: row.groupName,
+      groupName: row.groupName || row.ids.map((i) => i.ruleName)?.join("-"),
       groupRuleStatus: row.groupRuleStatus,
       isDefault: row.isDefault,
-      ruleIds: row.rules ? row.rules.map(r => r.id) : [],
+      ruleIds: row.rules ? row.rules.map((r) => r.id) : [],
       groupDescription: row.groupDescription || ""
     });
   } else {
@@ -187,7 +185,7 @@ const handleSave = async () => {
     // 调用保存接口
     const apiFunction = isEdit.value ? zkgz_editRuleGroup : zkgz_addRuleGroup;
     const res = await apiFunction(formData);
-    
+
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success(isEdit.value ? "编辑成功" : "新增成功");
       visible.value = false;
@@ -198,7 +196,11 @@ const handleSave = async () => {
     console.error("保存失败:", error);
   }
 };
-
+//改变选择基本质控规则
+const changeRuleIdsFunc = (valu, items) => {
+  console.log("changeRuleIdsFunc", valu, items);
+  formData.groupName = items.map((item) => item.ruleName).join("-");
+};
 /**
  * 关闭弹框
  */
