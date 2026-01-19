@@ -62,7 +62,7 @@
 <script setup>
 import { ref, reactive, watch, nextTick } from 'vue'
 import ShowTable from '@/components/showTable/index.vue'
-import { ccgl_logPage, bxwh_getTableList, ccgl_getLbTableList } from "@/api/server/ccgl/ccgl.js"
+import { ccgl_logPage, bxwh_getTableList, ccgl_getLbTableList,ccgl_getTubeRackList } from "@/api/server/ccgl/ccgl.js"
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { fixedDicts } = useFixedDicts([
   "TubuStorageOperationTypeEnum" //操作类型下拉框
@@ -138,12 +138,12 @@ const loadFridgeList = async () => {
 // 加载试管架列表
 const loadRackList = async () => {
   try {
-    const res = await ccgl_getLbTableList({ 
+    const res = await ccgl_getTubeRackList({ 
       pageNum: 1, 
       pageSize: 100, 
       offset: 0, 
       keyword: '',
-      fridgeId: queryForm.fridgeId || undefined
+      // fridgeId: queryForm.fridgeId || undefined
     })
     if (res.code === 200) {
       rackList.value = res.data?.records || []
