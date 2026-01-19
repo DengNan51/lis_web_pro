@@ -194,6 +194,8 @@ const currentBatchInfo = computed(() => {
   if (activeTab.value === "Dbxx" || !dynamicHeaders.value?.length) {
     return null;
   }
+  console.log(activeTab.value,'activeTab.value');
+  console.log(dynamicHeaders.value,'dynamicHeaders.value');
   return dynamicHeaders.value.find((item) => item.resultId === activeTab.value) || null;
 });
 

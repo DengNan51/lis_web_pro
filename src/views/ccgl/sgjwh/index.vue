@@ -124,7 +124,8 @@ const getfridgeOptions = () => {
   bxwh_getTableList({
       pageNum: 1,
       pageSize:999,
-      keyword: ""
+      keyword: "",
+      status:1
   }).then((res) => {
  if (res.code === 200) {
       fridgeOptions.value = res.data.records;
