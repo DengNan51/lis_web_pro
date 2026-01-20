@@ -115,7 +115,7 @@ const handleEdit = (row) => {
  */
 const handleDelete = async (row) => {
   try {
-    await ElMessageBox.confirm("确认删除当前批号的所有定性配置？删除后将无法恢复！", "提示", {
+    await ElMessageBox.confirm("是否确定删除此定性项目？", "提示", {
       type: "warning",
       confirmButtonText: "确定",
       cancelButtonText: "取消"
