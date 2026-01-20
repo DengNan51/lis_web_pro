@@ -30,7 +30,7 @@
                 @change="refreshPhTable(true)"
               />
               <!-- 关键字搜索 -->
-              <el-input class="w-[200px]" v-model="phQuery.keyword" placeholder="批号名称" clearable @change="refreshPhTable(true)" />
+              <!-- <el-input class="w-[200px]" v-model="phQuery.keyword" placeholder="批号名称" clearable @change="refreshPhTable(true)" /> -->
             </div>
             <!-- <div class="flex gap-2">
               <el-button type="primary" @click="handleAddPh" :icon="Plus">新增</el-button>
@@ -54,7 +54,7 @@
               <el-button type="primary" @click="handleAddPh" :icon="Plus" class="ml-[12px]" :disabled="!selectedZkw || !selectedZkw.instrumentQcMaterialId">新增</el-button>
             </div>
             <div class="w-[200px]">
-              <el-input v-model="phQuery.keyword" placeholder="批号名称" clearable @change="refreshPhTable(true)" />
+              <el-input v-model="phQuery.keyword" placeholder="批号名称" clearable @change="refreshBottomTable(true)" />
             </div>
           </div>
           <div class="flex-1 min-h-0">
@@ -94,7 +94,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, watch } from "vue";
+import { ref, reactive, onMounted, watch, nextTick } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -107,9 +107,10 @@ import {
   phzbzc_getInstrumentQcMaterialList, //phTableRef的查询接口
   phzbzc_getBatchPage, //phDetailTableRef的查询接口
   phzbzc_getBatchById, //phDetailTableRef点击编辑查询详情
-  phzbzc_deleteBatch //phDetailTableRef点击删除
-} from "@/api/server/zk/Zkjcsjwh";
+  phzbzc_deleteBatch, //phDetailTableRef点击删除
 
+} from "@/api/server/zk/Zkjcsjwh";
+import {LOCAL_DICTS} from '@/stores/localDicts'
 const query = reactive({ instrumentId: null });
 const phQuery = reactive({ keyword: "" });
 const phTableRef = ref();
@@ -136,7 +137,7 @@ const compMap = {
 // 仪器质控物列表列配置
 const phColumns = [
   { prop: "instrumentQcName", label: "仪器质控物名称", minWidth: 180, showOverflowTooltip: true },
-  { prop: "concentrationLevel", label: "浓度水平", minWidth: 120 },
+  { prop: "concentrationLevel", label: "浓度水平", minWidth: 120,format: (row) => LOCAL_DICTS.ConcentrationLevelEnum.find((item) => item.value == row.concentrationLevel)?.label },
   { prop: "qcGroup", label: "质控物分组", minWidth: 130 }
 ];
 
@@ -144,7 +145,7 @@ const phColumns = [
 const phDetailColumns = [
   { prop: "instrumentQcName", label: "仪器质控物名称", minWidth: 160, showOverflowTooltip: true },
   { prop: "batchName", label: "批号", width: 140 },
-  { prop: "concentrationLevel", label: "浓度水平", width: 100 },
+  { prop: "concentrationLevel", label: "浓度水平", width: 100,format: (row) => LOCAL_DICTS.ConcentrationLevelEnum.find((item) => item.value == row.concentrationLevel)?.label },
   { prop: "manufacturer", label: "厂家", width: 120 },
   { prop: "validDate", label: "有效日期", width: 140 },
   { prop: "startUseDate", label: "开始使用日期", width: 150 },
@@ -156,10 +157,6 @@ const phDetailColumns = [
  * 获取仪器质控物列表
  */
 const getZkwListApi = async (params) => {
-  if (!query.instrumentId) {
-    return { code: 200, data: [] };
-  }
-
   const res = await phzbzc_getInstrumentQcMaterialList({ instrumentId: query.instrumentId });
   return res;
 };
@@ -175,13 +172,27 @@ const refreshPhTable = async (reset = false) => {
     },
     reset
   );
+  // debugger
+  // 等待 DOM 更新完成后再设置选中状态
+  await nextTick();
+  console.log(phTableRef.value?.tableData)
   //默认选中第一行
   if (phTableRef.value?.tableData?.length > 0) {
-    phTableRef.value?.elTableRef?.setCurrentRow(phTableRef.value?.tableData?.[0]);
-    selectedZkw.value = phTableRef.value?.tableData?.[0];
+    const firstRow = phTableRef.value?.tableData?.[0];
+    phTableRef.value?.elTableRef?.setCurrentRow(firstRow);
+    // 手动触发行点击事件，确保批号详情表格正确加载
+    await onZkwRowClick(firstRow);
   }
 };
-
+const refreshBottomTable = async (reset = false) => {
+  await phDetailTableRef.value?.getList(
+    {
+      keyword: phQuery.keyword,
+      instrumentId: selectedZkw.value.instrumentId
+    },
+    reset
+  );
+};
 /**
  * 批号行点击事件
  */
@@ -217,6 +228,10 @@ const refreshPhDetailTable = async (reset = false) => {
     },
     reset
   );
+  
+  // 等待 DOM 更新完成后再设置选中状态
+  await nextTick();
+  
   // 默认选中第一行
   if (reset && phDetailTableRef.value?.tableData?.length > 0) {
     phDetailTableRef.value?.elTableRef?.setCurrentRow(phDetailTableRef.value?.tableData?.[0]);
@@ -302,8 +317,9 @@ watch(
   }
 );
 
-onMounted(() => {
-  refreshPhTable(true);
+onMounted(async () => {
+  await nextTick();
+  await refreshPhTable(true);
 });
 </script>
 

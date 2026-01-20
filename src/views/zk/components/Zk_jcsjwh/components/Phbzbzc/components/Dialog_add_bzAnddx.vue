@@ -341,13 +341,13 @@ const open = async (row, tabType = "bzbzc", selectedPh = null) => {
         if (tabType === "bzbzc" && res.data.targetValueItemList) {
           let tableData = res.data.targetValueItemList.map((item) => ({
             ...item,
-            specialHandle: "0"
+            specialHandle:0
           }));
           await bzTabRef.value?.loadData?.(tableData);
         } else if (tabType === "dx" && res.data.qualitativeItemList) {
           let tableData = res.data.qualitativeItemList.map((item) => ({
             ...item,
-            specialHandle: "0"
+            specialHandle:0
           }));
           await dxTabRef.value?.loadData?.(tableData);
         }

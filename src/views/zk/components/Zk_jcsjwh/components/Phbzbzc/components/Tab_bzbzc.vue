@@ -62,8 +62,8 @@ const dialogRef = ref();
 
 // 上表格列配置（靶值标准差时间段列表）
 const topColumns = [
-  { prop: "targetValueStartDate", label: "靶值开始日期", minWidth: 160, showOverflowTooltip: true,format:(row)=>dayjs(row.targetValueStartDate).format("YYYY-MM-DD") },
-  { prop: "targetValueEndDate", label: "靶值结束日期", width: 160,format:(row)=>dayjs(row.targetValueEndDate).format("YYYY-MM-DD") },
+  { prop: "targetValueStartDate", label: "靶值开始日期", minWidth: 160, showOverflowTooltip: true, format: (row) => dayjs(row.targetValueStartDate).format("YYYY-MM-DD") },
+  { prop: "targetValueEndDate", label: "靶值结束日期", width: 160, format: (row) => dayjs(row.targetValueEndDate).format("YYYY-MM-DD") },
   { prop: "remark", label: "备注", minWidth: 120, showOverflowTooltip: true },
   { prop: "operate", label: "操作", width: 140, fixed: "right", align: "center" }
 ];
@@ -76,7 +76,12 @@ const bottomColumns = [
   { prop: "stdDev", label: "标准差", minWidth: 100 },
   { prop: "cvValue", label: "CV值", minWidth: 100 },
   { prop: "allowCvValue", label: "允许CV值", minWidth: 120 },
-  { prop: "specialHandle", label: "特殊处理", minWidth: 120 }
+  { prop: "specialHandle", label: "特殊处理", minWidth: 120, format: (row) => typeOptions.find((item) => item.value == row.specialHandle)?.label }
+];
+const typeOptions = [
+  { value: 0, label: "正常判定" },
+  { value: 1, label: "即刻法" },
+  { value: 2, label: "不参与" }
 ];
 
 /**
@@ -203,7 +208,7 @@ const handleEdit = (row) => {
  */
 const handleDelete = async (row) => {
   try {
-    await ElMessageBox.confirm("确认删除当前时间段配置？删除后将无法恢复！", "提示", {
+    await ElMessageBox.confirm("是否确定删除此靶值标准差", "提示", {
       type: "warning",
       confirmButtonText: "确定",
       cancelButtonText: "取消"
@@ -241,7 +246,7 @@ watch(
   async (newVal) => {
     if (newVal && newVal.batchId) {
       selectedItem.value = null; // 先清空选中项
-      await refreshTopTable();    // 再刷新表格（会自动选中第一行）
+      await refreshTopTable(); // 再刷新表格（会自动选中第一行）
     }
   },
   { immediate: false }

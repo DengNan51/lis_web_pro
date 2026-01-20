@@ -202,7 +202,7 @@ export const zkgz_deleteRuleGroup = (data) => {
 //批号靶值标准差----------------------------------------------------------------------------------
 //批号靶值标准差---根据仪器ID查询仪器质控物列表 get /qc/base/instrumentQcMaterial/list/{instrumentId}
 export const phzbzc_getInstrumentQcMaterialList = (data) => {
-  return http.request("get", `/qc/base/instrumentQcMaterial/list/${data.instrumentId}`, {
+  return http.request("get", `/qc/base/instrumentQcMaterial/list`, {
     data: data
   });
 };
