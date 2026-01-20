@@ -178,6 +178,9 @@ import {
   getMonthlyZScoreGraphic ,//Z图数据查询
   getMonthlyQualitativeGraphic, //定性图查询
 } from "@/api/server/zk/yzk_dnd.js";
+import { 
+  cjs_getTableList, //查询参数设置（设置图的）
+ } from "@/api/server/zk/Zkjcsjwh";
 
 // 接收父组件传递的数据
 const props = defineProps({

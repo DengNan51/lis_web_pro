@@ -15,18 +15,17 @@
               value-format="YYYY-MM-DD"
               clearable
             />
-          </div>
+      </div>
       <!-- 上方表格 -->
       <div class="table-area flex-1 flex flex-col overflow-hidden min-h-0 p-3">
         <ShowTable
           ref="leftTableRef"
           class="flex-1"
           :columns="leftColumns"
-          :highlight-current-row="true"
+          :highlight-current-row="false"
           :pagination-is-show="false"
           :is-show-selection="true"
           :get-list-api="getLeftListApi"
-          @handleCurrentChange="onLeftRowClick"
           @handleSelectionChange="handleSelectionChange"
         />
       </div>
@@ -35,7 +34,7 @@
         <!-- 统计图（左右结构：左定量 LJ/Z，右定性图） -->
         <div class="flex-1 flex overflow-hidden">
           <!-- 左：定量 LJ/Z -->
-          <div class="flex-1 flex flex-col overflow-hidden border-r border-[#e7e7e7]">
+          <div v-if="ljChartDataList?.length || zChartDataList?.length" class="flex-1 flex flex-col overflow-hidden border-r border-[#e7e7e7]">
             <div class="flex items-center justify-between px-3 pt-2">
               <div class="chart-tabs flex">
                 <div
@@ -100,7 +99,7 @@
           </div>
 
           <!-- 右：定性图 -->
-          <div class="flex-1 flex flex-col overflow-hidden">
+          <div v-if="qualitativeChartDataList.length" class="flex-1 flex flex-col overflow-hidden">
             <div class="flex items-center justify-between px-3 pt-2">
               <div class="chart-tabs flex">
                 <div class="chart-tab px-4 py-1 text-[14px] border border-[#e7e7e7] active">定性图</div>
@@ -152,7 +151,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, nextTick, watch } from "vue";
+import { ref, computed, onMounted, nextTick, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
@@ -205,8 +204,8 @@ const dialogLjConfigRef = ref(null);
 // Z图配置弹框引用
 const dialogZConfigRef = ref(null);
 
-// 选中的左侧行
-const selectedLeftRow = ref(null);
+// 左侧表格复选框选中行
+const selectedLeftRows = ref([]);
 
 // LJ 图表数据
 const showLjChart = ref(false);
@@ -328,17 +327,7 @@ const getStatusColor = (status) => {
   return colorMap[status] || "#999";
 };
 
-// 左侧行点击事件
-const onLeftRowClick = (row) => {
-  selectedLeftRow.value = row;
-  // 切换行时，默认选中第一个tab（对比信息）
-  activeRightTab.value = "Dbxx";
-  // 更新图表数据
-  updateChartData();
-};
-
 // 左侧表格复选框选中事件
-const selectedLeftRows = ref([]);
 const handleSelectionChange = async (selection) => {
   selectedLeftRows.value = selection;
   console.log("选中的行:", selection);
@@ -385,8 +374,7 @@ const getCompareHeaders = async (selection) => {
 
 // 更新图表数据
 const updateChartData = async () => {
-  // 优先使用多选数据，其次使用单选
-  const selectedRows = selectedLeftRows.value.length > 0 ? selectedLeftRows.value : (selectedLeftRow.value ? [selectedLeftRow.value] : []);
+  const selectedRows = selectedLeftRows.value;
 
   if (selectedRows.length === 0) {
     ljChartDataList.value = [];
@@ -425,7 +413,7 @@ const updateChartData = async () => {
     const res = await getMonthlyLjGraphic(requestParams);
     if (res && res.code === 200 && Array.isArray(res.data) && res.data.length > 0) {
       ljChartDataList.value = (res.data || []).map((ljData) => ({
-        qcName: ljData.qcName || selectedRows.map((r) => r.instrumentQcName).join(" + ") || "质控物",
+        qcName: ljData.qcName || selectedRows.map((r) => r.qcName).join(" + ") || "质控物",
         target: ljData.target,
         sd: ljData.sd,
         limitUp: ljData.limitUp,
@@ -606,19 +594,6 @@ const refreshLeftTable = (reset = false) => {
   leftTableRef.value?.getList({}, reset);
 };
 
-// 默认选中左侧表格第一行
-const selectFirstRow = async () => {
-  await nextTick();
-  const tableData = leftTableRef.value?.tableData;
-  if (tableData && tableData.length > 0) {
-    selectedLeftRow.value = tableData[0];
-    // 设置表格高亮
-    leftTableRef.value?.elTableRef?.setCurrentRow(tableData[0]);
-    // 更新图表数据
-    updateChartData();
-  }
-};
-
 // 暴露方法给父组件
 defineExpose({
   refreshLeftTable
@@ -627,7 +602,6 @@ defineExpose({
 // 监听selectedItem变化，重新查询左侧表格
 watch(() => props.selectedItem, (newVal) => {
   if (newVal) {
-    selectedLeftRow.value = null;
     selectedLeftRows.value = [];
     dynamicHeaders.value = [];
     ljChartDataList.value = [];
@@ -637,9 +611,6 @@ watch(() => props.selectedItem, (newVal) => {
     qualitativeChartDataList.value = [];
     showQualitativeChart.value = false;
     refreshLeftTable(true);
-    setTimeout(() => {
-      selectFirstRow();
-    }, 500);
   }
 });
 
@@ -647,18 +618,14 @@ watch(() => props.selectedItem, (newVal) => {
 watch(dateRange, async () => {
   if (props.selectedItem) {
     await refreshLeftTable(true);
-    setTimeout(() => {
-      selectFirstRow();
-    }, 500);
+    selectedLeftRows.value = [];
+    dynamicHeaders.value = [];
+    updateChartData();
   }
 });
 
 onMounted(async () => {
   await refreshLeftTable();
-  // 等待数据加载完成后选中第一行
-  setTimeout(() => {
-    selectFirstRow();
-  }, 500);
 });
 
 </script>

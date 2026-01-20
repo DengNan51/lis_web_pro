@@ -31,10 +31,11 @@
             <el-button @click="handleClickConfig('cancel')">取消</el-button>
           </template>
         </div>
-        <el-radio-group v-model="dataFilter" @change="handleFilterChange">
-          <el-radio value="unused">不使用质控数据</el-radio>
-          <el-radio value="outOfControl">失控数据不参与计算</el-radio>
-        </el-radio-group>
+           <!-- 多选 -->
+          <div class="pl-4 flex gap-4 items-center">
+            <el-checkbox v-model="showUnusedData" :true-value="1" :false-value="0" @change="handleFilterChange">显示不使用质控数据</el-checkbox>
+            <el-checkbox v-model="outOfIsCal" :true-value="1" :false-value="0" disabled @change="handleFilterChange">失控数据不参与计算</el-checkbox>
+          </div>
       </div>
       <div class="flex-1 min-h-0">
         <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="false" :get-list-api="getTableListApi" :highlight-current-row="true" @handleCurrentChange="onTableRowClick">
@@ -93,10 +94,10 @@ const props = defineProps({
 const chartRef = ref();
 const tableRef = ref();
 const selectedTableRow = ref(null);
-const dataFilter = ref("unused");
 const isEditing = ref(false); // 编辑模式状态
 const editingTableData = ref([]); // 编辑前的表格数据备份
-
+const outOfIsCal = ref(1); // 失控数据不参与计算
+const showUnusedData = ref(); // 显示不使用质控数据
 // 图表数据
 const chartData = ref({
   // xAxisData: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
@@ -151,6 +152,8 @@ const getChartData = async (params) => {
   const queryParams = {
     materialItemPeriodId: props.selectedRow.materialItemPeriodId,
     itemId: props.selectedRow.itemId,
+    showUnusedData: showUnusedData.value,
+    outOfIsCal: outOfIsCal.value,
     pageNum: 1,
     pageSize: 999
   };
@@ -169,6 +172,8 @@ const getTableListApi = async () => {
   const queryParams = {
     materialItemPeriodId: props.selectedRow.materialItemPeriodId,
     itemId: props.selectedRow.itemId,
+    showUnusedData: showUnusedData.value,
+    outOfIsCal: outOfIsCal.value,
     pageNum: 1,
     pageSize: 999
   };
