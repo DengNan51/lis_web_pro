@@ -65,4 +65,25 @@ export const jkf_cancelAudit = (data) => {
 };
 
 
+//即刻法---查询质控仪器列表 /qc/labInstant/instrumentOptions
+export const jkf_instrumentOptions = (data) => {
+  return http.request("post", `/qc/labInstant/instrumentOptions`, {
+    data: data
+  });
+};
+
+//即刻法---查询质控物列表 /qc/labInstant/qcMaterialOptions
+export const jkf_qcMaterialOptions = (data) => {
+  return http.request("post", `/qc/labInstant/qcMaterialOptions`, {
+    data: data
+  });
+};
+
+//即刻法---查询项目列表 /qc/labInstant/itemOptions
+export const jkf_itemOptions = (data) => {
+  return http.request("post", `/qc/labInstant/itemOptions`, {
+    data: data
+  });
+};
+
 

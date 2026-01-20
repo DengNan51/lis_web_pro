@@ -68,3 +68,25 @@ export const zkdb_tj_getTableList = (data) => {
     data: data
   });
 };
+
+//质控对比---查询质控仪器列表 /qcComparison/instrumentOptions
+export const jkf_instrumentOptions = (data) => {
+  return http.request("post", `/qcComparison/instrumentOptions`, {
+    data: data
+  });
+};
+
+//质控对比---查询质控物列表 /qcComparison/qcMaterialOptions
+export const jkf_qcMaterialOptions = (data) => {
+  return http.request("post", `/qcComparison/qcMaterialOptions`, {
+    data: data
+  });
+};
+
+//质控对比---查询项目列表 /qcComparison/itemOptions
+export const jkf_itemOptions = (data) => {
+  return http.request("post", `/qcComparison/itemOptions`, {
+    data: data
+  });
+};
+

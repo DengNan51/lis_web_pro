@@ -18,8 +18,8 @@
               placeholder="请选择仪器"
               clearable
               class="!w-[240px]"
-              :httpFn="yqsz_getTableList"
-              :sendData="{ status: 1 }"
+              :httpFn="jkf_instrumentOptions"
+              :sendData="{ status: 1,qcMaterialId:query.qcMaterialId,itemId:query.itemId }"
               label="tname"
               value="id"
               listName="records"
@@ -36,8 +36,8 @@
               placeholder="请选择质控物"
               clearable
               class="!w-[240px]"
-              :httpFn="zkw_getTableList"
-              :sendData="{ instrumentId: query.instrumentId }"
+              :httpFn="jkf_qcMaterialOptions"
+              :sendData="{instrumentId: query.instrumentId,itemId:query.itemId }"
               label="tname"
               value="id"
               listName="records"
@@ -54,8 +54,8 @@
               placeholder="请选择项目"
               clearable
               class="!w-[240px]"
-              :httpFn="xmsz_getTableList"
-              :sendData="{ qcMaterialId: query.qcMaterialId }"
+              :httpFn="jkf_itemOptions"
+              :sendData="{  qcMaterialId: query.qcMaterialId, instrumentId: query.instrumentId }"
               label="tname"
               value="id"
               listName="records"
@@ -117,7 +117,10 @@ import {
   zkw_getTableList //质控物查询
 } from "@/api/server/zk/Zkjcsjwh.js";
 import {
-  zkdb_yqxm_getTableList //仪器-项目查询
+  zkdb_yqxm_getTableList, //仪器-项目查询
+  jkf_instrumentOptions ,//查询质控仪器列表
+  jkf_qcMaterialOptions ,//查询质控物列表
+  jkf_itemOptions ,//查询项目列表
 } from "@/api/server/zk/zkdb.js";
 import dayjs from "dayjs";
 

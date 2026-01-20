@@ -81,7 +81,7 @@
         </div>
         <div class="flex-1 min-h-0 overflow-hidden">
           <template v-if="selectedPh && selectedPh.batchId">
-            <component ref="rightComp" :is="compMap[activeTab]" :selected-ph="selectedPh" :key="selectedPh.batchId" :search-instrument-id="query.instrumentId" />
+            <component ref="rightComp" :is="compMap[activeTab]" :selected-ph="selectedPh" :key="selectedPh.batchId" :search-instrument-id="selectedZkw.instrumentId" />
           </template>
           <el-empty v-else description="请先选择左侧批号详情" :image-size="80" />
         </div>
@@ -156,6 +156,9 @@ const phDetailColumns = [
  * 获取仪器质控物列表
  */
 const getZkwListApi = async (params) => {
+  // if (!query.instrumentId) {
+  //   return { code: 200, data: { records: [], total: 0 } };
+  // }
   const res = await phzbzc_getInstrumentQcMaterialList({ instrumentId: query.instrumentId });
   return res;
 };
@@ -164,23 +167,16 @@ const getZkwListApi = async (params) => {
  * 刷新批号列表
  */
 const refreshPhTable = async (reset = false) => {
-  await phTableRef.value?.getList(
-    {
-      keyword: phQuery.keyword,
-      instrumentId: query.instrumentId
-    },
-    reset
-  );
-  // debugger
+  await phTableRef.value?.getList({ keyword: phQuery.keyword, instrumentId: query.instrumentId }, reset);
   // 等待 DOM 更新完成后再设置选中状态
   await nextTick();
-  console.log(phTableRef.value?.tableData);
+
   //默认选中第一行
   if (phTableRef.value?.tableData?.length > 0) {
-    const firstRow = phTableRef.value?.tableData?.[0];
-    phTableRef.value?.elTableRef?.setCurrentRow(firstRow);
-    // 手动触发行点击事件，确保批号详情表格正确加载
-    await onZkwRowClick(firstRow);
+    // 先设置高亮
+    // 再手动触发行点击事件，确保批号详情表格正确加载
+    phTableRef.value?.elTableRef?.setCurrentRow(phTableRef.value?.tableData?.[0]);
+    selectedZkw.value = phTableRef.value?.tableData?.[0];
   }
 };
 const refreshBottomTable = async (reset = false) => {
@@ -318,7 +314,11 @@ watch(
 
 onMounted(async () => {
   await nextTick();
-  await refreshPhTable(true);
+  await phTableRef.value?.getList({instrumentId: query.instrumentId }, true);
+  if (phTableRef.value?.tableData?.length > 0) {
+    phTableRef.value?.elTableRef?.setCurrentRow(phTableRef.value?.tableData?.[0]);
+    selectedZkw.value = phTableRef.value?.tableData?.[0];
+  }
 });
 </script>
 
