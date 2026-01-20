@@ -111,9 +111,9 @@ const emptyForm = {
   deptId: "",
   sampleType: "",
   sex: "",
-  ageLow: "",
+  ageLow: null,
   ageUnit: "",
-  ageHigh: "",
+  ageHigh: null,
   diagnos: [],
   status: 1,
   resultRule: ""
@@ -165,6 +165,8 @@ const handleSave = async () => {
 watch(
   () => props.selectedRow,
   (newValue, oldValue) => {
+    // 避免重复触发
+    if (newValue?.id === oldValue?.id && newValue?.id) return;
     // 清除表单验证
     formRef.value?.clearValidate?.();
     // 加载数据

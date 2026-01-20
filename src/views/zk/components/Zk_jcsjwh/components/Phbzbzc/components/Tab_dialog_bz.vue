@@ -56,7 +56,7 @@
 
         <!-- 特殊处理 -->
         <template #specialHandle="{ row }">
-          <el-select v-model="row.specialHandle" placeholder="请选择" class="w-full">
+          <el-select v-model="row.specialHandle" placeholder="请选择" class="w-full" :empty-values="[null, undefined]" :value-on-clear="null">
             <el-option label="正常判定" :value="0" />
             <el-option label="即刻法" :value="1" />
             <el-option label="不参与" :value="2" />
