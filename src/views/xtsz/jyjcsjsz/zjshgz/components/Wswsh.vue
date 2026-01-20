@@ -59,7 +59,7 @@ const form = reactive({
   micrAntibioticPositiveFlag: 0,
   micrAntibioticDifFlag: 0,
   micrWarnFlag: 0,
-  micrWarnLevel: ""
+  micrWarnLevel: null
 });
 
 const formConfig = computed(() => [{ type: "slot", label: "", labelWidth: "10px", span: 24, prop: "groupFlags" }]);
