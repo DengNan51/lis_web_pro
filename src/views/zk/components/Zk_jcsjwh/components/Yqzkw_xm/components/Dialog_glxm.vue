@@ -46,11 +46,9 @@ import ShowTable from "@/components/showTable/index.vue";
 import {
   yqzkw_getProjectList, //左侧列表
   yqzkw_addProject, //加入
-  yqzkw_deleteProject //移除
+  yqzkw_deleteProject, //移除
+  yqzkw_getAvailableProjects //右侧列表
 } from "@/api/server/zk/Zkjcsjwh.js";
-import { 
-  yqsz_yqxm_getTableList,//右侧列表
- } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 const props = defineProps({
   zkwId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}), required: true }
@@ -64,15 +62,15 @@ const rightKeyword = ref("");
 
 // 列配置
 const leftColumns = [
-  { prop: "itemId", label: "项目编码", width: 100 },
+  { prop: "itemCode", label: "项目编码", width: 100 },
   { prop: "itemName", label: "项目名称", minWidth: 160 },
   { prop: "itemShortName", label: "项目简称", minWidth: 120 }
 ];
 
 const rightColumns = [
-  { prop: "itemCode", label: "项目编码", width: 100 },
-  { prop: "itemName", label: "项目名称", minWidth: 160 },
-  { prop: "enName", label: "项目简称", minWidth: 120 }
+  { prop: "tcode", label: "项目编码", width: 100 },
+  { prop: "tname", label: "项目名称", minWidth: 160 },
+  { prop: "nameShort", label: "项目简称", minWidth: 120 }
 ];
 
 // 左侧已关联项目列表
@@ -91,12 +89,12 @@ const leftApi = async (params) => {
 
 // 右侧仪器项目列表
 const rightApi = async (params) => {
-  console.log(11111111111,props.selectedRow);
-  const res = await yqsz_yqxm_getTableList({
+  const res = await yqzkw_getAvailableProjects({
     pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 10,
     keyword: rightKeyword.value,
     status: 1,
+    instQcMatId: props.zkwId,
     instrumentId: props.selectedRow.instrumentId
   });
   return res;

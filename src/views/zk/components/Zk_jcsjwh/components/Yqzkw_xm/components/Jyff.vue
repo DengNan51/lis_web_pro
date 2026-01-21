@@ -16,13 +16,13 @@
             v-if="!row.editFlag"
             @change="
               () => {
-                row.testMethodName = dicts.qc_default_check_method.find(item => item.value === row.testMethod)?.name;
+                row.testMethodName = dicts.test_method.find(item => item.value === row.testMethod)?.name;
               }
             "
           >
-            <el-option v-for="item in dicts.qc_default_check_method" :key="item.value" :label="item.name" :value="item.value" />
+            <el-option v-for="item in dicts.test_method" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
-          <span v-else>{{ dicts.qc_default_check_method.find(item => item.value === row.testMethod)?.name }}</span>
+          <span v-else>{{ dicts.test_method.find(item => item.value === row.testMethod)?.name }}</span>
         </template>
         <template #defaultResultUnit="{ row }">
           <el-select v-model="row.defaultResultUnit" placeholder="请选择" class="w-full" filterable allow-create default-first-option :disabled="row.editFlag" v-if="!row.editFlag">
@@ -52,7 +52,7 @@ import {
 } from "@/api/server/zk/Zkjcsjwh.js";
 import { useDicts } from "@/hooks/useDicts";
 const { dicts } = useDicts([
-  "qc_default_check_method" //检验方法
+  "test_method" //检验方法
 ]);
 
 const resultUnitOptions = ref([]); // 结果单位选项
