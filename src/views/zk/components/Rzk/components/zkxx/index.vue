@@ -20,7 +20,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onMounted } from "vue";
+import { ref, reactive, computed, watch, onMounted, nextTick } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import Dbxx from "./components/dbxx.vue";
 import Ph from "./components/ph.vue";
@@ -167,8 +167,23 @@ const getCompareHeaders = async (selectedRows) => {
 };
 
 // 刷新表格
-const refreshTable = (reset = false) => {
-  tableRef.value?.getList({}, reset);
+const refreshTable = async (reset = false) => {
+  const res = tableRef.value?.getList?.({}, reset);
+  await Promise.resolve(res);
+  await selectFirstRowIfNeeded();
+};
+
+const selectFirstRowIfNeeded = async () => {
+  await nextTick();
+  if (selectedLeftRows.value?.length) return;
+
+  const tableData = tableRef.value?.tableData;
+  const firstRow = Array.isArray(tableData) ? tableData[0] : null;
+  const elTable = tableRef.value?.elTableRef;
+  if (!firstRow || !elTable) return;
+
+  elTable.clearSelection?.();
+  elTable.toggleRowSelection?.(firstRow, true);
 };
 
 // 当前激活的tab

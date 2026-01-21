@@ -19,8 +19,8 @@
         </template>
 
         <!-- 定性描述 -->
-        <template #qualitativeDesc="{ row }">
-          <el-input v-model="row.qualitativeDesc" placeholder="请输入定性描述" />
+        <template #qualitativeDescription="{ row }">
+          <el-input v-model="row.qualitativeDescription" placeholder="请输入定性描述" />
         </template>
 
         <!-- 特殊处理 -->
