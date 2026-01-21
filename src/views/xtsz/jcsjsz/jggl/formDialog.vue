@@ -48,7 +48,7 @@
           </el-form-item>
         </div>
         <div class="w-[95%]">
-          <el-form-item label="区域检验机构类别" prop="regionalLabCategoryArray">
+          <el-form-item label="区域检验机构类别" prop="regionalLabCategoryArray" required :rules="rules.notNull_Change_blur">
             <el-checkbox-group v-model="regionalLabCategoryArray" @change="handleRegionalLabCategoryChange">
               <el-checkbox label="送出机构" :value="0" />
               <el-checkbox label="接收机构" :value="1" />

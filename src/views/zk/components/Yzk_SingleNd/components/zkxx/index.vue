@@ -164,6 +164,7 @@
 <script setup>
 import { ref, reactive, onMounted, nextTick, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { useSso } from "@/stores/sso.js";
 import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
@@ -189,6 +190,10 @@ const props = defineProps({
     default: null
   }
 });
+
+
+const ssoStore = useSso();
+const orgId = ssoStore.ssoData?.data?.orgId;
 
 // 获取当月第一天和最后一天
 const getMonthRange = () => {
@@ -578,8 +583,8 @@ const updateChartData = async (row) => {
       targetValueStartDate: ljData.targetValueStartDate,
       targetValueEndDate: ljData.targetValueEndDate,
       echartsConfig: {
-        xAxisType: "date",
-        showDate: false,
+        xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
+        showDate: xtcsData.value.showDate == 1 ? true : false,
         showStatus: false,
         showResult: true,
         showOperator: false,
@@ -626,8 +631,8 @@ const updateChartData = async (row) => {
         }))
       })),
       echartsConfig: {
-        xAxisType: "date",
-        showDate: false,
+        xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
+        showDate: xtcsData.value.showDate == 1 ? true : false,
         showStatus: false,
         showResult: true,
         showOperator: false,
@@ -921,11 +926,34 @@ watch(
     }
   }
 );
+/**
+ * 获取参数设置列表
+ */
+const xtcsData = ref([]);
+const getTableListApi = async () => {
+  if (!orgId) {
+    ElMessage.warning("未获取到机构ID");
+    return { code: 200, data: [] };
+  }
 
+  const res = await cjs_getTableList({ orgId });
+  if (res?.code === 0 || res?.code === 200) {
+    xtcsData.value = res.data?.reduce((acc, item) => {
+      // 目前只返了这两个参数，之后后端返完了再补上别的
+  if (item.paramName === "X轴显示方式") {
+    acc.xAxisType = item.paramValue;
+  } else if (item.paramName === "质控点显示-质控日期") {
+    acc.showDate = item.paramValue;
+  }
+  return acc;
+}, {});
+console.log(xtcsData.value, "xtcsData.value");
+    
+  }
+};
 onMounted(async () => {
+  getTableListApi()
   // 如果有选中项目，刷新表格
-  console.log(props.selectedItem, "props.selectedItem");
-
   if (props.selectedItem) {
     await refreshLeftTable();
     setTimeout(() => {
@@ -959,3 +987,5 @@ onMounted(async () => {
   border-right: 1px solid #e7e7e7;
 }
 </style>
+
+
