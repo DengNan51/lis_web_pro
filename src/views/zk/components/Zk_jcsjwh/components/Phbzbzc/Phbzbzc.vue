@@ -81,7 +81,7 @@
         </div>
         <div class="flex-1 min-h-0 overflow-hidden">
           <template v-if="selectedPh && selectedPh.batchId">
-            <component ref="rightComp" :is="compMap[activeTab]" :selected-ph="selectedPh" :key="selectedPh.batchId" :search-instrument-id="selectedZkw.instrumentId" />
+            <component ref="rightComp" :is="compMap[activeTab]" :selected-ph="selectedPh" :key="selectedPh?.batchId" :search-instrument-id="selectedZkw?.instrumentId" />
           </template>
           <el-empty v-else description="请先选择左侧批号详情" :image-size="80" />
         </div>
@@ -94,7 +94,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, watch, nextTick } from "vue";
+import { ref, reactive, onMounted, watch, nextTick, markRaw } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -127,10 +127,10 @@ const tabs = ref([
 
 const activeTab = ref("bzbzc");
 
-// 组件映射
+// 组件映射（使用 markRaw 避免响应式转换，提升性能）
 const compMap = {
-  bzbzc: Tab_bzbzc,
-  dx: Tab_dx
+  bzbzc: markRaw(Tab_bzbzc),
+  dx: markRaw(Tab_dx)
 };
 
 // 仪器质控物列表列配置
@@ -156,11 +156,18 @@ const phDetailColumns = [
  * 获取仪器质控物列表
  */
 const getZkwListApi = async (params) => {
-  // if (!query.instrumentId) {
-  //   return { code: 200, data: { records: [], total: 0 } };
-  // }
   const res = await phzbzc_getInstrumentQcMaterialList({ instrumentId: query.instrumentId });
-  return res;
+  // 确保返回数据结构正确
+  if (res && res.data) {
+    return {
+      ...res,
+      data: {
+        records: res.data.records || res.data || [],
+        total: res.data.total || 0
+      }
+    };
+  }
+  return { code: 200, data: { records: [], total: 0 } };
 };
 
 /**
@@ -201,13 +208,26 @@ const onZkwRowClick = async (row) => {
  * 获取仪器质控物批号列表（根据选中的仪器质控物查询）
  */
 const getPhListApi = async (params) => {
+  if (!selectedZkw.value || !selectedZkw.value.instrumentQcMaterialId) {
+    return { code: 200, data: { records: [], total: 0 } };
+  }
   const res = await phzbzc_getBatchPage({
     pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 10,
     keyword: phQuery.keyword || "",
     instrumentQcMaterialId: selectedZkw.value.instrumentQcMaterialId
   });
-  return res;
+  // 确保返回数据结构正确
+  if (res && res.data) {
+    return {
+      ...res,
+      data: {
+        records: res.data.records || res.data || [],
+        total: res.data.total || 0
+      }
+    };
+  }
+  return { code: 200, data: { records: [], total: 0 } };
 };
 /**
  * 刷新批号详情表格
@@ -312,13 +332,20 @@ watch(
   }
 );
 
-onMounted(async () => {
-  await nextTick();
-  await phTableRef.value?.getList({instrumentId: query.instrumentId }, true);
-  if (phTableRef.value?.tableData?.length > 0) {
-    phTableRef.value?.elTableRef?.setCurrentRow(phTableRef.value?.tableData?.[0]);
-    selectedZkw.value = phTableRef.value?.tableData?.[0];
-  }
+onMounted(() => {
+  // 使用 nextTick 确保组件挂载完成
+  nextTick(() => {
+    // 如果有默认的 instrumentId，加载数据
+    phTableRef.value?.getList({ instrumentId: query.instrumentId }, true).then(() => {
+      // 数据加载后，延迟选中第一行（等待 DOM 更新）
+      setTimeout(() => {
+        if (phTableRef.value?.tableData?.length > 0) {
+          phTableRef.value?.elTableRef?.setCurrentRow(phTableRef.value?.tableData?.[0]);
+          selectedZkw.value = phTableRef.value?.tableData?.[0];
+        }
+      }, 100);
+    });
+  });
 });
 </script>
 

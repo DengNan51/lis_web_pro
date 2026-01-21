@@ -61,7 +61,7 @@ const formConfig = computed(() => [
     label: "编码",
     span: 12,
     prop: "qcCode",
-    rules: [{ required: false, message: "请输入编码", trigger: "blur",placeholder: "自动生成" }],
+    rules: [{ required: false, message: "", trigger: "blur",placeholder: "自动生成" }],
     attrs: { placeholder: "请输入", disabled: true }
   },
   {
