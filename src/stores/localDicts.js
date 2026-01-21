@@ -234,9 +234,9 @@ const ConcentrationLevelEnum = [
   { label: "H", value: "0" },
   { label: "L", value: "1" },
   { label: "M", value: "2" },
-  { label: "HIGH", value: "3" },
-  { label: "LOW", value: "4" },
-  { label: "MEDIUM", value: "5" }
+  { label: "高", value: "3" },
+  { label: "低", value: "4" },
+  { label: "中", value: "5" }
 ];
 //规则类型选项
 const RULE_TYPE = [

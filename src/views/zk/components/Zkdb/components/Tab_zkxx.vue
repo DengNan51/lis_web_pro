@@ -100,7 +100,7 @@
     </div>
 
     <!-- Z图配置弹框 -->
-    <DialogEchartsConfig ref="dialogZConfigRef" config-type="line" title="Z值图配置" @save="handleSaveZConfig" />
+    <DialogEchartsConfig ref="dialogZConfigRef" config-type="z" title="Z值图配置" @save="handleSaveZConfig" />
   </div>
 </template>
 

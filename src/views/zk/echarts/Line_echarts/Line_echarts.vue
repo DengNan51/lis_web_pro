@@ -48,30 +48,30 @@ const initChart = () => {
   const splitLineColor = config.splitLineColor || '#e0e0e0';
 
   // 从 series.data 中提取 X 轴数据（使用第一个 series）
-  let xAxisCategories = [];
-  if (props.chartData.series && props.chartData.series.length > 0) {
-    const firstSeries = props.chartData.series[0];
-    if (firstSeries.data && Array.isArray(firstSeries.data)) {
-      xAxisCategories = firstSeries.data.map((dataItem, index) => {
-        if (dataItem === null || dataItem === undefined) {
-          return index.toString(); // 空值使用索引
-        }
+  // let xAxisCategories = [];
+  // if (props.chartData.series && props.chartData.series.length > 0) {
+  //   const firstSeries = props.chartData.series[0];
+  //   if (firstSeries.data && Array.isArray(firstSeries.data)) {
+  //     xAxisCategories = firstSeries.data.map((dataItem, index) => {
+  //       if (dataItem === null || dataItem === undefined) {
+  //         return index.toString(); // 空值使用索引
+  //       }
         
-        if (typeof dataItem === 'object') {
-          // 根据 xAxisType 选择显示 date 或 batch
-          if (xAxisType === 'batch') {
-            return dataItem.batch !== undefined ? dataItem.batch : (index + 1);
-          } else {
-            // 默认使用 date
-            return dataItem.date || (index + 1);
-          }
-        }
+  //       if (typeof dataItem === 'object') {
+  //         // 根据 xAxisType 选择显示 date 或 batch
+  //         if (xAxisType === 'batch') {
+  //           return dataItem.batch !== undefined ? dataItem.batch : (index + 1);
+  //         } else {
+  //           // 默认使用 date
+  //           return dataItem.date || (index + 1);
+  //         }
+  //       }
         
-        // 简单数值类型，使用索引
-        return index.toString();
-      });
-    }
-  }
+  //       // 简单数值类型，使用索引
+  //       return index.toString();
+  //     });
+  //   }
+  // }
 
   const option = {
     tooltip: {
@@ -97,7 +97,7 @@ const initChart = () => {
     xAxis: {
       type: "category",
       boundaryGap: false,
-      data: xAxisCategories, // 从 series.data 中提取的 X 轴数据
+      data: props.chartData.xAxisData, // 从 series.data 中提取的 X 轴数据
       splitLine: {
         show: showSplitLine,
         lineStyle: {
