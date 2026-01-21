@@ -226,10 +226,10 @@ const handleConfig = async (action) => {
   const actionConfig = {
     // 送检完成
     sjwc: {
-      needSelection: false,
+      needSelection: true,
       handler: () => {
         const ids = selectedRows.value.map((row) => row.id);
-        dialogSjwcRef.value?.open(ids);
+        dialogSjwcRef.value?.open(ids,selectedRows.value);
       }
     },
     // 打包
