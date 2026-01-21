@@ -165,8 +165,8 @@ const getTagCount = async () => {
   try {
     const res = await ybsj_statisticsCount({
       visitType: query.visitType,
-      startTime: query.dateRange?.[0],
-      endTime: query.dateRange?.[1],
+      sampleTimeStart: query.dateRange?.[0],
+      sampleTimeEnd: query.dateRange?.[1],
       applyDeptId: query.deptId,
       status: 4 // 4-内部已送检
     });
