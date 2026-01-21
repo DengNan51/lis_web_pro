@@ -100,7 +100,8 @@ const emptyForm = {
   storageTime: null, // 存储时间（天）
   autoDisposalFlag: 0, // 启动自动销毁（0-否，1-是）
   autoDisposalTime: null, // 自动销毁时间（天）
-  status: 1 // 状态（0-停用，1-启用）
+  status: 1, // 状态（0-停用，1-启用）
+  savedTubeNumber: 0 // 已存放试管数
 };
 const form = reactive({ ...emptyForm });
 
@@ -134,6 +135,18 @@ const getfridgeOptions = () => {
     }
   })
 }
+// 表单配置
+const beforeStatusChange = () => {
+  const isEditing = !isAdding.value && !!(selectedRow.value && selectedRow.value.id);
+
+  // 只限制编辑时的“启用 -> 停用”
+  if (isEditing && Number(form.status) === 1 && Number(form.savedTubeNumber) > 0) {
+    ElMessage.warning("该冰箱已存放试管，不能停用");
+    return false;
+  }
+
+  return true;
+};
 //  表单配置 
 const formConfig = computed(() => [
   { type: "input", label: "试管架名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入试管架名称", trigger: "blur" }] },
@@ -144,7 +157,7 @@ const formConfig = computed(() => [
   { type: "slot", label: "存储时间", span: 12, prop: "storageTime" },
   { type: "switch", label: "启用自动销毁", span: 12, prop: "autoDisposalFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "slot", label: "自动销毁时间", span: 12, prop: "autoDisposalTime" },
-  { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } }
+  { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0,beforeChange: beforeStatusChange } }
 ]);
 
 //  表格列配置 
@@ -218,7 +231,8 @@ const onRowClick = async (row) => {
           storageTime: res.data.storageTime,
           autoDisposalFlag: res.data.autoDisposalFlag || 0,
           autoDisposalTime: res.data.autoDisposalTime,
-          status: res.data.status ?? 1
+          status: res.data.status ?? 1,
+          savedTubeNumber: res.data.savedTubeNumber || 0
         });
       }
     } catch (error) {

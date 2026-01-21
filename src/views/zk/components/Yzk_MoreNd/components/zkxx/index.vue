@@ -590,8 +590,24 @@ const handleSaveZConfig = (config) => {
 };
 
 // 刷新左侧表格
-const refreshLeftTable = (reset = false) => {
-  leftTableRef.value?.getList({}, reset);
+const refreshLeftTable = async (reset = false) => {
+  const res = leftTableRef.value?.getList?.({}, reset);
+  await Promise.resolve(res);
+};
+
+const selectFirstRowIfNeeded = async () => {
+  await nextTick();
+  if (selectedLeftRows.value?.length) return;
+
+  const tableData = leftTableRef.value?.tableData;
+  const firstRow = Array.isArray(tableData) ? tableData[0] : null;
+  const elTable = leftTableRef.value?.elTableRef;
+
+  if (!firstRow || !elTable) return;
+
+  // 先清空，再勾选第一条，触发 selection-change
+  elTable.clearSelection?.();
+  elTable.toggleRowSelection?.(firstRow, true);
 };
 
 // 暴露方法给父组件
@@ -600,19 +616,23 @@ defineExpose({
 });
 
 // 监听selectedItem变化，重新查询左侧表格
-watch(() => props.selectedItem, (newVal) => {
-  if (newVal) {
-    selectedLeftRows.value = [];
-    dynamicHeaders.value = [];
-    ljChartDataList.value = [];
-    showLjChart.value = false;
-    zChartDataList.value = [];
-    showZChart.value = false;
-    qualitativeChartDataList.value = [];
-    showQualitativeChart.value = false;
-    refreshLeftTable(true);
+watch(
+  () => props.selectedItem,
+  async (newVal) => {
+    if (newVal) {
+      selectedLeftRows.value = [];
+      dynamicHeaders.value = [];
+      ljChartDataList.value = [];
+      showLjChart.value = false;
+      zChartDataList.value = [];
+      showZChart.value = false;
+      qualitativeChartDataList.value = [];
+      showQualitativeChart.value = false;
+      await refreshLeftTable(true);
+      await selectFirstRowIfNeeded();
+    }
   }
-});
+);
 
 // 监听日期范围变化
 watch(dateRange, async () => {
@@ -621,36 +641,38 @@ watch(dateRange, async () => {
     selectedLeftRows.value = [];
     dynamicHeaders.value = [];
     updateChartData();
+    await selectFirstRowIfNeeded();
   }
 });
 
 onMounted(async () => {
   await refreshLeftTable();
+  await selectFirstRowIfNeeded();
 });
 
 </script>
 
 <style lang="scss" scoped>
-.zkxx {
-  .chart-tabs {
-    .chart-tab {
-      min-width: 80px;
-      text-align: center;
-      padding: 8px 24px;
-      border-radius: 4px 4px 0 0;
-      background: var(--Gray-Gray1, #F3F3F3);
-      color: var(---2, #666);
-      margin-right: 5px;
-      &.active {
-        background-color: #d7e0fb;
-        border-color: #d7e0fb;
-        color: #333;
-        font-weight: 600;
-      }
-    }
-  }
-}
-.left-area{
-    border-right: 1px solid #e7e7e7;
-}
-</style>
+ .zkxx {
+   .chart-tabs {
+     .chart-tab {
+       min-width: 80px;
+       text-align: center;
+       padding: 8px 24px;
+       border-radius: 4px 4px 0 0;
+       background: var(--Gray-Gray1, #F3F3F3);
+       color: var(---2, #666);
+       margin-right: 5px;
+       &.active {
+         background-color: #d7e0fb;
+         border-color: #d7e0fb;
+         color: #333;
+         font-weight: 600;
+       }
+     }
+   }
+ }
+ .left-area{
+     border-right: 1px solid #e7e7e7;
+ }
+ </style>
