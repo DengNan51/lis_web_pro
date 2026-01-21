@@ -1,17 +1,17 @@
 <template>
   <div class="zkxx zkxx_mb h-full flex overflow-hidden">
     <!-- 左侧区域 -->
-    <div class="left-area flex flex-col overflow-hidden w-1/2">
+    <div class="left-area flex flex-col overflow-hidden w-3/5">
       <div class="flex items-center px-3 mt-3 w-[500px]">
         <span class="mr-2 text-[14px] text-[#646464]">日期</span>
         <el-date-picker v-model="dateRange" type="daterange" range-separator="—" start-placeholder="开始日期" end-placeholder="结束日期" class="" format="YYYY-MM-DD" value-format="YYYY-MM-DD" clearable />
       </div>
       <!-- 上方表格 -->
-      <div class="table-area flex-1 flex flex-col overflow-hidden min-h-0 p-3">
+      <div class="table-area flex-[3] flex flex-col overflow-hidden min-h-0 p-3">
         <ShowTable ref="leftTableRef" class="flex-1" :columns="leftColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getLeftListApi" @handleCurrentChange="onLeftRowClick" />
       </div>
       <!-- 下方tab切换统计图 -->
-      <div v-if="selectedLeftRow?.qcType == '0'" class="chart-area flex flex-col overflow-hidden flex-1 border-t border-[#e7e7e7]">
+      <div v-if="selectedLeftRow?.qcType == '0'" class="chart-area flex flex-col overflow-hidden flex-[7] border-t border-[#e7e7e7]">
         <div class="flex items-center justify-between px-3 pt-2">
           <div class="chart-tabs flex">
             <div v-for="(tab, idx) in chartTabs" :key="idx" class="chart-tab px-4 py-1 cursor-pointer text-[14px] border border-[#e7e7e7]" :class="{ active: activeChartTab === tab.name }" @click="activeChartTab = tab.name">
@@ -68,7 +68,7 @@
         </div>
       </div>
       <!-- 定性图 -->
-      <div v-if="selectedLeftRow?.qcType == '1'" class="chart-area flex flex-col overflow-hidden flex-1 border-t border-[#e7e7e7]">
+      <div v-if="selectedLeftRow?.qcType == '1'" class="chart-area flex flex-col overflow-hidden flex-[7] border-t border-[#e7e7e7]">
         <div class="flex items-center justify-between px-3 pt-2">
           <div class="chart-tabs flex">
             <div class="chart-tab px-4 py-1 text-[14px] border border-[#e7e7e7] active">定性图</div>
@@ -94,7 +94,7 @@
     </div>
 
     <!-- 右侧区域 -->
-    <div class="right-area flex flex-col overflow-hidden w-1/2">
+    <div class="right-area flex flex-col overflow-hidden w-2/5">
       <!-- 详细信息 -->
       <div class="text-[14px] pt-3 px-3 font-semibold mb-2">详细信息</div>
       <!-- 标题和按钮区域 -->
@@ -534,8 +534,8 @@ const updateChartData = async (row) => {
           }))
         })),
         echartsConfig: {
-          xAxisType: "date",
-          showDate: false,
+         xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
+         showDate: xtcsData.value.showDate == 1 ? true : false,
           showStatus: false,
           showResult: true,
           showOperator: false,
@@ -559,11 +559,9 @@ const updateChartData = async (row) => {
     }
     return;
   }
-
-  // 调用接口获取 LJ 图数据
-
+if (row.qcType == '0'){
+   // 调用接口获取 LJ 图数据
   console.log("获取LJ图数据:", row);
-
   const requestParams = {
     batchIds: [row.batchId],
     startTime: dateRange.value?.[0] || "",
@@ -613,7 +611,7 @@ const updateChartData = async (row) => {
     showLjChart.value = false;
   }
 
-  // 调用接口获取 Z 分图数据
+    // 调用接口获取 Z 分图数据
   const zRes = await getMonthlyZScoreGraphic(requestParams);
   if (zRes && zRes.code === 200 && Array.isArray(zRes.data) && zRes.data.length > 0) {
     zChartDataList.value = (zRes.data || []).map((zData) => ({
@@ -655,8 +653,7 @@ const updateChartData = async (row) => {
     showZChart.value = false;
   }
 
-  qualitativeChartDataList.value = [];
-  showQualitativeChart.value = false;
+}
 };
 
 // 右侧行点击事件
