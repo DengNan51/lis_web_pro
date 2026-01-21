@@ -1,7 +1,7 @@
 <template>
   <div class="zkxx zkxx_mb h-full flex overflow-hidden">
     <!-- 左侧区域 -->
-    <div class="left-area flex flex-col overflow-hidden w-1/2">
+    <div class="left-area flex flex-col overflow-hidden w-3/5">
       <div class="flex items-center px-3 mt-3 w-[500px]">
             <span class="mr-2 text-[14px] text-[#646464]">日期</span>
             <el-date-picker
@@ -17,7 +17,7 @@
             />
       </div>
       <!-- 上方表格 -->
-      <div class="table-area flex-1 flex flex-col overflow-hidden min-h-0 p-3">
+      <div class="table-area flex-[3] flex flex-col overflow-hidden min-h-0 p-3">
         <ShowTable
           ref="leftTableRef"
           class="flex-1"
@@ -30,7 +30,7 @@
         />
       </div>
       <!-- 下方tab切换统计图 -->
-      <div class="chart-area flex flex-col overflow-hidden flex-1 border-t border-[#e7e7e7]">
+      <div class="chart-area flex flex-col overflow-hidden flex-[7] border-t border-[#e7e7e7]">
         <!-- 统计图（左右结构：左定量 LJ/Z，右定性图） -->
         <div class="flex-1 flex overflow-hidden">
           <!-- 左：定量 LJ/Z -->
@@ -128,7 +128,7 @@
     </div>
 
     <!-- 右侧区域 -->
-    <div class="right-area flex flex-col overflow-hidden w-1/2">
+    <div class="right-area flex flex-col overflow-hidden w-2/5">
       <!-- tab切换区域 -->
       <div class="flex items-center border-b border-[#e7e7e7]">
         <el-tabs v-model="activeRightTab" class="flex-1 right-tabs">
@@ -166,7 +166,10 @@ import {
   getMonthlyZScoreGraphic, //Z图数据查询
   getMonthlyQualitativeGraphic, //定性图查询
  } from "@/api/server/zk/yzk_dnd.js";
-
+ import { 
+  cjs_getTableList, //查询参数设置（设置图的）
+ } from "@/api/server/zk/Zkjcsjwh";
+import { useSso } from "@/stores/sso.js";
 // 接收父组件传递的数据
 const props = defineProps({
   selectedItem: {
@@ -175,6 +178,8 @@ const props = defineProps({
   }
 });
 
+const ssoStore = useSso();
+const orgId = ssoStore.ssoData?.data?.orgId;
 // 获取当月第一天和最后一天
 const getMonthRange = () => {
   const today = new Date();
@@ -421,8 +426,8 @@ const updateChartData = async () => {
         targetValueStartDate: ljData.targetValueStartDate,
         targetValueEndDate: ljData.targetValueEndDate,
         echartsConfig: {
-          xAxisType: "date",
-          showDate: false,
+          xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
+         showDate: xtcsData.value.showDate == 1 ? true : false,
           showStatus: false,
           showResult: true,
           showOperator: false,
@@ -447,7 +452,7 @@ const updateChartData = async () => {
       ljChartDataList.value = [];
       showLjChart.value = false;
     }
-
+  // 定量：Z 图
     const zRes = await getMonthlyZScoreGraphic(requestParams);
     if (zRes && zRes.code === 200 && Array.isArray(zRes.data) && zRes.data.length > 0) {
       zChartDataList.value = (zRes.data || []).map((zData) => ({
@@ -465,8 +470,8 @@ const updateChartData = async () => {
           }))
         })),
         echartsConfig: {
-          xAxisType: "date",
-          showDate: false,
+          xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
+          showDate: xtcsData.value.showDate == 1 ? true : false,
           showStatus: false,
           showResult: true,
           showOperator: false,
@@ -517,8 +522,8 @@ const updateChartData = async () => {
           }))
         })),
         echartsConfig: {
-          xAxisType: "date",
-          showDate: false,
+          xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
+          showDate: xtcsData.value.showDate == 1 ? true : false,
           showStatus: false,
           showResult: true,
           showOperator: false,
@@ -644,8 +649,33 @@ watch(dateRange, async () => {
     await selectFirstRowIfNeeded();
   }
 });
+/**
+ * 获取参数设置列表
+ */
+const xtcsData = ref([]);
+const getTableListApi = async () => {
+  if (!orgId) {
+    ElMessage.warning("未获取到机构ID");
+    return { code: 200, data: [] };
+  }
 
+  const res = await cjs_getTableList({ orgId });
+  if (res?.code === 0 || res?.code === 200) {
+    xtcsData.value = res.data?.reduce((acc, item) => {
+      // 目前只返了这两个参数，之后后端返完了再补上别的
+  if (item.paramName === "X轴显示方式") {
+    acc.xAxisType = item.paramValue;
+  } else if (item.paramName === "质控点显示-质控日期") {
+    acc.showDate = item.paramValue;
+  }
+  return acc;
+}, {});
+console.log(xtcsData.value, "xtcsData.value");
+    
+  }
+};
 onMounted(async () => {
+  await getTableListApi();
   await refreshLeftTable();
   await selectFirstRowIfNeeded();
 });
