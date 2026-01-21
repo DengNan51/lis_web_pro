@@ -117,7 +117,7 @@ import {
   yqzkw_addRule, //加入
   yqzkw_deleteRule, //移除
   yqzkw_getProjectById, //根据仪器质控物项目ID分页查询质控规则列表
-  zkgz_getRuleGroupList //下面右侧规则列表
+  yqzkw_getAvailableRulesApi//下面右侧规则列表
 } from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
@@ -222,11 +222,10 @@ const getAvailableRulesApi = async (params) => {
   if (!selectedItem.value || !selectedItem.value.id) {
     return { code: 200, data: { records: [], total: 0 } };
   }
-
+console.log('getAvailableRulesApi', selectedItem.value,selectedItem.value.id);
   // 查询所有质控规则组
-  const res = await zkgz_getRuleGroupList({
-    // pageNum: params?.pageNum || params?.currentPage || 1,
-    // pageSize: 999
+  const res = await yqzkw_getAvailableRulesApi({
+    instQcMatItemId: selectedItem.value.id
   });
 
   return res;
