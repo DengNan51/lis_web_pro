@@ -85,7 +85,7 @@ const FORMDATA = () => {
     orgLevel:'', //机构等级
     orgLeader: '', //机构负责人
     contactPhone: "", //联系电话
-    regionalLabCategory:[], //区域检验机构类别
+    regionalLabCategory:null, //区域检验机构类别
     province:'', //地址省
     city:'', //地址市
     district:'', //地址区
