@@ -94,81 +94,114 @@ const isUsedOptions = [
   { label: "否", value: 0 }
 ];
 
-const formConfig = computed(() => [
-  {
-    type: "input",
-    label: "基本质控规则名称",
-    span: 24,
-    prop: "ruleName",
-    rules: [{ required: true, message: "请输入规则名称", trigger: "blur" }],
-    attrs: { placeholder: "请输入规则名称" }
-  },
-  {
-    type: "select",
-    label: "规则类型",
-    span: 12,
-    prop: "ruleType",
-    rules: [{ required: true, message: "请选择规则类型", trigger: "change" }],
-    attrs: {
-      placeholder: "请选择规则类型",
-      onChange: (value) => {
-        if (value === 1) {
-          form.xLimit = 4;
+const formConfig = computed(() => {
+  // 根据规则类型判断是否禁用
+  // 0: N-xS - M个结果禁用
+  // 1: R-xS - N个结果、M个结果禁用，x倍固定为4且禁用
+  // 2: N-T - N个结果、M个结果禁用
+  // 3: N-X - N个结果、M个结果禁用
+  // 4: M of N-xS - 不限制
+  
+  const isNResultDisabled = [1, 2, 3].includes(form.ruleType); // R-xS, N-T, N-X 禁用N个结果
+  const isMResultDisabled = [0, 1, 2, 3].includes(form.ruleType); // N-xS, R-xS, N-T, N-X 禁用M个结果
+  const isXLimitDisabled = form.ruleType === 1; // R-xS 禁用x倍
+  
+  return [
+    {
+      type: "input",
+      label: "基本质控规则名称",
+      span: 24,
+      prop: "ruleName",
+      rules: [{ required: true, message: "请输入规则名称", trigger: "blur" }],
+      attrs: { placeholder: "请输入规则名称" }
+    },
+    {
+      type: "select",
+      label: "规则类型",
+      span: 12,
+      prop: "ruleType",
+      rules: [{ required: true, message: "请选择规则类型", trigger: "change" }],
+      attrs: {
+        placeholder: "请选择规则类型",
+        onChange: (value) => {
+          // R-xS: x倍固定为4
+          if (value === 1) {
+            form.xLimit = 4;
+          }
+          // N-xS, R-xS, N-T, N-X: 清空M个结果
+          if ([0, 1, 2, 3].includes(value)) {
+            form.mResult = null;
+          }
+          // R-xS, N-T, N-X: 清空N个结果
+          if ([1, 2, 3].includes(value)) {
+            form.nResult = null;
+          }
         }
+      },
+      options: ruleTypeOptions
+    },
+    {
+      type: "input-number",
+      label: "N个结果",
+      span: 12,
+      prop: "nResult",
+      attrs: { 
+        placeholder: isNResultDisabled ? "不可填写" : "请输入N结果", 
+        min: 0,
+        disabled: isNResultDisabled
       }
     },
-
-    options: ruleTypeOptions
-  },
-  {
-    type: "input-number",
-    label: "N个结果",
-    span: 12,
-    prop: "nResult",
-    attrs: { placeholder: "请输入N结果", min: 0 }
-  },
-  {
-    type: "input-number",
-    label: "M个结果",
-    span: 12,
-    prop: "mResult",
-    attrs: { placeholder: "请输入M结果", min: 0 }
-  },
-  {
-    type: "input-number",
-    label: "X倍",
-    span: 12,
-    prop: "xLimit",
-    attrs: { placeholder: "请输入X限值", step: 0.1, disabled: form.ruleType === 1 }
-  },
-  // {
-  //   type: "input-number",
-  //   label: "Y限值",
-  //   span: 12,
-  //   prop: "yLimit",
-  //   attrs: { placeholder: "请输入Y限值", step: 0.1 }
-  // },
-  {
-    type: "color",
-    label: "颜色",
-    span: 12,
-    prop: "color"
-  },
-  {
-    type: "input",
-    label: "规则说明",
-    span: 24,
-    prop: "ruleDescription",
-    attrs: { placeholder: "请输入规则说明", type: "textarea", rows: 3 }
-  },
-  {
-    type: "switch",
-    label: "是否启用",
-    span: 12,
-    prop: "isEnabled",
-    attrs: { activeValue: 1, inactiveValue: 0 }
-  }
-]);
+    {
+      type: "input-number",
+      label: "M个结果",
+      span: 12,
+      prop: "mResult",
+      attrs: { 
+        placeholder: isMResultDisabled ? "不可填写" : "请输入M结果", 
+        min: 0,
+        disabled: isMResultDisabled
+      }
+    },
+    {
+      type: "input-number",
+      label: "X倍",
+      span: 12,
+      prop: "xLimit",
+      attrs: { 
+        placeholder: isXLimitDisabled ? "固定为4" : "请输入X限值", 
+        step: 0.1, 
+        disabled: isXLimitDisabled
+      }
+    },
+    // {
+    //   type: "input-number",
+    //   label: "Y限值",
+    //   span: 12,
+    //   prop: "yLimit",
+    //   attrs: { placeholder: "请输入Y限值", step: 0.1 }
+    // },
+    {
+      type: "color",
+      label: "颜色",
+      span: 12,
+      prop: "color"
+    },
+    {
+      type: "input",
+      label: "规则说明",
+      span: 24,
+      prop: "ruleDescription",
+      attrs: { placeholder: "请输入规则说明", type: "textarea", rows: 3 }
+    },
+    {
+      type: "switch",
+      label: "是否启用",
+      span: 12,
+      prop: "isEnabled",
+      attrs: { activeValue: 1, inactiveValue: 0 }
+    }
+  ];
+});
 
 // ShowTable 列配置
 const columns = [

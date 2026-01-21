@@ -55,8 +55,6 @@
               console.log(val, datas);
               form.startUseDate = datas.startUseDate;
               form.endUseDate = datas.endUseDate;
-              //标识
-              form.qcFlag = datas.qcFlag;
             }
           "
         />

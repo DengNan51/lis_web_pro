@@ -13,25 +13,25 @@
           <el-select v-if="!row.editFlag" v-model="row.qcType" placeholder="请选择" class="w-full" @change="handleQcTypeChange(row)">
             <el-option v-for="item in qcTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
-          <span v-else>{{ row.qcTypeName || "-" }}</span>
+          <span v-else>{{ qcTypeOptions.find((item) => item.value === row.qcType)?.label }}</span>
         </template>
 
         <!-- 设定cv -->
-        <template #selectedCv="{ row }">
-          <el-input v-if="!row.editFlag" v-model="row.selectedCv" type="number" placeholder="请输入" />
-          <span v-else>{{ row.selectedCv || "-" }}</span>
+        <template #setCvValue="{ row }">
+          <el-input v-if="!row.editFlag" v-model="row.setCvValue" type="number" placeholder="请输入" />
+          <span v-else>{{ row.setCvValue }}</span>
         </template>
 
         <!-- 允许cv -->
         <template #calculatedCv="{ row }">
           <el-input v-if="!row.editFlag" v-model="row.calculatedCv" type="number" placeholder="请输入" />
-          <span v-else>{{ row.calculatedCv || "-" }}</span>
+          <span v-else>{{ row.calculatedCv }}</span>
         </template>
 
         <!-- 均值偏移达标率 -->
         <template #deviationStandardRate="{ row }">
           <el-input v-if="!row.editFlag" v-model="row.deviationStandardRate" placeholder="请输入" />
-          <span v-else>{{ row.deviationStandardRate || "-" }}</span>
+          <span v-else>{{ row.deviationStandardRate }}</span>
         </template>
 
         <!-- 是否使用 -->
@@ -40,13 +40,13 @@
             <el-option label="是" :value="1" />
             <el-option label="否" :value="0" />
           </el-select>
-          <span v-else>{{ row.isUsedName || "-" }}</span>
+          <span v-else>{{ row.isUsedName }}</span>
         </template>
 
         <!-- 允许TEa -->
         <template #calculatedTEa="{ row }">
           <el-input v-if="!row.editFlag" v-model="row.calculatedTEa" placeholder="请输入" />
-          <span v-else>{{ row.calculatedTEa || "-" }}</span>
+          <span v-else>{{ row.calculatedTEa }}</span>
         </template>
 
         <!-- 操作 -->
@@ -140,7 +140,7 @@ const topColumns = [
   { prop: "itemName", label: "项目名称", minWidth: 160, showOverflowTooltip: true },
   { prop: "itemShortName", label: "项目简称", width: 100 },
   { prop: "qcType", label: "质控类型", width: 140 },
-  { prop: "selectedCv", label: "设定cv", width: 100 }
+  { prop: "setCvValue", label: "设定cv", width: 100 }
   // { prop: "calculatedCv", label: "允许cv", width: 100 },
   // { prop: "deviationStandardRate", label: "均值偏移达标率", width: 160 },
   // { prop: "isUsed", label: "是否使用", width: 120 },
