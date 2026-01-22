@@ -56,7 +56,7 @@ const ruleColumns = [
   { prop: "groupName", label: "质控规则组名称", minWidth: 180, showOverflowTooltip: true },
   { prop: "groupRuleStatus", label: "质控类型", width: 120, format: (row) => {
     const map = { 0: "警告", 1: "失控" };
-    return map[row.groupRuleStatus] || "-";
+    return map[row.groupRuleStatus] || "";
   }},
   { prop: "isDefault", label: "是否默认", width: 100, format: (row) => row.isDefault === 1 ? "是" : "否" },
   { prop: "groupDescription", label: "说明", minWidth: 200, showOverflowTooltip: true },
