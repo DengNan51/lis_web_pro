@@ -94,7 +94,7 @@ const getListApi = async (params) => {
   const pageNum = params?.currentPage || 1;
   const pageSize = params?.pageSize || 20;
 
-  const res = await ybqs_getTableListByStatus({
+  const res = await ybqs_getSampleInfoByBarcode({
     pageNum,
     pageSize,
     barCode: searchKeyword.value,

@@ -284,8 +284,8 @@ const handleQuery = () => {
 
 //重置
 const resetQuery = () => {
-  queryForm.groupId = "";
-  queryForm.date = "";
+  queryForm.groupId = jyzList.value[0].id;
+  queryForm.date = getToday();
   getCardData();
   getChartData();
 };
