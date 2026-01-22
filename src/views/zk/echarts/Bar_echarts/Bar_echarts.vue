@@ -264,7 +264,7 @@ const initOrUpdateChart = () => {
         color: "#606266",
         fontSize: 12,
         interval: 0,
-        rotate: xAxisData.length > 6 ? 30 : 0
+        // rotate: xAxisData.length > 6 ? 30 : 0
       }
     },
 
