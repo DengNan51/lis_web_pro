@@ -81,7 +81,8 @@ const emptyForm = {
   yLimit: null,
   color: "#FF4500",
   isEnabled: 1,
-  ruleType: 0
+  ruleType: 0,
+  ruleStatus: null
 };
 const form = reactive({ ...emptyForm });
 
@@ -101,11 +102,11 @@ const formConfig = computed(() => {
   // 2: N-T - N个结果、M个结果禁用
   // 3: N-X - N个结果、M个结果禁用
   // 4: M of N-xS - 不限制
-  
+
   const isNResultDisabled = [1, 2, 3].includes(form.ruleType); // R-xS, N-T, N-X 禁用N个结果
   const isMResultDisabled = [0, 1, 2, 3].includes(form.ruleType); // N-xS, R-xS, N-T, N-X 禁用M个结果
   const isXLimitDisabled = form.ruleType === 1; // R-xS 禁用x倍
-  
+
   return [
     {
       type: "input",
@@ -117,12 +118,12 @@ const formConfig = computed(() => {
     },
     {
       type: "select",
-      label: "规则类型",
+      label: "质控规则类型",
       span: 12,
       prop: "ruleType",
-      rules: [{ required: true, message: "请选择规则类型", trigger: "change" }],
+      rules: [{ required: true, message: "请选择质控规则类型", trigger: "change" }],
       attrs: {
-        placeholder: "请选择规则类型",
+        placeholder: "请选择质控规则类型",
         onChange: (value) => {
           // R-xS: x倍固定为4
           if (value === 1) {
@@ -145,8 +146,8 @@ const formConfig = computed(() => {
       label: "N个结果",
       span: 12,
       prop: "nResult",
-      attrs: { 
-        placeholder: isNResultDisabled ? "不可填写" : "请输入N结果", 
+      attrs: {
+        placeholder: isNResultDisabled ? "不可填写" : "请输入N结果",
         min: 0,
         disabled: isNResultDisabled
       }
@@ -156,8 +157,8 @@ const formConfig = computed(() => {
       label: "M个结果",
       span: 12,
       prop: "mResult",
-      attrs: { 
-        placeholder: isMResultDisabled ? "不可填写" : "请输入M结果", 
+      attrs: {
+        placeholder: isMResultDisabled ? "不可填写" : "请输入M结果",
         min: 0,
         disabled: isMResultDisabled
       }
@@ -167,9 +168,9 @@ const formConfig = computed(() => {
       label: "X倍",
       span: 12,
       prop: "xLimit",
-      attrs: { 
-        placeholder: isXLimitDisabled ? "固定为4" : "请输入X限值", 
-        step: 0.1, 
+      attrs: {
+        placeholder: isXLimitDisabled ? "固定为4" : "请输入X限值",
+        step: 0.1,
         disabled: isXLimitDisabled
       }
     },
@@ -180,6 +181,19 @@ const formConfig = computed(() => {
     //   prop: "yLimit",
     //   attrs: { placeholder: "请输入Y限值", step: 0.1 }
     // },
+    {
+      type: "select",
+      label: "规则状态",
+      span: 12,
+      prop: "ruleStatus",
+      rules: [{ required: true, message: "请选择规则状态", trigger: "change" }],
+      // 编辑禁用
+      attrs: { placeholder: "请选择规则状态", disabled: !isAdding },
+      options: [
+        { label: "警告", value: 0 },
+        { label: "失控", value: 1 }
+      ]
+    },
     {
       type: "color",
       label: "颜色",
@@ -208,11 +222,20 @@ const columns = [
   { prop: "ruleName", label: "基本质控规则名称", minWidth: 160, showOverflowTooltip: true },
   {
     prop: "ruleType",
-    label: "规则类型",
+    label: "质控规则类型",
     width: 120,
     format: (row) => {
       const item = ruleTypeOptions.find((opt) => opt.value === row.ruleType);
-      return item ? item.label : "-";
+      return item ? item.label : "";
+    }
+  },
+  {
+    prop: "ruleStatus",
+    label: "规则状态",
+    width: 120,
+    format: (row) => {
+      const map = { 0: "警告", 1: "失控" };
+      return map[row.ruleStatus] || "";
     }
   },
   { prop: "color", label: "颜色", width: 100 },
