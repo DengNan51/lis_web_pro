@@ -141,10 +141,13 @@ const clearZkTransferData = inject("clearZkTransferData", null);
 
 // 从日质控跳转过来携带的 resultId 数组
 const transferResultIds = ref([]);
+
+const getDefaultDateRange = () => [dayjs().subtract(3, "month").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")];
 // 查询表单
 const queryForm = reactive({
   interval: "date",
-  dateRange: [dayjs().subtract(14, "day").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+  month: null,
+  dateRange: getDefaultDateRange(),
   auditStatus: null, //审核状态
   selectedInstruments: [] // 左侧树选中的仪器
 });
@@ -382,8 +385,9 @@ const handleSearch = () => {
  */
 const handleReset = () => {
   queryForm.interval = "date";
-  queryForm.dateRange = [dayjs().subtract(14, "day").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")];
+  queryForm.dateRange = getDefaultDateRange();
   queryForm.auditStatus = null;
+  queryForm.month = null;
   tableRef.value?.getList();
 };
 
