@@ -27,7 +27,6 @@
         </div>
         <template v-if="isAdding || (selectedRow && selectedRow.id)">
           <el-scrollbar>
-            {{ form.savedTubeNumber  }}
             <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
           </el-scrollbar>
         </template>

@@ -54,7 +54,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, watch, shallowRef, computed } from "vue";
+import { ref, reactive, onMounted, watch, shallowRef, computed, nextTick } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import Zkxx from "./components/zkxx/index.vue";
@@ -103,6 +103,16 @@ const tabs = ref([
 const activeTab = ref("Zkxx");
 const comRef = ref('Zkxx');
 const compMap = { Zkxx, Drpy, Sh };
+
+watch(
+  () => activeTab.value,
+  async (val) => {
+    if (val === "Zkxx") {
+      await nextTick();
+      comRef.value?.refreshTable?.();
+    }
+  }
+);
 
 //操作日志
 const handleCzrz = () => {

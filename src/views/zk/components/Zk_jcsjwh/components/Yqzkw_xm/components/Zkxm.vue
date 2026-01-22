@@ -67,7 +67,7 @@
     <Dialog_glxm ref="dialogRef_glxm" :zkw-id="props.selectedId" :selected-row="props.selectedRow" @success="refreshTable" />
 
     <!-- 查看批号靶值标准差弹框 -->
-    <Dialog_ckphbzbzc ref="dialogRef_ckphbzbzc" :item-id="tableRowItem.itemId" :selected-id="props.selectedId" :selected-row="props.selectedRow" />
+    <Dialog_ckphbzbzc ref="dialogRef_ckphbzbzc" :item-id="tableRowItem?.itemId" :selected-id="props.selectedId" :selected-row="props.selectedRow" />
   </div>
 </template>
 
