@@ -36,7 +36,7 @@
           clearable
           class="w-full"
           :httpFn="ph_getTableList"
-          :sendData="{ qcMaterialId: form.instrumentQcMaterialId }"
+          :sendData="{ qcMaterialId: form.qcMaterialId }"
           label="batchName"
           value="id"
           listName="records"
@@ -50,11 +50,13 @@
               batchName: form.qcMaterialAndBatchName
             }
           ]"
-          @change="(val,datas)=>{
-            console.log(val,datas)
-            form.startUseDate = datas.startUseDate;
-            form.endUseDate = datas.endUseDate;
-          }"
+          @change="
+            (val, datas) => {
+              console.log(val, datas);
+              form.startUseDate = datas.startUseDate;
+              form.endUseDate = datas.endUseDate;
+            }
+          "
         />
       </template>
     </CustomForm>
@@ -74,7 +76,8 @@ import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import {
   phzbzc_addBatch, //新增
   phzbzc_editBatch, //编辑
-  phzbzc_getBatchById //查询详情
+  phzbzc_getBatchById, //查询详情
+  yqzkw_getTableList //仪器质控物分页查询
 } from "@/api/server/zk/Zkjcsjwh.js";
 import {
   zkw_getTableList, //质控物
@@ -124,7 +127,7 @@ const formConfig = computed(() => [
       placeholder: "请选择日期",
       valueFormat: "YYYY-MM-DD HH:00:00:00",
       format: "YYYY-MM-DD",
-      disabled: isEdit.value
+      disabled: true
     }
   },
   {
@@ -136,7 +139,7 @@ const formConfig = computed(() => [
       placeholder: "请选择日期",
       valueFormat: "YYYY-MM-DD HH:00:00:00",
       format: "YYYY-MM-DD",
-      disabled: isEdit.value
+      disabled: true
     }
   },
   {
@@ -144,7 +147,7 @@ const formConfig = computed(() => [
     label: "质控标识",
     span: 24,
     prop: "qcFlag",
-    attrs: { placeholder: "请输入质控标识", disabled: isEdit.value }
+    attrs: { placeholder: "请输入质控标识", disabled: true }
   },
   {
     type: "input",
@@ -186,7 +189,8 @@ const open = async (row, topSlectRow) => {
           startUseDate: res.data.startUseDate,
           endUseDate: res.data.endUseDate,
           qcFlag: res.data.qcFlag,
-          remark: res.data.remark
+          remark: res.data.remark,
+          qcMaterialId: topSlectRow?.qcMaterialId
         });
       } else {
         // ElMessage.error("获取详情失败");
@@ -198,11 +202,14 @@ const open = async (row, topSlectRow) => {
       return;
     }
   } else {
+    let res = await yqzkw_getTableList({instrumentId:topSlectRow?.instrumentId})
     // 新增模式：清空表单，设置默认值
     Object.assign(form, {
       ...emptyForm,
       instrumentQcMaterialId: topSlectRow?.instrumentQcMaterialId,
-      instrumentQcName: topSlectRow?.instrumentQcName
+      instrumentQcName: topSlectRow?.instrumentQcName,
+      qcMaterialId: topSlectRow?.qcMaterialId,
+      qcFlag: res.data.records[0].qcFlag
     });
   }
 

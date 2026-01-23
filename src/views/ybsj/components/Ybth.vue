@@ -120,7 +120,7 @@ const tagCount = ref([]);
 
 const columns = [
   { prop: "returnTime", label: "退回时间", width: 160 },
-  { prop: "returnType", label: "退回类型", width: 120 },
+  { prop: "returnTypeName", label: "退回类型", width: 120 },
   { prop: "returnReason", label: "退回原因", minWidth: 140, showOverflowTooltip: true },
   { prop: "returnOpinion", label: "处理意见", minWidth: 140, showOverflowTooltip: true },
   { prop: "effluentDispose", label: "废液处理", width: 120 },
@@ -251,10 +251,10 @@ const handleConfig = async (action) => {
   const actionConfig = {
     // 送检完成
     sjwc: {
-      needSelection: false,
+      needSelection: true,
       handler: () => {
         const ids = selectedRows.value.map((row) => row.id);
-        dialogSjwcRef.value?.open(ids);
+        dialogSjwcRef.value?.open(ids,selectedRows.value);
       }
     },
     // 打包

@@ -7,7 +7,8 @@
   <div class="h-full w-full flex flex-col overflow-hidden">
     <!-- 表格 -->
     <div class="h-[400px]">
-      <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="false" :data="tableData">
+      <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="false" :data="tableData"
+        :is-show-selection="true" @handleSelectionChange="handelTaleSelection">
         <!-- 项目 -->
         <template #itemName="{ row }">
           <span>{{ row.itemName }}</span>
@@ -19,9 +20,9 @@
         </template>
 
         <!-- 定性描述 -->
-        <template #qualitativeDesc="{ row }">
-          <el-input v-model="row.qualitativeDesc" placeholder="请输入定性描述" />
-        </template>
+        <!-- <template #qualitativeDescription="{ row }">
+          <el-input v-model="row.qualitativeDescription" placeholder="请输入定性描述" />
+        </template> -->
 
         <!-- 特殊处理 -->
         <template #specialHandle="{ row }">
@@ -77,10 +78,12 @@ const handleSpecialEdit = (row) => {
  * @param {Array} newSpecialInfo - 新的specialInfo数组
  */
 const updateSpecialInfo = (rowIndex, newSpecialInfo) => {
+  console.log("newSpecialInfo", newSpecialInfo)
   // 通过索引直接更新表格数据
   if (tableData.value[rowIndex]) {
     //newSpecialInfo是list 需要转成json字符串
     tableData.value[rowIndex].dynamicPanelJson = JSON.stringify(newSpecialInfo);
+    tableData.value[rowIndex].qualitativeDescription = newSpecialInfo.map(item => item.label + item.result).join(",");
     console.log(`已更新第 ${rowIndex + 1} 行（${tableData.value[rowIndex].itemName}）的 dynamicPanelJson:`, newSpecialInfo);
   }
 };
@@ -91,13 +94,20 @@ const updateSpecialInfo = (rowIndex, newSpecialInfo) => {
 const handleClose = () => {
   // 清空数据逻辑由父组件处理
 };
+//表格勾选数据
+const tabelSelectRows = ref([])
+//勾选变化
+const handelTaleSelection = (rows) => {
+  console.log('handelTaleSelection rows:', rows)
+  tabelSelectRows.value = rows
+}
 
 /**
  * 获取数据（供父组件调用）
  */
 const getData = () => {
   return {
-    tableData: tableData.value
+    tableData: tabelSelectRows.value
   };
 };
 
@@ -105,8 +115,14 @@ const getData = () => {
  * 加载数据（编辑时由父组件调用）
  */
 const loadData = (data) => {
-    console.log('123',data)
-    tableData.value = data;
+  console.log('123', data)
+  tableData.value = data;
+  //默认全部勾选
+  tabelSelectRows.value = []
+  //勾选表格中所有数据
+  tableRef.value?.elTableRef?.toggleAllSelection();
+  //获取表格勾选数据
+  tabelSelectRows.value = tableRef.value?.elTableRef?.getSelectionRows();
 };
 
 defineExpose({ getData, loadData });

@@ -1,17 +1,17 @@
 <template>
   <div class="zkxx zkxx_mb h-full flex overflow-hidden">
     <!-- 左侧区域 -->
-    <div class="left-area flex flex-col overflow-hidden w-1/2">
+    <div class="left-area flex flex-col overflow-hidden w-3/5">
       <div class="flex items-center px-3 mt-3 w-[500px]">
         <span class="mr-2 text-[14px] text-[#646464]">日期</span>
         <el-date-picker v-model="dateRange" type="daterange" range-separator="—" start-placeholder="开始日期" end-placeholder="结束日期" class="" format="YYYY-MM-DD" value-format="YYYY-MM-DD" clearable />
       </div>
       <!-- 上方表格 -->
-      <div class="table-area flex-1 flex flex-col overflow-hidden min-h-0 p-3">
+      <div class="table-area flex-[3] flex flex-col overflow-hidden min-h-0 p-3">
         <ShowTable ref="leftTableRef" class="flex-1" :columns="leftColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getLeftListApi" @handleCurrentChange="onLeftRowClick" />
       </div>
       <!-- 下方tab切换统计图 -->
-      <div v-if="selectedLeftRow?.qcType == '0'" class="chart-area flex flex-col overflow-hidden flex-1 border-t border-[#e7e7e7]">
+      <div v-if="selectedLeftRow?.qcType == '0'" class="chart-area flex flex-col overflow-hidden flex-[7] border-t border-[#e7e7e7]">
         <div class="flex items-center justify-between px-3 pt-2">
           <div class="chart-tabs flex">
             <div v-for="(tab, idx) in chartTabs" :key="idx" class="chart-tab px-4 py-1 cursor-pointer text-[14px] border border-[#e7e7e7]" :class="{ active: activeChartTab === tab.name }" @click="activeChartTab = tab.name">
@@ -47,7 +47,7 @@
                 </div>
               </div>
             </template>
-            <el-empty v-else description="请选择质控物" />
+            <el-empty v-else description="暂无数据" />
           </div>
           <!-- Z 分图 -->
           <div v-else class="w-full h-full">
@@ -63,12 +63,12 @@
                 </div>
               </div>
             </template>
-            <el-empty v-else description="请选择质控物" />
+            <el-empty v-else description="暂无数据" />
           </div>
         </div>
       </div>
       <!-- 定性图 -->
-      <div v-if="selectedLeftRow?.qcType == '1'" class="chart-area flex flex-col overflow-hidden flex-1 border-t border-[#e7e7e7]">
+      <div v-if="selectedLeftRow?.qcType == '1'" class="chart-area flex flex-col overflow-hidden flex-[7] border-t border-[#e7e7e7]">
         <div class="flex items-center justify-between px-3 pt-2">
           <div class="chart-tabs flex">
             <div class="chart-tab px-4 py-1 text-[14px] border border-[#e7e7e7] active">定性图</div>
@@ -88,13 +88,13 @@
               </div>
             </div>
           </template>
-          <el-empty v-else description="请选择质控物" />
+          <el-empty v-else description="暂无数据" />
         </div>
       </div>
     </div>
 
     <!-- 右侧区域 -->
-    <div class="right-area flex flex-col overflow-hidden w-1/2">
+    <div class="right-area flex flex-col overflow-hidden w-2/5">
       <!-- 详细信息 -->
       <div class="text-[14px] pt-3 px-3 font-semibold mb-2">详细信息</div>
       <!-- 标题和按钮区域 -->
@@ -164,6 +164,7 @@
 <script setup>
 import { ref, reactive, onMounted, nextTick, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { useSso } from "@/stores/sso.js";
 import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
@@ -178,6 +179,9 @@ import {
   getMonthlyZScoreGraphic ,//Z图数据查询
   getMonthlyQualitativeGraphic, //定性图查询
 } from "@/api/server/zk/yzk_dnd.js";
+import { 
+  cjs_getTableList, //查询参数设置（设置图的）
+ } from "@/api/server/zk/Zkjcsjwh";
 
 // 接收父组件传递的数据
 const props = defineProps({
@@ -186,6 +190,10 @@ const props = defineProps({
     default: null
   }
 });
+
+
+const ssoStore = useSso();
+const orgId = ssoStore.ssoData?.data?.orgId;
 
 // 获取当月第一天和最后一天
 const getMonthRange = () => {
@@ -526,8 +534,8 @@ const updateChartData = async (row) => {
           }))
         })),
         echartsConfig: {
-          xAxisType: "date",
-          showDate: false,
+         xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
+         showDate: xtcsData.value.showDate == 1 ? true : false,
           showStatus: false,
           showResult: true,
           showOperator: false,
@@ -551,11 +559,9 @@ const updateChartData = async (row) => {
     }
     return;
   }
-
-  // 调用接口获取 LJ 图数据
-
+if (row.qcType == '0'){
+   // 调用接口获取 LJ 图数据
   console.log("获取LJ图数据:", row);
-
   const requestParams = {
     batchIds: [row.batchId],
     startTime: dateRange.value?.[0] || "",
@@ -575,8 +581,8 @@ const updateChartData = async (row) => {
       targetValueStartDate: ljData.targetValueStartDate,
       targetValueEndDate: ljData.targetValueEndDate,
       echartsConfig: {
-        xAxisType: "date",
-        showDate: false,
+        xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
+        showDate: xtcsData.value.showDate == 1 ? true : false,
         showStatus: false,
         showResult: true,
         showOperator: false,
@@ -605,7 +611,7 @@ const updateChartData = async (row) => {
     showLjChart.value = false;
   }
 
-  // 调用接口获取 Z 分图数据
+    // 调用接口获取 Z 分图数据
   const zRes = await getMonthlyZScoreGraphic(requestParams);
   if (zRes && zRes.code === 200 && Array.isArray(zRes.data) && zRes.data.length > 0) {
     zChartDataList.value = (zRes.data || []).map((zData) => ({
@@ -623,8 +629,8 @@ const updateChartData = async (row) => {
         }))
       })),
       echartsConfig: {
-        xAxisType: "date",
-        showDate: false,
+        xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
+        showDate: xtcsData.value.showDate == 1 ? true : false,
         showStatus: false,
         showResult: true,
         showOperator: false,
@@ -647,8 +653,7 @@ const updateChartData = async (row) => {
     showZChart.value = false;
   }
 
-  qualitativeChartDataList.value = [];
-  showQualitativeChart.value = false;
+}
 };
 
 // 右侧行点击事件
@@ -918,11 +923,34 @@ watch(
     }
   }
 );
+/**
+ * 获取参数设置列表
+ */
+const xtcsData = ref([]);
+const getTableListApi = async () => {
+  if (!orgId) {
+    ElMessage.warning("未获取到机构ID");
+    return { code: 200, data: [] };
+  }
 
+  const res = await cjs_getTableList({ orgId });
+  if (res?.code === 0 || res?.code === 200) {
+    xtcsData.value = res.data?.reduce((acc, item) => {
+      // 目前只返了这两个参数，之后后端返完了再补上别的
+  if (item.paramName === "X轴显示方式") {
+    acc.xAxisType = item.paramValue;
+  } else if (item.paramName === "质控点显示-质控日期") {
+    acc.showDate = item.paramValue;
+  }
+  return acc;
+}, {});
+console.log(xtcsData.value, "xtcsData.value");
+    
+  }
+};
 onMounted(async () => {
+  getTableListApi()
   // 如果有选中项目，刷新表格
-  console.log(props.selectedItem, "props.selectedItem");
-
   if (props.selectedItem) {
     await refreshLeftTable();
     setTimeout(() => {
@@ -956,3 +984,5 @@ onMounted(async () => {
   border-right: 1px solid #e7e7e7;
 }
 </style>
+
+

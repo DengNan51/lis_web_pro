@@ -21,14 +21,14 @@
         <div class="!w-[350px] overflow-hidden">
           <el-date-picker v-model="calcDateRange" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD 00:00:00" format="YYYY-MM-DD" />
         </div>
-        <el-button type="primary" @click="handleCalc">计算</el-button>
+        <el-button type="primary" :disabled="editType !== null" @click="handleCalc">计算</el-button>
         <div class="flex-1"></div>
       </div>
     </div>
 
     <!-- 表格 -->
     <div class="h-[400px]">
-      <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="false" :data="tableData">
+      <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="false" :data="tableData" :is-show-selection="true" @handleSelectionChange="handelTaleSelection">
         <!-- 项目 -->
         <template #itemName="{ row }">
           <span>{{ row.itemName }}</span>
@@ -41,22 +41,22 @@
 
         <!-- 靶值 -->
         <template #targetValue="{ row }">
-          <el-input v-model="row.targetValue" type="number" placeholder="请输入" @change="handleTargetValueChange(row)" />
+          <el-input v-model="row.targetValue" type="number" placeholder="请输入" :disabled="calcType !== null" @change="handleTargetValueChange(row)" />
         </template>
 
-        <!-- 标准差 标准差 - 根据editType控制编辑状态 -->
+        <!-- 标准差 - 根据editType控制编辑状态 -->
         <template #stdDev="{ row }">
-          <el-input v-model="row.stdDev" type="number" placeholder="请输入" step="0.01" :disabled="editType !== 0" @change="handleStdDevChange(row)" />
+          <el-input v-model="row.stdDev" type="number" placeholder="请输入" step="0.01" :disabled="calcType !== null || editType !== 0" @change="handleStdDevChange(row)" />
         </template>
 
         <!-- CV -->
         <template #cvValue="{ row }">
-          <el-input v-model="row.cvValue" type="number" placeholder="请输入" :disabled="editType !== 1" @change="handleCvValueChange(row)" />
+          <el-input v-model="row.cvValue" type="number" placeholder="请输入" :disabled="calcType !== null || editType !== 1" @change="handleCvValueChange(row)" />
         </template>
 
         <!-- 特殊处理 -->
         <template #specialHandle="{ row }">
-          <el-select v-model="row.specialHandle" placeholder="请选择" class="w-full">
+          <el-select v-model="row.specialHandle" placeholder="请选择" class="w-full" :empty-values="[null, undefined]" :value-on-clear="null">
             <el-option label="正常判定" :value="0" />
             <el-option label="即刻法" :value="1" />
             <el-option label="不参与" :value="2" />
@@ -96,9 +96,9 @@ const props = defineProps({
 
 const tableRef = ref();
 
-const calcType = ref(0); // 0-采用计算靶值和计算标准差, 1-采用计算靶值和设定CV
+const calcType = ref(null); // 0-采用计算靶值和计算标准差, 1-采用计算靶值和设定CV, null-未选中
 const calcDateRange = ref([]); // 计算日期范围
-const editType = ref(0); // 0-编辑靶值与标准差, 1-编辑靶值与CV
+const editType = ref(0); // 0-编辑靶值与标准差, 1-编辑靶值与CV, null-未选中
 const excludeLostControl = ref(0); // 失控数据不参与计算
 
 // 列配置 - 固定列，不根据editType控制显隐
@@ -124,9 +124,10 @@ const handleCalc = async () => {
   }
 
   try {
+    console.log("tabelSelectRows", tabelSelectRows.value);
     // 组装计算请求参数
     const calcData = {
-      items: tableData.value.map((item) => ({
+      items: tabelSelectRows.value.map((item) => ({
         itemId: item.itemId,
         setCv: item.cvValue
       })),
@@ -140,6 +141,9 @@ const handleCalc = async () => {
     const res = await phzbzc_calculateCv(calcData);
 
     if (res.code === 200 && Array.isArray(res.data)) {
+      // 保存当前勾选的itemId列表
+      const selectedItemIds = tabelSelectRows.value.map((row) => row.itemId);
+
       // 更新表格数据
       tableData.value = tableData.value.map((item) => {
         const calcResult = res.data.find((r) => r.itemId === item.itemId);
@@ -155,6 +159,15 @@ const handleCalc = async () => {
       });
 
       ElMessage.success("计算完成");
+
+      // 保留勾选状态数据 - 等待DOM更新后恢复勾选
+      setTimeout(() => {
+        tableData.value.forEach((row) => {
+          if (selectedItemIds.includes(row.itemId)) {
+            tableRef.value?.elTableRef?.toggleRowSelection(row, true);
+          }
+        });
+      }, 0);
     } else {
       ElMessage.error(res.message || "计算失败");
     }
@@ -193,7 +206,7 @@ const getData = () => {
     calcDateRange: calcDateRange.value,
     editType: editType.value,
     excludeLostControl: excludeLostControl.value,
-    tableData: tableData.value
+    tableData: tabelSelectRows.value
   };
 };
 
@@ -203,10 +216,19 @@ const getData = () => {
 const loadData = (data) => {
   if (data && Array.isArray(data)) {
     tableData.value = data;
+    //默认全部勾选
+    tabelSelectRows.value = [];
+    //勾选表格中所有数据
+    tableRef.value?.elTableRef?.toggleAllSelection();
+    //获取表格勾选数据
+    tabelSelectRows.value = tableRef.value?.elTableRef?.getSelectionRows();
   }
 };
-//计算方式变化
+//计算方式变化 - 选中后自动取消editType的选中
 const changeCalcTypeFunc = () => {
+  // 选中计算方式后，自动取消编辑模式的选中
+  editType.value = null;
+
   if (calcType.value === 0) {
     // 0-采用计算靶值和计算标准差
   } else if (calcType.value === 1) {
@@ -214,43 +236,89 @@ const changeCalcTypeFunc = () => {
     tableData.value.forEach((item) => {
       item.cvValue = item.setCvValue;
     });
-    editType.value = 1;
   }
 };
 
+//编辑方式变化 - 选中后自动取消calcType的选中
+watch(editType, (newVal) => {
+  if (newVal !== null) {
+    // 选中编辑模式后，自动取消计算方式的选中
+    calcType.value = null;
+  }
+});
+
 //editType 0 编辑靶值与标准差 1 编辑靶值与CV
-// 靶值 除以 标准差 = CV
+// CV = 标准差 / 靶值
+// 标准差 = CV × 靶值
+
 //靶值变化
 const handleTargetValueChange = (row) => {
   console.log("handleTargetValueChange", row);
+  
+  // 转换为数字类型
+  const targetValue = parseFloat(row.targetValue);
+  
+  // 验证靶值：必须是有效数字且大于0
+  if (!targetValue || targetValue <= 0) {
+    return;
+  }
+  
   if (editType.value === 0) {
-    //编辑靶值与标准差
-    row.cvValue = row.targetValue / row.stdDev;
+    // 编辑靶值与标准差：计算 CV = 标准差 / 靶值
+    const stdDev = parseFloat(row.stdDev);
+    if (stdDev && stdDev > 0) {
+      row.cvValue = parseFloat((stdDev / targetValue).toFixed(6));
+    }
   } else if (editType.value === 1) {
-    //编辑靶值与CV
-    row.stdDev = row.targetValue / row.cvValue;
+    // 编辑靶值与CV：计算 标准差 = 靶值 × CV
+    const cvValue = parseFloat(row.cvValue);
+    if (cvValue && cvValue > 0) {
+      row.stdDev = parseFloat((targetValue * cvValue).toFixed(6));
+    }
   }
 };
+
 //标准差变化
 const handleStdDevChange = (row) => {
   console.log("handleStdDevChange", row);
+  
   if (editType.value === 0) {
-    //编辑靶值与标准差
-    row.cvValue = row.targetValue / row.stdDev;
-  } else if (editType.value === 1) {
-    //编辑靶值与CV =1的时候标准差不可编辑 不会进入这个else if
+    // 编辑靶值与标准差：计算 CV = 标准差 / 靶值
+    const stdDev = parseFloat(row.stdDev);
+    const targetValue = parseFloat(row.targetValue);
+    
+    // 验证数值：标准差和靶值都必须是有效数字且大于0
+    if (stdDev && stdDev > 0 && targetValue && targetValue > 0) {
+      row.cvValue = parseFloat((stdDev / targetValue).toFixed(6));
+    }
   }
+  // editType === 1 时，标准差不可编辑，不会进入此函数
 };
+
 //CV变化
 const handleCvValueChange = (row) => {
   console.log("handleCvValueChange", row);
-  if (editType.value === 0) {
-    //编辑靶值与标准差 =0的时候cv不可编辑 不会进入这个else if
-  } else if (editType.value === 1) {
-    //编辑靶值与CV
-    row.stdDev = row.targetValue / row.cvValue;
+  
+  if (editType.value === 1) {
+    // 编辑靶值与CV：计算 标准差 = 靶值 × CV
+    const cvValue = parseFloat(row.cvValue);
+    const targetValue = parseFloat(row.targetValue);
+    
+    // 验证数值：CV和靶值都必须是有效数字且大于0
+    if (cvValue && cvValue > 0 && targetValue && targetValue > 0) {
+      row.stdDev = parseFloat((targetValue * cvValue).toFixed(6));
+    }
   }
+  // editType === 0 时，CV不可编辑，不会进入此函数
 };
+//表格勾选数据
+const tabelSelectRows = ref([]);
+//勾选变化
+const handelTaleSelection = (rows) => {
+  console.log("handelTaleSelection rows:", rows);
+  tabelSelectRows.value = rows;
+};
+
 // 监听基本信息变化，初始化使用日期范围
 watch(
   () => props.basicInfo?.dateRange,

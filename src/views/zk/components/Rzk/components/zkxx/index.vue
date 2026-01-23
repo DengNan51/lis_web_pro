@@ -20,7 +20,8 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, onMounted } from "vue";
+import { ref, reactive, computed, watch, onMounted, nextTick } from "vue";
+import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
 import Dbxx from "./components/dbxx.vue";
 import Ph from "./components/ph.vue";
@@ -50,11 +51,26 @@ const columns = [
   { prop: "qcMaterialName", label: "质控物名称", minWidth: 140 },
   { prop: "concentrationLevel", label: "浓度", minWidth: 100 },
   { prop: "manufacturer", label: "厂家", minWidth: 100 },
-  { prop: "batchId", label: "批号Id", minWidth: 100 },
+  // { prop: "batchId", label: "批号Id", minWidth: 100 },
   { prop: "batchName", label: "批号", minWidth: 100 },
-  { prop: "validDate", label: "有效日期", minWidth: 140 },
-  { prop: "startUseDate", label: "开始使用日期", minWidth: 160 },
-  { prop: "endUseDate", label: "截止日期", minWidth: 140 }
+  {
+    prop: "validDate",
+    label: "批号有效期",
+    minWidth: 140,
+    format: (row) => (row?.validDate ? dayjs(row.validDate).format("YYYY-MM-DD") : "")
+  },
+  {
+    prop: "startUseDate",
+    label: "批号开始使用日期",
+    minWidth: 160,
+    format: (row) => (row?.startUseDate ? dayjs(row.startUseDate).format("YYYY-MM-DD") : "")
+  },
+  {
+    prop: "endUseDate",
+    label: "批号截止日期",
+    minWidth: 140,
+    format: (row) => (row?.endUseDate ? dayjs(row.endUseDate).format("YYYY-MM-DD") : "")
+  }
 ];
 
 // 生成模拟数据
@@ -167,8 +183,23 @@ const getCompareHeaders = async (selectedRows) => {
 };
 
 // 刷新表格
-const refreshTable = (reset = false) => {
-  tableRef.value?.getList({}, reset);
+const refreshTable = async (reset = false) => {
+  const res = tableRef.value?.getList?.({}, reset);
+  await Promise.resolve(res);
+  await selectFirstRowIfNeeded();
+};
+
+const selectFirstRowIfNeeded = async () => {
+  await nextTick();
+  if (selectedLeftRows.value?.length) return;
+
+  const tableData = tableRef.value?.tableData;
+  const firstRow = Array.isArray(tableData) ? tableData[0] : null;
+  const elTable = tableRef.value?.elTableRef;
+  if (!firstRow || !elTable) return;
+
+  elTable.clearSelection?.();
+  elTable.toggleRowSelection?.(firstRow, true);
 };
 
 // 当前激活的tab

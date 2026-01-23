@@ -7,7 +7,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from "vue";
 import * as echarts from "echarts";
-
+import dayjs from "dayjs";
 /**
  * LJ_echarts - Levey-Jennings 质控图组件
  *
@@ -624,7 +624,7 @@ const initOrUpdateChart = () => {
 
           // 质控日期
           if (echartsConfig.showDate && item.date) {
-            parts.push(item.date);
+            parts.push(dayjs(item.date).format("YYYY-MM-DD"));
           }
 
           // 质控状态
@@ -781,7 +781,8 @@ const initOrUpdateChart = () => {
         lineStyle: {
           color: "#000", // 轴线颜色
           width: 1 // 轴线宽度（px）
-        }
+        },
+        onZero: props.limitDown > 0 //是否在0刻度线位置显示轴线 false-不显示 true-显示 auto-自动
       },
 
       // X 轴刻度配置
@@ -855,15 +856,15 @@ const initOrUpdateChart = () => {
               // 查找匹配的 yAxisData 项（容差 0.01）
               const item = props.yAxisData.find((d) => Math.abs(d.value - value) < 0.01 && !d.hidden);
               if (item) {
-                return `${item.label}\n${item.value}`;
+                return `${item.label}\n(${item.value})`;
               }
 
               // 检查是否是极限值
               // if (limitUp !== null && Math.abs(value - limitUp) < 0.01) {
-              //   return `高限\n${limitUp.toFixed(3)}`;
+              //   return `高限\n(${limitUp.toFixed(3)}`;
               // }
               // if (limitDown !== null && Math.abs(value - limitDown) < 0.01) {
-              //   return `低限\n${limitDown.toFixed(3)}`;
+              //   return `低限\n(${limitDown.toFixed(3)}`;
               // }
 
               // 不匹配的刻度不显示标签
@@ -876,31 +877,31 @@ const initOrUpdateChart = () => {
 
             // 检查是否接近失控线
             if (Math.abs(sdOffset - rules.outOfControl.upper) < tolerance && rules.outOfControl.enabled) {
-              return `+${Math.abs(rules.outOfControl.upper)}SD\n${sdValues.outOfControlPlus.toFixed(3)}`;
+              return `+${Math.abs(rules.outOfControl.upper)}SD\n(${sdValues.outOfControlPlus.toFixed(3)})`;
             }
             if (Math.abs(sdOffset - rules.outOfControl.lower) < tolerance && rules.outOfControl.enabled) {
-              return `${rules.outOfControl.lower}SD\n${sdValues.outOfControlMinus.toFixed(3)}`;
+              return `${rules.outOfControl.lower}SD\n(${sdValues.outOfControlMinus.toFixed(3)})`;
             }
 
             // 检查是否接近警告线
             if (Math.abs(sdOffset - rules.warning.upper) < tolerance && rules.warning.enabled) {
-              return `+${Math.abs(rules.warning.upper)}SD\n${sdValues.warningPlus.toFixed(3)}`;
+              return `+${Math.abs(rules.warning.upper)}SD\n(${sdValues.warningPlus.toFixed(3)})`;
             }
             if (Math.abs(sdOffset - rules.warning.lower) < tolerance && rules.warning.enabled) {
-              return `${rules.warning.lower}SD\n${sdValues.warningMinus.toFixed(3)}`;
+              return `${rules.warning.lower}SD\n(${sdValues.warningMinus.toFixed(3)})`;
             }
 
             // 检查是否接近注意线
             if (Math.abs(sdOffset - rules.attention.upper) < tolerance && rules.attention.enabled) {
-              return `+${Math.abs(rules.attention.upper)}SD\n${sdValues.attentionPlus.toFixed(3)}`;
+              return `+${Math.abs(rules.attention.upper)}SD\n(${sdValues.attentionPlus.toFixed(3)})`;
             }
             if (Math.abs(sdOffset - rules.attention.lower) < tolerance && rules.attention.enabled) {
-              return `${rules.attention.lower}SD\n${sdValues.attentionMinus.toFixed(3)}`;
+              return `${rules.attention.lower}SD\n(${sdValues.attentionMinus.toFixed(3)})`;
             }
 
             // 检查是否是靶值
             if (Math.abs(sdOffset) < tolerance) {
-              return `靶值\n${target.toFixed(3)}`;
+              return `靶值\n(${target.toFixed(3)}`;
             }
 
             // 其他刻度不显示标签
@@ -949,7 +950,7 @@ const initOrUpdateChart = () => {
             if (useCustomYAxis && props.yAxisData) {
               const item = props.yAxisData.find((d) => Math.abs(d.value - value) < 0.0001 && !d.hidden);
               if (item) {
-                return `${item.label}\n${item.value}`;
+                return `${item.label}\n(${item.value})`;
               }
 
               // // 检查是否是极限值
@@ -969,31 +970,31 @@ const initOrUpdateChart = () => {
 
             // 检查是否接近失控线
             if (Math.abs(sdOffset - rules.outOfControl.upper) < tolerance && rules.outOfControl.enabled) {
-              return `+${Math.abs(rules.outOfControl.upper)}SD\n${sdValues.outOfControlPlus}`;
+              return `+${Math.abs(rules.outOfControl.upper)}SD\n(${sdValues.outOfControlPlus})`;
             }
             if (Math.abs(sdOffset - rules.outOfControl.lower) < tolerance && rules.outOfControl.enabled) {
-              return `${rules.outOfControl.lower}SD\n${sdValues.outOfControlMinus}`;
+              return `${rules.outOfControl.lower}SD\n(${sdValues.outOfControlMinus})`;
             }
 
             // 检查是否接近警告线
             if (Math.abs(sdOffset - rules.warning.upper) < tolerance && rules.warning.enabled) {
-              return `+${Math.abs(rules.warning.upper)}SD\n${sdValues.warningPlus}`;
+              return `+${Math.abs(rules.warning.upper)}SD\n(${sdValues.warningPlus})`;
             }
             if (Math.abs(sdOffset - rules.warning.lower) < tolerance && rules.warning.enabled) {
-              return `${rules.warning.lower}SD\n${sdValues.warningMinus}`;
+              return `${rules.warning.lower}SD\n(${sdValues.warningMinus})`;
             }
 
             // 检查是否接近注意线
             if (Math.abs(sdOffset - rules.attention.upper) < tolerance && rules.attention.enabled) {
-              return `+${Math.abs(rules.attention.upper)}SD\n${sdValues.attentionPlus}`;
+              return `+${Math.abs(rules.attention.upper)}SD\n(${sdValues.attentionPlus})`;
             }
             if (Math.abs(sdOffset - rules.attention.lower) < tolerance && rules.attention.enabled) {
-              return `${rules.attention.lower}SD\n${sdValues.attentionMinus}`;
+              return `${rules.attention.lower}SD\n(${sdValues.attentionMinus})`;
             }
 
             // 检查是否是靶值
             if (Math.abs(sdOffset) < tolerance) {
-              return `靶值\n${target}`;
+              return `靶值\n(${target})`;
             }
 
             return value;

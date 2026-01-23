@@ -1,6 +1,6 @@
 <template>
   <!-- 机构表单弹框：内部包含表单、校验与保存逻辑 -->
-  <el-dialog v-model="visible" :title="title" width="600px" align-center top="10vh" @close="onClose" destroy-on-close>
+  <el-dialog v-model="visible" :title="title" width="600px" align-center top="10vh" @close="onClose" destroy-on-close :close-on-click-modal="false">
     <el-form ref="formRef" :model="localForm" label-width="auto" :rules="rules" class="overflow-y-auto">
       <div class="!w-full flex flex-wrap justify-start gap-[0px]">
         <div class="w-[95%]">
@@ -48,7 +48,7 @@
           </el-form-item>
         </div>
         <div class="w-[95%]">
-          <el-form-item label="区域检验机构类别" prop="regionalLabCategoryArray">
+          <el-form-item label="区域检验机构类别" prop="regionalLabCategoryArray" required :rules="rules.notNull_Change_blur">
             <el-checkbox-group v-model="regionalLabCategoryArray" @change="handleRegionalLabCategoryChange">
               <el-checkbox label="送出机构" :value="0" />
               <el-checkbox label="接收机构" :value="1" />

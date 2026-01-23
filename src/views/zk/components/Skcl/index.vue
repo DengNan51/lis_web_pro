@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 16:40:13
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-08 15:07:34
+ * @LastEditTime: 2026-01-21 10:32:07
  * @FilePath: \lis_web\src\views\zk\components\Skcl\index.vue
  * @Description: 失控处理页面
 -->
@@ -49,49 +49,43 @@
         </div>
 
         <!-- 下部：表单详情 -->
-        <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded p-0 overflow-hidden">
+        <div class="min-h-0 border border-[#e5e6eb] rounded p-0 overflow-hidden">
           <el-scrollbar class="h-full">
             <div class="p-3">
-              <div class="flex items-center gap-2 mb-3">
-                <el-button type="primary" @click="handelConfig('skcl')">失控处理</el-button>
-                <el-button type="primary" @click="handelConfig('sksh')">失控审核</el-button>
-                <el-button @click="handelConfig('qxztsz')">取消失控处理</el-button>
-                <el-button @click="handelConfig('qxsksh')">取消失控审核</el-button>
-              </div>
               <CustomForm ref="formRef" :form-config="formConfig" :form-data="formData" :form-rules="formRules" label-position="top">
                 <template #reasonIds>
-                  <div class="flex items-center gap-2">
-                    <el-input v-model="reasonDisplay" placeholder="请选择失控原因" readonly />
+                  <div class="flex items-center gap-2 !w-[100%]">
+                    <el-input type="textarea" :rows="1" class="flex-1 !w-[100%]" v-model="reasonDisplay" placeholder="请选择失控原因" readonly />
                     <el-button @click="openReasonDialog('skyy')">选择</el-button>
                   </div>
                 </template>
                 <template #correctionIds>
-                  <div class="flex items-center gap-2">
-                    <el-input v-model="correctionDisplay" placeholder="请选择纠正措施" readonly />
+                  <div class="flex items-center gap-2 !w-[100%]">
+                    <el-input type="textarea" :rows="1" class="flex-1" v-model="correctionDisplay" placeholder="请选择纠正措施" readonly />
                     <el-button @click="openReasonDialog('jzcs')">选择</el-button>
                   </div>
                 </template>
                 <template #preventionIds>
-                  <div class="flex items-center gap-2">
-                    <el-input v-model="preventionDisplay" placeholder="请选择预防措施" readonly />
+                  <div class="flex items-center gap-2 !w-[100%]">
+                    <el-input type="textarea" :rows="1" class="flex-1" v-model="preventionDisplay" placeholder="请选择预防措施" readonly />
                     <el-button @click="openReasonDialog('yfcs')">选择</el-button>
                   </div>
                 </template>
                 <template #clinicalImpactIds>
-                  <div class="flex items-center gap-2">
-                    <el-input v-model="clinicalImpactDisplay" placeholder="请选择临床影响" readonly />
+                  <div class="flex items-center gap-2 !w-[100%]">
+                    <el-input type="textarea" :rows="1" class="flex-1" v-model="clinicalImpactDisplay" placeholder="请选择临床影响" readonly />
                     <el-button @click="openReasonDialog('lcyx')">选择</el-button>
                   </div>
                 </template>
                 <template #remarkIds>
-                  <div class="flex items-center gap-2">
-                    <el-input v-model="remarkDisplay" placeholder="请选择失控备注" readonly />
+                  <div class="flex items-center gap-2 !w-[100%]">
+                    <el-input type="textarea" :rows="1" class="flex-1" v-model="remarkDisplay" placeholder="请选择失控备注" readonly />
                     <el-button @click="openReasonDialog('skbz')">选择</el-button>
                   </div>
                 </template>
                 <template #auditOpinion>
-                  <div class="flex items-center gap-2">
-                    <el-input v-model="auditOpinionDisplay" placeholder="请选择审核意见" readonly />
+                  <div class="flex items-center gap-2 !w-[100%]">
+                    <el-input type="textarea" :rows="1" class="flex-1" v-model="auditOpinionDisplay" placeholder="请选择审核意见" readonly />
                     <el-button @click="openReasonDialog('shyj')">选择</el-button>
                   </div>
                 </template>
@@ -108,6 +102,12 @@
                   </el-radio-group>
                 </template>
               </CustomForm>
+              <div class="flex items-center justify-end gap-2 mb-3">
+                <el-button type="primary" @click="handelConfig('skcl')">失控处理</el-button>
+                <el-button type="primary" @click="handelConfig('sksh')">失控审核</el-button>
+                <el-button @click="handelConfig('qxztsz')">取消失控处理</el-button>
+                <el-button @click="handelConfig('qxsksh')">取消失控审核</el-button>
+              </div>
             </div>
           </el-scrollbar>
         </div>
@@ -136,15 +136,18 @@ import {
 } from "@/api/server/zk/Skcl";
 
 // 注入获取跳转数据的方法
-const getZkTransferData = inject('getZkTransferData', null);
-const clearZkTransferData = inject('clearZkTransferData', null);
+const getZkTransferData = inject("getZkTransferData", null);
+const clearZkTransferData = inject("clearZkTransferData", null);
 
 // 从日质控跳转过来携带的 resultId 数组
 const transferResultIds = ref([]);
+
+const getDefaultDateRange = () => [dayjs().subtract(3, "month").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")];
 // 查询表单
 const queryForm = reactive({
   interval: "date",
-  dateRange: [dayjs().subtract(14, "day").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+  month: null,
+  dateRange: getDefaultDateRange(),
   auditStatus: null, //审核状态
   selectedInstruments: [] // 左侧树选中的仪器
 });
@@ -199,6 +202,7 @@ const formConfig = [
     label: "质控物-浓度",
     prop: "qcMaterial",
     span: 6,
+    labelPosition: "left",
     attrs: { placeholder: "质控物-浓度", disabled: true }
   },
   {
@@ -206,13 +210,22 @@ const formConfig = [
     label: "质控物批号",
     prop: "qcMaterialCode",
     span: 6,
+    labelPosition: "left",
     attrs: { placeholder: "质控物批号", disabled: true }
+  },
+  {
+    type: "slot",
+    label: "失控原因",
+    prop: "reasonIds",
+    span: 8,
+    labelPosition: "left"
   },
   {
     type: "input",
     label: "仪器",
     prop: "instrumentName",
     span: 6,
+    labelPosition: "left",
     attrs: { placeholder: "仪器", disabled: true }
   },
   {
@@ -220,28 +233,45 @@ const formConfig = [
     label: "项目",
     prop: "itemName",
     span: 6,
+    labelPosition: "left",
     attrs: { placeholder: "项目", disabled: true }
   },
-
+  {
+    type: "slot",
+    label: "纠正措施",
+    prop: "correctionIds",
+    span: 8,
+    labelPosition: "left"
+  },
   {
     type: "date",
-    label: "接受日期",
+    label: "接收日期",
     prop: "acceptDate",
     span: 6,
-    attrs: { type: "datetime", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "接受日期", disabled: true }
+    labelPosition: "left",
+    attrs: { type: "datetime", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "接收日期", disabled: true }
   },
   {
     type: "input",
     label: "失控状态",
     prop: "outOfControlStatusName",
     span: 6,
+    labelPosition: "left",
     attrs: { placeholder: "失控状态", disabled: true }
+  },
+  {
+    type: "slot",
+    label: "预防措施",
+    prop: "preventionIds",
+    span: 8,
+    labelPosition: "left"
   },
   {
     type: "input",
     label: "失控规则",
     prop: "outOfControlRule",
     span: 6,
+    labelPosition: "left",
     attrs: { placeholder: "失控规则", disabled: true }
   },
   {
@@ -249,13 +279,22 @@ const formConfig = [
     label: "处理人",
     prop: "outOfHandlerUserName",
     span: 6,
+    labelPosition: "left",
     attrs: { placeholder: "请输入处理人", disabled: true }
+  },
+  {
+    type: "slot",
+    label: "临床影响",
+    prop: "clinicalImpactIds",
+    span: 8,
+    labelPosition: "left"
   },
   {
     type: "date",
     label: "处理时间",
     prop: "outOfHandlerTime",
     span: 6,
+    labelPosition: "left",
     attrs: { type: "datetime", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择处理时间", disabled: true }
   },
   {
@@ -263,60 +302,39 @@ const formConfig = [
     label: "审核人",
     prop: "outOfAuditUserName",
     span: 6,
+    labelPosition: "left",
     attrs: { placeholder: "请输入审核人", disabled: true }
+  },
+  {
+    type: "slot",
+    label: "失控备注",
+    prop: "remarkIds",
+    span: 8,
+    labelPosition: "left"
   },
   {
     type: "date",
     label: "审核时间",
     prop: "outOfAuditTime",
     span: 6,
+    labelPosition: "left",
     attrs: { type: "datetime", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择审核时间", disabled: true }
   },
   {
-    span: 6
-  },
-  {
     type: "slot",
-    label: "失控原因",
-    prop: "reasonIds",
-    span: 6
-  },
-  {
-    type: "slot",
-    label: "纠正措施",
-    prop: "correctionIds",
-    span: 6
-  },
-  {
-    type: "slot",
-    label: "预防措施",
-    prop: "preventionIds",
-    span: 6
-  },
-  {
-    type: "slot",
-    label: "临床影响",
-    prop: "clinicalImpactIds",
-    span: 6
-  },
-  {
-    type: "slot",
-    label: "失控备注",
-    prop: "remarkIds",
+    label: "",
+    prop: "clinical",
     span: 6
   },
   {
     type: "slot",
     label: "审核意见",
     prop: "auditOpinion",
-    span: 6
+    span: 8,
+    labelPosition: "left"
   },
-  {
-    type: "slot",
-    label: "",
-    prop: "clinical",
-    span: 24
-  }
+
+  { span: 12 }
 ];
 
 // 表单数据
@@ -325,10 +343,10 @@ const formData = reactive({
   qcMaterialCode: "",
   instrumentName: "",
   itemName: "",
-  acceptDate: "", // 接受日期
+  acceptDate: "", // 接收日期
   outOfControlStatusName: "", // 失控状态
   outOfControlRule: "", // 失控规则
-  outOfHandlerUserName: "",//处理人
+  outOfHandlerUserName: "", //处理人
   outOfHandlerTime: "", // 处理时间
   outOfAuditUserName: "", // 审核人
   outOfAuditTime: "", // 审核时间
@@ -367,8 +385,9 @@ const handleSearch = () => {
  */
 const handleReset = () => {
   queryForm.interval = "date";
-  queryForm.dateRange = [dayjs().subtract(14, "day").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")];
+  queryForm.dateRange = getDefaultDateRange();
   queryForm.auditStatus = null;
+  queryForm.month = null;
   tableRef.value?.getList();
 };
 
@@ -492,12 +511,12 @@ const handleReasonConfirm = (selectedList) => {
   };
 
   const prop = typeMap[currentDialogType.value];
-  console.log(selectedList,'selectedList');
-  console.log(prop,'prop');
+  console.log(selectedList, "selectedList");
+  console.log(prop, "prop");
   if (prop) {
     formData[prop] = selectedList;
   }
-  console.log(formData,'formData');
+  console.log(formData, "formData");
 };
 
 const handelConfig = async (action) => {
@@ -518,7 +537,7 @@ const handelConfig = async (action) => {
           outOfPreventMeasure: formData.preventionIds?.map((item) => item.name).join("、") || "",
           outOfClinicAffect: formData.clinicalImpactIds?.map((item) => item.name).join("、") || "",
           outOfControlRemark: formData.remarkIds?.map((item) => item.name).join("、") || "",
-          outOfControlHandleValue:formData.clinical == '1'? formData.outOfControlHandleValue : ''
+          outOfControlHandleValue: formData.clinical == "1" ? formData.outOfControlHandleValue : ""
         };
         await skcl_skcl(params);
         ElMessage.success("失控处理成功");
@@ -528,7 +547,7 @@ const handelConfig = async (action) => {
       handler: async () => {
         // 构建失控审核请求参数
         const params = {
-          id: currentRow.value.id, 
+          id: currentRow.value.id,
           auditComment: formData.auditOpinion?.map((item) => item.name).join("、") || ""
         };
         await skcl_skclSh(params);

@@ -62,7 +62,7 @@
 
           <!-- 显示质控点（叉叉标记） -->
           <div class="config-item">
-            <label class="config-label">显示质控点（叉叉标记）</label>
+            <label class="config-label">显示质控点</label>
             <el-checkbox v-model="formData.showPoints" />
           </div>
 

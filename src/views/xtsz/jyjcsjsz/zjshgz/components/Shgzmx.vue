@@ -100,10 +100,10 @@ const emptyForm = {
   singleItemName: "",
   compareWay: "",
   compareValue: "",
-  dellaPercent: "",
+  dellaPercent: null,
   historyCompareValue: "",
   compareJudgFlag: '1',
-  compareDay: "",
+  compareDay: null,
   itemRules: ""
 };
 const form = reactive({ ...emptyForm });
@@ -198,8 +198,10 @@ const handleDelete = async () => {
 onMounted(() => {
   refreshTable(true);
 });
-watch(() => props.selectedId, (v) => {
-  if (v) {
+watch(() => props.selectedId, (newVal, oldVal) => {
+  // 避免重复触发
+  if (newVal === oldVal) return;
+  if (newVal) {
     selectedRow.value = null;
     isAdding.value = false;
     Object.assign(form, emptyForm);

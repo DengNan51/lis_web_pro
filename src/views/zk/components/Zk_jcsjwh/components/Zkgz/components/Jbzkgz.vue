@@ -58,7 +58,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from "vue";
+import { ref, reactive, onMounted, computed, nextTick } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -81,7 +81,8 @@ const emptyForm = {
   yLimit: null,
   color: "#FF4500",
   isEnabled: 1,
-  ruleType: 0
+  ruleType: 0,
+  ruleStatus: 0 // 默认为警告，避免 null 触发 required 验证
 };
 const form = reactive({ ...emptyForm });
 
@@ -94,92 +95,151 @@ const isUsedOptions = [
   { label: "否", value: 0 }
 ];
 
-const formConfig = computed(() => [
-  {
-    type: "input",
-    label: "基本质控规则名称",
-    span: 24,
-    prop: "ruleName",
-    rules: [{ required: true, message: "请输入规则名称", trigger: "blur" }],
-    attrs: { placeholder: "请输入规则名称" }
-  },
-  {
-    type: "select",
-    label: "规则类型",
-    span: 12,
-    prop: "ruleType",
-    rules: [{ required: true, message: "请选择规则类型", trigger: "change" }],
-    attrs: {
-      placeholder: "请选择规则类型",
-      onChange: (value) => {
-        if (value === 1) {
-          form.xLimit = 4;
+const formConfig = computed(() => {
+  // 根据规则类型判断是否禁用
+  // 0: N-xS - M个结果禁用
+  // 1: R-xS - N个结果、M个结果禁用，x倍固定为4且禁用
+  // 2: N-T - N个结果、M个结果禁用
+  // 3: N-X - N个结果、M个结果禁用
+  // 4: M of N-xS - 不限制
+
+  const isNResultDisabled = [1].includes(form.ruleType); // R-xS, N-T, N-X 禁用N个结果
+  const isMResultDisabled = [0, 1, 2, 3].includes(form.ruleType); // N-xS, R-xS, N-T, N-X 禁用M个结果
+  const isXLimitDisabled =[1,2,3].includes(form.ruleType); // N-T N-X 禁用x倍
+
+  return [
+    {
+      type: "input",
+      label: "基本质控规则名称",
+      span: 24,
+      prop: "ruleName",
+      rules: [{ required: true, message: "请输入规则名称", trigger: "blur" }],
+      attrs: { placeholder: "请输入规则名称" }
+    },
+    {
+      type: "select",
+      label: "质控规则类型",
+      span: 12,
+      prop: "ruleType",
+      rules: [{ required: true, message: "请选择质控规则类型", trigger: "change" }],
+      attrs: {
+        placeholder: "请选择质控规则类型",
+        onChange: (value) => {
+          // R-xS: x倍固定为4
+          if (value === 1) {
+            form.xLimit = 4;
+          }
+          // N-xS, R-xS, N-T, N-X: 清空M个结果
+          if ([0, 1, 2, 3].includes(value)) {
+            form.mResult = null;
+          }
+          // R-xS, N-T, N-X: 清空N个结果
+          if ([1, 2, 3].includes(value)) {
+            form.nResult = null;
+          }
+          //N-X 清空x倍
+          if ([3].includes(value)) {
+            form.xLimit = null;
+          }
         }
+      },
+      options: ruleTypeOptions
+    },
+    {
+      type: "input-number",
+      label: "N个结果",
+      span: 12,
+      prop: "nResult",
+      attrs: {
+        placeholder: isNResultDisabled ? "不可填写" : "请输入N结果",
+        min: 0,
+        disabled: isNResultDisabled
       }
     },
-
-    options: ruleTypeOptions
-  },
-  {
-    type: "input-number",
-    label: "N个结果",
-    span: 12,
-    prop: "nResult",
-    attrs: { placeholder: "请输入N结果", min: 0 }
-  },
-  {
-    type: "input-number",
-    label: "M个结果",
-    span: 12,
-    prop: "mResult",
-    attrs: { placeholder: "请输入M结果", min: 0 }
-  },
-  {
-    type: "input-number",
-    label: "X倍",
-    span: 12,
-    prop: "xLimit",
-    attrs: { placeholder: "请输入X限值", step: 0.1, disabled: form.ruleType === 1 }
-  },
-  // {
-  //   type: "input-number",
-  //   label: "Y限值",
-  //   span: 12,
-  //   prop: "yLimit",
-  //   attrs: { placeholder: "请输入Y限值", step: 0.1 }
-  // },
-  {
-    type: "color",
-    label: "颜色",
-    span: 12,
-    prop: "color"
-  },
-  {
-    type: "input",
-    label: "规则说明",
-    span: 24,
-    prop: "ruleDescription",
-    attrs: { placeholder: "请输入规则说明", type: "textarea", rows: 3 }
-  },
-  {
-    type: "switch",
-    label: "是否启用",
-    span: 12,
-    prop: "isEnabled",
-    attrs: { activeValue: 1, inactiveValue: 0 }
-  }
-]);
+    {
+      type: "input-number",
+      label: "M个结果",
+      span: 12,
+      prop: "mResult",
+      attrs: {
+        placeholder: isMResultDisabled ? "不可填写" : "请输入M结果",
+        min: 0,
+        disabled: isMResultDisabled
+      }
+    },
+    {
+      type: "input-number",
+      label: "X倍",
+      span: 12,
+      prop: "xLimit",
+      attrs: {
+        placeholder: isXLimitDisabled ? "不可填写" : "请输入X倍",
+        step: 0.1,
+        disabled: isXLimitDisabled
+      }
+    },
+    // {
+    //   type: "input-number",
+    //   label: "Y限值",
+    //   span: 12,
+    //   prop: "yLimit",
+    //   attrs: { placeholder: "请输入Y限值", step: 0.1 }
+    // },
+    {
+      type: "select",
+      label: "规则状态",
+      span: 12,
+      prop: "ruleStatus",
+      rules: [{ required: true, message: "请选择规则状态", trigger: "change" }],
+      // 编辑禁用
+      attrs: { placeholder: "请选择规则状态", disabled: !isAdding.value },
+      options: [
+        { label: "警告", value: 0 },
+        { label: "失控", value: 1 }
+      ]
+    },
+    {
+      type: "color",
+      label: "颜色",
+      span: 12,
+      prop: "color"
+    },
+    {
+      type: "input",
+      label: "规则说明",
+      span: 24,
+      prop: "ruleDescription",
+      attrs: { placeholder: "请输入规则说明", type: "textarea", rows: 3 }
+    },
+    {
+      type: "switch",
+      label: "是否启用",
+      span: 12,
+      prop: "isEnabled",
+      attrs: { activeValue: 1, inactiveValue: 0 }
+    }
+  ];
+});
 
 // ShowTable 列配置
 const columns = [
   { prop: "ruleName", label: "基本质控规则名称", minWidth: 160, showOverflowTooltip: true },
   {
     prop: "ruleType",
-    label: "规则类型",
+    label: "质控规则类型",
     width: 120,
     format: (row) => {
       const item = ruleTypeOptions.find((opt) => opt.value === row.ruleType);
-      return item ? item.label : "-";
+      return item ? item.label : "";
+    }
+  },
+  {
+    prop: "ruleStatus",
+    label: "规则状态",
+    width: 120,
+    format: (row) => {
+      const map = { 0: "警告", 1: "失控" };
+      return map[row.ruleStatus] || "";
     }
   },
   { prop: "color", label: "颜色", width: 100 },
@@ -203,37 +263,77 @@ const refreshTable = async (reset = false) => {
   await tableRef.value?.getList({ keyword: query.keyword }, reset);
   //默认选中第一行
   if (tableRef.value?.tableData?.length > 0) {
-    tableRef.value?.elTableRef?.setCurrentRow(tableRef.value?.tableData?.[0]);
-    selectedRow.value = tableRef.value?.tableData?.[0];
+    const firstRow = tableRef.value?.tableData?.[0];
+    tableRef.value?.elTableRef?.setCurrentRow(firstRow);
+    selectedRow.value = firstRow;
+    isAdding.value = false;
+
+    // 清空 form 对象的所有属性
+    Object.keys(form).forEach((key) => delete form[key]);
+    // 重新赋值行数据
+    Object.assign(form, firstRow);
+
+    // 等待 DOM 更新后清除验证
+    await nextTick();
+    formRef.value?.clearValidate?.();
+  } else {
+    // 如果没有数据，清空选中状态
+    selectedRow.value = null;
+    isAdding.value = false;
+    Object.keys(form).forEach((key) => delete form[key]);
+    Object.assign(form, emptyForm);
   }
 };
 
 const onRowClick = async (row) => {
-  formRef.value?.clearValidate?.();
   selectedRow.value = row;
   isAdding.value = false;
+
+  // 清空 form 对象的所有属性
+  Object.keys(form).forEach((key) => delete form[key]);
+  // 重新赋值行数据
   Object.assign(form, row || {});
+
+  // 等待 DOM 更新后清除验证
+  await nextTick();
+  formRef.value?.clearValidate?.();
 };
 
 const handleAdd = () => {
-  formRef.value?.clearValidate?.();
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
 
-  // 清空 form 对象的所有属性（删除之前从 row 中赋值的额外字段）
-  Object.keys(form).forEach((key) => delete form[key]);
-  // 重新赋值 emptyForm 的字段
-  Object.assign(form, emptyForm);
+  // 先清除验证
+  formRef.value?.clearValidate?.();
+
   selectedRow.value = null;
+  // 先切换到新增模式（让 disabled 状态先更新）
   isAdding.value = true;
+
+  // 使用 $nextTick 确保响应式更新完成后再修改数据
+  nextTick(() => {
+    // 清空 form 对象的所有属性（删除之前从 row 中赋值的额外字段）
+    Object.keys(form).forEach((key) => delete form[key]);
+    // 重新赋值 emptyForm 的字段
+    Object.assign(form, emptyForm);
+
+    // 最后再清除一次验证
+    nextTick(() => {
+      formRef.value?.clearValidate?.();
+    });
+  });
 };
 
-const handleCancel = () => {
+const handleCancel = async () => {
   isAdding.value = false;
   // 清空 form 对象的所有属性
   Object.keys(form).forEach((key) => delete form[key]);
   // 重新赋值 emptyForm 的字段
   Object.assign(form, emptyForm);
+
+  // 等待 DOM 更新后清除验证
+  await nextTick();
+  formRef.value?.clearValidate?.();
 };
 
 const handleSave = async () => {
@@ -246,9 +346,10 @@ const handleSave = async () => {
 
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("保存成功");
-      selectedRow.value = null;
-      isAdding.value = false;
-      refreshTable();
+      //如果是新增就刷新列表，如果是编辑就不要刷新
+      if (isAdding.value) {
+        await refreshTable();
+      }
     }
   } catch (e) {
     console.error(e);
@@ -267,9 +368,8 @@ const handleDeleteCurrent = async () => {
     const res = await zkgz_delete({ id: selectedRow.value.id });
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("删除成功");
-      refreshTable();
-      selectedRow.value = null;
-      isAdding.value = false;
+      // refreshTable 会自动处理选中状态和表单数据
+      await refreshTable();
     }
   } catch (e) {
     // 用户取消

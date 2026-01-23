@@ -4,10 +4,11 @@
 <template>
   <el-dialog v-model="visible" title="送检" width="500px" :close-on-click-modal="false" destroy-on-close>
     <CustomForm ref="formRef" :form-config="formConfig" :form-data="form" :form-rules="rules" label-width="100px">
-      <!-- 问后端要接口换上再解开注释就ok（这里和下面的solt） -->
-      <!-- <template #sendUser>
-        <searchSelectVal v-model="form.sendUser" placeholder="请选择" clearable class="w-[240px]" :httpFn="wswjygc_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
-      </template> -->
+      <template #sendUser>
+     <el-select v-model="form.sendUser" placeholder="请选择" clearable filterable  allow-create>
+      <el-option v-for="item in userList" :key="item.id" :label="item.name" :value="item.name" />
+    </el-select>
+      </template>
     </CustomForm>
     <template #footer>
       <div class="flex justify-end gap-3">
@@ -22,6 +23,7 @@
 import { ref, reactive, computed } from "vue";
 import dayjs from "dayjs";
 import CustomForm from "@/components/CustomForm/index.vue";
+import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 const visible = ref(false);
 const formRef = ref();
 const loading = ref(false);
@@ -39,18 +41,8 @@ const rules = {
 
 // 表单配置
 const formConfig = computed(() => [
-  // {
-  //   type: "slot",
-  //   label: "送检人",
-  //   prop: "sendUser",
-  //   span: 24,
-  //   attrs: {
-  //     placeholder: "请输入送检人",
-  //     clearable: true
-  //   }
-  // },
-    {
-    type: "input",
+  {
+    type: "slot",
     label: "送检人",
     prop: "sendUser",
     span: 24,
@@ -88,6 +80,7 @@ const emit = defineEmits(["confirm", "success"]);
 
 // 打开弹窗
 const open = (ids, rows) => {
+  getUserList();
   selectedIds.value = ids || [];
   selectedRows.value = rows;
   // 设置默认值
@@ -96,6 +89,20 @@ const open = (ids, rows) => {
   visible.value = true;
 };
 
+//获取用户列表
+const userList = ref([]);
+const getUserList = () => {
+  getUserPage({
+    status: 1,
+    pageNum: 1,
+    pageSize: 999
+  }).then((res) => {
+    if (res.code == 200) {
+      userList.value = res.data.records;
+    }
+    console.log(res);
+  });
+};
 // 关闭弹窗
 const handleClose = () => {
   visible.value = false;

@@ -69,17 +69,30 @@ const emptyForm = {
   nameShort: "", // 简码
   rackCapacity: null, // 可存架子数
   status: 1, // 状态（0-停用，1-启用）
-  remark: "" // 备注
+  remark: "", // 备注
+  savedTubeNumber: 0 ,// 已存放试管数
 };
 const form = reactive({ ...emptyForm });
 
 // 表单配置
+const beforeStatusChange = () => {
+  const isEditing = !isAdding.value && !!(selectedRow.value && selectedRow.value.id);
+
+  // 只限制编辑时的“启用 -> 停用”
+  if (isEditing && Number(form.status) === 1 && Number(form.savedTubeNumber) > 0) {
+    ElMessage.warning("该冰箱已存放试管，不能停用");
+    return false;
+  }
+
+  return true;
+};
+
 const formConfig = computed(() => [
   { type: "input", label: "冰箱名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入冰箱名称", trigger: "blur" }] },
   { type: "input", label: "编码", span: 12, prop: "code", rules: [{ required: true, message: "请输入编码", trigger: "blur" }] },
   { type: "input", label: "简码", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
   { type: "input", label: "可存架子数", span: 12, prop: "rackCapacity", attrs: { type: "number", min: 0, placeholder: "请输入" }, rules: [{ required: true, message: "请输入可存架子数", trigger: "blur" }] },
-  { type: "switch", label: "是否启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
+  { type: "switch", label: "是否启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0, beforeChange: beforeStatusChange } },
   { type: "input", label: "备注", span: 12, prop: "remark", attrs: { placeholder: "请输入备注" } }
 ]);
 
@@ -148,7 +161,8 @@ const onRowClick = async (row) => {
           nameShort: res.data.nameShort || "",
           rackCapacity: res.data.rackCapacity,
           status: res.data.status ?? 1,
-          remark: res.data.remark || ""
+          remark: res.data.remark || "",
+          savedTubeNumber: res.data.savedTubeNumber || 0
         });
       }
     } catch (error) {

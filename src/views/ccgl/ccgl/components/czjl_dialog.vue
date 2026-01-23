@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="操作记录" width="70vw" destroy-on-close @close="handleClose">
+  <el-dialog v-model="visible" title="操作记录" width="70vw" destroy-on-close @close="handleClose" :close-on-click-modal="false">
     <!-- 查询条件 -->
     <div class="flex items-center gap-3 mb-4 flex-wrap">
       <div class="flex items-center gap-1">

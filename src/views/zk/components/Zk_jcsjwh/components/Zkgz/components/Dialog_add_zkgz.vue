@@ -4,7 +4,7 @@
  * @Description: 新增/编辑质控类型弹框
 -->
 <template>
-  <el-dialog v-model="visible" :title="dialogTitle" width="650px" :before-close="handleClose">
+  <el-dialog v-model="visible" :title="dialogTitle" width="650px" :before-close="handleClose" :close-on-click-modal="false">
     <CustomForm ref="formRef" :form-data="formData" :form-config="formConfig" label-width="140px">
       <template #ruleIds>
         <searchSelectVal

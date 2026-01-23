@@ -2,7 +2,8 @@
  * @Description: 新增/编辑质控物弹框
 -->
 <template>
-  <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑质控物' : '新增质控物'" width="650px" :close-on-click-modal="false" @closed="handleClosed">
+  <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑质控物' : '新增质控物'" width="650px" :close-on-click-modal="false"
+    @closed="handleClosed">
     <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
 
     <template #footer>
@@ -61,8 +62,7 @@ const formConfig = computed(() => [
     label: "编码",
     span: 12,
     prop: "qcCode",
-    rules: [{ required: false, message: "请输入编码", trigger: "blur",placeholder: "自动生成" }],
-    attrs: { placeholder: "请输入", disabled: true }
+    attrs: { placeholder: "请输入", disabled: true, placeholder: "自动生成" }
   },
   {
     type: "input",
@@ -86,7 +86,7 @@ const formConfig = computed(() => [
     span: 12,
     prop: "concentrationLevel",
     rules: [{ required: false, message: "请选择浓度水平", trigger: "change" }],
-    attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value",clearable: true },
+    attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value", clearable: true },
     options: LOCAL_DICTS.ConcentrationLevelEnum
   },
   {

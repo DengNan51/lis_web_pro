@@ -162,7 +162,7 @@ const initChart = () => {
     };
   });
 
-  console.log('seriesProcessedData----每个系列的正常点和不正常点', seriesProcessedData);
+  console.log("seriesProcessedData----每个系列的正常点和不正常点", seriesProcessedData);
 
   // ========== 3. 提取 X 轴分类数据 ==========
   /**
@@ -497,7 +497,8 @@ const initChart = () => {
         show: true,
         lineStyle: {
           color: "#333"
-        }
+        },
+        onZero: props.limitDown > 0
       },
       axisTick: {
         show: true
@@ -617,13 +618,15 @@ const initChart = () => {
                 const dataItem = params.data[2];
                 if (!dataItem) return "";
                 const parts = [];
+                console.log("dataItem--------", dataItem);
+
                 // 默认显示值 - 如果有原始值（被截断的情况），显示原始值
                 // const displayValue = dataItem.originalValue !== undefined ? dataItem.originalValue : dataItem.value;
                 // const precision = padZero ? 3 : displayValue % 1 === 0 ? 0 : 3;
                 // parts.push(displayValue.toFixed(precision));
                 // 质控日期
                 if (showDate && dataItem.date) {
-                  parts.push(dataItem.date);
+                  parts.push(dayjs(dataItem.date).format("YYYY-MM-DD"));
                 }
                 // 质控状态
                 if (showStatus && dataItem.qcStatusName) {
@@ -631,7 +634,7 @@ const initChart = () => {
                 }
                 // 质控结果
                 if (showResult && dataItem.measuredValue !== undefined) {
-                  parts.push(dataItem.measuredValue.toString());
+                  parts.push(dataItem.measuredValue);
                 }
                 // 操作者
                 if (showOperator && dataItem.operator) {
@@ -867,19 +870,19 @@ const initChart = () => {
   chartInstance.setOption(option);
 
   // 监听图例选择变化事件，控制不正常点的显示/隐藏
-  chartInstance.off('legendselectchanged'); // 先移除旧的监听器
-  chartInstance.on('legendselectchanged', (params) => {
+  chartInstance.off("legendselectchanged"); // 先移除旧的监听器
+  chartInstance.on("legendselectchanged", (params) => {
     // params.selected 包含所有系列的选中状态，例如 { '质控物1': true, '质控物2': false }
     const currentOption = chartInstance.getOption();
     const series = currentOption.series;
-    
+
     // 遍历所有系列，找到不正常点散点图并设置其显示状态
     series.forEach((s, index) => {
       if (s._parentSeriesName && params.selected[s._parentSeriesName] !== undefined) {
         // 根据父系列的选中状态来显示/隐藏不正常点
         const shouldShow = params.selected[s._parentSeriesName];
         chartInstance.dispatchAction({
-          type: shouldShow ? 'legendSelect' : 'legendUnSelect',
+          type: shouldShow ? "legendSelect" : "legendUnSelect",
           name: s.name
         });
       }

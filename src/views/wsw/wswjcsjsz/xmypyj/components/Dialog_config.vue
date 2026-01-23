@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="state.visible" title="设置项目与培养基关系" width="1100px" append-to-body destroy-on-close>
+  <el-dialog v-model="state.visible" title="设置项目与培养基关系" width="1100px" append-to-body destroy-on-close :close-on-click-modal="false">
     <div class="flex flex-col gap-3">
       <!-- 顶部三块横向表格 -->
       <div class="grid grid-cols-12 gap-3">

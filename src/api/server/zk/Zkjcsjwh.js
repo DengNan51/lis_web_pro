@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-29 17:37:03
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-13 16:44:23
+ * @LastEditTime: 2026-01-21 16:28:54
  * @FilePath: \lis_web\src\api\server\zk\Zkjcsjwh.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -98,6 +98,13 @@ export const yqzkw_getProjectList = (data) => {
     data: data
   });
 };
+//查询仪器质控物未关联的项目列表 post /qc/base/instrumentQcMaterial/item/available
+export const yqzkw_getAvailableProjects = (data) => {
+  return http.request("post", `/qc/base/instrumentQcMaterial/item/available`, {
+    data: data
+  });
+};
+
 //仪器质控物-项目---质控项目/检验方法/质控项目审核设置/质控项目质控规则---新增仪器质控物项目
 export const yqzkw_addProject = (data) => {
   return http.request("post", `/qc/base/instrumentQcMaterial/item`, {
@@ -122,6 +129,11 @@ export const yqzkw_getProjectById = (data) => {
     data: data
   });
 };
+//查询仪器质控物项目未添加的规则组列表 get /qc/base/instrumentQcMaterial/item/rule/available/{instQcMatItemId}
+export const yqzkw_getAvailableRulesApi = (data) => {
+  return http.request("GET", `/qc/base/instrumentQcMaterial/item/rule/available/${data.instQcMatItemId}`, {});
+};
+
 //仪器质控物-项目---质控项目质控规则---仪器质控物项目新增规则 /qc/base/instrumentQcMaterial/item/rule
 export const yqzkw_addRule = (data) => {
   return http.request("post", `/qc/base/instrumentQcMaterial/item/rule`, {
@@ -202,8 +214,8 @@ export const zkgz_deleteRuleGroup = (data) => {
 //批号靶值标准差----------------------------------------------------------------------------------
 //批号靶值标准差---根据仪器ID查询仪器质控物列表 get /qc/base/instrumentQcMaterial/list/{instrumentId}
 export const phzbzc_getInstrumentQcMaterialList = (data) => {
-  return http.request("get", `/qc/base/instrumentQcMaterial/list/${data.instrumentId}`, {
-    data: data
+  return http.request("get", `/qc/base/instrumentQcMaterial/list`, {
+    params: data
   });
 };
 //靶值标准差---仪器质控物批号关联查询 post /qc/base/instrumentQcMaterial/batch/page

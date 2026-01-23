@@ -22,7 +22,7 @@
       <!-- 统计信息 -->
       <div class="flex items-center justify-between mb-[14px]">
         <div class="flex items-center gap-4">
-          <div class="flex items-center gap-2" v-for="(item,index) in tagCount" :key="index">
+          <div class="flex items-center gap-2" v-for="(item, index) in tagCount" :key="index">
             <div class="w-[14px] h-[14px]" :style="{ backgroundColor: item.color }"></div>
             <span class="text-sm">{{ item.sampleTubeName }} {{ item.count }}</span>
           </div>
@@ -33,7 +33,7 @@
       <div class="flex-1 overflow-hidden">
         <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getListApi" :is-show-selection="true" :index-type="true" @handleSelectionChange="handleSelectionChange">
           <template #sampleTubeName="{ row }">
-            <el-tag class='w-full' :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+            <el-tag class="w-full" :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
           </template>
         </ShowTable>
       </div>
@@ -46,12 +46,7 @@ import { ref, reactive, onMounted, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { 
-  ybqs_getSampleInfoByBarcode,
-  ybqs_getTableListByStatus,
-  ybqs_batchSignSample_plqs,
-  ybqs_statisticsCount
-} from "@/api/server/ybqs/ybqs.js";
+import { ybqs_getSampleInfoByBarcode, ybqs_getTableListByStatus, ybqs_batchSignSample_plqs, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
 import bgImage from "@/assets/image/ybcj_view/ybcj_bg.png";
 import dayjs from "dayjs";
 const tableRef = ref();
@@ -68,7 +63,7 @@ const columns = [
   { prop: "genderName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 60 },
   { prop: "visitTypeName", label: "就诊类型", minWidth: 100 },
-  { prop: "sampleTubeName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true }
 ];
@@ -78,13 +73,13 @@ const getTagCountData = async () => {
   try {
     const res = await ybqs_statisticsCount({
       status: 4, // 4:未签收
-      barCode: searchKeyword.value,
+      barCode: searchKeyword.value
     });
     if (res && res.data) {
       tagCount.value = res.data;
     }
   } catch (error) {
-    console.error('获取统计数据失败:', error);
+    console.error("获取统计数据失败:", error);
   }
 };
 
@@ -94,7 +89,7 @@ const getListApi = async (params) => {
   const pageNum = params?.currentPage || 1;
   const pageSize = params?.pageSize || 20;
 
-  const res = await ybqs_getTableListByStatus({
+  const res = await ybqs_getSampleInfoByBarcode({
     pageNum,
     pageSize,
     barCode: searchKeyword.value,
@@ -115,17 +110,18 @@ const handleSearch = async () => {
   selectedRows.value = [];
   // 等待数据加载完成
   await tableRef.value?.getList({}, true);
-  
+
   // 等待 DOM 更新完成后再执行全选
   await nextTick();
-  
-  // 此时数据已加载且 DOM 已更新，可以安全地执行全选
-  tableRef.value?.elTableRef?.toggleAllSelection();
-  //获取表格勾选数据
-  selectedRows.value = tableRef.value?.elTableRef?.getSelectionRows();
-  // 更新统计数据
-  getTagCountData();
-  searchKeyword.value="";
+  if (tableRef.value?.tableData?.length > 0) {
+    // 此时数据已加载且 DOM 已更新，可以安全地执行全选
+    tableRef.value?.elTableRef?.toggleAllSelection();
+    //获取表格勾选数据
+    selectedRows.value = tableRef.value?.elTableRef?.getSelectionRows();
+    // 更新统计数据
+    getTagCountData();
+    searchKeyword.value = "";
+  } 
 };
 
 const handleSelectionChange = (selection) => {
@@ -143,7 +139,7 @@ const handleConfirmReceive = async () => {
     const ids = selectedRows.value.map((row) => row.labApplyId);
     await ybqs_batchSignSample_plqs(ids);
     ElMessage.success("确认签收成功");
-    searchKeyword.value="";
+    searchKeyword.value = "";
     handleSearch();
   } catch (error) {
     console.error("操作失败:", error);
