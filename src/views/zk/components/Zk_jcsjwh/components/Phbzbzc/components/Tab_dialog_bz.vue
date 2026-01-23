@@ -107,7 +107,7 @@ const columns = [
   { prop: "itemShortName", label: "简称", width: 100 },
   { prop: "targetValue", label: "靶值", width: 120 },
   { prop: "stdDev", label: "标准差", width: 120 },
-  { prop: "cvValue", label: "CV", width: 100 },
+  { prop: "cvValue", label: "CV(%)", width: 100 },
   { prop: "specialHandle", label: "特殊处理", width: 150 }
 ];
 
@@ -248,8 +248,9 @@ watch(editType, (newVal) => {
 });
 
 //editType 0 编辑靶值与标准差 1 编辑靶值与CV
-// CV = 标准差 / 靶值
-// 标准差 = CV × 靶值
+// CV(%) = (标准差 / 靶值) × 100
+// 标准差 = 靶值 × CV(%) / 100
+
 
 //靶值变化
 const handleTargetValueChange = (row) => {
@@ -264,16 +265,16 @@ const handleTargetValueChange = (row) => {
   }
   
   if (editType.value === 0) {
-    // 编辑靶值与标准差：计算 CV = 标准差 / 靶值
+    // 编辑靶值与标准差：计算 CV(%) = (标准差 / 靶值) × 100
     const stdDev = parseFloat(row.stdDev);
     if (stdDev && stdDev > 0) {
-      row.cvValue = parseFloat((stdDev / targetValue).toFixed(6));
+      row.cvValue = (stdDev / targetValue) * 100;
     }
   } else if (editType.value === 1) {
-    // 编辑靶值与CV：计算 标准差 = 靶值 × CV
+    // 编辑靶值与CV：计算 标准差 = 靶值 × CV(%) / 100
     const cvValue = parseFloat(row.cvValue);
     if (cvValue && cvValue > 0) {
-      row.stdDev = parseFloat((targetValue * cvValue).toFixed(6));
+      row.stdDev = targetValue * cvValue / 100;
     }
   }
 };
@@ -283,13 +284,13 @@ const handleStdDevChange = (row) => {
   console.log("handleStdDevChange", row);
   
   if (editType.value === 0) {
-    // 编辑靶值与标准差：计算 CV = 标准差 / 靶值
+    // 编辑靶值与标准差：计算 CV(%) = (标准差 / 靶值) × 100
     const stdDev = parseFloat(row.stdDev);
     const targetValue = parseFloat(row.targetValue);
     
     // 验证数值：标准差和靶值都必须是有效数字且大于0
     if (stdDev && stdDev > 0 && targetValue && targetValue > 0) {
-      row.cvValue = parseFloat((stdDev / targetValue).toFixed(6));
+      row.cvValue = (stdDev / targetValue) * 100;
     }
   }
   // editType === 1 时，标准差不可编辑，不会进入此函数
@@ -300,13 +301,13 @@ const handleCvValueChange = (row) => {
   console.log("handleCvValueChange", row);
   
   if (editType.value === 1) {
-    // 编辑靶值与CV：计算 标准差 = 靶值 × CV
+    // 编辑靶值与CV：计算 标准差 = 靶值 × CV(%) / 100
     const cvValue = parseFloat(row.cvValue);
     const targetValue = parseFloat(row.targetValue);
     
     // 验证数值：CV和靶值都必须是有效数字且大于0
     if (cvValue && cvValue > 0 && targetValue && targetValue > 0) {
-      row.stdDev = parseFloat((targetValue * cvValue).toFixed(6));
+      row.stdDev = targetValue * cvValue / 100;
     }
   }
   // editType === 0 时，CV不可编辑，不会进入此函数

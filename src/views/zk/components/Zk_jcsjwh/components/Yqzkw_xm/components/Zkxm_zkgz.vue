@@ -140,7 +140,7 @@ const topColumns = [
   { prop: "itemName", label: "项目名称", minWidth: 160, showOverflowTooltip: true },
   { prop: "itemShortName", label: "项目简称", width: 100 },
   { prop: "qcType", label: "质控类型", width: 140 },
-  { prop: "setCvValue", label: "设定cv", width: 100 }
+  { prop: "setCvValue", label: "设定cv(%)", width: 100 }
   // { prop: "calculatedCv", label: "允许cv", width: 100 },
   // { prop: "deviationStandardRate", label: "均值偏移达标率", width: 160 },
   // { prop: "isUsed", label: "是否使用", width: 120 },
