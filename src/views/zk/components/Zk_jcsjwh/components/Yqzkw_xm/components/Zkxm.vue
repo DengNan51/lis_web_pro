@@ -36,7 +36,7 @@
         <!-- 均值偏移达标率 -->
         <template #meanShiftPassRate="{ row }">
           <el-input v-model="row.meanShiftPassRate" type="number" placeholder="请输入" v-if="!row.editFlag" />
-          <span v-else>{{ row?.meanShiftPassRate ? row.meanShiftPassRate + "%" : "" }}</span>
+          <span v-else>{{ row?.meanShiftPassRate }}</span>
         </template>
 
         <!-- 是否使用 -->
@@ -102,8 +102,8 @@ const columns = [
   { prop: "itemName", label: "项目名称", minWidth: 160, showOverflowTooltip: true },
   { prop: "itemShortName", label: "项目简称", minWidth: 120, showOverflowTooltip: true },
   { prop: "qcType", label: "质控类型", width: 140 },
-  { prop: "setCvValue", label: "设定CV值", width: 120 },
-  { prop: "allowCvValue", label: "允许CV值", width: 120 },
+  { prop: "setCvValue", label: "设定CV值(%)", width: 120 },
+  { prop: "allowCvValue", label: "允许CV值(%)", width: 120 },
   { prop: "meanShiftPassRate", label: "均值偏移达标率(%)", width: 160 },
   { prop: "status", label: "是否使用", width: 120 },
   { prop: "allowTeaValue", label: "允许TEa值", width: 120 },
