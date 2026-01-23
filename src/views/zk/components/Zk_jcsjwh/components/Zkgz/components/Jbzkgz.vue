@@ -103,9 +103,9 @@ const formConfig = computed(() => {
   // 3: N-X - N个结果、M个结果禁用
   // 4: M of N-xS - 不限制
 
-  const isNResultDisabled = [1, 2].includes(form.ruleType); // R-xS, N-T, N-X 禁用N个结果
+  const isNResultDisabled = [1].includes(form.ruleType); // R-xS, N-T, N-X 禁用N个结果
   const isMResultDisabled = [0, 1, 2, 3].includes(form.ruleType); // N-xS, R-xS, N-T, N-X 禁用M个结果
-  const isXLimitDisabled = form.ruleType === 1 || form.ruleType === 3; // R-xS N-X 禁用x倍
+  const isXLimitDisabled =[1,2,3].includes(form.ruleType); // N-T N-X 禁用x倍
 
   return [
     {
