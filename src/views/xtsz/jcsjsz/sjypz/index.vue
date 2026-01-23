@@ -19,7 +19,7 @@
     </div>
 
     <!-- 新增/编辑弹框：表单使用项目中的 CustomForm 组件 -->
-    <el-dialog v-model="dlg.visible" :title="dlg.mode === 'add' ? '新增数据源' : '编辑数据源'" width="60vw" append-to-body destroy-on-close>
+    <el-dialog v-model="dlg.visible" :title="dlg.mode === 'add' ? '新增数据源' : '编辑数据源'" width="60vw" append-to-body destroy-on-close :close-on-click-modal="false">
       <!-- 说明：CustomForm 由 form-data + form-config 共同驱动 -->
       <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
       <template #footer>

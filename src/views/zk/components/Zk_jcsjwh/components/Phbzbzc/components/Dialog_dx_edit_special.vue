@@ -5,7 +5,7 @@ specialList
  * @Description: 定性-特殊处理编辑弹框
 -->
 <template>
-  <el-dialog v-model="visible" title="特殊处理编辑" width="900px" :before-close="handleClose">
+  <el-dialog v-model="visible" title="特殊处理编辑" width="900px" :before-close="handleClose" :close-on-click-modal="false">
     <div class="flex gap-4 h-[500px]">
       <!-- 左侧列表区域 -->
       <div class="flex-1 border rounded-md p-2 flex flex-col">
