@@ -773,7 +773,7 @@ const initOrUpdateChart = () => {
     xAxis: {
       type: "category", // 坐标轴类型：category-类目轴，适用于离散的类目数据
       data: xAxisCategories, // X 轴类目数据：使用 xData（日期）或 batch（批次）
-      boundaryGap: false, // 坐标轴两边是否留白：false-数据点在刻度线上，true-数据点在刻度中间
+      boundaryGap: true, // 坐标轴两边是否留白：false-数据点在刻度线上，true-数据点在刻度中间
 
       // X 轴轴线配置
       axisLine: {
@@ -787,7 +787,7 @@ const initOrUpdateChart = () => {
 
       // X 轴刻度配置
       axisTick: {
-        show: true, // 是否显示坐标轴刻度
+        show: false, // 是否显示坐标轴刻度
         lineStyle: {
           color: "#000", // 刻度线颜色
           width: 1 // 刻度线宽度（px）
