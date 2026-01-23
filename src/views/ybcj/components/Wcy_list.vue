@@ -9,28 +9,24 @@
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select
-          v-model="query.visitType"
-          placeholder="请选择"
-          clearable
-          class="w-[80px]"
-          :empty-values="[null, undefined]"
-          :value-on-clear="null"
-          @change="
+        <el-select v-model="query.visitType" placeholder="请选择" clearable class="w-[80px]"
+          :empty-values="[null, undefined]" :value-on-clear="null" @change="
             (val) => {
               if (val === '2') {
                 query.dept = store_sso.ssoData?.data?.deptId;
               }
             }
-          "
-        >
+          ">
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]"
+          @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
-        <el-date-picker v-model="query.dateRange" type="datetimerange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]" :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]" />
+        <el-date-picker v-model="query.dateRange" type="datetimerange" range-separator="-" start-placeholder="开始日期"
+          end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]"
+          :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]" />
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
@@ -48,8 +44,10 @@
       <div class="flex items-center">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
         <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue!='0'">确认条码</el-button>
-        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue!='0'">打印回单</el-button>
+        <el-button type="primary" @click="handleStatusChange('qrtm')"
+          v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
+        <el-button @click="handleStatusChange('print_hd')"
+          v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
         <el-button @click="handleStatusChange('apply')">申请单</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
@@ -65,9 +63,12 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true"
+        :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle"
+        @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
-          <el-tag class='w-full' :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+          <el-tag class='w-full' :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName
+            }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
@@ -79,6 +80,9 @@
     <Dialog_print_hd ref="dialog_print_hdRef" :title="printDialogTitle" :columns="printDialogColumns" />
     <Dialog_sqd ref="dialog_sqdRef" />
     <Dialog_zftm ref="dialog_zftmRef" @success="handleSearch" />
+
+    <!-- 条码打印 -->
+    <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
   </div>
 </template>
 
@@ -92,7 +96,11 @@ import Dialog_cyck from "./Dialog_cyck.vue";
 import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
 import Dialog_zftm from "./Dialog_zftm.vue";
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
 import dayjs from "dayjs";
+import { getPrintConfigApi } from "@/api/server/print"
+
 import { useBusinessPermission } from "@/hooks/useDicts";
 const { businessPermission } = useBusinessPermission([
   "qcl_001", //确认条码
@@ -139,6 +147,24 @@ const dialog_zftmRef = ref();
 const tagCount = ref([]);
 const printDialogTitle = ref("");
 const printDialogColumns = ref([]);
+
+// 使用通用的 PDF 打印 Hook
+const {
+  pdfViewerRef: printViewerRef,
+  pdfPrintConfig,
+  printPdf,
+  handlePdfReady,
+  handlePdfError
+} = usePdfPrint();
+
+// 保存当前打印的条码
+const currentBarcodes = ref('');
+
+const pdfPrintMethods = {
+  setRef: (el) => (printViewerRef.value = el),
+  onReady: () => handlePdfReady(currentBarcodes.value),
+  onError: handlePdfError
+};
 
 // 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
@@ -239,11 +265,33 @@ const handleStatusChange = async (action) => {
         ElMessage.info("打印回单功能后续完善");
       }
     },
-    // 打印条码（后续完善）
+    // 打印条码
     print_tm: {
-      needSelection: false,
+      needSelection: true,
       handler: async () => {
-        ElMessage.info("打印条码功能后续完善");
+        const barcodes = selectedRows.value.map((e) => e.barCode)
+        const barCodesStr = barcodes.join(',')
+        
+        // 保存条码供 handlePdfReady 使用
+        currentBarcodes.value = barcodes;
+        
+        // 模拟从接口获取配置参数
+        const res = await getPrintConfigApi();
+
+        const dynamicConfig = {
+          serverUrl: res.serverUrl,
+          token: res.token,
+          projectCode: res.projectCode,
+          templateId: res.templateId
+        };
+
+        // 使用 Hook 提供的打印方法，传入动态获取的配置
+        printPdf({
+          ...dynamicConfig,
+          queryParams: {
+            barcode: barCodesStr
+          }
+        });
       }
     },
     // 申请单（后续完善）
