@@ -36,7 +36,7 @@ const columns = computed(() => {
     { prop: "targetValue", label: "靶值", width: 120 },
     { prop: "stdDev", label: "标准差", width: 120 },
     { prop: "targetValueStartDate", label: "靶值开始日期", minWidth: 160, format: (row) => dayjs(row.targetValueStartDate).format('YYYY-MM-DD') },
-    { prop: "targetValueEndDate", label: "靶值截至时间", minWidth: 160, format: (row) => dayjs(row.targetValueStartDate).format('YYYY-MM-DD') }
+    { prop: "targetValueEndDate", label: "靶值截至时间", minWidth: 160, format: (row) => dayjs(row.targetValueEndDate).format('YYYY-MM-DD') }
   ]
 });
 

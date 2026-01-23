@@ -617,13 +617,15 @@ const initChart = () => {
                 const dataItem = params.data[2];
                 if (!dataItem) return "";
                 const parts = [];
+                console.log('dataItem--------',dataItem)
+
                 // 默认显示值 - 如果有原始值（被截断的情况），显示原始值
                 // const displayValue = dataItem.originalValue !== undefined ? dataItem.originalValue : dataItem.value;
                 // const precision = padZero ? 3 : displayValue % 1 === 0 ? 0 : 3;
                 // parts.push(displayValue.toFixed(precision));
                 // 质控日期
                 if (showDate && dataItem.date) {
-                  parts.push(dataItem.date);
+                  parts.push(dayjs(dataItem.date).format("YYYY-MM-DD"));
                 }
                 // 质控状态
                 if (showStatus && dataItem.qcStatusName) {
@@ -631,7 +633,7 @@ const initChart = () => {
                 }
                 // 质控结果
                 if (showResult && dataItem.measuredValue !== undefined) {
-                  parts.push(dataItem.measuredValue.toString());
+                  parts.push(dataItem.measuredValue);
                 }
                 // 操作者
                 if (showOperator && dataItem.operator) {
