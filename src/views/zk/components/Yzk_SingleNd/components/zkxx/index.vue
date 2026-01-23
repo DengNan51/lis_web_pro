@@ -47,7 +47,7 @@
                 </div>
               </div>
             </template>
-            <el-empty v-else description="请选择质控物" />
+            <el-empty v-else description="暂无数据" />
           </div>
           <!-- Z 分图 -->
           <div v-else class="w-full h-full">
@@ -63,7 +63,7 @@
                 </div>
               </div>
             </template>
-            <el-empty v-else description="请选择质控物" />
+            <el-empty v-else description="暂无数据" />
           </div>
         </div>
       </div>
@@ -88,7 +88,7 @@
               </div>
             </div>
           </template>
-          <el-empty v-else description="请选择质控物" />
+          <el-empty v-else description="暂无数据" />
         </div>
       </div>
     </div>
