@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="样本存入" width="600px" destroy-on-close @close="handleClose">
+  <el-dialog v-model="visible" title="样本存入" width="600px" destroy-on-close @close="handleClose" :close-on-click-modal="false">
     <div class="p-4 rounded">
       <div class="mb-4 pl-4 flex gap-4">
         <el-checkbox v-model="followFlag" :true-value="1" :false-value="0">自动跟随</el-checkbox>

@@ -31,7 +31,7 @@
         </el-table-column>
       </el-table>
     </div>
-    <el-dialog v-model="dialogVisible" title="新增成员" width="60%" :before-close="handleClose">
+    <el-dialog v-model="dialogVisible" title="新增成员" width="60%" :before-close="handleClose" :close-on-click-modal="false">
       <div class="flex flex-col mt-2">
         <div class="flex flex-row flex-1 justify-between items-center mb-5">
           <div class="flex">

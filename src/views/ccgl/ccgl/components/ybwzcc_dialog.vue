@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="样本位置查询" width="800px" destroy-on-close @close="handleClose">
+  <el-dialog v-model="visible" title="样本位置查询" width="800px" destroy-on-close @close="handleClose" :close-on-click-modal="false">
     <div class="mb-4">
       <el-input v-model="queryForm.barCode" placeholder="请输入条码号" clearable class="w-full" @keyup.enter="handleSearch">
         <template #append>
