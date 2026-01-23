@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 16:40:13
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-23 15:49:08
+ * @LastEditTime: 2026-01-23 17:31:56
  * @FilePath: \lis_web\src\views\zk\components\Skcl\index.vue
  * @Description: 失控处理页面
 -->
@@ -43,6 +43,11 @@
             <template #outOfControlStatus="{ row }">
               <el-tag :type="row.outOfControlStatus === '失控' ? 'danger' : row.outOfControlStatus === '警告' ? 'warning' : 'success'" size="small">
                 {{ row.outOfControlStatus }}
+              </el-tag>
+            </template>
+            <template #outOfIsProcessed="{ row }">
+              <el-tag :type="row.outOfIsProcessed === 0 ? 'danger' : row.outOfIsProcessed === 1 ? 'warning' : 'success'" size="small">
+                {{ row.outOfIsProcessedName }}
               </el-tag>
             </template>
           </ShowTable>
@@ -152,9 +157,24 @@ const queryForm = reactive({
   selectedInstruments: [] // 左侧树选中的仪器
 });
 const auditStatusOptions = ref([
+  // /**
+  //    * 未处理
+  //    */
+  //   UNPROCESSED("0", "未处理"),
+
+  //   /**
+  //    * 已处理
+  //    */
+  //   PROCESSED("1", "已处理"),
+
+  //   /**
+  //    * 已审核
+  //    */
+  //   AUDITED("2", "已审核");
   { value: "", label: "全部" },
-  { value: 0, label: "未审核" },
-  { value: 1, label: "已审核" }
+  { value: 0, label: "未处理" },
+  { value: 1, label: "已处理" },
+  { value: 2, label: "已审核" }
 ]);
 const tableRef = ref();
 const formRef = ref();
@@ -183,7 +203,7 @@ const columns = [
   { prop: "originalValue", label: "原始值", minWidth: 100 },
   { prop: "outOfControlStatusName", label: "失控状态", minWidth: 100 },
   { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
-  { prop: "outOfIsProcessedName", label: "审核状态", minWidth: 100 },
+  { prop: "outOfIsProcessed", label: "审核状态", minWidth: 100 },
   { prop: "outOfControlReason", label: "失控原因", minWidth: 140, showOverflowTooltip: true },
   { prop: "outOfCorrectiveMeasure", label: "纠正措施", minWidth: 140, showOverflowTooltip: true },
   { prop: "outOfPreventMeasure", label: "预防措施", minWidth: 140, showOverflowTooltip: true },
@@ -414,7 +434,7 @@ const getTableListApi = async (params) => {
     specialtyId: null,
     instrumentId: null,
     qcMaterialId: null,
-    itemId: null,
+    itemId: null
   };
 
   // 如果有从日质控跳转过来的 resultId 数组，添加到查询条件

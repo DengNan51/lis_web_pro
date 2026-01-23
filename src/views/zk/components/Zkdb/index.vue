@@ -146,8 +146,8 @@ const leftColumns = [
   { prop: "itemName", label: "项目名称", minWidth: 80, showOverflowTooltip: true },
   { prop: "itemShortName", label: "项目简称", minWidth: 80, showOverflowTooltip: true },
   { prop: "qcMaterialName", label: "仪器质控物", minWidth: 80, showOverflowTooltip: true },
-  { prop: "batchNumber", label: "批号", minWidth: 80, showOverflowTooltip: true },
-  { prop: "concentration", label: "浓度", minWidth: 80, showOverflowTooltip: true }
+  // { prop: "batchNumber", label: "批号", minWidth: 80, showOverflowTooltip: true },
+  // { prop: "concentrationName", label: "浓度", minWidth: 80, showOverflowTooltip: true }
 ];
 
 /**
