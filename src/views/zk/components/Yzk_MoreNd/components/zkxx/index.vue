@@ -76,7 +76,7 @@
                     </div>
                   </div>
                 </template>
-                <el-empty v-else description="请选择质控物" />
+                <el-empty v-else description="暂无数据" />
               </div>
 
               <!-- Z 分图 -->
@@ -93,7 +93,7 @@
                     </div>
                   </div>
                 </template>
-                <el-empty v-else description="请选择质控物" />
+                <el-empty v-else description="暂无数据" />
               </div>
             </div>
           </div>
@@ -120,7 +120,7 @@
                   </div>
                 </div>
               </template>
-              <el-empty v-else description="请选择质控物" />
+              <el-empty v-else description="暂无数据" />
             </div>
           </div>
         </div>
@@ -131,7 +131,7 @@
     <div class="right-area flex flex-col overflow-hidden w-2/5">
       <!-- tab切换区域 -->
       <div class="flex items-center border-b border-[#e7e7e7]">
-        <el-tabs v-model="activeRightTab" class="flex-1 right-tabs">
+        <el-tabs v-model="activeRightTab" class="flex-1 right-tabs overflow-hidden">
           <el-tab-pane v-for="(t, idx) in rightTabs" :key="idx" :label="t.label" :name="t.name" />
         </el-tabs>
       </div>
@@ -267,7 +267,7 @@ const leftColumns = ref([
   { prop: "qcName", label: "仪器质控物", minWidth: 100 },
   { prop: "concentrationLevel", label: "浓度", minWidth: 60 },
   { prop: "manufacturer", label: "厂家", minWidth: 80 },
-  { prop: "batchId", label: "批号", minWidth: 100 },
+  { prop: "batchName", label: "批号", minWidth: 100 },
   { prop: "validDate", label: "批号有效期", minWidth: 100 },
   { prop: "startUseDate", label: "批号开始使用日期", minWidth: 130 },
   { prop: "endUseDate", label: "批号截至日期", minWidth: 100 }
