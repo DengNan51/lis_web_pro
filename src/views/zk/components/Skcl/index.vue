@@ -26,8 +26,8 @@
             <el-date-picker v-model="queryForm.month" type="month" format="YYYY-MM" value-format="YYYY-MM" style="width: 240px" placeholder="请选择月份" @change="handleMonthChange" />
           </div>
           <span class="text-[14px] text-[#646464]">审核状态</span>
-          <el-select v-model="queryForm.auditStatus" placeholder="请选择审核状态" style="width: 240px" @change="handleSearch">
-            <el-option v-for="item in auditStatusOptions" :key="item.value" :label="item.label" :value="item.value" :empty-values="[null, undefined]" :value-on-clear="null" />
+          <el-select v-model="queryForm.auditStatus" placeholder="请选择审核状态" :empty-values="[null, undefined]" :value-on-clear="null" style="width: 240px" @change="handleSearch">
+            <el-option v-for="item in auditStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
           <el-button type="primary" @click="handleSearch">查询</el-button>
           <el-button @click="handleReset">重置</el-button>
