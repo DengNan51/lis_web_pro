@@ -162,7 +162,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick, watch } from "vue";
+import { ref, reactive, onMounted, nextTick, watch,inject } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useSso } from "@/stores/sso.js";
 import ShowTable from "@/components/showTable/index.vue";
@@ -182,7 +182,7 @@ import {
 import { 
   cjs_getTableList, //查询参数设置（设置图的）
  } from "@/api/server/zk/Zkjcsjwh";
-
+const switchZkComp = inject("switchZkComp", null);
 // 接收父组件传递的数据
 const props = defineProps({
   selectedItem: {
@@ -229,8 +229,8 @@ const isEditing = ref(false);
 
 // 复选框选项
 const checkOptions = reactive({
-  excludeCalc: false,
-  showUnused: false
+  excludeCalc: true,
+  showUnused: true
 });
 
 // 统计图tab
