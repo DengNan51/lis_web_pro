@@ -441,14 +441,27 @@ const initOrUpdateChart = () => {
     //   }
     //   console.log("visibleMarkLines--------888888end", visibleMarkLines);
     // }
-
+    let getMrkLineColor = function (line) {
+      //如果label为-3SD +3SD 颜色就为outOfControlColor
+      //如果为 -2SD +2SD 颜色就为warningColor
+      //如果为 -1SD +1SD 颜色就为normalColor
+      if (line.label === "-3SD" || line.label === "+3SD") {
+        return echartsConfig.outOfControlColor;
+      } else if (line.label === "-2SD" || line.label === "+2SD") {
+        return echartsConfig.warningColor;
+      } else if (line.label === "-1SD" || line.label === "+1SD") {
+        return echartsConfig.normalColor;
+      } else {
+        return line.color || "#333";
+      }
+    };
     markLineData = visibleMarkLines.map((line) => ({
       yAxis: line.value,
       label: {
         show: false // 不显示参考线标签，只显示Y轴刻度标签
       },
       lineStyle: {
-        color: line.color || "#333",
+        color: getMrkLineColor(line),
         width: line.label === "靶值" ? 1 : 1, // 靶值线加粗
         type: "solid"
       }

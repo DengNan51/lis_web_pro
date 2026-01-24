@@ -426,9 +426,9 @@ const initChart = () => {
           if (item) {
             // 测量值（Y轴值）- 如果有原始值则显示原始值
             if (item.originalValue !== undefined) {
-              html += `<div style="padding-left: 15px;">测量值: <strong style="color: #E53935;">${item.originalValue}</strong> <span style="color: #999;">(显示在 ${item.value})</span></div>`;
+              html += `<div style="padding-left: 15px;">测量值: <strong style="color: #E53935;">${item.measuredValue}</strong> <span style="color: #999;">(显示在 ${item.value})</span></div>`;
             } else {
-              html += `<div style="padding-left: 15px;">测量值: <strong>${item.value}</strong></div>`;
+              html += `<div style="padding-left: 15px;">测量值: <strong>${item.measuredValue}</strong></div>`;
             }
 
             // 日期
@@ -491,7 +491,7 @@ const initChart = () => {
     },
     xAxis: {
       type: "category",
-      boundaryGap: false,
+      boundaryGap: true,
       data: xAxisCategories, // 从 series.data 中提取的 X 轴数据
       axisLine: {
         show: true,
