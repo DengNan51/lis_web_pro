@@ -108,10 +108,10 @@
                 </template>
               </CustomForm>
               <div class="flex items-center justify-end gap-2 mb-3">
-                <el-button type="primary" @click="handelConfig('skcl')">失控处理</el-button>
-                <el-button type="primary" @click="handelConfig('sksh')">失控审核</el-button>
-                <el-button @click="handelConfig('qxztsz')">取消失控处理</el-button>
-                <el-button @click="handelConfig('qxsksh')">取消失控审核</el-button>
+                <el-button :disabled="formData.outOfIsProcessed === 1" type="primary"  @click="handelConfig('skcl')">失控处理</el-button>
+                <el-button :disabled="formData.outOfIsProcessed == 0" type="primary"  @click="handelConfig('sksh')">失控审核</el-button>
+                <el-button :disabled="formData.outOfIsProcessed == 0" @click="handelConfig('qxztsz')">取消失控处理</el-button>
+                <el-button :disabled="formData.outOfIsProcessed == 0" @click="handelConfig('qxsksh')">取消失控审核</el-button>
               </div>
             </div>
           </el-scrollbar>
@@ -358,7 +358,7 @@ const formConfig = [
 ];
 
 // 表单数据
-const formData = reactive({
+const emptyFormData = {
   qcMaterial: "",
   qcMaterialCode: "",
   instrumentName: "",
@@ -370,6 +370,7 @@ const formData = reactive({
   outOfHandlerTime: "", // 处理时间
   outOfAuditUserName: "", // 审核人
   outOfAuditTime: "", // 审核时间
+  outOfIsProcessed: null, // 处理状态
   reasonIds: [],
   correctionIds: [],
   preventionIds: [],
@@ -378,7 +379,14 @@ const formData = reactive({
   auditOpinion: [], // 审核意见
   clinical: "1", // 临床选项：1-失控处理后值，2-采用现有值
   outOfControlHandleValue: "" // 失控处理后值
-});
+};
+const formData = reactive({ ...emptyFormData });
+
+const clearSelectedState = () => {
+  currentRow.value = null;
+  Object.assign(formData, { ...emptyFormData });
+  tableRef.value?.elTableRef?.setCurrentRow?.(null);
+};
 
 // 表单验证规则
 const formRules = {};
@@ -390,6 +398,7 @@ const handleTreeCheck = (checkedNodes) => {
   queryForm.selectedInstruments = checkedNodes;
   console.log("选中仪器:", checkedNodes);
   // 刷新表格
+  clearSelectedState();
   tableRef.value?.getList();
 };
 
@@ -397,6 +406,7 @@ const handleTreeCheck = (checkedNodes) => {
  * 查询
  */
 const handleSearch = () => {
+  clearSelectedState();
   tableRef.value?.getList();
 };
 
@@ -408,6 +418,7 @@ const handleReset = () => {
   queryForm.dateRange = getDefaultDateRange();
   queryForm.auditStatus = "";
   queryForm.month = null;
+  clearSelectedState();
   tableRef.value?.getList();
 };
 
@@ -471,6 +482,7 @@ const handleRowClick = (row) => {
   formData.outOfHandlerTime = row.outOfHandlerTime || "";
   formData.outOfAuditUserName = row.outOfAuditUserName || "";
   formData.outOfAuditTime = row.outOfAuditTime || "";
+  formData.outOfIsProcessed = row.outOfIsProcessed;
 
   // 后端返回的是字符串，需要解析为数组
   formData.reasonIds = row.outOfControlReason ? [{ id: 1, name: row.outOfControlReason }] : [];
@@ -486,6 +498,7 @@ const handleRowClick = (row) => {
 const handleMonthChange = (value) => {
   queryForm.month = value;
   queryForm.dateRange = [dayjs(value).startOf("month").format("YYYY-MM-DD"), dayjs(value).endOf("month").format("YYYY-MM-DD")];
+  clearSelectedState();
 };
 /**
  * 打开弹框

@@ -135,7 +135,7 @@ const columns = [
   { prop: "deviationPercent", label: "偏离%", minWidth: 100 },
   { prop: "targetValue", label: "靶值", minWidth: 100 },
   { prop: "stdDev", label: "标准差", minWidth: 100 },
-  { prop: "status", label: "质控状态", minWidth: 100 },
+  { prop: "statusName", label: "质控状态", minWidth: 100 },
   { prop: "useFlag", label: "是否使用", minWidth: 100, format: (row) => (row.useFlag === 1 ? "是" : "否") },
   { prop: "operatorUser", label: "操作者", minWidth: 100 },
   { prop: "remark", label: "备注", minWidth: 150 }
