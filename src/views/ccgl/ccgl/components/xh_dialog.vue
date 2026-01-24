@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="销毁样本" width="600px" destroy-on-close @close="handleClose">
+  <el-dialog v-model="visible" title="销毁样本" width="600px" destroy-on-close @close="handleClose" :close-on-click-modal="false">
     <div class="p-4 rounded flex gap-2">
       <el-input v-model="barCode" placeholder="扫描条码" clearable @keyup.enter="handleConfirm">
         <!-- <template #append> -->

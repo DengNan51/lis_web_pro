@@ -1,3 +1,11 @@
+<!--
+ * @Author: yxw 1145917248@qq.com
+ * @Date: 2025-12-22 16:12:31
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2026-01-23 13:51:33
+ * @FilePath: \lis_web\src\components\DictImport\index.vue
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+-->
 <template>
   <el-dialog
     v-model="visible"

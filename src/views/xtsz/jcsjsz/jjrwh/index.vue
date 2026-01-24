@@ -64,7 +64,7 @@
     </div>
 
     <!-- 弹窗：设置节日（图2） -->
-    <el-dialog v-model="dialog.visible" title="节假日设置" width="560px" append-to-body destroy-on-close>
+    <el-dialog v-model="dialog.visible" title="节假日设置" width="560px" append-to-body destroy-on-close :close-on-click-modal="false">
       <div class="section">
         <div class="section-title">休假日状态</div>
         <el-radio-group v-model="form.type" @change="handleTypeChange">

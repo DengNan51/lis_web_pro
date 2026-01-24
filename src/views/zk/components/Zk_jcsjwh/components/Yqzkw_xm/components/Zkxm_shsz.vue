@@ -19,7 +19,7 @@
 
         <template #qcDayInterval="{ row }">
           <el-input v-if="!row.editFlag" v-model="row.qcDayInterval" type="number" placeholder="请输入" />
-          <span v-else>{{ row.qcDayInterval || "-" }}</span>
+          <span v-else>{{ row.qcDayInterval }}</span>
         </template>
 
         <!-- 多次失控处理 -->
@@ -33,7 +33,7 @@
         </template>
         <template #multiOutControlHandle="{ row }">
           <el-input v-if="!row.editFlag" v-model="row.multiOutControlHandle" placeholder="请输入" />
-          <span v-else>{{ row.multiOutControlHandle || "-" }}</span>
+          <span v-else>{{ row.multiOutControlHandle }}</span>
         </template>
 
         <!-- 是否启用 -->

@@ -130,7 +130,8 @@ const getBottomListApi = async (params) => {
     const res = await phzbzc_getTargetStdDevDetailPage({
       pageNum: params?.pageNum || params?.currentPage || 1,
       pageSize: params?.pageSize || 10,
-      periodId: selectedItem.value.id
+      periodId: selectedItem.value.id,
+      instrumentQcMaterialId: props.selectedPh.instrumentQcMaterialId
     });
 
     if (res.code === 200 && res.data) {

@@ -186,6 +186,7 @@ const handleSave = async (data) => {
         if (res.data) {
           selectedRow.value = { ...data, id: res.data };
         }
+        refreshTable();
       }
     } else {
       // 编辑
@@ -194,7 +195,6 @@ const handleSave = async (data) => {
         ElMessage.success("保存成功");
       }
     }
-    refreshTable();
   } catch (e) {
     console.error(e);
   }

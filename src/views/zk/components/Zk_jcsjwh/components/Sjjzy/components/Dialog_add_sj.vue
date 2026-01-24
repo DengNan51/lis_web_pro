@@ -4,7 +4,7 @@
  * @Description: 新增/编辑试剂批号弹框
 -->
 <template>
-  <el-dialog v-model="visible" :title="isAdding ? '新增试剂批号' : '编辑试剂批号'" width="600px" @close="handleClose">
+  <el-dialog v-model="visible" :title="isAdding ? '新增试剂批号' : '编辑试剂批号'" width="600px" @close="handleClose" :close-on-click-modal="false">
     <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
     <template #footer>
       <span class="dialog-footer">

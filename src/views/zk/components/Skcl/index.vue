@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 16:40:13
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-21 10:32:07
+ * @LastEditTime: 2026-01-23 17:31:56
  * @FilePath: \lis_web\src\views\zk\components\Skcl\index.vue
  * @Description: 失控处理页面
 -->
@@ -18,20 +18,20 @@
     <div class="flex flex-1 flex-col overflow-hidden">
       <!-- 顶部查询区域 -->
       <div class="bg-[#F9FAFB] cx_border flex justify-between items-center py-2 px-3">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-[12px]">
           <span class="text-[14px] text-[#646464]">日期</span>
           <div class="flex items-center gap-2">
             <el-date-picker v-model="queryForm.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" @change="handleSearch" style="width: 240px" />
             <!-- 快捷选项 选了月份 上面的日期范围就显示该月一号到该月最后一天 -->
-            <el-date-picker v-model="queryForm.month" type="month" format="YYYY-MM" value-format="YYYY-MM" style="width: 240px" placeholder="请选择月份" @change="handleMonthChange" />
+            <el-date-picker v-model="queryForm.month" type="month" format="YYYY-MM" value-format="YYYY-MM" style="width: 180px" placeholder="请选择月份" @change="handleMonthChange" />
           </div>
           <span class="text-[14px] text-[#646464]">审核状态</span>
-          <el-select v-model="queryForm.auditStatus" placeholder="请选择审核状态" :empty-values="[null, undefined]" :value-on-clear="null" style="width: 240px" @change="handleSearch">
+          <el-select v-model="queryForm.auditStatus" placeholder="请选择审核状态" clearable style="width: 180px" :empty-values="[null, undefined]" :value-on-clear="''" @change="handleSearch">
             <el-option v-for="item in auditStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
           <el-button type="primary" @click="handleSearch">查询</el-button>
-          <el-button @click="handleReset">重置</el-button>
-          <el-button @click="handlePrint">打印</el-button>
+          <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
+          <el-button @click="handlePrint" class="!ml-[0]">打印</el-button>
         </div>
       </div>
 
@@ -43,6 +43,11 @@
             <template #outOfControlStatus="{ row }">
               <el-tag :type="row.outOfControlStatus === '失控' ? 'danger' : row.outOfControlStatus === '警告' ? 'warning' : 'success'" size="small">
                 {{ row.outOfControlStatus }}
+              </el-tag>
+            </template>
+            <template #outOfIsProcessed="{ row }">
+              <el-tag :type="row.outOfIsProcessed === 0 ? 'danger' : row.outOfIsProcessed === 1 ? 'warning' : 'success'" size="small">
+                {{ row.outOfIsProcessedName }}
               </el-tag>
             </template>
           </ShowTable>
@@ -148,13 +153,28 @@ const queryForm = reactive({
   interval: "date",
   month: null,
   dateRange: getDefaultDateRange(),
-  auditStatus: null, //审核状态
+  auditStatus: "", //审核状态
   selectedInstruments: [] // 左侧树选中的仪器
 });
 const auditStatusOptions = ref([
-  { value: null, label: "全部" },
-  { value: 0, label: "未审核" },
-  { value: 1, label: "已审核" }
+  // /**
+  //    * 未处理
+  //    */
+  //   UNPROCESSED("0", "未处理"),
+
+  //   /**
+  //    * 已处理
+  //    */
+  //   PROCESSED("1", "已处理"),
+
+  //   /**
+  //    * 已审核
+  //    */
+  //   AUDITED("2", "已审核");
+  { value: "", label: "全部" },
+  { value: 0, label: "未处理" },
+  { value: 1, label: "已处理" },
+  { value: 2, label: "已审核" }
 ]);
 const tableRef = ref();
 const formRef = ref();
@@ -183,7 +203,7 @@ const columns = [
   { prop: "originalValue", label: "原始值", minWidth: 100 },
   { prop: "outOfControlStatusName", label: "失控状态", minWidth: 100 },
   { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
-  { prop: "outOfIsProcessedName", label: "审核状态", minWidth: 100 },
+  { prop: "outOfIsProcessed", label: "审核状态", minWidth: 100 },
   { prop: "outOfControlReason", label: "失控原因", minWidth: 140, showOverflowTooltip: true },
   { prop: "outOfCorrectiveMeasure", label: "纠正措施", minWidth: 140, showOverflowTooltip: true },
   { prop: "outOfPreventMeasure", label: "预防措施", minWidth: 140, showOverflowTooltip: true },
@@ -386,7 +406,7 @@ const handleSearch = () => {
 const handleReset = () => {
   queryForm.interval = "date";
   queryForm.dateRange = getDefaultDateRange();
-  queryForm.auditStatus = null;
+  queryForm.auditStatus = "";
   queryForm.month = null;
   tableRef.value?.getList();
 };
@@ -679,7 +699,7 @@ onMounted(() => {
     transferResultIds.value = transferData.insQcPeriodResultIds;
     // 清空日期和审核状态查询条件
     queryForm.dateRange = [];
-    queryForm.auditStatus = null;
+    queryForm.auditStatus = "";
     // 清除跳转数据，避免下次进入页面时还携带
     clearZkTransferData?.();
   }

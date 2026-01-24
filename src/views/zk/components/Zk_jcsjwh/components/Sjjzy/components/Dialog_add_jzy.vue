@@ -4,7 +4,7 @@
  * @Description: 新增/编辑校准液弹框
 -->
 <template>
-  <el-dialog v-model="visible" :title="isAdding ? '新增校准液' : '编辑校准液'" width="600px" @close="handleClose">
+  <el-dialog v-model="visible" :title="isAdding ? '新增校准液' : '编辑校准液'" width="600px" @close="handleClose" :close-on-click-modal="false">
     <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
     <template #footer>
       <span class="dialog-footer">

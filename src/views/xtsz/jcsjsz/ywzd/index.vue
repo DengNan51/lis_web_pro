@@ -45,7 +45,7 @@
     </div>
 
     <!-- 弹窗：新增/编辑 字典项表单 -->
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="560px" append-to-body destroy-on-close>
+    <el-dialog v-model="dialog.visible" :title="dialog.title" width="560px" append-to-body destroy-on-close :close-on-click-modal="false">
       <!-- CustomForm：统一的表单渲染组件，通过 form + formConfig 驱动 -->
       <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
       <template #footer>

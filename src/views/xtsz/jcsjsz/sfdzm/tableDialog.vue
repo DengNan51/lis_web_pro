@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="复制对照" width="720px" append-to-body destroy-on-close @close="handleClose">
+  <el-dialog v-model="visible" title="复制对照" width="720px" append-to-body destroy-on-close @close="handleClose" :close-on-click-modal="false">
     <div class="flex items-center gap-2 mb-3">
       <el-input class="flex-1" v-model="keyword" placeholder="请输入项目名称/编码" clearable @change="loadCopyData" />
       <el-select v-model="dateSourceId" class="w-[140px]" placeholder="选择系统" @change="loadCopyData">

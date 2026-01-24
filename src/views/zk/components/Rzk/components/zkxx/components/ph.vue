@@ -10,20 +10,17 @@
     <ShowTable class="pb-3" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
       <!-- 报告值 - 可编辑 -->
       <template #emptyValue="{ row }">
-        <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1"/>
+        <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1" />
         <span v-else>{{ row.emptyValue }}</span>
       </template>
       <!-- 备注 - 可编辑 -->
       <template #remark="{ row }">
-        <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1"/>
+        <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1" />
         <span v-else>{{ row.remark }}</span>
       </template>
       <!-- 质控状态 -->
       <template #outOfControlFlag="{ row }">
-        <el-tag v-if="row.outOfControlFlag === 0" type="success" size="small">在控</el-tag>
-        <el-tag v-else-if="row.outOfControlFlag === 2" type="warning" size="small">警告</el-tag>
-        <el-tag v-else-if="row.outOfControlFlag === 1" type="danger" size="small">失控</el-tag>
-        <span v-else>{{ row.outOfControlFlagName || '-' }}</span>
+        <el-tag :type="row.outOfControlFlag === 0 ? 'success' : row.outOfControlFlag === 1 ? 'danger' : 'warning'" size="small">{{ row.outOfControlFlagName }}</el-tag>
       </template>
     </ShowTable>
   </div>
@@ -35,15 +32,15 @@ import { Plus } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import {
-  getCompareInfxoGroupDetail, //相关信息-动态tab的表格明细
+  getCompareInfxoGroupDetail //相关信息-动态tab的表格明细
 } from "@/api/server/zk/rjk.js";
 import {
   getUpdateProjectDisplayDelete, //动态tabs下的删除
-  getUpdateQcInfo, //动态tabs下的编辑
+  getUpdateQcInfo //动态tabs下的编辑
 } from "@/api/server/zk/rzk.js";
 
 // 注入切换组件的方法
-const switchZkComp = inject('switchZkComp', null);
+const switchZkComp = inject("switchZkComp", null);
 
 // 接收父组件传递的数据
 const props = defineProps({
@@ -97,10 +94,10 @@ const columns = [
 const getListApi = async (params) => {
   try {
     const requestParams = {
-      batchId: props.batchInfo?.batchId || '',
-      concentrationLevel: props.batchInfo?.concentrationLevel || '',
+      batchId: props.batchInfo?.batchId || "",
+      concentrationLevel: props.batchInfo?.concentrationLevel || "",
       qcMaterialId: props.batchInfo?.qcMaterialId || null,
-      date: props.queryForm?.date || ''
+      date: props.queryForm?.date || ""
     };
     const res = await getCompareInfxoGroupDetail(requestParams);
     if (res.code === 200 && res.data && res.data.length > 0) {
@@ -142,26 +139,26 @@ const onRowClick = (row) => {
 // 删除
 const handleDelete = async () => {
   if (!selectedRow.value) {
-    ElMessage.warning('请先选择要删除的行');
+    ElMessage.warning("请先选择要删除的行");
     return;
   }
   const resultId = selectedRow.value.resultId;
   if (!resultId) {
-    ElMessage.warning('该行数据无法删除');
+    ElMessage.warning("该行数据无法删除");
     return;
   }
   try {
     const res = await getUpdateProjectDisplayDelete({ resultId });
     if (res.code === 200) {
-      ElMessage.success('删除成功');
+      ElMessage.success("删除成功");
       selectedRow.value = null;
       refreshTable();
     } else {
-      ElMessage.error(res.message || '删除失败');
+      ElMessage.error(res.message || "删除失败");
     }
   } catch (error) {
-    console.error('删除失败:', error);
-    ElMessage.error('删除失败');
+    console.error("删除失败:", error);
+    ElMessage.error("删除失败");
   }
 };
 
@@ -174,27 +171,27 @@ const handleEdit = () => {
 const handleSave = async () => {
   const tableData = tableRef.value?.tableData || [];
   if (tableData.length === 0) {
-    ElMessage.warning('没有可保存的数据');
+    ElMessage.warning("没有可保存的数据");
     return;
   }
   // 筛选需要传的字段
-  const saveData = tableData.map(item => ({
+  const saveData = tableData.map((item) => ({
     resultId: item.resultId || 0,
     emptyValue: item.emptyValue || 0,
-    remark: item.remark || ''
+    remark: item.remark || ""
   }));
   try {
     const res = await getUpdateQcInfo(saveData);
     if (res.code === 200) {
-      ElMessage.success('保存成功');
+      ElMessage.success("保存成功");
       isEditing.value = false;
       refreshTable();
     } else {
-      ElMessage.error(res.message || '保存失败');
+      ElMessage.error(res.message || "保存失败");
     }
   } catch (error) {
-    console.error('保存失败:', error);
-    ElMessage.error('保存失败');
+    console.error("保存失败:", error);
+    ElMessage.error("保存失败");
   }
 };
 
@@ -202,18 +199,16 @@ const handleSave = async () => {
 const handleOutOfControl = () => {
   const tableData = tableRef.value?.tableData || [];
   if (tableData.length === 0) {
-    ElMessage.warning('没有需要处理的数据');
+    ElMessage.warning("没有需要处理的数据");
     return;
   }
   // 提取表格数据中的 resultId 数组
-  const insQcPeriodResultIds = tableData
-    .filter(item => item.resultId)
-    .map(item => item.resultId);
+  const insQcPeriodResultIds = tableData.filter((item) => item.resultId).map((item) => item.resultId);
   // 跳转到失控处理页面，携带 resultId 数组
   if (switchZkComp) {
-    switchZkComp('/skcl', { insQcPeriodResultIds });
+    switchZkComp("/skcl", { insQcPeriodResultIds });
   } else {
-    ElMessage.warning('无法跳转到失控处理页面');
+    ElMessage.warning("无法跳转到失控处理页面");
   }
 };
 
