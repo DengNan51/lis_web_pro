@@ -6,6 +6,8 @@
       :props="defaultProps"
       default-expand-all
       node-key="id"
+      :expand-on-click-node="false"
+      :current-node-key="currentKey"
       highlight-current
       @node-click="handleNodeClick"
     />
@@ -19,6 +21,10 @@ const props = defineProps({
   treeData: {
     type: Array,
     default: () => []
+  },
+  currentKey: {
+    type: [String, Number],
+    default: null
   }
 });
 

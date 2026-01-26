@@ -17,7 +17,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, nextTick, watch } from "vue";
 import { skcl_getTreeList } from "@/api/server/zk/Skcl";
 const treeRef = ref();
 const defaultProps = {
@@ -30,6 +30,9 @@ const defaultExpandedKeys = ref([]);
 
 // 树形数据
 const treeData = ref([]);
+
+const pendingCheckedKeys = ref([]);
+const isProgrammaticChecking = ref(false);
 
 const emits = defineEmits(["check"]);
 
@@ -64,15 +67,40 @@ const loadTreeData = async () => {
   }
 };
 
+watch(
+  () => treeData.value,
+  async () => {
+    if (!pendingCheckedKeys.value?.length) return;
+    if (!treeRef.value) return;
+    await nextTick();
+    setCheckedKeys(pendingCheckedKeys.value);
+    pendingCheckedKeys.value = [];
+  },
+  { deep: true }
+);
+
 /**
  * 处理树节点勾选事件
  */
 const handleCheck = (data, checked) => {
+  if (isProgrammaticChecking.value) return;
   // 获取所有选中的节点
   const checkedNodes = treeRef.value.getCheckedNodes();
   // 只获取质控物类型的节点（type=3，叶子节点）
   const qcMaterialNodes = checkedNodes.filter(node => node.type === "qcMaterial");
   emits("check", qcMaterialNodes);
+};
+
+const setCheckedKeys = async (keys = []) => {
+  if (!treeRef.value) {
+    pendingCheckedKeys.value = Array.isArray(keys) ? keys : [];
+    return;
+  }
+
+  isProgrammaticChecking.value = true;
+  treeRef.value.setCheckedKeys(Array.isArray(keys) ? keys : [], false);
+  await nextTick();
+  isProgrammaticChecking.value = false;
 };
 
 onMounted(() => {
@@ -81,7 +109,8 @@ onMounted(() => {
 
 defineExpose({
   treeRef,
-  getCheckedNodes: () => treeRef.value.getCheckedNodes()
+  getCheckedNodes: () => treeRef.value.getCheckedNodes(),
+  setCheckedKeys
 });
 </script>
 
