@@ -1,20 +1,9 @@
 <template>
   <div class="ph-container h-full flex flex-col overflow-hidden">
-    <ShowTable
-      class="pb-3"
-      ref="tableRef"
-      :columns="columns"
-      :highlight-current-row="true"
-      :pagination-is-show="false"
-      :get-list-api="getListApi"
-      @handleCurrentChange="onRowClick"
-    >
+    <ShowTable class="pb-3" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
       <!-- 质控状态 -->
       <template #outOfControlFlag="{ row }">
-        <el-tag v-if="row.outOfControlFlag === 0" type="success" size="small">在控</el-tag>
-        <el-tag v-else-if="row.outOfControlFlag === 1" type="danger" size="small">失控</el-tag>
-        <el-tag v-else-if="row.outOfControlFlag === 2" type="warning" size="small">警告</el-tag>
-        <span v-else>-</span>
+        <el-tag :type="row.outOfControlFlag === 0 ? 'success' : row.outOfControlFlag === 1 ? 'danger' : 'warning'" size="small">{{ row.outOfControlFlagName }}</el-tag>
       </template>
       <!-- 失控规则 -->
       <template #outOfIsProcessed="{ row }">
@@ -31,7 +20,7 @@ import { Plus } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import {
-  getCompareInfxoGroupDetail, //相关信息-动态tab的表格明细
+  getCompareInfxoGroupDetail //相关信息-动态tab的表格明细
 } from "@/api/server/zk/rjk.js";
 // 接收父组件传递的批号信息、仪器信息和日期
 const props = defineProps({
@@ -45,7 +34,7 @@ const props = defineProps({
   },
   date: {
     type: String,
-    default: ''
+    default: ""
   }
 });
 
@@ -85,10 +74,10 @@ const getListApi = async (params) => {
   try {
     const requestParams = {
       instrumentId: props.instrumentInfo?.id || 0,
-      batchId: props.batchInfo?.batchId || '',
-      concentrationLevel: props.batchInfo?.concentrationLevel || '',
+      batchId: props.batchInfo?.batchId || "",
+      concentrationLevel: props.batchInfo?.concentrationLevel || "",
       // qcMaterialId: props.batchInfo?.resultId || 0,
-      date: props.date || ''
+      date: props.date || ""
     };
     const res = await getCompareInfxoGroupDetail(requestParams);
     if (res.code === 200 && res.data && res.data.length > 0) {
@@ -103,14 +92,14 @@ const getListApi = async (params) => {
           total: records.length
         }
       };
-    }else{
-        return {
-      code: 200,
-      data: {
-        records: [],
-        total: 0
-      }
-    };
+    } else {
+      return {
+        code: 200,
+        data: {
+          records: [],
+          total: 0
+        }
+      };
     }
   } catch (error) {
     return {
