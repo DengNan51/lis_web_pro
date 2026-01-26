@@ -11,7 +11,7 @@
     <!-- 左侧：树形结构 -->
     <div class="flex flex-col overflow-hidden w-[180px] left_border">
       <div class="text-[14px] text-[#1A1A1A] font-semibold p-3">专业-仪器</div>
-      <LeftTree @check="handleTreeCheck" />
+      <LeftTree ref="leftTreeRef" @check="handleTreeCheck" />
     </div>
 
     <!-- 右侧：内容区域 -->
@@ -180,6 +180,9 @@ const tableRef = ref();
 const formRef = ref();
 const dialogReasonRef = ref();
 const currentDialogType = ref("");
+const leftTreeRef = ref();
+
+const userTouchedTree = ref(false);
 
 // 当前选中的行
 const currentRow = ref(null);
@@ -395,6 +398,7 @@ const formRules = {};
  * 处理树节点勾选
  */
 const handleTreeCheck = (checkedNodes) => {
+  userTouchedTree.value = true;
   queryForm.selectedInstruments = checkedNodes;
   console.log("选中仪器:", checkedNodes);
   // 刷新表格
@@ -418,6 +422,7 @@ const handleReset = () => {
   queryForm.dateRange = getDefaultDateRange();
   queryForm.auditStatus = "";
   queryForm.month = null;
+  userTouchedTree.value = false;
   clearSelectedState();
   tableRef.value?.getList();
 };
@@ -459,6 +464,26 @@ const getTableListApi = async (params) => {
   }
 
   const res = await skcl_getTableList(queryParams);
+
+  if (!userTouchedTree.value) {
+    const list = Array.isArray(res?.data)
+      ? res.data
+      : res?.data?.records || res?.data?.result || [];
+
+    const ids = Array.from(
+      new Set(
+        (list || [])
+          .map((r) => r?.specInsMatId)
+          .filter((id) => id !== null && id !== undefined && id !== "")
+      )
+    );
+
+    if (ids.length > 0) {
+      leftTreeRef.value?.setCheckedKeys?.(ids);
+      queryForm.selectedInstruments = ids.map((id) => ({ id }));
+    }
+  }
+
   return res;
 };
 
