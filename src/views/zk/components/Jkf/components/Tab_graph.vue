@@ -49,12 +49,12 @@
             <el-input v-if="row._isEditing" v-model="row.qcData" placeholder="请输入报告值" />
             <span v-else>{{ row.qcData }}</span>
           </template>
-          <template #useFlag="{ row }">
-            <el-select v-if="row._isEditing" v-model="row.useFlag" placeholder="请选择" style="width: 100%">
+          <template #status="{ row }">
+            <el-select v-if="row._isEditing" v-model="row.status" placeholder="请选择" style="width: 100%">
               <el-option label="是" :value="1" />
               <el-option label="否" :value="0" />
             </el-select>
-            <span v-else>{{ row.useFlag === 1 ? "是" : "否" }}</span>
+            <span v-else>{{ row.status === 1 ? "是" : "否" }}</span>
           </template>
           <template #remark="{ row }">
             <el-input v-if="row._isEditing" v-model="row.remark" placeholder="请输入备注" />
@@ -97,7 +97,7 @@ const selectedTableRow = ref(null);
 const isEditing = ref(false); // 编辑模式状态
 const editingTableData = ref([]); // 编辑前的表格数据备份
 const outOfIsCal = ref(1); // 失控数据不参与计算
-const showUnusedData = ref(); // 显示不使用质控数据
+const showUnusedData = ref(0); // 显示不使用质控数据
 // 图表数据
 const chartData = ref({
   // xAxisData: ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"],
@@ -135,8 +135,8 @@ const columns = [
   { prop: "deviationPercent", label: "偏离%", minWidth: 100 },
   { prop: "targetValue", label: "靶值", minWidth: 100 },
   { prop: "stdDev", label: "标准差", minWidth: 100 },
-  { prop: "statusName", label: "质控状态", minWidth: 100 },
-  { prop: "useFlag", label: "是否使用", minWidth: 100, format: (row) => (row.useFlag === 1 ? "是" : "否") },
+  { prop: "outOfControlFlagName", label: "质控状态", minWidth: 100 },
+  { prop: "status", label: "是否使用", minWidth: 100, format: (row) => (row.status === 1 ? "是" : "否") },
   { prop: "operatorUser", label: "操作者", minWidth: 100 },
   { prop: "remark", label: "备注", minWidth: 150 }
 ];
@@ -243,7 +243,7 @@ const handleClickConfig = async (type) => {
         acceptDate: null,
         acceptTime: null,
         qcData: "",
-        useFlag: 1,
+        status: 1,
         timeBelow: "",
         timeAbove: "",
         timeBlow: "",
@@ -301,14 +301,14 @@ const handleClickConfig = async (type) => {
             materialItemPeriodId: props.selectedRow.materialItemPeriodId,
             itemId: props.selectedRow.itemId,
             qcData: parseFloat(row.qcData) || 0,
-            status: row.useFlag || 1,
+            status: row.status,
             remark: row.remarks || ""
           });
         } else {
           // 编辑的数据：只收集修改过的字段
           const originalRow = editingTableData.value.find((r) => r.id === row.id);
           if (originalRow) {
-            const hasChanges = row.qcData !== originalRow.qcData || row.useFlag !== originalRow.useFlag || row.remark !== originalRow.remark;
+            const hasChanges = row.qcData !== originalRow.qcData || row.status !== originalRow.status || row.remark !== originalRow.remark;
 
             if (hasChanges) {
               dataToSave.push({
@@ -316,7 +316,7 @@ const handleClickConfig = async (type) => {
                 materialItemPeriodId: props.selectedRow.materialItemPeriodId,
                 itemId: props.selectedRow.itemId,
                 qcData: parseFloat(row.qcData) || 0,
-                status: row.useFlag || 1,
+                status: row.status,
                 remark: row.remarks || ""
               });
             }
@@ -473,6 +473,7 @@ watch(
   () => props.selectedRow,
   () => {
     refreshTable();
+    isEditing.value = false;
   }
 );
 

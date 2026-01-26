@@ -43,6 +43,7 @@ import {
   getCompareInfoSave, 
   getCompareInfoDelete 
 } from "@/api/server/zk/yzk_dnd.js";
+const emit = defineEmits(["saved"]);
 // 注入切换组件的方法
 const switchZkComp = inject('switchZkComp', null);
 // 接收父组件传递的批号信息
@@ -65,8 +66,8 @@ const isEditing = ref(false);
 
 // 复选框选项
 const checkOptions = reactive({
-  excludeCalc: false,
-  showUnused: false
+  excludeCalc: true,
+  showUnused: true
 });
 
 // 表格引用
@@ -278,6 +279,7 @@ const handleSave = async () => {
       isEditing.value = false;
       ElMessage.success('保存成功');
       refreshTable();
+      emit("saved");
     } else {
       ElMessage.error(res.message || '保存失败');
     }

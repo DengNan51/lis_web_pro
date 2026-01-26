@@ -6,7 +6,7 @@
       <el-select v-model="groupId" placeholder="请选择检验组" class="p-3" clearable>
         <el-option v-for="(item, index) in jyzList" :key="index" :label="item.tname" :value="item.id" />
       </el-select>
-      <ProjectTree ref="projectTreeRef" :tree-data="treeData" @node-click="handleTreeNodeClick" />
+      <ProjectTree ref="projectTreeRef" :tree-data="treeData" :current-key="currentTreeKey" @node-click="handleTreeNodeClick" />
     </div>
     <!-- 右侧区域 -->
     <div class="flex flex-1 flex-col overflow-hidden">
@@ -81,6 +81,7 @@ const treeData = ref([])
 const selectedItem = ref(null)
 // 树组件引用
 const projectTreeRef = ref(null)
+const currentTreeKey = ref(null)
 
 //获取树数据
 const getTreeData = async () => {
@@ -92,13 +93,6 @@ const getTreeData = async () => {
     const res = await getInstrumentItemList({ id: groupId.value });
     if (res.code === 200 && res.data && res.data.length > 0) {
       // 转换接口数据为树结构
-       res.data.forEach(data => {
-        data.instrumentList.forEach((instrumentList) => {
-          instrumentList.itemList.forEach((itemList,index) => {
-            itemList.id = itemList.instrumentId +'_'+ index
-          })
-        })
-      });
       treeData.value = transformTreeData(res.data);
     } else {
       // 无数据时使用mock数据
@@ -115,16 +109,16 @@ const getTreeData = async () => {
 // 转换接口数据为树结构
 const transformTreeData = (data) => {
   return data.map(group => ({
-    id: group.testGroupId,
+    id: `g_${group.testGroupId}`,
     label: group.testGroupName,
     type: 'group',
     children: (group.instrumentList || []).map(instrument => ({
-      id: instrument.instrumentId,
+      id: `i_${instrument.instrumentId}`,
       label: instrument.instrumentName,
       type: 'instrument',
       instrumentId: instrument.instrumentId,
       children: (instrument.itemList || []).map(item => ({
-        id: item.id,
+        id: `it_${instrument.instrumentId}_${item.itemId}`,
         label: item.itemName,
         type: 'item',
         itemId: item.itemId,
@@ -155,6 +149,7 @@ watch(treeData, (newVal) => {
       };
       // 设置树的选中样式
       setTimeout(() => {
+        currentTreeKey.value = firstItem.id;
         projectTreeRef.value?.setCurrentKey(firstItem.id);
       }, 100);
     }
@@ -191,12 +186,20 @@ const getjyzList = () => {
 const handleTreeNodeClick = (data, node) => {
   // 只有点击最后一层（项目）才触发查询
   if (data.type === 'item') {
+    currentTreeKey.value = data.id;
     selectedItem.value = {
       instrumentId: data.instrumentId,
       itemId: data.itemId,
       itemName: data.label,
       itemCode: data.itemCode
     };
+  } else {
+    // 点击非叶子节点时，不允许其成为选中高亮，恢复为最近一次选中的叶子
+    if (currentTreeKey.value) {
+      setTimeout(() => {
+        projectTreeRef.value?.setCurrentKey(currentTreeKey.value);
+      }, 0);
+    }
   }
   // 上两层只做展开和收起效果，不触发查询
 };
