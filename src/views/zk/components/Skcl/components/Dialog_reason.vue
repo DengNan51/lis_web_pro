@@ -348,6 +348,7 @@ const handleClose = () => {
   // 重置状态
   selectedList.value = [];
   initialSelectedIds.value = [];
+  dialogVisible.value = false;
   handleAdd();
 };
 
