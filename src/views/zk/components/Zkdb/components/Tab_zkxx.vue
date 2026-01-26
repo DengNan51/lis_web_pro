@@ -23,7 +23,7 @@
     </div>
 
     <!-- 右侧：动态标签页 -->
-    <div class="w-[40%] h-full flex flex-col min-h-0">
+    <div class="w-[40%] h-full flex flex-col min-h-0 pl-[12px]">
       <template v-if="selectedQcMaterials.length > 0">
         <div class="flex items-center mb-[12px] overflow-scroll">
           <el-button type="primary" @click="handleOutOfControl">失控处理</el-button>
@@ -34,7 +34,7 @@
             <el-button v-else type="primary" @click="handleSave">保存</el-button>
             <el-button type="danger" @click="handleDelete">删除</el-button>
           </template>
-          <el-button type="primary" @click="handleSetChartConfig">图表配置</el-button>
+          <!-- <el-button type="primary" @click="handleSetChartConfig">图表配置</el-button> -->
           <!-- 多选 -->
           <div class="pl-4 flex gap-4 items-center">
             <el-checkbox v-model="outOfIsCal" :true-value="1" :false-value="0">失控数据不参与计算</el-checkbox>
@@ -49,8 +49,8 @@
             <!-- 动态表头自定义插槽（详细信息标签页的动态多级表头） -->
             <template v-for="item in headerList" :key="`header-${item.ID}`" v-slot:[`${item.YIQI_PROPS}-header`]>
               <div v-if="activeTabName === '对比信息'" class="text-center">
-                <div class="font-bold">{{ item.YIQI }}-{{ item.PH }}-{{ item.CONCENTRATION_LEVEL }}</div>
-                <div class="text-sm text-yellow-600 bg-yellow-100 rounded px-1 mt-1">{{ item.PROJECT_NAME }}</div>
+                <div class="font-bold border-b border-gray-200">{{ item.YIQI }}-{{ item.PH }}-{{ item.CONCENTRATION_LEVEL }}</div>
+                <div class="text-sm text-yellow-600 rounded px-1 mt-1">{{ item.PROJECT_NAME }}</div>
               </div>
             </template>
 
@@ -110,6 +110,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
+import dayjs from "dayjs";
 import {
   zkdb_zkxx_getTableList, //质控信息---查询质控信息
   zkdb_zkxx_headerList, //质控信息---质控信息-对比-头信息
@@ -182,12 +183,12 @@ const columns = [
   { prop: "sequence", label: "行号", width: 55 },
   { prop: "instrumentModule", label: "仪器-模块", minWidth: 120 },
   { prop: "qcMaterialName", label: "仪器质控物", minWidth: 120 },
-  { prop: "concentration", label: "浓度", minWidth: 100 },
+  { prop: "concentrationName", label: "浓度", minWidth: 100 },
   { prop: "manufacturer", label: "厂家", minWidth: 120 },
   { prop: "batchNumber", label: "批号", minWidth: 100 },
-  { prop: "batchValidity", label: "批号有效期", minWidth: 120 },
-  { prop: "batchStartDate", label: "批号开始使用日期", minWidth: 140 },
-  { prop: "batchEndDate", label: "批号截至期", minWidth: 120 },
+  { prop: "batchValidity", label: "批号有效期", minWidth: 120, format: (row) => dayjs(row.batchValidity).format("YYYY-MM-DD") },
+  { prop: "batchStartDate", label: "批号开始使用日期", minWidth: 140, format: (row) => dayjs(row.batchStartDate).format("YYYY-MM-DD") },
+  { prop: "batchEndDate", label: "批号截至期", minWidth: 120, format: (row) => dayjs(row.batchEndDate).format("YYYY-MM-DD") },
   { prop: "itemName", label: "项目名称", minWidth: 120 },
   { prop: "itemShortName", label: "项目简称", minWidth: 100 }
 ];
@@ -221,7 +222,7 @@ const compareColumns = computed(() => {
   const dynamicHeader = headerList.value.map((item, index) => {
     return {
       prop: item.YIQI_PROPS,
-      headerClassName: `batch-header-batch${item.ID}`,
+      headerClassName: `batch-header-batch${index + 1}`,
       label: `${item.YIQI}-${item.PH}-${item.CONCENTRATION_LEVEL}`, // 这个label会被插槽替换
       minWidth: 200,
       children: item.CHILDREN.map((child) => ({
@@ -250,7 +251,7 @@ const rightTabList = computed(() => {
   // 使用后端返回的标签页列表
   const dynamicList = tabList.value.map((item) => {
     return {
-      name: `${item.itemName}-${item.instrumentName}-${item.concentration}-${item.batchNumber}`, // 浓度+批号
+      name: `${item.itemName}-${item.instrumentName}-${item.concentrationName}-${item.batchNumber}`, // 浓度+批号
       tabKey: String(item.id),
       id: item.id,
       ...item
@@ -300,8 +301,8 @@ const getCompareListApi = async (params) => {
   // 详细信息标签页：调用对比数据接口
   if (tabName === "对比信息") {
     const queryParams = {
-         outOfIsCal:outOfIsCal.value,
-    showUnusedData:showUnusedData.value,
+      outOfIsCal: outOfIsCal.value,
+      showUnusedData: showUnusedData.value,
       materialBatchIds: selectedMaterialBatchIds
     };
     const res = await zkdb_zkxx_db_tableList(queryParams);
@@ -316,8 +317,8 @@ const getCompareListApi = async (params) => {
   }
 
   const queryParams = {
-       outOfIsCal:outOfIsCal.value,
-    showUnusedData:showUnusedData.value,
+    outOfIsCal: outOfIsCal.value,
+    showUnusedData: showUnusedData.value,
     matItemPeriodDetailId: qcMaterialId
   };
   const res = await zkdb_zkxx_comparisonDetail(queryParams);
@@ -504,8 +505,8 @@ const getTabListAndHeaderList = async (materialBatchIds) => {
   }
 
   const queryParams = {
-    outOfIsCal:outOfIsCal.value,
-    showUnusedData:showUnusedData.value,
+    outOfIsCal: outOfIsCal.value,
+    showUnusedData: showUnusedData.value,
     materialBatchIds: materialBatchIds
   };
 
@@ -520,7 +521,7 @@ const getTabListAndHeaderList = async (materialBatchIds) => {
       YIQI_PROPS: `batch${item.id}`,
       ID: item.id,
       PH: item.batchNumber,
-      CONCENTRATION_LEVEL: item.concentration,
+      CONCENTRATION_LEVEL: item.concentrationName,
       PROJECT_NAME: item.itemName,
       CHILDREN: (item.fields || []).map((field) => ({
         prop: `${field.field}_${item.id}`, //_${item.id}
@@ -545,7 +546,7 @@ const updateChartData = async (materialBatchIds) => {
   };
 
   const res = await zkdb_zkxx_echartData(queryParams);
-  console.log('res---------',res)
+  console.log("res---------", res);
   if (res && res.data) {
     // 后端返回的图表数据，根据实际格式处理
     // 这里假设后端返回的格式与当前chartData结构兼容
@@ -784,4 +785,86 @@ onMounted(() => {
 });
 </script>
 
-<style scoped lang="scss"></style>
+<style scoped lang="scss">
+// 动态批号列表头背景色（斑马色相间效果）
+:deep(.el-table) {
+  // 批号1 - 绿色背景
+  .batch-header-batch1.el-table__cell {
+    background-color: #e8f5e9 !important;
+  }
+
+  // 批号2 - 橙色背景
+  .batch-header-batch2.el-table__cell {
+    background-color: #fff3e0 !important;
+  }
+
+  // 批号3 - 粉色背景
+  .batch-header-batch3.el-table__cell {
+    background-color: #fce4ec !important;
+  }
+
+  // 批号4 - 蓝色背景
+  .batch-header-batch4.el-table__cell {
+    background-color: #e3f2fd !important;
+  }
+
+  // 批号5 - 紫色背景
+  .batch-header-batch5.el-table__cell {
+    background-color: #f3e5f5 !important;
+  }
+
+  // 批号6 - 青色背景
+  .batch-header-batch6.el-table__cell {
+    background-color: #e0f2f1 !important;
+  }
+
+  // 批号7 - 黄色背景
+  .batch-header-batch7.el-table__cell {
+    background-color: #fff9c4 !important;
+  }
+
+  // 批号8 - 灰蓝背景
+  .batch-header-batch8.el-table__cell {
+    background-color: #eceff1 !important;
+  }
+
+  // 批号9 - 浅红背景
+  .batch-header-batch9.el-table__cell {
+    background-color: #ffebee !important;
+  }
+
+  // 批号10 - 浅绿背景
+  .batch-header-batch10.el-table__cell {
+    background-color: #f1f8e9 !important;
+  }
+
+  // 更多批号可以继续添加，或使用循环颜色
+  // 批号11+ 循环使用前10个颜色
+  @for $i from 11 through 50 {
+    $color-index: ($i - 1) % 10 + 1;
+    .batch-header-batch#{$i}.el-table__cell {
+      @if $color-index == 1 {
+        background-color: #e8f5e9 !important;
+      } @else if $color-index == 2 {
+        background-color: #fff3e0 !important;
+      } @else if $color-index == 3 {
+        background-color: #fce4ec !important;
+      } @else if $color-index == 4 {
+        background-color: #e3f2fd !important;
+      } @else if $color-index == 5 {
+        background-color: #f3e5f5 !important;
+      } @else if $color-index == 6 {
+        background-color: #e0f2f1 !important;
+      } @else if $color-index == 7 {
+        background-color: #fff9c4 !important;
+      } @else if $color-index == 8 {
+        background-color: #eceff1 !important;
+      } @else if $color-index == 9 {
+        background-color: #ffebee !important;
+      } @else if $color-index == 10 {
+        background-color: #f1f8e9 !important;
+      }
+    }
+  }
+}
+</style>

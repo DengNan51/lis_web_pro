@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 16:40:13
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-23 15:49:08
+ * @LastEditTime: 2026-01-23 17:31:56
  * @FilePath: \lis_web\src\views\zk\components\Skcl\index.vue
  * @Description: 失控处理页面
 -->
@@ -43,6 +43,11 @@
             <template #outOfControlStatus="{ row }">
               <el-tag :type="row.outOfControlStatus === '失控' ? 'danger' : row.outOfControlStatus === '警告' ? 'warning' : 'success'" size="small">
                 {{ row.outOfControlStatus }}
+              </el-tag>
+            </template>
+            <template #outOfIsProcessed="{ row }">
+              <el-tag :type="row.outOfIsProcessed === 0 ? 'danger' : row.outOfIsProcessed === 1 ? 'warning' : 'success'" size="small">
+                {{ row.outOfIsProcessedName }}
               </el-tag>
             </template>
           </ShowTable>
@@ -103,10 +108,10 @@
                 </template>
               </CustomForm>
               <div class="flex items-center justify-end gap-2 mb-3">
-                <el-button type="primary" @click="handelConfig('skcl')">失控处理</el-button>
-                <el-button type="primary" @click="handelConfig('sksh')">失控审核</el-button>
-                <el-button @click="handelConfig('qxztsz')">取消失控处理</el-button>
-                <el-button @click="handelConfig('qxsksh')">取消失控审核</el-button>
+                <el-button :disabled="formData.outOfIsProcessed === 1" type="primary"  @click="handelConfig('skcl')">失控处理</el-button>
+                <el-button :disabled="formData.outOfIsProcessed == 0" type="primary"  @click="handelConfig('sksh')">失控审核</el-button>
+                <el-button :disabled="formData.outOfIsProcessed == 0" @click="handelConfig('qxztsz')">取消失控处理</el-button>
+                <el-button :disabled="formData.outOfIsProcessed == 0" @click="handelConfig('qxsksh')">取消失控审核</el-button>
               </div>
             </div>
           </el-scrollbar>
@@ -152,9 +157,24 @@ const queryForm = reactive({
   selectedInstruments: [] // 左侧树选中的仪器
 });
 const auditStatusOptions = ref([
+  // /**
+  //    * 未处理
+  //    */
+  //   UNPROCESSED("0", "未处理"),
+
+  //   /**
+  //    * 已处理
+  //    */
+  //   PROCESSED("1", "已处理"),
+
+  //   /**
+  //    * 已审核
+  //    */
+  //   AUDITED("2", "已审核");
   { value: "", label: "全部" },
-  { value: 0, label: "未审核" },
-  { value: 1, label: "已审核" }
+  { value: 0, label: "未处理" },
+  { value: 1, label: "已处理" },
+  { value: 2, label: "已审核" }
 ]);
 const tableRef = ref();
 const formRef = ref();
@@ -183,7 +203,7 @@ const columns = [
   { prop: "originalValue", label: "原始值", minWidth: 100 },
   { prop: "outOfControlStatusName", label: "失控状态", minWidth: 100 },
   { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
-  { prop: "outOfIsProcessedName", label: "审核状态", minWidth: 100 },
+  { prop: "outOfIsProcessed", label: "审核状态", minWidth: 100 },
   { prop: "outOfControlReason", label: "失控原因", minWidth: 140, showOverflowTooltip: true },
   { prop: "outOfCorrectiveMeasure", label: "纠正措施", minWidth: 140, showOverflowTooltip: true },
   { prop: "outOfPreventMeasure", label: "预防措施", minWidth: 140, showOverflowTooltip: true },
@@ -338,7 +358,7 @@ const formConfig = [
 ];
 
 // 表单数据
-const formData = reactive({
+const emptyFormData = {
   qcMaterial: "",
   qcMaterialCode: "",
   instrumentName: "",
@@ -350,6 +370,7 @@ const formData = reactive({
   outOfHandlerTime: "", // 处理时间
   outOfAuditUserName: "", // 审核人
   outOfAuditTime: "", // 审核时间
+  outOfIsProcessed: null, // 处理状态
   reasonIds: [],
   correctionIds: [],
   preventionIds: [],
@@ -358,7 +379,14 @@ const formData = reactive({
   auditOpinion: [], // 审核意见
   clinical: "1", // 临床选项：1-失控处理后值，2-采用现有值
   outOfControlHandleValue: "" // 失控处理后值
-});
+};
+const formData = reactive({ ...emptyFormData });
+
+const clearSelectedState = () => {
+  currentRow.value = null;
+  Object.assign(formData, { ...emptyFormData });
+  tableRef.value?.elTableRef?.setCurrentRow?.(null);
+};
 
 // 表单验证规则
 const formRules = {};
@@ -370,6 +398,7 @@ const handleTreeCheck = (checkedNodes) => {
   queryForm.selectedInstruments = checkedNodes;
   console.log("选中仪器:", checkedNodes);
   // 刷新表格
+  clearSelectedState();
   tableRef.value?.getList();
 };
 
@@ -377,6 +406,7 @@ const handleTreeCheck = (checkedNodes) => {
  * 查询
  */
 const handleSearch = () => {
+  clearSelectedState();
   tableRef.value?.getList();
 };
 
@@ -388,6 +418,7 @@ const handleReset = () => {
   queryForm.dateRange = getDefaultDateRange();
   queryForm.auditStatus = "";
   queryForm.month = null;
+  clearSelectedState();
   tableRef.value?.getList();
 };
 
@@ -414,7 +445,7 @@ const getTableListApi = async (params) => {
     specialtyId: null,
     instrumentId: null,
     qcMaterialId: null,
-    itemId: null,
+    itemId: null
   };
 
   // 如果有从日质控跳转过来的 resultId 数组，添加到查询条件
@@ -451,6 +482,7 @@ const handleRowClick = (row) => {
   formData.outOfHandlerTime = row.outOfHandlerTime || "";
   formData.outOfAuditUserName = row.outOfAuditUserName || "";
   formData.outOfAuditTime = row.outOfAuditTime || "";
+  formData.outOfIsProcessed = row.outOfIsProcessed;
 
   // 后端返回的是字符串，需要解析为数组
   formData.reasonIds = row.outOfControlReason ? [{ id: 1, name: row.outOfControlReason }] : [];
@@ -466,6 +498,7 @@ const handleRowClick = (row) => {
 const handleMonthChange = (value) => {
   queryForm.month = value;
   queryForm.dateRange = [dayjs(value).startOf("month").format("YYYY-MM-DD"), dayjs(value).endOf("month").format("YYYY-MM-DD")];
+  clearSelectedState();
 };
 /**
  * 打开弹框

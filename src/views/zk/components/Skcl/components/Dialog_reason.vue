@@ -32,7 +32,7 @@
         <div class="h-[500px] flex flex-col gap-3">
           <!-- 上部表格 -->
           <div class="h-[200px]">
-            <ShowTable ref="settingTableRef" :columns="settingColumns" :pagination-is-show="false" :data="settingTableData" :highlight-current-row="true" @handleCurrentChange="handleRowClick" />
+            <ShowTable ref="settingTableRef" :columns="settingColumns" :pagination-is-show="false" :data="settingTableData" :index-type="false" :highlight-current-row="true" @handleCurrentChange="handleRowClick" />
           </div>
 
           <!-- 下部表单 -->
@@ -146,7 +146,7 @@ const selectedColumns = computed(() => [{ prop: "name", label: currentTypeLabel.
 
 // 设置标签页 - 表格列配置
 const settingColumns = computed(() => [
-  { prop: "index", label: "行号", width: 80 },
+  { prop: "tsort", label: "行号", width: 80 },
   { prop: "name", label: currentTypeLabel.value, minWidth: 200 },
   { prop: "pinyin", label: "拼音字头", minWidth: 120 },
   { prop: "tsort", label: "显示顺序", minWidth: 100 }
