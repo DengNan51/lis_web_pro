@@ -68,7 +68,7 @@
         @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
           <el-tag class='w-full' :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName
-            }}</el-tag>
+          }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
@@ -127,7 +127,7 @@ const columns = [
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 70 },
-  { prop: "sampleTubeName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "urgentFlag", label: "急", minWidth: 90 },
@@ -270,11 +270,16 @@ const handleStatusChange = async (action) => {
       needSelection: true,
       handler: async () => {
         const barcodes = selectedRows.value.map((e) => e.barCode)
+        if (barcodes.find(e => e.printFlag === 1)) {
+          ElMessage.warning('存在已打印的条码，不能重复打印')
+          return
+        }
+
         const barCodesStr = barcodes.join(',')
-        
+
         // 保存条码供 handlePdfReady 使用
         currentBarcodes.value = barcodes;
-        
+
         // 模拟从接口获取配置参数
         const res = await getPrintConfigApi();
 

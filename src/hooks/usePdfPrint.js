@@ -68,23 +68,54 @@ export function usePdfPrint() {
         }
         
         isPrinting.value = true
+        let printSuccess = false
         
         try {
             console.log('PDF Viewer 已就绪, 开始打印...', barCodes)
+            
+            if (!pdfViewerRef.value) {
+                throw new Error('打印组件未初始化')
+            }
+
+            if (!barCodes) {
+                throw new Error('条码数据为空')
+            }
+
             // 等待渲染完成
             await new Promise(resolve => setTimeout(resolve, 500))
 
-            if (pdfViewerRef.value) {
-                // await pdfViewerRef.value.printFile(pdfPrintConfig.serviceType)
-
-                const res = await updatePrintStatus({ barCodes })
-                console.log(res,2222222222);
+            // 执行打印操作
+            try {
+                const printResult = await pdfViewerRef.value.printFile(pdfPrintConfig.serviceType, barCodes)
                 
-                ElMessage.success('打印成功')
+                // 检查打印结果
+                if (printResult === false || (printResult && printResult.success === false)) {
+                    throw new Error(printResult?.message || '打印操作失败')
+                }
+                
+                printSuccess = true
+                console.log('打印操作完成')
+            } catch (printError) {
+                console.error('打印过程出错:', printError)
+                throw new Error(`打印失败: ${printError.message || '打印机错误或缺纸'}`)
+            }
+
+            // 打印成功后更新状态
+            if (printSuccess) {
+                try {
+                    const res = await updatePrintStatus({ barCodes })
+                    console.log('打印状态更新成功:', res)
+                    ElMessage.success('打印成功')
+                } catch (statusError) {
+                    console.error('更新打印状态失败:', statusError)
+                }
             }
         } catch (error) {
             console.error('打印失败:', error)
-            ElMessage.error('打印失败: ' + (error.message || '未知错误'))
+            ElMessage.error(error.message || '打印失败: 未知错误')
+            
+            // 打印失败时可以在这里添加额外的处理逻辑
+            // 例如：记录失败日志、回滚操作等
         } finally {
             pdfPrintConfig.show = false
             isPrinting.value = false
