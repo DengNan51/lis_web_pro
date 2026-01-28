@@ -111,6 +111,7 @@ const columns = [
           :fixed="item.fixed || COLUMNDEFAULT.fixed"
           :show-overflow-tooltip="item.showOverflowTooltip !== undefined ? item.showOverflowTooltip : COLUMNDEFAULT.showOverflowTooltip"
           :align="item.align || COLUMNDEFAULT.align"
+          :header-align="item.headerAlign"
         >
           <!-- 表头支持自定义 -->
           <template v-if="item.prop" #header>
