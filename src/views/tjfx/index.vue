@@ -24,13 +24,21 @@ const defaultProps = {
 // 左侧功能树
 const treeData = ref([
   { path: "/cytj", menuName: "采样统计", slot: true, icon: Memo },
-  { path: "/wstj", menuName: "外送统计", slot: true, icon: Memo }
+  { path: "/wstj", menuName: "外送统计", slot: true, icon: Memo },
+  { path: "/thybtj", menuName: "退回样本统计", slot: true, icon: Memo },
+  { path: "/yczbgtj", menuName: "异常值报告统计", slot: true, icon: Memo },
+  { path: "/wjzbgtj", menuName: "危急值报告统计", slot: true, icon: Memo },
+  { path: "/xmjgtj", menuName: "项目结果统计", slot: true, icon: Memo }
 ]);
 
 const activeKey = ref("");
 const compMap = {
   cytj: defineAsyncComponent(() => import("@/views/tjfx/components/cytj/index.vue")), // 采样统计
-  wstj: defineAsyncComponent(() => import("@/views/tjfx/components/wstj/index.vue")) // 外送统计
+  wstj: defineAsyncComponent(() => import("@/views/tjfx/components/wstj/index.vue")), // 外送统计
+  thybtj: defineAsyncComponent(() => import("@/views/tjfx/components/thybtj/index.vue")), // 退回样本统计
+  yczbgtj: defineAsyncComponent(() => import("@/views/tjfx/components/yczbgtj/index.vue")), // 异常值报告统计
+  wjzbgtj: defineAsyncComponent(() => import("@/views/tjfx/components/wjzbgtj/index.vue")), // 危急值报告统计
+  xmjgtj: defineAsyncComponent(() => import("@/views/tjfx/components/xmjgtj/index.vue")), // 项目结果统计
 };
 const activeComp = shallowRef(null);
 const activeProps = reactive({});
