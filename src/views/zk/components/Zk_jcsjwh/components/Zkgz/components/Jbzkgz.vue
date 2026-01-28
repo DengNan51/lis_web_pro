@@ -346,11 +346,8 @@ const handleSave = async () => {
 
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("保存成功");
-      //如果是新增就刷新列表，如果是编辑就不要刷新
-      // if (isAdding.value) {
       // 切换是否启用时，需要刷新列表
-        await refreshTable();
-      // }
+      await refreshTable();
     }
   } catch (e) {
     console.error(e);
