@@ -138,9 +138,10 @@ const getListApi = async (params) => {
 
 /**
  * 刷新列表
+ * @param {boolean} reset - 是否重置分页（默认false，保持当前页码）
  */
-const refreshTable = () => {
-  tbl.value?.getList({}, true);
+const refreshTable = (reset = false) => {
+  tbl.value?.getList({}, reset);
 };
 
 /**
@@ -250,14 +251,14 @@ watch(
   () => props.selectedId,
   (newId) => {
     if (newId) {
-      refreshTable();
+      refreshTable(true); // 切换质控物时重置分页
     }
   },
   { immediate: false }
 );
 onMounted(() => {
   if (props.selectedId) {
-    refreshTable();
+    refreshTable(true); // 初始加载时重置分页
   }
 });
 </script>
