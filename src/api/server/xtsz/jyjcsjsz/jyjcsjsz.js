@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-14 14:46:10
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-12 15:42:22
+ * @LastEditTime: 2026-01-28 16:45:37
  * @FilePath: \lis_web\src\api\server\xtsz\jyjcsjsz\jyjcsjsz.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -316,15 +316,15 @@ export const xmsz_zhxm_updateMergeReport = (data) => {
   });
 };
 // 项目设置-小组仪器分配-分配小组
-// 新增
+// 新增pubTestGroupRelItem/save
 export const xmsz_fpxz_save = (data) => {
-  return http.request("post", "/pubItemRelGroup/save", {
+  return http.request("post", "/pubTestGroupRelItem/save", {
     data: data
   });
 };
-//删除
+//删除pubTestGroupRelItem/remove/ids
 export const xmsz_fpxz_del = (data) => {
-  return http.request("post", "/pubItemRelGroup/remove/ids", {
+  return http.request("post", "/pubTestGroupRelItem/remove/ids", {
     data: data
   });
 };
@@ -334,22 +334,22 @@ export const xmsz_fpxz_changeStatus = (data) => {
     data: data
   });
 };
-//分页查询
+//分页查询 pubTestGroupRelItem/query/page
 export const xmsz_fpxz_getTableList = (data) => {
-  return http.request("post", "/pubItemRelGroup/query/page", {
+  return http.request("post", "/pubTestGroupRelItem/query/page", {
     data: data
   });
 };
 //// 项目设置-小组仪器分配-分配仪器
-// 新增
+// 新增pubInstrumentRelItem/save
 export const xmsz_fpyq_save = (data) => {
-  return http.request("post", "/pubItemRelInstrument/save", {
+  return http.request("post", "/pubInstrumentRelItem/save", {
     data: data
   });
 };
-//删除
+//删除 pubInstrumentRelItem/remove/ids
 export const xmsz_fpyq_del = (data) => {
-  return http.request("post", "/pubItemRelInstrument/remove/ids", {
+  return http.request("post", "/pubInstrumentRelItem/remove/ids", {
     data: data
   });
 };
@@ -359,9 +359,9 @@ export const xmsz_fpyq_changeStatus = (data) => {
     data: data
   });
 };
-//分页查询
+//分页查询 pubInstrumentRelItem/query/page 
 export const xmsz_fpyq_getTableList = (data) => {
-  return http.request("post", "/pubItemRelInstrument/query/page", {
+  return http.request("post", "/pubInstrumentRelItem/query/page", {
     data: data
   });
 };

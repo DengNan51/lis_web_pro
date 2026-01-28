@@ -727,26 +727,26 @@ const initOrUpdateChart = () => {
 
           // 质控物
           if (props.qcName) {
-            html += `<div>质控物: <strong>${props.qcName}</strong></div>`;
+            html += `<div>质控物: <strong>${props.qcName|| ""}</strong></div>`;
           }
 
           // 靶值和标准差
-          html += `<div>靶值: <strong>${props.target}</strong>  标准差: <strong>${props.sd}</strong></div>`;
+          html += `<div>靶值: <strong>${props.target || ""}</strong>  标准差: <strong>${props.sd || ""}</strong></div>`;
 
           // 检验日期（优先使用 date，其次使用 xData）
           const dateValue = item.date || item.xData;
           if (dateValue) {
-            html += `<div>检验日期: <strong>${dateValue}</strong></div>`;
+            html += `<div>检验日期: <strong>${dateValue || ""}</strong></div>`;
           }
 
           // 批次
           if (item.batch !== undefined) {
-            html += `<div>批次: <strong>${item.batch}</strong></div>`;
+            html += `<div>批次: <strong>${item.batch || ""}</strong></div>`;
           }
 
           // 原始值（如果被截断）
           if (item.originalValue !== undefined && item.originalValue !== item.value) {
-            html += `<div>原始值: <strong style="color: #ff0000;">${item.originalValue}</strong></div>`;
+            html += `<div>原始值: <strong style="color: #ff0000;">${item.originalValue || ""}</strong></div>`;
           }
 
           // 检验结果
@@ -767,12 +767,12 @@ const initOrUpdateChart = () => {
 
           // 备注
           if (item.remark !== undefined && item.remark) {
-            html += `<div>备注: ${item.remark}</div>`;
+            html += `<div>备注: ${item.remark || ""}</div>`;
           }
 
           // 操作者
           if (item.operator) {
-            html += `<div>操作者: <strong>${item.operator}</strong></div>`;
+            html += `<div>操作者: <strong>${item.operator || ""}</strong></div>`;
           }
 
           html += "</div>";
