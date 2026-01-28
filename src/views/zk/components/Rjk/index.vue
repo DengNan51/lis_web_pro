@@ -162,19 +162,20 @@ const chartDefaultIndex = ref(0);
 const instrumentList = ref([]);
 
 // 柱状图点击事件（点击仪器名称）
-const handleChartClick = async (params) => { 
-  console.log('dianjier2erzs',params);
-console.log(instrumentList.value,'instrumentList.value');
+const handleChartClick = async (params) => {
+  console.log("dianjier2erzs", params);
+  console.log(instrumentList.value, "instrumentList.value");
 
   // 获取点击的仪器索引
   const dataIndex = params.dataIndex;
   if (dataIndex !== undefined && dataIndex >= 0 && instrumentList.value[dataIndex]) {
     selectedInstrument.value = instrumentList.value[dataIndex];
-    activeTab.value = "Dbxx";
+    // activeTab.value = "Dbxx";
     // 调用接口获取动态表头和tabs数据
     await getCompareHeaders(selectedInstrument.value.id);
     // 刷新对比信息
-    dbxxRef.value?.refreshTable?.();
+    dbxxRef.value?.refreshTable();
+    phRef.value?.refreshTable();
   }
 };
 
@@ -255,24 +256,24 @@ const getCardData = async () => {
       cardData.value[3].huanbi = parseFloat(data.noQcRate) || 0;
     } else {
       // 接口返回失败时使用模拟数据,后面对完接口删掉这些相关的
-      cardData.value[0].count =  0;
-      cardData.value[0].huanbi =  0;
-      cardData.value[1].count =  0;
-      cardData.value[1].huanbi =  0;
+      cardData.value[0].count = 0;
+      cardData.value[0].huanbi = 0;
+      cardData.value[1].count = 0;
+      cardData.value[1].huanbi = 0;
       cardData.value[2].count = 0;
-      cardData.value[2].huanbi =  0;
-      cardData.value[3].count =  0;
-      cardData.value[3].huanbi =  0;
+      cardData.value[2].huanbi = 0;
+      cardData.value[3].count = 0;
+      cardData.value[3].huanbi = 0;
     }
   } catch (error) {
-     cardData.value[0].count =  0;
-      cardData.value[0].huanbi =  0;
-      cardData.value[1].count =  0;
-      cardData.value[1].huanbi =  0;
-      cardData.value[2].count = 0;
-      cardData.value[2].huanbi =  0;
-      cardData.value[3].count =  0;
-      cardData.value[3].huanbi =  0;
+    cardData.value[0].count = 0;
+    cardData.value[0].huanbi = 0;
+    cardData.value[1].count = 0;
+    cardData.value[1].huanbi = 0;
+    cardData.value[2].count = 0;
+    cardData.value[2].huanbi = 0;
+    cardData.value[3].count = 0;
+    cardData.value[3].huanbi = 0;
   }
 };
 
@@ -339,19 +340,17 @@ const getChartData = async () => {
         const detail = item.details && item.details.length > 0 ? item.details[0] : null;
         if (!detail) return false;
         // 判断 details 中是否有任意字段有值（大于0）
-        return (detail.inControl || 0) > 0 || 
-               (detail.outOfControl || 0) > 0 || 
-               (detail.warning || 0) > 0 || 
-               (detail.notDoingQc || 0) > 0 || 
-               (detail.noTargetValueSd || 0) > 0;
+        return (detail.inControl || 0) > 0 || (detail.outOfControl || 0) > 0 || (detail.warning || 0) > 0 || (detail.notDoingQc || 0) > 0 || (detail.noTargetValueSd || 0) > 0;
       });
       chartDefaultIndex.value = firstValidIndex >= 0 ? firstValidIndex : 0;
       // 默认选中第一条有效数据，调用动态表头和刷新对比信息接口
       if (instrumentList.value.length > 0) {
         const defaultIndex = firstValidIndex >= 0 ? firstValidIndex : 0;
         selectedInstrument.value = instrumentList.value[defaultIndex];
-        activeTab.value = "Dbxx";
+        // activeTab.value = "Dbxx";
         await getCompareHeaders(selectedInstrument.value.id);
+        dbxxRef.value?.refreshTable();
+        phRef.value?.refreshTable();
       }
     } else {
       //获取失败，置空
@@ -361,11 +360,11 @@ const getChartData = async () => {
       chartDefaultIndex.value = 0;
     }
   } catch (error) {
-      //获取失败，置空
-      instrumentList.value = [];
-      chartXAxisData.value = [];
-      chartSeries.value = [];
-      chartDefaultIndex.value = 0;
+    //获取失败，置空
+    instrumentList.value = [];
+    chartXAxisData.value = [];
+    chartSeries.value = [];
+    chartDefaultIndex.value = 0;
   }
 };
 
