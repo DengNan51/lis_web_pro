@@ -157,7 +157,7 @@ const getListApi = async (params) => {
   // });
   return {
     data: {
-      records: [1, 2, 3],
+      records: Array.from({ length: 10 }, (_, i) => ({})),
       total: 3
     }
   };
