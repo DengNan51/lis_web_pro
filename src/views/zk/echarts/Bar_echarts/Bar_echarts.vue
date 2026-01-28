@@ -213,10 +213,10 @@ const initOrUpdateChart = () => {
           }
         });
 
-        result += `
-          <div style="border-top: 1px solid #666; margin-top: 5px; padding-top: 5px; font-weight: bold;">
-            总计: ${total}
-          </div>`;
+        // result += `
+        //   <div style="border-top: 1px solid #666; margin-top: 5px; padding-top: 5px; font-weight: bold;">
+        //     总计: ${total}
+        //   </div>`;
 
         // 显示额外信息
         if (hasExtraInfo) {

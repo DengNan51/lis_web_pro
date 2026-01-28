@@ -68,7 +68,7 @@ const columns = computed(() => {
       children: fixedColumns
     }
   ];
-  
+
   // 根据接口返回的dynamicHeaders动态生成批号列（二级表头）
   const headers = props.dynamicHeaders?.length > 0 ? props.dynamicHeaders : [];
   headers.forEach((item, index) => {
@@ -76,7 +76,7 @@ const columns = computed(() => {
     let children = [];
     // 根据groupDetail生成子列
     if (item.groupDetail && item.groupDetail.length > 0) {
-      children = item.groupDetail.map(detail => ({
+      children = item.groupDetail.map((detail) => ({
         prop: detail.props,
         label: detail.label,
         minWidth: 80,
@@ -92,26 +92,30 @@ const columns = computed(() => {
       children: children
     });
   });
-  
+
   return cols;
 });
 
 // 监听dynamicHeaders变化，刷新表格
-watch(() => props.dynamicHeaders, () => {
-  refreshTable();
-}, { deep: true });
-
+// watch(
+//   () => props.dynamicHeaders,
+//   () => {
+//     refreshTable();
+//   },
+//   { deep: true }
+// );
 
 // 获取列表数据API
 const getListApi = async (params) => {
   try {
     // 构建compareItems数组
-    const compareItems = props.selectedRows?.map(row => ({
-      qcMaterialId: row.qcMaterialId || null,
-      batchId: row.batchId || '',
-      concentrationLevel: row.concentrationLevel || ''
-    })) || [];
-    
+    const compareItems =
+      props.selectedRows?.map((row) => ({
+        qcMaterialId: row.qcMaterialId || null,
+        batchId: row.batchId || "",
+        concentrationLevel: row.concentrationLevel || ""
+      })) || [];
+
     // 如果没有选中行，返回空数据
     if (compareItems.length === 0) {
       return {
@@ -122,12 +126,12 @@ const getListApi = async (params) => {
         }
       };
     }
-    
+
     const requestParams = {
-      date: props.queryForm?.date || '',
+      date: props.queryForm?.date || "",
       compareItems: compareItems
     };
-    
+
     const res = await getCompareInfoDetails(requestParams);
     if (res.code === 200 && res.data && res.data.length > 0) {
       // 处理返回数据，添加序号
@@ -151,7 +155,7 @@ const getListApi = async (params) => {
       }
     };
   } catch (error) {
-    console.error('获取对比信息表格数据失败:', error);
+    console.error("获取对比信息表格数据失败:", error);
     return {
       code: 200,
       data: {
@@ -190,12 +194,12 @@ onMounted(() => {
     th.batch-header-batch1 {
       background-color: #e8f5e9 !important;
     }
-    
+
     // 批号2 - 橙色背景
     th.batch-header-batch2 {
       background-color: #fff3e0 !important;
     }
-    
+
     // 批号3 - 红色背景
     th.batch-header-batch3 {
       background-color: #ffebee !important;

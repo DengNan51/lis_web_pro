@@ -80,6 +80,9 @@
 
     <!-- 签收失败弹窗 -->
     <Dialog_qssb ref="dialogQssbRef" @refresh="handleSearch" />
+
+    <!-- 条码打印 -->
+    <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
   </div>
 </template>
 
@@ -94,6 +97,10 @@ import Dialog_qssb from "./Dialog_qssb.vue";
 import { ybqs_getTableListByStatus, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
 import { cyzwh_getTableList,jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import { useDicts } from "@/hooks/useDicts";
+import { getPrintConfigApi } from "@/api/server/print"
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
+
 import dayjs from "dayjs";
 const { dicts } = useDicts([
   "dept", //科室下拉框
@@ -155,6 +162,24 @@ const columns = [
   { prop: "sendDeptName", label: "送检科室", minWidth: 120 },
   { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
 ];
+
+// 使用通用的 PDF 打印 Hook
+const {
+  pdfViewerRef: printViewerRef,
+  pdfPrintConfig,
+  printPdf,
+  handlePdfReady,
+  handlePdfError
+} = usePdfPrint();
+
+// 保存当前打印的条码
+const currentBarcodes = ref('');
+
+const pdfPrintMethods = {
+  setRef: (el) => (printViewerRef.value = el),
+  onReady: () => handlePdfReady(currentBarcodes.value),
+  onError: handlePdfError
+};
 
 // 获取样本类型统计数据
 const getTagCountData = async () => {
@@ -228,16 +253,40 @@ const handelConfig = async (action) => {
     // 重打条码
     print_cdtm: {
       needSelection: true,
-      handler: () => {
+      handler: async () => {
         // 打开打印回单弹窗
-        printDialogTitle.value = "打印回单";
-        printDialogColumns.value = [
-          { prop: "registrationNo", label: "登记号", minWidth: 120 },
-          { prop: "patientName", label: "患者姓名", minWidth: 100 },
-          { prop: "barcode", label: "条码号", minWidth: 140 },
-          { prop: "orderTime", label: "开单时间", minWidth: 160 }
-        ];
-        dialogCdtmRef.value?.openDialog(selectedRows.value);
+        // printDialogTitle.value = "打印回单";
+        // printDialogColumns.value = [
+        //   { prop: "registrationNo", label: "登记号", minWidth: 120 },
+        //   { prop: "patientName", label: "患者姓名", minWidth: 100 },
+        //   { prop: "barcode", label: "条码号", minWidth: 140 },
+        //   { prop: "orderTime", label: "开单时间", minWidth: 160 }
+        // ];
+        // dialogCdtmRef.value?.openDialog(selectedRows.value);
+
+        const barcodes = selectedRows.value.map((e) => e.barCode)
+        const barCodesStr = barcodes.join(',')
+        
+        // 保存条码供 handlePdfReady 使用
+        currentBarcodes.value = barcodes;
+        
+        // 模拟从接口获取配置参数
+        const res = await getPrintConfigApi();
+
+        const dynamicConfig = {
+          serverUrl: res.serverUrl,
+          token: res.token,
+          projectCode: res.projectCode,
+          templateId: res.templateId
+        };
+
+        // 使用 Hook 提供的打印方法，传入动态获取的配置
+        printPdf({
+          ...dynamicConfig,
+          queryParams: {
+            barcode: barCodesStr
+          }
+        });
       }
     },
     // 退回标本

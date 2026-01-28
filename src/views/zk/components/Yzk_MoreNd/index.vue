@@ -18,7 +18,7 @@
           <!-- 重置 -->
           <!-- <el-button plain @click="resetQuery">重置</el-button> -->
           <!-- 打印 -->
-          <el-button @click="resetQuery">
+          <el-button @click="handlePrint">
             <img :src="dayinIcon" class="w-4 h-4 mr-1" alt="" />
             打印
           </el-button>
@@ -216,6 +216,23 @@ const tabs = ref([
 const resetQuery = () => {
   groupId.value = '';
 }
+
+// 打印功能 - 获取当前显示的图表图片
+const handlePrint = () => {
+  // 获取当前激活的组件（质控信息tab）
+  if (activeTab.value === 'Zkxx' && comRef.value) {
+    const images = comRef.value.getCurrentChartImages?.();
+    
+    if (!images || images.length === 0) {
+      ElMessage.warning('当前没有可打印的图表');
+      return;
+    }
+    
+    console.log('获取到的图表图片:', images);    
+  } else {
+    ElMessage.warning('请先选择质控信息查看图表');
+  }
+};
 
 onMounted(() => {
   getjyzList();

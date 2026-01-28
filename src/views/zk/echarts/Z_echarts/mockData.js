@@ -267,3 +267,50 @@ export const zChartData = {
     // 注意：limitUp 和 limitDown 已移到 zChartData 顶层
   }
 }
+
+/**
+ * 空 series 测试数据
+ * 用于验证即使没有数据系列，水平参考线（markLine）仍然正常显示
+ */
+export const emptySeriesData = {
+  limitUp: 9,
+  limitDown: 1,
+  yAxisData: [
+    { label: '-3SD', value: 2, color: '#ff0000' },
+    { label: '-2SD', value: 3, color: '#ff9900' },
+    { label: '-1SD', value: 4, color: '#666666', hidden: false },
+    { label: '靶值', value: 5, color: '#00cc00' },
+    { label: '+1SD', value: 6, color: '#666666', hidden: false },
+    { label: '+2SD', value: 7, color: '#ff9900' },
+    { label: '+3SD', value: 8, color: '#ff0000' }
+  ],
+  markLines: [
+    { label: '+3SD', value: 8, color: '#ff0000' },
+    { label: '+2SD', value: 7, color: '#ff9900' },
+    { label: '+1SD', value: 6, color: '#999999', hidden: false },
+    { label: '靶值', value: 5, color: '#00cc00' },
+    { label: '-1SD', value: 4, color: '#999999', hidden: false },
+    { label: '-2SD', value: 3, color: '#ff9900' },
+    { label: '-3SD', value: 2, color: '#ff0000' }
+  ],
+  series: [], // 空数组，测试 markLine 是否仍然显示
+  echartsConfig: {
+    xAxisType: 'date',
+    showSplitLine: false,
+    showLine: true,
+    showSymbol: true,
+    showPoints: true,
+    connectNulls: false,
+    showVerticalLine: false,
+    verticalLineColor: '#cccccc',
+    hiddenTopLine: false,
+    warningColor: '#FF9933',
+    outOfControlColor: '#E53935',
+    splitLineColor: '#2E7D32',
+    showDate: false,
+    showStatus: false,
+    showResult: true,
+    showOperator: false,
+    padZero: false
+  }
+}
