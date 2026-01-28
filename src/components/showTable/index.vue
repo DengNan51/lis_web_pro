@@ -43,6 +43,7 @@ const columns = [
       :show-header="props.showHeader"
       :highlight-current-row="props.highlightCurrentRow"
       :row-style="props.rowStyle"
+      :span-method="props.spanMethod"
       @current-change="handleCurrentChange"
       @selection-change="handleSelectionChange"
       @row-click="handleRowClick"
@@ -111,6 +112,7 @@ const columns = [
           :fixed="item.fixed || COLUMNDEFAULT.fixed"
           :show-overflow-tooltip="item.showOverflowTooltip !== undefined ? item.showOverflowTooltip : COLUMNDEFAULT.showOverflowTooltip"
           :align="item.align || COLUMNDEFAULT.align"
+          :header-align="item.headerAlign"
         >
           <!-- 表头支持自定义 -->
           <template v-if="item.prop" #header>
@@ -160,6 +162,7 @@ const props = defineProps({
   isShowOperate: { type: Boolean, default: false }, //是否展示table操作列
   indexType: { type: Boolean, default: true }, //是否展示序号
   pageOrgin: { type: String, default: "" }, //来自哪个页面
+  spanMethod: { type: Function, default: null }, //合并行或列的方法
   rowStyle: {
     type: Function,
     default: ({ row, rowIndex }) => {

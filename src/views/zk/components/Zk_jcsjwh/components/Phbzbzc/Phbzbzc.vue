@@ -37,7 +37,7 @@
             </div> -->
           </div>
           <div class="flex-1 min-h-0">
-            <ShowTable ref="phTableRef" class="flex-1" :columns="phColumns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getZkwListApi" @handleCurrentChange="onZkwRowClick" :empty-description="query.instrumentId ? null : '请先选择上方仪器'">
+            <ShowTable ref="phTableRef" class="flex-1" :columns="phColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getZkwListApi" @handleCurrentChange="onZkwRowClick" :empty-description="query.instrumentId ? null : '请先选择上方仪器'">
               <template #operate="{ row }">
                 <el-button link size="small" type="primary" @click="handleEditPh(row)">编辑</el-button>
                 <el-button link size="small" type="danger" @click="handleDeletePh(row)">删除</el-button>
