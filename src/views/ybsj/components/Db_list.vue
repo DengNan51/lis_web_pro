@@ -5,8 +5,10 @@
   <div>
     <!-- 顶部查询区域 -->
     <div class="flex items-center gap-3 mb-4 pt-[12px]">
-      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px]" :clearable="false" />
-      <el-input v-model="query.barcode" placeholder="请输入条码/包裹号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px]"
+        :clearable="false" />
+      <el-input v-model="query.barcode" placeholder="请输入条码/包裹号" clearable class="w-[240px]"
+        @keyup.enter="handleSearch" />
       <el-button type="primary" @click="handleSearch">查询</el-button>
     </div>
 
@@ -14,7 +16,8 @@
     <div class="flex gap-4 h-[560px]">
       <!-- 左侧表格 - 包裹列表 -->
       <div class="flex-[4] overflow-hidden">
-        <ShowTable ref="leftTableRef" :columns="leftColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getPackageListApi" :index-type="true" @handleCurrentChange="handlePackageSelect">
+        <ShowTable ref="leftTableRef" :columns="leftColumns" :highlight-current-row="true" :pagination-is-show="false"
+          :get-list-api="getPackageListApi" :index-type="true" @handleCurrentChange="handlePackageSelect">
           <template #operate="{ row }">
             <el-button link type="primary" size="small" @click="handleCancelPackage(row)">取消打包</el-button>
             <el-button link type="primary" size="small" @click="handleReprintBarcode(row)">重打包裹码</el-button>
@@ -24,7 +27,9 @@
 
       <!-- 右侧表格 - 包裹详情 -->
       <div class="flex-[6] overflow-hidden">
-        <ShowTable ref="rightTableRef" :columns="rightColumns" :highlight-current-row="false" :pagination-is-show="false" :data="rightListData" :index-type="true" :empty-description="!currentPackage ? '请选择包裹' : '暂无数据'" />
+        <ShowTable ref="rightTableRef" :columns="rightColumns" :highlight-current-row="false"
+          :pagination-is-show="false" :data="rightListData" :index-type="true"
+          :empty-description="!currentPackage ? '请选择包裹' : '暂无数据'" />
       </div>
     </div>
 
@@ -32,6 +37,9 @@
     <div class="flex items-center justify-end mt-4">
       <el-button @click="handleClose">关闭</el-button>
     </div>
+
+    <!-- 条码打印 -->
+    <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
   </div>
 </template>
 
@@ -41,6 +49,9 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { ybsj_getPackageList, ybsj_batchCancelPackage } from "@/api/server/ybsj/ybsj.js";
 import dayjs from "dayjs";
+import { getPrintConfigApi } from "@/api/server/print"
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
 
 const emits = defineEmits(["close"]);
 const props = defineProps({
@@ -64,17 +75,35 @@ const query = reactive({
 const leftColumns = [
   { prop: "packageCode", label: "包裹号", minWidth: 120 },
   { prop: "count", label: "样本数量", minWidth: 100 },
-  { prop: "operate", label: "操作",minWidth: 80, fixed: "right" }
+  { prop: "operate", label: "操作", minWidth: 80, fixed: "right" }
 ];
 
 // 右侧包裹详情表格列定义（根据接口文档 PackedListDetailVO）
 const rightColumns = [
-  { prop: "sampleGroupName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
+  { prop: "sampleGroupName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "barCode", label: "条码号", minWidth: 100 },
   { prop: "patientName", label: "患者姓名", minWidth: 100 },
   { prop: "visitNo", label: "登记号", minWidth: 120 }
 ];
+
+// 使用通用的 PDF 打印 Hook
+const {
+  pdfViewerRef: printViewerRef,
+  pdfPrintConfig,
+  printPdf,
+  handlePdfReady,
+  handlePdfError
+} = usePdfPrint();
+
+// 保存当前打印的条码
+const currentBarcodes = ref('');
+
+const pdfPrintMethods = {
+  setRef: (el) => (printViewerRef.value = el),
+  onReady: () => handlePdfReady(currentBarcodes.value),
+  onError: handlePdfError
+};
 
 // 获取包裹列表数据
 const getPackageListApi = async () => {
@@ -149,11 +178,26 @@ const handleCancelPackage = async (row) => {
 // 重打包裹码
 const handleReprintBarcode = async (row) => {
   try {
-    // await ybsj_reprintPackageBarcode({
-    //   packageCode: row.packageCode
-    // });
-    //后续完善---到时候要调打印机
-    ElMessage.success("重打包裹码成功");
+    // 保存条码供 handlePdfReady 使用
+    currentBarcodes.value = row.barCode;
+
+    // 模拟从接口获取配置参数
+    const res = await getPrintConfigApi();
+
+    const dynamicConfig = {
+      serverUrl: res.serverUrl,
+      token: res.token,
+      projectCode: res.projectCode,
+      templateId: res.templateId
+    };
+
+    // 使用 Hook 提供的打印方法，传入动态获取的配置
+    printPdf({
+      ...dynamicConfig,
+      queryParams: {
+        barcode: row.barCode
+      }
+    });
   } catch (error) {
     console.error("重打包裹码失败:", error);
     // ElMessage.error(error?.message || "重打包裹码失败");

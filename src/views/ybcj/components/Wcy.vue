@@ -5,11 +5,14 @@
  * 
 -->
 <template>
-  <div class="h-full w-full flex flex-col overflow-hidden relative" :style="{ backgroundImage: `url(${bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }">
+  <div class="h-full w-full flex flex-col overflow-hidden relative"
+    :style="{ backgroundImage: `url(${bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }">
     <!-- 顶部搜索区域 - 居中布局 -->
     <div class="flex items-center justify-center pt-[70px] pb-[58px]">
-      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px] !h-[50px]" size="large" @change="handleSearch" />
-      <el-input v-model="query.keyword" placeholder="请输入条码号" clearable class="w-[450px] h-[50px] ml-[12px] mr-[12px]" @keyup.enter="handleSearch" size="large">
+      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD"
+        class="w-[140px] !h-[50px]" size="large" @change="handleSearch" />
+      <el-input v-model="query.keyword" placeholder="请输入条码号" clearable class="w-[450px] h-[50px] ml-[12px] mr-[12px]"
+        @keyup.enter="handleSearch" size="large">
         <template #prefix>
           <el-icon>
             <Search />
@@ -19,7 +22,8 @@
           <el-button type="primary" @click="handleSearch">查询</el-button>
         </template>
       </el-input>
-      <el-button type="primary" size="large" @click="handle_qrtm" class="h-[50px]" v-show="businessPermission.qcl_001.paramValue!='0'">确认条码</el-button>
+      <el-button type="primary" size="large" @click="handle_qrtm" class="h-[50px]"
+        v-show="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
       <el-button type="primary" size="large" @click="handle_zdzb" class="h-[50px]">重打条码</el-button>
       <el-button type="primary" size="large" @click="handle_qrcc" class="h-[50px]">确认采样</el-button>
     </div>
@@ -38,13 +42,19 @@
 
       <!-- 表格区域 -->
       <div class="flex-1 overflow-hidden">
-        <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getListApi" :is-show-selection="true" :index-type="true" @handleSelectionChange="handleSelectionChange" :row-style="getRowStyle">
+        <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false"
+          :get-list-api="getListApi" :is-show-selection="true" :index-type="true"
+          @handleSelectionChange="handleSelectionChange" :row-style="getRowStyle">
           <template #sampleTubeName="{ row }">
-            <el-tag class='w-full' :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+            <el-tag class='w-full' :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName
+            }}</el-tag>
           </template>
         </ShowTable>
       </div>
     </div>
+
+    <!-- 条码打印 -->
+    <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
   </div>
 </template>
 
@@ -56,9 +66,13 @@ import ShowTable from "@/components/showTable/index.vue";
 import { ybcj_getTableListByBarcode, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy, ybcj_statisticsCount } from "@/api/server/ybcj/ybcj.js";
 import bgImage from "@/assets/image/ybcj_view/ybcj_bg.png";
 import dayjs from "dayjs";
+import { getPrintConfigApi } from "@/api/server/print"
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
+
 import { useBusinessPermission } from "@/hooks/useDicts";
 const { businessPermission } = useBusinessPermission([
-  "qcl_001", 
+  "qcl_001",
 ]);
 
 const tableRef = ref();
@@ -74,12 +88,31 @@ const columns = [
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 100 },
   { prop: "age", label: "年龄", minWidth: 60 },
-  { prop: "sampleTubeName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampeVolume", label: "采样量提示", minWidth: 120 },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true }
 ];
 const tagCount = ref([]);
+
+// 使用通用的 PDF 打印 Hook
+const {
+  pdfViewerRef: printViewerRef,
+  pdfPrintConfig,
+  printPdf,
+  handlePdfReady,
+  handlePdfError
+} = usePdfPrint();
+
+// 保存当前打印的条码
+const currentBarcodes = ref('');
+
+const pdfPrintMethods = {
+  setRef: (el) => (printViewerRef.value = el),
+  onReady: () => handlePdfReady(currentBarcodes.value),
+  onError: handlePdfError
+};
+
 
 // 获取列表数据
 const getListApi = async (params) => {
@@ -158,9 +191,36 @@ const handleOperation = async (operationName, apiFunction, options = {}) => {
 // 确认条码
 const handle_qrtm = () => handleOperation("确认条码", ybcj_confirmBarcode_qrtm, { successMessage: "确认条码成功" });
 
-// 重打条码（暂不对接）
-const handle_zdzb = () => {
-  ElMessage.info("重打条码功能后续完善");
+// 重打条码
+const handle_zdzb = async () => {
+  if (!selectedRows.value.length) {
+    ElMessage.warning("请选择要操作的数据");
+    return;
+  }
+
+  const barcodes = selectedRows.value.map((e) => e.barCode)
+  const barCodesStr = barcodes.join(',')
+
+  // 保存条码供 handlePdfReady 使用
+  currentBarcodes.value = barcodes;
+
+  // 模拟从接口获取配置参数
+  const res = await getPrintConfigApi();
+
+  const dynamicConfig = {
+    serverUrl: res.serverUrl,
+    token: res.token,
+    projectCode: res.projectCode,
+    templateId: res.templateId
+  };
+
+  // 使用 Hook 提供的打印方法，传入动态获取的配置
+  printPdf({
+    ...dynamicConfig,
+    queryParams: {
+      barcode: barCodesStr
+    }
+  });
 };
 
 // 确认采样

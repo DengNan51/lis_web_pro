@@ -72,6 +72,9 @@
 
     <!-- 作废条码弹框 -->
     <Dialog_zf ref="dialogZfRef" @success="handleSearch" />
+
+    <!-- 条码打印 -->
+    <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
   </div>
 </template>
 
@@ -86,6 +89,10 @@ import Dialog_zf from "./Dialog_zf.vue";
 import { ybsj_getTableListByStatus, ybcj_resendAfterReturn, ybsj_statisticsCount } from "@/api/server/ybsj/ybsj.js";
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
+import { getPrintConfigApi } from "@/api/server/print"
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
+
 import { useBusinessPermission } from "@/hooks/useDicts";
 const { businessPermission } = useBusinessPermission([
   "qcl_010", //是否允许退回样本二次送检
@@ -143,6 +150,24 @@ const getRowStyle = ({ row }) => {
     9: { backgroundColor: "#FCA5A5" } // 红色 - 作废
   };
   return styles[row.status] || {};
+};
+
+// 使用通用的 PDF 打印 Hook
+const {
+  pdfViewerRef: printViewerRef,
+  pdfPrintConfig,
+  printPdf,
+  handlePdfReady,
+  handlePdfError
+} = usePdfPrint();
+
+// 保存当前打印的条码
+const currentBarcodes = ref('');
+
+const pdfPrintMethods = {
+  setRef: (el) => (printViewerRef.value = el),
+  onReady: () => handlePdfReady(currentBarcodes.value),
+  onError: handlePdfError
 };
 
 // 获取列表数据
@@ -251,8 +276,29 @@ const handleConfig = async (action) => {
     print_cdtm: {
       needSelection: true,
       handler: async (ids) => {
-        // TODO: 调用重打条码接口
-        ElMessage.success("重打条码成功");
+        const barcodes = selectedRows.value.map((e) => e.barCode)
+        const barCodesStr = barcodes.join(',')
+        
+        // 保存条码供 handlePdfReady 使用
+        currentBarcodes.value = barcodes;
+        
+        // 模拟从接口获取配置参数
+        const res = await getPrintConfigApi();
+
+        const dynamicConfig = {
+          serverUrl: res.serverUrl,
+          token: res.token,
+          projectCode: res.projectCode,
+          templateId: res.templateId
+        };
+
+        // 使用 Hook 提供的打印方法，传入动态获取的配置
+        printPdf({
+          ...dynamicConfig,
+          queryParams: {
+            barcode: barCodesStr
+          }
+        });
       }
     },
     // 作废条码
