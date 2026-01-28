@@ -4,12 +4,14 @@
     <HeaderTab v-model:selected-group="selectedGroup" @change="handleGroupChange" />
 
     <!-- 按钮群 -->
-    <ButtonsComp :btn-config="btnConfig">
-      <template #right>
-        <el-checkbox v-model="showSampleInfo">显示样本信息</el-checkbox>
-        <el-checkbox v-model="showGraphInfo">显示图形信息</el-checkbox>
-      </template>
-    </ButtonsComp>
+    <div class="px-[12px] py-[8px]">
+      <ButtonsComp :btn-config="btnConfig">
+        <template #right>
+          <el-checkbox v-model="showSampleInfo">显示样本信息</el-checkbox>
+          <el-checkbox v-model="showGraphInfo">显示图形信息</el-checkbox>
+        </template>
+      </ButtonsComp>
+    </div>
 
     <!-- 主内容区：左右分割 -->
     <div class="flex-1 overflow-hidden">

@@ -3,55 +3,43 @@
     <!-- 左侧：主内容区域 -->
     <div class="flex-1 flex flex-col overflow-hidden">
       <!-- 顶部：按钮群 -->
-      <div class="flex-shrink-0">
+      <div class="flex-shrink-0 py-[8px]">
         <ButtonsComp :btn-config="btnConfig">
           <template #right>
             <!-- 列控制按钮和弹窗 -->
             <el-popover ref="popoverRef" :visible="showColumnPanel" placement="bottom-start" :width="280" trigger="click" :teleported="false" @hide="showColumnPanel = false">
               <template #reference>
-                <el-button type="primary" size="small" @click="toggleColumnPanel">显示列</el-button>
+                <!-- <el-button type="primary" size="small" @click="toggleColumnPanel">显示列</el-button> -->
+                <div class=" border border-[#e5e6eb] rounded-md cursor-pointer border-solid w-[32px] h-[32px] flex items-center justify-center" @click="toggleColumnPanel">
+                  <img src="@/assets/image/ybcl_view/icons/列表排序.svg" alt="" class="w-[12px] h-[12px]" />
+                </div>
               </template>
 
               <!-- 列控制面板内容 -->
               <div class="column-control-content">
                 <div class="text-xs text-gray-500 mb-2">拖拽排序，勾选显示/隐藏</div>
-                <div class="max-h-[300px] overflow-hidden bg-white" style="position: relative">
-                  <!-- JavaScript拖拽排序列表 -->
-                  <div v-if="columnControlsLocal.length === 0" class="text-center text-gray-400 p-4">加载中...</div>
-                  <div v-else class="draggable-column-list">
-                    <div
-                      v-for="(element, index) in columnControlsLocal"
-                      :key="element.prop"
-                      :data-index="index"
-                      draggable="true"
-                      @dragstart="handleDragStart"
-                      @dragend="handleDragEnd"
-                      @dragover="handleDragOver"
-                      @dragenter="handleDragEnter"
-                      @dragleave="handleDragLeave"
-                      @drop="handleDrop"
-                      class="column-item"
-                      :class="{ 'drag-over': dragOverIndex === index, dragging: draggingIndex === index }"
-                    >
-                      <div class="column-content">
-                        <div class="drag-handle">
-                          <el-icon class="text-gray-400">
-                            <Rank />
-                          </el-icon>
-                        </div>
-                        <el-checkbox v-model="element.visible" size="small" @click.stop @change="onColumnVisibilityChange" />
-                        <span class="column-label">{{ element.label }}</span>
+
+                <!-- 使用拖拽组件 -->
+                <DragListComp :list="columnControlsLocal" key-field="prop" @change="handleColumnOrderChange">
+                  <template #default="{ item: element }">
+                    <div class="column-content">
+                      <div class="drag-handle">
+                        <el-icon class="text-gray-400">
+                          <Rank />
+                        </el-icon>
                       </div>
+                      <el-checkbox v-model="element.visible" size="small" @click.stop @change="onColumnVisibilityChange" />
+                      <span class="column-label">{{ element.label }}</span>
                     </div>
-                  </div>
-                </div>
+                  </template>
+                </DragListComp>
               </div>
             </el-popover>
           </template>
         </ButtonsComp>
       </div>
       <!-- 中间：表格 -->
-      <div class="flex-1 overflow-hidden p-2 pb-0">
+      <div class="flex-1 overflow-hidden pb-0">
         <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false">
           <!-- 结果状态列自定义 -->
           <template #resultStatus="{ row }">
@@ -67,7 +55,7 @@
       </div>
 
       <!-- 底部：评论组件 -->
-      <div class="flex-shrink-0 p-2 pt-0">
+      <div class="flex-shrink-0 pt-0">
         <CommentInfo :sample-data="sampleData" :comment-info="commentInfo" @update:comment-info="handleCommentUpdate" @save="handleCommentSave" />
       </div>
     </div>
@@ -86,8 +74,9 @@ import { ArrowDown, ArrowUp, Minus, Rank } from "@element-plus/icons-vue";
 // 移除Vue3DraggableResizable依赖，使用原生JavaScript拖拽
 import ShowTable from "@/components/showTable/index.vue";
 import ButtonsComp from "../../../ButtonsComp/ButtonsComp.vue";
-import CommentInfo from "./CommentInfo.vue";
+import CommentInfo from "./CommentInfo_ljz.vue";
 import ImageComp from "../ImageComp.vue";
+import DragListComp from "../DragListComp.vue";
 
 // 组件选项
 defineOptions({
@@ -113,11 +102,6 @@ const popoverRef = ref();
 const columnControlsLocal = ref([]);
 const showColumnPanel = ref(false);
 
-// 拖拽状态
-const draggingIndex = ref(-1);
-const dragOverIndex = ref(-1);
-let dragStartIndex = -1;
-
 // 按钮配置
 const btnConfig = ref([
   {
@@ -127,23 +111,29 @@ const btnConfig = ref([
   },
   {
     label: "保存",
+    type: "primary",
     onClick: () => handleAction("保存")
   },
   {
     label: "删除项目",
+    type: "danger",
+    plain: true,
     onClick: () => handleAction("删除项目")
   },
   {
     label: "上移",
+    plain: true,
     onClick: () => handleAction("上移")
   },
   {
     label: "下移",
+    plain: true,
     onClick: () => handleAction("下移")
   },
   {
     label: "项目处理",
     isDropdown: true,
+    plain: true,
     type: "default",
     items: [
       { label: "批量操作", onClick: () => ElMessage("批量操作") },
@@ -319,77 +309,12 @@ const onColumnVisibilityChange = () => {
   });
 };
 
-// JavaScript拖拽排序事件处理
-const handleDragStart = (event) => {
-  const index = parseInt(event.target.closest(".column-item").dataset.index);
-  dragStartIndex = index;
-  draggingIndex.value = index;
+// 列顺序变化处理
+const handleColumnOrderChange = (newOrderedList) => {
+  console.log("列顺序发生变化:", newOrderedList);
 
-  // 设置拖拽效果
-  event.dataTransfer.effectAllowed = "move";
-  event.dataTransfer.setData("text/html", "");
-
-  // 添加拖拽样式
-  event.target.style.opacity = "0.5";
-
-  console.log("开始拖拽项目:", index, columnControlsLocal.value[index]?.label);
-};
-
-const handleDragEnd = (event) => {
-  // 清理状态
-  draggingIndex.value = -1;
-  dragOverIndex.value = -1;
-  event.target.style.opacity = "";
-
-  console.log("拖拽结束");
-};
-
-const handleDragOver = (event) => {
-  event.preventDefault();
-  event.dataTransfer.dropEffect = "move";
-};
-
-const handleDragEnter = (event) => {
-  event.preventDefault();
-  const index = parseInt(event.target.closest(".column-item").dataset.index);
-  if (index !== dragStartIndex) {
-    dragOverIndex.value = index;
-  }
-};
-
-const handleDragLeave = (event) => {
-  // 只有当离开整个列项时才清除高亮
-  const rect = event.target.closest(".column-item").getBoundingClientRect();
-  const x = event.clientX;
-  const y = event.clientY;
-
-  if (x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) {
-    dragOverIndex.value = -1;
-  }
-};
-
-const handleDrop = (event) => {
-  event.preventDefault();
-  const dropIndex = parseInt(event.target.closest(".column-item").dataset.index);
-
-  if (dragStartIndex === dropIndex) {
-    dragOverIndex.value = -1;
-    return;
-  }
-
-  console.log(`拖拽排序: ${dragStartIndex} → ${dropIndex}`);
-
-  // 重新排列数组
-  const items = [...columnControlsLocal.value];
-  const draggedItem = items.splice(dragStartIndex, 1)[0];
-  items.splice(dropIndex, 0, draggedItem);
-
-  // 更新数据
-  columnControlsLocal.value = items;
-
-  // 清理状态
-  dragOverIndex.value = -1;
-  dragStartIndex = -1;
+  // 更新本地数据
+  columnControlsLocal.value = newOrderedList;
 
   // 触发表格重新渲染
   nextTick(() => {
@@ -455,59 +380,31 @@ onMounted(() => {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
   }
 
-  // JavaScript拖拽排序样式
+  // 列控制内容样式
   .column-control-content {
-    .draggable-column-list {
-      .column-item {
-        margin-bottom: 2px;
-        border-radius: 4px;
-        transition: all 0.2s ease;
-        cursor: move;
-        user-select: none;
+    .column-content {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px;
+      background: white;
+      border: 1px solid #e5e7eb;
+      border-radius: 4px;
 
-        &:hover {
-          transform: translateY(-1px);
-          box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      .drag-handle {
+        cursor: grab;
+        display: flex;
+        align-items: center;
+
+        &:active {
+          cursor: grabbing;
         }
+      }
 
-        &.dragging {
-          opacity: 0.8;
-          transform: rotate(2deg) scale(1.05);
-          z-index: 1000;
-          box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-        }
-
-        &.drag-over {
-          background-color: rgba(59, 130, 246, 0.1);
-          border: 2px dashed #3b82f6;
-          transform: scale(1.02);
-        }
-
-        .column-content {
-          display: flex;
-          align-items: center;
-          gap: 8px;
-          padding: 8px;
-          background: white;
-          border: 1px solid #e5e7eb;
-          border-radius: 4px;
-
-          .drag-handle {
-            cursor: grab;
-            display: flex;
-            align-items: center;
-
-            &:active {
-              cursor: grabbing;
-            }
-          }
-
-          .column-label {
-            flex: 1;
-            font-size: 14px;
-            font-weight: 500;
-          }
-        }
+      .column-label {
+        flex: 1;
+        font-size: 14px;
+        font-weight: 500;
       }
     }
   }

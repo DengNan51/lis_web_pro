@@ -7,7 +7,7 @@
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
 <template>
-  <div class="buttons-comp bg-white border-b border-[#e5e6eb] px-[12px] py-[8px]">
+  <div class="buttons-comp bg-white border-b border-[#e5e6eb]">
     <div class="flex items-center justify-between">
       <!-- 左侧：按钮群 -->
       <div class="flex items-center gap-2 flex-wrap">
