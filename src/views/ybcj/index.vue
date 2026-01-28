@@ -27,7 +27,6 @@ import Ycy from "./components/Ycy.vue";
 import {
   getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
 } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
-import Wcy_list from "./components/Wcy_list.vue";
 // import { useBusinessPermission } from "@/hooks/useDicts";
 
 // const { businessPermission } = useBusinessPermission(["qcl_005"]);

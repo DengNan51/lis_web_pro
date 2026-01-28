@@ -139,10 +139,7 @@ const initViewer = async (skipLoad = false, zoomLevel = 1) => {
 
 // 模板加载后的数据处理
 const handleTemplateLoaded = async () => {
-  // 优先处理查询参数，如果存在则进行实时查询
-  if (props.queryParams) {
-    await handleRealtimeQuery(props.queryParams, () => initViewer(true, currentZoom.value))
-  } else if (props.mode === 'preview') {
+  if (props.mode === 'preview') {
     if (props.customInputs) {
       const mergedInputs = originalInputs.value.map((originalItem, index) => {
         const customItem = props.customInputs[index] || {}
@@ -157,8 +154,11 @@ const handleTemplateLoaded = async () => {
       applySpecialInputs(inputs.value[0])
     }
   } else if (props.mode === 'realtime') {
-    // 如果是 realtime 模式但没传 queryParams，则使用默认值
-    inputs.value = JSON.parse(JSON.stringify(originalInputs.value))
+    if (props.queryParams) {
+      await handleRealtimeQuery(props.queryParams, () => initViewer(true, currentZoom.value))
+    } else {
+      inputs.value = JSON.parse(JSON.stringify(originalInputs.value))
+    }
   }
   
   emit('template-loaded', { 

@@ -62,6 +62,7 @@
                       :style="{ height: ljChartDataList.length > 1 ? '420px' : '100%' }"
                     >
                       <LJ_echarts
+                        :ref="el => ljChartRefs[idx] = el"
                         :qc-name="ljItem.qcName"
                         :target="ljItem.target"
                         :limitUp="ljItem.limitUp"
@@ -89,7 +90,7 @@
                       class="w-full"
                       :style="{ height: zChartDataList.length > 1 ? '420px' : '100%' }"
                     >
-                      <Z_echarts :chart-data="zItem" />
+                      <Z_echarts :ref="el => zChartRefs[idx] = el" :chart-data="zItem" />
                     </div>
                   </div>
                 </template>
@@ -116,7 +117,7 @@
                     class="w-full"
                     :style="{ height: qualitativeChartDataList.length > 1 ? '420px' : '100%' }"
                   >
-                    <Z_echarts :chart-data="qItem" />
+                    <Z_echarts :ref="el => qualitativeChartRefs[idx] = el" :chart-data="qItem" />
                   </div>
                 </div>
               </template>
@@ -208,6 +209,11 @@ const phRef = ref();
 const dialogLjConfigRef = ref(null);
 // Z图配置弹框引用
 const dialogZConfigRef = ref(null);
+
+// ECharts 组件引用数组
+const ljChartRefs = ref([]);
+const zChartRefs = ref([]);
+const qualitativeChartRefs = ref([]);
 
 // 左侧表格复选框选中行
 const selectedLeftRows = ref([]);
@@ -600,6 +606,61 @@ const refreshLeftTable = async (reset = false) => {
   await Promise.resolve(res);
 };
 
+/**
+ * 获取当前显示的图表图片
+ * @param {Object} options - 导出配置
+ * @param {String} options.type - 图片类型：'png' | 'jpeg'，默认 'png'
+ * @param {Number} options.pixelRatio - 图片分辨率倍数，默认 2
+ * @param {String} options.backgroundColor - 背景色，默认 '#fff'
+ * @returns {Array<String>} 返回图片 base64 数组（可能有多个图表）
+ */
+const getCurrentChartImages = (options = {}) => {
+  const images = [];
+  const defaultOptions = {
+    type: 'png',
+    pixelRatio: 2,
+    backgroundColor: '#fff',
+    ...options
+  };
+
+  // 根据当前激活的 tab 获取对应的图表
+  if (activeChartTab.value === 'LJ' && ljChartRefs.value?.length) {
+    // LJ 图
+    ljChartRefs.value.forEach((chartRef) => {
+      if (chartRef && typeof chartRef.getChartImage === 'function') {
+        const imageUrl = chartRef.getChartImage(defaultOptions);
+        if (imageUrl) {
+          images.push(imageUrl);
+        }
+      }
+    });
+  } else if (activeChartTab.value === 'Z' && zChartRefs.value?.length) {
+    // Z 图
+    zChartRefs.value.forEach((chartRef) => {
+      if (chartRef && typeof chartRef.getChartImage === 'function') {
+        const imageUrl = chartRef.getChartImage(defaultOptions);
+        if (imageUrl) {
+          images.push(imageUrl);
+        }
+      }
+    });
+  }
+
+  // 定性图（如果有）
+  if (qualitativeChartRefs.value?.length) {
+    qualitativeChartRefs.value.forEach((chartRef) => {
+      if (chartRef && typeof chartRef.getChartImage === 'function') {
+        const imageUrl = chartRef.getChartImage(defaultOptions);
+        if (imageUrl) {
+          images.push(imageUrl);
+        }
+      }
+    });
+  }
+
+  return images;
+};
+
 const selectFirstRowIfNeeded = async () => {
   await nextTick();
   if (selectedLeftRows.value?.length) return;
@@ -617,7 +678,8 @@ const selectFirstRowIfNeeded = async () => {
 
 // 暴露方法给父组件
 defineExpose({
-  refreshLeftTable
+  refreshLeftTable,
+  getCurrentChartImages
 });
 
 // 监听selectedItem变化，重新查询左侧表格
