@@ -248,7 +248,7 @@
 
     <!-- 右侧：样本基本信息（根据 showSampleInfo 控制显示） -->
     <div v-if="showSampleInfo" class="w-[300px] h-full overflow-hidden">
-      <YbBaseInfo :sample-data="tableClickRow" />
+      <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" />
     </div>
   </div>
 </template>
@@ -271,6 +271,7 @@ const props = defineProps({
 const emit = defineEmits(["rowClick", "selectionChange"]);
 
 const tableRef = ref();
+const ybBaseInfoRef = ref(); // YbBaseInfo 组件引用
 const activeCollapse = ref([]);
 
 // 搜索表单
@@ -481,8 +482,32 @@ const handleSelectionChange = (rows) => {
   emit("selectionChange", rows);
 };
 
+// 刷新列表
+const refreshList = () => {
+  if (tableRef.value?.getList) {
+    tableRef.value.getList(searchForm, true);
+  }
+};
+
+// 清空样本基本信息表单
+const clearBaseForm = () => {
+  // 先清空选中的行
+  tableClickRow.value = null;
+  
+  // 调用 YbBaseInfo 的 clearForm 方法
+  if (ybBaseInfoRef.value?.clearForm) {
+    ybBaseInfoRef.value.clearForm();
+  }
+};
+
 onMounted(() => {
-  tableRef.value?.getList(searchForm, true);
+  refreshList();
+});
+
+// 暴露方法供父组件调用
+defineExpose({
+  refreshList,
+  clearBaseForm
 });
 </script>
 

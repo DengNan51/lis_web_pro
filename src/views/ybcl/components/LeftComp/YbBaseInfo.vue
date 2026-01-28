@@ -6,12 +6,9 @@
     <!-- 表单 -->
     <div class="flex-1 overflow-hidden">
       <el-scrollbar>
-        <div class="py-[12px] ml-[12px] mr-[12px] overflow-hidden" v-if="sampleData">
+        <div class="py-[12px] ml-[12px] mr-[12px] overflow-hidden">
           <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="80px" />
         </div>
-        <template v-else>
-          <el-empty description="请选择左侧记录" />
-        </template>
       </el-scrollbar>
     </div>
   </div>
@@ -30,33 +27,38 @@ const props = defineProps({
 
 const formRef = ref();
 
-// 表单数据
-const form = reactive({
-  checkDate: "2022/10/24",
-  sampleNumber: 1,
-  barcode: 1,
-  registrationNumber: 1,
-  visitType: "门诊",
-  sampleType: "血清",
-  addTag: 1,
-  name: 1,
-  registrationNum: 1,
-  gender: "男",
-  age: 1,
-  medicalHistory: 1111,
-  bed: 1,
-  receiveTime: "2022/10/24",
-  sealTime: "2022/10/24",
-  inspectTime: "2022/10/24",
+// 空表单模板（用于清空或重置表单）
+const emptyForm = {
+  checkDate: "",
+  sampleNumber: "",
+  barcode: "",
+  registrationNumber: "",
+  visitType: "",
+  sampleType: "",
+  addTag: "",
+  name: "",
+  registrationNum: "",
+  gender: "",
+  age: "",
+  medicalHistory: "",
+  bed: "",
+  receiveTime: "",
+  sealTime: "",
+  inspectTime: "",
   inspector: "",
-  initialTime: "2022/10/24",
+  initialTime: "",
   initialInspector: "",
-  auditTime: "2022/10/24",
+  auditTime: "",
   auditor: "",
   sampleNote: "",
   clinicalDiagnosis: "",
   ethnicity: "",
   bedNumber: ""
+};
+
+// 表单数据
+const form = reactive({
+  ...emptyForm
 });
 
 // 表单配置
@@ -130,6 +132,46 @@ watch(
   },
   { immediate: true, deep: true }
 );
+
+// 清空表单
+const clearForm = () => {
+  //先删除form中的所有属性避免占内存
+  Object.keys(form).forEach((key) => {
+    delete form[key];
+  });
+  // 使用 emptyForm 重置表单内容
+  Object.keys(emptyForm).forEach((key) => {
+    form[key] = emptyForm[key];
+  });
+
+  // 清除表单验证
+  if (formRef.value?.clearValidate) {
+    formRef.value.clearValidate();
+  }
+};
+
+// 保存表单
+const saveForm = async () => {
+  try {
+    // 验证表单
+    await formRef.value?.validate();
+
+    // TODO: 调用保存接口
+    console.log("保存表单数据:", form);
+
+    return { success: true, data: { ...form } };
+  } catch (error) {
+    console.error("表单验证失败:", error);
+    return { success: false, error };
+  }
+};
+
+// 暴露方法和数据供父组件调用
+defineExpose({
+  clearForm,
+  saveForm,
+  emptyForm // 暴露空表单模板，方便外部使用
+});
 </script>
 
 <style scoped lang="scss">

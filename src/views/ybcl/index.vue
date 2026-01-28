@@ -17,19 +17,21 @@
     <div class="flex-1 overflow-hidden">
       <el-splitter style="height: 100%">
         <el-splitter-panel size="50%">
-          <LeftComp :show-sample-info="showSampleInfo" @row-click="leftHandleSampleRowClick" @selection-change="leftHandleSelectionChange" />
+          <LeftComp ref="leftCompRef" :show-sample-info="showSampleInfo" @row-click="leftHandleSampleRowClick" @selection-change="leftHandleSelectionChange" />
         </el-splitter-panel>
         <el-splitter-panel>
           <RightCopm :group-type="selectedGroup" :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" />
         </el-splitter-panel>
       </el-splitter>
     </div>
+    <!-- 动态弹框组件 -->
+    <component :is="dialogComponents[currentDialogName]" ref="dialogRef" @refresh="handleDialogRefresh" />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed } from "vue";
-import { ElMessage } from "element-plus";
+import { ref, reactive, computed, defineAsyncComponent, nextTick, shallowRef } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
 import LeftComp from "./components/LeftComp/LeftComp.vue";
@@ -45,7 +47,32 @@ const showSampleInfo = ref(true);
 const showGraphInfo = ref(false);
 
 const leftClickSampleData = ref(null); // 选中的样本数据
-const leftSelectedSamples = ref([]); //左边表格选中的样本
+const leftSelectedSamples = ref([]); // 左边表格选中的样本
+const leftCompRef = ref(); // LeftComp 组件引用
+const dialogRef = ref(); // 弹框组件引用
+const dialogKey = ref(0); // 弹框唯一标识，用于强制重新挂载
+
+// 动态弹框配置
+const dialogComponents = {
+  // 批量操作弹框
+  plxz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plxz.vue")),
+  plcs: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plcs.vue")),
+  plsh: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plsh.vue")),
+  // 单行操作弹框
+  cgzhzk: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_cgzhzk.vue")),
+  xsybjg: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_xsybjg.vue")),
+  hbjyd: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_hbjyd.vue")),
+  ybjs: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_ybjs.vue")),
+  czjl: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_czjl.vue")),
+  // 设置类弹框
+  shsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_shsz.vue")),
+  znshsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_znshsz.vue")),
+  bdtmmb: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_bdtmmb.vue"))
+};
+
+// 当前显示的弹框（使用 shallowRef 避免组件对象被深度响应式化）
+const currentDialogName = ref("1");
+const currentDialogData = ref(null);
 
 // 按钮配置
 const btnConfig = computed(() => {
@@ -161,10 +188,433 @@ const leftHandleSelectionChange = (rows) => {
   console.log("勾选的样本:", rows);
 };
 
-// 按钮操作
+// ==================== 工具方法 ====================
+
+/**
+ * 打开弹框
+ * @param {string} dialogKeyName - 弹框组件 key
+ * @param {any} data - 传递给弹框的数据
+ */
+const openDialog = async (dialogKeyName, data) => {
+  currentDialogName.value = dialogKeyName;
+  currentDialogData.value = data;
+  setTimeout(() => {
+    dialogRef.value?.open(data);
+  }, 100);
+};
+
+/**
+ * 弹框刷新回调
+ */
+const handleDialogRefresh = () => {
+  // 刷新左侧列表
+  if (leftCompRef.value?.refreshList) {
+    leftCompRef.value.refreshList();
+  }
+};
+
+// ==================== 按钮操作方法 ====================
+
+/**
+ * 刷新列表
+ */
+const handleRefresh = () => {
+  if (leftCompRef.value?.refreshList) {
+    leftCompRef.value.refreshList();
+    ElMessage.success("刷新成功");
+  }
+};
+
+/**
+ * 新增样本
+ */
+const handleNew = () => {
+  // 1. 确保勾选显示样本信息
+  showSampleInfo.value = true;
+  
+  // 2. 清空选中的样本数据
+  leftClickSampleData.value = null;
+  
+  // 3. 调用 LeftComp 的 clearBaseForm 方法清空表单
+  if (leftCompRef.value?.clearBaseForm) {
+    leftCompRef.value.clearBaseForm();
+  }
+  
+  ElMessage.success("已清空表单，请填写新样本信息");
+};
+
+/**
+ * 保存表单
+ */
+const handleSave = async () => {
+  try {
+    // TODO: 调用保存接口
+    ElMessage.success("保存成功");
+    handleDialogRefresh();
+  } catch (error) {
+    console.error("保存失败:", error);
+    ElMessage.error(error?.message || "保存失败");
+  }
+};
+
+/**
+ * 检验确认
+ */
+const handleConfirm = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    // TODO: 调用检验确认接口
+    console.log("检验确认:", leftClickSampleData.value);
+    ElMessage.success("检验确认成功");
+    handleDialogRefresh();
+  } catch (error) {
+    console.error("检验确认失败:", error);
+    ElMessage.error(error?.message || "检验确认失败");
+  }
+};
+
+/**
+ * 初审
+ */
+const handleInitialReview = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    // TODO: 调用初审接口
+    console.log("初审:", leftClickSampleData.value);
+    ElMessage.success("初审成功");
+    handleDialogRefresh();
+  } catch (error) {
+    console.error("初审失败:", error);
+    ElMessage.error(error?.message || "初审失败");
+  }
+};
+
+/**
+ * 审核
+ */
+const handleAudit = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    // TODO: 调用审核接口
+    console.log("审核:", leftClickSampleData.value);
+    ElMessage.success("审核成功");
+    handleDialogRefresh();
+  } catch (error) {
+    console.error("审核失败:", error);
+    ElMessage.error(error?.message || "审核失败");
+  }
+};
+
+/**
+ * 取消确认
+ */
+const handleCancelConfirm = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm("确定要取消确认吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
+
+    // TODO: 调用取消确认接口
+    console.log("取消确认:", leftClickSampleData.value);
+    ElMessage.success("取消确认成功");
+    handleDialogRefresh();
+  } catch (error) {
+    if (error !== "cancel") {
+      console.error("取消确认失败:", error);
+      ElMessage.error(error?.message || "取消确认失败");
+    }
+  }
+};
+
+/**
+ * 取消审核
+ */
+const handleCancelAudit = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm("确定要取消审核吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
+
+    // TODO: 调用取消审核接口
+    console.log("取消审核:", leftClickSampleData.value);
+    ElMessage.success("取消审核成功");
+    handleDialogRefresh();
+  } catch (error) {
+    if (error !== "cancel") {
+      console.error("取消审核失败:", error);
+      ElMessage.error(error?.message || "取消审核失败");
+    }
+  }
+};
+
+/**
+ * 样本撤销核收
+ */
+const handleRevokeReceipt = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm("确定要撤销核收吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
+
+    // TODO: 调用撤销核收接口
+    console.log("撤销核收:", leftClickSampleData.value);
+    ElMessage.success("撤销核收成功");
+    handleDialogRefresh();
+  } catch (error) {
+    if (error !== "cancel") {
+      console.error("撤销核收失败:", error);
+      ElMessage.error(error?.message || "撤销核收失败");
+    }
+  }
+};
+
+/**
+ * 删除
+ */
+const handleDelete = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm("确定要删除吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
+
+    // TODO: 调用删除接口
+    console.log("删除:", leftClickSampleData.value);
+    ElMessage.success("删除成功");
+    handleDialogRefresh();
+  } catch (error) {
+    if (error !== "cancel") {
+      console.error("删除失败:", error);
+      ElMessage.error(error?.message || "删除失败");
+    }
+  }
+};
+
+/**
+ * 删除检验单恢复
+ */
+const handleRecoverDelete = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    // TODO: 调用恢复接口
+    console.log("删除检验单恢复:", leftClickSampleData.value);
+    ElMessage.success("恢复成功");
+    handleDialogRefresh();
+  } catch (error) {
+    console.error("恢复失败:", error);
+    ElMessage.error(error?.message || "恢复失败");
+  }
+};
+
+/**
+ * 批量新增申请单
+ */
+const handleBatchAdd = () => {
+  if (leftSelectedSamples.value.length === 0) {
+    ElMessage.warning("请先勾选样本");
+    return;
+  }
+  openDialog("plxz", leftSelectedSamples.value);
+};
+
+/**
+ * 批量初审
+ */
+const handleBatchInitialReview = () => {
+  if (leftSelectedSamples.value.length === 0) {
+    ElMessage.warning("请先勾选样本");
+    return;
+  }
+  openDialog("plcs", leftSelectedSamples.value);
+};
+
+/**
+ * 批量审核
+ */
+const handleBatchAudit = () => {
+  if (leftSelectedSamples.value.length === 0) {
+    ElMessage.warning("请先勾选样本");
+    return;
+  }
+  openDialog("plsh", leftSelectedSamples.value);
+};
+
+/**
+ * 常规转质控
+ */
+const handleConvertToQC = () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+  openDialog("cgzhzk", leftClickSampleData.value);
+};
+
+/**
+ * 稀释样本结果
+ */
+const handleDilution = () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+  openDialog("xsybjg", leftClickSampleData.value);
+};
+
+/**
+ * 合并检验单
+ */
+const handleMerge = () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+  openDialog("hbjyd", leftClickSampleData.value);
+};
+
+/**
+ * 样本拒收
+ */
+const handleReject = () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+  openDialog("ybjs", leftClickSampleData.value);
+};
+
+/**
+ * 操作记录
+ */
+const handleOperationLog = () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+  openDialog("czjl", leftClickSampleData.value);
+};
+
+/**
+ * 打印预览
+ */
+const handlePrintPreview = () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+  ElMessage.info("打印预览功能开发中...");
+};
+
+/**
+ * 补打条码
+ */
+const handleReprintBarcode = () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+  ElMessage.info("补打条码功能开发中...");
+};
+
+/**
+ * 审核设置
+ */
+const handleAuditSettings = () => {
+  openDialog("shsz");
+};
+
+/**
+ * 智能审核设置
+ */
+const handleIntelligentAuditSettings = () => {
+  openDialog("znshsz");
+};
+
+/**
+ * 补打条码模板设计
+ */
+const handleBarcodeTemplateDesign = () => {
+  openDialog("bdtmmb");
+};
+
+// 按钮操作分发
 const handleAction = (action) => {
-  ElMessage.info(`执行操作: ${action}`);
-  // TODO: 实现具体业务逻辑
+  const actionMap = {
+    刷新: handleRefresh,
+    新增: handleNew,
+    保存: handleSave,
+    检验确认: handleConfirm,
+    初审: handleInitialReview,
+    审核: handleAudit,
+    取消确认: handleCancelConfirm,
+    取消审核: handleCancelAudit,
+    打印预览: handlePrintPreview,
+    常规转质控: handleConvertToQC,
+    稀释样本结果: handleDilution,
+    合并检验单: handleMerge,
+    样本拒收: handleReject,
+    样本撤销核收: handleRevokeReceipt,
+    删除: handleDelete,
+    删除检验单恢复: handleRecoverDelete,
+    补打条码: handleReprintBarcode,
+    操作记录: handleOperationLog,
+    批量新增申请单: handleBatchAdd,
+    批量初审: handleBatchInitialReview,
+    批量审核: handleBatchAudit,
+    审核设置: handleAuditSettings,
+    智能审核设置: handleIntelligentAuditSettings,
+    补打条码模板设计: handleBarcodeTemplateDesign
+  };
+
+  const handler = actionMap[action];
+  if (handler) {
+    handler();
+  } else {
+    ElMessage.info(`执行操作: ${action}`);
+  }
 };
 </script>
 

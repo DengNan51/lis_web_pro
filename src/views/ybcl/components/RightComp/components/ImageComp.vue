@@ -6,66 +6,68 @@
     </div>
     
     <!-- 图片列表 -->
-    <div class="flex-1 overflow-auto p-3">
-      <template v-if="imageList && imageList.length > 0">
-        <div class="space-y-4">
-          <div v-for="(image, index) in imageList" :key="image.id || index" class="image-item">
-            <!-- 图片名称 -->
-            <div class="text-sm font-medium mb-2 text-gray-700">
-              {{ image.name }}
-            </div>
-            
-            <!-- 图片容器 -->
-            <div class="relative">
-              <el-image
-                :src="image.url"
-                :preview-src-list="previewList"
-                :initial-index="index"
-                class="w-full h-[200px] object-cover rounded border"
-                fit="cover"
-                @error="handleImageError"
-                @load="handleImageLoad"
-              >
-                <!-- 加载中状态 -->
-                <template #placeholder>
-                  <div class="w-full h-[200px] flex items-center justify-center bg-gray-100 rounded">
-                    <el-icon class="text-gray-400 text-xl">
-                      <Picture />
-                    </el-icon>
-                  </div>
-                </template>
-                
-                <!-- 错误状态 -->
-                <template #error>
-                  <div class="w-full h-[200px] flex flex-col items-center justify-center bg-gray-100 rounded">
-                    <el-icon class="text-gray-400 text-xl mb-2">
-                      <Picture />
-                    </el-icon>
-                    <span class="text-xs text-gray-500">图片加载失败</span>
-                  </div>
-                </template>
-              </el-image>
+    <el-scrollbar class="flex-1">
+      <div class="p-3">
+        <template v-if="imageList && imageList.length > 0">
+          <div class="space-y-4">
+            <div v-for="(image, index) in imageList" :key="image.id || index" class="image-item">
+              <!-- 图片名称 -->
+              <div class="text-sm font-medium mb-2 text-gray-700">
+                {{ image.name }}
+              </div>
               
-              <!-- 放大按钮 -->
-              <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                <el-button 
-                  size="small" 
-                  type="primary" 
-                  :icon="ZoomIn"
-                  circle
-                  @click="handlePreview(index)"
-                />
+              <!-- 图片容器 -->
+              <div class="relative">
+                <el-image
+                  :src="image.url"
+                  :preview-src-list="previewList"
+                  :initial-index="index"
+                  class="w-full h-[200px] object-cover rounded border"
+                  fit="cover"
+                  @error="handleImageError"
+                  @load="handleImageLoad"
+                >
+                  <!-- 加载中状态 -->
+                  <template #placeholder>
+                    <div class="w-full h-[200px] flex items-center justify-center bg-gray-100 rounded">
+                      <el-icon class="text-gray-400 text-xl">
+                        <Picture />
+                      </el-icon>
+                    </div>
+                  </template>
+                  
+                  <!-- 错误状态 -->
+                  <template #error>
+                    <div class="w-full h-[200px] flex flex-col items-center justify-center bg-gray-100 rounded">
+                      <el-icon class="text-gray-400 text-xl mb-2">
+                        <Picture />
+                      </el-icon>
+                      <span class="text-xs text-gray-500">图片加载失败</span>
+                    </div>
+                  </template>
+                </el-image>
+                
+                <!-- 放大按钮 -->
+                <div class="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <el-button 
+                    size="small" 
+                    type="primary" 
+                    :icon="ZoomIn"
+                    circle
+                    @click="handlePreview(index)"
+                  />
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </template>
-      
-      <!-- 空状态 -->
-      <template v-else>
-        <el-empty description="暂无图像信息" />
-      </template>
-    </div>
+        </template>
+        
+        <!-- 空状态 -->
+        <template v-else>
+          <el-empty description="暂无图像信息" />
+        </template>
+      </div>
+    </el-scrollbar>
   </div>
 </template>
 
