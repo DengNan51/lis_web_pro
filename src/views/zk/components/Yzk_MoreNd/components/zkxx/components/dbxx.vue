@@ -58,8 +58,8 @@ const isEditing = ref(false);
 
 // 复选框选项
 const checkOptions = reactive({
-  excludeCalc: false,
-  showUnused: false
+  excludeCalc: true,
+  showUnused: true
 });
 
 // 表格引用

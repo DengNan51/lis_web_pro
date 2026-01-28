@@ -141,14 +141,14 @@
         <!-- 对比信息 -->
         <Dbxx v-if="activeRightTab === 'Dbxx'" ref="dbxxRef" :dynamic-headers="dynamicHeaders" :selected-item="props.selectedItem" :date-range="dateRange" :selected-rows="selectedLeftRows" />
         <!-- 动态批号tabs -->
-        <Ph v-else :key="activeRightTab" ref="phRef" :batch-info="currentBatchInfo" :selected-item="props.selectedItem" :date-range="dateRange" />
+        <Ph v-else :key="activeRightTab" ref="phRef" :batch-info="currentBatchInfo" :selected-item="props.selectedItem" :date-range="dateRange" @saved="handlePhSaved" />
       </div>
     </div>
   </div>
   <!-- LJ图配置弹框 -->
   <DialogEchartsConfig ref="dialogLjConfigRef" config-type="lj" @save="handleSaveConfig"/>
   <!-- Z图配置弹框 -->
-  <DialogEchartsConfig ref="dialogZConfigRef" config-type="line" title="Z值图配置" @save="handleSaveZConfig"/>
+  <DialogEchartsConfig ref="dialogZConfigRef" config-type="z" title="Z值图配置" @save="handleSaveZConfig"/>
 </template>
 
 <script setup>
@@ -350,6 +350,10 @@ const handleSelectionChange = async (selection) => {
   activeRightTab.value = "Dbxx";
   // 刷新对比信息表格
   dbxxRef.value?.refreshTable?.();
+};
+
+const handlePhSaved = async () => {
+  await updateChartData();
 };
 
 // 获取对比信息表头和动态tabs
@@ -588,6 +592,10 @@ const handleSaveZConfig = (config) => {
       ...item,
       echartsConfig: { ...config }
     }));
+    console.log(config,'config');
+    
+    console.log(zChartDataList.value,'zChartDataList.value');
+    
     ElMessage.success("Z图配置已保存");
   }
 

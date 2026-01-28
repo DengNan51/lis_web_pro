@@ -11,7 +11,7 @@
     <!-- 左侧：树形结构 -->
     <div class="flex flex-col overflow-hidden w-[180px] left_border">
       <div class="text-[14px] text-[#1A1A1A] font-semibold p-3">专业-仪器</div>
-      <LeftTree @check="handleTreeCheck" />
+      <LeftTree ref="leftTreeRef" @check="handleTreeCheck" />
     </div>
 
     <!-- 右侧：内容区域 -->
@@ -180,6 +180,9 @@ const tableRef = ref();
 const formRef = ref();
 const dialogReasonRef = ref();
 const currentDialogType = ref("");
+const leftTreeRef = ref();
+
+const userTouchedTree = ref(false);
 
 // 当前选中的行
 const currentRow = ref(null);
@@ -395,6 +398,7 @@ const formRules = {};
  * 处理树节点勾选
  */
 const handleTreeCheck = (checkedNodes) => {
+  userTouchedTree.value = true;
   queryForm.selectedInstruments = checkedNodes;
   console.log("选中仪器:", checkedNodes);
   // 刷新表格
@@ -418,6 +422,7 @@ const handleReset = () => {
   queryForm.dateRange = getDefaultDateRange();
   queryForm.auditStatus = "";
   queryForm.month = null;
+  userTouchedTree.value = false;
   clearSelectedState();
   tableRef.value?.getList();
 };
@@ -444,7 +449,7 @@ const getTableListApi = async (params) => {
     outOfControlFlag: null, // 失控标识（0-在控，1-失控，2-警告）
     specialtyId: null,
     instrumentId: null,
-    qcMaterialId: null,
+    specInsMatIds: [],
     itemId: null
   };
 
@@ -453,13 +458,32 @@ const getTableListApi = async (params) => {
     queryParams.insQcPeriodResultIds = transferResultIds.value;
   }
 
-  // 如果选中了树节点（质控物），添加到查询条件
+  // 如果选中了树节点（第三层质控物），添加到查询条件（数组）
   if (queryForm.selectedInstruments && queryForm.selectedInstruments.length > 0) {
-    // 取第一个选中的质控物ID（如果需要支持多选，需要后端支持）
-    queryParams.qcMaterialId = queryForm.selectedInstruments[0].id;
+    queryParams.specInsMatIds = queryForm.selectedInstruments.map((n) => n?.id).filter((id) => id);
   }
 
   const res = await skcl_getTableList(queryParams);
+
+  if (!userTouchedTree.value) {
+    const list = Array.isArray(res?.data)
+      ? res.data
+      : res?.data?.records || res?.data?.result || [];
+
+    const ids = Array.from(
+      new Set(
+        (list || [])
+          .map((r) => r?.specInsMatId)
+          .filter((id) => id !== null && id !== undefined && id !== "")
+      )
+    );
+
+    if (ids.length > 0) {
+      leftTreeRef.value?.setCheckedKeys?.(ids);
+      queryForm.selectedInstruments = ids.map((id) => ({ id }));
+    }
+  }
+
   return res;
 };
 
@@ -483,6 +507,7 @@ const handleRowClick = (row) => {
   formData.outOfAuditUserName = row.outOfAuditUserName || "";
   formData.outOfAuditTime = row.outOfAuditTime || "";
   formData.outOfIsProcessed = row.outOfIsProcessed;
+  formData.outOfControlHandleValue = row.outOfControlHandleValue || null;
 
   // 后端返回的是字符串，需要解析为数组
   formData.reasonIds = row.outOfControlReason ? [{ id: 1, name: row.outOfControlReason }] : [];
@@ -492,10 +517,13 @@ const handleRowClick = (row) => {
   formData.remarkIds = row.outOfControlRemark ? [{ id: 1, name: row.outOfControlRemark }] : [];
   formData.auditOpinion = row.outOfAuditOpinion ? [{ id: 1, name: row.outOfAuditOpinion }] : [];
   formData.clinical = "1";
-  formData.outOfControlHandleValue = "";
 };
 
 const handleMonthChange = (value) => {
+  if (!value) {
+    return
+  }
+  console.log(value,'valueer');
   queryForm.month = value;
   queryForm.dateRange = [dayjs(value).startOf("month").format("YYYY-MM-DD"), dayjs(value).endOf("month").format("YYYY-MM-DD")];
   clearSelectedState();

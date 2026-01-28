@@ -62,7 +62,7 @@
 
           <!-- 显示质控点（叉叉标记） -->
           <div class="config-item">
-            <label class="config-label">显示质控点</label>
+            <label class="config-label">显示不使用质控点</label>
             <el-checkbox v-model="formData.showPoints" />
           </div>
 
@@ -292,7 +292,7 @@ const handleSave = () => {
   // 根据类型返回对应的配置
   const config = {};
 
-  if (props.configType === "lj") {
+  if (props.configType === "lj" || props.configType === "z") {
     config.xAxisType = formData.xAxisType;
     config.showDate = formData.showDate;
     config.showStatus = formData.showStatus;
