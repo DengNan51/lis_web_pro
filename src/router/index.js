@@ -56,15 +56,6 @@ const router = createRouter({
       },
       component: () => import("@/views/zk/echarts/index.vue")
     },
-    {
-      path: "/yblr",
-      name: "yblr",
-      sort: 5,
-      meta: {
-        title: "样本录入"
-      },
-      component: () => import("@/views/yblr/index.vue")
-    }
   ]
 });
 router.beforeEach((to, form) => {

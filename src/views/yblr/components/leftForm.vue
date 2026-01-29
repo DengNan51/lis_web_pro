@@ -50,7 +50,6 @@ const formConfig = computed(() => [
     prop: "barCode",
     span: 24,
     labelPosition: "left",
-    rules: [{ required: true, message: "请输入", trigger: "blur" }],
     attrs: {},
     events: {}
   },
@@ -60,7 +59,6 @@ const formConfig = computed(() => [
     prop: "applyCode",
     span: 24,
     labelPosition: "left",
-    rules: [{ required: true, message: "请输入申请单号", trigger: "blur" }],
     attrs: {},
     events: {}
   },
@@ -70,7 +68,6 @@ const formConfig = computed(() => [
     prop: "visitNo",
     span: 24,
     labelPosition: "left",
-    rules: [{ required: true, message: "请输入登记号", trigger: "blur" }],
     attrs: {},
     events: {}
   },
@@ -80,7 +77,6 @@ const formConfig = computed(() => [
     prop: "patientName",
     span: 24,
     labelPosition: "left",
-    rules: [{ required: true, message: "请输入姓名", trigger: "blur" }],
     attrs: {},
     events: {}
   },
