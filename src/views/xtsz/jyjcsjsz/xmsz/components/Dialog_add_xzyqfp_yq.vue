@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-26 18:13:24
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-28 16:49:18
+ * @LastEditTime: 2026-01-29 09:27:52
  * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Dialog_add_xzyqfp_yq.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -10,7 +10,7 @@
   <el-dialog v-model="visible" width="520px" :close-on-click-modal="false" title="分配仪器" @close="handleClose">
     <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
       <template #instrumentId>
-        <searchSelectVal v-model="form.instrumentId" placeholder="请选择" clearable class="w-[240px]" :httpFn="yqsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
+        <searchSelectVal v-model="form.instrumentId" placeholder="请选择" clearable class="w-[240px]" :httpFn="yqsz_getTableList" :sendData="{ status: 1, groupId: props.groupId }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
       </template>
     </CustomForm>
     <template #footer>
