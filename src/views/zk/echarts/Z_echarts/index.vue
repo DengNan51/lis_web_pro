@@ -7,7 +7,10 @@
   <div class="z-demo-container">
     <div class="header">
       <h2>📉 Z值质控图演示</h2>
-      <el-button type="primary" @click="openConfig">图表配置</el-button>
+      <div class="header-actions">
+        <el-button @click="toggleData">{{ isEmptyData ? '显示正常数据' : '测试空数据' }}</el-button>
+        <el-button type="primary" @click="openConfig">图表配置</el-button>
+      </div>
     </div>
     
     <!-- 图表展示 -->
@@ -40,12 +43,21 @@
 import { ref } from 'vue'
 import Z_echarts from './Z_echarts.vue'
 import DialogEchartsConfig from '../DialogEchartsConfig/DialogEchartsConfig.vue'
-import { zChartData } from './mockData'
+import { zChartData, emptySeriesData } from './mockData'
 
 const dialogConfigRef = ref(null)
 
 // 折叠面板激活项
 const activeNames = ref(['1'])
+
+// 空数据测试模式标识
+const isEmptyData = ref(false)
+
+// 切换数据
+const toggleData = () => {
+  isEmptyData.value = !isEmptyData.value
+  chartData1.value = isEmptyData.value ? emptySeriesData : zChartData
+}
 
 // 打开配置弹框
 const openConfig = () => {
@@ -424,6 +436,11 @@ const chartData = ref({
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
+}
+
+.header-actions {
+  display: flex;
+  gap: 10px;
 }
 
 h2 {

@@ -21,14 +21,16 @@
 
         <!-- Tab内容区域 -->
         <div class="flex-1 flex flex-col min-h-0">
-          <el-tabs v-model="activeTab" class="flex-1">
+          <!-- <el-tabs v-model="activeTab" class="flex-1">
             <el-tab-pane label="靶值标准差" name="bzbzc" :disabled="editableTab !== 'bzbzc'">
               <Tab_dialog_bz ref="bzTabRef" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" />
             </el-tab-pane>
             <el-tab-pane label="定性" name="dx" :disabled="editableTab !== 'dx'">
               <Tab_dialog_dx ref="dxTabRef" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" />
             </el-tab-pane>
-          </el-tabs>
+          </el-tabs> -->
+          <Tab_dialog_bz ref="bzTabRef" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" v-if="activeTab === 'bzbzc'" />
+          <Tab_dialog_dx ref="dxTabRef" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" v-if="activeTab === 'dx'" />
         </div>
       </div>
     </el-scrollbar>
@@ -341,13 +343,13 @@ const open = async (row, tabType = "bzbzc", selectedPh = null) => {
         if (tabType === "bzbzc" && res.data.targetValueItemList) {
           let tableData = res.data.targetValueItemList.map((item) => ({
             ...item,
-            specialHandle:0
+            specialHandle: 0
           }));
           await bzTabRef.value?.loadData?.(tableData);
         } else if (tabType === "dx" && res.data.qualitativeItemList) {
           let tableData = res.data.qualitativeItemList.map((item) => ({
             ...item,
-            specialHandle:0
+            specialHandle: 0
           }));
           await dxTabRef.value?.loadData?.(tableData);
         }

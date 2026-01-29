@@ -71,7 +71,7 @@ import Dialog_add_zkw from "./components/Dialog_add_zkw.vue";
 import Dialog_add_zkw_ph from "./components/Dialog_add_zkw_ph.vue";
 import dayjs from "dayjs";
 import { LOCAL_DICTS } from "@/stores/localDicts";
-import { 
+import {
   zkw_getTableList,//质控物分页查询
   zkw_delete,//删除质控物
   ph_getTableList,//批号分页查询
@@ -169,9 +169,9 @@ const phTableRef = ref();
 // 批号列表列配置
 const phColumns = [
   { prop: "batchName", label: "批号名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "validDate", label: "有效日期", minWidth: 120,format: (row) => dayjs(row.validDate).format("YYYY-MM-DD") },
-  { prop: "startUseDate", label: "开始使用日期", minWidth: 130,format: (row) => dayjs(row.startUseDate).format("YYYY-MM-DD") },
-  { prop: "endUseDate", label: "截至日期", minWidth: 120,format: (row) => dayjs(row.endUseDate).format("YYYY-MM-DD") },
+  { prop: "validDate", label: "有效日期", minWidth: 120, format: (row) => row.validDate && dayjs(row.validDate).format("YYYY-MM-DD") },
+  { prop: "startUseDate", label: "开始使用日期", minWidth: 130, format: (row) => row.startUseDate && dayjs(row.startUseDate).format("YYYY-MM-DD") },
+  { prop: "endUseDate", label: "截至日期", minWidth: 120, format: (row) => row.endUseDate && dayjs(row.endUseDate).format("YYYY-MM-DD") },
   { prop: "operate", label: "操作", width: 140, fixed: "right" }
 ];
 
@@ -180,7 +180,7 @@ const getPhListApi = async (params) => {
   if (!selectedZkw.value || !selectedZkw.value.id) {
     return { code: 200, data: { records: [], total: 0 } };
   }
-  
+
   const res = await ph_getTableList({
     ...params,
     keyword: phQuery.keyword,

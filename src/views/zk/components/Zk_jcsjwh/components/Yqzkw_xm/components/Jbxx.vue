@@ -26,10 +26,12 @@
               pageKey="pageNum"
               :includeKeyword="true"
               :defaults="[{ id: form.instrumentId, tname: form.instrumentName }]"
-              @change="(val,data)=>{
-                form.instrumentName = data.tname;
-                handleChangeYqAndZkw()
-              }"
+              @change="
+                (val, data) => {
+                  form.instrumentName = data.tname;
+                  handleChangeYqAndZkw();
+                }
+              "
             />
           </template>
           <template #qcMaterialId="{ formData }">
@@ -47,13 +49,15 @@
               pageKey="pageNum"
               :includeKeyword="true"
               :defaults="[{ id: form.qcMaterialId, qcName: form.qcMaterialName }]"
-              @change="(val,data)=>{
-                console.log(val,data,data.qcName)
-                form.qcMaterialName = data.qcName;
-                handleChangeYqAndZkw()
-              }"
+              @change="
+                (val, data) => {
+                  console.log(val, data, data.qcName);
+                  form.qcMaterialName = data.qcName;
+                  handleChangeYqAndZkw();
+                }
+              "
             >
-              <template #default="{ row }">{{ row.qcName }} / {{LOCAL_DICTS.ConcentrationLevelEnum.find(item=>item.value===row.concentrationLevel)?.label }} / {{ row.manufacturer }}</template>
+              <template #default="{ row }">{{ row.qcName }} / {{ LOCAL_DICTS.ConcentrationLevelEnum.find((item) => item.value === row.concentrationLevel)?.label }} / {{ row.manufacturer }}</template>
             </searchSelectVal>
           </template>
         </CustomForm>
@@ -158,7 +162,7 @@ const formConfig = computed(() => [
     label: "显示顺序",
     span: 12,
     prop: "displayOrder",
-    attrs: { placeholder: "请输入显示顺序",min:0,max:9999,step:1,stepStrictly:true }
+    attrs: { placeholder: "请输入显示顺序", min: 0, max: 9999, step: 1, stepStrictly: true }
   },
   {
     type: "switch",
@@ -201,11 +205,16 @@ const handleDelete = () => {
   emits("delete");
 };
 const handleChangeYqAndZkw = () => {
-    if(!props.selectedId&&form.instrumentName&&form.qcMaterialName){
-        form.instrumentQcName = form.instrumentName + '-' + form.qcMaterialName;
-    }
+  if (!props.selectedId && form.instrumentName && form.qcMaterialName) {
+    form.instrumentQcName = form.instrumentName + "-" + form.qcMaterialName;
+  }
 };
 defineExpose({ reset, formRef });
 </script>
 
-<style scoped></style>
+<style scoped lang="scss">
+:deep(.el-form-item__label) {
+  pointer-events: none; /* 禁止label接收任何鼠标事件（点击、hover等） */
+  cursor: default; /* 鼠标移上label时显示默认光标，提示不可点击 */
+}
+</style>

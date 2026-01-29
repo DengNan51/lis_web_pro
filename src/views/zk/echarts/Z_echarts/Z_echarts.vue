@@ -407,7 +407,7 @@ const initChart = () => {
             // 系列名称和颜色标记
             html += `<div style="margin-bottom: 3px;">
               <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${param.color}; margin-right: 5px;"></span>
-              <strong>${param.seriesName}</strong>
+              <strong>${param.seriesName || ""}</strong>
             </div>`;
           }
 
@@ -426,24 +426,24 @@ const initChart = () => {
           if (item) {
             // 测量值（Y轴值）- 如果有原始值则显示原始值
             if (item.originalValue !== undefined) {
-              html += `<div style="padding-left: 15px;">测量值: <strong style="color: #E53935;">${item.measuredValue}</strong> <span style="color: #999;">(显示在 ${item.value})</span></div>`;
+              html += `<div style="padding-left: 15px;">测量值: <strong style="color: #E53935;">${item.measuredValue || ""}</strong> <span style="color: #999;">(显示在 ${item.value || ""})</span></div>`;
             } else {
-              html += `<div style="padding-left: 15px;">测量值: <strong>${item.measuredValue}</strong></div>`;
+              html += `<div style="padding-left: 15px;">测量值: <strong>${item.measuredValue || ""}</strong></div>`;
             }
 
             // 日期
             if (item.date) {
-              html += `<div style="padding-left: 15px;">日期: ${item.date}</div>`;
+              html += `<div style="padding-left: 15px;">日期: ${item.date || ""}</div>`;
             }
 
             // 操作者
             if (item.name) {
-              html += `<div style="padding-left: 15px;">操作者: ${item.name}</div>`;
+              html += `<div style="padding-left: 15px;">操作者: ${item.operator || ""}</div>`;
             }
 
             // 批号
             if (item.batch) {
-              html += `<div style="padding-left: 15px;">批号: ${item.batch}</div>`;
+              html += `<div style="padding-left: 15px;">批号: ${item.batch || ""}</div>`;
             }
 
             // 质控状态
@@ -452,17 +452,17 @@ const initChart = () => {
               if (item.controlStatus.includes("失控")) statusColor = "#E53935";
               else if (item.controlStatus.includes("警告")) statusColor = "#FF9933";
               else if (item.controlStatus.includes("在控")) statusColor = "#6CB542";
-              html += `<div style="padding-left: 15px;">状态: <strong style="color: ${statusColor};">${item.controlStatus}</strong></div>`;
+              html += `<div style="padding-left: 15px;">状态: <strong style="color: ${statusColor};">${item.controlStatus || ""}</strong></div>`;
             }
 
             // 备注
             if (item.remark) {
-              html += `<div style="padding-left: 15px;">备注: ${item.remark}</div>`;
+              html += `<div style="padding-left: 15px;">备注: ${item.remark || ""}</div>`;
             }
           } else {
             // 简单数值格式
             const displayValue = Array.isArray(param.data) ? param.data[1] : param.data;
-            html += `<div style="padding-left: 15px;">测量值: <strong>${displayValue}</strong></div>`;
+            html += `<div style="padding-left: 15px;">测量值: <strong>${displayValue || ""}</strong></div>`;
           }
 
           html += "</div>";
@@ -475,11 +475,13 @@ const initChart = () => {
     legend: {
       show: true, // 始终显示图例
       data:
-        props.chartData.series?.map((s, index) => ({
-          name: s.name,
-          // legend图标与series的symbol匹配，自动分配
-          icon: s.symbol || SYMBOLS[index % SYMBOLS.length]
-        })) || [],
+        props.chartData.series
+          ?.filter((s) => s.name !== "_markLineCarrier_") // 过滤掉隐藏的 markLine 承载系列
+          .map((s, index) => ({
+            name: s.name,
+            // legend图标与series的symbol匹配，自动分配
+            icon: s.symbol || SYMBOLS[index % SYMBOLS.length]
+          })) || [],
       top: 10
     },
     grid: {
@@ -552,6 +554,30 @@ const initChart = () => {
       }
     ],
     series: [
+      // 独立的隐藏系列，专门用于显示水平参考线（markLine）
+      // 不参与数据展示和图例，确保 series 为空或第一个系列被隐藏时，参考线仍然显示
+      ...(markLineData.length > 0
+        ? [
+            {
+              name: "_markLineCarrier_", // 特殊名称，不显示在图例中
+              type: "line",
+              data: [], // 无数据点
+              silent: true, // 不响应鼠标事件
+              legendHoverLink: false,
+              symbol: "none",
+              lineStyle: {
+                opacity: 0 // 完全透明，不显示线条
+              },
+              markLine: {
+                silent: true,
+                symbol: "none",
+                data: markLineData
+              },
+              yAxisIndex: 0,
+              z: -1 // 最底层
+            }
+          ]
+        : []),
       // 折线 series（根据 showLine 控制，只显示正常点 status !== 0）
       ...(showLine
         ? seriesProcessedData.map((processedItem, index) => ({
@@ -649,16 +675,8 @@ const initChart = () => {
             // backgroundColor: "rgba(255, 255, 255, 0.9)",
             padding: [1, 1],
             borderRadius: 2
-          },
-          // 只在第一个系列上显示参考线（避免重复）
-          markLine:
-            index === 0 && markLineData.length > 0
-              ? {
-                silent: true,
-                symbol: "none",
-                data: markLineData
-              }
-              : undefined
+          }
+          // markLine 已移至独立的隐藏系列中，不再绑定在数据系列上
         }))
         : []),
       // 不正常点（status=0）的 X 标记显示 - 根据 showPoints 控制显示/隐藏

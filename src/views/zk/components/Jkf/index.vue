@@ -19,7 +19,7 @@
               clearable
               class="!w-[240px]"
               :httpFn="jkf_instrumentOptions"
-              :sendData="{ status: 1,qcMaterialId:query.qcMaterialId,itemId:query.itemId }"
+              :sendData="{ status: 1, qcMaterialId: query.qcMaterialId, itemId: query.itemId }"
               label="tname"
               value="id"
               listName="records"
@@ -37,7 +37,7 @@
               clearable
               class="!w-[240px]"
               :httpFn="jkf_qcMaterialOptions"
-              :sendData="{ instrumentId: query.instrumentId,itemId:query.itemId }"
+              :sendData="{ instrumentId: query.instrumentId, itemId: query.itemId }"
               label="tname"
               value="id"
               listName="records"
@@ -73,7 +73,14 @@
           </div>
         </div>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="leftRef" class="h-full" :columns="leftColumns" :highlight-current-row="true" :get-list-api="getLeftList" :pagination-is-show="false" @handleCurrentChange="handleRowClick" />
+          <ShowTable ref="leftRef" class="h-full" :columns="leftColumns" :highlight-current-row="true" :get-list-api="getLeftList" :pagination-is-show="false" @handleCurrentChange="handleRowClick">
+            <template #targetValueStartDate="{ row }">
+              {{ row.targetValueStartDate ? dayjs(row.targetValueStartDate).format("YYYY-MM-DD") : "" }}
+            </template>
+            <template #targetValueEndDate="{ row }">
+              {{ row.targetValueEndDate ? dayjs(row.targetValueEndDate).format("YYYY-MM-DD") : "" }}
+            </template>
+          </ShowTable>
         </div>
       </div>
 
@@ -118,10 +125,10 @@ import {
   zkw_getTableList //质控物
 } from "@/api/server/zk/Zkjcsjwh.js";
 import {
-  jkf_yqxm_getTableList ,//仪器-项目
-  jkf_instrumentOptions ,//查询质控仪器列表
-  jkf_qcMaterialOptions ,//查询质控物列表
-  jkf_itemOptions ,//查询项目列表
+  jkf_yqxm_getTableList, //仪器-项目
+  jkf_instrumentOptions, //查询质控仪器列表
+  jkf_qcMaterialOptions, //查询质控物列表
+  jkf_itemOptions //查询项目列表
 } from "@/api/server/zk/Jkf.js";
 const query = reactive({
   instrumentId: "",
@@ -146,7 +153,9 @@ const leftColumns = [
   { prop: "itemShortName", label: "项目简称", minWidth: 80, showOverflowTooltip: true },
   { prop: "qcMaterialName", label: "仪器质控物", minWidth: 80, showOverflowTooltip: true },
   { prop: "batchNumber", label: "批号", minWidth: 80, showOverflowTooltip: true },
-  { prop: "concentrationName", label: "浓度", minWidth: 80, showOverflowTooltip: true }
+  { prop: "concentrationName", label: "浓度", minWidth: 80, showOverflowTooltip: true },
+  { prop: "targetValueStartDate", label: "靶向开始日期", minWidth: 120, showOverflowTooltip: true },
+  { prop: "targetValueEndDate", label: "靶向结束日期", minWidth: 120, showOverflowTooltip: true }
 ];
 
 /**

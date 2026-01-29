@@ -29,7 +29,7 @@
 <script setup>
 import { ref, computed, watch, onMounted, inject } from "vue";
 import { Plus } from "@element-plus/icons-vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import {
   getCompareInfxoGroupDetail //相关信息-动态tab的表格明细
@@ -147,6 +147,17 @@ const handleDelete = async () => {
     ElMessage.warning("该行数据无法删除");
     return;
   }
+
+  // 二次弹窗确认
+  const confirm = await ElMessageBox.confirm("是否确实不再使用此条质控？", "删除确认", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning"
+  });
+  if (!confirm) {
+    return;
+  }
+
   try {
     const res = await getUpdateProjectDisplayDelete({ resultId });
     if (res.code === 200) {

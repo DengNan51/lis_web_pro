@@ -1,0 +1,47 @@
+{
+  "name": "@zyxx/pdfme-viewer",
+  "version": "1.0.1",
+  "description": "一个基于 pdfme 的 PDF 预览和渲染组件",
+  "main": "index.vue",
+  "keywords": [
+    "pdf",
+    "viewer",
+    "pdfme",
+    "vue3",
+    "component"
+  ],
+  "author": "Your Name",
+  "license": "MIT",
+  "publishConfig": {
+    "registry": "http://10.0.15.7:8082/repository/local-npm/",
+    "access": "restricted"
+  },
+  "scripts": {
+    "publish:pkg": "node publish.js",
+    "prepublishOnly": "echo 'Ready to publish'",
+    "version": "echo 'Version updated'",
+    "postversion": "git push && git push --tags"
+  },
+  "peerDependencies": {
+    "vue": "^3.0.0",
+    "element-plus": "^2.0.0",
+    "@pdfme/ui": "^5.5.8",
+    "@pdfme/generator": "^5.5.8",
+    "@pdfme/schemas": "^5.5.8",
+    "@pdfme/common": "^5.5.8"
+  },
+  "files": [
+    "index.vue",
+    "utils.js",
+    "plugins.js",
+    "README.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/pdf-viewer"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/pdf-viewer/issues"
+  },
+  "homepage": "https://github.com/your-org/pdf-viewer#readme"
+}

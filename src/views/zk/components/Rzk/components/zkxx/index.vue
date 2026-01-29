@@ -142,6 +142,8 @@ const handleSelectionChange = async (selection) => {
     await getCompareHeaders(selection);
     // 刷新对比信息表格
     dbxxRef.value?.refreshTable?.();
+    // 刷新
+    phRef.value?.refreshTable();
   } else {
     // 清空选择时清空动态表头
     dynamicHeaders.value = [];
@@ -225,8 +227,8 @@ const currentBatchInfo = computed(() => {
   if (activeTab.value === "Dbxx" || !dynamicHeaders.value?.length) {
     return null;
   }
-  console.log(activeTab.value,'activeTab.value');
-  console.log(dynamicHeaders.value,'dynamicHeaders.value');
+  console.log(activeTab.value, "activeTab.value");
+  console.log(dynamicHeaders.value, "dynamicHeaders.value");
   return dynamicHeaders.value.find((item) => item.resultId === activeTab.value) || null;
 });
 
