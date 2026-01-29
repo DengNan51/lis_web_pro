@@ -2,7 +2,6 @@
 import LeftForm from "./components/leftForm.vue";
 import { nextTick, onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
-import ButtonsComp from "@/views/ybcl/components/ButtonsComp/ButtonsComp.vue";
 
 const leftForm = ref({});
 
