@@ -56,7 +56,7 @@ const tabList = [
   { 
     name: 'lsdb', 
     label: '历史对比', 
-    component: defineAsyncComponent(() => import('./Tab_lsdb.vue'))
+    component: defineAsyncComponent(() => import('./Tab_lsdb/index.vue'))
   },
   { 
     name: 'xgyzbg', 
