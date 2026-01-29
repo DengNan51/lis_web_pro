@@ -21,14 +21,16 @@
 
         <!-- Tab内容区域 -->
         <div class="flex-1 flex flex-col min-h-0">
-          <el-tabs v-model="activeTab" class="flex-1">
+          <!-- <el-tabs v-model="activeTab" class="flex-1">
             <el-tab-pane label="靶值标准差" name="bzbzc" :disabled="editableTab !== 'bzbzc'">
               <Tab_dialog_bz ref="bzTabRef" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" />
             </el-tab-pane>
             <el-tab-pane label="定性" name="dx" :disabled="editableTab !== 'dx'">
               <Tab_dialog_dx ref="dxTabRef" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" />
             </el-tab-pane>
-          </el-tabs>
+          </el-tabs> -->
+          <Tab_dialog_bz ref="bzTabRef" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" v-if="activeTab === 'bzbzc'" />
+          <Tab_dialog_dx ref="dxTabRef" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" v-if="activeTab === 'dx'" />
         </div>
       </div>
     </el-scrollbar>
@@ -247,7 +249,8 @@ const open = async (row, tabType = "bzbzc", selectedPh = null) => {
 
   if (row) {
     // 编辑模式
-    if (tabType === "dx") {
+    // if (tabType === "dx") {
+    if (false) {
       // 定性编辑：直接使用列表行数据，不调用接口
       //清空basicInfo
       for (const key in basicInfo) {
@@ -298,8 +301,11 @@ const open = async (row, tabType = "bzbzc", selectedPh = null) => {
           // 等待 DOM 更新完成，确保子组件完全挂载
           await nextTick();
           // 调用子组件加载数据
-          if (res.data.periodDetails) {
+          console.log('res.data------', res.data,res.data.periodDetails,res.data.qualitativePeriods)
+          if(tabType == "bzbzc"){
             await bzTabRef.value?.loadData?.(res.data.periodDetails);
+          }else{
+            await dxTabRef.value?.loadData?.(res.data.qualitativePeriods);
           }
         } else {
           ElMessage.error("获取详情失败");
@@ -341,13 +347,13 @@ const open = async (row, tabType = "bzbzc", selectedPh = null) => {
         if (tabType === "bzbzc" && res.data.targetValueItemList) {
           let tableData = res.data.targetValueItemList.map((item) => ({
             ...item,
-            specialHandle:0
+            specialHandle: 0
           }));
           await bzTabRef.value?.loadData?.(tableData);
         } else if (tabType === "dx" && res.data.qualitativeItemList) {
           let tableData = res.data.qualitativeItemList.map((item) => ({
             ...item,
-            specialHandle:0
+            specialHandle: 0
           }));
           await dxTabRef.value?.loadData?.(tableData);
         }
@@ -385,6 +391,7 @@ const handleSave = async () => {
 
     // 组装保存数据
     const saveData = {
+      periodType: activeTab.value === "bzbzc" ? 0 : 1, //bzbzc-靶值标准差 dx-定性 0-靶值标准差（定量），1-定性
       batchId: basicInfo.batchId,
       useDateStart: basicInfo.startUseDate, //使用开始日期
       useDateEnd: basicInfo.endUseDate, //使用结束日期

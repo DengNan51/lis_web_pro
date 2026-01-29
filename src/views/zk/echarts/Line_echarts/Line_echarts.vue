@@ -40,7 +40,7 @@ const initChart = () => {
   const xAxisType = config.xAxisType || 'date'; // X轴类型：'date'-日期 | 'batch'-批次号
   const showLegend = config.showLegend !== undefined ? config.showLegend : true;
   const showSplitLine = config.showSplitLine !== undefined ? config.showSplitLine : true;
-  const smooth = config.smooth !== undefined ? config.smooth : true;
+  const smooth = config.smooth !== undefined ? config.smooth : false;
   const showSymbol = config.showSymbol !== undefined ? config.showSymbol : true;
   const showArea = config.showArea !== undefined ? config.showArea : false;
   const showCrossLine = config.showCrossLine !== undefined ? config.showCrossLine : true;

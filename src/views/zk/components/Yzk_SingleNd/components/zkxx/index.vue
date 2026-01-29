@@ -534,15 +534,15 @@ const updateChartData = async (row) => {
           }))
         })),
         echartsConfig: {
-         xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
-         showDate: xtcsData.value.showDate == 1 ? true : false,
-          showStatus: false,
-          showResult: true,
-          showOperator: false,
-          showVerticalLine: false,
-          showSplitLine: false,
-          showLine: true,
-          showPoints: true,
+          xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
+          showDate: xtcsData.value.showDate == 1 ? true : false,
+          showStatus: xtcsData.value.showStatus == 1 ? true : false,
+          showResult: xtcsData.value.showResult == 1 ? true : false,
+          showOperator: xtcsData.value.showOperator == 1 ? true : false,
+          showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
+          showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
+          showLine: xtcsData.value.showLine == 1 ? true : false,
+          showPoints: xtcsData.value.showPoints == 1 ? true : false,
           padZero: false,
           hiddenTopLine: true,
           warningColor: "#FF9933",
@@ -583,13 +583,13 @@ if (row.qcType == '0'){
       echartsConfig: {
         xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
         showDate: xtcsData.value.showDate == 1 ? true : false,
-        showStatus: false,
-        showResult: true,
-        showOperator: false,
-        showVerticalLine: false,
-        showSplitLine: false,
-        showLine: true,
-        showPoints: true,
+        showStatus: xtcsData.value.showStatus == 1 ? true : false,
+        showResult: xtcsData.value.showResult == 1 ? true : false,
+        showOperator: xtcsData.value.showOperator == 1 ? true : false,
+        showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
+        showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
+        showLine: xtcsData.value.showLine == 1 ? true : false,
+        showPoints: xtcsData.value.showPoints == 1 ? true : false,
         padZero: false,
         hiddenTopLine: true,
         warningColor: "#FF9933",
@@ -631,13 +631,13 @@ if (row.qcType == '0'){
       echartsConfig: {
         xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
         showDate: xtcsData.value.showDate == 1 ? true : false,
-        showStatus: false,
-        showResult: true,
-        showOperator: false,
-        showVerticalLine: false,
-        showSplitLine: false,
-        showLine: true,
-        showPoints: true,
+        showStatus: xtcsData.value.showStatus == 1 ? true : false,
+        showResult: xtcsData.value.showResult == 1 ? true : false,
+        showOperator: xtcsData.value.showOperator == 1 ? true : false,
+        showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
+        showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
+        showLine: xtcsData.value.showLine == 1 ? true : false,
+        showPoints: xtcsData.value.showPoints == 1 ? true : false,
         padZero: false,
         hiddenTopLine: true,
         warningColor: "#FF9933",
@@ -941,6 +941,20 @@ const getTableListApi = async () => {
     acc.xAxisType = item.paramValue;
   } else if (item.paramName === "质控点显示-质控日期") {
     acc.showDate = item.paramValue;
+  }else if (item.paramName === "质控点显示-质控状态") {
+    acc.showStatus = item.paramValue;
+  }else if (item.paramName === "质控点显示-质控结果") {
+    acc.showResult = item.paramValue;
+  }else if (item.paramName === "质控点显示-操作者") {
+    acc.showOperator = item.paramValue;
+  }else if (item.paramName === "质控点显示-质控竖线") {
+    acc.showVerticalLine = item.paramValue;
+  }else if (item.paramName === "显示质控实效分割线") {
+    acc.showSplitLine = item.paramValue;
+  }else if (item.paramName === "显示质控图") {
+    acc.showLine = item.paramValue;
+  }else if (item.paramName === "显示不使用质控点") {
+    acc.showPoints = item.paramValue;
   }
   return acc;
 }, {});

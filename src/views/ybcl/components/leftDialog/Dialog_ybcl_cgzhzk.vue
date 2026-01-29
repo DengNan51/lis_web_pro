@@ -1,3 +1,11 @@
+<!--
+ * @Author: yxw 1145917248@qq.com
+ * @Date: 2026-01-28 18:08:12
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2026-01-29 11:39:18
+ * @FilePath: \lis_web\src\views\ybcl\components\leftDialog\Dialog_ybcl_cgzhzk.vue
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+-->
 <template>
   <el-dialog v-model="visible" title="常规转质控" width="800px" :close-on-click-modal="false" @close="handleClose">
     <!-- 内容区域 -->
