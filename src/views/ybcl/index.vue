@@ -486,10 +486,6 @@ const handleBatchAudit = () => {
  * 常规转质控
  */
 const handleConvertToQC = () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
-    return;
-  }
   openDialog("cgzhzk", leftClickSampleData.value);
 };
 
