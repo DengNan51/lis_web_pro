@@ -57,13 +57,13 @@ const router = createRouter({
       component: () => import("@/views/zk/echarts/index.vue")
     },
     {
-      path: "/ybcl",
-      name: "ybcl",
+      path: "/yblr",
+      name: "yblr",
       sort: 5,
       meta: {
-        title: "样本处理"
+        title: "样本录入"
       },
-      component: () => import("@/views/ybcl/index.vue")
+      component: () => import("@/views/yblr/index.vue")
     }
   ]
 });
