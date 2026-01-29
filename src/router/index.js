@@ -33,18 +33,18 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     {
-      path: '/:pathMatch(.*)*',
-      name: 'not-found',
+      path: "/:pathMatch(.*)*",
+      name: "not-found",
       meta: {
-        title: '404',
+        title: "404"
       },
-      component: () => import('@/views/home/notFound.vue'),
+      component: () => import("@/views/home/notFound.vue")
     },
 
     {
-      path: '/login',
-      name: 'login',
-      component: () => import('../views/login.vue')
+      path: "/login",
+      name: "login",
+      component: () => import("../views/login.vue")
     },
     // ...gettreeList(routes.flat(Infinity)),
     {
@@ -52,12 +52,21 @@ const router = createRouter({
       name: "zk_echarts",
       sort: 10,
       meta: {
-          title: "质控图表",
+        title: "质控图表"
       },
-      component: () => import("@/views/zk/echarts/index.vue"),
-  },
+      component: () => import("@/views/zk/echarts/index.vue")
+    },
+    {
+      path: "/ybcl",
+      name: "ybcl",
+      sort: 5,
+      meta: {
+        title: "样本处理"
+      },
+      component: () => import("@/views/ybcl/index.vue")
+    }
   ]
-})
+});
 router.beforeEach((to, form) => {
 
 
