@@ -10,10 +10,10 @@ const leftForm = ref({});
  */
 const tableRef = ref();
 const columns = ref([
-  { prop: "name", label: "项目名称", visible: true, minWidth: 120 },
-  { prop: "shortName", label: "项目简称", visible: true, minWidth: 120 },
-  { prop: "code", label: "项目编码", visible: true, minWidth: 120 },
-  { prop: "action", label: "操作", visible: true, minWidth: 120 }
+  { prop: "name", label: "项目名称", minWidth: 120 },
+  { prop: "shortName", label: "项目简称", minWidth: 120 },
+  { prop: "code", label: "项目编码", minWidth: 120 },
+  { prop: "action", label: "操作", minWidth: 120 }
 ]);
 const getTableListApi = () => {
   return Promise.resolve({
@@ -34,9 +34,9 @@ const getTableListApi = () => {
 const table2Ref = ref();
 const activeXmlb = ref("1");
 const columns2 = ref([
-  { prop: "name", label: "项目名称", visible: true, minWidth: 120 },
-  { prop: "shortName", label: "项目简称", visible: true, minWidth: 120 },
-  { prop: "code", label: "项目编码", visible: true, minWidth: 120 }
+  { prop: "name", label: "项目名称", minWidth: 120 },
+  { prop: "shortName", label: "项目简称", minWidth: 120 },
+  { prop: "code", label: "项目编码", minWidth: 120 }
 ]);
 const getTableListApi2 = () => {
   return Promise.resolve({
@@ -61,23 +61,23 @@ const formYblb = ref({
 });
 const table3Ref = ref();
 const columns3 = ref([
-  { prop: "patientName", label: "姓名", visible: true, minWidth: 100 },
-  { prop: "gender", label: "性别", visible: true, minWidth: 60 },
-  { prop: "age", label: "年龄", visible: true, minWidth: 60 },
-  { prop: "applyNo", label: "申请单号", visible: true, minWidth: 140 },
-  { prop: "registerNo", label: "登记号", visible: true, minWidth: 120 },
-  { prop: "barcode", label: "条码号", visible: true, minWidth: 120 },
-  { prop: "itemName", label: "项目", visible: true, minWidth: 120 },
-  { prop: "isUrgent", label: "是否加急", visible: true, minWidth: 80 },
-  { prop: "visitType", label: "就诊类型", visible: true, minWidth: 100 },
-  { prop: "department", label: "科室", visible: true, minWidth: 120 },
-  { prop: "ward", label: "病区", visible: true, minWidth: 120 },
-  { prop: "diagnosis", label: "诊断", visible: true, minWidth: 120 },
-  { prop: "orderTime", label: "开单时间", visible: true, minWidth: 160 },
-  { prop: "sampleTime", label: "采样时间", visible: true, minWidth: 160 },
-  { prop: "registerTime", label: "登记时间", visible: true, minWidth: 160 },
-  { prop: "doctorName", label: "开单医生", visible: true, minWidth: 120 },
-  { prop: "submitUnit", label: "送检单位", visible: true, minWidth: 120 }
+  { prop: "patientName", label: "姓名", minWidth: 100 },
+  { prop: "gender", label: "性别", minWidth: 60 },
+  { prop: "age", label: "年龄", minWidth: 60 },
+  { prop: "applyNo", label: "申请单号", minWidth: 140 },
+  { prop: "registerNo", label: "登记号", minWidth: 120 },
+  { prop: "barcode", label: "条码号", minWidth: 120 },
+  { prop: "itemName", label: "项目", minWidth: 120 },
+  { prop: "isUrgent", label: "是否加急", minWidth: 80 },
+  { prop: "visitType", label: "就诊类型", minWidth: 100 },
+  { prop: "department", label: "科室", minWidth: 120 },
+  { prop: "ward", label: "病区", minWidth: 120 },
+  { prop: "diagnosis", label: "诊断", minWidth: 120 },
+  { prop: "orderTime", label: "开单时间", minWidth: 160 },
+  { prop: "sampleTime", label: "采样时间", minWidth: 160 },
+  { prop: "registerTime", label: "登记时间", minWidth: 160 },
+  { prop: "doctorName", label: "开单医生", minWidth: 120 },
+  { prop: "submitUnit", label: "送检单位", minWidth: 120 }
 ]);
 const getTableListApi3 = () => {
   return Promise.resolve({
@@ -87,7 +87,8 @@ const getTableListApi3 = () => {
         name: `项目${index + 1}`,
         shortName: `项目简称${index + 1}`,
         code: `项目编码${index + 1}`
-      }))
+      })),
+      total: 100
     }
   });
 };
@@ -171,7 +172,7 @@ onMounted(() => {
       </div>
 
       <div class="flex-1 overflow-hidden">
-        <ShowTable ref="table3Ref" class="" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true">
+        <ShowTable ref="table3Ref" class="" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true" :pagination-is-show="true">
           <template #action="{ row }">
             <el-button link type="danger" class="!ml-0">删除</el-button>
           </template>
