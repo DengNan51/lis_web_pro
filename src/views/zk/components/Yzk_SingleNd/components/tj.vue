@@ -113,39 +113,10 @@ const bottomColumns = ref([
   { prop: "meanDeviationRate", label: "均值偏移", minWidth: 80 },
   { prop: "outOfControlCount", label: "失控次数", minWidth: 80 },
   { prop: "inControlRate", label: "在控率", minWidth: 80 },
-  { prop: "meanDeviationComplianceRate", label: "均值偏移达标率", minWidth: 110 }
+  { prop: "meanDeviationComplianceRate", label: "均值偏移达标率", minWidth: 110 },
+  { prop: "meanDeviationStatusName", label: "偏移是否达标", minWidth: 110 },
 ]);
 
-// mock数据 - 上方表格
-const getMockTopData = () => {
-  return {
-    code: 200,
-    data: {
-      records: [
-        { batchId: 1, qcName: "质控物1", itemName: "项目1", batchName: "20250801", targetValue: 5.12, stdDev: 0.25, cvValue: 4.9 },
-        { batchId: 2, qcName: "质控物2", itemName: "项目2", batchName: "20250802", targetValue: 5.10, stdDev: 0.24, cvValue: 4.7 },
-        { batchId: 3, qcName: "质控物3", itemName: "项目3", batchName: "20250803", targetValue: 5.11, stdDev: 0.26, cvValue: 5.0 }
-      ],
-      total: 3
-    }
-  };
-};
-
-// mock数据 - 下方表格
-const getMockBottomData = () => {
-  return {
-    code: 200,
-    data: {
-      records: [
-        { dimension: "本月", qcCount: 20, within1SdCount: 15, within2SdCount: 18, within3SdCount: 19, calculatedTargetValue: 5.12, calculatedStandardDeviation: 0.25, calculatedCv: 4.9, meanDeviationRate: 0.02, outOfControlCount: 1, inControlRate: 95, meanDeviationComplianceRate: 90 },
-        { dimension: "上月", qcCount: 22, within1SdCount: 16, within2SdCount: 20, within3SdCount: 21, calculatedTargetValue: 5.10, calculatedStandardDeviation: 0.24, calculatedCv: 4.7, meanDeviationRate: 0.01, outOfControlCount: 1, inControlRate: 96, meanDeviationComplianceRate: 91 },
-        { dimension: "近2个月", qcCount: 42, within1SdCount: 31, within2SdCount: 38, within3SdCount: 40, calculatedTargetValue: 5.11, calculatedStandardDeviation: 0.245, calculatedCv: 4.8, meanDeviationRate: 0.015, outOfControlCount: 2, inControlRate: 95, meanDeviationComplianceRate: 90 },
-        { dimension: "选择日期范围", qcCount: 65, within1SdCount: 48, within2SdCount: 58, within3SdCount: 62, calculatedTargetValue: 5.11, calculatedStandardDeviation: 0.25, calculatedCv: 4.9, meanDeviationRate: 0.02, outOfControlCount: 3, inControlRate: 95, meanDeviationComplianceRate: 90 }
-      ],
-      total: 4
-    }
-  };
-};
 
 // 获取上方表格数据API
 const getTopListApi = async (params) => {
@@ -178,12 +149,21 @@ const getTopListApi = async (params) => {
         }
       };
     }
-    // 接口无数据时使用mock数据
-    return getMockTopData();
+      return {
+        code: 200,
+        data: {
+          records: [],
+          total: 0
+        }
+      };
   } catch (error) {
-    console.error('获取统计批次列表失败:', error);
-    // 接口失败时使用mock数据
-    return getMockTopData();
+    return {
+        code: 200,
+        data: {
+          records: [],
+          total: 0
+        }
+      };
   }
 };
 
@@ -220,12 +200,21 @@ const getBottomListApi = async (params) => {
         }
       };
     }
-    // 接口无数据时使用mock数据
-    return getMockBottomData();
+     return {
+        code: 200,
+        data: {
+          records: [],
+          total: 0
+        }
+      };
   } catch (error) {
-    console.error('获取统计数据失败:', error);
-    // 接口失败时使用mock数据
-    return getMockBottomData();
+    return {
+        code: 200,
+        data: {
+          records: [],
+          total: 0
+        }
+      };
   }
 };
 
@@ -238,6 +227,9 @@ const onTopRowClick = (row) => {
 // 查询
 const handleQuery = () => {
   refreshTopTable(true);
+   setTimeout(() => {
+      selectFirstRow();
+    }, 500);
 };
 
 // 刷新上方表格
