@@ -34,7 +34,7 @@ const props = defineProps({
   }
 });
 
-const { dicts } = useDicts(["dept"]);
+const { dicts } = useDicts(["dept"], true);
 
 const formRef = ref();
 
