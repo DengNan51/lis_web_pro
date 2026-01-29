@@ -7,7 +7,7 @@
     <div class="flex-1 overflow-hidden">
       <el-scrollbar>
         <div class="py-[12px] ml-[12px] mr-[12px] overflow-hidden">
-          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="80px" />
+          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="64px" />
         </div>
       </el-scrollbar>
     </div>
