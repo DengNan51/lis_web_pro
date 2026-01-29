@@ -131,8 +131,8 @@ const selectedItem = ref(null); // 当前选中的质控项目
 
 // 质控类型选项
 const qcTypeOptions = ref([
-  { label: "靶值标准差", value: "1" },
-  { label: "定性", value: "2" }
+  { label: "靶值标准差", value: "0" },
+  { label: "定性", value: "1" }
 ]);
 
 // 上部质控项目表格列配置
