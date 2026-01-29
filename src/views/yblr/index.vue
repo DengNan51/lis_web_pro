@@ -6,6 +6,9 @@ import ButtonsComp from "@/views/ybcl/components/ButtonsComp/ButtonsComp.vue";
 
 const leftForm = ref({});
 
+/**
+ * 已选列表
+ */
 const tableRef = ref();
 const columns = ref([
   { prop: "name", label: "项目名称", visible: true, minWidth: 120 },
@@ -26,15 +29,11 @@ const getTableListApi = () => {
   });
 };
 
-const btnConfig = ref([
-  {
-    label: "添加",
-    type: "primary",
-    onClick: () => {}
-  }
-]);
-
+/**
+ * 项目列表
+ */
 const table2Ref = ref();
+const activeXmlb = ref("1");
 const columns2 = ref([
   { prop: "name", label: "项目名称", visible: true, minWidth: 120 },
   { prop: "shortName", label: "项目简称", visible: true, minWidth: 120 },
@@ -53,10 +52,52 @@ const getTableListApi2 = () => {
   });
 };
 
+/**
+ * 样本列表
+ */
+const formYblb = ref({
+  date: "",
+  unit: "",
+  search: ""
+});
+const table3Ref = ref();
+const columns3 = ref([
+  { prop: "patientName", label: "姓名", visible: true, minWidth: 100 },
+  { prop: "gender", label: "性别", visible: true, minWidth: 60 },
+  { prop: "age", label: "年龄", visible: true, minWidth: 60 },
+  { prop: "applyNo", label: "申请单号", visible: true, minWidth: 140 },
+  { prop: "registerNo", label: "登记号", visible: true, minWidth: 120 },
+  { prop: "barcode", label: "条码号", visible: true, minWidth: 120 },
+  { prop: "itemName", label: "项目", visible: true, minWidth: 120 },
+  { prop: "isUrgent", label: "是否加急", visible: true, minWidth: 80 },
+  { prop: "visitType", label: "就诊类型", visible: true, minWidth: 100 },
+  { prop: "department", label: "科室", visible: true, minWidth: 120 },
+  { prop: "ward", label: "病区", visible: true, minWidth: 120 },
+  { prop: "diagnosis", label: "诊断", visible: true, minWidth: 120 },
+  { prop: "orderTime", label: "开单时间", visible: true, minWidth: 160 },
+  { prop: "sampleTime", label: "采样时间", visible: true, minWidth: 160 },
+  { prop: "registerTime", label: "登记时间", visible: true, minWidth: 160 },
+  { prop: "doctorName", label: "开单医生", visible: true, minWidth: 120 },
+  { prop: "submitUnit", label: "送检单位", visible: true, minWidth: 120 }
+]);
+const getTableListApi3 = () => {
+  return Promise.resolve({
+    code: 200,
+    data: {
+      records: Array.from({ length: 10 }, (_, index) => ({
+        name: `项目${index + 1}`,
+        shortName: `项目简称${index + 1}`,
+        code: `项目编码${index + 1}`
+      }))
+    }
+  });
+};
+
 onMounted(() => {
   nextTick(() => {
     tableRef.value?.getList();
     table2Ref.value?.getList();
+    table3Ref.value?.getList();
   });
 });
 </script>
@@ -78,7 +119,7 @@ onMounted(() => {
           <left-form v-model="leftForm" class="w-[300px]" style="border-right: 1px solid #e7e7e7"></left-form>
           <div class="flex-1 overflow-hidden flex flex-col px-[16px]">
             <div class="py-2 border-b border-[#e5e6eb] font-semibold text-sm">已选项目</div>
-            <ShowTable ref="tableRef" class="!h-[200px] flex-shrink-0" :indexType="false" :columns="columns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false">
+            <ShowTable ref="tableRef" class="!h-[201px] flex-shrink-0" :indexType="false" :columns="columns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false">
               <template #action="{ row }">
                 <el-button link type="danger" class="!ml-0">删除</el-button>
               </template>
@@ -94,7 +135,7 @@ onMounted(() => {
               </div>
             </div>
 
-            <el-tabs class="">
+            <el-tabs v-model="activeXmlb" class="">
               <el-tab-pane label="全部" name="1"></el-tab-pane>
               <el-tab-pane label="生化" name="2"></el-tab-pane>
               <el-tab-pane label="免疫" name="3"></el-tab-pane>
@@ -112,8 +153,31 @@ onMounted(() => {
       </div>
     </div>
     <!--    right-->
-    <div class="flex-1 overflow-hidden">
+    <div class="flex-1 overflow-hidden flex flex-col gap-[8px] px-[16px]">
+      <div class="flex items-center gap-2 mt-[8px]">
+        <div class="flex items-center">
+          <span class="font-semibold text-[14px] mr-3 flex-shrink-0">样本列表</span>
+        </div>
+        <div class="ml-auto flex gap-2 items-center">
+          <span class="flex-shrink-0">登记时间</span>
+          <el-date-picker v-model="formYblb.date" class="!w-[150px] flex-shrink-0" type="date" value-format="yyyy-MM-dd" placeholder="选择日期"></el-date-picker>
+          <span class="flex-shrink-0">送达单位</span>
+          <el-select v-model="formYblb.unit" placeholder="请选择送达单位" class="w-[150px] flex-shrink-0">
+            <el-option label="单位1" value="1"></el-option>
+            <el-option label="单位2" value="2"></el-option>
+          </el-select>
+          <el-input v-model="formYblb.search" class="!w-[200px]" placeholder="输入样本编号" suffix-icon="search"></el-input>
+          <el-button type="primary">打印条码</el-button>
+        </div>
+      </div>
 
+      <div class="flex-1 overflow-hidden">
+        <ShowTable ref="table3Ref" class="" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true">
+          <template #action="{ row }">
+            <el-button link type="danger" class="!ml-0">删除</el-button>
+          </template>
+        </ShowTable>
+      </div>
     </div>
   </div>
 </template>
