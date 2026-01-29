@@ -69,9 +69,13 @@ const fetchAuditOpinion = async () => {
     if (res.code === 200 && res.data) {
       auditComment.value = res.data.auditComment || '';
       autoAuditComment.value = res.data.autoAuditComment || '';
+    }else{
+       auditComment.value = '';
+      autoAuditComment.value = '';
     }
   } catch (error) {
-    console.error('获取审核意见失败:', error);
+     auditComment.value = '';
+      autoAuditComment.value = '';
   }
 };
 
