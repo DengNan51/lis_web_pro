@@ -27,7 +27,7 @@
       </div>
       <div class="flex-1 min-h-0">
         <template v-if="selectedItem && selectedItem.id">
-          <ShowTable ref="bottomTableRef" class="flex-1" :columns="bottomColumns" :pagination-is-show="true" :get-list-api="getBottomListApi" />
+          <ShowTable ref="bottomTableRef" class="flex-1" :columns="bottomColumns" :pagination-is-show="false" :get-list-api="getBottomListApi" />
         </template>
         <el-empty v-else description="请先选择上方项目" :image-size="80" />
       </div>
@@ -96,7 +96,8 @@ const getTopListApi = async (params) => {
     const res = await phzbzc_getTargetStdDevByBatchId({
       pageNum: params?.pageNum || params?.currentPage || 1,
       pageSize: params?.pageSize || 10,
-      batchId: props.selectedPh.batchId
+      batchId: props.selectedPh.batchId,
+      periodType:0,//时间段配置类型：0-靶值标准差（定量），1-定性
     });
 
     if (res.code === 200 && res.data) {
@@ -128,8 +129,8 @@ const getBottomListApi = async (params) => {
 
   try {
     const res = await phzbzc_getTargetStdDevDetailPage({
-      pageNum: params?.pageNum || params?.currentPage || 1,
-      pageSize: params?.pageSize || 10,
+      // pageNum: params?.pageNum || params?.currentPage || 1,
+      // pageSize: params?.pageSize || 10,
       periodId: selectedItem.value.id,
       instrumentQcMaterialId: props.selectedPh.instrumentQcMaterialId
     });
@@ -138,10 +139,10 @@ const getBottomListApi = async (params) => {
       return {
         code: 200,
         data: {
-          records: res.data.records || [],
-          total: res.data.total || 0,
-          size: res.data.size || params?.pageSize || 10,
-          current: res.data.current || 1
+          records: res.data?.quantitativeDetails || [],
+          // total: res.data.total || 0,
+          // size: res.data.size || params?.pageSize || 10,
+          // current: res.data.current || 1
         }
       };
     }
