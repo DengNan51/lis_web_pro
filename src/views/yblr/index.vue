@@ -113,15 +113,15 @@ onMounted(() => {
     </div>
     <!--    right-->
     <div class="flex-1 overflow-hidden">
-      
+
     </div>
   </div>
 </template>
 
 <style scoped lang="scss">
-:deep(.el-tabs__header .el-tabs__item:nth-child(2)) {
-  padding-left: 16px;
-}
+//:deep(.el-tabs__header .el-tabs__item:nth-child(2)) {
+//  padding-left: 16px;
+//}
 :deep(.el-tabs__header) {
   margin-bottom: 1px;
 }
