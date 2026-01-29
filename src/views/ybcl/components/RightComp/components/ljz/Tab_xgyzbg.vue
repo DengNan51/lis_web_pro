@@ -50,7 +50,7 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from "vue";
+import { ref, watch, onMounted, nextTick } from "vue";
 import { Fold, Expand } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { http } from "@/api/index";
@@ -119,36 +119,135 @@ const onLeftRowClick = (row) => {
   loadRightTableData(row);
 };
 
-// 加载左侧表格数据
-const loadLeftTableData = async () => {
-  if (!props.sampleData) {
-    leftTableData.value = [];
+// 清空数据
+const clearAllData = () => {
+  leftTableData.value = [];
+  rightTableData.value = [];
+  selectedRow.value = null;
+};
+
+// 默认选中第一行
+const selectFirstRow = async () => {
+  if (leftTableData.value.length === 0) {
+    clearAllData();
     return;
   }
 
+  await nextTick();
+  const firstRow = leftTableData.value[0];
+  leftTableRef.value?.elTableRef?.setCurrentRow(firstRow);
+  selectedRow.value = firstRow;
+  await loadRightTableData(firstRow);
+};
+
+// 加载左侧表格数据
+const loadLeftTableData = async () => {
+  if (!props.sampleData) {
+    clearAllData();
+    return;
+  }
+
+  // ==================== Mock数据（联调时删除） ====================
+  leftTableData.value = [
+    { 
+      id: 1, 
+      sampleStatus: '已审核', 
+      auditTime: '2024-01-20 14:30', 
+      auditUser: '张三', 
+      sampleType: '血液检验',
+      sampleNo: 'S20240120001',
+      barcodeNo: 'BC20240120001',
+      urgentFlag: true,
+      applyItem: '血常规+生化全项',
+      inspectGroup: '检验组A',
+      amount: '150.00',
+      sampleTime: '2024-01-20 08:00',
+      sendTime: '2024-01-20 08:30',
+      orderTime: '2024-01-20 07:45',
+      orderDept: '内科',
+      orderDoctor: '李医生',
+      orderNo: 'SQ2024012000001',
+      registerNo: 'R2024012000001',
+      ward: '内科病区',
+      bedNo: '101',
+      age: '45岁',
+      visitType: '住院',
+      contact: '13800138000',
+      diagnosis: '高血压'
+    },
+    { 
+      id: 2, 
+      sampleStatus: '待审核', 
+      auditTime: '', 
+      auditUser: '', 
+      sampleType: '血液检验',
+      sampleNo: 'S20240120002',
+      barcodeNo: 'BC20240120002',
+      urgentFlag: false,
+      applyItem: '血常规',
+      inspectGroup: '检验组B',
+      amount: '80.00',
+      sampleTime: '2024-01-20 09:00',
+      sendTime: '2024-01-20 09:30',
+      orderTime: '2024-01-20 08:45',
+      orderDept: '外科',
+      orderDoctor: '王医生',
+      orderNo: 'SQ2024012000002',
+      registerNo: 'R2024012000002',
+      ward: '外科病区',
+      bedNo: '205',
+      age: '32岁',
+      visitType: '门诊',
+      contact: '13900139000',
+      diagnosis: '骨折'
+    },
+    { 
+      id: 3, 
+      sampleStatus: '已审核', 
+      auditTime: '2024-01-20 15:00', 
+      auditUser: '赵六', 
+      sampleType: '尿液检验',
+      sampleNo: 'S20240120003',
+      barcodeNo: 'BC20240120003',
+      urgentFlag: false,
+      applyItem: '尿常规',
+      inspectGroup: '检验组A',
+      amount: '50.00',
+      sampleTime: '2024-01-20 10:00',
+      sendTime: '2024-01-20 10:30',
+      orderTime: '2024-01-20 09:45',
+      orderDept: '儿科',
+      orderDoctor: '刘医生',
+      orderNo: 'SQ2024012000003',
+      registerNo: 'R2024012000003',
+      ward: '儿科病区',
+      bedNo: '310',
+      age: '8岁',
+      visitType: '住院',
+      contact: '13700137000',
+      diagnosis: '肺炎'
+    }
+  ];
+  await selectFirstRow();
+  return;
+  // ==================== Mock数据结束 ====================
+
   try {
-    // TODO: 替换为实际的查询接口
     const response = await http.request("post", "/ybcl/xgyzbg/list", {
       data: {
-        ybh: props.sampleData.ybh // 样本号
+        ybh: props.sampleData.ybh
       }
     });
 
     if (response.code === 200 && response.data) {
       leftTableData.value = Array.isArray(response.data) ? response.data : [];
-
-      // 默认选中第一行
-      if (leftTableData.value.length > 0) {
-        setTimeout(() => {
-          leftTableRef.value?.elTableRef?.setCurrentRow(leftTableData.value[0]);
-          selectedRow.value = leftTableData.value[0];
-          loadRightTableData(leftTableData.value[0]);
-        }, 100);
-      }
+      await selectFirstRow();
+    } else {
+      clearAllData();
     }
   } catch (error) {
     console.error("加载医嘱列表失败:", error);
-    leftTableData.value = [];
+    clearAllData();
   }
 };
 
@@ -159,11 +258,76 @@ const loadRightTableData = async (row) => {
     return;
   }
 
+  // ==================== Mock数据（联调时删除） ====================
+  rightTableData.value = [
+    { 
+      id: 1, 
+      shortName: 'WBC', 
+      itemName: '白细胞计数', 
+      result: '6.5', 
+      repeatResult: '', 
+      warning: '↑', 
+      referenceRange: '3.5-9.5', 
+      unit: '10^9/L',
+      dangerRange: '<2.0 或 >20.0',
+      instrumentName: '血球分析仪-01'
+    },
+    { 
+      id: 2, 
+      shortName: 'RBC', 
+      itemName: '红细胞计数', 
+      result: '4.8', 
+      repeatResult: '', 
+      warning: '', 
+      referenceRange: '4.3-5.8', 
+      unit: '10^12/L',
+      dangerRange: '<2.5 或 >7.0',
+      instrumentName: '血球分析仪-01'
+    },
+    { 
+      id: 3, 
+      shortName: 'HGB', 
+      itemName: '血红蛋白', 
+      result: '145', 
+      repeatResult: '', 
+      warning: '', 
+      referenceRange: '130-175', 
+      unit: 'g/L',
+      dangerRange: '<60 或 >200',
+      instrumentName: '血球分析仪-01'
+    },
+    { 
+      id: 4, 
+      shortName: 'PLT', 
+      itemName: '血小板计数', 
+      result: '220', 
+      repeatResult: '', 
+      warning: '', 
+      referenceRange: '125-350', 
+      unit: '10^9/L',
+      dangerRange: '<30 或 >800',
+      instrumentName: '血球分析仪-01'
+    },
+    { 
+      id: 5, 
+      shortName: 'NEUT%', 
+      itemName: '中性粒细胞百分比', 
+      result: '65.2', 
+      repeatResult: '', 
+      warning: '', 
+      referenceRange: '40-75', 
+      unit: '%',
+      dangerRange: '',
+      instrumentName: '血球分析仪-01'
+    }
+  ];
+  return;
+  // ==================== Mock数据结束 ====================
+
   try {
-    // TODO: 替换为实际的查询接口
     const response = await http.request("post", "/ybcl/xgyzbg/detail", {
       data: {
-        yzid: row.id // 医嘱ID
+        yzid: row.id
       }
     });
 
@@ -176,25 +340,24 @@ const loadRightTableData = async (row) => {
   }
 };
 
+// 初始化数据
+const initData = () => {
+  if (props.sampleData) {
+    loadLeftTableData();
+  } else {
+    clearAllData();
+  }
+};
+
 // 监听 sampleData 变化
 watch(
   () => props.sampleData,
-  (newVal) => {
-    if (newVal) {
-      loadLeftTableData();
-    } else {
-      leftTableData.value = [];
-      rightTableData.value = [];
-      selectedRow.value = null;
-    }
-  },
-  { immediate: true, deep: true }
+  () => initData(),
+  { deep: true }
 );
 
 onMounted(() => {
-  if (props.sampleData) {
-    loadLeftTableData();
-  }
+  initData();
 });
 </script>
 

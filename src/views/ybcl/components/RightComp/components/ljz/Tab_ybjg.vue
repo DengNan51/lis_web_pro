@@ -1,5 +1,5 @@
 <template>
-  <div class="tab-ybjg-container h-full flex overflow-hidden">
+  <div class="h-full flex overflow-hidden p-[12px]">
     <!-- 左侧：主内容区域 -->
     <div class="flex-1 flex flex-col overflow-hidden">
       <!-- 顶部：按钮群 -->
@@ -10,26 +10,26 @@
             <el-popover ref="popoverRef" :visible="showColumnPanel" placement="bottom-start" :width="280" trigger="click" :teleported="false" @hide="showColumnPanel = false">
               <template #reference>
                 <!-- <el-button type="primary" size="small" @click="toggleColumnPanel">显示列</el-button> -->
-                <div class=" border border-[#e5e6eb] rounded-md cursor-pointer border-solid w-[32px] h-[32px] flex items-center justify-center" @click="toggleColumnPanel">
+                <div class="border border-[#e5e6eb] rounded-md cursor-pointer border-solid w-[32px] h-[32px] flex items-center justify-center" @click="toggleColumnPanel">
                   <img src="@/assets/image/ybcl_view/icons/列表排序.svg" alt="" class="w-[12px] h-[12px]" />
                 </div>
               </template>
 
               <!-- 列控制面板内容 -->
-              <div class="column-control-content">
+              <div>
                 <div class="text-xs text-gray-500 mb-2">拖拽排序，勾选显示/隐藏</div>
 
                 <!-- 使用拖拽组件 -->
                 <DragListComp :list="columnControlsLocal" key-field="prop" @change="handleColumnOrderChange">
                   <template #default="{ item: element }">
-                    <div class="column-content">
-                      <div class="drag-handle">
+                    <div class="flex items-center gap-2 p-2 bg-white border border-gray-200 rounded">
+                      <div class="cursor-grab active:cursor-grabbing flex items-center">
                         <el-icon class="text-gray-400">
                           <Rank />
                         </el-icon>
                       </div>
                       <el-checkbox v-model="element.visible" size="small" @click.stop @change="onColumnVisibilityChange" />
-                      <span class="column-label">{{ element.label }}</span>
+                      <span class="flex-1 text-sm font-medium">{{ element.label }}</span>
                     </div>
                   </template>
                 </DragListComp>
@@ -198,6 +198,7 @@ const imageList = ref([
 
 // 表格数据API
 const getTableListApi = () => {
+  // ==================== Mock数据（联调时删除） ====================
   return new Promise((resolve) => {
     setTimeout(() => {
       const mockData = [
@@ -288,6 +289,14 @@ const getTableListApi = () => {
       });
     }, 300);
   });
+  // ==================== Mock数据结束 ====================
+
+  // 联调时使用以下代码替换上面的 Promise：
+  // return http.request('post', '/ybcl/ybjg/list', {
+  //   data: {
+  //     ybh: props.sampleData?.ybh
+  //   }
+  // });
 };
 
 // 切换列控制面板
@@ -369,53 +378,8 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
-.tab-ybjg-container {
-  // 旧的样式保留但可能不再使用
-  .column-control-panel {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    width: 250px;
-    z-index: 1000;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  }
-
-  // 列控制内容样式
-  .column-control-content {
-    .column-content {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px;
-      background: white;
-      border: 1px solid #e5e7eb;
-      border-radius: 4px;
-
-      .drag-handle {
-        cursor: grab;
-        display: flex;
-        align-items: center;
-
-        &:active {
-          cursor: grabbing;
-        }
-      }
-
-      .column-label {
-        flex: 1;
-        font-size: 14px;
-        font-weight: 500;
-      }
-    }
-  }
-}
-
-// 全局popover样式优化
+// 全局 popover 样式优化（保留部分深度选择器样式）
 :deep(.el-popper) {
-  .el-popper__arrow {
-    display: block;
-  }
-
   padding: 8px;
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);

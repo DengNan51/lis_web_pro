@@ -2,7 +2,7 @@
     <el-form :model="formData" :rules="formRules" :label-width="formAttrs.labelWidth || 100" v-bind="formAttrs" ref="formRef">
     <el-row :gutter="formAttrs.gutter || 12">
       <el-col :span="item.span || 24" v-for="(item, index) in formConfig" :key="item.prop">
-        <el-form-item :label="item.label" :prop="item.prop" :rules="item.rules" :label-width="item.labelWidth" :label-position="item.labelPosition || 'top'">
+        <el-form-item v-if="!item.hidden" :label="item.label" :prop="item.prop" :rules="item.rules" :label-width="item.labelWidth" :label-position="item.labelPosition || 'top'">
           <!-- 根据不同类型生成对应控件 -->
           <template v-if="item.type === 'input'">
             <el-input v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" />
