@@ -2,6 +2,9 @@
 import LeftForm from "./components/leftForm.vue";
 import { nextTick, onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import dayjs from "dayjs";
+
+const headerForm = ref({});
 
 const leftForm = ref({});
 
@@ -55,7 +58,7 @@ const getTableListApi2 = () => {
  * 样本列表
  */
 const formYblb = ref({
-  date: "",
+  date: dayjs().format("YYYY-MM-DD"), // 默认当天
   unit: "",
   search: ""
 });
@@ -111,12 +114,12 @@ onMounted(() => {
           <el-button type="primary" class="!ml-0">新增</el-button>
           <el-button type="primary" class="!ml-0">保存</el-button>
           <el-button class="!ml-0">刷新</el-button>
-          <el-checkbox class="!mr-0">自动生成条码</el-checkbox>
-          <el-checkbox class="!mr-0">打印条码</el-checkbox>
-          <el-checkbox class="!mr-0">自动新增</el-checkbox>
+          <el-checkbox v-model="headerForm.autoGenerateBarCode" class="!mr-0" @change="leftForm.barCode = ''">自动生成条码</el-checkbox>
+          <el-checkbox v-model="headerForm.printBarCode" class="!mr-0">打印条码</el-checkbox>
+          <el-checkbox v-model="headerForm.autoAdd" class="!mr-0">自动新增</el-checkbox>
         </div>
         <div class="flex flex-1 overflow-hidden">
-          <left-form v-model="leftForm" class="w-[300px]" style="border-right: 1px solid #e7e7e7"></left-form>
+          <left-form v-model="leftForm" :headerForm="headerForm" class="w-[300px]" style="border-right: 1px solid #e7e7e7"></left-form>
           <div class="flex-1 overflow-hidden flex flex-col px-[16px]">
             <div class="py-2 border-b border-[#e5e6eb] font-semibold text-sm">已选项目</div>
             <ShowTable ref="tableRef" class="!h-[201px] flex-shrink-0" :indexType="false" :columns="columns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false">
@@ -166,7 +169,7 @@ onMounted(() => {
             <el-option label="单位1" value="1"></el-option>
             <el-option label="单位2" value="2"></el-option>
           </el-select>
-          <el-input v-model="formYblb.search" class="!w-[200px]" placeholder="输入样本编号" suffix-icon="search"></el-input>
+          <el-input v-model="formYblb.search" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search"></el-input>
           <el-button type="primary">打印条码</el-button>
         </div>
       </div>

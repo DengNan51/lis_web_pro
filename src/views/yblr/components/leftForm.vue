@@ -4,13 +4,7 @@
     <div class="flex-1 overflow-hidden">
       <el-scrollbar>
         <div class="py-[12px] ml-[12px] mr-[12px] overflow-hidden">
-          <CustomForm
-            ref="formRef"
-            :form-data="form"
-            :form-config="formConfig"
-            label-width="80px"
-            :label-position="'left'"
-          >
+          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="80px" :label-position="'left'">
             <template #patientAge>
               <div class="flex gap-[8px] w-full">
                 <el-input v-model="form.patientAge" placeholder="请输入年龄" />
@@ -33,7 +27,12 @@ import { ref, computed, reactive } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { useDicts } from "@/hooks/useDicts.js";
 
-const props = defineProps({});
+const props = defineProps({
+  headerForm: {
+    type: Object,
+    default: () => ({})
+  }
+});
 
 const { dicts } = useDicts(["dept"]);
 
@@ -50,7 +49,10 @@ const formConfig = computed(() => [
     prop: "barCode",
     span: 24,
     labelPosition: "left",
-    attrs: {},
+    attrs: {
+      placeholder: "请输入",
+      disabled: props.headerForm.autoGenerateBarCode
+    },
     events: {}
   },
   {
@@ -59,7 +61,9 @@ const formConfig = computed(() => [
     prop: "applyCode",
     span: 24,
     labelPosition: "left",
-    attrs: {},
+    attrs: {
+      placeholder: "请输入"
+    },
     events: {}
   },
   {
@@ -68,7 +72,9 @@ const formConfig = computed(() => [
     prop: "visitNo",
     span: 24,
     labelPosition: "left",
-    attrs: {},
+    attrs: {
+      placeholder: "请输入"
+    },
     events: {}
   },
   {
@@ -77,7 +83,9 @@ const formConfig = computed(() => [
     prop: "patientName",
     span: 24,
     labelPosition: "left",
-    attrs: {},
+    attrs: {
+      placeholder: "请输入"
+    },
     events: {}
   },
   {
@@ -96,7 +104,9 @@ const formConfig = computed(() => [
     prop: "patientAge",
     span: 24,
     labelPosition: "left",
-    attrs: {},
+    attrs: {
+      placeholder: "请输入"
+    },
     events: {}
   },
   {
@@ -116,7 +126,9 @@ const formConfig = computed(() => [
     span: 24,
     options: dicts.value.dept,
     labelPosition: "left",
-    attrs: {},
+    attrs: {
+      placeholder: "请输入"
+    },
     events: {}
   },
   {
@@ -125,7 +137,9 @@ const formConfig = computed(() => [
     prop: "wardName",
     span: 24,
     labelPosition: "left",
-    attrs: {},
+    attrs: {
+      placeholder: "请输入"
+    },
     events: {}
   },
   {
@@ -134,7 +148,9 @@ const formConfig = computed(() => [
     prop: "bedNo",
     span: 24,
     labelPosition: "left",
-    attrs: {},
+    attrs: {
+      placeholder: "请输入"
+    },
     events: {}
   },
   {
@@ -166,13 +182,21 @@ const formConfig = computed(() => [
     events: {}
   },
   {
-    type: "select",
+    type: "search-select-val",
     label: "送检单位",
     prop: "deliveryOrg",
     span: 24,
     options: [],
     labelPosition: "left",
-    attrs: { placeholder: "请选择" },
+    attrs: {
+      placeholder: "请选择",
+      label: "name",
+      value: "value",
+      sendData: {},
+      httpFn: () => Promise.resolve({ code: 200, data: { records: [], total: 0 } }),
+      listName: "records",
+      defaults: []
+    },
     events: {}
   },
   {
@@ -185,13 +209,22 @@ const formConfig = computed(() => [
     events: {}
   },
   {
-    type: "slot",
+    type: "checkbox",
     label: "",
     prop: "urgentFlag",
     span: 24,
     labelPosition: "left",
-    attrs: {},
-    events: {}
+    attrs: {
+      labelWidth: '0px',
+      placeholder: "请选择"
+    },
+    events: {},
+    options: [
+      {
+        label: "加急",
+        value: "1"
+      }
+    ]
   }
 ]);
 </script>
