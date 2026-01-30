@@ -39,7 +39,7 @@
         </template>
       </ShowTable>
     </div>
-    <DialogGlxm ref="dlgRef" @success="tbl?.getList({}, true)" :selectedId="props.selectedId" />
+    <DialogGlxm ref="dlgRef" @success="tbl?.getList({}, true)" :selectedId="props.selectedId" :selectedRow="props.selectedRow" />
   </div>
 </template>
 
@@ -52,6 +52,7 @@ import { yqsz_yqxm_del, yqsz_yqxm_getTableList, yqsz_yqxm_updateTableItem } from
 const dlgRef = ref(null);
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
+  selectedRow:{type: Object, default: () => ({})},
   disabledDelete: { type: Boolean, default: false }
 });
 
