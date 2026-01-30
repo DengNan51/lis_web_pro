@@ -3,7 +3,7 @@
     <div class="left-panel w-[55%] flex flex-col">
       <div class="flex items-center gap-2 px-3 py-2 overflow-hidden">
         <div class="text-sm text-[#666] flex-shrink-0">检验过程</div>
-        <el-select v-model="query.group" class="w-[120px]" placeholder="请选择" clearable>
+        <el-select v-model="query.group" class="w-[140px]" placeholder="请选择" clearable>
           <el-option v-for="opt in groupOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
         </el-select>
         <div class="text-sm text-[#666] flex-shrink-0">检验日期</div>
