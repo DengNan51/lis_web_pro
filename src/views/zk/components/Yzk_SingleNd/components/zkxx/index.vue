@@ -279,7 +279,7 @@ const rightColumns = ref([
   { prop: "teaValue", label: "TEa", minWidth: 60 },
   { prop: "allowTeaValue", label: "允许TEa", minWidth: 80 },
   { prop: "calculatedTargetValue", label: "计算靶值", minWidth: 80 },
-  { prop: "calculatedStandardDeviation", label: "计算SD", minWidth: 80 },
+  { prop: "calculatedSd", label: "计算SD", minWidth: 80 },
   { prop: "calculatedCv", label: "计算CV", minWidth: 80 },
   { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slotName: "outOfControlFlagName" },
   { prop: "ruleName", label: "失控规则", minWidth: 80 },
