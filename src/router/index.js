@@ -46,7 +46,7 @@ const router = createRouter({
       name: "login",
       component: () => import("../views/login.vue")
     },
-    ...gettreeList(routes.flat(Infinity)),
+    // ...gettreeList(routes.flat(Infinity)),
     {
       path: "/zk/echarts",
       name: "zk_echarts",
