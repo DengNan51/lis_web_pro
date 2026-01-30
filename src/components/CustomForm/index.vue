@@ -1,4 +1,5 @@
 <template>
+  <div class="custom-form-wrapper">
     <el-form :model="formData" :rules="formRules" :label-width="formAttrs.labelWidth || 100" v-bind="formAttrs" ref="formRef">
     <el-row :gutter="formAttrs.gutter || 12">
       <el-col :span="item.span || 24" v-for="(item, index) in formConfig" :key="item.prop">
@@ -63,6 +64,7 @@
       </el-col>
     </el-row>
   </el-form>
+  </div>
 </template>
 
 <script setup>
@@ -134,6 +136,12 @@ defineExpose({
 </script>
 
 <style scoped lang="scss">
+/* 外层容器宽度限制 */
+.custom-form-wrapper {
+  // width: 100%;
+  // overflow: hidden;
+}
+
 /* 添加样式 */
 .el-input-number{
   width: 100%;
@@ -144,5 +152,24 @@ defineExpose({
 :deep(.el-form-item__label){
   color: rgba(0, 0, 0, 0.6);
   font-size: 14px;
+}
+
+/* 确保所有表单控件不超出容器 */
+:deep(.el-form-item__content) {
+  overflow: hidden;
+}
+:deep(.el-select),
+:deep(.el-input),
+:deep(.el-date-picker),
+:deep(.el-textarea) {
+  // max-width: 100%;
+}
+
+/* 限制 el-row 和 el-col 不超出容器 */
+:deep(.el-row) {
+  width: 100%;
+}
+:deep(.el-col) {
+  box-sizing: border-box;
 }
 </style>
