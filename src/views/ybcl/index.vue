@@ -7,8 +7,8 @@
     <div class="px-[12px] py-[8px]">
       <ButtonsComp :btn-config="btnConfig">
         <template #right>
-          <el-checkbox v-model="showSampleInfo">显示样本信息</el-checkbox>
-          <el-checkbox v-model="showGraphInfo">显示图形信息</el-checkbox>
+          <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
+          <el-checkbox class="mr-[8px]" v-model="showGraphInfo">显示图形信息</el-checkbox>
         </template>
       </ButtonsComp>
     </div>
@@ -65,9 +65,9 @@ const dialogComponents = {
   ybjs: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_ybjs.vue")),
   czjl: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_czjl.vue")),
   // 设置类弹框
-  shsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_shsz.vue")),
-  znshsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_znshsz.vue")),
-  bdtmmb: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_bdtmmb.vue"))
+  shsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_shsz.vue")),
+  znshsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_znshsz.vue")),
+  // bdtmmb: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_bdtmmb.vue"))
 };
 
 // 当前显示的弹框（使用 shallowRef 避免组件对象被深度响应式化）
@@ -163,7 +163,7 @@ const btnConfig = computed(() => {
       items: [
         { label: "审核设置", disabled: false, onClick: () => handleAction("审核设置") },
         { label: "智能审核设置", disabled: false, onClick: () => handleAction("智能审核设置") },
-        { label: "补打条码模板设计", disabled: false, onClick: () => handleAction("补打条码模板设计") }
+        // { label: "补打条码模板设计", disabled: false, onClick: () => handleAction("补打条码模板设计") }
       ]
     }
   ];
@@ -453,10 +453,6 @@ const handleRecoverDelete = async () => {
  * 批量新增申请单
  */
 const handleBatchAdd = () => {
-  if (leftSelectedSamples.value.length === 0) {
-    ElMessage.warning("请先勾选样本");
-    return;
-  }
   openDialog("plxz", leftSelectedSamples.value);
 };
 
@@ -559,7 +555,7 @@ const handleReprintBarcode = () => {
  * 审核设置
  */
 const handleAuditSettings = () => {
-  openDialog("shsz");
+  openDialog("shsz",selectedGroup.value);
 };
 
 /**

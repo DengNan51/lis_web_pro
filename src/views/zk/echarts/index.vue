@@ -21,6 +21,10 @@
           <Line_Demo />
         </el-tab-pane>
         
+        <el-tab-pane label="📊 限值图" name="limit">
+          <Limit_Demo />
+        </el-tab-pane>
+        
         <el-tab-pane label="📖 综合说明" name="docs">
           <div class="docs-container">
             <el-card class="doc-card">
@@ -175,6 +179,83 @@
             <el-card class="doc-card">
               <template #header>
                 <div class="card-header">
+                  <span>📊 限值图</span>
+                </div>
+              </template>
+              
+              <div class="doc-content">
+                <h3>功能特性</h3>
+                <ul>
+                  <li>✅ 动态 X 轴和 Y 轴配置</li>
+                  <li>✅ Y轴自定义显示格式：label(value)，如 A+(2.5)</li>
+                  <li>✅ X轴三行显示：日期 + 仪器名称 + 数量</li>
+                  <li>✅ 上下限虚线显示（红色虚线）</li>
+                  <li>✅ 超限点自动标红（超出上限或低于下限）</li>
+                  <li>✅ 支持多条折线同时显示</li>
+                  <li>✅ 刻度线显示在坐标轴内侧</li>
+                  <li>✅ 数据标签可配置显示</li>
+                  <li>✅ 十字准星辅助线</li>
+                  <li>✅ Tooltip显示详细信息（仪器名称、数量、超限提示）</li>
+                  <li>✅ 响应式设计，自适应窗口大小</li>
+                </ul>
+                
+                <h3>适用场景</h3>
+                <ul>
+                  <li>检验项目限值监控</li>
+                  <li>上下限预警提示</li>
+                  <li>多项目限值对比分析</li>
+                  <li>实时数据异常监测</li>
+                  <li>质量控制数据追踪</li>
+                  <li>仪器性能监控</li>
+                </ul>
+                
+                <h3>数据要求</h3>
+                <ul>
+                  <li><strong>标题（title）</strong>：图表标题（可选）</li>
+                  <li><strong>上限值（limitUp）</strong>：Number，超出此值的点变红色</li>
+                  <li><strong>下限值（limitDown）</strong>：Number，低于此值的点变红色</li>
+                  <li><strong>Y轴数据（yAxisData）</strong>：[{label:'A+', value:2.5}, ...] 格式
+                    <ul>
+                      <li>label：刻度标签，如 'A+', 'A', 'B'</li>
+                      <li>value：刻度值，如 2.5, 3, 3.5</li>
+                      <li>显示格式：label(value)，如 "A+(2.5)"</li>
+                    </ul>
+                  </li>
+                  <li><strong>系列数据（series）</strong>：[{name, color, data}] 格式
+                    <ul>
+                      <li>name：系列名称</li>
+                      <li>color：折线颜色（可选）</li>
+                      <li>data：[{date, value, yqName, count}] 数据点数组
+                        <ul>
+                          <li>date：日期（YYYY-MM-DD）</li>
+                          <li>value：测量值</li>
+                          <li>yqName：仪器名称（可选，X轴第二行显示）</li>
+                          <li>count：数量（可选，X轴第三行显示）</li>
+                        </ul>
+                      </li>
+                    </ul>
+                  </li>
+                  <li><strong>图表配置（echartsConfig）</strong>：可选
+                    <ul>
+                      <li>showLabel：是否显示数据标签</li>
+                      <li>showLegend：是否显示图例</li>
+                    </ul>
+                  </li>
+                </ul>
+                
+                <h3>视觉效果</h3>
+                <ul>
+                  <li>上下限线：红色虚线（2px）</li>
+                  <li>正常点：系列原色（蓝色圆点）</li>
+                  <li>超限点：红色（超出上限或低于下限）</li>
+                  <li>刻度线：显示在坐标轴内侧</li>
+                </ul>
+              </div>
+            </el-card>
+            
+            <el-card class="doc-card">
+              <template #header>
+                <div class="card-header">
                   <span>🔧 技术栈</span>
                 </div>
               </template>
@@ -218,7 +299,8 @@
                 <h3>1. 导入组件</h3>
                 <pre><code>import LJ_echarts from '@/views/zk/echarts/LJ_echarts/LJ_echarts.vue'
 import Bar_echarts from '@/views/zk/echarts/Bar_echarts/Bar_echarts.vue'
-import Z_echarts from '@/views/zk/echarts/Z_echarts/Z_echarts.vue'</code></pre>
+import Z_echarts from '@/views/zk/echarts/Z_echarts/Z_echarts.vue'
+import LimitEchart from '@/views/zk/echarts/Limit_echart.vue/Limit_echart.vue'</code></pre>
                 
                 <h3>2. 使用组件</h3>
                 <pre><code>&lt;template&gt;
@@ -241,6 +323,9 @@ import Z_echarts from '@/views/zk/echarts/Z_echarts/Z_echarts.vue'</code></pre>
   &lt;div style="width: 100%; height: 400px;"&gt;
     &lt;Z_echarts :chart-data="zData" /&gt;
   &lt;/div&gt;
+  
+  &lt;!-- 限值图 --&gt;
+  &lt;LimitEchart :chart-data="limitData" /&gt;
 &lt;/template&gt;</code></pre>
                 
                 <h3>3. 准备数据</h3>
@@ -291,6 +376,29 @@ const zData = ref({
       symbol: 'circle'
     }
   ]
+})
+
+// 限值图数据
+const limitData = ref({
+  title: '限值图示例',
+  limitUp: 6.8,
+  limitDown: 3.8,
+  yAxisData: [
+    { label: 'A+', value: 2.5 },
+    { label: 'A', value: 3 },
+    { label: 'B', value: 3.5 },
+    // ...
+  ],
+  series: [
+    {
+      name: '检验项目势一 钙',
+      color: '#5470c6',
+      data: [
+        { date: '2025-10-10', value: 6.2, yqName: '仪器名称9528', count: 88 },
+        { date: '2025-10-08', value: 6.6, yqName: '仪器名称4564', count: 77 }
+      ]
+    }
+  ]
 })</code></pre>
                 
                 <h3>4. 更多示例</h3>
@@ -310,6 +418,7 @@ import LJ_Demo from './LJ_echarts/index.vue'
 import Bar_Demo from './Bar_echarts/index.vue'
 import Z_Demo from './Z_echarts/index.vue'
 import Line_Demo from './Line_echarts/index.vue'
+import Limit_Demo from './Limit_echart.vue/index.vue'
 
 // 当前激活的Tab
 const activeTab = ref('lj')
