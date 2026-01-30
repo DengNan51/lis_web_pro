@@ -14,7 +14,7 @@
       <!-- 中间按钮 -->
       <div class="w-[80px] flex flex-col items-center justify-center gap-3">
         <el-button type="primary" @click="moveToLeft" :disabled="!rightSel.length">< 加入</el-button>
-        <el-button type="primary" @click="moveToRight" :disabled="!leftSel.length" style="margin-left: 0;">移除 ></el-button>
+        <el-button type="primary" @click="moveToRight" :disabled="!leftSel.length" style="margin-left: 0">移除 ></el-button>
       </div>
 
       <!-- 右：未指定至样本组 -->
@@ -37,12 +37,13 @@
 import { ref, reactive, nextTick, computed, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import {yqsz_yqxm_save,yqsz_yqxm_del,yqsz_yqxm_getTableList,xmsz_getTableList} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { yqsz_yqxm_save, yqsz_yqxm_del, yqsz_yqxm_getTableList, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
-  groupName: { type: String, default: "" }
+  groupName: { type: String, default: "" },
+  selectedRow: { type: Object, default: () => ({}) }
 });
-const emits = defineEmits(["success",]);
+const emits = defineEmits(["success"]);
 
 const visible = ref(false);
 // UI 文本
@@ -56,12 +57,12 @@ const rightKeyword = ref("");
 const leftColumns = [
   { prop: "itemCode", label: "项目编码", width: 120 },
   { prop: "itemName", label: "项目名称", minWidth: 160 },
-  { prop: "enName", label: "英文名称", minWidth: 120 },
+  { prop: "enName", label: "英文名称", minWidth: 120 }
 ];
 const rightColumns = [
   { prop: "code", label: "项目编码", width: 120 },
   { prop: "tname", label: "项目名称", minWidth: 160 },
-  { prop: "enName", label: "英文名称", minWidth: 120 },
+  { prop: "enName", label: "英文名称", minWidth: 120 }
 ];
 
 // 选择缓存（仅用于前端勾选，不再用本地数据源）
@@ -80,7 +81,7 @@ const rightApi = async (params) => {
   const pageNum = params?.currentPage || 1;
   const pageSize = params?.pageSize || 10;
   const keyword = rightKeyword.value || undefined;
-  const res = await xmsz_getTableList({ pageNum, pageSize, keyword,excludeInstrumentId:props.selectedId });
+  const res = await xmsz_getTableList({ pageNum, pageSize, keyword, excludeInstrumentId: props.selectedId, testGroupId: props.selectedRow?.groupId });
   return res;
 };
 const leftTbl = ref(null);
