@@ -202,7 +202,7 @@ const getCompareHeaders = async (instrumentId) => {
 // 卡片数据
 const cardData = ref([
   {
-    name: "警告",
+    name: "警告-仪器数量",
     count: 0,
     huanbi: 0,
     bgImage: bgWarning,
@@ -210,7 +210,7 @@ const cardData = ref([
     countColor: "#1A1A1A"
   },
   {
-    name: "失控",
+    name: "失控-仪器数量",
     count: 0,
     huanbi: 0,
     bgImage: bgError,
@@ -218,7 +218,7 @@ const cardData = ref([
     countColor: "#1A1A1A"
   },
   {
-    name: "失控未处理",
+    name: "失控未处理-仪器数量",
     count: 0,
     huanbi: 0,
     bgImage: bgErrorWcl,
@@ -226,7 +226,7 @@ const cardData = ref([
     countColor: "#1A1A1A"
   },
   {
-    name: "未作质控仪器",
+    name: "未作质控仪器-仪器数量",
     count: 0,
     huanbi: 0,
     bgImage: bgNouse,

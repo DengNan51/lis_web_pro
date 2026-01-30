@@ -302,7 +302,7 @@ const handleClickConfig = async (type) => {
             itemId: props.selectedRow.itemId,
             qcData: parseFloat(row.qcData) || 0,
             status: row.status,
-            remark: row.remarks || ""
+            remark: row.remark || ""
           });
         } else {
           // 编辑的数据：只收集修改过的字段
@@ -317,7 +317,7 @@ const handleClickConfig = async (type) => {
                 itemId: props.selectedRow.itemId,
                 qcData: parseFloat(row.qcData) || 0,
                 status: row.status,
-                remark: row.remarks || ""
+                remark: row.remark || ""
               });
             }
           }
