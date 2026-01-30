@@ -98,6 +98,7 @@ import { ref, reactive, onMounted, watch, nextTick, markRaw } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
+import dayjs from "dayjs";
 import Dialog_add_ph from "./components/Dialog_add_ph.vue";
 import Tab_bzbzc from "./components/Tab_bzbzc.vue";
 import Tab_dx from "./components/Tab_dx.vue";
@@ -146,9 +147,9 @@ const phDetailColumns = [
   { prop: "batchName", label: "批号", width: 140 },
   { prop: "concentrationLevel", label: "浓度水平", width: 100, format: (row) => LOCAL_DICTS.ConcentrationLevelEnum.find((item) => item.value == row.concentrationLevel)?.label },
   { prop: "manufacturer", label: "厂家", width: 120 },
-  { prop: "validDate", label: "有效日期", width: 140 },
-  { prop: "startUseDate", label: "开始使用日期", width: 150 },
-  { prop: "endUseDate", label: "截至日期", width: 140 },
+  { prop: "validDate", label: "有效日期", width: 140, format: (row) => (row.validDate ? dayjs(row.validDate).format("YYYY-MM-DD") : "") },
+  { prop: "startUseDate", label: "开始使用日期", width: 150, format: (row) => (row.startUseDate ? dayjs(row.startUseDate).format("YYYY-MM-DD") : "") },
+  { prop: "endUseDate", label: "截至日期", width: 140, format: (row) => (row.endUseDate ? dayjs(row.endUseDate).format("YYYY-MM-DD") : "") },
   { prop: "operate", label: "操作", width: 140, fixed: "right", align: "center" }
 ];
 
