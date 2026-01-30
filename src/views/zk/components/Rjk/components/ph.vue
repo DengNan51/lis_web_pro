@@ -1,6 +1,9 @@
 <template>
   <div class="ph-container h-full flex flex-col overflow-hidden">
     <ShowTable class="pb-3" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
+      <template #emptyValue="{ row }">
+        <span :style="{ color: getEmptyValueColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
+      </template>
       <!-- 质控状态 -->
       <template #outOfControlFlag="{ row }">
         <el-tag :type="row.outOfControlFlag === 0 ? 'success' : row.outOfControlFlag === 1 ? 'danger' : 'warning'" size="small">{{ row.outOfControlFlagName }}</el-tag>
@@ -44,6 +47,13 @@ const tableRef = ref();
 // 选中行
 const selectedRow = ref(null);
 
+const getEmptyValueColor = (flag) => {
+  if (flag === 0) return "#67c23a";
+  if (flag === 1) return "#F56C6C";
+  if (flag === 2) return "#E6A23C";
+  return "";
+};
+
 // 全量列配置（使用接口字段）
 const columns = [
   { prop: "receiveDate", label: "接收日期", minWidth: 100 },
@@ -51,7 +61,7 @@ const columns = [
   { prop: "checkSituation", label: "检测情况", minWidth: 100 },
   { prop: "itemName", label: "项目名称", minWidth: 100 },
   { prop: "shortCode", label: "项目简称", minWidth: 100 },
-  { prop: "emptyValue", label: "报告值", minWidth: 80 },
+  { prop: "emptyValue", label: "报告值", minWidth: 80 ,slot: "emptyValue"},
   { prop: "measuredValue", label: "仪器结果", minWidth: 100 },
   { prop: "targetValue", label: "靶值", minWidth: 80 },
   { prop: "stdDev", label: "标准差", minWidth: 80 },

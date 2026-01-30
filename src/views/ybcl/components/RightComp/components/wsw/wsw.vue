@@ -46,7 +46,17 @@ const tabList = [
   { 
     name: 'tp_jz_py', 
     label: '涂片/接种/培养', 
-    component: defineAsyncComponent(() => import('./Tab_tp_jz_py.vue'))
+    component: defineAsyncComponent(() => import('./Tab_tp_jz_py/index.vue'))
+  },
+   { 
+    name: 'tp', 
+    label: '涂片', 
+    component: defineAsyncComponent(() => import('./Tab_tp/index.vue'))
+  },
+  { 
+    name: 'jz_py', 
+    label: '接种/培养', 
+    component: defineAsyncComponent(() => import('./Tab_jz_py/index.vue'))
   },
   { 
     name: 'ym_jd', 

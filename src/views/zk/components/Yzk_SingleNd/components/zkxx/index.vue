@@ -279,7 +279,7 @@ const rightColumns = ref([
   { prop: "teaValue", label: "TEa", minWidth: 60 },
   { prop: "allowTeaValue", label: "允许TEa", minWidth: 80 },
   { prop: "calculatedTargetValue", label: "计算靶值", minWidth: 80 },
-  { prop: "calculatedStandardDeviation", label: "计算SD", minWidth: 80 },
+  { prop: "calculatedSd", label: "计算SD", minWidth: 80 },
   { prop: "calculatedCv", label: "计算CV", minWidth: 80 },
   { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slotName: "outOfControlFlagName" },
   { prop: "ruleName", label: "失控规则", minWidth: 80 },
@@ -365,10 +365,7 @@ const getRightListApi = async (params) => {
     const res = await getMaterialDetailList(requestParams);
     if (res.code === 200 && res.data) {
       // 处理返回数据，添加质控状态名称
-      const records = (res.data || []).map((item) => ({
-        ...item,
-        outOfControlFlagName: getOutOfControlFlagName(item.outOfControlFlag)
-      }));
+      const records = (res.data || [])
       return {
         code: 200,
         data: {
@@ -377,101 +374,9 @@ const getRightListApi = async (params) => {
         }
       };
     }
-    // 接口无数据时使用mock数据
-    return getMockRightData();
   } catch (error) {
     console.error("获取质控详情列表失败:", error);
-    // 接口失败时使用mock数据
-    return getMockRightData();
   }
-};
-
-// 获取质控状态名称
-const getOutOfControlFlagName = (flag) => {
-  const flagMap = {
-    0: "在控",
-    1: "失控",
-    2: "警告"
-  };
-  return flagMap[flag] || "未知";
-};
-
-// mock数据 - 右侧表格
-const getMockRightData = () => {
-  return {
-    code: 200,
-    data: {
-      records: [
-        {
-          id: 1,
-          receiveDate: "2025-08-26",
-          receiveTime: "15:25:00",
-          emptyValue: 5.654,
-          measuredValue: 5.654,
-          targetValue: "5.12",
-          stdDev: 0.256,
-          cvValue: 5.0,
-          allowCvValue: 6.0,
-          teaValue: 8,
-          allowTeaValue: 10,
-          calculatedTargetValue: 5.12,
-          calculatedStandardDeviation: 0.256,
-          calculatedCv: 5.0,
-          outOfControlFlag: 0,
-          outOfControlFlagName: "在控",
-          ruleName: "",
-          qualitativeDesc: "",
-          qcOperatorName: "张三",
-          remark: ""
-        },
-        {
-          id: 2,
-          receiveDate: "2025-08-25",
-          receiveTime: "14:30:00",
-          emptyValue: 5.183,
-          measuredValue: 5.183,
-          targetValue: "5.12",
-          stdDev: 0.256,
-          cvValue: 5.0,
-          allowCvValue: 6.0,
-          teaValue: 8,
-          allowTeaValue: 10,
-          calculatedTargetValue: 5.12,
-          calculatedStandardDeviation: 0.256,
-          calculatedCv: 5.0,
-          outOfControlFlag: 2,
-          outOfControlFlagName: "警告",
-          ruleName: "1-2S/1-3S",
-          qualitativeDesc: "",
-          qcOperatorName: "李四",
-          remark: ""
-        },
-        {
-          id: 3,
-          receiveDate: "2025-08-24",
-          receiveTime: "10:15:00",
-          emptyValue: 5.101,
-          measuredValue: 5.101,
-          targetValue: "5.12",
-          stdDev: 0.256,
-          cvValue: 5.0,
-          allowCvValue: 6.0,
-          teaValue: 8,
-          allowTeaValue: 10,
-          calculatedTargetValue: 5.12,
-          calculatedStandardDeviation: 0.256,
-          calculatedCv: 5.0,
-          outOfControlFlag: 1,
-          outOfControlFlagName: "失控",
-          ruleName: "1-2S",
-          qualitativeDesc: "",
-          qcOperatorName: "王五",
-          remark: ""
-        }
-      ],
-      total: 3
-    }
-  };
 };
 
 // 获取状态颜色
