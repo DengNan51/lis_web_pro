@@ -1,5 +1,5 @@
 <template>
-  <div class="h-full w-full flex flex-col overflow-hidden bg-[#f5f7fa]">
+  <div class="h-full w-full flex flex-col overflow-hidden bg-[#f5f7fa]" v-if="VITE_SHOW_SAMPLE">
     <!-- 顶部：选择小组 -->
     <HeaderTab v-model:selected-group="selectedGroup" @change="handleGroupChange" />
 
@@ -36,6 +36,9 @@ import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
 import LeftComp from "./components/LeftComp/LeftComp.vue";
 import RightCopm from "./components/RightComp/RightCopm.vue";
+
+// VITE_HIDE_SAMPLE 全局变量 是否隐藏样本处理
+const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE;
 
 // 当前选中的小组（使用value而不是label）
 const selectedGroup = ref("1");
