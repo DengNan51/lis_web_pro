@@ -4,6 +4,7 @@ import { nextTick, onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
 import { useDicts } from "@/hooks/useDicts.js";
+import { debounce } from "lodash";
 
 const { dicts } = useDicts([], true);
 
@@ -39,7 +40,13 @@ const getTableListApi = () => {
  * 项目列表
  */
 const table2Ref = ref();
-const activeXmlb = ref("1");
+const table2Filter = ref({
+  active: "1",
+  keyword: ""
+});
+const handleTable2Input = debounce(() => {
+  table2Ref.value?.getList();
+}, 500);
 const selectionChange = ref([]);
 const columns2 = ref([
   { prop: "name", label: "项目名称", minWidth: 120 },
@@ -47,6 +54,7 @@ const columns2 = ref([
   { prop: "code", label: "项目编码", minWidth: 120 }
 ]);
 const getTableListApi2 = () => {
+  console.log("刷新");
   return Promise.resolve({
     code: 200,
     data: {
@@ -158,7 +166,7 @@ onMounted(() => {
           <div class="flex items-center gap-2 mt-[8px]">
             <div class="flex items-center">
               <span class="font-semibold text-[14px] mr-3 flex-shrink-0">项目列表</span>
-              <el-input placeholder="输入项目名称、简称、编码" suffix-icon="search"></el-input>
+              <el-input v-model="table2Filter.keyword" placeholder="输入项目名称、简称、编码" suffix-icon="search" @input="handleTable2Input"></el-input>
             </div>
             <div class="ml-auto flex gap-2">
               <el-button
@@ -176,7 +184,7 @@ onMounted(() => {
             </div>
           </div>
 
-          <el-tabs v-model="activeXmlb" class="">
+          <el-tabs v-model="table2Filter.active" class="">
             <el-tab-pane label="全部" name="1"></el-tab-pane>
             <el-tab-pane label="生化" name="2"></el-tab-pane>
             <el-tab-pane label="免疫" name="3"></el-tab-pane>
