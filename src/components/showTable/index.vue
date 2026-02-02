@@ -50,7 +50,7 @@ const columns = [
       @row-dblclick="handleRowDblClick"
     >
       <!-- 多选 -->
-      <el-table-column v-if="props.isShowSelection" type="selection" :width="props.selectionWidth" />
+      <el-table-column v-if="props.isShowSelection" type="selection" :width="props.selectionWidth" :selectable="props.selectable" />
       <!-- 序号 -->
       <el-table-column v-if="props.indexType" type="index" label="序号" width="55" align="center">
         <template #default="{ $index }">
@@ -158,6 +158,7 @@ const props = defineProps({
   highlightCurrentRow: { type: Boolean, default: false }, //是否要高亮当前行
   isShowSelection: { type: Boolean, default: false }, //是否开启多选
   selectionWidth: { type: Number, default: 55 }, //多选列宽度
+  selectable: { type: Function, default: null }, //是否可选择
   rowClickToSelect: { type: Boolean, default: false }, //点击行是否自动勾选（需配合isShowSelection使用）
   isShowOperate: { type: Boolean, default: false }, //是否展示table操作列
   indexType: { type: Boolean, default: true }, //是否展示序号
