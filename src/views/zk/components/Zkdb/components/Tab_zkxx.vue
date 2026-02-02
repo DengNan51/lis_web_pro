@@ -45,7 +45,16 @@
           <el-tab-pane class="h-full" v-for="(item, index) in rightTabList" :key="index" :name="item.tabKey" :label="item.name"></el-tab-pane>
         </el-tabs>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="compareTableRef" class="h-full" :columns="compareColumns" :pagination-is-show="false" :indexType="activeTabName === '对比信息' ? false : true" :get-list-api="getCompareListApi">
+          <ShowTable
+            ref="compareTableRef"
+            class="h-full"
+            :columns="compareColumns"
+            :pagination-is-show="false"
+            :indexType="activeTabName === '对比信息' ? false : true"
+            :get-list-api="getCompareListApi"
+            :is-show-selection="activeTabName !== '对比信息'"
+            :row-click-to-select="activeTabName !== '对比信息'"
+          >
             <!-- 动态表头自定义插槽（详细信息标签页的动态多级表头） -->
             <template v-for="item in headerList" :key="`header-${item.ID}`" v-slot:[`${item.YIQI_PROPS}-header`]>
               <div v-if="activeTabName === '对比信息'" class="text-center">
@@ -568,8 +577,9 @@ const handleDelete = async () => {
   }
 
   const tableData = compareTableRef.value?.tableData || [];
+  console.log(compareTableRef.value.store,'compareTableRef.value');
   const selectedRows = compareTableRef.value?.elTableRef?.getSelectionRows() || [];
-
+  
   if (selectedRows.length === 0) {
     import("element-plus").then(({ ElMessage }) => {
       ElMessage.warning("请先选择要删除的数据");
@@ -579,7 +589,7 @@ const handleDelete = async () => {
 
   try {
     await import("element-plus").then(async ({ ElMessageBox, ElMessage }) => {
-      await ElMessageBox.confirm("确认删除选中的数据？", "提示", {
+      await ElMessageBox.confirm("是否确实不再使用此条质控？", "提示", {
         type: "warning",
         confirmButtonText: "确定",
         cancelButtonText: "取消"

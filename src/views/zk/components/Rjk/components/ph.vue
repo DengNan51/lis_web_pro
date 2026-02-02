@@ -82,6 +82,15 @@ const columns = [
 // 获取列表数据API
 const getListApi = async (params) => {
   try {
+    if (!props.instrumentInfo?.id || !props.batchInfo?.batchId) {
+      return {
+        code: 200,
+        data: {
+          records: [],
+          total: 0
+        }
+      };
+    }
     const requestParams = {
       instrumentId: props.instrumentInfo?.id || 0,
       batchId: props.batchInfo?.batchId || "",
