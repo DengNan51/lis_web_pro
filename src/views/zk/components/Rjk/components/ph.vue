@@ -2,12 +2,14 @@
   <div class="ph-container h-full flex flex-col overflow-hidden">
     <ShowTable class="pb-3" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
       <template #emptyValue="{ row }">
-        <span :style="{ color: getEmptyValueColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
+        <span :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
       </template>
       <!-- 质控状态 -->
-      <template #outOfControlFlag="{ row }">
-        <el-tag :type="row.outOfControlFlag === 0 ? 'success' : row.outOfControlFlag === 1 ? 'danger' : 'warning'" size="small">{{ row.outOfControlFlagName }}</el-tag>
-      </template>
+          <template #outOfControlFlagName="{ row }">
+            <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row?.outOfControlFlag) }">
+              {{ row.outOfControlFlagName }}
+            </span>
+          </template>
       <!-- 失控规则 -->
       <template #outOfIsProcessed="{ row }">
         <span v-if="row.ruleName" class="text-[#F5222D]">{{ row.ruleName }}</span>
@@ -25,6 +27,7 @@ import ShowTable from "@/components/showTable/index.vue";
 import {
   getCompareInfxoGroupDetail //相关信息-动态tab的表格明细
 } from "@/api/server/zk/rjk.js";
+import LOCAL_DICTS from "@/stores/localDicts.js";
 // 接收父组件传递的批号信息、仪器信息和日期
 const props = defineProps({
   batchInfo: {
@@ -69,13 +72,13 @@ const columns = [
   { prop: "allowCvValue", label: "允许CV", minWidth: 80 },
   { prop: "teaValue", label: "TEa", minWidth: 60 },
   { prop: "allowTeaValue", label: "允许TEa", minWidth: 80 },
-  { prop: "outOfControlFlag", label: "质控状态", minWidth: 80, slot: "outOfControlFlag" },
+  { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slot: "outOfControlFlagName" },
   { prop: "outOfIsProcessed", label: "失控规则", minWidth: 100, slot: "outOfIsProcessed" },
   { prop: "qualitativeDesc", label: "定性描述", minWidth: 120 },
   { prop: "qcOperatorName", label: "操作者", minWidth: 80 },
   { prop: "auditStatusName", label: "审核状态", minWidth: 80 },
   { prop: "processedUserName", label: "处理人", minWidth: 80 },
-  { prop: "auditUserName", label: "审核", minWidth: 80 },
+  { prop: "auditUserName", label: "审核人", minWidth: 80 },
   { prop: "remark", label: "备注", minWidth: 100 }
 ];
 
@@ -140,7 +143,13 @@ const onRowClick = (row) => {
 const refreshTable = (reset = false) => {
   tableRef.value?.getList({}, reset);
 };
-
+// 获取状态颜色
+const getStatusColor = (status) => {
+  const val = Number(status);
+  const list = LOCAL_DICTS?.ZKZT_COLORS || [];
+  const hit = list.find((x) => Number(x?.value) === val);
+  return hit?.color || "#999";
+};
 // 暴露方法给父组件
 defineExpose({
   refreshTable
