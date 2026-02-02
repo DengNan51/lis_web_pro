@@ -14,13 +14,14 @@ const leftForm = ref({});
 /**
  * 已选列表
  */
-const tableRef = ref();
+// const tableRef = ref();
 const columns = ref([
   { prop: "name", label: "项目名称", minWidth: 120 },
   { prop: "shortName", label: "项目简称", minWidth: 120 },
-  { prop: "code", label: "项目编码", minWidth: 120 },
-  { prop: "action", label: "操作", minWidth: 120 }
+  { prop: "code", label: "项目编码", minWidth: 120 }
+  // { prop: "action", label: "操作", minWidth: 120 }
 ]);
+const columnsTables = ref([]);
 const getTableListApi = () => {
   return Promise.resolve({
     code: 200,
@@ -39,6 +40,7 @@ const getTableListApi = () => {
  */
 const table2Ref = ref();
 const activeXmlb = ref("1");
+const selectionChange = ref([]);
 const columns2 = ref([
   { prop: "name", label: "项目名称", minWidth: 120 },
   { prop: "shortName", label: "项目简称", minWidth: 120 },
@@ -49,6 +51,7 @@ const getTableListApi2 = () => {
     code: 200,
     data: {
       records: Array.from({ length: 20 }, (_, index) => ({
+        id: index + 1,
         name: `项目${index + 1}`,
         shortName: `项目简称${index + 1}`,
         code: `项目编码${index + 1}`
@@ -101,7 +104,7 @@ const getTableListApi3 = () => {
 
 onMounted(() => {
   nextTick(() => {
-    tableRef.value?.getList();
+    // tableRef.value?.getList();
     table2Ref.value?.getList();
     table3Ref.value?.getList();
   });
@@ -125,11 +128,32 @@ onMounted(() => {
           <left-form v-model="leftForm" :headerForm="headerForm" class="w-[300px]" style="border-right: 1px solid #e7e7e7"></left-form>
           <div class="flex-1 overflow-hidden flex flex-col px-[16px]">
             <div class="py-2 border-b border-[#e5e6eb] font-semibold text-sm">已选项目</div>
-            <ShowTable ref="tableRef" class="!h-[201px] flex-shrink-0" :indexType="false" :columns="columns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false">
-              <template #action="{ row }">
-                <el-button link type="danger" class="!ml-0">删除</el-button>
-              </template>
-            </ShowTable>
+            <!--            <ShowTable ref="tableRef" class="!h-[201px] flex-shrink-0" :indexType="false" :columns="columns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false">-->
+            <!--              <template #action="{ row }">-->
+            <!--                <el-button link type="danger" class="!ml-0">删除</el-button>-->
+            <!--              </template>-->
+            <!--            </ShowTable>-->
+
+            <el-table :data="columnsTables" class="!h-[201px] flex-shrink-0">
+              <el-table-column v-for="i in columns" :key="i.prop" v-bind="i"></el-table-column>
+              <el-table-column label="操作">
+                <template #default="{ row, $index }">
+                  <el-button
+                    link
+                    type="danger"
+                    class="!ml-0"
+                    @click="
+                      () => {
+                        // 删除 columnsTables中对应项目
+                        columnsTables.splice($index, 1);
+                      }
+                    "
+                  >
+                    删除
+                  </el-button>
+                </template>
+              </el-table-column>
+            </el-table>
 
             <div class="flex items-center gap-2 mt-[8px]">
               <div class="flex items-center">
@@ -137,7 +161,17 @@ onMounted(() => {
                 <el-input placeholder="输入项目名称、简称、编码" suffix-icon="search"></el-input>
               </div>
               <div class="ml-auto flex gap-2">
-                <el-button type="primary" @click="">增加</el-button>
+                <el-button
+                  type="primary"
+                  @click="
+                    () => {
+                      columnsTables = columnsTables.concat(selectionChange);
+                      table2Ref.elTableRef.clearSelection();
+                    }
+                  "
+                >
+                  增加
+                </el-button>
               </div>
             </div>
 
@@ -149,11 +183,26 @@ onMounted(() => {
               <el-tab-pane label="微生物" name="5"></el-tab-pane>
               <el-tab-pane label="其他" name="6"></el-tab-pane>
             </el-tabs>
-            <ShowTable ref="table2Ref" class="flex-1 overflow-hidden" :isShowSelection="true" :indexType="false" :columns="columns2" :get-list-api="getTableListApi2" :highlight-current-row="true" :pagination-is-show="false">
-              <template #action="{ row }">
-                <el-button link type="danger" class="!ml-0">删除</el-button>
-              </template>
-            </ShowTable>
+            <ShowTable
+              ref="table2Ref"
+              class="flex-1 overflow-hidden"
+              :isShowSelection="true"
+              :indexType="false"
+              :columns="columns2"
+              :get-list-api="getTableListApi2"
+              :highlight-current-row="true"
+              :pagination-is-show="false"
+              :selectable="
+                (row, index) => {
+                  return columnsTables?.map((it) => it.id)?.includes(row.id) == false;
+                }
+              "
+              @handleSelectionChange="
+                (newSelection) => {
+                  selectionChange = newSelection;
+                }
+              "
+            ></ShowTable>
           </div>
         </div>
       </div>
