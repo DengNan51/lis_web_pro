@@ -125,7 +125,7 @@ onMounted(() => {
     <!--    left-->
     <div class="flex-1 overflow-hidden flex flex-col" style="border-right: 1px solid #e7e7e7">
       <div class="z-10 w-full px-[12px] py-[8px] flex gap-[8px]" style="border-bottom: 1px solid #e7e7e7; box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.1)">
-        <el-button type="primary" class="!ml-0">新增</el-button>
+        <el-button type="primary" class="!ml-0" @click="leftForm = {}">新增</el-button>
         <el-button type="primary" class="!ml-0">保存</el-button>
         <el-button class="!ml-0">刷新</el-button>
         <el-checkbox v-model="headerForm.autoGenerateBarCode" class="!mr-0" @change="leftForm.barCode = ''">自动生成条码</el-checkbox>
