@@ -573,7 +573,7 @@ const handleDelete = async () => {
     return;
   }
   try {
-    await ElMessageBox.confirm("确认删除该条数据？", "提示", {
+    await ElMessageBox.confirm("是否确实不再使用此条质控？", "提示", {
       type: "warning",
       confirmButtonText: "确定",
       cancelButtonText: "取消"
@@ -617,6 +617,8 @@ const handleSave = async () => {
       isEditing.value = false;
       ElMessage.success("保存成功");
       refreshRightTable();
+        // 更新图表数据
+       updateChartData(selectedLeftRow.value);
     } else {
       ElMessage.error(res.message || "保存失败");
     }
