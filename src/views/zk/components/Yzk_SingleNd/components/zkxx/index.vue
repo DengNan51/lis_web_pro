@@ -126,7 +126,7 @@
               clearable
               :disabled="row.auditStatus == '1'"
             />
-            <span v-else>{{ row.emptyValue }}</span>
+             <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
           </template>
           <!-- 定性描述 -->
           <template #qualitativeDesc="{ row }">
@@ -146,7 +146,7 @@
           </template>
           <!-- 质控状态 -->
           <template #outOfControlFlagName="{ row }">
-            <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row.outOfControlFlagName) }">
+            <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row.outOfControlFlag) }">
               {{ row.outOfControlFlagName }}
             </span>
           </template>
@@ -165,6 +165,7 @@
 import { ref, reactive, onMounted, nextTick, watch,inject } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useSso } from "@/stores/sso.js";
+import LOCAL_DICTS from "@/stores/localDicts.js";
 import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
@@ -381,12 +382,10 @@ const getRightListApi = async (params) => {
 
 // 获取状态颜色
 const getStatusColor = (status) => {
-  const colorMap = {
-    在控: "#52c41a",
-    警告: "#faad14",
-    失控: "#f5222d"
-  };
-  return colorMap[status] || "#999";
+  const val = Number(status);
+  const list = LOCAL_DICTS?.ZKZT_COLORS || [];
+  const hit = list.find((x) => Number(x?.value) === val);
+  return hit?.color || "#999";
 };
 
 // 左侧行点击事件
