@@ -51,6 +51,7 @@ const table2Filter = ref({
   active: "1",
   keyword: ""
 });
+const table2Tabs = ref([]);
 const handleTable2Xmlb = debounce(() => {
   table2Ref.value?.getList();
 }, 500);
@@ -209,6 +210,7 @@ onMounted(() => {
             :get-list-api="getTableListApi2"
             :highlight-current-row="false"
             :rowClickToSelect="true"
+            :pagerCount="3"
             :selectable="
               (row, index) => {
                 return columnsTables?.map((it) => it.id)?.includes(row.id) == false;
