@@ -409,9 +409,9 @@ const handleSave = async () => {
       // 靶值标准差数据
       saveData.periodDetails = (tabData?.tableData || []).map((item) => ({
         itemId: item.itemId,
-        cvValue: item.cvValue || item.cv || 0,
-        targetValue: item.targetValue || 0,
-        stdDev: item.standardDeviation || item.stdDev || 0,
+        cvValue: item.cvValue,
+        targetValue: item.targetValue,
+        stdDev: item.stdDev,
         specialHandle: item.specialHandle
       }));
     } else {
