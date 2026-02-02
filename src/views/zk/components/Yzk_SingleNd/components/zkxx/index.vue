@@ -583,6 +583,8 @@ const handleDelete = async () => {
       ElMessage.success("删除成功");
       selectedRightRow.value = null;
       refreshRightTable();
+         // 更新图表数据
+       updateChartData(selectedLeftRow.value);
     } else {
       ElMessage.error(res.message || "删除失败");
     }
@@ -647,6 +649,8 @@ const handleReJudge = async () => {
     if (res.code === 200) {
       ElMessage.success("重新判定成功");
       refreshRightTable();
+          // 更新图表数据
+       updateChartData(selectedLeftRow.value);
     } else {
       ElMessage.error(res.message || "重新判定失败");
     }
@@ -731,6 +735,8 @@ const refreshLeftTable = (reset = false) => {
 // 刷新右侧表格
 const refreshRightTable = (reset = false) => {
   rightTableRef.value?.getList({}, reset);
+     // 更新图表数据
+  updateChartData(selectedLeftRow.value);
 };
 
 // 清空所有数据（供父组件调用）

@@ -2,9 +2,10 @@
   <div class="w-full h-full flex overflow-hidden">
     <div class="left w-3/4 h-full overflow-hidden p-3 min-w-0">
       <div class="h-full flex flex-col overflow-hidden">
-        <div class="flex-1 min-h-0 overflow-auto pr-1 space-y-3">
-          <!-- 鉴定 -->
-          <div class="section">
+        <div class="flex-1 flex flex-col min-h-0 overflow-hidden pr-1 space-y-3">
+          <div class="flex-1 flex flex-col overflow-auto">
+               <!-- 鉴定 -->
+          <div class="section flex-1">
             <div class="flex items-center justify-between mb-2">
               <div class="text-base font-semibold">鉴定</div>
               <div class="flex items-center gap-1">
@@ -84,7 +85,7 @@
           </div>
 
           <!-- 药敏 -->
-          <div class="section">
+          <div class="section flex-1">
             <div class="flex items-center justify-between mb-2">
               <div class="flex items-center gap-2">
                 <div class="text-base font-semibold">药敏</div>
@@ -195,7 +196,7 @@
 
             <KssAddDialog ref="kssDialogRef" @confirm="handleKssConfirm" />
           </div>
-
+          </div>
           <!-- 底部：细菌评语 / 审核意见 -->
           <XjpyAndShyj
             v-model:comment="xjForm.comment"
