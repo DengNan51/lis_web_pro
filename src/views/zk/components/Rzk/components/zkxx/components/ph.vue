@@ -2,7 +2,8 @@
   <div class="ph-container h-full flex flex-col overflow-hidden">
     <!-- 按钮区域 -->
     <div class="flex items-center mb-3">
-      <el-button type="danger" @click="handleDelete">删除</el-button>
+      <el-checkbox v-model="showUnusedData" :true-value="1" :false-value="0" @change="handleShowUnusedChange">显示不使用质控数据</el-checkbox>
+      <el-button type="danger" @click="handleDelete" class="ml-3">删除</el-button>
       <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
       <el-button v-else type="primary" @click="handleSave">保存</el-button>
       <el-button plain @click="handleOutOfControl">失控处理</el-button>
@@ -60,6 +61,9 @@ const tableRef = ref();
 // 选中行
 const selectedRow = ref(null);
 
+// 是否显示不使用数据：0-否 1-是
+const showUnusedData = ref(0);
+
 // 是否编辑状态
 const isEditing = ref(false);
 
@@ -97,7 +101,8 @@ const getListApi = async (params) => {
       batchId: props.batchInfo?.batchId || "",
       concentrationLevel: props.batchInfo?.concentrationLevel || "",
       qcMaterialId: props.batchInfo?.qcMaterialId || null,
-      date: props.queryForm?.date || ""
+      date: props.queryForm?.date || "",
+      showUnusedData: showUnusedData.value
     };
     const res = await getCompareInfxoGroupDetail(requestParams);
     if (res.code === 200 && res.data && res.data.length > 0) {
@@ -226,6 +231,11 @@ const handleOutOfControl = () => {
 // 刷新表格
 const refreshTable = (reset = false) => {
   tableRef.value?.getList({}, reset);
+};
+
+const handleShowUnusedChange = () => {
+  selectedRow.value = null;
+  refreshTable(true);
 };
 
 // 暴露方法给父组件
