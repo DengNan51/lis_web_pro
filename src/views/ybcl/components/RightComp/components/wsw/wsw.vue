@@ -61,7 +61,7 @@ const tabList = [
   { 
     name: 'ym_jd', 
     label: '药敏/鉴定', 
-    component: defineAsyncComponent(() => import('./Tab_ym_jd.vue'))
+    component: defineAsyncComponent(() => import('./Tab_ym_jd/index.vue'))
   },
   { 
     name: 'lsdb', 

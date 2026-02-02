@@ -98,6 +98,15 @@ const columns = computed(() => {
 // 获取列表数据API
 const getListApi = async (params) => {
   try {
+    if (!props.instrumentInfo?.id) {
+      return {
+        code: 200,
+        data: {
+          records: [],
+          total: 0
+        }
+      };
+    }
     const requestParams = {
       instrumentId: props.instrumentInfo?.id || 0,
       date: props.date || ''
@@ -145,6 +154,7 @@ const onRowClick = (row) => {
 const refreshTable = (reset = false) => {
   tableRef.value?.getList({}, reset);
 };
+
 
 // 监听dynamicHeaders变化，刷新表格
 watch(
