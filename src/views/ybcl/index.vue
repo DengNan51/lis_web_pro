@@ -30,7 +30,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, defineAsyncComponent, nextTick, shallowRef } from "vue";
+import { ref, reactive, computed, defineAsyncComponent, nextTick, shallowRef, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
@@ -38,7 +38,7 @@ import LeftComp from "./components/LeftComp/LeftComp.vue";
 import RightCopm from "./components/RightComp/RightCopm.vue";
 
 // VITE_HIDE_SAMPLE 全局变量 是否隐藏样本处理
-const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE;
+const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
 
 // 当前选中的小组（使用value而不是label）
 const selectedGroup = ref("1");
@@ -69,7 +69,7 @@ const dialogComponents = {
   czjl: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_czjl.vue")),
   // 设置类弹框
   shsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_shsz.vue")),
-  znshsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_znshsz.vue")),
+  znshsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_znshsz.vue"))
   // bdtmmb: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_bdtmmb.vue"))
 };
 
@@ -165,7 +165,7 @@ const btnConfig = computed(() => {
       buttonProps: { text: false },
       items: [
         { label: "审核设置", disabled: false, onClick: () => handleAction("审核设置") },
-        { label: "智能审核设置", disabled: false, onClick: () => handleAction("智能审核设置") },
+        { label: "智能审核设置", disabled: false, onClick: () => handleAction("智能审核设置") }
         // { label: "补打条码模板设计", disabled: false, onClick: () => handleAction("补打条码模板设计") }
       ]
     }
@@ -234,15 +234,15 @@ const handleRefresh = () => {
 const handleNew = () => {
   // 1. 确保勾选显示样本信息
   showSampleInfo.value = true;
-  
+
   // 2. 清空选中的样本数据
   leftClickSampleData.value = null;
-  
+
   // 3. 调用 LeftComp 的 clearBaseForm 方法清空表单
   if (leftCompRef.value?.clearBaseForm) {
     leftCompRef.value.clearBaseForm();
   }
-  
+
   ElMessage.success("已清空表单，请填写新样本信息");
 };
 
@@ -558,7 +558,7 @@ const handleReprintBarcode = () => {
  * 审核设置
  */
 const handleAuditSettings = () => {
-  openDialog("shsz",selectedGroup.value);
+  openDialog("shsz", selectedGroup.value);
 };
 
 /**
@@ -611,6 +611,10 @@ const handleAction = (action) => {
     ElMessage.info(`执行操作: ${action}`);
   }
 };
+
+onMounted(() => {
+  console.log("VITE_SHOW_SAMPLE", import.meta.env.VITE_SHOW_SAMPLE);
+});
 </script>
 
 <style scoped lang="scss">
