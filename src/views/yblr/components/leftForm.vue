@@ -221,7 +221,7 @@ const formConfig = computed(() => [
         value: "1"
       }
     ]
-  }
+  },
 ]);
 </script>
 

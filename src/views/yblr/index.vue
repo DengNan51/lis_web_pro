@@ -31,18 +31,18 @@ const columns = ref([
   // { prop: "action", label: "操作", minWidth: 120 }
 ]);
 const columnsTables = ref([]);
-const getTableListApi = () => {
-  return Promise.resolve({
-    code: 200,
-    data: {
-      records: Array.from({ length: 5 }, (_, index) => ({
-        name: `项目${index + 1}`,
-        shortName: `项目简称${index + 1}`,
-        code: `项目编码${index + 1}`
-      }))
-    }
-  });
-};
+// const getTableListApi = () => {
+//   return Promise.resolve({
+//     code: 200,
+//     data: {
+//       records: Array.from({ length: 5 }, (_, index) => ({
+//         name: `项目${index + 1}`,
+//         shortName: `项目简称${index + 1}`,
+//         code: `项目编码${index + 1}`
+//       }))
+//     }
+//   });
+// };
 
 /**
  * 项目列表
@@ -117,8 +117,11 @@ const getYblrGetSpecialty = async () => {
 };
 
 onMounted(async () => {
+  // 查询专业组
   await getYblrGetSpecialty();
+  // 查询项目列表
   table2Ref.value?.getList();
+  // 查询样本列表
   table3Ref.value?.getList();
 });
 </script>
