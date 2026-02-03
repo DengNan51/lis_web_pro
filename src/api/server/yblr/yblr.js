@@ -21,3 +21,11 @@ export const yblr_getList = (data) => {
   });
 };
 
+// 新增或者修改 post /sample-entry
+export const yblr_save = (data) => {
+  return http.request("post", "/sample-entry", {
+    data
+  });
+}
+
+

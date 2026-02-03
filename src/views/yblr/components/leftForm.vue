@@ -13,6 +13,9 @@
                 </el-select>
               </div>
             </template>
+            <template #urgentFlag="{ item, formData, events }">
+              <el-checkbox v-model="formData[item.prop]" label="加急" true-value="1"></el-checkbox>
+            </template>
           </CustomForm>
         </div>
       </el-scrollbar>
@@ -24,6 +27,7 @@
 import { ref, computed, reactive } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { useDicts } from "@/hooks/useDicts.js";
+import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 
 const props = defineProps({
   headerForm: {
@@ -32,7 +36,7 @@ const props = defineProps({
   }
 });
 
-const { dicts } = useDicts(["visitType", "gender", "age_unit"], true);
+const { dicts } = useDicts(["visitType", "gender", "age_unit", "sample_type"], true);
 
 const formRef = ref();
 
@@ -51,6 +55,16 @@ const formConfig = computed(() => [
       placeholder: "请输入",
       disabled: props.headerForm.autoGenerateBarCode
     },
+    events: {}
+  },
+  {
+    type: "select",
+    label: "样本类型",
+    prop: "sampleType",
+    span: 24,
+    options: dicts.value.sample_type,
+    labelPosition: "left",
+    attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" },
     events: {}
   },
   {
@@ -186,10 +200,10 @@ const formConfig = computed(() => [
     labelPosition: "left",
     attrs: {
       placeholder: "请选择",
-      label: "name",
-      value: "value",
-      sendData: {},
-      httpFn: () => Promise.resolve({ code: 200, data: { records: [], total: 0 } }),
+      label: "orgCategoryName",
+      value: "orgCode",
+      sendData: { regionalLabCategory: 0 },
+      httpFn: getPrganizationPage,
       listName: "records",
       defaults: []
     },
@@ -205,23 +219,14 @@ const formConfig = computed(() => [
     events: {}
   },
   {
-    type: "checkbox",
+    type: "slot",
     label: "",
     prop: "urgentFlag",
     span: 24,
     labelPosition: "left",
-    attrs: {
-      labelWidth: "0px",
-      placeholder: "请选择"
-    },
-    events: {},
-    options: [
-      {
-        label: "加急",
-        value: "1"
-      }
-    ]
-  },
+    attrs: {},
+    events: {}
+  }
 ]);
 </script>
 

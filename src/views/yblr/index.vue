@@ -5,18 +5,35 @@ import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
 import { useDicts } from "@/hooks/useDicts.js";
 import { debounce } from "lodash";
-import { yblr_getItems, yblr_getList, yblr_getSpecialty } from "@/api/server/yblr/yblr.js";
+import { yblr_getItems, yblr_getList, yblr_getSpecialty, yblr_save } from "@/api/server/yblr/yblr.js";
+import { ElMessage } from "element-plus";
 
 // const { dicts } = useDicts([], true);
 
 const headerForm = ref({});
 
-const leftForm = ref({});
+const formData = ref({
+  itemList: []
+});
 
-const save = () => {
+const reset = () => {
+  formData.value = {
+    itemList: []
+  };
+};
+
+const save = async () => {
+  await yblr_save({
+    ...formData.value
+  }).then((res) => {
+    if (res.code == 200) {
+      ElMessage.success("保存成功");
+    }
+  });
+
   // 勾选自动新增，清空数据
   if (headerForm.value.autoAdd) {
-    leftForm.value = {};
+    reset();
   }
 };
 
@@ -30,7 +47,7 @@ const columns = ref([
   { prop: "code", label: "项目编码", minWidth: 120 }
   // { prop: "action", label: "操作", minWidth: 120 }
 ]);
-const columnsTables = ref([]);
+// const columnsTables = ref([]);
 // const getTableListApi = () => {
 //   return Promise.resolve({
 //     code: 200,
@@ -111,7 +128,10 @@ const getYblrGetSpecialty = async () => {
         });
       }
       table2Tabs.value = arr;
-      table2Filter.value.specialtyId = arr?.[0]?.value;
+      // 没有专业组时，默认选择第一个
+      if (!table2Filter.value.specialtyId) {
+        table2Filter.value.specialtyId = arr?.[0]?.value;
+      }
     }
   });
 };
@@ -131,15 +151,15 @@ onMounted(async () => {
     <!--    left-->
     <div class="flex-1 overflow-hidden flex flex-col" style="border-right: 1px solid #e7e7e7">
       <div class="z-10 w-full px-[12px] py-[8px] flex gap-[8px]" style="border-bottom: 1px solid #e7e7e7; box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.1)">
-        <el-button type="primary" class="!ml-0" @click="leftForm = {}">新增</el-button>
+        <el-button type="primary" class="!ml-0" @click="reset()">新增</el-button>
         <el-button type="primary" class="!ml-0" @click="save">保存</el-button>
         <el-button class="!ml-0">刷新</el-button>
-        <el-checkbox v-model="headerForm.autoGenerateBarCode" class="!mr-0" @change="leftForm.barCode = ''">自动生成条码</el-checkbox>
+        <el-checkbox v-model="headerForm.autoGenerateBarCode" class="!mr-0" @change="formData.barCode = ''">自动生成条码</el-checkbox>
         <el-checkbox v-model="headerForm.printBarCode" class="!mr-0">打印条码</el-checkbox>
         <el-checkbox v-model="headerForm.autoAdd" class="!mr-0">自动新增</el-checkbox>
       </div>
       <div class="flex flex-1 overflow-hidden">
-        <left-form v-model="leftForm" :headerForm="headerForm" class="w-[300px]" style="border-right: 1px solid #e7e7e7"></left-form>
+        <left-form v-model="formData" :headerForm="headerForm" class="w-[300px]" style="border-right: 1px solid #e7e7e7"></left-form>
         <div class="flex-1 overflow-hidden flex flex-col px-[16px]">
           <div class="py-2 border-b border-[#e5e6eb] font-semibold text-sm">已选项目</div>
           <!--            <ShowTable ref="tableRef" class="!h-[201px] flex-shrink-0" :indexType="false" :columns="columns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false">-->
@@ -148,7 +168,7 @@ onMounted(async () => {
           <!--              </template>-->
           <!--            </ShowTable>-->
 
-          <el-table :data="columnsTables" class="!h-[201px] flex-shrink-0">
+          <el-table :data="formData.itemList" class="!h-[201px] flex-shrink-0">
             <el-table-column v-for="i in columns" :key="i.prop" v-bind="i"></el-table-column>
             <el-table-column label="操作">
               <template #default="{ row, $index }">
@@ -159,7 +179,7 @@ onMounted(async () => {
                   @click="
                     () => {
                       // 删除 columnsTables中对应项目
-                      columnsTables.splice($index, 1);
+                      formData.itemList.splice($index, 1);
                     }
                   "
                 >
@@ -180,7 +200,7 @@ onMounted(async () => {
                 :disabled="selectionChange?.length == 0"
                 @click="
                   () => {
-                    columnsTables = columnsTables.concat(selectionChange);
+                    formData.itemList = formData.itemList.concat(selectionChange);
                     table2Ref.elTableRef.clearSelection();
                   }
                 "
@@ -214,7 +234,7 @@ onMounted(async () => {
             :pagerCount="3"
             :selectable="
               (row, index) => {
-                return columnsTables?.map((it) => it.id)?.includes(row.id) == false;
+                return formData.itemList?.map((it) => it.id)?.includes(row.id) == false;
               }
             "
             @handleSelectionChange="
