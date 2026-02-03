@@ -37,6 +37,7 @@ const columns = [
     <el-table
       ref="elTableRef"
       :class="['flex-1']"
+      v-loading="props.isLoading && loading"
       :data="tableData"
       :stripe="props.stripe"
       :border="props.border"
@@ -60,7 +61,18 @@ const columns = [
       <!-- 其它 -->
       <template v-for="(item, index) in tableColumns" :key="index">
         <!-- 支持多级表头 -->
-        <el-table-column v-if="item && item.children && item.children.length > 0 && !item.hidden" :label="item.label" :width="item.width" :min-width="item.minWidth" :fixed="item.fixed" :show-overflow-tooltip="item.showOverflowTooltip" :align="item.align || COLUMNDEFAULT.align" :header-align="item.headerAlign" :class-name="item.className" :label-class-name="item.headerClassName">
+        <el-table-column
+          v-if="item && item.children && item.children.length > 0 && !item.hidden"
+          :label="item.label"
+          :width="item.width"
+          :min-width="item.minWidth"
+          :fixed="item.fixed"
+          :show-overflow-tooltip="item.showOverflowTooltip"
+          :align="item.align || COLUMNDEFAULT.align"
+          :header-align="item.headerAlign"
+          :class-name="item.className"
+          :label-class-name="item.headerClassName"
+        >
           <!-- 父级表头支持自定义 -->
           <template v-if="item.prop" #header>
             <slot :name="`${item.prop}-header`">
@@ -170,6 +182,7 @@ const props = defineProps({
       // console.log('设置某行样式', row, rowIndex);
     }
   },
+  isLoading: { type: Boolean, default: false }, //显示加载中
 
   // 分页器 设置
   paginationIsShow: { type: Boolean, default: true }, //是否使用
@@ -195,7 +208,7 @@ const emits = defineEmits(["handleCurrentChange", "handleSelectionChange", "hand
  * getList 查询列表
  * PaginationChange 分页器回调
  */
-const { tableData, currentPage, pageSize, total, getList, PaginationChange } = useTable(props.getListApi, props.paginationIsShow, props.pageOrgin, props.data);
+const { tableData, currentPage, pageSize, total, loading, getList, PaginationChange } = useTable(props.getListApi, props.paginationIsShow, props.pageOrgin, props.data);
 const tableColumns = computed(() => props.columns);
 // 单选
 const handleCurrentChange = (row, oldrow) => {
@@ -218,7 +231,7 @@ const handleRowClick = (row, column, event) => {
   if (!props.isShowSelection || !props.rowClickToSelect) return;
 
   // 如果点击的是多选框列，不处理（多选框有自己的逻辑）
-  if (column && column.type === 'selection') return;
+  if (column && column.type === "selection") return;
 
   // 判断当前行是否已勾选
   const isSelected = selectedRows.value.includes(row);

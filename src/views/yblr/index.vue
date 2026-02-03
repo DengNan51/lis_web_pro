@@ -236,6 +236,7 @@ onMounted(async () => {
           <ShowTable
             ref="table2Ref"
             class="flex-1 overflow-hidden"
+            :isLoading="true"
             :isShowSelection="true"
             :indexType="false"
             :columns="columns2"
@@ -278,7 +279,7 @@ onMounted(async () => {
       </div>
 
       <div class="flex-1 overflow-hidden">
-        <ShowTable ref="table3Ref" class="" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true" :pagination-is-show="true">
+        <ShowTable ref="table3Ref" class="" :isLoading="true" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true" :pagination-is-show="true">
           <template #action="{ row }">
             <el-button link type="danger" class="!ml-0">删除</el-button>
           </template>
