@@ -48,6 +48,7 @@ const columns = [
       @selection-change="handleSelectionChange"
       @row-click="handleRowClick"
       @row-dblclick="handleRowDblClick"
+      @row-contextmenu="handleRowContextMenu"
     >
       <!-- 多选 -->
       <el-table-column v-if="props.isShowSelection" type="selection" :width="props.selectionWidth" />
@@ -184,8 +185,9 @@ const props = defineProps({
  * handleCurrentChange 单选
  * handleSelectionChange 多选
  * handleRowDblClick 双击行
+ * row-contextmenu 右键菜单
  */
-const emits = defineEmits(["handleCurrentChange", "handleSelectionChange", "handleRowDblClick"]);
+const emits = defineEmits(["handleCurrentChange", "handleSelectionChange", "handleRowDblClick", "row-contextmenu"]);
 
 /**
  * tableData table展示数据
@@ -240,6 +242,11 @@ const handleRowClick = (row, column, event) => {
 // 双击行
 const handleRowDblClick = (row, column, event) => {
   emits("handleRowDblClick", row, column, event);
+};
+
+// 右键菜单
+const handleRowContextMenu = (row, column, event) => {
+  emits("row-contextmenu", row, column, event);
 };
 
 const elTableRef = ref();
