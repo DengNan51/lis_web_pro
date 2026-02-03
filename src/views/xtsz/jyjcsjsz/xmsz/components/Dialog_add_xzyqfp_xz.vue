@@ -1,9 +1,17 @@
+<!--
+ * @Author: yxw 1145917248@qq.com
+ * @Date: 2025-12-09 14:24:45
+ * @LastEditors: yxw 1145917248@qq.com
+ * @LastEditTime: 2026-01-28 16:44:40
+ * @FilePath: \lis_web\src\views\xtsz\jyjcsjsz\xmsz\components\Dialog_add_xzyqfp_xz.vue
+ * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
+-->
 <template>
   <el-dialog v-model="visible" width="520px" :close-on-click-modal="false" title="分配小组">
     <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
       <!-- 选择小组 -->
       <template #groupId>
-        <searchSelectVal v-model="form.groupId" placeholder="请选择" clearable class="w-[240px]" :httpFn="jyzsz_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
+        <searchSelectVal v-model="form.groupId" placeholder="请选择" clearable class="w-[240px]" :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
       </template>
     </CustomForm>
     <template #footer>
@@ -49,8 +57,12 @@ const open = () => {
 const handleSave = async () => {
   await formRef.value?.validate?.();
   await xmsz_fpxz_save({
+    // 择小组：groupId
+    // 选择项目：itemIds
+    // 是否缺省：defaultFlag
+    // 缺省值：defaultValue
     ...form,
-    itemId: props.selectedId,
+    itemIds: [props.selectedId]
   });
   ElMessage.success("保存成功");
   visible.value = false;

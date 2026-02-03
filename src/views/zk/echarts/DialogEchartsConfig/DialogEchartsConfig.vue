@@ -242,7 +242,7 @@ const emit = defineEmits(["save"]);
  */
 const open = (config = {}) => {
   // 合并配置到表单
-  if (props.configType === "lj") {
+  if (props.configType === "lj" || props.configType === "z") {
     // LJ质控图配置
     Object.assign(formData, {
       xAxisType: config.xAxisType || "date",

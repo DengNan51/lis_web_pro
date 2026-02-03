@@ -16,20 +16,19 @@
       <!-- 报告值 - 可编辑 -->
       <template #emptyValue="{ row }">
         <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'"/>
-        <span v-else>{{ row.emptyValue }}</span>
+         <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
       </template>
       <!-- 备注 - 可编辑 -->
       <template #remark="{ row }">
         <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'"/>
         <span v-else>{{ row.remark }}</span>
       </template>
-      <!-- 质控状态 -->
-      <template #qcStatus="{ row }">
-        <span v-if="row.qcStatus === 1" class="status-tag status-in-control">在控</span>
-        <span v-else-if="row.qcStatus === 2" class="status-tag status-warning">警告</span>
-        <span v-else-if="row.qcStatus === 3" class="status-tag status-out-control">失控</span>
-        <span v-else>-</span>
-      </template>
+       <!-- 质控状态 -->
+          <template #outOfControlFlagName="{ row }">
+            <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row.outOfControlFlag) }">
+              {{ row.outOfControlFlagName }}
+            </span>
+          </template>
     </ShowTable>
   </div>
 </template>
@@ -43,6 +42,7 @@ import {
   getCompareInfoSave, 
   getCompareInfoDelete 
 } from "@/api/server/zk/yzk_dnd.js";
+import LOCAL_DICTS from "@/stores/localDicts.js";
 const emit = defineEmits(["saved"]);
 // 注入切换组件的方法
 const switchZkComp = inject('switchZkComp', null);
@@ -91,7 +91,7 @@ const columns = ref([
   { prop: "calculatedTargetValue", label: "计算靶值", minWidth: 80 },
   { prop: "calculatedSd", label: "计算SD", minWidth: 80 },
   { prop: "calculatedCv", label: "计算CV", minWidth: 80 },
-  { prop: "qcStatus", label: "质控状态", minWidth: 80, slot: "qcStatus" },
+  { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slot: "outOfControlFlagName" },
   { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
   { prop: "qualitativeDescription", label: "定性描述", minWidth: 100 },
   { prop: "statusName", label: "是否使用", minWidth: 80 },
@@ -99,74 +99,6 @@ const columns = ref([
   { prop: "remark", label: "备注", minWidth: 120, slot: "remark" }
 ]);
 
-// 模拟数据
-const getMockData = () => {
-  return [
-    {
-      id: 1,
-      receiveDate: "2025-12-20",
-      receiveTime: "08:30",
-      emptyValue: "5.6",
-      originalInstrumentResult: "5.6",
-      targetValue: "5.5",
-      sdValue: "0.15",
-      cvValue: "2.7%",
-      allowedCv: "5%",
-      teaValue: "10%",
-      allowedTea: "15%",
-      calculatedTargetValue: "5.48",
-      calculatedSd: "0.14",
-      calculatedCv: "2.5%",
-      qcStatus: 1,
-      outOfControlRule: "",
-      qualitativeDescription: "",
-      operator: "张三",
-      remark: ""
-    },
-    {
-      id: 2,
-      receiveDate: "2025-12-20",
-      receiveTime: "08:35",
-      emptyValue: "7.2",
-      originalInstrumentResult: "7.2",
-      targetValue: "7.0",
-      sdValue: "0.25",
-      cvValue: "3.5%",
-      allowedCv: "6%",
-      teaValue: "12%",
-      allowedTea: "18%",
-      calculatedTargetValue: "7.05",
-      calculatedSd: "0.22",
-      calculatedCv: "3.1%",
-      qcStatus: 1,
-      outOfControlRule: "",
-      qualitativeDescription: "",
-      operator: "张三",
-      remark: ""
-    },
-    {
-      id: 3,
-      receiveDate: "2025-12-21",
-      receiveTime: "09:00",
-      emptyValue: "88",
-      originalInstrumentResult: "87.5",
-      targetValue: "85",
-      sdValue: "2.5",
-      cvValue: "2.9%",
-      allowedCv: "5%",
-      teaValue: "10%",
-      allowedTea: "15%",
-      calculatedTargetValue: "86",
-      calculatedSd: "2.3",
-      calculatedCv: "2.7%",
-      qcStatus: 2,
-      outOfControlRule: "1-2S",
-      qualitativeDescription: "警告:偏高",
-      operator: "李四",
-      remark: "需复查"
-    }
-  ];
-};
 
 // 获取列表数据API
 const getListApi = async (params) => {
@@ -202,26 +134,21 @@ const getListApi = async (params) => {
         }
       };
     }
-    // 接口无数据时使用mock数据
-    const records = getMockData();
-    return {
-      code: 200,
-      data: {
-        records,
-        total: records.length
-      }
-    };
+     return {
+        code: 200,
+        data: {
+          records: [],
+          total:0
+        }
+      };
   } catch (error) {
-    console.error('获取批号列表数据失败:', error);
-    // 接口失败时使用mock数据
-    const records = getMockData();
     return {
-      code: 200,
-      data: {
-        records,
-        total: records.length
-      }
-    };
+        code: 200,
+        data: {
+          records: [],
+          total:0
+        }
+      };
   }
 };
 
@@ -238,7 +165,7 @@ const handleDelete = async () => {
   }
   
   try {
-    await ElMessageBox.confirm('确定要删除该条数据吗？', '提示', {
+    await ElMessageBox.confirm('是否确实不再使用此条质控？', '提示', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'warning'
@@ -308,7 +235,13 @@ const handleOutOfControl = () => {
   }
   console.log("失控处理");
 };
-
+// 获取状态颜色
+const getStatusColor = (status) => {
+  const val = Number(status);
+  const list = LOCAL_DICTS?.ZKZT_COLORS || [];
+  const hit = list.find((x) => Number(x?.value) === val);
+  return hit?.color || "#999";
+};
 // 刷新表格
 const refreshTable = (reset = false) => {
   tableRef.value?.getList({}, reset);

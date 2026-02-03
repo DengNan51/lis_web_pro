@@ -49,6 +49,11 @@
             <el-input v-if="row._isEditing" v-model="row.qcData" placeholder="请输入报告值" />
             <span v-else>{{ row.qcData }}</span>
           </template>
+          <template #outOfControlFlagName="{ row }">
+            <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row.outOfControlFlag) }">
+              {{ row.outOfControlFlagName }}
+            </span>
+          </template>
           <template #status="{ row }">
             <el-select v-if="row._isEditing" v-model="row.status" placeholder="请选择" style="width: 100%">
               <el-option label="是" :value="1" />
@@ -59,11 +64,6 @@
           <template #remark="{ row }">
             <el-input v-if="row._isEditing" v-model="row.remark" placeholder="请输入备注" />
             <span v-else>{{ row.remark }}</span>
-          </template>
-          <template #qcStatus="{ row }">
-            <el-tag class="w-full" v-if="row.qcStatus" :type="row.qcStatus === '在控' ? 'success' : row.qcStatus === '警告' ? 'warning' : 'danger'" size="small">
-              {{ row.qcStatus }}
-            </el-tag>
           </template>
         </ShowTable>
       </div>
@@ -83,6 +83,7 @@ import {
   jkf_chart, //查询
   jkf_getChartDetailList
 } from "@/api/server/zk/Jkf.js";
+import LOCAL_DICTS from "@/stores/localDicts.js";
 import { useSso } from "@/stores/sso.js";
 const store_sso = useSso();
 
@@ -135,7 +136,7 @@ const columns = [
   { prop: "deviationPercent", label: "偏离%", minWidth: 100 },
   { prop: "targetValue", label: "靶值", minWidth: 100 },
   { prop: "stdDev", label: "标准差", minWidth: 100 },
-  { prop: "outOfControlFlagName", label: "质控状态", minWidth: 100 },
+  { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slot: "outOfControlFlagName" },
   { prop: "status", label: "是否使用", minWidth: 100, format: (row) => (row.status === 1 ? "是" : "否") },
   { prop: "operatorUser", label: "操作者", minWidth: 100 },
   { prop: "remark", label: "备注", minWidth: 150 }
@@ -249,7 +250,7 @@ const handleClickConfig = async (type) => {
         timeBlow: "",
         targetValue: "",
         standardDeviation: "",
-        qcStatus: "",
+        outOfControlFlag: "",
         operator: store_sso.ssoData?.data?.name || "",
         remark: "",
         _isEditing: true,
@@ -302,7 +303,7 @@ const handleClickConfig = async (type) => {
             itemId: props.selectedRow.itemId,
             qcData: parseFloat(row.qcData) || 0,
             status: row.status,
-            remark: row.remarks || ""
+            remark: row.remark || ""
           });
         } else {
           // 编辑的数据：只收集修改过的字段
@@ -317,7 +318,7 @@ const handleClickConfig = async (type) => {
                 itemId: props.selectedRow.itemId,
                 qcData: parseFloat(row.qcData) || 0,
                 status: row.status,
-                remark: row.remarks || ""
+                remark: row.remark || ""
               });
             }
           }
@@ -418,7 +419,7 @@ const handleClickConfig = async (type) => {
       }
 
       // 筛选出所有失控状态的数据
-      const outOfControlData = tableRef.value.tableData.filter((row) => row.qcStatus === "失控");
+      const outOfControlData = tableRef.value.tableData.filter((row) => row.outOfControlFlag === 2);
 
       if (outOfControlData.length === 0) {
         ElMessage.info("当前没有失控数据需要处理");
@@ -468,7 +469,13 @@ const onTableRowClick = (row) => {
   // }
   selectedTableRow.value = row;
 };
-
+// 获取状态颜色
+const getStatusColor = (status) => {
+  const val = Number(status);
+  const list = LOCAL_DICTS?.ZKZT_COLORS || [];
+  const hit = list.find((x) => Number(x?.value) === val);
+  return hit?.color || "#999";
+};
 watch(
   () => props.selectedRow,
   () => {

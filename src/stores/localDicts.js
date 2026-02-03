@@ -247,6 +247,16 @@ const RULE_TYPE = [
   { label: "M of N-xS", value: 4 }
 ];
 
+//质控状态颜色
+const ZKZT_COLORS = [
+  { value: 0,color:'#2BA471' }, //0在控
+  { value: 1,color:'#E37318' }, //1警告
+  { value: 2,color:'#D54941' }, //2失控
+  { value: 3,color:'#F7B900' }, //3未判定
+  { value: 4,color:'#2BA471' }, //4靶值
+  { value: 5,color:'#A6A6A6' }, //5不参与
+];
+
 export const LOCAL_DICTS = {
   SEX,
   ID_TYPE,
@@ -263,7 +273,8 @@ export const LOCAL_DICTS = {
   PROFESSIONAL_QUALIFICATION_CERTIFICATE,
   DICTIONARY_TYPE,
   ConcentrationLevelEnum, //质控物-浓度水平
-  RULE_TYPE //规则类型
+  RULE_TYPE ,//规则类型
+  ZKZT_COLORS
 };
 
 export default LOCAL_DICTS;

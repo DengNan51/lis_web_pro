@@ -193,6 +193,11 @@ const handleSave = async (data) => {
       const res = await yqzkw_edit({ ...data, id: selectedRow.value.id });
       if (res?.code === 0 || res?.code === 200) {
         ElMessage.success("保存成功");
+        if (res.data) {
+          selectedRow.value = { ...data, id: res.data };
+        }
+        refreshTable();
+
       }
     }
   } catch (e) {

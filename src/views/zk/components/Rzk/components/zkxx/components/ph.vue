@@ -2,7 +2,8 @@
   <div class="ph-container h-full flex flex-col overflow-hidden">
     <!-- 按钮区域 -->
     <div class="flex items-center mb-3">
-      <el-button type="danger" @click="handleDelete">删除</el-button>
+      <el-checkbox v-model="showUnusedData" :true-value="1" :false-value="0" @change="handleShowUnusedChange">显示不使用质控数据</el-checkbox>
+      <el-button type="danger" @click="handleDelete" class="ml-3">删除</el-button>
       <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
       <el-button v-else type="primary" @click="handleSave">保存</el-button>
       <el-button plain @click="handleOutOfControl">失控处理</el-button>
@@ -11,17 +12,19 @@
       <!-- 报告值 - 可编辑 -->
       <template #emptyValue="{ row }">
         <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1" />
-        <span v-else>{{ row.emptyValue }}</span>
+          <span :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
       </template>
       <!-- 备注 - 可编辑 -->
       <template #remark="{ row }">
         <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1" />
         <span v-else>{{ row.remark }}</span>
       </template>
-      <!-- 质控状态 -->
-      <template #outOfControlFlag="{ row }">
-        <el-tag :type="row.outOfControlFlag === 0 ? 'success' : row.outOfControlFlag === 1 ? 'danger' : 'warning'" size="small">{{ row.outOfControlFlagName }}</el-tag>
-      </template>
+    <!-- 质控状态 -->
+          <template #outOfControlFlagName="{ row }">
+            <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row?.outOfControlFlag) }">
+              {{ row.outOfControlFlagName }}
+            </span>
+          </template>
     </ShowTable>
   </div>
 </template>
@@ -38,7 +41,7 @@ import {
   getUpdateProjectDisplayDelete, //动态tabs下的删除
   getUpdateQcInfo //动态tabs下的编辑
 } from "@/api/server/zk/rzk.js";
-
+import LOCAL_DICTS from "@/stores/localDicts.js";
 // 注入切换组件的方法
 const switchZkComp = inject("switchZkComp", null);
 
@@ -60,6 +63,9 @@ const tableRef = ref();
 // 选中行
 const selectedRow = ref(null);
 
+// 是否显示不使用数据：0-否 1-是
+const showUnusedData = ref(0);
+
 // 是否编辑状态
 const isEditing = ref(false);
 
@@ -78,7 +84,7 @@ const columns = [
   { prop: "allowCvValue", label: "允许CV", minWidth: 80 },
   { prop: "teaValue", label: "TEa", minWidth: 80 },
   { prop: "allowTeaValue", label: "允许TE", minWidth: 80 },
-  { prop: "outOfControlFlag", label: "质控状态", minWidth: 80, slot: "outOfControlFlag" },
+  { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slot: "outOfControlFlagName" },
   { prop: "ruleName", label: "失控规则", minWidth: 100 },
   { prop: "qualitativeDesc", label: "定性描述", minWidth: 120 },
   { prop: "isUseName", label: "是否使用", minWidth: 80 },
@@ -97,7 +103,8 @@ const getListApi = async (params) => {
       batchId: props.batchInfo?.batchId || "",
       concentrationLevel: props.batchInfo?.concentrationLevel || "",
       qcMaterialId: props.batchInfo?.qcMaterialId || null,
-      date: props.queryForm?.date || ""
+      date: props.queryForm?.date || "",
+      showUnusedData: showUnusedData.value
     };
     const res = await getCompareInfxoGroupDetail(requestParams);
     if (res.code === 200 && res.data && res.data.length > 0) {
@@ -228,6 +235,17 @@ const refreshTable = (reset = false) => {
   tableRef.value?.getList({}, reset);
 };
 
+const handleShowUnusedChange = () => {
+  selectedRow.value = null;
+  refreshTable(true);
+};
+// 获取状态颜色
+const getStatusColor = (status) => {
+  const val = Number(status);
+  const list = LOCAL_DICTS?.ZKZT_COLORS || [];
+  const hit = list.find((x) => Number(x?.value) === val);
+  return hit?.color || "#999";
+};
 // 暴露方法给父组件
 defineExpose({
   refreshTable

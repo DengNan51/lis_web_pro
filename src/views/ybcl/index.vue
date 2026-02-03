@@ -1,5 +1,5 @@
 <template>
-  <div class="h-full w-full flex flex-col overflow-hidden bg-[#f5f7fa]">
+  <div class="h-full w-full flex flex-col overflow-hidden bg-[#f5f7fa]" v-if="VITE_SHOW_SAMPLE">
     <!-- 顶部：选择小组 -->
     <HeaderTab v-model:selected-group="selectedGroup" @change="handleGroupChange" />
 
@@ -7,8 +7,8 @@
     <div class="px-[12px] py-[8px]">
       <ButtonsComp :btn-config="btnConfig">
         <template #right>
-          <el-checkbox v-model="showSampleInfo">显示样本信息</el-checkbox>
-          <el-checkbox v-model="showGraphInfo">显示图形信息</el-checkbox>
+          <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
+          <el-checkbox class="mr-[8px]" v-model="showGraphInfo">显示图形信息</el-checkbox>
         </template>
       </ButtonsComp>
     </div>
@@ -17,7 +17,7 @@
     <div class="flex-1 overflow-hidden">
       <el-splitter style="height: 100%">
         <el-splitter-panel size="50%">
-          <LeftComp ref="leftCompRef" :show-sample-info="showSampleInfo" @row-click="leftHandleSampleRowClick" @selection-change="leftHandleSelectionChange" />
+          <LeftComp ref="leftCompRef" :show-sample-info="showSampleInfo" @row-click="leftHandleSampleRowClick" @selection-change="leftHandleSelectionChange" @contextmenu-action="handleContextMenuAction" />
         </el-splitter-panel>
         <el-splitter-panel>
           <RightCopm :group-type="selectedGroup" :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" />
@@ -30,12 +30,15 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, defineAsyncComponent, nextTick, shallowRef } from "vue";
+import { ref, reactive, computed, defineAsyncComponent, nextTick, shallowRef, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
 import LeftComp from "./components/LeftComp/LeftComp.vue";
 import RightCopm from "./components/RightComp/RightCopm.vue";
+
+// VITE_HIDE_SAMPLE 全局变量 是否隐藏样本处理
+const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
 
 // 当前选中的小组（使用value而不是label）
 const selectedGroup = ref("1");
@@ -65,9 +68,9 @@ const dialogComponents = {
   ybjs: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_ybjs.vue")),
   czjl: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_czjl.vue")),
   // 设置类弹框
-  shsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_shsz.vue")),
-  znshsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_znshsz.vue")),
-  bdtmmb: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_bdtmmb.vue"))
+  shsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_shsz.vue")),
+  znshsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_znshsz.vue"))
+  // bdtmmb: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_bdtmmb.vue"))
 };
 
 // 当前显示的弹框（使用 shallowRef 避免组件对象被深度响应式化）
@@ -162,8 +165,8 @@ const btnConfig = computed(() => {
       buttonProps: { text: false },
       items: [
         { label: "审核设置", disabled: false, onClick: () => handleAction("审核设置") },
-        { label: "智能审核设置", disabled: false, onClick: () => handleAction("智能审核设置") },
-        { label: "补打条码模板设计", disabled: false, onClick: () => handleAction("补打条码模板设计") }
+        { label: "智能审核设置", disabled: false, onClick: () => handleAction("智能审核设置") }
+        // { label: "补打条码模板设计", disabled: false, onClick: () => handleAction("补打条码模板设计") }
       ]
     }
   ];
@@ -186,6 +189,32 @@ const leftHandleSampleRowClick = (row) => {
 const leftHandleSelectionChange = (rows) => {
   leftSelectedSamples.value = rows;
   console.log("勾选的样本:", rows);
+};
+
+// 右键菜单操作处理
+const handleContextMenuAction = ({ action, row }) => {
+  // 先设置当前选中的样本
+  leftClickSampleData.value = row;
+  
+  // 根据 action 调用对应的处理函数
+  const actionMap = {
+    refresh: handleRefresh,
+    initialReview: handleInitialReview,
+    audit: handleAudit,
+    printReport: handlePrintPreview,
+    viewApplication: () => ElMessage.info("查看申请单功能开发中..."),
+    cancelAudit: handleCancelAudit,
+    convertToQC: handleConvertToQC,
+    reprintBarcode: handleReprintBarcode,
+    revokeReceipt: handleRevokeReceipt
+  };
+  
+  const handler = actionMap[action];
+  if (handler) {
+    handler();
+  } else {
+    ElMessage.info(`执行操作: ${action}`);
+  }
 };
 
 // ==================== 工具方法 ====================
@@ -231,15 +260,15 @@ const handleRefresh = () => {
 const handleNew = () => {
   // 1. 确保勾选显示样本信息
   showSampleInfo.value = true;
-  
+
   // 2. 清空选中的样本数据
   leftClickSampleData.value = null;
-  
+
   // 3. 调用 LeftComp 的 clearBaseForm 方法清空表单
   if (leftCompRef.value?.clearBaseForm) {
     leftCompRef.value.clearBaseForm();
   }
-  
+
   ElMessage.success("已清空表单，请填写新样本信息");
 };
 
@@ -453,10 +482,6 @@ const handleRecoverDelete = async () => {
  * 批量新增申请单
  */
 const handleBatchAdd = () => {
-  if (leftSelectedSamples.value.length === 0) {
-    ElMessage.warning("请先勾选样本");
-    return;
-  }
   openDialog("plxz", leftSelectedSamples.value);
 };
 
@@ -486,10 +511,6 @@ const handleBatchAudit = () => {
  * 常规转质控
  */
 const handleConvertToQC = () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
-    return;
-  }
   openDialog("cgzhzk", leftClickSampleData.value);
 };
 
@@ -563,7 +584,7 @@ const handleReprintBarcode = () => {
  * 审核设置
  */
 const handleAuditSettings = () => {
-  openDialog("shsz");
+  openDialog("shsz", selectedGroup.value);
 };
 
 /**
@@ -616,6 +637,10 @@ const handleAction = (action) => {
     ElMessage.info(`执行操作: ${action}`);
   }
 };
+
+onMounted(() => {
+  console.log("VITE_SHOW_SAMPLE", import.meta.env.VITE_SHOW_SAMPLE);
+});
 </script>
 
 <style scoped lang="scss">

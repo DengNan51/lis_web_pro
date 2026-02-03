@@ -13,7 +13,7 @@
         :label="tab.label" 
         :name="tab.name"
       >
-        <div class="h-full overflow-auto px-4">
+        <div class="h-full overflow-hidden">
           <component 
             :is="tab.component" 
             :sample-data="sampleData"

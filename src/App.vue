@@ -112,7 +112,7 @@ onBeforeUnmount(()=>{
    <el-config-provider :locale="locale">
     <div style="display: flex;flex-direction: column;flex:1;overflow: hidden;" class="bg-[#F2F4F9]">
       <header-comp v-if="(route?.path=='/ybsh' || route?.path=='/hisDetails')?false:isLogin"></header-comp>
-      <ShowTag v-if="(route?.path=='/ybsh' || route?.path=='/hisDetails')?false:isLogin" />
+      <!-- <ShowTag v-if="(route?.path=='/ybsh' || route?.path=='/hisDetails')?false:isLogin" /> -->
       <div style="flex: 1;display: flex;overflow: hidden;" >
         <router-view  class="flex-1 overflow-hidden bg-white  rounded" :key="store_sso.appKey">
         </router-view>

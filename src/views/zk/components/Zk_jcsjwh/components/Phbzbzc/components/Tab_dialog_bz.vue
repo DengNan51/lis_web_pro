@@ -41,12 +41,12 @@
 
         <!-- 靶值 -->
         <template #targetValue="{ row }">
-          <el-input v-model="row.targetValue" type="number" placeholder="请输入" :disabled="calcType !== null" @change="handleTargetValueChange(row)" />
+          <el-input v-model="row.targetValue" type="number" :min="0" placeholder="请输入" :disabled="calcType !== null" @input="() => clampNonNegative(row, 'targetValue')" @change="handleTargetValueChange(row)" />
         </template>
 
         <!-- 标准差 - 根据editType控制编辑状态 -->
         <template #stdDev="{ row }">
-          <el-input v-model="row.stdDev" type="number" placeholder="请输入" step="0.01" :disabled="calcType !== null || editType !== 0" @change="handleStdDevChange(row)" />
+          <el-input v-model="row.stdDev" type="number" :min="0" placeholder="请输入" step="0.01" :disabled="calcType !== null || editType !== 0" @input="() => clampNonNegative(row, 'stdDev')" @change="handleStdDevChange(row)" />
         </template>
 
         <!-- CV -->
@@ -100,6 +100,14 @@ const calcType = ref(null); // 0-采用计算靶值和计算标准差, 1-采用�
 const calcDateRange = ref([]); // 计算日期范围
 const editType = ref(0); // 0-编辑靶值与标准差, 1-编辑靶值与CV, null-未选中
 const excludeLostControl = ref(0); // 失控数据不参与计算
+
+const clampNonNegative = (row, field) => {
+  const raw = row?.[field];
+  if (raw === "" || raw === null || raw === undefined) return;
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return;
+  if (num < 0) row[field] = 0;
+};
 
 // 列配置 - 固定列，不根据editType控制显隐
 const columns = [

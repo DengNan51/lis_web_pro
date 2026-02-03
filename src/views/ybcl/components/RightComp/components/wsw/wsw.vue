@@ -13,7 +13,7 @@
         :label="tab.label" 
         :name="tab.name"
       >
-        <div class="h-full overflow-auto px-4">
+        <div class="h-full overflow-hidden">
           <component 
             :is="tab.component" 
             :sample-data="sampleData" 
@@ -46,17 +46,27 @@ const tabList = [
   { 
     name: 'tp_jz_py', 
     label: '涂片/接种/培养', 
-    component: defineAsyncComponent(() => import('./Tab_tp_jz_py.vue'))
+    component: defineAsyncComponent(() => import('./Tab_tp_jz_py/index.vue'))
+  },
+   { 
+    name: 'tp', 
+    label: '涂片', 
+    component: defineAsyncComponent(() => import('./Tab_tp/index.vue'))
+  },
+  { 
+    name: 'jz_py', 
+    label: '接种/培养', 
+    component: defineAsyncComponent(() => import('./Tab_jz_py/index.vue'))
   },
   { 
     name: 'ym_jd', 
     label: '药敏/鉴定', 
-    component: defineAsyncComponent(() => import('./Tab_ym_jd.vue'))
+    component: defineAsyncComponent(() => import('./Tab_ym_jd/index.vue'))
   },
   { 
     name: 'lsdb', 
     label: '历史对比', 
-    component: defineAsyncComponent(() => import('./Tab_lsdb.vue'))
+    component: defineAsyncComponent(() => import('./Tab_lsdb/index.vue'))
   },
   { 
     name: 'xgyzbg', 

@@ -15,6 +15,7 @@
       placeholder="请输入内容"
       :rows="8"
       class="mb-4"
+      :disabled="auditStatus === 1"
     />
     
     <!-- 系统日审核意见 -->
@@ -25,6 +26,7 @@
       placeholder="请输入内容"
       :rows="8"
       class="flex-1"
+      :disabled="auditStatus === 1"
     />
   </div>
 </template>
@@ -52,7 +54,7 @@ const auditComment = ref("");
 
 // 系统日审核意见
 const autoAuditComment = ref("");
-
+const auditStatus = ref(null)
 // 获取审核意见数据
 const fetchAuditOpinion = async () => {
   if (!props.queryForm.groupId || !props.queryForm.instrumentId || !props.queryForm.date) {
@@ -69,9 +71,16 @@ const fetchAuditOpinion = async () => {
     if (res.code === 200 && res.data) {
       auditComment.value = res.data.auditComment || '';
       autoAuditComment.value = res.data.autoAuditComment || '';
+      auditStatus.vaue = res.data.auditStatus || null;
+    }else{
+       auditComment.value = '';
+      autoAuditComment.value = '';
+      auditStatus.vaue = null;
     }
   } catch (error) {
-    console.error('获取审核意见失败:', error);
+     auditComment.value = '';
+      autoAuditComment.value = '';
+      auditStatus.vaue = null;
   }
 };
 

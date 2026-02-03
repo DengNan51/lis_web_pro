@@ -126,7 +126,7 @@
               clearable
               :disabled="row.auditStatus == '1'"
             />
-            <span v-else>{{ row.emptyValue }}</span>
+             <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
           </template>
           <!-- 定性描述 -->
           <template #qualitativeDesc="{ row }">
@@ -146,7 +146,7 @@
           </template>
           <!-- 质控状态 -->
           <template #outOfControlFlagName="{ row }">
-            <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row.outOfControlFlagName) }">
+            <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row.outOfControlFlag) }">
               {{ row.outOfControlFlagName }}
             </span>
           </template>
@@ -165,6 +165,7 @@
 import { ref, reactive, onMounted, nextTick, watch,inject } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useSso } from "@/stores/sso.js";
+import LOCAL_DICTS from "@/stores/localDicts.js";
 import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
@@ -279,7 +280,7 @@ const rightColumns = ref([
   { prop: "teaValue", label: "TEa", minWidth: 60 },
   { prop: "allowTeaValue", label: "允许TEa", minWidth: 80 },
   { prop: "calculatedTargetValue", label: "计算靶值", minWidth: 80 },
-  { prop: "calculatedStandardDeviation", label: "计算SD", minWidth: 80 },
+  { prop: "calculatedSd", label: "计算SD", minWidth: 80 },
   { prop: "calculatedCv", label: "计算CV", minWidth: 80 },
   { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slotName: "outOfControlFlagName" },
   { prop: "ruleName", label: "失控规则", minWidth: 80 },
@@ -365,10 +366,7 @@ const getRightListApi = async (params) => {
     const res = await getMaterialDetailList(requestParams);
     if (res.code === 200 && res.data) {
       // 处理返回数据，添加质控状态名称
-      const records = (res.data || []).map((item) => ({
-        ...item,
-        outOfControlFlagName: getOutOfControlFlagName(item.outOfControlFlag)
-      }));
+      const records = (res.data || [])
       return {
         code: 200,
         data: {
@@ -377,111 +375,17 @@ const getRightListApi = async (params) => {
         }
       };
     }
-    // 接口无数据时使用mock数据
-    return getMockRightData();
   } catch (error) {
     console.error("获取质控详情列表失败:", error);
-    // 接口失败时使用mock数据
-    return getMockRightData();
   }
-};
-
-// 获取质控状态名称
-const getOutOfControlFlagName = (flag) => {
-  const flagMap = {
-    0: "在控",
-    1: "失控",
-    2: "警告"
-  };
-  return flagMap[flag] || "未知";
-};
-
-// mock数据 - 右侧表格
-const getMockRightData = () => {
-  return {
-    code: 200,
-    data: {
-      records: [
-        {
-          id: 1,
-          receiveDate: "2025-08-26",
-          receiveTime: "15:25:00",
-          emptyValue: 5.654,
-          measuredValue: 5.654,
-          targetValue: "5.12",
-          stdDev: 0.256,
-          cvValue: 5.0,
-          allowCvValue: 6.0,
-          teaValue: 8,
-          allowTeaValue: 10,
-          calculatedTargetValue: 5.12,
-          calculatedStandardDeviation: 0.256,
-          calculatedCv: 5.0,
-          outOfControlFlag: 0,
-          outOfControlFlagName: "在控",
-          ruleName: "",
-          qualitativeDesc: "",
-          qcOperatorName: "张三",
-          remark: ""
-        },
-        {
-          id: 2,
-          receiveDate: "2025-08-25",
-          receiveTime: "14:30:00",
-          emptyValue: 5.183,
-          measuredValue: 5.183,
-          targetValue: "5.12",
-          stdDev: 0.256,
-          cvValue: 5.0,
-          allowCvValue: 6.0,
-          teaValue: 8,
-          allowTeaValue: 10,
-          calculatedTargetValue: 5.12,
-          calculatedStandardDeviation: 0.256,
-          calculatedCv: 5.0,
-          outOfControlFlag: 2,
-          outOfControlFlagName: "警告",
-          ruleName: "1-2S/1-3S",
-          qualitativeDesc: "",
-          qcOperatorName: "李四",
-          remark: ""
-        },
-        {
-          id: 3,
-          receiveDate: "2025-08-24",
-          receiveTime: "10:15:00",
-          emptyValue: 5.101,
-          measuredValue: 5.101,
-          targetValue: "5.12",
-          stdDev: 0.256,
-          cvValue: 5.0,
-          allowCvValue: 6.0,
-          teaValue: 8,
-          allowTeaValue: 10,
-          calculatedTargetValue: 5.12,
-          calculatedStandardDeviation: 0.256,
-          calculatedCv: 5.0,
-          outOfControlFlag: 1,
-          outOfControlFlagName: "失控",
-          ruleName: "1-2S",
-          qualitativeDesc: "",
-          qcOperatorName: "王五",
-          remark: ""
-        }
-      ],
-      total: 3
-    }
-  };
 };
 
 // 获取状态颜色
 const getStatusColor = (status) => {
-  const colorMap = {
-    在控: "#52c41a",
-    警告: "#faad14",
-    失控: "#f5222d"
-  };
-  return colorMap[status] || "#999";
+  const val = Number(status);
+  const list = LOCAL_DICTS?.ZKZT_COLORS || [];
+  const hit = list.find((x) => Number(x?.value) === val);
+  return hit?.color || "#999";
 };
 
 // 左侧行点击事件
@@ -534,15 +438,15 @@ const updateChartData = async (row) => {
           }))
         })),
         echartsConfig: {
-         xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
-         showDate: xtcsData.value.showDate == 1 ? true : false,
-          showStatus: false,
-          showResult: true,
-          showOperator: false,
-          showVerticalLine: false,
-          showSplitLine: false,
-          showLine: true,
-          showPoints: true,
+          xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
+          showDate: xtcsData.value.showDate == 1 ? true : false,
+          showStatus: xtcsData.value.showStatus == 1 ? true : false,
+          showResult: xtcsData.value.showResult == 1 ? true : false,
+          showOperator: xtcsData.value.showOperator == 1 ? true : false,
+          showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
+          showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
+          showLine: xtcsData.value.showLine == 1 ? true : false,
+          showPoints: xtcsData.value.showPoints == 1 ? true : false,
           padZero: false,
           hiddenTopLine: true,
           warningColor: "#FF9933",
@@ -583,13 +487,13 @@ if (row.qcType == '0'){
       echartsConfig: {
         xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
         showDate: xtcsData.value.showDate == 1 ? true : false,
-        showStatus: false,
-        showResult: true,
-        showOperator: false,
-        showVerticalLine: false,
-        showSplitLine: false,
-        showLine: true,
-        showPoints: true,
+        showStatus: xtcsData.value.showStatus == 1 ? true : false,
+        showResult: xtcsData.value.showResult == 1 ? true : false,
+        showOperator: xtcsData.value.showOperator == 1 ? true : false,
+        showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
+        showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
+        showLine: xtcsData.value.showLine == 1 ? true : false,
+        showPoints: xtcsData.value.showPoints == 1 ? true : false,
         padZero: false,
         hiddenTopLine: true,
         warningColor: "#FF9933",
@@ -631,13 +535,13 @@ if (row.qcType == '0'){
       echartsConfig: {
         xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
         showDate: xtcsData.value.showDate == 1 ? true : false,
-        showStatus: false,
-        showResult: true,
-        showOperator: false,
-        showVerticalLine: false,
-        showSplitLine: false,
-        showLine: true,
-        showPoints: true,
+        showStatus: xtcsData.value.showStatus == 1 ? true : false,
+        showResult: xtcsData.value.showResult == 1 ? true : false,
+        showOperator: xtcsData.value.showOperator == 1 ? true : false,
+        showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
+        showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
+        showLine: xtcsData.value.showLine == 1 ? true : false,
+        showPoints: xtcsData.value.showPoints == 1 ? true : false,
         padZero: false,
         hiddenTopLine: true,
         warningColor: "#FF9933",
@@ -668,7 +572,7 @@ const handleDelete = async () => {
     return;
   }
   try {
-    await ElMessageBox.confirm("确认删除该条数据？", "提示", {
+    await ElMessageBox.confirm("是否确实不再使用此条质控？", "提示", {
       type: "warning",
       confirmButtonText: "确定",
       cancelButtonText: "取消"
@@ -678,6 +582,8 @@ const handleDelete = async () => {
       ElMessage.success("删除成功");
       selectedRightRow.value = null;
       refreshRightTable();
+         // 更新图表数据
+       updateChartData(selectedLeftRow.value);
     } else {
       ElMessage.error(res.message || "删除失败");
     }
@@ -712,6 +618,8 @@ const handleSave = async () => {
       isEditing.value = false;
       ElMessage.success("保存成功");
       refreshRightTable();
+        // 更新图表数据
+       updateChartData(selectedLeftRow.value);
     } else {
       ElMessage.error(res.message || "保存失败");
     }
@@ -740,6 +648,8 @@ const handleReJudge = async () => {
     if (res.code === 200) {
       ElMessage.success("重新判定成功");
       refreshRightTable();
+          // 更新图表数据
+       updateChartData(selectedLeftRow.value);
     } else {
       ElMessage.error(res.message || "重新判定失败");
     }
@@ -824,6 +734,8 @@ const refreshLeftTable = (reset = false) => {
 // 刷新右侧表格
 const refreshRightTable = (reset = false) => {
   rightTableRef.value?.getList({}, reset);
+     // 更新图表数据
+  updateChartData(selectedLeftRow.value);
 };
 
 // 清空所有数据（供父组件调用）
@@ -941,6 +853,20 @@ const getTableListApi = async () => {
     acc.xAxisType = item.paramValue;
   } else if (item.paramName === "质控点显示-质控日期") {
     acc.showDate = item.paramValue;
+  }else if (item.paramName === "质控点显示-质控状态") {
+    acc.showStatus = item.paramValue;
+  }else if (item.paramName === "质控点显示-质控结果") {
+    acc.showResult = item.paramValue;
+  }else if (item.paramName === "质控点显示-操作者") {
+    acc.showOperator = item.paramValue;
+  }else if (item.paramName === "质控点显示-质控竖线") {
+    acc.showVerticalLine = item.paramValue;
+  }else if (item.paramName === "显示质控实效分割线") {
+    acc.showSplitLine = item.paramValue;
+  }else if (item.paramName === "显示质控图") {
+    acc.showLine = item.paramValue;
+  }else if (item.paramName === "显示不使用质控点") {
+    acc.showPoints = item.paramValue;
   }
   return acc;
 }, {});

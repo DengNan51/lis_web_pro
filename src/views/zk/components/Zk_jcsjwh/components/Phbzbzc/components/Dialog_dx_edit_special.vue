@@ -128,6 +128,16 @@ const handleAdd = () => {
     return;
   }
 
+  // 检查是否已存在相同类型和相同定性结果的项
+  const isDuplicate = specialList.value.some(
+    (item) => item.type === currentType.value && item.result === currentResult.value.trim()
+  );
+  
+  if (isDuplicate) {
+    ElMessage.warning("该类型和定性结果已存在，不能重复添加");
+    return;
+  }
+
   // 添加到列表
   specialList.value.push({
     label: typeOptions.find((item) => item.value === currentType.value).label,

@@ -18,7 +18,7 @@
         </template>
 
         <template #qcDayInterval="{ row }">
-          <el-input v-if="!row.editFlag" v-model="row.qcDayInterval" type="number" placeholder="请输入" />
+          <el-input v-if="!row.editFlag" v-model="row.qcDayInterval" type="number" :min="0" placeholder="请输入" @input="() => clampNonNegative(row, 'qcDayInterval')" />
           <span v-else>{{ row.qcDayInterval }}</span>
         </template>
 
@@ -32,7 +32,7 @@
           </div>
         </template>
         <template #multiOutControlHandle="{ row }">
-          <el-input v-if="!row.editFlag" v-model="row.multiOutControlHandle" placeholder="请输入" />
+          <el-input v-if="!row.editFlag" v-model="row.multiOutControlHandle" type="number" :min="0" placeholder="请输入" @input="() => clampNonNegative(row, 'multiOutControlHandle')" />
           <span v-else>{{ row.multiOutControlHandle }}</span>
         </template>
 
@@ -101,6 +101,14 @@ const columns = [
   { prop: "multiOutControlHandle", label: "多次失控处理", minWidth: 160 },
   { prop: "operate", label: "操作", width: 100, fixed: "right" }
 ];
+
+const clampNonNegative = (row, field) => {
+  const raw = row?.[field];
+  if (raw === "" || raw === null || raw === undefined) return;
+  const num = Number(raw);
+  if (!Number.isFinite(num)) return;
+  if (num < 0) row[field] = 0;
+};
 
 /**
  * 获取列表数据
