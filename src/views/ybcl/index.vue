@@ -17,7 +17,8 @@
     <div class="flex-1 overflow-hidden">
       <el-splitter style="height: 100%">
         <el-splitter-panel size="50%">
-          <LeftComp ref="leftCompRef" :show-sample-info="showSampleInfo" @row-click="leftHandleSampleRowClick" @selection-change="leftHandleSelectionChange" />
+          <LeftComp ref="leftCompRef" :show-sample-info="showSampleInfo" @row-click="leftHandleSampleRowClick"
+            @selection-change="leftHandleSelectionChange" @contextmenu-action="handleContextMenuAction" />
         </el-splitter-panel>
         <el-splitter-panel>
           <RightCopm :group-type="selectedGroup" :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" />
@@ -26,16 +27,22 @@
     </div>
     <!-- 动态弹框组件 -->
     <component :is="dialogComponents[currentDialogName]" ref="dialogRef" @refresh="handleDialogRefresh" />
+
+    <!-- 条码打印 -->
+    <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, defineAsyncComponent, nextTick, shallowRef, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { getPrintConfigApi } from "@/api/server/print"
+import { usePdfPrint } from "@/hooks/usePdfPrint";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
 import LeftComp from "./components/LeftComp/LeftComp.vue";
 import RightCopm from "./components/RightComp/RightCopm.vue";
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 
 // VITE_HIDE_SAMPLE 全局变量 是否隐藏样本处理
 const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
@@ -172,6 +179,24 @@ const btnConfig = computed(() => {
   ];
 });
 
+// 使用通用的 PDF 打印 Hook
+const {
+  pdfViewerRef: printViewerRef,
+  pdfPrintConfig,
+  printPdf,
+  handlePdfReady,
+  handlePdfError
+} = usePdfPrint();
+
+// 保存当前打印的条码
+const currentBarcodes = ref('');
+
+const pdfPrintMethods = {
+  setRef: (el) => (printViewerRef.value = el),
+  onReady: () => handlePdfReady(currentBarcodes.value),
+  onError: handlePdfError
+};
+
 // 小组切换
 const handleGroupChange = (group) => {
   console.log("切换小组:", group);
@@ -189,6 +214,32 @@ const leftHandleSampleRowClick = (row) => {
 const leftHandleSelectionChange = (rows) => {
   leftSelectedSamples.value = rows;
   console.log("勾选的样本:", rows);
+};
+
+// 右键菜单操作处理
+const handleContextMenuAction = ({ action, row }) => {
+  // 先设置当前选中的样本
+  leftClickSampleData.value = row;
+
+  // 根据 action 调用对应的处理函数
+  const actionMap = {
+    refresh: handleRefresh,
+    initialReview: handleInitialReview,
+    audit: handleAudit,
+    printReport: handlePrintPreview,
+    viewApplication: () => ElMessage.info("查看申请单功能开发中..."),
+    cancelAudit: handleCancelAudit,
+    convertToQC: handleConvertToQC,
+    reprintBarcode: handleReprintBarcode,
+    revokeReceipt: handleRevokeReceipt
+  };
+
+  const handler = actionMap[action];
+  if (handler) {
+    handler();
+  } else {
+    ElMessage.info(`执行操作: ${action}`);
+  }
 };
 
 // ==================== 工具方法 ====================
@@ -546,12 +597,36 @@ const handlePrintPreview = () => {
 /**
  * 补打条码
  */
-const handleReprintBarcode = () => {
+const handleReprintBarcode = async () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
   ElMessage.info("补打条码功能开发中...");
+
+  const barcodes = leftClickSampleData.value.map((e) => e.barCode)
+  const barCodesStr = barcodes.join(',')
+
+  // 保存条码供 handlePdfReady 使用
+  currentBarcodes.value = barcodes;
+
+  // 模拟从接口获取配置参数
+  const res = await getPrintConfigApi();
+
+  const dynamicConfig = {
+    serverUrl: res.serverUrl,
+    token: res.token,
+    projectCode: res.projectCode,
+    templateId: res.templateId
+  };
+
+  // 使用 Hook 提供的打印方法，传入动态获取的配置
+  printPdf({
+    ...dynamicConfig,
+    queryParams: {
+      barcode: barCodesStr
+    }
+  });
 };
 
 /**

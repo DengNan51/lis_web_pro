@@ -75,7 +75,7 @@
             <template #reportValue="{ row, index }">
               <template v-if="activeTabName !== '对比信息'">
                 <el-input v-if="isEditMode" v-model="row.reportValue" size="small" />
-                <span v-else :class="{ 'text-red-500': row.reportValue && parseFloat(row.reportValue) > 30 }">{{ row.reportValue }}</span>
+                 <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.reportValue ?? "" }}</span>
               </template>
             </template>
 
@@ -94,14 +94,12 @@
                 <span v-else>{{ row.remark }}</span>
               </template>
             </template>
-
-            <!-- 质控状态：用 el-tag 显示 -->
-            <template #qcStatus="{ row, index }">
-              <el-tag v-if="row.qcStatus === '在控'" type="success" size="small">在控</el-tag>
-              <el-tag v-else-if="row.qcStatus === '警告'" type="warning" size="small">警告</el-tag>
-              <el-tag v-else-if="row.qcStatus === '失控'" type="danger" size="small">失控</el-tag>
-              <el-tag v-else type="info" size="small">{{ row.qcStatus }}</el-tag>
-            </template>
+         <!-- 质控状态 -->
+             <template #outOfControlFlagName="{ row }">
+            <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row.outOfControlFlag) }">
+              {{ row.outOfControlFlagName }}
+            </span>
+          </template>
           </ShowTable>
         </div>
       </template>
@@ -133,11 +131,13 @@ import {
 import { 
   cjs_getTableList, //查询参数设置（设置图的）
  } from "@/api/server/zk/Zkjcsjwh";
+import LOCAL_DICTS from "@/stores/localDicts.js";
 import { useSso } from "@/stores/sso.js";
 const switchZkComp = inject("switchZkComp", null);
 const props = defineProps({
   selectedRows: { type: Array, required: true },
-  selectedRowIds: { type: Array, required: true }
+  selectedRowIds: { type: Array, required: true }, 
+  dateRange: { type: Array, required: true }, 
 });
 const ssoStore = useSso();
 const orgId = ssoStore.ssoData?.data?.orgId;
@@ -224,7 +224,7 @@ const compareColumns = computed(() => {
       { prop: "calculatedTargetValue", label: "计算靶值", minWidth: 100 },
       { prop: "calculatedSd", label: "计算SD", minWidth: 100 },
       { prop: "calculatedCv", label: "计算CV", minWidth: 100 },
-      { prop: "qcStatus", label: "质控状态", minWidth: 100 },
+      { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slot: "outOfControlFlagName" },
       { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
       { prop: "qualitativeDescription", label: "定性描述", minWidth: 100 },
       { prop: "operator", label: "操作者", minWidth: 100 },
@@ -289,7 +289,9 @@ const getTableListApi = async (params) => {
     return { code: 200, data: { records: [], total: 0 } };
   }
   const queryParams = {
-    materialItemIds: props.selectedRowIds
+    materialItemIds: props.selectedRowIds,
+    startDate: props.dateRange?.[0] || "",
+    endDate: props.dateRange?.[1] || ""
   };
 
   const res = await zkdb_zkxx_getTableList(queryParams);
@@ -432,7 +434,9 @@ const updateChartData = async (materialBatchIds) => {
   }
 
   const queryParams = {
-    materialBatchIds: materialBatchIds
+    materialBatchIds: materialBatchIds,
+    outOfIsCal: outOfIsCal.value,
+    showUnusedData: showUnusedData.value
   };
 
   const res = await zkdb_zkxx_echartData(queryParams);
@@ -639,7 +643,7 @@ watch(
 
     const materialBatchIds = selectedQcMaterials.value.map((item) => item.materialBatchId).filter((id) => id !== undefined && id !== null);
     await getTabListAndHeaderList(materialBatchIds);
-    // await updateChartData(materialBatchIds);
+    await updateChartData(materialBatchIds);
 
     const currentTab = rightTabList.value.find((tab) => tab.tabKey === activeTabName.value);
     if (!currentTab) {
@@ -686,6 +690,13 @@ const getXtszTableListApi = async () => {
 console.log(xtcsData.value, "xtcsData.value");
     
   }
+};
+// 获取状态颜色
+const getStatusColor = (status) => {
+  const val = Number(status);
+  const list = LOCAL_DICTS?.ZKZT_COLORS || [];
+  const hit = list.find((x) => Number(x?.value) === val);
+  return hit?.color || "#999";
 };
 onMounted(() => {
   getXtszTableListApi()

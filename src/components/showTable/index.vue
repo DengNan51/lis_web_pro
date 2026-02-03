@@ -38,6 +38,7 @@ const columns = [
       ref="elTableRef"
       :class="['flex-1']"
       v-loading="props.isLoading && loading"
+      :style="{ height: '100%' }"
       :data="tableData"
       :stripe="props.stripe"
       :border="props.border"
@@ -49,6 +50,7 @@ const columns = [
       @selection-change="handleSelectionChange"
       @row-click="handleRowClick"
       @row-dblclick="handleRowDblClick"
+      @row-contextmenu="handleRowContextMenu"
     >
       <!-- 多选 -->
       <el-table-column v-if="props.isShowSelection" type="selection" :width="props.selectionWidth" :selectable="props.selectable" />
@@ -198,8 +200,9 @@ const props = defineProps({
  * handleCurrentChange 单选
  * handleSelectionChange 多选
  * handleRowDblClick 双击行
+ * row-contextmenu 右键菜单
  */
-const emits = defineEmits(["handleCurrentChange", "handleSelectionChange", "handleRowDblClick"]);
+const emits = defineEmits(["handleCurrentChange", "handleSelectionChange", "handleRowDblClick", "row-contextmenu"]);
 
 /**
  * tableData table展示数据
@@ -256,6 +259,11 @@ const handleRowDblClick = (row, column, event) => {
   emits("handleRowDblClick", row, column, event);
 };
 
+// 右键菜单
+const handleRowContextMenu = (row, column, event) => {
+  emits("row-contextmenu", row, column, event);
+};
+
 const elTableRef = ref();
 // 维护当前选中的行列表（用于判断行是否已勾选）
 const selectedRows = ref([]);
@@ -295,5 +303,26 @@ defineExpose({
 }
 :deep(.el-table__body tr.current-row > td.el-table__cell) {
   background: #d7e0fb !important;
+}
+
+// 确保空状态时表格也能撑满高度
+:deep(.el-table) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+:deep(.el-table__inner-wrapper) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+:deep(.el-table__body-wrapper) {
+  flex: 1;
+}
+:deep(.el-table__empty-block) {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 </style>

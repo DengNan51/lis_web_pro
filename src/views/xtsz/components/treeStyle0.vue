@@ -151,7 +151,8 @@ onMounted(() => {
   :deep(.el-tree-node__content) {
     display: flex;
     align-items: center;
-    height: 32px;
+    min-height: 32px;
+    height: auto;
     margin: 3px 3px;
     padding: 0 12px;
     border: 1px solid #e5e6eb;
@@ -174,6 +175,9 @@ onMounted(() => {
 
   :deep(.el-tree-node__label) {
     font-size: 14px;
+    word-break: break-all;
+    white-space: normal;
+    line-height: 1.4;
   }
 
   /* 将展开图标放在右侧，视觉更接近截图 */
@@ -222,5 +226,8 @@ onMounted(() => {
 .node-label {
   flex: 1;
   font-size: 14px;
+  word-break: break-all;
+  white-space: normal;
+  line-height: 1.4;
 }
 </style>
