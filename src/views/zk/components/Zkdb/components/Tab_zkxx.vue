@@ -136,7 +136,8 @@ import { useSso } from "@/stores/sso.js";
 const switchZkComp = inject("switchZkComp", null);
 const props = defineProps({
   selectedRows: { type: Array, required: true },
-  selectedRowIds: { type: Array, required: true }
+  selectedRowIds: { type: Array, required: true }, 
+  dateRange: { type: Array, required: true }, 
 });
 const ssoStore = useSso();
 const orgId = ssoStore.ssoData?.data?.orgId;
@@ -288,7 +289,9 @@ const getTableListApi = async (params) => {
     return { code: 200, data: { records: [], total: 0 } };
   }
   const queryParams = {
-    materialItemIds: props.selectedRowIds
+    materialItemIds: props.selectedRowIds,
+    startDate: props.dateRange?.[0] || "",
+    endDate: props.dateRange?.[1] || ""
   };
 
   const res = await zkdb_zkxx_getTableList(queryParams);

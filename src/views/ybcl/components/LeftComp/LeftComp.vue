@@ -69,7 +69,7 @@
 
       <!-- 表格 -->
       <div class="flex-1 overflow-hidden p-2 pb-[0]">
-        <ShowTable ref="tableRef" :columns="columns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :isShowSelection="true" :selection-width="55" @handleCurrentChange="handleRowClick" @handleSelectionChange="handleSelectionChange">
+        <ShowTable ref="tableRef" :columns="columns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :isShowSelection="true" :selection-width="55" @handleCurrentChange="handleRowClick" @handleSelectionChange="handleSelectionChange" @row-contextmenu="handleRowContextMenu">
           <!-- 状态列自定义 -->
           <template #status="{ row }">
             <div class="flex items-center gap-[4px] flex-wrap">
@@ -250,6 +250,9 @@
     <div v-if="showSampleInfo" class="w-[300px] h-full overflow-hidden">
       <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" />
     </div>
+
+    <!-- 右键菜单 -->
+    <ContextMenu v-model:visible="contextMenuVisible" :x="contextMenuX" :y="contextMenuY" :menu-items="contextMenuItems" @select="handleContextMenuSelect" />
   </div>
 </template>
 
@@ -257,6 +260,7 @@
 import { ref, reactive, watch, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import YbBaseInfo from "./YbBaseInfo.vue";
+import ContextMenu from "./ContextMenu.vue";
 import { Search, ArrowDown, InfoFilled } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
@@ -268,11 +272,17 @@ const props = defineProps({
   }
 });
 
-const emit = defineEmits(["rowClick", "selectionChange"]);
+const emit = defineEmits(["rowClick", "selectionChange", "contextmenu-action"]);
 
 const tableRef = ref();
 const ybBaseInfoRef = ref(); // YbBaseInfo 组件引用
 const activeCollapse = ref([]);
+
+// 右键菜单相关
+const contextMenuVisible = ref(false);
+const contextMenuX = ref(0);
+const contextMenuY = ref(0);
+const contextMenuRow = ref(null); // 右键点击的行数据
 
 // 搜索表单
 const searchForm = reactive({
@@ -315,6 +325,19 @@ const selectedOptions = reactive({
     { label: "病案号", value: "6" }
   ]
 });
+// 右键菜单配置
+const contextMenuItems = [
+  { key: "refresh", label: "刷新", disabled: false },
+  { key: "initialReview", label: "初审", disabled: false },
+  { key: "audit", label: "审核", disabled: false },
+  { key: "printReport", label: "打印报告", disabled: false },
+  { key: "viewApplication", label: "查看申请单", disabled: false },
+  { key: "cancelAudit", label: "取消审核", disabled: false },
+  { key: "convertToQC", label: "常规转质控", disabled: false },
+  { key: "reprintBarcode", label: "补打条码", disabled: false },
+  { key: "revokeReceipt", label: "取消核收", disabled: false }
+];
+
 // 表格列配置
 const columns = [
   { prop: "status", label: "状态", width: 160, showOverflowTooltip: false },
@@ -503,6 +526,26 @@ const clearBaseForm = () => {
 onMounted(() => {
   refreshList();
 });
+
+// 表格行右键事件
+const handleRowContextMenu = (row, column, event) => {
+  event.preventDefault(); // 阻止默认右键菜单
+  contextMenuRow.value = row;
+  contextMenuX.value = event.clientX;
+  contextMenuY.value = event.clientY;
+  contextMenuVisible.value = true;
+};
+
+// 右键菜单选择
+const handleContextMenuSelect = (key) => {
+  if (!contextMenuRow.value) return;
+  
+  // 发射事件到父组件
+  emit("contextmenu-action", {
+    action: key,
+    row: contextMenuRow.value
+  });
+};
 
 // 暴露方法供父组件调用
 defineExpose({

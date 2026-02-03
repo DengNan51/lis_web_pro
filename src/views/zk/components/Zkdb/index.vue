@@ -97,7 +97,7 @@
           <el-tab-pane label="统计" name="Tab_tj" class="h-full" />
         </el-tabs>
         <div class="flex-1 min-h-0 overflow-hidden">
-          <component v-if="selectedRows && selectedRows.length > 0" :is="currentComponent" :selected-rows="selectedRows" :selected-row-ids="selectedRowsIds" />
+          <component v-if="selectedRows && selectedRows.length > 0" :is="currentComponent" :selected-rows="selectedRows" :selected-row-ids="selectedRowsIds" :dateRange='dateRange' />
           <el-empty v-else description="请选择左侧数据" />
         </div>
       </div>
