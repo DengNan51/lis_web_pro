@@ -75,21 +75,21 @@ const table3Filter = ref({
 const table3Ref = ref();
 const columns3 = ref([
   { prop: "patientName", label: "姓名", minWidth: 100 },
-  { prop: "gender", label: "性别", minWidth: 60 },
+  { prop: "patientSex", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 60 },
-  { prop: "applyNo", label: "申请单号", minWidth: 140 },
+  { prop: "applyCode", label: "申请单号", minWidth: 140 },
   { prop: "registerNo", label: "登记号", minWidth: 120 },
-  { prop: "barcode", label: "条码号", minWidth: 120 },
+  { prop: "sampleNo", label: "条码号", minWidth: 120 },
   { prop: "itemName", label: "项目", minWidth: 120 },
   { prop: "isUrgent", label: "是否加急", minWidth: 80 },
   { prop: "visitType", label: "就诊类型", minWidth: 100 },
-  { prop: "department", label: "科室", minWidth: 120 },
+  { prop: "applyDeptId", label: "科室", minWidth: 120 },
   { prop: "ward", label: "病区", minWidth: 120 },
   { prop: "diagnosis", label: "诊断", minWidth: 120 },
   { prop: "orderTime", label: "开单时间", minWidth: 160 },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
   { prop: "registerTime", label: "登记时间", minWidth: 160 },
-  { prop: "doctorName", label: "开单医生", minWidth: 120 },
+  { prop: "applyUserName", label: "开单医生", minWidth: 120 },
   { prop: "submitUnit", label: "送检单位", minWidth: 120 }
 ]);
 const getTableListApi3 = (params) => {
