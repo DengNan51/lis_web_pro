@@ -32,7 +32,7 @@ const props = defineProps({
   }
 });
 
-const { dicts } = useDicts(["dept", "visitType", "gender", "age_unit"], true);
+const { dicts } = useDicts(["visitType", "gender", "age_unit"], true);
 
 const formRef = ref();
 
