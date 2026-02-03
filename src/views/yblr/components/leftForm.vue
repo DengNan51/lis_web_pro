@@ -5,13 +5,11 @@
       <el-scrollbar>
         <div class="py-[12px] ml-[12px] mr-[12px] overflow-hidden">
           <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="80px" :label-position="'left'">
-            <template #patientAge>
+            <template #age>
               <div class="flex gap-[8px] w-full">
-                <el-input v-model="form.patientAge" placeholder="请输入年龄" />
+                <el-input v-model="form.age" placeholder="请输入年龄" />
                 <el-select v-model="form.ageUnit" placeholder="请选择">
-                  <el-option label="岁" value="岁" />
-                  <el-option label="月" value="月" />
-                  <el-option label="天" value="天" />
+                  <el-option v-for="i in dicts.age_unit" :label="i.name" :value="i.value" :key="i.value" />
                 </el-select>
               </div>
             </template>
@@ -33,8 +31,28 @@ const props = defineProps({
     default: () => ({})
   }
 });
-
-const { dicts } = useDicts(["dept"], true);
+/**
+ * {
+ *     "gender": "性别",
+ *     "bacterial_attr": "菌属",
+ *     "is_leading_hospital": "是否领头机构",
+ *     "org_category": "机构类型",
+ *     "icd": "ICD编码",
+ *     "dept": "科室",
+ *     "sample_type": "检验项目样本类型",
+ *     "holiday": "节假日",
+ *     "visitType": "就诊类型",
+ *     "reject_type": "拒收类型",
+ *     "sample_invalid_reason": "标本作废原因",
+ *     "result_status": "药敏结果状态",
+ *     "test_method": "检验项目检测方法",
+ *     "org_level": "机构等级",
+ *     "age_unit": "年龄单位",
+ *     "hospital_position": "职务",
+ *     "status": "启停状态"
+ * }
+ */
+const { dicts } = useDicts(["dept", "visitType", "gender", "age_unit"], true);
 
 const formRef = ref();
 
@@ -93,7 +111,7 @@ const formConfig = computed(() => [
     label: "性别",
     prop: "patientSex",
     span: 24,
-    options: [],
+    options: dicts.value.gender,
     labelPosition: "left",
     attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" },
     events: {}
@@ -101,7 +119,7 @@ const formConfig = computed(() => [
   {
     type: "slot",
     label: "年龄",
-    prop: "patientAge",
+    prop: "age",
     span: 24,
     labelPosition: "left",
     attrs: {
@@ -114,7 +132,7 @@ const formConfig = computed(() => [
     label: "就诊类型",
     prop: "visitType",
     span: 24,
-    options: [],
+    options: dicts.value.visitType,
     labelPosition: "left",
     attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" },
     events: {}
@@ -122,13 +140,11 @@ const formConfig = computed(() => [
   {
     type: "input",
     label: "科室",
-    prop: "applyDeptName",
+    prop: "applyDeptId",
     span: 24,
-    options: dicts.value.dept,
+    options: [],
     labelPosition: "left",
-    attrs: {
-      placeholder: "请输入"
-    },
+    attrs: { placeholder: "请输入" },
     events: {}
   },
   {
@@ -184,7 +200,7 @@ const formConfig = computed(() => [
   {
     type: "search-select-val",
     label: "送检单位",
-    prop: "deliveryOrg",
+    prop: "orgId",
     span: 24,
     options: [],
     labelPosition: "left",
@@ -202,7 +218,7 @@ const formConfig = computed(() => [
   {
     type: "input",
     label: "临床诊断",
-    prop: "clinicalDiagnosis",
+    prop: "diagnosis",
     span: 24,
     labelPosition: "left",
     attrs: { type: "textarea", rows: 3, placeholder: "录入诊断" },
@@ -215,7 +231,7 @@ const formConfig = computed(() => [
     span: 24,
     labelPosition: "left",
     attrs: {
-      labelWidth: '0px',
+      labelWidth: "0px",
       placeholder: "请选择"
     },
     events: {},

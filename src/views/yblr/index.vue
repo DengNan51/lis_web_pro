@@ -1,13 +1,13 @@
 <script setup>
 import LeftForm from "./components/leftForm.vue";
-import { nextTick, onMounted, ref } from "vue";
+import { onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
 import { useDicts } from "@/hooks/useDicts.js";
 import { debounce } from "lodash";
 import { yblr_getItems, yblr_getList, yblr_getSpecialty } from "@/api/server/yblr/yblr.js";
 
-const { dicts } = useDicts([], true);
+// const { dicts } = useDicts([], true);
 
 const headerForm = ref({});
 
