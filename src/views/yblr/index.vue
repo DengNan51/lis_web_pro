@@ -34,7 +34,8 @@ const refresh = () => {
 
 const save = async () => {
   await yblr_save({
-    ...formData.value
+    ...formData.value,
+    autoGenerateBarCode: headerForm.value.autoGenerateBarCode
   }).then((res) => {
     if (res.code == 200) {
       ElMessage.success("保存成功");
