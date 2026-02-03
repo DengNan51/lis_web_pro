@@ -14,3 +14,10 @@ export const yblr_getSpecialty = (data) => {
   })
 }
 
+// 样板列表 get /sample-entry
+export const yblr_getList = (data) => {
+  return http.request("get", "/sample-entry", {
+    params: data
+  });
+};
+

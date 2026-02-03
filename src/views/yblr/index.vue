@@ -5,7 +5,7 @@ import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
 import { useDicts } from "@/hooks/useDicts.js";
 import { debounce } from "lodash";
-import { yblr_getItems, yblr_getSpecialty } from "@/api/server/yblr/yblr.js";
+import { yblr_getItems, yblr_getList, yblr_getSpecialty } from "@/api/server/yblr/yblr.js";
 
 const { dicts } = useDicts([], true);
 
@@ -48,10 +48,7 @@ const getTableListApi = () => {
  * 项目列表
  */
 const table2Ref = ref();
-const table2Filter = ref({
-  specialtyId: "1",
-  keyword: ""
-});
+const table2Filter = ref({});
 const table2Tabs = ref([]);
 const handleTable2Xmlb = debounce(() => {
   table2Ref.value?.getList();
@@ -65,8 +62,7 @@ const columns2 = ref([
 const getTableListApi2 = (params) => {
   return yblr_getItems({
     ...params,
-    specialtyId: table2Filter.value.specialtyId,
-    keyword: table2Filter.value.keyword
+    ...table2Filter.value
   });
 };
 
@@ -74,9 +70,7 @@ const getTableListApi2 = (params) => {
  * 样本列表
  */
 const table3Filter = ref({
-  date: dayjs().format("YYYY-MM-DD"), // 默认当天
-  unit: "",
-  search: ""
+  createTime: dayjs().format("YYYY-MM-DD") // 默认当天
 });
 const table3Ref = ref();
 const columns3 = ref([
@@ -98,17 +92,10 @@ const columns3 = ref([
   { prop: "doctorName", label: "开单医生", minWidth: 120 },
   { prop: "submitUnit", label: "送检单位", minWidth: 120 }
 ]);
-const getTableListApi3 = () => {
-  return Promise.resolve({
-    code: 200,
-    data: {
-      records: Array.from({ length: 10 }, (_, index) => ({
-        name: `项目${index + 1}`,
-        shortName: `项目简称${index + 1}`,
-        code: `项目编码${index + 1}`
-      })),
-      total: 100
-    }
+const getTableListApi3 = (params) => {
+  return yblr_getList({
+    ...params,
+    ...table3Filter.value
   });
 };
 
@@ -244,13 +231,13 @@ onMounted(async () => {
         </div>
         <div class="ml-auto flex gap-2 items-center">
           <span class="flex-shrink-0">登记时间</span>
-          <el-date-picker v-model="table3Filter.date" class="!w-[150px] flex-shrink-0" type="date" value-format="yyyy-MM-dd" placeholder="选择日期"></el-date-picker>
+          <el-date-picker v-model="table3Filter.createTime" class="!w-[150px] flex-shrink-0" type="date" value-format="yyyy-MM-dd" placeholder="选择日期"></el-date-picker>
           <span class="flex-shrink-0">送达单位</span>
-          <el-select v-model="table3Filter.unit" placeholder="请选择送达单位" class="w-[150px] flex-shrink-0">
+          <el-select v-model="table3Filter.orgId" placeholder="请选择送达单位" class="w-[150px] flex-shrink-0">
             <el-option label="单位1" value="1"></el-option>
             <el-option label="单位2" value="2"></el-option>
           </el-select>
-          <el-input v-model="table3Filter.search" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search"></el-input>
+          <el-input v-model="table3Filter.keyword" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search"></el-input>
           <el-button type="primary">打印条码</el-button>
         </div>
       </div>
