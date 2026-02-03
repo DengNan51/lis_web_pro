@@ -5,6 +5,7 @@ import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
 import { useDicts } from "@/hooks/useDicts.js";
 import { debounce } from "lodash";
+import { yblr_getItems, yblr_getSpecialty } from "@/api/server/yblr/yblr.js";
 
 const { dicts } = useDicts([], true);
 
@@ -24,8 +25,8 @@ const save = () => {
  */
 // const tableRef = ref();
 const columns = ref([
-  { prop: "name", label: "项目名称", minWidth: 120 },
-  { prop: "shortName", label: "项目简称", minWidth: 120 },
+  { prop: "tname", label: "项目名称", minWidth: 120 },
+  { prop: "nameShort", label: "项目简称", minWidth: 120 },
   { prop: "code", label: "项目编码", minWidth: 120 }
   // { prop: "action", label: "操作", minWidth: 120 }
 ]);
@@ -48,7 +49,7 @@ const getTableListApi = () => {
  */
 const table2Ref = ref();
 const table2Filter = ref({
-  active: "1",
+  specialtyId: "1",
   keyword: ""
 });
 const table2Tabs = ref([]);
@@ -57,23 +58,15 @@ const handleTable2Xmlb = debounce(() => {
 }, 500);
 const selectionChange = ref([]);
 const columns2 = ref([
-  { prop: "name", label: "项目名称", minWidth: 120 },
-  { prop: "shortName", label: "项目简称", minWidth: 120 },
+  { prop: "tname", label: "项目名称", minWidth: 120 },
+  { prop: "nameShort", label: "项目简称", minWidth: 120 },
   { prop: "code", label: "项目编码", minWidth: 120 }
 ]);
-const getTableListApi2 = () => {
-  console.log("刷新");
-  return Promise.resolve({
-    code: 200,
-    data: {
-      records: Array.from({ length: 20 }, (_, index) => ({
-        id: index + 1,
-        name: `项目${index + 1}`,
-        shortName: `项目简称${index + 1}`,
-        code: `项目编码${index + 1}`
-      })),
-      total: 200
-    }
+const getTableListApi2 = (params) => {
+  return yblr_getItems({
+    ...params,
+    specialtyId: table2Filter.value.specialtyId,
+    keyword: table2Filter.value.keyword
   });
 };
 
@@ -119,12 +112,27 @@ const getTableListApi3 = () => {
   });
 };
 
-onMounted(() => {
-  nextTick(() => {
-    // tableRef.value?.getList();
-    table2Ref.value?.getList();
-    table3Ref.value?.getList();
+// 查询专业组
+const getYblrGetSpecialty = async () => {
+  await yblr_getSpecialty().then((res) => {
+    if (res.code == 200) {
+      const arr = [];
+      for (const key in res.data) {
+        arr.push({
+          label: res.data[key],
+          value: key
+        });
+      }
+      table2Tabs.value = arr;
+      table2Filter.value.specialtyId = arr?.[0]?.value;
+    }
   });
+};
+
+onMounted(async () => {
+  await getYblrGetSpecialty();
+  table2Ref.value?.getList();
+  table3Ref.value?.getList();
 });
 </script>
 
@@ -192,13 +200,16 @@ onMounted(() => {
             </div>
           </div>
 
-          <el-tabs v-model="table2Filter.active" class="">
-            <el-tab-pane label="全部" name="1"></el-tab-pane>
-            <el-tab-pane label="生化" name="2"></el-tab-pane>
-            <el-tab-pane label="免疫" name="3"></el-tab-pane>
-            <el-tab-pane label="临检" name="4"></el-tab-pane>
-            <el-tab-pane label="微生物" name="5"></el-tab-pane>
-            <el-tab-pane label="其他" name="6"></el-tab-pane>
+          <el-tabs
+            v-model="table2Filter.specialtyId"
+            class=""
+            @tab-change="
+              () => {
+                table2Ref?.getList();
+              }
+            "
+          >
+            <el-tab-pane v-for="i in table2Tabs" :label="i.label" :name="i.value" :key="i.value"></el-tab-pane>
           </el-tabs>
 
           <ShowTable

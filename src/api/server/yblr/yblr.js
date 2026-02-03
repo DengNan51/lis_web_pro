@@ -1,0 +1,16 @@
+import { http } from "@/api/index";
+
+// 列表项目 get /sample-entry/items
+export const yblr_getItems = (data) => {
+  return http.request("get", "/sample-entry/items", {
+    params: data
+  });
+};
+
+// 查询专业组 get /sample-entry/specialty
+export const yblr_getSpecialty = (data) => {
+  return http.request("get", "/sample-entry/specialty", {
+    params: data
+  })
+}
+
