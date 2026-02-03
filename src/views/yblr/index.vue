@@ -282,7 +282,7 @@ onMounted(async () => {
             class="!w-[150px] flex-shrink-0"
             @change="() => table3Ref?.getList()"
           ></search-select-val>
-          <el-input v-model="table3Filter.keyword" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search" @blur="() => table3Ref?.getList()" @click.enter="() => table3Ref?.getList()"></el-input>
+          <el-input v-model="table3Filter.keyword" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search" @change="() => table3Ref?.getList()" @keydown.enter="() => table3Ref?.getList()"></el-input>
           <el-button type="primary">打印条码</el-button>
         </div>
       </div>
