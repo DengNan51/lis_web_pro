@@ -28,9 +28,8 @@ const refresh = () => {
   // 重置数据
   reset();
   // 刷新数据
-  Promise.all([table2Ref.value?.getList(), table3Ref.value?.getList()]).then((res) => {
-    ElMessage.success("刷新成功");
-  });
+  table2Ref.value?.getList();
+  table3Ref.value?.getList();
 };
 
 const save = async () => {
