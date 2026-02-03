@@ -7,6 +7,8 @@ import { useDicts } from "@/hooks/useDicts.js";
 import { debounce } from "lodash";
 import { yblr_getItems, yblr_getList, yblr_getSpecialty, yblr_save } from "@/api/server/yblr/yblr.js";
 import { ElMessage } from "element-plus";
+import SearchSelectVal from "@/components/searchSelectVal/index.vue";
+import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 
 // const { dicts } = useDicts([], true);
 
@@ -20,6 +22,15 @@ const reset = () => {
   formData.value = {
     itemList: []
   };
+};
+
+const refresh = () => {
+  // 重置数据
+  reset();
+  // 刷新数据
+  Promise.all([table2Ref.value?.getList(), table3Ref.value?.getList()]).then(() => {
+    ElMessage.success("刷新成功");
+  });
 };
 
 const save = async () => {
@@ -153,7 +164,7 @@ onMounted(async () => {
       <div class="z-10 w-full px-[12px] py-[8px] flex gap-[8px]" style="border-bottom: 1px solid #e7e7e7; box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.1)">
         <el-button type="primary" class="!ml-0" @click="reset()">新增</el-button>
         <el-button type="primary" class="!ml-0" @click="save">保存</el-button>
-        <el-button class="!ml-0">刷新</el-button>
+        <el-button class="!ml-0" @click="refresh">刷新</el-button>
         <el-checkbox v-model="headerForm.autoGenerateBarCode" class="!mr-0" @change="formData.barCode = ''">自动生成条码</el-checkbox>
         <el-checkbox v-model="headerForm.printBarCode" class="!mr-0">打印条码</el-checkbox>
         <el-checkbox v-model="headerForm.autoAdd" class="!mr-0">自动新增</el-checkbox>
@@ -256,10 +267,11 @@ onMounted(async () => {
           <span class="flex-shrink-0">登记时间</span>
           <el-date-picker v-model="table3Filter.createTime" class="!w-[150px] flex-shrink-0" type="date" value-format="yyyy-MM-dd" placeholder="选择日期"></el-date-picker>
           <span class="flex-shrink-0">送达单位</span>
-          <el-select v-model="table3Filter.orgId" placeholder="请选择送达单位" class="w-[150px] flex-shrink-0">
-            <el-option label="单位1" value="1"></el-option>
-            <el-option label="单位2" value="2"></el-option>
-          </el-select>
+          <!--          <el-select v-model="table3Filter.orgId" placeholder="请选择送达单位" class="w-[150px] flex-shrink-0">-->
+          <!--            <el-option label="单位1" value="1"></el-option>-->
+          <!--            <el-option label="单位2" value="2"></el-option>-->
+          <!--          </el-select>-->
+          <search-select-val v-model="table3Filter.orgId" listName="records" :httpFn="getPrganizationPage" :sendData="{ regionalLabCategory: 0 }" label="orgCategoryName" value="orgCode" placeholder="请选择送达单位" class="!w-[150px] flex-shrink-0"></search-select-val>
           <el-input v-model="table3Filter.keyword" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search"></el-input>
           <el-button type="primary">打印条码</el-button>
         </div>
