@@ -90,7 +90,37 @@ const columns2 = ref([
 const getTableListApi2 = (params) => {
   return yblr_getItems({
     ...params,
-    ...table2Filter.value
+    ...table2Filter.value,
+    specialtyId: table2Filter.value?.specialtyId == "-99" ? null : table2Filter.value?.specialtyId
+  });
+};
+// 查询专业组
+const getYblrGetSpecialty = async () => {
+  await yblr_getSpecialty().then((res) => {
+    if (res.code == 200) {
+      const arr = [
+        {
+          label: "全部",
+          value: "-99"
+        },
+        {
+          label: "其他",
+          value: "-1"
+        }
+      ];
+      for (const key in res.data) {
+        // 插入到倒数第二个位置
+        arr.splice(-1, 0, {
+          label: res.data[key],
+          value: key
+        });
+      }
+      table2Tabs.value = arr;
+      // 没有专业组时，默认选择第一个
+      if (!table2Filter.value.specialtyId) {
+        table2Filter.value.specialtyId = arr?.[0]?.value;
+      }
+    }
   });
 };
 
@@ -124,26 +154,6 @@ const getTableListApi3 = (params) => {
   return yblr_getList({
     ...params,
     ...table3Filter.value
-  });
-};
-
-// 查询专业组
-const getYblrGetSpecialty = async () => {
-  await yblr_getSpecialty().then((res) => {
-    if (res.code == 200) {
-      const arr = [];
-      for (const key in res.data) {
-        arr.push({
-          label: res.data[key],
-          value: key
-        });
-      }
-      table2Tabs.value = arr;
-      // 没有专业组时，默认选择第一个
-      if (!table2Filter.value.specialtyId) {
-        table2Filter.value.specialtyId = arr?.[0]?.value;
-      }
-    }
   });
 };
 
