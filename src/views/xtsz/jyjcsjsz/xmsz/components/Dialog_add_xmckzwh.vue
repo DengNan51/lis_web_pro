@@ -73,7 +73,7 @@
         <!-- 危急值范围 -->
         <template #criticalRange>
           <div class="flex items-center gap-2">
-            <div style="width: 35px" class="inputBg1">LL</div>
+            <div style="width: 35px" class="inputBg1">LLL</div>
             <el-select v-model="form.criticalLowOperator" style="width: 60px" placeholder="">
               <el-option label="<" value="<" />
               <el-option label="≤" value="≤" />
@@ -83,6 +83,27 @@
             <el-input type="number" v-model="form.criticalLow" placeholder="" style="width: 60px" />
             <el-input type="number" v-model="form.criticalHigh" placeholder="" style="width: 60px" />
             <el-select v-model="form.criticalHighOperator" style="width: 60px" placeholder="">
+              <el-option label=">" value=">" />
+              <el-option label="<" value="<" />
+              <el-option label="≤" value="≤" />
+              <el-option label="≥" value="≥" />
+            </el-select>
+            <div style="width: 35px" class="inputBg2">HHH</div>
+          </div>
+        </template>
+         <!-- 警告值范围 -->
+        <template #warnRange>
+          <div class="flex items-center gap-2">
+            <div style="width: 35px" class="inputBg1">LL</div>
+            <el-select v-model="form.warnLowOperator" style="width: 60px" placeholder="">
+              <el-option label="<" value="<" />
+              <el-option label="≤" value="≤" />
+              <el-option label=">" value=">" />
+              <el-option label="≥" value="≥" />
+            </el-select>
+            <el-input type="number" v-model="form.warnLow" placeholder="" style="width: 60px" />
+            <el-input type="number" v-model="form.warnHigh" placeholder="" style="width: 60px" />
+            <el-select v-model="form.warnHighOperator" style="width: 60px" placeholder="">
               <el-option label=">" value=">" />
               <el-option label="<" value="<" />
               <el-option label="≤" value="≤" />
@@ -151,6 +172,11 @@ const emptyForm = {
   criticalLow: null,
   criticalHigh: null,
   criticalHighOperator: null,
+  warnLowOperator: null,
+  warnLow: null,
+  warnHigh: null,
+  warnHighOperator: null,
+  remark: '',
   refQualitative: null
 };
 const form = reactive({ ...emptyForm });
@@ -166,7 +192,9 @@ const formConfig = computed(() => [
   { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" }, rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "项目参考值", span: 8, prop: "refRange" },
   { type: "slot", label: "危急值", span: 8, prop: "criticalRange" },
-  { type: "slot", label: "定性参考值", span: 8, prop: "refQualitative", options: qualitativeOptions }
+  { type: "slot", label: "警告值", span: 8, prop: "warnRange" },
+  { type: "slot", label: "定性参考值", span: 8, prop: "refQualitative", options: qualitativeOptions },
+  { type: "input", label: "中文描述", span: 24, prop: "remark", attrs: { type: "textarea", rows: 4, placeholder: "请输入" } },
 ]);
 
 const open = async () => {

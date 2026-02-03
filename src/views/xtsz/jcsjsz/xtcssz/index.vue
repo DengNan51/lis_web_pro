@@ -20,21 +20,23 @@ import Cgjy from "./components/Cgjy.vue";
 import Wswjy from "./components/Wswjy.vue";
 import Jk from "./components/Jk.vue";
 import Tmgzsz from "./components/Tmgzsz.vue";
-
+import Zk from "./components/Zk.vue";
 const rightComp = ref();
 
 const tabs = ref([
   { label: "前处理", name: "Qcl" },
   { label: "常规检验", name: "Cgjy" },
   { label: "微生物检验", name: "Wswjy" },
+  { label: "质控", name: "Zk" },
   { label: "接口", name: "Jk" },
-  { label: "条码规则设置", name: "Tmgzsz" }
+  { label: "条码规则设置", name: "Tmgzsz" },
 ]);
 
 const compMap = {
   Qcl,
   Cgjy,
   Wswjy,
+  Zk,
   Jk,
   Tmgzsz
 };
