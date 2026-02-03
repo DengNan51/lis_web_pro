@@ -5,15 +5,16 @@
       <el-scrollbar>
         <div class="py-[12px] ml-[12px] mr-[12px] overflow-hidden">
           <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="80px" :label-position="'left'">
-            <template #patientAge>
+            <template #age>
               <div class="flex gap-[8px] w-full">
-                <el-input v-model="form.patientAge" placeholder="请输入年龄" />
+                <el-input v-model="form.age" placeholder="请输入年龄" />
                 <el-select v-model="form.ageUnit" placeholder="请选择">
-                  <el-option label="岁" value="岁" />
-                  <el-option label="月" value="月" />
-                  <el-option label="天" value="天" />
+                  <el-option v-for="i in dicts.age_unit" :label="i.name" :value="i.value" :key="i.value" />
                 </el-select>
               </div>
+            </template>
+            <template #urgentFlag="{ item, formData, events }">
+              <el-checkbox v-model="formData[item.prop]" label="加急" true-value="1"></el-checkbox>
             </template>
           </CustomForm>
         </div>
@@ -26,6 +27,7 @@
 import { ref, computed, reactive } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { useDicts } from "@/hooks/useDicts.js";
+import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 
 const props = defineProps({
   headerForm: {
@@ -34,7 +36,7 @@ const props = defineProps({
   }
 });
 
-const { dicts } = useDicts(["dept"], true);
+const { dicts } = useDicts(["visitType", "gender", "age_unit", "sample_type"], true);
 
 const formRef = ref();
 
@@ -53,6 +55,16 @@ const formConfig = computed(() => [
       placeholder: "请输入",
       disabled: props.headerForm.autoGenerateBarCode
     },
+    events: {}
+  },
+  {
+    type: "select",
+    label: "样本类型",
+    prop: "sampleType",
+    span: 24,
+    options: dicts.value.sample_type,
+    labelPosition: "left",
+    attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" },
     events: {}
   },
   {
@@ -93,7 +105,7 @@ const formConfig = computed(() => [
     label: "性别",
     prop: "patientSex",
     span: 24,
-    options: [],
+    options: dicts.value.gender,
     labelPosition: "left",
     attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" },
     events: {}
@@ -101,7 +113,7 @@ const formConfig = computed(() => [
   {
     type: "slot",
     label: "年龄",
-    prop: "patientAge",
+    prop: "age",
     span: 24,
     labelPosition: "left",
     attrs: {
@@ -114,7 +126,7 @@ const formConfig = computed(() => [
     label: "就诊类型",
     prop: "visitType",
     span: 24,
-    options: [],
+    options: dicts.value.visitType,
     labelPosition: "left",
     attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" },
     events: {}
@@ -122,13 +134,11 @@ const formConfig = computed(() => [
   {
     type: "input",
     label: "科室",
-    prop: "applyDeptName",
+    prop: "applyDeptId",
     span: 24,
-    options: dicts.value.dept,
+    options: [],
     labelPosition: "left",
-    attrs: {
-      placeholder: "请输入"
-    },
+    attrs: { placeholder: "请输入" },
     events: {}
   },
   {
@@ -184,16 +194,16 @@ const formConfig = computed(() => [
   {
     type: "search-select-val",
     label: "送检单位",
-    prop: "deliveryOrg",
+    prop: "patientOrgId",
     span: 24,
     options: [],
     labelPosition: "left",
     attrs: {
       placeholder: "请选择",
-      label: "name",
-      value: "value",
-      sendData: {},
-      httpFn: () => Promise.resolve({ code: 200, data: { records: [], total: 0 } }),
+      label: "orgCategoryName",
+      value: "orgCode",
+      sendData: { regionalLabCategory: 0 },
+      httpFn: getPrganizationPage,
       listName: "records",
       defaults: []
     },
@@ -202,29 +212,20 @@ const formConfig = computed(() => [
   {
     type: "input",
     label: "临床诊断",
-    prop: "clinicalDiagnosis",
+    prop: "diagnosis",
     span: 24,
     labelPosition: "left",
     attrs: { type: "textarea", rows: 3, placeholder: "录入诊断" },
     events: {}
   },
   {
-    type: "checkbox",
+    type: "slot",
     label: "",
     prop: "urgentFlag",
     span: 24,
     labelPosition: "left",
-    attrs: {
-      labelWidth: '0px',
-      placeholder: "请选择"
-    },
-    events: {},
-    options: [
-      {
-        label: "加急",
-        value: "1"
-      }
-    ]
+    attrs: {},
+    events: {}
   }
 ]);
 </script>
