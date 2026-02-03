@@ -216,13 +216,13 @@ const handleSelectionChange = (rows) => {
 const handleRowClick = (row, column, event) => {
   // 只有同时开启了多选和点击行勾选功能才执行
   if (!props.isShowSelection || !props.rowClickToSelect) return;
-  
+
   // 如果点击的是多选框列，不处理（多选框有自己的逻辑）
   if (column && column.type === 'selection') return;
-  
+
   // 判断当前行是否已勾选
   const isSelected = selectedRows.value.includes(row);
-  
+
   // 根据是否已勾选来决定高亮行为（只在开启了行高亮时处理）
   if (props.highlightCurrentRow) {
     if (isSelected) {
@@ -233,7 +233,7 @@ const handleRowClick = (row, column, event) => {
       elTableRef.value?.setCurrentRow(row);
     }
   }
-  
+
   // 切换行的选中状态
   elTableRef.value?.toggleRowSelection(row);
 };

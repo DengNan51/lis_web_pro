@@ -28,7 +28,7 @@ const refresh = () => {
   // 重置数据
   reset();
   // 刷新数据
-  Promise.all([table2Ref.value?.getList(), table3Ref.value?.getList()]).then(() => {
+  Promise.all([table2Ref.value?.getList(), table3Ref.value?.getList()]).then((res) => {
     ElMessage.success("刷新成功");
   });
 };
@@ -265,13 +265,13 @@ onMounted(async () => {
         </div>
         <div class="ml-auto flex gap-2 items-center">
           <span class="flex-shrink-0">登记时间</span>
-          <el-date-picker v-model="table3Filter.createTime" class="!w-[150px] flex-shrink-0" type="date" value-format="yyyy-MM-dd" placeholder="选择日期"></el-date-picker>
+          <el-date-picker v-model="table3Filter.createTime" @change="() => table3Ref?.getList()" class="!w-[150px] flex-shrink-0" type="date" format="YYYY-MM-DD" value-format="YYYY-MM-DD" placeholder="选择日期"></el-date-picker>
           <span class="flex-shrink-0">送达单位</span>
-          <!--          <el-select v-model="table3Filter.orgId" placeholder="请选择送达单位" class="w-[150px] flex-shrink-0">-->
+          <!--          <el-select v-model="table3Filter.patientOrgId" placeholder="请选择送达单位" class="w-[150px] flex-shrink-0">-->
           <!--            <el-option label="单位1" value="1"></el-option>-->
           <!--            <el-option label="单位2" value="2"></el-option>-->
           <!--          </el-select>-->
-          <search-select-val v-model="table3Filter.orgId" listName="records" :httpFn="getPrganizationPage" :sendData="{ regionalLabCategory: 0 }" label="orgCategoryName" value="orgCode" placeholder="请选择送达单位" class="!w-[150px] flex-shrink-0"></search-select-val>
+          <search-select-val v-model="table3Filter.patientOrgId" listName="records" :httpFn="getPrganizationPage" :sendData="{ regionalLabCategory: 0 }" label="orgCategoryName" value="orgCode" placeholder="请选择送达单位" class="!w-[150px] flex-shrink-0"></search-select-val>
           <el-input v-model="table3Filter.keyword" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search"></el-input>
           <el-button type="primary">打印条码</el-button>
         </div>

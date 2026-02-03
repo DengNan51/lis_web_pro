@@ -194,7 +194,7 @@ const formConfig = computed(() => [
   {
     type: "search-select-val",
     label: "送检单位",
-    prop: "orgId",
+    prop: "patientOrgId",
     span: 24,
     options: [],
     labelPosition: "left",
