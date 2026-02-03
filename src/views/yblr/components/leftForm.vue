@@ -31,27 +31,7 @@ const props = defineProps({
     default: () => ({})
   }
 });
-/**
- * {
- *     "gender": "性别",
- *     "bacterial_attr": "菌属",
- *     "is_leading_hospital": "是否领头机构",
- *     "org_category": "机构类型",
- *     "icd": "ICD编码",
- *     "dept": "科室",
- *     "sample_type": "检验项目样本类型",
- *     "holiday": "节假日",
- *     "visitType": "就诊类型",
- *     "reject_type": "拒收类型",
- *     "sample_invalid_reason": "标本作废原因",
- *     "result_status": "药敏结果状态",
- *     "test_method": "检验项目检测方法",
- *     "org_level": "机构等级",
- *     "age_unit": "年龄单位",
- *     "hospital_position": "职务",
- *     "status": "启停状态"
- * }
- */
+
 const { dicts } = useDicts(["dept", "visitType", "gender", "age_unit"], true);
 
 const formRef = ref();
