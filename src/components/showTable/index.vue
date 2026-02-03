@@ -37,6 +37,7 @@ const columns = [
     <el-table
       ref="elTableRef"
       :class="['flex-1']"
+      :style="{ height: '100%' }"
       :data="tableData"
       :stripe="props.stripe"
       :border="props.border"
@@ -289,5 +290,26 @@ defineExpose({
 }
 :deep(.el-table__body tr.current-row > td.el-table__cell) {
   background: #d7e0fb !important;
+}
+
+// 确保空状态时表格也能撑满高度
+:deep(.el-table) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+:deep(.el-table__inner-wrapper) {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+:deep(.el-table__body-wrapper) {
+  flex: 1;
+}
+:deep(.el-table__empty-block) {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 </style>
