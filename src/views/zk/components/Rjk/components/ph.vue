@@ -99,7 +99,8 @@ const getListApi = async (params) => {
       batchId: props.batchInfo?.batchId || "",
       concentrationLevel: props.batchInfo?.concentrationLevel || "",
       // qcMaterialId: props.batchInfo?.resultId || 0,
-      date: props.date || ""
+      date: props.date || "",
+      showUnusedData:1
     };
     const res = await getCompareInfxoGroupDetail(requestParams);
     if (res.code === 200 && res.data && res.data.length > 0) {
