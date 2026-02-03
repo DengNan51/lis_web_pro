@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IFrame 测试页面</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 20px;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .container {
+      background: white;
+      padding: 40px;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+      text-align: center;
+      max-width: 600px;
+    }
+    h1 {
+      color: #667eea;
+      margin-bottom: 20px;
+    }
+    p {
+      color: #666;
+      line-height: 1.6;
+      margin-bottom: 15px;
+    }
+    .info {
+      background: #f0f0f0;
+      padding: 15px;
+      border-radius: 5px;
+      margin-top: 20px;
+    }
+    .success {
+      color: #28a745;
+      font-weight: bold;
+      font-size: 18px;
+    }
+    .btn {
+      background: #667eea;
+      color: white;
+      border: none;
+      padding: 12px 30px;
+      border-radius: 5px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 10px;
+      transition: all 0.3s;
+    }
+    .btn:hover {
+      background: #764ba2;
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+    }
+    .btn:active {
+      transform: translateY(0);
+    }
+    .message-log {
+      background: #f8f9fa;
+      border: 1px solid #dee2e6;
+      border-radius: 5px;
+      padding: 10px;
+      margin-top: 15px;
+      max-height: 200px;
+      overflow-y: auto;
+      text-align: left;
+      font-size: 12px;
+      font-family: 'Courier New', monospace;
+    }
+    .message-log pre {
+      margin: 5px 0;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎉 IFrame 测试页面</h1>
+    <p class="success">✅ 如果你能看到这个页面，说明 IFrame 组件工作正常！</p>
+    <p>这是一个简单的 HTML 页面，用于测试 Vue 项目中的 IFrame 组件是否可以正常嵌套外部页面。</p>
+    <div class="info">
+      <p><strong>当前时间：</strong><span id="time"></span></p>
+      <p><strong>页面加载成功</strong></p>
+    </div>
+    
+    <div style="margin-top: 20px;">
+      <button class="btn" onclick="sendMessageToParent()">📤 发送消息到父窗口</button>
+      <button class="btn" onclick="clearLog()">🗑️ 清空日志</button>
+    </div>
+    
+    <div class="message-log" id="messageLog">
+      <strong>消息日志：</strong>
+    </div>
+  </div>
+
+  <script>
+    // 显示当前时间
+    function updateTime() {
+      const now = new Date();
+      document.getElementById('time').textContent = now.toLocaleString('zh-CN');
+    }
+    updateTime();
+    setInterval(updateTime, 1000);
+
+    // 添加日志到页面
+    function addLog(message, type = 'info') {
+      const logDiv = document.getElementById('messageLog');
+      const timestamp = new Date().toLocaleTimeString('zh-CN');
+      const logEntry = document.createElement('pre');
+      logEntry.style.color = type === 'sent' ? '#667eea' : '#28a745';
+      logEntry.textContent = `[${timestamp}] ${type === 'sent' ? '发送' : '接收'}: ${JSON.stringify(message, null, 2)}`;
+      logDiv.appendChild(logEntry);
+      logDiv.scrollTop = logDiv.scrollHeight;
+    }
+
+    // 清空日志
+    function clearLog() {
+      const logDiv = document.getElementById('messageLog');
+      logDiv.innerHTML = '<strong>消息日志：</strong>';
+    }
+
+    // 发送消息到父窗口（模拟 BI 系统的按钮点击）
+    function sendMessageToParent() {
+      // 构建回调数据
+      const callbackData = {
+        type: 'BI_GROUP_BUTTON_DIALOG', // 消息类型标识
+        data: {
+          layer: 'test-layer',
+          projectInfo: 'lis_web_pro',
+          buttonLabel: '测试按钮',
+          buttonValue: 'test-value-' + Date.now(),
+          timestamp: Date.now()
+        }
+      };
+
+      // 向父窗口发送消息
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage(callbackData, '*');
+        console.log('[测试页面] 已向父窗口发送消息:', callbackData);
+        addLog(callbackData, 'sent');
+      } else {
+        console.warn('当前页面不在 iframe 中');
+        alert('当前页面不在 iframe 中，无法发送消息');
+      }
+    }
+
+    // 监听来自父页面的消息
+    window.addEventListener('message', (event) => {
+      console.log('测试页面收到消息:', event.data);
+      addLog(event.data, 'received');
+      
+      // 特别处理 LIS_IFRAME_SAVE 事件
+      if (event.data && event.data.type === 'LIS_IFRAME_SAVE') {
+        console.log('🎯 [LIS_IFRAME_SAVE] 收到父页面保存事件:', event.data);
+        console.log('🎯 [LIS_IFRAME_SAVE] pageId:', event.data.data?.pageId);
+        console.log('🎯 [LIS_IFRAME_SAVE] 完整数据:', JSON.stringify(event.data, null, 2));
+        
+        // 在页面上显示提示
+        alert('✅ 收到父页面的 LIS_IFRAME_SAVE 事件！\n\n详情请查看控制台和消息日志');
+      }
+    });
+
+    // 页面加载时向父页面发送消息
+    window.parent.postMessage({
+      type: 'TEST_IFRAME_LOADED',
+      message: '测试页面已成功加载'
+    }, '*');
+    
+    addLog({
+      type: 'TEST_IFRAME_LOADED',
+      message: '测试页面已成功加载'
+    }, 'sent');
+  </script>
+</body>
+</html>
