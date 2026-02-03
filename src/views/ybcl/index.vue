@@ -30,6 +30,9 @@
 
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
+
+    <!-- 预览打印 -->
+    <PdfViewerDialog ref="pdfViewerDialogRef" />
   </div>
 </template>
 
@@ -43,6 +46,7 @@ import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
 import LeftComp from "./components/LeftComp/LeftComp.vue";
 import RightCopm from "./components/RightComp/RightCopm.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import PdfViewerDialog from "@/components/PdfViewerDialog/index.vue";
 
 // VITE_HIDE_SAMPLE 全局变量 是否隐藏样本处理
 const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
@@ -60,6 +64,7 @@ const leftClickSampleData = ref(null); // 选中的样本数据
 const leftSelectedSamples = ref([]); // 左边表格选中的样本
 const leftCompRef = ref(); // LeftComp 组件引用
 const dialogRef = ref(); // 弹框组件引用
+const pdfViewerDialogRef = ref(); // PDF预览弹框组件引用
 const dialogKey = ref(0); // 弹框唯一标识，用于强制重新挂载
 
 // 动态弹框配置
@@ -584,50 +589,72 @@ const handleOperationLog = () => {
 };
 
 /**
- * 打印预览
+ * 通用打印处理方法
+ * @param {String} serviceType - 打印服务类型 ('lis-report' 或 'lis-barcode')
+ * @param {Boolean} showPreview - 是否显示预览弹窗
  */
-const handlePrintPreview = () => {
+const handlePrint = async (serviceType, showPreview = false) => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
-  ElMessage.info("打印预览功能开发中...");
-};
-
-/**
- * 补打条码
- */
-const handleReprintBarcode = async () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
-    return;
-  }
-  ElMessage.info("补打条码功能开发中...");
 
   const barcodes = leftClickSampleData.value.map((e) => e.barCode)
   const barCodesStr = barcodes.join(',')
 
-  // 保存条码供 handlePdfReady 使用
-  currentBarcodes.value = barcodes;
+  try {
+    // 获取打印配置参数
+    const res = await getPrintConfigApi();
 
-  // 模拟从接口获取配置参数
-  const res = await getPrintConfigApi();
+    const baseConfig = {
+      serverUrl: res.serverUrl,
+      token: res.token,
+      projectCode: res.projectCode,
+      templateId: res.templateId,
+      serviceType
+    };
 
-  const dynamicConfig = {
-    serverUrl: res.serverUrl,
-    token: res.token,
-    projectCode: res.projectCode,
-    templateId: res.templateId
-  };
+    if (showPreview) {
+      // 打印预览：显示弹窗
+      Object.assign(pdfPrintConfig, {
+        ...baseConfig,
+        show: false // 不显示 PdfPrintProvider，使用 PdfViewerDialog
+      });
 
-  // 使用 Hook 提供的打印方法，传入动态获取的配置
-  printPdf({
-    ...dynamicConfig,
-    queryParams: {
-      barcode: barCodesStr
+      pdfViewerDialogRef.value?.openDialog({
+        ...baseConfig,
+        mode: 'preview',
+        queryParams: { barcode: barCodesStr },
+        barCodes: barCodesStr,
+        onPrint: async (dialogPdfViewerRef, serviceType, barCodes) => {
+          printViewerRef.value = dialogPdfViewerRef
+          pdfPrintConfig.serviceType = serviceType
+          await handlePdfReady(barCodes)
+        }
+      }, '打印预览');
+    } else {
+      // 直接打印：使用 PdfPrintProvider
+      currentBarcodes.value = barcodes;
+      printPdf({
+        ...baseConfig,
+        queryParams: { barcode: barCodesStr }
+      });
     }
-  });
+  } catch (error) {
+    console.error('打印操作失败:', error);
+    ElMessage.error('打印操作失败: ' + (error?.message || '未知错误'));
+  }
 };
+
+/**
+ * 打印预览
+ */
+const handlePrintPreview = () => handlePrint('lis-report', true);
+
+/**
+ * 补打条码
+ */
+const handleReprintBarcode = () => handlePrint('lis-barcode', false);
 
 /**
  * 审核设置

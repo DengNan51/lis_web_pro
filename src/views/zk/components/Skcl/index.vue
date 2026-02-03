@@ -121,6 +121,9 @@
 
     <!-- 通用弹框 -->
     <Dialog_reason ref="dialogReasonRef" @confirm="handleReasonConfirm" />
+
+    <!-- PDF预览弹窗 -->
+    <PdfViewerDialog ref="pdfViewerDialogRef" />
   </div>
 </template>
 
@@ -132,6 +135,9 @@ import LeftTree from "./components/LeftTree.vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import Dialog_reason from "./components/Dialog_reason.vue";
+import PdfViewerDialog from "@/components/PdfViewerDialog/index.vue";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { getPrintConfigApi } from "@/api/server/print";
 import {
   skcl_getTableList, //失控处理---查询失控处理
   skcl_skcl, //失控处理---失控处理
@@ -143,6 +149,15 @@ import {
 // 注入获取跳转数据的方法
 const getZkTransferData = inject("getZkTransferData", null);
 const clearZkTransferData = inject("clearZkTransferData", null);
+
+// 使用 PDF 打印 Hook
+const {
+  pdfViewerRef: printViewerRef,
+  pdfPrintConfig,
+  handlePdfReady
+} = usePdfPrint();
+
+const pdfViewerDialogRef = ref(); // PDF预览弹框组件引用
 
 // 从日质控跳转过来携带的 resultId 数组
 const transferResultIds = ref([]);
@@ -428,10 +443,56 @@ const handleReset = () => {
 };
 
 /**
- * 打印
+ * 打印 - 打开预览弹窗
  */
-const handlePrint = () => {
-  ElMessage.info("打印功能开发中");
+const handlePrint = async () => {
+  if (!currentRow.value) {
+    ElMessage.warning("请先选择一条数据");
+    return;
+  }
+
+  try {
+    // 获取打印配置参数
+    const res = await getPrintConfigApi();
+
+    // 构建查询参数
+    const queryParams = {
+      id: currentRow.value.id,
+      instrumentId: currentRow.value.instrumentId,
+      itemId: currentRow.value.itemId,
+      receiveDate: currentRow.value.receiveDate
+    };
+
+    const baseConfig = {
+      serverUrl: res.serverUrl,
+      token: res.token,
+      projectCode: res.projectCode,
+      templateId: res.templateId,
+      serviceType: 'lis-qc-outofcontrol' // 失控处理报告打印服务类型
+    };
+
+    // 设置 pdfPrintConfig
+    Object.assign(pdfPrintConfig, {
+      ...baseConfig,
+      show: false
+    });
+
+    // 打开预览弹窗
+    pdfViewerDialogRef.value?.openDialog({
+      ...baseConfig,
+      mode: 'preview',
+      queryParams,
+      barCodes: `${currentRow.value.id}`, // 用于打印标识
+      onPrint: async (dialogPdfViewerRef, serviceType, barCodes) => {
+        printViewerRef.value = dialogPdfViewerRef
+        pdfPrintConfig.serviceType = serviceType
+        await handlePdfReady(barCodes)
+      }
+    }, '失控处理报告打印预览');
+  } catch (error) {
+    console.error('打开打印预览失败:', error);
+    ElMessage.error('打开打印预览失败: ' + (error?.message || '未知错误'));
+  }
 };
 
 /**

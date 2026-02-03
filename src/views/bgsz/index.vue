@@ -56,8 +56,8 @@
         <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
         <el-button @click="" class="!ml-0">流转日期</el-button>
         <el-button @click="" class="!ml-0">转运单</el-button>
-        <el-button @click="" class="!ml-0">打印</el-button>
-        <el-button @click="" class="!ml-0">报告单</el-button>
+        <el-button @click="handlePrintBarcode" class="!ml-0">打印</el-button>
+        <el-button @click="handlePrintReport" class="!ml-0">报告单</el-button>
       </div>
     </div>
 
@@ -73,6 +73,9 @@
         </template>
       </ShowTable>
     </div>
+
+    <!-- PDF预览弹窗 -->
+    <PdfViewerDialog ref="pdfViewerDialogRef" />
   </div>
 </template>
 
@@ -84,19 +87,30 @@ import { ybcj_getTableListByStatus, ybcj_confirmBarcode_qrtm, ybcj_confirmSample
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 import { useBusinessPermission } from "@/hooks/useDicts";
+import { useSso } from "@/stores/sso.js";
+import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
+import PdfViewerDialog from "@/components/PdfViewerDialog/index.vue";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { getPrintConfigApi } from "@/api/server/print";
 const { businessPermission } = useBusinessPermission([
   "qcl_001", //确认条码
   "qcl_006" //是否启用打印回执单功能
 ]);
-import { useSso } from "@/stores/sso.js";
-import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
 const store_sso = useSso();
 const { dicts } = useDicts([
   "dept" //科室
 ]);
+
+// 使用 PDF 打印 Hook
+const {
+  pdfViewerRef: printViewerRef,
+  pdfPrintConfig,
+  handlePdfReady
+} = usePdfPrint();
+
 const tableRef = ref();
 const selectedRows = ref([]);
-const activeStatus = ref("all");
+const pdfViewerDialogRef = ref(); // PDF预览弹框组件引用
 
 const query = reactive({
   keyword: "",
@@ -184,6 +198,70 @@ const handleReset = () => {
 const handleSelectionChange = (selection) => {
   selectedRows.value = selection;
 };
+
+/**
+ * 通用打印处理方法
+ * @param {String} serviceType - 打印服务类型 ('lis-report' 或 'lis-barcode')
+ * @param {Boolean} showPreview - 是否显示预览弹窗
+ */
+const handlePrint = async (serviceType, showPreview = false) => {
+  if (!selectedRows.value?.length) {
+    ElMessage.warning("请先选择要打印的数据");
+    return;
+  }
+
+  const barcodes = selectedRows.value.map((e) => e.barCode)
+  const barCodesStr = barcodes.join(',')
+
+  try {
+    // 获取打印配置参数
+    const res = await getPrintConfigApi();
+
+    const baseConfig = {
+      serverUrl: res.serverUrl,
+      token: res.token,
+      projectCode: res.projectCode,
+      templateId: res.templateId,
+      serviceType
+    };
+
+    if (showPreview) {
+      // 打印预览：显示弹窗
+      Object.assign(pdfPrintConfig, {
+        ...baseConfig,
+        show: false // 不显示 PdfPrintProvider，使用 PdfViewerDialog
+      });
+
+      pdfViewerDialogRef.value?.openDialog({
+        ...baseConfig,
+        mode: 'preview',
+        queryParams: { barcode: barCodesStr },
+        barCodes: barCodesStr,
+        onPrint: async (dialogPdfViewerRef, serviceType, barCodes) => {
+          printViewerRef.value = dialogPdfViewerRef
+          pdfPrintConfig.serviceType = serviceType
+          await handlePdfReady(barCodes)
+        }
+      }, '打印预览');
+    } else {
+      // 直接打印
+      ElMessage.info("直接打印功能开发中...");
+    }
+  } catch (error) {
+    console.error('打印操作失败:', error);
+    ElMessage.error('打印操作失败: ' + (error?.message || '未知错误'));
+  }
+};
+
+/**
+ * 打印按钮 - 直接打印条码
+ */
+const handlePrintBarcode = () => handlePrint('lis-barcode', false);
+
+/**
+ * 报告单按钮 - 预览报告
+ */
+const handlePrintReport = () => handlePrint('lis-report', true);
 
 // 状态变更处理
 const handleStatusChange = async (action) => {
