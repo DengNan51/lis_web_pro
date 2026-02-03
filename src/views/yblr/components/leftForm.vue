@@ -201,7 +201,7 @@ const formConfig = computed(() => [
     attrs: {
       placeholder: "请选择",
       label: "orgCategoryName",
-      value: "orgCode",
+      value: "id",
       sendData: { regionalLabCategory: 0 },
       httpFn: getPrganizationPage,
       listName: "records",
