@@ -61,6 +61,8 @@ const columns = [
   { prop: "refLow", label: "参考低值", width: 100,format: (row) => `${row?.refLowOperator || ''} ${row?.refLow || ''}` },
   { prop: "refHigh", label: "参考高值", width: 100,format: (row) => `${row?.refHighOperator || ''} ${row?.refHigh || ''}` },
   { prop: "refQualitative", label: "定性参考值", width: 120 },
+  { prop: "criticalLow", label: "警告高值", width: 100,format: (row) => `${row?.warnHighOperator || ''} ${row?.warnHigh || ''}` },
+  { prop: "criticalLow", label: "警告低值", width: 100,format: (row) => `${row?.warnLowOperator || ''} ${row?.warnLow || ''}` },
   { prop: "criticalLow", label: "危急低值", width: 100,format: (row) => `${row?.criticalLowOperator || ''} ${row?.criticalLow || ''}` },
   { prop: "criticalHigh", label: "危急高值", width: 100,format: (row) => `${row?.criticalHighOperator || ''} ${row?.criticalHigh || ''}` },
   { prop: "instrumentName", label: "仪器", minWidth: 140, showOverflowTooltip: true },

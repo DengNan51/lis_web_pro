@@ -65,6 +65,16 @@ const activeKey = ref("");
 const compMap = {
 
   // 微生物相关统计
+  dcnymxtj: defineAsyncComponent(() => import("@/views/wsw/wswxgtj/dcnymxtj/index.vue")),
+  kssnyltj: defineAsyncComponent(() => import("@/views/wsw/wswxgtj/kssnyltj/index.vue")),
+  ksssltj: defineAsyncComponent(() => import("@/views/wsw/wswxgtj/ksssltj/index.vue")),
+  tpjgtj: defineAsyncComponent(() => import("@/views/wsw/wswxgtj/tpjgtj/index.vue")),
+  whonet: defineAsyncComponent(() => import("@/views/wsw/wswxgtj/whonet/index.vue")),
+  xjnyltj: defineAsyncComponent(() => import("@/views/wsw/wswxgtj/xjnyltj/index.vue")),
+  xjzbtj: defineAsyncComponent(() => import("@/views/wsw/wswxgtj/xjzbtj/index.vue")),
+  ybsltj: defineAsyncComponent(() => import("@/views/wsw/wswxgtj/ybsltj/index.vue")),
+  yxbbtj: defineAsyncComponent(() => import("@/views/wsw/wswxgtj/yxbbtj/index.vue")),
+  yxltj: defineAsyncComponent(() => import("@/views/wsw/wswxgtj/yxltj/index.vue")),
 
   // Whonet
 
@@ -104,6 +114,7 @@ const onTreeClick = ({ data } = {}) => {
 
 // 图标映射表
 const iconMap = {
+  '微生物相关统计': ScaleToOriginal,
   '微生物基础数据设置': ScaleToOriginal,
 };
 
@@ -141,42 +152,39 @@ onMounted(async () => {
     parentId:routerId.value,
   })
   // 过滤掉 path 为空的菜单项
-  treeData.value = filterEmptyPath(menuInfo.data || [])
-  // treeData.value=[
-  //   {
-  //   path: "wswxtt",
-  //   menuName: "微生物相关统计",
-  //   children: [
-  //     { path: "yxbbtj", menuName: "阳性标本统计" },
-  //     { path: "yxlbtj", menuName: "阳性率统计" },
-  //     { path: "ysslbtj", menuName: "样本数量统计" },
-  //     { path: "jzblbtj", menuName: "细菌占比统计" },
-  //     { path: "jxndlbtj", menuName: "细菌耐药率统计" },
-  //     { path: "ybndlbtj", menuName: "抗生素耐药率统计" },
-  //     { path: "ybsslbtj", menuName: "抗生素数量统计" },
-  //     { path: "zjshmxbtj", menuName: "多重耐药明细统计" },
-  //     { path: "tpjgtj", menuName: "涂片结果统计" }
-  //   ]
-  // },
-  // {
-  //   path: "whonet",
-  //   menuName: "Whonet",
-  // },
-  // {
-  //   path: "wswjcsjsz",
-  //   menuName: "微生物基础数据设置",
-  //   children: [
-  //     { path: "wswwh", menuName: "微生物维护" },
-  //     { path: "ksswh", menuName: "抗生素维护" },
-  //     { path: "ymzwh", menuName: "药敏组维护" },
-  //     { path: "ymjgzt", menuName: "药敏结果状态" },
-  //     { path: "pyjwh", menuName: "培养基维护" },
-  //     { path: "xmypyj", menuName: "项目与培养基" },
-  //     { path: "yqwswdz", menuName: "仪器微生物对照" },
-  //     { path: "wswjygc", menuName: "微生物检验过程" }
-  //   ]
-  // },
-  // ]
+  // treeData.value = filterEmptyPath(menuInfo.data || [])
+  // 如果需要使用静态菜单数据进行测试，取消下面的注释
+  treeData.value=[
+    {
+    path: "wswxgtj",
+    menuName: "微生物相关统计",
+    children: [
+      { path: "yxbbtj", menuName: "阳性标本统计" },
+      { path: "yxltj", menuName: "阳性率统计" },
+      { path: "ybsltj", menuName: "样本数量统计" },
+      { path: "xjzbtj", menuName: "细菌占比统计" },
+      { path: "xjnyltj", menuName: "细菌耐药率统计" },
+      { path: "kssnyltj", menuName: "抗生素耐药率统计" },
+      { path: "ksssltj", menuName: "抗生素数量统计" },
+      { path: "dcnymxtj", menuName: "多重耐药明细统计" },
+      { path: "tpjgtj", menuName: "涂片结果统计" },
+      { path: "whonet", menuName: "Whonet" }
+    ]
+  },
+  {
+    path: "wswjcsjsz",
+    menuName: "微生物基础数据设置",
+    children: [
+      { path: "wswwh", menuName: "微生物维护" },
+      { path: "ksswh", menuName: "抗生素维护" },
+      { path: "ymzwh", menuName: "药敏组维护" },
+      { path: "pyjwh", menuName: "培养基维护" },
+      { path: "xmypyj", menuName: "项目与培养基" },
+      { path: "yqwswdz", menuName: "仪器微生物对照" },
+      { path: "wswjygc", menuName: "微生物检验过程" }
+    ]
+  },
+  ]
   await nextTick();
   // 默认选中第一个叶子并加载
   const firstGroup = treeData.value?.[0];
