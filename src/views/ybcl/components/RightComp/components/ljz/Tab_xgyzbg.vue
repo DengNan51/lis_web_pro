@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-26 09:44:04
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-29 16:17:31
+ * @LastEditTime: 2026-02-02 10:37:52
  * @FilePath: \lis_web\src\views\ybcl\components\RightComp\components\ljz\Tab_xgyzbg.vue
  * @Description: 相关医嘱报告
 -->
@@ -104,7 +104,7 @@ const rightColumns = [
   { prop: "referenceRange", label: "参考范围", minWidth: 80 },
   { prop: "unit", label: "单位", minWidth: 80 },
   { prop: "dangerRange", label: "危急值范围", minWidth: 80 },
-  { prop: "instrumentName", label: "（显示仪器名称）", minWidth: 80 }
+  { prop: "instrumentName", label: "显示仪器名称", minWidth: 120 }
 ];
 
 // 切换展开/收起

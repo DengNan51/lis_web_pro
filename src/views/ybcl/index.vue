@@ -17,7 +17,7 @@
     <div class="flex-1 overflow-hidden">
       <el-splitter style="height: 100%">
         <el-splitter-panel size="50%">
-          <LeftComp ref="leftCompRef" :show-sample-info="showSampleInfo" @row-click="leftHandleSampleRowClick" @selection-change="leftHandleSelectionChange" />
+          <LeftComp ref="leftCompRef" :show-sample-info="showSampleInfo" @row-click="leftHandleSampleRowClick" @selection-change="leftHandleSelectionChange" @contextmenu-action="handleContextMenuAction" />
         </el-splitter-panel>
         <el-splitter-panel>
           <RightCopm :group-type="selectedGroup" :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" />
@@ -189,6 +189,32 @@ const leftHandleSampleRowClick = (row) => {
 const leftHandleSelectionChange = (rows) => {
   leftSelectedSamples.value = rows;
   console.log("勾选的样本:", rows);
+};
+
+// 右键菜单操作处理
+const handleContextMenuAction = ({ action, row }) => {
+  // 先设置当前选中的样本
+  leftClickSampleData.value = row;
+  
+  // 根据 action 调用对应的处理函数
+  const actionMap = {
+    refresh: handleRefresh,
+    initialReview: handleInitialReview,
+    audit: handleAudit,
+    printReport: handlePrintPreview,
+    viewApplication: () => ElMessage.info("查看申请单功能开发中..."),
+    cancelAudit: handleCancelAudit,
+    convertToQC: handleConvertToQC,
+    reprintBarcode: handleReprintBarcode,
+    revokeReceipt: handleRevokeReceipt
+  };
+  
+  const handler = actionMap[action];
+  if (handler) {
+    handler();
+  } else {
+    ElMessage.info(`执行操作: ${action}`);
+  }
 };
 
 // ==================== 工具方法 ====================
