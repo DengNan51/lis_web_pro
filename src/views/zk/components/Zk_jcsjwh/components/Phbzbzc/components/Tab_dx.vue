@@ -49,7 +49,7 @@
     </div>
 
     <!-- 新增/编辑弹框 -->
-    <Dialog_add_bzAnddx ref="dialogRef" :search-instrument-id="searchInstrumentId" @success="onSaveSuccess" />
+    <Dialog_add_bzAnddx ref="dialogRef" :search-instrument-id="searchInstrumentId" :selected-ph="props.selectedPh" @success="onSaveSuccess" />
   </div>
 </template>
 
@@ -103,7 +103,7 @@ const getTopListApi = async (params) => {
     const res = await phzbzc_getTargetStdDevByBatchId({
       pageNum: params?.pageNum || params?.currentPage || 1,
       pageSize: params?.pageSize || 10,
-      batchId: props.selectedPh.batchId,
+      materialBatchId: props.selectedPh.id,
       periodType: 1 // 时间段配置类型：0-靶值标准差（定量），1-定性
     });
 
