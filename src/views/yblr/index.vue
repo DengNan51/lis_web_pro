@@ -1,6 +1,6 @@
 <script setup>
 import LeftForm from "./components/leftForm.vue";
-import { onMounted, ref } from "vue";
+import { nextTick, onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
 import { useDicts } from "@/hooks/useDicts.js";
@@ -22,7 +22,9 @@ const reset = () => {
   formData.value = {
     itemList: []
   };
-  leftFormRef.value?.clearValidate();
+  setTimeout(() => {
+    leftFormRef.value.clearValidate();
+  });
 };
 
 const refresh = async () => {
