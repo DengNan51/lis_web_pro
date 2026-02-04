@@ -1,7 +1,7 @@
 <template>
   <!-- 整体布局 -->
   <div class="w-full h-full flex overflow-hidden">
-    <div class="left w-3/4 h-full overflow-hidden p-3 min-w-0">
+    <div class="left flex-1 h-full overflow-hidden p-3 min-w-0">
       <div class="h-full flex flex-col overflow-hidden">
         <div class="flex-1 flex flex-col min-h-0 overflow-hidden pr-1 space-y-3">
           <div class="flex-1 flex flex-col overflow-auto">
@@ -47,7 +47,7 @@
           </div>
 
           <!-- 接种（进入页面即展示；点击选中行会联动刷新“培养观察”） -->
-          <div class="section flex-1">
+          <div class="section flex-1 mt-2">
             <div class="flex items-center justify-between mb-2">
               <div class="text-base font-semibold">接种</div>
               <div class="flex items-center gap-2">
@@ -127,7 +127,7 @@
           </div>
 
           <!-- 培养观察（点击“接种”表某行后查询出来的数据） -->
-          <div class="section flex-1">
+          <div class="section flex-1 mt-2">
             <div class="flex items-center justify-between mb-2">
               <div class="text-base font-semibold">培养观察</div>
               <div class="flex items-center gap-2">
@@ -219,8 +219,8 @@
       <!-- 弹框：警告与危急值（三个表共用） -->
       <DialogJgywjz ref="dialogJgywjzRef" @save="handleDialogSave" @send="handleDialogSend" />
     </div>
-    <div class="right w-1/4 h-full overflow-hidden min-w-0">
-      <ImgageYl />
+    <div v-if="props.showGraphInfo" class="right w-1/4 h-full overflow-hidden min-w-0">
+       <ImageComp :image-list="imageList" />
     </div>
   </div>
 </template>
@@ -236,14 +236,41 @@
   import fbcgIcon from "@/assets/image/ybcl_view/icons/发布成功.svg";
   import yangIcon from "@/assets/image/ybcl_view/icons/阳.svg";
   import yinIcon from "@/assets/image/ybcl_view/icons/阴.svg";
- import ImgageYl from "../Tab_tp_jz_py/components/imgage_yl.vue";
   import DialogJgywjz from "../Tab_tp_jz_py/components/dialog_jgywjz.vue";
   import XjpyAndShyj from "../xjpy_and_shyj.vue";
+  import ImageComp from "../../ImageComp.vue";
+  import sampleImg from "@/assets/image/ybcl_view/icons/微生物图示例，对完接口后删掉.png";
   // props
   const props = defineProps({
-    sampleData: { type: Object, default: null }
+    sampleData: { type: Object, default: null },
+    showGraphInfo: {
+    type: Boolean,
+    default: false
+  }
   });
-
+// Mock 图片数据
+const imageList = ref([
+  {
+    id: "1",
+    name: "RBC",
+    url: sampleImg
+  },
+  {
+    id: "2",
+    name: "PLT",
+    url: sampleImg
+  },
+  {
+    id: "3",
+    name: "DIFFSCAT",
+    url: sampleImg
+  },
+  {
+    id: "4",
+    name: "WNB",
+    url:sampleImg
+  }
+]);
   // 弹框引用
   const dialogJgywjzRef = ref();
 
