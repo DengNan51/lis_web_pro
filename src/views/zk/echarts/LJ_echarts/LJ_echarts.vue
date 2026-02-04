@@ -549,12 +549,21 @@ const initOrUpdateChart = () => {
 
       const value = nextPoint.value;
       // 根据与靶值的偏离判断区域
-      if (value >= yAxisValues[yAxisValues.length - 1] || value <= yAxisValues[0]) {
-        nextZone = "outOfControl"; // 超出最外层范围
-      } else if (value >= yAxisValues[yAxisValues.length - 2] || value <= yAxisValues[1]) {
-        nextZone = "warning"; // 在次外层范围
+      // if (value >= yAxisValues[yAxisValues.length - 1] || value <= yAxisValues[0]) {
+      //   nextZone = "outOfControl"; // 超出最外层范围
+      // } else if (value >= yAxisValues[yAxisValues.length - 2] || value <= yAxisValues[1]) {
+      //   nextZone = "warning"; // 在次外层范围
+      // } else {
+      //   nextZone = "normal"; // 正常范围
+      // }
+      console.log('processedData-----------------',processedData,processedData[i])
+      //  qcStatus 0在控 1警告 2失控
+      if (processedData[i+1]?.qcStatus==='2') {
+        nextZone = "outOfControl"; // 超出最外层范围 失控 
+      } else if (processedData[i+1]?.qcStatus==='1') {
+        nextZone = "warning"; // 在次外层范围 警告
       } else {
-        nextZone = "normal"; // 正常范围
+        nextZone = "normal"; // 正常范围 在控
       }
     } else {
       // 使用原有逻辑
@@ -594,7 +603,7 @@ const initOrUpdateChart = () => {
   };
 
   // 准备数据点（使用动态配置）
-  const pointsData = processedData.map((item) => {
+  const pointsData = processedData.map((item,index) => {
     // 根据是否使用自定义 Y 轴来判断区域
     let zone;
     if (useCustomYAxis && props.yAxisData) {
@@ -603,9 +612,17 @@ const initOrUpdateChart = () => {
       const value = item.value;
 
       // 根据与 Y 轴范围的关系判断区域
-      if (value >= yAxisValues[yAxisValues.length - 1] || value <= yAxisValues[0]) {
+      // if (value >= yAxisValues[yAxisValues.length - 1] || value <= yAxisValues[0]) {
+      //   zone = "outOfControl"; // 超出最外层范围（失控）
+      // } else if (value >= yAxisValues[yAxisValues.length - 2] || value <= yAxisValues[1]) {
+      //   zone = "warning"; // 在次外层范围（警告）
+      // } else {
+      //   zone = "normal"; // 正常范围
+      // }
+      // qcStatus 0在控 1警告 2失控
+      if (processedData[index]?.qcStatus==='2') {
         zone = "outOfControl"; // 超出最外层范围（失控）
-      } else if (value >= yAxisValues[yAxisValues.length - 2] || value <= yAxisValues[1]) {
+      } else if (processedData[index]?.qcStatus==='1') {
         zone = "warning"; // 在次外层范围（警告）
       } else {
         zone = "normal"; // 正常范围
@@ -654,7 +671,8 @@ const initOrUpdateChart = () => {
           if (echartsConfig.showOperator && item.operator) {
             parts.push(item.operator);
           }
-
+//  parts.push('操作者：'+item.operator);
+//  parts.push(`操作者：${echartsConfig.showOperator}`);
           return parts.join("\n");
         },
         color: "#000",

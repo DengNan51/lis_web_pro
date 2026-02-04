@@ -91,7 +91,13 @@ const dataStructureExample = `
   "limitUp": 9,                            // 极限最高值（可选，超出此值会被截断显示）
   "limitDown": 1,                          // 极限最低值（可选，低于此值会被截断显示）
   
-  // 注意：不再使用 xAxisData，X 轴数据从 series.data 中提取
+  // X轴数据（从后端传入，所有系列共享）
+  "xAxisData": [                           // X轴数据数组（必填）
+    "2025-01-01 08:30:15",
+    "2025-01-01 09:10:20",
+    "2025-01-01 10:15:30",
+    ...
+  ],
   
   "yAxisData": [                           // Y轴数据配置（必填）
     { "label": "-3SD", "value": 2, "color": "#ff0000", "hidden": false },
@@ -116,25 +122,53 @@ const dataStructureExample = `
   "series": [                              // 折线数据数组
     {
       "name": "质控物1",                    // 质控物名称
-      "data": [                           // 数据点（对象数组格式，包含date和batch）
-        // 对象格式（推荐）：
-        { 
-          "dataId": "2025-01-01_1-1",     // 唯一标识（推荐格式：日期_批次）
-          "value": 4.0,                   // Y轴数值（必填，2-8范围）
-          "date": "2025-01-01 08:30:15",  // 日期时间（xAxisType='date'时显示）
-          "batch": "1-1",                 // 批次号（xAxisType='batch'时显示）
-          "status": 1,                    // ⚠️ 重要：0=不正常点（显示红色×，不参与折线），1或其他=正常点
-          "name": "张三",                  // 操作者（可选，showOperator时显示）
-          "controlStatus": "在控",         // 质控状态字符串（可选，showStatus时显示："在控"/"警告"/"失控"）
-          "remark": "",                   // 备注（可选，tooltip显示）
-          "showSplitLine": true          // 显示实时分割线（可选）
-        },
-        { "dataId": "2025-01-02_2-2", "value": 20, "date": "2025-01-02 09:10:20", "batch": "2-2", "status": 0, "name": "李四", "controlStatus": "在控", "showSplitLine": true },
-        { "dataId": "2025-01-03_3-3", "value": 4.3, "date": "2025-01-03 10:15:30", "batch": "3-3", "status": 1, "name": "王五", "controlStatus": "在控" },
-        null,  // 空值表示缺失数据
-        // 简单格式（不推荐，仅向下兼容）：
-        4.0, 3.8, null, ...
+      
+      // ⚠️ 重要：新数据结构，normalData 和 excludedData 分开传递
+      "normalData": [                     // 正常点数据（三元素数组格式）
+        // 格式：[xIndex, yValue, dataObject]
+        [
+          0,                              // X轴索引位置（0-based，对应 xAxisData 数组索引）
+          4.0,                            // Y轴数值（必填，2-8范围）
+          {                               // 数据详情对象
+            "dataId": "2025-01-01_1-1",   // 唯一标识（推荐格式：日期_批次）
+            "value": 4.0,                 // Y轴数值（与第二个参数一致）
+            "date": "2025-01-01 08:30:15", // 日期时间（xAxisType='date'时显示）
+            "batch": "1-1",               // 批次号（xAxisType='batch'时显示）
+            "qcStatus": "0",              // 质控状态：0=在控，1=警告，2=失控
+            "operator": "张三",            // 操作者（可选，showOperator时显示）
+            "qcStatusName": "在控",        // 质控状态名称（可选，showStatus时显示）
+            "measuredValue": 22.45,       // 实际测量值（可选，showResult时显示）
+            "remark": "",                 // 备注（可选，tooltip显示）
+            "showSplitLine": true         // 显示实时分割线（可选）
+          }
+        ],
+        [2, 4.3, { "dataId": "2025-01-01_3-3", "value": 4.3, "date": "2025-01-01 10:15:30", "batch": "1-3", "qcStatus": "0", "operator": "王五", "qcStatusName": "在控", "measuredValue": 23.12 }],
+        [3, 3.9, { "dataId": "2025-01-01_4-4", "value": 3.9, "date": "2025-01-01 11:20:40", "batch": "1-4", "qcStatus": "0", "operator": "赵六", "qcStatusName": "在控", "measuredValue": 21.88 }],
+        ...
       ],
+      
+      "excludedData": [                   // 不正常点数据（三元素数组格式）
+        // 格式：[xIndex, yValue, dataObject]
+        [
+          1,                              // X轴索引位置
+          7.2,                            // Y轴数值
+          {
+            "dataId": "2025-01-01_2-2",
+            "value": 7.2,
+            "date": "2025-01-01 09:10:20",
+            "batch": "1-2",
+            "qcStatus": "1",              // 1=警告
+            "operator": "李四",
+            "qcStatusName": "警告",
+            "measuredValue": 32.80,
+            "showSplitLine": true
+          }
+        ],
+        [4, 2.8, { "dataId": "2025-01-01_5-5", "value": 2.8, "date": "2025-01-01 13:42:30", "batch": "1-5", "qcStatus": "2", "operator": "蓝洋", "qcStatusName": "失控", "measuredValue": 18.20 }],
+        [8, 8.5, { "dataId": "2025-01-02_3-3", "value": 8.5, "date": "2025-01-02 16:10:25", "batch": "2-3", "qcStatus": "2", "operator": "赵六", "qcStatusName": "失控", "measuredValue": 38.50, "remark": "超出极限最高值" }],
+        ...
+      ],
+      
       "color": "#333333"                  // 折线颜色（可选）
       // "symbol": 可选，不传则自动分配（circle/triangle/diamond/rect等）
     }
@@ -185,20 +219,27 @@ const dataStructureExample = `
              ├─ color: 参考线颜色
              └─ hidden: 是否隐藏该参考线（可选，默认 false）
   
+  xAxisData  X轴数据数组（从后端传入）：
+             └─ 所有系列共享的X轴数据，格式：["2025-01-01 08:30:15", "2025-01-01 09:10:20", ...]
+  
   series     折线数据数组：
              ├─ name: 质控物名称
-             ├─ data: 数据点数组（对象数组格式）
-             │   ├─ 对象格式（推荐）：
-             │   │   ├─ dataId: 唯一标识（推荐格式：日期_批次）
-             │   │   ├─ value: Y轴数值（必填，例如 2-8 范围）
-             │   │   ├─ date: 日期时间（xAxisType='date'时显示，必填）
-             │   │   ├─ batch: 批次号（xAxisType='batch'时显示，必填）
-             │   │   ├─ status: ⚠️ 数字类型（0=不正常点，显示红色×不参与折线；1或其他=正常点）
-             │   │   ├─ name: 操作者（可选，showOperator=true时显示在标签中）
-             │   │   ├─ controlStatus: 质控状态字符串（可选，showStatus=true时显示："在控"/"警告"/"失控"）
-             │   │   ├─ remark: 备注（可选，tooltip 中显示）
-             │   │   └─ showSplitLine: 是否显示实时分割线（可选）
-             │   └─ 简单格式（不推荐，仅向下兼容）：直接使用数值，如 4.0, 3.8, null
+             ├─ normalData: 正常点数据（三元素数组格式）
+             │   └─ 格式：[xIndex, yValue, dataObject]
+             │       ├─ xIndex: X轴索引位置（0-based，对应 xAxisData 数组索引）
+             │       ├─ yValue: Y轴数值（必填，例如 2-8 范围）
+             │       └─ dataObject: 数据详情对象
+             │           ├─ dataId: 唯一标识（推荐格式：日期_批次）
+             │           ├─ value: Y轴数值（与第二个参数一致）
+             │           ├─ date: 日期时间（xAxisType='date'时显示）
+             │           ├─ batch: 批次号（xAxisType='batch'时显示）
+             │           ├─ qcStatus: 质控状态（"0"=在控，"1"=警告，"2"=失控）
+             │           ├─ operator: 操作者（可选，showOperator=true时显示）
+             │           ├─ qcStatusName: 质控状态名称（可选，showStatus=true时显示）
+             │           ├─ measuredValue: 实际测量值（可选，showResult=true时显示）
+             │           ├─ remark: 备注（可选，tooltip 中显示）
+             │           └─ showSplitLine: 是否显示实时分割线（可选）
+             ├─ excludedData: 不正常点数据（三元素数组格式，同 normalData）
              ├─ color: 折线颜色（可选）
              └─ symbol: 标记符号（可选，不传则自动分配）
                  ├─ 自动分配顺序：circle → triangle → diamond → rect → roundRect → pin → arrow
@@ -231,10 +272,13 @@ const dataStructureExample = `
 
 ⚠️ 重要说明：
 
-  • **数据点状态区分**：
-    - status = 0：不正常点，显示红色 × 标记，不参与折线连接
-    - status = 1 或其他值：正常点，显示符号（圆形/三角形等），参与折线连接
-    - controlStatus：质控状态字符串（"在控"/"警告"/"失控"）
+  • **新数据结构（normalData 和 excludedData）**：
+    - normalData：正常点数据，使用三元素数组 [xIndex, yValue, dataObject]
+    - excludedData：不正常点数据，使用三元素数组 [xIndex, yValue, dataObject]
+    - xIndex：对应 xAxisData 数组索引位置（0-based）
+    - yValue：Y轴数值（必须与 dataObject.value 一致）
+    - dataObject：包含完整的数据详情（dataId, date, batch, qcStatus, operator等）
+    - qcStatus：质控状态（"0"=在控，"1"=警告，"2"=失控）
   
   • **Y轴数值说明**：
     - Y轴使用正整数（例如 2-8），不是负数
@@ -292,7 +336,21 @@ const chartData = ref({
   limitUp: 9,                        // 极限最高值
   limitDown: 1,                      // 极限最低值
   
-  // 注意：不再使用 xAxisData，X 轴数据从 series.data 中提取
+  // X轴数据（从后端传入，所有系列共享）
+  xAxisData: [
+    '2025-01-01 08:30:15',
+    '2025-01-01 09:10:20',
+    '2025-01-01 10:15:30',
+    '2025-01-01 11:20:40',
+    '2025-01-01 13:42:30',
+    '2025-01-01 14:30:52',
+    '2025-01-02 08:30:15',
+    '2025-01-02 15:20:40',
+    '2025-01-02 16:10:25',
+    '2025-01-03 08:15:30',
+    '2025-01-03 09:25:40',
+    '2025-01-03 10:30:50'
+  ],
   
   // Y轴数据配置
   yAxisData: [
@@ -316,49 +374,66 @@ const chartData = ref({
     { label: '-3SD', value: 2, color: '#ff0000', hidden: false }
   ],
   
-  // 折线数据（对象数组格式，包含 date 和 batch）
+  // 折线数据（新结构：normalData 和 excludedData）
   series: [
     {
       name: '质控物1',
-      data: [
-        { 
+      // normalData - 正常点数据（三元素数组）
+      normalData: [
+        [0, 4.0, { 
           dataId: '2025-01-01_1-1',
           value: 4.0,
           date: '2025-01-01 08:30:15',
           batch: '1-1',
-          status: 1,                    // 1=正常点
-          name: '张三',
-          controlStatus: '在控'
-        },
-        { 
-          dataId: '2025-01-02_2-2',
-          value: 20,                    // 超过 limitUp，会被截断显示
-          date: '2025-01-02 09:10:20',
-          batch: '2-2',
-          status: 0,                    // 0=不正常点，显示红色×
-          name: '李四',
-          controlStatus: '在控',
-          showSplitLine: true           // 显示实时分割线
-        },
-        { 
-          dataId: '2025-01-03_3-3',
+          qcStatus: '0',                // "0"=在控
+          operator: '张三',
+          qcStatusName: '在控',
+          measuredValue: 22.45
+        }],
+        [2, 4.3, { 
+          dataId: '2025-01-01_3-3',
           value: 4.3,
-          date: '2025-01-03 10:15:30',
-          batch: '3-3',
-          status: 1,
-          name: '王五',
-          controlStatus: '在控'
-        },
-        null,  // 空值
-        { 
-          dataId: '2025-01-05_5-5',
-          value: 5.1,
-          date: '2025-01-05 13:42:30',
-          batch: '5-5',
-          status: 0,                    // 不正常点
-          name: '蓝洋',
-          controlStatus: '警告'
-        }
+          date: '2025-01-01 10:15:30',
+          batch: '1-3',
+          qcStatus: '0',
+          operator: '王五',
+          qcStatusName: '在控',
+          measuredValue: 23.12
+        }],
+        [3, 3.9, { 
+          dataId: '2025-01-01_4-4',
+          value: 3.9,
+          date: '2025-01-01 11:20:40',
+          batch: '1-4',
+          qcStatus: '0',
+          operator: '赵六',
+          qcStatusName: '在控',
+          measuredValue: 21.88
+        }]
+      ],
+      // excludedData - 不正常点数据（三元素数组）
+      excludedData: [
+        [1, 7.2, { 
+          dataId: '2025-01-01_2-2',
+          value: 7.2,
+          date: '2025-01-01 09:10:20',
+          batch: '1-2',
+          qcStatus: '1',                // "1"=警告
+          operator: '李四',
+          qcStatusName: '警告',
+          measuredValue: 32.80,
+          showSplitLine: true           // 显示实时分割线
+        }],
+        [4, 2.8, { 
+          dataId: '2025-01-01_5-5',
+          value: 2.8,
+          date: '2025-01-01 13:42:30',
+          batch: '1-5',
+          qcStatus: '2',                // "2"=失控
+          operator: '蓝洋',
+          qcStatusName: '失控',
+          measuredValue: 18.20
+        }]
       ],
       color: '#333333'
       // symbol: 自动分配为 'circle'
@@ -395,25 +470,24 @@ const chartData = ref({
 // 注意事项
 1. ⚠️ 父容器必须设置明确的高度（如 height: 600px）
 2. ⚠️ limitUp 和 limitDown 在 chartData 顶层，不在 echartsConfig 中
-3. ⚠️ 不再使用 xAxisData，X 轴数据从 series.data 中提取
-4. ⚠️ 每个数据点必须包含 date 和 batch 字段，根据 xAxisType 选择显示
-5. ⚠️ status 字段为数字类型：0=不正常点（显示×），1或其他=正常点
-6. ⚠️ controlStatus 字段为字符串类型："在控"/"警告"/"失控"
-7. Y轴使用正整数值（例如 2-8），不使用负数
-8. "-3SD" 只是标签文字，实际 Y 值是正数（例如 2）
-9. 数据点的 value 值应在 Y轴范围内（例如 2-8）
-10. 靶值位于中间位置（例如 Y=5）
-11. 封顶线自动生成，无需传入
-12. 支持两种数据格式：
-    - 对象数组（推荐）：{ dataId, value, date, batch, status, name, controlStatus, remark, showSplitLine }
-    - 简单数组（不推荐）：直接使用数值（向下兼容）
-13. symbol（标记符号）自动分配，无需后端返回：
+3. ⚠️ xAxisData 必须从后端传入，所有系列共享
+4. ⚠️ 使用新数据结构：normalData 和 excludedData 分开传递
+5. ⚠️ normalData 和 excludedData 使用三元素数组格式：[xIndex, yValue, dataObject]
+6. ⚠️ xIndex 必须对应 xAxisData 数组索引（0-based）
+7. ⚠️ qcStatus 字段为字符串类型："0"=在控，"1"=警告，"2"=失控
+8. ⚠️ qcStatusName 字段为字符串类型："在控"/"警告"/"失控"
+9. Y轴使用正整数值（例如 2-8），不使用负数
+10. "-3SD" 只是标签文字，实际 Y 值是正数（例如 2）
+11. 数据点的 value 值应在 Y轴范围内（例如 2-8）
+12. 靶值位于中间位置（例如 Y=5）
+13. 封顶线自动生成，无需传入
+14. symbol（标记符号）自动分配，无需后端返回：
     - 第1个质控物：circle（圆形）
     - 第2个质控物：triangle（三角形）
     - 第3个质控物：diamond（菱形）
     - 第4个质控物：rect（矩形）
     - 后续循环分配...
-14. echartsConfig 可选，不传则使用默认配置
+15. echartsConfig 可选，不传则使用默认配置
 15. xAxisType 配置：'date'-显示日期 | 'batch'-显示批次号（默认date）
 16. Z图固定使用折线（不使用平滑曲线），配置项与LJ质控图一致
 17. 所有 markLines 参考线为实线（不同于 LJ图）

@@ -238,9 +238,20 @@ const handleDelete = async (row) => {
 
 /**
  * 保存成功回调
+ * @param {Object} options - { isEdit: boolean } 是否为编辑操作
  */
-const onSaveSuccess = async () => {
-  await refreshTopTable();
+const onSaveSuccess = async (options = {}) => {
+  const { isEdit } = options;
+  
+  if (isEdit) {
+    // 编辑模式：只刷新下表格（bottomTableRef），保持上表格选中行不变
+    if (selectedItem.value && selectedItem.value.id) {
+      await bottomTableRef.value?.getList({ id: selectedItem.value.id }, true);
+    }
+  } else {
+    // 新增模式：刷新上表格并选中第一行
+    await refreshTopTable();
+  }
 };
 
 // 监听 selectedPh 变化
