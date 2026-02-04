@@ -7,7 +7,7 @@
         <ButtonsComp :btn-config="btnConfig">
           <template #right>
             <!-- 列控制按钮和弹窗 -->
-            <el-popover ref="popoverRef" :visible="showColumnPanel" placement="bottom-start" :width="280" trigger="click" :teleported="false" @hide="showColumnPanel = false">
+            <el-popover :visible="showColumnPanel" placement="bottom-start" :width="280" trigger="click" :teleported="false" @hide="showColumnPanel = false">
               <template #reference>
                 <!-- <el-button type="primary" size="small" @click="toggleColumnPanel">显示列</el-button> -->
                 <div class="border border-[#e5e6eb] rounded-md cursor-pointer border-solid w-[32px] h-[32px] flex items-center justify-center" @click="toggleColumnPanel">
@@ -40,7 +40,7 @@
       </div>
       <!-- 中间：表格 -->
       <div class="flex-1 overflow-hidden pb-0">
-        <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false">
+        <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true">
           <!-- 结果状态列自定义 -->
           <template #resultStatus="{ row }">
             <div class="flex items-center gap-1">
@@ -64,11 +64,14 @@
     <div v-if="showGraphInfo" class="w-[300px] ml-2 h-full overflow-hidden">
       <ImageComp :image-list="imageList" />
     </div>
+
+    <!-- 危急值处理弹框 -->
+    <DialogWjzcl ref="dialogWjzclRef" />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted, nextTick } from "vue";
+import { ref, computed, onMounted, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import { ArrowDown, ArrowUp, Minus, Rank } from "@element-plus/icons-vue";
 // 移除Vue3DraggableResizable依赖，使用原生JavaScript拖拽
@@ -77,6 +80,7 @@ import ButtonsComp from "../../../ButtonsComp/ButtonsComp.vue";
 import CommentInfo from "./CommentInfo_ljz.vue";
 import ImageComp from "../ImageComp.vue";
 import DragListComp from "../DragListComp.vue";
+import DialogWjzcl from "./Dialog_ybjg_wjzcl.vue";
 
 // 组件选项
 defineOptions({
@@ -96,7 +100,7 @@ const props = defineProps({
 
 const tableRef = ref();
 const commentInfo = ref({});
-const popoverRef = ref();
+const dialogWjzclRef = ref();
 
 // 列控制数据的本地副本
 const columnControlsLocal = ref([]);
@@ -136,9 +140,14 @@ const btnConfig = ref([
     plain: true,
     type: "default",
     items: [
-      { label: "批量操作", onClick: () => ElMessage("批量操作") },
-      { label: "导出数据", onClick: () => ElMessage("导出数据") },
-      { label: "打印报告", onClick: () => ElMessage("打印报告") }
+      { label: "危急值处理", onClick: () => handleWjzcl() },
+      { label: "选中项目复查", onClick: () => handleAction("选中项目复查") },
+      { label: "选中项目取消复查", onClick: () => handleAction("选中项目取消复查") },
+      { label: "整单复查", onClick: () => handleAction("整单复查") },
+      { label: "整单取消复查", onClick: () => handleAction("整单取消复查") },
+      { label: "整单双向重发", onClick: () => handleAction("整单双向重发") },
+      { label: "空结果双向重发", onClick: () => handleAction("空结果双向重发") },
+      { label: "删除空结果项目", onClick: () => handleAction("删除空结果项目") }
     ]
   }
 ]);
@@ -339,7 +348,85 @@ const handleColumnOrderChange = (newOrderedList) => {
 
 // 按钮操作
 const handleAction = (action) => {
-  ElMessage.info(`执行操作: ${action}`);
+  const selectedRows = tableRef.value?.elTableRef?.getSelectionRows?.() || [];
+  
+  switch (action) {
+    case "新增项目":
+      ElMessage.info("执行操作: 新增项目");
+      // TODO: 实现新增项目逻辑
+      break;
+    case "保存":
+      ElMessage.info("执行操作: 保存");
+      // TODO: 实现保存逻辑
+      break;
+    case "删除项目":
+      if (selectedRows.length === 0) {
+        ElMessage.warning("请先选择要删除的项目");
+        return;
+      }
+      ElMessage.info(`执行操作: 删除项目，已选择 ${selectedRows.length} 条`);
+      // TODO: 实现删除项目逻辑
+      break;
+    case "上移":
+      if (selectedRows.length === 0) {
+        ElMessage.warning("请先选择要上移的项目");
+        return;
+      }
+      ElMessage.info("执行操作: 上移");
+      // TODO: 实现上移逻辑
+      break;
+    case "下移":
+      if (selectedRows.length === 0) {
+        ElMessage.warning("请先选择要下移的项目");
+        return;
+      }
+      ElMessage.info("执行操作: 下移");
+      // TODO: 实现下移逻辑
+      break;
+    case "选中项目复查":
+      if (selectedRows.length === 0) {
+        ElMessage.warning("请先选择要复查的项目");
+        return;
+      }
+      ElMessage.info(`执行操作: 选中项目复查，已选择 ${selectedRows.length} 条`);
+      // TODO: 实现选中项目复查逻辑
+      break;
+    case "选中项目取消复查":
+      if (selectedRows.length === 0) {
+        ElMessage.warning("请先选择要取消复查的项目");
+        return;
+      }
+      ElMessage.info(`执行操作: 选中项目取消复查，已选择 ${selectedRows.length} 条`);
+      // TODO: 实现选中项目取消复查逻辑
+      break;
+    case "整单复查":
+      ElMessage.info("执行操作: 整单复查");
+      // TODO: 实现整单复查逻辑
+      break;
+    case "整单取消复查":
+      ElMessage.info("执行操作: 整单取消复查");
+      // TODO: 实现整单取消复查逻辑
+      break;
+    case "整单双向重发":
+      ElMessage.info("执行操作: 整单双向重发");
+      // TODO: 实现整单双向重发逻辑
+      break;
+    case "空结果双向重发":
+      ElMessage.info("执行操作: 空结果双向重发");
+      // TODO: 实现空结果双向重发逻辑
+      break;
+    case "删除空结果项目":
+      ElMessage.info("执行操作: 删除空结果项目");
+      // TODO: 实现删除空结果项目逻辑
+      break;
+    default:
+      ElMessage.info(`执行操作: ${action}`);
+  }
+};
+
+// 危急值处理
+const handleWjzcl = () => {
+  dialogWjzclRef.value?.open();
 };
 
 // 评论更新处理
