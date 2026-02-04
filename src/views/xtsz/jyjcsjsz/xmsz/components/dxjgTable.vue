@@ -1,5 +1,6 @@
 <script setup>
 const modelValue = defineModel();
+const options = ["H", "HH", "L", "LL", "阳", "+", "+-", "空"];
 </script>
 
 <template>
@@ -12,7 +13,9 @@ const modelValue = defineModel();
       </td>
       <td>将参考值转换为</td>
       <td>
-        <el-select v-model="modelValue.qualitativeResultHOverride" placeholder="请选择"></el-select>
+        <el-select v-model="modelValue.qualitativeResultHOverride" placeholder="请选择">
+          <el-option v-for="item in options" :key="item" :label="item" :value="item" />
+        </el-select>
       </td>
     </tr>
     <tr>
@@ -23,7 +26,9 @@ const modelValue = defineModel();
       </td>
       <td>将参考值转换为</td>
       <td>
-        <el-select v-model="modelValue.qualitativeResultLOverride" placeholder="请选择"></el-select>
+        <el-select v-model="modelValue.qualitativeResultLOverride" placeholder="请选择">
+          <el-option v-for="item in options" :key="item" :label="item" :value="item" />
+        </el-select>
       </td>
     </tr>
     <tr>
@@ -34,7 +39,9 @@ const modelValue = defineModel();
       </td>
       <td>将参考值转换为</td>
       <td>
-        <el-select v-model="modelValue.qualitativeResultHhOverride" placeholder="请选择"></el-select>
+        <el-select v-model="modelValue.qualitativeResultHhOverride" placeholder="请选择">
+          <el-option v-for="item in options" :key="item" :label="item" :value="item" />
+        </el-select>
       </td>
     </tr>
     <tr>
@@ -45,7 +52,9 @@ const modelValue = defineModel();
       </td>
       <td>将参考值转换为</td>
       <td>
-        <el-select v-model="modelValue.qualitativeResultLlOverride" placeholder="请选择"></el-select>
+        <el-select v-model="modelValue.qualitativeResultLlOverride" placeholder="请选择">
+          <el-option v-for="item in options" :key="item" :label="item" :value="item" />
+        </el-select>
       </td>
     </tr>
   </table>

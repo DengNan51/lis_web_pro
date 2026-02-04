@@ -145,15 +145,33 @@ const formConfig = computed(() => [
   { type: "slot", label: "判定次序", span: 24, prop: "tsort", attrs: { type: "number", placeholder: "请输入" } },
   { type: "input", label: "项目参考值", span: 8, prop: "qualitativeRefValue", attrs: { placeholder: "请输入" } },
   { type: "input", label: "报警值", span: 8, prop: "qualitativeAlertLimit", attrs: { placeholder: "请输入" } },
-  { type: "select", label: "报警状态", span: 8, prop: "qualitativeAlertStatus", options: [], attrs: { placeholder: "请选择" } },
+  {
+    type: "select",
+    label: "报警状态",
+    span: 8,
+    prop: "qualitativeAlertStatus",
+    options: [
+      {
+        label: "H",
+        value: "H"
+      },
+      {
+        label: "HH",
+        value: "HH"
+      },
+      {
+        label: "L",
+        value: "L"
+      },
+      {
+        label: "LL",
+        value: "LL"
+      }
+    ],
+    attrs: { placeholder: "请选择" }
+  },
   { type: "slot", label: "", span: 24, prop: "qualitativeResultIsOverride", attrs: {} }
 ]);
-
-const getRangeValue = (lowOp, lowVal, highOp, highVal) => {
-  // 处理空值
-  if (!lowOp && !lowVal && !highOp && !highVal) return "";
-  return [`${lowOp || ""}${lowVal || ""}`, `${highOp || ""}${highVal || ""}`].join("，");
-};
 
 const open = async (row) => {
   Object.assign(form, emptyForm, row);
