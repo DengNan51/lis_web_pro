@@ -63,10 +63,8 @@ const modelValue = defineModel();
     display: flex;
   }
 
+  td,
   th {
-    border: 1px solid #e7e7e7;
-  }
-  td {
     border: 1px solid #e7e7e7;
     text-align: center;
     flex: 1;
