@@ -32,7 +32,13 @@ const refresh = () => {
   table3Ref.value?.getList();
 };
 
+const leftFormRef = ref();
 const save = async () => {
+  const valid = await leftFormRef.value?.validate();
+  if (!valid) {
+    return;
+  }
+
   await yblr_save({
     ...formData.value,
     autoGenerateBarCode: headerForm.value.autoGenerateBarCode
@@ -180,7 +186,7 @@ onMounted(async () => {
         <el-checkbox v-model="headerForm.autoAdd" class="!mr-0">自动新增</el-checkbox>
       </div>
       <div class="flex flex-1 overflow-hidden">
-        <left-form v-model="formData" :headerForm="headerForm" class="w-[300px]" style="border-right: 1px solid #e7e7e7"></left-form>
+        <left-form ref="leftFormRef" v-model="formData" :headerForm="headerForm" class="w-[300px]" style="border-right: 1px solid #e7e7e7"></left-form>
         <div class="flex-1 overflow-hidden flex flex-col px-[16px]">
           <div class="py-2 border-b border-[#e5e6eb] font-semibold text-sm">已选项目</div>
           <!--            <ShowTable ref="tableRef" class="!h-[201px] flex-shrink-0" :indexType="false" :columns="columns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false">-->
