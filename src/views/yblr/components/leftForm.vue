@@ -14,7 +14,7 @@
               </div>
             </template>
             <template #urgentFlag="{ item, formData, events }">
-              <el-checkbox v-model="formData[item.prop]" label="加急" true-value="1"></el-checkbox>
+              <el-checkbox v-model="formData[item.prop]" label="加急" :true-value="1" :false-value="0"></el-checkbox>
             </template>
           </CustomForm>
         </div>
@@ -255,6 +255,7 @@ const formConfig = computed(() => [
 defineExpose({
   validate: (...args) => formRef.value.validate(...args),
   clearValidate: (...args) => formRef.value.clearValidate(...args),
+  resetFields: () => formRef.value.resetFields(),
 });
 </script>
 

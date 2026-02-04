@@ -20,7 +20,8 @@ const formData = ref({
 
 const reset = () => {
   formData.value = {
-    itemList: []
+    itemList: [],
+    urgentFlag: 0
   };
   setTimeout(() => {
     leftFormRef.value.clearValidate();
