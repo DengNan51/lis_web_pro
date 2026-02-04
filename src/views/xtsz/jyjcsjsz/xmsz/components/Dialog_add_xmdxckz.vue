@@ -58,7 +58,7 @@
         </template>
         <template #qualitativeResultIsOverride>
           <div class="flex flex-col gap-[12px] w-full">
-            <el-checkbox v-model="form.qualitativeResultIsOverride" label="当定性结果为以下状态时，是否进行转换" />
+            <el-checkbox v-model="form.qualitativeResultIsOverride" label="当定性结果为以下状态时，是否进行转换" true-value="1" false-value="0" />
             <dxjg-table v-model="form"></dxjg-table>
             <div class="flex items-center">
               <div class="text-[#D54941]">*</div>
@@ -128,7 +128,7 @@ const emptyForm = {
   remark: "",
   tsort: "",
   isDefault: 0,
-  qualitativeResultIsOverride: "",
+  qualitativeResultIsOverride: "0",
   qualitativeRefValue: "",
   qualitativeAlertLimit: "",
   qualitativeAlertStatus: null,
@@ -139,7 +139,6 @@ const emptyForm = {
   qualitativeResultHh: "",
   qualitativeResultHhOverride: "",
   qualitativeResultLl: "",
-  qualitativeResultLlOverride: "",
   // refQualitative: null
 };
 const form = reactive({ ...emptyForm });
