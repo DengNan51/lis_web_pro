@@ -195,7 +195,8 @@ const getyqList = async () => {
   const res = await getPubInstrument({
     pageNum: 1,
     pageSize: 999,
-    groupId: queryForm.groupId
+    groupId: queryForm.groupId,
+    status:1
   });
   if (res.code === 200 && res.data && res.data.records) {
     yqList.value = res.data.records || [];
