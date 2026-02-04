@@ -49,7 +49,7 @@
     </div>
 
     <!-- 新增/编辑弹框 -->
-    <Dialog_add_bzAnddx ref="dialogRef" :search-instrument-id="searchInstrumentId" @success="onSaveSuccess" />
+    <Dialog_add_bzAnddx ref="dialogRef" :search-instrument-id="searchInstrumentId" :selected-ph="props.selectedPh" @success="onSaveSuccess" />
   </div>
 </template>
 
@@ -103,7 +103,7 @@ const getTopListApi = async (params) => {
     const res = await phzbzc_getTargetStdDevByBatchId({
       pageNum: params?.pageNum || params?.currentPage || 1,
       pageSize: params?.pageSize || 10,
-      batchId: props.selectedPh.batchId,
+      materialBatchId: props.selectedPh.id,
       periodType: 1 // 时间段配置类型：0-靶值标准差（定量），1-定性
     });
 
@@ -238,9 +238,20 @@ const handleDelete = async (row) => {
 
 /**
  * 保存成功回调
+ * @param {Object} options - { isEdit: boolean } 是否为编辑操作
  */
-const onSaveSuccess = async () => {
-  await refreshTopTable();
+const onSaveSuccess = async (options = {}) => {
+  const { isEdit } = options;
+  
+  if (isEdit) {
+    // 编辑模式：只刷新下表格（bottomTableRef），保持上表格选中行不变
+    if (selectedItem.value && selectedItem.value.id) {
+      await bottomTableRef.value?.getList({ id: selectedItem.value.id }, true);
+    }
+  } else {
+    // 新增模式：刷新上表格并选中第一行
+    await refreshTopTable();
+  }
 };
 
 // 监听 selectedPh 变化

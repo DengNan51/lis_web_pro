@@ -15,6 +15,7 @@ export const useTable = (getListApi, paginationIsShow, pageOrgin, directData) =>
   const pageSize = ref(20);
   const total = ref(0);
   const tableData = ref([]);
+  const loading = ref(false);
 
   /**
    * table查询
@@ -46,7 +47,10 @@ export const useTable = (getListApi, paginationIsShow, pageOrgin, directData) =>
       // 为传入接口，则展示静态
       if (!getListApi) return
       // 开始查询
-      let res = await getListApi(obj);
+      loading.value = true;
+      let res = await getListApi(obj).finally(() => {
+        loading.value = false;
+      });
       if (res.code === 0 || 200) {
         // 后端格式未统一，若返回的res.data是对象格式，则取下一级
         if (typeof res.data === 'object' && res?.data?.result) tableData.value = res?.data?.result;
@@ -78,6 +82,7 @@ export const useTable = (getListApi, paginationIsShow, pageOrgin, directData) =>
     currentPage,//页码
     pageSize,//页码数量
     total,//总量
+    loading,//是否加载中
     getList,//分页查询
     PaginationChange,//分页器函数
   };
