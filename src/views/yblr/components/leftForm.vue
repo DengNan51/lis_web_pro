@@ -14,7 +14,7 @@
               </div>
             </template>
             <template #urgentFlag="{ item, formData, events }">
-              <el-checkbox v-model="formData[item.prop]" label="加急" true-value="1"></el-checkbox>
+              <el-checkbox v-model="formData[item.prop]" label="加急" :true-value="1" :false-value="0"></el-checkbox>
             </template>
           </CustomForm>
         </div>
@@ -46,14 +46,16 @@ const form = defineModel();
 // 表单配置
 const formConfig = computed(() => [
   {
+    hidden: props.headerForm.autoGenerateBarCode,
     type: "input",
     label: "条码号",
     prop: "barCode",
     span: 24,
     labelPosition: "left",
+    rules: [{ required: true, message: "请输入", trigger: "blur" }],
     attrs: {
-      placeholder: "请输入",
-      disabled: props.headerForm.autoGenerateBarCode
+      placeholder: "请输入"
+      // disabled: props.headerForm.autoGenerateBarCode
     },
     events: {}
   },
@@ -64,6 +66,7 @@ const formConfig = computed(() => [
     span: 24,
     options: dicts.value.sample_type,
     labelPosition: "left",
+    rules: [{ required: true, message: "请选择", trigger: "change" }],
     attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" },
     events: {}
   },
@@ -84,6 +87,7 @@ const formConfig = computed(() => [
     prop: "visitNo",
     span: 24,
     labelPosition: "left",
+    rules: [{ required: true, message: "请输入", trigger: "blur" }],
     attrs: {
       placeholder: "请输入"
     },
@@ -95,6 +99,7 @@ const formConfig = computed(() => [
     prop: "patientName",
     span: 24,
     labelPosition: "left",
+    rules: [{ required: true, message: "请输入", trigger: "blur" }],
     attrs: {
       placeholder: "请输入"
     },
@@ -107,6 +112,7 @@ const formConfig = computed(() => [
     span: 24,
     options: dicts.value.gender,
     labelPosition: "left",
+    rules: [{ required: true, message: "请选择", trigger: "change" }],
     attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" },
     events: {}
   },
@@ -116,6 +122,21 @@ const formConfig = computed(() => [
     prop: "age",
     span: 24,
     labelPosition: "left",
+    rules: [
+      {
+        required: true,
+        trigger: "blur",
+        validator: (rule, value, callback) => {
+          if (!value) {
+            callback(new Error("请输入年龄"));
+          } else if (!form.value.ageUnit) {
+            callback(new Error("请选择年龄单位"));
+          } else {
+            callback();
+          }
+        }
+      }
+    ],
     attrs: {
       placeholder: "请输入"
     },
@@ -128,6 +149,7 @@ const formConfig = computed(() => [
     span: 24,
     options: dicts.value.visitType,
     labelPosition: "left",
+    rules: [{ required: true, message: "请选择", trigger: "change" }],
     attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" },
     events: {}
   },
@@ -198,10 +220,11 @@ const formConfig = computed(() => [
     span: 24,
     options: [],
     labelPosition: "left",
+    rules: [{ required: true, message: "请选择", trigger: "change" }],
     attrs: {
       placeholder: "请选择",
       label: "orgCategoryName",
-      value: "orgCode",
+      value: "id",
       sendData: { regionalLabCategory: 0 },
       httpFn: getPrganizationPage,
       listName: "records",
@@ -228,6 +251,12 @@ const formConfig = computed(() => [
     events: {}
   }
 ]);
+
+defineExpose({
+  validate: (...args) => formRef.value.validate(...args),
+  clearValidate: (...args) => formRef.value.clearValidate(...args),
+  resetFields: () => formRef.value.resetFields(),
+});
 </script>
 
 <style scoped lang="scss">
