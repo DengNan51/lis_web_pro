@@ -22,9 +22,10 @@ const reset = () => {
   formData.value = {
     itemList: []
   };
+  leftFormRef.value?.clearValidate();
 };
 
-const refresh = () => {
+const refresh = async () => {
   // 重置数据
   reset();
   // 刷新数据
@@ -168,6 +169,9 @@ const getTableListApi3 = (params) => {
   });
 };
 const handleCurrentChange = (currentRow) => {
+  if (!currentRow?.id) {
+    return;
+  }
   yblr_getDetail({
     id: currentRow.id
   }).then((res) => {

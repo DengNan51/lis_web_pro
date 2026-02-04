@@ -253,7 +253,8 @@ const formConfig = computed(() => [
 ]);
 
 defineExpose({
-  validate: (...args) => formRef.value.validate(...args)
+  validate: (...args) => formRef.value.validate(...args),
+  clearValidate: (...args) => formRef.value.clearValidate(...args),
 });
 </script>
 
