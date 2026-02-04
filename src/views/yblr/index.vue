@@ -5,7 +5,7 @@ import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
 import { useDicts } from "@/hooks/useDicts.js";
 import { debounce } from "lodash";
-import { yblr_getItems, yblr_getList, yblr_getSpecialty, yblr_save } from "@/api/server/yblr/yblr.js";
+import { yblr_getDetail, yblr_getItems, yblr_getList, yblr_getSpecialty, yblr_save } from "@/api/server/yblr/yblr.js";
 import { ElMessage } from "element-plus";
 import SearchSelectVal from "@/components/searchSelectVal/index.vue";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
@@ -167,6 +167,15 @@ const getTableListApi3 = (params) => {
     ...table3Filter.value
   });
 };
+const handleCurrentChange = (currentRow) => {
+  yblr_getDetail({
+    id: currentRow.id
+  }).then((res) => {
+    if (res.code == 200) {
+      formData.value = res.data;
+    }
+  });
+};
 
 onMounted(async () => {
   // 查询专业组
@@ -267,7 +276,7 @@ onMounted(async () => {
             :pagerCount="3"
             :selectable="
               (row, index) => {
-                return formData.itemList?.map((it) => it.id)?.includes(row.id) == false;
+                return formData.itemList?.map((it) => it.code)?.includes(row.code) == false;
               }
             "
             @handleSelectionChange="
@@ -310,7 +319,7 @@ onMounted(async () => {
       </div>
 
       <div class="flex-1 overflow-hidden">
-        <ShowTable ref="table3Ref" class="" :isLoading="true" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true" :pagination-is-show="true">
+        <ShowTable ref="table3Ref" class="" :isLoading="true" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true" :pagination-is-show="true" @handleCurrentChange="handleCurrentChange">
           <template #action="{ row }">
             <el-button link type="danger" class="!ml-0">删除</el-button>
           </template>

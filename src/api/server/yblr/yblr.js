@@ -28,4 +28,10 @@ export const yblr_save = (data) => {
   });
 }
 
+// 详情 get /sample-entry/{id}
+export const yblr_getDetail = (data) => {
+  return http.request("get", `/sample-entry/${data.id}`);
+};
+
+
 
