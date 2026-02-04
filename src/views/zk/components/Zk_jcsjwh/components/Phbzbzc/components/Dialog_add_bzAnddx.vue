@@ -57,7 +57,8 @@ import {
 } from "@/api/server/zk/Zkjcsjwh.js";
 const emits = defineEmits(["success"]);
 const props = defineProps({
-  searchInstrumentId: { type: [Number, String], default: 0 }
+  searchInstrumentId: { type: [Number, String], default: 0 },
+  selectedPh: { type: Object, default: () => ({}) }
 });
 const visible = ref(false);
 const isEdit = ref(false);
@@ -430,11 +431,12 @@ const handleSave = async () => {
       // 编辑
       res = await phzbzc_editConfig({
         id: basicInfo.id,
-        ...saveData
+        ...saveData,
+        materialBatchId: props.selectedPh.id,
       });
     } else {
       // 新增
-      res = await phzbzc_saveConfig(saveData);
+      res = await phzbzc_saveConfig({...saveData,materialBatchId: props.selectedPh.id});
     }
 
     if (res.code === 200) {
