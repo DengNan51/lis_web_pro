@@ -102,8 +102,11 @@
         <template #refLow="{ row }">
           <el-input v-model="row.refLow" size="small" />
         </template>
-        <template #refHigh="{ row }">
+        <template #refHigh="{ row }"> 
           <el-input v-model="row.refHigh" size="small" />
+        </template>
+        <template #refRange="{ row }"> 
+          <el-input v-model="row.refRange" size="small" />
         </template>
         <template #sensitiveReplace="{ row }">
           <el-input v-model="row.sensitiveReplace" size="small" />
@@ -263,6 +266,7 @@ const refColumns = [
   { prop: "refShowHigh", label: "参考显示高值", width: 140 }, //插槽：文本输入框
   { prop: "refLow", label: "参考低值", width: 140 }, //插槽：文本输入框
   { prop: "refHigh", label: "参考高值", width: 140 }, //插槽：文本输入框
+  { prop: "refRange", label: "参考范围", width: 140 }, //插槽：文本输入框
   { prop: "sensitiveReplace", label: "S状态替换", width: 140 }, //插槽：文本输入框
   { prop: "sensitiveResult", label: "S结果备注", width: 140 }, //插槽：文本输入框
   { prop: "resistantReplace", label: "R状态替换", width: 140 }, //插槽：文本输入框
