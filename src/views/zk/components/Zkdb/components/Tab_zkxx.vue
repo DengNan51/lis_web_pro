@@ -444,16 +444,7 @@ const updateChartData = async (materialBatchIds) => {
   if (res && res.data) {
     // 后端返回的图表数据，根据实际格式处理
     // 这里假设后端返回的格式与当前chartData结构兼容
-    if (res.data.series) {
-      chartData.value.series = res.data.series;
-    }
-    // 如果后端还返回了其他配置，也一并更新
-    if (res.data.yAxisData) {
-      chartData.value.yAxisData = res.data.yAxisData;
-    }
-    if (res.data.markLines) {
-      chartData.value.markLines = res.data.markLines;
-    }
+    chartData.value = res.data;
     chartData.value.echartsConfig = {
         xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
         showDate: xtcsData.value.showDate == 1 ? true : false,

@@ -426,6 +426,7 @@ const updateChartData = async (row) => {
     const qRes = await getMonthlyQualitativeGraphic(requestParams);
     if (qRes && qRes.code === 200 && Array.isArray(qRes.data) && qRes.data.length > 0) {
       qualitativeChartDataList.value = (qRes.data || []).map((qData) => ({
+        ...qData,
         yAxisData: qData.yAxisData,
         markLines: qData.markLines,
         series: (qData.series || []).map((s) => ({
@@ -477,6 +478,7 @@ if (row.qcType == '0'){
   if (res && res.code === 200 && Array.isArray(res.data) && res.data.length > 0) {
     console.log("获取LJ图数据成功:", res.data);
     ljChartDataList.value = (res.data || []).map((ljData) => ({
+      ...ljData,
       qcName: ljData.qcName || row.qcName || "质控物",
       target: ljData.target,
       sd: ljData.sd,
@@ -519,6 +521,7 @@ if (row.qcType == '0'){
   const zRes = await getMonthlyZScoreGraphic(requestParams);
   if (zRes && zRes.code === 200 && Array.isArray(zRes.data) && zRes.data.length > 0) {
     zChartDataList.value = (zRes.data || []).map((zData) => ({
+      ...zData,
       limitUp: zData.limitUp,
       limitDown: zData.limitDown,
       yAxisData: zData.yAxisData,
