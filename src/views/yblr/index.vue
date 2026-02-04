@@ -15,7 +15,8 @@ import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 const headerForm = ref({});
 
 const formData = ref({
-  itemList: []
+  itemList: [],
+  urgentFlag: 0
 });
 
 const reset = () => {
