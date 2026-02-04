@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" width="1150px" :close-on-click-modal="false" :destroy-on-close="true" title="新增/编辑项目参考值">
+  <el-dialog v-model="visible" width="1150px" :close-on-click-modal="false" :destroy-on-close="true" title="新增/编辑定量参考范围">
     <div class="max-h-[70vh] pr-1">
       <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
         <template #tsort="{ formData, item }">
@@ -79,7 +79,7 @@
               <div inputBg class="inputBg bg-[#56C08D]">H</div>
             </div>
             <div>
-              <el-input readonly :model-value="getRangeValue(form.refLowOperator, form.refLow, form.refHighOperator, form.refHigh)"></el-input>
+              <el-input readonly :modelValue="getRangeValue(form.refLowOperator, form.refLow, form.refHighOperator, form.refHigh)"></el-input>
             </div>
           </div>
         </template>
@@ -242,7 +242,10 @@ const handleSave = async () => {
   const res = await xmsz_xmckzwh_save({
     ...form,
     resultType: "1", // 1 定量 2 定性
-    itemId: props.selectedId
+    itemId: props.selectedId,
+    refValueRange: getRangeValue(form.value.refLowOperator, form.value.refLow, form.value.refHighOperator, form.value.refHigh), // 定性参考值范围
+    criticalValueRange: getRangeValue(form.value.warnLowOperator, form.value.warnLow, form.value.warnHighOperator, form.value.warnHigh), // 危急值范围
+    warnValueRange: getRangeValue(form.value.criticalLowOperator, form.value.criticalLow, form.value.criticalHighOperator, form.value.criticalHigh) // 警告值范围
   });
   if (res?.code === 0 || res?.code === 200) {
     ElMessage.success("保存成功");

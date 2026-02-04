@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" width="1150px" :close-on-click-modal="false" :destroy-on-close="true" title="新增/编辑项目参考值">
+  <el-dialog v-model="visible" width="1150px" :close-on-click-modal="false" :destroy-on-close="true" title="新增/编辑定性参考值">
     <div class="max-h-[70vh] pr-1">
       <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
         <template #tsort="{ formData, item }">
