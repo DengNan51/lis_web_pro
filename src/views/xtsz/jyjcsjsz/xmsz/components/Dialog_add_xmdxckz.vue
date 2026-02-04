@@ -128,7 +128,18 @@ const emptyForm = {
   remark: "",
   tsort: "",
   isDefault: 0,
-  qualitativeResultIsOverride: ""
+  qualitativeResultIsOverride: "",
+  qualitativeRefValue: "",
+  qualitativeAlertLimit: "",
+  qualitativeAlertStatus: null,
+  qualitativeResultH: "",
+  qualitativeResultHOverride: "",
+  qualitativeResultL: "",
+  qualitativeResultLOverride: "",
+  qualitativeResultHh: "",
+  qualitativeResultHhOverride: "",
+  qualitativeResultLl: "",
+  qualitativeResultLlOverride: "",
   // refQualitative: null
 };
 const form = reactive({ ...emptyForm });

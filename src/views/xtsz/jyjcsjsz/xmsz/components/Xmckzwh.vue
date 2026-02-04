@@ -31,7 +31,7 @@
     <ShowTable ref="tblRef" class="flex-1" :columns="columns" :pagination-is-show="true" :get-list-api="getListApi">
       <template #actions="{ row }">
         <el-button link type="primary" size="small" @click="openAdd(row)">编辑</el-button>
-        <el-button link type="primary" size="small" @click="">删除</el-button>
+        <el-button link type="primary" size="small" @click="remove(row)">删除</el-button>
       </template>
     </ShowTable>
 
@@ -44,9 +44,10 @@
 import { ref, reactive, onMounted, watch } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_add_xmckzwh from "./Dialog_add_xmckzwh.vue";
-import { xmsz_xmckzwh_getTableList, yqsz_getTableList, jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_xmckzwh_getTableList, yqsz_getTableList, jyzsz_getTableList, xmsz_xmckzwh_del } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { useFixedDicts, useDicts } from "@/hooks/useDicts";
 import Dialog_add_xmdxckz from "@/views/xtsz/jyjcsjsz/xmsz/components/Dialog_add_xmdxckz.vue";
+import { ElMessage } from "element-plus";
 const { fixedDicts } = useFixedDicts([]);
 const { dicts } = useDicts([
   "sample_type" //样本类型
@@ -72,7 +73,7 @@ const columns = [
   { prop: "criticalLow", label: "警告高值", width: 100, format: (row) => `${row?.warnHighOperator || ""} ${row?.warnHigh || ""}` },
   { prop: "criticalLow", label: "危急低值", width: 100, format: (row) => `${row?.criticalLowOperator || ""} ${row?.criticalLow || ""}` },
   { prop: "criticalHigh", label: "危急高值", width: 100, format: (row) => `${row?.criticalHighOperator || ""} ${row?.criticalHigh || ""}` },
-  { prop: "refQualitative", label: "定性参考值", width: 120 },
+  { prop: "qualitativeRefValue", label: "定性参考值", width: 120 },
   { prop: "instrumentName", label: "仪器", minWidth: 140, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", width: 120 },
   { prop: "groupName", label: "小组", width: 120 },
@@ -100,6 +101,16 @@ const openAdd = (row) => {
   if (row.resultType == 2) {
     dialogXmdxRef.value?.open(row);
   }
+};
+const remove = (row) => {
+  xmsz_xmckzwh_del({
+    ids: [row.id]
+  }).then((res) => {
+    if (res.code == 200) {
+      ElMessage.success("删除成功");
+      refresh(true);
+    }
+  });
 };
 const resetQuery = () => {
   query.groupId = "";
