@@ -38,7 +38,7 @@ const save = async () => {
   if (!valid) {
     return;
   }
-  // 校验年龄是否是数字
+  // 校验年龄必须是数字
   if (isNaN(formData.value.age)) {
     ElMessage.error("年龄必须是数字");
     return;
