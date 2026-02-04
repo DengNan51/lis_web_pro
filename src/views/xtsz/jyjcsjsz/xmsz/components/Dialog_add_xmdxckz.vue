@@ -125,7 +125,10 @@ const emptyForm = {
   warnLow: null,
   warnHigh: null,
   warnHighOperator: null,
-  remark: ""
+  remark: "",
+  tsort: "",
+  isDefault: 0,
+  qualitativeResultIsOverride: ""
   // refQualitative: null
 };
 const form = reactive({ ...emptyForm });
@@ -142,7 +145,7 @@ const formConfig = computed(() => [
   { type: "slot", label: "判定次序", span: 24, prop: "tsort", attrs: { type: "number", placeholder: "请输入" } },
   { type: "input", label: "项目参考值", span: 8, prop: "qualitativeRefValue", attrs: { placeholder: "请输入" } },
   { type: "input", label: "报警值", span: 8, prop: "qualitativeAlertLimit", attrs: { placeholder: "请输入" } },
-  { type: "select", label: "报警状态", span: 8, prop: "qualitativeAlertStatus", options: [] , attrs: { placeholder: "请选择" }},
+  { type: "select", label: "报警状态", span: 8, prop: "qualitativeAlertStatus", options: [], attrs: { placeholder: "请选择" } },
   { type: "slot", label: "", span: 24, prop: "qualitativeResultIsOverride", attrs: {} }
 ]);
 

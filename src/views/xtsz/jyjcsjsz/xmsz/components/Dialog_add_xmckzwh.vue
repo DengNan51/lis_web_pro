@@ -202,7 +202,9 @@ const emptyForm = {
   warnHigh: null,
   warnHighOperator: null,
   remark: "",
-  refQualitative: null
+  refQualitative: null,
+  tsort: "",
+  isDefault: 0
 };
 const form = reactive({ ...emptyForm });
 
