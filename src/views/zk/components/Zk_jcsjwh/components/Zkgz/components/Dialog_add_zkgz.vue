@@ -20,7 +20,9 @@
           :includeKeyword="false"
           :disabled="false"
           :multiple="true"
-          :defaults="[]"
+          :defaults="[
+            ...formData.rules
+          ]"
           @change="changeRuleIdsFunc"
         />
       </template>
@@ -56,7 +58,8 @@ const formData = reactive({
   groupRuleStatus: 0,
   isDefault: 1,
   ruleIds: [],
-  groupDescription: ""
+  rules: [],
+  groupDescription: "",
 });
 
 // 表单配置
@@ -159,6 +162,7 @@ const open = async (row = null) => {
       groupRuleStatus: row.groupRuleStatus,
       isDefault: row.isDefault,
       ruleIds: row.rules ? row.rules.map((r) => r.id) : [],
+      rules: row.rules,
       groupDescription: row.groupDescription || ""
     });
   } else {
