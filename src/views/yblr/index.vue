@@ -150,6 +150,7 @@ const columns3 = ref([
   { prop: "submitUnit", label: "送检单位", minWidth: 120 }
 ]);
 const getTableListApi3 = (params) => {
+  reset();
   return yblr_getList({
     ...params,
     ...table3Filter.value
@@ -281,20 +282,7 @@ onMounted(async () => {
         </div>
         <div class="ml-auto flex gap-2 items-center">
           <span class="flex-shrink-0">登记时间</span>
-          <el-date-picker
-            v-model="table3Filter.createTime"
-            @change="
-              () => {
-                reset();
-                table3Ref?.getList();
-              }
-            "
-            class="!w-[150px] flex-shrink-0"
-            type="date"
-            format="YYYY-MM-DD"
-            value-format="YYYY-MM-DD"
-            placeholder="选择日期"
-          ></el-date-picker>
+          <el-date-picker v-model="table3Filter.createTime" @change="() => table3Ref?.getList()" class="!w-[150px] flex-shrink-0" type="date" format="YYYY-MM-DD" value-format="YYYY-MM-DD" placeholder="选择日期"></el-date-picker>
           <span class="flex-shrink-0">送达单位</span>
           <!--          <el-select v-model="table3Filter.patientOrgId" placeholder="请选择送达单位" class="w-[150px] flex-shrink-0">-->
           <!--            <el-option label="单位1" value="1"></el-option>-->
@@ -309,26 +297,9 @@ onMounted(async () => {
             value="id"
             placeholder="请选择送达单位"
             class="!w-[150px] flex-shrink-0"
-            @change="
-              () => {
-                reset();
-                table3Ref?.getList();
-              }
-            "
+            @change="() => table3Ref?.getList()"
           ></search-select-val>
-          <el-input
-            v-model="table3Filter.keyword"
-            class="!w-[200px]"
-            placeholder="输入登记号/姓名/就诊号"
-            suffix-icon="search"
-            @change="
-              () => {
-                reset();
-                table3Ref?.getList();
-              }
-            "
-            @keydown.enter="() => table3Ref?.getList()"
-          ></el-input>
+          <el-input v-model="table3Filter.keyword" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search" @change="() => table3Ref?.getList()" @keydown.enter="() => table3Ref?.getList()"></el-input>
           <el-button type="primary">打印条码</el-button>
         </div>
       </div>
