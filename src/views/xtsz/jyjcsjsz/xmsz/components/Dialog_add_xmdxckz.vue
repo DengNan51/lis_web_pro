@@ -138,7 +138,7 @@ const emptyForm = {
   qualitativeResultLOverride: "",
   qualitativeResultHh: "",
   qualitativeResultHhOverride: "",
-  qualitativeResultLl: "",
+  qualitativeResultLl: ""
   // refQualitative: null
 };
 const form = reactive({ ...emptyForm });
@@ -193,6 +193,22 @@ const open = async (row) => {
 
 const handleSave = async () => {
   await formRef.value?.validate?.();
+
+  // 校验年龄数字
+  if (form.ageLow && isNaN(Number(form.ageLow))) {
+    ElMessage.error("年龄下限必须是数字");
+    return;
+  }
+  if (form.ageHigh && isNaN(Number(form.ageHigh))) {
+    ElMessage.error("年龄上限必须是数字");
+    return;
+  }
+  // 校验判定次序必须是数字
+  if (form.tsort && isNaN(Number(form.tsort))) {
+    ElMessage.error("判定次序必须是数字");
+    return;
+  }
+
   const res = await xmsz_xmckzwh_save({
     ...form,
     resultType: "2", // 1 定量 2 定性
