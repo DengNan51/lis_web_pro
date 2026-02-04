@@ -17,6 +17,7 @@
           <component 
             :is="tab.component" 
             :sample-data="sampleData" 
+            :show-graph-info="showGraphInfo"
           />
         </div>
       </el-tab-pane>
@@ -31,6 +32,10 @@ const props = defineProps({
   sampleData: {
     type: Object,
     default: null
+  },
+    showGraphInfo: {
+    type: Boolean,
+    default: false
   }
 });
 
