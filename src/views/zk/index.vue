@@ -37,7 +37,7 @@ const treeData = ref([
   { path: "/skcl", menuName: "失控处理", slot: true, icon: Memo },
   { path: "/zkdb", menuName: "质控对比", slot: true, icon: Memo },
   { path: "/jkf", menuName: "即刻法", slot: true, icon: Memo },
-  { path: "/zk_jcsjwh", menuName: "质控基础数据维护", slot: true, icon: Memo }
+  { path: "/zk_jcsjwh", menuName: "质控基础设置", slot: true, icon: Memo }
 ]);
 
 const activeKey = ref("");
