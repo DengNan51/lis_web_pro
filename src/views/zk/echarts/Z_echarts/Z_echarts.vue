@@ -70,23 +70,22 @@ const props = defineProps({
 const chartDom = ref(null);
 let chartInstance = null;
 
-let xAxisData = [
-  { pc: "1-1", date: "2025-01-01 00:10:00" },
+// let xAxisData = [
+//   { pc: "1-1", date: "2025-01-01 00:10:00" },
 
-  { pc: "1-2", date: "2025-01-01 00:20:00" },//a: 1-2   b:2-3
-  // { pc: "1-3", date: "2025-01-01 00:20:00" },//a: 1-2   b:2-3
-  
-  
-  { pc: "1-3", date: "2025-01-01 00:30:00" },
-  { pc: "1-4", date: "2025-01-02 00:10:00" },
-  { pc: "1-5", date: "2025-01-02 00:20:00" },
-  { pc: "1-6", date: "2025-01-02 00:30:00" },
-  { pc: "1-7", date: "2025-01-03 00:24:00" },
-  { pc: "1-8", date: "2025-01-06 00:30:00" },
-  { pc: "1-9", date: "2025-01-08 00:30:00" },
-  { pc: "1-10", date: "2025-01-08 00:59:00" },
-  { pc: "1-xx", date: "2025-01-09 00:30:00" }
-];
+//   { pc: "1-2", date: "2025-01-01 00:20:00" }, //a: 1-2   b:2-3
+//   // { pc: "1-3", date: "2025-01-01 00:20:00" },//a: 1-2   b:2-3
+
+//   { pc: "1-3", date: "2025-01-01 00:30:00" },
+//   { pc: "1-4", date: "2025-01-02 00:10:00" },
+//   { pc: "1-5", date: "2025-01-02 00:20:00" },
+//   { pc: "1-6", date: "2025-01-02 00:30:00" },
+//   { pc: "1-7", date: "2025-01-03 00:24:00" },
+//   { pc: "1-8", date: "2025-01-06 00:30:00" },
+//   { pc: "1-9", date: "2025-01-08 00:30:00" },
+//   { pc: "1-10", date: "2025-01-08 00:59:00" },
+//   { pc: "1-xx", date: "2025-01-09 00:30:00" }
+// ];
 
 // 预定义的符号数组，自动循环分配
 const SYMBOLS = ["circle", "triangle", "diamond", "rect", "roundRect", "pin", "arrow"];
@@ -126,10 +125,10 @@ const initChart = () => {
   const smooth = false; // Z图固定使用折线，不使用平滑曲线
   const showSymbol = config.showSymbol !== undefined ? config.showSymbol : true; // 显示数据点符号
   const showPoints = config.showPoints !== undefined ? config.showPoints : true; // 显示质控点（LJ配置项）
-  const connectNulls = config.connectNulls !== undefined ? config.connectNulls : false;
+  const connectNulls = config.connectNulls !== undefined ? config.connectNulls : true;
   const showVerticalLine = config.showVerticalLine !== undefined ? config.showVerticalLine : false; // 质控竖线
   const verticalLineColor = config.verticalLineColor || "#cccccc"; // 质控竖线颜色
-  const hiddenTopLine = config.hiddenTopLine !== undefined ? config.hiddenTopLine : false; // 是否隐藏封顶线
+  const hiddenTopLine = config.hiddenTopLine !== undefined ? config.hiddenTopLine : true; // 是否隐藏封顶线
   const warningColor = config.warningColor || "#FF9933"; // 警告线颜色
   const outOfControlColor = config.outOfControlColor || "#E53935"; // 失控线颜色
   const splitLineColor = config.splitLineColor || "#2E7D32"; // 实时分割线颜色
@@ -152,31 +151,34 @@ const initChart = () => {
    * 为每个系列分别处理正常点和不正常点
    */
   const seriesProcessedData = (props.chartData.series || []).map((series) => {
-    const normalData = []; // 正常点
-    const excludedData = []; // 不正常点
+    // 处理 normalData 和 excludedData，为每个元素添加 index 字段
+    const processedNormalData = (series.normalData || []).map((dataItem, index) => {
+      if (dataItem && typeof dataItem === "object") {
+        return { ...dataItem, index }; // 添加 index 用于定位
+      }
+      return dataItem; // null 或其他值保持不变
+    });
 
-    if (series.data && Array.isArray(series.data)) {
-      series.data.forEach((dataItem, index) => {
-        if (dataItem && typeof dataItem === "object") {
-          const itemWithIndex = { ...dataItem, index }; // 添加 index 用于定位
-          if (dataItem.status === 0) {
-            excludedData.push(itemWithIndex);
-          } else {
-            normalData.push(itemWithIndex);
-          }
-        } else {
-          // 简单数值或 null，视为正常数据
-          normalData.push(dataItem);
-        }
-      });
-    }
+    const processedExcludedData = (series.excludedData || []).map((dataItem, index) => {
+      if (dataItem && typeof dataItem === "object") {
+        return { ...dataItem, index }; // 添加 index 用于定位
+      }
+      return dataItem; // null 或其他值保持不变
+    });
+    // 批次数据
+    const processedBatchData = (series.data || []).map((dataItem, index) => {
+      if (dataItem && typeof dataItem === "object") {
+        return { ...dataItem, index }; // 添加 index 用于定位
+      }
+      return dataItem; // null 或其他值保持不变
+    });
 
     return {
-      seriesName: series.name,
-      color: series.color,
-      symbol: series.symbol,
-      normalData,
-      excludedData
+      seriesName: series.name, //系列名称
+      color: series.color, //系列颜色
+      symbol: series.symbol, //系列符号
+      normalData: props.chartData?.echartsConfig?.xAxisType === "date" ? processedNormalData : processedBatchData, //正常点（已添加 index）
+      excludedData: props.chartData?.echartsConfig?.xAxisType === "date" ? processedExcludedData : [] //不正常点（已添加 index）
     };
   });
 
@@ -189,30 +191,64 @@ const initChart = () => {
    * - 'date'：显示日期（取 date 字段的前10位，格式 YYYY-MM-DD）
    * - 'batch'：显示批次号（使用 batch 字段）
    */
-  let xAxisCategories = [];
-  if (props.chartData.series && props.chartData.series.length > 0) {
-    const firstSeries = props.chartData.series[0];
-    if (firstSeries.data && Array.isArray(firstSeries.data)) {
-      xAxisCategories = firstSeries.data.map((dataItem, index) => {
-        if (dataItem === null || dataItem === undefined) {
-          return index.toString(); // 空值使用索引
-        }
+  let xAxisCategories = props.chartData?.echartsConfig?.xAxisType === "date" ? props.chartData?.xAxisData : props.chartData?.batchXAxisData;
+  // if (props.chartData.series && props.chartData.series.length > 0) {
+  //   // 优先使用传入的 xAxisData
+  //   if (props.chartData?.xAxisData && props.chartData.xAxisData.length > 0) {
+  //     xAxisCategories = props.chartData.xAxisData;
+  //   } else {
+  //     // 如果没有传入 xAxisData，从 normalData 和 excludedData 中提取日期
+  //     let dateList = [];
+  //     props.chartData.series.forEach((series) => {
+  //       // 从 normalData 中提取日期
+  //       if (series.normalData && Array.isArray(series.normalData)) {
+  //         series.normalData.forEach((dataItem) => {
+  //           if (dataItem && typeof dataItem === "object" && dataItem.date) {
+  //             dateList.push(dataItem.date);
+  //           }
+  //         });
+  //       }
+  //       // 从 excludedData 中提取日期
+  //       if (series.excludedData && Array.isArray(series.excludedData)) {
+  //         series.excludedData.forEach((dataItem) => {
+  //           if (dataItem && typeof dataItem === "object" && dataItem.date) {
+  //             dateList.push(dataItem.date);
+  //           }
+  //         });
+  //       }
+  //     });
+  //     // 去重
+  //     dateList = Array.from(new Set(dateList));
+  //     // 排序
+  //     dateList.sort((a, b) => {
+  //       return new Date(a).getTime() - new Date(b).getTime();
+  //     });
+  //     xAxisCategories = dateList;
+  //   }
 
-        if (typeof dataItem === "object") {
-          // 根据 xAxisType 选择显示 date 或 batch
-          if (xAxisType === "batch") {
-            return dataItem.batch !== undefined ? dataItem.batch : index + 1;
-          } else {
-            // 默认使用 date
-            return dataItem.date || index + 1;
-          }
-        }
+  //   console.log("xAxisCategories----x轴数据", xAxisCategories);
+  //   // const firstSeries = props.chartData.series[0];
+  //   // if (firstSeries.data && Array.isArray(firstSeries.data)) {
+  //   //   xAxisCategories = firstSeries.data.map((dataItem, index) => {
+  //   //     if (dataItem === null || dataItem === undefined) {
+  //   //       return index.toString(); // 空值使用索引
+  //   //     }
 
-        // 简单数值类型，使用索引
-        return index.toString();
-      });
-    }
-  }
+  //   //     if (typeof dataItem === "object") {
+  //   //       // 根据 xAxisType 选择显示 date 或 batch
+  //   //       if (xAxisType === "batch") {
+  //   //         return dataItem.batch !== undefined ? dataItem.batch : index + 1;
+  //   //       } else {
+  //   //         // 默认使用 date
+  //   //         return dataItem.date || index + 1;
+  //   //       }
+  //   //     }
+
+  //   //     // 简单数值类型，使用索引
+  //   //     return index.toString();
+  //   //   });
+  //   // }
+  // }
 
   // ========== 4. 构建 Y 轴配置 ==========
   /**
@@ -524,11 +560,11 @@ const initChart = () => {
         show: true
       },
       axisLabel: {
-        rotate: 45, // 标签倾斜 45 度，避免数据过多时重叠
-        interval: "auto", // 自动计算间隔，避免标签重叠
+        // rotate: 45, // 标签倾斜 45 度，避免数据过多时重叠
+        // interval: "auto", // 自动计算间隔，避免标签重叠 还有其他属性  auto:自动计算
         fontSize: 11,
         formatter: (value) => {
-          return props.chartData.echartsConfig.xAxisType === "date" ? dayjs(value).format("YYYY-MM-DD") : value;
+          return props.chartData?.echartsConfig?.xAxisType === "date" ? dayjs(value).format("YYYY-MM-DD") : value;
         }
       },
       splitLine: {
@@ -598,104 +634,140 @@ const initChart = () => {
         : []),
       // 折线 series（根据 showLine 控制，只显示正常点 status !== 0）
       ...(showLine
-        ? seriesProcessedData.map((processedItem, index) => ({
-            name: processedItem.seriesName,
-            type: "line",
-            // 数据处理：只使用该系列的正常数据（status !== 0）
-            data: processedItem.normalData.map((dataItem, dataIndex) => {
-              // 如果是对象格式
-              if (typeof dataItem === "object" && dataItem !== null) {
-                let processedValue = dataItem.value;
-                let originalValue = dataItem.value;
+        ? seriesProcessedData.map((processedItem, index) => {
+            return {
+              name: processedItem.seriesName,
+              type: "line",
+              // 数据处理：只使用该系列的正常数据（status !== 0）
+              data: processedItem.normalData.map((dataItem) => {
+                // 如果是对象格式，转换为 [xIndex, yValue, dataObject] 格式
+                if (typeof dataItem === "object" && dataItem !== null) {
+                  let processedValue = dataItem.value;
+                  let originalValue = dataItem.value;
 
-                // 极限值截断处理
-                if (limitUp !== null && dataItem.value > limitUp) {
-                  processedValue = limitUp;
-                }
-                if (limitDown !== null && dataItem.value < limitDown) {
-                  processedValue = limitDown;
-                }
-
-                // 使用原始 index（从 itemWithIndex）来定位 X 轴
-                return [
-                  dataItem.index,
-                  processedValue,
-                  {
-                    ...dataItem,
-                    value: processedValue,
-                    originalValue: originalValue !== processedValue ? originalValue : undefined
+                  // 极限值截断处理
+                  if (limitUp !== null && dataItem.value > limitUp) {
+                    processedValue = limitUp;
                   }
-                ];
-              }
-              // 如果是简单数值，也进行极限值截断
-              if (typeof dataItem === "number") {
-                let processedValue = dataItem;
-                if (limitUp !== null && dataItem > limitUp) {
-                  processedValue = limitUp;
-                }
-                if (limitDown !== null && dataItem < limitDown) {
-                  processedValue = limitDown;
-                }
-                return [dataIndex, processedValue];
-              }
-              // null 或其他情况
-              return [dataIndex, null];
-            }),
-            yAxisIndex: 0, // 所有系列都使用左侧Y轴
-            smooth: smooth, // 应用平滑配置
-            itemStyle: {
-              color: processedItem.color || "#5470c6"
-            },
-            lineStyle: {
-              color: processedItem.color || "#5470c6",
-              width: 2
-            },
-            connectNulls: connectNulls, // 应用连接空值配置
-            // 自动分配标记符号：如果后端没有传入，则按索引循环分配
-            symbol: showSymbol ? processedItem.symbol || SYMBOLS[index % SYMBOLS.length] : "none",
-            symbolSize: showSymbol ? 8 : 0,
-            // 数据点标签（参考 LJ 图）
-            label: {
-              show: true,
-              position: "top",
-              formatter: (params) => {
-                // params.data 格式: [index, value, dataObject]
-                if (!Array.isArray(params.data) || params.data.length < 3) return "";
-                const dataItem = params.data[2];
-                if (!dataItem) return "";
-                const parts = [];
-                console.log("dataItem--------", dataItem);
+                  if (limitDown !== null && dataItem.value < limitDown) {
+                    processedValue = limitDown;
+                  }
 
-                // 默认显示值 - 如果有原始值（被截断的情况），显示原始值
-                // const displayValue = dataItem.originalValue !== undefined ? dataItem.originalValue : dataItem.value;
-                // const precision = padZero ? 3 : displayValue % 1 === 0 ? 0 : 3;
-                // parts.push(displayValue.toFixed(precision));
-                // 质控日期
-                if (showDate && dataItem.date) {
-                  parts.push(dayjs(dataItem.date).format("YYYY-MM-DD"));
+                  // 返回三元素数组格式：[xIndex, yValue, dataObject]
+                  return [
+                    dataItem.index,
+                    processedValue,
+                    {
+                      ...dataItem,
+                      value: processedValue,
+                      originalValue: originalValue !== processedValue ? originalValue : undefined
+                    }
+                  ];
                 }
-                // 质控状态
-                if (showStatus && dataItem.qcStatusName) {
-                  parts.push(dataItem.qcStatusName);
-                }
-                // 质控结果
-                if (showResult && dataItem.measuredValue !== undefined) {
-                  parts.push(dataItem.measuredValue);
-                }
-                // 操作者
-                if (showOperator && dataItem.operator) {
-                  parts.push(dataItem.operator);
-                }
-                return parts.join("\n");
+                // null 或其他情况，保持不变（让 connectNulls 处理）
+                return null;
+              }),
+              // data: processedItem.normalData.map((dataItem, dataIndex) => {
+              //   // 如果是对象格式
+              //   if (typeof dataItem === "object" && dataItem !== null) {
+              //     let processedValue = dataItem.value;
+              //     let originalValue = dataItem.value;
+
+              //     // 极限值截断处理
+              //     if (limitUp !== null && dataItem.value > limitUp) {
+              //       processedValue = limitUp;
+              //     }
+              //     if (limitDown !== null && dataItem.value < limitDown) {
+              //       processedValue = limitDown;
+              //     }
+
+              //     // 使用原始 index（从 itemWithIndex）来定位 X 轴
+              //     return [
+              //       dataItem.index,
+              //       processedValue,
+              //       {
+              //         ...dataItem,
+              //         value: processedValue,
+              //         originalValue: originalValue !== processedValue ? originalValue : undefined
+              //       }
+              //     ];
+              //   }
+              //   // 如果是简单数值，也进行极限值截断
+              //   if (typeof dataItem === "number") {
+              //     let processedValue = dataItem;
+              //     if (limitUp !== null && dataItem > limitUp) {
+              //       processedValue = limitUp;
+              //     }
+              //     if (limitDown !== null && dataItem < limitDown) {
+              //       processedValue = limitDown;
+              //     }
+              //     return [dataIndex, processedValue];
+              //   }
+              //   // null 或其他情况
+              //   return [dataIndex, null];
+              // }),
+              yAxisIndex: 0, // 所有系列都使用左侧Y轴
+              smooth: smooth, // 应用平滑配置
+              itemStyle: {
+                color: processedItem.color || "#5470c6",
+                borderColor: "#fff",
+                borderWidth: 2,
+                opacity: 0.75 // 透明度，重叠时颜色会叠加变深，能看出有多个点
+              }, //设置拐点
+              lineStyle: {
+                color: processedItem.color || "#5470c6",
+                width: 2
               },
-              color: "#000",
-              fontSize: 12,
-              // backgroundColor: "rgba(255, 255, 255, 0.9)",
-              padding: [1, 1],
-              borderRadius: 2
-            }
-            // markLine 已移至独立的隐藏系列中，不再绑定在数据系列上
-          }))
+              connectNulls: true, // 应用连接空值配置
+              // 自动分配标记符号：如果后端没有传入，则按索引循环分配
+              symbol: showSymbol ? processedItem.symbol || SYMBOLS[index % SYMBOLS.length] : "none",
+              symbolSize: showSymbol ? 12 : 0, // 图标大小
+              showSymbol: showSymbol, // 是否显示符号点
+              showAllSymbol: true, // 强制显示所有符号点，不受图表缩放影响
+              sampling: "none", // 禁用数据采样，确保所有点都渲染
+              // 数据点标签（参考 LJ 图）
+              label: {
+                show: true,
+                position: "top",
+                formatter: (params) => {
+                  // params.data 格式: [index, value, dataObject]
+                  if (!Array.isArray(params.data) || params.data.length < 3) return "";
+                  const dataItem = params.data[2];
+                  if (!dataItem) return "";
+                  const parts = [];
+                  console.log("dataItem--------", dataItem);
+
+                  // 默认显示值 - 如果有原始值（被截断的情况），显示原始值
+                  // const displayValue = dataItem.originalValue !== undefined ? dataItem.originalValue : dataItem.value;
+                  // const precision = padZero ? 3 : displayValue % 1 === 0 ? 0 : 3;
+                  // parts.push(displayValue.toFixed(precision));
+                  // 质控日期
+                  if (showDate && dataItem.date) {
+                    parts.push(dayjs(dataItem.date).format("YYYY-MM-DD"));
+                  }
+                  // 质控状态
+                  if (showStatus && dataItem.qcStatusName) {
+                    parts.push(dataItem.qcStatusName);
+                  }
+                  // 质控结果
+                  if (showResult && dataItem.measuredValue !== undefined) {
+                    parts.push(dataItem.measuredValue);
+                  }
+                  // 操作者
+                  if (showOperator && dataItem.operator) {
+                    parts.push(dataItem.operator);
+                  }
+                  return parts.join("\n");
+                },
+                color: "#000",
+                fontSize: 12,
+                // backgroundColor: "rgba(255, 255, 255, 0.9)",
+                padding: [1, 1],
+                borderRadius: 2
+              }
+              // markLine 已移至独立的隐藏系列中，不再绑定在数据系列上
+            };
+          })
         : []),
       // 不正常点（status=0）的 X 标记显示 - 根据 showPoints 控制显示/隐藏
       // 为每个系列分别创建不正常点散点图
@@ -727,27 +799,29 @@ const initChart = () => {
                     return "×";
                   }
                 },
-                data: processedItem.excludedData.map((dataItem) => {
-                  let processedValue = dataItem.value;
-                  let originalValue = dataItem.value;
+                data: processedItem.excludedData
+                  .filter((dataItem) => dataItem !== null && dataItem !== undefined) // 过滤掉 null 值
+                  .map((dataItem) => {
+                    let processedValue = dataItem.value;
+                    let originalValue = dataItem.value;
 
-                  // 极限值截断处理
-                  if (limitUp !== null && dataItem.value > limitUp) {
-                    processedValue = limitUp;
-                  }
-                  if (limitDown !== null && dataItem.value < limitDown) {
-                    processedValue = limitDown;
-                  }
-
-                  return {
-                    value: [dataItem.index, processedValue],
-                    rawData: {
-                      ...dataItem,
-                      value: processedValue,
-                      originalValue: originalValue !== processedValue ? originalValue : undefined
+                    // 极限值截断处理
+                    if (limitUp !== null && dataItem.value > limitUp) {
+                      processedValue = limitUp;
                     }
-                  };
-                }),
+                    if (limitDown !== null && dataItem.value < limitDown) {
+                      processedValue = limitDown;
+                    }
+
+                    return {
+                      value: [dataItem.index, processedValue],
+                      rawData: {
+                        ...dataItem,
+                        value: processedValue,
+                        originalValue: originalValue !== processedValue ? originalValue : undefined
+                      }
+                    };
+                  }),
                 z: 11, // 层级高于普通数据点
                 yAxisIndex: 0
               }

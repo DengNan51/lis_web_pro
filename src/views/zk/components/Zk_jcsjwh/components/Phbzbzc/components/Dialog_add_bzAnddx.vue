@@ -440,7 +440,8 @@ const handleSave = async () => {
     if (res.code === 200) {
       ElMessage.success("保存成功");
       onClose();
-      emits("success");
+      // 传递 isEdit 参数，用于区分新增和编辑
+      emits("success", { isEdit: isEdit.value });
     } else {
       // ElMessage.error(res.message || "保存失败");
     }

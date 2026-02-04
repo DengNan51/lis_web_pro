@@ -428,6 +428,7 @@ const updateChartData = async () => {
     const res = await getMonthlyLjGraphic(requestParams);
     if (res && res.code === 200 && Array.isArray(res.data) && res.data.length > 0) {
       ljChartDataList.value = (res.data || []).map((ljData) => ({
+        ...ljData,
         qcName: ljData.qcName || selectedRows.map((r) => r.qcName).join(" + ") || "质控物",
         target: ljData.target,
         sd: ljData.sd,
@@ -454,7 +455,7 @@ const updateChartData = async () => {
         yAxisData: ljData.yAxisData,
         markLines: ljData.markLines,
         colors: ljData.colors,
-        qcData: ljData.qcData
+        qcData: ljData.qcData,
       }));
       await nextTick();
       showLjChart.value = ljChartDataList.value.length > 0;
@@ -466,6 +467,7 @@ const updateChartData = async () => {
     const zRes = await getMonthlyZScoreGraphic(requestParams);
     if (zRes && zRes.code === 200 && Array.isArray(zRes.data) && zRes.data.length > 0) {
       zChartDataList.value = (zRes.data || []).map((zData) => ({
+        ...zData,
         limitUp: zData.limitUp,
         limitDown: zData.limitDown,
         yAxisData: zData.yAxisData,
@@ -520,6 +522,7 @@ const updateChartData = async () => {
     const qRes = await getMonthlyQualitativeGraphic(qParams);
     if (qRes && qRes.code === 200 && Array.isArray(qRes.data) && qRes.data.length > 0) {
       qualitativeChartDataList.value = (qRes.data || []).map((qData) => ({
+        ...qData,
         yAxisData: qData.yAxisData,
         markLines: qData.markLines,
         series: (qData.series || []).map((s) => ({
