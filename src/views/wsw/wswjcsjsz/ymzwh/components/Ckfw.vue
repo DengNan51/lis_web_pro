@@ -93,17 +93,20 @@
         <template #reportGroup="{ row }">
           <el-input v-model="row.reportGroup" size="small" />
         </template>
+        <!-- 参考显示低值/参考显示高值：暂时不用，先整列注释（包含列配置与插槽） -->
+        <!--
         <template #refShowLow="{ row }">
           <el-input v-model="row.refShowLow" size="small" />
         </template>
         <template #refShowHigh="{ row }">
           <el-input v-model="row.refShowHigh" size="small" />
         </template>
+        -->
         <template #refLow="{ row }">
-          <el-input v-model="row.refLow" size="small" />
+          <el-input v-model="row.refLow" size="small" @blur="() => validateRefLowHigh(row, 'low')" />
         </template>
         <template #refHigh="{ row }"> 
-          <el-input v-model="row.refHigh" size="small" />
+          <el-input v-model="row.refHigh" size="small" @blur="() => validateRefLowHigh(row, 'high')" />
         </template>
         <template #refRange="{ row }"> 
           <el-input v-model="row.refRange" size="small" />
@@ -262,8 +265,8 @@ const refColumns = [
   { prop: "sampleType", label: "样本类型", width: 140 }, //插槽：下拉
   { prop: "resultUnit", label: "结果单位", width: 120 }, //插槽：文本输入框
   { prop: "reportGroup", label: "报告组ABCU", width: 140 }, //插槽：文本输入框
-  { prop: "refShowLow", label: "参考显示低值", width: 140 }, //插槽：文本输入框
-  { prop: "refShowHigh", label: "参考显示高值", width: 140 }, //插槽：文本输入框
+  // { prop: "refShowLow", label: "参考显示低值", width: 140 }, //插槽：文本输入框（暂时注释）
+  // { prop: "refShowHigh", label: "参考显示高值", width: 140 }, //插槽：文本输入框（暂时注释）
   { prop: "refLow", label: "参考低值", width: 140 }, //插槽：文本输入框
   { prop: "refHigh", label: "参考高值", width: 140 }, //插槽：文本输入框
   { prop: "refRange", label: "参考范围", width: 140 }, //插槽：文本输入框
@@ -335,11 +338,58 @@ const relateMicrobe = () => {
 const relateAtb = () => {
   dialog_glkssRef.value.openDialog();
 };
+
+const parseMaybeNumber = (val) => {
+  if (val === "" || val === null || val === undefined) return null;
+  const num = Number(String(val).trim());
+  return Number.isFinite(num) ? num : null;
+};
+
+const validateRefLowHigh = (row, changed) => {
+  const lowNum = parseMaybeNumber(row?.refLow);
+  const highNum = parseMaybeNumber(row?.refHigh);
+  if (lowNum === null || highNum === null) return true;
+  if (highNum > lowNum) {
+    // 输入完成且校验通过时，立刻回显参考范围
+    row.refRange = `≥${row.refHigh}  ≤${row.refLow}`;
+    return true;
+  }
+
+  ElMessage.warning("参考高值必须大于参考低值");
+  if (changed === "high") {
+    row.refHigh = "";
+  } else {
+    row.refLow = "";
+  }
+  return false;
+};
+
 const saveRef = async () => {
   if (!refRef.value.tableData || refRef.value.tableData.length === 0) {
     ElMessage.warning("没有数据可保存");
     return;
   }
+
+  const invalidRow = (refRef.value.tableData || []).find((r) => {
+    const lowNum = parseMaybeNumber(r?.refLow);
+    const highNum = parseMaybeNumber(r?.refHigh);
+    return lowNum !== null && highNum !== null && !(highNum > lowNum);
+  });
+  if (invalidRow) {
+    ElMessage.warning("参考高值必须大于参考低值");
+    return;
+  }
+
+  // 当参考低值(refLow)和参考高值(refHigh)都存在，并且满足 high > low 时：
+  // 参考范围(refRange)保存时自动拼为 “≥高值  ≤低值”（两个空格是按你示例格式）
+  (refRef.value.tableData || []).forEach((r) => {
+    const lowNum = parseMaybeNumber(r?.refLow);
+    const highNum = parseMaybeNumber(r?.refHigh);
+    if (lowNum !== null && highNum !== null && highNum > lowNum) {
+      r.refRange = `≥${r.refHigh}  ≤${r.refLow}`;
+    }
+  });
+
   const res = await ymgzwh_ckfw_save(refRef.value.tableData);
   ElMessage.success("保存成功");
   refreshRef();
