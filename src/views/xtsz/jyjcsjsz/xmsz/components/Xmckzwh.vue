@@ -30,8 +30,8 @@
 
     <ShowTable ref="tblRef" class="flex-1" :columns="columns" :pagination-is-show="true" :get-list-api="getListApi">
       <template #actions="{ row }">
-        <el-button link type="primary" size="mini" @click="openAdd(row)">编辑</el-button>
-        <el-button link type="primary" size="mini" @click="">删除</el-button>
+        <el-button link type="primary" size="small" @click="openAdd(row)">编辑</el-button>
+        <el-button link type="primary" size="small" @click="">删除</el-button>
       </template>
     </ShowTable>
 
