@@ -48,10 +48,10 @@
         <!-- 年龄 -->
         <template #ageRange>
           <div class="flex items-center gap-2">
-            <el-input type v-model="form.ageLow" placeholder="" class="flex-1 overflow-hidden"></el-input>
+            <el-input type="number" v-model="form.ageLow" placeholder="请输入" class="flex-1 overflow-hidden"></el-input>
             <span>-</span>
-            <el-input type v-model="form.ageHigh" placeholder="" class="flex-1 overflow-hidden"></el-input>
-            <el-select v-model="form.ageUnit" placeholder="" class="flex-1 overflow-hidden">
+            <el-input type="number" v-model="form.ageHigh" placeholder="请输入" class="flex-1 overflow-hidden"></el-input>
+            <el-select v-model="form.ageUnit" placeholder="请选择" class="flex-1 overflow-hidden">
               <el-option v-for="(item, index) in dicts.age_unit" :key="index" :label="item.name" :value="item.value" />
             </el-select>
           </div>
@@ -140,9 +140,9 @@ const formConfig = computed(() => [
   { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { labelKey: "name", valueKey: "value" } },
   { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" }, rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "判定次序", span: 24, prop: "tsort", attrs: { type: "number", placeholder: "请输入" } },
-  { type: "input", label: "项目参考值", span: 8, prop: "qualitativeRefValue" },
-  { type: "input", label: "报警值", span: 8, prop: "qualitativeAlertLimit" },
-  { type: "select", label: "报警状态", span: 8, prop: "qualitativeAlertStatus", options: [] },
+  { type: "input", label: "项目参考值", span: 8, prop: "qualitativeRefValue", attrs: { placeholder: "请输入" } },
+  { type: "input", label: "报警值", span: 8, prop: "qualitativeAlertLimit", attrs: { placeholder: "请输入" } },
+  { type: "select", label: "报警状态", span: 8, prop: "qualitativeAlertStatus", options: [] , attrs: { placeholder: "请选择" }},
   { type: "slot", label: "", span: 24, prop: "qualitativeResultIsOverride", attrs: {} }
 ]);
 

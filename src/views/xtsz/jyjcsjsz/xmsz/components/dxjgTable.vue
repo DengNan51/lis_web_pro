@@ -8,44 +8,44 @@ const modelValue = defineModel();
       <td>高值H状态时</td>
       <td>将参考值转换为</td>
       <td>
-        <el-input v-model="modelValue.qualitativeResultH"></el-input>
+        <el-input v-model="modelValue.qualitativeResultH" placeholder="请输入"></el-input>
       </td>
       <td>将参考值转换为</td>
       <td>
-        <el-select v-model="modelValue.qualitativeResultHOverride"></el-select>
+        <el-select v-model="modelValue.qualitativeResultHOverride" placeholder="请选择"></el-select>
       </td>
     </tr>
     <tr>
       <td>低值L状态时</td>
       <td>将参考值转换为</td>
       <td>
-        <el-input v-model="modelValue.qualitativeResultL"></el-input>
+        <el-input v-model="modelValue.qualitativeResultL" placeholder="请输入"></el-input>
       </td>
       <td>将参考值转换为</td>
       <td>
-        <el-select v-model="modelValue.qualitativeResultLOverride"></el-select>
+        <el-select v-model="modelValue.qualitativeResultLOverride" placeholder="请选择"></el-select>
       </td>
     </tr>
     <tr>
       <td>异常高HH状态时</td>
       <td>将参考值转换为</td>
       <td>
-        <el-input v-model="modelValue.qualitativeResultHH"></el-input>
+        <el-input v-model="modelValue.qualitativeResultHH" placeholder="请输入"></el-input>
       </td>
       <td>将参考值转换为</td>
       <td>
-        <el-select v-model="modelValue.qualitativeResultHHOverride"></el-select>
+        <el-select v-model="modelValue.qualitativeResultHHOverride" placeholder="请选择"></el-select>
       </td>
     </tr>
     <tr>
       <td>异常低LL状态时</td>
       <td>将参考值转换为</td>
       <td>
-        <el-input v-model="modelValue.qualitativeResultLL"></el-input>
+        <el-input v-model="modelValue.qualitativeResultLL" placeholder="请输入"></el-input>
       </td>
       <td>将参考值转换为</td>
       <td>
-        <el-select v-model="modelValue.qualitativeResultLLOverride"></el-select>
+        <el-select v-model="modelValue.qualitativeResultLLOverride" placeholder="请选择"></el-select>
       </td>
     </tr>
   </table>
