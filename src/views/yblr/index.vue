@@ -10,8 +10,6 @@ import { ElMessage } from "element-plus";
 import SearchSelectVal from "@/components/searchSelectVal/index.vue";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 
-// const { dicts } = useDicts([], true);
-
 const headerForm = ref({});
 
 const formData = ref({
@@ -67,26 +65,11 @@ const save = async () => {
 /**
  * 已选列表
  */
-// const tableRef = ref();
 const columns = ref([
   { prop: "tname", label: "项目名称", minWidth: 120 },
   { prop: "nameShort", label: "项目简称", minWidth: 120 },
   { prop: "code", label: "项目编码", minWidth: 120 }
-  // { prop: "action", label: "操作", minWidth: 120 }
 ]);
-// const columnsTables = ref([]);
-// const getTableListApi = () => {
-//   return Promise.resolve({
-//     code: 200,
-//     data: {
-//       records: Array.from({ length: 5 }, (_, index) => ({
-//         name: `项目${index + 1}`,
-//         shortName: `项目简称${index + 1}`,
-//         code: `项目编码${index + 1}`
-//       }))
-//     }
-//   });
-// };
 
 /**
  * 项目列表
@@ -211,12 +194,6 @@ onMounted(async () => {
         <left-form ref="leftFormRef" v-model="formData" :headerForm="headerForm" class="w-[300px]" style="border-right: 1px solid #e7e7e7"></left-form>
         <div class="flex-1 overflow-hidden flex flex-col px-[16px]">
           <div class="py-2 border-b border-[#e5e6eb] font-semibold text-sm">已选项目</div>
-          <!--            <ShowTable ref="tableRef" class="!h-[201px] flex-shrink-0" :indexType="false" :columns="columns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false">-->
-          <!--              <template #action="{ row }">-->
-          <!--                <el-button link type="danger" class="!ml-0">删除</el-button>-->
-          <!--              </template>-->
-          <!--            </ShowTable>-->
-
           <el-table :data="formData.itemList" class="!h-[201px] flex-shrink-0">
             <el-table-column v-for="i in columns" :key="i.prop" v-bind="i"></el-table-column>
             <el-table-column label="操作">
