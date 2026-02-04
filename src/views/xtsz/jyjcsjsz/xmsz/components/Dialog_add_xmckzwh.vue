@@ -243,9 +243,9 @@ const handleSave = async () => {
     ...form,
     resultType: "1", // 1 定量 2 定性
     itemId: props.selectedId,
-    refValueRange: getRangeValue(form.value.refLowOperator, form.value.refLow, form.value.refHighOperator, form.value.refHigh), // 定性参考值范围
-    criticalValueRange: getRangeValue(form.value.warnLowOperator, form.value.warnLow, form.value.warnHighOperator, form.value.warnHigh), // 危急值范围
-    warnValueRange: getRangeValue(form.value.criticalLowOperator, form.value.criticalLow, form.value.criticalHighOperator, form.value.criticalHigh) // 警告值范围
+    refValueRange: getRangeValue(form.refLowOperator, form.refLow, form.refHighOperator, form.refHigh), // 定性参考值范围
+    criticalValueRange: getRangeValue(form.warnLowOperator, form.warnLow, form.warnHighOperator, form.warnHigh), // 危急值范围
+    warnValueRange: getRangeValue(form.criticalLowOperator, form.criticalLow, form.criticalHighOperator, form.criticalHigh) // 警告值范围
   });
   if (res?.code === 0 || res?.code === 200) {
     ElMessage.success("保存成功");
