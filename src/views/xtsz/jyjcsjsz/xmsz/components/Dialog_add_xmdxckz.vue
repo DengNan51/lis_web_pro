@@ -1,0 +1,199 @@
+<template>
+  <el-dialog v-model="visible" width="1150px" :close-on-click-modal="false" :destroy-on-close="true" title="新增/编辑项目参考值">
+    <div class="max-h-[70vh] pr-1">
+      <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
+        <template #tsort="{ formData, item }">
+          <!-- 平分3份：输入框占2份，复选框占1份 -->
+          <div class="w-full grid grid-cols-[1fr] gap-[12px]" style="grid-template-columns: repeat(3, 1fr)">
+            <el-input v-model="formData[item.prop]" class="" v-bind="item.attrs" />
+            <el-checkbox v-model="formData.isDefault" label="是否默认" true-value="1" false-value="0" />
+          </div>
+        </template>
+        <!-- 检验小组 -->
+        <template #groupId>
+          <searchSelectVal
+            v-model="form.groupId"
+            placeholder="请选择"
+            clearable
+            class="w-[240px]"
+            :httpFn="jyzsz_getTableList"
+            :sendData="{ itemId: props.selectedId }"
+            label="tname"
+            value="id"
+            listName="records"
+            pageSizeKey="pageSize"
+            pageKey="pageNum"
+            :includeKeyword="true"
+            :defaults="[{ id: form.groupId || '', tname: form.groupName || '' }]"
+          />
+        </template>
+        <!-- 仪器 -->
+        <template #instrumentId>
+          <searchSelectVal
+            v-model="form.instrumentId"
+            placeholder="请选择"
+            clearable
+            class="w-[240px]"
+            :httpFn="yqsz_getTableList"
+            :sendData="{ status: 1, itemId: props.selectedId }"
+            label="tname"
+            value="id"
+            listName="records"
+            pageSizeKey="pageSize"
+            pageKey="pageNum"
+            :includeKeyword="true"
+            :defaults="[{ id: form.instrumentId || '', tname: form.instrumentName || '' }]"
+          />
+        </template>
+        <!-- 年龄 -->
+        <template #ageRange>
+          <div class="flex items-center gap-2">
+            <el-input type v-model="form.ageLow" placeholder="" class="flex-1 overflow-hidden"></el-input>
+            <span>-</span>
+            <el-input type v-model="form.ageHigh" placeholder="" class="flex-1 overflow-hidden"></el-input>
+            <el-select v-model="form.ageUnit" placeholder="" class="flex-1 overflow-hidden">
+              <el-option v-for="(item, index) in dicts.age_unit" :key="index" :label="item.name" :value="item.value" />
+            </el-select>
+          </div>
+        </template>
+        <template #qualitativeResultIsOverride>
+          <div class="flex flex-col gap-[12px] w-full">
+            <el-checkbox v-model="form.qualitativeResultIsOverride" label="当定性结果为以下状态时，是否进行转换" />
+            <dxjg-table v-model="form"></dxjg-table>
+            <div class="flex items-center">
+              <div class="text-[#D54941]">*</div>
+              <div class="text-1">注意：系统判定优先采用未默认参考范围，条件未满足的时候，则采用默认参考范围</div>
+            </div>
+          </div>
+        </template>
+      </CustomForm>
+    </div>
+
+    <template #footer>
+      <span class="dialog-footer">
+        <el-button @click="visible = false">取消</el-button>
+        <zy-button type="primary" @click="handleSave">保存</zy-button>
+      </span>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup>
+import { ref, reactive, computed } from "vue";
+import { ElMessage } from "element-plus";
+import CustomForm from "@/components/CustomForm/index.vue";
+import { xmsz_xmckzwh_save, jyzsz_getTableList, yqsz_getTableList, xmsz_xmckzwh_getTableList, xmsz_xmckzwh_getQualitative } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+import DxjgTable from "@/views/xtsz/jyjcsjsz/xmsz/components/dxjgTable.vue";
+const props = defineProps({
+  selectedId: { type: [String, Number], default: null }
+});
+const emits = defineEmits(["success"]);
+const { fixedDicts } = useFixedDicts([
+  "ItemResultFormatEnum " //结果格式
+]);
+const { dicts } = useDicts([
+  "dept", //科室
+  "age_unit", //年龄单位
+  "gender", //性别
+  "sample_type" //样本类型
+]);
+const visible = ref(false);
+const formRef = ref();
+
+const emptyForm = {
+  id: null,
+  groupId: null,
+  groupName: "",
+  instrumentId: null,
+  instrumentName: "",
+  deptId: null,
+  sex: null,
+  ageLow: null,
+  ageHigh: null,
+  ageUnit: null,
+  sampleType: null,
+  refLowOperator: null,
+  refLow: null,
+  refHigh: null,
+  refHighOperator: null,
+  criticalLowOperator: null,
+  criticalLow: null,
+  criticalHigh: null,
+  criticalHighOperator: null,
+  warnLowOperator: null,
+  warnLow: null,
+  warnHigh: null,
+  warnHighOperator: null,
+  remark: ""
+  // refQualitative: null
+};
+const form = reactive({ ...emptyForm });
+
+const qualitativeOptions = ref([]);
+
+const formConfig = computed(() => [
+  { type: "slot", label: "小组", span: 8, prop: "groupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value" } },
+  { type: "slot", label: "仪器", span: 8, prop: "instrumentId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "slot", label: "年龄", span: 8, prop: "ageRange" },
+  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" }, rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "slot", label: "判定次序", span: 24, prop: "tsort", attrs: { type: "number", placeholder: "请输入" } },
+  { type: "input", label: "项目参考值", span: 8, prop: "qualitativeRefValue" },
+  { type: "input", label: "报警值", span: 8, prop: "qualitativeAlertLimit" },
+  { type: "select", label: "报警状态", span: 8, prop: "qualitativeAlertStatus", options: [] },
+  { type: "slot", label: "", span: 24, prop: "qualitativeResultIsOverride", attrs: {} }
+]);
+
+const getRangeValue = (lowOp, lowVal, highOp, highVal) => {
+  // 处理空值
+  if (!lowOp && !lowVal && !highOp && !highVal) return "";
+  return [`${lowOp || ""}${lowVal || ""}`, `${highOp || ""}${highVal || ""}`].join("，");
+};
+
+const open = async (row) => {
+  Object.assign(form, emptyForm, row);
+  visible.value = true;
+  let res = await xmsz_xmckzwh_getQualitative();
+  qualitativeOptions.value = res.data || [];
+  console.log("1231");
+};
+
+const handleSave = async () => {
+  await formRef.value?.validate?.();
+  const res = await xmsz_xmckzwh_save({
+    ...form,
+    resultType: "2", // 1 定量 2 定性
+    itemId: props.selectedId
+  });
+  if (res?.code === 0 || res?.code === 200) {
+    ElMessage.success("保存成功");
+    visible.value = false;
+    emits("success");
+  }
+};
+
+defineExpose({ open });
+</script>
+
+<style scoped lang="scss">
+.inputBg {
+  box-shadow: 0 0 0 1px #d9e1ff inset;
+  text-align: center;
+  flex: 1;
+  overflow: hidden;
+}
+.text-1 {
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  color: var(--text-icon-font-gy-260-secondary, rgba(0, 0, 0, 0.6));
+  text-overflow: ellipsis;
+  font-family: "PingFang SC";
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 22px;
+}
+</style>

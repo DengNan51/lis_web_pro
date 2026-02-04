@@ -24,13 +24,19 @@
       <el-button @click="resetQuery">重置</el-button>
     </div>
     <div class="flex items-center justify-start mb-[12px] gap-2">
-      <el-button type="primary" @click="openAdd">新增定量参考范围</el-button>
-      <el-button type="primary" @click="">新增定性参考范围</el-button>
+      <el-button type="primary" @click="openAdd({ resultType: 1 })">新增定量参考范围</el-button>
+      <el-button type="primary" @click="openAdd({ resultType: 2 })">新增定性参考范围</el-button>
     </div>
 
-    <ShowTable ref="tblRef" class="flex-1" :columns="columns" :pagination-is-show="true" :get-list-api="getListApi" />
+    <ShowTable ref="tblRef" class="flex-1" :columns="columns" :pagination-is-show="true" :get-list-api="getListApi">
+      <template #actions="{ row }">
+        <el-button link type="primary" size="mini" @click="openAdd(row)">编辑</el-button>
+        <el-button link type="primary" size="mini" @click="">删除</el-button>
+      </template>
+    </ShowTable>
 
     <Dialog_add_xmckzwh ref="dialogRef" :selectedId="props.selectedId" @success="refresh(true)" />
+    <Dialog_add_xmdxckz ref="dialogXmdxRef" :selectedId="props.selectedId" @success="refresh(true)" />
   </div>
 </template>
 
@@ -40,6 +46,7 @@ import ShowTable from "@/components/showTable/index.vue";
 import Dialog_add_xmckzwh from "./Dialog_add_xmckzwh.vue";
 import { xmsz_xmckzwh_getTableList, yqsz_getTableList, jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { useFixedDicts, useDicts } from "@/hooks/useDicts";
+import Dialog_add_xmdxckz from "@/views/xtsz/jyjcsjsz/xmsz/components/Dialog_add_xmdxckz.vue";
 const { fixedDicts } = useFixedDicts([]);
 const { dicts } = useDicts([
   "sample_type" //样本类型
@@ -51,6 +58,7 @@ const props = defineProps({
 
 const tblRef = ref();
 const dialogRef = ref();
+const dialogXmdxRef = ref();
 
 const query = reactive({ groupId: "", sampleType: "", instrumentId: "" });
 
@@ -67,7 +75,8 @@ const columns = [
   { prop: "criticalHigh", label: "危急高值", width: 100, format: (row) => `${row?.criticalHighOperator || ""} ${row?.criticalHigh || ""}` },
   { prop: "instrumentName", label: "仪器", minWidth: 140, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", width: 120 },
-  { prop: "groupName", label: "小组", width: 120 }
+  { prop: "groupName", label: "小组", width: 120 },
+  { prop: "actions", label: "操作", width: 120, fixed: "right" }
 ];
 
 const getListApi = async (params) => {
@@ -83,7 +92,15 @@ const getListApi = async (params) => {
 };
 
 const refresh = (reset = false) => tblRef.value?.getList({ ...query }, reset);
-const openAdd = () => dialogRef.value?.open();
+const openAdd = (row) => {
+  // 1 定量 2 定性
+  if (row.resultType == 1) {
+    dialogRef.value?.open(row);
+  }
+  if (row.resultType == 2) {
+    dialogXmdxRef.value?.open(row);
+  }
+};
 const resetQuery = () => {
   query.groupId = "";
   query.sampleType = "";
