@@ -829,11 +829,10 @@ const initChart = () => {
           })
         : []),
       // 垂直线 series（根据 showVerticalLine 控制）
-      ...(showVerticalLine && props.chartData.series && props.chartData.series.length > 0
-        ? props.chartData.series.flatMap((seriesItem, seriesIndex) => {
-            const seriesData = seriesItem.data || [];
-            return seriesData
-              .map((dataItem, dataIndex) => {
+      ...(showVerticalLine && props.chartData.series && props.chartData.series.length > 0? props.chartData.series.flatMap((seriesItem, seriesIndex) => {
+        // props.chartData?.echartsConfig?.xAxisType === "date" 分为两种情况 normalData：正常数据     excludedData：不正常点 打岔的   ： data:质控
+        const seriesData =props.chartData?.echartsConfig?.xAxisType === "date" ? seriesItem.normalData || [] : seriesItem.data || [];
+            return seriesData.map((dataItem, dataIndex) => {
                 // 跳过 null 值
                 if (dataItem === null || dataItem === undefined) return null;
 
@@ -865,14 +864,13 @@ const initChart = () => {
                   yAxisIndex: 0,
                   silent: true // 不响应鼠标事件
                 };
-              })
-              .filter((item) => item !== null); // 过滤掉 null 值
+              }).filter((item) => item !== null); // 过滤掉 null 值
           })
         : []),
       // 实时分割线 series（深绿色竖线，根据数据点的 showSplitLine 属性控制）
       ...(config.showSplitLine && props.chartData.series && props.chartData.series.length > 0
         ? props.chartData.series.flatMap((seriesItem, seriesIndex) => {
-            const seriesData = seriesItem.data || [];
+            const seriesData = props.chartData?.echartsConfig?.xAxisType === "date" ? seriesItem.normalData || [] : seriesItem.data || [];
             return seriesData
               .map((dataItem, dataIndex) => {
                 // 只处理有 showSplitLine=true 的数据点

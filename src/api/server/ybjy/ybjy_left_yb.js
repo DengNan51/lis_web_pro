@@ -1,0 +1,100 @@
+
+import { http } from "@/api/index";
+
+// 样本检验-左边-样本信息查询 post /sampleCheck/searchByBarCode
+export const ybjy_left_ybxxTableList = (data) => {
+  return http.request("post", "/sampleCheck/searchByBarCode", {
+    data: data
+  });
+};
+
+// 样本检验-左边-总样本数 post /sampleCheck/totalSample
+export const ybjy_left_totalNum = (data) => {
+  return http.request("post", "/sampleCheck/totalSample", {
+    data: data
+  });
+};
+
+// 样本检验-左边-新增样本 post /sampleCheck/add
+export const ybjy_left_addSample = (data) => {
+  return http.request("post", "/sampleCheck/add", {
+    data: data
+  });
+};
+
+// 样本检验-左边-更新样本信息 post /sampleCheck/update
+export const ybjy_left_updateSample = (data) => {
+  return http.request("post", "/sampleCheck/update", {
+    data: data
+  });
+};
+
+// 样本检验-左边-检验确认 post /sampleCheck/confirm
+export const ybjy_left_confirmSample = (data) => {
+  return http.request("post", "/sampleCheck/confirm", {
+    data: data
+  });
+};
+
+// 样本检验-左边-取消确认 post /sampleCheck/cancelConfirm
+export const ybjy_left_cancelConfirm = (data) => {
+  return http.request("post", "/sampleCheck/cancelConfirm", {
+    data: data
+  });
+};
+
+// 样本检验-左边-初审 post /sampleCheck/firstCheck
+export const ybjy_left_firstCheck = (data) => {
+  return http.request("post", "/sampleCheck/firstCheck", {
+    data: data
+  });
+};
+
+// 样本检验-左边-复审 post /sampleCheck/secondCheck
+export const ybjy_left_secondCheck = (data) => {
+  return http.request("post", "/sampleCheck/secondCheck", {
+    data: data
+  });
+};
+
+// 样本检验-左边-取消审核 post /sampleCheck/cancelCheck
+export const ybjy_left_cancelCheck = (data) => {
+  return http.request("post", "/sampleCheck/cancelCheck", {
+    data: data
+  });
+};
+
+// 样本检验-左边-常规转质控 post /sampleCheck/transferQc
+export const ybjy_left_transferQc = (data) => {
+  return http.request("post", "/sampleCheck/transferQc", {
+    data: data
+  });
+};
+
+// 样本检验-左边-通过样本号获取样本信息 post /sampleCheck/getSampleInfo
+export const ybjy_left_getSampleInfo = (data) => {
+  return http.request("post", "/sampleCheck/getSampleInfo", {
+    data: data
+  });
+};
+
+// 样本检验-左边-样本撤销核收 post /sampleCheck/cancelSample
+export const ybjy_left_cancelSample = (data) => {
+  return http.request("post", "/sampleCheck/cancelSample", {
+    data: data
+  });
+};
+
+// 样本检验-左边-样本作废(删除) post /sampleCheck/invalidSample
+export const ybjy_left_invalidSample = (data) => {
+  return http.request("post", "/sampleCheck/invalidSample", {
+    data: data
+  });
+};
+
+// 样本检验-左边-取消作废(删除) post /sampleCheck/cancelInvalidSample
+export const ybjy_left_cancelInvalidSample = (data) => {
+  return http.request("post", "/sampleCheck/cancelInvalidSample", {
+    data: data
+  });
+};
