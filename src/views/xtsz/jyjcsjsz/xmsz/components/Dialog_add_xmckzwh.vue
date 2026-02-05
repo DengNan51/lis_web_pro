@@ -58,7 +58,7 @@
         </template>
         <!-- 项目参考值 -->
         <template #refRange>
-          <div class="flex flex-col gap-[8px]">
+          <div class="flex flex-col gap-[12px]">
             <div class="flex items-center gap-2">
               <el-select v-model="form.refLowOperator" placeholder="" class="flex-1 overflow-hidden">
                 <el-option label=">" value=">" />
@@ -67,7 +67,9 @@
                 <el-option label="≥" value="≥" />
               </el-select>
               <el-input type="number" v-model="form.refLow" placeholder="" class="flex-1 overflow-hidden" />
-              <div inputBg class="inputBg bg-[#56C08D]">L</div>
+              <!--              <div inputBg class="inputBg bg-[#56C08D]">L</div>-->
+
+              <span>-</span>
 
               <el-select v-model="form.refHighOperator" placeholder="" class="flex-1 overflow-hidden">
                 <el-option label=">" value=">" />
@@ -76,11 +78,12 @@
                 <el-option label="≥" value="≥" />
               </el-select>
               <el-input type="number" v-model="form.refHigh" placeholder="" class="flex-1 overflow-hidden" />
-              <div inputBg class="inputBg bg-[#56C08D]">H</div>
+              <!--              <div inputBg class="inputBg bg-[#56C08D]">H</div>-->
             </div>
             <div>
               <el-input readonly :modelValue="getRangeValue(form.refLowOperator, form.refLow, form.refHighOperator, form.refHigh)"></el-input>
             </div>
+            <div class="text-red-400">低于/高于参考范围状态分别为L/H</div>
           </div>
         </template>
         <!-- 警告值范围 -->
@@ -226,9 +229,68 @@ const formConfig = computed(() => [
 ]);
 
 const getRangeValue = (lowOp, lowVal, highOp, highVal) => {
-  // 处理空值
-  if (!lowOp && !lowVal && !highOp && !highVal) return "";
-  return [`${lowOp || ""}${lowVal || ""}`, `${highOp || ""}${highVal || ""}`].join("，");
+  const hasLow = lowVal !== null && lowVal !== undefined && lowVal !== "";
+  const hasHigh = highVal !== null && highVal !== undefined && highVal !== "";
+
+  if (!hasLow && !hasHigh) return "";
+
+  if (hasLow && hasHigh) {
+    const v1 = Number(lowVal);
+    const v2 = Number(highVal);
+    const isValidNum = !isNaN(v1) && !isNaN(v2);
+
+    // 1. 都没有操作符：自动排序并显示为区间
+    if (!lowOp && !highOp) {
+      if (isValidNum && v1 > v2) return `${highVal}-${lowVal}`;
+      return `${lowVal}-${highVal}`;
+    }
+
+    const isLower = (op) => op === ">" || op === "≥";
+    const isUpper = (op) => op === "<" || op === "≤";
+
+    // 2. 同大取最大 (都是 > 或 ≥)
+    // if (isLower(lowOp) && isLower(highOp)) {
+    //   if (isValidNum) {
+    //     return v1 > v2 ? `${lowOp}${lowVal}` : `${highOp}${highVal}`;
+    //   }
+    // }
+
+    // 3. 同小取最小 (都是 < 或 ≤)
+    // if (isUpper(lowOp) && isUpper(highOp)) {
+    //   if (isValidNum) {
+    //     return v1 < v2 ? `${lowOp}${lowVal}` : `${highOp}${highVal}`;
+    //   }
+    // }
+
+    // 4. 反向输入：左边是上限(<,<=)，右边是下限(>,>=)
+    // 例如：左 <10，右 >1。如果 1 < 10，则构成 1-10 区间
+    if (isUpper(lowOp) && isLower(highOp)) {
+      if (isValidNum && v2 < v1) return `${highVal}-${lowVal}`;
+    }
+
+    // 5. 正向输入：左边是下限(>,>=,空)，右边是上限(<,<=,空)
+    // 例如：左 >1，右 <10。如果 1 < 10，则构成 1-10 区间
+    const isLowCompatible = !lowOp || isLower(lowOp);
+    const isHighCompatible = !highOp || isUpper(highOp);
+
+    if (isLowCompatible && isHighCompatible) {
+      if (isValidNum && v1 < v2) return `${lowVal}-${highVal}`;
+    }
+
+    // 6. 否则：分离显示，按数值从小到大排序
+    if (isValidNum && v1 > v2) {
+      return `${highOp || ""}${highVal}，${lowOp || ""}${lowVal}`;
+    }
+    return `${lowOp || ""}${lowVal}，${highOp || ""}${highVal}`;
+  }
+
+  if (hasLow) {
+    return `${lowOp || ""}${lowVal}`;
+  }
+
+  if (hasHigh) {
+    return `${highOp || ""}${highVal}`;
+  }
 };
 
 const open = async (row) => {
@@ -262,8 +324,8 @@ const handleSave = async () => {
     resultType: "1", // 1 定量 2 定性
     itemId: props.selectedId,
     refValueRange: getRangeValue(form.refLowOperator, form.refLow, form.refHighOperator, form.refHigh), // 定性参考值范围
-    criticalValueRange: getRangeValue(form.warnLowOperator, form.warnLow, form.warnHighOperator, form.warnHigh), // 危急值范围
-    warnValueRange: getRangeValue(form.criticalLowOperator, form.criticalLow, form.criticalHighOperator, form.criticalHigh) // 警告值范围
+    warnValueRange: getRangeValue(form.warnLowOperator, form.warnLow, form.warnHighOperator, form.warnHigh), // 危急值范围
+    criticalValueRange: getRangeValue(form.criticalLowOperator, form.criticalLow, form.criticalHighOperator, form.criticalHigh) // 警告值范围
   });
   if (res?.code === 0 || res?.code === 200) {
     ElMessage.success("保存成功");
@@ -281,5 +343,8 @@ defineExpose({ open });
   text-align: center;
   flex: 1;
   overflow: hidden;
+}
+::v-deep(.el-form-item__content) {
+  overflow: unset !important;
 }
 </style>

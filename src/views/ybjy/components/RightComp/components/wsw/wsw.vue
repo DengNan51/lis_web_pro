@@ -4,15 +4,10 @@
     <div class="px-4 py-3 border-b border-[#e5e6eb] bg-gray-50">
       <h3 class="text-base font-semibold">检验项目 【肝功能测试】</h3>
     </div>
-    
+
     <!-- Tabs -->
     <el-tabs v-model="activeTab" class="flex-1 overflow-hidden" @tab-change="handleTabChange">
-      <el-tab-pane 
-        v-for="tab in tabList" 
-        :key="tab.name"
-        :label="tab.label" 
-        :name="tab.name"
-      >
+      <el-tab-pane v-for="tab in tabList" :key="tab.name" :label="tab.label" :name="tab.name">
         <div class="h-full overflow-hidden">
           <component 
             v-if="tab.component"
@@ -32,6 +27,14 @@ import {
   tab_table_type, //查询 table 类型
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
 const props = defineProps({
+  groupType: {
+    type: [String, Number],
+    default: ""
+  }, //检验组类型  通用1  微生物2
+  groupId: {
+    type: [String, Number],
+    default: ""
+  }, //检验组id
   sampleData: {
     type: Object,
     default: null
@@ -42,7 +45,7 @@ const props = defineProps({
   }
 });
 
-const activeTab = ref('ybjg');
+const activeTab = ref("ybjg");
 
 const TAB_TYPE_TO_NAME = {
   "1": "tp_jz_py",
@@ -163,7 +166,7 @@ onMounted(() => {
 });
 
 const handleTabChange = (tabName) => {
-  console.log('切换到标签页:', tabName);
+  console.log("切换到标签页:", tabName);
 };
 </script>
 
@@ -174,18 +177,18 @@ const handleTabChange = (tabName) => {
     flex-direction: column;
     height: 100%;
   }
-  
+
   :deep(.el-tabs__header) {
     margin: 0;
     padding: 0 16px;
     border-bottom: 1px solid #e5e6eb;
   }
-  
+
   :deep(.el-tabs__content) {
     flex: 1;
     overflow: hidden;
   }
-  
+
   :deep(.el-tab-pane) {
     height: 100%;
   }

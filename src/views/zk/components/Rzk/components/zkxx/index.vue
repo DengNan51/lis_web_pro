@@ -161,7 +161,8 @@ const getCompareHeaders = async (selectedRows) => {
     }));
     const requestParams = {
       date: props.queryForm?.date || "",
-      compareItems: compareItems
+      compareItems: compareItems,
+      instrumentId: props.queryForm?.instrumentId
     };
     const res = await getCompareInfoHeaders(requestParams);
     if (res.code === 200 && res.data && res.data.length > 0) {

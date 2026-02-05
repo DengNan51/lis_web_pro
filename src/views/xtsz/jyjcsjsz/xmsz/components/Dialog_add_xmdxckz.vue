@@ -180,6 +180,16 @@ const formConfig = computed(() => [
     ],
     attrs: { placeholder: "请选择" }
   },
+  {
+    label: "危急值",
+    type: "input",
+    span: 8,
+    prop: "processQualitativeResult",
+    attrs: {
+      placeholder: "++、阳"
+    },
+    events: {}
+  },
   { type: "slot", label: "", span: 24, prop: "qualitativeResultIsOverride", attrs: {} }
 ]);
 

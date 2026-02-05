@@ -175,7 +175,7 @@ const getList = () => {
   }
 
   props
-    .httpFn(requestParams)
+    .httpFn({ ...requestParams })
     .then((data) => {
       console.log("data", data);
 

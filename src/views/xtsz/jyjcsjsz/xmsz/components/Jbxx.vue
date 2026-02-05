@@ -33,7 +33,7 @@
               pageSizeKey="pageSize"
               pageKey="pageNum"
               :includeKeyword="true"
-              :defaults="[{ id: form.specialtyId, tname: form.specialtyName }]"
+              :defaults="form?.specialtyId && form?.specialtyName ? [{ id: form?.specialtyId, tname: form?.specialtyName }] : []"
             />
           </template>
           <template #calFlag="{ formData }">
