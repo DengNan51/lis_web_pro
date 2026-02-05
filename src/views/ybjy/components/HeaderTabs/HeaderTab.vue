@@ -12,8 +12,8 @@
           </el-button>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item v-for="group in groupOptions" :key="group.value" :command="group.value">
-                {{ group.label }}
+              <el-dropdown-item v-for="group in groupOptions" :key="group.id" :command="group.id">
+                {{ group.tname }}
               </el-dropdown-item>
             </el-dropdown-menu>
           </template>
@@ -22,7 +22,7 @@
 
       <!-- 右侧：动态 Tabs -->
       <el-tabs v-model="activeTab" type="card" closable @tab-remove="handleTabRemove" @tab-change="handleTabChange" class="flex-1">
-        <el-tab-pane v-for="(tab, index) in tabs" :key="index" :label="tab.label" :name="tab.value" :closable="tabs.length > 1" />
+        <el-tab-pane v-for="(tab, index) in tabs" :key="index" :label="tab.tname" :name="tab.id" :closable="tabs.length > 1" />
       </el-tabs>
     </div>
   </div>
@@ -32,21 +32,18 @@
 import { onMounted, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
-
+import { getCurrentUserCheckGroup } from "@/api/server/ybjy/ybjy_left_yb.js";
 const props = defineProps({
   selectedGroup: {
-    type: String,
-    default: ""
+    type: Object,
+    default: () => ({ groupId: "", groupType: "" })
   }
 });
 
 const emit = defineEmits(["update:selectedGroup", "change"]);
 
-// 小组选项
-const groupOptions = ref([
-  { label: "临检组", value: "1" },
-  { label: "微生物组", value: "2" }
-]);
+// 小组选项（从接口获取）
+const groupOptions = ref([]);
 
 // 动态 Tabs
 const tabs = ref([]);
@@ -61,87 +58,125 @@ const tempSelectedGroup = ref("");
 watch(
   () => props.selectedGroup,
   (val) => {
-    if (val) {
-      tempSelectedGroup.value = groupOptions.value.find((g) => g.value === val)?.label;
-      activeTab.value = val;
+    if (val && val.groupId) {
+      tempSelectedGroup.value = groupOptions.value.find((g) => g.id === val.groupId)?.tname;
+      activeTab.value = val.groupId;
     }
   },
   { immediate: true }
 );
 
 // 下拉选择小组
-const handleSelectGroup = (groupValue) => {
+const handleSelectGroup = (groupId) => {
   // 检查是否已存在
-  const exists = tabs.value.find((tab) => tab.value === groupValue);
+  const exists = tabs.value.find((tab) => tab.id === groupId);
 
   if (exists) {
     // 如果已存在，直接切换到该 tab
-    activeTab.value = groupValue;
-    tempSelectedGroup.value = exists.label;
-    ElMessage.info(`已切换到: ${exists.label}`);
+    activeTab.value = groupId;
+    tempSelectedGroup.value = exists.tname;
+    ElMessage.info(`已切换到: ${exists.tname}`);
   } else {
     // 如果不存在，新增 tab
-    const group = groupOptions.value.find((g) => g.value === groupValue);
+    const group = groupOptions.value.find((g) => g.id === groupId);
     if (group) {
       tabs.value.push({
-        value: group.value,
-        label: group.label
+        id: group.id,
+        tname: group.tname,
+        spcialtyType: group.spcialtyType
       });
-      activeTab.value = groupValue;
-      tempSelectedGroup.value = group.label;
-      ElMessage.success(`已添加: ${group.label}`);
+      activeTab.value = groupId;
+      tempSelectedGroup.value = group.tname;
+      ElMessage.success(`已添加: ${group.tname}`);
     }
   }
 
-  // 触发更新
-  emit("update:selectedGroup", groupValue);
-  emit("change", groupValue);
+  // 触发更新（传递 groupId 和 groupType）
+  const selectedData = {
+    groupId: groupId,
+    groupType: groupOptions.value.find((g) => g.id === groupId)?.spcialtyType || ""
+  };
+  emit("update:selectedGroup", selectedData);
+  emit("change", selectedData);
 };
 
 // 移除 Tab
-const handleTabRemove = (targetName) => {
+const handleTabRemove = (targetId) => {
   // 至少保留一个 tab
   if (tabs.value.length <= 1) {
     ElMessage.warning("至少保留一个标签页");
     return;
   }
 
-  const currentIndex = tabs.value.findIndex((tab) => tab.value === targetName);
+  const currentIndex = tabs.value.findIndex((tab) => tab.id === targetId);
 
   // 如果移除的是当前激活的 tab，需要切换到其他 tab
-  if (targetName === activeTab.value) {
+  if (targetId === activeTab.value) {
     // 切换到前一个或后一个 tab
     const nextTab = tabs.value[currentIndex + 1] || tabs.value[currentIndex - 1];
     if (nextTab) {
-      activeTab.value = nextTab.value;
-      tempSelectedGroup.value = nextTab.label;
-      emit("update:selectedGroup", nextTab.value);
-      emit("change", nextTab.value);
+      activeTab.value = nextTab.id;
+      tempSelectedGroup.value = nextTab.tname;
+      const selectedData = {
+        groupId: nextTab.id,
+        groupType: nextTab.spcialtyType
+      };
+      emit("update:selectedGroup", selectedData);
+      emit("change", selectedData);
     }
   }
 
   // 移除 tab
-  tabs.value = tabs.value.filter((tab) => tab.value !== targetName);
+  tabs.value = tabs.value.filter((tab) => tab.id !== targetId);
 };
 
 // Tab 切换
-const handleTabChange = (tabValue) => {
-  const tab = tabs.value.find((t) => t.value === tabValue);
+const handleTabChange = (tabId) => {
+  const tab = tabs.value.find((t) => t.id === tabId);
   if (tab) {
-    tempSelectedGroup.value = tab.label;
+    tempSelectedGroup.value = tab.tname;
+    const selectedData = {
+      groupId: tab.id,
+      groupType: tab.spcialtyType
+    };
+    emit("update:selectedGroup", selectedData);
+    emit("change", selectedData);
   }
-  console.log("tabValue", tabValue);
-  emit("update:selectedGroup", tabValue);
-  emit("change", tabValue);
 };
-// 初始化默认tab
-onMounted(() => {
-  if (groupOptions.value.length > 0) {
-    tabs.value = [groupOptions.value[0]];
-    activeTab.value = groupOptions.value[0].value;
-    tempSelectedGroup.value = groupOptions.value[0].label;
-    emit("update:selectedGroup", groupOptions.value[0].value);
+// 获取检验组列表
+const getCheckGroupList = async () => {
+  try {
+    const res = await getCurrentUserCheckGroup();
+    if (res.code === 200 && res.data && res.data.length > 0) {
+      groupOptions.value = res.data;
+      // 初始化第一个 tab
+      const firstGroup = res.data[0];
+      tabs.value = [
+        {
+          id: firstGroup.id,
+          tname: firstGroup.tname,
+          spcialtyType: firstGroup.spcialtyType
+        }
+      ];
+      activeTab.value = firstGroup.id;
+      tempSelectedGroup.value = firstGroup.tname;
+
+      const selectedData = {
+        groupId: firstGroup.id,
+        groupType: firstGroup.spcialtyType
+      };
+      emit("update:selectedGroup", selectedData);
+      emit("change", selectedData);
+    }
+  } catch (error) {
+    console.error("获取检验组列表失败:", error);
+    ElMessage.error("获取检验组列表失败");
   }
+};
+
+// 初始化
+onMounted(() => {
+  getCheckGroupList();
 });
 </script>
 

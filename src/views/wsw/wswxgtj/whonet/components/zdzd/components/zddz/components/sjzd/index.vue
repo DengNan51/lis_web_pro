@@ -1,6 +1,6 @@
 <template>
     <div class="w-full h-full flex">
-        <div class="flex-1 flex flex-col overflow-hidden">
+        <div class="flex flex-col overflow-hidden" style="flex: 2;">
             <div class="flex-shrink-0 text-[14px] font-bold mb-[12px]">whonet字段</div>
             <div class="flex-1 overflow-hidden">
                 <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="false" />
@@ -17,7 +17,7 @@
             </div>
         </div>
 
-        <div class="flex-2 flex flex-col overflow-hidden">
+        <div class="flex flex-col overflow-hidden flex-1">
             <div class="flex-shrink-0 text-[14px] font-bold mb-[12px]">系统字段</div>
             <div class="flex-1 overflow-hidden">
                 <ShowTable ref="tableRef" class="w-full h-full" :columns="columns2" :pagination-is-show="false" />

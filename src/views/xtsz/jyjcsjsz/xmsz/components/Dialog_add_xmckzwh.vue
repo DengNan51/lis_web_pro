@@ -248,13 +248,27 @@ const getRangeValue = (lowOp, lowVal, highOp, highVal) => {
     const isLower = (op) => op === ">" || op === "≥";
     const isUpper = (op) => op === "<" || op === "≤";
 
-    // 2. 反向输入：左边是上限(<,<=)，右边是下限(>,>=)
+    // 2. 同大取最大 (都是 > 或 ≥)
+    // if (isLower(lowOp) && isLower(highOp)) {
+    //   if (isValidNum) {
+    //     return v1 > v2 ? `${lowOp}${lowVal}` : `${highOp}${highVal}`;
+    //   }
+    // }
+
+    // 3. 同小取最小 (都是 < 或 ≤)
+    // if (isUpper(lowOp) && isUpper(highOp)) {
+    //   if (isValidNum) {
+    //     return v1 < v2 ? `${lowOp}${lowVal}` : `${highOp}${highVal}`;
+    //   }
+    // }
+
+    // 4. 反向输入：左边是上限(<,<=)，右边是下限(>,>=)
     // 例如：左 <10，右 >1。如果 1 < 10，则构成 1-10 区间
     if (isUpper(lowOp) && isLower(highOp)) {
       if (isValidNum && v2 < v1) return `${highVal}-${lowVal}`;
     }
 
-    // 3. 正向输入：左边是下限(>,>=,空)，右边是上限(<,<=,空)
+    // 5. 正向输入：左边是下限(>,>=,空)，右边是上限(<,<=,空)
     // 例如：左 >1，右 <10。如果 1 < 10，则构成 1-10 区间
     const isLowCompatible = !lowOp || isLower(lowOp);
     const isHighCompatible = !highOp || isUpper(highOp);
@@ -263,7 +277,7 @@ const getRangeValue = (lowOp, lowVal, highOp, highVal) => {
       if (isValidNum && v1 < v2) return `${lowVal}-${highVal}`;
     }
 
-    // 4. 否则：分离显示，按数值从小到大排序
+    // 6. 否则：分离显示，按数值从小到大排序
     if (isValidNum && v1 > v2) {
       return `${highOp || ""}${highVal}，${lowOp || ""}${lowVal}`;
     }
@@ -310,8 +324,8 @@ const handleSave = async () => {
     resultType: "1", // 1 定量 2 定性
     itemId: props.selectedId,
     refValueRange: getRangeValue(form.refLowOperator, form.refLow, form.refHighOperator, form.refHigh), // 定性参考值范围
-    criticalValueRange: getRangeValue(form.warnLowOperator, form.warnLow, form.warnHighOperator, form.warnHigh), // 危急值范围
-    warnValueRange: getRangeValue(form.criticalLowOperator, form.criticalLow, form.criticalHighOperator, form.criticalHigh) // 警告值范围
+    warnValueRange: getRangeValue(form.warnLowOperator, form.warnLow, form.warnHighOperator, form.warnHigh), // 危急值范围
+    criticalValueRange: getRangeValue(form.criticalLowOperator, form.criticalLow, form.criticalHighOperator, form.criticalHigh) // 警告值范围
   });
   if (res?.code === 0 || res?.code === 200) {
     ElMessage.success("保存成功");

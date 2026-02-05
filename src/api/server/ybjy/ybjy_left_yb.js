@@ -1,5 +1,11 @@
-
 import { http } from "@/api/index";
+
+//获取当前用户检验组
+export const getCurrentUserCheckGroup = (data) => {
+  return http.request("get", "/system/user/getCurrentUserCheckGroup", {
+    params: data
+  });
+};
 
 // 样本检验-左边-样本信息查询 post /sampleCheck/searchByBarCode
 export const ybjy_left_ybxxTableList = (data) => {
@@ -95,6 +101,12 @@ export const ybjy_left_invalidSample = (data) => {
 // 样本检验-左边-取消作废(删除) post /sampleCheck/cancelInvalidSample
 export const ybjy_left_cancelInvalidSample = (data) => {
   return http.request("post", "/sampleCheck/cancelInvalidSample", {
+    data: data
+  });
+};
+//样本处理-左侧 -审核 post /sampleCheck/audit     临时新加接口  等后端补
+export const ybjy_left_audit = (data) => {
+  return http.request("post", "/sampleCheck/audit", {
     data: data
   });
 };
