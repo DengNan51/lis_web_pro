@@ -58,7 +58,7 @@
         </template>
         <!-- 项目参考值 -->
         <template #refRange>
-          <div class="flex flex-col gap-[8px]">
+          <div class="flex flex-col gap-[12px]">
             <div class="flex items-center gap-2">
               <el-select v-model="form.refLowOperator" placeholder="" class="flex-1 overflow-hidden">
                 <el-option label=">" value=">" />
@@ -228,9 +228,54 @@ const formConfig = computed(() => [
 ]);
 
 const getRangeValue = (lowOp, lowVal, highOp, highVal) => {
-  // 处理空值
-  if (!lowOp && !lowVal && !highOp && !highVal) return "";
-  return [`${lowOp || ""}${lowVal || ""}`, `${highOp || ""}${highVal || ""}`].join("，");
+  const hasLow = lowVal !== null && lowVal !== undefined && lowVal !== "";
+  const hasHigh = highVal !== null && highVal !== undefined && highVal !== "";
+
+  if (!hasLow && !hasHigh) return "";
+
+  if (hasLow && hasHigh) {
+    const v1 = Number(lowVal);
+    const v2 = Number(highVal);
+    const isValidNum = !isNaN(v1) && !isNaN(v2);
+
+    // 1. 都没有操作符：自动排序并显示为区间
+    if (!lowOp && !highOp) {
+      if (isValidNum && v1 > v2) return `${highVal}-${lowVal}`;
+      return `${lowVal}-${highVal}`;
+    }
+
+    const isLower = (op) => op === ">" || op === "≥";
+    const isUpper = (op) => op === "<" || op === "≤";
+
+    // 2. 反向输入：左边是上限(<,<=)，右边是下限(>,>=)
+    // 例如：左 <10，右 >1。如果 1 < 10，则构成 1-10 区间
+    if (isUpper(lowOp) && isLower(highOp)) {
+      if (isValidNum && v2 < v1) return `${highVal}-${lowVal}`;
+    }
+
+    // 3. 正向输入：左边是下限(>,>=,空)，右边是上限(<,<=,空)
+    // 例如：左 >1，右 <10。如果 1 < 10，则构成 1-10 区间
+    const isLowCompatible = !lowOp || isLower(lowOp);
+    const isHighCompatible = !highOp || isUpper(highOp);
+
+    if (isLowCompatible && isHighCompatible) {
+      if (isValidNum && v1 < v2) return `${lowVal}-${highVal}`;
+    }
+
+    // 4. 否则：分离显示，按数值从小到大排序
+    if (isValidNum && v1 > v2) {
+      return `${highOp || ""}${highVal}，${lowOp || ""}${lowVal}`;
+    }
+    return `${lowOp || ""}${lowVal}，${highOp || ""}${highVal}`;
+  }
+
+  if (hasLow) {
+    return `${lowOp || ""}${lowVal}`;
+  }
+
+  if (hasHigh) {
+    return `${highOp || ""}${highVal}`;
+  }
 };
 
 const open = async (row) => {
