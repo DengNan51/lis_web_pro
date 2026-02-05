@@ -182,24 +182,13 @@ const formConfig = computed(() => [
   },
   {
     label: "危急值",
-    type: "checkbox",
+    type: "input",
     span: 8,
     prop: "processQualitativeResult",
-    attrs: (form) => ({
-      placeholder: "请选择",
-      modelValue: form.processQualitativeResult ? [form.processQualitativeResult] : []
-    }),
-    events: (form) => ({
-      "update:modelValue": (arr) => {
-        form.processQualitativeResult = arr?.[0];
-      }
-    }),
-    options: [
-      {
-        label: "危急值",
-        value: true
-      }
-    ]
+    attrs: {
+      placeholder: "++、阳"
+    },
+    events: {}
   },
   { type: "slot", label: "", span: 24, prop: "qualitativeResultIsOverride", attrs: {} }
 ]);
