@@ -154,9 +154,9 @@ const formConfig = computed(() => [
       pageSizeKey: "pageSize",
       pageKey: "pageNum",
       listName: "records",
-      value: "value",
       multiple: true,
-      sendData: { type: "icd" }
+      sendData: { type: "icd" },
+      defaults: form.diagList
     },
     events: {}
   },
