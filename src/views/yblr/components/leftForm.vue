@@ -24,7 +24,7 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive } from "vue";
+import { ref, computed, reactive, onMounted, nextTick } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { useDicts } from "@/hooks/useDicts.js";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
@@ -42,6 +42,8 @@ const formRef = ref();
 
 // 表单数据
 const form = defineModel();
+
+const patientOrgIdRef = ref();
 
 // 表单配置
 const formConfig = computed(() => [
@@ -222,6 +224,7 @@ const formConfig = computed(() => [
     labelPosition: "left",
     rules: [{ required: true, message: "请选择", trigger: "change" }],
     attrs: {
+      ref: (el) => patientOrgIdRef.value = patientOrgIdRef,
       placeholder: "请选择",
       label: "orgCategoryName",
       value: "id",
@@ -251,6 +254,12 @@ const formConfig = computed(() => [
     events: {}
   }
 ]);
+
+onMounted(() => {
+  nextTick(()=> {
+
+  })
+})
 
 defineExpose({
   validate: (...args) => formRef.value.validate(...args),

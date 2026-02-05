@@ -38,7 +38,7 @@ const refresh = async () => {
 };
 
 const leftFormRef = ref();
-const save = async () => {
+const save = debounce(async () => {
   const valid = await leftFormRef.value?.validate();
   if (!valid) {
     return;
@@ -62,7 +62,7 @@ const save = async () => {
   if (headerForm.value.autoAdd) {
     reset();
   }
-};
+}, 500);
 
 /**
  * 已选列表
