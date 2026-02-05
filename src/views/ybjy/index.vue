@@ -17,7 +17,7 @@
     <div class="flex-1 overflow-hidden">
       <el-splitter style="height: 100%">
         <el-splitter-panel size="50%">
-          <LeftComp ref="leftCompRef" :show-sample-info="showSampleInfo" @row-click="leftHandleSampleRowClick"
+          <LeftComp ref="leftCompRef" ::group-type="selectedGroup" :show-sample-info="showSampleInfo" @row-click="leftHandleSampleRowClick"
             @selection-change="leftHandleSelectionChange" @contextmenu-action="handleContextMenuAction" />
         </el-splitter-panel>
         <el-splitter-panel>

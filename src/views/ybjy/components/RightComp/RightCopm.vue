@@ -5,6 +5,7 @@
       :is="currentComponent" 
       v-if="currentComponent"
       :sample-data="sampleData"
+      :group-type="groupType"
       :show-graph-info="showGraphInfo"
     />
     
@@ -20,17 +21,17 @@ import { computed, defineAsyncComponent } from 'vue';
 
 const props = defineProps({
   groupType: {
-    type: String,
-    default: '1'
-  },
+    type: [String,Number],
+    default: ''
+  },//检验组id
   sampleData: {
     type: Object,
     default: null
-  },
+  },//样本数据
   showGraphInfo: {
     type: Boolean,
     default: false
-  }
+  }//元素控制  基本信息 和 图片
 });
 
 // 动态组件映射（使用value值）
