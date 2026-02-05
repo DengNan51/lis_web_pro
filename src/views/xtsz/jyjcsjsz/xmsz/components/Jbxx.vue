@@ -15,9 +15,9 @@
       <div class="flex-1 min-h-0 overflow-hidden">
         <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
           <!-- 编码 -->
-          <!--          <template #code>-->
-          <!--            <el-input v-model="form.code" type="number" placeholder="请输入编码" :disabled="Boolean(props.selectedId)" @blur="handleCodeBlur" />-->
-          <!--          </template>-->
+          <template #code>
+            <el-input v-model="form.code" type="number" placeholder="请输入编码" :disabled="Boolean(props.selectedId)" @blur="handleCodeBlur" />
+          </template>
           <!-- 专业 -->
           <template #specialtyId="{ formData }">
             <searchSelectVal
