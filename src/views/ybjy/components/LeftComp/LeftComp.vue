@@ -4,7 +4,8 @@
     <div class="flex-1 h-full overflow-hidden bg-white border border-[#e5e6eb] rounded-md flex flex-col min-h-0">
       <div class="flex align-center gap-2 px-[12px] py-[8px]" style="border-bottom: 1px solid #e5e6eb">
         <!-- 单选 复选 -->
-        <el-checkbox v-model="searchForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增" class="mr-[25px]" />
+        <el-checkbox v-model="searchForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增"
+          class="mr-[25px]" />
         <!-- 样本号 -->
         <el-select v-model="searchForm.beginBarcode" placeholder="Select" class="w-[100px]">
           <el-option label="样本号1" value="1" />
@@ -23,13 +24,17 @@
             <template #title="{ isActive }">
               <div class="flex align-center gap-[12px]" @click.stop>
                 <el-select v-model="searchForm.dateType" clearable class="w-[100px]">
-                  <el-option v-for="item in selectedOptions.dateTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+                  <el-option v-for="item in selectedOptions.dateTypeOptions" :key="item.value" :label="item.label"
+                    :value="item.value" />
                 </el-select>
                 <div class="w-[270px] overflow-hidden">
-                  <el-date-picker v-model="searchForm.dateRange" type="daterange" range-separator="~" start-placeholder="请选择开始日期" end-placeholder="请选择结束日期" value-format="YYYY-MM-DD" size="default" class="w-full" style="width: 270px" />
+                  <el-date-picker v-model="searchForm.dateRange" type="daterange" range-separator="~"
+                    start-placeholder="请选择开始日期" end-placeholder="请选择结束日期" value-format="YYYY-MM-DD" size="default"
+                    class="w-full" style="width: 270px" />
                 </div>
                 <el-radio-group v-model="searchForm.today" size="default">
-                  <el-radio v-for="item in selectedOptions.dateRangeOptions" :key="item.value" :label="item.label" :value="item.value" />
+                  <el-radio v-for="item in selectedOptions.dateRangeOptions" :key="item.value" :label="item.label"
+                    :value="item.value" />
                 </el-radio-group>
                 <div class="flex-1"></div>
               </div>
@@ -44,10 +49,13 @@
             <div class="flex gap-[12px] flex-wrap">
               <div class="flex gap-[12px]">
                 <el-select v-model="searchForm.ybType" clearable class="w-[100px]">
-                  <el-option v-for="item in selectedOptions.ybTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+                  <el-option v-for="item in selectedOptions.ybTypeOptions" :key="item.value" :label="item.label"
+                    :value="item.value" />
                 </el-select>
-                <el-input v-model="searchForm.barcode" placeholder="请输入" class="w-[270px]" :suffix-icon="Search"></el-input>
-                <el-checkbox v-model="searchForm.fuzzyMatch" :true-value="1" :false-value="0" label="模糊匹配" class="mr-[4px]" />
+                <el-input v-model="searchForm.barcode" placeholder="请输入" class="w-[270px]"
+                  :suffix-icon="Search"></el-input>
+                <el-checkbox v-model="searchForm.fuzzyMatch" :true-value="1" :false-value="0" label="模糊匹配"
+                  class="mr-[4px]" />
               </div>
               <div class="w-[100%]">
                 <!-- 多选 复选 -->
@@ -69,34 +77,63 @@
 
       <!-- 表格 -->
       <div class="flex-1 overflow-hidden p-2 pb-[0]">
-        <ShowTable ref="tableRef" :columns="columns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :isShowSelection="true" :selection-width="55" @handleCurrentChange="handleRowClick" @handleSelectionChange="handleSelectionChange" @row-contextmenu="handleRowContextMenu">
+        <ShowTable ref="tableRef" :columns="columns" :get-list-api="getTableListApi" :highlight-current-row="true"
+          :pagination-is-show="false" :isShowSelection="true" :selection-width="55"
+          @handleCurrentChange="handleRowClick" @handleSelectionChange="handleSelectionChange"
+          @row-contextmenu="handleRowContextMenu">
           <!-- 状态列自定义 -->
           <template #status="{ row }">
             <div class="flex items-center gap-[4px] flex-wrap">
-              <div v-if="row.checkIcon" class="downOtherIcons"><div class="divBox jyz_statusStyle">检</div></div>
+              <div v-if="row.checkIcon" class="downOtherIcons">
+                <div class="divBox jyz_statusStyle">检</div>
+              </div>
               <!-- 检验确认 -->
-              <div v-if="row.checkIcon" class="downOtherIcons"><div class="divBox jyz_statusStyle">确</div></div>
+              <div v-if="row.checkIcon" class="downOtherIcons">
+                <div class="divBox jyz_statusStyle">确</div>
+              </div>
               <!-- 初审 -->
-              <div v-if="row.checkIcon" class="downOtherIcons"><div class="divBox jyz_statusStyle">初</div></div>
+              <div v-if="row.checkIcon" class="downOtherIcons">
+                <div class="divBox jyz_statusStyle">初</div>
+              </div>
               <!-- 审核 -->
-              <div v-if="row.checkIcon" class="downOtherIcons"><div class="divBox jyz_statusStyle">审</div></div>
+              <div v-if="row.checkIcon" class="downOtherIcons">
+                <div class="divBox jyz_statusStyle">审</div>
+              </div>
               <!-- 反审 -->
-              <div v-if="row.checkIcon" class="downOtherIcons"><div class="divBox jyz_statusStyle">复</div></div>
+              <div v-if="row.checkIcon" class="downOtherIcons">
+                <div class="divBox jyz_statusStyle">复</div>
+              </div>
               <!-- 智审 -->
-              <div v-if="row.checkIcon" class="downOtherIcons"><div class="divBox jyz_statusStyle">反</div></div>
+              <div v-if="row.checkIcon" class="downOtherIcons">
+                <div class="divBox jyz_statusStyle">反</div>
+              </div>
               <!-- 复查 -->
-              <div v-if="row.checkIcon" class="downOtherIcons"><div class="divBox jyz_statusStyle">删</div></div>
+              <div v-if="row.checkIcon" class="downOtherIcons">
+                <div class="divBox jyz_statusStyle">删</div>
+              </div>
               <!-- 删除 -->
-              <div v-if="row.checkIcon" class="downOtherIcons"><div class="divBox jyz_statusStyle">急</div></div>
+              <div v-if="row.checkIcon" class="downOtherIcons">
+                <div class="divBox jyz_statusStyle">急</div>
+              </div>
               <!-- 删除 -->
-              <div v-if="row.checkIcon" class="downOtherIcons"><div class="divBox jyz_statusStyle">阴</div></div>
-              <div v-if="row.checkIcon" class="downOtherIcons"><div class="divBox jyz_statusStyle">阳</div></div>
-              <div v-if="row.checkIcon" class="downOtherIcons"><img src="@/assets/image/ybcl_view/icons/打印.svg" alt="" /></div>
-              <div v-if="row.checkIcon" class="downOtherIcons"><img src="@/assets/image/ybcl_view/icons/警告.svg" alt="" /></div>
-              <div v-if="row.checkIcon" class="downOtherIcons"><img src="@/assets/image/ybcl_view/icons/严重警告.svg" alt="" /></div>
-              <div v-if="row.checkIcon" class="downOtherIcons"><img src="@/assets/image/ybcl_view/icons/危急.svg" alt="" /></div>
-              <div v-if="row.checkIcon" class="downOtherIcons"><img src="@/assets/image/ybcl_view/icons/发布成功.svg" alt="" /></div>
-              <div v-if="row.checkIcon" class="downOtherIcons"><img src="@/assets/image/ybcl_view/icons/发布失败.svg" alt="" /></div>
+              <div v-if="row.checkIcon" class="downOtherIcons">
+                <div class="divBox jyz_statusStyle">阴</div>
+              </div>
+              <div v-if="row.checkIcon" class="downOtherIcons">
+                <div class="divBox jyz_statusStyle">阳</div>
+              </div>
+              <div v-if="row.checkIcon" class="downOtherIcons"><img src="@/assets/image/ybcl_view/icons/打印.svg"
+                  alt="" /></div>
+              <div v-if="row.checkIcon" class="downOtherIcons"><img src="@/assets/image/ybcl_view/icons/警告.svg"
+                  alt="" /></div>
+              <div v-if="row.checkIcon" class="downOtherIcons"><img src="@/assets/image/ybcl_view/icons/严重警告.svg"
+                  alt="" /></div>
+              <div v-if="row.checkIcon" class="downOtherIcons"><img src="@/assets/image/ybcl_view/icons/危急.svg"
+                  alt="" /></div>
+              <div v-if="row.checkIcon" class="downOtherIcons"><img src="@/assets/image/ybcl_view/icons/发布成功.svg"
+                  alt="" /></div>
+              <div v-if="row.checkIcon" class="downOtherIcons"><img src="@/assets/image/ybcl_view/icons/发布失败.svg"
+                  alt="" /></div>
             </div>
           </template>
           <template #urgentFlag="{ row }">
@@ -109,7 +146,8 @@
       <!-- 底部统计 -->
       <div class="border-t border-[#e5e6eb] text-[14px]">
         <div class="px-3 py-[4px]">总样本数：20</div>
-        <div class="flex items-center justify-between px-[12px] py-[8px]" style="background: linear-gradient(90deg, #f5f8ff 0%, #f6f4ff 100%)">
+        <div class="flex items-center justify-between px-[12px] py-[8px]"
+          style="background: linear-gradient(90deg, #f5f8ff 0%, #f6f4ff 100%)">
           <span>检验人:张敏</span>
           <span>初审人:张敏</span>
           <span>审核人:迪丽热巴·迪力木拉提</span>
@@ -252,7 +290,8 @@
     </div>
 
     <!-- 右键菜单 -->
-    <ContextMenu v-model:visible="contextMenuVisible" :x="contextMenuX" :y="contextMenuY" :menu-items="contextMenuItems" @select="handleContextMenuSelect" />
+    <ContextMenu v-model:visible="contextMenuVisible" :x="contextMenuX" :y="contextMenuY" :menu-items="contextMenuItems"
+      @select="handleContextMenuSelect" />
   </div>
 </template>
 
@@ -269,6 +308,10 @@ const props = defineProps({
   showSampleInfo: {
     type: Boolean,
     default: true
+  },
+  groupType: {
+    type: [String, Number],
+    default: ''
   }
 });
 
@@ -363,7 +406,7 @@ const columns = [
 
 // Mock 数据 API
 const getTableListApi = async (params) => {
-  // TODO: 替换为真实 API
+  // TODO: 替换为真实 API   入参groupId为props.groupType
   return new Promise((resolve) => {
     setTimeout(() => {
       const sampleTypes = ["血清", "尿液", "粪便", "血液", "痰液", "脳脊液"];
@@ -376,6 +419,7 @@ const getTableListApi = async (params) => {
         const dateStr = `${randomDate.getFullYear()}/${String(randomDate.getMonth() + 1).padStart(2, "0")}/${String(randomDate.getDate()).padStart(2, "0")}`;
         const timeStr = `${String(Math.floor(Math.random() * 24)).padStart(2, "0")}:${String(Math.floor(Math.random() * 60)).padStart(2, "0")}`;
         const isUrgent = Math.random() < 0.2; // 20%概率为急诊
+        const newlyData = i % 3 === 0 ? 1 : 0; // 每3条数据有1条是新增状态（可编辑）
 
         return {
           id: i + 1,
@@ -394,9 +438,20 @@ const getTableListApi = async (params) => {
           bedNumber: Math.random() > 0.6 ? `${Math.floor(Math.random() * 9) + 1}-${String(Math.floor(Math.random() * 50) + 1).padStart(2, "0")}` : "", // 无床号表示门诊
           registrationNumber: `REG${String(i + 1).padStart(6, "0")}`,
           outpatientNumber: Math.random() > 0.4 ? `OUT${String(i + 1).padStart(6, "0")}` : "",
+          inpatientNumber: Math.random() > 0.5 ? `IN${String(i + 1).padStart(6, "0")}` : "",
           medicalRecordNumber: `MR${String(i + 1).padStart(8, "0")}`,
           sendTime: `${dateStr} ${timeStr}`,
           samplingTime: `${dateStr} ${String(Math.floor(Math.random() * 24)).padStart(2, "0")}:${String(Math.floor(Math.random() * 60)).padStart(2, "0")}`,
+          receiveTime: `${dateStr} ${timeStr}`,
+          sealTime: Math.random() > 0.5 ? `${dateStr} ${timeStr}` : "",
+          inspectTime: Math.random() > 0.5 ? `${dateStr} ${timeStr}` : "",
+          clinicalDiagnosis: "高血压",
+          ethnicity: "汉族",
+          wardArea: Math.random() > 0.5 ? "内科病区" : "",
+          department: "内科",
+          doctor: "李医生",
+          medicalOrg: "某某医院",
+          newlyData, // 0-非新增（不可编辑），1-新增（可编辑）
           // 状态图标（随机分配）
           checkIcon: i % 7 === 0, // 检验中
           initialIcon: i % 7 === 1, // 初审
@@ -516,7 +571,7 @@ const refreshList = () => {
 const clearBaseForm = () => {
   // 先清空选中的行
   tableClickRow.value = null;
-  
+
   // 调用 YbBaseInfo 的 clearForm 方法
   if (ybBaseInfoRef.value?.clearForm) {
     ybBaseInfoRef.value.clearForm();
@@ -539,7 +594,7 @@ const handleRowContextMenu = (row, column, event) => {
 // 右键菜单选择
 const handleContextMenuSelect = (key) => {
   if (!contextMenuRow.value) return;
-  
+
   // 发射事件到父组件
   emit("contextmenu-action", {
     action: key,
@@ -573,9 +628,11 @@ defineExpose({
     margin-right: 12px;
   }
 }
+
 .downOtherIcons {
   display: flex;
   align-items: center;
+
   .divBox {
     width: 24px;
     height: 24px;
@@ -585,6 +642,7 @@ defineExpose({
     justify-content: center;
     font-size: 12px;
   }
+
   .titleSpan {
     color: var(--text-icon-font-gy-190-primary, rgba(0, 0, 0, 0.9));
 
@@ -593,60 +651,72 @@ defineExpose({
     font-size: 14px;
     font-style: normal;
     font-weight: 400;
-    line-height: 22px; /* 157.143% */
+    line-height: 22px;
+    /* 157.143% */
     margin-left: 8px;
   }
+
   .imgStyle {
     width: 24px;
     height: 24px;
   }
+
   //   检验中
   .jyz_statusStyle {
     color: #3562ec;
     background: #d9e1ff;
   }
+
   //检验确认
   .jyqr_statusStyle {
     color: #3562ec;
     background: #d9e1ff;
   }
+
   //   初
   .chu_statusStyle {
     color: #2ba471;
     background: #c6f3d7;
   }
+
   //审核
   .shenhe_statusStyle {
     color: #35a6ec;
     background: #3a3a3a;
   }
+
   //复检
   .fu_statusStyle {
     color: #e37318;
     background: #ffd9c2;
   }
+
   //反审
   .fanshen_statusStyle {
     color: #e37318;
     background: #fff;
   }
+
   //删除
   .delete_statusStyle {
     //褐色字
     color: #dbbebd;
     background: #ca6160;
   }
+
   //急诊
   .jz_statusStyle {
     color: #fff;
     background: #fff;
     border-radius: 4px;
   }
+
   //阴性
   .yin_statusStyle {
     color: #fff;
     background: #2ba471;
   }
+
   //阳性
   .yang_statusStyle {
     color: #fff;

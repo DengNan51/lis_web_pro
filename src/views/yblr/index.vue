@@ -1,30 +1,35 @@
 <script setup>
 import LeftForm from "./components/leftForm.vue";
-import { onMounted, ref } from "vue";
+import { nextTick, onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
 import { useDicts } from "@/hooks/useDicts.js";
 import { debounce } from "lodash";
-import { yblr_getItems, yblr_getList, yblr_getSpecialty, yblr_save } from "@/api/server/yblr/yblr.js";
+import { yblr_getDetail, yblr_getItems, yblr_getList, yblr_getSpecialty, yblr_save } from "@/api/server/yblr/yblr.js";
 import { ElMessage } from "element-plus";
 import SearchSelectVal from "@/components/searchSelectVal/index.vue";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 
-// const { dicts } = useDicts([], true);
+const { dicts } = useDicts(["visitType", "gender"], true);
 
 const headerForm = ref({});
 
 const formData = ref({
-  itemList: []
+  itemList: [],
+  urgentFlag: 0
 });
 
 const reset = () => {
   formData.value = {
-    itemList: []
+    itemList: [],
+    urgentFlag: 0
   };
+  setTimeout(() => {
+    leftFormRef.value.clearValidate();
+  });
 };
 
-const refresh = () => {
+const refresh = async () => {
   // 重置数据
   reset();
   // 刷新数据
@@ -32,9 +37,21 @@ const refresh = () => {
   table3Ref.value?.getList();
 };
 
-const save = async () => {
+const leftFormRef = ref();
+const save = debounce(async () => {
+  const valid = await leftFormRef.value?.validate();
+  if (!valid) {
+    return;
+  }
+  // 校验年龄必须是数字
+  if (isNaN(formData.value.age)) {
+    ElMessage.error("年龄必须是数字");
+    return;
+  }
+
   await yblr_save({
-    ...formData.value
+    ...formData.value,
+    autoGenerateBarCode: headerForm.value.autoGenerateBarCode
   }).then((res) => {
     if (res.code == 200) {
       ElMessage.success("保存成功");
@@ -45,31 +62,16 @@ const save = async () => {
   if (headerForm.value.autoAdd) {
     reset();
   }
-};
+}, 500);
 
 /**
  * 已选列表
  */
-// const tableRef = ref();
 const columns = ref([
   { prop: "tname", label: "项目名称", minWidth: 120 },
   { prop: "nameShort", label: "项目简称", minWidth: 120 },
   { prop: "code", label: "项目编码", minWidth: 120 }
-  // { prop: "action", label: "操作", minWidth: 120 }
 ]);
-// const columnsTables = ref([]);
-// const getTableListApi = () => {
-//   return Promise.resolve({
-//     code: 200,
-//     data: {
-//       records: Array.from({ length: 5 }, (_, index) => ({
-//         name: `项目${index + 1}`,
-//         shortName: `项目简称${index + 1}`,
-//         code: `项目编码${index + 1}`
-//       }))
-//     }
-//   });
-// };
 
 /**
  * 项目列表
@@ -89,7 +91,37 @@ const columns2 = ref([
 const getTableListApi2 = (params) => {
   return yblr_getItems({
     ...params,
-    ...table2Filter.value
+    ...table2Filter.value,
+    specialtyId: table2Filter.value?.specialtyId == "-99" ? null : table2Filter.value?.specialtyId
+  });
+};
+// 查询专业组
+const getYblrGetSpecialty = async () => {
+  await yblr_getSpecialty().then((res) => {
+    if (res.code == 200) {
+      const arr = [
+        {
+          label: "全部",
+          value: "-99"
+        },
+        {
+          label: "其他",
+          value: "-1"
+        }
+      ];
+      for (const key in res.data) {
+        // 插入到倒数第二个位置
+        arr.splice(-1, 0, {
+          label: res.data[key],
+          value: key
+        });
+      }
+      table2Tabs.value = arr;
+      // 没有专业组时，默认选择第一个
+      if (!table2Filter.value.specialtyId) {
+        table2Filter.value.specialtyId = arr?.[0]?.value;
+      }
+    }
   });
 };
 
@@ -105,43 +137,36 @@ const columns3 = ref([
   { prop: "patientSex", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 60 },
   { prop: "applyCode", label: "申请单号", minWidth: 140 },
-  { prop: "registerNo", label: "登记号", minWidth: 120 },
-  { prop: "sampleNo", label: "条码号", minWidth: 120 },
-  { prop: "itemName", label: "项目", minWidth: 120 },
-  { prop: "isUrgent", label: "是否加急", minWidth: 80 },
-  { prop: "visitType", label: "就诊类型", minWidth: 100 },
+  { prop: "visitNo", label: "登记号", minWidth: 120 },
+  { prop: "barCode", label: "条码号", minWidth: 120 },
+  { prop: "itemList", label: "项目", minWidth: 200 },
+  { prop: "urgentFlag", label: "是否加急", minWidth: 80, format: (row) => (row.urgentFlag == 1 ? "是" : "否") },
+  { prop: "visitType", label: "就诊类型", minWidth: 100, format: (row) => dicts.value.visitType?.find((item) => item.value == row.visitType)?.name || "" },
   { prop: "applyDeptId", label: "科室", minWidth: 120 },
-  { prop: "ward", label: "病区", minWidth: 120 },
+  { prop: "wardName", label: "病区", minWidth: 120 },
   { prop: "diagnosis", label: "诊断", minWidth: 120 },
-  { prop: "orderTime", label: "开单时间", minWidth: 160 },
+  { prop: "applyTime", label: "开单时间", minWidth: 160 },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
-  { prop: "registerTime", label: "登记时间", minWidth: 160 },
+  { prop: "createTime", label: "登记时间", minWidth: 160 },
   { prop: "applyUserName", label: "开单医生", minWidth: 120 },
-  { prop: "submitUnit", label: "送检单位", minWidth: 120 }
+  { prop: "patientOrgId", label: "送检单位", minWidth: 120 }
 ]);
 const getTableListApi3 = (params) => {
+  reset();
   return yblr_getList({
     ...params,
     ...table3Filter.value
   });
 };
-
-// 查询专业组
-const getYblrGetSpecialty = async () => {
-  await yblr_getSpecialty().then((res) => {
+const handleCurrentChange = (currentRow) => {
+  if (!currentRow?.id) {
+    return;
+  }
+  yblr_getDetail({
+    id: currentRow.id
+  }).then((res) => {
     if (res.code == 200) {
-      const arr = [];
-      for (const key in res.data) {
-        arr.push({
-          label: res.data[key],
-          value: key
-        });
-      }
-      table2Tabs.value = arr;
-      // 没有专业组时，默认选择第一个
-      if (!table2Filter.value.specialtyId) {
-        table2Filter.value.specialtyId = arr?.[0]?.value;
-      }
+      formData.value = res.data;
     }
   });
 };
@@ -169,15 +194,9 @@ onMounted(async () => {
         <el-checkbox v-model="headerForm.autoAdd" class="!mr-0">自动新增</el-checkbox>
       </div>
       <div class="flex flex-1 overflow-hidden">
-        <left-form v-model="formData" :headerForm="headerForm" class="w-[300px]" style="border-right: 1px solid #e7e7e7"></left-form>
+        <left-form ref="leftFormRef" v-model="formData" :headerForm="headerForm" class="w-[300px]" style="border-right: 1px solid #e7e7e7"></left-form>
         <div class="flex-1 overflow-hidden flex flex-col px-[16px]">
           <div class="py-2 border-b border-[#e5e6eb] font-semibold text-sm">已选项目</div>
-          <!--            <ShowTable ref="tableRef" class="!h-[201px] flex-shrink-0" :indexType="false" :columns="columns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false">-->
-          <!--              <template #action="{ row }">-->
-          <!--                <el-button link type="danger" class="!ml-0">删除</el-button>-->
-          <!--              </template>-->
-          <!--            </ShowTable>-->
-
           <el-table :data="formData.itemList" class="!h-[201px] flex-shrink-0">
             <el-table-column v-for="i in columns" :key="i.prop" v-bind="i"></el-table-column>
             <el-table-column label="操作">
@@ -245,7 +264,7 @@ onMounted(async () => {
             :pagerCount="3"
             :selectable="
               (row, index) => {
-                return formData.itemList?.map((it) => it.id)?.includes(row.id) == false;
+                return formData.itemList?.map((it) => it.code)?.includes(row.code) == false;
               }
             "
             @handleSelectionChange="
@@ -271,14 +290,24 @@ onMounted(async () => {
           <!--            <el-option label="单位1" value="1"></el-option>-->
           <!--            <el-option label="单位2" value="2"></el-option>-->
           <!--          </el-select>-->
-          <search-select-val v-model="table3Filter.patientOrgId" listName="records" :httpFn="getPrganizationPage" :sendData="{ regionalLabCategory: 0 }" label="orgCategoryName" value="orgCode" placeholder="请选择送达单位" class="!w-[150px] flex-shrink-0"></search-select-val>
-          <el-input v-model="table3Filter.keyword" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search"></el-input>
+          <search-select-val
+            v-model="table3Filter.patientOrgId"
+            listName="records"
+            :httpFn="getPrganizationPage"
+            :sendData="{ regionalLabCategory: 0 }"
+            label="orgCategoryName"
+            value="id"
+            placeholder="请选择送达单位"
+            class="!w-[150px] flex-shrink-0"
+            @change="() => table3Ref?.getList()"
+          ></search-select-val>
+          <el-input v-model="table3Filter.keyword" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search" @change="() => table3Ref?.getList()" @keydown.enter="() => table3Ref?.getList()"></el-input>
           <el-button type="primary">打印条码</el-button>
         </div>
       </div>
 
       <div class="flex-1 overflow-hidden">
-        <ShowTable ref="table3Ref" class="" :isLoading="true" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true" :pagination-is-show="true">
+        <ShowTable ref="table3Ref" class="" :isLoading="true" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true" :pagination-is-show="true" @handleCurrentChange="handleCurrentChange">
           <template #action="{ row }">
             <el-button link type="danger" class="!ml-0">删除</el-button>
           </template>

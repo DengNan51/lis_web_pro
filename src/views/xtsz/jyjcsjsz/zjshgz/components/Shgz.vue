@@ -28,7 +28,7 @@
                 clearable
                 class="w-[240px]"
                 :httpFn="jyzsz_getTableList"
-                :sendData="{status: 1}"
+                :sendData="{ status: 1 }"
                 label="tname"
                 value="id"
                 listName="records"
@@ -46,7 +46,7 @@
                 clearable
                 class="w-[240px]"
                 :httpFn="yqsz_getTableList"
-                :sendData="{ type: 'instrument',status: 1 }"
+                :sendData="{ type: 'instrument', status: 1 }"
                 label="tname"
                 value="id"
                 listName="records"
@@ -74,11 +74,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch } from "vue";
+import { ref, reactive, computed, watch, onMounted, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { zjshgz_save, jyzsz_getTableList, yqsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import { useFixedDicts, useDicts } from "@/hooks/useDicts";
+import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 const { fixedDicts } = useFixedDicts([
   "AuditRuleWarningLevelEnum", //警告级别
   "AuditRuleRelationEnum" //规则内关系
@@ -120,6 +121,8 @@ const emptyForm = {
 };
 const form = reactive({ ...emptyForm });
 
+const diagnosRef = ref();
+
 const formConfig = computed(() => [
   // 基本信息
   { type: "slot", label: "", labelWidth: "10px", span: 24, prop: "titleBase" },
@@ -137,7 +140,26 @@ const formConfig = computed(() => [
   { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { placeholder: "请选择样本类型", labelKey: "name", valueKey: "value" } },
   { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { placeholder: "请选择性别", labelKey: "name", valueKey: "value" } },
   { type: "slot", label: "年龄范围", span: 12, prop: "ageRange" },
-  { type: "select", label: "临床诊断", span: 8, prop: "diagnos", options: dicts.value.icd, attrs: { placeholder: "请选择临床诊断", labelKey: "name", valueKey: "value", multiple: true, collapseTags: true, collapseTagsTooltip: true , filterable:true} },
+  // { type: "select", label: "临床诊断", span: 8, prop: "diagnos", options: [], attrs: { placeholder: "请选择临床诊断", labelKey: "name", valueKey: "value", multiple: true, collapseTags: true, collapseTagsTooltip: true , filterable:true} },
+  {
+    type: "search-select-val",
+    label: "临床诊断",
+    span: 8,
+    prop: "diagnos",
+    options: [],
+    attrs: {
+      ref: (el) => (diagnosRef.value = el),
+      placeholder: "请选择临床诊断",
+      httpFn: getDictList,
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum",
+      listName: "records",
+      multiple: true,
+      sendData: { type: "icd" },
+      defaults: form.diagList
+    },
+    events: {}
+  },
   // 规则明细
   { type: "slot", label: "", labelWidth: "10px", span: 24, prop: "titleDetail" },
   { type: "input", label: "", span: 24, prop: "resultRule", attrs: { type: "textarea", rows: 3, placeholder: "自动生成规则表达式或明细", disabled: true } }

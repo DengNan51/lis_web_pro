@@ -1,7 +1,7 @@
 <template>
   <!-- 整体布局 -->
   <div class="w-full h-full flex overflow-hidden">
-    <div class="left w-3/4 h-full overflow-hidden p-3 min-w-0">
+    <div class="left flex-1 h-full overflow-hidden p-3 min-w-0">
       <div class="h-full flex flex-col overflow-hidden">
         <div class="flex-1 flex flex-col min-h-0 overflow-auto pr-1 space-y-3">
           <!-- 涂片（进入页面即展示） -->
@@ -102,8 +102,8 @@
     </div>
 
     <!-- 右侧：图片预览 -->
-    <div class="right w-1/4 h-full overflow-hidden min-w-0">
-      <ImgageYl />
+    <div v-if="props.showGraphInfo" class="right w-1/4 h-full overflow-hidden min-w-0">
+            <ImageComp :image-list="imageList" />
     </div>
   </div>
 </template>
@@ -118,14 +118,43 @@
   import fbcgIcon from "@/assets/image/ybcl_view/icons/发布成功.svg";
   import yangIcon from "@/assets/image/ybcl_view/icons/阳.svg";
   import yinIcon from "@/assets/image/ybcl_view/icons/阴.svg";
-  import ImgageYl from "../Tab_tp_jz_py/components/imgage_yl.vue";
   import DialogJgywjz from "../Tab_tp_jz_py/components/dialog_jgywjz.vue";
   import XjpyAndShyj from "../xjpy_and_shyj.vue";
-
+  import ImageComp from "../../ImageComp.vue";
+  import sampleImg from "@/assets/image/ybcl_view/icons/微生物图示例，对完接口后删掉.png";
+  import {
+  tab_column_property, //查询 table 下的列表的列属性
+} from "@/api/server/ybjy/ybjy_right_wsw.js";
   const props = defineProps({
-    sampleData: { type: Object, default: null }
+    sampleData: { type: Object, default: null },
+     showGraphInfo: {
+    type: Boolean,
+    default: false
+  }
   });
-
+// Mock 图片数据
+const imageList = ref([
+  {
+    id: "1",
+    name: "RBC",
+    url: sampleImg
+  },
+  {
+    id: "2",
+    name: "PLT",
+    url: sampleImg
+  },
+  {
+    id: "3",
+    name: "DIFFSCAT",
+    url: sampleImg
+  },
+  {
+    id: "4",
+    name: "WNB",
+    url:sampleImg
+  }
+]);
   const dialogJgywjzRef = ref();
 
   const selected = reactive({

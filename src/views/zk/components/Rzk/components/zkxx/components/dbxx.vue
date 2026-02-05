@@ -2,16 +2,7 @@
   <div class="dbxx-container h-full flex flex-col overflow-hidden">
     <!-- 表格 -->
     <div class="flex-1 min-h-0 px-3 pb-3">
-      <ShowTable
-        ref="tableRef"
-        :columns="columns"
-        :highlight-current-row="true"
-        :pagination-is-show="false"
-        :indexType="false"
-        :get-list-api="getListApi"
-        @handleCurrentChange="onRowClick"
-      />
-      
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :indexType="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick" />
     </div>
   </div>
 </template>
@@ -22,7 +13,7 @@ import { Plus } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import {
-  getCompareInfoDetails, //对比信息表格明细
+  getCompareInfoDetails //对比信息表格明细
 } from "@/api/server/zk/rzk.js";
 // 接收父组件传递的数据
 const props = defineProps({
@@ -129,7 +120,8 @@ const getListApi = async (params) => {
 
     const requestParams = {
       date: props.queryForm?.date || "",
-      compareItems: compareItems
+      compareItems: compareItems,
+      instrumentId: props.queryForm?.instrumentId
     };
 
     const res = await getCompareInfoDetails(requestParams);
