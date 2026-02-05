@@ -249,18 +249,18 @@ const getRangeValue = (lowOp, lowVal, highOp, highVal) => {
     const isUpper = (op) => op === "<" || op === "≤";
 
     // 2. 同大取最大 (都是 > 或 ≥)
-    if (isLower(lowOp) && isLower(highOp)) {
-      if (isValidNum) {
-        return v1 > v2 ? `${lowOp}${lowVal}` : `${highOp}${highVal}`;
-      }
-    }
+    // if (isLower(lowOp) && isLower(highOp)) {
+    //   if (isValidNum) {
+    //     return v1 > v2 ? `${lowOp}${lowVal}` : `${highOp}${highVal}`;
+    //   }
+    // }
 
     // 3. 同小取最小 (都是 < 或 ≤)
-    if (isUpper(lowOp) && isUpper(highOp)) {
-      if (isValidNum) {
-        return v1 < v2 ? `${lowOp}${lowVal}` : `${highOp}${highVal}`;
-      }
-    }
+    // if (isUpper(lowOp) && isUpper(highOp)) {
+    //   if (isValidNum) {
+    //     return v1 < v2 ? `${lowOp}${lowVal}` : `${highOp}${highVal}`;
+    //   }
+    // }
 
     // 4. 反向输入：左边是上限(<,<=)，右边是下限(>,>=)
     // 例如：左 <10，右 >1。如果 1 < 10，则构成 1-10 区间
