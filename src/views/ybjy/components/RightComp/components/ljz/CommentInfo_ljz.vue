@@ -37,9 +37,12 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch } from "vue";
+import { ref, reactive, watch, onMounted } from "vue";
 import { ElMessage } from "element-plus";
-
+import {
+  ybjy_ty_ybjg_auditCommentGet, //描述结果/审核意见 查询
+  ybjy_ty_ybjg_auditCommentSave //描述结果/审核意见 保存
+} from "@/api/server/ybjy/ybjy_right_ljz";
 const props = defineProps({
   sampleData: {
     type: Object,
@@ -86,6 +89,17 @@ watch(
   { immediate: true, deep: true }
 );
 
+// 监听sampleData变化
+watch(
+  () => props.sampleData,
+  (newVal) => {
+    if (newVal?.sampleNo) {
+      loadCommentData();
+    }
+  },
+  { immediate: true }
+);
+
 // 监听本地数据变化，向外传递
 watch(
   commentData,
@@ -95,30 +109,83 @@ watch(
   { deep: true }
 );
 
-// 保存评语
-const handleSave = () => {
-  const currentComment = activeTab.value === "bacteria" ? commentData.bacteriaComment : commentData.reviewComment;
-
-  if (!currentComment.trim()) {
-    ElMessage.warning(`请输入${activeTab.value === "bacteria" ? "细菌评语" : "审核意见"}`);
+/**
+ * 加载描述结果/审核意见
+ */
+const loadCommentData = async () => {
+  if (!props.sampleData?.sampleNo) {
     return;
   }
 
-  // 更新操作时间
-  commentData.operateTime = new Date()
-    .toLocaleString("zh-CN", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      second: "2-digit"
-    })
-    .replace(/\//g, ".")
-    .replace(",", "");
+  try {
+    const res = await ybjy_ty_ybjg_auditCommentGet({
+      sampleNo: props.sampleData.sampleNo
+    });
 
-  emit("save", { ...commentData, activeTab: activeTab.value });
-  ElMessage.success(`${activeTab.value === "bacteria" ? "细菌评语" : "审核意见"}保存成功`);
+    if (res.code === 0 && res.data) {
+      // 描述结果对应 bacteriaComment
+      commentData.bacteriaComment = res.data.descriptionResult || "";
+      // 审核意见对应 reviewComment
+      commentData.reviewComment = res.data.auditOpinion || "";
+      // 更新操作人信息
+      if (res.data.operator) {
+        commentData.operator = res.data.operator;
+      }
+      if (res.data.operateTime) {
+        commentData.operateTime = res.data.operateTime;
+      }
+    }
+  } catch (error) {
+    console.error("加载描述结果/审核意见失败:", error);
+  }
+};
+
+// 保存评语
+const handleSave = async () => {
+  const currentComment = activeTab.value === "bacteria" ? commentData.bacteriaComment : commentData.reviewComment;
+
+  if (!currentComment.trim()) {
+    ElMessage.warning(`请输入${activeTab.value === "bacteria" ? "描述结果" : "审核意见"}`);
+    return;
+  }
+
+  if (!props.sampleData?.sampleNo) {
+    ElMessage.warning("样本信息不完整");
+    return;
+  }
+
+  try {
+    const saveData = {
+      sampleNo: props.sampleData.sampleNo,
+      descriptionResult: commentData.bacteriaComment,
+      auditOpinion: commentData.reviewComment
+    };
+
+    const res = await ybjy_ty_ybjg_auditCommentSave(saveData);
+
+    if (res.code === 0) {
+      // 更新操作时间
+      commentData.operateTime = new Date()
+        .toLocaleString("zh-CN", {
+          year: "numeric",
+          month: "2-digit",
+          day: "2-digit",
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit"
+        })
+        .replace(/\//g, ".")
+        .replace(",", "");
+
+      emit("save", { ...commentData, activeTab: activeTab.value });
+      ElMessage.success(`${activeTab.value === "bacteria" ? "描述结果" : "审核意见"}保存成功`);
+    } else {
+      ElMessage.error(res.message || "保存失败");
+    }
+  } catch (error) {
+    console.error("保存失败:", error);
+    ElMessage.error(error?.message || "保存失败");
+  }
 };
 </script>
 
