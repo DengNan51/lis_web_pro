@@ -83,6 +83,7 @@
             <div>
               <el-input readonly :modelValue="getRangeValue(form.refLowOperator, form.refLow, form.refHighOperator, form.refHigh)"></el-input>
             </div>
+            <div class="text-red-400">低于/高于参考范围状态分别为L/H</div>
           </div>
         </template>
         <!-- 警告值范围 -->
