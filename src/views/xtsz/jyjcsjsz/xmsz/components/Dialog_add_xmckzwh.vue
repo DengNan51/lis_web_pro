@@ -67,7 +67,7 @@
                 <el-option label="≥" value="≥" />
               </el-select>
               <el-input type="number" v-model="form.refLow" placeholder="" class="flex-1 overflow-hidden" />
-              <div inputBg class="inputBg bg-[#56C08D]">L</div>
+              <!--              <div inputBg class="inputBg bg-[#56C08D]">L</div>-->
 
               <el-select v-model="form.refHighOperator" placeholder="" class="flex-1 overflow-hidden">
                 <el-option label=">" value=">" />
@@ -76,7 +76,7 @@
                 <el-option label="≥" value="≥" />
               </el-select>
               <el-input type="number" v-model="form.refHigh" placeholder="" class="flex-1 overflow-hidden" />
-              <div inputBg class="inputBg bg-[#56C08D]">H</div>
+              <!--              <div inputBg class="inputBg bg-[#56C08D]">H</div>-->
             </div>
             <div>
               <el-input readonly :modelValue="getRangeValue(form.refLowOperator, form.refLow, form.refHighOperator, form.refHigh)"></el-input>
@@ -281,5 +281,8 @@ defineExpose({ open });
   text-align: center;
   flex: 1;
   overflow: hidden;
+}
+::v-deep(.el-form-item__content) {
+  overflow: unset !important;
 }
 </style>
