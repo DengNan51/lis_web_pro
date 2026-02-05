@@ -15,6 +15,7 @@
       >
         <div class="h-full overflow-hidden">
           <component 
+            v-if="tab.component"
             :is="tab.component" 
             :sample-data="props.sampleData" 
             :show-graph-info="props.showGraphInfo"
@@ -93,6 +94,7 @@ const baseTabList = [
 
 const tabList = computed(() => {
   return baseTabList.filter((t) => {
+    if (!t || !t.component) return false;
     if (["tp_jz_py", "tp", "jz_py", "ym_jd"].includes(t.name)) {
       return enabledDynamicTabs.value.has(t.name);
     }
