@@ -17,6 +17,7 @@
 <script setup>
 import { ref, reactive, watch, computed, onMounted } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
+
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 const { fixedDicts } = useFixedDicts([
@@ -33,38 +34,53 @@ const props = defineProps({
   sampleData: {
     type: Object,
     default: null
+  },
+  // 是否为新增状态
+  isAddStatus: {
+    type: Boolean,
+    default: false
   }
 });
 
-// 计算是否可编辑（newlyData 为 1 时可编辑）
+// 计算是否可编辑（isAddStatus 为 true 或 newlyData 为 1 时可编辑）
 const isEditable = computed(() => {
-  return props.sampleData?.newlyData === 1;
+  return props.isAddStatus || props.sampleData?.newlyData === 1;
 });
 
 const formRef = ref();
 
-// 空表单模板（用于清空或重置表单）
+// 空表单模板（用于清空或重置表单）- 使用后端返回字段名
 const emptyForm = {
   checkDate: "", // 检验日期
-  sampleNumber: "", // 样本号
-  barcode: "", // 条码号
-  registrationNumber: "", // 登记号
+  sampleNo: "", // 样本号
+  barCode: "", // 条码号
+  visitNo: "", // 登记号/门诊号
   visitType: "", // 就诊类型
-  name: "", // 姓名
-  gender: "", // 性别
+  visitTypeName: "", // 就诊类型名称
+  urgentFlag: 0, // 加急标识
+  patientName: "", // 姓名
+  patientSex: "", // 性别
+  genderName: "", // 性别名称
   age: "", // 年龄
-  outpatientNumber: "", // 门诊号
-  inpatientNumber: "", // 住院号
-  receiveTime: "", // 采样时间
-  sealTime: "", // 签收时间
+  ageUnit: "", // 年龄单位
+  medicalRecordNo: "", // 住院号/病案号
+  sampleTime: "", // 采样时间
+  acceptTime: "", // 签收时间
   inspectTime: "", // 核收时间
-  clinicalDiagnosis: "", // 临床诊断
-  ethnicity: "", // 民族
-  bedNumber: "", // 床号
-  wardArea: "", // 病区
-  department: "", // 科室
-  doctor: "", // 医生
-  medicalOrg: "" // 医疗机构
+  checkUserName: "", // 检验者
+  firstReviewUserName: "", // 初审者
+  firstReviewTime: "", // 初审时间
+  finalReviewUserName: "", // 审核者
+  finalReviewTime: "", // 审核时间
+  remark: "", // 样本备注
+  diagName: "", // 临床诊断
+  nation: "", // 民族
+  bedNo: "", // 床号
+  wardName: "", // 病区
+  applyDeptName: "", // 科室
+  applyUserName: "", // 医生
+  medicalOrg: "", // 医疗机构（后端暂无，保留UI）
+  inspectionComment: "" // 检验评语
 };
 
 // 表单数据
@@ -84,6 +100,13 @@ const formConfig = computed(() => {
       labelPosition: "left",
       prop: "checkDate",
       span: 24,
+      rules: [
+        {
+          required: true,
+          message: "请选择检验日期",
+          trigger: "change"
+        }
+      ],
       attrs: {
         type: "datetime",
         valueFormat: "YYYY-MM-DD HH:mm:ss",
@@ -97,7 +120,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "样本号",
       labelPosition: "left",
-      prop: "sampleNumber",
+      prop: "sampleNo",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -109,7 +132,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "条码号",
       labelPosition: "left",
-      prop: "barcode",
+      prop: "barCode",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -122,7 +145,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "登记号",
       labelPosition: "left",
-      prop: "registrationNumber",
+      prop: "visitNo",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -164,7 +187,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "姓名",
       labelPosition: "left",
-      prop: "name",
+      prop: "patientName",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -177,7 +200,7 @@ const formConfig = computed(() => {
       type: "select",
       label: "性别",
       labelPosition: "left",
-      prop: "gender",
+      prop: "patientSex",
       span: 24,
       options: dicts.value.sexDict || [],
       attrs: {
@@ -206,7 +229,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "门诊号",
       labelPosition: "left",
-      prop: "outpatientNumber",
+      prop: "visitNo",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -214,12 +237,12 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 121 住院号（50字符）
+    // 121 住院号/病案号（50字符）
     {
       type: "input",
       label: "住院号",
       labelPosition: "left",
-      prop: "inpatientNumber",
+      prop: "medicalRecordNo",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -232,7 +255,7 @@ const formConfig = computed(() => {
       type: "date",
       label: "采样时间",
       labelPosition: "left",
-      prop: "receiveTime",
+      prop: "sampleTime",
       span: 24,
       attrs: {
         type: "datetime",
@@ -247,13 +270,14 @@ const formConfig = computed(() => {
       type: "date",
       label: "签收时间",
       labelPosition: "left",
-      prop: "sealTime",
+      prop: "acceptTime",
       span: 24,
       attrs: {
         type: "datetime",
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
-        placeholder: "请选择"
+        placeholder: "请选择",
+        disabled
       }
     },
     // 93 核收时间
@@ -276,19 +300,19 @@ const formConfig = computed(() => {
       type: "input",
       label: "检验者",
       labelPosition: "left",
-      prop: "doctor",
+      prop: "checkUserName",
       span: 24,
       attrs: {
         placeholder: "请输入",
         disabled: true
       }
     },
-    //初核者
+    //初审者
     {
       type: "input",
-      label: "初核者",
+      label: "初审者",
       labelPosition: "left",
-      prop: "doctor",
+      prop: "firstReviewUserName",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -300,7 +324,7 @@ const formConfig = computed(() => {
       type: "date",
       label: "初审时间",
       labelPosition: "left",
-      prop: "doctor",
+      prop: "firstReviewTime",
       span: 24,
       attrs: {
         type: "datetime",
@@ -315,7 +339,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "审核者",
       labelPosition: "left",
-      prop: "doctor",
+      prop: "finalReviewUserName",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -327,7 +351,7 @@ const formConfig = computed(() => {
       type: "date",
       label: "审核时间",
       labelPosition: "left",
-      prop: "doctor",
+      prop: "finalReviewTime",
       span: 24,
       attrs: {
         type: "datetime",
@@ -342,7 +366,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "样本备注",
       labelPosition: "left",
-      prop: "doctor",
+      prop: "remark",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -354,7 +378,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "临床诊断",
       labelPosition: "left",
-      prop: "clinicalDiagnosis",
+      prop: "diagName",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -366,7 +390,7 @@ const formConfig = computed(() => {
       type: "select",
       label: "民族",
       labelPosition: "left",
-      prop: "ethnicity",
+      prop: "nation",
       span: 24,
       options: dicts.value.nation || [],
       attrs: {
@@ -382,7 +406,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "床号",
       labelPosition: "left",
-      prop: "bedNumber",
+      prop: "bedNo",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -395,7 +419,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "病区",
       labelPosition: "left",
-      prop: "wardArea",
+      prop: "wardName",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -408,7 +432,7 @@ const formConfig = computed(() => {
       type: "select",
       label: "科室",
       labelPosition: "left",
-      prop: "department",
+      prop: "applyDeptName",
       span: 24,
       options: dicts.value.dept || [],
       attrs: {
@@ -424,7 +448,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "医生",
       labelPosition: "left",
-      prop: "doctor",
+      prop: "applyUserName",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -432,7 +456,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 115 医疗机构（50字符）
+    // 115 医疗机构（50字符）- 后端暂无此字段
     {
       type: "input",
       label: "医疗机构",
@@ -447,30 +471,47 @@ const formConfig = computed(() => {
     },
     //检验评语 textarea
     {
-      type: "textarea",
+      type: "input",
       label: "检验评语",
       labelPosition: "left",
-      prop: "doctor",
+      prop: "inspectionComment",
       span: 24,
       attrs: {
-        placeholder: "请输入"
+        type: "textarea",
+        placeholder: "请输入",
+        disabled
       }
     }
   ];
 });
 
+// 监听 isAddStatus 变化，新增状态时清空表单
+watch(
+  () => props.isAddStatus,
+  (newVal) => {
+    if (newVal) {
+      // 新增状态：清空表单并设置默认值
+      Object.keys(form).forEach((key) => {
+        form[key] = emptyForm[key];
+      });
+      form.checkDate = dayjs().format("YYYY-MM-DD HH:mm:ss");
+    }
+  }
+);
+
 // 监听 sampleData 变化，更新表单
 watch(
   () => props.sampleData,
   (newVal) => {
-    if (newVal) {
+    if (newVal && !props.isAddStatus) {
+      // 非新增状态：使用传入的数据
       Object.keys(form).forEach((key) => {
         if (newVal[key] !== undefined) {
           form[key] = newVal[key];
         }
       });
 
-      // 如果是新增状态且检验日期为空，设置默认值为当日
+      // 如果是编辑状态且检验日期为空，设置默认值为当日
       if (newVal.newlyData === 1 && !form.checkDate) {
         form.checkDate = dayjs().format("YYYY-MM-DD HH:mm:ss");
       }
@@ -481,7 +522,9 @@ watch(
 
 // 初始化时，如果是新增状态，设置检验日期默认值
 onMounted(() => {
-  if (props.sampleData?.newlyData === 1 && !form.checkDate) {
+  if (props.isAddStatus) {
+    form.checkDate = dayjs().format("YYYY-MM-DD HH:mm:ss");
+  } else if (props.sampleData?.newlyData === 1 && !form.checkDate) {
     form.checkDate = dayjs().format("YYYY-MM-DD HH:mm:ss");
   }
 });

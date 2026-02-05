@@ -8,7 +8,22 @@
             <el-input class="w-[180px]" v-model="query.keyword" placeholder="项目名称/编码/英文名" clearable @change="refreshTable(true)" />
             <!-- 筛选：专业、全部(占位) -->
             <span class="whitespace-nowrap text-[rgba(0,0,0,.6)] text-[14px]">专业</span>
-            <searchSelectVal v-model="query.specialtyId" placeholder="请选择" clearable class="!w-[180px]" :httpFn="zylxwh_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 180px" />
+            <searchSelectVal
+              v-model="query.specialtyId"
+              placeholder="请选择"
+              clearable
+              class="!w-[180px]"
+              :httpFn="zylxwh_getTableList"
+              :sendData="{ status: 1 }"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              :defaults="[]"
+              style="width: 180px"
+            />
             <span class="whitespace-nowrap text-[rgba(0,0,0,.6)] text-[14px]">项目</span>
             <el-select v-model="query.itemType" placeholder="请选择" class="w-[180px]" clearable @change="refreshTable(true)">
               <el-option v-for="(item, index) in fixedDicts.ItemQueryTypeEnum" :key="index" :label="item.name" :value="item.value" />
@@ -58,7 +73,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -90,14 +105,28 @@ const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
 
-const tabs = ref([
-  { label: "基本信息", name: "Jbxx" },
-  { label: "项目参考值维护", name: "Xmckzwh" },
-  { label: "组合项目", name: "Zhxm" },
-  { label: "小组仪器分配", name: "Xzyqfp" },
-  { label: "TAT超时警告", name: "TATcsjg" },
-  { label: "项目短语", name: "Xmdy" }
-]);
+const tabs = computed(() => {
+  // 选中行 typeFlag=1的时候  要隐藏项目参考值维护
+  let tabList = [
+    { label: "基本信息", name: "Jbxx" },
+
+    { label: "组合项目", name: "Zhxm" },
+    { label: "小组仪器分配", name: "Xzyqfp" },
+    { label: "TAT超时警告", name: "TATcsjg" },
+    { label: "项目短语", name: "Xmdy" }
+  ];
+  if (selectedRow.value && selectedRow.value.typeFlag === 1) {
+    tabList = [
+      { label: "基本信息", name: "Jbxx" },
+      { label: "项目参考值维护", name: "Xmckzwh" },
+      { label: "组合项目", name: "Zhxm" },
+      { label: "小组仪器分配", name: "Xzyqfp" },
+      { label: "TAT超时警告", name: "TATcsjg" },
+      { label: "项目短语", name: "Xmdy" }
+    ];
+  }
+  return tabList;
+});
 
 const activeTab = ref("Jbxx");
 
