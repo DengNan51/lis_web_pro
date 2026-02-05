@@ -69,6 +69,8 @@
               <el-input type="number" v-model="form.refLow" placeholder="" class="flex-1 overflow-hidden" />
               <!--              <div inputBg class="inputBg bg-[#56C08D]">L</div>-->
 
+              <span>-</span>
+
               <el-select v-model="form.refHighOperator" placeholder="" class="flex-1 overflow-hidden">
                 <el-option label=">" value=">" />
                 <el-option label="<" value="<" />
