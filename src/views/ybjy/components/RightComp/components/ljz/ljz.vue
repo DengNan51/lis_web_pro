@@ -17,6 +17,7 @@
           <component 
             :is="tab.component" 
             :sample-data="sampleData"
+            :group-type="groupType"
             :show-graph-info="showGraphInfo"
           />
         </div>
@@ -29,6 +30,10 @@
 import { ref, defineAsyncComponent } from 'vue';
 
 const props = defineProps({
+   groupType: {
+    type: [String,Number],
+    default: ''
+  },//检验组id
   sampleData: {
     type: Object,
     default: null

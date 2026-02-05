@@ -9,20 +9,13 @@
           <el-option label="生化组" value="生化组" />
         </el-select>
       </div>
-      
+
       <div class="flex items-center gap-2">
         <span class="text-sm whitespace-nowrap">检验日期:</span>
-        <el-date-picker
-          v-model="commonQueryForm.jysj"
-          type="daterange"
-          range-separator="-"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          value-format="YYYY-MM-DD"
-          class="w-[280px]"
-        />
+        <el-date-picker v-model="commonQueryForm.jysj" type="daterange" range-separator="-" start-placeholder="开始日期"
+          end-placeholder="结束日期" value-format="YYYY-MM-DD" class="w-[280px]" />
       </div>
-      
+
       <div class="ml-auto">
         <el-button type="primary" @click="handleQuery">查询</el-button>
       </div>
@@ -43,7 +36,7 @@
                   <el-radio value="已发送">已发送</el-radio>
                 </el-radio-group>
               </div>
-              
+
               <div class="flex items-center gap-2">
                 <span class="text-sm">处理状态:</span>
                 <el-radio-group v-model="reportQueryForm.clsf">
@@ -57,7 +50,8 @@
 
           <!-- 表格 -->
           <div class="flex-1 overflow-hidden">
-            <ShowTable ref="reportTableRef" :columns="reportColumns" :get-list-api="getReportListApi" :is-show-selection="true" :pagination-is-show="true" />
+            <ShowTable ref="reportTableRef" :columns="reportColumns" :get-list-api="getReportListApi"
+              :is-show-selection="true" :pagination-is-show="true" />
           </div>
         </div>
       </el-tab-pane>
@@ -80,12 +74,14 @@
 
           <!-- 表格 -->
           <div class="flex-1 overflow-hidden mb-4">
-            <ShowTable ref="phoneTableRef" :columns="phoneColumns" :get-list-api="getPhoneListApi" :is-show-selection="true" :pagination-is-show="true" @handleCurrentChange="handlePhoneRowSelect" />
+            <ShowTable ref="phoneTableRef" :columns="phoneColumns" :get-list-api="getPhoneListApi"
+              :is-show-selection="true" :pagination-is-show="true" @handleCurrentChange="handlePhoneRowSelect" />
           </div>
 
           <!-- 底部表单 -->
           <div class="flex-shrink-0 border-t pt-4">
-            <CustomForm ref="phoneDetailFormRef" :form-config="phoneDetailFormConfig" :form-data="phoneDetailForm" label-position="top" />
+            <CustomForm ref="phoneDetailFormRef" :form-config="phoneDetailFormConfig" :form-data="phoneDetailForm"
+              label-position="top" />
           </div>
         </div>
       </el-tab-pane>

@@ -122,6 +122,9 @@
   import XjpyAndShyj from "../xjpy_and_shyj.vue";
   import ImageComp from "../../ImageComp.vue";
   import sampleImg from "@/assets/image/ybcl_view/icons/微生物图示例，对完接口后删掉.png";
+  import {
+  tab_column_property, //查询 table 下的列表的列属性
+} from "@/api/server/ybjy/ybjy_right_wsw.js";
   const props = defineProps({
     sampleData: { type: Object, default: null },
      showGraphInfo: {
