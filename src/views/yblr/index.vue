@@ -10,6 +10,8 @@ import { ElMessage } from "element-plus";
 import SearchSelectVal from "@/components/searchSelectVal/index.vue";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 
+const { dicts } = useDicts(["visitType", "gender"], true);
+
 const headerForm = ref({});
 
 const formData = ref({
@@ -135,19 +137,19 @@ const columns3 = ref([
   { prop: "patientSex", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 60 },
   { prop: "applyCode", label: "申请单号", minWidth: 140 },
-  { prop: "registerNo", label: "登记号", minWidth: 120 },
+  { prop: "visitNo", label: "登记号", minWidth: 120 },
   { prop: "barCode", label: "条码号", minWidth: 120 },
   { prop: "itemList", label: "项目", minWidth: 200 },
-  { prop: "isUrgent", label: "是否加急", minWidth: 80 },
-  { prop: "visitType", label: "就诊类型", minWidth: 100 },
+  { prop: "urgentFlag", label: "是否加急", minWidth: 80, format: (row) => (row.urgentFlag == 1 ? "是" : "否") },
+  { prop: "visitType", label: "就诊类型", minWidth: 100, format: (row) => dicts.value.visitType?.find((item) => item.value == row.visitType)?.name || "" },
   { prop: "applyDeptId", label: "科室", minWidth: 120 },
-  { prop: "ward", label: "病区", minWidth: 120 },
+  { prop: "wardName", label: "病区", minWidth: 120 },
   { prop: "diagnosis", label: "诊断", minWidth: 120 },
-  { prop: "orderTime", label: "开单时间", minWidth: 160 },
+  { prop: "applyTime", label: "开单时间", minWidth: 160 },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
   { prop: "registerTime", label: "登记时间", minWidth: 160 },
   { prop: "applyUserName", label: "开单医生", minWidth: 120 },
-  { prop: "submitUnit", label: "送检单位", minWidth: 120 }
+  { prop: "patientOrgId", label: "送检单位", minWidth: 120 }
 ]);
 const getTableListApi3 = (params) => {
   reset();
