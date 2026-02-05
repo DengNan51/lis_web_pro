@@ -193,7 +193,7 @@ const formConfig = computed(() => [
     labelPosition: "left",
     attrs: {
       type: "datetime",
-      valueFormat: "YYYY-MM-DD HH:mm",
+      valueFormat: "YYYY-MM-DD HH:mm:ss",
       format: "YYYY-MM-DD HH:mm",
       placeholder: "请选择"
     },
@@ -207,7 +207,7 @@ const formConfig = computed(() => [
     labelPosition: "left",
     attrs: {
       type: "datetime",
-      valueFormat: "YYYY-MM-DD HH:mm",
+      valueFormat: "YYYY-MM-DD HH:mm:ss",
       format: "YYYY-MM-DD HH:mm",
       placeholder: "请选择"
     },

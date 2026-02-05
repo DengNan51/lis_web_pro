@@ -147,7 +147,7 @@ const columns3 = ref([
   { prop: "diagnosis", label: "诊断", minWidth: 120 },
   { prop: "applyTime", label: "开单时间", minWidth: 160 },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
-  { prop: "registerTime", label: "登记时间", minWidth: 160 },
+  { prop: "createTime", label: "登记时间", minWidth: 160 },
   { prop: "applyUserName", label: "开单医生", minWidth: 120 },
   { prop: "patientOrgId", label: "送检单位", minWidth: 120 }
 ]);
