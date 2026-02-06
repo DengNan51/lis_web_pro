@@ -9,12 +9,12 @@
       <div class="mb-2">
         <span class="text-[14px] text-[#333] font-semibold">用户审核意见</span>
       </div>
-      <el-input v-model="auditComment" type="textarea" :rows="6" placeholder="请输入审核意见" :disabled="false" />
+      <el-input v-model="auditComment" type="textarea" :rows="6" maxlength="200" show-word-limit placeholder="请输入审核意见" :disabled="false" />
 
       <div class="mb-2 mt-4">
         <span class="text-[14px] text-[#333] font-semibold">系统审核意见</span>
       </div>
-      <el-input v-model="autoAuditComment" type="textarea" :rows="6" placeholder="系统审核意见" :disabled="false" />
+      <el-input v-model="autoAuditComment" type="textarea" :rows="6" maxlength="200" show-word-limit placeholder="系统审核意见" :disabled="false" />
 
       <div class="flex justify-end pt-[12px] gap-2">
         <el-button type="primary" @click="handleSubmit">审核</el-button>
