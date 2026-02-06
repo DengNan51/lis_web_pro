@@ -156,8 +156,9 @@ const getTableListApi3 = (params) => {
   return yblr_getList({
     ...params,
     ...table3Filter.value,
-    createTimeStart: table3Filter.value.createTime?.[0],
-    createTimeEnd: table3Filter.value.createTime?.[1]
+    createStartTime: table3Filter.value.createTime?.[0],
+    createStopTime: table3Filter.value.createTime?.[1],
+    createTime: null,
   });
 };
 const handleCurrentChange = (currentRow) => {
@@ -294,13 +295,11 @@ onMounted(async () => {
             type="daterange"
             @change="() => table3Ref?.getList()"
             class="!w-[250px] flex-shrink-0"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
             placeholder="选择日期"
           ></el-date-picker>
           <span class="flex-shrink-0">送达单位</span>
-          <!--          <el-select v-model="table3Filter.patientOrgId" placeholder="请选择送达单位" class="w-[150px] flex-shrink-0">-->
-          <!--            <el-option label="单位1" value="1"></el-option>-->
-          <!--            <el-option label="单位2" value="2"></el-option>-->
-          <!--          </el-select>-->
           <search-select-val
             v-model="table3Filter.patientOrgId"
             listName="records"
