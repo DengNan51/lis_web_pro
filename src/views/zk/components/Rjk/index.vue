@@ -32,13 +32,13 @@
                 <!-- 数量 -->
                 <div class="text-[32px] font-bold mb-2" :style="{ color: item.countColor }">{{ item.count }}</div>
                 <!-- 环比 -->
-                <div class="flex items-center text-[12px]">
+                <!-- <div class="flex items-center text-[12px]">
                   <span class="text-[#000000E5] mr-1">环比</span>
                   <div class="flex items-center py-1 px-3 rounded" :class="item.huanbi >= 0 ? 'bg-[#FFF0ED]' : 'bg-[#E3F9E9]'">
                     <img :src="item.huanbi >= 0 ? topJtIcon : bottomJtIcon" class="w-3 h-3" alt="" />
                     <span :class="item.huanbi >= 0 ? 'text-[#F5222D]' : 'text-[#52C41A]'">{{ Math.abs(item.huanbi) }}%</span>
                   </div>
-                </div>
+                </div> -->
               </div>
               <!-- 图标 -->
               <img :src="item.icon" class="w-16 h-16" alt="" />

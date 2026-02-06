@@ -7,14 +7,14 @@
     <div class="flex items-center gap-3 mb-3">
       <div class="flex items-center gap-2">
         <div class="text-[#606266] w-[60px]">抗生素</div>
-        <el-select v-model="filters.group" class="w-[160px]" placeholder="请选择" clearable>
+        <el-select v-model="filters.antibiotic" class="w-[160px]" placeholder="请选择" clearable>
           <el-option v-for="opt in groupOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
         </el-select>
       </div>
 
       <div class="flex items-center gap-2">
         <div class="text-[#606266] w-[84px]">药敏实验类型</div>
-        <el-select v-model="filters.expType" class="w-[160px]" placeholder="请选择" clearable>
+        <el-select v-model="filters.experimentalType" class="w-[160px]" placeholder="请选择" clearable>
           <el-option v-for="opt in expTypeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
         </el-select>
       </div>
@@ -28,19 +28,20 @@
 
     <el-table
       ref="tableRef"
-      :data="filteredData"
+      :data="sourceData"
       border
       height="420"
+      v-loading="loading"
       @selection-change="handleSelectionChange"
     >
       <el-table-column type="selection" width="42" />
-      <el-table-column prop="rowNo" label="序号" width="60" />
-      <el-table-column prop="name" label="抗生素名称" min-width="160" />
-      <el-table-column prop="shortName" label="抗生素简称" min-width="110" />
-      <el-table-column prop="expType" label="实验类型" min-width="90" />
-      <el-table-column prop="abcu" label="报告值ABCU" min-width="110" />
-      <el-table-column prop="diskConc" label="纸片浓度" min-width="100" />
-      <el-table-column prop="refRange" label="参考范围" min-width="150" />
+      <el-table-column type="index" label="序号" width="60" :index="(index) => index + 1" />
+      <el-table-column prop="antibioticName" label="抗生素名称" min-width="160" />
+      <el-table-column prop="antibioticNameShort" label="抗生素简称" min-width="110" />
+      <el-table-column prop="experimentalTypeName" label="实验类型" min-width="90" />
+      <el-table-column prop="paperConcentration" label="纸片浓度" min-width="100" />
+      <el-table-column prop="unit" label="单位" min-width="80" />
+      <el-table-column prop="referenceRange" label="参考范围" min-width="150" />
     </el-table>
 
     <template #footer>
@@ -53,80 +54,149 @@
 </template>
 
 <script setup>
-  import { computed, reactive, ref } from "vue";
+  import { reactive, ref, watch } from "vue";
   import { Search } from "@element-plus/icons-vue";
+  import { ElMessage } from "element-plus";
+  import { ym_antibiotic_list } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
   const emit = defineEmits(["confirm"]);
 
   const visible = ref(false);
   const tableRef = ref();
+  const loading = ref(false);
 
   const filters = reactive({
-    group: "",
-    expType: "",
+    antibiotic: "",
+    experimentalType: "",
     keyword: ""
   });
 
   const groupOptions = [
-    { label: "本组抗生素", value: "group" },
-    { label: "全部抗生素", value: "all" }
+    { label: "本组抗生素", value: "1" },
+    { label: "默认抗生素", value: "2" },
+    { label: "全部抗生素", value: "3" },
   ];
 
   const expTypeOptions = [
-    { label: "MIC", value: "MIC" },
-    { label: "K-B", value: "K-B" },
-    { label: "Etest", value: "Etest" }
+    { label: "全部", value: "0" },
+    { label: "MIC", value: "1" },
+    { label: "K-B", value: "2" },
+    { label: "Etest", value: "3" },
+    { label: "稀释法", value: "4" },
   ];
 
-  const sourceData = ref([
-    {
-      id: "ab_1",
-      rowNo: 1,
-      name: "头孢吡肟",
-      shortName: "FEP",
-      expType: "MIC",
-      abcu: "<=1",
-      diskConc: "30ug",
-      refRange: "S<=1;R>=4"
-    },
-    {
-      id: "ab_2",
-      rowNo: 2,
-      name: "达托霉素",
-      shortName: "DAP",
-      expType: "MIC",
-      abcu: "<=1",
-      diskConc: "30ug",
-      refRange: "S<=18;R<=14"
-    },
-    {
-      id: "ab_3",
-      rowNo: 3,
-      name: "三氟沙星",
-      shortName: "TFX",
-      expType: "MIC",
-      abcu: "<=1",
-      diskConc: "10ug",
-      refRange: "S<=18;R<=14"
-    }
-  ]);
-
+  const sourceData = ref([]);
   const selected = ref([]);
+  const sensitivityId = ref(null); // 鉴定行ID
+
   const handleSelectionChange = (rows) => {
     selected.value = rows || [];
   };
 
-  const filteredData = computed(() => {
-    const k = (filters.keyword || "").trim().toLowerCase();
-    return sourceData.value.filter((r) => {
-      const matchExp = !filters.expType || r.expType === filters.expType;
-      const matchKey = !k || String(r.name).toLowerCase().includes(k) || String(r.shortName).toLowerCase().includes(k);
-      return matchExp && matchKey;
-    });
+  const fetchAntibioticList = async () => {
+    if (!sensitivityId.value) {
+      ElMessage.warning("请先选择鉴定行");
+      return;
+    }
+
+    loading.value = true;
+    try {
+      const params = {
+        pageNum: 1,
+        pageSize: 10,
+        offset: 0,
+        keyword: filters.keyword || "",
+        sensitivityId: sensitivityId.value,
+        experimentalType: filters.experimentalType || "",
+        antibiotic: filters.antibiotic || ""
+      };
+
+      const res = await ym_antibiotic_list(params);
+      
+      if (res?.code === 0 || res?.code === 200) {
+        const list = res.data || [];
+        sourceData.value = list;
+      } else {
+        ElMessage.error(res?.message || "获取抗生素列表失败");
+        sourceData.value = getMockData();
+      }
+    } catch (error) {
+      console.error("获取抗生素列表失败:", error);
+      ElMessage.error("获取抗生素列表失败");
+      sourceData.value = getMockData();
+    } finally {
+      loading.value = false;
+    }
+  };
+
+  const getMockData = () => {
+    return [
+      {
+        antibioticId: 1001,
+        antibioticCode: "AB001",
+        antibioticName: "头孢吡肟",
+        antibioticNameShort: "FEP",
+        reportGroup: "头孢菌素类",
+        instrumentAntibioticCode: "FEP001",
+        experimentalType: "1",
+        experimentalTypeName: "MIC",
+        paperConcentration: "30",
+        unit: "μg/mL",
+        referenceRange: "S<=1;R>=4",
+        alertLevel: "1",
+        alertLevelName: "敏感",
+        alertNote: "",
+        resultDescription: "敏感",
+        isReported: 1
+      },
+      {
+        antibioticId: 1002,
+        antibioticCode: "AB002",
+        antibioticName: "达托霉素",
+        antibioticNameShort: "DAP",
+        reportGroup: "脂肽类",
+        instrumentAntibioticCode: "DAP002",
+        experimentalType: "1",
+        experimentalTypeName: "MIC",
+        paperConcentration: "30",
+        unit: "μg/mL",
+        referenceRange: "S<=18;R<=14",
+        alertLevel: "1",
+        alertLevelName: "敏感",
+        alertNote: "",
+        resultDescription: "敏感",
+        isReported: 1
+      },
+      {
+        antibioticId: 1003,
+        antibioticCode: "AB003",
+        antibioticName: "三氟沙星",
+        antibioticNameShort: "TFX",
+        reportGroup: "氟喹诺酮类",
+        instrumentAntibioticCode: "TFX003",
+        experimentalType: "1",
+        experimentalTypeName: "MIC",
+        paperConcentration: "10",
+        unit: "μg/mL",
+        referenceRange: "S<=18;R<=14",
+        alertLevel: "2",
+        alertLevelName: "中介",
+        alertNote: "注意剂量",
+        resultDescription: "中介",
+        isReported: 1
+      }
+    ];
+  };
+
+  watch([() => filters.keyword, () => filters.experimentalType, () => filters.antibiotic], () => {
+    fetchAntibioticList();
   });
 
-  const open = () => {
+  const open = (sensitivityIdValue) => {
+    sensitivityId.value = sensitivityIdValue;
     visible.value = true;
+    // 打开弹框时获取数据
+    fetchAntibioticList();
   };
 
   const confirm = () => {
