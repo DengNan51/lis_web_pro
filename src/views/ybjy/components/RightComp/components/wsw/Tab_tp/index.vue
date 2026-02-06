@@ -67,7 +67,7 @@
                         class="w-full"
                         placeholder="请选择"
                       >
-                        <el-option v-for="opt in (col.options || [])" :key="opt.value" :label="opt.label" :value="opt.value" />
+                        <el-option v-for="opt in (col.options || [])" :key="opt.value" :label="opt.label" :value="opt.label" />
                       </el-select>
                     </template>
                     <template v-else>
@@ -201,7 +201,6 @@
   // 表格行数据
   const makeRow = (base = {}) => {
     return {
-      id: base.id || `${Date.now()}_${Math.random().toString(16).slice(2)}`,
       // 前端编辑态标记：仅用于控制输入框/下拉是否可编辑，不参与保存
       __editing: !!base.__editing,
       status: base.status || "warn",
@@ -283,101 +282,7 @@
     });
   };
 
-
-
-  // mock的动态列数据：当接口没数据/报错时用于兜底展示（便于你后续联调接口）
-  const mockTpColumnPropertyResp = () => {
-    return {
-      code: 200,
-      message: "",
-      data: [
-        {
-          columnName: "染色方法",
-          property: "stainMethod",
-          type: 1,
-          commonList: [{ result: "KOH染色" }, { result: "革兰氏染色" }],
-          multipliedResultFlag: 0,
-          emptyFlag: 1,
-          defaultValue: "KOH染色"
-        },
-        {
-          columnName: "染色判定",
-          property: "stainJudge",
-          type: 1,
-          commonList: [{ result: "成功" }, { result: "失败" }],
-          multipliedResultFlag: 0,
-          emptyFlag: 1,
-          defaultValue: "成功"
-        },
-        {
-          columnName: "涂片结果",
-          property: "smearResult",
-          type: 0,
-          commonList: [],
-          multipliedResultFlag: 0,
-          emptyFlag: 1,
-          defaultValue: "34534"
-        },
-        {
-          columnName: "真菌涂片",
-          property: "fungalSmear",
-          type: 1,
-          commonList: [{ result: "未发现" }, { result: "发现" }],
-          multipliedResultFlag: 0,
-          emptyFlag: 1,
-          defaultValue: "未发现"
-        },
-        {
-          columnName: "结核杆菌涂片",
-          property: "mycobacteriaSmear",
-          type: 1,
-          commonList: [{ result: "未发现" }, { result: "发现" }],
-          multipliedResultFlag: 1,
-          emptyFlag: 1,
-          defaultValue: "未发现"
-        }
-      ],
-      timestamp: Date.now()
-    };
-  };
-
-  //mock的列表数据
-  const mockTpListResp = () => {
-    return {
-      code: 0,
-      message: "",
-      data: [
-        {
-          id: 10001,
-          stainingProcess: "涂片",
-          examiner: "王小明",
-          examineTime: "2026-02-05 09:30:00",
-          stainMethod: "KOH染色",
-          stainJudge: "成功",
-          smearResult: "未见异常",
-          fungalSmear: "未发现",
-          mycobacteriaSmear: "未发现",
-          alertLevel: "1",
-          alertLevelName: "一级"
-        },
-        {
-          id: 100021,
-          stainingProcess: "涂片2",
-          examiner: "王小明2",
-          examineTime: "2026-02-05 09:30:00",
-          stainMethod: "KOH染色3",
-          stainJudge: "成功",
-          smearResult: "未见异常",
-          fungalSmear: "未发现3",
-          mycobacteriaSmear: "未发现",
-          alertLevel: "1",
-          alertLevelName: "一级"
-        }
-      ],
-      timestamp: Date.now()
-    };
-  };
-
+ 
   // 将接口返回的动态列定义转换为页面可用的列配置
   const mapApiColsToUiCols = (apiCols = []) => {
     return (apiCols || [])
@@ -412,7 +317,18 @@
       .filter(Boolean);
   };
 
-//查询  动态列属性
+  // 处理查出的列表数据
+  const mapApiRowToUiRow = (r) => {
+    const row = makeRow({ 
+      ...(r || {}), 
+      __editing: false,
+      applyId: (r?.applyId || props.sampleData?.id) ?? 2 // 确保applyId字段存在，使用括号明确优先级
+    });
+    ensureDynamicFields(row, smearDynamicCols.value);
+    return row;
+  };
+
+  // 查询动态列属性
   const refreshDynamicCols = async () => {
     try {
       // 动态列来源：tab_column_property({ tableType: 'TP' })
@@ -422,42 +338,34 @@
       // - type/commonList/multipliedResultFlag -> 决定输入框/下拉、多选/单选、下拉选项
       const res = await tab_column_property({ tableType: "TP" });
       const ok = res?.code === 0 || res?.code === 200;
-      const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : mockTpColumnPropertyResp().data;
+      const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
       smearDynamicCols.value = mapApiColsToUiCols(list);
       smearData.value.forEach((r) => ensureDynamicFields(r, smearDynamicCols.value));
     } catch (error) {
       console.error("获取涂片动态列失败:", error);
-      smearDynamicCols.value = mapApiColsToUiCols(mockTpColumnPropertyResp().data);
+      smearDynamicCols.value = mapApiColsToUiCols([]);
       smearData.value.forEach((r) => ensureDynamicFields(r, smearDynamicCols.value));
     }
   };
 
-//处理查出的列表数据
- const mapApiRowToUiRow = (r) => {
-    const row = makeRow({ ...(r || {}), __editing: false });
-    ensureDynamicFields(row, smearDynamicCols.value);
-    return row;
-  };
-
-
-  //刷新列表
+  // 刷新列表
   const refreshList = async () => {
     try {
       const res = await tp_list({
         groupId: props.sampleData?.groupId ?? 1,
-        sampleId: props.sampleData?.sampleId ?? 1
+        sampleId: props.sampleData?.sampleId ?? 2
       });
-      const list = res.data.length ? res.data : mockTpListResp().data;
+      const list = res.data.length ? res.data :[];
       smearData.value = list.map(mapApiRowToUiRow);
     } catch (error) {
       console.error("获取涂片列表失败:", error);
-      smearData.value = mockTpListResp().data.map(mapApiRowToUiRow);
+      smearData.value = [].map(mapApiRowToUiRow);
     }
   };
 
   //点击新增，往 smearData 追加一个新行；动态列字段用 ensureDynamicFields 补齐默认值
   const handleAdd = () => {
-    const newRow = makeRow({ __editing: true, stainingProcess: "" });
+    const newRow = makeRow({ __editing: true, stainingProcess: "",applyId: props.sampleData?.id ?? 2 });
     ensureDynamicFields(newRow, smearDynamicCols.value);
     normalizeRowForEdit(newRow);
     smearData.value.push(newRow);
@@ -563,7 +471,7 @@
   // 细菌评语查询：xjpy_query({ sampleId, startTime:'', endTime:'' })
   // 回显字段映射：germComment -> xjForm.comment，resistance[0] -> xjForm.drugPhenotype，operatorUser/operatorTime -> 底部操作者信息
   const refreshXjpy = async () => {
-    const sampleId = props.sampleData?.sampleId ?? 1;
+    const sampleId = props.sampleData?.sampleId ?? 2;
     if (!sampleId) return;
 
     try {
@@ -589,7 +497,7 @@
   // 审核意见查询：shyj_query({ sampleId, startTime:'', endTime:'' })
   // 回显字段映射：auditComment -> xjForm.review
   const refreshShyj = async () => {
-    const sampleId = props.sampleData?.sampleId ?? 1;
+    const sampleId = props.sampleData?.sampleId ?? 2;
     if (!sampleId) return;
 
     try {
