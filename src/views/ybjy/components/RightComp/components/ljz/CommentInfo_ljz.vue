@@ -122,7 +122,7 @@ const loadCommentData = async () => {
       sampleNo: props.sampleData.sampleNo
     });
 
-    if (res.code === 0 && res.data) {
+    if (res.code === 200 && res.data) {
       // 描述结果对应 bacteriaComment
       commentData.bacteriaComment = res.data.descriptionResult || "";
       // 审核意见对应 reviewComment
@@ -163,7 +163,7 @@ const handleSave = async () => {
 
     const res = await ybjy_ty_ybjg_auditCommentSave(saveData);
 
-    if (res.code === 0) {
+    if (res.code === 200) {
       // 更新操作时间
       commentData.operateTime = new Date()
         .toLocaleString("zh-CN", {

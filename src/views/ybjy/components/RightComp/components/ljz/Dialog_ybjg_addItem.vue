@@ -96,7 +96,7 @@ const loadItemList = async () => {
       sampleId: sampleData.value.id
     });
 
-    if (res.code === 0 && res.data) {
+    if (res.code === 200 && res.data) {
       tableData.value = res.data;
     } else {
       ElMessage.error(res.message || "查询项目列表失败");

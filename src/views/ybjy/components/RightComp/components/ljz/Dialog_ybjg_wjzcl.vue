@@ -324,7 +324,7 @@ const handleSubmit = async () => {
       };
 
       const res = await ybjy_ty_xmcl_dhtz(submitData);
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success("电话通知登记成功");
         // 刷新列表
         phoneTableRef.value?.getList({}, true);
@@ -356,7 +356,7 @@ const handleSubmit = async () => {
     try {
       const ids = selectedRows.map(row => row.id);
       const res = await ybjy_ty_xmcl_wjzSent({ ids });
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success("危急值发送成功");
         // 刷新列表
         reportTableRef.value?.getList({}, true);
