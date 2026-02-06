@@ -185,7 +185,7 @@ export const jd_drugSensitive_list= (data) => {
     data
   });
 }
-// 鉴定 查询药敏组
+// 鉴定 通过药敏组查询微生物
 export const jd_microListt= (data) => {
   return http.request("post", "/sampleProcess/microItem/drugSensitive/microList", {
     data
@@ -219,17 +219,17 @@ export const ym_defaultAntibiotic_list= (data) => {
   });
 }
 // 药敏结果 抗生素列表（+抗生素）
-// export const ym_antibiotic_list= (data) => {
-//   return http.request("post", "/sampleProcess/microItem/sensitivity/antibiotic/list", {
-//     data
-//   });
-// }
-// // 药敏结果 抗生素列表（+抗生素）
-// export const ym_antibiotic_list= (data) => {
-//   return http.request("post", "/sampleProcess/microItem/sensitivity/antibiotic/list", {
-//     data
-//   });
-// }
+export const ym_antibiotic_list= (data) => {
+  return http.request("post", "/sampleProcess/microItem/sensitivity/antibiotic/list", {
+    data
+  });
+}
+//药敏结果 查询药敏状态
+export const ym_antibiotic_status= (data) => {
+  return http.request("post", "/sampleProcess/microItem/sensitivity/antibiotic/status", {
+    data
+  });
+}
 
 
 // 历史对比-------------------------------------------------------------
