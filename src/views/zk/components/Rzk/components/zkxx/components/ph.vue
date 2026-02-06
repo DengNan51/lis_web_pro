@@ -12,19 +12,19 @@
       <!-- 报告值 - 可编辑 -->
       <template #emptyValue="{ row }">
         <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1" />
-          <span :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
+        <span :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
       </template>
       <!-- 备注 - 可编辑 -->
       <template #remark="{ row }">
         <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1" />
         <span v-else>{{ row.remark }}</span>
       </template>
-    <!-- 质控状态 -->
-          <template #outOfControlFlagName="{ row }">
-            <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row?.outOfControlFlag) }">
-              {{ row.outOfControlFlagName }}
-            </span>
-          </template>
+      <!-- 质控状态 -->
+      <template #outOfControlFlagName="{ row }">
+        <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row?.outOfControlFlag) }">
+          {{ row.outOfControlFlagName }}
+        </span>
+      </template>
     </ShowTable>
   </div>
 </template>
@@ -104,7 +104,8 @@ const getListApi = async (params) => {
       concentrationLevel: props.batchInfo?.concentrationLevel || "",
       qcMaterialId: props.batchInfo?.qcMaterialId || null,
       date: props.queryForm?.date || "",
-      showUnusedData: showUnusedData.value
+      showUnusedData: showUnusedData.value,
+      instrumentId: props.queryForm?.instrumentId
     };
     const res = await getCompareInfxoGroupDetail(requestParams);
     if (res.code === 200 && res.data && res.data.length > 0) {

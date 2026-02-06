@@ -41,17 +41,17 @@
 
         <!-- 靶值 -->
         <template #targetValue="{ row }">
-          <el-input v-model="row.targetValue" type="number" :min="0" placeholder="请输入" :disabled="calcType !== null" @input="() => clampNonNegative(row, 'targetValue')" @change="handleTargetValueChange(row)" />
+          <el-input v-model="row.targetValue" type="number" :min="0" placeholder="靶值" :disabled="calcType !== null" @input="() => clampNonNegative(row, 'targetValue')" @change="handleTargetValueChange(row)" />
         </template>
 
         <!-- 标准差 - 根据editType控制编辑状态 -->
         <template #stdDev="{ row }">
-          <el-input v-model="row.stdDev" type="number" :min="0" placeholder="请输入" step="0.01" :disabled="calcType !== null || editType !== 0" @input="() => clampNonNegative(row, 'stdDev')" @change="handleStdDevChange(row)" />
+          <el-input v-model="row.stdDev" type="number" :min="0" placeholder="标准差" step="0.01" :disabled="calcType !== null || editType !== 0" @input="() => clampNonNegative(row, 'stdDev')" @change="handleStdDevChange(row)" />
         </template>
 
         <!-- CV -->
         <template #cvValue="{ row }">
-          <el-input v-model="row.cvValue" type="number" placeholder="请输入" :disabled="calcType !== null || editType !== 1" @change="handleCvValueChange(row)" />
+          <el-input v-model="row.cvValue" type="number" placeholder="CV" :disabled="calcType !== null || editType !== 1" @change="handleCvValueChange(row)" />
         </template>
 
         <!-- 特殊处理 -->
@@ -267,8 +267,15 @@ const handleTargetValueChange = (row) => {
   // 转换为数字类型
   const targetValue = parseFloat(row.targetValue);
   
-  // 验证靶值：必须是有效数字且大于0
-  if (!targetValue || targetValue <= 0) {
+  // 验证靶值：如果为空或无效，清空关联的计算值
+  if (!targetValue || targetValue <= 0 || isNaN(targetValue)) {
+    if (editType.value === 0) {
+      // 编辑靶值与标准差：靶值无效时，清空CV
+      row.cvValue = null;
+    } else if (editType.value === 1) {
+      // 编辑靶值与CV：靶值无效时，清空标准差
+      row.stdDev = null;
+    }
     return;
   }
   
@@ -277,12 +284,18 @@ const handleTargetValueChange = (row) => {
     const stdDev = parseFloat(row.stdDev);
     if (stdDev && stdDev > 0) {
       row.cvValue = (stdDev / targetValue) * 100;
+    } else {
+      // 标准差无效时，清空CV
+      row.cvValue = null;
     }
   } else if (editType.value === 1) {
     // 编辑靶值与CV：计算 标准差 = 靶值 × CV(%) / 100
     const cvValue = parseFloat(row.cvValue);
     if (cvValue && cvValue > 0) {
       row.stdDev = targetValue * cvValue / 100;
+    } else {
+      // CV无效时，清空标准差
+      row.stdDev = null;
     }
   }
 };
@@ -296,9 +309,18 @@ const handleStdDevChange = (row) => {
     const stdDev = parseFloat(row.stdDev);
     const targetValue = parseFloat(row.targetValue);
     
+    // 如果标准差为空或无效，清空CV
+    if (!stdDev || stdDev <= 0 || isNaN(stdDev)) {
+      row.cvValue = null;
+      return;
+    }
+    
     // 验证数值：标准差和靶值都必须是有效数字且大于0
-    if (stdDev && stdDev > 0 && targetValue && targetValue > 0) {
+    if (targetValue && targetValue > 0) {
       row.cvValue = (stdDev / targetValue) * 100;
+    } else {
+      // 靶值无效时，也清空CV
+      row.cvValue = null;
     }
   }
   // editType === 1 时，标准差不可编辑，不会进入此函数
@@ -313,9 +335,18 @@ const handleCvValueChange = (row) => {
     const cvValue = parseFloat(row.cvValue);
     const targetValue = parseFloat(row.targetValue);
     
+    // 如果CV为空或无效，清空标准差
+    if (!cvValue || cvValue <= 0 || isNaN(cvValue)) {
+      row.stdDev = null;
+      return;
+    }
+    
     // 验证数值：CV和靶值都必须是有效数字且大于0
-    if (cvValue && cvValue > 0 && targetValue && targetValue > 0) {
+    if (targetValue && targetValue > 0) {
       row.stdDev = targetValue * cvValue / 100;
+    } else {
+      // 靶值无效时，也清空标准差
+      row.stdDev = null;
     }
   }
   // editType === 0 时，CV不可编辑，不会进入此函数

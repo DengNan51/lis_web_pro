@@ -1,0 +1,162 @@
+<!--
+ * @Description: 新增项目弹框
+-->
+<template>
+  <el-dialog v-model="visible" title="新增项目" width="900px" :close-on-click-modal="false" @close="handleClose">
+    <!-- 搜索框 -->
+    <div class="mb-4">
+      <el-input v-model="searchKeyword" placeholder="项目名称/编码/简码/英文名称" clearable class="w-full" @input="handleSearch">
+        <template #prefix>
+          <el-icon><Search /></el-icon>
+        </template>
+      </el-input>
+    </div>
+
+    <!-- 项目表格 -->
+    <div class="h-[500px]">
+      <ShowTable ref="tableRef" :columns="columns" :data="filteredTableData" :pagination-is-show="false" :index-type="true" :is-show-selection="true" :highlight-current-row="false" @handleSelectionChange="handleSelectionChange" />
+    </div>
+
+    <!-- 底部按钮 -->
+    <template #footer>
+      <div class="flex items-center justify-end gap-2">
+        <el-button @click="handleClose">取消</el-button>
+        <el-button type="primary" :loading="loading" @click="handleConfirm">保存</el-button>
+      </div>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup>
+import { ref, reactive, computed } from "vue";
+import { ElMessage } from "element-plus";
+import { Search } from "@element-plus/icons-vue";
+import ShowTable from "@/components/showTable/index.vue";
+import {
+  ybjy_ty_ybjg_unsetList, //查询样本未添加项目
+  ybjy_ty_ybjg_addItem //新增项目
+} from "@/api/server/ybjy/ybjy_right_ljz";
+const emits = defineEmits(["confirm"]);
+
+const visible = ref(false);
+const loading = ref(false);
+const tableRef = ref();
+const searchKeyword = ref("");
+const selectedRows = ref([]);
+const sampleData = ref(null);
+
+// 表格列配置
+const columns = computed(() => [
+  { prop: "code", label: "项目编码", minWidth: 100, showOverflowTooltip: true },
+  { prop: "tname", label: "项目名称", minWidth: 120, showOverflowTooltip: true },
+  { prop: "enName", label: "英文名称", minWidth: 120, showOverflowTooltip: true }
+]);
+
+// 项目数据
+const tableData = ref([]);
+
+// 过滤后的表格数据
+const filteredTableData = computed(() => {
+  if (!searchKeyword.value) {
+    return tableData.value;
+  }
+
+  const keyword = searchKeyword.value.toLowerCase();
+  return tableData.value.filter((item) => {
+    return item.code?.toLowerCase().includes(keyword) || item.tname?.toLowerCase().includes(keyword) || item.nameShort?.toLowerCase().includes(keyword) || item.enName?.toLowerCase().includes(keyword);
+  });
+});
+
+/**
+ * 打开弹窗
+ */
+const open = (sample) => {
+  sampleData.value = sample;
+  visible.value = true;
+  searchKeyword.value = "";
+  selectedRows.value = [];
+  tableData.value = [];
+
+  // 调用接口获取项目列表
+  loadItemList();
+};
+
+/**
+ * 加载未添加项目列表
+ */
+const loadItemList = async () => {
+  if (!sampleData.value?.id) {
+    ElMessage.warning("样本信息不完整");
+    return;
+  }
+
+  try {
+    loading.value = true;
+    const res = await ybjy_ty_ybjg_unsetList({
+      sampleId: sampleData.value.id
+    });
+
+    if (res.code === 0 && res.data) {
+      tableData.value = res.data;
+    } else {
+      ElMessage.error(res.message || "查询项目列表失败");
+      tableData.value = [];
+    }
+  } catch (error) {
+    console.error("查询项目列表失败:", error);
+    ElMessage.error(error?.message || "查询项目列表失败");
+    tableData.value = [];
+  } finally {
+    loading.value = false;
+  }
+};
+
+/**
+ * 搜索
+ */
+const handleSearch = () => {
+  // 搜索逻辑已在 computed 中处理
+};
+
+/**
+ * 表格多选回调
+ */
+const handleSelectionChange = (rows) => {
+  selectedRows.value = rows;
+};
+
+/**
+ * 确认选择
+ */
+const handleConfirm = async () => {
+  if (selectedRows.value.length === 0) {
+    ElMessage.warning("请至少选择一个项目");
+    return;
+  }
+
+  try {
+    loading.value = true;
+    emits("confirm", selectedRows.value);
+    visible.value = false;
+  } finally {
+    loading.value = false;
+  }
+};
+
+/**
+ * 关闭弹窗
+ */
+const handleClose = () => {
+  visible.value = false;
+  searchKeyword.value = "";
+  selectedRows.value = [];
+  tableData.value = [];
+  sampleData.value = null;
+};
+
+defineExpose({
+  open
+});
+</script>
+
+<style scoped lang="scss"></style>
