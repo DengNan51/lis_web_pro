@@ -14,43 +14,43 @@
         <zy-button type="primary" @click="handleSave">保存</zy-button>
       </div>
       <div class="flex-1 min-h-0 overflow-hidden">
-      <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
-        <template #spcialtyId="{ formData }">
-          <searchSelectVal
-            v-model="form.spcialtyId"
-            placeholder="请选择"
-            clearable
-            class="w-[240px]"
-            :httpFn="zylxwh_getTableList"
-            :sendData="{status: 1}"
-            label="tname"
-            value="id"
-            listName="records"
-            pageSizeKey="pageSize"
-            pageKey="pageNum"
-            :includeKeyword="true"
-            :defaults="[{ id: form.spcialtyId, tname: form.spcialtyName }]"
-          />
-        </template>
-        <!-- 外送单位 -->
-        <template #deliveryUnit="{ formData }">
-          <searchSelectVal
-            v-model="form.deliveryUnit"
-            placeholder="请选择"
-            clearable
-            class="w-[240px]"
-            :httpFn="getPrganizationPage"
-            :sendData="{ regionalLabCategory: 1, status: 1 }"
-            label="orgName"
-            value="id"
-            listName="records"
-            pageSizeKey="pageSize"
-            pageKey="pageNum"
-            :includeKeyword="true"
-            :defaults="[{ id: form.deliveryUnit, orgName: form.deliveryUnitName }]"
-          />
-        </template>
-      </CustomForm>
+        <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
+          <template #spcialtyId="{ formData }">
+            <searchSelectVal
+              v-model="form.spcialtyId"
+              placeholder="请选择"
+              clearable
+              class="w-[240px]"
+              :httpFn="zylxwh_getTableList"
+              :sendData="{ status: 1 }"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              :defaults="[{ id: form.spcialtyId, tname: form.spcialtyName }]"
+            />
+          </template>
+          <!-- 外送单位 -->
+          <template #deliveryUnit="{ formData }">
+            <searchSelectVal
+              v-model="form.deliveryUnit"
+              placeholder="请选择"
+              clearable
+              class="w-[240px]"
+              :httpFn="getPrganizationPage"
+              :sendData="{ regionalLabCategory: 1, status: 1 }"
+              label="orgName"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              :defaults="[{ id: form.deliveryUnit, orgName: form.deliveryUnitName }]"
+            />
+          </template>
+        </CustomForm>
       </div>
     </el-scrollbar>
   </div>
@@ -62,7 +62,7 @@ import CustomForm from "@/components/CustomForm/index.vue";
 import { ElMessage } from "element-plus";
 import { jyzssz_save, zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl";
-import { useDicts,useFixedDicts } from "@/hooks/useDicts";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) }
@@ -72,15 +72,14 @@ const { fixedDicts } = useFixedDicts([
   "TestGroupSpecialtyTypeEnum", //专业功能类型
   "TestGroupSpecialtyUIEnum" //专业功能界面
 ]);
-const { dicts } = useDicts([
-]);
+const { dicts } = useDicts([]);
 const formRef = ref();
 // 与后端字段保持一致
 const emptyForm = {
   id: "",
-  code: "",//编码
-  nameShort:"", //简码
-  shortCode:"",//快捷码
+  code: "", //编码
+  nameShort: "", //简码
+  shortCode: "", //快捷码
   tname: "",
   enName: "",
   tsort: "",
@@ -97,14 +96,13 @@ const emptyForm = {
 };
 const form = reactive({ ...emptyForm });
 
-
 const formConfig = computed(() => [
   { type: "input", label: "检验组名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "编码", span: 12, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }],attrs: { placeholder: "请输入", disabled:props.selectedId } },
+  { type: "input", label: "编码", span: 12, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入", disabled: props.selectedId } },
   { type: "input", label: "简码", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
-  { type: "input", label: "快捷码", span: 12, prop: "shortCode", attrs: { placeholder: "请输入"} },
+  { type: "input", label: "快捷码", span: 12, prop: "shortCode", attrs: { placeholder: "请输入" } },
   { type: "input", label: "英文名称", span: 12, prop: "enName" },
-  { type: "input", label: "显示序号", span: 12, prop: "tsort", attrs: { type: "number",placeholder: "请输入", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
+  { type: "input", label: "显示序号", span: 12, prop: "tsort", attrs: { type: "number", placeholder: "请输入", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "slot", label: "专业类型", span: 12, prop: "spcialtyId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "switch", label: "显示图形", span: 12, prop: "graphicFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "select", label: "专业功能类型", span: 12, prop: "spcialtyType", options: fixedDicts.value.TestGroupSpecialtyTypeEnum, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
@@ -113,14 +111,15 @@ const formConfig = computed(() => [
   { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "slot", label: "外送单位", span: 12, prop: "deliveryUnit", attrs: { placeholder: "请选择" }, rules: [{ required: form.deliveryFlag === 1, message: "请选择", trigger: "blur" }] },
   { type: "input", label: "小组描述", span: 12, prop: "remark" },
-  { type: "input", label: "负责人", span: 12, prop: "principal" }
+  { type: "input", label: "负责人", span: 12, prop: "principal" },
+  { type: "input", label: "报告模板名称", span: 12, prop: "printTemplate", attrs: { placeholder: "请输入" } }
 ]);
 
 // 回填：选中行变化时更新表单
 watch(
   () => props.selectedRow,
   (row) => {
-    console.log(row,'rowww');
+    console.log(row, "rowww");
     formRef.value?.clearValidate?.();
     if (row) {
       Object.assign(form, { ...emptyForm, ...row });
@@ -139,7 +138,7 @@ const handleSave = async () => {
   emits("save");
 };
 // expose
-defineExpose({ reset,formRef });
+defineExpose({ reset, formRef });
 </script>
 
 <style scoped></style>

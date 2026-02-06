@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-28 18:08:12
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-29 13:46:21
+ * @LastEditTime: 2026-02-06 17:06:06
  * @FilePath: \lis_web\src\views\ybcl\components\leftDialog\Dialog_ybcl_cgzhzk.vue
  * @Description: 常规转质控弹窗
 -->
@@ -14,28 +14,23 @@
       <div class="mb-4">
         <div class="flex items-center gap-4 mb-3">
           <span class="text-sm whitespace-nowrap">请输入需转换质控的样本号</span>
-          <el-input v-model="sampleNo" placeholder="请输入样本号" class="w-[280px]" clearable @keyup.enter="handleQuery"/>
+          <el-input v-model="sampleNo" placeholder="请输入样本号" class="w-[280px]" clearable @keyup.enter="handleQuery" />
         </div>
 
-        <el-checkbox v-model="deleteOriginal" :true-value="1" :false-value="0">
-          转换成功后，删除原样本
-        </el-checkbox>
+        <el-checkbox v-model="deleteOriginalSample" :true-value="1" :false-value="0">转换成功后，删除原样本</el-checkbox>
       </div>
 
       <!-- 表格区域 -->
       <div class="table-wrapper">
         <div class="mb-2 text-sm font-medium">核对转换质控的申请单</div>
-        <ShowTable ref="tableRef" :columns="columns" :data="tableData" :pagination-is-show="false" :border="true"
-          :index-type="true" />
+        <ShowTable ref="tableRef" :columns="columns" :data="tableData" :pagination-is-show="false" :border="true" :index-type="true" />
       </div>
     </div>
 
     <!-- 底部按钮 -->
     <template #footer>
       <div class="flex items-center justify-end gap-2">
-        <el-button type="primary" :loading="loading" :disabled="!tableData.length" @click="handleConfirm">
-          执行转换
-        </el-button>
+        <el-button type="primary" :loading="loading" :disabled="!tableData.length" @click="handleConfirm">执行转换</el-button>
         <el-button @click="handleClose">取消</el-button>
       </div>
     </template>
@@ -43,9 +38,9 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
-import { ElMessage } from 'element-plus';
-import ShowTable from '@/components/showTable/index.vue';
+import { ref } from "vue";
+import { ElMessage } from "element-plus";
+import ShowTable from "@/components/showTable/index.vue";
 import {
   ybjy_left_getSampleInfo, // 通过sampleNo样本号 查询小面的表格信息
   ybjy_left_transferQc // 点击执行转换 常规转质控
@@ -65,13 +60,13 @@ const emits = defineEmits(["refresh"]);
 // 表单初值
 const emptyForm = {
   sampleNo: "",
-  deleteOriginal: 1
+  deleteOriginalSample: 1
 };
 
 const visible = ref(false);
 const loading = ref(false);
 const sampleNo = ref("");
-const deleteOriginal = ref(1); // 默认勾选
+const deleteOriginalSample = ref(1); // 默认勾选
 const tableData = ref([]);
 const tableRef = ref(null);
 
@@ -87,7 +82,7 @@ const open = (data) => {
   visible.value = true;
   // 重置状态
   sampleNo.value = emptyForm.sampleNo;
-  deleteOriginal.value = emptyForm.deleteOriginal;
+  deleteOriginalSample.value = emptyForm.deleteOriginalSample;
   tableData.value = [];
   console.log("常规转质控 - 选中的样本:", data);
 };
@@ -109,21 +104,15 @@ const handleQuery = async () => {
 
     const res = await ybjy_left_getSampleInfo(requestData);
 
-    if (res.code === 0 && res.data) {
+    if (res.code === 200 && res.data) {
       tableData.value = Array.isArray(res.data) ? res.data : [res.data];
       if (tableData.value.length === 0) {
         ElMessage.warning("未查询到相关数据");
       } else {
         ElMessage.success("查询成功");
       }
-    } else {
-      ElMessage.error(res.message || "查询失败");
-      tableData.value = [];
     }
   } catch (error) {
-    console.error("查询失败:", error);
-    ElMessage.error(error?.message || "查询失败");
-    tableData.value = [];
   } finally {
     loading.value = false;
   }
@@ -138,29 +127,21 @@ const handleConfirm = async () => {
 
   loading.value = true;
   try {
-    // 调用真实接口：常规转质控
-    const requestData = {
-      sampleNo: sampleNo.value.trim(),
-      deleteOriginal: deleteOriginal.value,
-      groupId: props.groupId
-    };
+    const res = await ybjy_left_transferQc({
+      id: tableData.value[0].id,
+      deleteOriginalSample: deleteOriginalSample.value
+    });
 
-    const res = await ybjy_left_transferQc(requestData);
-
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("转换成功");
       // 清空数据
       sampleNo.value = emptyForm.sampleNo;
-      deleteOriginal.value = emptyForm.deleteOriginal;
+      deleteOriginalSample.value = emptyForm.deleteOriginalSample;
       tableData.value = [];
       visible.value = false;
       emits("refresh");
-    } else {
-      ElMessage.error(res.message || "转换失败");
     }
   } catch (error) {
-    console.error("转换失败:", error);
-    ElMessage.error(error?.message || "转换失败");
   } finally {
     loading.value = false;
   }
@@ -169,7 +150,7 @@ const handleConfirm = async () => {
 const handleClose = () => {
   visible.value = false;
   sampleNo.value = emptyForm.sampleNo;
-  deleteOriginal.value = emptyForm.deleteOriginal;
+  deleteOriginalSample.value = emptyForm.deleteOriginalSample;
   tableData.value = [];
 };
 

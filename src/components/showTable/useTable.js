@@ -34,7 +34,7 @@ export const useTable = (getListApi, paginationIsShow, pageOrgin, directData) =>
       // 重置查询
       if (paginationIsShow && reset) {
         currentPage.value = 1;
-        pageSize.value = 20;
+        // pageSize.value = 20;
       }
       let obj = JSON.parse(JSON.stringify(match))
       // 分页器存在，则进行分页查询

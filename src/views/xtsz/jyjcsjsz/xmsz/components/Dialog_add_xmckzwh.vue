@@ -60,7 +60,7 @@
         <template #refRange>
           <div class="flex flex-col gap-[12px]">
             <div class="flex items-center gap-2">
-              <el-select v-model="form.refLowOperator" placeholder="" class="flex-1 overflow-hidden">
+              <el-select v-model="form.refLowOperator" placeholder="" class="flex-1 overflow-hidden" clearable>
                 <el-option label=">" value=">" />
                 <el-option label="<" value="<" />
                 <el-option label="≤" value="≤" />
@@ -71,7 +71,7 @@
 
               <span>-</span>
 
-              <el-select v-model="form.refHighOperator" placeholder="" class="flex-1 overflow-hidden">
+              <el-select v-model="form.refHighOperator" placeholder="" class="flex-1 overflow-hidden" clearable>
                 <el-option label=">" value=">" />
                 <el-option label="<" value="<" />
                 <el-option label="≤" value="≤" />
@@ -90,7 +90,7 @@
         <template #warnRange>
           <div class="flex flex-col gap-[12px]">
             <div class="flex items-center gap-2">
-              <el-select v-model="form.warnLowOperator" placeholder="" class="flex-1 overflow-hidden">
+              <el-select v-model="form.warnLowOperator" placeholder="" class="flex-1 overflow-hidden" clearable>
                 <el-option label="<" value="<" />
                 <el-option label="≤" value="≤" />
                 <el-option label=">" value=">" />
@@ -99,7 +99,7 @@
               <el-input type="number" v-model="form.warnLow" placeholder="" class="flex-1 overflow-hidden" />
               <div inputBg class="inputBg bg-[#FA9550]">LL</div>
 
-              <el-select v-model="form.warnHighOperator" placeholder="" class="flex-1 overflow-hidden">
+              <el-select v-model="form.warnHighOperator" placeholder="" class="flex-1 overflow-hidden" clearable>
                 <el-option label=">" value=">" />
                 <el-option label="<" value="<" />
                 <el-option label="≤" value="≤" />
@@ -117,7 +117,7 @@
         <template #criticalRange>
           <div class="flex flex-col gap-[12px]">
             <div class="flex items-center gap-2">
-              <el-select v-model="form.criticalLowOperator" placeholder="" class="flex-1 overflow-hidden">
+              <el-select v-model="form.criticalLowOperator" placeholder="" class="flex-1 overflow-hidden" clearable>
                 <el-option label="<" value="<" />
                 <el-option label="≤" value="≤" />
                 <el-option label=">" value=">" />
@@ -126,7 +126,7 @@
               <el-input type="number" v-model="form.criticalLow" placeholder="" class="flex-1 overflow-hidden" />
               <div inputBg class="inputBg bg-[#F6685D]">LLL</div>
 
-              <el-select v-model="form.criticalHighOperator" placeholder="" class="flex-1 overflow-hidden">
+              <el-select v-model="form.criticalHighOperator" placeholder="" class="flex-1 overflow-hidden" clearable>
                 <el-option label=">" value=">" />
                 <el-option label="<" value="<" />
                 <el-option label="≤" value="≤" />
@@ -215,11 +215,11 @@ const qualitativeOptions = ref([]);
 
 const formConfig = computed(() => [
   { type: "slot", label: "小组", span: 8, prop: "groupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
-  { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value", clearable: true } },
   { type: "slot", label: "仪器", span: 8, prop: "instrumentId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "年龄", span: 8, prop: "ageRange" },
-  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { labelKey: "name", valueKey: "value" } },
-  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" }, rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { labelKey: "name", valueKey: "value", clearable: true } },
+  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value", clearable: true }, rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "判定次序", span: 24, prop: "tsort", attrs: { type: "number", placeholder: "请输入" } },
   { type: "slot", label: "项目参考值", span: 8, prop: "refRange" },
   { type: "slot", label: "警告值", span: 8, prop: "warnRange" },

@@ -130,7 +130,7 @@ const query = reactive({
   itemId: ""
 });
 
-const dateRange = ref([dayjs().subtract(14, "day").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")]);
+const dateRange = ref([dayjs().subtract(3, "month").startOf("month").format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")]);
 const month = ref("");
 
 const leftRef = ref();

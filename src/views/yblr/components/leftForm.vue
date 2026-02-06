@@ -57,7 +57,6 @@ const formConfig = computed(() => [
     rules: [{ required: true, message: "请输入", trigger: "blur" }],
     attrs: {
       placeholder: "请输入"
-      // disabled: props.headerForm.autoGenerateBarCode
     },
     events: {}
   },
@@ -223,17 +222,21 @@ const formConfig = computed(() => [
     options: [],
     labelPosition: "left",
     rules: [{ required: true, message: "请选择", trigger: "change" }],
-    attrs: {
-      ref: (el) => patientOrgIdRef.value = patientOrgIdRef,
+    attrs: (form) => ({
+      ref: (el) => (patientOrgIdRef.value = patientOrgIdRef),
       placeholder: "请选择",
-      label: "orgCategoryName",
+      label: "orgName",
       value: "id",
       sendData: { regionalLabCategory: 0 },
       httpFn: getPrganizationPage,
       listName: "records",
-      defaults: []
-    },
-    events: {}
+      defaults: form?.patientOrgName ? [{ orgName: form?.patientOrgName, id: form?.patientOrgId }] : []
+    }),
+    events: (form) => ({
+      change: (val, datas) => {
+        form.patientOrgName = datas?.orgName;
+      }
+    })
   },
   {
     type: "input",
@@ -256,15 +259,13 @@ const formConfig = computed(() => [
 ]);
 
 onMounted(() => {
-  nextTick(()=> {
-
-  })
-})
+  nextTick(() => {});
+});
 
 defineExpose({
   validate: (...args) => formRef.value.validate(...args),
   clearValidate: (...args) => formRef.value.clearValidate(...args),
-  resetFields: () => formRef.value.resetFields(),
+  resetFields: () => formRef.value.resetFields()
 });
 </script>
 

@@ -393,7 +393,7 @@ const handleClickConfig = async (type) => {
       // 删除
       if (!selectedTableRow.value) return;
       try {
-        await ElMessageBox.confirm("确认删除该质控数据？", "提示", {
+        await ElMessageBox.confirm("是否确实不再使用此条质控？", "提示", {
           type: "warning",
           confirmButtonText: "确定",
           cancelButtonText: "取消"

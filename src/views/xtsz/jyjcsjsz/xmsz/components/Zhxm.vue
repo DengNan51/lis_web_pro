@@ -18,7 +18,7 @@
     <ShowTable ref="tblRef" :columns="columns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="getListApi" @handleSelectionChange="onSelectionChange">
       <template #mergeReportFlag="{ row }">
         <el-switch v-model="row.mergeReportFlag" :active-value="1" :inactive-value="0" :before-change="() => beforeChangeMergeReport(row)" />
-        {{ row.mergeReportFlag }}
+<!--        {{ row.mergeReportFlag }}-->
       </template>
     </ShowTable>
     <Dialog_add_zhxm ref="dialogRef" :selectedId="props.selectedId" :selectedName="props.selectedRow?.tname" @success="refresh(true)" />
