@@ -32,10 +32,9 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, defineAsyncComponent, nextTick, shallowRef, onMounted } from "vue";
+import { ref, computed, defineAsyncComponent, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { getPrintConfigApi } from "@/api/server/print";
-import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { usePrint } from "@/hooks/usePrint";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
 import LeftComp from "./components/LeftComp/LeftComp.vue";
@@ -46,7 +45,6 @@ import {
   ybjy_left_updateSample, //点击保存 更新样本
   ybjy_left_confirmSample, //点击检验确认 检验确认
   ybjy_left_cancelConfirm, //点击取消确认 取消确认
-  ybjy_left_secondCheck, //点击复审 复审
   ybjy_left_cancelCheck, //取消审核 取消审核
   ybjy_left_cancelSample, //点击样本撤销核收 样本撤销核收
   ybjy_left_invalidSample, //点击删除 删除
@@ -68,7 +66,6 @@ const leftClickSampleData = ref(null); // 选中的样本数据
 const leftSelectedSamples = ref([]); // 左边表格选中的样本
 const leftCompRef = ref(); // LeftComp 组件引用
 const dialogRef = ref(); // 弹框组件引用
-const dialogKey = ref(0); // 弹框唯一标识，用于强制重新挂载
 const currentAuditType = ref(""); // 当前审核类型（firstCheck/audit）
 const isAddStatus = ref(false); // 是否为新增状态
 
@@ -191,17 +188,8 @@ const btnConfig = computed(() => {
   ];
 });
 
-// 使用通用的 PDF 打印 Hook
-const { pdfViewerRef: printViewerRef, pdfPrintConfig, printPdf, handlePdfReady, handlePdfError } = usePdfPrint();
-
-// 保存当前打印的条码
-const currentBarcodes = ref("");
-
-const pdfPrintMethods = {
-  setRef: (el) => (printViewerRef.value = el),
-  onReady: () => handlePdfReady(currentBarcodes.value),
-  onError: handlePdfError
-};
+// 使用打印 Hook
+const { pdfPrintConfig, pdfPrintMethods, printBarcode, printPreview, isPrintLoading } = usePrint();
 
 // 小组切换
 const handleGroupChange = (groupData) => {
@@ -652,12 +640,22 @@ const handleOperationLog = () => {
 /**
  * 打印预览
  */
-const handlePrintPreview = () => {
+const handlePrintPreview = async () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
-  ElMessage.info("打印预览功能开发中...");
+
+  await printPreview(leftClickSampleData.value, {
+    methodName: 'print',
+    preParams: {
+      groupId: selectedGroup.value.groupId,
+      labApplyId: leftClickSampleData.value.labApplyId
+    },
+    onSuccess: () => {
+      console.log('打印预览成功');
+    }
+  });
 };
 
 /**
@@ -668,31 +666,8 @@ const handleReprintBarcode = async () => {
     ElMessage.warning("请先选择样本");
     return;
   }
-  ElMessage.info("补打条码功能开发中...");
-
-  const barcodes = leftClickSampleData.value.map((e) => e.barCode);
-  const barCodesStr = barcodes.join(",");
-
-  // 保存条码供 handlePdfReady 使用
-  currentBarcodes.value = barcodes;
-
-  // 模拟从接口获取配置参数
-  const res = await getPrintConfigApi();
-
-  const dynamicConfig = {
-    serverUrl: res.serverUrl,
-    token: res.token,
-    projectCode: res.projectCode,
-    templateId: res.templateId
-  };
-
-  // 使用 Hook 提供的打印方法，传入动态获取的配置
-  printPdf({
-    ...dynamicConfig,
-    queryParams: {
-      barcode: barCodesStr
-    }
-  });
+  
+  await printBarcode(leftClickSampleData.value);
 };
 
 /**
