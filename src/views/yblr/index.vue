@@ -132,7 +132,7 @@ const getYblrGetSpecialty = async () => {
  * 样本列表
  */
 const table3Filter = ref({
-  // createTime: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")] // 默认当天
+  createTime: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")] // 默认当天
 });
 const table3Ref = ref();
 const columns3 = ref([
