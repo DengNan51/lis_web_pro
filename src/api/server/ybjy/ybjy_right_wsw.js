@@ -20,6 +20,53 @@ export const tab_defaultValue= (data) => {
 }
 
 
+//操作处理-警告于危急值共用----------------------------------------------
+// 警告与危急值 查询
+export const jgywjz_query = (data) => {
+  return http.request("post", "/sampleProcess/microItem/alert/get", {
+    data
+  });
+}
+// 警告与危急值 保存
+export const jgywjz_save = (data) => {
+  return http.request("post", "/sampleProcess/microItem/alert/save", {
+    data
+  });
+}
+// 警告与危急值 发送
+export const jgywjz_sent = (data) => {
+  return http.request("post", "/sampleProcess/microItem/alert/sent", {
+    data
+  });
+}
+
+
+//细菌评语/审核意见共用-------------------------------------------------
+// 细菌评语 查询
+export const xjpy_query= (data) => {
+  return http.request("post", "/sampleProcess/microItem/germComment/get", {
+    data
+  });
+}
+// 细菌评语 保存
+export const xjpy_save= (data) => {
+  return http.request("post", "/sampleProcess/microItem/germComment/save", {
+    data
+  });
+}
+// 审核意见 查询
+export const shyj_query= (data) => {
+  return http.request("post", "/sampleProcess/microItem/auditComment/get", {
+    data
+  });
+}
+// 审核意见 保存
+export const shyj_save= (data) => {
+  return http.request("post", "/sampleProcess/microItem/auditComment/save", {
+    data
+  });
+}
+
 
 //一般结果--------------------------------------------------------------
 // 一般结果-列表
@@ -40,50 +87,6 @@ export const ybjg_delete= (data) => {
     data
   });
 }
-// 一般结果-项目处理-选中项目复查
-export const ybjg_xmcl_itemRecheck= (data) => {
-  return http.request("post", "/sampleProcess/microItem/itemProcess/itemRecheck", {
-    data
-  });
-}
-// 一般结果-项目处理-选中项目取消复查
-export const ybjg_xmcl_itemRecheckUndo= (data) => {
-  return http.request("post", "/sampleProcess/microItem/itemProcess/itemRecheck/undo", {
-    data
-  });
-}
-// 一般结果-项目处理-整单复查
-export const ybjg_xmcl_itemSampleRecheck= (data) => {
-  return http.request("post", "/sampleProcess/microItem/itemProcess/sampleRecheck", {
-    data
-  });
-}
-// 一般结果-项目处理-取消整单复查
-export const ybjg_xmcl_itemSampleRecheckUndo= (data) => {
-  return http.request("post", "/sampleProcess/microItem/itemProcess/sampleRecheck/undo", {
-    data
-  });
-}
-// 一般结果-项目处理-整单双向重发
-export const ybjg_xmcl_itemBothRecheck= (data) => {
-  return http.request("post", "/sampleProcess/microItem/itemProcess/bothRecheck", {
-    data
-  });
-}
-// 一般结果-项目处理-空结果双向重发
-export const ybjg_xmcl_itemEmptyItemRecheck= (data) => {
-  return http.request("post", "/sampleProcess/microItem/itemProcess/emptyItemRecheck", {
-    data
-  });
-}
-// 一般结果-项目处理-删除空结果项目
-export const ybjg_xmcl_deleteEmptyItem= (data) => {
-  return http.request("post", "/sampleProcess/microItem/itemProcess/deleteEmptyItem", {
-    data
-  });
-}
-
-
 
 
 //涂片--------------------------------------------------------------
@@ -131,6 +134,126 @@ export const jz_save= (data) => {
 //接种-自动新增接种
 export const jz_autoAddList= (data) => {
   return http.request("post", "/sampleProcess/microItem/inoculation/autoAddList", {
+    data
+  });
+}
+
+
+//培养观察-------------------------------------------------------------
+//培养观察列表
+export const pygc_list= (data) => {
+  return http.request("post", "/sampleProcess/microItem/observation/list", {
+    data
+  });
+}
+//培养观察 删除
+export const pygc_delete= (data) => {
+  return http.request("post", "/sampleProcess/microItem/observation/delete", {
+    data
+  });
+}
+// 培养观察 列表保存
+export const pygc_save= (data) => {
+  return http.request("post", "/sampleProcess/microItem/observation/save", {
+    data
+  });
+}
+
+
+// 鉴定-------------------------------------------------------------
+// 鉴定 列表
+export const jd_list= (data) => {
+  return http.request("post", "/sampleProcess/microItem/microbeItem/list", {
+    data
+  });
+}
+// 鉴定 删除
+export const jd_delete= (data) => {
+  return http.request("post", "/sampleProcess/microItem/microbeItem/delete", {
+    data
+  });
+}
+// 鉴定 保存
+export const jd_save= (data) => {
+  return http.request("post", "/sampleProcess/microItem/microbeItem/save", {
+    data
+  });
+}
+// 鉴定 查询药敏组
+export const jd_drugSensitive_list= (data) => {
+  return http.request("post", "/sampleProcess/microItem/drugSensitive/list", {
+    data
+  });
+}
+// 鉴定 查询药敏组
+export const jd_microListt= (data) => {
+  return http.request("post", "/sampleProcess/microItem/drugSensitive/microList", {
+    data
+  });
+}
+
+
+// 药敏-------------------------------------------------------------
+// 药敏 列表
+export const ym_list= (data) => {
+  return http.request("post", "/sampleProcess/microItem/sensitivity/list", {
+    data
+  });
+}
+// 药敏 删除
+export const ym_delete= (data) => {
+  return http.request("post", "/sampleProcess/microItem/sensitivity/delete", {
+    data
+  });
+}
+// 药敏 保存
+export const ym_save= (data) => {
+  return http.request("post", "/sampleProcess/microItem/sensitivity/save", {
+    data
+  });
+}
+// 药敏结果 默认抗生素列表（引用默认抗生素）
+export const ym_defaultAntibiotic_list= (data) => {
+  return http.request("post", "/sampleProcess/microItem/sensitivity/defaultAntibiotic/list", {
+    data
+  });
+}
+// 药敏结果 抗生素列表（+抗生素）
+// export const ym_antibiotic_list= (data) => {
+//   return http.request("post", "/sampleProcess/microItem/sensitivity/antibiotic/list", {
+//     data
+//   });
+// }
+// // 药敏结果 抗生素列表（+抗生素）
+// export const ym_antibiotic_list= (data) => {
+//   return http.request("post", "/sampleProcess/microItem/sensitivity/antibiotic/list", {
+//     data
+//   });
+// }
+
+
+// 历史对比-------------------------------------------------------------
+// 检验过程-查询历史样本（左侧列表）
+export const lsdb_left_list= (data) => {
+  return http.request("post", "/sampleProcess/microItem/historical/sample/list", {
+    data
+  });
+}
+// 药敏-查询历史鉴定结果（查询药敏tab 上方列表）
+export const lsdb_sensitive_list= (data) => {
+  return http.request("post", "/sampleProcess/microItem/historical/sensitive/list", {
+    data
+  });
+}
+//药敏-查询table 动态列
+export const lsdb_sensitive_column= (data) => {
+  return http.request("post", "/sampleProcess/microItem/historical/sensitive/column/get", {
+    data
+  });
+}
+// 药敏-查询结果列表
+export const lsdb_resultList= (data) => {
+  return http.request("post", "/sampleProcess/microItem/historical/sensitive/resultList", {
     data
   });
 }

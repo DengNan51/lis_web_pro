@@ -12,8 +12,7 @@
 
       <div class="flex items-center gap-2">
         <span class="text-sm whitespace-nowrap">检验日期:</span>
-        <el-date-picker v-model="commonQueryForm.jysj" type="daterange" range-separator="-" start-placeholder="开始日期"
-          end-placeholder="结束日期" value-format="YYYY-MM-DD" class="w-[280px]" />
+        <el-date-picker v-model="commonQueryForm.jysj" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="w-[280px]" />
       </div>
 
       <div class="ml-auto">
@@ -50,8 +49,7 @@
 
           <!-- 表格 -->
           <div class="flex-1 overflow-hidden">
-            <ShowTable ref="reportTableRef" :columns="reportColumns" :get-list-api="getReportListApi"
-              :is-show-selection="true" :pagination-is-show="true" />
+            <ShowTable ref="reportTableRef" :columns="reportColumns" :get-list-api="getReportListApi" :is-show-selection="true" :pagination-is-show="true" />
           </div>
         </div>
       </el-tab-pane>
@@ -74,14 +72,12 @@
 
           <!-- 表格 -->
           <div class="flex-1 overflow-hidden mb-4">
-            <ShowTable ref="phoneTableRef" :columns="phoneColumns" :get-list-api="getPhoneListApi"
-              :is-show-selection="true" :pagination-is-show="true" @handleCurrentChange="handlePhoneRowSelect" />
+            <ShowTable ref="phoneTableRef" :columns="phoneColumns" :get-list-api="getPhoneListApi" :is-show-selection="true" :pagination-is-show="true" @handleCurrentChange="handlePhoneRowSelect" />
           </div>
 
           <!-- 底部表单 -->
           <div class="flex-shrink-0 border-t pt-4">
-            <CustomForm ref="phoneDetailFormRef" :form-config="phoneDetailFormConfig" :form-data="phoneDetailForm"
-              label-position="top" />
+            <CustomForm ref="phoneDetailFormRef" :form-config="phoneDetailFormConfig" :form-data="phoneDetailForm" label-position="top" />
           </div>
         </div>
       </el-tab-pane>
@@ -101,7 +97,13 @@ import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-
+import {
+  //危急值处理
+  ybjy_ty_xmcl_wjzList, //危急值报告列表
+  ybjy_ty_xmcl_wjzSent, //危急值发送
+  ybjy_ty_xmcl_dhtzList, //电话通知登记列表
+  ybjy_ty_xmcl_dhtz //电话通知登记
+} from "@/api/server/ybjy/ybjy_right_ljz";
 defineOptions({
   name: "Dialog_ybjg_wjzcl"
 });
@@ -111,6 +113,9 @@ const activeTab = ref("report");
 const reportTableRef = ref();
 const phoneTableRef = ref();
 const phoneDetailFormRef = ref();
+const groupId = ref(null);
+const selectedReportRows = ref([]);
+const selectedPhoneRow = ref(null);
 
 // 公共查询表单（检验组和检验日期）
 const commonQueryForm = reactive({
@@ -123,7 +128,6 @@ const reportQueryForm = reactive({
   fssf: "全部", // 发送状态
   clsf: "全部" // 处理状态
 });
-
 
 // 危急值报告表格列配置
 const reportColumns = [
@@ -236,116 +240,133 @@ const phoneDetailFormConfig = computed(() => [
 ]);
 
 // 危急值报告列表API
-const getReportListApi = () => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          xh: 1,
-          jyxz: "生化",
-          jysj: "2025-10-10",
-          xm: "王化",
-          xb: "21",
-          nl: "",
-          xmmc: "Na+(100ULL), 李冬",
-          ks: "",
-          ys: "",
-          bgsj: "2025-10-10 10:00:00",
-          fssj: "2025-10-10 10:00:00",
-          fszk: "未发送",
-          dhtz: "未通知"
-        }
-      ];
+const getReportListApi = (params) => {
+  const queryParams = {
+    groupId: groupId.value,
+    startTime: commonQueryForm.jysj[0] || undefined,
+    endTime: commonQueryForm.jysj[1] || undefined,
+    isCriticalSent: reportQueryForm.fssf === "全部" ? undefined : reportQueryForm.fssf,
+    processStatus: reportQueryForm.clsf === "全部" ? undefined : reportQueryForm.clsf,
+    ...params
+  };
 
-      resolve({
-        code: 200,
-        data: {
-          records: mockData,
-          total: mockData.length
-        }
-      });
-    }, 300);
-  });
+  return ybjy_ty_xmcl_wjzList(queryParams);
 };
 
 // 电话通知列表API
-const getPhoneListApi = () => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      const mockData = [
-        {
-          xh: 1,
-          jyxz: "生化",
-          jysj: "2025-10-10",
-          xmmc: "Na+(100ULL)",
-          xb: "21",
-          nl: "",
-          ks: "",
-          ys: "",
-          bgsj: "2025-10-10 10:00:00",
-          fssj: "2025-10-10 10:00:00",
-          fszk: "未发送",
-          dhtz: "未通知"
-        }
-      ];
+const getPhoneListApi = (params) => {
+  const queryParams = {
+    groupId: groupId.value,
+    startTime: commonQueryForm.jysj[0] || undefined,
+    endTime: commonQueryForm.jysj[1] || undefined,
+    telephoneNotificationStatus: phoneQueryForm.dhtzzt === "全部" ? undefined : phoneQueryForm.dhtzzt,
+    ...params
+  };
 
-      resolve({
-        code: 200,
-        data: {
-          records: mockData,
-          total: mockData.length
-        }
-      });
-    }, 300);
-  });
+  return ybjy_ty_xmcl_dhtzList(queryParams);
 };
 
 // 统一查询方法（根据当前 tab 调用对应的表格查询）
 const handleQuery = () => {
   if (activeTab.value === "report") {
-    reportTableRef.value?.getList({
-      ...commonQueryForm,
-      ...reportQueryForm
-    }, true);
+    reportTableRef.value?.getList(
+      {
+        ...commonQueryForm,
+        ...reportQueryForm
+      },
+      true
+    );
   } else {
-    phoneTableRef.value?.getList({
-      ...commonQueryForm,
-      ...phoneQueryForm
-    }, true);
+    phoneTableRef.value?.getList(
+      {
+        ...commonQueryForm,
+        ...phoneQueryForm
+      },
+      true
+    );
   }
 };
 
 // 电话通知表格行选中
 const handlePhoneRowSelect = (row) => {
+  selectedPhoneRow.value = row;
   if (row) {
     // 填充底部表单数据
     Object.assign(phoneDetailForm, {
-      dtdhr: row.dtdhr || "",
-      dtdhsj: row.dtdhsj || "",
-      dtdhsj_time: row.dtdhsj_time || "",
-      jdhr: row.jdhr || "",
-      lxdh: row.lxdh || "",
-      bz: row.bz || ""
+      dtdhr: row.telephoneCaller || "",
+      dtdhsj: row.telephoneNotificationTime || "",
+      dtdhsj_time: "",
+      jdhr: row.telephoneRecipient || "",
+      lxdh: row.telephoneNumber || "",
+      bz: row.remark || ""
     });
   }
 };
 
 // 提交
-const handleSubmit = () => {
+const handleSubmit = async () => {
   if (activeTab.value === "phone") {
-    // 验证表单
-    phoneDetailFormRef.value?.validate?.((valid) => {
-      if (valid) {
-        console.log("提交电话通知数据:", phoneDetailForm);
-        ElMessage.success("通知确认成功");
-        // TODO: 调用API提交数据
+    // 电话通知登记
+    if (!selectedPhoneRow.value) {
+      ElMessage.warning("请选择要登记的危急值记录");
+      return;
+    }
+
+    try {
+      const submitData = {
+        id: selectedPhoneRow.value.id,
+        telephoneNotificationTime: phoneDetailForm.dtdhsj,
+        telephoneRecipient: phoneDetailForm.jdhr,
+        telephoneNumber: phoneDetailForm.lxdh,
+        telephoneCaller: phoneDetailForm.dtdhr,
+        remark: phoneDetailForm.bz,
+        telephoneNotificationStatus: "通知成功"
+      };
+
+      const res = await ybjy_ty_xmcl_dhtz(submitData);
+      if (res.code === 0) {
+        ElMessage.success("电话通知登记成功");
+        // 刷新列表
+        phoneTableRef.value?.getList({}, true);
+        // 清空表单
+        Object.assign(phoneDetailForm, {
+          dtdhr: "",
+          dtdhsj: "",
+          dtdhsj_time: "",
+          jdhr: "",
+          lxdh: "",
+          bz: ""
+        });
+        selectedPhoneRow.value = null;
       } else {
-        ElMessage.warning("请完善表单信息");
+        ElMessage.error(res.message || "登记失败");
       }
-    });
+    } catch (error) {
+      console.error("电话通知登记失败:", error);
+      ElMessage.error(error?.message || "登记失败");
+    }
   } else {
-    ElMessage.success("发送成功");
-    // TODO: 调用API提交数据
+    // 危急值发送
+    const selectedRows = reportTableRef.value?.elTableRef?.getSelectionRows?.() || [];
+    if (selectedRows.length === 0) {
+      ElMessage.warning("请选择要发送的危急值记录");
+      return;
+    }
+
+    try {
+      const ids = selectedRows.map(row => row.id);
+      const res = await ybjy_ty_xmcl_wjzSent({ ids });
+      if (res.code === 0) {
+        ElMessage.success("危急值发送成功");
+        // 刷新列表
+        reportTableRef.value?.getList({}, true);
+      } else {
+        ElMessage.error(res.message || "发送失败");
+      }
+    } catch (error) {
+      console.error("危急值发送失败:", error);
+      ElMessage.error(error?.message || "发送失败");
+    }
   }
 };
 
@@ -375,9 +396,16 @@ const handleClose = () => {
 };
 
 // 打开弹窗
-const open = () => {
+const open = (gId) => {
+  groupId.value = gId;
   dialogVisible.value = true;
   activeTab.value = "report";
+  // 加载数据
+  setTimeout(() => {
+    if (reportTableRef.value?.getList) {
+      reportTableRef.value.getList({}, true);
+    }
+  }, 100);
 };
 
 defineExpose({

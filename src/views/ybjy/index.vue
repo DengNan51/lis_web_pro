@@ -2,7 +2,6 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-[#f5f7fa]" v-if="VITE_SHOW_SAMPLE">
     <!-- 顶部：选择小组 -->
     <HeaderTab v-model:selected-group="selectedGroup" @change="handleGroupChange" />
-
     <!-- 按钮群 -->
     <div class="px-[12px] py-[8px]">
       <ButtonsComp :btn-config="btnConfig">
@@ -17,16 +16,15 @@
     <div class="flex-1 overflow-hidden">
       <el-splitter style="height: 100%">
         <el-splitter-panel size="50%">
-          <LeftComp ref="leftCompRef" ::group-type="selectedGroup" :show-sample-info="showSampleInfo" @row-click="leftHandleSampleRowClick"
-            @selection-change="leftHandleSelectionChange" @contextmenu-action="handleContextMenuAction" />
+          <LeftComp ref="leftCompRef" :group-id="selectedGroup.groupId" :show-sample-info="showSampleInfo" :is-add-status="isAddStatus" @row-click="leftHandleSampleRowClick" @selection-change="leftHandleSelectionChange" @contextmenu-action="handleContextMenuAction" />
         </el-splitter-panel>
         <el-splitter-panel>
-          <RightCopm :group-type="selectedGroup" :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" />
+          <RightCopm :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId" :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" />
         </el-splitter-panel>
       </el-splitter>
     </div>
     <!-- 动态弹框组件 -->
-    <component :is="dialogComponents[currentDialogName]" ref="dialogRef" @refresh="handleDialogRefresh" />
+    <component :is="dialogComponents[currentDialogName]" :group-id="selectedGroup.groupId" :group-type="selectedGroup.groupType" :audit-type="currentAuditType" ref="dialogRef" @refresh="handleDialogRefresh" @success="handleDialogRefresh" />
 
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
@@ -36,19 +34,29 @@
 <script setup>
 import { ref, reactive, computed, defineAsyncComponent, nextTick, shallowRef, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { getPrintConfigApi } from "@/api/server/print"
+import { getPrintConfigApi } from "@/api/server/print";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
 import LeftComp from "./components/LeftComp/LeftComp.vue";
 import RightCopm from "./components/RightComp/RightCopm.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
-
+import {
+  ybjy_left_addSample, //点击新增 新增样本
+  ybjy_left_updateSample, //点击保存 更新样本
+  ybjy_left_confirmSample, //点击检验确认 检验确认
+  ybjy_left_cancelConfirm, //点击取消确认 取消确认
+  ybjy_left_secondCheck, //点击复审 复审
+  ybjy_left_cancelCheck, //取消审核 取消审核
+  ybjy_left_cancelSample, //点击样本撤销核收 样本撤销核收
+  ybjy_left_invalidSample, //点击删除 删除
+  ybjy_left_cancelInvalidSample //点击删除检验单恢复 删除检验单恢复
+} from "@/api/server/ybjy/ybjy_left_yb.js";
 // VITE_HIDE_SAMPLE 全局变量 是否隐藏样本处理
 const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
 
-// 当前选中的小组（使用value而不是label）
-const selectedGroup = ref("1");
+// 当前选中的小组（包含 groupId 和 groupType）
+const selectedGroup = ref({ groupId: "", groupType: "" });
 
 // 显示样本信息（默认勾选）
 const showSampleInfo = ref(true);
@@ -61,6 +69,8 @@ const leftSelectedSamples = ref([]); // 左边表格选中的样本
 const leftCompRef = ref(); // LeftComp 组件引用
 const dialogRef = ref(); // 弹框组件引用
 const dialogKey = ref(0); // 弹框唯一标识，用于强制重新挂载
+const currentAuditType = ref(""); // 当前审核类型（firstCheck/audit）
+const isAddStatus = ref(false); // 是否为新增状态
 
 // 动态弹框配置
 const dialogComponents = {
@@ -74,6 +84,8 @@ const dialogComponents = {
   hbjyd: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_hbjyd.vue")),
   ybjs: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_ybjs.vue")),
   czjl: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_czjl.vue")),
+  // 审核类弹框
+  audit: defineAsyncComponent(() => import("./components/leftDialog/Dialog_audit.vue")),
   // 设置类弹框
   shsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_shsz.vue")),
   znshsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_znshsz.vue"))
@@ -180,16 +192,10 @@ const btnConfig = computed(() => {
 });
 
 // 使用通用的 PDF 打印 Hook
-const {
-  pdfViewerRef: printViewerRef,
-  pdfPrintConfig,
-  printPdf,
-  handlePdfReady,
-  handlePdfError
-} = usePdfPrint();
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printPdf, handlePdfReady, handlePdfError } = usePdfPrint();
 
 // 保存当前打印的条码
-const currentBarcodes = ref('');
+const currentBarcodes = ref("");
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
@@ -198,21 +204,24 @@ const pdfPrintMethods = {
 };
 
 // 小组切换
-const handleGroupChange = (group) => {
-  console.log("切换小组:", group);
+const handleGroupChange = (groupData) => {
+  console.log("切换小组:", groupData);
   leftClickSampleData.value = null; // 切换小组时清空选中样本
   leftSelectedSamples.value = [];
+  isAddStatus.value = false; // 切换小组时退出新增状态
 };
 
-// 左边 样本行点击
+// 左侧表格行点击事件
 const leftHandleSampleRowClick = (row) => {
   leftClickSampleData.value = row;
+  isAddStatus.value = false; // 选中样本时退出新增状态
   console.log("选中样本:", row);
 };
 
 // 左边表格 多选
 const leftHandleSelectionChange = (rows) => {
   leftSelectedSamples.value = rows;
+  isAddStatus.value = false; // 选中样本时退出新增状态
   console.log("勾选的样本:", rows);
 };
 
@@ -277,6 +286,7 @@ const handleRefresh = () => {
     leftCompRef.value.refreshList();
     ElMessage.success("刷新成功");
   }
+  isAddStatus.value = false; // 刷新时退出新增状态
 };
 
 /**
@@ -286,13 +296,11 @@ const handleNew = () => {
   // 1. 确保勾选显示样本信息
   showSampleInfo.value = true;
 
-  // 2. 清空选中的样本数据
-  leftClickSampleData.value = null;
+  // 2. 设置为新增状态
+  isAddStatus.value = true;
 
-  // 3. 调用 LeftComp 的 clearBaseForm 方法清空表单
-  if (leftCompRef.value?.clearBaseForm) {
-    leftCompRef.value.clearBaseForm();
-  }
+  // 3. 清空选中的样本数据
+  leftClickSampleData.value = null;
 
   ElMessage.success("已清空表单，请填写新样本信息");
 };
@@ -302,9 +310,35 @@ const handleNew = () => {
  */
 const handleSave = async () => {
   try {
-    // TODO: 调用保存接口
-    ElMessage.success("保存成功");
-    handleDialogRefresh();
+    // 判断是新增还是更新
+    const isUpdate = !isAddStatus.value && leftClickSampleData.value && leftClickSampleData.value.id;
+
+    const requestData = {
+      ...leftClickSampleData.value,
+      groupId: selectedGroup.value.groupId
+    };
+
+    if (isUpdate) {
+      // 更新样本
+      const res = await ybjy_left_updateSample(requestData);
+      if (res.code === 0) {
+        ElMessage.success("更新成功");
+        isAddStatus.value = false; // 退出新增状态
+        handleDialogRefresh();
+      } else {
+        ElMessage.error(res.message || "更新失败");
+      }
+    } else {
+      // 新增样本
+      const res = await ybjy_left_addSample(requestData);
+      if (res.code === 0) {
+        ElMessage.success("新增成功");
+        isAddStatus.value = false; // 退出新增状态
+        handleDialogRefresh();
+      } else {
+        ElMessage.error(res.message || "新增失败");
+      }
+    }
   } catch (error) {
     console.error("保存失败:", error);
     ElMessage.error(error?.message || "保存失败");
@@ -321,10 +355,18 @@ const handleConfirm = async () => {
   }
 
   try {
-    // TODO: 调用检验确认接口
-    console.log("检验确认:", leftClickSampleData.value);
-    ElMessage.success("检验确认成功");
-    handleDialogRefresh();
+    const requestData = {
+      labApplyId: leftClickSampleData.value.labApplyId,
+      groupId: selectedGroup.value.groupId
+    };
+
+    const res = await ybjy_left_confirmSample(requestData);
+    if (res.code === 0) {
+      ElMessage.success("检验确认成功");
+      handleDialogRefresh();
+    } else {
+      ElMessage.error(res.message || "检验确认失败");
+    }
   } catch (error) {
     console.error("检验确认失败:", error);
     ElMessage.error(error?.message || "检验确认失败");
@@ -332,43 +374,27 @@ const handleConfirm = async () => {
 };
 
 /**
- * 初审
+ * 初审 - 打开初审弹框
  */
-const handleInitialReview = async () => {
+const handleInitialReview = () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
-
-  try {
-    // TODO: 调用初审接口
-    console.log("初审:", leftClickSampleData.value);
-    ElMessage.success("初审成功");
-    handleDialogRefresh();
-  } catch (error) {
-    console.error("初审失败:", error);
-    ElMessage.error(error?.message || "初审失败");
-  }
+  currentAuditType.value = "firstCheck";
+  openDialog("audit", leftClickSampleData.value);
 };
 
 /**
- * 审核
+ * 审核 - 打开审核弹框
  */
-const handleAudit = async () => {
+const handleAudit = () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
-
-  try {
-    // TODO: 调用审核接口
-    console.log("审核:", leftClickSampleData.value);
-    ElMessage.success("审核成功");
-    handleDialogRefresh();
-  } catch (error) {
-    console.error("审核失败:", error);
-    ElMessage.error(error?.message || "审核失败");
-  }
+  currentAuditType.value = "audit";
+  openDialog("audit", leftClickSampleData.value);
 };
 
 /**
@@ -387,10 +413,18 @@ const handleCancelConfirm = async () => {
       type: "warning"
     });
 
-    // TODO: 调用取消确认接口
-    console.log("取消确认:", leftClickSampleData.value);
-    ElMessage.success("取消确认成功");
-    handleDialogRefresh();
+    const requestData = {
+      labApplyId: leftClickSampleData.value.labApplyId,
+      groupId: selectedGroup.value.groupId
+    };
+
+    const res = await ybjy_left_cancelConfirm(requestData);
+    if (res.code === 0) {
+      ElMessage.success("取消确认成功");
+      handleDialogRefresh();
+    } else {
+      ElMessage.error(res.message || "取消确认失败");
+    }
   } catch (error) {
     if (error !== "cancel") {
       console.error("取消确认失败:", error);
@@ -415,10 +449,18 @@ const handleCancelAudit = async () => {
       type: "warning"
     });
 
-    // TODO: 调用取消审核接口
-    console.log("取消审核:", leftClickSampleData.value);
-    ElMessage.success("取消审核成功");
-    handleDialogRefresh();
+    const requestData = {
+      labApplyId: leftClickSampleData.value.labApplyId,
+      groupId: selectedGroup.value.groupId
+    };
+
+    const res = await ybjy_left_cancelCheck(requestData);
+    if (res.code === 0) {
+      ElMessage.success("取消审核成功");
+      handleDialogRefresh();
+    } else {
+      ElMessage.error(res.message || "取消审核失败");
+    }
   } catch (error) {
     if (error !== "cancel") {
       console.error("取消审核失败:", error);
@@ -443,10 +485,18 @@ const handleRevokeReceipt = async () => {
       type: "warning"
     });
 
-    // TODO: 调用撤销核收接口
-    console.log("撤销核收:", leftClickSampleData.value);
-    ElMessage.success("撤销核收成功");
-    handleDialogRefresh();
+    const requestData = {
+      labApplyId: leftClickSampleData.value.labApplyId,
+      groupId: selectedGroup.value.groupId
+    };
+
+    const res = await ybjy_left_cancelSample(requestData);
+    if (res.code === 0) {
+      ElMessage.success("撤销核收成功");
+      handleDialogRefresh();
+    } else {
+      ElMessage.error(res.message || "撤销核收失败");
+    }
   } catch (error) {
     if (error !== "cancel") {
       console.error("撤销核收失败:", error);
@@ -471,10 +521,18 @@ const handleDelete = async () => {
       type: "warning"
     });
 
-    // TODO: 调用删除接口
-    console.log("删除:", leftClickSampleData.value);
-    ElMessage.success("删除成功");
-    handleDialogRefresh();
+    const requestData = {
+      labApplyId: leftClickSampleData.value.labApplyId,
+      groupId: selectedGroup.value.groupId
+    };
+
+    const res = await ybjy_left_invalidSample(requestData);
+    if (res.code === 0) {
+      ElMessage.success("删除成功");
+      handleDialogRefresh();
+    } else {
+      ElMessage.error(res.message || "删除失败");
+    }
   } catch (error) {
     if (error !== "cancel") {
       console.error("删除失败:", error);
@@ -493,10 +551,18 @@ const handleRecoverDelete = async () => {
   }
 
   try {
-    // TODO: 调用恢复接口
-    console.log("删除检验单恢复:", leftClickSampleData.value);
-    ElMessage.success("恢复成功");
-    handleDialogRefresh();
+    const requestData = {
+      labApplyId: leftClickSampleData.value.labApplyId,
+      groupId: selectedGroup.value.groupId
+    };
+
+    const res = await ybjy_left_cancelInvalidSample(requestData);
+    if (res.code === 0) {
+      ElMessage.success("恢复成功");
+      handleDialogRefresh();
+    } else {
+      ElMessage.error(res.message || "恢复失败");
+    }
   } catch (error) {
     console.error("恢复失败:", error);
     ElMessage.error(error?.message || "恢复失败");
@@ -604,8 +670,8 @@ const handleReprintBarcode = async () => {
   }
   ElMessage.info("补打条码功能开发中...");
 
-  const barcodes = leftClickSampleData.value.map((e) => e.barCode)
-  const barCodesStr = barcodes.join(',')
+  const barcodes = leftClickSampleData.value.map((e) => e.barCode);
+  const barCodesStr = barcodes.join(",");
 
   // 保存条码供 handlePdfReady 使用
   currentBarcodes.value = barcodes;
@@ -633,7 +699,7 @@ const handleReprintBarcode = async () => {
  * 审核设置
  */
 const handleAuditSettings = () => {
-  openDialog("shsz", selectedGroup.value);
+  openDialog("shsz", selectedGroup.value.groupId);
 };
 
 /**
