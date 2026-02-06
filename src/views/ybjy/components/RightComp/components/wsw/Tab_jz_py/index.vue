@@ -201,14 +201,14 @@
 
           <!-- 底部占位：细菌评语 / 审核意见 -->
           <XjpyAndShyj
-            v-model:comment="xjForm.comment"
-            v-model:drugPhenotype="xjForm.drugPhenotype"
-            v-model:review="xjForm.review"
-            :operator="xjForm.operator"
-            :operate-time="xjForm.operateTime"
+            v-model:germComment="xjForm.germComment"
+            v-model:resistance="xjForm.resistance"
+            v-model:auditComment="xjForm.auditComment"
+            :operatorUser="xjForm.operatorUser"
+            :operate-time="xjForm.operatorTime"
             :drug-phenotype-options="xjForm.drugPhenotypeOptions"
-            @save-comment="handleSaveComment"
-            @save-review="handleSaveReview"
+            @save-germComment="handleSaveComment"
+            @save-auditComment="handleSaveReview"
           />
         </div>
       </div>
@@ -294,19 +294,6 @@
     smear: null,
     inoculation: null,
     culture: null
-  });
-
-  // 细菌评语
-  const xjForm = reactive({
-    comment: "",
-    drugPhenotype: "",
-    review: "",
-    drugPhenotypeOptions: [
-      { label: "ESBL", value: "ESBL" },
-      { label: "CRE", value: "CRE" }
-    ],
-    operator: "迪丽热巴·迪力木拉提提",
-    operateTime: "2025.12.12 12:00:01"
   });
 
 
@@ -1037,7 +1024,7 @@
     }
   };
 
-  // \培养观察列表处理
+  // 培养观察列表处理
   const mapApiCultureRowToUiRow = (r) => {
     const row = makeRow({ ...(r || {}), __editing: false });
     ensureDynamicFields(row, cultureDynamicCols.value);
@@ -1091,20 +1078,142 @@
     if (dateType === "PYGC") return refreshCultureList(selected.inoculation);
   };
 
-  const handleSaveComment = () => {
-    ElMessage.success("保存细菌评语(示例)");
+  // 细菌评语
+  const xjForm = reactive({
+    germComment: "如果i如果",
+    resistance: "ESBL",
+    auditComment: "5345",
+    drugPhenotypeOptions: [
+      { label: "ESBL", value: "ESBL" },
+      { label: "CRE", value: "CRE" }
+    ],
+    operatorUser: "迪丽热巴·迪力木拉提提",
+    operatorTime: "2025.12.12 12:00:01"
+  });
+  // 细菌评语/审核意见：接口记录主键 id（保存时需要回传）
+  const xjMeta = reactive({
+    germCommentId: 0,
+    auditCommentId: 0
+  });
+
+// 细菌评语查询：xjpy_query({ sampleId, startTime:'', endTime:'' })
+  // 回显字段映射：germComment -> xjForm.comment，resistance[0] -> xjForm.drugPhenotype，operatorUser/operatorTime -> 底部操作者信息
+  const refreshXjpy = async () => {
+    const sampleId = props.sampleData?.sampleId ?? 1;
+    if (!sampleId) return;
+
+    try {
+      const res = await xjpy_query({ sampleId, startTime: "", endTime: "" });
+      const ok = res?.code === 0 || res?.code === 200;
+      if (!ok) return ElMessage.error(res?.message || "细菌评语查询失败");
+
+      const d = res?.data || {};
+      xjMeta.germCommentId = d?.id ?? 0;
+      xjForm.germComment = d?.germComment ?? "";
+
+      const firstResistance = Array.isArray(d?.resistance) ? d.resistance[0] : null;
+      xjForm.resistance = firstResistance?.code ?? firstResistance?.name ?? "";
+
+      xjForm.operatorUser = d?.operatorUser ?? xjForm.operatorUser;
+      xjForm.operatorTime = d?.operatorTime ?? xjForm.operatorTime;
+    } catch (e) {
+      console.error("细菌评语查询失败:", e);
+      ElMessage.error("细菌评语查询失败");
+    }
   };
 
-  const handleSaveReview = () => {
-    ElMessage.success("保存审核意见(示例)");
+  // 审核意见查询：shyj_query({ sampleId, startTime:'', endTime:'' })
+  // 回显字段映射：auditComment -> xjForm.auditComment
+  const refreshShyj = async () => {
+    const sampleId = props.sampleData?.sampleId ?? 1;
+    if (!sampleId) return;
+
+    try {
+      const res = await shyj_query({ sampleId, startTime: "", endTime: "" });
+      const ok = res?.code === 0 || res?.code === 200;
+      if (!ok) return ElMessage.error(res?.message || "审核意见查询失败");
+
+      const d = res?.data || {};
+      xjMeta.auditCommentId = d?.id ?? 0;
+      xjForm.auditComment = d?.auditComment ?? "";
+
+      // 两个接口都可能返回操作者信息，这里用“有值则覆盖”的方式兜底展示
+      xjForm.operatorUser = d?.operatorUser ?? xjForm.operatorUser;
+      xjForm.operatorTime = d?.operatorTime ?? xjForm.operatorTime;
+    } catch (e) {
+      console.error("审核意见查询失败:", e);
+      ElMessage.error("审核意见查询失败");
+    }
+  };
+
+  // 统一刷新底部“细菌评语/审核意见”区域
+  const refreshXjpyAndShyj = async () => {
+    await refreshXjpy();
+    await refreshShyj();
+  };
+
+  // 保存细菌评语：xjpy_save({ id, germComment, resistance:[{code,name}] })
+  // - id：来自 xjpy_query 返回的 data.id
+  // - germComment：细菌评语输入框
+  // - resistance：耐药表型（本页面单选，下发为数组）
+  const handleSaveComment = async (payloadFromChild) => {
+    try {
+      // payloadFromChild: { germComment, resistance }（来自 xjpy_and_shyj.vue 的 emit）
+      const selectedValue = payloadFromChild.resistance;
+      const opt = (xjForm.drugPhenotypeOptions || []).find((o) => o?.value === selectedValue);
+      const resistance = selectedValue
+        ? [{ code: String(selectedValue), name: opt?.label ?? String(selectedValue) }]
+        : [];
+
+      const payload = {
+        id: xjMeta.germCommentId ?? 0,
+        germComment: payloadFromChild.germComment,
+        resistance
+      };
+
+      const res = await xjpy_save(payload);
+      const ok = res?.code === 0 || res?.code === 200;
+      if (!ok) return ElMessage.error(res?.message || "保存失败");
+
+      ElMessage.success("保存成功");
+      refreshXjpy();
+    } catch (e) {
+      console.error("保存细菌评语失败:", e);
+      ElMessage.error("保存失败");
+    }
+  };
+
+  // 保存审核意见：shyj_save({ id, auditComment })
+  // - id：来自 shyj_query 返回的 data.id
+  // - auditComment：审核意见文本
+  const handleSaveReview = async (payloadFromChild) => {
+    try {
+      // payloadFromChild: { auditComment }（来自 xjpy_and_shyj.vue 的 emit）
+      const payload = {
+        id: xjMeta.auditCommentId ?? 0,
+        auditComment: payloadFromChild.auditComment
+      };
+
+      const res = await shyj_save(payload);
+      const ok = res?.code === 0 || res?.code === 200;
+      if (!ok) return ElMessage.error(res?.message || "保存失败");
+
+      ElMessage.success("保存成功");
+      refreshShyj();
+    } catch (e) {
+      console.error("保存审核意见失败:", e);
+      ElMessage.error("保存失败");
+    }
   };
 
   watch(
     () => [props.sampleData?.groupId, props.sampleData?.sampleId],
     () => {
+
       refreshSmearList();
       refreshInoculationList();
       refreshCultureDynamicCols();
+     refreshXjpyAndShyj();
       if (selected.inoculation) refreshCultureList(selected.inoculation);
     }
   );
@@ -1115,6 +1224,7 @@
     await refreshInoculationDynamicCols();
     await refreshInoculationList();
     await refreshCultureDynamicCols();
+    await refreshXjpyAndShyj();
   });
 </script>
 
