@@ -55,6 +55,9 @@ const save = debounce(async () => {
   }).then((res) => {
     if (res.code == 200) {
       ElMessage.success("保存成功");
+      table3Ref.value?.getList({
+        // noReset: true
+      });
     }
   });
 
@@ -129,7 +132,7 @@ const getYblrGetSpecialty = async () => {
  * 样本列表
  */
 const table3Filter = ref({
-  createTime: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")] // 默认当天
+  // createTime: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")] // 默认当天
 });
 const table3Ref = ref();
 const columns3 = ref([
@@ -152,7 +155,7 @@ const columns3 = ref([
   { prop: "patientOrgName", label: "送检单位", minWidth: 120 }
 ]);
 const getTableListApi3 = (params) => {
-  reset();
+  // if (params.noReset) reset();
   return yblr_getList({
     ...params,
     ...table3Filter.value,

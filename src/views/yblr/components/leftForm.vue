@@ -225,16 +225,16 @@ const formConfig = computed(() => [
     attrs: (form) => ({
       ref: (el) => (patientOrgIdRef.value = patientOrgIdRef),
       placeholder: "请选择",
-      label: "orgCategoryName",
+      label: "orgName",
       value: "id",
       sendData: { regionalLabCategory: 0 },
       httpFn: getPrganizationPage,
       listName: "records",
-      defaults: form?.patientOrgName && [{ orgCategoryName: form?.patientOrgName, id: form?.patientOrgId }]
+      defaults: form?.patientOrgName ? [{ orgName: form?.patientOrgName, id: form?.patientOrgId }] : []
     }),
     events: (form) => ({
       change: (val, datas) => {
-        form.patientOrgName = datas?.orgCategoryName;
+        form.patientOrgName = datas?.orgName;
       }
     })
   },
