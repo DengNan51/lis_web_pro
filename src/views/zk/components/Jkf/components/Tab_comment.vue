@@ -9,7 +9,7 @@
       <div class="mb-2">
         <span class="text-[14px] text-[#333] font-semibold">评语</span>
       </div>
-      <el-input v-model="comment" type="textarea" :rows="15" placeholder="请输入内容" class="w-full" />
+      <el-input v-model="comment" type="textarea" :rows="15" maxlength="200" show-word-limit placeholder="请输入内容" class="w-full" />
       <div class="flex justify-end pt-[12px]">
         <el-button type="primary" @click="handleSave">保存</el-button>
       </div>
