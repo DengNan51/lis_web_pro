@@ -232,7 +232,11 @@ const formConfig = computed(() => [
       listName: "records",
       defaults: form?.patientOrgName && [{ orgCategoryName: form?.patientOrgName, id: form?.patientOrgId }]
     }),
-    events: {}
+    events: (form) => ({
+      change: (val, datas) => {
+        form.patientOrgName = datas?.orgCategoryName;
+      }
+    })
   },
   {
     type: "input",

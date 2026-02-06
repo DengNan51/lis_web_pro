@@ -149,7 +149,7 @@ const columns3 = ref([
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
   { prop: "createTime", label: "登记时间", minWidth: 160 },
   { prop: "applyUserName", label: "开单医生", minWidth: 120 },
-  { prop: "patientOrgId", label: "送检单位", minWidth: 120 }
+  { prop: "patientOrgName", label: "送检单位", minWidth: 120 }
 ]);
 const getTableListApi3 = (params) => {
   reset();
@@ -158,7 +158,7 @@ const getTableListApi3 = (params) => {
     ...table3Filter.value,
     createStartTime: table3Filter.value.createTime?.[0],
     createStopTime: table3Filter.value.createTime?.[1],
-    createTime: null,
+    createTime: null
   });
 };
 const handleCurrentChange = (currentRow) => {
