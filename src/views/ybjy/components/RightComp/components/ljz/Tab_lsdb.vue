@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-28 18:08:12
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-02 15:54:43
+ * @LastEditTime: 2026-02-06 10:07:48
  * @FilePath: \lis_web\src\views\ybcl\components\RightComp\components\ljz\Tab_lsdb.vue
  * @Description: 历史对比页面
 -->
@@ -22,10 +22,7 @@
                 <div class="mb-3">
                   <div class="label-text mb-2">样本类型</div>
                   <el-select v-model="filterForm.sampleType" placeholder="请选择" size="default" style="width: 100%" @change="handleFilterChange">
-                    <el-option label="血清" value="xueqing" />
-                    <el-option label="血浆" value="xuejiang" />
-                    <el-option label="全血" value="quanxue" />
-                    <el-option label="尿液" value="niaoye" />
+                    <el-option v-for="(item,index) in dicts.sample_type" :key="index" :label="item.tname" :value="item.value"/>
                   </el-select>
                 </div>
 
@@ -37,7 +34,7 @@
 
                 <!-- 仅显示当前检验项目 -->
                 <div>
-                  <el-checkbox v-model="filterForm.onlyCurrentProject" @change="handleFilterChange">仅显示当前检验项目</el-checkbox>
+                  <el-checkbox v-model="filterForm.currentItemFlag" :true-value="1" :false-value="0" @change="handleFilterChange">仅显示当前检验项目</el-checkbox>
                 </div>
               </div>
             </div>
@@ -65,19 +62,9 @@
         <div v-if="!hasCheckedGroups" class="empty-state">
           <el-empty description="请勾选需要对比历史的小组" />
         </div>
-        
+
         <!-- 表格 -->
-        <ShowTable 
-          v-else
-          :columns="dynamicColumns" 
-          :data="tableData" 
-          :pagination-is-show="false" 
-          :border="true" 
-          :index-type="false" 
-          :highlight-current-row="true" 
-          :row-style="getRowStyle" 
-          @handleCurrentChange="handleRowClick"
-        >
+        <ShowTable v-else :columns="dynamicColumns" :data="tableData" :pagination-is-show="false" :border="true" :index-type="false" :highlight-current-row="true" :row-style="getRowStyle" @handleCurrentChange="handleRowClick">
           <!-- 动态插槽：第一列（项目名称列） -->
           <template #rowName="{ row }">
             <span :class="{ 'font-semibold': isHeaderRow(row) }">
@@ -111,6 +98,17 @@ import { ref, computed, watch } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import LimitEchart from "@/views/zk/echarts/Limit_echart.vue/Limit_echart.vue";
 import { ElMessage } from "element-plus";
+import { 
+  getCurrentUserCheckGroup  //获取当前用户检查小组
+ } from "@/api/server/ybjy/ybjy_left_yb.js";
+import {
+  ybjy_ty_lsdb_list, //列表数据查询
+  ybjy_ty_lsdb_graphic //趋势图
+} from "@/api/server/ybjy/ybjy_right_ljz";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+const { dicts } = useDicts([
+  "sample_type" //样本类型字典类型
+]);
 const props = defineProps({
   sampleData: { type: Object, default: null }
 });
@@ -121,24 +119,13 @@ const selectedProject = ref(null);
 
 // 筛选表单
 const filterForm = ref({
-  sampleType: "xueqing", // 样本类型
-  dateRange: ["2022/10/24", "2022/10/24"], // 日期范围
-  onlyCurrentProject: false // 仅显示当前检验项目
+  sampleType: "xueqing", // 样本类型（xueqing/xuejiang/quanxue/niaoye）
+  dateRange: [], // 日期范围（格式：YYYY/MM/DD）
+  currentItemFlag: 0 // 仅显示当前检验项目（转换为currentItemFlag：1/0）
 });
 
-// 小组选项（模拟数据，实际应从接口获取）
-const groupOptions = ref([
-  { label: "临检", value: "linjian", checked: false },
-  { label: "小组2", value: "group2", checked: false },
-  { label: "小组3", value: "group3", checked: false },
-  { label: "小组4", value: "group4", checked: false },
-  { label: "小组5", value: "group5", checked: false },
-  { label: "小组6", value: "group6", checked: false },
-  { label: "小组7", value: "group7", checked: false },
-  { label: "小组8", value: "group8", checked: false },
-  { label: "小组9", value: "group9", checked: false },
-  { label: "小组10", value: "group10", checked: false }
-]);
+// 小组选项（从getCurrentUserCheckGroup接口获取）
+const groupOptions = ref([]);
 
 // 原始表格数据（从接口获取）
 const rawTableData = ref([]);
@@ -155,7 +142,7 @@ const handleGroupChangeDebounced = () => {
   if (debounceTimer) {
     clearTimeout(debounceTimer);
   }
-  
+
   // 设置新的定时器，500ms 后执行查询
   debounceTimer = setTimeout(() => {
     handleQuery();
@@ -163,34 +150,29 @@ const handleGroupChangeDebounced = () => {
 };
 
 // ========== 筛选条件变化 ==========
-const handleFilterChange = async () => {
-  // 当筛选条件变化时，重新查询小组选项
-  await fetchGroupOptions();
+const handleFilterChange = () => {
+  // 筛选条件变化时，如果有勾选的小组，则重新查询表格数据
+  const checkedGroups = groupOptions.value.filter((g) => g.checked);
+  if (checkedGroups.length > 0) {
+    handleQuery();
+  }
 };
 
-// 查询小组选项
+// ========== 初始化：获取当前用户检查小组 ==========
 const fetchGroupOptions = async () => {
   try {
-    // TODO: 调用实际接口获取小组选项
-    // const res = await getGroupOptions({
-    //   sampleType: filterForm.value.sampleType,
-    //   startDate: filterForm.value.dateRange[0],
-    //   endDate: filterForm.value.dateRange[1],
-    //   onlyCurrentProject: filterForm.value.onlyCurrentProject
-    // });
-
-    // 模拟接口返回
-    await new Promise((resolve) => setTimeout(resolve, 300));
-
-    // 更新小组选项
-    groupOptions.value = [
-      { label: "临检", value: "linjian" },
-      { label: "小组2", value: "group2" },
-      { label: "小组3", value: "group3" },
-      { label: "小组4", value: "group4" }
-    ];
+    const res = await getCurrentUserCheckGroup();
+    if (res?.code === 0 || res?.code === 200) {
+      // 假设后端返回格式：[{ id: 1, groupName: "临检" }, ...]
+      groupOptions.value = (res.data || []).map(item => ({
+        label: item.groupName || item.name || `小组${item.id}`,
+        value: item.id,
+        checked: false
+      }));
+    }
   } catch (error) {
     console.error("获取小组选项失败:", error);
+    ElMessage.error("获取检查小组失败");
   }
 };
 
@@ -207,17 +189,25 @@ const handleQuery = async () => {
 
   loading.value = true;
   try {
-    // TODO: 调用实际接口
-    // const res = await getHistoryCompareData({
-    //   groups: checkedGroups.value,
-    //   onlyAbnormal: onlyShowAbnormal.value,
-    //   sampleId: props.sampleData?.id
-    // });
+    // 调用历史对比列表接口
+    const res = await ybjy_ty_lsdb_list({
+      sampleId: props.sampleData?.id,
+      sampleType: filterForm.value.sampleType,
+      startTime: filterForm.value.dateRange?.[0] || "",
+      endTime: filterForm.value.dateRange?.[1] || "",
+      currentItemFlag: filterForm.value.currentItemFlag,
+      groupIds: checkedGroups.map(g => g.value)
+    });
 
-    // 模拟接口返回数据
-    await new Promise((resolve) => setTimeout(resolve, 500));
-
-    const mockData = {
+    if (res?.code === 0 || res?.code === 200) {
+      // 处理接口返回的数据
+      const responseData = res.data || [];
+      // TODO: 根据实际返回格式处理数据，目前使用模拟数据格式
+      // 假设后端返回的数据结构需要转换
+      console.log("接口返回数据:", responseData);
+      
+      // 暂时使用模拟数据格式（等接口联调后替换）
+      const mockData = {
       // 动态日期列 - 7个历史检验记录
       dateColumns: [
         { date: "2025-10-10", time: "10:00:00", instrument: "日立8921", count: 1 },
@@ -627,8 +617,11 @@ const handleQuery = async () => {
       ]
     };
 
-    // 处理接口数据
-    processTableData(mockData);
+      // 处理接口数据
+      processTableData(mockData);
+    } else {
+      ElMessage.error(res?.message || "查询失败");
+    }
   } catch (error) {
     console.error("查询失败:", error);
     ElMessage.error("查询失败，请重试");
@@ -700,7 +693,7 @@ const tableData = computed(() => {
 
 // 判断是否有选中的小组
 const hasCheckedGroups = computed(() => {
-  return groupOptions.value.some(g => g.checked);
+  return groupOptions.value.some((g) => g.checked);
 });
 
 // ========== 表格样式 ==========
@@ -781,52 +774,82 @@ const chartData = ref({
   }
 });
 
-const loadChartData = (projectRow) => {
-  // 提取该项目的历史数据
-  const seriesData = [];
+const loadChartData = async (projectRow) => {
+  try {
+    // 调用趋势图接口
+    const res = await ybjy_ty_lsdb_graphic({
+      sampleId: props.sampleData?.id || 0,
+      itemId: projectRow.projectId, // 项目ID（根据实际字段调整）
+      resultNo: 0, // 根据实际需求设置
+      startTime: filterForm.value.dateRange?.[0] || "",
+      endTime: filterForm.value.dateRange?.[1] || ""
+    });
 
-  dateColumns.value.forEach((col, index) => {
-    const cellData = projectRow[col.prop];
-    if (cellData && cellData.content) {
-      seriesData.push({
-        date: col.label,
-        value: parseFloat(cellData.content) || 0,
-        yqName: col.instrument,
-        count: col.count
+    if (res?.code === 0 || res?.code === 200) {
+      // 接口返回的数据直接赋值给chartData
+      // 后端返回的data结构应该符合Limit_echart组件的要求
+      chartData.value = {
+        title: `检验项目趋势 — ${projectRow.rowName}`,
+        ...res.data
+      };
+    } else {
+      ElMessage.error(res?.message || "获取趋势图数据失败");
+      
+      // 失败时使用备用数据
+      const seriesData = [];
+      dateColumns.value.forEach((col, index) => {
+        const cellData = projectRow[col.prop];
+        if (cellData && cellData.content) {
+          seriesData.push({
+            date: col.label,
+            value: parseFloat(cellData.content) || 0,
+            yqName: col.instrument,
+            count: col.count
+          });
+        }
       });
-    }
-  });
 
-  // 构建图表配置
-  chartData.value = {
-    title: `检验项目趋势 — ${projectRow.rowName}`,
-    limitUp: projectRow.limitUp || null,
-    limitDown: projectRow.limitDown || null,
-    yAxisData: [], // 可根据需要配置Y轴刻度
-    series: [
-      {
-        name: projectRow.rowName,
-        data: seriesData,
-        color: "#5470c6"
-      }
-    ],
-    echartsConfig: {
-      showLabel: true,
-      showLegend: false
+      chartData.value = {
+        title: `检验项目趋势 — ${projectRow.rowName}`,
+        limitUp: projectRow.limitUp || null,
+        limitDown: projectRow.limitDown || null,
+        yAxisData: [],
+        series: [
+          {
+            name: projectRow.rowName,
+            data: seriesData,
+            color: "#5470c6"
+          }
+        ],
+        echartsConfig: {
+          showLabel: true,
+          showLegend: false
+        }
+      };
     }
-  };
+  } catch (error) {
+    console.error("获取趋势图数据失败:", error);
+    ElMessage.error("获取趋势图数据失败");
+  }
 };
+
+// ========== 组件初始化 ==========
+// 组件挂载时获取小组选项
+fetchGroupOptions();
 
 // ========== 监听样本数据变化 ==========
 watch(
   () => props.sampleData,
   (newVal) => {
     if (newVal) {
-      // 样本数据变化时，可以自动查询
-      // handleQuery();
+      // 样本数据变化时，如果有勾选的小组，则重新查询
+      const checkedGroups = groupOptions.value.filter((g) => g.checked);
+      if (checkedGroups.length > 0) {
+        handleQuery();
+      }
     }
   },
-  { immediate: true }
+  { immediate: false }
 );
 </script>
 
@@ -842,27 +865,27 @@ watch(
 }
 
 .filter-section {
-  background: #F9FAFB;
+  background: #f9fafb;
   border: 1px solid #e5e7eb;
   border-radius: 4px;
   overflow: hidden;
-  
+
   :deep(.el-scrollbar) {
     .el-scrollbar__wrap {
       overflow-x: hidden;
     }
-    
+
     .el-scrollbar__bar.is-vertical {
       right: 0;
       width: 6px;
     }
-    
+
     .el-scrollbar__thumb {
       background-color: rgba(0, 0, 0, 0.3);
       border-radius: 3px;
     }
   }
-  
+
   .filter-content-wrapper {
     padding: 16px;
     padding-right: 12px;

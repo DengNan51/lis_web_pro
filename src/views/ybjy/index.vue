@@ -310,39 +310,47 @@ const handleNew = () => {
  */
 const handleSave = async () => {
   try {
+    // 从 YbBaseInfo 表单组件获取用户编辑的数据
+    const formResult = await leftCompRef.value?.getBaseFormData();
+
+    if (!formResult || !formResult.success) {
+      ElMessage.warning(formResult?.error || "请正确填写表单");
+      return;
+    }
+
     // 判断是新增还是更新
     const isUpdate = !isAddStatus.value && leftClickSampleData.value && leftClickSampleData.value.id;
 
+    // 使用表单数据，而不是表格行数据
     const requestData = {
-      ...leftClickSampleData.value,
+      ...formResult.data,
+      id: isUpdate ? leftClickSampleData.value.id : "", // 更新时保留 id
       groupId: selectedGroup.value.groupId
     };
 
     if (isUpdate) {
       // 更新样本
       const res = await ybjy_left_updateSample(requestData);
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success("更新成功");
         isAddStatus.value = false; // 退出新增状态
-        handleDialogRefresh();
-      } else {
-        ElMessage.error(res.message || "更新失败");
+        // 刷新列表并保持当前行选中状态
+        if (leftCompRef.value?.refreshListAndKeepSelection) {
+          await leftCompRef.value.refreshListAndKeepSelection(leftClickSampleData.value.id);
+        } else {
+          handleDialogRefresh();
+        }
       }
     } else {
       // 新增样本
       const res = await ybjy_left_addSample(requestData);
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success("新增成功");
         isAddStatus.value = false; // 退出新增状态
         handleDialogRefresh();
-      } else {
-        ElMessage.error(res.message || "新增失败");
       }
     }
-  } catch (error) {
-    console.error("保存失败:", error);
-    ElMessage.error(error?.message || "保存失败");
-  }
+  } catch (error) {}
 };
 
 /**
@@ -356,21 +364,15 @@ const handleConfirm = async () => {
 
   try {
     const requestData = {
-      labApplyId: leftClickSampleData.value.labApplyId,
-      groupId: selectedGroup.value.groupId
+      id: leftClickSampleData.value.id
     };
 
     const res = await ybjy_left_confirmSample(requestData);
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("检验确认成功");
       handleDialogRefresh();
-    } else {
-      ElMessage.error(res.message || "检验确认失败");
     }
-  } catch (error) {
-    console.error("检验确认失败:", error);
-    ElMessage.error(error?.message || "检验确认失败");
-  }
+  } catch (error) {}
 };
 
 /**
@@ -414,23 +416,16 @@ const handleCancelConfirm = async () => {
     });
 
     const requestData = {
-      labApplyId: leftClickSampleData.value.labApplyId,
+      id: leftClickSampleData.value.id,
       groupId: selectedGroup.value.groupId
     };
 
     const res = await ybjy_left_cancelConfirm(requestData);
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("取消确认成功");
       handleDialogRefresh();
-    } else {
-      ElMessage.error(res.message || "取消确认失败");
     }
-  } catch (error) {
-    if (error !== "cancel") {
-      console.error("取消确认失败:", error);
-      ElMessage.error(error?.message || "取消确认失败");
-    }
-  }
+  } catch (error) {}
 };
 
 /**
@@ -450,23 +445,16 @@ const handleCancelAudit = async () => {
     });
 
     const requestData = {
-      labApplyId: leftClickSampleData.value.labApplyId,
+      id: leftClickSampleData.value.id,
       groupId: selectedGroup.value.groupId
     };
 
     const res = await ybjy_left_cancelCheck(requestData);
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("取消审核成功");
       handleDialogRefresh();
-    } else {
-      ElMessage.error(res.message || "取消审核失败");
     }
-  } catch (error) {
-    if (error !== "cancel") {
-      console.error("取消审核失败:", error);
-      ElMessage.error(error?.message || "取消审核失败");
-    }
-  }
+  } catch (error) {}
 };
 
 /**
@@ -486,23 +474,16 @@ const handleRevokeReceipt = async () => {
     });
 
     const requestData = {
-      labApplyId: leftClickSampleData.value.labApplyId,
+      id: leftClickSampleData.value.id,
       groupId: selectedGroup.value.groupId
     };
 
     const res = await ybjy_left_cancelSample(requestData);
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("撤销核收成功");
       handleDialogRefresh();
-    } else {
-      ElMessage.error(res.message || "撤销核收失败");
     }
-  } catch (error) {
-    if (error !== "cancel") {
-      console.error("撤销核收失败:", error);
-      ElMessage.error(error?.message || "撤销核收失败");
-    }
-  }
+  } catch (error) {}
 };
 
 /**
@@ -522,23 +503,16 @@ const handleDelete = async () => {
     });
 
     const requestData = {
-      labApplyId: leftClickSampleData.value.labApplyId,
+      id: leftClickSampleData.value.id,
       groupId: selectedGroup.value.groupId
     };
 
     const res = await ybjy_left_invalidSample(requestData);
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("删除成功");
       handleDialogRefresh();
-    } else {
-      ElMessage.error(res.message || "删除失败");
     }
-  } catch (error) {
-    if (error !== "cancel") {
-      console.error("删除失败:", error);
-      ElMessage.error(error?.message || "删除失败");
-    }
-  }
+  } catch (error) {}
 };
 
 /**
@@ -552,21 +526,16 @@ const handleRecoverDelete = async () => {
 
   try {
     const requestData = {
-      labApplyId: leftClickSampleData.value.labApplyId,
+      id: leftClickSampleData.value.id,
       groupId: selectedGroup.value.groupId
     };
 
     const res = await ybjy_left_cancelInvalidSample(requestData);
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("恢复成功");
       handleDialogRefresh();
-    } else {
-      ElMessage.error(res.message || "恢复失败");
     }
-  } catch (error) {
-    console.error("恢复失败:", error);
-    ElMessage.error(error?.message || "恢复失败");
-  }
+  } catch (error) {}
 };
 
 /**

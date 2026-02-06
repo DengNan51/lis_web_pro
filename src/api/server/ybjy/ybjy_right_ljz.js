@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-02-04 12:15:17
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-05 17:47:16
+ * @LastEditTime: 2026-02-06 10:13:46
  * @FilePath: \lis_web\src\api\server\ybjy\ybjy_right_ljz.js
  * @Description: 样本检验-通用组-接口定义
  */
@@ -150,6 +150,12 @@ export const ybjy_ty_ybjg_auditCommentSave = (data) => {
 // 样本检验-通用-相关医嘱报告 列表 post /sampleProcess/item/report/list
 export const ybjy_ty_xgyz_reportList = (data) => {
   return http.request("post", "/sampleProcess/item/report/list", {
+    data: data
+  });
+};
+//样本检验-通用-相关医嘱报告 详情 post /sampleProcess/item/report/detail
+export const ybjy_ty_xgyz_reportDetail = (data) => {
+  return http.request("post", "/sampleProcess/item/report/detail", {
     data: data
   });
 };
