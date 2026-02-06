@@ -121,10 +121,10 @@ class Httpserver {
         if (httpCode === 401) {
           ElMessage.error(error?.response?.data?.message || "登录已失效，请重新登录");
           // 清空本地缓存
-          removeToken();
-          setTimeout(() => {
-            router.push("/login");
-          }, 70);
+          // removeToken();
+          // setTimeout(() => {
+          //   router.push("/login");
+          // }, 70);
         } else if (httpCode === 400) {
           // 前端参数错误
           // ElMessage.error(error?.response?.data?.message || "参数错误");

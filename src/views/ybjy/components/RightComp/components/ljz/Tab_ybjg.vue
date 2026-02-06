@@ -67,7 +67,7 @@
 
     <!-- 危急值处理弹框 -->
     <DialogWjzcl ref="dialogWjzclRef" />
-    
+
     <!-- 新增项目弹框 -->
     <DialogAddItem ref="dialogAddItemRef" @confirm="handleAddItemConfirm" />
   </div>
@@ -91,14 +91,13 @@ import {
   ybjy_ty_ybjg_deleteItem, //删除项目
   ybjy_ty_ybjg_save, //保存表格
   //项目处理
-  ybjy_ty_xmcl_itemRecheck,//选中项目复查
-  ybjy_ty_xmcl_itemRecheckUndo,//选中项目取消复查
-  ybjy_ty_xmcl_sampleRecheck,//整单复查
-  ybjy_ty_xmcl_sampleRecheckUndo,//整单取消复查
-  ybjy_ty_xmcl_bothRecheck,//整单双向重发
-  ybjy_ty_xmcl_emptyItemRecheck,//空结果双向重发
-  ybjy_ty_xmcl_deleteEmptyItem,//删除空结果项目
-
+  ybjy_ty_xmcl_itemRecheck, //选中项目复查
+  ybjy_ty_xmcl_itemRecheckUndo, //选中项目取消复查
+  ybjy_ty_xmcl_sampleRecheck, //整单复查
+  ybjy_ty_xmcl_sampleRecheckUndo, //整单取消复查
+  ybjy_ty_xmcl_bothRecheck, //整单双向重发
+  ybjy_ty_xmcl_emptyItemRecheck, //空结果双向重发
+  ybjy_ty_xmcl_deleteEmptyItem //删除空结果项目
 } from "@/api/server/ybjy/ybjy_right_ljz";
 // 组件选项
 defineOptions({
@@ -171,7 +170,7 @@ const btnConfig = ref([
       { label: "整单双向重发", onClick: () => handleAction("整单双向重发") },
       { label: "空结果双向重发", onClick: () => handleAction("空结果双向重发") },
       { label: "删除空结果项目", onClick: () => handleAction("删除空结果项目") }
-    ]
+]
   }
 ]);
 
@@ -208,15 +207,15 @@ const visibleColumns = computed(() => {
 const imageList = ref([]);
 
 // 表格数据API
-const getTableListApi = (params) => {
+const getTableListApi = async (params) => {
   if (!props.sampleData?.id) {
     return Promise.resolve({ code: 0, data: [] });
   }
-
-  return ybjy_ty_ybjg_tableList({
-    sampleId: props.sampleData.id,
+  let res = await ybjy_ty_ybjg_tableList({
+    sampleId: props.sampleData.sampleNo,
     ...params
   });
+  return res;
 };
 
 // 加载图片列表
@@ -228,10 +227,10 @@ const loadImageList = async () => {
 
   try {
     const res = await ybjy_ty_ybjg_picture({
-      sampleId: props.sampleData.id
+      sampleId: props.sampleData.sampleNo
     });
 
-    if (res.code === 0 && res.data) {
+    if (res.code === 200 && res.data) {
       imageList.value = res.data.map((item, index) => ({
         id: index,
         name: item.itemName || item.itemShortName || `图片${index + 1}`,
@@ -360,9 +359,9 @@ const handleWjzcl = () => {
 // 选中项目复查
 const handleItemRecheck = async (rows) => {
   try {
-    const ids = rows.map(row => row.id);
+    const ids = rows.map((row) => row.id);
     const res = await ybjy_ty_xmcl_itemRecheck({ ids });
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("选中项目复查成功");
       tableRef.value?.getList({}, true);
     } else {
@@ -377,9 +376,9 @@ const handleItemRecheck = async (rows) => {
 // 选中项目取消复查
 const handleItemRecheckUndo = async (rows) => {
   try {
-    const ids = rows.map(row => row.id);
+    const ids = rows.map((row) => row.id);
     const res = await ybjy_ty_xmcl_itemRecheckUndo({ ids });
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("取消复查成功");
       tableRef.value?.getList({}, true);
     } else {
@@ -400,7 +399,7 @@ const handleSampleRecheck = async () => {
 
   try {
     const res = await ybjy_ty_xmcl_sampleRecheck(props.sampleData);
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("整单复查成功");
       tableRef.value?.getList({}, true);
     } else {
@@ -421,7 +420,7 @@ const handleSampleRecheckUndo = async () => {
 
   try {
     const res = await ybjy_ty_xmcl_sampleRecheckUndo(props.sampleData);
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("取消整单复查成功");
       tableRef.value?.getList({}, true);
     } else {
@@ -442,7 +441,7 @@ const handleBothRecheck = async () => {
 
   try {
     const res = await ybjy_ty_xmcl_bothRecheck(props.sampleData);
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("整单双向重发成功");
       tableRef.value?.getList({}, true);
     } else {
@@ -463,7 +462,7 @@ const handleEmptyItemRecheck = async () => {
 
   try {
     const res = await ybjy_ty_xmcl_emptyItemRecheck(props.sampleData);
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("空结果双向重发成功");
       tableRef.value?.getList({}, true);
     } else {
@@ -484,7 +483,7 @@ const handleDeleteEmptyItem = async () => {
 
   try {
     const res = await ybjy_ty_xmcl_deleteEmptyItem(props.sampleData);
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("删除空结果项目成功");
       tableRef.value?.getList({}, true);
     } else {
@@ -499,13 +498,13 @@ const handleDeleteEmptyItem = async () => {
 // 新增项目确认回调
 const handleAddItemConfirm = async (items) => {
   try {
-    const itemIds = items.map(item => item.id);
+    const itemIds = items.map((item) => item.id);
     const res = await ybjy_ty_ybjg_addItem({
       itemIds: itemIds,
       sampleId: props.sampleData?.id
     });
 
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("新增项目成功");
       // 刷新表格
       if (tableRef.value?.getList) {
@@ -561,6 +560,8 @@ watch(
 onMounted(() => {
   // 立即初始化列控制数据
   initColumnControls();
+
+  tableRef.value?.getList({}, true);
 });
 </script>
 
