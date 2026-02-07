@@ -1079,7 +1079,6 @@
     await refreshInoculationDynamicCols();
     await refreshInoculationList();
     await refreshCultureDynamicCols();
-    await refreshXjpyAndShyj();
   });
 </script>
 
