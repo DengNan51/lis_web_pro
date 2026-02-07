@@ -84,18 +84,6 @@
               <el-table-column prop="examineTime" label="检验时间" width="170" />
             </el-table>
           </div>
-
-          <!-- 底部：细菌评语 / 审核意见 -->
-          <XjpyAndShyj
-            v-model:comment="xjForm.comment"
-            v-model:drugPhenotype="xjForm.drugPhenotype"
-            v-model:review="xjForm.review"
-            :operator="xjForm.operator"
-            :operate-time="xjForm.operateTime"
-            :drug-phenotype-options="xjForm.drugPhenotypeOptions"
-            @save-comment="handleSaveComment"
-            @save-review="handleSaveReview"
-          />
         </div>
       </div>
       <!-- 弹框：警告与危急值 -->
@@ -121,7 +109,6 @@
   import yangIcon from "@/assets/image/ybcl_view/icons/阳.svg";
   import yinIcon from "@/assets/image/ybcl_view/icons/阴.svg";
   import DialogJgywjz from "../Tab_tp_jz_py/components/dialog_jgywjz.vue";
-  import XjpyAndShyj from "../xjpy_and_shyj.vue";
   import ImageComp from "../../ImageComp.vue";
   import sampleImg from "@/assets/image/ybcl_view/icons/微生物图示例，对完接口后删掉.png";
   import {
@@ -129,10 +116,6 @@
     tp_list, // 列表
     tp_delete, // 删除
     tp_save, // 保存、
-    xjpy_query,//细菌评语 查询
-    xjpy_save,//细菌评语 保存
-    shyj_query,//审核意见 查询
-    shyj_save,//审核意见 保存
   } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
   // 本页面数据结构约定：
@@ -177,25 +160,6 @@
 
   const selected = reactive({
     smear: null
-  });
-
-  // 细菌评语/审核意见表单数据
-  const xjForm = reactive({
-    comment: "",
-    drugPhenotype: "",
-    review: "",
-    drugPhenotypeOptions: [
-      { label: "ESBL", value: "ESBL" },
-      { label: "CRE", value: "CRE" }
-    ],
-    operator: "迪丽热巴·迪力木拉提提",
-    operateTime: "2025.12.12 12:00:01"
-  });
-
-  // 细菌评语/审核意见：接口记录主键 id（保存时需要回传）
-  const xjMeta = reactive({
-    germCommentId: 0,
-    auditCommentId: 0
   });
 
   // 表格行数据
@@ -468,129 +432,17 @@
     refreshList();
   };
 
-  // 细菌评语查询：xjpy_query({ sampleId, startTime:'', endTime:'' })
-  // 回显字段映射：germComment -> xjForm.comment，resistance[0] -> xjForm.drugPhenotype，operatorUser/operatorTime -> 底部操作者信息
-  const refreshXjpy = async () => {
-    const sampleId = props.sampleData?.sampleId ?? 2;
-    if (!sampleId) return;
-
-    try {
-      const res = await xjpy_query({ sampleId, startTime: "", endTime: "" });
-      const ok = res?.code === 0 || res?.code === 200;
-      if (!ok) return ElMessage.error(res?.message || "细菌评语查询失败");
-
-      const d = res?.data || {};
-      xjMeta.germCommentId = d?.id ?? 0;
-      xjForm.comment = d?.germComment ?? "";
-
-      const firstResistance = Array.isArray(d?.resistance) ? d.resistance[0] : null;
-      xjForm.drugPhenotype = firstResistance?.code ?? firstResistance?.name ?? "";
-
-      xjForm.operator = d?.operatorUser ?? xjForm.operator;
-      xjForm.operateTime = d?.operatorTime ?? xjForm.operateTime;
-    } catch (e) {
-      console.error("细菌评语查询失败:", e);
-      ElMessage.error("细菌评语查询失败");
-    }
-  };
-
-  // 审核意见查询：shyj_query({ sampleId, startTime:'', endTime:'' })
-  // 回显字段映射：auditComment -> xjForm.review
-  const refreshShyj = async () => {
-    const sampleId = props.sampleData?.sampleId ?? 2;
-    if (!sampleId) return;
-
-    try {
-      const res = await shyj_query({ sampleId, startTime: "", endTime: "" });
-      const ok = res?.code === 0 || res?.code === 200;
-      if (!ok) return ElMessage.error(res?.message || "审核意见查询失败");
-
-      const d = res?.data || {};
-      xjMeta.auditCommentId = d?.id ?? 0;
-      xjForm.review = d?.auditComment ?? "";
-
-      // 两个接口都可能返回操作者信息，这里用“有值则覆盖”的方式兜底展示
-      xjForm.operator = d?.operatorUser ?? xjForm.operator;
-      xjForm.operateTime = d?.operatorTime ?? xjForm.operateTime;
-    } catch (e) {
-      console.error("审核意见查询失败:", e);
-      ElMessage.error("审核意见查询失败");
-    }
-  };
-
-  // 统一刷新底部“细菌评语/审核意见”区域
-  const refreshXjpyAndShyj = async () => {
-    await refreshXjpy();
-    await refreshShyj();
-  };
-
-  // 保存细菌评语：xjpy_save({ id, germComment, resistance:[{code,name}] })
-  // - id：来自 xjpy_query 返回的 data.id
-  // - germComment：细菌评语输入框
-  // - resistance：耐药表型（本页面单选，下发为数组）
-  const handleSaveComment = async (payloadFromChild) => {
-    try {
-      // payloadFromChild: { comment, drugPhenotype }（来自 xjpy_and_shyj.vue 的 emit）
-      const selectedValue = payloadFromChild.drugPhenotype;
-      const opt = (xjForm.drugPhenotypeOptions || []).find((o) => o?.value === selectedValue);
-      const resistance = selectedValue
-        ? [{ code: String(selectedValue), name: opt?.label ?? String(selectedValue) }]
-        : [];
-
-      const payload = {
-        id: xjMeta.germCommentId ?? 0,
-        germComment: payloadFromChild.comment,
-        resistance
-      };
-
-      const res = await xjpy_save(payload);
-      const ok = res?.code === 0 || res?.code === 200;
-      if (!ok) return ElMessage.error(res?.message || "保存失败");
-
-      ElMessage.success("保存成功");
-      refreshXjpy();
-    } catch (e) {
-      console.error("保存细菌评语失败:", e);
-      ElMessage.error("保存失败");
-    }
-  };
-
-  // 保存审核意见：shyj_save({ id, auditComment })
-  // - id：来自 shyj_query 返回的 data.id
-  // - auditComment：审核意见文本
-  const handleSaveReview = async (payloadFromChild) => {
-    try {
-      // payloadFromChild: { review }（来自 xjpy_and_shyj.vue 的 emit）
-      const payload = {
-        id: xjMeta.auditCommentId ?? 0,
-        auditComment: payloadFromChild.review
-      };
-
-      const res = await shyj_save(payload);
-      const ok = res?.code === 0 || res?.code === 200;
-      if (!ok) return ElMessage.error(res?.message || "保存失败");
-
-      ElMessage.success("保存成功");
-      refreshShyj();
-    } catch (e) {
-      console.error("保存审核意见失败:", e);
-      ElMessage.error("保存失败");
-    }
-  };
-
   // groupId / sampleId 变化时刷新涂片列表
   watch(
     () => [props.sampleData?.groupId, props.sampleData?.sampleId],
     () => {
       refreshList();
-      refreshXjpyAndShyj();
     }
   );
 
   onMounted(async () => {
     await refreshDynamicCols();
     refreshList();
-    refreshXjpyAndShyj();
   });
 </script>
 
