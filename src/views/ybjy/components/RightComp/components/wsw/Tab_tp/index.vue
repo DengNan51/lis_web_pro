@@ -316,8 +316,8 @@
   const refreshList = async () => {
     try {
       const res = await tp_list({
-        groupId: props.sampleData?.groupId ?? 1,
-        sampleId: props.sampleData?.sampleId ?? 2
+        groupId: props.groupId ?? null,
+        sampleId: props.sampleData?.id ?? null
       });
       const list = res.data.length ? res.data :[];
       smearData.value = list.map(mapApiRowToUiRow);

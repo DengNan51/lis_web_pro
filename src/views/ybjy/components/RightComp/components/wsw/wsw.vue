@@ -15,6 +15,7 @@
               :is="tab.component" 
               :sample-data="props.sampleData" 
               :show-graph-info="props.showGraphInfo"
+              :group-id="props.groupId"
             />
           </div>
           <!-- 统一的细菌评语/审核意见组件 - 除一般结果、历史对比、相关医嘱报告外显示 -->
@@ -153,29 +154,16 @@ const tabList = computed(() => {
   });
 });
 
-//mock假数据
-const mockTabTypeResp = () => {
-  return {
-    code: 0,
-    message: "",
-    data: [
-      { type: "1", name: "涂片/接种/培养" },
-      { type: "2", name: "涂片" },
-      { type: "3", name: "接种/培养" },
-      { type: "4", name: "药敏/鉴定" }
-    ],
-    timestamp: Date.now()
-  };
-};
+
 
 //刷新动态tab类型
 const refreshTabTypes = async () => {
   try {
     const res = await tab_table_type({
-    groupId: props.sampleData?.groupId || 1,
-    sampleId: props.sampleData?.sampleId || 1
+    groupId: props.groupId|| null,
+    sampleId: props.sampleData?.id || null
     });
-    const list = res?.data && res?.data.length ? res?.data : mockTabTypeResp().data;
+    const list = res?.data && res?.data.length ? res?.data : [];
     const nextEnabled = new Set(
       list
         .map((it) => TAB_TYPE_TO_NAME[String(it?.type)])
@@ -187,7 +175,7 @@ const refreshTabTypes = async () => {
   } catch (error) {
     console.error("获取 tab 类型失败:", error);
     // 异常时走 mock，确保页面可用
-    enabledDynamicTabs.value = new Set(["tp_jz_py", "tp", "jz_py", "ym_jd"]);
+    enabledDynamicTabs.value = new Set([]);
   }
 };
 // 检验组id和样本id改变时重新查动态tab
@@ -211,7 +199,7 @@ watch(
 
 // 细菌评语查询：xjpy_query({ sampleId, startTime:'', endTime:'' })
 const refreshXjpy = async () => {
-  const sampleId = props.sampleData?.sampleId ?? 2;
+  const sampleId = props.sampleData?.id ?? null;
   if (!sampleId) return;
 
   try {
@@ -236,7 +224,7 @@ const refreshXjpy = async () => {
 
 // 审核意见查询：shyj_query({ sampleId, startTime:'', endTime:'' })
 const refreshShyj = async () => {
-  const sampleId = props.sampleData?.sampleId ?? 2;
+  const sampleId = props.sampleData?.id ?? 2;
   if (!sampleId) return;
 
   try {
@@ -324,7 +312,7 @@ const handleTabChange = (tabName) => {
 
 // 添加数据刷新的watch
 watch(
-  () => [props.sampleData?.groupId, props.sampleData?.sampleId],
+  () => [props.sampleData?.id, props.sampleData?.sampleId],
   () => {
     refreshTabTypes();
     // 如果当前在需要显示XjpyAndShyj的标签页，同时刷新细菌评语和审核意见数据

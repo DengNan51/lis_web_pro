@@ -89,10 +89,10 @@ class Httpserver {
 
             if (result.code == 401 || result.code == 4005 || result.code == 4026) {
               const errorMessage = "登录已失效，请重新登录";
-              // ElMessage.error(errorMessage);
-              // // 清空本地缓存
-              // removeToken();
-              // router.push("/login");
+              ElMessage.error(errorMessage);
+              // 清空本地缓存
+              removeToken();
+              router.push("/login");
             }
 
             return Promise.reject(res);
