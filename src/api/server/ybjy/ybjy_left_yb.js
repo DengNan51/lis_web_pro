@@ -6,6 +6,19 @@ export const getCurrentUserCheckGroup = (data) => {
     params: data
   });
 };
+//核收样本
+export const acceptSample = (data) => {
+  return http.request("get", "/labReport/accept", {
+    params: data
+  });
+};
+
+//获取当前检验组下的用户
+export const getUserListByGroup = (data) => {
+  return http.request("get", "/system/user/getList", {
+    params: data
+  });
+};
 
 // 样本检验-左边-样本信息查询 post /sampleCheck/searchByBarCode
 export const ybjy_left_ybxxTableList = (data) => {

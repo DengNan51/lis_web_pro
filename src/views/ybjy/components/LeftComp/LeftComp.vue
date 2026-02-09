@@ -270,7 +270,7 @@ import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import { debounce } from "lodash-es";
 import {
-  ybjy_left_confirmSample, // 检验确认
+  acceptSample, // 检验确认
   ybjy_left_ybxxTableList, // 样本列表表格接口
   ybjy_left_totalNum //样本总数
 } from "@/api/server/ybjy/ybjy_left_yb.js";
@@ -527,10 +527,10 @@ const handleReceive = async () => {
     // 调用后端核收接口 - 这里使用检验确认接口
     const requestData = {
       barCode: receiveForm.barcode,
-      groupId: props.groupId
+      testGroupId: props.groupId
     };
 
-    const res = await ybjy_left_confirmSample(requestData);
+    const res = await acceptSample(requestData);
 
     if (res.code === 200) {
       ElMessage.success(`核收成功: ${receiveForm.barcode}`);
@@ -559,11 +559,11 @@ const handleReceive = async () => {
       // 3. 清空输入框
       receiveForm.barcode = "";
     } else {
-      ElMessage.error(res.message || "核收失败");
+      // ElMessage.error(res.message || "核收失败");
     }
   } catch (error) {
     console.error("核收失败:", error);
-    ElMessage.error("核收失败: " + (error.message || "未知错误"));
+    // ElMessage.error("核收失败: " + (error.message || "未知错误"));
   }
 };
 // 监听 groupId 变化，重新获取数据
@@ -673,7 +673,7 @@ const refreshListAndKeepSelection = async (rowId) => {
 
   // 刷新列表
   await refreshList(false);
-  await nextTick()
+  await nextTick();
   let targetRow = tableRef.value.tableData.find((row) => row.id === rowId);
 
   await tableRef.value?.elTableRef?.setCurrentRow(targetRow);
