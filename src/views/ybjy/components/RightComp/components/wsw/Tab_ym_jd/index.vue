@@ -146,7 +146,7 @@
                 <el-checkbox v-model="astAutoCalc">自动计算</el-checkbox>
               </div>
               <div class="flex items-center gap-1 overflow-auto">
-                <el-select v-model="defaultAstType" class="w-48" placeholder="选择默认抗生素" @change="handleDefaultAstTypeChange">
+                <el-select v-model="defaultAstType" class="w-48 ast-import-select" clearable placeholder="选择默认抗生素" popper-class="ast-import-popper" @change="handleDefaultAstTypeChange">
                   <el-option
                     v-for="opt in defaultAstOptions"
                     :key="opt.value"
@@ -919,5 +919,40 @@ const imageList = ref([
 
   :deep(.tp-tabs .el-tabs__nav-wrap::after) {
     height: 1px;
+  }
+
+  :deep(.ast-import-select .el-select__wrapper) {
+    background-color: var(--el-color-primary);
+    border-color: var(--el-color-primary);
+    box-shadow: none;
+  }
+
+  :deep(.ast-import-select .el-select__placeholder) {
+    color: var(--el-color-white);
+    font-size: 14px;
+  }
+
+  :deep(.ast-import-select .el-select__selected-item) {
+    color: var(--el-color-white);
+    font-size: 14px;
+  }
+
+  :deep(.ast-import-select .el-select__caret) {
+    color: var(--el-color-white);
+  }
+
+  :deep(.ast-import-select.is-disabled .el-select__wrapper) {
+    opacity: 0.7;
+  }
+
+  :deep(.ast-import-popper .el-select-dropdown__item.selected) {
+    background-color: var(--el-color-primary);
+    color: var(--el-color-white);
+    font-size: 14px;
+  }
+
+  :deep(.ast-import-popper .el-select-dropdown__item.selected:hover) {
+    background-color: var(--el-color-primary);
+    color: var(--el-color-white);
   }
 </style>

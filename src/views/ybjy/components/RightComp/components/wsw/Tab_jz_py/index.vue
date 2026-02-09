@@ -189,9 +189,6 @@
                   </div>
                 </template>
               </el-table-column>
-
-              <el-table-column prop="observationProcess" label="检验过程" min-width="120" />
-
               <el-table-column v-for="col in cultureDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="160">
                 <template #default="{ row }">
                   <template v-if="row.__editing">

@@ -33,7 +33,7 @@
       <!-- 操作按钮组 -->
       <div class="flex items-center gap-2">
         <el-button type="primary" @click="handelConfirm('ysd')">运送单</el-button>
-        <el-button type="primary" @click="handelConfirm('cancel')">取消签收</el-button>
+        <el-button type="primary" @click="handelConfirm('cancel')">取消送检</el-button>
       </div>
 
       <!-- 统计信息标识-->
