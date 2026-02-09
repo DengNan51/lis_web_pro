@@ -97,7 +97,7 @@ watch(
       loadCommentData();
     }
   },
-  { immediate: true }
+  { immediate: false }
 );
 
 // 监听本地数据变化，向外传递
@@ -119,7 +119,7 @@ const loadCommentData = async () => {
 
   try {
     const res = await ybjy_ty_ybjg_auditCommentGet({
-      sampleNo: props.sampleData.sampleNo
+      sampleId: props.sampleData.sampleNo
     });
 
     if (res.code === 200 && res.data) {
@@ -187,6 +187,9 @@ const handleSave = async () => {
     ElMessage.error(error?.message || "保存失败");
   }
 };
+onMounted(() => {
+  loadCommentData();
+});
 </script>
 
 <style scoped lang="scss">

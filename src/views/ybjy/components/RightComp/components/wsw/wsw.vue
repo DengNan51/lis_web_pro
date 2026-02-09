@@ -5,47 +5,44 @@
       <h3 class="text-base font-semibold">检验项目 【肝功能测试】</h3>
     </div>
 
-    <!-- Tabs -->
-    <el-tabs v-model="activeTab" class="flex-1 overflow-hidden" @tab-change="handleTabChange">
-      <el-tab-pane v-for="tab in tabList" :key="tab.name" :label="tab.label" :name="tab.name">
-        <div class="h-full overflow-hidden flex flex-col">
-          <div class="flex-1 overflow-hidden">
-            <component 
-              v-if="tab.component"
-              :is="tab.component" 
-              :sample-data="props.sampleData" 
-              :show-graph-info="props.showGraphInfo"
-              :group-id="props.groupId"
-            />
-          </div>
-          <!-- 统一的细菌评语/审核意见组件 - 除一般结果、历史对比、相关医嘱报告外显示 -->
-          <XjpyAndShyj
-            v-if="shouldShowXjpyAndShyj"
-            v-model:germComment="xjForm.germComment"
-            v-model:resistance="xjForm.resistance"
-            v-model:auditComment="xjForm.auditComment"
-            :operatorUser="xjForm.operatorUser"
-            :operate-time="xjForm.operatorTime"
-            :drug-phenotype-options="xjForm.drugPhenotypeOptions"
-            @save-germComment="handleSaveComment"
-            @save-auditComment="handleSaveReview"
-            class="mx-3 mb-3"
-          />
-        </div>
-      </el-tab-pane>
+    <!-- Tabs 标签栏 -->
+    <el-tabs v-model="activeTab" class="flex-shrink-0" @tab-change="handleTabChange">
+      <el-tab-pane v-for="tab in tabList" :key="tab.name" :label="tab.label" :name="tab.name" />
     </el-tabs>
+
+    <!-- 内容区域 -->
+    <div class="flex-1 overflow-hidden flex flex-col">
+      <!-- 动态组件内容 -->
+      <div class="flex-1 overflow-hidden">
+        <component v-if="currentTabComponent" :is="currentTabComponent" :sample-data="props.sampleData" :show-graph-info="props.showGraphInfo" :group-id="props.groupId" />
+      </div>
+
+      <!-- 统一的细菌评语/审核意见组件 - 除一般结果、历史对比、相关医嘱报告外显示 -->
+      <XjpyAndShyj
+        v-if="shouldShowXjpyAndShyj"
+        v-model:germComment="xjForm.germComment"
+        v-model:resistance="xjForm.resistance"
+        v-model:auditComment="xjForm.auditComment"
+        :operatorUser="xjForm.operatorUser"
+        :operate-time="xjForm.operatorTime"
+        :drug-phenotype-options="xjForm.drugPhenotypeOptions"
+        @save-germComment="handleSaveComment"
+        @save-auditComment="handleSaveReview"
+        class="mx-3 mb-3"
+      />
+    </div>
   </div>
 </template>
 
 <script setup>
-import { ref, defineAsyncComponent, computed, onMounted, watch, reactive } from 'vue';
-import { ElMessage } from 'element-plus';
+import { ref, defineAsyncComponent, computed, onMounted, watch, reactive } from "vue";
+import { ElMessage } from "element-plus";
 import {
   tab_table_type, //查询 table 类型
-  xjpy_query,//细菌评语 查询
-  xjpy_save,//细菌评语 保存
-  shyj_query,//审核意见 查询
-  shyj_save,//审核意见 保存
+  xjpy_query, //细菌评语 查询
+  xjpy_save, //细菌评语 保存
+  shyj_query, //审核意见 查询
+  shyj_save //审核意见 保存
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
 import XjpyAndShyj from "./xjpy_and_shyj.vue";
 const props = defineProps({
@@ -61,7 +58,7 @@ const props = defineProps({
     type: Object,
     default: null
   },
-    showGraphInfo: {
+  showGraphInfo: {
     type: Boolean,
     default: false
   }
@@ -97,10 +94,10 @@ const shouldShowXjpyAndShyj = computed(() => {
 });
 
 const TAB_TYPE_TO_NAME = {
-  "1": "tp_jz_py",
-  "2": "tp",
-  "3": "jz_py",
-  "4": "ym_jd"
+  1: "tp_jz_py",
+  2: "tp",
+  3: "jz_py",
+  4: "ym_jd"
 };
 
 const enabledDynamicTabs = ref(new Set(["tp_jz_py", "tp", "jz_py", "ym_jd"]));
@@ -154,21 +151,21 @@ const tabList = computed(() => {
   });
 });
 
-
+// 当前激活的 tab 组件
+const currentTabComponent = computed(() => {
+  const tab = tabList.value.find((t) => t.name === activeTab.value);
+  return tab?.component || null;
+});
 
 //刷新动态tab类型
 const refreshTabTypes = async () => {
   try {
     const res = await tab_table_type({
-    groupId: props.groupId|| null,
-    sampleId: props.sampleData?.id || null
+      groupId: props.groupId || null,
+      sampleId: props.sampleData?.id || null
     });
     const list = res?.data && res?.data.length ? res?.data : [];
-    const nextEnabled = new Set(
-      list
-        .map((it) => TAB_TYPE_TO_NAME[String(it?.type)])
-        .filter(Boolean)
-    );
+    const nextEnabled = new Set(list.map((it) => TAB_TYPE_TO_NAME[String(it?.type)]).filter(Boolean));
 
     // nextEnabled 为空时不覆盖（避免接口返回了未知 type 或脏数据导致把动态 tab 全关掉）
     enabledDynamicTabs.value = nextEnabled.size ? nextEnabled : enabledDynamicTabs.value;
@@ -257,9 +254,7 @@ const handleSaveComment = async (payloadFromChild) => {
     // payloadFromChild: { germComment, resistance }（来自 xjpy_and_shyj.vue 的 emit）
     const selectedValue = payloadFromChild.resistance;
     const opt = (xjForm.drugPhenotypeOptions || []).find((o) => o?.value === selectedValue);
-    const resistance = selectedValue
-      ? [{ code: String(selectedValue), name: opt?.label ?? String(selectedValue) }]
-      : [];
+    const resistance = selectedValue ? [{ code: String(selectedValue), name: opt?.label ?? String(selectedValue) }] : [];
 
     const payload = {
       id: xjMeta.germCommentId ?? 0,
@@ -333,25 +328,14 @@ onMounted(async () => {
 
 <style scoped lang="scss">
 .wsw-container {
-  :deep(.el-tabs) {
-    display: flex;
-    flex-direction: column;
-    height: 100%;
-  }
-
   :deep(.el-tabs__header) {
     margin: 0;
     padding: 0 16px;
     border-bottom: 1px solid #e5e6eb;
   }
 
-  :deep(.el-tabs__content) {
-    flex: 1;
-    overflow: hidden;
-  }
-
-  :deep(.el-tab-pane) {
-    height: 100%;
+  :deep(.el-tabs__nav-wrap) {
+    padding: 0;
   }
 }
 </style>

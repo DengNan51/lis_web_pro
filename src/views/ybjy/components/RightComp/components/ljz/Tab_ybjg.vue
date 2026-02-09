@@ -88,8 +88,8 @@ import DialogAddItem from "./Dialog_ybjg_addItem.vue";
 import {
   ybjy_ty_ybjg_tableList, //表格接口
   ybjy_ty_ybjg_picture, //查询图片list图片接口
-  ybjy_ty_ybjg_deleteItem, //删除项目
-  ybjy_ty_ybjg_save, //保存表格
+  ybjy_ty_ybjg_deleteItem, //删除项目 点击删除按钮
+  ybjy_ty_ybjg_save, //保存表格 点击保存按钮
   //项目处理
   ybjy_ty_xmcl_itemRecheck, //选中项目复查
   ybjy_ty_xmcl_itemRecheckUndo, //选中项目取消复查
@@ -208,7 +208,7 @@ const imageList = ref([]);
 
 // 表格数据API
 const getTableListApi = async (params) => {
-  if (!props.sampleData?.id) {
+  if (!props.sampleData?.sampleNo) {
     return Promise.resolve({ code: 0, data: [] });
   }
   let res = await ybjy_ty_ybjg_tableList({
@@ -220,7 +220,7 @@ const getTableListApi = async (params) => {
 
 // 加载图片列表
 const loadImageList = async () => {
-  if (!props.sampleData?.id) {
+  if (!props.sampleData?.sampleNo) {
     imageList.value = [];
     return;
   }
@@ -290,16 +290,14 @@ const handleAction = (action) => {
       dialogAddItemRef.value?.open(props.sampleData);
       break;
     case "保存":
-      ElMessage.info("执行操作: 保存");
-      // TODO: 实现保存逻辑
+      handleSave();
       break;
     case "删除项目":
       if (selectedRows.length === 0) {
         ElMessage.warning("请先选择要删除的项目");
         return;
       }
-      ElMessage.info(`执行操作: 删除项目，已选择 ${selectedRows.length} 条`);
-      // TODO: 实现删除项目逻辑
+      handleDeleteItem(selectedRows);
       break;
     case "上移":
       if (selectedRows.length === 0) {
@@ -392,7 +390,7 @@ const handleItemRecheckUndo = async (rows) => {
 
 // 整单复查
 const handleSampleRecheck = async () => {
-  if (!props.sampleData?.id) {
+  if (!props.sampleData?.sampleNo) {
     ElMessage.warning("样本信息不完整");
     return;
   }
@@ -413,7 +411,7 @@ const handleSampleRecheck = async () => {
 
 // 整单取消复查
 const handleSampleRecheckUndo = async () => {
-  if (!props.sampleData?.id) {
+  if (!props.sampleData?.sampleNo) {
     ElMessage.warning("样本信息不完整");
     return;
   }
@@ -455,7 +453,7 @@ const handleBothRecheck = async () => {
 
 // 空结果双向重发
 const handleEmptyItemRecheck = async () => {
-  if (!props.sampleData?.id) {
+  if (!props.sampleData?.sampleNo) {
     ElMessage.warning("样本信息不完整");
     return;
   }
@@ -476,7 +474,7 @@ const handleEmptyItemRecheck = async () => {
 
 // 删除空结果项目
 const handleDeleteEmptyItem = async () => {
-  if (!props.sampleData?.id) {
+  if (!props.sampleData?.sampleNo) {
     ElMessage.warning("样本信息不完整");
     return;
   }
@@ -495,13 +493,60 @@ const handleDeleteEmptyItem = async () => {
   }
 };
 
+// 保存表格数据
+const handleSave = async () => {
+  try {
+    // 获取表格所有数据
+    const tableData = tableRef.value?.tableData || [];
+    
+    if (tableData.length === 0) {
+      ElMessage.warning("暂无数据需要保存");
+      return;
+    }
+
+    const res = await ybjy_ty_ybjg_save(tableData);
+    if (res.code === 200) {
+      ElMessage.success("保存成功");
+      // 刷新表格
+      if (tableRef.value?.getList) {
+        tableRef.value.getList({}, true);
+      }
+    } else {
+      ElMessage.error(res.message || "保存失败");
+    }
+  } catch (error) {
+    console.error("保存失败:", error);
+    ElMessage.error(error?.message || "保存失败");
+  }
+};
+
+// 删除项目
+const handleDeleteItem = async (rows) => {
+  try {
+    const ids = rows.map((row) => row.id);
+    const res = await ybjy_ty_ybjg_deleteItem({ ids });
+    if (res.code === 200) {
+      ElMessage.success("删除成功");
+      // 刷新表格
+      if (tableRef.value?.getList) {
+        tableRef.value.getList({}, true);
+      }
+    } else {
+      ElMessage.error(res.message || "删除失败");
+    }
+  } catch (error) {
+    console.error("删除失败:", error);
+    ElMessage.error(error?.message || "删除失败");
+  }
+};
+
 // 新增项目确认回调
 const handleAddItemConfirm = async (items) => {
   try {
     const itemIds = items.map((item) => item.id);
     const res = await ybjy_ty_ybjg_addItem({
       itemIds: itemIds,
-      sampleId: props.sampleData?.id
+      sampleId: props.sampleData?.sampleNo
     });
 
     if (res.code === 200) {
@@ -535,14 +580,13 @@ const initColumnControls = () => {
   columnControlsLocal.value = columnControls.value.map((item) => ({
     ...item
   }));
-  console.log("初始化列控制数据:", columnControlsLocal.value);
 };
 
 // 监听 sampleData 变化，刷新数据
 watch(
   () => props.sampleData,
   (newVal) => {
-    if (newVal?.id) {
+    if (newVal?.sampleNo) {
       // 刷新表格
       nextTick(() => {
         if (tableRef.value?.getList) {
@@ -562,6 +606,26 @@ onMounted(() => {
   initColumnControls();
 
   tableRef.value?.getList({}, true);
+});
+
+// ========== 暴露刷新方法给父组件 ==========
+/**
+ * 刷新当前 Tab 数据
+ * 用于父组件在 tab 切换或样本变化时调用
+ */
+const refreshData = () => {
+  if (props.sampleData?.sampleNo) {
+    // 刷新表格
+    if (tableRef.value?.getList) {
+      tableRef.value.getList({}, true);
+    }
+    // 刷新图片
+    loadImageList();
+  }
+};
+
+defineExpose({
+  refreshData
 });
 </script>
 
