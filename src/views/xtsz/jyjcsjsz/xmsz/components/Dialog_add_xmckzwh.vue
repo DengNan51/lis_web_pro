@@ -97,7 +97,7 @@
                 <el-option label="≥" value="≥" />
               </el-select>
               <el-input type="number" v-model="form.warnLow" placeholder="" class="flex-1 overflow-hidden" />
-              <div inputBg class="inputBg bg-[#FA9550]">LL</div>
+              <div inputBg class="inputBg bg-[#6689F3]">LL</div>
 
               <el-select v-model="form.warnHighOperator" placeholder="" class="flex-1 overflow-hidden" clearable>
                 <el-option label=">" value=">" />
@@ -106,7 +106,7 @@
                 <el-option label="≥" value="≥" />
               </el-select>
               <el-input type="number" v-model="form.warnHigh" placeholder="" class="flex-1 overflow-hidden" />
-              <div inputBg class="inputBg bg-[#FA9550]">HH</div>
+              <div inputBg class="inputBg bg-[#E37318]">HH</div>
             </div>
             <div>
               <el-input readonly :model-value="getRangeValue(form.warnLowOperator, form.warnLow, form.warnHighOperator, form.warnHigh)"></el-input>
@@ -124,7 +124,7 @@
                 <el-option label="≥" value="≥" />
               </el-select>
               <el-input type="number" v-model="form.criticalLow" placeholder="" class="flex-1 overflow-hidden" />
-              <div inputBg class="inputBg bg-[#F6685D]">LLL</div>
+              <div inputBg class="inputBg bg-[#6689F3]">LLL</div>
 
               <el-select v-model="form.criticalHighOperator" placeholder="" class="flex-1 overflow-hidden" clearable>
                 <el-option label=">" value=">" />
@@ -133,7 +133,7 @@
                 <el-option label="≥" value="≥" />
               </el-select>
               <el-input type="number" v-model="form.criticalHigh" placeholder="" class="flex-1 overflow-hidden" />
-              <div inputBg class="inputBg bg-[#F6685D]">HHH</div>
+              <div inputBg class="inputBg bg-[#D54941]">HHH</div>
             </div>
             <div>
               <el-input placeholder="参考值回显" readonly :model-value="getRangeValue(form.criticalLowOperator, form.criticalLow, form.criticalHighOperator, form.criticalHigh)"></el-input>
