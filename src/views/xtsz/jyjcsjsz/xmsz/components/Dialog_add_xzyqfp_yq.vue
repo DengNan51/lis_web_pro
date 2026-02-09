@@ -68,14 +68,16 @@ const open = (row) => {
 
 const handleSave = async () => {
   await formRef.value?.validate?.();
-  await yqsz_yqxm_updateTableItem({
-    // 仪器id: instrumentId
-    // 项目id:itemIds
-    // 仪器通道号：channelNo
-    ...form,
-    itemIds: [props.selectedId],
-    groupId: props.groupId
-  });
+  await yqsz_yqxm_updateTableItem([
+    {
+      // 仪器id: instrumentId
+      // 项目id:itemIds
+      // 仪器通道号：channelNo
+      ...form,
+      itemIds: [props.selectedId],
+      groupId: props.groupId
+    }
+  ]);
   ElMessage.success("保存成功");
   visible.value = false;
   emits("success");

@@ -71,14 +71,16 @@ const open = (row) => {
 
 const handleSave = async () => {
   await formRef.value?.validate?.();
-  await jyzgl_update({
-    // 择小组：groupId
-    // 选择项目：itemIds
-    // 是否缺省：defaultFlag
-    // 缺省值：defaultValue
-    ...form,
-    itemIds: [props.selectedId]
-  });
+  await jyzgl_update([
+    {
+      // 择小组：groupId
+      // 选择项目：itemIds
+      // 是否缺省：defaultFlag
+      // 缺省值：defaultValue
+      ...form,
+      itemIds: [props.selectedId]
+    }
+  ]);
   ElMessage.success("保存成功");
   visible.value = false;
   emits("success");
