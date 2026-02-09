@@ -138,9 +138,20 @@ const emptyForm = {
   compareJudgFlag: "1",
   compareDay: null,
   itemRules: "",
+  multiOneItemId: "",
   multiOneItemSymbol: "",
+  multiTwoItemId: "",
   multiTwoItemSymbol: "",
-  multiItemResultSymbol: ""
+  multiThirdItemId: "",
+  multiItemResultSymbol: "",
+  multiItemResult: "",
+  multiItemResultHx: computed(() => {
+    // 多项目结果联合判断计算逻辑, 空显示字符串
+    return (form.multiOneItemId || '') + (form.multiOneItemSymbol || '') +
+     (form.multiTwoItemId || '') + (form.multiTwoItemSymbol || '') +
+     (form.multiThirdItemId || '') + (form.multiItemResultSymbol || '') +
+     (form.multiItemResult || '');
+  })
 };
 const form = reactive({ ...emptyForm });
 
@@ -156,14 +167,14 @@ const formConfig = computed(() => [
 
   { type: "slot", label: "多项目结果联合判断", span: 24, prop: "calcLogic" },
 
-  { type: "search-select-val", span: 4, prop: "multiOneItemId", attrs: { sendData: { testGroupId: props.selectedRow.sampleGroup }, httpFn: xmsz_getTableList, label: "tname", value: "id", listName: "records" } },
-  { type: "select", span: 3, prop: "multiOneItemSymbol", options: MultiItemSymbolEnum },
+  { type: "search-select-val", span: 4, prop: "multiOneItemId", attrs: { clearable: true, sendData: { testGroupId: props.selectedRow.sampleGroup }, httpFn: xmsz_getTableList, label: "tname", value: "id", listName: "records" } },
+  { type: "select", span: 3, prop: "multiOneItemSymbol", options: MultiItemSymbolEnum, attrs: { clearable: true } },
 
-  { type: "search-select-val", span: 4, prop: "multiTwoItemId", attrs: { sendData: { testGroupId: props.selectedRow.sampleGroup }, httpFn: xmsz_getTableList, label: "tname", value: "id", listName: "records" } },
-  { type: "select", span: 3, prop: "multiTwoItemSymbol", options: MultiItemSymbolEnum },
+  { type: "search-select-val", span: 4, prop: "multiTwoItemId", attrs: { sendData: { clearable: true, testGroupId: props.selectedRow.sampleGroup }, httpFn: xmsz_getTableList, label: "tname", value: "id", listName: "records" } },
+  { type: "select", span: 3, prop: "multiTwoItemSymbol", options: MultiItemSymbolEnum, attrs: { clearable: true } },
 
-  { type: "search-select-val", span: 4, prop: "multiThirdItemId", attrs: { sendData: { testGroupId: props.selectedRow.sampleGroup }, httpFn: xmsz_getTableList, label: "tname", value: "id", listName: "records" } },
-  { type: "select", span: 3, prop: "multiItemResultSymbol", options: MultiItemSymbolEnum },
+  { type: "search-select-val", span: 4, prop: "multiThirdItemId", attrs: { sendData: { clearable: true, testGroupId: props.selectedRow.sampleGroup }, httpFn: xmsz_getTableList, label: "tname", value: "id", listName: "records" } },
+  { type: "select", span: 3, prop: "multiItemResultSymbol", options: MultiItemSymbolEnum, attrs: { clearable: true } },
 
   { type: "input", span: 3, prop: "multiItemResult" },
   { type: "input", span: 24, prop: "multiItemResultHx" }
