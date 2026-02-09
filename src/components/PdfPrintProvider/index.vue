@@ -1,5 +1,5 @@
 <template>
-  <!-- 隐藏的PDF打印组件 - 渲染在屏幕外 -->
+  <!-- PDF打印组件 - 可见模式用于调试 -->
   <div v-if="config.show" class="pdf-print-container">
     <PdfViewer
       :ref="el => methods.setRef(el)"
@@ -12,8 +12,8 @@
       :special-inputs="config.specialInputs"
       :query-params="config.queryParams"
       :auto-load="true"
-      :show-toolbar="false"
-      :enable-download="false"
+      :show-toolbar="true"
+      :enable-download="true"
       @ready="methods.onReady"
       @error="methods.onError"
     />

@@ -28,19 +28,23 @@
 
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
+
+    <!-- 模板打印弹窗 -->
+    <DialogTemplatePrint ref="templatePrintRef" />
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, defineAsyncComponent, nextTick, shallowRef, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { getPrintConfigApi } from "@/api/server/print";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
 import LeftComp from "./components/LeftComp/LeftComp.vue";
 import RightCopm from "./components/RightComp/RightCopm.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import {
   ybjy_left_addSample, //点击新增 新增样本
   ybjy_left_updateSample, //点击保存 更新样本
@@ -52,6 +56,8 @@ import {
   ybjy_left_invalidSample, //点击删除 删除
   ybjy_left_cancelInvalidSample //点击删除检验单恢复 删除检验单恢复
 } from "@/api/server/ybjy/ybjy_left_yb.js";
+import { getPrintConfigApi } from "@/api/server/print"
+
 // VITE_HIDE_SAMPLE 全局变量 是否隐藏样本处理
 const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
 
@@ -71,6 +77,9 @@ const dialogRef = ref(); // 弹框组件引用
 const dialogKey = ref(0); // 弹框唯一标识，用于强制重新挂载
 const currentAuditType = ref(""); // 当前审核类型（firstCheck/audit）
 const isAddStatus = ref(false); // 是否为新增状态
+
+// 使用模板打印 Hook
+const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 
 // 动态弹框配置
 const dialogComponents = {
@@ -192,14 +201,11 @@ const btnConfig = computed(() => {
 });
 
 // 使用通用的 PDF 打印 Hook
-const { pdfViewerRef: printViewerRef, pdfPrintConfig, printPdf, handlePdfReady, handlePdfError } = usePdfPrint();
-
-// 保存当前打印的条码
-const currentBarcodes = ref("");
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
-  onReady: () => handlePdfReady(currentBarcodes.value),
+  onReady: handlePdfReady,
   onError: handlePdfError
 };
 
@@ -621,12 +627,19 @@ const handleOperationLog = () => {
 /**
  * 打印预览
  */
-const handlePrintPreview = () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
-    return;
-  }
-  ElMessage.info("打印预览功能开发中...");
+const handlePrintPreview = async () => {
+  // if (!leftClickSampleData.value) {
+  //   ElMessage.warning("请先选择样本");
+  //   return;
+  // }
+
+  // 使用 Hook 打开模板打印
+  await openTemplatePrint({
+    configParams: {
+      printTemplate: selectedGroup.value.printTemplate
+    },
+    model: 'preview',
+  });
 };
 
 /**
@@ -637,31 +650,27 @@ const handleReprintBarcode = async () => {
     ElMessage.warning("请先选择样本");
     return;
   }
-  ElMessage.info("补打条码功能开发中...");
 
-  const barcodes = leftClickSampleData.value.map((e) => e.barCode);
-  const barCodesStr = barcodes.join(",");
+  try {
+    // 获取打印配置
+    const res = await getPrintConfigApi();
 
-  // 保存条码供 handlePdfReady 使用
-  currentBarcodes.value = barcodes;
+    const baseConfig = {
+      serverUrl: res.serverUrl,
+      token: res.token,
+      projectCode: res.projectCode
+    };
 
-  // 模拟从接口获取配置参数
-  const res = await getPrintConfigApi();
-
-  const dynamicConfig = {
-    serverUrl: res.serverUrl,
-    token: res.token,
-    projectCode: res.projectCode,
-    templateId: res.templateId
-  };
-
-  // 使用 Hook 提供的打印方法，传入动态获取的配置
-  printPdf({
-    ...dynamicConfig,
-    queryParams: {
-      barcode: barCodesStr
-    }
-  });
+    // 使用 Hook 提供的按 visitType 分类打印方法
+    // 注意：leftClickSampleData.value 是单个对象，需要转为数组
+    const selectedRows = Array.isArray(leftClickSampleData.value) 
+      ? leftClickSampleData.value 
+      : [leftClickSampleData.value];
+    
+    await printBarcodeByVisitType(selectedRows, baseConfig);
+  } catch (error) {
+    console.error('补打条码失败:', error);
+  }
 };
 
 /**

@@ -36,7 +36,7 @@ import { getCurrentUserCheckGroup } from "@/api/server/ybjy/ybjy_left_yb.js";
 const props = defineProps({
   selectedGroup: {
     type: Object,
-    default: () => ({ groupId: "", groupType: "" })
+    default: () => ({ groupId: "", groupType: "", printTemplate: "" })
   }
 });
 
@@ -83,7 +83,8 @@ const handleSelectGroup = (groupId) => {
       tabs.value.push({
         id: group.id,
         tname: group.tname,
-        spcialtyType: group.spcialtyType
+        spcialtyType: group.spcialtyType,
+        printTemplate: group.printTemplate || ""
       });
       activeTab.value = groupId;
       tempSelectedGroup.value = group.tname;
@@ -91,10 +92,12 @@ const handleSelectGroup = (groupId) => {
     }
   }
 
-  // 触发更新（传递 groupId 和 groupType）
+  // 触发更新（传递 groupId、groupType 和 printTemplate）
+  const group = groupOptions.value.find((g) => g.id === groupId);
   const selectedData = {
     groupId: groupId,
-    groupType: groupOptions.value.find((g) => g.id === groupId)?.spcialtyType || ""
+    groupType: group?.spcialtyType || "",
+    printTemplate: group?.printTemplate || ""
   };
   emit("update:selectedGroup", selectedData);
   emit("change", selectedData);
@@ -119,7 +122,8 @@ const handleTabRemove = (targetId) => {
       tempSelectedGroup.value = nextTab.tname;
       const selectedData = {
         groupId: nextTab.id,
-        groupType: nextTab.spcialtyType
+        groupType: nextTab.spcialtyType,
+        printTemplate: nextTab.printTemplate || ""
       };
       emit("update:selectedGroup", selectedData);
       emit("change", selectedData);
@@ -137,7 +141,8 @@ const handleTabChange = (tabId) => {
     tempSelectedGroup.value = tab.tname;
     const selectedData = {
       groupId: tab.id,
-      groupType: tab.spcialtyType
+      groupType: tab.spcialtyType,
+      printTemplate: tab.printTemplate || ""
     };
     emit("update:selectedGroup", selectedData);
     emit("change", selectedData);
@@ -155,7 +160,8 @@ const getCheckGroupList = async () => {
         {
           id: firstGroup.id,
           tname: firstGroup.tname,
-          spcialtyType: firstGroup.spcialtyType
+          spcialtyType: firstGroup.spcialtyType,
+          printTemplate: firstGroup.printTemplate || ""
         }
       ];
       activeTab.value = firstGroup.id;
@@ -163,7 +169,8 @@ const getCheckGroupList = async () => {
 
       const selectedData = {
         groupId: firstGroup.id,
-        groupType: firstGroup.spcialtyType
+        groupType: firstGroup.spcialtyType,
+        printTemplate: firstGroup.printTemplate || ""
       };
       emit("update:selectedGroup", selectedData);
       emit("change", selectedData);

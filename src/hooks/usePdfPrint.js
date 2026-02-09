@@ -9,6 +9,7 @@ import { updatePrintStatus } from "@/api/server/print"
 export function usePdfPrint() {
     const pdfViewerRef = ref(null)
     const isPrinting = ref(false) // 添加打印状态标志
+    const currentBarCodes = ref('') // 保存当前条码
 
     // 默认基础配置
     const defaultBaseConfig = {
@@ -24,7 +25,7 @@ export function usePdfPrint() {
         token: '',
         serverUrl: '',
         projectCode: '',
-        mode: 'preview',
+        mode: 'realtime',
         customInputs: null,
         specialInputs: null,
         serviceType: 'lis-barcode'
@@ -46,6 +47,11 @@ export function usePdfPrint() {
         // 重置打印状态
         isPrinting.value = false
         
+        // 保存条码（从 queryParams 中提取）
+        if (options.queryParams && options.queryParams.barcode) {
+            currentBarCodes.value = options.queryParams.barcode
+        }
+        
         // 合并优先级: 传入参数 > 默认配置
         Object.assign(pdfPrintConfig, {
             ...defaultBaseConfig,
@@ -57,10 +63,9 @@ export function usePdfPrint() {
     }
 
     /**
-     * PDF 组件就绪回调
-     * @param {String} barCodes - 条码集合（逗号分隔）
+     * PDF 组件就绪回调（由 @ready 事件自动触发）
      */
-    const handlePdfReady = async (barCodes) => {
+    const handlePdfReady = async () => {
         // 防止重复调用
         if (isPrinting.value) {
             console.log('打印正在进行中，忽略重复调用')
@@ -71,13 +76,13 @@ export function usePdfPrint() {
         let printSuccess = false
         
         try {
-            console.log('PDF Viewer 已就绪, 开始打印...', barCodes)
+            console.log('PDF Viewer 已就绪, 开始打印...', currentBarCodes.value)
             
             if (!pdfViewerRef.value) {
                 throw new Error('打印组件未初始化')
             }
 
-            if (!barCodes) {
+            if (!currentBarCodes.value) {
                 throw new Error('条码数据为空')
             }
 
@@ -86,7 +91,7 @@ export function usePdfPrint() {
 
             // 执行打印操作
             try {
-                const printResult = await pdfViewerRef.value.printFile(pdfPrintConfig.serviceType, barCodes)
+                const printResult = await pdfViewerRef.value.printFile(pdfPrintConfig.serviceType, currentBarCodes.value)
                 
                 // 检查打印结果
                 if (printResult === false || (printResult && printResult.success === false)) {
@@ -103,7 +108,7 @@ export function usePdfPrint() {
             // 打印成功后更新状态
             if (printSuccess) {
                 try {
-                    const res = await updatePrintStatus({ barCodes })
+                    const res = await updatePrintStatus({ barCodes: currentBarCodes.value })
                     console.log('打印状态更新成功:', res)
                     ElMessage.success('打印成功')
                 } catch (statusError) {
@@ -117,8 +122,102 @@ export function usePdfPrint() {
             // 打印失败时可以在这里添加额外的处理逻辑
             // 例如：记录失败日志、回滚操作等
         } finally {
-            pdfPrintConfig.show = false
-            isPrinting.value = false
+            // ========== 调试模式：注释掉自动关闭 ==========
+            // pdfPrintConfig.show = false
+            // isPrinting.value = false
+            // ========== 调试模式结束 ==========
+        }
+    }
+
+    /**
+     * 按 visitType 分类打印条码
+     * @param {Array} selectedRows - 选中的行数据数组
+     * @param {Object} baseConfig - 基础配置（serverUrl, token, projectCode）
+     * @returns {Object} 返回按 visitType 分类的 templateId 对象和条码字符串
+     */
+    const printBarcodeByVisitType = async (selectedRows, baseConfig = {}) => {
+        if (!selectedRows || selectedRows.length === 0) {
+            ElMessage.warning('请选择要打印的数据')
+            return null
+        }
+
+        try {
+            // 检查是否存在已打印的条码
+            // const hasPrinted = selectedRows.some(row => row.printFlag === 1)
+            // if (hasPrinted) {
+            //     ElMessage.warning('存在已打印的条码，不能重复打印')
+            //     return null
+            // }
+
+            // 按 visitType 分类
+            const groupedByVisitType = selectedRows.reduce((acc, row) => {
+                const visitType = row.visitType
+                if (!acc[visitType]) {
+                    acc[visitType] = {
+                        rows: [],
+                        printTemplate: row.printTemplate // 获取 printTemplate
+                    }
+                }
+                acc[visitType].rows.push(row)
+                return acc
+            }, {})
+
+            console.log('按 visitType 分类结果:', groupedByVisitType)
+
+            // 构建 templateId 对象 { 1: 'xxxx', 2: 'xxxx' }
+            const templateIdMap = {}
+            Object.keys(groupedByVisitType).forEach(visitType => {
+                templateIdMap[visitType] = groupedByVisitType[visitType].printTemplate
+            })
+
+            console.log('templateId 映射:', templateIdMap)
+
+            // 获取所有 visitType 并排序（1, 2, 3, 4）
+            const visitTypes = Object.keys(groupedByVisitType).sort((a, b) => Number(a) - Number(b))
+
+            // ElMessage.info(`共 ${visitTypes.length} 种就诊类型，将依次打印...`)
+
+            // 依次处理每个 visitType
+            for (let i = 0; i < visitTypes.length; i++) {
+                const visitType = visitTypes[i]
+                const group = groupedByVisitType[visitType]
+                const barcodes = group.rows.map(row => row.barCode)
+                const barCodesStr = barcodes.join(',')
+
+                console.log(`正在处理 visitType: ${visitType}, 条码数量: ${barcodes.length}, templateId: ${group.printTemplate}`)
+
+                // 执行打印
+                // ElMessage.info(`正在打印 visitType ${visitType} 的条码...`)
+
+                printPdf({
+                    ...baseConfig,
+                    templateId: group.printTemplate, // 使用该 visitType 对应的 printTemplate
+                    mode: 'realtime',
+                    queryParams: {
+                        barcode: barCodesStr
+                    }
+                })
+
+                // 等待 PDF 渲染完成（@ready 事件会自动触发 handlePdfReady）
+                // 这里只需要等待足够的时间让组件完成渲染和打印
+                await new Promise(resolve => setTimeout(resolve, 2000))
+
+                // 添加延迟，避免打印过快（最后一个不需要延迟）
+                if (i < visitTypes.length - 1) {
+                    await new Promise(resolve => setTimeout(resolve, 1000))
+                }
+            }
+
+            // ElMessage.success('所有条码打印完成')
+
+            return {
+                templateIdMap,
+                totalCount: selectedRows.length
+            }
+        } catch (error) {
+            console.error('打印条码失败:', error)
+            ElMessage.error(error.message || '打印条码失败')
+            throw error
         }
     }
 
@@ -135,6 +234,7 @@ export function usePdfPrint() {
         pdfViewerRef,
         pdfPrintConfig,
         printPdf,
+        printBarcodeByVisitType,
         handlePdfReady,
         handlePdfError
     }
