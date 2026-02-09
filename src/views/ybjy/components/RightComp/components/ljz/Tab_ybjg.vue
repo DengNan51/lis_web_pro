@@ -40,21 +40,29 @@
       </div>
       <!-- 中间：表格 -->
       <div class="flex-1 overflow-hidden pb-0">
-        <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true">
-          <template #reportValue="{ row }">
-            <div>
-              <el-input v-model="row.reportValue" class="w-full h-hull" />
+        <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick">
+          <!-- 报告值列自定义 - 点击编辑 -->
+          <template #resultValue="{ row }">
+            <div @click="handleCellClick(row)">
+              <!-- 编辑模式 -->
+              <el-input v-model="row.resultValue" class="w-full" autofocus @keyup.esc="handleCellCancel(row)" @click.stop />
+              <!-- v-if="editingCellId === row.id"  -->
+              <!-- @blur="handleCellBlur(row)" -->
+              <!-- @keyup.enter="handleCellBlur(row)" -->
+              <!-- 显示模式 -->
+              <!-- <span v-else>{{ row.resultValue }}</span> -->
             </div>
           </template>
           <!-- 结果状态列自定义 -->
           <template #resultStatus="{ row }">
-            <div class="flex items-center gap-1">
+            <!-- <div class="flex items-center gap-1">
               <el-icon :class="['text-sm', row.resultStatus === 'up' ? 'text-red-500' : row.resultStatus === 'down' ? 'text-blue-500' : 'text-gray-400']">
                 <ArrowUp v-if="row.resultStatus === 'up'" />
                 <ArrowDown v-if="row.resultStatus === 'down'" />
                 <Minus v-if="row.resultStatus === 'normal'" />
               </el-icon>
-            </div>
+            </div> -->
+            <div>{{ row.resultStatus }}</div>
           </template>
         </ShowTable>
       </div>
@@ -129,6 +137,10 @@ const commentInfo = ref({});
 const dialogWjzclRef = ref();
 const dialogAddItemRef = ref();
 
+// 编辑状态管理
+const editingCellId = ref(null); // 当前正在编辑的行 ID
+const originalValue = ref(null); // 编辑前的原始值
+
 // 列控制数据的本地副本
 const columnControlsLocal = ref([]);
 const showColumnPanel = ref(false);
@@ -175,23 +187,23 @@ const btnConfig = ref([
       { label: "整单双向重发", onClick: () => handleAction("整单双向重发") },
       { label: "空结果双向重发", onClick: () => handleAction("空结果双向重发") },
       { label: "删除空结果项目", onClick: () => handleAction("删除空结果项目") }
-]
+    ]
   }
 ]);
 
 // 列控制配置
 const columnControls = ref([
-  { prop: "groupName", label: "组合项目", visible: true, minWidth: 120 },
-  { prop: "testItem", label: "检测项目", visible: true, minWidth: 100 },
-  { prop: "abbreviation", label: "简称", visible: true, width: 80 },
-  { prop: "reportValue", label: "报告值", visible: true, minWidth: 100 },
+  { prop: "groupItemName", label: "组合项目", visible: true, minWidth: 120 },
+  { prop: "itemName", label: "检测项目", visible: true, minWidth: 100 },
+  { prop: "itemShortName", label: "简称", visible: true, width: 80 },
+  { prop: "resultValue", label: "报告值", visible: true, minWidth: 100, showOverflowTooltip: false },
   { prop: "resultStatus", label: "结果状态", visible: true, width: 80, showOverflowTooltip: false },
-  { prop: "unit", label: "结果单位", visible: true, width: 80 },
+  { prop: "resultUnit", label: "结果单位", visible: true, width: 80 },
   { prop: "referenceRange", label: "参考范围", visible: true, minWidth: 120 },
   { prop: "originalValue", label: "原始值", visible: false, minWidth: 100 },
-  { prop: "instrument", label: "检验仪器", visible: true, width: 100 },
-  { prop: "testHistory", label: "历史结果", visible: false, minWidth: 120 },
-  { prop: "riskRange", label: "危急值范围", visible: false, minWidth: 120 },
+  { prop: "instrumentName", label: "检验仪器", visible: true, width: 100 },
+  { prop: "historyResult", label: "历史结果", visible: false, minWidth: 120 },
+  { prop: "criticalRange", label: "危急值范围", visible: false, minWidth: 120 },
   { prop: "resultDescription", label: "结果说明", visible: false, minWidth: 150 }
 ]);
 
@@ -281,6 +293,64 @@ const handleColumnOrderChange = (newOrderedList) => {
     }
   });
 };
+const tableClickRow = ref({});
+//表格某行点击tableRowClick
+const tableRowClick = (row) => {
+  console.log("行点击事件:", row);
+  // 表格点击选中数据
+  tableClickRow.value = row;
+};
+
+/**
+ * 表格行上移/下移
+ * @param {string} direction - 'up' 上移, 'down' 下移
+ */
+const handleMoveRow = (direction) => {
+  if (!tableClickRow.value?.id) {
+    ElMessage.warning(`请先选择要${direction === "up" ? "上移" : "下移"}的项目`);
+    return;
+  }
+
+  // 获取表格当前数据
+  const tableData = tableRef.value?.tableData || [];
+
+  if (tableData.length === 0) {
+    ElMessage.warning("表格暂无数据");
+    return;
+  }
+
+  // 找到选中行的索引
+  const currentIndex = tableData.findIndex((item) => item.id === tableClickRow.value.id);
+
+  if (currentIndex === -1) {
+    ElMessage.warning("未找到选中的行");
+    return;
+  }
+
+  // 计算目标索引
+  const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
+
+  // 边界检查
+  if (targetIndex < 0) {
+    ElMessage.warning("已经是第一行，无法上移");
+    return;
+  }
+  if (targetIndex >= tableData.length) {
+    ElMessage.warning("已经是最后一行，无法下移");
+    return;
+  }
+
+  // 交换位置
+  [tableData[currentIndex], tableData[targetIndex]] = [tableData[targetIndex], tableData[currentIndex]];
+
+  // 更新表格数据（触发视图更新）
+  tableRef.value.tableData = [...tableData];
+
+  // 更新选中行的引用（保持选中状态）
+  tableClickRow.value = tableData[targetIndex];
+
+  ElMessage.success(`${direction === "up" ? "上移" : "下移"}成功`);
+};
 
 // 清理旧的拖拽处理代码
 
@@ -305,49 +375,39 @@ const handleAction = (action) => {
       handleDeleteItem(selectedRows);
       break;
     case "上移":
-      if (selectedRows.length === 0) {
-        ElMessage.warning("请先选择要上移的项目");
-        return;
-      }
-      ElMessage.info("执行操作: 上移");
-      // TODO: 实现上移逻辑
+      handleMoveRow("up");
       break;
     case "下移":
-      if (selectedRows.length === 0) {
-        ElMessage.warning("请先选择要下移的项目");
-        return;
-      }
-      ElMessage.info("执行操作: 下移");
-      // TODO: 实现下移逻辑
+      handleMoveRow("down");
       break;
     case "选中项目复查":
       if (selectedRows.length === 0) {
         ElMessage.warning("请先选择要复查的项目");
         return;
       }
-      handleItemRecheck(selectedRows);
+      handleItemRecheck(selectedRows.map((row) => row.id));
       break;
     case "选中项目取消复查":
       if (selectedRows.length === 0) {
         ElMessage.warning("请先选择要取消复查的项目");
         return;
       }
-      handleItemRecheckUndo(selectedRows);
+      handleItemRecheckUndo(selectedRows.map((row) => row.id));
       break;
     case "整单复查":
-      handleSampleRecheck();
+      handleSampleRecheck(props.sampleData?.id);
       break;
     case "整单取消复查":
-      handleSampleRecheckUndo();
+      handleSampleRecheckUndo(props.sampleData?.id);
       break;
     case "整单双向重发":
-      handleBothRecheck();
+      handleBothRecheck(props.sampleData?.id);
       break;
     case "空结果双向重发":
-      handleEmptyItemRecheck();
+      handleEmptyItemRecheck(props.sampleData?.id);
       break;
     case "删除空结果项目":
-      handleDeleteEmptyItem();
+      handleDeleteEmptyItem(props.sampleData?.id);
       break;
     default:
       ElMessage.info(`执行操作: ${action}`);
@@ -360,141 +420,125 @@ const handleWjzcl = () => {
 };
 
 // 选中项目复查
-const handleItemRecheck = async (rows) => {
+const handleItemRecheck = async (ids) => {
   try {
-    const ids = rows.map((row) => row.id);
     const res = await ybjy_ty_xmcl_itemRecheck({ ids });
     if (res.code === 200) {
       ElMessage.success("选中项目复查成功");
       tableRef.value?.getList({}, true);
     } else {
-      ElMessage.error(res.message || "操作失败");
     }
   } catch (error) {
     console.error("选中项目复查失败:", error);
-    ElMessage.error(error?.message || "操作失败");
   }
 };
 
 // 选中项目取消复查
-const handleItemRecheckUndo = async (rows) => {
+const handleItemRecheckUndo = async (ids) => {
   try {
-    const ids = rows.map((row) => row.id);
     const res = await ybjy_ty_xmcl_itemRecheckUndo({ ids });
     if (res.code === 200) {
       ElMessage.success("取消复查成功");
       tableRef.value?.getList({}, true);
     } else {
-      ElMessage.error(res.message || "操作失败");
     }
   } catch (error) {
     console.error("取消复查失败:", error);
-    ElMessage.error(error?.message || "操作失败");
   }
 };
 
 // 整单复查
-const handleSampleRecheck = async () => {
-  if (!props.sampleData?.id) {
+const handleSampleRecheck = async (sampleId) => {
+  if (!sampleId) {
     ElMessage.warning("样本信息不完整");
     return;
   }
 
   try {
-    const res = await ybjy_ty_xmcl_sampleRecheck(props.sampleData);
+    const res = await ybjy_ty_xmcl_sampleRecheck({ sampleId });
     if (res.code === 200) {
       ElMessage.success("整单复查成功");
       tableRef.value?.getList({}, true);
     } else {
-      ElMessage.error(res.message || "操作失败");
     }
   } catch (error) {
     console.error("整单复查失败:", error);
-    ElMessage.error(error?.message || "操作失败");
   }
 };
 
 // 整单取消复查
-const handleSampleRecheckUndo = async () => {
-  if (!props.sampleData?.id) {
+const handleSampleRecheckUndo = async (sampleId) => {
+  if (!sampleId) {
     ElMessage.warning("样本信息不完整");
     return;
   }
 
   try {
-    const res = await ybjy_ty_xmcl_sampleRecheckUndo(props.sampleData);
+    const res = await ybjy_ty_xmcl_sampleRecheckUndo({ sampleId });
     if (res.code === 200) {
       ElMessage.success("取消整单复查成功");
       tableRef.value?.getList({}, true);
     } else {
-      ElMessage.error(res.message || "操作失败");
     }
   } catch (error) {
     console.error("取消整单复查失败:", error);
-    ElMessage.error(error?.message || "操作失败");
   }
 };
 
 // 整单双向重发
-const handleBothRecheck = async () => {
-  if (!props.sampleData?.id) {
+const handleBothRecheck = async (sampleId) => {
+  if (!sampleId) {
     ElMessage.warning("样本信息不完整");
     return;
   }
 
   try {
-    const res = await ybjy_ty_xmcl_bothRecheck(props.sampleData);
+    const res = await ybjy_ty_xmcl_bothRecheck({ sampleId });
     if (res.code === 200) {
       ElMessage.success("整单双向重发成功");
       tableRef.value?.getList({}, true);
     } else {
-      ElMessage.error(res.message || "操作失败");
     }
   } catch (error) {
     console.error("整单双向重发失败:", error);
-    ElMessage.error(error?.message || "操作失败");
   }
 };
 
 // 空结果双向重发
-const handleEmptyItemRecheck = async () => {
-  if (!props.sampleData?.id) {
+const handleEmptyItemRecheck = async (sampleId) => {
+  if (!sampleId) {
     ElMessage.warning("样本信息不完整");
     return;
   }
 
   try {
-    const res = await ybjy_ty_xmcl_emptyItemRecheck(props.sampleData);
+    const res = await ybjy_ty_xmcl_emptyItemRecheck({ sampleId });
     if (res.code === 200) {
       ElMessage.success("空结果双向重发成功");
       tableRef.value?.getList({}, true);
     } else {
-      ElMessage.error(res.message || "操作失败");
     }
   } catch (error) {
     console.error("空结果双向重发失败:", error);
-    ElMessage.error(error?.message || "操作失败");
   }
 };
 
 // 删除空结果项目
-const handleDeleteEmptyItem = async () => {
-  if (!props.sampleData?.id) {
+const handleDeleteEmptyItem = async (sampleId) => {
+  if (!sampleId) {
     ElMessage.warning("样本信息不完整");
     return;
   }
 
   try {
-    const res = await ybjy_ty_xmcl_deleteEmptyItem(props.sampleData);
+    const res = await ybjy_ty_xmcl_deleteEmptyItem({ sampleId });
     if (res.code === 200) {
       ElMessage.success("删除空结果项目成功");
       tableRef.value?.getList({}, true);
     } else {
-      ElMessage.error(res.message || "操作失败");
     }
   } catch (error) {
     console.error("删除空结果项目失败:", error);
-    ElMessage.error(error?.message || "操作失败");
   }
 };
 
@@ -503,7 +547,7 @@ const handleSave = async () => {
   try {
     // 获取表格所有数据
     const tableData = tableRef.value?.tableData || [];
-    
+
     if (tableData.length === 0) {
       ElMessage.warning("暂无数据需要保存");
       return;
@@ -517,11 +561,9 @@ const handleSave = async () => {
         tableRef.value.getList({}, true);
       }
     } else {
-      ElMessage.error(res.message || "保存失败");
     }
   } catch (error) {
     console.error("保存失败:", error);
-    ElMessage.error(error?.message || "保存失败");
   }
 };
 
@@ -537,11 +579,9 @@ const handleDeleteItem = async (rows) => {
         tableRef.value.getList({}, true);
       }
     } else {
-      ElMessage.error(res.message || "删除失败");
     }
   } catch (error) {
     console.error("删除失败:", error);
-    ElMessage.error(error?.message || "删除失败");
   }
 };
 
@@ -564,6 +604,71 @@ const handleCommentUpdate = (data) => {
 const handleCommentSave = (data) => {
   console.log("保存评语:", data);
   // TODO: 实现评语保存逻辑
+};
+
+// ========== 单元格编辑功能 ==========
+/**
+ * 点击单元格进入编辑模式
+ */
+const handleCellClick = (row) => {
+  // 如果已经在编辑状态，不重复触发
+  if (editingCellId.value === row.id) {
+    return;
+  }
+
+  editingCellId.value = row.id;
+  originalValue.value = row.resultValue;
+};
+
+/**
+ * 取消编辑（Esc 键）
+ */
+const handleCellCancel = (row) => {
+  // 恢复原始值
+  row.resultValue = originalValue.value;
+  // 退出编辑模式
+  editingCellId.value = null;
+  originalValue.value = null;
+};
+
+/**
+ * 失焦保存单元格数据
+ */
+const handleCellBlur = async (row) => {
+  // 如果值没有变化，直接退出编辑模式
+  if (row.resultValue === originalValue.value) {
+    editingCellId.value = null;
+    originalValue.value = null;
+    return;
+  }
+
+  try {
+    // 调用保存接口（保存单行数据）
+    const res = await ybjy_ty_ybjg_save([row]);
+
+    if (res.code === 200) {
+      ElMessage.success("保存成功");
+      // 退出编辑模式
+      editingCellId.value = null;
+      originalValue.value = null;
+      // 刷新表格以获取最新数据
+      if (tableRef.value?.getList) {
+        tableRef.value.getList({}, true);
+      }
+    } else {
+      // 保存失败，恢复原始值
+      row.resultValue = originalValue.value;
+      editingCellId.value = null;
+      originalValue.value = null;
+      ElMessage.error(res.message || "保存失败");
+    }
+  } catch (error) {
+    // 保存失败，恢复原始值
+    row.resultValue = originalValue.value;
+    editingCellId.value = null;
+    originalValue.value = null;
+    console.error("保存失败:", error);
+  }
 };
 
 // 立即初始化列控制数据
@@ -626,5 +731,20 @@ defineExpose({
   padding: 8px;
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+// 单元格编辑样式
+.cursor-pointer {
+  // transition: all 0.2s ease;
+  // border-radius: 4px;
+  // margin: -2px;
+
+  // &:hover {
+  //   background-color: #f5f7fa;
+  // }
+
+  // &:active {
+  //   background-color: #e8ecf1;
+  // }
 }
 </style>
