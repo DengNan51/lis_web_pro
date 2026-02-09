@@ -28,7 +28,11 @@
           <el-button size="small" type="primary" @click="openDeviceDialog">分配仪器</el-button>
         </div>
       </div>
-      <ShowTable v-show="currentGroupId" ref="deviceTbl" :columns="deviceColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="deviceApi" @handleSelectionChange="(rows) => (selDevices = rows || [])" />
+      <ShowTable v-show="currentGroupId" ref="deviceTbl" :columns="deviceColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="deviceApi" @handleSelectionChange="(rows) => (selDevices = rows || [])">
+        <template #action="{ row }">
+          <el-button size="small" link type="primary" @click="openDeviceDialog(row)">编辑</el-button>
+        </template>
+      </ShowTable>
       <div v-show="!currentGroupId">
         <el-empty description="请先选择一个小组" />
       </div>
@@ -72,7 +76,8 @@ const deviceColumns = [
   { prop: "instrumentName", label: "仪器名称", minWidth: 160 },
   { prop: "instrumentChannel", label: "通道号", minWidth: 120 },
   { prop: "groupName", label: "小组", minWidth: 120 },
-  { prop: "updateTime", label: "分配时间", minWidth: 120 }
+  { prop: "updateTime", label: "分配时间", minWidth: 120 },
+  { prop: "action", label: "操作", width: 60, align: "center", fixed: "right" }
 ];
 
 const groupApi = async (params) => {
@@ -128,12 +133,13 @@ const cancelDevice = async () => {
 };
 
 const openGroupDialog = (row) => dlgGroup.value?.open({ ...row });
-const openDeviceDialog = () => {
+const openDeviceDialog = (row) => {
   if (!currentGroupId.value) {
     ElMessage.warning("请先点击上方表格选择一个小组");
     return;
   }
-  dlgDevice.value?.open({ itemId: props.selectedId });
+  // itemId: props.selectedId
+  dlgDevice.value?.open({ ...row });
 };
 
 // 点击小组行时触发

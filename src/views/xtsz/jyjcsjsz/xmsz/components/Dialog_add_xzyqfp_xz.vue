@@ -39,7 +39,7 @@
 import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { xmsz_fpxz_save, jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_fpxz_save, jyzsz_getTableList, jyzgl_update } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 const emits = defineEmits(["success"]);
 const props = defineProps({
   selectedId: {
@@ -71,7 +71,7 @@ const open = (row) => {
 
 const handleSave = async () => {
   await formRef.value?.validate?.();
-  await xmsz_fpxz_save({
+  await jyzgl_update({
     // 择小组：groupId
     // 选择项目：itemIds
     // 是否缺省：defaultFlag
