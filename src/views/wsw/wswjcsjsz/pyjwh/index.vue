@@ -39,7 +39,7 @@
                   <el-input v-model="form.cultureResultTime" placeholder="请输入" class="input-with-select">
                     <template #append>
                       <el-select v-model="form.cultureResultUnit" placeholder="Select" style="width: 115px">
-                        <el-option v-for="(item, index) in fixedDicts.TimeUnitEnum" :key="index" :label="item.name" :value="item.id" />
+                        <el-option v-for="(item, index) in fixedDicts.TimeUnitEnum" :key="index" :label="item.name" :value="item.value" />
                       </el-select>
                     </template>
                   </el-input>
@@ -102,7 +102,7 @@ const emptyForm = {
   cultureType: "1",
   cultureCondition: "",
   cultureResultTime: "",
-  cultureResultUnit: "小时",
+  cultureResultUnit: "",
   tsort: "",
   remark: "",
   status: 1,
