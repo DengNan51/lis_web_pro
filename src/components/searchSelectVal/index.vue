@@ -232,7 +232,7 @@ watch(
     return props.defaults;
   },
   () => {
-    if (props.defaults.length > 0) {
+    if (props.defaults?.length > 0) {
       //  state.selectValue = props.modelValue;
       props.defaults.map((item, index) => {
         // console.log(state.dataList.some((items=>{
@@ -265,5 +265,6 @@ watch(
 <style scoped>
 .searchSelect_temp_out {
   width: 100%;
+  display: flex;
 }
 </style>

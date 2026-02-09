@@ -162,7 +162,7 @@ const saveRow = async (row) => {
   if (!row.configId) return ElMessage.warning("请选择超时类型");
   if (!row.timeoutPeriod) return ElMessage.warning("请输入超时时间");
   if (!row.timeoutUnit) return ElMessage.warning("请选择单位");
-  if (!row.sampleType) return ElMessage.warning("请选择样本类型");
+  // if (!row.sampleType) return ElMessage.warning("请选择样本类型");
 
   // 过滤掉临时字段
   const { __editing, __isNew, __originalData, ...saveData } = row;

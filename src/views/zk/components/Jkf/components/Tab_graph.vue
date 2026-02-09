@@ -31,11 +31,11 @@
             <el-button @click="handleClickConfig('cancel')">取消</el-button>
           </template>
         </div>
-           <!-- 多选 -->
-          <div class="pl-4 flex gap-4 items-center">
-            <el-checkbox v-model="showUnusedData" :true-value="1" :false-value="0" @change="handleFilterChange">显示不使用质控数据</el-checkbox>
-            <el-checkbox v-model="outOfIsCal" :true-value="1" :false-value="0" disabled @change="handleFilterChange">失控数据不参与计算</el-checkbox>
-          </div>
+        <!-- 多选 -->
+        <div class="pl-4 flex gap-4 items-center">
+          <el-checkbox v-model="showUnusedData" :true-value="1" :false-value="0" @change="handleFilterChange">显示不使用质控数据</el-checkbox>
+          <el-checkbox v-model="outOfIsCal" :true-value="1" :false-value="0" disabled @change="handleFilterChange">失控数据不参与计算</el-checkbox>
+        </div>
       </div>
       <div class="flex-1 min-h-0">
         <ShowTable ref="tableRef" class="flex-1" :columns="columns" :pagination-is-show="false" :get-list-api="getTableListApi" :highlight-current-row="true" @handleCurrentChange="onTableRowClick">
@@ -162,7 +162,6 @@ const getChartData = async (params) => {
   // 调用详细信息接口
   const res = await jkf_chart(queryParams);
   chartData.value = res.data;
-
 };
 const getTableListApi = async () => {
   console.log("获取表格数据", props.selectedRow);
@@ -292,6 +291,17 @@ const handleClickConfig = async (type) => {
       const newRows = [];
 
       for (const row of tableRef.value.tableData) {
+        // 校验qcData必须是数字
+        if (isNaN(parseFloat(row.qcData))) {
+          ElMessage.warning("质控数据必须是数字");
+          return;
+        }
+        // 校验qcData不能是负数
+        if (parseFloat(row.qcData) < 0) {
+          ElMessage.warning("质控数据不能是负数");
+          return;
+        }
+
         // 新增的数据验证
         if (row._isNew) {
           if (!row.qcData) {
