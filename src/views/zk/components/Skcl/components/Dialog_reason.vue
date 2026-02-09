@@ -32,7 +32,11 @@
         <div class="h-[500px] flex flex-col gap-3">
           <!-- 上部表格 -->
           <div class="h-[200px]">
-            <ShowTable ref="settingTableRef" :columns="settingColumns" :pagination-is-show="false" :data="settingTableData" :index-type="false" :highlight-current-row="true" @handleCurrentChange="handleRowClick" />
+            <ShowTable ref="settingTableRef" :columns="settingColumns" :pagination-is-show="false" :data="settingTableData" :index-type="false" :highlight-current-row="true" @handleCurrentChange="handleRowClick">
+              <template #index="{ index }">
+                {{ index + 1 }}
+              </template>
+            </ShowTable>
           </div>
 
           <!-- 下部表单 -->
@@ -57,13 +61,13 @@ import { ref, reactive, computed, watch, nextTick } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { 
-  skcl_getDictList,//失控处理字典---查询失控处理字典
-  skcl_getDictListByType,//失控处理字典---根据类型查询失控处理字典列表
-  skcl_getDictById,//失控处理字典---根据ID查询失控处理字典
-  skcl_saveOrUpdateDict,//失控处理字典---保存或更新失控处理字典
-  skcl_deleteDict//失控处理字典---删除失控处理字典
- } from "@/api/server/zk/Skcl";
+import {
+  skcl_getDictList, //失控处理字典---查询失控处理字典
+  skcl_getDictListByType, //失控处理字典---根据类型查询失控处理字典列表
+  skcl_getDictById, //失控处理字典---根据ID查询失控处理字典
+  skcl_saveOrUpdateDict, //失控处理字典---保存或更新失控处理字典
+  skcl_deleteDict //失控处理字典---删除失控处理字典
+} from "@/api/server/zk/Skcl";
 const emits = defineEmits(["confirm"]);
 
 const dialogVisible = ref(false);
@@ -116,11 +120,11 @@ const loadDictData = async (type) => {
   try {
     const backendType = typeToBackendType[type];
     if (!backendType) return;
-    
+
     const res = await skcl_getDictListByType({ type: backendType });
     if (res && res.data) {
       // 处理数据格式
-      const processedData = res.data.map(item => ({
+      const processedData = res.data.map((item) => ({
         id: item.id,
         name: item.name,
         pinyin: item.name, // 如果后端没有拼音字段，暂时用name代替
@@ -146,7 +150,8 @@ const selectedColumns = computed(() => [{ prop: "name", label: currentTypeLabel.
 
 // 设置标签页 - 表格列配置
 const settingColumns = computed(() => [
-  { prop: "tsort", label: "行号", width: 80 },
+  // { prop: "tsort", label: "行号", width: 80 },
+  { prop: "index", label: "行号", width: 80, type: "index" },
   { prop: "name", label: currentTypeLabel.value, minWidth: 200 },
   { prop: "pinyin", label: "拼音字头", minWidth: 120 },
   { prop: "tsort", label: "显示顺序", minWidth: 100 }
@@ -335,7 +340,7 @@ const handleDelete = async () => {
     // 清空表单
     handleAdd();
   } catch (e) {
-    if (e !== 'cancel') {
+    if (e !== "cancel") {
       console.error("删除失败:", e);
     }
   }
