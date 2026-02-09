@@ -156,17 +156,14 @@ const getRowStyle = ({ row }) => {
 const {
   pdfViewerRef: printViewerRef,
   pdfPrintConfig,
-  printPdf,
+  printBarcodeByVisitType,
   handlePdfReady,
   handlePdfError
 } = usePdfPrint();
 
-// 保存当前打印的条码
-const currentBarcodes = ref('');
-
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
-  onReady: () => handlePdfReady(currentBarcodes.value),
+  onReady: handlePdfReady,
   onError: handlePdfError
 };
 
@@ -275,30 +272,18 @@ const handleConfig = async (action) => {
     // 重打条码
     print_cdtm: {
       needSelection: true,
-      handler: async (ids) => {
-        const barcodes = selectedRows.value.map((e) => e.barCode)
-        const barCodesStr = barcodes.join(',')
-        
-        // 保存条码供 handlePdfReady 使用
-        currentBarcodes.value = barcodes;
-        
-        // 模拟从接口获取配置参数
+      handler: async () => {
+        // 获取打印配置（不包含 templateId）
         const res = await getPrintConfigApi();
 
-        const dynamicConfig = {
+        const baseConfig = {
           serverUrl: res.serverUrl,
           token: res.token,
-          projectCode: res.projectCode,
-          templateId: res.templateId
+          projectCode: res.projectCode
         };
 
-        // 使用 Hook 提供的打印方法，传入动态获取的配置
-        printPdf({
-          ...dynamicConfig,
-          queryParams: {
-            barcode: barCodesStr
-          }
-        });
+        // 使用 Hook 提供的按 visitType 分类打印方法
+        await printBarcodeByVisitType(selectedRows.value, baseConfig);
       }
     },
     // 作废条码

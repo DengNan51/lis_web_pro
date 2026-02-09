@@ -41,6 +41,11 @@
       <!-- 中间：表格 -->
       <div class="flex-1 overflow-hidden pb-0">
         <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true">
+          <template #reportValue="{ row }">
+            <div>
+              <el-input v-model="row.reportValue" class="w-full h-hull" />
+            </div>
+          </template>
           <!-- 结果状态列自定义 -->
           <template #resultStatus="{ row }">
             <div class="flex items-center gap-1">
@@ -69,7 +74,7 @@
     <DialogWjzcl ref="dialogWjzclRef" />
 
     <!-- 新增项目弹框 -->
-    <DialogAddItem ref="dialogAddItemRef" @confirm="handleAddItemConfirm" />
+    <DialogAddItem ref="dialogAddItemRef" @success="handleAddItemSuccess" />
   </div>
 </template>
 
@@ -208,11 +213,11 @@ const imageList = ref([]);
 
 // 表格数据API
 const getTableListApi = async (params) => {
-  if (!props.sampleData?.sampleNo) {
+  if (!props.sampleData?.id) {
     return Promise.resolve({ code: 0, data: [] });
   }
   let res = await ybjy_ty_ybjg_tableList({
-    sampleId: props.sampleData.sampleNo,
+    sampleId: props.sampleData.id,
     ...params
   });
   return res;
@@ -220,14 +225,14 @@ const getTableListApi = async (params) => {
 
 // 加载图片列表
 const loadImageList = async () => {
-  if (!props.sampleData?.sampleNo) {
+  if (!props.sampleData?.id) {
     imageList.value = [];
     return;
   }
 
   try {
     const res = await ybjy_ty_ybjg_picture({
-      sampleId: props.sampleData.sampleNo
+      sampleId: props.sampleData.id
     });
 
     if (res.code === 200 && res.data) {
@@ -390,7 +395,7 @@ const handleItemRecheckUndo = async (rows) => {
 
 // 整单复查
 const handleSampleRecheck = async () => {
-  if (!props.sampleData?.sampleNo) {
+  if (!props.sampleData?.id) {
     ElMessage.warning("样本信息不完整");
     return;
   }
@@ -411,7 +416,7 @@ const handleSampleRecheck = async () => {
 
 // 整单取消复查
 const handleSampleRecheckUndo = async () => {
-  if (!props.sampleData?.sampleNo) {
+  if (!props.sampleData?.id) {
     ElMessage.warning("样本信息不完整");
     return;
   }
@@ -453,7 +458,7 @@ const handleBothRecheck = async () => {
 
 // 空结果双向重发
 const handleEmptyItemRecheck = async () => {
-  if (!props.sampleData?.sampleNo) {
+  if (!props.sampleData?.id) {
     ElMessage.warning("样本信息不完整");
     return;
   }
@@ -474,7 +479,7 @@ const handleEmptyItemRecheck = async () => {
 
 // 删除空结果项目
 const handleDeleteEmptyItem = async () => {
-  if (!props.sampleData?.sampleNo) {
+  if (!props.sampleData?.id) {
     ElMessage.warning("样本信息不完整");
     return;
   }
@@ -540,28 +545,14 @@ const handleDeleteItem = async (rows) => {
   }
 };
 
-// 新增项目确认回调
-const handleAddItemConfirm = async (items) => {
-  try {
-    const itemIds = items.map((item) => item.id);
-    const res = await ybjy_ty_ybjg_addItem({
-      itemIds: itemIds,
-      sampleId: props.sampleData?.sampleNo
-    });
-
-    if (res.code === 200) {
-      ElMessage.success("新增项目成功");
-      // 刷新表格
-      if (tableRef.value?.getList) {
-        tableRef.value.getList({}, true);
-      }
-    } else {
-      ElMessage.error(res.message || "新增项目失败");
-    }
-  } catch (error) {
-    console.error("新增项目失败:", error);
-    ElMessage.error(error?.message || "新增项目失败");
+// 新增项目成功回调 - 刷新表格
+const handleAddItemSuccess = () => {
+  // 刷新表格
+  if (tableRef.value?.getList) {
+    tableRef.value.getList({}, true);
   }
+  // 刷新图片
+  loadImageList();
 };
 
 // 评论更新处理
@@ -614,7 +605,7 @@ onMounted(() => {
  * 用于父组件在 tab 切换或样本变化时调用
  */
 const refreshData = () => {
-  if (props.sampleData?.sampleNo) {
+  if (props.sampleData?.id) {
     // 刷新表格
     if (tableRef.value?.getList) {
       tableRef.value.getList({}, true);

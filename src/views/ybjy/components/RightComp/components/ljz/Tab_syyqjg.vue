@@ -122,7 +122,7 @@ const loadLeftTableData = async () => {
     const res = await ybjy_ty_syyqjg_list({
       itemId: 0,
       sortNo: "",
-      sampleId: props.sampleData?.sampleNo,
+      sampleId: props.sampleData?.id,
       instrument_date: filterDate.value || "",
       sampleNo: filterSampleNo.value || "",
       instrumentId: filterInstrument.value
@@ -227,7 +227,7 @@ onMounted(() => {
  * 用于父组件在 tab 切换或样本变化时调用
  */
 const refreshData = () => {
-  if (props.sampleData?.sampleNo || props.sampleData?.id) {
+  if (props.sampleData?.id) {
     loadInstrumentOptions();
     loadLeftTableData();
   }
