@@ -703,7 +703,7 @@ const getBaseFormData = async () => {
 };
 
 onMounted(() => {
-  refreshList();
+  // refreshList();
 });
 
 // 表格行右键事件

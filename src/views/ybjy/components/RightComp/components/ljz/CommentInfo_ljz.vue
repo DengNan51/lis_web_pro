@@ -187,6 +187,9 @@ const handleSave = async () => {
     ElMessage.error(error?.message || "保存失败");
   }
 };
+onMounted(() => {
+  loadCommentData();
+});
 </script>
 
 <style scoped lang="scss">
