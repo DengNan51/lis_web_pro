@@ -6,8 +6,8 @@
         <!-- 单选 复选 -->
         <el-checkbox v-model="receiveForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增" class="mr-[25px]" />
         <!-- 样本号 -->
-        <el-input v-model="displaySampleNo" placeholder="样本号" class="w-[100px]" />
-        <el-input v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="w-[270px]" :suffix-icon="Search"></el-input>
+        <el-input v-model="receiveForm.barcode" placeholder="样本号" class="w-[100px]" v-if="receiveForm.autoIncrement === 0"/>
+        <el-input v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="w-[270px]" :suffix-icon="Search" v-else></el-input>
         <el-checkbox v-model="receiveForm.downward" :true-value="1" :false-value="0" label="向下" class="mr-[4px]" :disabled="receiveForm.autoIncrement === 1" />
         <el-checkbox v-model="receiveForm.refresh" :true-value="1" :false-value="0" label="刷新" class="mr-[4px]" />
         <el-button type="primary" @click="handleReceive">核收</el-button>
@@ -378,9 +378,9 @@ const tableSelectedRows = ref([]);
 const sampleTotalNum = ref(0);
 
 // 显示的样本号（来自表格选中行）
-const displaySampleNo = computed(() => {
-  return tableClickRow.value?.sampleNo || "";
-});
+// const displaySampleNo = computed(() => {
+//   return tableClickRow.value?.sampleNo || "";
+// });
 
 // 底部信息（来自表格选中行）
 const bottomInfo = computed(() => {
@@ -647,6 +647,8 @@ watch(
 const handleRowClick = (row) => {
   console.log("handleRowClick-row", row);
   tableClickRow.value = row;
+  receiveForm.autoIncrement = 0;
+  receiveForm.barcode = row.sampleNo;
   emit("rowClick", row);
 };
 
