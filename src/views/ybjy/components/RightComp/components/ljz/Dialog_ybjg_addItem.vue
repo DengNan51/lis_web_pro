@@ -85,7 +85,7 @@ const open = (sample) => {
  * 加载未添加项目列表
  */
 const loadItemList = async () => {
-  if (!sampleData.value?.id) {
+  if (!sampleData.value?.sampleNo) {
     ElMessage.warning("样本信息不完整");
     return;
   }
@@ -93,7 +93,7 @@ const loadItemList = async () => {
   try {
     loading.value = true;
     const res = await ybjy_ty_ybjg_unsetList({
-      sampleId: sampleData.value.id
+      sampleId: sampleData.value.sampleNo
     });
 
     if (res.code === 200 && res.data) {
