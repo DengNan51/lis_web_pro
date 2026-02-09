@@ -13,6 +13,7 @@ import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { getPrintConfigApi } from "@/api/server/print";
 
+
 const { dicts } = useDicts(["visitType", "gender"], true);
 
 const headerForm = ref({});
@@ -36,6 +37,7 @@ const pdfPrintMethods = {
   onReady: handlePdfReady,
   onError: handlePdfError
 };
+
 
 const reset = () => {
   formData.value = {
@@ -73,6 +75,30 @@ const save = debounce(async () => {
   }).then(async (res) => {
     if (res.code == 200) {
       ElMessage.success("保存成功");
+      table3Ref.value?.getList({
+        // noReset: true
+      });
+
+      // 如果勾选了打印条码，则自动打印
+      if (headerForm.value.printBarCode) {
+        try {
+          // 获取打印配置
+          const printConfig = await getPrintConfigApi();
+
+          const baseConfig = {
+            serverUrl: printConfig.serverUrl,
+            token: printConfig.token,
+            projectCode: printConfig.projectCode
+          };
+
+          // 使用当前表单数据进行打印（formData 包含了条码号等信息）
+          await printBarcodeByVisitType([formData.value], baseConfig);
+        } catch (error) {
+          console.error("打印条码失败:", error);
+          ElMessage.error("保存成功，但打印条码失败");
+        }
+      }
+
     }
   });
 
@@ -150,7 +176,6 @@ const table3Filter = ref({
   createTime: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")] // 默认当天
 });
 const table3Ref = ref();
-const currentSelectedRow = ref(null); // 当前选中的行
 const columns3 = ref([
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "patientSex", label: "性别", minWidth: 60 },
@@ -170,6 +195,8 @@ const columns3 = ref([
   { prop: "applyUserName", label: "开单医生", minWidth: 120 },
   { prop: "patientOrgName", label: "送检单位", minWidth: 120 }
 ]);
+const currentSelectedRow = ref(null); // 当前选中的行
+
 const getTableListApi3 = (params) => {
   // if (params.noReset) reset();
   return yblr_getList({
@@ -181,12 +208,12 @@ const getTableListApi3 = (params) => {
   });
 };
 const handleCurrentChange = (currentRow) => {
-  // 保存当前选中的行
-  currentSelectedRow.value = currentRow;
-
   if (!currentRow?.id) {
     return;
   }
+  // 保存当前选中的行
+  currentSelectedRow.value = currentRow;
+
   yblr_getDetail({
     id: currentRow.id
   }).then((res) => {
@@ -222,6 +249,7 @@ const handlePrintBarcode = async () => {
     console.error("打印条码失败:", error);
   }
 };
+
 
 onMounted(async () => {
   // 查询专业组

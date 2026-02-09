@@ -172,6 +172,7 @@ const pdfPrintMethods = {
   onError: handlePdfError
 };
 
+
 // 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
   const styles = {
@@ -282,7 +283,7 @@ const handleStatusChange = async (action) => {
     print_tm: {
       needSelection: true,
       handler: async () => {
-        // 获取打印配置（不包含 templateId）
+       // 获取打印配置（不包含 templateId）
         const res = await getPrintConfigApi();
 
         const baseConfig = {
