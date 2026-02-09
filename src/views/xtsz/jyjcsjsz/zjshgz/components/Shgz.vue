@@ -89,7 +89,7 @@ const { dicts } = useDicts([
   "age_unit", //年龄单位
   "gender", //性别
   "sample_type", //样本类型
-  "icd" //诊断类型
+  // "icd" //诊断类型
 ]);
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
