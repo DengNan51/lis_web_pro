@@ -309,18 +309,15 @@ watch(
   () => [props.groupId, props.sampleData?.id],
   () => {
     refreshTabTypes();
-    // 如果当前在需要显示XjpyAndShyj的标签页，同时刷新细菌评语和审核意见数据
-    if (!HIDE_XJPY_TABS.includes(activeTab.value)) {
-      refreshXjpyAndShyj();
-    }
+    if (props.sampleData?.id) refreshXjpyAndShyj();
   }
 );
 
 // 组件挂载时初始化数据
 onMounted(async () => {
-  if (!HIDE_XJPY_TABS.includes(activeTab.value)) {
-    refreshXjpyAndShyj();
-  }
+  if (!props.sampleData?.id) return;
+  refreshTabTypes();
+  refreshXjpyAndShyj();
 });
 </script>
 
