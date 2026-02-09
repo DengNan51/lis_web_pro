@@ -131,19 +131,18 @@ const reportQueryForm = reactive({
 
 // 危急值报告表格列配置
 const reportColumns = [
-  { prop: "xh", label: "序号", width: 60 },
-  { prop: "jyxz", label: "检验小组", minWidth: 100 },
-  { prop: "jysj", label: "检验日期", minWidth: 100 },
-  { prop: "xm", label: "姓名", minWidth: 80 },
-  { prop: "xb", label: "性别", width: 60 },
-  { prop: "nl", label: "年龄", width: 60 },
-  { prop: "xmmc", label: "项目", minWidth: 150 },
-  { prop: "ks", label: "科室", minWidth: 100 },
-  { prop: "ys", label: "医生", minWidth: 80 },
-  { prop: "bgsj", label: "报告时间", minWidth: 150 },
-  { prop: "fssj", label: "发送时间", minWidth: 150 },
-  { prop: "fszk", label: "发送状态", width: 100 },
-  { prop: "dhtz", label: "电话通知", width: 100 }
+  { prop: "groupName", label: "检验小组", minWidth: 100 },
+  { prop: "testTime", label: "检验日期", minWidth: 100 },
+  { prop: "patientName", label: "姓名", minWidth: 80 },
+  { prop: "patientSex", label: "性别", width: 60 },
+  { prop: "age", label: "年龄", width: 60 },
+  { prop: "detail", label: "项目", minWidth: 150 },
+  { prop: "deptName", label: "科室", minWidth: 100 },
+  { prop: "doctor", label: "医生", minWidth: 80 },
+  { prop: "criticalTime", label: "报告时间", minWidth: 150 },
+  { prop: "criticalSentTime", label: "发送时间", minWidth: 150 },
+  { prop: "isCriticalSentName", label: "发送状态", width: 100 },
+  { prop: "telephoneNotificationStatusName", label: "电话通知", width: 100 }
 ];
 
 // 电话通知查询表单（Tab内部筛选）
@@ -153,28 +152,27 @@ const phoneQueryForm = reactive({
 
 // 电话通知表格列配置
 const phoneColumns = [
-  { prop: "xh", label: "序号", width: 60 },
-  { prop: "jyxz", label: "检验小组", minWidth: 100 },
-  { prop: "jysj", label: "检验日期", minWidth: 100 },
-  { prop: "xmmc", label: "项目名称", minWidth: 150 },
-  { prop: "xb", label: "性别", width: 60 },
-  { prop: "nl", label: "年龄", width: 60 },
-  { prop: "ks", label: "科室", minWidth: 100 },
-  { prop: "ys", label: "医生", minWidth: 80 },
-  { prop: "bgsj", label: "报告时间", minWidth: 150 },
-  { prop: "fssj", label: "发送时间", minWidth: 150 },
-  { prop: "fszk", label: "发送状态", width: 100 },
-  { prop: "dhtz", label: "电话通知", width: 100 }
+  { prop: "groupName", label: "检验小组", minWidth: 100 },
+  { prop: "testTime", label: "检验日期", minWidth: 100 },
+  { prop: "patientName", label: "姓名", minWidth: 80 },
+  { prop: "patientSex", label: "性别", width: 60 },
+  { prop: "age", label: "年龄", width: 60 },
+  { prop: "detail", label: "项目名称", minWidth: 150 },
+  { prop: "deptName", label: "科室", minWidth: 100 },
+  { prop: "doctor", label: "医生", minWidth: 80 },
+  { prop: "criticalTime", label: "报告时间", minWidth: 150 },
+  { prop: "criticalSentTime", label: "发送时间", minWidth: 150 },
+  { prop: "isCriticalSentName", label: "发送状态", width: 100 },
+  { prop: "telephoneNotificationStatusName", label: "电话通知", width: 100 }
 ];
 
 // 电话通知详情表单
 const phoneDetailForm = reactive({
-  dtdhr: "", // 打电话人
-  dtdhsj: "", // 打电话时间
-  dtdhsj_time: "", // 打电话时间（时分秒）
-  jdhr: "", // 接电话人
-  lxdh: "", // 联系电话
-  bz: "" // 备注
+  telephoneCaller: "", // 打电话人
+  telephoneNotificationTime: "", // 电话通知时间
+  telephoneRecipient: "", // 接电话人
+  telephoneNumber: "", // 联系电话
+  remark: "" // 备注
 });
 
 // 电话通知详情表单配置
@@ -182,7 +180,7 @@ const phoneDetailFormConfig = computed(() => [
   {
     type: "input",
     label: "打电话人",
-    prop: "dtdhr",
+    prop: "telephoneCaller",
     span: 4,
     attrs: {
       placeholder: "请输入"
@@ -191,7 +189,7 @@ const phoneDetailFormConfig = computed(() => [
   {
     type: "date",
     label: "打电话时间",
-    prop: "dtdhsj",
+    prop: "telephoneNotificationTime",
     span: 4,
     attrs: {
       type: "datetime",
@@ -213,7 +211,7 @@ const phoneDetailFormConfig = computed(() => [
   {
     type: "input",
     label: "接电话人",
-    prop: "jdhr",
+    prop: "telephoneRecipient",
     span: 4,
     attrs: {
       placeholder: "请输入"
@@ -222,7 +220,7 @@ const phoneDetailFormConfig = computed(() => [
   {
     type: "input",
     label: "联系电话",
-    prop: "lxdh",
+    prop: "telephoneNumber",
     span: 4,
     attrs: {
       placeholder: "请输入"
@@ -231,7 +229,7 @@ const phoneDetailFormConfig = computed(() => [
   {
     type: "input",
     label: "备注",
-    prop: "bz",
+    prop: "remark",
     span: 4,
     attrs: {
       placeholder: "请输入"
@@ -241,12 +239,25 @@ const phoneDetailFormConfig = computed(() => [
 
 // 危急值报告列表API
 const getReportListApi = (params) => {
+  // 映射中文状态为数字字符串（根据接口文档）
+  const isCriticalSentMap = {
+    "全部": undefined,
+    "未发送": "0",
+    "已发送": "1"
+  };
+  
+  const processStatusMap = {
+    "全部": undefined,
+    "未处理": "0",
+    "已处理": "1"
+  };
+  
   const queryParams = {
     groupId: groupId.value,
     startTime: commonQueryForm.jysj[0] || undefined,
     endTime: commonQueryForm.jysj[1] || undefined,
-    isCriticalSent: reportQueryForm.fssf === "全部" ? undefined : reportQueryForm.fssf,
-    processStatus: reportQueryForm.clsf === "全部" ? undefined : reportQueryForm.clsf,
+    isCriticalSent: isCriticalSentMap[reportQueryForm.fssf],
+    processStatus: processStatusMap[reportQueryForm.clsf],
     ...params
   };
 
@@ -255,11 +266,19 @@ const getReportListApi = (params) => {
 
 // 电话通知列表API
 const getPhoneListApi = (params) => {
+  // 映射中文状态为数字字符串（根据接口文档）
+  const telephoneNotificationStatusMap = {
+    "全部": undefined,
+    "未通知": "0",
+    "通知成功": "1",
+    "通知失败": "2"
+  };
+  
   const queryParams = {
     groupId: groupId.value,
     startTime: commonQueryForm.jysj[0] || undefined,
     endTime: commonQueryForm.jysj[1] || undefined,
-    telephoneNotificationStatus: phoneQueryForm.dhtzzt === "全部" ? undefined : phoneQueryForm.dhtzzt,
+    telephoneNotificationStatus: telephoneNotificationStatusMap[phoneQueryForm.dhtzzt],
     ...params
   };
 
@@ -293,12 +312,11 @@ const handlePhoneRowSelect = (row) => {
   if (row) {
     // 填充底部表单数据
     Object.assign(phoneDetailForm, {
-      dtdhr: row.telephoneCaller || "",
-      dtdhsj: row.telephoneNotificationTime || "",
-      dtdhsj_time: "",
-      jdhr: row.telephoneRecipient || "",
-      lxdh: row.telephoneNumber || "",
-      bz: row.remark || ""
+      telephoneCaller: row.telephoneCaller || "",
+      telephoneNotificationTime: row.telephoneNotificationTime || "",
+      telephoneRecipient: row.telephoneRecipient || "",
+      telephoneNumber: row.telephoneNumber || "",
+      remark: row.remark || ""
     });
   }
 };
@@ -315,27 +333,26 @@ const handleSubmit = async () => {
     try {
       const submitData = {
         id: selectedPhoneRow.value.id,
-        telephoneNotificationTime: phoneDetailForm.dtdhsj,
-        telephoneRecipient: phoneDetailForm.jdhr,
-        telephoneNumber: phoneDetailForm.lxdh,
-        telephoneCaller: phoneDetailForm.dtdhr,
-        remark: phoneDetailForm.bz,
-        telephoneNotificationStatus: "通知成功"
+        telephoneNotificationTime: phoneDetailForm.telephoneNotificationTime,
+        telephoneRecipient: phoneDetailForm.telephoneRecipient,
+        telephoneNumber: phoneDetailForm.telephoneNumber,
+        telephoneCaller: phoneDetailForm.telephoneCaller,
+        remark: phoneDetailForm.remark,
+        telephoneNotificationStatus: "1" // 1-通知成功
       };
 
       const res = await ybjy_ty_xmcl_dhtz(submitData);
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success("电话通知登记成功");
         // 刷新列表
         phoneTableRef.value?.getList({}, true);
         // 清空表单
         Object.assign(phoneDetailForm, {
-          dtdhr: "",
-          dtdhsj: "",
-          dtdhsj_time: "",
-          jdhr: "",
-          lxdh: "",
-          bz: ""
+          telephoneCaller: "",
+          telephoneNotificationTime: "",
+          telephoneRecipient: "",
+          telephoneNumber: "",
+          remark: ""
         });
         selectedPhoneRow.value = null;
       } else {
@@ -356,7 +373,7 @@ const handleSubmit = async () => {
     try {
       const ids = selectedRows.map(row => row.id);
       const res = await ybjy_ty_xmcl_wjzSent({ ids });
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success("危急值发送成功");
         // 刷新列表
         reportTableRef.value?.getList({}, true);
@@ -386,12 +403,11 @@ const handleClose = () => {
     dhtzzt: "未通知"
   });
   Object.assign(phoneDetailForm, {
-    dtdhr: "",
-    dtdhsj: "",
-    dtdhsj_time: "",
-    jdhr: "",
-    lxdh: "",
-    bz: ""
+    telephoneCaller: "",
+    telephoneNotificationTime: "",
+    telephoneRecipient: "",
+    telephoneNumber: "",
+    remark: ""
   });
 };
 

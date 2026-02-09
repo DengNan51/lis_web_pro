@@ -2,7 +2,7 @@
   <div class="ym h-full flex flex-col overflow-hidden">
     <div class="toolbar flex items-center gap-3 px-3 py-2">
       <div class="text-sm text-[#666]">检验日期</div>
-      <el-date-picker v-model="query.dateRange" type="daterange" range-separator="~" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" class="w-[220px] ![flex-grow:0]" />
+      <el-date-picker v-model="query.dateRange" type="daterange" range-separator="~" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" class="w-[220px] ![flex-grow:0]" @change="refreshTop(true)"/>
       <el-radio-group v-model="viewMode" class="ml-2" @change="handleViewModeChange">
         <el-radio :value="'single'">单个查看</el-radio>
         <el-radio :value="'multiple'">多个查看</el-radio>
@@ -48,7 +48,11 @@
 import { ref, reactive, computed, onMounted } from "vue";
 import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
-
+  import {
+    lsdb_sensitive_list, //  药敏-查询历史鉴定结果（查询药敏tab 上方列表）
+    lsdb_sensitive_column, // 药敏-查询table 动态列
+    lsdb_resultList, // 药敏-查询结果列表
+  } from "@/api/server/ybjy/ybjy_right_wsw.js";
 const props = defineProps({
   sampleData: {
     type: Object,
@@ -69,23 +73,19 @@ const selectedTopRow = ref(null);
 const selectedTopRows = ref([]);
 
 const topColumns = [
-  { prop: "groupName", label: "小组", minWidth: 90 },
-  { prop: "inspectTime", label: "检验日期", minWidth: 150 },
+  { prop: "testGroupName", label: "小组", minWidth: 90 },
+  { prop: "inspectionTime", label: "检验日期", minWidth: 150 },
   { prop: "sampleNo", label: "样本号", minWidth: 120 },
-  { prop: "barcodeNo", label: "条码号", minWidth: 120 },
-  { prop: "emrNo", label: "病历号", minWidth: 120 },
-  { prop: "process", label: "检验过程", minWidth: 120 },
-  { prop: "microbe", label: "微生物", minWidth: 120 }
+  { prop: "barCode", label: "条码号", minWidth: 120 },
+  { prop: "medicalRecordNo", label: "病历号", minWidth: 120 },
+  { prop: "visitNo", label: "就诊号", minWidth: 120 },
+  { prop: "microbeName", label: "微生物", minWidth: 120 }
 ];
 
-const bottomColumns = [
+const bottomColumns = ref([
   { prop: "antibioticName", label: "抗生素名称", minWidth: 150 },
-  { prop: "type", label: "类型", minWidth: 80 },
-  { prop: "coccus1", label: "球菌", minWidth: 80 },
-  { prop: "status1", label: "药敏状态", minWidth: 120 },
-  { prop: "coccus2", label: "球菌", minWidth: 80 },
-  { prop: "status2", label: "药敏状态", minWidth: 120 }
-];
+  { prop: "type", label: "类型", minWidth: 80 }
+]);
 
 const bottomEmptyText = computed(() => {
   if (viewMode.value === "single") return selectedTopRow.value ? "暂无数据" : "请先选择上方一行";
@@ -93,35 +93,84 @@ const bottomEmptyText = computed(() => {
 });
 
 const getTopListApi = async (params) => {
-  const page = Number(params?.page || 1);
-  const size = Number(params?.size || 10);
-
-  const all = [
-    {
-      id: "1",
-      groupName: "",
-      inspectTime: "2025-10-10 10:00:00",
-      sampleNo: "",
-      barcodeNo: "",
-      emrNo: "",
-      process: "",
-      microbe: ""
+  try {
+    const res = await lsdb_sensitive_list({
+      sampleId: props.sampleData?.id || 2,
+      startTime: params?.startDate || "",
+      endTime: params?.endDate || ""
+    });
+    
+    if (res?.code === 0 || res?.code === 200) {
+      const list = res.data || [];
+      return { 
+        code: 200, 
+        data: { 
+          records: list, 
+          total: list.length 
+        } 
+      };
+    } else {
+      console.error("获取药敏列表失败:", res?.message);
+      return { code: 200, data: { records: [], total: 0 } };
     }
-  ];
-
-  const records = all.slice((page - 1) * size, page * size);
-  return { code: 200, data: { records, total: all.length } };
+  } catch (error) {
+    console.error("获取药敏列表失败:", error);
+    return { code: 200, data: { records: [], total: 0 } };
+  }
 };
 
 const getBottomListApi = async (params) => {
   const hasSelection = viewMode.value === "single" ? !!selectedTopRow.value : selectedTopRows.value.length > 0;
   if (!hasSelection) return { code: 200, data: { records: [], total: 0 } };
 
-  const all = [
-    { antibioticName: "青霉素G", type: "1", coccus1: "4", status1: "敏感", coccus2: "13", status2: "耐药" },
-    { antibioticName: "青霉素G", type: "1", coccus1: "4", status1: "敏感", coccus2: "13", status2: "耐药" }
-  ];
-  return { code: 200, data: { records: all, total: all.length } };
+  try {
+    // 获取选中的microbeItemIds
+    const microbeItemIds = viewMode.value === "single" 
+      ? selectedTopRow.value?.microbeItemId ? [selectedTopRow.value.microbeItemId] : []
+      : selectedTopRows.value.map(r => r.microbeItemId).filter(Boolean);
+
+    if (microbeItemIds.length === 0) {
+      return { code: 200, data: { records: [], total: 0 } };
+    }
+
+    // 先获取动态列
+    const columnRes = await lsdb_sensitive_column({ microbeItemIds });
+    if (columnRes?.code === 0 || columnRes?.code === 200) {
+      const columns = columnRes.data || [];
+      
+      // 更新底部表格列配置
+      const dynamicCols = columns.map(col => ({
+        prop: col.property,
+        label: col.columnName,
+        minWidth: 100
+      }));
+      
+      bottomColumns.value = [
+        { prop: "antibioticName", label: "抗生素名称", minWidth: 150 },
+        { prop: "type", label: "类型", minWidth: 80 },
+        ...dynamicCols
+      ];
+    }
+
+    // 获取结果列表数据
+    const resultRes = await lsdb_resultList({ microbeItemIds });
+    if (resultRes?.code === 0 || resultRes?.code === 200) {
+      const list = resultRes.data || [];
+      return { 
+        code: 200, 
+        data: { 
+          records: list, 
+          total: list.length 
+        } 
+      };
+    } else {
+      console.error("获取结果列表失败:", resultRes?.message);
+      return { code: 200, data: { records: [], total: 0 } };
+    }
+  } catch (error) {
+    console.error("获取底部数据失败:", error);
+    return { code: 200, data: { records: [], total: 0 } };
+  }
 };
 
 const refreshTop = (reset = false) => {
@@ -129,19 +178,14 @@ const refreshTop = (reset = false) => {
     {
       startDate: query.dateRange?.[0],
       endDate: query.dateRange?.[1],
-      sampleId: props.sampleData?.id
+      sampleId: props.sampleData?.id || 2
     },
     reset
   );
 };
 
 const refreshBottom = (reset = false) => {
-  bottomTableRef.value?.getList(
-    {
-      ids: viewMode.value === "single" ? [selectedTopRow.value?.id].filter(Boolean) : selectedTopRows.value.map((r) => r.id)
-    },
-    reset
-  );
+  bottomTableRef.value?.getList({}, reset);
 };
 
 const handleViewModeChange = () => {

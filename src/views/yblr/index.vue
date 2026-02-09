@@ -73,26 +73,6 @@ const save = debounce(async () => {
   }).then(async (res) => {
     if (res.code == 200) {
       ElMessage.success("保存成功");
-      
-      // 如果勾选了打印条码，则自动打印
-      if (headerForm.value.printBarCode) {
-        try {
-          // 获取打印配置
-          const printConfig = await getPrintConfigApi();
-
-          const baseConfig = {
-            serverUrl: printConfig.serverUrl,
-            token: printConfig.token,
-            projectCode: printConfig.projectCode
-          };
-
-          // 使用当前表单数据进行打印（formData 包含了条码号等信息）
-          await printBarcodeByVisitType([formData.value], baseConfig);
-        } catch (error) {
-          console.error("打印条码失败:", error);
-          ElMessage.error("保存成功，但打印条码失败");
-        }
-      }
     }
   });
 
@@ -167,7 +147,7 @@ const getYblrGetSpecialty = async () => {
  * 样本列表
  */
 const table3Filter = ref({
-  createTime: dayjs().format("YYYY-MM-DD") // 默认当天
+  createTime: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")] // 默认当天
 });
 const table3Ref = ref();
 const currentSelectedRow = ref(null); // 当前选中的行
@@ -188,19 +168,22 @@ const columns3 = ref([
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
   { prop: "createTime", label: "登记时间", minWidth: 160 },
   { prop: "applyUserName", label: "开单医生", minWidth: 120 },
-  { prop: "patientOrgId", label: "送检单位", minWidth: 120 }
+  { prop: "patientOrgName", label: "送检单位", minWidth: 120 }
 ]);
 const getTableListApi3 = (params) => {
-  reset();
+  // if (params.noReset) reset();
   return yblr_getList({
     ...params,
-    ...table3Filter.value
+    ...table3Filter.value,
+    createStartTime: table3Filter.value.createTime?.[0],
+    createStopTime: table3Filter.value.createTime?.[1],
+    createTime: null
   });
 };
 const handleCurrentChange = (currentRow) => {
   // 保存当前选中的行
   currentSelectedRow.value = currentRow;
-  
+
   if (!currentRow?.id) {
     return;
   }
@@ -353,12 +336,19 @@ onMounted(async () => {
         </div>
         <div class="ml-auto flex gap-2 items-center">
           <span class="flex-shrink-0">登记时间</span>
-          <el-date-picker v-model="table3Filter.createTime" @change="() => table3Ref?.getList()" class="!w-[150px] flex-shrink-0" type="date" format="YYYY-MM-DD" value-format="YYYY-MM-DD" placeholder="选择日期"></el-date-picker>
+          <el-date-picker
+            v-model="table3Filter.createTime"
+            range-separator="~"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            type="daterange"
+            @change="() => table3Ref?.getList()"
+            class="!w-[250px] flex-shrink-0"
+            format="YYYY-MM-DD"
+            value-format="YYYY-MM-DD"
+            placeholder="选择日期"
+          ></el-date-picker>
           <span class="flex-shrink-0">送达单位</span>
-          <!--          <el-select v-model="table3Filter.patientOrgId" placeholder="请选择送达单位" class="w-[150px] flex-shrink-0">-->
-          <!--            <el-option label="单位1" value="1"></el-option>-->
-          <!--            <el-option label="单位2" value="2"></el-option>-->
-          <!--          </el-select>-->
           <search-select-val
             v-model="table3Filter.patientOrgId"
             listName="records"

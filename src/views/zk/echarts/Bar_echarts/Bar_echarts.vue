@@ -271,7 +271,7 @@ const initOrUpdateChart = () => {
     // Y轴配置
     yAxis: {
       type: "value",
-      name: "次数",
+      name: "项目数",
       nameTextStyle: {
         color: "#606266",
         fontSize: 12,

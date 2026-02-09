@@ -11,10 +11,22 @@
       <!-- 右侧筛选区 -->
       <div class="ml-auto flex items-center gap-3">
         <span class="text-sm text-gray-700">项目</span>
-        <el-select v-model="filterProject" placeholder="请选择" clearable class="w-[200px]" @change="handleFilterChange">
+        <!-- <el-select v-model="filterProject" placeholder="请选择" clearable class="w-[200px]" @change="handleFilterChange">
           <el-option v-for="item in projectOptions" :key="item.value" :label="item.label" :value="item.value" />
-        </el-select>
-
+        </el-select> -->
+        <searchSelectVal
+          v-model="filterProject"
+          placeholder="请选择"
+          clearable
+          class="!w-[240px]"
+          :httpFn="ybjy_ty_bdyqjg_itemList"
+          :sendData="{ sampleId: props.sampleData?.id }"
+          label="itemName"
+          value="itemId"
+          :includeKeyword="false"
+          @change="handleFilterChange"
+          :defaults="[]"
+        />
         <span class="text-sm text-gray-700">检测序号</span>
         <el-input v-model="filterSeqNo" placeholder="请输入" clearable class="w-[150px]" @change="handleFilterChange" />
 
@@ -25,11 +37,10 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md">
-      <ShowTable ref="tableRef" class="flex-1" :columns="columns" :data="tableData" :pagination-is-show="false"
-        :is-show-selection="true" :index-type="false" @handleSelectionChange="handleSelectionChange">
-        <template #sfcy="{ row }">
-          <el-tag :type="row.sfcy === 1 ? 'success' : 'info'" size="small">
-            {{ row.sfcy === 1 ? '是' : '否' }}
+      <ShowTable ref="tableRef" class="flex-1" :columns="columns" :data="tableData" :pagination-is-show="false" :is-show-selection="true" :index-type="false" @handleSelectionChange="handleSelectionChange">
+        <template #isUseName="{ row }">
+          <el-tag :type="row.isUse === '1' || row.isUse === 1 ? 'success' : 'info'" size="small">
+            {{ row.isUseName || (row.isUse === '1' || row.isUse === 1 ? '是' : '否') }}
           </el-tag>
         </template>
       </ShowTable>
@@ -38,11 +49,16 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from 'vue';
-import { ElMessage } from 'element-plus';
-import ShowTable from '@/components/showTable/index.vue';
-import { http } from '@/api/index';
-
+import { ref, watch, onMounted } from "vue";
+import { ElMessage } from "element-plus";
+import ShowTable from "@/components/showTable/index.vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import {
+  ybjy_ty_bdyqjg_list, //左边列表
+  ybjy_ty_bdyqjg_use, //采用结果
+  ybjy_ty_bdyqjg_useAndMark, //采用结果并复检登记
+  ybjy_ty_bdyqjg_itemList //查询项目列表 下拉数据
+} from "@/api/server/ybjy/ybjy_right_ljz";
 const props = defineProps({
   sampleData: { type: Object, default: null }
 });
@@ -50,16 +66,19 @@ const props = defineProps({
 const tableRef = ref(null);
 const tableData = ref([]);
 const selectedRows = ref([]);
-const filterProject = ref('');
-const filterSeqNo = ref('');
+const filterProject = ref("");
+const filterSeqNo = ref("");
 const projectOptions = ref([]);
 
-// 表格列配置
+// 表格列配置（映射到接口字段 SampleItemResultVO）
 const columns = [
-  { prop: 'sfcy', label: '是否采用', width: 100 },
-  { prop: 'dyxm', label: '对应项目', minWidth: 150, showOverflowTooltip: true },
-  { prop: 'jyjg', label: '检验结果', minWidth: 120 },
-  { prop: 'jgxh', label: '结果序号', minWidth: 100 }
+  { prop: "isUseName", label: "是否采用", width: 100 },
+  { prop: "itemName", label: "对应项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "resultValue", label: "检验结果", minWidth: 120 },
+  { prop: "originalValue", label: "原始结果", minWidth: 120 },
+  { prop: "resultStatus", label: "结果状态", minWidth: 120 },
+  { prop: "originalResultStatus", label: "原始结果状态", minWidth: 120 },
+  { prop: "sortNo", label: "结果序号", minWidth: 100 }
 ];
 
 // 清空数据
@@ -67,8 +86,8 @@ const clearAllData = () => {
   tableData.value = [];
   selectedRows.value = [];
   projectOptions.value = [];
-  filterProject.value = '';
-  filterSeqNo.value = '';
+  filterProject.value = "";
+  filterSeqNo.value = "";
 };
 
 // 查询表格数据
@@ -78,77 +97,29 @@ const loadTableData = async () => {
     return;
   }
 
-  // ==================== Mock数据（联调时删除） ====================
-  tableData.value = [
-    { id: 1, sfcy: 1, dyxm: '白细胞计数', jyjg: '6.5', jgxh: '001' },
-    { id: 2, sfcy: 0, dyxm: '红细胞计数', jyjg: '4.8', jgxh: '002' },
-    { id: 3, sfcy: 1, dyxm: '血红蛋白', jyjg: '145', jgxh: '003' },
-    { id: 4, sfcy: 1, dyxm: '血小板计数', jyjg: '220', jgxh: '004' },
-    { id: 5, sfcy: 0, dyxm: '中性粒细胞百分比', jyjg: '65.2', jgxh: '005' }
-  ];
-  return;
-  // ==================== Mock数据结束 ====================
-
   try {
-    const response = await http.request('post', '/ybcl/bdyqjg/list', {
-      data: {
-        ybh: props.sampleData.ybh,
-        xm: filterProject.value,
-        jcxh: filterSeqNo.value
-      }
+    const res = await ybjy_ty_bdyqjg_list({
+      sampleId: props.sampleData.sampleNo,
+      itemId: filterProject.value,
+      resultNo: filterSeqNo.value ? parseInt(filterSeqNo.value) : '',
+      startTime: "",
+      endTime: ""
     });
 
-    if (response.code === 200 && response.data) {
-      tableData.value = Array.isArray(response.data) ? response.data : [];
+    if (res?.code === 0 || res?.code === 200) {
+      tableData.value = Array.isArray(res.data) ? res.data : [];
     } else {
+      ElMessage.error(res?.message || "加载本单仪器结果失败");
       tableData.value = [];
     }
   } catch (error) {
-    console.error('加载仪器结果失败:', error);
+    console.error("加载本单仪器结果失败:", error);
+    ElMessage.error("加载本单仪器结果失败，请重试");
     tableData.value = [];
   }
 };
 
-// 加载项目选项
-const loadProjectOptions = async () => {
-  if (!props.sampleData) {
-    projectOptions.value = [];
-    return;
-  }
-
-  // ==================== Mock数据（联调时删除） ====================
-  projectOptions.value = [
-    { label: '白细胞计数', value: 1 },
-    { label: '红细胞计数', value: 2 },
-    { label: '血红蛋白', value: 3 },
-    { label: '血小板计数', value: 4 },
-    { label: '中性粒细胞百分比', value: 5 }
-  ];
-  return;
-  // ==================== Mock数据结束 ====================
-
-  try {
-    const response = await http.request('post', '/ybcl/bdyqjg/projects', {
-      data: {
-        ybh: props.sampleData.ybh
-      }
-    });
-
-    if (response.code === 200 && response.data) {
-      projectOptions.value = Array.isArray(response.data)
-        ? response.data.map(item => ({
-          label: item.name || item.label,
-          value: item.id || item.value
-        }))
-        : [];
-    } else {
-      projectOptions.value = [];
-    }
-  } catch (error) {
-    console.error('加载项目选项失败:', error);
-    projectOptions.value = [];
-  }
-};
+// 项目列表通过 searchSelectVal 组件的 httpFn 加载，不需要单独的 loadProjectOptions 函数
 
 // 筛选条件变化
 const handleFilterChange = () => {
@@ -162,8 +133,8 @@ const handleQuery = () => {
 
 // 重置
 const handleReset = () => {
-  filterProject.value = '';
-  filterSeqNo.value = '';
+  filterProject.value = "";
+  filterSeqNo.value = "";
   loadTableData();
 };
 
@@ -172,70 +143,68 @@ const handleSelectionChange = (rows) => {
   selectedRows.value = rows;
 };
 
-// 采用结果
+// 采用结果（注意：接口需要的是 SampleItemResultDTO 参数，不是 ids 数组）
 const handleAdopt = async () => {
   if (!selectedRows.value || selectedRows.value.length === 0) {
-    ElMessage.warning('请先选择要采用的结果');
+    ElMessage.warning("请先选择要采用的结果");
     return;
   }
 
-  // ==================== Mock数据（联调时删除） ====================
-  ElMessage.success('采用结果成功（Mock）');
-  loadTableData();
-  return;
-  // ==================== Mock数据结束 ====================
-
   try {
-    const response = await http.request('post', '/ybcl/bdyqjg/adopt', {
-      data: {
-        ids: selectedRows.value.map(row => row.id)
-      }
-    });
+    // 遍历选中行，逐个调用采用结果接口
+    const promises = selectedRows.value.map((row) =>
+      ybjy_ty_bdyqjg_use({
+        itemId: filterProject.value,
+        sortNo: row.sortNo || "",
+        sampleId: props.sampleData?.id,
+        instrument_date: "",
+        sampleNo: "",
+        instrumentId: ''
+      })
+    );
 
-    if (response.code === 200) {
-      ElMessage.success('采用结果成功');
+    const results = await Promise.all(promises);
+    const allSuccess = results.every((res) => res?.code === 0 || res?.code === 200);
+
+    if (allSuccess) {
+      ElMessage.success("采用结果成功");
       loadTableData();
+    } else {
+      ElMessage.error("部分结果采用失败");
     }
   } catch (error) {
-    console.error('采用结果失败:', error);
-    ElMessage.error(error?.message || '采用结果失败');
+    console.error("采用结果失败:", error);
+    ElMessage.error("采用结果失败，请重试");
   }
 };
 
 // 采用结果并复检登记
 const handleAdoptAndRegister = async () => {
   if (!selectedRows.value || selectedRows.value.length === 0) {
-    ElMessage.warning('请先选择要采用的结果');
+    ElMessage.warning("请先选择要采用的结果");
     return;
   }
 
-  // ==================== Mock数据（联调时删除） ====================
-  ElMessage.success('采用结果并复检登记成功（Mock）');
-  loadTableData();
-  return;
-  // ==================== Mock数据结束 ====================
-
   try {
-    const response = await http.request('post', '/ybcl/bdyqjg/adoptAndRegister', {
-      data: {
-        ids: selectedRows.value.map(row => row.id)
-      }
+    const res = await ybjy_ty_bdyqjg_useAndMark({
+      ids: selectedRows.value.map((row) => row.id)
     });
 
-    if (response.code === 200) {
-      ElMessage.success('采用结果并复检登记成功');
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("采用结果并复检登记成功");
       loadTableData();
+    } else {
+      ElMessage.error(res?.message || "操作失败");
     }
   } catch (error) {
-    console.error('操作失败:', error);
-    ElMessage.error(error?.message || '操作失败');
+    console.error("操作失败:", error);
+    ElMessage.error("操作失败，请重试");
   }
 };
 
 // 初始化数据
 const initData = () => {
   if (props.sampleData) {
-    loadProjectOptions();
     loadTableData();
   } else {
     clearAllData();
@@ -252,7 +221,21 @@ watch(
 onMounted(() => {
   initData();
 });
+
+// ========== 暴露刷新方法给父组件 ==========
+/**
+ * 刷新当前 Tab 数据
+ * 用于父组件在 tab 切换或样本变化时调用
+ */
+const refreshData = () => {
+  if (props.sampleData?.sampleNo || props.sampleData?.id) {
+    loadTableData();
+  }
+};
+
+defineExpose({
+  refreshData
+});
 </script>
 
-<style scoped lang="scss">
-</style>
+<style scoped lang="scss"></style>

@@ -137,7 +137,12 @@ export const jz_autoAddList= (data) => {
     data
   });
 }
-
+//接种-查询培养基下拉列表
+export const jz_pubCulture_list= (data) => {
+  return http.request("post", "/pubCulture/query/list", {
+    data
+  });
+}
 
 //培养观察-------------------------------------------------------------
 //培养观察列表
@@ -185,7 +190,7 @@ export const jd_drugSensitive_list= (data) => {
     data
   });
 }
-// 鉴定 查询药敏组
+// 鉴定 通过药敏组查询微生物
 export const jd_microListt= (data) => {
   return http.request("post", "/sampleProcess/microItem/drugSensitive/microList", {
     data
@@ -219,17 +224,17 @@ export const ym_defaultAntibiotic_list= (data) => {
   });
 }
 // 药敏结果 抗生素列表（+抗生素）
-// export const ym_antibiotic_list= (data) => {
-//   return http.request("post", "/sampleProcess/microItem/sensitivity/antibiotic/list", {
-//     data
-//   });
-// }
-// // 药敏结果 抗生素列表（+抗生素）
-// export const ym_antibiotic_list= (data) => {
-//   return http.request("post", "/sampleProcess/microItem/sensitivity/antibiotic/list", {
-//     data
-//   });
-// }
+export const ym_antibiotic_list= (data) => {
+  return http.request("post", "/sampleProcess/microItem/sensitivity/antibiotic/list", {
+    data
+  });
+}
+//药敏结果 查询药敏状态
+export const ym_antibiotic_status= (data) => {
+  return http.request("post", "/sampleProcess/microItem/sensitivity/antibiotic/status", {
+    data
+  });
+}
 
 
 // 历史对比-------------------------------------------------------------

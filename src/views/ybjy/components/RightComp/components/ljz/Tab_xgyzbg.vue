@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-26 09:44:04
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-02 10:37:52
+ * @LastEditTime: 2026-02-09 10:33:12
  * @FilePath: \lis_web\src\views\ybcl\components\RightComp\components\ljz\Tab_xgyzbg.vue
  * @Description: 相关医嘱报告
 -->
@@ -11,12 +11,12 @@
     <!-- 左侧：医嘱列表 -->
     <div class="flex-1 h-full overflow-hidden flex flex-col min-h-0 p-[12px]">
       <ShowTable ref="leftTableRef" class="flex-1" :columns="leftColumns" :data="leftTableData" :highlight-current-row="true" :pagination-is-show="true" @handleCurrentChange="onLeftRowClick">
-        <template #sampleTubeName="{ row }">
-          <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+        <template #status="{ row }">
+          <el-tag :type="getStatusType(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
-          <span v-else></span>
+          <el-tag type="danger" size="small" v-if="row.urgentFlag === 1">急</el-tag>
+          <span v-else>-</span>
         </template>
       </ShowTable>
     </div>
@@ -34,9 +34,11 @@
         </el-icon>
       </div>
 
-      <!-- 详情表格 -->
-      <div class="flex-1 min-h-0">
-        <ShowTable ref="rightTableRef" class="flex-1" :columns="rightColumns" :data="rightTableData" :pagination-is-show="false" :index-type="true" />
+      <!-- 报告图片 -->
+      <div class="flex-1 min-h-0 overflow-auto">
+        <div v-if="!reportImageUrl && !imageLoading" class="flex items-center justify-center h-full text-gray-400">暂无报告图片</div>
+        <div v-else-if="imageLoading" class="flex items-center justify-center h-full text-gray-400">加载中...</div>
+        <img v-else :src="reportImageUrl" alt="报告详情" class="w-full h-auto" @error="handleImageError" />
       </div>
     </div>
 
@@ -52,60 +54,73 @@
 <script setup>
 import { ref, watch, onMounted, nextTick } from "vue";
 import { Fold, Expand } from "@element-plus/icons-vue";
+import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import { http } from "@/api/index";
-
+import {
+  ybjy_ty_xgyz_reportList, //左边列表
+  ybjy_ty_xgyz_reportDetail //右边详情
+} from "@/api/server/ybjy/ybjy_right_ljz";
 const props = defineProps({
   sampleData: { type: Object, default: null }
 });
 
 const leftTableRef = ref(null);
-const rightTableRef = ref(null);
 const leftTableData = ref([]);
-const rightTableData = ref([]);
+const reportImageUrl = ref(""); // 报告图片URL
+const imageLoading = ref(false); // 图片加载状态
 const selectedRow = ref(null);
 const isCollapsed = ref(false);
 
-// 左侧表格列配置
+// 左侧表格列配置（只修改prop映射，保留原有label）
 const leftColumns = [
-  { prop: "sampleStatus", label: "检验状态", minWidth: 120, showOverflowTooltip: true },
-  { prop: "auditTime", label: "审核时间", minWidth: 100 },
-  { prop: "auditUser", label: "审核者", minWidth: 120 },
-  { prop: "sampleType", label: "分管类型", minWidth: 120 },
+  { prop: "status", label: "检验状态", minWidth: 120, showOverflowTooltip: true },
+  { prop: "finalReviewTime", label: "审核时间", minWidth: 100 },
+  { prop: "finalReviewUserName", label: "审核者", minWidth: 120 },
+  { prop: "testGroupId", label: "分管类型", minWidth: 120 },
   { prop: "sampleType", label: "样本类型", minWidth: 120 },
   { prop: "sampleNo", label: "样本号", minWidth: 120 },
-  { prop: "barcodeNo", label: "条码号", minWidth: 180 },
+  { prop: "barCode", label: "条码号", minWidth: 180 },
   { prop: "urgentFlag", label: "急", minWidth: 180 },
-  { prop: "applyItem", label: "申请项目", minWidth: 180 },
-  { prop: "inspectGroup", label: "检验组", minWidth: 180 },
+  { prop: "labApplyItem", label: "申请项目", minWidth: 180 },
+  { prop: "testGroupId", label: "检验组", minWidth: 180 },
   { prop: "amount", label: "金额", minWidth: 180 },
   { prop: "sampleTime", label: "采样时间", minWidth: 180 },
-  { prop: "sendTime", label: "送检时间", minWidth: 180 },
+  { prop: "inspectTime", label: "送检时间", minWidth: 180 },
   { prop: "orderTime", label: "医嘱时间", minWidth: 180 },
-  { prop: "orderDept", label: "下嘱科室", minWidth: 180 },
-  { prop: "orderDoctor", label: "下嘱医师", minWidth: 180 },
+  { prop: "applyDeptName", label: "下嘱科室", minWidth: 180 },
+  { prop: "applyUserName", label: "下嘱医师", minWidth: 180 },
   { prop: "orderNo", label: "申请单号", minWidth: 180 },
-  { prop: "registerNo", label: "登记号", minWidth: 180 },
-  { prop: "ward", label: "病区", minWidth: 180 },
+  { prop: "visitNo", label: "登记号", minWidth: 180 },
+  { prop: "wardName", label: "病区", minWidth: 180 },
   { prop: "bedNo", label: "床号", minWidth: 180 },
   { prop: "age", label: "年龄", minWidth: 180 },
   { prop: "visitType", label: "就诊类型", minWidth: 180 },
   { prop: "contact", label: "联系电话", minWidth: 180 },
-  { prop: "diagnosis", label: "诊断", minWidth: 180 }
+  { prop: "diagName", label: "诊断", minWidth: 180 }
 ];
 
-// 右侧表格列配置
-const rightColumns = [
-  { prop: "shortName", label: "缩写", minWidth: 120, showOverflowTooltip: true },
-  { prop: "itemName", label: "项目名称", minWidth: 120 },
-  { prop: "result", label: "结果", minWidth: 100 },
-  { prop: "repeatResult", label: "复查结果", minWidth: 80 },
-  { prop: "warning", label: "提示", minWidth: 80 },
-  { prop: "referenceRange", label: "参考范围", minWidth: 80 },
-  { prop: "unit", label: "单位", minWidth: 80 },
-  { prop: "dangerRange", label: "危急值范围", minWidth: 80 },
-  { prop: "instrumentName", label: "显示仪器名称", minWidth: 120 }
-];
+// 状态转换函数（status: 0取消核收 1检验中 2检验确认 3初审 4审核）
+const getStatusText = (status) => {
+  const statusMap = {
+    0: "取消核收",
+    1: "检验中",
+    2: "检验确认",
+    3: "初审",
+    4: "审核"
+  };
+  return statusMap[status] || "未知";
+};
+
+const getStatusType = (status) => {
+  const typeMap = {
+    0: "info",
+    1: "warning",
+    2: "",
+    3: "success",
+    4: "success"
+  };
+  return typeMap[status] || "";
+};
 
 // 切换展开/收起
 const toggleCollapse = () => {
@@ -122,7 +137,8 @@ const onLeftRowClick = (row) => {
 // 清空数据
 const clearAllData = () => {
   leftTableData.value = [];
-  rightTableData.value = [];
+  reportImageUrl.value = "";
+  imageLoading.value = false;
   selectedRow.value = null;
 };
 
@@ -147,197 +163,68 @@ const loadLeftTableData = async () => {
     return;
   }
 
-  // ==================== Mock数据（联调时删除） ====================
-  leftTableData.value = [
-    { 
-      id: 1, 
-      sampleStatus: '已审核', 
-      auditTime: '2024-01-20 14:30', 
-      auditUser: '张三', 
-      sampleType: '血液检验',
-      sampleNo: 'S20240120001',
-      barcodeNo: 'BC20240120001',
-      urgentFlag: true,
-      applyItem: '血常规+生化全项',
-      inspectGroup: '检验组A',
-      amount: '150.00',
-      sampleTime: '2024-01-20 08:00',
-      sendTime: '2024-01-20 08:30',
-      orderTime: '2024-01-20 07:45',
-      orderDept: '内科',
-      orderDoctor: '李医生',
-      orderNo: 'SQ2024012000001',
-      registerNo: 'R2024012000001',
-      ward: '内科病区',
-      bedNo: '101',
-      age: '45岁',
-      visitType: '住院',
-      contact: '13800138000',
-      diagnosis: '高血压'
-    },
-    { 
-      id: 2, 
-      sampleStatus: '待审核', 
-      auditTime: '', 
-      auditUser: '', 
-      sampleType: '血液检验',
-      sampleNo: 'S20240120002',
-      barcodeNo: 'BC20240120002',
-      urgentFlag: false,
-      applyItem: '血常规',
-      inspectGroup: '检验组B',
-      amount: '80.00',
-      sampleTime: '2024-01-20 09:00',
-      sendTime: '2024-01-20 09:30',
-      orderTime: '2024-01-20 08:45',
-      orderDept: '外科',
-      orderDoctor: '王医生',
-      orderNo: 'SQ2024012000002',
-      registerNo: 'R2024012000002',
-      ward: '外科病区',
-      bedNo: '205',
-      age: '32岁',
-      visitType: '门诊',
-      contact: '13900139000',
-      diagnosis: '骨折'
-    },
-    { 
-      id: 3, 
-      sampleStatus: '已审核', 
-      auditTime: '2024-01-20 15:00', 
-      auditUser: '赵六', 
-      sampleType: '尿液检验',
-      sampleNo: 'S20240120003',
-      barcodeNo: 'BC20240120003',
-      urgentFlag: false,
-      applyItem: '尿常规',
-      inspectGroup: '检验组A',
-      amount: '50.00',
-      sampleTime: '2024-01-20 10:00',
-      sendTime: '2024-01-20 10:30',
-      orderTime: '2024-01-20 09:45',
-      orderDept: '儿科',
-      orderDoctor: '刘医生',
-      orderNo: 'SQ2024012000003',
-      registerNo: 'R2024012000003',
-      ward: '儿科病区',
-      bedNo: '310',
-      age: '8岁',
-      visitType: '住院',
-      contact: '13700137000',
-      diagnosis: '肺炎'
-    }
-  ];
-  await selectFirstRow();
-  return;
-  // ==================== Mock数据结束 ====================
-
   try {
-    const response = await http.request("post", "/ybcl/xgyzbg/list", {
-      data: {
-        ybh: props.sampleData.ybh
-      }
+    const res = await ybjy_ty_xgyz_reportList({
+      sampleId: props.sampleData.sampleNo,
+      itemId: 0,
+      resultNo: 0,
+      startTime: "",
+      endTime: ""
     });
 
-    if (response.code === 200 && response.data) {
-      leftTableData.value = Array.isArray(response.data) ? response.data : [];
+    if (res?.code === 0 || res?.code === 200) {
+      // 获取分页数据
+      const pageData = res.data || {};
+      leftTableData.value = Array.isArray(pageData.records) ? pageData.records : [];
       await selectFirstRow();
     } else {
+      ElMessage.error(res?.message || "加载医嘱列表失败");
       clearAllData();
     }
   } catch (error) {
     console.error("加载医嘱列表失败:", error);
+    ElMessage.error("加载医嘱列表失败，请重试");
     clearAllData();
   }
 };
 
-// 加载右侧表格数据
+// 加载右侧报告图片
 const loadRightTableData = async (row) => {
   if (!row) {
-    rightTableData.value = [];
+    reportImageUrl.value = "";
+    imageLoading.value = false;
     return;
   }
 
-  // ==================== Mock数据（联调时删除） ====================
-  rightTableData.value = [
-    { 
-      id: 1, 
-      shortName: 'WBC', 
-      itemName: '白细胞计数', 
-      result: '6.5', 
-      repeatResult: '', 
-      warning: '↑', 
-      referenceRange: '3.5-9.5', 
-      unit: '10^9/L',
-      dangerRange: '<2.0 或 >20.0',
-      instrumentName: '血球分析仪-01'
-    },
-    { 
-      id: 2, 
-      shortName: 'RBC', 
-      itemName: '红细胞计数', 
-      result: '4.8', 
-      repeatResult: '', 
-      warning: '', 
-      referenceRange: '4.3-5.8', 
-      unit: '10^12/L',
-      dangerRange: '<2.5 或 >7.0',
-      instrumentName: '血球分析仪-01'
-    },
-    { 
-      id: 3, 
-      shortName: 'HGB', 
-      itemName: '血红蛋白', 
-      result: '145', 
-      repeatResult: '', 
-      warning: '', 
-      referenceRange: '130-175', 
-      unit: 'g/L',
-      dangerRange: '<60 或 >200',
-      instrumentName: '血球分析仪-01'
-    },
-    { 
-      id: 4, 
-      shortName: 'PLT', 
-      itemName: '血小板计数', 
-      result: '220', 
-      repeatResult: '', 
-      warning: '', 
-      referenceRange: '125-350', 
-      unit: '10^9/L',
-      dangerRange: '<30 或 >800',
-      instrumentName: '血球分析仪-01'
-    },
-    { 
-      id: 5, 
-      shortName: 'NEUT%', 
-      itemName: '中性粒细胞百分比', 
-      result: '65.2', 
-      repeatResult: '', 
-      warning: '', 
-      referenceRange: '40-75', 
-      unit: '%',
-      dangerRange: '',
-      instrumentName: '血球分析仪-01'
-    }
-  ];
-  return;
-  // ==================== Mock数据结束 ====================
-
+  imageLoading.value = true;
   try {
-    const response = await http.request("post", "/ybcl/xgyzbg/detail", {
-      data: {
-        yzid: row.id
-      }
+    const res = await ybjy_ty_xgyz_reportDetail({
+      labApplyId: row.labApplyId || row.id || 0
     });
 
-    if (response.code === 200 && response.data) {
-      rightTableData.value = Array.isArray(response.data) ? response.data : [];
+    if (res?.code === 0 || res?.code === 200) {
+      // 后端返回的data应该是图片URL字符串
+      reportImageUrl.value = res.data || "";
+      if (!res.data) {
+        ElMessage.warning("暂无报告图片");
+      }
+    } else {
+      ElMessage.error(res?.message || "加载报告详情失败");
+      reportImageUrl.value = "";
     }
   } catch (error) {
     console.error("加载报告详情失败:", error);
-    rightTableData.value = [];
+    ElMessage.error("加载报告详情失败，请重试");
+    reportImageUrl.value = "";
+  } finally {
+    imageLoading.value = false;
   }
+};
+
+// 图片加载错误处理
+const handleImageError = () => {
+  ElMessage.error("图片加载失败");
+  reportImageUrl.value = "";
 };
 
 // 初始化数据
@@ -358,6 +245,21 @@ watch(
 
 onMounted(() => {
   initData();
+});
+
+// ========== 暴露刷新方法给父组件 ==========
+/**
+ * 刷新当前 Tab 数据
+ * 用于父组件在 tab 切换或样本变化时调用
+ */
+const refreshData = () => {
+  if (props.sampleData?.sampleNo || props.sampleData?.id) {
+    loadLeftTableData();
+  }
+};
+
+defineExpose({
+  refreshData
 });
 </script>
 

@@ -2,7 +2,7 @@
   <div class="tab_style bg-white rounded border border-[#ebeef5]">
     <div class="">
       <el-tabs v-model="activeTab" class="tp-tabs">
-        <el-tab-pane label="细菌评语" name="comment">
+        <el-tab-pane label="细菌评语" name="germComment">
           <div class="py-3 px-[16px]">
             <div class="flex items-center gap-2">
               <div class="text-[#606266] w-[80px] shrink-0">细菌评语</div>
@@ -24,7 +24,7 @@
           </div>
         </el-tab-pane>
 
-        <el-tab-pane label="审核意见" name="review">
+        <el-tab-pane label="审核意见" name="auditComment">
           <div class="py-3 px-[16px]">
             <el-input v-model="reviewText" type="textarea" :rows="4" placeholder="请输入" />
             <div class="flex justify-end mt-2">
@@ -41,9 +41,9 @@
   import { computed, ref } from "vue";
 
   const props = defineProps({
-    comment: { type: String, default: "" },
-    drugPhenotype: { type: [String, Number], default: "" },
-    review: { type: String, default: "" },
+    germComment: { type: String, default: "" },
+    resistance: { type: [String, Number], default: "" },
+    auditComment: { type: String, default: "" },
     drugPhenotypeOptions: {
       type: Array,
       default: () => [
@@ -51,44 +51,44 @@
         { label: "CRE", value: "CRE" }
       ]
     },
-    operator: { type: String, default: "" },
-    operateTime: { type: String, default: "" }
+    operatorUser: { type: String, default: "" },
+    operatorTime: { type: String, default: "" }
   });
 
   const emit = defineEmits([
-    "update:comment",
-    "update:drugPhenotype",
-    "update:review",
-    "save-comment",
-    "save-review"
+    "update:germComment",
+    "update:resistance",
+    "update:auditComment",
+    "save-germComment",
+    "save-auditComment"
   ]);
 
-  const activeTab = ref("comment");
+  const activeTab = ref("germComment");
 
   const commentText = computed({
-    get: () => props.comment,
-    set: (val) => emit("update:comment", val)
+    get: () => props.germComment,
+    set: (val) => emit("update:germComment", val)
   });
 
   const drugPhenotypeText = computed({
-    get: () => props.drugPhenotype,
-    set: (val) => emit("update:drugPhenotype", val)
+    get: () => props.resistance,
+    set: (val) => emit("update:resistance", val)
   });
 
   const reviewText = computed({
-    get: () => props.review,
-    set: (val) => emit("update:review", val)
+    get: () => props.auditComment,
+    set: (val) => emit("update:auditComment", val)
   });
 
-  const operatorText = computed(() => props.operator || "-");
-  const operateTimeText = computed(() => props.operateTime || "-");
+  const operatorText = computed(() => props.operatorUser || "-");
+  const operateTimeText = computed(() => props.operatorTime || "-");
 
   const emitSaveComment = () => {
-    emit("save-comment", { comment: props.comment, drugPhenotype: props.drugPhenotype });
+    emit("save-germComment", { germComment: props.germComment, resistance: props.resistance });
   };
 
   const emitSaveReview = () => {
-    emit("save-review", { review: props.review });
+    emit("save-auditComment", { auditComment: props.auditComment });
   };
 </script>
 

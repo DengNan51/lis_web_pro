@@ -42,6 +42,13 @@ export const ybcj_getTableListByBarcode = (data) => {
 // 3 usages
 // description:"复审");SECOND_REVIEW( value:"13")
 
+// 样本采集-调his get sampleCollection/fetchHisApplyInfo
+export const ybcj_getSampleCollectionInfo = (data) => {
+  return http.request("post", "/sampleCollection/fetchHisApplyInfo", {
+    data: data
+  });
+};
+
 //样本采集-样本采集分页查询   
 export const ybcj_getTableListByStatus = (data) => {
   return http.request("post", "/sampleCollection/pageList", {

@@ -198,18 +198,6 @@
             </el-table>
           </div>
           </div>
-
-          <!-- 底部占位：细菌评语 / 审核意见 -->
-          <XjpyAndShyj
-            v-model:comment="xjForm.comment"
-            v-model:drugPhenotype="xjForm.drugPhenotype"
-            v-model:review="xjForm.review"
-            :operator="xjForm.operator"
-            :operate-time="xjForm.operateTime"
-            :drug-phenotype-options="xjForm.drugPhenotypeOptions"
-            @save-comment="handleSaveComment"
-            @save-review="handleSaveReview"
-          />
         </div>
       </div>
       <!-- 弹框：警告与危急值（三个表共用） -->
@@ -233,7 +221,6 @@
   import yangIcon from "@/assets/image/ybcl_view/icons/阳.svg";
   import yinIcon from "@/assets/image/ybcl_view/icons/阴.svg";
   import DialogJgywjz from "../Tab_tp_jz_py/components/dialog_jgywjz.vue";
-  import XjpyAndShyj from "../xjpy_and_shyj.vue";
   import ImageComp from "../../ImageComp.vue";
   import sampleImg from "@/assets/image/ybcl_view/icons/微生物图示例，对完接口后删掉.png";
   import {
@@ -246,11 +233,6 @@
      pygc_list,//培养观察列表
      pygc_delete,//培养观察删除
      pygc_save,//培养观察保存
-     xjpy_query,//细菌评语 查询
-     xjpy_save,//细菌评语 保存
-     shyj_query,//审核意见 查询
-     shyj_save,//审核意见 保存
-
     } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
   // props
@@ -294,19 +276,6 @@
     smear: null,
     inoculation: null,
     culture: null
-  });
-
-  // 细菌评语
-  const xjForm = reactive({
-    comment: "",
-    drugPhenotype: "",
-    review: "",
-    drugPhenotypeOptions: [
-      { label: "ESBL", value: "ESBL" },
-      { label: "CRE", value: "CRE" }
-    ],
-    operator: "迪丽热巴·迪力木拉提提",
-    operateTime: "2025.12.12 12:00:01"
   });
 
 
@@ -1037,7 +1006,7 @@
     }
   };
 
-  // \培养观察列表处理
+  // 培养观察列表处理
   const mapApiCultureRowToUiRow = (r) => {
     const row = makeRow({ ...(r || {}), __editing: false });
     ensureDynamicFields(row, cultureDynamicCols.value);
@@ -1091,20 +1060,15 @@
     if (dateType === "PYGC") return refreshCultureList(selected.inoculation);
   };
 
-  const handleSaveComment = () => {
-    ElMessage.success("保存细菌评语(示例)");
-  };
-
-  const handleSaveReview = () => {
-    ElMessage.success("保存审核意见(示例)");
-  };
 
   watch(
     () => [props.sampleData?.groupId, props.sampleData?.sampleId],
     () => {
+
       refreshSmearList();
       refreshInoculationList();
       refreshCultureDynamicCols();
+     refreshXjpyAndShyj();
       if (selected.inoculation) refreshCultureList(selected.inoculation);
     }
   );
