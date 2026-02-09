@@ -40,11 +40,11 @@
             <!-- 高级内容搜索表单 -->
             <div class="flex gap-[12px] flex-wrap">
               <div class="flex gap-[12px]">
-                <el-select v-model="searchForm.ybType" clearable class="w-[100px]" @change="handleSearch">
-                  <el-option v-for="item in selectedOptions.ybTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+                <el-select v-model="searchForm.queryType" clearable class="w-[100px]" @change="handleSearch">
+                  <el-option v-for="item in selectedOptions.queryTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <el-input v-model="searchForm.barcode" placeholder="请输入" class="w-[270px]" :suffix-icon="Search" @input="handleSearch"></el-input>
-                <el-checkbox v-model="searchForm.fuzzyMatch" :true-value="1" :false-value="0" label="模糊匹配" class="mr-[4px]" @change="handleSearch" />
+                <el-input v-model="searchForm.keyword" placeholder="请输入" class="w-[270px]" :suffix-icon="Search" @input="handleSearch"></el-input>
+                <el-checkbox v-model="searchForm.fuzzy" :true-value="1" :false-value="0" label="模糊匹配" class="mr-[4px]" @change="handleSearch" />
               </div>
               <div class="w-[100%]">
                 <!-- 多选 复选 -->
@@ -73,7 +73,7 @@
           :highlight-current-row="true"
           :pagination-is-show="false"
           :isShowSelection="true"
-          :selection-width="55"
+          selection-width="40px"
           @handleCurrentChange="handleRowClick"
           @handleSelectionChange="handleSelectionChange"
           @row-contextmenu="handleRowContextMenu"
@@ -261,7 +261,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, onMounted, computed } from "vue";
+import { ref, reactive, watch, onMounted, computed, nextTick } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import YbBaseInfo from "./YbBaseInfo.vue";
 import ContextMenu from "./ContextMenu.vue";
@@ -270,8 +270,9 @@ import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import { debounce } from "lodash-es";
 import {
+  ybjy_left_confirmSample, // 检验确认
   ybjy_left_ybxxTableList, // 样本列表表格接口
-  ybjy_left_confirmSample // 检验确认
+  ybjy_left_totalNum //样本总数
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 
 const props = defineProps({
@@ -360,9 +361,9 @@ const emptySearchForm = {
   dateType: 1, // 日期类型（默认检验日期）
   dateRange: [], // 日期范围
   today: 1, // 时间范围选择，默认选中当日
-  ybType: 1, // 样本类型（样本号1/姓名2/条码号3）
-  barcode: "", // 关键词输入
-  fuzzyMatch: 0, // 0-未勾选，1-勾选
+  queryType: 1, // 样本类型（样本号1/姓名2/条码号3）
+  keyword: "", // 关键词输入
+  fuzzy: 0, // 0-未勾选，1-勾选
   status: [] // 状态多选（检验中、检验确认）
 };
 
@@ -373,6 +374,8 @@ const searchForm = reactive({ ...emptySearchForm });
 const tableClickRow = ref(null);
 //选中的多行数据
 const tableSelectedRows = ref([]);
+// 样本总数
+const sampleTotalNum = ref(0);
 
 // 显示的样本号（来自表格选中行）
 const displaySampleNo = computed(() => {
@@ -404,7 +407,7 @@ const selectedOptions = reactive({
     { label: "两天内", value: 2 },
     { label: "三天内", value: 3 }
   ],
-  ybTypeOptions: [
+  queryTypeOptions: [
     { label: "样本号", value: 1 },
     { label: "姓名", value: 2 },
     { label: "条码号", value: 3 }
@@ -433,17 +436,26 @@ const columns = [
   { prop: "barCode", label: "条码号", minWidth: 120 },
   { prop: "urgentFlag", label: "急", minWidth: 60 },
   { prop: "itemName", label: "申请项目", minWidth: 120 },
-  { prop: "distributeTime", label: "分发时间", minWidth: 120 },
-  { prop: "acceptTime", label: "签收时间", minWidth: 120 },
+  { prop: "distributeTime", label: "接收时间", minWidth: 120 },
+  { prop: "signTime", label: "签收时间", minWidth: 120 },
   { prop: "patientName", label: "姓名", minWidth: 120 },
   { prop: "genderName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 60 },
   { prop: "bedNo", label: "床号", minWidth: 120 },
   { prop: "visitNo", label: "登记号", minWidth: 120 },
   { prop: "visitNo", label: "门诊号", minWidth: 120 },
-  { prop: "medicalRecordNo", label: "病案号", minWidth: 120 },
+  { prop: "visitNo", label: "住院号", minWidth: 120 },
   { prop: "inspectTime", label: "送检时间", minWidth: 120 },
-  { prop: "sampleTime", label: "采样时间", minWidth: 120 }
+  { prop: "sampleTime", label: "采样时间", minWidth: 120 },
+  { prop: "distributeTime", label: "申请时间", minWidth: 120 },
+  { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
+  { prop: "wardName", label: "病区", minWidth: 120 },
+  { prop: "medicalRecordNo", label: "病案号", minWidth: 120 },
+  { prop: "applyUserName", label: "申请医师", minWidth: 120 },
+  { prop: "labApplyId", label: "申请单号", minWidth: 120 },
+  { prop: "visitTypeName", label: "就诊类型", minWidth: 120 },
+  { prop: "patientId", label: "联系电话", minWidth: 120 },
+  { prop: "diagName", label: "诊断", minWidth: 120 }
 ];
 
 // 真实数据 API
@@ -451,26 +463,19 @@ const getTableListApi = async (params) => {
   try {
     // 构建接口入参
     const requestData = {
-      keyword: searchForm.barcode,
-      queryType: searchForm.ybType,
-      fuzzy: searchForm.fuzzyMatch,
-      sampleStatus: searchForm.status, // 已经是 number 数组，无需转换
-      timeType: searchForm.dateType,
-      startTime: searchForm.dateRange?.[0],
-      endTime: searchForm.dateRange?.[1],
-      groupId: props.groupId
+      keyword: searchForm.keyword,
+      queryType: searchForm.queryType, //查询类型 1:样本号 2:姓名 3:条码号
+      fuzzy: searchForm.fuzzy, //是否模糊搜索 1 是 0 否
+      sampleStatus: searchForm.status, // 样本状态(1检验中 2检验确认 3初审 4审核 5反审 6智审 7复查 8作废)
+      timeType: searchForm.dateType, //时间类型 1:检验日期 2:核收日期 3:审核日期 4:分发日期
+      startTime: searchForm.dateRange?.[0], //startTime
+      endTime: searchForm.dateRange?.[1], //endTime
+      groupId: props.groupId //组id
     };
 
     const res = await ybjy_left_ybxxTableList(requestData);
-
-    if (res.code === 0 && res.data) {
-      // return {
-      //   code: 200,
-      //   data: {
-      //     records: res.data,
-      //     total: res.data.length
-      //   }
-      // };
+    await getSampleTotalNum();
+    if (res.code === 200 && res.data) {
       return res;
     }
 
@@ -491,81 +496,21 @@ const getTableListApi = async (params) => {
       }
     };
   }
-
-  // 以下为Mock数据，保留作为fallback
-  /* return new Promise((resolve) => {
-    setTimeout(() => {
-      const sampleTypes = ["血清", "尿液", "粪便", "血液", "痰液", "脳脊液"];
-      const names = ["张三", "李四", "王五", "赵六", "刘七", "陈八", "周九", "吴十", "郑十一", "孙十二"];
-      const genders = ["男", "女"];
-      const applyItems = ["血常规", "尿常规", "血生化", "肿瘤标志物", "内分泌", "免疫功能"];
-
-      const mockData = Array.from({ length: 50 }, (_, i) => {
-        const randomDate = new Date(2024, Math.floor(Math.random() * 12), Math.floor(Math.random() * 28) + 1);
-        const dateStr = `${randomDate.getFullYear()}/${String(randomDate.getMonth() + 1).padStart(2, "0")}/${String(randomDate.getDate()).padStart(2, "0")}`;
-        const timeStr = `${String(Math.floor(Math.random() * 24)).padStart(2, "0")}:${String(Math.floor(Math.random() * 60)).padStart(2, "0")}`;
-        const isUrgent = Math.random() < 0.2; // 20%概率为急诊
-        const newlyData = i % 3 === 0 ? 1 : 0; // 每3条数据有1条是新增状态（可编辑）
-
-        return {
-          id: i + 1,
-          sampleNumber: `YB${String(i + 1).padStart(4, "0")}`, // YB0001格式
-          checkDate: dateStr,
-          checkTime: Math.random() > 0.3 ? timeStr : "", // 70%概率有检验时间
-          sampleType: sampleTypes[i % sampleTypes.length],
-          barcode: `BC${String(Math.floor(Math.random() * 1000000)).padStart(6, "0")}`, // BC123456格式
-          urgentFlag: isUrgent,
-          applyItem: applyItems[Math.floor(Math.random() * applyItems.length)],
-          dispatchTime: Math.random() > 0.4 ? `${dateStr} ${timeStr}` : "",
-          receiptTime: Math.random() > 0.5 ? `${dateStr} ${timeStr}` : "",
-          name: names[i % names.length],
-          gender: genders[i % genders.length],
-          age: Math.floor(Math.random() * 80) + 1,
-          bedNumber: Math.random() > 0.6 ? `${Math.floor(Math.random() * 9) + 1}-${String(Math.floor(Math.random() * 50) + 1).padStart(2, "0")}` : "", // 无床号表示门诊
-          registrationNumber: `REG${String(i + 1).padStart(6, "0")}`,
-          outpatientNumber: Math.random() > 0.4 ? `OUT${String(i + 1).padStart(6, "0")}` : "",
-          inpatientNumber: Math.random() > 0.5 ? `IN${String(i + 1).padStart(6, "0")}` : "",
-          medicalRecordNumber: `MR${String(i + 1).padStart(8, "0")}`,
-          sendTime: `${dateStr} ${timeStr}`,
-          samplingTime: `${dateStr} ${String(Math.floor(Math.random() * 24)).padStart(2, "0")}:${String(Math.floor(Math.random() * 60)).padStart(2, "0")}`,
-          receiveTime: `${dateStr} ${timeStr}`,
-          sealTime: Math.random() > 0.5 ? `${dateStr} ${timeStr}` : "",
-          inspectTime: Math.random() > 0.5 ? `${dateStr} ${timeStr}` : "",
-          clinicalDiagnosis: "高血压",
-          ethnicity: "汉族",
-          wardArea: Math.random() > 0.5 ? "内科病区" : "",
-          department: "内科",
-          doctor: "李医生",
-          medicalOrg: "某某医院",
-          newlyData, // 0-非新增（不可编辑），1-新增（可编辑）
-          // 底部信息字段
-          checkUserName: i % 5 === 0 ? "张敏" : i % 5 === 1 ? "李四" : i % 5 === 2 ? "王五" : "",
-          firstReviewUserName: i % 4 === 0 ? "李医生" : i % 4 === 1 ? "张医生" : "",
-          finalReviewUserName: i % 3 === 0 ? "迪丽热巴·迪力木拉提" : i % 3 === 1 ? "赵医生" : "",
-          // 状态图标（随机分配）
-          checkIcon: i % 7 === 0, // 检验中
-          initialIcon: i % 7 === 1, // 初审
-          auditIcon: i % 7 === 2, // 审核
-          recheckIcon: i % 7 === 3, // 复查
-          infoIcon: i % 5 === 0, // 信息图标
-          successIcon: i % 7 === 4, // 成功图标
-          printIcon: i % 8 === 5, // 打印图标
-          warningIcon: i % 10 === 6, // 警告图标
-          criticalIcon: i % 15 === 7 // 危急图标
-        };
-      });
-
-      resolve({
-        code: 200,
-        data: {
-          records: mockData,
-          total: mockData.length
-        }
-      });
-    }, 300);
-  }); */
 };
-
+//获取样本总数
+const getSampleTotalNum = async () => {
+  try {
+    let res = await ybjy_left_totalNum({
+      groupId: props.groupId,
+      startTime: searchForm.dateRange?.[0],
+      endTime: searchForm.dateRange?.[1],
+      timeType: searchForm.dateType
+    });
+    sampleTotalNum.value = res.data;
+  } catch (error) {
+    console.error("获取样本总数失败:", error);
+  }
+};
 // 搜索（防抖处理）
 const handleSearch = debounce(() => {
   tableRef.value?.getList(searchForm, true);
@@ -587,7 +532,7 @@ const handleReceive = async () => {
 
     const res = await ybjy_left_confirmSample(requestData);
 
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success(`核收成功: ${receiveForm.barcode}`);
 
       // 核收成功后处理
@@ -631,21 +576,30 @@ watch(
   }
 );
 
+// 获取预设日期范围（使用dayjs计算）
+const getPresetDateRange = (type) => {
+  const today = dayjs();
+  const todayStr = today.format("YYYY-MM-DD");
+
+  switch (type) {
+    case 1: // 当日：今天-今天
+      return [todayStr, todayStr];
+    case 2: // 两天内：昨天-今天
+      return [today.subtract(1, "day").format("YYYY-MM-DD"), todayStr];
+    case 3: // 三天内：前天-今天
+      return [today.subtract(2, "day").format("YYYY-MM-DD"), todayStr];
+    default:
+      return null;
+  }
+};
+
 // 监听today选择变化，自动设置日期范围
 watch(
   () => searchForm.today,
   (newVal) => {
-    const today = dayjs();
-
-    if (newVal === "1") {
-      // 当日：今天-今天
-      searchForm.dateRange = [today.format("YYYY-MM-DD"), today.format("YYYY-MM-DD")];
-    } else if (newVal === "2") {
-      // 两天内：昨天-今天
-      searchForm.dateRange = [today.subtract(1, "day").format("YYYY-MM-DD"), today.format("YYYY-MM-DD")];
-    } else if (newVal === "3") {
-      // 三天内：前天-今天
-      searchForm.dateRange = [today.subtract(2, "day").format("YYYY-MM-DD"), today.format("YYYY-MM-DD")];
+    const dateRange = getPresetDateRange(newVal);
+    if (dateRange) {
+      searchForm.dateRange = dateRange;
     }
   },
   { immediate: true } // 立即执行，设置默认值
@@ -659,23 +613,21 @@ watch(
       return;
     }
 
-    const today = dayjs();
     const [start, end] = newRange;
 
     // 检查是否匹配预设范围
-    const todayRange = [today.format("YYYY-MM-DD"), today.format("YYYY-MM-DD")];
-    const twoDayRange = [today.subtract(1, "day").format("YYYY-MM-DD"), today.format("YYYY-MM-DD")];
-    const threeDayRange = [today.subtract(2, "day").format("YYYY-MM-DD"), today.format("YYYY-MM-DD")];
+    let expectedToday = null;
+    for (let i = 1; i <= 3; i++) {
+      const presetRange = getPresetDateRange(i);
+      if (presetRange && start === presetRange[0] && end === presetRange[1]) {
+        expectedToday = i;
+        break;
+      }
+    }
 
-    if (start === todayRange[0] && end === todayRange[1]) {
-      searchForm.today = "1";
-    } else if (start === twoDayRange[0] && end === twoDayRange[1]) {
-      searchForm.today = "2";
-    } else if (start === threeDayRange[0] && end === threeDayRange[1]) {
-      searchForm.today = "3";
-    } else {
-      // 不在预设范围内，清空单选组选中
-      searchForm.today = "";
+    // 只有当期望值与当前值不同时才更新，避免不必要的赋值
+    if (searchForm.today !== expectedToday) {
+      searchForm.today = expectedToday;
     }
   }
 );
@@ -693,6 +645,7 @@ watch(
 
 // 行点击
 const handleRowClick = (row) => {
+  console.log("handleRowClick-row", row);
   tableClickRow.value = row;
   emit("rowClick", row);
 };
@@ -704,10 +657,28 @@ const handleSelectionChange = (rows) => {
 };
 
 // 刷新列表
-const refreshList = () => {
+const refreshList = (refreshTable = true) => {
   if (tableRef.value?.getList) {
-    tableRef.value.getList(searchForm, true);
+    tableRef.value.getList(searchForm, refreshTable);
   }
+};
+
+// 刷新列表并保持选中状态
+const refreshListAndKeepSelection = async (rowId) => {
+  if (!tableRef.value?.getList || !rowId) {
+    // 如果没有 rowId，直接调用普通刷新
+    refreshList();
+    return;
+  }
+
+  // 刷新列表
+  await refreshList(false);
+  await nextTick()
+  let targetRow = tableRef.value.tableData.find((row) => row.id === rowId);
+
+  await tableRef.value?.elTableRef?.setCurrentRow(targetRow);
+  // 手动调用 handleRowClick 来触发完整的选中逻辑
+  await handleRowClick(targetRow);
 };
 
 // 清空样本基本信息表单
@@ -719,6 +690,16 @@ const clearBaseForm = () => {
   if (ybBaseInfoRef.value?.clearForm) {
     ybBaseInfoRef.value.clearForm();
   }
+};
+
+// 获取样本基本信息表单数据
+const getBaseFormData = async () => {
+  if (!ybBaseInfoRef.value?.saveForm) {
+    return { success: false, error: "表单组件未加载" };
+  }
+
+  // 调用 YbBaseInfo 的 saveForm 方法进行表单验证并获取数据
+  return await ybBaseInfoRef.value.saveForm();
 };
 
 onMounted(() => {
@@ -748,7 +729,9 @@ const handleContextMenuSelect = (key) => {
 // 暴露方法供父组件调用
 defineExpose({
   refreshList,
-  clearBaseForm
+  refreshListAndKeepSelection,
+  clearBaseForm,
+  getBaseFormData
 });
 </script>
 

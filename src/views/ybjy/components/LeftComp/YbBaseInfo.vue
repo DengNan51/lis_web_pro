@@ -51,35 +51,32 @@ const formRef = ref();
 
 // 空表单模板（用于清空或重置表单）- 使用后端返回字段名
 const emptyForm = {
-  checkDate: "", // 检验日期
+  labApplyId: "", // 样本表id
   sampleNo: "", // 样本号
+  inspectionTime: "", // 检验日期
+  sampleType: "", // 样本类型
   barCode: "", // 条码号
-  visitNo: "", // 登记号/门诊号
-  visitType: "", // 就诊类型
-  visitTypeName: "", // 就诊类型名称
   urgentFlag: 0, // 加急标识
-  patientName: "", // 姓名
-  patientSex: "", // 性别
-  genderName: "", // 性别名称
+  distributeTime: "", // 分发时间
+  signTime: "", // 签收时间
+  patientName: "", // 患者姓名
+  patientSex: "", // 患者性别
   age: "", // 年龄
   ageUnit: "", // 年龄单位
-  medicalRecordNo: "", // 住院号/病案号
+  bedNo: "", // 床号
+  visitNo: "", // 就诊号
+  visitType: "", // 病人类型字典
+  medicalRecordNo: "", // 病案号
+  inspectTime: "", // 送检时间
   sampleTime: "", // 采样时间
-  acceptTime: "", // 签收时间
-  inspectTime: "", // 核收时间
-  checkUserName: "", // 检验者
-  firstReviewUserName: "", // 初审者
-  firstReviewTime: "", // 初审时间
-  finalReviewUserName: "", // 审核者
-  finalReviewTime: "", // 审核时间
-  remark: "", // 样本备注
   diagName: "", // 临床诊断
   nation: "", // 民族
-  bedNo: "", // 床号
-  wardName: "", // 病区
-  applyDeptName: "", // 科室
-  applyUserName: "", // 医生
-  medicalOrg: "", // 医疗机构（后端暂无，保留UI）
+  wardCode: "", // 病区编码
+  wardName: "", // 病区名称
+  applyDeptCode: "", // 申请科室编码
+  applyDeptName: "", // 申请科室名称
+  applyUserCode: "", // 申请人编码
+  applyUserName: "", // 申请人名称
   inspectionComment: "" // 检验评语
 };
 
@@ -93,12 +90,12 @@ const formConfig = computed(() => {
   const disabled = !isEditable.value;
 
   return [
-    // 107 检验日期（默认当日）
+    // 检验日期
     {
       type: "date",
       label: "检验日期",
       labelPosition: "left",
-      prop: "checkDate",
+      prop: "inspectionTime",
       span: 24,
       rules: [
         {
@@ -115,7 +112,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 105 样本号
+    // 样本号
     {
       type: "input",
       label: "样本号",
@@ -127,7 +124,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 103 条码号（长度50字符）
+    // 条码号
     {
       type: "input",
       label: "条码号",
@@ -140,7 +137,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 122 登记号（长度50字符）
+    // 就诊号
     {
       type: "input",
       label: "登记号",
@@ -153,7 +150,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 104 就诊类型
+    // 病人类型
     {
       type: "select",
       label: "就诊类型",
@@ -169,7 +166,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 加急标识 输入框
+    // 加急标识
     {
       type: "input",
       label: "加急标识",
@@ -182,7 +179,7 @@ const formConfig = computed(() => {
       }
     },
 
-    // 99 姓名（长度50字符）
+    // 患者姓名
     {
       type: "input",
       label: "姓名",
@@ -195,7 +192,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 98 性别（下拉取字典）
+    // 患者性别
     {
       type: "select",
       label: "性别",
@@ -211,7 +208,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 97 年龄
+    // 年龄
     {
       type: "input",
       label: "年龄",
@@ -224,7 +221,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 128 门诊号（50字符）
+    // 病案号
     {
       type: "input",
       label: "门诊号",
@@ -250,7 +247,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 96 采样时间
+    // 采样时间
     {
       type: "date",
       label: "采样时间",
@@ -265,12 +262,12 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 94 签收时间
+    // 签收时间
     {
       type: "date",
       label: "签收时间",
       labelPosition: "left",
-      prop: "acceptTime",
+      prop: "signTime",
       span: 24,
       attrs: {
         type: "datetime",
@@ -280,7 +277,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 93 核收时间
+    // 送检时间
     {
       type: "date",
       label: "核收时间",
@@ -385,7 +382,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 110 民族（下拉取字典）
+    // 民族
     {
       type: "select",
       label: "民族",
@@ -401,7 +398,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 117 床号（50字符）
+    // 床号
     {
       type: "input",
       label: "床号",
@@ -414,7 +411,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 118 病区（50字符）
+    // 病区名称
     {
       type: "input",
       label: "病区",
@@ -427,7 +424,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 114 科室（下拉取字典）
+    // 申请科室名称
     {
       type: "select",
       label: "科室",
@@ -443,7 +440,7 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 119 医生（50字符）
+    // 申请人名称
     {
       type: "input",
       label: "医生",
@@ -494,7 +491,7 @@ watch(
       Object.keys(form).forEach((key) => {
         form[key] = emptyForm[key];
       });
-      form.checkDate = dayjs().format("YYYY-MM-DD HH:mm:ss");
+      form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
     }
   }
 );
@@ -512,8 +509,8 @@ watch(
       });
 
       // 如果是编辑状态且检验日期为空，设置默认值为当日
-      if (newVal.newlyData === 1 && !form.checkDate) {
-        form.checkDate = dayjs().format("YYYY-MM-DD HH:mm:ss");
+      if (newVal.newlyData === 1 && !form.inspectionTime) {
+        form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
       }
     }
   },
@@ -523,9 +520,9 @@ watch(
 // 初始化时，如果是新增状态，设置检验日期默认值
 onMounted(() => {
   if (props.isAddStatus) {
-    form.checkDate = dayjs().format("YYYY-MM-DD HH:mm:ss");
-  } else if (props.sampleData?.newlyData === 1 && !form.checkDate) {
-    form.checkDate = dayjs().format("YYYY-MM-DD HH:mm:ss");
+    form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
+  } else if (props.sampleData?.newlyData === 1 && !form.inspectionTime) {
+    form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
   }
 });
 
@@ -550,15 +547,17 @@ const clearForm = () => {
 const saveForm = async () => {
   try {
     // 验证表单
-    await formRef.value?.validate();
+    const valid = await formRef.value?.validate();
+    
+    if (!valid) {
+      return { success: false, error: "表单验证失败" };
+    }
 
-    // TODO: 调用保存接口
-    console.log("保存表单数据:", form);
-
+    // 返回完整的表单数据
     return { success: true, data: { ...form } };
   } catch (error) {
     console.error("表单验证失败:", error);
-    return { success: false, error };
+    return { success: false, error: "请正确填写必填项" };
   }
 };
 

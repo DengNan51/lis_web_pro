@@ -256,17 +256,6 @@
             <KssAddDialog ref="kssDialogRef" @confirm="handleKssConfirm" />
           </div>
           </div>
-          <!-- 底部：细菌评语 / 审核意见 -->
-          <XjpyAndShyj
-            v-model:comment="xjForm.comment"
-            v-model:drugPhenotype="xjForm.drugPhenotype"
-            v-model:review="xjForm.review"
-            :operator="xjForm.operator"
-            :operate-time="xjForm.operateTime"
-            :drug-phenotype-options="xjForm.drugPhenotypeOptions"
-            @save-comment="handleSaveComment"
-            @save-review="handleSaveReview"
-          />
         </div>
       </div>
 
@@ -290,7 +279,6 @@
   import yangIcon from "@/assets/image/ybcl_view/icons/阳.svg";
   import yinIcon from "@/assets/image/ybcl_view/icons/阴.svg";
   import DialogJgywjz from "../Tab_tp_jz_py/components/dialog_jgywjz.vue";
-  import XjpyAndShyj from "../xjpy_and_shyj.vue";
   import KssAddDialog from "./kss_add_dialog.vue";
   import ImageComp from "../../ImageComp.vue";
   import sampleImg from "@/assets/image/ybcl_view/icons/微生物图示例，对完接口后删掉.png";
@@ -307,10 +295,6 @@
     ym_defaultAntibiotic_list, // 药敏结果 默认抗生素列表（引用默认抗生素）
     ym_antibiotic_list,// 药敏结果 抗生素列表（+抗生素）
     ym_antibiotic_status,// 药敏结果 查询药敏状态
-    xjpy_query,//细菌评语 查询
-    xjpy_save,//细菌评语 保存
-    shyj_query,//审核意见 查询
-    shyj_save,//审核意见 保存
   } from "@/api/server/ybjy/ybjy_right_wsw.js";
   const props = defineProps({
     sampleData: { type: Object, default: null },
@@ -348,18 +332,6 @@ const imageList = ref([
   const selected = reactive({
     id: null,
     ast: null
-  });
-
-  const xjForm = reactive({
-    comment: "",
-    drugPhenotype: "",
-    review: "",
-    drugPhenotypeOptions: [
-      { label: "ESBL", value: "ESBL" },
-      { label: "CRE", value: "CRE" }
-    ],
-    operator: "迪丽热巴·迪力木拉提提",
-    operateTime: "2025.12.12 12:00:01"
   });
 
   const makeRow = (base = {}) => {
@@ -563,7 +535,10 @@ const imageList = ref([
     if (!row) return ElMessage.warning("请先选择一行");
 
     if (cmd === "warn") {
-      dialogJgywjzRef.value?.open({ level: "warning", content: "", statusText: "未发送" });
+      // 警告与危急值：
+      // - dateType: 固定传 YM（药敏）
+      // - itemResultId: 传当前选中鉴定结果行 id
+      dialogJgywjzRef.value?.open({ dateType: "YM", itemResultId: row.id });
       return;
     }
     if (cmd === "positive") {
@@ -692,20 +667,15 @@ const imageList = ref([
   };
 
   const handleDialogSave = (payload) => {
-    ElMessage.success(`保存(示例)：${payload.level}`);
+    // payload 字段与接口一致：{ id, dateType, itemResultId, alertLevel, alertContent }
+    refreshList();
   };
 
   const handleDialogSend = (payload) => {
-    ElMessage.success(`发送危急值(示例)：${payload.level}`);
+    // payload 字段与接口一致：{ id, dateType, itemResultId, alertLevel, alertContent }
+    refreshList();
   };
 
-  const handleSaveComment = () => {
-    ElMessage.success("保存细菌评语(示例)");
-  };
-
-  const handleSaveReview = () => {
-    ElMessage.success("保存审核意见(示例)");
-  };
 
   // mock的动态列数据：当接口没数据/报错时用于兜底展示（便于你后续联调接口）
   const mockJdColumnPropertyResp = () => {
