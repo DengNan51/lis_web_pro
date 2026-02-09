@@ -518,10 +518,10 @@ const handleSearch = debounce(() => {
 
 // 核收操作
 const handleReceive = async () => {
-  if (!receiveForm.barcode.trim()) {
-    ElMessage.warning("请输入样本号或条码");
-    return;
-  }
+  // if (!receiveForm.barcode.trim()) {
+  //   ElMessage.warning("请输入样本号或条码");
+  //   return;
+  // }
 
   try {
     // 调用后端核收接口 - 这里使用检验确认接口
