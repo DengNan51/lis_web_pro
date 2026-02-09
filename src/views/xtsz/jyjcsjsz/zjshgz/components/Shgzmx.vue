@@ -18,6 +18,19 @@
       </div>
       <template v-if="selectedObj?.id || isAdding">
         <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="150px">
+          <template #label-dellaPercent>
+            <span class="text-blue-600">或</span>
+            或Della百分比
+          </template>
+          <template #label-historyCompareValue>
+            <span class="text-blue-600">或</span>
+            历史结果差比对值
+          </template>
+          <template #label-calcLogic>
+            <span class="text-blue-600">或</span>
+            多项目结果联合判断
+          </template>
+
           <!-- 单个项目 -->
           <template #singleItemId>
             <searchSelectVal
@@ -125,9 +138,9 @@ const emptyForm = {
   compareJudgFlag: "1",
   compareDay: null,
   itemRules: "",
-  multiOneItemSymbol: MultiItemSymbolEnum[0].value,
-  multiTwoItemSymbol: MultiItemSymbolEnum[0].value,
-  multiItemResultSymbol: MultiItemSymbolEnum[0].value
+  multiOneItemSymbol: "",
+  multiTwoItemSymbol: "",
+  multiItemResultSymbol: ""
 };
 const form = reactive({ ...emptyForm });
 
