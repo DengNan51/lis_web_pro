@@ -14,7 +14,9 @@
     <div class="mt-3 border border-dashed border-[#e5e6eb] rounded-md p-3">
       <div class="text-[#4e5969] font-medium mb-2 flex items-center justify-between">
         <span>规则设置</span>
-        <el-button type="primary" :disabled="!(selectedObj?.id || isAdding)" @click="handleSave">{{ isAdding ? "新增" : "保存" }}</el-button>
+        <el-button type="primary" :disabled="!(selectedObj?.id || isAdding)" @click="handleSave">
+          {{ isAdding ? "新增" : "保存" }}
+        </el-button>
       </div>
       <template v-if="selectedObj?.id || isAdding">
         <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="150px">
@@ -122,7 +124,8 @@ const MultiItemSymbolEnum = [
   { label: "+", value: "+" },
   { label: "-", value: "-" },
   { label: "×", value: "×" },
-  { label: "÷", value: "÷" }
+  { label: "÷", value: "÷" },
+  { label: "=", value: "=" }
 ];
 
 const emptyForm = {
@@ -147,36 +150,131 @@ const emptyForm = {
   multiItemResult: "",
   multiItemResultHx: computed(() => {
     // 多项目结果联合判断计算逻辑, 空显示字符串
-    return (form.multiOneItemId || '') + (form.multiOneItemSymbol || '') +
-     (form.multiTwoItemId || '') + (form.multiTwoItemSymbol || '') +
-     (form.multiThirdItemId || '') + (form.multiItemResultSymbol || '') +
-     (form.multiItemResult || '');
+    return (form.multiOneItemId || "") + (form.multiOneItemSymbol || "") + (form.multiTwoItemId || "") + (form.multiTwoItemSymbol || "") + (form.multiThirdItemId || "") + (form.multiItemResultSymbol || "") + (form.multiItemResult || "");
   })
 };
 const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
-  { type: "select", label: "结果类型", span: 8, prop: "resultType", options: fixedDicts.value.AuditRuleResultTypeEnum, attrs: { valueKey: "id", labelKey: "name" } },
+  {
+    type: "select",
+    label: "结果类型",
+    span: 8,
+    prop: "resultType",
+    options: fixedDicts.value.AuditRuleResultTypeEnum,
+    attrs: { valueKey: "id", labelKey: "name" }
+  },
   { type: "slot", label: "单个项目", span: 8, prop: "singleItemId" },
-  { type: "select", label: "对比方式", span: 8, prop: "compareWay", options: AuditRuleCompareTypeEnum, attrs: { valueKey: "id", labelKey: "name" } },
+  {
+    type: "select",
+    label: "对比方式",
+    span: 8,
+    prop: "compareWay",
+    options: AuditRuleCompareTypeEnum,
+    attrs: { valueKey: "id", labelKey: "name" }
+  },
   { type: "input", label: "对比数值", span: 8, prop: "compareValue" },
 
-  { type: "input", label: "Della百分比", span: 8, prop: "dellaPercent", attrs: { type: "number" } },
-  { type: "input", label: "历史结果差比对值", span: 8, prop: "historyCompareValue" },
-  { type: "slot", label: "", labelWidth: "0px", span: 24, prop: "judgeGroup" },
+  {
+    type: "input",
+    label: "Della百分比",
+    span: 8,
+    prop: "dellaPercent",
+    attrs: { type: "number" }
+  },
+  {
+    type: "input",
+    label: "历史结果差比对值",
+    span: 8,
+    prop: "historyCompareValue"
+  },
+  {
+    type: "slot",
+    label: "",
+    labelWidth: "0px",
+    span: 24,
+    prop: "judgeGroup"
+  },
 
-  { type: "slot", label: "多项目结果联合判断", span: 24, prop: "calcLogic" },
+  {
+    type: "slot",
+    label: "多项目结果联合判断",
+    span: 24,
+    prop: "calcLogic"
+  },
 
-  { type: "search-select-val", span: 4, prop: "multiOneItemId", attrs: { clearable: true, sendData: { testGroupId: props.selectedRow.sampleGroup }, httpFn: xmsz_getTableList, label: "tname", value: "id", listName: "records" } },
-  { type: "select", span: 3, prop: "multiOneItemSymbol", options: MultiItemSymbolEnum, attrs: { clearable: true } },
+  {
+    type: "search-select-val",
+    span: 4,
+    prop: "multiOneItemId",
+    attrs: {
+      defaults: [{ id: form.multiOneItemId, tname: form.multiOneItemName }],
+      clearable: true,
+      sendData: { testGroupId: props.selectedRow.sampleGroup },
+      httpFn: xmsz_getTableList,
+      label: "tname",
+      value: "id",
+      listName: "records"
+    }
+  },
+  {
+    type: "select",
+    span: 3,
+    prop: "multiOneItemSymbol",
+    options: MultiItemSymbolEnum,
+    attrs: { clearable: true }
+  },
 
-  { type: "search-select-val", span: 4, prop: "multiTwoItemId", attrs: { sendData: { clearable: true, testGroupId: props.selectedRow.sampleGroup }, httpFn: xmsz_getTableList, label: "tname", value: "id", listName: "records" } },
-  { type: "select", span: 3, prop: "multiTwoItemSymbol", options: MultiItemSymbolEnum, attrs: { clearable: true } },
+  {
+    type: "search-select-val",
+    span: 4,
+    prop: "multiTwoItemId",
+    attrs: {
+      defaults: [{ id: form.multiTwoItemId, tname: form.multiTwoItemName }],
+      clearable: true,
+      sendData: { clearable: true, testGroupId: props.selectedRow.sampleGroup },
+      httpFn: xmsz_getTableList,
+      label: "tname",
+      value: "id",
+      listName: "records"
+    }
+  },
+  {
+    type: "select",
+    span: 3,
+    prop: "multiTwoItemSymbol",
+    options: MultiItemSymbolEnum,
+    attrs: { clearable: true }
+  },
 
-  { type: "search-select-val", span: 4, prop: "multiThirdItemId", attrs: { sendData: { clearable: true, testGroupId: props.selectedRow.sampleGroup }, httpFn: xmsz_getTableList, label: "tname", value: "id", listName: "records" } },
-  { type: "select", span: 3, prop: "multiItemResultSymbol", options: MultiItemSymbolEnum, attrs: { clearable: true } },
+  {
+    type: "search-select-val",
+    span: 4,
+    prop: "multiThirdItemId",
+    attrs: {
+      defaults: [{ id: form.multiThirdItemId, tname: form.multiThirdItemName }],
+      clearable: true,
+      sendData: { clearable: true, testGroupId: props.selectedRow.sampleGroup },
+      httpFn: xmsz_getTableList,
+      label: "tname",
+      value: "id",
+      listName: "records"
+    }
+  },
+  {
+    type: "select",
+    span: 3,
+    prop: "multiItemResultSymbol",
+    options: MultiItemSymbolEnum,
+    attrs: { clearable: true }
+  },
 
-  { type: "input", span: 3, prop: "multiItemResult" },
+  {
+    type: "input",
+    span: 3,
+    prop: "multiItemResult",
+    attrs: {}
+  },
   { type: "input", span: 24, prop: "multiItemResultHx" }
 ]);
 
