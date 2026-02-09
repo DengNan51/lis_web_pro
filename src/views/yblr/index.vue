@@ -9,6 +9,9 @@ import { yblr_getDetail, yblr_getItems, yblr_getList, yblr_getSpecialty, yblr_sa
 import { ElMessage } from "element-plus";
 import SearchSelectVal from "@/components/searchSelectVal/index.vue";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { getPrintConfigApi } from "@/api/server/print";
 
 const { dicts } = useDicts(["visitType", "gender"], true);
 
@@ -18,6 +21,21 @@ const formData = ref({
   itemList: [],
   urgentFlag: 0
 });
+
+// 使用通用的 PDF 打印 Hook
+const {
+  pdfViewerRef: printViewerRef,
+  pdfPrintConfig,
+  printBarcodeByVisitType,
+  handlePdfReady,
+  handlePdfError
+} = usePdfPrint();
+
+const pdfPrintMethods = {
+  setRef: (el) => (printViewerRef.value = el),
+  onReady: handlePdfReady,
+  onError: handlePdfError
+};
 
 const reset = () => {
   formData.value = {
@@ -52,9 +70,29 @@ const save = debounce(async () => {
   await yblr_save({
     ...formData.value,
     autoGenerateBarCode: headerForm.value.autoGenerateBarCode
-  }).then((res) => {
+  }).then(async (res) => {
     if (res.code == 200) {
       ElMessage.success("保存成功");
+      
+      // 如果勾选了打印条码，则自动打印
+      if (headerForm.value.printBarCode) {
+        try {
+          // 获取打印配置
+          const printConfig = await getPrintConfigApi();
+
+          const baseConfig = {
+            serverUrl: printConfig.serverUrl,
+            token: printConfig.token,
+            projectCode: printConfig.projectCode
+          };
+
+          // 使用当前表单数据进行打印（formData 包含了条码号等信息）
+          await printBarcodeByVisitType([formData.value], baseConfig);
+        } catch (error) {
+          console.error("打印条码失败:", error);
+          ElMessage.error("保存成功，但打印条码失败");
+        }
+      }
     }
   });
 
@@ -132,6 +170,7 @@ const table3Filter = ref({
   createTime: dayjs().format("YYYY-MM-DD") // 默认当天
 });
 const table3Ref = ref();
+const currentSelectedRow = ref(null); // 当前选中的行
 const columns3 = ref([
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "patientSex", label: "性别", minWidth: 60 },
@@ -159,6 +198,9 @@ const getTableListApi3 = (params) => {
   });
 };
 const handleCurrentChange = (currentRow) => {
+  // 保存当前选中的行
+  currentSelectedRow.value = currentRow;
+  
   if (!currentRow?.id) {
     return;
   }
@@ -169,6 +211,33 @@ const handleCurrentChange = (currentRow) => {
       formData.value = res.data;
     }
   });
+};
+
+/**
+ * 打印条码
+ */
+const handlePrintBarcode = async () => {
+  if (!currentSelectedRow.value) {
+    ElMessage.warning("请先选择要打印的样本");
+    return;
+  }
+
+  try {
+    // 获取打印配置（不包含 templateId）
+    const res = await getPrintConfigApi();
+
+    const baseConfig = {
+      serverUrl: res.serverUrl,
+      token: res.token,
+      projectCode: res.projectCode
+    };
+
+    // 使用 Hook 提供的按 visitType 分类打印方法
+    // 将当前选中的行转为数组
+    await printBarcodeByVisitType([currentSelectedRow.value], baseConfig);
+  } catch (error) {
+    console.error("打印条码失败:", error);
+  }
 };
 
 onMounted(async () => {
@@ -302,7 +371,7 @@ onMounted(async () => {
             @change="() => table3Ref?.getList()"
           ></search-select-val>
           <el-input v-model="table3Filter.keyword" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search" @change="() => table3Ref?.getList()" @keydown.enter="() => table3Ref?.getList()"></el-input>
-          <el-button type="primary">打印条码</el-button>
+          <el-button type="primary" @click="handlePrintBarcode">打印条码</el-button>
         </div>
       </div>
 
@@ -314,6 +383,9 @@ onMounted(async () => {
         </ShowTable>
       </div>
     </div>
+
+    <!-- 条码打印 -->
+    <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
   </div>
 </template>
 

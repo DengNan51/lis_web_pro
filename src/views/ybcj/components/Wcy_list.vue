@@ -152,17 +152,14 @@ const printDialogColumns = ref([]);
 const {
   pdfViewerRef: printViewerRef,
   pdfPrintConfig,
-  printPdf,
+  printBarcodeByVisitType,
   handlePdfReady,
   handlePdfError
 } = usePdfPrint();
 
-// 保存当前打印的条码
-const currentBarcodes = ref('');
-
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
-  onReady: () => handlePdfReady(currentBarcodes.value),
+  onReady: handlePdfReady,
   onError: handlePdfError
 };
 
@@ -269,34 +266,17 @@ const handleStatusChange = async (action) => {
     print_tm: {
       needSelection: true,
       handler: async () => {
-        const barcodes = selectedRows.value.map((e) => e.barCode)
-        if (barcodes.find(e => e.printFlag === 1)) {
-          ElMessage.warning('存在已打印的条码，不能重复打印')
-          return
-        }
-
-        const barCodesStr = barcodes.join(',')
-
-        // 保存条码供 handlePdfReady 使用
-        currentBarcodes.value = barcodes;
-
-        // 模拟从接口获取配置参数
+        // 获取打印配置（不包含 templateId）
         const res = await getPrintConfigApi();
 
-        const dynamicConfig = {
+        const baseConfig = {
           serverUrl: res.serverUrl,
           token: res.token,
-          projectCode: res.projectCode,
-          templateId: res.templateId
+          projectCode: res.projectCode
         };
 
-        // 使用 Hook 提供的打印方法，传入动态获取的配置
-        printPdf({
-          ...dynamicConfig,
-          queryParams: {
-            barcode: barCodesStr
-          }
-        });
+        // 使用 Hook 提供的按 visitType 分类打印方法
+        await printBarcodeByVisitType(selectedRows.value, baseConfig);
       }
     },
     // 申请单（后续完善）
