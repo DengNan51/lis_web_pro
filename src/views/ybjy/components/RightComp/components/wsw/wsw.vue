@@ -100,7 +100,8 @@ const TAB_TYPE_TO_NAME = {
   4: "ym_jd"
 };
 
-const enabledDynamicTabs = ref(new Set(["tp_jz_py", "tp", "jz_py", "ym_jd"]));
+const enabledDynamicTabs = ref(new Set());
+const dynamicTabsLoaded = ref(false);
 
 // 标签页配置（基础tab固定；4个动态tab由接口返回控制显示）
 const baseTabList = [
@@ -145,6 +146,7 @@ const tabList = computed(() => {
   return baseTabList.filter((t) => {
     if (!t || !t.component) return false;
     if (["tp_jz_py", "tp", "jz_py", "ym_jd"].includes(t.name)) {
+      if (!dynamicTabsLoaded.value) return false;
       return enabledDynamicTabs.value.has(t.name);
     }
     return true;
@@ -160,6 +162,7 @@ const currentTabComponent = computed(() => {
 //刷新动态tab类型
 const refreshTabTypes = async () => {
   try {
+    dynamicTabsLoaded.value = false;
     const res = await tab_table_type({
       groupId: props.groupId || null,
       sampleId: props.sampleData?.id || null
@@ -167,21 +170,15 @@ const refreshTabTypes = async () => {
     const list = res?.data && res?.data.length ? res?.data : [];
     const nextEnabled = new Set(list.map((it) => TAB_TYPE_TO_NAME[String(it?.type)]).filter(Boolean));
 
-    // nextEnabled 为空时不覆盖（避免接口返回了未知 type 或脏数据导致把动态 tab 全关掉）
-    enabledDynamicTabs.value = nextEnabled.size ? nextEnabled : enabledDynamicTabs.value;
+    enabledDynamicTabs.value = nextEnabled;
+    dynamicTabsLoaded.value = true;
   } catch (error) {
     console.error("获取 tab 类型失败:", error);
     // 异常时走 mock，确保页面可用
     enabledDynamicTabs.value = new Set([]);
+    dynamicTabsLoaded.value = true;
   }
 };
-// 检验组id和样本id改变时重新查动态tab
-watch(
-  () => [props.sampleData?.groupId, props.sampleData?.sampleId],
-  () => {
-    refreshTabTypes();
-  }
-);
 // 这段代码是标签页系统的“安全卫士”，确保永远不会出现“激活了一个不存在的标签”这种情况
 watch(
   () => tabList.value.map((t) => t.name).join(","),
@@ -205,7 +202,7 @@ const refreshXjpy = async () => {
     if (!ok) return ElMessage.error(res?.message || "细菌评语查询失败");
 
     const d = res?.data || {};
-    xjMeta.germCommentId = d?.id ?? 0;
+    xjMeta.germCommentId = d?.id ?? null;
     xjForm.germComment = d?.germComment ?? "";
 
     const firstResistance = Array.isArray(d?.resistance) ? d.resistance[0] : null;
@@ -221,7 +218,7 @@ const refreshXjpy = async () => {
 
 // 审核意见查询：shyj_query({ sampleId, startTime:'', endTime:'' })
 const refreshShyj = async () => {
-  const sampleId = props.sampleData?.id ?? 2;
+  const sampleId = props.sampleData?.id ?? null;
   if (!sampleId) return;
 
   try {
@@ -230,7 +227,7 @@ const refreshShyj = async () => {
     if (!ok) return ElMessage.error(res?.message || "审核意见查询失败");
 
     const d = res?.data || {};
-    xjMeta.auditCommentId = d?.id ?? 0;
+    xjMeta.auditCommentId = d?.id ?? null;
     xjForm.auditComment = d?.auditComment ?? "";
 
     // 两个接口都可能返回操作者信息，这里用"有值则覆盖"的方式兜底展示
@@ -257,9 +254,10 @@ const handleSaveComment = async (payloadFromChild) => {
     const resistance = selectedValue ? [{ code: String(selectedValue), name: opt?.label ?? String(selectedValue) }] : [];
 
     const payload = {
-      id: xjMeta.germCommentId ?? 0,
+      id: xjMeta.germCommentId ?? null,
       germComment: payloadFromChild.germComment,
-      resistance
+      resistance,
+      sampleId: props.sampleData?.id ?? null,
     };
 
     const res = await xjpy_save(payload);
@@ -280,8 +278,9 @@ const handleSaveReview = async (payloadFromChild) => {
   try {
     // payloadFromChild: { resistance }（来自 xjpy_and_shyj.vue 的 emit）
     const payload = {
-      id: xjMeta.auditCommentId ?? 0,
-      resistance: payloadFromChild.resistance
+      id: xjMeta.auditCommentId ?? null,
+      auditComment: payloadFromChild.auditComment,
+      sampleId: props.sampleData?.id ?? null,
     };
 
     const res = await shyj_save(payload);
@@ -307,7 +306,7 @@ const handleTabChange = (tabName) => {
 
 // 添加数据刷新的watch
 watch(
-  () => [props.sampleData?.id, props.sampleData?.sampleId],
+  () => [props.groupId, props.sampleData?.id],
   () => {
     refreshTabTypes();
     // 如果当前在需要显示XjpyAndShyj的标签页，同时刷新细菌评语和审核意见数据
@@ -319,7 +318,6 @@ watch(
 
 // 组件挂载时初始化数据
 onMounted(async () => {
-  await refreshTabTypes();
   if (!HIDE_XJPY_TABS.includes(activeTab.value)) {
     refreshXjpyAndShyj();
   }
