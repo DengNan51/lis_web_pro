@@ -15,8 +15,8 @@ export const acceptSample = (data) => {
 
 //获取当前检验组下的用户
 export const getUserListByGroup = (data) => {
-  return http.request("get", "/system/user/getList", {
-    params: data
+  return http.request("post", "/system/user/getList", {
+    data: data
   });
 };
 
