@@ -628,10 +628,10 @@ const handleOperationLog = () => {
  * 打印预览
  */
 const handlePrintPreview = async () => {
-  // if (!leftClickSampleData.value) {
-  //   ElMessage.warning("请先选择样本");
-  //   return;
-  // }
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
 
   // 使用 Hook 打开模板打印
   await openTemplatePrint({
