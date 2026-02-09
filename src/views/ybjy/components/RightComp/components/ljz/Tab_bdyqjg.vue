@@ -99,7 +99,7 @@ const loadTableData = async () => {
 
   try {
     const res = await ybjy_ty_bdyqjg_list({
-      sampleId: props.sampleData.sampleNo,
+      sampleId: props.sampleData.id,
       itemId: filterProject.value,
       resultNo: filterSeqNo.value ? parseInt(filterSeqNo.value) : '',
       startTime: "",
@@ -228,7 +228,7 @@ onMounted(() => {
  * 用于父组件在 tab 切换或样本变化时调用
  */
 const refreshData = () => {
-  if (props.sampleData?.sampleNo || props.sampleData?.id) {
+  if (props.sampleData?.id) {
     loadTableData();
   }
 };

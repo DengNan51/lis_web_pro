@@ -165,7 +165,7 @@ const loadLeftTableData = async () => {
 
   try {
     const res = await ybjy_ty_xgyz_reportList({
-      sampleId: props.sampleData.sampleNo,
+      sampleId: props.sampleData.id,
       itemId: 0,
       resultNo: 0,
       startTime: "",
@@ -253,7 +253,7 @@ onMounted(() => {
  * 用于父组件在 tab 切换或样本变化时调用
  */
 const refreshData = () => {
-  if (props.sampleData?.sampleNo || props.sampleData?.id) {
+  if (props.sampleData?.id) {
     loadLeftTableData();
   }
 };

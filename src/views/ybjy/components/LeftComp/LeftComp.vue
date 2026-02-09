@@ -112,7 +112,7 @@
 
       <!-- 底部统计 -->
       <div class="border-t border-[#e5e6eb] text-[14px]">
-        <div class="px-3 py-[4px]">总样本数：{{ tableRef?.total || 0 }}</div>
+        <div class="px-3 py-[4px]">总样本数：{{ sampleTotalNum }}</div>
         <div class="flex items-center justify-between px-[12px] py-[8px]" style="background: linear-gradient(90deg, #f5f8ff 0%, #f6f4ff 100%)">
           <span>检验人:{{ bottomInfo.checkUserName || "-" }}</span>
           <span>初审人:{{ bottomInfo.firstReviewUserName || "-" }}</span>

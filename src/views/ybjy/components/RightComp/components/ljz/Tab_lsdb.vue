@@ -191,7 +191,7 @@ const handleQuery = async () => {
   try {
     // 调用历史对比列表接口
     const res = await ybjy_ty_lsdb_list({
-      sampleId: props.sampleData?.sampleNo || props.sampleData?.id,
+      sampleId: props.sampleData?.id,
       sampleType: filterForm.value.sampleType,
       startTime: filterForm.value.dateRange?.[0]?.replace(/\//g, '-') || "",
       endTime: filterForm.value.dateRange?.[1]?.replace(/\//g, '-') || "",
@@ -790,7 +790,7 @@ const loadChartData = async (projectRow) => {
   try {
     // 调用趋势图接口
     const res = await ybjy_ty_lsdb_graphic({
-      sampleId: props.sampleData?.sampleNo || props.sampleData?.id || 0,
+      sampleId: props.sampleData?.id || 0,
       itemId: projectRow.itemId || projectRow.projectId, // 项目ID
       resultNo: projectRow.resultNo || 0, // 结果序号
       startTime: filterForm.value.dateRange?.[0]?.replace(/\//g, '-') || "",
