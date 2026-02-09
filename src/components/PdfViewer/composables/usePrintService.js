@@ -120,7 +120,7 @@ export function usePrintService(getPdfBase64Fn) {
    * 提示用户打开打印服务
    */
   const promptPrintServiceUrl = () => {
-    ElMessage.warning('请打开本机打印服务！')
+    // ElMessage.warning('请打开本机打印服务！')
   }
 
   /**

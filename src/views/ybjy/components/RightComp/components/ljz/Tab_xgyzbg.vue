@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-26 09:44:04
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-06 10:38:26
+ * @LastEditTime: 2026-02-09 10:33:12
  * @FilePath: \lis_web\src\views\ybcl\components\RightComp\components\ljz\Tab_xgyzbg.vue
  * @Description: 相关医嘱报告
 -->
@@ -165,7 +165,7 @@ const loadLeftTableData = async () => {
 
   try {
     const res = await ybjy_ty_xgyz_reportList({
-      sampleId: props.sampleData.sampleNo || 0,
+      sampleId: props.sampleData.id,
       itemId: 0,
       resultNo: 0,
       startTime: "",
@@ -245,6 +245,21 @@ watch(
 
 onMounted(() => {
   initData();
+});
+
+// ========== 暴露刷新方法给父组件 ==========
+/**
+ * 刷新当前 Tab 数据
+ * 用于父组件在 tab 切换或样本变化时调用
+ */
+const refreshData = () => {
+  if (props.sampleData?.id) {
+    loadLeftTableData();
+  }
+};
+
+defineExpose({
+  refreshData
 });
 </script>
 

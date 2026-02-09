@@ -3,10 +3,7 @@
     <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
       <!-- 审核人下拉选择 -->
       <el-form-item label="审核人" prop="username" class="relative">
-        <el-select v-model="form.username" placeholder="请选择审核人" clearable class="w-full">
-          <el-option v-for="user in userOptions" :key="user.id" :label="user.name" :value="user.id" />
-        </el-select>
-        <!-- <span v-if="userOptions.length > 0" class="absolute top-0 right-2 text-xs px-2 py-0.5 bg-yellow-100 text-yellow-800 rounded" style="transform: translateY(-50%)">{{ userOptions.length }}</span> -->
+        <searchSelectVal v-model="form.username" placeholder="请选择" clearable :httpFn="getUserListByGroup" :sendData="{ status: 1 }" label="name" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" />
       </el-form-item>
 
       <!-- 审核人密码 -->
@@ -27,7 +24,11 @@
 <script setup>
 import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
-import { ybjy_left_firstCheck, ybjy_left_audit } from "@/api/server/ybjy/ybjy_left_yb.js";
+import {
+  getUserListByGroup, //获取当前检验组下的用户
+  ybjy_left_firstCheck,
+  ybjy_left_audit
+} from "@/api/server/ybjy/ybjy_left_yb.js";
 
 const props = defineProps({
   groupId: {

@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-28 18:08:12
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-06 10:07:48
+ * @LastEditTime: 2026-02-09 10:31:10
  * @FilePath: \lis_web\src\views\ybcl\components\RightComp\components\ljz\Tab_lsdb.vue
  * @Description: 历史对比页面
 -->
@@ -22,14 +22,14 @@
                 <div class="mb-3">
                   <div class="label-text mb-2">样本类型</div>
                   <el-select v-model="filterForm.sampleType" placeholder="请选择" size="default" style="width: 100%" @change="handleFilterChange">
-                    <el-option v-for="(item,index) in dicts.sample_type" :key="index" :label="item.tname" :value="item.value"/>
+                    <el-option v-for="(item,index) in dicts.sample_type" :key="index" :label="item.name" :value="item.value"/>
                   </el-select>
                 </div>
 
                 <!-- 日期范围 -->
                 <div class="mb-3">
                   <div class="label-text mb-2">日期范围</div>
-                  <el-date-picker v-model="filterForm.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" size="default" style="width: 100%" value-format="YYYY/MM/DD" format="YYYY/MM/DD" @change="handleFilterChange" />
+                  <el-date-picker v-model="filterForm.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" size="default" style="width: 100%" value-format="YYYY-MM-DD" format="YYYY-MM-DD" @change="handleFilterChange" />
                 </div>
 
                 <!-- 仅显示当前检验项目 -->
@@ -99,10 +99,10 @@ import ShowTable from "@/components/showTable/index.vue";
 import LimitEchart from "@/views/zk/echarts/Limit_echart.vue/Limit_echart.vue";
 import { ElMessage } from "element-plus";
 import { 
-  getCurrentUserCheckGroup  //获取当前用户检查小组
+  getCurrentUserCheckGroup  //获取当前用户检查小组   获取groupOptions
  } from "@/api/server/ybjy/ybjy_left_yb.js";
 import {
-  ybjy_ty_lsdb_list, //列表数据查询
+  ybjy_ty_lsdb_list, //上面  右侧 列表数据查询
   ybjy_ty_lsdb_graphic //趋势图
 } from "@/api/server/ybjy/ybjy_right_ljz";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
@@ -119,8 +119,8 @@ const selectedProject = ref(null);
 
 // 筛选表单
 const filterForm = ref({
-  sampleType: "xueqing", // 样本类型（xueqing/xuejiang/quanxue/niaoye）
-  dateRange: [], // 日期范围（格式：YYYY/MM/DD）
+  sampleType: "", // 样本类型（数字，字典值）
+  dateRange: [], // 日期范围（格式：YYYY-MM-DD）
   currentItemFlag: 0 // 仅显示当前检验项目（转换为currentItemFlag：1/0）
 });
 
@@ -162,10 +162,10 @@ const handleFilterChange = () => {
 const fetchGroupOptions = async () => {
   try {
     const res = await getCurrentUserCheckGroup();
-    if (res?.code === 0 || res?.code === 200) {
-      // 假设后端返回格式：[{ id: 1, groupName: "临检" }, ...]
+    if (res?.code === 200 && res?.data) {
+      // 后端返回格式：[{ id: 1, tname: "临检", spcialtyType: "clinical" }, ...]
       groupOptions.value = (res.data || []).map(item => ({
-        label: item.groupName || item.name || `小组${item.id}`,
+        label: item.tname || item.groupName || `小组${item.id}`,
         value: item.id,
         checked: false
       }));
@@ -193,8 +193,8 @@ const handleQuery = async () => {
     const res = await ybjy_ty_lsdb_list({
       sampleId: props.sampleData?.id,
       sampleType: filterForm.value.sampleType,
-      startTime: filterForm.value.dateRange?.[0] || "",
-      endTime: filterForm.value.dateRange?.[1] || "",
+      startTime: filterForm.value.dateRange?.[0]?.replace(/\//g, '-') || "",
+      endTime: filterForm.value.dateRange?.[1]?.replace(/\//g, '-') || "",
       currentItemFlag: filterForm.value.currentItemFlag,
       groupIds: checkedGroups.map(g => g.value)
     });
@@ -202,11 +202,23 @@ const handleQuery = async () => {
     if (res?.code === 0 || res?.code === 200) {
       // 处理接口返回的数据
       const responseData = res.data || [];
-      // TODO: 根据实际返回格式处理数据，目前使用模拟数据格式
-      // 假设后端返回的数据结构需要转换
       console.log("接口返回数据:", responseData);
       
-      // 暂时使用模拟数据格式（等接口联调后替换）
+      // 接口返回 MapObject 数组（动态键值对结构）
+      // 需要根据实际返回的数据结构进行解析
+      // 示例格式：[{key1: value1, key2: value2}, ...]
+      // 其中 key 为动态日期列，value 为检验项目数据
+      
+      // 如果接口返回空数据或格式不符，使用模拟数据
+      if (!responseData || responseData.length === 0) {
+        ElMessage.warning("暂无历史对比数据");
+        rawTableData.value = [];
+        dateColumns.value = [];
+        return;
+      }
+      
+      // TODO: 根据实际返回格式处理数据
+      // 当前使用模拟数据格式进行开发测试
       const mockData = {
       // 动态日期列 - 7个历史检验记录
       dateColumns: [
@@ -779,53 +791,44 @@ const loadChartData = async (projectRow) => {
     // 调用趋势图接口
     const res = await ybjy_ty_lsdb_graphic({
       sampleId: props.sampleData?.id || 0,
-      itemId: projectRow.projectId, // 项目ID（根据实际字段调整）
-      resultNo: 0, // 根据实际需求设置
-      startTime: filterForm.value.dateRange?.[0] || "",
-      endTime: filterForm.value.dateRange?.[1] || ""
+      itemId: projectRow.itemId || projectRow.projectId, // 项目ID
+      resultNo: projectRow.resultNo || 0, // 结果序号
+      startTime: filterForm.value.dateRange?.[0]?.replace(/\//g, '-') || "",
+      endTime: filterForm.value.dateRange?.[1]?.replace(/\//g, '-') || ""
     });
 
     if (res?.code === 0 || res?.code === 200) {
-      // 接口返回的数据直接赋值给chartData
-      // 后端返回的data结构应该符合Limit_echart组件的要求
-      chartData.value = {
-        title: `检验项目趋势 — ${projectRow.rowName}`,
-        ...res.data
-      };
-    } else {
-      ElMessage.error(res?.message || "获取趋势图数据失败");
+      // 接口返回的是 LabQcGraphicVO 格式，包含：
+      // yAxisData, xAxisData, limitUp, limitDown, qcData, series
+      // 需要转换为 Limit_echart 组件期望的格式
+      const apiData = res.data || {};
       
-      // 失败时使用备用数据
-      const seriesData = [];
-      dateColumns.value.forEach((col, index) => {
-        const cellData = projectRow[col.prop];
-        if (cellData && cellData.content) {
-          seriesData.push({
-            date: col.label,
-            value: parseFloat(cellData.content) || 0,
-            yqName: col.instrument,
-            count: col.count
-          });
-        }
-      });
+      // 转换 series 数据格式
+      const convertedSeries = (apiData.series || []).map(s => ({
+        name: s.name,
+        color: s.color,
+        // 合并 data, normalData, excludedData
+        data: [...(s.data || []), ...(s.normalData || []), ...(s.excludedData || [])].map(item => ({
+          date: item.date,
+          value: item.value,
+          yqName: item.instrumentName || '',
+          count: 1 // 接口数据中没有 count，暂时使用1
+        }))
+      }));
 
       chartData.value = {
         title: `检验项目趋势 — ${projectRow.rowName}`,
-        limitUp: projectRow.limitUp || null,
-        limitDown: projectRow.limitDown || null,
-        yAxisData: [],
-        series: [
-          {
-            name: projectRow.rowName,
-            data: seriesData,
-            color: "#5470c6"
-          }
-        ],
+        limitUp: apiData.limitUp,
+        limitDown: apiData.limitDown,
+        yAxisData: apiData.yAxisData || [],
+        series: convertedSeries,
         echartsConfig: {
           showLabel: true,
-          showLegend: false
+          showLegend: convertedSeries.length > 1
         }
       };
+    } else {
+      ElMessage.error(res?.message || "获取趋势图数据失败");
     }
   } catch (error) {
     console.error("获取趋势图数据失败:", error);
@@ -851,6 +854,25 @@ watch(
   },
   { immediate: false }
 );
+
+// ========== 暴露刷新方法给父组件 ==========
+/**
+ * 刷新当前 Tab 数据
+ * 用于父组件在 tab 切换或样本变化时调用
+ */
+const refreshData = () => {
+  // 如果有样本数据且有勾选的小组，则刷新列表
+  if (props.sampleData) {
+    const checkedGroups = groupOptions.value.filter((g) => g.checked);
+    if (checkedGroups.length > 0) {
+      handleQuery();
+    }
+  }
+};
+
+defineExpose({
+  refreshData
+});
 </script>
 
 <style scoped lang="scss">

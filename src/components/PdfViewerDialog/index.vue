@@ -31,7 +31,7 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="handleClose">关闭</el-button>
-        <!-- <el-button type="primary" @click="handlePrint" :loading="isPrinting">打印</el-button> -->
+        <el-button type="primary" @click="handlePrint" :loading="isPrinting">打印</el-button>
         <!-- <el-button type="success" @click="handleDownload" :loading="isDownloading">下载</el-button> -->
       </div>
     </template>
@@ -43,11 +43,18 @@ import { ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import PdfViewer from '@/components/PdfViewer/index.vue'
 
+const props = defineProps({
+  // 接收外部传入的打印处理函数
+  onPrint: {
+    type: Function,
+    default: null
+  }
+})
+
 const dialogVisible = ref(false)
 const dialogTitle = ref('PDF预览')
 const pdfViewerRef = ref(null)
 const isPrinting = ref(false)
-const isDownloading = ref(false)
 
 // PDF配置
 const pdfConfig = reactive({
@@ -59,7 +66,9 @@ const pdfConfig = reactive({
   customInputs: null,
   queryParams: null,
   additionalData: null,
-  specialInputs: null
+  specialInputs: null,
+  serviceType: 'lis-report', // 打印服务类型，用于区分打印机
+  barCodes: '' // 条码数据
 })
 
 /**
@@ -74,6 +83,9 @@ const pdfConfig = reactive({
  * @param {Object} config.queryParams - 查询参数(realtime模式)
  * @param {Object} config.additionalData - 附加数据
  * @param {Object} config.specialInputs - 特殊输入
+ * @param {String} config.serviceType - 打印服务类型，用于区分打印机
+ * @param {String} config.barCodes - 条码数据
+ * @param {Function} config.onPrint - 自定义打印处理函数
  * @param {String} title - 弹窗标题
  */
 const openDialog = (config, title = 'PDF预览') => {
@@ -86,7 +98,10 @@ const openDialog = (config, title = 'PDF预览') => {
     customInputs: config.customInputs || null,
     queryParams: config.queryParams || null,
     additionalData: config.additionalData || null,
-    specialInputs: config.specialInputs || null
+    specialInputs: config.specialInputs || null,
+    serviceType: config.serviceType || 'lis-report',
+    barCodes: config.barCodes || '',
+    onPrint: config.onPrint || null
   })
   
   dialogTitle.value = title
@@ -97,7 +112,6 @@ const openDialog = (config, title = 'PDF预览') => {
 const handleClose = () => {
   dialogVisible.value = false
   isPrinting.value = false
-  isDownloading.value = false
 }
 
 // PDF准备就绪
@@ -111,47 +125,50 @@ const handleError = (error) => {
   ElMessage.error('PDF加载失败: ' + error.message)
 }
 
-// 打印PDF
+// 打印PDF - 使用外部传入的打印处理函数
 const handlePrint = async () => {
   if (!pdfViewerRef.value) {
     ElMessage.warning('PDF未加载完成')
     return
   }
   
-  try {
-    isPrinting.value = true
-    await pdfViewerRef.value.printFile('default')
-    ElMessage.success('打印成功')
-  } catch (error) {
-    console.error('打印失败:', error)
-    ElMessage.error('打印失败: ' + error.message)
-  } finally {
-    isPrinting.value = false
-  }
-}
-
-// 下载PDF
-const handleDownload = async () => {
-  if (!pdfViewerRef.value) {
-    ElMessage.warning('PDF未加载完成')
+  if (!pdfConfig.barCodes) {
+    ElMessage.warning('条码数据为空')
     return
   }
   
-  try {
-    isDownloading.value = true
-    await pdfViewerRef.value.downloadPDF()
-    ElMessage.success('下载成功')
-  } catch (error) {
-    console.error('下载失败:', error)
-    ElMessage.error('下载失败: ' + error.message)
-  } finally {
-    isDownloading.value = false
+  // 如果有自定义打印函数，使用自定义函数
+  if (pdfConfig.onPrint) {
+    isPrinting.value = true
+    try {
+      await pdfConfig.onPrint(pdfViewerRef.value, pdfConfig.serviceType, pdfConfig.barCodes)
+      // 打印成功后关闭弹窗
+      dialogVisible.value = false
+    } catch (error) {
+      console.error('打印失败:', error)
+    } finally {
+      isPrinting.value = false
+    }
+  } else {
+    // 默认打印逻辑
+    try {
+      isPrinting.value = true
+      await pdfViewerRef.value.printFile(pdfConfig.serviceType, pdfConfig.barCodes)
+      ElMessage.success('打印成功')
+      dialogVisible.value = false
+    } catch (error) {
+      console.error('打印失败:', error)
+      ElMessage.error('打印失败: ' + (error.message || '未知错误'))
+    } finally {
+      isPrinting.value = false
+    }
   }
 }
 
 // 暴露方法给父组件
 defineExpose({
-  openDialog
+  openDialog,
+  pdfViewerRef
 })
 </script>
 

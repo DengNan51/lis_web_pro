@@ -20,7 +20,7 @@
           clearable
           class="!w-[240px]"
           :httpFn="ybjy_ty_bdyqjg_itemList"
-          :sendData="{ sampleId: props.sampleData?.id || 0 }"
+          :sendData="{ sampleId: props.sampleData?.id }"
           label="itemName"
           value="itemId"
           :includeKeyword="false"
@@ -99,9 +99,9 @@ const loadTableData = async () => {
 
   try {
     const res = await ybjy_ty_bdyqjg_list({
-      sampleId: props.sampleData.sampleNo || 0,
-      itemId: filterProject.value || 0,
-      resultNo: filterSeqNo.value ? parseInt(filterSeqNo.value) : 0,
+      sampleId: props.sampleData.id,
+      itemId: filterProject.value,
+      resultNo: filterSeqNo.value ? parseInt(filterSeqNo.value) : '',
       startTime: "",
       endTime: ""
     });
@@ -154,12 +154,12 @@ const handleAdopt = async () => {
     // 遍历选中行，逐个调用采用结果接口
     const promises = selectedRows.value.map((row) =>
       ybjy_ty_bdyqjg_use({
-        itemId: filterProject.value || 0,
+        itemId: filterProject.value,
         sortNo: row.sortNo || "",
-        sampleId: props.sampleData?.id || 0,
+        sampleId: props.sampleData?.id,
         instrument_date: "",
         sampleNo: "",
-        instrumentId: 0
+        instrumentId: ''
       })
     );
 
@@ -220,6 +220,21 @@ watch(
 
 onMounted(() => {
   initData();
+});
+
+// ========== 暴露刷新方法给父组件 ==========
+/**
+ * 刷新当前 Tab 数据
+ * 用于父组件在 tab 切换或样本变化时调用
+ */
+const refreshData = () => {
+  if (props.sampleData?.id) {
+    loadTableData();
+  }
+};
+
+defineExpose({
+  refreshData
 });
 </script>
 
