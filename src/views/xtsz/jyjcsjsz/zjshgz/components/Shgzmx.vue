@@ -33,7 +33,7 @@
               pageSizeKey="pageSize"
               pageKey="pageNum"
               :includeKeyword="true"
-              :defaults="[{ id: form.singleItemId, tname: form.singleItemName }]"
+              :defaults="form.singleItemId && form.singleItemName ? [{ id: form.singleItemId, tname: form.singleItemName }] : []"
             />
           </template>
           <template #judgeGroup>
