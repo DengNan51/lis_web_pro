@@ -65,7 +65,7 @@ const groupColumns = [
   { prop: "defaultFlag", label: "是否缺省", width: 120 },
   { prop: "defaultValue", label: "缺省值", width: 120 },
   { prop: "updateTime", label: "分配时间", width: 120 },
-  { prop: "action", label: "操作", width: 120, align: "center", fixed: 'right' }
+  { prop: "action", label: "操作", width: 60, align: "center", fixed: "right" }
 ];
 
 const deviceColumns = [
@@ -127,7 +127,7 @@ const cancelDevice = async () => {
   } catch (e) {}
 };
 
-const openGroupDialog = () => dlgGroup.value?.open({ itemId: props.selectedId });
+const openGroupDialog = (row) => dlgGroup.value?.open({ ...row });
 const openDeviceDialog = () => {
   if (!currentGroupId.value) {
     ElMessage.warning("请先点击上方表格选择一个小组");
