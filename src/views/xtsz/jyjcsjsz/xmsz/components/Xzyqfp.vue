@@ -13,6 +13,9 @@
         <template #defaultFlag="{ row }">
           <el-tag :type="row.defaultFlag == 1 ? 'success' : 'danger'">{{ row.defaultFlag == 1 ? "是" : "否" }}</el-tag>
         </template>
+        <template #action="{ row }">
+          <el-button size="small" link type="primary" @click="openGroupDialog(row)">编辑</el-button>
+        </template>
       </ShowTable>
     </div>
 
@@ -61,7 +64,8 @@ const groupColumns = [
   { prop: "groupName", label: "小组名称", minWidth: 160 },
   { prop: "defaultFlag", label: "是否缺省", width: 120 },
   { prop: "defaultValue", label: "缺省值", width: 120 },
-  { prop: "updateTime", label: "分配时间", width: 120 }
+  { prop: "updateTime", label: "分配时间", width: 120 },
+  { prop: "action", label: "操作", width: 120, align: "center", fixed: 'right' }
 ];
 
 const deviceColumns = [
