@@ -10,7 +10,21 @@
   <el-dialog v-model="visible" width="520px" :close-on-click-modal="false" title="分配仪器" @close="handleClose">
     <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
       <template #instrumentId>
-        <searchSelectVal v-model="form.instrumentId" placeholder="请选择" clearable class="w-[240px]" :httpFn="yqsz_getTableList" :sendData="{ status: 1, groupId: props.groupId }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
+        <searchSelectVal
+          v-model="form.instrumentId"
+          :defaults="[{ tname: form.instrumentName, id: form.instrumentId }]"
+          placeholder="请选择"
+          clearable
+          class="w-[240px]"
+          :httpFn="yqsz_getTableList"
+          :sendData="{ status: 1, groupId: props.groupId }"
+          label="tname"
+          value="id"
+          listName="records"
+          pageSizeKey="pageSize"
+          pageKey="pageNum"
+          :includeKeyword="true"
+        />
       </template>
     </CustomForm>
     <template #footer>
@@ -24,7 +38,7 @@
 import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { xmsz_fpyq_save, yqsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_fpyq_save, yqsz_getTableList, yqsz_yqxm_updateTableItem } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 const emits = defineEmits(["success"]);
 const props = defineProps({
   selectedId: {
@@ -47,21 +61,23 @@ const formConfig = computed(() => [
   { type: "input", label: "仪器通道号", span: 24, prop: "channelNo", attrs: { placeholder: "请输入" } }
 ]);
 
-const open = () => {
-  Object.assign(form, emptyForm);
+const open = (row) => {
+  Object.assign(form, emptyForm, row);
   visible.value = true;
 };
 
 const handleSave = async () => {
   await formRef.value?.validate?.();
-  await xmsz_fpyq_save({
-    // 仪器id: instrumentId
-    // 项目id:itemIds
-    // 仪器通道号：channelNo
-    ...form,
-    itemIds: [props.selectedId],
-    groupId: props.groupId
-  });
+  await yqsz_yqxm_updateTableItem([
+    {
+      // 仪器id: instrumentId
+      // 项目id:itemIds
+      // 仪器通道号：channelNo
+      ...form,
+      itemIds: [props.selectedId],
+      groupId: props.groupId
+    }
+  ]);
   ElMessage.success("保存成功");
   visible.value = false;
   emits("success");
