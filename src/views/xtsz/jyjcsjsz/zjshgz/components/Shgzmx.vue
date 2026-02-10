@@ -208,7 +208,7 @@ const formConfig = computed(() => [
     span: 4,
     prop: "multiOneItemId",
     attrs: {
-      defaults: [{ id: form.multiOneItemId, tname: form.multiOneItemName }],
+      defaults: form.multiOneItemName && [{ id: form.multiOneItemId, tname: form.multiOneItemName }],
       clearable: true,
       sendData: { testGroupId: props.selectedRow.sampleGroup },
       httpFn: xmsz_getTableList,
@@ -230,7 +230,7 @@ const formConfig = computed(() => [
     span: 4,
     prop: "multiTwoItemId",
     attrs: {
-      defaults: [{ id: form.multiTwoItemId, tname: form.multiTwoItemName }],
+      defaults: form.multiTwoItemName && [{ id: form.multiTwoItemId, tname: form.multiTwoItemName }],
       clearable: true,
       sendData: { clearable: true, testGroupId: props.selectedRow.sampleGroup },
       httpFn: xmsz_getTableList,
@@ -252,7 +252,7 @@ const formConfig = computed(() => [
     span: 4,
     prop: "multiThirdItemId",
     attrs: {
-      defaults: [{ id: form.multiThirdItemId, tname: form.multiThirdItemName }],
+      defaults: form.multiThirdItemName && [{ id: form.multiThirdItemId, tname: form.multiThirdItemName }],
       clearable: true,
       sendData: { clearable: true, testGroupId: props.selectedRow.sampleGroup },
       httpFn: xmsz_getTableList,
