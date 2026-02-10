@@ -67,7 +67,7 @@ const props = defineProps({
 const activeTab = ref("ybjg");
 
 // 不显示XjpyAndShyj的标签页
-const HIDE_XJPY_TABS = ["ybjg", "lsdb", "xgyzbg"];
+const HIDE_XJPY_TABS = ["lsdb", "xgyzbg"];
 
 // 细菌评语/审核意见表单数据
 const xjForm = reactive({
