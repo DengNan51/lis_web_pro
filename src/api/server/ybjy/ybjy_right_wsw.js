@@ -66,6 +66,12 @@ export const shyj_save= (data) => {
     data
   });
 }
+// 审核意见 耐药表型 下拉框列表
+export const shyj_resistanceList= (data) => {
+  return http.request("post", "/sampleProcess/microItem/auditComment/resistanceList", {
+    data
+  });
+}
 
 
 //一般结果--------------------------------------------------------------
@@ -87,6 +93,19 @@ export const ybjg_delete= (data) => {
     data
   });
 }
+// 一般结果-查询未添加项目
+export const ybjg_unsetList= (data) => {
+  return http.request("post", "/sampleProcess/microItem/unsetList", {
+    data
+  });
+}
+// 一般结果-新增项目
+export const ybjg_add= (data) => {
+  return http.request("post", "/sampleProcess/microItem/add", {
+    data
+  });
+}
+
 
 
 //涂片--------------------------------------------------------------

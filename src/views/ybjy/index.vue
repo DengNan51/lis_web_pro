@@ -3,8 +3,8 @@
     <!-- 顶部：选择小组 -->
     <HeaderTab v-model:selected-group="selectedGroup" @change="handleGroupChange" />
     <!-- 按钮群 -->
-    <div class="px-[12px] py-[8px]">
-      <ButtonsComp :btn-config="btnConfig">
+    <div class="px-[12px] py-[8px] btnDiv">
+      <ButtonsComp :btn-config="btnConfig" styleType="img">
         <template #right>
           <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
           <el-checkbox class="mr-[8px]" v-model="showGraphInfo">显示图形信息</el-checkbox>
@@ -56,7 +56,32 @@ import {
   ybjy_left_invalidSample, //点击删除 删除
   ybjy_left_cancelInvalidSample //点击删除检验单恢复 删除检验单恢复
 } from "@/api/server/ybjy/ybjy_left_yb.js";
-import { getPrintConfigApi } from "@/api/server/print"
+import { getPrintConfigApi } from "@/api/server/print";
+//图片刷新
+import shuaxinImg from "@/assets/image/ybcl_view/topIcons/刷新.svg";
+//图片新增
+import xinzengImg from "@/assets/image/ybcl_view/topIcons/新增.svg";
+//图片保存
+import baochunImg from "@/assets/image/ybcl_view/topIcons/保存.svg";
+//图片检验确认
+import jianyanquerenImg from "@/assets/image/ybcl_view/topIcons/检验确认.svg";
+//图片初审
+import chushenImg from "@/assets/image/ybcl_view/topIcons/初审.svg";
+//图片审核
+import shenheImg from "@/assets/image/ybcl_view/topIcons/审核.svg";
+//图片取消确认
+import qxcquerenImg from "@/assets/image/ybcl_view/topIcons/取消确认.svg";
+//图片取消审核
+import qxcshenheImg from "@/assets/image/ybcl_view/topIcons/取消确认.svg";
+//图片打印预览
+import yuanyinImg from "@/assets/image/ybcl_view/topIcons/预览打印.svg";
+//图片样本处理
+import ybclImg from "@/assets/image/ybcl_view/topIcons/样本处理.svg";
+//图片批量处理
+import plclImg from "@/assets/image/ybcl_view/topIcons/批量处理.svg";
+//图片设置
+import szImg from "@/assets/image/ybcl_view/topIcons/设置.svg";
+
 
 // VITE_HIDE_SAMPLE 全局变量 是否隐藏样本处理
 const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
@@ -68,7 +93,7 @@ const selectedGroup = ref({ groupId: "", groupType: "" });
 const showSampleInfo = ref(true);
 
 // 显示图形信息
-const showGraphInfo = ref(false);
+const showGraphInfo = ref(true);
 
 const leftClickSampleData = ref(null); // 选中的样本数据
 const leftSelectedSamples = ref([]); // 左边表格选中的样本
@@ -111,53 +136,63 @@ const btnConfig = computed(() => {
     {
       label: "刷新",
       type: "primary",
+      url: shuaxinImg,
       onClick: () => handleAction("刷新")
     },
     {
       label: "新增",
       type: "primary",
+      url: xinzengImg,
       onClick: () => handleAction("新增")
     },
     {
       label: "保存",
       type: "primary",
+      url: baochunImg,
       onClick: () => handleAction("保存")
     },
     {
       label: "检验确认",
       type: "primary",
+      url: jianyanquerenImg,
       onClick: () => handleAction("检验确认")
     },
     {
       label: "初审",
       type: "primary",
+      url: chushenImg,
       onClick: () => handleAction("初审")
     },
     {
       label: "审核",
       type: "primary",
+      url: shenheImg,
       onClick: () => handleAction("审核")
     },
     {
       label: "取消确认",
       type: "danger",
       plain: true,
+      url: qxcquerenImg,
       onClick: () => handleAction("取消确认")
     },
     {
       label: "取消审核",
       type: "danger",
       plain: true,
+      url: qxcshenheImg,
       onClick: () => handleAction("取消审核")
     },
     {
       label: "打印预览",
       plain: true,
+      url: yuanyinImg,
       onClick: () => handleAction("打印预览")
     },
     {
       label: "样本处理",
       type: "primary",
+      url: ybclImg,
       isDropdown: true,
       dropdownProps: { placement: "bottom-start", trigger: "click" },
       buttonProps: { text: false },
@@ -176,6 +211,7 @@ const btnConfig = computed(() => {
     {
       label: "批量处理",
       type: "primary",
+      url: plclImg,
       isDropdown: true,
       dropdownProps: { placement: "bottom-start", trigger: "click" },
       buttonProps: { text: false },
@@ -188,6 +224,7 @@ const btnConfig = computed(() => {
     {
       label: "设置",
       type: "primary",
+      url: szImg,
       isDropdown: true,
       dropdownProps: { placement: "bottom-start", trigger: "click" },
       buttonProps: { text: false },
@@ -646,7 +683,7 @@ const handlePrintPreview = async () => {
     params: {
       id: leftClickSampleData.value.id
     },
-    model: 'preview',
+    model: "preview"
   });
 };
 
@@ -671,13 +708,11 @@ const handleReprintBarcode = async () => {
 
     // 使用 Hook 提供的按 visitType 分类打印方法
     // 注意：leftClickSampleData.value 是单个对象，需要转为数组
-    const selectedRows = Array.isArray(leftClickSampleData.value) 
-      ? leftClickSampleData.value 
-      : [leftClickSampleData.value];
-    
+    const selectedRows = Array.isArray(leftClickSampleData.value) ? leftClickSampleData.value : [leftClickSampleData.value];
+
     await printBarcodeByVisitType(selectedRows, baseConfig);
   } catch (error) {
-    console.error('补打条码失败:', error);
+    console.error("补打条码失败:", error);
   }
 };
 
@@ -746,4 +781,12 @@ onMounted(() => {
 
 <style scoped lang="scss">
 /* 样式已使用原子类 */
+.btnDiv {
+  position: relative;
+  z-index: 10;
+  border-bottom: 1px solid #e7e7e7;
+  background: #fff;
+  box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
+}
 </style>

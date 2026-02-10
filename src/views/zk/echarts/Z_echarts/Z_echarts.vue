@@ -536,13 +536,13 @@ const initChart = () => {
             // legend图标与series的symbol匹配，自动分配
             icon: s.symbol || SYMBOLS[index % SYMBOLS.length]
           })) || [],
-      top: 10
+      top: 0
     },
     grid: {
       left: "4%",
       right: "4%",
       bottom: "15%", // 增加底部空间，为倾斜的 X 轴标签预留空间
-      top: hiddenTopLine ? "8%" : "6%", // 隐藏封顶线时增加顶部空间，防止数据点标签被裁剪
+      top: hiddenTopLine ? "10%" : "6%", // 隐藏封顶线时增加顶部空间，防止数据点标签被裁剪
       containLabel: true
     },
     xAxis: {
@@ -729,6 +729,7 @@ const initChart = () => {
               label: {
                 show: true,
                 position: "top",
+                distance: 0,
                 formatter: (params) => {
                   // params.data 格式: [index, value, dataObject]
                   if (!Array.isArray(params.data) || params.data.length < 3) return "";
@@ -829,10 +830,12 @@ const initChart = () => {
           })
         : []),
       // 垂直线 series（根据 showVerticalLine 控制）
-      ...(showVerticalLine && props.chartData.series && props.chartData.series.length > 0? props.chartData.series.flatMap((seriesItem, seriesIndex) => {
-        // props.chartData?.echartsConfig?.xAxisType === "date" 分为两种情况 normalData：正常数据     excludedData：不正常点 打岔的   ： data:质控
-        const seriesData =props.chartData?.echartsConfig?.xAxisType === "date" ? seriesItem.normalData || [] : seriesItem.data || [];
-            return seriesData.map((dataItem, dataIndex) => {
+      ...(showVerticalLine && props.chartData.series && props.chartData.series.length > 0
+        ? props.chartData.series.flatMap((seriesItem, seriesIndex) => {
+            // props.chartData?.echartsConfig?.xAxisType === "date" 分为两种情况 normalData：正常数据     excludedData：不正常点 打岔的   ： data:质控
+            const seriesData = props.chartData?.echartsConfig?.xAxisType === "date" ? seriesItem.normalData || [] : seriesItem.data || [];
+            return seriesData
+              .map((dataItem, dataIndex) => {
                 // 跳过 null 值
                 if (dataItem === null || dataItem === undefined) return null;
 
@@ -864,7 +867,8 @@ const initChart = () => {
                   yAxisIndex: 0,
                   silent: true // 不响应鼠标事件
                 };
-              }).filter((item) => item !== null); // 过滤掉 null 值
+              })
+              .filter((item) => item !== null); // 过滤掉 null 值
           })
         : []),
       // 实时分割线 series（深绿色竖线，根据数据点的 showSplitLine 属性控制）
@@ -1039,5 +1043,6 @@ onBeforeUnmount(() => {
   height: 100%;
   min-width: 400px;
   min-height: 400px;
+  border: 1px solid #e0e0e0;
 }
 </style>

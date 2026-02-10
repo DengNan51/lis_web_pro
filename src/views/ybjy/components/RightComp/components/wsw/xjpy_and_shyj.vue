@@ -11,8 +11,8 @@
 
             <div class="flex items-center gap-2 mt-2">
               <div class="text-[#606266] w-[80px] shrink-0">耐药表型</div>
-              <el-select v-model="drugPhenotypeText" placeholder="请选择" class="flex-1" clearable filterable>
-                <el-option v-for="opt in drugPhenotypeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+              <el-select v-model="resistanceText" placeholder="请选择" class="flex-1" clearable filterable collapse-tags multiple value-key="code">
+                <el-option v-for="opt in optionList" :key="opt.code" :label="opt.name" :value="opt" />
               </el-select>
               <el-button type="primary" class="ml-2" @click="emitSaveComment">保存</el-button>
             </div>
@@ -42,15 +42,9 @@
 
   const props = defineProps({
     germComment: { type: String, default: "" },
-    resistance: { type: [String, Number], default: "" },
+    resistance: { type: Array, default: () => [] },
+    resistanceOptions: { type: Array, default: () => [] },
     auditComment: { type: String, default: "" },
-    drugPhenotypeOptions: {
-      type: Array,
-      default: () => [
-        { label: "ESBL", value: "ESBL" },
-        { label: "CRE", value: "CRE" }
-      ]
-    },
     operatorUser: { type: String, default: "" },
     operatorTime: { type: String, default: "" }
   });
@@ -70,9 +64,13 @@
     set: (val) => emit("update:germComment", val)
   });
 
-  const drugPhenotypeText = computed({
-    get: () => props.resistance,
-    set: (val) => emit("update:resistance", val)
+  const optionList = computed(() => {
+    return Array.isArray(props.resistanceOptions) ? props.resistanceOptions : [];
+  });
+
+  const resistanceText = computed({
+    get: () => (Array.isArray(props.resistance) ? props.resistance : []),
+    set: (val) => emit("update:resistance", Array.isArray(val) ? val : [])
   });
 
   const reviewText = computed({

@@ -24,8 +24,8 @@
         v-model:resistance="xjForm.resistance"
         v-model:auditComment="xjForm.auditComment"
         :operatorUser="xjForm.operatorUser"
-        :operate-time="xjForm.operatorTime"
-        :drug-phenotype-options="xjForm.drugPhenotypeOptions"
+        :operator-time="xjForm.operatorTime"
+        :resistance-options="resistanceOptions"
         @save-germComment="handleSaveComment"
         @save-auditComment="handleSaveReview"
         class="mx-3 mb-3"
@@ -42,7 +42,8 @@ import {
   xjpy_query, //细菌评语 查询
   xjpy_save, //细菌评语 保存
   shyj_query, //审核意见 查询
-  shyj_save //审核意见 保存
+  shyj_save, //审核意见 保存
+  shyj_resistanceList //审核意见 耐药表型 下拉框列表
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
 import XjpyAndShyj from "./xjpy_and_shyj.vue";
 const props = defineProps({
@@ -67,26 +68,38 @@ const props = defineProps({
 const activeTab = ref("ybjg");
 
 // 不显示XjpyAndShyj的标签页
-const HIDE_XJPY_TABS = ["ybjg", "lsdb", "xgyzbg"];
+const HIDE_XJPY_TABS = ["lsdb", "xgyzbg"];
 
 // 细菌评语/审核意见表单数据
 const xjForm = reactive({
+  id: null,
   germComment: "",
-  resistance: "",
+  resistance: [],
+  auditId: null,
   auditComment: "",
-  drugPhenotypeOptions: [
-    { label: "ESBL", value: "ESBL" },
-    { label: "CRE", value: "CRE" }
-  ],
-  operatorUser: "迪丽热巴·迪力木拉提提",
-  operatorTime: "2025.12.12 12:00:01"
+  operatorUser: "",
+  operatorTime: ""
 });
 
-// 细菌评语和审核意见的ID
-const xjMeta = reactive({
-  germCommentId: 0,
-  auditCommentId: 0
-});
+const resistanceOptions = ref([]);
+
+const refreshResistanceOptions = async () => {
+  try {
+    const res = await shyj_resistanceList();
+    const ok = res?.code === 0 || res?.code === 200;
+    if (!ok) {
+      resistanceOptions.value = [];
+      return;
+    }
+    const list = Array.isArray(res?.data) ? res.data : [];
+    resistanceOptions.value = list
+      .map((it) => ({ code: it?.code ?? "", name: it?.name ?? "" }))
+      .filter((it) => it.code || it.name);
+  } catch (e) {
+    console.error("获取耐药表型下拉失败:", e);
+    resistanceOptions.value = [];
+  }
+};
 
 // 判断当前标签页是否应该显示XjpyAndShyj组件
 const shouldShowXjpyAndShyj = computed(() => {
@@ -191,22 +204,24 @@ watch(
   { immediate: true }
 );
 
-// 细菌评语查询：xjpy_query({ sampleId, startTime:'', endTime:'' })
+// 细菌评语查询：xjpy_query({ pageNum, pageSize, offset, keyword, sampleId })
 const refreshXjpy = async () => {
   const sampleId = props.sampleData?.id ?? null;
   if (!sampleId) return;
 
   try {
-    const res = await xjpy_query({ sampleId, startTime: "", endTime: "" });
+    const res = await xjpy_query({
+      pageNum: 1,
+      pageSize: 999,
+      sampleId
+    });
     const ok = res?.code === 0 || res?.code === 200;
     if (!ok) return ElMessage.error(res?.message || "细菌评语查询失败");
 
     const d = res?.data || {};
-    xjMeta.germCommentId = d?.id ?? null;
+    xjForm.id = d?.id ?? null;
     xjForm.germComment = d?.germComment ?? "";
-
-    const firstResistance = Array.isArray(d?.resistance) ? d.resistance[0] : null;
-    xjForm.resistance = firstResistance?.code ?? firstResistance?.name ?? "";
+    xjForm.resistance = Array.isArray(d?.resistance) ? d.resistance : [];
 
     xjForm.operatorUser = d?.operatorUser ?? xjForm.operatorUser;
     xjForm.operatorTime = d?.operatorTime ?? xjForm.operatorTime;
@@ -216,18 +231,24 @@ const refreshXjpy = async () => {
   }
 };
 
-// 审核意见查询：shyj_query({ sampleId, startTime:'', endTime:'' })
+// 审核意见查询：shyj_query({ pageNum, pageSize, offset, keyword, sampleId, startTime, endTime })
 const refreshShyj = async () => {
   const sampleId = props.sampleData?.id ?? null;
   if (!sampleId) return;
 
   try {
-    const res = await shyj_query({ sampleId, startTime: "", endTime: "" });
+    const res = await shyj_query({
+      pageNum: 1,
+      pageSize: 999,
+      sampleId,
+      startTime: "",
+      endTime: ""
+    });
     const ok = res?.code === 0 || res?.code === 200;
     if (!ok) return ElMessage.error(res?.message || "审核意见查询失败");
 
     const d = res?.data || {};
-    xjMeta.auditCommentId = d?.id ?? null;
+    xjForm.auditId = d?.id ?? null;
     xjForm.auditComment = d?.auditComment ?? "";
 
     // 两个接口都可能返回操作者信息，这里用"有值则覆盖"的方式兜底展示
@@ -248,16 +269,13 @@ const refreshXjpyAndShyj = async () => {
 // 保存细菌评语：xjpy_save({ id, germComment, resistance:[{code,name}] })
 const handleSaveComment = async (payloadFromChild) => {
   try {
-    // payloadFromChild: { germComment, resistance }（来自 xjpy_and_shyj.vue 的 emit）
-    const selectedValue = payloadFromChild.resistance;
-    const opt = (xjForm.drugPhenotypeOptions || []).find((o) => o?.value === selectedValue);
-    const resistance = selectedValue ? [{ code: String(selectedValue), name: opt?.label ?? String(selectedValue) }] : [];
-
     const payload = {
-      id: xjMeta.germCommentId ?? null,
+      id: xjForm.id ?? null,
       germComment: payloadFromChild.germComment,
-      resistance,
-      sampleId: props.sampleData?.id ?? null,
+      sampleId : props.sampleData?.id ?? null,
+      resistance: Array.isArray(payloadFromChild.resistance)
+        ? payloadFromChild.resistance.map((r) => ({ code: r?.code ?? "", name: r?.name ?? "" })).filter((r) => r.code || r.name)
+        : []
     };
 
     const res = await xjpy_save(payload);
@@ -273,14 +291,13 @@ const handleSaveComment = async (payloadFromChild) => {
   }
 };
 
-// 保存审核意见：shyj_save({ id, resistance })
+// 保存审核意见：shyj_save({ id, auditComment })
 const handleSaveReview = async (payloadFromChild) => {
   try {
-    // payloadFromChild: { resistance }（来自 xjpy_and_shyj.vue 的 emit）
     const payload = {
-      id: xjMeta.auditCommentId ?? null,
+      id: xjForm.auditId ?? null,
       auditComment: payloadFromChild.auditComment,
-      sampleId: props.sampleData?.id ?? null,
+      sampleId : props.sampleData?.id ?? null,
     };
 
     const res = await shyj_save(payload);
@@ -309,13 +326,17 @@ watch(
   () => [props.groupId, props.sampleData?.id],
   () => {
     refreshTabTypes();
-    if (props.sampleData?.id) refreshXjpyAndShyj();
+    if (props.sampleData?.id) {
+      refreshResistanceOptions();
+      refreshXjpyAndShyj();
+    }
   }
 );
 
 // 组件挂载时初始化数据
 onMounted(async () => {
   if (!props.sampleData?.id) return;
+  refreshResistanceOptions();
   refreshTabTypes();
   refreshXjpyAndShyj();
 });
