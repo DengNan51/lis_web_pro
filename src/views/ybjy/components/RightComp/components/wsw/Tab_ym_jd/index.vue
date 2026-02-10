@@ -5,7 +5,7 @@
         <div class="flex-1 flex flex-col min-h-0 overflow-hidden pr-1 space-y-3">
           <div class="flex-1 flex flex-col overflow-auto">
                <!-- 鉴定 -->
-          <div class="section flex-1">
+          <div class="section flex-1 flex flex-col overflow-hidden">
             <div class="flex items-center justify-between mb-2">
               <div class="text-base font-semibold">鉴定</div>
               <div class="flex items-center gap-1">
@@ -30,6 +30,7 @@
             </div>
 
             <el-table
+            class="flex-1"
               :data="idData"
               border
               height="220"
@@ -139,7 +140,7 @@
           </div>
 
           <!-- 药敏 -->
-          <div class="section flex-1 mt-2">
+          <div class="section flex-1 flex flex-col overflow-hidden mt-2">
             <div class="flex items-center justify-between mb-2">
               <div class="flex items-center gap-2">
                 <div class="text-base font-semibold">药敏</div>
@@ -162,6 +163,7 @@
             </div>
 
             <el-table
+            class="flex-1"
               :data="astData"
               border
               height="240"
