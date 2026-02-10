@@ -201,7 +201,7 @@ const formConfig = computed(() => [
   { type: "select", label: "送检科室", span: 12, prop: "sendDepts", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value", multiple: true, clearable: true, collapseTags: true, collapseTagsTooltip: true, filterable: true ,clearable:true} },
   { type: "slot", label: "采样组", span: 12, prop: "sampleGroupId",clearable:true },
   { type: "select", label: "样本类型", span: 12, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" ,clearable:true} },
-  { type: "slot", label: "分发小组", span: 12, prop: "distributionGroupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "slot", label: "检验组", span: 12, prop: "distributionGroupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "input-number", label: "优先次序", span: 12, prop: "tsort", attrs: { min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "switch", label: "急查标识", span: 12, prop: "emerFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "switch", label: "是否启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
