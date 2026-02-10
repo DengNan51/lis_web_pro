@@ -150,9 +150,7 @@ const getZkTransferData = inject("getZkTransferData", null);
 const clearZkTransferData = inject("clearZkTransferData", null);
 
 // 使用模板打印 Hook
-const { openTemplatePrint } = useTemplatePrint();
-
-const templatePrintRef = ref(); // 模板打印组件引用
+const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 
 // 从日质控跳转过来携带的 resultId 数组
 const transferResultIds = ref([]);
@@ -449,12 +447,10 @@ const handlePrint = async () => {
     // 使用模板打印方式打印失控处理报告
     await openTemplatePrint({
       configParams: {
-        // 这里可以根据需要传入打印模板配置
-        // printTemplate: 'outofcontrol_template'
-        data: currentRow.value,
-        queryParams: {
-          printTemplate: currentRow.value.printTemplate
-        }
+        printTemplate: currentRow.value.printTemplate
+      },
+      params: {
+        id: currentRow.value.id
       },
       model: 'preview',
     });

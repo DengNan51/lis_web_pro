@@ -35,7 +35,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, defineAsyncComponent, nextTick, shallowRef, onMounted } from "vue";
+import { ref, computed, defineAsyncComponent, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
@@ -633,10 +633,13 @@ const handlePrintPreview = async () => {
     return;
   }
 
-  // 使用 Hook 打开模板打印
+  // 使用 Hook 打开模板打印（hook 内部已处理 loading）
   await openTemplatePrint({
     configParams: {
-      printTemplate: selectedGroup.value.printTemplate
+      printTemplate: leftClickSampleData.value.printTemplate
+    },
+    params: {
+      id: leftClickSampleData.value.id
     },
     model: 'preview',
   });

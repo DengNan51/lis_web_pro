@@ -1,7 +1,7 @@
 <template>
   <el-dialog v-model="dialogVisible" title="打印预览" :close-on-click-modal="false" :close-on-press-escape="false"
     @close="handleClose">
-    <div class="template-print-container">
+    <div class="template-print-container" v-loading="isLoading" element-loading-text="正在加载模板数据...">
       <div class="canvas-editor-wrapper">
         <div class="canvas-editor"></div>
       </div>
@@ -22,12 +22,14 @@ import JsBarcode from 'jsbarcode';
 import QRious from 'qrious';
 import { cloneDeep } from 'lodash-es';
 import { ref, nextTick } from "vue";
-import { ElMessage } from 'element-plus';
+import { ElMessage, ElMessageBox } from 'element-plus';
+import { updateTemplatePrintStatus } from "@/api/server/print"
 
 const dialogVisible = ref(false);
 const currentInstance = ref(null);
 const printConfig = ref({});
 const queryParams = ref({});
+const isLoading = ref(false); // 添加 loading 状态
 
 const localForm = ref({
   value: 'ry',
@@ -39,9 +41,39 @@ const localForm = ref({
 });
 
 /**
+ * 清理编辑器实例和 DOM
+ */
+const cleanupEditor = () => {
+  // 销毁编辑器实例
+  if (currentInstance.value) {
+    try {
+      currentInstance.value.destroy?.();
+    } catch (error) {
+      console.warn('销毁编辑器实例失败:', error);
+    }
+    currentInstance.value = null;
+  }
+
+  // 清空 canvas-editor 容器
+  const editorContainer = document.querySelector('.canvas-editor');
+  if (editorContainer) {
+    editorContainer.innerHTML = '';
+  }
+};
+
+/**
  * 打开弹窗并初始化编辑器
  */
 const open = (config = {}, params = {}) => {
+  // 如果正在加载，阻止重复打开
+  if (isLoading.value) {
+    console.warn('编辑器正在初始化，请稍候...');
+    return;
+  }
+
+  // 清理旧的编辑器实例
+  cleanupEditor();
+
   printConfig.value = {
     templateId: config.printTemplate || config.templateId,
     projectCode: config.projectCode || 'area-lis',
@@ -82,9 +114,43 @@ const getTplTemplate = async (templateId, baseUrl) => {
 };
 
 /**
+ * 按 groupLine 裁剪数据为多列
+ * @param {Object} dataObj - 原始数据对象
+ * @param {number} groupLine - 每列最大行数
+ * @returns {Object} 裁剪后的数据对象，包含原始数据和按列拆分的数据
+ */
+const splitDataForColumns = (dataObj, groupLine) => {
+  const result = { ...dataObj };
+
+  for (const key in dataObj) {
+    if (dataObj.hasOwnProperty(key) && Array.isArray(dataObj[key])) {
+      const arr = dataObj[key];
+      const columns = Math.ceil(arr.length / groupLine);
+
+      // 为每一列创建数据切片
+      for (let col = 0; col < columns; col++) {
+        const start = col * groupLine;
+        const end = Math.min(start + groupLine, arr.length);
+        result[`${key}_col${col}`] = arr.slice(start, end);
+      }
+
+      console.log(`数据集 ${key} 裁剪为 ${columns} 列:`,
+        Object.keys(result).filter(k => k.startsWith(`${key}_col`)));
+    }
+  }
+
+  return result;
+};
+
+/**
  * 渲染模板
  */
-const renderTemplate = (editorData, dataObj, baseUrl) => {
+const renderTemplate = (editorData, dataObj, baseUrl, splitConfig = null) => {
+  // 如果有 splitConfig，对数据进行多列裁剪
+  if (splitConfig && splitConfig.groupLine) {
+    dataObj = splitDataForColumns(dataObj, splitConfig.groupLine);
+    console.log('裁剪后的数据对象:', Object.keys(dataObj));
+  }
   const tplData = editorData.data;
 
   const mainReList = [];
@@ -103,7 +169,15 @@ const renderTemplate = (editorData, dataObj, baseUrl) => {
         if (isDynamic) {
 
           const trAttr = dynamicTrAttr(tr);
-          const dataSet = dataObj[trAttr.dataSource];
+
+          // 根据 columnIndex 选择对应的数据源
+          let actualDataSource = trAttr.dataSource;
+          if (trAttr.columnIndex !== undefined && trAttr.columnIndex !== null) {
+            actualDataSource = `${trAttr.dataSource}_col${trAttr.columnIndex}`;
+            console.log(`列 ${trAttr.columnIndex} 使用数据源: ${actualDataSource}`);
+          }
+
+          const dataSet = dataObj[actualDataSource];
 
           // 根据 isFlatArray 标志决定如何获取数据列表
           let dataList;
@@ -119,39 +193,101 @@ const renderTemplate = (editorData, dataObj, baseUrl) => {
           const minRows = trAttr.minRows || 0;
 
           // ============================
-          // ========== 单列模式 =========
+          // 检查是否为多列模式
           // ============================
-          // 遍历所有数据生成行
-          for (const record of dataList) {
-            console.log("record", record);
+          const hasMultipleColumns = trAttr.itemColumnIndices.some(idx => idx !== null && idx !== undefined);
 
-            const cloneTr = cloneDeep(tr);
-            cloneTr.tdList = [];
+          if (hasMultipleColumns) {
+            // ============================
+            // ========== 多列模式 =========
+            // ============================
+            // 找出所有不同的 columnIndex
+            const uniqueColumnIndices = [...new Set(trAttr.itemColumnIndices.filter(idx => idx !== null && idx !== undefined))];
+            console.log('多列模式，列索引:', uniqueColumnIndices);
 
-            for (let i = 0; i < trAttr.itemKeys.length; i++) {
-              const path = trAttr.itemKeys[i];
-              // 根据是否为平铺模式决定如何获取字段名
-              const key = path.includes('.') ? path.split(".")[1] : path;
-              const td = trAttr.itemTds[i];
-              const cloneTd = cloneDeep(td);
-
-              if (td.value[0] && key) {
-                cloneTd.value[0].control.value.push({
-                  value: record[key]
-                });
+            // 获取每列的数据
+            const columnDataLists = {};
+            for (const colIdx of uniqueColumnIndices) {
+              const colDataSource = `${trAttr.dataSource}_col${colIdx}`;
+              const colDataSet = dataObj[colDataSource];
+              if (trAttr.isFlatArray) {
+                columnDataLists[colIdx] = colDataSet || [];
+              } else {
+                const mainKey = trAttr.mainKey;
+                columnDataLists[colIdx] = (colDataSet && colDataSet.length > 0) ? (colDataSet[0][mainKey] || []) : [];
               }
-
-              cloneTr.tdList.push(cloneTd);
+              console.log(`列 ${colIdx} 数据源: ${colDataSource}, 数据量: ${columnDataLists[colIdx].length}`);
             }
 
-            colneTable.trList.push(cloneTr);
-          }
+            // 找出最大行数
+            const maxDataLength = Math.max(...Object.values(columnDataLists).map(list => list.length), 0);
+            const effectiveMinRows = Math.max(minRows, maxDataLength);
+            console.log(`多列模式行数计算: minRows=${minRows}, maxDataLength=${maxDataLength}, effectiveMinRows=${effectiveMinRows}`);
 
-          // 填充空行
-          if (minRows > 0 && dataList.length < minRows) {
-            const need = minRows - dataList.length;
-            for (let i = 0; i < need; i++) {
-              colneTable.trList.push(cloneDeep(tr));
+            // 按行遍历生成数据
+            for (let rowIdx = 0; rowIdx < effectiveMinRows; rowIdx++) {
+              const cloneTr = cloneDeep(tr);
+              cloneTr.tdList = [];
+
+              for (let i = 0; i < trAttr.itemKeys.length; i++) {
+                const path = trAttr.itemKeys[i];
+                const key = path.includes('.') ? path.split(".")[1] : path;
+                const td = trAttr.itemTds[i];
+                const cloneTd = cloneDeep(td);
+                const tdColumnIndex = trAttr.itemColumnIndices[i];
+
+                if (td.value[0] && key && tdColumnIndex !== null && tdColumnIndex !== undefined) {
+                  // 根据该单元格的 columnIndex 获取对应数据
+                  const tdDataList = columnDataLists[tdColumnIndex] || [];
+                  const record = tdDataList[rowIdx];
+                  if (record && record[key] !== undefined) {
+                    cloneTd.value[0].control.value.push({
+                      value: record[key]
+                    });
+                  }
+                }
+
+                cloneTr.tdList.push(cloneTd);
+              }
+
+              colneTable.trList.push(cloneTr);
+            }
+          } else {
+            // ============================
+            // ========== 单列模式 =========
+            // ============================
+            // 遍历所有数据生成行
+            for (const record of dataList) {
+              console.log("record", record);
+
+              const cloneTr = cloneDeep(tr);
+              cloneTr.tdList = [];
+
+              for (let i = 0; i < trAttr.itemKeys.length; i++) {
+                const path = trAttr.itemKeys[i];
+                // 根据是否为平铺模式决定如何获取字段名
+                const key = path.includes('.') ? path.split(".")[1] : path;
+                const td = trAttr.itemTds[i];
+                const cloneTd = cloneDeep(td);
+
+                if (td.value[0] && key) {
+                  cloneTd.value[0].control.value.push({
+                    value: record[key]
+                  });
+                }
+
+                cloneTr.tdList.push(cloneTd);
+              }
+
+              colneTable.trList.push(cloneTr);
+            }
+
+            // 填充空行
+            if (minRows > 0 && dataList.length < minRows) {
+              const need = minRows - dataList.length;
+              for (let i = 0; i < need; i++) {
+                colneTable.trList.push(cloneDeep(tr));
+              }
             }
           }
 
@@ -187,140 +323,181 @@ const renderTemplate = (editorData, dataObj, baseUrl) => {
  * 初始化编辑器
  */
 const initEditor = async () => {
+  // 防止重复初始化
+  if (isLoading.value) {
+    console.warn('编辑器正在初始化中...');
+    return;
+  }
 
-  console.log('templatePrint组件接收到的printConfig：', printConfig.value,);
-  const { baseUrl, templateId, token, projectCode } = printConfig.value
+  isLoading.value = true; // 开始加载
 
-  const response = await axios.get(
-    `${baseUrl}/tpl/tplTemplate/${templateId}`,
-    {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      }
-    }
-  )
+  try {
+    console.log('templatePrint组件接收到的printConfig：', printConfig.value);
+    const { baseUrl, templateId, token, projectCode } = printConfig.value;
 
-  if (response.data.code === 200) {
-    const dataSetId = response.data.data.dataSetId;
-    const jsonContent = response.data.data.jsonContent;
-    const editorData = JSON.parse(jsonContent);
-    // 获取 maxRows 和 noneRows 配置
-    const maxRows = response.data.data.maxRows;
-    const noneRows = response.data.data.noneRows;
-
-    // if (model === 'preview') {
-    //   const tplData = editorData.data;
-
-    //   let dataObj = {}
-    //   dataObj[valuePath] = value;
-
-    //   // 替换二维码/条码
-    //   traverse(tplData, replaceImage, dataObj, true);
-
-    //   const instance = new Editor(document.querySelector('.canvas-editor'), tplData, editorData.option);
-    //   currentInstance.value = instance;
-    //   //图片不是controller
-    //   instance.command.executeMode('print');
-    //   return;
-    // }
-
-    if (!dataSetId) {
-      const tplData = editorData.data;
-      const instance = new Editor(document.querySelector('.canvas-editor'), tplData, editorData.option);
-      currentInstance.value = instance;
-      return;
+    // 确保 DOM 容器存在
+    const editorContainer = document.querySelector('.canvas-editor');
+    if (!editorContainer) {
+      throw new Error('编辑器容器不存在');
     }
 
-    const resp = await axios.post(
-      `${baseUrl}/${projectCode}/dataSetMap/${dataSetId}`,
-      {
-        tplId: templateId
-      },
+    const response = await axios.get(
+      `${baseUrl}/tpl/tplTemplate/${templateId}`,
       {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json'
         }
-      },
+      }
     )
 
+    if (response.data.code === 200) {
+      const dataSetId = response.data.data.dataSetId;
+      const jsonContent = response.data.data.jsonContent;
+      const editorData = JSON.parse(jsonContent);
+      // 获取 maxRows 和 noneRows 配置
+      const maxRows = response.data.data.maxRows;
+      const noneRows = response.data.data.noneRows;
 
-    console.log(resp, "response.data")
+      // if (model === 'preview') {
+      //   const tplData = editorData.data;
 
-    // 检查是否需要切换模板
-    const dataObj = resp.data.data;
-    let shouldSwitchTemplate = false;
-    let newTemplateId = null;
+      //   let dataObj = {}
+      //   dataObj[valuePath] = value;
 
-    // 计算所有数据集的总行数(用于两种配置判断)
-    let totalRows = 0;
-    for (const key in dataObj) {
-      if (dataObj.hasOwnProperty(key) && Array.isArray(dataObj[key])) {
-        totalRows += dataObj[key].length;
+      //   // 替换二维码/条码
+      //   traverse(tplData, replaceImage, dataObj, true);
+
+      //   const instance = new Editor(document.querySelector('.canvas-editor'), tplData, editorData.option);
+      //   currentInstance.value = instance;
+      //   //图片不是controller
+      //   instance.command.executeMode('print');
+      //   return;
+      // }
+
+      if (!dataSetId) {
+        const tplData = editorData.data;
+        const instance = new Editor(document.querySelector('.canvas-editor'), tplData, editorData.option);
+        currentInstance.value = instance;
+        return;
       }
-    }
 
-    console.log('总数据行数:', totalRows);
+      const resp = await axios.post(
+        `${baseUrl}/${projectCode}/dataSetMap/${dataSetId}`,
+        {
+          tplId: templateId
+        },
+        {
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Content-Type': 'application/json'
+          }
+        },
+      )
 
-    // 优先检查 noneRows 配置(数据为空时切换)
-    if (noneRows && totalRows === 0) {
-      try {
-        const noneRowsConfig = typeof noneRows === 'string' ? JSON.parse(noneRows) : noneRows;
-        console.log('noneRows 配置:', noneRowsConfig);
+      if (resp.data.code !== 200) {
+        ElMessage.error(resp.data.msg)
+        return
+      }
 
-        if (noneRowsConfig.autoGroup === true && noneRowsConfig.changeId) {
-          shouldSwitchTemplate = true;
-          newTemplateId = noneRowsConfig.changeId;
-          console.log('数据行数为 0,切换到模板:', newTemplateId);
+
+      console.log(resp, "response.data")
+
+      // 检查是否需要切换模板
+      const dataObj = resp.data.data;
+      let shouldSwitchTemplate = false;
+      let newTemplateId = null;
+
+      // 计算所有数据集的总行数(用于两种配置判断)
+      let totalRows = 0;
+      for (const key in dataObj) {
+        if (dataObj.hasOwnProperty(key) && Array.isArray(dataObj[key])) {
+          totalRows += dataObj[key].length;
         }
-      } catch (error) {
-        console.error('解析 noneRows 配置失败:', error);
       }
-    }
 
-    // 如果 noneRows 没有触发,检查 maxRows 配置(数据超过阈值时切换)
-    if (!shouldSwitchTemplate && maxRows && totalRows > 0) {
-      try {
-        const maxRowsConfig = typeof maxRows === 'string' ? JSON.parse(maxRows) : maxRows;
-        console.log('maxRows 配置:', maxRowsConfig);
+      console.log('总数据行数:', totalRows);
 
-        if (maxRowsConfig.autoGroup === true && maxRowsConfig.groupLine && maxRowsConfig.changeId) {
-          console.log('配置的最大行数:', maxRowsConfig.groupLine);
+      // 优先检查 noneRows 配置(数据为空时切换)
+      if (noneRows && totalRows === 0) {
+        try {
+          const noneRowsConfig = typeof noneRows === 'string' ? JSON.parse(noneRows) : noneRows;
+          console.log('noneRows 配置:', noneRowsConfig);
+
+          if (noneRowsConfig.autoGroup === true && noneRowsConfig.changeId) {
+            shouldSwitchTemplate = true;
+            newTemplateId = noneRowsConfig.changeId;
+            console.log('数据行数为 0,切换到模板:', newTemplateId);
+          }
+        } catch (error) {
+          console.error('解析 noneRows 配置失败:', error);
+        }
+      }
+
+      // 如果 noneRows 没有触发,检查 maxRows 配置(数据超过阈值时切换)
+      // 解析 maxRows 配置并保存 groupLine 用于后续数据裁剪
+      let parsedMaxRowsConfig = null;
+
+      // 无论是否切换，都先解析 maxRows 配置以获取 groupLine
+      if (maxRows) {
+        try {
+          parsedMaxRowsConfig = typeof maxRows === 'string' ? JSON.parse(maxRows) : maxRows;
+          console.log('maxRows 配置:', parsedMaxRowsConfig);
+        } catch (error) {
+          console.error('解析 maxRows 配置失败:', error);
+        }
+      }
+
+      // 检查是否需要切换模板
+      if (!shouldSwitchTemplate && parsedMaxRowsConfig && totalRows > 0) {
+        if (parsedMaxRowsConfig.autoGroup === true && parsedMaxRowsConfig.groupLine && parsedMaxRowsConfig.changeId) {
+          console.log('配置的最大行数:', parsedMaxRowsConfig.groupLine);
 
           // 如果总行数大于 groupLine,则切换模板
-          if (totalRows > maxRowsConfig.groupLine) {
+          if (totalRows > parsedMaxRowsConfig.groupLine) {
             shouldSwitchTemplate = true;
-            newTemplateId = maxRowsConfig.changeId;
+            newTemplateId = parsedMaxRowsConfig.changeId;
             console.log('数据行数超过限制,切换到模板:', newTemplateId);
           }
         }
-      } catch (error) {
-        console.error('解析 maxRows 配置失败:', error);
       }
-    }
 
-    // 如果需要切换模板,重新获取新模板并渲染
-    if (shouldSwitchTemplate && newTemplateId) {
-      try {
-        const newResponse = await getTplTemplate(newTemplateId, baseUrl);
-        if (newResponse && newResponse.code === 200) {
-          const newJsonContent = newResponse.data.jsonContent;
-          const newEditorData = JSON.parse(newJsonContent);
-          renderTemplate(newEditorData, dataObj, baseUrl);
-        } else {
+      // 如果需要切换模板,重新获取新模板并渲染
+      if (shouldSwitchTemplate && newTemplateId) {
+        try {
+          const newResponse = await getTplTemplate(newTemplateId, baseUrl);
+          if (newResponse && newResponse.code === 200) {
+            const newJsonContent = newResponse.data.jsonContent;
+            const newEditorData = JSON.parse(newJsonContent);
+            // 传递裁剪配置给新模板
+            const splitConfig = parsedMaxRowsConfig && parsedMaxRowsConfig.groupLine
+              ? { groupLine: parsedMaxRowsConfig.groupLine }
+              : null;
+            console.log('传递给新模板的裁剪配置:', splitConfig);
+            renderTemplate(newEditorData, dataObj, baseUrl, splitConfig);
+          } else {
+            ElMessage.error('切换模板失败，使用原模板');
+            renderTemplate(editorData, dataObj, baseUrl);
+          }
+        } catch (error) {
+          console.error('切换模板失败：', error);
           ElMessage.error('切换模板失败，使用原模板');
           renderTemplate(editorData, dataObj, baseUrl);
         }
-      } catch (error) {
-        console.error('切换模板失败：', error);
-        ElMessage.error('切换模板失败，使用原模板');
-        renderTemplate(editorData, dataObj, baseUrl);
+      } else {
+        // 使用原模板渲染，如果有 groupLine 配置也需要传递
+        const splitConfig = parsedMaxRowsConfig && parsedMaxRowsConfig.groupLine
+          ? { groupLine: parsedMaxRowsConfig.groupLine }
+          : null;
+        console.log('原模板裁剪配置:', splitConfig);
+        renderTemplate(editorData, dataObj, baseUrl, splitConfig);
       }
-    } else {
-      // 使用原模板渲染
-      renderTemplate(editorData, dataObj, baseUrl);
     }
+  } catch (error) {
+    console.error('初始化编辑器失败：', error);
+    ElMessage.error('加载模板失败');
+  } finally {
+    isLoading.value = false; // 结束加载
   }
 };
 
@@ -333,15 +510,15 @@ const initEditor = async () => {
  */
 const getValueByPath = (dataObj, path) => {
   if (!dataObj || !path) return undefined;
-  
+
   const keys = path.split('.');
   let result = dataObj;
-  
+
   for (const key of keys) {
     if (result === null || result === undefined) return undefined;
     result = result[key];
   }
-  
+
   return result;
 };
 
@@ -355,21 +532,21 @@ const getValueByPath = (dataObj, path) => {
  */
 const getBindingValue = (data, dataSourceName, bindingPath) => {
   if (!data || !bindingPath) return undefined;
-  
+
   let targetData = data;
-  
+
   // 如果有数据源名称，先获取数据源
   if (dataSourceName) {
     targetData = data[dataSourceName];
     if (!targetData) return undefined;
-    
+
     // 如果数据源是数组，取第一条记录
     if (Array.isArray(targetData)) {
       if (targetData.length === 0) return undefined;
       targetData = targetData[0];
     }
   }
-  
+
   // 根据绑定路径获取值
   return getValueByPath(targetData, bindingPath);
 };
@@ -430,7 +607,7 @@ const replaceImage = (orgData, dataObj, fromDataSourceFlag) => {
   const getImageBindingValue = () => {
     const dataSourceName = bindAttr.dataSourceName;
     const bindingPath = bindAttr.bindingPath;
-    
+
     if (fromDataSourceFlag) {
       // 使用统一的获取值方法，支持数组类型数据集和嵌套路径
       return getBindingValue(dataObj, dataSourceName, bindingPath) || '';
@@ -486,7 +663,7 @@ const replaceImage = (orgData, dataObj, fromDataSourceFlag) => {
     let value = getImageBindingValue();
 
     if (!value) return;
-    
+
     const canvas = document.createElement('canvas');
     JsBarcode(canvas, value, imageOption);
     orgData.value = canvas.toDataURL('image/png');
@@ -503,8 +680,8 @@ const replaceImage = (orgData, dataObj, fromDataSourceFlag) => {
     localForm.value.foreground = imageOption.foreground;
 
     var qr = new QRious({
-      background:  localForm.value.background,
-      foreground:  localForm.value.foreground,
+      background: localForm.value.background,
+      foreground: localForm.value.foreground,
       level: localForm.value.level,
       size: localForm.value.width,
       value: localForm.value.value
@@ -520,13 +697,18 @@ const dynamicTrAttr = (tr) => {
   let minRows = 0;
   let itemKeys = [];
   let itemTds = [];
+  let itemColumnIndices = [];  // 新增：记录每个单元格的 columnIndex
   let isFirst = true;
   let overMinRowsStrategy = "auto";
-  let isFlatArray = false; // 新增：标识是否为平铺数组模式
+  let isFlatArray = false; // 标识是否为平铺数组模式
+  let columnIndex = null;  // 保留用于向后兼容
 
   for (const td of tr.tdList) {
 
     let cloneTd = cloneDeep(td);
+    let tdColumnIndex = null;  // 当前单元格的 columnIndex
+    let foundDynamic = false;
+
     if (td.value.length > 0) {
       for (const value of td.value) {
         if (value.type === 'control') {
@@ -538,29 +720,35 @@ const dynamicTrAttr = (tr) => {
           const dataSourceName1 = bindAttr.dataSourceName;
           const bindingPath = bindAttr.bindingPath;
           const minRowsTemp = bindAttr.minRows;
-          const strategyTemp = bindAttr.overMinRowsStrategy;    // 新增字段
+          const strategyTemp = bindAttr.overMinRowsStrategy;
+          const columnIndexTemp = bindAttr.columnIndex;
 
           if (valueType === '2') {
+            foundDynamic = true;
+
+            // 记录当前单元格的 columnIndex
+            if (columnIndexTemp !== undefined && columnIndexTemp !== null) {
+              tdColumnIndex = parseInt(columnIndexTemp);
+            }
 
             if (isFirst) {
               if (minRowsTemp) minRows = parseInt(minRowsTemp);
               if (strategyTemp) overMinRowsStrategy = strategyTemp;
+              columnIndex = tdColumnIndex;  // 保留第一个的兼容性
             }
 
             isFirst = false;
             dataSource = dataSourceName1;
-            
+
             // 判断绑定路径是否包含点号，区分平铺模式和嵌套模式
             if (bindingPath.includes('.')) {
-              // 嵌套模式：路径格式为 "parentKey.fieldName"
               mainKey = bindingPath.split('.')[0];
               isFlatArray = false;
             } else {
-              // 平铺模式：路径直接是字段名，数据源本身就是要遍历的数组
               mainKey = '';
               isFlatArray = true;
             }
-            
+
             itemKeys.push(bindingPath);
 
             cloneTd.value[0].control.extension = {};
@@ -577,6 +765,8 @@ const dynamicTrAttr = (tr) => {
       itemKeys.push("");
     }
 
+    // 记录每个单元格的 columnIndex（动态单元格有值，其他为 null）
+    itemColumnIndices.push(foundDynamic ? tdColumnIndex : null);
     itemTds.push(cloneTd);
   }
 
@@ -585,9 +775,11 @@ const dynamicTrAttr = (tr) => {
     mainKey,
     itemKeys,
     itemTds,
+    itemColumnIndices,  // 新增：每个单元格的 columnIndex
     minRows,
     overMinRowsStrategy,
-    isFlatArray  // 新增返回值
+    isFlatArray,
+    columnIndex
   };
 
 };
@@ -617,17 +809,21 @@ const isDynamicTr = (tr) => {
  * 关闭弹窗
  */
 const handleClose = () => {
-  // 移除打印监听
-  removePrintListener();
+  // 清理编辑器实例
+  cleanupEditor();
+
+  // 重置状态
   dialogVisible.value = false;
-  currentInstance.value = null;
+  isLoading.value = false;
+  printConfig.value = {};
+  queryParams.value = {};
 };
 
 /**
  * 获取 Canvas 的 Base64 图片
- * @returns {string|string[]} 单页返回字符串，多页返回数组
+ * @returns {Promise<string|string[]>} 单页返回字符串，多页返回数组
  */
-const getCanvasBase64 = () => {
+const getCanvasBase64 = async () => {
   if (!currentInstance.value) {
     ElMessage.warning('编辑器未初始化');
     return null;
@@ -635,7 +831,7 @@ const getCanvasBase64 = () => {
 
   const options = currentInstance.value.command.getOptions();
   // 使用打印分辨率获取高清图片
-  return currentInstance.value.command.getImage({
+  return await currentInstance.value.command.getImage({
     pixelRatio: options.printPixelRatio || 2
   });
 };
@@ -647,73 +843,57 @@ const handleAfterPrint = async () => {
   console.log('用户完成打印操作');
 
   // 获取 canvas 的 base64 图片
-  const base64Images = getCanvasBase64();
+  const base64Images = await getCanvasBase64();
 
   if (!base64Images) {
     return;
   }
 
-  console.log('打印预览canvas转换成图片：', base64Images);
-
-  return
+  console.log('打印预览canvas转换成图片：', base64Images[0]);
 
   try {
-    const { baseUrl, token, projectCode } = printConfig.value;
-
-    // 调用你的接口，传递 base64 图片
-    const response = await axios.post(
-      `${baseUrl}/${projectCode}/your-print-api-endpoint`, // 替换成你的接口地址
+    const params = [
       {
-        images: Array.isArray(base64Images) ? base64Images : [base64Images],
-        ...queryParams.value // 其他参数
-      },
-      {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json'
-        }
+        id: queryParams.value.id,
+        content: base64Images[0],
+        contentType: 'png'
       }
-    );
+    ];
 
-    if (response.data.code === 200) {
-      ElMessage.success('打印记录已保存');
+    console.log('准备上传打印记录:', params);
+    
+    const res = await updateTemplatePrintStatus(params);
+    
+    if (res.code === 200) {
+      console.log('打印记录上传成功:', res);
+    } else {
+      console.error('打印记录上传失败:', res);
     }
   } catch (error) {
     console.error('保存打印记录失败：', error);
-    ElMessage.error('保存打印记录失败');
   }
-};
-
-/**
- * 监听打印事件
- */
-const setupPrintListener = () => {
-  // 监听打印完成事件（用户点击打印或取消后触发）
-  window.addEventListener('afterprint', handleAfterPrint);
-};
-
-/**
- * 移除打印监听
- */
-const removePrintListener = () => {
-  window.removeEventListener('afterprint', handleAfterPrint);
 };
 
 /**
  * 打印
  */
-const handlePrint = () => {
+const handlePrint = async () => {
   if (!currentInstance.value) {
     ElMessage.warning('编辑器未初始化');
     return;
   }
 
-  // 设置打印监听
-  setupPrintListener();
+  console.log('准备执行打印...');
 
   // 执行打印
   currentInstance.value.command.executePrint();
+
+  setTimeout(() => {
+    console.log('打印操作已触发，延迟执行 handleAfterPrint');
+    handleAfterPrint();
+  }, 1000);
 };
+
 
 defineExpose({
   open,
@@ -725,7 +905,8 @@ defineExpose({
 .template-print-container {
   display: flex;
   flex-direction: column;
-  // height: 70vh;
+  min-height: 20vh;
+  max-height: 65vh;
 
   .toolbar {
     padding: 10px 0;
