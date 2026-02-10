@@ -9,3 +9,8 @@ export const getPrintConfigApi = (data) => {
 export const updatePrintStatus = (data) => {
     return http.request("post", "/sampleCollection/printedBarcode", { data });
 };
+
+// 更新模板打印
+export const updateTemplatePrintStatus = (data) => {
+    return http.request("post", "/labReport/uploadReport", { data });
+};

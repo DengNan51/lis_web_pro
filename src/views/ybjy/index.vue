@@ -3,8 +3,8 @@
     <!-- 顶部：选择小组 -->
     <HeaderTab v-model:selected-group="selectedGroup" @change="handleGroupChange" />
     <!-- 按钮群 -->
-    <div class="px-[12px] py-[8px]">
-      <ButtonsComp :btn-config="btnConfig">
+    <div class="px-[12px] py-[8px] btnDiv">
+      <ButtonsComp :btn-config="btnConfig" styleType="img">
         <template #right>
           <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
           <el-checkbox class="mr-[8px]" v-model="showGraphInfo">显示图形信息</el-checkbox>
@@ -35,7 +35,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, defineAsyncComponent, nextTick, shallowRef, onMounted } from "vue";
+import { ref, computed, defineAsyncComponent, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
@@ -56,7 +56,7 @@ import {
   ybjy_left_invalidSample, //点击删除 删除
   ybjy_left_cancelInvalidSample //点击删除检验单恢复 删除检验单恢复
 } from "@/api/server/ybjy/ybjy_left_yb.js";
-import { getPrintConfigApi } from "@/api/server/print"
+import { getPrintConfigApi } from "@/api/server/print";
 
 // VITE_HIDE_SAMPLE 全局变量 是否隐藏样本处理
 const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
@@ -65,7 +65,7 @@ const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
 const selectedGroup = ref({ groupId: "", groupType: "" });
 
 // 显示样本信息（默认勾选）
-const showSampleInfo = ref(true);
+const showSampleInfo = ref(false);
 
 // 显示图形信息
 const showGraphInfo = ref(false);
@@ -111,53 +111,63 @@ const btnConfig = computed(() => {
     {
       label: "刷新",
       type: "primary",
+      url: "@/assets/image/ybcl_view/topIcons/刷新.svg",
       onClick: () => handleAction("刷新")
     },
     {
       label: "新增",
       type: "primary",
+      url: "@/assets/image/ybcl_view/topIcons/新增.svg",
       onClick: () => handleAction("新增")
     },
     {
       label: "保存",
       type: "primary",
+      url: "@/assets/image/ybcl_view/topIcons/保存.svg",
       onClick: () => handleAction("保存")
     },
     {
       label: "检验确认",
       type: "primary",
+      url: "@/assets/image/ybcl_view/topIcons/检验确认.svg",
       onClick: () => handleAction("检验确认")
     },
     {
       label: "初审",
       type: "primary",
+      url: "@/assets/image/ybcl_view/topIcons/初审.svg",
       onClick: () => handleAction("初审")
     },
     {
       label: "审核",
       type: "primary",
+      url: "@/assets/image/ybcl_view/topIcons/审核.svg",
       onClick: () => handleAction("审核")
     },
     {
       label: "取消确认",
       type: "danger",
       plain: true,
+      url: "@/assets/image/ybcl_view/topIcons/取消确认.svg",
       onClick: () => handleAction("取消确认")
     },
     {
       label: "取消审核",
       type: "danger",
       plain: true,
+      url: "@/assets/image/ybcl_view/topIcons/取消确认.svg",
       onClick: () => handleAction("取消审核")
     },
     {
       label: "打印预览",
       plain: true,
+      url: "@/assets/image/ybcl_view/topIcons/预览打印.svg",
       onClick: () => handleAction("打印预览")
     },
     {
       label: "样本处理",
       type: "primary",
+      url: "@/assets/image/ybcl_view/topIcons/样本处理.svg",
       isDropdown: true,
       dropdownProps: { placement: "bottom-start", trigger: "click" },
       buttonProps: { text: false },
@@ -176,6 +186,7 @@ const btnConfig = computed(() => {
     {
       label: "批量处理",
       type: "primary",
+      url: "@/assets/image/ybcl_view/topIcons/批量处理.svg",
       isDropdown: true,
       dropdownProps: { placement: "bottom-start", trigger: "click" },
       buttonProps: { text: false },
@@ -188,6 +199,7 @@ const btnConfig = computed(() => {
     {
       label: "设置",
       type: "primary",
+      url: "@/assets/image/ybcl_view/topIcons/设置.svg",
       isDropdown: true,
       dropdownProps: { placement: "bottom-start", trigger: "click" },
       buttonProps: { text: false },
@@ -633,12 +645,15 @@ const handlePrintPreview = async () => {
     return;
   }
 
-  // 使用 Hook 打开模板打印
+  // 使用 Hook 打开模板打印（hook 内部已处理 loading）
   await openTemplatePrint({
     configParams: {
-      printTemplate: selectedGroup.value.printTemplate
+      printTemplate: leftClickSampleData.value.printTemplate
     },
-    model: 'preview',
+    params: {
+      id: leftClickSampleData.value.id
+    },
+    model: "preview"
   });
 };
 
@@ -663,13 +678,11 @@ const handleReprintBarcode = async () => {
 
     // 使用 Hook 提供的按 visitType 分类打印方法
     // 注意：leftClickSampleData.value 是单个对象，需要转为数组
-    const selectedRows = Array.isArray(leftClickSampleData.value) 
-      ? leftClickSampleData.value 
-      : [leftClickSampleData.value];
-    
+    const selectedRows = Array.isArray(leftClickSampleData.value) ? leftClickSampleData.value : [leftClickSampleData.value];
+
     await printBarcodeByVisitType(selectedRows, baseConfig);
   } catch (error) {
-    console.error('补打条码失败:', error);
+    console.error("补打条码失败:", error);
   }
 };
 
@@ -738,4 +751,12 @@ onMounted(() => {
 
 <style scoped lang="scss">
 /* 样式已使用原子类 */
+.btnDiv {
+  position: relative;
+  z-index: 10;
+  border-bottom: 1px solid #e7e7e7;
+  background: #fff;
+  box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
+}
 </style>

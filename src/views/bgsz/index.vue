@@ -57,7 +57,7 @@
         <el-button @click="" class="!ml-0">流转日期</el-button>
         <el-button @click="" class="!ml-0">转运单</el-button>
         <el-button @click="handlePrintBarcode" class="!ml-0">打印</el-button>
-        <el-button @click="handlePrintReport" class="!ml-0">报告单</el-button>
+        <el-button @click="handlePrintReport" class="!ml-0">查看报告单</el-button>
       </div>
     </div>
 
