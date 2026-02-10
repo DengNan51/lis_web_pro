@@ -1,5 +1,5 @@
 import { ref } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElLoading } from 'element-plus'
 import { getPrintConfigApi } from "@/api/server/print"
 
 /**
@@ -66,6 +66,8 @@ export function useTemplatePrint() {
      * @param {Boolean} options.needBeforeAction - 是否需要执行前置操作，默认 false
      * @param {Object} options.configParams - 获取配置的参数（可选）
      * @param {Boolean} options.useCache - 是否使用缓存的配置，默认 false
+     * @param {Boolean} options.showLoading - 是否显示全局 loading，默认 true
+     * @param {String} options.loadingText - loading 提示文本，默认 '正在加载打印预览...'
      */
     const openTemplatePrint = async (options = {}) => {
         const {
@@ -73,12 +75,24 @@ export function useTemplatePrint() {
             model = 'print',
             needBeforeAction = false,
             configParams = {},
-            useCache = false
+            useCache = false,
+            showLoading = true,
+            loadingText = '正在加载打印预览...'
         } = options
 
         if (!templatePrintRef.value) {
             ElMessage.error('模板打印组件未初始化')
             return
+        }
+
+        // 显示全局 loading
+        let loading = null
+        if (showLoading) {
+            loading = ElLoading.service({
+                lock: true,
+                text: loadingText,
+                background: 'rgba(0, 0, 0, 0.7)',
+            })
         }
 
         try {
@@ -100,12 +114,16 @@ export function useTemplatePrint() {
                 projectCode: config.projectCode,
                 token: config.token,
                 baseUrl: config.serverUrl,
-                model,
-                params
-            })
+                model
+            }, params)
         } catch (error) {
             console.error('打开模板打印失败:', error)
             ElMessage.error(error.message || '打开模板打印失败')
+        } finally {
+            // 关闭 loading
+            if (loading) {
+                loading.close()
+            }
         }
     }
 

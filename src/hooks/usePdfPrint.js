@@ -155,7 +155,7 @@ export function usePdfPrint() {
                 if (!acc[visitType]) {
                     acc[visitType] = {
                         rows: [],
-                        printTemplate: row.printTemplate // 获取 printTemplate
+                        printTemplate: row.barPrintTemplate || row.printTemplate // 获取 barPrintTemplate
                     }
                 }
                 acc[visitType].rows.push(row)

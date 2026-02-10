@@ -1,38 +1,36 @@
 <template>
-  <div 
-    class="drag-list-wrapper" 
-    :class="wrapperClass"
-    :style="wrapperStyle"
-  >
+  <div class="drag-list-wrapper" :class="wrapperClass">
     <!-- 数据加载状态 -->
     <div v-if="list.length === 0" class="text-center text-gray-400 p-4">
       <slot name="empty">加载中...</slot>
     </div>
     
-    <!-- JavaScript拖拽排序列表 -->
-    <div v-else class="draggable-column-list">
-      <div
-        v-for="(item, index) in localList"
-        :key="getItemKey(item, index)"
-        :data-index="index"
-        :draggable="!disabled"
-        @dragstart="handleDragStart"
-        @dragend="handleDragEnd"
-        @dragover="handleDragOver"
-        @dragenter="handleDragEnter"
-        @dragleave="handleDragLeave"
-        @drop="handleDrop"
-        class="column-item"
-        :class="{ 
-          'drag-over': dragOverIndex === index, 
-          'dragging': draggingIndex === index,
-          'disabled': disabled
-        }"
-      >
-        <!-- 列表项内容插槽 -->
-        <slot :item="item" :index="index" />
+    <!-- 使用 el-scrollbar 包裹列表 -->
+    <el-scrollbar v-else :max-height="maxHeight">
+      <div class="draggable-column-list">
+        <div
+          v-for="(item, index) in localList"
+          :key="getItemKey(item, index)"
+          :data-index="index"
+          :draggable="!disabled"
+          @dragstart="handleDragStart"
+          @dragend="handleDragEnd"
+          @dragover="handleDragOver"
+          @dragenter="handleDragEnter"
+          @dragleave="handleDragLeave"
+          @drop="handleDrop"
+          class="column-item"
+          :class="{ 
+            'drag-over': dragOverIndex === index, 
+            'dragging': draggingIndex === index,
+            'disabled': disabled
+          }"
+        >
+          <!-- 列表项内容插槽 -->
+          <slot :item="item" :index="index" />
+        </div>
       </div>
-    </div>
+    </el-scrollbar>
   </div>
 </template>
 
@@ -61,10 +59,10 @@ const props = defineProps({
     type: String,
     default: ''
   },
-  // 自定义外层样式
-  wrapperStyle: {
-    type: [String, Object],
-    default: 'max-height: 300px; overflow: hidden; background: white; position: relative;'
+  // 滚动区域最大高度
+  maxHeight: {
+    type: [String, Number],
+    default: '400px'
   },
   // 是否启用调试日志
   debug: {
@@ -184,16 +182,33 @@ const handleDrop = (event) => {
 </script>
 
 <style scoped lang="scss">
-// 外层容器默认样式
+// 外层容器样式
 .drag-list-wrapper {
-  max-height: 300px;
-  overflow: hidden;
   background: white;
   position: relative;
+  
+  // el-scrollbar 样式优化
+  :deep(.el-scrollbar__wrap) {
+    overflow-x: hidden; // 隐藏横向滚动条
+  }
+  
+  :deep(.el-scrollbar__bar) {
+    opacity: 0.6;
+    transition: opacity 0.3s;
+    
+    &.is-horizontal {
+      display: none; // 完全隐藏横向滚动条
+    }
+  }
+  
+  &:hover :deep(.el-scrollbar__bar) {
+    opacity: 0.8;
+  }
 }
 
 // JavaScript拖拽排序样式
 .draggable-column-list {
+  padding-right: 2px; // 为滚动条留出少量空间
   .column-item {
     margin-bottom: 2px;
     border-radius: 4px;
