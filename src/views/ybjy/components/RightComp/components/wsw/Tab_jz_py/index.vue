@@ -577,18 +577,41 @@
     const s = getTableState(tableKey);
     const row = selected[s.selectedKey];
     if (!row) return ElMessage.warning("请先选择一行");
+   const saveApiByTableKey = {
+      inoculation: jz_save,
+      culture: pygc_save
+    };
 
+    const setPositive = async (isPositive) => {
+      const saveApi = saveApiByTableKey[tableKey];
+      if (!saveApi) return;
+      const res = await saveApi([
+        {
+          id: row.id,
+          isPositive
+        }
+      ]);
+      const ok = res?.code === 200 || res?.code === 0;
+      if (ok) {
+        ElMessage.success(isPositive ? "报阳成功" : "取消报阳成功");
+        if (tableKey === "inoculation") {
+        refreshInoculationList();
+        }else if(tableKey === "culture"){
+          refreshCultureList(selected.inoculation);
+        }
+        refreshTableData(tableKey);
+      }
+    };
     if (cmd === "warn") {
       const dateType = tableKey === "smear" ? "TP" : tableKey === "inoculation" ? "JZ" : "PYGC";
       dialogJgywjzRef.value?.open({ dateType, itemResultId: row.id });
       return;
     }
     if (cmd === "positive") {
-      ElMessage.success("报阳(示例)：" + row.id);
-      return;
+      setPositive(1);   //报阳
     }
     if (cmd === "cancel_positive") {
-      ElMessage.success("取消报阳(示例)：" + row.id);
+      setPositive(0);   //取消报阳
     }
   };
 
