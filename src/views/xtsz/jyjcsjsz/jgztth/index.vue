@@ -101,7 +101,7 @@ const form = reactive({ ...emptyForm });
 // 表单配置（颜色用 slot 渲染）
 const formConfig = computed(() => [
   { type: "input", label: "状态名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "状态编码", span: 12, prop: "code" },
+  { type: "input", label: "状态编码", span: 12, prop: "code", attrs: { disabled: Boolean(form.id) } },
   { type: "input", label: "简称", span: 12, prop: "nameShort" },
   { type: "input", label: "显示状态名称", span: 12, prop: "showName" },
   { type: "select", label: "字典类型", span: 12, prop: "dictType", options: dicts.value.result_status, attrs: { placeholder: "请选择", valueKey: "value", labelKey: "name" } },
@@ -115,7 +115,7 @@ const formConfig = computed(() => [
 const columns = [
   { prop: "dictTypeName", label: "字典类型", width: 120 },
   { prop: "tname", label: "状态名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "userCode", label: "编码", width: 100 },
+  { prop: "code", label: "编码", width: 100 },
   { prop: "nameShort", label: "简称", width: 100 },
   { prop: "showName", label: "显示状态名称", width: 100 },
   { prop: "color", label: "颜色", width: 90 },
@@ -145,7 +145,7 @@ const onRowClick = async (row) => {
   formRef.value?.clearValidate?.();
   selectedRow.value = row;
   isAdding.value = false;
-  Object.assign(form, { ...emptyForm, ...row});
+  Object.assign(form, { ...emptyForm, ...row });
 };
 
 const handleAdd = () => {
