@@ -122,10 +122,10 @@ const loadLeftTableData = async () => {
     const res = await ybjy_ty_syyqjg_list({
       itemId: 0,
       sortNo: "",
-      sampleId: props.sampleData.sampleNo || 0,
+      sampleId: props.sampleData?.id,
       instrument_date: filterDate.value || "",
       sampleNo: filterSampleNo.value || "",
-      instrumentId: filterInstrument.value || 0
+      instrumentId: filterInstrument.value
     });
 
     if (res?.code === 0 || res?.code === 200) {
@@ -151,12 +151,12 @@ const loadRightTableData = async (row) => {
 
   try {
     const res = await ybjy_ty_syyqjg_itemList({
-      itemId: 0,
+      itemId: '',
       sortNo: "",
-      sampleId: row.sampleId || 0,
+      sampleId: row.sampleId || "",
       instrument_date: row.instrumentDate || "",
       sampleNo: row.sampleNo || "",
-      instrumentId: filterInstrument.value || 0
+      instrumentId: filterInstrument.value
     });
 
     if (res?.code === 0 || res?.code === 200) {
@@ -219,6 +219,22 @@ watch(
 
 onMounted(() => {
   initData();
+});
+
+// ========== 暴露刷新方法给父组件 ==========
+/**
+ * 刷新当前 Tab 数据
+ * 用于父组件在 tab 切换或样本变化时调用
+ */
+const refreshData = () => {
+  if (props.sampleData?.id) {
+    loadInstrumentOptions();
+    loadLeftTableData();
+  }
+};
+
+defineExpose({
+  refreshData
 });
 </script>
 

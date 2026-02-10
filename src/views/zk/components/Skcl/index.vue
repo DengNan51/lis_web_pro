@@ -121,6 +121,9 @@
 
     <!-- 通用弹框 -->
     <Dialog_reason ref="dialogReasonRef" @confirm="handleReasonConfirm" />
+
+    <!-- 模板打印弹窗 -->
+    <DialogTemplatePrint ref="templatePrintRef" />
   </div>
 </template>
 
@@ -132,6 +135,8 @@ import LeftTree from "./components/LeftTree.vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import Dialog_reason from "./components/Dialog_reason.vue";
+import DialogTemplatePrint from "@/components/templatePrint/index.vue";
+import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import {
   skcl_getTableList, //失控处理---查询失控处理
   skcl_skcl, //失控处理---失控处理
@@ -143,6 +148,11 @@ import {
 // 注入获取跳转数据的方法
 const getZkTransferData = inject("getZkTransferData", null);
 const clearZkTransferData = inject("clearZkTransferData", null);
+
+// 使用模板打印 Hook
+const { openTemplatePrint } = useTemplatePrint();
+
+const templatePrintRef = ref(); // 模板打印组件引用
 
 // 从日质控跳转过来携带的 resultId 数组
 const transferResultIds = ref([]);
@@ -177,7 +187,6 @@ const auditStatusOptions = ref([
   { value: 2, label: "已审核" }
 ]);
 const tableRef = ref();
-const formRef = ref();
 const dialogReasonRef = ref();
 const currentDialogType = ref("");
 const leftTreeRef = ref();
@@ -428,10 +437,31 @@ const handleReset = () => {
 };
 
 /**
- * 打印
+ * 打印 - 使用模板打印方式
  */
-const handlePrint = () => {
-  ElMessage.info("打印功能开发中");
+const handlePrint = async () => {
+  if (!currentRow.value) {
+    ElMessage.warning("请先选择一条数据");
+    return;
+  }
+
+  try {
+    // 使用模板打印方式打印失控处理报告
+    await openTemplatePrint({
+      configParams: {
+        // 这里可以根据需要传入打印模板配置
+        // printTemplate: 'outofcontrol_template'
+        data: currentRow.value,
+        queryParams: {
+          printTemplate: currentRow.value.printTemplate
+        }
+      },
+      model: 'preview',
+    });
+  } catch (error) {
+    console.error('打印失败:', error);
+    ElMessage.error('打印失败: ' + (error?.message || '未知错误'));
+  }
 };
 
 /**
@@ -652,83 +682,6 @@ const handelConfig = async (action) => {
     if (error !== "cancel") {
       console.error(`${action}操作失败:`, error);
     }
-  }
-};
-/**
- * 失控登记
- */
-const handleSaveDetail = async () => {
-  if (!currentRow.value) {
-    ElMessage.warning("请先选择一条数据");
-    return;
-  }
-
-  // TODO: 调用保存接口
-  // await api.saveOutOfControl({ ...formData, id: currentRow.value.id });
-
-  ElMessage.success("失控登记成功");
-  tableRef.value?.getList();
-};
-
-/**
- * 无需处理
- */
-const handleReadonlyControl = async () => {
-  if (!currentRow.value) {
-    ElMessage.warning("请先选择一条数据");
-    return;
-  }
-
-  // TODO: 调用接口
-  ElMessage.success("已设置为无需处理");
-  tableRef.value?.getList();
-};
-
-/**
- * 取消状态设置
- */
-const handleClearStatus = async () => {
-  if (!currentRow.value) {
-    ElMessage.warning("请先选择一条数据");
-    return;
-  }
-
-  try {
-    await ElMessageBox.confirm("确认取消状态设置？", "提示", {
-      type: "warning",
-      confirmButtonText: "确定",
-      cancelButtonText: "取消"
-    });
-
-    // TODO: 调用接口
-    ElMessage.success("已取消状态设置");
-    tableRef.value?.getList();
-  } catch (e) {
-    // 用户取消
-  }
-};
-
-/**
- * 废止此质控
- */
-const handleInvalidQC = async () => {
-  if (!currentRow.value) {
-    ElMessage.warning("请先选择一条数据");
-    return;
-  }
-
-  try {
-    await ElMessageBox.confirm("确认废止此质控数据？", "提示", {
-      type: "warning",
-      confirmButtonText: "确定",
-      cancelButtonText: "取消"
-    });
-
-    // TODO: 调用接口
-    ElMessage.success("已废止此质控");
-    tableRef.value?.getList();
-  } catch (e) {
-    // 用户取消
   }
 };
 

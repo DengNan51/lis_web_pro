@@ -50,6 +50,9 @@
         <component class="flex-1" ref="comRef" :is="compMap[activeTab]" :query-form="queryForm" />
       </div>
     </div>
+
+    <!-- PDF预览弹窗 -->
+    <PdfViewerDialog ref="pdfViewerDialogRef" />
   </div>
 </template>
 
@@ -62,6 +65,9 @@ import Drpy from "./components/drpy.vue";
 import Sh from "./components/sh.vue";
 import daochuIcon from "@/assets/image/daochu.png";
 import dayinIcon from "@/assets/image/dayin.png";
+import PdfViewerDialog from "@/components/PdfViewerDialog/index.vue";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { getPrintConfigApi } from "@/api/server/print";
 import {
   getCompareInfxoGroupDetail, //相关信息-动态tab的表格明细
   getCurrentUserCheckGroup, //获取当前用户检验组
@@ -89,6 +95,15 @@ const getTodayDate = () => {
   const day = String(today.getDate()).padStart(2, '0');
   return `${year}-${month}-${day}`;
 };
+
+// 使用 PDF 打印 Hook
+const {
+  pdfViewerRef: printViewerRef,
+  pdfPrintConfig,
+  handlePdfReady
+} = usePdfPrint();
+
+const pdfViewerDialogRef = ref(); // PDF预览弹框组件引用
 
 const queryForm = reactive({
   groupId: "",
@@ -161,9 +176,54 @@ const handleExport = async () => {
   }
 }
 
-//打印
-const handlePrintf = () => {
-  console.log('点击打印');
+//打印 - 打开预览弹窗
+const handlePrintf = async () => {
+  if (!queryForm.groupId || !queryForm.instrumentId || !queryForm.date) {
+    ElMessage.warning('请先选择检验组、仪器和质控日期');
+    return;
+  }
+
+  try {
+    // 获取打印配置参数
+    const res = await getPrintConfigApi();
+
+    // 构建查询参数（根据实际需求调整）
+    const queryParams = {
+      date: queryForm.date,
+      instrumentId: queryForm.instrumentId,
+      groupId: queryForm.groupId
+    };
+
+    const baseConfig = {
+      serverUrl: res.serverUrl,
+      token: res.token,
+      projectCode: res.projectCode,
+      templateId: res.templateId,
+      serviceType: 'lis-qc-report' // 质控报告打印服务类型
+    };
+
+    // 设置 pdfPrintConfig
+    Object.assign(pdfPrintConfig, {
+      ...baseConfig,
+      show: false
+    });
+
+    // 打开预览弹窗
+    pdfViewerDialogRef.value?.openDialog({
+      ...baseConfig,
+      mode: 'preview',
+      queryParams,
+      barCodes: `${queryForm.groupId}_${queryForm.instrumentId}_${queryForm.date}`, // 用于打印标识
+      onPrint: async (dialogPdfViewerRef, serviceType, barCodes) => {
+        printViewerRef.value = dialogPdfViewerRef
+        pdfPrintConfig.serviceType = serviceType
+        await handlePdfReady(barCodes)
+      }
+    }, '质控报告打印预览');
+  } catch (error) {
+    console.error('打开打印预览失败:', error);
+    ElMessage.error('打开打印预览失败: ' + (error?.message || '未知错误'));
+  }
 }
 
 //获取检验组下拉数据

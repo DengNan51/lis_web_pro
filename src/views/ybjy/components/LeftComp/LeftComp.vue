@@ -6,8 +6,8 @@
         <!-- 单选 复选 -->
         <el-checkbox v-model="receiveForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增" class="mr-[25px]" />
         <!-- 样本号 -->
-        <el-input v-model="displaySampleNo" placeholder="样本号" class="w-[100px]" />
-        <el-input v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="w-[270px]" :suffix-icon="Search"></el-input>
+        <el-input v-model="receiveForm.barcode" placeholder="样本号" class="w-[100px]" v-if="receiveForm.autoIncrement === 0"/>
+        <el-input v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="w-[270px]" :suffix-icon="Search" v-else></el-input>
         <el-checkbox v-model="receiveForm.downward" :true-value="1" :false-value="0" label="向下" class="mr-[4px]" :disabled="receiveForm.autoIncrement === 1" />
         <el-checkbox v-model="receiveForm.refresh" :true-value="1" :false-value="0" label="刷新" class="mr-[4px]" />
         <el-button type="primary" @click="handleReceive">核收</el-button>
@@ -43,7 +43,7 @@
                 <el-select v-model="searchForm.queryType" clearable class="w-[100px]" @change="handleSearch">
                   <el-option v-for="item in selectedOptions.queryTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <el-input v-model="searchForm.keyword" placeholder="请输入" class="w-[270px]" :suffix-icon="Search" @input="handleSearch"></el-input>
+                <el-input v-model="searchForm.keyword" placeholder="请输入" class="w-[270px]" :suffix-icon="Search" @input="handleSearch" clearable></el-input>
                 <el-checkbox v-model="searchForm.fuzzy" :true-value="1" :false-value="0" label="模糊匹配" class="mr-[4px]" @change="handleSearch" />
               </div>
               <div class="w-[100%]">
@@ -112,7 +112,7 @@
 
       <!-- 底部统计 -->
       <div class="border-t border-[#e5e6eb] text-[14px]">
-        <div class="px-3 py-[4px]">总样本数：{{ tableRef?.total || 0 }}</div>
+        <div class="px-3 py-[4px]">总样本数：{{ sampleTotalNum }}</div>
         <div class="flex items-center justify-between px-[12px] py-[8px]" style="background: linear-gradient(90deg, #f5f8ff 0%, #f6f4ff 100%)">
           <span>检验人:{{ bottomInfo.checkUserName || "-" }}</span>
           <span>初审人:{{ bottomInfo.firstReviewUserName || "-" }}</span>
@@ -270,7 +270,7 @@ import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import { debounce } from "lodash-es";
 import {
-  ybjy_left_confirmSample, // 检验确认
+  acceptSample, // 检验确认
   ybjy_left_ybxxTableList, // 样本列表表格接口
   ybjy_left_totalNum //样本总数
 } from "@/api/server/ybjy/ybjy_left_yb.js";
@@ -378,9 +378,9 @@ const tableSelectedRows = ref([]);
 const sampleTotalNum = ref(0);
 
 // 显示的样本号（来自表格选中行）
-const displaySampleNo = computed(() => {
-  return tableClickRow.value?.sampleNo || "";
-});
+// const displaySampleNo = computed(() => {
+//   return tableClickRow.value?.sampleNo || "";
+// });
 
 // 底部信息（来自表格选中行）
 const bottomInfo = computed(() => {
@@ -518,19 +518,19 @@ const handleSearch = debounce(() => {
 
 // 核收操作
 const handleReceive = async () => {
-  if (!receiveForm.barcode.trim()) {
-    ElMessage.warning("请输入样本号或条码");
-    return;
-  }
+  // if (!receiveForm.barcode.trim()) {
+  //   ElMessage.warning("请输入样本号或条码");
+  //   return;
+  // }
 
   try {
     // 调用后端核收接口 - 这里使用检验确认接口
     const requestData = {
       barCode: receiveForm.barcode,
-      groupId: props.groupId
+      testGroupId: props.groupId
     };
 
-    const res = await ybjy_left_confirmSample(requestData);
+    const res = await acceptSample(requestData);
 
     if (res.code === 200) {
       ElMessage.success(`核收成功: ${receiveForm.barcode}`);
@@ -559,11 +559,11 @@ const handleReceive = async () => {
       // 3. 清空输入框
       receiveForm.barcode = "";
     } else {
-      ElMessage.error(res.message || "核收失败");
+      // ElMessage.error(res.message || "核收失败");
     }
   } catch (error) {
     console.error("核收失败:", error);
-    ElMessage.error("核收失败: " + (error.message || "未知错误"));
+    // ElMessage.error("核收失败: " + (error.message || "未知错误"));
   }
 };
 // 监听 groupId 变化，重新获取数据
@@ -647,6 +647,8 @@ watch(
 const handleRowClick = (row) => {
   console.log("handleRowClick-row", row);
   tableClickRow.value = row;
+  receiveForm.autoIncrement = 0;
+  receiveForm.barcode = row?.sampleNo;
   emit("rowClick", row);
 };
 
@@ -673,7 +675,7 @@ const refreshListAndKeepSelection = async (rowId) => {
 
   // 刷新列表
   await refreshList(false);
-  await nextTick()
+  await nextTick();
   let targetRow = tableRef.value.tableData.find((row) => row.id === rowId);
 
   await tableRef.value?.elTableRef?.setCurrentRow(targetRow);
@@ -703,7 +705,7 @@ const getBaseFormData = async () => {
 };
 
 onMounted(() => {
-  refreshList();
+  // refreshList();
 });
 
 // 表格行右键事件

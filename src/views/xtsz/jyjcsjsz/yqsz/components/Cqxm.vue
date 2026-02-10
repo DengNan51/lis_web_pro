@@ -10,7 +10,7 @@
   <div class="h-full flex flex-col">
     <div class="mb-2 flex justify-end items-center gap-2">
       <!-- 编辑/取消 -->
-      <el-button type="primary" @click="handleBatchSave">保存</el-button>
+      <el-button v-if="isEditing" type="primary" @click="handleBatchSave">保存</el-button>
       <!-- <el-button v-if="isEditing" @click="handleCancelEdit">取消</el-button> -->
       <el-button v-if="!isEditing" type="primary" @click="handleEditMode">编辑</el-button>
       <el-button type="danger" plain :disabled="!selection.length" @click="handleBatchDelete">删除</el-button>
@@ -25,12 +25,7 @@
         </template>
         <!-- 备用通道号复选框 -->
         <template #standChannelNo="{ row }">
-          <el-checkbox 
-            v-model="row.standChannelNo" 
-            :disabled="!isEditing" 
-            :true-value="1" 
-            :false-value="0" 
-          />
+          <el-checkbox v-model="row.standChannelNo" :disabled="!isEditing" :true-value="1" :false-value="0" />
         </template>
         <!-- 双向稀释倍数 -->
         <template #bothDiluentTimes="{ row }">
@@ -52,7 +47,7 @@ import { yqsz_yqxm_del, yqsz_yqxm_getTableList, yqsz_yqxm_updateTableItem } from
 const dlgRef = ref(null);
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
-  selectedRow:{type: Object, default: () => ({})},
+  selectedRow: { type: Object, default: () => ({}) },
   disabledDelete: { type: Boolean, default: false }
 });
 
@@ -67,7 +62,7 @@ const columns = [
   { prop: "itemName", label: "项目名称", minWidth: 160 },
   { prop: "channelNo", label: "通道号", width: 120 },
   { prop: "standChannelNo", label: "备用通道号", width: 90 },
-  { prop: "bothDiluentTimes", label: "双向稀释倍数", width: 140 },
+  { prop: "bothDiluentTimes", label: "双向稀释倍数", width: 140 }
 ];
 
 const getListApi = async (params) => {
@@ -87,7 +82,7 @@ const handleEditMode = () => {
   // 保存当前表格数据（深拷贝）
   const tableData = tbl.value?.tableData || [];
   originalTableData.value = JSON.parse(JSON.stringify(tableData));
-  
+
   // 进入编辑状态
   isEditing.value = true;
 };
@@ -98,9 +93,9 @@ const handleEditMode = () => {
 const handleBatchSave = async () => {
   try {
     const tableData = tbl.value?.tableData || [];
-    
+
     // 构建保存数据
-    const saveData = tableData.map(row => ({
+    const saveData = tableData.map((row) => ({
       ...row,
       instrumentId: props.selectedId
     }));
@@ -128,7 +123,7 @@ const handleCancelEdit = () => {
   if (originalTableData.value.length > 0 && tbl.value?.tableData) {
     tbl.value.tableData.splice(0, tbl.value.tableData.length, ...JSON.parse(JSON.stringify(originalTableData.value)));
   }
-  
+
   // 退出编辑状态
   isEditing.value = false;
   originalTableData.value = [];
@@ -150,9 +145,9 @@ const handleBatchDelete = async () => {
       cancelButtonText: "取消"
     });
 
-    const ids = selection.value.map(item => item.id);
+    const ids = selection.value.map((item) => item.id);
     const res = await yqsz_yqxm_del({ ids });
-    
+
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("删除成功");
       selection.value = [];

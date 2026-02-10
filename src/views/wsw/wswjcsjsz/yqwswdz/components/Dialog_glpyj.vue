@@ -18,7 +18,7 @@
       <!-- 中间按钮 -->
       <div class="w-[80px] flex flex-col items-center justify-center gap-3">
         <el-button type="primary" @click="moveToLeft" :disabled="!rightSel.length">< 加入</el-button>
-        <el-button type="primary" @click="moveToRight" :disabled="!leftSel.length" style="margin-left: 0;">移除 ></el-button>
+        <el-button type="primary" @click="moveToRight" :disabled="!leftSel.length" style="margin-left: 0">移除 ></el-button>
       </div>
 
       <!-- 右：全部培养基 -->
@@ -60,12 +60,12 @@ const rightKeyword = ref("");
 // 列配置（对齐后端返回字段）
 const leftColumns = [
   { prop: "tname", label: "培养基名称", minWidth: 160 },
-  { prop: "nameSort", label: "简称", width: 100 },
+  { prop: "nameShort", label: "简称", width: 100 },
   { prop: "userCode", label: "编号", minWidth: 120 }
 ];
 const rightColumns = [
   { prop: "tname", label: "培养基名称", minWidth: 160 },
-  { prop: "nameSort", label: "简称", width: 100 },
+  { prop: "nameShort", label: "简称", width: 100 },
   { prop: "userCode", label: "编号", minWidth: 120 }
 ];
 

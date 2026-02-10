@@ -84,7 +84,7 @@ const emptyForm = {
   tname: "",
   code: "",
   nameShort: "",
-  showName:'',
+  showName: "",
   userCode: "",
   dictType: "",
   color: "#E6A23C",
@@ -108,7 +108,7 @@ const formConfig = computed(() => [
   { type: "slot", label: "颜色", span: 12, prop: "color" },
   { type: "input", label: "用户编码", span: 12, prop: "userCode" },
   { type: "input", label: "备注", span: 24, prop: "remark" },
-  { type: "switch", label: "启用", span: 12, prop: "status" }
+  { type: "switch", label: "启用", span: 12, prop: "status", attrs: { "active-value": 1, "inactive-value": 0 } }
 ]);
 
 // 表格列
@@ -145,7 +145,7 @@ const onRowClick = async (row) => {
   formRef.value?.clearValidate?.();
   selectedRow.value = row;
   isAdding.value = false;
-  Object.assign(form, { ...emptyForm, ...row, status: Number(row.status) === 1 ? true : false });
+  Object.assign(form, { ...emptyForm, ...row});
 };
 
 const handleAdd = () => {

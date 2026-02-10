@@ -11,7 +11,21 @@
     <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
       <!-- 选择小组 -->
       <template #groupId>
-        <searchSelectVal v-model="form.groupId" placeholder="请选择" clearable class="w-[240px]" :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
+        <searchSelectVal
+          v-model="form.groupId"
+          placeholder="请选择"
+          clearable
+          class="w-[240px]"
+          :httpFn="jyzsz_getTableList"
+          :defaults="[{ tname: form.groupName, id: form.groupId }]"
+          :sendData="{ status: 1 }"
+          label="tname"
+          value="id"
+          listName="records"
+          pageSizeKey="pageSize"
+          pageKey="pageNum"
+          :includeKeyword="true"
+        />
       </template>
     </CustomForm>
     <template #footer>
@@ -50,7 +64,8 @@ const formConfig = computed(() => [
   { type: "input", label: "缺省值", span: 24, prop: "defaultValue", attrs: { placeholder: "请输入" } }
 ]);
 
-const open = () => {
+const open = (row) => {
+  Object.assign(form, row);
   visible.value = true;
 };
 

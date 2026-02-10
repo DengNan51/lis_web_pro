@@ -34,79 +34,78 @@
               border
               height="220"
               highlight-current-row
-              @current-change="(row) => (selected.id = row)"
-              :header-cell-class-name="(p) => getHeaderClass(p, 'id')"
+              @current-change="(row) => (selected.jd = row)"
+              :header-cell-class-name="(p) => getHeaderClass(p, 'jd')"
             >
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
                   <div class="flex items-center justify-center">
-                    <img :src="jgIcon" class="w-4 h-4" alt="" />
-                    <img :src="wjIcon" class="w-4 h-4" alt="" />
-                    <img :src="yzjgIcon" class="w-4 h-4" alt="" />
-                    <img :src="fbcgIcon" class="w-4 h-4" alt="" />
-                    <img :src="yangIcon" class="w-4 h-4" alt="" />
-                    <img :src="yinIcon" class="w-4 h-4" alt="" />
+                   <img v-if="row.alertLevel == 1" :src="jgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 2" :src="wjIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 3" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                    <!--isCriticalSent == 0 发布失败，之后找了图标换上 -->
+                    <img v-if="row.isCriticalSent === 0" :src="fbcgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
                   </div>
                 </template>
               </el-table-column>
-                <el-table-column prop="aa" label="药敏组" min-width="120">
+                <el-table-column prop="sensitivityId" label="药敏组" min-width="120">
                 <template #default="{ row }">
                   <template v-if="row.__editing">
                         <el-select
-                        v-model="row.aa"
+                        v-model="row.sensitivityId"
                         filterable
                         allow-create
                         default-first-option
                         class="w-full"
                         placeholder="请选择"
+                        clearable
+                        @change="(value) => handleDrugSensitiveChange(value, row)"
                       >
-                       <el-option value="1" label="hah"></el-option>
-                       <el-option value="2" label="hah"></el-option>
+                       <el-option
+                         v-for="opt in drugSensitiveOptions"
+                         :key="opt.sensitivityId"
+                         :value="opt.sensitivityId"
+                         :label="opt.drugSensitivityGroup"
+                       />
                       </el-select>
                   </template>
                   <template v-else>
-                    <span>{{ row.aa }}</span>
+                    <span>{{ row.drugSensitivityGroup }}</span>
                   </template>
                 </template>
               </el-table-column>
-               <el-table-column prop="aa" label="微生物" min-width="120">
+               <el-table-column prop="microbeId" label="微生物" min-width="120">
                 <template #default="{ row }">
                   <template v-if="row.__editing">
                         <el-select
-                        v-model="row.aa"
+                        v-model="row.microbeId"
                         filterable
                         allow-create
                         default-first-option
                         class="w-full"
                         placeholder="请选择"
+                        clearable
+                        @change="(value) => handleMicrobeChange(value, row)"
                       >
-                       <el-option value="1" label="hah"></el-option>
-                       <el-option value="2" label="hah"></el-option>
+                       <el-option
+                         v-for="opt in (row.__microbeOptions || [])"
+                         :key="opt.microbeId"
+                         :value="opt.microbeId"
+                         :label="opt.microbeName"
+                       />
                       </el-select>
                   </template>
                   <template v-else>
-                    <span>{{ row.aa }}</span>
+                    <span>{{ row.microbeName }}</span>
                   </template>
                 </template>
               </el-table-column>
-               <el-table-column prop="aa" label="革兰氏染色" min-width="120">
+               <el-table-column prop="gramStain" label="革兰氏染色" min-width="120">
                 <template #default="{ row }">
-                  <template v-if="row.__editing">
-                        <el-select
-                        v-model="row.aa"
-                        filterable
-                        allow-create
-                        default-first-option
-                        class="w-full"
-                        placeholder="请选择"
-                      >
-                       <el-option value="1" label="hah"></el-option>
-                       <el-option value="2" label="hah"></el-option>
-                      </el-select>
-                  </template>
-                  <template v-else>
-                    <span>{{ row.aa }}</span>
-                  </template>
+                   {{ row.gramStain }}
                 </template>
               </el-table-column>
               <el-table-column v-for="col in idDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="120">
@@ -134,8 +133,8 @@
                   </template>
                 </template>
               </el-table-column>
-              <el-table-column prop="checker" label="检验者" width="120" />
-              <el-table-column prop="checkTime" label="检验时间" width="170" />
+              <el-table-column prop="examiner" label="检验者" width="120" />
+              <el-table-column prop="examineTime" label="检验时间" width="170" />
             </el-table>
           </div>
 
@@ -146,8 +145,8 @@
                 <div class="text-base font-semibold">药敏</div>
                 <el-checkbox v-model="astAutoCalc">自动计算</el-checkbox>
               </div>
-              <div class="flex items-center gap-1">
-                <el-select v-model="defaultAstType" class="w-48" placeholder="选择默认抗生素" @change="handleDefaultAstTypeChange">
+              <div class="flex items-center gap-1 overflow-auto">
+                <el-select v-model="defaultAstType" class="w-48 ast-import-select" clearable placeholder="选择默认抗生素" popper-class="ast-import-popper" @change="handleDefaultAstTypeChange">
                   <el-option
                     v-for="opt in defaultAstOptions"
                     :key="opt.value"
@@ -241,7 +240,7 @@
 
               <el-table-column prop="isReported" label="是否报告" min-width="90">
                 <template #default="{ row }">
-                  <el-checkbox v-if="row.__editing" v-model="row.isReported" />
+                  <el-checkbox v-if="row.__editing" v-model="row.isReported"/>
                   <span v-else>{{ row.isReported ? "√" : "" }}</span>
                 </template>
               </el-table-column>
@@ -250,23 +249,12 @@
               <el-table-column prop="lastValue" label="前值结果" min-width="110" />
               <el-table-column prop="lastTestCompare" label="前值比对" min-width="110" />
               <el-table-column prop="lastTestCompareSensitivity" label="前值比对敏感状态" min-width="140" />
-              <el-table-column prop="checkTime" label="检验时间" min-width="170" />
+              <el-table-column prop="examineTime" label="检验时间" min-width="170" />
             </el-table>
 
             <KssAddDialog ref="kssDialogRef" @confirm="handleKssConfirm" />
           </div>
           </div>
-          <!-- 底部：细菌评语 / 审核意见 -->
-          <XjpyAndShyj
-            v-model:comment="xjForm.comment"
-            v-model:drugPhenotype="xjForm.drugPhenotype"
-            v-model:review="xjForm.review"
-            :operator="xjForm.operator"
-            :operate-time="xjForm.operateTime"
-            :drug-phenotype-options="xjForm.drugPhenotypeOptions"
-            @save-comment="handleSaveComment"
-            @save-review="handleSaveReview"
-          />
         </div>
       </div>
 
@@ -290,7 +278,6 @@
   import yangIcon from "@/assets/image/ybcl_view/icons/阳.svg";
   import yinIcon from "@/assets/image/ybcl_view/icons/阴.svg";
   import DialogJgywjz from "../Tab_tp_jz_py/components/dialog_jgywjz.vue";
-  import XjpyAndShyj from "../xjpy_and_shyj.vue";
   import KssAddDialog from "./kss_add_dialog.vue";
   import ImageComp from "../../ImageComp.vue";
   import sampleImg from "@/assets/image/ybcl_view/icons/微生物图示例，对完接口后删掉.png";
@@ -307,17 +294,17 @@
     ym_defaultAntibiotic_list, // 药敏结果 默认抗生素列表（引用默认抗生素）
     ym_antibiotic_list,// 药敏结果 抗生素列表（+抗生素）
     ym_antibiotic_status,// 药敏结果 查询药敏状态
-    xjpy_query,//细菌评语 查询
-    xjpy_save,//细菌评语 保存
-    shyj_query,//审核意见 查询
-    shyj_save,//审核意见 保存
   } from "@/api/server/ybjy/ybjy_right_wsw.js";
   const props = defineProps({
     sampleData: { type: Object, default: null },
     showGraphInfo: {
     type: Boolean,
     default: false
-  }
+  },
+    groupId: {
+    type: [String, Number],
+    default: ""
+  }, //检验组id
   });
 // Mock 图片数据
 const imageList = ref([
@@ -346,25 +333,12 @@ const imageList = ref([
   const kssDialogRef = ref();
 
   const selected = reactive({
-    id: null,
+    jd: null,
     ast: null
-  });
-
-  const xjForm = reactive({
-    comment: "",
-    drugPhenotype: "",
-    review: "",
-    drugPhenotypeOptions: [
-      { label: "ESBL", value: "ESBL" },
-      { label: "CRE", value: "CRE" }
-    ],
-    operator: "迪丽热巴·迪力木拉提提",
-    operateTime: "2025.12.12 12:00:01"
   });
 
   const makeRow = (base = {}) => {
     return {
-      id: base.id || `${Date.now()}_${Math.random().toString(16).slice(2)}`,
       __editing: !!base.__editing,
       ...base
     };
@@ -373,19 +347,9 @@ const imageList = ref([
   const idDynamicCols = ref([]);
   const astDynamicCols = ref([]);
 
-  const idData = ref([
-    makeRow({
-      id: "id1",
-      checkProcess: "检验过程",
-      checker: "张晓霞",
-      checkTime: "2025.12.12 12:12:10",
-        microbe: "",
-        gramStain: "革兰氏染色",
-        colonyCount: "",
-        machineNo: "",
-        resultDescription: ""
-    })
-  ]);
+  const drugSensitiveOptions = ref([]);
+
+  const idData = ref([]);
 
   const astAutoCalc = ref(true);
   const defaultAstType = ref("");
@@ -397,41 +361,23 @@ const imageList = ref([
     { label: "引入默认抗生素(稀释法)", value: "4" }
   ];
 
-  const astData = ref([
-    {
-      id: "ast1",
-      __editing: false,
-      antibioticId: "ab_1",
-      antibioticName: "阿莫西林",
-      experimentType: "MIC",
-      paperConcentration: "MIC",
-      reportValue: "424",
-      sensitivityStatus: "",
-      instrumentResult: "",
-      unit: "",
-      referenceRange: "",
-      method: "",
-      detectionMethod: "",
-      alertNote: '',
-      resultDescription: "",
-      isReported: false,
-      lastTestTime: "",
-      lastValue: "",
-      lastTestCompare: "",
-      lastTestCompareSensitivity: "",
-      checkTime: ""
-    }
-  ]);
+  const astData = ref([]);
 
   const dynamicPropMap = computed(() => {
     return {
-      id: new Set(idDynamicCols.value.map((c) => c.prop)),
+      jd: new Set(idDynamicCols.value.map((c) => c.prop)),
       ast: new Set(astDynamicCols.value.map((c) => c.prop))
     };
   });
 
   const getHeaderClass = ({ column }, tableKey) => {
     if (dynamicPropMap.value?.[tableKey]?.has(column?.property)) return "tp-dynamic-header";
+    if((column?.property === "sensitivityId" && tableKey === "jd") || (column?.property === "microbeId" && tableKey === "jd")) return "tp-dynamic-header";
+    if ( tableKey === "ast") {
+      if (column?.property === 'reportValue' || column?.property === 'sensitivityStatus' || column?.property === 'alertLevel' || column?.property === 'alertNote' || column?.property === 'resultDescription' || column?.property === 'isReported') {
+         return "tp-dynamic-header";
+      }
+    }
     return "";
   };
 
@@ -489,19 +435,23 @@ const imageList = ref([
 
   // 鉴定新增：往 idData 追加一个新行；动态列字段用 ensureDynamicFields 补齐默认值
   const handleIdAdd = () => {
-    const newRow = makeRow({ __editing: true, testProcess: "检验过程" });
+    const newRow = makeRow({ __editing: true,applyReportId: props.sampleData?.id ?? null, __microbeOptions: [] });
     ensureDynamicFields(newRow, idDynamicCols.value);
     normalizeRowForEdit(newRow);
     idData.value.push(newRow);
-    selected.id = newRow;
+    selected.jd = newRow;
   };
 
   // 鉴定编辑：选中行激活编辑状态
   const handleIdEdit = () => {
-    const row = selected.id;
+    const row = selected.jd;
     if (!row) return ElMessage.warning("请先选择一行");
     row.__editing = true;
     normalizeRowForEdit(row);
+
+    if (row?.sensitivityId) {
+      refreshMicrobeOptionsForRow(row);
+    }
   };
 
   // 鉴定保存
@@ -511,7 +461,7 @@ const imageList = ref([
     try {
       const payload = (idData.value || []).map((r) => {
         if (!r) return {};
-        const { __editing, status, ...payload } = r;
+        const { __editing, status, __microbeOptions, ...payload } = r;
 
         // 多选列：数组 -> 逗号字符串
         (idDynamicCols.value || []).forEach((col) => {
@@ -536,7 +486,7 @@ const imageList = ref([
 
   // 鉴定删除
   const handleIdDelete = async () => {
-    const row = selected.id;
+    const row = selected.jd;
     if (!row) return ElMessage.warning("请先选择一行");
 
     try {
@@ -559,11 +509,14 @@ const imageList = ref([
   };
 
   const handleIdOpCommand = (cmd) => {
-    const row = selected.id;
+    const row = selected.jd;
     if (!row) return ElMessage.warning("请先选择一行");
 
     if (cmd === "warn") {
-      dialogJgywjzRef.value?.open({ level: "warning", content: "", statusText: "未发送" });
+      // 警告与危急值：
+      // - dateType: 固定传 YM（药敏）
+      // - itemResultId: 传当前选中鉴定结果行 id
+      dialogJgywjzRef.value?.open({ dateType: "YM", itemResultId: row.id });
       return;
     }
     if (cmd === "positive") {
@@ -613,8 +566,7 @@ const imageList = ref([
 
   // 药敏保存
   const handleAstSave = async () => {
-    const selectedId = selected.id;
-    if (!selectedId) return ElMessage.warning("请先选择鉴定行");
+    if (!selected.jd) return ElMessage.warning("请先选择鉴定行");
     
     // 保存前清除所有编辑状态
     (astData.value || []).forEach((r) => (r.__editing = false));
@@ -622,7 +574,7 @@ const imageList = ref([
     try {
       const payload = (astData.value || []).map((r) => ({
         ...buildAstRowPayload(r),
-        microbeItemId: selectedId.id
+        microbeItemId: selected.jd.id
       }));
       const res = await ym_save(payload);
       if (res?.code === 0 || res?.code === 200) {
@@ -662,11 +614,11 @@ const imageList = ref([
   };
 
   const openKssDialog = () => {
-    if (!selected.id) {
+    if (!selected.jd) {
       ElMessage.warning("请先选择鉴定行");
       return;
     }
-    kssDialogRef.value?.open(selected.id.id);
+    kssDialogRef.value?.open(selected.jd.id);
   };
 
   const handleKssConfirm = (rows) => {
@@ -678,7 +630,7 @@ const imageList = ref([
         const row = makeRow({
           __editing: true,
           ...r, // 直接使用接口返回的所有字段
-          microbeItemId: selected.id.id // 添加鉴定行ID
+          microbeItemId: selected.jd.id // 添加鉴定行ID
         });
         return row;
       });
@@ -692,65 +644,13 @@ const imageList = ref([
   };
 
   const handleDialogSave = (payload) => {
-    ElMessage.success(`保存(示例)：${payload.level}`);
+    // payload 字段与接口一致：{ id, dateType, itemResultId, alertLevel, alertContent }
+    refreshList();
   };
 
   const handleDialogSend = (payload) => {
-    ElMessage.success(`发送危急值(示例)：${payload.level}`);
-  };
-
-  const handleSaveComment = () => {
-    ElMessage.success("保存细菌评语(示例)");
-  };
-
-  const handleSaveReview = () => {
-    ElMessage.success("保存审核意见(示例)");
-  };
-
-  // mock的动态列数据：当接口没数据/报错时用于兜底展示（便于你后续联调接口）
-  const mockJdColumnPropertyResp = () => {
-    return {
-      code: 200,
-      message: "",
-      data: [
-        {
-          columnName: "菌落计数",
-          property: "colonyCount",
-          type: 0,
-          commonList: [],
-          multipliedResultFlag: 0,
-          emptyFlag: 1,
-          defaultValue: "4444"
-        },
-        {
-          columnName: "仪器上机号",
-          property: "instrumentNo",
-          type: 0,
-          commonList: [],
-          multipliedResultFlag: 0,
-          emptyFlag: 1,
-          defaultValue: "23432"
-        },
-        {
-          columnName: "结果说明",
-          property: "resultDescription",
-          type: 0,
-          commonList: [],
-          multipliedResultFlag: 0,
-          emptyFlag: 1,
-          defaultValue: "23424"
-        },
-           {
-          columnName: "再加一列",
-          property: "resultDescription",
-          type: 1,
-          commonList: [{ result: "未发现" }, { result: "发现" }],
-          multipliedResultFlag: 0,
-          emptyFlag: 1,
-          defaultValue: "未发现"
-        },
-      ]
-    };
+    // payload 字段与接口一致：{ id, dateType, itemResultId, alertLevel, alertContent }
+    refreshList();
   };
 
   // 将接口返回的动态列定义转换为页面可用的列配置
@@ -795,103 +695,16 @@ const imageList = ref([
       // - columnName -> col.label
       // - property -> col.prop（也是表格行字段名）
       // - type/commonList/multipliedResultFlag -> 决定输入框/下拉、多选/单选、下拉选项
-      const res = await tab_column_property({ tableType: "JD" });
+      const res = await tab_column_property({ tableType: "JD",sampleId:props.sampleData?.id });
       const ok = res?.code === 0 || res?.code === 200;
-      const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : mockJdColumnPropertyResp().data;
+      const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
       idDynamicCols.value = mapApiColsToUiCols(list);
       idData.value.forEach((r) => ensureDynamicFields(r, idDynamicCols.value));
     } catch (error) {
       console.error("获取鉴定动态列失败:", error);
-      idDynamicCols.value = mapApiColsToUiCols(mockJdColumnPropertyResp().data);
+      idDynamicCols.value = mapApiColsToUiCols([]);
       idData.value.forEach((r) => ensureDynamicFields(r, idDynamicCols.value));
     }
-  };
-
-  //mock的药敏列表数据
-  const mockYmListResp = () => {
-    return {
-      code: 0,
-      message: "",
-      data: [
-        {
-          id: 10001,
-          microbeItemId: selected.id?.id || 10001,
-          antibioticId: 1,
-          antibioticCode: "AB001",
-          antibioticName: "阿莫西林",
-          instrumentAntibioticCode: "INST001",
-          experimentType: "MIC",
-          paperConcentration: "10",
-          reportValue: "2",
-          sensitivityStatus: "S",
-          instrumentResult: "2.5",
-          unit: "μg/mL",
-          referenceRange: "≤2",
-          detectionMethod: "微量稀释法",
-          alertLevel: "1",
-          alertNote: "",
-          resultDescription: "敏感",
-          isReported: 1,
-          createById: 1,
-          createByName: "张三",
-          updateById: 1,
-          updateByName: "李四",
-          isDelete: 0,
-          orgId: 1,
-          instrumentTime: "2026-02-05 10:30:00",
-          lastValue: "1",
-          lastTestTime: "2026-01-05 10:30:00",
-          lastTestCompare: "上升",
-          lastTestCompareSensitivity: "S"
-        }
-      ],
-      timestamp: Date.now()
-    };
-  };
-
-  //mock的列表数据
-  const mockJdListResp = () => {
-    return {
-      code: 0,
-      message: "",
-      data: [
-        {
-          id: 10001,
-          applyReportId: 1,
-          isCritical: 0,
-          isCriticalSent: 0,
-          isPositive: 0,
-          testProcess: "检验过程",
-          microbeName: "大肠埃希菌",
-          microbeCode: "E_COLI",
-          microbeId: 1,
-          microbeSize: "中等",
-          drugSensitivityGroup: "肠杆菌科",
-          instrumentId: 1,
-          instrumentCode: "INST001",
-          instrumentName: "仪器1",
-          instrumentSampleNo: "SAMPLE001",
-          identificationMethod: "生化鉴定",
-          identificationResult: "阳性",
-          colonyCount: "4444",
-          gramStain: "阴性",
-          identificationBottleType: "A型",
-          resultDescription: "23424",
-          instrumentTime: Date.now(),
-          isOriginalInstrumentData: 0,
-          createById: 1,
-          createByName: "张三",
-          updateById: 1,
-          updateByName: "李四",
-          isDelete: 0,
-          orgId: 1,
-          groupItemCode: "GROUP001",
-          groupItemName: "组项1",
-          groupItemId: 1
-        }
-      ],
-      timestamp: Date.now()
-    };
   };
 
   //处理查出的列表数据
@@ -910,23 +723,22 @@ const imageList = ref([
 
   //刷新药敏列表
   const refreshAstList = async () => {
-    const selectedId = selected.id;
-    if (!selectedId) {
+    if (!selected.jd) {
       astData.value = [];
       return;
     }
 
     try {
       const res = await ym_list({
-        groupId: props.sampleData?.groupId ?? 1,
-        sampleId: props.sampleData?.sampleId ?? 1,
-        microbeItemId: selectedId.id
+        groupId: props.groupId ?? null,
+        sampleId: props.sampleData?.id ?? null,
+        microbeItemId: selected.jd.id
       });
-      const list = res.data?.length ? res.data : mockYmListResp().data;
+      const list = res.data?.length ? res.data : [];
       astData.value = list.map(mapApiAstRowToUiRow);
     } catch (error) {
       console.error("获取药敏列表失败:", error);
-      astData.value = mockYmListResp().data.map(mapApiAstRowToUiRow);
+      astData.value = [].map(mapApiAstRowToUiRow);
     }
   };
 
@@ -934,14 +746,18 @@ const imageList = ref([
   const refreshList = async () => {
     try {
       const res = await jd_list({
-        groupId: props.sampleData?.groupId ?? 1,
-        sampleId: props.sampleData?.sampleId ?? 1
+        groupId: props.groupId ?? null,
+        sampleId: props.sampleData?.id ?? null
       });
-      const list = res.data.length ? res.data : mockJdListResp().data;
-      idData.value = list.map(mapApiRowToUiRow);
+      const list = res.data.length ? res.data : [];
+      idData.value = list.map((r) => {
+        const row = mapApiRowToUiRow(r);
+        if (row && row.__microbeOptions === undefined) row.__microbeOptions = [];
+        return row;
+      });
     } catch (error) {
       console.error("获取鉴定列表失败:", error);
-      idData.value = mockJdListResp().data.map(mapApiRowToUiRow);
+      idData.value = [].map(mapApiRowToUiRow);
     }
   };
 
@@ -959,21 +775,60 @@ const imageList = ref([
     return payload;
   };
 
-  const loadDynamicCols = async () => {
-    await refreshDynamicCols();
+  const refreshDrugSensitiveOptions = async () => {
+    try {
+      const res = await jd_drugSensitive_list({
+        groupId: props.groupId ?? null,
+        sampleId: props.sampleData?.id ?? null
+      });
+      const ok = res?.code === 0 || res?.code === 200;
+      drugSensitiveOptions.value = ok && Array.isArray(res?.data) ? res.data : [];
+    } catch (error) {
+      console.error("获取药敏组下拉失败:", error);
+      drugSensitiveOptions.value = [];
+    }
+  };
 
-    astDynamicCols.value = [
-      { prop: "reportValue", label: "报告值" },
-      { prop: "sensitivityStatus", label: "敏感状态" },
-      { prop: "alertNote", label: "结果警示备注" },
-      { prop: "resultDescription", label: "结果说明" },
-      { prop: "isReported", label: "是否报告" }
-    ];
+  const refreshMicrobeOptionsForRow = async (row) => {
+    const sensitivityId = row?.sensitivityId;
+    if (!sensitivityId) {
+      row.__microbeOptions = [];
+      return;
+    }
+    try {
+      const res = await jd_microListt({ sensitivityId });
+      const ok = res?.code === 0 || res?.code === 200;
+      row.__microbeOptions = ok && Array.isArray(res?.data) ? res.data : [];
+    } catch (error) {
+      console.error("获取微生物下拉失败:", error);
+      row.__microbeOptions = [];
+    }
+  };
+
+  const handleDrugSensitiveChange = async (sensitivityId, row) => {
+    const opt = (drugSensitiveOptions.value || []).find((x) => String(x?.sensitivityId) === String(sensitivityId));
+    row.sensitivityId = sensitivityId || null;
+    row.drugSensitivityGroup = opt?.drugSensitivityGroup ?? (row.drugSensitivityGroup ?? "");
+
+    row.microbeId = null;
+    row.microbeCode = "";
+    row.microbeName = "";
+    row.gramStain = "";
+
+    await refreshMicrobeOptionsForRow(row);
+  };
+
+  const handleMicrobeChange = (microbeId, row) => {
+    const opt = (row.__microbeOptions || []).find((x) => String(x?.microbeId) === String(microbeId));
+    row.microbeId = microbeId || null;
+    row.microbeCode = opt?.microbeCode ?? "";
+    row.microbeName = opt?.microbeName ?? "";
+    row.gramStain = opt?.gramStain ?? row.gramStain ?? "";
   };
 
   // 处理默认抗生素类型选择变化
   const handleDefaultAstTypeChange = async (value) => {
-    if (!value || !selected.id) {
+    if (!value || !selected.jd) {
       ElMessage.warning("请先选择鉴定行");
       return;
     }
@@ -996,7 +851,7 @@ const imageList = ref([
           const row = makeRow({
             __editing: true, // 新增行为编辑状态
             ...antibiotic, // 直接使用接口返回的字段
-            microbeItemId: selected.id.id // 添加鉴定行ID
+            microbeItemId: selected.jd.id // 添加鉴定行ID
           });
           return row;
         });
@@ -1017,108 +872,10 @@ const imageList = ref([
       }
     } catch (error) {
       console.error("获取默认抗生素失败:", error);
-      // 如果接口调用失败，使用mock数据
-      const mockData = mockDefaultAntibioticResp(value);
-      if (mockData.data.length > 0) {
-        const newRows = mockData.data.map((antibiotic) => {
-          const row = makeRow({
-            __editing: true,
-            ...antibiotic,
-            microbeItemId: selected.id.id
-          });
-          return row;
-        });
-
-        const existingIds = new Set(astData.value.map(r => r.antibioticId));
-        const toAdd = newRows.filter(row => !existingIds.has(row.antibioticId));
-
-        if (toAdd.length > 0) {
-          astData.value.push(...toAdd);
-          selected.ast = toAdd[toAdd.length - 1];
-          ElMessage.success(`成功添加 ${toAdd.length} 个抗生素(模拟数据)`);
-        } else {
-          ElMessage.info("所选抗生素已存在");
-        }
-      } else {
-        ElMessage.error("获取默认抗生素失败");
-      }
     }
   };
 
-  // mock默认抗生素列表数据
-  const mockDefaultAntibioticResp = (experimentalType) => {
-    const typeMap = {
-      "0": "全部",
-      "1": "MIC", 
-      "2": "K-B",
-      "3": "Etest",
-      "4": "稀释法"
-    };
-    
-    return {
-      code: 0,
-      message: "",
-      data: [
-        {
-          antibioticId: 1001,
-          antibioticCode: "AB001",
-          antibioticName: "青霉素",
-          antibioticNameShort: "青霉素",
-          reportGroup: "β-内酰胺类",
-          instrumentAntibioticCode: "PEN001",
-          experimentalType: experimentalType,
-          experimentalTypeName: typeMap[experimentalType] || "MIC",
-          paperConcentration: "10",
-          unit: "μg/mL",
-          referenceRange: "≤2",
-          alertLevel: "1",
-          alertLevelName: "敏感",
-          alertNote: "",
-          resultDescription: "敏感",
-          isReported: 1
-        },
-        {
-          antibioticId: 1002,
-          antibioticCode: "AB002", 
-          antibioticName: "阿莫西林",
-          antibioticNameShort: "阿莫",
-          reportGroup: "β-内酰胺类",
-          instrumentAntibioticCode: "AMX002",
-          experimentalType: experimentalType,
-          experimentalTypeName: typeMap[experimentalType] || "MIC",
-          paperConcentration: "20",
-          unit: "μg/mL",
-          referenceRange: "≤4",
-          alertLevel: "1",
-          alertLevelName: "敏感",
-          alertNote: "",
-          resultDescription: "敏感",
-          isReported: 1
-        },
-        {
-          antibioticId: 1003,
-          antibioticCode: "AB003",
-          antibioticName: "头孢唑林",
-          antibioticNameShort: "头孢唑",
-          reportGroup: "头孢菌素类",
-          instrumentAntibioticCode: "CFZ003",
-          experimentalType: experimentalType,
-          experimentalTypeName: typeMap[experimentalType] || "MIC",
-          paperConcentration: "30",
-          unit: "μg/mL",
-          referenceRange: "≤8",
-          alertLevel: "2",
-          alertLevelName: "中介",
-          alertNote: "注意剂量",
-          resultDescription: "中介",
-          isReported: 1
-        }
-      ],
-      timestamp: Date.now()
-    };
-  };
-
-  watch(() => selected.id, (newVal) => {
+  watch(() => selected.jd, (newVal) => {
     if (newVal) {
       refreshAstList();
     } else {
@@ -1129,12 +886,22 @@ const imageList = ref([
 
   onMounted(async () => {
     try {
-      await loadDynamicCols();
+      await refreshDrugSensitiveOptions();
+      await refreshDynamicCols();
       await refreshList();
     } catch (error) {
       console.error("Failed to load dynamic columns:", error);
     }
   });
+
+  watch(
+    () => [props.groupId, props.sampleData?.id],
+    async () => {
+      await refreshDrugSensitiveOptions();
+      await refreshDynamicCols();
+      await refreshList();
+    }
+  );
 </script>
 
 <style scoped lang="scss">
@@ -1152,5 +919,40 @@ const imageList = ref([
 
   :deep(.tp-tabs .el-tabs__nav-wrap::after) {
     height: 1px;
+  }
+
+  :deep(.ast-import-select .el-select__wrapper) {
+    background-color: var(--el-color-primary);
+    border-color: var(--el-color-primary);
+    box-shadow: none;
+  }
+
+  :deep(.ast-import-select .el-select__placeholder) {
+    color: var(--el-color-white);
+    font-size: 14px;
+  }
+
+  :deep(.ast-import-select .el-select__selected-item) {
+    color: var(--el-color-white);
+    font-size: 14px;
+  }
+
+  :deep(.ast-import-select .el-select__caret) {
+    color: var(--el-color-white);
+  }
+
+  :deep(.ast-import-select.is-disabled .el-select__wrapper) {
+    opacity: 0.7;
+  }
+
+  :deep(.ast-import-popper .el-select-dropdown__item.selected) {
+    background-color: var(--el-color-primary);
+    color: var(--el-color-white);
+    font-size: 14px;
+  }
+
+  :deep(.ast-import-popper .el-select-dropdown__item.selected:hover) {
+    background-color: var(--el-color-primary);
+    color: var(--el-color-white);
   }
 </style>

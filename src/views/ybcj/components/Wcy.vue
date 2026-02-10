@@ -99,17 +99,14 @@ const tagCount = ref([]);
 const {
   pdfViewerRef: printViewerRef,
   pdfPrintConfig,
-  printPdf,
+  printBarcodeByVisitType,
   handlePdfReady,
   handlePdfError
 } = usePdfPrint();
 
-// 保存当前打印的条码
-const currentBarcodes = ref('');
-
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
-  onReady: () => handlePdfReady(currentBarcodes.value),
+  onReady: handlePdfReady,
   onError: handlePdfError
 };
 
@@ -198,29 +195,21 @@ const handle_zdzb = async () => {
     return;
   }
 
-  const barcodes = selectedRows.value.map((e) => e.barCode)
-  const barCodesStr = barcodes.join(',')
+  try {
+    // 获取打印配置（不包含 templateId）
+    const res = await getPrintConfigApi();
 
-  // 保存条码供 handlePdfReady 使用
-  currentBarcodes.value = barcodes;
+    const baseConfig = {
+      serverUrl: res.serverUrl,
+      token: res.token,
+      projectCode: res.projectCode
+    };
 
-  // 模拟从接口获取配置参数
-  const res = await getPrintConfigApi();
-
-  const dynamicConfig = {
-    serverUrl: res.serverUrl,
-    token: res.token,
-    projectCode: res.projectCode,
-    templateId: res.templateId
-  };
-
-  // 使用 Hook 提供的打印方法，传入动态获取的配置
-  printPdf({
-    ...dynamicConfig,
-    queryParams: {
-      barcode: barCodesStr
-    }
-  });
+    // 使用 Hook 提供的按 visitType 分类打印方法
+    await printBarcodeByVisitType(selectedRows.value, baseConfig);
+  } catch (error) {
+    console.error("打印条码失败:", error);
+  }
 };
 
 // 确认采样

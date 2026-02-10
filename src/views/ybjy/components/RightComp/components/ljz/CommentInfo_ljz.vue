@@ -10,8 +10,8 @@
           </div>
           <!-- 操作人信息 -->
           <div class="text-xs text-gray-500 flex items-center felx gap-[12px]">
-            <div>操作人:{{ commentData.operator || "迪丽热玛·迪力木拉提" }}</div>
-            <div>操作时间:{{ commentData.operateTime || "2025.12.12 12:00:01" }}</div>
+            <!-- <div>操作人:{{ commentData.operator || "迪丽热玛·迪力木拉提" }}</div>
+            <div>操作时间:{{ commentData.operateTime || "2025.12.12 12:00:01" }}</div> -->
             <el-button size="small" type="primary" @click="handleSave" class="ml-auto">保存</el-button>
           </div>
         </div>
@@ -26,8 +26,8 @@
 
           <!-- 操作人信息 -->
           <div class="text-xs text-gray-500 flex items-center felx gap-[12px]">
-            <div>操作人:{{ commentData.operator || "迪丽热玛·迪力木拉提" }}</div>
-            <div>操作时间:{{ commentData.operateTime || "2025.12.12 12:00:01" }}</div>
+            <!-- <div>操作人:{{ commentData.operator || "迪丽热玛·迪力木拉提" }}</div>
+            <div>操作时间:{{ commentData.operateTime || "2025.12.12 12:00:01" }}</div> -->
             <el-button size="small" type="primary" @click="handleSave" class="ml-auto">保存</el-button>
           </div>
         </div>
@@ -97,7 +97,7 @@ watch(
       loadCommentData();
     }
   },
-  { immediate: true }
+  { immediate: false }
 );
 
 // 监听本地数据变化，向外传递
@@ -113,13 +113,13 @@ watch(
  * 加载描述结果/审核意见
  */
 const loadCommentData = async () => {
-  if (!props.sampleData?.sampleNo) {
+  if (!props.sampleData?.id) {
     return;
   }
 
   try {
     const res = await ybjy_ty_ybjg_auditCommentGet({
-      sampleNo: props.sampleData.sampleNo
+      sampleId: props.sampleData.id
     });
 
     if (res.code === 200 && res.data) {
@@ -149,14 +149,14 @@ const handleSave = async () => {
     return;
   }
 
-  if (!props.sampleData?.sampleNo) {
+  if (!props.sampleData?.id) {
     ElMessage.warning("样本信息不完整");
     return;
   }
 
   try {
     const saveData = {
-      sampleNo: props.sampleData.sampleNo,
+      sampleNo: props.sampleData.id,
       descriptionResult: commentData.bacteriaComment,
       auditOpinion: commentData.reviewComment
     };
@@ -187,6 +187,9 @@ const handleSave = async () => {
     ElMessage.error(error?.message || "保存失败");
   }
 };
+onMounted(() => {
+  loadCommentData();
+});
 </script>
 
 <style scoped lang="scss">

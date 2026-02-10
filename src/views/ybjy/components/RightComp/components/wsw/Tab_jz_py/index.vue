@@ -20,9 +20,11 @@
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
                   <div class="flex items-center justify-center">
-                    <img :src="jgIcon" class="w-4 h-4" alt="" />
-                    <img v-if="row.isCritical == 1" :src="wjIcon" class="w-4 h-4" alt="" />
-                    <img :src="yzjgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 1" :src="jgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 2" :src="wjIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 3" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                    <!--isCriticalSent == 0 发布失败，之后找了图标换上 -->
+                    <img v-if="row.isCriticalSent === 0" :src="fbcgIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -79,17 +81,35 @@
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
                   <div class="flex items-center justify-center">
-                    <img :src="jgIcon" class="w-4 h-4" alt="" />
-                    <img :src="wjIcon" class="w-4 h-4" alt="" />
-                    <img :src="yzjgIcon" class="w-4 h-4" alt="" />
-                    <img :src="fbcgIcon" class="w-4 h-4" alt="" />
-                    <img :src="yangIcon" class="w-4 h-4" alt="" />
-                    <img :src="yinIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 1" :src="jgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 2" :src="wjIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 3" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                    <!--isCriticalSent == 0 发布失败，之后找了图标换上 -->
+                    <img v-if="row.isCriticalSent === 0" :src="fbcgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
                   </div>
                 </template>
               </el-table-column>
 
-              <el-table-column prop="mediumName" label="培养基" min-width="120" />
+                 <el-table-column prop="mediumCode" label="培养基" min-width="120">
+                <template #default="{ row }">
+                  <template v-if="row.__editing">
+                    <el-select v-model="row.mediumCode" clearable placeholder="请选择" @change="(value) => handleMediumChange(value, row)">
+                      <el-option
+                        v-for="(item,index) in pyjList"
+                        :key="index"
+                        :label="item.mediumName"
+                        :value="item.mediumCode"
+                      />
+                    </el-select>
+                  </template>
+                  <template v-else>
+                    <span>{{ row.mediumName || '-' }}</span>
+                  </template>
+                </template>
+              </el-table-column>
 
               <el-table-column v-for="col in inoculationDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="120">
                 <template #default="{ row }">
@@ -158,18 +178,17 @@
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
                   <div class="flex items-center justify-center">
-                    <img :src="jgIcon" class="w-4 h-4" alt="" />
-                    <img :src="wjIcon" class="w-4 h-4" alt="" />
-                    <img :src="yzjgIcon" class="w-4 h-4" alt="" />
-                    <img :src="fbcgIcon" class="w-4 h-4" alt="" />
-                    <img :src="yangIcon" class="w-4 h-4" alt="" />
-                    <img :src="yinIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 1" :src="jgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 2" :src="wjIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 3" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                    <!--isCriticalSent == 0 发布失败，之后找了图标换上 -->
+                    <img v-if="row.isCriticalSent === 0" :src="fbcgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
                   </div>
                 </template>
               </el-table-column>
-
-              <el-table-column prop="observationProcess" label="检验过程" min-width="120" />
-
               <el-table-column v-for="col in cultureDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="160">
                 <template #default="{ row }">
                   <template v-if="row.__editing">
@@ -198,18 +217,6 @@
             </el-table>
           </div>
           </div>
-
-          <!-- 底部占位：细菌评语 / 审核意见 -->
-          <XjpyAndShyj
-            v-model:germComment="xjForm.germComment"
-            v-model:resistance="xjForm.resistance"
-            v-model:auditComment="xjForm.auditComment"
-            :operatorUser="xjForm.operatorUser"
-            :operate-time="xjForm.operatorTime"
-            :drug-phenotype-options="xjForm.drugPhenotypeOptions"
-            @save-germComment="handleSaveComment"
-            @save-auditComment="handleSaveReview"
-          />
         </div>
       </div>
       <!-- 弹框：警告与危急值（三个表共用） -->
@@ -233,7 +240,6 @@
   import yangIcon from "@/assets/image/ybcl_view/icons/阳.svg";
   import yinIcon from "@/assets/image/ybcl_view/icons/阴.svg";
   import DialogJgywjz from "../Tab_tp_jz_py/components/dialog_jgywjz.vue";
-  import XjpyAndShyj from "../xjpy_and_shyj.vue";
   import ImageComp from "../../ImageComp.vue";
   import sampleImg from "@/assets/image/ybcl_view/icons/微生物图示例，对完接口后删掉.png";
   import {
@@ -246,11 +252,7 @@
      pygc_list,//培养观察列表
      pygc_delete,//培养观察删除
      pygc_save,//培养观察保存
-     xjpy_query,//细菌评语 查询
-     xjpy_save,//细菌评语 保存
-     shyj_query,//审核意见 查询
-     shyj_save,//审核意见 保存
-
+    jz_pubCulture_list,//接种-查询培养基下拉列表
     } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
   // props
@@ -259,7 +261,11 @@
     showGraphInfo: {
     type: Boolean,
     default: false
-  }
+  },
+    groupId: {
+    type: [String, Number],
+    default: ""
+  }, //检验组id
   });
 
   // 图片列表
@@ -300,7 +306,6 @@
   // 行数据构造函数
   const makeRow = (base = {}) => {
     return {
-      id: base.id || `${Date.now()}_${Math.random().toString(16).slice(2)}`,
       __editing: !!base.__editing,
       status: base.status || "warn",
       ...base
@@ -331,6 +336,7 @@
   // 获取表头样式
   const getHeaderClass = ({ column }, tableKey) => {
     if (dynamicPropMap.value?.[tableKey]?.has(column?.property)) return "tp-dynamic-header";
+    if(column?.property === "mediumCode" && tableKey === "inoculation") return "tp-dynamic-header";
     return "";
   };
 
@@ -418,14 +424,21 @@
   // 新增/编辑/保存/删除（通用逻辑：三张表复用）
   const handleAdd = (tableKey) => {
     const s = getTableState(tableKey);
-    const newRow = makeRow({ __editing: true });
-
+    const newRow = makeRow({ __editing: true ,applyId: props.sampleData?.id ?? null});
+    
     // 接种新增：不需要接口默认值，新增空白行即可
     if (tableKey === "inoculation") ensureDynamicFields(newRow, s.cols.value, false);
     else ensureDynamicFields(newRow, s.cols.value);
 
     if (tableKey === "inoculation" || tableKey === "culture") normalizeRowForEdit(newRow, s.cols.value);
-
+      // 如果是培养观察表格，需要填充选中接种行的ID
+    if (tableKey === "culture") {
+      if (!selected.inoculation) {
+        ElMessage.warning("请先选择接种行");
+        return;
+      }
+      newRow.inoculationId = selected.inoculation.id;
+    }
     s.data.value.push(newRow);
     selected[s.selectedKey] = newRow;
   };
@@ -744,8 +757,8 @@
   const refreshSmearList = async () => {
     try {
       const res = await tp_list({
-        groupId: props.sampleData?.groupId ?? 1,
-        sampleId: props.sampleData?.sampleId ?? 1
+        groupId: props.groupId ?? null,
+        sampleId: props.sampleData?.id ?? null
       });
       const ok = res?.code === 0 || res?.code === 200;
       const apiList = ok && Array.isArray(res?.data) ? res.data : [];
@@ -909,8 +922,8 @@
   const refreshInoculationList = async () => {
     try {
       const res = await jz_list({
-        groupId: props.sampleData?.groupId ?? 1,
-        sampleId: props.sampleData?.sampleId ?? 1,
+        groupId: props.groupId ?? null,
+        sampleId: props.sampleData?.id ?? null,
         drugSensitiveGroupId: ""
       });
       const ok = res?.code === 0 || res?.code === 200;
@@ -1041,9 +1054,10 @@
 
     try {
       const res = await pygc_list({
-        groupId: props.sampleData?.groupId ?? 1,
-        sampleId: props.sampleData?.sampleId ?? 1,
-        drugSensitiveGroupId: ""
+        groupId: props.groupId ?? null,
+        sampleId: props.sampleData?.id ?? null,
+        drugSensitiveGroupId: "",
+        inoculationId: inoculationId
       });
       const ok = res?.code === 0 || res?.code === 200;
       const apiList = ok && Array.isArray(res?.data) ? res.data : [];
@@ -1078,153 +1092,75 @@
     if (dateType === "PYGC") return refreshCultureList(selected.inoculation);
   };
 
-  // 细菌评语
-  const xjForm = reactive({
-    germComment: "如果i如果",
-    resistance: "ESBL",
-    auditComment: "5345",
-    drugPhenotypeOptions: [
-      { label: "ESBL", value: "ESBL" },
-      { label: "CRE", value: "CRE" }
-    ],
-    operatorUser: "迪丽热巴·迪力木拉提提",
-    operatorTime: "2025.12.12 12:00:01"
-  });
-  // 细菌评语/审核意见：接口记录主键 id（保存时需要回传）
-  const xjMeta = reactive({
-    germCommentId: 0,
-    auditCommentId: 0
-  });
-
-// 细菌评语查询：xjpy_query({ sampleId, startTime:'', endTime:'' })
-  // 回显字段映射：germComment -> xjForm.comment，resistance[0] -> xjForm.drugPhenotype，operatorUser/operatorTime -> 底部操作者信息
-  const refreshXjpy = async () => {
-    const sampleId = props.sampleData?.sampleId ?? 1;
-    if (!sampleId) return;
-
-    try {
-      const res = await xjpy_query({ sampleId, startTime: "", endTime: "" });
-      const ok = res?.code === 0 || res?.code === 200;
-      if (!ok) return ElMessage.error(res?.message || "细菌评语查询失败");
-
-      const d = res?.data || {};
-      xjMeta.germCommentId = d?.id ?? 0;
-      xjForm.germComment = d?.germComment ?? "";
-
-      const firstResistance = Array.isArray(d?.resistance) ? d.resistance[0] : null;
-      xjForm.resistance = firstResistance?.code ?? firstResistance?.name ?? "";
-
-      xjForm.operatorUser = d?.operatorUser ?? xjForm.operatorUser;
-      xjForm.operatorTime = d?.operatorTime ?? xjForm.operatorTime;
-    } catch (e) {
-      console.error("细菌评语查询失败:", e);
-      ElMessage.error("细菌评语查询失败");
-    }
-  };
-
-  // 审核意见查询：shyj_query({ sampleId, startTime:'', endTime:'' })
-  // 回显字段映射：auditComment -> xjForm.auditComment
-  const refreshShyj = async () => {
-    const sampleId = props.sampleData?.sampleId ?? 1;
-    if (!sampleId) return;
-
-    try {
-      const res = await shyj_query({ sampleId, startTime: "", endTime: "" });
-      const ok = res?.code === 0 || res?.code === 200;
-      if (!ok) return ElMessage.error(res?.message || "审核意见查询失败");
-
-      const d = res?.data || {};
-      xjMeta.auditCommentId = d?.id ?? 0;
-      xjForm.auditComment = d?.auditComment ?? "";
-
-      // 两个接口都可能返回操作者信息，这里用“有值则覆盖”的方式兜底展示
-      xjForm.operatorUser = d?.operatorUser ?? xjForm.operatorUser;
-      xjForm.operatorTime = d?.operatorTime ?? xjForm.operatorTime;
-    } catch (e) {
-      console.error("审核意见查询失败:", e);
-      ElMessage.error("审核意见查询失败");
-    }
-  };
-
-  // 统一刷新底部“细菌评语/审核意见”区域
-  const refreshXjpyAndShyj = async () => {
-    await refreshXjpy();
-    await refreshShyj();
-  };
-
-  // 保存细菌评语：xjpy_save({ id, germComment, resistance:[{code,name}] })
-  // - id：来自 xjpy_query 返回的 data.id
-  // - germComment：细菌评语输入框
-  // - resistance：耐药表型（本页面单选，下发为数组）
-  const handleSaveComment = async (payloadFromChild) => {
-    try {
-      // payloadFromChild: { germComment, resistance }（来自 xjpy_and_shyj.vue 的 emit）
-      const selectedValue = payloadFromChild.resistance;
-      const opt = (xjForm.drugPhenotypeOptions || []).find((o) => o?.value === selectedValue);
-      const resistance = selectedValue
-        ? [{ code: String(selectedValue), name: opt?.label ?? String(selectedValue) }]
-        : [];
-
-      const payload = {
-        id: xjMeta.germCommentId ?? 0,
-        germComment: payloadFromChild.germComment,
-        resistance
-      };
-
-      const res = await xjpy_save(payload);
-      const ok = res?.code === 0 || res?.code === 200;
-      if (!ok) return ElMessage.error(res?.message || "保存失败");
-
-      ElMessage.success("保存成功");
-      refreshXjpy();
-    } catch (e) {
-      console.error("保存细菌评语失败:", e);
-      ElMessage.error("保存失败");
-    }
-  };
-
-  // 保存审核意见：shyj_save({ id, auditComment })
-  // - id：来自 shyj_query 返回的 data.id
-  // - auditComment：审核意见文本
-  const handleSaveReview = async (payloadFromChild) => {
-    try {
-      // payloadFromChild: { auditComment }（来自 xjpy_and_shyj.vue 的 emit）
-      const payload = {
-        id: xjMeta.auditCommentId ?? 0,
-        auditComment: payloadFromChild.auditComment
-      };
-
-      const res = await shyj_save(payload);
-      const ok = res?.code === 0 || res?.code === 200;
-      if (!ok) return ElMessage.error(res?.message || "保存失败");
-
-      ElMessage.success("保存成功");
-      refreshShyj();
-    } catch (e) {
-      console.error("保存审核意见失败:", e);
-      ElMessage.error("保存失败");
-    }
-  };
 
   watch(
-    () => [props.sampleData?.groupId, props.sampleData?.sampleId],
+    () => [props.groupId, props.sampleData?.id],
     () => {
-
+      getPyjList()
+      refreshSmearDynamicCols()
       refreshSmearList();
+      refreshInoculationDynamicCols();
       refreshInoculationList();
       refreshCultureDynamicCols();
-     refreshXjpyAndShyj();
       if (selected.inoculation) refreshCultureList(selected.inoculation);
     }
   );
-
+  const pyjList = ref([])
+  const getPyjList = () => {
+    jz_pubCulture_list({
+      pageNum:1,
+      pageSize:999,
+      status:1
+    }).then((res) => {
+      if(res?.code === 0 || res?.code === 200){
+        pyjList.value = res.data.map((item) => {
+          return {
+            ...item,
+            mediumId:item.id,
+           mediumName:item.tname,
+          mediumCode:item.userCode
+          }
+        }) || [];
+      }
+    })
+  }
+  const handleMediumChange = (mediumCode, row) => {
+    console.log('培养基选择变化:', { mediumCode, rowBefore: { ...row } });
+    
+    if (!mediumCode) {
+      // 如果清空选择，清空相关字段
+      row.mediumId = '';
+      row.mediumName = '';
+      row.mediumCode = '';
+      console.log('清空培养基选择');
+      return;
+    }
+    
+    // 根据mediumCode查找对应的培养基信息
+    const selectedMedium = pyjList.value.find(item => item.mediumCode === mediumCode);
+    console.log('查找的培养基:', selectedMedium);
+    
+    if (selectedMedium) {
+      // 将选中的培养基信息填充到当前行
+      row.mediumId = selectedMedium.mediumId;
+      row.mediumName = selectedMedium.mediumName;
+      row.mediumCode = selectedMedium.mediumCode;
+      console.log('填充培养基信息后:', { 
+        mediumId: row.mediumId,
+        mediumName: row.mediumName,
+        mediumCode: row.mediumCode
+      });
+    } else {
+      console.warn('未找到对应的培养基:', mediumCode);
+    }
+  };
   onMounted(async () => {
+    getPyjList()
     await refreshSmearDynamicCols();
     await refreshSmearList();
     await refreshInoculationDynamicCols();
     await refreshInoculationList();
     await refreshCultureDynamicCols();
-    await refreshXjpyAndShyj();
   });
 </script>
 

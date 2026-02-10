@@ -137,7 +137,12 @@ export const jz_autoAddList= (data) => {
     data
   });
 }
-
+//接种-查询培养基下拉列表
+export const jz_pubCulture_list= (data) => {
+  return http.request("post", "/pubCulture/query/list", {
+    data
+  });
+}
 
 //培养观察-------------------------------------------------------------
 //培养观察列表
