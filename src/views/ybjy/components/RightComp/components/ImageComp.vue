@@ -19,7 +19,7 @@
               <!-- 图片容器 -->
               <div class="relative">
                 <el-image
-                  :src="image.url"
+                  :src="formatBase64Image(image.imageBase64)"
                   :preview-src-list="previewList"
                   :initial-index="index"
                   class="w-full h-[200px] object-cover rounded border"
@@ -82,9 +82,60 @@ const props = defineProps({
   }
 });
 
-// 预览图片列表（仅包含url）
+/**
+ * 格式化 base64 图片数据
+ * 修正后端返回的错误 MIME 类型
+ * @param {string} base64Data - base64 字符串
+ * @returns {string} - 完整的图片数据 URI
+ */
+const formatBase64Image = (base64Data) => {
+  console.log(base64Data);
+  if (!base64Data) return '';
+  
+  // 如果包含 data: 前缀，需要检查 MIME 类型是否正确
+  if (base64Data.startsWith('data:')) {
+    // 提取 base64 数据部分
+    const base64Content = base64Data.split(',')[1];
+    if (!base64Content) return base64Data;
+    
+    // 检测实际的图片格式
+    let actualMimeType = 'image/png';
+    
+    if (base64Content.startsWith('/9j/')) {
+      actualMimeType = 'image/jpeg';
+    } else if (base64Content.startsWith('iVBORw0KGgo')) {
+      actualMimeType = 'image/png';
+    } else if (base64Content.startsWith('R0lGOD')) {
+      actualMimeType = 'image/gif';
+    } else if (base64Content.startsWith('Qk0') || base64Content.startsWith('Qk')) {
+      actualMimeType = 'image/bmp';
+    }
+    
+    // 返回修正后的数据 URI
+    return `data:${actualMimeType};base64,${base64Content}`;
+  }
+  
+  // 如果没有前缀，按原逻辑处理
+  let mimeType = 'image/png';
+  
+  if (base64Data.startsWith('/9j/')) {
+    mimeType = 'image/jpeg';
+  } else if (base64Data.startsWith('iVBORw0KGgo')) {
+    mimeType = 'image/png';
+  } else if (base64Data.startsWith('R0lGOD')) {
+    mimeType = 'image/gif';
+  } else if (base64Data.startsWith('Qk0') || base64Data.startsWith('Qk')) {
+    mimeType = 'image/bmp';
+  }
+  
+  return `data:${mimeType};base64,${base64Data}`;
+};
+
+// 预览图片列表（处理后的完整 URL）
 const previewList = computed(() => {
-  return props.imageList.map(item => item.url).filter(Boolean);
+  return props.imageList
+    .map(item => formatBase64Image(item.imageBase64))
+    .filter(Boolean);
 });
 
 // 图片预览

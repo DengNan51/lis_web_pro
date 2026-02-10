@@ -4,7 +4,7 @@
     <div class="flex-1 h-full overflow-hidden bg-white border border-[#e5e6eb] rounded-md flex flex-col min-h-0">
       <div class="flex align-center gap-2 px-[12px] py-[8px]" style="border-bottom: 1px solid #e5e6eb">
         <!-- 单选 复选 -->
-        <el-checkbox v-model="receiveForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增" class="mr-[25px]" @change="handleAutoIncrementChange"/>
+        <el-checkbox v-model="receiveForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增" class="mr-[25px]" @change="handleAutoIncrementChange" />
         <!-- 样本号 -->
         <el-input v-model="receiveForm.sampleNo" placeholder="样本号" class="w-[100px]" />
         <el-input v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="w-[270px]" :suffix-icon="Search"></el-input>
@@ -115,7 +115,37 @@
               <!-- 根据 statusList 数组显示状态 -->
               <template v-if="row.statusList && row.statusList.length > 0">
                 <div v-for="status in row.statusList" :key="status.id" class="downOtherIcons">
-                  <div class="divBox" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
+                  <!-- `    // CANCEL_ACCEPT("0", "取消核收"),
+                            // IN_PROGRESS("1", "检验中"),
+                            // CONFIRM("2", "检验确认"),
+                            // FIRST_CHECK("3", "初审"),
+                            // AUDIT("4", "审核"),
+                            // RE_CHECK("5", "复检"),
+                            // RE_AUDIT("6", "反审"),
+                            // DELETED("7", "删除(作废)"),
+                            // EMERGENCY("8", "急诊"),
+                            // SMART_SUCCESS("9", "智审成功"),
+                            // SMART_FAIL("10", "智审失败"),
+                            // PRINT("11", "打印"),
+                            // BASIC_INFO_EXIST("12", "基本信息存在"),
+                            // PROJECT_COMPLETE("13", "项目检验完成"),` -->
+                  <el-tooltip class="box-item" effect="dark" :content="status.name" placement="top-start">
+                    <!-- <img v-if="status.id === 10" src="@/assets/image/ybcl_view/icons/发布成功.svg" alt="" /> -->
+                    <span v-if="status.id === '12'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="w-[20px] h-[20px]" />
+                    </span>
+                    <span v-else-if="status.id === '13'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/绿勾.svg" alt="" class="w-[20px] h-[20px]" />
+                    </span>
+
+                    <span v-else-if="status.id === '9'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/智能审核通过.svg" alt="" class="w-[20px] h-[20px]" />
+                    </span>
+                    <span v-else-if="status.id === '10'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="w-[20px] h-[20px]" />
+                    </span>
+                    <div v-else class="divBox" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
+                  </el-tooltip>
                 </div>
               </template>
 
@@ -135,7 +165,8 @@
             </div>
           </template>
           <template #urgentFlag="{ row }">
-            <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
+            <!-- <el-tag type="danger" v-if="row.urgentFlag">急</el-tag> -->
+            <el-tag type="danger" v-if="row.urgentFlag">{{ row.urgentFlag }}</el-tag>
             <span v-else></span>
           </template>
         </ShowTable>
@@ -361,6 +392,21 @@ const getStatusLabel = (statusId) => {
 };
 
 const getStatusClass = (statusId) => {
+  // CANCEL_ACCEPT("0", "取消核收"),
+  // IN_PROGRESS("1", "检验中"),
+  // CONFIRM("2", "检验确认"),
+  // FIRST_CHECK("3", "初审"),
+  // AUDIT("4", "审核"),
+  // RE_CHECK("5", "复检"),
+  // RE_AUDIT("6", "反审"),
+  // DELETED("7", "删除(作废)"),
+  // EMERGENCY("8", "急诊"),
+  // SMART_SUCCESS("9", "智审成功"),
+  // SMART_FAIL("10", "智审失败"),
+  // PRINT("11", "打印"),
+  // BASIC_INFO_EXIST("12", "基本信息存在"),
+  // PROJECT_COMPLETE("13", "项目检验完成"),
+
   const classMap = {
     0: "delete_statusStyle", // 取消核收
     1: "jyz_statusStyle", // 检验中

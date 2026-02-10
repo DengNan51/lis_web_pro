@@ -242,7 +242,7 @@ const renderTemplate = (editorData, dataObj, baseUrl, splitConfig = null) => {
                   const record = tdDataList[rowIdx];
                   if (record && record[key] !== undefined) {
                     cloneTd.value[0].control.value.push({
-                      value: record[key]
+                      value: record[key] === null ? '' : record[key]
                     });
                   }
                 }
@@ -272,7 +272,7 @@ const renderTemplate = (editorData, dataObj, baseUrl, splitConfig = null) => {
 
                 if (td.value[0] && key) {
                   cloneTd.value[0].control.value.push({
-                    value: record[key]
+                    value: record[key] === null ? '' : record[key]
                   });
                 }
 
@@ -385,7 +385,8 @@ const initEditor = async () => {
       const resp = await axios.post(
         `${baseUrl}/${projectCode}/dataSetMap/${dataSetId}`,
         {
-          tplId: templateId
+          tplId: templateId,
+          id: queryParams.value.id
         },
         {
           headers: {

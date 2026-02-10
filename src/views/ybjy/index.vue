@@ -57,6 +57,31 @@ import {
   ybjy_left_cancelInvalidSample //点击删除检验单恢复 删除检验单恢复
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { getPrintConfigApi } from "@/api/server/print";
+//图片刷新
+import shuaxinImg from "@/assets/image/ybcl_view/topIcons/刷新.svg";
+//图片新增
+import xinzengImg from "@/assets/image/ybcl_view/topIcons/新增.svg";
+//图片保存
+import baochunImg from "@/assets/image/ybcl_view/topIcons/保存.svg";
+//图片检验确认
+import jianyanquerenImg from "@/assets/image/ybcl_view/topIcons/检验确认.svg";
+//图片初审
+import chushenImg from "@/assets/image/ybcl_view/topIcons/初审.svg";
+//图片审核
+import shenheImg from "@/assets/image/ybcl_view/topIcons/审核.svg";
+//图片取消确认
+import qxcquerenImg from "@/assets/image/ybcl_view/topIcons/取消确认.svg";
+//图片取消审核
+import qxcshenheImg from "@/assets/image/ybcl_view/topIcons/取消确认.svg";
+//图片打印预览
+import yuanyinImg from "@/assets/image/ybcl_view/topIcons/预览打印.svg";
+//图片样本处理
+import ybclImg from "@/assets/image/ybcl_view/topIcons/样本处理.svg";
+//图片批量处理
+import plclImg from "@/assets/image/ybcl_view/topIcons/批量处理.svg";
+//图片设置
+import szImg from "@/assets/image/ybcl_view/topIcons/设置.svg";
+
 
 // VITE_HIDE_SAMPLE 全局变量 是否隐藏样本处理
 const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
@@ -65,10 +90,10 @@ const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
 const selectedGroup = ref({ groupId: "", groupType: "" });
 
 // 显示样本信息（默认勾选）
-const showSampleInfo = ref(false);
+const showSampleInfo = ref(true);
 
 // 显示图形信息
-const showGraphInfo = ref(false);
+const showGraphInfo = ref(true);
 
 const leftClickSampleData = ref(null); // 选中的样本数据
 const leftSelectedSamples = ref([]); // 左边表格选中的样本
@@ -111,63 +136,63 @@ const btnConfig = computed(() => {
     {
       label: "刷新",
       type: "primary",
-      url: "@/assets/image/ybcl_view/topIcons/刷新.svg",
+      url: shuaxinImg,
       onClick: () => handleAction("刷新")
     },
     {
       label: "新增",
       type: "primary",
-      url: "@/assets/image/ybcl_view/topIcons/新增.svg",
+      url: xinzengImg,
       onClick: () => handleAction("新增")
     },
     {
       label: "保存",
       type: "primary",
-      url: "@/assets/image/ybcl_view/topIcons/保存.svg",
+      url: baochunImg,
       onClick: () => handleAction("保存")
     },
     {
       label: "检验确认",
       type: "primary",
-      url: "@/assets/image/ybcl_view/topIcons/检验确认.svg",
+      url: jianyanquerenImg,
       onClick: () => handleAction("检验确认")
     },
     {
       label: "初审",
       type: "primary",
-      url: "@/assets/image/ybcl_view/topIcons/初审.svg",
+      url: chushenImg,
       onClick: () => handleAction("初审")
     },
     {
       label: "审核",
       type: "primary",
-      url: "@/assets/image/ybcl_view/topIcons/审核.svg",
+      url: shenheImg,
       onClick: () => handleAction("审核")
     },
     {
       label: "取消确认",
       type: "danger",
       plain: true,
-      url: "@/assets/image/ybcl_view/topIcons/取消确认.svg",
+      url: qxcquerenImg,
       onClick: () => handleAction("取消确认")
     },
     {
       label: "取消审核",
       type: "danger",
       plain: true,
-      url: "@/assets/image/ybcl_view/topIcons/取消确认.svg",
+      url: qxcshenheImg,
       onClick: () => handleAction("取消审核")
     },
     {
       label: "打印预览",
       plain: true,
-      url: "@/assets/image/ybcl_view/topIcons/预览打印.svg",
+      url: yuanyinImg,
       onClick: () => handleAction("打印预览")
     },
     {
       label: "样本处理",
       type: "primary",
-      url: "@/assets/image/ybcl_view/topIcons/样本处理.svg",
+      url: ybclImg,
       isDropdown: true,
       dropdownProps: { placement: "bottom-start", trigger: "click" },
       buttonProps: { text: false },
@@ -186,7 +211,7 @@ const btnConfig = computed(() => {
     {
       label: "批量处理",
       type: "primary",
-      url: "@/assets/image/ybcl_view/topIcons/批量处理.svg",
+      url: plclImg,
       isDropdown: true,
       dropdownProps: { placement: "bottom-start", trigger: "click" },
       buttonProps: { text: false },
@@ -199,7 +224,7 @@ const btnConfig = computed(() => {
     {
       label: "设置",
       type: "primary",
-      url: "@/assets/image/ybcl_view/topIcons/设置.svg",
+      url: szImg,
       isDropdown: true,
       dropdownProps: { placement: "bottom-start", trigger: "click" },
       buttonProps: { text: false },
@@ -643,6 +668,11 @@ const handlePrintPreview = async () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
+  }
+
+  if(leftClickSampleData.value.status === 4){
+    ElMessage.warning('当前样本已审核')
+    return
   }
 
   // 使用 Hook 打开模板打印（hook 内部已处理 loading）
