@@ -6,12 +6,13 @@
         <div class="flex-1 flex flex-col min-h-0 overflow-hidden pr-1 space-y-3">
           <div class="flex-1 flex flex-col overflow-auto">
              <!-- 涂片（进入页面即展示） -->
-          <div class="section flex-1">
+          <div class="section flex-1 flex flex-col overflow-hidden">
             <div class="flex items-center justify-between mb-2">
               <div class="text-base font-semibold">涂片结果查看</div>
             </div>
 
             <el-table
+            class="flex-1"
               :data="smearData"
               border
               height="220"
@@ -45,7 +46,7 @@
           </div>
 
           <!-- 接种（进入页面即展示；点击选中行会联动刷新“培养观察”） -->
-          <div class="section flex-1 mt-2">
+          <div class="section flex-1 flex flex-col overflow-hidden mt-2">
             <div class="flex items-center justify-between mb-2">
               <div class="text-base font-semibold">接种</div>
               <div class="flex items-center gap-2">
@@ -71,6 +72,7 @@
             </div>
 
             <el-table
+            class="flex-1"
               :data="inoculationData"
               border
               height="220"
@@ -143,7 +145,7 @@
           </div>
 
           <!-- 培养观察（点击“接种”表某行后查询出来的数据） -->
-          <div class="section flex-1 mt-2">
+          <div class="section flex-1 flex flex-col overflow-hidden mt-2">
             <div class="flex items-center justify-between mb-2">
               <div class="text-base font-semibold">培养观察</div>
               <div class="flex items-center gap-2">
@@ -168,6 +170,7 @@
             </div>
 
             <el-table
+            class="flex-1"
               :data="cultureData"
               border
               height="220"

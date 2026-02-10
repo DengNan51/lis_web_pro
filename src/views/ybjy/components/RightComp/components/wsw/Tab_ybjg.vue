@@ -23,15 +23,8 @@
             </div>
           </template>
           <!-- 结果状态列自定义 -->
-          <template #resultStatus="{ row }">
-            <!-- <div class="flex items-center gap-1">
-              <el-icon :class="['text-sm', row.resultStatus === 'up' ? 'text-red-500' : row.resultStatus === 'down' ? 'text-blue-500' : 'text-gray-400']">
-                <ArrowUp v-if="row.resultStatus === 'up'" />
-                <ArrowDown v-if="row.resultStatus === 'down'" />
-                <Minus v-if="row.resultStatus === 'normal'" />
-              </el-icon>
-            </div> -->
-            <div>{{ row.resultStatus }}</div>
+          <template #resultDescription="{ row }">
+              <el-input v-model="row.resultDescription" class="w-full" />
           </template>
         </ShowTable>
       </div>
@@ -90,9 +83,9 @@ const columnControls = ref([
   { prop: "groupItemName", label: "组合项目", visible: true, minWidth: 120 },
   { prop: "itemName", label: "检验项目", visible: true, minWidth: 100 },
   { prop: "itemShortName", label: "简称", visible: true, width: 80 },
-  { prop: "resultValue", label: "报告值", visible: true, minWidth: 100, showOverflowTooltip: false },
+  { prop: "resultValue", label: "报告值", visible: true, minWidth: 100, showOverflowTooltip: false, headerClassName: "ybjg-blue-header" },
   { prop: "instrumentName", label: "检验仪器", visible: true, width: 100 },
-  { prop: "resultDescription", label: "结果说明", visible: false, minWidth: 150 }
+  { prop: "resultDescription", label: "结果说明", visible: false, minWidth: 150, headerClassName: "ybjg-blue-header" }
 ]);
 
 const tableRef = ref();
@@ -438,6 +431,10 @@ defineExpose({
   padding: 8px;
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+:deep(.ybjg-blue-header .cell) {
+  color: var(--el-color-primary);
 }
 
 // 单元格编辑样式
