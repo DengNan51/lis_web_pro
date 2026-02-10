@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-26 09:44:04
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-09 10:33:12
+ * @LastEditTime: 2026-02-09 17:52:38
  * @FilePath: \lis_web\src\views\ybcl\components\RightComp\components\ljz\Tab_xgyzbg.vue
  * @Description: 相关医嘱报告
 -->
@@ -101,6 +101,7 @@ const leftColumns = [
 
 // 状态转换函数（status: 0取消核收 1检验中 2检验确认 3初审 4审核）
 const getStatusText = (status) => {
+  // 状态： 0取消核收 1检验中 2检验确认 3初审 4 审核
   const statusMap = {
     0: "取消核收",
     1: "检验中",
