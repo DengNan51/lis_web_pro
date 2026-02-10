@@ -29,12 +29,6 @@
         </ShowTable>
       </div>
     </div>
-
-    <!-- 右侧：图片组件 -->
-    <div v-if="showGraphInfo" class="w-[300px] ml-2 h-full overflow-hidden">
-      <ImageComp :image-list="imageList" />
-    </div>
-
     <!-- 新增项目弹框 -->
     <DialogAddItem ref="dialogAddItemRef" @success="handleAddItemSuccess" />
   </div>
@@ -47,7 +41,6 @@ import { ArrowDown, ArrowUp, Minus, Rank } from "@element-plus/icons-vue";
 // 移除Vue3DraggableResizable依赖，使用原生JavaScript拖拽
 import ShowTable from "@/components/showTable/index.vue";
 import ButtonsComp from "../../../ButtonsComp/ButtonsComp.vue";
-import ImageComp from "../ImageComp.vue";
 import DialogAddItem from "./Dialog_ybjg_addItem.vue";
 import {
  ybjg_list,//一般结果列表
@@ -56,9 +49,6 @@ import {
  ybjg_unsetList,//一般结果-查询未添加项目
  ybjg_add,//一般结果-新增项目
 } from "@/api/server/ybjy/ybjy_right_wsw";
-import {
- ybjy_ty_ybjg_picture,//图片
-} from "@/api/server/ybjy/ybjy_right_ljz";
 // 组件选项
 defineOptions({
   name: "Tab_ybjg"
@@ -127,9 +117,6 @@ const btnConfig = ref([
   },
 ]);
 
-// 图片数据
-const imageList = ref([]);
-
 // 表格数据API
 const getTableListApi = async (params) => {
   if (!props.sampleData?.id) {
@@ -140,31 +127,6 @@ const getTableListApi = async (params) => {
     ...params
   });
   return res;
-};
-
-// 加载图片列表
-const loadImageList = async () => {
-  if (!props.sampleData?.id) {
-    imageList.value = [];
-    return;
-  }
-
-  try {
-    const res = await ybjy_ty_ybjg_picture({
-      sampleId: props.sampleData.id
-    });
-
-    if (res.code === 200 && res.data) {
-      imageList.value = res.data.map((item, index) => ({
-        id: index,
-        name: item.itemName || item.itemShortName || `图片${index + 1}`,
-        url: item.url
-      }));
-    }
-  } catch (error) {
-    console.error("加载图片失败:", error);
-    imageList.value = [];
-  }
 };
 
 
@@ -310,8 +272,6 @@ const handleAddItemSuccess = () => {
   if (tableRef.value?.getList) {
     tableRef.value.getList({}, true);
   }
-  // 刷新图片
-  loadImageList();
 };
 
 // ========== 单元格编辑功能 ==========
@@ -390,8 +350,6 @@ watch(
           tableRef.value.getList({}, true);
         }
       });
-      // 加载图片
-      loadImageList();
     }
   },
   { immediate: true, deep: true }
@@ -415,8 +373,6 @@ const refreshData = () => {
     if (tableRef.value?.getList) {
       tableRef.value.getList({}, true);
     }
-    // 刷新图片
-    loadImageList();
   }
 };
 
