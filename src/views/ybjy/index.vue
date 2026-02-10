@@ -633,6 +633,11 @@ const handlePrintPreview = async () => {
     return;
   }
 
+  if(leftClickSampleData.value.status === 4){
+    ElMessage.warning('当前样本已审核')
+    return
+  }
+
   // 使用 Hook 打开模板打印（hook 内部已处理 loading）
   await openTemplatePrint({
     configParams: {
