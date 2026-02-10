@@ -385,7 +385,8 @@ const initEditor = async () => {
       const resp = await axios.post(
         `${baseUrl}/${projectCode}/dataSetMap/${dataSetId}`,
         {
-          tplId: templateId
+          tplId: templateId,
+          id: queryParams.value.id
         },
         {
           headers: {
