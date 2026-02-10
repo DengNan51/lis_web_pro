@@ -520,11 +520,26 @@ const imageList = ref([
       return;
     }
     if (cmd === "positive") {
-      ElMessage.success("报阳(示例)：" + row.id);
-      return;
+         jd_save([{
+        id: row.id,
+        isPositive:1
+      }]).then((res) => {
+        if (res.code === 200 || res.code === 0) {
+         ElMessage.success("报阳成功"); 
+         refreshList();
+        }
+      })
     }
     if (cmd === "cancel_positive") {
-      ElMessage.success("取消报阳(示例)：" + row.id);
+          jd_save([{
+        id: row.id,
+        isPositive:0
+      }]).then((res) => {
+        if (res.code === 200 || res.code === 0) {
+         ElMessage.success("取消报阳成功"); 
+         refreshList();
+        }
+      })
     }
   };
 
