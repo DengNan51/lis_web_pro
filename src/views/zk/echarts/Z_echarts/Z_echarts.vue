@@ -536,13 +536,13 @@ const initChart = () => {
             // legend图标与series的symbol匹配，自动分配
             icon: s.symbol || SYMBOLS[index % SYMBOLS.length]
           })) || [],
-      top: 10
+      top: 0,
     },
     grid: {
       left: "4%",
       right: "4%",
       bottom: "15%", // 增加底部空间，为倾斜的 X 轴标签预留空间
-      top: hiddenTopLine ? "8%" : "6%", // 隐藏封顶线时增加顶部空间，防止数据点标签被裁剪
+      top: hiddenTopLine ? "10%" : "6%", // 隐藏封顶线时增加顶部空间，防止数据点标签被裁剪
       containLabel: true
     },
     xAxis: {
@@ -729,6 +729,7 @@ const initChart = () => {
               label: {
                 show: true,
                 position: "top",
+                distance: 0,
                 formatter: (params) => {
                   // params.data 格式: [index, value, dataObject]
                   if (!Array.isArray(params.data) || params.data.length < 3) return "";
