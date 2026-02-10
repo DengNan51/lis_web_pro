@@ -229,9 +229,6 @@
                   </div>
                 </template>
               </el-table-column>
-
-              <el-table-column prop="process" label="检验过程" min-width="120" />
-
               <el-table-column v-for="col in cultureDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="160">
                 <template #default="{ row }">
                   <template v-if="row.__editing">
@@ -503,7 +500,7 @@ const imageList = ref([
   // 新增/编辑/保存/删除（通用逻辑：三张表复用）
   const handleAdd = (tableKey) => {
     const s = getTableState(tableKey);
-    let newRowData = { __editing: true, applyId: props.sampleData?.id ?? 2 };
+    let newRowData = { __editing: true, applyId: props.sampleData?.id ?? null };
     
     // 如果是培养观察表格，需要填充选中接种行的ID
     if (tableKey === "culture") {
@@ -959,7 +956,7 @@ const imageList = ref([
   };
 
   // 监听sampleData变化，重新加载数据
-  watch(() => props.sampleData, async (newVal, oldVal) => {
+  watch(() => [props.groupId, props.sampleData?.id], async (newVal, oldVal) => {
     // 只有当sampleData存在且id发生变化时才重新加载
     if (newVal?.id && newVal?.id !== oldVal?.id) {
       getPyjList()

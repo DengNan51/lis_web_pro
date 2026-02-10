@@ -8,15 +8,15 @@ export const getCurrentUserCheckGroup = (data) => {
 };
 //核收样本
 export const acceptSample = (data) => {
-  return http.request("get", "/labReport/accept", {
-    params: data
+  return http.request("post", "/labReport/accept", {
+    data: data
   });
 };
 
 //获取当前检验组下的用户
 export const getUserListByGroup = (data) => {
-  return http.request("get", "/system/user/getList", {
-    params: data
+  return http.request("post", "/system/user/getList", {
+    data: data
   });
 };
 

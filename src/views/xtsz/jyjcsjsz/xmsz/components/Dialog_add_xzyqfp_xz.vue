@@ -11,7 +11,21 @@
     <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="120px">
       <!-- 选择小组 -->
       <template #groupId>
-        <searchSelectVal v-model="form.groupId" placeholder="请选择" clearable class="w-[240px]" :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
+        <searchSelectVal
+          v-model="form.groupId"
+          placeholder="请选择"
+          clearable
+          class="w-[240px]"
+          :httpFn="jyzsz_getTableList"
+          :defaults="[{ tname: form.groupName, id: form.groupId }]"
+          :sendData="{ status: 1 }"
+          label="tname"
+          value="id"
+          listName="records"
+          pageSizeKey="pageSize"
+          pageKey="pageNum"
+          :includeKeyword="true"
+        />
       </template>
     </CustomForm>
     <template #footer>
@@ -25,7 +39,7 @@
 import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { xmsz_fpxz_save, jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_fpxz_save, jyzsz_getTableList, jyzgl_update } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 const emits = defineEmits(["success"]);
 const props = defineProps({
   selectedId: {
@@ -50,20 +64,23 @@ const formConfig = computed(() => [
   { type: "input", label: "缺省值", span: 24, prop: "defaultValue", attrs: { placeholder: "请输入" } }
 ]);
 
-const open = () => {
+const open = (row) => {
+  Object.assign(form, row);
   visible.value = true;
 };
 
 const handleSave = async () => {
   await formRef.value?.validate?.();
-  await xmsz_fpxz_save({
-    // 择小组：groupId
-    // 选择项目：itemIds
-    // 是否缺省：defaultFlag
-    // 缺省值：defaultValue
-    ...form,
-    itemIds: [props.selectedId]
-  });
+  await jyzgl_update([
+    {
+      // 择小组：groupId
+      // 选择项目：itemIds
+      // 是否缺省：defaultFlag
+      // 缺省值：defaultValue
+      ...form,
+      itemIds: [props.selectedId]
+    }
+  ]);
   ElMessage.success("保存成功");
   visible.value = false;
   emits("success");

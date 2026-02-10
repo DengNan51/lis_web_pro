@@ -20,9 +20,11 @@
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
                   <div class="flex items-center justify-center">
-                    <img :src="jgIcon" class="w-4 h-4" alt="" />
-                    <img v-if="row.isCritical == 1" :src="wjIcon" class="w-4 h-4" alt="" />
-                    <img :src="yzjgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 1" :src="jgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 2" :src="wjIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 3" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                    <!--isCriticalSent == 0 发布失败，之后找了图标换上 -->
+                    <img v-if="row.isCriticalSent === 0" :src="fbcgIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -79,17 +81,35 @@
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
                   <div class="flex items-center justify-center">
-                    <img :src="jgIcon" class="w-4 h-4" alt="" />
-                    <img :src="wjIcon" class="w-4 h-4" alt="" />
-                    <img :src="yzjgIcon" class="w-4 h-4" alt="" />
-                    <img :src="fbcgIcon" class="w-4 h-4" alt="" />
-                    <img :src="yangIcon" class="w-4 h-4" alt="" />
-                    <img :src="yinIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 1" :src="jgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 2" :src="wjIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 3" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                    <!--isCriticalSent == 0 发布失败，之后找了图标换上 -->
+                    <img v-if="row.isCriticalSent === 0" :src="fbcgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
                   </div>
                 </template>
               </el-table-column>
 
-              <el-table-column prop="mediumName" label="培养基" min-width="120" />
+                 <el-table-column prop="mediumCode" label="培养基" min-width="120">
+                <template #default="{ row }">
+                  <template v-if="row.__editing">
+                    <el-select v-model="row.mediumCode" clearable placeholder="请选择" @change="(value) => handleMediumChange(value, row)">
+                      <el-option
+                        v-for="(item,index) in pyjList"
+                        :key="index"
+                        :label="item.mediumName"
+                        :value="item.mediumCode"
+                      />
+                    </el-select>
+                  </template>
+                  <template v-else>
+                    <span>{{ row.mediumName || '-' }}</span>
+                  </template>
+                </template>
+              </el-table-column>
 
               <el-table-column v-for="col in inoculationDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="120">
                 <template #default="{ row }">
@@ -158,18 +178,17 @@
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
                   <div class="flex items-center justify-center">
-                    <img :src="jgIcon" class="w-4 h-4" alt="" />
-                    <img :src="wjIcon" class="w-4 h-4" alt="" />
-                    <img :src="yzjgIcon" class="w-4 h-4" alt="" />
-                    <img :src="fbcgIcon" class="w-4 h-4" alt="" />
-                    <img :src="yangIcon" class="w-4 h-4" alt="" />
-                    <img :src="yinIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 1" :src="jgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 2" :src="wjIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 3" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                    <!--isCriticalSent == 0 发布失败，之后找了图标换上 -->
+                    <img v-if="row.isCriticalSent === 0" :src="fbcgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
                   </div>
                 </template>
               </el-table-column>
-
-              <el-table-column prop="observationProcess" label="检验过程" min-width="120" />
-
               <el-table-column v-for="col in cultureDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="160">
                 <template #default="{ row }">
                   <template v-if="row.__editing">
@@ -233,6 +252,7 @@
      pygc_list,//培养观察列表
      pygc_delete,//培养观察删除
      pygc_save,//培养观察保存
+    jz_pubCulture_list,//接种-查询培养基下拉列表
     } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
   // props
@@ -241,7 +261,11 @@
     showGraphInfo: {
     type: Boolean,
     default: false
-  }
+  },
+    groupId: {
+    type: [String, Number],
+    default: ""
+  }, //检验组id
   });
 
   // 图片列表
@@ -282,7 +306,6 @@
   // 行数据构造函数
   const makeRow = (base = {}) => {
     return {
-      id: base.id || `${Date.now()}_${Math.random().toString(16).slice(2)}`,
       __editing: !!base.__editing,
       status: base.status || "warn",
       ...base
@@ -313,6 +336,7 @@
   // 获取表头样式
   const getHeaderClass = ({ column }, tableKey) => {
     if (dynamicPropMap.value?.[tableKey]?.has(column?.property)) return "tp-dynamic-header";
+    if(column?.property === "mediumCode" && tableKey === "inoculation") return "tp-dynamic-header";
     return "";
   };
 
@@ -400,14 +424,21 @@
   // 新增/编辑/保存/删除（通用逻辑：三张表复用）
   const handleAdd = (tableKey) => {
     const s = getTableState(tableKey);
-    const newRow = makeRow({ __editing: true });
-
+    const newRow = makeRow({ __editing: true ,applyId: props.sampleData?.id ?? null});
+    
     // 接种新增：不需要接口默认值，新增空白行即可
     if (tableKey === "inoculation") ensureDynamicFields(newRow, s.cols.value, false);
     else ensureDynamicFields(newRow, s.cols.value);
 
     if (tableKey === "inoculation" || tableKey === "culture") normalizeRowForEdit(newRow, s.cols.value);
-
+      // 如果是培养观察表格，需要填充选中接种行的ID
+    if (tableKey === "culture") {
+      if (!selected.inoculation) {
+        ElMessage.warning("请先选择接种行");
+        return;
+      }
+      newRow.inoculationId = selected.inoculation.id;
+    }
     s.data.value.push(newRow);
     selected[s.selectedKey] = newRow;
   };
@@ -726,8 +757,8 @@
   const refreshSmearList = async () => {
     try {
       const res = await tp_list({
-        groupId: props.sampleData?.groupId ?? 1,
-        sampleId: props.sampleData?.sampleId ?? 1
+        groupId: props.groupId ?? null,
+        sampleId: props.sampleData?.id ?? null
       });
       const ok = res?.code === 0 || res?.code === 200;
       const apiList = ok && Array.isArray(res?.data) ? res.data : [];
@@ -891,8 +922,8 @@
   const refreshInoculationList = async () => {
     try {
       const res = await jz_list({
-        groupId: props.sampleData?.groupId ?? 1,
-        sampleId: props.sampleData?.sampleId ?? 1,
+        groupId: props.groupId ?? null,
+        sampleId: props.sampleData?.id ?? null,
         drugSensitiveGroupId: ""
       });
       const ok = res?.code === 0 || res?.code === 200;
@@ -1023,9 +1054,10 @@
 
     try {
       const res = await pygc_list({
-        groupId: props.sampleData?.groupId ?? 1,
-        sampleId: props.sampleData?.sampleId ?? 1,
-        drugSensitiveGroupId: ""
+        groupId: props.groupId ?? null,
+        sampleId: props.sampleData?.id ?? null,
+        drugSensitiveGroupId: "",
+        inoculationId: inoculationId
       });
       const ok = res?.code === 0 || res?.code === 200;
       const apiList = ok && Array.isArray(res?.data) ? res.data : [];
@@ -1062,18 +1094,68 @@
 
 
   watch(
-    () => [props.sampleData?.groupId, props.sampleData?.sampleId],
+    () => [props.groupId, props.sampleData?.id],
     () => {
-
+      getPyjList()
+      refreshSmearDynamicCols()
       refreshSmearList();
+      refreshInoculationDynamicCols();
       refreshInoculationList();
       refreshCultureDynamicCols();
-     refreshXjpyAndShyj();
       if (selected.inoculation) refreshCultureList(selected.inoculation);
     }
   );
-
+  const pyjList = ref([])
+  const getPyjList = () => {
+    jz_pubCulture_list({
+      pageNum:1,
+      pageSize:999,
+      status:1
+    }).then((res) => {
+      if(res?.code === 0 || res?.code === 200){
+        pyjList.value = res.data.map((item) => {
+          return {
+            ...item,
+            mediumId:item.id,
+           mediumName:item.tname,
+          mediumCode:item.userCode
+          }
+        }) || [];
+      }
+    })
+  }
+  const handleMediumChange = (mediumCode, row) => {
+    console.log('培养基选择变化:', { mediumCode, rowBefore: { ...row } });
+    
+    if (!mediumCode) {
+      // 如果清空选择，清空相关字段
+      row.mediumId = '';
+      row.mediumName = '';
+      row.mediumCode = '';
+      console.log('清空培养基选择');
+      return;
+    }
+    
+    // 根据mediumCode查找对应的培养基信息
+    const selectedMedium = pyjList.value.find(item => item.mediumCode === mediumCode);
+    console.log('查找的培养基:', selectedMedium);
+    
+    if (selectedMedium) {
+      // 将选中的培养基信息填充到当前行
+      row.mediumId = selectedMedium.mediumId;
+      row.mediumName = selectedMedium.mediumName;
+      row.mediumCode = selectedMedium.mediumCode;
+      console.log('填充培养基信息后:', { 
+        mediumId: row.mediumId,
+        mediumName: row.mediumName,
+        mediumCode: row.mediumCode
+      });
+    } else {
+      console.warn('未找到对应的培养基:', mediumCode);
+    }
+  };
   onMounted(async () => {
+    getPyjList()
     await refreshSmearDynamicCols();
     await refreshSmearList();
     await refreshInoculationDynamicCols();

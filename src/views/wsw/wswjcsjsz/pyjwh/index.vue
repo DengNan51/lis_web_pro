@@ -28,7 +28,7 @@
         <div class="flex items-center px-1 pb-3">
           <div class="flex-1 text-[#333] text-[14px] font-semibold">培养基详情</div>
           <div class="flex gap-2">
-            <zy-button type="primary" @click="handleSave" :disabled="!(isAdding || (selectedRow && selectedRow.id))? true : false">保存</zy-button>
+            <zy-button type="primary" @click="handleSave" :disabled="!(isAdding || (selectedRow && selectedRow.id)) ? true : false">保存</zy-button>
           </div>
         </div>
         <template v-if="isAdding || (selectedRow && selectedRow.id)">
@@ -39,7 +39,7 @@
                   <el-input v-model="form.cultureResultTime" placeholder="请输入" class="input-with-select">
                     <template #append>
                       <el-select v-model="form.cultureResultUnit" placeholder="Select" style="width: 115px">
-                        <el-option v-for="(item, index) in fixedDicts.TimeUnitEnum" :key="index" :label="item.name" :value="item.id" />
+                        <el-option v-for="(item, index) in fixedDicts.TimeUnitEnum" :key="index" :label="item.name" :value="item.value" />
                       </el-select>
                     </template>
                   </el-input>
@@ -102,7 +102,7 @@ const emptyForm = {
   cultureType: "1",
   cultureCondition: "",
   cultureResultTime: "",
-  cultureResultUnit: "小时",
+  cultureResultUnit: "",
   tsort: "",
   remark: "",
   status: 1,
@@ -119,7 +119,7 @@ const form = reactive({ ...emptyForm });
 const formConfig = computed(() => [
   { type: "input", label: "培养基名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
   { type: "input", label: "用户编码", span: 12, prop: "userCode" },
-  { type: "input", label: "简称", span: 12, prop: "nameShort",attrs: { placeholder: "自动生成", disabled:true } },
+  { type: "input", label: "简称", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
   { type: "input", label: "英文名称", span: 12, prop: "enName" },
   { type: "input", label: "快捷码", span: 12, prop: "shortCode" },
   { type: "select", label: "培养种类", span: 12, prop: "cultureType", options: cultureTypeOptions },
@@ -135,13 +135,14 @@ const columns = [
   { prop: "tname", label: "培养基名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "cultureTypeName", label: "培养种类", width: 110 },
   { prop: "cultureCondition", label: "培养条件", width: 110 },
-  { prop: "cultureResultTime", label: "结果提示时间", width: 120 },
+  // todo 接口返回cultureResultUnitName是空，如发现接口已返回，可删除后续的代码
+  { prop: "cultureResultTime", label: "结果提示时间", width: 120, format: (row) => row?.cultureResultUnitName || `${row?.cultureResultTime || ""}${fixedDicts.value.TimeUnitEnum?.find((item) => item.value == row?.cultureResultUnit)?.name}` },
   { prop: "nameShort", label: "简称", width: 100 },
   { prop: "enName", label: "英文名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "shortCode", label: "快捷码", minWidth: 140, showOverflowTooltip: true },
   { prop: "userCode", label: "用户编码", minWidth: 140, showOverflowTooltip: true },
   { prop: "tsort", label: "显示顺序", minWidth: 140, showOverflowTooltip: true },
-  { prop: "status", label: "是否启用", width: 100,attrs: { activeValue: 1, inactiveValue: 0 } }
+  { prop: "status", label: "是否启用", width: 100, attrs: { activeValue: 1, inactiveValue: 0 } }
 ];
 
 // 数据源（ShowTable）
@@ -167,7 +168,7 @@ const onRowClick = async (row) => {
   formRef.value?.clearValidate?.();
   selectedRow.value = row;
   isAdding.value = false;
-  Object.assign(form, { ...emptyForm, ...row});
+  Object.assign(form, { ...emptyForm, ...row });
 };
 
 const handleAdd = () => {

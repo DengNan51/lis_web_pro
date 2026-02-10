@@ -6,7 +6,7 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="mr-auto flex gap-2 items-center">
             <el-input class="w-[260px]" v-model="query.keyword" placeholder="规则名称" clearable @change="refreshTable(true)" />
-            <searchSelectVal v-model="query.distributionGroupId" placeholder="请选择" clearable :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
+            <searchSelectVal v-model="query.distributionGroupId" placeholder="检验组" clearable :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
             <el-button type="primary" @click="refreshTable(true)">查询</el-button>
             <el-button plain @click="resetQuery">重置</el-button>
           </div>
@@ -201,7 +201,7 @@ const formConfig = computed(() => [
   { type: "select", label: "送检科室", span: 12, prop: "sendDepts", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value", multiple: true, clearable: true, collapseTags: true, collapseTagsTooltip: true, filterable: true ,clearable:true} },
   { type: "slot", label: "采样组", span: 12, prop: "sampleGroupId",clearable:true },
   { type: "select", label: "样本类型", span: 12, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" ,clearable:true} },
-  { type: "slot", label: "分发小组", span: 12, prop: "distributionGroupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "slot", label: "检验组", span: 12, prop: "distributionGroupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "input-number", label: "优先次序", span: 12, prop: "tsort", attrs: { min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "switch", label: "急查标识", span: 12, prop: "emerFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "switch", label: "是否启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
@@ -217,7 +217,7 @@ const columns = [
   { prop: "typeName", label: "规则类型", minWidth: 100 },
   { prop: "sampleBetweenNo", label: "样本区间号", minWidth: 120, formatter: (row) => `${row.startNo || ""}-${row.endNo || ""}` },
   { prop: "sampleGroupName", label: "采样组名称", minWidth: 100 },
-  { prop: "distributionGroupName", label: "小组名称", minWidth: 100 },
+  { prop: "distributionGroupName", label: "检验组", minWidth: 100 },
   { prop: "status", label: "是否启用", width: 110 }
 ];
 

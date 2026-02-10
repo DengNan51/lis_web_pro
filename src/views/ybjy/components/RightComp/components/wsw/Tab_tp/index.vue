@@ -42,9 +42,11 @@
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
                   <div class="flex items-center justify-center">
-                    <img :src="jgIcon" class="w-4 h-4" alt="" />
-                    <img v-if="row.isCritical == 1" :src="wjIcon" class="w-4 h-4" alt="" />
-                    <img  :src="yzjgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 1" :src="jgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 2" :src="wjIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 3" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                    <!--isCriticalSent == 0 发布失败，之后找了图标换上 -->
+                    <img v-if="row.isCriticalSent === 0" :src="fbcgIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -434,9 +436,10 @@
 
   // groupId / sampleId 变化时刷新涂片列表
   watch(
-    () => [props.sampleData?.groupId, props.sampleData?.sampleId],
+    () => [props.groupId, props.sampleData?.id],
     () => {
-      refreshList();
+    refreshDynamicCols();
+    refreshList();
     }
   );
 

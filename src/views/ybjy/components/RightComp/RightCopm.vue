@@ -1,10 +1,10 @@
 <template>
   <div class="right-comp h-full bg-white border border-[#e5e6eb] rounded-md overflow-hidden">
     <!-- 根据 groupType 动态加载组件 -->
-    <component :is="currentComponent" v-if="currentComponent" :sample-data="sampleData" :group-type="groupType" :group-id="groupId" :show-graph-info="showGraphInfo" />
+    <component :is="currentComponent" v-if="currentComponent&&sampleData?.id" :sample-data="sampleData" :group-type="groupType" :group-id="groupId" :show-graph-info="showGraphInfo" />
 
     <!-- 未选择样本时的空状态 -->
-    <template v-if="!sampleData">
+    <template v-else>
       <el-empty description="请选择左侧样本" />
     </template>
   </div>

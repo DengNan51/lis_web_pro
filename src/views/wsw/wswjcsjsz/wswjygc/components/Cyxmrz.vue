@@ -65,7 +65,7 @@ import { wswjygc_getDefaultList, wswjygc_getDefaultList_item, wswjygc_updateDefa
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { fixedDicts } = useFixedDicts([
   "MicrobeProcessWarningLevelEnum", //警示级别枚举
-  "MicrobeProcessPositiveEnum", //报阳类型枚举
+  "MicrobeProcessPositiveEnum" //报阳类型枚举
 ]);
 const { dicts } = useDicts([
   "sample_type" //样本类型字典类型
@@ -78,9 +78,9 @@ const emit = defineEmits(["save"]);
 const selectOptions = reactive({
   specItemOptions: [
     { value: "", name: "全部" },
-    { value: "0", name: "未指定微生物" },
-    { value: "1", name: "已指定微生物" },
-    { value: "2", name: "当前选中微生物" }
+    { value: 0, name: "未指定微生物" },
+    { value: 1, name: "已指定微生物" },
+    { value: 2, name: "当前选中微生物" }
   ], //特定项目
   specSampleTypeOptions: []
 });
@@ -133,7 +133,13 @@ const getRightList = async (params) => {
     keyword: params?.keyword || "",
     id: selectedLeftRow.value.id
   });
-  return res;
+  return {
+    ...res,
+    data: {
+      ...res.data,
+      records: res.data.records?.map((item) => ({ ...item, specificItem: item?.specificItem || "" }))
+    }
+  };
 };
 
 // 左侧行点击事件
@@ -168,7 +174,7 @@ const addRightRow = () => {
     result: "",
     warnLevel: "",
     positiveType: "",
-    specificItem: '0',
+    specificItem: "0",
     specificSampleType: ""
   };
   currentData.push(newRow);
