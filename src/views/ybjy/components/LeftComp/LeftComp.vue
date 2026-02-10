@@ -43,7 +43,7 @@
                 <el-select v-model="searchForm.queryType" clearable class="w-[100px]" @change="handleSearch">
                   <el-option v-for="item in selectedOptions.queryTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <el-input v-model="searchForm.keyword" placeholder="请输入" class="w-[270px]" :suffix-icon="Search" @input="handleSearch"></el-input>
+                <el-input v-model="searchForm.keyword" placeholder="请输入" class="w-[270px]" :suffix-icon="Search" @input="handleSearch" clearable></el-input>
                 <el-checkbox v-model="searchForm.fuzzy" :true-value="1" :false-value="0" label="模糊匹配" class="mr-[4px]" @change="handleSearch" />
               </div>
               <div class="w-[100%]">
@@ -648,7 +648,7 @@ const handleRowClick = (row) => {
   console.log("handleRowClick-row", row);
   tableClickRow.value = row;
   receiveForm.autoIncrement = 0;
-  receiveForm.barcode = row.sampleNo;
+  receiveForm.barcode = row?.sampleNo;
   emit("rowClick", row);
 };
 

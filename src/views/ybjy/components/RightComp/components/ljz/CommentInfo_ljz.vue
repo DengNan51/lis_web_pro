@@ -10,8 +10,8 @@
           </div>
           <!-- 操作人信息 -->
           <div class="text-xs text-gray-500 flex items-center felx gap-[12px]">
-            <div>操作人:{{ commentData.operator || "迪丽热玛·迪力木拉提" }}</div>
-            <div>操作时间:{{ commentData.operateTime || "2025.12.12 12:00:01" }}</div>
+            <!-- <div>操作人:{{ commentData.operator || "迪丽热玛·迪力木拉提" }}</div>
+            <div>操作时间:{{ commentData.operateTime || "2025.12.12 12:00:01" }}</div> -->
             <el-button size="small" type="primary" @click="handleSave" class="ml-auto">保存</el-button>
           </div>
         </div>
@@ -26,8 +26,8 @@
 
           <!-- 操作人信息 -->
           <div class="text-xs text-gray-500 flex items-center felx gap-[12px]">
-            <div>操作人:{{ commentData.operator || "迪丽热玛·迪力木拉提" }}</div>
-            <div>操作时间:{{ commentData.operateTime || "2025.12.12 12:00:01" }}</div>
+            <!-- <div>操作人:{{ commentData.operator || "迪丽热玛·迪力木拉提" }}</div>
+            <div>操作时间:{{ commentData.operateTime || "2025.12.12 12:00:01" }}</div> -->
             <el-button size="small" type="primary" @click="handleSave" class="ml-auto">保存</el-button>
           </div>
         </div>
