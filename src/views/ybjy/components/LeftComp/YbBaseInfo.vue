@@ -7,7 +7,16 @@
     <div class="flex-1 overflow-hidden">
       <el-scrollbar>
         <div class="py-[12px] ml-[12px] mr-[12px] overflow-hidden">
-          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="76px" />
+          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="76px">
+            <template #age>
+              <div class="flex align-center gap-[2px]">
+                <el-input v-model="form.age" placeholder="请输入" maxlength="3" :disabled="!isEditable" />
+                <el-select v-model="form.ageUnit" placeholder="请选择" :disabled="!isEditable">
+                  <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />
+                </el-select>
+              </div>
+            </template>
+          </CustomForm>
         </div>
       </el-scrollbar>
     </div>
@@ -17,15 +26,15 @@
 <script setup>
 import { ref, reactive, watch, computed, onMounted } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-
+import { LOCAL_DICTS } from "@/stores/localDicts";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 const { fixedDicts } = useFixedDicts([
   "ItemResultFormatEnum " //结果格式
 ]); //固定枚举
 const { dicts } = useDicts([
-  "sexDict", //性别
-  "ageType", //年龄类别
+  "gender", //性别
+  "age_unit", //年龄类别
   "dept", //科室
   "visitType", //就诊类型
   "nation" //民族
@@ -56,7 +65,7 @@ const emptyForm = {
   inspectionTime: "", // 检验日期
   sampleType: "", // 样本类型
   barCode: "", // 条码号
-  urgentFlag: 0, // 加急标识
+  urgentFlag: '', // 加急标识
   distributeTime: "", // 分发时间
   signTime: "", // 签收时间
   patientName: "", // 患者姓名
@@ -67,7 +76,7 @@ const emptyForm = {
   visitNo: "", // 就诊号
   visitType: "", // 病人类型字典
   medicalRecordNo: "", // 病案号
-  inspectTime: "", // 送检时间
+  acceptTime: "", // 核收时间
   sampleTime: "", // 采样时间
   diagName: "", // 临床诊断
   nation: "", // 民族
@@ -119,6 +128,13 @@ const formConfig = computed(() => {
       labelPosition: "left",
       prop: "sampleNo",
       span: 24,
+      rules: [
+        {
+          required: true,
+          message: "请输入样本号",
+          trigger: "blur"
+        }
+      ],
       attrs: {
         placeholder: "请输入",
         disabled
@@ -199,7 +215,7 @@ const formConfig = computed(() => {
       labelPosition: "left",
       prop: "patientSex",
       span: 24,
-      options: dicts.value.sexDict || [],
+      options: dicts.value.gender || [],
       attrs: {
         placeholder: "请选择",
         clearable: true,
@@ -210,7 +226,7 @@ const formConfig = computed(() => {
     },
     // 年龄
     {
-      type: "input",
+      type: "slot",
       label: "年龄",
       labelPosition: "left",
       prop: "age",
@@ -226,7 +242,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "门诊号",
       labelPosition: "left",
-      prop: "visitNo",
+      prop: "outpatientNo",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -239,7 +255,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "住院号",
       labelPosition: "left",
-      prop: "medicalRecordNo",
+      prop: "inpatientNo",
       span: 24,
       attrs: {
         placeholder: "请输入",
@@ -277,12 +293,12 @@ const formConfig = computed(() => {
         disabled
       }
     },
-    // 送检时间
+    // 核收时间
     {
       type: "date",
       label: "核收时间",
       labelPosition: "left",
-      prop: "inspectTime",
+      prop: "acceptTime",
       span: 24,
       attrs: {
         type: "datetime",
@@ -389,11 +405,11 @@ const formConfig = computed(() => {
       labelPosition: "left",
       prop: "nation",
       span: 24,
-      options: dicts.value.nation || [],
+      options: LOCAL_DICTS.NATION_LIST || [],
       attrs: {
         placeholder: "请选择",
         clearable: true,
-        labelKey: "name",
+        labelKey: "label",
         valueKey: "value",
         disabled
       }
@@ -548,7 +564,7 @@ const saveForm = async () => {
   try {
     // 验证表单
     const valid = await formRef.value?.validate();
-    
+
     if (!valid) {
       return { success: false, error: "表单验证失败" };
     }
