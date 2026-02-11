@@ -83,7 +83,6 @@ import plclImg from "@/assets/image/ybcl_view/topIcons/批量处理.svg";
 //图片设置
 import szImg from "@/assets/image/ybcl_view/topIcons/设置.svg";
 
-
 // VITE_HIDE_SAMPLE 全局变量 是否隐藏样本处理
 const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
 
@@ -823,17 +822,17 @@ const initWebSocket = () => {
       // 微生物检验数据更新 - 刷新鉴定表格（Tab_ym_jd）
       MICROBE_DATA_UPDATE: async (data) => {
         console.log("🦠 [微生物检验数据更新]", data);
-        
+
         // 刷新微生物页面的鉴定表格（Tab_ym_jd/index.vue）
         await nextTick();
         const rightComp = rightCompRef.value;
-        if (rightComp && selectedGroup.value.groupType === 2) {
+        if (rightComp && selectedGroup.value.groupType == 2) {
           // 通过 RightCopm 访问当前显示的子组件（wsw.vue）
           const currentChild = rightComp.currentComponentRef;
           if (currentChild) {
             // wsw.vue 中的 Tab_ym_jd 组件
             const tabYmJd = currentChild.tabYmJdRef;
-            if (tabYmJd && typeof tabYmJd.refreshList === 'function') {
+            if (tabYmJd && typeof tabYmJd.refreshList === "function") {
               console.log("🔄 刷新微生物鉴定表格...");
               tabYmJd.refreshList();
             }
@@ -844,7 +843,7 @@ const initWebSocket = () => {
       // 样本图片更新
       SAMPLE_IMAGE_UPDATE: async (data) => {
         console.log("🖼️ [样本图片更新]", data);
-        
+
         await nextTick();
         const rightComp = rightCompRef.value;
         if (!rightComp) return;
@@ -853,16 +852,16 @@ const initWebSocket = () => {
         if (!currentChild) return;
 
         // 判断是否是微生物页面
-        if (selectedGroup.value.groupType === 2) {
+        if (selectedGroup.value.groupType == 2) {
           // 微生物页面：wsw.vue
-          if (typeof currentChild.loadImageList === 'function') {
+          if (typeof currentChild.loadImageList === "function") {
             console.log("🔄 刷新微生物图片...");
             currentChild.loadImageList();
           }
         } else {
           // 常规页面：ljz.vue
           const tabYbjg = currentChild.tabYbjgRef;
-          if (tabYbjg && typeof tabYbjg.loadImageList === 'function') {
+          if (tabYbjg && typeof tabYbjg.loadImageList === "function") {
             console.log("🔄 刷新常规图片...");
             tabYbjg.loadImageList();
           }
@@ -872,11 +871,11 @@ const initWebSocket = () => {
       // 常规检验数据更新 - 刷新常规表格
       GENERAL_DATA_UPDATE: async (data) => {
         console.log("📊 [常规检验数据更新]", data);
-        
+
         // 刷新常规页面表格（ljz/Tab_ybjg.vue）
         await nextTick();
         const rightComp = rightCompRef.value;
-        if (rightComp && selectedGroup.value.groupType === 1) {
+        if (rightComp && selectedGroup.value.groupType == 1) {
           // 通过 RightCopm 访问当前显示的子组件（ljz.vue）
           const currentChild = rightComp.currentComponentRef;
           if (currentChild) {
@@ -890,7 +889,7 @@ const initWebSocket = () => {
         }
       }
     },
-    onMessage: (message) => {
+    onMessage: async (message) => {
       console.log("📨 [WebSocket 原始消息]", message);
     }
   });
@@ -913,7 +912,7 @@ watch(
 
 onMounted(() => {
   console.log("VITE_SHOW_SAMPLE", import.meta.env.VITE_SHOW_SAMPLE);
-  
+
   // 如果已经有选中的检验组，初始化 WebSocket
   if (selectedGroup.value.groupId) {
     initWebSocket();

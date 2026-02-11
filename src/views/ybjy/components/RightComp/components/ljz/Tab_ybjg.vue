@@ -736,7 +736,9 @@ const refreshData = () => {
 };
 
 defineExpose({
-  refreshData
+  tableRef,
+  refreshData,
+  loadImageList
 });
 </script>
 

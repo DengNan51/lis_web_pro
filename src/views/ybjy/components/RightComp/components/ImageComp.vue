@@ -89,7 +89,6 @@ const props = defineProps({
  * @returns {string} - 完整的图片数据 URI
  */
 const formatBase64Image = (base64Data) => {
-  console.log(base64Data);
   if (!base64Data) return '';
   
   // 如果包含 data: 前缀，需要检查 MIME 类型是否正确
@@ -149,12 +148,12 @@ const handlePreview = (index) => {
 
 // 图片加载成功
 const handleImageLoad = (e) => {
-  console.log('图片加载成功:', e);
+  // console.log('图片加载成功:', e);
 };
 
 // 图片加载失败
 const handleImageError = (e) => {
-  console.error('图片加载失败:', e);
+  // console.error('图片加载失败:', e);
 };
 </script>
 
