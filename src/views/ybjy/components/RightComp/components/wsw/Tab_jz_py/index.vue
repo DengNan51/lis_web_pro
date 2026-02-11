@@ -17,6 +17,7 @@
               border
               height="220"
               highlight-current-row
+              show-overflow-tooltip
             >
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
@@ -79,6 +80,7 @@
               highlight-current-row
               @current-change="handleInoculationCurrentChange"
               :header-cell-class-name="(p) => getHeaderClass(p, 'inoculation')"
+              show-overflow-tooltip
             >
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">

@@ -115,7 +115,8 @@ const loadImageList = async () => {
       imageList.value = res.data.map((item, index) => ({
         id: index,
         name: item.itemName || item.itemShortName || `图片${index + 1}`,
-        url: item.url
+        url: item.url,
+        imageBase64: item.imageBase64
       }));
     }
   } catch (error) {
