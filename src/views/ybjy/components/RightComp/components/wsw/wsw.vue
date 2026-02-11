@@ -54,7 +54,6 @@ import {
   shyj_save, //审核意见 保存
   shyj_resistanceList //审核意见 耐药表型 下拉框列表
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
-import { getFixedDictData } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import {
  ybjy_ty_ybjg_picture,//图片
 } from "@/api/server/ybjy/ybjy_right_ljz.js";
@@ -381,15 +380,6 @@ const handleTabChange = (tabName) => {
   }
 };
 
-//警告级别
-const warningLevelEnumList = ref([]);
-//获取字典值
-const getFixedDictDataFunc = async () => {
-  const res = await getFixedDictData([
-    "MicrobeProcessWarningLevelEnum" //警告级别
-  ]);
-  warningLevelEnumList.value = res.data.MicrobeProcessWarningLevelEnum;
-};
 
 // 添加数据刷新的watch
 watch(
@@ -411,15 +401,19 @@ onMounted(async () => {
   refreshTabTypes();
   refreshXjpyAndShyj();
   loadImageList()
-  getFixedDictDataFunc()
 });
 
 // 暴露引用和方法（供 WebSocket 使用）
 const currentTabComponentRef = ref();
 const tabYbjgRef = computed(() => currentTabComponentRef.value);
+const tabYmJdRef = computed(() => {
+  // 当前激活的 tab 是 ym_jd 时，返回其组件引用
+  return activeTab.value === 'ym_jd' ? currentTabComponentRef.value : null;
+});
 
 defineExpose({
   tabYbjgRef,
+  tabYmJdRef,
   loadImageList
 });
 </script>
