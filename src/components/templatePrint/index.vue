@@ -40,7 +40,7 @@ const isLoading = ref(false);
 
 // ==================== Composables ====================
 const { getTplTemplate, getDataSetData } = useTemplateLoader();
-const { getValueByPath, getBindingValue, setControlValueList } = useDataProcessor();
+const { getValueByPath, getBindingValue, setControlValueList, splitDataForColumns } = useDataProcessor();
 const { localForm, traverse, replaceImage: replaceImageFn } = useImageProcessor();
 const { 
   canvasInstanceMap, 
@@ -124,7 +124,8 @@ const initEditor = async () => {
       getDataSetData,
       setControlValueList,
       traverse,
-      replaceImage: replaceImageWrapper
+      replaceImage: replaceImageWrapper,
+      splitDataForColumns
     });
     
   } catch (error) {
