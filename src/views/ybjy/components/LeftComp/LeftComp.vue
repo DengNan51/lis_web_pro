@@ -323,7 +323,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, onMounted, computed, nextTick } from "vue";
+import { ref, reactive, watch, onMounted, computed, nextTick, onBeforeUnmount } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import YbBaseInfo from "./YbBaseInfo.vue";
 import ContextMenu from "./ContextMenu.vue";
@@ -332,6 +332,7 @@ import { Search, ArrowDown, InfoFilled, Rank } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import { debounce } from "lodash-es";
+import WebSocketClient from "@/utils/ws";
 import {
   acceptSample, // 检验确认
   ybjy_left_ybxxTableList, // 样本列表表格接口
@@ -355,7 +356,8 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["rowClick", "selectionChange", "contextmenu-action"]);
-
+// WebSocket 实例
+let ws = null;
 const tableRef = ref();
 const ybBaseInfoRef = ref(); // YbBaseInfo 组件引用
 const activeCollapse = ref([]);
@@ -516,34 +518,34 @@ const columnControls = ref([
   { prop: "inspectionTime", label: "检验时间", minWidth: 110, visible: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100, visible: true },
   { prop: "barCode", label: "条码号", minWidth: 120, visible: true },
-  { prop: "urgentFlag", label: "急", minWidth: 60, visible: false },
+  { prop: "urgentFlag", label: "急", minWidth: 60, visible: true },
   { prop: "itemName", label: "申请项目", minWidth: 120, visible: true },
-  { prop: "receiveTime", label: "接收时间", minWidth: 120, visible: false },
-  { prop: "signTime", label: "签收时间", minWidth: 120, visible: false },
+  { prop: "receiveTime", label: "接收时间", minWidth: 120, visible: true },
+  { prop: "signTime", label: "签收时间", minWidth: 120, visible: true },
   { prop: "patientName", label: "姓名", minWidth: 120, visible: true },
   { prop: "genderName", label: "性别", minWidth: 60, visible: true },
   { prop: "age", label: "年龄", minWidth: 60, visible: true, format: (row) => `${row.age}${ageUnit}` },
-  { prop: "bedNo", label: "床号", minWidth: 120, visible: false },
+  { prop: "bedNo", label: "床号", minWidth: 120, visible: true },
 
-  { prop: "visitNo", label: "登记号", minWidth: 120, visible: false },
-  { prop: "outpatientNo", label: "门诊号", minWidth: 120, visible: false },
-  { prop: "inpatientNo", label: "住院号", minWidth: 120, visible: false },
+  { prop: "visitNo", label: "登记号", minWidth: 120, visible: true },
+  { prop: "outpatientNo", label: "门诊号", minWidth: 120, visible: true },
+  { prop: "inpatientNo", label: "住院号", minWidth: 120, visible: true },
 
-  { prop: "inspectTime", label: "送检时间", minWidth: 120, visible: false },
-  { prop: "sampleTime", label: "采样时间", minWidth: 120, visible: false },
+  { prop: "inspectTime", label: "送检时间", minWidth: 120, visible: true },
+  { prop: "sampleTime", label: "采样时间", minWidth: 120, visible: true },
 
-  { prop: "applyTime", label: "申请时间", minWidth: 120, visible: false },
+  { prop: "applyTime", label: "申请时间", minWidth: 120, visible: true },
 
-  { prop: "applyDeptName", label: "申请科室", minWidth: 120, visible: false },
-  { prop: "wardName", label: "病区", minWidth: 120, visible: false },
-  { prop: "medicalRecordNo", label: "病案号", minWidth: 120, visible: false },
-  { prop: "applyUserName", label: "申请医师", minWidth: 120, visible: false },
-  { prop: "labApplyId", label: "申请单号", minWidth: 120, visible: false },
-  { prop: "visitTypeName", label: "就诊类型", minWidth: 120, visible: false },
+  { prop: "applyDeptName", label: "申请科室", minWidth: 120, visible: true },
+  { prop: "wardName", label: "病区", minWidth: 120, visible: true },
+  { prop: "medicalRecordNo", label: "病案号", minWidth: 120, visible: true },
+  { prop: "applyUserName", label: "申请医师", minWidth: 120, visible: true },
+  { prop: "labApplyId", label: "申请单号", minWidth: 120, visible: true },
+  { prop: "visitTypeName", label: "就诊类型", minWidth: 120, visible: true },
 
-  { prop: "patientId", label: "联系电话", minWidth: 120, visible: false },
+  { prop: "patientId", label: "联系电话", minWidth: 120, visible: true },
 
-  { prop: "diagName", label: "诊断", minWidth: 120, visible: false }
+  { prop: "diagName", label: "诊断", minWidth: 120, visible: true }
 ]);
 
 // 根据显示配置生成可见列
@@ -821,12 +823,40 @@ const getBaseFormData = async () => {
   return await ybBaseInfoRef.value.saveForm();
 };
 
-onMounted(() => {
+onMounted(async () => {
   // refreshList();
   // 初始化列控制数据
   initColumnControls();
+  await nextTick();
+  // 初始化 WebSocket
+  console.log("=== 开始初始化 WebSocket ===");
+  ws = new WebSocketClient({
+    testGroupId: "12", // 检验组ID
+    handlers: {
+      MICROBE_DATA_UPDATE: (data) => {
+        console.log("🦠 [微生物检验数据更新]", data);
+        // 这里可以刷新页面组件
+      },
+      SAMPLE_IMAGE_UPDATE: (data) => {
+        console.log("🖼️ [样本图片更新]", data);
+        // 这里可以刷新页面组件
+      },
+      GENERAL_DATA_UPDATE: (data) => {
+        console.log("📊 [常规检验数据更新]", data);
+      }
+    },
+    onMessage: (message) => {
+      console.log("📨 [收到原始消息]", message);
+    }
+  });
 });
-
+// 组件销毁时关闭 WebSocket
+onBeforeUnmount(() => {
+  if (ws) {
+    console.log("=== 关闭 WebSocket 连接 ===");
+    ws.close();
+  }
+});
 // 表格行右键事件
 const handleRowContextMenu = (row, column, event) => {
   event.preventDefault(); // 阻止默认右键菜单
@@ -962,7 +992,7 @@ defineExpose({
   //审核
   .shenhe_statusStyle {
     color: #35a6ec;
-    background: #DBEDFF;
+    background: #dbedff;
   }
 
   //复检
