@@ -54,6 +54,7 @@ import {
   shyj_save, //审核意见 保存
   shyj_resistanceList //审核意见 耐药表型 下拉框列表
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
+import { dictListByType } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import {
  ybjy_ty_ybjg_picture,//图片
 } from "@/api/server/ybjy/ybjy_right_ljz";
@@ -380,6 +381,16 @@ const handleTabChange = (tabName) => {
   }
 };
 
+//警告级别
+const warningLevelEnumList = ref([]);
+//获取字典值
+const getFixedDictDataFunc = async () => {
+  const res = await dictListByType([
+    "MicrobeProcessWarningLevelEnum" //警告级别
+  ]);
+  warningLevelEnumList.value = res.data.MicrobeProcessWarningLevelEnum;
+};
+
 // 添加数据刷新的watch
 watch(
   () => [props.groupId, props.sampleData?.id],
@@ -400,6 +411,7 @@ onMounted(async () => {
   refreshTabTypes();
   refreshXjpyAndShyj();
   loadImageList()
+  getFixedDictDataFunc()
 });
 </script>
 
