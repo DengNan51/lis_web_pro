@@ -38,6 +38,7 @@
               highlight-current-row
               @current-change="(row) => (selected.smear = row)"
               :header-cell-class-name="(p) => getHeaderClass(p, 'smear')"
+              show-overflow-tooltip
             >
               <el-table-column label="状态" width="60" align="center">
                 <template #default="{ row }">
@@ -121,6 +122,7 @@
               highlight-current-row
               @current-change="handleInoculationCurrentChange"
               :header-cell-class-name="(p) => getHeaderClass(p, 'inoculation')"
+              show-overflow-tooltip
             >
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
@@ -217,6 +219,7 @@
               highlight-current-row
               @current-change="(row) => (selected.culture = row)"
               :header-cell-class-name="(p) => getHeaderClass(p, 'culture')"
+              show-overflow-tooltip
             >
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
