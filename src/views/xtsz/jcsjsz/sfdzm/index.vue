@@ -145,6 +145,8 @@ const refresh = () => {
 const resetQuery = () => {
   query.keyword = "";
   query.dateSourceId = "";
+  pagination.pageNum = 1
+  pagination.pageSize = 25
   loadList();
 };
 
