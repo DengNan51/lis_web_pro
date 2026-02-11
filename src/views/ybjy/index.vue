@@ -662,7 +662,7 @@ const handleOperationLog = () => {
 };
 
 /**
- * 打印预览
+ * 打印预览（单选场景）
  */
 const handlePrintPreview = async () => {
   if (!leftClickSampleData.value) {
@@ -670,19 +670,36 @@ const handlePrintPreview = async () => {
     return;
   }
 
-  if(leftClickSampleData.value.status === 4){
-    ElMessage.warning('当前样本已审核')
-    return
+  // if(leftClickSampleData.value.status !== 4){
+  //   ElMessage.warning('当前状态未审核')
+  //   return
+  // }
+
+  // 使用 Hook 打开模板打印 - 直接传入行数据即可
+  await openTemplatePrint({
+    rowData: leftClickSampleData.value,  // 单个行对象
+    templateField: 'printTemplate',      // 模板字段名（可选，默认就是 printTemplate）
+    idField: 'microbeIds',               // id 字段名（可选，默认就是 microbeIds）
+    model: "preview"
+  });
+};
+
+/**
+ * 批量打印预览（多选场景示例）
+ * 可以在需要的地方调用此方法
+ */
+const handleBatchPrintPreview = async () => {
+  if (leftSelectedSamples.value.length === 0) {
+    ElMessage.warning("请先勾选样本");
+    return;
   }
 
-  // 使用 Hook 打开模板打印（hook 内部已处理 loading）
+  // 使用 Hook 打开模板打印 - 直接传入行数组即可
+  // Hook 会自动按 printTemplate 分组，不同模板的数据会分别处理
   await openTemplatePrint({
-    configParams: {
-      printTemplate: leftClickSampleData.value.printTemplate
-    },
-    params: {
-      id: leftClickSampleData.value.id
-    },
+    rowData: leftSelectedSamples.value,  // 行对象数组
+    templateField: 'printTemplate',      // 模板字段名（可选）
+    idField: 'microbeIds',               // id 字段名（可选）
     model: "preview"
   });
 };
