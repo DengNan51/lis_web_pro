@@ -38,7 +38,7 @@
                 <div class="w-full flex jtzz">
                   <el-input v-model="form.cultureResultTime" placeholder="请输入" class="input-with-select">
                     <template #append>
-                      <el-select v-model="form.cultureResultUnit" placeholder="Select" style="width: 115px">
+                      <el-select v-model="form.cultureResultUnit" placeholder="请选择" style="width: 115px">
                         <el-option v-for="(item, index) in fixedDicts.TimeUnitEnum" :key="index" :label="item.name" :value="item.value" />
                       </el-select>
                     </template>
