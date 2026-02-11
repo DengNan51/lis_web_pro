@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-26 10:31:00
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-11 11:33:10
+ * @LastEditTime: 2026-02-11 14:16:34
  * @FilePath: \lis_web\src\views\ybcl\components\ButtonsComp\ButtonsComp.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -15,7 +15,7 @@
           <!-- 下拉按钮 -->
           <el-dropdown v-if="btn.isDropdown" @command="(command) => handleDropdownCommand(command, btn.items)" v-bind="btn.dropdownProps">
             <div class="btn-item">
-              <img v-if="styleType === 'img' && btn.url" :src="getImageUrl(btn.url)" alt="" class="btn-img" @click="btn.onClick" />
+              <img v-if="styleType === 'img' && btn.url" :src="getImageUrl(btn.url)" alt="" class="btn-img" />
               <el-button :type="btn.type || 'default'" :plain="btn.plain" :disabled="btn.disabled" :link="styleType === 'img'" :loading="btn.loading" v-bind="mergeButtonProps(btn.buttonProps)">
                 {{ btn.label }}
                 <el-icon class="el-icon--right"><arrow-down /></el-icon>
@@ -31,9 +31,9 @@
           </el-dropdown>
 
           <!-- 普通按钮 -->
-          <div v-else class="btn-item" :class="{ 'is-disabled': btn.disabled }">
-            <img v-if="styleType === 'img' && btn.url" :src="getImageUrl(btn.url)" alt="" class="btn-img" @click="btn.onClick"/>
-            <el-button :type="btn.type || 'default'" :plain="btn.plain" :disabled="btn.disabled" :link="styleType === 'img'" :loading="btn.loading" @click="btn.onClick" v-bind="mergeButtonProps(btn.buttonProps)">
+          <div v-else class="btn-item" :class="{ 'is-disabled': btn.disabled }" @click.stop="btn.onClick">
+            <img v-if="styleType === 'img' && btn.url" :src="getImageUrl(btn.url)" alt="" class="btn-img"/>
+            <el-button :type="btn.type || 'default'" :plain="btn.plain" :disabled="btn.disabled" :link="styleType === 'img'" :loading="btn.loading" v-bind="mergeButtonProps(btn.buttonProps)">
               {{ btn.label }}
             </el-button>
           </div>
