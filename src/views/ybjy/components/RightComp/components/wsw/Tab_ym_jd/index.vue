@@ -59,7 +59,17 @@
                 <el-table-column prop="microbeId" label="微生物" min-width="120">
                   <template #default="{ row }">
                     <template v-if="row.__editing">
-                      <el-select v-model="row.microbeId" filterable allow-create default-first-option class="w-full" placeholder="请选择" clearable @change="(value) => handleMicrobeChange(value, row)">
+                      <el-select
+                        v-model="row.microbeId"
+                        filterable
+                        allow-create
+                        default-first-option
+                        class="w-full"
+                        placeholder="请选择"
+                        clearable
+                        @visible-change="(v) => v && handleMicrobeDropdownOpen(row)"
+                        @change="(value) => handleMicrobeChange(value, row)"
+                      >
                         <el-option v-for="opt in row.__microbeOptions || []" :key="opt.microbeId" :value="opt.microbeId" :label="opt.microbeName" />
                       </el-select>
                     </template>
@@ -359,14 +369,18 @@ const handleIdAdd = () => {
 };
 
 // 鉴定编辑：选中行激活编辑状态
-const handleIdEdit = () => {
+const handleIdEdit = async () => {
   const row = selected.jd;
   if (!row) return ElMessage.warning("请先选择一行");
-  row.__editing = true;
-  normalizeRowForEdit(row);
-
-  if (row?.sensitivityId) {
-    refreshMicrobeOptionsForRow(row);
+ try {
+    // 先刷新选项
+    await refreshMicrobeOptionsForRow(row);
+    // 然后再设置编辑状态
+    row.__editing = true;
+    normalizeRowForEdit(row);
+  } catch (error) {
+    console.error('刷新选项失败:', error);
+    ElMessage.error('初始化编辑失败');
   }
 };
 
@@ -727,12 +741,25 @@ const refreshDrugSensitiveOptions = async () => {
 const refreshMicrobeOptionsForRow = async (row) => {
   const sensitivityId = row?.sensitivityId;
   try {
-    const res = await jd_microListt({ sensitivityId });
+    const payload = sensitivityId ? { sensitivityId } : {};
+    const res = await jd_microListt(payload);
     const ok = res?.code === 0 || res?.code === 200;
     row.__microbeOptions = ok && Array.isArray(res?.data) ? res.data : [];
   } catch (error) {
     console.error("获取微生物下拉失败:", error);
     row.__microbeOptions = [];
+  }
+};
+
+const handleMicrobeDropdownOpen = async (row) => {
+  if (!row) return;
+  if (!Array.isArray(row.__microbeOptions) || row.__microbeOptions.length === 0) {
+    await refreshMicrobeOptionsForRow(row);
+    return;
+  }
+  const listSensitivityIds = new Set((row.__microbeOptions || []).map((x) => x?.sensitivityId).filter((x) => x !== null && x !== undefined));
+  if (row?.sensitivityId && listSensitivityIds.size > 0 && !listSensitivityIds.has(row.sensitivityId)) {
+    await refreshMicrobeOptionsForRow(row);
   }
 };
 
@@ -755,6 +782,21 @@ const handleMicrobeChange = (microbeId, row) => {
   row.microbeCode = opt?.microbeCode ?? "";
   row.microbeName = opt?.microbeName ?? "";
   row.gramStain = opt?.gramStain ?? row.gramStain ?? "";
+
+  if (!microbeId) {
+    row.sensitivityId = null;
+    row.drugSensitivityGroup = "";
+    return;
+  }
+
+  if (opt?.sensitivityId === null || opt?.sensitivityId === undefined || String(opt?.sensitivityId) === "") {
+    row.sensitivityId = null;
+    row.drugSensitivityGroup = "";
+    return;
+  }
+
+  row.sensitivityId = opt.sensitivityId;
+  row.drugSensitivityGroup = opt?.drugSensitivityGroup ?? row.drugSensitivityGroup ?? "";
 };
 
 // 处理默认抗生素类型选择变化
