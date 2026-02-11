@@ -54,7 +54,7 @@ export function usePrintRecordUploader() {
         
         if (res.code === 200) {
           console.log('批量打印记录上传成功:', res);
-          ElMessage.success(`成功保存 ${params.length} 个打印记录`);
+          // ElMessage.success(`成功保存 ${params.length} 个打印记录`);
         } else {
           console.error('批量打印记录上传失败:', res);
           ElMessage.error('保存打印记录失败');
