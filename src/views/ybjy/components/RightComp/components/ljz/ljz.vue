@@ -110,6 +110,13 @@ watch(
   },
   { deep: false } // 不需要深度监听
 );
+
+// 暴露引用（供 WebSocket 使用）
+const tabYbjgRef = computed(() => tabRefs.value['ybjg']);
+
+defineExpose({
+  tabYbjgRef
+});
 </script>
 
 <style scoped lang="scss">
