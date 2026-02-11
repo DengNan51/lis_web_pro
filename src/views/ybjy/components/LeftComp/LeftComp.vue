@@ -150,7 +150,7 @@
               </template>
 
               <!-- 其他图标状态 -->
-              <div v-if="row.urgentFlag === 1" class="downOtherIcons">
+              <!-- <div v-if="row.urgentFlag === 1" class="downOtherIcons">
                 <div class="divBox jz_statusStyle">急</div>
               </div>
               <div v-if="row.isPrinted === 1" class="downOtherIcons">
@@ -161,7 +161,7 @@
               </div>
               <div v-if="row.isAiReview === 10" class="downOtherIcons">
                 <img src="@/assets/image/ybcl_view/icons/发布失败.svg" alt="" />
-              </div>
+              </div> -->
             </div>
           </template>
           <template #urgentFlag="{ row }">
@@ -228,7 +228,7 @@
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <div class="divBox shen_statusStyle">审</div>
+                      <div class="divBox shenhe_statusStyle">审</div>
                       <span class="titleSpan">审核</span>
                     </div>
                   </el-dropdown-item>
@@ -294,13 +294,13 @@
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <div class="divBox shen_statusStyle">阳</div>
+                      <div class="divBox yang_statusStyle">阳</div>
                       <span class="titleSpan">阳性</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <div class="divBox shen_statusStyle">阴</div>
+                      <div class="divBox yin_statusStyle">阴</div>
                       <span class="titleSpan">阴性</span>
                     </div>
                   </el-dropdown-item>
@@ -962,7 +962,7 @@ defineExpose({
   //审核
   .shenhe_statusStyle {
     color: #35a6ec;
-    background: #3a3a3a;
+    background: #DBEDFF;
   }
 
   //复检

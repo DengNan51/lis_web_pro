@@ -19,7 +19,7 @@
       </div>
     </div>
 
-    <el-tabs v-model="activeTab" class="h-full" @change="handleQuery">
+    <el-tabs v-model="activeTab" class="h-full" @tab-change="changeTabItem">
       <!-- 危急值报告 Tab -->
       <el-tab-pane label="危急值报告" name="report" class="h-full">
         <div class="flex flex-col h-[600px]">
@@ -278,28 +278,24 @@ const getPhoneListApi = (params) => {
 
   return ybjy_ty_xmcl_dhtzList(queryParams);
 };
-
+const changeTabItem = (val) => {
+  console.log("val", val, activeTab.value);
+  handleQuery();
+};
 // 统一查询方法（根据当前 tab 调用对应的表格查询）
 const handleQuery = async () => {
   // 使用 nextTick + setTimeout 确保 DOM 更新和组件渲染完成
   await nextTick();
-  setTimeout(() => {
-    if (activeTab.value === "report") {
-      if (reportTableRef.value?.getList) {
-        console.log("刷新危急值报告列表");
-        reportTableRef.value.getList({}, true);
-      } else {
-        console.warn("reportTableRef 未找到");
-      }
-    } else if (activeTab.value === "phone") {
-      if (phoneTableRef.value?.getList) {
-        console.log("刷新电话通知列表");
-        phoneTableRef.value.getList({}, true);
-      } else {
-        console.warn("phoneTableRef 未找到");
-      }
+  if (activeTab.value === "report") {
+    if (reportTableRef.value?.getList) {
+      console.log("刷新危急值报告列表");
+      reportTableRef.value.getList({}, true);
+    } else {
+      console.warn("reportTableRef 未找到");
     }
-  }, 500);
+  } else {
+    phoneTableRef.value?.getList({}, true);
+  }
 };
 
 // 电话通知表格行选中
