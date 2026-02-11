@@ -38,7 +38,7 @@
                 <div class="w-full flex jtzz">
                   <el-input v-model="form.cultureResultTime" placeholder="请输入" class="input-with-select">
                     <template #append>
-                      <el-select v-model="form.cultureResultUnit" placeholder="Select" style="width: 115px">
+                      <el-select v-model="form.cultureResultUnit" placeholder="请选择" style="width: 115px">
                         <el-option v-for="(item, index) in fixedDicts.TimeUnitEnum" :key="index" :label="item.name" :value="item.value" />
                       </el-select>
                     </template>
@@ -135,8 +135,7 @@ const columns = [
   { prop: "tname", label: "培养基名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "cultureTypeName", label: "培养种类", width: 110 },
   { prop: "cultureCondition", label: "培养条件", width: 110 },
-  // todo 接口返回cultureResultUnitName是空，如发现接口已返回，可删除后续的代码
-  { prop: "cultureResultTime", label: "结果提示时间", width: 120, format: (row) => row?.cultureResultUnitName || `${row?.cultureResultTime || ""}${fixedDicts.value.TimeUnitEnum?.find((item) => item.value == row?.cultureResultUnit)?.name}` },
+  { prop: "cultureResultTime", label: "结果提示时间", width: 120, format: (row) => row?.cultureResultUnitName && `${row?.cultureResultTime}${row?.cultureResultUnitName}` },
   { prop: "nameShort", label: "简称", width: 100 },
   { prop: "enName", label: "英文名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "shortCode", label: "快捷码", minWidth: 140, showOverflowTooltip: true },
