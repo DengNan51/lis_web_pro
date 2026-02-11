@@ -73,9 +73,39 @@ export function useDataProcessor() {
     });
   };
 
+  /**
+   * 按 groupLine 裁剪数据为多列
+   * @param {Object} dataObj - 原始数据对象
+   * @param {number} groupLine - 每列最大行数
+   * @returns {Object} 裁剪后的数据对象，包含原始数据和按列拆分的数据
+   */
+  const splitDataForColumns = (dataObj, groupLine) => {
+    const result = { ...dataObj };
+    
+    for (const key in dataObj) {
+      if (dataObj.hasOwnProperty(key) && Array.isArray(dataObj[key])) {
+        const arr = dataObj[key];
+        const columns = Math.ceil(arr.length / groupLine);
+        
+        // 为每一列创建数据切片
+        for (let col = 0; col < columns; col++) {
+          const start = col * groupLine;
+          const end = Math.min(start + groupLine, arr.length);
+          result[`${key}_col${col}`] = arr.slice(start, end);
+        }
+        
+        console.log(`数据集 ${key} 裁剪为 ${columns} 列:`, 
+          Object.keys(result).filter(k => k.startsWith(`${key}_col`)));
+      }
+    }
+    
+    return result;
+  };
+
   return {
     getValueByPath,
     getBindingValue,
-    setControlValueList
+    setControlValueList,
+    splitDataForColumns
   };
 }
