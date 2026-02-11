@@ -28,7 +28,7 @@ import {
   useDataProcessor,
   useImageProcessor,
   useCanvasRenderer,
-  usePdfPrinter,
+  usePrinter,
   usePrintRecordUploader
 } from './composables';
 
@@ -47,7 +47,7 @@ const {
   handleTemplateGroupsRender, 
   cleanupInstances 
 } = useCanvasRenderer();
-const { generateAndPrintPdf } = usePdfPrinter();
+const { executePrint } = usePrinter();
 const { uploadPrintRecords } = usePrintRecordUploader();
 
 // ==================== 核心方法 ====================
@@ -136,10 +136,10 @@ const initEditor = async () => {
 };
 
 /**
- * 打印（使用 PDF 方式）
+ * 打印（使用浏览器原生打印）
  */
 const handlePrint = async () => {
-  await generateAndPrintPdf(canvasInstanceMap.value, handleAfterPrint);
+  await executePrint(canvasInstanceMap.value, handleAfterPrint);
 };
 
 /**
