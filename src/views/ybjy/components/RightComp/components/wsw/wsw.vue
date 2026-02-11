@@ -54,10 +54,10 @@ import {
   shyj_save, //审核意见 保存
   shyj_resistanceList //审核意见 耐药表型 下拉框列表
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
-import { dictListByType } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { getFixedDictData } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import {
  ybjy_ty_ybjg_picture,//图片
-} from "@/api/server/ybjy/ybjy_right_ljz";
+} from "@/api/server/ybjy/ybjy_right_ljz.js";
 import XjpyAndShyj from "./xjpy_and_shyj.vue";
 const props = defineProps({
   groupType: {
@@ -385,7 +385,7 @@ const handleTabChange = (tabName) => {
 const warningLevelEnumList = ref([]);
 //获取字典值
 const getFixedDictDataFunc = async () => {
-  const res = await dictListByType([
+  const res = await getFixedDictData([
     "MicrobeProcessWarningLevelEnum" //警告级别
   ]);
   warningLevelEnumList.value = res.data.MicrobeProcessWarningLevelEnum;
