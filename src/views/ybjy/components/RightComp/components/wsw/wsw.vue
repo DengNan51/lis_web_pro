@@ -16,7 +16,7 @@
       <div class="flex-1 overflow-hidden flex flex-col">
            <!-- 动态组件内容 -->
       <div class="flex-1 overflow-hidden">
-        <component v-if="currentTabComponent" :is="currentTabComponent" :sample-data="props.sampleData" :show-graph-info="props.showGraphInfo" :group-id="props.groupId" />
+        <component ref="currentTabComponentRef" v-if="currentTabComponent" :is="currentTabComponent" :sample-data="props.sampleData" :show-graph-info="props.showGraphInfo" :group-id="props.groupId" />
       </div>
 
       <!-- 统一的细菌评语/审核意见组件 - 除一般结果、历史对比、相关医嘱报告外显示 -->
@@ -56,7 +56,7 @@ import {
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
 import {
  ybjy_ty_ybjg_picture,//图片
-} from "@/api/server/ybjy/ybjy_right_ljz";
+} from "@/api/server/ybjy/ybjy_right_ljz.js";
 import XjpyAndShyj from "./xjpy_and_shyj.vue";
 const props = defineProps({
   groupType: {
@@ -115,7 +115,8 @@ const loadImageList = async () => {
       imageList.value = res.data.map((item, index) => ({
         id: index,
         name: item.itemName || item.itemShortName || `图片${index + 1}`,
-        url: item.url
+        url: item.url,
+        imageBase64: item.imageBase64
       }));
     }
   } catch (error) {
@@ -380,6 +381,7 @@ const handleTabChange = (tabName) => {
   }
 };
 
+
 // 添加数据刷新的watch
 watch(
   () => [props.groupId, props.sampleData?.id],
@@ -400,6 +402,20 @@ onMounted(async () => {
   refreshTabTypes();
   refreshXjpyAndShyj();
   loadImageList()
+});
+
+// 暴露引用和方法（供 WebSocket 使用）
+const currentTabComponentRef = ref();
+const tabYbjgRef = computed(() => currentTabComponentRef.value);
+const tabYmJdRef = computed(() => {
+  // 当前激活的 tab 是 ym_jd 时，返回其组件引用
+  return activeTab.value === 'ym_jd' ? currentTabComponentRef.value : null;
+});
+
+defineExpose({
+  tabYbjgRef,
+  tabYmJdRef,
+  loadImageList
 });
 </script>
 

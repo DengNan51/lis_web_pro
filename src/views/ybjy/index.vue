@@ -19,7 +19,7 @@
           <LeftComp ref="leftCompRef" :group-id="selectedGroup.groupId" :show-sample-info="showSampleInfo" :is-add-status="isAddStatus" @row-click="leftHandleSampleRowClick" @selection-change="leftHandleSelectionChange" @contextmenu-action="handleContextMenuAction" />
         </el-splitter-panel>
         <el-splitter-panel>
-          <RightCopm :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId" :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" />
+          <RightCopm ref="rightCompRef" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId" :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" />
         </el-splitter-panel>
       </el-splitter>
     </div>
@@ -35,10 +35,11 @@
 </template>
 
 <script setup>
-import { ref, computed, defineAsyncComponent, onMounted } from "vue";
+import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch, nextTick } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
+import WebSocketClient from "@/utils/ws.js";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
 import LeftComp from "./components/LeftComp/LeftComp.vue";
@@ -98,10 +99,14 @@ const showGraphInfo = ref(true);
 const leftClickSampleData = ref(null); // 选中的样本数据
 const leftSelectedSamples = ref([]); // 左边表格选中的样本
 const leftCompRef = ref(); // LeftComp 组件引用
+const rightCompRef = ref(); // RightComp 组件引用（用于WebSocket推送）
 const dialogRef = ref(); // 弹框组件引用
 const dialogKey = ref(0); // 弹框唯一标识，用于强制重新挂载
 const currentAuditType = ref(""); // 当前审核类型（firstCheck/audit）
 const isAddStatus = ref(false); // 是否为新增状态
+
+// WebSocket 实例
+let ws = null;
 
 // 使用模板打印 Hook
 const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
@@ -791,8 +796,139 @@ const handleAction = (action) => {
   }
 };
 
+/**
+ * 初始化 WebSocket 连接
+ */
+const initWebSocket = () => {
+  // 如果没有 groupId，不初始化
+  if (!selectedGroup.value.groupId) {
+    console.warn("WebSocket: 未选择检验组，跳过初始化");
+    return;
+  }
+
+  // 关闭旧连接
+  if (ws) {
+    ws.close();
+    ws = null;
+  }
+
+  console.log("=== 初始化 WebSocket ===");
+  console.log("检验组ID:", selectedGroup.value.groupId);
+  console.log("检验组类型:", selectedGroup.value.groupType);
+
+  // 创建新连接
+  ws = new WebSocketClient({
+    testGroupId: selectedGroup.value.groupId,
+    handlers: {
+      // 微生物检验数据更新 - 刷新鉴定表格（Tab_ym_jd）
+      MICROBE_DATA_UPDATE: async (data) => {
+        console.log("🦠 [微生物检验数据更新]", data);
+        
+        // 刷新微生物页面的鉴定表格（Tab_ym_jd/index.vue）
+        await nextTick();
+        const rightComp = rightCompRef.value;
+        if (rightComp && selectedGroup.value.groupType === 2) {
+          // 通过 RightCopm 访问当前显示的子组件（wsw.vue）
+          const currentChild = rightComp.currentComponentRef;
+          if (currentChild) {
+            // wsw.vue 中的 Tab_ym_jd 组件
+            const tabYmJd = currentChild.tabYmJdRef;
+            if (tabYmJd && typeof tabYmJd.refreshList === 'function') {
+              console.log("🔄 刷新微生物鉴定表格...");
+              tabYmJd.refreshList();
+            }
+          }
+        }
+      },
+
+      // 样本图片更新
+      SAMPLE_IMAGE_UPDATE: async (data) => {
+        console.log("🖼️ [样本图片更新]", data);
+        
+        await nextTick();
+        const rightComp = rightCompRef.value;
+        if (!rightComp) return;
+
+        const currentChild = rightComp.currentComponentRef;
+        if (!currentChild) return;
+
+        // 判断是否是微生物页面
+        if (selectedGroup.value.groupType === 2) {
+          // 微生物页面：wsw.vue
+          if (typeof currentChild.loadImageList === 'function') {
+            console.log("🔄 刷新微生物图片...");
+            currentChild.loadImageList();
+          }
+        } else {
+          // 常规页面：ljz.vue
+          const tabYbjg = currentChild.tabYbjgRef;
+          if (tabYbjg && typeof tabYbjg.loadImageList === 'function') {
+            console.log("🔄 刷新常规图片...");
+            tabYbjg.loadImageList();
+          }
+        }
+      },
+
+      // 常规检验数据更新 - 刷新常规表格
+      GENERAL_DATA_UPDATE: async (data) => {
+        console.log("📊 [常规检验数据更新]", data);
+        
+        // 刷新常规页面表格（ljz/Tab_ybjg.vue）
+        await nextTick();
+        const rightComp = rightCompRef.value;
+        if (rightComp && selectedGroup.value.groupType === 1) {
+          // 通过 RightCopm 访问当前显示的子组件（ljz.vue）
+          const currentChild = rightComp.currentComponentRef;
+          if (currentChild) {
+            // ljz.vue 中的 Tab_ybjg组件
+            const tabYbjg = currentChild.tabYbjgRef;
+            if (tabYbjg && tabYbjg.tableRef) {
+              console.log("🔄 刷新常规表格...");
+              tabYbjg.tableRef.getList({}, true);
+            }
+          }
+        }
+      }
+    },
+    onMessage: (message) => {
+      console.log("📨 [WebSocket 原始消息]", message);
+    }
+  });
+};
+
+/**
+ * 监听 groupId 变化，重新建立 WebSocket 连接
+ */
+watch(
+  () => selectedGroup.value.groupId,
+  (newGroupId, oldGroupId) => {
+    if (newGroupId && newGroupId !== oldGroupId) {
+      console.log("📡 检验组变化，重新建立 WebSocket 连接");
+      console.log("旧 GroupId:", oldGroupId);
+      console.log("新 GroupId:", newGroupId);
+      initWebSocket();
+    }
+  }
+);
+
 onMounted(() => {
   console.log("VITE_SHOW_SAMPLE", import.meta.env.VITE_SHOW_SAMPLE);
+  
+  // 如果已经有选中的检验组，初始化 WebSocket
+  if (selectedGroup.value.groupId) {
+    initWebSocket();
+  }
+});
+
+/**
+ * 组件卸载时关闭 WebSocket
+ */
+onUnmounted(() => {
+  if (ws) {
+    console.log("🔌 关闭 WebSocket 连接");
+    ws.close();
+    ws = null;
+  }
 });
 </script>
 

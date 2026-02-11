@@ -24,7 +24,7 @@
 import { computed, reactive, ref } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-
+import { getFixedDictData } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import { jgywjz_query, jgywjz_save, jgywjz_sent } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
 const emit = defineEmits(["save", "send"]);
@@ -52,10 +52,7 @@ const formConfig = computed(() => [
     prop: "alertLevel",
     span: 24,
     labelPosition: "right",
-    options: [
-      { label: "警告", value: "警告" },
-      { label: "危急", value: "危急" }
-    ],
+    options: warningLevelEnumList.value ||[],
     attrs: { placeholder: "请选择", class: "w-full" }
   },
   {
@@ -108,6 +105,7 @@ const fetchDetail = async () => {
 
 // 打开弹框时由父页面传入：{ dateType: 'TP', itemResultId: 选中涂片id }
 const open = async (payload = {}) => {
+  getFixedDictDataFunc()
   const { dateType = "TP", itemResultId = 0 } = payload || {};
   if (!itemResultId) {
     ElMessage.warning("请选择一条结果后再操作");
@@ -125,7 +123,20 @@ const open = async (payload = {}) => {
   visible.value = true;
   await fetchDetail();
 };
-
+//警告级别
+const warningLevelEnumList = ref([]);
+//获取字典值
+const getFixedDictDataFunc = async () => {
+  const res = await getFixedDictData([
+    "MicrobeProcessWarningLevelEnum" //警告级别
+  ]);
+  warningLevelEnumList.value = res.data.MicrobeProcessWarningLevelEnum
+         .map((item) => ({
+        label: item?.name ?? "",
+        value: item?.value ?? ""
+      }))
+  console.log(warningLevelEnumList.value,'warningLevelEnumList.value');
+};
 //关闭弹框
 const handleCancel = () => {
   visible.value = false;
