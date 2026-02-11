@@ -11,8 +11,10 @@
     </el-tabs>
 
     <!-- 内容区域 -->
-    <div class="flex-1 overflow-hidden flex flex-col">
-      <!-- 动态组件内容 -->
+    <div class="flex-1 overflow-hidden flex">
+      <!-- 左边内容 -->
+      <div class="flex-1 overflow-hidden flex flex-col">
+           <!-- 动态组件内容 -->
       <div class="flex-1 overflow-hidden">
         <component v-if="currentTabComponent" :is="currentTabComponent" :sample-data="props.sampleData" :show-graph-info="props.showGraphInfo" :group-id="props.groupId" />
       </div>
@@ -30,6 +32,11 @@
         @save-auditComment="handleSaveReview"
         class="mx-3 mb-3"
       />
+      </div>
+      <!-- 右边图片 -->
+      <div v-if="props.showGraphInfo && shouldShowXjpyAndShyj" class="right w-[300px] ml-2 h-full overflow-hidden">
+      <ImageComp :image-list="imageList" />
+    </div>
     </div>
   </div>
 </template>
@@ -37,6 +44,8 @@
 <script setup>
 import { ref, defineAsyncComponent, computed, onMounted, watch, reactive } from "vue";
 import { ElMessage } from "element-plus";
+import ImageComp from "../ImageComp.vue";
+import sampleImg from "@/assets/image/ybcl_view/icons/微生物图示例，对完接口后删掉.png";
 import {
   tab_table_type, //查询 table 类型
   xjpy_query, //细菌评语 查询
@@ -45,6 +54,9 @@ import {
   shyj_save, //审核意见 保存
   shyj_resistanceList //审核意见 耐药表型 下拉框列表
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
+import {
+ ybjy_ty_ybjg_picture,//图片
+} from "@/api/server/ybjy/ybjy_right_ljz";
 import XjpyAndShyj from "./xjpy_and_shyj.vue";
 const props = defineProps({
   groupType: {
@@ -64,7 +76,53 @@ const props = defineProps({
     default: false
   }
 });
+// Mock 图片数据
+const imageList = ref([
+  {
+    id: "1",
+    name: "RBC",
+    url: sampleImg
+  },
+  {
+    id: "2",
+    name: "PLT",
+    url: sampleImg
+  },
+  {
+    id: "3",
+    name: "DIFFSCAT",
+    url: sampleImg
+  },
+  {
+    id: "4",
+    name: "WNB",
+    url:sampleImg
+  }
+]);
+// 加载图片列表
+const loadImageList = async () => {
+  if (!props.sampleData?.id) {
+    imageList.value = [];
+    return;
+  }
 
+  try {
+    const res = await ybjy_ty_ybjg_picture({
+      sampleId: props.sampleData.id
+    });
+
+    if (res.code === 200 && res.data) {
+      imageList.value = res.data.map((item, index) => ({
+        id: index,
+        name: item.itemName || item.itemShortName || `图片${index + 1}`,
+        url: item.url
+      }));
+    }
+  } catch (error) {
+    console.error("加载图片失败:", error);
+    imageList.value = [];
+  }
+};
 const activeTab = ref("ybjg");
 
 // 不显示XjpyAndShyj的标签页
@@ -318,6 +376,7 @@ const handleTabChange = (tabName) => {
   // 切换到需要显示XjpyAndShyj的标签页时，刷新数据
   if (!HIDE_XJPY_TABS.includes(tabName)) {
     refreshXjpyAndShyj();
+    loadImageList()
   }
 };
 
@@ -329,6 +388,7 @@ watch(
     if (props.sampleData?.id) {
       refreshResistanceOptions();
       refreshXjpyAndShyj();
+      loadImageList()
     }
   }
 );
@@ -339,6 +399,7 @@ onMounted(async () => {
   refreshResistanceOptions();
   refreshTabTypes();
   refreshXjpyAndShyj();
+  loadImageList()
 });
 </script>
 
@@ -353,5 +414,9 @@ onMounted(async () => {
   :deep(.el-tabs__nav-wrap) {
     padding: 0;
   }
+}
+.right{
+  border-left: 1px solid #E7E7E7;
+  background: #F9FAFB;
 }
 </style>

@@ -91,11 +91,6 @@
       <!-- 弹框：警告与危急值 -->
       <DialogJgywjz ref="dialogJgywjzRef" @save="handleDialogSave" @send="handleDialogSend" />
     </div>
-
-    <!-- 右侧：图片预览 -->
-    <div v-if="props.showGraphInfo" class="right w-1/4 h-full overflow-hidden min-w-0">
-            <ImageComp :image-list="imageList" />
-    </div>
   </div>
 </template>
 
@@ -111,8 +106,6 @@
   import yangIcon from "@/assets/image/ybcl_view/icons/阳.svg";
   import yinIcon from "@/assets/image/ybcl_view/icons/阴.svg";
   import DialogJgywjz from "../Tab_tp_jz_py/components/dialog_jgywjz.vue";
-  import ImageComp from "../../ImageComp.vue";
-  import sampleImg from "@/assets/image/ybcl_view/icons/微生物图示例，对完接口后删掉.png";
   import {
     tab_column_property, // 查询 table 下的列表的列属性
     tp_list, // 列表
@@ -132,30 +125,6 @@
       default: false
     }
   });
-
-  // Mock 图片数据
-  const imageList = ref([
-    {
-      id: "1",
-      name: "RBC",
-      url: sampleImg
-    },
-    {
-      id: "2",
-      name: "PLT",
-      url: sampleImg
-    },
-    {
-      id: "3",
-      name: "DIFFSCAT",
-      url: sampleImg
-    },
-    {
-      id: "4",
-      name: "WNB",
-      url: sampleImg
-    }
-  ]);
 
   const smearTableRef = ref();
   const dialogJgywjzRef = ref();
@@ -465,14 +434,6 @@
 </script>
 
 <style scoped lang="scss">
-  .left {
-    border-right: 1px solid #e7e7e7;
-  }
-
-  .right {
-    background: #f9fafb;
-  }
-
   :deep(.tp-dynamic-header .cell) {
     color: #0b5cff;
   }
