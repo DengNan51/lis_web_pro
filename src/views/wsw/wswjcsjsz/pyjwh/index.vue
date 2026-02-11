@@ -136,7 +136,7 @@ const columns = [
   { prop: "cultureTypeName", label: "培养种类", width: 110 },
   { prop: "cultureCondition", label: "培养条件", width: 110 },
   // todo 接口返回cultureResultUnitName是空，如发现接口已返回，可删除后续的代码
-  { prop: "cultureResultTime", label: "结果提示时间", width: 120, format: (row) => row?.cultureResultUnitName || `${row?.cultureResultTime || ""}${fixedDicts.value.TimeUnitEnum?.find((item) => item.value == row?.cultureResultUnit)?.name}` },
+  { prop: "cultureResultTime", label: "结果提示时间", width: 120, format: (row) => row?.cultureResultTime ?? `${row?.cultureResultTime}${row?.cultureResultUnitName}` },
   { prop: "nameShort", label: "简称", width: 100 },
   { prop: "enName", label: "英文名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "shortCode", label: "快捷码", minWidth: 140, showOverflowTooltip: true },
