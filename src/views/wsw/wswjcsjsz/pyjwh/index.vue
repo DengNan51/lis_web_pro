@@ -135,7 +135,7 @@ const columns = [
   { prop: "tname", label: "培养基名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "cultureTypeName", label: "培养种类", width: 110 },
   { prop: "cultureCondition", label: "培养条件", width: 110 },
-  { prop: "cultureResultTime", label: "结果提示时间", width: 120, format: (row) => row?.cultureResultTime ?? `${row?.cultureResultTime}${row?.cultureResultUnitName}` },
+  { prop: "cultureResultTime", label: "结果提示时间", width: 120, format: (row) => row?.cultureResultUnitName && `${row?.cultureResultTime}${row?.cultureResultUnitName}` },
   { prop: "nameShort", label: "简称", width: 100 },
   { prop: "enName", label: "英文名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "shortCode", label: "快捷码", minWidth: 140, showOverflowTooltip: true },
