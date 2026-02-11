@@ -82,7 +82,7 @@
             :row-click-to-select="true"
             :highlight-current-row="false"
             :indexType="false"
-            :selection-width="30"
+            selection-width="30px"
             :get-list-api="getLeftList"
             :pagination-is-show="false"
             @handleSelectionChange="handleSelectionChange"
