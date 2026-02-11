@@ -53,6 +53,10 @@
           <template #itemShortName="{ row }">
             <div :style="{ color: row.isWarning === 1 ? '#D54941' : '' }">{{ row.itemShortName }}</div>
           </template>
+          <!-- 表头 报告值 -->
+          <template #resultValue-header>
+            <span class="text-[#0b5cff]">报告值</span>
+          </template>
           <!-- 报告值列自定义 - 点击编辑 -->
           <template #resultValue="{ row }">
             <div @click="handleCellClick(row)">
@@ -63,6 +67,10 @@
           <!-- 结果状态列自定义 -->
           <template #resultStatus="{ row }">
             <div :style="{ color: row.resultColor }">{{ row.isWarning === 1 ? row.resultStatus : "" }}</div>
+          </template>
+          <!-- 表头 结果说明 -->
+          <template #resultDescription-header>
+            <span class="text-[#0b5cff]">结果说明</span>
           </template>
           <!-- 结果说明 -->
           <template #resultDescription="{ row }">
