@@ -726,10 +726,6 @@ const refreshDrugSensitiveOptions = async () => {
 
 const refreshMicrobeOptionsForRow = async (row) => {
   const sensitivityId = row?.sensitivityId;
-  if (!sensitivityId) {
-    row.__microbeOptions = [];
-    return;
-  }
   try {
     const res = await jd_microListt({ sensitivityId });
     const ok = res?.code === 0 || res?.code === 200;

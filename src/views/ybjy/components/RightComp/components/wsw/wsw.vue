@@ -217,6 +217,7 @@ const baseTabList = [
 const tabList = computed(() => {
   return baseTabList.filter((t) => {
     if (!t || !t.component) return false;
+    if (["lsdb", "xgyzbg"].includes(t.name)) return false; // 隐藏历史对比和相关医嘱报告,之后需要放显示直接删掉这行就可以
     if (["tp_jz_py", "tp", "jz_py", "ym_jd"].includes(t.name)) {
       if (!dynamicTabsLoaded.value) return false;
       return enabledDynamicTabs.value.has(t.name);
