@@ -279,9 +279,9 @@ const getRangeValue = (lowOp, lowVal, highOp, highVal) => {
 
     // 6. 否则：分离显示，按数值从小到大排序
     if (isValidNum && v1 > v2) {
-      return `${highOp || ""}${highVal}，${lowOp || ""}${lowVal}`;
+      return `${highOp || ""}${highVal}${lowOp || ""}${lowVal}`;
     }
-    return `${lowOp || ""}${lowVal}，${highOp || ""}${highVal}`;
+    return `${lowOp || ""}${lowVal}${highOp || ""}${highVal}`;
   }
 
   if (hasLow) {
