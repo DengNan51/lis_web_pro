@@ -13,7 +13,6 @@ import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { getPrintConfigApi } from "@/api/server/print";
 
-
 const { dicts } = useDicts(["visitType", "gender"], true);
 
 const headerForm = ref({});
@@ -24,20 +23,13 @@ const formData = ref({
 });
 
 // 使用通用的 PDF 打印 Hook
-const {
-  pdfViewerRef: printViewerRef,
-  pdfPrintConfig,
-  printBarcodeByVisitType,
-  handlePdfReady,
-  handlePdfError
-} = usePdfPrint();
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
   onReady: handlePdfReady,
   onError: handlePdfError
 };
-
 
 const reset = () => {
   formData.value = {
@@ -98,7 +90,6 @@ const save = debounce(async () => {
           ElMessage.error("保存成功，但打印条码失败");
         }
       }
-
     }
   });
 
@@ -211,6 +202,8 @@ const handleCurrentChange = (currentRow) => {
   if (!currentRow?.id) {
     return;
   }
+  // 清空项目列表已选
+  table2Ref.value?.elTableRef?.clearSelection();
   // 保存当前选中的行
   currentSelectedRow.value = currentRow;
 
@@ -249,7 +242,6 @@ const handlePrintBarcode = async () => {
     console.error("打印条码失败:", error);
   }
 };
-
 
 onMounted(async () => {
   // 查询专业组
