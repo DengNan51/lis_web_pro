@@ -407,9 +407,14 @@ onMounted(async () => {
 // 暴露引用和方法（供 WebSocket 使用）
 const currentTabComponentRef = ref();
 const tabYbjgRef = computed(() => currentTabComponentRef.value);
+const tabYmJdRef = computed(() => {
+  // 当前激活的 tab 是 ym_jd 时，返回其组件引用
+  return activeTab.value === 'ym_jd' ? currentTabComponentRef.value : null;
+});
 
 defineExpose({
   tabYbjgRef,
+  tabYmJdRef,
   loadImageList
 });
 </script>
