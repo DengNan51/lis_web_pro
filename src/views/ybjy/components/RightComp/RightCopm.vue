@@ -1,7 +1,7 @@
 <template>
   <div class="right-comp h-full bg-white border border-[#e5e6eb] rounded-md overflow-hidden">
     <!-- 根据 groupType 动态加载组件 -->
-    <component :is="currentComponent" v-if="currentComponent&&sampleData?.id" :sample-data="sampleData" :group-type="groupType" :group-id="groupId" :show-graph-info="showGraphInfo" />
+    <component ref="currentComponentRef" :is="currentComponent" v-if="currentComponent&&sampleData?.id" :sample-data="sampleData" :group-type="groupType" :group-id="groupId" :show-graph-info="showGraphInfo" />
 
     <!-- 未选择样本时的空状态 -->
     <template v-else>
@@ -11,7 +11,10 @@
 </template>
 
 <script setup>
-import { computed, defineAsyncComponent } from "vue";
+import { ref, computed, defineAsyncComponent } from "vue";
+
+// 子组件引用
+const currentComponentRef = ref();
 
 const props = defineProps({
   groupType: {
@@ -41,5 +44,10 @@ const componentMap = {
 // 当前显示的组件
 const currentComponent = computed(() => {
   return componentMap[props.groupType] || null;
+});
+
+// 暴露子组件引用（供 WebSocket 使用）
+defineExpose({
+  currentComponentRef
 });
 </script>

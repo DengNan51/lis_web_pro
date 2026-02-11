@@ -16,7 +16,7 @@
       <div class="flex-1 overflow-hidden flex flex-col">
            <!-- 动态组件内容 -->
       <div class="flex-1 overflow-hidden">
-        <component v-if="currentTabComponent" :is="currentTabComponent" :sample-data="props.sampleData" :show-graph-info="props.showGraphInfo" :group-id="props.groupId" />
+        <component ref="currentTabComponentRef" v-if="currentTabComponent" :is="currentTabComponent" :sample-data="props.sampleData" :show-graph-info="props.showGraphInfo" :group-id="props.groupId" />
       </div>
 
       <!-- 统一的细菌评语/审核意见组件 - 除一般结果、历史对比、相关医嘱报告外显示 -->
@@ -412,6 +412,15 @@ onMounted(async () => {
   refreshXjpyAndShyj();
   loadImageList()
   getFixedDictDataFunc()
+});
+
+// 暴露引用和方法（供 WebSocket 使用）
+const currentTabComponentRef = ref();
+const tabYbjgRef = computed(() => currentTabComponentRef.value);
+
+defineExpose({
+  tabYbjgRef,
+  loadImageList
 });
 </script>
 
