@@ -26,8 +26,8 @@ import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import {
   getUserListByGroup, //获取当前检验组下的用户
-  ybjy_left_firstCheck,
-  ybjy_left_audit
+  ybjy_left_firstCheck, //初审
+  ybjy_left_secondCheck //复审
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 
 const props = defineProps({
@@ -138,7 +138,7 @@ const handleConfirm = async () => {
     if (props.auditType === "firstCheck") {
       res = await ybjy_left_firstCheck(requestData);
     } else {
-      res = await ybjy_left_audit(requestData);
+      res = await ybjy_left_secondCheck(requestData);
     }
 
     if (res.code === 200) {

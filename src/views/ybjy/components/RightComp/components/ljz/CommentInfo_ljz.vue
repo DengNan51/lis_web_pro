@@ -57,15 +57,6 @@ const props = defineProps({
 
 const emit = defineEmits(["update:commentInfo", "save"]);
 
-// 耐药表型选项
-const resistanceOptions = ref([
-  { label: "请选择", value: "" },
-  { label: "敏感", value: "sensitive" },
-  { label: "耐药", value: "resistant" },
-  { label: "中度敏感", value: "intermediate" },
-  { label: "未确定", value: "undetermined" }
-]);
-
 // 当前激活的 Tab
 const activeTab = ref("bacteria");
 
@@ -123,16 +114,12 @@ const loadCommentData = async () => {
 
     if (res.code === 200 && res.data) {
       // 描述结果对应 resultDescription
-      commentData.resultDescription = res.data.descriptionResult || "";
+      commentData.resultDescription = res.data.resultDescription || "";
       // 审核意见对应 auditComment
-      commentData.auditComment = res.data.gender || "";
+      commentData.auditComment = res.data.auditComment || "";
       // 更新操作人信息
-      if (res.data.operatorUser) {
-        commentData.operatorUser = res.data.operatorUser;
-      }
-      if (res.data.operatorTime) {
-        commentData.operatorTime = res.data.operatorTime;
-      }
+      commentData.operatorUser = res.data.operatorUser;
+      commentData.operatorTime = res.data.operatorTime;
     }
   } catch (error) {
     console.error("加载描述结果/审核意见失败:", error);

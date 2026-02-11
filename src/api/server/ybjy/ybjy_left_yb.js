@@ -117,9 +117,3 @@ export const ybjy_left_cancelInvalidSample = (data) => {
     data: data
   });
 };
-//样本处理-左侧 -审核 post /sampleCheck/audit     临时新加接口  等后端补
-export const ybjy_left_audit = (data) => {
-  return http.request("post", "/sampleCheck/audit", {
-    data: data
-  });
-};

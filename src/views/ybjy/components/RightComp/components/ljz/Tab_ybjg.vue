@@ -41,28 +41,34 @@
       <!-- 中间：表格 -->
       <div class="flex-1 overflow-hidden pb-0">
         <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick">
+          <!-- 检测项目 -->
+          <template #itemName="{ row }">
+            <div :style="{ color: row.isWarning === 1 ? '#D54941' : '' }" class="flex items-center">
+              {{ row.itemName }}
+              <!-- 是否已发送危急值状态 -->
+              <img src="@/assets/image/ybcl_view/icons/发布成功.svg" alt="" class="w-[20px] h-[20px] ml-[4px]" v-if="row.isCriticalSent === 1" />
+            </div>
+          </template>
+          <!-- 简称 -->
+          <template #itemShortName="{ row }">
+            <div :style="{ color: row.isWarning === 1 ? '#D54941' : '' }">{{ row.itemShortName }}</div>
+          </template>
           <!-- 报告值列自定义 - 点击编辑 -->
           <template #resultValue="{ row }">
             <div @click="handleCellClick(row)">
               <!-- 编辑模式 -->
-              <el-input v-model="row.resultValue" class="w-full" autofocus @keyup.esc="handleCellCancel(row)" @click.stop />
-              <!-- v-if="editingCellId === row.id"  -->
-              <!-- @blur="handleCellBlur(row)" -->
-              <!-- @keyup.enter="handleCellBlur(row)" -->
-              <!-- 显示模式 -->
-              <!-- <span v-else>{{ row.resultValue }}</span> -->
+              <el-input v-model="row.resultValue" :class="['w-full', { 'warning-input': row.isWarning === 1 }]" autofocus @keyup.esc="handleCellCancel(row)" @click.stop />
             </div>
           </template>
           <!-- 结果状态列自定义 -->
           <template #resultStatus="{ row }">
-            <!-- <div class="flex items-center gap-1">
-              <el-icon :class="['text-sm', row.resultStatus === 'up' ? 'text-red-500' : row.resultStatus === 'down' ? 'text-blue-500' : 'text-gray-400']">
-                <ArrowUp v-if="row.resultStatus === 'up'" />
-                <ArrowDown v-if="row.resultStatus === 'down'" />
-                <Minus v-if="row.resultStatus === 'normal'" />
-              </el-icon>
-            </div> -->
-            <div>{{ row.resultStatus }}</div>
+            <div :style="{ color: row.resultColor }">{{ row.isWarning === 1 ? row.resultStatus : "" }}</div>
+          </template>
+          <!-- 结果说明 -->
+          <template #resultDescription="{ row }">
+            <el-select v-model="row.resultDescription" multiple filterable allow-create default-first-option :reserve-keyword="false" placeholder="请选择/输入">
+              <el-option v-for="(item,index) in xmdyList" :key="index" :label="item.label" :value="item.label" />
+            </el-select>
           </template>
         </ShowTable>
       </div>
@@ -89,7 +95,7 @@
 <script setup>
 import { ref, computed, onMounted, nextTick, watch } from "vue";
 import { ElMessage } from "element-plus";
-import { ArrowDown, ArrowUp, Minus, Rank } from "@element-plus/icons-vue";
+import { ArrowDown, ArrowUp, Minus, Rank, Promotion } from "@element-plus/icons-vue";
 // 移除Vue3DraggableResizable依赖，使用原生JavaScript拖拽
 import ShowTable from "@/components/showTable/index.vue";
 import ButtonsComp from "../../../ButtonsComp/ButtonsComp.vue";
@@ -200,13 +206,13 @@ const columnControls = ref([
   { prop: "resultStatus", label: "结果状态", visible: true, width: 80, showOverflowTooltip: false },
   { prop: "resultUnit", label: "结果单位", visible: true, width: 80 },
   { prop: "referenceRange", label: "参考范围", visible: true, minWidth: 120 },
-  { prop: "originalValue", label: "原始值", visible: false, minWidth: 100 },
+  { prop: "originalValue", label: "原始值", visible: true, minWidth: 100 },
   { prop: "instrumentName", label: "检验仪器", visible: true, width: 100 },
-  { prop: "historyResult", label: "历史结果", visible: false, minWidth: 120 },
-  { prop: "criticalRange", label: "危急值范围", visible: false, minWidth: 120 },
-  { prop: "resultDescription", label: "结果说明", visible: false, minWidth: 150 }
+  { prop: "historyResult", label: "历史结果", visible: true, minWidth: 120 },
+  { prop: "criticalRange", label: "危急值范围", visible: true, minWidth: 120 },
+  { prop: "resultDescription", label: "结果说明", visible: true, minWidth: 150 }
 ]);
-
+const xmdyList = ref([]);//项目短语下拉list
 // 根据显示配置生成可见列
 const visibleColumns = computed(() => {
   return columnControlsLocal.value
@@ -732,6 +738,15 @@ defineExpose({
   padding: 8px;
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+// 危急值输入框样式 - 红色文本
+.warning-input {
+  :deep(.el-input__wrapper) {
+    .el-input__inner {
+      color: #d54941 !important;
+    }
+  }
 }
 
 // 单元格编辑样式
