@@ -66,6 +66,12 @@ export const shyj_save= (data) => {
     data
   });
 }
+// 审核意见 耐药表型 下拉框列表
+export const shyj_resistanceList= (data) => {
+  return http.request("post", "/sampleProcess/microItem/auditComment/resistanceList", {
+    data
+  });
+}
 
 
 //一般结果--------------------------------------------------------------

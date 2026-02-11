@@ -5,7 +5,7 @@
         <div class="flex-1 flex flex-col min-h-0 overflow-hidden pr-1 space-y-3">
           <div class="flex-1 flex flex-col overflow-auto">
                <!-- 鉴定 -->
-          <div class="section flex-1">
+          <div class="section flex-1 flex flex-col overflow-hidden">
             <div class="flex items-center justify-between mb-2">
               <div class="text-base font-semibold">鉴定</div>
               <div class="flex items-center gap-1">
@@ -30,6 +30,7 @@
             </div>
 
             <el-table
+            class="flex-1"
               :data="idData"
               border
               height="220"
@@ -139,7 +140,7 @@
           </div>
 
           <!-- 药敏 -->
-          <div class="section flex-1 mt-2">
+          <div class="section flex-1 flex flex-col overflow-hidden mt-2">
             <div class="flex items-center justify-between mb-2">
               <div class="flex items-center gap-2">
                 <div class="text-base font-semibold">药敏</div>
@@ -162,6 +163,7 @@
             </div>
 
             <el-table
+            class="flex-1"
               :data="astData"
               border
               height="240"
@@ -260,10 +262,6 @@
 
       <DialogJgywjz ref="dialogJgywjzRef" @save="handleDialogSave" @send="handleDialogSend" />
     </div>
-
-    <div v-if="props.showGraphInfo" class="right w-1/4 h-full overflow-hidden min-w-0">
-       <ImageComp :image-list="imageList" />
-    </div>
   </div>
 </template>
 
@@ -279,8 +277,6 @@
   import yinIcon from "@/assets/image/ybcl_view/icons/阴.svg";
   import DialogJgywjz from "../Tab_tp_jz_py/components/dialog_jgywjz.vue";
   import KssAddDialog from "./kss_add_dialog.vue";
-  import ImageComp from "../../ImageComp.vue";
-  import sampleImg from "@/assets/image/ybcl_view/icons/微生物图示例，对完接口后删掉.png";
    import {
     tab_column_property, // 查询 table 下的列表的列属性
     jd_list, // 鉴定列表
@@ -306,29 +302,6 @@
     default: ""
   }, //检验组id
   });
-// Mock 图片数据
-const imageList = ref([
-  {
-    id: "1",
-    name: "RBC",
-    url: sampleImg
-  },
-  {
-    id: "2",
-    name: "PLT",
-    url: sampleImg
-  },
-  {
-    id: "3",
-    name: "DIFFSCAT",
-    url: sampleImg
-  },
-  {
-    id: "4",
-    name: "WNB",
-    url:sampleImg
-  }
-]);
   const dialogJgywjzRef = ref();
   const kssDialogRef = ref();
 
@@ -850,7 +823,8 @@ const imageList = ref([
 
     try {
       const res = await ym_defaultAntibiotic_list({
-        sensitivityId: null, // 暂时传空
+        sensitivityId: selected.jd.sensitivityId,
+        microbeItemId: selected.jd.id,
         experimentalType: value
       });
 
@@ -920,14 +894,6 @@ const imageList = ref([
 </script>
 
 <style scoped lang="scss">
-  .left {
-    border-right: 1px solid #e7e7e7;
-  }
-
-  .right {
-    background: #f9fafb;
-  }
-
   :deep(.tp-dynamic-header .cell) {
     color: #0b5cff;
   }

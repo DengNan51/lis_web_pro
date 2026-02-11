@@ -6,12 +6,12 @@
       <el-tab-pane label="描述结果" name="bacteria">
         <div class="tab-content">
           <div class="mb-[12px]">
-            <el-input v-model="commentData.bacteriaComment" type="textarea" :rows="3" placeholder="请输入..." maxlength="500" show-word-limit />
+            <el-input v-model="commentData.resultDescription" type="textarea" :rows="3" placeholder="请输入..." maxlength="500" show-word-limit />
           </div>
           <!-- 操作人信息 -->
           <div class="text-xs text-gray-500 flex items-center felx gap-[12px]">
-            <!-- <div>操作人:{{ commentData.operator || "迪丽热玛·迪力木拉提" }}</div>
-            <div>操作时间:{{ commentData.operateTime || "2025.12.12 12:00:01" }}</div> -->
+            <div>操作人:{{ commentData.operatorUser }}</div>
+            <div>操作时间:{{ commentData.operatorTime }}</div>
             <el-button size="small" type="primary" @click="handleSave" class="ml-auto">保存</el-button>
           </div>
         </div>
@@ -21,13 +21,13 @@
       <el-tab-pane label="审核意见" name="review">
         <div class="tab-content">
           <div class="mb-[12px]">
-            <el-input v-model="commentData.reviewComment" type="textarea" :rows="3" placeholder="请输入..." maxlength="500" show-word-limit />
+            <el-input v-model="commentData.auditComment" type="textarea" :rows="3" placeholder="请输入..." maxlength="500" show-word-limit />
           </div>
 
           <!-- 操作人信息 -->
           <div class="text-xs text-gray-500 flex items-center felx gap-[12px]">
-            <!-- <div>操作人:{{ commentData.operator || "迪丽热玛·迪力木拉提" }}</div>
-            <div>操作时间:{{ commentData.operateTime || "2025.12.12 12:00:01" }}</div> -->
+            <div>操作人:{{ commentData.operatorUser }}</div>
+            <div>操作时间:{{ commentData.operatorTime }}</div>
             <el-button size="small" type="primary" @click="handleSave" class="ml-auto">保存</el-button>
           </div>
         </div>
@@ -71,11 +71,10 @@ const activeTab = ref("bacteria");
 
 // 评论数据
 const commentData = reactive({
-  bacteriaComment: "",
-  reviewComment: "",
-  resistanceType: "",
-  operator: "迪丽热玛·迪力木拉提",
-  operateTime: "2025.12.12 12:00:01"
+  resultDescription: "",
+  auditComment: "",
+  operatorUser: "",
+  operatorTime: ""
 });
 
 // 监听props变化，更新本地数据
@@ -123,16 +122,16 @@ const loadCommentData = async () => {
     });
 
     if (res.code === 200 && res.data) {
-      // 描述结果对应 bacteriaComment
-      commentData.bacteriaComment = res.data.descriptionResult || "";
-      // 审核意见对应 reviewComment
-      commentData.reviewComment = res.data.auditOpinion || "";
+      // 描述结果对应 resultDescription
+      commentData.resultDescription = res.data.descriptionResult || "";
+      // 审核意见对应 auditComment
+      commentData.auditComment = res.data.gender || "";
       // 更新操作人信息
-      if (res.data.operator) {
-        commentData.operator = res.data.operator;
+      if (res.data.operatorUser) {
+        commentData.operatorUser = res.data.operatorUser;
       }
-      if (res.data.operateTime) {
-        commentData.operateTime = res.data.operateTime;
+      if (res.data.operatorTime) {
+        commentData.operatorTime = res.data.operatorTime;
       }
     }
   } catch (error) {
@@ -142,7 +141,7 @@ const loadCommentData = async () => {
 
 // 保存评语
 const handleSave = async () => {
-  const currentComment = activeTab.value === "bacteria" ? commentData.bacteriaComment : commentData.reviewComment;
+  const currentComment = activeTab.value === "bacteria" ? commentData.resultDescription : commentData.auditComment;
 
   if (!currentComment.trim()) {
     ElMessage.warning(`请输入${activeTab.value === "bacteria" ? "描述结果" : "审核意见"}`);
@@ -156,9 +155,9 @@ const handleSave = async () => {
 
   try {
     const saveData = {
-      sampleNo: props.sampleData.id,
-      descriptionResult: commentData.bacteriaComment,
-      auditOpinion: commentData.reviewComment
+      sampleId: props.sampleData.id,
+      resultDescription: commentData.resultDescription,
+      auditComment: commentData.auditComment
     };
 
     const res = await ybjy_ty_ybjg_auditCommentSave(saveData);

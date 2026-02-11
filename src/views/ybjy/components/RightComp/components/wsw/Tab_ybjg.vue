@@ -23,25 +23,12 @@
             </div>
           </template>
           <!-- 结果状态列自定义 -->
-          <template #resultStatus="{ row }">
-            <!-- <div class="flex items-center gap-1">
-              <el-icon :class="['text-sm', row.resultStatus === 'up' ? 'text-red-500' : row.resultStatus === 'down' ? 'text-blue-500' : 'text-gray-400']">
-                <ArrowUp v-if="row.resultStatus === 'up'" />
-                <ArrowDown v-if="row.resultStatus === 'down'" />
-                <Minus v-if="row.resultStatus === 'normal'" />
-              </el-icon>
-            </div> -->
-            <div>{{ row.resultStatus }}</div>
+          <template #resultDescription="{ row }">
+              <el-input v-model="row.resultDescription" class="w-full" />
           </template>
         </ShowTable>
       </div>
     </div>
-
-    <!-- 右侧：图片组件 -->
-    <div v-if="showGraphInfo" class="w-[300px] ml-2 h-full overflow-hidden">
-      <ImageComp :image-list="imageList" />
-    </div>
-
     <!-- 新增项目弹框 -->
     <DialogAddItem ref="dialogAddItemRef" @success="handleAddItemSuccess" />
   </div>
@@ -54,7 +41,6 @@ import { ArrowDown, ArrowUp, Minus, Rank } from "@element-plus/icons-vue";
 // 移除Vue3DraggableResizable依赖，使用原生JavaScript拖拽
 import ShowTable from "@/components/showTable/index.vue";
 import ButtonsComp from "../../../ButtonsComp/ButtonsComp.vue";
-import ImageComp from "../ImageComp.vue";
 import DialogAddItem from "./Dialog_ybjg_addItem.vue";
 import {
  ybjg_list,//一般结果列表
@@ -63,9 +49,6 @@ import {
  ybjg_unsetList,//一般结果-查询未添加项目
  ybjg_add,//一般结果-新增项目
 } from "@/api/server/ybjy/ybjy_right_wsw";
-import {
- ybjy_ty_ybjg_picture,//图片
-} from "@/api/server/ybjy/ybjy_right_ljz";
 // 组件选项
 defineOptions({
   name: "Tab_ybjg"
@@ -90,9 +73,9 @@ const columnControls = ref([
   { prop: "groupItemName", label: "组合项目", visible: true, minWidth: 120 },
   { prop: "itemName", label: "检验项目", visible: true, minWidth: 100 },
   { prop: "itemShortName", label: "简称", visible: true, width: 80 },
-  { prop: "resultValue", label: "报告值", visible: true, minWidth: 100, showOverflowTooltip: false },
+  { prop: "resultValue", label: "报告值", visible: true, minWidth: 100, showOverflowTooltip: false, headerClassName: "ybjg-blue-header" },
   { prop: "instrumentName", label: "检验仪器", visible: true, width: 100 },
-  { prop: "resultDescription", label: "结果说明", visible: false, minWidth: 150 }
+  { prop: "resultDescription", label: "结果说明", visible: false, minWidth: 150, headerClassName: "ybjg-blue-header" }
 ]);
 
 const tableRef = ref();
@@ -134,9 +117,6 @@ const btnConfig = ref([
   },
 ]);
 
-// 图片数据
-const imageList = ref([]);
-
 // 表格数据API
 const getTableListApi = async (params) => {
   if (!props.sampleData?.id) {
@@ -147,31 +127,6 @@ const getTableListApi = async (params) => {
     ...params
   });
   return res;
-};
-
-// 加载图片列表
-const loadImageList = async () => {
-  if (!props.sampleData?.id) {
-    imageList.value = [];
-    return;
-  }
-
-  try {
-    const res = await ybjy_ty_ybjg_picture({
-      sampleId: props.sampleData.id
-    });
-
-    if (res.code === 200 && res.data) {
-      imageList.value = res.data.map((item, index) => ({
-        id: index,
-        name: item.itemName || item.itemShortName || `图片${index + 1}`,
-        url: item.url
-      }));
-    }
-  } catch (error) {
-    console.error("加载图片失败:", error);
-    imageList.value = [];
-  }
 };
 
 
@@ -317,8 +272,6 @@ const handleAddItemSuccess = () => {
   if (tableRef.value?.getList) {
     tableRef.value.getList({}, true);
   }
-  // 刷新图片
-  loadImageList();
 };
 
 // ========== 单元格编辑功能 ==========
@@ -397,8 +350,6 @@ watch(
           tableRef.value.getList({}, true);
         }
       });
-      // 加载图片
-      loadImageList();
     }
   },
   { immediate: true, deep: true }
@@ -422,8 +373,6 @@ const refreshData = () => {
     if (tableRef.value?.getList) {
       tableRef.value.getList({}, true);
     }
-    // 刷新图片
-    loadImageList();
   }
 };
 
@@ -438,6 +387,10 @@ defineExpose({
   padding: 8px;
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+:deep(.ybjg-blue-header .cell) {
+  color: var(--el-color-primary);
 }
 
 // 单元格编辑样式
