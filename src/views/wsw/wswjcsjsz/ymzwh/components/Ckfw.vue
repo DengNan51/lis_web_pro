@@ -51,7 +51,7 @@
             clearable
             class="w-[240px]"
             :httpFn="wswwh_getTableList"
-            :sendData="{status: 1}"
+            :sendData="{ status: 1 }"
             label="tname"
             value="id"
             listName="records"
@@ -105,10 +105,10 @@
         <template #refLow="{ row }">
           <el-input v-model="row.refLow" size="small" @blur="() => validateRefLowHigh(row, 'low')" />
         </template>
-        <template #refHigh="{ row }"> 
+        <template #refHigh="{ row }">
           <el-input v-model="row.refHigh" size="small" @blur="() => validateRefLowHigh(row, 'high')" />
         </template>
-        <template #refRange="{ row }"> 
+        <template #refRange="{ row }">
           <el-input v-model="row.refRange" size="small" />
         </template>
         <template #sensitiveReplace="{ row }">
@@ -351,7 +351,7 @@ const validateRefLowHigh = (row, changed) => {
   if (lowNum === null || highNum === null) return true;
   if (highNum > lowNum) {
     // 输入完成且校验通过时，立刻回显参考范围
-    row.refRange = `≥${row.refHigh}  ≤${row.refLow}`;
+    row.refRange = `≤${row.refLow}≥${row.refHigh}`;
     return true;
   }
 
