@@ -891,6 +891,11 @@
       await refreshList();
     }
   );
+
+  // 暴露方法（供 WebSocket 使用）
+  defineExpose({
+    refreshList
+  });
 </script>
 
 <style scoped lang="scss">

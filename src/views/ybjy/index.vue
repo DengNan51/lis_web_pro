@@ -803,22 +803,22 @@ const initWebSocket = () => {
   ws = new WebSocketClient({
     testGroupId: selectedGroup.value.groupId,
     handlers: {
-      // 微生物检验数据更新 - 刷新微生物表格
+      // 微生物检验数据更新 - 刷新鉴定表格（Tab_ym_jd）
       MICROBE_DATA_UPDATE: async (data) => {
         console.log("🦠 [微生物检验数据更新]", data);
         
-        // 刷新微生物页面表格（Tab_ybjg.vue）
+        // 刷新微生物页面的鉴定表格（Tab_ym_jd/index.vue）
         await nextTick();
         const rightComp = rightCompRef.value;
         if (rightComp && selectedGroup.value.groupType === 2) {
           // 通过 RightCopm 访问当前显示的子组件（wsw.vue）
           const currentChild = rightComp.currentComponentRef;
           if (currentChild) {
-            // wsw.vue 中的 Tab_ybjg组件
-            const tabYbjg = currentChild.tabYbjgRef;
-            if (tabYbjg && tabYbjg.tableRef) {
-              console.log("🔄 刷新微生物表格...");
-              tabYbjg.tableRef.getList({}, true);
+            // wsw.vue 中的 Tab_ym_jd 组件
+            const tabYmJd = currentChild.tabYmJdRef;
+            if (tabYmJd && typeof tabYmJd.refreshList === 'function') {
+              console.log("🔄 刷新微生物鉴定表格...");
+              tabYmJd.refreshList();
             }
           }
         }
