@@ -57,8 +57,8 @@
       <!-- 操作按钮组 -->
       <div class="flex items-center">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
         <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
+        <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
         <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
         <el-button @click="handleStatusChange('apply')">申请单</el-button>
@@ -69,6 +69,13 @@
         <div class="flex items-center gap-2" v-for="(item, index) in tagCount" :key="index">
           <div class="w-[14px] h-[14px]" :style="{ backgroundColor: item.color }"></div>
           <span class="text-sm">{{ item.sampleTubeName }} {{ item.count }}</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-[24px]">
+        <div v-for="i in colorTag" class="flex items-center gap-[8px]">
+          <div class="w-[3px] h-[12px]" :style="{ background: i.color }"></div>
+          <div class="text-1" :style="{ color: i.color }">{{ i.text }}</div>
         </div>
       </div>
     </div>
@@ -158,13 +165,7 @@ const printDialogTitle = ref("");
 const printDialogColumns = ref([]);
 
 // 使用通用的 PDF 打印 Hook
-const {
-  pdfViewerRef: printViewerRef,
-  pdfPrintConfig,
-  printBarcodeByVisitType,
-  handlePdfReady,
-  handlePdfError
-} = usePdfPrint();
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
@@ -172,12 +173,20 @@ const pdfPrintMethods = {
   onError: handlePdfError
 };
 
+const colorTag = ref([
+  { color: "#E37318", text: "打印失败" },
+  { color: "#2BA471", text: "条码已确认" },
+  // { color: "#8B8B8B", text: "已取消" },
+  { color: "#D54941", text: "条码作废" }
+]);
 
 // 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
   const styles = {
-    2: { backgroundColor: "#D1FAE5" }, // 浅绿色 - 条码已确认
-    9: { backgroundColor: "#FCA5A5" } // 红色 - 作废
+    10: { color: "#E37318" }, // 打印失败
+    2: { color: "#2BA471" }, // 条码已确认
+    // null: { color: "#8B8B8B" }, // 已取消
+    9: { color: "#D54941" } // 条码作废
   };
   return styles[row.status] || {};
 };
@@ -283,7 +292,7 @@ const handleStatusChange = async (action) => {
     print_tm: {
       needSelection: true,
       handler: async () => {
-       // 获取打印配置（不包含 templateId）
+        // 获取打印配置（不包含 templateId）
         const res = await getPrintConfigApi();
 
         const baseConfig = {
@@ -339,4 +348,13 @@ onMounted(() => {
 });
 </script>
 
-<style scoped></style>
+<style scoped lang="scss">
+.text-1 {
+  text-align: right;
+  font-family: "PingFang SC";
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 22px; /* 157.143% */
+}
+</style>
