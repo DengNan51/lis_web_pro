@@ -182,12 +182,12 @@ class WebSocketClient {
         break;
 
       case "HEARTBEAT":
-        console.log("收到心跳消息", data);
+        // console.log("收到心跳消息", data);
         // 心跳响应，无需处理
         break;
 
       default:
-        console.warn("未知的消息类型:", type);
+        // console.warn("未知的消息类型:", type);
         this.executeHandler("UNKNOWN", message);
     }
   };
