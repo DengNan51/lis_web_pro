@@ -10,8 +10,8 @@
           <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="76px">
             <template #age>
               <div class="flex align-center gap-[2px]">
-                <el-input v-model="form.age" placeholder="请输入" maxlength="3" :disabled="!isEditable" />
-                <el-select v-model="form.ageUnit" placeholder="请选择" :disabled="!isEditable">
+                <el-input v-model="form.age" placeholder="请输入" maxlength="3" :readonly="!isEditable" />
+                <el-select v-model="form.ageUnit" placeholder="请选择" :readonly="!isEditable">
                   <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />
                 </el-select>
               </div>
@@ -117,8 +117,8 @@ const formConfig = computed(() => {
         type: "datetime",
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
-        placeholder: "请选择",
-        disabled
+        placeholder: "检验日期",
+        readonly:disabled
       }
     },
     // 样本号
@@ -136,8 +136,8 @@ const formConfig = computed(() => {
         }
       ],
       attrs: {
-        placeholder: "请输入",
-        disabled
+        placeholder: "",
+        readonly:disabled
       }
     },
     // 条码号
@@ -148,9 +148,9 @@ const formConfig = computed(() => {
       prop: "barCode",
       span: 24,
       attrs: {
-        placeholder: "请输入",
+        placeholder: "",
         maxlength: 50,
-        disabled
+        readonly:disabled
       }
     },
     // 就诊号
@@ -161,9 +161,9 @@ const formConfig = computed(() => {
       prop: "visitNo",
       span: 24,
       attrs: {
-        placeholder: "请输入",
+        placeholder: "",
         maxlength: 50,
-        disabled
+        readonly:disabled
       }
     },
     // 病人类型
@@ -175,11 +175,11 @@ const formConfig = computed(() => {
       span: 24,
       options: dicts.value.visitType || [],
       attrs: {
-        placeholder: "请选择",
+        placeholder: "",
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        disabled
+        readonly:disabled
       }
     },
     // 加急标识
@@ -190,8 +190,8 @@ const formConfig = computed(() => {
       prop: "urgentFlag",
       span: 24,
       attrs: {
-        placeholder: "请输入",
-        disabled
+        placeholder: "",
+        readonly:disabled
       }
     },
 
@@ -203,9 +203,9 @@ const formConfig = computed(() => {
       prop: "patientName",
       span: 24,
       attrs: {
-        placeholder: "请输入",
+        placeholder: "",
         maxlength: 50,
-        disabled
+        readonly:disabled
       }
     },
     // 患者性别
@@ -217,11 +217,11 @@ const formConfig = computed(() => {
       span: 24,
       options: dicts.value.gender || [],
       attrs: {
-        placeholder: "请选择",
+        placeholder: "",
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        disabled
+        readonly:disabled
       }
     },
     // 年龄
@@ -233,8 +233,8 @@ const formConfig = computed(() => {
       span: 24,
       attrs: {
         type: "number",
-        placeholder: "请输入",
-        disabled
+        placeholder: "",
+        readonly:disabled
       }
     },
     // 病案号
@@ -245,9 +245,9 @@ const formConfig = computed(() => {
       prop: "outpatientNo",
       span: 24,
       attrs: {
-        placeholder: "请输入",
+        placeholder: "",
         maxlength: 50,
-        disabled
+        readonly:disabled
       }
     },
     // 121 住院号/病案号（50字符）
@@ -258,9 +258,9 @@ const formConfig = computed(() => {
       prop: "inpatientNo",
       span: 24,
       attrs: {
-        placeholder: "请输入",
+        placeholder: "",
         maxlength: 50,
-        disabled
+        readonly:disabled
       }
     },
     // 采样时间
@@ -274,8 +274,8 @@ const formConfig = computed(() => {
         type: "datetime",
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
-        placeholder: "请选择",
-        disabled
+        placeholder: "采样时间",
+        readonly:disabled
       }
     },
     // 签收时间
@@ -289,8 +289,8 @@ const formConfig = computed(() => {
         type: "datetime",
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
-        placeholder: "请选择",
-        disabled
+        placeholder: "签收时间",
+        readonly:disabled
       }
     },
     // 核收时间
@@ -304,8 +304,8 @@ const formConfig = computed(() => {
         type: "datetime",
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
-        placeholder: "请选择",
-        disabled
+        placeholder: "核收时间",
+        readonly:disabled
       }
     },
     //检验者
@@ -316,8 +316,8 @@ const formConfig = computed(() => {
       prop: "checkUserName",
       span: 24,
       attrs: {
-        placeholder: "请输入",
-        disabled: true
+        placeholder: "",
+        readonly: true
       }
     },
     //初审者
@@ -328,8 +328,8 @@ const formConfig = computed(() => {
       prop: "firstReviewUserName",
       span: 24,
       attrs: {
-        placeholder: "请输入",
-        disabled: true
+        placeholder: "",
+        readonly: true
       }
     },
     // 初审时间
@@ -343,8 +343,8 @@ const formConfig = computed(() => {
         type: "datetime",
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
-        placeholder: "请选择",
-        disabled: true
+        placeholder: "初审时间",
+        readonly: true
       }
     },
     //审核者
@@ -355,8 +355,8 @@ const formConfig = computed(() => {
       prop: "finalReviewUserName",
       span: 24,
       attrs: {
-        placeholder: "请输入",
-        disabled: true
+        placeholder: "",
+        readonly: true
       }
     },
     //审核时间
@@ -370,8 +370,8 @@ const formConfig = computed(() => {
         type: "datetime",
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
-        placeholder: "请选择",
-        disabled: true
+        placeholder: "审核时间",
+        readonly: true
       }
     },
     //样本备注
@@ -382,8 +382,8 @@ const formConfig = computed(() => {
       prop: "remark",
       span: 24,
       attrs: {
-        placeholder: "请输入",
-        disabled
+        placeholder: "",
+        readonly:disabled
       }
     },
     // 108 临床诊断
@@ -394,8 +394,8 @@ const formConfig = computed(() => {
       prop: "diagName",
       span: 24,
       attrs: {
-        placeholder: "请输入",
-        disabled
+        placeholder: "",
+        readonly:disabled
       }
     },
     // 民族
@@ -407,11 +407,11 @@ const formConfig = computed(() => {
       span: 24,
       options: LOCAL_DICTS.NATION_LIST || [],
       attrs: {
-        placeholder: "请选择",
+        placeholder: "",
         clearable: true,
         labelKey: "label",
         valueKey: "value",
-        disabled
+        readonly:disabled
       }
     },
     // 床号
@@ -422,9 +422,9 @@ const formConfig = computed(() => {
       prop: "bedNo",
       span: 24,
       attrs: {
-        placeholder: "请输入",
+        placeholder: "",
         maxlength: 50,
-        disabled
+        readonly:disabled
       }
     },
     // 病区名称
@@ -435,9 +435,9 @@ const formConfig = computed(() => {
       prop: "wardName",
       span: 24,
       attrs: {
-        placeholder: "请输入",
+        placeholder: "",
         maxlength: 50,
-        disabled
+        readonly:disabled
       }
     },
     // 申请科室名称
@@ -449,11 +449,11 @@ const formConfig = computed(() => {
       span: 24,
       options: dicts.value.dept || [],
       attrs: {
-        placeholder: "请选择",
+        placeholder: "",
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        disabled
+        readonly:disabled
       }
     },
     // 申请人名称
@@ -464,9 +464,9 @@ const formConfig = computed(() => {
       prop: "applyUserName",
       span: 24,
       attrs: {
-        placeholder: "请输入",
+        placeholder: "",
         maxlength: 50,
-        disabled
+        readonly:disabled
       }
     },
     // 115 医疗机构（50字符）- 后端暂无此字段
@@ -477,9 +477,9 @@ const formConfig = computed(() => {
       prop: "medicalOrg",
       span: 24,
       attrs: {
-        placeholder: "请输入",
+        placeholder: "",
         maxlength: 50,
-        disabled
+        readonly:disabled
       }
     },
     //检验评语 textarea
@@ -491,8 +491,8 @@ const formConfig = computed(() => {
       span: 24,
       attrs: {
         type: "textarea",
-        placeholder: "请输入",
-        disabled
+        placeholder: "",
+        readonly:disabled
       }
     }
   ];

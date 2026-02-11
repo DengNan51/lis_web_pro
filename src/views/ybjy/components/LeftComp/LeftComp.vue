@@ -332,7 +332,7 @@ import { Search, ArrowDown, InfoFilled, Rank } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import { debounce } from "lodash-es";
-import WebSocketClient from "@/utils/ws";
+
 import {
   acceptSample, // 检验确认
   ybjy_left_ybxxTableList, // 样本列表表格接口
@@ -356,8 +356,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["rowClick", "selectionChange", "contextmenu-action"]);
-// WebSocket 实例
-let ws = null;
 const tableRef = ref();
 const ybBaseInfoRef = ref(); // YbBaseInfo 组件引用
 const activeCollapse = ref([]);
@@ -827,36 +825,8 @@ onMounted(async () => {
   // refreshList();
   // 初始化列控制数据
   initColumnControls();
-  await nextTick();
-  // 初始化 WebSocket
-  console.log("=== 开始初始化 WebSocket ===");
-  ws = new WebSocketClient({
-    testGroupId: "12", // 检验组ID
-    handlers: {
-      MICROBE_DATA_UPDATE: (data) => {
-        console.log("🦠 [微生物检验数据更新]", data);
-        // 这里可以刷新页面组件
-      },
-      SAMPLE_IMAGE_UPDATE: (data) => {
-        console.log("🖼️ [样本图片更新]", data);
-        // 这里可以刷新页面组件
-      },
-      GENERAL_DATA_UPDATE: (data) => {
-        console.log("📊 [常规检验数据更新]", data);
-      }
-    },
-    onMessage: (message) => {
-      console.log("📨 [收到原始消息]", message);
-    }
-  });
 });
-// 组件销毁时关闭 WebSocket
-onBeforeUnmount(() => {
-  if (ws) {
-    console.log("=== 关闭 WebSocket 连接 ===");
-    ws.close();
-  }
-});
+
 // 表格行右键事件
 const handleRowContextMenu = (row, column, event) => {
   event.preventDefault(); // 阻止默认右键菜单

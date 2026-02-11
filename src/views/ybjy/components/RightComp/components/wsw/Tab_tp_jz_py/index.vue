@@ -38,6 +38,7 @@
               highlight-current-row
               @current-change="(row) => (selected.smear = row)"
               :header-cell-class-name="(p) => getHeaderClass(p, 'smear')"
+              show-overflow-tooltip
             >
               <el-table-column label="状态" width="60" align="center">
                 <template #default="{ row }">
@@ -121,6 +122,7 @@
               highlight-current-row
               @current-change="handleInoculationCurrentChange"
               :header-cell-class-name="(p) => getHeaderClass(p, 'inoculation')"
+              show-overflow-tooltip
             >
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
@@ -217,6 +219,7 @@
               highlight-current-row
               @current-change="(row) => (selected.culture = row)"
               :header-cell-class-name="(p) => getHeaderClass(p, 'culture')"
+              show-overflow-tooltip
             >
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
@@ -333,55 +336,9 @@
   const cultureDynamicCols = ref([]);
 
   // 三张表的假数据（后续替换为接口）
-  const smearData = ref([
-    makeRow({
-      id: "sm1",
-      stainingProcess: "涂片",
-      examiner: "张晓霞",
-      examineTime: "2025.12.12 12:12:10",
-      stainMethod: "koh染色",
-      stainJudge: "成功",
-      smearResult: "颜色异常",
-      fungusSmear: "未发现",
-      mycobacteriaSmear: "未发现"
-    }),
-    makeRow({
-      id: "sm2",
-      stainingProcess: "涂片",
-      examiner: "张晓霞",
-      examineTime: "2025.12.12 12:12:10",
-      stainMethod: "革兰氏染色",
-      stainJudge: "成功",
-      smearResult: "颜色异常",
-      fungusSmear: "未发现",
-      mycobacteriaSmear: "未发现"
-    })
-  ]);
+  const smearData = ref([]);
 
-  const inoculationData = ref([
-    makeRow({
-      id: "jc1",
-      mediumName: "培养基1",
-      updateByName: "张晓霞",
-      cultureEndTime: "2025.12.12 12:12:10",
-      cultureMethod: "划线",
-      cultureCondition: "37℃",
-      cultureResult: "",
-      sampleAmount: "",
-      cultureStatus: ""
-    }),
-    makeRow({
-      id: "jc2",
-      mediumName: "培养基2",
-      updateByName: "张晓霞",
-      cultureEndTime: "2025.12.12 12:12:10",
-      cultureMethod: "涂布",
-      cultureCondition: "37℃",
-      cultureResult: "",
-      sampleAmount: "",
-      cultureStatus: ""
-    })
-  ]);
+  const inoculationData = ref([]);
 
   const cultureData = ref([]);
 
