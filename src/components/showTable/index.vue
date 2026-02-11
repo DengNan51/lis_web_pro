@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-22 16:12:31
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-30 14:44:46
+ * @LastEditTime: 2026-02-11 17:04:41
  * @FilePath: \lis_web\src\components\showTable\index.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -173,7 +173,7 @@ const props = defineProps({
   showHeader: { type: Boolean, default: true }, //是否显示表头
   highlightCurrentRow: { type: Boolean, default: false }, //是否要高亮当前行
   isShowSelection: { type: Boolean, default: false }, //是否开启多选
-  selectionWidth: { type: Number, default: 55 }, //多选列宽度
+  selectionWidth: { type: [Number, String], default: 55 }, //多选列宽度
   selectable: { type: Function, default: null }, //是否可选择
   rowClickToSelect: { type: Boolean, default: false }, //点击行是否自动勾选（需配合isShowSelection使用）
   isShowOperate: { type: Boolean, default: false }, //是否展示table操作列
