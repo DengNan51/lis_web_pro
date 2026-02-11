@@ -14,7 +14,7 @@ src/components/templatePrint/
 │   ├── useDataProcessor.js      # 数据处理
 │   ├── useImageProcessor.js     # 图片处理（二维码、条码、签名）
 │   ├── useCanvasRenderer.js     # Canvas 渲染
-│   ├── usePdfPrinter.js         # PDF 打印
+│   ├── usePrinter.js            # 浏览器原生打印
 │   └── usePrintRecordUploader.js # 打印记录上传
 └── README.md                    # 本文档
 ```
@@ -88,23 +88,21 @@ src/components/templatePrint/
 
 ---
 
-### 5. usePdfPrinter.js
-**职责**：PDF 打印相关
+### 5. usePrinter.js
+**职责**：浏览器原生打印相关
 
 **方法**：
-- `calculatePaperSize(widthPx, heightPx)` - 计算纸张尺寸（像素转毫米）
-- `generateAndPrintPdf(canvasInstanceMap, onAfterPrint)` - 生成 PDF 并打印
+- `executePrint(canvasInstanceMap, onAfterPrint)` - 执行浏览器原生打印
 
 **特性**：
-- 自动从第一个实例获取纸张尺寸
-- 支持自定义纸张尺寸（非 A4）
-- 自动判断纸张方向（横向/纵向）
-- 合并多个样本到一个 PDF
+- 遍历所有 Canvas 实例
+- 调用每个实例的 `executePrint()` 方法
+- 每个样本触发一次浏览器打印对话框
+- 打印完成后批量上传记录
 
 **使用场景**：
-- 批量打印
-- PDF 生成
-- 打印对话框触发
+- 批量打印（每个样本独立打印）
+- 保持原有打印行为
 
 ---
 
@@ -189,10 +187,17 @@ const handleBatchPrint = async () => {
    ↓
 8. 用户点击打印
    ↓
-9. usePdfPrinter 生成 PDF
+9. usePrinter 执行浏览器原生打印（每个样本触发一次）
    ↓
 10. usePrintRecordUploader 上传记录
 ```
+
+## 打印方式说明
+
+### 浏览器原生打印（usePrinter）
+- **特点**：每个样本触发一次浏览器打印对话框
+- **优点**：保持原有打印行为，用户熟悉
+- **上传记录**：每个 id 对应独立的图片，确保数据一致性
 
 ## 优化说明
 
