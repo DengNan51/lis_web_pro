@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-17 11:39:23
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-11-19 15:16:43
+ * @LastEditTime: 2026-02-12 15:45:23
  * @FilePath: \hisDom\src\utils\auth.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -26,6 +26,30 @@ export function getToken() {
   return localStorage.getItem(userKey) ? JSON.parse(localStorage.getItem(userKey)) : "";
 }
 
+/** 检查token是否需要刷新（提前5分钟刷新） */
+export function shouldRefreshToken() {
+  const tokenData = getToken();
+  if (!tokenData || !tokenData.expires) return false;
+  
+  const now = Date.now();
+  const expiresTime = tokenData.expires;
+  // 提前5分钟刷新
+  const refreshThreshold = 5 * 60 * 1000;
+  
+  return now >= expiresTime - refreshThreshold;
+}
+
+/** 检查token是否超过最大有效期（7天） */
+export function isTokenExpiredMax() {
+  const tokenData = getToken();
+  if (!tokenData || !tokenData.firstLoginTime) return false;
+  
+  const now = Date.now();
+  const maxValidTime = 7 * 24 * 60 * 60 * 1000; // 7天
+  
+  return now - tokenData.firstLoginTime > maxValidTime;
+}
+
 /**
  * @description 设置`token`以及一些必要信息并采用无感刷新`token`方案
  * 无感刷新：
@@ -35,7 +59,7 @@ export function getToken() {
  * 将`avatar`、`username`、`nickname`、`roles`、`refreshToken`、`expires`这六条信息放在key值为`user-info`的localStorage里（利用`multipleTabsKey`当浏览器完全关闭后自动销毁）
  */
 // export function setToken(data: DataInfo<Date>) {
-export async function setToken(data) {
+export async function setToken(data, isRefresh = false) {
   let expires = 0; //accessToken`的过期时间（时间戳）
   // refreshToken: 用于调用刷新accessToken的接口时所需的token
   const { access_token } = data;
@@ -45,6 +69,16 @@ export async function setToken(data) {
   //const cookieString = JSON.stringify({ accessToken, expires, refreshToken});
   // Cookies.set(TokenKey, cookieString);
   const sso_store = useSso();
+  
+  // 计算过期时间（当前时间 + 1天）
+  expires = Date.now() + 24 * 60 * 60 * 1000;
+  
+  // 获取首次登录时间（如果是刷新token，保留原来的首次登录时间）
+  let firstLoginTime = Date.now();
+  if (isRefresh) {
+    const oldTokenData = getToken();
+    firstLoginTime = oldTokenData?.firstLoginTime || Date.now();
+  }
   //压缩签名图片
   // if (data.user.sign_pic) {
   //   // 把签名图片存入userInfo
@@ -96,12 +130,15 @@ export async function setToken(data) {
     userKey,
     JSON.stringify({
       accessToken: access_token,
+      expires: expires,
+      firstLoginTime: firstLoginTime,
       data: data
     })
   );
   sso_store.set_ssoData({
     accessToken: access_token,
-
+    expires: expires,
+    firstLoginTime: firstLoginTime,
     data: data
   });
 }

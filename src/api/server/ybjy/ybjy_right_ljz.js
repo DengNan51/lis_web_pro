@@ -221,3 +221,9 @@ export const ybjy_ty_syyqjg_itemList = (data) => {
     data: data
   });
 };
+//样本检验-通用-所有仪器结果 查询检验组下的仪器 post /sampleProcess/item/instrument/instrumentList
+export const ybjy_ty_syyqjg_instrumentList = (data) => {
+  return http.request("post", "/sampleProcess/item/instrument/instrumentList", {
+    data: data
+  });
+};

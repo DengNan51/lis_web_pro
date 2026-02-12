@@ -1,20 +1,33 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden p-[12px]">
     <!-- 筛选栏 -->
-    <div class="flex items-center gap-4 mb-3 flex-wrap">
+    <div class="flex items-center gap-[12px] mb-3 flex-wrap">
       <span class="text-sm text-gray-700">仪器</span>
-      <el-select v-model="filterInstrument" placeholder="请选择" clearable class="w-[200px]" @change="handleFilterChange">
+      <!-- <el-select v-model="filterInstrument" placeholder="请选择" clearable class="w-[160px]" @change="handleFilterChange">
         <el-option v-for="item in instrumentOptions" :key="item.value" :label="item.label" :value="item.value" />
-      </el-select>
-
+      </el-select> -->
+      <searchSelectVal
+        v-model="filterInstrument"
+        placeholder="请选择"
+        clearable
+        class="!w-[160px]"
+        :httpFn="ybjy_ty_syyqjg_instrumentList"
+        :sendData="{ groupId: props.groupId }"
+        label="instrumentName"
+        value="instrumentId"
+        listName="data"
+        :includeKeyword="false"
+        @change="handleFilterChange"
+        :defaults="[]"
+      />
       <span class="text-sm text-gray-700">仪器检验日期</span>
-      <el-date-picker v-model="filterDate" type="date" placeholder="请选择日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" class="w-[200px]" @change="handleFilterChange" />
+      <el-date-picker v-model="filterDate" type="date" placeholder="请选择日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" class="w-[160px]" @change="handleFilterChange" />
 
       <span class="text-sm text-gray-700">仪器样本号</span>
-      <el-input v-model="filterSampleNo" placeholder="请输入" clearable class="w-[200px]" @change="handleFilterChange" />
+      <el-input v-model="filterSampleNo" placeholder="请输入" clearable class="w-[160px]" @change="handleFilterChange" />
 
       <el-button type="primary" @click="handleQuery">查询</el-button>
-      <el-button @click="handleReset">重置</el-button>
+      <el-button @click="handleReset" class="!ml-0">重置</el-button>
     </div>
 
     <!-- 主体区域：左右分栏 -->
@@ -44,10 +57,12 @@ import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import {
   ybjy_ty_syyqjg_list, //仪器样本列表
-  ybjy_ty_syyqjg_itemList //仪器项目结果列表
+  ybjy_ty_syyqjg_itemList, //仪器项目结果列表
+  ybjy_ty_syyqjg_instrumentList,//查询检验组下的仪器
 } from "@/api/server/ybjy/ybjy_right_ljz";
 const props = defineProps({
-  sampleData: { type: Object, default: null }
+  sampleData: { type: Object, default: null },
+  groupId: { type: [Number, String], default: '' },
 });
 
 const leftTableRef = ref(null);

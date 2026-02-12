@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-04-28 14:17:48
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-01 15:53:41
+ * @LastEditTime: 2026-02-12 11:36:12
  * @FilePath: \pure-admin-thin-develop\src\components\earchSelect\index.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -180,7 +180,14 @@ const getList = () => {
       console.log("data", data);
 
       state.isinSend = false;
-      state.dataList.push(...data.data[props.listName]);
+      // data.data为数组
+      if (Array.isArray(data.data)) {
+        state.dataList.push(...data.data);
+        state.isEnd = true;
+        return;
+      } else {
+        state.dataList.push(...data.data[props.listName]);
+      }
 
       if (data.data[props.listName].length < state.pagination.size) {
         state.isEnd = true;

@@ -45,7 +45,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, reactive, computed, onMounted, nextTick } from "vue";
 import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
   import {
@@ -82,10 +82,11 @@ const topColumns = [
   { prop: "microbeName", label: "微生物", minWidth: 120 }
 ];
 
-const bottomColumns = ref([
+const baseBottomColumns = [
   { prop: "antibioticName", label: "抗生素名称", minWidth: 150 },
   { prop: "type", label: "类型", minWidth: 80 }
-]);
+];
+const bottomColumns = ref([...baseBottomColumns]);
 
 const bottomEmptyText = computed(() => {
   if (viewMode.value === "single") return selectedTopRow.value ? "暂无数据" : "请先选择上方一行";
@@ -121,7 +122,10 @@ const getTopListApi = async (params) => {
 
 const getBottomListApi = async (params) => {
   const hasSelection = viewMode.value === "single" ? !!selectedTopRow.value : selectedTopRows.value.length > 0;
-  if (!hasSelection) return { code: 200, data: { records: [], total: 0 } };
+  if (!hasSelection) {
+    bottomColumns.value = [...baseBottomColumns];
+    return { code: 200, data: { records: [], total: 0 } };
+  }
 
   try {
     // 获取选中的microbeItemIds
@@ -188,9 +192,18 @@ const refreshBottom = (reset = false) => {
   bottomTableRef.value?.getList({}, reset);
 };
 
-const handleViewModeChange = () => {
+const clearTopTableSelectionState = () => {
+  const elTable = topTableRef.value?.elTableRef;
+  elTable?.setCurrentRow?.(null);
+  elTable?.clearSelection?.();
+};
+
+const handleViewModeChange = async () => {
   selectedTopRow.value = null;
   selectedTopRows.value = [];
+  bottomColumns.value = [...baseBottomColumns];
+  await nextTick();
+  clearTopTableSelectionState();
   refreshBottom(true);
 };
 
