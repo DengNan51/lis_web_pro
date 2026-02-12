@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-17 11:23:13
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-08 16:18:19
+ * @LastEditTime: 2026-02-12 15:43:23
  * @FilePath: \hisDom\src\api\api.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -295,29 +295,29 @@ export const loginOut = (data) => {
 };
 //跟新token
 export const refreshToken = (data) => {
-  const hospitalCode = data.hospitalCode;
-  // delete data.hospitalCode;
+  const tokenData = getToken();
   return http
     .request(
       "post",
-      "/basic/user/refresh",
-      { data },
+      "/auth/refresh",
+      { data: { accessToken: data.accessToken } },
       {
         headers: {
-          Hospital: hospitalCode
+          // Hospital: hospitalCode
         }
       }
     )
-    .then((data) => {
-      setToken(data.data);
-      console.log("设置token");
-      return data;
+    .then((res) => {
+      setToken(res.data, true);
+      console.log("token刷新成功");
+      return res;
     })
-    .catch(() => {
+    .catch((error) => {
+      console.error("token刷新失败", error);
       removeToken();
       router.push({ path: "/login" });
-    })
-    .finally(() => {
+      throw error;
+    }).finally(() => {
       loading.close();
     });
 };

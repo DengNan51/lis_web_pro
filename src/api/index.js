@@ -6,7 +6,7 @@
  * @FilePath: \hisDom\src\api\index.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
-import { getToken, formatToken, removeToken } from "@/utils/auth";
+import { getToken, formatToken, removeToken, shouldRefreshToken, isTokenExpiredMax } from "@/utils/auth";
 import axios from "axios";
 import host from "@/api/host";
 import { ElMessage } from "element-plus";
@@ -45,26 +45,62 @@ class Httpserver {
   });
   static initfn = () => {
     Httpserver.service.interceptors.request.use(
-      (config) => {
+      async (config) => {
         /** 请求白名单，放置一些不需要`token`的接口（通过设置请求白名单，防止`token`过期后再请求造成的死循环问题） */
-        const whiteList = ["/login", "/allOrg", "/main/biz/hisService/warnClinicAudit", "/main/biz/hisService/warnInhosAudit", "/main/biz/hisService/warnOuthosAudit", "/main/biz/hisService/uploadHisResult", "/main/audit/before/getAuditDetailByMdtrtIdAndTaskId"];
-        // if (config.url.endsWith('/user/login')) {
-        //     config.headers["Hospital"] = localStorage.getItem('hospitalCode') || ""
-        // }
-        return whiteList.some((url) => config.url.endsWith(url))
-          ? config
-          : new Promise((resolve, rej) => {
-              const tokenData = getToken();
-              if (tokenData) {
-                config.headers["Authorization"] = formatToken(tokenData.accessToken);
-                resolve(config);
-              } else {
-                removeToken();
-                router.push({ path: "/login" });
-
-                resolve(config);
-              }
+        const whiteList = ["/login", "/allOrg", "/main/biz/hisService/warnClinicAudit", "/main/biz/hisService/warnInhosAudit", "/main/biz/hisService/warnOuthosAudit", "/main/biz/hisService/uploadHisResult", "/main/audit/before/getAuditDetailByMdtrtIdAndTaskId", "/auth/refresh"];
+        
+        const isWhiteList = whiteList.some((url) => config.url.endsWith(url));
+        
+        if (isWhiteList) {
+          return config;
+        }
+        
+        // 检查token是否超过最大有效期（7天）
+        if (isTokenExpiredMax()) {
+          ElMessage.error("登录已过期，请重新登录");
+          removeToken();
+          router.push({ path: "/login" });
+          return Promise.reject(new Error("Token expired"));
+        }
+        
+        // 检查token是否需要刷新
+        if (shouldRefreshToken() && !Httpserver.isRefreshing) {
+          Httpserver.isRefreshing = true;
+          
+          try {
+            const tokenData = getToken();
+            await refreshToken({ accessToken: tokenData.accessToken });
+            Httpserver.isRefreshing = false;
+            
+            // 执行队列中的请求
+            Httpserver.requests.forEach((cb) => {
+              const newTokenData = getToken();
+              cb(newTokenData.accessToken);
             });
+            Httpserver.requests = [];
+          } catch (error) {
+            Httpserver.isRefreshing = false;
+            Httpserver.requests = [];
+            removeToken();
+            router.push({ path: "/login" });
+            return Promise.reject(error);
+          }
+        }
+        
+        // 如果正在刷新token，将请求加入队列
+        if (Httpserver.isRefreshing) {
+          return Httpserver.retryOriginalRequest(config);
+        }
+        
+        const tokenData = getToken();
+        if (tokenData) {
+          config.headers["Authorization"] = formatToken(tokenData.accessToken);
+          return config;
+        } else {
+          removeToken();
+          router.push({ path: "/login" });
+          return Promise.reject(new Error("No token"));
+        }
       },
       (error) => {
         return Promise.reject(error);
