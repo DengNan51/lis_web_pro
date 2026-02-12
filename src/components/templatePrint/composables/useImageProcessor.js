@@ -92,7 +92,11 @@ export function useImageProcessor() {
       let value = getImageBindingValue();
       
       if (!value) {
-        console.warn('[replaceImage] 图片数据为空:', bindAttr);
+        console.warn('[replaceImage] 图片数据为空，隐藏图片:', bindAttr);
+        // 将图片设置为透明的 1x1 像素图片，这样就不会显示占位图
+        orgData.value = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+        orgData.width = 0;
+        orgData.height = 0;
         return;
       }
 
@@ -129,10 +133,18 @@ export function useImageProcessor() {
           return;
         }
 
-        console.warn('[replaceImage] 无法识别的图片数据格式:', value.substring(0, 50));
+        console.warn('[replaceImage] 无法识别的图片数据格式，隐藏图片:', value.substring(0, 50));
+        // 无法识别的格式，也隐藏图片
+        orgData.value = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+        orgData.width = 0;
+        orgData.height = 0;
         
       } catch (err) {
         console.error('[replaceImage] 处理图片数据失败:', err);
+        // 出错时也隐藏图片
+        orgData.value = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+        orgData.width = 0;
+        orgData.height = 0;
       }
       
       return;
@@ -145,7 +157,11 @@ export function useImageProcessor() {
       let value = getImageBindingValue();
       
       if (!value) {
-        console.warn('[replaceImage] 图片数据为空:', bindAttr);
+        console.warn('[replaceImage] 图片数据为空，隐藏图片:', bindAttr);
+        // 将图片设置为透明的 1x1 像素图片，这样就不会显示占位图
+        orgData.value = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+        orgData.width = 0;
+        orgData.height = 0;
         return;
       }
 
@@ -176,11 +192,18 @@ export function useImageProcessor() {
           return;
         }
 
-        // 如果都不是，记录警告
-        console.warn('[replaceImage] 无法识别的图片数据格式:', value.substring(0, 50));
+        // 如果都不是，隐藏图片
+        console.warn('[replaceImage] 无法识别的图片数据格式，隐藏图片:', value.substring(0, 50));
+        orgData.value = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+        orgData.width = 0;
+        orgData.height = 0;
         
       } catch (err) {
         console.error('[replaceImage] 处理图片数据失败:', err);
+        // 出错时也隐藏图片
+        orgData.value = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==';
+        orgData.width = 0;
+        orgData.height = 0;
       }
       
       return;
