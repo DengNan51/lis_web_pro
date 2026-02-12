@@ -15,7 +15,7 @@
       </div>
     </div>
 
-    <div class="right-panel flex flex-col w-[45%]">
+    <div  class="right-panel flex flex-col w-[45%]">
       <div class="px-3 py-2">
         <div class="text-sm font-semibold">结果列表</div>
       </div>
@@ -72,58 +72,6 @@ const leftColumns = [
 
 const rightColumns = ref([]);
 
-// Mock数据函数
-const mockDynamicColumns = () => {
-  return [
-    { columnName: "状态", property: "status" },
-    { columnName: "染色方法", property: "stainMethod" },
-    { columnName: "染色判读", property: "stainJudgement" },
-    { columnName: "涂片结果", property: "smearResult" },
-    { columnName: "真菌涂片", property: "fungusSmear" },
-    { columnName: "结合作图涂片", property: "combinedSmear" }
-  ];
-};
-
-const mockRightListData = () => {
-  return [
-    {
-      id: 1,
-      status: "已完成",
-      stainMethod: "革兰染色",
-      stainJudgement: "阳性",
-      smearResult: "球菌为主",
-      fungusSmear: "阴性",
-      combinedSmear: "未见异常"
-    }
-  ];
-};
-
-// Mock数据函数
-const mockLeftListData = () => {
-  return [
-    {
-      id: 1,
-      sampleId: 44,
-      testGroupName: "微生物组",
-      visitNo: "V20260206001",
-      sampleNo: "S20260206001",
-      barCode: "BC20260206001",
-      medicalRecordNo: "MR20260206001",
-      inspectionTime: "2026-02-06 10:30:00"
-    },
-    {
-      id: 2,
-      sampleId: 44,
-      testGroupName: "微生物组",
-      visitNo: "V20260206002",
-      sampleNo: "S20260206002",
-      barCode: "BC20260206002",
-      medicalRecordNo: "MR20260206002",
-      inspectionTime: "2026-02-05 14:20:00"
-    }
-  ];
-};
-
 const getLeftListApi = async (params) => {
   const page = Number(params?.page || 1);
   const size = Number(params?.size || 10);
@@ -139,60 +87,29 @@ const getLeftListApi = async (params) => {
     
     if (res?.code === 0 || res?.code === 200) {
       const data = res.data || {};
-      const records = data.records || [];
-      
-      // 如果接口返回空数据，使用mock数据
-      if (records.length === 0) {
-        console.log("接口返回空数据，使用mock数据");
-        const mockData = mockLeftListData();
-        const mockRecords = mockData.slice((page - 1) * size, page * size);
-        return {
-          code: 200,
-          data: {
-            records: mockRecords,
-            total: mockData.length,
-            current: page,
-            size: size
-          }
-        };
-      }
-      
+      const records = data.records || [];    
       return {
         code: 200,
         data: {
           records: records,
           total: data.total || records.length,
-          current: data.current || page,
-          size: data.size || size
         }
       };
     } else {
-      console.error("获取左侧列表失败:", res?.message);
-      // 接口失败时使用mock数据
-      const mockData = mockLeftListData();
-      const mockRecords = mockData.slice((page - 1) * size, page * size);
       return {
         code: 200,
         data: {
-          records: mockRecords,
-          total: mockData.length,
-          current: page,
-          size: size
+          records:[],
+          total: 0,
         }
       };
     }
   } catch (error) {
-    console.error("获取左侧列表失败:", error);
-    // 接口异常时使用mock数据
-    const mockData = mockLeftListData();
-    const mockRecords = mockData.slice((page - 1) * size, page * size);
     return {
       code: 200,
       data: {
-        records: mockRecords,
-        total: mockData.length,
-        current: page,
-        size: size
+        records:[],
+        total: 0,
       }
     };
   }
@@ -235,11 +152,7 @@ const getRightListApi = async (params) => {
     // 如果接口返回空数据，使用mock数据
     if (columns.length === 0) {
       console.log("动态列接口返回空数据，使用mock数据");
-      columns = mockDynamicColumns().map(col => ({
-        prop: col.property,
-        label: col.columnName,
-        minWidth: 100
-      }));
+      columns = []
     }
 
     // 更新右侧表格列配置
@@ -279,35 +192,23 @@ const getRightListApi = async (params) => {
       };
     } else {
       console.error("获取数据列表失败:", dataRes?.message);
-      // 接口失败时使用mock数据
-      const mockData = mockRightListData();
       return {
         code: 200,
         data: {
-          records: mockData,
-          total: mockData.length
+          records: [],
+          total: 0
         }
       };
     }
 
   } catch (error) {
     console.error("获取右侧数据失败:", error);
-    
-    // 接口异常时使用mock数据
-    const mockColumns = mockDynamicColumns().map(col => ({
-      prop: col.property,
-      label: col.columnName,
-      minWidth: 100
-    }));
-    
-    rightColumns.value = mockColumns;
-    
-    const mockData = mockRightListData();
+    rightColumns.value = [];
     return {
       code: 200,
       data: {
-        records: mockData,
-        total: mockData.length
+        records: [],
+        total: 0
       }
     };
   }

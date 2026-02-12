@@ -5,13 +5,13 @@
       <div class="flex">
         <div class="flex items-center mr-2">
           <span class="mr-2 text-[14px] text-[#646464]">检验组</span>
-          <el-select v-model="queryForm.groupId" placeholder="请选择" class="w-[180px]" clearable>
+          <el-select v-model="queryForm.groupId" placeholder="请选择" class="w-[180px]" clearable @change="handleQuery">
             <el-option v-for="(item, index) in jyzList" :key="index" :label="item.tname" :value="item.id" />
           </el-select>
         </div>
         <div class="flex items-center mr-2">
           <span class="mr-2 text-[14px] text-[#646464]">质控日期</span>
-          <el-date-picker v-model="queryForm.date" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY-MM-DD" value-format="YYYY-MM-DD" :clearable="false" />
+          <el-date-picker v-model="queryForm.date" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY-MM-DD" value-format="YYYY-MM-DD" :clearable="false"  @change="handleQuery"/>
         </div>
         <!-- 查询 -->
         <el-button type="primary" @click="handleQuery">查询</el-button>
