@@ -161,7 +161,6 @@ const getYblrGetSpecialty = async () => {
 };
 
 const rightTab = ref("1");
-
 /**
  * 样本列表
  */
