@@ -197,7 +197,7 @@ const getList = () => {
 const changeFn = (val, dat) => {
   let datas = props.multiple
     ? val.map((item) => {
-        return [...props.defaults, ...state.dataList].filter((items) => {
+        return [...(props?.defaults || []), ...state.dataList].filter((items) => {
           return item == items[props.value];
         })[0];
       })
@@ -221,7 +221,7 @@ const remoteMethods = (val) => {
 };
 
 onMounted(() => {
-  if (props.defaults.length > 0) {
+  if (props.defaults?.length > 0) {
     state.selectValue = props.modelValue;
     state.dataList = [...props.defaults];
     state.activeDatas = [...props.defaults];
@@ -232,7 +232,7 @@ watch(
     return props.defaults;
   },
   () => {
-    if (props.defaults.length > 0) {
+    if (props.defaults?.length > 0) {
       //  state.selectValue = props.modelValue;
       props.defaults.map((item, index) => {
         // console.log(state.dataList.some((items=>{
@@ -265,5 +265,6 @@ watch(
 <style scoped>
 .searchSelect_temp_out {
   width: 100%;
+  display: flex;
 }
 </style>

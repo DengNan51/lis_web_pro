@@ -259,14 +259,13 @@ const baseFormConfig = computed(() => [
     prop: "phone",
     span: 8,
     rules: [
-      { required: true, message: "请输入", trigger: "blur" },
       { pattern: /^1[3-9]\d{9}$/, message: "请输入正确的手机号码", trigger: "blur" }
     ],
     attrs: { placeholder: "请输入" }
   },
   { type: "select", label: "政治面貌", prop: "politicalStatus", span: 8, options: LOCAL_DICTS.POLITICAL_AFFILIATION, attrs: { placeholder: "请选择" } },
   { type: "select", label: "婚姻状况", prop: "maritalStatus", span: 8, options: LOCAL_DICTS.MARITAL_STATUS, attrs: { placeholder: "请选择" } },
-  { type: "input", label: "国家医保编码", prop: "medicalInsuranceCode", span: 8, rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入" } },
+  { type: "input", label: "国家医保编码", prop: "medicalInsuranceCode", span: 8, attrs: { placeholder: "请输入" } },
   { type: "slot", label: "家庭住址", prop: "homeAddress", span: 24 },
   { type: "slot", label: "个人照片", prop: "photoFile", span: 6 },
   { type: "slot", label: "电子签名", prop: "signatureFile", span: 6 },

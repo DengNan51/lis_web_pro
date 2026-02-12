@@ -22,7 +22,7 @@
 import { ref, reactive, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { xmypyj_getTableList, xmypyj_save, xmypyj_changeStatus, xmypyj_del, dictListByType, pyjwh_getTableList } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
-import { xmsz_getTableList } from '@/api/server/xtsz/jyjcsjsz/jyjcsjsz'
+import { xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_config from "./components/Dialog_config.vue";
 
@@ -35,7 +35,7 @@ const columns = [
   { prop: "itemCode", label: "项目编码", width: 110 },
   { prop: "cultureName", label: "培养基名称", width: 120 },
   { prop: "sampleTypeName", label: "样本类型", width: 110 },
-  { prop: "defaultFlag", label: "默认", width: 80, formatter: (_, __, v) => (Number(v) === 1 ? "是" : "") },
+  { prop: "defaultFlag", label: "默认", width: 80, format: (row) => (row?.defaultFlag == 1 ? "是" : "否") },
   { prop: "cultureTypeName", label: "培养种类", width: 110 },
   { prop: "cultureCondition", label: "培养条件", width: 100 },
   { prop: "cultureNum", label: "培养份数", width: 100 },
@@ -90,10 +90,10 @@ const mediaList = ref([]);
 const getProjectList = () => {
   xmsz_getTableList({}).then((res) => {
     if (res.code == 200) {
-      projectList.value = res.data.records
+      projectList.value = res.data.records;
     }
-  })
-}
+  });
+};
 //获取字典值
 const getFixedDictDataFunc = async () => {
   const res = await dictListByType([
@@ -113,7 +113,7 @@ const getMediaList = () => {
 };
 onMounted(() => {
   refreshTable(true);
-  getProjectList()
+  getProjectList();
   getFixedDictDataFunc();
   getMediaList();
 });

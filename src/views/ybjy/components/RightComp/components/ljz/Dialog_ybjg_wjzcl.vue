@@ -4,15 +4,14 @@
     <div class="flex items-center gap-4 mb-4">
       <div class="flex items-center gap-2">
         <span class="text-sm whitespace-nowrap">检验小组:</span>
-        <el-select v-model="commonQueryForm.jybm" placeholder="请选择" clearable class="w-[140px]">
-          <el-option label="临床组" value="临床组" />
-          <el-option label="生化组" value="生化组" />
+        <el-select v-model="commonQueryForm.groupId" placeholder="请选择" clearable class="!w-[240px]">
+          <el-option v-for="item in groupOptions" :key="item.id" :label="item.tname" :value="item.id" />
         </el-select>
       </div>
 
       <div class="flex items-center gap-2">
         <span class="text-sm whitespace-nowrap">检验日期:</span>
-        <el-date-picker v-model="commonQueryForm.jysj" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="w-[280px]" />
+        <el-date-picker v-model="commonQueryForm.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="w-[280px]" />
       </div>
 
       <div class="ml-auto">
@@ -20,7 +19,7 @@
       </div>
     </div>
 
-    <el-tabs v-model="activeTab" class="h-full">
+    <el-tabs v-model="activeTab" class="h-full" @tab-change="changeTabItem">
       <!-- 危急值报告 Tab -->
       <el-tab-pane label="危急值报告" name="report" class="h-full">
         <div class="flex flex-col h-[600px]">
@@ -29,19 +28,19 @@
             <div class="flex items-center gap-6">
               <div class="flex items-center gap-2">
                 <span class="text-sm">发送状态:</span>
-                <el-radio-group v-model="reportQueryForm.fssf">
-                  <el-radio value="全部">全部</el-radio>
-                  <el-radio value="未发送">未发送</el-radio>
-                  <el-radio value="已发送">已发送</el-radio>
+                <el-radio-group v-model="reportQueryForm.isCriticalSent">
+                  <el-radio value="-1">全部</el-radio>
+                  <el-radio value="0">未发送</el-radio>
+                  <el-radio value="1">已发送</el-radio>
                 </el-radio-group>
               </div>
 
               <div class="flex items-center gap-2">
                 <span class="text-sm">处理状态:</span>
-                <el-radio-group v-model="reportQueryForm.clsf">
-                  <el-radio value="全部">全部</el-radio>
-                  <el-radio value="已处理">已处理</el-radio>
-                  <el-radio value="未处理">未处理</el-radio>
+                <el-radio-group v-model="reportQueryForm.processStatus">
+                  <el-radio value="-1">全部</el-radio>
+                  <el-radio value="1">已处理</el-radio>
+                  <el-radio value="0">未处理</el-radio>
                 </el-radio-group>
               </div>
             </div>
@@ -61,18 +60,18 @@
           <div class="flex-shrink-0 p-4">
             <div class="flex items-center gap-2">
               <span class="text-sm">电话通知状态:</span>
-              <el-radio-group v-model="phoneQueryForm.dhtzzt">
-                <el-radio value="未通知">未通知</el-radio>
-                <el-radio value="通知成功">通知成功</el-radio>
-                <el-radio value="通知失败">通知失败</el-radio>
-                <el-radio value="全部">全部</el-radio>
+              <el-radio-group v-model="phoneQueryForm.telephoneNotificationStatus">
+                <el-radio value="-1">全部</el-radio>
+                <el-radio value="0">未通知</el-radio>
+                <el-radio value="1">通知成功</el-radio>
+                <el-radio value="2">通知失败</el-radio>
               </el-radio-group>
             </div>
           </div>
 
           <!-- 表格 -->
           <div class="flex-1 overflow-hidden mb-4">
-            <ShowTable ref="phoneTableRef" :columns="phoneColumns" :get-list-api="getPhoneListApi" :is-show-selection="true" :pagination-is-show="true" @handleCurrentChange="handlePhoneRowSelect" />
+            <ShowTable ref="phoneTableRef" :columns="phoneColumns" :get-list-api="getPhoneListApi" :is-show-selection="true" :pagination-is-show="true" />
           </div>
 
           <!-- 底部表单 -->
@@ -85,7 +84,12 @@
 
     <template #footer>
       <div class="flex justify-center gap-2">
-        <el-button type="primary" @click="handleSubmit">通知确认</el-button>
+        <template v-if="activeTab === 'report'">
+          <el-button type="primary" @click="handleSubmit">危急值发送</el-button>
+        </template>
+        <template v-else>
+          <el-button type="primary" @click="handleSubmit">电话通知登记</el-button>
+        </template>
         <el-button @click="handleClose">关闭</el-button>
       </div>
     </template>
@@ -93,7 +97,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from "vue";
+import { ref, reactive, computed, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
@@ -104,10 +108,13 @@ import {
   ybjy_ty_xmcl_dhtzList, //电话通知登记列表
   ybjy_ty_xmcl_dhtz //电话通知登记
 } from "@/api/server/ybjy/ybjy_right_ljz";
+import {
+  getCurrentUserCheckGroup //获取当前用户检查小组
+} from "@/api/server/ybjy/ybjy_left_yb.js";
 defineOptions({
   name: "Dialog_ybjg_wjzcl"
 });
-
+const groupOptions = ref([]);
 const dialogVisible = ref(false);
 const activeTab = ref("report");
 const reportTableRef = ref();
@@ -119,62 +126,61 @@ const selectedPhoneRow = ref(null);
 
 // 公共查询表单（检验组和检验日期）
 const commonQueryForm = reactive({
-  jybm: "", // 检验小组
-  jysj: [] // 检验日期
+  groupId: "", // 检验小组
+  dateRange: [] // 检验日期
 });
 
 // 危急值报告查询表单（Tab内部筛选）
 const reportQueryForm = reactive({
-  fssf: "全部", // 发送状态
-  clsf: "全部" // 处理状态
+  isCriticalSent: "-1", // 发送状态
+  processStatus: "-1" // 处理状态
 });
 
 // 危急值报告表格列配置
 const reportColumns = [
-  { prop: "xh", label: "序号", width: 60 },
-  { prop: "jyxz", label: "检验小组", minWidth: 100 },
-  { prop: "jysj", label: "检验日期", minWidth: 100 },
-  { prop: "xm", label: "姓名", minWidth: 80 },
-  { prop: "xb", label: "性别", width: 60 },
-  { prop: "nl", label: "年龄", width: 60 },
-  { prop: "xmmc", label: "项目", minWidth: 150 },
-  { prop: "ks", label: "科室", minWidth: 100 },
-  { prop: "ys", label: "医生", minWidth: 80 },
-  { prop: "bgsj", label: "报告时间", minWidth: 150 },
-  { prop: "fssj", label: "发送时间", minWidth: 150 },
-  { prop: "fszk", label: "发送状态", width: 100 },
-  { prop: "dhtz", label: "电话通知", width: 100 }
+  { prop: "groupName", label: "检验小组", minWidth: 100 },
+  { prop: "testTime", label: "检验日期", minWidth: 100 },
+  { prop: "patientName", label: "姓名", minWidth: 80 },
+  { prop: "patientSex", label: "性别", width: 60 },
+  { prop: "age", label: "年龄", width: 60 },
+  { prop: "detail", label: "项目", minWidth: 150 },
+  { prop: "deptName", label: "科室", minWidth: 100 },
+  { prop: "doctor", label: "医生", minWidth: 80 },
+  { prop: "criticalTime", label: "报告时间", minWidth: 150 },
+  { prop: "criticalSentTime", label: "发送时间", minWidth: 150 },
+  { prop: "isCriticalSentName", label: "发送状态", width: 100 },
+  { prop: "telephoneNotificationStatusName", label: "电话通知", width: 100 }
 ];
 
 // 电话通知查询表单（Tab内部筛选）
 const phoneQueryForm = reactive({
-  dhtzzt: "未通知" // 电话通知状态
+  telephoneNotificationStatus: "-1" // 电话通知状态：-1-全部；0-未通知；1-通知成功；2-通知失败
 });
 
 // 电话通知表格列配置
 const phoneColumns = [
-  { prop: "xh", label: "序号", width: 60 },
-  { prop: "jyxz", label: "检验小组", minWidth: 100 },
-  { prop: "jysj", label: "检验日期", minWidth: 100 },
-  { prop: "xmmc", label: "项目名称", minWidth: 150 },
-  { prop: "xb", label: "性别", width: 60 },
-  { prop: "nl", label: "年龄", width: 60 },
-  { prop: "ks", label: "科室", minWidth: 100 },
-  { prop: "ys", label: "医生", minWidth: 80 },
-  { prop: "bgsj", label: "报告时间", minWidth: 150 },
-  { prop: "fssj", label: "发送时间", minWidth: 150 },
-  { prop: "fszk", label: "发送状态", width: 100 },
-  { prop: "dhtz", label: "电话通知", width: 100 }
+  { prop: "groupName", label: "检验小组", minWidth: 100 },
+  { prop: "testTime", label: "检验日期", minWidth: 100 },
+  { prop: "patientName", label: "姓名", minWidth: 80 },
+  { prop: "patientSex", label: "性别", width: 60 },
+  { prop: "age", label: "年龄", width: 60 },
+  { prop: "detail", label: "项目名称", minWidth: 150 },
+  { prop: "deptName", label: "科室", minWidth: 100 },
+  { prop: "doctor", label: "医生", minWidth: 80 },
+  { prop: "criticalTime", label: "报告时间", minWidth: 150 },
+  { prop: "criticalSentTime", label: "发送时间", minWidth: 150 },
+  { prop: "isCriticalSentName", label: "发送状态", width: 100 },
+  { prop: "telephoneNotificationStatusName", label: "电话通知", width: 100 }
 ];
 
 // 电话通知详情表单
 const phoneDetailForm = reactive({
-  dtdhr: "", // 打电话人
-  dtdhsj: "", // 打电话时间
-  dtdhsj_time: "", // 打电话时间（时分秒）
-  jdhr: "", // 接电话人
-  lxdh: "", // 联系电话
-  bz: "" // 备注
+  telephoneCaller: "", // 打电话人
+  telephoneNotificationTime: "", // 电话通知时间
+  telephoneRecipient: "", // 接电话人
+  telephoneNumber: "", // 联系电话
+  remark: "", // 备注
+  telephoneNotificationStatus: "1" // 电话通知状态：1-通知成功；2-通知失败
 });
 
 // 电话通知详情表单配置
@@ -182,71 +188,78 @@ const phoneDetailFormConfig = computed(() => [
   {
     type: "input",
     label: "打电话人",
-    prop: "dtdhr",
+    prop: "telephoneCaller",
     span: 4,
     attrs: {
       placeholder: "请输入"
-    }
+    },
+    rules: [{ required: true, message: "请输入打电话人", trigger: "blur" }]
   },
   {
     type: "date",
     label: "打电话时间",
-    prop: "dtdhsj",
+    prop: "telephoneNotificationTime",
     span: 4,
     attrs: {
       type: "datetime",
       placeholder: "选择日期",
       valueFormat: "YYYY-MM-DD HH:mm:ss",
       format: "YYYY-MM-DD HH:mm:ss"
-    }
+    },
+    rules: [{ required: true, message: "请选择打电话时间", trigger: "change" }]
   },
-  // {
-  //   type: "input",
-  //   label: " ",
-  //   prop: "dtdhsj_time",
-  //   span: 4,
-  //   attrs: {
-  //     type: "time",
-  //     placeholder: "选择时间"
-  //   }
-  // },
   {
     type: "input",
     label: "接电话人",
-    prop: "jdhr",
+    prop: "telephoneRecipient",
     span: 4,
     attrs: {
       placeholder: "请输入"
-    }
+    },
+    rules: [{ required: true, message: "请输入接电话人", trigger: "blur" }]
   },
   {
     type: "input",
     label: "联系电话",
-    prop: "lxdh",
+    prop: "telephoneNumber",
+    span: 4,
+    attrs: {
+      placeholder: "请输入"
+    },
+    rules: [{ required: true, message: "请输入联系电话", trigger: "blur" }]
+  },
+  {
+    type: "input",
+    label: "备注",
+    prop: "remark",
     span: 4,
     attrs: {
       placeholder: "请输入"
     }
   },
   {
-    type: "input",
-    label: "备注",
-    prop: "bz",
+    type: "select",
+    label: "通知状态",
+    prop: "telephoneNotificationStatus",
     span: 4,
     attrs: {
-      placeholder: "请输入"
-    }
+      placeholder: "请选择"
+    },
+    options: [
+      { label: "通知成功", value: "1" },
+      { label: "通知失败", value: "2" }
+    ]
   }
 ]);
 
 // 危急值报告列表API
 const getReportListApi = (params) => {
   const queryParams = {
-    groupId: groupId.value,
-    startTime: commonQueryForm.jysj[0] || undefined,
-    endTime: commonQueryForm.jysj[1] || undefined,
-    isCriticalSent: reportQueryForm.fssf === "全部" ? undefined : reportQueryForm.fssf,
-    processStatus: reportQueryForm.clsf === "全部" ? undefined : reportQueryForm.clsf,
+    groupId: commonQueryForm.groupId,
+    startTime: commonQueryForm.dateRange?.[0] || "",
+    endTime: commonQueryForm.dateRange?.[1] || "",
+    ...(reportQueryForm.isCriticalSent !== "-1" && { isCriticalSent: reportQueryForm.isCriticalSent }),
+    ...(reportQueryForm.processStatus !== "-1" && { processStatus: reportQueryForm.processStatus }),
     ...params
   };
 
@@ -256,34 +269,32 @@ const getReportListApi = (params) => {
 // 电话通知列表API
 const getPhoneListApi = (params) => {
   const queryParams = {
-    groupId: groupId.value,
-    startTime: commonQueryForm.jysj[0] || undefined,
-    endTime: commonQueryForm.jysj[1] || undefined,
-    telephoneNotificationStatus: phoneQueryForm.dhtzzt === "全部" ? undefined : phoneQueryForm.dhtzzt,
+    groupId: commonQueryForm.groupId,
+    startTime: commonQueryForm.dateRange?.[0] || "",
+    endTime: commonQueryForm.dateRange?.[1] || "",
+    ...(phoneQueryForm.telephoneNotificationStatus !== "-1" && { telephoneNotificationStatus: phoneQueryForm.telephoneNotificationStatus }),
     ...params
   };
 
   return ybjy_ty_xmcl_dhtzList(queryParams);
 };
-
+const changeTabItem = (val) => {
+  console.log("val", val, activeTab.value);
+  handleQuery();
+};
 // 统一查询方法（根据当前 tab 调用对应的表格查询）
-const handleQuery = () => {
+const handleQuery = async () => {
+  // 使用 nextTick + setTimeout 确保 DOM 更新和组件渲染完成
+  await nextTick();
   if (activeTab.value === "report") {
-    reportTableRef.value?.getList(
-      {
-        ...commonQueryForm,
-        ...reportQueryForm
-      },
-      true
-    );
+    if (reportTableRef.value?.getList) {
+      console.log("刷新危急值报告列表");
+      reportTableRef.value.getList({}, true);
+    } else {
+      console.warn("reportTableRef 未找到");
+    }
   } else {
-    phoneTableRef.value?.getList(
-      {
-        ...commonQueryForm,
-        ...phoneQueryForm
-      },
-      true
-    );
+    phoneTableRef.value?.getList({}, true);
   }
 };
 
@@ -293,12 +304,12 @@ const handlePhoneRowSelect = (row) => {
   if (row) {
     // 填充底部表单数据
     Object.assign(phoneDetailForm, {
-      dtdhr: row.telephoneCaller || "",
-      dtdhsj: row.telephoneNotificationTime || "",
-      dtdhsj_time: "",
-      jdhr: row.telephoneRecipient || "",
-      lxdh: row.telephoneNumber || "",
-      bz: row.remark || ""
+      telephoneCaller: row.telephoneCaller || "",
+      telephoneNotificationTime: row.telephoneNotificationTime || "",
+      telephoneRecipient: row.telephoneRecipient || "",
+      telephoneNumber: row.telephoneNumber || "",
+      remark: row.remark || "",
+      telephoneNotificationStatus: row.telephoneNotificationStatus || "1"
     });
   }
 };
@@ -306,36 +317,43 @@ const handlePhoneRowSelect = (row) => {
 // 提交
 const handleSubmit = async () => {
   if (activeTab.value === "phone") {
-    // 电话通知登记
-    if (!selectedPhoneRow.value) {
-      ElMessage.warning("请选择要登记的危急值记录");
+    // 电话通知登记 获取phoneTableRef勾选的行
+    const selectedRows = phoneTableRef.value?.elTableRef?.getSelectionRows?.() || [];
+    if (!selectedRows.length) {
+      ElMessage.warning("请勾选要登记的危急值电话通知记录");
+      return;
+    }
+
+    // 表单验证
+    const valid = await phoneDetailFormRef.value?.formRef?.validate().catch(() => false);
+    if (!valid) {
       return;
     }
 
     try {
       const submitData = {
-        id: selectedPhoneRow.value.id,
-        telephoneNotificationTime: phoneDetailForm.dtdhsj,
-        telephoneRecipient: phoneDetailForm.jdhr,
-        telephoneNumber: phoneDetailForm.lxdh,
-        telephoneCaller: phoneDetailForm.dtdhr,
-        remark: phoneDetailForm.bz,
-        telephoneNotificationStatus: "通知成功"
+        ids: selectedRows.map((row) => row.id),
+        telephoneNotificationTime: phoneDetailForm.telephoneNotificationTime,
+        telephoneRecipient: phoneDetailForm.telephoneRecipient,
+        telephoneNumber: phoneDetailForm.telephoneNumber,
+        telephoneCaller: phoneDetailForm.telephoneCaller,
+        remark: phoneDetailForm.remark,
+        telephoneNotificationStatus: phoneDetailForm.telephoneNotificationStatus // 1-通知成功；2-通知失败
       };
 
       const res = await ybjy_ty_xmcl_dhtz(submitData);
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success("电话通知登记成功");
         // 刷新列表
         phoneTableRef.value?.getList({}, true);
         // 清空表单
         Object.assign(phoneDetailForm, {
-          dtdhr: "",
-          dtdhsj: "",
-          dtdhsj_time: "",
-          jdhr: "",
-          lxdh: "",
-          bz: ""
+          telephoneCaller: "",
+          telephoneNotificationTime: "",
+          telephoneRecipient: "",
+          telephoneNumber: "",
+          remark: "",
+          telephoneNotificationStatus: "1"
         });
         selectedPhoneRow.value = null;
       } else {
@@ -354,18 +372,15 @@ const handleSubmit = async () => {
     }
 
     try {
-      const ids = selectedRows.map(row => row.id);
+      const ids = selectedRows.map((row) => row.id);
       const res = await ybjy_ty_xmcl_wjzSent({ ids });
-      if (res.code === 0) {
+      if (res.code === 200) {
         ElMessage.success("危急值发送成功");
         // 刷新列表
         reportTableRef.value?.getList({}, true);
-      } else {
-        ElMessage.error(res.message || "发送失败");
       }
     } catch (error) {
       console.error("危急值发送失败:", error);
-      ElMessage.error(error?.message || "发送失败");
     }
   }
 };
@@ -375,31 +390,33 @@ const handleClose = () => {
   dialogVisible.value = false;
   // 重置表单
   Object.assign(commonQueryForm, {
-    jybm: "",
-    jysj: []
+    groupId: "",
+    dateRange: []
   });
   Object.assign(reportQueryForm, {
-    fssf: "全部",
-    clsf: "全部"
+    isCriticalSent: "-1",
+    processStatus: "-1"
   });
   Object.assign(phoneQueryForm, {
-    dhtzzt: "未通知"
+    telephoneNotificationStatus: "-1"
   });
   Object.assign(phoneDetailForm, {
-    dtdhr: "",
-    dtdhsj: "",
-    dtdhsj_time: "",
-    jdhr: "",
-    lxdh: "",
-    bz: ""
+    telephoneCaller: "",
+    telephoneNotificationTime: "",
+    telephoneRecipient: "",
+    telephoneNumber: "",
+    remark: "",
+    telephoneNotificationStatus: "1" // 默认为通知成功
   });
 };
 
 // 打开弹窗
-const open = (gId) => {
+const open = async (gId) => {
   groupId.value = gId;
   dialogVisible.value = true;
   activeTab.value = "report";
+  await getGroupList();
+  commonQueryForm.groupId = gId;
   // 加载数据
   setTimeout(() => {
     if (reportTableRef.value?.getList) {
@@ -407,7 +424,10 @@ const open = (gId) => {
     }
   }, 100);
 };
-
+const getGroupList = async () => {
+  const res = await getCurrentUserCheckGroup({ status: 1 });
+  groupOptions.value = res.data;
+};
 defineExpose({
   open
 });

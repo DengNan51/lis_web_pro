@@ -154,8 +154,8 @@ const leftColumns = [
   { prop: "qcMaterialName", label: "仪器质控物", minWidth: 80, showOverflowTooltip: true },
   { prop: "batchNumber", label: "批号", minWidth: 80, showOverflowTooltip: true },
   { prop: "concentrationName", label: "浓度", minWidth: 80, showOverflowTooltip: true },
-  { prop: "targetValueStartDate", label: "靶向开始日期", minWidth: 120, showOverflowTooltip: true },
-  { prop: "targetValueEndDate", label: "靶向结束日期", minWidth: 120, showOverflowTooltip: true }
+  { prop: "targetValueStartDate", label: "靶值开始日期", minWidth: 120, showOverflowTooltip: true },
+  { prop: "targetValueEndDate", label: "靶值结束日期", minWidth: 120, showOverflowTooltip: true }
 ];
 
 /**

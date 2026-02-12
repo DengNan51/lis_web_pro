@@ -18,8 +18,8 @@
       </div>
     </div>
     <div class="flex-1 min-h-0 p-3">
-      <div class="h-full border border-[#e5e6eb] rounded-md overflow-hidden">
-        <el-table v-loading="loading" :data="tableData" height="100%" border highlight-current-row :header-cell-style="{ background: '#f7f8fa', color: '#333' }">
+      <div class="h-full flex flex-col overflow-hidden border border-[#e5e6eb] rounded-md">
+        <el-table class="flex-1" v-loading="loading" :data="tableData" height="100%" border highlight-current-row :header-cell-style="{ background: '#f7f8fa', color: '#333' }">
           <el-table-column type="index" label="行号" width="70" />
           <el-table-column prop="itemName" label="项目名称" min-width="160" show-overflow-tooltip />
           <el-table-column prop="code" label="项目编码" min-width="160" />
@@ -55,6 +55,8 @@
             </template>
           </el-table-column>
         </el-table>
+      <Pagination :total="pagination.total" :page="pagination.pageNum" :size="pagination.pageSize" @onChange="PaginationChange" :pageSizes="pagination.pageSizes"/>
+        
       </div>
     </div>
 
@@ -66,6 +68,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted } from "vue";
 import { ElMessage } from "element-plus";
+import Pagination from "@/components/pagination/index.vue";
 import {
   getDictTypeList, // 查询字典类型下拉框列表
   getQueryPage, //  分页查询
@@ -80,7 +83,18 @@ const tableData = ref([]);
 const copyDlgVisible = ref(false);
 const dynamicColumns = ref([]); // 动态列配置
 const loading = ref(false);
-
+const pagination = reactive({
+   total : 0,
+   pageNum: 1,
+   pageSize: 25,
+   pageSizes:[25,50,100]
+   });
+// 分页器
+const PaginationChange = ({ page, size }) => {
+  pagination.pageNum = page;
+  pagination.pageSize = size;
+  loadList();
+};
 // 加载动态列配置
 const loadDynamicColumns = async () => {
   try {
@@ -101,14 +115,15 @@ const loadList = async () => {
   try {
     loading.value = true;
     const params = {
-      pageNum: 1,
-      pageSize: 999,
+      pageNum: pagination.pageNum,
+      pageSize: pagination.pageSize,
       keyword: query.keyword,
       type: query.type,
     };
     const response = await getQueryPage(params);
     if (response.code === 200 && response.data?.records) {
       tableData.value = response.data.records;
+      pagination.total =response.data.total? Number(response.data.total) : 0
     } else {
       ElMessage.error(response.message || '获取数据失败');
       tableData.value = [];
@@ -130,6 +145,8 @@ const refresh = () => {
 const resetQuery = () => {
   query.keyword = "";
   query.dateSourceId = "";
+  pagination.pageNum = 1
+  pagination.pageSize = 25
   loadList();
 };
 

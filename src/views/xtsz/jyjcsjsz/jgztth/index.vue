@@ -84,7 +84,7 @@ const emptyForm = {
   tname: "",
   code: "",
   nameShort: "",
-  showName:'',
+  showName: "",
   userCode: "",
   dictType: "",
   color: "#E6A23C",
@@ -101,24 +101,25 @@ const form = reactive({ ...emptyForm });
 // 表单配置（颜色用 slot 渲染）
 const formConfig = computed(() => [
   { type: "input", label: "状态名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "状态编码", span: 12, prop: "code" },
-  { type: "input", label: "简称", span: 12, prop: "nameShort" },
+  { type: "input", label: "状态编码", span: 12, prop: "code", attrs: { disabled: Boolean(form.id) } },
+  // { type: "input", label: "简称", span: 12, prop: "nameShort" },
   { type: "input", label: "显示状态名称", span: 12, prop: "showName" },
-  { type: "select", label: "字典类型", span: 12, prop: "dictType", options: dicts.value.result_status, attrs: { placeholder: "请选择", valueKey: "value", labelKey: "name" } },
+  { type: "select", label: "字典类型", span: 12, prop: "dictType", options: dicts.value.result_status, attrs: { placeholder: "请选择", valueKey: "value", labelKey: "name" }, rules: [{ required: true, message: "请选择字典类型", trigger: "blur" }] },
   { type: "slot", label: "颜色", span: 12, prop: "color" },
-  { type: "input", label: "用户编码", span: 12, prop: "userCode" },
+  // { type: "input", label: "用户编码", span: 12, prop: "userCode" },
   { type: "input", label: "备注", span: 24, prop: "remark" },
-  { type: "switch", label: "启用", span: 12, prop: "status" }
+  { type: "switch", label: "启用", span: 12, prop: "status", attrs: { "active-value": 1, "inactive-value": 0 } }
 ]);
 
 // 表格列
 const columns = [
   { prop: "dictTypeName", label: "字典类型", width: 120 },
   { prop: "tname", label: "状态名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "userCode", label: "编码", width: 100 },
-  { prop: "nameShort", label: "简称", width: 100 },
+  { prop: "code", label: "编码", width: 100 },
+  // { prop: "nameShort", label: "简称", width: 100 },
   { prop: "showName", label: "显示状态名称", width: 100 },
   { prop: "color", label: "颜色", width: 90 },
+  { prop: "remark", label: "备注", width: 90 },
   { prop: "status", label: "是否启用", width: 100 }
 ];
 
@@ -145,7 +146,7 @@ const onRowClick = async (row) => {
   formRef.value?.clearValidate?.();
   selectedRow.value = row;
   isAdding.value = false;
-  Object.assign(form, { ...emptyForm, ...row, status: Number(row.status) === 1 ? true : false });
+  Object.assign(form, { ...emptyForm, ...row });
 };
 
 const handleAdd = () => {

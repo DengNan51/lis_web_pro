@@ -36,7 +36,7 @@ import {
   ybjy_ty_ybjg_unsetList, //查询样本未添加项目
   ybjy_ty_ybjg_addItem //新增项目
 } from "@/api/server/ybjy/ybjy_right_ljz";
-const emits = defineEmits(["confirm"]);
+const emits = defineEmits(["success"]);
 
 const visible = ref(false);
 const loading = ref(false);
@@ -96,7 +96,7 @@ const loadItemList = async () => {
       sampleId: sampleData.value.id
     });
 
-    if (res.code === 0 && res.data) {
+    if (res.code === 200 && res.data) {
       tableData.value = res.data;
     } else {
       ElMessage.error(res.message || "查询项目列表失败");
@@ -126,7 +126,7 @@ const handleSelectionChange = (rows) => {
 };
 
 /**
- * 确认选择
+ * 确认选择并调用新增项目接口
  */
 const handleConfirm = async () => {
   if (selectedRows.value.length === 0) {
@@ -134,10 +134,34 @@ const handleConfirm = async () => {
     return;
   }
 
+  if (!sampleData.value?.id) {
+    ElMessage.warning("样本信息不完整");
+    return;
+  }
+
   try {
     loading.value = true;
-    emits("confirm", selectedRows.value);
-    visible.value = false;
+
+    // 调用新增项目接口
+    const itemIds = selectedRows.value.map((item) => {
+      return { id: item.id };
+    });
+    const res = await ybjy_ty_ybjg_addItem({
+      itemIds: itemIds,
+      sampleId: sampleData.value.id
+    });
+
+    if (res.code === 200) {
+      ElMessage.success("新增项目成功");
+      visible.value = false;
+      // 通知父组件刷新表格
+      emits("success");
+    } else {
+      ElMessage.error(res.message || "新增项目失败");
+    }
+  } catch (error) {
+    console.error("新增项目失败:", error);
+    ElMessage.error(error?.message || "新增项目失败");
   } finally {
     loading.value = false;
   }

@@ -1,5 +1,5 @@
 <template>
-  <div class=" h-full w-full flex flex-col overflow-hidden p-[12px]">
+  <div class="h-full w-full flex flex-col overflow-hidden p-[12px]">
     <!-- 筛选栏 -->
     <div class="flex items-center gap-4 mb-3 flex-wrap">
       <span class="text-sm text-gray-700">仪器</span>
@@ -8,8 +8,7 @@
       </el-select>
 
       <span class="text-sm text-gray-700">仪器检验日期</span>
-      <el-date-picker v-model="filterDate" type="date" placeholder="请选择日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD"
-        class="w-[200px]" @change="handleFilterChange" />
+      <el-date-picker v-model="filterDate" type="date" placeholder="请选择日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" class="w-[200px]" @change="handleFilterChange" />
 
       <span class="text-sm text-gray-700">仪器样本号</span>
       <el-input v-model="filterSampleNo" placeholder="请输入" clearable class="w-[200px]" @change="handleFilterChange" />
@@ -22,23 +21,17 @@
     <div class="flex-1 flex gap-3 overflow-hidden min-h-0">
       <!-- 左侧：仪器样本列表 -->
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0">
-        <div class="px-3 py-2 bg-gray-50 border-b border-[#e5e6eb] font-semibold text-sm">
-          仪器样本列表
-        </div>
+        <div class="px-3 py-2 bg-gray-50 border-b border-[#e5e6eb] font-semibold text-sm">仪器样本列表</div>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="leftTableRef" class="flex-1" :columns="leftColumns" :data="leftTableData"
-            :highlight-current-row="true" :pagination-is-show="false" @handleCurrentChange="onLeftRowClick" />
+          <ShowTable ref="leftTableRef" class="flex-1" :columns="leftColumns" :data="leftTableData" :highlight-current-row="true" :pagination-is-show="false" @handleCurrentChange="onLeftRowClick" />
         </div>
       </div>
 
       <!-- 右侧：仪器项目结果列表 -->
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0">
-        <div class="px-3 py-2 bg-gray-50 border-b border-[#e5e6eb] font-semibold text-sm">
-          仪器项目结果列表
-        </div>
+        <div class="px-3 py-2 bg-gray-50 border-b border-[#e5e6eb] font-semibold text-sm">仪器项目结果列表</div>
         <div class="flex-1 min-h-0">
-          <ShowTable ref="rightTableRef" class="flex-1" :columns="rightColumns" :data="rightTableData"
-            :pagination-is-show="false" :index-type="true" />
+          <ShowTable ref="rightTableRef" class="flex-1" :columns="rightColumns" :data="rightTableData" :pagination-is-show="false" :index-type="true" />
         </div>
       </div>
     </div>
@@ -46,10 +39,13 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted, nextTick } from 'vue';
-import ShowTable from '@/components/showTable/index.vue';
-import { http } from '@/api/index';
-
+import { ref, watch, onMounted, nextTick } from "vue";
+import { ElMessage } from "element-plus";
+import ShowTable from "@/components/showTable/index.vue";
+import {
+  ybjy_ty_syyqjg_list, //仪器样本列表
+  ybjy_ty_syyqjg_itemList //仪器项目结果列表
+} from "@/api/server/ybjy/ybjy_right_ljz";
 const props = defineProps({
   sampleData: { type: Object, default: null }
 });
@@ -61,57 +57,37 @@ const rightTableData = ref([]);
 const selectedRow = ref(null);
 
 // 筛选条件
-const filterInstrument = ref('');
-const filterDate = ref('');
-const filterSampleNo = ref('');
+const filterInstrument = ref("");
+const filterDate = ref("");
+const filterSampleNo = ref("");
 const instrumentOptions = ref([]);
 
-// 左侧表格列配置
+// 左侧表格列配置（映射到接口字段 InstrumentSampleListVO）
 const leftColumns = [
-  { prop: 'yqjyrq', label: '仪器检验日期', minWidth: 120 },
-  { prop: 'xbh', label: '样本号', minWidth: 100 },
-  { prop: 'tmh', label: '条码号', minWidth: 150, showOverflowTooltip: true }
+  { prop: "instrumentDate", label: "仪器检验日期", minWidth: 120 },
+  { prop: "sampleNo", label: "样本号", minWidth: 100 },
+  { prop: "barCode", label: "条码号", minWidth: 150, showOverflowTooltip: true }
 ];
 
-// 右侧表格列配置
+// 右侧表格列配置（映射到接口字段 SampleItemResultVO）
 const rightColumns = [
-  { prop: 'xmmc', label: '项目名称', minWidth: 120, showOverflowTooltip: true },
-  { prop: 'bgjg', label: '报告结果', minWidth: 100 },
-  { prop: 'ysjg', label: '原始结果', minWidth: 100 },
-  { prop: 'ysjgzt', label: '原始结果状态', minWidth: 120 },
-  { prop: 'jgzt', label: '结果状态', minWidth: 100 },
-  { prop: 'jgxh', label: '结果序号', minWidth: 100 }
+  { prop: "itemName", label: "项目名称", minWidth: 120, showOverflowTooltip: true },
+  { prop: "resultValue", label: "报告结果", minWidth: 100 },
+  { prop: "originalValue", label: "原始结果", minWidth: 100 },
+  { prop: "originalResultStatus", label: "原始结果状态", minWidth: 120 },
+  { prop: "resultStatus", label: "结果状态", minWidth: 100 },
+  { prop: "sortNo", label: "结果序号", minWidth: 100 }
 ];
 
-// 加载仪器选项
+// 注意：接口文档中没有提供仪器选项查询接口，仪器筛选功能暂时保留Mock数据
+// 如果后续有接口，可以替换为实际API调用
 const loadInstrumentOptions = async () => {
-  // ==================== Mock数据（联调时删除） ====================
   instrumentOptions.value = [
-    { label: '血球分析仪-01', value: 1 },
-    { label: '生化分析仪-02', value: 2 },
-    { label: '尿液分析仪-03', value: 3 },
-    { label: '免疫分析仪-04', value: 4 }
+    { label: "血球分析仪-01", value: 1 },
+    { label: "生化分析仪-02", value: 2 },
+    { label: "尿液分析仪-03", value: 3 },
+    { label: "免疫分析仪-04", value: 4 }
   ];
-  return;
-  // ==================== Mock数据结束 ====================
-
-  try {
-    const response = await http.request('post', '/ybcl/syyqjg/instruments', {
-      data: {}
-    });
-
-    if (response.code === 200 && response.data) {
-      instrumentOptions.value = Array.isArray(response.data)
-        ? response.data.map(item => ({
-          label: item.name || item.label,
-          value: item.id || item.value
-        }))
-        : [];
-    }
-  } catch (error) {
-    console.error('加载仪器选项失败:', error);
-    instrumentOptions.value = [];
-  }
 };
 
 // 清空数据
@@ -135,76 +111,63 @@ const selectFirstRow = async () => {
   await loadRightTableData(firstRow);
 };
 
-// 加载左侧表格数据
+// 加载左侧表格数据（仪器样本列表）
 const loadLeftTableData = async () => {
   if (!props.sampleData) {
     clearAllData();
     return;
   }
 
-  // ==================== Mock数据（联调时删除） ====================
-  leftTableData.value = [
-    { id: 1, yqjyrq: '2024-01-20 08:30', xbh: 'S001', tmh: 'BC20240120001' },
-    { id: 2, yqjyrq: '2024-01-20 09:15', xbh: 'S002', tmh: 'BC20240120002' },
-    { id: 3, yqjyrq: '2024-01-20 10:00', xbh: 'S003', tmh: 'BC20240120003' },
-    { id: 4, yqjyrq: '2024-01-20 11:30', xbh: 'S004', tmh: 'BC20240120004' }
-  ];
-  await selectFirstRow();
-  return;
-  // ==================== Mock数据结束 ====================
-
   try {
-    const response = await http.request('post', '/ybcl/syyqjg/sampleList', {
-      data: {
-        ybh: props.sampleData.ybh,
-        yqid: filterInstrument.value,
-        jyrq: filterDate.value,
-        yqybh: filterSampleNo.value
-      }
+    const res = await ybjy_ty_syyqjg_list({
+      itemId: 0,
+      sortNo: "",
+      sampleId: props.sampleData?.id,
+      instrument_date: filterDate.value || "",
+      sampleNo: filterSampleNo.value || "",
+      instrumentId: filterInstrument.value
     });
 
-    if (response.code === 200 && response.data) {
-      leftTableData.value = Array.isArray(response.data) ? response.data : [];
+    if (res?.code === 0 || res?.code === 200) {
+      leftTableData.value = Array.isArray(res.data) ? res.data : [];
       await selectFirstRow();
     } else {
+      ElMessage.error(res?.message || "加载仪器样本列表失败");
       clearAllData();
     }
   } catch (error) {
-    console.error('加载仪器样本列表失败:', error);
+    console.error("加载仪器样本列表失败:", error);
+    ElMessage.error("加载仪器样本列表失败，请重试");
     clearAllData();
   }
 };
 
-// 加载右侧表格数据
+// 加载右侧表格数据（仪器项目结果列表）
 const loadRightTableData = async (row) => {
   if (!row) {
     rightTableData.value = [];
     return;
   }
 
-  // ==================== Mock数据（联调时删除） ====================
-  rightTableData.value = [
-    { id: 1, xmmc: '白细胞', bgjg: '6.5', ysjg: '6.52', ysjgzt: '正常', jgzt: '合格', jgxh: '001' },
-    { id: 2, xmmc: '红细胞', bgjg: '4.8', ysjg: '4.82', ysjgzt: '正常', jgzt: '合格', jgxh: '002' },
-    { id: 3, xmmc: '血红蛋白', bgjg: '145', ysjg: '145.3', ysjgzt: '正常', jgzt: '合格', jgxh: '003' },
-    { id: 4, xmmc: '血小板', bgjg: '220', ysjg: '220.5', ysjgzt: '正常', jgzt: '合格', jgxh: '004' },
-    { id: 5, xmmc: '中性粒细胞', bgjg: '65.2', ysjg: '65.18', ysjgzt: '正常', jgzt: '合格', jgxh: '005' }
-  ];
-  return;
-  // ==================== Mock数据结束 ====================
-
   try {
-    const response = await http.request('post', '/ybcl/syyqjg/resultList', {
-      data: {
-        yqybid: row.id
-      }
+    const res = await ybjy_ty_syyqjg_itemList({
+      itemId: '',
+      sortNo: "",
+      sampleId: row.sampleId || "",
+      instrument_date: row.instrumentDate || "",
+      sampleNo: row.sampleNo || "",
+      instrumentId: filterInstrument.value
     });
 
-    if (response.code === 200 && response.data) {
-      rightTableData.value = Array.isArray(response.data) ? response.data : [];
+    if (res?.code === 0 || res?.code === 200) {
+      rightTableData.value = Array.isArray(res.data) ? res.data : [];
+    } else {
+      ElMessage.error(res?.message || "加载仪器项目结果列表失败");
+      rightTableData.value = [];
     }
   } catch (error) {
-    console.error('加载仪器结果列表失败:', error);
+    console.error("加载仪器项目结果列表失败:", error);
+    ElMessage.error("加载仪器项目结果列表失败，请重试");
     rightTableData.value = [];
   }
 };
@@ -228,9 +191,9 @@ const handleQuery = () => {
 
 // 重置
 const handleReset = () => {
-  filterInstrument.value = '';
-  filterDate.value = '';
-  filterSampleNo.value = '';
+  filterInstrument.value = "";
+  filterDate.value = "";
+  filterSampleNo.value = "";
   loadLeftTableData();
 };
 
@@ -241,9 +204,9 @@ const initData = () => {
     loadLeftTableData();
   } else {
     clearAllData();
-    filterInstrument.value = '';
-    filterDate.value = '';
-    filterSampleNo.value = '';
+    filterInstrument.value = "";
+    filterDate.value = "";
+    filterSampleNo.value = "";
   }
 };
 
@@ -256,6 +219,22 @@ watch(
 
 onMounted(() => {
   initData();
+});
+
+// ========== 暴露刷新方法给父组件 ==========
+/**
+ * 刷新当前 Tab 数据
+ * 用于父组件在 tab 切换或样本变化时调用
+ */
+const refreshData = () => {
+  if (props.sampleData?.id) {
+    loadInstrumentOptions();
+    loadLeftTableData();
+  }
+};
+
+defineExpose({
+  refreshData
 });
 </script>
 

@@ -40,16 +40,43 @@
       </div>
       <!-- 中间：表格 -->
       <div class="flex-1 overflow-hidden pb-0">
-        <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true">
+        <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick">
+          <!-- 检测项目 -->
+          <template #itemName="{ row }">
+            <div :style="{ color: row.isWarning === 1 ? '#D54941' : '' }" class="flex items-center">
+              {{ row.itemName }}
+              <!-- 是否已发送危急值状态 -->
+              <img src="@/assets/image/ybcl_view/icons/发布成功.svg" alt="" class="w-[20px] h-[20px] ml-[4px]" v-if="row.isCriticalSent === 1" />
+            </div>
+          </template>
+          <!-- 简称 -->
+          <template #itemShortName="{ row }">
+            <div :style="{ color: row.isWarning === 1 ? '#D54941' : '' }">{{ row.itemShortName }}</div>
+          </template>
+          <!-- 表头 报告值 -->
+          <template #resultValue-header>
+            <span class="text-[#0b5cff]">报告值</span>
+          </template>
+          <!-- 报告值列自定义 - 点击编辑 -->
+          <template #resultValue="{ row }">
+            <div @click="handleCellClick(row)">
+              <!-- 编辑模式 -->
+              <el-input v-model="row.resultValue" :class="['w-full', { 'warning-input': row.isWarning === 1 }]" autofocus @keyup.esc="handleCellCancel(row)" @click.stop />
+            </div>
+          </template>
           <!-- 结果状态列自定义 -->
           <template #resultStatus="{ row }">
-            <div class="flex items-center gap-1">
-              <el-icon :class="['text-sm', row.resultStatus === 'up' ? 'text-red-500' : row.resultStatus === 'down' ? 'text-blue-500' : 'text-gray-400']">
-                <ArrowUp v-if="row.resultStatus === 'up'" />
-                <ArrowDown v-if="row.resultStatus === 'down'" />
-                <Minus v-if="row.resultStatus === 'normal'" />
-              </el-icon>
-            </div>
+            <div :style="{ color: row.resultColor }">{{ row.isWarning === 1 ? row.resultStatus : "" }}</div>
+          </template>
+          <!-- 表头 结果说明 -->
+          <template #resultDescription-header>
+            <span class="text-[#0b5cff]">结果说明</span>
+          </template>
+          <!-- 结果说明 -->
+          <template #resultDescription="{ row }">
+            <el-select v-model="row.resultDescription" multiple filterable allow-create default-first-option :reserve-keyword="false" placeholder="请选择/输入">
+              <el-option v-for="(item,index) in xmdyList" :key="index" :label="item.label" :value="item.label" />
+            </el-select>
           </template>
         </ShowTable>
       </div>
@@ -67,16 +94,16 @@
 
     <!-- 危急值处理弹框 -->
     <DialogWjzcl ref="dialogWjzclRef" />
-    
+
     <!-- 新增项目弹框 -->
-    <DialogAddItem ref="dialogAddItemRef" @confirm="handleAddItemConfirm" />
+    <DialogAddItem ref="dialogAddItemRef" @success="handleAddItemSuccess" />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted, nextTick, watch } from "vue";
 import { ElMessage } from "element-plus";
-import { ArrowDown, ArrowUp, Minus, Rank } from "@element-plus/icons-vue";
+import { ArrowDown, ArrowUp, Minus, Rank, Promotion } from "@element-plus/icons-vue";
 // 移除Vue3DraggableResizable依赖，使用原生JavaScript拖拽
 import ShowTable from "@/components/showTable/index.vue";
 import ButtonsComp from "../../../ButtonsComp/ButtonsComp.vue";
@@ -88,17 +115,16 @@ import DialogAddItem from "./Dialog_ybjg_addItem.vue";
 import {
   ybjy_ty_ybjg_tableList, //表格接口
   ybjy_ty_ybjg_picture, //查询图片list图片接口
-  ybjy_ty_ybjg_deleteItem, //删除项目
-  ybjy_ty_ybjg_save, //保存表格
+  ybjy_ty_ybjg_deleteItem, //删除项目 点击删除按钮
+  ybjy_ty_ybjg_save, //保存表格 点击保存按钮
   //项目处理
-  ybjy_ty_xmcl_itemRecheck,//选中项目复查
-  ybjy_ty_xmcl_itemRecheckUndo,//选中项目取消复查
-  ybjy_ty_xmcl_sampleRecheck,//整单复查
-  ybjy_ty_xmcl_sampleRecheckUndo,//整单取消复查
-  ybjy_ty_xmcl_bothRecheck,//整单双向重发
-  ybjy_ty_xmcl_emptyItemRecheck,//空结果双向重发
-  ybjy_ty_xmcl_deleteEmptyItem,//删除空结果项目
-
+  ybjy_ty_xmcl_itemRecheck, //选中项目复查
+  ybjy_ty_xmcl_itemRecheckUndo, //选中项目取消复查
+  ybjy_ty_xmcl_sampleRecheck, //整单复查
+  ybjy_ty_xmcl_sampleRecheckUndo, //整单取消复查
+  ybjy_ty_xmcl_bothRecheck, //整单双向重发
+  ybjy_ty_xmcl_emptyItemRecheck, //空结果双向重发
+  ybjy_ty_xmcl_deleteEmptyItem //删除空结果项目
 } from "@/api/server/ybjy/ybjy_right_ljz";
 // 组件选项
 defineOptions({
@@ -124,6 +150,10 @@ const tableRef = ref();
 const commentInfo = ref({});
 const dialogWjzclRef = ref();
 const dialogAddItemRef = ref();
+
+// 编辑状态管理
+const editingCellId = ref(null); // 当前正在编辑的行 ID
+const originalValue = ref(null); // 编辑前的原始值
 
 // 列控制数据的本地副本
 const columnControlsLocal = ref([]);
@@ -177,20 +207,20 @@ const btnConfig = ref([
 
 // 列控制配置
 const columnControls = ref([
-  { prop: "groupName", label: "组合项目", visible: true, minWidth: 120 },
-  { prop: "testItem", label: "检测项目", visible: true, minWidth: 100 },
-  { prop: "abbreviation", label: "简称", visible: true, width: 80 },
-  { prop: "reportValue", label: "报告值", visible: true, minWidth: 100 },
+  { prop: "groupItemName", label: "组合项目", visible: true, minWidth: 120 },
+  { prop: "itemName", label: "检测项目", visible: true, minWidth: 100 },
+  { prop: "itemShortName", label: "简称", visible: true, width: 80 },
+  { prop: "resultValue", label: "报告值", visible: true, minWidth: 100, showOverflowTooltip: false },
   { prop: "resultStatus", label: "结果状态", visible: true, width: 80, showOverflowTooltip: false },
-  { prop: "unit", label: "结果单位", visible: true, width: 80 },
+  { prop: "resultUnit", label: "结果单位", visible: true, width: 80 },
   { prop: "referenceRange", label: "参考范围", visible: true, minWidth: 120 },
-  { prop: "originalValue", label: "原始值", visible: false, minWidth: 100 },
-  { prop: "instrument", label: "检验仪器", visible: true, width: 100 },
-  { prop: "testHistory", label: "历史结果", visible: false, minWidth: 120 },
-  { prop: "riskRange", label: "危急值范围", visible: false, minWidth: 120 },
-  { prop: "resultDescription", label: "结果说明", visible: false, minWidth: 150 }
+  { prop: "originalValue", label: "原始值", visible: true, minWidth: 100 },
+  { prop: "instrumentName", label: "检验仪器", visible: true, width: 100 },
+  { prop: "historyResult", label: "历史结果", visible: true, minWidth: 120 },
+  { prop: "criticalRange", label: "危急值范围", visible: true, minWidth: 120 },
+  { prop: "resultDescription", label: "结果说明", visible: true, minWidth: 150 }
 ]);
-
+const xmdyList = ref([]);//项目短语下拉list
 // 根据显示配置生成可见列
 const visibleColumns = computed(() => {
   return columnControlsLocal.value
@@ -208,15 +238,15 @@ const visibleColumns = computed(() => {
 const imageList = ref([]);
 
 // 表格数据API
-const getTableListApi = (params) => {
+const getTableListApi = async (params) => {
   if (!props.sampleData?.id) {
     return Promise.resolve({ code: 0, data: [] });
   }
-
-  return ybjy_ty_ybjg_tableList({
+  let res = await ybjy_ty_ybjg_tableList({
     sampleId: props.sampleData.id,
     ...params
   });
+  return res;
 };
 
 // 加载图片列表
@@ -231,11 +261,12 @@ const loadImageList = async () => {
       sampleId: props.sampleData.id
     });
 
-    if (res.code === 0 && res.data) {
+    if (res.code === 200 && res.data) {
       imageList.value = res.data.map((item, index) => ({
         id: index,
         name: item.itemName || item.itemShortName || `图片${index + 1}`,
-        url: item.url
+        url: item.url,
+        imageBase64: item.imageBase64
       }));
     }
   } catch (error) {
@@ -277,6 +308,64 @@ const handleColumnOrderChange = (newOrderedList) => {
     }
   });
 };
+const tableClickRow = ref({});
+//表格某行点击tableRowClick
+const tableRowClick = (row) => {
+  console.log("行点击事件:", row);
+  // 表格点击选中数据
+  tableClickRow.value = row;
+};
+
+/**
+ * 表格行上移/下移
+ * @param {string} direction - 'up' 上移, 'down' 下移
+ */
+const handleMoveRow = (direction) => {
+  if (!tableClickRow.value?.id) {
+    ElMessage.warning(`请先选择要${direction === "up" ? "上移" : "下移"}的项目`);
+    return;
+  }
+
+  // 获取表格当前数据
+  const tableData = tableRef.value?.tableData || [];
+
+  if (tableData.length === 0) {
+    ElMessage.warning("表格暂无数据");
+    return;
+  }
+
+  // 找到选中行的索引
+  const currentIndex = tableData.findIndex((item) => item.id === tableClickRow.value.id);
+
+  if (currentIndex === -1) {
+    ElMessage.warning("未找到选中的行");
+    return;
+  }
+
+  // 计算目标索引
+  const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
+
+  // 边界检查
+  if (targetIndex < 0) {
+    ElMessage.warning("已经是第一行，无法上移");
+    return;
+  }
+  if (targetIndex >= tableData.length) {
+    ElMessage.warning("已经是最后一行，无法下移");
+    return;
+  }
+
+  // 交换位置
+  [tableData[currentIndex], tableData[targetIndex]] = [tableData[targetIndex], tableData[currentIndex]];
+
+  // 更新表格数据（触发视图更新）
+  tableRef.value.tableData = [...tableData];
+
+  // 更新选中行的引用（保持选中状态）
+  tableClickRow.value = tableData[targetIndex];
+
+  ElMessage.success(`${direction === "up" ? "上移" : "下移"}成功`);
+};
 
 // 清理旧的拖拽处理代码
 
@@ -291,61 +380,49 @@ const handleAction = (action) => {
       dialogAddItemRef.value?.open(props.sampleData);
       break;
     case "保存":
-      ElMessage.info("执行操作: 保存");
-      // TODO: 实现保存逻辑
+      handleSave();
       break;
     case "删除项目":
       if (selectedRows.length === 0) {
         ElMessage.warning("请先选择要删除的项目");
         return;
       }
-      ElMessage.info(`执行操作: 删除项目，已选择 ${selectedRows.length} 条`);
-      // TODO: 实现删除项目逻辑
+      handleDeleteItem(selectedRows);
       break;
     case "上移":
-      if (selectedRows.length === 0) {
-        ElMessage.warning("请先选择要上移的项目");
-        return;
-      }
-      ElMessage.info("执行操作: 上移");
-      // TODO: 实现上移逻辑
+      handleMoveRow("up");
       break;
     case "下移":
-      if (selectedRows.length === 0) {
-        ElMessage.warning("请先选择要下移的项目");
-        return;
-      }
-      ElMessage.info("执行操作: 下移");
-      // TODO: 实现下移逻辑
+      handleMoveRow("down");
       break;
     case "选中项目复查":
       if (selectedRows.length === 0) {
         ElMessage.warning("请先选择要复查的项目");
         return;
       }
-      handleItemRecheck(selectedRows);
+      handleItemRecheck(selectedRows.map((row) => row.id));
       break;
     case "选中项目取消复查":
       if (selectedRows.length === 0) {
         ElMessage.warning("请先选择要取消复查的项目");
         return;
       }
-      handleItemRecheckUndo(selectedRows);
+      handleItemRecheckUndo(selectedRows.map((row) => row.id));
       break;
     case "整单复查":
-      handleSampleRecheck();
+      handleSampleRecheck(props.sampleData?.id);
       break;
     case "整单取消复查":
-      handleSampleRecheckUndo();
+      handleSampleRecheckUndo(props.sampleData?.id);
       break;
     case "整单双向重发":
-      handleBothRecheck();
+      handleBothRecheck(props.sampleData?.id);
       break;
     case "空结果双向重发":
-      handleEmptyItemRecheck();
+      handleEmptyItemRecheck(props.sampleData?.id);
       break;
     case "删除空结果项目":
-      handleDeleteEmptyItem();
+      handleDeleteEmptyItem(props.sampleData?.id);
       break;
     default:
       ElMessage.info(`执行操作: ${action}`);
@@ -358,166 +435,179 @@ const handleWjzcl = () => {
 };
 
 // 选中项目复查
-const handleItemRecheck = async (rows) => {
+const handleItemRecheck = async (ids) => {
   try {
-    const ids = rows.map(row => row.id);
     const res = await ybjy_ty_xmcl_itemRecheck({ ids });
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("选中项目复查成功");
       tableRef.value?.getList({}, true);
     } else {
-      ElMessage.error(res.message || "操作失败");
     }
   } catch (error) {
     console.error("选中项目复查失败:", error);
-    ElMessage.error(error?.message || "操作失败");
   }
 };
 
 // 选中项目取消复查
-const handleItemRecheckUndo = async (rows) => {
+const handleItemRecheckUndo = async (ids) => {
   try {
-    const ids = rows.map(row => row.id);
     const res = await ybjy_ty_xmcl_itemRecheckUndo({ ids });
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success("取消复查成功");
       tableRef.value?.getList({}, true);
     } else {
-      ElMessage.error(res.message || "操作失败");
     }
   } catch (error) {
     console.error("取消复查失败:", error);
-    ElMessage.error(error?.message || "操作失败");
   }
 };
 
 // 整单复查
-const handleSampleRecheck = async () => {
-  if (!props.sampleData?.id) {
+const handleSampleRecheck = async (sampleId) => {
+  if (!sampleId) {
     ElMessage.warning("样本信息不完整");
     return;
   }
 
   try {
-    const res = await ybjy_ty_xmcl_sampleRecheck(props.sampleData);
-    if (res.code === 0) {
+    const res = await ybjy_ty_xmcl_sampleRecheck({ sampleId });
+    if (res.code === 200) {
       ElMessage.success("整单复查成功");
       tableRef.value?.getList({}, true);
     } else {
-      ElMessage.error(res.message || "操作失败");
     }
   } catch (error) {
     console.error("整单复查失败:", error);
-    ElMessage.error(error?.message || "操作失败");
   }
 };
 
 // 整单取消复查
-const handleSampleRecheckUndo = async () => {
-  if (!props.sampleData?.id) {
+const handleSampleRecheckUndo = async (sampleId) => {
+  if (!sampleId) {
     ElMessage.warning("样本信息不完整");
     return;
   }
 
   try {
-    const res = await ybjy_ty_xmcl_sampleRecheckUndo(props.sampleData);
-    if (res.code === 0) {
+    const res = await ybjy_ty_xmcl_sampleRecheckUndo({ sampleId });
+    if (res.code === 200) {
       ElMessage.success("取消整单复查成功");
       tableRef.value?.getList({}, true);
     } else {
-      ElMessage.error(res.message || "操作失败");
     }
   } catch (error) {
     console.error("取消整单复查失败:", error);
-    ElMessage.error(error?.message || "操作失败");
   }
 };
 
 // 整单双向重发
-const handleBothRecheck = async () => {
-  if (!props.sampleData?.id) {
+const handleBothRecheck = async (sampleId) => {
+  if (!sampleId) {
     ElMessage.warning("样本信息不完整");
     return;
   }
 
   try {
-    const res = await ybjy_ty_xmcl_bothRecheck(props.sampleData);
-    if (res.code === 0) {
+    const res = await ybjy_ty_xmcl_bothRecheck({ sampleId });
+    if (res.code === 200) {
       ElMessage.success("整单双向重发成功");
       tableRef.value?.getList({}, true);
     } else {
-      ElMessage.error(res.message || "操作失败");
     }
   } catch (error) {
     console.error("整单双向重发失败:", error);
-    ElMessage.error(error?.message || "操作失败");
   }
 };
 
 // 空结果双向重发
-const handleEmptyItemRecheck = async () => {
-  if (!props.sampleData?.id) {
+const handleEmptyItemRecheck = async (sampleId) => {
+  if (!sampleId) {
     ElMessage.warning("样本信息不完整");
     return;
   }
 
   try {
-    const res = await ybjy_ty_xmcl_emptyItemRecheck(props.sampleData);
-    if (res.code === 0) {
+    const res = await ybjy_ty_xmcl_emptyItemRecheck({ sampleId });
+    if (res.code === 200) {
       ElMessage.success("空结果双向重发成功");
       tableRef.value?.getList({}, true);
     } else {
-      ElMessage.error(res.message || "操作失败");
     }
   } catch (error) {
     console.error("空结果双向重发失败:", error);
-    ElMessage.error(error?.message || "操作失败");
   }
 };
 
 // 删除空结果项目
-const handleDeleteEmptyItem = async () => {
-  if (!props.sampleData?.id) {
+const handleDeleteEmptyItem = async (sampleId) => {
+  if (!sampleId) {
     ElMessage.warning("样本信息不完整");
     return;
   }
 
   try {
-    const res = await ybjy_ty_xmcl_deleteEmptyItem(props.sampleData);
-    if (res.code === 0) {
+    const res = await ybjy_ty_xmcl_deleteEmptyItem({ sampleId });
+    if (res.code === 200) {
       ElMessage.success("删除空结果项目成功");
       tableRef.value?.getList({}, true);
     } else {
-      ElMessage.error(res.message || "操作失败");
     }
   } catch (error) {
     console.error("删除空结果项目失败:", error);
-    ElMessage.error(error?.message || "操作失败");
   }
 };
 
-// 新增项目确认回调
-const handleAddItemConfirm = async (items) => {
+// 保存表格数据
+const handleSave = async () => {
   try {
-    const itemIds = items.map(item => item.id);
-    const res = await ybjy_ty_ybjg_addItem({
-      itemIds: itemIds,
-      sampleId: props.sampleData?.id
-    });
+    // 获取表格所有数据
+    const tableData = tableRef.value?.tableData || [];
 
-    if (res.code === 0) {
-      ElMessage.success("新增项目成功");
+    if (tableData.length === 0) {
+      ElMessage.warning("暂无数据需要保存");
+      return;
+    }
+
+    const res = await ybjy_ty_ybjg_save(tableData);
+    if (res.code === 200) {
+      ElMessage.success("保存成功");
       // 刷新表格
       if (tableRef.value?.getList) {
         tableRef.value.getList({}, true);
       }
     } else {
-      ElMessage.error(res.message || "新增项目失败");
     }
   } catch (error) {
-    console.error("新增项目失败:", error);
-    ElMessage.error(error?.message || "新增项目失败");
+    console.error("保存失败:", error);
   }
+};
+
+// 删除项目
+const handleDeleteItem = async (rows) => {
+  try {
+    const ids = rows.map((row) => row.id);
+    const res = await ybjy_ty_ybjg_deleteItem({ ids });
+    if (res.code === 200) {
+      ElMessage.success("删除成功");
+      // 刷新表格
+      if (tableRef.value?.getList) {
+        tableRef.value.getList({}, true);
+      }
+    } else {
+    }
+  } catch (error) {
+    console.error("删除失败:", error);
+  }
+};
+
+// 新增项目成功回调 - 刷新表格
+const handleAddItemSuccess = () => {
+  // 刷新表格
+  if (tableRef.value?.getList) {
+    tableRef.value.getList({}, true);
+  }
+  // 刷新图片
+  loadImageList();
 };
 
 // 评论更新处理
@@ -531,19 +621,83 @@ const handleCommentSave = (data) => {
   // TODO: 实现评语保存逻辑
 };
 
+// ========== 单元格编辑功能 ==========
+/**
+ * 点击单元格进入编辑模式
+ */
+const handleCellClick = (row) => {
+  // 如果已经在编辑状态，不重复触发
+  if (editingCellId.value === row.id) {
+    return;
+  }
+
+  editingCellId.value = row.id;
+  originalValue.value = row.resultValue;
+};
+
+/**
+ * 取消编辑（Esc 键）
+ */
+const handleCellCancel = (row) => {
+  // 恢复原始值
+  row.resultValue = originalValue.value;
+  // 退出编辑模式
+  editingCellId.value = null;
+  originalValue.value = null;
+};
+
+/**
+ * 失焦保存单元格数据
+ */
+const handleCellBlur = async (row) => {
+  // 如果值没有变化，直接退出编辑模式
+  if (row.resultValue === originalValue.value) {
+    editingCellId.value = null;
+    originalValue.value = null;
+    return;
+  }
+
+  try {
+    // 调用保存接口（保存单行数据）
+    const res = await ybjy_ty_ybjg_save([row]);
+
+    if (res.code === 200) {
+      ElMessage.success("保存成功");
+      // 退出编辑模式
+      editingCellId.value = null;
+      originalValue.value = null;
+      // 刷新表格以获取最新数据
+      if (tableRef.value?.getList) {
+        tableRef.value.getList({}, true);
+      }
+    } else {
+      // 保存失败，恢复原始值
+      row.resultValue = originalValue.value;
+      editingCellId.value = null;
+      originalValue.value = null;
+      ElMessage.error(res.message || "保存失败");
+    }
+  } catch (error) {
+    // 保存失败，恢复原始值
+    row.resultValue = originalValue.value;
+    editingCellId.value = null;
+    originalValue.value = null;
+    console.error("保存失败:", error);
+  }
+};
+
 // 立即初始化列控制数据
 const initColumnControls = () => {
   columnControlsLocal.value = columnControls.value.map((item) => ({
     ...item
   }));
-  console.log("初始化列控制数据:", columnControlsLocal.value);
 };
 
 // 监听 sampleData 变化，刷新数据
 watch(
   () => props.sampleData,
   (newVal) => {
-    if (newVal?.id) {
+    if (newVal?.sampleNo) {
       // 刷新表格
       nextTick(() => {
         if (tableRef.value?.getList) {
@@ -561,6 +715,30 @@ watch(
 onMounted(() => {
   // 立即初始化列控制数据
   initColumnControls();
+
+  tableRef.value?.getList({}, true);
+});
+
+// ========== 暴露刷新方法给父组件 ==========
+/**
+ * 刷新当前 Tab 数据
+ * 用于父组件在 tab 切换或样本变化时调用
+ */
+const refreshData = () => {
+  if (props.sampleData?.id) {
+    // 刷新表格
+    if (tableRef.value?.getList) {
+      tableRef.value.getList({}, true);
+    }
+    // 刷新图片
+    loadImageList();
+  }
+};
+
+defineExpose({
+  tableRef,
+  refreshData,
+  loadImageList
 });
 </script>
 
@@ -570,5 +748,29 @@ onMounted(() => {
   padding: 8px;
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+// 危急值输入框样式 - 红色文本
+.warning-input {
+  :deep(.el-input__wrapper) {
+    .el-input__inner {
+      color: #d54941 !important;
+    }
+  }
+}
+
+// 单元格编辑样式
+.cursor-pointer {
+  // transition: all 0.2s ease;
+  // border-radius: 4px;
+  // margin: -2px;
+
+  // &:hover {
+  //   background-color: #f5f7fa;
+  // }
+
+  // &:active {
+  //   background-color: #e8ecf1;
+  // }
 }
 </style>

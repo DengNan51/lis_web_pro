@@ -115,11 +115,11 @@ const tabs = computed(() => {
     { label: "TAT超时警告", name: "TATcsjg" },
     { label: "项目短语", name: "Xmdy" }
   ];
-  if (selectedRow.value && selectedRow.value.typeFlag === 1) {
+  if (selectedRow.value && selectedRow.value.typeFlag == 1) {
     tabList = [
       { label: "基本信息", name: "Jbxx" },
       { label: "项目参考值维护", name: "Xmckzwh" },
-      { label: "组合项目", name: "Zhxm" },
+      // { label: "组合项目", name: "Zhxm" },
       { label: "小组仪器分配", name: "Xzyqfp" },
       { label: "TAT超时警告", name: "TATcsjg" },
       { label: "项目短语", name: "Xmdy" }

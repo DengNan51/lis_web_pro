@@ -6,12 +6,12 @@
       <el-tab-pane label="描述结果" name="bacteria">
         <div class="tab-content">
           <div class="mb-[12px]">
-            <el-input v-model="commentData.bacteriaComment" type="textarea" :rows="3" placeholder="请输入..." maxlength="500" show-word-limit />
+            <el-input v-model="commentData.resultDescription" type="textarea" :rows="3" placeholder="请输入..." maxlength="500" show-word-limit />
           </div>
           <!-- 操作人信息 -->
           <div class="text-xs text-gray-500 flex items-center felx gap-[12px]">
-            <div>操作人:{{ commentData.operator || "迪丽热玛·迪力木拉提" }}</div>
-            <div>操作时间:{{ commentData.operateTime || "2025.12.12 12:00:01" }}</div>
+            <div>操作人:{{ commentData.operatorUser }}</div>
+            <div>操作时间:{{ commentData.operatorTime }}</div>
             <el-button size="small" type="primary" @click="handleSave" class="ml-auto">保存</el-button>
           </div>
         </div>
@@ -21,13 +21,13 @@
       <el-tab-pane label="审核意见" name="review">
         <div class="tab-content">
           <div class="mb-[12px]">
-            <el-input v-model="commentData.reviewComment" type="textarea" :rows="3" placeholder="请输入..." maxlength="500" show-word-limit />
+            <el-input v-model="commentData.auditComment" type="textarea" :rows="3" placeholder="请输入..." maxlength="500" show-word-limit />
           </div>
 
           <!-- 操作人信息 -->
           <div class="text-xs text-gray-500 flex items-center felx gap-[12px]">
-            <div>操作人:{{ commentData.operator || "迪丽热玛·迪力木拉提" }}</div>
-            <div>操作时间:{{ commentData.operateTime || "2025.12.12 12:00:01" }}</div>
+            <div>操作人:{{ commentData.operatorUser }}</div>
+            <div>操作时间:{{ commentData.operatorTime }}</div>
             <el-button size="small" type="primary" @click="handleSave" class="ml-auto">保存</el-button>
           </div>
         </div>
@@ -57,25 +57,15 @@ const props = defineProps({
 
 const emit = defineEmits(["update:commentInfo", "save"]);
 
-// 耐药表型选项
-const resistanceOptions = ref([
-  { label: "请选择", value: "" },
-  { label: "敏感", value: "sensitive" },
-  { label: "耐药", value: "resistant" },
-  { label: "中度敏感", value: "intermediate" },
-  { label: "未确定", value: "undetermined" }
-]);
-
 // 当前激活的 Tab
 const activeTab = ref("bacteria");
 
 // 评论数据
 const commentData = reactive({
-  bacteriaComment: "",
-  reviewComment: "",
-  resistanceType: "",
-  operator: "迪丽热玛·迪力木拉提",
-  operateTime: "2025.12.12 12:00:01"
+  resultDescription: "",
+  auditComment: "",
+  operatorUser: "",
+  operatorTime: ""
 });
 
 // 监听props变化，更新本地数据
@@ -97,7 +87,7 @@ watch(
       loadCommentData();
     }
   },
-  { immediate: true }
+  { immediate: false }
 );
 
 // 监听本地数据变化，向外传递
@@ -113,27 +103,23 @@ watch(
  * 加载描述结果/审核意见
  */
 const loadCommentData = async () => {
-  if (!props.sampleData?.sampleNo) {
+  if (!props.sampleData?.id) {
     return;
   }
 
   try {
     const res = await ybjy_ty_ybjg_auditCommentGet({
-      sampleNo: props.sampleData.sampleNo
+      sampleId: props.sampleData.id
     });
 
-    if (res.code === 0 && res.data) {
-      // 描述结果对应 bacteriaComment
-      commentData.bacteriaComment = res.data.descriptionResult || "";
-      // 审核意见对应 reviewComment
-      commentData.reviewComment = res.data.auditOpinion || "";
+    if (res.code === 200 && res.data) {
+      // 描述结果对应 resultDescription
+      commentData.resultDescription = res.data.resultDescription || "";
+      // 审核意见对应 auditComment
+      commentData.auditComment = res.data.auditComment || "";
       // 更新操作人信息
-      if (res.data.operator) {
-        commentData.operator = res.data.operator;
-      }
-      if (res.data.operateTime) {
-        commentData.operateTime = res.data.operateTime;
-      }
+      commentData.operatorUser = res.data.operatorUser;
+      commentData.operatorTime = res.data.operatorTime;
     }
   } catch (error) {
     console.error("加载描述结果/审核意见失败:", error);
@@ -142,28 +128,28 @@ const loadCommentData = async () => {
 
 // 保存评语
 const handleSave = async () => {
-  const currentComment = activeTab.value === "bacteria" ? commentData.bacteriaComment : commentData.reviewComment;
+  const currentComment = activeTab.value === "bacteria" ? commentData.resultDescription : commentData.auditComment;
 
   if (!currentComment.trim()) {
     ElMessage.warning(`请输入${activeTab.value === "bacteria" ? "描述结果" : "审核意见"}`);
     return;
   }
 
-  if (!props.sampleData?.sampleNo) {
+  if (!props.sampleData?.id) {
     ElMessage.warning("样本信息不完整");
     return;
   }
 
   try {
     const saveData = {
-      sampleNo: props.sampleData.sampleNo,
-      descriptionResult: commentData.bacteriaComment,
-      auditOpinion: commentData.reviewComment
+      sampleId: props.sampleData.id,
+      resultDescription: commentData.resultDescription,
+      auditComment: commentData.auditComment
     };
 
     const res = await ybjy_ty_ybjg_auditCommentSave(saveData);
 
-    if (res.code === 0) {
+    if (res.code === 200) {
       // 更新操作时间
       commentData.operateTime = new Date()
         .toLocaleString("zh-CN", {
@@ -187,6 +173,9 @@ const handleSave = async () => {
     ElMessage.error(error?.message || "保存失败");
   }
 };
+onMounted(() => {
+  loadCommentData();
+});
 </script>
 
 <style scoped lang="scss">

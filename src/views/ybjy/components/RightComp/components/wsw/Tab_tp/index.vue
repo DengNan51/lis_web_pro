@@ -38,13 +38,16 @@
               highlight-current-row
               @current-change="(row) => (selected.smear = row)"
               :header-cell-class-name="(p) => getHeaderClass(p, 'smear')"
+              show-overflow-tooltip
             >
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
                   <div class="flex items-center justify-center">
-                    <img :src="jgIcon" class="w-4 h-4" alt="" />
-                    <img v-if="row.isCritical == 1" :src="wjIcon" class="w-4 h-4" alt="" />
-                    <img  :src="yzjgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 1" :src="jgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 2" :src="wjIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel == 3" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                    <!--isCriticalSent == 0 发布失败，之后找了图标换上 -->
+                    <img v-if="row.isCriticalSent === 0" :src="fbcgIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -67,7 +70,7 @@
                         class="w-full"
                         placeholder="请选择"
                       >
-                        <el-option v-for="opt in (col.options || [])" :key="opt.value" :label="opt.label" :value="opt.value" />
+                        <el-option v-for="opt in (col.options || [])" :key="opt.value" :label="opt.label" :value="opt.label" />
                       </el-select>
                     </template>
                     <template v-else>
@@ -84,27 +87,10 @@
               <el-table-column prop="examineTime" label="检验时间" width="170" />
             </el-table>
           </div>
-
-          <!-- 底部：细菌评语 / 审核意见 -->
-          <XjpyAndShyj
-            v-model:comment="xjForm.comment"
-            v-model:drugPhenotype="xjForm.drugPhenotype"
-            v-model:review="xjForm.review"
-            :operator="xjForm.operator"
-            :operate-time="xjForm.operateTime"
-            :drug-phenotype-options="xjForm.drugPhenotypeOptions"
-            @save-comment="handleSaveComment"
-            @save-review="handleSaveReview"
-          />
         </div>
       </div>
       <!-- 弹框：警告与危急值 -->
       <DialogJgywjz ref="dialogJgywjzRef" @save="handleDialogSave" @send="handleDialogSend" />
-    </div>
-
-    <!-- 右侧：图片预览 -->
-    <div v-if="props.showGraphInfo" class="right w-1/4 h-full overflow-hidden min-w-0">
-            <ImageComp :image-list="imageList" />
     </div>
   </div>
 </template>
@@ -121,18 +107,11 @@
   import yangIcon from "@/assets/image/ybcl_view/icons/阳.svg";
   import yinIcon from "@/assets/image/ybcl_view/icons/阴.svg";
   import DialogJgywjz from "../Tab_tp_jz_py/components/dialog_jgywjz.vue";
-  import XjpyAndShyj from "../xjpy_and_shyj.vue";
-  import ImageComp from "../../ImageComp.vue";
-  import sampleImg from "@/assets/image/ybcl_view/icons/微生物图示例，对完接口后删掉.png";
   import {
     tab_column_property, // 查询 table 下的列表的列属性
     tp_list, // 列表
     tp_delete, // 删除
     tp_save, // 保存、
-    xjpy_query,//细菌评语 查询
-    xjpy_save,//细菌评语 保存
-    shyj_query,//审核意见 查询
-    shyj_save,//审核意见 保存
   } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
   // 本页面数据结构约定：
@@ -148,30 +127,6 @@
     }
   });
 
-  // Mock 图片数据
-  const imageList = ref([
-    {
-      id: "1",
-      name: "RBC",
-      url: sampleImg
-    },
-    {
-      id: "2",
-      name: "PLT",
-      url: sampleImg
-    },
-    {
-      id: "3",
-      name: "DIFFSCAT",
-      url: sampleImg
-    },
-    {
-      id: "4",
-      name: "WNB",
-      url: sampleImg
-    }
-  ]);
-
   const smearTableRef = ref();
   const dialogJgywjzRef = ref();
 
@@ -179,29 +134,9 @@
     smear: null
   });
 
-  // 细菌评语/审核意见表单数据
-  const xjForm = reactive({
-    comment: "",
-    drugPhenotype: "",
-    review: "",
-    drugPhenotypeOptions: [
-      { label: "ESBL", value: "ESBL" },
-      { label: "CRE", value: "CRE" }
-    ],
-    operator: "迪丽热巴·迪力木拉提提",
-    operateTime: "2025.12.12 12:00:01"
-  });
-
-  // 细菌评语/审核意见：接口记录主键 id（保存时需要回传）
-  const xjMeta = reactive({
-    germCommentId: 0,
-    auditCommentId: 0
-  });
-
   // 表格行数据
   const makeRow = (base = {}) => {
     return {
-      id: base.id || `${Date.now()}_${Math.random().toString(16).slice(2)}`,
       // 前端编辑态标记：仅用于控制输入框/下拉是否可编辑，不参与保存
       __editing: !!base.__editing,
       status: base.status || "warn",
@@ -283,101 +218,7 @@
     });
   };
 
-
-
-  // mock的动态列数据：当接口没数据/报错时用于兜底展示（便于你后续联调接口）
-  const mockTpColumnPropertyResp = () => {
-    return {
-      code: 200,
-      message: "",
-      data: [
-        {
-          columnName: "染色方法",
-          property: "stainMethod",
-          type: 1,
-          commonList: [{ result: "KOH染色" }, { result: "革兰氏染色" }],
-          multipliedResultFlag: 0,
-          emptyFlag: 1,
-          defaultValue: "KOH染色"
-        },
-        {
-          columnName: "染色判定",
-          property: "stainJudge",
-          type: 1,
-          commonList: [{ result: "成功" }, { result: "失败" }],
-          multipliedResultFlag: 0,
-          emptyFlag: 1,
-          defaultValue: "成功"
-        },
-        {
-          columnName: "涂片结果",
-          property: "smearResult",
-          type: 0,
-          commonList: [],
-          multipliedResultFlag: 0,
-          emptyFlag: 1,
-          defaultValue: "34534"
-        },
-        {
-          columnName: "真菌涂片",
-          property: "fungalSmear",
-          type: 1,
-          commonList: [{ result: "未发现" }, { result: "发现" }],
-          multipliedResultFlag: 0,
-          emptyFlag: 1,
-          defaultValue: "未发现"
-        },
-        {
-          columnName: "结核杆菌涂片",
-          property: "mycobacteriaSmear",
-          type: 1,
-          commonList: [{ result: "未发现" }, { result: "发现" }],
-          multipliedResultFlag: 1,
-          emptyFlag: 1,
-          defaultValue: "未发现"
-        }
-      ],
-      timestamp: Date.now()
-    };
-  };
-
-  //mock的列表数据
-  const mockTpListResp = () => {
-    return {
-      code: 0,
-      message: "",
-      data: [
-        {
-          id: 10001,
-          stainingProcess: "涂片",
-          examiner: "王小明",
-          examineTime: "2026-02-05 09:30:00",
-          stainMethod: "KOH染色",
-          stainJudge: "成功",
-          smearResult: "未见异常",
-          fungalSmear: "未发现",
-          mycobacteriaSmear: "未发现",
-          alertLevel: "1",
-          alertLevelName: "一级"
-        },
-        {
-          id: 100021,
-          stainingProcess: "涂片2",
-          examiner: "王小明2",
-          examineTime: "2026-02-05 09:30:00",
-          stainMethod: "KOH染色3",
-          stainJudge: "成功",
-          smearResult: "未见异常",
-          fungalSmear: "未发现3",
-          mycobacteriaSmear: "未发现",
-          alertLevel: "1",
-          alertLevelName: "一级"
-        }
-      ],
-      timestamp: Date.now()
-    };
-  };
-
+ 
   // 将接口返回的动态列定义转换为页面可用的列配置
   const mapApiColsToUiCols = (apiCols = []) => {
     return (apiCols || [])
@@ -412,7 +253,18 @@
       .filter(Boolean);
   };
 
-//查询  动态列属性
+  // 处理查出的列表数据
+  const mapApiRowToUiRow = (r) => {
+    const row = makeRow({ 
+      ...(r || {}), 
+      __editing: false,
+      applyId: (r?.applyId || props.sampleData?.id) ?? 2 // 确保applyId字段存在，使用括号明确优先级
+    });
+    ensureDynamicFields(row, smearDynamicCols.value);
+    return row;
+  };
+
+  // 查询动态列属性
   const refreshDynamicCols = async () => {
     try {
       // 动态列来源：tab_column_property({ tableType: 'TP' })
@@ -422,42 +274,34 @@
       // - type/commonList/multipliedResultFlag -> 决定输入框/下拉、多选/单选、下拉选项
       const res = await tab_column_property({ tableType: "TP" });
       const ok = res?.code === 0 || res?.code === 200;
-      const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : mockTpColumnPropertyResp().data;
+      const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
       smearDynamicCols.value = mapApiColsToUiCols(list);
       smearData.value.forEach((r) => ensureDynamicFields(r, smearDynamicCols.value));
     } catch (error) {
       console.error("获取涂片动态列失败:", error);
-      smearDynamicCols.value = mapApiColsToUiCols(mockTpColumnPropertyResp().data);
+      smearDynamicCols.value = mapApiColsToUiCols([]);
       smearData.value.forEach((r) => ensureDynamicFields(r, smearDynamicCols.value));
     }
   };
 
-//处理查出的列表数据
- const mapApiRowToUiRow = (r) => {
-    const row = makeRow({ ...(r || {}), __editing: false });
-    ensureDynamicFields(row, smearDynamicCols.value);
-    return row;
-  };
-
-
-  //刷新列表
+  // 刷新列表
   const refreshList = async () => {
     try {
       const res = await tp_list({
-        groupId: props.sampleData?.groupId ?? 1,
-        sampleId: props.sampleData?.sampleId ?? 1
+        groupId: props.groupId ?? null,
+        sampleId: props.sampleData?.id ?? null
       });
-      const list = res.data.length ? res.data : mockTpListResp().data;
+      const list = res.data.length ? res.data :[];
       smearData.value = list.map(mapApiRowToUiRow);
     } catch (error) {
       console.error("获取涂片列表失败:", error);
-      smearData.value = mockTpListResp().data.map(mapApiRowToUiRow);
+      smearData.value = [].map(mapApiRowToUiRow);
     }
   };
 
   //点击新增，往 smearData 追加一个新行；动态列字段用 ensureDynamicFields 补齐默认值
   const handleAdd = () => {
-    const newRow = makeRow({ __editing: true, stainingProcess: "" });
+    const newRow = makeRow({ __editing: true, stainingProcess: "",applyId: props.sampleData?.id ?? 2 });
     ensureDynamicFields(newRow, smearDynamicCols.value);
     normalizeRowForEdit(newRow);
     smearData.value.push(newRow);
@@ -541,11 +385,26 @@
       return;
     }
     if (cmd === "positive") {
-      ElMessage.success("报阳(示例)：" + row.id);
-      return;
+      tp_save([{
+        id: row.id,
+        isPositive:1
+      }]).then((res) => {
+        if (res.code === 200 || res.code === 0) {
+         ElMessage.success("报阳成功"); 
+         refreshList();
+        }
+      })
     }
     if (cmd === "cancel_positive") {
-      ElMessage.success("取消报阳(示例)：" + row.id);
+        tp_save([{
+        id: row.id,
+        isPositive:0
+      }]).then((res) => {
+        if (res.code === 200 || res.code === 0) {
+         ElMessage.success("取消报阳成功"); 
+         refreshList();
+        }
+      })
     }
   };
 
@@ -560,141 +419,22 @@
     refreshList();
   };
 
-  // 细菌评语查询：xjpy_query({ sampleId, startTime:'', endTime:'' })
-  // 回显字段映射：germComment -> xjForm.comment，resistance[0] -> xjForm.drugPhenotype，operatorUser/operatorTime -> 底部操作者信息
-  const refreshXjpy = async () => {
-    const sampleId = props.sampleData?.sampleId ?? 1;
-    if (!sampleId) return;
-
-    try {
-      const res = await xjpy_query({ sampleId, startTime: "", endTime: "" });
-      const ok = res?.code === 0 || res?.code === 200;
-      if (!ok) return ElMessage.error(res?.message || "细菌评语查询失败");
-
-      const d = res?.data || {};
-      xjMeta.germCommentId = d?.id ?? 0;
-      xjForm.comment = d?.germComment ?? "";
-
-      const firstResistance = Array.isArray(d?.resistance) ? d.resistance[0] : null;
-      xjForm.drugPhenotype = firstResistance?.code ?? firstResistance?.name ?? "";
-
-      xjForm.operator = d?.operatorUser ?? xjForm.operator;
-      xjForm.operateTime = d?.operatorTime ?? xjForm.operateTime;
-    } catch (e) {
-      console.error("细菌评语查询失败:", e);
-      ElMessage.error("细菌评语查询失败");
-    }
-  };
-
-  // 审核意见查询：shyj_query({ sampleId, startTime:'', endTime:'' })
-  // 回显字段映射：auditComment -> xjForm.review
-  const refreshShyj = async () => {
-    const sampleId = props.sampleData?.sampleId ?? 1;
-    if (!sampleId) return;
-
-    try {
-      const res = await shyj_query({ sampleId, startTime: "", endTime: "" });
-      const ok = res?.code === 0 || res?.code === 200;
-      if (!ok) return ElMessage.error(res?.message || "审核意见查询失败");
-
-      const d = res?.data || {};
-      xjMeta.auditCommentId = d?.id ?? 0;
-      xjForm.review = d?.auditComment ?? "";
-
-      // 两个接口都可能返回操作者信息，这里用“有值则覆盖”的方式兜底展示
-      xjForm.operator = d?.operatorUser ?? xjForm.operator;
-      xjForm.operateTime = d?.operatorTime ?? xjForm.operateTime;
-    } catch (e) {
-      console.error("审核意见查询失败:", e);
-      ElMessage.error("审核意见查询失败");
-    }
-  };
-
-  // 统一刷新底部“细菌评语/审核意见”区域
-  const refreshXjpyAndShyj = async () => {
-    await refreshXjpy();
-    await refreshShyj();
-  };
-
-  // 保存细菌评语：xjpy_save({ id, germComment, resistance:[{code,name}] })
-  // - id：来自 xjpy_query 返回的 data.id
-  // - germComment：细菌评语输入框
-  // - resistance：耐药表型（本页面单选，下发为数组）
-  const handleSaveComment = async (payloadFromChild) => {
-    try {
-      // payloadFromChild: { comment, drugPhenotype }（来自 xjpy_and_shyj.vue 的 emit）
-      const selectedValue = payloadFromChild.drugPhenotype;
-      const opt = (xjForm.drugPhenotypeOptions || []).find((o) => o?.value === selectedValue);
-      const resistance = selectedValue
-        ? [{ code: String(selectedValue), name: opt?.label ?? String(selectedValue) }]
-        : [];
-
-      const payload = {
-        id: xjMeta.germCommentId ?? 0,
-        germComment: payloadFromChild.comment,
-        resistance
-      };
-
-      const res = await xjpy_save(payload);
-      const ok = res?.code === 0 || res?.code === 200;
-      if (!ok) return ElMessage.error(res?.message || "保存失败");
-
-      ElMessage.success("保存成功");
-      refreshXjpy();
-    } catch (e) {
-      console.error("保存细菌评语失败:", e);
-      ElMessage.error("保存失败");
-    }
-  };
-
-  // 保存审核意见：shyj_save({ id, auditComment })
-  // - id：来自 shyj_query 返回的 data.id
-  // - auditComment：审核意见文本
-  const handleSaveReview = async (payloadFromChild) => {
-    try {
-      // payloadFromChild: { review }（来自 xjpy_and_shyj.vue 的 emit）
-      const payload = {
-        id: xjMeta.auditCommentId ?? 0,
-        auditComment: payloadFromChild.review
-      };
-
-      const res = await shyj_save(payload);
-      const ok = res?.code === 0 || res?.code === 200;
-      if (!ok) return ElMessage.error(res?.message || "保存失败");
-
-      ElMessage.success("保存成功");
-      refreshShyj();
-    } catch (e) {
-      console.error("保存审核意见失败:", e);
-      ElMessage.error("保存失败");
-    }
-  };
-
   // groupId / sampleId 变化时刷新涂片列表
   watch(
-    () => [props.sampleData?.groupId, props.sampleData?.sampleId],
+    () => [props.groupId, props.sampleData?.id],
     () => {
-      refreshList();
-      refreshXjpyAndShyj();
+    refreshDynamicCols();
+    refreshList();
     }
   );
 
   onMounted(async () => {
     await refreshDynamicCols();
     refreshList();
-    refreshXjpyAndShyj();
   });
 </script>
 
 <style scoped lang="scss">
-  .left {
-    border-right: 1px solid #e7e7e7;
-  }
-
-  .right {
-    background: #f9fafb;
-  }
-
   :deep(.tp-dynamic-header .cell) {
     color: #0b5cff;
   }

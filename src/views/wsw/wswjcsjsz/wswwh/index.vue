@@ -128,7 +128,7 @@ const form = reactive({ ...emptyForm });
 // 表单配置
 const formConfig = computed(() => [
   { type: "input", label: "微生物名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "微生物编码", span: 12, prop: "code",attrs: { disabled:form.id?true : false } },
+  { type: "input", label: "微生物编码", span: 12, prop: "code" ,attrs: { disabled: form.id?true : false }, rules: [{ required: true, message: "请输入", trigger: "blur" }] },
   { type: "input", label: "简称", span: 12, prop: "nameShort",attrs: { placeholder: "自动生成", disabled:true } },
   { type: "input", label: "英文名称", span: 12, prop: "enName" },
   { type: "input", label: "快捷码", span: 12, prop: "shortCode" },
@@ -136,7 +136,7 @@ const formConfig = computed(() => [
   { type: "select", label: "药敏组", span: 12, prop: "drugSensitiveGroup", options: drugGroupOptions.value, attrs: { placeholder: "请选择", valueKey: "id", labelKey: "tname" } },
   { type: "select", label: "菌属", span: 12, prop: "bacterialAttr", options: dicts.value.bacterial_attr, attrs: { placeholder: "请选择", valueKey: "value", labelKey: "name" } },
   { type: "select", label: "革兰染色类型", span: 12, prop: "gramType", options: gramOptions },
-  { type: "input", label: "仪器代码", span: 12, prop: "instrumentCode" },
+  // { type: "input", label: "仪器代码", span: 12, prop: "instrumentCode" },
   { type: "input", label: "Whonet代码", span: 12, prop: "whonetCode" },
   { type: "input", label: "标准代码", span: 12, prop: "standardCode" },
   { type: "input", label: "厂商代码", span: 12, prop: "vendorCode" },
@@ -160,7 +160,7 @@ const columns = [
   { prop: "drugSensitiveGroupName", label: "药敏组", width: 100 },
   { prop: "bacterialAttrName", label: "菌属", width: 100 },
   { prop: "gramType", label: "革兰氏染色类型", minWidth: 120 },
-  { prop: "instrumentCode", label: "仪器代码", width: 100 },
+  // { prop: "instrumentCode", label: "仪器代码", width: 100 },
   { prop: "whonetCode", label: "whonet代码", width: 100 },
   { prop: "standardCode", label: "标准代码", width: 100 },
   { prop: "assistCodeOne", label: "辅助代码1", width: 100 },

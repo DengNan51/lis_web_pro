@@ -90,8 +90,9 @@ const handleSave = async () => {
     return;
   }
   await formRef.value?.validate?.();
-  await zjshgz_save({ ...props.selectedRow,...form });
+  await zjshgz_save({ ...props.selectedRow, ...form });
   ElMessage.success("保存成功");
+  emits("save");
 };
 onMounted(() => {
   loadData();

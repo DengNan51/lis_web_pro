@@ -556,11 +556,11 @@ const initOrUpdateChart = () => {
       // } else {
       //   nextZone = "normal"; // 正常范围
       // }
-      console.log('processedData-----------------',processedData,processedData[i])
+      console.log("processedData-----------------", processedData, processedData[i]);
       //  qcStatus 0在控 1警告 2失控
-      if (processedData[i+1]?.qcStatus==='2') {
-        nextZone = "outOfControl"; // 超出最外层范围 失控 
-      } else if (processedData[i+1]?.qcStatus==='1') {
+      if (processedData[i + 1]?.qcStatus === "2") {
+        nextZone = "outOfControl"; // 超出最外层范围 失控
+      } else if (processedData[i + 1]?.qcStatus === "1") {
         nextZone = "warning"; // 在次外层范围 警告
       } else {
         nextZone = "normal"; // 正常范围 在控
@@ -603,7 +603,7 @@ const initOrUpdateChart = () => {
   };
 
   // 准备数据点（使用动态配置）
-  const pointsData = processedData.map((item,index) => {
+  const pointsData = processedData.map((item, index) => {
     // 根据是否使用自定义 Y 轴来判断区域
     let zone;
     if (useCustomYAxis && props.yAxisData) {
@@ -620,9 +620,9 @@ const initOrUpdateChart = () => {
       //   zone = "normal"; // 正常范围
       // }
       // qcStatus 0在控 1警告 2失控
-      if (processedData[index]?.qcStatus==='2') {
+      if (processedData[index]?.qcStatus === "2") {
         zone = "outOfControl"; // 超出最外层范围（失控）
-      } else if (processedData[index]?.qcStatus==='1') {
+      } else if (processedData[index]?.qcStatus === "1") {
         zone = "warning"; // 在次外层范围（警告）
       } else {
         zone = "normal"; // 正常范围
@@ -671,8 +671,8 @@ const initOrUpdateChart = () => {
           if (echartsConfig.showOperator && item.operator) {
             parts.push(item.operator);
           }
-//  parts.push('操作者：'+item.operator);
-//  parts.push(`操作者：${echartsConfig.showOperator}`);
+          //  parts.push('操作者：'+item.operator);
+          //  parts.push(`操作者：${echartsConfig.showOperator}`);
           return parts.join("\n");
         },
         color: "#000",
@@ -701,12 +701,19 @@ const initOrUpdateChart = () => {
 
     // ========== 网格配置 ==========
     // 控制图表在容器中的位置和大小
+    // grid: {
+    //   left: "3%", // 网格距离容器左侧的距离（px），为左侧 Y 轴留空间
+    //   right: "3%", // 网格距离容器右侧的距离（px），为右侧 Y 轴留空间
+    //   top: echartsConfig.hiddenTopLine ? "10%" : "3%", // 隐藏封顶线时增加顶部空间，防止数据点标签被裁剪
+    //   bottom: "3%", // 网格距离容器底部的距离（px），为 X 轴标签留空间
+    //   containLabel: true // 网格区域是否包含坐标轴的刻度标签
+    // },
     grid: {
-      left: "3%", // 网格距离容器左侧的距离（px），为左侧 Y 轴留空间
-      right: "3%", // 网格距离容器右侧的距离（px），为右侧 Y 轴留空间
-      top: echartsConfig.hiddenTopLine ? "8%" : "3%", // 隐藏封顶线时增加顶部空间，防止数据点标签被裁剪
-      bottom: "3%", // 网格距离容器底部的距离（px），为 X 轴标签留空间
-      containLabel: true // 网格区域是否包含坐标轴的刻度标签
+      left: "4%",
+      right: "4%",
+      bottom: "15%", // 增加底部空间，为倾斜的 X 轴标签预留空间
+      top: echartsConfig.hiddenTopLine ? "10%" : "6%", // 隐藏封顶线时增加顶部空间，防止数据点标签被裁剪
+      containLabel: true
     },
 
     // ========== 提示框配置 ==========
@@ -745,7 +752,7 @@ const initOrUpdateChart = () => {
 
           // 质控物
           if (props.qcName) {
-            html += `<div>质控物: <strong>${props.qcName|| ""}</strong></div>`;
+            html += `<div>质控物: <strong>${props.qcName || ""}</strong></div>`;
           }
 
           // 靶值和标准差
@@ -1459,11 +1466,11 @@ const handleResize = () => {
  */
 const getChartImage = (options = {}) => {
   if (!myChart) {
-    console.warn('图表实例未初始化');
+    console.warn("图表实例未初始化");
     return null;
   }
 
-  const { type = 'png', pixelRatio = 1, backgroundColor = '#fff' } = options;
+  const { type = "png", pixelRatio = 1, backgroundColor = "#fff" } = options;
 
   return myChart.getDataURL({
     type: type,

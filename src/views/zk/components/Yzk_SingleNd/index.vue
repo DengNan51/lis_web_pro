@@ -18,7 +18,7 @@
           <!-- 重置 -->
           <!-- <el-button plain @click="resetQuery">重置</el-button> -->
           <!-- 打印 -->
-          <el-button @click="resetQuery">
+          <el-button @click="handlePrint">
             <img :src="dayinIcon" class="w-4 h-4 mr-1" alt="" />
             打印
           </el-button>
@@ -36,6 +36,9 @@
         </div>
       </div>
     </div>
+
+    <!-- PDF预览弹窗 -->
+    <PdfViewerDialog ref="pdfViewerDialogRef" />
   </div>
 </template>
 <script setup>
@@ -47,6 +50,9 @@ import ProjectTree from "./components/projectTree.vue";
 import Zkxx from "./components/zkxx/index.vue";
 import Py from "./components/py.vue";
 import Tj from "./components/tj.vue";
+import PdfViewerDialog from "@/components/PdfViewerDialog/index.vue";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { getPrintConfigApi } from "@/api/server/print";
 import {
   getInstrumentItemList, //查询小组-仪器-项目
   getMaterialList, //质控信息列表
@@ -60,6 +66,14 @@ import {
   getCurrentUserCheckGroup, //获取当前用户检验组
 } from "@/api/server/zk/rjk.js";
 
+// 使用 PDF 打印 Hook
+const {
+  pdfViewerRef: printViewerRef,
+  pdfPrintConfig,
+  handlePdfReady
+} = usePdfPrint();
+
+const pdfViewerDialogRef = ref(); // PDF预览弹框组件引用
 const groupId = ref('')
 const treeData = ref([])
 // 选中的项目（树的最后一层）
@@ -200,6 +214,57 @@ const tabs = ref([
 //重置
 const resetQuery = () => {
   groupId.value = '';
+}
+
+//打印 - 打开预览弹窗
+const handlePrint = async () => {
+  if (!selectedItem.value) {
+    ElMessage.warning('请先选择检验项目');
+    return;
+  }
+
+  try {
+    // 获取打印配置参数
+    const res = await getPrintConfigApi();
+
+    // 构建查询参数
+    const queryParams = {
+      instrumentId: selectedItem.value.instrumentId,
+      itemId: selectedItem.value.itemId,
+      itemCode: selectedItem.value.itemCode,
+      groupId: groupId.value
+    };
+
+    const baseConfig = {
+      serverUrl: res.serverUrl,
+      token: res.token,
+      projectCode: res.projectCode,
+      templateId: res.templateId,
+      serviceType: 'lis-qc-monthly' // 月质控报告打印服务类型
+    };
+
+    // 设置 pdfPrintConfig
+    Object.assign(pdfPrintConfig, {
+      ...baseConfig,
+      show: false
+    });
+
+    // 打开预览弹窗
+    pdfViewerDialogRef.value?.openDialog({
+      ...baseConfig,
+      mode: 'preview',
+      queryParams,
+      barCodes: `${selectedItem.value.instrumentId}_${selectedItem.value.itemId}`, // 用于打印标识
+      onPrint: async (dialogPdfViewerRef, serviceType, barCodes) => {
+        printViewerRef.value = dialogPdfViewerRef
+        pdfPrintConfig.serviceType = serviceType
+        await handlePdfReady(barCodes)
+      }
+    }, '月质控报告打印预览');
+  } catch (error) {
+    console.error('打开打印预览失败:', error);
+    ElMessage.error('打开打印预览失败: ' + (error?.message || '未知错误'));
+  }
 }
 
 onMounted(() => {

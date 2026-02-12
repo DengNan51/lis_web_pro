@@ -2,16 +2,13 @@
   <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px" :close-on-click-modal="false" @close="handleClose">
     <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
       <!-- 审核人下拉选择 -->
-      <el-form-item label="审核人" prop="userId" class="relative">
-        <el-select v-model="form.userId" placeholder="请选择审核人" clearable class="w-full">
-          <el-option v-for="user in userOptions" :key="user.id" :label="user.name" :value="user.id" />
-        </el-select>
-        <span v-if="userOptions.length > 0" class="absolute top-0 right-2 text-xs px-2 py-0.5 bg-yellow-100 text-yellow-800 rounded" style="transform: translateY(-50%);">{{ userOptions.length }}</span>
+      <el-form-item label="审核人" prop="username" class="relative">
+        <searchSelectVal v-model="form.username" placeholder="请选择" clearable :httpFn="getUserListByGroup" :sendData="{ status: 1 }" label="name" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" />
       </el-form-item>
 
       <!-- 审核人密码 -->
-      <el-form-item label="审核人密码" prop="userPsd">
-        <el-input v-model="form.userPsd" type="password" placeholder="请输入审核人密码" show-password clearable />
+      <el-form-item label="审核人密码" prop="password">
+        <el-input v-model="form.password" type="password" placeholder="请输入审核人密码" show-password clearable />
       </el-form-item>
     </el-form>
 
@@ -27,7 +24,11 @@
 <script setup>
 import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
-import { ybjy_left_firstCheck, ybjy_left_audit } from "@/api/server/ybjy/ybjy_left_yb.js";
+import {
+  getUserListByGroup, //获取当前检验组下的用户
+  ybjy_left_firstCheck, //初审
+  ybjy_left_secondCheck //复审
+} from "@/api/server/ybjy/ybjy_left_yb.js";
 
 const props = defineProps({
   groupId: {
@@ -63,14 +64,14 @@ const auditTypeText = computed(() => {
 
 // 表单数据
 const form = reactive({
-  userId: "",
-  userPsd: ""
+  username: "",
+  password: ""
 });
 
 // 表单验证规则
 const rules = {
-  userId: [{ required: true, message: "请选择审核人", trigger: "change" }],
-  userPsd: [{ required: true, message: "请输入审核人密码", trigger: "blur" }]
+  username: [{ required: true, message: "请选择审核人", trigger: "change" }],
+  password: [{ required: true, message: "请输入审核人密码", trigger: "blur" }]
 };
 
 // 用户选项（模拟数据，实际应从接口获取）
@@ -93,7 +94,7 @@ const open = (sampleData) => {
   }
   currentSampleData.value = sampleData;
   dialogVisible.value = true;
-  
+
   // 重置表单
   resetForm();
 };
@@ -110,8 +111,8 @@ const handleClose = () => {
  * 重置表单
  */
 const resetForm = () => {
-  form.userId = "";
-  form.userPsd = "";
+  form.username = "";
+  form.password = "";
   formRef.value?.clearValidate();
 };
 
@@ -127,10 +128,9 @@ const handleConfirm = async () => {
 
     // 构建请求参数
     const requestData = {
-      labApplyId: currentSampleData.value.labApplyId,
-      groupId: props.groupId,
-      userId: form.userId,
-      userPsd: form.userPsd
+      id: currentSampleData.value.id,
+      username: form.username,
+      password: form.password
     };
 
     // 根据审核类型调用不同的接口
@@ -138,22 +138,15 @@ const handleConfirm = async () => {
     if (props.auditType === "firstCheck") {
       res = await ybjy_left_firstCheck(requestData);
     } else {
-      res = await ybjy_left_audit(requestData);
+      res = await ybjy_left_secondCheck(requestData);
     }
 
-    if (res.code === 0) {
+    if (res.code === 200) {
       ElMessage.success(`${auditTypeText.value}成功`);
       handleClose();
       emit("success");
-    } else {
-      ElMessage.error(res.message || `${auditTypeText.value}失败`);
     }
   } catch (error) {
-    if (error !== false) {
-      // false 表示表单验证失败，不需要提示
-      console.error(`${auditTypeText.value}失败:`, error);
-      ElMessage.error(error?.message || `${auditTypeText.value}失败`);
-    }
   } finally {
     loading.value = false;
   }

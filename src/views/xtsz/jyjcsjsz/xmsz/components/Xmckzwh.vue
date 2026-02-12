@@ -47,7 +47,7 @@ import Dialog_add_xmckzwh from "./Dialog_add_xmckzwh.vue";
 import { xmsz_xmckzwh_getTableList, yqsz_getTableList, jyzsz_getTableList, xmsz_xmckzwh_del } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { useFixedDicts, useDicts } from "@/hooks/useDicts";
 import Dialog_add_xmdxckz from "@/views/xtsz/jyjcsjsz/xmsz/components/Dialog_add_xmdxckz.vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 const { fixedDicts } = useFixedDicts([]);
 const { dicts } = useDicts([
   "sample_type" //样本类型
@@ -106,13 +106,20 @@ const openAdd = (row) => {
   }
 };
 const remove = (row) => {
-  xmsz_xmckzwh_del({
-    ids: [row.id]
-  }).then((res) => {
-    if (res.code == 200) {
-      ElMessage.success("删除成功");
-      refresh(true);
-    }
+  // 添加二次弹窗
+  ElMessageBox.confirm("确认删除吗？", "删除", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning"
+  }).then(() => {
+    xmsz_xmckzwh_del({
+      ids: [row.id]
+    }).then((res) => {
+      if (res.code == 200) {
+        ElMessage.success("删除成功");
+        refresh(true);
+      }
+    });
   });
 };
 const resetQuery = () => {
