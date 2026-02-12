@@ -814,33 +814,8 @@ const handleDefaultAstTypeChange = async (value) => {
     });
 
     if (res?.code === 0 || res?.code === 200) {
-      const antibiotics = res.data || [];
-      if (antibiotics.length === 0) {
-        ElMessage.info("该类型下暂无默认抗生素");
-        return;
-      }
-
-      // 将接口返回的数据转换为药敏表格行格式
-      const newRows = antibiotics.map((antibiotic) => {
-        const row = makeRow({
-          __editing: true, // 新增行为编辑状态
-          ...antibiotic, // 直接使用接口返回的字段
-          microbeItemId: selected.jd.id // 添加鉴定行ID
-        });
-        return row;
-      });
-
-      // 过滤掉已存在的抗生素（根据antibioticId）
-      const existingIds = new Set(astData.value.map((r) => r.antibioticId));
-      const toAdd = newRows.filter((row) => !existingIds.has(row.antibioticId));
-
-      if (toAdd.length > 0) {
-        astData.value.push(...toAdd);
-        selected.ast = toAdd[toAdd.length - 1]; // 选中最后一行新增的数据
-        ElMessage.success(`成功添加 ${toAdd.length} 个抗生素`);
-      } else {
-        ElMessage.info("所选抗生素已存在");
-      }
+      ElMessage.success("获取默认抗生素成功");
+      refreshAstList();
     } else {
       ElMessage.error(res?.message || "获取默认抗生素失败");
     }
