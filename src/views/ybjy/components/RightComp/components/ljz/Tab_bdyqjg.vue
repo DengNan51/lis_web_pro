@@ -5,7 +5,7 @@
       <!-- 左侧按钮组 -->
       <div class="flex gap-2">
         <el-button type="primary" @click="handleAdopt">采用结果</el-button>
-        <el-button type="primary" @click="handleAdoptAndRegister">采用结果并复检登记</el-button>
+        <el-button type="primary" @click="handleAdoptAndRegister" class="!ml-0">采用结果并复检登记</el-button>
       </div>
 
       <!-- 右侧筛选区 -->
@@ -23,6 +23,7 @@
           :sendData="{ sampleId: props.sampleData?.id }"
           label="itemName"
           value="itemId"
+          listName="data"
           :includeKeyword="false"
           @change="handleFilterChange"
           :defaults="[]"
@@ -31,7 +32,7 @@
         <el-input v-model="filterSeqNo" placeholder="请输入" clearable class="w-[150px]" @change="handleFilterChange" />
 
         <el-button type="primary" @click="handleQuery">查询</el-button>
-        <el-button @click="handleReset">重置</el-button>
+        <el-button @click="handleReset" class="!ml-0">重置</el-button>
       </div>
     </div>
 

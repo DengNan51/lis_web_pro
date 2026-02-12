@@ -61,11 +61,11 @@ const formRef = ref();
 // 空表单模板（用于清空或重置表单）- 使用后端返回字段名
 const emptyForm = {
   labApplyId: "", // 样本表id
+  inspectionTime: dayjs().format("YYYY-MM-DD HH:mm:ss"), // 检验日期 默认当日
   sampleNo: "", // 样本号
-  inspectionTime: "", // 检验日期
-  sampleType: "", // 样本类型
   barCode: "", // 条码号
-  urgentFlag: '', // 加急标识
+  sampleType: "", // 样本类型
+  urgentFlag: 0, // 加急标识
   distributeTime: "", // 分发时间
   signTime: "", // 签收时间
   patientName: "", // 患者姓名
@@ -118,7 +118,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "检验日期",
-        readonly:disabled
+        readonly: disabled
       }
     },
     // 样本号
@@ -137,7 +137,7 @@ const formConfig = computed(() => {
       ],
       attrs: {
         placeholder: "",
-        readonly:disabled
+        readonly: disabled
       }
     },
     // 条码号
@@ -150,7 +150,8 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        readonly:disabled
+        showWordLimit: true,
+        readonly: disabled
       }
     },
     // 就诊号
@@ -163,7 +164,8 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        readonly:disabled
+        showWordLimit: true,
+        readonly: disabled
       }
     },
     // 病人类型
@@ -179,19 +181,23 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        readonly:disabled
+        readonly: disabled
       }
     },
     // 加急标识
     {
-      type: "input",
+      type: "select",
       label: "加急标识",
       labelPosition: "left",
       prop: "urgentFlag",
       span: 24,
+      options: [
+        { label: "是", value: 1 },
+        { label: "否", value: 0 }
+      ],
       attrs: {
         placeholder: "",
-        readonly:disabled
+        readonly: disabled
       }
     },
 
@@ -205,7 +211,8 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        readonly:disabled
+        showWordLimit: true,
+        readonly: disabled
       }
     },
     // 患者性别
@@ -221,7 +228,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        readonly:disabled
+        readonly: disabled
       }
     },
     // 年龄
@@ -234,7 +241,7 @@ const formConfig = computed(() => {
       attrs: {
         type: "number",
         placeholder: "",
-        readonly:disabled
+        readonly: disabled
       }
     },
     // 病案号
@@ -247,7 +254,8 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        readonly:disabled
+        showWordLimit: true,
+        readonly: disabled
       }
     },
     // 121 住院号/病案号（50字符）
@@ -260,7 +268,8 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        readonly:disabled
+        showWordLimit: true,
+        readonly: disabled
       }
     },
     // 采样时间
@@ -275,7 +284,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "采样时间",
-        readonly:disabled
+        readonly: disabled
       }
     },
     // 签收时间
@@ -290,7 +299,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "签收时间",
-        readonly:disabled
+        readonly: disabled
       }
     },
     // 核收时间
@@ -305,7 +314,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "核收时间",
-        readonly:disabled
+        readonly: disabled
       }
     },
     //检验者
@@ -383,7 +392,9 @@ const formConfig = computed(() => {
       span: 24,
       attrs: {
         placeholder: "",
-        readonly:disabled
+        maxlength: 100,
+        showWordLimit: true,
+        readonly: disabled
       }
     },
     // 108 临床诊断
@@ -395,7 +406,7 @@ const formConfig = computed(() => {
       span: 24,
       attrs: {
         placeholder: "",
-        readonly:disabled
+        readonly: disabled
       }
     },
     // 民族
@@ -411,7 +422,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "label",
         valueKey: "value",
-        readonly:disabled
+        readonly: disabled
       }
     },
     // 床号
@@ -424,7 +435,8 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        readonly:disabled
+        showWordLimit: true,
+        readonly: disabled
       }
     },
     // 病区名称
@@ -437,7 +449,8 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        readonly:disabled
+        showWordLimit: true,
+        readonly: disabled
       }
     },
     // 申请科室名称
@@ -453,7 +466,8 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        readonly:disabled
+        readonly: disabled,
+        filterable: true
       }
     },
     // 申请人名称
@@ -466,7 +480,8 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        readonly:disabled
+        showWordLimit: true,
+        readonly: disabled
       }
     },
     // 115 医疗机构（50字符）- 后端暂无此字段
@@ -479,7 +494,8 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        readonly:disabled
+        showWordLimit: true,
+        readonly: disabled
       }
     },
     //检验评语 textarea
@@ -492,7 +508,8 @@ const formConfig = computed(() => {
       attrs: {
         type: "textarea",
         placeholder: "",
-        readonly:disabled
+        maxlength: 100,
+        showWordLimit: true
       }
     }
   ];
