@@ -20,6 +20,7 @@
             <!-- <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || Number(selectedRow.status) === 1">启用</el-button> -->
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
             <el-button type="primary" @click="handleImport">导入</el-button>
+            <el-button type="primary" @click="handleDownloadTemplate">下载导入模板</el-button>
             <!-- <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || Number(selectedRow.status) === 0">停用</el-button> -->
           </div>
         </div>
@@ -58,7 +59,7 @@
 import { ref, reactive, onMounted, watch, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
-import { ksswh_getTableList, ksswh_save, ksswh_changeStatus, ksswh_del, ksswh_importData } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
+import { ksswh_getTableList, ksswh_save, ksswh_changeStatus, ksswh_del, ksswh_importData ,ksswh_downloadAntibioticTemplate} from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import DictImport from "@/components/DictImport/index.vue";
@@ -260,6 +261,17 @@ const handleDialogImport = (file) => {
     }
   });
 };
+
+//下载导入模板
+const handleDownloadTemplate = () => {
+  ksswh_downloadAntibioticTemplate({},"抗生素导入模板").then((res) => {
+    if (res.code == 200) {
+      console.log('111');
+    }
+  })
+}
+
+
 watch(
   () => props.typeId,
   (val) => {

@@ -71,6 +71,18 @@ export const wswwh_importData = (data) => {
   );
 };
 
+//微生物导入模板下载
+export const ksswh_downloadMicrobeTemplate = (data = {}, fileName) => {
+  return loadingFn(
+    http.request("get", "/pubMicrobe/import/template", {
+      params: data,
+      responseType: 'blob',
+      fileName,
+      fileExt: 'xlsx',
+    })
+  );
+};
+
 //抗生素维护----------------
 //分页查询
 export const ksswh_getTableList = (data) => {
@@ -109,7 +121,18 @@ export const ksswh_getTableList = (data) => {
   }
     );
   };
-    
+//抗生素导入模板下载
+export const ksswh_downloadAntibioticTemplate = (data = {}, fileName) => {
+  return loadingFn(
+    http.request("get", "/pubAntibiotic/import/template", {
+      params: data,
+      responseType: 'blob',
+      fileName,
+      fileExt: 'xlsx',
+    })
+  );
+};
+ 
   //培养基维护----------------
 //分页查询
 export const pyjwh_getTableList = (data) => {

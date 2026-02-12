@@ -26,6 +26,7 @@
             <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button>
             <!-- <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button> -->
             <el-button type="primary" @click="handleImport">导入</el-button>
+            <el-button type="primary" @click="handleDownloadTemplate">下载导入模板</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
             <!-- 预留：额外筛选输入框位 -->
@@ -69,7 +70,7 @@ import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import DictImport from "@/components/DictImport/index.vue";
-import { wswwh_getTableList, wswwh_save, wswwh_changeStatus, wswwh_del, wswwh_importData } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
+import { wswwh_getTableList, wswwh_save, wswwh_changeStatus, wswwh_del, wswwh_importData,ksswh_downloadMicrobeTemplate } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 import {
   ymgzwh_getTableList //药敏组下拉框
 } from "@/api/server/wsw/wswjcsz/wswjcsz";
@@ -290,6 +291,17 @@ const handleDialogImport = (file) => {
     }
   });
 };
+
+//下载导入模板
+const handleDownloadTemplate = () => {
+  ksswh_downloadMicrobeTemplate({},"微生物导入模板").then((res) => {
+    if (res.code == 200) {
+      console.log('111');
+    }
+  })
+}
+
+
 // 允许父级更新树 id
 watch(
   () => props.typeId,
@@ -306,7 +318,8 @@ const drugGroupOptions = ref([]);
 const getYmzList = () => {
   ymgzwh_getTableList({
     pageNum: 1,
-    pageSize: 999
+    pageSize: 999,
+    status:1
   }).then((res) => {
     if (res.code == 200) {
       drugGroupOptions.value = res.data.records;
