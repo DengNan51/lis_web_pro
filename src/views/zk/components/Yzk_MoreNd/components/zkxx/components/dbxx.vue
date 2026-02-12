@@ -5,7 +5,7 @@
       <!-- <el-button type="danger" @click="handleDelete">删除</el-button>
       <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
       <el-button v-else type="primary" @click="handleSave">保存</el-button> -->
-      <el-button plain @click="handleOutOfControl">失控处理</el-button>
+      <!-- <el-button plain @click="handleOutOfControl">失控处理</el-button> -->
     </div>
     <!-- 复选框区域 -->
     <div class="flex items-center px-3">
@@ -28,10 +28,11 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, reactive, watch } from "vue";
+import { ref, computed, onMounted, reactive, watch,inject } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { getCompareInfoList } from "@/api/server/zk/yzk_dnd.js";
+const switchZkComp = inject("switchZkComp", null);
 
 // 接收父组件传递的数据
 const props = defineProps({
@@ -217,7 +218,21 @@ const handleSave = () => {
 
 // 失控处理
 const handleOutOfControl = () => {
-  // TODO: 实现失控处理逻辑
+   const tableData = tableRef.value?.tableData || [];
+   if (tableData.length === 0) {
+    ElMessage.warning('没有需要处理的数据');
+    return;
+  }
+  // 提取表格数据中的 resultId 数组
+  const insQcPeriodResultIds = tableData
+    .filter(item => item.id)
+    .map(item => item.id);
+      // 跳转到失控处理页面，携带 resultId 数组
+  if (switchZkComp) {
+    switchZkComp('/skcl', { insQcPeriodResultIds });
+  } else {
+    ElMessage.warning('无法跳转到失控处理页面');
+  }
   console.log("失控处理");
 };
 
