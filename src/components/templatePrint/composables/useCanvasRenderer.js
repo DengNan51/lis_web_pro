@@ -135,6 +135,12 @@ export function useCanvasRenderer() {
     replaceImage,
     splitConfig = null
   ) => {
+    // 如果有 splitConfig，对数据进行多列裁剪
+    if (splitConfig && splitConfig.groupLine) {
+      // 注意：这里不需要重新赋值，因为 splitDataForColumns 已经在外部调用
+      console.log('使用裁剪配置:', splitConfig);
+    }
+
     const tplData = editorData.data;
     
     // 处理表格动态行
@@ -162,19 +168,26 @@ export function useCanvasRenderer() {
             // 根据 isFlatArray 标志决定如何获取数据列表
             let dataList;
             if (trAttr.isFlatArray) {
+              // 平铺模式：数据源本身就是要遍历的数组
               dataList = dataSet || [];
             } else {
+              // 嵌套模式：从数组第一条记录中获取子数组
               const mainKey = trAttr.mainKey;
               dataList = (dataSet && dataSet.length > 0) ? (dataSet[0][mainKey] || []) : [];
             }
             
             const minRows = trAttr.minRows || 0;
             
+            // ============================
             // 检查是否为多列模式
+            // ============================
             const hasMultipleColumns = trAttr.itemColumnIndices.some(idx => idx !== null && idx !== undefined);
             
             if (hasMultipleColumns) {
-              // ========== 多列模式 ==========
+              // ============================
+              // ========== 多列模式 =========
+              // ============================
+              // 找出所有不同的 columnIndex
               const uniqueColumnIndices = [...new Set(trAttr.itemColumnIndices.filter(idx => idx !== null && idx !== undefined))];
               console.log('多列模式，列索引:', uniqueColumnIndices);
               
@@ -210,6 +223,7 @@ export function useCanvasRenderer() {
                   const tdColumnIndex = trAttr.itemColumnIndices[i];
                   
                   if (td.value[0] && key && tdColumnIndex !== null && tdColumnIndex !== undefined) {
+                    // 根据该单元格的 columnIndex 获取对应数据
                     const tdDataList = columnDataLists[tdColumnIndex] || [];
                     const record = tdDataList[rowIdx];
                     if (record && record[key] !== undefined) {
@@ -225,13 +239,19 @@ export function useCanvasRenderer() {
                 colneTable.trList.push(cloneTr);
               }
             } else {
-              // ========== 单列模式 ==========
+              // ============================
+              // ========== 单列模式 =========
+              // ============================
+              // 遍历所有数据生成行
               for (const record of dataList) {
+                console.log("record", record);
+
                 const cloneTr = cloneDeep(tr);
                 cloneTr.tdList = [];
                 
                 for (let i = 0; i < trAttr.itemKeys.length; i++) {
                   const path = trAttr.itemKeys[i];
+                  // 根据是否为平铺模式决定如何获取字段名
                   const key = path.includes('.') ? path.split(".")[1] : path;
                   const td = trAttr.itemTds[i];
                   const cloneTd = cloneDeep(td);
@@ -257,6 +277,7 @@ export function useCanvasRenderer() {
               }
             }
           } else {
+            // 静态行直接添加
             colneTable.trList.push(tr);
           }
         }
