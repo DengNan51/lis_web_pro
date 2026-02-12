@@ -48,7 +48,7 @@
 </template>
 
 <script setup>
-import { ref, reactive } from "vue";
+import { ref, reactive, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -140,7 +140,9 @@ const open = (data = []) => {
   searchKeyword.value = "";
   query.date = dayjs().format("YYYY-MM-DD");
   selectedRows.value = [];
-  tableRef.value.tableData = [];
+  nextTick(() => {
+    tableRef.value.tableData = [];
+  })
   // // 延迟加载数据，确保表格已渲染
   // setTimeout(() => {
   //   handleSearch();
