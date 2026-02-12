@@ -105,7 +105,7 @@
           <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
           <el-button v-else type="primary" @click="handleSave">保存</el-button>
           <zy-button type="primary" :disabled="isEditing" @click="handleReJudge">全部重新判定</zy-button>
-          <el-button type="danger" plain @click="handleOutOfControl">失控处理</el-button>
+          <el-button plain @click="handleOutOfControl">失控处理</el-button>
         </div>
       </div>
       <!-- 复选框区域 -->
