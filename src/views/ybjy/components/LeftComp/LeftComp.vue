@@ -148,25 +148,10 @@
                   </el-tooltip>
                 </div>
               </template>
-
-              <!-- 其他图标状态 -->
-              <!-- <div v-if="row.urgentFlag === 1" class="downOtherIcons">
-                <div class="divBox jz_statusStyle">急</div>
-              </div>
-              <div v-if="row.isPrinted === 1" class="downOtherIcons">
-                <img src="@/assets/image/ybcl_view/icons/打印.svg" alt="" />
-              </div>
-              <div v-if="row.isAiReview === 9" class="downOtherIcons">
-                <img src="@/assets/image/ybcl_view/icons/发布成功.svg" alt="" />
-              </div>
-              <div v-if="row.isAiReview === 10" class="downOtherIcons">
-                <img src="@/assets/image/ybcl_view/icons/发布失败.svg" alt="" />
-              </div> -->
             </div>
           </template>
           <template #urgentFlag="{ row }">
-            <!-- <el-tag type="danger" v-if="row.urgentFlag">急</el-tag> -->
-            <el-tag type="danger" v-if="row.urgentFlag">{{ row.urgentFlag }}</el-tag>
+            <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag>
             <span v-else></span>
           </template>
         </ShowTable>
@@ -176,9 +161,9 @@
       <div class="border-t border-[#e5e6eb] text-[14px]">
         <div class="px-3 py-[4px]">总样本数：{{ sampleTotalNum }}</div>
         <div class="flex items-center justify-between px-[12px] py-[8px]" style="background: linear-gradient(90deg, #f5f8ff 0%, #f6f4ff 100%)">
-          <span>检验人:{{ bottomInfo.checkUserName || "-" }}</span>
-          <span>初审人:{{ bottomInfo.firstReviewUserName || "-" }}</span>
-          <span>审核人:{{ bottomInfo.finalReviewUserName || "-" }}</span>
+          <span>检验人:{{ bottomInfo.checkUserName }}</span>
+          <span>初审人:{{ bottomInfo.firstReviewUserName }}</span>
+          <span>审核人:{{ bottomInfo.finalReviewUserName }}</span>
           <span>选中样本项目数:{{ bottomInfo.selectedCount }}</span>
         </div>
         <div class="flex items-center gap-[12px] px-[12px] py-[8px]">
@@ -473,7 +458,7 @@ const bottomInfo = computed(() => {
     checkUserName: currentRow?.checkUserName || "",
     firstReviewUserName: currentRow?.firstReviewUserName || "",
     finalReviewUserName: currentRow?.finalReviewUserName || "",
-    selectedCount: selectedRows.length
+    selectedCount: currentRow?.itemCount
   };
 });
 

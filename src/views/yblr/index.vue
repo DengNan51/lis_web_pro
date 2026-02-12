@@ -1,6 +1,6 @@
 <script setup>
 import LeftForm from "./components/leftForm.vue";
-import { nextTick, onMounted, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
 import { useDicts } from "@/hooks/useDicts.js";
@@ -160,6 +160,8 @@ const getYblrGetSpecialty = async () => {
   });
 };
 
+const rightTab = ref("1");
+
 /**
  * 样本列表
  */
@@ -167,25 +169,56 @@ const table3Filter = ref({
   createTime: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")] // 默认当天
 });
 const table3Ref = ref();
-const columns3 = ref([
-  { prop: "patientName", label: "姓名", minWidth: 100 },
-  { prop: "patientSex", label: "性别", minWidth: 60 },
-  { prop: "age", label: "年龄", minWidth: 60 },
-  { prop: "applyCode", label: "申请单号", minWidth: 140 },
-  { prop: "visitNo", label: "登记号", minWidth: 120 },
-  { prop: "barCode", label: "条码号", minWidth: 120 },
-  { prop: "itemList", label: "项目", minWidth: 200 },
-  { prop: "urgentFlag", label: "是否加急", minWidth: 80, format: (row) => (row.urgentFlag == 1 ? "是" : "否") },
-  { prop: "visitType", label: "就诊类型", minWidth: 100, format: (row) => dicts.value.visitType?.find((item) => item.value == row.visitType)?.name || "" },
-  { prop: "applyDeptId", label: "科室", minWidth: 120 },
-  { prop: "wardName", label: "病区", minWidth: 120 },
-  { prop: "diagnosis", label: "诊断", minWidth: 120 },
-  { prop: "applyTime", label: "开单时间", minWidth: 160 },
-  { prop: "sampleTime", label: "采样时间", minWidth: 160 },
-  { prop: "createTime", label: "登记时间", minWidth: 160 },
-  { prop: "applyUserName", label: "开单医生", minWidth: 120 },
-  { prop: "patientOrgName", label: "送检单位", minWidth: 120 }
-]);
+const columns3 = computed(() => {
+  if (rightTab.value == "1") {
+    return [
+      { prop: "patientName", label: "姓名", minWidth: 100 },
+      { prop: "patientSex", label: "性别", minWidth: 60 },
+      { prop: "age", label: "年龄", minWidth: 60 },
+      { prop: "barCode", label: "条码号", minWidth: 120 },
+      { prop: "", label: "样本类型", minWidth: 120 },
+      { prop: "itemList", label: "项目", minWidth: 200 },
+      { prop: "urgentFlag", label: "是否加急", minWidth: 80, format: (row) => (row.urgentFlag == 1 ? "是" : "否") },
+      { prop: "applyCode", label: "申请单号", minWidth: 140 },
+      { prop: "visitType", label: "就诊类型", minWidth: 100, format: (row) => dicts.value.visitType?.find((item) => item.value == row.visitType)?.name || "" },
+      { prop: "applyDeptId", label: "科室", minWidth: 120 },
+      { prop: "wardName", label: "病区", minWidth: 120 },
+      { prop: "diagnosis", label: "诊断", minWidth: 120 },
+      { prop: "applyTime", label: "开单时间", minWidth: 160 },
+      { prop: "sampleTime", label: "采样时间", minWidth: 160 },
+      { prop: "createTime", label: "登记时间", minWidth: 160 },
+      { prop: "", label: "签收时间", minWidth: 160 },
+      { prop: "applyUserName", label: "开单医生", minWidth: 120 },
+      { prop: "patientOrgName", label: "送检单位", minWidth: 120 }
+    ];
+  }
+  if (rightTab.value == "2") {
+    return [
+      { prop: "", label: "退回时间", minWidth: 100 },
+      { prop: "", label: "退回类型", minWidth: 100 },
+      { prop: "", label: "退回原因", minWidth: 100 },
+      { prop: "", label: "拒收人", minWidth: 100 },
+      { prop: "patientName", label: "姓名", minWidth: 100 },
+      { prop: "patientSex", label: "性别", minWidth: 60 },
+      { prop: "age", label: "年龄", minWidth: 60 },
+      { prop: "barCode", label: "条码号", minWidth: 120 },
+      { prop: "", label: "样本", minWidth: 120 },
+      { prop: "itemList", label: "项目", minWidth: 200 },
+      { prop: "urgentFlag", label: "是否加急", minWidth: 80, format: (row) => (row.urgentFlag == 1 ? "是" : "否") },
+      { prop: "applyCode", label: "申请单号", minWidth: 140 },
+      { prop: "visitNo", label: "登记号", minWidth: 120 },
+      { prop: "visitType", label: "就诊类型", minWidth: 100, format: (row) => dicts.value.visitType?.find((item) => item.value == row.visitType)?.name || "" },
+      { prop: "applyDeptId", label: "科室", minWidth: 120 },
+      { prop: "wardName", label: "病区", minWidth: 120 },
+      { prop: "diagnosis", label: "诊断", minWidth: 120 },
+      { prop: "applyTime", label: "开单时间", minWidth: 160 },
+      { prop: "sampleTime", label: "采样时间", minWidth: 160 },
+      { prop: "createTime", label: "登记时间", minWidth: 160 },
+      { prop: "applyUserName", label: "开单医生", minWidth: 120 },
+      { prop: "patientOrgName", label: "送检单位", minWidth: 120 }
+    ];
+  }
+});
 const currentSelectedRow = ref(null); // 当前选中的行
 
 const getTableListApi3 = (params) => {
@@ -350,47 +383,100 @@ onMounted(async () => {
     </div>
     <!--    right-->
     <div class="flex-1 overflow-hidden flex flex-col gap-[8px] px-[16px]">
-      <div class="flex items-center gap-2 mt-[8px]">
-        <div class="flex items-center">
-          <span class="font-semibold text-[14px] mr-3 flex-shrink-0">样本列表</span>
-        </div>
-        <div class="ml-auto flex gap-2 items-center">
-          <span class="flex-shrink-0">登记时间</span>
-          <el-date-picker
-            v-model="table3Filter.createTime"
-            range-separator="~"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            type="daterange"
-            @change="() => table3Ref?.getList()"
-            class="!w-[250px] flex-shrink-0"
-            format="YYYY-MM-DD"
-            value-format="YYYY-MM-DD"
-            placeholder="选择日期"
-          ></el-date-picker>
-          <span class="flex-shrink-0">送达单位</span>
-          <search-select-val
-            v-model="table3Filter.patientOrgId"
-            listName="records"
-            :httpFn="getPrganizationPage"
-            :sendData="{ regionalLabCategory: 0 }"
-            label="orgCategoryName"
-            value="id"
-            placeholder="请选择送达单位"
-            class="!w-[150px] flex-shrink-0"
-            @change="() => table3Ref?.getList()"
-          ></search-select-val>
-          <el-input v-model="table3Filter.keyword" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search" @change="() => table3Ref?.getList()" @keydown.enter="() => table3Ref?.getList()"></el-input>
-          <el-button type="primary" @click="handlePrintBarcode">打印条码</el-button>
-        </div>
-      </div>
+      <el-tabs
+        v-model="rightTab"
+        @tab-change="
+          () => {
+            nextTick(() => {
+              table3Ref?.getList({}, true);
+            });
+          }
+        "
+      >
+        <el-tab-pane label="已签收样本" name="1"></el-tab-pane>
+        <el-tab-pane label="退回样本" name="2"></el-tab-pane>
+      </el-tabs>
 
-      <div class="flex-1 overflow-hidden">
-        <ShowTable ref="table3Ref" class="" :isLoading="true" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true" :pagination-is-show="true" @handleCurrentChange="handleCurrentChange">
-          <template #action="{ row }">
-            <el-button link type="danger" class="!ml-0">删除</el-button>
-          </template>
-        </ShowTable>
+      <div class="flex flex-col gap-[8px] h-full">
+        <template v-if="rightTab == '1'">
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <span class="flex-shrink-0">签收时间</span>
+            <el-date-picker
+              v-model="table3Filter.createTime"
+              range-separator="~"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              type="daterange"
+              @change="() => table3Ref?.getList()"
+              class="!w-[250px] flex-shrink-0"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              placeholder="选择日期"
+            ></el-date-picker>
+            <span class="flex-shrink-0">送检单位</span>
+            <search-select-val
+              v-model="table3Filter.patientOrgId"
+              listName="records"
+              :httpFn="getPrganizationPage"
+              :sendData="{ regionalLabCategory: 0 }"
+              label="orgCategoryName"
+              value="id"
+              placeholder="请选择送达单位"
+              class="!w-[150px] flex-shrink-0"
+              @change="() => table3Ref?.getList()"
+            ></search-select-val>
+            <el-input v-model="table3Filter.keyword" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search" @change="() => table3Ref?.getList()" @keydown.enter="() => table3Ref?.getList()"></el-input>
+            <el-button type="primary" @click="handlePrintBarcode">打印条码</el-button>
+          </div>
+
+          <div class="flex-1 overflow-hidden">
+            <ShowTable ref="table3Ref" class="" :isLoading="true" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true" :pagination-is-show="true" @handleCurrentChange="handleCurrentChange">
+              <template #action="{ row }">
+                <el-button link type="danger" class="!ml-0">删除</el-button>
+              </template>
+            </ShowTable>
+          </div>
+        </template>
+        <template v-if="rightTab == '2'">
+          <div class="flex items-center gap-2 flex-shrink-0">
+            <span class="flex-shrink-0">退回时间</span>
+            <el-date-picker
+              v-model="table3Filter.rebackTime"
+              range-separator="~"
+              start-placeholder="开始日期"
+              end-placeholder="结束日期"
+              type="daterange"
+              @change="() => table3Ref?.getList()"
+              class="!w-[250px] flex-shrink-0"
+              format="YYYY-MM-DD"
+              value-format="YYYY-MM-DD"
+              placeholder="选择日期"
+            ></el-date-picker>
+            <span class="flex-shrink-0">送检单位</span>
+            <search-select-val
+              v-model="table3Filter.patientOrgId"
+              listName="records"
+              :httpFn="getPrganizationPage"
+              :sendData="{ regionalLabCategory: 0 }"
+              label="orgCategoryName"
+              value="id"
+              placeholder="请选择送达单位"
+              class="!w-[150px] flex-shrink-0"
+              @change="() => table3Ref?.getList()"
+            ></search-select-val>
+            <span class="flex-shrink-0">退回类型</span>
+            <el-select v-model="table3Filter.tblx" class="w-[100px]"></el-select>
+            <el-input v-model="table3Filter.keyword" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search" @change="() => table3Ref?.getList()" @keydown.enter="() => table3Ref?.getList()"></el-input>
+          </div>
+
+          <div class="flex-1 overflow-hidden">
+            <ShowTable ref="table3Ref" class="" :isLoading="true" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true" :pagination-is-show="true" @handleCurrentChange="handleCurrentChange">
+              <template #action="{ row }">
+                <el-button link type="danger" class="!ml-0">删除</el-button>
+              </template>
+            </ShowTable>
+          </div>
+        </template>
       </div>
     </div>
 

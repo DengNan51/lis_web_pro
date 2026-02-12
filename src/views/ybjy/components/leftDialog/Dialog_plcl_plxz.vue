@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-28 13:33:40
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-30 15:11:39
+ * @LastEditTime: 2026-02-12 16:08:17
  * @FilePath: \lis_web\src\views\ybcl\components\leftDialog\Dialog_plcl_plxz.vue
  * @Description: 批量新增申请单
 -->
@@ -26,7 +26,17 @@
       <!-- 左侧表单 -->
       <div class="flex-shrink-0 w-[280px] border-r overflow-hidden">
         <el-scrollbar>
-            <CustomForm ref="formRef" :form-data="formData" :form-config="formConfig" labelWidth="78px" />
+          <CustomForm ref="formRef" :form-data="formData" :form-config="formConfig" labelWidth="78px">
+            <!-- 年龄 -->
+            <template #age>
+              <div class="flex align-center gap-[2px]">
+                <el-input v-model="formData.age" placeholder="请输入" maxlength="3" :readonly="!isEditable" />
+                <el-select v-model="formData.ageUnit" placeholder="请选择" :readonly="!isEditable">
+                  <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />
+                </el-select>
+              </div>
+            </template>
+          </CustomForm>
         </el-scrollbar>
       </div>
 
@@ -75,7 +85,14 @@ import ShowTable from "@/components/showTable/index.vue";
 import DialogAddItems from "./Dialog_plcl_plxz_addItems.vue";
 import { useDicts } from "@/hooks/useDicts";
 
-const { dicts } = useDicts(["gender", "age_unit"]); // 性别、年龄单位
+const { dicts } = useDicts([
+  "gender", //性别
+  "age_unit", //年龄类别
+  "dept", //科室
+  "visitType", //就诊类型
+  "nation", //民族
+  "sample_type" //样本类型字典类型
+]);
 
 const emits = defineEmits(["refresh"]);
 
@@ -113,15 +130,11 @@ const formConfig = computed(() => [
   {
     labelPosition: "left",
     type: "select",
-    label: "诊断类型",
+    label: "就诊类型",
     span: 24,
     prop: "diagnosisType",
-    options: [
-      { label: "住院", value: "1" },
-      { label: "门诊", value: "2" },
-      { label: "体检", value: "3" }
-    ],
-    attrs: { placeholder: "请选择", clearable: true }
+    options: dicts.value.visitType,
+    attrs: { placeholder: "请选择", clearable: true, labelKey: "name", valueKey: "value" }
   },
   {
     labelPosition: "left",
@@ -130,12 +143,8 @@ const formConfig = computed(() => [
     span: 24,
     prop: "sampleType",
     rules: [{ required: true, message: "请选择样本类型", trigger: "change" }],
-    options: [
-      { label: "血清", value: "1" },
-      { label: "全血", value: "2" },
-      { label: "尿液", value: "3" }
-    ],
-    attrs: { placeholder: "请选择", clearable: true }
+    options: dicts.value.sample_type,
+    attrs: { placeholder: "请选择", clearable: true, labelKey: "name", valueKey: "value" }
   },
   {
     labelPosition: "left",
@@ -157,7 +166,7 @@ const formConfig = computed(() => [
   },
   {
     labelPosition: "left",
-    type: "input",
+    type: "slot",
     label: "年龄",
     span: 24,
     prop: "age",
@@ -166,23 +175,11 @@ const formConfig = computed(() => [
   {
     labelPosition: "left",
     type: "select",
-    label: "年龄单位",
-    span: 24,
-    prop: "ageUnit",
-    options: dicts.value.age_unit || [
-      { name: "岁", value: "岁" },
-      { name: "月", value: "月" },
-      { name: "天", value: "天" }
-    ],
-    attrs: { placeholder: "请选择", clearable: true, labelKey: "name", valueKey: "value" }
-  },
-  {
-    labelPosition: "left",
-    type: "input",
     label: "科室",
     span: 24,
     prop: "department",
-    attrs: { placeholder: "请输入", clearable: true }
+    options: dicts.value.dept,
+    attrs: { placeholder: "请输入", clearable: true, labelKey: "name", valueKey: "value" }
   },
   {
     labelPosition: "left",
@@ -395,5 +392,4 @@ defineExpose({
 });
 </script>
 
-<style scoped lang="scss">
-</style>
+<style scoped lang="scss"></style>
