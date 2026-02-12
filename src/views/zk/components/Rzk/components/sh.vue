@@ -15,7 +15,6 @@
       placeholder="请输入内容"
       :rows="8"
       class="mb-4"
-      :disabled="auditStatus === 1"
     />
     
     <!-- 系统日审核意见 -->
@@ -26,7 +25,6 @@
       placeholder="请输入内容"
       :rows="8"
       class="flex-1"
-      :disabled="auditStatus === 1"
     />
   </div>
 </template>
@@ -71,16 +69,16 @@ const fetchAuditOpinion = async () => {
     if (res.code === 200 && res.data) {
       auditComment.value = res.data.auditComment || '';
       autoAuditComment.value = res.data.autoAuditComment || '';
-      auditStatus.vaue = res.data.auditStatus || null;
+      auditStatus.value = res.data.auditStatus || null;
     }else{
        auditComment.value = '';
       autoAuditComment.value = '';
-      auditStatus.vaue = null;
+      auditStatus.value = null;
     }
   } catch (error) {
      auditComment.value = '';
       autoAuditComment.value = '';
-      auditStatus.vaue = null;
+      auditStatus.value = null;
   }
 };
 
@@ -108,7 +106,6 @@ const handleAudit = async () => {
     }
   } catch (error) {
     console.error('审核失败:', error);
-    ElMessage.error('审核失败');
   }
 };
 
@@ -136,7 +133,7 @@ const handleCancelAudit = async () => {
       ElMessage.success('取消审核成功');
       fetchAuditOpinion();
     } else {
-      ElMessage.error(res.message || '取消审核失败');
+      ElMessage.error(res.message);
     }
   } catch (error) {
     if (error !== 'cancel') {
@@ -163,6 +160,7 @@ const handleSave = async () => {
     };
     const res = await getSaveDailyAuditOpinion(params);
     if (res.code === 200) {
+      fetchAuditOpinion()
       ElMessage.success('保存成功');
     } else {
       ElMessage.error(res.message || '保存失败');
