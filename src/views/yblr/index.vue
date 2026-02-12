@@ -288,7 +288,7 @@ onMounted(async () => {
 
 <template>
   <div class="flex">
-    <!--    left-->
+    <!--left-->
     <div class="flex-1 overflow-hidden flex flex-col" style="border-right: 1px solid #e7e7e7">
       <div class="z-10 w-full px-[12px] py-[8px] flex gap-[8px]" style="border-bottom: 1px solid #e7e7e7; box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.1)">
         <el-button type="primary" class="!ml-0" @click="reset()">新增</el-button>
@@ -381,7 +381,7 @@ onMounted(async () => {
         </div>
       </div>
     </div>
-    <!--    right-->
+    <!--right-->
     <div class="flex-1 overflow-hidden flex flex-col gap-[8px] px-[16px]">
       <el-tabs
         v-model="rightTab"
@@ -396,7 +396,6 @@ onMounted(async () => {
         <el-tab-pane label="已签收样本" name="1"></el-tab-pane>
         <el-tab-pane label="退回样本" name="2"></el-tab-pane>
       </el-tabs>
-
       <div class="flex flex-col gap-[8px] h-full">
         <template v-if="rightTab == '1'">
           <div class="flex items-center gap-2 flex-shrink-0">
