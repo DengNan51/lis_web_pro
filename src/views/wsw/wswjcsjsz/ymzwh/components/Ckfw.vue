@@ -51,7 +51,7 @@
             clearable
             class="w-[240px]"
             :httpFn="wswwh_getTableList"
-            :sendData="{ status: 1 }"
+            :sendData="{ status: 1, drugSensitiveGroup: props.selectedId }"
             label="tname"
             value="id"
             listName="records"

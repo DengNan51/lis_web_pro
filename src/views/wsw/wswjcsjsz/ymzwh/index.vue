@@ -11,7 +11,7 @@
             <!-- <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.status === 0">停用</el-button> -->
           </div>
           <div class="flex gap-2 items-center">
-            <el-input class="w-[200px]" v-model="query.keyword" placeholder="药敏组名称/简称/编码" clearable @change="refreshTable(true)" />
+            <el-input class="w-[200px]" v-model="query.keyword" placeholder="药敏组名称/简称/快捷码" clearable @change="refreshTable(true)" />
             <!-- <el-button type="primary" @click="refreshTable(true)">查询</el-button>
             <el-button plain @click="resetQuery">重置</el-button> -->
           </div>
@@ -26,7 +26,7 @@
       </div>
 
       <!-- 右侧：组详情 -->
-      <div class="h-full w-[40vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col min-h-0">
+      <div class="h-full w-[65vw] border border-[#e5e6eb] border-solid p-[12px] pt-[6px] border-l-[1px] border-l-[#f2f3f5] flex flex-col min-h-0">
         <el-tabs v-model="activeTab" class="px-1">
           <el-tab-pane v-for="(tab, index) in tabs" :key="index" :label="tab.label" :name="tab.name" :disabled="isTabDisabled(tab.name)" />
         </el-tabs>
