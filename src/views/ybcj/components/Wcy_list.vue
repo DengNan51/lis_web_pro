@@ -178,16 +178,17 @@ const pdfPrintMethods = {
 const colorTag = ref([
   { color: "#E37318", text: "打印失败" },
   { color: "#2BA471", text: "条码已确认" },
-  // { color: "#8B8B8B", text: "已取消" },
+  { color: "#8B8B8B", text: "已取消" },
   { color: "#D54941", text: "条码作废" }
 ]);
 
 // 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
+  if (row.cancelSampleTime) return { color: "#8B8B8B" }; // 已取消
+
   const styles = {
     10: { color: "#E37318" }, // 打印失败
     2: { color: "#2BA471" }, // 条码已确认
-    // null: { color: "#8B8B8B" }, // 已取消
     9: { color: "#D54941" } // 条码作废
   };
   return styles[row.status] || {};
