@@ -195,6 +195,12 @@ const handleConfirm = async () => {
     // 获取条码号列表
     const applyIds = selectedList.value.map((item) => item.id);
 
+    // 处理时间不能早于采样时间，遍历所有采样时间，判断是否早于处理时间
+    if (selectedList.value.some((item) => form.invalidTime < item.sampleTime)) {
+      ElMessage.error("处理时间不能早于采样时间");
+      return;
+    }
+
     // 调用作废接口
     await ybcj_invalidateBarcode_zftm({
       applyIds,
