@@ -62,7 +62,7 @@ const query = reactive({
 
 // 表格列定义（根据接口文档 UnPackListVO）
 const columns = [
-  { prop: "sampleGroupName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "patientName", label: "患者姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 60 },
