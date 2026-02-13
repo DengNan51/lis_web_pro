@@ -39,7 +39,7 @@
 import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { xmsz_fpxz_save, jyzsz_getTableList, jyzgl_update } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_fpxz_save, jyzsz_getTableList, jyzgl_update, jyzgl_allot } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 const emits = defineEmits(["success"]);
 const props = defineProps({
   selectedId: {
@@ -65,22 +65,20 @@ const formConfig = computed(() => [
 ]);
 
 const open = (row) => {
-  Object.assign(form, row);
+  Object.assign(form, emptyForm, row);
   visible.value = true;
 };
 
 const handleSave = async () => {
   await formRef.value?.validate?.();
-  await jyzgl_update([
-    {
-      // 择小组：groupId
-      // 选择项目：itemIds
-      // 是否缺省：defaultFlag
-      // 缺省值：defaultValue
-      ...form,
-      itemIds: [props.selectedId]
-    }
-  ]);
+
+  // 编辑/新增单独接口，data格式不同
+  // 编辑：[{ ...form, itemIds: [props.selectedId] }]
+  // 新增：{ ...form, itemIds: [props.selectedId] }
+
+  const httpApi = form.id ? jyzgl_update : jyzgl_allot;
+  const obj = { ...form, itemIds: [props.selectedId] };
+  await httpApi(form.id ? [obj] : obj);
   ElMessage.success("保存成功");
   visible.value = false;
   emits("success");

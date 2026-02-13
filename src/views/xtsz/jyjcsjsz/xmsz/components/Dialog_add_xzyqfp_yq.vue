@@ -38,7 +38,7 @@
 import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { xmsz_fpyq_save, yqsz_getTableList, yqsz_yqxm_updateTableItem } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_fpyq_save, yqsz_getTableList, yqsz_yqxm_saveTableItem, yqsz_yqxm_updateTableItem } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 const emits = defineEmits(["success"]);
 const props = defineProps({
   selectedId: {
@@ -68,16 +68,15 @@ const open = (row) => {
 
 const handleSave = async () => {
   await formRef.value?.validate?.();
-  await yqsz_yqxm_updateTableItem([
-    {
-      // 仪器id: instrumentId
-      // 项目id:itemIds
-      // 仪器通道号：channelNo
-      ...form,
-      itemIds: [props.selectedId],
-      groupId: props.groupId
-    }
-  ]);
+
+  // 编辑/新增单独接口，data格式不同
+  // 编辑：[{ ...form, itemIds: [props.selectedId], groupId: props.groupId }]
+  // 新增：{ ...form, itemIds: [props.selectedId], groupId: props.groupId }
+
+  const httpApi = form.id ? yqsz_yqxm_updateTableItem : yqsz_yqxm_saveTableItem;
+  const obj = { ...form, itemIds: [props.selectedId], groupId: props.groupId };
+
+  await httpApi(form.id ? [obj] : obj);
   ElMessage.success("保存成功");
   visible.value = false;
   emits("success");

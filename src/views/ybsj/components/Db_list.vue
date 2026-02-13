@@ -5,10 +5,8 @@
   <div>
     <!-- 顶部查询区域 -->
     <div class="flex items-center gap-3 mb-4 pt-[12px]">
-      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px]"
-        :clearable="false" />
-      <el-input v-model="query.barcode" placeholder="请输入条码/包裹号" clearable class="w-[240px]"
-        @keyup.enter="handleSearch" />
+      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px]" :clearable="false" />
+      <el-input v-model="query.barcode" placeholder="请输入条码/包裹号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
       <el-button type="primary" @click="handleSearch">查询</el-button>
     </div>
 
@@ -16,8 +14,7 @@
     <div class="flex gap-4 h-[560px]">
       <!-- 左侧表格 - 包裹列表 -->
       <div class="flex-[4] overflow-hidden">
-        <ShowTable ref="leftTableRef" :columns="leftColumns" :highlight-current-row="true" :pagination-is-show="false"
-          :get-list-api="getPackageListApi" :index-type="true" @handleCurrentChange="handlePackageSelect">
+        <ShowTable ref="leftTableRef" :columns="leftColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getPackageListApi" :index-type="true" @handleCurrentChange="handlePackageSelect">
           <template #operate="{ row }">
             <el-button link type="primary" size="small" @click="handleCancelPackage(row)">取消打包</el-button>
             <el-button link type="primary" size="small" @click="handleReprintBarcode(row)">重打包裹码</el-button>
@@ -27,9 +24,7 @@
 
       <!-- 右侧表格 - 包裹详情 -->
       <div class="flex-[6] overflow-hidden">
-        <ShowTable ref="rightTableRef" :columns="rightColumns" :highlight-current-row="false"
-          :pagination-is-show="false" :data="rightListData" :index-type="true"
-          :empty-description="!currentPackage ? '请选择包裹' : '暂无数据'" />
+        <ShowTable ref="rightTableRef" :columns="rightColumns" :highlight-current-row="false" :pagination-is-show="false" :data="rightListData" :index-type="true" :empty-description="!currentPackage ? '请选择包裹' : '暂无数据'" />
       </div>
     </div>
 
@@ -49,7 +44,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { ybsj_getPackageList, ybsj_batchCancelPackage } from "@/api/server/ybsj/ybsj.js";
 import dayjs from "dayjs";
-import { getPrintConfigApi } from "@/api/server/print"
+import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 
@@ -80,7 +75,7 @@ const leftColumns = [
 
 // 右侧包裹详情表格列定义（根据接口文档 PackedListDetailVO）
 const rightColumns = [
-  { prop: "sampleGroupName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "barCode", label: "条码号", minWidth: 100 },
   { prop: "patientName", label: "患者姓名", minWidth: 100 },
@@ -88,16 +83,10 @@ const rightColumns = [
 ];
 
 // 使用通用的 PDF 打印 Hook
-const {
-  pdfViewerRef: printViewerRef,
-  pdfPrintConfig,
-  printPdf,
-  handlePdfReady,
-  handlePdfError
-} = usePdfPrint();
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printPdf, handlePdfReady, handlePdfError } = usePdfPrint();
 
 // 保存当前打印的条码
-const currentBarcodes = ref('');
+const currentBarcodes = ref("");
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
