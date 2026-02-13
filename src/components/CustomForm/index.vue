@@ -160,7 +160,7 @@ defineExpose({
 
 /* 确保所有表单控件不超出容器 */
 :deep(.el-form-item__content) {
-  overflow: hidden;
+  // overflow: hidden;
 }
 :deep(.el-select),
 :deep(.el-input),
