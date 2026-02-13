@@ -605,7 +605,7 @@ defineExpose({
 <style scoped lang="scss">
 .yb-base-info {
   :deep(.el-form-item) {
-    margin-bottom: 12px;
+    // margin-bottom: 12px;
   }
 
   :deep(.el-form-item__label) {
