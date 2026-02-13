@@ -13,7 +13,7 @@ import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { getPrintConfigApi } from "@/api/server/print";
 
-const { dicts } = useDicts(["visitType", "gender"], true);
+const { dicts } = useDicts(["visitType", "gender", "sample_type"], true);
 
 const headerForm = ref({});
 
@@ -175,7 +175,7 @@ const columns3 = computed(() => {
       { prop: "patientSex", label: "性别", minWidth: 60 },
       { prop: "age", label: "年龄", minWidth: 60 },
       { prop: "barCode", label: "条码号", minWidth: 120 },
-      { prop: "", label: "样本类型", minWidth: 120 },
+      { prop: "sampleType", label: "样本类型", minWidth: 120, format: (row) => dicts.value.sample_type?.find((item) => item.value == row.sampleType)?.name || "" },
       { prop: "itemList", label: "项目", minWidth: 200 },
       { prop: "urgentFlag", label: "是否加急", minWidth: 80, format: (row) => (row.urgentFlag == 1 ? "是" : "否") },
       { prop: "applyCode", label: "申请单号", minWidth: 140 },

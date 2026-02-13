@@ -201,6 +201,12 @@ export const jyzgl_update = (data) => {
     data: data
   });
 };
+// 分配小组 pubTestGroupRelItem/save
+export const jyzgl_allot = (data) => {
+  return http.request("post", "/pubTestGroupRelItem/save", {
+    data: data
+  });
+}
 //检验组短语
 //新增
 export const jyzdy_save = (data) => {
@@ -526,6 +532,13 @@ export const yqsz_yqxm_updateTableItem = (data) => {
     data: data
   });
 };
+// 保存仪器 pubInstrumentRelItem/save
+export const yqsz_yqxm_saveTableItem = (data) => {
+  return http.request("post", "/pubInstrumentRelItem/save", {
+    data: data
+  });
+}
+
 //分发规则
 //新增
 export const yqsz_ffgz_save = (data) => {
