@@ -139,20 +139,22 @@ const query = reactive({
   dept: ""
 });
 const columns = [
-  { prop: "visitNo", label: "登记号", minWidth: 120 },
+  { prop: "patientId", label: "登记号", minWidth: 120 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 70 },
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "barCode", label: "条码号", minWidth: 140 },
-  { prop: "urgentFlag", label: "急", minWidth: 90 },
+  { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "orderTime", label: "医嘱时间", minWidth: 160 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
   { prop: "applyUserName", label: "申请医生", minWidth: 100 },
   { prop: "applyCode", label: "申请单号", minWidth: 140 },
   { prop: "visitTypeName", label: "病人类型", minWidth: 100 },
+  { prop: "outHospitalNo", label: "门诊号", minWidth: 120 },
+  { prop: "inHospitalNo", label: "住院号", minWidth: 120 },
   { prop: "phone", label: "联系电话", minWidth: 120 },
   { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
 ];

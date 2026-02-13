@@ -72,7 +72,7 @@
     <Dialog_zftm ref="dialog_zftmRef" @success="handleSearch" />
     <Dialog_print_hd ref="dialog_print_hdRef" :title="printDialogTitle" :columns="printDialogColumns" />
     <Dialog_sqd ref="dialog_sqdRef" />
-    
+
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
   </div>
@@ -88,7 +88,7 @@ import Dialog_zftm from "./Dialog_zftm.vue";
 import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
 import dayjs from "dayjs";
-import { getPrintConfigApi } from "@/api/server/print"
+import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 
@@ -115,19 +115,21 @@ const columns = [
   { prop: "applyTime", label: "申请时间", minWidth: 160 },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
   { prop: "sampleUserName", label: "采样员", minWidth: 160 },
-  { prop: "visitNo", label: "登记号", minWidth: 120 },
+  { prop: "patientId", label: "登记号", minWidth: 120 },
   { prop: "patientName", label: "患者姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 70 },
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "barCode", label: "条码号", minWidth: 140 },
-  { prop: "urgentFlag", label: "急", minWidth: 90 },
+  { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 120 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
   { prop: "applyUserName", label: "申请医生", minWidth: 100 },
   { prop: "applyCode", label: "申请单号", minWidth: 140 },
   { prop: "visitTypeName", label: "病人类型", minWidth: 100 },
+  { prop: "outHospitalNo", label: "门诊号", minWidth: 120 },
+  { prop: "inHospitalNo", label: "住院号", minWidth: 120 },
   { prop: "phone", label: "联系电话", minWidth: 140, showOverflowTooltip: true },
   { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
 ];
@@ -138,22 +140,14 @@ const tagCount = ref([]);
 const printDialogTitle = ref("");
 const printDialogColumns = ref([]);
 
-
 // 使用通用的 PDF 打印 Hook
-const {
-  pdfViewerRef: printViewerRef,
-  pdfPrintConfig,
-  printBarcodeByVisitType,
-  handlePdfReady,
-  handlePdfError
-} = usePdfPrint();
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
   onReady: handlePdfReady,
   onError: handlePdfError
 };
-
 
 // 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
