@@ -22,7 +22,7 @@
 
     <!-- 表格区域 -->
     <div class="h-[660px] overflow-hidden">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :index-type="false" @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :row-style="getRowStyle" :is-show-selection="true" :index-type="false" @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
           <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
@@ -63,6 +63,17 @@ const emits = defineEmits(["success"]);
 const handleClose = () => {
   emits("success");
 };
+
+// 行样式函数 - 根据状态设置背景色
+const getRowStyle = ({ row }) => {
+  const styles = {
+    10: { color: "#E37318" }, // 打印失败
+    2: { color: "#2BA471" }, // 条码已确认
+    // null: { color: "#8B8B8B" }, // 已取消
+    9: { color: "#D54941" } // 条码作废
+  };
+  return styles[row.status] || {};
+};
 // 打开弹窗
 const openDialog = (ids) => {
   currentIds.value = ids || [];
@@ -71,7 +82,9 @@ const openDialog = (ids) => {
   // 重置查询条件
   query.date = dayjs().format("YYYY-MM-DD");
   query.keyword = "";
-  tableRef.value.tableData = [];
+  nextTick(() => {
+    tableRef.value.tableData = [];
+  });
 };
 
 const getListApi = async (params) => {
