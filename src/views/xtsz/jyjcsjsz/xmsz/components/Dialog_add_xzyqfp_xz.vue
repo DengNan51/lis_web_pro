@@ -77,8 +77,8 @@ const handleSave = async () => {
   // 新增：{ ...form, itemIds: [props.selectedId] }
 
   const httpApi = form.id ? jyzgl_update : jyzgl_allot;
-  const data = form.id ? [{ ...form, itemIds: [props.selectedId] }] : { ...form, itemIds: [props.selectedId] };
-  await httpApi(data);
+  const obj = { ...form, itemIds: [props.selectedId] };
+  await httpApi(form.id ? [obj] : obj);
   ElMessage.success("保存成功");
   visible.value = false;
   emits("success");
