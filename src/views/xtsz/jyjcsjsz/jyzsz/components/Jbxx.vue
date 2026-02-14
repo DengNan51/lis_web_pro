@@ -67,6 +67,67 @@ const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) }
 });
+
+const zygnlxOptions = ref([
+  {
+    label: "通用",
+    value: "1",
+    children: [
+      {
+        label: "常规",
+        value: "5"
+      }
+    ]
+  },
+  {
+    label: "微生物",
+    value: "2",
+    children: [
+      {
+        label: "涂片",
+        value: "6"
+      },
+      {
+        label: "培养鉴定",
+        value: "7"
+      },
+      {
+        label: "药敏",
+        value: "8"
+      },
+      {
+        label: "全过程",
+        value: "9"
+      }
+    ]
+  },
+  {
+    // 细胞学
+    label: "细胞学",
+    value: "3",
+    children: [
+      {
+        label: "干细胞",
+        value: "10"
+      },
+      {
+        label: "细胞形态学",
+        value: "11"
+      }
+    ]
+  },
+  {
+    label: "酶免",
+    value: "4",
+    children: [
+      {
+        label: "酶免",
+        value: "12"
+      }
+    ]
+  }
+]);
+
 const emits = defineEmits(["save"]);
 const { fixedDicts } = useFixedDicts([
   "TestGroupSpecialtyTypeEnum", //专业功能类型
@@ -105,9 +166,9 @@ const formConfig = computed(() => [
   { type: "input", label: "显示序号", span: 12, prop: "tsort", attrs: { type: "number", placeholder: "请输入", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "slot", label: "专业类型", span: 12, prop: "spcialtyId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "switch", label: "显示图形", span: 12, prop: "graphicFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "select", label: "专业功能类型", span: 12, prop: "spcialtyType", options: fixedDicts.value.TestGroupSpecialtyTypeEnum, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
+  { type: "select", label: "专业功能类型", span: 12, prop: "spcialtyType", options: zygnlxOptions.value, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
   { type: "switch", label: "外送组", span: 12, prop: "deliveryFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "select", label: "专业功能界面", span: 12, prop: "graphicType", options: fixedDicts.value.TestGroupSpecialtyUIEnum, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
+  { type: "select", label: "专业功能界面", span: 12, prop: "graphicType", options: zygnlxOptions.value?.find(item => item.value === form.spcialtyType)?.children || [], rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
   { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "slot", label: "外送单位", span: 12, prop: "deliveryUnit", attrs: { placeholder: "请选择" }, rules: [{ required: form.deliveryFlag === 1, message: "请选择", trigger: "blur" }] },
   { type: "input", label: "小组描述", span: 12, prop: "remark" },
