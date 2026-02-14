@@ -150,7 +150,7 @@ const emptyForm = {
   multiItemResult: "",
   multiItemResultHx: computed(() => {
     // 多项目结果联合判断计算逻辑, 空显示字符串
-    return (form.multiOneItemId || "") + (form.multiOneItemSymbol || "") + (form.multiTwoItemId || "") + (form.multiTwoItemSymbol || "") + (form.multiThirdItemId || "") + (form.multiItemResultSymbol || "") + (form.multiItemResult || "");
+    return (form.multiOneItemCode || "") + (form.multiOneItemSymbol || "") + (form.multiTwoItemCode || "") + (form.multiTwoItemSymbol || "") + (form.multiThirdItemCode || "") + (form.multiItemResultSymbol || "") + (form.multiItemResult || "");
   })
 };
 const form = reactive({ ...emptyForm });
@@ -215,6 +215,11 @@ const formConfig = computed(() => [
       label: "tname",
       value: "id",
       listName: "records"
+    },
+    events: {
+      change: (val, datas) => {
+        form.multiOneItemCode = datas?.code;
+      }
     }
   },
   {
@@ -237,6 +242,11 @@ const formConfig = computed(() => [
       label: "tname",
       value: "id",
       listName: "records"
+    },
+    events: {
+      change: (val, datas) => {
+        form.multiTwoItemCode = datas?.code;
+      }
     }
   },
   {
@@ -259,6 +269,12 @@ const formConfig = computed(() => [
       label: "tname",
       value: "id",
       listName: "records"
+    },
+    events: {
+      change: (val, datas) => {
+        form.multiThirdItemCode = datas?.code;
+        form.multiThirdItemName = datas?.tname;
+      }
     }
   },
   {
@@ -326,6 +342,7 @@ const handleSave = async () => {
   selectedObj.value = null;
   Object.assign(form, emptyForm);
   refreshTable(true);
+  emits('save');
 };
 
 const handleDelete = async () => {
