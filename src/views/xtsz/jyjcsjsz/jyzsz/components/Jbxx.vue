@@ -129,10 +129,10 @@ const zygnlxOptions = ref([
 ]);
 
 const emits = defineEmits(["save"]);
-const { fixedDicts } = useFixedDicts([
-  "TestGroupSpecialtyTypeEnum", //专业功能类型
-  "TestGroupSpecialtyUIEnum" //专业功能界面
-]);
+// const { fixedDicts } = useFixedDicts([
+//   "TestGroupSpecialtyTypeEnum", //专业功能类型
+//   "TestGroupSpecialtyUIEnum" //专业功能界面
+// ]);
 const { dicts } = useDicts([]);
 const formRef = ref();
 // 与后端字段保持一致
