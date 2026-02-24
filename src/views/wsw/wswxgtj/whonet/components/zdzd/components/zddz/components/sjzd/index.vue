@@ -34,15 +34,15 @@ const columns = [
     { prop: "tname", label: "WHONET名称", showOverflowTooltip: true },
     { prop: "nameShort", label: "WHONET字段", showOverflowTooltip: true },
     { prop: "rackCapacity", label: "WHONET字段大小", showOverflowTooltip: true },
-    { prop: "status", label: "WHONET字段类型", showOverflowTooltip: true, headerClassName: "orange-header", className: "orange-cell" },
+    { prop: "status", label: "WHONET字段类型", showOverflowTooltip: true, },
     { prop: "status", label: "对应字段", showOverflowTooltip: true, headerClassName: "orange-header", className: "orange-cell" },
     { prop: "status", label: "对应字段名称", showOverflowTooltip: true, headerClassName: "orange-header", className: "orange-cell" },
 ];
 
 // 表格列配置
 const columns2 = [
-    { prop: "tname", label: "WHONET名称", showOverflowTooltip: true },
-    { prop: "nameShort", label: "WHONET字段", showOverflowTooltip: true },
+    { prop: "tname", label: "名称", showOverflowTooltip: true },
+    { prop: "nameShort", label: "字段", showOverflowTooltip: true },
 ];
 </script>
 
