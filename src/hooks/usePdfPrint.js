@@ -143,11 +143,11 @@ export function usePdfPrint() {
 
         try {
             // 检查是否存在已打印的条码
-            const hasPrinted = selectedRows.some(row => row.printFlag === 1)
-            if (hasPrinted) {
-                ElMessage.warning('存在已打印的条码，不能重复打印')
-                return null
-            }
+            // const hasPrinted = selectedRows.some(row => row.printFlag === 1)
+            // if (hasPrinted) {
+            //     ElMessage.warning('存在已打印的条码，不能重复打印')
+            //     return null
+            // }
 
             // 按 visitType 分类
             const groupedByVisitType = selectedRows.reduce((acc, row) => {
