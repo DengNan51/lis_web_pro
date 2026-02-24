@@ -73,7 +73,6 @@ const getRowStyle = ({ row }) => {
     2: { color: "#2BA471" }, // 条码已确认
     9: { color: "#D54941" } // 条码作废
   };
-  console.log(styles[row.status]);
   return styles[row.status] || {};
 };
 // 打开弹窗
