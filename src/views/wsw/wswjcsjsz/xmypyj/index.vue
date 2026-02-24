@@ -88,7 +88,7 @@ const sampleTypeList = ref([]);
 const mediaList = ref([]);
 //获取项目值
 const getProjectList = () => {
-  xmsz_getTableList({}).then((res) => {
+  xmsz_getTableList({ projectList: 3 }).then((res) => {
     if (res.code == 200) {
       projectList.value = res.data.records;
     }

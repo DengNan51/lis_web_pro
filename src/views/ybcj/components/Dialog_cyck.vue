@@ -49,7 +49,7 @@ const query = reactive({
 });
 
 const columns = [
-  { prop: "barcode", label: "条码号", minWidth: 140 },
+  { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 100 },
   { prop: "age", label: "年龄", minWidth: 60 },
@@ -73,6 +73,7 @@ const getRowStyle = ({ row }) => {
     2: { color: "#2BA471" }, // 条码已确认
     9: { color: "#D54941" } // 条码作废
   };
+  console.log(styles[row.status]);
   return styles[row.status] || {};
 };
 // 打开弹窗
@@ -90,7 +91,7 @@ const openDialog = (ids) => {
 
 const getListApi = async (params) => {
   const res = await ybcj_getTableListByBarcode({
-    visitNo: query.keyword,
+    barCode: query.keyword,
     date: query.date ? query.date + " 00:00:00" : ""
   });
   return res;
@@ -274,7 +275,7 @@ defineExpose({
 
 :deep(.el-table th) {
   background-color: #f9fafb;
-  color: #333;
+  //color: #333;
   font-weight: 600;
   font-size: 14px;
   border-bottom: 1px solid #e5e6eb;
@@ -282,7 +283,7 @@ defineExpose({
 
 :deep(.el-table td) {
   border-bottom: 1px solid #f2f3f5;
-  color: #606266;
+  //color: #606266;
   font-size: 14px;
 }
 
