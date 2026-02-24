@@ -152,7 +152,7 @@ const pdfPrintMethods = {
 // 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
   const styles = {
-    9: { backgroundColor: "#FCA5A5" } // 红色 - 作废
+    9: { color: "#D54941" } // 红色 - 作废
   };
   return styles[row.status] || {};
 };

@@ -34,6 +34,13 @@
             <span class="text-sm">{{ item.sampleTubeName }} {{ item.count }}</span>
           </div>
         </div>
+
+        <div class="flex items-center gap-[24px]">
+          <div v-for="i in colorTag" class="flex items-center gap-[8px]">
+            <div class="w-[3px] h-[12px]" :style="{ background: i.color }"></div>
+            <div class="text-1" :style="{ color: i.color }">{{ i.text }}</div>
+          </div>
+        </div>
       </div>
 
       <!-- 表格区域 -->
@@ -73,6 +80,13 @@ const query = reactive({
   date: dayjs().format("YYYY-MM-DD"),
   keyword: ""
 });
+
+const colorTag = ref([
+  { color: "#E37318", text: "打印失败" },
+  { color: "#2BA471", text: "条码已确认" },
+  { color: "#8B8B8B", text: "已取消" },
+  { color: "#D54941", text: "条码作废" }
+]);
 
 const columns = [
   { prop: "barcode", label: "条码号", minWidth: 140 },
@@ -146,10 +160,19 @@ const handleSelectionChange = (selection) => {
 };
 // 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
+  if (row.cancelSampleTime) return { color: "#8B8B8B" }; // 已取消
+
   const styles = {
-    2: { backgroundColor: "#D1FAE5" } // 浅绿色 - 条码已确认
+    10: { color: "#E37318" }, // 打印失败
+    2: { color: "#2BA471" }, // 条码已确认
+    9: { color: "#D54941" } // 条码作废
   };
   return styles[row.status] || {};
+
+  // const styles = {
+  //   2: { backgroundColor: "#D1FAE5" } // 浅绿色 - 条码已确认
+  // };
+  // return styles[row.status] || {};
 };
 // 通用操作处理（抽取公共逻辑）
 const handleOperation = async (operationName, apiFunction, options = {}) => {
@@ -232,7 +255,7 @@ onMounted(() => {
 
 :deep(.el-table td) {
   border-bottom: 1px solid #f2f3f5;
-  color: #606266;
+  //color: #606266;
   font-size: 14px;
 }
 

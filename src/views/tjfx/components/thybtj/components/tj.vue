@@ -1,12 +1,57 @@
 <template>
-    <div class="w-full h-full p-[12px]">
-        <ShowTable ref="tableRef" class="w-full h-full" :data="mockData" :columns="columns" :pagination-is-show="true"
-            :indexType="false" :spanMethod="spanMethod" />
+    <div class="w-full h-full p-[12px] flex flex-col">
+        <!-- 顶部筛选区域 -->
+        <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
+            <div class="flex items-center gap-[12px] flex-wrap">
+                <span class="text-sm text-gray-600">退回时间</span>
+                <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期"
+                    end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 260px;"
+                    :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
+
+                <span class="text-sm text-gray-600">退回类型</span>
+                <el-select v-model="query.visitType" placeholder="请选择退回类型" class="w-[200px]" clearable>
+                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
+                        :value="item.value" />
+                </el-select>
+
+                <span class="text-sm text-gray-600">送检机构</span>
+                <el-select v-model="query.visitType" placeholder="请选择送检机构" class="w-[200px]" clearable>
+                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
+                        :value="item.value" />
+                </el-select>
+
+                <span class="text-sm text-gray-600">分管类型</span>
+                <el-select v-model="query.visitType" placeholder="请选择分管类型" class="w-[200px]" clearable>
+                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
+                        :value="item.value" />
+                </el-select>
+
+                <span class="text-sm text-gray-600">样本类型</span>
+                <el-select v-model="query.visitType" placeholder="请选择样本类型" class="w-[200px]" clearable>
+                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
+                        :value="item.value" />
+                </el-select>
+
+                <el-button type="primary" @click="handleSearch">查询</el-button>
+                <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
+                <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
+            </div>
+        </div>
+
+        <div class="flex-1 mt-2">
+            <ShowTable ref="tableRef" class="w-full h-full" :data="mockData" :columns="columns"
+                :pagination-is-show="true" :indexType="false" :spanMethod="spanMethod" />
+        </div>
     </div>
 </template>
 
 <script setup>
 import ShowTable from "@/components/showTable/index.vue";
+import dayjs from "dayjs"
+
+import { useDicts } from "@/hooks/useDicts";
+import { ElMessage } from "element-plus";
+import { reactive } from "vue";
 
 // 表格列配置
 const columns = [
@@ -15,7 +60,7 @@ const columns = [
     { prop: "tname", label: "拒收率", align: 'center' },
     { prop: "tname", label: "退回原因", align: 'center' },
     {
-        prop: "nameShort", label: "退回分管类型", align: 'center',
+        prop: "nameShort", label: "分管类型", align: 'center',
         children: [
             { prop: "name", label: "血常规", align: 'center' },
             { prop: "name", label: "尿常规", align: 'center' },
@@ -55,6 +100,17 @@ const mockData = [
     { id: 6, name: "周八", age: 27, tname: "广州市天河区", tnameType: 3 }
 ];
 
+const { dicts } = useDicts([
+    "visitType" //就诊类型
+]);
+
+const query = reactive({
+    visitType: "",
+    keyword: "",
+    dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+    checked: []
+});
+
 const spanMethod = ({ row, column, rowIndex, columnIndex }) => {
     // 合并前3列（送检单位、样本总数、拒收率）
     if (columnIndex === 0 || columnIndex === 1 || columnIndex === 2) {
@@ -77,4 +133,10 @@ const spanMethod = ({ row, column, rowIndex, columnIndex }) => {
         }
     }
 };
+
+const handleSearch = () => { ElMessage.info('待完成') }
+const handleReset = () => { ElMessage.info('待完成') }
+const handleExport = () => {
+    ElMessage.info('待完成')
+}
 </script>
