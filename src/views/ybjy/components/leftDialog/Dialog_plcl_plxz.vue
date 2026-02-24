@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-28 13:33:40
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-12 16:08:17
+ * @LastEditTime: 2026-02-24 17:05:11
  * @FilePath: \lis_web\src\views\ybcl\components\leftDialog\Dialog_plcl_plxz.vue
  * @Description: 批量新增申请单
 -->
@@ -12,13 +12,13 @@
     <div class="flex items-center gap-[12px] px-[12px] py-[8px] mb-[12px] border-b bg-[#f5f7fa]">
       <div class="flex items-center gap-2">
         <span class="text-gray-700">检验日期</span>
-        <el-date-picker v-model="formData.testDate" type="date" placeholder="请选择" format="YYYY/MM/DD" value-format="YYYY/MM/DD" class="w-[180px]" />
+        <el-date-picker v-model="formData.inspectionDate" type="date" placeholder="请选择" format="YYYY/MM/DD" value-format="YYYY/MM/DD" class="w-[180px]" />
       </div>
       <div class="flex items-center gap-2">
         <span class="text-gray-700">样本号</span>
-        <el-input v-model="formData.sampleNo" placeholder="输入样本号范围如1;3;5或1-10" clearable class="w-[280px]" />
+        <el-input v-model="formData.sampleNos" placeholder="输入样本号范围如1;3;5或1-10" clearable class="w-[280px]" />
       </div>
-      <el-checkbox v-model="formData.isUrgent" :true-value="1" :false-value="0">加急</el-checkbox>
+      <el-checkbox v-model="formData.urgentFlag" :true-value="1" :false-value="0">加急</el-checkbox>
     </div>
 
     <!-- 内容区域：左右分栏 -->
@@ -30,11 +30,15 @@
             <!-- 年龄 -->
             <template #age>
               <div class="flex align-center gap-[2px]">
-                <el-input v-model="formData.age" placeholder="请输入" maxlength="3" :readonly="!isEditable" />
-                <el-select v-model="formData.ageUnit" placeholder="请选择" :readonly="!isEditable">
+                <el-input v-model="formData.age" placeholder="请输入" maxlength="3" />
+                <el-select v-model="formData.ageUnit" placeholder="请选择">
                   <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />
                 </el-select>
               </div>
+            </template>
+            <!-- 医生 -->
+            <template #applyUserCode>
+              <searchSelectVal v-model="formData.applyUserCode" placeholder="请选择" clearable class="w-[240px]" :httpFn="zylxwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" />
             </template>
           </CustomForm>
         </el-scrollbar>
@@ -50,14 +54,10 @@
 
         <!-- 项目表格 -->
         <div class="flex-1 overflow-hidden">
-          <ShowTable ref="tableRef" :columns="columns" :data="tableData" :pagination-is-show="false" :index-type="true" :is-show-selection="true" :highlight-current-row="false" @handleSelectionChange="handleSelectionChange">
-            <!-- 当前结果列 - 可编辑 -->
-            <!-- <template #currentResult="{ row }">
-              <el-input v-model="row.currentResult" placeholder="请输入" clearable />
-            </template> -->
+          <ShowTable :columns="columns" :data="tableData" :pagination-is-show="false" :index-type="true" :is-show-selection="true" :highlight-current-row="false" @handleSelectionChange="handleSelectionChange">
             <!-- 修改结果列 - 可编辑 -->
-            <template #modifiedResult="{ row }">
-              <el-input v-model="row.modifiedResult" placeholder="请输入" clearable />
+            <template #resultValue="{ row }">
+              <el-input v-model="row.resultValue" placeholder="请输入" clearable />
             </template>
           </ShowTable>
         </div>
@@ -83,6 +83,9 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
 import DialogAddItems from "./Dialog_plcl_plxz_addItems.vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import { zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { ybjy_left_batchAddSample } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { useDicts } from "@/hooks/useDicts";
 
 const { dicts } = useDicts([
@@ -94,12 +97,18 @@ const { dicts } = useDicts([
   "sample_type" //样本类型字典类型
 ]);
 
-const emits = defineEmits(["refresh"]);
+const props = defineProps({
+  groupId: {
+    type: String,
+    default: ""
+  }
+});
+
+const emits = defineEmits(["refresh", "success"]);
 
 const visible = ref(false);
 const loading = ref(false);
 const formRef = ref();
-const tableRef = ref();
 const dialogAddItemsRef = ref();
 
 // 选中的样本数据
@@ -109,20 +118,23 @@ const selectedItems = ref([]);
 
 // 表单数据
 const formData = reactive({
-  testDate: new Date().toISOString().split("T")[0].replace(/-/g, "/"), // 默认今天
-  sampleNo: "",
-  isUrgent: 0,
-  diagnosisType: "",
-  sampleType: "",
-  patientName: "",
-  gender: "",
-  age: "",
-  ageUnit: "岁",
-  department: "",
-  doctor: "",
-  sampleTime: new Date().toISOString().slice(0, 16).replace("T", " "),
-  clinicalDiagnosis: "",
-  sampleNote: ""
+  inspectionDate: new Date().toISOString().split("T")[0].replace(/-/g, "/"), // 检验日期
+  sampleNos: "", // 样本号
+  testGroupId: 0, // 检验组ID
+  visitType: "", // 就诊类型
+  sampleType: "", // 样本类型
+  patientName: "", // 姓名
+  patientSex: "", // 性别
+  age: "", // 年龄
+  ageUnit: "岁", // 年龄单位
+  applyDeptCode: "", // 科室编码
+  applyDeptName: "", // 科室名称
+  applyUserCode: "", // 医生编码
+  applyUserName: "", // 医生名称
+  sampleTime: new Date().toISOString().slice(0, 16).replace("T", " "), // 采样时间
+  diagName: "", // 临床诊断
+  sampleRemark: "", // 样本备注
+  urgentFlag: 0 // 加急标志
 });
 
 // 表单配置
@@ -132,7 +144,7 @@ const formConfig = computed(() => [
     type: "select",
     label: "就诊类型",
     span: 24,
-    prop: "diagnosisType",
+    prop: "visitType",
     options: dicts.value.visitType,
     attrs: { placeholder: "请选择", clearable: true, labelKey: "name", valueKey: "value" }
   },
@@ -160,7 +172,7 @@ const formConfig = computed(() => [
     type: "select",
     label: "性别",
     span: 24,
-    prop: "gender",
+    prop: "patientSex",
     options: dicts.value.gender || [],
     attrs: { placeholder: "请选择", clearable: true, labelKey: "name", valueKey: "value" }
   },
@@ -177,16 +189,16 @@ const formConfig = computed(() => [
     type: "select",
     label: "科室",
     span: 24,
-    prop: "department",
+    prop: "applyDeptCode",
     options: dicts.value.dept,
     attrs: { placeholder: "请输入", clearable: true, labelKey: "name", valueKey: "value" }
   },
   {
     labelPosition: "left",
-    type: "input",
+    type: "slot",
     label: "医生",
     span: 24,
-    prop: "doctor",
+    prop: "applyUserCode",
     attrs: { placeholder: "请输入", clearable: true }
   },
   {
@@ -207,7 +219,7 @@ const formConfig = computed(() => [
     type: "input",
     label: "临床诊断",
     span: 24,
-    prop: "clinicalDiagnosis",
+    prop: "diagName",
     attrs: { type: "textarea", placeholder: "填入诊断", rows: 2 }
   },
   {
@@ -215,7 +227,7 @@ const formConfig = computed(() => [
     type: "input",
     label: "样本备注",
     span: 24,
-    prop: "sampleNote",
+    prop: "sampleRemark",
     attrs: { type: "textarea", placeholder: "请输入", rows: 2 }
   }
 ]);
@@ -225,11 +237,9 @@ const tableData = ref([]);
 
 // 表格列配置
 const columns = computed(() => [
-  { prop: "combinationItem", label: "组合项目", minWidth: 120, showOverflowTooltip: true },
-  { prop: "testItem", label: "检测项目", minWidth: 120, showOverflowTooltip: true },
-  { prop: "shortName", label: "简称", minWidth: 80, showOverflowTooltip: true },
-  { prop: "currentResult", label: "当前结果", minWidth: 120 },
-  { prop: "modifiedResult", label: "修改结果", minWidth: 120 }
+  { prop: "tname", label: "检测项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "nameShort", label: "简称", minWidth: 80, showOverflowTooltip: true },
+  { prop: "resultValue", label: "结果值", minWidth: 120, slotName: "resultValue" }
 ]);
 
 /**
@@ -248,20 +258,23 @@ const open = (data = []) => {
  */
 const resetForm = () => {
   Object.assign(formData, {
-    testDate: new Date().toISOString().split("T")[0].replace(/-/g, "/"),
-    sampleNo: "",
-    isUrgent: 0,
-    diagnosisType: "",
+    inspectionDate: new Date().toISOString().split("T")[0].replace(/-/g, "/"),
+    sampleNos: "",
+    testGroupId: props.groupId || 0,
+    visitType: "",
     sampleType: "",
     patientName: "",
-    gender: "",
+    patientSex: "",
     age: "",
     ageUnit: "岁",
-    department: "",
-    doctor: "",
+    applyDeptCode: "",
+    applyDeptName: "",
+    applyUserCode: "",
+    applyUserName: "",
     sampleTime: new Date().toISOString().slice(0, 16).replace("T", " "),
-    clinicalDiagnosis: "",
-    sampleNote: ""
+    diagName: "",
+    sampleRemark: "",
+    urgentFlag: 0
   });
   tableData.value = [];
   selectedItems.value = [];
@@ -279,7 +292,11 @@ const handleSelectionChange = (rows) => {
  * 打开新增项目弹框
  */
 const handleAddItems = () => {
-  dialogAddItemsRef.value?.open();
+  if (!props.groupId) {
+    ElMessage.warning("检验组信息不完整");
+    return;
+  }
+  dialogAddItemsRef.value?.open(props.groupId);
 };
 
 /**
@@ -287,7 +304,7 @@ const handleAddItems = () => {
  */
 const handleItemsConfirm = (items) => {
   // 过滤掉已存在的项目
-  const newItems = items.filter((item) => !tableData.value.some((existItem) => existItem.itemCode === item.itemCode));
+  const newItems = items.filter((item) => !tableData.value.some((existItem) => existItem.id === item.id));
 
   if (newItems.length === 0) {
     ElMessage.warning("所选项目已存在");
@@ -298,8 +315,7 @@ const handleItemsConfirm = (items) => {
   tableData.value.push(
     ...newItems.map((item) => ({
       ...item,
-      currentResult: "",
-      modifiedResult: ""
+      resultValue: ""
     }))
   );
 
@@ -344,6 +360,11 @@ const handleConfirm = async () => {
     return;
   }
 
+  if (!formData.sampleNos) {
+    ElMessage.warning("请输入样本号");
+    return;
+  }
+
   if (tableData.value.length === 0) {
     ElMessage.warning("请至少添加一个检验项目");
     return;
@@ -351,28 +372,34 @@ const handleConfirm = async () => {
 
   loading.value = true;
   try {
-    // TODO: 调用批量新增申请单接口
+    // 获取科室名称
+    const deptItem = dicts.value.dept?.find((item) => item.value === formData.applyDeptCode);
+    formData.applyDeptName = deptItem?.name || "";
+
+    // 构建请求参数
     const params = {
       ...formData,
       items: tableData.value.map((item) => ({
-        itemCode: item.itemCode,
-        itemName: item.testItem,
-        currentResult: item.currentResult,
-        modifiedResult: item.modifiedResult
+        itemId: item.id,
+        resultValue: item.resultValue || ""
       }))
     };
 
     console.log("批量新增申请单参数:", params);
 
-    // 模拟接口调用
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    const res = await ybjy_left_batchAddSample(params);
 
-    ElMessage.success("批量新增成功");
-    visible.value = false;
-    emits("refresh");
+    if (res.code === 200) {
+      ElMessage.success("批量新增成功");
+      visible.value = false;
+      emits("refresh");
+      emits("success");
+    } else {
+      // ElMessage.error(res.message || "批量新增失败");
+    }
   } catch (error) {
     console.error("批量新增失败:", error);
-    ElMessage.error(error?.message || "操作失败");
+    // ElMessage.error(error?.message || "操作失败");
   } finally {
     loading.value = false;
   }

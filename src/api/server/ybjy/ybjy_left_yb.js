@@ -117,3 +117,10 @@ export const ybjy_left_cancelInvalidSample = (data) => {
     data: data
   });
 };
+
+// 样本检验-左边-批量新增样本 post /sampleCheck/batchAdd
+export const ybjy_left_batchAddSample = (data) => {
+  return http.request("post", "/sampleCheck/batchAdd", {
+    data: data
+  });
+};
