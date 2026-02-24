@@ -46,6 +46,7 @@ const columns = [
       :highlight-current-row="props.highlightCurrentRow"
       :row-style="props.rowStyle"
       :span-method="props.spanMethod"
+      :header-cell-style="props.headerCellStyle"
       @current-change="handleCurrentChange"
       @selection-change="handleSelectionChange"
       @row-click="handleRowClick"
@@ -62,88 +63,11 @@ const columns = [
       </el-table-column>
       <!-- 其它 -->
       <template v-for="(item, index) in tableColumns" :key="index">
-        <!-- 支持多级表头 -->
-        <el-table-column
-          v-if="item && item.children && item.children.length > 0 && !item.hidden"
-          :label="item.label"
-          :width="item.width"
-          :min-width="item.minWidth"
-          :fixed="item.fixed"
-          :show-overflow-tooltip="item.showOverflowTooltip"
-          :align="item.align || COLUMNDEFAULT.align"
-          :header-align="item.headerAlign"
-          :class-name="item.className"
-          :label-class-name="item.headerClassName"
-        >
-          <!-- 父级表头支持自定义 -->
-          <template v-if="item.prop" #header>
-            <slot :name="`${item.prop}-header`">
-              {{ item.label }}
-            </slot>
+        <TableColumn v-if="item && !item.hidden" :column="item" :column-default="COLUMNDEFAULT">
+          <template v-for="slotName in getColumnSlots(item)" :key="slotName" #[slotName]="slotProps">
+            <slot :name="slotName" v-bind="slotProps" />
           </template>
-
-          <!-- 渲染子列 -->
-          <template v-for="(childCol, childIndex) in item.children" :key="childIndex">
-            <el-table-column
-              v-if="childCol && !childCol.hidden"
-              :type="childCol.type"
-              :prop="childCol.prop"
-              :label="childCol.label"
-              :width="childCol.width"
-              :min-width="childCol.minWidth"
-              :fixed="childCol.fixed"
-              :show-overflow-tooltip="childCol.showOverflowTooltip !== undefined ? childCol.showOverflowTooltip : COLUMNDEFAULT.showOverflowTooltip"
-              :align="childCol.align || COLUMNDEFAULT.align"
-              :header-align="childCol.headerAlign"
-              :class-name="childCol.className"
-              :label-class-name="childCol.headerClassName"
-            >
-              <!-- 子列表头支持自定义 -->
-              <template v-if="childCol.prop" #header>
-                <slot :name="`${childCol.prop}-header`">
-                  {{ childCol.label }}
-                </slot>
-              </template>
-
-              <!-- 子列内容 -->
-              <template #default="{ row, $index }">
-                <slot :name="childCol.prop" :row="row" :index="$index">
-                  {{ childCol.format ? childCol.format(row) : row[childCol.prop] }}
-                </slot>
-              </template>
-            </el-table-column>
-          </template>
-        </el-table-column>
-
-        <!-- 普通列 -->
-        <el-table-column
-          v-else-if="item && !item.hidden"
-          :type="item.type"
-          :prop="item.prop"
-          :label="item.label"
-          :width="item.width"
-          :min-width="item.minWidth"
-          :fixed="item.fixed || COLUMNDEFAULT.fixed"
-          :show-overflow-tooltip="item.showOverflowTooltip !== undefined ? item.showOverflowTooltip : COLUMNDEFAULT.showOverflowTooltip"
-          :align="item.align || COLUMNDEFAULT.align"
-          :header-align="item.headerAlign"
-          :class-name="item.className"
-          :label-class-name="item.headerClassName"
-        >
-          <!-- 表头支持自定义 -->
-          <template v-if="item.prop" #header>
-            <slot :name="`${item.prop}-header`">
-              {{ item.label }}
-            </slot>
-          </template>
-
-          <!-- 列内容 -->
-          <template #default="{ row, $index }">
-            <slot :name="item.prop" :row="row" :index="$index">
-              {{ item.format ? item.format(row) : row[item.prop] }}
-            </slot>
-          </template>
-        </el-table-column>
+        </TableColumn>
       </template>
 
       <template #empty>
@@ -158,6 +82,7 @@ const columns = [
 import { onMounted, reactive, ref, watch, computed } from "vue";
 import { useTable } from "./useTable.js";
 import Pagination from "@/components/pagination/index.vue";
+import TableColumn from "./tableColumn.vue";
 
 // 列默认设置
 const COLUMNDEFAULT = {
@@ -180,6 +105,7 @@ const props = defineProps({
   indexType: { type: Boolean, default: true }, //是否展示序号
   pageOrgin: { type: String, default: "" }, //来自哪个页面
   spanMethod: { type: Function, default: null }, //合并行或列的方法
+  headerCellStyle: { type: Function, default: null }, //表头单元格样式
   rowStyle: {
     type: Function,
     default: ({ row, rowIndex }) => {
@@ -290,6 +216,26 @@ watch(
 );
 
 onMounted(() => {});
+
+// 递归收集所有列的插槽名称（包括嵌套的子列）
+const getColumnSlots = (column) => {
+  const slots = [];
+  
+  // 收集当前列的插槽
+  if (column.prop) {
+    slots.push(column.prop);
+    slots.push(`${column.prop}-header`);
+  }
+  
+  // 递归收集子列的插槽
+  if (column.children && column.children.length > 0) {
+    column.children.forEach(child => {
+      slots.push(...getColumnSlots(child));
+    });
+  }
+  
+  return slots;
+};
 
 defineExpose({
   getList, //查询函数
