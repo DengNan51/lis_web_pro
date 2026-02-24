@@ -437,6 +437,8 @@ const initChart = () => {
       confine: true, // 是否将 tooltip 限制在图表区域内
       axisPointer: undefined,
       formatter: (params) => {
+        let tagList =['实时分割线_','垂直线_']
+
         // axis 模式下 params 是数组
         if (!params || !Array.isArray(params) || params.length === 0) return "";
 
@@ -447,7 +449,11 @@ const initChart = () => {
         if (params[0].name) {
           html += `<div style="margin-bottom: 8px; font-weight: 600;">批次: ${params[0].name}</div>`;
         }
-
+        //根据params数组中每一个对象的seriesName来判断,seriesName前几个字如果包含 实时分割线_ 或者 垂直线_ 就把这个对象过滤调
+        params = params.filter((param) => {
+          return !tagList.some((tag) => param.seriesName.startsWith(tag));
+        });
+        
         // 遍历所有系列
         params.forEach((param) => {
           if (!param.data && param.data !== 0) return;
@@ -467,7 +473,9 @@ const initChart = () => {
 
           // 处理不正常点的 rawData
           let item;
-          if (param.seriesName === "不正常点" && param.data && param.data.rawData) {
+          //param.seriesName 包含_不正常点
+          // if (param.seriesName === "不正常点" && param.data && param.data.rawData) {
+          if (param.data && param.data.rawData) {
             item = param.data.rawData;
           } else if (Array.isArray(param.data) && param.data.length >= 3 && typeof param.data[2] === "object") {
             // 正常点的数据格式 [index, value, dataObject]
@@ -475,12 +483,11 @@ const initChart = () => {
           } else if (typeof param.data === "object" && param.data !== null && param.data.value !== undefined) {
             item = param.data;
           }
-
           // 如果数据是对象格式（包含额外信息）
           if (item) {
             // 测量值（Y轴值）- 如果有原始值则显示原始值
             if (item.originalValue !== undefined) {
-              html += `<div style="padding-left: 15px;">测量值: <strong style="color: #E53935;">${item.measuredValue || ""}</strong> <span style="color: #999;">(显示在 ${item.value || ""})</span></div>`;
+              html += `<div style="padding-left: 15px;">测量值: <strong style="color: #E53935;">${item.measuredValue || ""}</strong></div>`;
             } else {
               html += `<div style="padding-left: 15px;">测量值: <strong>${item.measuredValue || ""}</strong></div>`;
             }
@@ -561,7 +568,7 @@ const initChart = () => {
       },
       axisLabel: {
         // rotate: 45, // 标签倾斜 45 度，避免数据过多时重叠
-        // interval: "auto", // 自动计算间隔，避免标签重叠 还有其他属性  auto:自动计算
+        interval: "0", // 自动计算间隔，避免标签重叠 还有其他属性  auto:自动计算 0:展示全部
         fontSize: 11,
         formatter: (value) => {
           return props.chartData?.echartsConfig?.xAxisType === "date" ? dayjs(value).format("YYYY-MM-DD") : value;
@@ -889,6 +896,7 @@ const initChart = () => {
 
                 return {
                   name: `实时分割线_${seriesIndex}_${dataIndex}`,
+                  myLineType: "ssfgx",
                   type: "line",
                   symbol: "none",
                   lineStyle: {

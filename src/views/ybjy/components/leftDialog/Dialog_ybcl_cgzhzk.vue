@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-28 18:08:12
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-06 17:06:06
+ * @LastEditTime: 2026-02-24 15:43:12
  * @FilePath: \lis_web\src\views\ybcl\components\leftDialog\Dialog_ybcl_cgzhzk.vue
  * @Description: 常规转质控弹窗
 -->
@@ -79,6 +79,7 @@ const columns = [
 ];
 
 const open = (data) => {
+  console.log("常规转质控 - 选中的样本:", data);
   visible.value = true;
   // 重置状态
   sampleNo.value = emptyForm.sampleNo;

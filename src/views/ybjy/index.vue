@@ -24,7 +24,7 @@
       </el-splitter>
     </div>
     <!-- 动态弹框组件 -->
-    <component :is="dialogComponents[currentDialogName]" :group-id="selectedGroup.groupId" :group-type="selectedGroup.groupType" :audit-type="currentAuditType" ref="dialogRef" @refresh="handleDialogRefresh" @success="handleDialogRefresh" />
+    <component :is="currentDialogName" :key="currentDialogName" :group-id="selectedGroup.groupId" :group-type="selectedGroup.groupType" :audit-type="currentAuditType" ref="dialogRef" @refresh="handleDialogRefresh" @success="handleDialogRefresh" />
 
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
@@ -35,7 +35,7 @@
 </template>
 
 <script setup>
-import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch, nextTick } from "vue";
+import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch, nextTick, shallowRef } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
@@ -111,7 +111,7 @@ let ws = null;
 const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 
 // 动态弹框配置
-const dialogComponents = {
+const dialogComponents = shallowRef({
   // 批量操作弹框
   plxz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plxz.vue")),
   plcs: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plcs.vue")),
@@ -128,10 +128,10 @@ const dialogComponents = {
   shsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_shsz.vue")),
   znshsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_znshsz.vue"))
   // bdtmmb: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_bdtmmb.vue"))
-};
+});
 
 // 当前显示的弹框（使用 shallowRef 避免组件对象被深度响应式化）
-const currentDialogName = ref("1");
+const currentDialogName = shallowRef(null);
 const currentDialogData = ref(null);
 
 // 按钮配置
@@ -305,12 +305,41 @@ const handleContextMenuAction = ({ action, row }) => {
  * @param {string} dialogKeyName - 弹框组件 key
  * @param {any} data - 传递给弹框的数据
  */
-const openDialog = async (dialogKeyName, data) => {
-  currentDialogName.value = dialogKeyName;
+const openDialog = (dialogKeyName, data) => {
+  const component = dialogComponents.value[dialogKeyName];
+  if (!component) {
+    console.error(`弹框组件 ${dialogKeyName} 不存在`);
+    return;
+  }
+
+  currentDialogName.value = component;
   currentDialogData.value = data;
-  setTimeout(() => {
-    dialogRef.value?.open(data);
-  }, 100);
+
+  // 使用 watch 监听 dialogRef 变化，确保异步组件加载完成
+  nextTick(() => {
+    const stopWatch = watch(
+      dialogRef,
+      (newRef) => {
+        if (newRef && typeof newRef.open === "function") {
+          // console.log("弹框组件已挂载，调用 open 方法");
+          newRef.open(data);
+          stopWatch(); // 调用后立即停止监听
+        }
+      },
+      {
+        immediate: true, // 立即执行
+        flush: "post" // 在 DOM 更新后执行
+      }
+    );
+
+    // 设置超时保护，避免永久监听
+    setTimeout(() => {
+      stopWatch();
+      if (!dialogRef.value) {
+        console.warn("弹框组件加载超时");
+      }
+    }, 2000);
+  });
 };
 
 /**
@@ -618,6 +647,7 @@ const handleBatchAudit = () => {
  * 常规转质控
  */
 const handleConvertToQC = () => {
+  console.log("执行到这了");
   openDialog("cgzhzk", leftClickSampleData.value);
 };
 
@@ -681,9 +711,9 @@ const handlePrintPreview = async () => {
 
   // 使用 Hook 打开模板打印 - 直接传入行数据即可
   await openTemplatePrint({
-    rowData: leftClickSampleData.value,  // 单个行对象
-    templateField: 'printTemplate',      // 模板字段名（可选，默认就是 printTemplate）
-    idField: 'microbeIds',               // id 字段名（可选，默认就是 microbeIds）
+    rowData: leftClickSampleData.value, // 单个行对象
+    templateField: "printTemplate", // 模板字段名（可选，默认就是 printTemplate）
+    idField: "microbeIds", // id 字段名（可选，默认就是 microbeIds）
     model: "preview"
   });
 };
@@ -701,9 +731,9 @@ const handleBatchPrintPreview = async () => {
   // 使用 Hook 打开模板打印 - 直接传入行数组即可
   // Hook 会自动按 printTemplate 分组，不同模板的数据会分别处理
   await openTemplatePrint({
-    rowData: leftSelectedSamples.value,  // 行对象数组
-    templateField: 'printTemplate',      // 模板字段名（可选）
-    idField: 'microbeIds',               // id 字段名（可选）
+    rowData: leftSelectedSamples.value, // 行对象数组
+    templateField: "printTemplate", // 模板字段名（可选）
+    idField: "microbeIds", // id 字段名（可选）
     model: "preview"
   });
 };

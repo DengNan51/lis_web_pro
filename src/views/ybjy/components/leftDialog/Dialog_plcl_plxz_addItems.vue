@@ -5,13 +5,7 @@
   <el-dialog v-model="visible" title="新增项目" width="900px" :close-on-click-modal="false" @close="handleClose">
     <!-- 搜索框 -->
     <div class="mb-4">
-      <el-input
-        v-model="searchKeyword"
-        placeholder="项目名称/编码/简码/英文名称"
-        clearable
-        class="w-full"
-        @input="handleSearch"
-      >
+      <el-input v-model="searchKeyword" placeholder="项目名称/编码/简码/英文名称" clearable class="w-full" @input="handleSearch">
         <template #prefix>
           <el-icon><Search /></el-icon>
         </template>
@@ -20,16 +14,7 @@
 
     <!-- 项目表格 -->
     <div class="h-[500px]">
-      <ShowTable
-        ref="tableRef"
-        :columns="columns"
-        :data="filteredTableData"
-        :pagination-is-show="false"
-        :index-type="true"
-        :is-show-selection="true"
-        :highlight-current-row="false"
-        @handleSelectionChange="handleSelectionChange"
-      />
+      <ShowTable :columns="columns" :data="filteredTableData" :pagination-is-show="false" :index-type="true" :is-show-selection="true" :highlight-current-row="false" @handleSelectionChange="handleSelectionChange" />
     </div>
 
     <!-- 底部按钮 -->
@@ -43,65 +28,85 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from "vue";
+import { ref, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
+import { ybjy_ty_ybjg_unsetList } from "@/api/server/ybjy/ybjy_right_ljz";
 
 const emits = defineEmits(["confirm"]);
 
 const visible = ref(false);
 const loading = ref(false);
-const tableRef = ref();
 const searchKeyword = ref("");
 const selectedRows = ref([]);
+const groupId = ref("");
 
 // 表格列配置
 const columns = computed(() => [
-  { prop: "itemCode", label: "项目编码", minWidth: 100, showOverflowTooltip: true },
-  { prop: "testItem", label: "项目名称", minWidth: 120, showOverflowTooltip: true },
+  { prop: "code", label: "项目编码", minWidth: 100, showOverflowTooltip: true },
+  { prop: "tname", label: "项目名称", minWidth: 120, showOverflowTooltip: true },
   { prop: "enName", label: "英文名称", minWidth: 120, showOverflowTooltip: true }
 ]);
 
-// 模拟项目数据
-const tableData = ref([
-  { itemCode: "BH0022", testItem: "白细胞", shortName: "LEU", enName: "LEU", combinationItem: "血常规" },
-  { itemCode: "BH0022", testItem: "隐血", shortName: "BLD", enName: "BLD", combinationItem: "尿常规" },
-  { itemCode: "BH0022", testItem: "尿蛋白", shortName: "PRO", enName: "PRO", combinationItem: "尿常规" },
-  { itemCode: "BH0022", testItem: "胆红素", shortName: "BIL", enName: "BIL", combinationItem: "肝功能" },
-  { itemCode: "BH0022", testItem: "血小板第三次聚集率", shortName: "XXBDECJJ", enName: "XXBDECJJ", combinationItem: "血小板" },
-  { itemCode: "BH0023", testItem: "钙", shortName: "Ca", enName: "Calcium", combinationItem: "电解质" },
-  { itemCode: "BH0024", testItem: "钠", shortName: "Na", enName: "Sodium", combinationItem: "电解质" },
-  { itemCode: "BH0025", testItem: "钾", shortName: "K", enName: "Potassium", combinationItem: "电解质" }
-]);
+// 项目数据
+const tableData = ref([]);
 
 // 过滤后的表格数据
 const filteredTableData = computed(() => {
   if (!searchKeyword.value) {
     return tableData.value;
   }
-  
+
   const keyword = searchKeyword.value.toLowerCase();
-  return tableData.value.filter(item => {
-    return (
-      item.itemCode?.toLowerCase().includes(keyword) ||
-      item.testItem?.toLowerCase().includes(keyword) ||
-      item.shortName?.toLowerCase().includes(keyword) ||
-      item.enName?.toLowerCase().includes(keyword)
-    );
+  return tableData.value.filter((item) => {
+    return item.code?.toLowerCase().includes(keyword) || item.tname?.toLowerCase().includes(keyword) || item.nameShort?.toLowerCase().includes(keyword) || item.enName?.toLowerCase().includes(keyword);
   });
 });
 
 /**
  * 打开弹窗
  */
-const open = () => {
+const open = (testGroupId) => {
+  groupId.value = testGroupId;
   visible.value = true;
   searchKeyword.value = "";
   selectedRows.value = [];
-  
-  // TODO: 调用接口获取项目列表
-  // loadItemList();
+  tableData.value = [];
+
+  // 调用接口获取项目列表
+  loadItemList();
+};
+
+/**
+ * 加载未添加项目列表
+ */
+const loadItemList = async () => {
+  if (!groupId.value) {
+    ElMessage.warning("检验组信息不完整");
+    return;
+  }
+
+  try {
+    loading.value = true;
+    const res = await ybjy_ty_ybjg_unsetList({
+      testGroupId: groupId.value,
+      sampleId: 135
+    });
+
+    if (res.code === 200 && res.data) {
+      tableData.value = res.data;
+    } else {
+      ElMessage.error(res.message || "查询项目列表失败");
+      tableData.value = [];
+    }
+  } catch (error) {
+    console.error("查询项目列表失败:", error);
+    ElMessage.error(error?.message || "查询项目列表失败");
+    tableData.value = [];
+  } finally {
+    loading.value = false;
+  }
 };
 
 /**
@@ -138,6 +143,8 @@ const handleClose = () => {
   visible.value = false;
   searchKeyword.value = "";
   selectedRows.value = [];
+  tableData.value = [];
+  groupId.value = "";
 };
 
 defineExpose({
@@ -145,5 +152,4 @@ defineExpose({
 });
 </script>
 
-<style scoped lang="scss">
-</style>
+<style scoped lang="scss"></style>

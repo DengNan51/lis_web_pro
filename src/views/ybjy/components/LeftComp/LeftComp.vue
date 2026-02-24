@@ -19,7 +19,7 @@
           <el-collapse-item name="advanced">
             <template #title="{ isActive }">
               <div class="flex align-center gap-[12px]" @click.stop>
-                <el-select v-model="searchForm.dateType" clearable class="w-[100px]" @change="handleSearch">
+                <el-select v-model="searchForm.dateType" :clearable="false" class="w-[100px]" @change="handleSearch">
                   <el-option v-for="item in selectedOptions.dateTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
                 <div class="w-[270px] overflow-hidden">
@@ -497,8 +497,8 @@ const contextMenuItems = [
 const columnControls = ref([
   { prop: "statusList", label: "状态", width: 160, showOverflowTooltip: false, visible: true },
   { prop: "sampleNo", label: "样本号", minWidth: 100, visible: true },
-  { prop: "checkDate", label: "检验日期", minWidth: 110, visible: true },
-  { prop: "inspectionTime", label: "检验时间", minWidth: 110, visible: true },
+  { prop: "checkDate", label: "检验日期", minWidth: 160, visible: true },
+  // { prop: "inspectionTime", label: "检验时间", minWidth: 110, visible: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100, visible: true },
   { prop: "barCode", label: "条码号", minWidth: 120, visible: true },
   { prop: "urgentFlag", label: "急", minWidth: 60, visible: true },
@@ -959,7 +959,7 @@ defineExpose({
   //反审
   .fanshen_statusStyle {
     color: #e37318;
-    background: #fff;
+    background: #ffd9c2;
   }
 
   //删除
@@ -971,8 +971,8 @@ defineExpose({
 
   //急诊
   .jz_statusStyle {
-    color: #fff;
-    background: #fff;
+    color: #e37318;
+    background: #ffd9c2;
     border-radius: 4px;
   }
 
