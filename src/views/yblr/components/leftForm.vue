@@ -9,7 +9,7 @@
               <div class="flex gap-[8px] w-full">
                 <el-input v-model="form.age" placeholder="请输入年龄" />
                 <el-select v-model="form.ageUnit" placeholder="请选择">
-                  <el-option v-for="i in dicts.age_unit" :label="i.name" :value="i.value" :key="i.value" />
+                  <el-option v-for="i in dicts.age_unit" :label="i.name" :value="Number(i.value)" :key="i.value" />
                 </el-select>
               </div>
             </template>
