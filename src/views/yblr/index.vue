@@ -193,10 +193,10 @@ const columns3 = computed(() => {
   }
   if (table3Filter.value.status == "8") {
     return [
-      { prop: "", label: "退回时间", minWidth: 100 },
-      { prop: "", label: "退回类型", minWidth: 100 },
-      { prop: "", label: "退回原因", minWidth: 100 },
-      { prop: "", label: "拒收人", minWidth: 100 },
+      { prop: "returnTime", label: "退回时间", minWidth: 100 },
+      { prop: "returnType", label: "退回类型", minWidth: 100, format: (row) => dicts.value.reject_type?.find((item) => item.value == row.returnType)?.name || "" },
+      { prop: "returnReason", label: "退回原因", minWidth: 100 },
+      { prop: "returnUser", label: "拒收人", minWidth: 100 },
       { prop: "patientName", label: "姓名", minWidth: 100 },
       { prop: "patientSex", label: "性别", minWidth: 60 },
       { prop: "age", label: "年龄", minWidth: 60 },
