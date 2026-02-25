@@ -11,7 +11,7 @@ const options = ["H", "HH", "L", "LL", "阳", "+", "+-", "空"];
       <td>
         <el-input v-model="modelValue.qualitativeResultH" placeholder="请输入"></el-input>
       </td>
-      <td>将参考值转换为</td>
+      <td>状态转换为</td>
       <td>
         <el-select v-model="modelValue.qualitativeResultHOverride" placeholder="请选择">
           <el-option v-for="item in options" :key="item" :label="item" :value="item" />
@@ -24,7 +24,7 @@ const options = ["H", "HH", "L", "LL", "阳", "+", "+-", "空"];
       <td>
         <el-input v-model="modelValue.qualitativeResultL" placeholder="请输入"></el-input>
       </td>
-      <td>将参考值转换为</td>
+      <td>状态转换为</td>
       <td>
         <el-select v-model="modelValue.qualitativeResultLOverride" placeholder="请选择">
           <el-option v-for="item in options" :key="item" :label="item" :value="item" />
@@ -37,7 +37,7 @@ const options = ["H", "HH", "L", "LL", "阳", "+", "+-", "空"];
       <td>
         <el-input v-model="modelValue.qualitativeResultHh" placeholder="请输入"></el-input>
       </td>
-      <td>将参考值转换为</td>
+      <td>状态转换为</td>
       <td>
         <el-select v-model="modelValue.qualitativeResultHhOverride" placeholder="请选择">
           <el-option v-for="item in options" :key="item" :label="item" :value="item" />
@@ -50,7 +50,7 @@ const options = ["H", "HH", "L", "LL", "阳", "+", "+-", "空"];
       <td>
         <el-input v-model="modelValue.qualitativeResultLl" placeholder="请输入"></el-input>
       </td>
-      <td>将参考值转换为</td>
+      <td>状态转换为</td>
       <td>
         <el-select v-model="modelValue.qualitativeResultLlOverride" placeholder="请选择">
           <el-option v-for="item in options" :key="item" :label="item" :value="item" />
