@@ -103,9 +103,9 @@ const save = debounce(async () => {
  * 已选列表
  */
 const columns = ref([
-  { prop: "tname", label: "项目名称", minWidth: 120 },
-  { prop: "nameShort", label: "项目简称", minWidth: 120 },
-  { prop: "code", label: "项目编码", minWidth: 120 }
+  { prop: "tname", label: "项目名称", minWidth: 120, showOverflowTooltip: true },
+  { prop: "nameShort", label: "项目简称", minWidth: 120, showOverflowTooltip: true },
+  { prop: "code", label: "项目编码", minWidth: 120, showOverflowTooltip: true }
 ]);
 
 /**
