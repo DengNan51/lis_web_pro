@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-24 16:40:13
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-23 17:31:56
+ * @LastEditTime: 2026-02-25 16:02:53
  * @FilePath: \lis_web\src\views\zk\components\Skcl\index.vue
  * @Description: 失控处理页面
 -->
@@ -108,8 +108,8 @@
                 </template>
               </CustomForm>
               <div class="flex items-center justify-end gap-2 mb-3">
-                <el-button :disabled="formData.outOfIsProcessed === 1" type="primary"  @click="handelConfig('skcl')">失控处理</el-button>
-                <el-button :disabled="formData.outOfIsProcessed == 0" type="primary"  @click="handelConfig('sksh')">失控审核</el-button>
+                <el-button :disabled="formData.outOfIsProcessed === 1" type="primary" @click="handelConfig('skcl')">失控处理</el-button>
+                <el-button :disabled="formData.outOfIsProcessed == 0" type="primary" @click="handelConfig('sksh')">失控审核</el-button>
                 <el-button :disabled="formData.outOfIsProcessed == 0" @click="handelConfig('qxztsz')">取消失控处理</el-button>
                 <el-button :disabled="formData.outOfIsProcessed == 0" @click="handelConfig('qxsksh')">取消失控审核</el-button>
               </div>
@@ -387,7 +387,7 @@ const emptyFormData = {
   clinicalImpactIds: [],
   remarkIds: [],
   auditOpinion: [], // 审核意见
-  clinical: "1", // 临床选项：1-失控处理后值，2-采用现有值
+  clinical: "2", // 临床选项：1-失控处理后值，2-采用现有值
   outOfControlHandleValue: "" // 失控处理后值
 };
 const formData = reactive({ ...emptyFormData });
@@ -452,11 +452,11 @@ const handlePrint = async () => {
       params: {
         id: currentRow.value.id
       },
-      model: 'preview',
+      model: "preview"
     });
   } catch (error) {
-    console.error('打印失败:', error);
-    ElMessage.error('打印失败: ' + (error?.message || '未知错误'));
+    console.error("打印失败:", error);
+    ElMessage.error("打印失败: " + (error?.message || "未知错误"));
   }
 };
 
@@ -492,17 +492,9 @@ const getTableListApi = async (params) => {
   const res = await skcl_getTableList(queryParams);
 
   if (!userTouchedTree.value) {
-    const list = Array.isArray(res?.data)
-      ? res.data
-      : res?.data?.records || res?.data?.result || [];
+    const list = Array.isArray(res?.data) ? res.data : res?.data?.records || res?.data?.result || [];
 
-    const ids = Array.from(
-      new Set(
-        (list || [])
-          .map((r) => r?.specInsMatId)
-          .filter((id) => id !== null && id !== undefined && id !== "")
-      )
-    );
+    const ids = Array.from(new Set((list || []).map((r) => r?.specInsMatId).filter((id) => id !== null && id !== undefined && id !== "")));
 
     if (ids.length > 0) {
       leftTreeRef.value?.setCheckedKeys?.(ids);
@@ -542,14 +534,14 @@ const handleRowClick = (row) => {
   formData.clinicalImpactIds = row.outOfClinicAffect ? [{ id: 1, name: row.outOfClinicAffect }] : [];
   formData.remarkIds = row.outOfControlRemark ? [{ id: 1, name: row.outOfControlRemark }] : [];
   formData.auditOpinion = row.outOfAuditOpinion ? [{ id: 1, name: row.outOfAuditOpinion }] : [];
-  formData.clinical = "1";
+  formData.clinical = row.clinical || "2";
 };
 
 const handleMonthChange = (value) => {
   if (!value) {
-    return
+    return;
   }
-  console.log(value,'valueer');
+  console.log(value, "valueer");
   queryForm.month = value;
   queryForm.dateRange = [dayjs(value).startOf("month").format("YYYY-MM-DD"), dayjs(value).endOf("month").format("YYYY-MM-DD")];
   clearSelectedState();

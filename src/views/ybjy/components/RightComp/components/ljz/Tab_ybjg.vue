@@ -102,7 +102,7 @@
 
 <script setup>
 import { ref, computed, onMounted, nextTick, watch } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown, ArrowUp, Minus, Rank, Promotion } from "@element-plus/icons-vue";
 // 移除Vue3DraggableResizable依赖，使用原生JavaScript拖拽
 import ShowTable from "@/components/showTable/index.vue";
@@ -437,6 +437,17 @@ const handleWjzcl = () => {
 // 选中项目复查
 const handleItemRecheck = async (ids) => {
   try {
+    // 二次确认
+    await ElMessageBox.confirm(
+      '是否将选择项目进行复查？复查后样本列表将显示 "复" 标识',
+      '选中项目复查',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    );
+
     const res = await ybjy_ty_xmcl_itemRecheck({ ids });
     if (res.code === 200) {
       ElMessage.success("选中项目复查成功");
@@ -444,6 +455,10 @@ const handleItemRecheck = async (ids) => {
     } else {
     }
   } catch (error) {
+    if (error === 'cancel') {
+      // 用户取消操作
+      return;
+    }
     console.error("选中项目复查失败:", error);
   }
 };
@@ -451,6 +466,17 @@ const handleItemRecheck = async (ids) => {
 // 选中项目取消复查
 const handleItemRecheckUndo = async (ids) => {
   try {
+    // 二次确认
+    await ElMessageBox.confirm(
+      '是否将选择项目取消复查？取消后，若所有子项都没有复查，将改变样本列表显示状态',
+      '选中项目取消复查',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    );
+
     const res = await ybjy_ty_xmcl_itemRecheckUndo({ ids });
     if (res.code === 200) {
       ElMessage.success("取消复查成功");
@@ -458,6 +484,10 @@ const handleItemRecheckUndo = async (ids) => {
     } else {
     }
   } catch (error) {
+    if (error === 'cancel') {
+      // 用户取消操作
+      return;
+    }
     console.error("取消复查失败:", error);
   }
 };
@@ -470,6 +500,17 @@ const handleSampleRecheck = async (sampleId) => {
   }
 
   try {
+    // 二次确认
+    await ElMessageBox.confirm(
+      '是否将整单进行复查？复查后样本列表将显示 "复" 标识',
+      '整单复查',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    );
+
     const res = await ybjy_ty_xmcl_sampleRecheck({ sampleId });
     if (res.code === 200) {
       ElMessage.success("整单复查成功");
@@ -477,6 +518,10 @@ const handleSampleRecheck = async (sampleId) => {
     } else {
     }
   } catch (error) {
+    if (error === 'cancel') {
+      // 用户取消操作
+      return;
+    }
     console.error("整单复查失败:", error);
   }
 };
@@ -489,6 +534,17 @@ const handleSampleRecheckUndo = async (sampleId) => {
   }
 
   try {
+    // 二次确认
+    await ElMessageBox.confirm(
+      '是否将整单取消复查？取消后，若所有子项都没有复查，将改变样本列表显示状态',
+      '整单取消复查',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    );
+
     const res = await ybjy_ty_xmcl_sampleRecheckUndo({ sampleId });
     if (res.code === 200) {
       ElMessage.success("取消整单复查成功");
@@ -496,6 +552,10 @@ const handleSampleRecheckUndo = async (sampleId) => {
     } else {
     }
   } catch (error) {
+    if (error === 'cancel') {
+      // 用户取消操作
+      return;
+    }
     console.error("取消整单复查失败:", error);
   }
 };
@@ -546,6 +606,17 @@ const handleDeleteEmptyItem = async (sampleId) => {
   }
 
   try {
+    // 二次确认
+    await ElMessageBox.confirm(
+      '确定要删除所有空结果项目吗？此操作不可恢复',
+      '删除空结果项目',
+      {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning'
+      }
+    );
+
     const res = await ybjy_ty_xmcl_deleteEmptyItem({ sampleId });
     if (res.code === 200) {
       ElMessage.success("删除空结果项目成功");
@@ -553,6 +624,10 @@ const handleDeleteEmptyItem = async (sampleId) => {
     } else {
     }
   } catch (error) {
+    if (error === 'cancel') {
+      // 用户取消操作
+      return;
+    }
     console.error("删除空结果项目失败:", error);
   }
 };

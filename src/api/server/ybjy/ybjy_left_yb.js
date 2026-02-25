@@ -124,3 +124,15 @@ export const ybjy_left_batchAddSample = (data) => {
     data: data
   });
 };
+//样本检验-左边-批量初审、复审 查询 post /sampleCheck/batchFirstCheckQuery
+export const ybjy_left_batchFirstCheckQuery = (data) => {
+  return http.request("post", "/sampleCheck/batchFirstCheckQuery", {
+    data: data
+  });
+};
+//样本检验-左边-批量初审、复审 查询 post /sampleCheck/batchFirstCheck
+export const ybjy_left_batchFirstCheck = (data) => {
+  return http.request("post", "/sampleCheck/batchFirstCheck", {
+    data: data
+  });
+};
