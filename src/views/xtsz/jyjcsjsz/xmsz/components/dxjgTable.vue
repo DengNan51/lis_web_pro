@@ -68,6 +68,8 @@ const options = ["H", "HH", "L", "LL", "阳", "+", "+-", "空"];
   /* 兜底：明确设置间距为0 */
   border-spacing: 0;
   border: 1px solid #e7e7e7;
+  //border-left: 1px solid #e7e7e7;
+  //border-bottom: 1px solid #e7e7e7;
   tr {
     display: flex;
   }
@@ -75,6 +77,8 @@ const options = ["H", "HH", "L", "LL", "阳", "+", "+-", "空"];
   td,
   th {
     border: 1px solid #e7e7e7;
+    //border-top: 1px solid #e7e7e7;
+    //border-right: 1px solid #e7e7e7;
     text-align: center;
     flex: 1;
     overflow: hidden;
