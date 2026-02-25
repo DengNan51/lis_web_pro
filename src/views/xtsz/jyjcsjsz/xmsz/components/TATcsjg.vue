@@ -14,15 +14,26 @@
               clearable
               class="w-[240px]"
               :httpFn="xmsz_tatcsjg_config_getTableList"
-              :sendData="{ itemId: props.selectedId,status: 1 }"
+              :sendData="{ itemId: props.selectedId, status: 1 }"
               label="tname"
               value="id"
               listName="records"
               pageSizeKey="pageSize"
               pageKey="pageNum"
               :includeKeyword="true"
+              @change="
+                (val, data) => {
+                  console.log(val, data);
+                  if (val && data) {
+                    row.configName = data.tname;
+                  }
+                }
+              "
               :defaults="[{ id: row.configId, tname: row.configName }]"
             />
+          </template>
+          <template v-else>
+            <div>{{ row.configName }}</div>
           </template>
         </template>
 
@@ -176,11 +187,11 @@ const saveRow = async (row) => {
 
 const onDelete = async (row) => {
   try {
-    await ElMessageBox.confirm("确认删除该行记录吗？", "提示", { 
-      type: "warning" ,
-      confirmButtonText: "确认",    // 确认按钮文字
-      cancelButtonText: "取消",     // 取消按钮文字
-      });
+    await ElMessageBox.confirm("确认删除该行记录吗？", "提示", {
+      type: "warning",
+      confirmButtonText: "确认", // 确认按钮文字
+      cancelButtonText: "取消" // 取消按钮文字
+    });
     // 如果是新增未保存的行，直接从列表移除
     if (row.__isNew) {
       const list = tblRef.value.tableData || [];
