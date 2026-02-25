@@ -127,7 +127,7 @@ const form = reactive({ ...emptyForm });
 const formConfig = computed(() => [
   { type: "slot", label: "编码", span: 8, prop: "code", rules: [{ required: true, message: "请输入编码", trigger: "blur" }] },
   { type: "input", label: "简码", span: 8, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
-  { type: "input", label: "快捷码", span: 8, prop: "shortCode", attrs: { placeholder: "请输入" } },
+  { type: "input", label: "简称", span: 8, prop: "shortCode", attrs: { placeholder: "请输入" } },
   { type: "input", label: "项目名称", span: 8, prop: "tname", rules: [{ required: true, message: "请输入项目名称", trigger: "blur" }], attrs: { placeholder: "请输入项目名称" } },
   { type: "input", label: "英文名称", span: 8, prop: "enName", attrs: { placeholder: "请输入英文名称" } },
   { type: "input", label: "单位", span: 8, prop: "unit", attrs: { placeholder: "请输入单位" } },

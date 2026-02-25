@@ -10,7 +10,7 @@
   <div class="h-full w-full flex flex-col overflow-hidden">
     <el-scrollbar>
       <div class="flex items-center justify-end pb-3 gap-2">
-        <el-button type="primary" @click="openPortConfig" :disabled="!props.selectedId">仪器端口参数</el-button>
+        <!-- <el-button type="primary" @click="openPortConfig" :disabled="!props.selectedId">仪器端口参数</el-button> -->
         <zy-button class="ml-2" type="primary" @click="onSave">保存</zy-button>
       </div>
       <div class="flex-1 min-h-0 overflow-hidden ">

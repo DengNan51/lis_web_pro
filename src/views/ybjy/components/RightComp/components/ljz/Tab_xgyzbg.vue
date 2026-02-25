@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-26 09:44:04
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-09 17:52:38
+ * @LastEditTime: 2026-02-25 15:59:14
  * @FilePath: \lis_web\src\views\ybcl\components\RightComp\components\ljz\Tab_xgyzbg.vue
  * @Description: 相关医嘱报告
 -->
@@ -14,9 +14,14 @@
         <template #status="{ row }">
           <el-tag :type="getStatusType(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag>
         </template>
+        <!-- 加急 -->
         <template #urgentFlag="{ row }">
           <el-tag type="danger" size="small" v-if="row.urgentFlag === 1">急</el-tag>
           <span v-else>-</span>
+        </template>
+        <!-- 分管类型 -->
+         <template #sampleTubeName="{ row }">
+          <el-tag class='w-full' :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
       </ShowTable>
     </div>
@@ -68,22 +73,24 @@ const leftTableRef = ref(null);
 const leftTableData = ref([]);
 const reportImageUrl = ref(""); // 报告图片URL
 const imageLoading = ref(false); // 图片加载状态
-const selectedRow = ref(null);
-const isCollapsed = ref(false);
+const selectedRow = ref(null);//
+const isCollapsed = ref(false);//
 
 // 左侧表格列配置（只修改prop映射，保留原有label）
 const leftColumns = [
   { prop: "status", label: "检验状态", minWidth: 120, showOverflowTooltip: true },
   { prop: "finalReviewTime", label: "审核时间", minWidth: 100 },
   { prop: "finalReviewUserName", label: "审核者", minWidth: 120 },
-  { prop: "testGroupId", label: "分管类型", minWidth: 120 },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 120 },
   { prop: "sampleType", label: "样本类型", minWidth: 120 },
   { prop: "sampleNo", label: "样本号", minWidth: 120 },
   { prop: "barCode", label: "条码号", minWidth: 180 },
   { prop: "urgentFlag", label: "急", minWidth: 180 },
   { prop: "labApplyItem", label: "申请项目", minWidth: 180 },
+
   { prop: "testGroupId", label: "检验组", minWidth: 180 },
   { prop: "amount", label: "金额", minWidth: 180 },
+  
   { prop: "sampleTime", label: "采样时间", minWidth: 180 },
   { prop: "inspectTime", label: "送检时间", minWidth: 180 },
   { prop: "orderTime", label: "医嘱时间", minWidth: 180 },
@@ -94,8 +101,16 @@ const leftColumns = [
   { prop: "wardName", label: "病区", minWidth: 180 },
   { prop: "bedNo", label: "床号", minWidth: 180 },
   { prop: "age", label: "年龄", minWidth: 180 },
-  { prop: "visitType", label: "就诊类型", minWidth: 180 },
-  { prop: "contact", label: "联系电话", minWidth: 180 },
+  { prop: "visitType", label: "就诊类型", minWidth: 180,format:(row)=>{
+    // 就诊类型0住院1门诊2急诊
+    let obj={
+      0:'住院',
+      1:'门诊',
+      2:'急诊',
+    }
+    return obj[row.visitType] || ''
+  } },
+  { prop: "plone", label: "联系电话", minWidth: 180 },
   { prop: "diagName", label: "诊断", minWidth: 180 }
 ];
 
@@ -132,6 +147,7 @@ const toggleCollapse = () => {
 const onLeftRowClick = (row) => {
   if (!row) return;
   selectedRow.value = row;
+  console.log()
   loadRightTableData(row);
 };
 
@@ -245,6 +261,7 @@ watch(
 );
 
 onMounted(() => {
+  // 初始化数据 
   initData();
 });
 

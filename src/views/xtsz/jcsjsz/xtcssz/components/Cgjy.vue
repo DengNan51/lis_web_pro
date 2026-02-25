@@ -30,7 +30,7 @@
         <div class="flex-1 overflow-auto">
           <!-- 检验组列表项：勾选用于删除，点击名称查询右侧设置 -->
           <div v-for="item in groupList" :key="item.id" class="flex items-center gap-2 py-2 cursor-pointer hover:bg-[#f5f7fa] rounded px-2" :class="{ 'bg-[#ecf5ff]': currentGroup?.id === item.id }">
-            <el-checkbox v-model="item.selected" @click.stop />
+            <el-checkbox v-model="item.selected" @click.stop/>
             <span class="text-sm flex-1" :class="{ 'text-[#409eff]': currentGroup?.id === item.id }" @click="handleGroupRowClick(item)">
               {{ item.tname }}
             </span>
@@ -391,5 +391,10 @@ onMounted(() => {
 }
 :deep(.el-checkbox__label) {
   color: inherit;
+}
+:deep(.el-checkbox__inner) {
+    height: 18px !important;
+    width: 18px !important;
+    border: 1.5px solid #ccc
 }
 </style>

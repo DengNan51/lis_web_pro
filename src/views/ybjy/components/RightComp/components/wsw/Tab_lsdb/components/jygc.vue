@@ -73,8 +73,8 @@ const leftColumns = [
 const rightColumns = ref([]);
 
 const getLeftListApi = async (params) => {
-  const page = Number(params?.page || 1);
-  const size = Number(params?.size || 10);
+  const page = Number(params?.page ?? params?.pageNum ?? params?.currentPage ?? params?.pageIndex ?? 1);
+  const size = Number(params?.size ?? params?.pageSize ?? 10);
 
   try {
     const res = await lsdb_left_list({

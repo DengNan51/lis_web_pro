@@ -432,4 +432,9 @@ onMounted(() => {
 :deep(.el-checkbox__label) {
   color: inherit;
 }
+:deep(.el-checkbox__inner) {
+    height: 18px !important;
+    width: 18px !important;
+    border: 1.5px solid #ccc
+}
 </style>

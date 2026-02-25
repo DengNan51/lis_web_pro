@@ -38,7 +38,7 @@ import { WarningFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import dayjs from "dayjs";
-import { ybcj_batchInvalidate_zf } from "@/api/server/ybsj/ybsj.js";
+import { ybcj_batchInvalidate_zf, ybsj_invalidateBarcode_zf } from "@/api/server/ybsj/ybsj.js";
 import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { useDicts } from "@/hooks/useDicts";
 
@@ -65,16 +65,16 @@ const columns = [
 const form = reactive({
   invalidReason: "", // 作废原因
   effluentDispose: "", // 废液处理方式
-  effluentDisposeTime: dayjs().format("YYYY-MM-DD HH:mm:ss"), // 处理时间
-  effluentDisposeUserName: "" // 处理人
+  invalidTime: dayjs().format("YYYY-MM-DD HH:mm:ss"), // 处理时间
+  invalidUser: "" // 处理人
 });
 
 // 表单验证规则
 const formRules = {
   invalidReason: [{ required: true, message: "请选择作废原因", trigger: "change" }],
   effluentDispose: [{ required: true, message: "请填写处理方式", trigger: "blur" }],
-  effluentDisposeTime: [{ required: true, message: "请选择处理时间", trigger: "change" }],
-  effluentDisposeUserName: [{ required: true, message: "请选择或输入处理人", trigger: "blur" }]
+  invalidTime: [{ required: true, message: "请选择处理时间", trigger: "change" }],
+  invalidUser: [{ required: true, message: "请选择或输入处理人", trigger: "blur" }]
 };
 
 // 表单配置
@@ -103,7 +103,7 @@ const formConfig = computed(() => [
   {
     type: "date",
     label: "处理时间",
-    prop: "effluentDisposeTime", //默认当前时间
+    prop: "invalidTime", //默认当前时间
     span: 12,
     attrs: {
       type: "datetime",
@@ -115,7 +115,7 @@ const formConfig = computed(() => [
   {
     type: "select",
     label: "处理人",
-    prop: "effluentDisposeUserName",
+    prop: "invalidUser",
     options: userList.value,
     span: 12,
     attrs: {
@@ -141,8 +141,8 @@ const openDialog = (rows) => {
   // 重置表单，作废时间默认当前时间
   form.invalidReason = "";
   form.effluentDispose = "";
-  form.effluentDisposeTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
-  form.effluentDisposeUserName = "";
+  form.invalidTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
+  form.invalidUser = "";
 
   tableRef.value?.getList?.();
 };
@@ -168,7 +168,8 @@ const handleConfirm = async () => {
     const applyIds = selectedList.value.map((item) => item.id);
 
     // 调用作废接口
-    await ybcj_batchInvalidate_zf({
+    // await ybcj_batchInvalidate_zf({
+    await ybsj_invalidateBarcode_zf({
       applyIds,
       ...form
     });
