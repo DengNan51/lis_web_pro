@@ -13,7 +13,7 @@ import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { getPrintConfigApi } from "@/api/server/print";
 
-const { dicts } = useDicts(["visitType", "gender", "sample_type"], true);
+const { dicts } = useDicts(["visitType", "gender", "sample_type", "reject_type"], true);
 
 const headerForm = ref({});
 
@@ -160,16 +160,16 @@ const getYblrGetSpecialty = async () => {
   });
 };
 
-const rightTab = ref("1");
 /**
  * 样本列表
  */
 const table3Filter = ref({
+  status: "6",
   createTime: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")] // 默认当天
 });
 const table3Ref = ref();
 const columns3 = computed(() => {
-  if (rightTab.value == "1") {
+  if (table3Filter.value.status == "6") {
     return [
       { prop: "patientName", label: "姓名", minWidth: 100 },
       { prop: "patientSex", label: "性别", minWidth: 60 },
@@ -191,7 +191,7 @@ const columns3 = computed(() => {
       { prop: "patientOrgName", label: "送检单位", minWidth: 120 }
     ];
   }
-  if (rightTab.value == "2") {
+  if (table3Filter.value.status == "8") {
     return [
       { prop: "", label: "退回时间", minWidth: 100 },
       { prop: "", label: "退回类型", minWidth: 100 },
@@ -201,7 +201,7 @@ const columns3 = computed(() => {
       { prop: "patientSex", label: "性别", minWidth: 60 },
       { prop: "age", label: "年龄", minWidth: 60 },
       { prop: "barCode", label: "条码号", minWidth: 120 },
-      { prop: "", label: "样本", minWidth: 120 },
+      { prop: "sampleType", label: "样本类型", minWidth: 120, format: (row) => dicts.value.sample_type?.find((item) => item.value == row.sampleType)?.name || "" },
       { prop: "itemList", label: "项目", minWidth: 200 },
       { prop: "urgentFlag", label: "是否加急", minWidth: 80, format: (row) => (row.urgentFlag == 1 ? "是" : "否") },
       { prop: "applyCode", label: "申请单号", minWidth: 140 },
@@ -222,12 +222,23 @@ const currentSelectedRow = ref(null); // 当前选中的行
 
 const getTableListApi3 = (params) => {
   // if (params.noReset) reset();
-  return yblr_getList({
-    ...params,
-    ...table3Filter.value,
+  const obj = {
+    status: table3Filter.value.status,
     createStartTime: table3Filter.value.createTime?.[0],
     createStopTime: table3Filter.value.createTime?.[1],
-    createTime: null
+    patientOrgId: table3Filter.value.patientOrgId,
+    keyword: table3Filter.value.keyword
+  };
+
+  // 状态为8时，已退回
+  if (table3Filter.value.status == "8") {
+    obj.returnType = table3Filter.value.returnType;
+  }
+
+  console.log(obj);
+  return yblr_getList({
+    ...params,
+    ...obj
   });
 };
 const handleCurrentChange = (currentRow) => {
@@ -383,7 +394,7 @@ onMounted(async () => {
     <!--right-->
     <div class="flex-1 overflow-hidden flex flex-col gap-[8px] px-[16px]">
       <el-tabs
-        v-model="rightTab"
+        v-model="table3Filter.status"
         @tab-change="
           () => {
             nextTick(() => {
@@ -392,11 +403,11 @@ onMounted(async () => {
           }
         "
       >
-        <el-tab-pane label="已签收样本" name="1"></el-tab-pane>
-        <el-tab-pane label="退回样本" name="2"></el-tab-pane>
+        <el-tab-pane label="已签收样本" name="6"></el-tab-pane>
+        <el-tab-pane label="退回样本" name="8"></el-tab-pane>
       </el-tabs>
       <div class="flex flex-col gap-[8px] h-full">
-        <template v-if="rightTab == '1'">
+        <template v-if="table3Filter.status == '6'">
           <div class="flex items-center gap-2 flex-shrink-0">
             <span class="flex-shrink-0">签收时间</span>
             <el-date-picker
@@ -435,11 +446,11 @@ onMounted(async () => {
             </ShowTable>
           </div>
         </template>
-        <template v-if="rightTab == '2'">
+        <template v-if="table3Filter.status == '8'">
           <div class="flex items-center gap-2 flex-shrink-0">
             <span class="flex-shrink-0">退回时间</span>
             <el-date-picker
-              v-model="table3Filter.rebackTime"
+              v-model="table3Filter.createTime"
               range-separator="~"
               start-placeholder="开始日期"
               end-placeholder="结束日期"
@@ -463,7 +474,9 @@ onMounted(async () => {
               @change="() => table3Ref?.getList()"
             ></search-select-val>
             <span class="flex-shrink-0">退回类型</span>
-            <el-select v-model="table3Filter.tblx" class="w-[100px]"></el-select>
+            <el-select v-model="table3Filter.returnType" class="w-[100px]" clearable @change="() => table3Ref?.getList()">
+              <el-option v-for="i in dicts.reject_type" :key="i.value" :label="i.name" :value="i.value"></el-option>
+            </el-select>
             <el-input v-model="table3Filter.keyword" class="!w-[200px]" placeholder="输入登记号/姓名/就诊号" suffix-icon="search" @change="() => table3Ref?.getList()" @keydown.enter="() => table3Ref?.getList()"></el-input>
           </div>
 
