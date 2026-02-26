@@ -67,17 +67,17 @@
               </div>
             </div>
           </template>
-          <template #bjzList="{}">
+          <template #qualitativeAlertList>
             <div class="flex flex-col gap-[8px]">
-              <div v-for="(i, index) in form.bjzList" :key="JSON.stringify(i)" class="flex gap-[12px] items-center">
+              <div v-for="(i, index) in form.qualitativeAlertList" :key="JSON.stringify(i)" class="flex gap-[12px] items-center">
                 <div class="flex-shrink-0">报警值</div>
-                <el-input v-model="i.qualitativeAlertLimit"></el-input>
+                <el-input v-model="i.alertValue"></el-input>
                 <div class="flex-shrink-0">报警状态</div>
-                <el-select v-model="i.qualitativeAlertStatus">
-                  <el-option v-for="i in qualitativeAlertStatusOptions" :key="i.value" :label="i.label" :value="i.value"></el-option>
+                <el-select v-model="i.alertStatus">
+                  <el-option v-for="i in alertStatusOptions" :key="i.value" :label="i.label" :value="i.value"></el-option>
                 </el-select>
-                <el-icon class="cursor-pointer" @click="form.bjzList.push({ qualitativeAlertLimit: '', qualitativeAlertStatus: '' })"><CirclePlus /></el-icon>
-                <el-icon v-if="form.bjzList?.length > 1" class="cursor-pointer" @click="form.bjzList.splice(index, 1)"><Delete /></el-icon>
+                <el-icon class="cursor-pointer" @click="form.qualitativeAlertList.push({ alertValue: '', alertStatus: '' })"><CirclePlus /></el-icon>
+                <el-icon v-if="form.qualitativeAlertList?.length > 1" class="cursor-pointer" @click="form.qualitativeAlertList.splice(index, 1)"><Delete /></el-icon>
               </div>
             </div>
           </template>
@@ -156,13 +156,13 @@ const emptyForm = {
   qualitativeResultHhOverride: "",
   qualitativeResultLl: "",
   // refQualitative: null,
-  bjzList: [{ qualitativeAlertLimit: "", qualitativeAlertStatus: "" }],
+  qualitativeAlertList: [{ alertValue: "", alertStatus: "" }],
 };
 const form = reactive({ ...emptyForm });
 
 const qualitativeOptions = ref([]);
 
-const qualitativeAlertStatusOptions = ref([
+const alertStatusOptions = ref([
   {
     label: "H",
     value: "H"
@@ -172,12 +172,20 @@ const qualitativeAlertStatusOptions = ref([
     value: "HH"
   },
   {
+    label: "HHH",
+    value: "HHH"
+  },
+  {
     label: "L",
     value: "L"
   },
   {
     label: "LL",
     value: "LL"
+  },
+  {
+    label: "LLL",
+    value: "LLL"
   }
 ]);
 
@@ -190,7 +198,7 @@ const formConfig = computed(() => [
   { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" }, rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "判定次序", span: 24, prop: "tsort", attrs: { type: "number", placeholder: "请输入" } },
   { type: "input", label: "项目参考值", span: 8, prop: "qualitativeRefValue", attrs: { placeholder: "请输入" } },
-  { type: "slot", label: "", span: 24, prop: "bjzList", attrs: { labelWidth: "0px" } },
+  { type: "slot", label: "", span: 24, prop: "qualitativeAlertList", attrs: { labelWidth: "0px" } },
   // { type: "input", label: "报警值", span: 8, prop: "qualitativeAlertLimit", attrs: { placeholder: "请输入" } },
   // {
   //   type: "select",
