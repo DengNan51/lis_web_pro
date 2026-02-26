@@ -58,6 +58,9 @@ import {
   ybjy_left_cancelInvalidSample //点击删除检验单恢复 删除检验单恢复
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { getPrintConfigApi } from "@/api/server/print";
+import {
+  getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
+} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 //图片刷新
 import shuaxinImg from "@/assets/image/ybcl_view/topIcons/刷新.svg";
 //图片新增
@@ -136,7 +139,7 @@ const currentDialogData = ref(null);
 
 // 按钮配置
 const btnConfig = computed(() => {
-  return [
+  let btnList = [
     {
       label: "刷新",
       type: "primary",
@@ -171,6 +174,7 @@ const btnConfig = computed(() => {
       label: "审核",
       type: "primary",
       url: shenheImg,
+
       onClick: () => handleAction("审核")
     },
     {
@@ -239,6 +243,12 @@ const btnConfig = computed(() => {
       ]
     }
   ];
+
+  if (businessPermission.value?.cgjy_023?.paramValue == "0") {
+    // 移除审核按钮
+    btnList = btnList.filter(item => item.label !== "审核");
+  }
+  return btnList || [];
 });
 
 // 使用通用的 PDF 打印 Hook
@@ -256,6 +266,17 @@ const handleGroupChange = (groupData) => {
   leftClickSampleData.value = null; // 切换小组时清空选中样本
   leftSelectedSamples.value = [];
   isAddStatus.value = false; // 切换小组时退出新增状态
+}; 
+
+const businessPermission = ref({});
+const getBusinessPermission = async () => {
+  try {
+    const res = await getBusinessPermissionByCode(["cgjy_023"]);
+    console.log("res", res);
+    businessPermission.value = res.data;
+  } catch (error) {
+  } finally {
+  }
 };
 
 // 左侧表格行点击事件
@@ -317,13 +338,15 @@ const openDialog = (dialogKeyName, data) => {
 
   // 使用 watch 监听 dialogRef 变化，确保异步组件加载完成
   nextTick(() => {
-    const stopWatch = watch(
+    let stopWatch = null; // 使用 let 并提前声明，避免 TDZ 问题
+    
+    stopWatch = watch(
       dialogRef,
       (newRef) => {
         if (newRef && typeof newRef.open === "function") {
           // console.log("弹框组件已挂载，调用 open 方法");
           newRef.open(data);
-          stopWatch(); // 调用后立即停止监听
+          if (stopWatch) stopWatch(); // 安全调用
         }
       },
       {
@@ -334,7 +357,7 @@ const openDialog = (dialogKeyName, data) => {
 
     // 设置超时保护，避免永久监听
     setTimeout(() => {
-      stopWatch();
+      if (stopWatch) stopWatch();
       if (!dialogRef.value) {
         console.warn("弹框组件加载超时");
       }
@@ -940,13 +963,14 @@ watch(
   }
 );
 
-onMounted(() => {
+onMounted(async () => {
   console.log("VITE_SHOW_SAMPLE", import.meta.env.VITE_SHOW_SAMPLE);
 
   // 如果已经有选中的检验组，初始化 WebSocket
   if (selectedGroup.value.groupId) {
     initWebSocket();
   }
+  await getBusinessPermission();
 });
 
 /**
