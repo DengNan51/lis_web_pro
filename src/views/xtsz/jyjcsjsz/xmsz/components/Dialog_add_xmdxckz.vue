@@ -263,6 +263,12 @@ const handleSave = async () => {
     ElMessage.error("判定次序必须是数字");
     return;
   }
+  // 校验报警值不能重复
+  let alertValues = form.qualitativeAlertList.map((item) => item.alertValue);
+  if (new Set(alertValues).size !== alertValues.length) {
+    ElMessage.error("报警值不能重复");
+    return;
+  }
 
   const res = await xmsz_xmckzwh_save({
     ...form,
