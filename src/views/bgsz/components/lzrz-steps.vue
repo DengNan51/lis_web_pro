@@ -8,12 +8,7 @@ const steps = ref([]);
 
 const getList = () => {
   getLogList({}).then((res) => {
-    steps.value = res.data?.records?.map((item) => {
-      return {
-        ...item,
-        stepStyle: { color: "" }
-      };
-    });
+    steps.value = res.data?.records || []
   });
 };
 
