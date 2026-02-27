@@ -74,19 +74,19 @@
               <ShowTable :columns="generalColumns" :data="generalData" :pagination-is-show="false">
                 <!-- 项目名称 -->
                 <template #itemShortName="{ row }">
-                  <span :style="{ color: [1, 2, 3].includes(row.alertLevel) ? '#D54941' : '' }">{{ row.itemShortName }}</span>
+                  <span :style="{ color: [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? '#D54941' : '' }">{{ row.itemShortName }}</span>
                 </template>
                 <!-- 项目名称 -->
                 <template #itemName="{ row }">
-                  <span :style="{ color: [1, 2, 3].includes(row.alertLevel) ? '#D54941' : '' }">{{ row.itemName }}</span>
+                  <span :style="{ color: [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? '#D54941' : '' }">{{ row.itemName }}</span>
                 </template>
                 <!-- 结果 -->
                 <template #resultValue="{ row }">
-                  <span :style="{ color: [1, 2, 3].includes(row.alertLevel) ? '#D54941' : '' }">{{ row.resultValue }}</span>
+                  <span :style="{ color: [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? '#D54941' : '' }">{{ row.resultValue }}</span>
                 </template>
                 <!-- 结果状态 -->
                 <template #resultStatus="{ row }">
-                  <span :style="{ color: [1, 2, 3].includes(row.alertLevel) ? '#D54941' : '' }">{{ row.resultStatus }}</span>
+                  <span :style="{ color: [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? '#D54941' : '' }">{{ row.resultStatus }}</span>
                 </template>
               </ShowTable>
             </div>

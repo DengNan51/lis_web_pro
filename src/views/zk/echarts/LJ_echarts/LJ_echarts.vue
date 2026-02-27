@@ -836,17 +836,19 @@ const initOrUpdateChart = () => {
       axisLabel: {
         color: "#000", // 刻度标签文字颜色
         fontSize: 12, // 刻度标签文字大小
-        rotate: echartsConfig.xAxisType === "date" ? 45 : 0, // 标签旋转角度：日期时旋转 45° 防止重叠
+        // rotate: echartsConfig.xAxisType === "date" ? 45 : 0, // 标签旋转角度：日期时旋转 45° 防止重叠
+        interval: "0",
         formatter: (value) => {
           // 刻度标签内容格式化函数
           if (echartsConfig.xAxisType === "batch") {
             return "批次 " + value; // 批次模式：显示"批次 X"
           } else {
             // 日期模式：如果是日期时间格式，只显示日期部分
-            if (value && value.length > 10) {
-              return value.substring(0, 10); // 截取 YYYY-MM-DD 部分
-            }
-            return value;
+            // if (value && value.length > 10) {
+            //   return value.substring(0, 10); // 截取 YYYY-MM-DD 部分
+            // }
+            // return value;
+            return dayjs(value).format('D')
           }
         }
       },
