@@ -2,9 +2,9 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-[#FFFFFF]">
     <!-- 顶部操作栏 -->
     <div class="flex justify-start items-center mb-3 px-3 pt-3">
-      <zy-button type="primary" @click="handleSave">保存</zy-button>
+      <el-button type="primary" @click="handleSave">保存</el-button>
     </div>
-    <div v-if="orgId == 0" class="flex flex-1 overflow-hidden">
+    <div class="flex flex-1 overflow-auto">
       <!-- 左边机构统一设置规则 -->
       <div class="left flex-1 flex flex-col m-3">
         <div class="title m-3">机构统一设置规则</div>
@@ -43,18 +43,20 @@
         </div>
       </div>
       <!-- 中间根据就诊类型设置规则 -->
-      <div class="center flex-1 bg-[#E37318] m-3">
+      <div class="center flex-1 flex flex-col bg-[#E37318] m-3">
+        <div class="flex justify-between items-center">
         <div class="title m-3">根据就诊类型设置规则</div>
+          <el-button class="m-3" type="primary" @click="handleAddBlock">新增</el-button>
+        </div>
         <!-- 表单内容区域 -->
         <el-scrollbar class="flex-1">
           <div class="px-4 pb-4">
             <!-- 动态循环表单区块 -->
-            <div v-for="(block, index) in formBlocks" :key="block.key" class="mb-6 bg-[#ffffff]">
+            <div v-for="(block, index) in formBlocks" :key="block.key" class="mb-6 bg-[#ffffff] p-4 rounded-[16px]">
               <!-- 区块标题 -->
-              <div class="flex items-center gap-4 mb-3">
-                <span v-if="block.visitTypeName" class="text-[#409eff] font-medium">{{ block.visitTypeName }}</span>
-                <span class="text-sm text-[#666]">{{ block.desc }}</span>
-                <zy-button v-if="block.showPreview" type="primary" size="small" @click="previewBarcode(block.key)">条码模板预览</zy-button>
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-sm text-[#3562EC]">机构+条码号前缀+日期+流水号+后缀</span>
+                <zy-button size="small" @click="previewBarcode(block.key)">条码模板预览</zy-button>
               </div>
               <!-- 表单组件 -->
               <CustomForm :ref="(el) => setFormRef(block.key, el)" :form-data="block.formData" :form-config="block.formConfig" label-position="left" label-width="120px" :gutter="12">
@@ -69,6 +71,16 @@
                     <span class="text-sm text-[#666]">前</span>
                     <el-input v-model="block.formData.orgCodeSubLength" placeholder="" class="w-[60px]" @input="clearValidate(block.key, 'orgCode')" />
                     <span class="text-sm text-[#666]">位</span>
+                  </div>
+                </template>
+                  <!-- 就诊类型前缀插槽 -->
+                <template #prefix>
+                  <div class="flex w-full items-center gap-2">
+                    <el-select v-model="block.formData.prefix" placeholder="请选择" class="w-[40%]" @change="handleJgTypeChange(block)">
+                      <el-option label="机构编码" value="1" />
+                      <el-option label="机构简码" value="2" />
+                    </el-select>
+                    <el-input v-model="block.formData.prefix" placeholder="" class="flex-1"  @input="clearValidate(block.key, 'orgCode')" />
                   </div>
                 </template>
                 <!-- 日期插槽 -->
@@ -124,46 +136,6 @@
         </div>
       </div>
     </div>
-    <!-- 表单内容区域 -->
-    <el-scrollbar class="flex-1 w-[50%]">
-      <div class="px-4 pb-4">
-        <!-- 动态循环表单区块 -->
-        <div v-for="(block, index) in formBlocks" :key="block.key" class="mb-6">
-          <!-- 区块标题 -->
-          <div class="flex items-center gap-4 mb-3">
-            <span v-if="block.visitTypeName" class="text-[#409eff] font-medium">{{ block.visitTypeName }}</span>
-            <span class="text-sm text-[#666]">{{ block.desc }}</span>
-            <zy-button v-if="block.showPreview" type="primary" size="small" @click="previewBarcode(block.key)">条码模板预览</zy-button>
-          </div>
-          <!-- 表单组件 -->
-          <CustomForm :ref="(el) => setFormRef(block.key, el)" :form-data="block.formData" :form-config="block.formConfig" label-position="left" label-width="120px" :gutter="12">
-            <!-- 机构插槽 -->
-            <template #orgCode>
-              <div class="flex w-full items-center gap-2">
-                <el-select v-model="block.formData.orgCodeType" placeholder="请选择" class="w-[40%]" @change="handleJgTypeChange(block)">
-                  <el-option label="机构编码" value="1" />
-                  <el-option label="机构简码" value="2" />
-                </el-select>
-                <el-input v-model="block.formData.orgCode" placeholder="" class="flex-1" disabled @input="clearValidate(block.key, 'orgCode')" />
-                <span class="text-sm text-[#666]">前</span>
-                <el-input v-model="block.formData.orgCodeSubLength" placeholder="" class="w-[60px]" @input="clearValidate(block.key, 'orgCode')" />
-                <span class="text-sm text-[#666]">位</span>
-              </div>
-            </template>
-            <!-- 日期插槽 -->
-            <template #dateFormat>
-              <div class="flex w-full items-center gap-2">
-                <el-select v-model="block.formData.dateFormat" placeholder="请选择" class="w-[40%]">
-                  <el-option label="YYYYMMDD" value="YYYYMMDD" />
-                  <el-option label="YYMMDD" value="YYMMDD" />
-                </el-select>
-                <el-input v-model="block.formData.datePreview" placeholder="" class="flex-1" disabled />
-              </div>
-            </template>
-          </CustomForm>
-        </div>
-      </div>
-    </el-scrollbar>
   </div>
 </template>
 
@@ -252,7 +224,6 @@ const getDatePreview = (format) => {
 const createFormData = (defaults = {}) => {
   return reactive({
     id: defaults.id || null, // 记录ID，保存时需要
-    visitType: defaults.visitType || "",
     barCodeLength: defaults.barCodeLength || "", // 条码号长度
     orgCodeType: defaults.orgCodeType || "", // 机构类型（前端使用，不传后端）
     orgCode: defaults.orgCode || "", // 机构编码
@@ -262,7 +233,6 @@ const createFormData = (defaults = {}) => {
     datePreview: defaults.datePreview || "", // 日期预览（前端使用，不传后端）
     seriaNumberLength: defaults.seriaNumberLength || "5", // 流水号长度
     suffix: defaults.suffix || "", // 后缀
-    packageFlag: defaults.packageFlag || 0 // 是否是包裹标识 0:否 1:是
   });
 };
 
@@ -299,35 +269,57 @@ const barCodeLengthValidator = (rule, value, callback) => {
 
 // 创建表单配置的工厂函数
 const createFormConfig = (block) => {
-  const labelPrefix = block.labelPrefix || "条码";
   return [
-    { type: "input", label: `${labelPrefix}号长度`, prop: "barCodeLength", span: 24, attrs: { placeholder: "请输入12-20的数字" }, labelPosition: "left", rules: [{ required: true, validator: barCodeLengthValidator, trigger: "blur" }] },
-    { type: "slot", label: `${labelPrefix}机构`, prop: "orgCode", span: 24, labelPosition: "left", rules: [{ required: true, validator: createJgValidator(block.formData), trigger: "change" }] },
-    { type: "input", label: `${labelPrefix}号前缀`, prop: "prefix", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left" },
-    { type: "slot", label: `${labelPrefix}号日期`, prop: "dateFormat", span: 24, labelPosition: "left", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-    { type: "input", label: `${labelPrefix}流水号长度`, prop: "seriaNumberLength", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-    { type: "input", label: `${labelPrefix}号后缀`, prop: "suffix", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left" }
+    { type: "input", label: `条码号长度`, prop: "barCodeLength", span: 24, attrs: { placeholder: "请输入12-20的数字" }, labelPosition: "left", rules: [{ required: true, validator: barCodeLengthValidator, trigger: "blur" }] },
+    { type: "slot", label: `条码机构`, prop: "orgCode", span: 24, labelPosition: "left", rules: [{ required: true, validator: createJgValidator(block.formData), trigger: "change" }] },
+    { type: "slot", label: `就诊类型前缀`, prop: "prefix", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left" },
+    { type: "slot", label: `条码号日期`, prop: "dateFormat", span: 24, labelPosition: "left", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
+    { type: "input", label: `条码流水号长度`, prop: "seriaNumberLength", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
+    { type: "input", label: `条码号后缀`, prop: "suffix", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left" },
+    { type: "input", label: `模板名称`, prop: "suffix", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left" },
   ];
 };
 
 // 表单区块配置
 const formBlocks = reactive([]);
 
+// 新增空白表单
+const handleAddBlock = () => {
+  const newKey = `new_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+  const block = {
+    key: newKey,
+    formData: createFormData({
+      id: null,
+      barCodeLength: "",
+      orgCodeType: "",
+      orgCode: "",
+      orgCodeSubLength: "0",
+      prefix: "",
+      dateFormat: "YYYYMMDD",
+      seriaNumberLength: "5",
+      suffix: ""
+    }),
+    formConfig: []
+  };
+  block.formConfig = createFormConfig(block);
+  formBlocks.push(block);
+  // 监听日期格式变化，更新预览
+  watch(
+    () => block.formData.dateFormat,
+    (val) => {
+      block.formData.datePreview = getDatePreview(val);
+    },
+    { immediate: true }
+  );
+};
+
 // 根据接口数据初始化表单区块
 const initFormBlocks = (records) => {
   formBlocks.length = 0; // 清空数组
-  records.forEach((record) => {
-    console.log(record.packageFlag, "record.packageFlag");
-    const isPackage = record.packageFlag === 1; // 是否是包裹
-    console.log(isPackage, "isPackage");
+  records.forEach((record, index) => {
     const block = {
-      key: record.visitType, // 使用visitType作为key
-      visitTypeName: record.visitTypeName || "", // 标题
-      desc: isPackage ? "机构+包裹号前缀+日期+包裹流水号+后缀" : "机构+条码号前缀+日期+流水号+后缀",
-      showPreview: !isPackage, // 包裹不显示预览按钮
-      labelPrefix: isPackage ? "包裹" : "条码",
+      key: record.id || `record_${index}_${Date.now()}`,
       formData: createFormData({
-        visitType: record.visitType,
         id: record.id,
         barCodeLength: String(record.barCodeLength || ""),
         orgCodeType: record.orgCodeType || "",
@@ -337,7 +329,6 @@ const initFormBlocks = (records) => {
         dateFormat: record.dateFormat || "YYYYMMDD",
         seriaNumberLength: String(record.seriaNumberLength || "5"),
         suffix: record.suffix || "",
-        packageFlag: record.packageFlag || 0
       }),
       formConfig: []
     };
@@ -374,7 +365,7 @@ const fetchBarCodeConfig = async () => {
   }
 };
 
-//根据id查询结构
+//根据id查询机构
 const organizationData = ref({});
 const getOrganization = () => {
   getPrganizationPageDetails({ id: orgId }).then((res) => {
@@ -386,6 +377,7 @@ const getOrganization = () => {
     }
   });
 };
+
 // 页面加载时查询数据
 onMounted(() => {
   console.log("orgId:", orgId); // 输出: 1
@@ -416,8 +408,7 @@ const handleJgTypeChange = (block) => {
 
 // 条码模板预览
 const previewBarcode = (type) => {
-  const block = formBlocks.find((b) => b.key === type);
-  ElMessage.info(`${block?.visitTypeName || type}条码模板预览`);
+  ElMessage.info(`${type}条码模板预览`);
 };
 
 // 保存
@@ -431,7 +422,6 @@ const handleSave = async () => {
     // 组装保存数据，转换为接口需要的格式
     const submitData = formBlocks.map((block) => ({
       id: block.formData.id,
-      visitType: block.formData.visitType,
       barCodeLength: Number(block.formData.barCodeLength) || 0,
       orgCode: block.formData.orgCode,
       orgCodeType: block.formData.orgCodeType,
