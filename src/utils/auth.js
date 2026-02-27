@@ -237,6 +237,12 @@ const set_authority = (mr, routerList) => {
 const recursive = (serviceArr = [], localArr = []) => {
   const result = [];
 
+  // 确保 serviceArr 是数组
+  if (!Array.isArray(serviceArr)) {
+    console.warn('recursive: serviceArr is not an array', serviceArr);
+    return result;
+  }
+
   for (const item of serviceArr) {
     // 跳过未启动菜单
     if (item.status == 0) continue;

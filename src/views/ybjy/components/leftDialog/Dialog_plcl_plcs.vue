@@ -1,37 +1,36 @@
 <!--
- * @Description: 批量初审
+ * @Description: 批量初审/批量审核
 -->
 <template>
-  <el-dialog v-model="visible" title="批量初审" width="1300px" :close-on-click-modal="false" @close="handleClose">
+  <el-dialog v-model="visible" :title="dialogTitle" width="1300px" :close-on-click-modal="false" @close="handleClose">
     <!-- 搜索条件区域 -->
     <div class="search-area p-[12px] bg-[#f5f7fa] mb-[6px]">
       <div class="flex items-center gap-[12px]">
         <div class="flex items-center gap-2">
           <span class="text-gray-700 whitespace-nowrap">检验日期</span>
-          <el-date-picker v-model="searchForm.testDate" type="date" placeholder="请选择" format="YYYY-MM-DD" value-format="YYYY-MM-DD" class="!w-[160px]" />
+          <el-date-picker v-model="searchForm.inspectionDate" type="date" placeholder="请选择" format="YYYY-MM-DD" value-format="YYYY-MM-DD" class="!w-[160px]" />
         </div>
         <div class="flex items-center gap-2">
           <span class="text-gray-700 whitespace-nowrap">就诊类型</span>
           <el-select v-model="searchForm.visitType" placeholder="请选择" clearable class="w-[120px]">
-            <el-option label="门诊" value="1" />
-            <el-option label="住院" value="2" />
-            <el-option label="体检" value="3" />
+            <el-option v-for="(item, index) in dicts.visitType" :label="item.name" :value="item.value" />
           </el-select>
         </div>
         <el-input v-model="searchForm.sampleNos" placeholder="输入样本号范围如1;3;或1-10" clearable class="w-[300px]" />
 
-        <el-checkbox class="mr-[4px]" v-model="searchForm.intelligentReview" :true-value="1" :false-value="0">智能审核成功</el-checkbox>
-        <el-checkbox class="mr-[4px]" v-model="searchForm.noYang" :true-value="1" :false-value="0">无阳</el-checkbox>
-        <el-checkbox class="mr-[4px]" v-model="searchForm.noAbnormal" :true-value="1" :false-value="0">无异常</el-checkbox>
-        <el-checkbox class="mr-[4px]" v-model="searchForm.noWarning" :true-value="1" :false-value="0">无警告</el-checkbox>
-        <el-checkbox class="mr-[4px]" v-model="searchForm.noCritical" :true-value="1" :false-value="0">无危急</el-checkbox>
+        <el-checkbox class="mr-[4px]" v-model="searchForm.isIntelligentSuccess" true-value="1" false-value="0">智能审核成功</el-checkbox>
+        <el-checkbox class="mr-[4px]" v-model="searchForm.isNoPositive" true-value="1" false-value="0">无阳</el-checkbox>
+        <el-checkbox class="mr-[4px]" v-model="searchForm.isNoAbnormal" true-value="1" false-value="0">无异常</el-checkbox>
+        <el-checkbox class="mr-[4px]" v-model="searchForm.isWarning" true-value="1" false-value="0">无警告</el-checkbox>
+        <el-checkbox class="mr-[4px]" v-model="searchForm.isCrisis" true-value="1" false-value="0">无危急</el-checkbox>
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset" class="!ml-0">重置</el-button>
+        {{ groupType }}
       </div>
     </div>
 
     <!-- 表格区域 -->
-    <div class="flex gap-3" style="height: 500px">
+    <div class="flex gap-3" style="height: 800px">
       <!-- 左侧：申请单表格 -->
       <div class="flex-1 flex flex-col overflow-hidden">
         <div class="flex-1 overflow-hidden">
@@ -41,8 +40,87 @@
 
       <!-- 右侧：项目表格 -->
       <div class="flex-1 flex flex-col overflow-hidden">
-        <div class="flex-1 overflow-hidden">
-          <ShowTable ref="rightTableRef" :columns="rightColumns" :data="rightTableData" :pagination-is-show="false" :index-type="true" :highlight-current-row="false" />
+        <!-- 空状态：未选中左侧行 -->
+        <div v-if="!currentLeftRow" class="flex-1 flex items-center justify-center">
+          <el-empty description="请选中左侧数据" />
+        </div>
+
+        <!-- 常规：固定表格 -->
+        <div v-else-if="groupType == 1" class="flex-1 overflow-hidden">
+          <ShowTable ref="rightTableRef" :columns="rightColumns" :data="rightTableData" :pagination-is-show="false" :index-type="true" :highlight-current-row="false">
+            <!-- 检测项目 -->
+            <template #itemName="{ row }">
+              <div :style="{ color: [1, 2, 3].includes(row.alertLevel) ? '#D54941' : '' }" class="flex items-center">
+                {{ row.itemName }}
+                <!-- 是否已发送危急值状态 -->
+                <img src="@/assets/image/ybcl_view/icons/发布成功.svg" alt="" class="w-[20px] h-[20px] ml-[4px]" v-if="row.isCriticalSent === 1" />
+                <img v-if="row.alertLevel === 1" :src="jgIcon" class="w-4 h-4" alt="" />
+                <img v-else-if="row.alertLevel === 2" :src="wjIcon" class="w-4 h-4" alt="" />
+                <img v-else-if="row.alertLevel === 3" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                <span v-if="row.isDilution === 1" :style="{ color: '#C5A12C' }" class="ml-[2px]">[稀]</span>
+              </div>
+            </template>
+
+            <!-- 结果 -->
+            <template #result="{ row }">
+              <div :style="{ color: [1, 2, 3].includes(row.alertLevel) ? row.resultColor || '#D54941' : '' }">
+                {{ row.result }}
+              </div>
+            </template>
+            <!-- 结果状态列自定义 -->
+            <template #status="{ row }">
+              <div :style="{ color: [1, 2, 3].includes(row.alertLevel) ? row.resultColor || '#D54941' : '' }">{{ [1, 2, 3].includes(row.alertLevel) ? row.status : "" }}</div>
+            </template>
+          </ShowTable>
+        </div>
+
+        <!-- 微生物：动态表格 -->
+        <div v-else-if="groupType == 2" class="flex-1 overflow-auto">
+          <div class="h-full flex flex-col gap-4">
+            <!-- 涂片结果表格 (smear) -->
+            <div v-if="showSmear" class="flex-1 min-h-0 flex flex-col">
+              <!-- <div class="text-sm font-semibold mb-2">涂片结果</div> -->
+              <div class="flex-1 min-h-0 overflow-auto">
+                <ShowTable :columns="smearColumns" :data="smearData" :pagination-is-show="false" />
+              </div>
+            </div>
+
+            <!-- 培养结果表格 (microbe) -->
+            <div v-if="showMicrobe" class="flex-1 min-h-0 flex flex-col">
+              <!-- <div class="text-sm font-semibold mb-2">培养结果</div> -->
+              <div class="flex-1 min-h-0 overflow-auto">
+                <ShowTable ref="microbeTableRef" :columns="microbeColumns" :data="microbeData" :pagination-is-show="false" :highlight-current-row="true" @handleCurrentChange="onMicrobeRowClick" />
+              </div>
+            </div>
+
+            <!-- 药敏结果表格 (sensitivity) -->
+            <div v-if="showSensitivity" class="flex-1 min-h-0 flex flex-col">
+              <!-- <div class="text-sm font-semibold mb-2">抗生素名称</div> -->
+              <div class="flex-1 min-h-0 overflow-auto">
+                <ShowTable :columns="sensitivityColumns" :data="sensitivityData" :pagination-is-show="false" />
+              </div>
+            </div>
+
+            <!-- 常规项目结果表格 (general) -->
+            <div v-if="showGeneral" class="flex-1 min-h-0 flex flex-col">
+              <div class="flex-1 min-h-0 overflow-auto">
+                <ShowTable :columns="generalColumns" :data="generalData" :pagination-is-show="false">
+                  <template #itemShortName="{ row }">
+                    <span :style="{ color: [1, 2, 3].includes(row.alertLevel) ? '#D54941' : '' }">{{ row.itemShortName }}</span>
+                  </template>
+                  <template #itemName="{ row }">
+                    <span :style="{ color: [1, 2, 3].includes(row.alertLevel) ? '#D54941' : '' }">{{ row.itemName }}</span>
+                  </template>
+                  <template #resultValue="{ row }">
+                    <span :style="{ color: [1, 2, 3].includes(row.alertLevel) ? '#D54941' : '' }">{{ row.resultValue }}</span>
+                  </template>
+                  <template #resultStatus="{ row }">
+                    <span :style="{ color: [1, 2, 3].includes(row.alertLevel) ? '#D54941' : '' }">{{ row.resultStatus }}</span>
+                  </template>
+                </ShowTable>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -55,45 +133,99 @@
       </div>
     </template>
 
-    <!-- 初审确认子弹框 -->
-    <DialogConfirm ref="dialogConfirmRef" review-type="first_review" @confirm="handleConfirmSuccess" />
+    <!-- 审核确认子弹框 -->
+    <DialogConfirm ref="dialogConfirmRef" @confirm="handleConfirmSuccess" />
   </el-dialog>
 </template>
 
 <script setup>
-import { ref, reactive, computed } from "vue";
+import { ref, reactive, computed, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import DialogConfirm from "./Dialog_plcl_plcs_confirm.vue";
+import jgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
+import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
+import yzjgIcon from "@/assets/image/ybcl_view/icons/严重警告.svg";
 import {
   ybjy_left_batchFirstCheckQuery, //批量初审查询
-  ybjy_left_batchFirstCheck //批量初审
+  ybjy_left_batchFirstCheck, //批量初审
+  ybjy_left_batchMicroCheckQuery
 } from "@/api/server/ybjy/ybjy_left_yb.js";
+import {
+  ybjy_ty_xgyz_reportDetail, //微生物报告详情
+  ybjy_ty_xgyz_reportDetail_ym //微生物药敏详情
+} from "@/api/server/ybjy/ybjy_right_ljz.js";
+import dayjs from "dayjs";
+import { useDicts } from "@/hooks/useDicts";
+const { dicts } = useDicts([
+  "visitType" //就诊类型
+]);
 const emits = defineEmits(["refresh"]);
+const props = defineProps({
+  groupType: {
+    type: [String, Number],
+    default: ""
+  },
+  groupId: {
+    type: [String, Number],
+    default: ""
+  }
+});
 
+// 审核类型：1=初审，2=复审（从 open 方法传入）
+const checkType = ref(1);
+
+// 弹框标题
+const dialogTitle = computed(() => {
+  return checkType.value == 1 ? "批量初审" : "批量审核";
+});
+
+// 微生物：根据 resultListType 控制显示哪些表格
+const showSmear = computed(() => {
+  if (props.groupType != "2") return false;
+  const type = currentLeftRow.value?.resultListType;
+  return type === "1" || type === "3";
+});
+
+const showMicrobe = computed(() => {
+  if (props.groupType != "2") return false;
+  const type = currentLeftRow.value?.resultListType;
+  return type === "1" || type === "4" || type === "5";
+});
+
+const showSensitivity = computed(() => {
+  if (props.groupType != "2") return false;
+  const type = currentLeftRow.value?.resultListType;
+  return type === "1" || type === "5";
+});
+
+const showGeneral = computed(() => {
+  if (props.groupType != "2") return false;
+  const type = currentLeftRow.value?.resultListType;
+  return type === "6";
+});
 const visible = ref(false);
 const loading = ref(false);
 const leftTableRef = ref();
 const rightTableRef = ref();
+const microbeTableRef = ref(); // 微生物培养结果表格引用
 const dialogConfirmRef = ref();
 
 // 选中的样本数据
 const selectedSamples = ref([]);
 // 左侧表格选中的行
 const selectedLeftRows = ref([]);
-// 当前点击的左侧行
-const currentLeftRow = ref(null);
 
 // 搜索表单
 const searchForm = reactive({
-  testDate: new Date().toISOString().split("T")[0],
+  inspectionDate: new Date().toISOString().split("T")[0],
   visitType: "",
   sampleNos: "",
-  intelligentReview: 0,
-  noYang: 0,
-  noAbnormal: 0,
-  noWarning: 0,
-  noCritical: 0
+  isIntelligentSuccess: "0",
+  isNoPositive: "0",
+  isNoAbnormal: "0",
+  isWarning: "0",
+  isCrisis: "0"
 });
 
 // 左侧表格数据
@@ -102,33 +234,89 @@ const leftTableData = ref([]);
 // 右侧表格数据
 const rightTableData = ref([]);
 
+// 微生物相关数据（仅当 groupType == 2 时使用）
+const smearData = ref([]); // 涂片结果
+const microbeData = ref([]); // 培养结果
+const sensitivityData = ref([]); // 药敏结果
+const generalData = ref([]); // 常规项目结果
+const currentLeftRow = ref(null); // 当前选中的左侧行（用于判断 resultListType）
+
 // 左侧表格列配置
 const leftColumns = computed(() => [
-  { prop: "testDate", label: "检验日期", minWidth: 100, showOverflowTooltip: true },
+  { prop: "checkDate", label: "检验日期", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleNo", label: "样本号", minWidth: 100, showOverflowTooltip: true },
   { prop: "barCode", label: "条码号", minWidth: 120, showOverflowTooltip: true },
-  { prop: "status", label: "状态", minWidth: 80, showOverflowTooltip: true },
-  { prop: "intelligentReviewReason", label: "智能审核不通过原因", minWidth: 150, showOverflowTooltip: true }
+  {
+    prop: "status",
+    label: "状态",
+    minWidth: 80,
+    showOverflowTooltip: true,
+    format: (row) => {
+      const statusMap = { 1: "检验中", 2: "检验确认", 3: "初审", 4: "审核" };
+      return statusMap[row.status] || "";
+    }
+  },
+  { prop: "smartReason", label: "智能审核不通过原因", minWidth: 150, showOverflowTooltip: true }
 ]);
 
 // 右侧表格列配置
-const rightColumns = computed(() => [
-  { prop: "combinedItem", label: "组合项目", minWidth: 120, showOverflowTooltip: true },
-  { prop: "itemName", label: "检验项目", minWidth: 120, showOverflowTooltip: true },
-  { prop: "result", label: "报告值", minWidth: 100, align: "right", showOverflowTooltip: true },
-  { prop: "status", label: "结果状态", minWidth: 80, showOverflowTooltip: true }
-]);
+const rightColumns = computed(() => {
+  if (props.groupType == 1) {
+    // 常规：固定列
+    return [
+      { prop: "combinedItem", label: "组合项目", minWidth: 120, showOverflowTooltip: true },
+      { prop: "itemName", label: "检验项目", minWidth: 120, showOverflowTooltip: true },
+      { prop: "result", label: "报告值", minWidth: 100, showOverflowTooltip: true },
+      { prop: "status", label: "结果状态", minWidth: 80, showOverflowTooltip: true }
+    ];
+  } else {
+    // 微生物：不需要固定列，使用动态表格
+    return [];
+  }
+});
+
+// 微生物：涂片结果表格列配置
+const smearColumns = [
+  { prop: "stainingMethod", label: "染色方法", minWidth: 100 },
+  { prop: "stainingJudgment", label: "涂片结果", minWidth: 100 },
+  { prop: "smearResult", label: "真菌涂片", minWidth: 100 },
+  { prop: "tbFungalSmear", label: "结核杆菌涂片", minWidth: 120 }
+];
+
+// 微生物：培养结果表格列配置
+const microbeColumns = [{ prop: "result", label: "培养结果", minWidth: 150 }];
+
+// 微生物：药敏结果表格列配置
+const sensitivityColumns = [
+  { prop: "antibioticName", label: "抗生素名称", minWidth: 150 },
+  { prop: "experimentalTypeName", label: "实验类型", minWidth: 100 },
+  { prop: "reportValue", label: "报告值", minWidth: 100 },
+  { prop: "sensitivityStatus", label: "药敏状态", minWidth: 100 },
+  { prop: "referenceRange", label: "参考范围", minWidth: 100 }
+];
+
+// 微生物：常规项目结果表格列配置
+const generalColumns = [
+  { prop: "itemShortName", label: "缩写", width: 80 },
+  { prop: "itemName", label: "项目名称", minWidth: 120 },
+  { prop: "resultValue", label: "结果", minWidth: 100 },
+  { prop: "resultStatus", label: "结果状态", minWidth: 100 },
+  { prop: "referenceRange", label: "参考范围", minWidth: 100 },
+  { prop: "resultUnit", label: "单位", minWidth: 100 }
+];
 
 /**
  * 打开弹窗
- * @param {Array} data - 选中的样本数据
+ * @param {Object|Array} data - 选中的样本数据，可以是数组或包含 samples 和 checkType 的对象
  */
-const open = async (data = []) => {
+const open = async (data, objPorps) => {
   visible.value = true;
   selectedSamples.value = data;
+  checkType.value = objPorps.checkType;
+
   resetForm();
 
-  console.log("批量初审 - 选中的样本:", data);
+  console.log(`${dialogTitle.value} - 选中的样本:`, selectedSamples.value);
 
   // 加载申请单列表
   await loadApplicationList();
@@ -139,19 +327,24 @@ const open = async (data = []) => {
  */
 const resetForm = () => {
   Object.assign(searchForm, {
-    testDate: new Date().toISOString().split("T")[0],
+    inspectionDate: new Date().toISOString().split("T")[0],
     visitType: "",
     sampleNos: "",
-    intelligentReview: 0,
-    noYang: 0,
-    noAbnormal: 0,
-    noWarning: 0,
-    noCritical: 0
+    isIntelligentSuccess: "0",
+    isNoPositive: "0",
+    isNoAbnormal: "0",
+    isWarning: "0",
+    isCrisis: "0"
   });
   leftTableData.value = [];
   rightTableData.value = [];
   selectedLeftRows.value = [];
   currentLeftRow.value = null;
+  // 清空微生物数据
+  smearData.value = [];
+  microbeData.value = [];
+  sensitivityData.value = [];
+  generalData.value = [];
 };
 
 /**
@@ -159,48 +352,56 @@ const resetForm = () => {
  */
 const loadApplicationList = async () => {
   try {
-    // TODO: 调用接口获取申请单列表
-    // const res = await getApplicationList({
-    //   ...searchForm,
-    //   sampleIds: selectedSamples.value.map(item => item.id)
-    // });
+    loading.value = true;
 
-    // 模拟数据
-    leftTableData.value = [
-      {
-        id: 1,
-        testDate: "2025-10-10",
-        sampleNo: "001",
-        barCode: "2025101000001",
-        status: "已检验",
-        intelligentReviewReason: ""
-      },
-      {
-        id: 2,
-        testDate: "2025-10-10",
-        sampleNo: "002",
-        barCode: "2025101000002",
-        status: "已检验",
-        intelligentReviewReason: "结果异常"
-      },
-      {
-        id: 3,
-        testDate: "2025-10-10",
-        sampleNo: "003",
-        barCode: "2025101000003",
-        status: "已检验",
-        intelligentReviewReason: ""
+    const requestData = {
+      ...searchForm,
+      groupId: props.groupId,
+      checkType: checkType.value //integer 1、初审 2、复审
+    };
+
+    let res;
+    // 根据 groupType 调用不同接口
+    if (props.groupType == 2) {
+      // 微生物批量审核查询
+      res = await ybjy_left_batchMicroCheckQuery(requestData);
+    } else {
+      // 常规批量初审查询
+      res = await ybjy_left_batchFirstCheckQuery(requestData);
+    }
+
+    if (res?.code === 0 || res?.code === 200) {
+      leftTableData.value = res.data || [];
+
+      // 默认选中第一行并加载项目
+      if (leftTableData.value.length > 0) {
+        await nextTick();
+        setTimeout(() => {
+          // 高亮左侧表格第一行
+          if (leftTableRef.value?.elTableRef) {
+            leftTableRef.value.elTableRef.setCurrentRow(leftTableData.value[0]);
+          }
+        }, 100);
+
+        currentLeftRow.value = leftTableData.value[0];
+        await loadItemList(leftTableData.value[0]);
+      } else {
+        rightTableData.value = [];
+        smearData.value = [];
+        microbeData.value = [];
+        sensitivityData.value = [];
+        generalData.value = [];
+        currentLeftRow.value = null;
       }
-    ];
-
-    // 默认选中第一行并加载项目
-    if (leftTableData.value.length > 0) {
-      currentLeftRow.value = leftTableData.value[0];
-      await loadItemList(leftTableData.value[0]);
+    } else {
+      leftTableData.value = [];
+      rightTableData.value = [];
     }
   } catch (error) {
-    console.error("加载申请单列表失败:", error);
-    ElMessage.error(error?.message || "加载失败");
+    leftTableData.value = [];
+    rightTableData.value = [];
+  } finally {
+    loading.value = false;
   }
 };
 
@@ -208,55 +409,123 @@ const loadApplicationList = async () => {
  * 加载项目列表
  */
 const loadItemList = async (row) => {
-  if (!row) return;
+  if (!row) {
+    rightTableData.value = [];
+    smearData.value = [];
+    microbeData.value = [];
+    sensitivityData.value = [];
+    generalData.value = [];
+    currentLeftRow.value = null;
+    return;
+  }
+
+  currentLeftRow.value = row;
+
+  // 常规：直接从行数据的 itemList 中获取
+  if (props.groupType == "1") {
+    rightTableData.value = row.itemList || [];
+    // 如果有数据，自动高亮第一行
+    if (rightTableData.value.length > 0) {
+      await nextTick();
+      setTimeout(() => {
+        if (rightTableRef.value?.elTableRef) {
+          rightTableRef.value.elTableRef.setCurrentRow(rightTableData.value[0]);
+        }
+      }, 100);
+    }
+  }
+  // 微生物：调用接口获取动态数据
+  else if (props.groupType == "2") {
+    await loadMicrobeDetail(row);
+  }
+};
+
+/**
+ * 加载微生物详情数据
+ */
+const loadMicrobeDetail = async (row) => {
+  try {
+    const res = await ybjy_ty_xgyz_reportDetail({
+      sampleId: row.id,
+      resultListType: row.resultListType
+    });
+
+    if (res?.code === 0 || res?.code === 200) {
+      const data = res.data || {};
+
+      // 根据 resultListType 分配数据
+      smearData.value = data.smear || [];
+      microbeData.value = data.microbe || [];
+      generalData.value = data.general || [];
+
+      // 等待 DOM 更新
+      await nextTick();
+
+      // 注意：sensitivity 数据需要点击 microbe 行才会加载
+      // 这里不清空，因为可能是切换左侧行
+      if (row.resultListType === "1" || row.resultListType === "5") {
+        // 如果包含 sensitivity，但没有选中 microbe 行，则清空
+        sensitivityData.value = [];
+      }
+
+      // 如果 microbe 有数据，自动选中第一行
+      if (microbeData.value.length > 0 && (row.resultListType === "1" || row.resultListType === "5")) {
+        await nextTick();
+        // 添加延迟确保表格完全渲染
+        setTimeout(async () => {
+          const firstMicrobe = microbeData.value[0];
+          if (microbeTableRef.value?.elTableRef) {
+            microbeTableRef.value.elTableRef.setCurrentRow(firstMicrobe);
+            await loadSensitivityData(firstMicrobe.id);
+          }
+        }, 100);
+      }
+    } else {
+      smearData.value = [];
+      microbeData.value = [];
+      sensitivityData.value = [];
+      generalData.value = [];
+    }
+  } catch (error) {
+    console.error("加载微生物详情失败:", error);
+    smearData.value = [];
+    microbeData.value = [];
+    sensitivityData.value = [];
+    generalData.value = [];
+  }
+};
+
+/**
+ * 加载药敏结果数据
+ */
+const loadSensitivityData = async (itemId) => {
+  if (!itemId) {
+    sensitivityData.value = [];
+    return;
+  }
 
   try {
-    // TODO: 调用接口获取项目列表
-    // const res = await getItemList({ applicationId: row.id });
+    const res = await ybjy_ty_xgyz_reportDetail_ym({
+      itemId: itemId
+    });
 
-    // 模拟数据
-    rightTableData.value = [
-      {
-        id: 1,
-        combinedItem: "血常规",
-        itemName: "白细胞",
-        result: "5.6",
-        status: "正常",
-        unit: "10^9/L",
-        referenceRange: "3.5-9.5"
-      },
-      {
-        id: 2,
-        combinedItem: "血常规",
-        itemName: "红细胞",
-        result: "4.8",
-        status: "正常",
-        unit: "10^12/L",
-        referenceRange: "4.3-5.8"
-      },
-      {
-        id: 3,
-        combinedItem: "血常规",
-        itemName: "血红蛋白",
-        result: "150",
-        status: "偏高",
-        unit: "g/L",
-        referenceRange: "130-175"
-      },
-      {
-        id: 4,
-        combinedItem: "血常规",
-        itemName: "血小板",
-        result: "200",
-        status: "正常",
-        unit: "10^9/L",
-        referenceRange: "125-350"
-      }
-    ];
+    if (res?.code === 0 || res?.code === 200) {
+      sensitivityData.value = res.data || [];
+    } else {
+      sensitivityData.value = [];
+    }
   } catch (error) {
-    console.error("加载项目列表失败:", error);
-    ElMessage.error(error?.message || "加载失败");
+    console.error("加载药敏结果失败:", error);
+    sensitivityData.value = [];
   }
+};
+
+/**
+ * 微生物：培养结果行点击事件
+ */
+const onMicrobeRowClick = async (row) => {
+  if (!row || !row.id) return;
+  await loadSensitivityData(row.id);
 };
 
 /**
@@ -271,14 +540,14 @@ const handleSearch = () => {
  */
 const handleReset = () => {
   Object.assign(searchForm, {
-    testDate: new Date().toISOString().split("T")[0],
+    inspectionDate: dayjs().format("YYYY-MM-DD HH:mm:ss"),
     visitType: "",
     sampleNos: "",
-    intelligentReview: 0,
-    noYang: 0,
-    noAbnormal: 0,
-    noWarning: 0,
-    noCritical: 0
+    isIntelligentSuccess: "0",
+    isNoPositive: "0",
+    isNoAbnormal: "0",
+    isWarning: "0",
+    isCrisis: "0"
   });
   // 重置后重新查询
   loadApplicationList();
@@ -289,6 +558,7 @@ const handleReset = () => {
  */
 const handleLeftRowClick = (row) => {
   if (!row) return;
+  console.log("row", row);
   currentLeftRow.value = row;
   loadItemList(row);
 };
@@ -308,42 +578,48 @@ const handlePreviewSettings = () => {
 };
 
 /**
- * 执行初审
+ * 执行审核
  */
 const handleConfirm = () => {
   if (selectedLeftRows.value.length === 0) {
-    ElMessage.warning("请先勾选要初审的申请单");
+    ElMessage.warning(`请先勾选要${dialogTitle.value}的申请单`);
     return;
   }
 
-  // 打开初审确认弹框
-  dialogConfirmRef.value?.open(selectedLeftRows.value);
+  // 打开审核确认弹框
+  dialogConfirmRef.value?.open(selectedLeftRows.value, checkType.value);
 };
 
 /**
- * 初审确认成功回调
+ * 审核确认成功回调
  */
 const handleConfirmSuccess = async (params) => {
   try {
-    // TODO: 调用批量初审接口
-    // await batchFirstReview(params);
+    const requestData = {
+      ids: params.ids,
+      username: params.username,
+      password: params.password,
+      checkType: checkType.value,
+      groupId: props.groupId
+    };
 
-    console.log("批量初审参数:", params);
+    const res = await ybjy_left_batchFirstCheck(requestData);
 
-    // 模拟接口调用
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success(`批量${dialogTitle.value}成功`);
 
-    ElMessage.success("批量初审成功");
+      // 关闭确认弹框
+      dialogConfirmRef.value?.close();
 
-    // 关闭确认弹框
-    dialogConfirmRef.value?.close();
-
-    // 关闭主弹框并刷新
-    visible.value = false;
-    emits("refresh");
+      // 关闭主弹框并刷新
+      visible.value = false;
+      emits("refresh");
+    } else {
+      ElMessage.error(res?.message || `批量${dialogTitle.value}失败`);
+    }
   } catch (error) {
-    console.error("批量初审失败:", error);
-    ElMessage.error(error?.message || "批量初审失败");
+    console.error(`批量${dialogTitle.value}失败:`, error);
+    ElMessage.error(error?.message || `批量${dialogTitle.value}失败`);
   }
 };
 
