@@ -58,15 +58,10 @@
             <span class="text-sm">{{ item.paramName }}</span>
             <!-- 复选框类型 -->
             <el-checkbox v-if="item.valueType === 'check'" v-model="item.paramValue" true-value="1" false-value="0" />
-            <!-- 输入框-天 -->
-            <div v-if="item.valueType == 'input_day'" class="flex items-center">
+            <!-- 输入框类型-->
+            <div v-if="item.valueType == 'input'" class="flex items-center">
               <el-input v-model="item.paramValue" class="w-[100px] mr-2" placeholder="请输入" clearable />
-              <span class="">天</span>
-            </div>
-            <!-- 输入框-百分比 -->
-            <div v-if="item.valueType == 'input_percent'" class="flex items-center">
-              <el-input v-model="item.paramValue" class="w-[100px] mr-2" placeholder="百分比值" clearable />
-              <span class="mr-2">超过该比值是提示状态⬆⬇</span>
+              <span class="">{{item.inputDescription}}</span>
             </div>
             <!-- 下拉框类型 -->
             <div v-else-if="item.valueType === 'select'" class="flex items-center w-[300px]">
