@@ -1,0 +1,15 @@
+import { http } from "@/api/index";
+
+// 样本列表查询 get /lab-apply-log/sample
+export const getSampleList = (data) => {
+  return http.request("get", "/lab-apply-log/sample", {
+    params: data
+  });
+};
+
+// 日志列表查询 get /lab-apply-log
+export const getLogList = (data) => {
+  return http.request("get", "/lab-apply-log", {
+    params: data
+  });
+};

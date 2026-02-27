@@ -8,12 +8,11 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
-      <el-input v-model="query.keyword" placeholder="请输入条码号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+      <el-input v-model="query.barCode" placeholder="请输入条码号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
-      <el-select v-model="query.dn_jyrq" placeholder="检验日期" clearable class="w-[240px]">
-        <el-option label="申请日期" value="0"></el-option>
-        <el-option label="检验日期" value="1"></el-option>
-        <el-option label="接收日期" value="2"></el-option>
+      <el-select v-model="query.dateType" placeholder="检验日期" clearable class="w-[240px]">
+        <el-option label="申请日期" value="1"></el-option>
+        <el-option label="检验日期" value="2"></el-option>
         <el-option label="核收日期" value="3"></el-option>
         <el-option label="审核日期" value="4"></el-option>
       </el-select>
@@ -32,22 +31,22 @@
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">科室</span>
-        <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable>
+        <el-select v-model="query.applyDeptId" placeholder="请选择科室" class="w-[200px] ml-2" clearable>
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
       </div>
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">患者搜索</span>
-        <el-input v-model="query.dn_hzss" placeholder="请输入姓名/住院号/门诊号" class="w-[200px] ml-2" clearable></el-input>
+        <el-input v-model="query.keyword" placeholder="请输入姓名/住院号/门诊号" class="w-[200px] ml-2" clearable></el-input>
       </div>
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">打印状态</span>
-        <el-select v-model="query.dn_dzzt" placeholder="请选择" class="w-[200px] ml-2" clearable>
-          <el-option label="全部" value="0"></el-option>
-          <el-option label="未打印" value="1"></el-option>
-          <el-option label="已打印" value="2"></el-option>
+        <el-select v-model="query.isPrinted" placeholder="请选择" class="w-[200px] ml-2" clearable value-on-clear="" :empty-values="[null, undefined]">
+          <el-option label="全部" value=""></el-option>
+          <el-option label="未打印" value="0"></el-option>
+          <el-option label="已打印" value="1"></el-option>
         </el-select>
       </div>
 
@@ -64,9 +63,9 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :indexType="false" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
         <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
+          <el-tag type="danger" v-if="row.urgentFlag" size="small">急</el-tag>
           <span v-else></span>
         </template>
       </ShowTable>
@@ -93,6 +92,7 @@ import PdfViewerDialog from "@/components/PdfViewerDialog/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { getPrintConfigApi } from "@/api/server/print";
 import LzrzDialog from "./components/lzrz_dialog.vue";
+import { getSampleList } from "@/api/server/bgsz/bgsz.js";
 
 const lzrzDialogRef = ref();
 
@@ -113,12 +113,12 @@ const selectedRows = ref([]);
 const pdfViewerDialogRef = ref(); // PDF预览弹框组件引用
 
 const query = reactive({
-  keyword: "",
-  dn_jyrq: "",
+  barCode: "",
+  dateType: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
-  dept: "",
-  dn_hzss: "",
-  dn_dzzt: ""
+  applyDeptId: "",
+  keyword: "",
+  isPrinted: ""
 });
 const columns = [
   { prop: "bedNo", label: "床号", minWidth: 100 },
@@ -158,23 +158,14 @@ const getRowStyle = ({ row }) => {
 };
 
 // 获取列表数据
-const getListApi = async (params) => {
-  // const res = await ybcj_getTableListByStatus({
-  //   pageNum: params?.currentPage || 1,
-  //   pageSize: params?.pageSize || 20,
-  //   keyword: query.keyword,
-  //   visitType: query.visitType,
-  //   startTime: query.dateRange?.[0],
-  //   endTime: query.dateRange?.[1],
-  //   applyDeptId: query.dept,
-  //   status: 0 // 0-未采样, 1-条码已打印, 2-条码已确认
-  // });
-  return {
-    data: {
-      records: Array.from({ length: 10 }, (_, i) => ({})),
-      total: 3
-    }
-  };
+const getListApi = (params) => {
+  return getSampleList({
+    ...params,
+    ...query,
+    startTime: query.dateRange?.[0],
+    stopTime: query.dateRange?.[1],
+    dateRange: null
+  });
 };
 
 // 查询
@@ -185,12 +176,12 @@ const handleSearch = () => {
 // 重置查询条件
 const handleReset = () => {
   Object.assign(query, {
-    keyword: "",
-    dn_jyrq: "",
+    barCode: "",
+    dateType: "",
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
-    dept: "",
-    dn_hzss: "",
-    dn_dzzt: ""
+    applyDeptId: "",
+    keyword: "",
+    isPrinted: ""
   });
 };
 
