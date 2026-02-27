@@ -53,7 +53,7 @@
 
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset" class="!m-0">重置</el-button>
-      <el-button @click="" class="!m-0">流转日期</el-button>
+      <el-button @click="() => lzrzDialogRef.open()" class="!m-0">流转日期</el-button>
       <el-button @click="" class="!m-0">转运单</el-button>
       <el-button @click="handlePrintBarcode" class="!m-0">打印</el-button>
       <el-button @click="handlePrintReport" class="!m-0">查看报告单</el-button>
@@ -74,6 +74,8 @@
 
     <!-- PDF预览弹窗 -->
     <PdfViewerDialog ref="pdfViewerDialogRef" />
+
+    <LzrzDialog ref="lzrzDialogRef"></LzrzDialog>
   </div>
 </template>
 
@@ -90,6 +92,10 @@ import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
 import PdfViewerDialog from "@/components/PdfViewerDialog/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { getPrintConfigApi } from "@/api/server/print";
+import LzrzDialog from "./components/lzrz_dialog.vue";
+
+const lzrzDialogRef = ref();
+
 const { businessPermission } = useBusinessPermission([
   "qcl_001", //确认条码
   "qcl_006" //是否启用打印回执单功能
