@@ -287,6 +287,12 @@ export const wswjygc_delDefault_item = (data) => {
     data: data
   });
 };
+//查询微生物列表
+export const wswjygc_microItemList = (data) => {
+  return http.request("post", "/pubMicrobeProcess/microItemList", {
+    data: data
+  });
+};
 
 // 仪器微生物对照
 //分页查询

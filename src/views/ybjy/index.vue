@@ -118,7 +118,7 @@ const dialogComponents = shallowRef({
   // 批量操作弹框
   plxz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plxz.vue")),
   plcs: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plcs.vue")),
-  plsh: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plsh.vue")),
+  plsh: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plcs.vue")), // 复用批量初审组件
   // 单行操作弹框
   cgzhzk: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_cgzhzk.vue")),
   xsybjg: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_xsybjg.vue")),
@@ -246,7 +246,7 @@ const btnConfig = computed(() => {
 
   if (businessPermission.value?.cgjy_023?.paramValue == "0") {
     // 移除审核按钮
-    btnList = btnList.filter(item => item.label !== "审核");
+    btnList = btnList.filter((item) => item.label !== "审核");
   }
   return btnList || [];
 });
@@ -266,7 +266,7 @@ const handleGroupChange = (groupData) => {
   leftClickSampleData.value = null; // 切换小组时清空选中样本
   leftSelectedSamples.value = [];
   isAddStatus.value = false; // 切换小组时退出新增状态
-}; 
+};
 
 const businessPermission = ref({});
 const getBusinessPermission = async () => {
@@ -326,7 +326,7 @@ const handleContextMenuAction = ({ action, row }) => {
  * @param {string} dialogKeyName - 弹框组件 key
  * @param {any} data - 传递给弹框的数据
  */
-const openDialog = (dialogKeyName, data) => {
+const openDialog = (dialogKeyName, data, objProps = {}) => {
   const component = dialogComponents.value[dialogKeyName];
   if (!component) {
     console.error(`弹框组件 ${dialogKeyName} 不存在`);
@@ -339,13 +339,13 @@ const openDialog = (dialogKeyName, data) => {
   // 使用 watch 监听 dialogRef 变化，确保异步组件加载完成
   nextTick(() => {
     let stopWatch = null; // 使用 let 并提前声明，避免 TDZ 问题
-    
+
     stopWatch = watch(
       dialogRef,
       (newRef) => {
         if (newRef && typeof newRef.open === "function") {
           // console.log("弹框组件已挂载，调用 open 方法");
-          newRef.open(data);
+          newRef.open(data, objProps);
           if (stopWatch) stopWatch(); // 安全调用
         }
       },
@@ -648,22 +648,23 @@ const handleBatchAdd = () => {
  * 批量初审
  */
 const handleBatchInitialReview = () => {
-  if (leftSelectedSamples.value.length === 0) {
-    ElMessage.warning("请先勾选样本");
-    return;
-  }
-  openDialog("plcs", leftSelectedSamples.value);
+  // if (leftSelectedSamples.value.length === 0) {
+  //   ElMessage.warning("请先勾选样本");
+  //   return;
+  // }
+  // 使用特殊方式打开，传递 checkType 参数
+  openDialog("plcs", leftSelectedSamples.value, { checkType: 1 });
 };
 
 /**
  * 批量审核
  */
 const handleBatchAudit = () => {
-  if (leftSelectedSamples.value.length === 0) {
-    ElMessage.warning("请先勾选样本");
-    return;
-  }
-  openDialog("plsh", leftSelectedSamples.value);
+  // if (leftSelectedSamples.value.length === 0) {
+  //   ElMessage.warning("请先勾选样本");
+  //   return;
+  // }
+  openDialog("plcs", leftSelectedSamples.value, { checkType: 2 });
 };
 
 /**

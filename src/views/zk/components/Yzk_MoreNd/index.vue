@@ -28,11 +28,13 @@
       <div class="content flex flex-1 flex-col overflow-hidden">
         <div class="flex items-center">
           <el-tabs v-model="activeTab" class="flex-1">
-            <el-tab-pane v-for="(t, idx) in tabs" :key="idx" :label="t.label" :name="t.name" />
+            <el-tab-pane v-for="(t, idx) in tabs" :key="idx" :label="t.label" :name="t.name" :lazy="false" />
           </el-tabs>
         </div>
         <div class="flex flex-1 flex-col overflow-hidden">
-          <component class="flex-1" ref="comRef" :is="compMap[activeTab]" :selected-item="selectedItem" />
+          <keep-alive>
+            <component class="flex-1" ref="comRef" :is="compMap[activeTab]" :selected-item="selectedItem" />
+          </keep-alive>
         </div>
       </div>
     </div>

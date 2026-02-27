@@ -73,7 +73,7 @@ const selectedTopRow = ref(null);
 const selectedTopRows = ref([]);
 
 const topColumns = [
-  { prop: "testGroupName", label: "小组", minWidth: 90 },
+  { prop: "testGroup", label: "小组", minWidth: 90 },
   { prop: "inspectionTime", label: "检验日期", minWidth: 150 },
   { prop: "sampleNo", label: "样本号", minWidth: 120 },
   { prop: "barCode", label: "条码号", minWidth: 120 },

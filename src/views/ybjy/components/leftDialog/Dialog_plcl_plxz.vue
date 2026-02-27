@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-28 13:33:40
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-24 17:05:11
+ * @LastEditTime: 2026-02-27 10:22:48
  * @FilePath: \lis_web\src\views\ybcl\components\leftDialog\Dialog_plcl_plxz.vue
  * @Description: 批量新增申请单
 -->
@@ -195,7 +195,7 @@ const formConfig = computed(() => [
   },
   {
     labelPosition: "left",
-    type: "slot",
+    type: "input",
     label: "医生",
     span: 24,
     prop: "applyUserCode",
