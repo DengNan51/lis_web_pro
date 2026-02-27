@@ -1,27 +1,38 @@
 <script setup>
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
+import { getLogList } from "@/api/server/bgsz/bgsz.js";
 
-const steps = ref(
-  Array.from({ length: 30 }, (_, i) => ({
-    id: i,
-    step: `步骤${i + 1}`,
-    stepStyle: {},
-    name: "张三"
-  }))
-);
+const props = defineProps({});
+
+const steps = ref([]);
+
+const getList = () => {
+  getLogList({}).then((res) => {
+    steps.value = res.data?.records || []
+  });
+};
+
+onMounted(() => {
+  getList();
+});
+
+defineExpose({
+  getList
+});
 </script>
 
 <template>
   <el-scrollbar class="h-auto">
-    <div class="flex px-[12px] py-[20px]">
+    <div class="flex px-[12px] pt-[20px] pb-[12px]">
       <div v-for="i in steps" :key="JSON.stringify(i)" class="flex flex-col items-center step">
-        <div class="text-[14px] text-[#2BA471]" :style="i.stepStyle">{{ i.step }}</div>
+        <div class="text-3 text-[#2BA471]" :style="i.stepStyle">{{ i.action }}</div>
         <div class="flex items-center mt-[12px]">
-          <div class="w-[56px] h-[2px] bg-[#0052D9] left-w"></div>
+          <div class="w-[86px] h-[2px] bg-[#0052D9] left-w"></div>
           <div class="w-[8px] h-[8px] left-0 right-0 m-auto bg-[#0052D9] rounded-[4px]"></div>
-          <div class="w-[56px] h-[2px] bg-[#0052D9] right-w"></div>
+          <div class="w-[86px] h-[2px] bg-[#0052D9] right-w"></div>
         </div>
-        <div class="mt-[12px] text-[16px] text-[#000000E6]">{{ i.name }}</div>
+        <div class="mt-[12px] text-1">{{ i.createByName }}</div>
+        <div class="mt-[4px] text-2">{{ i.createTime }}</div>
       </div>
     </div>
   </el-scrollbar>
@@ -37,5 +48,32 @@ const steps = ref(
   .right-w {
     visibility: hidden;
   }
+}
+.text-1 {
+  color: var(--text-icon-font-gy-190-primary, rgba(0, 0, 0, 0.9));
+  text-align: center;
+  font-family: "PingFang SC";
+  font-size: 16px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 24px; /* 150% */
+}
+.text-2 {
+  color: var(--text-icon-font-gy-260-secondary, rgba(0, 0, 0, 0.6));
+  text-align: center;
+  font-family: "PingFang SC";
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 400;
+  line-height: 22px; /* 157.143% */
+}
+.text-3 {
+  color: var(--Success-Success5-Normal, #2ba471);
+  text-align: center;
+  font-family: "PingFang SC";
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 22px; /* 157.143% */
 }
 </style>
