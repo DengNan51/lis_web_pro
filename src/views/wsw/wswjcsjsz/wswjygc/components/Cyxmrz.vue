@@ -39,11 +39,12 @@
             </template>
             <template #specificItem="{ row }">
               <el-select v-model="row.specificItem" size="small" style="width: 100%" :empty-values="[null, undefined]" :value-on-clear="null">
-                <el-option v-for="item in selectOptions.specItemOptions" :key="item.value" :label="item.name" :value="item.value" />
+                <el-option v-for="item in microItemList" :key="item.id" :label="item.tname" :value="item.id" />
               </el-select>
             </template>
             <template #specificSampleType="{ row }">
               <el-select v-model="row.specificSampleType" size="small" style="width: 100%" :empty-values="[null, undefined]" :value-on-clear="null">
+                <el-option label="全部" value="" />
                 <el-option v-for="item in dicts.sample_type" :key="item.value" :label="item.name" :value="item.value" />
               </el-select>
             </template>
@@ -61,7 +62,7 @@
 import { reactive, ref, watch, nextTick, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import { wswjygc_getDefaultList, wswjygc_getDefaultList_item, wswjygc_updateDefault_item, wswjygc_delDefault_item } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
+import { wswjygc_getDefaultList, wswjygc_getDefaultList_item, wswjygc_updateDefault_item, wswjygc_delDefault_item,wswjygc_microItemList } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { fixedDicts } = useFixedDicts([
   "MicrobeProcessWarningLevelEnum", //警示级别枚举
@@ -75,15 +76,6 @@ const props = defineProps({
   selectedId: { type: [String, Number], default: "" }
 });
 const emit = defineEmits(["save"]);
-const selectOptions = reactive({
-  specItemOptions: [
-    { value: "", name: "全部" },
-    { value: 0, name: "未指定微生物" },
-    { value: 1, name: "已指定微生物" },
-    { value: 2, name: "当前选中微生物" }
-  ], //特定项目
-  specSampleTypeOptions: []
-});
 
 // 左侧列配置
 const leftColumns = [
@@ -149,6 +141,7 @@ const onLeftRowClick = (row) => {
   nextTick(() => {
     rightRef.value?.getList({}, true);
   });
+
 };
 
 // 右侧勾选事件
@@ -255,8 +248,18 @@ watch(
   }
 );
 
+//查询特定项目下拉列表
+const microItemList = ref([])
+const getMicroItemList = () => {
+wswjygc_microItemList({keyword:''}).then((res) => {
+  if (res.code == 0 || res.code == 200) {
+    microItemList.value = res.data || []
+  }
+})
+}
 onMounted(() => {
   if (props.selectedId) {
+    getMicroItemList()
     refreshLeft(true);
   }
 });
