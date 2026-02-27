@@ -25,7 +25,6 @@
         <el-checkbox class="mr-[4px]" v-model="searchForm.isCrisis" true-value="1" false-value="0">无危急</el-checkbox>
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset" class="!ml-0">重置</el-button>
-        {{ groupType }}
       </div>
     </div>
 
@@ -264,7 +263,7 @@ const rightColumns = computed(() => {
   if (props.groupType == 1) {
     // 常规：固定列
     return [
-      { prop: "combinedItem", label: "组合项目", minWidth: 120, showOverflowTooltip: true },
+      { prop: "groupltemName", label: "组合项目", minWidth: 120, showOverflowTooltip: true },
       { prop: "itemName", label: "检验项目", minWidth: 120, showOverflowTooltip: true },
       { prop: "result", label: "报告值", minWidth: 100, showOverflowTooltip: true },
       { prop: "status", label: "结果状态", minWidth: 80, showOverflowTooltip: true }
@@ -373,18 +372,15 @@ const loadApplicationList = async () => {
     if (res?.code === 0 || res?.code === 200) {
       leftTableData.value = res.data || [];
 
-      // 默认选中第一行并加载项目
+      // 默认选中第一行并加载项目（通过 setCurrentRow 触发 current-change 事件自动加载）
       if (leftTableData.value.length > 0) {
         await nextTick();
         setTimeout(() => {
-          // 高亮左侧表格第一行
+          // 高亮左侧表格第一行（会触发 handleLeftRowClick）
           if (leftTableRef.value?.elTableRef) {
             leftTableRef.value.elTableRef.setCurrentRow(leftTableData.value[0]);
           }
         }, 100);
-
-        currentLeftRow.value = leftTableData.value[0];
-        await loadItemList(leftTableData.value[0]);
       } else {
         rightTableData.value = [];
         smearData.value = [];

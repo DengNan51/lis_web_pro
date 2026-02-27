@@ -55,7 +55,8 @@ import {
   ybjy_left_cancelCheck, //取消审核 取消审核
   ybjy_left_cancelSample, //点击样本撤销核收 样本撤销核收
   ybjy_left_invalidSample, //点击删除 删除
-  ybjy_left_cancelInvalidSample //点击删除检验单恢复 删除检验单恢复
+  ybjy_left_cancelInvalidSample, //点击删除检验单恢复 删除检验单恢复
+  ybjy_left_checkPassword // 检验审核是否需要打开弹框
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { getPrintConfigApi } from "@/api/server/print";
 import {
@@ -475,27 +476,79 @@ const handleConfirm = async () => {
 };
 
 /**
- * 初审 - 打开初审弹框
+ * 初审 - 先校验是否需要密码，再决定是否打开弹框
  */
-const handleInitialReview = () => {
+const handleInitialReview = async () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
-  currentAuditType.value = "firstCheck";
-  openDialog("audit", leftClickSampleData.value);
+
+  try {
+    // 调用接口检查是否需要输入密码
+    const res = await ybjy_left_checkPassword({
+      groupId: selectedGroup.value.groupId
+    });
+
+    if (res?.code === 0 || res?.code === 200) {
+      if (res.data === true) {
+        // 需要密码：打开弹框
+        currentAuditType.value = "firstCheck";
+        openDialog("audit", leftClickSampleData.value);
+      } else {
+        // 不需要密码：直接调用初审接口
+        const checkRes = await ybjy_left_firstCheck({
+          id: leftClickSampleData.value.id,
+          groupId: selectedGroup.value.groupId
+        });
+
+        if (checkRes?.code === 200) {
+          ElMessage.success("初审成功");
+          handleDialogRefresh();
+        }
+      }
+    }
+  } catch (error) {
+    console.error("初审失败:", error);
+  }
 };
 
 /**
- * 审核 - 打开审核弹框
+ * 审核 - 先校验是否需要密码，再决定是否打开弹框
  */
-const handleAudit = () => {
+const handleAudit = async () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
-  currentAuditType.value = "audit";
-  openDialog("audit", leftClickSampleData.value);
+
+  try {
+    // 调用接口检查是否需要输入密码
+    const res = await ybjy_left_checkPassword({
+      groupId: selectedGroup.value.groupId
+    });
+
+    if (res?.code === 0 || res?.code === 200) {
+      if (res.data === true) {
+        // 需要密码：打开弹框
+        currentAuditType.value = "audit";
+        openDialog("audit", leftClickSampleData.value);
+      } else {
+        // 不需要密码：直接调用审核接口
+        const checkRes = await ybjy_left_secondCheck({
+          id: leftClickSampleData.value.id,
+          groupId: selectedGroup.value.groupId
+        });
+
+        if (checkRes?.code === 200) {
+          ElMessage.success("审核成功");
+          handleDialogRefresh();
+        }
+      }
+    }
+  } catch (error) {
+    console.error("审核失败:", error);
+  }
 };
 
 /**
