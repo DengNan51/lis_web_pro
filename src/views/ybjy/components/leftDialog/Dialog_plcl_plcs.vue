@@ -2,20 +2,13 @@
  * @Description: 批量初审
 -->
 <template>
-  <el-dialog v-model="visible" title="批量初审" width="1200px" :close-on-click-modal="false" @close="handleClose">
+  <el-dialog v-model="visible" title="批量初审" width="1300px" :close-on-click-modal="false" @close="handleClose">
     <!-- 搜索条件区域 -->
-    <div class="search-area mb-[12px]">
-      <div class="flex items-center gap-[12px] mb-[12px]">
+    <div class="search-area p-[12px] bg-[#f5f7fa] mb-[6px]">
+      <div class="flex items-center gap-[12px]">
         <div class="flex items-center gap-2">
           <span class="text-gray-700 whitespace-nowrap">检验日期</span>
-          <el-date-picker
-            v-model="searchForm.testDate"
-            type="date"
-            placeholder="请选择"
-            format="YYYY-MM-DD"
-            value-format="YYYY-MM-DD"
-            class="!w-[160px]"
-          />
+          <el-date-picker v-model="searchForm.testDate" type="date" placeholder="请选择" format="YYYY-MM-DD" value-format="YYYY-MM-DD" class="!w-[160px]" />
         </div>
         <div class="flex items-center gap-2">
           <span class="text-gray-700 whitespace-nowrap">就诊类型</span>
@@ -25,59 +18,31 @@
             <el-option label="体检" value="3" />
           </el-select>
         </div>
-        <el-checkbox class="mr-[4px]" v-model="searchForm.intelligentReview" :true-value="1" :false-value="0">智能审核成功样本</el-checkbox>
-        <el-checkbox class="mr-[4px]" v-model="searchForm.completedSample" :true-value="1" :false-value="0">检验完成样本</el-checkbox>
-        <el-checkbox class="mr-[4px]" v-model="searchForm.noAbnormal" :true-value="1" :false-value="0">无异常</el-checkbox>
+        <el-input v-model="searchForm.sampleNos" placeholder="输入样本号范围如1;3;或1-10" clearable class="w-[300px]" />
+
+        <el-checkbox class="mr-[4px]" v-model="searchForm.intelligentReview" :true-value="1" :false-value="0">智能审核成功</el-checkbox>
         <el-checkbox class="mr-[4px]" v-model="searchForm.noYang" :true-value="1" :false-value="0">无阳</el-checkbox>
-        <el-checkbox class="mr-[4px]" v-model="searchForm.noHighLow" :true-value="1" :false-value="0">无HH/LL</el-checkbox>
-        <el-checkbox class="mr-[4px]" v-model="searchForm.noHighHighLowLow" :true-value="1" :false-value="0">无HHH/LLL</el-checkbox>
+        <el-checkbox class="mr-[4px]" v-model="searchForm.noAbnormal" :true-value="1" :false-value="0">无异常</el-checkbox>
+        <el-checkbox class="mr-[4px]" v-model="searchForm.noWarning" :true-value="1" :false-value="0">无警告</el-checkbox>
+        <el-checkbox class="mr-[4px]" v-model="searchForm.noCritical" :true-value="1" :false-value="0">无危急</el-checkbox>
         <el-button type="primary" @click="handleSearch">查询</el-button>
-      </div>
-      <div class="flex items-center gap-[12px]">
-        <div class="flex items-center gap-2">
-          <span class="text-gray-700 whitespace-nowrap">审核样本号</span>
-          <el-input
-            v-model="searchForm.sampleNos"
-            placeholder="1,10"
-            clearable
-            class="w-[300px]"
-          />
-        </div>
+        <el-button @click="handleReset" class="!ml-0">重置</el-button>
       </div>
     </div>
 
     <!-- 表格区域 -->
-    <div class="flex gap-3" style="height: 500px;">
+    <div class="flex gap-3" style="height: 500px">
       <!-- 左侧：申请单表格 -->
       <div class="flex-1 flex flex-col overflow-hidden">
-        <div class="text-base font-medium mb-2">申请单</div>
         <div class="flex-1 overflow-hidden">
-          <ShowTable
-            ref="leftTableRef"
-            :columns="leftColumns"
-            :data="leftTableData"
-            :pagination-is-show="false"
-            :index-type="false"
-            :is-show-selection="true"
-            :highlight-current-row="true"
-            @handleCurrentChange="handleLeftRowClick"
-            @handleSelectionChange="handleLeftSelectionChange"
-          />
+          <ShowTable ref="leftTableRef" :columns="leftColumns" :data="leftTableData" :pagination-is-show="false" :index-type="false" :is-show-selection="true" :highlight-current-row="true" @handleCurrentChange="handleLeftRowClick" @handleSelectionChange="handleLeftSelectionChange" />
         </div>
       </div>
 
       <!-- 右侧：项目表格 -->
       <div class="flex-1 flex flex-col overflow-hidden">
-        <div class="text-base font-medium mb-2">项目</div>
         <div class="flex-1 overflow-hidden">
-          <ShowTable
-            ref="rightTableRef"
-            :columns="rightColumns"
-            :data="rightTableData"
-            :pagination-is-show="false"
-            :index-type="true"
-            :highlight-current-row="false"
-          />
+          <ShowTable ref="rightTableRef" :columns="rightColumns" :data="rightTableData" :pagination-is-show="false" :index-type="true" :highlight-current-row="false" />
         </div>
       </div>
     </div>
@@ -86,8 +51,7 @@
     <template #footer>
       <div class="flex items-center justify-end gap-2">
         <el-button @click="handleClose">关闭</el-button>
-        <el-button type="primary" @click="handlePreviewSettings">预览权设置</el-button>
-        <el-button type="primary" @click="handleConfirm">执行初审</el-button>
+        <el-button type="primary" @click="handleConfirm">确定</el-button>
       </div>
     </template>
 
@@ -101,7 +65,10 @@ import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import DialogConfirm from "./Dialog_plcl_plcs_confirm.vue";
-
+import {
+  ybjy_left_batchFirstCheckQuery, //批量初审查询
+  ybjy_left_batchFirstCheck //批量初审
+} from "@/api/server/ybjy/ybjy_left_yb.js";
 const emits = defineEmits(["refresh"]);
 
 const visible = ref(false);
@@ -119,15 +86,14 @@ const currentLeftRow = ref(null);
 
 // 搜索表单
 const searchForm = reactive({
-  testDate: new Date().toISOString().split('T')[0],
+  testDate: new Date().toISOString().split("T")[0],
   visitType: "",
-  intelligentReview: 0,
-  completedSample: 0,
-  noAbnormal: 0,
-  noYang: 0,
-  noHighLow: 0,
   sampleNos: "",
-  noHighHighLowLow: 0
+  intelligentReview: 0,
+  noYang: 0,
+  noAbnormal: 0,
+  noWarning: 0,
+  noCritical: 0
 });
 
 // 左侧表格数据
@@ -147,9 +113,10 @@ const leftColumns = computed(() => [
 
 // 右侧表格列配置
 const rightColumns = computed(() => [
-  { prop: "itemName", label: "项目名称", minWidth: 120, showOverflowTooltip: true },
-  { prop: "result", label: "结果", minWidth: 100, align: "right" },
-  { prop: "status", label: "状态", minWidth: 80, showOverflowTooltip: true }
+  { prop: "combinedItem", label: "组合项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "itemName", label: "检验项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "result", label: "报告值", minWidth: 100, align: "right", showOverflowTooltip: true },
+  { prop: "status", label: "结果状态", minWidth: 80, showOverflowTooltip: true }
 ]);
 
 /**
@@ -160,9 +127,9 @@ const open = async (data = []) => {
   visible.value = true;
   selectedSamples.value = data;
   resetForm();
-  
+
   console.log("批量初审 - 选中的样本:", data);
-  
+
   // 加载申请单列表
   await loadApplicationList();
 };
@@ -172,15 +139,14 @@ const open = async (data = []) => {
  */
 const resetForm = () => {
   Object.assign(searchForm, {
-    testDate: new Date().toISOString().split('T')[0],
+    testDate: new Date().toISOString().split("T")[0],
     visitType: "",
-    intelligentReview: 0,
-    completedSample: 0,
-    noAbnormal: 0,
-    noYang: 0,
-    noHighLow: 0,
     sampleNos: "",
-    noHighHighLowLow: 0
+    intelligentReview: 0,
+    noYang: 0,
+    noAbnormal: 0,
+    noWarning: 0,
+    noCritical: 0
   });
   leftTableData.value = [];
   rightTableData.value = [];
@@ -252,6 +218,7 @@ const loadItemList = async (row) => {
     rightTableData.value = [
       {
         id: 1,
+        combinedItem: "血常规",
         itemName: "白细胞",
         result: "5.6",
         status: "正常",
@@ -260,6 +227,7 @@ const loadItemList = async (row) => {
       },
       {
         id: 2,
+        combinedItem: "血常规",
         itemName: "红细胞",
         result: "4.8",
         status: "正常",
@@ -268,6 +236,7 @@ const loadItemList = async (row) => {
       },
       {
         id: 3,
+        combinedItem: "血常规",
         itemName: "血红蛋白",
         result: "150",
         status: "偏高",
@@ -276,6 +245,7 @@ const loadItemList = async (row) => {
       },
       {
         id: 4,
+        combinedItem: "血常规",
         itemName: "血小板",
         result: "200",
         status: "正常",
@@ -293,6 +263,24 @@ const loadItemList = async (row) => {
  * 查询
  */
 const handleSearch = () => {
+  loadApplicationList();
+};
+
+/**
+ * 重置查询条件
+ */
+const handleReset = () => {
+  Object.assign(searchForm, {
+    testDate: new Date().toISOString().split("T")[0],
+    visitType: "",
+    sampleNos: "",
+    intelligentReview: 0,
+    noYang: 0,
+    noAbnormal: 0,
+    noWarning: 0,
+    noCritical: 0
+  });
+  // 重置后重新查询
   loadApplicationList();
 };
 
@@ -346,10 +334,10 @@ const handleConfirmSuccess = async (params) => {
     await new Promise((resolve) => setTimeout(resolve, 1000));
 
     ElMessage.success("批量初审成功");
-    
+
     // 关闭确认弹框
     dialogConfirmRef.value?.close();
-    
+
     // 关闭主弹框并刷新
     visible.value = false;
     emits("refresh");

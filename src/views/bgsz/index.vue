@@ -6,59 +6,57 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <!-- 顶部筛选区域 -->
-    <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
+    <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
-      <div class="flex items-center gap-[12px] flex-wrap">
-        <el-input v-model="query.keyword" placeholder="请输入条码号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+      <el-input v-model="query.keyword" placeholder="请输入条码号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
-        <el-select v-model="query.dn_jyrq" placeholder="检验日期" clearable class="w-[240px]">
-          <el-option label="申请日期" value="0"></el-option>
-          <el-option label="检验日期" value="1"></el-option>
-          <el-option label="接收日期" value="2"></el-option>
-          <el-option label="核收日期" value="3"></el-option>
-          <el-option label="审核日期" value="4"></el-option>
+      <el-select v-model="query.dn_jyrq" placeholder="检验日期" clearable class="w-[240px]">
+        <el-option label="申请日期" value="0"></el-option>
+        <el-option label="检验日期" value="1"></el-option>
+        <el-option label="接收日期" value="2"></el-option>
+        <el-option label="核收日期" value="3"></el-option>
+        <el-option label="审核日期" value="4"></el-option>
+      </el-select>
+
+      <el-date-picker
+        v-model="query.dateRange"
+        type="datetimerange"
+        range-separator="-"
+        start-placeholder="开始日期"
+        end-placeholder="结束日期"
+        value-format="YYYY-MM-DD HH:mm:ss"
+        format="YYYY-MM-DD HH:mm:ss"
+        class="!w-[360px]"
+        :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
+      />
+
+      <div class="flex items-center">
+        <span class="text-sm text-gray-600">科室</span>
+        <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable>
+          <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
-
-        <el-date-picker
-          v-model="query.dateRange"
-          type="datetimerange"
-          range-separator="-"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          value-format="YYYY-MM-DD HH:mm:ss"
-          format="YYYY-MM-DD HH:mm:ss"
-          class="!w-[360px]"
-          :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
-        />
-
-        <div class="flex items-center">
-          <span class="text-sm text-gray-600">科室</span>
-          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable>
-            <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
-          </el-select>
-        </div>
-
-        <div class="flex items-center">
-          <span class="text-sm text-gray-600">患者搜索</span>
-          <el-input v-model="query.dn_hzss" placeholder="请输入姓名/住院号/门诊号" class="w-[200px] ml-2" clearable></el-input>
-        </div>
-
-        <div class="flex items-center">
-          <span class="text-sm text-gray-600">打印状态</span>
-          <el-select v-model="query.dn_dzzt" placeholder="请选择" class="w-[200px] ml-2" clearable>
-            <el-option label="全部" value="0"></el-option>
-            <el-option label="未打印" value="1"></el-option>
-            <el-option label="已打印" value="2"></el-option>
-          </el-select>
-        </div>
-
-        <el-button type="primary" @click="handleSearch">查询</el-button>
-        <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
-        <el-button @click="" class="!ml-0">流转日期</el-button>
-        <el-button @click="" class="!ml-0">转运单</el-button>
-        <el-button @click="handlePrintBarcode" class="!ml-0">打印</el-button>
-        <el-button @click="handlePrintReport" class="!ml-0">查看报告单</el-button>
       </div>
+
+      <div class="flex items-center">
+        <span class="text-sm text-gray-600">患者搜索</span>
+        <el-input v-model="query.dn_hzss" placeholder="请输入姓名/住院号/门诊号" class="w-[200px] ml-2" clearable></el-input>
+      </div>
+
+      <div class="flex items-center">
+        <span class="text-sm text-gray-600">打印状态</span>
+        <el-select v-model="query.dn_dzzt" placeholder="请选择" class="w-[200px] ml-2" clearable>
+          <el-option label="全部" value="0"></el-option>
+          <el-option label="未打印" value="1"></el-option>
+          <el-option label="已打印" value="2"></el-option>
+        </el-select>
+      </div>
+
+      <el-button type="primary" @click="handleSearch">查询</el-button>
+      <el-button @click="handleReset" class="!m-0">重置</el-button>
+      <el-button @click="() => lzrzDialogRef.open()" class="!m-0">流转日期</el-button>
+      <el-button @click="" class="!m-0">转运单</el-button>
+      <el-button @click="handlePrintBarcode" class="!m-0">打印</el-button>
+      <el-button @click="handlePrintReport" class="!m-0">查看报告单</el-button>
     </div>
 
     <!-- 流程步骤-->
@@ -76,6 +74,8 @@
 
     <!-- PDF预览弹窗 -->
     <PdfViewerDialog ref="pdfViewerDialogRef" />
+
+    <LzrzDialog ref="lzrzDialogRef"></LzrzDialog>
   </div>
 </template>
 
@@ -92,6 +92,10 @@ import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
 import PdfViewerDialog from "@/components/PdfViewerDialog/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { getPrintConfigApi } from "@/api/server/print";
+import LzrzDialog from "./components/lzrz_dialog.vue";
+
+const lzrzDialogRef = ref();
+
 const { businessPermission } = useBusinessPermission([
   "qcl_001", //确认条码
   "qcl_006" //是否启用打印回执单功能
@@ -102,11 +106,7 @@ const { dicts } = useDicts([
 ]);
 
 // 使用 PDF 打印 Hook
-const {
-  pdfViewerRef: printViewerRef,
-  pdfPrintConfig,
-  handlePdfReady
-} = usePdfPrint();
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, handlePdfReady } = usePdfPrint();
 
 const tableRef = ref();
 const selectedRows = ref([]);
@@ -210,8 +210,8 @@ const handlePrint = async (serviceType, showPreview = false) => {
     return;
   }
 
-  const barcodes = selectedRows.value.map((e) => e.barCode)
-  const barCodesStr = barcodes.join(',')
+  const barcodes = selectedRows.value.map((e) => e.barCode);
+  const barCodesStr = barcodes.join(",");
 
   try {
     // 获取打印配置参数
@@ -232,36 +232,39 @@ const handlePrint = async (serviceType, showPreview = false) => {
         show: false // 不显示 PdfPrintProvider，使用 PdfViewerDialog
       });
 
-      pdfViewerDialogRef.value?.openDialog({
-        ...baseConfig,
-        mode: 'preview',
-        queryParams: { barcode: barCodesStr },
-        barCodes: barCodesStr,
-        onPrint: async (dialogPdfViewerRef, serviceType, barCodes) => {
-          printViewerRef.value = dialogPdfViewerRef
-          pdfPrintConfig.serviceType = serviceType
-          await handlePdfReady(barCodes)
-        }
-      }, '打印预览');
+      pdfViewerDialogRef.value?.openDialog(
+        {
+          ...baseConfig,
+          mode: "preview",
+          queryParams: { barcode: barCodesStr },
+          barCodes: barCodesStr,
+          onPrint: async (dialogPdfViewerRef, serviceType, barCodes) => {
+            printViewerRef.value = dialogPdfViewerRef;
+            pdfPrintConfig.serviceType = serviceType;
+            await handlePdfReady(barCodes);
+          }
+        },
+        "打印预览"
+      );
     } else {
       // 直接打印
       ElMessage.info("直接打印功能开发中...");
     }
   } catch (error) {
-    console.error('打印操作失败:', error);
-    ElMessage.error('打印操作失败: ' + (error?.message || '未知错误'));
+    console.error("打印操作失败:", error);
+    ElMessage.error("打印操作失败: " + (error?.message || "未知错误"));
   }
 };
 
 /**
  * 打印按钮 - 直接打印条码
  */
-const handlePrintBarcode = () => handlePrint('lis-barcode', false);
+const handlePrintBarcode = () => handlePrint("lis-barcode", false);
 
 /**
  * 报告单按钮 - 预览报告
  */
-const handlePrintReport = () => handlePrint('lis-report', true);
+const handlePrintReport = () => handlePrint("lis-report", true);
 
 // 状态变更处理
 const handleStatusChange = async (action) => {

@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-17 11:23:13
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-12 15:43:23
+ * @LastEditTime: 2026-02-25 17:12:52
  * @FilePath: \hisDom\src\api\api.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -11,6 +11,7 @@ import { http } from "./index";
 import { setToken, setRouter, removeToken } from "@/utils/auth";
 import router from "@/router";
 import useLoading from "@/hooks/useLoading";
+import { getToken } from "@/utils/auth.js";
 const loading = useLoading({
   text: "Loading",
   background: "rgba(0, 0, 0, 0.7)"
@@ -70,188 +71,6 @@ export const login = (data) => {
 
     return data;
   });
-  //临时处理 请求失败也让登录进去
-  // .catch((err) => {
-  //   let data = {
-  //     code: 200,
-  //     message: "登录成功",
-  //     data: {
-  //       access_token: "eyJhbGciOiJIUzI1NiJ9.eyJ1c2VySWQiOjEsIm9yZ0lkIjoxLCJzdWIiOiJhZG1pbiIsImlhdCI6MTc2MzUzOTQ5NywiZXhwIjoxNzYzNjI1ODk3fQ.kKBeIjaFX6FHq_HG08U4y0t6IZDGqzdR_YGDzTDkAqs",
-  //       tokenType: "Bearer",
-  //       userId: 1,
-  //       username: "admin",
-  //       name: "系统管理员",
-  //       orgId: 1,
-  //       orgName: null,
-  //       deptId: 1,
-  //       roles: ["ADMIN"],
-  //       permissions: [],
-  //       menuTreeVOList: [
-  //         {
-  //           id: 1,
-  //           menuCode: "M_SYSTEM",
-  //           menuName: "系统设置",
-  //           parentId: 0,
-  //           menuType: "M",
-  //           path: "/xtsz",
-  //           component: null,
-  //           perms: null,
-  //           icon: "system",
-  //           visible: 1,
-  //           sortOrder: 1,
-  //           children: null
-  //         },
-  //         {
-  //           id: 1026,
-  //           menuCode: "YBCJ",
-  //           menuName: "样本采集",
-  //           parentId: 0,
-  //           menuType: "M",
-  //           path: "/ybcj",
-  //           component: null,
-  //           perms: null,
-  //           icon: "system",
-  //           visible: 1,
-  //           sortOrder: 1,
-  //           children: null
-  //         },
-  //         {
-  //           id: 1027,
-  //           menuCode: "YBSJ",
-  //           menuName: "样本送检",
-  //           parentId: 0,
-  //           menuType: "M",
-  //           path: "/ybsj",
-  //           component: null,
-  //           perms: null,
-  //           icon: "system",
-  //           visible: 1,
-  //           sortOrder: 1,
-  //           children: null
-  //         },
-  //         {
-  //           id: 1028,
-  //           menuCode: "YBQS",
-  //           menuName: "样本签收",
-  //           parentId: 0,
-  //           menuType: "M",
-  //           path: "/ybqs",
-  //           component: null,
-  //           perms: null,
-  //           icon: "system",
-  //           visible: 1,
-  //           sortOrder: 1,
-  //           children: null
-  //         },
-  //         {
-  //           id: 1029,
-  //           menuCode: "YBCL",
-  //           menuName: "样本处理",
-  //           parentId: 0,
-  //           menuType: "M",
-  //           path: "/ybcl",
-  //           component: null,
-  //           perms: null,
-  //           icon: "system",
-  //           visible: 1,
-  //           sortOrder: 1,
-  //           children: null
-  //         },
-  //         {
-  //           id: 1030,
-  //           menuCode: "BGSZ",
-  //           menuName: "报告示踪",
-  //           parentId: 0,
-  //           menuType: "M",
-  //           path: "/bgsz",
-  //           component: null,
-  //           perms: null,
-  //           icon: "system",
-  //           visible: 1,
-  //           sortOrder: 1,
-  //           children: null
-  //         },
-  //         {
-  //           id: 1031,
-  //           menuCode: "CCGL",
-  //           menuName: "存储管理",
-  //           parentId: 0,
-  //           menuType: "M",
-  //           path: "/ccgl",
-  //           component: null,
-  //           perms: null,
-  //           icon: "system",
-  //           visible: 1,
-  //           sortOrder: 1,
-  //           children: null
-  //         },
-  //         {
-  //           id: 1032,
-  //           menuCode: "ZLZB",
-  //           menuName: "质量指标",
-  //           parentId: 0,
-  //           menuType: "M",
-  //           path: "/zlzb",
-  //           component: null,
-  //           perms: null,
-  //           icon: "system",
-  //           visible: 1,
-  //           sortOrder: 1,
-  //           children: null
-  //         },
-  //         {
-  //           id: 1033,
-  //           menuCode: "TJFX",
-  //           menuName: "统计分析",
-  //           parentId: 0,
-  //           menuType: "M",
-  //           path: "/tjfx",
-  //           component: null,
-  //           perms: null,
-  //           icon: "system",
-  //           visible: 1,
-  //           sortOrder: 1,
-  //           children: null
-  //         },
-  //         {
-  //           id: 1034,
-  //           menuCode: "ZK",
-  //           menuName: "质控",
-  //           parentId: 0,
-  //           menuType: "M",
-  //           path: "/zk",
-  //           component: null,
-  //           perms: null,
-  //           icon: "system",
-  //           visible: 1,
-  //           sortOrder: 1,
-  //           children: null
-  //         },
-  //         {
-  //           id: 1035,
-  //           menuCode: "WSW",
-  //           menuName: "微生物",
-  //           parentId: 0,
-  //           menuType: "M",
-  //           path: "/wsw",
-  //           component: null,
-  //           perms: null,
-  //           icon: "system",
-  //           visible: 1,
-  //           sortOrder: 1,
-  //           children: null
-  //         }
-  //       ]
-  //     },
-  //     timestamp: 1763539497737
-  //   };
-  //   setToken(data.data);
-  //   setRouter().then(() => {
-  //     router.push({ path: "/" });
-  //   });
-
-  //   return data;
-  // })
 };
 // 单点登录使用的接口
 export const loginTicket = (data, routerPush = {}) => {
@@ -295,12 +114,12 @@ export const loginOut = (data) => {
 };
 //跟新token
 export const refreshToken = (data) => {
-  const tokenData = getToken();
+  const tokenData = data || getToken();
   return http
     .request(
       "post",
       "/auth/refresh",
-      { data: { accessToken: data.accessToken } },
+      { data: { accessToken: tokenData.accessToken } },
       {
         headers: {
           // Hospital: hospitalCode
@@ -317,7 +136,8 @@ export const refreshToken = (data) => {
       removeToken();
       router.push({ path: "/login" });
       throw error;
-    }).finally(() => {
+    })
+    .finally(() => {
       loading.close();
     });
 };
