@@ -6,7 +6,7 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <!-- 顶部筛选区域 -->
-    <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
+    <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
       <el-input v-model="query.keyword" placeholder="请输入条码号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
