@@ -52,11 +52,11 @@
       </div>
 
       <el-button type="primary" @click="handleSearch">查询</el-button>
-      <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
-      <el-button @click="" class="!ml-0">流转日期</el-button>
-      <el-button @click="" class="!ml-0">转运单</el-button>
-      <el-button @click="handlePrintBarcode" class="!ml-0">打印</el-button>
-      <el-button @click="handlePrintReport" class="!ml-0">查看报告单</el-button>
+      <el-button @click="handleReset" class="!m-0">重置</el-button>
+      <el-button @click="" class="!m-0">流转日期</el-button>
+      <el-button @click="" class="!m-0">转运单</el-button>
+      <el-button @click="handlePrintBarcode" class="!m-0">打印</el-button>
+      <el-button @click="handlePrintReport" class="!m-0">查看报告单</el-button>
     </div>
 
     <!-- 流程步骤-->
