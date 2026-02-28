@@ -164,7 +164,13 @@ const basicFormConfig = computed(() => [
       placeholder: "请选择靶值开始日期",
       valueFormat: "YYYY-MM-DD 00:00:00",
       format: "YYYY-MM-DD",
-      type: "date"
+      type: "date",
+      disabledDate: (time) => {
+        if (!basicInfo.startUseDate || !basicInfo.endUseDate) return false;
+        const start = new Date(basicInfo.startUseDate).getTime();
+        const end = new Date(basicInfo.endUseDate).getTime();
+        return time.getTime() < start || time.getTime() > end;
+      }
     },
     rules: [{ required: activeTab.value === "bzbzc", message: "请选择靶值开始日期", trigger: "change" }]
   },
@@ -178,7 +184,13 @@ const basicFormConfig = computed(() => [
       placeholder: "请选择日期",
       valueFormat: "YYYY-MM-DD 00:00:00",
       format: "YYYY-MM-DD",
-      type: "date"
+      type: "date",
+      disabledDate: (time) => {
+        if (!basicInfo.startUseDate || !basicInfo.endUseDate) return false;
+        const start = new Date(basicInfo.startUseDate).getTime();
+        const end = new Date(basicInfo.endUseDate).getTime();
+        return time.getTime() < start || time.getTime() > end;
+      }
     }
   },
   {

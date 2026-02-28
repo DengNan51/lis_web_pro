@@ -33,9 +33,9 @@
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
-                      <img v-if="row.alertLevel == 1" :src="jgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.alertLevel == 2" :src="wjIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.alertLevel == 3" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.alertLevel === 1 || row.alertLevel === 2" :src="jgIcon" class="w-4 h-4" alt="" />
+                      <img v-else-if="row.alertLevel === 3 || row.alertLevel === 4" :src="wjIcon" class="w-4 h-4" alt="" />
+                      <img v-else-if="row.alertLevel === 5 || row.alertLevel === 6" :src="yzjgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />

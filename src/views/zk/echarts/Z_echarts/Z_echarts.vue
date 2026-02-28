@@ -571,7 +571,7 @@ const initChart = () => {
         interval: "0", // 自动计算间隔，避免标签重叠 还有其他属性  auto:自动计算 0:展示全部
         fontSize: 11,
         formatter: (value) => {
-          return props.chartData?.echartsConfig?.xAxisType === "date" ? dayjs(value).format("YYYY-MM-DD") : value;
+          return props.chartData?.echartsConfig?.xAxisType === "date" ? dayjs(value).format("D") : value;
         }
       },
       splitLine: {

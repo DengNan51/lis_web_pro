@@ -147,7 +147,7 @@ const columns = [
   { prop: "typeFlag", label: "项目类型", width: 100, format: (row) => ({ 1: "单项", 2: "组合", 3: "组套" })[row.typeFlag] || "" },
   { prop: "tname", label: "项目名称", minWidth: 140, showOverflowTooltip: true },
   { prop: "enName", label: "英文名称", minWidth: 120, showOverflowTooltip: true },
-  { prop: "shortCode", label: "快捷码", width: 100 },
+  { prop: "shortCode", label: "简称", width: 100 },
   { prop: "unit", label: "单位", width: 100 },
   { prop: "formatName", label: "结果格式", width: 110 },
   { prop: "itemPrecision", label: "精确度", width: 100 },

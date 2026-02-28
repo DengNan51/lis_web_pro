@@ -6,7 +6,7 @@
           <!-- 平分3份：输入框占2份，复选框占1份 -->
           <div class="w-full grid grid-cols-[1fr] gap-[12px]" style="grid-template-columns: repeat(3, 1fr)">
             <el-input v-model="formData[item.prop]" class="" v-bind="item.attrs" />
-            <el-checkbox v-model="formData.isDefault" label="是否默认" true-value="1" false-value="0" />
+            <el-checkbox v-model="formData.isDefault" label="是否默认" :true-value="1" :false-value="0" />
           </div>
         </template>
         <!-- 检验小组 -->

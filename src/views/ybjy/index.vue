@@ -55,7 +55,8 @@ import {
   ybjy_left_cancelCheck, //取消审核 取消审核
   ybjy_left_cancelSample, //点击样本撤销核收 样本撤销核收
   ybjy_left_invalidSample, //点击删除 删除
-  ybjy_left_cancelInvalidSample //点击删除检验单恢复 删除检验单恢复
+  ybjy_left_cancelInvalidSample, //点击删除检验单恢复 删除检验单恢复
+  ybjy_left_checkPassword // 检验审核是否需要打开弹框
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { getPrintConfigApi } from "@/api/server/print";
 import {
@@ -118,7 +119,7 @@ const dialogComponents = shallowRef({
   // 批量操作弹框
   plxz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plxz.vue")),
   plcs: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plcs.vue")),
-  plsh: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plsh.vue")),
+  plsh: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plcs.vue")), // 复用批量初审组件
   // 单行操作弹框
   cgzhzk: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_cgzhzk.vue")),
   xsybjg: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_xsybjg.vue")),
@@ -246,7 +247,7 @@ const btnConfig = computed(() => {
 
   if (businessPermission.value?.cgjy_023?.paramValue == "0") {
     // 移除审核按钮
-    btnList = btnList.filter(item => item.label !== "审核");
+    btnList = btnList.filter((item) => item.label !== "审核");
   }
   return btnList || [];
 });
@@ -266,7 +267,7 @@ const handleGroupChange = (groupData) => {
   leftClickSampleData.value = null; // 切换小组时清空选中样本
   leftSelectedSamples.value = [];
   isAddStatus.value = false; // 切换小组时退出新增状态
-}; 
+};
 
 const businessPermission = ref({});
 const getBusinessPermission = async () => {
@@ -326,7 +327,7 @@ const handleContextMenuAction = ({ action, row }) => {
  * @param {string} dialogKeyName - 弹框组件 key
  * @param {any} data - 传递给弹框的数据
  */
-const openDialog = (dialogKeyName, data) => {
+const openDialog = (dialogKeyName, data, objProps = {}) => {
   const component = dialogComponents.value[dialogKeyName];
   if (!component) {
     console.error(`弹框组件 ${dialogKeyName} 不存在`);
@@ -339,13 +340,13 @@ const openDialog = (dialogKeyName, data) => {
   // 使用 watch 监听 dialogRef 变化，确保异步组件加载完成
   nextTick(() => {
     let stopWatch = null; // 使用 let 并提前声明，避免 TDZ 问题
-    
+
     stopWatch = watch(
       dialogRef,
       (newRef) => {
         if (newRef && typeof newRef.open === "function") {
           // console.log("弹框组件已挂载，调用 open 方法");
-          newRef.open(data);
+          newRef.open(data, objProps);
           if (stopWatch) stopWatch(); // 安全调用
         }
       },
@@ -475,27 +476,79 @@ const handleConfirm = async () => {
 };
 
 /**
- * 初审 - 打开初审弹框
+ * 初审 - 先校验是否需要密码，再决定是否打开弹框
  */
-const handleInitialReview = () => {
+const handleInitialReview = async () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
-  currentAuditType.value = "firstCheck";
-  openDialog("audit", leftClickSampleData.value);
+
+  try {
+    // 调用接口检查是否需要输入密码
+    const res = await ybjy_left_checkPassword({
+      groupId: selectedGroup.value.groupId
+    });
+
+    if (res?.code === 0 || res?.code === 200) {
+      if (res.data === true) {
+        // 需要密码：打开弹框
+        currentAuditType.value = "firstCheck";
+        openDialog("audit", leftClickSampleData.value);
+      } else {
+        // 不需要密码：直接调用初审接口
+        const checkRes = await ybjy_left_firstCheck({
+          id: leftClickSampleData.value.id,
+          groupId: selectedGroup.value.groupId
+        });
+
+        if (checkRes?.code === 200) {
+          ElMessage.success("初审成功");
+          handleDialogRefresh();
+        }
+      }
+    }
+  } catch (error) {
+    console.error("初审失败:", error);
+  }
 };
 
 /**
- * 审核 - 打开审核弹框
+ * 审核 - 先校验是否需要密码，再决定是否打开弹框
  */
-const handleAudit = () => {
+const handleAudit = async () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
-  currentAuditType.value = "audit";
-  openDialog("audit", leftClickSampleData.value);
+
+  try {
+    // 调用接口检查是否需要输入密码
+    const res = await ybjy_left_checkPassword({
+      groupId: selectedGroup.value.groupId
+    });
+
+    if (res?.code === 0 || res?.code === 200) {
+      if (res.data === true) {
+        // 需要密码：打开弹框
+        currentAuditType.value = "audit";
+        openDialog("audit", leftClickSampleData.value);
+      } else {
+        // 不需要密码：直接调用审核接口
+        const checkRes = await ybjy_left_secondCheck({
+          id: leftClickSampleData.value.id,
+          groupId: selectedGroup.value.groupId
+        });
+
+        if (checkRes?.code === 200) {
+          ElMessage.success("审核成功");
+          handleDialogRefresh();
+        }
+      }
+    }
+  } catch (error) {
+    console.error("审核失败:", error);
+  }
 };
 
 /**
@@ -648,22 +701,23 @@ const handleBatchAdd = () => {
  * 批量初审
  */
 const handleBatchInitialReview = () => {
-  if (leftSelectedSamples.value.length === 0) {
-    ElMessage.warning("请先勾选样本");
-    return;
-  }
-  openDialog("plcs", leftSelectedSamples.value);
+  // if (leftSelectedSamples.value.length === 0) {
+  //   ElMessage.warning("请先勾选样本");
+  //   return;
+  // }
+  // 使用特殊方式打开，传递 checkType 参数
+  openDialog("plcs", leftSelectedSamples.value, { checkType: 1 });
 };
 
 /**
  * 批量审核
  */
 const handleBatchAudit = () => {
-  if (leftSelectedSamples.value.length === 0) {
-    ElMessage.warning("请先勾选样本");
-    return;
-  }
-  openDialog("plsh", leftSelectedSamples.value);
+  // if (leftSelectedSamples.value.length === 0) {
+  //   ElMessage.warning("请先勾选样本");
+  //   return;
+  // }
+  openDialog("plcs", leftSelectedSamples.value, { checkType: 2 });
 };
 
 /**

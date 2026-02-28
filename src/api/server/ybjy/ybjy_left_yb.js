@@ -130,9 +130,34 @@ export const ybjy_left_batchFirstCheckQuery = (data) => {
     data: data
   });
 };
-//样本检验-左边-批量初审、复审 查询 post /sampleCheck/batchFirstCheck
+//样本检验-左边-批量初审、复审 微生物批量审核查询 post /sampleCheck/batchMicroCheckQuery
+export const ybjy_left_batchMicroCheckQuery = (data) => {
+  return http.request("post", "/sampleCheck/batchMicroCheckQuery", {
+    data: data
+  });
+};
+//样本检验-左边-批量初审、复审 post /sampleCheck/batchFirstCheck
 export const ybjy_left_batchFirstCheck = (data) => {
   return http.request("post", "/sampleCheck/batchFirstCheck", {
+    data: data
+  });
+};
+//样本检验-左边-批量审核设置查询 post /sampleCheck/checkSettingQuery
+export const ybjy_left_checkSettingQuery = (data) => {
+  return http.request("post", "/sampleCheck/checkSettingQuery", {
+    data: data
+  });
+};
+//样本检验-左边-审核设置保存 post //sampleCheck/checkSettingSave
+export const ybjy_left_checkSettingSave = (data) => {
+  return http.request("post", "/sampleCheck/checkSettingSave", {
+    data: data
+  });
+};
+
+//样本检验-左边-审核密码弹窗 post /sampleCheck/checkPassword
+export const ybjy_left_checkPassword = (data) => {
+  return http.request("post", "/sampleCheck/checkPassword", {
     data: data
   });
 };

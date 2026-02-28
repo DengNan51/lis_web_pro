@@ -28,6 +28,10 @@
           </div>
         </div>
         <div class="flex-1 overflow-auto">
+          <!-- 默认通用：始终存在，不带复选框，点击查询右侧默认设置 -->
+          <div class="flex items-center gap-2 py-2 cursor-pointer hover:bg-[#f5f7fa] rounded px-2" :class="{ 'bg-[#ecf5ff]': currentGroup?.isCommon }" @click="handleCommonGroupClick">
+            <span class="text-sm flex-1" :class="{ 'text-[#409eff]': currentGroup?.isCommon }">默认通用</span>
+          </div>
           <!-- 检验组列表项：勾选用于删除，点击名称查询右侧设置 -->
           <div v-for="item in groupList" :key="item.id" class="flex items-center gap-2 py-2 cursor-pointer hover:bg-[#f5f7fa] rounded px-2" :class="{ 'bg-[#ecf5ff]': currentGroup?.id === item.id }">
             <el-checkbox v-model="item.selected" @click.stop />
@@ -55,14 +59,9 @@
             <!-- 复选框类型 -->
             <el-checkbox v-if="item.valueType === 'check'" v-model="item.paramValue" true-value="1" false-value="0" />
             <!-- 输入框-天 -->
-            <div v-if="item.valueType == 'input_day'" class="flex items-center">
+            <div v-if="item.valueType == 'input'" class="flex items-center">
               <el-input v-model="item.paramValue" class="w-[100px] mr-2" placeholder="请输入" clearable />
-              <span class="">天</span>
-            </div>
-            <!-- 输入框-百分比 -->
-            <div v-if="item.valueType == 'input_percent'" class="flex items-center">
-              <el-input v-model="item.paramValue" class="w-[100px] mr-2" placeholder="百分比值" clearable />
-              <span class="mr-2">超过该比值是提示状态⬆⬇</span>
+              <span class="">{{item.inputDescription}}</span>
             </div>
             <!-- 下拉框类型 -->
             <div v-else-if="item.valueType === 'select'" class="flex items-center w-[300px]">
@@ -170,6 +169,9 @@ const selectedGroups = computed(() => groupList.value.filter((g) => g.selected).
 // 当前点击的检验组（用于查询右侧默认设置）
 const currentGroup = ref(null);
 
+// 默认通用条目
+const COMMON_GROUP = { id: "__COMMON__", tname: "默认通用", isCommon: true };
+
 //  查询中间检验组列表（已关联的检验组）
 const fetchGroupList = async () => {
   if (!selectedMenu.value) return;
@@ -196,6 +198,14 @@ const fetchGroupList = async () => {
  */
 const handleGroupRowClick = (item) => {
   currentGroup.value = item;
+  fetchSettings();
+};
+
+/**
+ * 点击默认通用（查询右侧默认设置，testGroupId 传空）
+ */
+const handleCommonGroupClick = () => {
+  currentGroup.value = COMMON_GROUP;
   fetchSettings();
 };
 
@@ -342,7 +352,7 @@ const fetchSettings = async () => {
       pageNum: 1,
       pageSize: 999,
       subcategoryParamTypeId: selectedMenu.value.id,
-      testGroupId: currentGroup.value.id
+      testGroupId: currentGroup.value?.isCommon ? "" : currentGroup.value.id
     });
     if (res?.code === 200 || res?.code === 0) {
       settingsList.value = res.data?.records || [];

@@ -5,12 +5,8 @@
   <el-dialog v-model="visible" :title="dialogTitle" width="500px" :close-on-click-modal="false" @close="handleClose">
     <!-- 表单区域 -->
     <el-form ref="formRef" :model="formData" :rules="rules" label-width="120px">
-      <el-form-item label="审核人" prop="reviewer">
-        <el-select v-model="formData.reviewer" placeholder="请选择" clearable class="w-full">
-          <el-option label="张三" value="1" />
-          <el-option label="李四" value="2" />
-          <el-option label="王五" value="3" />
-        </el-select>
+      <el-form-item label="审核人工号" prop="username">
+        <el-input v-model="formData.username" placeholder="请输入审核人工号" clearable />
       </el-form-item>
       <el-form-item label="审核人密码" prop="password">
         <el-input
@@ -38,12 +34,6 @@ import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 
 const props = defineProps({
-  // 审核类型：first_review-初审，second_review-审核
-  reviewType: {
-    type: String,
-    default: "first_review",
-    validator: (value) => ["first_review", "second_review"].includes(value)
-  },
   // 自定义标题
   title: {
     type: String,
@@ -56,6 +46,9 @@ const props = defineProps({
   }
 });
 
+// 审核类型：1=初审，2=复审（从 open 方法传入）
+const checkType = ref(1);
+
 const emits = defineEmits(["confirm"]);
 
 const visible = ref(false);
@@ -67,35 +60,37 @@ const selectedApplications = ref([]);
 
 // 表单数据
 const formData = reactive({
-  reviewer: "",
+  username: "",
   password: ""
 });
 
 // 表单验证规则
 const rules = {
-  reviewer: [{ required: true, message: "请选择审核人", trigger: "change" }],
+  username: [{ required: true, message: "请输入审核人工号", trigger: "blur" }],
   password: [{ required: true, message: "请输入审核人密码", trigger: "blur" }]
 };
 
 // 弹框标题
 const dialogTitle = computed(() => {
   if (props.title) return props.title;
-  return props.reviewType === "first_review" ? "初审" : "审核";
+  return props.checkType == 1 ? "初审确认" : "审核确认";
 });
 
 // 确认按钮文字
 const confirmButtonText = computed(() => {
   if (props.confirmText) return props.confirmText;
-  return props.reviewType === "first_review" ? "确认审核" : "确认审核";
+  return "确认审核";
 });
 
 /**
  * 打开弹窗
  * @param {Array} data - 选中的申请单数据
+ * @param {Number} type - 审核类型（1=初审，2=复审）
  */
-const open = (data = []) => {
+const open = (data = [], type = 1) => {
   visible.value = true;
   selectedApplications.value = data;
+  checkType.value = type;
   resetForm();
   console.log(`${dialogTitle.value} - 选中的申请单:`, data);
 };
@@ -104,7 +99,7 @@ const open = (data = []) => {
  * 重置表单
  */
 const resetForm = () => {
-  formData.reviewer = "";
+  formData.username = "";
   formData.password = "";
   formRef.value?.clearValidate();
 };
@@ -119,12 +114,11 @@ const handleConfirm = async () => {
 
     loading.value = true;
 
-    // 构建参数
+    // 构建参数（根据接口文档）
     const params = {
-      applicationIds: selectedApplications.value.map(item => item.id),
-      reviewer: formData.reviewer,
-      password: formData.password,
-      reviewType: props.reviewType
+      ids: selectedApplications.value.map(item => item.id),
+      username: parseInt(formData.username), // 转为数字类型
+      password: formData.password
     };
 
     console.log(`${dialogTitle.value}参数:`, params);
