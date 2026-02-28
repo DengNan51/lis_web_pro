@@ -6,7 +6,7 @@
     <!-- 表单区域 -->
     <el-form ref="formRef" :model="formData" :rules="rules" label-width="120px">
       <el-form-item label="审核人工号" prop="username">
-        <el-input v-model="formData.username" placeholder="请输入审核人工号" clearable />
+          <searchSelectVal v-model="formData.username" placeholder="请选择" clearable :httpFn="getUserListByGroup" :sendData="{ status: 1 }" label="name" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" />
       </el-form-item>
       <el-form-item label="审核人密码" prop="password">
         <el-input
@@ -32,7 +32,9 @@
 <script setup>
 import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
-
+import {
+  getUserListByGroup, //获取当前检验组下的用户
+} from "@/api/server/ybjy/ybjy_left_yb.js";
 const props = defineProps({
   // 自定义标题
   title: {
@@ -43,6 +45,10 @@ const props = defineProps({
   confirmText: {
     type: String,
     default: ""
+  },
+  groupId:{
+    type:[String,Number],
+    default:''
   }
 });
 
@@ -118,7 +124,8 @@ const handleConfirm = async () => {
     const params = {
       ids: selectedApplications.value.map(item => item.id),
       username: parseInt(formData.username), // 转为数字类型
-      password: formData.password
+      password: formData.password,
+      groupId:props.groupId
     };
 
     console.log(`${dialogTitle.value}参数:`, params);

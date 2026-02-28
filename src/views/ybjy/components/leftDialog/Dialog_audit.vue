@@ -130,7 +130,8 @@ const handleConfirm = async () => {
     const requestData = {
       id: currentSampleData.value.id,
       username: form.username,
-      password: form.password
+      password: form.password,
+      groupId:props.groupId
     };
 
     // 根据审核类型调用不同的接口

@@ -155,7 +155,8 @@ const initChart = () => {
           const item = yAxisData.find((d) => Math.abs(d.value - value) < 0.01);
           if (item && item.label) {
             // 显示格式："A+(2.5)" 或 "B(3.5)"
-            return `${item.label}(${item.value})`;
+            // return `${item.label}(${item.value})`;
+            return `${item.value}`;
           }
           // 如果找不到对应的label，返回空字符串
           return "";
