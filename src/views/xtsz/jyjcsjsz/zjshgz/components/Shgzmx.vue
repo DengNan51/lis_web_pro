@@ -53,7 +53,7 @@
           </template>
           <template #judgeGroup>
             <div class="flex items-center gap-6">
-              <el-radio-group v-model="form.compareJudgFlag">
+              <el-radio-group v-model="form.compareJudgFlag" :disabled="!isAdding && !(selectedObj.historyCompareValue || selectedObj.dellaPercent)">
                 <el-radio value="1">比对判断最近一次历史结果</el-radio>
                 <el-radio value="2">
                   比对判断
@@ -173,20 +173,34 @@ const formConfig = computed(() => [
     options: AuditRuleCompareTypeEnum,
     attrs: { valueKey: "id", labelKey: "name" }
   },
-  { type: "input", label: "对比数值", span: 8, prop: "compareValue" },
+  {
+    type: "input",
+    label: "对比数值",
+    span: 8,
+    prop: "compareValue",
+    attrs: {
+      disabled: !isAdding.value && !selectedObj.value.compareValue
+    }
+  },
 
   {
     type: "input",
     label: "Della百分比报警界限",
     span: 8,
     prop: "dellaPercent",
-    attrs: { type: "number" }
+    attrs: {
+      type: "number",
+      disabled: !isAdding.value && !selectedObj.value.dellaPercent
+    }
   },
   {
     type: "input",
     label: "历史结果差比对值报警界限",
     span: 8,
-    prop: "historyCompareValue"
+    prop: "historyCompareValue",
+    attrs: {
+      disabled: !isAdding.value && !selectedObj.value.historyCompareValue
+    }
   },
   {
     type: "slot",
@@ -283,7 +297,13 @@ const formConfig = computed(() => [
     type: "select",
     span: 3,
     prop: "multiItemResultSymbol",
-    options: MultiItemSymbolEnum,
+    options: [
+      { label: ">", value: ">" },
+      { label: "≥", value: "≥" },
+      { label: "<", value: "<" },
+      { label: "≤", value: "≤" },
+      { label: "=", value: "=" }
+    ],
     attrs: { clearable: true }
   },
 
@@ -338,6 +358,7 @@ const handleSave = async () => {
   if (!selectedObj.value?.id && !isAdding.value) return;
   await formRef.value?.validate?.();
   form.professorId = props.selectedId;
+
   await zjshgz_mx_save(form);
   ElMessage.success(isAdding.value ? "新增成功" : "保存成功");
   isAdding.value = false;
