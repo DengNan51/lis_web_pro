@@ -77,14 +77,12 @@ const topColumns = [
   { prop: "inspectionTime", label: "检验日期", minWidth: 150 },
   { prop: "sampleNo", label: "样本号", minWidth: 120 },
   { prop: "barCode", label: "条码号", minWidth: 120 },
-  { prop: "medicalRecordNo", label: "病历号", minWidth: 120 },
-  { prop: "visitNo", label: "就诊号", minWidth: 120 },
   { prop: "microbeName", label: "微生物", minWidth: 120 }
 ];
 
 const baseBottomColumns = [
   { prop: "antibioticName", label: "抗生素名称", minWidth: 150 },
-  { prop: "type", label: "类型", minWidth: 80 }
+  { prop: "experimentalTypeName", label: "类型", minWidth: 80 }
 ];
 const bottomColumns = ref([...baseBottomColumns]);
 
@@ -151,7 +149,7 @@ const getBottomListApi = async (params) => {
       
       bottomColumns.value = [
         { prop: "antibioticName", label: "抗生素名称", minWidth: 150 },
-        { prop: "type", label: "类型", minWidth: 80 },
+        { prop: "experimentalTypeName", label: "类型", minWidth: 80 },
         ...dynamicCols
       ];
     }

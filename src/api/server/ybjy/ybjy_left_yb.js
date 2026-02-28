@@ -154,3 +154,10 @@ export const ybjy_left_checkSettingSave = (data) => {
     data: data
   });
 };
+
+//样本检验-左边-审核密码弹窗 post /sampleCheck/checkPassword
+export const ybjy_left_checkPassword = (data) => {
+  return http.request("post", "/sampleCheck/checkPassword", {
+    data: data
+  });
+};
