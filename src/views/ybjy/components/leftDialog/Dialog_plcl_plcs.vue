@@ -133,7 +133,7 @@
     </template>
 
     <!-- 审核确认子弹框 -->
-    <DialogConfirm ref="dialogConfirmRef" @confirm="handleConfirmSuccess" />
+    <DialogConfirm ref="dialogConfirmRef" :groupId="props.groupId" @confirm="handleConfirmSuccess" />
   </el-dialog>
 </template>
 

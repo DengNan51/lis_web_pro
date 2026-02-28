@@ -25,17 +25,17 @@ class WebSocketClient {
     this.messageHandlers = options.handlers || {};
     this.customOnMessage = options.onMessage;
 
-    console.log("=== WebSocket 初始化 ===");
-    console.log("TestGroupId:", this.testGroupId);
+    // console.log("=== WebSocket 初始化 ===");
+    // console.log("TestGroupId:", this.testGroupId);
 
     if (!this.testGroupId) {
-      console.warn("WebSocket: 未提供 testGroupId，可能无法接收到消息");
+      // console.warn("WebSocket: 未提供 testGroupId，可能无法接收到消息");
     }
 
     try {
       this.init();
     } catch (err) {
-      console.error("WebSocket 初始化失败:", err);
+      // console.error("WebSocket 初始化失败:", err);
     }
   }
 
@@ -45,7 +45,7 @@ class WebSocketClient {
   init = () => {
     const tokenData = getToken();
     if (!tokenData || !tokenData.accessToken) {
-      console.error("WebSocket: 未找到有效的 token");
+      // console.error("WebSocket: 未找到有效的 token");
       return;
     }
 
@@ -58,12 +58,12 @@ class WebSocketClient {
     const testGroupParam = this.testGroupId ? `testGroupId=${this.testGroupId}` : "";
     const wsUrl = `${wsHost}lis/ws?${testGroupParam}`;
 
-    console.log("=== WebSocket 连接信息 ===");
-    console.log("Host:", host);
-    console.log("WS Host:", wsHost);
-    console.log("URL:", wsUrl);
-    console.log("TestGroupId:", this.testGroupId);
-    console.log("Token 长度:", tokenData.accessToken.length);
+    // console.log("=== WebSocket 连接信息 ===");
+    // console.log("Host:", host);
+    // console.log("WS Host:", wsHost);
+    // console.log("URL:", wsUrl);
+    // console.log("TestGroupId:", this.testGroupId);
+    // console.log("Token 长度:", tokenData.accessToken.length);
 
     // Token 作为子协议传入（第二个参数）
     this.ws = new WebSocket(wsUrl, [tokenData.accessToken]);
@@ -84,7 +84,7 @@ class WebSocketClient {
         this.ws.close();
       }
     } catch (err) {
-      console.error("WebSocket 关闭失败:", err);
+      // console.error("WebSocket 关闭失败:", err);
     }
   };
 
@@ -109,7 +109,7 @@ class WebSocketClient {
     this.heartbeatInterval = setInterval(() => {
       if (this.ws && this.ws.readyState === WebSocket.OPEN) {
         this.ws.send("ping");
-        console.log("WebSocket: 发送心跳");
+        // console.log("WebSocket: 发送心跳");
       }
     }, 30000); // 30秒
   };
@@ -118,7 +118,7 @@ class WebSocketClient {
    * 连接建立成功
    */
   onopen = () => {
-    console.log("WebSocket 连接已建立");
+    // console.log("WebSocket 连接已建立");
     this.startHeartbeat();
   };
 
@@ -145,7 +145,7 @@ class WebSocketClient {
   onmessage = (event) => {
     try {
       const message = JSON.parse(event.data);
-      console.log("WebSocket 收到消息:", message);
+      // console.log("WebSocket 收到消息:", message);
 
       // 调用自定义消息处理回调
       if (this.customOnMessage) {
@@ -155,7 +155,7 @@ class WebSocketClient {
       // 根据消息类型分发处理
       this.handleMessage(message);
     } catch (err) {
-      console.error("WebSocket 消息处理失败:", err);
+      // console.error("WebSocket 消息处理失败:", err);
     }
   };
 
@@ -167,17 +167,17 @@ class WebSocketClient {
 
     switch (type) {
       case "MICROBE_DATA_UPDATE":
-        console.log("微生物检验数据更新通知:", data);
+        // console.log("微生物检验数据更新通知:", data);
         this.executeHandler("MICROBE_DATA_UPDATE", data);
         break;
 
       case "SAMPLE_IMAGE_UPDATE":
-        console.log("样本图片更新通知:", data);
+        // console.log("样本图片更新通知:", data);
         this.executeHandler("SAMPLE_IMAGE_UPDATE", data);
         break;
 
       case "GENERAL_DATA_UPDATE":
-        console.log("常规检验数据更新通知:", data);
+        // console.log("常规检验数据更新通知:", data);
         this.executeHandler("GENERAL_DATA_UPDATE", data);
         break;
 
@@ -201,7 +201,7 @@ class WebSocketClient {
       try {
         handler(data);
       } catch (err) {
-        console.error(`消息处理器执行失败 [${type}]:`, err);
+        // console.error(`消息处理器执行失败 [${type}]:`, err);
       }
     }
   };
@@ -210,13 +210,13 @@ class WebSocketClient {
    * 连接关闭
    */
   onclose = () => {
-    console.log("WebSocket 连接已关闭");
+    // console.log("WebSocket 连接已关闭");
     this.clearTimers();
 
     // 自动重连
     if (this.enableReconnect) {
       this.reconnectTimeout = setTimeout(() => {
-        console.log("WebSocket 尝试重新连接...");
+        // console.log("WebSocket 尝试重新连接...");
         this.init();
       }, 3000); // 3秒后重连
     }
@@ -226,7 +226,7 @@ class WebSocketClient {
    * 连接错误
    */
   onerror = (event) => {
-    console.error("WebSocket 连接出现错误:", event);
+    // console.error("WebSocket 连接出现错误:", event);
   };
 
   /**
@@ -235,7 +235,7 @@ class WebSocketClient {
    */
   updateTestGroupId = (newTestGroupId) => {
     if (this.testGroupId !== newTestGroupId) {
-      console.log(`切换检验组: ${this.testGroupId} -> ${newTestGroupId}`);
+      // console.log(`切换检验组: ${this.testGroupId} -> ${newTestGroupId}`);
       this.testGroupId = newTestGroupId;
       this.close();
       setTimeout(() => {
