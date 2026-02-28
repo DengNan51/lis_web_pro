@@ -68,7 +68,7 @@ const isAdding = ref(false);
 const tabs = ref([
   { label: "审核规则", name: "Shgz" },
   { label: "审核规则明细", name: "Shgzmx" },
-  { label: "微生物审核", name: "Wswsh" }
+  // { label: "微生物审核", name: "Wswsh" }
 ]);
 
 const activeTab = ref("Shgz");
