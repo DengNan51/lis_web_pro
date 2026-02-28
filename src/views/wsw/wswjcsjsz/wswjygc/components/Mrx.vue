@@ -13,8 +13,10 @@
         <template #useFlag="{ row }"><el-checkbox v-model="row.useFlag" :true-value="1" :false-value="0" /></template>
         <template #reportFlag="{ row }"><el-checkbox v-model="row.reportFlag" :true-value="1" :false-value="0" /></template>
         <template #tsort="{ row }"><el-input v-model="row.tsort" /></template>
-        <template #commonFlag="{ row }"><el-checkbox v-model="row.commonFlag" :true-value="1" :false-value="0" /></template>
-        <template #defaultValue="{ row }"><el-input v-model="row.defaultValue" /></template>
+        <!-- 常用值 -->
+        <template #commonFlag="{ row }"><el-checkbox v-model="row.commonFlag" :true-value="1" :false-value="0" :disabled="row.isEditable===0" /></template>
+        <!-- 默认值 -->
+        <template #defaultValue="{ row }"><el-input v-model="row.defaultValue" :disabled="row.isEditable===0" /></template>
         <template #overResultFlag="{ row }"><el-checkbox v-model="row.overResultFlag" :true-value="1" :false-value="0" /></template>
         <template #emptyFlag="{ row }"><el-checkbox v-model="row.emptyFlag" :true-value="1" :false-value="0" /></template>
       </ShowTable>
@@ -23,19 +25,19 @@
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from "vue"
-import { ElMessage } from "element-plus"
-import ShowTable from "@/components/showTable/index.vue"
-import { wswjygc_getDefaultList, wswjygc_updateDefault } from "@/api/server/wsw/wswjcsz/wswjcsz"
+import { ref, watch, onMounted } from "vue";
+import { ElMessage } from "element-plus";
+import ShowTable from "@/components/showTable/index.vue";
+import { wswjygc_getDefaultList, wswjygc_updateDefault } from "@/api/server/wsw/wswjcsz/wswjcsz";
 
 const props = defineProps({
   leftTableItem: { type: Object, default: () => ({}) },
   selectedId: { type: [String, Number], default: "" }
-})
+});
 
-const emit = defineEmits(["save"])
+const emit = defineEmits(["save"]);
 
-const mainRef = ref()
+const mainRef = ref();
 
 const mainColumns = [
   { prop: "tname", label: "默认项名称", minWidth: 140 },
@@ -47,11 +49,11 @@ const mainColumns = [
   { prop: "defaultValue", label: "默认值", width: 120 },
   { prop: "overResultFlag", label: "结果叠加", width: 100 },
   { prop: "emptyFlag", label: "报告值不允许为空", width: 140 }
-]
+];
 
 const getMainList = async (params) => {
   if (!props.selectedId) {
-    return { code: 0, data: { records: [], total: 0 } }
+    return { code: 0, data: { records: [], total: 0 } };
   }
   const res = await wswjygc_getDefaultList({
     pageNum: params?.pageNum || params?.currentPage || 1,
@@ -59,35 +61,35 @@ const getMainList = async (params) => {
     keyword: params?.keyword || "",
     id: props.selectedId,
     commonFlag: 0
-  })
-  return res
-}
+  });
+  return res;
+};
 
-const refreshTable = (reset = false) => mainRef.value?.getList({}, reset)
+const refreshTable = (reset = false) => mainRef.value?.getList({}, reset);
 
 watch(
   () => props.selectedId,
   (v) => {
     if (v) {
-      refreshTable(true)
+      refreshTable(true);
     }
   }
-)
+);
 
 onMounted(() => {
   if (props.selectedId) {
-    refreshTable(true)
+    refreshTable(true);
   }
-})
+});
 
 const save = async () => {
   try {
-    const tableData = mainRef.value?.tableData || []
+    const tableData = mainRef.value?.tableData || [];
     if (!tableData.length) {
-      ElMessage.warning("没有数据可保存")
-      return
+      ElMessage.warning("没有数据可保存");
+      return;
     }
-    const payload = tableData.map(item => ({
+    const payload = tableData.map((item) => ({
       id: item.id,
       showName: item.showName,
       useFlag: item.useFlag,
@@ -97,14 +99,14 @@ const save = async () => {
       emptyFlag: item.emptyFlag,
       tsort: item.tsort,
       defaultValue: item.defaultValue
-    }))
-    await wswjygc_updateDefault(payload)
-    ElMessage.success("保存成功")
-    refreshTable()
+    }));
+    await wswjygc_updateDefault(payload);
+    ElMessage.success("保存成功");
+    refreshTable();
   } catch (e) {
-    console.error("保存失败", e)
+    console.error("保存失败", e);
   }
-}
+};
 </script>
 
 <style scoped></style>
