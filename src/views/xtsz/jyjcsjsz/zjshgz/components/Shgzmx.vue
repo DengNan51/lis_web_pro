@@ -22,7 +22,7 @@
         <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="150px">
           <template #label-dellaPercent>
             <span class="text-blue-600">或</span>
-            或Della百分比
+            Della百分比
           </template>
           <template #label-historyCompareValue>
             <span class="text-blue-600">或</span>
@@ -156,14 +156,14 @@ const emptyForm = {
 const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
-  {
-    type: "select",
-    label: "结果类型",
-    span: 8,
-    prop: "resultType",
-    options: fixedDicts.value.AuditRuleResultTypeEnum,
-    attrs: { valueKey: "id", labelKey: "name" }
-  },
+  // {
+  //   type: "select",
+  //   label: "结果类型",
+  //   span: 8,
+  //   prop: "resultType",
+  //   options: fixedDicts.value.AuditRuleResultTypeEnum,
+  //   attrs: { valueKey: "id", labelKey: "name" }
+  // },
   { type: "slot", label: "单个项目", span: 8, prop: "singleItemId" },
   {
     type: "select",
