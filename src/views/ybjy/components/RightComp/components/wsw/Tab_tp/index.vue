@@ -43,9 +43,9 @@
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
                   <div class="flex items-center justify-center">
-                    <img v-if="row.alertLevel == 1" :src="jgIcon" class="w-4 h-4" alt="" />
-                    <img v-if="row.alertLevel == 2" :src="wjIcon" class="w-4 h-4" alt="" />
-                    <img v-if="row.alertLevel == 3" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
+                    <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
+                    <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
@@ -68,6 +68,7 @@
                         default-first-option
                         class="w-full"
                         placeholder="请选择"
+                        @change="() => handleDynamicSelectChange(row)"
                       >
                         <el-option v-for="opt in (col.options || [])" :key="opt.value" :label="opt.label" :value="opt.label" />
                       </el-select>
@@ -218,7 +219,46 @@
     });
   };
 
- 
+  const toNumberOrZero = (val) => {
+    const n = Number(val);
+    return Number.isFinite(n) ? n : 0;
+  };
+
+  const getSelectedOptionsForCol = (row, col) => {
+    const v = row?.[col?.prop];
+    if (v === null || v === undefined || v === "") return [];
+
+    const values = Array.isArray(v) ? v : [v];
+    const opts = Array.isArray(col?.options) ? col.options : [];
+
+    return values
+      .map((x) => {
+        const key = String(x);
+        return opts.find((o) => String(o?.label) === key || String(o?.value) === key) || null;
+      })
+      .filter(Boolean);
+  };
+
+  const handleDynamicSelectChange = (row) => {
+    if (!row) return;
+
+    let maxWarnLevel = 0;
+    let maxPositiveType = 0;
+
+    (smearDynamicCols.value || []).forEach((col) => {
+      if (getEditorType(row, col) !== "select") return;
+
+      const selectedOpts = getSelectedOptionsForCol(row, col);
+      selectedOpts.forEach((opt) => {
+        maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));
+        maxPositiveType = Math.max(maxPositiveType, toNumberOrZero(opt?.positiveType));
+      });
+    });
+
+    row.alertLevel = maxWarnLevel.toString();
+    row.isPositive = maxPositiveType;
+  };
+
   // 将接口返回的动态列定义转换为页面可用的列配置
   const mapApiColsToUiCols = (apiCols = []) => {
     return (apiCols || [])
@@ -234,7 +274,7 @@
           .map((o) => {
             const v = o?.result;
             if (v === null || v === undefined || String(v).trim() === "") return null;
-            return { label: String(v), value: String(v) };
+            return { label: String(v), value: String(v),warnLevel:o.warnLevel,positiveType:o.positiveType };
           })
           .filter(Boolean);
 
@@ -304,6 +344,7 @@
     const newRow = makeRow({ __editing: true, stainingProcess: "",applyId: props.sampleData?.id ?? 2 });
     ensureDynamicFields(newRow, smearDynamicCols.value);
     normalizeRowForEdit(newRow);
+    handleDynamicSelectChange(newRow);
     smearData.value.push(newRow);
     selected.smear = newRow;
   };

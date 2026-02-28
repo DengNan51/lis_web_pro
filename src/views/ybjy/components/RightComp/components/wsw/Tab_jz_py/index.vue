@@ -15,11 +15,10 @@
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
-                      <img v-if="row.alertLevel == 1" :src="jgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.alertLevel == 2" :src="wjIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.alertLevel == 3" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <!--isCriticalSent == 0 发布失败，之后找了图标换上 -->
-                      <img v-if="row.isCriticalSent === 0" :src="fbcgIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
+                      <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
+                      <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -69,9 +68,9 @@
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
-                      <img v-if="row.alertLevel === 1 || row.alertLevel === 2" :src="jgIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === 3 || row.alertLevel === 4" :src="wjIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === 5 || row.alertLevel === 6" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
+                      <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
+                      <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
@@ -97,7 +96,7 @@
                   <template #default="{ row }">
                     <template v-if="row.__editing">
                       <template v-if="getEditorType(row, col) === 'select'">
-                        <el-select v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择">
+                        <el-select v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, inoculationDynamicCols)">
                           <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
                         </el-select>
                       </template>
@@ -145,9 +144,9 @@
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
-                      <img v-if="row.alertLevel === 1 || row.alertLevel === 2" :src="jgIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === 3 || row.alertLevel === 4" :src="wjIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === 5 || row.alertLevel === 6" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
+                      <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
+                      <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
@@ -159,7 +158,7 @@
                   <template #default="{ row }">
                     <template v-if="row.__editing">
                       <template v-if="getEditorType(row, col) === 'select'">
-                        <el-select v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择">
+                        <el-select v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, cultureDynamicCols)">
                           <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
                         </el-select>
                       </template>
@@ -559,29 +558,6 @@ const handleInoculationCurrentChange = (row) => {
   refreshCultureList(row);
 };
 
-// mock涂片的列表数据
-const mockTpListResp = () => {
-  return {
-    code: 0,
-    message: "",
-    data: [
-      {
-        id: 10001,
-        stainingProcess: "涂片",
-        examiner: "王小明",
-        examineTime: "2026-02-05 09:30:00",
-        stainMethod: "KOH染色",
-        stainJudge: "成功",
-        smearResult: "未见异常",
-        fungalSmear: "未发现",
-        mycobacteriaSmear: "未发现",
-        alertLevel: "1",
-        alertLevelName: "一级"
-      }
-    ],
-    timestamp: Date.now()
-  };
-};
 
 // 处理涂片的动态字段默认值(共用)
 const ensureSmearDynamicFields = (row, cols) => {
@@ -605,10 +581,11 @@ const mapApiColsToUiCols = (apiCols = []) => {
         .map((o) => {
           const v = o?.result;
           if (v === null || v === undefined || String(v).trim() === "") return null;
-          return { label: String(v), value: String(v) };
+          return { label: String(v), value: String(v), warnLevel: o.warnLevel, positiveType: o.positiveType };
         })
         .filter(Boolean);
-
+       console.log(options,'options');
+       
       const multipleFlag = c?.multipliedResultFlag;
       const multiple = multipleFlag === 1 || multipleFlag === true || multipleFlag === "1";
 
@@ -624,60 +601,48 @@ const mapApiColsToUiCols = (apiCols = []) => {
     .filter(Boolean);
 };
 
-// mock涂片的列属性
-const mockTpColumnPropertyResp = () => {
-  return {
-    code: 200,
-    message: "",
-    data: [
-      {
-        columnName: "染色方法",
-        property: "stainMethod",
-        type: 1,
-        commonList: [{ result: "KOH染色" }, { result: "革兰氏染色" }],
-        multipliedResultFlag: 0,
-        emptyFlag: 1,
-        defaultValue: "KOH染色"
-      },
-      {
-        columnName: "染色判定",
-        property: "stainJudge",
-        type: 1,
-        commonList: [{ result: "成功" }, { result: "失败" }],
-        multipliedResultFlag: 0,
-        emptyFlag: 1,
-        defaultValue: "成功"
-      },
-      {
-        columnName: "涂片结果",
-        property: "smearResult",
-        type: 0,
-        commonList: [],
-        multipliedResultFlag: 0,
-        emptyFlag: 1,
-        defaultValue: ""
-      },
-      {
-        columnName: "真菌涂片",
-        property: "fungalSmear",
-        type: 1,
-        commonList: [{ result: "未发现" }, { result: "发现" }],
-        multipliedResultFlag: 0,
-        emptyFlag: 1,
-        defaultValue: "未发现"
-      },
-      {
-        columnName: "结核杆菌涂片",
-        property: "mycobacteriaSmear",
-        type: 1,
-        commonList: [{ result: "未发现" }, { result: "发现" }],
-        multipliedResultFlag: 1,
-        emptyFlag: 1,
-        defaultValue: "未发现"
-      }
-    ],
-    timestamp: Date.now()
-  };
+const toNumberOrZero = (val) => {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : 0;
+};
+
+const getSelectedOptionsForCol = (row, col) => {
+  const v = row?.[col?.prop];
+  if (v === null || v === undefined || v === "") return [];
+
+  const values = Array.isArray(v) ? v : [v];
+  const opts = Array.isArray(col?.options) ? col.options : [];
+
+  return values
+    .map((x) => {
+      const key = String(x);
+      return opts.find((o) => String(o?.label) === key || String(o?.value) === key) || null;
+    })
+    .filter(Boolean);
+};
+
+const handleDynamicSelectChange = (row, colsRef) => {
+  
+  if (!row) return;
+
+  let maxWarnLevel = 0;
+  let maxPositiveType = 0;
+
+  const cols = colsRef || [];
+  cols.forEach((col) => {
+    if (getEditorType(row, col) !== "select") return;
+    const selectedOpts = getSelectedOptionsForCol(row, col);
+    selectedOpts.forEach((opt) => {      
+      maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));      
+      maxPositiveType = Math.max(maxPositiveType, toNumberOrZero(opt?.positiveType));
+    });
+  });
+  
+  row.alertLevel = maxWarnLevel.toString();
+  row.isPositive = maxPositiveType
+  console.log(row.alertLevel,'alertLevel');
+  console.log(row.isPositive,'isPositive');
+  
 };
 
 // 获取涂片的列属性
@@ -685,12 +650,12 @@ const refreshSmearDynamicCols = async () => {
   try {
     const res = await tab_column_property({ tableType: "TP" });
     const ok = res?.code === 0 || res?.code === 200;
-    const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : mockTpColumnPropertyResp().data;
+    const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
     smearDynamicCols.value = mapApiColsToUiCols(list);
     smearData.value.forEach((r) => ensureSmearDynamicFields(r, smearDynamicCols.value));
   } catch (error) {
     console.error("获取涂片动态列失败:", error);
-    smearDynamicCols.value = mapApiColsToUiCols(mockTpColumnPropertyResp().data);
+    smearDynamicCols.value = mapApiColsToUiCols([]);
     smearData.value.forEach((r) => ensureSmearDynamicFields(r, smearDynamicCols.value));
   }
 };
@@ -711,153 +676,31 @@ const refreshSmearList = async () => {
     });
     const ok = res?.code === 0 || res?.code === 200;
     const apiList = ok && Array.isArray(res?.data) ? res.data : [];
-    const list = apiList.length ? apiList : mockTpListResp().data;
+    const list = apiList.length ? apiList : [];
     smearData.value = list.map(mapApiRowToUiRow);
   } catch (error) {
     console.error("获取涂片列表失败:", error);
-    smearData.value = mockTpListResp().data.map(mapApiRowToUiRow);
+    smearData.value = [].map(mapApiRowToUiRow);
   }
 };
 
-// mock接种列属性
-const mockJzColumnPropertyResp = () => {
-  return {
-    code: 200,
-    message: "",
-    data: [
-      {
-        columnName: "培养方法",
-        property: "inoculationMethod",
-        type: 1,
-        commonList: [{ result: "划线" }, { result: "涂布" }],
-        multipliedResultFlag: 0,
-        emptyFlag: 1,
-        defaultValue: "为单位"
-      },
-      {
-        columnName: "培养条件",
-        property: "cultureConditions",
-        type: 1,
-        commonList: [{ result: "37℃" }, { result: "厌氧" }],
-        multipliedResultFlag: 1,
-        emptyFlag: 1,
-        defaultValue: "问问"
-      },
-      {
-        columnName: "培养结果",
-        property: "cultureResult",
-        type: 0,
-        commonList: [],
-        multipliedResultFlag: 0,
-        emptyFlag: 1,
-        defaultValue: "委任为"
-      },
-      {
-        columnName: "样本量",
-        property: "sampleVolume",
-        type: 0,
-        commonList: [],
-        multipliedResultFlag: 0,
-        emptyFlag: 1,
-        defaultValue: "很容易"
-      },
-      {
-        columnName: "培养性状",
-        property: "cultureCharacteristics",
-        type: 0,
-        commonList: [],
-        multipliedResultFlag: 0,
-        emptyFlag: 1,
-        defaultValue: "二恶"
-      }
-    ],
-    timestamp: Date.now()
-  };
-};
 
 // 查询接种列属性
 const refreshInoculationDynamicCols = async () => {
   try {
     const res = await tab_column_property({ tableType: "JZ" });
     const ok = res?.code === 0 || res?.code === 200;
-    const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : mockJzColumnPropertyResp().data;
+    const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
     inoculationDynamicCols.value = mapApiColsToUiCols(list);
     inoculationData.value.forEach((r) => ensureDynamicFields(r, inoculationDynamicCols.value));
   } catch (error) {
     console.error("获取接种动态列失败:", error);
-    inoculationDynamicCols.value = mapApiColsToUiCols(mockJzColumnPropertyResp().data);
+    inoculationDynamicCols.value = mapApiColsToUiCols([]);
     inoculationData.value.forEach((r) => ensureDynamicFields(r, inoculationDynamicCols.value));
   }
 };
 
-//mock接种列表数据
-const mockJzListResp = () => {
-  return {
-    code: 0,
-    message: "",
-    data: [
-      {
-        id: 20001,
-        applyId: 0,
-        isCritical: 0,
-        isCriticalSent: 0,
-        isPositive: 0,
-        mediumId: 0,
-        mediumCode: "",
-        mediumName: "培养基1",
-        inoculationMethod: "划线",
-        cultureConditions: "37℃",
-        cultureResult: "的风格",
-        sampleVolume: "的风格",
-        cultureCharacteristics: "多个",
-        bottleType: "对方如果",
-        bottleBarcode: "",
-        cultureDuration: "",
-        cultureEndTime: "2025.12.12 12:12:10",
-        cultureNumber: "",
-        instrumentSampleNo: "",
-        instrumentPosition: "",
-        cultureDescription: "",
-        createById: 0,
-        createByName: "",
-        updateById: 0,
-        updateByName: "张晓霞",
-        isDelete: 0,
-        orgId: 0
-      },
-      {
-        id: 20002,
-        applyId: 0,
-        isCritical: 0,
-        isCriticalSent: 0,
-        isPositive: 0,
-        mediumId: 0,
-        mediumCode: "",
-        mediumName: "培养基2",
-        inoculationMethod: "涂布",
-        cultureConditions: "37℃",
-        cultureResult: "",
-        sampleVolume: "",
-        cultureCharacteristics: "",
-        bottleType: "",
-        bottleBarcode: "",
-        cultureDuration: "",
-        cultureEndTime: "2025.12.12 12:12:10",
-        cultureNumber: "",
-        instrumentSampleNo: "",
-        instrumentPosition: "",
-        cultureDescription: "",
-        createById: 0,
-        createByName: "",
-        updateById: 0,
-        updateByName: "张晓霞",
-        isDelete: 0,
-        orgId: 0
-      }
-    ],
-    timestamp: Date.now()
-  };
-};
+
 
 // 接种（JZ）数据处理
 const mapApiInoculationRowToUiRow = (r) => {
@@ -877,111 +720,26 @@ const refreshInoculationList = async () => {
     });
     const ok = res?.code === 0 || res?.code === 200;
     const apiList = ok && Array.isArray(res?.data) ? res.data : [];
-    const list = apiList.length ? apiList : mockJzListResp().data;
+    const list = apiList.length ? apiList : [];
     inoculationData.value = list.map(mapApiInoculationRowToUiRow);
   } catch (error) {
     console.error("获取接种列表失败:", error);
-    inoculationData.value = mockJzListResp().data.map(mapApiInoculationRowToUiRow);
+    inoculationData.value = [].map(mapApiInoculationRowToUiRow);
   }
 };
 
-// mock培养观察表格列属性
-const mockPygcColumnPropertyResp = () => {
-  return {
-    code: 200,
-    message: "",
-    data: [
-      {
-        columnName: "报告值1",
-        property: "reportValueOne",
-        type: 1,
-        commonList: [{ result: "37℃" }, { result: "厌氧" }],
-        multipliedResultFlag: 1,
-        emptyFlag: 1,
-        defaultValue: "wrw4"
-      },
-      {
-        columnName: "报告值2",
-        property: "reportValueTwo",
-        type: 1,
-        commonList: [{ result: "37℃" }, { result: "厌氧" }],
-        multipliedResultFlag: 0,
-        emptyFlag: 1,
-        defaultValue: "werwr"
-      },
-      {
-        columnName: "报告值3",
-        property: "reportValueThree",
-        type: 0,
-        commonList: [],
-        multipliedResultFlag: 0,
-        emptyFlag: 1,
-        defaultValue: "fwsf"
-      },
-      {
-        columnName: "报告值4",
-        property: "reportValueFour",
-        type: 0,
-        commonList: [],
-        multipliedResultFlag: 0,
-        emptyFlag: 1,
-        defaultValue: "424"
-      },
-      {
-        columnName: "报告值5",
-        property: "reportValueFive",
-        type: 0,
-        commonList: [],
-        multipliedResultFlag: 0,
-        emptyFlag: 1,
-        defaultValue: ""
-      }
-    ],
-    timestamp: Date.now()
-  };
-};
-
-// mock培养观察列数据
-const mockPygcListResp = () => {
-  return {
-    code: 0,
-    message: "",
-    data: [
-      {
-        id: 30001,
-        inoculationId: 20001,
-        isCritical: 0,
-        isCriticalSent: 0,
-        isPositive: 0,
-        observationProcess: "培养观察",
-        reportValueOne: "wrw4",
-        reportValueTwo: "werwr",
-        reportValueThree: "fwsf",
-        reportValueFour: "424",
-        reportValueFive: "",
-        createById: 0,
-        createByName: "",
-        updateById: 0,
-        updateByName: "",
-        isDelete: 0,
-        orgId: 0
-      }
-    ],
-    timestamp: Date.now()
-  };
-};
 
 // 查询培养观察表格列属性
 const refreshCultureDynamicCols = async () => {
   try {
-    const res = await tab_column_property({ tableType: "PYGC" });
+    const res = await tab_column_property({ tableType: "PY" });
     const ok = res?.code === 0 || res?.code === 200;
-    const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : mockPygcColumnPropertyResp().data;
+    const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
     cultureDynamicCols.value = mapApiColsToUiCols(list);
     cultureData.value.forEach((r) => ensureDynamicFields(r, cultureDynamicCols.value));
   } catch (error) {
     console.error("获取培养观察动态列失败:", error);
-    cultureDynamicCols.value = mapApiColsToUiCols(mockPygcColumnPropertyResp().data);
+    cultureDynamicCols.value = mapApiColsToUiCols([]);
     cultureData.value.forEach((r) => ensureDynamicFields(r, cultureDynamicCols.value));
   }
 };
@@ -1010,14 +768,14 @@ const refreshCultureList = async (inoculationRow) => {
     });
     const ok = res?.code === 0 || res?.code === 200;
     const apiList = ok && Array.isArray(res?.data) ? res.data : [];
-    const list = apiList.length ? apiList : mockPygcListResp().data;
+    const list = apiList.length ? apiList : [];
     const filtered = (list || []).filter((x) => String(x?.inoculationId) === String(inoculationId));
 
     cultureData.value = filtered.map(mapApiCultureRowToUiRow);
     selected.culture = cultureData.value[0] || null;
   } catch (error) {
     console.error("获取培养观察列表失败:", error);
-    const list = mockPygcListResp().data;
+    const list = [];
     const filtered = (list || []).filter((x) => String(x?.inoculationId) === String(inoculationId));
 
     cultureData.value = filtered.map(mapApiCultureRowToUiRow);
