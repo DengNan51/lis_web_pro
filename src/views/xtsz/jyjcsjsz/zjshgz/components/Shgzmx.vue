@@ -20,18 +20,18 @@
       </div>
       <template v-if="selectedObj?.id || isAdding">
         <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="150px">
-          <template #label-dellaPercent>
-            <span class="text-blue-600">或</span>
-            Della百分比
-          </template>
-          <template #label-historyCompareValue>
-            <span class="text-blue-600">或</span>
-            历史结果差比对值
-          </template>
-          <template #label-calcLogic>
-            <span class="text-blue-600">或</span>
-            多项目结果联合判断
-          </template>
+          <!--<template #label-dellaPercent>-->
+          <!--<span class="text-blue-600">或</span>-->
+          Della百分比报警界限
+          <!--</template>-->
+          <!--<template #label-historyCompareValue>-->
+          <!--<span class="text-blue-600">或</span>-->
+          <!--历史结果差比对值报警界限-->
+          <!--</template>-->
+          <!--<template #label-calcLogic>-->
+          <!--<span class="text-blue-600">或</span>-->
+          <!--多项目结果联合判断-->
+          <!--</template>-->
 
           <!-- 单个项目 -->
           <template #singleItemId>
@@ -150,7 +150,7 @@ const emptyForm = {
   multiItemResult: "",
   multiItemResultHx: computed(() => {
     // 多项目结果联合判断计算逻辑, 空显示字符串
-    return (form.multiOneItemCode || "") + (form.multiOneItemSymbol || "") + (form.multiTwoItemCode || "") + (form.multiTwoItemSymbol || "") + (form.multiThirdItemCode || "") + (form.multiItemResultSymbol || "") + (form.multiItemResult || "");
+    return (form.multiOneItemShortCode || "") + (form.multiOneItemSymbol || "") + (form.multiTwoItemShortCode || "") + (form.multiTwoItemSymbol || "") + (form.multiThirdItemShortCode || "") + (form.multiItemResultSymbol || "") + (form.multiItemResult || "");
   })
 };
 const form = reactive({ ...emptyForm });
@@ -177,14 +177,14 @@ const formConfig = computed(() => [
 
   {
     type: "input",
-    label: "Della百分比",
+    label: "Della百分比报警界限",
     span: 8,
     prop: "dellaPercent",
     attrs: { type: "number" }
   },
   {
     type: "input",
-    label: "历史结果差比对值",
+    label: "历史结果差比对值报警界限",
     span: 8,
     prop: "historyCompareValue"
   },
@@ -219,6 +219,7 @@ const formConfig = computed(() => [
     events: {
       change: (val, datas) => {
         form.multiOneItemCode = datas?.code;
+        form.multiOneItemShortCode = datas?.shortCode;
       }
     }
   },
@@ -246,6 +247,7 @@ const formConfig = computed(() => [
     events: {
       change: (val, datas) => {
         form.multiTwoItemCode = datas?.code;
+        form.multiTwoItemShortCode = datas?.shortCode;
       }
     }
   },
@@ -273,7 +275,7 @@ const formConfig = computed(() => [
     events: {
       change: (val, datas) => {
         form.multiThirdItemCode = datas?.code;
-        form.multiThirdItemName = datas?.tname;
+        form.multiThirdItemShortCode = datas?.shortCode;
       }
     }
   },
@@ -342,7 +344,7 @@ const handleSave = async () => {
   selectedObj.value = null;
   Object.assign(form, emptyForm);
   refreshTable(true);
-  emits('save');
+  emits("save");
 };
 
 const handleDelete = async () => {
