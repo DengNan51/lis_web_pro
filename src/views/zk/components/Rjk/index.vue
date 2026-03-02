@@ -14,9 +14,9 @@
           <el-date-picker v-model="queryForm.date" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY-MM-DD" value-format="YYYY-MM-DD" :clearable="false"  @change="handleQuery"/>
         </div>
         <!-- 查询 -->
-        <el-button type="primary" @click="handleQuery">查询</el-button>
+        <!-- <el-button type="primary" @click="handleQuery">查询</el-button> -->
         <!-- 重置 -->
-        <el-button plain @click="resetQuery">重置</el-button>
+        <!-- <el-button plain @click="resetQuery">重置</el-button> -->
       </div>
     </div>
     <!-- 滚动区域 -->
