@@ -5,7 +5,8 @@
       <div class="flex items-center gap-2 pl-[20px] pr-[8px]" style="border-right: 1px solid #e5e6eb">
         <el-dropdown @command="handleSelectGroup" trigger="click">
           <el-button text>
-            {{ tempSelectedGroup }}
+            <!-- {{ tempSelectedGroup }} -->
+              全部
             <el-icon class="el-icon--right">
               <Plus />
             </el-icon>
@@ -88,7 +89,7 @@ const handleSelectGroup = (groupId) => {
       });
       activeTab.value = groupId;
       tempSelectedGroup.value = group.tname;
-      ElMessage.success(`已添加: ${group.tname}`);
+      // ElMessage.success(`已切换到: ${group.tname}`);
     }
   }
 

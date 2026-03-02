@@ -86,7 +86,9 @@ const emptyForm = {
   applyDeptName: "", // 申请科室名称
   applyUserCode: "", // 申请人编码
   applyUserName: "", // 申请人名称
-  inspectionComment: "" // 检验评语
+  inspectionComment: "", // 检验评语
+  outHospitalNo:'',//门诊号
+  inHospitalNo:'',//住院号
 };
 
 // 表单数据
@@ -249,7 +251,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "门诊号",
       labelPosition: "left",
-      prop: "outpatientNo",
+      prop: "outHospitalNo",
       span: 24,
       attrs: {
         placeholder: "",
@@ -263,7 +265,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "住院号",
       labelPosition: "left",
-      prop: "inpatientNo",
+      prop: "inHospitalNo",
       span: 24,
       attrs: {
         placeholder: "",

@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-28 18:08:12
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-09 10:31:10
+ * @LastEditTime: 2026-02-28 17:57:26
  * @FilePath: \lis_web\src\views\ybcl\components\RightComp\components\ljz\Tab_lsdb.vue
  * @Description: 历史对比页面
 -->
@@ -22,7 +22,7 @@
                 <div class="mb-3">
                   <div class="label-text mb-2">样本类型</div>
                   <el-select v-model="filterForm.sampleType" placeholder="请选择" size="default" style="width: 100%" @change="handleFilterChange">
-                    <el-option v-for="(item,index) in dicts.sample_type" :key="index" :label="item.name" :value="item.value"/>
+                    <el-option v-for="(item, index) in dicts.sample_type" :key="index" :label="item.name" :value="item.value" />
                   </el-select>
                 </div>
 
@@ -66,18 +66,19 @@
         <!-- 表格 -->
         <ShowTable v-else :columns="dynamicColumns" :data="tableData" :pagination-is-show="false" :border="true" :index-type="false" :highlight-current-row="true" :row-style="getRowStyle" @handleCurrentChange="handleRowClick">
           <!-- 动态插槽：第一列（项目名称列） -->
-          <template #rowName="{ row }">
+          <template #lie_name="{ row }">
             <span :class="{ 'font-semibold': isHeaderRow(row) }">
-              {{ row.rowName }}
+              {{ row.lie_name }}
             </span>
           </template>
 
           <!-- 动态插槽：日期列 -->
           <template v-for="col in dateColumns" :key="col.prop" #[col.prop]="{ row }">
             <div :class="getCellClass(row, col.prop)" class="flex items-center justify-center gap-1">
-              <span>{{ getCellContent(row, col.prop) }}</span>
-              <span v-if="getArrowIcon(row, col.prop)" :class="getArrowClass(row, col.prop)">
-                {{ getArrowIcon(row, col.prop) }}
+              <span>{{ row[col.prop]?.content }}</span>
+
+              <span v-if="[1, 2, 3, 4, 5, 6].includes(row[col.prop]?.status)" :class="getArrowClass(row, col.prop)">
+                {{ row[col.prop]?.tag }}
               </span>
             </div>
           </template>
@@ -98,9 +99,9 @@ import { ref, computed, watch } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import LimitEchart from "@/views/zk/echarts/Limit_echart.vue/Limit_echart.vue";
 import { ElMessage } from "element-plus";
-import { 
-  getCurrentUserCheckGroup  //获取当前用户检查小组   获取groupOptions
- } from "@/api/server/ybjy/ybjy_left_yb.js";
+import {
+  getCurrentUserCheckGroup //获取当前用户检查小组   获取groupOptions
+} from "@/api/server/ybjy/ybjy_left_yb.js";
 import {
   ybjy_ty_lsdb_list, //上面  右侧 列表数据查询
   ybjy_ty_lsdb_graphic //趋势图
@@ -164,7 +165,7 @@ const fetchGroupOptions = async () => {
     const res = await getCurrentUserCheckGroup();
     if (res?.code === 200 && res?.data) {
       // 后端返回格式：[{ id: 1, tname: "临检", spcialtyType: "clinical" }, ...]
-      groupOptions.value = (res.data || []).map(item => ({
+      groupOptions.value = (res.data || []).map((item) => ({
         label: item.tname || item.groupName || `小组${item.id}`,
         value: item.id,
         checked: false
@@ -193,22 +194,22 @@ const handleQuery = async () => {
     const res = await ybjy_ty_lsdb_list({
       sampleId: props.sampleData?.id,
       sampleType: filterForm.value.sampleType,
-      startTime: filterForm.value.dateRange?.[0]?.replace(/\//g, '-') || "",
-      endTime: filterForm.value.dateRange?.[1]?.replace(/\//g, '-') || "",
+      startTime: filterForm.value.dateRange?.[0]?.replace(/\//g, "-") || "",
+      endTime: filterForm.value.dateRange?.[1]?.replace(/\//g, "-") || "",
       currentItemFlag: filterForm.value.currentItemFlag,
-      groupIds: checkedGroups.map(g => g.value)
+      groupIds: checkedGroups.map((g) => g.value)
     });
 
     if (res?.code === 0 || res?.code === 200) {
       // 处理接口返回的数据
-      const responseData = res.data || [];
+      let responseData = res.data || [];
       console.log("接口返回数据:", responseData);
-      
+
       // 接口返回 MapObject 数组（动态键值对结构）
       // 需要根据实际返回的数据结构进行解析
       // 示例格式：[{key1: value1, key2: value2}, ...]
       // 其中 key 为动态日期列，value 为检验项目数据
-      
+
       // 如果接口返回空数据或格式不符，使用模拟数据
       if (!responseData || responseData.length === 0) {
         ElMessage.warning("暂无历史对比数据");
@@ -216,427 +217,13 @@ const handleQuery = async () => {
         dateColumns.value = [];
         return;
       }
-      
-      // TODO: 根据实际返回格式处理数据
-      // 当前使用模拟数据格式进行开发测试
-      const mockData = {
-      // 动态日期列 - 7个历史检验记录
-      dateColumns: [
-        { date: "2025-10-10", time: "10:00:00", instrument: "日立8921", count: 1 },
-        { date: "2025-10-08", time: "10:00:00", instrument: "日立8921", count: 2 },
-        { date: "2025-10-03", time: "10:00:00", instrument: "日立8921", count: 3 },
-        { date: "2025-10-02", time: "10:00:00", instrument: "日立8921", count: 1 },
-        { date: "2025-10-01", time: "10:00:00", instrument: "日立8921", count: 67 },
-        { date: "2025-10-01", time: "07:00:00", instrument: "日立8921", count: 2 },
-        { date: "2025-10-01", time: "05:00:00", instrument: "日立8921", count: 1 }
-      ],
-      // 表格行数据
-      rows: [
-        // ========== 表头行（固定3行）==========
-        {
-          rowType: "header",
-          rowName: "检验小组",
-          values: [
-            { content: "临检", status: "normal" },
-            { content: "临检", status: "normal" },
-            { content: "小组2", status: "normal" },
-            { content: "小组3", status: "normal" },
-            { content: "小组2", status: "normal" },
-            { content: "小组2", status: "normal" },
-            { content: "小组2", status: "normal" }
-          ]
-        },
-        {
-          rowType: "header",
-          rowName: "样本号",
-          values: [
-            { content: "1", status: "normal" },
-            { content: "2", status: "normal" },
-            { content: "3", status: "normal" },
-            { content: "1", status: "normal" },
-            { content: "67", status: "normal" },
-            { content: "2", status: "normal" },
-            { content: "1", status: "normal" }
-          ]
-        },
-        {
-          rowType: "header",
-          rowName: "样本类型",
-          values: [
-            { content: "血清", status: "normal" },
-            { content: "血清", status: "normal" },
-            { content: "血清", status: "normal" },
-            { content: "血清", status: "normal" },
-            { content: "血清", status: "normal" },
-            { content: "血清", status: "normal" },
-            { content: "血清", status: "normal" }
-          ]
-        },
-
-        // ========== 检验项目行（动态）==========
-        {
-          rowType: "project",
-          rowName: "钙",
-          projectId: "ca",
-          values: [
-            { content: "4.52", status: "normal" },
-            { content: "6.2", status: "high" },
-            { content: "6.6", status: "high" },
-            { content: "6.0", status: "high" },
-            { content: "8.2", status: "high" },
-            { content: "6.2", status: "high" },
-            { content: "10.0", status: "high" }
-          ],
-          limitUp: 5.5,
-          limitDown: 2.0
-        },
-        {
-          rowType: "project",
-          rowName: "钾",
-          projectId: "k",
-          values: [
-            { content: "20", status: "high" },
-            { content: "10", status: "normal" },
-            { content: "30", status: "high" },
-            { content: "8.5", status: "normal" },
-            { content: "12.3", status: "normal" },
-            { content: "3.2", status: "low" },
-            { content: "14.8", status: "normal" }
-          ],
-          limitUp: 15.0,
-          limitDown: 5.0
-        },
-        {
-          rowType: "project",
-          rowName: "钠",
-          projectId: "na",
-          values: [
-            { content: "138", status: "normal" },
-            { content: "142", status: "normal" },
-            { content: "135", status: "low" },
-            { content: "145", status: "normal" },
-            { content: "140", status: "normal" },
-            { content: "139", status: "normal" },
-            { content: "141", status: "normal" }
-          ],
-          limitUp: 145.0,
-          limitDown: 136.0
-        },
-        {
-          rowType: "project",
-          rowName: "氯",
-          projectId: "cl",
-          values: [
-            { content: "102", status: "normal" },
-            { content: "98", status: "normal" },
-            { content: "105", status: "normal" },
-            { content: "100", status: "normal" },
-            { content: "103", status: "normal" },
-            { content: "99", status: "normal" },
-            { content: "101", status: "normal" }
-          ],
-          limitUp: 106.0,
-          limitDown: 96.0
-        },
-        {
-          rowType: "project",
-          rowName: "丙氨酸氨基转移酶",
-          projectId: "alt",
-          values: [
-            { content: "45", status: "normal" },
-            { content: "52", status: "high" },
-            { content: "48", status: "normal" },
-            { content: "55", status: "high" },
-            { content: "42", status: "normal" },
-            { content: "38", status: "normal" },
-            { content: "60", status: "high" }
-          ],
-          limitUp: 50.0,
-          limitDown: 7.0
-        },
-        {
-          rowType: "project",
-          rowName: "天门冬氨酸氨基转移酶",
-          projectId: "ast",
-          values: [
-            { content: "35", status: "normal" },
-            { content: "42", status: "high" },
-            { content: "38", status: "normal" },
-            { content: "45", status: "high" },
-            { content: "32", status: "normal" },
-            { content: "28", status: "normal" },
-            { content: "50", status: "high" }
-          ],
-          limitUp: 40.0,
-          limitDown: 13.0
-        },
-        {
-          rowType: "project",
-          rowName: "总蛋白",
-          projectId: "tp",
-          values: [
-            { content: "72", status: "normal" },
-            { content: "68", status: "normal" },
-            { content: "75", status: "normal" },
-            { content: "70", status: "normal" },
-            { content: "73", status: "normal" },
-            { content: "69", status: "normal" },
-            { content: "71", status: "normal" }
-          ],
-          limitUp: 85.0,
-          limitDown: 65.0
-        },
-        {
-          rowType: "project",
-          rowName: "白蛋白",
-          projectId: "alb",
-          values: [
-            { content: "42", status: "normal" },
-            { content: "38", status: "normal" },
-            { content: "45", status: "normal" },
-            { content: "40", status: "normal" },
-            { content: "43", status: "normal" },
-            { content: "39", status: "normal" },
-            { content: "41", status: "normal" }
-          ],
-          limitUp: 55.0,
-          limitDown: 40.0
-        },
-        {
-          rowType: "project",
-          rowName: "球蛋白",
-          projectId: "glob",
-          values: [
-            { content: "30", status: "normal" },
-            { content: "30", status: "normal" },
-            { content: "30", status: "normal" },
-            { content: "30", status: "normal" },
-            { content: "30", status: "normal" },
-            { content: "30", status: "normal" },
-            { content: "30", status: "normal" }
-          ],
-          limitUp: 35.0,
-          limitDown: 20.0
-        },
-        {
-          rowType: "project",
-          rowName: "碱性磷酸酶",
-          projectId: "alp",
-          values: [
-            { content: "85", status: "normal" },
-            { content: "92", status: "normal" },
-            { content: "88", status: "normal" },
-            { content: "95", status: "normal" },
-            { content: "82", status: "normal" },
-            { content: "90", status: "normal" },
-            { content: "87", status: "normal" }
-          ],
-          limitUp: 125.0,
-          limitDown: 35.0
-        },
-        {
-          rowType: "project",
-          rowName: "γ-谷氨酰转肽酶",
-          projectId: "ggt",
-          values: [
-            { content: "32", status: "normal" },
-            { content: "45", status: "normal" },
-            { content: "38", status: "normal" },
-            { content: "52", status: "high" },
-            { content: "35", status: "normal" },
-            { content: "42", status: "normal" },
-            { content: "48", status: "normal" }
-          ],
-          limitUp: 50.0,
-          limitDown: 7.0
-        },
-        {
-          rowType: "project",
-          rowName: "总胆红素",
-          projectId: "tbil",
-          values: [
-            { content: "15.2", status: "normal" },
-            { content: "18.5", status: "normal" },
-            { content: "16.8", status: "normal" },
-            { content: "22.3", status: "high" },
-            { content: "14.5", status: "normal" },
-            { content: "17.2", status: "normal" },
-            { content: "19.8", status: "normal" }
-          ],
-          limitUp: 21.0,
-          limitDown: 3.4
-        },
-        {
-          rowType: "project",
-          rowName: "直接胆红素",
-          projectId: "dbil",
-          values: [
-            { content: "5.2", status: "normal" },
-            { content: "6.5", status: "normal" },
-            { content: "5.8", status: "normal" },
-            { content: "7.3", status: "normal" },
-            { content: "4.5", status: "normal" },
-            { content: "6.2", status: "normal" },
-            { content: "5.8", status: "normal" }
-          ],
-          limitUp: 8.0,
-          limitDown: 0.0
-        },
-        {
-          rowType: "project",
-          rowName: "间接胆红素",
-          projectId: "ibil",
-          values: [
-            { content: "10.0", status: "normal" },
-            { content: "12.0", status: "normal" },
-            { content: "11.0", status: "normal" },
-            { content: "15.0", status: "high" },
-            { content: "10.0", status: "normal" },
-            { content: "11.0", status: "normal" },
-            { content: "14.0", status: "normal" }
-          ],
-          limitUp: 13.7,
-          limitDown: 1.7
-        },
-        {
-          rowType: "project",
-          rowName: "尿素",
-          projectId: "urea",
-          values: [
-            { content: "5.2", status: "normal" },
-            { content: "4.8", status: "normal" },
-            { content: "5.5", status: "normal" },
-            { content: "4.2", status: "normal" },
-            { content: "5.8", status: "normal" },
-            { content: "5.0", status: "normal" },
-            { content: "4.5", status: "normal" }
-          ],
-          limitUp: 7.1,
-          limitDown: 2.6
-        },
-        {
-          rowType: "project",
-          rowName: "肌酐",
-          projectId: "cr",
-          values: [
-            { content: "85", status: "normal" },
-            { content: "92", status: "normal" },
-            { content: "88", status: "normal" },
-            { content: "95", status: "normal" },
-            { content: "82", status: "normal" },
-            { content: "90", status: "normal" },
-            { content: "87", status: "normal" }
-          ],
-          limitUp: 111.0,
-          limitDown: 59.0
-        },
-        {
-          rowType: "project",
-          rowName: "尿酸",
-          projectId: "ua",
-          values: [
-            { content: "320", status: "normal" },
-            { content: "385", status: "normal" },
-            { content: "410", status: "high" },
-            { content: "395", status: "normal" },
-            { content: "350", status: "normal" },
-            { content: "420", status: "high" },
-            { content: "380", status: "normal" }
-          ],
-          limitUp: 400.0,
-          limitDown: 208.0
-        },
-        {
-          rowType: "project",
-          rowName: "葡萄糖",
-          projectId: "glu",
-          values: [
-            { content: "5.2", status: "normal" },
-            { content: "4.8", status: "normal" },
-            { content: "6.5", status: "high" },
-            { content: "5.5", status: "normal" },
-            { content: "4.2", status: "low" },
-            { content: "5.8", status: "normal" },
-            { content: "5.0", status: "normal" }
-          ],
-          limitUp: 6.1,
-          limitDown: 4.4
-        },
-        {
-          rowType: "project",
-          rowName: "甘油三酯",
-          projectId: "tg",
-          values: [
-            { content: "1.2", status: "normal" },
-            { content: "1.5", status: "normal" },
-            { content: "1.8", status: "high" },
-            { content: "1.3", status: "normal" },
-            { content: "1.6", status: "normal" },
-            { content: "1.4", status: "normal" },
-            { content: "1.7", status: "normal" }
-          ],
-          limitUp: 1.7,
-          limitDown: 0.0
-        },
-        {
-          rowType: "project",
-          rowName: "总胆固醇",
-          projectId: "tc",
-          values: [
-            { content: "4.8", status: "normal" },
-            { content: "5.2", status: "normal" },
-            { content: "5.8", status: "high" },
-            { content: "5.0", status: "normal" },
-            { content: "4.5", status: "normal" },
-            { content: "5.5", status: "normal" },
-            { content: "5.3", status: "normal" }
-          ],
-          limitUp: 5.7,
-          limitDown: 0.0
-        },
-        {
-          rowType: "project",
-          rowName: "高密度脂蛋白胆固醇",
-          projectId: "hdl",
-          values: [
-            { content: "1.2", status: "normal" },
-            { content: "1.5", status: "normal" },
-            { content: "1.3", status: "normal" },
-            { content: "1.4", status: "normal" },
-            { content: "1.6", status: "normal" },
-            { content: "1.1", status: "low" },
-            { content: "1.5", status: "normal" }
-          ],
-          limitUp: 999.0,
-          limitDown: 1.16
-        },
-        {
-          rowType: "project",
-          rowName: "低密度脂蛋白胆固醇",
-          projectId: "ldl",
-          values: [
-            { content: "3.2", status: "normal" },
-            { content: "3.5", status: "high" },
-            { content: "3.8", status: "high" },
-            { content: "3.0", status: "normal" },
-            { content: "2.8", status: "normal" },
-            { content: "3.6", status: "high" },
-            { content: "3.3", status: "normal" }
-          ],
-          limitUp: 3.4,
-          limitDown: 0.0
-        }
-      ]
-    };
 
       // 处理接口数据
-      processTableData(mockData);
+      processTableData(responseData);
     } else {
-      ElMessage.error(res?.message || "查询失败");
     }
   } catch (error) {
     console.error("查询失败:", error);
-    ElMessage.error("查询失败，请重试");
   } finally {
     loading.value = false;
   }
@@ -645,39 +232,31 @@ const handleQuery = async () => {
 // ========== 处理表格数据 ==========
 const processTableData = (data) => {
   // 构建动态日期列
-  dateColumns.value = data.dateColumns.map((col, index) => ({
-    prop: `date_${index}`,
-    label: col.date,
-    instrument: col.instrument,
-    count: col.count,
-    width: "140px",
-    align: "center"
-  }));
 
+  let headerKey = [];
+  for (let key in data[0]) {
+    //如果key的名字包含data_
+    if (key.includes("data_")) {
+      headerKey.push({
+        prop: key,
+        label: data[0][key]?.content,
+        width: "140px",
+        align: "center"
+      });
+    }
+  }
+  dateColumns.value = headerKey;
+  console.log("dateColumns.value", dateColumns.value);
   // 转换行数据为表格格式
-  rawTableData.value = data.rows.map((row) => {
-    const rowData = {
-      rowType: row.rowType,
-      rowName: row.rowName,
-      projectId: row.projectId,
-      limitUp: row.limitUp,
-      limitDown: row.limitDown
-    };
-
-    // 将 values 数组转换为 date_0, date_1, date_2... 格式
-    row.values.forEach((val, index) => {
-      rowData[`date_${index}`] = val;
-    });
-
-    return rowData;
-  });
+  rawTableData.value = data.slice(1);
+  console.log("rawTableData", rawTableData.value);
 };
 
 // ========== 动态表格列配置 ==========
 const dynamicColumns = computed(() => {
   const columns = [
     {
-      prop: "rowName",
+      prop: "lie_name",
       label: "检验日期", // 第一列表头显示"检验日期"
       width: "150px",
       fixed: "left",
@@ -689,7 +268,7 @@ const dynamicColumns = computed(() => {
   dateColumns.value.forEach((col) => {
     columns.push({
       prop: col.prop,
-      label: `${col.label} ${col.instrument}\n${col.count}`,
+      label: col.label,
       width: col.width,
       align: col.align
     });
@@ -727,15 +306,10 @@ const getCellClass = (row, prop) => {
   const cellData = row[prop];
   if (!cellData || !cellData.status) return "";
 
-  if (cellData.status === "high" || cellData.status === "low") {
-    return "text-red-500 font-semibold";
+  if ([1, 2, 3, 4, 5, 6].includes(cellData.status)) {
+    return "text-[#D54941] font-semibold";
   }
   return "";
-};
-
-const getCellContent = (row, prop) => {
-  const cellData = row[prop];
-  return cellData?.content || "";
 };
 
 // 获取箭头图标
@@ -743,10 +317,8 @@ const getArrowIcon = (row, prop) => {
   const cellData = row[prop];
   if (!cellData || !cellData.status || !cellData.content) return "";
 
-  if (cellData.status === "high") {
-    return "↑"; // 向上箭头
-  } else if (cellData.status === "low") {
-    return "↓"; // 向下箭头
+  if ([1, 2, 3, 4, 5, 6].includes(cellData.status)) {
+    return cellData.tag; // 向上箭头
   }
   return "";
 };
@@ -756,8 +328,8 @@ const getArrowClass = (row, prop) => {
   const cellData = row[prop];
   if (!cellData || !cellData.status) return "";
 
-  if (cellData.status === "high" || cellData.status === "low") {
-    return "text-red-500 font-bold text-lg";
+  if ([1, 2, 3, 4, 5, 6].includes(cellData.status)) {
+    return "text-[#D54941] font-bold text-lg";
   }
   return "";
 };
@@ -765,7 +337,7 @@ const getArrowClass = (row, prop) => {
 // ========== 点击行事件 ==========
 const handleRowClick = (row) => {
   // 只有项目行才能点击
-  if (row.rowType !== "project") {
+  if (!row.id) {
     return;
   }
 
@@ -790,11 +362,11 @@ const loadChartData = async (projectRow) => {
   try {
     // 调用趋势图接口
     const res = await ybjy_ty_lsdb_graphic({
-      sampleId: props.sampleData?.id || 0,
-      itemId: projectRow.itemId || projectRow.projectId, // 项目ID
-      resultNo: projectRow.resultNo || 0, // 结果序号
-      startTime: filterForm.value.dateRange?.[0]?.replace(/\//g, '-') || "",
-      endTime: filterForm.value.dateRange?.[1]?.replace(/\//g, '-') || ""
+      sampleId: props.sampleData?.id,
+      itemId: projectRow.id,
+      // resultNo: projectRow.resultNo, // 结果序号
+      startTime: filterForm.value.dateRange?.[0],
+      endTime: filterForm.value.dateRange?.[1]
     });
 
     if (res?.code === 0 || res?.code === 200) {
@@ -802,22 +374,22 @@ const loadChartData = async (projectRow) => {
       // yAxisData, xAxisData, limitUp, limitDown, qcData, series
       // 需要转换为 Limit_echart 组件期望的格式
       const apiData = res.data || {};
-      
+
       // 转换 series 数据格式
-      const convertedSeries = (apiData.series || []).map(s => ({
+      const convertedSeries = (apiData.series || []).map((s) => ({
         name: s.name,
         color: s.color,
         // 合并 data, normalData, excludedData
-        data: [...(s.data || []), ...(s.normalData || []), ...(s.excludedData || [])].map(item => ({
+        data: [...(s.data || [])].map((item) => ({
           date: item.date,
           value: item.value,
-          yqName: item.instrumentName || '',
-          count: 1 // 接口数据中没有 count，暂时使用1
+          yqName: item.instrumentName || "",
+          count: item.count // 接口数据中没有 count
         }))
       }));
 
       chartData.value = {
-        title: `检验项目趋势 — ${projectRow.rowName}`,
+        title: `检验项目趋势 — ${projectRow.lie_name}`,
         limitUp: apiData.limitUp,
         limitDown: apiData.limitDown,
         yAxisData: apiData.yAxisData || [],

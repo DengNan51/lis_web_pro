@@ -145,7 +145,11 @@ const onRowClick = (row) => {
 
 const delInstruments = async () => {
   if (!selectedRow.value || !selectedRow.value.id) return;
-  await ElMessageBox.confirm("是否确定删除此仪器", "提示", { type: "warning" });
+  await ElMessageBox.confirm("是否确定删除此仪器", "提示", {
+    type: "warning",
+    confirmButtonText: "确认",
+    cancelButtonText: "取消"
+      });
   const res = await yqsz_del({ ids: [selectedRow.value.id] });
   if (res?.code === 0 || res?.code === 200) {
     selectedRow.value = null;
