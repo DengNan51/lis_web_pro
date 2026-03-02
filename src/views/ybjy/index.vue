@@ -380,6 +380,10 @@ const handleRefresh = () => {
     leftCompRef.value.refreshList();
     ElMessage.success("刷新成功");
   }
+      // 调用 leftComp 的 clearBaseForm 方法清空基本信息表单
+  if (leftCompRef.value?.clearBaseForm) {
+    leftCompRef.value.clearBaseForm();
+  }
   isAddStatus.value = false; // 刷新时退出新增状态
 };
 
