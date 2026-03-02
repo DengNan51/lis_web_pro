@@ -41,7 +41,7 @@
               clearable
               class="w-[240px]"
               :httpFn="xmsz_getTableList"
-              :sendData="{ status: 1 }"
+              :sendData="{ status: 1, testGroupId: props.selectedRow.sampleGroup }"
               label="tname"
               value="id"
               listName="records"
@@ -228,7 +228,9 @@ const formConfig = computed(() => [
       httpFn: xmsz_getTableList,
       label: "tname",
       value: "id",
-      listName: "records"
+      listName: "records",
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum"
     },
     events: {
       change: (val, datas) => {
@@ -256,7 +258,9 @@ const formConfig = computed(() => [
       httpFn: xmsz_getTableList,
       label: "tname",
       value: "id",
-      listName: "records"
+      listName: "records",
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum"
     },
     events: {
       change: (val, datas) => {
@@ -284,7 +288,9 @@ const formConfig = computed(() => [
       httpFn: xmsz_getTableList,
       label: "tname",
       value: "id",
-      listName: "records"
+      listName: "records",
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum"
     },
     events: {
       change: (val, datas) => {

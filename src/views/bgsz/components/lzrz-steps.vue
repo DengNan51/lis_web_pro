@@ -1,14 +1,19 @@
 <script setup>
-import { onMounted, ref } from "vue";
-import { getLogList } from "@/api/server/bgsz/bgsz.js";
+import { onMounted, ref, watch } from "vue";
+import { getLogBySampleId } from "@/api/server/bgsz/bgsz.js";
 
-const props = defineProps({});
+const props = defineProps({
+  id: {
+    type: String,
+    default: ""
+  }
+});
 
 const steps = ref([]);
 
 const getList = () => {
-  getLogList({}).then((res) => {
-    steps.value = res.data?.records?.map((item) => {
+  getLogBySampleId({ labApplyId: props.id }).then((res) => {
+    steps.value = res.data?.map((item) => {
       return {
         ...item,
         stepStyle: { color: item.isRed ? "rgba(0, 0, 0, 0.40)" : "#2BA471" }
@@ -17,9 +22,14 @@ const getList = () => {
   });
 };
 
-onMounted(() => {
-  getList();
-});
+watch(
+  () => props.id,
+  (newVal) => {
+    if (newVal) {
+      getList();
+    }
+  }
+);
 
 defineExpose({
   getList

@@ -13,3 +13,8 @@ export const getLogList = (data) => {
     params: data
   });
 };
+
+// 根据样本ID查询日志 get /lab-apply-log/{labApplyId}
+export const getLogBySampleId = (data) => {
+  return http.request("get", `/lab-apply-log/${data.labApplyId}`);
+};

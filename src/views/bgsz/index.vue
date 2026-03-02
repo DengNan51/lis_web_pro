@@ -59,11 +59,26 @@
     </div>
 
     <!-- 流程步骤-->
-    <lzrz-steps></lzrz-steps>
+    <lzrz-steps :id="labApplyId"></lzrz-steps>
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :indexType="false" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+      <ShowTable
+        ref="tableRef"
+        :indexType="false"
+        :columns="columns"
+        :highlight-current-row="true"
+        :pagination-is-show="true"
+        :get-list-api="getListApi"
+        :is-show-selection="true"
+        :row-style="getRowStyle"
+        @handleSelectionChange="handleSelectionChange"
+        @handleCurrentChange="
+          (row) => {
+            labApplyId = row?.id;
+          }
+        "
+      >
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag" size="small">急</el-tag>
           <span v-else></span>
@@ -93,6 +108,8 @@ import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { getPrintConfigApi } from "@/api/server/print";
 import LzrzDialog from "./components/lzrz_dialog.vue";
 import { getSampleList } from "@/api/server/bgsz/bgsz.js";
+
+const labApplyId = ref();
 
 const lzrzDialogRef = ref();
 
