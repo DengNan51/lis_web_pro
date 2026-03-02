@@ -161,3 +161,14 @@ export const ybjy_left_checkPassword = (data) => {
     data: data
   });
 };
+//样本检验-左边-根据检验组ID查询规则列表 get /intelligentReviewRule/list/{testGroupId}
+export const ybjy_left_getZnshszRules = (data) => {
+  return http.request("get", `/intelligentReviewRule/list/${data.testGroupId}`, {
+  });
+};
+//样本检验-左边-批量保存智能审核规则 post /intelligentReviewRule/batchSave
+export const ybjy_left_batchSave_znshsz = (data) => {
+  return http.request("post", "/intelligentReviewRule/batchSave", {
+    data: data
+  });
+};

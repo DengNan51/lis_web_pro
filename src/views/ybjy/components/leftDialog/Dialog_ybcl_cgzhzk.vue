@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-28 18:08:12
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-24 15:43:12
+ * @LastEditTime: 2026-03-02 11:39:43
  * @FilePath: \lis_web\src\views\ybcl\components\leftDialog\Dialog_ybcl_cgzhzk.vue
  * @Description: 常规转质控弹窗
 -->
@@ -72,7 +72,7 @@ const tableRef = ref(null);
 
 // 表格列配置（使用后端返回字段）
 const columns = [
-  { prop: "checkDate", label: "核收日期", minWidth: 120 },
+  { prop: "acceptTime", label: "核收日期", minWidth: 120 },
   { prop: "sampleNo", label: "样本号", minWidth: 120 },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "barCode", label: "条码号", minWidth: 120 }
