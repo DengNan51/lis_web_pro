@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-02-04 12:15:17
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-26 14:27:01
+ * @LastEditTime: 2026-03-02 16:51:19
  * @FilePath: \lis_web\src\api\server\ybjy\ybjy_right_ljz.js
  * @Description: 样本检验-通用组-接口定义
  */
@@ -178,6 +178,12 @@ export const ybjy_ty_lsdb_list = (data) => {
 // 样本检验-通用-历史对比 趋势图 post /sampleProcess/item/history/graphic
 export const ybjy_ty_lsdb_graphic = (data) => {
   return http.request("post", "/sampleProcess/item/history/graphic", {
+    data: data
+  });
+};
+// 样本检验-通用-历史对比 获取查询时间范围  post /sampleProcess/item/history/graphic
+export const ybjy_ty_lsdb_getDateRange = (data) => {
+  return http.request("post", "/system/params/valueByCodeGroupId", {
     data: data
   });
 };
