@@ -44,6 +44,10 @@ const columns = computed(() => [
   }
 ]);
 
+const getData = () => {
+
+}
+
 const open = () => {
   visible.value = true;
 };
