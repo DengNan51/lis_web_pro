@@ -3,8 +3,8 @@
         <!-- 顶部筛选区域 -->
         <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
             <div class="flex items-center gap-[12px] flex-wrap">
-                <el-select v-model="query.visitType" placeholder="日期类型" class="w-[100px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
+                <el-select v-model="query.timeType" placeholder="日期类型" class="w-[100px]" clearable>
+                    <el-option v-for="(item, index) in timeSelectList" :key="index" :label="item.name"
                         :value="item.value" />
                 </el-select>
                 <el-date-picker v-model="query.checkDate" type="daterange" range-separator="-" start-placeholder="开始日期"
@@ -13,9 +13,9 @@
                     style="width: 300px;" />
 
                 <span class="text-sm text-gray-600">申请科室</span>
-                <el-select v-model="query.applyDeptId" placeholder="请选择申请科室" class="w-[230px]" clearable>
+                <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[230px]" clearable>
                     <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
-                        :value="item.value" />
+                        :value="item.code" />
                 </el-select>
 
                 <span class="text-sm text-gray-600">就诊类型</span>
@@ -31,8 +31,8 @@
                 </el-select>
 
                 <span class="text-sm text-gray-600">检验小组</span>
-                <el-select v-model="query.sampleGroup" placeholder="请选择检验小组" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
+                <el-select v-model="query.testGroupId" placeholder="请选择检验小组" class="w-[230px]" clearable>
+                    <el-option v-for="(item, index) in testGroupList" :key="index" :label="item.name"
                         :value="item.value" />
                 </el-select>
 
@@ -42,8 +42,7 @@
                         :value="item.value" />
                 </el-select>
 
-                <span class="text-sm text-gray-600">项目名称</span>
-                <el-input v-model="query.keyword" placeholder="请输入项目名称" class="w-[230px]" clearable>
+                <el-input v-model="query.keyword" placeholder="姓名、门诊/住院号、登记号" class="w-[230px]" clearable>
                 </el-input>
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -60,7 +59,7 @@
 
             <!-- 动态组件内容区 -->
             <div class="flex-1 overflow-hidden">
-                <component :is="currentComponent" :query="query" ref="childComponentRef" />
+                <component :is="currentComponent" :query="query" :testGroupList="testGroupList" ref="childComponentRef" />
             </div>
         </div>
     </div>
@@ -74,6 +73,8 @@ import dayjs from "dayjs"
 import { ref, computed, reactive } from "vue";
 import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
+import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
+import { onMounted } from "vue";
 
 const activeTab = ref("Cxjg");
 
@@ -91,18 +92,57 @@ const { dicts } = useDicts([
 ]);
 
 const emptyForm = {
-    keyword: "",
-    checkDate: "",
-    applyDeptId: "",
+    timeType: '1',
+    checkDate: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+    applyDeptCode: "",
     visitType: "",
     sampleType: "",
-    sampleGroup: "",
+    testGroupId: "",
     experimentalType: "",
-    checkDate: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")]
+    keyword: "",
 };
 const query = reactive({ ...emptyForm });
 
 const childComponentRef = ref(null);
+
+const timeSelectList = [
+    {
+        name: "检验日期",
+        value: "1"
+    },
+    {
+        name: "申请日期",
+        value: "2"
+    },
+]
+
+const testGroupList = ref([])
+
+const getTestGroup = async () => {
+    try {
+        const res = await jyzsz_getTableList({
+            keyword: '',
+            currentPage: 1,
+            pageIndex: 1,
+            pageNum: 1,
+            pageSize: 1000
+        })
+        if (res.code === 200) {
+            testGroupList.value = res.data.records.filter(e => e.spcialtyTypeName === '微生物').map(e => {
+                return {
+                    name: e.tname,
+                    value: e.id
+                }
+            })
+            // 数据加载完成后触发子组件刷新
+            if (childComponentRef.value && childComponentRef.value.refreshTable) {
+                childComponentRef.value.refreshTable();
+            }
+        }
+    } catch (error) {
+        console.error("查询样本组失败:", error);
+    }
+}
 
 const handleSearch = () => {
     // 调用子组件的刷新方法
@@ -120,6 +160,10 @@ const handleReset = () => {
 const handleExport = () => {
     ElMessage.info('待完成')
 }
+
+onMounted(() => {
+    getTestGroup()
+})
 </script>
 
 <style scoped>

@@ -1,20 +1,24 @@
 <template>
     <div class="w-full h-full p-[12px]">
         <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
-            :get-list-api="getListApi" />
+            :get-list-api="getListApi" :is-loading="true" />
 
     </div>
 </template>
 
 <script setup>
 import ShowTable from "@/components/showTable/index.vue";
-import { ref, onMounted } from "vue";
+import { ref } from "vue";
 import { positive_sample_api } from "@/api/server/wsw/wswxgtj"
 
 const props = defineProps({
     query: {
         type: Object,
         default: () => ({})
+    },
+    testGroupList: {
+        type: Array,
+        default: () => ([])
     }
 })
 
@@ -22,23 +26,22 @@ const tableRef = ref(null);
 
 // 表格列配置
 const columns = [
-    { prop: "checkDate", label: "检验时间", minWidth: 120, showOverflowTooltip: true },
-    { prop: "sampleGroup", label: "检验小组", minWidth: 100, showOverflowTooltip: true },
+    { prop: "inspectionTime", label: "检验时间", minWidth: 150, showOverflowTooltip: true },
+    { prop: "testGroup", label: "检验小组", minWidth: 100, showOverflowTooltip: true },
     { prop: "sampleNo", label: "样本号", width: 100, showOverflowTooltip: true },
     { prop: "barCode", label: "条码号", showOverflowTooltip: true },
-    { prop: "visitNo", label: "登记号", showOverflowTooltip: true },
+    { prop: "patientId", label: "登记号", showOverflowTooltip: true },
     { prop: "patientName", label: "姓名", showOverflowTooltip: true },
-    { prop: "patientSex", label: "性别", },
-    { prop: "age", label: "年龄", },
-    { prop: "outHospitalNo", label: "门诊号/住院号", minWidth: 120, showOverflowTooltip: true },
-    { prop: "sampleGroupName", label: "分管类型", showOverflowTooltip: true },
-    { prop: "sampleTypeName", label: "样本类型", showOverflowTooltip: true },
-    { prop: "itemName", label: "检验项目", showOverflowTooltip: true },
-    { prop: "status", label: "检出细菌", showOverflowTooltip: true },
-    { prop: "status", label: "抗生素", showOverflowTooltip: true },
+    { prop: "patientSexName", label: "性别", showOverflowTooltip: true },
+    { prop: "age", label: "年龄", showOverflowTooltip: true },
+    { prop: "visitNo", label: "门诊号/住院号", minWidth: 120, showOverflowTooltip: true },
+    { prop: "sampleType", label: "样本类型", showOverflowTooltip: true },
+    { prop: "labApplyItem", label: "检验项目", showOverflowTooltip: true },
+    { prop: "microbeName", label: "检出细菌", showOverflowTooltip: true },
+    { prop: "antibioticName", label: "抗生素", showOverflowTooltip: true },
     { prop: "experimentType", label: "实验类型", showOverflowTooltip: true },
-    { prop: "itemResult", label: "检验结果", showOverflowTooltip: true },
-    { prop: "applyTime", label: "申请时间", showOverflowTooltip: true },
+    { prop: "reportValue", label: "检验结果", showOverflowTooltip: true },
+    { prop: "orderTime", label: "申请时间", showOverflowTooltip: true },
     { prop: "applyDeptName", label: "申请科室", showOverflowTooltip: true },
     { prop: "applyUserName", label: "申请医师", showOverflowTooltip: true },
     { prop: "applyCode", label: "申请单号", showOverflowTooltip: true },
@@ -48,12 +51,23 @@ const columns = [
 
 const getListApi = async (params) => {
     try {
+        const { timeType, applyDeptCode, checkDate, visitType, sampleType, testGroupId, experimentalType, keyword } = props.query;
+        const [startTime, stopTime] = checkDate || [];
+
         // 调用列表查询接口
         const res = await positive_sample_api({
             pageNum: params?.pageNum || params?.currentPage || 1,
             pageSize: params?.pageSize || 20,
             offset: 0,
-            // ...props.query
+            timeType,
+            applyDeptCode,
+            startTime: startTime || '',
+            stopTime: stopTime || '',
+            visitType,
+            sampleType,
+            testGroupId,
+            experimentalType,
+            keyword,
         });
         if (res.code === 200) {
             return {
@@ -62,7 +76,7 @@ const getListApi = async (params) => {
                     records: res.data?.records.map(e => {
                         return {
                             ...e,
-                            urgentFlag: e.urgentFlag ? '是' : '否'
+                            testGroup: props.testGroupList.find(item => item.value === e.testGroupId).name
                         }
                     }) || [],
                     total: res.data?.total || 0
@@ -82,11 +96,6 @@ const refreshTable = () => {
         tableRef.value.getList();
     }
 }
-
-// 组件挂载时自动加载数据
-onMounted(() => {
-    refreshTable();
-})
 
 defineExpose({
     refreshTable
