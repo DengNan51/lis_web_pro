@@ -73,7 +73,7 @@ const emptyForm = {
   age: "", // 年龄
   ageUnit: "", // 年龄单位
   bedNo: "", // 床号
-  visitNo: "", // 就诊号
+  patientId: "", // 就诊号
   visitType: "", // 病人类型字典
   medicalRecordNo: "", // 病案号
   acceptTime: "", // 核收时间
@@ -161,7 +161,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "登记号",
       labelPosition: "left",
-      prop: "visitNo",
+      prop: "patientId",
       span: 24,
       attrs: {
         placeholder: "",
