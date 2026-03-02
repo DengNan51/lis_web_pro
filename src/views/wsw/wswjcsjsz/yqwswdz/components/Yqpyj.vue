@@ -33,6 +33,7 @@ const query = reactive({ keyword: "" });
 const dialogRef = ref();
 const columns = [
   { prop: "tname", label: "培养基名称", minWidth: 160 },
+  { prop: "enName", label: "英文名称", minWidth: 120 },
   { prop: "userCode", label: "编号", minWidth: 120 },
   { prop: "nameShort", label: "简称", width: 100 },
   { prop: "instrumentCodes", label: "对照码", width: 140 }

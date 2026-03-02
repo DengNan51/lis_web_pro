@@ -526,7 +526,7 @@ const columnControls = ref([
   { prop: "labApplyId", label: "申请单号", minWidth: 120, visible: true },
   { prop: "visitTypeName", label: "就诊类型", minWidth: 120, visible: true },
 
-  { prop: "patientId", label: "联系电话", minWidth: 120, visible: true },
+  { prop: "phone", label: "联系电话", minWidth: 120, visible: true },
 
   { prop: "diagName", label: "诊断", minWidth: 120, visible: true }
 ]);
