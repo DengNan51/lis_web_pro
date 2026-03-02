@@ -19,7 +19,7 @@ const columns = computed(() => [
     width: "100"
   },
   {
-    prop: "",
+    prop: "username",
     label: "工号",
     width: "100"
   },
