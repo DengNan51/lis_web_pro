@@ -78,7 +78,7 @@
           </template>
           <!-- 结果说明 -->
           <template #resultDescription="{ row }">
-            <el-select v-model="row.resultDescription" multiple filterable allow-create default-first-option :reserve-keyword="false" placeholder="请选择/输入">
+            <el-select v-model="row.resultDescription" filterable allow-create default-first-option :reserve-keyword="false" clearable placeholder="请选择/输入">
               <el-option v-for="(item, index) in xmdyList" :key="index" :label="item.label" :value="item.label" />
             </el-select>
           </template>
