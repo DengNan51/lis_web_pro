@@ -70,10 +70,11 @@ const emptyForm = {
   signTime: "", // 签收时间
   patientName: "", // 患者姓名
   patientSex: "", // 患者性别
+  patientSexStr: "", // 患者性别
   age: "", // 年龄
   ageUnit: "", // 年龄单位
   bedNo: "", // 床号
-  visitNo: "", // 就诊号
+  patientId: "", // 就诊号
   visitType: "", // 病人类型字典
   medicalRecordNo: "", // 病案号
   acceptTime: "", // 核收时间
@@ -86,7 +87,9 @@ const emptyForm = {
   applyDeptName: "", // 申请科室名称
   applyUserCode: "", // 申请人编码
   applyUserName: "", // 申请人名称
-  inspectionComment: "" // 检验评语
+  inspectionComment: "", // 检验评语
+  outHospitalNo: "", //门诊号
+  inHospitalNo: "" //住院号
 };
 
 // 表单数据
@@ -159,7 +162,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "登记号",
       labelPosition: "left",
-      prop: "visitNo",
+      prop: "patientId",
       span: 24,
       attrs: {
         placeholder: "",
@@ -220,7 +223,7 @@ const formConfig = computed(() => {
       type: "select",
       label: "性别",
       labelPosition: "left",
-      prop: "patientSex",
+      prop: "patientSexStr",
       span: 24,
       options: dicts.value.gender || [],
       attrs: {
@@ -229,6 +232,11 @@ const formConfig = computed(() => {
         labelKey: "name",
         valueKey: "value",
         readonly: disabled
+      },
+      events: {
+        change: (val) => {
+          form.patientSex = Number(form.patientSexStr);
+        }
       }
     },
     // 年龄
@@ -249,7 +257,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "门诊号",
       labelPosition: "left",
-      prop: "outpatientNo",
+      prop: "outHospitalNo",
       span: 24,
       attrs: {
         placeholder: "",
@@ -263,7 +271,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "住院号",
       labelPosition: "left",
-      prop: "inpatientNo",
+      prop: "inHospitalNo",
       span: 24,
       attrs: {
         placeholder: "",

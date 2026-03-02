@@ -73,7 +73,7 @@
                 <div class="flex-shrink-0">报警值</div>
                 <el-input v-model="i.alertValue"></el-input>
                 <div class="flex-shrink-0">报警状态</div>
-                <el-select v-model="i.alertStatus">
+                <el-select v-model="i.alertStatus" clearable>
                   <el-option v-for="i in alertStatusOptions" :key="i.value" :label="i.label" :value="i.value"></el-option>
                 </el-select>
                 <el-icon class="cursor-pointer" @click="form.qualitativeAlertList.push({ alertValue: '', alertStatus: '' })"><CirclePlus /></el-icon>
@@ -156,7 +156,7 @@ const emptyForm = {
   qualitativeResultHhOverride: "",
   qualitativeResultLl: "",
   // refQualitative: null,
-  qualitativeAlertList: [{ alertValue: "", alertStatus: "" }],
+  qualitativeAlertList: [{ alertValue: "", alertStatus: "" }]
 };
 const form = reactive({ ...emptyForm });
 
@@ -194,8 +194,8 @@ const formConfig = computed(() => [
   { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value", clearable: true } },
   { type: "slot", label: "仪器", span: 8, prop: "instrumentId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "年龄", span: 8, prop: "ageRange" },
-  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { labelKey: "name", valueKey: "value" } },
-  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" }, rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { labelKey: "name", valueKey: "value", clearable: true } },
+  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value", clearable: true }, rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "判定次序", span: 24, prop: "tsort", attrs: { type: "number", placeholder: "请输入" } },
   { type: "input", label: "项目参考值", span: 8, prop: "qualitativeRefValue", attrs: { placeholder: "请输入" } },
   { type: "slot", label: "", span: 24, prop: "qualitativeAlertList", attrs: { labelWidth: "0px" } },
