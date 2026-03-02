@@ -30,7 +30,7 @@
                   v-for="(ljItem, idx) in ljChartDataList"
                   :key="idx"
                   class="w-full"
-                  :style="{ height: ljChartDataList.length > 1 ? '420px' : '100%' }"
+                  :style="{ height: ljChartDataList.length > 1 ? '100%' : '100%' }"
                 >
                   <LJ_echarts
                     :qc-name="ljItem.qcName"
@@ -57,7 +57,7 @@
                   v-for="(zItem, idx) in zChartDataList"
                   :key="idx"
                   class="w-full"
-                  :style="{ height: zChartDataList.length > 1 ? '420px' : '100%' }"
+                  :style="{ height: zChartDataList.length > 1 ? '100%' : '100%' }"
                 >
                   <Z_echarts :chart-data="zItem" />
                 </div>
@@ -82,7 +82,7 @@
                 v-for="(qItem, idx) in qualitativeChartDataList"
                 :key="idx"
                 class="w-full"
-                :style="{ height: qualitativeChartDataList.length > 1 ? '420px' : '100%' }"
+                :style="{ height: qualitativeChartDataList.length > 1 ? '100%' : '100%' }"
               >
                 <Z_echarts :chart-data="qItem" />
               </div>
