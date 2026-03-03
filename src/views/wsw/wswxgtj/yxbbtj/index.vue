@@ -14,8 +14,7 @@
 
                 <span class="text-sm text-gray-600">申请科室</span>
                 <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
-                        :value="item.code" />
+                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.code" />
                 </el-select>
 
                 <span class="text-sm text-gray-600">就诊类型</span>
@@ -59,7 +58,8 @@
 
             <!-- 动态组件内容区 -->
             <div class="flex-1 overflow-hidden">
-                <component :is="currentComponent" :query="query" :testGroupList="testGroupList" ref="childComponentRef" />
+                <component :is="currentComponent" :query="query" :testGroupList="testGroupList"
+                    ref="childComponentRef" />
             </div>
         </div>
     </div>
@@ -73,7 +73,7 @@ import dayjs from "dayjs"
 import { ref, computed, reactive } from "vue";
 import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
-import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
+import { jyzsz_getTableList, experiment_type_api } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 import { onMounted } from "vue";
 
 const activeTab = ref("Cxjg");
@@ -117,6 +117,7 @@ const timeSelectList = [
 ]
 
 const testGroupList = ref([])
+const experimentalTypeList = ref([])
 
 const getTestGroup = async () => {
     try {
@@ -144,6 +145,22 @@ const getTestGroup = async () => {
     }
 }
 
+const getExperimentalType = async () => {
+    try {
+        const res = await experiment_type_api()
+        if (res.code === 200) {
+            experimentalTypeList.value = res.data.experimentalType.map(e => {
+                return {
+                    name: e.value,
+                    value: e.value
+                }
+            })
+        }
+    } catch (error) {
+        console.error("查询样本组失败:", error);
+    }
+}
+
 const handleSearch = () => {
     // 调用子组件的刷新方法
     if (childComponentRef.value && childComponentRef.value.refreshTable) {
@@ -163,6 +180,7 @@ const handleExport = () => {
 
 onMounted(() => {
     getTestGroup()
+    getExperimentalType()
 })
 </script>
 

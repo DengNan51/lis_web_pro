@@ -14,8 +14,7 @@
 
                 <span class="text-sm text-gray-600">申请科室</span>
                 <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
-                        :value="item.code" />
+                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.code" />
                 </el-select>
 
                 <span class="text-sm text-gray-600">就诊类型</span>
@@ -37,8 +36,8 @@
                 </el-select>
 
                 <span class="text-sm text-gray-600">实验类型</span>
-                <el-select v-model="query.manageType" placeholder="请选择分管类型" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
+                <el-select v-model="query.experimentalType" placeholder="请选择分管类型" class="w-[230px]" clearable>
+                    <el-option v-for="(item, index) in experimentalTypeList" :key="index" :label="item.value"
                         :value="item.value" />
                 </el-select>
 
@@ -62,7 +61,7 @@ import dayjs from "dayjs"
 import { ref, reactive, nextTick, onMounted } from "vue";
 import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
-import { antibiotic_test_api } from "@/api/server/wsw/wswxgtj";
+import { antibiotic_test_api, experiment_type_api } from "@/api/server/wsw/wswxgtj";
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 
 const { dicts } = useDicts([
@@ -83,6 +82,7 @@ const timeSelectList = [
 ]
 
 const testGroupList = ref([])
+const experimentalTypeList = ref([])
 
 const emptyForm = {
     timeType: '1',
@@ -91,7 +91,7 @@ const emptyForm = {
     visitType: "",
     sampleType: "",
     testGroupId: "",
-    manageType: ""
+    experimentalType: ""
 };
 const query = reactive({ ...emptyForm });
 
@@ -113,7 +113,7 @@ const columns = [
 
 const getListApi = async (params) => {
     try {
-        const { timeType, applyDeptCode, date, visitType, sampleType, testGroupId, manageType } = query;
+        const { timeType, applyDeptCode, date, visitType, sampleType, testGroupId, experimentalType } = query;
         const [startTime, stopTime] = date || [];
 
         // 调用列表查询接口
@@ -128,7 +128,7 @@ const getListApi = async (params) => {
             visitType,
             sampleType,
             testGroupId,
-            manageType,
+            experimentalType,
         });
         if (res.code === 200) {
             return {
@@ -168,6 +168,22 @@ const getTestGroup = async () => {
     }
 }
 
+const getExperimentalType = async () => {
+    try {
+        const res = await experiment_type_api()
+        if (res.code === 200) {
+            experimentalTypeList.value = res.data.experimentalType.map(e => {
+                return {
+                    name: e.value,
+                    value: e.value
+                }
+            })
+        }
+    } catch (error) {
+        console.error("查询样本组失败:", error);
+    }
+}
+
 const handleSearch = () => {
     nextTick(() => {
         if (tableRef.value && tableRef.value.getList) {
@@ -192,6 +208,7 @@ const handleExport = () => {
 // 组件挂载时自动加载数据
 onMounted(() => {
     getTestGroup()
+    getExperimentalType()
 
     if (tableRef.value && tableRef.value.getList) {
         tableRef.value.getList();
