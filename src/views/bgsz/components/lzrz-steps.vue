@@ -1,25 +1,43 @@
 <script setup>
-import { onMounted, ref } from "vue";
-import { getLogList } from "@/api/server/bgsz/bgsz.js";
+import { onMounted, ref, watch } from "vue";
+import { getLogBySampleId } from "@/api/server/bgsz/bgsz.js";
 
-const props = defineProps({});
+const props = defineProps({
+  id: {
+    type: String,
+    default: ""
+  }
+});
 
 const steps = ref([]);
 
+const loading = ref(false);
+
 const getList = () => {
-  getLogList({}).then((res) => {
-    steps.value = res.data?.records?.map((item) => {
-      return {
-        ...item,
-        stepStyle: { color: item.isRed ? "rgba(0, 0, 0, 0.40)" : "#2BA471" }
-      };
+  loading.value = true;
+  getLogBySampleId({ labApplyId: props.id }) // 测试传入137
+    .then((res) => {
+      steps.value = res.data?.map((item) => {
+        return {
+          ...item,
+          stepStyle: { color: item.isRed ? "rgba(0, 0, 0, 0.40)" : "#2BA471" }
+        };
+      });
+    })
+    .finally(() => {
+      loading.value = false;
     });
-  });
 };
 
-onMounted(() => {
-  getList();
-});
+watch(
+  () => props.id,
+  (newVal) => {
+    if (newVal) {
+      steps.value = [];
+      getList();
+    }
+  }
+);
 
 defineExpose({
   getList
@@ -28,18 +46,25 @@ defineExpose({
 
 <template>
   <el-scrollbar class="h-auto">
-    <div class="flex px-[12px] pt-[20px] pb-[12px]">
-      <div v-for="i in steps" :key="JSON.stringify(i)" class="flex flex-col items-center step">
-        <div class="text-3 text-[#2BA471]" :style="i.stepStyle">{{ i.action }}</div>
-        <div class="flex items-center mt-[12px]">
-          <div class="w-[86px] h-[2px] bg-[#0052D9] left-w"></div>
-          <div class="w-[8px] h-[8px] left-0 right-0 m-auto bg-[#0052D9] rounded-[4px]"></div>
-          <div class="w-[86px] h-[2px] bg-[#0052D9] right-w"></div>
+    <template v-if="steps?.length > 0">
+      <div class="flex px-[12px] pt-[20px] pb-[12px] min-h-[136px]">
+        <div v-for="i in steps" :key="JSON.stringify(i)" class="flex flex-col items-center step">
+          <div class="text-3 text-[#2BA471]" :style="i.stepStyle">{{ i.action }}</div>
+          <div class="flex items-center mt-[12px]">
+            <div class="w-[86px] h-[2px] bg-[#0052D9] left-w"></div>
+            <div class="w-[8px] h-[8px] left-0 right-0 m-auto bg-[#0052D9] rounded-[4px]"></div>
+            <div class="w-[86px] h-[2px] bg-[#0052D9] right-w"></div>
+          </div>
+          <div class="mt-[12px] text-1">{{ i.createByName }}</div>
+          <div class="mt-[4px] text-2">{{ i.createTime }}</div>
         </div>
-        <div class="mt-[12px] text-1">{{ i.createByName }}</div>
-        <div class="mt-[4px] text-2">{{ i.createTime }}</div>
       </div>
-    </div>
+    </template>
+    <template v-else>
+      <div v-loading="loading" class="flex px-[12px] pt-[20px] pb-[12px] min-h-[136px] items-center justify-center">
+        <div class="text-[#909399] text-[14px]">暂无操作记录</div>
+      </div>
+    </template>
   </el-scrollbar>
 </template>
 

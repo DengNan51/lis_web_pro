@@ -369,6 +369,8 @@ const handleAdd = (tableKey) => {
   }
   s.data.value.push(newRow);
   selected[s.selectedKey] = newRow;
+  handleDynamicSelectChange(newRow);
+
 };
 
 const handleEdit = (tableKey) => {
