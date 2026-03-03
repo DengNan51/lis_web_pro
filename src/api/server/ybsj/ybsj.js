@@ -56,6 +56,13 @@ export const ybcj_batchInvalidate_zf = (data) => {
     data: data
   });
 };
+// 作废-作废样本 sampleCollection/invalidateBarcode
+export const ybsj_invalidateBarcode_zf = (data) => {
+  return http.request("post", "/sampleCollection/invalidateBarcode", {
+    data: data
+  });
+}
+
 // -----------------------------------------打包弹框要用到的接口
 //样本送检-批量打包
 export const ybcj_batchPackage_db = (data) => {

@@ -28,6 +28,10 @@
           </div>
         </div>
         <div class="flex-1 overflow-auto">
+          <!-- 默认通用：始终存在，不带复选框，点击查询右侧默认设置 -->
+          <div class="flex items-center gap-2 py-2 cursor-pointer hover:bg-[#f5f7fa] rounded px-2" :class="{ 'bg-[#ecf5ff]': currentGroup?.isCommon }" @click="handleCommonGroupClick">
+            <span class="text-sm flex-1" :class="{ 'text-[#409eff]': currentGroup?.isCommon }">默认通用</span>
+          </div>
           <!-- 检验组列表项：勾选用于删除，点击名称查询右侧设置 -->
           <div v-for="item in groupList" :key="item.id" class="flex items-center gap-2 py-2 cursor-pointer hover:bg-[#f5f7fa] rounded px-2" :class="{ 'bg-[#ecf5ff]': currentGroup?.id === item.id }">
             <el-checkbox v-model="item.selected" @click.stop />
@@ -210,6 +214,9 @@ const selectedGroups = computed(() => groupList.value.filter((g) => g.selected).
 // 当前点击的检验组（用于查询右侧默认设置）
 const currentGroup = ref(null);
 
+// 默认通用条目
+const COMMON_GROUP = { id: "__COMMON__", tname: "默认通用", isCommon: true };
+
 //  查询中间检验组列表（已关联的检验组）
 const fetchGroupList = async () => {
   if (!selectedMenu.value) return;
@@ -236,6 +243,14 @@ const fetchGroupList = async () => {
  */
 const handleGroupRowClick = (item) => {
   currentGroup.value = item;
+  fetchSettings();
+};
+
+/**
+ * 点击默认通用（查询右侧默认设置，testGroupId 传空）
+ */
+const handleCommonGroupClick = () => {
+  currentGroup.value = COMMON_GROUP;
   fetchSettings();
 };
 
@@ -382,7 +397,7 @@ const fetchSettings = async () => {
       pageNum: 1,
       pageSize: 999,
       subcategoryParamTypeId: selectedMenu.value.id,
-      testGroupId: currentGroup.value.id
+      testGroupId: currentGroup.value?.isCommon ? "" : currentGroup.value.id
     });
     if (res?.code === 200 || res?.code === 0) {
       settingsList.value = res.data?.records || [];
@@ -431,5 +446,10 @@ onMounted(() => {
 }
 :deep(.el-checkbox__label) {
   color: inherit;
+}
+:deep(.el-checkbox__inner) {
+    height: 18px !important;
+    width: 18px !important;
+    border: 1.5px solid #ccc
 }
 </style>

@@ -1,73 +1,89 @@
-<template>
+﻿<template>
   <el-dialog v-model="visible" width="1150px" :close-on-click-modal="false" :destroy-on-close="true" title="新增/编辑定性参考值">
-    <div class="max-h-[70vh] pr-1">
-      <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
-        <template #tsort="{ formData, item }">
-          <!-- 平分3份：输入框占2份，复选框占1份 -->
-          <div class="w-full grid grid-cols-[1fr] gap-[12px]" style="grid-template-columns: repeat(3, 1fr)">
-            <el-input v-model="formData[item.prop]" class="" v-bind="item.attrs" />
-            <el-checkbox v-model="formData.isDefault" label="是否默认" :true-value="1" :false-value="0" />
-          </div>
-        </template>
-        <!-- 检验小组 -->
-        <template #groupId>
-          <searchSelectVal
-            v-model="form.groupId"
-            placeholder="请选择"
-            clearable
-            class="w-[240px]"
-            :httpFn="jyzsz_getTableList"
-            :sendData="{ itemId: props.selectedId }"
-            label="tname"
-            value="id"
-            listName="records"
-            pageSizeKey="pageSize"
-            pageKey="pageNum"
-            :includeKeyword="true"
-            :defaults="[{ id: form.groupId || '', tname: form.groupName || '' }]"
-          />
-        </template>
-        <!-- 仪器 -->
-        <template #instrumentId>
-          <searchSelectVal
-            v-model="form.instrumentId"
-            placeholder="请选择"
-            clearable
-            class="w-[240px]"
-            :httpFn="yqsz_getTableList"
-            :sendData="{ status: 1, itemId: props.selectedId }"
-            label="tname"
-            value="id"
-            listName="records"
-            pageSizeKey="pageSize"
-            pageKey="pageNum"
-            :includeKeyword="true"
-            :defaults="[{ id: form.instrumentId || '', tname: form.instrumentName || '' }]"
-          />
-        </template>
-        <!-- 年龄 -->
-        <template #ageRange>
-          <div class="flex items-center gap-2">
-            <el-input type="number" v-model="form.ageLow" placeholder="请输入" class="flex-1 overflow-hidden"></el-input>
-            <span>-</span>
-            <el-input type="number" v-model="form.ageHigh" placeholder="请输入" class="flex-1 overflow-hidden"></el-input>
-            <el-select v-model="form.ageUnit" placeholder="请选择" class="flex-1 overflow-hidden">
-              <el-option v-for="(item, index) in dicts.age_unit" :key="index" :label="item.name" :value="item.value" />
-            </el-select>
-          </div>
-        </template>
-        <template #qualitativeResultIsOverride>
-          <div class="flex flex-col gap-[12px] w-full">
-            <el-checkbox v-model="form.qualitativeResultIsOverride" label="当定性结果为以下状态时，是否进行转换" :true-value="1" :false-value="0" />
-            <dxjg-table v-model="form"></dxjg-table>
-            <div class="flex items-center">
-              <div class="text-[#D54941]">*</div>
-              <div class="text-1">注意：系统判定优先采用未默认参考范围，条件未满足的时候，则采用默认参考范围</div>
+    <el-scrollbar>
+      <div class="max-h-[65vh] pr-1">
+        <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
+          <template #tsort="{ formData, item }">
+            <!-- 平分3份：输入框占2份，复选框占1份 -->
+            <div class="w-full grid grid-cols-[1fr] gap-[12px]" style="grid-template-columns: repeat(3, 1fr)">
+              <el-input v-model="formData[item.prop]" class="" v-bind="item.attrs" />
+              <el-checkbox v-model="formData.isDefault" label="是否默认" :true-value="1" :false-value="0" />
             </div>
-          </div>
-        </template>
-      </CustomForm>
-    </div>
+          </template>
+          <!-- 检验小组 -->
+          <template #groupId>
+            <searchSelectVal
+              v-model="form.groupId"
+              placeholder="请选择"
+              clearable
+              class="w-[240px]"
+              :httpFn="jyzsz_getTableList"
+              :sendData="{ itemId: props.selectedId }"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              :defaults="[{ id: form.groupId || '', tname: form.groupName || '' }]"
+            />
+          </template>
+          <!-- 仪器 -->
+          <template #instrumentId>
+            <searchSelectVal
+              v-model="form.instrumentId"
+              placeholder="请选择"
+              clearable
+              class="w-[240px]"
+              :httpFn="yqsz_getTableList"
+              :sendData="{ status: 1, itemId: props.selectedId }"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              :defaults="[{ id: form.instrumentId || '', tname: form.instrumentName || '' }]"
+            />
+          </template>
+          <!-- 年龄 -->
+          <template #ageRange>
+            <div class="flex items-center gap-2">
+              <el-input type="number" v-model="form.ageLow" placeholder="请输入" class="flex-1 overflow-hidden"></el-input>
+              <span>-</span>
+              <el-input type="number" v-model="form.ageHigh" placeholder="请输入" class="flex-1 overflow-hidden"></el-input>
+              <el-select v-model="form.ageUnit" placeholder="请选择" class="flex-1 overflow-hidden">
+                <el-option v-for="(item, index) in dicts.age_unit" :key="index" :label="item.name" :value="item.value" />
+              </el-select>
+            </div>
+          </template>
+          <template #qualitativeResultIsOverride>
+            <div class="flex flex-col gap-[12px] w-full">
+              <el-checkbox v-model="form.qualitativeResultIsOverride" label="当定性结果为以下状态时，是否进行转换" :true-value="1" :false-value="0" />
+              <dxjg-table v-model="form"></dxjg-table>
+              <div class="flex items-center">
+                <div class="text-[#D54941]">*</div>
+                <div class="text-1">注意：系统判定优先采用未默认参考范围，条件未满足的时候，则采用默认参考范围</div>
+              </div>
+            </div>
+          </template>
+          <template #qualitativeAlertList>
+            <div class="flex flex-col gap-[8px]">
+              <div v-for="(i, index) in form.qualitativeAlertList" :key="JSON.stringify(i)" class="flex gap-[12px] items-center">
+                <div class="flex-shrink-0">报警值</div>
+                <el-input v-model="i.alertValue"></el-input>
+                <div class="flex-shrink-0">报警状态</div>
+                <el-select v-model="i.alertStatus" clearable>
+                  <el-option v-for="i in alertStatusOptions" :key="i.value" :label="i.label" :value="i.value"></el-option>
+                </el-select>
+                <el-icon class="cursor-pointer" @click="form.qualitativeAlertList.push({ alertValue: '', alertStatus: '' })"><CirclePlus /></el-icon>
+                <el-icon v-if="form.qualitativeAlertList?.length > 1" class="cursor-pointer" @click="form.qualitativeAlertList.splice(index, 1)"><Delete /></el-icon>
+              </div>
+            </div>
+          </template>
+        </CustomForm>
+      </div>
+    </el-scrollbar>
 
     <template #footer>
       <span class="dialog-footer">
@@ -130,66 +146,95 @@ const emptyForm = {
   isDefault: 0,
   qualitativeResultIsOverride: "0",
   qualitativeRefValue: "",
-  qualitativeAlertLimit: "",
-  qualitativeAlertStatus: null,
+  // qualitativeAlertLimit: "",
+  // qualitativeAlertStatus: null,
   qualitativeResultH: "",
   qualitativeResultHOverride: "",
   qualitativeResultL: "",
   qualitativeResultLOverride: "",
   qualitativeResultHh: "",
   qualitativeResultHhOverride: "",
-  qualitativeResultLl: ""
-  // refQualitative: null
+  qualitativeResultLl: "",
+  // refQualitative: null,
+  qualitativeAlertList: [{ alertValue: "", alertStatus: "" }]
 };
 const form = reactive({ ...emptyForm });
 
 const qualitativeOptions = ref([]);
+
+const alertStatusOptions = ref([
+  {
+    label: "H",
+    value: "H"
+  },
+  {
+    label: "HH",
+    value: "HH"
+  },
+  {
+    label: "HHH",
+    value: "HHH"
+  },
+  {
+    label: "L",
+    value: "L"
+  },
+  {
+    label: "LL",
+    value: "LL"
+  },
+  {
+    label: "LLL",
+    value: "LLL"
+  }
+]);
 
 const formConfig = computed(() => [
   { type: "slot", label: "小组", span: 8, prop: "groupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value", clearable: true } },
   { type: "slot", label: "仪器", span: 8, prop: "instrumentId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "年龄", span: 8, prop: "ageRange" },
-  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { labelKey: "name", valueKey: "value" } },
-  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" }, rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { labelKey: "name", valueKey: "value", clearable: true } },
+  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value", clearable: true }, rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "判定次序", span: 24, prop: "tsort", attrs: { type: "number", placeholder: "请输入" } },
   { type: "input", label: "项目参考值", span: 8, prop: "qualitativeRefValue", attrs: { placeholder: "请输入" } },
-  { type: "input", label: "报警值", span: 8, prop: "qualitativeAlertLimit", attrs: { placeholder: "请输入" } },
-  {
-    type: "select",
-    label: "报警状态",
-    span: 8,
-    prop: "qualitativeAlertStatus",
-    options: [
-      {
-        label: "H",
-        value: "H"
-      },
-      {
-        label: "HH",
-        value: "HH"
-      },
-      {
-        label: "L",
-        value: "L"
-      },
-      {
-        label: "LL",
-        value: "LL"
-      }
-    ],
-    attrs: { placeholder: "请选择" }
-  },
-  {
-    label: "危急值",
-    type: "input",
-    span: 8,
-    prop: "processQualitativeResult",
-    attrs: {
-      placeholder: "++、阳"
-    },
-    events: {}
-  },
+  { type: "slot", label: "", span: 24, prop: "qualitativeAlertList", attrs: { labelWidth: "0px" } },
+  // { type: "input", label: "报警值", span: 8, prop: "qualitativeAlertLimit", attrs: { placeholder: "请输入" } },
+  // {
+  //   type: "select",
+  //   label: "报警状态",
+  //   span: 8,
+  //   prop: "qualitativeAlertStatus",
+  //   options: [
+  //     {
+  //       label: "H",
+  //       value: "H"
+  //     },
+  //     {
+  //       label: "HH",
+  //       value: "HH"
+  //     },
+  //     {
+  //       label: "L",
+  //       value: "L"
+  //     },
+  //     {
+  //       label: "LL",
+  //       value: "LL"
+  //     }
+  //   ],
+  //   attrs: { placeholder: "请选择" }
+  // },
+  // {
+  //   label: "危急值",
+  //   type: "input",
+  //   span: 8,
+  //   prop: "processQualitativeResult",
+  //   attrs: {
+  //     placeholder: "++、阳"
+  //   },
+  //   events: {}
+  // },
   { type: "slot", label: "", span: 24, prop: "qualitativeResultIsOverride", attrs: {} }
 ]);
 
@@ -216,6 +261,12 @@ const handleSave = async () => {
   // 校验判定次序必须是数字
   if (form.tsort && isNaN(Number(form.tsort))) {
     ElMessage.error("判定次序必须是数字");
+    return;
+  }
+  // 校验报警值不能重复
+  let alertValues = form.qualitativeAlertList.map((item) => item.alertValue);
+  if (new Set(alertValues).size !== alertValues.length) {
+    ElMessage.error("报警值不能重复");
     return;
   }
 

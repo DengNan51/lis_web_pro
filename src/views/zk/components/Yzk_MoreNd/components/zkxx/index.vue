@@ -59,7 +59,7 @@
                       v-for="(ljItem, idx) in ljChartDataList"
                       :key="idx"
                       class="w-full"
-                      :style="{ height: ljChartDataList.length > 1 ? '420px' : '100%' }"
+                      :style="{ height: ljChartDataList.length > 1 ? '100%' : '100%' }"
                     >
                       <LJ_echarts
                         :ref="el => ljChartRefs[idx] = el"
@@ -88,7 +88,7 @@
                       v-for="(zItem, idx) in zChartDataList"
                       :key="idx"
                       class="w-full"
-                      :style="{ height: zChartDataList.length > 1 ? '420px' : '100%' }"
+                      :style="{ height: zChartDataList.length > 1 ? '100%' : '100%' }"
                     >
                       <Z_echarts :ref="el => zChartRefs[idx] = el" :chart-data="zItem" />
                     </div>
@@ -115,7 +115,7 @@
                     v-for="(qItem, idx) in qualitativeChartDataList"
                     :key="idx"
                     class="w-full"
-                    :style="{ height: qualitativeChartDataList.length > 1 ? '420px' : '100%' }"
+                    :style="{ height: qualitativeChartDataList.length > 1 ? '100%' : '100%' }"
                   >
                     <Z_echarts :ref="el => qualitativeChartRefs[idx] = el" :chart-data="qItem" />
                   </div>
@@ -672,19 +672,30 @@ const getCurrentChartImages = (options = {}) => {
   return images;
 };
 
+/**
+ * 如果表格有数据，自动全选所有行
+ */
 const selectFirstRowIfNeeded = async () => {
   await nextTick();
-  if (selectedLeftRows.value?.length) return;
+  // 延迟确保表格渲染完成
+  setTimeout(() => {
+    const tableData = leftTableRef.value?.tableData || [];
+    if (tableData.length === 0) return;
 
-  const tableData = leftTableRef.value?.tableData;
-  const firstRow = Array.isArray(tableData) ? tableData[0] : null;
+    selectAllRows(tableData);
+  }, 200);
+};
+
+const selectAllRows = (tableData) => {
   const elTable = leftTableRef.value?.elTableRef;
 
-  if (!firstRow || !elTable) return;
+  if (!Array.isArray(tableData) || tableData.length === 0 || !elTable) return;
 
-  // 先清空，再勾选第一条，触发 selection-change
+  // 先清空，再全选所有行，触发 selection-change
   elTable.clearSelection?.();
-  elTable.toggleRowSelection?.(firstRow, true);
+  tableData.forEach(row => {
+    elTable.toggleRowSelection?.(row, true);
+  });
 };
 
 // 暴露方法给父组件

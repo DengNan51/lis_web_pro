@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-17 11:22:59
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-28 17:53:56
+ * @LastEditTime: 2026-02-25 17:43:10
  * @FilePath: \hisDom\src\api\index.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -47,11 +47,21 @@ class Httpserver {
     Httpserver.service.interceptors.request.use(
       async (config) => {
         /** 请求白名单，放置一些不需要`token`的接口（通过设置请求白名单，防止`token`过期后再请求造成的死循环问题） */
-        const whiteList = ["/login", "/allOrg", "/main/biz/hisService/warnClinicAudit", "/main/biz/hisService/warnInhosAudit", "/main/biz/hisService/warnOuthosAudit", "/main/biz/hisService/uploadHisResult", "/main/audit/before/getAuditDetailByMdtrtIdAndTaskId", "/auth/refresh"];
+        const whiteList = ["/login", "/allOrg", "/main/biz/hisService/warnClinicAudit", "/main/biz/hisService/warnInhosAudit", "/main/biz/hisService/warnOuthosAudit", "/main/biz/hisService/uploadHisResult", "/main/audit/before/getAuditDetailByMdtrtIdAndTaskId",];
         
         const isWhiteList = whiteList.some((url) => config.url.endsWith(url));
         
         if (isWhiteList) {
+          return config;
+        }
+        
+        // /auth/refresh 请求特殊处理：不加入等待队列，但需要添加token
+        const isRefreshRequest = config.url.endsWith("/auth/refresh");
+        if (isRefreshRequest) {
+          const tokenData = getToken();
+          if (tokenData) {
+            config.headers["Authorization"] = formatToken(tokenData.accessToken);
+          }
           return config;
         }
         

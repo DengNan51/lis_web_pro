@@ -33,9 +33,9 @@
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
-                      <img v-if="row.alertLevel == 1" :src="jgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.alertLevel == 2" :src="wjIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.alertLevel == 3" :src="yzjgIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
+                      <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
+                      <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
@@ -86,7 +86,7 @@
                   <template #default="{ row }">
                     <template v-if="row.__editing">
                       <template v-if="getEditorType(row, col) === 'select'">
-                        <el-select v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择">
+                        <el-select v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row)">
                           <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
                         </el-select>
                       </template>
@@ -364,6 +364,7 @@ const handleIdAdd = () => {
   const newRow = makeRow({ __editing: true, applyReportId: props.sampleData?.id ?? null, __microbeOptions: [] });
   ensureDynamicFields(newRow, idDynamicCols.value);
   normalizeRowForEdit(newRow);
+  handleDynamicSelectChange(newRow);
   idData.value.push(newRow);
   selected.jd = newRow;
 };
@@ -617,7 +618,7 @@ const mapApiColsToUiCols = (apiCols = []) => {
         .map((o) => {
           const v = o?.result;
           if (v === null || v === undefined || String(v).trim() === "") return null;
-          return { label: String(v), value: String(v) };
+          return { label: String(v), value: String(v), warnLevel: o?.warnLevel, positiveType: o?.positiveType };
         })
         .filter(Boolean);
 
@@ -634,6 +635,46 @@ const mapApiColsToUiCols = (apiCols = []) => {
       };
     })
     .filter(Boolean);
+};
+
+const toNumberOrZero = (val) => {
+  const n = Number(val);
+  return Number.isFinite(n) ? n : 0;
+};
+
+const getSelectedOptionsForCol = (row, col) => {
+  const v = row?.[col?.prop];
+  if (v === null || v === undefined || v === "") return [];
+
+  const values = Array.isArray(v) ? v : [v];
+  const opts = Array.isArray(col?.options) ? col.options : [];
+
+  return values
+    .map((x) => {
+      const key = String(x);
+      return opts.find((o) => String(o?.label) === key || String(o?.value) === key) || null;
+    })
+    .filter(Boolean);
+};
+
+const handleDynamicSelectChange = (row) => {
+  if (!row) return;
+
+  let maxWarnLevel = 0;
+  let maxPositiveType = 0;
+
+  (idDynamicCols.value || []).forEach((col) => {
+    if (getEditorType(row, col) !== "select") return;
+
+    const selectedOpts = getSelectedOptionsForCol(row, col);
+    selectedOpts.forEach((opt) => {
+      maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));
+      maxPositiveType = Math.max(maxPositiveType, toNumberOrZero(opt?.positiveType));
+    });
+  });
+
+  row.alertLevel = maxWarnLevel.toString();
+  row.isPositive = maxPositiveType;
 };
 
 //查询  动态列属性

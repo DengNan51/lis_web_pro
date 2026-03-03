@@ -3,19 +3,19 @@
         <!-- 顶部筛选区域 -->
         <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
             <div class="flex items-center gap-[12px] flex-wrap">
-                <el-select v-model="query.dateType" placeholder="日期类型" class="w-[100px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
+                <el-select v-model="query.timeType" placeholder="日期类型" class="w-[100px]" clearable>
+                    <el-option v-for="(item, index) in timeSelectList" :key="index" :label="item.name"
                         :value="item.value" />
                 </el-select>
-                <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期"
+                <el-date-picker v-model="query.date" type="daterange" range-separator="-" start-placeholder="开始日期"
                     end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD"
                     :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
                     style="width: 300px;" />
 
                 <span class="text-sm text-gray-600">申请科室</span>
-                <el-select v-model="query.applyDeptId" placeholder="请选择申请科室" class="w-[230px]" clearable>
+                <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[230px]" clearable>
                     <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
-                        :value="item.value" />
+                        :value="item.code" />
                 </el-select>
 
                 <span class="text-sm text-gray-600">就诊类型</span>
@@ -31,20 +31,21 @@
                 </el-select>
 
                 <span class="text-sm text-gray-600">检验小组</span>
-                <el-select v-model="query.sampleGroup" placeholder="请选择采样组" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
+                <searchSelectVal v-model="query.testGroupId" placeholder="请选择" clearable class="!w-[230px]"
+                    :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+                    pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
+                    :filterFn="(e) => e.spcialtyTypeName === '微生物'"
+                    style="width: 230px" />
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
                 <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
-                <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
+                <!-- <el-button class="!ml-[0]" @click="handleExport">导出</el-button> -->
             </div>
         </div>
 
         <div class="flex-1 p-[12px]">
             <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
-                :get-list-api="getListApi" />
+                :get-list-api="getListApi" :is-loading="true" />
         </div>
     </div>
 </template>
@@ -57,6 +58,7 @@ import { ref, reactive, nextTick, onMounted } from "vue";
 import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
 import { antibiotic_sensitivity_api } from "@/api/server/wsw/wswxgtj";
+import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 
 const { dicts } = useDicts([
     "visitType", //就诊类型
@@ -64,15 +66,24 @@ const { dicts } = useDicts([
     "dept", //科室
 ]);
 
+const timeSelectList = [
+    {
+        name: "检验日期",
+        value: "1"
+    },
+    {
+        name: "申请日期",
+        value: "2"
+    },
+]
+
 const emptyForm = {
-    dateType: "",
+    timeType: '1',
+    date: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+    applyDeptCode: "",
     visitType: "",
-    keyword: "",
-    dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
-    sampleGroup: "",
-    manageType: "",
     sampleType: "",
-    applyDeptId: ""
+    testGroupId: ""
 };
 const query = reactive({ ...emptyForm });
 
@@ -80,31 +91,47 @@ const tableRef = ref(null);
 
 // 表格列配置
 const columns = [
-    { prop: "deptName", label: "申请科室", showOverflowTooltip: true },
-    { prop: "groupName", label: "检验小组", showOverflowTooltip: true },
-    { prop: "sampleTypeName", label: "样本类型", showOverflowTooltip: true },
-    { prop: "visitTypeName", label: "就诊类型", showOverflowTooltip: true },
+    { prop: "applyDeptName", label: "申请科室", showOverflowTooltip: true },
+    { prop: "testGroupName", label: "检验小组", showOverflowTooltip: true },
+    { prop: "sampleType", label: "样本类型", showOverflowTooltip: true },
+    { prop: "visitType", label: "就诊类型", showOverflowTooltip: true },
     { prop: "antibioticName", label: "抗生素名称", showOverflowTooltip: true },
     { prop: "antibioticCount", label: "抗生素数量", showOverflowTooltip: true },
-    { prop: "sensitiveCount", label: "敏感", showOverflowTooltip: true },
-    { prop: "intermediateCount", label: "中介", showOverflowTooltip: true },
-    { prop: "resistantCount", label: "耐药", showOverflowTooltip: true },
+    { prop: "iCount", label: "敏感", showOverflowTooltip: true },
+    { prop: "rCount", label: "中介", showOverflowTooltip: true },
+    { prop: "sCount", label: "耐药", showOverflowTooltip: true },
 ];
 
 const getListApi = async (params) => {
     try {
+        const { timeType, applyDeptCode, date, visitType, sampleType, testGroupId } = query;
+        const [startTime, stopTime] = date || [];
+
         // 调用列表查询接口
         const res = await antibiotic_sensitivity_api({
             pageNum: params?.pageNum || params?.currentPage || 1,
             pageSize: params?.pageSize || 20,
             offset: 0,
-            // ...query
+            timeType,
+            applyDeptCode,
+            startTime: startTime || '',
+            stopTime: stopTime || '',
+            visitType,
+            sampleType,
+            testGroupId,
         });
         if (res.code === 200) {
             return {
                 code: 200,
                 data: {
-                    records: res.data?.records || [],
+                    records: res.data?.records.map(e=>{
+                        return{
+                            ...e,
+                            iCount: `${e.icount}(${e.irate * 100}%)`,
+                            rCount: `${e.rcount}(${e.rrate * 100}%)`,
+                            sCount: `${e.scount}(${e.srate * 100}%)`
+                        }
+                    }) || [],
                     total: res.data?.total || 0
                 }
             };

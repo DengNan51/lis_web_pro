@@ -6,7 +6,7 @@
           <!-- 平分3份：输入框占2份，复选框占1份 -->
           <div class="w-full grid grid-cols-[1fr] gap-[12px]" style="grid-template-columns: repeat(3, 1fr)">
             <el-input v-model="formData[item.prop]" class="" v-bind="item.attrs" />
-            <el-checkbox v-model="formData.isDefault" label="是否默认" true-value="1" false-value="0" />
+            <el-checkbox v-model="formData.isDefault" label="是否默认" :true-value="1" :false-value="0" />
           </div>
         </template>
         <!-- 检验小组 -->
@@ -218,8 +218,8 @@ const formConfig = computed(() => [
   { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value", clearable: true } },
   { type: "slot", label: "仪器", span: 8, prop: "instrumentId", rules: [{ required: false, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "年龄", span: 8, prop: "ageRange" },
-  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { labelKey: "name", valueKey: "value" } },
-  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value" }, rules: [{ required: false, message: "请选择", trigger: "blur" }] },
+  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { labelKey: "name", valueKey: "value", clearable: true } },
+  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value", clearable: true }, rules: [{ required: false, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "判定次序", span: 24, prop: "tsort", attrs: { type: "number", placeholder: "请输入" } },
   { type: "slot", label: "项目参考值", span: 8, prop: "refRange" },
   { type: "slot", label: "警告值", span: 8, prop: "warnRange" },

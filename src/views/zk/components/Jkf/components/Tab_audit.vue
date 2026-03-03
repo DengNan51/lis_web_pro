@@ -9,16 +9,16 @@
       <div class="mb-2">
         <span class="text-[14px] text-[#333] font-semibold">用户审核意见</span>
       </div>
-      <el-input v-model="auditComment" type="textarea" :rows="6" maxlength="200" show-word-limit placeholder="请输入审核意见" :disabled="false" />
+      <el-input v-model="auditComment" type="textarea" :rows="6" maxlength="200" show-word-limit placeholder="请输入审核意见" :disabled="auditStatus === 1" />
 
       <div class="mb-2 mt-4">
         <span class="text-[14px] text-[#333] font-semibold">系统审核意见</span>
       </div>
-      <el-input v-model="autoAuditComment" type="textarea" :rows="6" maxlength="200" show-word-limit placeholder="系统审核意见" :disabled="false" />
+      <el-input v-model="autoAuditComment" type="textarea" :rows="6" maxlength="200" show-word-limit placeholder="系统审核意见" :disabled="auditStatus === 1" />
 
       <div class="flex justify-end pt-[12px] gap-2">
-        <el-button type="primary" @click="handleSubmit">审核</el-button>
-        <el-button type="danger" @click="handleCancel">取消审核</el-button>
+        <el-button type="primary" @click="handleSubmit" :disabled="auditStatus === 1">审核</el-button>
+        <el-button type="danger" @click="handleCancel" :disabled="auditStatus !== 1">取消审核</el-button>
       </div>
     </div>
   </div>
@@ -39,7 +39,7 @@ const props = defineProps({
 
 const auditComment = ref("");
 const autoAuditComment = ref("");
-
+const auditStatus = ref(null); // 审核状态0未审核1已审核
 /**
  * 加载审核数据
  */
@@ -60,6 +60,7 @@ const loadAudit = async () => {
     if (res && res.data) {
       auditComment.value = res.data.auditComment || "";
       autoAuditComment.value = res.data.autoAuditComment || "";
+      auditStatus.value = res.data.auditStatus;
     }
   } catch (error) {
     console.error("加载审核数据失败:", error);
@@ -93,7 +94,6 @@ const handleSubmit = async () => {
   } catch (e) {
     if (e !== "cancel") {
       console.error("审核失败:", e);
-      ElMessage.error("审核失败");
     }
   }
 };
@@ -125,7 +125,6 @@ const handleCancel = async () => {
   } catch (e) {
     if (e !== "cancel") {
       console.error("取消审核失败:", e);
-      ElMessage.error("取消审核失败");
     }
   }
 };

@@ -31,6 +31,10 @@
 
     <!-- 模板打印弹窗 -->
     <DialogTemplatePrint ref="templatePrintRef" />
+
+    <!-- 专家审核规则提醒弹框 -->
+    <Dialog_zjsh_ljz ref="zjshLjzDialogRef" />
+    <Dialog_zjsh_wsw ref="zjshWswDialogRef" />
   </div>
 </template>
 
@@ -46,6 +50,8 @@ import LeftComp from "./components/LeftComp/LeftComp.vue";
 import RightCopm from "./components/RightComp/RightCopm.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
+import Dialog_zjsh_ljz from "./components/leftDialog/Dialog_zjsh_ljz.vue";
+import Dialog_zjsh_wsw from "./components/leftDialog/Dialog_zjsh_wsw.vue";
 import {
   ybjy_left_addSample, //点击新增 新增样本
   ybjy_left_updateSample, //点击保存 更新样本
@@ -55,9 +61,16 @@ import {
   ybjy_left_cancelCheck, //取消审核 取消审核
   ybjy_left_cancelSample, //点击样本撤销核收 样本撤销核收
   ybjy_left_invalidSample, //点击删除 删除
-  ybjy_left_cancelInvalidSample //点击删除检验单恢复 删除检验单恢复
+  ybjy_left_cancelInvalidSample, //点击删除检验单恢复 删除检验单恢复
+  ybjy_left_checkPassword, // 检验审核是否需要打开弹框
+  ybjy_left_firstCheck,
+  ybjy_left_auditProfessorRule, //审核专家审核规则
+  ybjy_left_auditProfessorRule_wsw //审核专家审核规则_微生物
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { getPrintConfigApi } from "@/api/server/print";
+import {
+  getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
+} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 //图片刷新
 import shuaxinImg from "@/assets/image/ybcl_view/topIcons/刷新.svg";
 //图片新增
@@ -115,7 +128,7 @@ const dialogComponents = shallowRef({
   // 批量操作弹框
   plxz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plxz.vue")),
   plcs: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plcs.vue")),
-  plsh: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plsh.vue")),
+  plsh: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plcs.vue")), // 复用批量初审组件
   // 单行操作弹框
   cgzhzk: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_cgzhzk.vue")),
   xsybjg: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_xsybjg.vue")),
@@ -136,7 +149,7 @@ const currentDialogData = ref(null);
 
 // 按钮配置
 const btnConfig = computed(() => {
-  return [
+  let btnList = [
     {
       label: "刷新",
       type: "primary",
@@ -171,6 +184,7 @@ const btnConfig = computed(() => {
       label: "审核",
       type: "primary",
       url: shenheImg,
+
       onClick: () => handleAction("审核")
     },
     {
@@ -239,10 +253,20 @@ const btnConfig = computed(() => {
       ]
     }
   ];
+
+  if (businessPermission.value?.cgjy_023?.paramValue == "0") {
+    // 移除审核按钮
+    btnList = btnList.filter((item) => item.label !== "审核");
+  }
+  return btnList || [];
 });
 
 // 使用通用的 PDF 打印 Hook
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
+
+// 专家审核规则弹框引用
+const zjshLjzDialogRef = ref(null); // 临检/通用弹框
+const zjshWswDialogRef = ref(null); // 微生物弹框
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
@@ -252,24 +276,31 @@ const pdfPrintMethods = {
 
 // 小组切换
 const handleGroupChange = (groupData) => {
-  console.log("切换小组:", groupData);
   leftClickSampleData.value = null; // 切换小组时清空选中样本
   leftSelectedSamples.value = [];
   isAddStatus.value = false; // 切换小组时退出新增状态
+};
+
+const businessPermission = ref({});
+const getBusinessPermission = async () => {
+  try {
+    const res = await getBusinessPermissionByCode(["cgjy_023"]);
+    businessPermission.value = res.data;
+  } catch (error) {
+  } finally {
+  }
 };
 
 // 左侧表格行点击事件
 const leftHandleSampleRowClick = (row) => {
   leftClickSampleData.value = row;
   isAddStatus.value = false; // 选中样本时退出新增状态
-  console.log("选中样本:", row);
 };
 
 // 左边表格 多选
 const leftHandleSelectionChange = (rows) => {
   leftSelectedSamples.value = rows;
   isAddStatus.value = false; // 选中样本时退出新增状态
-  console.log("勾选的样本:", rows);
 };
 
 // 右键菜单操作处理
@@ -305,10 +336,9 @@ const handleContextMenuAction = ({ action, row }) => {
  * @param {string} dialogKeyName - 弹框组件 key
  * @param {any} data - 传递给弹框的数据
  */
-const openDialog = (dialogKeyName, data) => {
+const openDialog = (dialogKeyName, data, objProps = {}) => {
   const component = dialogComponents.value[dialogKeyName];
   if (!component) {
-    console.error(`弹框组件 ${dialogKeyName} 不存在`);
     return;
   }
 
@@ -317,13 +347,14 @@ const openDialog = (dialogKeyName, data) => {
 
   // 使用 watch 监听 dialogRef 变化，确保异步组件加载完成
   nextTick(() => {
-    const stopWatch = watch(
+    let stopWatch = null; // 使用 let 并提前声明，避免 TDZ 问题
+
+    stopWatch = watch(
       dialogRef,
       (newRef) => {
         if (newRef && typeof newRef.open === "function") {
-          // console.log("弹框组件已挂载，调用 open 方法");
-          newRef.open(data);
-          stopWatch(); // 调用后立即停止监听
+          newRef.open(data, objProps);
+          if (stopWatch) stopWatch(); // 安全调用
         }
       },
       {
@@ -334,9 +365,8 @@ const openDialog = (dialogKeyName, data) => {
 
     // 设置超时保护，避免永久监听
     setTimeout(() => {
-      stopWatch();
+      if (stopWatch) stopWatch();
       if (!dialogRef.value) {
-        console.warn("弹框组件加载超时");
       }
     }, 2000);
   });
@@ -361,6 +391,10 @@ const handleRefresh = () => {
   if (leftCompRef.value?.refreshList) {
     leftCompRef.value.refreshList();
     ElMessage.success("刷新成功");
+  }
+  // 调用 leftComp 的 clearBaseForm 方法清空基本信息表单
+  if (leftCompRef.value?.clearBaseForm) {
+    leftCompRef.value.clearBaseForm();
   }
   isAddStatus.value = false; // 刷新时退出新增状态
 };
@@ -452,27 +486,136 @@ const handleConfirm = async () => {
 };
 
 /**
- * 初审 - 打开初审弹框
+ * 初审 - 先校验是否需要密码，再决定是否打开弹框
  */
-const handleInitialReview = () => {
+const handleInitialReview = async () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
-  currentAuditType.value = "firstCheck";
-  openDialog("audit", leftClickSampleData.value);
+
+  try {
+    // 步骤 1：检查专家审核规则
+    const shouldContinue = await checkProfessorRule();
+    if (!shouldContinue) {
+      return; // 用户取消了专家审核规则弹框
+    }
+
+    // 步骤 2：调用接口检查是否需要输入密码
+    const res = await ybjy_left_checkPassword({
+      groupId: selectedGroup.value.groupId
+    });
+    if (res?.code === 0 || res?.code === 200) {
+      console.log("res------------", res);
+      if (res.data === true) {
+        // 需要密码：打开弹框
+        currentAuditType.value = "firstCheck";
+        openDialog("audit", leftClickSampleData.value);
+      } else {
+        // 不需要密码：直接调用初审接口
+        const checkRes = await ybjy_left_firstCheck({
+          id: leftClickSampleData.value.id,
+          groupId: selectedGroup.value.groupId
+        });
+        if (checkRes?.code === 200) {
+          ElMessage.success("初审成功");
+          handleDialogRefresh();
+        }
+      }
+    }
+  } catch (error) {}
 };
 
 /**
- * 审核 - 打开审核弹框
+ * 审核 - 先校验是否需要密码，再决定是否打开弹框
  */
-const handleAudit = () => {
+const handleAudit = async () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
-  currentAuditType.value = "audit";
-  openDialog("audit", leftClickSampleData.value);
+
+  try {
+    // 步骤 1：检查专家审核规则
+    const shouldContinue = await checkProfessorRule();
+    if (!shouldContinue) {
+      return; // 用户取消了专家审核规则弹框
+    }
+
+    // 步骤 2：调用接口检查是否需要输入密码
+    const res = await ybjy_left_checkPassword({
+      groupId: selectedGroup.value.groupId
+    });
+
+    if (res?.code === 0 || res?.code === 200) {
+      if (res.data === true) {
+        // 需要密码：打开弹框
+        currentAuditType.value = "audit";
+        openDialog("audit", leftClickSampleData.value);
+      } else {
+        // 不需要密码：直接调用审核接口
+        const checkRes = await ybjy_left_secondCheck({
+          id: leftClickSampleData.value.id,
+          groupId: selectedGroup.value.groupId
+        });
+
+        if (checkRes?.code === 200) {
+          ElMessage.success("审核成功");
+          handleDialogRefresh();
+        }
+      }
+    }
+  } catch (error) {}
+};
+
+/**
+ * 检查专家审核规则
+ * @returns {Promise<boolean>} - true: 继续执行，false: 用户取消
+ */
+const checkProfessorRule = async () => {
+  try {
+    const groupType = selectedGroup.value.groupType;
+    const sampleId = leftClickSampleData.value.id;
+
+    if (groupType === "1" || groupType === 1) {
+      // 临检/通用：调用 ybjy_left_auditProfessorRule
+      const res = await ybjy_left_auditProfessorRule([sampleId]);
+
+      if (res?.code === 0 || res?.code === 200) {
+        if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+          // 检查 status 字段
+          const firstItem = res.data[0];
+          if (firstItem.status === 1) {
+            // status = 1：打开临检弹框
+            const userConfirmed = await zjshLjzDialogRef.value.open(firstItem);
+            return userConfirmed; // 返回用户是否点击了审核
+          }
+        }
+        // status = 0 或没有数据：继续执行
+        return true;
+      }
+    } else if (groupType === "2" || groupType === 2) {
+      // 微生物：调用 ybjy_left_auditProfessorRule_wsw
+      const res = await ybjy_left_auditProfessorRule_wsw({ ids: [sampleId] });
+
+      if (res?.code === 0 || res?.code === 200) {
+        if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+          // data 长度 > 0：打开微生物弹框
+          const userConfirmed = await zjshWswDialogRef.value.open(res.data);
+          return userConfirmed; // 返回用户是否点击了审核
+        }
+        // data 长度 = 0：继续执行
+        return true;
+      }
+    }
+
+    // 默认继续执行
+    return true;
+  } catch (error) {
+    console.error("专家审核规则检查失败：", error);
+    // 接口失败时继续执行
+    return true;
+  }
 };
 
 /**
@@ -625,29 +768,29 @@ const handleBatchAdd = () => {
  * 批量初审
  */
 const handleBatchInitialReview = () => {
-  if (leftSelectedSamples.value.length === 0) {
-    ElMessage.warning("请先勾选样本");
-    return;
-  }
-  openDialog("plcs", leftSelectedSamples.value);
+  // if (leftSelectedSamples.value.length === 0) {
+  //   ElMessage.warning("请先勾选样本");
+  //   return;
+  // }
+  // 使用特殊方式打开，传递 checkType 参数
+  openDialog("plcs", leftSelectedSamples.value, { checkType: 1 });
 };
 
 /**
  * 批量审核
  */
 const handleBatchAudit = () => {
-  if (leftSelectedSamples.value.length === 0) {
-    ElMessage.warning("请先勾选样本");
-    return;
-  }
-  openDialog("plsh", leftSelectedSamples.value);
+  // if (leftSelectedSamples.value.length === 0) {
+  //   ElMessage.warning("请先勾选样本");
+  //   return;
+  // }
+  openDialog("plcs", leftSelectedSamples.value, { checkType: 2 });
 };
 
 /**
  * 常规转质控
  */
 const handleConvertToQC = () => {
-  console.log("执行到这了");
   openDialog("cgzhzk", leftClickSampleData.value);
 };
 
@@ -762,9 +905,7 @@ const handleReprintBarcode = async () => {
     const selectedRows = Array.isArray(leftClickSampleData.value) ? leftClickSampleData.value : [leftClickSampleData.value];
 
     await printBarcodeByVisitType(selectedRows, baseConfig);
-  } catch (error) {
-    console.error("补打条码失败:", error);
-  }
+  } catch (error) {}
 };
 
 /**
@@ -831,7 +972,6 @@ const handleAction = (action) => {
 const initWebSocket = () => {
   // 如果没有 groupId，不初始化
   if (!selectedGroup.value.groupId) {
-    console.warn("WebSocket: 未选择检验组，跳过初始化");
     return;
   }
 
@@ -841,17 +981,13 @@ const initWebSocket = () => {
     ws = null;
   }
 
-  console.log("=== 初始化 WebSocket ===");
-  console.log("检验组ID:", selectedGroup.value.groupId);
-  console.log("检验组类型:", selectedGroup.value.groupType);
-
   // 创建新连接
   ws = new WebSocketClient({
     testGroupId: selectedGroup.value.groupId,
     handlers: {
       // 微生物检验数据更新 - 刷新鉴定表格（Tab_ym_jd）
       MICROBE_DATA_UPDATE: async (data) => {
-        console.log("🦠 [微生物检验数据更新]", data);
+        // console.log("🦠 [微生物检验数据更新]", data);
 
         // 刷新微生物页面的鉴定表格（Tab_ym_jd/index.vue）
         await nextTick();
@@ -863,7 +999,7 @@ const initWebSocket = () => {
             // wsw.vue 中的 Tab_ym_jd 组件
             const tabYmJd = currentChild.tabYmJdRef;
             if (tabYmJd && typeof tabYmJd.refreshList === "function") {
-              console.log("🔄 刷新微生物鉴定表格...");
+              // console.log("🔄 刷新微生物鉴定表格...");
               tabYmJd.refreshList();
             }
           }
@@ -872,7 +1008,7 @@ const initWebSocket = () => {
 
       // 样本图片更新
       SAMPLE_IMAGE_UPDATE: async (data) => {
-        console.log("🖼️ [样本图片更新]", data);
+        // console.log("🖼️ [样本图片更新]", data);
 
         await nextTick();
         const rightComp = rightCompRef.value;
@@ -885,14 +1021,14 @@ const initWebSocket = () => {
         if (selectedGroup.value.groupType == 2) {
           // 微生物页面：wsw.vue
           if (typeof currentChild.loadImageList === "function") {
-            console.log("🔄 刷新微生物图片...");
+            // console.log("🔄 刷新微生物图片...");
             currentChild.loadImageList();
           }
         } else {
           // 常规页面：ljz.vue
           const tabYbjg = currentChild.tabYbjgRef;
           if (tabYbjg && typeof tabYbjg.loadImageList === "function") {
-            console.log("🔄 刷新常规图片...");
+            // console.log("🔄 刷新常规图片...");
             tabYbjg.loadImageList();
           }
         }
@@ -900,7 +1036,7 @@ const initWebSocket = () => {
 
       // 常规检验数据更新 - 刷新常规表格
       GENERAL_DATA_UPDATE: async (data) => {
-        console.log("📊 [常规检验数据更新]", data);
+        // console.log("📊 [常规检验数据更新]", data);
 
         // 刷新常规页面表格（ljz/Tab_ybjg.vue）
         await nextTick();
@@ -912,7 +1048,7 @@ const initWebSocket = () => {
             // ljz.vue 中的 Tab_ybjg组件
             const tabYbjg = currentChild.tabYbjgRef;
             if (tabYbjg && tabYbjg.tableRef) {
-              console.log("🔄 刷新常规表格...");
+              // console.log("🔄 刷新常规表格...");
               tabYbjg.tableRef.getList({}, true);
             }
           }
@@ -920,7 +1056,7 @@ const initWebSocket = () => {
       }
     },
     onMessage: async (message) => {
-      console.log("📨 [WebSocket 原始消息]", message);
+      // console.log("📨 [WebSocket 原始消息]", message);
     }
   });
 };
@@ -932,21 +1068,22 @@ watch(
   () => selectedGroup.value.groupId,
   (newGroupId, oldGroupId) => {
     if (newGroupId && newGroupId !== oldGroupId) {
-      console.log("📡 检验组变化，重新建立 WebSocket 连接");
-      console.log("旧 GroupId:", oldGroupId);
-      console.log("新 GroupId:", newGroupId);
+      // console.log("📡 检验组变化，重新建立 WebSocket 连接");
+      // console.log("旧 GroupId:", oldGroupId);
+      // console.log("新 GroupId:", newGroupId);
       initWebSocket();
     }
   }
 );
 
-onMounted(() => {
-  console.log("VITE_SHOW_SAMPLE", import.meta.env.VITE_SHOW_SAMPLE);
+onMounted(async () => {
+  // console.log("VITE_SHOW_SAMPLE", import.meta.env.VITE_SHOW_SAMPLE);
 
   // 如果已经有选中的检验组，初始化 WebSocket
   if (selectedGroup.value.groupId) {
     initWebSocket();
   }
+  await getBusinessPermission();
 });
 
 /**
@@ -954,7 +1091,7 @@ onMounted(() => {
  */
 onUnmounted(() => {
   if (ws) {
-    console.log("🔌 关闭 WebSocket 连接");
+    // console.log("🔌 关闭 WebSocket 连接");
     ws.close();
     ws = null;
   }

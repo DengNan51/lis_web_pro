@@ -124,3 +124,64 @@ export const ybjy_left_batchAddSample = (data) => {
     data: data
   });
 };
+//样本检验-左边-批量初审、复审 查询 post /sampleCheck/batchFirstCheckQuery
+export const ybjy_left_batchFirstCheckQuery = (data) => {
+  return http.request("post", "/sampleCheck/batchFirstCheckQuery", {
+    data: data
+  });
+};
+//样本检验-左边-批量初审、复审 微生物批量审核查询 post /sampleCheck/batchMicroCheckQuery
+export const ybjy_left_batchMicroCheckQuery = (data) => {
+  return http.request("post", "/sampleCheck/batchMicroCheckQuery", {
+    data: data
+  });
+};
+//样本检验-左边-批量初审、复审 post /sampleCheck/batchFirstCheck
+export const ybjy_left_batchFirstCheck = (data) => {
+  return http.request("post", "/sampleCheck/batchFirstCheck", {
+    data: data
+  });
+};
+//样本检验-左边-批量审核设置查询 post /sampleCheck/checkSettingQuery
+export const ybjy_left_checkSettingQuery = (data) => {
+  return http.request("post", "/sampleCheck/checkSettingQuery", {
+    data: data
+  });
+};
+//样本检验-左边-审核设置保存 post //sampleCheck/checkSettingSave
+export const ybjy_left_checkSettingSave = (data) => {
+  return http.request("post", "/sampleCheck/checkSettingSave", {
+    data: data
+  });
+};
+
+//样本检验-左边-审核密码弹窗 post /sampleCheck/checkPassword
+export const ybjy_left_checkPassword = (data) => {
+  return http.request("post", "/sampleCheck/checkPassword", {
+    data: data
+  });
+};
+//样本检验-左边-根据检验组ID查询规则列表 get /intelligentReviewRule/list/{testGroupId}
+export const ybjy_left_getZnshszRules = (data) => {
+  return http.request("get", `/intelligentReviewRule/list/${data.testGroupId}`, {
+  });
+};
+//样本检验-左边-批量保存智能审核规则 post /intelligentReviewRule/batchSave
+export const ybjy_left_batchSave_znshsz = (data) => {
+  return http.request("post", "/intelligentReviewRule/batchSave", {
+    data: data
+  });
+};
+
+//样本检验-左边-审核专家审核规则 post /labReport/auditProfessorRule
+export const ybjy_left_auditProfessorRule = (data) => {
+  return http.request("post", "/labReport/auditProfessorRule", {
+    data: data
+  });
+};
+//样本检验-左边-审核专家审核规则_微生物  post /labReport/auditProfessorRule
+export const ybjy_left_auditProfessorRule_wsw = (data) => {
+  return http.request("post", "/sampleCheck/microBioCheck", {
+    data: data
+  });
+};

@@ -20,18 +20,18 @@
       </div>
       <template v-if="selectedObj?.id || isAdding">
         <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="150px">
-          <template #label-dellaPercent>
-            <span class="text-blue-600">或</span>
-            或Della百分比
-          </template>
-          <template #label-historyCompareValue>
-            <span class="text-blue-600">或</span>
-            历史结果差比对值
-          </template>
-          <template #label-calcLogic>
-            <span class="text-blue-600">或</span>
-            多项目结果联合判断
-          </template>
+          <!--<template #label-dellaPercent>-->
+          <!--<span class="text-blue-600">或</span>-->
+          Della百分比报警界限
+          <!--</template>-->
+          <!--<template #label-historyCompareValue>-->
+          <!--<span class="text-blue-600">或</span>-->
+          <!--历史结果差比对值报警界限-->
+          <!--</template>-->
+          <!--<template #label-calcLogic>-->
+          <!--<span class="text-blue-600">或</span>-->
+          <!--多项目结果联合判断-->
+          <!--</template>-->
 
           <!-- 单个项目 -->
           <template #singleItemId>
@@ -41,7 +41,7 @@
               clearable
               class="w-[240px]"
               :httpFn="xmsz_getTableList"
-              :sendData="{ status: 1 }"
+              :sendData="{ status: 1, testGroupId: props.selectedRow.sampleGroup }"
               label="tname"
               value="id"
               listName="records"
@@ -53,11 +53,11 @@
           </template>
           <template #judgeGroup>
             <div class="flex items-center gap-6">
-              <el-radio-group v-model="form.compareJudgFlag">
+              <el-radio-group v-model="form.compareJudgFlag" :disabled="!isAdding && !(selectedObj.historyCompareValue || selectedObj.dellaPercent)">
                 <el-radio value="1">比对判断最近一次历史结果</el-radio>
                 <el-radio value="2">
                   比对判断
-                  <el-input v-model="form.compareDay" placeholder="" class="w-[100px]" />
+                  <el-input v-model="form.compareDay" placeholder="" class="w-[100px]" :disabled="!isAdding && !(selectedObj.historyCompareValue || selectedObj.dellaPercent)" />
                   天以内上一次历史结果
                 </el-radio>
               </el-radio-group>
@@ -150,20 +150,20 @@ const emptyForm = {
   multiItemResult: "",
   multiItemResultHx: computed(() => {
     // 多项目结果联合判断计算逻辑, 空显示字符串
-    return (form.multiOneItemCode || "") + (form.multiOneItemSymbol || "") + (form.multiTwoItemCode || "") + (form.multiTwoItemSymbol || "") + (form.multiThirdItemCode || "") + (form.multiItemResultSymbol || "") + (form.multiItemResult || "");
+    return (form.multiOneItemShortCode || "") + (form.multiOneItemSymbol || "") + (form.multiTwoItemShortCode || "") + (form.multiTwoItemSymbol || "") + (form.multiThirdItemShortCode || "") + (form.multiItemResultSymbol || "") + (form.multiItemResult || "");
   })
 };
 const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
-  {
-    type: "select",
-    label: "结果类型",
-    span: 8,
-    prop: "resultType",
-    options: fixedDicts.value.AuditRuleResultTypeEnum,
-    attrs: { valueKey: "id", labelKey: "name" }
-  },
+  // {
+  //   type: "select",
+  //   label: "结果类型",
+  //   span: 8,
+  //   prop: "resultType",
+  //   options: fixedDicts.value.AuditRuleResultTypeEnum,
+  //   attrs: { valueKey: "id", labelKey: "name" }
+  // },
   { type: "slot", label: "单个项目", span: 8, prop: "singleItemId" },
   {
     type: "select",
@@ -173,20 +173,34 @@ const formConfig = computed(() => [
     options: AuditRuleCompareTypeEnum,
     attrs: { valueKey: "id", labelKey: "name" }
   },
-  { type: "input", label: "对比数值", span: 8, prop: "compareValue" },
+  {
+    type: "input",
+    label: "对比数值",
+    span: 8,
+    prop: "compareValue",
+    attrs: {
+      disabled: !isAdding.value && !selectedObj.value.compareValue
+    }
+  },
 
   {
     type: "input",
-    label: "Della百分比",
+    label: "Della百分比报警界限",
     span: 8,
     prop: "dellaPercent",
-    attrs: { type: "number" }
+    attrs: {
+      type: "number",
+      disabled: !isAdding.value && !selectedObj.value.dellaPercent
+    }
   },
   {
     type: "input",
-    label: "历史结果差比对值",
+    label: "历史结果差比对值报警界限",
     span: 8,
-    prop: "historyCompareValue"
+    prop: "historyCompareValue",
+    attrs: {
+      disabled: !isAdding.value && !selectedObj.value.historyCompareValue
+    }
   },
   {
     type: "slot",
@@ -214,11 +228,14 @@ const formConfig = computed(() => [
       httpFn: xmsz_getTableList,
       label: "tname",
       value: "id",
-      listName: "records"
+      listName: "records",
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum"
     },
     events: {
       change: (val, datas) => {
         form.multiOneItemCode = datas?.code;
+        form.multiOneItemShortCode = datas?.shortCode;
       }
     }
   },
@@ -241,11 +258,14 @@ const formConfig = computed(() => [
       httpFn: xmsz_getTableList,
       label: "tname",
       value: "id",
-      listName: "records"
+      listName: "records",
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum"
     },
     events: {
       change: (val, datas) => {
         form.multiTwoItemCode = datas?.code;
+        form.multiTwoItemShortCode = datas?.shortCode;
       }
     }
   },
@@ -268,12 +288,14 @@ const formConfig = computed(() => [
       httpFn: xmsz_getTableList,
       label: "tname",
       value: "id",
-      listName: "records"
+      listName: "records",
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum"
     },
     events: {
       change: (val, datas) => {
         form.multiThirdItemCode = datas?.code;
-        form.multiThirdItemName = datas?.tname;
+        form.multiThirdItemShortCode = datas?.shortCode;
       }
     }
   },
@@ -281,7 +303,13 @@ const formConfig = computed(() => [
     type: "select",
     span: 3,
     prop: "multiItemResultSymbol",
-    options: MultiItemSymbolEnum,
+    options: [
+      { label: ">", value: ">" },
+      { label: "≥", value: "≥" },
+      { label: "<", value: "<" },
+      { label: "≤", value: "≤" },
+      { label: "=", value: "=" }
+    ],
     attrs: { clearable: true }
   },
 
@@ -336,13 +364,14 @@ const handleSave = async () => {
   if (!selectedObj.value?.id && !isAdding.value) return;
   await formRef.value?.validate?.();
   form.professorId = props.selectedId;
+
   await zjshgz_mx_save(form);
   ElMessage.success(isAdding.value ? "新增成功" : "保存成功");
   isAdding.value = false;
   selectedObj.value = null;
   Object.assign(form, emptyForm);
   refreshTable(true);
-  emits('save');
+  emits("save");
 };
 
 const handleDelete = async () => {

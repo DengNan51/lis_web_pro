@@ -15,12 +15,12 @@
       </div>
     </div>
 
-    <div  class="right-panel flex flex-col w-[45%]">
+    <div class="right-panel flex flex-col w-[45%]">
       <div class="px-3 py-2">
         <div class="text-sm font-semibold">结果列表</div>
       </div>
       <div class="flex-1">
-        <ShowTable ref="rightTableRef" class="h-full" :columns="rightColumns" :pagination-is-show="false" :index-type="true" :get-list-api="getRightListApi" :empty-description="selectedLeftRow ? '暂无数据' : '请先选择左侧一行'" />
+        <ShowTable ref="rightTableRef" class="h-full" :columns="rightColumns" :pagination-is-show="false" :index-type="false" :get-list-api="getRightListApi" :empty-description="selectedLeftRow ? '暂无数据' : '请先选择左侧一行'" />
       </div>
     </div>
   </div>
@@ -63,18 +63,17 @@ const groupOptions = [
 const selectedLeftRow = ref(null);
 
 const leftColumns = [
-  { prop: "testGroupName", label: "小组", minWidth: 80 },
+  { prop: "testGroup", label: "小组", minWidth: 80 },
   { prop: "inspectionTime", label: "检验日期", minWidth: 140 },
   { prop: "sampleNo", label: "样本号", minWidth: 90 },
   { prop: "barCode", label: "条码号", minWidth: 90 },
-  { prop: "medicalRecordNo", label: "病历号", minWidth: 90 }
 ];
 
 const rightColumns = ref([]);
 
 const getLeftListApi = async (params) => {
-  const page = Number(params?.page || 1);
-  const size = Number(params?.size || 10);
+  const page = Number(params?.page ?? params?.pageNum ?? params?.currentPage ?? params?.pageIndex ?? 1);
+  const size = Number(params?.size ?? params?.pageSize ?? 10);
 
   try {
     const res = await lsdb_left_list({

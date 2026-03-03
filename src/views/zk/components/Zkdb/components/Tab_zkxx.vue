@@ -265,7 +265,12 @@ const rightTabList = computed(() => {
   // 使用后端返回的标签页列表
   const dynamicList = tabList.value.map((item) => {
     return {
-      name: `${item.itemName}-${item.instrumentName}-${item.concentrationName}-${item.batchNumber}`, // 浓度+批号
+      name: [
+      item.itemName,
+      item.instrumentName,
+      item.concentrationName,
+      item.batchNumber
+    ].filter(Boolean).join('-'), // 浓度+批号
       tabKey: String(item.id),
       id: item.id,
       ...item
@@ -319,7 +324,9 @@ const getCompareListApi = async (params) => {
     const queryParams = {
       outOfIsCal: outOfIsCal.value,
       showUnusedData: showUnusedData.value,
-      materialBatchIds: selectedMaterialBatchIds
+      materialBatchIds: selectedMaterialBatchIds,
+      startDate: props.dateRange?.[0] || "",
+      endDate: props.dateRange?.[1] || ""
     };
     const res = await zkdb_zkxx_db_tableList(queryParams);
     console.log(res, "ress");
@@ -335,7 +342,9 @@ const getCompareListApi = async (params) => {
   const queryParams = {
     outOfIsCal: outOfIsCal.value,
     showUnusedData: showUnusedData.value,
-    matItemPeriodDetailId: qcMaterialId
+    matItemPeriodDetailId: qcMaterialId,
+    startDate: props.dateRange?.[0] || "",
+    endDate: props.dateRange?.[1] || ""
   };
   const res = await zkdb_zkxx_comparisonDetail(queryParams);
   return res;
@@ -399,7 +408,9 @@ const getTabListAndHeaderList = async (materialBatchIds) => {
   const queryParams = {
     outOfIsCal: outOfIsCal.value,
     showUnusedData: showUnusedData.value,
-    materialBatchIds: materialBatchIds
+    materialBatchIds: materialBatchIds,
+    startDate: props.dateRange?.[0] || "",
+    endDate: props.dateRange?.[1] || ""
   };
 
   const res = await zkdb_zkxx_headerList(queryParams);
@@ -436,7 +447,9 @@ const updateChartData = async (materialBatchIds) => {
   const queryParams = {
     materialBatchIds: materialBatchIds,
     outOfIsCal: outOfIsCal.value,
-    showUnusedData: showUnusedData.value
+    showUnusedData: showUnusedData.value,
+    startDate: props.dateRange?.[0] || "",
+    endDate: props.dateRange?.[1] || ""
   };
 
   const res = await zkdb_zkxx_echartData(queryParams);

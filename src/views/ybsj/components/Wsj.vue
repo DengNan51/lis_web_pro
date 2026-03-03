@@ -16,7 +16,7 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select v-model="query.visitType" placeholder="全部" clearable class="w-[100px]" :empty-values="[null, undefined]" :value-on-clear="null">
+        <el-select v-model="query.visitType" placeholder="请选择" clearable class="w-[100px]" :empty-values="[null, undefined]" :value-on-clear="''">
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
@@ -106,7 +106,7 @@ import { ybsj_getTableListByStatus, ybsj_internalSentComplete, ybcj_batchCancelS
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 import { cloneDeep } from "lodash";
-import { getPrintConfigApi } from "@/api/server/print"
+import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 
@@ -178,20 +178,13 @@ const getRowStyle = ({ row }) => {
 };
 
 // 使用通用的 PDF 打印 Hook
-const {
-  pdfViewerRef: printViewerRef,
-  pdfPrintConfig,
-  printBarcodeByVisitType,
-  handlePdfReady,
-  handlePdfError
-} = usePdfPrint();
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
   onReady: handlePdfReady,
   onError: handlePdfError
 };
-
 
 // 获取列表数据
 const getListApi = async (params) => {

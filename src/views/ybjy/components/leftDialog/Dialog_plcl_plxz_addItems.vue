@@ -91,18 +91,15 @@ const loadItemList = async () => {
     loading.value = true;
     const res = await ybjy_ty_ybjg_unsetList({
       testGroupId: groupId.value,
-      sampleId: 135
     });
 
     if (res.code === 200 && res.data) {
       tableData.value = res.data;
     } else {
-      ElMessage.error(res.message || "查询项目列表失败");
       tableData.value = [];
     }
   } catch (error) {
     console.error("查询项目列表失败:", error);
-    ElMessage.error(error?.message || "查询项目列表失败");
     tableData.value = [];
   } finally {
     loading.value = false;

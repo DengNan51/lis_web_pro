@@ -228,7 +228,7 @@ const initOrUpdateChart = () => {
       return dateStr;
     }
   });
-  console.log("xAxisValues--------1111111111111111111", xAxisValues);
+  // console.log("xAxisValues--------1111111111111111111", xAxisValues);
   // X 轴去重：构建唯一的 X 轴类目数组
   const xAxisCategories = [];
   const xValueToIndexMap = new Map(); // X轴值 -> X轴索引的映射
@@ -240,8 +240,8 @@ const initOrUpdateChart = () => {
     }
   });
 
-  console.log("X轴类目（去重后）:", xAxisCategories);
-  console.log("X轴值映射:", xValueToIndexMap);
+  // console.log("X轴类目（去重后）:", xAxisCategories);
+  // console.log("X轴值映射:", xValueToIndexMap);
 
   // 给所有数据添加 index（映射到去重后的 X 轴位置）
   const allDataWithIndex = data.map((item, originalIndex) => {
@@ -259,8 +259,8 @@ const initOrUpdateChart = () => {
   const normalData = allDataWithIndex.filter((item) => item.status !== 0);
   const excludedData = allDataWithIndex.filter((item) => item.status === 0);
 
-  console.log("正常点:", normalData);
-  console.log("不正常点:", excludedData);
+  // console.log("正常点:", normalData);
+  // console.log("不正常点:", excludedData);
 
   // 正常数据点（index 已设置）- 添加极限值截断处理
   const processedData = normalData.map((item) => {
@@ -278,7 +278,7 @@ const initOrUpdateChart = () => {
       value: clampedValue // 使用截断后的值显示
     };
   });
-  console.log("processedData--------2222", processedData);
+  // console.log("processedData--------2222", processedData);
   // 不正常点（index 已设置）- 添加极限值截断处理
   const processedExcludedData = excludedData.map((item) => {
     let clampedValue = item.value;
@@ -305,7 +305,7 @@ const initOrUpdateChart = () => {
     attentionPlus: target + Math.abs(rules.attention.upper) * sd, //注意线的上限
     attentionMinus: target + rules.attention.lower * sd //注意线的下限
   };
-  console.log("sdValues--------33333333", sdValues);
+  // console.log("sdValues--------33333333", sdValues);
   // 为了兼容性，保留原有变量名
   const sd3Plus = sdValues.outOfControlPlus; //失控线的上限
   const sd2Plus = sdValues.warningPlus; //警告线的上限
@@ -322,7 +322,7 @@ const initOrUpdateChart = () => {
   let useCustomYAxis = false; // 是否使用自定义 Y 轴
 
   if (props.yAxisData && Array.isArray(props.yAxisData) && props.yAxisData.length > 0) {
-    console.log("进入自定义Y轴判断------", props.yAxisData);
+    // console.log("进入自定义Y轴判断------", props.yAxisData);
     // 使用外部传入的 Y 轴数据
     useCustomYAxis = true;
 
@@ -355,15 +355,15 @@ const initOrUpdateChart = () => {
       finalYMax = topValue + yInterval;
     }
 
-    console.log("自定义Y轴范围:", {
-      finalYMin,
-      finalYMax,
-      yInterval,
-      minDataValue,
-      maxDataValue,
-      limitUp,
-      limitDown
-    });
+    // console.log("自定义Y轴范围:", {
+    //   finalYMin,
+    //   finalYMax,
+    //   yInterval,
+    //   minDataValue,
+    //   maxDataValue,
+    //   limitUp,
+    //   limitDown
+    // });
   } else {
     // 自动计算 Y 轴（原有逻辑）
     let dataMin = target;
@@ -414,13 +414,13 @@ const initOrUpdateChart = () => {
   for (let i = 0; i <= xAxisCategories.length; i++) {
     xAxisData.push(i);
   }
-  console.log("xAxisData--------55555555", xAxisData);
+  // console.log("xAxisData--------55555555", xAxisData);
   // 准备 markLine 数据（如果使用外部 markLines）
   let markLineData = [];
   if (useCustomYAxis && props.markLines && Array.isArray(props.markLines)) {
     // 过滤掉 hidden 的项
     let visibleMarkLines = props.markLines.filter((line) => !line.hidden);
-    console.log("visibleMarkLines--------66666666", visibleMarkLines);
+    // console.log("visibleMarkLines--------66666666", visibleMarkLines);
     // 如果隐藏封顶线，过滤掉最顶部和最底部的线（±3SD），因为它们会被 limitUp/limitDown 线替代
     // if (echartsConfig.hiddenTopLine) {
     //   if (limitUp !== null) {
@@ -520,16 +520,16 @@ const initOrUpdateChart = () => {
   }
   //把markLineData根据值排序，升序
   markLineData.sort((a, b) => a.yAxis - b.yAxis);
-  console.log("markLineData 最终结果（已排序）:", markLineData);
-  console.log(
-    "markLineData 详情:",
-    markLineData.map((line) => ({
-      yAxis: line.yAxis,
-      color: line.lineStyle?.color,
-      type: line.lineStyle?.type,
-      width: line.lineStyle?.width
-    }))
-  );
+  // console.log("markLineData 最终结果（已排序）:", markLineData);
+  // console.log(
+  //   "markLineData 详情:",
+  //   markLineData.map((line) => ({
+  //     yAxis: line.yAxis,
+  //     color: line.lineStyle?.color,
+  //     type: line.lineStyle?.type,
+  //     width: line.lineStyle?.width
+  //   }))
+  // );
   // 准备线段series，每段线根据终点颜色变化（使用动态配置）
   const lineSegments = [];
   for (let i = 0; i < processedData.length - 1; i++) {
@@ -836,17 +836,19 @@ const initOrUpdateChart = () => {
       axisLabel: {
         color: "#000", // 刻度标签文字颜色
         fontSize: 12, // 刻度标签文字大小
-        rotate: echartsConfig.xAxisType === "date" ? 45 : 0, // 标签旋转角度：日期时旋转 45° 防止重叠
+        // rotate: echartsConfig.xAxisType === "date" ? 45 : 0, // 标签旋转角度：日期时旋转 45° 防止重叠
+        interval: "0",
         formatter: (value) => {
           // 刻度标签内容格式化函数
           if (echartsConfig.xAxisType === "batch") {
             return "批次 " + value; // 批次模式：显示"批次 X"
           } else {
             // 日期模式：如果是日期时间格式，只显示日期部分
-            if (value && value.length > 10) {
-              return value.substring(0, 10); // 截取 YYYY-MM-DD 部分
-            }
-            return value;
+            // if (value && value.length > 10) {
+            //   return value.substring(0, 10); // 截取 YYYY-MM-DD 部分
+            // }
+            // return value;
+            return dayjs(value).format('D')
           }
         }
       },
