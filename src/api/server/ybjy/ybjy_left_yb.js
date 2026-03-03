@@ -172,3 +172,16 @@ export const ybjy_left_batchSave_znshsz = (data) => {
     data: data
   });
 };
+
+//样本检验-左边-审核专家审核规则 post /labReport/auditProfessorRule
+export const ybjy_left_auditProfessorRule = (data) => {
+  return http.request("post", "/labReport/auditProfessorRule", {
+    data: data
+  });
+};
+//样本检验-左边-审核专家审核规则_微生物  post /labReport/auditProfessorRule
+export const ybjy_left_auditProfessorRule_wsw = (data) => {
+  return http.request("post", "/sampleCheck/microBioCheck", {
+    data: data
+  });
+};

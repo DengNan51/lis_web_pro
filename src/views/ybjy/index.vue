@@ -31,6 +31,10 @@
 
     <!-- 模板打印弹窗 -->
     <DialogTemplatePrint ref="templatePrintRef" />
+
+    <!-- 专家审核规则提醒弹框 -->
+    <Dialog_zjsh_ljz ref="zjshLjzDialogRef" />
+    <Dialog_zjsh_wsw ref="zjshWswDialogRef" />
   </div>
 </template>
 
@@ -46,6 +50,8 @@ import LeftComp from "./components/LeftComp/LeftComp.vue";
 import RightCopm from "./components/RightComp/RightCopm.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
+import Dialog_zjsh_ljz from "./components/leftDialog/Dialog_zjsh_ljz.vue";
+import Dialog_zjsh_wsw from "./components/leftDialog/Dialog_zjsh_wsw.vue";
 import {
   ybjy_left_addSample, //点击新增 新增样本
   ybjy_left_updateSample, //点击保存 更新样本
@@ -58,6 +64,8 @@ import {
   ybjy_left_cancelInvalidSample, //点击删除检验单恢复 删除检验单恢复
   ybjy_left_checkPassword, // 检验审核是否需要打开弹框
   ybjy_left_firstCheck,
+  ybjy_left_auditProfessorRule, //审核专家审核规则
+  ybjy_left_auditProfessorRule_wsw //审核专家审核规则_微生物
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { getPrintConfigApi } from "@/api/server/print";
 import {
@@ -256,6 +264,10 @@ const btnConfig = computed(() => {
 // 使用通用的 PDF 打印 Hook
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 
+// 专家审核规则弹框引用
+const zjshLjzDialogRef = ref(null); // 临检/通用弹框
+const zjshWswDialogRef = ref(null); // 微生物弹框
+
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
   onReady: handlePdfReady,
@@ -380,7 +392,7 @@ const handleRefresh = () => {
     leftCompRef.value.refreshList();
     ElMessage.success("刷新成功");
   }
-      // 调用 leftComp 的 clearBaseForm 方法清空基本信息表单
+  // 调用 leftComp 的 clearBaseForm 方法清空基本信息表单
   if (leftCompRef.value?.clearBaseForm) {
     leftCompRef.value.clearBaseForm();
   }
@@ -483,12 +495,18 @@ const handleInitialReview = async () => {
   }
 
   try {
-    // 调用接口检查是否需要输入密码
+    // 步骤 1：检查专家审核规则
+    const shouldContinue = await checkProfessorRule();
+    if (!shouldContinue) {
+      return; // 用户取消了专家审核规则弹框
+    }
+
+    // 步骤 2：调用接口检查是否需要输入密码
     const res = await ybjy_left_checkPassword({
       groupId: selectedGroup.value.groupId
     });
     if (res?.code === 0 || res?.code === 200) {
-      console.log('res------------',res)
+      console.log("res------------", res);
       if (res.data === true) {
         // 需要密码：打开弹框
         currentAuditType.value = "firstCheck";
@@ -505,8 +523,7 @@ const handleInitialReview = async () => {
         }
       }
     }
-  } catch (error) {
-  }
+  } catch (error) {}
 };
 
 /**
@@ -519,7 +536,13 @@ const handleAudit = async () => {
   }
 
   try {
-    // 调用接口检查是否需要输入密码
+    // 步骤 1：检查专家审核规则
+    const shouldContinue = await checkProfessorRule();
+    if (!shouldContinue) {
+      return; // 用户取消了专家审核规则弹框
+    }
+
+    // 步骤 2：调用接口检查是否需要输入密码
     const res = await ybjy_left_checkPassword({
       groupId: selectedGroup.value.groupId
     });
@@ -542,7 +565,56 @@ const handleAudit = async () => {
         }
       }
     }
+  } catch (error) {}
+};
+
+/**
+ * 检查专家审核规则
+ * @returns {Promise<boolean>} - true: 继续执行，false: 用户取消
+ */
+const checkProfessorRule = async () => {
+  try {
+    const groupType = selectedGroup.value.groupType;
+    const sampleId = leftClickSampleData.value.id;
+
+    if (groupType === "1" || groupType === 1) {
+      // 临检/通用：调用 ybjy_left_auditProfessorRule
+      const res = await ybjy_left_auditProfessorRule([sampleId]);
+
+      if (res?.code === 0 || res?.code === 200) {
+        if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+          // 检查 status 字段
+          const firstItem = res.data[0];
+          if (firstItem.status === 1) {
+            // status = 1：打开临检弹框
+            const userConfirmed = await zjshLjzDialogRef.value.open(firstItem);
+            return userConfirmed; // 返回用户是否点击了审核
+          }
+        }
+        // status = 0 或没有数据：继续执行
+        return true;
+      }
+    } else if (groupType === "2" || groupType === 2) {
+      // 微生物：调用 ybjy_left_auditProfessorRule_wsw
+      const res = await ybjy_left_auditProfessorRule_wsw({ ids: [sampleId] });
+
+      if (res?.code === 0 || res?.code === 200) {
+        if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+          // data 长度 > 0：打开微生物弹框
+          const userConfirmed = await zjshWswDialogRef.value.open(res.data);
+          return userConfirmed; // 返回用户是否点击了审核
+        }
+        // data 长度 = 0：继续执行
+        return true;
+      }
+    }
+
+    // 默认继续执行
+    return true;
   } catch (error) {
+    console.error("专家审核规则检查失败：", error);
+    // 接口失败时继续执行
+    return true;
   }
 };
 
@@ -833,8 +905,7 @@ const handleReprintBarcode = async () => {
     const selectedRows = Array.isArray(leftClickSampleData.value) ? leftClickSampleData.value : [leftClickSampleData.value];
 
     await printBarcodeByVisitType(selectedRows, baseConfig);
-  } catch (error) {
-  }
+  } catch (error) {}
 };
 
 /**

@@ -3,8 +3,8 @@
         <!-- 顶部筛选区域 -->
         <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
             <div class="flex items-center gap-[12px] flex-wrap">
-                <el-select v-model="query.visitType" placeholder="日期类型" class="w-[100px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
+                <el-select v-model="query.timeType" placeholder="日期类型" class="w-[100px]" clearable>
+                    <el-option v-for="(item, index) in timeSelectList" :key="index" :label="item.name"
                         :value="item.value" />
                 </el-select>
                 <el-date-picker v-model="query.checkDate" type="daterange" range-separator="-" start-placeholder="开始日期"
@@ -13,9 +13,8 @@
                     style="width: 300px;" />
 
                 <span class="text-sm text-gray-600">申请科室</span>
-                <el-select v-model="query.applyDeptId" placeholder="请选择申请科室" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
-                        :value="item.value" />
+                <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[230px]" clearable>
+                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.code" />
                 </el-select>
 
                 <span class="text-sm text-gray-600">就诊类型</span>
@@ -31,19 +30,18 @@
                 </el-select>
 
                 <span class="text-sm text-gray-600">检验小组</span>
-                <el-select v-model="query.sampleGroup" placeholder="请选择检验小组" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
+                <searchSelectVal v-model="query.testGroupId" placeholder="请选择" clearable class="!w-[230px]"
+                    :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+                    pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
+                    :filterFn="(e) => e.spcialtyTypeName === '微生物'" style="width: 230px" />
 
                 <span class="text-sm text-gray-600">实验类型</span>
                 <el-select v-model="query.experimentalType" placeholder="请选择实验类型" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
-                        :value="item.value" />
+                    <el-option v-for="(item, index) in experimentalTypeList" :key="index" :label="item.value"
+                        :value="item.key" />
                 </el-select>
 
-                <span class="text-sm text-gray-600">项目名称</span>
-                <el-input v-model="query.keyword" placeholder="请输入项目名称" class="w-[230px]" clearable>
+                <el-input v-model="query.keyword" placeholder="姓名、门诊/住院号、登记号" class="w-[230px]" clearable>
                 </el-input>
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -60,7 +58,8 @@
 
             <!-- 动态组件内容区 -->
             <div class="flex-1 overflow-hidden">
-                <component :is="currentComponent" :query="query" ref="childComponentRef" />
+                <component :is="currentComponent" :query="query" :experimentalTypeList="experimentalTypeList"
+                    ref="childComponentRef" />
             </div>
         </div>
     </div>
@@ -74,6 +73,10 @@ import dayjs from "dayjs"
 import { ref, computed, reactive } from "vue";
 import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
+import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
+import { experiment_type_api } from "@/api/server/wsw/wswxgtj/index"
+import { onMounted } from "vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 
 const activeTab = ref("Cxjg");
 
@@ -91,18 +94,54 @@ const { dicts } = useDicts([
 ]);
 
 const emptyForm = {
-    keyword: "",
-    checkDate: "",
-    applyDeptId: "",
+    timeType: '1',
+    checkDate: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+    applyDeptCode: "",
     visitType: "",
     sampleType: "",
-    sampleGroup: "",
+    testGroupId: "",
     experimentalType: "",
-    checkDate: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")]
+    keyword: "",
 };
 const query = reactive({ ...emptyForm });
 
 const childComponentRef = ref(null);
+
+const timeSelectList = [
+    {
+        name: "检验日期",
+        value: "1"
+    },
+    {
+        name: "申请日期",
+        value: "2"
+    },
+]
+
+const experimentalTypeList = ref([])
+
+const getExperimentalType = async () => {
+    try {
+        const res = await experiment_type_api()
+        if (res.code === 200) {
+            experimentalTypeList.value = res.data.experimentalType.map(e => {
+                return {
+                    name: e.value,
+                    value: e.value,
+                    key: e.key
+                }
+            })
+
+            // 初始化时触发子组件加载数据
+            if (childComponentRef.value && childComponentRef.value.refreshTable) {
+                childComponentRef.value.refreshTable();
+            }
+        }
+    } catch (error) {
+        console.error("查询实验类型失败:", error);
+    }
+}
+
 
 const handleSearch = () => {
     // 调用子组件的刷新方法
@@ -120,6 +159,12 @@ const handleReset = () => {
 const handleExport = () => {
     ElMessage.info('待完成')
 }
+
+onMounted(() => {
+    getExperimentalType()
+
+
+})
 </script>
 
 <style scoped>

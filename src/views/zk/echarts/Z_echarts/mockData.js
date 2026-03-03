@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-04 15:07:30
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-03 15:27:38
+ * @LastEditTime: 2026-03-03 10:19:26
  * @FilePath: \lis_web\src\views\zk\echarts\Z_echarts\mockData.js
  * @Description: Z值质控图 Mock 数据示例
  */
@@ -579,5 +579,217 @@ export const emptySeriesData = {
     padZero: false // 质控数据精度不够是否补0（默认false）
     // 注意：Z图固定使用折线，不使用平滑曲线
     // 注意：limitUp 和 limitDown 已移到 zChartData 顶层
+  }
+};
+
+/**
+ * 折线段和拐点根据下一个点状态着色示例数据
+ * 
+ * 功能说明：
+ * - 每个折线段的颜色由下一个点的 qcStatus 决定
+ * - 拐点的颜色也由下一个点的 qcStatus 决定
+ * - qcStatus 映射：
+ *   - "0" - 在控（绿色 #6CB542）
+ *   - "1" - 警告（橙色 #FF9933）
+ *   - "2" - 失控（红色 #E53935）
+ * 
+ * 案例场景：
+ * - 点1→点2：绿色（点2在控） - 点1显示绿色
+ * - 点2→点3：橙色（点3警告） - 点2显示橙色
+ * - 点3→点4：红色（点4失控） - 点3显示红色
+ * - 点4→点5：绿色（点5在控） - 点4显示绿色
+ * - 点5→点6：橙色（点6警告） - 点5显示橙色
+ * - 点6：最后一个点使用自己的状态（橙色）
+ */
+export const statusColorDemo = {
+  limitUp: 9,
+  limitDown: 1,
+
+  yAxisData: [
+    { label: "-3SD", value: 2, color: "#ff0000" },
+    { label: "-2SD", value: 3, color: "#ff9900" },
+    { label: "-1SD", value: 4, color: "#666666" },
+    { label: "靶值", value: 5, color: "#00cc00" },
+    { label: "+1SD", value: 6, color: "#666666" },
+    { label: "+2SD", value: 7, color: "#ff9900" },
+    { label: "+3SD", value: 8, color: "#ff0000" }
+  ],
+
+  xAxisData: [
+    "2025-03-01 08:00:00",
+    "2025-03-01 09:00:00",
+    "2025-03-01 10:00:00",
+    "2025-03-01 11:00:00",
+    "2025-03-01 12:00:00",
+    "2025-03-01 13:00:00"
+  ],
+
+  markLines: [
+    { label: "+3SD", value: 8, color: "#ff0000" },
+    { label: "+2SD", value: 7, color: "#ff9900" },
+    { label: "+1SD", value: 6, color: "#999999" },
+    { label: "靶值", value: 5, color: "#00cc00" },
+    { label: "-1SD", value: 4, color: "#999999" },
+    { label: "-2SD", value: 3, color: "#ff9900" },
+    { label: "-3SD", value: 2, color: "#ff0000" }
+  ],
+
+  series: [
+    {
+      name: "质控物A",
+      normalData: [
+        { 
+          dataId: "001", 
+          value: 4.5, 
+          date: "2025-03-01 08:00:00", 
+          batch: "1", 
+          qcStatus: "0", 
+          operator: "张三", 
+          qcStatusName: "在控", 
+          measuredValue: 23.5 
+        },
+        { 
+          dataId: "002", 
+          value: 5.8, 
+          date: "2025-03-01 09:00:00", 
+          batch: "2", 
+          qcStatus: "0", 
+          operator: "李四", 
+          qcStatusName: "在控", 
+          measuredValue: 27.8 
+        },
+        { 
+          dataId: "003", 
+          value: 7.2, 
+          date: "2025-03-01 10:00:00", 
+          batch: "3", 
+          qcStatus: "1", 
+          operator: "王五", 
+          qcStatusName: "警告", 
+          measuredValue: 32.1 
+        },
+        { 
+          dataId: "004", 
+          value: 5.2, 
+          date: "2025-03-01 11:00:00", 
+          batch: "4", 
+          qcStatus: "2", 
+          operator: "赵六", 
+          qcStatusName: "失控", 
+          measuredValue: 26.2 
+        },
+        { 
+          dataId: "005", 
+          value: 6.5, 
+          date: "2025-03-01 12:00:00", 
+          batch: "5", 
+          qcStatus: "0", 
+          operator: "孙七", 
+          qcStatusName: "在控", 
+          measuredValue: 29.5 
+        },
+        { 
+          dataId: "006", 
+          value: 4.8, 
+          date: "2025-03-01 13:00:00", 
+          batch: "6", 
+          qcStatus: "1", 
+          operator: "周八", 
+          qcStatusName: "警告", 
+          measuredValue: 24.8 
+        }
+      ],
+      excludedData: [],
+      color: "#333333",
+      symbol: "circle"
+    },
+    {
+      name: "质控物B",
+      normalData: [
+        { 
+          dataId: "B001", 
+          value: 3.8, 
+          date: "2025-03-01 08:00:00", 
+          batch: "1", 
+          qcStatus: "0", 
+          operator: "张三", 
+          qcStatusName: "在控", 
+          measuredValue: 20.5 
+        },
+        { 
+          dataId: "B002", 
+          value: 6.2, 
+          date: "2025-03-01 09:00:00", 
+          batch: "2", 
+          qcStatus: "2", // 失控 - B002到B003线段为红色
+          operator: "李四", 
+          qcStatusName: "失控", 
+          measuredValue: 28.2 
+        },
+        { 
+          dataId: "B003", 
+          value: 4.2, 
+          date: "2025-03-01 10:00:00", 
+          batch: "3", 
+          qcStatus: "0", // 在控 - B003到B004线段为绿色
+          operator: "王五", 
+          qcStatusName: "在控", 
+          measuredValue: 22.5 
+        },
+        { 
+          dataId: "B004", 
+          value: 7.5, 
+          date: "2025-03-01 11:00:00", 
+          batch: "4", 
+          qcStatus: "1", // 警告 - B004到B005线段为橙色
+          operator: "赵六", 
+          qcStatusName: "警告", 
+          measuredValue: 33.8 
+        },
+        { 
+          dataId: "B005", 
+          value: 5.5, 
+          date: "2025-03-01 12:00:00", 
+          batch: "5", 
+          qcStatus: "0", // 在控 - B005到B006线段为绿色
+          operator: "孙七", 
+          qcStatusName: "在控", 
+          measuredValue: 26.0 
+        },
+        { 
+          dataId: "B006", 
+          value: 4.0, 
+          date: "2025-03-01 13:00:00", 
+          batch: "6", 
+          qcStatus: "0", // 在控 - 最后一个点用自己的状态（绿色）
+          operator: "周八", 
+          qcStatusName: "在控", 
+          measuredValue: 21.0 
+        }
+      ],
+      excludedData: [],
+      color: "#1976D2",
+      symbol: "triangle"
+    }
+  ],
+
+  echartsConfig: {
+    xAxisType: "date",
+    showSplitLine: false,
+    showLine: true,
+    showSymbol: true,
+    showPoints: true,
+    connectNulls: false,
+    showVerticalLine: false,
+    verticalLineColor: "#cccccc",
+    hiddenTopLine: true,
+    warningColor: "#FF9933",
+    outOfControlColor: "#E53935",
+    splitLineColor: "#2E7D32",
+    showDate: false,
+    showStatus: true,
+    showResult: true,
+    showOperator: false,
+    padZero: false
   }
 };

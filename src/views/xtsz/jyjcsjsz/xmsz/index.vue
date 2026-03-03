@@ -187,6 +187,9 @@ const onRowClick = (row) => {
   if (isTabDisabled(activeTab.value)) {
     activeTab.value = "Jbxx";
   }
+  if (tabs.value?.findIndex(item => item.name == activeTab.value) == -1) {
+    activeTab.value = "Jbxx";
+  }
 };
 
 const handleAdd = () => {
