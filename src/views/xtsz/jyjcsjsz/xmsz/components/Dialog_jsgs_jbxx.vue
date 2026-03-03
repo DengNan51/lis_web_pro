@@ -7,7 +7,7 @@
           <el-input class="w-[260px]" v-model="keyword" placeholder="名称/编码/快捷码搜索" clearable @change="leftTbl?.getList({ keyword: keyword.value }, true)" />
           <el-button type="primary" @click="leftTbl?.getList({ keyword: keyword }, true)">查询</el-button>
         </div>
-        <div class="flex-1 min-h-0 overflow-auto">
+        <div class="flex-1 min-h-0 overflow-auto left-table">
           <ShowTable ref="leftTbl" class="flex-1" :columns="leftColumns" :pagination-is-show="true" :get-list-api="leftApi" :highlight-current-row="true" />
         </div>
       </div>
@@ -29,17 +29,17 @@
 
             <div class="p-[10px]" style="border: 1px solid #cccccc">
               (EXP(2.38*ln([
-              <switch-input v-model="text1"></switch-input>
+              <el-input class="w-[100px]" v-model="text1"></el-input>
               ])+0.0626*ln([
-              <switch-input v-model="text2"></switch-input>
+              <el-input class="w-[100px]" v-model="text2"></el-input>
               ])-12)*100)/(1+EXP(2.38*ln([
-              <switch-input v-model="text3"></switch-input>
+              <el-input class="w-[100px]" v-model="text3"></el-input>
               ])+0.0626*ln([
-              <switch-input v-model="text4"></switch-input>
+              <el-input class="w-[100px]" v-model="text4"></el-input>
               ])-12)*100)/(1+EXP(2.38*ln([
-              <switch-input v-model="text5"></switch-input>
+              <el-input class="w-[100px]" v-model="text5"></el-input>
               ])+0.0626*ln([
-              <switch-input v-model="text6"></switch-input>
+              <el-input class="w-[100px]" v-model="text6"></el-input>
               ])-12))
             </div>
           </template>
