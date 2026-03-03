@@ -38,7 +38,7 @@
                 <span class="text-sm text-gray-600">实验类型</span>
                 <el-select v-model="query.experimentalType" placeholder="请选择实验类型" class="w-[230px]" clearable>
                     <el-option v-for="(item, index) in experimentalTypeList" :key="index" :label="item.value"
-                        :value="item.value" />
+                        :value="item.key" />
                 </el-select>
 
                 <el-input v-model="query.keyword" placeholder="姓名、门诊/住院号、登记号" class="w-[230px]" clearable>
