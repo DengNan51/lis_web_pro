@@ -134,6 +134,12 @@
 
     <!-- 审核确认子弹框 -->
     <DialogConfirm ref="dialogConfirmRef" :groupId="props.groupId" @confirm="handleConfirmSuccess" />
+
+    <!-- 专家审核规则弹框（临检/通用） -->
+    <DialogZjshLjz ref="zjshLjzDialogRef" />
+
+    <!-- 专家审核规则弹框（微生物） -->
+    <DialogZjshWsw ref="zjshWswDialogRef" />
   </el-dialog>
 </template>
 
@@ -142,13 +148,17 @@ import { ref, reactive, computed, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import DialogConfirm from "./Dialog_plcl_plcs_confirm.vue";
+import DialogZjshLjz from "./Dialog_zjsh_ljz.vue";
+import DialogZjshWsw from "./Dialog_zjsh_wsw.vue";
 import jgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
 import yzjgIcon from "@/assets/image/ybcl_view/icons/严重警告.svg";
 import {
   ybjy_left_batchFirstCheckQuery, //批量初审查询
   ybjy_left_batchFirstCheck, //批量初审
-  ybjy_left_batchMicroCheckQuery
+  ybjy_left_batchMicroCheckQuery,
+  ybjy_left_auditProfessorRule, //审核专家审核规则
+  ybjy_left_auditProfessorRule_wsw //审核专家审核规则_微生物
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import {
   ybjy_ty_xgyz_reportDetail, //微生物报告详情
@@ -209,6 +219,8 @@ const leftTableRef = ref();
 const rightTableRef = ref();
 const microbeTableRef = ref(); // 微生物培养结果表格引用
 const dialogConfirmRef = ref();
+const zjshLjzDialogRef = ref(); // 专家审核规则弹框（临检/通用）
+const zjshWswDialogRef = ref(); // 专家审核规则弹框（微生物）
 
 // 选中的样本数据
 const selectedSamples = ref([]);
@@ -574,12 +586,72 @@ const handlePreviewSettings = () => {
 };
 
 /**
+ * 批量检查专家审核规则
+ * @returns {Promise<boolean>} - true: 继续执行，false: 用户取消
+ */
+const checkBatchProfessorRule = async () => {
+  try {
+    const groupType = props.groupType;
+    const sampleIds = selectedLeftRows.value.map((row) => row.id);
+
+    if (sampleIds.length === 0) {
+      return true;
+    }
+
+    if (groupType === "1" || groupType === 1) {
+      // 临检/通用：调用 ybjy_left_auditProfessorRule
+      const res = await ybjy_left_auditProfessorRule(sampleIds);
+
+      if (res?.code === 0 || res?.code === 200) {
+        if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+          // 检查是第0个中 status 是否为 1
+          const hasTriggeredRules = res.data[0].status === 1;
+          if (hasTriggeredRules) {
+            // 检查是否有 status = 1 的项
+            const userConfirmed = await zjshLjzDialogRef.value.open(res.data[0].ruleResults);
+            return userConfirmed; // 返回用户是否点击了审核
+          }
+        }
+        // status = 0 或没有数据：继续执行
+        return true;
+      }
+    } else if (groupType === "2" || groupType === 2) {
+      // 微生物：调用 ybjy_left_auditProfessorRule_wsw
+      const res = await ybjy_left_auditProfessorRule_wsw({ ids: sampleIds });
+
+      if (res?.code === 0 || res?.code === 200) {
+        if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+          // data 长度 > 0：打开微生物弹框
+          const userConfirmed = await zjshWswDialogRef.value.open(res.data);
+          return userConfirmed; // 返回用户是否点击了审核
+        }
+        // data 长度 = 0：继续执行
+        return true;
+      }
+    }
+
+    // 默认继续执行
+    return true;
+  } catch (error) {
+    console.error("批量专家审核规则检查失败：", error);
+    // 接口失败时继续执行
+    return true;
+  }
+};
+
+/**
  * 执行审核
  */
-const handleConfirm = () => {
+const handleConfirm = async () => {
   if (selectedLeftRows.value.length === 0) {
     ElMessage.warning(`请先勾选要${dialogTitle.value}的申请单`);
     return;
+  }
+
+  // 先检查专家审核规则
+  const canProceed = await checkBatchProfessorRule();
+  if (!canProceed) {
+    return; // 用户取消
   }
 
   // 打开审核确认弹框
