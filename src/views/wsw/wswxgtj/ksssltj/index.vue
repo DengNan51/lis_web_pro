@@ -39,7 +39,7 @@
                 <span class="text-sm text-gray-600">实验类型</span>
                 <el-select v-model="query.experimentalType" placeholder="请选择分管类型" class="w-[230px]" clearable>
                     <el-option v-for="(item, index) in experimentalTypeList" :key="index" :label="item.value"
-                        :value="item.value" />
+                        :value="item.key" />
                 </el-select>
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -153,7 +153,8 @@ const getExperimentalType = async () => {
             experimentalTypeList.value = res.data.experimentalType.map(e => {
                 return {
                     name: e.value,
-                    value: e.value
+                    value: e.value,
+                    key: e.key
                 }
             })
         }
