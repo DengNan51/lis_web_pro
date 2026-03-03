@@ -145,6 +145,10 @@ const props = defineProps({
   disabled: {
     default: false,
     type: Boolean
+  },
+  filterFn: {
+    default: null,
+    type: Function
   }
 });
 
@@ -182,11 +186,14 @@ const getList = () => {
       state.isinSend = false;
       // data.data为数组
       if (Array.isArray(data.data)) {
-        state.dataList.push(...data.data);
+        const filteredData = props.filterFn ? data.data.filter(props.filterFn) : data.data;
+        state.dataList.push(...filteredData);
         state.isEnd = true;
         return;
       } else {
-        state.dataList.push(...data.data[props.listName]);
+        const listData = data.data[props.listName];
+        const filteredData = props.filterFn ? listData.filter(props.filterFn) : listData;
+        state.dataList.push(...filteredData);
       }
 
       if (data.data[props.listName].length < state.pagination.size) {

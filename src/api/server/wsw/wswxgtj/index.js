@@ -44,3 +44,8 @@ export const antibiotic_sensitivity_api = (data) => {
 export const resistance_detail_api = (data) => {
     return http.request("get", "/microbe/statistics/resistance-details", { params: data });
 };
+
+// 实验类型下拉获取
+export const experiment_type_api = () => {
+    return http.request("get", "/microbe/statistics/constant");
+};
