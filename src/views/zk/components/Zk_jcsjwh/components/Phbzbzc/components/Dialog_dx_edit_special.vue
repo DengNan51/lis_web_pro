@@ -69,7 +69,7 @@ const typeOptions = [
   { value: "1", label: "靶值" },
   { value: "2", label: "失控" },
   { value: "3", label: "警告" },
-  { value: "4", label: "在控" }
+  { value: "4", label: "其他" }
 ];
 
 /**

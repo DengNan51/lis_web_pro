@@ -2,8 +2,17 @@
   <el-dialog v-model="visible" title="智能审核设置" width="900px" :close-on-click-modal="false" @close="handleClose">
     <!-- 内容区域 -->
     <div class="dialog-content">
-      <!-- 复选框选项 - 两列布局 -->
-      <div class="grid grid-cols-2 gap-x-8 gap-y-4 mb-[24px]">
+      <!-- 复选框选项 - 微生物（groupType=2）简化版 -->
+      <div v-if="props.groupType === '2'" class="flex flex-col gap-[12px] mb-[24px]">
+        <el-checkbox v-model="rules.APPLY_REPORT_BASIC_INFO_NOT_NULL.isCheck" :true-value="1" :false-value="0">对应的申请单信息（样本类型，样本号，就诊类型）</el-checkbox>
+        <el-checkbox v-model="rules.PATIENT_INFO_NOT_NULL.isCheck" :true-value="1" :false-value="0">对应的人员信息（姓名；性别，年龄）</el-checkbox>
+        <el-checkbox v-model="rules.ITEM_INFO_NOT_NULL.isCheck" :true-value="1" :false-value="0">有项目信息</el-checkbox>
+        <el-checkbox v-model="rules.SAMPLE_TIME_NOT_NULL.isCheck" :true-value="1" :false-value="0">采样时间</el-checkbox>
+        <el-checkbox v-model="rules.SIGN_TIME_NOT_NULL.isCheck" :true-value="1" :false-value="0">签收时间</el-checkbox>
+      </div>
+
+      <!-- 复选框选项 - 常规/临检（groupType=1）完整版 - 两列布局 -->
+      <div v-else class="grid grid-cols-2 gap-x-8 gap-y-4 mb-[24px]">
         <!-- 左列 -->
         <div class="flex flex-col gap-[12px]">
           <el-checkbox v-model="rules.APPLY_REPORT_BASIC_INFO_NOT_NULL.isCheck" :true-value="1" :false-value="0">对应的申请单信息（样本类型，样本号，就诊类型）</el-checkbox>
@@ -49,7 +58,7 @@
 </template>
 
 <script setup>
-import { ref, reactive } from "vue";
+import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { ybjy_left_getZnshszRules, ybjy_left_batchSave_znshsz } from "@/api/server/ybjy/ybjy_left_yb.js";
 
@@ -58,6 +67,10 @@ const props = defineProps({
   groupId: {
     type: [String, Number],
     default: ""
+  },
+  groupType: {
+    type: [String],
+    default: "" // 1 常规、临检   2 微生物
   }
 });
 const visible = ref(false);
@@ -67,10 +80,10 @@ const loading = ref(false);
 const intelligentReviewEnabled = ref(0);
 
 /**
- * 规则数据结构（基于后端常量）
+ * 常规/临检规则数据结构（基于后端常量）
  * 对应后端 IntelligentReviewRuleConstant 类
  */
-const rules = reactive({
+const rulesGeneral = reactive({
   // 申请单基本信息 - 样本类型、样本号、就诊类型不能为空
   APPLY_REPORT_BASIC_INFO_NOT_NULL: {
     id: null,
@@ -162,6 +175,57 @@ const rules = reactive({
 });
 
 /**
+ * 微生物规则数据结构（只包含微生物需要的5个规则）
+ */
+const rulesMicrobe = reactive({
+  // 申请单基本信息 - 样本类型、样本号、就诊类型不能为空
+  APPLY_REPORT_BASIC_INFO_NOT_NULL: {
+    id: null,
+    ruleConstant: "APPLY_REPORT_BASIC_INFO_NOT_NULL",
+    isCheck: 0,
+    isEnabled: 0,
+    checkValue: ""
+  },
+  // 患者信息 - 患者姓名、性别、年龄不能为空
+  PATIENT_INFO_NOT_NULL: {
+    id: null,
+    ruleConstant: "PATIENT_INFO_NOT_NULL",
+    isCheck: 0,
+    isEnabled: 0,
+    checkValue: ""
+  },
+  // 检验项目信息 - 检验项目ID、编码、名称不能为空
+  ITEM_INFO_NOT_NULL: {
+    id: null,
+    ruleConstant: "ITEM_INFO_NOT_NULL",
+    isCheck: 0,
+    isEnabled: 0,
+    checkValue: ""
+  },
+  // 申请单基本信息 - 采样时间不能为空
+  SAMPLE_TIME_NOT_NULL: {
+    id: null,
+    ruleConstant: "SAMPLE_TIME_NOT_NULL",
+    isCheck: 0,
+    isEnabled: 0,
+    checkValue: ""
+  },
+  // 申请单基本信息 - 签收时间不能为空
+  SIGN_TIME_NOT_NULL: {
+    id: null,
+    ruleConstant: "SIGN_TIME_NOT_NULL",
+    isCheck: 0,
+    isEnabled: 0,
+    checkValue: ""
+  }
+});
+
+/**
+ * 当前使用的 rules（根据 groupType 动态赋值）
+ */
+const rules = ref({});
+
+/**
  * 打开弹窗
  */
 const open = async () => {
@@ -169,6 +233,10 @@ const open = async () => {
     ElMessage.error("检验组ID不能为空");
     return;
   }
+  
+  // 根据 groupType 选择对应的 rules
+  rules.value = props.groupType === "2" ? rulesMicrobe : rulesGeneral;
+  
   visible.value = true;
   await loadSettings();
 };
@@ -183,27 +251,30 @@ const loadSettings = async () => {
     if (res?.code === 0 || res?.code === 200) {
       const ruleList = res.data || []; // 返回的list可能为空数组，也可能有数据
 
+      // 根据 groupType 直接选择要操作的 rules 对象
+      const currentRules = props.groupType === "2" ? rulesMicrobe : rulesGeneral;
+
       // 重置所有规则为禁用状态
-      Object.keys(rules).forEach((key) => {
-        rules[key].isCheck = 0;
-        rules[key].isEnabled = null;
+      Object.keys(currentRules).forEach((key) => {
+        currentRules[key].isCheck = 0;
+        currentRules[key].isEnabled = null;
         // RESULT_NOT_ABNORMAL 是数组，其他是字符串
-        rules[key].checkValue = key === "RESULT_NOT_ABNORMAL" ? [] : "";
-        rules[key].id = null;
+        currentRules[key].checkValue = key === "RESULT_NOT_ABNORMAL" ? [] : "";
+        currentRules[key].id = null;
       });
 
       // 填充后端返回的规则数据（list中存在的ruleConstant就打勾）
       ruleList.forEach((rule) => {
-        if (rule?.ruleConstant && rules[rule.ruleConstant]) {
-          rules[rule.ruleConstant].id = rule.id;
-          rules[rule.ruleConstant].isCheck = 1; // 返回的就是已配置的规则，前端打勾
-          rules[rule.ruleConstant].isEnabled = rule.isEnabled; // 保留后端的启用状态
+        if (rule?.ruleConstant && currentRules[rule.ruleConstant]) {
+          currentRules[rule.ruleConstant].id = rule.id;
+          currentRules[rule.ruleConstant].isCheck = 1; // 返回的就是已配置的规则，前端打勾
+          currentRules[rule.ruleConstant].isEnabled = rule.isEnabled; // 保留后端的启用状态
 
           // 特殊处理 RESULT_NOT_ABNORMAL 的 checkValue（后端返回逗号分隔字符串，前端需要数组）
           if (rule.ruleConstant === "RESULT_NOT_ABNORMAL" && rule.checkValue) {
-            rules[rule.ruleConstant].checkValue = rule.checkValue.split(",");
+            currentRules[rule.ruleConstant].checkValue = rule.checkValue.split(",");
           } else {
-            rules[rule.ruleConstant].checkValue = rule.checkValue || "";
+            currentRules[rule.ruleConstant].checkValue = rule.checkValue || "";
           }
         }
       });
@@ -229,16 +300,19 @@ const loadSettings = async () => {
 const handleConfirm = async () => {
   loading.value = true;
   try {
+    // 根据 groupType 直接选择要操作的 rules 对象
+    const currentRules = props.groupType === "2" ? rulesMicrobe : rulesGeneral;
+
     // 只保存已勾选的规则到数组（带上ruleConstant）
-    const ruleList = Object.keys(rules)
-      .filter((key) => rules[key].isCheck === 1) // 只保存勾选的规则
+    const ruleList = Object.keys(currentRules)
+      .filter((key) => currentRules[key].isCheck === 1) // 只保存勾选的规则
       .map((key) => {
-        const rule = rules[key];
+        const rule = currentRules[key];
 
         // 特殊处理 RESULT_NOT_ABNORMAL 的 checkValue（前端数组需要转为后端逗号分隔字符串）
         let checkValue = rule.checkValue;
         if (rule.ruleConstant === "RESULT_NOT_ABNORMAL" && rule.checkValue) {
-          rules[rule.ruleConstant].checkValue = typeof rule.checkValue === "string" ? rule.checkValue.split(",") : [];
+          checkValue = Array.isArray(rule.checkValue) ? rule.checkValue.join(",") : rule.checkValue;
         } else {
           checkValue = rule.checkValue || "";
         }
@@ -279,13 +353,16 @@ const handleConfirm = async () => {
  */
 const handleClose = () => {
   visible.value = false;
+  // 根据 groupType 直接选择要操作的 rules 对象
+  const currentRules = props.groupType === "2" ? rulesMicrobe : rulesGeneral;
+
   // 重置所有规则
-  Object.keys(rules).forEach((key) => {
-    rules[key].isCheck = 0;
-    rules[key].isEnabled = 0;
+  Object.keys(currentRules).forEach((key) => {
+    currentRules[key].isCheck = 0;
+    currentRules[key].isEnabled = 0;
     // RESULT_NOT_ABNORMAL 是数组，其他是字符串
-    rules[key].checkValue = key === "RESULT_NOT_ABNORMAL" ? [] : "";
-    rules[key].id = null;
+    currentRules[key].checkValue = key === "RESULT_NOT_ABNORMAL" ? [] : "";
+    currentRules[key].id = null;
   });
   intelligentReviewEnabled.value = 0;
 };
