@@ -30,10 +30,11 @@
                 </el-select>
 
                 <span class="text-sm text-gray-600">检验小组</span>
-                <el-select v-model="query.testGroupId" placeholder="请选择检验小组" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in testGroupList" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
+                <searchSelectVal v-model="query.testGroupId" placeholder="请选择" clearable class="!w-[230px]"
+                    :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+                    pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
+                    :filterFn="(e) => e.spcialtyTypeName === '微生物'"
+                    style="width: 230px" />
 
                 <span class="text-sm text-gray-600">实验类型</span>
                 <el-select v-model="query.experimentalType" placeholder="请选择分管类型" class="w-[230px]" clearable>
@@ -81,7 +82,6 @@ const timeSelectList = [
     },
 ]
 
-const testGroupList = ref([])
 const experimentalTypeList = ref([])
 
 const emptyForm = {
@@ -146,28 +146,6 @@ const getListApi = async (params) => {
     }
 }
 
-const getTestGroup = async () => {
-    try {
-        const res = await jyzsz_getTableList({
-            keyword: '',
-            currentPage: 1,
-            pageIndex: 1,
-            pageNum: 1,
-            pageSize: 1000
-        })
-        if (res.code === 200) {
-            testGroupList.value = res.data.records.filter(e => e.spcialtyTypeName === '微生物').map(e => {
-                return {
-                    name: e.tname,
-                    value: e.id
-                }
-            })
-        }
-    } catch (error) {
-        console.error("查询样本组失败:", error);
-    }
-}
-
 const getExperimentalType = async () => {
     try {
         const res = await experiment_type_api()
@@ -207,7 +185,6 @@ const handleExport = () => {
 
 // 组件挂载时自动加载数据
 onMounted(() => {
-    getTestGroup()
     getExperimentalType()
 
     if (tableRef.value && tableRef.value.getList) {

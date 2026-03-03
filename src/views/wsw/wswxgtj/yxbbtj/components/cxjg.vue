@@ -10,19 +10,43 @@
 import ShowTable from "@/components/showTable/index.vue";
 import { ref } from "vue";
 import { positive_sample_api } from "@/api/server/wsw/wswxgtj"
+import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 
 const props = defineProps({
     query: {
         type: Object,
         default: () => ({})
     },
-    testGroupList: {
+    experimentalTypeList: {
         type: Array,
-        default: () => ([])
+        default: () => []
     }
 })
 
 const tableRef = ref(null);
+const testGroupMap = ref({});
+
+// 获取检验小组映射
+const getTestGroupMap = async () => {
+    try {
+        const res = await jyzsz_getTableList({
+            keyword: '',
+            currentPage: 1,
+            pageIndex: 1,
+            pageNum: 1,
+            pageSize: 1000
+        })
+        if (res.code === 200) {
+            const map = {};
+            res.data.records.forEach(item => {
+                map[item.id] = item.tname;
+            });
+            testGroupMap.value = map;
+        }
+    } catch (error) {
+        console.error("查询检验小组失败:", error);
+    }
+}
 
 // 表格列配置
 const columns = [
@@ -54,6 +78,11 @@ const getListApi = async (params) => {
         const { timeType, applyDeptCode, checkDate, visitType, sampleType, testGroupId, experimentalType, keyword } = props.query;
         const [startTime, stopTime] = checkDate || [];
 
+        // 确保映射数据已加载
+        if (Object.keys(testGroupMap.value).length === 0) {
+            await getTestGroupMap();
+        }
+
         // 调用列表查询接口
         const res = await positive_sample_api({
             pageNum: params?.pageNum || params?.currentPage || 1,
@@ -76,7 +105,8 @@ const getListApi = async (params) => {
                     records: res.data?.records.map(e => {
                         return {
                             ...e,
-                            testGroup: props.testGroupList.find(item => item.value === e.testGroupId).name
+                            testGroup: testGroupMap.value[e.testGroupId] || e.testGroup || '',
+                            experimentType: props.experimentalTypeList.find(item => item.key === e.experimentType).value || ''
                         }
                     }) || [],
                     total: res.data?.total || 0
@@ -85,7 +115,7 @@ const getListApi = async (params) => {
         }
         return { code: 200, data: { records: [], total: 0 } };
     } catch (error) {
-        console.error("查询冰箱列表失败:", error);
+        console.error("查询阳性样本列表失败:", error);
         return { code: 200, data: { records: [], total: 0 } };
     }
 }

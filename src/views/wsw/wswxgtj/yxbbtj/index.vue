@@ -30,14 +30,14 @@
                 </el-select>
 
                 <span class="text-sm text-gray-600">检验小组</span>
-                <el-select v-model="query.testGroupId" placeholder="请选择检验小组" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in testGroupList" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
+                <searchSelectVal v-model="query.testGroupId" placeholder="请选择" clearable class="!w-[230px]"
+                    :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+                    pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
+                    :filterFn="(e) => e.spcialtyTypeName === '微生物'" style="width: 230px" />
 
                 <span class="text-sm text-gray-600">实验类型</span>
                 <el-select v-model="query.experimentalType" placeholder="请选择实验类型" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
+                    <el-option v-for="(item, index) in experimentalTypeList" :key="index" :label="item.value"
                         :value="item.value" />
                 </el-select>
 
@@ -58,7 +58,7 @@
 
             <!-- 动态组件内容区 -->
             <div class="flex-1 overflow-hidden">
-                <component :is="currentComponent" :query="query" :testGroupList="testGroupList"
+                <component :is="currentComponent" :query="query" :experimentalTypeList="experimentalTypeList"
                     ref="childComponentRef" />
             </div>
         </div>
@@ -73,8 +73,10 @@ import dayjs from "dayjs"
 import { ref, computed, reactive } from "vue";
 import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
-import { jyzsz_getTableList, experiment_type_api } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
+import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
+import { experiment_type_api } from "@/api/server/wsw/wswxgtj/index"
 import { onMounted } from "vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 
 const activeTab = ref("Cxjg");
 
@@ -116,34 +118,7 @@ const timeSelectList = [
     },
 ]
 
-const testGroupList = ref([])
 const experimentalTypeList = ref([])
-
-const getTestGroup = async () => {
-    try {
-        const res = await jyzsz_getTableList({
-            keyword: '',
-            currentPage: 1,
-            pageIndex: 1,
-            pageNum: 1,
-            pageSize: 1000
-        })
-        if (res.code === 200) {
-            testGroupList.value = res.data.records.filter(e => e.spcialtyTypeName === '微生物').map(e => {
-                return {
-                    name: e.tname,
-                    value: e.id
-                }
-            })
-            // 数据加载完成后触发子组件刷新
-            if (childComponentRef.value && childComponentRef.value.refreshTable) {
-                childComponentRef.value.refreshTable();
-            }
-        }
-    } catch (error) {
-        console.error("查询样本组失败:", error);
-    }
-}
 
 const getExperimentalType = async () => {
     try {
@@ -152,14 +127,21 @@ const getExperimentalType = async () => {
             experimentalTypeList.value = res.data.experimentalType.map(e => {
                 return {
                     name: e.value,
-                    value: e.value
+                    value: e.value,
+                    key: e.key
                 }
             })
+
+            // 初始化时触发子组件加载数据
+            if (childComponentRef.value && childComponentRef.value.refreshTable) {
+                childComponentRef.value.refreshTable();
+            }
         }
     } catch (error) {
-        console.error("查询样本组失败:", error);
+        console.error("查询实验类型失败:", error);
     }
 }
+
 
 const handleSearch = () => {
     // 调用子组件的刷新方法
@@ -179,8 +161,9 @@ const handleExport = () => {
 }
 
 onMounted(() => {
-    getTestGroup()
     getExperimentalType()
+
+
 })
 </script>
 
