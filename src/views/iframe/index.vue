@@ -64,10 +64,9 @@ const getAuthCode = async () => {
   console.log('=== getAuthCode 开始执行 ===');
 
   // 测试：使用本地测试页面
-  url.value = '/test-iframe.html';
+  // url.value = '/test-iframe.html';
   loading.value = false;
   console.log('使用测试页面:', url.value);
-  return
   try {
     const res = await getBiAuth();
 
@@ -91,20 +90,19 @@ const getAuthCode = async () => {
     }
 
     console.log('最终 originUrl:', originUrl);
-    console.log('token:', res.data.data.token);
 
     if (queryParams.value.layout === "waterfall" && queryParams.value.waterfallMode === "form" || queryParams.value.layout === "form") {
       // 报表PC模式
-      url.value = `${originUrl}/report/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.data.data.token}"}`;
+      url.value = `${originUrl}/report/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}`;
       console.log('使用报表PC模式');
     } else if (queryParams.value.layout === "waterfall") {
-      url.value = `${originUrl}/bi/preview/new/${queryParams.value.pageId}?iframeParams={"authToken":"${res.data.data.token}"}`;
+      url.value = `${originUrl}/bi/preview/new/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}`;
       console.log('使用新BI预览模式');
     } else if (queryParams.value.layout === "mobile") {
-      url.value = `${originUrl}/mobile/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.data.data.token}"}`;
+      url.value = `${originUrl}/mobile/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}`;
       console.log('使用移动端预览模式');
     } else {
-      url.value = `${originUrl}/bi/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.data.data.token}"}`;
+      url.value = `${originUrl}/bi/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}`;
       console.log('使用老BI预览模式');
     }
 
@@ -115,9 +113,6 @@ const getAuthCode = async () => {
     loading.value = false;
   } catch {
     console.error('=== getAuthCode 执行失败 ===');
-    console.error('错误信息:', error.message);
-    console.error('错误堆栈:', error.stack);
-    console.error('完整错误对象:', error);
     loading.value = false;
   }
 };
