@@ -57,5 +57,5 @@ export const getDictValOptions = (data) => {
 
 // 获取bi授权码
 export function getBiAuth() {
-  return http.request('get', '/bi/auth/getAuth');
+  return http.request('post', '/esb/print/authBI');
 }

@@ -66,7 +66,8 @@ const columns = [
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "patientName", label: "患者姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 60 },
-  { prop: "birthday", label: "出生日期", minWidth: 100, format: (row) => dayjs(row.birthday).format("YYYY-MM-DD") },
+  { prop: "barCode", label: "条码号", minWidth: 100 },
+  // { prop: "birthday", label: "出生日期", minWidth: 100, format: (row) => dayjs(row.birthday).format("YYYY-MM-DD") },
   { prop: "operate", label: "操作", width: 80, fixed: "right" }
 ];
 

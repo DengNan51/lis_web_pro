@@ -29,9 +29,9 @@ import CustomForm from "@/components/CustomForm/index.vue";
 import { LOCAL_DICTS } from "@/stores/localDicts";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
-const { fixedDicts } = useFixedDicts([
-  "ItemResultFormatEnum " //结果格式
-]); //固定枚举
+// const { fixedDicts } = useFixedDicts([
+//   "ItemResultFormatEnum " //结果格式
+// ]); //固定枚举
 const { dicts } = useDicts([
   "gender", //性别
   "age_unit", //年龄类别
