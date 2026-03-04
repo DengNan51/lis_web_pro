@@ -9,6 +9,7 @@
       <h2>📉 Z值质控图演示</h2>
       <div class="header-actions">
         <el-button @click="toggleData">{{ isEmptyData ? '显示正常数据' : '测试空数据' }}</el-button>
+        <el-button type="success" @click="showStatusColorDemo">状态着色示例</el-button>
         <el-button type="primary" @click="openConfig">图表配置</el-button>
       </div>
     </div>
@@ -43,7 +44,7 @@
 import { ref } from 'vue'
 import Z_echarts from './Z_echarts.vue'
 import DialogEchartsConfig from '../DialogEchartsConfig/DialogEchartsConfig.vue'
-import { zChartData, emptySeriesData } from './mockData'
+import { zChartData, emptySeriesData, statusColorDemo } from './mockData'
 
 const dialogConfigRef = ref(null)
 
@@ -57,6 +58,12 @@ const isEmptyData = ref(false)
 const toggleData = () => {
   isEmptyData.value = !isEmptyData.value
   chartData1.value = isEmptyData.value ? emptySeriesData : zChartData
+}
+
+// 显示状态着色示例
+const showStatusColorDemo = () => {
+  isEmptyData.value = false
+  chartData1.value = statusColorDemo
 }
 
 // 打开配置弹框
