@@ -144,7 +144,7 @@ const handleConfirm = async () => {
 
     // 调用新增项目接口
     const itemIds = selectedRows.value.map((item) => {
-      return { id: item.id };
+      return { itemId: item.id };
     });
     const res = await ybjy_ty_ybjg_addItem({
       itemIds: itemIds,

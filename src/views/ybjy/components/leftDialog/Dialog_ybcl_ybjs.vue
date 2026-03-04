@@ -37,7 +37,10 @@ import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { ybqs_rollback, ybqs_getSampleInfoByBarcode_thbb } from "@/api/server/ybqs/ybqs.js";
+import { ybqs_getSampleInfoByBarcode_thbb } from "@/api/server/ybqs/ybqs.js";
+import {
+    ybjy_left_ybjs,//确认拒收
+}from "@/api/server/ybjy/ybjy_left_yb.js"
 import { useDicts } from "@/hooks/useDicts";
 
 const { dicts } = useDicts(["reject_type"]); // 拒收类型
@@ -216,7 +219,7 @@ const handleConfirmReject = async () => {
         const labApplyIds = tableData.value.map((item) => item.labApplyId);
 
         // 调用退回接口
-        await ybqs_rollback({
+        await ybjy_left_ybjs({
             labApplyIds,
             rejectType: formData.rejectType,
             returnReason: formData.returnReason,
