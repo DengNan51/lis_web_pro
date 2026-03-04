@@ -60,7 +60,7 @@
         </CustomForm>
       </div>
     </el-scrollbar>
-    <Dialog_jsgs_jbxx
+    <Dialog_jsgs_jbxx_v2
       ref="dialog_jsgs_jbxx"
       @save="
         (val) => {
@@ -75,6 +75,7 @@
 import { ref, reactive, computed, watch } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import Dialog_jsgs_jbxx from "./Dialog_jsgs_jbxx.vue";
+import Dialog_jsgs_jbxx_v2 from "./Dialog_jsgs_jbxx_v2.vue";
 import { ElMessage } from "element-plus";
 import { Edit } from "@element-plus/icons-vue";
 import { xmsz_save, zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
