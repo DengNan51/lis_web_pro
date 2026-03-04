@@ -23,21 +23,21 @@ const defaultProps = {
 
 // 左侧功能树（添加 pageId 配置）
 const treeData = ref([
-  { path: "/bblxcwl", menuName: "标本类型错误率", slot: true, icon: Memo, pageId: "page_001", layout: "waterfall" },
-  { path: "/bbrqcwl", menuName: "标本容器错误率", slot: true, icon: Memo, pageId: "page_002", layout: "waterfall" },
-  { path: "/bbcjlcwl", menuName: "标本采集量错误率", slot: true, icon: Memo, pageId: "page_003", layout: "waterfall" },
-  { path: "/xpywrl", menuName: "血培养污染率", slot: true, icon: Memo, pageId: "page_004", layout: "waterfall" },
-  { path: "/knbbkjl", menuName: "抗凝标本抗集率", slot: true, icon: Memo, pageId: "page_005", layout: "waterfall" },
-  { path: "/bbjsl", menuName: "标本拒收率", slot: true, icon: Memo, pageId: "page_006", layout: "waterfall" },
-  { path: "/snzkxmkzl", menuName: "室内质控项目开展率", slot: true, icon: Memo, pageId: "page_007", layout: "waterfall" },
-  { path: "/snzkxmbyxsbhgl", menuName: "室内质控项目变异系数不合格率", slot: true, icon: Memo, pageId: "page_008", layout: "waterfall" },
-  { path: "/snzpxmcjl", menuName: "室内质评项目参加率", slot: true, icon: Memo, pageId: "page_009", layout: "waterfall" },
-  { path: "/snzpxmhgl", menuName: "室内质评项目合格率", slot: true, icon: Memo, pageId: "page_010", layout: "waterfall" },
-  { path: "/jyxmtdpjffsyl", menuName: "检验项目替代评价方法使用率", slot: true, icon: Memo, pageId: "page_011", layout: "waterfall" },
-  { path: "/jyzzzsjd90bfws", menuName: "检验总周转时间第90百分位数", slot: true, icon: Memo, pageId: "page_012", layout: "waterfall" },
-  { path: "/jybgbzql", menuName: "检验报告不正确率", slot: true, icon: Memo, pageId: "page_013", layout: "waterfall" },
-  { path: "/wjztbl", menuName: "危急值通报率", slot: true, icon: Memo, pageId: "page_014", layout: "waterfall" },
-  { path: "/wjztbjsl", menuName: "危急值通报及时率", slot: true, icon: Memo, pageId: "page_015", layout: "waterfall" },
+  { path: "/bblxcwl", menuName: "标本类型错误率", slot: true, icon: Memo, pageId: "2016681383017656320", layout: "waterfall" },
+  { path: "/bbrqcwl", menuName: "标本容器错误率", slot: true, icon: Memo, pageId: "2016756830606798848", layout: "waterfall" },
+  { path: "/bbcjlcwl", menuName: "标本采集量错误率", slot: true, icon: Memo, pageId: "2016758414342434816", layout: "waterfall" },
+  { path: "/xpywrl", menuName: "血培养污染率", slot: true, icon: Memo, pageId: "2016758882879746048", layout: "waterfall" },
+  { path: "/knbbkjl", menuName: "抗凝标本抗集率", slot: true, icon: Memo, pageId: "2016759085745647616", layout: "waterfall" },
+  { path: "/bbjsl", menuName: "标本拒收率", slot: true, icon: Memo, pageId: "2016759262481035264", layout: "waterfall" },
+  { path: "/snzkxmkzl", menuName: "室内质控项目开展率", slot: true, icon: Memo, pageId: "2016759290213773312", layout: "waterfall" },
+  { path: "/snzkxmbyxsbhgl", menuName: "室内质控项目变异系数不合格率", slot: true, icon: Memo, pageId: "2016759314993721344", layout: "waterfall" },
+  { path: "/snzpxmcjl", menuName: "室内质评项目参加率", slot: true, icon: Memo, pageId: "2016759389711052800", layout: "waterfall" },
+  { path: "/snzpxmhgl", menuName: "室内质评项目合格率", slot: true, icon: Memo, pageId: "2016759420098785280", layout: "waterfall" },
+  { path: "/jyxmtdpjffsyl", menuName: "检验项目替代评价方法使用率", slot: true, icon: Memo, pageId: "2016759452084547584", layout: "waterfall" },
+  { path: "/jyzzzsjd90bfws", menuName: "检验总周转时间第90百分位数", slot: true, icon: Memo, pageId: "2016759477904683008", layout: "waterfall" },
+  { path: "/jybgbzql", menuName: "检验报告不正确率", slot: true, icon: Memo, pageId: "2016759501044658176", layout: "waterfall" },
+  { path: "/wjztbl", menuName: "危急值通报率", slot: true, icon: Memo, pageId: "2016759537224724480", layout: "waterfall" },
+  { path: "/wjztbjsl", menuName: "危急值通报及时率", slot: true, icon: Memo, pageId: "2016759560226287616", layout: "waterfall" },
 ]);
 
 const activeKey = ref("");

@@ -1096,6 +1096,34 @@ onMounted(() => {
   });
 });
 
+/**
+ * 导出图表为图片
+ * @param {Object} options - 导出配置
+ * @param {String} options.type - 图片类型：'png' | 'jpeg'，默认 'png'
+ * @param {Number} options.pixelRatio - 图片分辨率倍数，默认 1（可设置为 2 或 3 提高清晰度）
+ * @param {String} options.backgroundColor - 背景色，默认 '#fff'
+ * @returns {String} base64 格式的图片数据 URL
+ */
+const getChartImage = (options = {}) => {
+  if (!chartInstance) {
+    console.warn("图表实例未初始化");
+    return null;
+  }
+
+  const { type = "png", pixelRatio = 1, backgroundColor = "#fff" } = options;
+
+  return chartInstance.getDataURL({
+    type: type,
+    pixelRatio: pixelRatio,
+    backgroundColor: backgroundColor
+  });
+};
+
+// 暴露方法给父组件
+defineExpose({
+  getChartImage
+});
+
 // 组件卸载时清理
 onBeforeUnmount(() => {
   if (chartInstance) {
