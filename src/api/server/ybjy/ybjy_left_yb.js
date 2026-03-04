@@ -185,3 +185,16 @@ export const ybjy_left_auditProfessorRule_wsw = (data) => {
     data: data
   });
 };
+
+//样本检验-左边-微生物审核提醒设置查询  post /sampleCheck/microBioCheckSettingQuery
+export const ybjy_left_microBioCheckSettingQuery = (data) => {
+  return http.request("post", "/sampleCheck/microBioCheckSettingQuery", {
+    data: data
+  });
+};
+//样本检验-左边-微生物审核提醒设置保存  post /sampleCheck/microBioCheckSettingSave
+export const ybjy_left_microBioCheckSettingSave = (data) => {
+  return http.request("post", "/sampleCheck/microBioCheckSettingSave", {
+    data: data
+  });
+};
