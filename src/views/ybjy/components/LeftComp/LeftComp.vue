@@ -129,7 +129,29 @@
                             // PRINT("11", "打印"),
                             // BASIC_INFO_EXIST("12", "基本信息存在"),
                             // PROJECT_COMPLETE("13", "项目检验完成"),` -->
-                  <el-tooltip class="box-item" effect="dark" :content="status.name" placement="top-start">
+                  <!-- <el-tooltip class="box-item" effect="dark" :content="status.name" placement="top-start">
+                    <span v-if="status.id === '12'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="w-[20px] h-[20px]" />
+                    </span>
+                    <span v-else-if="status.id === '13'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/绿勾.svg" alt="" class="w-[20px] h-[20px]" />
+                    </span>
+
+                    <span v-else-if="status.id === '9'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/智能审核通过.svg" alt="" class="w-[20px] h-[20px]" />
+                    </span>
+                    <span v-else-if="status.id === '10'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="w-[20px] h-[20px]" />
+                    </span>
+                    <div v-else class="divBox" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
+                  </el-tooltip> -->
+                  <el-tooltip
+                    class="box-item"
+                    effect="dark"
+                    :content="getStatusTooltip(status)"
+                    raw-content
+                    placement="top-start"
+                  >
                     <!-- <img v-if="status.id === 10" src="@/assets/image/ybcl_view/icons/发布成功.svg" alt="" /> -->
                     <span v-if="status.id === '12'" class="flex items-center gap-[8px]">
                       <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="w-[20px] h-[20px]" />
@@ -354,6 +376,21 @@ const contextMenuRow = ref(null); // 右键点击的行数据
 // 列控制相关
 const showColumnPanel = ref(false);
 const columnControlsLocal = ref([]);
+
+// 获取状态 tooltip 内容（HTML 格式）
+const getStatusTooltip = (status) => {
+  // 如果有 triggerLogVOs，显示触发的规则详情
+  if (status?.triggerLogVOs && status.triggerLogVOs.length > 0) {
+    const htmlContent = status.triggerLogVOs
+      .map((item) => {
+        return `<p style="margin: 2px 0;">${item.ruleConstant}${item.triggerDetail ? ': ' + item.triggerDetail : ''}</p>`;
+      })
+      .join('');
+    return htmlContent;
+  }
+  // 否则显示状态名称
+  return status.name || '暂无状态';
+};
 
 // 状态映射函数
 const getStatusLabel = (statusId) => {
