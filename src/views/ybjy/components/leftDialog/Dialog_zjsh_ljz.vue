@@ -61,8 +61,8 @@ const columns = [
   },
   {
     label: "规则明细",
-    prop: "detailResults",
-    minminWidth: 300
+    prop: "ruleFormula",
+    minWidth: 300
   }
 ];
 

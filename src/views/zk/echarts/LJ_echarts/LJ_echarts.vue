@@ -450,7 +450,7 @@ const initOrUpdateChart = () => {
       } else if (line.label === "-2SD" || line.label === "+2SD") {
         return echartsConfig.warningColor;
       } else if (line.label === "-1SD" || line.label === "+1SD") {
-        return echartsConfig.normalColor;
+        return echartsConfig.normalColor||'#666666';
       } else {
         return line.color || "#333";
       }
@@ -1506,5 +1506,9 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   border: 1px solid #e0e0e0;
+}
+.testColor{
+  color:'#333'
+
 }
 </style>
