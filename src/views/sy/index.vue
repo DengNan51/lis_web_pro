@@ -247,8 +247,8 @@
     </div>
   </div>
   <div v-else>
-    首页
-    <el-button @click="refToken">刷新token</el-button>
+    <!-- 首页
+    <el-button @click="refToken">刷新token</el-button> -->
   </div>
 </template>
 <script setup>
