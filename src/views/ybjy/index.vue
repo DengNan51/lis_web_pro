@@ -139,7 +139,8 @@ const dialogComponents = shallowRef({
   audit: defineAsyncComponent(() => import("./components/leftDialog/Dialog_audit.vue")),
   // 设置类弹框
   shsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_shsz.vue")),
-  znshsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_znshsz.vue"))
+  znshsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_znshsz.vue")),
+  wswshtxsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_wswshtxsz.vue"))
   // bdtmmb: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_bdtmmb.vue"))
 });
 
@@ -250,7 +251,11 @@ const btnConfig = computed(() => {
         { label: "审核设置", disabled: false, onClick: () => handleAction("审核设置") },
         { label: "智能审核设置", disabled: false, onClick: () => handleAction("智能审核设置") }
         // { label: "补打条码模板设计", disabled: false, onClick: () => handleAction("补打条码模板设计") }
-      ]
+      ].concat(
+        selectedGroup.value?.groupType === "2" 
+          ? [{ label: "微生物审核提醒设置", disabled: false, onClick: () => handleAction("微生物审核提醒设置") }]
+          : []
+      )
     }
   ];
 
@@ -923,6 +928,13 @@ const handleIntelligentAuditSettings = () => {
 };
 
 /**
+ * 微生物审核提醒设置
+ */
+const handleMicrobeAuditReminderSettings = () => {
+  openDialog("wswshtxsz");
+};
+
+/**
  * 补打条码模板设计
  */
 const handleBarcodeTemplateDesign = () => {
@@ -955,6 +967,7 @@ const handleAction = (action) => {
     批量审核: handleBatchAudit,
     审核设置: handleAuditSettings,
     智能审核设置: handleIntelligentAuditSettings,
+    微生物审核提醒设置: handleMicrobeAuditReminderSettings,
     补打条码模板设计: handleBarcodeTemplateDesign
   };
 
