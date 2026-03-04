@@ -163,8 +163,7 @@ export const ybjy_left_checkPassword = (data) => {
 };
 //样本检验-左边-根据检验组ID查询规则列表 get /intelligentReviewRule/list/{testGroupId}
 export const ybjy_left_getZnshszRules = (data) => {
-  return http.request("get", `/intelligentReviewRule/list/${data.testGroupId}`, {
-  });
+  return http.request("get", `/intelligentReviewRule/list/${data.testGroupId}`, {});
 };
 //样本检验-左边-批量保存智能审核规则 post /intelligentReviewRule/batchSave
 export const ybjy_left_batchSave_znshsz = (data) => {
@@ -195,6 +194,26 @@ export const ybjy_left_microBioCheckSettingQuery = (data) => {
 //样本检验-左边-微生物审核提醒设置保存  post /sampleCheck/microBioCheckSettingSave
 export const ybjy_left_microBioCheckSettingSave = (data) => {
   return http.request("post", "/sampleCheck/microBioCheckSettingSave", {
+    data: data
+  });
+};
+
+//样本签收-左边-样本拒收-确认拒收
+export const ybjy_left_ybjs = (data) => {
+  return http.request("post", "/sampleCheck/rollback", {
+    data: data
+  });
+};
+
+//样本签收-左边-样本稀释-样本稀释结果 列表 post  /sampleProcess/item/dilutionList
+export const ybjy_left_ybcl_ybxs_list = (data) => {
+  return http.request("post", "/sampleProcess/item/dilutionList", {
+    data: data
+  });
+};
+//样本签收-左边-样本稀释-稀释样本结果 确认 post  /sampleProcess/item/dilutionConfirm
+export const ybjy_left_ybcl_ybxs_save = (data) => {
+  return http.request("post", "/sampleProcess/item/dilutionConfirm", {
     data: data
   });
 };
