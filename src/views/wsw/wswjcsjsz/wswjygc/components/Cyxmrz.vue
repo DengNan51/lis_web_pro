@@ -167,7 +167,7 @@ const addRightRow = () => {
     result: "",
     warnLevel: "",
     positiveType: "",
-    specificItem: "0",
+    specificItem: "",
     specificSampleType: ""
   };
   currentData.push(newRow);
