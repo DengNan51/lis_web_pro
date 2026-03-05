@@ -124,7 +124,7 @@
 
               <el-table class="flex-1" :data="astData" border height="240" highlight-current-row @current-change="(row) => (selected.ast = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'ast')" show-overflow-tooltip>
                 <el-table-column prop="antibioticName" label="抗生素名称" min-width="140" />
-                <el-table-column prop="experimentType" label="实验类型" min-width="90" />
+                <el-table-column prop="experimentalTypeName" label="实验类型" min-width="90" />
                 <el-table-column prop="paperConcentration" label="纸片浓度" min-width="90" />
 
                 <el-table-column prop="reportValue" label="报告值" min-width="110">
