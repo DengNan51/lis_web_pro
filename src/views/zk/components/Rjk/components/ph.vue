@@ -100,7 +100,7 @@ const getListApi = async (params) => {
       concentrationLevel: props.batchInfo?.concentrationLevel || "",
       // qcMaterialId: props.batchInfo?.resultId || 0,
       date: props.date || "",
-      showUnusedData:1
+      showUnusedData:0
     };
     const res = await getCompareInfxoGroupDetail(requestParams);
     if (res.code === 200 && res.data && res.data.length > 0) {
