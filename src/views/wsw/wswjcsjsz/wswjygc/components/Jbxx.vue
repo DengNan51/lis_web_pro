@@ -37,7 +37,7 @@ import CustomForm from "@/components/CustomForm/index.vue";
 import { wswjygc_update, wswjygc_getTableList } from "@/api/server/wsw/wswjcsz/wswjcsz";
 import { useFixedDicts } from "@/hooks/useDicts";
 
-const { fixedDicts } = useFixedDicts(["WarningLevelEnum"]);
+const { fixedDicts } = useFixedDicts(["MicrobeProcessLevelEnum"]);
 const props = defineProps({
   leftTableItem: { type: Object, default: () => ({}) },
   selectedId: { type: [String, Number], default: "" }
@@ -65,7 +65,7 @@ const formConfig = computed(() => [
   { type: "input", label: "编码", prop: "code", span: 12, attrs: { disabled: true } },
   { type: "input", label: "显示名称", prop: "tname", span: 12, rules: [{ required: true, message: "请输入显示名称", trigger: "blur" }] },
   { type: "slot", label: "上级检验过程", prop: "prevProcessId", span: 12 },
-  { type: "select", label: "重要级别", prop: "level", span: 12, options: fixedDicts.value.WarningLevelEnum, attrs: { labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "重要级别", prop: "level", span: 12, options: fixedDicts.value.MicrobeProcessLevelEnum, attrs: { labelKey: "name", valueKey: "value" } },
   { type: "input", label: "显示顺序", prop: "tsort", span: 12 },
   { type: "switch", label: "是否报告", prop: "reportFlag", span: 6, attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "switch", label: "状态", prop: "status", span: 6, attrs: { activeValue: 1, inactiveValue: 0 } }
