@@ -102,7 +102,6 @@ const emptyForm = {
   nameShort: "", //简码
   shortCode: "", //快捷码
   name: "",
-  value: "",
   status: 1
 };
 const form = reactive({ ...emptyForm });
@@ -112,7 +111,6 @@ const formConfig = computed(() => [
   { type: "input", label: "简码", span: 24, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
   { type: "input", label: "快捷码", span: 24, prop: "shortCode", attrs: { placeholder: "请输入"} },
   { type: "input", label: "名称", span: 24, prop: "name", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
-  { type: "input", label: "值", span: 24, prop: "value",rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容", type: "number" } },
   { type: "switch", label: "是否启用", span: 24, prop: "status", attrs: { placeholder: "请输入内容", "active-value": 1, "inactive-value": 0 } }
 ]);
 
@@ -120,7 +118,6 @@ const formConfig = computed(() => [
 const columns = [
   { prop: "code", label: "编码", minWidth: 120 },
   { prop: "name", label: "名称", minWidth: 160, showOverflowTooltip: true },
-  { prop: "value", label: "值", minWidth: 120, showOverflowTooltip: true },
   { prop: "status", label: "状态", width: 100 },
   { prop: "operation", label: "操作", width: 120 }
 ];

@@ -52,7 +52,7 @@
               <el-input type="number" v-model="form.ageLow" placeholder="请输入" class="flex-1 overflow-hidden"></el-input>
               <span>-</span>
               <el-input type="number" v-model="form.ageHigh" placeholder="请输入" class="flex-1 overflow-hidden"></el-input>
-              <el-select v-model="form.ageUnit" placeholder="请选择" class="flex-1 overflow-hidden">
+              <el-select v-model="form.ageUnit" placeholder="请选择" clearable class="flex-1 overflow-hidden">
                 <el-option v-for="(item, index) in dicts.age_unit" :key="index" :label="item.name" :value="item.value" />
               </el-select>
             </div>

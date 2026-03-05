@@ -51,7 +51,7 @@
             <el-input type v-model="form.ageLow" placeholder="" class="flex-1 overflow-hidden"></el-input>
             <span>-</span>
             <el-input type v-model="form.ageHigh" placeholder="" class="flex-1 overflow-hidden"></el-input>
-            <el-select v-model="form.ageUnit" placeholder="" class="flex-1 overflow-hidden">
+            <el-select v-model="form.ageUnit" placeholder="" clearable class="flex-1 overflow-hidden">
               <el-option v-for="(item, index) in dicts.age_unit" :key="index" :label="item.name" :value="item.value" />
             </el-select>
           </div>
