@@ -19,7 +19,7 @@
     </div>
     <!-- 上部表格 -->
     <div class="mb-[12px] flex-1 min-h-0 overflow-hidden">
-      <ShowTable ref="topTableRef" class="h-full" :columns="topColumns" :pagination-is-show="false"  :highlight-current-row="true" :index-type="false" :get-list-api="getTopTableListApi" @handleCurrentChange="handelClickRow" />
+      <ShowTable ref="topTableRef" class="h-full" :columns="topColumns" :pagination-is-show="false" :highlight-current-row="true" :index-type="false" :get-list-api="getTopTableListApi" @handleCurrentChange="handelClickRow" />
     </div>
 
     <!-- 下部表格 -->
@@ -35,7 +35,7 @@ import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
 import {
   zkdb_zkxx_getDetailByHeaderId, //质控对比---质控信息---根据headerid查详情
-  zkdb_tj_getTableList, //质控对比---统计---质控对比统计
+  zkdb_tj_getTableList //质控对比---统计---质控对比统计
 } from "@/api/server/zk/zkdb.js";
 const props = defineProps({
   selectedRows: { type: Array, required: true },
@@ -69,14 +69,14 @@ const bottomColumns = [
   { prop: "within3SdCount", label: "±3SD包内", minWidth: 100 },
   { prop: "calculatedTargetValue", label: "计算靶值", minWidth: 100 },
   { prop: "calculatedStandardDeviation", label: "计算标准差", minWidth: 120 },
-  { prop: "calculatedCv", label: "计算CV", minWidth: 100, format: (row) => row.calculatedCv ? `${(row.calculatedCv).toFixed(2)}%` : "" },
-  { prop: "meanDeviationRate", label: "均值偏移率", minWidth: 100, format: (row) => row.meanDeviationRate ? `${(row.meanDeviationRate).toFixed(2)}%` : "" },
+  { prop: "calculatedCv", label: "计算CV", minWidth: 100, format: (row) => (row.calculatedCv ? `${row.calculatedCv.toFixed(2)}%` : "") },
+  { prop: "meanDeviationRate", label: "均值偏移率", minWidth: 100, format: (row) => (row.meanDeviationRate ? `${row.meanDeviationRate.toFixed(2)}%` : "") },
   { prop: "outOfControlCount", label: "失控次数", minWidth: 100 },
-  { prop: "inControlRate", label: "在控率", minWidth: 100, format: (row) => row.inControlRate ? `${(row.inControlRate).toFixed(2)}%` : "" },
-  { prop: "meanDeviationComplianceRate", label: "均值偏移达标率", minWidth: 140, format: (row) => row.meanDeviationComplianceRate ? `${(row.meanDeviationComplianceRate * 100).toFixed(2)}%` : "" }
+  { prop: "inControlRate", label: "在控率", minWidth: 100, format: (row) => (row.inControlRate ? `${row.inControlRate.toFixed(2)}%` : "") },
+  { prop: "meanDeviationComplianceRate", label: "均值偏移达标率", minWidth: 140, format: (row) => (row.meanDeviationComplianceRate ? `${(row.meanDeviationComplianceRate * 100).toFixed(2)}%` : "") }
 ];
 
-const month = ref(dayjs().format("YYYY-MM"));
+const month = ref();
 const handleMonthChange = (value) => {
   month.value = value;
   if (!value) return;
@@ -87,10 +87,10 @@ const handleMonthChange = (value) => {
  */
 const getTopTableListApi = async (params) => {
   // 上部表格显示选中的质控物信息
-   if (!props.selectedRowIds || props.selectedRowIds.length === 0) {
+  if (!props.selectedRowIds || props.selectedRowIds.length === 0) {
     return { code: 200, data: { records: [], total: 0 } };
   }
-   const queryParams = {
+  const queryParams = {
     materialItemIds: props.selectedRowIds,
     startDate: dateRange.value?.[0] || "",
     endDate: dateRange.value?.[1] || ""
@@ -112,8 +112,8 @@ const getBottomTableListApi = async (params) => {
     materialItemIds: props.selectedRowIds,
     startDate: dateRange.value?.[0] || "",
     endDate: dateRange.value?.[1] || "",
-    matItemPeriodDetailId:topClickRow.value.matItemPeriodDetailId,
-    outOfIsCal:outOfIsCal ? 1 : 0
+    matItemPeriodDetailId: topClickRow.value.matItemPeriodDetailId,
+    outOfIsCal: outOfIsCal ? 1 : 0
   };
 
   const res = await zkdb_tj_getTableList(queryParams);
@@ -133,14 +133,14 @@ const refreshTables = () => {
 };
 
 //上面表格的点击事件
-const topClickRow = ref({})
+const topClickRow = ref({});
 const handelClickRow = (row) => {
-  topClickRow.value = row
+  topClickRow.value = row;
   if (!topClickRow.value) {
-    return
+    return;
   }
   bottomTableRef.value?.getList({}, true);
-  console.log(row,'rwe33e4234234');
+  console.log(row, "rwe33e4234234");
   // bottomTableRef.value?.getList({ instrument: row.instrument, qcMaterial: row.qcMaterial, item: row.item }, true);
 };
 

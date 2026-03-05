@@ -3,29 +3,23 @@
         <!-- 顶部筛选区域 -->
         <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
             <div class="flex items-center gap-[12px] flex-wrap">
-                <el-select v-model="query.dateType" placeholder="日期类型" class="w-[100px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
+                <el-select v-model="query.timeType" placeholder="日期类型" class="w-[100px]" clearable>
+                    <el-option v-for="(item, index) in timeSelectList" :key="index" :label="item.name"
                         :value="item.value" />
                 </el-select>
-                <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期"
+                <el-date-picker v-model="query.date" type="daterange" range-separator="-" start-placeholder="开始日期"
                     end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD"
                     :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
                     style="width: 300px;" />
 
+                <span class="text-sm text-gray-600">申请科室</span>
+                <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[230px]" clearable>
+                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
+                        :value="item.code" />
+                </el-select>
+
                 <span class="text-sm text-gray-600">就诊类型</span>
                 <el-select v-model="query.visitType" placeholder="请选择就诊类型" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
-
-                <span class="text-sm text-gray-600">采样组</span>
-                <el-select v-model="query.sampleGroup" placeholder="请选择采样组" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
-
-                <span class="text-sm text-gray-600">分管类型</span>
-                <el-select v-model="query.manageType" placeholder="请选择分管类型" class="w-[230px]" clearable>
                     <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
                         :value="item.value" />
                 </el-select>
@@ -36,15 +30,11 @@
                         :value="item.value" />
                 </el-select>
 
-                <span class="text-sm text-gray-600">申请科室</span>
-                <el-select v-model="query.applyDeptId" placeholder="请选择申请科室" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
-
-                <span class="text-sm text-gray-600">项目名称</span>
-                <el-input v-model="query.keyword" placeholder="请输入项目名称" class="w-[230px]" clearable>
-                </el-input>
+                <span class="text-sm text-gray-600">检验项目</span>
+                <searchSelectVal v-model="query.labApplyItem" placeholder="请选择" clearable class="!w-[230px]"
+                    :httpFn="zylxwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+                    pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 230px"
+                    @change="labApplyItemChange" />
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
                 <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
@@ -54,7 +44,7 @@
 
         <div class="flex-1 p-[12px]">
             <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
-                :get-list-api="getListApi" />
+                :get-list-api="getListApi" :is-loading="true" />
         </div>
     </div>
 </template>
@@ -67,6 +57,7 @@ import { ref, reactive, nextTick, onMounted } from "vue";
 import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
 import { resistance_detail_api } from "@/api/server/wsw/wswxgtj";
+import { zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 
 const { dicts } = useDicts([
     "visitType", //就诊类型
@@ -74,15 +65,24 @@ const { dicts } = useDicts([
     "dept", //科室
 ]);
 
+const timeSelectList = [
+    {
+        name: "检验日期",
+        value: "1"
+    },
+    {
+        name: "申请日期",
+        value: "2"
+    },
+]
+
 const emptyForm = {
-    dateType: "",
+    timeType: '1',
+    date: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+    applyDeptCode: "",
     visitType: "",
-    keyword: "",
-    dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
-    sampleGroup: "",
-    manageType: "",
     sampleType: "",
-    applyDeptId: ""
+    labApplyItem: ''
 };
 const query = reactive({ ...emptyForm });
 
@@ -90,33 +90,41 @@ const tableRef = ref(null);
 
 // 表格列配置
 const columns = [
-    { prop: "deptName", label: "科室", showOverflowTooltip: true },
-    { prop: "checkDate", label: "检验日期", showOverflowTooltip: true },
-    { prop: "groupName", label: "小组", showOverflowTooltip: true },
+    { prop: "inspectionTime", label: "检验日期", showOverflowTooltip: true },
+    { prop: "testGroupName", label: "检验小组", showOverflowTooltip: true },
     { prop: "sampleNo", label: "样本号", showOverflowTooltip: true },
-    { prop: "sampleTypeName", label: "样本类型", showOverflowTooltip: true },
-    { prop: "visitTypeName", label: "就诊类型", showOverflowTooltip: true },
-    { prop: "applyDeptName", label: "科室", showOverflowTooltip: true },
+    { prop: "sampleType", label: "样本类型", showOverflowTooltip: true },
+    { prop: "visitType", label: "就诊类型", showOverflowTooltip: true },
+    { prop: "applyDeptName", label: "申请科室", showOverflowTooltip: true },
     { prop: "patientName", label: "患者姓名", showOverflowTooltip: true },
     { prop: "age", label: "年龄", showOverflowTooltip: true },
-    { prop: "patientSex", label: "性别", showOverflowTooltip: true },
-    { prop: "outHospitalNo", label: "门诊号", showOverflowTooltip: true },
-    { prop: "inHospitalNo", label: "住院号", showOverflowTooltip: true },
-    { prop: "projectName", label: "项目名称", showOverflowTooltip: true },
-    { prop: "bacteriaName", label: "细菌名称", showOverflowTooltip: true },
+    { prop: "patientSexName", label: "性别", showOverflowTooltip: true },
+    { prop: "visitNo", label: "门诊号/住院号", showOverflowTooltip: true },
+    { prop: "patientId", label: "登记号", showOverflowTooltip: true },
+    { prop: "labApplyItem", label: "项目名称", showOverflowTooltip: true },
+    { prop: "microbeName", label: "细菌名称", showOverflowTooltip: true },
     { prop: "antibioticName", label: "抗生素名称", showOverflowTooltip: true },
-    { prop: "resistancePhenotype", label: "耐药表型", showOverflowTooltip: true },
-    { prop: "bacteriaComment", label: "细菌评语", showOverflowTooltip: true },
+    { prop: "resistanceName", label: "耐药表型", showOverflowTooltip: true },
+    { prop: "germComment", label: "细菌评语", showOverflowTooltip: true },
 ];
 
 const getListApi = async (params) => {
     try {
+        const { timeType, applyDeptCode, date, visitType, sampleType, labApplyItem } = query;
+        const [startTime, stopTime] = date || [];
+
         // 调用列表查询接口
         const res = await resistance_detail_api({
             pageNum: params?.pageNum || params?.currentPage || 1,
             pageSize: params?.pageSize || 20,
             offset: 0,
-            // ...query
+            timeType,
+            applyDeptCode,
+            startTime: startTime || '',
+            stopTime: stopTime || '',
+            visitType,
+            sampleType,
+            labApplyItem,
         });
         if (res.code === 200) {
             return {
@@ -153,6 +161,10 @@ const handleReset = () => {
 
 const handleExport = () => {
     ElMessage.info('待完成')
+}
+
+const labApplyItemChange = (val, datas) => {
+    query.labApplyItem = datas.tname
 }
 
 // 组件挂载时自动加载数据

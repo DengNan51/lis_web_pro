@@ -166,9 +166,30 @@ const formConfig = computed(() => [
   { type: "input", label: "显示序号", span: 12, prop: "tsort", attrs: { type: "number", placeholder: "请输入", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "slot", label: "专业类型", span: 12, prop: "spcialtyId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "switch", label: "显示图形", span: 12, prop: "graphicFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "select", label: "专业功能类型", span: 12, prop: "spcialtyType", options: zygnlxOptions.value, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
+  {
+    type: "select",
+    label: "专业功能类型",
+    span: 12,
+    prop: "spcialtyType",
+    options: zygnlxOptions.value,
+    rules: [{ required: true, message: "请选择", trigger: "blur" }],
+    attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" },
+    events: {
+      change: (val) => {
+        form.graphicType = "";
+      }
+    }
+  },
   { type: "switch", label: "外送组", span: 12, prop: "deliveryFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
-  { type: "select", label: "专业功能界面", span: 12, prop: "graphicType", options: zygnlxOptions.value?.find(item => item.value === form.spcialtyType)?.children || [], rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" } },
+  {
+    type: "select",
+    label: "专业功能界面",
+    span: 12,
+    prop: "graphicType",
+    options: zygnlxOptions.value?.find((item) => item.value === form.spcialtyType)?.children || [],
+    rules: [{ required: true, message: "请选择", trigger: "blur" }],
+    attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" }
+  },
   { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "slot", label: "外送单位", span: 12, prop: "deliveryUnit", attrs: { placeholder: "请选择" }, rules: [{ required: form.deliveryFlag === 1, message: "请选择", trigger: "blur" }] },
   { type: "input", label: "小组描述", span: 12, prop: "remark" },

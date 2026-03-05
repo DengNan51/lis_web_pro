@@ -15,7 +15,7 @@
           clearable
           class="w-[80px]"
           :empty-values="[null, undefined]"
-          :value-on-clear="null"
+          :value-on-clear="''"
           @change="
             (val) => {
               if (val === '2') {

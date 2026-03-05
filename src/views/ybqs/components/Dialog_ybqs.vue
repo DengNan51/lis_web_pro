@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-16 13:52:50
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-01-08 15:04:12
+ * @LastEditTime: 2026-03-03 15:30:53
  * @FilePath: \lis_web\src\views\ybqs\components\Dialog_ybqs.vue
  * @Description: 样本签收弹窗
 -->
@@ -166,7 +166,7 @@ const handleConfirmReceive = async () => {
     visible.value = false;
 
     // 触发父组件刷新
-    emits("confirm", selectedRows.value);
+    // emits("confirm", selectedRows.value);
     emits("refresh");
   } catch (error) {
     console.error("签收失败:", error);

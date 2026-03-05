@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-11-19 14:48:11
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-22 10:55:06
+ * @LastEditTime: 2026-03-04 17:54:18
  * @FilePath: \lis_web\src\views\ybqs\index.vue
  * @Description: 样本签收主页面
 -->
@@ -85,20 +85,20 @@ const tabsConfig = computed(() => {
       label: "已分发",
       component: Yff,
       show: true // 始终显示
-    }
+    },
     // 外送样本和退回样本暂时不做
-    // {
-    //   name: "Wsyb",
-    //   label: "外送样本",
-    //   component: Wsyb,
-    //   show: false
-    // },
-    // {
-    //   name: "Thyb",
-    //   label: "退回样本",
-    //   component: Thyb,
-    //   show: false
-    // }
+    {
+      name: "Wsyb",
+      label: "外送样本",
+      component: Wsyb,
+      show: false
+    },
+    {
+      name: "Thyb",
+      label: "退回样本",
+      component: Thyb,
+      show: false
+    }
   ];
   return list.filter((tab) => tab.show);
 });

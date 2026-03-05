@@ -29,9 +29,9 @@ import CustomForm from "@/components/CustomForm/index.vue";
 import { LOCAL_DICTS } from "@/stores/localDicts";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
-const { fixedDicts } = useFixedDicts([
-  "ItemResultFormatEnum " //结果格式
-]); //固定枚举
+// const { fixedDicts } = useFixedDicts([
+//   "ItemResultFormatEnum " //结果格式
+// ]); //固定枚举
 const { dicts } = useDicts([
   "gender", //性别
   "age_unit", //年龄类别
@@ -70,6 +70,7 @@ const emptyForm = {
   signTime: "", // 签收时间
   patientName: "", // 患者姓名
   patientSex: "", // 患者性别
+  patientSexStr: "", // 患者性别
   age: "", // 年龄
   ageUnit: "", // 年龄单位
   bedNo: "", // 床号
@@ -87,8 +88,8 @@ const emptyForm = {
   applyUserCode: "", // 申请人编码
   applyUserName: "", // 申请人名称
   inspectionComment: "", // 检验评语
-  outHospitalNo:'',//门诊号
-  inHospitalNo:'',//住院号
+  outHospitalNo: "", //门诊号
+  inHospitalNo: "" //住院号
 };
 
 // 表单数据
@@ -222,7 +223,7 @@ const formConfig = computed(() => {
       type: "select",
       label: "性别",
       labelPosition: "left",
-      prop: "patientSex",
+      prop: "patientSexStr",
       span: 24,
       options: dicts.value.gender || [],
       attrs: {
@@ -231,6 +232,11 @@ const formConfig = computed(() => {
         labelKey: "name",
         valueKey: "value",
         readonly: disabled
+      },
+      events: {
+        change: (val) => {
+          form.patientSex = Number(form.patientSexStr);
+        }
       }
     },
     // 年龄

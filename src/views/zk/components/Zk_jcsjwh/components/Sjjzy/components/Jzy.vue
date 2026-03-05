@@ -46,9 +46,9 @@ const columns = [
   { prop: "name", label: "校准液名称", minWidth: 160, showOverflowTooltip: true },
   { prop: "manufacturer", label: "厂商", minWidth: 120, showOverflowTooltip: true },
   { prop: "batchNo", label: "批号", minWidth: 120, showOverflowTooltip: true },
-  { prop: "expiryDate", label: "有效期", minWidth: 120, format: (row) => dayjs(row.expiryDate).format("YYYY-MM-DD") },
-  { prop: "startDate", label: "开始日期", minWidth: 120, format: (row) => dayjs(row.startDate).format("YYYY-MM-DD") },
-  { prop: "endDate", label: "截至日期", minWidth: 120, format: (row) => dayjs(row.endDate).format("YYYY-MM-DD") },
+  { prop: "expiryDate", label: "有效期", minWidth: 120, format: (row) => row.expiryDate && dayjs(row.expiryDate).format("YYYY-MM-DD") },
+  { prop: "startDate", label: "开始日期", minWidth: 120, format: (row) => row.startDate && dayjs(row.startDate).format("YYYY-MM-DD") },
+  { prop: "endDate", label: "截至日期", minWidth: 120, format: (row) => row.endDate && dayjs(row.endDate).format("YYYY-MM-DD") },
   { prop: "isEnabled", label: "是否启用", minWidth: 100, format: (row) => (row.isEnabled === 1 ? "是" : "否") },
   { prop: "action", label: "操作", width: 150, align: "center" }
 ];
