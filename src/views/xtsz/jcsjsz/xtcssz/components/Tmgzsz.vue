@@ -79,7 +79,7 @@
                     <el-select v-model="block.formData.visitType" placeholder="请选择" class="w-[40%]" @change="handleJgTypeChange(block)">
                       <el-option v-for="(item,index) in visitTypeList" :label="item.name" :value="item.code" :key="index" />
                     </el-select>
-                    <el-input v-model="block.formData.visit" placeholder="" class="flex-1"  @input="clearValidate(block.key, 'orgCode')" />
+                    <el-input v-model="block.formData.prefix" placeholder="" class="flex-1"  @input="clearValidate(block.key, 'orgCode')" />
                   </div>
                 </template>
                 <!-- 日期插槽 -->
@@ -252,7 +252,6 @@ const createFormData = (defaults = {}) => {
     orgCodeSubLength: defaults.orgCodeSubLength || "0", // 机构编码截取长度
     prefix: defaults.prefix || "", // 前缀,
     visitType: defaults.visitType || "", // 就诊类型
-    visit: defaults.visit || "", // 就诊类型预览（前端使用，不传后端）
     dateFormat: defaults.dateFormat || "yyyyMMdd", // 日期格式
     datePreview: defaults.datePreview || "", // 日期预览（前端使用，不传后端）
     seriaNumberLength: defaults.seriaNumberLength || "5", // 流水号长度
@@ -323,7 +322,6 @@ const handleAddBlock = () => {
       seriaNumberLength: "5",
       suffix: "",
       visitType: "",
-      visit: "",
       printTemplate: ""
     }),
     formConfig: []
@@ -354,7 +352,6 @@ const initFormBlocks = (records) => {
         orgCodeSubLength: String(record.orgCodeSubLength || "0"),
         prefix: record.prefix || "",
         visitType:record.visitType || '',
-        visit:record.visit || '',
         dateFormat: record.dateFormat || "yyyyMMdd",
         seriaNumberLength: String(record.seriaNumberLength || "5"),
         suffix: record.suffix || "",
