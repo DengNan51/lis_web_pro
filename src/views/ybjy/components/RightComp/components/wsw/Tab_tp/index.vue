@@ -341,7 +341,7 @@
 
   //点击新增，往 smearData 追加一个新行；动态列字段用 ensureDynamicFields 补齐默认值
   const handleAdd = () => {
-    const newRow = makeRow({ __editing: true, stainingProcess: "",applyId: props.sampleData?.id ?? 2 });
+    const newRow = makeRow({ __editing: true, stainingProcess: "涂片", applyId: props.sampleData?.id ?? 2 });
     ensureDynamicFields(newRow, smearDynamicCols.value);
     normalizeRowForEdit(newRow);
     handleDynamicSelectChange(newRow);
@@ -360,7 +360,7 @@
   // tp_save 保存：按“表格当前行对象”的字段结构提交，同时剔除前端临时字段
   const buildRowPayload = (r) => {
     if (!r) return {};
-    const { __editing, status, ...payload } = r;
+    const { __editing, status, stainingProcess, ...payload } = r;
 
     // 多选列：数组 -> 逗号字符串
     (smearDynamicCols.value || []).forEach((col) => {
@@ -402,12 +402,26 @@
         cancelButtonText: "取消"
       });
 
-      const res = await tp_delete({ ids: [row.id] });
-      if (res?.code === 0 || res?.code === 200) {
-        ElMessage.success("删除成功");
-        refreshList();
+      if (row.id) {
+        // 有ID的情况：调用后端接口删除
+       const res = await tp_delete({ ids: [row.id] });
+        if (!(res?.code === 0 || res?.code === 200)) {
+          ElMessage.error(res?.message || "删除失败");
+          return;
+        }
       } else {
-        ElMessage.error(res?.message || "删除失败");
+        // 无ID的情况：直接从前端数据中移除选中的行
+        const index = smearData.value.findIndex((r) => r === row);
+        if (index > -1) {
+          smearData.value.splice(index, 1);
+          selected.smear = null;
+        }
+      }
+
+      // 无论是否有ID，都显示成功提示
+      ElMessage.success("删除成功");
+      if (row.id) {
+        refreshList();
       }
     } catch {
       // cancelled

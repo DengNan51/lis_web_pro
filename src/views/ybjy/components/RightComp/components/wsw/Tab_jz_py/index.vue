@@ -82,8 +82,8 @@
                 <el-table-column prop="mediumCode" label="培养基" min-width="120">
                   <template #default="{ row }">
                     <template v-if="row.__editing">
-                      <el-select v-model="row.mediumCode" clearable placeholder="请选择" @change="(value) => handleMediumChange(value, row)">
-                        <el-option v-for="(item, index) in pyjList" :key="index" :label="item.mediumName" :value="item.mediumCode" />
+                      <el-select v-model="row.mediumId" clearable placeholder="请选择" @change="(value) => handleMediumChange(value, row)">
+                        <el-option v-for="(item, index) in pyjList" :key="index" :label="item.mediumName" :value="item.mediumId" />
                       </el-select>
                     </template>
                     <template v-else>
@@ -361,8 +361,8 @@ const handleAdd = (tableKey) => {
   if (tableKey === "inoculation" || tableKey === "culture") normalizeRowForEdit(newRow, s.cols.value);
   // 如果是培养观察表格，需要填充选中接种行的ID
   if (tableKey === "culture") {
-    if (!selected.inoculation) {
-      ElMessage.warning("请先选择接种行");
+    if (!selected.inoculation.id) {
+      ElMessage.warning("请先选择已保存的接种行");
       return;
     }
     newRow.inoculationId = selected.inoculation.id;
@@ -466,36 +466,46 @@ const handleDelete = async (tableKey) => {
       cancelButtonText: "取消"
     });
 
-    // ==================== 接种（JZ）：jz_delete 删除（逻辑参照 Tab_tp） ====================
-    if (tableKey === "inoculation") {
-      const res = await jz_delete({ ids: [row.id] });
-      if (res?.code === 0 || res?.code === 200) {
-        ElMessage.success("删除成功");
-        await refreshInoculationList();
-      } else {
-        ElMessage.error(res?.message || "删除失败");
+    let res;
+    if (row.id) {
+      // 有ID的情况：调用后端接口删除
+      if (tableKey === "inoculation") {
+        res = await jz_delete({ ids: [row.id] });
+      } else if (tableKey === "culture") {
+        res = await pygc_delete({ ids: [row.id] });
       }
-      return;
+
+      const ok = res?.code === 0 || res?.code === 200;
+      if (!ok) {
+        ElMessage.error(res?.message || "删除失败");
+        return;
+      }
+    } else {
+      // 无ID的情况：直接从前端数据中移除选中的行
+      const index = s.data.value.findIndex((r) => r === row);
+      if (index > -1) {
+        s.data.value.splice(index, 1);
+        selected[s.selectedKey] = null;
+      }
     }
 
-    if (tableKey === "culture") {
-      const res = await pygc_delete({ ids: [row.id] });
-      if (res?.code === 0 || res?.code === 200) {
-        ElMessage.success("删除成功");
-        await refreshCultureList(selected.inoculation);
-      } else {
-        ElMessage.error(res?.message || "删除失败");
-      }
-      return;
-    }
-
-    s.data.value = s.data.value.filter((r) => r.id !== row.id);
-    selected[s.selectedKey] = null;
+    // 无论是否有ID，都执行前端删除和后续处理
+    ElMessage.success("删除成功");
+    
+    // 如果删除的是接种行，需要清空培养观察数据
     if (tableKey === "inoculation") {
       cultureData.value = [];
       selected.culture = null;
     }
-    ElMessage.success("删除成功(示例)");
+
+    // 有ID的情况下需要刷新列表
+    if (row.id) {
+      if (tableKey === "inoculation") {
+        await refreshInoculationList();
+      } else if (tableKey === "culture") {
+        await refreshCultureList(selected.inoculation);
+      }
+    }
   } catch {
     // cancelled
   }
@@ -833,10 +843,10 @@ const getPyjList = () => {
     }
   });
 };
-const handleMediumChange = (mediumCode, row) => {
-  console.log("培养基选择变化:", { mediumCode, rowBefore: { ...row } });
+const handleMediumChange = (mediumId, row) => {
+  console.log("培养基选择变化:", { mediumId, rowBefore: { ...row } });
 
-  if (!mediumCode) {
+  if (!mediumId) {
     // 如果清空选择，清空相关字段
     row.mediumId = "";
     row.mediumName = "";
@@ -845,8 +855,8 @@ const handleMediumChange = (mediumCode, row) => {
     return;
   }
 
-  // 根据mediumCode查找对应的培养基信息
-  const selectedMedium = pyjList.value.find((item) => item.mediumCode === mediumCode);
+  // 根据mediumId查找对应的培养基信息
+  const selectedMedium = pyjList.value.find((item) => item.mediumId === mediumId);
   console.log("查找的培养基:", selectedMedium);
 
   if (selectedMedium) {
@@ -860,7 +870,7 @@ const handleMediumChange = (mediumCode, row) => {
       mediumCode: row.mediumCode
     });
   } else {
-    console.warn("未找到对应的培养基:", mediumCode);
+    console.warn("未找到对应的培养基:", mediumId);
   }
 };
 onMounted(async () => {
