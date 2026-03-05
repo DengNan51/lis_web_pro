@@ -72,7 +72,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, watch } from "vue";
+import { ref, onMounted, watch, inject } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -85,6 +85,8 @@ import {
 } from "@/api/server/zk/Jkf.js";
 import LOCAL_DICTS from "@/stores/localDicts.js";
 import { useSso } from "@/stores/sso.js";
+// 注入切换组件的方法
+const switchZkComp = inject("switchZkComp", null);
 const store_sso = useSso();
 
 const props = defineProps({
@@ -444,20 +446,14 @@ const handleClickConfig = async (type) => {
           distinguishCancelAndClose: true
         });
 
-        // TODO: 调用失控处理接口
-        const params = {
-          ids: outOfControlData.map((row) => row.id),
-          handleType: "batch", // 批量处理标识
-          operator: store_sso.ssoData?.data?.name || ""
-        };
-        console.log("批量失控处理参数：", params);
-
-        // 模拟处理成功
-        ElMessage.success(`成功处理 ${outOfControlData.length} 条失控数据`);
-
-        // 刷新表格和图表
-        refreshTable();
-        await updateChartData();
+        // 提取表格数据中的 id 数组
+        const insQcPeriodResultIds = outOfControlData.map((row) => row.id);
+        // 跳转到失控处理页面，携带 id 数组
+        if (switchZkComp) {
+          switchZkComp("/skcl", { insQcPeriodResultIds });
+        } else {
+          ElMessage.warning("无法跳转到失控处理页面");
+        }
       } catch (error) {
         if (error === "cancel" || error === "close") {
           // 用户取消操作
