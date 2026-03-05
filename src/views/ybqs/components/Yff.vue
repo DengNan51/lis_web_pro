@@ -135,7 +135,7 @@ const columns = [
   { prop: "packageCode", label: "包裹号", minWidth: 120 },
   { prop: "deliveryCode", label: "配送单号", minWidth: 140 },
   { prop: "externalOrgName", label: "送检机构", minWidth: 120 },
-  { prop: "visitNo", label: "登记号", minWidth: 140 },
+  { prop: "patientId", label: "登记号", minWidth: 140 },
   { prop: "bedNo", label: "床号", minWidth: 80 },
   { prop: "urgentFlag", label: "急", minWidth: 60 },
   { prop: "patientName", label: "姓名", minWidth: 100 },

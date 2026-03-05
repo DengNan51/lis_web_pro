@@ -25,25 +25,25 @@
         <template v-if="selectedLeftRow">
           <ShowTable ref="rightRef" :columns="rightColumns" :get-list-api="getRightList" :pagination-is-show="false" :is-show-selection="true" @handleSelectionChange="onRightSelection">
             <template #result="{ row }">
-              <el-input v-model="row.result" size="small" />
+              <el-input v-model="row.result" size="small" clearable />
             </template>
             <template #warnLevel="{ row }">
-              <el-select v-model="row.warnLevel" size="small" style="width: 100%" :empty-values="[null, undefined]" :value-on-clear="null">
+              <el-select v-model="row.warnLevel" size="small" style="width: 100%" :empty-values="[null, undefined]" :value-on-clear="null" clearable>
                 <el-option v-for="item in fixedDicts.MicrobeProcessWarningLevelEnum" :key="item.value" :label="item.name" :value="item.value" />
               </el-select>
             </template>
             <template #positiveType="{ row }">
-              <el-select v-model="row.positiveType" size="small" style="width: 100%" :empty-values="[null, undefined]" :value-on-clear="null">
+              <el-select v-model="row.positiveType" size="small" style="width: 100%" :empty-values="[null, undefined]" :value-on-clear="null" clearable>
                 <el-option v-for="item in fixedDicts.MicrobeProcessPositiveEnum" :key="item.value" :label="item.name" :value="item.value" />
               </el-select>
             </template>
             <template #specificItem="{ row }">
-              <el-select v-model="row.specificItem" size="small" style="width: 100%" :empty-values="[null, undefined]" :value-on-clear="null">
+              <el-select v-model="row.specificItem" size="small" style="width: 100%" :empty-values="[null, undefined]" :value-on-clear="null" clearable>
                 <el-option v-for="item in microItemList" :key="item.id" :label="item.tname" :value="item.id" />
               </el-select>
             </template>
             <template #specificSampleType="{ row }">
-              <el-select v-model="row.specificSampleType" size="small" style="width: 100%" :empty-values="[null, undefined]" :value-on-clear="null">
+              <el-select v-model="row.specificSampleType" size="small" style="width: 100%" :empty-values="[null, undefined]" :value-on-clear="null" clearable>
                 <el-option label="全部" value="" />
                 <el-option v-for="item in dicts.sample_type" :key="item.value" :label="item.name" :value="item.value" />
               </el-select>
