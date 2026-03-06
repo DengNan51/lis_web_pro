@@ -243,7 +243,6 @@
     if (!row) return;
 
     let maxWarnLevel = 0;
-    let maxPositiveType = 0;
 
     (smearDynamicCols.value || []).forEach((col) => {
       if (getEditorType(row, col) !== "select") return;
@@ -251,12 +250,10 @@
       const selectedOpts = getSelectedOptionsForCol(row, col);
       selectedOpts.forEach((opt) => {
         maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));
-        maxPositiveType = Math.max(maxPositiveType, toNumberOrZero(opt?.positiveType));
       });
     });
 
     row.alertLevel = maxWarnLevel.toString();
-    row.isPositive = maxPositiveType;
   };
 
   // 将接口返回的动态列定义转换为页面可用的列配置
@@ -430,7 +427,7 @@
 
   const handleOpCommand = (tableKey, cmd) => {
     const row = selected.smear;
-    if (!row) return ElMessage.warning("请先选择一行");
+    if (!row?.id) return ElMessage.warning("请先选择一行已保存的数据");
 
     if (cmd === "warn") {
       // 警告与危急值：

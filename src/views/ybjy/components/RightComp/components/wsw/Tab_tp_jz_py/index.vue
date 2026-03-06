@@ -141,7 +141,7 @@
                 </el-table-column>
 
                 <el-table-column prop="updateByName" label="检验者" width="120" />
-                <el-table-column prop="cultureEndTime" label="检验时间" width="170" />
+                <el-table-column prop="examineTime" label="检验时间" width="170" />
               </el-table>
             </div>
 
@@ -394,7 +394,6 @@ const handleDynamicSelectChange = (row, colsRef) => {
   if (!row) return;
 
   let maxWarnLevel = 0;
-  let maxPositiveType = 0;
 
   const cols = colsRef || [];
   cols.forEach((col) => {
@@ -402,12 +401,10 @@ const handleDynamicSelectChange = (row, colsRef) => {
     const selectedOpts = getSelectedOptionsForCol(row, col);
     selectedOpts.forEach((opt) => {
       maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));
-      maxPositiveType = Math.max(maxPositiveType, toNumberOrZero(opt?.positiveType));
     });
   });
 
   row.alertLevel = maxWarnLevel.toString();
-  row.isPositive = maxPositiveType;
 };
 
 // 新增/编辑/保存/删除（通用逻辑：三张表复用）
@@ -589,7 +586,9 @@ const handleDelete = async (tableKey) => {
 const handleOpCommand = (tableKey, cmd) => {
   const s = getTableState(tableKey);
   const row = selected[s.selectedKey];
-  if (!row) return ElMessage.warning("请先选择一行");
+  console.log(row,'rowwwwww');
+  
+  if (!row?.id) return ElMessage.warning("请先选择一行已保存的数据");
 
   const saveApiByTableKey = {
     smear: tp_save,
@@ -808,7 +807,7 @@ const mapApiColsToUiCols = (apiCols = []) => {
         .map((o) => {
           const v = o?.result;
           if (v === null || v === undefined || String(v).trim() === "") return null;
-          return { label: String(v), value: String(v), warnLevel: o?.warnLevel, positiveType: o?.positiveType };
+          return { label: String(v), value: String(v), warnLevel: o?.warnLevel };
         })
         .filter(Boolean);
 

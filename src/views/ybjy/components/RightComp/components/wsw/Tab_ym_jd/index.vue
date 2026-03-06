@@ -457,7 +457,7 @@ const handleIdDelete = async () => {
 
 const handleIdOpCommand = (cmd) => {
   const row = selected.jd;
-  if (!row) return ElMessage.warning("请先选择一行");
+  if (!row?.id) return ElMessage.warning("请先选择一行已保存的数据");
 
   if (cmd === "warn") {
     // 警告与危急值：
@@ -693,7 +693,6 @@ const handleDynamicSelectChange = (row) => {
   if (!row) return;
 
   let maxWarnLevel = 0;
-  let maxPositiveType = 0;
 
   (idDynamicCols.value || []).forEach((col) => {
     if (getEditorType(row, col) !== "select") return;
@@ -701,12 +700,10 @@ const handleDynamicSelectChange = (row) => {
     const selectedOpts = getSelectedOptionsForCol(row, col);
     selectedOpts.forEach((opt) => {
       maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));
-      maxPositiveType = Math.max(maxPositiveType, toNumberOrZero(opt?.positiveType));
     });
   });
 
   row.alertLevel = maxWarnLevel.toString();
-  row.isPositive = maxPositiveType;
 };
 
 //查询  动态列属性

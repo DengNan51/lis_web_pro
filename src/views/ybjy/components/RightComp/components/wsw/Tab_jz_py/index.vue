@@ -111,7 +111,7 @@
                 </el-table-column>
 
                 <el-table-column prop="updateByName" label="检验者" width="120" />
-                <el-table-column prop="cultureEndTime" label="检验时间" width="170" />
+                <el-table-column prop="examineTime" label="检验时间" width="170" />
               </el-table>
             </div>
 
@@ -515,7 +515,7 @@ const handleDelete = async (tableKey) => {
 const handleOpCommand = (tableKey, cmd) => {
   const s = getTableState(tableKey);
   const row = selected[s.selectedKey];
-  if (!row) return ElMessage.warning("请先选择一行");
+   if (!row?.id) return ElMessage.warning("请先选择一行已保存的数据");
   const saveApiByTableKey = {
     inoculation: jz_save,
     culture: pygc_save
@@ -638,7 +638,6 @@ const handleDynamicSelectChange = (row, colsRef) => {
   if (!row) return;
 
   let maxWarnLevel = 0;
-  let maxPositiveType = 0;
 
   const cols = colsRef || [];
   cols.forEach((col) => {
@@ -646,14 +645,11 @@ const handleDynamicSelectChange = (row, colsRef) => {
     const selectedOpts = getSelectedOptionsForCol(row, col);
     selectedOpts.forEach((opt) => {      
       maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));      
-      maxPositiveType = Math.max(maxPositiveType, toNumberOrZero(opt?.positiveType));
     });
   });
   
   row.alertLevel = maxWarnLevel.toString();
-  row.isPositive = maxPositiveType
   console.log(row.alertLevel,'alertLevel');
-  console.log(row.isPositive,'isPositive');
   
 };
 

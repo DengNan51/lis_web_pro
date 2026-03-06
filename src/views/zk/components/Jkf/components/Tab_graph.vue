@@ -177,7 +177,9 @@ const getTableListApi = async () => {
     showUnusedData: showUnusedData.value,
     outOfIsCal: outOfIsCal.value,
     pageNum: 1,
-    pageSize: 999
+    pageSize: 999,
+    startDate: props.dateRange?.[0] || "",
+    endDate: props.dateRange?.[1] || ""
   };
 
   // 调用详细信息接口
