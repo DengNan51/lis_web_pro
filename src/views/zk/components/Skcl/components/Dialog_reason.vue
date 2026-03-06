@@ -220,13 +220,13 @@ const open = async (type, title, initialSelected = []) => {
 
   // 设置初始已选列表
   selectedList.value = [...initialSelected];
-  initialSelectedIds.value = initialSelected.map((item) => item.id);
+  initialSelectedIds.value = initialSelected.map((item) => item.name);
 
   // 下一帧设置表格勾选状态
   nextTick(() => {
     if (selectTableRef.value && initialSelectedIds.value.length > 0) {
       initialSelectedIds.value.forEach((id) => {
-        const row = selectTableData.value.find((item) => item.id === id);
+        const row = selectTableData.value.find((item) => item.name === name);
         if (row) {
           selectTableRef.value.elTableRef.toggleRowSelection(row, true);
         }
