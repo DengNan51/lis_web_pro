@@ -108,7 +108,7 @@ export function usePdfPrint() {
             // 打印成功后更新状态
             if (printSuccess) {
                 try {
-                    const res = await updatePrintStatus({ barCodes: currentBarCodes.value })
+                    const res = await updatePrintStatus({ barCodes: currentBarCodes.value.split(',') })
                     console.log('打印状态更新成功:', res)
                     ElMessage.success('打印成功')
                 } catch (statusError) {
