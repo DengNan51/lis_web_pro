@@ -212,13 +212,14 @@ const btnConfig = computed(() => {
       label: "样本处理",
       type: "primary",
       url: ybclImg,
+      isHidden: false,
       isDropdown: true,
       dropdownProps: { placement: "bottom-start", trigger: "click" },
       buttonProps: { text: false },
       items: [
-        { label: "常规转质控", disabled: false, onClick: () => handleAction("常规转质控") },
-        { label: "稀释样本结果", disabled: false, onClick: () => handleAction("稀释样本结果") },
-        { label: "合并检验单", disabled: false, onClick: () => handleAction("合并检验单") },
+        { label: "常规转质控", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("常规转质控") },
+        { label: "稀释样本结果", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("稀释样本结果") },
+        { label: "合并检验单", isHidden: true, disabled: false, onClick: () => handleAction("合并检验单") },
         { label: "样本拒收", disabled: false, onClick: () => handleAction("样本拒收") },
         { label: "样本撤销核收", disabled: false, onClick: () => handleAction("样本撤销核收") },
         { label: "删除", disabled: false, onClick: () => handleAction("删除") },
@@ -251,11 +252,7 @@ const btnConfig = computed(() => {
         { label: "审核设置", disabled: false, onClick: () => handleAction("审核设置") },
         { label: "智能审核设置", disabled: false, onClick: () => handleAction("智能审核设置") }
         // { label: "补打条码模板设计", disabled: false, onClick: () => handleAction("补打条码模板设计") }
-      ].concat(
-        selectedGroup.value?.groupType === "2" 
-          ? [{ label: "微生物审核提醒设置", disabled: false, onClick: () => handleAction("微生物审核提醒设置") }]
-          : []
-      )
+      ].concat(selectedGroup.value?.groupType === "2" ? [{ label: "微生物审核提醒设置", disabled: false, onClick: () => handleAction("微生物审核提醒设置") }] : [])
     }
   ];
 
@@ -825,11 +822,11 @@ const handleMerge = () => {
  * 样本拒收
  */
 const handleReject = () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
-    return;
-  }
-  openDialog("ybjs", leftClickSampleData.value);
+  // if (!leftClickSampleData.value) {
+  //   ElMessage.warning("请先选择样本");
+  //   return;
+  // }
+  openDialog("ybjs", [{ ...leftClickSampleData.value }]);
 };
 
 /**

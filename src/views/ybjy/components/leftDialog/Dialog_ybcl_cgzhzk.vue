@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-28 18:08:12
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-03-02 11:39:43
+ * @LastEditTime: 2026-03-06 10:00:15
  * @FilePath: \lis_web\src\views\ybcl\components\leftDialog\Dialog_ybcl_cgzhzk.vue
  * @Description: 常规转质控弹窗
 -->
@@ -106,7 +106,7 @@ const handleQuery = async () => {
     const res = await ybjy_left_getSampleInfo(requestData);
 
     if (res.code === 200 && res.data) {
-      tableData.value = Array.isArray(res.data) ? res.data : [res.data];
+      tableData.value = res.data || [];
       if (tableData.value.length === 0) {
         ElMessage.warning("未查询到相关数据");
       } else {

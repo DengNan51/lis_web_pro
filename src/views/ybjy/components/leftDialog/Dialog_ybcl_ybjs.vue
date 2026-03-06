@@ -135,12 +135,12 @@ const resetData = (clearTable = false) => {
 const open = (data = []) => {
     visible.value = true;
     // 保存 labApplyId 字段（兼容不同数据源）
-    tableData.value = data.map((item) => ({
-        ...item,
-        labApplyId: item.labApplyId || item.id
-    }));
+    // tableData.value = data.map((item) => ({
+    //     ...item,
+    //     labApplyId: item.labApplyId || item.id
+    // }));
     // 清空表单但保留表格数据
-    resetData(false);
+    resetData(true);
 };
 
 /**
