@@ -444,7 +444,7 @@ const initChart = () => {
       confine: true, // 是否将 tooltip 限制在图表区域内
       axisPointer: undefined,
       formatter: (params) => {
-        let tagList =['实时分割线_','垂直线_', '_lineSegment_']
+        let tagList = ["实时分割线_", "垂直线_", "_lineSegment_"];
 
         // axis 模式下 params 是数组
         if (!params || !Array.isArray(params) || params.length === 0) return "";
@@ -454,13 +454,13 @@ const initChart = () => {
 
         // 显示批次/X轴值
         if (params[0].name) {
-          html += `<div style="margin-bottom: 8px; font-weight: 600;">批次: ${params[0].name}</div>`;
+          html += `<div style="margin-bottom: 8px; font-weight: 600;">${params[0].name}</div>`;
         }
-        //根据params数组中每一个对象的seriesName来判断,seriesName前几个字如果包含 实时分割线_ 或者 垂直线_ 或者 _lineSegment_ 就把这个对象过滤掉
+        // 过滤掉辅助线（实时分割线、垂直线、折线段）
         params = params.filter((param) => {
           return !tagList.some((tag) => param.seriesName.startsWith(tag));
         });
-        
+
         // 遍历所有系列
         params.forEach((param) => {
           if (!param.data && param.data !== 0) return;
@@ -468,7 +468,8 @@ const initChart = () => {
           html += '<div style="margin-bottom: 5px; padding: 3px 0; border-bottom: 1px solid #eee;">';
 
           // 数据类型标识
-          if (param.seriesName === "不正常点") {
+          const isAbnormal = param.seriesName.includes("-不正常点");
+          if (isAbnormal) {
             html += `<div style="color: #ff0000; font-weight: bold;">不正常点 ×</div>`;
           } else {
             // 系列名称和颜色标记
@@ -478,59 +479,62 @@ const initChart = () => {
             </div>`;
           }
 
-          // 处理不正常点的 rawData
-          let item;
-          //param.seriesName 包含_不正常点
-          // if (param.seriesName === "不正常点" && param.data && param.data.rawData) {
-          if (param.data && param.data.rawData) {
+          // 获取数据项
+          let item = null;
+          // 1. 优先从 rawData 获取（拐点和不正常点都有）
+          if (param.data && typeof param.data === "object" && param.data.rawData) {
             item = param.data.rawData;
-          } else if (Array.isArray(param.data) && param.data.length >= 3 && typeof param.data[2] === "object") {
-            // 正常点的数据格式 [index, value, dataObject]
+          }
+          // 2. 其他格式兼容
+          else if (Array.isArray(param.data) && param.data.length >= 3 && typeof param.data[2] === "object") {
             item = param.data[2];
           } else if (typeof param.data === "object" && param.data !== null && param.data.value !== undefined) {
             item = param.data;
           }
+          // console.log('item-------------',item)
           // 如果数据是对象格式（包含额外信息）
           if (item) {
-            // 测量值（Y轴值）- 如果有原始值则显示原始值
+            // 测量值（优先显示 measuredValue，其次 value）
+            const measuredValue = item.measuredValue !== undefined ? item.measuredValue : item.value;
             if (item.originalValue !== undefined) {
-              html += `<div style="padding-left: 15px;">测量值: <strong style="color: #E53935;">${item.measuredValue || ""}</strong></div>`;
+              html += `<div style="padding-left: 15px;">测量值: <strong style="color: #E53935;">${measuredValue}</strong></div>`;
             } else {
-              html += `<div style="padding-left: 15px;">测量值: <strong>${item.measuredValue || ""}</strong></div>`;
+              html += `<div style="padding-left: 15px;">测量值: <strong>${measuredValue}</strong></div>`;
             }
 
             // 日期
             if (item.date) {
-              html += `<div style="padding-left: 15px;">日期: ${item.date || ""}</div>`;
+              html += `<div style="padding-left: 15px;">日期: ${item.date}</div>`;
             }
 
             // 操作者
-            if (item.name) {
-              html += `<div style="padding-left: 15px;">操作者: ${item.operator || ""}</div>`;
+            if (item.operator) {
+              html += `<div style="padding-left: 15px;">操作者: ${item.operator}</div>`;
             }
 
             // 批号
             if (item.batch) {
-              html += `<div style="padding-left: 15px;">批号: ${item.batch || ""}</div>`;
+              html += `<div style="padding-left: 15px;">批号: ${item.batch}</div>`;
             }
 
-            // 质控状态
-            if (item.controlStatus && typeof item.controlStatus === "string") {
+            // 质控状态（优先 qcStatusName，其次 controlStatus）
+            const statusText = item.qcStatusName || item.controlStatus;
+            if (statusText) {
               let statusColor = "#000";
-              if (item.controlStatus.includes("失控")) statusColor = "#E53935";
-              else if (item.controlStatus.includes("警告")) statusColor = "#FF9933";
-              else if (item.controlStatus.includes("在控")) statusColor = "#6CB542";
-              html += `<div style="padding-left: 15px;">状态: <strong style="color: ${statusColor};">${item.controlStatus || ""}</strong></div>`;
+              if (statusText.includes("失控")) statusColor = "#E53935";
+              else if (statusText.includes("警告")) statusColor = "#FF9933";
+              else if (statusText.includes("在控")) statusColor = "#6CB542";
+              html += `<div style="padding-left: 15px;">状态: <strong style="color: ${statusColor};">${statusText}</strong></div>`;
             }
 
             // 备注
             if (item.remark) {
-              html += `<div style="padding-left: 15px;">备注: ${item.remark || ""}</div>`;
+              html += `<div style="padding-left: 15px;">备注: ${item.remark}</div>`;
             }
           } else {
             // 简单数值格式
-            const displayValue = Array.isArray(param.data) ? param.data[1] : param.data;
-            html += `<div style="padding-left: 15px;">测量值: <strong>${displayValue || ""}</strong></div>`;
+            const displayValue = Array.isArray(param.data) ? param.data[1] : param.data?.value || param.data;
+            html += `<div style="padding-left: 15px;">测量值: <strong>${displayValue}</strong></div>`;
           }
 
           html += "</div>";
@@ -571,7 +575,7 @@ const initChart = () => {
         onZero: props.limitDown > 0
       },
       axisTick: {
-        show: false //隐藏x轴刻度  
+        show: false //隐藏x轴刻度
       },
       axisLabel: {
         // rotate: 45, // 标签倾斜 45 度，避免数据过多时重叠
@@ -720,50 +724,51 @@ const initChart = () => {
 
                 return {
                   value: [dataItem.index, dataItem.value],
+                  rawData: dataItem, // 添加 rawData 字段，存储完整数据
                   itemStyle: {
                     color: pointColor,
                     borderColor: "#fff",
                     borderWidth: 2
                   },
-              // data: processedItem.normalData.map((dataItem, dataIndex) => {
-              //   // 如果是对象格式
-              //   if (typeof dataItem === "object" && dataItem !== null) {
-              //     let processedValue = dataItem.value;
-              //     let originalValue = dataItem.value;
+                  // data: processedItem.normalData.map((dataItem, dataIndex) => {
+                  //   // 如果是对象格式
+                  //   if (typeof dataItem === "object" && dataItem !== null) {
+                  //     let processedValue = dataItem.value;
+                  //     let originalValue = dataItem.value;
 
-              //     // 极限值截断处理
-              //     if (limitUp !== null && dataItem.value > limitUp) {
-              //       processedValue = limitUp;
-              //     }
-              //     if (limitDown !== null && dataItem.value < limitDown) {
-              //       processedValue = limitDown;
-              //     }
+                  //     // 极限值截断处理
+                  //     if (limitUp !== null && dataItem.value > limitUp) {
+                  //       processedValue = limitUp;
+                  //     }
+                  //     if (limitDown !== null && dataItem.value < limitDown) {
+                  //       processedValue = limitDown;
+                  //     }
 
-              //     // 使用原始 index（从 itemWithIndex）来定位 X 轴
-              //     return [
-              //       dataItem.index,
-              //       processedValue,
-              //       {
-              //         ...dataItem,
-              //         value: processedValue,
-              //         originalValue: originalValue !== processedValue ? originalValue : undefined
-              //       }
-              //     ];
-              //   }
-              //   // 如果是简单数值，也进行极限值截断
-              //   if (typeof dataItem === "number") {
-              //     let processedValue = dataItem;
-              //     if (limitUp !== null && dataItem > limitUp) {
-              //       processedValue = limitUp;
-              //     }
-              //     if (limitDown !== null && dataItem < limitDown) {
-              //       processedValue = limitDown;
-              //     }
-              //     return [dataIndex, processedValue];
-              //   }
-              //   // null 或其他情况
-              //   return [dataIndex, null];
-              // }),
+                  //     // 使用原始 index（从 itemWithIndex）来定位 X 轴
+                  //     return [
+                  //       dataItem.index,
+                  //       processedValue,
+                  //       {
+                  //         ...dataItem,
+                  //         value: processedValue,
+                  //         originalValue: originalValue !== processedValue ? originalValue : undefined
+                  //       }
+                  //     ];
+                  //   }
+                  //   // 如果是简单数值，也进行极限值截断
+                  //   if (typeof dataItem === "number") {
+                  //     let processedValue = dataItem;
+                  //     if (limitUp !== null && dataItem > limitUp) {
+                  //       processedValue = limitUp;
+                  //     }
+                  //     if (limitDown !== null && dataItem < limitDown) {
+                  //       processedValue = limitDown;
+                  //     }
+                  //     return [dataIndex, processedValue];
+                  //   }
+                  //   // null 或其他情况
+                  //   return [dataIndex, null];
+                  // }),
                   // 数据点标签
                   label: {
                     show: true,
