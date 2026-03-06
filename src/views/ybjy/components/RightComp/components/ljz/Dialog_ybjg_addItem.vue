@@ -14,7 +14,7 @@
 
     <!-- 项目表格 -->
     <div class="h-[500px]">
-      <ShowTable ref="tableRef" :columns="columns" :data="filteredTableData" :pagination-is-show="false" :index-type="true" :is-show-selection="true" :highlight-current-row="false" @handleSelectionChange="handleSelectionChange" />
+      <ShowTable ref="tableRef" :columns="columns" :data="tableData" :pagination-is-show="false" :index-type="true" :is-show-selection="true" :highlight-current-row="false" @handleSelectionChange="handleSelectionChange" />
     </div>
 
     <!-- 底部按钮 -->
@@ -28,7 +28,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from "vue";
+import { ref, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -37,6 +37,9 @@ import {
   ybjy_ty_ybjg_addItem //新增项目
 } from "@/api/server/ybjy/ybjy_right_ljz";
 const emits = defineEmits(["success"]);
+
+// 防抖定时器
+let searchTimer = null;
 
 const visible = ref(false);
 const loading = ref(false);
@@ -55,18 +58,6 @@ const columns = computed(() => [
 // 项目数据
 const tableData = ref([]);
 
-// 过滤后的表格数据
-const filteredTableData = computed(() => {
-  if (!searchKeyword.value) {
-    return tableData.value;
-  }
-
-  const keyword = searchKeyword.value.toLowerCase();
-  return tableData.value.filter((item) => {
-    return item.code?.toLowerCase().includes(keyword) || item.tname?.toLowerCase().includes(keyword) || item.nameShort?.toLowerCase().includes(keyword) || item.enName?.toLowerCase().includes(keyword);
-  });
-});
-
 /**
  * 打开弹窗
  */
@@ -83,8 +74,9 @@ const open = (sample) => {
 
 /**
  * 加载未添加项目列表
+ * @param {string} keyword - 搜索关键词（可选）
  */
-const loadItemList = async () => {
+const loadItemList = async (keyword = "") => {
   if (!sampleData.value?.id) {
     ElMessage.warning("样本信息不完整");
     return;
@@ -92,9 +84,13 @@ const loadItemList = async () => {
 
   try {
     loading.value = true;
-    const res = await ybjy_ty_ybjg_unsetList({
-      sampleId: sampleData.value.id
-    });
+    const params = {
+      sampleId: sampleData.value.id,
+      keyword :keyword
+    };
+  
+    
+    const res = await ybjy_ty_ybjg_unsetList(params);
 
     if (res.code === 200 && res.data) {
       tableData.value = res.data;
@@ -112,10 +108,18 @@ const loadItemList = async () => {
 };
 
 /**
- * 搜索
+ * 搜索（防抖处理）
  */
 const handleSearch = () => {
-  // 搜索逻辑已在 computed 中处理
+  // 清除之前的定时器
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+  }
+  
+  // 设置新的定时器，500ms 后执行搜索
+  searchTimer = setTimeout(() => {
+    loadItemList(searchKeyword.value);
+  }, 500);
 };
 
 /**

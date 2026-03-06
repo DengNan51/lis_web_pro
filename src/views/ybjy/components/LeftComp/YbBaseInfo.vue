@@ -1,7 +1,7 @@
 <template>
   <div class="yb-base-info h-full bg-[#F9FAFB] border border-[#e5e6eb] rounded-md flex flex-col">
     <!-- 标题 -->
-    <div class="px-3 py-2 border-b border-[#e5e6eb] bg-gray-50 font-semibold text-sm">样本信息【{{ isEditable ? "编辑" : "查看" }}】</div>
+    <div class="px-3 py-2 border-b border-[#e5e6eb] bg-gray-50 font-semibold text-sm">样本信息{{ props.isAddStatus ? "【编辑】" : "" }}</div>
 
     <!-- 表单 -->
     <div class="flex-1 overflow-hidden">
