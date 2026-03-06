@@ -124,7 +124,7 @@
 
               <el-table class="flex-1" :data="astData" border height="240" highlight-current-row @current-change="(row) => (selected.ast = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'ast')" show-overflow-tooltip>
                 <el-table-column prop="antibioticName" label="抗生素名称" min-width="140" />
-                <el-table-column prop="experimentType" label="实验类型" min-width="90" />
+                <el-table-column prop="experimentalTypeName" label="实验类型" min-width="90" />
                 <el-table-column prop="paperConcentration" label="纸片浓度" min-width="90" />
 
                 <el-table-column prop="reportValue" label="报告值" min-width="110">
@@ -427,12 +427,28 @@ const handleIdDelete = async () => {
       cancelButtonText: "取消"
     });
 
-    const res = await jd_delete({ ids: [row.id] });
-    if (res?.code === 0 || res?.code === 200) {
-      ElMessage.success("删除成功");
-      refreshList();
+    let res;
+    if (row.id) {
+      // 有ID的情况：调用后端接口删除
+      res = await jd_delete({ ids: [row.id] });
+      const ok = res?.code === 0 || res?.code === 200;
+      if (!ok) {
+        ElMessage.error(res?.message || "删除失败");
+        return;
+      }
     } else {
-      ElMessage.error(res?.message || "删除失败");
+      // 无ID的情况：直接从前端数据中移除选中的行
+      const index = idData.value.findIndex((r) => r === row);
+      if (index > -1) {
+        idData.value.splice(index, 1);
+        selected.jd = null;
+      }
+    }
+
+    // 无论是否有ID，都显示成功提示
+    ElMessage.success("删除成功");
+    if (row.id) {
+      refreshList();
     }
   } catch {
     // cancelled
@@ -551,12 +567,28 @@ const handleAstDelete = async () => {
       cancelButtonText: "取消"
     });
 
-    const res = await ym_delete({ ids: [row.id] });
-    if (res?.code === 0 || res?.code === 200) {
-      ElMessage.success("删除成功");
-      refreshAstList();
+    let res;
+    if (row.id) {
+      // 有ID的情况：调用后端接口删除
+      res = await ym_delete({ ids: [row.id] });
+      const ok = res?.code === 0 || res?.code === 200;
+      if (!ok) {
+        ElMessage.error(res?.message || "删除失败");
+        return;
+      }
     } else {
-      ElMessage.error(res?.message || "删除失败");
+      // 无ID的情况：直接从前端数据中移除选中的行
+      const index = astData.value.findIndex((r) => r === row);
+      if (index > -1) {
+        astData.value.splice(index, 1);
+        selected.ast = null;
+      }
+    }
+
+    // 无论是否有ID，都显示成功提示
+    ElMessage.success("删除成功");
+    if (row.id) {
+      refreshAstList();
     }
   } catch {
     // cancelled

@@ -14,42 +14,34 @@
 
       <!-- 右侧：公式编辑区 -->
       <div class="flex-1 h-full border border-[#e5e6eb] rounded-md p-3 min-h-0 min-w-0 flex flex-col">
-        <div class="text-[#666] mb-2">请在计算符号前后填写项目编码</div>
+        <div class="text-[#666] mb-2">请在中括号[ ]内填写项目编码</div>
         <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
           <template #calcExpr>
-            <!--<el-input-->
-            <!--  ref="exprInput"-->
-            <!--  v-model="form.calcExpr"-->
-            <!--  type="textarea"-->
-            <!--  :rows="10"-->
-            <!--  placeholder="请输入公式"-->
-            <!--  @click="rememberCaret"-->
-            <!--  @keyup.native="rememberCaret"-->
-            <!--/>-->
+            <el-input ref="exprInput" v-model="form.calcExpr" type="textarea" :rows="10" placeholder="请输入公式" @click="rememberCaret" @keyup.native="rememberCaret" />
 
-            <div class="p-[10px]" style="border: 1px solid #cccccc">
-              (EXP(2.38*ln([
-              <el-input class="w-[100px]" v-model="text1"></el-input>
-              ])+0.0626*ln([
-              <el-input class="w-[100px]" v-model="text2"></el-input>
-              ])-12)*100)/(1+EXP(2.38*ln([
-              <el-input class="w-[100px]" v-model="text3"></el-input>
-              ])+0.0626*ln([
-              <el-input class="w-[100px]" v-model="text4"></el-input>
-              ])-12)*100)/(1+EXP(2.38*ln([
-              <el-input class="w-[100px]" v-model="text5"></el-input>
-              ])+0.0626*ln([
-              <el-input class="w-[100px]" v-model="text6"></el-input>
-              ])-12))
-            </div>
+            <!--<div class="p-[10px]" style="border: 1px solid #cccccc">-->
+            <!--  (EXP(2.38*ln([-->
+            <!--  <el-input class="w-[100px]" v-model="text1"></el-input>-->
+            <!--  ])+0.0626*ln([-->
+            <!--  <el-input class="w-[100px]" v-model="text2"></el-input>-->
+            <!--  ])-12)*100)/(1+EXP(2.38*ln([-->
+            <!--  <el-input class="w-[100px]" v-model="text3"></el-input>-->
+            <!--  ])+0.0626*ln([-->
+            <!--  <el-input class="w-[100px]" v-model="text4"></el-input>-->
+            <!--  ])-12)*100)/(1+EXP(2.38*ln([-->
+            <!--  <el-input class="w-[100px]" v-model="text5"></el-input>-->
+            <!--  ])+0.0626*ln([-->
+            <!--  <el-input class="w-[100px]" v-model="text6"></el-input>-->
+            <!--  ])-12))-->
+            <!--</div>-->
           </template>
         </CustomForm>
-        <div class="mt-3">
-          <div class="text-[#666] mb-2">快捷公式</div>
-          <div class="flex gap-2 flex-wrap">
-            <el-button v-for="q in quickList" :key="q.value" @click="applyQuick(q.value)">{{ q.name }}</el-button>
-          </div>
-        </div>
+        <!--<div class="mt-3">-->
+        <!--  <div class="text-[#666] mb-2">快捷公式</div>-->
+        <!--  <div class="flex gap-2 flex-wrap">-->
+        <!--    <el-button v-for="q in quickList" :key="q.value" @click="applyQuick(q.value)">{{ q.name }}</el-button>-->
+        <!--  </div>-->
+        <!--</div>-->
         <div class="mt-auto pt-3 text-right">
           <zy-button type="primary" @click="handleConfirm">保存</zy-button>
         </div>
@@ -96,7 +88,7 @@ const quickList = ref([]);
 const leftApi = async (params) => {
   const pageNum = params?.currentPage || 1;
   const pageSize = params?.pageSize || 10;
-  const res = await xmsz_getTableList({ pageNum, pageSize, keyword: keyword.value });
+  const res = await xmsz_getTableList({ pageNum, pageSize, keyword: keyword.value, itemType: 2 });
   return res;
 };
 

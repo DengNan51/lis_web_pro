@@ -60,7 +60,7 @@
         </CustomForm>
       </div>
     </el-scrollbar>
-    <Dialog_jsgs_jbxx_v2
+    <Dialog_jsgs_jbxx
       ref="dialog_jsgs_jbxx"
       @save="
         (val) => {

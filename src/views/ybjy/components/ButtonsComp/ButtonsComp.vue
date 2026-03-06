@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-26 10:31:00
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-11 14:16:34
+ * @LastEditTime: 2026-03-05 16:25:33
  * @FilePath: \lis_web\src\views\ybcl\components\ButtonsComp\ButtonsComp.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -11,9 +11,9 @@
     <div class="flex items-center justify-between">
       <!-- 左侧：按钮群 -->
       <div class="flex items-center flex-wrap" :style="{ gap: styleType === 'img' ? '0' : '12px' }">
-        <template v-for="(btn, index) in btnConfig" :key="index">
+        <template v-for="(btn, index) in visibleBtnConfig" :key="index">
           <!-- 下拉按钮 -->
-          <el-dropdown v-if="btn.isDropdown" @command="(command) => handleDropdownCommand(command, btn.items)" v-bind="btn.dropdownProps">
+          <el-dropdown v-if="btn.isDropdown" @command="(command) => handleDropdownCommand(command, btn)" v-bind="btn.dropdownProps">
             <div class="btn-item">
               <img v-if="styleType === 'img' && btn.url" :src="getImageUrl(btn.url)" alt="" class="btn-img" />
               <el-button :type="btn.type || 'default'" :plain="btn.plain" :disabled="btn.disabled" :link="styleType === 'img'" :loading="btn.loading" v-bind="mergeButtonProps(btn.buttonProps)">
@@ -23,7 +23,12 @@
             </div>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item v-for="(item, idx) in btn.items" :key="idx" :command="idx" :disabled="item?.disabled">
+                <el-dropdown-item 
+                  v-for="(item, idx) in getVisibleDropdownItems(btn.items)" 
+                  :key="idx" 
+                  :command="item.originalIndex" 
+                  :disabled="item?.disabled"
+                >
                   {{ item.label }}
                 </el-dropdown-item>
               </el-dropdown-menu>
@@ -49,7 +54,7 @@
 </template>
 
 <script setup>
-import { useAttrs } from "vue";
+import { useAttrs, computed } from "vue";
 import { ArrowDown } from "@element-plus/icons-vue";
 
 const props = defineProps({
@@ -65,6 +70,11 @@ const props = defineProps({
   }
 });
 
+// 过滤掉 isHidden 为 true 的按钮
+const visibleBtnConfig = computed(() => {
+  return props.btnConfig.filter(btn => !btn.isHidden);
+});
+
 // 不再需要emit，因为右侧内容通过插槽传入
 
 // 将外部传入到组件的 attrs 合并到每个按钮上，避免模板中多次 v-bind 报重复属性
@@ -75,10 +85,19 @@ const mergeButtonProps = (localProps) => {
   return { ...restAttrs, ...restLocal };
 };
 
+// 获取可见的下拉菜单项（过滤 isHidden）并保留原始索引
+const getVisibleDropdownItems = (items) => {
+  if (!items) return [];
+  return items
+    .map((item, index) => ({ ...item, originalIndex: index }))
+    .filter(item => !item.isHidden);
+};
+
 // 下拉按钮命令处理
-const handleDropdownCommand = (index, items) => {
-  if (items && items[index] && typeof items[index].onClick === "function") {
-    items[index].onClick();
+const handleDropdownCommand = (originalIndex, btn) => {
+  const items = btn.items;
+  if (items && items[originalIndex] && typeof items[originalIndex].onClick === "function") {
+    items[originalIndex].onClick();
   }
 };
 

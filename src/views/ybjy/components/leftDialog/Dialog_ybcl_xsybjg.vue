@@ -4,40 +4,31 @@
     <div class="dialog-content">
       <!-- 样本信息 -->
       <div class="sample-info bg-gray-50 p-3 mb-4 rounded">
-        <span class="mr-4">{{ sampleData?.patientName || '-' }}</span>
-        <span class="mr-4">{{ sampleData?.genderName || '-' }}/{{ sampleData?.age || '-' }}</span>
-        <span class="mr-4">样本号:{{ sampleData?.sampleNo || '-' }}</span>
-        <span class="mr-4">条码号:{{ sampleData?.barCode || '-' }}</span>
-        <span>样本类型:{{ sampleData?.sampleTypeName || '-' }}</span>
+        <span class="mr-4">{{ sampleData?.patientName }}</span>
+        <span class="mr-4">{{ sampleData?.genderName }}/{{ sampleData?.age }}{{ sampleData?.ageUnitName }}</span>
+        <span class="mr-4">样本号:{{ sampleData?.sampleNo }}</span>
+        <span class="mr-4">条码号:{{ sampleData?.barCode }}</span>
+        <span>样本类型:{{ sampleData?.sampleTypeName }}</span>
       </div>
 
       <!-- 选择检验项目和稀释倍数 -->
       <div class="flex items-center gap-3 mb-4">
         <div class="flex items-center gap-2">
           <span class="text-gray-700 whitespace-nowrap">检验项目</span>
-          <searchSelectVal v-model="selectedItems" placeholder="请选择" clearable multiple :collapse-tags="false"
-            :collapse-tags-tooltip="true" class="w-[300px]" :httpFn="getTestItemList"
-            :sendData="{ sampleId: sampleData?.id }" label="itemName" value="itemId" listName="records"
-            pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
+          <el-select v-model="selectedItemId" placeholder="请选择" clearable class="w-[300px]" @change="handleItemChange">
+            <el-option v-for="item in itemList" :key="item.id" :label="item.itemName" :value="item.id" />
+          </el-select>
         </div>
         <div class="flex items-center gap-2">
           <span class="text-gray-700 whitespace-nowrap">稀释倍数</span>
-          <el-input v-model.number="dilutionFactor" type="number" placeholder="请输入" clearable class="w-[150px]"
-            :min="1" />
+          <el-input-number v-model="dilutionTimes" placeholder="请输入" clearable class="w-[150px]" :min="0" />
         </div>
         <el-button type="primary" @click="handleCalculate">计算</el-button>
       </div>
 
       <!-- 结果表格 -->
       <div class="h-[300px]">
-        <ShowTable 
-          ref="tableRef" 
-          :columns="columns" 
-          :data="tableData" 
-          :pagination-is-show="false"
-          :index-type="true"
-          :highlight-current-row="false"
-        />
+        <ShowTable ref="tableRef" :columns="columns" :data="tableData" :pagination-is-show="false" :index-type="true" :highlight-current-row="false" />
       </div>
     </div>
 
@@ -52,45 +43,67 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue';
-import { ElMessage } from 'element-plus';
-import searchSelectVal from '@/components/searchSelectVal/index.vue';
-// import { xsybjg_getTestItems, xsybjg_saveDilutionResult } from '@/api/server/ybcl/ybcl.js';
-
-const emits = defineEmits(['refresh']);
+import { ref } from "vue";
+import { ElMessage } from "element-plus";
+import ShowTable from "@/components/showTable/index.vue";
+import { ybjy_left_ybcl_ybxs_list, ybjy_left_ybcl_ybxs_save } from "@/api/server/ybjy/ybjy_left_yb.js";
+import { useDicts } from "@/hooks/useDicts";
+const { dicts } = useDicts([
+  "age_unit" //年龄类别
+]); //数据字典
+const emits = defineEmits(["refresh"]);
 
 const visible = ref(false);
 const loading = ref(false);
 const sampleData = ref(null);
-const selectedItems = ref([]); // 选中的检验项目
-const dilutionFactor = ref(null); // 稀释倍数
+const itemList = ref([]); // 检验项目列表
+const selectedItemId = ref(null); // 选中的检验项目ID
+const selectedItem = ref(null); // 选中的检验项目完整数据
+const dilutionTimes = ref(null); // 稀释倍数
 const tableData = ref([]); // 表格数据
 
 /**
- * 获取检验项目列表（模拟接口）
- * TODO: 替换为真实接口
+ * 获取检验项目列表
  */
-const getTestItemList = async (params) => {
-  // 模拟数据
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve({
-        data: {
-          records: [
-            { itemId: '1', itemName: '钙', itemShortName: 'Ca', originalValue: 22, referenceRange: '2.1-2.7' },
-            { itemId: '2', itemName: '钾', itemShortName: 'K', originalValue: 45, referenceRange: '3.5-5.5' },
-            { itemId: '3', itemName: '钠', itemShortName: 'Na', originalValue: 150, referenceRange: '135-145' },
-            { itemId: '4', itemName: '氯', itemShortName: 'Cl', originalValue: 110, referenceRange: '96-108' },
-            { itemId: '5', itemName: '镁', itemShortName: 'Mg', originalValue: 18, referenceRange: '0.7-1.2' }
-          ],
-          total: 5
-        }
-      });
-    }, 300);
-  });
+const getItemList = async () => {
+  if (!sampleData.value?.id) return;
 
-  // 真实接口调用示例：
-  // return xsybjg_getTestItems(params);
+  try {
+    const res = await ybjy_left_ybcl_ybxs_list({ sampleId: sampleData.value.id });
+    if (res?.code === 0 || res?.code === 200) {
+      itemList.value = res.data || [];
+    }
+  } catch (error) {
+    console.error("获取检验项目列表失败:", error);
+    ElMessage.error("获取检验项目列表失败");
+  }
+};
+
+/**
+ * 检验项目改变
+ */
+const handleItemChange = (itemId) => {
+  if (!itemId) {
+    selectedItem.value = null;
+    tableData.value = [];
+    return;
+  }
+
+  // 找到选中的项目
+  selectedItem.value = itemList.value.find((item) => item.id === itemId);
+
+  // 更新表格数据（只显示一条）
+  if (selectedItem.value) {
+    tableData.value = [
+      {
+        itemName: selectedItem.value.itemName,
+        itemShortName: selectedItem.value.itemShortName,
+        dilutionResult: selectedItem.value.dilutionValue || "",
+        originalValue: selectedItem.value.originalValue,
+        referenceRange: ""
+      }
+    ];
+  }
 };
 
 /**
@@ -100,56 +113,51 @@ const open = (data) => {
   visible.value = true;
   sampleData.value = data;
   resetForm();
-  console.log('稀释样本结果 - 选中的样本:', data);
+  getItemList();
+  console.log("稀释样本结果 - 选中的样本:", data);
 };
 
 /**
  * 重置表单
  */
 const resetForm = () => {
-  selectedItems.value = [];
-  dilutionFactor.value = null;
+  itemList.value = [];
+  selectedItemId.value = null;
+  selectedItem.value = null;
+  dilutionTimes.value = null;
   tableData.value = [];
 };
 
 /**
  * 计算稀释结果
  */
-const handleCalculate = async () => {
-  if (!selectedItems.value || selectedItems.value.length === 0) {
-    ElMessage.warning('请选择检验项目');
+const handleCalculate = () => {
+  if (!selectedItem.value) {
+    ElMessage.warning("请选择检验项目");
     return;
   }
 
-  if (!dilutionFactor.value || dilutionFactor.value <= 0) {
-    ElMessage.warning('请输入有效的稀释倍数');
+  if (!dilutionTimes.value || dilutionTimes.value <= 0) {
+    ElMessage.warning("请输入有效的稀释倍数");
     return;
   }
 
-  try {
-    // 获取选中项目的完整信息
-    const allItems = await getTestItemList({ sampleId: sampleData.value?.id });
-    const selectedItemsData = allItems.data.records.filter(item =>
-      selectedItems.value.some(selected =>
-        (typeof selected === 'object' ? selected.itemId : selected) === item.itemId
-      )
-    );
+  // 计算稀释结果 = 原始值 × 稀释倍数
+  const originalValue = parseFloat(selectedItem.value.originalValue);
+  const dilutionResult = originalValue * dilutionTimes.value;
 
-    // 计算稀释结果
-    tableData.value = selectedItemsData.map(item => ({
-      itemId: item.itemId,
-      itemName: item.itemName,
-      itemShortName: item.itemShortName,
-      originalValue: item.originalValue,
-      dilutionResult: (item.originalValue * dilutionFactor.value).toFixed(2),
-      referenceRange: item.referenceRange
-    }));
+  // 更新表格数据
+  tableData.value = [
+    {
+      itemName: selectedItem.value.itemName,
+      itemShortName: selectedItem.value.itemShortName,
+      dilutionResult: dilutionResult,
+      originalValue: selectedItem.value.originalValue,
+      referenceRange: ""
+    }
+  ];
 
-    ElMessage.success('计算成功');
-  } catch (error) {
-    console.error('计算失败:', error);
-    ElMessage.error(error?.message || '计算失败');
-  }
+  ElMessage.success("计算成功");
 };
 
 /**
@@ -157,44 +165,42 @@ const handleCalculate = async () => {
  */
 const handleConfirm = async () => {
   if (!sampleData.value) {
-    ElMessage.warning('样本数据异常');
+    ElMessage.warning("样本数据异常");
+    return;
+  }
+
+  if (!selectedItem.value) {
+    ElMessage.warning("请选择检验项目");
+    return;
+  }
+
+  if (!dilutionTimes.value || dilutionTimes.value <= 0) {
+    ElMessage.warning("请输入稀释倍数");
     return;
   }
 
   if (tableData.value.length === 0) {
-    ElMessage.warning('请先计算稀释结果');
+    ElMessage.warning("请先选检验项目");
     return;
   }
 
   loading.value = true;
   try {
-    // TODO: 调用保存稀释样本结果接口
     const params = {
       sampleId: sampleData.value.id,
-      barCode: sampleData.value.barCode,
-      dilutionFactor: dilutionFactor.value,
-      results: tableData.value.map(item => ({
-        itemId: item.itemId,
-        itemName: item.itemName,
-        originalValue: item.originalValue,
-        dilutionResult: item.dilutionResult
-      }))
+      id: selectedItem.value.id,
+      dilutionTimes: dilutionTimes.value
     };
 
-    console.log('保存稀释样本结果参数:', params);
+    const res = await ybjy_left_ybcl_ybxs_save(params);
 
-    // 模拟接口调用
-    await new Promise(resolve => setTimeout(resolve, 1000));
-
-    // 真实接口调用示例：
-    // await xsybjg_saveDilutionResult(params);
-
-    ElMessage.success('稀释样本结果保存成功');
-    visible.value = false;
-    emits('refresh');
+    if (res?.code === 0 || res?.code === 200) {
+      ElMessage.success("稀释样本结果保存成功");
+      visible.value = false;
+      emits("refresh");
+    }
   } catch (error) {
-    console.error('保存失败:', error);
-    ElMessage.error(error?.message || '保存失败');
+    console.error("保存失败:", error);
   } finally {
     loading.value = false;
   }
@@ -208,6 +214,15 @@ const handleClose = () => {
   resetForm();
   sampleData.value = null;
 };
+
+// 表格列配置
+const columns = [
+  { prop: "itemName", label: "项目名称", minWidth: 120 },
+  { prop: "itemShortName", label: "简称", minWidth: 80 },
+  { prop: "dilutionResult", label: "稀释结果", minWidth: 100 },
+  { prop: "originalValue", label: "原始值", minWidth: 100 },
+  { prop: "referenceRange", label: "参考范围", minWidth: 120 }
+];
 
 defineExpose({ open });
 </script>
