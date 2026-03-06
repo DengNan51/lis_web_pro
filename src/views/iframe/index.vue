@@ -1,5 +1,5 @@
 <template>
-  <div class="w-full h-full">
+  <div ref="containerRef" class="w-full h-full">
     <IFrame :src="url" :loading="loading" :key="iframeKey" />
 
     <Dialog v-model:show="flag" v-if="flag" :data="data" :width="dialogWidth" :type="dialogType" :title="dialogTitle"
@@ -12,9 +12,8 @@ import IFrame from "@/components/iFrame/index.vue";
 import Dialog from "./components/dialog.vue"
 
 import { getBiAuth } from "@/api/public";
-import { ref, watch, onMounted, computed } from "vue";
+import { ref, watch, onMounted, computed, onUnmounted, nextTick } from "vue";
 import { useRoute } from "vue-router";
-import { onUnmounted } from "vue";
 
 // 接收 props（优先级高于 route.query）
 const props = defineProps({
@@ -34,6 +33,10 @@ const flag = ref(false)
 const dialogWidth = ref()
 const dialogType = ref()
 const dialogTitle = ref()
+
+// 容器引用和尺寸
+const containerRef = ref(null);
+const containerSize = ref({ width: 0, height: 0 });
 
 // 合并 props 和 route.query，props 优先
 const queryParams = computed(() => ({
@@ -58,10 +61,30 @@ function getFullHostUrl(host) {
 }
 
 /**
+ * 更新容器尺寸
+ */
+const updateContainerSize = () => {
+  if (containerRef.value) {
+    containerSize.value = {
+      width: containerRef.value.offsetWidth,
+      height: containerRef.value.offsetHeight
+    };
+    console.log('容器尺寸:', containerSize.value);
+  }
+};
+
+/**
  * 获取BI系统的认证码并设置iframe的URL
  */
 const getAuthCode = async () => {
   console.log('=== getAuthCode 开始执行 ===');
+
+  // 获取容器尺寸
+  await nextTick();
+  updateContainerSize();
+  
+  const { width, height } = containerSize.value;
+  console.log('当前容器宽度:', width, '高度:', height);
 
   // 测试：使用本地测试页面
   // url.value = '/test-iframe.html';
@@ -79,6 +102,7 @@ const getAuthCode = async () => {
     if (environment === "development") {
       // 开发环境：使用固定地址
       originUrl = "http://10.0.15.33:32006";
+      // originUrl = "http://localhost";
       console.log('开发环境，使用固定地址:', originUrl);
     } else {
       // 生产环境
@@ -93,16 +117,16 @@ const getAuthCode = async () => {
 
     if (queryParams.value.layout === "waterfall" && queryParams.value.waterfallMode === "form" || queryParams.value.layout === "form") {
       // 报表PC模式
-      url.value = `${originUrl}/report/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}`;
+      url.value = `${originUrl}/report/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}`;
       console.log('使用报表PC模式');
     } else if (queryParams.value.layout === "waterfall") {
-      url.value = `${originUrl}/bi/preview/new/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}`;
+      url.value = `${originUrl}/bi/preview/new/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}`;
       console.log('使用新BI预览模式');
     } else if (queryParams.value.layout === "mobile") {
-      url.value = `${originUrl}/mobile/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}`;
+      url.value = `${originUrl}/mobile/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}`;
       console.log('使用移动端预览模式');
     } else {
-      url.value = `${originUrl}/bi/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}`;
+      url.value = `${originUrl}/bi/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}`;
       console.log('使用老BI预览模式');
     }
 
@@ -142,7 +166,7 @@ const handleBiIframeCallback = (event) => {
   }
 };
 
-const handleSure = () => {
+const handleSure = (data) => {
   flag.value = false;
 
   // 向 iframe 发送消息
@@ -152,6 +176,7 @@ const handleSure = () => {
       type: 'LIS_IFRAME_SAVE',
       data: {
         pageId: queryParams.value.pageId,
+        ...data
       } // 可以传递需要的数据
     };
 
@@ -179,10 +204,14 @@ onMounted(() => {
   getAuthCode();
 
   window.addEventListener("message", handleBiIframeCallback);
+  
+  // 监听窗口大小变化
+  window.addEventListener("resize", updateContainerSize);
 });
 
 onUnmounted(() => {
   window.removeEventListener("message", handleBiIframeCallback);
+  window.removeEventListener("resize", updateContainerSize);
 })
 </script>
 
