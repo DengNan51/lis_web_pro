@@ -5,7 +5,7 @@
       <!-- 样本信息 -->
       <div class="sample-info bg-gray-50 p-3 mb-4 rounded">
         <span class="mr-4">{{ sampleData?.patientName }}</span>
-        <span class="mr-4">{{ sampleData?.genderName }}/{{ sampleData?.age }}{{ dicts.age_unit?.find((item) => item.value == sampleData?.ageUnit)?.label }}</span>
+        <span class="mr-4">{{ sampleData?.genderName }}/{{ sampleData?.age }}{{ sampleData?.ageUnitName }}</span>
         <span class="mr-4">样本号:{{ sampleData?.sampleNo }}</span>
         <span class="mr-4">条码号:{{ sampleData?.barCode }}</span>
         <span>样本类型:{{ sampleData?.sampleTypeName }}</span>

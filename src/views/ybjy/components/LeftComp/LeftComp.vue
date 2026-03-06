@@ -544,27 +544,24 @@ const columnControls = ref([
   { prop: "signTime", label: "签收时间", minWidth: 120, visible: true },
   { prop: "patientName", label: "姓名", minWidth: 120, visible: true },
   { prop: "genderName", label: "性别", minWidth: 60, visible: true },
-  { prop: "age", label: "年龄", minWidth: 60, visible: true, format: (row) => `${row.age}${ageUnit}` },
+  { prop: "age", label: "年龄", minWidth: 60, visible: true, format: (row) => `${row.age}${ageUnitName}` },
   { prop: "bedNo", label: "床号", minWidth: 120, visible: true },
 
-  { prop: "visitNo", label: "登记号", minWidth: 120, visible: true },
-  { prop: "outpatientNo", label: "门诊号", minWidth: 120, visible: true },
-  { prop: "inpatientNo", label: "住院号", minWidth: 120, visible: true },
+  { prop: "patientId", label: "登记号", minWidth: 120, visible: true },
+  { prop: "outHospitalNo", label: "门诊号", minWidth: 120, visible: true },
+  { prop: "inHospitalNo", label: "住院号", minWidth: 120, visible: true },
 
   { prop: "inspectTime", label: "送检时间", minWidth: 120, visible: true },
   { prop: "sampleTime", label: "采样时间", minWidth: 120, visible: true },
 
   { prop: "applyTime", label: "申请时间", minWidth: 120, visible: true },
-
   { prop: "applyDeptName", label: "申请科室", minWidth: 120, visible: true },
   { prop: "wardName", label: "病区", minWidth: 120, visible: true },
   { prop: "medicalRecordNo", label: "病案号", minWidth: 120, visible: true },
   { prop: "applyUserName", label: "申请医师", minWidth: 120, visible: true },
-  { prop: "labApplyId", label: "申请单号", minWidth: 120, visible: true },
+  { prop: "applyCode", label: "申请单号", minWidth: 120, visible: true },
   { prop: "visitTypeName", label: "就诊类型", minWidth: 120, visible: true },
-
   { prop: "phone", label: "联系电话", minWidth: 120, visible: true },
-
   { prop: "diagName", label: "诊断", minWidth: 120, visible: true }
 ]);
 

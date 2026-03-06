@@ -130,7 +130,7 @@ const tagCount = ref([]);
 
 const columns = [
   { prop: "barCode", label: "条码号", minWidth: 140 },
-  { prop: "visitNo", label: "登记号", minWidth: 140 },
+  { prop: "patientId", label: "登记号", minWidth: 140 },
   { prop: "bedNo", label: "床号", minWidth: 80 },
   { prop: "urgentFlag", label: "急", minWidth: 60 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
