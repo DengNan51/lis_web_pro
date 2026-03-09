@@ -8,7 +8,7 @@
       </div>
     </div>
     <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
-      <ShowTable ref="microbeRef" :columns="microbeColumns" :get-list-api="getMicrobeList" :pagination-is-show="true" :highlight-current-row="true" @handleCurrentChange="handleMicrobeRowClick" />
+      <ShowTable ref="microbeRef" :columns="microbeColumns" :get-list-api="getMicrobeList" :pagination-is-show="true" :highlight-current-row="true" @handleRowClick="handleMicrobeRowClick" />
     </div>
 
     <!-- 分页间距 -->
@@ -58,12 +58,21 @@
             pageSizeKey="pageSize"
             pageKey="pageNum"
             :includeKeyword="true"
+            disabled
             :defaults="[{ id: row.microbeId, tname: row.microbeName }]"
           />
         </template>
+        <!-- 药敏实验类型 -->
+        <template #experimentalTypeName="{ row }">
+          <el-input v-model="row.experimentalTypeName" size="small" disabled />
+        </template>
+        <!-- 抗生素名称 -->
+        <template #antibioticName="{ row }">
+          <el-input v-model="row.antibioticName" size="small" disabled />
+        </template>
         <!-- 样本类型 -->
         <template #sampleType="{ row }">
-          <el-select v-model="row.sampleType" class="w-full" size="small" clearable>
+          <el-select v-model="row.sampleType" class="w-full" size="small" clearable disabled>
             <el-option v-for="s in dicts.sample_type" :key="s.value" :label="s.name" :value="s.value" />
           </el-select>
         </template>
@@ -233,19 +242,19 @@ const getMicrobeList = async (params) => {
 const refreshMicrobe = (reset = false) => microbeRef.value?.getList({ keyword: microbeQuery.keyword }, reset);
 
 // 微生物表格行点击事件
-const handleMicrobeRowClick = (row, oldRow) => {
+const handleMicrobeRowClick = (row, column, event) => {  
   // 如果点击的是同一行，则取消选中
   if (row && lastSelectedMicrobeId.value === row.id) {
     topWswRow.value = {};
     lastSelectedMicrobeId.value = null;
-    // 延迟刷新微生物表格以清除高亮显示
-    setTimeout(() => {
-      refreshMicrobe(false);
-    }, 100);
+    // 手动清除当前行高亮
+    microbeRef.value?.elTableRef?.setCurrentRow(null);
   } else {
     // 选中新行
     topWswRow.value = row || {};
     lastSelectedMicrobeId.value = row?.id || null;
+    // 手动设置当前行高亮
+    microbeRef.value?.elTableRef?.setCurrentRow(row);
   }
 };
 
@@ -259,8 +268,8 @@ const editable = ref(true);
 const isManualClearSelection = ref(false); // 标志位：是否是手动清空选中
 
 const refColumns = [
-  { prop: "microbeId", label: "微生物名称", minWidth: 160 }, //插槽：下拉
-  { prop: "experimentalTypeName", label: "药敏实验类型", width: 140 },
+  { prop: "microbeId", label: "微生物名称", minWidth: 160}, //插槽：下拉
+  { prop: "experimentalTypeName", label: "药敏实验类型", width: 140},
   { prop: "antibioticName", label: "抗生素名称", minWidth: 160 },
   { prop: "sampleType", label: "样本类型", width: 140 }, //插槽：下拉
   { prop: "resultUnit", label: "结果单位", width: 120 }, //插槽：文本输入框
