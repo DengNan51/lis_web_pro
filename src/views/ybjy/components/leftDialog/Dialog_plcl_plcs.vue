@@ -617,7 +617,7 @@ const checkBatchProfessorRule = async () => {
       }
     } else if (groupType === "2" || groupType === 2) {
       // 微生物：调用 ybjy_left_auditProfessorRule_wsw
-      const res = await ybjy_left_auditProfessorRule_wsw({ ids: sampleIds });
+      const res = await ybjy_left_auditProfessorRule_wsw({ ids: sampleIds, groupId: props.groupId });
 
       if (res?.code === 0 || res?.code === 200) {
         if (res.data && Array.isArray(res.data) && res.data.length > 0) {
@@ -627,6 +627,10 @@ const checkBatchProfessorRule = async () => {
         }
         // data 长度 = 0：继续执行
         return true;
+      } else {
+        // 接口返回非 200，中断执行
+        console.error("批量专家审核规则接口返回失败：", res);
+        return false;
       }
     }
 
@@ -634,8 +638,8 @@ const checkBatchProfessorRule = async () => {
     return true;
   } catch (error) {
     console.error("批量专家审核规则检查失败：", error);
-    // 接口失败时继续执行
-    return true;
+    // 接口异常时中断执行
+    return false;
   }
 };
 

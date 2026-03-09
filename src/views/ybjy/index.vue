@@ -67,6 +67,9 @@ import {
   ybjy_left_auditProfessorRule, //审核专家审核规则
   ybjy_left_auditProfessorRule_wsw //审核专家审核规则_微生物
 } from "@/api/server/ybjy/ybjy_left_yb.js";
+import {
+  ybjy_ty_lsdb_getDateRange //获取参数
+} from "@/api/server/ybjy/ybjy_right_ljz";
 import { getPrintConfigApi } from "@/api/server/print";
 import {
   getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
@@ -179,6 +182,7 @@ const btnConfig = computed(() => {
       label: "初审",
       type: "primary",
       url: chushenImg,
+      isHidden: businessPermission.value === "0",
       onClick: () => handleAction("初审")
     },
     {
@@ -255,11 +259,6 @@ const btnConfig = computed(() => {
       ].concat(selectedGroup.value?.groupType === "2" ? [{ label: "微生物审核提醒设置", disabled: false, onClick: () => handleAction("微生物审核提醒设置") }] : [])
     }
   ];
-
-  if (businessPermission.value?.cgjy_023?.paramValue == "0") {
-    // 移除审核按钮
-    btnList = btnList.filter((item) => item.label !== "审核");
-  }
   return btnList || [];
 });
 
@@ -286,7 +285,10 @@ const handleGroupChange = (groupData) => {
 const businessPermission = ref({});
 const getBusinessPermission = async () => {
   try {
-    const res = await getBusinessPermissionByCode(["cgjy_023"]);
+    const res = await ybjy_ty_lsdb_getDateRange({
+      code: "cgjy_023", // 参数编码（固定值）
+      testGroupId: selectedGroup.value.groupId
+    });
     businessPermission.value = res.data;
   } catch (error) {
   } finally {
@@ -598,7 +600,7 @@ const checkProfessorRule = async () => {
       }
     } else if (groupType === "2" || groupType === 2) {
       // 微生物：调用 ybjy_left_auditProfessorRule_wsw
-      const res = await ybjy_left_auditProfessorRule_wsw({ ids: [sampleId] });
+      const res = await ybjy_left_auditProfessorRule_wsw({ ids: [sampleId],groupId:selectedGroup.value.groupId });
 
       if (res?.code === 0 || res?.code === 200) {
         if (res.data && Array.isArray(res.data) && res.data.length > 0) {
@@ -608,6 +610,10 @@ const checkProfessorRule = async () => {
         }
         // data 长度 = 0：继续执行
         return true;
+      } else {
+        // 接口返回非 200，中断执行
+        console.error("专家审核规则接口返回失败：", res);
+        return false;
       }
     }
 
@@ -615,8 +621,8 @@ const checkProfessorRule = async () => {
     return true;
   } catch (error) {
     console.error("专家审核规则检查失败：", error);
-    // 接口失败时继续执行
-    return true;
+    // 接口异常时中断执行
+    return false;
   }
 };
 
@@ -997,7 +1003,7 @@ const initWebSocket = () => {
     handlers: {
       // 微生物检验数据更新 - 刷新鉴定表格（Tab_ym_jd）
       MICROBE_DATA_UPDATE: async (data) => {
-        // console.log("🦠 [微生物检验数据更新]", data);
+        console.log("🦠 [微生物检验数据更新]", data);
 
         // 刷新微生物页面的鉴定表格（Tab_ym_jd/index.vue）
         await nextTick();
@@ -1018,7 +1024,7 @@ const initWebSocket = () => {
 
       // 样本图片更新
       SAMPLE_IMAGE_UPDATE: async (data) => {
-        // console.log("🖼️ [样本图片更新]", data);
+        console.log("🖼️ [样本图片更新]", data);
 
         await nextTick();
         const rightComp = rightCompRef.value;
@@ -1046,7 +1052,7 @@ const initWebSocket = () => {
 
       // 常规检验数据更新 - 刷新常规表格
       GENERAL_DATA_UPDATE: async (data) => {
-        // console.log("📊 [常规检验数据更新]", data);
+        console.log("📊 [常规检验数据更新]", data);
 
         // 刷新常规页面表格（ljz/Tab_ybjg.vue）
         await nextTick();
@@ -1066,7 +1072,74 @@ const initWebSocket = () => {
       }
     },
     onMessage: async (message) => {
-      // console.log("📨 [WebSocket 原始消息]", message);
+      console.log("📨 [WebSocket 原始消息]", message);
+
+
+      // // 刷新常规页面表格（ljz/Tab_ybjg.vue）
+      //   await nextTick();
+      //   const rightComp = rightCompRef.value;
+      //   if (rightComp && selectedGroup.value.groupType == 1) {
+      //     // 通过 RightCopm 访问当前显示的子组件（ljz.vue）
+      //     const currentChild = rightComp.currentComponentRef;
+      //     if (currentChild) {
+      //       // ljz.vue 中的 Tab_ybjg组件
+      //       const tabYbjg = currentChild.tabYbjgRef;
+      //       if (tabYbjg && tabYbjg.tableRef) {
+      //         // console.log("🔄 刷新常规表格...");
+      //         tabYbjg.tableRef.getList({}, true);
+      //       }
+      //     }
+      //   }
+      
+
+
+
+       // console.log("🖼️ [样本图片更新]", data);
+
+        // await nextTick();
+        // const rightComp = rightCompRef.value;
+        // if (!rightComp) return;
+
+        // const currentChild = rightComp.currentComponentRef;
+        // if (!currentChild) return;
+
+        // // 判断是否是微生物页面
+        // if (selectedGroup.value.groupType == 2) {
+        //   // 微生物页面：wsw.vue
+        //   if (typeof currentChild.loadImageList === "function") {
+        //     // console.log("🔄 刷新微生物图片...");
+        //     currentChild.loadImageList();
+        //   }
+        // } else {
+        //   // 常规页面：ljz.vue
+        //   const tabYbjg = currentChild.tabYbjgRef;
+        //   if (tabYbjg && typeof tabYbjg.loadImageList === "function") {
+        //     // console.log("🔄 刷新常规图片...");
+        //     tabYbjg.loadImageList();
+        //   }
+        // }
+
+
+
+         // console.log("🦠 [微生物检验数据更新]", data);
+
+        // 刷新微生物页面的鉴定表格（Tab_ym_jd/index.vue）
+        // await nextTick();
+        // const rightComp = rightCompRef.value;
+        // if (rightComp && selectedGroup.value.groupType == 2) {
+        //   // 通过 RightCopm 访问当前显示的子组件（wsw.vue）
+        //   const currentChild = rightComp.currentComponentRef;
+        //   if (currentChild) {
+        //     // wsw.vue 中的 Tab_ym_jd 组件
+        //     const tabYmJd = currentChild.tabYmJdRef;
+        //     if (tabYmJd && typeof tabYmJd.refreshList === "function") {
+        //       // console.log("🔄 刷新微生物鉴定表格...");
+        //       tabYmJd.refreshList();
+        //     }
+        //   }
+        // }
+
+
     }
   });
 };
@@ -1082,6 +1155,7 @@ watch(
       // console.log("旧 GroupId:", oldGroupId);
       // console.log("新 GroupId:", newGroupId);
       initWebSocket();
+      getBusinessPermission()
     }
   }
 );
@@ -1092,8 +1166,8 @@ onMounted(async () => {
   // 如果已经有选中的检验组，初始化 WebSocket
   if (selectedGroup.value.groupId) {
     initWebSocket();
+    getBusinessPermission()
   }
-  await getBusinessPermission();
 });
 
 /**
