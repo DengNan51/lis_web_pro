@@ -142,7 +142,7 @@ import {
   skcl_skcl, //失控处理---失控处理
   skcl_skclCancel, //失控处理---取消失控处理
   skcl_skclSh, //失控处理---失控审核
-  skcl_skclCancelSh //失控处理---取消失控审核
+  skcl_skclCancelSh, //失控处理---取消失控审核
 } from "@/api/server/zk/Skcl";
 
 // 注入获取跳转数据的方法
@@ -407,7 +407,11 @@ const formRules = {};
 const handleTreeCheck = (checkedNodes) => {
   userTouchedTree.value = true;
   queryForm.selectedInstruments = checkedNodes;
-  console.log("选中仪器:", checkedNodes);
+  // 清空转移结果ID(别的页面跳到当前页面携带的id，树选中状态发生改变时，需要清空，只有别的页面跳转进来第一次查询的时候需要这个id)
+  if (transferResultIds.value.length > 0) {
+    transferResultIds.value = [];
+  }
+  console.log("选中仪器:111", checkedNodes);
   // 刷新表格
   clearSelectedState();
   tableRef.value?.getList();
@@ -528,12 +532,12 @@ const handleRowClick = (row) => {
   formData.outOfControlHandleValue = row.outOfControlHandleValue || null;
 
   // 后端返回的是字符串，需要解析为数组
-  formData.reasonIds = row.outOfControlReason ? [{ id: 1, name: row.outOfControlReason }] : [];
-  formData.correctionIds = row.outOfCorrectiveMeasure ? [{ id: 1, name: row.outOfCorrectiveMeasure }] : [];
-  formData.preventionIds = row.outOfPreventMeasure ? [{ id: 1, name: row.outOfPreventMeasure }] : [];
-  formData.clinicalImpactIds = row.outOfClinicAffect ? [{ id: 1, name: row.outOfClinicAffect }] : [];
-  formData.remarkIds = row.outOfControlRemark ? [{ id: 1, name: row.outOfControlRemark }] : [];
-  formData.auditOpinion = row.outOfAuditOpinion ? [{ id: 1, name: row.outOfAuditOpinion }] : [];
+  formData.reasonIds = row.outOfControlReason ? row.outOfControlReason.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
+  formData.correctionIds = row.outOfCorrectiveMeasure ? row.outOfCorrectiveMeasure.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
+  formData.preventionIds = row.outOfPreventMeasure ? row.outOfPreventMeasure.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
+  formData.clinicalImpactIds = row.outOfClinicAffect ? row.outOfClinicAffect.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
+  formData.remarkIds = row.outOfControlRemark ? row.outOfControlRemark.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
+  formData.auditOpinion = row.outOfAuditOpinion ? row.outOfAuditOpinion.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
   formData.clinical = row.clinical || "2";
 };
 
@@ -580,6 +584,7 @@ const openReasonDialog = (type) => {
  * 弹框确认回调
  */
 const handleReasonConfirm = (selectedList) => {
+  // 在回调的时候调保存接口
   const typeMap = {
     skyy: "reasonIds",
     jzcs: "correctionIds",
@@ -595,6 +600,7 @@ const handleReasonConfirm = (selectedList) => {
   if (prop) {
     formData[prop] = selectedList;
   }
+
   console.log(formData, "formData");
 };
 
