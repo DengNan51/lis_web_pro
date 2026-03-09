@@ -128,9 +128,10 @@ const props = defineProps({
  * handleCurrentChange 单选
  * handleSelectionChange 多选
  * handleRowDblClick 双击行
+ * handleRowClick 单击行
  * row-contextmenu 右键菜单
  */
-const emits = defineEmits(["handleCurrentChange", "handleSelectionChange", "handleRowDblClick", "row-contextmenu"]);
+const emits = defineEmits(["handleCurrentChange", "handleSelectionChange", "handleRowDblClick", "handleRowClick", "row-contextmenu"]);
 
 /**
  * tableData table展示数据
@@ -158,7 +159,10 @@ const handleSelectionChange = (rows) => {
 
 // 点击行自动勾选
 const handleRowClick = (row, column, event) => {
-  // 只有同时开启了多选和点击行勾选功能才执行
+  // 先发出点击事件，让父组件处理单选逻辑
+  emits("handleRowClick", row, column, event);
+  
+  // 只有同时开启了多选和点击行勾选功能才执行多选逻辑
   if (!props.isShowSelection || !props.rowClickToSelect) return;
 
   // 如果点击的是多选框列，不处理（多选框有自己的逻辑）
