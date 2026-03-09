@@ -6,7 +6,7 @@
         <div class="flex items-center gap-2 mb-2">
           <span class="text-[#666]">选择指定实验类型抗生素:</span>
           <span>实验类型:</span>
-          <el-radio-group v-model="experimentalType">
+          <el-radio-group v-model="experimentalType" @change=" leftTbl?.getList({}, true);">
             <el-radio v-for="s in fixedDicts.ExperimentalTypeEnum" :key="s.value" :label="s.name" :value="s.value" />
           </el-radio-group>
           <span class="text-[#666] ml-4">微生物选择:</span>
