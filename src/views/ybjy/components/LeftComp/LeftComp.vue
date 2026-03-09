@@ -801,26 +801,37 @@ const handleSelectionChange = (rows) => {
 // 刷新列表
 const refreshList = (refreshTable = true) => {
   if (tableRef.value?.getList) {
-    tableRef.value.getList(searchForm, refreshTable);
+    return tableRef.value.getList(searchForm, refreshTable);
   }
+  return Promise.resolve();
 };
 
 // 刷新列表并保持选中状态
 const refreshListAndKeepSelection = async (rowId) => {
   if (!tableRef.value?.getList || !rowId) {
     // 如果没有 rowId，直接调用普通刷新
-    refreshList();
+    await refreshList();
     return;
   }
 
-  // 刷新列表
+  // 刷新列表并等待完成
   await refreshList(false);
+  
+  // 等待 DOM 更新
   await nextTick();
+  
+  // 再等待一帧，确保表格完全渲染
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  
+  // 从刷新后的数据中找到目标行
   let targetRow = tableRef.value.tableData.find((row) => row.id === rowId);
-
-  await tableRef.value?.elTableRef?.setCurrentRow(targetRow);
-  // 手动调用 handleRowClick 来触发完整的选中逻辑
-  await handleRowClick(targetRow);
+  
+  if (targetRow) {
+    // 设置表格高亮
+    await tableRef.value?.elTableRef?.setCurrentRow(targetRow);
+    // 手动调用 handleRowClick 来触发完整的选中逻辑
+    await handleRowClick(targetRow);
+  }
 };
 
 // 清空样本基本信息表单
