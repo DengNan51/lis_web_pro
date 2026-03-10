@@ -7,7 +7,7 @@
 
     <!-- Tabs 标签栏 -->
     <el-tabs v-model="activeTab" class="flex-shrink-0" @tab-change="handleTabChange">
-      <el-tab-pane v-for="tab in tabList" :key="tab.name" :label="tab.label" :name="tab.name" />
+      <el-tab-pane v-for="tab in visibleTabList" :key="tab.name" :label="tab.label" :name="tab.name" />
     </el-tabs>
 
     <!-- 内容区域 - 动态组件 -->
@@ -18,8 +18,10 @@
 </template>
 
 <script setup>
-import { ref, computed, defineAsyncComponent, watch, nextTick } from "vue";
-
+import { ref, computed, defineAsyncComponent, watch, nextTick, onMounted } from "vue";
+import {
+  ybjy_ty_lsdb_getDateRange //获取参数
+} from "@/api/server/ybjy/ybjy_right_ljz";
 const props = defineProps({
   groupType: {
     type: [String, Number],
@@ -40,8 +42,9 @@ const props = defineProps({
 });
 
 const activeTab = ref("ybjg");
+const isShow_lsdb = ref(false); // 默认显示历史对比
 
-// 标签页配置
+// 标签页配置（静态）
 const tabList = [
   {
     name: "ybjg",
@@ -69,6 +72,18 @@ const tabList = [
     component: defineAsyncComponent(() => import("./Tab_syyqjg.vue"))
   }
 ];
+
+// 可见的标签页列表（根据 isShow_lsdb 过滤）
+const visibleTabList = computed(() => {
+  return tabList.filter(tab => {
+    // 如果是历史对比页签，根据 isShow_lsdb 控制
+    if (tab.name === 'lsdb') {
+      return isShow_lsdb.value;
+    }
+    // 其他页签始终显示
+    return true;
+  });
+});
 
 // 当前激活的 tab 组件
 const currentTabComponent = computed(() => {
@@ -111,8 +126,28 @@ watch(
   { deep: false } // 不需要深度监听
 );
 
+// 获取历史对比显示配置
+const getXtcsDicts = async () => {
+  try {
+    const res = await ybjy_ty_lsdb_getDateRange({
+      code: "cgjy_017", // 参数编码（固定值） 常规是cgjy_017
+      testGroupId: props.groupId
+    });
+    // '0' 隐藏, '1' 显示
+    isShow_lsdb.value = res?.data === '1'
+  } catch (error) {
+    console.error('获取历史对比配置失败:', error);
+    isShow_lsdb.value = true; // 默认显示
+  }
+};
+
+// 组件挂载时获取配置
+onMounted(() => {
+  getXtcsDicts();
+});
+
 // 暴露引用（供 WebSocket 使用）
-const tabYbjgRef = computed(() => tabRefs.value['ybjg']);
+const tabYbjgRef = computed(() => tabRefs.value["ybjg"]);
 
 defineExpose({
   tabYbjgRef

@@ -74,6 +74,22 @@ export const shyj_resistanceList= (data) => {
 }
 
 
+// 检验过程报阳/取消报阳公用----------------------------------------------
+// 检验过程报阳
+export const jygc_positive = (data) => {
+  return http.request("post", "/sampleProcess/microItem/positive", {
+    data
+  });
+}
+// 检验过程取消报阳
+export const jygc_undoPositive = (data) => {
+  return http.request("post", "/sampleProcess/microItem/undoPositive", {
+    data
+  });
+}
+
+
+
 //一般结果--------------------------------------------------------------
 // 一般结果-列表
 export const ybjg_list = (data) => {
