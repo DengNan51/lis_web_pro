@@ -127,7 +127,7 @@ const loadDictData = async (type) => {
       const processedData = res.data.map((item) => ({
         id: item.id,
         name: item.name,
-        pinyin: item.name, // 如果后端没有拼音字段，暂时用name代替
+        nameShort: item.nameShort || item.name, // 优先使用nameShort，如果没有则用name代替
         tsort: item.tsort
       }));
       selectTableData.value = processedData;
@@ -141,7 +141,7 @@ const loadDictData = async (type) => {
 // 选择标签页 - 表格列配置
 const selectColumns = computed(() => [
   { prop: "name", label: currentTypeLabel.value, minWidth: 200 },
-  { prop: "pinyin", label: "拼音字头", minWidth: 120 },
+  { prop: "nameShort", label: "拼音字头", minWidth: 120 },
   { prop: "tsort", label: "显示顺序", minWidth: 100 }
 ]);
 
@@ -153,7 +153,7 @@ const settingColumns = computed(() => [
   // { prop: "tsort", label: "行号", width: 80 },
   { prop: "index", label: "行号", width: 80, type: "index" },
   { prop: "name", label: currentTypeLabel.value, minWidth: 200 },
-  { prop: "pinyin", label: "拼音字头", minWidth: 120 },
+  { prop: "nameShort", label: "拼音字头", minWidth: 120 },
   { prop: "tsort", label: "显示顺序", minWidth: 100 }
 ]);
 
@@ -175,7 +175,7 @@ const formConfig = computed(() => [
   {
     type: "input",
     label: "拼音字头",
-    prop: "pinyin",
+    prop: "nameShort",
     span: 12,
     attrs: { placeholder: "请输入拼音字头" }
   },
@@ -191,7 +191,7 @@ const formConfig = computed(() => [
 // 表单数据
 const formData = reactive({
   name: "",
-  pinyin: "",
+  nameShort: "",
   tsort: 0
 });
 
@@ -264,7 +264,7 @@ const handleRowClick = (row) => {
   if (!row) return;
   currentEditRow.value = row;
   formData.name = row.name;
-  formData.pinyin = row.pinyin;
+  formData.nameShort = row.nameShort;
   formData.tsort = row.tsort;
 };
 
@@ -275,7 +275,7 @@ const handleAdd = () => {
   // 清空表单
   currentEditRow.value = null;
   formData.name = "";
-  formData.pinyin = "";
+  formData.nameShort = "";
   formData.tsort = settingTableData.value.length + 1;
   formRef.value?.clearValidate();
 };
@@ -292,6 +292,7 @@ const handleSave = async () => {
       id: currentEditRow.value?.id || undefined,
       type: backendType,
       name: formData.name,
+      nameShort: formData.nameShort,
       content: formData.name, // 字典内容暂时用name
       status: 1, // 启用
       tsort: formData.tsort
