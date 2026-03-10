@@ -113,6 +113,8 @@
     tp_list, // 列表
     tp_delete, // 删除
     tp_save, // 保存、
+    jygc_positive,//检验过程报阳
+    jygc_undoPositive,//检验过程取消报阳
   } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
   // 本页面数据结构约定：
@@ -429,34 +431,52 @@
     const row = selected.smear;
     if (!row?.id) return ElMessage.warning("请先选择一行已保存的数据");
 
+    // 报阳/取消报阳处理函数
+    const handlePositiveAction = async (isPositive) => {
+      const action = isPositive ? "报阳" : "取消报阳";
+      const api = isPositive ? jygc_positive : jygc_undoPositive;
+      
+      try {
+        const res = await api({
+          id: row.id,
+          dateType: "TP"
+        });
+        
+        if (res?.code === 0 || res?.code === 200) {
+          ElMessage.success(`${action}成功`);
+          refreshList();
+        }
+      } catch (error) {
+        console.error(`${action}失败:`, error);
+        ElMessage.error(`${action}失败`);
+      }
+    };
+
     if (cmd === "warn") {
       // 警告与危急值：
       // - dateType: 固定传 TP（涂片）
       // - itemResultId: 传当前选中涂片结果行 id
       dialogJgywjzRef.value?.open({ dateType: "TP", itemResultId: row.id });
-      return;
-    }
-    if (cmd === "positive") {
-      tp_save([{
-        id: row.id,
-        isPositive:1
-      }]).then((res) => {
-        if (res.code === 200 || res.code === 0) {
-         ElMessage.success("报阳成功"); 
-         refreshList();
-        }
+    } else if (cmd === "positive") {
+      // 报阳确认
+      ElMessageBox.confirm('确认报阳吗？', '操作确认', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+        draggable: true,
       })
-    }
-    if (cmd === "cancel_positive") {
-        tp_save([{
-        id: row.id,
-        isPositive:0
-      }]).then((res) => {
-        if (res.code === 200 || res.code === 0) {
-         ElMessage.success("取消报阳成功"); 
-         refreshList();
-        }
+        .then(() => handlePositiveAction(1))
+        .catch(() => ElMessage.info('已取消操作'));
+    } else if (cmd === "cancel_positive") {
+      // 取消报阳确认
+      ElMessageBox.confirm('确认取消报阳吗？', '操作确认', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+        draggable: true,
       })
+        .then(() => handlePositiveAction(0))
+        .catch(() => ElMessage.info('已取消操作'));
     }
   };
 
