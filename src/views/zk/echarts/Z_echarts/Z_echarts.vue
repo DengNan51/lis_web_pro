@@ -475,7 +475,7 @@ const initChart = () => {
             // 系列名称和颜色标记
             html += `<div style="margin-bottom: 3px;">
               <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${param.color}; margin-right: 5px;"></span>
-              <strong>${param.seriesName || ""}</strong>
+              <strong>${param.seriesName}</strong>
             </div>`;
           }
 

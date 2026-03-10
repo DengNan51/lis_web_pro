@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-28 18:08:12
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-03-02 17:08:25
+ * @LastEditTime: 2026-03-09 15:14:09
  * @FilePath: \lis_web\src\views\ybcl\components\RightComp\components\ljz\Tab_lsdb.vue
  * @Description: 历史对比页面
 -->
@@ -29,7 +29,20 @@
                 <!-- 日期范围 -->
                 <div class="mb-3">
                   <div class="label-text mb-2">日期范围</div>
-                  <el-date-picker v-model="filterForm.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" size="default" style="width: 100%" value-format="YYYY-MM-DD" format="YYYY-MM-DD" :clearable="false" :disabled-date="disabledDate" @change="handleFilterChange" />
+                  <el-date-picker
+                    v-model="filterForm.dateRange"
+                    type="daterange"
+                    range-separator="-"
+                    start-placeholder="开始日期"
+                    end-placeholder="结束日期"
+                    size="default"
+                    style="width: 100%"
+                    value-format="YYYY-MM-DD"
+                    format="YYYY-MM-DD"
+                    :clearable="false"
+                    :disabled-date="disabledDate"
+                    @change="handleFilterChange"
+                  />
                 </div>
 
                 <!-- 仅显示当前检验项目 -->
@@ -106,7 +119,7 @@ import {
 import {
   ybjy_ty_lsdb_list, //上面  右侧 列表数据查询
   ybjy_ty_lsdb_graphic, //趋势图
-  ybjy_ty_lsdb_getDateRange,
+  ybjy_ty_lsdb_getDateRange
 } from "@/api/server/ybjy/ybjy_right_ljz";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { dicts } = useDicts([
@@ -114,10 +127,10 @@ const { dicts } = useDicts([
 ]);
 const props = defineProps({
   sampleData: { type: Object, default: null },
-  groupId:{
-    type:[String,Number],
-    default:''
-  },//检验组id
+  groupId: {
+    type: [String, Number],
+    default: ""
+  } //检验组id
 });
 
 // ========== 数据定义 ==========
@@ -184,27 +197,21 @@ const initDateRange = async () => {
 
       // 计算日期范围
       const endDate = dayjs(); // 当前日期
-      const startDate = endDate.subtract(days, 'day'); // 往前推 N 天
+      const startDate = endDate.subtract(days, "day"); // 往前推 N 天
 
       // 设置可选范围
       dateRangeStart.value = startDate.toDate();
       dateRangeEnd.value = endDate.toDate();
 
       // 设置初始值
-      filterForm.value.dateRange = [
-        startDate.format('YYYY-MM-DD'),
-        endDate.format('YYYY-MM-DD')
-      ];
+      filterForm.value.dateRange = [startDate.format("YYYY-MM-DD"), endDate.format("YYYY-MM-DD")];
     }
   } catch (error) {
     console.error("获取日期范围配置失败:", error);
     // 使用默认值
     const endDate = dayjs();
-    const startDate = endDate.subtract(90, 'day');
-    filterForm.value.dateRange = [
-      startDate.format('YYYY-MM-DD'),
-      endDate.format('YYYY-MM-DD')
-    ];
+    const startDate = endDate.subtract(90, "day");
+    filterForm.value.dateRange = [startDate.format("YYYY-MM-DD"), endDate.format("YYYY-MM-DD")];
   }
 };
 
@@ -220,7 +227,7 @@ const disabledDate = (time) => {
   const start = dayjs(dateRangeStart.value);
   const end = dayjs(dateRangeEnd.value);
 
-  return current.isBefore(start, 'day') || current.isAfter(end, 'day');
+  return current.isBefore(start, "day") || current.isAfter(end, "day");
 };
 
 // ========== 初始化：获取当前用户检查小组 ==========
@@ -265,6 +272,7 @@ const handleQuery = async () => {
     });
 
     if (res?.code === 0 || res?.code === 200) {
+      selectedProject.value = null;
       // 处理接口返回的数据
       let responseData = res.data || [];
       console.log("接口返回数据:", responseData);
@@ -400,8 +408,8 @@ const getArrowClass = (row, prop) => {
 
 // ========== 点击行事件 ==========
 const handleRowClick = (row) => {
-  // 只有项目行才能点击
-  if (!row.id) {
+  // 先检查 row 是否存在，再检查是否为项目行
+  if (!row || !row.id) {
     return;
   }
 
