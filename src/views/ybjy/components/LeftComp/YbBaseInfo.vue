@@ -1,17 +1,17 @@
 <template>
   <div class="yb-base-info h-full bg-[#F9FAFB] border border-[#e5e6eb] rounded-md flex flex-col">
     <!-- 标题 -->
-    <div class="px-3 py-2 border-b border-[#e5e6eb] bg-gray-50 font-semibold text-sm">样本信息【{{ isEditable ? "编辑" : "查看" }}】</div>
+    <div class="px-3 py-2 border-b border-[#e5e6eb] bg-gray-50 font-semibold text-sm">样本信息{{ props.isAddStatus ? "【编辑】" : "" }}</div>
 
     <!-- 表单 -->
     <div class="flex-1 overflow-hidden">
       <el-scrollbar>
         <div class="py-[12px] ml-[12px] mr-[12px] overflow-hidden">
-          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="76px">
+          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="76px" class="baseInfoStyle_ybxx">
             <template #age>
               <div class="flex align-center gap-[2px]">
                 <el-input v-model="form.age" placeholder="请输入" maxlength="3" :readonly="!isEditable" />
-                <el-select v-model="form.ageUnit" placeholder="请选择" :readonly="!isEditable">
+                <el-select v-model="form.ageUnit" placeholder="请选择" :disabled="!isEditable">
                   <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />
                 </el-select>
               </div>
@@ -37,6 +37,7 @@ const { dicts } = useDicts([
   "age_unit", //年龄类别
   "dept", //科室
   "visitType", //就诊类型
+  "sample_type", //样本类型
   "nation" //民族
 ]); //数据字典
 const props = defineProps({
@@ -153,7 +154,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -167,7 +168,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -184,7 +185,23 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        readonly: disabled
+        disabled: disabled
+      }
+    },
+    // 样本类型
+    {
+      type: "select",
+      label: "样本类型",
+      labelPosition: "left",
+      prop: "sampleType",
+      span: 24,
+      options: dicts.value.sample_type || [],
+      attrs: {
+        placeholder: "",
+        clearable: true,
+        labelKey: "name",
+        valueKey: "value",
+        disabled: disabled
       }
     },
     // 加急标识
@@ -200,7 +217,7 @@ const formConfig = computed(() => {
       ],
       attrs: {
         placeholder: "",
-        readonly: disabled
+        disabled: disabled
       }
     },
 
@@ -214,7 +231,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -231,7 +248,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        readonly: disabled
+        disabled: disabled
       },
       events: {
         change: (val) => {
@@ -262,7 +279,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -276,7 +293,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -401,7 +418,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 100,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -430,7 +447,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "label",
         valueKey: "value",
-        readonly: disabled
+        disabled: disabled
       }
     },
     // 床号
@@ -443,7 +460,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -457,7 +474,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -474,7 +491,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        readonly: disabled,
+        disabled: disabled,
         filterable: true
       }
     },
@@ -488,7 +505,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -502,7 +519,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -622,6 +639,16 @@ defineExpose({
 
   :deep(.el-input__inner) {
     font-size: 13px;
+  }
+  :deep(.baseInfoStyle_ybxx .el-select__wrapper.is-disabled) {
+    background: #ffffff !important;
+    cursor: pointer !important;
+  }
+  :deep(.baseInfoStyle_ybxx .el-select__wrapper.is-disabled .el-select__selected-item) {
+    color: #333 !important;
+  }
+  :deep(.el-select__wrapper.is-disabled input) {
+    cursor: pointer !important;
   }
 }
 </style>

@@ -109,7 +109,7 @@ const getOrgList = () => {
 };
 onMounted(() => {
   if (isLogin) {
-    router.push({ path: "/sy" });
+    router.push({ path: "/" });
   }
   getOrgList();
 });

@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-17 11:22:59
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-25 17:43:10
+ * @LastEditTime: 2026-03-06 17:58:01
  * @FilePath: \hisDom\src\api\index.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -22,6 +22,8 @@ class Httpserver {
   static requests = [];
   //避免重复执行刷新token操作
   static isRefreshing = false;
+  //避免重复提示token过期
+  static hasShownExpiredMessage = false;
   /** 重连原始请求 */
   static retryOriginalRequest(config) {
     return new Promise((resolve) => {
@@ -47,14 +49,25 @@ class Httpserver {
     Httpserver.service.interceptors.request.use(
       async (config) => {
         /** 请求白名单，放置一些不需要`token`的接口（通过设置请求白名单，防止`token`过期后再请求造成的死循环问题） */
-        const whiteList = ["/login", "/allOrg", "/main/biz/hisService/warnClinicAudit", "/main/biz/hisService/warnInhosAudit", "/main/biz/hisService/warnOuthosAudit", "/main/biz/hisService/uploadHisResult", "/main/audit/before/getAuditDetailByMdtrtIdAndTaskId",];
-        
+        const whiteList = ["/login", "/allOrg", "/main/biz/hisService/warnClinicAudit", "/main/biz/hisService/warnInhosAudit", "/main/biz/hisService/warnOuthosAudit", "/main/biz/hisService/uploadHisResult", "/main/audit/before/getAuditDetailByMdtrtIdAndTaskId"];
+
         const isWhiteList = whiteList.some((url) => config.url.endsWith(url));
-        
+
         if (isWhiteList) {
           return config;
         }
-        
+
+        // 检查token是否超过最大有效期（7天）- 放在刷新请求检查之前
+        if (isTokenExpiredMax()) {
+          if (!Httpserver.hasShownExpiredMessage) {
+            Httpserver.hasShownExpiredMessage = true;
+            ElMessage.error("登录已过期，请重新登录");
+            removeToken();
+            router.push({ path: "/login" });
+          }
+          return Promise.reject(new Error("Token expired"));
+        }
+
         // /auth/refresh 请求特殊处理：不加入等待队列，但需要添加token
         const isRefreshRequest = config.url.endsWith("/auth/refresh");
         if (isRefreshRequest) {
@@ -64,24 +77,16 @@ class Httpserver {
           }
           return config;
         }
-        
-        // 检查token是否超过最大有效期（7天）
-        if (isTokenExpiredMax()) {
-          ElMessage.error("登录已过期，请重新登录");
-          removeToken();
-          router.push({ path: "/login" });
-          return Promise.reject(new Error("Token expired"));
-        }
-        
+
         // 检查token是否需要刷新
         if (shouldRefreshToken() && !Httpserver.isRefreshing) {
           Httpserver.isRefreshing = true;
-          
+
           try {
             const tokenData = getToken();
             await refreshToken({ accessToken: tokenData.accessToken });
             Httpserver.isRefreshing = false;
-            
+
             // 执行队列中的请求
             Httpserver.requests.forEach((cb) => {
               const newTokenData = getToken();
@@ -96,12 +101,12 @@ class Httpserver {
             return Promise.reject(error);
           }
         }
-        
+
         // 如果正在刷新token，将请求加入队列
         if (Httpserver.isRefreshing) {
           return Httpserver.retryOriginalRequest(config);
         }
-        
+
         const tokenData = getToken();
         if (tokenData) {
           config.headers["Authorization"] = formatToken(tokenData.accessToken);

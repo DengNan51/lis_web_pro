@@ -450,7 +450,7 @@ const initOrUpdateChart = () => {
       } else if (line.label === "-2SD" || line.label === "+2SD") {
         return echartsConfig.warningColor;
       } else if (line.label === "-1SD" || line.label === "+1SD") {
-        return echartsConfig.normalColor||'#666666';
+        return echartsConfig.normalColor || "#666666";
       } else {
         return line.color || "#333";
       }
@@ -752,26 +752,26 @@ const initOrUpdateChart = () => {
 
           // 质控物
           if (props.qcName) {
-            html += `<div>质控物: <strong>${props.qcName || ""}</strong></div>`;
+            html += `<div>质控物: <strong>${props.qcName}</strong></div>`;
           }
 
           // 靶值和标准差
-          html += `<div>靶值: <strong>${props.target || ""}</strong>  标准差: <strong>${props.sd || ""}</strong></div>`;
+          html += `<div>靶值: <strong>${props.target}</strong>  标准差: <strong>${props.sd}</strong></div>`;
 
           // 检验日期（优先使用 date，其次使用 xData）
           const dateValue = item.date || item.xData;
           if (dateValue) {
-            html += `<div>检验日期: <strong>${dateValue || ""}</strong></div>`;
+            html += `<div>检验日期: <strong>${dateValue}</strong></div>`;
           }
 
           // 批次
           if (item.batch !== undefined) {
-            html += `<div>批次: <strong>${item.batch || ""}</strong></div>`;
+            html += `<div>批次: <strong>${item.batch}</strong></div>`;
           }
 
           // 原始值（如果被截断）
           if (item.originalValue !== undefined && item.originalValue !== item.value) {
-            html += `<div>原始值: <strong style="color: #ff0000;">${item.originalValue || ""}</strong></div>`;
+            html += `<div>原始值: <strong style="color: #ff0000;">${item.originalValue}</strong></div>`;
           }
 
           // 检验结果
@@ -782,22 +782,22 @@ const initOrUpdateChart = () => {
               else if (item.controlStatus.includes("警告")) statusColor = "#FF9933";
               else if (item.controlStatus.includes("在控")) statusColor = "#6CB542";
             }
-            html += `<div>检验结果: <strong>${item.result}</strong>  失控判定: <strong style="color: ${statusColor};">${item.controlStatus || ""}</strong></div>`;
+            html += `<div>检验结果: <strong>${item.result}</strong>  失控判定: <strong style="color: ${statusColor};">${item.controlStatus}</strong></div>`;
           }
 
           // 违反规则
           if (item.violatedRules !== undefined) {
-            html += `<div>违反规则: ${item.violatedRules || ""}</div>`;
+            html += `<div>违反规则: ${item.violatedRules}</div>`;
           }
 
           // 备注
           if (item.remark !== undefined && item.remark) {
-            html += `<div>备注: ${item.remark || ""}</div>`;
+            html += `<div>备注: ${item.remark}</div>`;
           }
 
           // 操作者
           if (item.operator) {
-            html += `<div>操作者: <strong>${item.operator || ""}</strong></div>`;
+            html += `<div>操作者: <strong>${item.operator}</strong></div>`;
           }
 
           html += "</div>";
@@ -848,7 +848,7 @@ const initOrUpdateChart = () => {
             //   return value.substring(0, 10); // 截取 YYYY-MM-DD 部分
             // }
             // return value;
-            return dayjs(value).format('D')
+            return dayjs(value).format("D");
           }
         }
       },
@@ -1507,8 +1507,7 @@ onUnmounted(() => {
   height: 100%;
   border: 1px solid #e0e0e0;
 }
-.testColor{
-  color:'#333'
-
+.testColor {
+  color: "#333";
 }
 </style>

@@ -85,7 +85,9 @@ const handleSubmit = async () => {
 
     const params = {
       materialItemPeriodId: props.selectedRow.materialItemPeriodId,
-      itemId: props.selectedRow.itemId
+      itemId: props.selectedRow.itemId,
+      auditComment: auditComment.value, //用户审核意见
+      autoAuditComment: autoAuditComment.value //系统审核意见
     };
 
     await jkf_audit(params);

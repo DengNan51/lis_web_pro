@@ -37,7 +37,7 @@
                       <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -103,7 +103,7 @@
                       <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -141,7 +141,7 @@
                 </el-table-column>
 
                 <el-table-column prop="updateByName" label="检验者" width="120" />
-                <el-table-column prop="cultureEndTime" label="检验时间" width="170" />
+                <el-table-column prop="examineTime" label="检验时间" width="170" />
               </el-table>
             </div>
 
@@ -154,7 +154,7 @@
                   <el-button type="primary" @click="handleEdit('culture')">编辑</el-button>
                   <el-button type="primary" @click="handleSave('culture')">保存</el-button>
                   <el-button type="danger" plain @click="handleDelete('culture')">删除</el-button>
-                  <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('culture', cmd)">
+                  <!-- <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('culture', cmd)">
                     <el-button>
                       操作处理
                       <el-icon class="ml-1"><ArrowDown /></el-icon>
@@ -166,7 +166,7 @@
                         <el-dropdown-item command="cancel_positive">取消报阳</el-dropdown-item>
                       </el-dropdown-menu>
                     </template>
-                  </el-dropdown>
+                  </el-dropdown> -->
                 </div>
               </div>
 
@@ -177,7 +177,7 @@
                       <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -237,7 +237,10 @@ import {
   jz_pubCulture_list, //接种-查询培养基下拉列表
   pygc_list, //培养观察列表
   pygc_delete, //培养观察删除
-  pygc_save //培养观察保存
+  pygc_save, //培养观察保存,
+  jygc_positive,//检验过程报阳
+  jygc_undoPositive,//检验过程取消报阳
+  
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
 // props
@@ -394,7 +397,6 @@ const handleDynamicSelectChange = (row, colsRef) => {
   if (!row) return;
 
   let maxWarnLevel = 0;
-  let maxPositiveType = 0;
 
   const cols = colsRef || [];
   cols.forEach((col) => {
@@ -402,12 +404,10 @@ const handleDynamicSelectChange = (row, colsRef) => {
     const selectedOpts = getSelectedOptionsForCol(row, col);
     selectedOpts.forEach((opt) => {
       maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));
-      maxPositiveType = Math.max(maxPositiveType, toNumberOrZero(opt?.positiveType));
     });
   });
 
   row.alertLevel = maxWarnLevel.toString();
-  row.isPositive = maxPositiveType;
 };
 
 // 新增/编辑/保存/删除（通用逻辑：三张表复用）
@@ -557,7 +557,9 @@ const handleDelete = async (tableKey) => {
       }
 
       const ok = res?.code === 0 || res?.code === 200;
-      if (!ok) {
+      if (ok) {
+       refreshTableData(tableKey); 
+      }else{
         ElMessage.error(res?.message || "删除失败");
         return;
       }
@@ -589,50 +591,63 @@ const handleDelete = async (tableKey) => {
 const handleOpCommand = (tableKey, cmd) => {
   const s = getTableState(tableKey);
   const row = selected[s.selectedKey];
-  if (!row) return ElMessage.warning("请先选择一行");
+  console.log(row,'rowwwwww');
+  
+  if (!row?.id) return ElMessage.warning("请先选择一行已保存的数据");
 
-  const saveApiByTableKey = {
-    smear: tp_save,
-    inoculation: jz_save,
-    culture: pygc_save
+  // 获取数据类型映射
+  const dateTypeMap = {
+    smear: "TP",
+    inoculation: "JZ", 
+    culture: "PY"
   };
+  const dateType = dateTypeMap[tableKey];
 
-  const setPositive = async (isPositive) => {
-    const saveApi = saveApiByTableKey[tableKey];
-    if (!saveApi) return;
-    const res = await saveApi([
-      {
+  // 报阳/取消报阳处理函数
+  const handlePositiveAction = async (isPositive) => {
+    const action = isPositive ? "报阳" : "取消报阳";
+    const api = isPositive ? jygc_positive : jygc_undoPositive;
+    
+    try {
+      const res = await api({
         id: row.id,
-        isPositive
+        dateType
+      });
+      
+      if (res?.code === 0 || res?.code === 200) {
+        ElMessage.success(`${action}成功`);
+        refreshTableData(tableKey);
       }
-    ]);
-    const ok = res?.code === 200 || res?.code === 0;
-    if (ok) {
-      ElMessage.success(isPositive ? "报阳成功" : "取消报阳成功");
-      refreshTableData(tableKey);
+    } catch (error) {
+      console.error(`${action}失败:`, error);
+      ElMessage.error(`${action}失败`);
     }
   };
 
   if (cmd === "warn") {
-    // 警告与危急值：
-    // - 涂片表格：dateType: "TP"，itemResultId: 传当前选中涂片结果行 id
-    // - 接种表格：dateType: "JZ"，itemResultId: 传当前选中接种结果行 id
-    // - 培养观察表格：dateType: "PY"，itemResultId: 传当前选中培养观察结果行 id
-    let dateType = "";
-    if (tableKey === "smear") dateType = "TP";
-    else if (tableKey === "inoculation") dateType = "JZ";
-    else if (tableKey === "culture") dateType = "PY";
-
+   // 警告与危急值处理
     dialogJgywjzRef.value?.open({ dateType, itemResultId: row.id });
     return;
-  }
-  if (cmd === "positive") {
-    //报阳
-    setPositive(1);
-  }
-  if (cmd === "cancel_positive") {
-    //取消报阳
-    setPositive(0);
+  } else if (cmd === "positive") {
+    // 报阳确认
+    ElMessageBox.confirm('确认报阳吗？', '操作确认', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+      draggable: true,
+    })
+      .then(() => handlePositiveAction(1))
+      .catch(() => ElMessage.info('已取消操作'));
+  } else if (cmd === "cancel_positive") {
+    // 取消报阳确认
+    ElMessageBox.confirm('确认取消报阳吗？', '操作确认', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+      draggable: true,
+    })
+      .then(() => handlePositiveAction(0))
+      .catch(() => ElMessage.info('已取消操作'));
   }
 };
 
@@ -808,7 +823,7 @@ const mapApiColsToUiCols = (apiCols = []) => {
         .map((o) => {
           const v = o?.result;
           if (v === null || v === undefined || String(v).trim() === "") return null;
-          return { label: String(v), value: String(v), warnLevel: o?.warnLevel, positiveType: o?.positiveType };
+          return { label: String(v), value: String(v), warnLevel: o?.warnLevel };
         })
         .filter(Boolean);
 

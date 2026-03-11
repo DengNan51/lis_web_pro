@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-28 13:33:40
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-27 10:22:48
+ * @LastEditTime: 2026-03-09 15:27:40
  * @FilePath: \lis_web\src\views\ybcl\components\leftDialog\Dialog_plcl_plxz.vue
  * @Description: 批量新增申请单
 -->
@@ -37,9 +37,9 @@
               </div>
             </template>
             <!-- 医生 -->
-            <template #applyUserCode>
+            <!-- <template #applyUserCode>
               <searchSelectVal v-model="formData.applyUserCode" placeholder="请选择" clearable class="w-[240px]" :httpFn="zylxwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" />
-            </template>
+            </template> -->
           </CustomForm>
         </el-scrollbar>
       </div>

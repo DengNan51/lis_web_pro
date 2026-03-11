@@ -46,7 +46,7 @@
                     <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
                     <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
                     <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                    <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
+                    <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                     <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -113,6 +113,8 @@
     tp_list, // 列表
     tp_delete, // 删除
     tp_save, // 保存、
+    jygc_positive,//检验过程报阳
+    jygc_undoPositive,//检验过程取消报阳
   } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
   // 本页面数据结构约定：
@@ -243,7 +245,6 @@
     if (!row) return;
 
     let maxWarnLevel = 0;
-    let maxPositiveType = 0;
 
     (smearDynamicCols.value || []).forEach((col) => {
       if (getEditorType(row, col) !== "select") return;
@@ -251,12 +252,10 @@
       const selectedOpts = getSelectedOptionsForCol(row, col);
       selectedOpts.forEach((opt) => {
         maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));
-        maxPositiveType = Math.max(maxPositiveType, toNumberOrZero(opt?.positiveType));
       });
     });
 
     row.alertLevel = maxWarnLevel.toString();
-    row.isPositive = maxPositiveType;
   };
 
   // 将接口返回的动态列定义转换为页面可用的列配置
@@ -405,10 +404,12 @@
       if (row.id) {
         // 有ID的情况：调用后端接口删除
        const res = await tp_delete({ ids: [row.id] });
-        if (!(res?.code === 0 || res?.code === 200)) {
+       if (res.code == 0 || res.code == 200) {
+        refreshList();
+       }else{
           ElMessage.error(res?.message || "删除失败");
           return;
-        }
+       }
       } else {
         // 无ID的情况：直接从前端数据中移除选中的行
         const index = smearData.value.findIndex((r) => r === row);
@@ -430,36 +431,54 @@
 
   const handleOpCommand = (tableKey, cmd) => {
     const row = selected.smear;
-    if (!row) return ElMessage.warning("请先选择一行");
+    if (!row?.id) return ElMessage.warning("请先选择一行已保存的数据");
+
+    // 报阳/取消报阳处理函数
+    const handlePositiveAction = async (isPositive) => {
+      const action = isPositive ? "报阳" : "取消报阳";
+      const api = isPositive ? jygc_positive : jygc_undoPositive;
+      
+      try {
+        const res = await api({
+          id: row.id,
+          dateType: "TP"
+        });
+        
+        if (res?.code === 0 || res?.code === 200) {
+          ElMessage.success(`${action}成功`);
+          refreshList();
+        }
+      } catch (error) {
+        console.error(`${action}失败:`, error);
+        ElMessage.error(`${action}失败`);
+      }
+    };
 
     if (cmd === "warn") {
       // 警告与危急值：
       // - dateType: 固定传 TP（涂片）
       // - itemResultId: 传当前选中涂片结果行 id
       dialogJgywjzRef.value?.open({ dateType: "TP", itemResultId: row.id });
-      return;
-    }
-    if (cmd === "positive") {
-      tp_save([{
-        id: row.id,
-        isPositive:1
-      }]).then((res) => {
-        if (res.code === 200 || res.code === 0) {
-         ElMessage.success("报阳成功"); 
-         refreshList();
-        }
+    } else if (cmd === "positive") {
+      // 报阳确认
+      ElMessageBox.confirm('确认报阳吗？', '操作确认', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+        draggable: true,
       })
-    }
-    if (cmd === "cancel_positive") {
-        tp_save([{
-        id: row.id,
-        isPositive:0
-      }]).then((res) => {
-        if (res.code === 200 || res.code === 0) {
-         ElMessage.success("取消报阳成功"); 
-         refreshList();
-        }
+        .then(() => handlePositiveAction(1))
+        .catch(() => ElMessage.info('已取消操作'));
+    } else if (cmd === "cancel_positive") {
+      // 取消报阳确认
+      ElMessageBox.confirm('确认取消报阳吗？', '操作确认', {
+        confirmButtonText: '确定',
+        cancelButtonText: '取消',
+        type: 'warning',
+        draggable: true,
       })
+        .then(() => handlePositiveAction(0))
+        .catch(() => ElMessage.info('已取消操作'));
     }
   };
 
