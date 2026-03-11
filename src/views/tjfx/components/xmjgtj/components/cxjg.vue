@@ -4,46 +4,37 @@
         <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
             <div class="flex items-center gap-[12px] flex-wrap">
                 <span class="text-sm text-gray-600">报告时间</span>
-                <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期"
+                <el-date-picker v-model="query.date" type="daterange" range-separator="-" start-placeholder="开始日期"
                     end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD"
                     :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
 
-                <span class="text-sm text-gray-600">申请机构</span>
-                <el-select v-model="query.visitType" placeholder="请选择就诊类型" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
+                <span class="text-sm text-gray-600">送检机构</span>
+                <searchSelectVal v-model="query.patientOrgId" placeholder="请选择" clearable class="!w-[230px]"
+                    :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgCategoryName" value="id"
+                    listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
+                    style="width: 230px" />
 
                 <span class="text-sm text-gray-600">申请科室</span>
-                <el-select v-model="query.visitType" placeholder="请选择分管类型" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
+                <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[230px]" clearable>
+                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
                         :value="item.value" />
                 </el-select>
 
                 <span class="text-sm text-gray-600">检验组</span>
-                <el-select v-model="query.visitType" placeholder="请选择样本类型" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
+                <searchSelectVal v-model="query.testGroupId" placeholder="请选择" clearable class="!w-[230px]"
+                    :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+                    pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
+                    style="width: 230px" />
 
                 <span class="text-sm text-gray-600">项目结果状态</span>
-                <el-select v-model="query.visitType" placeholder="请选择采样员" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
+                <el-select v-model="query.alertLevel" placeholder="请选择采样员" class="w-[230px]" clearable>
+                    <el-option v-for="(item, index) in resultStatusList" :key="index" :label="item.name"
                         :value="item.value" />
                 </el-select>
 
-                <span class="text-sm text-gray-600">申请科室</span>
-                <el-select v-model="query.visitType" placeholder="请选择申请科室" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
+                <el-checkbox label="仅看复查样本" v-model="query.isRecheck" />
 
-                <el-checkbox-group v-model="query.checked">
-                    <el-checkbox label="仅看复查样本" value="Value A" />
-                </el-checkbox-group>
-
-                <el-input v-model="query.visitType" placeholder="请输入条码号、项目名称、项目简码、姓名、登记号、就诊号" class="w-[450px]"
-                    clearable>
+                <el-input v-model="query.keyword" placeholder="请输入条码号、项目名称、项目简码、姓名、登记号、就诊号" class="w-[450px]" clearable>
                 </el-input>
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -53,7 +44,8 @@
         </div>
 
         <div class="flex-1 mt-2">
-            <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true" />
+            <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
+                :get-list-api="getListApi" :is-loading="true" />
         </div>
     </div>
 </template>
@@ -63,53 +55,137 @@ import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs"
 
 import { useDicts } from "@/hooks/useDicts";
+import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 import { ElMessage } from "element-plus";
-import { reactive } from "vue";
+import { reactive, ref, nextTick, onMounted } from "vue";
+import { project_result_page_api, constant_api } from "@/api/server/tjfx"
+import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl"
 
 // 表格列配置
 const columns = [
-    { prop: "status", label: "姓名", showOverflowTooltip: true },
-    { prop: "status", label: "性别", showOverflowTooltip: true },
-    { prop: "status", label: "年龄", showOverflowTooltip: true },
-    { prop: "status", label: "分管类型", showOverflowTooltip: true },
-    { prop: "status", label: "样本类型", showOverflowTooltip: true },
-    { prop: "status", label: "条码号", showOverflowTooltip: true },
-    { prop: "status", label: "急", showOverflowTooltip: true },
-    { prop: "status", label: "检验项目", showOverflowTooltip: true },
-    { prop: "status", label: "检验结果", showOverflowTooltip: true },
-    { prop: "status", label: "单位", showOverflowTooltip: true },
-    { prop: "status", label: "结果状态", showOverflowTooltip: true },
-    { prop: "status", label: "参考范围", showOverflowTooltip: true },
-    { prop: "status", label: "门诊号", showOverflowTooltip: true },
-    { prop: "status", label: "住院号", },
-    { prop: "status", label: "登记号", },
-    { prop: "status", label: "报告时间", showOverflowTooltip: true },
-    { prop: "status", label: "审核者", },
-    { prop: "status", label: "检验者", },
-    { prop: "status", label: "采样时间", showOverflowTooltip: true },
-    { prop: "status", label: "签收时间", showOverflowTooltip: true },
-    { prop: "status", label: "申请时间", showOverflowTooltip: true },
-    { prop: "status", label: "申请科室", showOverflowTooltip: true },
-    { prop: "status", label: "申请医师", showOverflowTooltip: true },
-    { prop: "status", label: "申请单号", showOverflowTooltip: true },
-    { prop: "status", label: "就诊类型", showOverflowTooltip: true },
-    { prop: "status", label: "诊断", showOverflowTooltip: true },
+    { prop: "patientName", label: "姓名", showOverflowTooltip: true },
+    { prop: "patientSexName", label: "性别", showOverflowTooltip: true },
+    { prop: "age", label: "年龄", showOverflowTooltip: true },
+    { prop: "sampleGroupId", label: "分管类型", showOverflowTooltip: true },
+    { prop: "sampleType", label: "样本类型", showOverflowTooltip: true },
+    { prop: "barCode", label: "条码号", showOverflowTooltip: true },
+    { prop: "urgentFlag", label: "急", showOverflowTooltip: true },
+    { prop: "applyItemName", label: "申请项目", showOverflowTooltip: true },
+    { prop: "itemName", label: "检验项目", showOverflowTooltip: true },
+    { prop: "resultValue", label: "检验结果", showOverflowTooltip: true },
+    { prop: "resultUnit", label: "单位", showOverflowTooltip: true },
+    { prop: "resultStatus", label: "结果状态", showOverflowTooltip: true },
+    { prop: "referenceRange", label: "参考范围", showOverflowTooltip: true },
+    { prop: "visitNo", label: "门诊号/住院号/登记号", width: '150px', showOverflowTooltip: true },
+    { prop: "inspectionTime", label: "报告时间", showOverflowTooltip: true },
+    { prop: "finalReviewUserName", label: "审核者", showOverflowTooltip: true },
+    { prop: "inspectionUserName", label: "检验者", showOverflowTooltip: true },
+    { prop: "sampleTime", label: "采样时间", showOverflowTooltip: true },
+    { prop: "signTime", label: "签收时间", showOverflowTooltip: true },
+    { prop: "applyTime", label: "申请时间", showOverflowTooltip: true },
+    { prop: "applyDeptName", label: "申请科室", showOverflowTooltip: true },
+    { prop: "applyUserName", label: "申请医师", showOverflowTooltip: true },
+    { prop: "applyCode", label: "申请单号", showOverflowTooltip: true },
+    { prop: "visitType", label: "就诊类型", showOverflowTooltip: true },
+    { prop: "diagnosis", label: "诊断", showOverflowTooltip: true },
 ];
 
 const { dicts } = useDicts([
-    "visitType" //就诊类型
+    "dept" //科室 
 ]);
 
-const query = reactive({
-    visitType: "",
-    keyword: "",
-    dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
-    checked: []
-});
+const tableRef = ref(null);
+const resultStatusList = ref([])
 
-const handleSearch = () => { ElMessage.info('待完成') }
-const handleReset = () => { ElMessage.info('待完成') }
-const handleExport = () => {
-    ElMessage.info('待完成')
+const emptyForm = {
+    date: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+    patientOrgId: '',
+    applyDeptCode: '',
+    keyword: '',
+    alertLevel: '',
+    testGroupId: '',
+    isRecheck: false
+};
+const query = reactive({ ...emptyForm });
+
+const getListApi = async (params) => {
+    try {
+        const { date, patientOrgId, applyDeptCode, alertLevel, testGroupId, keyword, isRecheck } = query;
+        const [startTime, stopTime] = date || [];
+
+        // 调用列表查询接口
+        const res = await project_result_page_api({
+            pageNum: params?.pageNum || params?.currentPage || 1,
+            pageSize: params?.pageSize || 20,
+            offset: 0,
+            startTime: startTime || '',
+            stopTime: stopTime || '',
+            patientOrgId, applyDeptCode, keyword, alertLevel, testGroupId,
+            isRecheck: isRecheck ? 1 : 0
+        });
+        if (res.code === 200) {
+            const visitTypeMap = {
+                0: '住院',
+                1: '门诊',
+                2: '急诊',
+            }
+
+            return {
+                code: 200,
+                data: {
+                    records: res.data?.records.map(e => {
+                        return {
+                            ...e,
+                            urgentFlag: e.urgentFlag ? '急' : '',
+                            visitType: visitTypeMap[e.visitType]
+                        }
+                    }) || [],
+                    total: res.data?.total || 0
+                }
+            };
+        }
+        return { code: 200, data: { records: [], total: 0 } };
+    } catch (error) {
+        console.error("查询失败:", error);
+        return { code: 200, data: { records: [], total: 0 } };
+    }
 }
+
+const getConstant = async () => {
+    const res = await constant_api()
+    if (res.code === 200) {
+        resultStatusList.value =
+            Object.entries(res.data.alertLevel).map(([key, value]) => ({
+                label: value,
+                value: key
+            }))
+    } else {
+        ElMessage.error(res.message)
+    }
+}
+
+
+const handleSearch = () => {
+    nextTick(() => {
+        if (tableRef.value && tableRef.value.getList) {
+            tableRef.value.getList();
+        }
+    });
+}
+
+const handleReset = () => {
+    Object.assign(query, emptyForm);
+    nextTick(() => {
+        if (tableRef.value && tableRef.value.getList) {
+            tableRef.value.getList();
+        }
+    });
+}
+
+// 组件挂载时自动加载数据
+onMounted(() => {
+    if (tableRef.value && tableRef.value.getList) {
+        tableRef.value.getList();
+    }
+})
 </script>
