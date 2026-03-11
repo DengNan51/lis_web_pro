@@ -416,6 +416,10 @@ const handleNew = () => {
   // 3. 清空选中的样本数据
   leftClickSampleData.value = null;
 
+  if (leftCompRef.value?.clearBaseForm) {
+    leftCompRef.value.clearBaseForm();
+  }
+
   ElMessage.success("已清空表单，请填写新样本信息");
 };
 
@@ -462,6 +466,7 @@ const handleSave = async () => {
         ElMessage.success("新增成功");
         isAddStatus.value = false; // 退出新增状态
         handleDialogRefresh();
+      } else {
       }
     }
   } catch (error) {}
@@ -478,7 +483,8 @@ const handleConfirm = async () => {
 
   try {
     const requestData = {
-      id: leftClickSampleData.value.id
+      id: leftClickSampleData.value.id,
+      groupId: selectedGroup.value.groupId
     };
 
     const res = await ybjy_left_confirmSample(requestData);
@@ -600,7 +606,7 @@ const checkProfessorRule = async () => {
       }
     } else if (groupType === "2" || groupType === 2) {
       // 微生物：调用 ybjy_left_auditProfessorRule_wsw
-      const res = await ybjy_left_auditProfessorRule_wsw({ ids: [sampleId],groupId:selectedGroup.value.groupId });
+      const res = await ybjy_left_auditProfessorRule_wsw({ ids: [sampleId], groupId: selectedGroup.value.groupId });
 
       if (res?.code === 0 || res?.code === 200) {
         if (res.data && Array.isArray(res.data) && res.data.length > 0) {
@@ -1074,7 +1080,6 @@ const initWebSocket = () => {
     onMessage: async (message) => {
       console.log("📨 [WebSocket 原始消息]", message);
 
-
       // // 刷新常规页面表格（ljz/Tab_ybjg.vue）
       //   await nextTick();
       //   const rightComp = rightCompRef.value;
@@ -1090,56 +1095,49 @@ const initWebSocket = () => {
       //       }
       //     }
       //   }
-      
 
+      // console.log("🖼️ [样本图片更新]", data);
 
+      // await nextTick();
+      // const rightComp = rightCompRef.value;
+      // if (!rightComp) return;
 
-       // console.log("🖼️ [样本图片更新]", data);
+      // const currentChild = rightComp.currentComponentRef;
+      // if (!currentChild) return;
 
-        // await nextTick();
-        // const rightComp = rightCompRef.value;
-        // if (!rightComp) return;
+      // // 判断是否是微生物页面
+      // if (selectedGroup.value.groupType == 2) {
+      //   // 微生物页面：wsw.vue
+      //   if (typeof currentChild.loadImageList === "function") {
+      //     // console.log("🔄 刷新微生物图片...");
+      //     currentChild.loadImageList();
+      //   }
+      // } else {
+      //   // 常规页面：ljz.vue
+      //   const tabYbjg = currentChild.tabYbjgRef;
+      //   if (tabYbjg && typeof tabYbjg.loadImageList === "function") {
+      //     // console.log("🔄 刷新常规图片...");
+      //     tabYbjg.loadImageList();
+      //   }
+      // }
 
-        // const currentChild = rightComp.currentComponentRef;
-        // if (!currentChild) return;
+      // console.log("🦠 [微生物检验数据更新]", data);
 
-        // // 判断是否是微生物页面
-        // if (selectedGroup.value.groupType == 2) {
-        //   // 微生物页面：wsw.vue
-        //   if (typeof currentChild.loadImageList === "function") {
-        //     // console.log("🔄 刷新微生物图片...");
-        //     currentChild.loadImageList();
-        //   }
-        // } else {
-        //   // 常规页面：ljz.vue
-        //   const tabYbjg = currentChild.tabYbjgRef;
-        //   if (tabYbjg && typeof tabYbjg.loadImageList === "function") {
-        //     // console.log("🔄 刷新常规图片...");
-        //     tabYbjg.loadImageList();
-        //   }
-        // }
-
-
-
-         // console.log("🦠 [微生物检验数据更新]", data);
-
-        // 刷新微生物页面的鉴定表格（Tab_ym_jd/index.vue）
-        // await nextTick();
-        // const rightComp = rightCompRef.value;
-        // if (rightComp && selectedGroup.value.groupType == 2) {
-        //   // 通过 RightCopm 访问当前显示的子组件（wsw.vue）
-        //   const currentChild = rightComp.currentComponentRef;
-        //   if (currentChild) {
-        //     // wsw.vue 中的 Tab_ym_jd 组件
-        //     const tabYmJd = currentChild.tabYmJdRef;
-        //     if (tabYmJd && typeof tabYmJd.refreshList === "function") {
-        //       // console.log("🔄 刷新微生物鉴定表格...");
-        //       tabYmJd.refreshList();
-        //     }
-        //   }
-        // }
-
-
+      // 刷新微生物页面的鉴定表格（Tab_ym_jd/index.vue）
+      // await nextTick();
+      // const rightComp = rightCompRef.value;
+      // if (rightComp && selectedGroup.value.groupType == 2) {
+      //   // 通过 RightCopm 访问当前显示的子组件（wsw.vue）
+      //   const currentChild = rightComp.currentComponentRef;
+      //   if (currentChild) {
+      //     // wsw.vue 中的 Tab_ym_jd 组件
+      //     const tabYmJd = currentChild.tabYmJdRef;
+      //     if (tabYmJd && typeof tabYmJd.refreshList === "function") {
+      //       // console.log("🔄 刷新微生物鉴定表格...");
+      //       tabYmJd.refreshList();
+      //     }
+      //   }
+      // }
     }
   });
 };
@@ -1155,7 +1153,7 @@ watch(
       // console.log("旧 GroupId:", oldGroupId);
       // console.log("新 GroupId:", newGroupId);
       initWebSocket();
-      getBusinessPermission()
+      getBusinessPermission();
     }
   }
 );
@@ -1166,7 +1164,7 @@ onMounted(async () => {
   // 如果已经有选中的检验组，初始化 WebSocket
   if (selectedGroup.value.groupId) {
     initWebSocket();
-    getBusinessPermission()
+    getBusinessPermission();
   }
 });
 

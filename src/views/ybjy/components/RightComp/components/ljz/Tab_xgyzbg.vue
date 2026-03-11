@@ -202,7 +202,7 @@ const leftColumns = [
   { prop: "urgentFlag", label: "急", minWidth: 180 },
   { prop: "labApplyItem", label: "申请项目", minWidth: 180 },
   { prop: "testGroupName", label: "检验组", minWidth: 180 },
-  { prop: "amount", label: "金额", minWidth: 180 },
+  // { prop: "amount", label: "金额", minWidth: 180 },
   { prop: "sampleTime", label: "采样时间", minWidth: 180 },
   { prop: "inspectTime", label: "送检时间", minWidth: 180 },
   { prop: "orderTime", label: "医嘱时间", minWidth: 180 },

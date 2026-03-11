@@ -40,7 +40,7 @@
 
                 <span class="text-sm text-gray-600">样本来源</span>
                 <el-checkbox-group v-model="query.source">
-                    <el-checkbox v-for="e in sourceList" :key="e.key" :label="e.label" :value="e.key" />
+                    <el-checkbox v-for="e in sourceList" :key="e.key" :label="e.label" :value="e.value" />
                 </el-checkbox-group>
 
                 <el-input v-model="query.keyword" placeholder="请输入条码号、项目名称、项目简码、姓名、登记号、就诊号" class="w-[450px]" clearable>
@@ -76,7 +76,7 @@ const columns = [
     { prop: "patientName", label: "姓名", showOverflowTooltip: true },
     { prop: "patientSexName", label: "性别", },
     { prop: "age", label: "年龄", },
-    { prop: "sampleGroupId", label: "分管类型", showOverflowTooltip: true },
+    { prop: "sampleGroupName", label: "分管类型", showOverflowTooltip: true },
     { prop: "sampleType", label: "样本类型", showOverflowTooltip: true },
     { prop: "barCode", label: "条形码", showOverflowTooltip: true },
     { prop: "urgentFlag", label: "急", },
@@ -152,10 +152,14 @@ const getConstant = async () => {
     const res = await constant_api()
     if (res.code === 200) {
         sourceList.value =
-            Object.entries(res.data.source).map(([key, value]) => ({
-                label: value,
-                value: key
-            }))
+            Object.entries(res.data.source).map(([key, value]) => {
+                console.log(key,value,2222222);
+                
+                return {
+                    label: value,
+                    value: key
+                }
+            })
     } else {
         ElMessage.error(res.message)
     }

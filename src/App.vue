@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-16 15:22:01
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-03-06 17:20:13
+ * @LastEditTime: 2026-03-11 17:51:20
  * @FilePath: \hisDom\src\App.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -26,7 +26,7 @@ for (let param of urlParams.entries()) {
   params[param[0]] = param[1];
 }
 //单点登录 先退出登录状态便于从新登录 以免触发其他接口
-if (params.tokenId) {
+if (params.appId) {
   removeToken();
 }
 const state = reactive({
@@ -55,35 +55,24 @@ const printfn = ({ page, data, type, css, cssUrl = [] }) => {
 $ob.on("web_print", printfn);
 
 onMounted(async () => {
+  // http://ip:端口/ybcj?appId=zyxx-jcpt&visitId=2024002001&orgId=H10086&jobNumber=999&nonceStr=6365401449bc4a56b5b1b741f4ffc8bd&timestamp=1762226784153&signature=91eb91aa4dcca15a568deb697ec72e3f68f3953b53f0903bcd7b975d31d601e7&deptId
+
+
   const url = new URL(window.location.href);
   console.log("url", url);
-  const tokenId = url.searchParams.get("tokenId");
-  console.log("tokenId", tokenId);
-  const isSsoParams = url.searchParams.get("isSsoParams");
 
-  if (tokenId && isSsoParams == "true") {
-    let urlEncodedString = atob(tokenId);
-    console.log("urlEncodedString", urlEncodedString);
-    let decodedString = decodeURIComponent(urlEncodedString);
-    console.log("decodedString", decodedString);
-    let decoded = JSON.parse(decodedString);
-    console.log("decoded", decoded);
-    //平台token直接登录
-    // if(decoded.tokenId){
-    // login({token_id:decoded.tokenId})
-    // }
-  }
-  // 若是his跳转过来，查看事前详情
-  if (params.ticket && params.source === "hisly" && params.mdtrtId && params.taskId) {
+
+  // 单点登录（appId + signature）
+  if (params.appId && params.signature) {
     // 单点登录，并跳转到对应路由带上对应参数进行处理
     loginTicket(
-      { ticket: params.ticket },
       {
-        path: "/shgl/sqtx",
+        ...params // 传递 url 上的所有参数
+      },
+      {
+        path: "/ybcj",
         query: {
-          visitId: params.mdtrtId,
-          jobId: params.taskId,
-          source: "hisly" // 添加来源标识，用于区分是否使用测试接口
+          deptId: params.deptId
         }
       }
     );

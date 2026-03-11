@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-26 09:44:04
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-02-26 15:59:34
+ * @LastEditTime: 2026-03-11 14:58:52
  * @FilePath: \lis_web\src\views\ybcl\components\RightComp\components\ljz\Tab_xgyzbg.vue
  * @Description: 相关医嘱报告
 -->
@@ -202,7 +202,7 @@ const leftColumns = [
   { prop: "urgentFlag", label: "急", minWidth: 180 },
   { prop: "labApplyItem", label: "申请项目", minWidth: 180 },
   { prop: "testGroupName", label: "检验组", minWidth: 180 },
-  { prop: "amount", label: "金额", minWidth: 180 },
+  // { prop: "amount", label: "金额", minWidth: 180 },
   { prop: "sampleTime", label: "采样时间", minWidth: 180 },
   { prop: "inspectTime", label: "送检时间", minWidth: 180 },
   { prop: "orderTime", label: "医嘱时间", minWidth: 180 },

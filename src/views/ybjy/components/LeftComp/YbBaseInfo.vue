@@ -141,7 +141,8 @@ const formConfig = computed(() => {
       ],
       attrs: {
         placeholder: "",
-        readonly: disabled
+        readonly: disabled,
+        type:'number'
       }
     },
     // 条码号
