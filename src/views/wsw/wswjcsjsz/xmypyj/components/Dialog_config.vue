@@ -88,13 +88,27 @@ const form = reactive({
 
 const formConfig = computed(() => [
   {
-    type: "input",
+    type: "input-number",
     label: "培养延时",
     prop: "cultureDelay",
     span: 8,
-    attrs: { placeholder: "单位（分钟）" }
+    attrs: { 
+      placeholder: "单位（分钟）",
+      min: 0,
+      controls: false
+    }
   },
-  { type: "input", label: "自动报阴", prop: "autoNegative", span: 8, attrs: { placeholder: "请输入" } },
+  { 
+    type: "input-number", 
+    label: "自动报阴", 
+    prop: "autoNegative", 
+    span: 8, 
+    attrs: { 
+      placeholder: "请输入",
+      min: 0,
+      controls: false
+    }
+  },
   { type: "switch", label: "默认", prop: "defaultFlag", span: 8, attrs: { "active-value": 1, "inactive-value": 0 } },
   { type: "input", label: "培养结果", prop: "cultureRuluce", span: 8, attrs: { placeholder: "请输入" } },
   { type: "input", label: "培养结果", prop: "cultureDesc", span: 24, attrs: { placeholder: "请输入" } },
