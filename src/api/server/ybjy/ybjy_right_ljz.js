@@ -132,6 +132,13 @@ export const ybjy_ty_xmcl_deleteEmptyItem = (data) => {
     data: data
   });
 };
+// 样本检验-通用-一般结果 查询项目短语（项目 结果说明） post /sampleProcess/item/itemPhrases
+export const ybjy_ty_ybjg_itemPhrases = (data) => {
+  return http.request("post", "/sampleProcess/item/itemPhrases", {
+    data: data
+  });
+};
+
 //样本检验-一般结果-描述结果/审核意见 查询 post /sampleProcess/item/auditComment/get
 export const ybjy_ty_ybjg_auditCommentGet = (data) => {
   return http.request("post", "/sampleProcess/item/auditComment/get", {

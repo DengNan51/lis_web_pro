@@ -55,7 +55,8 @@ import {
   shyj_resistanceList //审核意见 耐药表型 下拉框列表
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
 import {
- ybjy_ty_ybjg_picture,//图片
+  ybjy_ty_ybjg_picture,//图片
+  ybjy_ty_lsdb_getDateRange //获取历史对比显示配置
 } from "@/api/server/ybjy/ybjy_right_ljz.js";
 import XjpyAndShyj from "./xjpy_and_shyj.vue";
 const props = defineProps({
@@ -125,6 +126,7 @@ const loadImageList = async () => {
   }
 };
 const activeTab = ref("ybjg");
+const isShow_lsdb = ref(false); // 默认隐藏历史对比
 
 // 不显示XjpyAndShyj的标签页
 const HIDE_XJPY_TABS = ["lsdb", "xgyzbg"];
@@ -217,7 +219,11 @@ const baseTabList = [
 const tabList = computed(() => {
   return baseTabList.filter((t) => {
     if (!t || !t.component) return false;
-    // if (["lsdb", "xgyzbg"].includes(t.name)) return false; // 隐藏历史对比和相关医嘱报告,之后需要放显示直接删掉这行就可以
+    // 历史对比根据接口返回值控制显隐
+    if (t.name === 'lsdb') {
+      return isShow_lsdb.value;
+    }
+    // 动态标签页根据接口返回的类型显示
     if (["tp_jz_py", "tp", "jz_py", "ym_jd"].includes(t.name)) {
       if (!dynamicTabsLoaded.value) return false;
       return enabledDynamicTabs.value.has(t.name);
@@ -231,6 +237,21 @@ const currentTabComponent = computed(() => {
   const tab = tabList.value.find((t) => t.name === activeTab.value);
   return tab?.component || null;
 });
+
+// 获取历史对比显示配置
+const getXtcsDicts = async () => {
+  try {
+    const res = await ybjy_ty_lsdb_getDateRange({
+      code: "wswjy_017", // 参数编码（固定值）微生物使用相同编码
+      testGroupId: props.groupId
+    });
+    // '0' 隐藏, '1' 显示
+    isShow_lsdb.value = res?.data === '1';
+  } catch (error) {
+    console.error('获取历史对比配置失败:', error);
+    isShow_lsdb.value = false; // 默认隐藏
+  }
+};
 
 //刷新动态tab类型
 const refreshTabTypes = async () => {
@@ -398,6 +419,7 @@ watch(
 
 // 组件挂载时初始化数据
 onMounted(async () => {
+  getXtcsDicts(); // 获取历史对比显示配置
   if (!props.sampleData?.id) return;
   refreshResistanceOptions();
   refreshTabTypes();
