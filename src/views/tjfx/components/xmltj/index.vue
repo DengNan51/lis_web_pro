@@ -149,7 +149,7 @@ const getListApi = async (params) => {
             offset: 0,
             startTime: startTime || '',
             stopTime: stopTime || '',
-            isRecheck: isRecheck ? 1 : 0,
+            isRecheck: isRecheck ? 1 : '',
             applyDeptCode, testGroupId, itemName
         });
         if (res.code === 200) {
