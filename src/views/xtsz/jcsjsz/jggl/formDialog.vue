@@ -1,7 +1,7 @@
 <template>
   <!-- 机构表单弹框：内部包含表单、校验与保存逻辑 -->
   <el-dialog v-model="visible" :title="title" width="600px" align-center top="10vh" @close="onClose" destroy-on-close :close-on-click-modal="false">
-    <el-form ref="formRef" :model="localForm" label-width="auto" :rules="rules" class="overflow-y-auto">
+    <el-form ref="formRef" :model="localForm" label-width="auto" :rules="formRules" class="overflow-y-auto">
       <div class="!w-full flex flex-wrap justify-start gap-[0px]">
         <div class="w-[95%]">
           <el-form-item label="机构编码">
@@ -9,46 +9,46 @@
           </el-form-item>
         </div>
         <div class="w-[95%]">
-          <el-form-item label="组织机构代码" required prop="organizationCode" :rules="rules.notNull_Change_blur">
+          <el-form-item label="组织机构代码" required prop="organizationCode">
             <el-input v-model="localForm.organizationCode" placeholder="请输入" clearable />
           </el-form-item>
         </div>
         <div class="w-[95%]">
-          <el-form-item label="国家医保编码" required prop="nationalInsuranceCode" :rules="rules.notNull_Change_blur">
+          <el-form-item label="国家医保编码" required prop="nationalInsuranceCode">
             <el-input v-model="localForm.nationalInsuranceCode" placeholder="请输入" clearable />
           </el-form-item>
         </div>
         <div class="w-[95%]">
-          <el-form-item label="机构名称" required prop="orgName" :rules="rules.notNull_Change_blur">
+          <el-form-item label="机构名称" required prop="orgName">
             <el-input v-model="localForm.orgName" placeholder="请输入" clearable />
           </el-form-item>
         </div>
         <div class="w-[95%]">
-          <el-form-item label="机构类别" required prop="orgCategory" :rules="rules.notNull_Change_blur">
+          <el-form-item label="机构类别" required prop="orgCategory">
             <el-select v-model="localForm.orgCategory" placeholder="请选择" clearable>
               <el-option v-for="item in LOCAL_DICTS.DEPT_TYPE" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
           </el-form-item>
         </div>
         <div class="w-[95%]">
-          <el-form-item label="机构等级" required prop="orgLevel" :rules="rules.notNull_Change_blur">
+          <el-form-item label="机构等级" required prop="orgLevel">
             <el-select v-model="localForm.orgLevel" placeholder="请选择" clearable>
               <el-option v-for="item in LOCAL_DICTS.DEPT_LEVEL" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
           </el-form-item>
         </div>
         <div class="w-[95%]">
-          <el-form-item label="机构负责人" required prop="orgLeader" :rules="rules.notNull_Change_blur">
+          <el-form-item label="机构负责人" required prop="orgLeader">
             <el-input v-model="localForm.orgLeader" placeholder="请输入" clearable />
           </el-form-item>
         </div>
         <div class="w-[95%]">
-          <el-form-item label="联系电话" required prop="contactPhone" :rules="rules.notNull_Change_blur">
+          <el-form-item label="联系电话" required prop="contactPhone">
             <el-input v-model="localForm.contactPhone" placeholder="请输入" clearable />
           </el-form-item>
         </div>
         <div class="w-[95%]">
-          <el-form-item label="区域检验机构类别" prop="regionalLabCategory" required :rules="rules.notNull_Change_blur">
+          <el-form-item label="区域检验机构类别" prop="regionalLabCategory" required>
             <el-checkbox-group v-model="regionalLabCategoryArray" @change="handleRegionalLabCategoryChange">
               <el-checkbox label="送出机构" :value="0" />
               <el-checkbox label="接收机构" :value="1" />
@@ -69,7 +69,7 @@
           </el-form-item>
         </div>
         <div class="w-[95%]">
-          <el-form-item label="详细地址" required prop="address" :rules="rules.notNull_Change_blur">
+          <el-form-item label="详细地址" required prop="address">
             <el-input v-model="localForm.address" placeholder="请输入" clearable />
           </el-form-item>
         </div>
@@ -91,7 +91,7 @@
 
 <script setup>
 // 说明：将机构新增/编辑弹框抽成独立组件，内部完成表单校验与保存，外部仅负责打开与传参
-import { reactive, ref, watch, nextTick } from "vue";
+import { reactive, ref, watch, nextTick ,computed} from "vue";
 import { ElMessage } from "element-plus";
 import {
   addPrganization, //  新增机构
@@ -129,6 +129,34 @@ const localForm = reactive({
   regionalLabCategory: props.formData.regionalLabCategory !== undefined && props.formData.regionalLabCategory !== null ? props.formData.regionalLabCategory : null
 });
 
+// 区域检验机构类别的自定义校验规则
+const regionalLabCategoryRule = [
+  {
+    validator: (rule, value, callback) => {
+      // 检查数组长度，只要选择了至少一个就通过校验
+      if (regionalLabCategoryArray.value.length > 0) {
+        callback();
+      } else {
+        callback(new Error('请至少选择一个区域检验机构类别'));
+      }
+    },
+    trigger: 'change'
+  }
+];
+
+// 完整的表单校验规则
+const formRules = computed(() => ({
+  organizationCode: rules.notNull_Change_blur,
+  nationalInsuranceCode: rules.notNull_Change_blur,
+  orgName: rules.notNull_Change_blur,
+  orgCategory: rules.notNull_Change_blur,
+  orgLevel: rules.notNull_Change_blur,
+  orgLeader: rules.notNull_Change_blur,
+  contactPhone: rules.notNull_Change_blur,
+  regionalLabCategory: regionalLabCategoryRule,
+  address: rules.notNull_Change_blur
+}));
+
 // 处理区域检验机构类别变化
 const handleRegionalLabCategoryChange = (value) => {
   console.log(value,'value');
@@ -140,6 +168,11 @@ const handleRegionalLabCategoryChange = (value) => {
   } else if (value.length === 2) {
     localForm.regionalLabCategory = 2; // 两个都选中时传2
   }
+  
+  // 手动清除该字段的校验状态
+  nextTick(() => {
+    formRef.value?.clearValidate('regionalLabCategory');
+  });
 };
 
 // 初始化区域检验机构类别数组
@@ -217,6 +250,8 @@ watch(
       nextTick(() => {
         initRegionValue();
         initRegionalLabCategoryArray();
+        // 清除所有校验状态
+        formRef.value?.clearValidate();
       });
     }
   }
