@@ -17,7 +17,7 @@
                 <span class="text-sm text-gray-600">样本类型</span>
                 <el-select v-model="query.sampleType" placeholder="请选择样本类型" class="w-[230px]" clearable>
                     <el-option v-for="(item, index) in dicts.sample_type" :key="index" :label="item.name"
-                        :value="item.code" />
+                        :value="item.value" />
                 </el-select>
 
                 <el-input v-model="query.keyword" placeholder="请输入条码号、项目名称、项目简码、姓名、登记号、就诊号" class="w-[450px]" clearable>

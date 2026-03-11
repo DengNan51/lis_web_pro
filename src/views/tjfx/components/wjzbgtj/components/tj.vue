@@ -101,11 +101,11 @@ const getListApi = async (params) => {
             return {
                 code: 200,
                 data: {
-                    records: res.data?.records.map(e => {
+                    records: res.data.map(e => {
                         return {
                             ...e,
                             urgentFlag: e.urgentFlag ? '急' : '',
-                            telephoneCount: telephoneCountMap[e.telephoneCount]
+                            // telephoneCount: telephoneCountMap[e.telephoneCount]
                         }
                     }) || [],
                     total: res.data?.total || 0
