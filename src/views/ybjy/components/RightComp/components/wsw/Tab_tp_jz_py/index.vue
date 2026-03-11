@@ -37,7 +37,7 @@
                       <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -103,7 +103,7 @@
                       <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -177,7 +177,7 @@
                       <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -557,7 +557,9 @@ const handleDelete = async (tableKey) => {
       }
 
       const ok = res?.code === 0 || res?.code === 200;
-      if (!ok) {
+      if (ok) {
+       refreshTableData(tableKey); 
+      }else{
         ElMessage.error(res?.message || "删除失败");
         return;
       }

@@ -4,15 +4,15 @@
         <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
             <div class="flex items-center gap-[12px] flex-wrap">
                 <span class="text-sm text-gray-600">报告时间</span>
-                <el-date-picker v-model="query.dateRange" type="daterange" range-separator="-" start-placeholder="开始日期"
+                <el-date-picker v-model="query.date" type="daterange" range-separator="-" start-placeholder="开始日期"
                     end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 350px;"
                     :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
 
                 <span class="text-sm text-gray-600">检验组</span>
-                <el-select v-model="query.visitType" placeholder="请选择检验组" class="w-[350px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
+                <searchSelectVal v-model="query.testGroupId" placeholder="请选择" clearable class="!w-[350px]"
+                    :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+                    pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
+                    style="width: 350px" />
 
                 <span class="text-sm text-gray-600">就诊类型</span>
                 <el-select v-model="query.visitType" placeholder="请选择申请科室" class="w-[350px]" clearable>
@@ -21,19 +21,16 @@
                 </el-select>
 
                 <span class="text-sm text-gray-600">申请科室</span>
-                <el-select v-model="query.visitType" placeholder="请选择检验组" class="w-[350px]" clearable>
-                    <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
+                <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[350px]" clearable>
+                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
                         :value="item.value" />
                 </el-select>
 
                 <span class="text-sm text-gray-600">项目名称</span>
-                <el-input v-model="query.visitType" placeholder="请输入项目名称" class="w-[450px]"
-                    clearable>
+                <el-input v-model="query.itemName" placeholder="请输入项目名称" class="w-[450px]" clearable>
                 </el-input>
 
-                <el-checkbox-group v-model="query.checked">
-                    <el-checkbox label="仅看复查样本" value="Value A" />
-                </el-checkbox-group>
+                <el-checkbox label="仅看复查样本" v-model="query.isRecheck" />
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
                 <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
@@ -42,8 +39,8 @@
         </div>
 
         <div class="flex-1 flex flex-col p-[12px]">
-            <ShowTable ref="tableRef" class="w-full h-full" :data="mockData" :columns="columns"
-                :pagination-is-show="true" :indexType="false" :spanMethod="spanMethod" />
+            <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
+                :indexType="false" :spanMethod="spanMethod" :get-list-api="getListApi" :is-loading="true" />
         </div>
     </div>
 </template>
@@ -52,71 +49,82 @@
 import dayjs from "dayjs"
 import ShowTable from "@/components/showTable/index.vue";
 
-import { ref, computed, reactive } from "vue";
 import { useDicts } from "@/hooks/useDicts";
+import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 import { ElMessage } from "element-plus";
+import { reactive, ref, nextTick, onMounted, computed } from "vue";
+import { project_count_stat_api, constant_api } from "@/api/server/tjfx"
 
 const { dicts } = useDicts([
-    "visitType" //就诊类型
+    "visitType", //就诊类型
+    'dept'
 ]);
 
-const query = reactive({
-    visitType: "",
-    keyword: "",
-    dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+const tableRef = ref(null);
+const visitTypeColumns = ref({});
+const applyDeptColumns = ref({});
+const dynamicVisitTypeCodes = ref([]); // 实际返回的就诊类型code
+const dynamicApplyDeptCodes = ref([]); // 实际返回的申请科室code
+
+const emptyForm = {
+    date: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+    applyDeptCode: '',
+    testGroupId: '',
+    itemName: '',
+    isRecheck: false
+};
+const query = reactive({ ...emptyForm });
+
+// 动态生成表格列配置
+const columns = computed(() => {
+    const cols = [
+        { prop: "testGroupName", label: "检验组", align: 'center' },
+        { prop: "itemName", label: "项目名称", align: 'center' }
+    ];
+
+    // 就诊类型动态列
+    if (dynamicVisitTypeCodes.value.length > 0) {
+        cols.push({
+            prop: "",
+            label: "就诊类型",
+            align: 'center',
+            children: dynamicVisitTypeCodes.value.map(code => ({
+                prop: `visitType_${code}`,
+                label: visitTypeColumns.value[code] || code,
+                align: 'center'
+            }))
+        });
+    }
+
+    // 申请科室动态列
+    if (dynamicApplyDeptCodes.value.length > 0) {
+        cols.push({
+            prop: "",
+            label: "申请科室",
+            align: 'center',
+            children: dynamicApplyDeptCodes.value.map(code => ({
+                prop: `applyDept_${code}`,
+                label: applyDeptColumns.value[code] || code,
+                align: 'center'
+            }))
+        });
+    }
+
+    return cols;
 });
 
-// 表格列配置
-const columns = [
-    { prop: "tname", label: "检验组", align: 'center' },
-    { prop: "tname", label: "项目名称", align: 'center' },
-    {
-        prop: "nameShort", label: "就诊类型", align: 'center',
-        children: [
-            { prop: "name", label: "门诊", align: 'center' },
-            { prop: "name", label: "住院", align: 'center' },
-            { prop: "name", label: "急诊", align: 'center' },
-            { prop: "name", label: "体检", align: 'center' },
-        ]
-    },
-    {
-        prop: "status", label: "申请科室",
-        align: 'center',
-        children: [
-            { prop: "name", label: "骨科", align: 'center' },
-            { prop: "name", label: "内科", align: 'center' },
-            { prop: "name", label: "产科", align: 'center' },
-            { prop: "name", label: "儿科", align: 'center' },
-            { prop: "name", label: "急诊内科", align: 'center' },
-            { prop: "name", label: "急诊外科", align: 'center' },
-            { prop: "name", label: "EICU", align: 'center' },
-            { prop: "name", label: "急诊产科", align: 'center' },
-            { prop: "name", label: "其他", align: 'center' },
-        ]
-    },
-];
-
-// Mock 数据
-const mockData = [
-    { id: 1, name: "张三", age: 25, tname: "采样组", tnameType: 1 },
-    { id: 2, name: "李四", age: 30, tname: "采样组", tnameType: 1 },
-    { id: 3, name: "王五", age: 28, tname: "采样组", tnameType: 1 },
-    { id: 3, name: "王五", age: 28, tname: "采样组", tnameType: 1 },
-    { id: 4, name: "赵六", age: 35, tname: "采样组", tnameType: 1 },
-    { id: 5, name: "孙七", age: 22, tname: "采样组", tnameType: 1 },
-    { id: 6, name: "周八", age: 27, tname: "采样组", tnameType: 1 }
-];
+const tableData = ref([]);
 
 const spanMethod = ({ row, column, rowIndex, columnIndex }) => {
-    if (columnIndex === 0) {
-        // 如果是第一行，或者与上一行的 tnameType 不同
-        if (rowIndex === 0 || mockData[rowIndex].tnameType !== mockData[rowIndex - 1].tnameType) {
-            // 计算相同 tnameType 的连续行数
+    if (columnIndex === 0 && tableData.value.length > 0) {
+        // 如果是第一行，或者与上一行的 testGroupId 不同
+        if (rowIndex === 0 || tableData.value[rowIndex].testGroupId !== tableData.value[rowIndex - 1].testGroupId) {
+            // 计算相同 testGroupId 的连续行数
             let rowspan = 1;
             let nextIndex = rowIndex + 1;
 
-            while (nextIndex < mockData.length &&
-                mockData[nextIndex].tnameType === mockData[rowIndex].tnameType) {
+            while (nextIndex < tableData.value.length &&
+                tableData.value[nextIndex].testGroupId === tableData.value[rowIndex].testGroupId) {
                 rowspan++;
                 nextIndex++;
             }
@@ -129,11 +137,151 @@ const spanMethod = ({ row, column, rowIndex, columnIndex }) => {
     }
 };
 
-const handleSearch = () => { ElMessage.info('待完成') }
-const handleReset = () => { ElMessage.info('待完成') }
-const handleExport = () => {
-    ElMessage.info('待完成')
+const getListApi = async (params) => {
+    try {
+        const { date, applyDeptCode, testGroupId, isRecheck, itemName } = query;
+        const [startTime, stopTime] = date || [];
+
+        // 调用列表查询接口
+        const res = await project_count_stat_api({
+            pageNum: params?.pageNum || params?.currentPage || 1,
+            pageSize: params?.pageSize || 20,
+            offset: 0,
+            startTime: startTime || '',
+            stopTime: stopTime || '',
+            isRecheck: isRecheck ? 1 : 0,
+            applyDeptCode, testGroupId, itemName
+        });
+        if (res.code === 200) {
+            const records = res.data || [];
+
+            // 提取所有唯一的就诊类型code和申请科室code
+            const visitTypeCodesSet = new Set();
+            const applyDeptCodesSet = new Set();
+
+            records.forEach(record => {
+                // 从 sampleTypeList 数组中提取 code
+                if (Array.isArray(record.sampleTypeList)) {
+                    record.sampleTypeList.forEach(item => {
+                        if (item.code) visitTypeCodesSet.add(item.code);
+                    });
+                }
+
+                // 从 deptList 数组中提取 code
+                if (Array.isArray(record.deptList)) {
+                    record.deptList.forEach(item => {
+                        if (item.code) applyDeptCodesSet.add(item.code);
+                    });
+                }
+            });
+
+            // 更新动态列的code列表
+            dynamicVisitTypeCodes.value = Array.from(visitTypeCodesSet);
+            dynamicApplyDeptCodes.value = Array.from(applyDeptCodesSet);
+
+            // 按 testGroupId 分组
+            const groupedByTestGroupId = {};
+            records.forEach(record => {
+                const groupId = record.testGroupId;
+                if (!groupedByTestGroupId[groupId]) {
+                    groupedByTestGroupId[groupId] = [];
+                }
+                groupedByTestGroupId[groupId].push(record);
+            });
+
+            // 转换为二维数组
+            const groupedArray = Object.values(groupedByTestGroupId);
+
+            // 转换数据格式并展开
+            const transformedRecords = groupedArray.flatMap(group => {
+                return group.map(record => {
+                    const transformed = { ...record };
+
+                    // 先为所有就诊类型code初始化为0
+                    dynamicVisitTypeCodes.value.forEach(code => {
+                        transformed[`visitType_${code}`] = 0;
+                    });
+
+                    // 将 sampleTypeList 数组转换为对象属性
+                    if (Array.isArray(record.sampleTypeList)) {
+                        record.sampleTypeList.forEach(item => {
+                            transformed[`visitType_${item.code}`] = item.count;
+                        });
+                    }
+
+                    // 先为所有申请科室code初始化为0
+                    dynamicApplyDeptCodes.value.forEach(code => {
+                        transformed[`applyDept_${code}`] = 0;
+                    });
+
+                    // 将 deptList 数组转换为对象属性
+                    if (Array.isArray(record.deptList)) {
+                        record.deptList.forEach(item => {
+                            transformed[`applyDept_${item.code}`] = item.count;
+                        });
+                    }
+
+                    return transformed;
+                });
+            });
+
+            tableData.value = transformedRecords;
+            
+
+            return {
+                code: 200,
+                data: {
+                    records: transformedRecords,
+                    total: res.data?.total || 0
+                }
+            };
+        }
+        return { code: 200, data: { records: [], total: 0 } };
+    } catch (error) {
+        console.error("查询失败:", error);
+        return { code: 200, data: { records: [], total: 0 } };
+    }
 }
+
+
+const getConstant = async () => {
+    const res = await constant_api()
+    if (res.code === 200) {
+        // 就诊类型列配置
+        visitTypeColumns.value = res.data.visitTypeColumns || {}
+
+        // 申请科室列配置
+        applyDeptColumns.value = res.data.deptColumns || {}
+    } else {
+        ElMessage.error(res.message)
+    }
+}
+
+const handleSearch = () => {
+    nextTick(() => {
+        if (tableRef.value && tableRef.value.getList) {
+            tableRef.value.getList();
+        }
+    });
+}
+
+const handleReset = () => {
+    Object.assign(query, emptyForm);
+    nextTick(() => {
+        if (tableRef.value && tableRef.value.getList) {
+            tableRef.value.getList();
+        }
+    });
+}
+
+// 组件挂载时自动加载数据
+onMounted(async () => {
+    await getConstant()
+
+    if (tableRef.value && tableRef.value.getList) {
+        tableRef.value.getList();
+    }
+})
 </script>
 
 <style scoped>
