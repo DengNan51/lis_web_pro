@@ -30,7 +30,7 @@
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
-          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable>
+          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable :disabled="isDeptDisabled">
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
@@ -80,6 +80,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from "vue";
+import { useRoute } from "vue-router";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { ybcj_getTableListByStatus, ybcj_cancelSample, ybcj_statisticsCount } from "@/api/server/ybcj/ybcj.js";
@@ -100,9 +101,13 @@ const { dicts } = useDicts([
   "dept", //科室
   "visitType" //就诊类型
 ]);
+const route = useRoute();
 const tableRef = ref();
 const selectedRows = ref([]);
 const activeStatus = ref("all");
+
+// 控制科室下拉框是否禁用
+const isDeptDisabled = ref(false);
 
 const query = reactive({
   visitType: "",
@@ -281,6 +286,12 @@ const handleStatusChange = async (action) => {
 
 // 组件挂载时加载数据
 onMounted(() => {
+  // 检查路由参数中是否有 deptId
+  if (route.query.deptId) {
+    query.dept = route.query.deptId;
+    isDeptDisabled.value = true; // 禁用科室下拉框
+  }
+  
   handleSearch();
 });
 </script>

@@ -44,7 +44,7 @@
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
-          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable>
+          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable :disabled="isDeptDisabled">
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
@@ -58,11 +58,12 @@
       <div class="flex items-center">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
         <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
+        <el-button @click="handleStatusChange('qrcy')">确认采样</el-button>
         <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
         <el-button @click="handleStatusChange('apply')">申请单</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
+        <el-button type="primary" @click="synchronizeData()">同步</el-button>
       </div>
       <!-- 统计信息标识-->
       <div class="flex items-center gap-4">
@@ -104,6 +105,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from "vue";
+import { useRoute } from "vue-router";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { ybcj_getTableListByStatus, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy, ybcj_statisticsCount, ybcj_getSampleCollectionInfo } from "@/api/server/ybcj/ybcj.js";
@@ -128,9 +130,13 @@ const { dicts } = useDicts([
   "dept", //科室
   "visitType" //就诊类型
 ]);
+const route = useRoute();
 const tableRef = ref();
 const selectedRows = ref([]);
 const activeStatus = ref("all");
+
+// 控制科室下拉框是否禁用
+const isDeptDisabled = ref(false);
 
 const query = reactive({
   visitType: "",
@@ -207,15 +213,32 @@ const getListApi = async (params) => {
     status: 0 // 0-未采样, 1-条码已打印, 2-条码已确认
   };
 
-  await ybcj_getSampleCollectionInfo(obj).catch((e) => {
-    // 捕获，不处理，让其能刷新列表
-    // console.log(e);
-  });
+  // await ybcj_getSampleCollectionInfo(obj).catch((e) => {
+  //   // 捕获，不处理，让其能刷新列表
+  //   // console.log(e);
+  // });
 
   const res = await ybcj_getTableListByStatus(obj);
   return res;
 };
-
+//同步数据
+const synchronizeData = async () => {
+  try {
+    const obj = {
+      // pageNum: params?.currentPage || 1,
+      // pageSize: params?.pageSize || 20,
+      keyword: query.keyword,
+      visitType: query.visitType,
+      startTime: query.dateRange?.[0],
+      endTime: query.dateRange?.[1],
+      applyDeptId: query.dept,
+      status: 0 // 0-未采样, 1-条码已打印, 2-条码已确认
+    };
+    await ybcj_getSampleCollectionInfo(obj);
+    ElMessage.success("同步成功！");
+    handleSearch();
+  } catch {}
+};
 // 获取样本类型统计数据
 const getTagCountData = async () => {
   try {
@@ -347,6 +370,12 @@ const handleStatusChange = async (action) => {
 
 // 组件挂载时加载数据
 onMounted(() => {
+  // 检查路由参数中是否有 deptId
+  if (route.query.deptId) {
+    query.dept = route.query.deptId;
+    isDeptDisabled.value = true; // 禁用科室下拉框
+  }
+  
   handleSearch();
 });
 </script>
