@@ -42,7 +42,11 @@ const props = defineProps({
   sampleData: {
     type: Object,
     default: null
-  }
+  },
+   groupId: {
+    type: [String, Number],
+    default: ""
+  }, //检验组id
 });
 
 const leftTableRef = ref();
@@ -77,7 +81,7 @@ const getLeftListApi = async (params) => {
 
   try {
     const res = await lsdb_left_list({
-      sampleId: props.sampleData?.id || 2,
+      sampleId: props.sampleData?.id || null,
       startTime: query.dateRange?.[0] || "",
       endTime: query.dateRange?.[1] || "",
       pageNum: page,
@@ -132,7 +136,7 @@ const getRightListApi = async (params) => {
     const tableType = query.group; // 必传的检验过程
     const columnRes = await tab_column_property({
       tableType: tableType,
-      sampleId: selectedLeftRow.value.sampleId || 2 // 必传的选中行sampleId
+      sampleId: selectedLeftRow.value.id || null // 必传的选中行sampleId
     });
 
     let columns = [];
@@ -159,8 +163,8 @@ const getRightListApi = async (params) => {
 
     // 根据检验过程调用不同的数据接口
     let dataRes;
-    const sampleId = selectedLeftRow.value.sampleId || 2;
-    const groupId = props.sampleData?.id || 2;
+    const sampleId = selectedLeftRow.value.id || null;
+    const groupId = props.groupId || null;
 
     switch (tableType) {
       case "TP":
