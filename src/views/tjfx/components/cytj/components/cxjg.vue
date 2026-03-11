@@ -23,7 +23,7 @@
                 <span class="text-sm text-gray-600">样本类型</span>
                 <el-select v-model="query.sampleType" placeholder="请选择样本类型" class="w-[230px]" clearable>
                     <el-option v-for="(item, index) in dicts.sample_type" :key="index" :label="item.name"
-                        :value="item.value" />
+                        :value="item.code" />
                 </el-select>
 
                 <span class="text-sm text-gray-600">采样员</span>

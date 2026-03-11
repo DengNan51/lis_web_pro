@@ -16,7 +16,7 @@
 
                 <span class="text-sm text-gray-600">送检机构</span>
                 <searchSelectVal v-model="query.patientOrgId" placeholder="请选择" clearable class="!w-[230px]"
-                    :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgCategoryName" value="id"
+                    :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id"
                     listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
                     style="width: 230px" />
 
@@ -29,7 +29,7 @@
                 <span class="text-sm text-gray-600">样本类型</span>
                 <el-select v-model="query.sampleType" placeholder="请选择样本类型" class="w-[200px]" clearable>
                     <el-option v-for="(item, index) in dicts.sample_type" :key="index" :label="item.name"
-                        :value="item.value" />
+                        :value="item.code" />
                 </el-select>
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -138,7 +138,7 @@ const getListApi = async (params) => {
         });
 
         if (res.code === 200) {
-            const records = res.data?.records || [];
+            const records = res.data || [];
 
             // 提取所有唯一的分管类型code和样本类型code
             const sampleGroupCodesSet = new Set();
