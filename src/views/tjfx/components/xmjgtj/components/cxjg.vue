@@ -10,7 +10,7 @@
 
                 <span class="text-sm text-gray-600">送检机构</span>
                 <searchSelectVal v-model="query.patientOrgId" placeholder="请选择" clearable class="!w-[230px]"
-                    :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgCategoryName" value="id"
+                    :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id"
                     listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
                     style="width: 230px" />
 
@@ -28,7 +28,7 @@
 
                 <span class="text-sm text-gray-600">项目结果状态</span>
                 <el-select v-model="query.alertLevel" placeholder="请选择采样员" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in resultStatusList" :key="index" :label="item.name"
+                    <el-option v-for="(item, index) in resultStatusList" :key="index" :label="item.label"
                         :value="item.value" />
                 </el-select>
 
@@ -137,7 +137,7 @@ const getListApi = async (params) => {
                         return {
                             ...e,
                             urgentFlag: e.urgentFlag ? '急' : '',
-                            visitType: visitTypeMap[e.visitType]
+                            // visitType: visitTypeMap[e.visitType]
                         }
                     }) || [],
                     total: res.data?.total || 0
@@ -184,6 +184,7 @@ const handleReset = () => {
 
 // 组件挂载时自动加载数据
 onMounted(() => {
+    getConstant()
     if (tableRef.value && tableRef.value.getList) {
         tableRef.value.getList();
     }
