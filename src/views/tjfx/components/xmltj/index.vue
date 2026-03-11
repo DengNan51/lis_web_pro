@@ -15,7 +15,7 @@
                     style="width: 350px" />
 
                 <span class="text-sm text-gray-600">就诊类型</span>
-                <el-select v-model="query.visitType" placeholder="请选择申请科室" class="w-[350px]" clearable>
+                <el-select v-model="query.visitType" placeholder="请选择就诊类型" class="w-[350px]" clearable>
                     <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name"
                         :value="item.value" />
                 </el-select>
@@ -149,7 +149,7 @@ const getListApi = async (params) => {
             offset: 0,
             startTime: startTime || '',
             stopTime: stopTime || '',
-            isRecheck: isRecheck ? 1 : 0,
+            isRecheck: isRecheck ? 1 : '',
             applyDeptCode, testGroupId, itemName
         });
         if (res.code === 200) {
