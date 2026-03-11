@@ -69,6 +69,9 @@ const showUnusedData = ref(0);
 // 是否编辑状态
 const isEditing = ref(false);
 
+// 原始数据备份（用于比较变更）
+const originalData = ref([]);
+
 // 表格列配置（使用接口返回字段）
 const columns = [
   { prop: "itemName", label: "项目名称", minWidth: 100 },
@@ -113,6 +116,8 @@ const getListApi = async (params) => {
         ...item,
         rowNo: idx + 1
       }));
+      // 备份原始数据（深拷贝，避免引用问题）
+      originalData.value = JSON.parse(JSON.stringify(records));
       return {
         code: 200,
         data: {
@@ -193,16 +198,40 @@ const handleSave = async () => {
     ElMessage.warning("没有可保存的数据");
     return;
   }
-  // 筛选需要传的字段
-  const saveData = tableData.map((item) => ({
-    resultId: item.resultId || 0,
-    emptyValue: item.emptyValue || 0,
-    remark: item.remark || ""
-  }));
+
+  // 检测变更的数据
+  const changedData = [];
+  tableData.forEach((currentItem) => {
+    // 在原始数据中找到对应的记录
+    const originalItem = originalData.value.find((orig) => orig.resultId === currentItem.resultId);
+    
+    if (originalItem) {
+      // 比较报告值和备注是否有变更
+      const emptyValueChanged = currentItem.emptyValue !== originalItem.emptyValue;
+      const remarkChanged = currentItem.remark !== originalItem.remark;
+      
+      // 只要报告值或备注其中一个有变更，就传递整条数据
+      if (emptyValueChanged || remarkChanged) {
+        changedData.push(currentItem);
+      }
+    }
+  });
+   
+  if (changedData.length === 0) {
+    ElMessage.info("没有数据变更，无需保存");
+    isEditing.value = false;
+    return;
+  }
+  // 如果有数据变更，保存时给每个对象添加质控日期
+  if (changedData.length) {
+    changedData.forEach((item) => {
+      item.instrumentTime=props.queryForm?.date 
+    })
+  }
   try {
-    const res = await getUpdateQcInfo(saveData);
+    const res = await getUpdateQcInfo(changedData);
     if (res.code === 200) {
-      ElMessage.success("保存成功");
+      ElMessage.success(`保存成功，共更新 ${changedData.length} 条数据`);
       isEditing.value = false;
       refreshTable();
     } else {
