@@ -131,6 +131,11 @@ const getListApi = async (params) => {
             const transformedRecords = records.map(record => {
                 const transformed = { ...record };
 
+                // 先为所有样本类型code初始化为0
+                dynamicSampleTypeCodes.value.forEach(code => {
+                    transformed[`sampleType_${code}`] = 0;
+                });
+
                 // 将 sampleTypeCount 数组转换为对象属性
                 if (Array.isArray(record.sampleTypeCount)) {
                     record.sampleTypeCount.forEach(item => {

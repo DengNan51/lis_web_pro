@@ -197,12 +197,22 @@ const getListApi = async (params) => {
                 return group.map(record => {
                     const transformed = { ...record };
 
+                    // 先为所有就诊类型code初始化为0
+                    dynamicVisitTypeCodes.value.forEach(code => {
+                        transformed[`visitType_${code}`] = 0;
+                    });
+
                     // 将 sampleTypeList 数组转换为对象属性
                     if (Array.isArray(record.sampleTypeList)) {
                         record.sampleTypeList.forEach(item => {
                             transformed[`visitType_${item.code}`] = item.count;
                         });
                     }
+
+                    // 先为所有申请科室code初始化为0
+                    dynamicApplyDeptCodes.value.forEach(code => {
+                        transformed[`applyDept_${code}`] = 0;
+                    });
 
                     // 将 deptList 数组转换为对象属性
                     if (Array.isArray(record.deptList)) {

@@ -197,12 +197,22 @@ const getListApi = async (params) => {
                     return deptRecords.map(record => {
                         const transformed = { ...record };
 
+                        // 先为所有分管类型code初始化为0
+                        dynamicSampleGroupCodes.value.forEach(code => {
+                            transformed[`sampleGroup_${code}`] = 0;
+                        });
+
                         // 将 sampleGroupCount 数组转换为对象属性
                         if (Array.isArray(record.sampleGroupCount)) {
                             record.sampleGroupCount.forEach(item => {
                                 transformed[`sampleGroup_${item.code}`] = item.count;
                             });
                         }
+
+                        // 先为所有样本类型code初始化为0
+                        dynamicSampleTypeCodes.value.forEach(code => {
+                            transformed[`sampleType_${code}`] = 0;
+                        });
 
                         // 将 sampleTypeCount 数组转换为对象属性
                         if (Array.isArray(record.sampleTypeCount)) {
