@@ -657,7 +657,8 @@ const handleReceive = async () => {
     const requestData = {
       reportId: tableClickRow.value?.id, //选中行的id
       barCode: receiveForm.barcode, //条码号
-      testGroupId: props.groupId //组id
+      testGroupId: props.groupId, //组id
+      autoCreate: receiveForm.autoIncrement //
     };
 
     const res = await acceptSample(requestData);
@@ -671,12 +672,12 @@ const handleReceive = async () => {
       if (receiveForm.downward === 1 && tableRef.value) {
         const currentData = tableRef.value.tableData || [];
         const currentIndex = currentData.findIndex((item) => item.id === tableClickRow.value?.id);
-
+        console.log("currentIndex", currentIndex);
         if (currentIndex !== -1 && currentIndex < currentData.length - 1) {
           nextRowId = currentData[currentIndex + 1]?.id;
         }
       }
-
+      console.log("nextRowId", nextRowId);
       // 2. 如果勾选了刷新，刷新列表
       if (receiveForm.refresh === 1) {
         await refreshList();
@@ -686,13 +687,14 @@ const handleReceive = async () => {
       if (nextRowId && tableRef.value) {
         const currentData = tableRef.value.tableData || [];
         const nextRow = currentData.find((item) => item.id === nextRowId);
-
+        console.log("nextRow", nextRow);
         if (nextRow) {
           // 选中下一行
           tableClickRow.value = nextRow;
 
           // 高亮下一行（使用刷新后的新对象引用）
-          tableRef.value.setCurrentRow(nextRow);
+          tableRef.value.elTableRef.setCurrentRow(nextRow);
+          console.log("执行了高亮", tableClickRow.value);
         }
       }
 
@@ -816,16 +818,16 @@ const refreshListAndKeepSelection = async (rowId) => {
 
   // 刷新列表并等待完成
   await refreshList(false);
-  
+
   // 等待 DOM 更新
   await nextTick();
-  
+
   // 再等待一帧，确保表格完全渲染
-  await new Promise(resolve => requestAnimationFrame(resolve));
-  
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+
   // 从刷新后的数据中找到目标行
   let targetRow = tableRef.value.tableData.find((row) => row.id === rowId);
-  
+
   if (targetRow) {
     // 设置表格高亮
     await tableRef.value?.elTableRef?.setCurrentRow(targetRow);
