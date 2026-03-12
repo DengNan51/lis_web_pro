@@ -56,7 +56,7 @@ import {
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
 import {
   ybjy_ty_ybjg_picture,//图片
-  ybjy_ty_lsdb_getDateRange //获取历史对比显示配置
+  getGroupSystemCodesApi //获取历史对比显示配置
 } from "@/api/server/ybjy/ybjy_right_ljz.js";
 import XjpyAndShyj from "./xjpy_and_shyj.vue";
 const props = defineProps({
@@ -241,12 +241,12 @@ const currentTabComponent = computed(() => {
 // 获取历史对比显示配置
 const getXtcsDicts = async () => {
   try {
-    const res = await ybjy_ty_lsdb_getDateRange({
-      code: "wswjy_017", // 参数编码（固定值）微生物使用相同编码
+    const res = await getGroupSystemCodesApi({
+      codes: ['wswjy_017'], // 参数编码（固定值）微生物使用相同编码
       testGroupId: props.groupId
     });
     // '0' 隐藏, '1' 显示
-    isShow_lsdb.value = res?.data === '1';
+    isShow_lsdb.value = res?.data.wswjy_017.paramValue === '1';
   } catch (error) {
     console.error('获取历史对比配置失败:', error);
     isShow_lsdb.value = false; // 默认隐藏

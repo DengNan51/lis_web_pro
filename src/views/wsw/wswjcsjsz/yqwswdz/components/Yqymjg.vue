@@ -63,7 +63,7 @@ const onSelectionChange = (rows) => {
 const onDelete = async () => {
   if (!selectedRows.value.length) return ElMessage.warning('请勾选需要删除的行')
   try {
-    await ElMessageBox.confirm('确认删除选中的药敏结果？', '提示', { type: 'warning' })
+    await ElMessageBox.confirm('确认删除选中的药敏结果？', '提示', { type: 'warning',cancelButtonText:'取消',confirmButtonText:'确定' })
     const ids = selectedRows.value.map((r) => r.id)
     await yqwswdz_yqymjg_del_gl({ ids })
     ElMessage.success('删除成功')

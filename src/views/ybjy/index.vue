@@ -16,7 +16,7 @@
     <div class="flex-1 overflow-hidden">
       <el-splitter style="height: 100%">
         <el-splitter-panel size="50%">
-          <LeftComp ref="leftCompRef" :group-id="selectedGroup.groupId" :show-sample-info="showSampleInfo" :is-add-status="isAddStatus" @row-click="leftHandleSampleRowClick" @selection-change="leftHandleSelectionChange" @contextmenu-action="handleContextMenuAction" />
+          <LeftComp ref="leftCompRef" :group-id="selectedGroup.groupId" :group-type="selectedGroup.groupType" :show-sample-info="showSampleInfo" :is-add-status="isAddStatus" @row-click="leftHandleSampleRowClick" @selection-change="leftHandleSelectionChange" @contextmenu-action="handleContextMenuAction" />
         </el-splitter-panel>
         <el-splitter-panel>
           <RightCopm ref="rightCompRef" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId" :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" />
@@ -24,7 +24,7 @@
       </el-splitter>
     </div>
     <!-- 动态弹框组件 -->
-    <component :is="currentDialogName" :key="currentDialogName" :group-id="selectedGroup.groupId" :group-type="selectedGroup.groupType" :audit-type="currentAuditType" ref="dialogRef" @refresh="handleDialogRefresh" @success="handleDialogRefresh" />
+    <component :is="currentDialogName" :key="currentDialogName" :group-id="selectedGroup.groupId" :group-type="selectedGroup.groupType" :audit-type="currentAuditType" :make-sure-or-audit-obj="makeSureOrAuditObj" ref="dialogRef" @refresh="handleDialogRefresh" @success="handleDialogRefresh" @openCriticalDialog="handleOpenCriticalDialog" />
 
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
@@ -35,6 +35,9 @@
     <!-- 专家审核规则提醒弹框 -->
     <Dialog_zjsh_ljz ref="zjshLjzDialogRef" />
     <Dialog_zjsh_wsw ref="zjshWswDialogRef" />
+    
+    <!-- 危急值处理弹框 -->
+    <Dialog_ybjg_wjzcl ref="wjzclDialogRef" />
   </div>
 </template>
 
@@ -52,6 +55,7 @@ import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import Dialog_zjsh_ljz from "./components/leftDialog/Dialog_zjsh_ljz.vue";
 import Dialog_zjsh_wsw from "./components/leftDialog/Dialog_zjsh_wsw.vue";
+import Dialog_ybjg_wjzcl from "./components/RightComp/components/ljz/Dialog_ybjg_wjzcl.vue";
 import {
   ybjy_left_addSample, //点击新增 新增样本
   ybjy_left_updateSample, //点击保存 更新样本
@@ -65,10 +69,11 @@ import {
   ybjy_left_checkPassword, // 检验审核是否需要打开弹框
   ybjy_left_firstCheck,
   ybjy_left_auditProfessorRule, //审核专家审核规则
-  ybjy_left_auditProfessorRule_wsw //审核专家审核规则_微生物
+  ybjy_left_auditProfessorRule_wsw, //审核专家审核规则_微生物
+  ybjy_left_checkWjzStatus //校验是否有危急值
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import {
-  ybjy_ty_lsdb_getDateRange //获取参数
+  getGroupSystemCodesApi //获取参数
 } from "@/api/server/ybjy/ybjy_right_ljz";
 import { getPrintConfigApi } from "@/api/server/print";
 import {
@@ -104,6 +109,17 @@ const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
 
 // 当前选中的小组（包含 groupId 和 groupType）
 const selectedGroup = ref({ groupId: "", groupType: "" });
+
+// 小组系统参数字典（不自动加载，在 watch 中根据 groupId 手动加载）
+import { useDicts, useFixedDicts, useGroupSystemCodesDicts } from "@/hooks/useDicts";
+const { groupDicts, getGroupDictList } = useGroupSystemCodesDicts(
+  [
+    "cgjy_012", //常规检验 危急值处理在检验确认前还是审核前
+    "wswjy_012" //微生物检验危急值处理在检验确认前还是审核前
+  ],
+  "", // 初始为空，在 watch 中动态加载
+  false // 禁用自动加载
+);
 
 // 显示样本信息（默认勾选）
 const showSampleInfo = ref(true);
@@ -268,6 +284,7 @@ const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, h
 // 专家审核规则弹框引用
 const zjshLjzDialogRef = ref(null); // 临检/通用弹框
 const zjshWswDialogRef = ref(null); // 微生物弹框
+const wjzclDialogRef = ref(null); // 危急值处理弹框
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
@@ -285,11 +302,11 @@ const handleGroupChange = (groupData) => {
 const businessPermission = ref({});
 const getBusinessPermission = async () => {
   try {
-    const res = await ybjy_ty_lsdb_getDateRange({
-      code: "cgjy_023", // 参数编码（固定值）
+    const res = await getGroupSystemCodesApi({
+      codes: ["cgjy_023"], // 参数编码（固定值）
       testGroupId: selectedGroup.value.groupId
     });
-    businessPermission.value = res.data;
+    businessPermission.value = res.data?.cgjy_023.paramValue;
   } catch (error) {
   } finally {
   }
@@ -386,6 +403,13 @@ const handleDialogRefresh = () => {
   }
 };
 
+/**
+ * 处理批量操作时的危急值弹框打开
+ */
+const handleOpenCriticalDialog = () => {
+  wjzclDialogRef.value?.open(selectedGroup.value.groupId);
+};
+
 // ==================== 按钮操作方法 ====================
 
 /**
@@ -473,6 +497,46 @@ const handleSave = async () => {
 };
 
 /**
+ * 危急值校验
+ * @param {Array} ids - 样本ID数组
+ * @param {String} actionType - 操作类型：'confirm'=检验确认, 'audit'=审核（初审/复审）
+ * @returns {Promise<boolean>} - true: 有危急值需处理, false: 无危急值可继续
+ */
+const checkCriticalValue = async (ids, actionType) => {
+  try {
+    // 获取系统参数：判断在哪个环节校验危急值
+    const groupType = selectedGroup.value.groupType;
+    let paramCode = groupType === "1" ? "cgjy_012" : "wswjy_012";
+    const paramValue = makeSureOrAuditObj.value?.[paramCode]?.paramValue;
+    
+    // 判断是否需要在当前操作中校验危急值
+    // paramValue = "0" 在检验确认前校验
+    // paramValue = "1" 在审核前校验（初审/复审）
+    const shouldCheck = 
+      (paramValue === "0" && actionType === "confirm") || 
+      (paramValue === "1" && actionType === "audit");
+    
+    if (!shouldCheck) {
+      return false; // 不需要在当前环节校验，直接继续
+    }
+    
+    // 调用危急值校验接口
+    const res = await ybjy_left_checkWjzStatus({ ids });
+    
+    if (res?.data === true) {
+      // 有危急值，打开危急值处理弹框
+      wjzclDialogRef.value?.open(selectedGroup.value.groupId);
+      return true; // 阻止后续操作
+    }
+    
+    return false; // 无危急值，继续后续操作
+  } catch (error) {
+    console.error("危急值校验失败:", error);
+    return false; // 出错时继续执行
+  }
+};
+
+/**
  * 检验确认
  */
 const handleConfirm = async () => {
@@ -482,6 +546,12 @@ const handleConfirm = async () => {
   }
 
   try {
+    // 危急值校验
+    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "confirm");
+    if (hasCriticalValue) {
+      return; // 有危急值，已打开弹框，停止执行
+    }
+    
     const requestData = {
       id: leftClickSampleData.value.id,
       groupId: selectedGroup.value.groupId
@@ -505,13 +575,19 @@ const handleInitialReview = async () => {
   }
 
   try {
-    // 步骤 1：检查专家审核规则
+    // 步骤 1：危急值校验
+    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "audit");
+    if (hasCriticalValue) {
+      return; // 有危急值，已打开弹框，停止执行
+    }
+    
+    // 步骤 2：检查专家审核规则
     const shouldContinue = await checkProfessorRule();
     if (!shouldContinue) {
       return; // 用户取消了专家审核规则弹框
     }
 
-    // 步骤 2：调用接口检查是否需要输入密码
+    // 步骤 3：调用接口检查是否需要输入密码
     const res = await ybjy_left_checkPassword({
       groupId: selectedGroup.value.groupId
     });
@@ -546,13 +622,19 @@ const handleAudit = async () => {
   }
 
   try {
-    // 步骤 1：检查专家审核规则
+    // 步骤 1：危急值校验
+    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "audit");
+    if (hasCriticalValue) {
+      return; // 有危急值，已打开弹框，停止执行
+    }
+    
+    // 步骤 2：检查专家审核规则
     const shouldContinue = await checkProfessorRule();
     if (!shouldContinue) {
       return; // 用户取消了专家审核规则弹框
     }
 
-    // 步骤 2：调用接口检查是否需要输入密码
+    // 步骤 3：调用接口检查是否需要输入密码
     const res = await ybjy_left_checkPassword({
       groupId: selectedGroup.value.groupId
     });
@@ -782,11 +864,6 @@ const handleBatchAdd = () => {
  * 批量初审
  */
 const handleBatchInitialReview = () => {
-  // if (leftSelectedSamples.value.length === 0) {
-  //   ElMessage.warning("请先勾选样本");
-  //   return;
-  // }
-  // 使用特殊方式打开，传递 checkType 参数
   openDialog("plcs", leftSelectedSamples.value, { checkType: 1 });
 };
 
@@ -794,10 +871,6 @@ const handleBatchInitialReview = () => {
  * 批量审核
  */
 const handleBatchAudit = () => {
-  // if (leftSelectedSamples.value.length === 0) {
-  //   ElMessage.warning("请先勾选样本");
-  //   return;
-  // }
   openDialog("plcs", leftSelectedSamples.value, { checkType: 2 });
 };
 
@@ -1141,19 +1214,25 @@ const initWebSocket = () => {
     }
   });
 };
-
+//param_code
+// cgjy_012 常规检验 危急值处理在检验确认前还是审核前
+// wswjy_012 微生物检验危急值处理在检验确认前还是审核前
+const makeSureOrAuditObj= ref({})
 /**
  * 监听 groupId 变化，重新建立 WebSocket 连接
  */
 watch(
   () => selectedGroup.value.groupId,
-  (newGroupId, oldGroupId) => {
+  async (newGroupId, oldGroupId) => {
     if (newGroupId && newGroupId !== oldGroupId) {
       // console.log("📡 检验组变化，重新建立 WebSocket 连接");
       // console.log("旧 GroupId:", oldGroupId);
       // console.log("新 GroupId:", newGroupId);
       initWebSocket();
       getBusinessPermission();
+      let codes = selectedGroup.value.groupType === "1" ? ["cgjy_012"] : ["wswjy_012"];
+      let makeSureOrAudit = await getGroupDictList(codes, selectedGroup.value.groupId);
+      makeSureOrAuditObj.value = makeSureOrAudit;
     }
   }
 );
