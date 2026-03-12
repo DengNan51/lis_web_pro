@@ -114,9 +114,9 @@ const form = reactive({ ...emptyForm });
 const formConfig = computed(() => [
   { type: "input", label: "抗生素名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }] },
   { type: "input", label: "抗生素编码", span: 12, prop: "code" ,attrs: { disabled: form.id?true : false }, rules: [{ required: true, message: "请输入", trigger: "blur" }] },
-  { type: "input", label: "简称", span: 12, prop: "nameShort",attrs: { placeholder: "自动生成", disabled:true } },
+  { type: "input", label: "简码", span: 12, prop: "nameShort",attrs: { placeholder: "自动生成", disabled:true } },
   { type: "input", label: "英文名称", span: 12, prop: "enName" },
-  { type: "input", label: "快捷码", span: 12, prop: "shortCode" },
+  { type: "input", label: "简称", span: 12, prop: "shortCode" },
   { type: "input", label: "用户编码", span: 12, prop: "userCode" },
   { type: "select", label: "抗生素类型", span: 12, prop: "antibioticType", options: atbTypeOptions },
   { type: "input", label: "纸片浓度", span: 12, prop: "paperDensity" },
@@ -134,9 +134,9 @@ const formConfig = computed(() => [
 // 表格列
 const columns = [
   { prop: "tname", label: "抗生素名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "nameShort", label: "简称", minWidth: 90, showOverflowTooltip: true },
+  { prop: "nameShort", label: "简码", minWidth: 90, showOverflowTooltip: true },
   { prop: "enName", label: "英文名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "shortCode", label: "快捷码", width: 100 },
+  { prop: "shortCode", label: "简称", width: 100 },
   { prop: "code", label: "抗生素编码", width: 120 },
   { prop: "userCode", label: "用户编码", minWidth: 110 },
   { prop: "status", label: "是否启用", width: 100 },

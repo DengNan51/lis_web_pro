@@ -760,7 +760,7 @@ const initColumnControls = () => {
 watch(
   () => props.sampleData,
   (newVal) => {
-    if (newVal?.sampleNo) {
+    if (newVal?.id) {
       // 刷新表格
       nextTick(() => {
         if (tableRef.value?.getList) {

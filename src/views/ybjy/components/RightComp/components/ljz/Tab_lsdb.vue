@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-28 18:08:12
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-03-09 15:14:09
+ * @LastEditTime: 2026-03-12 10:07:51
  * @FilePath: \lis_web\src\views\ybcl\components\RightComp\components\ljz\Tab_lsdb.vue
  * @Description: 历史对比页面
 -->
@@ -119,7 +119,7 @@ import {
 import {
   ybjy_ty_lsdb_list, //上面  右侧 列表数据查询
   ybjy_ty_lsdb_graphic, //趋势图
-  ybjy_ty_lsdb_getDateRange
+  getGroupSystemCodesApi
 } from "@/api/server/ybjy/ybjy_right_ljz";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { dicts } = useDicts([
@@ -186,13 +186,13 @@ const handleFilterChange = () => {
 // ========== 初始化：获取日期范围配置 ==========
 const initDateRange = async () => {
   try {
-    const res = await ybjy_ty_lsdb_getDateRange({
-      code: "cgjy_018", // 参数编码（固定值）
+    const res = await getGroupSystemCodesApi({
+      codes: ["cgjy_018"], // 参数编码（固定值）
       testGroupId: props.groupId
     });
 
     if (res?.code === 0 || res?.code === 200) {
-      const days = parseInt(res.data) || 90; // 默认90天
+      const days = parseInt(res.data.cgjy_018.paramValue) || 90; // 默认90天
       dateRangeDays.value = days;
 
       // 计算日期范围

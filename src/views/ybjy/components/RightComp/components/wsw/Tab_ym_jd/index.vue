@@ -206,7 +206,7 @@
                 <el-table-column prop="examineTime" label="检验时间" min-width="170" />
               </el-table>
 
-              <KssAddDialog ref="kssDialogRef" @confirm="handleKssConfirm" />
+              <KssAddDialog ref="kssDialogRef" @confirm="handleKssConfirm" :jdSelectedRow="selected.jd" />
             </div>
           </div>
         </div>
