@@ -98,7 +98,8 @@ const rightApi = async (params) => {
     pageSize: params?.pageSize || 10,
     keyword: rightKeyword.value,
     groupId: props.groupId,
-    sampleGroupType: rightAssignType.value
+    sampleGroupType: rightAssignType.value,
+    status:1
   });
   return res;
 };

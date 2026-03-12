@@ -67,7 +67,66 @@
             {{ dicts.sample_type.find((o) => o.value === row.sampleType)?.name || "" }}
           </template>
         </template>
-
+         <template #testGroupId="{ row }">
+          <template v-if="row.__editing">
+            <searchSelectVal
+              v-model="row.testGroupId"
+              placeholder="请选择"
+              clearable
+              class="w-[240px]"
+              :httpFn="jyzsz_getTableList"
+              :sendData="{ status: 1 }"
+              label="tname"
+              value="id"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              @change="
+                (val, data) => {
+                  console.log(val, data);
+                  if (val && data) {
+                    row.testGroupName = data.tname;
+                  }
+                }
+              "
+              :defaults="[{ id: row.testGroupId, tname: row.testGroupName }]"
+            />
+          </template>
+          <template v-else>
+            <div>{{ row.testGroupName }}</div>
+          </template>
+        </template>
+           <template #visitType="{ row }">
+          <template v-if="row.__editing">
+            <searchSelectVal
+              v-model="row.visitType"
+              placeholder="请选择"
+              clearable
+              class="w-[240px]"
+              :httpFn="getDictList"
+              :sendData="{ type: 'visitType' }"
+              label="name"
+              value="code"
+              listName="records"
+              pageSizeKey="pageSize"
+              pageKey="pageNum"
+              :includeKeyword="true"
+              @change="
+                (val, data) => {
+                  console.log(val, data);
+                  if (val && data) {
+                    row.visitTypeName = data.name;
+                  }
+                }
+              "
+              :defaults="[{ id: row.visitType, name: row.visitTypeName }]"
+            />
+          </template>
+          <template v-else>
+            <div>{{ row.visitTypeName }}</div>
+          </template>
+        </template>
         <template #status="{ row }">
           <template v-if="row.__editing">
             <el-switch v-model="row.status" :active-value="1" :inactive-value="0" />
@@ -100,8 +159,9 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import DialogConfigTAT from "./Dialog_config_TAT.vue";
 import { Plus } from "@element-plus/icons-vue";
-import { xmsz_tatcsjg_getTableList, xmsz_tatcsjg_save, xmsz_tatcsjg_del, xmsz_tatcsjg_config_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_tatcsjg_getTableList, xmsz_tatcsjg_save, xmsz_tatcsjg_del, xmsz_tatcsjg_config_getTableList,jyzsz_getTableList,} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 const { fixedDicts } = useFixedDicts([
   "ItemProcessNodeEnum", //超时类型
   "ItemTatTypeTimeEnum" //单位
@@ -120,6 +180,8 @@ const columns = [
   { prop: "timeoutPeriod", label: "超时时间", minWidth: 140, slot: true },
   { prop: "timeoutUnit", label: "单位", width: 120, slot: true },
   { prop: "sampleType", label: "样本类型", minWidth: 140, slot: true },
+  { prop: "testGroupId", label: "检验组", minWidth: 140, slot: true },
+  { prop: "visitType", label: "就诊类型", minWidth: 140, slot: true },
   { prop: "status", label: "是否启用", width: 100, slot: true },
   { prop: "action", label: "操作", width: 120, fixed: "right", slot: true }
 ];
@@ -145,6 +207,8 @@ const addRow = () => {
     timeoutPeriod: null,
     timeoutUnit: null,
     sampleType: null,
+    testGroupId: null,
+    visitType: null,
     status: 1,
     __editing: true,
     __isNew: true
@@ -217,6 +281,8 @@ const startEdit = (row) => {
     timeoutPeriod: row.timeoutPeriod,
     timeoutUnit: row.timeoutUnit,
     sampleType: row.sampleType,
+    testGroupId: row.testGroupId,
+    visitType: row.visitType,
     status: row.status
   };
   row.__editing = true;
