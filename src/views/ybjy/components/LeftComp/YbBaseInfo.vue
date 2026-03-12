@@ -27,7 +27,7 @@
 import { ref, reactive, watch, computed, onMounted } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { LOCAL_DICTS } from "@/stores/localDicts";
-import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+import { useDicts, useFixedDicts, useGroupSystemCodesDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 // const { fixedDicts } = useFixedDicts([
 //   "ItemResultFormatEnum " //结果格式
@@ -40,6 +40,16 @@ const { dicts } = useDicts([
   "sample_type", //样本类型
   "nation" //民族
 ]); //数据字典
+const { groupDicts, getGroupDictList } = useGroupSystemCodesDicts(
+  [
+    // 常规的cgjy_025，微生物的wswjy_025
+    "cgjy_025",
+    "wswjy_025"
+  ],
+  "",
+  false
+); //数据字典
+
 const props = defineProps({
   sampleData: {
     type: Object,
@@ -49,6 +59,14 @@ const props = defineProps({
   isAddStatus: {
     type: Boolean,
     default: false
+  },
+  groupId: {
+    type: [String, Number],
+    default: ""
+  },
+  groupType: {
+    type: [String, Number],
+    default: ""
   }
 });
 
@@ -142,7 +160,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         readonly: disabled,
-        type:'number'
+        type: "number"
       }
     },
     // 条码号
@@ -558,7 +576,7 @@ watch(
 // 监听 sampleData 变化，更新表单
 watch(
   () => props.sampleData,
-  (newVal) => {
+  async (newVal) => {
     if (newVal && !props.isAddStatus) {
       // 非新增状态：使用传入的数据
       Object.keys(form).forEach((key) => {
@@ -571,6 +589,7 @@ watch(
       if (newVal.newlyData === 1 && !form.inspectionTime) {
         form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
       }
+      await getGroupDictList(["cgjy_025", "wswjy_025"], props.groupId);
     }
   },
   { immediate: true, deep: true }

@@ -20,7 +20,7 @@
 <script setup>
 import { ref, computed, defineAsyncComponent, watch, nextTick, onMounted } from "vue";
 import {
-  ybjy_ty_lsdb_getDateRange //获取参数
+  getGroupSystemCodesApi //获取参数
 } from "@/api/server/ybjy/ybjy_right_ljz";
 const props = defineProps({
   groupType: {
@@ -116,7 +116,9 @@ watch(
     // 检查是否真的有变化（比对 id 或 sampleNo）
     const oldId = oldVal?.id || oldVal?.sampleNo;
     const newId = newVal?.id || newVal?.sampleNo;
-
+console.log('oldId',oldId)
+console.log('newId',newId)
+console.log('newId && oldId !== newId',newId && oldId !== newId)
     if (newId && oldId !== newId) {
       // 由于使用了 v-if，当前激活的 tab 会自动响应 sampleData 变化
       // 因为子组件的 watch 会触发
@@ -129,12 +131,12 @@ watch(
 // 获取历史对比显示配置
 const getXtcsDicts = async () => {
   try {
-    const res = await ybjy_ty_lsdb_getDateRange({
-      code: "cgjy_017", // 参数编码（固定值） 常规是cgjy_017
+    const res = await getGroupSystemCodesApi({
+      codes: ['cgjy_017'], // 参数编码（固定值） 常规是cgjy_017
       testGroupId: props.groupId
     });
     // '0' 隐藏, '1' 显示
-    isShow_lsdb.value = res?.data === '1'
+    isShow_lsdb.value = res?.data.cgjy_017.paramValue === '1'
   } catch (error) {
     console.error('获取历史对比配置失败:', error);
     isShow_lsdb.value = true; // 默认显示
