@@ -28,7 +28,7 @@
                 clearable
                 class="w-[240px]"
                 :httpFn="jyzsz_getTableList"
-                :sendData="{ status: 1 }"
+                :sendData="{ status: 1,isMicrobe:0 }"
                 label="tname"
                 value="id"
                 listName="records"

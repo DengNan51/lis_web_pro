@@ -7,7 +7,7 @@
     <div class="flex items-center gap-3 mb-3">
       <div class="flex items-center gap-2">
         <div class="text-[#606266] w-[60px]">抗生素</div>
-        <el-select v-model="filters.antibiotic" class="w-[160px]" placeholder="请选择" clearable>
+        <el-select v-model="filters.antibiotic" class="w-[160px]" placeholder="请选择" clearable @change="handleAntibioticChange">
           <el-option v-for="opt in groupOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
         </el-select>
       </div>
@@ -15,6 +15,7 @@
       <div class="flex items-center gap-2">
         <div class="text-[#606266] w-[84px]">药敏实验类型</div>
         <el-select v-model="filters.experimentalType" class="w-[160px]" placeholder="请选择" clearable>
+          <el-option v-if="filters.antibiotic !== '4'" label="全部" value="0"/>
           <el-option v-for="opt in expTypeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
         </el-select>
       </div>
@@ -38,7 +39,22 @@
       <el-table-column type="index" label="序号" width="60" :index="(index) => index + 1" />
       <el-table-column prop="antibioticName" label="抗生素名称" min-width="160" />
       <el-table-column prop="antibioticNameShort" label="抗生素简称" min-width="110" />
-      <el-table-column prop="experimentalTypeName" label="实验类型" min-width="90" />
+      <el-table-column label="实验类型" min-width="90">
+        <template #default="{ row }">
+          <el-select 
+            v-if="row.isEditable === 1" 
+            v-model="row.experimentalType" 
+            placeholder="请选择"
+            size="small"
+          >
+            <el-option label="MIC" value="1" />
+            <el-option label="K-B" value="2" />
+            <el-option label="Etest" value="3" />
+            <el-option label="稀释法" value="4" />
+          </el-select>
+          <span v-else>{{ row.experimentalTypeName }}</span>
+        </template>
+      </el-table-column>
       <el-table-column prop="paperConcentration" label="纸片浓度" min-width="100" />
       <el-table-column prop="unit" label="单位" min-width="80" />
       <el-table-column prop="referenceRange" label="参考范围" min-width="150" />
@@ -59,6 +75,12 @@
   import { ElMessage } from "element-plus";
   import { ym_antibiotic_list } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
+  const props = defineProps({
+    jdSelectedRow: {
+      type: Array,
+      required: true
+    },
+  });
   const emit = defineEmits(["confirm"]);
 
   const visible = ref(false);
@@ -66,19 +88,19 @@
   const loading = ref(false);
 
   const filters = reactive({
-    antibiotic: "",
-    experimentalType: "",
+    antibiotic: "1",
+    experimentalType: "0",
     keyword: ""
   });
 
   const groupOptions = [
-    { label: "本组抗生素", value: "1" },
-    { label: "默认抗生素", value: "2" },
-    { label: "全部抗生素", value: "3" },
+    { label: "指定抗生素", value: "1" },
+    { label: "本组默认抗生素", value: "2" },
+    { label: "本组抗生素", value: "3" },
+    { label: "全部抗生素", value: "4" },
   ];
 
   const expTypeOptions = [
-    { label: "全部", value: "0" },
     { label: "MIC", value: "1" },
     { label: "K-B", value: "2" },
     { label: "Etest", value: "3" },
@@ -87,14 +109,13 @@
 
   const sourceData = ref([]);
   const selected = ref([]);
-  const sensitivityId = ref(null); // 鉴定行ID
 
   const handleSelectionChange = (rows) => {
     selected.value = rows || [];
   };
 
   const fetchAntibioticList = async () => {
-    if (!sensitivityId.value) {
+    if (!props.jdSelectedRow) {
       ElMessage.warning("请先选择鉴定行");
       return;
     }
@@ -106,9 +127,10 @@
         pageSize: 10,
         offset: 0,
         keyword: filters.keyword || "",
-        sensitivityId: sensitivityId.value,
+        sensitivityId: props.jdSelectedRow?.sensitivityId || '',
         experimentalType: filters.experimentalType || "",
-        antibiotic: filters.antibiotic || ""
+        antibiotic: filters.antibiotic || "",
+        microbeId:props.jdSelectedRow?.microbeId || ''
       };
 
       const res = await ym_antibiotic_list(params);
@@ -118,82 +140,31 @@
         sourceData.value = list;
       } else {
         ElMessage.error(res?.message || "获取抗生素列表失败");
-        sourceData.value = getMockData();
+        sourceData.value = [];
       }
     } catch (error) {
       console.error("获取抗生素列表失败:", error);
       ElMessage.error("获取抗生素列表失败");
-      sourceData.value = getMockData();
+      sourceData.value =[];
     } finally {
       loading.value = false;
     }
   };
 
-  const getMockData = () => {
-    return [
-      {
-        antibioticId: 1001,
-        antibioticCode: "AB001",
-        antibioticName: "头孢吡肟",
-        antibioticNameShort: "FEP",
-        reportGroup: "头孢菌素类",
-        instrumentAntibioticCode: "FEP001",
-        experimentalType: "1",
-        experimentalTypeName: "MIC",
-        paperConcentration: "30",
-        unit: "μg/mL",
-        referenceRange: "S<=1;R>=4",
-        alertLevel: "1",
-        alertLevelName: "敏感",
-        alertNote: "",
-        resultDescription: "敏感",
-        isReported: 1
-      },
-      {
-        antibioticId: 1002,
-        antibioticCode: "AB002",
-        antibioticName: "达托霉素",
-        antibioticNameShort: "DAP",
-        reportGroup: "脂肽类",
-        instrumentAntibioticCode: "DAP002",
-        experimentalType: "1",
-        experimentalTypeName: "MIC",
-        paperConcentration: "30",
-        unit: "μg/mL",
-        referenceRange: "S<=18;R<=14",
-        alertLevel: "1",
-        alertLevelName: "敏感",
-        alertNote: "",
-        resultDescription: "敏感",
-        isReported: 1
-      },
-      {
-        antibioticId: 1003,
-        antibioticCode: "AB003",
-        antibioticName: "三氟沙星",
-        antibioticNameShort: "TFX",
-        reportGroup: "氟喹诺酮类",
-        instrumentAntibioticCode: "TFX003",
-        experimentalType: "1",
-        experimentalTypeName: "MIC",
-        paperConcentration: "10",
-        unit: "μg/mL",
-        referenceRange: "S<=18;R<=14",
-        alertLevel: "2",
-        alertLevelName: "中介",
-        alertNote: "注意剂量",
-        resultDescription: "中介",
-        isReported: 1
-      }
-    ];
+  //抗生素下拉框改变事件
+  const handleAntibioticChange = (val) => {
+    if (val && val == '4') {
+      filters.experimentalType = '1'
+    }else{
+      filters.experimentalType = '0'
+    }
   };
 
   watch([() => filters.keyword, () => filters.experimentalType, () => filters.antibiotic], () => {
     fetchAntibioticList();
   });
 
-  const open = (sensitivityIdValue) => {
-    sensitivityId.value = sensitivityIdValue;
+  const open = () => {
     visible.value = true;
     // 打开弹框时获取数据
     fetchAntibioticList();

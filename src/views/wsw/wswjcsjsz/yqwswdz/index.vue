@@ -60,7 +60,8 @@ const getLeftList = async (params) => {
   const res = await yqwswdz_getTableList({
     pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
-    keyword: params?.keyword || query.keyword || ""
+    keyword: params?.keyword || query.keyword || "",
+    isMicrobe:1
   });
   return res;
 };
