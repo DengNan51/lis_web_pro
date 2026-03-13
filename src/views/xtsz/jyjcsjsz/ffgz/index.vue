@@ -145,11 +145,11 @@ const emptyForm = {
   startNo: null,
   endNo: null,
   prefix: "",
-  beginTime: "",
-  endTime: "",
-  cycle: null,
+  beginTime: "00:00:00",//默认开始时间
+  endTime: "23:59:59",//默认结束时间
+  cycle: '1',//复位周期 默认日
   nextNo: null,
-  visitType: [],
+  visitType: [],//就诊类型
   sendDept: null,
   sampleGroupId: null,
   sampleGroupName: "",

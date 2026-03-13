@@ -6,14 +6,28 @@
         <div class="flex items-center gap-2 mb-2">
           <span class="text-[#666]">选择指定实验类型抗生素:</span>
           <span>实验类型:</span>
-          <el-radio-group v-model="experimentalType" @change=" leftTbl?.getList({}, true);">
+          <el-radio-group v-model="experimentalType" @change="leftTbl?.getList({}, true)">
             <el-radio v-for="s in fixedDicts.ExperimentalTypeEnum" :key="s.value" :label="s.name" :value="s.value" />
           </el-radio-group>
           <span class="text-[#666] ml-4">微生物选择:</span>
           <!-- <el-select :empty-values="[null, undefined]" :value-on-clear="null" v-model="microbeType" class="w-[160px]" placeholder="请选择">
             <el-option v-for="s in fixedDicts.microbeTypeOptions" :key="s.id" :label="s.name" :value="s.id" />
           </el-select> -->
-          <searchSelectVal v-model="microbeType" placeholder="请选择" clearable class="w-[240px]" :httpFn="wswwh_getTableList" :sendData="{status: 1}" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" style="width: 160px" />
+          <searchSelectVal
+            v-model="microbeType"
+            placeholder="请选择"
+            clearable
+            class="w-[240px]"
+            :httpFn="wswwh_getTableList"
+            :sendData="{ status: 1, drugSensitiveGroup: props.selectedId }"
+            label="tname"
+            value="id"
+            listName="records"
+            pageSizeKey="pageSize"
+            pageKey="pageNum"
+            :includeKeyword="true"
+            style="width: 160px"
+          />
           <span>样本类型:</span>
           <el-select :empty-values="[null, undefined]" :value-on-clear="null" v-model="sampleType" class="w-[160px]" placeholder="请选择">
             <el-option v-for="s in dicts.sample_type" :key="s.value" :label="s.name" :value="s.value" />
@@ -82,7 +96,7 @@ const emits = defineEmits(["save"]);
 const visible = ref(false);
 
 // 筛选条件
-const experimentalType = ref('1'); // 实验类型：0-实验类型, 1-MIC, 2-KB, 3-Etest, 4-稀释法
+const experimentalType = ref("1"); // 实验类型：0-实验类型, 1-MIC, 2-KB, 3-Etest, 4-稀释法
 const microbeType = ref(null); // 微生物类型
 const sampleType = ref(null); //样本类型
 const rightKeyword = ref(""); //抗生素名称/抗生素代码/简称
@@ -133,7 +147,7 @@ const rightApi = async (params) => {
     pageNum: params?.pageNum || params?.currentPage || 1,
     pageSize: params?.pageSize || 10,
     keyword: rightKeyword.value,
-    excludeAntibioticId:props.selectedId
+    excludeAntibioticId: props.selectedId
   });
   return res;
 };
@@ -187,7 +201,7 @@ const moveToRight = async () => {
 
 // 重置
 const reset = () => {
-  experimentalType.value = '1';
+  experimentalType.value = "1";
   microbeType.value = null;
   sampleType.value = null;
   rightKeyword.value = "";
@@ -213,7 +227,7 @@ const confirm = () => {
 
 const openDialog = () => {
   visible.value = true;
-  experimentalType.value = '1';
+  experimentalType.value = "1";
   microbeType.value = null;
   sampleType.value = null;
   rightKeyword.value = "";
