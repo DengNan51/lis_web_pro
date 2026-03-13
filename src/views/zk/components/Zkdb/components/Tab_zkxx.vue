@@ -9,7 +9,7 @@
     <div class="w-[60%] h-full flex flex-col min-h-0">
       <!-- 上部：表格 -->
       <div class="h-[200px] mb-[12px]">
-        <ShowTable ref="tableRef" class="h-full" :columns="columns" :pagination-is-show="false" :get-list-api="getTableListApi" :is-show-selection="true" :row-click-to-select="true" :indexType="false" @handleSelectionChange="handleSelectionChange" />
+        <ShowTable ref="tableRef" class="h-full" :columns="columns" :pagination-is-show="false" :get-list-api="getTableListApi" :is-show-selection="true" :row-click-to-select="true" :indexType="true" @handleSelectionChange="handleSelectionChange" />
       </div>
       <!-- 下部：图表 -->
       <div class="flex-1 min-h-0 flex flex-col">
@@ -27,7 +27,6 @@
       <template v-if="selectedQcMaterials.length > 0">
         <div class="flex items-center mb-[12px] overflow-scroll">
           <el-button type="primary" @click="handleOutOfControl">失控处理</el-button>
-          <el-button type="primary" :disabled="isEditMode" @click="handleRejudge">全部重新判定</el-button>
           <!-- 详细信息标签页不显示编辑/删除按钮，其他标签页显示 -->
           <template v-if="activeTabName !== '对比信息'">
             <el-button v-if="!isEditMode" type="primary" @click="handleEdit">修改</el-button>
@@ -57,7 +56,7 @@
           >
             <!-- 动态表头自定义插槽（详细信息标签页的动态多级表头） -->
             <template v-for="item in headerList" :key="`header-${item.ID}`" v-slot:[`${item.YIQI_PROPS}-header`]>
-              <div v-if="activeTabName === '对比信息'" class="text-center">
+              <div v-if="activeTabName === '对比信息'" class="text-center" :style="{ backgroundColor: item.COLOR || '#f5f5f5' }">
                 <div class="font-bold border-b border-gray-200">{{ item.YIQI }}-{{ item.PH }}-{{ item.CONCENTRATION_LEVEL }}</div>
                 <div class="text-sm text-yellow-600 rounded px-1 mt-1">{{ item.PROJECT_NAME }}</div>
               </div>
@@ -86,7 +85,12 @@
                 <span v-else>{{ row.qualitativeDescription }}</span>
               </template>
             </template>
-
+              <!-- 非详细信息标签页：是否使用 -->
+            <template #status="{ row, index }">
+              <template v-if="activeTabName !== '对比信息'">
+                {{row.status == '0' ? '否' : row.status == '1'?  '是' :''}}
+              </template>
+            </template>
             <!-- 非详细信息标签页：可编辑的备注 -->
             <template #remark="{ row, index }">
               <template v-if="activeTabName !== '对比信息'">
@@ -194,7 +198,7 @@ const chartData = ref({
 
 // 左侧表格列配置
 const columns = [
-  { prop: "sequence", label: "行号", width: 55 },
+  // { prop: "sequence", label: "行号", width: 55 },
   { prop: "instrumentModule", label: "仪器-模块", minWidth: 120 },
   { prop: "qcMaterialName", label: "仪器质控物", minWidth: 120 },
   { prop: "concentrationName", label: "浓度", minWidth: 100 },
@@ -227,6 +231,7 @@ const compareColumns = computed(() => {
       { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slot: "outOfControlFlagName" },
       { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
       { prop: "qualitativeDescription", label: "定性描述", minWidth: 100 },
+      { prop: "status", label: "是否使用", minWidth: 100 },
       { prop: "operator", label: "操作者", minWidth: 100 },
       { prop: "remark", label: "备注", minWidth: 100 }
     ];
@@ -286,6 +291,29 @@ const handleTabChange = (tabName) => {
   getRightTableList();
 };
 /**
+ * 默认选中前两条数据
+ */
+const defaultSelectFirstTwo = () => {
+  // 默认勾选并高亮前两条
+  if (tableRef.value?.tableData?.length >= 2) {
+    const firstRow = tableRef.value?.tableData?.[0];
+    const secondRow = tableRef.value?.tableData?.[1];
+    
+    // 设置高亮前两条
+    tableRef.value?.elTableRef?.setCurrentRow(firstRow);
+    tableRef.value?.elTableRef?.setCurrentRow(secondRow);
+    
+    // 设置勾选前两条
+    tableRef.value?.elTableRef?.toggleRowSelection(firstRow, true);
+    tableRef.value?.elTableRef?.toggleRowSelection(secondRow, true);
+    
+    // 手动触发选择变化事件
+    selectedQcMaterials.value = [firstRow, secondRow];
+    handleSelectionChange([firstRow, secondRow]);
+  }
+};
+
+/**
  * 获取左侧表格数据（质控信息详情）
  */
 const getTableListApi = async (params) => {
@@ -303,6 +331,14 @@ const getTableListApi = async (params) => {
   // 添加序号
   if (res && res.data) {
     res.data.sequence = 1;
+    
+    // 数据长度大于等于2时，默认选中前两条
+    if (res.data.length >= 2) {
+      // 延迟执行选中操作，确保表格已经渲染完成
+      setTimeout(() => {
+        defaultSelectFirstTwo();
+      }, 100);
+    }
   }
   return res;
 };
@@ -426,6 +462,7 @@ const getTabListAndHeaderList = async (materialBatchIds) => {
       PH: item.batchNumber,
       CONCENTRATION_LEVEL: item.concentrationName,
       PROJECT_NAME: item.itemName,
+      COLOR: item.color, // 保存后端返回的颜色字段
       CHILDREN: (item.fields || []).map((field) => ({
         prop: `${field.field}_${item.id}`, //_${item.id}
         label: field.fieldName,
@@ -501,7 +538,8 @@ const handleSave = async () => {
   // 构建更新数据
   const updateList = tableData.map((row) => ({
     id: row.id,
-    measuredValue: parseFloat(row.reportValue) || 0
+    measuredValue: parseFloat(row.reportValue) || 0,
+    remark: row.remark || ""
   }));
 
   try {
@@ -514,10 +552,6 @@ const handleSave = async () => {
   } catch (error) {
     console.error("保存失败:", error);
   }
-};
-const handleRejudge = () => {
-  // TODO: 调用重新判定接口
-  console.log("重新判定");
 };
 /**
  * 导出
@@ -709,85 +743,5 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
-// 动态批号列表头背景色（斑马色相间效果）
-:deep(.el-table) {
-  // 批号1 - 绿色背景
-  .batch-header-batch1.el-table__cell {
-    background-color: #e8f5e9 !important;
-  }
-
-  // 批号2 - 橙色背景
-  .batch-header-batch2.el-table__cell {
-    background-color: #fff3e0 !important;
-  }
-
-  // 批号3 - 粉色背景
-  .batch-header-batch3.el-table__cell {
-    background-color: #fce4ec !important;
-  }
-
-  // 批号4 - 蓝色背景
-  .batch-header-batch4.el-table__cell {
-    background-color: #e3f2fd !important;
-  }
-
-  // 批号5 - 紫色背景
-  .batch-header-batch5.el-table__cell {
-    background-color: #f3e5f5 !important;
-  }
-
-  // 批号6 - 青色背景
-  .batch-header-batch6.el-table__cell {
-    background-color: #e0f2f1 !important;
-  }
-
-  // 批号7 - 黄色背景
-  .batch-header-batch7.el-table__cell {
-    background-color: #fff9c4 !important;
-  }
-
-  // 批号8 - 灰蓝背景
-  .batch-header-batch8.el-table__cell {
-    background-color: #eceff1 !important;
-  }
-
-  // 批号9 - 浅红背景
-  .batch-header-batch9.el-table__cell {
-    background-color: #ffebee !important;
-  }
-
-  // 批号10 - 浅绿背景
-  .batch-header-batch10.el-table__cell {
-    background-color: #f1f8e9 !important;
-  }
-
-  // 更多批号可以继续添加，或使用循环颜色
-  // 批号11+ 循环使用前10个颜色
-  @for $i from 11 through 50 {
-    $color-index: ($i - 1) % 10 + 1;
-    .batch-header-batch#{$i}.el-table__cell {
-      @if $color-index == 1 {
-        background-color: #e8f5e9 !important;
-      } @else if $color-index == 2 {
-        background-color: #fff3e0 !important;
-      } @else if $color-index == 3 {
-        background-color: #fce4ec !important;
-      } @else if $color-index == 4 {
-        background-color: #e3f2fd !important;
-      } @else if $color-index == 5 {
-        background-color: #f3e5f5 !important;
-      } @else if $color-index == 6 {
-        background-color: #e0f2f1 !important;
-      } @else if $color-index == 7 {
-        background-color: #fff9c4 !important;
-      } @else if $color-index == 8 {
-        background-color: #eceff1 !important;
-      } @else if $color-index == 9 {
-        background-color: #ffebee !important;
-      } @else if $color-index == 10 {
-        background-color: #f1f8e9 !important;
-      }
-    }
-  }
-}
+/* 移除前端自定义的表头颜色样式，完全使用后端返回的颜色 */
 </style>
