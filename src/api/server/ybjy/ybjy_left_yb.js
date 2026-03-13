@@ -217,3 +217,11 @@ export const ybjy_left_ybcl_ybxs_save = (data) => {
     data: data
   });
 };
+
+//样本签收-左边 校验是否有危急值  post  
+export const ybjy_left_checkWjzStatus = (data) => {
+  return http.request("post", "/pubSample/query/page", {
+    data: data
+  });
+};
+

@@ -315,7 +315,7 @@
 
     <!-- 右侧：样本基本信息（根据 showSampleInfo 控制显示） -->
     <div v-if="showSampleInfo" class="w-[300px] h-full overflow-hidden">
-      <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :is-add-status="isAddStatus" />
+      <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :groupId="props.groupId" :groupType="props.groupType" :is-add-status="isAddStatus" />
     </div>
 
     <!-- 右键菜单 -->
@@ -346,6 +346,10 @@ const props = defineProps({
     default: true
   },
   groupId: {
+    type: [String, Number],
+    default: ""
+  },
+  groupType: {
     type: [String, Number],
     default: ""
   },

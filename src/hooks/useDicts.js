@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2025-12-01 10:56:14
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2025-12-22 18:12:31
+ * @LastEditTime: 2026-03-12 16:22:18
  * @FilePath: \lis_web\src\hooks\useDicts.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -11,6 +11,9 @@ import {
   getFixedDictData,
   getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
 } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import {
+  getGroupSystemCodesApi //获取参数
+} from "@/api/server/ybjy/ybjy_right_ljz";
 import { ref, onBeforeMount, getCurrentInstance } from "vue";
 
 export const useDicts = (dictTypes, isApi = true) => {
@@ -22,7 +25,7 @@ export const useDicts = (dictTypes, isApi = true) => {
   // 获取字典
   const getDictList = async (mach = []) => {
     let res = [];
-    res = await getDicts([...dictTypes, ...mach]);
+    res = await getDicts([...new Set([...dictTypes, ...mach])]);
     dicts.value = res.data;
   };
 
@@ -52,7 +55,7 @@ export const useFixedDicts = (dictTypes, isApi = true) => {
   // 获取字典
   const getFixedDictList = async (match = []) => {
     let res = [];
-    res = await getFixedDictData([...dictTypes, ...match]);
+    res = await getFixedDictData([...new Set([...dictTypes, ...match])]);
     fixedDicts.value = res.data;
   };
 
@@ -101,4 +104,44 @@ export const useBusinessPermission = (codes = [], isApi = true) => {
   }
 
   return { businessPermission, getBusinessPermissionList };
+};
+
+//获取小组系统参数 根据系统小组id
+export const useGroupSystemCodesDicts = (dictTypes, initialGroupId = "", isApi = true) => {
+  const groupDicts = ref({});
+  dictTypes.forEach((type) => {
+    groupDicts.value[type] = { paramValue: "" };
+  });
+
+  // 获取字典
+  const getGroupDictList = async (mach = [], targetGroupId) => {
+    // 使用传入的 targetGroupId，如果没有则使用初始化的 groupId
+    const finalGroupId = targetGroupId || initialGroupId;
+
+    if (!finalGroupId) {
+      console.warn("useGroupSystemCodesDicts: groupId 为空，跳过获取字典");
+      return;
+    }
+
+    let res = {};
+    res = await getGroupSystemCodesApi({ testGroupId: finalGroupId, codes: [...new Set([...dictTypes, ...mach])] });
+    groupDicts.value = res.data;
+    return res.data;
+  };
+
+  // 获取当前组件实例
+  const instance = getCurrentInstance();
+  if (instance) {
+    onBeforeMount(async () => {
+      // 默认初始化获取字典（只有当 initialGroupId 存在且 isApi 为 true 时）
+      if (isApi && initialGroupId) {
+        await getGroupDictList([], initialGroupId);
+      }
+    });
+  }
+
+  return {
+    groupDicts,
+    getGroupDictList
+  };
 };
