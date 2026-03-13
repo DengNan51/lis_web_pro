@@ -2,7 +2,7 @@
  * @Author: yxw 1145917248@qq.com
  * @Date: 2026-01-28 18:08:12
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-03-12 10:07:51
+ * @LastEditTime: 2026-03-13 10:03:05
  * @FilePath: \lis_web\src\views\ybcl\components\RightComp\components\ljz\Tab_lsdb.vue
  * @Description: 历史对比页面
 -->
@@ -144,7 +144,7 @@ const dateRangeEnd = ref(null); // 可选范围的结束日期（当前日期）
 
 // 筛选表单
 const filterForm = ref({
-  sampleType: "", // 样本类型（数字，字典值）
+  sampleType:props.sampleData?.sampleType, // 样本类型（数字，字典值）
   dateRange: [], // 日期范围（格式：YYYY-MM-DD）
   currentItemFlag: 0 // 仅显示当前检验项目（转换为currentItemFlag：1/0）
 });
@@ -490,9 +490,11 @@ watch(
   () => props.sampleData,
   (newVal) => {
     if (newVal) {
+      filterForm.value.sampleType=props.sampleData?.sampleType
       // 样本数据变化时，如果有勾选的小组，则重新查询
       const checkedGroups = groupOptions.value.filter((g) => g.checked);
       if (checkedGroups.length > 0) {
+        
         handleQuery();
       }
     }
