@@ -224,4 +224,10 @@ export const ybjy_left_checkWjzStatus = (data) => {
     data: data
   });
 };
+//样本签收-左边 获取评语、样本备注  post  /pubTestGroupPhrase/getPhrase
+export const ybjy_left_getPyAndRemake = (data) => {
+  return http.request("post", "/pubTestGroupPhrase/getPhrase", {
+    data: data
+  });
+};
 
