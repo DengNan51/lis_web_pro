@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-16 15:22:01
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-03-11 17:51:20
+ * @LastEditTime: 2026-03-13 14:43:40
  * @FilePath: \hisDom\src\App.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -41,7 +41,7 @@ let isLogin = computed(() => {
 });
 const route = useRoute();
 let childRef = shallowRef(null);
-
+const hiddenHeader = ref(false);
 //id打印的模板,data模板渲染需要的参数
 const printfn = ({ page, data, type, css, cssUrl = [] }) => {
   childRef.value.print({
@@ -57,22 +57,21 @@ $ob.on("web_print", printfn);
 onMounted(async () => {
   // http://ip:端口/ybcj?appId=zyxx-jcpt&visitId=2024002001&orgId=H10086&jobNumber=999&nonceStr=6365401449bc4a56b5b1b741f4ffc8bd&timestamp=1762226784153&signature=91eb91aa4dcca15a568deb697ec72e3f68f3953b53f0903bcd7b975d31d601e7&deptId
 
-
   const url = new URL(window.location.href);
   console.log("url", url);
 
-
   // 单点登录（appId + signature）
   if (params.appId && params.signature) {
+    hiddenHeader.value = params.showHeader === "0" || params.showHeader === 0;
     // 单点登录，并跳转到对应路由带上对应参数进行处理
     loginTicket(
       {
         ...params // 传递 url 上的所有参数
       },
       {
-        path: "/ybcj",
+        path: params.routerPath,
         query: {
-          deptId: params.deptId
+          deptId: params.deptCode
         }
       }
     );
@@ -98,7 +97,7 @@ onBeforeUnmount(() => {
 <template>
   <el-config-provider :locale="locale">
     <div style="display: flex; flex-direction: column; flex: 1; overflow: hidden" class="bg-[#F2F4F9]">
-      <header-comp v-if="isLogin"></header-comp>
+      <header-comp v-if="isLogin ? !hiddenHeader : false"></header-comp>
       <!-- <ShowTag v-if="(route?.path=='/ybsh' || route?.path=='/hisDetails')?false:isLogin" /> -->
       <div style="flex: 1; display: flex; overflow: hidden">
         <router-view class="flex-1 overflow-hidden bg-white rounded" :key="store_sso.appKey"></router-view>

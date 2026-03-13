@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-17 11:23:13
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-03-11 17:48:20
+ * @LastEditTime: 2026-03-13 14:40:50
  * @FilePath: \hisDom\src\api\api.js
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
  */
@@ -87,12 +87,8 @@ export const loginTicket = (data, routerPush = {}) => {
       // 若是his跳转过来，查看事前详情，则特殊处理
       if (Object.keys(routerPush).length !== 0) {
         // 传入数据格式
-        const routerPushData = {
-          path: "/ybcj",
-          query: {
-            deptId: routerPush.deptId
-          }
-        };
+        const routerPushData = routerPush
+        console.log('routerPushData',routerPushData)
         await router.push(routerPushData);
         return;
       }

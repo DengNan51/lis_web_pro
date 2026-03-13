@@ -20,7 +20,7 @@
         :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
 
         <span class="text-sm text-gray-600">科室选择</span>
-        <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable>
+        <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable :disabled="isDeptDisabled">
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
         <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -69,6 +69,7 @@
 <script setup>
 import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
+import { useRoute } from "vue-router";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_ysd from "./Dialog_ysd.vue";
 import Dialog_cancel from "./Dialog_cancel.vue";
@@ -81,7 +82,9 @@ const { dicts } = useDicts([
   "visitType" //就诊类型
 ]);
 
+const route = useRoute();
 const tableRef = ref();
+const isDeptDisabled = ref(false);
 const selectedRows = ref([]);
 const dialogYsdRef = ref();
 const dialogCancelRef = ref();
@@ -259,6 +262,12 @@ const handelConfirm = async (action) => {
 
 // 组件挂载时加载数据
 onMounted(() => {
+  // 检查路由参数中是否有 deptId
+  if (route.query.deptId) {
+    query.deptId = route.query.deptId;
+    isDeptDisabled.value = true; // 禁用科室下拉框
+  }
+  
   handleSearch();
 });
 </script>
