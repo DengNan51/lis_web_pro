@@ -28,6 +28,9 @@ import { ref, reactive, watch, computed, onMounted } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { LOCAL_DICTS } from "@/stores/localDicts";
 import { useDicts, useFixedDicts, useGroupSystemCodesDicts } from "@/hooks/useDicts";
+import {
+  ybjy_left_getPyAndRemake //获取评语、样本备注
+} from "@/api/server/ybjy/ybjy_left_yb.js";
 import dayjs from "dayjs";
 // const { fixedDicts } = useFixedDicts([
 //   "ItemResultFormatEnum " //结果格式
@@ -569,6 +572,7 @@ watch(
         form[key] = emptyForm[key];
       });
       form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
+      getPyAndRemake()
     }
   }
 );
@@ -599,10 +603,16 @@ watch(
 onMounted(() => {
   if (props.isAddStatus) {
     form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
+    getPyAndRemake()
   } else if (props.sampleData?.newlyData === 1 && !form.inspectionTime) {
     form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
   }
 });
+const getPyAndRemake = async () => {
+  let res = await ybjy_left_getPyAndRemake({ groupId: props.groupId });
+  form.inspectionComment = res.data.examCommentContent; //检验评语
+  form.remark = res.data.sampleRemarkContent; //样本备注
+};
 
 // 清空表单
 const clearForm = () => {
