@@ -13,7 +13,7 @@
               class=""
               format="YYYY-MM-DD"
               value-format="YYYY-MM-DD"
-              clearable
+              :clearable="false"
             />
       </div>
       <!-- 上方表格 -->

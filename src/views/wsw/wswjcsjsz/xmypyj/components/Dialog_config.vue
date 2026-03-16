@@ -28,8 +28,8 @@
           <el-table ref="mediaTableRef" :data="props.mediaList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.cultureIds = rows.map((item) => item.id))">
             <el-table-column type="selection" width="46" align="center" />
             <el-table-column prop="tname" label="培养基名称" min-width="120" show-overflow-tooltip />
-            <el-table-column prop="cultureTypeName" label="培养基种类" width="110" />
-            <el-table-column prop="cultureCondition" label="培养基温度" width="110" />
+            <el-table-column prop="cultureTypeName" label="培养种类" width="110" />
+            <el-table-column prop="cultureCondition" label="培养条件" width="110" />
           </el-table>
         </div>
       </div>
@@ -88,16 +88,30 @@ const form = reactive({
 
 const formConfig = computed(() => [
   {
-    type: "input",
+    type: "input-number",
     label: "培养延时",
     prop: "cultureDelay",
     span: 8,
-    attrs: { placeholder: "单位（分钟）" }
+    attrs: { 
+      placeholder: "单位（分钟）",
+      min: 0,
+      controls: false
+    }
   },
-  { type: "input", label: "自动报阴", prop: "autoNegative", span: 8, attrs: { placeholder: "请输入" } },
+  { 
+    type: "input-number", 
+    label: "自动报阴", 
+    prop: "autoNegative", 
+    span: 8, 
+    attrs: { 
+      placeholder: "请输入",
+      min: 0,
+      controls: false
+    }
+  },
   { type: "switch", label: "默认", prop: "defaultFlag", span: 8, attrs: { "active-value": 1, "inactive-value": 0 } },
   { type: "input", label: "培养结果", prop: "cultureRuluce", span: 8, attrs: { placeholder: "请输入" } },
-  { type: "input", label: "自动培养描述", prop: "cultureDesc", span: 24, attrs: { placeholder: "请输入" } },
+  { type: "input", label: "培养结果", prop: "cultureDesc", span: 24, attrs: { placeholder: "请输入" } },
   { type: "input", label: "自动培养备注", prop: "cultureRemark", span: 24, attrs: { rows: 3, type: "textarea", placeholder: "请输入" } }
 ]);
 

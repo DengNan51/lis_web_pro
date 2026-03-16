@@ -36,7 +36,7 @@
                       <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -206,7 +206,7 @@
                 <el-table-column prop="examineTime" label="检验时间" min-width="170" />
               </el-table>
 
-              <KssAddDialog ref="kssDialogRef" @confirm="handleKssConfirm" />
+              <KssAddDialog ref="kssDialogRef" @confirm="handleKssConfirm" :jdSelectedRow="selected.jd" />
             </div>
           </div>
         </div>
@@ -242,7 +242,9 @@ import {
   ym_save, // 药敏保存、
   ym_defaultAntibiotic_list, // 药敏结果 默认抗生素列表（引用默认抗生素）
   ym_antibiotic_list, // 药敏结果 抗生素列表（+抗生素）
-  ym_antibiotic_status // 药敏结果 查询药敏状态
+  ym_antibiotic_status, // 药敏结果 查询药敏状态
+  jygc_positive,//检验过程报阳
+  jygc_undoPositive,//检验过程取消报阳
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
 const props = defineProps({
   sampleData: { type: Object, default: null },
@@ -459,38 +461,52 @@ const handleIdOpCommand = (cmd) => {
   const row = selected.jd;
   if (!row?.id) return ElMessage.warning("请先选择一行已保存的数据");
 
+  // 报阳/取消报阳处理函数
+  const handlePositiveAction = async (isPositive) => {
+    const action = isPositive ? "报阳" : "取消报阳";
+    const api = isPositive ? jygc_positive : jygc_undoPositive;
+    
+    try {
+      const res = await api({
+        id: row.id,
+        dateType: "YM"
+      });
+      
+      if (res?.code === 0 || res?.code === 200) {
+        ElMessage.success(`${action}成功`);
+        refreshList();
+      }
+    } catch (error) {
+      console.error(`${action}失败:`, error);
+      ElMessage.error(`${action}失败`);
+    }
+  };
+
   if (cmd === "warn") {
     // 警告与危急值：
     // - dateType: 固定传 YM（药敏）
     // - itemResultId: 传当前选中鉴定结果行 id
     dialogJgywjzRef.value?.open({ dateType: "YM", itemResultId: row.id });
-    return;
-  }
-  if (cmd === "positive") {
-    jd_save([
-      {
-        id: row.id,
-        isPositive: 1
-      }
-    ]).then((res) => {
-      if (res.code === 200 || res.code === 0) {
-        ElMessage.success("报阳成功");
-        refreshList();
-      }
-    });
-  }
-  if (cmd === "cancel_positive") {
-    jd_save([
-      {
-        id: row.id,
-        isPositive: 0
-      }
-    ]).then((res) => {
-      if (res.code === 200 || res.code === 0) {
-        ElMessage.success("取消报阳成功");
-        refreshList();
-      }
-    });
+  } else if (cmd === "positive") {
+    // 报阳确认
+    ElMessageBox.confirm('确认报阳吗？', '操作确认', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+      draggable: true,
+    })
+      .then(() => handlePositiveAction(1))
+      .catch(() => ElMessage.info('已取消操作'));
+  } else if (cmd === "cancel_positive") {
+    // 取消报阳确认
+    ElMessageBox.confirm('确认取消报阳吗？', '操作确认', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+      draggable: true,
+    })
+      .then(() => handlePositiveAction(0))
+      .catch(() => ElMessage.info('已取消操作'));
   }
 };
 

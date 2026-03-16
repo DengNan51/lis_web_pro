@@ -79,7 +79,7 @@
           <!-- 结果说明 -->
           <template #resultDescription="{ row }">
             <el-select v-model="row.resultDescription" filterable allow-create default-first-option :reserve-keyword="false" clearable placeholder="请选择/输入">
-              <el-option v-for="(item, index) in xmdyList" :key="index" :label="item.label" :value="item.label" />
+              <el-option v-for="(item, index) in row.itemPhrase || []" :key="index" :label="item" :value="item" />
             </el-select>
           </template>
         </ShowTable>
@@ -128,7 +128,8 @@ import {
   ybjy_ty_xmcl_sampleRecheckUndo, //整单取消复查
   ybjy_ty_xmcl_bothRecheck, //整单双向重发
   ybjy_ty_xmcl_emptyItemRecheck, //空结果双向重发
-  ybjy_ty_xmcl_deleteEmptyItem //删除空结果项目
+  ybjy_ty_xmcl_deleteEmptyItem, //删除空结果项目
+  ybjy_ty_ybjg_itemPhrases //查询项目短语（项目 结果说明）
 } from "@/api/server/ybjy/ybjy_right_ljz";
 import jgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
@@ -759,7 +760,7 @@ const initColumnControls = () => {
 watch(
   () => props.sampleData,
   (newVal) => {
-    if (newVal?.sampleNo) {
+    if (newVal?.id) {
       // 刷新表格
       nextTick(() => {
         if (tableRef.value?.getList) {

@@ -243,7 +243,8 @@ const fetchAvailableGroups = async () => {
     const res = await getTestGroupUnSetList({
       pageNum: 1,
       pageSize: 999,
-      subcategoryParamTypeId: selectedMenu.value.id
+      subcategoryParamTypeId: selectedMenu.value.id,
+      isMicrobe:0
     });
     if (res?.code === 200 || res?.code === 0) {
       availableGroups.value = res.data?.records || [];

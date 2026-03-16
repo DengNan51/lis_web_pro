@@ -18,7 +18,7 @@
                       <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -71,7 +71,7 @@
                       <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -124,7 +124,7 @@
                   <el-button type="primary" @click="handleEdit('culture')">编辑</el-button>
                   <el-button type="primary" @click="handleSave('culture')">保存</el-button>
                   <el-button type="danger" plain @click="handleDelete('culture')">删除</el-button>
-                  <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('culture', cmd)">
+                  <!-- <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('culture', cmd)">
                     <el-button>
                       操作处理
                       <el-icon class="ml-1"><ArrowDown /></el-icon>
@@ -136,7 +136,7 @@
                         <el-dropdown-item command="cancel_positive">取消报阳</el-dropdown-item>
                       </el-dropdown-menu>
                     </template>
-                  </el-dropdown>
+                  </el-dropdown> -->
                 </div>
               </div>
 
@@ -147,7 +147,7 @@
                       <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
                       <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 0" :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
                       <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
@@ -205,7 +205,9 @@ import {
   pygc_list, //培养观察列表
   pygc_delete, //培养观察删除
   pygc_save, //培养观察保存
-  jz_pubCulture_list //接种-查询培养基下拉列表
+  jz_pubCulture_list, //接种-查询培养基下拉列表
+  jygc_positive,//检验过程报阳
+  jygc_undoPositive,//检验过程取消报阳
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
 // props
@@ -515,42 +517,58 @@ const handleDelete = async (tableKey) => {
 const handleOpCommand = (tableKey, cmd) => {
   const s = getTableState(tableKey);
   const row = selected[s.selectedKey];
-   if (!row?.id) return ElMessage.warning("请先选择一行已保存的数据");
-  const saveApiByTableKey = {
-    inoculation: jz_save,
-    culture: pygc_save
-  };
+  if (!row?.id) return ElMessage.warning("请先选择一行已保存的数据");
 
-  const setPositive = async (isPositive) => {
-    const saveApi = saveApiByTableKey[tableKey];
-    if (!saveApi) return;
-    const res = await saveApi([
-      {
+  // 获取数据类型映射
+  const dateTypeMap = {
+    inoculation: "JZ",
+    culture: "PY"
+  };
+  const dateType = dateTypeMap[tableKey];
+
+  // 报阳/取消报阳处理函数
+  const handlePositiveAction = async (isPositive) => {
+    const action = isPositive ? "报阳" : "取消报阳";
+    const api = isPositive ? jygc_positive : jygc_undoPositive;
+    
+    try {
+      const res = await api({
         id: row.id,
-        isPositive
+        dateType
+      });
+      
+      if (res?.code === 0 || res?.code === 200) {
+        ElMessage.success(`${action}成功`);
+        refreshTableData(tableKey);
       }
-    ]);
-    const ok = res?.code === 200 || res?.code === 0;
-    if (ok) {
-      ElMessage.success(isPositive ? "报阳成功" : "取消报阳成功");
-      if (tableKey === "inoculation") {
-        refreshInoculationList();
-      } else if (tableKey === "culture") {
-        refreshCultureList(selected.inoculation);
-      }
-      refreshTableData(tableKey);
+    } catch (error) {
+      console.error(`${action}失败:`, error);
+      ElMessage.error(`${action}失败`);
     }
   };
   if (cmd === "warn") {
     const dateType = tableKey === "smear" ? "TP" : tableKey === "inoculation" ? "JZ" : "PYGC";
     dialogJgywjzRef.value?.open({ dateType, itemResultId: row.id });
-    return;
-  }
-  if (cmd === "positive") {
-    setPositive(1); //报阳
-  }
-  if (cmd === "cancel_positive") {
-    setPositive(0); //取消报阳
+  } else if (cmd === "positive") {
+    // 报阳确认
+    ElMessageBox.confirm('确认报阳吗？', '操作确认', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+      draggable: true,
+    })
+      .then(() => handlePositiveAction(1))
+      .catch(() => ElMessage.info('已取消操作'));
+  } else if (cmd === "cancel_positive") {
+    // 取消报阳确认
+    ElMessageBox.confirm('确认取消报阳吗？', '操作确认', {
+      confirmButtonText: '确定',
+      cancelButtonText: '取消',
+      type: 'warning',
+      draggable: true,
+    })
+      .then(() => handlePositiveAction(0))
+      .catch(() => ElMessage.info('已取消操作'));
   }
 };
 

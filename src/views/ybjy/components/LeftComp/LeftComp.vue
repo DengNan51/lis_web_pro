@@ -315,7 +315,7 @@
 
     <!-- 右侧：样本基本信息（根据 showSampleInfo 控制显示） -->
     <div v-if="showSampleInfo" class="w-[300px] h-full overflow-hidden">
-      <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :is-add-status="isAddStatus" />
+      <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :groupId="props.groupId" :groupType="props.groupType" :is-add-status="isAddStatus" />
     </div>
 
     <!-- 右键菜单 -->
@@ -346,6 +346,10 @@ const props = defineProps({
     default: true
   },
   groupId: {
+    type: [String, Number],
+    default: ""
+  },
+  groupType: {
     type: [String, Number],
     default: ""
   },
@@ -657,7 +661,8 @@ const handleReceive = async () => {
     const requestData = {
       reportId: tableClickRow.value?.id, //选中行的id
       barCode: receiveForm.barcode, //条码号
-      testGroupId: props.groupId //组id
+      testGroupId: props.groupId, //组id
+      autoCreate: receiveForm.autoIncrement //
     };
 
     const res = await acceptSample(requestData);
@@ -671,12 +676,12 @@ const handleReceive = async () => {
       if (receiveForm.downward === 1 && tableRef.value) {
         const currentData = tableRef.value.tableData || [];
         const currentIndex = currentData.findIndex((item) => item.id === tableClickRow.value?.id);
-
+        console.log("currentIndex", currentIndex);
         if (currentIndex !== -1 && currentIndex < currentData.length - 1) {
           nextRowId = currentData[currentIndex + 1]?.id;
         }
       }
-
+      console.log("nextRowId", nextRowId);
       // 2. 如果勾选了刷新，刷新列表
       if (receiveForm.refresh === 1) {
         await refreshList();
@@ -686,13 +691,14 @@ const handleReceive = async () => {
       if (nextRowId && tableRef.value) {
         const currentData = tableRef.value.tableData || [];
         const nextRow = currentData.find((item) => item.id === nextRowId);
-
+        console.log("nextRow", nextRow);
         if (nextRow) {
           // 选中下一行
           tableClickRow.value = nextRow;
 
           // 高亮下一行（使用刷新后的新对象引用）
-          tableRef.value.setCurrentRow(nextRow);
+          tableRef.value.elTableRef.setCurrentRow(nextRow);
+          console.log("执行了高亮", tableClickRow.value);
         }
       }
 
@@ -801,26 +807,37 @@ const handleSelectionChange = (rows) => {
 // 刷新列表
 const refreshList = (refreshTable = true) => {
   if (tableRef.value?.getList) {
-    tableRef.value.getList(searchForm, refreshTable);
+    return tableRef.value.getList(searchForm, refreshTable);
   }
+  return Promise.resolve();
 };
 
 // 刷新列表并保持选中状态
 const refreshListAndKeepSelection = async (rowId) => {
   if (!tableRef.value?.getList || !rowId) {
     // 如果没有 rowId，直接调用普通刷新
-    refreshList();
+    await refreshList();
     return;
   }
 
-  // 刷新列表
+  // 刷新列表并等待完成
   await refreshList(false);
+
+  // 等待 DOM 更新
   await nextTick();
+
+  // 再等待一帧，确保表格完全渲染
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+
+  // 从刷新后的数据中找到目标行
   let targetRow = tableRef.value.tableData.find((row) => row.id === rowId);
 
-  await tableRef.value?.elTableRef?.setCurrentRow(targetRow);
-  // 手动调用 handleRowClick 来触发完整的选中逻辑
-  await handleRowClick(targetRow);
+  if (targetRow) {
+    // 设置表格高亮
+    await tableRef.value?.elTableRef?.setCurrentRow(targetRow);
+    // 手动调用 handleRowClick 来触发完整的选中逻辑
+    await handleRowClick(targetRow);
+  }
 };
 
 // 清空样本基本信息表单

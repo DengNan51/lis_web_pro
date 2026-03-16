@@ -7,11 +7,11 @@
     <div class="flex-1 overflow-hidden">
       <el-scrollbar>
         <div class="py-[12px] ml-[12px] mr-[12px] overflow-hidden">
-          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="76px">
+          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="76px" class="baseInfoStyle_ybxx">
             <template #age>
               <div class="flex align-center gap-[2px]">
                 <el-input v-model="form.age" placeholder="请输入" maxlength="3" :readonly="!isEditable" />
-                <el-select v-model="form.ageUnit" placeholder="请选择" :readonly="!isEditable">
+                <el-select v-model="form.ageUnit" placeholder="请选择" :disabled="!isEditable">
                   <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />
                 </el-select>
               </div>
@@ -27,7 +27,10 @@
 import { ref, reactive, watch, computed, onMounted } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { LOCAL_DICTS } from "@/stores/localDicts";
-import { useDicts, useFixedDicts } from "@/hooks/useDicts";
+import { useDicts, useFixedDicts, useGroupSystemCodesDicts } from "@/hooks/useDicts";
+import {
+  ybjy_left_getPyAndRemake //获取评语、样本备注
+} from "@/api/server/ybjy/ybjy_left_yb.js";
 import dayjs from "dayjs";
 // const { fixedDicts } = useFixedDicts([
 //   "ItemResultFormatEnum " //结果格式
@@ -37,8 +40,19 @@ const { dicts } = useDicts([
   "age_unit", //年龄类别
   "dept", //科室
   "visitType", //就诊类型
+  "sample_type", //样本类型
   "nation" //民族
 ]); //数据字典
+const { groupDicts, getGroupDictList } = useGroupSystemCodesDicts(
+  [
+    // 常规的cgjy_025，微生物的wswjy_025
+    "cgjy_025",
+    "wswjy_025"
+  ],
+  "",
+  false
+); //数据字典
+
 const props = defineProps({
   sampleData: {
     type: Object,
@@ -48,6 +62,14 @@ const props = defineProps({
   isAddStatus: {
     type: Boolean,
     default: false
+  },
+  groupId: {
+    type: [String, Number],
+    default: ""
+  },
+  groupType: {
+    type: [String, Number],
+    default: ""
   }
 });
 
@@ -140,7 +162,8 @@ const formConfig = computed(() => {
       ],
       attrs: {
         placeholder: "",
-        readonly: disabled
+        readonly: disabled,
+        type: "number"
       }
     },
     // 条码号
@@ -153,7 +176,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -167,7 +190,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -184,7 +207,23 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        readonly: disabled
+        disabled: disabled
+      }
+    },
+    // 样本类型
+    {
+      type: "select",
+      label: "样本类型",
+      labelPosition: "left",
+      prop: "sampleType",
+      span: 24,
+      options: dicts.value.sample_type || [],
+      attrs: {
+        placeholder: "",
+        clearable: true,
+        labelKey: "name",
+        valueKey: "value",
+        disabled: disabled
       }
     },
     // 加急标识
@@ -200,7 +239,7 @@ const formConfig = computed(() => {
       ],
       attrs: {
         placeholder: "",
-        readonly: disabled
+        disabled: disabled
       }
     },
 
@@ -214,7 +253,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -231,7 +270,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        readonly: disabled
+        disabled: disabled
       },
       events: {
         change: (val) => {
@@ -262,7 +301,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -276,7 +315,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -401,7 +440,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 100,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -430,7 +469,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "label",
         valueKey: "value",
-        readonly: disabled
+        disabled: disabled
       }
     },
     // 床号
@@ -443,7 +482,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -457,7 +496,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -474,7 +513,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        readonly: disabled,
+        disabled: disabled,
         filterable: true
       }
     },
@@ -488,7 +527,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -502,7 +541,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: true,
+        showWordLimit: false,
         readonly: disabled
       }
     },
@@ -533,6 +572,7 @@ watch(
         form[key] = emptyForm[key];
       });
       form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
+      getPyAndRemake()
     }
   }
 );
@@ -540,7 +580,7 @@ watch(
 // 监听 sampleData 变化，更新表单
 watch(
   () => props.sampleData,
-  (newVal) => {
+  async (newVal) => {
     if (newVal && !props.isAddStatus) {
       // 非新增状态：使用传入的数据
       Object.keys(form).forEach((key) => {
@@ -553,6 +593,7 @@ watch(
       if (newVal.newlyData === 1 && !form.inspectionTime) {
         form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
       }
+      await getGroupDictList(["cgjy_025", "wswjy_025"], props.groupId);
     }
   },
   { immediate: true, deep: true }
@@ -562,10 +603,16 @@ watch(
 onMounted(() => {
   if (props.isAddStatus) {
     form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
+    getPyAndRemake()
   } else if (props.sampleData?.newlyData === 1 && !form.inspectionTime) {
     form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
   }
 });
+const getPyAndRemake = async () => {
+  let res = await ybjy_left_getPyAndRemake({ groupId: props.groupId });
+  form.inspectionComment = res.data.examCommentContent; //检验评语
+  form.remark = res.data.sampleRemarkContent; //样本备注
+};
 
 // 清空表单
 const clearForm = () => {
@@ -622,6 +669,16 @@ defineExpose({
 
   :deep(.el-input__inner) {
     font-size: 13px;
+  }
+  :deep(.baseInfoStyle_ybxx .el-select__wrapper.is-disabled) {
+    background: #ffffff !important;
+    cursor: pointer !important;
+  }
+  :deep(.baseInfoStyle_ybxx .el-select__wrapper.is-disabled .el-select__selected-item) {
+    color: #333 !important;
+  }
+  :deep(.el-select__wrapper.is-disabled input) {
+    cursor: pointer !important;
   }
 }
 </style>

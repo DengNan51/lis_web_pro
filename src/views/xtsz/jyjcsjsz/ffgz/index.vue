@@ -145,15 +145,15 @@ const emptyForm = {
   startNo: null,
   endNo: null,
   prefix: "",
-  beginTime: "",
-  endTime: "",
-  cycle: null,
+  beginTime: "00:00:00",//默认开始时间
+  endTime: "23:59:59",//默认结束时间
+  cycle: '1',//复位周期 默认日
   nextNo: null,
-  visitType: null,
+  visitType: [],//就诊类型
   sendDept: null,
   sampleGroupId: null,
   sampleGroupName: "",
-  sampleType: null,
+  sampleType: [],
   tsort: null,
   distributionGroupId: null,
   distributionGroupName: "",
@@ -180,28 +180,29 @@ const timeRangeValidator = (rule, value, callback) => {
 
 // 样本区间号校验器
 const sampleRangeValidator = (rule, value, callback) => {
-  if (form.startNo === null || form.startNo === undefined || form.endNo === null || form.endNo === undefined) {
-    callback(new Error("请输入样本区间号"));
-  } else if (form.startNo > form.endNo) {
-    callback(new Error("结束号不能小于开始号"));
-  } else {
-    callback();
-  }
+  // if (form.startNo === null || form.startNo === undefined || form.endNo === null || form.endNo === undefined) {
+  //   callback(new Error("请输入样本区间号"));
+  // } else if (form.startNo > form.endNo) {
+  //   callback(new Error("结束号不能小于开始号"));
+  // } else {
+  //   callback();
+  // }
+  callback(); // 逻辑被注释后，必须调用 callback() 让验证通过
 };
 
 const formConfig = computed(() => [
   { type: "select", label: "规则类型", span: 12, prop: "type", options: fixedDicts.value.RuleTypeEnum, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value" } },
   { type: "input", label: "规则名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入", clearable: true } },
-  { type: "slot", label: "样本区间号", span: 12, prop: "startNo", rules: [{ required: true, validator: sampleRangeValidator, trigger: "blur" }] },
-  { type: "input", label: "样本号前缀", span: 12, prop: "prefix", attrs: { placeholder: "请输入", clearable: true } },
+  { type: "slot", label: "样本区间号", span: 12, prop: "startNo", rules: [{ required: false, validator: sampleRangeValidator, trigger: "blur" }] },
+  // { type: "input", label: "样本号前缀", span: 12, prop: "prefix", attrs: { placeholder: "请输入", clearable: true } },
   { type: "slot", label: "时间范围", span: 12, prop: "rangeTime", rules: [{ required: true, validator: timeRangeValidator, trigger: "blur" }] },
   { type: "select", label: "复位周期", span: 12, prop: "cycle", rules: [{ required: true, validator: timeRangeValidator, trigger: "blur" }], options: fixedDicts.value.ResetCycleEnum, attrs: { labelKey: "name", valueKey: "value", clearable: true } },
-  { type: "input-number", label: "下一样本号", span: 12, prop: "nextNo", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { min: 1, step: 1, precision: 0, controlsPosition: "right" } },
-  { type: "select", label: "就诊类型", span: 12, prop: "visitType", options: dicts.value.visitType, attrs: { labelKey: "name", valueKey: "value", clearable: true } },
+  { type: "input-number", label: "下一样本号", span: 12, prop: "nextNo", rules: [{ required: false, message: "请输入", trigger: "blur" }], attrs: { min: 1, step: 1, precision: 0, controlsPosition: "right" } },
+  { type: "select", label: "就诊类型", span: 12, prop: "visitType", options: dicts.value.visitType, attrs: { labelKey: "name", valueKey: "value", clearable: true, multiple: true } },
   { type: "select", label: "送检科室", span: 12, prop: "sendDepts", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value", multiple: true, clearable: true, collapseTags: true, collapseTagsTooltip: true, filterable: true, clearable: true } },
   { type: "slot", label: "采样组", span: 12, prop: "sampleGroupId", clearable: true },
-  { type: "select", label: "样本类型", span: 12, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value", clearable: true } },
-  { type: "slot", label: "检验组", span: 12, prop: "distributionGroupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "select", label: "样本类型", span: 12, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value", clearable: true, multiple: true } },
+  { type: "slot", label: "分发小组", span: 12, prop: "distributionGroupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "input-number", label: "优先次序", span: 12, prop: "tsort", attrs: { min: 0, step: 1, precision: 0, controlsPosition: "right" } },
   { type: "switch", label: "急查标识", span: 12, prop: "emerFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "switch", label: "是否启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
@@ -217,7 +218,8 @@ const columns = [
   { prop: "typeName", label: "规则类型", minWidth: 100 },
   { prop: "sampleBetweenNo", label: "样本区间号", minWidth: 120, formatter: (row) => `${row.startNo || ""}-${row.endNo || ""}` },
   { prop: "sampleGroupName", label: "采样组名称", minWidth: 100 },
-  { prop: "distributionGroupName", label: "检验组", minWidth: 100 },
+  { prop: "distributionGroupName", label: "分发小组", minWidth: 100 },
+  { prop: "tsort", label: "优先次序", minWidth: 100 },
   { prop: "status", label: "是否启用", width: 110 }
 ];
 

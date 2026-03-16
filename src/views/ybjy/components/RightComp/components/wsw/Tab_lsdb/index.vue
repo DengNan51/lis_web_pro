@@ -4,7 +4,7 @@
     <el-tabs v-model="activeTab" class="flex-1 overflow-hidden" @tab-change="handleTabChange">
       <el-tab-pane v-for="tab in tabList" :key="tab.name" :label="tab.label" :name="tab.name">
         <div class="h-full overflow-hidden">
-          <component :is="tab.component" :sample-data="sampleData" />
+          <component :is="tab.component" :sample-data="sampleData" :group-id="props.groupId"/>
         </div>
       </el-tab-pane>
     </el-tabs>
@@ -18,7 +18,11 @@ const props = defineProps({
   sampleData: {
     type: Object,
     default: null
-  }
+  },
+  groupId: {
+    type: [String, Number],
+    default: ""
+  }, //检验组id
 });
 
 const activeTab = ref("jygc");

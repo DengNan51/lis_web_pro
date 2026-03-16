@@ -101,8 +101,8 @@ const initChart = () => {
     if (firstSeries.data && Array.isArray(firstSeries.data)) {
       xAxisCategories = firstSeries.data.map((dataItem) => {
         // 提取日期、仪器名称、数量
-        const date = dataItem.date || "";
-        const yqName = dataItem.yqName || "";
+        const date = dataItem.date;
+        const yqName = dataItem.yqName;
         const count = dataItem.count !== undefined ? dataItem.count : "";
         // 用空格连接，后续会用split分割
         return `${date} ${yqName} ${count}`.trim();
@@ -118,48 +118,44 @@ const initChart = () => {
 
   // 如果提供了自定义Y轴数据
   if (yAxisData && Array.isArray(yAxisData) && yAxisData.length > 0) {
-    // 提取所有刻度值
-    const values = yAxisData.map((item) => item.value);
-    // 计算Y轴最小值和最大值
-    const minValue = Math.min(...values);
-    const maxValue = Math.max(...values);
+    // 按 value 升序排序，确保刻度顺序正确
+    const sortedYAxisData = [...yAxisData].sort((a, b) => a.value - b.value);
 
-    // 计算刻度间隔，确保所有yAxisData中的刻度都显示
-    // 例如：yAxisData = [2.5, 3, 3.5, 4...]，最小间隔是0.5
-    let interval;
-    if (values.length > 1) {
-      // 对值进行升序排序
-      const sortedValues = [...values].sort((a, b) => a - b);
-      // 计算相邻刻度之间的间隔
-      const intervals = [];
-      for (let i = 1; i < sortedValues.length; i++) {
-        intervals.push(sortedValues[i] - sortedValues[i - 1]);
-      }
-      // 使用最小间隔作为Y轴刻度间隔
-      interval = Math.min(...intervals);
-    } else {
-      // 只有一个刻度时，默认间隔为1
-      interval = 1;
-    }
+    // 提取所有刻度值
+    const values = sortedYAxisData.map((item) => item.value);
+    const minValue = values[0]; // 最小值
+    const maxValue = values[values.length - 1]; // 最大值
+
+    // 计算刻度间隔
+    const interval = values.length > 1 ? (maxValue - minValue) / (values.length - 1) : 1;
+
+    // console.log("minValue", minValue);
+    // console.log("maxValue", maxValue);
+    // console.log("刻度数量", values.length);
+    // console.log("刻度间隔", interval);
+
+    // 创建值到标签的映射（用于精确查找）
+    const valueToLabelMap = new Map();
+    sortedYAxisData.forEach((item) => {
+      valueToLabelMap.set(item.value, item.label);
+    });
 
     yAxisConfig = {
       type: "value", // 数值轴
+      scale: true, // 不强制包含0，严格按照min和max显示
       min: minValue, // Y轴最小值
       max: maxValue, // Y轴最大值
-      interval: interval, // 刻度间隔（如0.5），确保所有yAxisData的值都显示
+      splitNumber: values.length - 1, // 刻度段数（刻度数量-1），强制均匀分割
       axisLabel: {
         // 自定义Y轴标签显示格式
         formatter: (value) => {
-          // 根据刻度值查找对应的label
-          // 使用Math.abs判断，允许0.01的误差
-          const item = yAxisData.find((d) => Math.abs(d.value - value) < 0.01);
-          if (item && item.label) {
-            // 显示格式："A+(2.5)" 或 "B(3.5)"
-            // return `${item.label}(${item.value})`;
-            return `${item.value}`;
+          // 精确匹配
+          if (valueToLabelMap.has(value)) {
+            return valueToLabelMap.get(value);
           }
-          // 如果找不到对应的label，返回空字符串
-          return "";
+
+          // 精确匹配失败，显示原始值（便于调试）
+          return value;
         },
         interval: 0 // 显示所有刻度标签，不跳过任何标签
       },
@@ -299,7 +295,7 @@ const initChart = () => {
     // 标题配置
     title: {
       show: !!props.chartData.title, // 如果有标题才显示
-      text: props.chartData.title || "", // 标题文字
+      text: props.chartData.title, // 标题文字
       left: "left", // 居中显示
       top: 10, // 距离顶部10px
       textStyle: {
@@ -330,20 +326,19 @@ const initChart = () => {
         // 遍历所有系列，显示每个系列在当前X轴位置的数据
         params.forEach((param) => {
           if (!param.data) return;
-
           html += '<div style="margin-bottom: 5px; padding: 3px 0;">';
 
           // 系列名称和颜色标记（圆点）
           html += `<div style="margin-bottom: 3px;">
             <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${param.color}; margin-right: 5px;"></span>
-            <strong>${param.seriesName || ""}</strong>
+            <strong>${param.seriesName}</strong>
           </div>`;
 
           // 显示详细数据
           if (param.data && param.data.rawData) {
             const rawData = param.data.rawData;
             // 测量值
-            html += `<div style="padding-left: 15px;">测量值: <strong>${rawData.value || ""}</strong></div>`;
+            html += `<div style="padding-left: 15px;">测量值: <strong>${rawData.value}</strong></div>`;
 
             // 仪器名称
             if (rawData.yqName) {
@@ -397,7 +392,8 @@ const initChart = () => {
       },
       axisTick: {
         show: true, // 显示刻度线
-        inside: true // 刻度线显示在内侧
+        inside: true, // 刻度线显示在内侧
+        show: false // 不显示X轴刻度线
       },
       axisLabel: {
         // 自定义X轴标签显示格式
@@ -410,9 +406,9 @@ const initChart = () => {
           // 88
           const parts = value.split(" ");
           if (parts.length >= 3) {
-            const date = parts[0] || ""; // 日期
-            const yqName = parts[1] || ""; // 仪器名称
-            const count = parts[2] || ""; // 数量
+            const date = parts[0]; // 日期
+            const yqName = parts[1]; // 仪器名称
+            const count = parts[2]; // 数量
             return `${date}\n${yqName}\n${count}`; // 用换行符\n分隔
           }
           return value;

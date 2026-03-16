@@ -140,6 +140,9 @@
 
     <!-- 专家审核规则弹框（微生物） -->
     <DialogZjshWsw ref="zjshWswDialogRef" />
+
+    <!-- 危急值处理弹框 -->
+    <Dialog_ybjg_wjzcl ref="wjzclDialogRef" />
   </el-dialog>
 </template>
 
@@ -150,6 +153,7 @@ import ShowTable from "@/components/showTable/index.vue";
 import DialogConfirm from "./Dialog_plcl_plcs_confirm.vue";
 import DialogZjshLjz from "./Dialog_zjsh_ljz.vue";
 import DialogZjshWsw from "./Dialog_zjsh_wsw.vue";
+import Dialog_ybjg_wjzcl from "../RightComp/components/ljz/Dialog_ybjg_wjzcl.vue";
 import jgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
 import yzjgIcon from "@/assets/image/ybcl_view/icons/严重警告.svg";
@@ -158,7 +162,8 @@ import {
   ybjy_left_batchFirstCheck, //批量初审
   ybjy_left_batchMicroCheckQuery,
   ybjy_left_auditProfessorRule, //审核专家审核规则
-  ybjy_left_auditProfessorRule_wsw //审核专家审核规则_微生物
+  ybjy_left_auditProfessorRule_wsw, //审核专家审核规则_微生物
+  ybjy_left_checkWjzStatus //校验是否有危急值
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import {
   ybjy_ty_xgyz_reportDetail, //微生物报告详情
@@ -178,6 +183,10 @@ const props = defineProps({
   groupId: {
     type: [String, Number],
     default: ""
+  },
+  makeSureOrAuditObj: {
+    type: Object,
+    default: () => ({})
   }
 });
 
@@ -221,6 +230,7 @@ const microbeTableRef = ref(); // 微生物培养结果表格引用
 const dialogConfirmRef = ref();
 const zjshLjzDialogRef = ref(); // 专家审核规则弹框（临检/通用）
 const zjshWswDialogRef = ref(); // 专家审核规则弹框（微生物）
+const wjzclDialogRef = ref(); // 危急值处理弹框
 
 // 选中的样本数据
 const selectedSamples = ref([]);
@@ -338,7 +348,7 @@ const open = async (data, objPorps) => {
  */
 const resetForm = () => {
   Object.assign(searchForm, {
-    inspectionDate: new Date().toISOString().split("T")[0],
+    inspectionDate: dayjs().format("YYYY-MM-DD"),
     visitType: "",
     sampleNos: "",
     isIntelligentSuccess: "0",
@@ -548,7 +558,7 @@ const handleSearch = () => {
  */
 const handleReset = () => {
   Object.assign(searchForm, {
-    inspectionDate: dayjs().format("YYYY-MM-DD HH:mm:ss"),
+    inspectionDate: dayjs().format("YYYY-MM-DD"),
     visitType: "",
     sampleNos: "",
     isIntelligentSuccess: "0",
@@ -617,7 +627,7 @@ const checkBatchProfessorRule = async () => {
       }
     } else if (groupType === "2" || groupType === 2) {
       // 微生物：调用 ybjy_left_auditProfessorRule_wsw
-      const res = await ybjy_left_auditProfessorRule_wsw({ ids: sampleIds });
+      const res = await ybjy_left_auditProfessorRule_wsw({ ids: sampleIds, groupId: props.groupId });
 
       if (res?.code === 0 || res?.code === 200) {
         if (res.data && Array.isArray(res.data) && res.data.length > 0) {
@@ -627,6 +637,10 @@ const checkBatchProfessorRule = async () => {
         }
         // data 长度 = 0：继续执行
         return true;
+      } else {
+        // 接口返回非 200，中断执行
+        console.error("批量专家审核规则接口返回失败：", res);
+        return false;
       }
     }
 
@@ -634,8 +648,8 @@ const checkBatchProfessorRule = async () => {
     return true;
   } catch (error) {
     console.error("批量专家审核规则检查失败：", error);
-    // 接口失败时继续执行
-    return true;
+    // 接口异常时中断执行
+    return false;
   }
 };
 
@@ -648,13 +662,38 @@ const handleConfirm = async () => {
     return;
   }
 
-  // 先检查专家审核规则
+  // 步骤1：危急值校验（根据系统参数判断是否需要校验）
+  try {
+    // 获取系统参数：判断在哪个环节校验危急值
+    const groupType = props.groupType;
+    let paramCode = groupType === "1" || groupType === 1 ? "cgjy_012" : "wswjy_012";
+    const paramValue = props.makeSureOrAuditObj?.[paramCode]?.paramValue;
+
+    // paramValue = "1" 在审核前校验（初审/复审）
+    // 批量初审和批量审核都属于审核环节
+    const shouldCheck = paramValue === "1";
+
+    if (shouldCheck) {
+      const sampleIds = selectedLeftRows.value.map((row) => row.id);
+      const res = await ybjy_left_checkWjzStatus({ ids: sampleIds });
+
+      if (res?.data === true) {
+        // 有危急值，打开危急值处理弹框
+        wjzclDialogRef.value?.open(props.groupId);
+        return; // 阻止后续操作
+      }
+    }
+  } catch (error) {
+    console.error("危急值校验失败:", error);
+  }
+
+  // 步骤2：检查专家审核规则
   const canProceed = await checkBatchProfessorRule();
   if (!canProceed) {
     return; // 用户取消
   }
 
-  // 打开审核确认弹框
+  // 步骤3：打开审核确认弹框
   dialogConfirmRef.value?.open(selectedLeftRows.value, checkType.value);
 };
 
