@@ -100,11 +100,11 @@
   import { ElMessage, ElMessageBox } from "element-plus";
   import { ArrowDown } from "@element-plus/icons-vue";
 
-  import jgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
+  import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
   import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
-  import yzjgIcon from "@/assets/image/ybcl_view/icons/严重警告.svg";
-  import fbcgIcon from "@/assets/image/ybcl_view/icons/发布成功.svg";
-  import fbsbIcon from "@/assets/image/ybcl_view/icons/发布失败.svg";
+  import yzjgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
+  import fbcgIcon from "@/assets/image/ybcl_view/icons/发送成功.svg";
+  import fbsbIcon from "@/assets/image/ybcl_view/icons/发送失败.svg";
   import yangIcon from "@/assets/image/ybcl_view/icons/阳.svg";
   import yinIcon from "@/assets/image/ybcl_view/icons/阴.svg";
   import DialogJgywjz from "../Tab_tp_jz_py/components/dialog_jgywjz.vue";
