@@ -1,7 +1,7 @@
 <template>
   <el-dialog 
     v-model="dialogVisible" 
-    title="打印预览" 
+    :title="dialogTitle" 
     :close-on-click-modal="false" 
     :close-on-press-escape="false"
     @close="handleClose"
@@ -13,7 +13,7 @@
     </div>
     <template #footer>
       <div class="toolbar">
-        <el-button type="primary" @click="handlePrint">打印</el-button>
+        <el-button v-if="showPrintBtn" type="primary" @click="handlePrint">打印</el-button>
         <el-button @click="handleClose">关闭</el-button>
       </div>
     </template>
@@ -34,6 +34,8 @@ import {
 
 // ==================== 状态管理 ====================
 const dialogVisible = ref(false);
+const dialogTitle = ref('打印预览');
+const showPrintBtn = ref(true);
 const printConfig = ref({});
 const queryParams = ref({});
 const isLoading = ref(false);
@@ -54,7 +56,7 @@ const { uploadPrintRecords } = usePrintRecordUploader();
 
 /**
  * 打开弹窗并初始化编辑器
- * @param {Object} config - 打印配置 { projectCode, token, baseUrl, model }
+ * @param {Object} config - 打印配置 { projectCode, token, baseUrl, model, title, showPrintBtn }
  * @param {Object} params - 业务参数 { templateGroups, id }
  */
 const open = (config = {}, params = {}) => {
@@ -71,6 +73,10 @@ const open = (config = {}, params = {}) => {
     token: config.token,
     model: config.model || 'preview'
   };
+
+  // 设置标题和打印按钮显示状态
+  dialogTitle.value = config.title || '打印预览';
+  showPrintBtn.value = config.showPrintBtn !== false;
 
   queryParams.value = params;
   dialogVisible.value = true;
@@ -168,6 +174,8 @@ const cleanupEditor = () => {
 const handleClose = () => {
   cleanupEditor();
   dialogVisible.value = false;
+  dialogTitle.value = '打印预览';
+  showPrintBtn.value = true;
   isLoading.value = false;
   printConfig.value = {};
   queryParams.value = {};

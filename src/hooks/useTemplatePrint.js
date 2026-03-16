@@ -144,6 +144,8 @@ export function useTemplatePrint() {
      * @param {Boolean} options.needBeforeAction - 是否需要执行前置操作，默认 false
      * @param {Boolean} options.showLoading - 是否显示全局 loading，默认 true
      * @param {String} options.loadingText - loading 提示文本，默认 '正在加载打印预览...'
+     * @param {String} options.title - 弹窗标题，默认 '打印预览'
+     * @param {Boolean} options.showPrintBtn - 是否显示打印按钮，默认 true
      */
     const openTemplatePrint = async (options = {}) => {
         const {
@@ -153,7 +155,9 @@ export function useTemplatePrint() {
             model = 'print',
             needBeforeAction = false,
             showLoading = true,
-            loadingText = '正在加载打印预览...'
+            loadingText = '正在加载打印预览...',
+            title = '打印预览',
+            showPrintBtn = true
         } = options
 
         if (!templatePrintRef.value) {
@@ -201,7 +205,9 @@ export function useTemplatePrint() {
                 projectCode: config.projectCode,
                 token: config.token,
                 baseUrl: config.serverUrl,
-                model
+                model,
+                title,
+                showPrintBtn
             }, {
                 templateGroups,  // 传入按模板分组的数据
                 // 保留原始行数据的第一个 id（用于兼容旧逻辑）

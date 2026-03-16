@@ -100,6 +100,9 @@
 
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
+    
+    <!-- 模板打印弹窗 -->
+    <DialogTemplatePrint ref="templatePrintRef" />
   </div>
 </template>
 
@@ -115,7 +118,9 @@ import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
 import Dialog_zftm from "./Dialog_zftm.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import dayjs from "dayjs";
 import { getPrintConfigApi } from "@/api/server/print";
 
@@ -174,6 +179,9 @@ const printDialogColumns = ref([]);
 
 // 使用通用的 PDF 打印 Hook
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
+
+// 使用模板打印 Hook
+const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
@@ -331,11 +339,24 @@ const handleStatusChange = async (action) => {
         await printBarcodeByVisitType(selectedRows.value, baseConfig);
       }
     },
-    // 申请单（后续完善）
+    // 申请单
     apply: {
-      needSelection: false,
+      needSelection: true,
       handler: async () => {
-        ElMessage.info("申请单功能后续完善");
+        if(selectedRows.value.length >= 2){
+          ElMessage.warning('不支持批量查看申请单')
+          return
+        }
+
+        // 打开申请单查看弹窗
+        await openTemplatePrint({
+          rowData: selectedRows.value,
+          templateField: 'printTemplate',
+          idField: 'microbeIds',
+          model: 'preview',
+          title: '查看申请单', // 自定义标题
+          showPrintBtn: false // 隐藏打印按钮
+        });
       }
     },
     // 作废
