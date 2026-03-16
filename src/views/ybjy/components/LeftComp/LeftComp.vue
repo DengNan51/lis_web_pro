@@ -146,7 +146,7 @@
                     <div v-else class="divBox" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
                   </el-tooltip> -->
                   <el-tooltip class="box-item" effect="dark" :content="getStatusTooltip(status)" raw-content placement="top-start">
-                    <!-- <img v-if="status.id === 10" src="@/assets/image/ybcl_view/icons/发布成功.svg" alt="" /> -->
+                    <!-- <img v-if="status.id === 10" src="@/assets/image/ybcl_view/icons/发送成功.svg" alt="" /> -->
                     <span v-if="status.id === '12'" class="flex items-center gap-[8px]">
                       <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="w-[20px] h-[20px]" />
                     </span>
@@ -241,26 +241,32 @@
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <div class="divBox fu_statusStyle">反</div>
+                      <div class="divBox fanshen_statusStyle">反</div>
                       <span class="titleSpan">反审</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <div class="divBox fu_statusStyle">删</div>
+                      <div class="divBox fanshen_statusStyle">删</div>
                       <span class="titleSpan">删除</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <div class="divBox fu_statusStyle">急</div>
-                      <span class="titleSpan">急</span>
+                      <div class="divBox fanshen_statusStyle">急</div>
+                      <span class="titleSpan">加急</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <img src="@/assets/image/ybcl_view/icons/打印.svg" alt="" />
-                      <span class="titleSpan">打印</span>
+                      <img src="@/assets/image/ybcl_view/icons/已打印.svg" alt="" />
+                      <span class="titleSpan">已打印</span>
+                    </div>
+                  </el-dropdown-item>
+                  <el-dropdown-item>
+                    <div class="downOtherIcons">
+                      <img src="@/assets/image/ybcl_view/icons/异常.svg" alt="" />
+                      <span class="titleSpan">异常</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
@@ -271,26 +277,20 @@
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <img src="@/assets/image/ybcl_view/icons/严重警告.svg" alt="" />
-                      <span class="titleSpan">严重警告</span>
-                    </div>
-                  </el-dropdown-item>
-                  <el-dropdown-item>
-                    <div class="downOtherIcons">
                       <img src="@/assets/image/ybcl_view/icons/危急.svg" alt="" />
                       <span class="titleSpan">危急</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <img src="@/assets/image/ybcl_view/icons/发布成功.svg" alt="" />
-                      <span class="titleSpan">发布成功</span>
+                      <img src="@/assets/image/ybcl_view/icons/发送成功.svg" alt="" />
+                      <span class="titleSpan">发送成功</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <img src="@/assets/image/ybcl_view/icons/发布失败.svg" alt="" />
-                      <span class="titleSpan">发布失败</span>
+                      <img src="@/assets/image/ybcl_view/icons/发送失败.svg" alt="" />
+                      <span class="titleSpan">发送失败</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
@@ -983,14 +983,14 @@ defineExpose({
 
   //   检验中
   .jyz_statusStyle {
-    color: #3562ec;
-    background: #d9e1ff;
+    color: #4497A6;
+    background: #D6F1F6;
   }
 
   //检验确认
   .jyqr_statusStyle {
-    color: #3562ec;
-    background: #d9e1ff;
+    color: #4497A6;
+    background: #D6F1F6;
   }
 
   //   初
@@ -1013,21 +1013,21 @@ defineExpose({
 
   //反审
   .fanshen_statusStyle {
-    color: #e37318;
-    background: #ffd9c2;
+    color: #D54941;
+    background: #FFD8D2;
   }
 
   //删除
   .delete_statusStyle {
     //褐色字
-    color: #dbbebd;
-    background: #ca6160;
+    color: #D54941;
+    background: #FFD8D2;
   }
 
   //急诊
   .jz_statusStyle {
-    color: #e37318;
-    background: #ffd9c2;
+    color: #D54941;
+    background: #FFD8D2;
     border-radius: 4px;
   }
 
