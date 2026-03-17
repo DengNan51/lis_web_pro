@@ -310,8 +310,8 @@ export const phzbzc_editConfig = (data) => {
 };
 //靶值标准差---查询上次批号设置值 get /qc/base/period/lastSettings}
 export const phzbzc_getLastSettings = (data) => {
-  return http.request("get", `/qc/base/period/lastSettings`, {
-    data: data
+  return http.request("get", `/qc/base/period/lastSettings/${data.materialBatchId}`, {
+    // params: data
   });
 };
 

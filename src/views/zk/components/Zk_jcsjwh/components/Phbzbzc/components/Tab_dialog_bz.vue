@@ -91,7 +91,8 @@ import {
 } from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
   basicInfo: { type: Object, default: () => ({}) },
-  searchInstrumentId: { type: [Number, String], default: 0 }
+  searchInstrumentId: { type: [Number, String], default: 0 },
+  selectedPh: { type: Object, default: () => ({}) }
 });
 
 const tableRef = ref();
@@ -189,13 +190,25 @@ const handleCalc = async () => {
  * 复制上次批号设置值
  */
 const handleCopyPrevious = () => {
-  phzbzc_getLastSettings().then((res) => {
+  phzbzc_getLastSettings({
+    materialBatchId: props.selectedPh.id
+  }).then((res) => {
     if (res.code == 200) {
-      tableData.value = res.data?.details || [];
+      // tableData.value = res.data?.details || [];
       ElMessage.success("复制成功");
+
+      // 遍历tableData，对内部的靶值，标准差，cv，特殊处理进行赋值，通过itemId匹配res.data?.details
+      tableData.value.forEach((item) => {
+        const targetItem = res.data?.details.find((i) => i.itemId == item.itemId);
+        if (targetItem) {
+          item.targetValue = targetItem.targetValue;
+          item.stdDev = targetItem.stdDev;
+          item.cvValue = targetItem.cvValue;
+          item.specialHandle = targetItem.specialHandle;
+        }
+      });
     }
   });
-
 };
 
 /**
