@@ -55,23 +55,14 @@ const printfn = ({ page, data, type, css, cssUrl = [] }) => {
 $ob.on("web_print", printfn);
 
 onMounted(async () => {
-  // http://ip:端口/ybcj?appId=zyxx-jcpt&visitId=2024002001&orgId=H10086&jobNumber=999&nonceStr=6365401449bc4a56b5b1b741f4ffc8bd&timestamp=1762226784153&signature=91eb91aa4dcca15a568deb697ec72e3f68f3953b53f0903bcd7b975d31d601e7&deptId
+
 
   const url = new URL(window.location.href);
-  console.log("url", url, url.href);
-  console.log('window.location.href.split("?")[1]', window.location.href.split("?")[1]);
-  console.log("urlParams", urlParams);
-  console.log("params", params);
-
   const hrefParams = new URLSearchParams(url.href);
   // 获取url.href上的参数 并转换为对象
   const hrefParamsObj = Object.fromEntries(hrefParams);
-  console.log("hrefParams", hrefParams);
-  console.log("hrefParamsObj", hrefParamsObj);
-
   // 单点登录（appId + signature）
   if (params.appId && params.signature) {
-    console.log("进来了params", params);
     hiddenHeader.value = params.showHeader === "0" || params.showHeader === 0;
     // 单点登录，并跳转到对应路由带上对应参数进行处理
     loginTicket(
@@ -81,6 +72,7 @@ onMounted(async () => {
       {
         path: params.routerPath,
         query: {
+          ...params,
           deptId: params.deptCode
         }
       }
@@ -96,6 +88,7 @@ onMounted(async () => {
       {
         path: hrefParamsObj.routerPath,
         query: {
+          ...hrefParamsObj,
           deptId: hrefParamsObj.deptCode
         }
       }
