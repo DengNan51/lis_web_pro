@@ -245,6 +245,7 @@
     if (!row) return;
 
     let maxWarnLevel = 0;
+    let alertContent = []; // 收集 warnLevel 为 3 的数据
 
     (smearDynamicCols.value || []).forEach((col) => {
       if (getEditorType(row, col) !== "select") return;
@@ -252,10 +253,20 @@
       const selectedOpts = getSelectedOptionsForCol(row, col);
       selectedOpts.forEach((opt) => {
         maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));
+        
+        // 如果 warnLevel 为 3，收集列名和结果值
+        if (toNumberOrZero(opt?.warnLevel) === 3) {
+          alertContent.push({
+            columnName: col?.label || col?.prop, // 列名
+            result: opt?.value || opt?.label // 选择的值
+          });
+        }
       });
     });
 
     row.alertLevel = maxWarnLevel.toString();
+    // 将收集的警告内容保存到行数据中
+    row.alertContent = alertContent;
   };
 
   // 将接口返回的动态列定义转换为页面可用的列配置
@@ -367,6 +378,12 @@
       if (!col?.multiple) return;
       payload[col.prop] = joinToCommaString(payload[col.prop]);
     });
+
+    // 确保 alertContent 字段被包含
+    if (r.alertContent && Array.isArray(r.alertContent)) {
+      payload.alertContent = r.alertContent;
+    }
+
     return payload;
   };
 

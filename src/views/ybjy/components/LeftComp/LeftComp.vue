@@ -315,7 +315,7 @@
 
     <!-- 右侧：样本基本信息（根据 showSampleInfo 控制显示） -->
     <div v-if="showSampleInfo" class="w-[300px] h-full overflow-hidden">
-      <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :groupId="props.groupId" :groupType="props.groupType" :is-add-status="isAddStatus" />
+      <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :groupId="props.groupId" :groupType="props.groupType" :isEditBarCode="props.isEditBarCode" :is-add-status="isAddStatus" />
     </div>
 
     <!-- 右键菜单 -->
@@ -350,6 +350,16 @@ const props = defineProps({
     default: ""
   },
   groupType: {
+    type: [String, Number],
+    default: ""
+  }, 
+ // 是否能编辑条码号
+   isEditBarCode: {
+    type: [String, Number],
+    default: ""
+  },
+   // 核收列表默认日期范围
+   defaultDateRange: {
     type: [String, Number],
     default: ""
   },
@@ -749,6 +759,38 @@ watch(
     }
   },
   { immediate: true } // 立即执行，设置默认值
+);
+
+// 监听defaultDateRange变化，设置默认的today值
+watch(
+  () => props.defaultDateRange,
+  (newVal) => {
+    if (newVal !== null && newVal !== undefined && newVal !== '') {
+      // 根据defaultDateRange值设置：
+      // 0 -> 七天内（只设置日期范围，不选中单选）
+      // 1 -> 三天内 (3)  
+      // 2 -> 当日 (1)
+      switch (String(newVal)) {
+        case '0':
+          // 七天内：直接设置日期范围，不选中单选按钮
+          const today = dayjs();
+          const sevenDaysRange = [
+            today.subtract(6, "day").format("YYYY-MM-DD"),
+            today.format("YYYY-MM-DD")
+          ];
+          searchForm.dateRange = sevenDaysRange;
+          searchForm.today = null; // 清空单选选中
+          break;
+        case '1':
+          searchForm.today = 3; // 三天内
+          break;
+        case '2':
+          searchForm.today = 1; // 当日
+          break;
+      }
+    }
+  },
+  { immediate: true } // 立即执行
 );
 
 // 监听日期范围变化，检查是否需要清空today选中

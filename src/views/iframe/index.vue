@@ -14,6 +14,7 @@ import Dialog from "./components/dialog.vue"
 import { getBiAuth } from "@/api/public";
 import { ref, watch, onMounted, computed, onUnmounted, nextTick } from "vue";
 import { useRoute } from "vue-router";
+import { ElMessage } from "element-plus";
 
 // 接收 props（优先级高于 route.query）
 const props = defineProps({
@@ -82,7 +83,7 @@ const getAuthCode = async () => {
   // 获取容器尺寸
   await nextTick();
   updateContainerSize();
-  
+
   const { width, height } = containerSize.value;
   console.log('当前容器宽度:', width, '高度:', height);
 
@@ -151,18 +152,26 @@ const handleBiIframeCallback = (event) => {
     const dialogData = event.data.data
 
     console.log('收到 BI 按钮弹窗消息:', dialogData)
-    data.value = dialogData
-    flag.value = true
-
     dialogType.value = event.data.data.projectInfo
-    if (event.data.data.projectInfo === 'lis_web_pro') {
+    if (
+      dialogType.value === 'sjzpxmhgl' ||
+      dialogType.value === 'snzpxmkzl' ||
+      dialogType.value === 'sjzpxmcjl' ||
+      dialogType.value === 'jyxmtdpjffsyl'
+    ) {
       dialogWidth.value = '85%'
       dialogTitle.value = '设置统计信息'
 
-    } else {
+    } else if (dialogType.value === 'wjztbjsl') {
       dialogTitle.value = '危急值通报事件'
       dialogWidth.value = '25%'
+    } else {
+      ElMessage.warning('未收到【智绘系统】传递的项目信息')
+      return
     }
+
+    data.value = dialogData
+    flag.value = true
   }
 };
 
@@ -204,7 +213,7 @@ onMounted(() => {
   getAuthCode();
 
   window.addEventListener("message", handleBiIframeCallback);
-  
+
   // 监听窗口大小变化
   window.addEventListener("resize", updateContainerSize);
 });
