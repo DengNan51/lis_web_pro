@@ -125,7 +125,8 @@ const query = reactive({
   visitType: "",
   keyword: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
-  deptId: ""
+  deptId: "",
+  inpIdList: ""
 });
 
 const tagCount = ref([]);
@@ -183,7 +184,8 @@ const getListApi = async (params) => {
     returnTimeStart: query.dateRange?.[0] || undefined,
     returnTimeEnd: query.dateRange?.[1] || undefined,
     deptId: query.deptId || undefined,
-    status: 8 // 8-已退回
+    status: 8, // 8-已退回
+    inpIdList: query.inpIdList
   });
   return res;
 };
@@ -196,7 +198,8 @@ const getTagCount = async () => {
       returnTimeStart: query.dateRange?.[0],
       returnTimeEnd: query.dateRange?.[1],
       applyDeptId: query.deptId,
-      status: 8 // 8-已退回
+      status: 8, // 8-已退回
+      inpIdList: query.inpIdList
     });
     if (res && res.data) {
       tagCount.value = res.data;
@@ -330,6 +333,7 @@ onMounted(() => {
   // 检查路由参数中是否有 deptId
   if (route.query.deptId) {
     query.deptId = route.query.deptId;
+    query.inpIdList = route.query.inpIdList;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }
 
