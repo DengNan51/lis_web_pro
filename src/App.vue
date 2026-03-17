@@ -2,7 +2,7 @@
  * @Author: yingjb bnaohaore@163.com
  * @Date: 2024-05-16 15:22:01
  * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-03-17 10:46:53
+ * @LastEditTime: 2026-03-17 10:49:52
  * @FilePath: \hisDom\src\App.vue
  * @Description: 这是默认设置,请设置`customMade`, 打开koroFileHeader查看配置 进行设置: https://github.com/OBKoro1/koro1FileHeader/wiki/%E9%85%8D%E7%BD%AE
 -->
@@ -58,14 +58,20 @@ onMounted(async () => {
   // http://ip:端口/ybcj?appId=zyxx-jcpt&visitId=2024002001&orgId=H10086&jobNumber=999&nonceStr=6365401449bc4a56b5b1b741f4ffc8bd&timestamp=1762226784153&signature=91eb91aa4dcca15a568deb697ec72e3f68f3953b53f0903bcd7b975d31d601e7&deptId
 
   const url = new URL(window.location.href);
-  console.log("url", url,url.href);
-  console.log('window.location.href.split("?")[1]',window.location.href.split("?")[1])
+  console.log("url", url, url.href);
+  console.log('window.location.href.split("?")[1]', window.location.href.split("?")[1]);
   console.log("urlParams", urlParams);
   console.log("params", params);
 
+  const hrefParams = new URLSearchParams(url.href);
+  // 获取url.href上的参数 并转换为对象
+  const hrefParamsObj = Object.fromEntries(hrefParams);
+  console.log("hrefParams", hrefParams);
+  console.log("hrefParamsObj", hrefParamsObj);
+
   // 单点登录（appId + signature）
   if (params.appId && params.signature) {
-    console.log('进来了')
+    console.log("进来了params", params);
     hiddenHeader.value = params.showHeader === "0" || params.showHeader === 0;
     // 单点登录，并跳转到对应路由带上对应参数进行处理
     loginTicket(
@@ -80,15 +86,8 @@ onMounted(async () => {
       }
     );
     return;
-  }else{
-    // url.href 是 字符串 http://10.0.15.11:100/?deptId=081008&orgId=H65402100069&appId=area-lis&timestamp=1773714896513&inpIdList=IH2025072200007%2CIH2025072200012%2CIH2025072200011%2CIH2026022400002%2CIH2025072200006%2CIH2025082600001&jobNumber=189&signature=1094c3176984beebd9fb8fb1dd5bd068616ad7de4282dded464934e326a68cdb
-    // 需要跳转到登录页面
-    // 获取url.href上的参数 并转换为对象
-    const hrefParams = new URLSearchParams(url.href);
-    const hrefParamsObj = Object.fromEntries(hrefParams);
-    console.log("hrefParams", hrefParams);
-    console.log("hrefParamsObj", hrefParamsObj);
-    hiddenHeader.value = hrefParamsObj.showHeader === "0" || hrefParamsObj.showHeader === "0";
+  } else if (hrefParamsObj.appId && hrefParamsObj.signature) {
+    hiddenHeader.value = hrefParamsObj.showHeader === "0" || hrefParamsObj.showHeader === 0;
     // 单点登录，并跳转到对应路由带上对应参数进行处理
     loginTicket(
       {
