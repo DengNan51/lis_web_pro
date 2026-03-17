@@ -544,10 +544,7 @@ const checkCriticalValue = async (ids, actionType) => {
     }
 
     // 调用危急值校验接口
-    const res = await ybjy_left_checkWjzStatus({ ids }).catch(res => {
-      console.error("危急值校验接口调用失败:", res);
-      return true; // 出错时阻止执行
-    });
+    const res = await ybjy_left_checkWjzStatus({ ids })
 
     if (res?.data === true) {
       // 有危急值，打开危急值处理弹框
@@ -559,7 +556,7 @@ const checkCriticalValue = async (ids, actionType) => {
     return false; // 无危急值，继续后续操作
   } catch (error) {
     console.error("危急值校验失败:", error);
-    return false; // 出错时继续执行
+    return true; // 出错时阻止执行
   }
 };
 
