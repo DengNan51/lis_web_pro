@@ -120,6 +120,8 @@ const loadCommentData = async () => {
       // 更新操作人信息
       commentData.operatorUser = res.data.operatorUser;
       commentData.operatorTime = res.data.operatorTime;
+      commentData.id = res.data.id
+
     }
   } catch (error) {
     console.error("加载描述结果/审核意见失败:", error);
@@ -143,6 +145,7 @@ const handleSave = async () => {
   try {
     const saveData = {
       sampleId: props.sampleData.id,
+      id:commentData.id,
       resultDescription: commentData.resultDescription,
       auditComment: commentData.auditComment
     };
@@ -165,6 +168,8 @@ const handleSave = async () => {
 
       emit("save", { ...commentData, activeTab: activeTab.value });
       ElMessage.success(`${activeTab.value === "bacteria" ? "描述结果" : "审核意见"}保存成功`);
+        // 保存成功后，重新查询数据刷新
+      await loadCommentData();
     } else {
       ElMessage.error(res.message || "保存失败");
     }
