@@ -46,7 +46,7 @@
                 <el-table-column prop="sensitivityId" label="药敏组" min-width="120">
                   <template #default="{ row }">
                     <template v-if="row.__editing">
-                      <el-select v-model="row.sensitivityId" filterable allow-create default-first-option class="w-full" placeholder="请选择" clearable @change="(value) => handleDrugSensitiveChange(value, row)">
+                      <el-select v-model="row.sensitivityId" filterable default-first-option class="w-full" placeholder="请选择" clearable @change="(value) => handleDrugSensitiveChange(value, row)">
                         <el-option v-for="opt in drugSensitiveOptions" :key="opt.sensitivityId" :value="opt.sensitivityId" :label="opt.drugSensitivityGroup" />
                       </el-select>
                     </template>
@@ -61,7 +61,6 @@
                       <el-select
                         v-model="row.microbeId"
                         filterable
-                        allow-create
                         default-first-option
                         class="w-full"
                         placeholder="请选择"
