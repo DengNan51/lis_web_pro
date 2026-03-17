@@ -9,42 +9,29 @@
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select
-          v-model="query.visitType"
-          placeholder="请选择"
-          clearable
-          class="w-[80px]"
-          :empty-values="[null, undefined]"
-          :value-on-clear="''"
-          @change="
+        <el-select v-model="query.visitType" placeholder="请选择" clearable class="w-[80px]"
+          :empty-values="[null, undefined]" :value-on-clear="''" @change="
             (val) => {
               if (val === '2') {
                 query.dept = store_sso.ssoData?.data?.deptId;
               }
             }
-          "
-        >
+          ">
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]"
+          @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
-        <el-date-picker
-          v-model="query.dateRange"
-          type="datetimerange"
-          range-separator="-"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          value-format="YYYY-MM-DD HH:mm:ss"
-          format="YYYY-MM-DD HH:mm:ss"
-          class="!w-[360px]"
-          :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
-        />
+        <el-date-picker v-model="query.dateRange" type="datetimerange" range-separator="-" start-placeholder="开始日期"
+          end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]"
+          :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]" />
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
-          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable :disabled="isDeptDisabled">
+          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable
+            :disabled="isDeptDisabled">
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
@@ -57,9 +44,11 @@
       <!-- 操作按钮组 -->
       <div class="flex items-center">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
+        <el-button type="primary" @click="handleStatusChange('qrtm')"
+          v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
         <el-button @click="handleStatusChange('qrcy')">确认采样</el-button>
-        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
+        <el-button @click="handleStatusChange('print_hd')"
+          v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
         <el-button @click="handleStatusChange('apply')">申请单</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
@@ -83,9 +72,12 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true"
+        :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle"
+        @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
-          <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+          <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName
+            }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
@@ -100,7 +92,7 @@
 
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
-    
+
     <!-- 模板打印弹窗 -->
     <DialogTemplatePrint ref="templatePrintRef" />
   </div>
@@ -245,7 +237,7 @@ const synchronizeData = async () => {
     await ybcj_getSampleCollectionInfo(obj);
     ElMessage.success("同步成功！");
     handleSearch();
-  } catch {}
+  } catch { }
 };
 // 获取样本类型统计数据
 const getTagCountData = async () => {
@@ -343,7 +335,12 @@ const handleStatusChange = async (action) => {
     apply: {
       needSelection: true,
       handler: async () => {
-        if(selectedRows.value.length >= 2){
+        if (!selectedRows.value?.length) {
+          ElMessage.warning('请选择要预览申请单的数据');
+          return;
+        }
+
+        if (selectedRows.value.length >= 2) {
           ElMessage.warning('不支持批量查看申请单')
           return
         }
@@ -396,7 +393,7 @@ onMounted(() => {
     query.dept = route.query.deptId;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }
-  
+
   handleSearch();
 });
 </script>
@@ -408,6 +405,7 @@ onMounted(() => {
   font-size: 14px;
   font-style: normal;
   font-weight: 400;
-  line-height: 22px; /* 157.143% */
+  line-height: 22px;
+  /* 157.143% */
 }
 </style>

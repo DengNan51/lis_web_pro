@@ -138,7 +138,8 @@ export function useTemplatePrint() {
      * 打开模板打印弹窗（支持单选和多选，自动按模板分组）
      * @param {Object} options - 打印选项
      * @param {Object|Array} options.rowData        - 单个行对象或行对象数组（必填）
-     * @param {String}  options.templateField       - 模板字段名，默认 'printTemplate'
+     * @param {String}  options.templateId          - 可选，直接写死的模板 ID。传入时跳过从 rowData 读取模板字段，所有行数据共用此模板
+     * @param {String}  options.templateField       - 模板字段名，默认 'printTemplate'（templateId 存在时忽略）
      * @param {String}  options.idField             - id 字段名，默认 'microbeIds'
      * @param {String}  options.model               - 模式 (print/preview)，默认 print
      * @param {Boolean} options.needBeforeAction    - 是否需要执行前置操作，默认 false
@@ -152,6 +153,7 @@ export function useTemplatePrint() {
     const openTemplatePrint = async (options = {}) => {
         const {
             rowData,
+            templateId = null,      // 直接写死的模板 ID（优先级高于 templateField）
             templateField = 'printTemplate',
             idField = 'microbeIds',
             model = 'print',
@@ -186,7 +188,34 @@ export function useTemplatePrint() {
 
         try {
             // 1. 将行数据按模板分组
-            const templateGroups = convertRowsToTemplateGroups(rowData, templateField, idField)
+            //    - 若外部直接传入 templateId（写死），则跳过从 rowData 字段提取模板 ID 的逻辑，
+            //      直接用该 ID + 行数据中的 ids 构建分组
+            //    - 否则走原有逻辑：从 rowData[templateField] 提取
+            let templateGroups
+            if (templateId) {
+                // 写死模板 ID 模式：提取行数据中的 ids，全部归入同一个模板分组
+                const rows = Array.isArray(rowData) ? rowData : [rowData]
+                const ids = []
+                rows.forEach(row => {
+                    let rowIds = row[idField]
+                    if (rowIds === undefined || rowIds === null || rowIds === '') {
+                        rowIds = row['id']
+                    }
+                    if (rowIds !== undefined && rowIds !== null && rowIds !== '') {
+                        if (typeof rowIds === 'string') {
+                            ids.push(...(rowIds.includes(',') ? rowIds.split(',').map(id => id.trim()) : [rowIds]))
+                        } else if (Array.isArray(rowIds)) {
+                            ids.push(...rowIds.map(id => String(id)))
+                        } else {
+                            ids.push(String(rowIds))
+                        }
+                    }
+                })
+                templateGroups = { [templateId]: [...new Set(ids)] }
+                console.log(`✅ 写死模板 ID 模式 (${templateId})，分组结果:`, templateGroups)
+            } else {
+                templateGroups = convertRowsToTemplateGroups(rowData, templateField, idField)
+            }
 
             if (Object.keys(templateGroups).length === 0) {
                 ElMessage.warning('没有可打印的数据')

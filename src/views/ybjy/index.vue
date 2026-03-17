@@ -32,6 +32,9 @@
     <!-- 模板打印弹窗 -->
     <DialogTemplatePrint ref="templatePrintRef" />
 
+    <!-- 图片打印组件 -->
+    <ImagePrint ref="imagePrintRef" />
+
     <!-- 专家审核规则提醒弹框 -->
     <Dialog_zjsh_ljz ref="zjshLjzDialogRef" />
     <Dialog_zjsh_wsw ref="zjshWswDialogRef" />
@@ -53,6 +56,7 @@ import LeftComp from "./components/LeftComp/LeftComp.vue";
 import RightCopm from "./components/RightComp/RightCopm.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
+import ImagePrint from "@/components/ImagePrint/index.vue";
 import Dialog_zjsh_ljz from "./components/leftDialog/Dialog_zjsh_ljz.vue";
 import Dialog_zjsh_wsw from "./components/leftDialog/Dialog_zjsh_wsw.vue";
 import Dialog_ybjg_wjzcl from "./components/RightComp/components/ljz/Dialog_ybjg_wjzcl.vue";
@@ -141,6 +145,9 @@ let ws = null;
 
 // 使用模板打印 Hook
 const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
+
+// 图片打印组件引用
+const imagePrintRef = ref(null);
 
 // 动态弹框配置
 const dialogComponents = shallowRef({
@@ -926,7 +933,7 @@ const handleOperationLog = () => {
 };
 
 /**
- * 打印预览（单选场景）
+ * 打印预览（单选场景）- 使用 ImagePrint 组件打印图片
  */
 const handlePrintPreview = async () => {
   if (!leftClickSampleData.value) {
@@ -934,18 +941,23 @@ const handlePrintPreview = async () => {
     return;
   }
 
-  // if(leftClickSampleData.value.status !== 4){
-  //   ElMessage.warning('当前状态未审核')
-  //   return
-  // }
+  // TODO: 从接口或行数据中获取报告图片 URL
+  const imageUrls = [
+    // 预留：将实际图片URL填入此处，或替换为接口返回的 URL 数组
+    // leftClickSampleData.value.reportImageUrl
+  ];
 
-  // 使用 Hook 打开模板打印 - 直接传入行数据即可
-  await openTemplatePrint({
-    rowData: leftClickSampleData.value, // 单个行对象
-    templateField: "printTemplate", // 模板字段名（可选，默认就是 printTemplate）
-    idField: "microbeIds", // id 字段名（可选，默认就是 microbeIds）
-    model: "preview"
-  });
+  if (!imageUrls.length) {
+    ElMessage.warning("暂无可打印的报告图片");
+    return;
+  }
+
+  try {
+    await imagePrintRef.value?.print(imageUrls);
+  } catch (error) {
+    console.error("打印失败:", error);
+    ElMessage.error("打印失败，请检查图片是否可访问");
+  }
 };
 
 /**
