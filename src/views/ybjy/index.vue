@@ -307,7 +307,7 @@ const pdfPrintMethods = {
 // 小组切换
 const handleGroupChange = (groupData) => {
   console.log(groupData,'groupData');
-  
+
   leftClickSampleData.value = null; // 切换小组时清空选中样本
   leftSelectedSamples.value = [];
   isAddStatus.value = false; // 切换小组时退出新增状态
@@ -326,12 +326,12 @@ let paramDefaultDateRangeCode = selectedGroup.value?.groupType === "1" ? "cgjy_0
     const res = await getGroupSystemCodesApi({
       codes: ["cgjy_023",paramEditBarCode,paramDefaultDateRangeCode], // 参数编码（固定值）
       testGroupId: selectedGroup.value.groupId
-    });    
+    });
     businessPermission.value = res.data?.cgjy_023?.paramValue;
     isEditBarCode.value = selectedGroup.value?.groupType === "1" ? res.data?.cgjy_025?.paramValue : res.data?.wswjy_025?.paramValue
     defaultDateRange.value = selectedGroup.value?.groupType === "1" ? res.data?.cgjy_032?.paramValue : res.data?.wswjy_032?.paramValue
     console.log(defaultDateRange.value,'defaultDateRange.value');
-    
+
   } catch (error) {
   } finally {
   }
@@ -571,7 +571,10 @@ const handleConfirm = async () => {
 
   try {
     // 危急值校验
-    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "confirm");
+    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "confirm").catch(e => {
+      console.error("危急值校验失败:", e);
+      return true; // 出错时阻止执行
+    });
     if (hasCriticalValue) {
       return; // 有危急值，已打开弹框，停止执行
     }
@@ -626,7 +629,7 @@ const handleInitialReview = async () => {
         const checkRes = await ybjy_left_firstCheck({
           id: leftClickSampleData.value.id,
           groupId: selectedGroup.value.groupId
-        });
+        })
         if (checkRes?.code === 200) {
           ElMessage.success("初审成功");
           handleDialogRefresh();
