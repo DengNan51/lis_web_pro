@@ -29,8 +29,8 @@
               <Tab_dialog_dx ref="dxTabRef" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" />
             </el-tab-pane>
           </el-tabs> -->
-          <Tab_dialog_bz ref="bzTabRef" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" v-if="activeTab === 'bzbzc'" />
-          <Tab_dialog_dx ref="dxTabRef" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" v-if="activeTab === 'dx'" />
+          <Tab_dialog_bz ref="bzTabRef" :selectedPh="selectedPh" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" v-if="activeTab === 'bzbzc'" />
+          <Tab_dialog_dx ref="dxTabRef" :selectedPh="selectedPh" :basic-info="basicInfo" :search-instrument-id="searchInstrumentId" v-if="activeTab === 'dx'" />
         </div>
       </div>
     </el-scrollbar>
@@ -314,10 +314,10 @@ const open = async (row, tabType = "bzbzc", selectedPh = null) => {
           // 等待 DOM 更新完成，确保子组件完全挂载
           await nextTick();
           // 调用子组件加载数据
-          console.log('res.data------', res.data,res.data.periodDetails,res.data.qualitativePeriods)
-          if(tabType == "bzbzc"){
+          console.log("res.data------", res.data, res.data.periodDetails, res.data.qualitativePeriods);
+          if (tabType == "bzbzc") {
             await bzTabRef.value?.loadData?.(res.data.periodDetails);
-          }else{
+          } else {
             await dxTabRef.value?.loadData?.(res.data.qualitativePeriods);
           }
         } else {
@@ -444,11 +444,11 @@ const handleSave = async () => {
       res = await phzbzc_editConfig({
         id: basicInfo.id,
         ...saveData,
-        materialBatchId: props.selectedPh.id,
+        materialBatchId: props.selectedPh.id
       });
     } else {
       // 新增
-      res = await phzbzc_saveConfig({...saveData,materialBatchId: props.selectedPh.id});
+      res = await phzbzc_saveConfig({ ...saveData, materialBatchId: props.selectedPh.id });
     }
 
     if (res.code === 200) {

@@ -106,7 +106,11 @@ import {
   ybjy_ty_xmcl_wjzList, //危急值报告列表
   ybjy_ty_xmcl_wjzSent, //危急值发送
   ybjy_ty_xmcl_dhtzList, //电话通知登记列表
-  ybjy_ty_xmcl_dhtz //电话通知登记
+  ybjy_ty_xmcl_dhtz,
+  ybjy_ty_xmcl_wjzMicroList,
+  ybjy_ty_xmcl_dhtzMicroList,
+  ybjy_ty_xmcl_dhtzMicro,
+  ybjy_ty_xmcl_wjzMicroSent //电话通知登记
 } from "@/api/server/ybjy/ybjy_right_ljz";
 import {
   getCurrentUserCheckGroup //获取当前用户检查小组
@@ -121,6 +125,7 @@ const reportTableRef = ref();
 const phoneTableRef = ref();
 const phoneDetailFormRef = ref();
 const groupId = ref(null);
+const groupType = ref(null);
 const selectedReportRows = ref([]);
 const selectedPhoneRow = ref(null);
 
@@ -263,7 +268,17 @@ const getReportListApi = (params) => {
     ...params
   };
 
-  return ybjy_ty_xmcl_wjzList(queryParams);
+  let api = null;
+
+  // 1-常规；2-微生物
+  // 考虑兼容性，groupType可能未传值，默认1-常规
+  if (groupType.value == "1" || !groupType.value) {
+    api = ybjy_ty_xmcl_wjzList;
+  } else if (groupType.value == "2") {
+    api = ybjy_ty_xmcl_wjzMicroList;
+  }
+
+  return api(queryParams);
 };
 
 // 电话通知列表API
@@ -276,7 +291,16 @@ const getPhoneListApi = (params) => {
     ...params
   };
 
-  return ybjy_ty_xmcl_dhtzList(queryParams);
+  let api = null;
+  // 1-常规；2-微生物
+  // 考虑兼容性，groupType可能未传值，默认1-常规
+  if (groupType.value == "1" || !groupType.value) {
+    api = ybjy_ty_xmcl_dhtzList;
+  } else if (groupType.value == "2") {
+    api = ybjy_ty_xmcl_dhtzMicroList;
+  }
+
+  return api(queryParams);
 };
 const changeTabItem = (val) => {
   console.log("val", val, activeTab.value);
@@ -341,7 +365,13 @@ const handleSubmit = async () => {
         telephoneNotificationStatus: phoneDetailForm.telephoneNotificationStatus // 1-通知成功；2-通知失败
       };
 
-      const res = await ybjy_ty_xmcl_dhtz(submitData);
+      let api = null;
+      if (groupType.value == "1" || !groupType.value) {
+        api = ybjy_ty_xmcl_dhtz;
+      } else if (groupType.value == "2") {
+        api = ybjy_ty_xmcl_dhtzMicro;
+      }
+      const res = await api(submitData);
       if (res.code === 200) {
         ElMessage.success("电话通知登记成功");
         // 刷新列表
@@ -373,7 +403,15 @@ const handleSubmit = async () => {
 
     try {
       const ids = selectedRows.map((row) => row.id);
-      const res = await ybjy_ty_xmcl_wjzSent({ ids });
+      let api = null;
+      // 1-常规；2-微生物
+      // 考虑兼容性，groupType可能未传值，默认1-常规
+      if (groupType.value == "1" || !groupType.value) {
+        api = ybjy_ty_xmcl_wjzSent;
+      } else if (groupType.value == "2") {
+        api = ybjy_ty_xmcl_wjzMicroSent;
+      }
+      const res = await api({ ids });
       if (res.code === 200) {
         ElMessage.success("危急值发送成功");
         // 刷新列表
@@ -411,8 +449,9 @@ const handleClose = () => {
 };
 
 // 打开弹窗
-const open = async (gId) => {
+const open = async (gId, gType) => {
   groupId.value = gId;
+  groupType.value = gType;
   dialogVisible.value = true;
   activeTab.value = "report";
   await getGroupList();

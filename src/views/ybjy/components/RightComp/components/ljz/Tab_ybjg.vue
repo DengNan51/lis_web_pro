@@ -151,7 +151,11 @@ const props = defineProps({
   groupId: {
     type: [String, Number],
     default: null
-  }
+  },
+  groupType: {
+    type: [String, Number],
+    default: null
+  },
 });
 
 const tableRef = ref();
@@ -439,7 +443,7 @@ const handleAction = (action) => {
 
 // 危急值处理
 const handleWjzcl = () => {
-  dialogWjzclRef.value?.open(props.groupId);
+  dialogWjzclRef.value?.open(props.groupId, props.groupType);
 };
 
 // 选中项目复查

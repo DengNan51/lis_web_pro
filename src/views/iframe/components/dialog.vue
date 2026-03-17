@@ -1,9 +1,11 @@
 <template>
-    <el-dialog v-model="props.show" append-to-body :title="props.title" :width="props.dialogWidth" @close="handleClose">
+    <el-dialog top="10vh" v-model="props.show" append-to-body :title="props.title" :width="props.dialogWidth" @close="handleClose">
         <div>
-            <sztjxx v-if="props.type === 'lis_web_pro'" ref="qualityControlRef" />
-            <wjztbsj v-if="props.type === 'lis_web_pro_wjztbjsl'" ref="visitTypeTimeRef"
-                :visit-type-options="dicts.visitType" />
+            <sjzpxmhgl v-if="props.type === 'sjzpxmhgl'" ref="qualityControlRef" />
+            <jyxmtdpjffsyl v-if="props.type === 'jyxmtdpjffsyl'" ref="qualityControlRef" />
+            <sjzpxmcjl v-if="props.type === 'sjzpxmcjl'" ref="qualityControlRef" />
+            <snzpxmkzl v-if="props.type === 'snzpxmkzl'" ref="qualityControlRef" />
+            <wjztbsj v-if="props.type === 'wjztbjsl'" ref="visitTypeTimeRef" :visit-type-options="dicts.visitType" />
         </div>
 
         <template #footer>
@@ -16,7 +18,10 @@
 </template>
 
 <script setup>
-import sztjxx from "./sztjxx.vue";
+import sjzpxmhgl from "./sjzpxmhgl.vue";
+import jyxmtdpjffsyl from "./jyxmtdpjffsyl.vue";
+import sjzpxmcjl from "./sjzpxmcjl.vue";
+import snzpxmkzl from "./snzpxmkzl.vue";
 import wjztbsj from "./wjztbsj.vue";
 import { ref } from "vue";
 import { useDicts } from "@/hooks/useDicts";
@@ -57,8 +62,13 @@ const visitTypeTimeRef = ref(null);
 
 const handleSave = () => {
     let data = {};
-    
-    if (props.type === 'lis_web_pro') {
+
+    if (
+        props.type === 'sjzpxmhgl' ||
+        props.type === 'snzpxmkzl' ||
+        props.type === 'sjzpxmcjl' ||
+        props.type === 'jyxmtdpjffsyl'
+    ) {
         // 获取质控统计项目组件的数据
         if (qualityControlRef.value) {
             data = {
@@ -68,7 +78,7 @@ const handleSave = () => {
                 query2: qualityControlRef.value.query2
             };
         }
-    } else if (props.type === 'lis_web_pro_wjztbjsl') {
+    } else if (props.type === 'wjztbjsl') {
         // 获取就诊类型时间配置组件的数据
         if (visitTypeTimeRef.value) {
             data = {
@@ -77,7 +87,7 @@ const handleSave = () => {
             };
         }
     }
-    
+
     emit("sure", data);
 };
 

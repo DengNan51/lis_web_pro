@@ -61,9 +61,23 @@ export const ybjy_ty_xmcl_wjzList = (data) => {
   });
 };
 
+// 样本检验-微生物-项目处理 危急值报告列表 post /sampleProcess/microItem/itemProcess/critical/list
+export const ybjy_ty_xmcl_wjzMicroList = (data) => {
+  return http.request("post", "/sampleProcess/microItem/itemProcess/critical/list", {
+    data: data
+  });
+};
+
 // 样本检验-通用-项目处理 危急值发送 post /sampleProcess/item/itemProcess/critical/sent
 export const ybjy_ty_xmcl_wjzSent = (data) => {
   return http.request("post", "/sampleProcess/item/itemProcess/critical/sent", {
+    data: data
+  });
+};
+
+// 样本检验-微生物-项目处理 危急值发送 post /sampleProcess/microItem/itemProcess/critical/sent
+export const ybjy_ty_xmcl_wjzMicroSent = (data) => {
+  return http.request("post", "/sampleProcess/microItem/itemProcess/critical/sent", {
     data: data
   });
 };
@@ -75,9 +89,23 @@ export const ybjy_ty_xmcl_dhtzList = (data) => {
   });
 };
 
+// 样本检验-微生物-项目处理 电话通知登记列表 post /sampleProcess/microItem/itemProcess/critical/phoneNoticeList
+export const ybjy_ty_xmcl_dhtzMicroList = (data) => {
+  return http.request("post", "/sampleProcess/microItem/itemProcess/critical/phoneNoticeList", {
+    data: data
+  });
+};
+
 // 样本检验-通用-项目处理 电话通知登记 post /sampleProcess/item/itemProcess/critical/phoneNotice
 export const ybjy_ty_xmcl_dhtz = (data) => {
   return http.request("post", "/sampleProcess/item/itemProcess/critical/phoneNotice", {
+    data: data
+  });
+};
+
+// 样本检验-微生物-项目处理 电话通知登记 post /sampleProcess/microItem/itemProcess/critical/phoneNotice
+export const ybjy_ty_xmcl_dhtzMicro = (data) => {
+  return http.request("post", "/sampleProcess/microItem/itemProcess/critical/phoneNotice", {
     data: data
   });
 };

@@ -139,7 +139,7 @@ const phColumns = [
   { prop: "instrumentQcName", label: "仪器质控物名称", minWidth: 180, showOverflowTooltip: true },
   { prop: "concentrationLevel", label: "浓度水平", minWidth: 120, format: (row) => LOCAL_DICTS.ConcentrationLevelEnum.find((item) => item.value == row.concentrationLevel)?.label },
   { prop: "qcGroup", label: "质控物分组", minWidth: 130 },
-  { prop: "", label: "是否使用", minWidth: 130 },
+  { prop: "status", label: "是否使用", minWidth: 130, format: (row) => row.status == 1 ? "是" : "否" }
 ];
 
 // 仪器质控物批号列表列配置
