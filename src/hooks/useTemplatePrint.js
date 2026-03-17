@@ -68,7 +68,7 @@ export function useTemplatePrint() {
     const convertRowsToTemplateGroups = (rowData, templateField = 'printTemplate', idField = 'microbeIds') => {
         // 1. 标准化为数组
         const rows = Array.isArray(rowData) ? rowData : [rowData]
-        
+
         if (rows.length === 0) {
             console.warn('没有可处理的行数据')
             return {}
@@ -79,40 +79,40 @@ export function useTemplatePrint() {
 
         // 2. 按模板 ID 分组
         const templateGroups = {}
-        
+
         rows.forEach((row, index) => {
             console.log(`处理第 ${index + 1} 行数据:`, row)
-            
+
             const templateId = row[templateField]
-            
+
             // 优先使用指定的 idField，如果不存在则回退到 'id' 字段
             let ids = row[idField]
             let actualIdField = idField
-            
+
             if (ids === undefined || ids === null || ids === '') {
                 console.log(`  - 字段 "${idField}" 不存在或为空，尝试使用 "id" 字段`)
                 ids = row['id']
                 actualIdField = 'id'
             }
-            
+
             console.log(`  - 模板ID (${templateField}):`, templateId)
             console.log(`  - IDs (${actualIdField}):`, ids)
-            
+
             if (!templateId) {
                 console.warn(`  ⚠️ 行数据缺少模板字段 "${templateField}"`, row)
                 return
             }
-            
+
             if (ids === undefined || ids === null || ids === '') {
                 console.warn(`  ⚠️ 行数据既没有 "${idField}" 也没有 "id" 字段，或字段值为空`, row)
                 return
             }
-            
+
             // 初始化模板分组
             if (!templateGroups[templateId]) {
                 templateGroups[templateId] = []
             }
-            
+
             // 处理 ids（可能是字符串、数组或逗号分隔）
             let idsArray = []
             if (typeof ids === 'string') {
@@ -122,9 +122,9 @@ export function useTemplatePrint() {
             } else {
                 idsArray = [String(ids)]
             }
-            
+
             console.log(`  - 解析后的 IDs 数组:`, idsArray)
-            
+
             // 合并到对应模板分组（去重）
             templateGroups[templateId].push(...idsArray)
             templateGroups[templateId] = [...new Set(templateGroups[templateId])]
@@ -137,15 +137,17 @@ export function useTemplatePrint() {
     /**
      * 打开模板打印弹窗（支持单选和多选，自动按模板分组）
      * @param {Object} options - 打印选项
-     * @param {Object|Array} options.rowData - 单个行对象或行对象数组（必填）
-     * @param {String} options.templateField - 模板字段名，默认 'printTemplate'
-     * @param {String} options.idField - id 字段名，默认 'microbeIds'
-     * @param {String} options.model - 模式 (print/preview)，默认 print
-     * @param {Boolean} options.needBeforeAction - 是否需要执行前置操作，默认 false
-     * @param {Boolean} options.showLoading - 是否显示全局 loading，默认 true
-     * @param {String} options.loadingText - loading 提示文本，默认 '正在加载打印预览...'
-     * @param {String} options.title - 弹窗标题，默认 '打印预览'
-     * @param {Boolean} options.showPrintBtn - 是否显示打印按钮，默认 true
+     * @param {Object|Array} options.rowData        - 单个行对象或行对象数组（必填）
+     * @param {String}  options.templateField       - 模板字段名，默认 'printTemplate'
+     * @param {String}  options.idField             - id 字段名，默认 'microbeIds'
+     * @param {String}  options.model               - 模式 (print/preview)，默认 print
+     * @param {Boolean} options.needBeforeAction    - 是否需要执行前置操作，默认 false
+     * @param {Boolean} options.showLoading         - 是否显示全局 loading，默认 true（静默模式下自动忽略）
+     * @param {String}  options.loadingText         - loading 提示文本，默认 '正在加载打印预览...'
+     * @param {String}  options.title               - 弹窗标题，默认 '打印预览'
+     * @param {Boolean} options.showPrintBtn        - 是否显示打印按钮，默认 true
+     * @param {Boolean} options.silent              - 是否静默模式（不显示弹窗），默认 false
+     * @param {String}  options.silentAction        - 静默行为：'print' 自动调起浏览器打印 | 'upload' 只截图上传，默认 'print'
      */
     const openTemplatePrint = async (options = {}) => {
         const {
@@ -157,7 +159,9 @@ export function useTemplatePrint() {
             showLoading = true,
             loadingText = '正在加载打印预览...',
             title = '打印预览',
-            showPrintBtn = true
+            showPrintBtn = true,
+            silent = false,         // 是否静默模式
+            silentAction = 'print'  // 静默行为：'print' | 'upload'
         } = options
 
         if (!templatePrintRef.value) {
@@ -170,9 +174,9 @@ export function useTemplatePrint() {
             return
         }
 
-        // 显示全局 loading
+        // 显示全局 loading（静默模式下不显示，避免遮挡）
         let loading = null
-        if (showLoading) {
+        if (showLoading && !silent) {
             loading = ElLoading.service({
                 lock: true,
                 text: loadingText,
@@ -183,7 +187,7 @@ export function useTemplatePrint() {
         try {
             // 1. 将行数据按模板分组
             const templateGroups = convertRowsToTemplateGroups(rowData, templateField, idField)
-            
+
             if (Object.keys(templateGroups).length === 0) {
                 ElMessage.warning('没有可打印的数据')
                 return
@@ -207,14 +211,22 @@ export function useTemplatePrint() {
                 baseUrl: config.serverUrl,
                 model,
                 title,
-                showPrintBtn
+                showPrintBtn,
+                silent,        // 透传静默模式
+                silentAction   // 透传静默行为
             }, {
                 templateGroups,  // 传入按模板分组的数据
                 // 保留原始行数据的第一个 id（用于兼容旧逻辑）
                 id: Array.isArray(rowData) ? rowData[0]?.id : rowData?.id
             })
 
-            console.log('打开模板打印，分组数据:', templateGroups)
+            if (silent) {
+                console.log(`🖨️ 静默打印已触发，行为: ${silentAction}，分组数据:`, templateGroups)
+            } else {
+                console.log('打开模板打印，分组数据:', templateGroups)
+            }
+
+
         } catch (error) {
             console.error('打开模板打印失败:', error)
             ElMessage.error(error.message || '打开模板打印失败')
