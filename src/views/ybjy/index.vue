@@ -544,7 +544,8 @@ const checkCriticalValue = async (ids, actionType) => {
 
     if (res?.data === true) {
       // 有危急值，打开危急值处理弹框
-      wjzclDialogRef.value?.open(selectedGroup.value.groupId);
+      const groupType = selectedGroup.value.groupType;
+      wjzclDialogRef.value?.open(selectedGroup.value.groupId, groupType);
       return true; // 阻止后续操作
     }
 
