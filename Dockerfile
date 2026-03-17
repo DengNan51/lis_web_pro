@@ -22,7 +22,8 @@ RUN npm install
 COPY . .
 
 # 构建应用
-RUN npm run build
+
+RUN NODE_OPTIONS=--max-old-space-size=8192 npm run build
 RUN ls
 # 使用nginx:1.24.0-alpine作为生产阶段的基础镜像
 FROM nginx:1.24.0-alpine as production-stage

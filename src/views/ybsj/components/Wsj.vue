@@ -20,7 +20,7 @@
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker
@@ -130,7 +130,8 @@ const query = reactive({
   visitType: "",
   keyword: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
-  deptId: ""
+  deptId: "",
+  inpIdList: ""
 });
 
 const tagCount = ref([]);
@@ -158,8 +159,8 @@ const columns = [
   { prop: "applyItems", label: "申请项目", minminWidth: 140, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 100 },
   { prop: "patientId", label: "登记号", minWidth: 160 },
-  { prop: "outpatientNum", label: "门诊号", minWidth: 100 },
-  { prop: "hospitalizationNum", label: "住院号", minWidth: 100 },
+  { prop: "outpatientNum", label: "就诊号", minWidth: 100 },
+  // { prop: "hospitalizationNum", label: "住院号", minWidth: 100 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 130 },
   { prop: "applyUserName", label: "申请医师", minWidth: 90 }
 ];
@@ -198,7 +199,8 @@ const getListApi = async (params) => {
     sampleTimeStart: query.dateRange?.[0],
     sampleTimeEnd: query.dateRange?.[1],
     deptId: query.deptId,
-    status: 3 // 3-已采样（未送检）
+    status: 3, // 3-已采样（未送检）
+    inpIdList: query.inpIdList
   });
   return res;
 };
@@ -211,7 +213,8 @@ const getTagCount = async () => {
       sampleTimeStart: query.dateRange?.[0], //采样时间开始
       sampleTimeEnd: query.dateRange?.[1], //采样时间结束
       deptId: query.deptId,
-      status: 3 // 3-已采样（未送检）
+      status: 3, // 3-已采样（未送检）
+      inpIdList: query.inpIdList
     });
     if (res && res.data) {
       tagCount.value = res.data;
@@ -360,9 +363,10 @@ onMounted(() => {
   // 检查路由参数中是否有 deptId
   if (route.query.deptId) {
     query.deptId = route.query.deptId;
+    query.inpIdList = route.query.inpIdList;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }
-  
+
   handleSearch();
 });
 </script>

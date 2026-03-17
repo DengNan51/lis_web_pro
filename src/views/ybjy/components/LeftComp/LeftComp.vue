@@ -51,9 +51,9 @@
         </el-collapse>
       </div>
       <div class="flex justify-between align-center px-[12px] py-[8px] pb-[0]">
-        <div class="w-[100%]">
+        <div class="w-[100%] flex items-center flex-wrap gap-[12px]">
           <!-- 多选 复选 -->
-          <el-checkbox-group v-model="searchForm.status" size="default" @change="handleSearch">
+          <el-checkbox-group class="flex-shrink-0" v-model="searchForm.status" size="default" @change="handleSearch">
             <el-checkbox :value="1" color="blue"><span class="text-[#3562EC]">检验中</span></el-checkbox>
             <el-checkbox :value="2" color="green"><span class="text-[#3562EC]">检验确认</span></el-checkbox>
             <el-checkbox :value="3" color="red"><span class="text-[#3562EC]">初审</span></el-checkbox>
@@ -63,6 +63,24 @@
             <el-checkbox :value="7" color="blue"><span class="text-[#E37318]">复查</span></el-checkbox>
             <el-checkbox :value="8" color="blue"><span class="text-[#D54941]">删除</span></el-checkbox>
           </el-checkbox-group>
+          <!-- 排序下拉：1-按样本号排序 2-按检验时间排序 -->
+          <el-dropdown @command="(value) => {
+            searchForm.sort = value;
+            handleSearch();
+          }" size="small">
+            <span class="cursor-pointer flex items-center">
+              <span class="mr-1">{{  searchForm.sort == 1 ? "按样本号排序" : "按检验时间排序" }}</span>
+              <el-icon>
+                <arrow-down />
+              </el-icon>
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item :command="1">按样本号排序</el-dropdown-item>
+                <el-dropdown-item :command="2">按检验时间排序</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
         <div>
           <!-- 列控制按钮和弹窗 -->
@@ -352,14 +370,14 @@ const props = defineProps({
   groupType: {
     type: [String, Number],
     default: ""
-  }, 
- // 是否能编辑条码号
-   isEditBarCode: {
+  },
+  // 是否能编辑条码号
+  isEditBarCode: {
     type: [String, Number],
     default: ""
   },
-   // 核收列表默认日期范围
-   defaultDateRange: {
+  // 核收列表默认日期范围
+  defaultDateRange: {
     type: [String, Number],
     default: ""
   },
@@ -462,7 +480,8 @@ const emptyReceiveForm = {
   beginBarcode: 1, // 前缀选择（样本号1/条码2）
   barcode: "", // 条码输入
   downward: 1, // 0-未勾选，1-勾选（默认勾选）
-  refresh: 1 // 0-未勾选，1-勾选（默认勾选刷新）
+  refresh: 1, // 0-未勾选，1-勾选（默认勾选刷新）
+  sort: 1 // 排序类型（默认按样本号排序）
 };
 
 // 核收表单
@@ -476,7 +495,8 @@ const emptySearchForm = {
   queryType: 1, // 样本类型（样本号1/姓名2/条码号3）
   keyword: "", // 关键词输入
   fuzzy: 0, // 0-未勾选，1-勾选
-  status: [1] // 状态多选（检验中、检验确认）
+  status: [1], // 状态多选（检验中、检验确认）
+  sort: 1 // 排序类型（默认按样本号排序）
 };
 
 // 搜索表单
@@ -556,8 +576,8 @@ const columnControls = ref([
   { prop: "bedNo", label: "床号", minWidth: 120, visible: true },
 
   { prop: "patientId", label: "登记号", minWidth: 120, visible: true },
-  { prop: "outHospitalNo", label: "门诊号", minWidth: 120, visible: true },
-  { prop: "inHospitalNo", label: "住院号", minWidth: 120, visible: true },
+  { prop: "outHospitalNo", label: "就诊号", minWidth: 120, visible: true },
+  // { prop: "inHospitalNo", label: "住院号", minWidth: 120, visible: true },
 
   { prop: "inspectTime", label: "送检时间", minWidth: 120, visible: true },
   { prop: "sampleTime", label: "采样时间", minWidth: 120, visible: true },
@@ -598,7 +618,8 @@ const getTableListApi = async (params) => {
       timeType: searchForm.dateType, //时间类型 1:检验日期 2:核收日期 3:审核日期 4:分发日期
       startTime: searchForm.dateRange?.[0], //startTime
       endTime: searchForm.dateRange?.[1], //endTime
-      groupId: props.groupId //组id
+      groupId: props.groupId, //组id
+      sort: searchForm.sort //排序类型 1:按样本号排序 2:按检验时间排序
     };
 
     const res = await ybjy_left_ybxxTableList(requestData);
@@ -765,26 +786,23 @@ watch(
 watch(
   () => props.defaultDateRange,
   (newVal) => {
-    if (newVal !== null && newVal !== undefined && newVal !== '') {
+    if (newVal !== null && newVal !== undefined && newVal !== "") {
       // 根据defaultDateRange值设置：
       // 0 -> 七天内（只设置日期范围，不选中单选）
-      // 1 -> 三天内 (3)  
+      // 1 -> 三天内 (3)
       // 2 -> 当日 (1)
       switch (String(newVal)) {
-        case '0':
+        case "0":
           // 七天内：直接设置日期范围，不选中单选按钮
           const today = dayjs();
-          const sevenDaysRange = [
-            today.subtract(6, "day").format("YYYY-MM-DD"),
-            today.format("YYYY-MM-DD")
-          ];
+          const sevenDaysRange = [today.subtract(6, "day").format("YYYY-MM-DD"), today.format("YYYY-MM-DD")];
           searchForm.dateRange = sevenDaysRange;
           searchForm.today = null; // 清空单选选中
           break;
-        case '1':
+        case "1":
           searchForm.today = 3; // 三天内
           break;
-        case '2':
+        case "2":
           searchForm.today = 1; // 当日
           break;
       }
@@ -973,6 +991,10 @@ defineExpose({
 
 <style scoped lang="scss">
 .left-comp {
+  :deep(.el-checkbox) {
+    margin-right: 10px;
+  }
+
   :deep(.el-collapse-item__header) {
     height: auto;
     line-height: normal;
@@ -1025,14 +1047,14 @@ defineExpose({
 
   //   检验中
   .jyz_statusStyle {
-    color: #4497A6;
-    background: #D6F1F6;
+    color: #4497a6;
+    background: #d6f1f6;
   }
 
   //检验确认
   .jyqr_statusStyle {
-    color: #4497A6;
-    background: #D6F1F6;
+    color: #4497a6;
+    background: #d6f1f6;
   }
 
   //   初
@@ -1055,21 +1077,21 @@ defineExpose({
 
   //反审
   .fanshen_statusStyle {
-    color: #D54941;
-    background: #FFD8D2;
+    color: #d54941;
+    background: #ffd8d2;
   }
 
   //删除
   .delete_statusStyle {
     //褐色字
-    color: #D54941;
-    background: #FFD8D2;
+    color: #d54941;
+    background: #ffd8d2;
   }
 
   //急诊
   .jz_statusStyle {
-    color: #D54941;
-    background: #FFD8D2;
+    color: #d54941;
+    background: #ffd8d2;
     border-radius: 4px;
   }
 

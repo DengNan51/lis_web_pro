@@ -8,12 +8,12 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select v-model="query.visitType" placeholder="请选择"  clearable class="w-[100px]" :empty-values="[null, undefined]" :value-on-clear="''">
+        <el-select v-model="query.visitType" placeholder="请选择" clearable class="w-[100px]" :empty-values="[null, undefined]" :value-on-clear="''">
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
 
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker
@@ -125,7 +125,8 @@ const query = reactive({
   visitType: "",
   keyword: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
-  deptId: ""
+  deptId: "",
+  inpIdList: ""
 });
 
 const tagCount = ref([]);
@@ -183,7 +184,8 @@ const getListApi = async (params) => {
     returnTimeStart: query.dateRange?.[0] || undefined,
     returnTimeEnd: query.dateRange?.[1] || undefined,
     deptId: query.deptId || undefined,
-    status: 8 // 8-已退回
+    status: 8, // 8-已退回
+    inpIdList: query.inpIdList
   });
   return res;
 };
@@ -196,7 +198,8 @@ const getTagCount = async () => {
       returnTimeStart: query.dateRange?.[0],
       returnTimeEnd: query.dateRange?.[1],
       applyDeptId: query.deptId,
-      status: 8 // 8-已退回
+      status: 8, // 8-已退回
+      inpIdList: query.inpIdList
     });
     if (res && res.data) {
       tagCount.value = res.data;
@@ -330,9 +333,10 @@ onMounted(() => {
   // 检查路由参数中是否有 deptId
   if (route.query.deptId) {
     query.deptId = route.query.deptId;
+    query.inpIdList = route.query.inpIdList;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }
-  
+
   handleSearch();
 });
 </script>
