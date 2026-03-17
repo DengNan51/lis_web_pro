@@ -13,11 +13,20 @@
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
 
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
-        <el-date-picker v-model="query.dateRange" type="datetimerange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]"
-        :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
+        <el-date-picker
+          v-model="query.dateRange"
+          type="datetimerange"
+          range-separator="-"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          value-format="YYYY-MM-DD HH:mm:ss"
+          format="YYYY-MM-DD HH:mm:ss"
+          class="!w-[360px]"
+          :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]"
+        />
 
         <span class="text-sm text-gray-600">科室选择</span>
         <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable :disabled="isDeptDisabled">
@@ -49,7 +58,7 @@
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
         <template #sampleGroupName="{ row }">
-          <el-tag class='w-full' :color="row.color" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
+          <el-tag class="w-full" :color="row.color" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag>
@@ -271,7 +280,7 @@ onMounted(() => {
     query.inpIdList = route.query.inpIdList;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }
-  
+
   handleSearch();
 });
 </script>
