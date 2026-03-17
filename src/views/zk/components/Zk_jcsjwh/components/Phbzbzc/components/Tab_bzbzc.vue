@@ -11,7 +11,7 @@
         <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
       </div>
       <div class="flex-1 min-h-0">
-        <ShowTable ref="topTableRef" class="flex-1" :columns="topColumns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getTopListApi" @handleCurrentChange="onRowClick">
+        <ShowTable ref="topTableRef" class="flex-1" :columns="topColumns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getTopListApi" @handleRowClick="onRowClick">
           <template #operate="{ row }">
             <el-button link size="small" type="primary" @click="handleEdit(row)">编辑</el-button>
             <el-button link size="small" type="danger" @click="handleDelete(row)">删除</el-button>
@@ -97,7 +97,7 @@ const getTopListApi = async (params) => {
       pageNum: params?.pageNum || params?.currentPage || 1,
       pageSize: params?.pageSize || 10,
       materialBatchId: props.selectedPh.id,
-      periodType:0,//时间段配置类型：0-靶值标准差（定量），1-定性
+      periodType: 0 //时间段配置类型：0-靶值标准差（定量），1-定性
     });
 
     if (res.code === 200 && res.data) {
@@ -139,7 +139,7 @@ const getBottomListApi = async (params) => {
       return {
         code: 200,
         data: {
-          records: res.data?.quantitativeDetails || [],
+          records: res.data?.quantitativeDetails || []
           // total: res.data.total || 0,
           // size: res.data.size || params?.pageSize || 10,
           // current: res.data.current || 1
@@ -241,14 +241,13 @@ const handleDelete = async (row) => {
  */
 const onSaveSuccess = async (options = {}) => {
   const { isEdit } = options;
-  
-  if (isEdit) {
-    // 编辑模式：只刷新下表格（bottomTableRef），保持上表格选中行不变
-    if (selectedItem.value && selectedItem.value.id) {
-      await bottomTableRef.value?.getList({ id: selectedItem.value.id }, true);
-    }
+
+  await topTableRef.value?.getList({ batchId: props.selectedPh.batchId }, true);
+  if (isEdit && selectedItem.value) {
+    const targetObj = topTableRef.value?.tableData?.find((item) => item.id == selectedItem.value.id);
+    topTableRef.value?.elTableRef?.setCurrentRow(targetObj);
+    selectedItem.value = targetObj;
   } else {
-    // 新增模式：刷新上表格并选中第一行
     await refreshTopTable();
   }
 };
