@@ -546,8 +546,8 @@ const columnControls = ref([
   { prop: "bedNo", label: "床号", minWidth: 120, visible: true },
 
   { prop: "patientId", label: "登记号", minWidth: 120, visible: true },
-  { prop: "outHospitalNo", label: "门诊号", minWidth: 120, visible: true },
-  { prop: "inHospitalNo", label: "住院号", minWidth: 120, visible: true },
+  { prop: "outHospitalNo", label: "就诊号", minWidth: 120, visible: true },
+  // { prop: "inHospitalNo", label: "住院号", minWidth: 120, visible: true },
 
   { prop: "inspectTime", label: "送检时间", minWidth: 120, visible: true },
   { prop: "sampleTime", label: "采样时间", minWidth: 120, visible: true },
@@ -983,14 +983,14 @@ defineExpose({
 
   //   检验中
   .jyz_statusStyle {
-    color: #4497A6;
-    background: #D6F1F6;
+    color: #4497a6;
+    background: #d6f1f6;
   }
 
   //检验确认
   .jyqr_statusStyle {
-    color: #4497A6;
-    background: #D6F1F6;
+    color: #4497a6;
+    background: #d6f1f6;
   }
 
   //   初
@@ -1013,21 +1013,21 @@ defineExpose({
 
   //反审
   .fanshen_statusStyle {
-    color: #D54941;
-    background: #FFD8D2;
+    color: #d54941;
+    background: #ffd8d2;
   }
 
   //删除
   .delete_statusStyle {
     //褐色字
-    color: #D54941;
-    background: #FFD8D2;
+    color: #d54941;
+    background: #ffd8d2;
   }
 
   //急诊
   .jz_statusStyle {
-    color: #D54941;
-    background: #FFD8D2;
+    color: #d54941;
+    background: #ffd8d2;
     border-radius: 4px;
   }
 

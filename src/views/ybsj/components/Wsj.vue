@@ -20,7 +20,7 @@
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker
@@ -158,8 +158,8 @@ const columns = [
   { prop: "applyItems", label: "申请项目", minminWidth: 140, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 100 },
   { prop: "patientId", label: "登记号", minWidth: 160 },
-  { prop: "outpatientNum", label: "门诊号", minWidth: 100 },
-  { prop: "hospitalizationNum", label: "住院号", minWidth: 100 },
+  { prop: "outpatientNum", label: "就诊号", minWidth: 100 },
+  // { prop: "hospitalizationNum", label: "住院号", minWidth: 100 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 130 },
   { prop: "applyUserName", label: "申请医师", minWidth: 90 }
 ];
@@ -362,7 +362,7 @@ onMounted(() => {
     query.deptId = route.query.deptId;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }
-  
+
   handleSearch();
 });
 </script>

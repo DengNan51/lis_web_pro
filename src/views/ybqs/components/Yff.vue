@@ -63,7 +63,7 @@
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
-          <el-tag class='w-full' :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+          <el-tag class="w-full" :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
@@ -95,9 +95,9 @@ import Dialog_cdtm from "@/views/ybcj/components/Dialog_print_hd.vue";
 import Dialog_thbb from "./Dialog_thbb.vue";
 import Dialog_qssb from "./Dialog_qssb.vue";
 import { ybqs_getTableListByStatus, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
-import { cyzwh_getTableList,jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { cyzwh_getTableList, jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import { useDicts } from "@/hooks/useDicts";
-import { getPrintConfigApi } from "@/api/server/print"
+import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 
@@ -141,7 +141,7 @@ const columns = [
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "genderName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 70 },
-  { prop: "sampleTubeName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "appliedItems", label: "申请项目", minminWidth: 150, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 100 },
@@ -150,8 +150,8 @@ const columns = [
   // { prop: "deliveryWay", label: "配送方式", minWidth: 100 },
   // { prop: "deliveryCompany", label: "快递公司", minWidth: 120 },
   // { prop: "deliveryTime", label: "配送时间", minWidth: 160 },
-  { prop: "outHospitalNo", label: "门诊号", minWidth: 100 },
-  { prop: "inHospitalNo", label: "住院号", minWidth: 100 },
+  { prop: "outHospitalNo", label: "就诊号", minWidth: 100 },
+  // { prop: "inHospitalNo", label: "住院号", minWidth: 100 },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
   { prop: "inspectTime", label: "送检时间", minWidth: 160 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
@@ -164,13 +164,7 @@ const columns = [
 ];
 
 // 使用通用的 PDF 打印 Hook
-const {
-  pdfViewerRef: printViewerRef,
-  pdfPrintConfig,
-  printBarcodeByVisitType,
-  handlePdfReady,
-  handlePdfError
-} = usePdfPrint();
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),

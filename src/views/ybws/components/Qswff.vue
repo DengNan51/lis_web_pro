@@ -6,10 +6,20 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-input v-model="query.keyword" placeholder="条码号/包裹号" clearable class="w-[240px]" @keyup.enter="handleSearch"/>
+        <el-input v-model="query.keyword" placeholder="条码号/包裹号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">送检时间</span>
-        <el-date-picker v-model="query.deliveryDate" type="datetimerange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]" :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]" />
+        <el-date-picker
+          v-model="query.deliveryDate"
+          type="datetimerange"
+          range-separator="-"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          value-format="YYYY-MM-DD HH:mm:ss"
+          format="YYYY-MM-DD HH:mm:ss"
+          class="!w-[360px]"
+          :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
+        />
 
         <span class="text-sm text-gray-600">就诊类型</span>
         <el-select v-model="query.groupType" placeholder="全部" clearable class="w-[180px]">
@@ -51,7 +61,7 @@
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
-          <el-tag class='w-full' :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+          <el-tag class="w-full" :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
@@ -93,7 +103,7 @@ import Dialog_qssb from "./Dialog_qssb.vue";
 import { ybqs_getTableListByStatus, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
-import { getPrintConfigApi } from "@/api/server/print"
+import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 
@@ -114,7 +124,7 @@ const printDialogColumns = ref([]);
 
 const query = reactive({
   keyword: "",
-  deliveryDate: [dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')],
+  deliveryDate: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
   groupType: "",
   dept: "",
   hospital: ""
@@ -135,15 +145,15 @@ const columns = [
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "genderName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 70 },
-  { prop: "sampleTubeName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 100 },
   { prop: "inspectTime", label: "送检时间", minWidth: 160 },
   { prop: "externalOrgName", label: "送检机构", minWidth: 120 },
   { prop: "sendDeptName", label: "送检科室", minWidth: 120 },
-  { prop: "outHospitalNo", label: "门诊号", minWidth: 100 },
-  { prop: "inHospitalNo", label: "住院号", minWidth: 100 },
+  { prop: "outHospitalNo", label: "就诊号", minWidth: 100 },
+  // { prop: "inHospitalNo", label: "住院号", minWidth: 100 },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
   { prop: "applyUserName", label: "申请人", minWidth: 100 },
@@ -154,13 +164,7 @@ const columns = [
 ];
 
 // 使用通用的 PDF 打印 Hook
-const {
-  pdfViewerRef: printViewerRef,
-  pdfPrintConfig,
-  printBarcodeByVisitType,
-  handlePdfReady,
-  handlePdfError
-} = usePdfPrint();
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
@@ -183,7 +187,7 @@ const getTagCountData = async () => {
       tagCount.value = res.data;
     }
   } catch (error) {
-    console.error('获取统计数据失败:', error);
+    console.error("获取统计数据失败:", error);
   }
 };
 
@@ -213,7 +217,7 @@ const handleSearch = () => {
 const handleReset = () => {
   Object.assign(query, {
     keyword: "",
-    deliveryDate: [dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')],
+    deliveryDate: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
     groupType: "",
     dept: "",
     hospital: ""

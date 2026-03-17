@@ -110,7 +110,7 @@ const emptyForm = {
   applyUserCode: "", // 申请人编码
   applyUserName: "", // 申请人名称
   inspectionComment: "", // 检验评语
-  outHospitalNo: "", //门诊号
+  outHospitalNo: "", //就诊号
   inHospitalNo: "" //住院号
 };
 
@@ -294,7 +294,7 @@ const formConfig = computed(() => {
     // 病案号
     {
       type: "input",
-      label: "门诊号",
+      label: "就诊号",
       labelPosition: "left",
       prop: "outHospitalNo",
       span: 24,
@@ -306,19 +306,19 @@ const formConfig = computed(() => {
       }
     },
     // 121 住院号/病案号（50字符）
-    {
-      type: "input",
-      label: "住院号",
-      labelPosition: "left",
-      prop: "inHospitalNo",
-      span: 24,
-      attrs: {
-        placeholder: "",
-        maxlength: 50,
-        showWordLimit: false,
-        readonly: disabled
-      }
-    },
+    // {
+    //   type: "input",
+    //   label: "住院号",
+    //   labelPosition: "left",
+    //   prop: "inHospitalNo",
+    //   span: 24,
+    //   attrs: {
+    //     placeholder: "",
+    //     maxlength: 50,
+    //     showWordLimit: false,
+    //     readonly: disabled
+    //   }
+    // },
     // 采样时间
     {
       type: "date",
@@ -572,7 +572,7 @@ watch(
         form[key] = emptyForm[key];
       });
       form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
-      getPyAndRemake()
+      getPyAndRemake();
     }
   }
 );
@@ -603,7 +603,7 @@ watch(
 onMounted(() => {
   if (props.isAddStatus) {
     form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
-    getPyAndRemake()
+    getPyAndRemake();
   } else if (props.sampleData?.newlyData === 1 && !form.inspectionTime) {
     form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
   }

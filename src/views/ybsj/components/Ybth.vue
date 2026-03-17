@@ -8,12 +8,12 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select v-model="query.visitType" placeholder="请选择"  clearable class="w-[100px]" :empty-values="[null, undefined]" :value-on-clear="''">
+        <el-select v-model="query.visitType" placeholder="请选择" clearable class="w-[100px]" :empty-values="[null, undefined]" :value-on-clear="''">
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
 
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/门诊号/住院号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker
@@ -332,7 +332,7 @@ onMounted(() => {
     query.deptId = route.query.deptId;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }
-  
+
   handleSearch();
 });
 </script>
