@@ -679,7 +679,7 @@ const handleConfirm = async () => {
 
       if (res?.data === true) {
         // 有危急值，打开危急值处理弹框
-        wjzclDialogRef.value?.open(props.groupId);
+        wjzclDialogRef.value?.open(props.groupId, props.groupType);
         return; // 阻止后续操作
       }
     }
