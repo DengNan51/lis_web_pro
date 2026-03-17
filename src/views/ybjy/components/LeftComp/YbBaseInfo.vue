@@ -70,12 +70,23 @@ const props = defineProps({
   groupType: {
     type: [String, Number],
     default: ""
-  }
+  },
+  // 是否能编辑条码号
+     isEditBarCode: {
+    type: [String, Number],
+    default: ""
+  },
 });
 
 // 计算是否可编辑（isAddStatus 为 true 或 newlyData 为 1 时可编辑）
 const isEditable = computed(() => {
   return props.isAddStatus || props.sampleData?.newlyData === 1;
+});
+
+// 计算条码号是否禁用
+const isBarCodeDisabled = computed(() => {
+  // 如果 isEditBarCode 值为 1 且选中了表格数据（有 sampleData 且不是新增状态），则禁用条码号
+  return props.isEditBarCode === '1' && props.sampleData && !props.isAddStatus;
 });
 
 const formRef = ref();
@@ -177,7 +188,7 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        readonly: disabled || isBarCodeDisabled.value
       }
     },
     // 就诊号

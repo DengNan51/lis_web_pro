@@ -402,6 +402,12 @@ const handleIdSave = async () => {
         if (!col?.multiple) return;
         payload[col.prop] = joinToCommaString(payload[col.prop]);
       });
+
+      // 确保 alertContent 字段被包含
+      if (r.alertContent && Array.isArray(r.alertContent)) {
+        payload.alertContent = r.alertContent;
+      }
+
       return payload;
     });
     const res = await jd_save(payload);
@@ -457,6 +463,7 @@ const handleIdDelete = async () => {
   }
 };
 
+//操作处理
 const handleIdOpCommand = (cmd) => {
   const row = selected.jd;
   if (!row?.id) return ElMessage.warning("请先选择一行已保存的数据");
@@ -510,6 +517,7 @@ const handleIdOpCommand = (cmd) => {
   }
 };
 
+//点击药敏编辑按钮
 const handleAstEdit = () => {
   const row = selected.ast;
   if (!row) return ElMessage.warning("请先选择一行");
@@ -543,6 +551,12 @@ const buildAstRowPayload = (r) => {
     if (!col?.multiple) return;
     payload[col.prop] = joinToCommaString(payload[col.prop]);
   });
+
+  // 确保 alertContent 字段被包含
+  if (r.alertContent && Array.isArray(r.alertContent)) {
+    payload.alertContent = r.alertContent;
+  }
+
   return payload;
 };
 
@@ -611,6 +625,7 @@ const handleAstDelete = async () => {
   }
 };
 
+// 打开抗生素选择对话框
 const openKssDialog = () => {
   if (!selected.jd) {
     ElMessage.warning("请先选择鉴定行");
@@ -619,6 +634,7 @@ const openKssDialog = () => {
   kssDialogRef.value?.open(selected.jd.id);
 };
 
+// 打开抗生素选择对话框确认事件
 const handleKssConfirm = (rows) => {
   const list = Array.isArray(rows) ? rows : [];
   const existing = new Set(astData.value.map((r) => r.antibioticId));
@@ -685,11 +701,13 @@ const mapApiColsToUiCols = (apiCols = []) => {
     .filter(Boolean);
 };
 
+// 将值转换为数字，如果不是有效数字则返回 0
 const toNumberOrZero = (val) => {
   const n = Number(val);
   return Number.isFinite(n) ? n : 0;
 };
 
+// 根据表格行的数据和列配置，获取该行在该列中已选中的选项对象列表
 const getSelectedOptionsForCol = (row, col) => {
   const v = row?.[col?.prop];
   if (v === null || v === undefined || v === "") return [];
@@ -705,10 +723,12 @@ const getSelectedOptionsForCol = (row, col) => {
     .filter(Boolean);
 };
 
+// 鉴定表动态列下拉框改变事件
 const handleDynamicSelectChange = (row) => {
   if (!row) return;
 
   let maxWarnLevel = 0;
+  let alertContent = []; // 收集 warnLevel 为 3 的数据
 
   (idDynamicCols.value || []).forEach((col) => {
     if (getEditorType(row, col) !== "select") return;
@@ -716,10 +736,20 @@ const handleDynamicSelectChange = (row) => {
     const selectedOpts = getSelectedOptionsForCol(row, col);
     selectedOpts.forEach((opt) => {
       maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));
+      
+      // 如果 warnLevel 为 3，收集列名和结果值
+      if (toNumberOrZero(opt?.warnLevel) === 3) {
+        alertContent.push({
+          columnName: col?.label || col?.prop, // 列名
+          result: opt?.value || opt?.label // 选择的值
+        });
+      }
     });
   });
 
   row.alertLevel = maxWarnLevel.toString();
+  // 将收集的警告内容保存到行数据中
+  row.alertContent = alertContent;
 };
 
 //查询  动态列属性
@@ -810,6 +840,7 @@ const buildRowPayload = (r) => {
   return payload;
 };
 
+// 获取药敏组下拉选项
 const refreshDrugSensitiveOptions = async () => {
   try {
     const res = await jd_drugSensitive_list({
@@ -824,6 +855,7 @@ const refreshDrugSensitiveOptions = async () => {
   }
 };
 
+// 获取微生物下拉选项
 const refreshMicrobeOptionsForRow = async (row) => {
   const sensitivityId = row?.sensitivityId;
   try {
@@ -837,6 +869,7 @@ const refreshMicrobeOptionsForRow = async (row) => {
   }
 };
 
+// 微生物下拉框事件
 const handleMicrobeDropdownOpen = async (row) => {
   if (!row) return;
   if (!Array.isArray(row.__microbeOptions) || row.__microbeOptions.length === 0) {
@@ -849,6 +882,7 @@ const handleMicrobeDropdownOpen = async (row) => {
   }
 };
 
+//鉴定表药敏组下拉框改变事件
 const handleDrugSensitiveChange = async (sensitivityId, row) => {
   const opt = (drugSensitiveOptions.value || []).find((x) => String(x?.sensitivityId) === String(sensitivityId));
   row.sensitivityId = sensitivityId || null;
@@ -862,6 +896,7 @@ const handleDrugSensitiveChange = async (sensitivityId, row) => {
   await refreshMicrobeOptionsForRow(row);
 };
 
+//鉴定表微生物下拉框改变事件
 const handleMicrobeChange = (microbeId, row) => {
   const opt = (row.__microbeOptions || []).find((x) => String(x?.microbeId) === String(microbeId));
   row.microbeId = microbeId || null;
