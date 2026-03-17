@@ -1,5 +1,9 @@
 <template>
     <div class="flex items-center gap-3 flex-wrap mb-[12px] w-full">
+        <div class="flex w-full pr-[170px]" style="justify-content: space-between;">
+            <div>通用</div>
+            <div>分钟</div>
+        </div>
         <div class="flex items-center gap-[12px] flex-wrap w-full" v-for="(_, idx) in items.length" :key="idx">
             <el-select v-model="visitTypes[idx]" placeholder="请选择就诊类型" class="flex-1" clearable>
                 <el-option v-for="(option, index) in visitTypeOptions" :key="index" :label="option.name"
