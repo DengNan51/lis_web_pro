@@ -788,15 +788,22 @@ const handleCancelAudit = async () => {
   }
 
   try {
-    await ElMessageBox.confirm("确定要取消审核吗？", "提示", {
+    const { value: cancelReason } = await ElMessageBox.prompt("请输入取消审核原因", "取消审核", {
       confirmButtonText: "确定",
       cancelButtonText: "取消",
-      type: "warning"
+      type: "warning",
+      inputType: "textarea",
+      inputPlaceholder: "请输入取消审核原因",
+      inputValidator: (value) => {
+        if (!value || !value.trim()) return "请输入取消审核原因";
+        return true;
+      }
     });
 
     const requestData = {
       id: leftClickSampleData.value.id,
-      groupId: selectedGroup.value.groupId
+      groupId: selectedGroup.value.groupId,
+      cancelReviewReason: cancelReason?.trim()
     };
 
     const res = await ybjy_left_cancelCheck(requestData);
