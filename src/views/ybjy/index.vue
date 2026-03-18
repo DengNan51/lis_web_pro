@@ -791,7 +791,7 @@ const handleCancelAudit = async () => {
     const { value: cancelReason } = await ElMessageBox.prompt("请输入取消审核原因", "取消审核", {
       confirmButtonText: "确定",
       cancelButtonText: "取消",
-      type: "warning",
+      // type: "warning",
       inputType: "textarea",
       inputPlaceholder: "请输入取消审核原因",
       inputValidator: (value) => {
