@@ -331,16 +331,17 @@ const defaultDateRange = ref("");
 
 const businessPermission = ref({});
 const getBusinessPermission = async () => {
+  let paramChushen = selectedGroup.value?.groupType === "1" ? "cgjy_023" : "wswjy_023";
   let paramEditBarCode = selectedGroup.value?.groupType === "1" ? "cgjy_025" : "wswjy_025";
   let paramDefaultDateRangeCode = selectedGroup.value?.groupType === "1" ? "cgjy_032" : "wswjy_032";
   try {
     const res = await getGroupSystemCodesApi({
-      codes: ["cgjy_023", paramEditBarCode, paramDefaultDateRangeCode], // 参数编码（固定值）
+      codes: [paramChushen, paramEditBarCode, paramDefaultDateRangeCode], // 参数编码（固定值）
       testGroupId: selectedGroup.value.groupId
     });
-    businessPermission.value = res.data?.cgjy_023?.paramValue;
-    isEditBarCode.value = selectedGroup.value?.groupType === "1" ? res.data?.cgjy_025?.paramValue : res.data?.wswjy_025?.paramValue;
-    defaultDateRange.value = selectedGroup.value?.groupType === "1" ? res.data?.cgjy_032?.paramValue : res.data?.wswjy_032?.paramValue;
+    businessPermission.value = res.data?.[paramChushen]?.paramValue;
+    isEditBarCode.value = res.data?.[paramEditBarCode]?.paramValue;
+    defaultDateRange.value = res.data?.[paramDefaultDateRangeCode]?.paramValue;
     console.log(defaultDateRange.value, "defaultDateRange.value");
   } catch (error) {
   } finally {
