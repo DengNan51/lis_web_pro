@@ -102,3 +102,19 @@ export const emitter = new EventEmitter();
 
 // 也可导出类，方便创建多个独立的事件实例
 export default EventEmitter;
+
+// 使用示例，有两种方式
+// 方式1：直接使用emitter，全局复用
+/* 
+emitter.on("onChangeSelectedCount", (count) => {
+  console.log("onChangeSelectedCount", count);
+});
+emitter.emit("onChangeSelectedCount", 1);
+
+// 方式2：导入EventEmitter类，自行实例化，独立使用
+const emitter = new EventEmitter();
+emitter.on("onChangeSelectedCount", (count) => {
+  console.log("onChangeSelectedCount", count);
+});
+emitter.emit("onChangeSelectedCount", 1); 
+*/
