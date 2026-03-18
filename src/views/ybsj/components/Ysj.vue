@@ -32,6 +32,12 @@
         <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable>
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
+
+        <span class="text-sm text-gray-600">病区选择</span>
+        <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px]" clearable>
+          <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
+        </el-select>
+
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
       </div>
@@ -130,6 +136,7 @@ const columns = [
   { prop: "sampleGroupName", label: "分管类型", width: 100 },
   { prop: "barCode", label: "条码号", width: 140 },
   { prop: "urgentFlag", label: "急", width: 80 },
+  { prop: "wardName", label: "病区", minWidth: 80 },
   { prop: "applyItems", label: "申请项目", minWidth: 140, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", width: 100 },
   { prop: "sampleTime", label: "采样时间", width: 160 },
@@ -169,7 +176,8 @@ const getListApi = async (params) => {
     sampleTimeEnd: query.dateRange?.[1] || undefined,
     deptId: query.deptId || undefined,
     status: 4, // 4-内部已送检
-    inpIdList: query.inpIdList
+    inpIdList: query.inpIdList,
+    wardCode: query.wardCode
   });
   return res;
 };
@@ -183,7 +191,8 @@ const getTagCount = async () => {
       sampleTimeEnd: query.dateRange?.[1],
       applyDeptId: query.deptId,
       status: 4, // 4-内部已送检
-      inpIdList: query.inpIdList
+      inpIdList: query.inpIdList,
+      wardCode: query.wardCode
     });
     if (res && res.data) {
       tagCount.value = res.data;

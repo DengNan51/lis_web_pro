@@ -48,6 +48,14 @@
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
+
+        <div class="flex items-center">
+          <span class="text-sm text-gray-600">病区选择</span>
+          <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px] ml-2" clearable>
+            <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
+          </el-select>
+        </div>
+
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
       </div>
@@ -143,7 +151,8 @@ const query = reactive({
   keyword: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
   dept: "",
-  inpIdList:''
+  inpIdList: "",
+  wardCode: ""
 });
 const columns = [
   { prop: "patientId", label: "登记号", minWidth: 120 },
@@ -154,6 +163,7 @@ const columns = [
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "urgentFlag", label: "急", minWidth: 50 },
+  { prop: "wardName", label: "病区", minWidth: 80 },
   { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "orderTime", label: "医嘱时间", minWidth: 160 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
@@ -212,7 +222,8 @@ const getListApi = async (params) => {
     endTime: query.dateRange?.[1],
     applyDeptId: query.dept,
     status: 0, // 0-未采样, 1-条码已打印, 2-条码已确认
-    inpIdList: query.inpIdList
+    inpIdList: query.inpIdList,
+    wardCode: query.wardCode
   };
 
   // await ybcj_getSampleCollectionInfo(obj).catch((e) => {
@@ -234,7 +245,7 @@ const synchronizeData = async () => {
       startTime: query.dateRange?.[0],
       endTime: query.dateRange?.[1],
       applyDeptId: query.dept,
-      status: 0, // 0-未采样, 1-条码已打印, 2-条码已确认
+      status: 0 // 0-未采样, 1-条码已打印, 2-条码已确认
     };
     await ybcj_getSampleCollectionInfo(obj);
     ElMessage.success("同步成功！");
@@ -250,7 +261,8 @@ const getTagCountData = async () => {
       endTime: query.dateRange?.[1],
       applyDeptId: query.dept,
       status: 0, // 0-未采样
-      inpIdList: query.inpIdList
+      inpIdList: query.inpIdList,
+      wardCode: query.wardCode
     });
     if (res && res.data) {
       tagCount.value = res.data;
@@ -377,7 +389,7 @@ onMounted(() => {
   if (route.query.deptId) {
     query.dept = route.query.deptId;
     query.inpIdList = route.query.inpIdList;
-    
+
     isDeptDisabled.value = true; // 禁用科室下拉框
   }
 
