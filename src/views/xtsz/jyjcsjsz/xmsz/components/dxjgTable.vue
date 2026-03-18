@@ -1,6 +1,6 @@
 <script setup>
 const modelValue = defineModel();
-const options = ["H", "HH", "L", "LL", "阳", "+", "+-", "空"];
+const options = ["H", "HH", "L", "LL", "阳", "阴", "+", "-", "+-", "空"];
 </script>
 
 <template>
