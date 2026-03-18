@@ -64,12 +64,17 @@
             <el-checkbox :value="8" color="blue"><span class="text-[#D54941]">删除</span></el-checkbox>
           </el-checkbox-group>
           <!-- 排序下拉：1-按样本号排序 2-按检验时间排序 -->
-          <el-dropdown @command="(value) => {
-            searchForm.sort = value;
-            handleSearch();
-          }" size="small">
+          <el-dropdown
+            @command="
+              (value) => {
+                searchForm.sort = value;
+                handleSearch();
+              }
+            "
+            size="small"
+          >
             <span class="cursor-pointer flex items-center">
-              <span class="mr-1">{{  searchForm.sort == 1 ? "按样本号排序" : "按检验时间排序" }}</span>
+              <span class="mr-1">{{ searchForm.sort == 1 ? "按样本号排序" : "按检验时间排序" }}</span>
               <el-icon>
                 <arrow-down />
               </el-icon>
@@ -357,6 +362,7 @@ import {
   ybjy_left_ybxxTableList, // 样本列表表格接口
   ybjy_left_totalNum //样本总数
 } from "@/api/server/ybjy/ybjy_left_yb.js";
+import { emitter } from "@/utils/eventEmitter.js";
 
 const props = defineProps({
   showSampleInfo: {
@@ -513,6 +519,14 @@ const sampleTotalNum = ref(0);
 // const displaySampleNo = computed(() => {
 //   return tableClickRow.value?.sampleNo || "";
 // });
+
+/**
+ * @property count 当次删除数量
+ */
+emitter.on("onChangeSelectedCount", (count) => {
+  // 当前数量减去count，itemCount可能为null
+  tableClickRow.value.itemCount = tableClickRow.value.itemCount ? tableClickRow.value.itemCount - count : 0;
+});
 
 // 底部信息（来自表格选中行）
 const bottomInfo = computed(() => {
