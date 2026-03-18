@@ -1,0 +1,9 @@
+- 使用vue3组合式api
+- 组件库：element-plus
+- 路由：vue-router
+- 状态管理：pinia
+- utf8编码
+- 通用组件路径[components](src/components)
+- 通用hooks[hooks](src/hooks)
+- 通用工具函数[utils](src/utils)
+- 页面文件路径[views](src/views)

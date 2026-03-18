@@ -17,8 +17,7 @@
         </div>
         <div class="flex items-center mr-2">
           <span class="mr-2 text-[14px] text-[#646464]">质控日期</span>
-          <el-date-picker v-model="queryForm.date" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY-MM-DD"
-            value-format="YYYY-MM-DD" :clearable="false" />
+          <el-date-picker v-model="queryForm.date" type="date" placeholder="请选择日期" class="w-[180px]" format="YYYY-MM-DD" value-format="YYYY-MM-DD" :clearable="false" />
         </div>
         <!-- 查询 -->
         <el-button type="primary" @click="handleQuery">查询</el-button>
@@ -53,6 +52,8 @@
 
     <!-- PDF预览弹窗 -->
     <PdfViewerDialog ref="pdfViewerDialogRef" />
+    <!-- 操作日志弹窗 -->
+    <Dialog_rzk_czjl ref="czjlDialogRef" />
   </div>
 </template>
 
@@ -60,6 +61,7 @@
 import { ref, reactive, onMounted, watch, shallowRef, computed, nextTick } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
+import Dialog_rzk_czjl from "./components/Dialog_rzk_czjl.vue";
 import Zkxx from "./components/zkxx/index.vue";
 import Drpy from "./components/drpy.vue";
 import Sh from "./components/sh.vue";
@@ -129,9 +131,11 @@ watch(
   }
 );
 
+const czjlDialogRef = ref();
+
 //操作日志
 const handleCzrz = () => {
-  console.log('点击操作日志');
+  czjlDialogRef.value?.open({ ...queryForm });
 }
 //查询
 const handleQuery = () => {
@@ -162,7 +166,7 @@ const handleExport = async () => {
     ElMessage.warning('请先选择检验组、仪器和质控日期');
     return;
   }
-  
+
   try {
     const params = {
       date: queryForm.date,
@@ -273,7 +277,6 @@ onMounted(async () => {
   // 数据准备好后，刷新当前tab组件
   comRef.value?.refreshTable?.();
 })
-
 </script>
 
 <style scoped lang="scss">
