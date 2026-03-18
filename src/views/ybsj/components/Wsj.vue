@@ -39,6 +39,12 @@
         <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable>
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
+
+        <span class="text-sm text-gray-600">病区选择</span>
+        <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px]" clearable>
+          <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
+        </el-select>
+
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
       </div>
@@ -131,7 +137,8 @@ const query = reactive({
   keyword: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
   deptId: "",
-  inpIdList: ""
+  inpIdList: "",
+  wardCode: ""
 });
 
 const tagCount = ref([]);
@@ -200,7 +207,8 @@ const getListApi = async (params) => {
     sampleTimeEnd: query.dateRange?.[1],
     deptId: query.deptId,
     status: 3, // 3-已采样（未送检）
-    inpIdList: query.inpIdList
+    inpIdList: query.inpIdList,
+    wardCode: query.wardCode
   });
   return res;
 };
@@ -214,7 +222,8 @@ const getTagCount = async () => {
       sampleTimeEnd: query.dateRange?.[1], //采样时间结束
       deptId: query.deptId,
       status: 3, // 3-已采样（未送检）
-      inpIdList: query.inpIdList
+      inpIdList: query.inpIdList,
+      wardCode: query.wardCode
     });
     if (res && res.data) {
       tagCount.value = res.data;

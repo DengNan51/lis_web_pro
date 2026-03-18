@@ -32,6 +32,11 @@
         <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable>
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
+
+        <span class="text-sm text-gray-600">病区选择</span>
+        <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px]" clearable>
+          <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
+        </el-select>
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
       </div>
@@ -185,7 +190,8 @@ const getListApi = async (params) => {
     returnTimeEnd: query.dateRange?.[1] || undefined,
     deptId: query.deptId || undefined,
     status: 8, // 8-已退回
-    inpIdList: query.inpIdList
+    inpIdList: query.inpIdList,
+    wardCode: query.wardCode
   });
   return res;
 };
@@ -199,7 +205,8 @@ const getTagCount = async () => {
       returnTimeEnd: query.dateRange?.[1],
       applyDeptId: query.deptId,
       status: 8, // 8-已退回
-      inpIdList: query.inpIdList
+      inpIdList: query.inpIdList,
+      wardCode: query.wardCode
     });
     if (res && res.data) {
       tagCount.value = res.data;
