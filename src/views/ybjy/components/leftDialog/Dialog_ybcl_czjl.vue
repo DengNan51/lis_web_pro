@@ -54,7 +54,8 @@ const columns = [
   { prop: "opContent", label: "操作内容" },
   { prop: "operator", label: "操作人" },
   { prop: "barcode", label: "条码号" },
-  { prop: "opTime", label: "操作时间" }
+  { prop: "opTime", label: "操作时间" },
+  { prop: "ip", label: "IP" },
 ];
 
 const baseData = [
