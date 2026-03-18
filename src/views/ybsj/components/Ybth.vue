@@ -153,6 +153,7 @@ const columns = [
   { prop: "barCode", label: "条码号", width: 140 },
   { prop: "applyItems", label: "申请项目", minWidth: 140, showOverflowTooltip: true },
   { prop: "urgentFlag", label: "急", width: 80 },
+  { prop: "wardName", label: "病区", minWidth: 80 },
   { prop: "applyTime", label: "申请时间", width: 160 },
   { prop: "applyDeptName", label: "申请科室", width: 100 },
   { prop: "applyUserName", label: "申请医生", width: 100 },

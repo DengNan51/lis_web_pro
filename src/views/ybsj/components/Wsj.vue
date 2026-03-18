@@ -163,6 +163,7 @@ const columns = [
   { prop: "sampleGroupName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "urgentFlag", label: "急", minWidth: 80 },
+  { prop: "wardName", label: "病区", minWidth: 80 },
   { prop: "applyItems", label: "申请项目", minminWidth: 140, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 100 },
   { prop: "patientId", label: "登记号", minWidth: 160 },

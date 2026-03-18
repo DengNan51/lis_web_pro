@@ -136,6 +136,7 @@ const columns = [
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "urgentFlag", label: "急", minWidth: 50 },
+  { prop: "wardName", label: "病区", minWidth: 80 },
   { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 120 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
