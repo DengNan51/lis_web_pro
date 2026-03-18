@@ -7,7 +7,7 @@
       <ButtonsComp :btn-config="btnConfig" styleType="img">
         <template #right>
           <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
-          <el-checkbox class="mr-[8px]" v-model="showGraphInfo">显示图形信息</el-checkbox>
+          <el-checkbox v-if="selectedGroup.graphicFlag == 1" class="mr-[8px]" v-model="showGraphInfo">显示图形信息</el-checkbox>
         </template>
       </ButtonsComp>
     </div>
@@ -322,6 +322,8 @@ const handleGroupChange = (groupData) => {
   leftClickSampleData.value = null; // 切换小组时清空选中样本
   leftSelectedSamples.value = [];
   isAddStatus.value = false; // 切换小组时退出新增状态
+
+  showGraphInfo.value = groupData.graphicFlag == 1;
 };
 
 // 是否能编辑样本信息条码号
@@ -555,7 +557,7 @@ const checkCriticalValue = async (ids, actionType) => {
     }
 
     // 调用危急值校验接口
-    const res = await ybjy_left_checkWjzStatus({ ids });
+    const res = await ybjy_left_checkWjzStatus({ ids, groupId: selectedGroup.value.groupId });
 
     if (res?.data === true) {
       // 有危急值，打开危急值处理弹框
@@ -788,15 +790,22 @@ const handleCancelAudit = async () => {
   }
 
   try {
-    await ElMessageBox.confirm("确定要取消审核吗？", "提示", {
+    const { value: cancelReason } = await ElMessageBox.prompt("请输入取消审核原因", "取消审核", {
       confirmButtonText: "确定",
       cancelButtonText: "取消",
-      type: "warning"
+      // type: "warning",
+      inputType: "textarea",
+      inputPlaceholder: "请输入取消审核原因",
+      inputValidator: (value) => {
+        if (!value || !value.trim()) return "请输入取消审核原因";
+        return true;
+      }
     });
 
     const requestData = {
       id: leftClickSampleData.value.id,
-      groupId: selectedGroup.value.groupId
+      groupId: selectedGroup.value.groupId,
+      cancelReviewReason: cancelReason?.trim()
     };
 
     const res = await ybjy_left_cancelCheck(requestData);
