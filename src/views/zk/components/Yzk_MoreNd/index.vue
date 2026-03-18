@@ -175,7 +175,7 @@ const findFirstItem = (nodes) => {
 //获取检验组下拉数据
 const jyzList = ref([])
 const getjyzList = () => {
-  getCurrentUserCheckGroup({}).then(res => {
+  getCurrentUserCheckGroup({spcialtyType:1}).then(res => {
     if (res.code === 200) {
       jyzList.value = res.data || []
       if (jyzList.value.length) {
