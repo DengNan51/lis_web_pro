@@ -790,7 +790,7 @@ watch(
   (newVal) => {
     const dateRange = getPresetDateRange(newVal);
     if (dateRange) {
-      searchForm.dateRange = dateRange;
+      searchForm.dateRange = dateRange; 
     }
   },
   { immediate: true } // 立即执行，设置默认值
@@ -820,6 +820,11 @@ watch(
           searchForm.today = 1; // 当日
           break;
       }
+      
+      // 设置完日期后，触发搜索以刷新表格数据
+      nextTick(() => {
+        handleSearch();
+      });
     }
   },
   { immediate: true } // 立即执行
