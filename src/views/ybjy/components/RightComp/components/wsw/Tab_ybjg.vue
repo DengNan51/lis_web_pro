@@ -4,8 +4,7 @@
     <div class="flex-1 flex flex-col overflow-hidden">
       <!-- 顶部：按钮群 -->
       <div class="flex-shrink-0 py-[8px]">
-        <ButtonsComp :btn-config="btnConfig">
-        </ButtonsComp>
+        <ButtonsComp :btn-config="btnConfig"></ButtonsComp>
       </div>
       <!-- 中间：表格 -->
       <div class="flex-1 overflow-hidden pb-0">
@@ -24,7 +23,7 @@
           </template>
           <!-- 结果状态列自定义 -->
           <template #resultDescription="{ row }">
-              <el-input v-model="row.resultDescription" class="w-full" />
+            <el-input v-model="row.resultDescription" class="w-full" />
           </template>
         </ShowTable>
       </div>
@@ -43,12 +42,13 @@ import ShowTable from "@/components/showTable/index.vue";
 import ButtonsComp from "../../../ButtonsComp/ButtonsComp.vue";
 import DialogAddItem from "./Dialog_ybjg_addItem.vue";
 import {
- ybjg_list,//一般结果列表
- ybjg_save,//一般结果保存
- ybjg_delete,//一般结果删除
- ybjg_unsetList,//一般结果-查询未添加项目
- ybjg_add,//一般结果-新增项目
+  ybjg_list, //一般结果列表
+  ybjg_save, //一般结果保存
+  ybjg_delete, //一般结果删除
+  ybjg_unsetList, //一般结果-查询未添加项目
+  ybjg_add //一般结果-新增项目
 } from "@/api/server/ybjy/ybjy_right_wsw";
+import { emitter } from "@/utils/eventEmitter.js";
 // 组件选项
 defineOptions({
   name: "Tab_ybjg"
@@ -114,7 +114,7 @@ const btnConfig = ref([
     label: "下移",
     plain: true,
     onClick: () => handleAction("下移")
-  },
+  }
 ]);
 
 // 表格数据API
@@ -128,7 +128,6 @@ const getTableListApi = async (params) => {
   });
   return res;
 };
-
 
 const tableClickRow = ref({});
 //表格某行点击tableRowClick
@@ -222,7 +221,6 @@ const handleAction = (action) => {
   }
 };
 
-
 // 保存表格数据
 const handleSave = async () => {
   try {
@@ -255,6 +253,9 @@ const handleDeleteItem = async (rows) => {
     const res = await ybjg_delete({ ids });
     if (res.code === 200) {
       ElMessage.success("删除成功");
+      // 更新选中项目数量
+      emitter.emit("onChangeSelectedCount", ids.length);
+
       // 刷新表格
       if (tableRef.value?.getList) {
         tableRef.value.getList({}, true);
@@ -357,8 +358,6 @@ watch(
 
 // 组件挂载时初始化
 onMounted(() => {
-
-
   tableRef.value?.getList({}, true);
 });
 

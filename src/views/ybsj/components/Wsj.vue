@@ -36,7 +36,7 @@
         />
 
         <span class="text-sm text-gray-600">科室选择</span>
-        <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable :disabled="isDeptDisabled">
+        <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable>
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
         <el-button type="primary" @click="handleSearch">查询</el-button>

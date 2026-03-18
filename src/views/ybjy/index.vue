@@ -7,7 +7,7 @@
       <ButtonsComp :btn-config="btnConfig" styleType="img">
         <template #right>
           <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
-          <el-checkbox class="mr-[8px]" v-model="showGraphInfo">显示图形信息</el-checkbox>
+          <el-checkbox v-if="selectedGroup.graphicFlag" class="mr-[8px]" v-model="showGraphInfo">显示图形信息</el-checkbox>
         </template>
       </ButtonsComp>
     </div>
@@ -16,7 +16,18 @@
     <div class="flex-1 overflow-hidden">
       <el-splitter style="height: 100%">
         <el-splitter-panel size="50%">
-          <LeftComp ref="leftCompRef" :group-id="selectedGroup.groupId" :group-type="selectedGroup.groupType" :show-sample-info="showSampleInfo" :is-add-status="isAddStatus" :is-edit-bar-code="isEditBarCode" :defaultDateRange="defaultDateRange" @row-click="leftHandleSampleRowClick" @selection-change="leftHandleSelectionChange" @contextmenu-action="handleContextMenuAction" />
+          <LeftComp
+            ref="leftCompRef"
+            :group-id="selectedGroup.groupId"
+            :group-type="selectedGroup.groupType"
+            :show-sample-info="showSampleInfo"
+            :is-add-status="isAddStatus"
+            :is-edit-bar-code="isEditBarCode"
+            :defaultDateRange="defaultDateRange"
+            @row-click="leftHandleSampleRowClick"
+            @selection-change="leftHandleSelectionChange"
+            @contextmenu-action="handleContextMenuAction"
+          />
         </el-splitter-panel>
         <el-splitter-panel>
           <RightCopm ref="rightCompRef" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId" :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" />
@@ -306,32 +317,34 @@ const pdfPrintMethods = {
 
 // 小组切换
 const handleGroupChange = (groupData) => {
-  console.log(groupData,'groupData');
+  console.log(groupData, "groupData");
 
   leftClickSampleData.value = null; // 切换小组时清空选中样本
   leftSelectedSamples.value = [];
   isAddStatus.value = false; // 切换小组时退出新增状态
+
+  showGraphInfo.value = groupData.graphicFlag;
 };
 
 // 是否能编辑样本信息条码号
-const isEditBarCode = ref('')
+const isEditBarCode = ref("");
 // 核收列表默认日期范围
-const defaultDateRange = ref('')
+const defaultDateRange = ref("");
 
 const businessPermission = ref({});
 const getBusinessPermission = async () => {
-let paramEditBarCode = selectedGroup.value?.groupType === "1" ? "cgjy_025" : "wswjy_025";
-let paramDefaultDateRangeCode = selectedGroup.value?.groupType === "1" ? "cgjy_032" : "wswjy_032";
+  let paramChushen = selectedGroup.value?.groupType === "1" ? "cgjy_023" : "wswjy_023";
+  let paramEditBarCode = selectedGroup.value?.groupType === "1" ? "cgjy_025" : "wswjy_025";
+  let paramDefaultDateRangeCode = selectedGroup.value?.groupType === "1" ? "cgjy_032" : "wswjy_032";
   try {
     const res = await getGroupSystemCodesApi({
-      codes: ["cgjy_023",paramEditBarCode,paramDefaultDateRangeCode], // 参数编码（固定值）
+      codes: [paramChushen, paramEditBarCode, paramDefaultDateRangeCode], // 参数编码（固定值）
       testGroupId: selectedGroup.value.groupId
     });
-    businessPermission.value = res.data?.cgjy_023?.paramValue;
-    isEditBarCode.value = selectedGroup.value?.groupType === "1" ? res.data?.cgjy_025?.paramValue : res.data?.wswjy_025?.paramValue
-    defaultDateRange.value = selectedGroup.value?.groupType === "1" ? res.data?.cgjy_032?.paramValue : res.data?.wswjy_032?.paramValue
-    console.log(defaultDateRange.value,'defaultDateRange.value');
-
+    businessPermission.value = res.data?.[paramChushen]?.paramValue;
+    isEditBarCode.value = res.data?.[paramEditBarCode]?.paramValue;
+    defaultDateRange.value = res.data?.[paramDefaultDateRangeCode]?.paramValue;
+    console.log(defaultDateRange.value, "defaultDateRange.value");
   } catch (error) {
   } finally {
   }
@@ -544,7 +557,7 @@ const checkCriticalValue = async (ids, actionType) => {
     }
 
     // 调用危急值校验接口
-    const res = await ybjy_left_checkWjzStatus({ ids })
+    const res = await ybjy_left_checkWjzStatus({ ids });
 
     if (res?.data === true) {
       // 有危急值，打开危急值处理弹框
@@ -626,7 +639,7 @@ const handleInitialReview = async () => {
         const checkRes = await ybjy_left_firstCheck({
           id: leftClickSampleData.value.id,
           groupId: selectedGroup.value.groupId
-        })
+        });
         if (checkRes?.code === 200) {
           ElMessage.success("初审成功");
           handleDialogRefresh();
@@ -777,15 +790,22 @@ const handleCancelAudit = async () => {
   }
 
   try {
-    await ElMessageBox.confirm("确定要取消审核吗？", "提示", {
+    const { value: cancelReason } = await ElMessageBox.prompt("请输入取消审核原因", "取消审核", {
       confirmButtonText: "确定",
       cancelButtonText: "取消",
-      type: "warning"
+      // type: "warning",
+      inputType: "textarea",
+      inputPlaceholder: "请输入取消审核原因",
+      inputValidator: (value) => {
+        if (!value || !value.trim()) return "请输入取消审核原因";
+        return true;
+      }
     });
 
     const requestData = {
       id: leftClickSampleData.value.id,
-      groupId: selectedGroup.value.groupId
+      groupId: selectedGroup.value.groupId,
+      cancelReviewReason: cancelReason?.trim()
     };
 
     const res = await ybjy_left_cancelCheck(requestData);

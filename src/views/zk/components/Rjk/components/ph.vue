@@ -11,10 +11,10 @@
             </span>
           </template>
       <!-- 失控规则 -->
-      <template #outOfIsProcessed="{ row }">
-        <span v-if="row.ruleName" class="text-[#F5222D]">{{ row.ruleName }}</span>
-        <span v-else>-</span>
-      </template>
+      <!--<template #outOfIsProcessed="{ row }">-->
+      <!--  <span v-if="row.ruleName" class="text-[#F5222D]">{{ row.ruleName }}</span>-->
+      <!--  <span v-else>-</span>-->
+      <!--</template>-->
     </ShowTable>
   </div>
 </template>
@@ -146,6 +146,9 @@ const refreshTable = (reset = false) => {
 };
 // 获取状态颜色
 const getStatusColor = (status) => {
+   if (status===null || status===undefined) {
+    return
+  }
   const val = Number(status);
   const list = LOCAL_DICTS?.ZKZT_COLORS || [];
   const hit = list.find((x) => Number(x?.value) === val);
