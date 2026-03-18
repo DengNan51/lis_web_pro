@@ -76,9 +76,9 @@ const columns = [
   { prop: "isUseName", label: "是否采用", width: 100 },
   { prop: "itemName", label: "对应项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "resultValue", label: "检验结果", minWidth: 120 },
-  { prop: "originalValue", label: "原始结果", minWidth: 120 },
-  { prop: "resultStatus", label: "结果状态", minWidth: 120 },
-  { prop: "originalResultStatus", label: "原始结果状态", minWidth: 120 },
+  // { prop: "originalValue", label: "原始结果", minWidth: 120 },
+  // { prop: "resultStatus", label: "结果状态", minWidth: 120 },
+  // { prop: "originalResultStatus", label: "原始结果状态", minWidth: 120 },
   { prop: "sortNo", label: "结果序号", minWidth: 100 }
 ];
 

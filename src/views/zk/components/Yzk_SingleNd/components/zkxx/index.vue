@@ -381,8 +381,13 @@ const getRightListApi = async (params) => {
 };
 
 // 获取状态颜色
-const getStatusColor = (status) => {
+const getStatusColor = (status) => {  
+  if (status===null || status===undefined) {
+    return
+  }
   const val = Number(status);
+  console.log(val,'valllllllllll');
+
   const list = LOCAL_DICTS?.ZKZT_COLORS || [];
   const hit = list.find((x) => Number(x?.value) === val);
   return hit?.color || "#999";
