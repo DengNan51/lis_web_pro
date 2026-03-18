@@ -7,7 +7,7 @@
       <ButtonsComp :btn-config="btnConfig" styleType="img">
         <template #right>
           <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
-          <el-checkbox class="mr-[8px]" v-model="showGraphInfo">显示图形信息</el-checkbox>
+          <el-checkbox v-if="selectedGroup.graphicFlag" class="mr-[8px]" v-model="showGraphInfo">显示图形信息</el-checkbox>
         </template>
       </ButtonsComp>
     </div>
@@ -322,6 +322,8 @@ const handleGroupChange = (groupData) => {
   leftClickSampleData.value = null; // 切换小组时清空选中样本
   leftSelectedSamples.value = [];
   isAddStatus.value = false; // 切换小组时退出新增状态
+
+  showGraphInfo.value = groupData.graphicFlag;
 };
 
 // 是否能编辑样本信息条码号

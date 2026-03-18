@@ -6,7 +6,7 @@
         <el-dropdown @command="handleSelectGroup" trigger="click">
           <el-button text>
             <!-- {{ tempSelectedGroup }} -->
-              全部
+            全部
             <el-icon class="el-icon--right">
               <Plus />
             </el-icon>
@@ -98,7 +98,8 @@ const handleSelectGroup = (groupId) => {
   const selectedData = {
     groupId: groupId,
     groupType: group?.spcialtyType || "",
-    printTemplate: group?.printTemplate || ""
+    printTemplate: group?.printTemplate || "",
+    graphicFlag: group?.graphicFlag || ""
   };
   emit("update:selectedGroup", selectedData);
   emit("change", selectedData);
@@ -124,7 +125,8 @@ const handleTabRemove = (targetId) => {
       const selectedData = {
         groupId: nextTab.id,
         groupType: nextTab.spcialtyType,
-        printTemplate: nextTab.printTemplate || ""
+        printTemplate: nextTab.printTemplate || "",
+        graphicFlag: nextTab.graphicFlag || ""
       };
       emit("update:selectedGroup", selectedData);
       emit("change", selectedData);
@@ -143,7 +145,8 @@ const handleTabChange = (tabId) => {
     const selectedData = {
       groupId: tab.id,
       groupType: tab.spcialtyType,
-      printTemplate: tab.printTemplate || ""
+      printTemplate: tab.printTemplate || "",
+      graphicFlag: tab.graphicFlag || ""
     };
     emit("update:selectedGroup", selectedData);
     emit("change", selectedData);
@@ -171,7 +174,8 @@ const getCheckGroupList = async () => {
       const selectedData = {
         groupId: firstGroup.id,
         groupType: firstGroup.spcialtyType,
-        printTemplate: firstGroup.printTemplate || ""
+        printTemplate: firstGroup.printTemplate || "",
+        graphicFlag: firstGroup.graphicFlag || ""
       };
       emit("update:selectedGroup", selectedData);
       emit("change", selectedData);
