@@ -11,10 +11,10 @@
             </span>
           </template>
       <!-- 失控规则 -->
-      <template #outOfIsProcessed="{ row }">
-        <span v-if="row.ruleName" class="text-[#F5222D]">{{ row.ruleName }}</span>
-        <span v-else>-</span>
-      </template>
+      <!--<template #outOfIsProcessed="{ row }">-->
+      <!--  <span v-if="row.ruleName" class="text-[#F5222D]">{{ row.ruleName }}</span>-->
+      <!--  <span v-else>-</span>-->
+      <!--</template>-->
     </ShowTable>
   </div>
 </template>
