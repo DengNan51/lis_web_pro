@@ -190,12 +190,12 @@ const alertStatusOptions = ref([
 ]);
 
 const formConfig = computed(() => [
-  { type: "slot", label: "小组", span: 8, prop: "groupId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "slot", label: "小组", span: 8, prop: "groupId", rules: [{ required: false, message: "请选择", trigger: "blur" }] },
   { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value", clearable: true } },
-  { type: "slot", label: "仪器", span: 8, prop: "instrumentId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "slot", label: "仪器", span: 8, prop: "instrumentId", rules: [{ required: false, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "年龄", span: 8, prop: "ageRange" },
   { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { labelKey: "name", valueKey: "value", clearable: true } },
-  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value", clearable: true }, rules: [{ required: true, message: "请选择", trigger: "blur" }] },
+  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value", clearable: true }, rules: [{ required: false, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "判定次序", span: 24, prop: "tsort", attrs: { type: "number", placeholder: "请输入", disabled: form.isDefault } },
   { type: "input", label: "项目参考值", span: 8, prop: "qualitativeRefValue", attrs: { placeholder: "请输入" } },
   { type: "slot", label: "", span: 24, prop: "qualitativeAlertList", attrs: { labelWidth: "0px" } },
