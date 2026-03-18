@@ -557,7 +557,7 @@ const checkCriticalValue = async (ids, actionType) => {
     }
 
     // 调用危急值校验接口
-    const res = await ybjy_left_checkWjzStatus({ ids });
+    const res = await ybjy_left_checkWjzStatus({ ids, groupId: selectedGroup.value.groupId });
 
     if (res?.data === true) {
       // 有危急值，打开危急值处理弹框
