@@ -43,7 +43,7 @@
         <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick">
           <!-- 检测项目 -->
           <template #itemName="{ row }">
-            <div :style="{ color: [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? '#D54941' : '' }" class="flex items-center">
+            <div :style="{ color: [2,4,6].includes(row.alertLevel) ? '#D54941': [1,3,5].includes(row.alertLevel) ? '#3562EC' : '' }" class="flex items-center">
               {{ row.itemName }}
               <!-- 是否已发送危急值状态 -->
               <img src="@/assets/image/ybcl_view/icons/发送成功.svg" alt="" class="w-[20px] h-[20px] ml-[4px]" v-if="row.isCriticalSent === 1" />
@@ -55,7 +55,7 @@
           </template>
           <!-- 简称 -->
           <template #itemShortName="{ row }">
-            <div :style="{ color: [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? '#D54941' : '' }">{{ row.itemShortName }}</div>
+            <div :style="{ color: [2,4,6].includes(row.alertLevel) ? '#D54941': [1,3,5].includes(row.alertLevel) ? '#3562EC' : '' }" >{{ row.itemShortName }}</div>
           </template>
           <!-- 表头 报告值 -->
           <template #resultValue-header>
@@ -65,12 +65,12 @@
           <template #resultValue="{ row }">
             <div @click="handleCellClick(row)">
               <!-- 编辑模式 -->
-              <el-input v-model="row.resultValue" :class="['w-full', { 'warning-input': [1, 2, 3, 4, 5, 6].includes(row.alertLevel) }]" autofocus @keyup.esc="handleCellCancel(row)" @click.stop />
+              <el-input v-model="row.resultValue" :class="['w-full', { 'warning-input': [2,4,6].includes(row.alertLevel), 'blue-input': [1,3,5].includes(row.alertLevel) }]" autofocus @keyup.esc="handleCellCancel(row)" @click.stop />
             </div>
           </template>
           <!-- 结果状态列自定义 -->
           <template #resultStatus="{ row }">
-            <div :style="{ color: [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? row.resultColor || '#D54941' : '' }">{{ [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? row.resultStatus : "" }}</div>
+            <div :style="{ color: [2,4,6].includes(row.alertLevel) ? row.resultColor || '#D54941' : [1,3,5].includes(row.alertLevel) ? row.resultColor || '#3562EC':'' }">{{ [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? row.resultStatus : "" }}</div>
           </template>
           <!-- 表头 结果说明 -->
           <template #resultDescription-header>
@@ -822,6 +822,13 @@ defineExpose({
   :deep(.el-input__wrapper) {
     .el-input__inner {
       color: #d54941 !important;
+    }
+  }
+}
+.blue-input {
+  :deep(.el-input__wrapper) {
+    .el-input__inner {
+      color: #3562EC !important;
     }
   }
 }
