@@ -602,7 +602,7 @@ const handleSave = async () => {
     for (let i = 0; i < saveData.length; i++) {
       const item = saveData[i];
       const index = i + 1;
-      if (item.qcType == 0 && isNaN(item.emptyValue)) {
+      if (item.qcType == 1 && isNaN(item.emptyValue)) {
         ElMessage.error(`第${index}行报告值必须为数值`);
         return;
       }
