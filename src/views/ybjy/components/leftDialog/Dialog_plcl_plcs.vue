@@ -159,8 +159,7 @@ import DialogZjshWsw from "./Dialog_zjsh_wsw.vue";
 import Dialog_ybjg_wjzcl from "../RightComp/components/ljz/Dialog_ybjg_wjzcl.vue";
 import { useTemplatePrint } from '@/hooks/useTemplatePrint';
 import DialogTemplatePrint from '@/components/templatePrint/index.vue';
-import jgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
-import ycIcon from "@/assets/image/ybcl_view/icons/异常.svg";
+import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
 import yzjgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
 import {

@@ -1,9 +1,15 @@
 
 <template>
-  <el-dialog v-model="visible" title="警告与危急值" width="560px" append-to-body :close-on-click-modal="false">
+  <el-dialog v-model="visible" title="发送危急值" width="700px" append-to-body :close-on-click-modal="false">
     <div class="pb-2">
+      <div class="flex justify-start items-center gap-4 text-sm mx-3 p-3 mb-4 bg-[#EBF2FF] rounded-[4px]">
+        <div class="font-semibold">{{form.patientName?form.patientName:''}}</div>
+        <div>{{form.patientSexName?form.patientSexName:''}}/{{form.age?form.age:''}}{{form.ageUnitName?form.ageUnitName:''}}</div>
+        <div>申请科室：{{form.applyDeptName?form.applyDeptName:''}}</div>
+        <div>申请医生：{{form.applyUserName?form.applyUserName:''}}</div>
+        <div>样本类型：{{form.sampleTypeName?form.sampleTypeName:''}}</div>
+      </div>
       <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="84px" />
-
       <div class="pl-[84px] pt-1 text-sm">
         <span class="text-[#666]">状态：</span>
         <span class="text-[#f56c6c]">{{ form.statusName }}</span>
@@ -35,29 +41,26 @@ const form = reactive({
   // 接口字段：
   // - dateType: 报警数据类型（TP/JZ/PYGC/YM/JD...）
   // - itemResultId: 结果值id（本页面传涂片选中行 id）
-  id: 0,
+  id: null,
   dateType: "TP",
-  itemResultId: 0,
-  alertLevel: "",
+  itemResultId: null,
   alertContent: "",
-  status: 0,
-  statusName: ""
+  status: null,
+  statusName: "",
+  patientName:'',
+  patientSexName:'',
+  age:'',
+  ageUnitName:'',
+  applyDeptName:'',
+  sampleTypeName:'',
+  applyUserName:''
 });
 
 //表单配置
 const formConfig = computed(() => [
   {
-    type: "select",
-    label: "警告级别",
-    prop: "alertLevel",
-    span: 24,
-    labelPosition: "right",
-    options: warningLevelEnumList.value ||[],
-    attrs: { placeholder: "请选择", class: "w-full" }
-  },
-  {
     type: "input",
-    label: "警告内容",
+    label: "详细信息",
     prop: "alertContent",
     span: 24,
     labelPosition: "right",
@@ -69,34 +72,23 @@ const formConfig = computed(() => [
 const fetchDetail = async () => {
   try {
     const res = await jgywjz_query({ dateType: form.dateType, itemResultId: form.itemResultId });
-    const ok = res?.code === 0 || res?.code === 200;
-    if (!ok) {
+    if (!(res?.code === 0 || res?.code === 200)) {
       ElMessage.error(res?.message || "查询失败");
       return;
     }
-
-    const d = res?.data;
-    const noData =
-      !d ||
-      (typeof d === "object" && Object.keys(d).length === 0) ||
-      (!d?.id && !d?.alertLevel && !d?.alertContent && !d?.statusName);
-
-    if (noData) {
-      form.id = 0;
-      form.alertLevel = "危急";
-      form.alertContent = "示例：血培养检出革兰阴性杆菌，建议立即电话通知临床。";
-      form.status = 0;
-      form.statusName = "未发送";
-      return;
-    }
-
-    form.id = d?.id ?? 0;
-    form.dateType = d?.dateType ?? form.dateType;
-    form.itemResultId = d?.itemResultId ?? form.itemResultId;
-    form.alertLevel = d?.alertLevel ?? "";
-    form.alertContent = d?.alertContent ?? "";
-    form.status = d?.status ?? 0;
-    form.statusName = d?.statusName ?? "";
+    form.id = res?.data?.id ?? null;
+    form.dateType = res?.data?.dateType ?? form.dateType;
+    form.itemResultId = res?.data?.itemResultId ?? form.itemResultId;
+    form.alertContent = res?.data?.alertContent ?? "";
+    form.status = res?.data?.status ?? null;
+    form.statusName = res?.data?.statusName ?? "";
+    form.patientName = res?.data?.patientName ?? "";
+    form.patientSexName = res?.data?.patientSexName ?? "";
+    form.age = res?.data?.age ?? "";
+    form.ageUnitName = res?.data?.ageUnitName ?? "";
+    form.applyDeptName = res?.data?.applyDeptName ?? "";
+    form.applyUserName = res?.data?.applyUserName ?? "";
+    form.sampleTypeName = res?.data?.sampleTypeName ?? "";
   } catch (e) {
     console.error("警告与危急值查询失败:", e);
     ElMessage.error("查询失败");
@@ -112,13 +104,20 @@ const open = async (payload = {}) => {
     return;
   }
 
-  form.id = 0;
+  form.id = null;
   form.dateType = dateType;
   form.itemResultId = itemResultId;
-  form.alertLevel = "";
   form.alertContent = "";
-  form.status = 0;
+  form.status = null;
   form.statusName = "";
+  form.patientName = "";
+  form.patientSexName = "";
+  form.age = "";
+  form.ageUnitName = "";
+  form.applyDeptName = "";
+  form.sampleTypeName = "";
+  form.applyUserName = "";
+
 
   visible.value = true;
   await fetchDetail();
@@ -148,10 +147,9 @@ const handleSave = () => {
   (async () => {
     try {
       const payload = {
-        id: form.id ?? 0,
+        id: form.id ?? null,
         dateType: form.dateType,
         itemResultId: form.itemResultId,
-        alertLevel: form.alertLevel,
         alertContent: form.alertContent
       };
       const res = await jgywjz_save(payload);
@@ -174,10 +172,9 @@ const handleSend = () => {
   (async () => {
     try {
       const payload = {
-        id: form.id ?? 0,
+        id: form.id ?? null,
         dateType: form.dateType,
         itemResultId: form.itemResultId,
-        alertLevel: form.alertLevel,
         alertContent: form.alertContent
       };
       const res = await jgywjz_sent(payload);
