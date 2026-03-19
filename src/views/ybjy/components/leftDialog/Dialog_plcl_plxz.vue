@@ -83,10 +83,10 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
 import DialogAddItems from "./Dialog_plcl_plxz_addItems.vue";
-import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { ybjy_left_batchAddSample } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { useDicts } from "@/hooks/useDicts";
+import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 
 const { dicts } = useDicts([
   "gender", //性别
@@ -216,11 +216,19 @@ const formConfig = computed(() => [
   },
   {
     labelPosition: "left",
-    type: "input",
+    type: "search-select-val",
     label: "临床诊断",
     span: 24,
     prop: "diagName",
-    attrs: { type: "textarea", placeholder: "填入诊断", rows: 2 }
+    attrs: {
+      placeholder: "请选择",
+      clearable: true,
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum",
+      listName: "records",
+      sendData: { type: "icd" },
+      httpFn: getDictList
+    }
   },
   {
     labelPosition: "left",
