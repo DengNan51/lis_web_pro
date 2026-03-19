@@ -234,6 +234,12 @@ const handlePrint = async () => {
       return;
     }
 
+    // 获取子组件的 selectedLeftRow
+    const selectedLeftRow = comRef.value.selectedLeftRow;
+    console.log('selectedLeftRow:', selectedLeftRow);
+    console.log('selectedItem:', selectedItem.value);
+    return;
+
     try {
       await openTemplatePrint({
         rowData: { id: selectedItem.value?.itemId || 'chart_print' },

@@ -842,12 +842,13 @@ const selectFirstRow = async () => {
   }
 };
 
-// 暴露方法给父组件
+// 暴露方法和数据给父组件
 defineExpose({
   refreshLeftTable,
   refreshRightTable,
   clearData,
-  getCurrentChartImages
+  getCurrentChartImages,
+  selectedLeftRow
 });
 
 // 监听父组件传递的selectedItem变化
