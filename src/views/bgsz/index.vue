@@ -54,7 +54,7 @@
       <el-button @click="handleReset" class="!m-0">重置</el-button>
       <el-button @click="() => lzrzDialogRef.open()" class="!m-0">流转日期</el-button>
       <el-button @click="" class="!m-0">转运单</el-button>
-      <el-button @click="handlePrintBarcode" class="!m-0">打印</el-button>
+      <el-button @click="handleImagePrint" class="!m-0">批量打印</el-button>
       <el-button @click="handlePrintReport" class="!m-0">查看报告单</el-button>
     </div>
 
@@ -89,35 +89,41 @@
     <!-- PDF预览弹窗 -->
     <PdfViewerDialog ref="pdfViewerDialogRef" />
 
+    <!-- 流转日期弹窗 -->
     <LzrzDialog ref="lzrzDialogRef"></LzrzDialog>
+
+    <!-- 图片打印组件 -->
+    <ImagePrint ref="imagePrintRef" />
+
+    <!-- TemplatePrint 组件 -->
+    <DialogTemplatePrint ref="templatePrintRef" />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import { ybcj_getTableListByStatus, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy, ybcj_statisticsCount } from "@/api/server/ybcj/ybcj.js";
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 import { useBusinessPermission } from "@/hooks/useDicts";
-import { useSso } from "@/stores/sso.js";
 import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
 import PdfViewerDialog from "@/components/PdfViewerDialog/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
-import { getPrintConfigApi } from "@/api/server/print";
 import LzrzDialog from "./components/lzrz_dialog.vue";
 import { getSampleList } from "@/api/server/bgsz/bgsz.js";
+import ImagePrint from '@/components/ImagePrint/index.vue';
+import { useTemplatePrint } from '@/hooks/useTemplatePrint';
+import DialogTemplatePrint from '@/components/templatePrint/index.vue';
 
 const labApplyId = ref();
-
 const lzrzDialogRef = ref();
 
 const { businessPermission } = useBusinessPermission([
   "qcl_001", //确认条码
   "qcl_006" //是否启用打印回执单功能
 ]);
-const store_sso = useSso();
+
 const { dicts } = useDicts([
   "dept", //科室
   "visitType",
@@ -128,9 +134,13 @@ const { dicts } = useDicts([
 // 使用 PDF 打印 Hook
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, handlePdfReady } = usePdfPrint();
 
+// 初始化 TemplatePrint hook
+const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
+
 const tableRef = ref();
 const selectedRows = ref([]);
 const pdfViewerDialogRef = ref(); // PDF预览弹框组件引用
+const imagePrintRef = ref(); // 图片打印组件引用
 
 const query = reactive({
   barCode: "",
@@ -140,6 +150,7 @@ const query = reactive({
   keyword: "",
   isPrinted: ""
 });
+
 const columns = [
   { prop: "visitNo", label: "0就诊号", minWidth: 120 }, // 对应 visitNo
   { prop: "bedNo", label: "床号", minWidth: 100 }, // 对应 bedNo
@@ -156,8 +167,6 @@ const columns = [
   { prop: "acceptTime", label: "核收时间", minWidth: 160 }, // 对应 acceptTime
   { prop: "inspectionTime", label: "检验时间", minWidth: 160 }, // 对应 inspectionTime
   { prop: "inspectTime", label: "送检时间", minWidth: 160 }, // 对应 inspectTime
-  // { prop: "", label: "送出机构", minWidth: 160 }, // 没有明确字段
-  // { prop: "", label: "接收机构", minWidth: 160 }, // 没有明确字段
   { prop: "orderTime", label: "申请时间", minWidth: 160 }, // 申请时间 对应 orderTime
   { prop: "applyDeptName", label: "申请科室", minWidth: 160 }, // 对应 applyDeptName
   { prop: "applyUserName", label: "申请医生", minWidth: 160 }, // 对应 applyUserName
@@ -211,102 +220,69 @@ const handleSelectionChange = (selection) => {
 };
 
 /**
- * 通用打印处理方法
- * @param {String} serviceType - 打印服务类型 ('lis-report' 或 'lis-barcode')
- * @param {Boolean} showPreview - 是否显示预览弹窗
+ * 打印按钮 - 批量打印图片
  */
-const handlePrint = async (serviceType, showPreview = false) => {
+const handleImagePrint = () => {
   if (!selectedRows.value?.length) {
-    ElMessage.warning("请先选择要打印的数据");
+    ElMessage.warning('请选择要打印的数据');
     return;
   }
 
-  const barcodes = selectedRows.value.map((e) => e.barCode);
-  const barCodesStr = barcodes.join(",");
+  // 从选中的行数据中提取图片URL
+  // 根据实际数据结构调整字段名，这里假设有 imageUrl 或 barCodeImage 字段
+  const imageUrls = selectedRows.value
+    .map(row => {
+      // 根据实际业务需求调整图片URL字段
+      // 可能是条码图片、报告图片等
+      return row.imageUrl || row.barCodeImage || row.reportImage;
+    })
+    .filter(url => url); // 过滤空值
 
-  try {
-    // 获取打印配置参数
-    const res = await getPrintConfigApi();
-
-    const baseConfig = {
-      serverUrl: res.serverUrl,
-      token: res.token,
-      projectCode: res.projectCode,
-      templateId: res.templateId,
-      serviceType
-    };
-
-    if (showPreview) {
-      // 打印预览：显示弹窗
-      Object.assign(pdfPrintConfig, {
-        ...baseConfig,
-        show: false // 不显示 PdfPrintProvider，使用 PdfViewerDialog
-      });
-
-      pdfViewerDialogRef.value?.openDialog(
-        {
-          ...baseConfig,
-          mode: "preview",
-          queryParams: { barcode: barCodesStr },
-          barCodes: barCodesStr,
-          onPrint: async (dialogPdfViewerRef, serviceType, barCodes) => {
-            printViewerRef.value = dialogPdfViewerRef;
-            pdfPrintConfig.serviceType = serviceType;
-            await handlePdfReady(barCodes);
-          }
-        },
-        "打印预览"
-      );
-    } else {
-      // 直接打印
-      ElMessage.info("直接打印功能开发中...");
-    }
-  } catch (error) {
-    console.error("打印操作失败:", error);
-    ElMessage.error("打印操作失败: " + (error?.message || "未知错误"));
+  if (!imageUrls.length) {
+    ElMessage.warning('选中数据中没有可打印的内容');
+    return;
   }
-};
 
-/**
- * 打印按钮 - 直接打印条码
- */
-const handlePrintBarcode = () => handlePrint("lis-barcode", false);
+  // 调用图片打印组件
+  imagePrintRef.value?.print(imageUrls);
+};
 
 /**
  * 报告单按钮 - 预览报告
  */
-const handlePrintReport = () => handlePrint("lis-report", true);
-
-// 状态变更处理
-const handleStatusChange = async (action) => {
-  const actionConfig = {
-    // 采样窗口
-    // cyck: {
-    //   needSelection: false,
-    //   handler: () => {
-    //     const ids = selectedRows.value.map((row) => row.id);
-    //     dialog_cyckRef.value.openDialog(ids);
-    //   }
-    // },
-  };
-
-  const config = actionConfig[action];
-  if (!config) {
-    ElMessage.warning("未知操作");
+const handlePrintReport = async () => {
+  if (!selectedRows.value?.length) {
+    ElMessage.warning('请选择要预览的数据');
     return;
   }
 
-  if (config.needSelection && !selectedRows.value?.length) {
-    ElMessage.warning("请选择要操作的数据");
+  if (selectedRows.value.length > 1) {
+    ElMessage.warning('报告预览只能选择单条数据，请重新选择');
     return;
   }
 
   try {
-    await config.handler();
-    handleSearch();
+    // 获取选中的单条数据
+    const selectedRow = selectedRows.value[0];
+    
+    // 构建预览数据
+    const previewData = {
+      id: selectedRow.id,
+      // 根据实际数据结构添加必要字段，如模板ID等
+      printTemplate: selectedRow.printTemplate || selectedRow.templateId,
+      microbeIds: selectedRow.microbeIds || [selectedRow.id]
+    };
+
+    await openTemplatePrint({
+      rowData: previewData,
+      model: 'preview', // 预览模式
+      title: '报告单预览',
+      showPrintBtn: false, // 显示打印按钮，用户可选择是否打印
+      silent: false // 非静默模式，显示预览弹窗
+    });
   } catch (error) {
-    console.error(`${action}操作失败:`, error);
-    // ElMessage.error(error?.message || "操作失败");
+    console.error('预览报告失败:', error);
+    ElMessage.error('预览报告失败，请重试');
   }
 };
 

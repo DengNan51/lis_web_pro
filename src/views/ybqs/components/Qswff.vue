@@ -77,6 +77,9 @@
 
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
+
+    <!-- TemplatePrint 组件 -->
+    <DialogTemplatePrint ref="templatePrintRef" />
   </div>
 </template>
 
@@ -96,6 +99,8 @@ import dayjs from "dayjs";
 import { getPrintConfigApi } from "@/api/server/print"
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { useTemplatePrint } from "@/hooks/useTemplatePrint";
+import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 
 const { dicts } = useDicts([
   "dept", //科室下拉框
@@ -161,6 +166,9 @@ const {
   handlePdfReady,
   handlePdfError
 } = usePdfPrint();
+
+// 使用模板打印 Hook
+const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
@@ -243,8 +251,26 @@ const handelConfig = async (action) => {
     // 申请单
     sqd: {
       needSelection: true,
-      handler: () => {
-        dialogSqdRef.value?.open(selectedRows.value);
+      handler: async () => {
+        if (!selectedRows.value?.length) {
+          ElMessage.warning('请选择要查看申请单的数据');
+          return;
+        }
+
+        if (selectedRows.value.length >= 2) {
+          ElMessage.warning('不支持批量查看申请单');
+          return;
+        }
+
+        // 打开申请单查看弹窗
+        await openTemplatePrint({
+          rowData: selectedRows.value,
+          templateField: 'printTemplate',
+          idField: 'microbeIds',
+          model: 'preview',
+          title: '查看申请单', // 自定义标题
+          showPrintBtn: false // 隐藏打印按钮
+        });
       }
     },
     // 重打条码

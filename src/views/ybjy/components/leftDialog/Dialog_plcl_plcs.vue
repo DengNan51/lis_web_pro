@@ -143,6 +143,9 @@
 
     <!-- 危急值处理弹框 -->
     <Dialog_ybjg_wjzcl ref="wjzclDialogRef" />
+
+    <!-- TemplatePrint 组件 -->
+    <DialogTemplatePrint ref="templatePrintRef" />
   </el-dialog>
 </template>
 
@@ -154,7 +157,10 @@ import DialogConfirm from "./Dialog_plcl_plcs_confirm.vue";
 import DialogZjshLjz from "./Dialog_zjsh_ljz.vue";
 import DialogZjshWsw from "./Dialog_zjsh_wsw.vue";
 import Dialog_ybjg_wjzcl from "../RightComp/components/ljz/Dialog_ybjg_wjzcl.vue";
-import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
+import { useTemplatePrint } from '@/hooks/useTemplatePrint';
+import DialogTemplatePrint from '@/components/templatePrint/index.vue';
+import jgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
+import ycIcon from "@/assets/image/ybcl_view/icons/异常.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
 import yzjgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
 import {
@@ -174,6 +180,9 @@ import { useDicts } from "@/hooks/useDicts";
 const { dicts } = useDicts([
   "visitType" //就诊类型
 ]);
+
+// 初始化 TemplatePrint hook
+const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 const emits = defineEmits(["refresh"]);
 const props = defineProps({
   groupType: {
@@ -714,6 +723,28 @@ const handleConfirmSuccess = async (params) => {
 
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success(`批量${dialogTitle.value}成功`);
+
+      // 批量审核成功后执行静默打印
+      try {
+        // 构建批量打印数据：将选中的行数据传入
+        const batchPrintData = selectedLeftRows.value.map(row => ({
+          id: row.id,
+          // 根据实际数据结构添加必要字段，如模板ID等
+          // 如果有特定的模板字段，请根据实际情况调整
+          printTemplate: row.printTemplate || row.templateId,
+          microbeIds: row.microbeIds || [row.id]
+        }));
+
+        await openTemplatePrint({
+          rowData: batchPrintData,
+          silent: true,
+          silentAction: 'upload',
+          showLoading: false
+        });
+      } catch (printError) {
+        console.error('批量静默打印失败:', printError);
+        // 打印失败不影响审核流程，只记录错误
+      }
 
       // 关闭确认弹框
       dialogConfirmRef.value?.close();
