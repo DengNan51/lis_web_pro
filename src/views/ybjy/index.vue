@@ -824,7 +824,7 @@ const handleCancelAudit = async () => {
     const requestData = {
       id: leftClickSampleData.value.id,
       groupId: selectedGroup.value.groupId,
-      cancelReviewReason: cancelReason
+      cancelReason: cancelReason
     };
 
     const res = await ybjy_left_cancelCheck(requestData);

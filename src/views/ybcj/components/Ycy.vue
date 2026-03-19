@@ -9,17 +9,24 @@
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select v-model="query.visitType" placeholder="请选择" clearable class="w-[80px]"
-          :empty-values="[null, undefined]" :value-on-clear="''">
+        <el-select v-model="query.visitType" placeholder="请选择" clearable class="w-[80px]" :empty-values="[null, undefined]" :value-on-clear="''">
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
         <el-input v-model="query.keyword" placeholder="请输入登记号/姓名/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
-        <el-date-picker v-model="query.dateRange" type="datetimerange" range-separator="-" start-placeholder="开始日期"
-          end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]"
-          :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]" />
+        <el-date-picker
+          v-model="query.dateRange"
+          type="datetimerange"
+          range-separator="-"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          value-format="YYYY-MM-DD HH:mm:ss"
+          format="YYYY-MM-DD HH:mm:ss"
+          class="!w-[360px]"
+          :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
+        />
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
@@ -43,8 +50,7 @@
       <!-- 操作按钮组 -->
       <div class="flex items-center">
         <el-button type="danger" plain @click="handleStatusChange('cancel')">取消采样</el-button>
-        <el-button @click="handleStatusChange('print_hd')"
-          v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
+        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">重打条码</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
         <el-button @click="handleStatusChange('apply')">申请单</el-button>
@@ -60,12 +66,9 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true"
-        :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle"
-        @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
-          <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName
-          }}</el-tag>
+          <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
@@ -99,8 +102,8 @@ import dayjs from "dayjs";
 import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
-import { useTemplatePrint } from '@/hooks/useTemplatePrint';
-import DialogTemplatePrint from '@/components/templatePrint/index.vue';
+import { useTemplatePrint } from "@/hooks/useTemplatePrint";
+import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 
 import { useBusinessPermission } from "@/hooks/useDicts";
 const { businessPermission } = useBusinessPermission([
@@ -279,21 +282,21 @@ const handleStatusChange = async (action) => {
       needSelection: true,
       handler: async () => {
         if (!selectedRows.value?.length) {
-          ElMessage.warning('请选择要预览申请单的数据');
+          ElMessage.warning("请选择要预览申请单的数据");
           return;
         }
 
         if (selectedRows.value.length >= 2) {
-          ElMessage.warning('不支持批量查看申请单')
-          return
+          ElMessage.warning("不支持批量查看申请单");
+          return;
         }
 
         await openTemplatePrint({
           rowData: selectedRows.value,
-          templateField: 'printTemplate',
-          idField: 'microbeIds',
-          model: 'preview',
-          title: '查看申请单', // 自定义标题
+          templateField: "printTemplate",
+          idField: "microbeIds",
+          model: "preview",
+          title: "查看申请单", // 自定义标题
           showPrintBtn: false // 隐藏打印按钮
         });
       }
@@ -324,7 +327,7 @@ const handleStatusChange = async (action) => {
 onMounted(() => {
   // 检查路由参数中是否有 deptId
   if (route.query.deptId) {
-    query.dept = route.query.deptId;
+    query.wardCode = route.query.deptId;
     query.inpIdList = route.query.inpIdList;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }
