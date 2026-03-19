@@ -1,8 +1,10 @@
 <template>
-  <el-dialog 
-    v-model="dialogVisible" 
-    title="打印预览" 
-    :close-on-click-modal="false" 
+  <!-- 弹窗模式 -->
+  <el-dialog
+    v-if="!isSilentMode"
+    v-model="dialogVisible"
+    :title="dialogTitle"
+    :close-on-click-modal="false"
     :close-on-press-escape="false"
     @close="handleClose"
   >
@@ -13,11 +15,23 @@
     </div>
     <template #footer>
       <div class="toolbar">
-        <el-button type="primary" @click="handlePrint">打印</el-button>
+        <el-button v-if="showPrintBtn" type="primary" @click="handlePrint">打印</el-button>
         <el-button @click="handleClose">关闭</el-button>
       </div>
     </template>
   </el-dialog>
+
+  <!-- 静默模式：渲染在屏幕外，不可见但可正常渲染 Canvas -->
+  <div
+    v-else
+    class="silent-print-container"
+    v-loading="isLoading"
+    element-loading-text="正在准备打印..."
+  >
+    <div class="canvas-editor-wrapper">
+      <div class="canvas-editor"></div>
+    </div>
+  </div>
 </template>
 
 <script setup>
@@ -34,9 +48,13 @@ import {
 
 // ==================== 状态管理 ====================
 const dialogVisible = ref(false);
+const dialogTitle = ref('打印预览');
+const showPrintBtn = ref(true);
 const printConfig = ref({});
 const queryParams = ref({});
 const isLoading = ref(false);
+const isSilentMode = ref(false);   // 是否静默模式（不显示弹窗）
+const silentAction = ref('print'); // 静默行为：'print' 调起浏览器打印 | 'upload' 只截图上传
 
 // ==================== Composables ====================
 const { getTplTemplate, getDataSetData } = useTemplateLoader();
@@ -54,7 +72,15 @@ const { uploadPrintRecords } = usePrintRecordUploader();
 
 /**
  * 打开弹窗并初始化编辑器
- * @param {Object} config - 打印配置 { projectCode, token, baseUrl, model }
+ * @param {Object} config - 打印配置
+ *   - projectCode {String}  项目代码
+ *   - token       {String}  认证 token
+ *   - baseUrl     {String}  接口 baseUrl
+ *   - model       {String}  模式 'print' | 'preview'
+ *   - title       {String}  弹窗标题（弹窗模式有效）
+ *   - showPrintBtn {Boolean} 是否显示打印按钮（弹窗模式有效）
+ *   - silent      {Boolean} 是否静默模式，默认 false
+ *   - silentAction {String} 静默行为 'print'（调起浏览器打印）| 'upload'（只截图上传），默认 'print'
  * @param {Object} params - 业务参数 { templateGroups, id }
  */
 const open = (config = {}, params = {}) => {
@@ -65,12 +91,20 @@ const open = (config = {}, params = {}) => {
 
   cleanupEditor();
 
+  // 静默模式设置
+  isSilentMode.value = config.silent === true;
+  silentAction.value = config.silentAction || 'print';
+
   printConfig.value = {
     projectCode: config.projectCode || 'area-lis',
     baseUrl: config.baseUrl || localStorage.getItem('API_URL') || import.meta.env.VITE_APP_BASE_API,
     token: config.token,
     model: config.model || 'preview'
   };
+
+  // 弹窗模式：设置标题和打印按钮
+  dialogTitle.value = config.title || '打印预览';
+  showPrintBtn.value = config.showPrintBtn !== false;
 
   queryParams.value = params;
   dialogVisible.value = true;
@@ -127,10 +161,35 @@ const initEditor = async () => {
       replaceImage: replaceImageWrapper,
       splitDataForColumns
     });
-    
+
+    // 静默模式：渲染完成后根据 silentAction 自动执行
+    if (isSilentMode.value) {
+      await nextTick(); // 确保 DOM 完全更新
+
+      if (silentAction.value === 'upload') {
+        // 只截图上传，不调起浏览器打印
+        console.log('🖨️ 静默模式 [upload]：渲染完成，直接上传图片');
+        await handleAfterPrint();
+        handleClose();
+      } else {
+        // 默认：调起浏览器打印
+        console.log('🖨️ 静默模式 [print]：渲染完成，自动触发浏览器打印');
+        await handlePrint();
+        // handlePrint 内的 setTimeout 会执行 handleAfterPrint（上传）
+        // 打印对话框弹出后延迟关闭容器
+        setTimeout(() => {
+          handleClose();
+        }, 500);
+      }
+    }
+
   } catch (error) {
     console.error('初始化编辑器失败：', error);
     ElMessage.error(error.message || '加载模板失败');
+    // 静默模式下出错也要关闭，避免残留容器
+    if (isSilentMode.value) {
+      handleClose();
+    }
   } finally {
     isLoading.value = false;
   }
@@ -168,7 +227,11 @@ const cleanupEditor = () => {
 const handleClose = () => {
   cleanupEditor();
   dialogVisible.value = false;
+  dialogTitle.value = '打印预览';
+  showPrintBtn.value = true;
   isLoading.value = false;
+  isSilentMode.value = false;   // 重置静默模式
+  silentAction.value = 'print'; // 重置静默行为
   printConfig.value = {};
   queryParams.value = {};
 };
@@ -195,6 +258,26 @@ defineExpose({
   .canvas-editor-wrapper {
     flex: 1;
     overflow: auto;
+  }
+}
+
+/**
+ * 静默打印容器
+ * - position + left: -9999px 将其移出视口，但 DOM 仍完整渲染，Canvas 可正常绘制
+ * - 不使用 visibility: hidden / display: none，避免 Canvas 尺寸为 0 导致截图空白
+ * - opacity: 0 只是作为额外保险，不影响 Canvas 渲染
+ */
+.silent-print-container {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 1000px;
+  opacity: 0;
+  pointer-events: none;
+  z-index: -1;
+
+  .canvas-editor-wrapper {
+    width: 100%;
   }
 }
 </style>

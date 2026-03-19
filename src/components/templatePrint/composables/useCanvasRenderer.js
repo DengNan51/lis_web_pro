@@ -482,7 +482,7 @@ export function useCanvasRenderer() {
     }
     
     console.log('所有模板渲染完成，canvas 实例映射:', canvasInstanceMap.value);
-    ElMessage.success(`成功渲染 ${Object.keys(canvasInstanceMap.value).length} 个样本`);
+    // ElMessage.success(`成功渲染 ${Object.keys(canvasInstanceMap.value).length} 个样本`);
   };
 
   /**

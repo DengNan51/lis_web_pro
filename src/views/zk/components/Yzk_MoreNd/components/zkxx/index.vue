@@ -698,10 +698,11 @@ const selectAllRows = (tableData) => {
   });
 };
 
-// 暴露方法给父组件
+// 暴露方法和数据给父组件
 defineExpose({
   refreshLeftTable,
-  getCurrentChartImages
+  getCurrentChartImages,
+  selectedLeftRows
 });
 
 // 监听selectedItem变化，重新查询左侧表格
