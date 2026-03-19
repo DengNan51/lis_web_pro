@@ -598,7 +598,7 @@ const handleSave = async () => {
       emptyValue: item.emptyValue?.toString()
     }));
 
-    // 判断emptyValue是否为数字
+    // 校验报告值是否为数值
     for (let i = 0; i < saveData.length; i++) {
       const item = saveData[i];
       const index = i + 1;
