@@ -38,6 +38,9 @@
         </div>
       </div>
     </div>
+
+    <!-- TemplatePrint 组件 -->
+    <DialogTemplatePrint ref="templatePrintRef" />
   </div>
 </template>
 <script setup>
@@ -61,6 +64,8 @@ import {
 import {
   getCurrentUserCheckGroup, //获取当前用户检验组
 } from "@/api/server/zk/rjk.js";
+import { useTemplatePrint } from '@/hooks/useTemplatePrint';
+import DialogTemplatePrint from '@/components/templatePrint/index.vue';
 // 获取当月第一天和最后一天
 const getMonthRange = (date = new Date()) => {
   const year = date.getFullYear();
@@ -77,6 +82,9 @@ const getMonthRange = (date = new Date()) => {
   
   return [formatDate(firstDay), formatDate(lastDay)];
 };
+
+// 初始化 TemplatePrint hook
+const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 const groupId = ref('')
 const treeData = ref([])
 // 选中的项目（树的最后一层）
@@ -220,17 +228,34 @@ const resetQuery = () => {
 }
 
 // 打印功能 - 获取当前显示的图表图片
-const handlePrint = () => {
-  // 获取当前激活的组件（质控信息tab）
+const handlePrint = async () => {
   if (activeTab.value === 'Zkxx' && comRef.value) {
     const images = comRef.value.getCurrentChartImages?.();
-    
+
     if (!images || images.length === 0) {
       ElMessage.warning('当前没有可打印的图表');
       return;
     }
-    
-    console.log('获取到的图表图片:', images);    
+
+    // 获取子组件的 selectedLeftRows
+    const selectedLeftRows = comRef.value.selectedLeftRows || [];
+    console.log('selectedLeftRows:', selectedLeftRows);
+    console.log('selectedItem:', selectedItem.value);
+    return;
+
+    try {
+      await openTemplatePrint({
+        rowData: { id: selectedItem.value?.itemId || 'chart_print' },
+        templateId: '1234567890', // 写死的模板ID
+        model: 'preview',
+        title: '质控图表预览',
+        showPrintBtn: true,
+        silent: false
+      });
+    } catch (error) {
+      console.error('打印预览失败:', error);
+      ElMessage.error('打印预览失败，请重试');
+    }
   } else {
     ElMessage.warning('请先选择质控信息查看图表');
   }

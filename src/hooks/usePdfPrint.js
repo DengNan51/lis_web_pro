@@ -46,12 +46,12 @@ export function usePdfPrint() {
     const printPdf = (options = {}) => {
         // 重置打印状态
         isPrinting.value = false
-        
+
         // 保存条码（从 queryParams 中提取）
         if (options.queryParams && options.queryParams.barcode) {
             currentBarCodes.value = options.queryParams.barcode
         }
-        
+
         // 合并优先级: 传入参数 > 默认配置
         Object.assign(pdfPrintConfig, {
             ...defaultBaseConfig,
@@ -71,13 +71,13 @@ export function usePdfPrint() {
             console.log('打印正在进行中，忽略重复调用')
             return
         }
-        
+
         isPrinting.value = true
         let printSuccess = false
-        
+
         try {
             console.log('PDF Viewer 已就绪, 开始打印...', currentBarCodes.value)
-            
+
             if (!pdfViewerRef.value) {
                 throw new Error('打印组件未初始化')
             }
@@ -92,12 +92,12 @@ export function usePdfPrint() {
             // 执行打印操作
             try {
                 const printResult = await pdfViewerRef.value.printFile(pdfPrintConfig.serviceType, currentBarCodes.value)
-                
+
                 // 检查打印结果
                 if (printResult === false || (printResult && printResult.success === false)) {
                     throw new Error(printResult?.message || '打印操作失败')
                 }
-                
+
                 printSuccess = true
                 console.log('打印操作完成')
             } catch (printError) {
@@ -118,7 +118,7 @@ export function usePdfPrint() {
         } catch (error) {
             console.error('打印失败:', error)
             ElMessage.error(error.message || '打印失败: 未知错误')
-            
+
             // 打印失败时可以在这里添加额外的处理逻辑
             // 例如：记录失败日志、回滚操作等
         } finally {
@@ -142,12 +142,12 @@ export function usePdfPrint() {
         }
 
         try {
-            // 检查是否存在已打印的条码
-            // const hasPrinted = selectedRows.some(row => row.printFlag === 1)
-            // if (hasPrinted) {
-            //     ElMessage.warning('存在已打印的条码，不能重复打印')
-            //     return null
-            // }
+            // 检查是否存在条码
+            const hasBarcode = selectedRows.some(row => !row.barcode)
+            if (hasBarcode) {
+                ElMessage.warning('条码号为空，不能打印')
+                return null
+            }
 
             // 按 visitType 分类
             const groupedByVisitType = selectedRows.reduce((acc, row) => {

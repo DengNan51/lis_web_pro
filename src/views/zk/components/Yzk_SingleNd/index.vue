@@ -39,6 +39,9 @@
 
     <!-- PDF预览弹窗 -->
     <PdfViewerDialog ref="pdfViewerDialogRef" />
+
+    <!-- TemplatePrint 组件 -->
+    <DialogTemplatePrint ref="templatePrintRef" />
   </div>
 </template>
 <script setup>
@@ -65,6 +68,8 @@ import {
 import {
   getCurrentUserCheckGroup, //获取当前用户检验组
 } from "@/api/server/zk/rjk.js";
+import { useTemplatePrint } from '@/hooks/useTemplatePrint';
+import DialogTemplatePrint from '@/components/templatePrint/index.vue';
 
 // 使用 PDF 打印 Hook
 const {
@@ -72,6 +77,9 @@ const {
   pdfPrintConfig,
   handlePdfReady
 } = usePdfPrint();
+
+// 初始化 TemplatePrint hook
+const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 
 const pdfViewerDialogRef = ref(); // PDF预览弹框组件引用
 const groupId = ref('')
@@ -93,8 +101,8 @@ const getTreeData = async () => {
       // 转换接口数据为树结构
       res.data.forEach(data => {
         data.instrumentList.forEach((instrumentList) => {
-          instrumentList.itemList.forEach((itemList,index) => {
-            itemList.id = itemList.instrumentId +'_'+ index
+          instrumentList.itemList.forEach((itemList, index) => {
+            itemList.id = itemList.instrumentId + '_' + index
           })
         })
       });
@@ -184,13 +192,13 @@ const getjyzList = () => {
       if (jyzList.value.length) {
         groupId.value = jyzList.value[0].id
       }
-      
+
     }
   })
 };
 
 const handleTreeNodeClick = (data, node) => {
-  console.log(data,'data');
+  console.log(data, 'data');
   // 只有点击最后一层（项目）才触发查询
   if (data.type === 'item') {
     selectedItem.value = {
@@ -218,52 +226,35 @@ const resetQuery = () => {
 
 //打印 - 打开预览弹窗
 const handlePrint = async () => {
-  if (!selectedItem.value) {
-    ElMessage.warning('请先选择检验项目');
+  if (activeTab.value === 'Zkxx' && comRef.value) {
+    const images = comRef.value.getCurrentChartImages?.();
+
+    if (!images || images.length === 0) {
+      ElMessage.warning('当前没有可打印的图表');
+      return;
+    }
+
+    // 获取子组件的 selectedLeftRow
+    const selectedLeftRow = comRef.value.selectedLeftRow;
+    console.log('selectedLeftRow:', selectedLeftRow);
+    console.log('selectedItem:', selectedItem.value);
     return;
-  }
 
-  try {
-    // 获取打印配置参数
-    const res = await getPrintConfigApi();
-
-    // 构建查询参数
-    const queryParams = {
-      instrumentId: selectedItem.value.instrumentId,
-      itemId: selectedItem.value.itemId,
-      itemCode: selectedItem.value.itemCode,
-      groupId: groupId.value
-    };
-
-    const baseConfig = {
-      serverUrl: res.serverUrl,
-      token: res.token,
-      projectCode: res.projectCode,
-      templateId: res.templateId,
-      serviceType: 'lis-qc-monthly' // 月质控报告打印服务类型
-    };
-
-    // 设置 pdfPrintConfig
-    Object.assign(pdfPrintConfig, {
-      ...baseConfig,
-      show: false
-    });
-
-    // 打开预览弹窗
-    pdfViewerDialogRef.value?.openDialog({
-      ...baseConfig,
-      mode: 'preview',
-      queryParams,
-      barCodes: `${selectedItem.value.instrumentId}_${selectedItem.value.itemId}`, // 用于打印标识
-      onPrint: async (dialogPdfViewerRef, serviceType, barCodes) => {
-        printViewerRef.value = dialogPdfViewerRef
-        pdfPrintConfig.serviceType = serviceType
-        await handlePdfReady(barCodes)
-      }
-    }, '月质控报告打印预览');
-  } catch (error) {
-    console.error('打开打印预览失败:', error);
-    ElMessage.error('打开打印预览失败: ' + (error?.message || '未知错误'));
+    try {
+      await openTemplatePrint({
+        rowData: { id: selectedItem.value?.itemId || 'chart_print' },
+        templateId: '9876543210', // 写死的模板ID
+        model: 'preview',
+        title: '质控图表预览',
+        showPrintBtn: true,
+        silent: false
+      });
+    } catch (error) {
+      console.error('打印预览失败:', error);
+      ElMessage.error('打印预览失败，请重试');
+    }
+  } else {
+    ElMessage.warning('请先选择质控信息查看图表');
   }
 }
 
@@ -275,13 +266,16 @@ onMounted(() => {
 .left_border {
   border-right: 1px solid var(--Gray-Gray3-, #e7e7e7);
 }
+
 .cx_border {
   border-bottom: 1px solid var(--Gray-Gray3-, #e7e7e7);
 }
+
 :deep(.content .el-tabs__nav) {
   padding: 0px 12px;
 }
+
 :deep(.content .el-tabs__header) {
-      margin-bottom: 0px !important;
+  margin-bottom: 0px !important;
 }
 </style>

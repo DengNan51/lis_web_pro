@@ -19,6 +19,9 @@
       </div>
     </template>
   </el-dialog>
+
+  <!-- TemplatePrint 组件 -->
+  <DialogTemplatePrint ref="templatePrintRef" />
 </template>
 
 <script setup>
@@ -29,6 +32,8 @@ import {
   ybjy_left_firstCheck, //初审
   ybjy_left_secondCheck //复审
 } from "@/api/server/ybjy/ybjy_left_yb.js";
+import { useTemplatePrint } from '@/hooks/useTemplatePrint';
+import DialogTemplatePrint from '@/components/templatePrint/index.vue';
 
 const props = defineProps({
   groupId: {
@@ -44,6 +49,9 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["success"]);
+
+// 初始化 TemplatePrint hook
+const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 
 const dialogVisible = ref(false);
 const formRef = ref();
@@ -144,6 +152,20 @@ const handleConfirm = async () => {
 
     if (res.code === 200) {
       ElMessage.success(`${auditTypeText.value}成功`);
+      
+      // 审核成功后执行静默打印
+      try {
+        await openTemplatePrint({
+          rowData: currentSampleData.value,
+          silent: true,
+          silentAction: 'upload',
+          showLoading: false
+        });
+      } catch (printError) {
+        console.error('审核报告渲染失败:', printError);
+        // 打印失败不影响审核流程，只记录错误
+      }
+      
       handleClose();
       emit("success");
     }

@@ -1,6 +1,6 @@
 # Template Print Component
 
-模板打印组件，支持批量打印、PDF 生成、打印记录上传等功能。
+模板打印组件，支持批量打印、打印记录上传、**静默打印**等功能。
 
 ## 目录结构
 
@@ -28,10 +28,6 @@ src/components/templatePrint/
 - `getTplTemplate(templateId, baseUrl, token)` - 获取模板数据
 - `getDataSetData(baseUrl, projectCode, dataSetId, params, token)` - 获取数据集数据
 
-**使用场景**：
-- 从服务器加载模板配置
-- 获取业务数据
-
 ---
 
 ### 2. useDataProcessor.js
@@ -41,11 +37,6 @@ src/components/templatePrint/
 - `getValueByPath(dataObj, path)` - 根据路径从对象中获取值
 - `getBindingValue(data, dataSourceName, bindingPath)` - 从数据集中获取绑定值
 - `setControlValueList(editorInstance, data)` - 设置控件值列表
-
-**使用场景**：
-- 数据绑定
-- 路径解析
-- 控件值设置
 
 ---
 
@@ -61,30 +52,18 @@ src/components/templatePrint/
 - `barcode` - 条码（使用 JsBarcode）
 - `qrcode` - 二维码（使用 QRious）
 
-**使用场景**：
-- 模板中的二维码生成
-- 条码生成
-- 签名图片处理
-
 ---
 
 ### 4. useCanvasRenderer.js
 **职责**：Canvas 渲染相关
 
 **方法**：
-- `isDynamicTr(tr)` - 判断表格行是否为动态行
-- `dynamicTrAttr(tr)` - 获取动态行属性
 - `renderTemplateToContainer(editorData, dataObj, container, ...)` - 渲染模板到容器
 - `handleTemplateGroupsRender(params)` - 处理模板分组渲染
 - `cleanupInstances()` - 清理所有编辑器实例
 
 **状态**：
 - `canvasInstanceMap` - Canvas 实例映射 `{ id: { instance, canvas, templateId } }`
-
-**使用场景**：
-- 渲染模板到 Canvas
-- 处理动态表格
-- 管理多个 Canvas 实例
 
 ---
 
@@ -95,14 +74,8 @@ src/components/templatePrint/
 - `executePrint(canvasInstanceMap, onAfterPrint)` - 执行浏览器原生打印
 
 **特性**：
-- 遍历所有 Canvas 实例
-- 调用每个实例的 `executePrint()` 方法
-- 每个样本触发一次浏览器打印对话框
-- 打印完成后批量上传记录
-
-**使用场景**：
-- 批量打印（每个样本独立打印）
-- 保持原有打印行为
+- 遍历所有 Canvas 实例，调用每个实例的 `executePrint()` 方法
+- 打印完成后延迟 1s 批量上传记录
 
 ---
 
@@ -117,19 +90,16 @@ src/components/templatePrint/
 [
   { id: '31', content: 'base64...', contentType: 'png' },
   { id: '39', content: 'base64...', contentType: 'png' },
-  ...
 ]
 ```
 
-**使用场景**：
-- 打印完成后上传记录
-- 保存打印历史
+**接口**：`POST /labReport/uploadReport`
 
 ---
 
 ## 使用示例
 
-### 基本使用
+### 基本使用（弹窗模式）
 
 ```vue
 <template>
@@ -137,25 +107,20 @@ src/components/templatePrint/
 </template>
 
 <script setup>
-import { ref } from 'vue';
 import { useTemplatePrint } from '@/hooks/useTemplatePrint';
 import DialogTemplatePrint from '@/components/templatePrint/index.vue';
 
 const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 
-// 单个样本打印
+// 单个样本打印 - 显示弹窗
 const handlePrint = async () => {
   await openTemplatePrint({
-    rowData: {
-      id: '123',
-      printTemplate: 'template_001',
-      microbeIds: ['31', '39', '44']
-    },
+    rowData: { id: '123', printTemplate: 'template_001', microbeIds: ['31', '39'] },
     model: 'preview'
   });
 };
 
-// 批量打印
+// 批量打印 - 显示弹窗
 const handleBatchPrint = async () => {
   await openTemplatePrint({
     rowData: [
@@ -168,70 +133,129 @@ const handleBatchPrint = async () => {
 </script>
 ```
 
-### 数据流程
+### 静默打印模式
 
-```
-1. Hook 处理行数据
-   ↓
-2. 转换为 templateGroups: { templateId: [id1, id2, ...] }
-   ↓
-3. 组件接收 templateGroups
-   ↓
-4. useTemplateLoader 加载模板和数据
-   ↓
-5. useCanvasRenderer 渲染到独立容器
-   ↓
-6. useImageProcessor 处理二维码/条码
-   ↓
-7. useDataProcessor 绑定数据
-   ↓
-8. 用户点击打印
-   ↓
-9. usePrinter 执行浏览器原生打印（每个样本触发一次）
-   ↓
-10. usePrintRecordUploader 上传记录
+> **静默模式**：不弹出预览窗口，在后台渲染内容后自动执行打印或上传，用户无感知。
+
+```javascript
+// 模式1：静默渲染 + 自动调起浏览器打印对话框
+await openTemplatePrint({
+  rowData: selectedRows,
+  silent: true,
+  silentAction: 'print'   // 默认值，可省略
+});
+
+// 模式2：静默渲染 + 只截图上传接口（不弹打印对话框）
+await openTemplatePrint({
+  rowData: selectedRows,
+  silent: true,
+  silentAction: 'upload'
+});
 ```
 
-## 打印方式说明
+---
 
-### 浏览器原生打印（usePrinter）
-- **特点**：每个样本触发一次浏览器打印对话框
-- **优点**：保持原有打印行为，用户熟悉
-- **上传记录**：每个 id 对应独立的图片，确保数据一致性
+## openTemplatePrint 参数说明
 
-## 优化说明
+| 参数 | 类型 | 默认值 | 说明 |
+|------|------|--------|------|
+| `rowData` | `Object \| Array` | — | **必填**，单个行对象或行对象数组 |
+| `templateField` | `String` | `'printTemplate'` | 模板 ID 字段名 |
+| `idField` | `String` | `'microbeIds'` | 样本 ID 字段名，缺失时回退到 `id` 字段 |
+| `model` | `String` | `'print'` | Canvas 模式：`'print'` / `'preview'` |
+| `needBeforeAction` | `Boolean` | `false` | 是否执行前置接口 |
+| `showLoading` | `Boolean` | `true` | 是否显示全局 loading（静默模式自动忽略） |
+| `loadingText` | `String` | `'正在加载打印预览...'` | loading 提示文本 |
+| `title` | `String` | `'打印预览'` | 弹窗标题（仅弹窗模式有效） |
+| `showPrintBtn` | `Boolean` | `true` | 是否显示打印按钮（仅弹窗模式有效） |
+| `silent` | `Boolean` | `false` | **是否静默模式**（不显示弹窗） |
+| `silentAction` | `String` | `'print'` | **静默行为**：`'print'` 调起浏览器打印 / `'upload'` 只截图上传 |
 
-### 优化前（~1247 行）
-- 单个文件包含所有逻辑
-- 代码耦合度高
-- 难以维护和测试
+---
 
-### 优化后（~200 行主组件 + 6 个 composables）
-- 职责分离，每个 composable 专注一个功能
-- 代码复用性高
-- 易于测试和维护
-- 符合 Vue 3 Composition API 最佳实践
+## 数据流程
+
+### 弹窗模式（silent: false）
+
+```
+用户触发 openTemplatePrint
+  ↓ 显示全局 loading
+  ↓ 行数据按模板分组：{ templateId: [id1, id2, ...] }
+  ↓ 获取打印配置（token、serverUrl）
+  ↓ 组件 open() 弹出弹窗
+  ↓ Canvas 渲染模板（useCanvasRenderer）
+  ↓ 用户点击「打印」按钮
+  ↓ usePrinter 调起浏览器打印
+  ↓ usePrintRecordUploader 上传截图记录
+```
+
+### 静默模式 silentAction: 'print'
+
+```
+用户触发 openTemplatePrint({ silent: true, silentAction: 'print' })
+  ↓ 不显示全局 loading
+  ↓ 行数据按模板分组
+  ↓ 获取打印配置
+  ↓ 组件渲染容器隐藏在 left: -9999px（Canvas 可正常绘制）
+  ↓ Canvas 渲染模板完成
+  ↓ 自动调起浏览器打印对话框
+  ↓ usePrintRecordUploader 上传截图记录
+  ↓ 容器自动销毁
+```
+
+### 静默模式 silentAction: 'upload'
+
+```
+用户触发 openTemplatePrint({ silent: true, silentAction: 'upload' })
+  ↓ 不显示全局 loading
+  ↓ 行数据按模板分组
+  ↓ 获取打印配置
+  ↓ 组件渲染容器隐藏在 left: -9999px（Canvas 可正常绘制）
+  ↓ Canvas 渲染模板完成
+  ↓ 直接截图（不弹打印对话框）
+  ↓ POST /labReport/uploadReport 上传图片
+  ↓ 容器自动销毁
+```
+
+---
+
+## 静默容器样式说明
+
+```scss
+// ✅ 正确做法：移出视口但保持 DOM 完整，Canvas 可正常渲染
+.silent-print-container {
+  position: fixed;
+  left: -9999px;
+  opacity: 0;
+}
+
+// ❌ 错误做法：以下写法会导致 Canvas 尺寸为 0，截图空白
+// visibility: hidden;
+// display: none;
+```
+
+---
 
 ## 注意事项
 
-1. **纸张尺寸**：PDF 纸张尺寸自动从第一个 Canvas 实例获取
-2. **打印记录**：每个 id 对应独立的图片，确保数据一致性
-3. **错误处理**：每个 composable 都有完善的错误处理
-4. **性能优化**：使用 Promise.all 并发处理多个实例
+1. **模板 ref 必须挂载**：使用前必须在模板中放置 `<DialogTemplatePrint ref="templatePrintRef" />`，并确保 ref 与 hook 的 `templatePrintRef` 绑定
+2. **打印记录**：每个 id 对应独立的图片记录，确保数据一致性
+3. **并发保护**：组件内部有 `isLoading` 守卫，渲染期间重复调用会被忽略
+4. **资源清理**：静默模式完成或出错后均会自动调用 `cleanupEditor`，释放 Canvas 实例
+
+---
 
 ## 依赖
 
 - `@hufe921/canvas-editor` - Canvas 编辑器
-- `jspdf` - PDF 生成
 - `jsbarcode` - 条码生成
 - `qrious` - 二维码生成
-- `lodash-es` - 工具函数
-- `axios` - HTTP 请求
 - `element-plus` - UI 组件
+
+---
 
 ## 维护建议
 
 1. 新增功能时，优先考虑创建新的 composable
 2. 保持每个 composable 的职责单一
 3. 添加完善的注释和类型说明
-4. 编写单元测试（推荐使用 Vitest）

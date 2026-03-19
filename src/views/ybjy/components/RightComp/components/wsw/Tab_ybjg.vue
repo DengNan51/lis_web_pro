@@ -237,7 +237,10 @@ const handleSave = async () => {
       ElMessage.success("保存成功");
       // 刷新表格
       if (tableRef.value?.getList) {
-        tableRef.value.getList({}, true);
+        await tableRef.value.getList({}, true);
+        const count = tableRef.value?.tableData?.length;
+        // 更新选中项目数量
+        emitter.emit("onChangeSelectedCount", count);
       }
     } else {
     }
@@ -253,12 +256,13 @@ const handleDeleteItem = async (rows) => {
     const res = await ybjg_delete({ ids });
     if (res.code === 200) {
       ElMessage.success("删除成功");
-      // 更新选中项目数量
-      emitter.emit("onChangeSelectedCount", ids.length);
 
       // 刷新表格
       if (tableRef.value?.getList) {
-        tableRef.value.getList({}, true);
+        await tableRef.value.getList({}, true);
+        const count = tableRef.value?.tableData?.length;
+        // 更新选中项目数量
+        emitter.emit("onChangeSelectedCount", count);
       }
     } else {
     }
@@ -268,10 +272,13 @@ const handleDeleteItem = async (rows) => {
 };
 
 // 新增项目成功回调 - 刷新表格
-const handleAddItemSuccess = () => {
+const handleAddItemSuccess = async () => {
   // 刷新表格
   if (tableRef.value?.getList) {
-    tableRef.value.getList({}, true);
+    await tableRef.value.getList({}, true);
+    const count = tableRef.value?.tableData?.length;
+    // 更新选中项目数量
+    emitter.emit("onChangeSelectedCount", count);
   }
 };
 
