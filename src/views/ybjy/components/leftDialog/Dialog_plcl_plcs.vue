@@ -52,7 +52,7 @@
               <div :style="{ color: [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? '#D54941' : '' }" class="flex items-center">
                 {{ row.itemName }}
                 <!-- 是否已发送危急值状态 -->
-                <img src="@/assets/image/ybcl_view/icons/发布成功.svg" alt="" class="w-[20px] h-[20px] ml-[4px]" v-if="row.isCriticalSent === 1" />
+                <img src="@/assets/image/ybcl_view/icons/发送成功.svg" alt="" class="w-[20px] h-[20px] ml-[4px]" v-if="row.isCriticalSent === 1" />
                 <img v-if="row.alertLevel === 1 || row.alertLevel === 2" :src="jgIcon" class="w-4 h-4" alt="" />
                 <img v-else-if="row.alertLevel === 3 || row.alertLevel === 4" :src="wjIcon" class="w-4 h-4" alt="" />
                 <img v-else-if="row.alertLevel === 5 || row.alertLevel === 6" :src="yzjgIcon" class="w-4 h-4" alt="" />
@@ -160,8 +160,9 @@ import Dialog_ybjg_wjzcl from "../RightComp/components/ljz/Dialog_ybjg_wjzcl.vue
 import { useTemplatePrint } from '@/hooks/useTemplatePrint';
 import DialogTemplatePrint from '@/components/templatePrint/index.vue';
 import jgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
+import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
-import yzjgIcon from "@/assets/image/ybcl_view/icons/严重警告.svg";
+import yzjgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
 import {
   ybjy_left_batchFirstCheckQuery, //批量初审查询
   ybjy_left_batchFirstCheck, //批量初审
@@ -687,7 +688,7 @@ const handleConfirm = async () => {
 
       if (res?.data === true) {
         // 有危急值，打开危急值处理弹框
-        wjzclDialogRef.value?.open(props.groupId);
+        wjzclDialogRef.value?.open(props.groupId, props.groupType);
         return; // 阻止后续操作
       }
     }

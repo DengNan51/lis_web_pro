@@ -76,9 +76,9 @@ const columns = [
   { prop: "isUseName", label: "是否采用", width: 100 },
   { prop: "itemName", label: "对应项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "resultValue", label: "检验结果", minWidth: 120 },
-  { prop: "originalValue", label: "原始结果", minWidth: 120 },
-  { prop: "resultStatus", label: "结果状态", minWidth: 120 },
-  { prop: "originalResultStatus", label: "原始结果状态", minWidth: 120 },
+  // { prop: "originalValue", label: "原始结果", minWidth: 120 },
+  // { prop: "resultStatus", label: "结果状态", minWidth: 120 },
+  // { prop: "originalResultStatus", label: "原始结果状态", minWidth: 120 },
   { prop: "sortNo", label: "结果序号", minWidth: 100 }
 ];
 
@@ -144,7 +144,7 @@ const handleSelectionChange = (rows) => {
   selectedRows.value = rows;
 };
 
-// 采用结果（注意：接口需要的是 SampleItemResultDTO 参数，不是 ids 数组）
+// 采用结果
 const handleAdopt = async () => {
   if (!selectedRows.value || selectedRows.value.length === 0) {
     ElMessage.warning("请先选择要采用的结果");
@@ -152,26 +152,15 @@ const handleAdopt = async () => {
   }
 
   try {
-    // 遍历选中行，逐个调用采用结果接口
-    const promises = selectedRows.value.map((row) =>
-      ybjy_ty_bdyqjg_use({
-        itemId: filterProject.value,
-        sortNo: row.sortNo || "",
-        sampleId: props.sampleData?.id,
-        instrument_date: "",
-        sampleNo: "",
-        instrumentId: ''
-      })
-    );
-
-    const results = await Promise.all(promises);
-    const allSuccess = results.every((res) => res?.code === 0 || res?.code === 200);
-
-    if (allSuccess) {
+    const res = await ybjy_ty_bdyqjg_use({
+       ids: selectedRows.value.map((row) => row.id)
+    })
+    
+    if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("采用结果成功");
       loadTableData();
     } else {
-      ElMessage.error("部分结果采用失败");
+      ElMessage.error(res?.message || "采用结果失败");
     }
   } catch (error) {
     console.error("采用结果失败:", error);

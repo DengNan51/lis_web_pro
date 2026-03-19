@@ -70,12 +70,23 @@ const props = defineProps({
   groupType: {
     type: [String, Number],
     default: ""
-  }
+  },
+  // 是否能编辑条码号
+     isEditBarCode: {
+    type: [String, Number],
+    default: ""
+  },
 });
 
 // 计算是否可编辑（isAddStatus 为 true 或 newlyData 为 1 时可编辑）
 const isEditable = computed(() => {
   return props.isAddStatus || props.sampleData?.newlyData === 1;
+});
+
+// 计算条码号是否禁用
+const isBarCodeDisabled = computed(() => {
+  // 如果 isEditBarCode 值为 1 且选中了表格数据（有 sampleData 且不是新增状态），则禁用条码号
+  return props.isEditBarCode === '1' && props.sampleData && !props.isAddStatus;
 });
 
 const formRef = ref();
@@ -110,7 +121,8 @@ const emptyForm = {
   applyUserCode: "", // 申请人编码
   applyUserName: "", // 申请人名称
   inspectionComment: "", // 检验评语
-  outHospitalNo: "", //门诊号
+  remark:'',//样本备注
+  outHospitalNo: "", //就诊号
   inHospitalNo: "" //住院号
 };
 
@@ -177,7 +189,7 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        readonly: disabled || isBarCodeDisabled.value
       }
     },
     // 就诊号
@@ -294,7 +306,7 @@ const formConfig = computed(() => {
     // 病案号
     {
       type: "input",
-      label: "门诊号",
+      label: "就诊号",
       labelPosition: "left",
       prop: "outHospitalNo",
       span: 24,
@@ -306,19 +318,19 @@ const formConfig = computed(() => {
       }
     },
     // 121 住院号/病案号（50字符）
-    {
-      type: "input",
-      label: "住院号",
-      labelPosition: "left",
-      prop: "inHospitalNo",
-      span: 24,
-      attrs: {
-        placeholder: "",
-        maxlength: 50,
-        showWordLimit: false,
-        readonly: disabled
-      }
-    },
+    // {
+    //   type: "input",
+    //   label: "住院号",
+    //   labelPosition: "left",
+    //   prop: "inHospitalNo",
+    //   span: 24,
+    //   attrs: {
+    //     placeholder: "",
+    //     maxlength: 50,
+    //     showWordLimit: false,
+    //     readonly: disabled
+    //   }
+    // },
     // 采样时间
     {
       type: "date",
@@ -432,15 +444,16 @@ const formConfig = computed(() => {
     },
     //样本备注
     {
-      type: "input",
+      type: "select",
       label: "样本备注",
       labelPosition: "left",
       prop: "remark",
       span: 24,
+      options: sampleRemarkContent.value || [],
       attrs: {
         placeholder: "",
-        maxlength: 100,
-        showWordLimit: false,
+        clearable: true,
+        filterable: true,
         readonly: disabled
       }
     },
@@ -545,18 +558,18 @@ const formConfig = computed(() => {
         readonly: disabled
       }
     },
-    //检验评语 textarea
+    //检验评语 
     {
-      type: "input",
+      type: "select",
       label: "检验评语",
       labelPosition: "left",
       prop: "inspectionComment",
       span: 24,
+      options: examCommentContent.value || [],
       attrs: {
-        type: "textarea",
-        placeholder: "",
-        maxlength: 100,
-        showWordLimit: true
+        placeholder: "请选择",
+        clearable: true,
+         filterable: true
       }
     }
   ];
@@ -572,7 +585,7 @@ watch(
         form[key] = emptyForm[key];
       });
       form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
-      getPyAndRemake()
+      getPyAndRemake();
     }
   }
 );
@@ -594,24 +607,40 @@ watch(
         form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
       }
       await getGroupDictList(["cgjy_025", "wswjy_025"], props.groupId);
+      getPyAndRemake()
     }
   },
   { immediate: true, deep: true }
 );
-
+// 检验评语下拉框
+const examCommentContent = ref([])
+// 样本备注下拉框
+const sampleRemarkContent = ref([])
 // 初始化时，如果是新增状态，设置检验日期默认值
 onMounted(() => {
   if (props.isAddStatus) {
     form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
-    getPyAndRemake()
+    getPyAndRemake();
   } else if (props.sampleData?.newlyData === 1 && !form.inspectionTime) {
     form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
   }
 });
 const getPyAndRemake = async () => {
   let res = await ybjy_left_getPyAndRemake({ groupId: props.groupId });
-  form.inspectionComment = res.data.examCommentContent; //检验评语
-  form.remark = res.data.sampleRemarkContent; //样本备注
+  //检验评语
+  examCommentContent.value = res.data.examCommentContent.map((item) => {
+    return{
+      label:item,
+      value:item
+    }
+  }); 
+  //样本备注
+  sampleRemarkContent.value = res.data.sampleRemarkContent.map((item) => {
+    return{
+      label:item,
+      value:item
+    }
+  }); 
 };
 
 // 清空表单

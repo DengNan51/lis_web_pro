@@ -271,6 +271,9 @@ const handleShowUnusedChange = () => {
 };
 // 获取状态颜色
 const getStatusColor = (status) => {
+   if (status===null || status===undefined) {
+    return
+  }
   const val = Number(status);
   const list = LOCAL_DICTS?.ZKZT_COLORS || [];
   const hit = list.find((x) => Number(x?.value) === val);

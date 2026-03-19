@@ -14,8 +14,7 @@
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="请输入登记号/姓名/门诊号/住院号" clearable class="w-[240px]"
-          @keyup.enter="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="请输入登记号/姓名/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker v-model="query.dateRange" type="datetimerange" range-separator="-" start-placeholder="开始日期"
@@ -24,8 +23,14 @@
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
-          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable
-            :disabled="isDeptDisabled">
+          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable>
+            <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
+          </el-select>
+        </div>
+
+        <div class="flex items-center">
+          <span class="text-sm text-gray-600">病区选择</span>
+          <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px] ml-2" clearable>
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
@@ -117,7 +122,9 @@ const query = reactive({
   visitType: "",
   keyword: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
-  dept: ""
+  dept: "",
+  inpIdList: "",
+  wardCode: ""
 });
 
 const columns = [
@@ -131,14 +138,15 @@ const columns = [
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "urgentFlag", label: "急", minWidth: 50 },
+  { prop: "wardName", label: "病区", minWidth: 80 },
   { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 120 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
   { prop: "applyUserName", label: "申请医生", minWidth: 100 },
   { prop: "applyCode", label: "申请单号", minWidth: 140 },
   { prop: "visitTypeName", label: "病人类型", minWidth: 100 },
-  { prop: "outHospitalNo", label: "门诊号", minWidth: 120 },
-  { prop: "inHospitalNo", label: "住院号", minWidth: 120 },
+  { prop: "outHospitalNo", label: "就诊号", minWidth: 120 },
+  // { prop: "inHospitalNo", label: "住院号", minWidth: 120 },
   { prop: "phone", label: "联系电话", minWidth: 140, showOverflowTooltip: true },
   { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
 ];
@@ -178,7 +186,9 @@ const getListApi = async (params) => {
     startTime: query.dateRange?.[0],
     endTime: query.dateRange?.[1],
     applyDeptId: query.dept,
-    status: 3 // 3-已采样
+    status: 3, // 3-已采样
+    inpIdList: query.inpIdList,
+    wardCode: query.wardCode
   });
   return res;
 };
@@ -191,7 +201,9 @@ const getTagCountData = async () => {
       startTime: query.dateRange?.[0],
       endTime: query.dateRange?.[1],
       applyDeptId: query.dept,
-      status: 3 // 3-已采样
+      status: 3, // 3-已采样
+      inpIdList: query.inpIdList,
+      wardCode: query.wardCode
     });
     if (res && res.data) {
       tagCount.value = res.data;
@@ -313,6 +325,7 @@ onMounted(() => {
   // 检查路由参数中是否有 deptId
   if (route.query.deptId) {
     query.dept = route.query.deptId;
+    query.inpIdList = route.query.inpIdList;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }
 

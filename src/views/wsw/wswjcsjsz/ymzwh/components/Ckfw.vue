@@ -360,7 +360,7 @@ const validateRefLowHigh = (row, changed) => {
   if (lowNum === null || highNum === null) return true;
   if (highNum > lowNum) {
     // 输入完成且校验通过时，立刻回显参考范围
-    row.refRange = `≤${row.refLow}≥${row.refHigh}`;
+    row.refRange = `≤${row.refHigh} ≥${row.refLow}`;
     return true;
   }
 
@@ -390,12 +390,12 @@ const saveRef = async () => {
   }
 
   // 当参考低值(refLow)和参考高值(refHigh)都存在，并且满足 high > low 时：
-  // 参考范围(refRange)保存时自动拼为 “≥高值  ≤低值”（两个空格是按你示例格式）
+  // 参考范围(refRange)保存时自动拼为 "≤低值 ≥高值"
   (refRef.value.tableData || []).forEach((r) => {
     const lowNum = parseMaybeNumber(r?.refLow);
     const highNum = parseMaybeNumber(r?.refHigh);
     if (lowNum !== null && highNum !== null && highNum > lowNum) {
-      r.refRange = `≥${r.refHigh}  ≤${r.refLow}`;
+      r.refRange = `≤${row.refHigh} ≥${row.refLow}`;
     }
   });
 

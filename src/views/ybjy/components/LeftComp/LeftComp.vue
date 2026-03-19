@@ -51,9 +51,9 @@
         </el-collapse>
       </div>
       <div class="flex justify-between align-center px-[12px] py-[8px] pb-[0]">
-        <div class="w-[100%]">
+        <div class="w-[100%] flex items-center flex-wrap gap-[12px]">
           <!-- 多选 复选 -->
-          <el-checkbox-group v-model="searchForm.status" size="default" @change="handleSearch">
+          <el-checkbox-group class="flex-shrink-0" v-model="searchForm.status" size="default" @change="handleSearch">
             <el-checkbox :value="1" color="blue"><span class="text-[#3562EC]">检验中</span></el-checkbox>
             <el-checkbox :value="2" color="green"><span class="text-[#3562EC]">检验确认</span></el-checkbox>
             <el-checkbox :value="3" color="red"><span class="text-[#3562EC]">初审</span></el-checkbox>
@@ -63,6 +63,29 @@
             <el-checkbox :value="7" color="blue"><span class="text-[#E37318]">复查</span></el-checkbox>
             <el-checkbox :value="8" color="blue"><span class="text-[#D54941]">删除</span></el-checkbox>
           </el-checkbox-group>
+          <!-- 排序下拉：1-按样本号排序 2-按检验时间排序 -->
+          <el-dropdown
+            @command="
+              (value) => {
+                searchForm.sort = value;
+                handleSearch();
+              }
+            "
+            size="small"
+          >
+            <span class="cursor-pointer flex items-center">
+              <span class="mr-1">{{ searchForm.sort == 1 ? "按样本号排序" : "按检验时间排序" }}</span>
+              <el-icon>
+                <arrow-down />
+              </el-icon>
+            </span>
+            <template #dropdown>
+              <el-dropdown-menu>
+                <el-dropdown-item :command="1">按样本号排序</el-dropdown-item>
+                <el-dropdown-item :command="2">按检验时间排序</el-dropdown-item>
+              </el-dropdown-menu>
+            </template>
+          </el-dropdown>
         </div>
         <div>
           <!-- 列控制按钮和弹窗 -->
@@ -146,7 +169,7 @@
                     <div v-else class="divBox" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
                   </el-tooltip> -->
                   <el-tooltip class="box-item" effect="dark" :content="getStatusTooltip(status)" raw-content placement="top-start">
-                    <!-- <img v-if="status.id === 10" src="@/assets/image/ybcl_view/icons/发布成功.svg" alt="" /> -->
+                    <!-- <img v-if="status.id === 10" src="@/assets/image/ybcl_view/icons/发送成功.svg" alt="" /> -->
                     <span v-if="status.id === '12'" class="flex items-center gap-[8px]">
                       <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="w-[20px] h-[20px]" />
                     </span>
@@ -241,26 +264,32 @@
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <div class="divBox fu_statusStyle">反</div>
+                      <div class="divBox fanshen_statusStyle">反</div>
                       <span class="titleSpan">反审</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <div class="divBox fu_statusStyle">删</div>
+                      <div class="divBox fanshen_statusStyle">删</div>
                       <span class="titleSpan">删除</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <div class="divBox fu_statusStyle">急</div>
-                      <span class="titleSpan">急</span>
+                      <div class="divBox fanshen_statusStyle">急</div>
+                      <span class="titleSpan">加急</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <img src="@/assets/image/ybcl_view/icons/打印.svg" alt="" />
-                      <span class="titleSpan">打印</span>
+                      <img src="@/assets/image/ybcl_view/icons/已打印.svg" alt="" />
+                      <span class="titleSpan">已打印</span>
+                    </div>
+                  </el-dropdown-item>
+                  <el-dropdown-item>
+                    <div class="downOtherIcons">
+                      <img src="@/assets/image/ybcl_view/icons/异常.svg" alt="" />
+                      <span class="titleSpan">异常</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
@@ -271,26 +300,20 @@
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <img src="@/assets/image/ybcl_view/icons/严重警告.svg" alt="" />
-                      <span class="titleSpan">严重警告</span>
-                    </div>
-                  </el-dropdown-item>
-                  <el-dropdown-item>
-                    <div class="downOtherIcons">
                       <img src="@/assets/image/ybcl_view/icons/危急.svg" alt="" />
                       <span class="titleSpan">危急</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <img src="@/assets/image/ybcl_view/icons/发布成功.svg" alt="" />
-                      <span class="titleSpan">发布成功</span>
+                      <img src="@/assets/image/ybcl_view/icons/发送成功.svg" alt="" />
+                      <span class="titleSpan">发送成功</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
-                      <img src="@/assets/image/ybcl_view/icons/发布失败.svg" alt="" />
-                      <span class="titleSpan">发布失败</span>
+                      <img src="@/assets/image/ybcl_view/icons/发送失败.svg" alt="" />
+                      <span class="titleSpan">发送失败</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
@@ -315,7 +338,7 @@
 
     <!-- 右侧：样本基本信息（根据 showSampleInfo 控制显示） -->
     <div v-if="showSampleInfo" class="w-[300px] h-full overflow-hidden">
-      <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :groupId="props.groupId" :groupType="props.groupType" :is-add-status="isAddStatus" />
+      <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :groupId="props.groupId" :groupType="props.groupType" :isEditBarCode="props.isEditBarCode" :is-add-status="isAddStatus" />
     </div>
 
     <!-- 右键菜单 -->
@@ -339,6 +362,7 @@ import {
   ybjy_left_ybxxTableList, // 样本列表表格接口
   ybjy_left_totalNum //样本总数
 } from "@/api/server/ybjy/ybjy_left_yb.js";
+import { emitter } from "@/utils/eventEmitter.js";
 
 const props = defineProps({
   showSampleInfo: {
@@ -350,6 +374,16 @@ const props = defineProps({
     default: ""
   },
   groupType: {
+    type: [String, Number],
+    default: ""
+  },
+  // 是否能编辑条码号
+  isEditBarCode: {
+    type: [String, Number],
+    default: ""
+  },
+  // 核收列表默认日期范围
+  defaultDateRange: {
     type: [String, Number],
     default: ""
   },
@@ -452,7 +486,8 @@ const emptyReceiveForm = {
   beginBarcode: 1, // 前缀选择（样本号1/条码2）
   barcode: "", // 条码输入
   downward: 1, // 0-未勾选，1-勾选（默认勾选）
-  refresh: 1 // 0-未勾选，1-勾选（默认勾选刷新）
+  refresh: 1, // 0-未勾选，1-勾选（默认勾选刷新）
+  sort: 1 // 排序类型（默认按样本号排序）
 };
 
 // 核收表单
@@ -466,7 +501,8 @@ const emptySearchForm = {
   queryType: 1, // 样本类型（样本号1/姓名2/条码号3）
   keyword: "", // 关键词输入
   fuzzy: 0, // 0-未勾选，1-勾选
-  status: [1] // 状态多选（检验中、检验确认）
+  status: [1], // 状态多选（检验中、检验确认）
+  sort: 1 // 排序类型（默认按样本号排序）
 };
 
 // 搜索表单
@@ -483,6 +519,14 @@ const sampleTotalNum = ref(0);
 // const displaySampleNo = computed(() => {
 //   return tableClickRow.value?.sampleNo || "";
 // });
+
+/**
+ * @property count 当次删除数量
+ */
+emitter.on("onChangeSelectedCount", (count) => {
+  // 当前数量减去count，itemCount可能为null
+  tableClickRow.value.itemCount = tableClickRow.value.itemCount ? tableClickRow.value.itemCount - count : 0;
+});
 
 // 底部信息（来自表格选中行）
 const bottomInfo = computed(() => {
@@ -546,8 +590,8 @@ const columnControls = ref([
   { prop: "bedNo", label: "床号", minWidth: 120, visible: true },
 
   { prop: "patientId", label: "登记号", minWidth: 120, visible: true },
-  { prop: "outHospitalNo", label: "门诊号", minWidth: 120, visible: true },
-  { prop: "inHospitalNo", label: "住院号", minWidth: 120, visible: true },
+  { prop: "outHospitalNo", label: "就诊号", minWidth: 120, visible: true },
+  // { prop: "inHospitalNo", label: "住院号", minWidth: 120, visible: true },
 
   { prop: "inspectTime", label: "送检时间", minWidth: 120, visible: true },
   { prop: "sampleTime", label: "采样时间", minWidth: 120, visible: true },
@@ -588,7 +632,8 @@ const getTableListApi = async (params) => {
       timeType: searchForm.dateType, //时间类型 1:检验日期 2:核收日期 3:审核日期 4:分发日期
       startTime: searchForm.dateRange?.[0], //startTime
       endTime: searchForm.dateRange?.[1], //endTime
-      groupId: props.groupId //组id
+      groupId: props.groupId, //组id
+      sort: searchForm.sort //排序类型 1:按样本号排序 2:按检验时间排序
     };
 
     const res = await ybjy_left_ybxxTableList(requestData);
@@ -745,10 +790,44 @@ watch(
   (newVal) => {
     const dateRange = getPresetDateRange(newVal);
     if (dateRange) {
-      searchForm.dateRange = dateRange;
+      searchForm.dateRange = dateRange; 
     }
   },
   { immediate: true } // 立即执行，设置默认值
+);
+
+// 监听defaultDateRange变化，设置默认的today值
+watch(
+  () => props.defaultDateRange,
+  (newVal) => {
+    if (newVal !== null && newVal !== undefined && newVal !== "") {
+      // 根据defaultDateRange值设置：
+      // 0 -> 七天内（只设置日期范围，不选中单选）
+      // 1 -> 三天内 (3)
+      // 2 -> 当日 (1)
+      switch (String(newVal)) {
+        case "0":
+          // 七天内：直接设置日期范围，不选中单选按钮
+          const today = dayjs();
+          const sevenDaysRange = [today.subtract(6, "day").format("YYYY-MM-DD"), today.format("YYYY-MM-DD")];
+          searchForm.dateRange = sevenDaysRange;
+          searchForm.today = null; // 清空单选选中
+          break;
+        case "1":
+          searchForm.today = 3; // 三天内
+          break;
+        case "2":
+          searchForm.today = 1; // 当日
+          break;
+      }
+      
+      // 设置完日期后，触发搜索以刷新表格数据
+      nextTick(() => {
+        handleSearch();
+      });
+    }
+  },
+  { immediate: true } // 立即执行
 );
 
 // 监听日期范围变化，检查是否需要清空today选中
@@ -931,6 +1010,10 @@ defineExpose({
 
 <style scoped lang="scss">
 .left-comp {
+  :deep(.el-checkbox) {
+    margin-right: 10px;
+  }
+
   :deep(.el-collapse-item__header) {
     height: auto;
     line-height: normal;
@@ -983,14 +1066,14 @@ defineExpose({
 
   //   检验中
   .jyz_statusStyle {
-    color: #3562ec;
-    background: #d9e1ff;
+    color: #4497a6;
+    background: #d6f1f6;
   }
 
   //检验确认
   .jyqr_statusStyle {
-    color: #3562ec;
-    background: #d9e1ff;
+    color: #4497a6;
+    background: #d6f1f6;
   }
 
   //   初
@@ -1013,21 +1096,21 @@ defineExpose({
 
   //反审
   .fanshen_statusStyle {
-    color: #e37318;
-    background: #ffd9c2;
+    color: #d54941;
+    background: #ffd8d2;
   }
 
   //删除
   .delete_statusStyle {
     //褐色字
-    color: #dbbebd;
-    background: #ca6160;
+    color: #d54941;
+    background: #ffd8d2;
   }
 
   //急诊
   .jz_statusStyle {
-    color: #e37318;
-    background: #ffd9c2;
+    color: #d54941;
+    background: #ffd8d2;
     border-radius: 4px;
   }
 

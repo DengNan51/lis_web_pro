@@ -109,7 +109,7 @@ const columns = [
   { prop: "bedNo", label: "床号", minWidth: 80 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "gender", label: "性别", minWidth: 60 },
-  { prop: "tubeType", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
+  { prop: "tubeType", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleType", label: "样本类型", minWidth: 100 },
   { prop: "urgentFlag", label: "急", minWidth: 60 },
   { prop: "testItem", label: "申请项", minWidth: 120, showOverflowTooltip: true },
@@ -118,7 +118,7 @@ const columns = [
   { prop: "distributionTime", label: "分发时间", minWidth: 160 },
   { prop: "deliveryMethod", label: "配送方式", minWidth: 120 },
   { prop: "expressCompany", label: "快递公司", minWidth: 120 },
-  { prop: "outpatientNo", label: "门诊号", minWidth: 100 }
+  { prop: "outpatientNo", label: "就诊号", minWidth: 100 }
 ];
 
 // 获取Mock数据

@@ -38,7 +38,7 @@
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">患者搜索</span>
-        <el-input v-model="query.keyword" placeholder="请输入姓名/住院号/门诊号" class="w-[200px] ml-2" clearable></el-input>
+        <el-input v-model="query.keyword" placeholder="请输入姓名/就诊号" class="w-[200px] ml-2" clearable></el-input>
       </div>
 
       <div class="flex items-center">

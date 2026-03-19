@@ -8,10 +8,10 @@
       <!-- <el-button plain @click="handleOutOfControl">失控处理</el-button> -->
     </div>
     <!-- 复选框区域 -->
-    <div class="flex items-center px-3">
+    <!-- <div class="flex items-center px-3">
       <el-checkbox v-model="checkOptions.excludeCalc">失控数据不参与计算</el-checkbox>
       <el-checkbox v-model="checkOptions.showUnused">显示不使用质控数据</el-checkbox>
-    </div>
+    </div> -->
     <!-- 表格 -->
     <div class="flex-1 min-h-0 px-3 pb-3">
       <ShowTable

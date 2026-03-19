@@ -91,7 +91,8 @@ import {
 } from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
   basicInfo: { type: Object, default: () => ({}) },
-  searchInstrumentId: { type: [Number, String], default: 0 }
+  searchInstrumentId: { type: [Number, String], default: 0 },
+  selectedPh: { type: Object, default: () => ({}) }
 });
 
 const tableRef = ref();
@@ -189,8 +190,25 @@ const handleCalc = async () => {
  * 复制上次批号设置值
  */
 const handleCopyPrevious = () => {
-  // TODO: 调用接口获取上次数据
-  ElMessage.success("复制成功");
+  phzbzc_getLastSettings({
+    materialBatchId: props.selectedPh.id
+  }).then((res) => {
+    if (res.code == 200) {
+      // tableData.value = res.data?.details || [];
+      ElMessage.success("复制成功");
+
+      // 遍历tableData，对内部的靶值，标准差，cv，特殊处理进行赋值，通过itemId匹配res.data?.details
+      tableData.value.forEach((item) => {
+        const targetItem = res.data?.details.find((i) => i.itemId == item.itemId);
+        if (targetItem) {
+          item.targetValue = targetItem.targetValue;
+          item.stdDev = targetItem.stdDev;
+          item.cvValue = targetItem.cvValue;
+          item.specialHandle = targetItem.specialHandle;
+        }
+      });
+    }
+  });
 };
 
 /**
@@ -259,14 +277,13 @@ watch(editType, (newVal) => {
 // CV(%) = (标准差 / 靶值) × 100
 // 标准差 = 靶值 × CV(%) / 100
 
-
 //靶值变化
 const handleTargetValueChange = (row) => {
   console.log("handleTargetValueChange", row);
-  
+
   // 转换为数字类型
   const targetValue = parseFloat(row.targetValue);
-  
+
   // 验证靶值：如果为空或无效，清空关联的计算值
   if (!targetValue || targetValue <= 0 || isNaN(targetValue)) {
     if (editType.value === 0) {
@@ -278,7 +295,7 @@ const handleTargetValueChange = (row) => {
     }
     return;
   }
-  
+
   if (editType.value === 0) {
     // 编辑靶值与标准差：计算 CV(%) = (标准差 / 靶值) × 100
     const stdDev = parseFloat(row.stdDev);
@@ -292,7 +309,7 @@ const handleTargetValueChange = (row) => {
     // 编辑靶值与CV：计算 标准差 = 靶值 × CV(%) / 100
     const cvValue = parseFloat(row.cvValue);
     if (cvValue && cvValue > 0) {
-      row.stdDev = targetValue * cvValue / 100;
+      row.stdDev = (targetValue * cvValue) / 100;
     } else {
       // CV无效时，清空标准差
       row.stdDev = null;
@@ -303,18 +320,18 @@ const handleTargetValueChange = (row) => {
 //标准差变化
 const handleStdDevChange = (row) => {
   console.log("handleStdDevChange", row);
-  
+
   if (editType.value === 0) {
     // 编辑靶值与标准差：计算 CV(%) = (标准差 / 靶值) × 100
     const stdDev = parseFloat(row.stdDev);
     const targetValue = parseFloat(row.targetValue);
-    
+
     // 如果标准差为空或无效，清空CV
     if (!stdDev || stdDev <= 0 || isNaN(stdDev)) {
       row.cvValue = null;
       return;
     }
-    
+
     // 验证数值：标准差和靶值都必须是有效数字且大于0
     if (targetValue && targetValue > 0) {
       row.cvValue = (stdDev / targetValue) * 100;
@@ -329,21 +346,21 @@ const handleStdDevChange = (row) => {
 //CV变化
 const handleCvValueChange = (row) => {
   console.log("handleCvValueChange", row);
-  
+
   if (editType.value === 1) {
     // 编辑靶值与CV：计算 标准差 = 靶值 × CV(%) / 100
     const cvValue = parseFloat(row.cvValue);
     const targetValue = parseFloat(row.targetValue);
-    
+
     // 如果CV为空或无效，清空标准差
     if (!cvValue || cvValue <= 0 || isNaN(cvValue)) {
       row.stdDev = null;
       return;
     }
-    
+
     // 验证数值：CV和靶值都必须是有效数字且大于0
     if (targetValue && targetValue > 0) {
-      row.stdDev = targetValue * cvValue / 100;
+      row.stdDev = (targetValue * cvValue) / 100;
     } else {
       // 靶值无效时，也清空标准差
       row.stdDev = null;

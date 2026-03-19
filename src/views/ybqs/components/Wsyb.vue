@@ -49,10 +49,11 @@
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" @handleSelectionChange="handleSelectionChange">
         <template #tubeType="{ row }">
-          <el-tag class='w-full' :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
+          <el-tag class="w-full" :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag">急</el-tag><span v-else></span>
+          <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
+          <span v-else></span>
         </template>
       </ShowTable>
     </div>
@@ -120,10 +121,10 @@ const columns = [
   { prop: "deliveryDept", label: "送检科室", minWidth: 120 },
   { prop: "sampleCategory", label: "样本类别", minWidth: 100 },
   { prop: "sampleStatus", label: "样本状态", minWidth: 100 },
-  { prop: "tubeType", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
+  { prop: "tubeType", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "reviewBatch", label: "审核批次", minWidth: 100 },
-  { prop: "outpatientNo", label: "门诊号", minWidth: 100 },
-  { prop: "inpatientNo", label: "住院号", minWidth: 100 },
+  { prop: "outpatientNo", label: "就诊号", minWidth: 100 },
+  // { prop: "inpatientNo", label: "住院号", minWidth: 100 },
   { prop: "barcode", label: "条码号", minWidth: 140 },
   { prop: "packageNo", label: "包裹号", minWidth: 120 },
   { prop: "registrationNo", label: "登记号", minWidth: 120 },
