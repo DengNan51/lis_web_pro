@@ -126,6 +126,7 @@
               placeholder="请输入"
               clearable
               :disabled="row.auditStatus == '1'"
+              :type="row.qcType == 1 ? 'number' : 'text'"
             />
              <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
           </template>
