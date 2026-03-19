@@ -524,8 +524,7 @@ const sampleTotalNum = ref(0);
  * @property count 当次删除数量
  */
 emitter.on("onChangeSelectedCount", (count) => {
-  // 当前数量减去count，itemCount可能为null
-  tableClickRow.value.itemCount = tableClickRow.value.itemCount ? tableClickRow.value.itemCount - count : 0;
+  tableClickRow.value.itemCount = count;
 });
 
 // 底部信息（来自表格选中行）
@@ -790,7 +789,7 @@ watch(
   (newVal) => {
     const dateRange = getPresetDateRange(newVal);
     if (dateRange) {
-      searchForm.dateRange = dateRange; 
+      searchForm.dateRange = dateRange;
     }
   },
   { immediate: true } // 立即执行，设置默认值
@@ -820,7 +819,7 @@ watch(
           searchForm.today = 1; // 当日
           break;
       }
-      
+
       // 设置完日期后，触发搜索以刷新表格数据
       nextTick(() => {
         handleSearch();
