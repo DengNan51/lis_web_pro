@@ -797,22 +797,34 @@ const handleCancelAudit = async () => {
   }
 
   try {
-    const { value: cancelReason } = await ElMessageBox.prompt("请输入取消审核原因", "取消审核", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      // type: "warning",
-      inputType: "textarea",
-      inputPlaceholder: "请输入取消审核原因",
-      inputValidator: (value) => {
-        if (!value || !value.trim()) return "请输入取消审核原因";
-        return true;
-      }
-    });
+    let cancelReason = "";
+
+    // 状态为4时需要输入取消原因
+    if (leftClickSampleData.value.status == 4) {
+      const result = await ElMessageBox.prompt("请输入取消审核原因", "取消审核", {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        inputType: "textarea",
+        inputPlaceholder: "请输入取消审核原因",
+        inputValidator: (value) => {
+          if (!value || !value.trim()) return "请输入取消审核原因";
+          return true;
+        }
+      });
+      cancelReason = result.value?.trim() || "";
+    } else {
+      // 其他状态只需要二次确认
+      await ElMessageBox.confirm("确定要取消审核吗？", "提示", {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning"
+      });
+    }
 
     const requestData = {
       id: leftClickSampleData.value.id,
       groupId: selectedGroup.value.groupId,
-      cancelReviewReason: cancelReason?.trim()
+      cancelReviewReason: cancelReason
     };
 
     const res = await ybjy_left_cancelCheck(requestData);
