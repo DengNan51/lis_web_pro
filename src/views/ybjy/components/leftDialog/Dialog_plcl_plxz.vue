@@ -225,7 +225,6 @@ const formConfig = computed(() => [
       clearable: true,
       pageSizeKey: "pageSize",
       pageKey: "pageNum",
-      value: "value",
       listName: "records",
       sendData: { type: "icd" },
       httpFn: getDictList
