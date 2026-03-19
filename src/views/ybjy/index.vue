@@ -797,7 +797,7 @@ const handleCancelAudit = async () => {
   }
 
   try {
-    let cancelReason = "";
+    let cancelReason = null;
 
     // 状态为4时需要输入取消原因
     if (leftClickSampleData.value.status == 4) {
