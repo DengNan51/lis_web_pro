@@ -172,6 +172,12 @@ export const xmypyj_save = (data) => {
     data: data
   });
 };
+//编辑
+export const xmypyj_update = (data) => {
+  return http.request("post", "/pubCultureItem/update", {
+    data: data
+  });
+};
 //删除
 export const xmypyj_del = (data) => {
   return http.request("post", "/pubCultureItem/remove/ids", {
