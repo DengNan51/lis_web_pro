@@ -198,8 +198,16 @@ const getListApi = (params) => {
 };
 
 // 查询
-const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+const handleSearch = async () => {
+  await tableRef.value?.getList({}, true);
+  
+  // 如果没有选中任何行，默认选中第一行
+  if (tableRef.value && !labApplyId.value) {
+    const tableData = tableRef.value.tableData;
+    if (tableData && tableData.length > 0) {
+      tableRef.value.$refs.elTableRef?.setCurrentRow(tableData[0]);
+    }
+  }
 };
 
 // 重置查询条件
