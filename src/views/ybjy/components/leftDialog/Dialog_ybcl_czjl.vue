@@ -16,7 +16,7 @@
             <el-date-picker v-model="filters.opTimeRange" class="!w-[250px]" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" />
           </el-form-item>
           <el-form-item label="">
-            <el-input v-model="filters.barcode" placeholder="请输入条码号/操作人姓名" clearable class="w-[180px]" />
+            <el-input v-model="filters.keyword" placeholder="请输入条码号/操作人姓名" clearable class="w-[180px]" />
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="handleSearch">查询</el-button>
