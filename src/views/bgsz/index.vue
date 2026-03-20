@@ -242,7 +242,7 @@ const handleImagePrint = () => {
     .map((row) => {
       // 根据实际业务需求调整图片URL字段
       // 可能是条码图片、报告图片等
-      return row.imageUrl || row.barCodeImage || row.reportImage;
+      return row.reportUrl || row.barCodeImage || row.reportImage;
     })
     .filter((url) => url); // 过滤空值
 

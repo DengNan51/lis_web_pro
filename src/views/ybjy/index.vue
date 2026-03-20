@@ -697,11 +697,26 @@ const handleAudit = async () => {
 
         if (checkRes?.code === 200) {
           ElMessage.success("审核成功");
+
+          // 审核成功后执行静默打印
+          try {
+            await openTemplatePrint({
+              rowData: leftClickSampleData.value,
+              silent: true,
+              silentAction: 'upload',
+              showLoading: false
+            });
+          } catch (printError) {
+            console.error('审核报告渲染失败:', printError);
+            // 打印失败不影响审核流程，只记录错误
+          }
+
+
           handleDialogRefresh();
         }
       }
     }
-  } catch (error) {}
+  } catch (error) { }
 };
 
 /**
@@ -997,22 +1012,30 @@ const handlePrintPreview = async () => {
     return;
   }
 
-  // TODO: 从接口或行数据中获取报告图片 URL
-  const imageUrls = [
-    // 预留：将实际图片URL填入此处，或替换为接口返回的 URL 数组
-    // leftClickSampleData.value.reportImageUrl
-  ];
+  if (leftClickSampleData.value.reportUrl) {
+    const imageUrls = [
+      leftClickSampleData.value.reportUrl
+    ];
 
-  if (!imageUrls.length) {
-    ElMessage.warning("暂无可打印的报告图片");
-    return;
-  }
+    if (!imageUrls.length) {
+      ElMessage.warning("暂无可打印的报告图片");
+      return;
+    }
 
-  try {
-    await imagePrintRef.value?.print(imageUrls);
-  } catch (error) {
-    console.error("打印失败:", error);
-    ElMessage.error("打印失败，请检查图片是否可访问");
+    try {
+      await imagePrintRef.value?.print(imageUrls);
+    } catch (error) {
+      console.error("打印失败:", error);
+      ElMessage.error("打印失败，请检查图片是否可访问");
+    }
+  } else {
+    // 使用模板打印组件
+    await openTemplatePrint({
+      rowData: leftClickSampleData.value, // 当前选中的单个样本
+      templateField: "printTemplate", // 模板字段名
+      idField: "microbeIds", // id 字段名
+      model: "preview" // 预览模式
+    });
   }
 };
 
