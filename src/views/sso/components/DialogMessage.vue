@@ -52,6 +52,8 @@
 
 <script setup>
 import { ref, watch } from 'vue'
+
+import dayjs from "dayjs"
 import ShowTable from "@/components/showTable/index.vue";
 
 const props = defineProps({
@@ -81,7 +83,7 @@ const emit = defineEmits(['update:modelValue', 'confirm', 'cancel', 'close'])
 
 // 表格列配置
 const columns = [
-  { prop: "tname", label: "送检单位", align: 'center' },
+  // { prop: "tname", label: "送检单位", align: 'center' },
   { prop: "tname", label: "消息类型", align: 'center' },
   { prop: "样本信息", label: "仪器样本信息", align: 'center' },
   { prop: "tname", label: "消息内容", align: 'center' },
@@ -112,7 +114,7 @@ const activeTab = ref("Cxjg")
 
 // 查询条件
 const query = ref({
-  date: '', // 日期
+  date: dayjs().format("YYYY-MM-DD"), // 日期
   status: '0' // 处理状态：0-未处理，1-已处理
 })
 

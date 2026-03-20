@@ -26,14 +26,9 @@
           <div v-if="activeChartTab === 'LJ'" class="w-full h-full">
             <template v-if="showLjChart">
               <div class="w-full h-full overflow-auto">
-                <div
-                  v-for="(ljItem, idx) in ljChartDataList"
-                  :key="idx"
-                  class="w-full"
-                  :style="{ height: ljChartDataList.length > 1 ? '100%' : '100%' }"
-                >
+                <div v-for="(ljItem, idx) in ljChartDataList" :key="idx" class="w-full" :style="{ height: ljChartDataList.length > 1 ? '100%' : '100%' }">
                   <LJ_echarts
-                    :ref="el => ljChartRefs[idx] = el"
+                    :ref="(el) => (ljChartRefs[idx] = el)"
                     :qc-name="ljItem.qcName"
                     :target="ljItem.target"
                     :limitUp="ljItem.limitUp"
@@ -54,13 +49,8 @@
           <div v-else class="w-full h-full">
             <template v-if="showZChart">
               <div class="w-full h-full overflow-auto">
-                <div
-                  v-for="(zItem, idx) in zChartDataList"
-                  :key="idx"
-                  class="w-full"
-                  :style="{ height: zChartDataList.length > 1 ? '100%' : '100%' }"
-                >
-                  <Z_echarts :ref="el => zChartRefs[idx] = el" :chart-data="zItem" />
+                <div v-for="(zItem, idx) in zChartDataList" :key="idx" class="w-full" :style="{ height: zChartDataList.length > 1 ? '100%' : '100%' }">
+                  <Z_echarts :ref="(el) => (zChartRefs[idx] = el)" :chart-data="zItem" />
                 </div>
               </div>
             </template>
@@ -79,13 +69,8 @@
         <div class="flex-1 flex items-center justify-center p-3 overflow-hidden">
           <template v-if="showQualitativeChart">
             <div class="w-full h-full overflow-auto">
-              <div
-                v-for="(qItem, idx) in qualitativeChartDataList"
-                :key="idx"
-                class="w-full"
-                :style="{ height: qualitativeChartDataList.length > 1 ? '100%' : '100%' }"
-              >
-                <Z_echarts :ref="el => qualitativeChartRefs[idx] = el" :chart-data="qItem" />
+              <div v-for="(qItem, idx) in qualitativeChartDataList" :key="idx" class="w-full" :style="{ height: qualitativeChartDataList.length > 1 ? '100%' : '100%' }">
+                <Z_echarts :ref="(el) => (qualitativeChartRefs[idx] = el)" :chart-data="qItem" />
               </div>
             </div>
           </template>
@@ -119,15 +104,8 @@
         <ShowTable ref="rightTableRef" class="flex-1" :columns="rightColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getRightListApi" @handleCurrentChange="onRightRowClick">
           <!-- 报告值可编辑 -->
           <template #emptyValue="{ row }">
-            <el-input
-              v-if="isEditing"
-              v-model="row.emptyValue"
-              size="small"
-              placeholder="请输入"
-              clearable
-              :disabled="row.auditStatus == '1'"
-            />
-             <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
+            <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'" />
+            <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
           </template>
           <!-- 定性描述 -->
           <template #qualitativeDesc="{ row }">
@@ -135,14 +113,7 @@
           </template>
           <!-- 备注可编辑 -->
           <template #remark="{ row }">
-            <el-input
-              v-if="isEditing"
-              v-model="row.remark"
-              size="small"
-              placeholder="请输入"
-              clearable
-              :disabled="row.auditStatus == '1'"
-            />
+            <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'" />
             <span v-else>{{ row.remark }}</span>
           </template>
           <!-- 质控状态 -->
@@ -163,7 +134,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick, watch,inject } from "vue";
+import { ref, reactive, onMounted, nextTick, watch, inject } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useSso } from "@/stores/sso.js";
 import LOCAL_DICTS from "@/stores/localDicts.js";
@@ -178,12 +149,12 @@ import {
   getMaterialDelete, //详细信息-删除（质控信息右边的表格）
   getMaterialReProcess, //详细信息-重新判定（质控信息右边的表格）
   getMonthlyLjGraphic, //L-J图数据查询
-  getMonthlyZScoreGraphic ,//Z图数据查询
-  getMonthlyQualitativeGraphic, //定性图查询
+  getMonthlyZScoreGraphic, //Z图数据查询
+  getMonthlyQualitativeGraphic //定性图查询
 } from "@/api/server/zk/yzk_dnd.js";
-import { 
-  cjs_getTableList, //查询参数设置（设置图的）
- } from "@/api/server/zk/Zkjcsjwh";
+import {
+  cjs_getTableList //查询参数设置（设置图的）
+} from "@/api/server/zk/Zkjcsjwh";
 const switchZkComp = inject("switchZkComp", null);
 // 接收父组件传递的数据
 const props = defineProps({
@@ -193,7 +164,7 @@ const props = defineProps({
   }
 });
 
-
+// 定义状态颜色映射
 const ssoStore = useSso();
 const orgId = ssoStore.ssoData?.data?.orgId;
 
@@ -214,9 +185,9 @@ const getMonthRange = () => {
 
   return [formatDate(firstDay), formatDate(lastDay)];
 };
-const showLjChart=ref(false)
-const showZChart=ref(false)
-const showQualitativeChart = ref(false)
+const showLjChart = ref(false);
+const showZChart = ref(false);
+const showQualitativeChart = ref(false);
 const dateRange = ref(getMonthRange());
 // 左侧表格引用
 const leftTableRef = ref();
@@ -372,7 +343,7 @@ const getRightListApi = async (params) => {
     const res = await getMaterialDetailList(requestParams);
     if (res.code === 200 && res.data) {
       // 处理返回数据，添加质控状态名称
-      const records = (res.data || [])
+      const records = res.data || [];
       return {
         code: 200,
         data: {
@@ -387,12 +358,12 @@ const getRightListApi = async (params) => {
 };
 
 // 获取状态颜色
-const getStatusColor = (status) => {  
-  if (status===null || status===undefined) {
-    return
+const getStatusColor = (status) => {
+  if (status === null || status === undefined) {
+    return;
   }
   const val = Number(status);
-  console.log(val,'valllllllllll');
+  console.log(val, "valllllllllll");
 
   const list = LOCAL_DICTS?.ZKZT_COLORS || [];
   const hit = list.find((x) => Number(x?.value) === val);
@@ -419,8 +390,8 @@ const updateChartData = async (row) => {
     showQualitativeChart.value = false;
     return;
   }
-//  qcType = 1 定性图     qcType=0 定量图（lj图和z图）
-  if (row.qcType == '1') {
+  //  qcType = 1 定性图     qcType=0 定量图（lj图和z图）
+  if (row.qcType == "1") {
     ljChartDataList.value = [];
     showLjChart.value = false;
     zChartDataList.value = [];
@@ -475,103 +446,102 @@ const updateChartData = async (row) => {
     }
     return;
   }
-if (row.qcType == '0'){
-   // 调用接口获取 LJ 图数据
-  console.log("获取LJ图数据:", row);
-  const requestParams = {
-    batchIds: [row.batchId],
-    startTime: dateRange.value?.[0] || "",
-    endTime: dateRange.value?.[1] || "",
-    instrumentId: props.selectedItem?.instrumentId,
-    itemId: props.selectedItem?.itemId
-  };
-  const res = await getMonthlyLjGraphic(requestParams);
-  if (res && res.code === 200 && Array.isArray(res.data) && res.data.length > 0) {
-    console.log("获取LJ图数据成功:", res.data);
-    ljChartDataList.value = (res.data || []).map((ljData) => ({
-      ...ljData,
-      qcName: ljData.qcName || row.qcName || "质控物",
-      target: ljData.target,
-      sd: ljData.sd,
-      limitUp: ljData.limitUp,
-      limitDown: ljData.limitDown,
-      targetValueStartDate: ljData.targetValueStartDate,
-      targetValueEndDate: ljData.targetValueEndDate,
-      echartsConfig: {
-        xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
-        showDate: xtcsData.value.showDate == 1 ? true : false,
-        showStatus: xtcsData.value.showStatus == 1 ? true : false,
-        showResult: xtcsData.value.showResult == 1 ? true : false,
-        showOperator: xtcsData.value.showOperator == 1 ? true : false,
-        showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
-        showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
-        showLine: xtcsData.value.showLine == 1 ? true : false,
-        showPoints: xtcsData.value.showPoints == 1 ? true : false,
-        padZero: false,
-        hiddenTopLine: true,
-        warningColor: "#FF9933",
-        outOfControlColor: "#E53935",
-        verticalLineColor: "#2E7D32"
-      },
-      yAxisData: ljData.yAxisData,
-      markLines: ljData.markLines,
-      colors: ljData.colors,
-      qcData: ljData.qcData
-    }));
-    await nextTick();
-    console.log("ljChartDataList.value-------------:", ljChartDataList.value);
-    showLjChart.value = ljChartDataList.value.length > 0;
-  } else {
-    // 接口无数据时使用模拟数据
-    // ljChartData.value = getMockLjData(row);
-    ljChartDataList.value = [];
-    showLjChart.value = false;
-  }
+  if (row.qcType == "0") {
+    // 调用接口获取 LJ 图数据
+    console.log("获取LJ图数据:", row);
+    const requestParams = {
+      batchIds: [row.batchId],
+      startTime: dateRange.value?.[0] || "",
+      endTime: dateRange.value?.[1] || "",
+      instrumentId: props.selectedItem?.instrumentId,
+      itemId: props.selectedItem?.itemId
+    };
+    const res = await getMonthlyLjGraphic(requestParams);
+    if (res && res.code === 200 && Array.isArray(res.data) && res.data.length > 0) {
+      console.log("获取LJ图数据成功:", res.data);
+      ljChartDataList.value = (res.data || []).map((ljData) => ({
+        ...ljData,
+        qcName: ljData.qcName || row.qcName || "质控物",
+        target: ljData.target,
+        sd: ljData.sd,
+        limitUp: ljData.limitUp,
+        limitDown: ljData.limitDown,
+        targetValueStartDate: ljData.targetValueStartDate,
+        targetValueEndDate: ljData.targetValueEndDate,
+        echartsConfig: {
+          xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
+          showDate: xtcsData.value.showDate == 1 ? true : false,
+          showStatus: xtcsData.value.showStatus == 1 ? true : false,
+          showResult: xtcsData.value.showResult == 1 ? true : false,
+          showOperator: xtcsData.value.showOperator == 1 ? true : false,
+          showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
+          showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
+          showLine: xtcsData.value.showLine == 1 ? true : false,
+          showPoints: xtcsData.value.showPoints == 1 ? true : false,
+          padZero: false,
+          hiddenTopLine: true,
+          warningColor: "#FF9933",
+          outOfControlColor: "#E53935",
+          verticalLineColor: "#2E7D32"
+        },
+        yAxisData: ljData.yAxisData,
+        markLines: ljData.markLines,
+        colors: ljData.colors,
+        qcData: ljData.qcData
+      }));
+      await nextTick();
+      console.log("ljChartDataList.value-------------:", ljChartDataList.value);
+      showLjChart.value = ljChartDataList.value.length > 0;
+    } else {
+      // 接口无数据时使用模拟数据
+      // ljChartData.value = getMockLjData(row);
+      ljChartDataList.value = [];
+      showLjChart.value = false;
+    }
 
     // 调用接口获取 Z 分图数据
-  const zRes = await getMonthlyZScoreGraphic(requestParams);
-  if (zRes && zRes.code === 200 && Array.isArray(zRes.data) && zRes.data.length > 0) {
-    zChartDataList.value = (zRes.data || []).map((zData) => ({
-      ...zData,
-      limitUp: zData.limitUp,
-      limitDown: zData.limitDown,
-      yAxisData: zData.yAxisData,
-      markLines: zData.markLines,
-      series: (zData.series || []).map((s) => ({
-        ...s,
-        data: (s.data || []).map((p) => ({
-          ...p,
-          name: p.operator,
-          controlStatus: p.qcStatusName,
-          remark: p.remark ?? p.remarks
-        }))
-      })),
-      echartsConfig: {
-        xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
-        showDate: xtcsData.value.showDate == 1 ? true : false,
-        showStatus: xtcsData.value.showStatus == 1 ? true : false,
-        showResult: xtcsData.value.showResult == 1 ? true : false,
-        showOperator: xtcsData.value.showOperator == 1 ? true : false,
-        showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
-        showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
-        showLine: xtcsData.value.showLine == 1 ? true : false,
-        showPoints: xtcsData.value.showPoints == 1 ? true : false,
-        padZero: false,
-        hiddenTopLine: true,
-        warningColor: "#FF9933",
-        outOfControlColor: "#E53935",
-        verticalLineColor: "#2E7D32",
-        splitLineColor: "#2E7D32"
-      }
-    }));
-    await nextTick();
-    showZChart.value = zChartDataList.value.length > 0;
-  } else {
-    zChartDataList.value = [];
-    showZChart.value = false;
+    const zRes = await getMonthlyZScoreGraphic(requestParams);
+    if (zRes && zRes.code === 200 && Array.isArray(zRes.data) && zRes.data.length > 0) {
+      zChartDataList.value = (zRes.data || []).map((zData) => ({
+        ...zData,
+        limitUp: zData.limitUp,
+        limitDown: zData.limitDown,
+        yAxisData: zData.yAxisData,
+        markLines: zData.markLines,
+        series: (zData.series || []).map((s) => ({
+          ...s,
+          data: (s.data || []).map((p) => ({
+            ...p,
+            name: p.operator,
+            controlStatus: p.qcStatusName,
+            remark: p.remark ?? p.remarks
+          }))
+        })),
+        echartsConfig: {
+          xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
+          showDate: xtcsData.value.showDate == 1 ? true : false,
+          showStatus: xtcsData.value.showStatus == 1 ? true : false,
+          showResult: xtcsData.value.showResult == 1 ? true : false,
+          showOperator: xtcsData.value.showOperator == 1 ? true : false,
+          showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
+          showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
+          showLine: xtcsData.value.showLine == 1 ? true : false,
+          showPoints: xtcsData.value.showPoints == 1 ? true : false,
+          padZero: false,
+          hiddenTopLine: true,
+          warningColor: "#FF9933",
+          outOfControlColor: "#E53935",
+          verticalLineColor: "#2E7D32",
+          splitLineColor: "#2E7D32"
+        }
+      }));
+      await nextTick();
+      showZChart.value = zChartDataList.value.length > 0;
+    } else {
+      zChartDataList.value = [];
+      showZChart.value = false;
+    }
   }
-
-}
 };
 
 // 右侧行点击事件
@@ -596,8 +566,8 @@ const handleDelete = async () => {
       ElMessage.success("删除成功");
       selectedRightRow.value = null;
       refreshRightTable();
-         // 更新图表数据
-       updateChartData(selectedLeftRow.value);
+      // 更新图表数据
+      updateChartData(selectedLeftRow.value);
     } else {
       ElMessage.error(res.message || "删除失败");
     }
@@ -627,13 +597,25 @@ const handleSave = async () => {
       ...item,
       emptyValue: item.emptyValue?.toString()
     }));
+
+    // 校验报告值是否为数值
+    for (let i = 0; i < saveData.length; i++) {
+      const item = saveData[i];
+      const index = i + 1;
+      // qcType 0 定量 1 定性
+      if (item.qcType == 0 && isNaN(item.emptyValue)) {
+        ElMessage.error(`第${index}行报告值必须为数值`);
+        return;
+      }
+    }
+
     const res = await getMaterialSave(saveData);
     if (res.code === 200) {
       isEditing.value = false;
       ElMessage.success("保存成功");
       refreshRightTable();
-        // 更新图表数据
-       updateChartData(selectedLeftRow.value);
+      // 更新图表数据
+      updateChartData(selectedLeftRow.value);
     } else {
       ElMessage.error(res.message || "保存失败");
     }
@@ -662,8 +644,8 @@ const handleReJudge = async () => {
     if (res.code === 200) {
       ElMessage.success("重新判定成功");
       refreshRightTable();
-          // 更新图表数据
-       updateChartData(selectedLeftRow.value);
+      // 更新图表数据
+      updateChartData(selectedLeftRow.value);
     } else {
       ElMessage.error(res.message || "重新判定失败");
     }
@@ -678,19 +660,17 @@ const handleReJudge = async () => {
 // 失控处理
 const handleOutOfControl = () => {
   const tableData = rightTableRef.value?.tableData || [];
-   if (tableData.length === 0) {
-    ElMessage.warning('没有需要处理的数据');
+  if (tableData.length === 0) {
+    ElMessage.warning("没有需要处理的数据");
     return;
   }
   // 提取表格数据中的 resultId 数组
-  const insQcPeriodResultIds = tableData
-    .filter(item => item.id)
-    .map(item => item.id);
-      // 跳转到失控处理页面，携带 resultId 数组
+  const insQcPeriodResultIds = tableData.filter((item) => item.id).map((item) => item.id);
+  // 跳转到失控处理页面，携带 resultId 数组
   if (switchZkComp) {
-    switchZkComp('/skcl', { insQcPeriodResultIds });
+    switchZkComp("/skcl", { insQcPeriodResultIds });
   } else {
-    ElMessage.warning('无法跳转到失控处理页面');
+    ElMessage.warning("无法跳转到失控处理页面");
   }
   console.log("失控处理");
 };
@@ -703,7 +683,7 @@ const handleSetDisplayData = () => {
   } else if (activeChartTab.value === "Z" && zChartDataList.value && zChartDataList.value.length > 0) {
     // 打开 Z 图配置弹框
     dialogZConfigRef.value?.open(zChartDataList.value[0].echartsConfig);
-  } else if (selectedLeftRow.value?.qcType == '1' && qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
+  } else if (selectedLeftRow.value?.qcType == "1" && qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
     dialogZConfigRef.value?.open(qualitativeChartDataList.value[0].echartsConfig);
   } else {
     ElMessage.warning("请先选择质控物");
@@ -748,7 +728,7 @@ const refreshLeftTable = (reset = false) => {
 // 刷新右侧表格
 const refreshRightTable = (reset = false) => {
   rightTableRef.value?.getList({}, reset);
-     // 更新图表数据
+  // 更新图表数据
   updateChartData(selectedLeftRow.value);
 };
 
@@ -782,29 +762,29 @@ const clearData = () => {
 const getCurrentChartImages = (options = {}) => {
   const images = [];
   const defaultOptions = {
-    type: 'png',
+    type: "png",
     pixelRatio: 2,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
     ...options
   };
 
   // 根据当前激活的 tab 获取对应的图表
-  if (selectedLeftRow.value?.qcType == '0') {
+  if (selectedLeftRow.value?.qcType == "0") {
     // 定量图表
-    if (activeChartTab.value === 'LJ' && ljChartRefs.value?.length) {
+    if (activeChartTab.value === "LJ" && ljChartRefs.value?.length) {
       // LJ 图
       ljChartRefs.value.forEach((chartRef) => {
-        if (chartRef && typeof chartRef.getChartImage === 'function') {
+        if (chartRef && typeof chartRef.getChartImage === "function") {
           const imageUrl = chartRef.getChartImage(defaultOptions);
           if (imageUrl) {
             images.push(imageUrl);
           }
         }
       });
-    } else if (activeChartTab.value === 'Z' && zChartRefs.value?.length) {
+    } else if (activeChartTab.value === "Z" && zChartRefs.value?.length) {
       // Z 图
       zChartRefs.value.forEach((chartRef) => {
-        if (chartRef && typeof chartRef.getChartImage === 'function') {
+        if (chartRef && typeof chartRef.getChartImage === "function") {
           const imageUrl = chartRef.getChartImage(defaultOptions);
           if (imageUrl) {
             images.push(imageUrl);
@@ -812,11 +792,11 @@ const getCurrentChartImages = (options = {}) => {
         }
       });
     }
-  } else if (selectedLeftRow.value?.qcType == '1') {
+  } else if (selectedLeftRow.value?.qcType == "1") {
     // 定性图
     if (qualitativeChartRefs.value?.length) {
       qualitativeChartRefs.value.forEach((chartRef) => {
-        if (chartRef && typeof chartRef.getChartImage === 'function') {
+        if (chartRef && typeof chartRef.getChartImage === "function") {
           const imageUrl = chartRef.getChartImage(defaultOptions);
           if (imageUrl) {
             images.push(imageUrl);
@@ -923,33 +903,32 @@ const getTableListApi = async () => {
   if (res?.code === 0 || res?.code === 200) {
     xtcsData.value = res.data?.reduce((acc, item) => {
       // 目前只返了这两个参数，之后后端返完了再补上别的
-  if (item.paramName === "X轴显示方式") {
-    acc.xAxisType = item.paramValue;
-  } else if (item.paramName === "质控点显示-质控日期") {
-    acc.showDate = item.paramValue;
-  }else if (item.paramName === "质控点显示-质控状态") {
-    acc.showStatus = item.paramValue;
-  }else if (item.paramName === "质控点显示-质控结果") {
-    acc.showResult = item.paramValue;
-  }else if (item.paramName === "质控点显示-操作者") {
-    acc.showOperator = item.paramValue;
-  }else if (item.paramName === "质控点显示-质控竖线") {
-    acc.showVerticalLine = item.paramValue;
-  }else if (item.paramName === "显示质控实效分割线") {
-    acc.showSplitLine = item.paramValue;
-  }else if (item.paramName === "显示质控图") {
-    acc.showLine = item.paramValue;
-  }else if (item.paramName === "显示不使用质控点") {
-    acc.showPoints = item.paramValue;
-  }
-  return acc;
-}, {});
-console.log(xtcsData.value, "xtcsData.value");
-    
+      if (item.paramName === "X轴显示方式") {
+        acc.xAxisType = item.paramValue;
+      } else if (item.paramName === "质控点显示-质控日期") {
+        acc.showDate = item.paramValue;
+      } else if (item.paramName === "质控点显示-质控状态") {
+        acc.showStatus = item.paramValue;
+      } else if (item.paramName === "质控点显示-质控结果") {
+        acc.showResult = item.paramValue;
+      } else if (item.paramName === "质控点显示-操作者") {
+        acc.showOperator = item.paramValue;
+      } else if (item.paramName === "质控点显示-质控竖线") {
+        acc.showVerticalLine = item.paramValue;
+      } else if (item.paramName === "显示质控实效分割线") {
+        acc.showSplitLine = item.paramValue;
+      } else if (item.paramName === "显示质控图") {
+        acc.showLine = item.paramValue;
+      } else if (item.paramName === "显示不使用质控点") {
+        acc.showPoints = item.paramValue;
+      }
+      return acc;
+    }, {});
+    console.log(xtcsData.value, "xtcsData.value");
   }
 };
 onMounted(async () => {
-  getTableListApi()
+  getTableListApi();
   // 如果有选中项目，刷新表格
   if (props.selectedItem) {
     await refreshLeftTable();
@@ -984,5 +963,3 @@ onMounted(async () => {
   border-right: 1px solid #e7e7e7;
 }
 </style>
-
-

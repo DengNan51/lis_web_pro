@@ -8,9 +8,9 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
-      <el-input v-model="query.barCode" placeholder="请输入条码号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+      <el-input v-model="query.barCode" placeholder="请输入条码号" clearable class="w-[150px]" @keyup.enter="handleSearch" />
 
-      <el-select v-model="query.dateType" placeholder="检验日期" clearable class="w-[240px]">
+      <el-select v-model="query.dateType" placeholder="检验日期" clearable class="w-[150px]">
         <el-option label="申请日期" value="1"></el-option>
         <el-option label="检验日期" value="2"></el-option>
         <el-option label="核收日期" value="3"></el-option>
@@ -25,25 +25,25 @@
         end-placeholder="结束日期"
         value-format="YYYY-MM-DD HH:mm:ss"
         format="YYYY-MM-DD HH:mm:ss"
-        class="!w-[360px]"
+        class="!w-[250px]"
         :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
       />
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">科室</span>
-        <el-select v-model="query.applyDeptId" placeholder="请选择科室" class="w-[200px] ml-2" clearable>
+        <el-select v-model="query.applyDeptId" placeholder="请选择科室" class="w-[150px] ml-2" clearable>
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
       </div>
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">患者搜索</span>
-        <el-input v-model="query.keyword" placeholder="请输入姓名/就诊号" class="w-[200px] ml-2" clearable></el-input>
+        <el-input v-model="query.keyword" placeholder="请输入姓名/就诊号" class="w-[150px] ml-2" clearable></el-input>
       </div>
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">打印状态</span>
-        <el-select v-model="query.isPrinted" placeholder="请选择" class="w-[200px] ml-2" clearable value-on-clear="" :empty-values="[null, undefined]">
+        <el-select v-model="query.isPrinted" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="" :empty-values="[null, undefined]">
           <el-option label="全部" value=""></el-option>
           <el-option label="未打印" value="0"></el-option>
           <el-option label="已打印" value="1"></el-option>
@@ -112,9 +112,9 @@ import PdfViewerDialog from "@/components/PdfViewerDialog/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import LzrzDialog from "./components/lzrz_dialog.vue";
 import { getSampleList } from "@/api/server/bgsz/bgsz.js";
-import ImagePrint from '@/components/ImagePrint/index.vue';
-import { useTemplatePrint } from '@/hooks/useTemplatePrint';
-import DialogTemplatePrint from '@/components/templatePrint/index.vue';
+import ImagePrint from "@/components/ImagePrint/index.vue";
+import { useTemplatePrint } from "@/hooks/useTemplatePrint";
+import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 
 const labApplyId = ref();
 const lzrzDialogRef = ref();
@@ -198,8 +198,16 @@ const getListApi = (params) => {
 };
 
 // 查询
-const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+const handleSearch = async () => {
+  await tableRef.value?.getList({}, true);
+  
+  // 如果没有选中任何行，默认选中第一行
+  if (tableRef.value && !labApplyId.value) {
+    const tableData = tableRef.value.tableData;
+    if (tableData && tableData.length > 0) {
+      tableRef.value.$refs.elTableRef?.setCurrentRow(tableData[0]);
+    }
+  }
 };
 
 // 重置查询条件
@@ -212,6 +220,7 @@ const handleReset = () => {
     keyword: "",
     isPrinted: ""
   });
+  handleSearch();
 };
 
 // 选择变化
@@ -224,22 +233,22 @@ const handleSelectionChange = (selection) => {
  */
 const handleImagePrint = () => {
   if (!selectedRows.value?.length) {
-    ElMessage.warning('请选择要打印的数据');
+    ElMessage.warning("请选择要打印的数据");
     return;
   }
 
   // 从选中的行数据中提取图片URL
   // 根据实际数据结构调整字段名，这里假设有 imageUrl 或 barCodeImage 字段
   const imageUrls = selectedRows.value
-    .map(row => {
+    .map((row) => {
       // 根据实际业务需求调整图片URL字段
       // 可能是条码图片、报告图片等
-      return row.imageUrl || row.barCodeImage || row.reportImage;
+      return row.reportUrl || row.barCodeImage || row.reportImage;
     })
-    .filter(url => url); // 过滤空值
+    .filter((url) => url); // 过滤空值
 
   if (!imageUrls.length) {
-    ElMessage.warning('选中数据中没有可打印的内容');
+    ElMessage.warning("选中数据中没有可打印的内容");
     return;
   }
 
@@ -252,19 +261,19 @@ const handleImagePrint = () => {
  */
 const handlePrintReport = async () => {
   if (!selectedRows.value?.length) {
-    ElMessage.warning('请选择要预览的数据');
+    ElMessage.warning("请选择要预览的数据");
     return;
   }
 
   if (selectedRows.value.length > 1) {
-    ElMessage.warning('报告预览只能选择单条数据，请重新选择');
+    ElMessage.warning("报告预览只能选择单条数据，请重新选择");
     return;
   }
 
   try {
     // 获取选中的单条数据
     const selectedRow = selectedRows.value[0];
-    
+
     // 构建预览数据
     const previewData = {
       id: selectedRow.id,
@@ -275,14 +284,14 @@ const handlePrintReport = async () => {
 
     await openTemplatePrint({
       rowData: previewData,
-      model: 'preview', // 预览模式
-      title: '报告单预览',
+      model: "preview", // 预览模式
+      title: "报告单预览",
       showPrintBtn: false, // 显示打印按钮，用户可选择是否打印
       silent: false // 非静默模式，显示预览弹窗
     });
   } catch (error) {
-    console.error('预览报告失败:', error);
-    ElMessage.error('预览报告失败，请重试');
+    console.error("预览报告失败:", error);
+    ElMessage.error("预览报告失败，请重试");
   }
 };
 
