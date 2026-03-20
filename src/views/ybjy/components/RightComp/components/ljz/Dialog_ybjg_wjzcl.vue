@@ -145,11 +145,12 @@ const reportQueryForm = reactive({
 const reportColumns = computed(() => [
   { prop: "groupName", label: "检验小组", minWidth: 100 },
   { prop: "testTime", label: "检验日期", minWidth: 100 },
+  { prop: "sampleNo", label: "样本号", minWidth: 100 },
   { prop: "resultValue", label: "详细信息", minWidth: 150 },
   { prop: "patientName", label: "姓名", minWidth: 80 },
   { prop: "patientSex", label: "性别", width: 60 },
   { prop: "age", label: "年龄", width: 60 },
-  { hidden: groupType.value == "2", prop: "detail", label: "项目", minWidth: 150 }, // 微生物不显示
+  // { hidden: groupType.value == "2", prop: "detail", label: "项目", minWidth: 150 }, // 微生物不显示，原型修改，都取消
   { prop: "deptName", label: "科室", minWidth: 100 },
   { prop: "doctor", label: "医生", minWidth: 80 },
   { prop: "criticalTime", label: "报告时间", minWidth: 150 },
@@ -351,7 +352,7 @@ const handleSubmit = async () => {
     }
 
     // 表单验证
-    const valid = await phoneDetailFormRef.value?.formRef?.validate().catch(() => false);
+    const valid = await phoneDetailFormRef.value?.validate().catch(() => false);
     if (!valid) {
       return;
     }
