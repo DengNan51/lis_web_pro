@@ -1,7 +1,7 @@
 <template>
   <div class="right-comp h-full bg-white border border-[#e5e6eb] rounded-md overflow-hidden">
     <!-- 根据 groupType 动态加载组件 -->
-    <component ref="currentComponentRef" :is="currentComponent" v-if="currentComponent&&sampleData?.id" :sample-data="sampleData" :group-type="groupType" :group-id="groupId" :show-graph-info="showGraphInfo" />
+    <component ref="currentComponentRef" :is="currentComponent" v-if="currentComponent&&sampleData?.id" :sample-data="sampleData" :group-type="groupType" :group-id="groupId" :show-graph-info="showGraphInfo" :wjzclBeforeConfirm="props.wjzclBeforeConfirm"/>
 
     <!-- 未选择样本时的空状态 -->
     <template v-else>
@@ -32,7 +32,11 @@ const props = defineProps({
   showGraphInfo: {
     type: Boolean,
     default: false
-  } //元素控制  基本信息 和 图片
+  },//元素控制  基本信息 和 图片
+    wjzclBeforeConfirm: {
+    type: [String, Number],
+    default: ""
+  }, //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
 });
 
 // 动态组件映射（使用value值）
