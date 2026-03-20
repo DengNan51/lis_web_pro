@@ -101,7 +101,7 @@ const columns = [
   { prop: "age", label: "年龄", minWidth: 80 },
   { prop: "externalOrgName", label: "所属机构", minWidth: 140 },
   { prop: "sendDeptName", label: "所属科室", minWidth: 120 },
-  { prop: "sampleNo", label: "检验号", minWidth: 120 }
+  // { prop: "sampleNo", label: "检验号", minWidth: 120 }
 ];
 
 /**

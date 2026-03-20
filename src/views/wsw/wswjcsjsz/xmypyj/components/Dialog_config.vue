@@ -7,7 +7,7 @@
         <div class="col-span-4 border border-[#e5e6eb] rounded-md overflow-hidden">
           <div class="px-2 py-1 text-[13px] text-[#666] bg-[#f7f8fa]">项目名称/编码</div>
           <el-table ref="projTableRef" :data="props.projectList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.itemIds = rows.map((item) => item.id))">
-            <el-table-column type="selection" width="46" align="center" />
+            <el-table-column type="selection" :selectable="() => state.mode !== 'edit'"   width="46" align="center" />
             <el-table-column prop="tname" label="项目名称" min-width="120" show-overflow-tooltip />
             <el-table-column prop="code" label="项目编码" width="100" />
           </el-table>
@@ -17,7 +17,7 @@
         <div class="col-span-3 border border-[#e5e6eb] rounded-md overflow-hidden">
           <div class="px-2 py-1 text-[13px] text-[#666] bg-[#f7f8fa]">样本类型名称</div>
           <el-table ref="sampleTableRef" :data="props.sampleTypeList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.sampleTypes = rows.map((item) => item.value))">
-            <el-table-column type="selection" width="46" align="center" />
+            <el-table-column type="selection" :selectable="() => state.mode !== 'edit'" width="46" align="center" />
             <el-table-column prop="name" label="样本类型名称" min-width="120" />
           </el-table>
         </div>
@@ -26,7 +26,7 @@
         <div class="col-span-5 border border-[#e5e6eb] rounded-md overflow-hidden">
           <div class="px-2 py-1 text-[13px] text-[#666] bg-[#f7f8fa]">培养基</div>
           <el-table ref="mediaTableRef" :data="props.mediaList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.cultureIds = rows.map((item) => item.id))">
-            <el-table-column type="selection" width="46" align="center" />
+            <el-table-column type="selection" :selectable="() => state.mode !== 'edit'" width="46" align="center" />
             <el-table-column prop="tname" label="培养基名称" min-width="120" show-overflow-tooltip />
             <el-table-column prop="cultureTypeName" label="培养种类" width="110" />
             <el-table-column prop="cultureCondition" label="培养条件" width="110" />
@@ -54,7 +54,7 @@
 import { ref, reactive, computed, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { xmypyj_save } from "@/api/server/wsw/wswjcsz/wswjcsz.js";
+import { xmypyj_save ,xmypyj_update} from "@/api/server/wsw/wswjcsz/wswjcsz.js";
 const props = defineProps({
   // 项目名称/编码数据
   projectList: { type: Array, default: () => [] },
@@ -182,14 +182,15 @@ const handleSave = async () => {
   if (!payload.itemIds.length) {
     return ElMessage.warning("请至少选择一个项目");
   }
-  xmypyj_save(payload).then((res) => {
-    if (res.code == 200) {
-      ElMessage.success("保存成功");
-      emit("success", payload);
-      close();
-    }
-  });
-};
+  const api = state.mode === 'edit'? xmypyj_update : xmypyj_save
+    api(payload).then((res) => {
+      if (res.code == 200) {
+        ElMessage.success("保存成功");
+        emit("success", payload);
+        close();
+      }
+    });
+  }
 
 defineExpose({ open });
 </script>

@@ -21,7 +21,7 @@
                     </el-button>
                     <template #dropdown>
                       <el-dropdown-menu>
-                        <el-dropdown-item command="warn">警告与危急值</el-dropdown-item>
+                        <el-dropdown-item command="warn">危急值处理</el-dropdown-item>
                         <el-dropdown-item command="positive">报阳</el-dropdown-item>
                         <el-dropdown-item command="cancel_positive">取消报阳</el-dropdown-item>
                       </el-dropdown-menu>
@@ -87,7 +87,7 @@
                     </el-button>
                     <template #dropdown>
                       <el-dropdown-menu>
-                        <el-dropdown-item command="warn">警告与危急值</el-dropdown-item>
+                        <el-dropdown-item command="warn">危急值处理</el-dropdown-item>
                         <el-dropdown-item command="positive">报阳</el-dropdown-item>
                         <el-dropdown-item command="cancel_positive">取消报阳</el-dropdown-item>
                       </el-dropdown-menu>
@@ -161,7 +161,7 @@
                     </el-button>
                     <template #dropdown>
                       <el-dropdown-menu>
-                        <el-dropdown-item command="warn">警告与危急值</el-dropdown-item>
+                        <el-dropdown-item command="warn">危急值处理</el-dropdown-item>
                         <el-dropdown-item command="positive">报阳</el-dropdown-item>
                         <el-dropdown-item command="cancel_positive">取消报阳</el-dropdown-item>
                       </el-dropdown-menu>
