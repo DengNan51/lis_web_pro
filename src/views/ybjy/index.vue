@@ -987,7 +987,7 @@ const handleOperationLog = () => {
   //   return;
   // }
   // openDialog("czjl", leftClickSampleData.value);
-  openDialog("czjl");
+  openDialog("czjl", { module: 'sample_inspection' });
 };
 
 /**

@@ -43,39 +43,14 @@ const columns = [
 ];
 
 const fetchList = async (params = {}) => {
-  const requestData = {
+  return ybjy_left_czjl_list({
     pageNum: params.pageNum || 1,
     pageSize: params.pageSize || 10,
     offset: params.offset || 0,
-    module: "sample_inspection",
-    createTimeStart: params.opTimeStart || "",
-    createTimeEnd: params.opTimeEnd || ""
-  };
-
-  try {
-    const response = await ybjy_left_czjl_list(requestData);
-
-    if (response.code === 0) {
-      return {
-        code: 0,
-        data: {
-          records: response.data.records,
-          total: response.data.total
-        }
-      };
-    } else {
-      return {
-        code: response.code,
-        data: { records: [], total: 0 }
-      };
-    }
-  } catch (error) {
-    console.error("获取操作记录失败:", error);
-    return {
-      code: -1,
-      data: { records: [], total: 0 }
-    };
-  }
+    module: sampleData.value?.module || "",
+    createTimeStart: params.createTimeStart || "",
+    createTimeEnd: params.createTimeEnd || ""
+  });
 };
 
 const open = (data) => {
@@ -86,8 +61,8 @@ const open = (data) => {
 
 const handleSearch = () => {
   const match = {
-    opTimeStart: filters.value.opTimeRange?.[0],
-    opTimeEnd: filters.value.opTimeRange?.[1]
+    createTimeStart: filters.value.opTimeRange?.[0],
+    createTimeEnd: filters.value.opTimeRange?.[1]
   };
   nextTick(() => {
     tableRef.value?.getList(match, true);
@@ -109,8 +84,7 @@ defineExpose({ open });
 
 <style scoped lang="scss">
 .dialog-content {
-  min-height: 300px;
-  display: flex;
+  //display: flex;
   flex-direction: column;
 }
 .filter-bar {
@@ -131,6 +105,6 @@ defineExpose({ open });
 }
 .table-wrap {
   flex: 1;
-  min-height: 300px;
+  height: 300px;
 }
 </style>
