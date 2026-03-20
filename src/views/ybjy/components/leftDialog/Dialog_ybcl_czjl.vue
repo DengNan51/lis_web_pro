@@ -4,19 +4,8 @@
     <div class="dialog-content">
       <div class="filter-bar">
         <el-form :model="filters" class="filter-form">
-          <el-form-item label="检验组">
-            <el-select v-model="filters.jyz" placeholder="请选择" clearable class="w-[150px]"></el-select>
-          </el-form-item>
-          <el-form-item label="操作类型">
-            <el-select v-model="filters.opType" placeholder="请选择" clearable class="w-[150px]">
-              <el-option v-for="item in opTypeOptions" :key="item" :label="item" :value="item" />
-            </el-select>
-          </el-form-item>
           <el-form-item label="操作时间">
             <el-date-picker v-model="filters.opTimeRange" class="!w-[250px]" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" />
-          </el-form-item>
-          <el-form-item label="">
-            <el-input v-model="filters.barcode" placeholder="请输入条码号/操作人姓名" clearable class="w-[150px]" />
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -33,39 +22,34 @@
 </template>
 
 <script setup>
-import { reactive, ref } from "vue";
+import { nextTick, reactive, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import { ybjy_left_czjl_list } from "@/api/server/ybjy/ybjy_left_yb";
 
 const visible = ref(false);
 const sampleData = ref(null);
 const tableRef = ref(null);
 
-const opTypeOptions = ["新增", "修改", "删除", "审核", "全部"];
-
-const filters = reactive({
-  opType: "",
-  barcode: "",
-  opTimeRange: [],
-  operator: ""
+const filters = ref({
+  opTimeRange: []
 });
 
 const columns = [
-  { prop: "opType", label: "操作类型" },
-  { prop: "opContent", label: "操作内容" },
-  { prop: "operator", label: "操作人" },
-  { prop: "barcode", label: "条码号" },
-  { prop: "opTime", label: "操作时间" },
-  { prop: "ip", label: "IP" }
+  { prop: "method", label: "操作类型" },
+  { prop: "description", label: "操作内容" },
+  { prop: "username", label: "操作人" },
+  { prop: "createTime", label: "操作时间" }
+  // { prop: "ip", label: "IP" }
 ];
 
-const fetchList = (params = {}) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve({
-        code: 0,
-        data: { records: [], total }
-      });
-    }, 200);
+const fetchList = async (params = {}) => {
+  return ybjy_left_czjl_list({
+    pageNum: params.pageNum || 1,
+    pageSize: params.pageSize || 10,
+    offset: params.offset || 0,
+    module: sampleData.value?.module || "",
+    createTimeStart: params.createTimeStart || "",
+    createTimeEnd: params.createTimeEnd || ""
   });
 };
 
@@ -76,22 +60,17 @@ const open = (data) => {
 };
 
 const handleSearch = () => {
-  const [start, end] = filters.opTimeRange || [];
   const match = {
-    opType: filters.opType,
-    barcode: filters.barcode,
-    operator: filters.operator,
-    opTimeStart: start,
-    opTimeEnd: end
+    createTimeStart: filters.value.opTimeRange?.[0],
+    createTimeEnd: filters.value.opTimeRange?.[1]
   };
-  tableRef.value?.getList(match, true);
+  nextTick(() => {
+    tableRef.value?.getList(match, true);
+  });
 };
 
 const handleReset = () => {
-  filters.opType = "";
-  filters.barcode = "";
-  filters.opTimeRange = [];
-  filters.operator = "";
+  filters.value.opTimeRange = [];
   handleSearch();
 };
 
@@ -105,8 +84,7 @@ defineExpose({ open });
 
 <style scoped lang="scss">
 .dialog-content {
-  min-height: 300px;
-  display: flex;
+  //display: flex;
   flex-direction: column;
 }
 .filter-bar {
@@ -127,6 +105,6 @@ defineExpose({ open });
 }
 .table-wrap {
   flex: 1;
-  min-height: 300px;
+  height: 300px;
 }
 </style>
