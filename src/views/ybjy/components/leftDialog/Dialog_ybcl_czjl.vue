@@ -58,61 +58,12 @@ const columns = [
   { prop: "ip", label: "IP" }
 ];
 
-const baseData = [
-  {
-    opType: "新增",
-    opContent: "创建记录",
-    operator: "张三",
-    barcode: "TM202403180001",
-    opTime: "2026-03-18"
-  },
-  {
-    opType: "修改",
-    opContent: "更新字段",
-    operator: "李四",
-    barcode: "TM202403180002",
-    opTime: "2026-03-17"
-  },
-  {
-    opType: "审核",
-    opContent: "审核通过",
-    operator: "王五",
-    barcode: "TM202403180003",
-    opTime: "2026-03-16"
-  }
-];
-
 const fetchList = (params = {}) => {
   return new Promise((resolve) => {
     setTimeout(() => {
-      let list = [...baseData];
-
-      if (params.opType && params.opType !== "全部") {
-        list = list.filter((item) => item.opType === params.opType);
-      }
-      if (params.barcode) {
-        list = list.filter((item) => item.barcode.includes(params.barcode));
-      }
-      if (params.operator) {
-        list = list.filter((item) => item.operator.includes(params.operator));
-      }
-      if (params.opTimeStart) {
-        list = list.filter((item) => item.opTime >= params.opTimeStart);
-      }
-      if (params.opTimeEnd) {
-        list = list.filter((item) => item.opTime <= params.opTimeEnd);
-      }
-
-      const pageNum = params.pageNum || params.currentPage || 1;
-      const pageSize = params.pageSize || 20;
-      const total = list.length;
-      const start = (pageNum - 1) * pageSize;
-      const end = start + pageSize;
-      const records = list.slice(start, end);
-
       resolve({
         code: 0,
-        data: { records, total }
+        data: { records: [], total }
       });
     }, 200);
   });

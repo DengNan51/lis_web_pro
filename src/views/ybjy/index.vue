@@ -7,7 +7,8 @@
       <ButtonsComp :btn-config="btnConfig" styleType="img">
         <template #right>
           <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
-          <el-checkbox v-if="selectedGroup.graphicFlag == 1" class="mr-[8px]" v-model="showGraphInfo">显示图形信息</el-checkbox>
+          <el-checkbox v-if="selectedGroup.graphicFlag == 1" class="mr-[8px]"
+            v-model="showGraphInfo">显示图形信息</el-checkbox>
         </template>
       </ButtonsComp>
     </div>
@@ -16,37 +17,22 @@
     <div class="flex-1 overflow-hidden">
       <el-splitter style="height: 100%">
         <el-splitter-panel size="50%">
-          <LeftComp
-            ref="leftCompRef"
-            :group-id="selectedGroup.groupId"
-            :group-type="selectedGroup.groupType"
-            :show-sample-info="showSampleInfo"
-            :is-add-status="isAddStatus"
-            :is-edit-bar-code="isEditBarCode"
-            :defaultDateRange="defaultDateRange"
-            @row-click="leftHandleSampleRowClick"
-            @selection-change="leftHandleSelectionChange"
-            @contextmenu-action="handleContextMenuAction"
-          />
+          <LeftComp ref="leftCompRef" :group-id="selectedGroup.groupId" :group-type="selectedGroup.groupType"
+            :show-sample-info="showSampleInfo" :is-add-status="isAddStatus" :is-edit-bar-code="isEditBarCode"
+            :defaultDateRange="defaultDateRange" @row-click="leftHandleSampleRowClick"
+            @selection-change="leftHandleSelectionChange" @contextmenu-action="handleContextMenuAction" />
         </el-splitter-panel>
         <el-splitter-panel>
-          <RightCopm ref="rightCompRef" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId" :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" />
+          <RightCopm ref="rightCompRef" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId"
+            :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" />
         </el-splitter-panel>
       </el-splitter>
     </div>
     <!-- 动态弹框组件 -->
-    <component
-      :is="currentDialogName"
-      :key="currentDialogName"
-      :group-id="selectedGroup.groupId"
-      :group-type="selectedGroup.groupType"
-      :audit-type="currentAuditType"
-      :make-sure-or-audit-obj="makeSureOrAuditObj"
-      ref="dialogRef"
-      @refresh="handleDialogRefresh"
-      @success="handleDialogRefresh"
-      @openCriticalDialog="handleOpenCriticalDialog"
-    />
+    <component :is="currentDialogName" :key="currentDialogName" :group-id="selectedGroup.groupId"
+      :group-type="selectedGroup.groupType" :audit-type="currentAuditType" :make-sure-or-audit-obj="makeSureOrAuditObj"
+      ref="dialogRef" @refresh="handleDialogRefresh" @success="handleDialogRefresh"
+      @openCriticalDialog="handleOpenCriticalDialog" />
 
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
@@ -538,7 +524,7 @@ const handleSave = async () => {
       } else {
       }
     }
-  } catch (error) {}
+  } catch (error) { }
 };
 
 /**
@@ -606,7 +592,7 @@ const handleConfirm = async () => {
       ElMessage.success("检验确认成功");
       handleDialogRefresh();
     }
-  } catch (error) {}
+  } catch (error) { }
 };
 
 /**
@@ -653,7 +639,7 @@ const handleInitialReview = async () => {
         }
       }
     }
-  } catch (error) {}
+  } catch (error) { }
 };
 
 /**
@@ -799,7 +785,7 @@ const handleCancelConfirm = async () => {
       ElMessage.success("取消确认成功");
       handleDialogRefresh();
     }
-  } catch (error) {}
+  } catch (error) { }
 };
 
 /**
@@ -847,7 +833,7 @@ const handleCancelAudit = async () => {
       ElMessage.success("取消审核成功");
       handleDialogRefresh();
     }
-  } catch (error) {}
+  } catch (error) { }
 };
 
 /**
@@ -876,7 +862,7 @@ const handleRevokeReceipt = async () => {
       ElMessage.success("撤销核收成功");
       handleDialogRefresh();
     }
-  } catch (error) {}
+  } catch (error) { }
 };
 
 /**
@@ -905,7 +891,7 @@ const handleDelete = async () => {
       ElMessage.success("删除成功");
       handleDialogRefresh();
     }
-  } catch (error) {}
+  } catch (error) { }
 };
 
 /**
@@ -928,7 +914,7 @@ const handleRecoverDelete = async () => {
       ElMessage.success("恢复成功");
       handleDialogRefresh();
     }
-  } catch (error) {}
+  } catch (error) { }
 };
 
 /**
@@ -1032,8 +1018,8 @@ const handlePrintPreview = async () => {
     // 使用模板打印组件
     await openTemplatePrint({
       rowData: leftClickSampleData.value, // 当前选中的单个样本
-      templateField: "printTemplate", // 模板字段名
-      idField: "microbeIds", // id 字段名
+      silent: false,
+      showPrintBtn: true, // 显示打印按钮，用户可选择是否打印
       model: "preview" // 预览模式
     });
   }
@@ -1083,7 +1069,7 @@ const handleReprintBarcode = async () => {
     const selectedRows = Array.isArray(leftClickSampleData.value) ? leftClickSampleData.value : [leftClickSampleData.value];
 
     await printBarcodeByVisitType(selectedRows, baseConfig);
-  } catch (error) {}
+  } catch (error) { }
 };
 
 /**
