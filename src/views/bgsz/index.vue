@@ -220,6 +220,7 @@ const handleReset = () => {
     keyword: "",
     isPrinted: ""
   });
+  handleSearch();
 };
 
 // 选择变化
