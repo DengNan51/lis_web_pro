@@ -591,23 +591,24 @@ const handleSave = async () => {
     ElMessage.warning("没有可保存的数据");
     return;
   }
+  // 校验报告值是否为数值
+  for (let i = 0; i < tableData.length; i++) {
+    const item = tableData[i];
+    const index = i + 1;
+    // qcType 0 定量 1 定性
+    if (item.qcType == 0 && isNaN(item.emptyValue)) {
+      ElMessage.error(`第${index}行报告值必须为数值`);
+      return;
+    }
+  }
+
   try {
     // 构造保存参数：传整个table列表，报告值传字符串型
     const saveData = tableData.map((item) => ({
       ...item,
-      emptyValue: item.emptyValue?.toString()
+      emptyValue: item.emptyValue?.toString() || "",
     }));
 
-    // 校验报告值是否为数值
-    for (let i = 0; i < saveData.length; i++) {
-      const item = saveData[i];
-      const index = i + 1;
-      // qcType 0 定量 1 定性
-      if (item.qcType == 0 && isNaN(item.emptyValue)) {
-        ElMessage.error(`第${index}行报告值必须为数值`);
-        return;
-      }
-    }
 
     const res = await getMaterialSave(saveData);
     if (res.code === 200) {
