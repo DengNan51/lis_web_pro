@@ -95,8 +95,7 @@
     <!-- 图片打印组件 -->
     <ImagePrint ref="imagePrintRef" />
 
-    <!-- TemplatePrint 组件 -->
-    <DialogTemplatePrint ref="templatePrintRef" />
+
   </div>
 </template>
 
@@ -113,8 +112,7 @@ import { usePdfPrint } from "@/hooks/usePdfPrint";
 import LzrzDialog from "./components/lzrz_dialog.vue";
 import { getSampleList } from "@/api/server/bgsz/bgsz.js";
 import ImagePrint from '@/components/ImagePrint/index.vue';
-import { useTemplatePrint } from '@/hooks/useTemplatePrint';
-import DialogTemplatePrint from '@/components/templatePrint/index.vue';
+
 
 const labApplyId = ref();
 const lzrzDialogRef = ref();
@@ -134,8 +132,7 @@ const { dicts } = useDicts([
 // 使用 PDF 打印 Hook
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, handlePdfReady } = usePdfPrint();
 
-// 初始化 TemplatePrint hook
-const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
+
 
 const tableRef = ref();
 const selectedRows = ref([]);
@@ -250,7 +247,7 @@ const handleImagePrint = () => {
 /**
  * 报告单按钮 - 预览报告
  */
-const handlePrintReport = async () => {
+const handlePrintReport = () => {
   if (!selectedRows.value?.length) {
     ElMessage.warning('请选择要预览的数据');
     return;
@@ -261,29 +258,18 @@ const handlePrintReport = async () => {
     return;
   }
 
-  try {
-    // 获取选中的单条数据
-    const selectedRow = selectedRows.value[0];
-    
-    // 构建预览数据
-    const previewData = {
-      id: selectedRow.id,
-      // 根据实际数据结构添加必要字段，如模板ID等
-      printTemplate: selectedRow.printTemplate || selectedRow.templateId,
-      microbeIds: selectedRow.microbeIds || [selectedRow.id]
-    };
+  // 从选中的行数据中提取报告图片 URL
+  const imageUrls = selectedRows.value
+    .map(row => row.reportUrl || row.reportImage || row.barCodeImage)
+    .filter(url => url);
 
-    await openTemplatePrint({
-      rowData: previewData,
-      model: 'preview', // 预览模式
-      title: '报告单预览',
-      showPrintBtn: false, // 显示打印按钮，用户可选择是否打印
-      silent: false // 非静默模式，显示预览弹窗
-    });
-  } catch (error) {
-    console.error('预览报告失败:', error);
-    ElMessage.error('预览报告失败，请重试');
+  if (!imageUrls.length) {
+    ElMessage.warning('选中数据中没有可预览的报告图片');
+    return;
   }
+
+  // 调用 ImagePrint 组件的预览模式
+  imagePrintRef.value?.preview(imageUrls, '报告单预览');
 };
 
 // 组件挂载时加载数据

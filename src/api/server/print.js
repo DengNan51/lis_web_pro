@@ -14,3 +14,8 @@ export const updatePrintStatus = (data) => {
 export const updateTemplatePrintStatus = (data) => {
     return http.request("post", "/labReport/uploadReport", { data });
 };
+
+// 报告传his
+export const reportPassInHIS = (data) => {
+    return http.request("post", '/labReport/batchPushReport', { data })
+}
