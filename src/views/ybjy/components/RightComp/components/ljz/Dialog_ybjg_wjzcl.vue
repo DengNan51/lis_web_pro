@@ -352,7 +352,7 @@ const handleSubmit = async () => {
     }
 
     // 表单验证
-    const valid = await phoneDetailFormRef.value?.formRef?.validate().catch(() => false);
+    const valid = await phoneDetailFormRef.value?.validate().catch(() => false);
     if (!valid) {
       return;
     }
