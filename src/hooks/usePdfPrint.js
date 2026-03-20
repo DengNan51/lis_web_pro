@@ -143,9 +143,9 @@ export function usePdfPrint() {
 
         try {
             // 检查是否存在条码
-            const hasBarcode = selectedRows.some(row => !row.barcode)
+            const hasBarcode = selectedRows.some(row => !row.barcode || !row.barCode)
             if (hasBarcode) {
-                ElMessage.warning('条码号为空，不能打印')
+                ElMessage.warning('条码号或打印模板为空，不能打印')
                 return null
             }
 

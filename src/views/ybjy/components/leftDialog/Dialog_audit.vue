@@ -1,9 +1,12 @@
 <template>
-  <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px" :close-on-click-modal="false" @close="handleClose">
+  <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px" :close-on-click-modal="false"
+    @close="handleClose">
     <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
       <!-- 审核人下拉选择 -->
       <el-form-item label="审核人" prop="username" class="relative">
-        <searchSelectVal v-model="form.username" placeholder="请选择" clearable :httpFn="getUserListByGroup" :sendData="{ status: 1 }" label="name" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" />
+        <searchSelectVal v-model="form.username" placeholder="请选择" clearable :httpFn="getUserListByGroup"
+          :sendData="{ status: 1 }" label="name" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum"
+          :includeKeyword="true" :defaults="[]" />
       </el-form-item>
 
       <!-- 审核人密码 -->
@@ -139,7 +142,7 @@ const handleConfirm = async () => {
       id: currentSampleData.value.id,
       username: form.username,
       password: form.password,
-      groupId:props.groupId
+      groupId: props.groupId
     };
 
     // 根据审核类型调用不同的接口
@@ -152,20 +155,22 @@ const handleConfirm = async () => {
 
     if (res.code === 200) {
       ElMessage.success(`${auditTypeText.value}成功`);
-      
-      // 审核成功后执行静默打印
-      try {
-        await openTemplatePrint({
-          rowData: currentSampleData.value,
-          silent: true,
-          silentAction: 'upload',
-          showLoading: false
-        });
-      } catch (printError) {
-        console.error('审核报告渲染失败:', printError);
-        // 打印失败不影响审核流程，只记录错误
+
+      if (props.auditType !== "firstCheck") {
+        // 审核成功后执行静默打印
+        try {
+          await openTemplatePrint({
+            rowData: currentSampleData.value,
+            silent: true,
+            silentAction: 'upload',
+            showLoading: false
+          });
+        } catch (printError) {
+          console.error('审核报告渲染失败:', printError);
+          // 打印失败不影响审核流程，只记录错误
+        }
       }
-      
+
       handleClose();
       emit("success");
     }
