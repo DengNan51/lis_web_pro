@@ -103,9 +103,9 @@ const save = debounce(async () => {
  * 已选列表
  */
 const columns = ref([
-  { prop: "tname", label: "项目名称", minWidth: 120, showOverflowTooltip: true },
+  { prop: "itemName", label: "项目名称", minWidth: 120, showOverflowTooltip: true },
   { prop: "nameShort", label: "项目简称", minWidth: 120, showOverflowTooltip: true },
-  { prop: "code", label: "项目编码", minWidth: 120, showOverflowTooltip: true }
+  { prop: "itemCode", label: "项目编码", minWidth: 120, showOverflowTooltip: true }
 ]);
 
 /**
@@ -119,9 +119,9 @@ const handleTable2Xmlb = debounce(() => {
 }, 500);
 const selectionChange = ref([]);
 const columns2 = ref([
-  { prop: "tname", label: "项目名称", minWidth: 120 },
+  { prop: "itemName", label: "项目名称", minWidth: 120 },
   { prop: "nameShort", label: "项目简称", minWidth: 120 },
-  { prop: "code", label: "项目编码", minWidth: 120 }
+  { prop: "itemCode", label: "项目编码", minWidth: 120 }
 ]);
 const getTableListApi2 = (params) => {
   return yblr_getItems({
@@ -379,7 +379,7 @@ onMounted(async () => {
             :pagerCount="3"
             :selectable="
               (row, index) => {
-                return formData.itemList?.map((it) => it.code)?.includes(row.code) == false;
+                return formData.itemList?.map((it) => it.itemCode)?.includes(row.itemCode) == false;
               }
             "
             @handleSelectionChange="
