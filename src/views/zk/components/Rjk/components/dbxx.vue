@@ -11,6 +11,9 @@
         :get-list-api="getListApi"
         @handleCurrentChange="onRowClick"
       >
+      <template #['emptyValue_'+item]="{ row }" v-for="item in props.dynamicHeaders.length + 1" :key="item">
+        <span :style="{ color: row['color_'+item]||'' }">{{ row['emptyValue_'+item] || "" }}</span>
+      </template>
       </ShowTable>
     </div>
   </div>

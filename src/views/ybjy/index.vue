@@ -982,11 +982,12 @@ const handleReject = () => {
  * 操作记录
  */
 const handleOperationLog = () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
-    return;
-  }
-  openDialog("czjl", leftClickSampleData.value);
+  // if (!leftClickSampleData.value) {
+  //   ElMessage.warning("请先选择样本");
+  //   return;
+  // }
+  // openDialog("czjl", leftClickSampleData.value);
+  openDialog("czjl", { module: 'sample_inspection' });
 };
 
 /**
