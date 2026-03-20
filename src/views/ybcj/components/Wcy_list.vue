@@ -9,38 +9,23 @@
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select
-          v-model="query.visitType"
-          placeholder="请选择"
-          clearable
-          class="w-[80px]"
-          :empty-values="[null, undefined]"
-          :value-on-clear="''"
-          @change="
+        <el-select v-model="query.visitType" placeholder="请选择" clearable class="w-[80px]"
+          :empty-values="[null, undefined]" :value-on-clear="''" @change="
             (val) => {
               if (val === '2') {
                 query.dept = store_sso.ssoData?.data?.deptId;
               }
             }
-          "
-        >
+          ">
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
         <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
-        <el-date-picker
-          v-model="query.dateRange"
-          type="datetimerange"
-          range-separator="-"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          value-format="YYYY-MM-DD HH:mm:ss"
-          format="YYYY-MM-DD HH:mm:ss"
-          class="!w-[360px]"
-          :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
-        />
+        <el-date-picker v-model="query.dateRange" type="datetimerange" range-separator="-" start-placeholder="开始日期"
+          end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]"
+          :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]" />
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
@@ -65,9 +50,11 @@
       <!-- 操作按钮组 -->
       <div class="flex items-center">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
+        <el-button type="primary" @click="handleStatusChange('qrtm')"
+          v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
         <el-button @click="handleStatusChange('qrcy')">确认采样</el-button>
-        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
+        <el-button @click="handleStatusChange('print_hd')"
+          v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
         <el-button @click="handleStatusChange('apply')">申请单</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
@@ -91,9 +78,12 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true"
+        :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle"
+        @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
-          <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+          <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName
+            }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
@@ -108,6 +98,9 @@
 
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
+
+    <!-- 模板打印弹窗 -->
+    <DialogTemplatePrint ref="templatePrintRef" />
   </div>
 </template>
 
@@ -123,7 +116,9 @@ import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
 import Dialog_zftm from "./Dialog_zftm.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import dayjs from "dayjs";
 import { getPrintConfigApi } from "@/api/server/print";
 
@@ -185,6 +180,9 @@ const printDialogColumns = ref([]);
 
 // 使用通用的 PDF 打印 Hook
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
+
+// 使用模板打印 Hook
+const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
@@ -250,7 +248,7 @@ const synchronizeData = async () => {
     await ybcj_getSampleCollectionInfo(obj);
     ElMessage.success("同步成功！");
     handleSearch();
-  } catch {}
+  } catch { }
 };
 // 获取样本类型统计数据
 const getTagCountData = async () => {
@@ -346,11 +344,29 @@ const handleStatusChange = async (action) => {
         await printBarcodeByVisitType(selectedRows.value, baseConfig);
       }
     },
-    // 申请单（后续完善）
+    // 申请单
     apply: {
-      needSelection: false,
+      needSelection: true,
       handler: async () => {
-        ElMessage.info("申请单功能后续完善");
+        if (!selectedRows.value?.length) {
+          ElMessage.warning('请选择要预览申请单的数据');
+          return;
+        }
+
+        if (selectedRows.value.length >= 2) {
+          ElMessage.warning('不支持批量查看申请单')
+          return
+        }
+
+        // 打开申请单查看弹窗
+        await openTemplatePrint({
+          rowData: selectedRows.value,
+          templateField: 'printTemplate',
+          idField: 'microbeIds',
+          model: 'preview',
+          title: '查看申请单', // 自定义标题
+          showPrintBtn: false // 隐藏打印按钮
+        });
       }
     },
     // 作废
@@ -387,7 +403,7 @@ const handleStatusChange = async (action) => {
 onMounted(() => {
   // 检查路由参数中是否有 deptId
   if (route.query.deptId) {
-    query.dept = route.query.deptId;
+    query.wardCode = route.query.deptId;
     query.inpIdList = route.query.inpIdList;
 
     isDeptDisabled.value = true; // 禁用科室下拉框
@@ -404,6 +420,7 @@ onMounted(() => {
   font-size: 14px;
   font-style: normal;
   font-weight: 400;
-  line-height: 22px; /* 157.143% */
+  line-height: 22px;
+  /* 157.143% */
 }
 </style>

@@ -82,6 +82,9 @@
 
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
+
+    <!-- TemplatePrint 组件 -->
+    <DialogTemplatePrint ref="templatePrintRef" />
   </div>
 </template>
 
@@ -99,6 +102,8 @@ import dayjs from "dayjs";
 import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { useTemplatePrint } from "@/hooks/useTemplatePrint";
+import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 
 import { useBusinessPermission } from "@/hooks/useDicts";
 const { businessPermission } = useBusinessPermission([
@@ -157,6 +162,9 @@ const printDialogColumns = ref([]);
 
 // 使用通用的 PDF 打印 Hook
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
+
+// 初始化 TemplatePrint hook
+const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
@@ -269,11 +277,28 @@ const handleStatusChange = async (action) => {
         dialog_zftmRef.value?.openDialog(selectedRows.value, 3);
       }
     },
-    // 申请单（后续完善）
+    // 申请单
     apply: {
-      needSelection: false,
+      needSelection: true,
       handler: async () => {
-        ElMessage.info("申请单功能后续完善");
+        if (!selectedRows.value?.length) {
+          ElMessage.warning("请选择要预览申请单的数据");
+          return;
+        }
+
+        if (selectedRows.value.length >= 2) {
+          ElMessage.warning("不支持批量查看申请单");
+          return;
+        }
+
+        await openTemplatePrint({
+          rowData: selectedRows.value,
+          templateField: "printTemplate",
+          idField: "microbeIds",
+          model: "preview",
+          title: "查看申请单", // 自定义标题
+          showPrintBtn: false // 隐藏打印按钮
+        });
       }
     }
   };
@@ -302,7 +327,7 @@ const handleStatusChange = async (action) => {
 onMounted(() => {
   // 检查路由参数中是否有 deptId
   if (route.query.deptId) {
-    query.dept = route.query.deptId;
+    query.wardCode = route.query.deptId;
     query.inpIdList = route.query.inpIdList;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }

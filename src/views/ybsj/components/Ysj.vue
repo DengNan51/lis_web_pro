@@ -285,7 +285,7 @@ const handelConfirm = async (action) => {
 onMounted(() => {
   // 检查路由参数中是否有 deptId
   if (route.query.deptId) {
-    query.deptId = route.query.deptId;
+    query.wardCode = route.query.deptId;
     query.inpIdList = route.query.inpIdList;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }
