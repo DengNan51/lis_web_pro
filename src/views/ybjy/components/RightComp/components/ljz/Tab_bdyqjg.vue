@@ -4,8 +4,8 @@
     <div class="flex items-center gap-3 mb-3 flex-wrap">
       <!-- 左侧按钮组 -->
       <div class="flex gap-2">
-        <el-button type="primary" @click="handleAdopt">采用结果</el-button>
-        <el-button type="primary" @click="handleAdoptAndRegister" class="!ml-0">采用结果并复检登记</el-button>
+        <el-button type="primary" @click="handleAdopt" :disabled="props.sampleData?.status == 2">采用结果</el-button>
+        <el-button type="primary" @click="handleAdoptAndRegister" class="!ml-0" :disabled="props.sampleData?.status == 2">采用结果并复检登记</el-button>
       </div>
 
       <!-- 右侧筛选区 -->

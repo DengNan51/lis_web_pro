@@ -24,7 +24,7 @@
         </el-splitter-panel>
         <el-splitter-panel>
           <RightCopm ref="rightCompRef" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId"
-            :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" />
+            :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" :wjzclBeforeConfirm="wjzclBeforeConfirm"/>
         </el-splitter-panel>
       </el-splitter>
     </div>
@@ -323,21 +323,25 @@ const handleGroupChange = (groupData) => {
 const isEditBarCode = ref("");
 // 核收列表默认日期范围
 const defaultDateRange = ref("");
-
+//危急值处理在检验确认前还是审核前 0检验确认前 1审核前
+const wjzclBeforeConfirm = ref(null);
 const businessPermission = ref({});
 const getBusinessPermission = async () => {
   let paramChushen = selectedGroup.value?.groupType === "1" ? "cgjy_023" : "wswjy_023";
   let paramEditBarCode = selectedGroup.value?.groupType === "1" ? "cgjy_025" : "wswjy_025";
   let paramDefaultDateRangeCode = selectedGroup.value?.groupType === "1" ? "cgjy_032" : "wswjy_032";
+  let paramBeforeConfirmCode = selectedGroup.value?.groupType === "1" ? "cgjy_012" : "wswjy_012";
   try {
     const res = await getGroupSystemCodesApi({
-      codes: [paramChushen, paramEditBarCode, paramDefaultDateRangeCode], // 参数编码（固定值）
+      codes: [paramChushen, paramEditBarCode, paramDefaultDateRangeCode,paramBeforeConfirmCode], // 参数编码（固定值）
       testGroupId: selectedGroup.value.groupId
     });
     businessPermission.value = res.data?.[paramChushen]?.paramValue;
     isEditBarCode.value = res.data?.[paramEditBarCode]?.paramValue;
     defaultDateRange.value = res.data?.[paramDefaultDateRangeCode]?.paramValue;
-    console.log(defaultDateRange.value, "defaultDateRange.value");
+    wjzclBeforeConfirm.value = res.data?.[paramBeforeConfirmCode]?.paramValue;
+    console.log(wjzclBeforeConfirm.value,'wjzclBeforeConfirm.value');
+    
   } catch (error) {
   } finally {
   }

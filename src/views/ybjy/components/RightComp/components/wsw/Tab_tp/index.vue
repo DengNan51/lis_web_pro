@@ -9,11 +9,11 @@
             <div class="flex items-center justify-between mb-2">
               <div class="text-base font-semibold">涂片</div>
               <div class="flex items-center gap-2">
-                <el-button type="primary" @click="handleAdd('smear')">新增</el-button>
-                <el-button type="primary" @click="handleEdit('smear')">编辑</el-button>
-                <el-button type="primary" @click="handleSave('smear')">保存</el-button>
-                <el-button type="danger" plain @click="handleDelete('smear')">删除</el-button>
-                <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('smear', cmd)">
+                <el-button type="primary" @click="handleAdd('smear')" :disabled="props.sampleData?.status == 2">新增</el-button>
+                <el-button type="primary" @click="handleEdit('smear')" :disabled="props.sampleData?.status == 2">编辑</el-button>
+                <el-button type="primary" @click="handleSave('smear')" :disabled="props.sampleData?.status == 2">保存</el-button>
+                <el-button type="danger" plain @click="handleDelete('smear')" :disabled="props.sampleData?.status == 2">删除</el-button>
+                <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('smear', cmd)" :disabled="isDeleteDisabled">
                   <el-button>
                     操作处理
                     <el-icon class="ml-1"><ArrowDown /></el-icon>
@@ -127,7 +127,11 @@
     showGraphInfo: {
       type: Boolean,
       default: false
-    }
+    },
+     wjzclBeforeConfirm: {
+    type: [String, Number],
+    default: ""
+  }, //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
   });
 
   const smearTableRef = ref();
@@ -518,7 +522,10 @@
     refreshList();
     }
   );
-
+//禁用操作处理的条件
+const isDeleteDisabled = computed(() => {
+  return props.wjzclBeforeConfirm !== '1' && props.sampleData?.status === 2
+})
   onMounted(async () => {
     await refreshDynamicCols();
     refreshList();
