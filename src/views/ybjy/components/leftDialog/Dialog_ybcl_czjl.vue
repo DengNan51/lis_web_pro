@@ -4,19 +4,19 @@
     <div class="dialog-content">
       <div class="filter-bar">
         <el-form :model="filters" class="filter-form">
-          <el-form-item label="检验组">
-            <el-select v-model="filters.jyz" placeholder="请选择" clearable class="w-[150px]"></el-select>
-          </el-form-item>
-          <el-form-item label="操作类型">
-            <el-select v-model="filters.opType" placeholder="请选择" clearable class="w-[150px]">
-              <el-option v-for="item in opTypeOptions" :key="item" :label="item" :value="item" />
-            </el-select>
-          </el-form-item>
+          <!--<el-form-item label="检验组">-->
+          <!--  <el-select v-model="filters.jyz" placeholder="请选择" clearable class="w-[150px]"></el-select>-->
+          <!--</el-form-item>-->
+          <!--<el-form-item label="操作类型">-->
+          <!--  <el-select v-model="filters.opType" placeholder="请选择" clearable class="w-[150px]">-->
+          <!--    <el-option v-for="item in opTypeOptions" :key="item" :label="item" :value="item" />-->
+          <!--  </el-select>-->
+          <!--</el-form-item>-->
           <el-form-item label="操作时间">
             <el-date-picker v-model="filters.opTimeRange" class="!w-[250px]" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" />
           </el-form-item>
           <el-form-item label="">
-            <el-input v-model="filters.barcode" placeholder="请输入条码号/操作人姓名" clearable class="w-[150px]" />
+            <el-input v-model="filters.barcode" placeholder="请输入条码号/操作人姓名" clearable class="w-[180px]" />
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -55,7 +55,7 @@ const columns = [
   { prop: "operator", label: "操作人" },
   { prop: "barcode", label: "条码号" },
   { prop: "opTime", label: "操作时间" },
-  { prop: "ip", label: "IP" }
+  // { prop: "ip", label: "IP" }
 ];
 
 const fetchList = (params = {}) => {
