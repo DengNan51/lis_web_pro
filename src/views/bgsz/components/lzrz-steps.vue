@@ -45,7 +45,7 @@ defineExpose({
 </script>
 
 <template>
-  <el-scrollbar class="h-auto">
+  <el-scrollbar class="h-auto bg m-[12px] mb-[0px]">
     <template v-if="steps?.length > 0">
       <div class="flex px-[12px] pt-[20px] pb-[12px] min-h-[136px]">
         <div v-for="i in steps" :key="JSON.stringify(i)" class="flex flex-col items-center step">
@@ -69,6 +69,12 @@ defineExpose({
 </template>
 
 <style scoped lang="scss">
+.bg {
+  border-radius: 12px;
+  border: 1px solid #fff;
+  background: linear-gradient(180deg, #dceaff 0.37%, #f4f8ff 18.22%);
+  box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.08);
+}
 .step:first-child {
   .left-w {
     visibility: hidden;

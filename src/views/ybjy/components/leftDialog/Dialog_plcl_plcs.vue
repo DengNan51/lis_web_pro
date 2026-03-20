@@ -19,7 +19,7 @@
         <el-input v-model="searchForm.sampleNos" placeholder="输入样本号范围如1;3;或1-10" clearable class="w-[300px]" />
 
         <el-checkbox class="mr-[4px]" v-model="searchForm.isIntelligentSuccess" true-value="1" false-value="0">智能审核成功</el-checkbox>
-        <el-checkbox class="mr-[4px]" v-model="searchForm.isNoPositive" true-value="1" false-value="0">无阳</el-checkbox>
+        <el-checkbox v-if="props.groupType != '2'" class="mr-[4px]" v-model="searchForm.isNoPositive" true-value="1" false-value="0">无阳</el-checkbox>
         <el-checkbox class="mr-[4px]" v-model="searchForm.isNoAbnormal" true-value="1" false-value="0">无异常</el-checkbox>
         <el-checkbox class="mr-[4px]" v-model="searchForm.isWarning" true-value="1" false-value="0">无警告</el-checkbox>
         <el-checkbox class="mr-[4px]" v-model="searchForm.isCrisis" true-value="1" false-value="0">无危急</el-checkbox>
@@ -157,8 +157,8 @@ import DialogConfirm from "./Dialog_plcl_plcs_confirm.vue";
 import DialogZjshLjz from "./Dialog_zjsh_ljz.vue";
 import DialogZjshWsw from "./Dialog_zjsh_wsw.vue";
 import Dialog_ybjg_wjzcl from "../RightComp/components/ljz/Dialog_ybjg_wjzcl.vue";
-import { useTemplatePrint } from '@/hooks/useTemplatePrint';
-import DialogTemplatePrint from '@/components/templatePrint/index.vue';
+import { useTemplatePrint } from "@/hooks/useTemplatePrint";
+import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
 import yzjgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
@@ -392,6 +392,7 @@ const loadApplicationList = async () => {
     let res;
     // 根据 groupType 调用不同接口
     if (props.groupType == 2) {
+      requestData.isNoPositive = ''
       // 微生物批量审核查询
       res = await ybjy_left_batchMicroCheckQuery(requestData);
     } else {
@@ -449,7 +450,7 @@ const loadItemList = async (row) => {
 
   // 常规：直接从行数据的 itemList 中获取
   if (props.groupType == "1") {
-    rightTableData.value = row.itemList || [];
+    rightTableData.value = row.itemList?.map((item) => ({ ...item, alertLevel: Number(item.alertLevel) })) || [];
     // 如果有数据，自动高亮第一行
     if (rightTableData.value.length > 0) {
       await nextTick();
@@ -726,7 +727,7 @@ const handleConfirmSuccess = async (params) => {
       // 批量审核成功后执行静默打印
       try {
         // 构建批量打印数据：将选中的行数据传入
-        const batchPrintData = selectedLeftRows.value.map(row => ({
+        const batchPrintData = selectedLeftRows.value.map((row) => ({
           id: row.id,
           // 根据实际数据结构添加必要字段，如模板ID等
           // 如果有特定的模板字段，请根据实际情况调整
@@ -737,11 +738,11 @@ const handleConfirmSuccess = async (params) => {
         await openTemplatePrint({
           rowData: batchPrintData,
           silent: true,
-          silentAction: 'upload',
+          silentAction: "upload",
           showLoading: false
         });
       } catch (printError) {
-        console.error('批量静默打印失败:', printError);
+        console.error("批量静默打印失败:", printError);
         // 打印失败不影响审核流程，只记录错误
       }
 
