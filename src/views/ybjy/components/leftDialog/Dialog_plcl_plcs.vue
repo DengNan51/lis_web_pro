@@ -19,7 +19,7 @@
         <el-input v-model="searchForm.sampleNos" placeholder="输入样本号范围如1;3;或1-10" clearable class="w-[300px]" />
 
         <el-checkbox class="mr-[4px]" v-model="searchForm.isIntelligentSuccess" true-value="1" false-value="0">智能审核成功</el-checkbox>
-        <el-checkbox class="mr-[4px]" v-model="searchForm.isNoPositive" true-value="1" false-value="0">无阳</el-checkbox>
+        <el-checkbox v-if="props.groupType != '2'" class="mr-[4px]" v-model="searchForm.isNoPositive" true-value="1" false-value="0">无阳</el-checkbox>
         <el-checkbox class="mr-[4px]" v-model="searchForm.isNoAbnormal" true-value="1" false-value="0">无异常</el-checkbox>
         <el-checkbox class="mr-[4px]" v-model="searchForm.isWarning" true-value="1" false-value="0">无警告</el-checkbox>
         <el-checkbox class="mr-[4px]" v-model="searchForm.isCrisis" true-value="1" false-value="0">无危急</el-checkbox>
@@ -392,6 +392,7 @@ const loadApplicationList = async () => {
     let res;
     // 根据 groupType 调用不同接口
     if (props.groupType == 2) {
+      requestData.isNoPositive = ''
       // 微生物批量审核查询
       res = await ybjy_left_batchMicroCheckQuery(requestData);
     } else {
