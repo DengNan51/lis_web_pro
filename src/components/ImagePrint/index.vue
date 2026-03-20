@@ -1,18 +1,49 @@
 <!--
- * @Description: 图片打印组件 - 支持多图片分页打印
+ * @Description: 图片打印组件 - 支持多图片分页打印 & el-dialog 预览
  * 使用 iframe 隔离打印，彻底避免父级 overflow:hidden 截断多页问题
 -->
 <template>
-    <!-- 组件无需渲染任何 DOM，打印通过 iframe 完成 -->
+    <!-- 隐藏的打印占位 -->
     <div style="display:none"></div>
+
+    <!-- 图片预览弹窗 -->
+    <el-dialog
+        v-model="previewVisible"
+        :title="previewTitle"
+        width="860px"
+        top="5vh"
+        destroy-on-close
+        class="image-print-preview-dialog"
+    >
+        <div class="preview-container">
+            <div
+                v-for="(url, index) in previewImages"
+                :key="index"
+                class="preview-page"
+            >
+                <img :src="url" alt="报告图片" class="preview-image" />
+            </div>
+        </div>
+        <template #footer>
+            <el-button @click="previewVisible = false">关 闭</el-button>
+            <!-- <el-button type="primary" @click="print(previewImages)">打 印</el-button> -->
+        </template>
+    </el-dialog>
 </template>
 
 <script setup>
-import { nextTick } from 'vue';
+import { ref, nextTick } from 'vue';
 
-/**
- * 等待一批 img 元素全部加载完成
- */
+/* ------------------------------------------------------------------ */
+/*  状态                                                                */
+/* ------------------------------------------------------------------ */
+const previewVisible = ref(false);
+const previewImages = ref([]);
+const previewTitle = ref('报告预览');
+
+/* ------------------------------------------------------------------ */
+/*  等待 img 元素加载完成                                               */
+/* ------------------------------------------------------------------ */
 const waitForImgElements = (imgElements) => {
     return new Promise((resolve) => {
         if (!imgElements || imgElements.length === 0) {
@@ -36,9 +67,30 @@ const waitForImgElements = (imgElements) => {
     });
 };
 
+/* ------------------------------------------------------------------ */
+/*  预览模式 - 通过 el-dialog 展示图片                                  */
+/* ------------------------------------------------------------------ */
+/**
+ * 打开图片预览弹窗
+ * @param {string[]} imageUrls - 图片 URL 数组
+ * @param {string}  [title]    - 弹窗标题，默认"报告预览"
+ */
+const preview = (imageUrls, title = '报告预览') => {
+    if (!imageUrls || imageUrls.length === 0) {
+        console.warn('没有可预览的图片');
+        return;
+    }
+    previewImages.value = imageUrls;
+    previewTitle.value = title;
+    previewVisible.value = true;
+};
+
+/* ------------------------------------------------------------------ */
+/*  打印模式 - 通过隐藏 iframe 调用浏览器打印                           */
+/* ------------------------------------------------------------------ */
 /**
  * 打印图片
- * @param {Array<string>} imageUrls - 图片URL数组
+ * @param {string[]} imageUrls - 图片 URL 数组
  */
 const print = async (imageUrls) => {
     if (!imageUrls || imageUrls.length === 0) {
@@ -85,10 +137,6 @@ const print = async (imageUrls) => {
     min-height: 297mm;
     page-break-after: always;
     page-break-inside: avoid;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    position: relative;
   }
   .print-page.last {
     page-break-after: auto;
@@ -131,7 +179,6 @@ const print = async (imageUrls) => {
     iframe.contentWindow.print();
 
     // 打印对话框关闭后移除 iframe
-    // afterprint 事件兼容性较好，作为降级也用 setTimeout
     const cleanup = () => {
         try { document.body.removeChild(iframe); } catch {}
     };
@@ -139,8 +186,40 @@ const print = async (imageUrls) => {
     setTimeout(cleanup, 60000); // 最长保留 60s 兜底
 };
 
-// 暴露方法给父组件
+/* ------------------------------------------------------------------ */
+/*  暴露方法给父组件                                                    */
+/* ------------------------------------------------------------------ */
 defineExpose({
-    print
+    print,
+    preview
 });
 </script>
+
+<style scoped>
+.preview-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    max-height: 75vh;
+    overflow-y: auto;
+    padding: 8px 0;
+}
+
+.preview-page {
+    width: 100%;
+    display: flex;
+    justify-content: flex-start;
+    background: #f5f5f5;
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.preview-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    object-fit: contain;
+}
+</style>

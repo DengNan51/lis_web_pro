@@ -20,7 +20,8 @@
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]"
+          @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker v-model="query.dateRange" type="datetimerange" range-separator="-" start-placeholder="开始日期"
@@ -83,7 +84,7 @@
         @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
           <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName
-            }}</el-tag>
+          }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
@@ -361,11 +362,10 @@ const handleStatusChange = async (action) => {
         // 打开申请单查看弹窗
         await openTemplatePrint({
           rowData: selectedRows.value,
-          templateField: 'printTemplate',
-          idField: 'microbeIds',
           model: 'preview',
           title: '查看申请单', // 自定义标题
-          showPrintBtn: false // 隐藏打印按钮
+          showPrintBtn: false, // 隐藏打印按钮
+          silent: false,
         });
       }
     },
