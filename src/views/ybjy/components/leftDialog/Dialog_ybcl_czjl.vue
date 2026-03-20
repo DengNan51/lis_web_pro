@@ -4,19 +4,8 @@
     <div class="dialog-content">
       <div class="filter-bar">
         <el-form :model="filters" class="filter-form">
-          <!--<el-form-item label="检验组">-->
-          <!--  <el-select v-model="filters.jyz" placeholder="请选择" clearable class="w-[150px]"></el-select>-->
-          <!--</el-form-item>-->
-          <!--<el-form-item label="操作类型">-->
-          <!--  <el-select v-model="filters.opType" placeholder="请选择" clearable class="w-[150px]">-->
-          <!--    <el-option v-for="item in opTypeOptions" :key="item" :label="item" :value="item" />-->
-          <!--  </el-select>-->
-          <!--</el-form-item>-->
           <el-form-item label="操作时间">
             <el-date-picker v-model="filters.opTimeRange" class="!w-[250px]" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" />
-          </el-form-item>
-          <el-form-item label="">
-            <el-input v-model="filters.keyword" placeholder="请输入条码号/操作人姓名" clearable class="w-[180px]" />
           </el-form-item>
           <el-form-item>
             <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -33,40 +22,60 @@
 </template>
 
 <script setup>
-import { reactive, ref } from "vue";
+import { nextTick, reactive, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import { ybjy_left_czjl_list } from "@/api/server/ybjy/ybjy_left_yb";
 
 const visible = ref(false);
 const sampleData = ref(null);
 const tableRef = ref(null);
 
-const opTypeOptions = ["新增", "修改", "删除", "审核", "全部"];
-
-const filters = reactive({
-  opType: "",
-  barcode: "",
-  opTimeRange: [],
-  operator: ""
+const filters = ref({
+  opTimeRange: []
 });
 
 const columns = [
-  { prop: "opType", label: "操作类型" },
-  { prop: "opContent", label: "操作内容" },
-  { prop: "operator", label: "操作人" },
-  { prop: "barcode", label: "条码号" },
-  { prop: "opTime", label: "操作时间" },
+  { prop: "method", label: "操作类型" },
+  { prop: "description", label: "操作内容" },
+  { prop: "username", label: "操作人" },
+  { prop: "createTime", label: "操作时间" }
   // { prop: "ip", label: "IP" }
 ];
 
-const fetchList = (params = {}) => {
-  return new Promise((resolve) => {
-    setTimeout(() => {
-      resolve({
+const fetchList = async (params = {}) => {
+  const requestData = {
+    pageNum: params.pageNum || 1,
+    pageSize: params.pageSize || 10,
+    offset: params.offset || 0,
+    module: "sample_inspection",
+    createTimeStart: params.opTimeStart || "",
+    createTimeEnd: params.opTimeEnd || ""
+  };
+
+  try {
+    const response = await ybjy_left_czjl_list(requestData);
+
+    if (response.code === 0) {
+      return {
         code: 0,
-        data: { records: [], total }
-      });
-    }, 200);
-  });
+        data: {
+          records: response.data.records,
+          total: response.data.total
+        }
+      };
+    } else {
+      return {
+        code: response.code,
+        data: { records: [], total: 0 }
+      };
+    }
+  } catch (error) {
+    console.error("获取操作记录失败:", error);
+    return {
+      code: -1,
+      data: { records: [], total: 0 }
+    };
+  }
 };
 
 const open = (data) => {
@@ -76,22 +85,17 @@ const open = (data) => {
 };
 
 const handleSearch = () => {
-  const [start, end] = filters.opTimeRange || [];
   const match = {
-    opType: filters.opType,
-    barcode: filters.barcode,
-    operator: filters.operator,
-    opTimeStart: start,
-    opTimeEnd: end
+    opTimeStart: filters.value.opTimeRange?.[0],
+    opTimeEnd: filters.value.opTimeRange?.[1]
   };
-  tableRef.value?.getList(match, true);
+  nextTick(() => {
+    tableRef.value?.getList(match, true);
+  });
 };
 
 const handleReset = () => {
-  filters.opType = "";
-  filters.barcode = "";
-  filters.opTimeRange = [];
-  filters.operator = "";
+  filters.value.opTimeRange = [];
   handleSearch();
 };
 

@@ -18,7 +18,7 @@ export const getUserListByGroup = (data) => {
   return http.request("post", "/system/user/getList", {
     data: data
   });
-};
+};  
 
 // 样本检验-左边-样本信息查询 post /sampleCheck/searchByBarCode
 export const ybjy_left_ybxxTableList = (data) => {
@@ -44,6 +44,13 @@ export const ybjy_left_addSample = (data) => {
 // 样本检验-左边-更新样本信息 post /sampleCheck/update
 export const ybjy_left_updateSample = (data) => {
   return http.request("post", "/sampleCheck/update", {
+    data: data
+  });
+};
+
+// 样本检验-左边-操作记录列表 post /system/log/list
+export const ybjy_left_czjl_list = (data) => {
+  return http.request("post", "/system/log/list", {
     data: data
   });
 };
