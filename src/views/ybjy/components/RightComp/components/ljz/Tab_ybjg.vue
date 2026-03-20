@@ -176,34 +176,40 @@ const btnConfig = ref([
   {
     label: "新增项目",
     type: "primary",
-    onClick: () => handleAction("新增项目")
+    onClick: () => handleAction("新增项目"),
+    disabled:props.sampleData?.status == 2 ? true : false
   },
   {
     label: "保存",
     type: "primary",
-    onClick: () => handleAction("保存")
+    onClick: () => handleAction("保存"),
+    disabled:props.sampleData?.status == 2 ? true : false
   },
   {
     label: "删除项目",
     type: "danger",
     plain: true,
-    onClick: () => handleAction("删除项目")
+    onClick: () => handleAction("删除项目"),
+    disabled:props.sampleData?.status == 2 ? true : false
   },
   {
     label: "上移",
     plain: true,
-    onClick: () => handleAction("上移")
+    onClick: () => handleAction("上移"),
+    disabled:props.sampleData?.status == 2 ? true : false
   },
   {
     label: "下移",
     plain: true,
-    onClick: () => handleAction("下移")
+    onClick: () => handleAction("下移"),
+    disabled:props.sampleData?.status == 2 ? true : false
   },
   {
     label: "项目处理",
     isDropdown: true,
     plain: true,
     type: "default",
+    disabled:props.sampleData?.status == 2 ? true : false,
     items: [
       { label: "危急值处理", onClick: () => handleWjzcl() },
       { label: "选中项目复查", onClick: () => handleAction("选中项目复查") },

@@ -16,7 +16,7 @@
       <div class="flex-1 overflow-hidden flex flex-col">
            <!-- 动态组件内容 -->
       <div class="flex-1 overflow-hidden">
-        <component ref="currentTabComponentRef" v-if="currentTabComponent" :is="currentTabComponent" :sample-data="props.sampleData" :show-graph-info="props.showGraphInfo" :group-id="props.groupId" />
+        <component ref="currentTabComponentRef" v-if="currentTabComponent" :is="currentTabComponent" :sample-data="props.sampleData" :show-graph-info="props.showGraphInfo" :group-id="props.groupId" :wjzclBeforeConfirm="wjzclBeforeConfirm"/>
       </div>
 
       <!-- 统一的细菌评语/审核意见组件 - 除一般结果、历史对比、相关医嘱报告外显示 -->
@@ -75,7 +75,11 @@ const props = defineProps({
   showGraphInfo: {
     type: Boolean,
     default: false
-  }
+  },
+   wjzclBeforeConfirm: {
+    type: [String, Number],
+    default: ""
+  }, //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
 });
 // Mock 图片数据
 const imageList = ref([
