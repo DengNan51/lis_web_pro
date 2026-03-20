@@ -145,6 +145,7 @@ const reportQueryForm = reactive({
 const reportColumns = computed(() => [
   { prop: "groupName", label: "检验小组", minWidth: 100 },
   { prop: "testTime", label: "检验日期", minWidth: 100 },
+  { prop: "sampleNo", label: "样本号", minWidth: 100 },
   { prop: "resultValue", label: "详细信息", minWidth: 150 },
   { prop: "patientName", label: "姓名", minWidth: 80 },
   { prop: "patientSex", label: "性别", width: 60 },
