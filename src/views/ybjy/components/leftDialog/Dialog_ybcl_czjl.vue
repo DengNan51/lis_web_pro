@@ -20,9 +20,6 @@
           <el-form-item label="">
             <el-input v-model="filters.barcode" placeholder="请输入条码号/操作人姓名" clearable class="w-[150px]" />
           </el-form-item>
-          <!--<el-form-item label="操作人">-->
-          <!--  <el-input v-model="filters.operator" placeholder="请输入操作人" clearable class="w-[150px]" />-->
-          <!--</el-form-item>-->
           <el-form-item>
             <el-button type="primary" @click="handleSearch">查询</el-button>
             <el-button @click="handleReset">重置</el-button>
