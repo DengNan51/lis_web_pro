@@ -150,7 +150,7 @@ const reportColumns = computed(() => [
   { prop: "patientName", label: "姓名", minWidth: 80 },
   { prop: "patientSex", label: "性别", width: 60 },
   { prop: "age", label: "年龄", width: 60 },
-  { hidden: groupType.value == "2", prop: "detail", label: "项目", minWidth: 150 }, // 微生物不显示
+  // { hidden: groupType.value == "2", prop: "detail", label: "项目", minWidth: 150 }, // 微生物不显示，原型修改，都取消
   { prop: "deptName", label: "科室", minWidth: 100 },
   { prop: "doctor", label: "医生", minWidth: 80 },
   { prop: "criticalTime", label: "报告时间", minWidth: 150 },
