@@ -154,6 +154,7 @@ const initEditor = async () => {
       projectCode,
       editorContainer,
       mainId: queryParams.value.id,
+      searchParams: queryParams.value.searchParams || {},
       getTplTemplate,
       getDataSetData,
       setControlValueList,
