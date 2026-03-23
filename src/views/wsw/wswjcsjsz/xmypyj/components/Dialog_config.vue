@@ -88,24 +88,24 @@ const form = reactive({
 
 const formConfig = computed(() => [
   {
-    type: "input-number",
+    type: "input",
     label: "培养延时",
     prop: "cultureDelay",
     span: 8,
     attrs: { 
       placeholder: "单位（分钟）",
-      min: 0,
+      // min: 0,
       controls: false
     }
   },
   { 
-    type: "input-number", 
+    type: "input",
     label: "自动报阴", 
     prop: "autoNegative", 
     span: 8, 
     attrs: { 
-      placeholder: "请输入",
-      min: 0,
+      placeholder: "单位（小时）",
+      // min: 0,
       controls: false
     }
   },
@@ -172,6 +172,16 @@ const close = () => {
 
 const handleSave = async () => {
   await formRef.value?.validate?.();
+
+  // 校验cultureDelay，如果不为空，必须是数字且大于0
+  if (form.cultureDelay && (isNaN(form.cultureDelay) || form.cultureDelay < 0)) {
+    return ElMessage.warning("培养延时必须是大于0的数字");
+  }
+  // 校验autoNegative，如果不为空，必须是数字且大于0
+  if (form.autoNegative && (isNaN(form.autoNegative) || form.autoNegative < 0)) {
+    return ElMessage.warning("自动报阴必须是大于0的数字");
+  }
+
   // 汇总数据
   const payload = {
     itemIds: sel.itemIds,
