@@ -211,8 +211,8 @@ const formConfig = computed(() => [
     attrs: {
       type: "datetime",
       placeholder: "请选择",
-      format: "YYYY/MM/DD HH:mm",
-      valueFormat: "YYYY/MM/DD HH:mm"
+      format: "YYYY-MM-DD HH:mm:ss", // 修改日期格式 2026-03-19 09:27:00
+      valueFormat: "YYYY-MM-DD HH:mm:ss"
     }
   },
   {
