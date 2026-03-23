@@ -43,12 +43,12 @@
               <div class="flex items-center justify-between mb-2">
                 <div class="text-base font-semibold">接种</div>
                 <div class="flex items-center gap-2">
-                  <el-button type="primary" @click="handleAdd('inoculation')">新增</el-button>
-                  <el-button type="primary" @click="handleAutoAddInoculation">自动新增接种</el-button>
-                  <el-button type="primary" @click="handleEdit('inoculation')">编辑</el-button>
-                  <el-button type="primary" @click="handleSave('inoculation')">保存</el-button>
-                  <el-button type="danger" plain @click="handleDelete('inoculation')">删除</el-button>
-                  <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('inoculation', cmd)">
+                  <el-button type="primary" @click="handleAdd('inoculation')" :disabled="props.sampleData?.status == 2">新增</el-button>
+                  <el-button type="primary" @click="handleAutoAddInoculation" :disabled="props.sampleData?.status == 2">自动新增接种</el-button>
+                  <el-button type="primary" @click="handleEdit('inoculation')" :disabled="props.sampleData?.status == 2">编辑</el-button>
+                  <el-button type="primary" @click="handleSave('inoculation')" :disabled="props.sampleData?.status == 2">保存</el-button>
+                  <el-button type="danger" plain @click="handleDelete('inoculation')" :disabled="props.sampleData?.status == 2">删除</el-button>
+                  <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('inoculation', cmd)" :disabled="isDeleteDisabled">
                     <el-button>
                       操作处理
                       <el-icon class="ml-1"><ArrowDown /></el-icon>
@@ -120,10 +120,10 @@
               <div class="flex items-center justify-between mb-2">
                 <div class="text-base font-semibold">培养观察</div>
                 <div class="flex items-center gap-2">
-                  <el-button type="primary" @click="handleAdd('culture')">新增</el-button>
-                  <el-button type="primary" @click="handleEdit('culture')">编辑</el-button>
-                  <el-button type="primary" @click="handleSave('culture')">保存</el-button>
-                  <el-button type="danger" plain @click="handleDelete('culture')">删除</el-button>
+                  <el-button type="primary" @click="handleAdd('culture')" :disabled="props.sampleData?.status == 2">新增</el-button>
+                  <el-button type="primary" @click="handleEdit('culture')" :disabled="props.sampleData?.status == 2">编辑</el-button>
+                  <el-button type="primary" @click="handleSave('culture')" :disabled="props.sampleData?.status == 2">保存</el-button>
+                  <el-button type="danger" plain @click="handleDelete('culture')" :disabled="props.sampleData?.status == 2">删除</el-button>
                   <!-- <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('culture', cmd)">
                     <el-button>
                       操作处理
@@ -220,7 +220,11 @@ const props = defineProps({
   groupId: {
     type: [String, Number],
     default: ""
-  } //检验组id
+  }, //检验组id
+   wjzclBeforeConfirm: {
+    type: [String, Number],
+    default: ""
+  }, //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
 });
 
 // 弹框：警告与危急值（三个表共用）
@@ -909,6 +913,10 @@ const handleMediumChange = (mediumId, row) => {
     console.warn("未找到对应的培养基:", mediumId);
   }
 };
+//禁用操作处理的条件
+const isDeleteDisabled = computed(() => {
+  return props.wjzclBeforeConfirm !== '1' && props.sampleData?.status === 2
+})
 onMounted(async () => {
   getPyjList();
   await refreshSmearDynamicCols();
