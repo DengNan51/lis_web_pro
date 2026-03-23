@@ -109,7 +109,13 @@
         <ShowTable ref="rightTableRef" class="flex-1" :columns="rightColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getRightListApi" @handleCurrentChange="onRightRowClick">
           <!-- 接收日期可编辑 -->
           <template #receiveDate="{ row }">
-            <el-date-picker v-if="row._isNew" v-model="row.receiveDate" type="date" value-format="YYYY-MM-DD" format="YYYY-MM-DD" size="small" placeholder="请选择" clearable class="!w-full" :disabled="row.auditStatus == '1'" />
+            <el-date-picker v-if="row._isNew" v-model="row.receiveDate" type="date" value-format="YYYY-MM-DD" format="YYYY-MM-DD" size="small" placeholder="请选择" clearable class="!w-full" :disabled="row.auditStatus == '1'" :disabled-date="(date) => {
+              if (!dateRange.value || dateRange.value.length !== 2) return false;
+              const startDate = new Date(dateRange.value[0]);
+              const endDate = new Date(dateRange.value[1]);
+              const currentDate = new Date(date);
+              return currentDate < startDate || currentDate > endDate;
+            }" />
             <span v-else>{{ row.receiveDate }}</span>
           </template>
           <!-- 接收时间可编辑 -->
@@ -358,6 +364,10 @@ const getRightListApi = async (params) => {
       deleteDateFlag: checkOptions.showUnused ? 1 : 0
     };
     const res = await getMaterialDetailList(requestParams);
+
+    isEditing.value = false;
+    isAdd.value = false;
+
     if (res.code === 200 && res.data) {
       // 处理返回数据，添加质控状态名称
       const records = res.data || [];
@@ -608,25 +618,13 @@ const handleAdd = () => {
     return;
   }
 
-  const base = tableData.length > 0 ? { ...tableData[tableData.length - 1] } : {};
   const newRow = {
-    ...base,
-    id: undefined,
     _isNew: true,
+    id: null,
     receiveDate: "",
     receiveTime: "",
     emptyValue: "",
     remark: "",
-    outOfControlFlag: null,
-    outOfControlFlagName: "",
-    ruleName: "",
-    statusName: "",
-    qcOperatorName: "",
-    auditStatus: "0",
-    batchId: selectedLeftRow.value.batchId,
-    qcType: selectedLeftRow.value.qcType,
-    instrumentId: props.selectedItem.instrumentId,
-    itemId: props.selectedItem.itemId
   };
 
   tableData.unshift(newRow); // 新增在最前面
@@ -646,6 +644,24 @@ const handleSave = async () => {
     ElMessage.warning("没有可保存的数据");
     return;
   }
+
+  // 遍历tableData，如果数据包含了_isNew，那么当前数据根据日期去tableData查找对应日期数据进行赋值，日期，接收时间，报告指，这3个字段不被覆盖
+  for (let i = 0; i < tableData.length; i++) {
+    const item = tableData[i];
+    if (item._isNew) {
+      // 查找相同日期的已有数据
+      const existingItem = tableData.find(existing => 
+        !existing._isNew && existing.receiveDate === item.receiveDate
+      );
+      
+      if (existingItem) {
+        // 复制除日期、接收时间、报告值外的所有字段
+        const { receiveDate, receiveTime, emptyValue, remark, id,  ...rest } = existingItem;
+        Object.assign(item, rest);
+      }
+    }
+  }
+
   // 校验报告值是否为数值
   for (let i = 0; i < tableData.length; i++) {
     const item = tableData[i];
