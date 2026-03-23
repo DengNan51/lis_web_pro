@@ -22,7 +22,7 @@ export const getFontsData = async () => {
 
   // 开始加载
   fontsDataPromise = (async () => {
-    const fontUrl = '/font/SourceHanSansCN-Medium.ttf'
+    const fontUrl = '/font/SourceHanSansSC-Medium.otf'
     const fontBuffer = await fetch(fontUrl).then(res => res.arrayBuffer())
 
     fontsDataCache = {

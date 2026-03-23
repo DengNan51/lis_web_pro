@@ -149,6 +149,7 @@ export function useTemplatePrint() {
      * @param {Boolean} options.showPrintBtn        - 是否显示打印按钮，默认 true
      * @param {Boolean} options.silent              - 是否静默模式（不显示弹窗），默认 false
      * @param {String}  options.silentAction        - 静默行为：'print' 自动调起浏览器打印 | 'upload' 只截图上传，默认 'print'
+     * @param {Object}  options.searchParams        - 额外的查询参数，会传递给 getDataSetData
      */
     const openTemplatePrint = async (options = {}) => {
         const {
@@ -163,7 +164,8 @@ export function useTemplatePrint() {
             title = '打印预览',
             showPrintBtn = true,
             silent = false,         // 是否静默模式
-            silentAction = 'print'  // 静默行为：'print' | 'upload'
+            silentAction = 'print', // 静默行为：'print' | 'upload'
+            searchParams = {}       // 额外的查询参数
         } = options
 
         if (!templatePrintRef.value) {
@@ -246,7 +248,8 @@ export function useTemplatePrint() {
             }, {
                 templateGroups,  // 传入按模板分组的数据
                 // 保留原始行数据的第一个 id（用于兼容旧逻辑）
-                id: Array.isArray(rowData) ? rowData[0]?.id : rowData?.id
+                id: Array.isArray(rowData) ? rowData[0]?.id : rowData?.id,
+                searchParams   // 透传额外的查询参数
             })
 
             if (silent) {

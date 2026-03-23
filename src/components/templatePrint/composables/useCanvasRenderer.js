@@ -313,6 +313,7 @@ export function useCanvasRenderer() {
     projectCode,
     editorContainer,
     mainId,
+    searchParams = {},
     getTplTemplate,
     getDataSetData,
     setControlValueList,
@@ -362,7 +363,8 @@ export function useCanvasRenderer() {
             {
               tplId: templateId,
               id: mainId,
-              labId: itemId
+              labId: itemId,
+              ...searchParams
             },
             token
           );

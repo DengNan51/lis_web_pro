@@ -70,6 +70,7 @@ import {
 } from "@/api/server/zk/rjk.js";
 import { useTemplatePrint } from '@/hooks/useTemplatePrint';
 import DialogTemplatePrint from '@/components/templatePrint/index.vue';
+import { saveZkCharts } from "@/api/server/print"
 
 // 使用 PDF 打印 Hook
 const {
@@ -186,7 +187,7 @@ const findFirstItem = (nodes) => {
 //获取检验组下拉数据
 const jyzList = ref([])
 const getjyzList = () => {
-  getCurrentUserCheckGroup({ spcialtyType:1}).then(res => {
+  getCurrentUserCheckGroup({ spcialtyType: 1 }).then(res => {
     if (res.code === 200) {
       jyzList.value = res.data || []
       if (jyzList.value.length) {
@@ -238,20 +239,33 @@ const handlePrint = async () => {
     const selectedLeftRow = comRef.value.selectedLeftRow;
     console.log('selectedLeftRow:', selectedLeftRow);
     console.log('selectedItem:', selectedItem.value);
-    return;
 
-    try {
-      await openTemplatePrint({
-        rowData: { id: selectedItem.value?.itemId || 'chart_print' },
-        templateId: '9876543210', // 写死的模板ID
-        model: 'preview',
-        title: '质控图表预览',
-        showPrintBtn: true,
-        silent: false
-      });
-    } catch (error) {
-      console.error('打印预览失败:', error);
-      ElMessage.error('打印预览失败，请重试');
+    const res = await saveZkCharts({
+      batchIds: [selectedLeftRow.batchId],
+      instrumentId: selectedItem.value.instrumentId,
+      itemId: selectedItem.value.itemId,
+      chartImage: images[0]
+    })
+
+    if (res.code === 200) {
+      try {
+        await openTemplatePrint({
+          rowData: { id: selectedItem.value?.itemId || 'chart_print' },
+          templateId: '2033808806496104448', // 写死的模板ID
+          model: 'preview',
+          title: '质控图表预览',
+          showPrintBtn: true,
+          silent: false,
+          searchParams: {
+            instrumentId: selectedItem.value.instrumentId,
+            itemId: selectedItem.value.itemId,
+            batchId: selectedLeftRow.batchId
+          }
+        });
+      } catch (error) {
+        console.error('打印预览失败:', error);
+        ElMessage.error('打印预览失败，请重试');
+      }
     }
   } else {
     ElMessage.warning('请先选择质控信息查看图表');
