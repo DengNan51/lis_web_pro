@@ -1,0 +1,68 @@
+html,
+body,
+#hisDom {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.printClass{
+  width: auto;
+  height: auto;
+  overflow: visible;
+}
+#hisDom {
+  display: flex;
+  flex-direction: column;
+}
+
+::-webkit-scrollbar {
+  width: 9px !important;
+  // width: 6px;
+}
+
+::-webkit-scrollbar:horizontal {
+  height: 9px !important;
+  // height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  border-radius: 10px;
+  display: none;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: #dddee0 !important;
+  // background-color: #0003;
+  border-radius: 10px;
+  transition: all 0.2s ease-in-out;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  cursor: pointer;
+  background-color: #c7c9cc !important;
+  // background-color: #0000004d;
+}
+
+.dark ::-webkit-scrollbar-thumb {
+  background-color: #fff3;
+}
+
+.dark ::-webkit-scrollbar-thumb:hover {
+  background-color: #fff6;
+}
+.el-table .el-table__fixed-header-wrapper th,
+.el-table .el-table__header-wrapper th {
+  background: #f1f5fe !important;
+}
+
+.el-table .cell {
+  padding: 0 6px !important;
+}
+.el-table .el-table__cell {
+  padding: 4px 0 !important;
+}
+
+// 分页器 文本放左边 其它放右边
+.el-pagination__total {
+  margin-right: auto;
+}

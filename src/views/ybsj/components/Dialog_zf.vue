@@ -1,0 +1,228 @@
+<!--
+ * @Description: 作废条码弹窗组件
+-->
+<template>
+  <el-dialog v-model="visible" title="作废条码" width="900px" :close-on-click-modal="false" destroy-on-close>
+    <!-- 警告提示 -->
+    <div class="flex items-center gap-2 mb-4 text-[#E02020]">
+      <el-icon class="text-[24px]">
+        <WarningFilled />
+      </el-icon>
+      <span class="text-[16px] font-medium">是否确认作废以下条码？</span>
+    </div>
+
+    <!-- 选中记录表格 -->
+    <div class="mb-4 border border-gray-200 rounded">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="false" />
+    </div>
+
+    <!-- 表单 -->
+    <div class="mt-4">
+      <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" :form-rules="formRules" label-position="right" :label-width="110"></CustomForm>
+    </div>
+
+    <!-- 底部按钮 -->
+    <template #footer>
+      <div class="flex items-center justify-end gap-3">
+        <el-button @click="visible = false">取消</el-button>
+        <el-button type="primary" @click="handleConfirm">确认</el-button>
+      </div>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup>
+import { ref, reactive, computed, onMounted } from "vue";
+import { ElMessage } from "element-plus";
+import { WarningFilled } from "@element-plus/icons-vue";
+import ShowTable from "@/components/showTable/index.vue";
+import CustomForm from "@/components/CustomForm/index.vue";
+import dayjs from "dayjs";
+import { ybcj_batchInvalidate_zf, ybsj_invalidateBarcode_zf } from "@/api/server/ybsj/ybsj.js";
+import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
+import { useDicts } from "@/hooks/useDicts";
+
+const { dicts } = useDicts([
+  "sample_invalid_reason" //作废原因
+]);
+
+const visible = ref(false);
+const formRef = ref();
+const selectedList = ref([]);
+const userList = ref([]); // 用户列表
+
+const emits = defineEmits(["success"]);
+const tableRef = ref();
+const columns = [
+  { label: "登记号", prop: "visitNo", width: 120 },
+  { label: "患者姓名", prop: "patientName", width: 100 },
+  { label: "条码号", prop: "barCode", width: 140 },
+  { label: "申请项目", prop: "applyItems", minWidth: 150, showOverflowTooltip: true },
+  { label: "样本类型", prop: "sampleGroupName", width: 100 }
+];
+
+// 表单数据
+const form = reactive({
+  invalidReason: "", // 作废原因
+  effluentDispose: "", // 废液处理方式
+  invalidTime: dayjs().format("YYYY-MM-DD HH:mm:ss"), // 处理时间
+  invalidUser: "" // 处理人
+});
+
+// 表单验证规则
+const formRules = {
+  invalidReason: [{ required: true, message: "请选择作废原因", trigger: "change" }],
+  effluentDispose: [{ required: true, message: "请填写处理方式", trigger: "blur" }],
+  invalidTime: [{ required: true, message: "请选择处理时间", trigger: "change" }],
+  invalidUser: [{ required: true, message: "请选择或输入处理人", trigger: "blur" }]
+};
+
+// 表单配置
+const formConfig = computed(() => [
+  {
+    type: "select",
+    label: "作废原因",
+    prop: "invalidReason",
+    options: dicts.value.sample_invalid_reason,
+    span: 12,
+    attrs: {
+      placeholder: "请选择作废原因",
+      labelKey: "name",
+      valueKey: "value"
+    }
+  },
+  {
+    type: "input",
+    label: "废液处理",
+    prop: "effluentDispose",
+    span: 12,
+    attrs: {
+      placeholder: "请填写处理方式"
+    }
+  },
+  {
+    type: "date",
+    label: "处理时间",
+    prop: "invalidTime", //默认当前时间
+    span: 12,
+    attrs: {
+      type: "datetime",
+      placeholder: "请选择处理时间",
+      valueFormat: "YYYY-MM-DD HH:mm:ss",
+      format: "YYYY-MM-DD HH:mm:ss"
+    }
+  },
+  {
+    type: "select",
+    label: "处理人",
+    prop: "invalidUser",
+    options: userList.value,
+    span: 12,
+    attrs: {
+      placeholder: "请选择或输入处理人",
+      labelKey: "name",
+      valueKey: "name",
+      filterable: true,
+      allowCreate: true
+    }
+  }
+]);
+
+// 打开弹窗
+const openDialog = (rows) => {
+  if (!rows || rows.length === 0) {
+    ElMessage.warning("请选择要作废的记录");
+    return;
+  }
+
+  selectedList.value = rows;
+  visible.value = true;
+
+  // 重置表单，作废时间默认当前时间
+  form.invalidReason = "";
+  form.effluentDispose = "";
+  form.invalidTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
+  form.invalidUser = "";
+
+  tableRef.value?.getList?.();
+};
+
+const getListApi = async () => {
+  // 直接返回选中的数据
+  return {
+    code: 200,
+    data: {
+      total: selectedList.value.length,
+      records: selectedList.value
+    }
+  };
+};
+
+// 确认作废
+const handleConfirm = async () => {
+  try {
+    // 表单验证
+    await formRef.value?.validate?.();
+
+    // 获取id列表
+    const applyIds = selectedList.value.map((item) => item.id);
+
+    // 调用作废接口
+    // await ybcj_batchInvalidate_zf({
+    await ybsj_invalidateBarcode_zf({
+      applyIds,
+      ...form
+    });
+
+    ElMessage.success("作废成功");
+    visible.value = false;
+    emits("success");
+  } catch (error) {
+    if (error?.message) {
+      console.error("作废失败:", error);
+      // ElMessage.error(error?.message || "作废失败");
+    }
+  }
+};
+
+// 获取用户列表
+const getUserList = async () => {
+  try {
+    const res = await getUserPage({
+      pageSize: 9999,
+      pageNum: 1
+    });
+    if (res && res.data && res.data.records) {
+      userList.value = res.data.records;
+    }
+  } catch (error) {
+    console.error("获取用户列表失败:", error);
+  }
+};
+
+// 组件挂载时加载用户列表
+onMounted(() => {
+  getUserList();
+});
+
+defineExpose({
+  openDialog
+});
+</script>
+
+<style scoped>
+:deep(.el-dialog__header) {
+  background-color: #f5f5f5;
+  border-bottom: 1px solid #e5e5e5;
+  padding: 16px 20px;
+}
+
+:deep(.el-dialog__body) {
+  padding: 20px;
+}
+
+:deep(.el-dialog__footer) {
+  padding: 16px 20px;
+  border-top: 1px solid #e5e5e5;
+}
+</style>

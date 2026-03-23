@@ -1,0 +1,275 @@
+specialList
+<!--
+ * @Author: yxw 1145917248@qq.com
+ * @Date: 2025-12-31 11:40:00
+ * @Description: 定性-特殊处理编辑弹框
+-->
+<template>
+  <el-dialog v-model="visible" title="特殊处理编辑" width="900px" :before-close="handleClose" :close-on-click-modal="false">
+    <div class="flex gap-4 h-[500px]">
+      <!-- 左侧列表区域 -->
+      <div class="flex-1 border rounded-md p-2 flex flex-col">
+        <div class="flex-1 overflow-y-auto space-y-1">
+          <div v-for="(item, index) in specialList" :key="index" :class="['p-3 rounded cursor-pointer transition-all', selectedIndex === index ? 'ring-2 ring-blue-500' : '', getItemClass(item.type)]" @click="handleSelectItem(index)">{{ item.label }}:{{ item.result }}</div>
+          <el-empty v-if="specialList.length === 0" description="暂无数据" :image-size="80" />
+        </div>
+      </div>
+
+      <!-- 右侧操作区域 -->
+      <div class="w-[400px] border rounded-md p-4 flex flex-col">
+        <div class="mb-4">
+          <div class="text-sm text-gray-600 mb-2">类型</div>
+          <el-radio-group v-model="currentType" class="flex">
+            <el-radio v-for="(item, index) in typeOptions" :key="index" :value="item.value">{{ item.label }}</el-radio>
+          </el-radio-group>
+        </div>
+
+        <div class="mb-4">
+          <div class="text-sm text-gray-600 mb-2">定性结果</div>
+          <el-input v-model="currentResult" placeholder="请输入定性结果" />
+        </div>
+
+        <div class="flex-1"></div>
+
+        <el-button type="primary" class="w-full" @click="handleAdd">新增</el-button>
+      </div>
+    </div>
+
+    <!-- 底部操作按钮 -->
+    <template #footer>
+      <div class="flex justify-between">
+        <div class="flex gap-2">
+          <el-button @click="handleMoveUp" :disabled="!canMoveUp">向上</el-button>
+          <el-button @click="handleMoveDown" :disabled="!canMoveDown">向下</el-button>
+          <el-button type="danger" @click="handleDelete" :disabled="selectedIndex === null">删除</el-button>
+        </div>
+        <div class="flex gap-2">
+          <el-button @click="handleClose">取消</el-button>
+          <el-button type="primary" @click="handleSave">保存</el-button>
+        </div>
+      </div>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup>
+import { ref, computed, watch } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { cloneDeep } from "lodash";
+const visible = ref(false);
+const specialList = ref([]); // 左侧列表数据
+const selectedIndex = ref(null); // 当前选中的索引
+const currentType = ref("1"); // 当前选择的类型
+const currentResult = ref(""); // 当前输入的定性结果
+const rowData = ref(null); // 当前编辑的行数据（从父组件传入）
+const rowIndex = ref(null); // 当前行在表格中的索引
+const updateCallback = ref(null); // 更新specialInfo的回调函数
+
+const typeOptions = [
+  { value: "1", label: "靶值" },
+  { value: "2", label: "失控" },
+  { value: "3", label: "警告" },
+  { value: "4", label: "其他" }
+];
+
+/**
+ * 判断是否可以上移
+ */
+const canMoveUp = computed(() => {
+  return selectedIndex.value !== null && selectedIndex.value > 0;
+});
+
+/**
+ * 判断是否可以下移
+ */
+const canMoveDown = computed(() => {
+  return selectedIndex.value !== null && selectedIndex.value < specialList.value.length - 1;
+});
+
+/**
+ * 根据类型获取样式类
+ */
+const getItemClass = (type) => {
+  switch (type) {
+    case "1": // 靶值
+      return "bg-green-500 text-white hover:bg-green-600";
+    case "2": // 失控
+      return "bg-red-500 text-white hover:bg-red-600";
+    case "3": // 警告
+      return "bg-yellow-500 text-white hover:bg-yellow-600";
+    case "4": // 在控 灰色
+      return "bg-gray-500 text-white hover:bg-gray-600";
+    default: // 其他
+      return "bg-white border border-gray-300 hover:bg-gray-50";
+  }
+};
+
+/**
+ * 选中列表项
+ */
+const handleSelectItem = (index) => {
+  selectedIndex.value = index;
+  const item = specialList.value[index];
+  // 回显到右侧
+  currentType.value = item.type;
+  currentResult.value = item.result;
+};
+
+/**
+ * 新增
+ */
+const handleAdd = () => {
+  if (!currentType.value) {
+    ElMessage.warning("请选择类型");
+    return;
+  }
+  if (!currentResult.value.trim()) {
+    ElMessage.warning("请输入定性结果");
+    return;
+  }
+
+  // 检查是否已存在相同类型和相同定性结果的项
+  const isDuplicate = specialList.value.some(
+    (item) => item.type === currentType.value && item.result === currentResult.value.trim()
+  );
+  
+  if (isDuplicate) {
+    ElMessage.warning("该类型和定性结果已存在，不能重复添加");
+    return;
+  }
+
+  // 添加到列表
+  specialList.value.push({
+    label: typeOptions.find((item) => item.value === currentType.value).label,
+    type: currentType.value,
+    result: currentResult.value.trim()
+  });
+
+  // 清空输入
+  currentResult.value = "";
+  ElMessage.success("新增成功");
+};
+
+/**
+ * 向上移动
+ */
+const handleMoveUp = () => {
+  if (!canMoveUp.value) return;
+
+  const index = selectedIndex.value;
+  const temp = specialList.value[index];
+  specialList.value[index] = specialList.value[index - 1];
+  specialList.value[index - 1] = temp;
+  selectedIndex.value = index - 1;
+};
+
+/**
+ * 向下移动
+ */
+const handleMoveDown = () => {
+  if (!canMoveDown.value) return;
+
+  const index = selectedIndex.value;
+  const temp = specialList.value[index];
+  specialList.value[index] = specialList.value[index + 1];
+  specialList.value[index + 1] = temp;
+  selectedIndex.value = index + 1;
+};
+
+/**
+ * 删除
+ */
+const handleDelete = () => {
+  if (selectedIndex.value === null) return;
+
+  ElMessageBox.confirm("确定要删除该项吗？", "提示", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning"
+  })
+    .then(() => {
+      specialList.value.splice(selectedIndex.value, 1);
+      selectedIndex.value = null;
+      currentType.value = "1";
+      currentResult.value = "";
+      ElMessage.success("删除成功");
+    })
+    .catch(() => {});
+};
+
+/**
+ * 保存 - 前端保存，更新specialInfo
+ */
+const handleSave = async () => {
+  if (specialList.value.length === 0) {
+    ElMessage.warning("请至少添加一项");
+    return;
+  }
+
+  try {
+    // 前端保存：调用回调函数更新父组件的specialInfo
+    // 传递行索引，准确定位表格数据
+    if (updateCallback.value && rowIndex.value !== null) {
+      updateCallback.value(rowIndex.value, specialList.value);
+    }
+
+    ElMessage.success("保存成功");
+    handleClose();
+  } catch (error) {
+    console.error("保存失败:", error);
+    ElMessage.error("保存失败");
+  }
+};
+
+/**
+ * 关闭弹框
+ */
+const handleClose = () => {
+  visible.value = false;
+  // 清空数据
+  specialList.value = [];
+  selectedIndex.value = null;
+  currentType.value = "1";
+  currentResult.value = "";
+  rowData.value = null;
+  rowIndex.value = null;
+  updateCallback.value = null;
+};
+
+/**
+ * 打开弹框
+ * @param {Object} row - 行数据，包含specialInfo字段
+ * @param {Number} index - 行在表格中的索引
+ * @param {Function} callback - 更新specialInfo的回调函数
+ */
+const open = async (row, index, callback) => {
+  visible.value = true;
+  rowData.value = row;
+  rowIndex.value = index;
+  updateCallback.value = callback;
+
+  // 从行数据的specialInfo字段中读取数据
+  if (row && row.dynamicPanelJson) {
+    console.log("123", row.dynamicPanelJson);
+    // dynamicPanelJson 是json字符串 需要转成list
+    specialList.value = cloneDeep(JSON.parse(row.dynamicPanelJson)); // 深拷贝
+    console.log("456", specialList.value);
+  } else {
+    // 如果没有specialInfo，使用空数组
+    specialList.value = [];
+  }
+};
+
+// 监听弹框打开，重置选中状态
+watch(visible, (newVal) => {
+  if (newVal) {
+    selectedIndex.value = null;
+    currentType.value = "1";
+    currentResult.value = "";
+  }
+});
+
+defineExpose({ open });
+</script>
+
+<style scoped></style>

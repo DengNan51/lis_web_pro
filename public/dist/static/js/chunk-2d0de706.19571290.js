@@ -1,0 +1,7 @@
+/*!
+ *  build: vue-admin-better 
+ *  vue-admin-beautiful.com 
+ *  https://gitee.com/chu1204505056/vue-admin-better 
+ *  time: 2024-12-18 10:18:28
+ */
+(window["webpackJsonp"]=window["webpackJsonp"]||[]).push([["chunk-2d0de706"],{"863e":function(e,t,a){"use strict";a.r(t);var n=function(){var e=this,t=e.$createElement,a=e._self._c||t;return a("div",{staticStyle:{display:"flex"}},[a("el-input-number",{staticClass:"PropInput",staticStyle:{width:"95px"},attrs:{clearable:"","controls-position":"right"},model:{value:e.elementData.value,callback:function(t){e.$set(e.elementData,"value",t)},expression:"elementData.value"}}),a("div",{staticStyle:{"line-height":"1.3","margin-left":"5px","font-size":"12px"}},[a("span",[e._v("1/300英寸")]),a("br"),a("span",{directives:[{name:"show",rawName:"v-show",value:e.elementData.value,expression:"elementData.value"}],staticStyle:{color:"#f57d7d"}},[e._v(" ≈"+e._s((e.elementData.value/300*2.54).toFixed(2))+"厘米 ")])])],1)},l=[],s={name:"specifyWidth",props:{elementData:{type:Object},chooseMetaData:{type:Object},changeParentData:{type:Function}},data(){return{}},created(){},watch:{},mounted(){},methods:{}},i=s,c=a("2877"),o=Object(c["a"])(i,n,l,!1,null,null,null);t["default"]=o.exports}}]);

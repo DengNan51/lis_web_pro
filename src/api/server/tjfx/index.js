@@ -1,0 +1,71 @@
+import { http } from "@/api/index";
+
+// 常量
+export const constant_api = (data) => {
+    return http.request("get", "/statistics/constant", { params: data });
+};
+
+// 采样列表
+export const sample_page_api = (data) => {
+    return http.request("get", "/statistics/sample-page", { params: data });
+};
+
+// 采样统计
+export const sample_stat_api = (data) => {
+    return http.request("get", "/statistics/sample-stat", { params: data });
+};
+
+// 外送列表
+export const outside_page_api = (data) => {
+    return http.request("get", "/statistics/outside-page", { params: data });
+};
+
+// 外送统计
+export const outside_stat_api = (data) => {
+    return http.request("get", "/statistics/outside-stat", { params: data });
+};
+
+// 退回样本列表
+export const return_page_api = (data) => {
+    return http.request("get", "/statistics/return-page", { params: data });
+};
+
+// 退回样本统计
+export const return_stat_api = (data) => {
+    return http.request("get", "/statistics/return-stat", { params: data });
+};
+
+// 危机值样本列表
+export const critical_page_api = (data) => {
+    return http.request("get", "/statistics/critical-page", { params: data });
+};
+
+// 危机值样本统计
+export const critical_stat_api = (data) => {
+    return http.request("get", "/statistics/critical-stat", { params: data });
+};
+
+// 项目结果分页列表
+export const project_result_page_api = (data) => {
+    return http.request("get", "/statistics/project-result-page", { params: data });
+};
+
+// 项目结果分页统计
+export const project_result_stat_api = (data) => {
+    return http.request("get", "/statistics/project-result-stat", { params: data });
+};
+
+// 项目量统计
+export const project_count_stat_api = (data) => {
+    return http.request("get", "/statistics/project-count-stat", { params: data });
+};
+
+// 样本列表
+export const specimen_page_api = (data) => {
+    return http.request("get", "/statistics/specimen-page", { params: data });
+};
+
+// 样本统计
+export const specimen_stat_api = (data) => {
+    return http.request("get", "/statistics/specimen-stat", { params: data });
+};

@@ -1,0 +1,1355 @@
+<template>
+  <div class="h-full w-full flex flex-col overflow-hidden bg-[#f5f7fa]" v-if="VITE_SHOW_SAMPLE">
+    <!-- 顶部：选择小组 -->
+    <HeaderTab v-model:selected-group="selectedGroup" @change="handleGroupChange" />
+    <!-- 按钮群 -->
+    <div class="px-[12px] py-[8px] btnDiv">
+      <ButtonsComp :btn-config="btnConfig" styleType="img">
+        <template #right>
+          <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
+          <el-checkbox v-if="selectedGroup.graphicFlag == 1" class="mr-[8px]"
+            v-model="showGraphInfo">显示图形信息</el-checkbox>
+        </template>
+      </ButtonsComp>
+    </div>
+
+    <!-- 主内容区：左右分割 -->
+    <div class="flex-1 overflow-hidden">
+      <el-splitter style="height: 100%">
+        <el-splitter-panel size="50%">
+          <LeftComp ref="leftCompRef" :group-id="selectedGroup.groupId" :group-type="selectedGroup.groupType"
+            :show-sample-info="showSampleInfo" :is-add-status="isAddStatus" :is-edit-bar-code="isEditBarCode"
+            :defaultDateRange="defaultDateRange" @row-click="leftHandleSampleRowClick"
+            @selection-change="leftHandleSelectionChange" @contextmenu-action="handleContextMenuAction" />
+        </el-splitter-panel>
+        <el-splitter-panel>
+          <RightCopm ref="rightCompRef" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId"
+            :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" :wjzclBeforeConfirm="wjzclBeforeConfirm"/>
+        </el-splitter-panel>
+      </el-splitter>
+    </div>
+    <!-- 动态弹框组件 -->
+    <component :is="currentDialogName" :key="currentDialogName" :group-id="selectedGroup.groupId"
+      :group-type="selectedGroup.groupType" :audit-type="currentAuditType" :make-sure-or-audit-obj="makeSureOrAuditObj"
+      ref="dialogRef" @refresh="handleDialogRefresh" @success="handleDialogRefresh"
+      @openCriticalDialog="handleOpenCriticalDialog" />
+
+    <!-- 条码打印 -->
+    <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
+
+    <!-- 模板打印弹窗 -->
+    <DialogTemplatePrint ref="templatePrintRef" />
+
+    <!-- 图片打印组件 -->
+    <ImagePrint ref="imagePrintRef" />
+
+    <!-- 专家审核规则提醒弹框 -->
+    <Dialog_zjsh_ljz ref="zjshLjzDialogRef" />
+    <Dialog_zjsh_wsw ref="zjshWswDialogRef" />
+
+    <!-- 危急值处理弹框 -->
+    <Dialog_ybjg_wjzcl ref="wjzclDialogRef" />
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch, nextTick, shallowRef } from "vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { useTemplatePrint } from "@/hooks/useTemplatePrint";
+import WebSocketClient from "@/utils/ws.js";
+import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
+import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
+import LeftComp from "./components/LeftComp/LeftComp.vue";
+import RightCopm from "./components/RightComp/RightCopm.vue";
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import DialogTemplatePrint from "@/components/templatePrint/index.vue";
+import ImagePrint from "@/components/ImagePrint/index.vue";
+import Dialog_zjsh_ljz from "./components/leftDialog/Dialog_zjsh_ljz.vue";
+import Dialog_zjsh_wsw from "./components/leftDialog/Dialog_zjsh_wsw.vue";
+import Dialog_ybjg_wjzcl from "./components/RightComp/components/ljz/Dialog_ybjg_wjzcl.vue";
+import {
+  ybjy_left_addSample, //点击新增 新增样本
+  ybjy_left_updateSample, //点击保存 更新样本
+  ybjy_left_confirmSample, //点击检验确认 检验确认
+  ybjy_left_cancelConfirm, //点击取消确认 取消确认
+  ybjy_left_secondCheck, //点击复审 复审
+  ybjy_left_cancelCheck, //取消审核 取消审核
+  ybjy_left_cancelSample, //点击样本撤销核收 样本撤销核收
+  ybjy_left_invalidSample, //点击删除 删除
+  ybjy_left_cancelInvalidSample, //点击删除检验单恢复 删除检验单恢复
+  ybjy_left_checkPassword, // 检验审核是否需要打开弹框
+  ybjy_left_firstCheck,
+  ybjy_left_auditProfessorRule, //审核专家审核规则
+  ybjy_left_auditProfessorRule_wsw, //审核专家审核规则_微生物
+  ybjy_left_checkWjzStatus //校验是否有危急值
+} from "@/api/server/ybjy/ybjy_left_yb.js";
+import {
+  getGroupSystemCodesApi //获取参数
+} from "@/api/server/ybjy/ybjy_right_ljz";
+import { getPrintConfigApi } from "@/api/server/print";
+import {
+  getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
+} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+//图片刷新
+import shuaxinImg from "@/assets/image/ybcl_view/topIcons/刷新.svg";
+//图片新增
+import xinzengImg from "@/assets/image/ybcl_view/topIcons/新增.svg";
+//图片保存
+import baochunImg from "@/assets/image/ybcl_view/topIcons/保存.svg";
+//图片检验确认
+import jianyanquerenImg from "@/assets/image/ybcl_view/topIcons/检验确认.svg";
+//图片初审
+import chushenImg from "@/assets/image/ybcl_view/topIcons/初审.svg";
+//图片审核
+import shenheImg from "@/assets/image/ybcl_view/topIcons/审核.svg";
+//图片取消确认
+import qxcquerenImg from "@/assets/image/ybcl_view/topIcons/取消确认.svg";
+//图片取消审核
+import qxcshenheImg from "@/assets/image/ybcl_view/topIcons/取消确认.svg";
+//图片打印预览
+import yuanyinImg from "@/assets/image/ybcl_view/topIcons/预览打印.svg";
+//图片样本处理
+import ybclImg from "@/assets/image/ybcl_view/topIcons/样本处理.svg";
+//图片批量处理
+import plclImg from "@/assets/image/ybcl_view/topIcons/批量处理.svg";
+//图片设置
+import szImg from "@/assets/image/ybcl_view/topIcons/设置.svg";
+
+// VITE_HIDE_SAMPLE 全局变量 是否隐藏样本处理
+const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
+
+// 当前选中的小组（包含 groupId 和 groupType）
+const selectedGroup = ref({ groupId: "", groupType: "" });
+
+// 小组系统参数字典（不自动加载，在 watch 中根据 groupId 手动加载）
+import { useDicts, useFixedDicts, useGroupSystemCodesDicts } from "@/hooks/useDicts";
+const { groupDicts, getGroupDictList } = useGroupSystemCodesDicts(
+  [
+    "cgjy_012", //常规检验 危急值处理在检验确认前还是审核前
+    "wswjy_012" //微生物检验危急值处理在检验确认前还是审核前
+  ],
+  "", // 初始为空，在 watch 中动态加载
+  false // 禁用自动加载
+);
+
+// 显示样本信息（默认勾选）
+const showSampleInfo = ref(true);
+
+// 显示图形信息
+const showGraphInfo = ref(true);
+
+const leftClickSampleData = ref(null); // 选中的样本数据
+const leftSelectedSamples = ref([]); // 左边表格选中的样本
+const leftCompRef = ref(); // LeftComp 组件引用
+const rightCompRef = ref(); // RightComp 组件引用（用于WebSocket推送）
+const dialogRef = ref(); // 弹框组件引用
+const dialogKey = ref(0); // 弹框唯一标识，用于强制重新挂载
+const currentAuditType = ref(""); // 当前审核类型（firstCheck/audit）
+const isAddStatus = ref(false); // 是否为新增状态
+
+// WebSocket 实例
+let ws = null;
+
+// 使用模板打印 Hook
+const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
+
+// 图片打印组件引用
+const imagePrintRef = ref(null);
+
+// 动态弹框配置
+const dialogComponents = shallowRef({
+  // 批量操作弹框
+  plxz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plxz.vue")),
+  plcs: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plcs.vue")),
+  plsh: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plcs.vue")), // 复用批量初审组件
+  // 单行操作弹框
+  cgzhzk: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_cgzhzk.vue")),
+  xsybjg: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_xsybjg.vue")),
+  hbjyd: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_hbjyd.vue")),
+  ybjs: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_ybjs.vue")),
+  czjl: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_czjl.vue")),
+  // 审核类弹框
+  audit: defineAsyncComponent(() => import("./components/leftDialog/Dialog_audit.vue")),
+  // 设置类弹框
+  shsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_shsz.vue")),
+  znshsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_znshsz.vue")),
+  wswshtxsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_wswshtxsz.vue"))
+  // bdtmmb: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_bdtmmb.vue"))
+});
+
+// 当前显示的弹框（使用 shallowRef 避免组件对象被深度响应式化）
+const currentDialogName = shallowRef(null);
+const currentDialogData = ref(null);
+
+// 按钮配置
+const btnConfig = computed(() => {
+  let btnList = [
+    {
+      label: "刷新",
+      type: "primary",
+      url: shuaxinImg,
+      onClick: () => handleAction("刷新")
+    },
+    {
+      label: "新增",
+      type: "primary",
+      url: xinzengImg,
+      onClick: () => handleAction("新增")
+    },
+    {
+      label: "保存",
+      type: "primary",
+      url: baochunImg,
+      onClick: () => handleAction("保存")
+    },
+    {
+      label: "检验确认",
+      type: "primary",
+      url: jianyanquerenImg,
+      onClick: () => handleAction("检验确认")
+    },
+    {
+      label: "初审",
+      type: "primary",
+      url: chushenImg,
+      isHidden: businessPermission.value === "0",
+      onClick: () => handleAction("初审")
+    },
+    {
+      label: "审核",
+      type: "primary",
+      url: shenheImg,
+
+      onClick: () => handleAction("审核")
+    },
+    {
+      label: "取消确认",
+      type: "danger",
+      plain: true,
+      url: qxcquerenImg,
+      onClick: () => handleAction("取消确认")
+    },
+    {
+      label: "取消审核",
+      type: "danger",
+      plain: true,
+      url: qxcshenheImg,
+      onClick: () => handleAction("取消审核")
+    },
+    {
+      label: "打印预览",
+      plain: true,
+      url: yuanyinImg,
+      onClick: () => handleAction("打印预览")
+    },
+    {
+      label: "样本处理",
+      type: "primary",
+      url: ybclImg,
+      isHidden: false,
+      isDropdown: true,
+      dropdownProps: { placement: "bottom-start", trigger: "click" },
+      buttonProps: { text: false },
+      items: [
+        { label: "常规转质控", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("常规转质控") },
+        { label: "稀释样本结果", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("稀释样本结果") },
+        { label: "合并检验单", isHidden: true, disabled: false, onClick: () => handleAction("合并检验单") },
+        { label: "样本拒收", disabled: false, onClick: () => handleAction("样本拒收") },
+        { label: "样本撤销核收", disabled: false, onClick: () => handleAction("样本撤销核收") },
+        { label: "删除", disabled: false, onClick: () => handleAction("删除") },
+        { label: "删除检验单恢复", disabled: false, onClick: () => handleAction("删除检验单恢复") },
+        { label: "补打条码", disabled: false, onClick: () => handleAction("补打条码") },
+        { label: "操作记录", disabled: false, onClick: () => handleAction("操作记录") },
+        { label: "危急值处理", isHidden: selectedGroup.value.groupType != "2", disabled: false, onClick: () => handleAction("危急值处理") }
+      ]
+    },
+    {
+      label: "批量处理",
+      type: "primary",
+      url: plclImg,
+      isDropdown: true,
+      dropdownProps: { placement: "bottom-start", trigger: "click" },
+      buttonProps: { text: false },
+      items: [
+        { label: "批量新增申请单", disabled: false, onClick: () => handleAction("批量新增申请单") },
+        { label: "批量初审", disabled: false, onClick: () => handleAction("批量初审") },
+        { label: "批量审核", disabled: false, onClick: () => handleAction("批量审核") }
+      ]
+    },
+    {
+      label: "设置",
+      type: "primary",
+      url: szImg,
+      isDropdown: true,
+      dropdownProps: { placement: "bottom-start", trigger: "click" },
+      buttonProps: { text: false },
+      items: [
+        { label: "审核设置", disabled: false, onClick: () => handleAction("审核设置") },
+        { label: "智能审核设置", disabled: false, onClick: () => handleAction("智能审核设置") }
+        // { label: "补打条码模板设计", disabled: false, onClick: () => handleAction("补打条码模板设计") }
+      ].concat(selectedGroup.value?.groupType === "2" ? [{ label: "微生物审核提醒设置", disabled: false, onClick: () => handleAction("微生物审核提醒设置") }] : [])
+    }
+  ];
+  return btnList || [];
+});
+
+// 使用通用的 PDF 打印 Hook
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
+
+// 专家审核规则弹框引用
+const zjshLjzDialogRef = ref(null); // 临检/通用弹框
+const zjshWswDialogRef = ref(null); // 微生物弹框
+const wjzclDialogRef = ref(null); // 危急值处理弹框
+
+const pdfPrintMethods = {
+  setRef: (el) => (printViewerRef.value = el),
+  onReady: handlePdfReady,
+  onError: handlePdfError
+};
+
+// 小组切换
+const handleGroupChange = (groupData) => {
+  console.log(groupData, "groupData");
+
+  leftClickSampleData.value = null; // 切换小组时清空选中样本
+  leftSelectedSamples.value = [];
+  isAddStatus.value = false; // 切换小组时退出新增状态
+
+  showGraphInfo.value = groupData.graphicFlag == 1;
+};
+
+// 是否能编辑样本信息条码号
+const isEditBarCode = ref("");
+// 核收列表默认日期范围
+const defaultDateRange = ref("");
+//危急值处理在检验确认前还是审核前 0检验确认前 1审核前
+const wjzclBeforeConfirm = ref(null);
+const businessPermission = ref({});
+const getBusinessPermission = async () => {
+  let paramChushen = selectedGroup.value?.groupType === "1" ? "cgjy_023" : "wswjy_023";
+  let paramEditBarCode = selectedGroup.value?.groupType === "1" ? "cgjy_025" : "wswjy_025";
+  let paramDefaultDateRangeCode = selectedGroup.value?.groupType === "1" ? "cgjy_032" : "wswjy_032";
+  let paramBeforeConfirmCode = selectedGroup.value?.groupType === "1" ? "cgjy_012" : "wswjy_012";
+  try {
+    const res = await getGroupSystemCodesApi({
+      codes: [paramChushen, paramEditBarCode, paramDefaultDateRangeCode,paramBeforeConfirmCode], // 参数编码（固定值）
+      testGroupId: selectedGroup.value.groupId
+    });
+    businessPermission.value = res.data?.[paramChushen]?.paramValue;
+    isEditBarCode.value = res.data?.[paramEditBarCode]?.paramValue;
+    defaultDateRange.value = res.data?.[paramDefaultDateRangeCode]?.paramValue;
+    wjzclBeforeConfirm.value = res.data?.[paramBeforeConfirmCode]?.paramValue;
+    console.log(wjzclBeforeConfirm.value,'wjzclBeforeConfirm.value');
+    
+  } catch (error) {
+  } finally {
+  }
+};
+
+// 左侧表格行点击事件
+const leftHandleSampleRowClick = (row) => {
+  leftClickSampleData.value = row;
+  isAddStatus.value = false; // 选中样本时退出新增状态
+};
+
+// 左边表格 多选
+const leftHandleSelectionChange = (rows) => {
+  leftSelectedSamples.value = rows;
+  isAddStatus.value = false; // 选中样本时退出新增状态
+};
+
+// 右键菜单操作处理
+const handleContextMenuAction = ({ action, row }) => {
+  // 先设置当前选中的样本
+  leftClickSampleData.value = row;
+
+  // 根据 action 调用对应的处理函数
+  const actionMap = {
+    refresh: handleRefresh,
+    initialReview: handleInitialReview,
+    audit: handleAudit,
+    printReport: handlePrintPreview,
+    viewApplication: () => ElMessage.info("查看申请单功能开发中..."),
+    cancelAudit: handleCancelAudit,
+    convertToQC: handleConvertToQC,
+    reprintBarcode: handleReprintBarcode,
+    revokeReceipt: handleRevokeReceipt
+  };
+
+  const handler = actionMap[action];
+  if (handler) {
+    handler();
+  } else {
+    ElMessage.info(`执行操作: ${action}`);
+  }
+};
+
+// ==================== 工具方法 ====================
+
+/**
+ * 打开弹框
+ * @param {string} dialogKeyName - 弹框组件 key
+ * @param {any} data - 传递给弹框的数据
+ */
+const openDialog = (dialogKeyName, data, objProps = {}) => {
+  const component = dialogComponents.value[dialogKeyName];
+  if (!component) {
+    return;
+  }
+
+  currentDialogName.value = component;
+  currentDialogData.value = data;
+
+  // 使用 watch 监听 dialogRef 变化，确保异步组件加载完成
+  nextTick(() => {
+    let stopWatch = null; // 使用 let 并提前声明，避免 TDZ 问题
+
+    stopWatch = watch(
+      dialogRef,
+      (newRef) => {
+        if (newRef && typeof newRef.open === "function") {
+          newRef.open(data, objProps);
+          if (stopWatch) stopWatch(); // 安全调用
+        }
+      },
+      {
+        immediate: true, // 立即执行
+        flush: "post" // 在 DOM 更新后执行
+      }
+    );
+
+    // 设置超时保护，避免永久监听
+    setTimeout(() => {
+      if (stopWatch) stopWatch();
+      if (!dialogRef.value) {
+      }
+    }, 2000);
+  });
+};
+
+/**
+ * 弹框刷新回调
+ */
+const handleDialogRefresh = () => {
+  // 刷新左侧列表
+  if (leftCompRef.value?.refreshList) {
+    leftCompRef.value.refreshList();
+  }
+};
+
+/**
+ * 处理批量操作时的危急值弹框打开
+ */
+const handleOpenCriticalDialog = (gType = selectedGroup.value.groupType) => {
+  wjzclDialogRef.value?.open(selectedGroup.value.groupId, gType);
+};
+
+// ==================== 按钮操作方法 ====================
+
+/**
+ * 刷新列表
+ */
+const handleRefresh = () => {
+  if (leftCompRef.value?.refreshList) {
+    leftCompRef.value.refreshList();
+    ElMessage.success("刷新成功");
+  }
+  // 调用 leftComp 的 clearBaseForm 方法清空基本信息表单
+  if (leftCompRef.value?.clearBaseForm) {
+    leftCompRef.value.clearBaseForm();
+  }
+  isAddStatus.value = false; // 刷新时退出新增状态
+};
+
+/**
+ * 新增样本
+ */
+const handleNew = () => {
+  // 1. 确保勾选显示样本信息
+  showSampleInfo.value = true;
+
+  // 2. 设置为新增状态
+  isAddStatus.value = true;
+
+  // 3. 清空选中的样本数据
+  leftClickSampleData.value = null;
+
+  if (leftCompRef.value?.clearBaseForm) {
+    leftCompRef.value.clearBaseForm();
+  }
+
+  ElMessage.success("已清空表单，请填写新样本信息");
+};
+
+/**
+ * 保存表单
+ */
+const handleSave = async () => {
+  try {
+    // 从 YbBaseInfo 表单组件获取用户编辑的数据
+    const formResult = await leftCompRef.value?.getBaseFormData();
+
+    if (!formResult || !formResult.success) {
+      ElMessage.warning(formResult?.error || "请正确填写表单");
+      return;
+    }
+
+    // 判断是新增还是更新
+    const isUpdate = !isAddStatus.value && leftClickSampleData.value && leftClickSampleData.value.id;
+
+    // 使用表单数据，而不是表格行数据
+    const requestData = {
+      ...formResult.data,
+      id: isUpdate ? leftClickSampleData.value.id : "", // 更新时保留 id
+      groupId: selectedGroup.value.groupId
+    };
+
+    if (isUpdate) {
+      // 更新样本
+      const res = await ybjy_left_updateSample(requestData);
+      if (res.code === 200) {
+        ElMessage.success("更新成功");
+        isAddStatus.value = false; // 退出新增状态
+        // 刷新列表并保持当前行选中状态
+        if (leftCompRef.value?.refreshListAndKeepSelection) {
+          await leftCompRef.value.refreshListAndKeepSelection(leftClickSampleData.value.id);
+        } else {
+          handleDialogRefresh();
+        }
+      }
+    } else {
+      // 新增样本
+      const res = await ybjy_left_addSample(requestData);
+      if (res.code === 200) {
+        ElMessage.success("新增成功");
+        isAddStatus.value = false; // 退出新增状态
+        handleDialogRefresh();
+      } else {
+      }
+    }
+  } catch (error) { }
+};
+
+/**
+ * 危急值校验
+ * @param {Array} ids - 样本ID数组
+ * @param {String} actionType - 操作类型：'confirm'=检验确认, 'audit'=审核（初审/复审）
+ * @returns {Promise<boolean>} - true: 有危急值需处理, false: 无危急值可继续
+ */
+const checkCriticalValue = async (ids, actionType) => {
+  try {
+    // 获取系统参数：判断在哪个环节校验危急值
+    const groupType = selectedGroup.value.groupType;
+    let paramCode = groupType === "1" ? "cgjy_012" : "wswjy_012";
+    const paramValue = makeSureOrAuditObj.value?.[paramCode]?.paramValue;
+
+    // 判断是否需要在当前操作中校验危急值
+    // paramValue = "0" 在检验确认前校验
+    // paramValue = "1" 在审核前校验（初审/复审）
+    const shouldCheck = (paramValue === "0" && actionType === "confirm") || (paramValue === "1" && actionType === "audit");
+
+    if (!shouldCheck) {
+      return false; // 不需要在当前环节校验，直接继续
+    }
+
+    // 调用危急值校验接口
+    const res = await ybjy_left_checkWjzStatus({ ids, groupId: selectedGroup.value.groupId });
+
+    if (res?.data === true) {
+      // 有危急值，打开危急值处理弹框
+      const groupType = selectedGroup.value.groupType;
+      wjzclDialogRef.value?.open(selectedGroup.value.groupId, groupType);
+      return true; // 阻止后续操作
+    }
+
+    return false; // 无危急值，继续后续操作
+  } catch (error) {
+    console.error("危急值校验失败:", error);
+    return true; // 出错时阻止执行
+  }
+};
+
+/**
+ * 检验确认
+ */
+const handleConfirm = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    // 危急值校验
+    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "confirm");
+    if (hasCriticalValue) {
+      return; // 有危急值，已打开弹框，停止执行
+    }
+
+    const requestData = {
+      id: leftClickSampleData.value.id,
+      groupId: selectedGroup.value.groupId
+    };
+
+    const res = await ybjy_left_confirmSample(requestData);
+    if (res.code === 200) {
+      ElMessage.success("检验确认成功");
+      handleDialogRefresh();
+    }
+  } catch (error) { }
+};
+
+/**
+ * 初审 - 先校验是否需要密码，再决定是否打开弹框
+ */
+const handleInitialReview = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    // 步骤 1：危急值校验
+    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "audit");
+    if (hasCriticalValue) {
+      return; // 有危急值，已打开弹框，停止执行
+    }
+
+    // 步骤 2：检查专家审核规则
+    const shouldContinue = await checkProfessorRule();
+    if (!shouldContinue) {
+      return; // 用户取消了专家审核规则弹框
+    }
+
+    // 步骤 3：调用接口检查是否需要输入密码
+    const res = await ybjy_left_checkPassword({
+      groupId: selectedGroup.value.groupId
+    });
+    if (res?.code === 0 || res?.code === 200) {
+      console.log("res------------", res);
+      if (res.data === true) {
+        // 需要密码：打开弹框
+        currentAuditType.value = "firstCheck";
+        openDialog("audit", leftClickSampleData.value);
+      } else {
+        // 不需要密码：直接调用初审接口
+        const checkRes = await ybjy_left_firstCheck({
+          id: leftClickSampleData.value.id,
+          groupId: selectedGroup.value.groupId
+        });
+        if (checkRes?.code === 200) {
+          ElMessage.success("初审成功");
+          handleDialogRefresh();
+        }
+      }
+    }
+  } catch (error) { }
+};
+
+/**
+ * 审核 - 先校验是否需要密码，再决定是否打开弹框
+ */
+const handleAudit = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    // 步骤 1：危急值校验
+    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "audit");
+    if (hasCriticalValue) {
+      return; // 有危急值，已打开弹框，停止执行
+    }
+
+    // 步骤 2：检查专家审核规则
+    const shouldContinue = await checkProfessorRule();
+    if (!shouldContinue) {
+      return; // 用户取消了专家审核规则弹框
+    }
+
+    // 步骤 3：调用接口检查是否需要输入密码
+    const res = await ybjy_left_checkPassword({
+      groupId: selectedGroup.value.groupId
+    });
+
+    if (res?.code === 0 || res?.code === 200) {
+      if (res.data === true) {
+        // 需要密码：打开弹框
+        currentAuditType.value = "audit";
+        openDialog("audit", leftClickSampleData.value);
+      } else {
+        // 不需要密码：直接调用审核接口
+        const checkRes = await ybjy_left_secondCheck({
+          id: leftClickSampleData.value.id,
+          groupId: selectedGroup.value.groupId
+        });
+
+        if (checkRes?.code === 200) {
+          ElMessage.success("审核成功");
+
+          // 审核成功后执行静默打印
+          try {
+            await openTemplatePrint({
+              rowData: leftClickSampleData.value,
+              silent: true,
+              silentAction: 'upload',
+              showLoading: false
+            });
+          } catch (printError) {
+            console.error('审核报告渲染失败:', printError);
+            // 打印失败不影响审核流程，只记录错误
+          }
+
+
+          handleDialogRefresh();
+        }
+      }
+    }
+  } catch (error) { }
+};
+
+/**
+ * 检查专家审核规则
+ * @returns {Promise<boolean>} - true: 继续执行，false: 用户取消
+ */
+const checkProfessorRule = async () => {
+  try {
+    const groupType = selectedGroup.value.groupType;
+    const sampleId = leftClickSampleData.value.id;
+
+    if (groupType === "1" || groupType === 1) {
+      // 临检/通用：调用 ybjy_left_auditProfessorRule
+      const res = await ybjy_left_auditProfessorRule([sampleId]);
+
+      if (res?.code === 0 || res?.code === 200) {
+        if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+          // 检查 status 字段
+          const firstItem = res.data[0];
+          if (firstItem.status === 1) {
+            // status = 1：打开临检弹框
+            const userConfirmed = await zjshLjzDialogRef.value.open(firstItem);
+            return userConfirmed; // 返回用户是否点击了审核
+          }
+        }
+        // status = 0 或没有数据：继续执行
+        return true;
+      }
+    } else if (groupType === "2" || groupType === 2) {
+      // 微生物：调用 ybjy_left_auditProfessorRule_wsw
+      const res = await ybjy_left_auditProfessorRule_wsw({ ids: [sampleId], groupId: selectedGroup.value.groupId });
+
+      if (res?.code === 0 || res?.code === 200) {
+        if (res.data && Array.isArray(res.data) && res.data.length > 0) {
+          // data 长度 > 0：打开微生物弹框
+          const userConfirmed = await zjshWswDialogRef.value.open(res.data);
+          return userConfirmed; // 返回用户是否点击了审核
+        }
+        // data 长度 = 0：继续执行
+        return true;
+      } else {
+        // 接口返回非 200，中断执行
+        console.error("专家审核规则接口返回失败：", res);
+        return false;
+      }
+    }
+
+    // 默认继续执行
+    return true;
+  } catch (error) {
+    console.error("专家审核规则检查失败：", error);
+    // 接口异常时中断执行
+    return false;
+  }
+};
+
+/**
+ * 取消确认
+ */
+const handleCancelConfirm = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm("确定要取消确认吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
+
+    const requestData = {
+      id: leftClickSampleData.value.id,
+      groupId: selectedGroup.value.groupId
+    };
+
+    const res = await ybjy_left_cancelConfirm(requestData);
+    if (res.code === 200) {
+      ElMessage.success("取消确认成功");
+      handleDialogRefresh();
+    }
+  } catch (error) { }
+};
+
+/**
+ * 取消审核
+ */
+const handleCancelAudit = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    let cancelReason = null;
+
+    // 状态为4时需要输入取消原因
+    if (leftClickSampleData.value.status == 4) {
+      const result = await ElMessageBox.prompt("请输入取消审核原因", "取消审核", {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        inputType: "textarea",
+        inputPlaceholder: "请输入取消审核原因",
+        inputValidator: (value) => {
+          if (!value || !value.trim()) return "请输入取消审核原因";
+          return true;
+        }
+      });
+      cancelReason = result.value?.trim() || "";
+    } else {
+      // 其他状态只需要二次确认
+      await ElMessageBox.confirm("确定要取消审核吗？", "提示", {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning"
+      });
+    }
+
+    const requestData = {
+      id: leftClickSampleData.value.id,
+      groupId: selectedGroup.value.groupId,
+      cancelReason: cancelReason
+    };
+
+    const res = await ybjy_left_cancelCheck(requestData);
+    if (res.code === 200) {
+      ElMessage.success("取消审核成功");
+      handleDialogRefresh();
+    }
+  } catch (error) { }
+};
+
+/**
+ * 样本撤销核收
+ */
+const handleRevokeReceipt = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm("确定要撤销核收吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
+
+    const requestData = {
+      id: leftClickSampleData.value.id,
+      groupId: selectedGroup.value.groupId
+    };
+
+    const res = await ybjy_left_cancelSample(requestData);
+    if (res.code === 200) {
+      ElMessage.success("撤销核收成功");
+      handleDialogRefresh();
+    }
+  } catch (error) { }
+};
+
+/**
+ * 删除
+ */
+const handleDelete = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm("确定要删除吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
+
+    const requestData = {
+      id: leftClickSampleData.value.id,
+      groupId: selectedGroup.value.groupId
+    };
+
+    const res = await ybjy_left_invalidSample(requestData);
+    if (res.code === 200) {
+      ElMessage.success("删除成功");
+      handleDialogRefresh();
+    }
+  } catch (error) { }
+};
+
+/**
+ * 删除检验单恢复
+ */
+const handleRecoverDelete = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    const requestData = {
+      id: leftClickSampleData.value.id,
+      groupId: selectedGroup.value.groupId
+    };
+
+    const res = await ybjy_left_cancelInvalidSample(requestData);
+    if (res.code === 200) {
+      ElMessage.success("恢复成功");
+      handleDialogRefresh();
+    }
+  } catch (error) { }
+};
+
+/**
+ * 批量新增申请单
+ */
+const handleBatchAdd = () => {
+  openDialog("plxz", leftSelectedSamples.value);
+};
+
+/**
+ * 批量初审
+ */
+const handleBatchInitialReview = () => {
+  openDialog("plcs", leftSelectedSamples.value, { checkType: 1 });
+};
+
+/**
+ * 批量审核
+ */
+const handleBatchAudit = () => {
+  openDialog("plcs", leftSelectedSamples.value, { checkType: 2 });
+};
+
+/**
+ * 常规转质控
+ */
+const handleConvertToQC = () => {
+  openDialog("cgzhzk", leftClickSampleData.value);
+};
+
+/**
+ * 稀释样本结果
+ */
+const handleDilution = () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+  openDialog("xsybjg", leftClickSampleData.value);
+};
+
+/**
+ * 合并检验单
+ */
+const handleMerge = () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+  openDialog("hbjyd", leftClickSampleData.value);
+};
+
+/**
+ * 样本拒收
+ */
+const handleReject = () => {
+  // if (!leftClickSampleData.value) {
+  //   ElMessage.warning("请先选择样本");
+  //   return;
+  // }
+  openDialog("ybjs", [{ ...leftClickSampleData.value }]);
+};
+
+/**
+ * 操作记录
+ */
+const handleOperationLog = () => {
+  // if (!leftClickSampleData.value) {
+  //   ElMessage.warning("请先选择样本");
+  //   return;
+  // }
+  // openDialog("czjl", leftClickSampleData.value);
+  openDialog("czjl", { module: 'sample_inspection' });
+};
+
+/**
+ * 打印预览（单选场景）- 使用 ImagePrint 组件打印图片
+ */
+const handlePrintPreview = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  if (leftClickSampleData.value.reportUrl) {
+    const imageUrls = [
+      leftClickSampleData.value.reportUrl
+    ];
+
+    if (!imageUrls.length) {
+      ElMessage.warning("暂无可打印的报告图片");
+      return;
+    }
+
+    try {
+      await imagePrintRef.value?.print(imageUrls);
+    } catch (error) {
+      console.error("打印失败:", error);
+      ElMessage.error("打印失败，请检查图片是否可访问");
+    }
+  } else {
+    // 使用模板打印组件
+    await openTemplatePrint({
+      rowData: leftClickSampleData.value, // 当前选中的单个样本
+      silent: false,
+      showPrintBtn: true, // 显示打印按钮，用户可选择是否打印
+      model: "preview" // 预览模式
+    });
+  }
+};
+
+/**
+ * 批量打印预览（多选场景示例）
+ * 可以在需要的地方调用此方法
+ */
+const handleBatchPrintPreview = async () => {
+  if (leftSelectedSamples.value.length === 0) {
+    ElMessage.warning("请先勾选样本");
+    return;
+  }
+
+  // 使用 Hook 打开模板打印 - 直接传入行数组即可
+  // Hook 会自动按 printTemplate 分组，不同模板的数据会分别处理
+  await openTemplatePrint({
+    rowData: leftSelectedSamples.value, // 行对象数组
+    templateField: "printTemplate", // 模板字段名（可选）
+    idField: "microbeIds", // id 字段名（可选）
+    model: "preview"
+  });
+};
+
+/**
+ * 补打条码
+ */
+const handleReprintBarcode = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  try {
+    // 获取打印配置
+    const res = await getPrintConfigApi();
+
+    const baseConfig = {
+      serverUrl: res.serverUrl,
+      token: res.token,
+      projectCode: res.projectCode
+    };
+
+    // 使用 Hook 提供的按 visitType 分类打印方法
+    // 注意：leftClickSampleData.value 是单个对象，需要转为数组
+    const selectedRows = Array.isArray(leftClickSampleData.value) ? leftClickSampleData.value : [leftClickSampleData.value];
+
+    await printBarcodeByVisitType(selectedRows, baseConfig);
+  } catch (error) { }
+};
+
+/**
+ * 审核设置
+ */
+const handleAuditSettings = () => {
+  openDialog("shsz", selectedGroup.value.groupId);
+};
+
+/**
+ * 智能审核设置
+ */
+const handleIntelligentAuditSettings = () => {
+  openDialog("znshsz");
+};
+
+/**
+ * 微生物审核提醒设置
+ */
+const handleMicrobeAuditReminderSettings = () => {
+  openDialog("wswshtxsz");
+};
+
+/**
+ * 补打条码模板设计
+ */
+const handleBarcodeTemplateDesign = () => {
+  openDialog("bdtmmb");
+};
+
+// 按钮操作分发
+const handleAction = (action) => {
+  const actionMap = {
+    刷新: handleRefresh,
+    新增: handleNew,
+    保存: handleSave,
+    检验确认: handleConfirm,
+    初审: handleInitialReview,
+    审核: handleAudit,
+    取消确认: handleCancelConfirm,
+    取消审核: handleCancelAudit,
+    打印预览: handlePrintPreview,
+    常规转质控: handleConvertToQC,
+    稀释样本结果: handleDilution,
+    合并检验单: handleMerge,
+    样本拒收: handleReject,
+    样本撤销核收: handleRevokeReceipt,
+    删除: handleDelete,
+    删除检验单恢复: handleRecoverDelete,
+    补打条码: handleReprintBarcode,
+    操作记录: handleOperationLog,
+    批量新增申请单: handleBatchAdd,
+    批量初审: handleBatchInitialReview,
+    批量审核: handleBatchAudit,
+    审核设置: handleAuditSettings,
+    智能审核设置: handleIntelligentAuditSettings,
+    微生物审核提醒设置: handleMicrobeAuditReminderSettings,
+    补打条码模板设计: handleBarcodeTemplateDesign,
+    危急值处理: handleOpenCriticalDialog
+  };
+
+  const handler = actionMap[action];
+  if (handler) {
+    handler();
+  } else {
+    ElMessage.info(`执行操作: ${action}`);
+  }
+};
+
+/**
+ * 初始化 WebSocket 连接
+ */
+const initWebSocket = () => {
+  // 如果没有 groupId，不初始化
+  if (!selectedGroup.value.groupId) {
+    return;
+  }
+
+  // 关闭旧连接
+  if (ws) {
+    ws.close();
+    ws = null;
+  }
+
+  // 创建新连接
+  ws = new WebSocketClient({
+    testGroupId: selectedGroup.value.groupId,
+    handlers: {
+      // 微生物检验数据更新 - 刷新鉴定表格（Tab_ym_jd）
+      MICROBE_DATA_UPDATE: async (data) => {
+        console.log("🦠 [微生物检验数据更新]", data);
+
+        // 刷新微生物页面的鉴定表格（Tab_ym_jd/index.vue）
+        await nextTick();
+        const rightComp = rightCompRef.value;
+        if (rightComp && selectedGroup.value.groupType == 2) {
+          // 通过 RightCopm 访问当前显示的子组件（wsw.vue）
+          const currentChild = rightComp.currentComponentRef;
+          if (currentChild) {
+            // wsw.vue 中的 Tab_ym_jd 组件
+            const tabYmJd = currentChild.tabYmJdRef;
+            if (tabYmJd && typeof tabYmJd.refreshList === "function") {
+              // console.log("🔄 刷新微生物鉴定表格...");
+              tabYmJd.refreshList();
+            }
+          }
+        }
+      },
+
+      // 样本图片更新
+      SAMPLE_IMAGE_UPDATE: async (data) => {
+        console.log("🖼️ [样本图片更新]", data);
+
+        await nextTick();
+        const rightComp = rightCompRef.value;
+        if (!rightComp) return;
+
+        const currentChild = rightComp.currentComponentRef;
+        if (!currentChild) return;
+
+        // 判断是否是微生物页面
+        if (selectedGroup.value.groupType == 2) {
+          // 微生物页面：wsw.vue
+          if (typeof currentChild.loadImageList === "function") {
+            // console.log("🔄 刷新微生物图片...");
+            currentChild.loadImageList();
+          }
+        } else {
+          // 常规页面：ljz.vue
+          const tabYbjg = currentChild.tabYbjgRef;
+          if (tabYbjg && typeof tabYbjg.loadImageList === "function") {
+            // console.log("🔄 刷新常规图片...");
+            tabYbjg.loadImageList();
+          }
+        }
+      },
+
+      // 常规检验数据更新 - 刷新常规表格
+      GENERAL_DATA_UPDATE: async (data) => {
+        console.log("📊 [常规检验数据更新]", data);
+
+        // 刷新常规页面表格（ljz/Tab_ybjg.vue）
+        await nextTick();
+        const rightComp = rightCompRef.value;
+        if (rightComp && selectedGroup.value.groupType == 1) {
+          // 通过 RightCopm 访问当前显示的子组件（ljz.vue）
+          const currentChild = rightComp.currentComponentRef;
+          if (currentChild) {
+            // ljz.vue 中的 Tab_ybjg组件
+            const tabYbjg = currentChild.tabYbjgRef;
+            if (tabYbjg && tabYbjg.tableRef) {
+              // console.log("🔄 刷新常规表格...");
+              tabYbjg.tableRef.getList({}, true);
+            }
+          }
+        }
+      }
+    },
+    onMessage: async (message) => {
+      console.log("📨 [WebSocket 原始消息]", message);
+
+      // // 刷新常规页面表格（ljz/Tab_ybjg.vue）
+      //   await nextTick();
+      //   const rightComp = rightCompRef.value;
+      //   if (rightComp && selectedGroup.value.groupType == 1) {
+      //     // 通过 RightCopm 访问当前显示的子组件（ljz.vue）
+      //     const currentChild = rightComp.currentComponentRef;
+      //     if (currentChild) {
+      //       // ljz.vue 中的 Tab_ybjg组件
+      //       const tabYbjg = currentChild.tabYbjgRef;
+      //       if (tabYbjg && tabYbjg.tableRef) {
+      //         // console.log("🔄 刷新常规表格...");
+      //         tabYbjg.tableRef.getList({}, true);
+      //       }
+      //     }
+      //   }
+
+      // console.log("🖼️ [样本图片更新]", data);
+
+      // await nextTick();
+      // const rightComp = rightCompRef.value;
+      // if (!rightComp) return;
+
+      // const currentChild = rightComp.currentComponentRef;
+      // if (!currentChild) return;
+
+      // // 判断是否是微生物页面
+      // if (selectedGroup.value.groupType == 2) {
+      //   // 微生物页面：wsw.vue
+      //   if (typeof currentChild.loadImageList === "function") {
+      //     // console.log("🔄 刷新微生物图片...");
+      //     currentChild.loadImageList();
+      //   }
+      // } else {
+      //   // 常规页面：ljz.vue
+      //   const tabYbjg = currentChild.tabYbjgRef;
+      //   if (tabYbjg && typeof tabYbjg.loadImageList === "function") {
+      //     // console.log("🔄 刷新常规图片...");
+      //     tabYbjg.loadImageList();
+      //   }
+      // }
+
+      // console.log("🦠 [微生物检验数据更新]", data);
+
+      // 刷新微生物页面的鉴定表格（Tab_ym_jd/index.vue）
+      // await nextTick();
+      // const rightComp = rightCompRef.value;
+      // if (rightComp && selectedGroup.value.groupType == 2) {
+      //   // 通过 RightCopm 访问当前显示的子组件（wsw.vue）
+      //   const currentChild = rightComp.currentComponentRef;
+      //   if (currentChild) {
+      //     // wsw.vue 中的 Tab_ym_jd 组件
+      //     const tabYmJd = currentChild.tabYmJdRef;
+      //     if (tabYmJd && typeof tabYmJd.refreshList === "function") {
+      //       // console.log("🔄 刷新微生物鉴定表格...");
+      //       tabYmJd.refreshList();
+      //     }
+      //   }
+      // }
+    }
+  });
+};
+//param_code
+// cgjy_012 常规检验 危急值处理在检验确认前还是审核前
+// wswjy_012 微生物检验危急值处理在检验确认前还是审核前
+const makeSureOrAuditObj = ref({});
+/**
+ * 监听 groupId 变化，重新建立 WebSocket 连接
+ */
+watch(
+  () => selectedGroup.value.groupId,
+  async (newGroupId, oldGroupId) => {
+    if (newGroupId && newGroupId !== oldGroupId) {
+      // console.log("📡 检验组变化，重新建立 WebSocket 连接");
+      // console.log("旧 GroupId:", oldGroupId);
+      // console.log("新 GroupId:", newGroupId);
+      initWebSocket();
+      getBusinessPermission();
+      let codes = selectedGroup.value.groupType === "1" ? ["cgjy_012"] : ["wswjy_012"];
+      let makeSureOrAudit = await getGroupDictList(codes, selectedGroup.value.groupId);
+      makeSureOrAuditObj.value = makeSureOrAudit;
+    }
+  }
+);
+
+onMounted(async () => {
+  // console.log("VITE_SHOW_SAMPLE", import.meta.env.VITE_SHOW_SAMPLE);
+
+  // 如果已经有选中的检验组，初始化 WebSocket
+  if (selectedGroup.value.groupId) {
+    initWebSocket();
+    getBusinessPermission();
+  }
+});
+
+/**
+ * 组件卸载时关闭 WebSocket
+ */
+onUnmounted(() => {
+  if (ws) {
+    // console.log("🔌 关闭 WebSocket 连接");
+    ws.close();
+    ws = null;
+  }
+});
+</script>
+
+<style scoped lang="scss">
+/* 样式已使用原子类 */
+.btnDiv {
+  position: relative;
+  z-index: 10;
+  border-bottom: 1px solid #e7e7e7;
+  background: #fff;
+  box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
+}
+</style>

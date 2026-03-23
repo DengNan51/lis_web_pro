@@ -1,0 +1,296 @@
+<template>
+  <div class="ph-container h-full flex flex-col overflow-hidden">
+    <!-- 按钮区域 -->
+    <div class="flex items-center mb-3">
+      <el-checkbox v-model="showUnusedData" :true-value="1" :false-value="0" @change="handleShowUnusedChange">显示不使用质控数据</el-checkbox>
+      <el-button type="danger" @click="handleDelete" class="ml-3">删除</el-button>
+      <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
+      <el-button v-else type="primary" @click="handleSave">保存</el-button>
+      <el-button plain @click="handleOutOfControl">失控处理</el-button>
+    </div>
+    <ShowTable class="pb-3" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
+      <!-- 报告值 - 可编辑 -->
+      <template #emptyValue="{ row }">
+        <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1"/>
+        <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
+      </template>
+      <!-- 备注 - 可编辑 -->
+      <template #remark="{ row }">
+        <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1" />
+        <span v-else>{{ row.remark }}</span>
+      </template>
+      <!-- 质控状态 -->
+      <template #outOfControlFlagName="{ row }">
+        <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row?.outOfControlFlag) }">
+          {{ row.outOfControlFlagName }}
+        </span>
+      </template>
+    </ShowTable>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, watch, onMounted, inject } from "vue";
+import { Plus } from "@element-plus/icons-vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import ShowTable from "@/components/showTable/index.vue";
+import {
+  getCompareInfxoGroupDetail //相关信息-动态tab的表格明细
+} from "@/api/server/zk/rjk.js";
+import {
+  getUpdateProjectDisplayDelete, //动态tabs下的删除
+  getUpdateQcInfo //动态tabs下的编辑
+} from "@/api/server/zk/rzk.js";
+import LOCAL_DICTS from "@/stores/localDicts.js";
+// 注入切换组件的方法
+const switchZkComp = inject("switchZkComp", null);
+
+// 接收父组件传递的数据
+const props = defineProps({
+  batchInfo: {
+    type: Object,
+    default: null
+  },
+  queryForm: {
+    type: Object,
+    default: () => ({})
+  }
+});
+
+// 表格引用
+const tableRef = ref();
+
+// 选中行
+const selectedRow = ref(null);
+
+// 是否显示不使用数据：0-否 1-是
+const showUnusedData = ref(0);
+
+// 是否编辑状态
+const isEditing = ref(false);
+
+// 原始数据备份（用于比较变更）
+const originalData = ref([]);
+
+// 表格列配置（使用接口返回字段）
+const columns = [
+  { prop: "itemName", label: "项目名称", minWidth: 100 },
+  { prop: "shortCode", label: "项目简称", minWidth: 100 },
+  { prop: "checkSituation", label: "检测情况", minWidth: 100 },
+  { prop: "receiveDate", label: "接收日期", minWidth: 100 },
+  { prop: "receiveTime", label: "接收时间", minWidth: 100 },
+  { prop: "emptyValue", label: "报告值", minWidth: 100, slot: "emptyValue" },
+  { prop: "measuredValue", label: "仪器原始结果", minWidth: 100 },
+  { prop: "targetValue", label: "靶值", minWidth: 80 },
+  { prop: "stdDev", label: "标准差", minWidth: 80 },
+  { prop: "cvValue", label: "CV", minWidth: 80 },
+  { prop: "allowCvValue", label: "允许CV", minWidth: 80 },
+  { prop: "teaValue", label: "TEa", minWidth: 80 },
+  { prop: "allowTeaValue", label: "允许TE", minWidth: 80 },
+  { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slot: "outOfControlFlagName" },
+  { prop: "ruleName", label: "失控规则", minWidth: 100 },
+  { prop: "qualitativeDesc", label: "定性描述", minWidth: 120 },
+  { prop: "isUseName", label: "是否使用", minWidth: 80 },
+  { prop: "outOfIsProcessedName", label: "失控是否处理", minWidth: 100 },
+  { prop: "qcOperatorName", label: "质控操作人", minWidth: 100 },
+  { prop: "auditStatusName", label: "审核状态", minWidth: 80 },
+  { prop: "outOfHandlerUserName", label: "失控处理人", minWidth: 100 },
+  { prop: "auditUserName", label: "审核人", minWidth: 80 },
+  { prop: "remark", label: "备注", minWidth: 120, slot: "remark" }
+];
+
+// 获取列表数据API
+const getListApi = async (params) => {
+  try {
+    const requestParams = {
+      batchId: props.batchInfo?.batchId || "",
+      concentrationLevel: props.batchInfo?.concentrationLevel || "",
+      qcMaterialId: props.batchInfo?.qcMaterialId || null,
+      date: props.queryForm?.date || "",
+      showUnusedData: showUnusedData.value,
+      instrumentId: props.queryForm?.instrumentId
+    };
+    const res = await getCompareInfxoGroupDetail(requestParams);
+    if (res.code === 200 && res.data && res.data.length > 0) {
+      const records = res.data.map((item, idx) => ({
+        ...item,
+        rowNo: idx + 1
+      }));
+      // 备份原始数据（深拷贝，避免引用问题）
+      originalData.value = JSON.parse(JSON.stringify(records));
+      return {
+        code: 200,
+        data: {
+          records: records,
+          total: records.length
+        }
+      };
+    }
+    return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
+  } catch (error) {
+    return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
+  }
+};
+
+// 行点击事件
+const onRowClick = (row) => {
+  selectedRow.value = row;
+};
+
+// 删除
+const handleDelete = async () => {
+  if (!selectedRow.value) {
+    ElMessage.warning("请先选择要删除的行");
+    return;
+  }
+  const resultId = selectedRow.value.resultId;
+  if (!resultId) {
+    ElMessage.warning("该行数据无法删除");
+    return;
+  }
+
+  // 二次弹窗确认
+  const confirm = await ElMessageBox.confirm("是否确实不再使用此条质控？", "删除确认", {
+    confirmButtonText: "确定",
+    cancelButtonText: "取消",
+    type: "warning"
+  });
+  if (!confirm) {
+    return;
+  }
+
+  try {
+    const res = await getUpdateProjectDisplayDelete({ resultId });
+    if (res.code === 200) {
+      ElMessage.success("删除成功");
+      selectedRow.value = null;
+      refreshTable();
+    } else {
+      ElMessage.error(res.message || "删除失败");
+    }
+  } catch (error) {
+    console.error("删除失败:", error);
+    ElMessage.error("删除失败");
+  }
+};
+
+// 编辑
+const handleEdit = () => {
+  isEditing.value = true;
+};
+
+// 保存
+const handleSave = async () => {
+  const tableData = tableRef.value?.tableData || [];
+  if (tableData.length === 0) {
+    ElMessage.warning("没有可保存的数据");
+    return;
+  }
+
+  // 检测变更的数据
+  const changedData = [];
+  tableData.forEach((currentItem) => {
+    // 在原始数据中找到对应的记录
+    const originalItem = originalData.value.find((orig) => orig.resultId === currentItem.resultId);
+    
+    if (originalItem) {
+      // 比较报告值和备注是否有变更
+      const emptyValueChanged = currentItem.emptyValue !== originalItem.emptyValue;
+      const remarkChanged = currentItem.remark !== originalItem.remark;
+      
+      // 只要报告值或备注其中一个有变更，就传递整条数据
+      if (emptyValueChanged || remarkChanged) {
+        changedData.push(currentItem);
+      }
+    }
+  });
+   
+  if (changedData.length === 0) {
+    ElMessage.info("没有数据变更，无需保存");
+    isEditing.value = false;
+    return;
+  }
+  // 如果有数据变更，保存时给每个对象添加质控日期
+  if (changedData.length) {
+    changedData.forEach((item) => {
+      item.instrumentTime=props.queryForm?.date 
+    })
+  }
+  try {
+    const res = await getUpdateQcInfo(changedData);
+    if (res.code === 200) {
+      ElMessage.success(`保存成功，共更新 ${changedData.length} 条数据`);
+      isEditing.value = false;
+      refreshTable();
+    } else {
+      ElMessage.error(res.message || "保存失败");
+    }
+  } catch (error) {
+    console.error("保存失败:", error);
+    ElMessage.error("保存失败");
+  }
+};
+
+// 失控处理
+const handleOutOfControl = () => {
+  const tableData = tableRef.value?.tableData || [];
+  if (tableData.length === 0) {
+    ElMessage.warning("没有需要处理的数据");
+    return;
+  }
+  // 提取表格数据中的 resultId 数组
+  const insQcPeriodResultIds = tableData.filter((item) => item.resultId).map((item) => item.resultId);
+  // 跳转到失控处理页面，携带 resultId 数组
+  if (switchZkComp) {
+    switchZkComp("/skcl", { insQcPeriodResultIds });
+  } else {
+    ElMessage.warning("无法跳转到失控处理页面");
+  }
+};
+
+// 刷新表格
+const refreshTable = (reset = false) => {
+  tableRef.value?.getList({}, reset);
+};
+
+const handleShowUnusedChange = () => {
+  selectedRow.value = null;
+  refreshTable(true);
+};
+// 获取状态颜色
+const getStatusColor = (status) => {
+   if (status===null || status===undefined) {
+    return
+  }
+  const val = Number(status);
+  const list = LOCAL_DICTS?.ZKZT_COLORS || [];
+  const hit = list.find((x) => Number(x?.value) === val);
+  return hit?.color || "#999";
+};
+// 暴露方法给父组件
+defineExpose({
+  refreshTable
+});
+
+onMounted(() => {
+  refreshTable();
+});
+</script>
+
+<style lang="scss" scoped>
+.ph-container {
+  padding: 0px 12px;
+}
+</style>
