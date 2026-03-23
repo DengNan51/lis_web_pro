@@ -65,11 +65,11 @@
             <el-input v-model="localForm.address" placeholder="请输入" clearable />
           </el-form-item>
         </div>
-        <!--<div class="w-[95%]">-->
-        <!--  <el-form-item label="互认标识" required prop="interRecognizeFlag">-->
-        <!--    <el-input v-model="localForm.interRecognizeFlag" placeholder="请输入" clearable />-->
-        <!--  </el-form-item>-->
-        <!--</div>-->
+        <div class="w-[95%]">
+          <el-form-item label="互认标识" required prop="mutualRecognitionCode">
+            <el-input v-model="localForm.mutualRecognitionCode" placeholder="请输入" clearable />
+          </el-form-item>
+        </div>
         <div class="w-[95%]">
           <el-form-item label="是否启用">
             <el-switch v-model="localForm.status" active-value="1" inactive-value="0" />
