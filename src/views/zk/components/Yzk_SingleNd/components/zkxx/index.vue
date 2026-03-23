@@ -88,7 +88,12 @@
         <div class="flex items-center">
           <el-button type="primary" @click="refreshRightTable">刷新</el-button>
           <el-button type="danger" @click="handleDelete">删除</el-button>
-          <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
+
+          <template v-if="!(isEditing || isAdd)">
+            <el-button type="primary" @click="handleAdd">新增</el-button>
+            <el-button type="primary" @click="handleEdit">编辑</el-button>
+          </template>
+
           <el-button v-else type="primary" @click="handleSave">保存</el-button>
           <zy-button type="primary" :disabled="isEditing" @click="handleReJudge">全部重新判定</zy-button>
           <el-button plain @click="handleOutOfControl">失控处理</el-button>
@@ -102,9 +107,19 @@
       <!-- 详细信息表格 -->
       <div class="flex-1 min-h-0 px-3 pb-3">
         <ShowTable ref="rightTableRef" class="flex-1" :columns="rightColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getRightListApi" @handleCurrentChange="onRightRowClick">
+          <!-- 接收日期可编辑 -->
+          <template #receiveDate="{ row }">
+            <el-date-picker v-if="row._isNew" v-model="row.receiveDate" type="date" value-format="YYYY-MM-DD" format="YYYY-MM-DD" size="small" placeholder="请选择" clearable class="!w-full" :disabled="row.auditStatus == '1'" />
+            <span v-else>{{ row.receiveDate }}</span>
+          </template>
+          <!-- 接收时间可编辑 -->
+          <template #receiveTime="{ row }">
+            <el-time-picker v-if="row._isNew" v-model="row.receiveTime" value-format="HH:mm:ss" format="HH:mm:ss" size="small" placeholder="请选择" clearable class="!w-full" :disabled="row.auditStatus == '1'" />
+            <span v-else>{{ row.receiveTime }}</span>
+          </template>
           <!-- 报告值可编辑 -->
           <template #emptyValue="{ row }">
-            <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'" />
+            <el-input v-if="isEditing || row._isNew" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'" />
             <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
           </template>
           <!-- 定性描述 -->
@@ -113,7 +128,7 @@
           </template>
           <!-- 备注可编辑 -->
           <template #remark="{ row }">
-            <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'" />
+            <el-input v-if="isEditing || row._isNew" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'" />
             <span v-else>{{ row.remark }}</span>
           </template>
           <!-- 质控状态 -->
@@ -199,6 +214,8 @@ const selectedLeftRow = ref(null);
 const selectedRightRow = ref(null);
 // 是否编辑状态
 const isEditing = ref(false);
+// 是否新增状态
+const isAdd = ref(false);
 
 // ECharts 组件引用数组
 const ljChartRefs = ref([]);
@@ -246,8 +263,8 @@ const leftColumns = ref([
 
 // 右侧表格列配置
 const rightColumns = ref([
-  { prop: "receiveDate", label: "接收日期", minWidth: 100 },
-  { prop: "receiveTime", label: "接收时间", minWidth: 100 },
+  { prop: "receiveDate", label: "接收日期", minWidth: 100, slotName: "receiveDate" },
+  { prop: "receiveTime", label: "接收时间", minWidth: 100, slotName: "receiveTime" },
   { prop: "emptyValue", label: "报告值", minWidth: 80, slotName: "emptyValue" },
   { prop: "measuredValue", label: "仪器原始结果", minWidth: 110 },
   { prop: "targetValue", label: "靶值", minWidth: 80 },
@@ -579,6 +596,44 @@ const handleDelete = async () => {
   }
 };
 
+// 新增
+const handleAdd = () => {
+  if (!selectedLeftRow.value || !props.selectedItem) {
+    ElMessage.warning("请先选择左侧数据");
+    return;
+  }
+  const tableData = rightTableRef.value?.tableData;
+  if (!tableData) {
+    ElMessage.warning("表格数据未加载");
+    return;
+  }
+
+  const base = tableData.length > 0 ? { ...tableData[tableData.length - 1] } : {};
+  const newRow = {
+    ...base,
+    id: undefined,
+    _isNew: true,
+    receiveDate: "",
+    receiveTime: "",
+    emptyValue: "",
+    remark: "",
+    outOfControlFlag: null,
+    outOfControlFlagName: "",
+    ruleName: "",
+    statusName: "",
+    qcOperatorName: "",
+    auditStatus: "0",
+    batchId: selectedLeftRow.value.batchId,
+    qcType: selectedLeftRow.value.qcType,
+    instrumentId: props.selectedItem.instrumentId,
+    itemId: props.selectedItem.itemId
+  };
+
+  tableData.unshift(newRow); // 新增在最前面
+
+  isAdd.value = true;
+};
+
 // 编辑
 const handleEdit = () => {
   isEditing.value = true;
@@ -606,13 +661,14 @@ const handleSave = async () => {
     // 构造保存参数：传整个table列表，报告值传字符串型
     const saveData = tableData.map((item) => ({
       ...item,
-      emptyValue: item.emptyValue?.toString() || "",
+      emptyValue: item.emptyValue?.toString() || ""
     }));
-
 
     const res = await getMaterialSave(saveData);
     if (res.code === 200) {
       isEditing.value = false;
+      isAdd.value = false;
+
       ElMessage.success("保存成功");
       refreshRightTable();
       // 更新图表数据
