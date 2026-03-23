@@ -12,7 +12,7 @@
     <div class="flex items-center gap-[12px] px-[12px] py-[8px] mb-[12px] border-b bg-[#f5f7fa]">
       <div class="flex items-center gap-2">
         <span class="text-gray-700">检验日期</span>
-        <el-date-picker v-model="formData.inspectionDate" type="date" placeholder="请选择" format="YYYY/MM/DD" value-format="YYYY/MM/DD" class="w-[180px]" />
+        <el-date-picker v-model="formData.inspectionDate" type="date" placeholder="请选择" format="YYYY-MM-DD" value-format="YYYY-MM-DD" class="w-[180px]" />
       </div>
       <div class="flex items-center gap-2">
         <span class="text-gray-700">样本号</span>
@@ -119,7 +119,7 @@ const selectedItems = ref([]);
 
 // 表单数据
 const formData = reactive({
-  inspectionDate: new Date().toISOString().split("T")[0].replace(/-/g, "/"), // 检验日期
+  inspectionDate: dayjs().format("YYYY-MM-DD"), // 检验日期
   sampleNos: "", // 样本号
   testGroupId: 0, // 检验组ID
   visitType: "", // 就诊类型
@@ -132,7 +132,7 @@ const formData = reactive({
   applyDeptName: "", // 科室名称
   applyUserCode: "", // 医生编码
   applyUserName: "", // 医生名称
-  sampleTime: dayjs().format("YYYY/MM/DD HH:mm"), // 采样时间
+  sampleTime: dayjs().format("YYYY-MM-DD HH:mm:ss"), // 采样时间
   diagName: "", // 临床诊断
   sampleRemark: "", // 样本备注
   urgentFlag: 0 // 加急标志
@@ -211,8 +211,8 @@ const formConfig = computed(() => [
     attrs: {
       type: "datetime",
       placeholder: "请选择",
-      format: "YYYY/MM/DD HH:mm",
-      valueFormat: "YYYY/MM/DD HH:mm"
+      format: "YYYY-MM-DD HH:mm:ss", // 修改日期格式 2026-03-19 09:27:00
+      valueFormat: "YYYY-MM-DD HH:mm:ss"
     }
   },
   {
@@ -267,7 +267,7 @@ const open = (data = []) => {
  */
 const resetForm = () => {
   Object.assign(formData, {
-    inspectionDate: new Date().toISOString().split("T")[0].replace(/-/g, "/"),
+    inspectionDate: dayjs().format("YYYY-MM-DD"),
     sampleNos: "",
     testGroupId: props.groupId || 0,
     visitType: "",
@@ -280,7 +280,7 @@ const resetForm = () => {
     applyDeptName: "",
     applyUserCode: "",
     applyUserName: "",
-    sampleTime: dayjs().format("YYYY/MM/DD HH:mm"),
+    sampleTime: dayjs().format("YYYY-MM-DD HH:mm:ss"),
     diagName: "",
     sampleRemark: "",
     urgentFlag: 0
