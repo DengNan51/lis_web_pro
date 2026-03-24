@@ -132,7 +132,7 @@ const formData = reactive({
   applyDeptName: "", // 科室名称
   applyUserCode: "", // 医生编码
   applyUserName: "", // 医生名称
-  sampleTime: dayjs().format("YYYY-MM-DD HH:mm"), // 采样时间
+  sampleTime: dayjs().format("YYYY-MM-DD HH:mm:ss"), // 采样时间
   diagName: "", // 临床诊断
   sampleRemark: "", // 样本备注
   urgentFlag: 0 // 加急标志
@@ -212,8 +212,8 @@ const formConfig = computed(() => [
     attrs: {
       type: "datetime",
       placeholder: "请选择",
-      format: "YYYY-MM-DD HH:mm", // 修改日期格式 2026-03-19 09:27:00
-      valueFormat: "YYYY-MM-DD HH:mm"
+      format: "YYYY-MM-DD HH:mm:ss", // 修改日期格式 2026-03-19 09:27:00
+      valueFormat: "YYYY-MM-DD HH:mm:ss"
     }
   },
   {
@@ -283,7 +283,7 @@ const resetForm = () => {
     applyDeptName: "",
     applyUserCode: "",
     applyUserName: "",
-    sampleTime: dayjs().format("YYYY-MM-DD HH:mm"),
+    sampleTime: dayjs().format("YYYY-MM-DD HH:mm:ss"),
     diagName: "",
     sampleRemark: "",
     urgentFlag: 0
