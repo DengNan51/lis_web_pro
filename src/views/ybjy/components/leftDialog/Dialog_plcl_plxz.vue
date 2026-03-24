@@ -147,7 +147,8 @@ const formConfig = computed(() => [
     span: 24,
     prop: "visitType",
     options: dicts.value.visitType,
-    attrs: { placeholder: "请选择", clearable: true, labelKey: "name", valueKey: "value" }
+    attrs: { placeholder: "请选择", clearable: true, labelKey: "name", valueKey: "value" },
+    rules: [{ required: true, message: "请选择就诊类型", trigger: "change" }],
   },
   {
     labelPosition: "left",
@@ -165,7 +166,7 @@ const formConfig = computed(() => [
     label: "姓名",
     span: 24,
     prop: "patientName",
-    rules: [{ required: true, message: "请输入姓名", trigger: "blur" }],
+    rules: [{ required: false, message: "请输入姓名", trigger: "blur" }],
     attrs: { placeholder: "请输入", clearable: true }
   },
   {
