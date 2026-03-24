@@ -355,6 +355,8 @@ const getChartData = async () => {
         phRef.value?.refreshTable();
       }
     } else {
+      console.log('没查到数据');
+      
       //获取失败，置空
       instrumentList.value = [];
       chartXAxisData.value = [];
@@ -363,8 +365,6 @@ const getChartData = async () => {
       dynamicHeaders.value = [];
       selectedInstrument.value = null;
       activeTab.value = "Dbxx";
-      dbxxRef.value?.refreshTable(true);
-      phRef.value?.refreshTable(true);
     }
   } catch (error) {
     //获取失败，置空
@@ -375,9 +375,6 @@ const getChartData = async () => {
     dynamicHeaders.value = [];
     selectedInstrument.value = null;
     activeTab.value = "Dbxx";
-    dbxxRef.value?.refreshTable(true);
-    phRef.value?.refreshTable(true);
-
   }
 };
 
