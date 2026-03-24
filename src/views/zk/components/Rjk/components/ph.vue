@@ -73,7 +73,7 @@ const columns = [
   { prop: "teaValue", label: "TEa", minWidth: 60 },
   { prop: "allowTeaValue", label: "允许TEa", minWidth: 80 },
   { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slot: "outOfControlFlagName" },
-  { prop: "outOfIsProcessed", label: "失控规则", minWidth: 100, slot: "outOfIsProcessed" },
+  { prop: "ruleName", label: "失控规则", minWidth: 100 },
   { prop: "qualitativeDesc", label: "定性描述", minWidth: 120 },
   { prop: "qcOperatorName", label: "操作者", minWidth: 80 },
   { prop: "auditStatusName", label: "审核状态", minWidth: 80 },

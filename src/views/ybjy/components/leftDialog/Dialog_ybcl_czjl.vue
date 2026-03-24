@@ -44,12 +44,8 @@ const columns = [
 
 const fetchList = async (params = {}) => {
   return ybjy_left_czjl_list({
-    pageNum: params.pageNum || 1,
-    pageSize: params.pageSize || 10,
-    offset: params.offset || 0,
-    module: sampleData.value?.module || "",
-    createTimeStart: params.createTimeStart || "",
-    createTimeEnd: params.createTimeEnd || ""
+    ...params,
+    module: sampleData.value?.module || ""
   });
 };
 

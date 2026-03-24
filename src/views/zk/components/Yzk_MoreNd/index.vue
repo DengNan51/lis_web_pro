@@ -6,7 +6,8 @@
       <el-select v-model="groupId" placeholder="请选择检验组" class="p-3" clearable>
         <el-option v-for="(item, index) in jyzList" :key="index" :label="item.tname" :value="item.id" />
       </el-select>
-      <ProjectTree ref="projectTreeRef" :tree-data="treeData" :current-key="currentTreeKey" @node-click="handleTreeNodeClick" />
+      <ProjectTree ref="projectTreeRef" :tree-data="treeData" :current-key="currentTreeKey"
+        @node-click="handleTreeNodeClick" />
     </div>
     <!-- 右侧区域 -->
     <div class="flex flex-1 flex-col overflow-hidden">
@@ -66,20 +67,21 @@ import {
 } from "@/api/server/zk/rjk.js";
 import { useTemplatePrint } from '@/hooks/useTemplatePrint';
 import DialogTemplatePrint from '@/components/templatePrint/index.vue';
+import { saveZkCharts } from "@/api/server/print"
 // 获取当月第一天和最后一天
 const getMonthRange = (date = new Date()) => {
   const year = date.getFullYear();
   const month = date.getMonth();
   const firstDay = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0);
-  
+
   const formatDate = (d) => {
     const y = d.getFullYear();
     const m = String(d.getMonth() + 1).padStart(2, '0');
     const day = String(d.getDate()).padStart(2, '0');
     return `${y}-${m}-${day}`;
   };
-  
+
   return [formatDate(firstDay), formatDate(lastDay)];
 };
 
@@ -183,7 +185,7 @@ const findFirstItem = (nodes) => {
 //获取检验组下拉数据
 const jyzList = ref([])
 const getjyzList = () => {
-  getCurrentUserCheckGroup({spcialtyType:1}).then(res => {
+  getCurrentUserCheckGroup({ spcialtyType: 1 }).then(res => {
     if (res.code === 200) {
       jyzList.value = res.data || []
       if (jyzList.value.length) {
@@ -241,20 +243,33 @@ const handlePrint = async () => {
     const selectedLeftRows = comRef.value.selectedLeftRows || [];
     console.log('selectedLeftRows:', selectedLeftRows);
     console.log('selectedItem:', selectedItem.value);
-    return;
 
-    try {
-      await openTemplatePrint({
-        rowData: { id: selectedItem.value?.itemId || 'chart_print' },
-        templateId: '1234567890', // 写死的模板ID
-        model: 'preview',
-        title: '质控图表预览',
-        showPrintBtn: true,
-        silent: false
-      });
-    } catch (error) {
-      console.error('打印预览失败:', error);
-      ElMessage.error('打印预览失败，请重试');
+    const res = await saveZkCharts({
+      batchIds: selectedLeftRows.map(row => row.batchId).filter(id => id),
+      instrumentId: selectedItem.value.instrumentId,
+      itemId: selectedItem.value.itemId,
+      chartImage: images[0]
+    })
+
+    if (res.code === 200) {
+      try {
+        await openTemplatePrint({
+          rowData: { id: selectedItem.value?.itemId || 'chart_print' },
+          searchParams: {
+            batchIds: selectedLeftRows.map(row => row.batchId).filter(id => id).join(','),
+            instrumentId: selectedItem.value.instrumentId,
+            itemId: selectedItem.value.itemId,
+          },
+          templateId: '2033808806496104448', // 写死的模板ID
+          model: 'preview',
+          title: '质控图表预览',
+          showPrintBtn: true,
+          silent: false
+        });
+      } catch (error) {
+        console.error('打印预览失败:', error);
+        ElMessage.error('打印预览失败，请重试');
+      }
     }
   } else {
     ElMessage.warning('请先选择质控信息查看图表');
@@ -269,13 +284,16 @@ onMounted(() => {
 .left_border {
   border-right: 1px solid var(--Gray-Gray3-, #e7e7e7);
 }
+
 .cx_border {
   border-bottom: 1px solid var(--Gray-Gray3-, #e7e7e7);
 }
+
 :deep(.content .el-tabs__nav) {
   padding: 0px 12px;
 }
+
 :deep(.content .el-tabs__header) {
-      margin-bottom: 0px !important;
+  margin-bottom: 0px !important;
 }
 </style>
