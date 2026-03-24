@@ -146,6 +146,7 @@ const formConfig = computed(() => [
     label: "就诊类型",
     span: 24,
     prop: "visitType",
+    rules: [{ required: true, message: "请选择样本类型", trigger: "change" }],
     options: dicts.value.visitType,
     attrs: { placeholder: "请选择", clearable: true, labelKey: "name", valueKey: "value" }
   },
@@ -165,7 +166,6 @@ const formConfig = computed(() => [
     label: "姓名",
     span: 24,
     prop: "patientName",
-    rules: [{ required: true, message: "请输入姓名", trigger: "blur" }],
     attrs: { placeholder: "请输入", clearable: true }
   },
   {
@@ -246,9 +246,11 @@ const tableData = ref([]);
 
 // 表格列配置
 const columns = computed(() => [
+  { prop: "groupItemName", label: "组合项目", minWidth: 120, showOverflowTooltip: true },
   { prop: "tname", label: "检测项目", minWidth: 120, showOverflowTooltip: true },
   { prop: "nameShort", label: "简称", minWidth: 80, showOverflowTooltip: true },
-  { prop: "resultValue", label: "结果值", minWidth: 120, slotName: "resultValue" }
+  { prop: "defaultValue", label: "当前结果", minWidth: 80, showOverflowTooltip: true },
+  { prop: "resultValue", label: "修改结果", minWidth: 120, slotName: "resultValue" }
 ]);
 
 /**

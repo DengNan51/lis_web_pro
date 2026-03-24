@@ -30,6 +30,12 @@ export const ybjy_ty_ybjg_unsetList = (data) => {
     data: data
   });
 };
+// 样本检验-微生物查询项目 post /sampleProcess/item/batchItemList
+export const ybjy_query_wsw_unsetList = (data) => {
+  return http.request("post", "/sampleProcess/item/batchItemList", {
+    data: data
+  });
+};
 
 // 样本检验-通用-一般结果 新增项目 post /sampleProcess/item/add
 export const ybjy_ty_ybjg_addItem = (data) => {

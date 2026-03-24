@@ -479,7 +479,7 @@ const handleIdOpCommand = (cmd) => {
     try {
       const res = await api({
         id: row.id,
-        dateType: "YM"
+        dateType: "JD"
       });
       
       if (res?.code === 0 || res?.code === 200) {
@@ -496,7 +496,7 @@ const handleIdOpCommand = (cmd) => {
     // 警告与危急值：
     // - dateType: 固定传 YM（药敏）
     // - itemResultId: 传当前选中鉴定结果行 id
-    dialogJgywjzRef.value?.open({ dateType: "YM", itemResultId: row.id });
+    dialogJgywjzRef.value?.open({ dateType: "JD", itemResultId: row.id });
   } else if (cmd === "positive") {
     // 报阳确认
     ElMessageBox.confirm('确认报阳吗？', '操作确认', {
