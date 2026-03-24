@@ -98,7 +98,7 @@
                 <span v-else>{{ row.remark }}</span>
               </template>
             </template>
-         <!-- 质控状态 -->
+            <!-- 质控状态 -->
              <template #outOfControlFlagName="{ row }">
             <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row.outOfControlFlag) }">
               {{ row.outOfControlFlagName }}
