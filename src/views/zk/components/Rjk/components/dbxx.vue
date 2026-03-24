@@ -100,6 +100,8 @@ const columns = computed(() => {
 
 // 获取列表数据API
 const getListApi = async (params) => {
+  console.log(props.instrumentInfo,'props.instrumentInfo');
+  
   try {
     if (!props.instrumentInfo?.id) {
       return {
@@ -111,7 +113,7 @@ const getListApi = async (params) => {
       };
     }
     const requestParams = {
-      instrumentId: props.instrumentInfo?.id || 0,
+      instrumentId: props.instrumentInfo?.id || null,
       date: props.date || ''
     };
     const res = await getCompareInfoGroupDetails(requestParams);

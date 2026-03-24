@@ -110,7 +110,7 @@ const emptyForm = {
   specialtyId: "",
   price: "",
   significance: "",
-  typeFlag: 1,
+  typeFlag: '1',
   chargeFlag: 0,
   reportFlag: 1,
   splitFlag: 0, //是否拆分
@@ -145,9 +145,9 @@ const formConfig = computed(() => [
     span: 8,
     prop: "typeFlag",
     options: [
-      { label: "单项", value: 1 },
-      { label: "组合", value: 2 },
-      { label: "组套", value: 3 }
+      { label: "单项", value: '1' },
+      { label: "组合", value: '2' },
+      { label: "组套", value: '3' }
     ]
   },
   {

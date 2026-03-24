@@ -17,7 +17,7 @@
           placeholder="请选择"
           clearable
           class="!w-[230px]"
-          :httpFn="cyzwh_getTableList"
+          :httpFn="cygwh_getTableList"
           :sendData="{ status: 1 }"
           label="tname"
           value="id"
@@ -82,7 +82,7 @@ import dayjs from "dayjs";
 import { useDicts } from "@/hooks/useDicts";
 import { reactive, ref, nextTick, onMounted } from "vue";
 import { specimen_page_api, constant_api } from "@/api/server/tjfx";
-import { cyzwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { cygwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 
 // 表格列配置

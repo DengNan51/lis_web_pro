@@ -16,7 +16,7 @@
 
                 <span class="text-sm text-gray-600">分管类型</span>
                 <searchSelectVal v-model="query.sampleGroupId" placeholder="请选择" clearable class="!w-[230px]"
-                    :httpFn="cyzwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+                    :httpFn="cygwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
                     pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
                     style="width: 230px" />
 
@@ -28,7 +28,7 @@
 
                 <span class="text-sm text-gray-600">采样员</span>
                 <searchSelectVal v-model="query.sampleUser" placeholder="请选择" clearable class="!w-[230px]"
-                    :httpFn="getRolePage" :sendData="{ status: 1 }" label="roleName" value="roleName" listName="records"
+                    :httpFn="getUserPage" :sendData="{ status: 1 }" label="name" value="name" listName="records"
                     pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
                     style="width: 230px" />
 
@@ -55,7 +55,12 @@
 
         <div class="flex-1 mt-2">
             <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
-                :get-list-api="getListApi" :is-loading="true" />
+                :get-list-api="getListApi" :is-loading="true">
+                     <template #urgentFlag="{ row }">
+          <el-tag type="danger" v-if="row.urgentFlag === '急'">急</el-tag>
+          <span v-else></span>
+        </template>
+            </ShowTable>
         </div>
     </div>
 </template>
@@ -67,10 +72,9 @@ import dayjs from "dayjs"
 import { useDicts } from "@/hooks/useDicts";
 import { reactive, ref, nextTick, onMounted } from "vue";
 import { sample_page_api, constant_api } from "@/api/server/tjfx"
-import { cyzwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
+import { cygwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 import { ElMessage } from "element-plus";
-import { getRolePage } from "@/api/server/xtsz/jcsjsz/jsgl"
-
+import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl"
 // 表格列配置
 const columns = [
     { prop: "sampleTime", label: "采样时间", minWidth: 120, showOverflowTooltip: true },
