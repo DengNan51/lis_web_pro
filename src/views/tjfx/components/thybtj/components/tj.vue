@@ -22,7 +22,7 @@
 
                 <span class="text-sm text-gray-600">分管类型</span>
                 <searchSelectVal v-model="query.sampleGroupId" placeholder="请选择" clearable class="!w-[230px]"
-                    :httpFn="cyzwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+                    :httpFn="cygwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
                     pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
                     style="width: 230px" />
 
@@ -52,7 +52,7 @@ import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
 import { reactive, ref, nextTick, onMounted, computed } from "vue";
 import { return_stat_api, constant_api } from "@/api/server/tjfx"
-import { cyzwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
+import { cygwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl"
 
 const { dicts } = useDicts([
