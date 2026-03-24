@@ -32,7 +32,7 @@ import { ref, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { ybjy_ty_ybjg_unsetList } from "@/api/server/ybjy/ybjy_right_ljz";
+import { ybjy_query_wsw_unsetList } from "@/api/server/ybjy/ybjy_right_ljz";
 
 const emits = defineEmits(["confirm"]);
 
@@ -89,7 +89,7 @@ const loadItemList = async () => {
 
   try {
     loading.value = true;
-    const res = await ybjy_ty_ybjg_unsetList({
+    const res = await ybjy_query_wsw_unsetList({
       testGroupId: groupId.value,
     });
 
@@ -121,6 +121,26 @@ const handleSelectionChange = (rows) => {
 };
 
 /**
+ * 处理已勾选的数据，行数据中没有itemList直接选择当前对象，有itemList的填充itemList里的对象
+ */
+const flattenArray = (arr) => {
+  const result = []
+  
+  for (const item of arr) {
+    if (item.itemList && Array.isArray(item.itemList) && item.itemList.length > 0) {
+      // 如果有 itemList，将 itemList 中的每一项添加到结果中
+      result.push(...item.itemList)
+    } else {
+      // 没有 itemList，直接添加原对象
+      result.push(item)
+    }
+  }
+  
+  return result
+}
+
+
+/**
  * 确认选择
  */
 const handleConfirm = () => {
@@ -128,10 +148,14 @@ const handleConfirm = () => {
     ElMessage.warning("请至少选择一个项目");
     return;
   }
-
-  emits("confirm", selectedRows.value);
+  // 使用 computed 计算处理后的数据
+   const processedData = computed(() => flattenArray(selectedRows.value))
+   console.log(processedData,'processedData');
+  emits("confirm", processedData.value);
   visible.value = false;
 };
+
+
 
 /**
  * 关闭弹窗

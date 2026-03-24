@@ -262,6 +262,7 @@ const getTableListApi = async (params) => {
   }
   let res = await ybjy_ty_ybjg_tableList({
     sampleId: props.sampleData.id,
+    testGroupId:props.groupId,
     ...params
   });
   return res;

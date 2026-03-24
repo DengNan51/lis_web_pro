@@ -132,7 +132,7 @@ const formData = reactive({
   applyDeptName: "", // 科室名称
   applyUserCode: "", // 医生编码
   applyUserName: "", // 医生名称
-  sampleTime: dayjs().format("YYYY-MM-DD HH:mm"), // 采样时间
+  sampleTime: dayjs().format("YYYY-MM-DD HH:mm:ss"), // 采样时间
   diagName: "", // 临床诊断
   sampleRemark: "", // 样本备注
   urgentFlag: 0 // 加急标志
@@ -146,6 +146,7 @@ const formConfig = computed(() => [
     label: "就诊类型",
     span: 24,
     prop: "visitType",
+    rules: [{ required: true, message: "请选择样本类型", trigger: "change" }],
     options: dicts.value.visitType,
     attrs: { placeholder: "请选择", clearable: true, labelKey: "name", valueKey: "value" },
     rules: [{ required: true, message: "请选择就诊类型", trigger: "change" }],
@@ -166,7 +167,6 @@ const formConfig = computed(() => [
     label: "姓名",
     span: 24,
     prop: "patientName",
-    rules: [{ required: false, message: "请输入姓名", trigger: "blur" }],
     attrs: { placeholder: "请输入", clearable: true }
   },
   {
@@ -212,8 +212,8 @@ const formConfig = computed(() => [
     attrs: {
       type: "datetime",
       placeholder: "请选择",
-      format: "YYYY-MM-DD HH:mm", // 修改日期格式 2026-03-19 09:27:00
-      valueFormat: "YYYY-MM-DD HH:mm"
+      format: "YYYY-MM-DD HH:mm:ss", // 修改日期格式 2026-03-19 09:27:00
+      valueFormat: "YYYY-MM-DD HH:mm:ss"
     }
   },
   {
@@ -247,9 +247,11 @@ const tableData = ref([]);
 
 // 表格列配置
 const columns = computed(() => [
+  { prop: "groupItemName", label: "组合项目", minWidth: 120, showOverflowTooltip: true },
   { prop: "tname", label: "检测项目", minWidth: 120, showOverflowTooltip: true },
   { prop: "nameShort", label: "简称", minWidth: 80, showOverflowTooltip: true },
-  { prop: "resultValue", label: "结果值", minWidth: 120, slotName: "resultValue" }
+  { prop: "defaultValue", label: "当前结果", minWidth: 80, showOverflowTooltip: true },
+  { prop: "resultValue", label: "修改结果", minWidth: 120, slotName: "resultValue" }
 ]);
 
 /**
@@ -281,7 +283,7 @@ const resetForm = () => {
     applyDeptName: "",
     applyUserCode: "",
     applyUserName: "",
-    sampleTime: dayjs().format("YYYY-MM-DD HH:mm"),
+    sampleTime: dayjs().format("YYYY-MM-DD HH:mm:ss"),
     diagName: "",
     sampleRemark: "",
     urgentFlag: 0
