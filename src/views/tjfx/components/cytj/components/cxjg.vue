@@ -55,7 +55,12 @@
 
         <div class="flex-1 mt-2">
             <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
-                :get-list-api="getListApi" :is-loading="true" />
+                :get-list-api="getListApi" :is-loading="true">
+                     <template #urgentFlag="{ row }">
+          <el-tag type="danger" v-if="row.urgentFlag === '急'">急</el-tag>
+          <span v-else></span>
+        </template>
+            </ShowTable>
         </div>
     </div>
 </template>
