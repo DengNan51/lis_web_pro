@@ -70,6 +70,25 @@ const props = defineProps({
 const chartDom = ref(null);
 let chartInstance = null;
 
+const handleLegendSelectChanged = (params) => {
+  if (!chartInstance) return;
+  // params.selected 包含所有系列的选中状态，例如 { '质控物1': true, '质控物2': false }
+  const currentOption = chartInstance.getOption();
+  const series = currentOption.series;
+
+  // 遍历所有系列，找到不正常点散点图并设置其显示状态
+  series.forEach((s) => {
+    if (s._parentSeriesName && params.selected[s._parentSeriesName] !== undefined) {
+      // 根据父系列的选中状态来显示/隐藏不正常点
+      const shouldShow = params.selected[s._parentSeriesName];
+      chartInstance.dispatchAction({
+        type: shouldShow ? "legendSelect" : "legendUnSelect",
+        name: s.name
+      });
+    }
+  });
+};
+
 // let xAxisData = [
 //   { pc: "1-1", date: "2025-01-01 00:10:00" },
 
@@ -109,12 +128,12 @@ const SYMBOLS = ["circle", "triangle", "diamond", "rect", "roundRect", "pin", "a
 const initChart = () => {
   if (!chartDom.value) return;
 
-  // 销毁已存在的实例
-  if (chartInstance) {
-    chartInstance.dispose();
+  // 只初始化一次，后续通过 setOption 进行更新
+  if (!chartInstance) {
+    chartInstance = echarts.init(chartDom.value);
+    // 只绑定一次，避免每次更新都重复 off/on
+    chartInstance.on("legendselectchanged", handleLegendSelectChanged);
   }
-
-  chartInstance = echarts.init(chartDom.value);
 
   // ========== 1. 读取图表配置参数 ==========
   const config = props.chartData.echartsConfig || {};
@@ -1055,30 +1074,9 @@ const initChart = () => {
     ]
   };
 
-  chartInstance.setOption(option);
+  // 不合并，直接替换，避免旧状态/旧 series 残留
+  chartInstance.setOption(option, true);
 
-  // 监听图例选择变化事件，控制不正常点的显示/隐藏
-  chartInstance.off("legendselectchanged"); // 先移除旧的监听器
-  chartInstance.on("legendselectchanged", (params) => {
-    // params.selected 包含所有系列的选中状态，例如 { '质控物1': true, '质控物2': false }
-    const currentOption = chartInstance.getOption();
-    const series = currentOption.series;
-
-    // 遍历所有系列，找到不正常点散点图并设置其显示状态
-    series.forEach((s, index) => {
-      if (s._parentSeriesName && params.selected[s._parentSeriesName] !== undefined) {
-        // 根据父系列的选中状态来显示/隐藏不正常点
-        const shouldShow = params.selected[s._parentSeriesName];
-        chartInstance.dispatchAction({
-          type: shouldShow ? "legendSelect" : "legendUnSelect",
-          name: s.name
-        });
-      }
-    });
-  });
-
-  // 监听窗口大小变化
-  window.addEventListener("resize", handleResize);
 };
 
 const handleResize = () => {
@@ -1099,6 +1097,9 @@ onMounted(() => {
   nextTick(() => {
     initChart();
   });
+
+  // 只绑定一次 resize，避免 watch 更新时重复绑定
+  window.addEventListener("resize", handleResize);
 });
 
 /**
