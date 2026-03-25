@@ -6,12 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "run-p \"build-only {@}\" --",
+    "build:dev": "rimraf dist && vite build --mode development",
     "build:online": "rimraf dist && vite build --mode online",
     "build:internaltest": "rimraf dist && vite build --mode internaltest",
     "build:qa": "rimraf dist && vite build --mode qa",
     "preview": "vite preview",
     "build-only": "vite build",
-    "type-check": "vue-tsc --build --force"
+    "type-check": "vue-tsc --build --force",
+    "set-max-old-space-size": "set NODE_OPTIONS=--max_old_space_size=8192"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.1",
