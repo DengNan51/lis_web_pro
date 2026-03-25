@@ -71,7 +71,8 @@ const emptyForm = {
     applyDeptCode: '',
     testGroupId: '',
     itemName: '',
-    isRecheck: false
+    isRecheck: false,
+    visitType: ''
 };
 const query = reactive({ ...emptyForm });
 
@@ -139,7 +140,7 @@ const spanMethod = ({ row, column, rowIndex, columnIndex }) => {
 
 const getListApi = async (params) => {
     try {
-        const { date, applyDeptCode, testGroupId, isRecheck, itemName } = query;
+        const { date, applyDeptCode, testGroupId, isRecheck, itemName, visitType } = query;
         const [startTime, stopTime] = date || [];
 
         // 调用列表查询接口
@@ -150,7 +151,8 @@ const getListApi = async (params) => {
             startTime: startTime || '',
             stopTime: stopTime || '',
             isRecheck: isRecheck ? 1 : '',
-            applyDeptCode, testGroupId, itemName
+            applyDeptCode, testGroupId, itemName,
+            visitType
         });
         if (res.code === 200) {
             const records = res.data || [];
@@ -160,9 +162,9 @@ const getListApi = async (params) => {
             const applyDeptCodesSet = new Set();
 
             records.forEach(record => {
-                // 从 sampleTypeList 数组中提取 code
-                if (Array.isArray(record.sampleTypeList)) {
-                    record.sampleTypeList.forEach(item => {
+                // 从 visitTypeList 数组中提取 code
+                if (Array.isArray(record.visitTypeList)) {
+                    record.visitTypeList.forEach(item => {
                         if (item.code) visitTypeCodesSet.add(item.code);
                     });
                 }
@@ -202,9 +204,9 @@ const getListApi = async (params) => {
                         transformed[`visitType_${code}`] = 0;
                     });
 
-                    // 将 sampleTypeList 数组转换为对象属性
-                    if (Array.isArray(record.sampleTypeList)) {
-                        record.sampleTypeList.forEach(item => {
+                    // 将 visitTypeList 数组转换为对象属性
+                    if (Array.isArray(record.visitTypeList)) {
+                        record.visitTypeList.forEach(item => {
                             transformed[`visitType_${item.code}`] = item.count;
                         });
                     }

@@ -48,7 +48,7 @@
         />
 
         <span class="text-sm text-gray-600">项目结果状态</span>
-        <el-select v-model="query.alertLevel" placeholder="请选择采样员" class="w-[230px]" clearable>
+        <el-select v-model="query.alertLevel" placeholder="请选择项目结果状态" class="w-[230px]" clearable>
           <el-option v-for="(item, index) in resultStatusList" :key="index" :label="item.label" :value="item.value" />
         </el-select>
 
@@ -84,7 +84,7 @@ const columns = [
   { prop: "patientName", label: "姓名", showOverflowTooltip: true },
   { prop: "patientSexName", label: "性别", showOverflowTooltip: true },
   { prop: "age", label: "年龄", showOverflowTooltip: true },
-  { prop: "sampleGroupId", label: "分管类型", showOverflowTooltip: true },
+  { prop: "sampleGroupName", label: "分管类型", showOverflowTooltip: true },
   { prop: "sampleType", label: "样本类型", showOverflowTooltip: true },
   { prop: "barCode", label: "条码号", showOverflowTooltip: true },
   { prop: "urgentFlag", label: "急", showOverflowTooltip: true },

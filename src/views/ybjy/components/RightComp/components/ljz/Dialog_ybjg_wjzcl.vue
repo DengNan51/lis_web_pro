@@ -28,7 +28,7 @@
             <div class="flex items-center gap-6">
               <div class="flex items-center gap-2">
                 <span class="text-sm">发送状态:</span>
-                <el-radio-group v-model="reportQueryForm.isCriticalSent">
+                <el-radio-group v-model="reportQueryForm.isCriticalSent" @change="handleQuery">
                   <el-radio value="-1">全部</el-radio>
                   <el-radio value="0">未发送</el-radio>
                   <el-radio value="1">已发送</el-radio>
@@ -37,7 +37,7 @@
 
               <div class="flex items-center gap-2">
                 <span class="text-sm">处理状态:</span>
-                <el-radio-group v-model="reportQueryForm.processStatus">
+                <el-radio-group v-model="reportQueryForm.processStatus" @change="handleQuery">
                   <el-radio value="-1">全部</el-radio>
                   <el-radio value="1">已处理</el-radio>
                   <el-radio value="0">未处理</el-radio>
@@ -60,7 +60,7 @@
           <div class="flex-shrink-0 p-4">
             <div class="flex items-center gap-2">
               <span class="text-sm">电话通知状态:</span>
-              <el-radio-group v-model="phoneQueryForm.telephoneNotificationStatus">
+              <el-radio-group v-model="phoneQueryForm.telephoneNotificationStatus" @change="handleQuery">
                 <el-radio value="-1">全部</el-radio>
                 <el-radio value="0">未通知</el-radio>
                 <el-radio value="1">通知成功</el-radio>
