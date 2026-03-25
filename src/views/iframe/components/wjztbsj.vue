@@ -1,18 +1,24 @@
 <template>
     <div class="flex items-center gap-3 flex-wrap mb-[12px] w-full">
-        <div class="flex w-full pr-[170px]" style="justify-content: space-between;">
-            <div>通用</div>
-            <div>分钟</div>
+        <!-- 固定的第一行：通用 -->
+        <div class="flex items-center gap-[12px] flex-wrap w-full">
+            <el-input v-model="generalKeyword" class="flex-1" readonly>
+            </el-input>
+            <el-input v-model="generalTime" class="w-[160px]" type="number">
+                <template #append>分钟</template>
+            </el-input>
         </div>
-        <div class="flex items-center gap-[12px] flex-wrap w-full" v-for="(_, idx) in items.length" :key="idx">
+
+        <!-- 动态添加的行 -->
+        <div class="flex items-center gap-[12px] flex-wrap w-full" v-for="(_, idx) in dynamicItems.length" :key="idx">
             <el-select v-model="visitTypes[idx]" placeholder="请选择就诊类型" class="flex-1" clearable>
                 <el-option v-for="(option, index) in visitTypeOptions" :key="index" :label="option.name"
                     :value="option.value" :disabled="isOptionDisabled(option.value, idx)" />
             </el-select>
-            <el-input v-model="keywords[idx]" class="w-[160px]" type="number">
+            <el-input v-model="timeValues[idx]" class="w-[160px]" type="number">
                 <template #append>分钟</template>
             </el-input>
-            <el-button type="danger" @click="removeItem(idx)" v-if="items.length > 1">删除</el-button>
+            <el-button type="danger" @click="removeItem(idx)" v-if="dynamicItems.length > 1">删除</el-button>
         </div>
         <el-button type="primary" @click="addItem" class="w-full">添加</el-button>
     </div>
@@ -35,12 +41,16 @@ const emit = defineEmits(["change"]);
 // 获取就诊类型字典数据
 const { dicts } = useDicts(["visitType"]);
 
-// 动态项目数组，默认4个
-const items = ref(Array(4).fill(null));
+// 固定的第一行数据
+const generalKeyword = ref("通用");
+const generalTime = ref("");
+
+// 动态项目数组，默认3个（因为第一个固定了）
+const dynamicItems = ref(Array(3).fill(null));
 // 存储select的值
-const visitTypes = ref(Array(4).fill(""));
-// 存储input的值
-const keywords = ref(Array(4).fill(""));
+const visitTypes = ref(Array(3).fill(""));
+// 存储时间值
+const timeValues = ref(Array(3).fill(""));
 
 // 就诊类型选项数据
 const visitTypeOptions = ref([]);
@@ -68,18 +78,18 @@ const getVisitTypeOptions = async () => {
 
 // 添加项目
 const addItem = () => {
-    items.value.push(null);
+    dynamicItems.value.push(null);
     visitTypes.value.push("");
-    keywords.value.push("");
+    timeValues.value.push("");
     emitChange();
 };
 
 // 删除项目
 const removeItem = (index) => {
-    if (items.value.length > 1) {
-        items.value.splice(index, 1);
+    if (dynamicItems.value.length > 1) {
+        dynamicItems.value.splice(index, 1);
         visitTypes.value.splice(index, 1);
-        keywords.value.splice(index, 1);
+        timeValues.value.splice(index, 1);
         emitChange();
     }
 };
@@ -92,8 +102,14 @@ const isOptionDisabled = (optionValue, currentIndex) => {
 // 监听数据变化并通知父组件
 const emitChange = () => {
     emit('change', {
-        visitTypes: visitTypes.value,
-        keywords: keywords.value
+        general: {
+            keyword: generalKeyword.value,
+            time: generalTime.value
+        },
+        dynamic: {
+            visitTypes: visitTypes.value,
+            timeValues: timeValues.value
+        }
     });
 };
 
@@ -105,7 +121,7 @@ watch(() => dicts.value.visitType, (newVal) => {
 }, { deep: true });
 
 // 监听数据变化
-watch([visitTypes, keywords], emitChange, { deep: true });
+watch([visitTypes, timeValues, generalKeyword, generalTime], emitChange, { deep: true });
 
 // 组件挂载时获取数据
 onMounted(() => {
@@ -114,9 +130,11 @@ onMounted(() => {
 
 // 暴露数据供父组件访问
 defineExpose({
+    generalKeyword,
+    generalTime,
     visitTypes,
-    keywords,
-    items,
+    timeValues,
+    dynamicItems,
     visitTypeOptions
 });
 </script>

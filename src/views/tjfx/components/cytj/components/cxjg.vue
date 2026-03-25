@@ -28,7 +28,7 @@
 
                 <span class="text-sm text-gray-600">采样员</span>
                 <searchSelectVal v-model="query.sampleUser" placeholder="请选择" clearable class="!w-[230px]"
-                    :httpFn="getUserPage" :sendData="{ status: 1 }" label="name" value="name" listName="records"
+                    :httpFn="getUserPage" :sendData="{ status: 1 }" label="name" value="employeeCode" listName="records"
                     pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
                     style="width: 230px" />
 
