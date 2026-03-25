@@ -10,7 +10,7 @@
 
                 <span class="text-sm text-gray-600">退回类型</span>
                 <el-select v-model="query.returnType" placeholder="请选择退回类型" class="w-[200px]" clearable>
-                    <el-option v-for="(item, index) in dicts.reject_type" :key="index" :label="item.label"
+                    <el-option v-for="(item, index) in dicts.reject_type" :key="index" :label="item.name"
                         :value="item.value" />
                 </el-select>
 

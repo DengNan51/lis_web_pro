@@ -4,7 +4,9 @@
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
         <span class="text-sm text-gray-600">退回时间</span>
-        <el-date-picker v-model="query.date" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
+        <el-date-picker v-model="query.date" type="daterange" range-separator="-" start-placeholder="开始日期"
+          end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD"
+          :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
 
         <span class="text-sm text-gray-600">退回类型</span>
         <el-select v-model="query.returnType" placeholder="请选择退回类型" class="w-[230px]" clearable>
@@ -12,47 +14,22 @@
         </el-select>
 
         <span class="text-sm text-gray-600">送检机构</span>
-        <searchSelectVal
-          v-model="query.patientOrgId"
-          placeholder="请选择"
-          clearable
-          class="!w-[230px]"
-          :httpFn="getPrganizationPage"
-          :sendData="{ status: 1 }"
-          label="orgName"
-          value="id"
-          listName="records"
-          pageSizeKey="pageSize"
-          pageKey="pageNum"
-          :includeKeyword="true"
-          :defaults="[]"
-          style="width: 230px"
-        />
+        <searchSelectVal v-model="query.patientOrgId" placeholder="请选择" clearable class="!w-[230px]"
+          :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id" listName="records"
+          pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 230px" />
 
         <span class="text-sm text-gray-600">分管类型</span>
-        <searchSelectVal
-          v-model="query.sampleGroupId"
-          placeholder="请选择"
-          clearable
-          class="!w-[230px]"
-          :httpFn="cygwh_getTableList"
-          :sendData="{ status: 1 }"
-          label="tname"
-          value="id"
-          listName="records"
-          pageSizeKey="pageSize"
-          pageKey="pageNum"
-          :includeKeyword="true"
-          :defaults="[]"
-          style="width: 230px"
-        />
+        <searchSelectVal v-model="query.sampleGroupId" placeholder="请选择" clearable class="!w-[230px]"
+          :httpFn="cygwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+          pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 230px" />
 
         <span class="text-sm text-gray-600">样本类型</span>
         <el-select v-model="query.sampleType" placeholder="请选择样本类型" class="w-[230px]" clearable>
           <el-option v-for="(item, index) in dicts.sample_type" :key="index" :label="item.name" :value="item.value" />
         </el-select>
 
-        <el-input v-model="query.keyword" placeholder="请输入条码号、项目名称、项目简码、姓名、登记号、就诊号" class="w-[450px]" clearable></el-input>
+        <el-input v-model="query.keyword" placeholder="请输入条码号、项目名称、项目简码、姓名、登记号、就诊号" class="w-[450px]"
+          clearable></el-input>
 
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
@@ -61,7 +38,8 @@
     </div>
 
     <div class="flex-1 mt-2">
-      <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true" :get-list-api="getListApi" :is-loading="true" />
+      <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
+        :get-list-api="getListApi" :is-loading="true" />
     </div>
   </div>
 </template>
@@ -115,13 +93,14 @@ const emptyForm = {
   patientOrgId: "",
   sampleType: "",
   keyword: "",
-  returnType: ""
+  returnType: "",
+  sampleGroupId: ""
 };
 const query = reactive({ ...emptyForm });
 
 const getListApi = async (params) => {
   try {
-    const { date, returnType, patientOrgId, sampleType, keyword } = query;
+    const { date, returnType, patientOrgId, sampleType, keyword, sampleGroupId } = query;
     const [startTime, stopTime] = date || [];
 
     // 调用列表查询接口
@@ -134,7 +113,8 @@ const getListApi = async (params) => {
       returnType,
       patientOrgId,
       sampleType,
-      keyword
+      keyword,
+      sampleGroupId
     });
     if (res.code === 200) {
       return {
