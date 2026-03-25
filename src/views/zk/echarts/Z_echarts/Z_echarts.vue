@@ -1075,7 +1075,7 @@ const initChart = () => {
   };
 
   // 不合并，直接替换，避免旧状态/旧 series 残留
-  chartInstance.setOption(option);
+  chartInstance.setOption(option, true);
 
 };
 

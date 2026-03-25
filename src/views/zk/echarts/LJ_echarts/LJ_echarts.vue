@@ -1431,7 +1431,7 @@ const initOrUpdateChart = () => {
     ]
   };
 
-  myChart.setOption(option); // true表示不合并，直接替换
+  myChart.setOption(option, true); // true表示不合并，直接替换
 };
 
 // 组件挂载时初始化图表
