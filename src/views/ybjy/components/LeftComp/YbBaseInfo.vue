@@ -122,7 +122,7 @@ const emptyForm = {
   applyUserName: "", // 申请人名称
   inspectionComment: "", // 检验评语
   remark:'',//样本备注
-  outHospitalNo: "", //就诊号
+  visitNo: "", //就诊号
   inHospitalNo: "" //住院号
 };
 
@@ -192,7 +192,7 @@ const formConfig = computed(() => {
         readonly: disabled || isBarCodeDisabled.value
       }
     },
-    // 就诊号
+    // 登记号
     {
       type: "input",
       label: "登记号",
@@ -308,7 +308,7 @@ const formConfig = computed(() => {
       type: "input",
       label: "就诊号",
       labelPosition: "left",
-      prop: "outHospitalNo",
+      prop: "visitNo",
       span: 24,
       attrs: {
         placeholder: "",
