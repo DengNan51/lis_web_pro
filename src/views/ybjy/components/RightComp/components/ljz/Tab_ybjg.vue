@@ -134,6 +134,7 @@ import {
 import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
 import yzjgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
+import { emitter } from "@/utils/eventEmitter.js";
 // 组件选项
 defineOptions({
   name: "Tab_ybjg"
@@ -647,7 +648,10 @@ const handleSave = async () => {
       ElMessage.success("保存成功");
       // 刷新表格
       if (tableRef.value?.getList) {
-        tableRef.value.getList({}, true);
+        await tableRef.value.getList({}, true);
+        const count = tableRef.value?.tableData?.length;
+        // 更新选中项目数量
+        emitter.emit("onChangeSelectedCount", count);
       }
     } else {
     }
@@ -665,7 +669,10 @@ const handleDeleteItem = async (rows) => {
       ElMessage.success("删除成功");
       // 刷新表格
       if (tableRef.value?.getList) {
-        tableRef.value.getList({}, true);
+        await tableRef.value.getList({}, true);
+        const count = tableRef.value?.tableData?.length;
+        // 更新选中项目数量
+        emitter.emit("onChangeSelectedCount", count);
       }
     } else {
     }
@@ -675,10 +682,13 @@ const handleDeleteItem = async (rows) => {
 };
 
 // 新增项目成功回调 - 刷新表格
-const handleAddItemSuccess = () => {
+const handleAddItemSuccess = async () => {
   // 刷新表格
   if (tableRef.value?.getList) {
-    tableRef.value.getList({}, true);
+    await tableRef.value.getList({}, true);
+    const count = tableRef.value?.tableData?.length;
+    // 更新选中项目数量
+    emitter.emit("onChangeSelectedCount", count);
   }
   // 刷新图片
   loadImageList();
