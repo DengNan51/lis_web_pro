@@ -126,7 +126,7 @@
           :get-list-api="getTableListApi"
           :highlight-current-row="true"
           row-key="id"
-          :reserve-selection="true"
+          :reserve-selection="false"
           :pagination-is-show="false"
           :isShowSelection="true"
           selection-width="40px"
