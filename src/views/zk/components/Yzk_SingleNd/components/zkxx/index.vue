@@ -90,7 +90,7 @@
           <el-button type="danger" @click="handleDelete">删除</el-button>
 
           <template v-if="!(isEditing || isAdd)">
-            <el-button type="primary" :disabled="!selectedRightRow" @click="handleAdd">新增</el-button>
+            <el-button type="primary" :disabled="!selectedRightRow?.id" @click="handleAdd">新增</el-button>
             <el-button type="primary" @click="handleEdit">编辑</el-button>
           </template>
 
