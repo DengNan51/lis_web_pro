@@ -109,13 +109,27 @@
         <ShowTable ref="rightTableRef" class="flex-1" :columns="rightColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getRightListApi" @handleCurrentChange="onRightRowClick">
           <!-- 接收日期可编辑 -->
           <template #receiveDate="{ row }">
-            <el-date-picker v-if="row._isNew" v-model="row.receiveDate" type="date" value-format="YYYY-MM-DD" format="YYYY-MM-DD" size="small" placeholder="请选择" clearable class="!w-full" :disabled="row.auditStatus == '1'" :disabled-date="(date) => {
-              if (!dateRange.value || dateRange.value.length !== 2) return false;
-              const startDate = new Date(dateRange.value[0]);
-              const endDate = new Date(dateRange.value[1]);
-              const currentDate = new Date(date);
-              return currentDate < startDate || currentDate > endDate;
-            }" />
+            <el-date-picker
+              v-if="row._isNew"
+              v-model="row.receiveDate"
+              type="date"
+              value-format="YYYY-MM-DD"
+              format="YYYY-MM-DD"
+              size="small"
+              placeholder="请选择"
+              clearable
+              class="!w-full"
+              :disabled="row.auditStatus == '1'"
+              :disabled-date="
+                (date) => {
+                  if (!dateRange.value || dateRange.value.length !== 2) return false;
+                  const startDate = new Date(dateRange.value[0]);
+                  const endDate = new Date(dateRange.value[1]);
+                  const currentDate = new Date(date);
+                  return currentDate < startDate || currentDate > endDate;
+                }
+              "
+            />
             <span v-else>{{ row.receiveDate }}</span>
           </template>
           <!-- 接收时间可编辑 -->
@@ -429,7 +443,8 @@ const updateChartData = async (row) => {
       startTime: dateRange.value?.[0] || "",
       endTime: dateRange.value?.[1] || "",
       instrumentId: props.selectedItem?.instrumentId,
-      itemId: props.selectedItem?.itemId
+      itemId: props.selectedItem?.itemId,
+      deleteDateFlag: row?.config?.showPoints ? 1 : 0
     };
 
     const qRes = await getMonthlyQualitativeGraphic(requestParams);
@@ -462,7 +477,8 @@ const updateChartData = async (row) => {
           warningColor: "#FF9933",
           outOfControlColor: "#E53935",
           verticalLineColor: "#2E7D32",
-          splitLineColor: "#2E7D32"
+          splitLineColor: "#2E7D32",
+          ...row?.config
         }
       }));
       await nextTick();
@@ -481,7 +497,8 @@ const updateChartData = async (row) => {
       startTime: dateRange.value?.[0] || "",
       endTime: dateRange.value?.[1] || "",
       instrumentId: props.selectedItem?.instrumentId,
-      itemId: props.selectedItem?.itemId
+      itemId: props.selectedItem?.itemId,
+      deleteDateFlag: row?.config?.showPoints ? 1 : 0
     };
     const res = await getMonthlyLjGraphic(requestParams);
     if (res && res.code === 200 && Array.isArray(res.data) && res.data.length > 0) {
@@ -509,7 +526,8 @@ const updateChartData = async (row) => {
           hiddenTopLine: true,
           warningColor: "#FF9933",
           outOfControlColor: "#E53935",
-          verticalLineColor: "#2E7D32"
+          verticalLineColor: "#2E7D32",
+          ...row?.config
         },
         yAxisData: ljData.yAxisData,
         markLines: ljData.markLines,
@@ -559,7 +577,8 @@ const updateChartData = async (row) => {
           warningColor: "#FF9933",
           outOfControlColor: "#E53935",
           verticalLineColor: "#2E7D32",
-          splitLineColor: "#2E7D32"
+          splitLineColor: "#2E7D32",
+          ...row?.config
         }
       }));
       await nextTick();
@@ -624,7 +643,7 @@ const handleAdd = () => {
     receiveDate: "",
     receiveTime: "",
     emptyValue: "",
-    remark: "",
+    remark: ""
   };
 
   tableData.unshift(newRow); // 新增在最前面
@@ -650,13 +669,11 @@ const handleSave = async () => {
     const item = tableData[i];
     if (item._isNew) {
       // 查找相同日期的已有数据
-      const existingItem = tableData.find(existing => 
-        !existing._isNew && existing.receiveDate === item.receiveDate
-      );
-      
+      const existingItem = tableData.find((existing) => !existing._isNew && existing.receiveDate === item.receiveDate);
+
       if (existingItem) {
         // 复制除日期、接收时间、报告值外的所有字段
-        const { receiveDate, receiveTime, emptyValue, remark, id,  ...rest } = existingItem;
+        const { receiveDate, receiveTime, emptyValue, remark, id, ...rest } = existingItem;
         Object.assign(item, rest);
       }
     }
@@ -764,33 +781,42 @@ const handleSetDisplayData = () => {
 };
 
 // 保存LJ图配置
-const handleSaveConfig = (config) => {
-  if (ljChartDataList.value && ljChartDataList.value.length > 0) {
-    ljChartDataList.value = ljChartDataList.value.map((item) => ({
-      ...item,
-      echartsConfig: { ...config }
-    }));
-    ElMessage.success("LJ图配置已保存");
-  }
+const handleSaveConfig = async (config) => {
+  // 当前配置需要刷新图表数据
+  await updateChartData({
+    ...selectedLeftRow.value,
+    config
+  });
+  // if (ljChartDataList.value && ljChartDataList.value.length > 0) {
+  //   ljChartDataList.value = ljChartDataList.value.map((item) => ({
+  //     ...item,
+  //     echartsConfig: { ...config }
+  //   }));
+  //   ElMessage.success("LJ图配置已保存");
+  // }
 };
 
 // 保存Z图配置
-const handleSaveZConfig = (config) => {
-  if (zChartDataList.value && zChartDataList.value.length > 0) {
-    zChartDataList.value = zChartDataList.value.map((item) => ({
-      ...item,
-      echartsConfig: { ...config }
-    }));
-    ElMessage.success("Z图配置已保存");
-  }
-
-  if (qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
-    qualitativeChartDataList.value = qualitativeChartDataList.value.map((item) => ({
-      ...item,
-      echartsConfig: { ...config }
-    }));
-    ElMessage.success("Z图配置已保存");
-  }
+const handleSaveZConfig = async (config) => {
+  await updateChartData({
+    ...selectedLeftRow.value,
+    config
+  });
+  // if (zChartDataList.value && zChartDataList.value.length > 0) {
+  //   zChartDataList.value = zChartDataList.value.map((item) => ({
+  //     ...item,
+  //     echartsConfig: { ...config }
+  //   }));
+  //   ElMessage.success("Z图配置已保存");
+  // }
+  //
+  // if (qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
+  //   qualitativeChartDataList.value = qualitativeChartDataList.value.map((item) => ({
+  //     ...item,
+  //     echartsConfig: { ...config }
+  //   }));
+  //   ElMessage.success("定性图配置已保存");
+  // }
 };
 
 // 刷新左侧表格
