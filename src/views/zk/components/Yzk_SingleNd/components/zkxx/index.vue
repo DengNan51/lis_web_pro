@@ -94,7 +94,7 @@
             <el-button type="primary" @click="handleEdit">编辑</el-button>
           </template>
 
-          <el-button v-else type="primary" @click="handleSave">保存</el-button>
+          <el-button v-else type="primary" :loading="isSaving" @click="handleSave">保存</el-button>
           <zy-button type="primary" :disabled="isEditing" @click="handleReJudge">全部重新判定</zy-button>
           <el-button plain @click="handleOutOfControl">失控处理</el-button>
         </div>
@@ -212,6 +212,8 @@ const selectedRightRow = ref(null);
 const isEditing = ref(false);
 // 是否新增状态
 const isAdd = ref(false);
+// 是否保存中
+const isSaving = ref(false);
 
 // ECharts 组件引用数组
 const ljChartRefs = ref([]);
@@ -682,6 +684,7 @@ const handleSave = async () => {
   }
 
   try {
+    isSaving.value = true;
     // 构造保存参数：传整个table列表，报告值传字符串型
     const saveData = tableData.map((item) => ({
       ...item,
@@ -692,15 +695,18 @@ const handleSave = async () => {
     if (res.code === 200) {
       isEditing.value = false;
       isAdd.value = false;
+      isSaving.value = false;
 
       ElMessage.success("保存成功");
       refreshRightTable();
       // 更新图表数据
       updateChartData(selectedLeftRow.value);
     } else {
+      isSaving.value = false;
       ElMessage.error(res.message || "保存失败");
     }
   } catch (error) {
+    isSaving.value = false;
     console.error("保存失败:", error);
     ElMessage.error("保存失败");
   }
