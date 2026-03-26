@@ -177,6 +177,7 @@ import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
+import _ from "lodash";
 import {
   getMaterialList, //质控信息列表
   getMaterialDetailList, //详细信息（质控信息右边的表格）
@@ -421,7 +422,7 @@ const onLeftRowClick = (row) => {
 };
 
 // 更新图表数据
-const updateChartData = async (row) => {
+const updateChartData = _.debounce(async (row) => {
   if (!row) {
     ljChartDataList.value = [];
     showLjChart.value = false;
@@ -588,7 +589,7 @@ const updateChartData = async (row) => {
       showZChart.value = false;
     }
   }
-};
+}, 500);
 
 // 右侧行点击事件
 const onRightRowClick = (row) => {
