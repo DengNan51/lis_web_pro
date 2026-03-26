@@ -388,7 +388,7 @@ const getCompareHeaders = async (selection) => {
 };
 
 // 更新图表数据
-const updateChartData = async () => {
+const updateChartData = async (config) => {
   const selectedRows = selectedLeftRows.value;
 
   if (selectedRows.length === 0) {
@@ -415,7 +415,8 @@ const updateChartData = async () => {
     startTime: dateRange.value?.[0] || "",
     endTime: dateRange.value?.[1] || "",
     instrumentId: props.selectedItem?.instrumentId,
-    itemId: props.selectedItem?.itemId
+    itemId: props.selectedItem?.itemId,
+    deleteDateFlag: config?.showPoints ? '1' : '0'
   };
 
   // 定量：LJ 图
@@ -450,7 +451,8 @@ const updateChartData = async () => {
           hiddenTopLine: true,
           warningColor: "#FF9933",
           outOfControlColor: "#E53935",
-          verticalLineColor: "#2E7D32"
+          verticalLineColor: "#2E7D32",
+          ...config
         },
         yAxisData: ljData.yAxisData,
         markLines: ljData.markLines,
@@ -496,7 +498,8 @@ const updateChartData = async () => {
           warningColor: "#FF9933",
           outOfControlColor: "#E53935",
           verticalLineColor: "#2E7D32",
-          splitLineColor: "#2E7D32"
+          splitLineColor: "#2E7D32",
+          ...config
         }
       }));
       await nextTick();
@@ -549,7 +552,8 @@ const updateChartData = async () => {
           warningColor: "#FF9933",
           outOfControlColor: "#E53935",
           verticalLineColor: "#2E7D32",
-          splitLineColor: "#2E7D32"
+          splitLineColor: "#2E7D32",
+          ...config
         }
       }));
       await nextTick();
@@ -579,17 +583,22 @@ const handleSetDisplayData = () => {
 
 // 保存LJ图配置
 const handleSaveConfig = (config) => {
-  if (ljChartDataList.value && ljChartDataList.value.length > 0) {
-    ljChartDataList.value = ljChartDataList.value.map((item) => ({
-      ...item,
-      echartsConfig: { ...config }
-    }));
-    ElMessage.success("LJ图配置已保存");
-  }
+  updateChartData(config);
+
+  // if (ljChartDataList.value && ljChartDataList.value.length > 0) {
+  //   ljChartDataList.value = ljChartDataList.value.map((item) => ({
+  //     ...item,
+  //     echartsConfig: { ...config }
+  //   }));
+  //   ElMessage.success("LJ图配置已保存");
+  // }
 };
 
 // 保存Z图配置
 const handleSaveZConfig = (config) => {
+  updateChartData(config);
+  return
+
   if (zChartDataList.value && zChartDataList.value.length > 0) {
     zChartDataList.value = zChartDataList.value.map((item) => ({
       ...item,
