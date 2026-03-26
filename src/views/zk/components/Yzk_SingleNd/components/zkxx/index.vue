@@ -646,7 +646,13 @@ const handleAdd = () => {
 
   console.log(newRow);
 
-  tableData.unshift(newRow); // 新增在最前面
+  // 插入到选中行的下方
+  const selectedIndex = tableData.indexOf(selectedRightRow.value);
+  if (selectedIndex !== -1) {
+    tableData.splice(selectedIndex + 1, 0, newRow);
+  } else {
+    tableData.unshift(newRow);
+  }
 
   isAdd.value = true;
 };
