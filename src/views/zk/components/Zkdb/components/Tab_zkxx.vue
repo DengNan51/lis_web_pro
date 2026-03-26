@@ -349,43 +349,49 @@ const getTableListApi = async (params) => {
  * 详细信息标签页调用对比信息接口
  * 其他标签页调用质控详情接口（根据id）
  */
-const getCompareListApi = async (params) => {
-  const { tabName, qcMaterialId, selectedMaterialBatchIds } = params;
+const getCompareListApi = _.debounce(async (params) => {
+  return new Promise(async (resolve) => {
+    const { tabName, qcMaterialId, selectedMaterialBatchIds } = params;
 
-  if (!selectedMaterialBatchIds || selectedMaterialBatchIds.length === 0) {
-    return { code: 200, data: { records: [], total: 0 } };
-  }
+    if (!selectedMaterialBatchIds || selectedMaterialBatchIds.length === 0) {
+      resolve({ code: 200, data: { records: [], total: 0 } });
+      return;
+    }
 
-  // 详细信息标签页：调用对比数据接口
-  if (tabName === "对比信息") {
+    // 详细信息标签页：调用对比数据接口
+    if (tabName === "对比信息") {
+      const queryParams = {
+        outOfIsCal: outOfIsCal.value,
+        showUnusedData: showUnusedData.value,
+        materialBatchIds: selectedMaterialBatchIds,
+        startDate: props.dateRange?.[0] || "",
+        endDate: props.dateRange?.[1] || ""
+      };
+      const res = await zkdb_zkxx_db_tableList(queryParams);
+      console.log(res, "ress");
+
+      resolve(res);
+      return;
+    }
+
+    // 其他标签页：调用质控详情接口（根据headerid查询）
+    if (!qcMaterialId) {
+      resolve({ code: 200, data: { records: [], total: 0 } });
+      return;
+    }
+
     const queryParams = {
       outOfIsCal: outOfIsCal.value,
       showUnusedData: showUnusedData.value,
-      materialBatchIds: selectedMaterialBatchIds,
+      matItemPeriodDetailId: qcMaterialId,
       startDate: props.dateRange?.[0] || "",
       endDate: props.dateRange?.[1] || ""
     };
-    const res = await zkdb_zkxx_db_tableList(queryParams);
-    console.log(res, "ress");
+    const res = await zkdb_zkxx_comparisonDetail(queryParams);
 
-    return res;
-  }
-
-  // 其他标签页：调用质控详情接口（根据headerid查询）
-  if (!qcMaterialId) {
-    return { code: 200, data: { records: [], total: 0 } };
-  }
-
-  const queryParams = {
-    outOfIsCal: outOfIsCal.value,
-    showUnusedData: showUnusedData.value,
-    matItemPeriodDetailId: qcMaterialId,
-    startDate: props.dateRange?.[0] || "",
-    endDate: props.dateRange?.[1] || ""
-  };
-  const res = await zkdb_zkxx_comparisonDetail(queryParams);
-  return res;
-};
+    resolve(res);
+  });
+}, 500);
 
 /**
  * 处理表格勾选变化
@@ -434,7 +440,7 @@ const getRightTableList = async () => {
 /**
  * 获取标签页列表和表头列表
  */
-const getTabListAndHeaderList = async (materialBatchIds) => {
+const getTabListAndHeaderList = _.debounce(async (materialBatchIds) => {
   if (!materialBatchIds || materialBatchIds.length === 0) {
     tabList.value = [];
     headerList.value = [];
@@ -470,7 +476,7 @@ const getTabListAndHeaderList = async (materialBatchIds) => {
       }))
     }));
   }
-};
+}, 500);
 
 /**
  * 更新图表数据
@@ -659,7 +665,7 @@ const handleDelete = async () => {
   }
 };
 
-const refreshTable = () => {
+const refreshTable =() => {
   // 清空选中数据
   selectedQcMaterials.value = [];
   tabList.value = [];
