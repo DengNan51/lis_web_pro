@@ -160,6 +160,7 @@ import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
 import Dbxx from "./components/dbxx.vue";
 import Ph from "./components/ph.vue";
+import { debounce  } from 'lodash';
 import { 
   getMaterialList, 
   getCompareInfoHeaders,
@@ -388,7 +389,7 @@ const getCompareHeaders = async (selection) => {
 };
 
 // 更新图表数据
-const updateChartData = async (config) => {
+const updateChartData = debounce (async (config) => {
   const selectedRows = selectedLeftRows.value;
 
   if (selectedRows.length === 0) {
@@ -566,7 +567,7 @@ const updateChartData = async (config) => {
     qualitativeChartDataList.value = [];
     showQualitativeChart.value = false;
   }
-};
+}, 500);
 
 // 设置显示数据 - 打开配置弹框
 const handleSetDisplayData = () => {
@@ -597,27 +598,26 @@ const handleSaveConfig = (config) => {
 // 保存Z图配置
 const handleSaveZConfig = (config) => {
   updateChartData(config);
-  return
 
-  if (zChartDataList.value && zChartDataList.value.length > 0) {
-    zChartDataList.value = zChartDataList.value.map((item) => ({
-      ...item,
-      echartsConfig: { ...config }
-    }));
-    console.log(config,'config');
-    
-    console.log(zChartDataList.value,'zChartDataList.value');
-    
-    ElMessage.success("Z图配置已保存");
-  }
-
-  if (qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
-    qualitativeChartDataList.value = qualitativeChartDataList.value.map((item) => ({
-      ...item,
-      echartsConfig: { ...config }
-    }));
-    ElMessage.success("Z图配置已保存");
-  }
+  // if (zChartDataList.value && zChartDataList.value.length > 0) {
+  //   zChartDataList.value = zChartDataList.value.map((item) => ({
+  //     ...item,
+  //     echartsConfig: { ...config }
+  //   }));
+  //   console.log(config,'config');
+  //
+  //   console.log(zChartDataList.value,'zChartDataList.value');
+  //
+  //   ElMessage.success("Z图配置已保存");
+  // }
+  //
+  // if (qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
+  //   qualitativeChartDataList.value = qualitativeChartDataList.value.map((item) => ({
+  //     ...item,
+  //     echartsConfig: { ...config }
+  //   }));
+  //   ElMessage.success("Z图配置已保存");
+  // }
 };
 
 // 刷新左侧表格
