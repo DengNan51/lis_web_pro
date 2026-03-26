@@ -111,7 +111,7 @@ const formConfig = computed(() => [
   },
   { type: "switch", label: "默认", prop: "defaultFlag", span: 8, attrs: { "active-value": 1, "inactive-value": 0 } },
   { type: "input", label: "培养结果", prop: "cultureRuluce", span: 8, attrs: { placeholder: "请输入" } },
-  { type: "input", label: "培养结果", prop: "cultureDesc", span: 24, attrs: { placeholder: "请输入" } },
+  { type: "input", label: "培养描述", prop: "cultureDesc", span: 24, attrs: { placeholder: "请输入" } },
   { type: "input", label: "自动培养备注", prop: "cultureRemark", span: 24, attrs: { rows: 3, type: "textarea", placeholder: "请输入" } }
 ]);
 
