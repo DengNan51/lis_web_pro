@@ -90,7 +90,7 @@
           <el-button type="danger" @click="handleDelete">删除</el-button>
 
           <template v-if="!(isEditing || isAdd)">
-            <el-button type="primary" @click="handleAdd">新增</el-button>
+            <el-button type="primary" :disabled="!selectedRightRow" @click="handleAdd">新增</el-button>
             <el-button type="primary" @click="handleEdit">编辑</el-button>
           </template>
 
@@ -107,31 +107,6 @@
       <!-- 详细信息表格 -->
       <div class="flex-1 min-h-0 px-3 pb-3">
         <ShowTable ref="rightTableRef" class="flex-1" :columns="rightColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getRightListApi" @handleCurrentChange="onRightRowClick">
-          <!-- 接收日期可编辑 -->
-          <template #receiveDate="{ row }">
-            <el-date-picker
-              v-if="row._isNew"
-              v-model="row.receiveDate"
-              type="date"
-              value-format="YYYY-MM-DD"
-              format="YYYY-MM-DD"
-              size="small"
-              placeholder="请选择"
-              clearable
-              class="!w-full"
-              :disabled="row.auditStatus == '1'"
-              :disabled-date="
-                (date) => {
-                  if (!dateRange.value || dateRange.value.length !== 2) return false;
-                  const startDate = new Date(dateRange.value[0]);
-                  const endDate = new Date(dateRange.value[1]);
-                  const currentDate = new Date(date);
-                  return currentDate < startDate || currentDate > endDate;
-                }
-              "
-            />
-            <span v-else>{{ row.receiveDate }}</span>
-          </template>
           <!-- 接收时间可编辑 -->
           <template #receiveTime="{ row }">
             <el-time-picker v-if="row._isNew" v-model="row.receiveTime" value-format="HH:mm:ss" format="HH:mm:ss" size="small" placeholder="请选择" clearable class="!w-full" :disabled="row.auditStatus == '1'" />
@@ -405,7 +380,6 @@ const getStatusColor = (status) => {
     return;
   }
   const val = Number(status);
-  console.log(val, "valllllllllll");
 
   const list = LOCAL_DICTS?.ZKZT_COLORS || [];
   const hit = list.find((x) => Number(x?.value) === val);
@@ -632,20 +606,45 @@ const handleAdd = () => {
     ElMessage.warning("请先选择左侧数据");
     return;
   }
+  if (!selectedRightRow.value) {
+    ElMessage.warning("请先选择右侧表格中的一行数据");
+    return;
+  }
   const tableData = rightTableRef.value?.tableData;
   if (!tableData) {
     ElMessage.warning("表格数据未加载");
     return;
   }
 
+  // 将选中行数据带入，但排除以下字段：
+  // id、receiveTime（接收时间）、emptyValue（报告值）、
+  // measuredValue（仪器原始结果）、remark（备注）、outOfControlFlag/outOfControlFlagName（质控状态）
+  const {
+    id,
+    receiveTime,
+    emptyValue,
+    measuredValue,
+    remark,
+    outOfControlFlag,
+    outOfControlFlagName,
+    ruleName,
+    _isNew,
+    ...rest
+  } = selectedRightRow.value;
+
   const newRow = {
+    ...rest,
     _isNew: true,
     id: null,
-    receiveDate: "",
     receiveTime: "",
     emptyValue: "",
-    remark: ""
+    measuredValue: "",
+    remark: "",
+    outOfControlFlag: null,
+    outOfControlFlagName: ""
   };
+
+  console.log(newRow);
 
   tableData.unshift(newRow); // 新增在最前面
 
@@ -663,21 +662,6 @@ const handleSave = async () => {
   if (!tableData || tableData.length === 0) {
     ElMessage.warning("没有可保存的数据");
     return;
-  }
-
-  // 遍历tableData，如果数据包含了_isNew，那么当前数据根据日期去tableData查找对应日期数据进行赋值，日期，接收时间，报告指，这3个字段不被覆盖
-  for (let i = 0; i < tableData.length; i++) {
-    const item = tableData[i];
-    if (item._isNew) {
-      // 查找相同日期的已有数据
-      const existingItem = tableData.find((existing) => !existing._isNew && existing.receiveDate === item.receiveDate);
-
-      if (existingItem) {
-        // 复制除日期、接收时间、报告值外的所有字段
-        const { receiveDate, receiveTime, emptyValue, remark, id, ...rest } = existingItem;
-        Object.assign(item, rest);
-      }
-    }
   }
 
   // 校验报告值是否为数值
