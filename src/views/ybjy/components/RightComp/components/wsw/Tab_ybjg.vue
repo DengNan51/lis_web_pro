@@ -243,9 +243,7 @@ const handleSave = async () => {
       // 刷新表格
       if (tableRef.value?.getList) {
         await tableRef.value.getList({}, true);
-        const count = tableRef.value?.tableData?.length;
-        // 更新选中项目数量
-        emitter.emit("onChangeSelectedCount", count);
+        emitter.emit("onRefreshLeftTable");
       }
     } else {
     }
@@ -265,9 +263,7 @@ const handleDeleteItem = async (rows) => {
       // 刷新表格
       if (tableRef.value?.getList) {
         await tableRef.value.getList({}, true);
-        const count = tableRef.value?.tableData?.length;
-        // 更新选中项目数量
-        emitter.emit("onChangeSelectedCount", count);
+        emitter.emit("onRefreshLeftTable");
       }
     } else {
     }
@@ -281,9 +277,7 @@ const handleAddItemSuccess = async () => {
   // 刷新表格
   if (tableRef.value?.getList) {
     await tableRef.value.getList({}, true);
-    const count = tableRef.value?.tableData?.length;
-    // 更新选中项目数量
-    emitter.emit("onChangeSelectedCount", count);
+    emitter.emit("onRefreshLeftTable");
   }
 };
 
