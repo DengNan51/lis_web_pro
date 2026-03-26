@@ -565,7 +565,7 @@ const handleExport = () => {
  * 设置图表配置
  */
 const handleSetChartConfig = () => {
-  if (chartData.value.series.length > 0) {
+  if (chartData.value.series?.length > 0) {
     dialogZConfigRef.value?.open(chartData.value.echartsConfig);
   } else {
     // 使用 Element Plus 的 ElMessage
