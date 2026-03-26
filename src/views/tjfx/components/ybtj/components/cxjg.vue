@@ -97,13 +97,13 @@ const columns = [
   { prop: "barCode", label: "条形码", showOverflowTooltip: true },
   { prop: "urgentFlag", label: "急" },
   { prop: "labApplyItem", label: "申请项目", showOverflowTooltip: true },
-  { prop: "applyTime", label: "申请时间", showOverflowTooltip: true },
+  { prop: "orderTime", label: "申请时间", showOverflowTooltip: true },
   { prop: "applyDeptName", label: "申请科室", showOverflowTooltip: true },
   { prop: "applyUserName", label: "申请医师", showOverflowTooltip: true },
   { prop: "applyCode", label: "申请单号", showOverflowTooltip: true },
   { prop: "visitType", label: "就诊类型", showOverflowTooltip: true },
   { prop: "visitNo", label: "就诊号", width: "120px", showOverflowTooltip: true },
-  { prop: "diagnosis", label: "诊断", showOverflowTooltip: true }
+  { prop: "diagName", label: "诊断", showOverflowTooltip: true }
 ];
 
 const { dicts } = useDicts([
