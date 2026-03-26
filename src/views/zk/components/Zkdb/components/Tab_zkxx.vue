@@ -74,7 +74,7 @@
             <template #reportValue="{ row, index }">
               <template v-if="activeTabName !== '对比信息'">
                 <el-input v-if="isEditMode" v-model="row.reportValue" size="small" />
-                 <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.reportValue ?? "" }}</span>
+                <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.reportValue ?? "" }}</span>
               </template>
             </template>
 
@@ -85,10 +85,10 @@
                 <span v-else>{{ row.qualitativeDescription }}</span>
               </template>
             </template>
-              <!-- 非详细信息标签页：是否使用 -->
+            <!-- 非详细信息标签页：是否使用 -->
             <template #status="{ row, index }">
               <template v-if="activeTabName !== '对比信息'">
-                {{row.status == '0' ? '否' : row.status == '1'?  '是' :''}}
+                {{ row.status == "0" ? "否" : row.status == "1" ? "是" : "" }}
               </template>
             </template>
             <!-- 非详细信息标签页：可编辑的备注 -->
@@ -99,11 +99,11 @@
               </template>
             </template>
             <!-- 质控状态 -->
-             <template #outOfControlFlagName="{ row }">
-            <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row.outOfControlFlag) }">
-              {{ row.outOfControlFlagName }}
-            </span>
-          </template>
+            <template #outOfControlFlagName="{ row }">
+              <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row.outOfControlFlag) }">
+                {{ row.outOfControlFlagName }}
+              </span>
+            </template>
           </ShowTable>
         </div>
       </template>
@@ -122,6 +122,7 @@ import ShowTable from "@/components/showTable/index.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
 import dayjs from "dayjs";
+import _ from "lodash";
 import {
   zkdb_zkxx_getTableList, //质控信息---查询质控信息
   zkdb_zkxx_headerList, //质控信息---质控信息-对比-头信息
@@ -132,16 +133,16 @@ import {
   zkdb_zkxx_echartData, //质控信息---质控对比图
   zkdb_zkxx_comparisonDetail //质控对比---质控信息---质控信息-对比-明细
 } from "@/api/server/zk/zkdb.js";
-import { 
-  cjs_getTableList, //查询参数设置（设置图的）
- } from "@/api/server/zk/Zkjcsjwh";
+import {
+  cjs_getTableList //查询参数设置（设置图的）
+} from "@/api/server/zk/Zkjcsjwh";
 import LOCAL_DICTS from "@/stores/localDicts.js";
 import { useSso } from "@/stores/sso.js";
 const switchZkComp = inject("switchZkComp", null);
 const props = defineProps({
   selectedRows: { type: Array, required: true },
-  selectedRowIds: { type: Array, required: true }, 
-  dateRange: { type: Array, required: true }, 
+  selectedRowIds: { type: Array, required: true },
+  dateRange: { type: Array, required: true }
 });
 const ssoStore = useSso();
 const orgId = ssoStore.ssoData?.data?.orgId;
@@ -298,15 +299,15 @@ const defaultSelectFirstTwo = () => {
   if (tableRef.value?.tableData?.length >= 2) {
     const firstRow = tableRef.value?.tableData?.[0];
     const secondRow = tableRef.value?.tableData?.[1];
-    
+
     // 设置高亮前两条
     tableRef.value?.elTableRef?.setCurrentRow(firstRow);
     tableRef.value?.elTableRef?.setCurrentRow(secondRow);
-    
+
     // 设置勾选前两条
     tableRef.value?.elTableRef?.toggleRowSelection(firstRow, true);
     tableRef.value?.elTableRef?.toggleRowSelection(secondRow, true);
-    
+
     // 手动触发选择变化事件
     selectedQcMaterials.value = [firstRow, secondRow];
     handleSelectionChange([firstRow, secondRow]);
@@ -331,7 +332,7 @@ const getTableListApi = async (params) => {
   // 添加序号
   if (res && res.data) {
     res.data.sequence = 1;
-    
+
     // 数据长度大于等于2时，默认选中前两条
     if (res.data.length >= 2) {
       // 延迟执行选中操作，确保表格已经渲染完成
@@ -385,7 +386,6 @@ const getCompareListApi = async (params) => {
   const res = await zkdb_zkxx_comparisonDetail(queryParams);
   return res;
 };
-
 
 /**
  * 处理表格勾选变化
@@ -475,7 +475,7 @@ const getTabListAndHeaderList = async (materialBatchIds) => {
 /**
  * 更新图表数据
  */
-const updateChartData = async (materialBatchIds) => {
+const updateChartData = _.debounce(async (materialBatchIds, config) => {
   if (!materialBatchIds || materialBatchIds.length === 0) {
     chartData.value.series = [];
     return;
@@ -485,6 +485,7 @@ const updateChartData = async (materialBatchIds) => {
     materialBatchIds: materialBatchIds,
     outOfIsCal: outOfIsCal.value,
     showUnusedData: showUnusedData.value,
+    deleteDateFlag: config?.showPoints ? 1 : 0,
     startDate: props.dateRange?.[0] || "",
     endDate: props.dateRange?.[1] || ""
   };
@@ -496,24 +497,24 @@ const updateChartData = async (materialBatchIds) => {
     // 这里假设后端返回的格式与当前chartData结构兼容
     chartData.value = res.data;
     chartData.value.echartsConfig = {
-        xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
-        showDate: xtcsData.value.showDate == 1 ? true : false,
-        showStatus: xtcsData.value.showStatus == 1 ? true : false,
-        showResult: xtcsData.value.showResult == 1 ? true : false,
-        showOperator: xtcsData.value.showOperator == 1 ? true : false,
-        showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
-        showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
-        showLine: xtcsData.value.showLine == 1 ? true : false,
-        showPoints: xtcsData.value.showPoints == 1 ? true : false,
-        padZero: false,
-        hiddenTopLine: true,
-        warningColor: "#FF9933",
-        outOfControlColor: "#E53935",
-        verticalLineColor: "#2E7D32"
-    }
+      xAxisType: xtcsData.value.xAxisType == 1 ? "date" : "batch",
+      showDate: xtcsData.value.showDate == 1 ? true : false,
+      showStatus: xtcsData.value.showStatus == 1 ? true : false,
+      showResult: xtcsData.value.showResult == 1 ? true : false,
+      showOperator: xtcsData.value.showOperator == 1 ? true : false,
+      showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
+      showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
+      showLine: xtcsData.value.showLine == 1 ? true : false,
+      showPoints: xtcsData.value.showPoints == 1 ? true : false,
+      padZero: false,
+      hiddenTopLine: true,
+      warningColor: "#FF9933",
+      outOfControlColor: "#E53935",
+      verticalLineColor: "#2E7D32",
+      ...config
+    };
   }
-};
-
+}, 500);
 
 /**
  * 进入编辑模式
@@ -577,17 +578,23 @@ const handleSetChartConfig = () => {
 
 /**
  * 保存Z图配置
+ * 参考 Yzk_SingleNd/zkxx/index.vue 的逻辑，保存配置后重新刷新Z图数据
+ * 并将 config.showPoints 映射为 deleteDateFlag 参数传给接口
  */
-const handleSaveZConfig = (config) => {
-  console.log(config,'confidddd');
-  
-  chartData.value.echartsConfig = { ...config };
-  console.log(chartData.value.echartsConfig,'chartData.value.echartsConfig');
-  
-  // 使用 Element Plus 的 ElMessage
-  import("element-plus").then(({ ElMessage }) => {
-    ElMessage.success("Z图配置已保存");
-  });
+const handleSaveZConfig = async (config) => {
+  // 重新刷新Z图数据，将 config 传入以便使用 config.showPoints 作为 deleteDateFlag
+  const materialBatchIds = selectedQcMaterials.value.map((item) => item.materialBatchId).filter((id) => id !== undefined && id !== null);
+  if (materialBatchIds.length > 0) {
+    await updateChartData(materialBatchIds, config);
+  }
+
+  // chartData.value.echartsConfig = { ...config };
+  // console.log(chartData.value.echartsConfig,'chartData.value.echartsConfig');
+  //
+  // // 使用 Element Plus 的 ElMessage
+  // import("element-plus").then(({ ElMessage }) => {
+  //   ElMessage.success("Z图配置已保存");
+  // });
 };
 
 /**
@@ -619,9 +626,9 @@ const handleDelete = async () => {
   }
 
   const tableData = compareTableRef.value?.tableData || [];
-  console.log(compareTableRef.value.store,'compareTableRef.value');
+  console.log(compareTableRef.value.store, "compareTableRef.value");
   const selectedRows = compareTableRef.value?.elTableRef?.getSelectionRows() || [];
-  
+
   if (selectedRows.length === 0) {
     import("element-plus").then(({ ElMessage }) => {
       ElMessage.warning("请先选择要删除的数据");
@@ -704,35 +711,34 @@ const getXtszTableListApi = async () => {
   if (res?.code === 0 || res?.code === 200) {
     xtcsData.value = res.data?.reduce((acc, item) => {
       // 目前只返了这两个参数，之后后端返完了再补上别的
-  if (item.paramName === "X轴显示方式") {
-    acc.xAxisType = item.paramValue;
-  } else if (item.paramName === "质控点显示-质控日期") {
-    acc.showDate = item.paramValue;
-  }else if (item.paramName === "质控点显示-质控状态") {
-    acc.showStatus = item.paramValue;
-  }else if (item.paramName === "质控点显示-质控结果") {
-    acc.showResult = item.paramValue;
-  }else if (item.paramName === "质控点显示-操作者") {
-    acc.showOperator = item.paramValue;
-  }else if (item.paramName === "质控点显示-质控竖线") {
-    acc.showVerticalLine = item.paramValue;
-  }else if (item.paramName === "显示质控实效分割线") {
-    acc.showSplitLine = item.paramValue;
-  }else if (item.paramName === "显示质控图") {
-    acc.showLine = item.paramValue;
-  }else if (item.paramName === "显示不使用质控点") {
-    acc.showPoints = item.paramValue;
-  }
-  return acc;
-}, {});
-console.log(xtcsData.value, "xtcsData.value");
-    
+      if (item.paramName === "X轴显示方式") {
+        acc.xAxisType = item.paramValue;
+      } else if (item.paramName === "质控点显示-质控日期") {
+        acc.showDate = item.paramValue;
+      } else if (item.paramName === "质控点显示-质控状态") {
+        acc.showStatus = item.paramValue;
+      } else if (item.paramName === "质控点显示-质控结果") {
+        acc.showResult = item.paramValue;
+      } else if (item.paramName === "质控点显示-操作者") {
+        acc.showOperator = item.paramValue;
+      } else if (item.paramName === "质控点显示-质控竖线") {
+        acc.showVerticalLine = item.paramValue;
+      } else if (item.paramName === "显示质控实效分割线") {
+        acc.showSplitLine = item.paramValue;
+      } else if (item.paramName === "显示质控图") {
+        acc.showLine = item.paramValue;
+      } else if (item.paramName === "显示不使用质控点") {
+        acc.showPoints = item.paramValue;
+      }
+      return acc;
+    }, {});
+    console.log(xtcsData.value, "xtcsData.value");
   }
 };
 // 获取状态颜色
 const getStatusColor = (status) => {
-   if (status===null || status===undefined) {
-    return
+  if (status === null || status === undefined) {
+    return;
   }
   const val = Number(status);
   const list = LOCAL_DICTS?.ZKZT_COLORS || [];
@@ -740,7 +746,7 @@ const getStatusColor = (status) => {
   return hit?.color || "#999";
 };
 onMounted(() => {
-  getXtszTableListApi()
+  getXtszTableListApi();
   refreshTable();
 });
 </script>
