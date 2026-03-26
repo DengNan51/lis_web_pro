@@ -14,7 +14,7 @@
       <!-- 下部：图表 -->
       <div class="flex-1 min-h-0 flex flex-col">
         <div class="flex items-center justify-end p-2">
-          <el-button type="primary" size="small" @click="handleSetChartConfig">图表配置</el-button>
+          <el-button type="primary" size="small" :disabled="!chartData?.series?.length" @click="handleSetChartConfig">图表配置</el-button>
         </div>
         <div class="flex-1 border border-[#e5e6eb] rounded-md">
           <Z_echarts ref="chartRef" :chart-data="chartData" />
