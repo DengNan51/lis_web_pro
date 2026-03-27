@@ -770,9 +770,14 @@ const initOrUpdateChart = () => {
           }
 
           // 原始值（如果被截断）
-          if (item.originalValue !== undefined && item.originalValue !== item.value) {
-            html += `<div>原始值: <strong style="color: #ff0000;">${item.originalValue}</strong></div>`;
-          }
+          // if (item.originalValue !== undefined && item.originalValue !== item.value) {
+          //   html += `<div>原始值: <strong style="color: #ff0000;">${item.originalValue}</strong></div>`;
+          // }
+
+          // 仪器原始结果
+          // if (item.measuredValue !== undefined) {
+            html += `<div>仪器原始结果: <strong>${item.measuredValue}</strong></div>`;
+          // }
 
           // 检验结果
           if (item.result !== undefined) {
