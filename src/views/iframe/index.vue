@@ -102,9 +102,9 @@ const getAuthCode = async () => {
 
     if (environment === "development") {
       // 开发环境：使用固定地址
-      // originUrl = "http://10.0.15.33:32006";
+      originUrl = "http://10.0.15.33:32006";
       // originUrl = "http://localhost";
-      originUrl = "http://192.168.3.227:80";
+      // originUrl = "http://192.168.3.227:80";
       console.log('开发环境，使用固定地址:', originUrl);
     } else {
       // 生产环境
