@@ -204,19 +204,19 @@ const handleSave = async () => {
   tableData.forEach((currentItem) => {
     // 在原始数据中找到对应的记录
     const originalItem = originalData.value.find((orig) => orig.resultId === currentItem.resultId);
-    
+
     if (originalItem) {
       // 比较报告值和备注是否有变更
       const emptyValueChanged = currentItem.emptyValue !== originalItem.emptyValue;
       const remarkChanged = currentItem.remark !== originalItem.remark;
-      
+
       // 只要报告值或备注其中一个有变更，就传递整条数据
       if (emptyValueChanged || remarkChanged) {
         changedData.push(currentItem);
       }
     }
   });
-   
+
   if (changedData.length === 0) {
     ElMessage.info("没有数据变更，无需保存");
     isEditing.value = false;
@@ -225,7 +225,7 @@ const handleSave = async () => {
   // 如果有数据变更，保存时给每个对象添加质控日期
   if (changedData.length) {
     changedData.forEach((item) => {
-      item.instrumentTime=props.queryForm?.date 
+      item.instrumentTime=props.queryForm?.date
     })
   }
   try {

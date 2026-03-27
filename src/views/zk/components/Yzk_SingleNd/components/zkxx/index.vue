@@ -714,7 +714,7 @@ const handleSave = async () => {
 
     if (saveData.length === 0) {
       // 没有数据变化
-      ElMessage.success("保存成功");
+      ElMessage.info("没有数据变更，无需保存");
       return;
     }
 
