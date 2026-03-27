@@ -54,9 +54,9 @@ const formatNumber = (val, row, batchIndex) => {
   const scaleKey = batchIndex ? `scale_${batchIndex}` : "scale";
   const scalePaddingKey = batchIndex ? `scalePadding_${batchIndex}` : "scalePadding";
   // 优先批号字段，没有则用通用字段
-  const scale = row?.[scaleKey] != null ? Number(row[scaleKey]) : (row?.scale != null ? Number(row.scale) : 0);
-  const scalePadding = row?.[scalePaddingKey] != null ? Number(row[scalePaddingKey]) : (row?.scalePadding != null ? Number(row.scalePadding) : 0);
-  return scalePadding === 1
+  const scale = Number(row[scaleKey]) || 0;
+  const scalePadding = row?.[scalePaddingKey] != null ? Number(row[scalePaddingKey]) : row?.scalePadding != null ? Number(row.scalePadding) : 0;
+  return scalePadding == 1
     ? num.toFixed(scale) // 强制补零：1.1 → "1.100"
     : String(parseFloat(num.toFixed(scale))); // 不补零：1.100 → "1.1"
 };
