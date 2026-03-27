@@ -210,17 +210,8 @@ const handleAdd = () => {
     _isNew: true,
     rowNo: undefined,
     resultId: undefined,
+    receiveTime: "",
     emptyValue: "",
-    outOfControlFlagName: "",
-    outOfControlFlag: "",
-    ruleName: "",
-    qualitativeDesc: "",
-    isUseName: "",
-    outOfIsProcessedName: "",
-    qcOperatorName: "",
-    auditStatusName: "",
-    outOfHandlerUserName: "",
-    auditUserName: "",
     remark: ""
   };
   tableData.splice(selectedIndex + 1, 0, newRow);
