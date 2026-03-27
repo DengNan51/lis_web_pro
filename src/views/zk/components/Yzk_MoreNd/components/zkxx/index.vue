@@ -662,9 +662,7 @@ const selectAllRows = (tableData) => {
 
   // 先清空，再全选所有行，触发 selection-change
   elTable.clearSelection?.();
-  tableData.forEach((row) => {
-    elTable.toggleRowSelection?.(row, true);
-  });
+  elTable.toggleAllSelection();
 };
 
 // 暴露方法和数据给父组件
