@@ -4,19 +4,25 @@
     <div class="flex items-center mb-3">
       <el-checkbox v-model="showUnusedData" :true-value="1" :false-value="0" @change="handleShowUnusedChange">显示不使用质控数据</el-checkbox>
       <el-button type="danger" @click="handleDelete" class="ml-3">删除</el-button>
-      <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
-      <el-button v-else type="primary" @click="handleSave">保存</el-button>
+      <el-button v-if="!(isEditing || isAdd)" type="primary" :disabled="!selectedRow?.resultId" @click="handleAdd">新增</el-button>
+      <el-button v-if="!(isEditing || isAdd)" type="primary" @click="handleEdit">编辑</el-button>
+      <el-button v-else type="primary" :loading="isSaving" @click="handleSave">保存</el-button>
       <el-button plain @click="handleOutOfControl">失控处理</el-button>
     </div>
     <ShowTable class="pb-3" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
+      <!-- 接收时间 - 新增时可编辑 -->
+      <template #receiveTime="{ row }">
+        <el-time-picker v-if="row._isNew" v-model="row.receiveTime" value-format="HH:mm:ss" format="HH:mm:ss" size="small" placeholder="请选择" clearable class="!w-full" :disabled="row.auditStatus == '1'" />
+        <span v-else>{{ row.receiveTime }}</span>
+      </template>
       <!-- 报告值 - 可编辑 -->
       <template #emptyValue="{ row }">
-        <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1"/>
+        <el-input v-if="isEditing || row._isNew" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1" />
         <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ formatNumber(row.emptyValue, row) }}</span>
       </template>
       <!-- 备注 - 可编辑 -->
       <template #remark="{ row }">
-        <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1" />
+        <el-input v-if="isEditing || row._isNew" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1" />
         <span v-else>{{ row.remark }}</span>
       </template>
       <!-- 质控状态 -->
@@ -68,6 +74,8 @@ const showUnusedData = ref(0);
 
 // 是否编辑状态
 const isEditing = ref(false);
+const isAdd = ref(false);
+const isSaving = ref(false);
 
 // 原始数据备份（用于比较变更）
 const originalData = ref([]);
@@ -78,7 +86,7 @@ const columns = [
   { prop: "shortCode", label: "项目简称", minWidth: 100 },
   { prop: "checkSituation", label: "检测情况", minWidth: 100 },
   { prop: "receiveDate", label: "接收日期", minWidth: 100 },
-  { prop: "receiveTime", label: "接收时间", minWidth: 100 },
+  { prop: "receiveTime", label: "接收时间", minWidth: 100, slot: "receiveTime" },
   { prop: "emptyValue", label: "报告值", minWidth: 100, slot: "emptyValue" },
   { prop: "measuredValue", label: "仪器原始结果", minWidth: 100, format: (row) => formatNumber(row.measuredValue, row) },
   { prop: "targetValue", label: "靶值", minWidth: 80, format: (row) => formatNumber(row.targetValue, row) },
@@ -186,6 +194,39 @@ const handleDelete = async () => {
   }
 };
 
+// 新增
+const handleAdd = () => {
+  const tableData = tableRef.value?.tableData || [];
+  if (!selectedRow.value || tableData.length === 0) {
+    return;
+  }
+  const selectedIndex = tableData.findIndex((item) => item.resultId === selectedRow.value.resultId);
+  if (selectedIndex < 0) {
+    return;
+  }
+  const selectedItem = tableData[selectedIndex];
+  const newRow = {
+    ...selectedItem,
+    _isNew: true,
+    rowNo: undefined,
+    resultId: undefined,
+    emptyValue: "",
+    outOfControlFlagName: "",
+    outOfControlFlag: "",
+    ruleName: "",
+    qualitativeDesc: "",
+    isUseName: "",
+    outOfIsProcessedName: "",
+    qcOperatorName: "",
+    auditStatusName: "",
+    outOfHandlerUserName: "",
+    auditUserName: "",
+    remark: ""
+  };
+  tableData.splice(selectedIndex + 1, 0, newRow);
+  isAdd.value = true;
+};
+
 // 编辑
 const handleEdit = () => {
   isEditing.value = true;
@@ -199,40 +240,44 @@ const handleSave = async () => {
     return;
   }
 
-  // 检测变更的数据
-  const changedData = [];
-  tableData.forEach((currentItem) => {
-    // 在原始数据中找到对应的记录
-    const originalItem = originalData.value.find((orig) => orig.resultId === currentItem.resultId);
-
-    if (originalItem) {
-      // 比较报告值和备注是否有变更
-      const emptyValueChanged = currentItem.emptyValue !== originalItem.emptyValue;
-      const remarkChanged = currentItem.remark !== originalItem.remark;
-
-      // 只要报告值或备注其中一个有变更，就传递整条数据
-      if (emptyValueChanged || remarkChanged) {
-        changedData.push(currentItem);
-      }
-    }
-  });
-
-  if (changedData.length === 0) {
-    ElMessage.info("没有数据变更，无需保存");
-    isEditing.value = false;
-    return;
-  }
-  // 如果有数据变更，保存时给每个对象添加质控日期
-  if (changedData.length) {
-    changedData.forEach((item) => {
-      item.instrumentTime=props.queryForm?.date
-    })
-  }
+  isSaving.value = true;
   try {
-    const res = await getUpdateQcInfo(changedData);
+    const saveData = tableData
+      .map((currentItem) => {
+        if (currentItem._isNew) {
+          const newItem = { ...currentItem };
+          delete newItem._isNew;
+          delete newItem.rowNo;
+          newItem.instrumentTime = props.queryForm?.date;
+          return newItem;
+        }
+
+        const originalItem = originalData.value.find((orig) => orig.resultId === currentItem.resultId);
+        if (!originalItem) {
+          return null;
+        }
+
+        const emptyValueChanged = currentItem.emptyValue !== originalItem.emptyValue;
+        const remarkChanged = currentItem.remark !== originalItem.remark;
+        if (!emptyValueChanged && !remarkChanged) {
+          return null;
+        }
+
+        return {
+          ...currentItem,
+          instrumentTime: props.queryForm?.date
+        };
+      })
+      .filter(Boolean);
+
+    if (saveData.length === 0) {
+      ElMessage.info("没有数据变更，无需保存");
+      return;
+    }
+
+    const res = await getUpdateQcInfo(saveData);
     if (res.code === 200) {
-      ElMessage.success(`保存成功，共更新 ${changedData.length} 条数据`);
-      isEditing.value = false;
+      ElMessage.success(`保存成功，共更新 ${saveData.length} 条数据`);
       refreshTable();
     } else {
       ElMessage.error(res.message || "保存失败");
@@ -240,6 +285,10 @@ const handleSave = async () => {
   } catch (error) {
     console.error("保存失败:", error);
     ElMessage.error("保存失败");
+  } finally {
+    isSaving.value = false;
+    isEditing.value = false;
+    isAdd.value = false;
   }
 };
 
@@ -262,11 +311,13 @@ const handleOutOfControl = () => {
 
 // 刷新表格
 const refreshTable = (reset = false) => {
+  isEditing.value = false;
+  isAdd.value = false;
+  selectedRow.value = null;
   tableRef.value?.getList({}, reset);
 };
 
 const handleShowUnusedChange = () => {
-  selectedRow.value = null;
   refreshTable(true);
 };
 /**
@@ -280,14 +331,14 @@ const formatNumber = (val, row) => {
   if (isNaN(num)) return val;
   const scale = Number(row?.scale) || 0;
   return row?.scalePadding == 1
-    ? num.toFixed(scale)                        // 强制补零：1.1 → "1.100"
-    : String(parseFloat(num.toFixed(scale)));   // 不补零：1.100 → "1.1"
+    ? num.toFixed(scale) // 强制补零：1.1 → "1.100"
+    : String(parseFloat(num.toFixed(scale))); // 不补零：1.100 → "1.1"
 };
 
 // 获取状态颜色
 const getStatusColor = (status) => {
-   if (status===null || status===undefined) {
-    return
+  if (status === null || status === undefined) {
+    return;
   }
   const val = Number(status);
   const list = LOCAL_DICTS?.ZKZT_COLORS || [];
