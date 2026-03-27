@@ -10,10 +10,10 @@
               <div class="flex items-center justify-between mb-2">
                 <div class="text-base font-semibold">涂片</div>
                 <div class="flex items-center gap-2">
-                  <el-button type="primary" @click="handleAdd('smear')" :disabled="props.sampleData?.status == 2">新增</el-button>
-                  <el-button type="primary" @click="handleEdit('smear')" :disabled="props.sampleData?.status == 2">编辑</el-button>
-                  <el-button type="primary" @click="handleSave('smear')" :disabled="props.sampleData?.status == 2">保存</el-button>
-                  <el-button type="danger" plain @click="handleDelete('smear')" :disabled="props.sampleData?.status == 2">删除</el-button>
+                  <el-button type="primary" @click="handleAdd('smear')" :disabled="props.sampleData?.status !== 1">新增</el-button>
+                  <el-button type="primary" @click="handleEdit('smear')" :disabled="props.sampleData?.status !== 1">编辑</el-button>
+                  <el-button type="primary" @click="handleSave('smear')" :disabled="props.sampleData?.status !== 1">保存</el-button>
+                  <el-button type="danger" plain @click="handleDelete('smear')" :disabled="props.sampleData?.status !== 1">删除</el-button>
                   <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('smear', cmd)" :disabled="isDeleteDisabled">
                     <el-button>
                       操作处理
@@ -75,11 +75,11 @@
               <div class="flex items-center justify-between mb-2">
                 <div class="text-base font-semibold">接种</div>
                 <div class="flex items-center gap-2">
-                  <el-button type="primary" @click="handleAdd('inoculation')" :disabled="props.sampleData?.status == 2">新增</el-button>
-                  <el-button type="primary" @click="handleAutoAddInoculation" :disabled="props.sampleData?.status == 2">自动新增接种</el-button>
-                  <el-button type="primary" @click="handleEdit('inoculation')" :disabled="props.sampleData?.status == 2">编辑</el-button>
-                  <el-button type="primary" @click="handleSave('inoculation')" :disabled="props.sampleData?.status == 2">保存</el-button>
-                  <el-button type="danger" plain @click="handleDelete('inoculation')" :disabled="props.sampleData?.status == 2">删除</el-button>
+                  <el-button type="primary" @click="handleAdd('inoculation')" :disabled="props.sampleData?.status !== 1">新增</el-button>
+                  <el-button type="primary" @click="handleAutoAddInoculation" :disabled="props.sampleData?.status !== 1">自动新增接种</el-button>
+                  <el-button type="primary" @click="handleEdit('inoculation')" :disabled="props.sampleData?.status !== 1">编辑</el-button>
+                  <el-button type="primary" @click="handleSave('inoculation')" :disabled="props.sampleData?.status !== 1">保存</el-button>
+                  <el-button type="danger" plain @click="handleDelete('inoculation')" :disabled="props.sampleData?.status !== 1">删除</el-button>
                   <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('inoculation', cmd)" :disabled="isDeleteDisabled">
                     <el-button>
                       操作处理
@@ -150,10 +150,10 @@
               <div class="flex items-center justify-between mb-2">
                 <div class="text-base font-semibold">培养观察</div>
                 <div class="flex items-center gap-2">
-                  <el-button type="primary" @click="handleAdd('culture')" :disabled="props.sampleData?.status == 2">新增</el-button>
-                  <el-button type="primary" @click="handleEdit('culture')" :disabled="props.sampleData?.status == 2">编辑</el-button>
-                  <el-button type="primary" @click="handleSave('culture')" :disabled="props.sampleData?.status == 2">保存</el-button>
-                  <el-button type="danger" plain @click="handleDelete('culture')" :disabled="props.sampleData?.status == 2">删除</el-button>
+                  <el-button type="primary" @click="handleAdd('culture')" :disabled="props.sampleData?.status !== 1">新增</el-button>
+                  <el-button type="primary" @click="handleEdit('culture')" :disabled="props.sampleData?.status !== 1">编辑</el-button>
+                  <el-button type="primary" @click="handleSave('culture')" :disabled="props.sampleData?.status !== 1">保存</el-button>
+                  <el-button type="danger" plain @click="handleDelete('culture')" :disabled="props.sampleData?.status !== 1">删除</el-button>
                   <!-- <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('culture', cmd)">
                     <el-button>
                       操作处理
@@ -967,7 +967,7 @@ watch(
 );
 //禁用操作处理的条件
 const isDeleteDisabled = computed(() => {
-  return props.wjzclBeforeConfirm !== '1' && props.sampleData?.status === 2
+  return props.wjzclBeforeConfirm !== '1' && props.sampleData?.status !== 1
 })
 // 页面初始化
 onMounted(async () => {

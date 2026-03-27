@@ -9,10 +9,10 @@
               <div class="flex items-center justify-between mb-2">
                 <div class="text-base font-semibold">鉴定</div>
                 <div class="flex items-center gap-1">
-                  <el-button type="primary" @click="handleIdAdd" :disabled="props.sampleData?.status == 2">新增</el-button>
-                  <el-button type="primary" @click="handleIdEdit" :disabled="props.sampleData?.status == 2">编辑</el-button>
-                  <el-button type="primary" @click="handleIdSave" :disabled="props.sampleData?.status == 2">保存</el-button>
-                  <el-button type="danger" plain @click="handleIdDelete" :disabled="props.sampleData?.status == 2">删除</el-button>
+                  <el-button type="primary" @click="handleIdAdd" :disabled="props.sampleData?.status !== 1">新增</el-button>
+                  <el-button type="primary" @click="handleIdEdit" :disabled="props.sampleData?.status !== 1">编辑</el-button>
+                  <el-button type="primary" @click="handleIdSave" :disabled="props.sampleData?.status !== 1">保存</el-button>
+                  <el-button type="danger" plain @click="handleIdDelete" :disabled="props.sampleData?.status !== 1">删除</el-button>
                   <el-dropdown trigger="click" @command="(cmd) => handleIdOpCommand(cmd)" :disabled="isDeleteDisabled">
                     <el-button>
                       操作处理
@@ -111,13 +111,13 @@
                   <el-checkbox v-model="astAutoCalc">自动计算</el-checkbox>
                 </div>
                 <div class="flex items-center gap-1 overflow-auto">
-                  <el-select v-model="defaultAstType" class="w-48 ast-import-select" clearable placeholder="选择默认抗生素" popper-class="ast-import-popper" @change="handleDefaultAstTypeChange" :disabled="props.sampleData?.status == 2">
+                  <el-select v-model="defaultAstType" class="w-48 ast-import-select" clearable placeholder="选择默认抗生素" popper-class="ast-import-popper" @change="handleDefaultAstTypeChange" :disabled="props.sampleData?.status !== 1">
                     <el-option v-for="opt in defaultAstOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
                   </el-select>
-                  <el-button type="primary" @click="openKssDialog" :disabled="props.sampleData?.status == 2">+抗生素</el-button>
-                  <el-button type="primary" @click="handleAstEdit" :disabled="props.sampleData?.status == 2">编辑</el-button>
-                  <el-button type="primary" @click="handleAstSave" :disabled="props.sampleData?.status == 2">保存</el-button>
-                  <el-button type="danger" plain @click="handleAstDelete" :disabled="props.sampleData?.status == 2">删除</el-button>
+                  <el-button type="primary" @click="openKssDialog" :disabled="props.sampleData?.status !== 1">+抗生素</el-button>
+                  <el-button type="primary" @click="handleAstEdit" :disabled="props.sampleData?.status !== 1">编辑</el-button>
+                  <el-button type="primary" @click="handleAstSave" :disabled="props.sampleData?.status !== 1">保存</el-button>
+                  <el-button type="danger" plain @click="handleAstDelete" :disabled="props.sampleData?.status !== 1">删除</el-button>
                 </div>
               </div>
 
@@ -961,7 +961,7 @@ watch(
 );
 //禁用操作处理的条件
 const isDeleteDisabled = computed(() => {
-  return props.wjzclBeforeConfirm !== '1' && props.sampleData?.status === 2
+  return props.wjzclBeforeConfirm !== '1' && props.sampleData?.status !== 1
 })
 
 onMounted(async () => {
