@@ -12,7 +12,7 @@
       <!-- 报告值 - 可编辑 -->
       <template #emptyValue="{ row }">
         <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus === 1"/>
-        <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
+        <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ formatNumber(row.emptyValue, row) }}</span>
       </template>
       <!-- 备注 - 可编辑 -->
       <template #remark="{ row }">
@@ -80,13 +80,13 @@ const columns = [
   { prop: "receiveDate", label: "接收日期", minWidth: 100 },
   { prop: "receiveTime", label: "接收时间", minWidth: 100 },
   { prop: "emptyValue", label: "报告值", minWidth: 100, slot: "emptyValue" },
-  { prop: "measuredValue", label: "仪器原始结果", minWidth: 100 },
-  { prop: "targetValue", label: "靶值", minWidth: 80 },
-  { prop: "stdDev", label: "标准差", minWidth: 80 },
-  { prop: "cvValue", label: "CV", minWidth: 80 },
-  { prop: "allowCvValue", label: "允许CV", minWidth: 80 },
-  { prop: "teaValue", label: "TEa", minWidth: 80 },
-  { prop: "allowTeaValue", label: "允许TE", minWidth: 80 },
+  { prop: "measuredValue", label: "仪器原始结果", minWidth: 100, format: (row) => formatNumber(row.measuredValue, row) },
+  { prop: "targetValue", label: "靶值", minWidth: 80, format: (row) => formatNumber(row.targetValue, row) },
+  { prop: "stdDev", label: "标准差", minWidth: 80, format: (row) => formatNumber(row.stdDev, row) },
+  { prop: "cvValue", label: "CV", minWidth: 80, format: (row) => formatNumber(row.cvValue, row) },
+  { prop: "allowCvValue", label: "允许CV", minWidth: 80, format: (row) => formatNumber(row.allowCvValue, row) },
+  { prop: "teaValue", label: "TEa", minWidth: 80, format: (row) => formatNumber(row.teaValue, row) },
+  { prop: "allowTeaValue", label: "允许TE", minWidth: 80, format: (row) => formatNumber(row.allowTeaValue, row) },
   { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slot: "outOfControlFlagName" },
   { prop: "ruleName", label: "失控规则", minWidth: 100 },
   { prop: "qualitativeDesc", label: "定性描述", minWidth: 120 },
@@ -269,6 +269,21 @@ const handleShowUnusedChange = () => {
   selectedRow.value = null;
   refreshTable(true);
 };
+/**
+ * 数字小数点补全格式化
+ * row.scalePadding: 1 = 强制补零；0 = 不补零
+ * row.scale: 保留小数位数
+ */
+const formatNumber = (val, row) => {
+  if (!val) return "";
+  const num = Number(val);
+  if (isNaN(num)) return val;
+  const scale = Number(row?.scale) || 0;
+  return row?.scalePadding == 1
+    ? num.toFixed(scale)                        // 强制补零：1.1 → "1.100"
+    : String(parseFloat(num.toFixed(scale)));   // 不补零：1.100 → "1.1"
+};
+
 // 获取状态颜色
 const getStatusColor = (status) => {
    if (status===null || status===undefined) {
