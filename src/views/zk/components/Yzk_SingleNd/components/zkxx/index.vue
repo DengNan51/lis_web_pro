@@ -715,30 +715,25 @@ const handleSave = async () => {
     if (saveData.length === 0) {
       // 没有数据变化
       ElMessage.success("保存成功");
-      isSaving.value = false;
-      isEditing.value = false;
-      isAdd.value = false;
       return;
     }
 
     const res = await getMaterialSave(saveData);
     if (res.code === 200) {
-      isEditing.value = false;
-      isAdd.value = false;
-      isSaving.value = false;
-
       ElMessage.success("保存成功");
       refreshRightTable();
       // 更新图表数据
       updateChartData(selectedLeftRow.value);
     } else {
-      isSaving.value = false;
       ElMessage.error(res.message || "保存失败");
     }
   } catch (error) {
-    isSaving.value = false;
     console.error("保存失败:", error);
     ElMessage.error("保存失败");
+  } finally {
+    isEditing.value = false;
+    isAdd.value = false;
+    isSaving.value = false;
   }
 };
 
