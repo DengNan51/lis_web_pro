@@ -74,7 +74,7 @@ import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 
 // 表格列配置
 const columns = [
-  { prop: "criticalTime", label: "危急值通报时间", minWidth: 110, showOverflowTooltip: true },
+  { prop: "criticalSentTime", label: "危急值通报时间", minWidth: 110, showOverflowTooltip: true },
   { prop: "telephoneNotificationTime", label: "电话通知时间", minWidth: 100, showOverflowTooltip: true },
   { prop: "telephoneCaller", label: "通知人", showOverflowTooltip: true },
   { prop: "telephoneRecipient", label: "接电话人", showOverflowTooltip: true },
@@ -94,9 +94,9 @@ const columns = [
   { prop: "barCode", label: "条码号", showOverflowTooltip: true },
   { prop: "urgentFlag", label: "急", showOverflowTooltip: true },
   { prop: "itemName", label: "申请项目", showOverflowTooltip: true },
-  { prop: "applyTime", label: "申请时间", showOverflowTooltip: true },
+  { prop: "orderTime", label: "申请时间", showOverflowTooltip: true },
   { prop: "applyDeptName", label: "申请科室", showOverflowTooltip: true },
-  { prop: "applyDeptName", label: "申请医师", showOverflowTooltip: true },
+  { prop: "applyUserName", label: "申请医师", showOverflowTooltip: true },
   { prop: "applyCode", label: "申请单号", showOverflowTooltip: true },
   { prop: "visitType", label: "就诊类型", showOverflowTooltip: true },
   { prop: "diagnosis", label: "诊断", showOverflowTooltip: true },

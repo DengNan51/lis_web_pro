@@ -214,6 +214,8 @@ const isEditing = ref(false);
 const isAdd = ref(false);
 // 是否保存中
 const isSaving = ref(false);
+// 右侧表格初始快照，用于保存时只提交变更项
+const originalRightTableData = ref([]);
 
 // ECharts 组件引用数组
 const ljChartRefs = ref([]);
@@ -363,6 +365,7 @@ const getRightListApi = async (params) => {
     if (res.code === 200 && res.data) {
       // 处理返回数据，添加质控状态名称
       const records = res.data || [];
+      originalRightTableData.value = _.cloneDeep(records);
       return {
         code: 200,
         data: {
@@ -685,11 +688,38 @@ const handleSave = async () => {
 
   try {
     isSaving.value = true;
-    // 构造保存参数：传整个table列表，报告值传字符串型
-    const saveData = tableData.map((item) => ({
+    // 只提交有变化的数据，报告值统一转成字符串型
+    const normalizeRow = (item) => ({
       ...item,
       emptyValue: item.emptyValue?.toString() || ""
-    }));
+    });
+    const isSameRow = (current, original) => {
+      if (!original) return false;
+
+      const currentRow = normalizeRow(current);
+      const originalRow = normalizeRow(original);
+      const keysToCompare = Object.keys(currentRow).filter((key) => key !== "_isNew");
+
+      return keysToCompare.every((key) => _.isEqual(currentRow[key], originalRow[key]));
+    };
+
+    const saveData = tableData
+      .filter((item) => {
+        if (item._isNew) return true;
+        if (!item?.id && !item?.emptyValue) return false;
+        const original = originalRightTableData.value.find((row) => row.id === item.id);
+        return !isSameRow(item, original);
+      })
+      .map(normalizeRow);
+
+    if (saveData.length === 0) {
+      // 没有数据变化
+      ElMessage.success("保存成功");
+      isSaving.value = false;
+      isEditing.value = false;
+      isAdd.value = false;
+      return;
+    }
 
     const res = await getMaterialSave(saveData);
     if (res.code === 200) {
