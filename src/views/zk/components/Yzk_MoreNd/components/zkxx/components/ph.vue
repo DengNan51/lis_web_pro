@@ -366,7 +366,10 @@ const getStatusColor = (status) => {
 };
 // 刷新表格
 const refreshTable = (reset = false) => {
+  isEditing.value = false;
   isAdd.value = false;
+  isSaving.value = false;
+
   tableRef.value?.getList({}, reset);
 };
 

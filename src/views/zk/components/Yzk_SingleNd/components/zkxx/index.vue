@@ -848,6 +848,10 @@ const refreshLeftTable = (reset = false) => {
 
 // 刷新右侧表格
 const refreshRightTable = (reset = false) => {
+  isEditing.value = false;
+  isAdd.value = false;
+  isSaving.value = false;
+
   rightTableRef.value?.getList({}, reset);
   // 更新图表数据
   updateChartData(selectedLeftRow.value);
