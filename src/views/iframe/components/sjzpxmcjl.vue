@@ -79,8 +79,8 @@
                     <template #isIqc="{ row }">
                         <el-checkbox v-model="row.isIqc" disabled />
                     </template>
-                    <template #isSyncTest="{ row }">
-                        <el-checkbox v-model="row.isSyncTest" disabled />
+                    <template #isOrgItem="{ row }">
+                        <el-checkbox v-model="row.isOrgItem" disabled />
                     </template>
                 </ShowTable>
             </div>
@@ -136,8 +136,8 @@ const columns2 = [
     { prop: "itemCode", label: "项目编码", showOverflowTooltip: true },
     { prop: "itemName", label: "项目名称", showOverflowTooltip: true },
     { prop: "itemShortName", label: "简称", showOverflowTooltip: true },
-    { prop: "isIqc", label: "参加质评", showOverflowTooltip: true, slot: "isIqc" },
-    { prop: "isSyncTest", label: "机构项目", showOverflowTooltip: true, slot: "isSyncTest" },
+    // { prop: "isIqc", label: "参加质评", showOverflowTooltip: true, slot: "isIqc" },
+    { prop: "isOrgItem", label: "机构项目", showOverflowTooltip: true, slot: "isOrgItem" },
 ];
 
 const options = ref([])
@@ -209,8 +209,8 @@ const moveToLeft = async () => {
         return;
     }
 
-    // 筛选出 isAdded 不为 1 的数据（未添加过的）
-    const itemsToMove = rightSelectedRows.value.filter(item => item.isAdded !== 1);
+    // 筛选出 isPartAdd 不为 1 的数据（未添加过的）
+    const itemsToMove = rightSelectedRows.value.filter(item => item.isPartAdd !== 1);
 
     if (itemsToMove.length === 0) {
         ElMessage.warning('所选项目已全部已添加');
@@ -297,8 +297,8 @@ const save = async (params) => {
     const res = await sjzpxmcjl_save(params.map(e => {
         return {
             ...e,
-            isOrgItem: Number(e.isSyncTest || e.isOrgItem),
-            isPart: Number(e.isIqc || e.isPart)
+            isOrgItem: Number(e.isOrgItem),
+            isPart: Number(e.isPart)
         }
     }))
 
@@ -346,6 +346,7 @@ const getRightList = async (params) => {
         // 调用列表查询接口
         const res = await getRithgListApi({
             ...query2,
+            isQc: 1,
             pageNum: params?.pageNum || params?.currentPage || 1,
             pageSize: params?.pageSize || 20,
         });
@@ -356,8 +357,7 @@ const getRightList = async (params) => {
                     records: res.data?.records.map(e => {
                         return {
                             ...e,
-                            isIqc: Boolean(e.isIqc),
-                            isSyncTest: Boolean(e.isSyncTest),
+                            isOrgItem: Boolean(e.isOrgItem),
                         }
                     }) || [],
                     total: res.data?.total || 0

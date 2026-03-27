@@ -62,7 +62,7 @@
                 <div class="flex items-center gap-[12px] flex-wrap">
                     <span class="text-sm text-gray-600">小组仪器选择</span>
                     <el-cascader v-model="query2.instrumentId" :options="options" :props="{ multiple: true }"
-                        collapse-tags collapse-tags-tooltip clearable placeholder="小组仪器选择" 
+                        collapse-tags collapse-tags-tooltip clearable placeholder="小组仪器选择"
                         @change="handleInstrumentChange" />
 
                     <el-input v-model="query2.keyword" class="w-[190px]" placeholder="项目名称/编码/简称"
@@ -79,8 +79,8 @@
                     <template #isIqc="{ row }">
                         <el-checkbox v-model="row.isIqc" disabled />
                     </template>
-                    <template #isSyncTest="{ row }">
-                        <el-checkbox v-model="row.isSyncTest" disabled />
+                    <template #isSyncNoEqa="{ row }">
+                        <el-checkbox v-model="row.isSyncNoEqa" disabled />
                     </template>
                 </ShowTable>
             </div>
@@ -136,8 +136,8 @@ const columns2 = [
     { prop: "itemCode", label: "项目编码", showOverflowTooltip: true },
     { prop: "itemName", label: "项目名称", showOverflowTooltip: true },
     { prop: "itemShortName", label: "简称", showOverflowTooltip: true },
-    { prop: "isIqc", label: "替代评价", showOverflowTooltip: true, slot: "isIqc" },
-    { prop: "isSyncTest", label: "同期无室间质评计划", showOverflowTooltip: true, slot: "isSyncTest" },
+    // { prop: "isIqc", label: "替代评价", showOverflowTooltip: true, slot: "isIqc" },
+    { prop: "isSyncNoEqa", label: "同期无室间质评计划", showOverflowTooltip: true, slot: "isSyncNoEqa" },
 ];
 
 const options = ref([])
@@ -209,8 +209,8 @@ const moveToLeft = async () => {
         return;
     }
 
-    // 筛选出 isAdded 不为 1 的数据（未添加过的）
-    const itemsToMove = rightSelectedRows.value.filter(item => item.isAdded !== 1);
+    // 筛选出 isAltAdd 不为 1 的数据（未添加过的）
+    const itemsToMove = rightSelectedRows.value.filter(item => item.isAltAdd !== 1);
 
     if (itemsToMove.length === 0) {
         ElMessage.warning('所选项目已全部已添加');
@@ -297,8 +297,8 @@ const save = async (params) => {
     const res = await jyxmtdpjffsyl_save(params.map(e => {
         return {
             ...e,
-            isSyncNoEqa: Number(e.isSyncTest || e.isSyncNoEqa),
-            isAltEval: Number(e.isIqc || e.isAltEval)
+            isSyncNoEqa: Number(e.isSyncNoEqa),
+            isAltEval: Number(e.isAltEval)
         }
     }))
 
@@ -346,6 +346,7 @@ const getRightList = async (params) => {
         // 调用列表查询接口
         const res = await getRithgListApi({
             ...query2,
+            isAlt: 1,
             pageNum: params?.pageNum || params?.currentPage || 1,
             pageSize: params?.pageSize || 20,
         });
@@ -356,8 +357,7 @@ const getRightList = async (params) => {
                     records: res.data?.records.map(e => {
                         return {
                             ...e,
-                            isIqc: Boolean(e.isIqc),
-                            isSyncTest: Boolean(e.isSyncTest),
+                            isSyncNoEqa: Boolean(e.isSyncNoEqa),
                         }
                     }) || [],
                     total: res.data?.total || 0

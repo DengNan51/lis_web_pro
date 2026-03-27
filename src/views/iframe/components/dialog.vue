@@ -26,6 +26,7 @@ import snzpxmkzl from "./snzpxmkzl.vue";
 import wjztbsj from "./wjztbsj.vue";
 import { ref } from "vue";
 import { useDicts } from "@/hooks/useDicts";
+import { ElMessage } from "element-plus";
 import {
     snzkxmkzl_save,
     jyxmtdpjffsyl_save,
@@ -119,6 +120,7 @@ const handleSave = () => {
 
 // 保存
 const save = async (tableList) => {
+    // API 映射表
     const apiMap = {
         snzpxmkzl: snzkxmkzl_save,
         sjzpxmhgl: sjzpxmhgl_save,
@@ -126,47 +128,57 @@ const save = async (tableList) => {
         jyxmtdpjffsyl: jyxmtdpjffsyl_save,
     }
 
-    let params = []
-
-    tableList.forEach(e => {
-        e.startTime = dayjs(e.startTime).format('YYYY-MM-DD')
-        e.endTime = dayjs(e.endTime).format('YYYY-MM-DD')
-    })
-
-    if (props.type === 'snzpxmkzl') {
-        params = tableList.map(e => {
-            return {
-                ...e,
-                isActive: Number(e.isActive),
-                isSyncActive: Number(e.isSyncActive),
-            }
-        })
-    } else if (props.type === 'sjzpxmhgl') {
-        params = tableList
-    } else if (props.type === 'sjzpxmcjl') {
-        params = tableList.map(e => {
-            return {
-                ...e,
-                isOrgItem: Number(e.isOrgItem),
-                isPart: Number(e.isPart)
-            }
-        })
-    } else if (props.type === 'jyxmtdpjffsyl') {
-        params = tableList.map(e => {
-            return {
-                ...e,
-                isSyncNoEqa: Number(e.isSyncNoEqa),
-                isAltEval: Number(e.isAltEval)
-            }
+    // 字段映射配置
+    const fieldMappings = {
+        snzpxmkzl: (item) => ({
+            ...item,
+            isActive: Number(item.isActive),
+            isSyncActive: Number(item.isSyncActive),
+        }),
+        sjzpxmhgl: (item) => item,
+        sjzpxmcjl: (item) => ({
+            ...item,
+            isOrgItem: Number(item.isOrgItem),
+            isPart: Number(item.isPart)
+        }),
+        jyxmtdpjffsyl: (item) => ({
+            ...item,
+            isSyncNoEqa: Number(item.isSyncNoEqa),
+            isAltEval: Number(item.isAltEval)
         })
     }
 
+    try {
+        // 格式化日期并映射字段
+        const params = tableList.map(item => {
+            const formattedItem = {
+                ...item,
+                startTime: item.startTime ? dayjs(item.startTime).format('YYYY-MM-DD') : '',
+                endTime: item.endTime ? dayjs(item.endTime).format('YYYY-MM-DD') : ''
+            }
+            
+            // 应用对应类型的字段映射
+            const mapper = fieldMappings[props.type]
+            return mapper ? mapper(formattedItem) : formattedItem
+        })
 
-    const res = await apiMap[props.type](params)
+        // 调用对应的 API
+        const api = apiMap[props.type]
+        if (!api) {
+            console.error(`未找到类型 ${props.type} 对应的 API`)
+            return
+        }
 
-    if (res.code === 200) {
-    } else {
-        ElMessage.error(res.msg)
+        const res = await api(params)
+
+        if (res.code === 200) {
+            ElMessage.success('保存成功')
+        } else {
+            ElMessage.error(res.msg || '保存失败')
+        }
+    } catch (error) {
+        console.error('保存失败:', error)
+        ElMessage.error('保存失败，请稍后重试')
     }
 }
 

@@ -104,7 +104,7 @@ const getAuthCode = async () => {
       // 开发环境：使用固定地址
       // originUrl = "http://10.0.15.33:32006";
       // originUrl = "http://localhost";
-      originUrl = "http://192.168.21.148:80";
+      originUrl = "http://192.168.3.227:80";
       console.log('开发环境，使用固定地址:', originUrl);
     } else {
       // 生产环境
@@ -184,10 +184,7 @@ const handleSure = (data) => {
   if (iframeElement && iframeElement.contentWindow) {
     const message = {
       type: 'LIS_IFRAME_SAVE',
-      data: {
-        pageId: queryParams.value.pageId,
-        ...data
-      } // 可以传递需要的数据
+      data: {} // 可以传递需要的数据
     };
 
     // 发送消息到 iframe

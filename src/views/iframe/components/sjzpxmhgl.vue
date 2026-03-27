@@ -201,8 +201,8 @@ const moveToLeft = async () => {
         return;
     }
 
-    // 筛选出 isAdded 不为 1 的数据（未添加过的）
-    const itemsToMove = rightSelectedRows.value.filter(item => item.isAdded !== 1);
+    // 筛选出 isQuaAdd 不为 1 的数据（未添加过的）
+    const itemsToMove = rightSelectedRows.value.filter(item => item.isQuaAdd !== 1);
 
     if (itemsToMove.length === 0) {
         ElMessage.warning('所选项目已全部已添加');
@@ -338,6 +338,7 @@ const getRightList = async (params) => {
         // 调用列表查询接口
         const res = await getRithgListApi({
             ...query2,
+            isQc: 1,
             pageNum: params?.pageNum || params?.currentPage || 1,
             pageSize: params?.pageSize || 20,
         });
