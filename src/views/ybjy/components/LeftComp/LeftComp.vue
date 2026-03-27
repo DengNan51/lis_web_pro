@@ -1016,12 +1016,20 @@ const handleColumnOrderChange = (newOrderedList) => {
   });
 };
 
+// 清除表格选择（高亮行 + 多选勾选）
+const clearTableSelection = () => {
+  tableRef.value?.elTableRef?.setCurrentRow(); // 清除高亮行
+  tableRef.value?.elTableRef?.clearSelection(); // 清除多选勾选
+  ybBaseInfoRef.value?.clearForm(); // 清空样本基本信息表单
+};
+
 // 暴露方法供父组件调用
 defineExpose({
   refreshList,
   refreshListAndKeepSelection,
   clearBaseForm,
-  getBaseFormData
+  getBaseFormData,
+  clearTableSelection
 });
 </script>
 

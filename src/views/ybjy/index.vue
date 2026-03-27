@@ -317,6 +317,8 @@ const handleGroupChange = (groupData) => {
   isAddStatus.value = false; // 切换小组时退出新增状态
 
   showGraphInfo.value = groupData.graphicFlag == 1;
+
+  leftCompRef.value?.clearTableSelection();
 };
 
 // 是否能编辑样本信息条码号
