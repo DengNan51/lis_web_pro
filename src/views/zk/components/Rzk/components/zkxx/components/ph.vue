@@ -88,7 +88,7 @@ const columns = [
   { prop: "receiveDate", label: "接收日期", minWidth: 100 },
   { prop: "receiveTime", label: "接收时间", minWidth: 100, slot: "receiveTime" },
   { prop: "emptyValue", label: "报告值", minWidth: 100, slot: "emptyValue" },
-  { prop: "measuredValue", label: "仪器原始结果", minWidth: 100, format: (row) => formatNumber(row.measuredValue, row) },
+  { prop: "originalInstrumentResult", label: "仪器原始结果", minWidth: 100, format: (row) => formatNumber(row.originalInstrumentResult, row) },
   { prop: "targetValue", label: "靶值", minWidth: 80, format: (row) => formatNumber(row.targetValue, row) },
   { prop: "stdDev", label: "标准差", minWidth: 80, format: (row) => formatNumber(row.stdDev, row) },
   { prop: "cvValue", label: "CV", minWidth: 80, format: (row) => formatNumber(row.cvValue, row) },
