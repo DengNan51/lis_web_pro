@@ -287,7 +287,7 @@ const btnConfig = computed(() => {
       buttonProps: { text: false },
       items: [
         { label: "批量新增申请单", disabled: false, onClick: () => handleAction("批量新增申请单") },
-        { label: "批量初审", disabled: false, onClick: () => handleAction("批量初审") },
+        { label: "批量初审", isHidden: businessPermission.value === "0" ,disabled: false, onClick: () => handleAction("批量初审") },
         { label: "批量审核", disabled: false, onClick: () => handleAction("批量审核") }
       ]
     },
@@ -474,6 +474,9 @@ const handleRefresh = () => {
   if (leftCompRef.value?.clearBaseForm) {
     leftCompRef.value.clearBaseForm();
   }
+  // 取消leftComp已选
+  leftCompRef.value?.tableRef?.elTableRef?.setCurrentRow();
+
   isAddStatus.value = false; // 刷新时退出新增状态
 };
 
