@@ -661,8 +661,8 @@ const selectAllRows = (tableData) => {
   if (!Array.isArray(tableData) || tableData.length === 0 || !elTable) return;
 
   // 先清空，再全选所有行，触发 selection-change
-  elTable.clearSelection?.();
-  elTable.toggleAllSelection();
+  elTable?.clearSelection();
+  elTable?.toggleAllSelection();
 };
 
 // 暴露方法和数据给父组件
