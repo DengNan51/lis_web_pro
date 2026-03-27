@@ -204,20 +204,24 @@ const handleAdd = () => {
   if (selectedIndex < 0) return;
 
   const selectedItem = tableData[selectedIndex];
+
   const newRow = {
     ...selectedItem,
     _isNew: true,
-    id: undefined,
+    id: "",
     receiveTime: "",
     emptyValue: "",
-    outOfControlFlagName: "",
+    remark: "",
+
+    measuredValue: "",
+    measuredValueNumber: "",
+    originalInstrumentResult: "",
+
     outOfControlFlag: "",
-    outOfControlRule: "",
-    qualitativeDescription: "",
-    statusName: "",
-    operator: "",
-    remark: ""
+    outOfControlFlagName: ""
   };
+
+  console.log(newRow);
 
   tableData.splice(selectedIndex + 1, 0, newRow);
   isAdd.value = true;

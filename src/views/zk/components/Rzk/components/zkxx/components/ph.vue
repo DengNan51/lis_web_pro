@@ -208,11 +208,18 @@ const handleAdd = () => {
   const newRow = {
     ...selectedItem,
     _isNew: true,
-    rowNo: undefined,
-    resultId: undefined,
+    rowNo: "",
+    resultId: "",
     receiveTime: "",
     emptyValue: "",
-    remark: ""
+    remark: "",
+
+    measuredValue: "",
+    measuredValueNumber: "",
+    originalInstrumentResult: "",
+
+    outOfControlFlag: "",
+    outOfControlFlagName: ""
   };
   tableData.splice(selectedIndex + 1, 0, newRow);
   isAdd.value = true;
