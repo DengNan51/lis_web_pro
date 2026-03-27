@@ -624,28 +624,19 @@ const handleAdd = () => {
   // 将选中行数据带入，但排除以下字段：
   // id、receiveTime（接收时间）、emptyValue（报告值）、
   // measuredValue（仪器原始结果）、remark（备注）、outOfControlFlag/outOfControlFlagName（质控状态）
-  const {
-    id,
-    receiveTime,
-    emptyValue,
-    measuredValue,
-    remark,
-    outOfControlFlag,
-    outOfControlFlagName,
-    ruleName,
-    _isNew,
-    ...rest
-  } = selectedRightRow.value;
-
   const newRow = {
-    ...rest,
+    ...selectedRightRow.value,
     _isNew: true,
-    id: null,
+    id: "",
     receiveTime: "",
     emptyValue: "",
-    measuredValue: "",
     remark: "",
-    outOfControlFlag: null,
+
+    measuredValue: "",
+    measuredValueNumber: "",
+    originalInstrumentResult: "",
+
+    outOfControlFlag: "",
     outOfControlFlagName: ""
   };
 
