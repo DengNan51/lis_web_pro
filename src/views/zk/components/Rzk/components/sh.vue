@@ -2,8 +2,8 @@
   <div class="sh-container h-full flex flex-col overflow-hidden px-3">
     <!-- 按钮区域 -->
     <div class="flex items-center mb-3">
-      <el-button type="primary" @click="handleCancelAudit">取消审核</el-button>
-      <el-button type="primary" @click="handleAudit">审核</el-button>
+      <el-button type="primary" @click="handleCancelAudit" :disabled="auditStatus !== 1">取消审核</el-button>
+      <el-button type="primary" @click="handleAudit" :disabled="auditStatus === 1">审核</el-button>
       <el-button type="primary" @click="handleSave">保存</el-button>
     </div>
     
