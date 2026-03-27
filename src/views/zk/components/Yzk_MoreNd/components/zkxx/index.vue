@@ -3,31 +3,12 @@
     <!-- 左侧区域 -->
     <div class="left-area flex flex-col overflow-hidden w-3/5">
       <div class="flex items-center px-3 mt-3 w-[500px]">
-            <span class="mr-2 text-[14px] text-[#646464]">日期</span>
-            <el-date-picker
-              v-model="dateRange"
-              type="daterange"
-              range-separator="—"
-              start-placeholder="开始日期"
-              end-placeholder="结束日期"
-              class=""
-              format="YYYY-MM-DD"
-              value-format="YYYY-MM-DD"
-              :clearable="false"
-            />
+        <span class="mr-2 text-[14px] text-[#646464]">日期</span>
+        <el-date-picker v-model="dateRange" type="daterange" range-separator="—" start-placeholder="开始日期" end-placeholder="结束日期" class="" format="YYYY-MM-DD" value-format="YYYY-MM-DD" :clearable="false" />
       </div>
       <!-- 上方表格 -->
       <div class="table-area flex-[3] flex flex-col overflow-hidden min-h-0 p-3">
-        <ShowTable
-          ref="leftTableRef"
-          class="flex-1"
-          :columns="leftColumns"
-          :highlight-current-row="false"
-          :pagination-is-show="false"
-          :is-show-selection="true"
-          :get-list-api="getLeftListApi"
-          @handleSelectionChange="handleSelectionChange"
-        />
+        <ShowTable ref="leftTableRef" class="flex-1" :columns="leftColumns" :highlight-current-row="false" :pagination-is-show="false" :is-show-selection="true" :get-list-api="getLeftListApi" @handleSelectionChange="handleSelectionChange" />
       </div>
       <!-- 下方tab切换统计图 -->
       <div class="chart-area flex flex-col overflow-hidden flex-[7] border-t border-[#e7e7e7]">
@@ -37,13 +18,7 @@
           <div v-if="ljChartDataList?.length || zChartDataList?.length" class="flex-1 flex flex-col overflow-hidden border-r border-[#e7e7e7]">
             <div class="flex items-center justify-between px-3 pt-2">
               <div class="chart-tabs flex">
-                <div
-                  v-for="(tab, idx) in chartTabs"
-                  :key="idx"
-                  class="chart-tab px-4 py-1 cursor-pointer text-[14px] border border-[#e7e7e7]"
-                  :class="{ 'active': activeChartTab === tab.name }"
-                  @click="activeChartTab = tab.name"
-                >
+                <div v-for="(tab, idx) in chartTabs" :key="idx" class="chart-tab px-4 py-1 cursor-pointer text-[14px] border border-[#e7e7e7]" :class="{ active: activeChartTab === tab.name }" @click="activeChartTab = tab.name">
                   {{ tab.label }}
                 </div>
               </div>
@@ -55,14 +30,9 @@
               <div v-if="activeChartTab === 'LJ'" class="w-full h-full">
                 <template v-if="showLjChart">
                   <div class="w-full h-full overflow-auto">
-                    <div
-                      v-for="(ljItem, idx) in ljChartDataList"
-                      :key="idx"
-                      class="w-full"
-                      :style="{ height: ljChartDataList.length > 1 ? '100%' : '100%' }"
-                    >
+                    <div v-for="(ljItem, idx) in ljChartDataList" :key="idx" class="w-full" :style="{ height: ljChartDataList.length > 1 ? '100%' : '100%' }">
                       <LJ_echarts
-                        :ref="el => ljChartRefs[idx] = el"
+                        :ref="(el) => (ljChartRefs[idx] = el)"
                         :qc-name="ljItem.qcName"
                         :target="ljItem.target"
                         :limitUp="ljItem.limitUp"
@@ -84,13 +54,8 @@
               <div v-else class="w-full h-full">
                 <template v-if="showZChart">
                   <div class="w-full h-full overflow-auto">
-                    <div
-                      v-for="(zItem, idx) in zChartDataList"
-                      :key="idx"
-                      class="w-full"
-                      :style="{ height: zChartDataList.length > 1 ? '100%' : '100%' }"
-                    >
-                      <Z_echarts :ref="el => zChartRefs[idx] = el" :chart-data="zItem" />
+                    <div v-for="(zItem, idx) in zChartDataList" :key="idx" class="w-full" :style="{ height: zChartDataList.length > 1 ? '100%' : '100%' }">
+                      <Z_echarts :ref="(el) => (zChartRefs[idx] = el)" :chart-data="zItem" />
                     </div>
                   </div>
                 </template>
@@ -111,13 +76,8 @@
             <div class="flex-1 flex items-center justify-center p-3 overflow-hidden">
               <template v-if="showQualitativeChart">
                 <div class="w-full h-full overflow-auto">
-                  <div
-                    v-for="(qItem, idx) in qualitativeChartDataList"
-                    :key="idx"
-                    class="w-full"
-                    :style="{ height: qualitativeChartDataList.length > 1 ? '100%' : '100%' }"
-                  >
-                    <Z_echarts :ref="el => qualitativeChartRefs[idx] = el" :chart-data="qItem" />
+                  <div v-for="(qItem, idx) in qualitativeChartDataList" :key="idx" class="w-full" :style="{ height: qualitativeChartDataList.length > 1 ? '100%' : '100%' }">
+                    <Z_echarts :ref="(el) => (qualitativeChartRefs[idx] = el)" :chart-data="qItem" />
                   </div>
                 </div>
               </template>
@@ -146,9 +106,9 @@
     </div>
   </div>
   <!-- LJ图配置弹框 -->
-  <DialogEchartsConfig ref="dialogLjConfigRef" config-type="lj" @save="handleSaveConfig"/>
+  <DialogEchartsConfig ref="dialogLjConfigRef" config-type="lj" @save="handleSaveConfig" />
   <!-- Z图配置弹框 -->
-  <DialogEchartsConfig ref="dialogZConfigRef" config-type="z" title="Z值图配置" @save="handleSaveZConfig"/>
+  <DialogEchartsConfig ref="dialogZConfigRef" config-type="z" title="Z值图配置" @save="handleSaveZConfig" />
 </template>
 
 <script setup>
@@ -160,16 +120,17 @@ import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
 import Dbxx from "./components/dbxx.vue";
 import Ph from "./components/ph.vue";
-import { 
-  getMaterialList, 
+import _ from "lodash";
+import {
+  getMaterialList,
   getCompareInfoHeaders,
   getMonthlyLjGraphic, //L-J图数据查询
   getMonthlyZScoreGraphic, //Z图数据查询
-  getMonthlyQualitativeGraphic, //定性图查询
- } from "@/api/server/zk/yzk_dnd.js";
- import { 
-  cjs_getTableList, //查询参数设置（设置图的）
- } from "@/api/server/zk/Zkjcsjwh";
+  getMonthlyQualitativeGraphic //定性图查询
+} from "@/api/server/zk/yzk_dnd.js";
+import {
+  cjs_getTableList //查询参数设置（设置图的）
+} from "@/api/server/zk/Zkjcsjwh";
 import { useSso } from "@/stores/sso.js";
 // 接收父组件传递的数据
 const props = defineProps({
@@ -188,18 +149,18 @@ const getMonthRange = () => {
   const month = today.getMonth();
   const firstDay = new Date(year, month, 1);
   const lastDay = new Date(year, month + 1, 0);
-  
+
   const formatDate = (d) => {
     const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`;
   };
-  
+
   return [formatDate(firstDay), formatDate(lastDay)];
 };
 
-const dateRange = ref(getMonthRange())
+const dateRange = ref(getMonthRange());
 
 // 左侧表格引用
 const leftTableRef = ref();
@@ -265,7 +226,7 @@ const currentBatchInfo = computed(() => {
   if (activeRightTab.value === "Dbxx" || !dynamicHeaders.value?.length) {
     return null;
   }
-  return dynamicHeaders.value.find(item => item.resultId === activeRightTab.value) || null;
+  return dynamicHeaders.value.find((item) => item.resultId === activeRightTab.value) || null;
 });
 
 // 左侧表格列配置
@@ -291,13 +252,13 @@ const getLeftListApi = async (params) => {
       }
     };
   }
-  
+
   try {
     const requestParams = {
       instrumentId: props.selectedItem.instrumentId,
       itemId: props.selectedItem.itemId,
-      startTime: dateRange.value?.[0] || '',
-      endTime: dateRange.value?.[1] || ''
+      startTime: dateRange.value?.[0] || "",
+      endTime: dateRange.value?.[1] || ""
     };
     const res = await getMaterialList(requestParams);
     if (res.code === 200 && res.data) {
@@ -309,31 +270,31 @@ const getLeftListApi = async (params) => {
         }
       };
     }
-     return {
-        code: 200,
-        data: {
-          records: [],
-          total: 0
-        }
-      };
+    return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
   } catch (error) {
-    console.error('获取质控信息列表失败:', error);
-      return {
-        code: 200,
-        data: {
-          records: [],
-          total: 0
-        }
-      };
+    console.error("获取质控信息列表失败:", error);
+    return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
   }
 };
 
 // 获取状态颜色
 const getStatusColor = (status) => {
   const colorMap = {
-    "在控": "#52c41a",
-    "警告": "#faad14",
-    "失控": "#f5222d"
+    在控: "#52c41a",
+    警告: "#faad14",
+    失控: "#f5222d"
   };
   return colorMap[status] || "#999";
 };
@@ -363,16 +324,16 @@ const getCompareHeaders = async (selection) => {
     dynamicHeaders.value = [];
     return;
   }
-  
+
   try {
     // 收集选中行的batchId
-    const batchIds = selection.map(row => row.batchId).filter(id => id);
-    
+    const batchIds = selection.map((row) => row.batchId).filter((id) => id);
+
     const params = {
       instrumentId: props.selectedItem.instrumentId,
       itemId: props.selectedItem.itemId,
-      startTime: dateRange.value?.[0] || '',
-      endTime: dateRange.value?.[1] || '',
+      startTime: dateRange.value?.[0] || "",
+      endTime: dateRange.value?.[1] || "",
       batchIds: batchIds
     };
     const res = await getCompareInfoHeaders(params);
@@ -380,15 +341,15 @@ const getCompareHeaders = async (selection) => {
       // 直接使用接口返回的数据
       dynamicHeaders.value = res.data;
     } else {
-     dynamicHeaders.value = []
+      dynamicHeaders.value = [];
     }
   } catch (error) {
-        dynamicHeaders.value = []
+    dynamicHeaders.value = [];
   }
 };
 
 // 更新图表数据
-const updateChartData = async () => {
+const updateChartData = _.debounce(async (config) => {
   const selectedRows = selectedLeftRows.value;
 
   if (selectedRows.length === 0) {
@@ -403,11 +364,11 @@ const updateChartData = async () => {
 
   // qcType: 1=定性，0=定量（LJ/Z）
   const quantitativeBatchIds = selectedRows
-    .filter((r) => r.qcType == '0' || r.qcType === 0 || r.qcType === undefined || r.qcType === null)
+    .filter((r) => r.qcType == "0" || r.qcType === 0 || r.qcType === undefined || r.qcType === null)
     .map((r) => r.batchId)
     .filter((id) => id);
   const qualitativeBatchIds = selectedRows
-    .filter((r) => r.qcType == '1' || r.qcType === 1)
+    .filter((r) => r.qcType == "1" || r.qcType === 1)
     .map((r) => r.batchId)
     .filter((id) => id);
 
@@ -415,7 +376,8 @@ const updateChartData = async () => {
     startTime: dateRange.value?.[0] || "",
     endTime: dateRange.value?.[1] || "",
     instrumentId: props.selectedItem?.instrumentId,
-    itemId: props.selectedItem?.itemId
+    itemId: props.selectedItem?.itemId,
+    deleteDateFlag: config?.showPoints ? "1" : "0"
   };
 
   // 定量：LJ 图
@@ -450,12 +412,13 @@ const updateChartData = async () => {
           hiddenTopLine: true,
           warningColor: "#FF9933",
           outOfControlColor: "#E53935",
-          verticalLineColor: "#2E7D32"
+          verticalLineColor: "#2E7D32",
+          ...config
         },
         yAxisData: ljData.yAxisData,
         markLines: ljData.markLines,
         colors: ljData.colors,
-        qcData: ljData.qcData,
+        qcData: ljData.qcData
       }));
       await nextTick();
       showLjChart.value = ljChartDataList.value.length > 0;
@@ -463,7 +426,7 @@ const updateChartData = async () => {
       ljChartDataList.value = [];
       showLjChart.value = false;
     }
-  // 定量：Z 图
+    // 定量：Z 图
     const zRes = await getMonthlyZScoreGraphic(requestParams);
     if (zRes && zRes.code === 200 && Array.isArray(zRes.data) && zRes.data.length > 0) {
       zChartDataList.value = (zRes.data || []).map((zData) => ({
@@ -496,7 +459,8 @@ const updateChartData = async () => {
           warningColor: "#FF9933",
           outOfControlColor: "#E53935",
           verticalLineColor: "#2E7D32",
-          splitLineColor: "#2E7D32"
+          splitLineColor: "#2E7D32",
+          ...config
         }
       }));
       await nextTick();
@@ -549,7 +513,8 @@ const updateChartData = async () => {
           warningColor: "#FF9933",
           outOfControlColor: "#E53935",
           verticalLineColor: "#2E7D32",
-          splitLineColor: "#2E7D32"
+          splitLineColor: "#2E7D32",
+          ...config
         }
       }));
       await nextTick();
@@ -562,7 +527,7 @@ const updateChartData = async () => {
     qualitativeChartDataList.value = [];
     showQualitativeChart.value = false;
   }
-};
+}, 500);
 
 // 设置显示数据 - 打开配置弹框
 const handleSetDisplayData = () => {
@@ -579,36 +544,40 @@ const handleSetDisplayData = () => {
 
 // 保存LJ图配置
 const handleSaveConfig = (config) => {
-  if (ljChartDataList.value && ljChartDataList.value.length > 0) {
-    ljChartDataList.value = ljChartDataList.value.map((item) => ({
-      ...item,
-      echartsConfig: { ...config }
-    }));
-    ElMessage.success("LJ图配置已保存");
-  }
+  updateChartData(config);
+
+  // if (ljChartDataList.value && ljChartDataList.value.length > 0) {
+  //   ljChartDataList.value = ljChartDataList.value.map((item) => ({
+  //     ...item,
+  //     echartsConfig: { ...config }
+  //   }));
+  //   ElMessage.success("LJ图配置已保存");
+  // }
 };
 
 // 保存Z图配置
 const handleSaveZConfig = (config) => {
-  if (zChartDataList.value && zChartDataList.value.length > 0) {
-    zChartDataList.value = zChartDataList.value.map((item) => ({
-      ...item,
-      echartsConfig: { ...config }
-    }));
-    console.log(config,'config');
-    
-    console.log(zChartDataList.value,'zChartDataList.value');
-    
-    ElMessage.success("Z图配置已保存");
-  }
+  updateChartData(config);
 
-  if (qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
-    qualitativeChartDataList.value = qualitativeChartDataList.value.map((item) => ({
-      ...item,
-      echartsConfig: { ...config }
-    }));
-    ElMessage.success("Z图配置已保存");
-  }
+  // if (zChartDataList.value && zChartDataList.value.length > 0) {
+  //   zChartDataList.value = zChartDataList.value.map((item) => ({
+  //     ...item,
+  //     echartsConfig: { ...config }
+  //   }));
+  //   console.log(config,'config');
+  //
+  //   console.log(zChartDataList.value,'zChartDataList.value');
+  //
+  //   ElMessage.success("Z图配置已保存");
+  // }
+  //
+  // if (qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
+  //   qualitativeChartDataList.value = qualitativeChartDataList.value.map((item) => ({
+  //     ...item,
+  //     echartsConfig: { ...config }
+  //   }));
+  //   ElMessage.success("Z图配置已保存");
+  // }
 };
 
 // 刷新左侧表格
@@ -628,27 +597,27 @@ const refreshLeftTable = async (reset = false) => {
 const getCurrentChartImages = (options = {}) => {
   const images = [];
   const defaultOptions = {
-    type: 'png',
+    type: "png",
     pixelRatio: 2,
-    backgroundColor: '#fff',
+    backgroundColor: "#fff",
     ...options
   };
 
   // 根据当前激活的 tab 获取对应的图表
-  if (activeChartTab.value === 'LJ' && ljChartRefs.value?.length) {
+  if (activeChartTab.value === "LJ" && ljChartRefs.value?.length) {
     // LJ 图
     ljChartRefs.value.forEach((chartRef) => {
-      if (chartRef && typeof chartRef.getChartImage === 'function') {
+      if (chartRef && typeof chartRef.getChartImage === "function") {
         const imageUrl = chartRef.getChartImage(defaultOptions);
         if (imageUrl) {
           images.push(imageUrl);
         }
       }
     });
-  } else if (activeChartTab.value === 'Z' && zChartRefs.value?.length) {
+  } else if (activeChartTab.value === "Z" && zChartRefs.value?.length) {
     // Z 图
     zChartRefs.value.forEach((chartRef) => {
-      if (chartRef && typeof chartRef.getChartImage === 'function') {
+      if (chartRef && typeof chartRef.getChartImage === "function") {
         const imageUrl = chartRef.getChartImage(defaultOptions);
         if (imageUrl) {
           images.push(imageUrl);
@@ -660,7 +629,7 @@ const getCurrentChartImages = (options = {}) => {
   // 定性图（如果有）
   if (qualitativeChartRefs.value?.length) {
     qualitativeChartRefs.value.forEach((chartRef) => {
-      if (chartRef && typeof chartRef.getChartImage === 'function') {
+      if (chartRef && typeof chartRef.getChartImage === "function") {
         const imageUrl = chartRef.getChartImage(defaultOptions);
         if (imageUrl) {
           images.push(imageUrl);
@@ -692,10 +661,8 @@ const selectAllRows = (tableData) => {
   if (!Array.isArray(tableData) || tableData.length === 0 || !elTable) return;
 
   // 先清空，再全选所有行，触发 selection-change
-  elTable.clearSelection?.();
-  tableData.forEach(row => {
-    elTable.toggleRowSelection?.(row, true);
-  });
+  elTable?.clearSelection();
+  elTable?.toggleAllSelection();
 };
 
 // 暴露方法和数据给父组件
@@ -748,29 +715,28 @@ const getTableListApi = async () => {
   if (res?.code === 0 || res?.code === 200) {
     xtcsData.value = res.data?.reduce((acc, item) => {
       // 目前只返了这两个参数，之后后端返完了再补上别的
-  if (item.paramName === "X轴显示方式") {
-    acc.xAxisType = item.paramValue;
-  } else if (item.paramName === "质控点显示-质控日期") {
-    acc.showDate = item.paramValue;
-  }else if (item.paramName === "质控点显示-质控状态") {
-    acc.showStatus = item.paramValue;
-  }else if (item.paramName === "质控点显示-质控结果") {
-    acc.showResult = item.paramValue;
-  }else if (item.paramName === "质控点显示-操作者") {
-    acc.showOperator = item.paramValue;
-  }else if (item.paramName === "质控点显示-质控竖线") {
-    acc.showVerticalLine = item.paramValue;
-  }else if (item.paramName === "显示质控实效分割线") {
-    acc.showSplitLine = item.paramValue;
-  }else if (item.paramName === "显示质控图") {
-    acc.showLine = item.paramValue;
-  }else if (item.paramName === "显示不使用质控点") {
-    acc.showPoints = item.paramValue;
-  }
-  return acc;
-}, {});
-console.log(xtcsData.value, "xtcsData.value");
-    
+      if (item.paramName === "X轴显示方式") {
+        acc.xAxisType = item.paramValue;
+      } else if (item.paramName === "质控点显示-质控日期") {
+        acc.showDate = item.paramValue;
+      } else if (item.paramName === "质控点显示-质控状态") {
+        acc.showStatus = item.paramValue;
+      } else if (item.paramName === "质控点显示-质控结果") {
+        acc.showResult = item.paramValue;
+      } else if (item.paramName === "质控点显示-操作者") {
+        acc.showOperator = item.paramValue;
+      } else if (item.paramName === "质控点显示-质控竖线") {
+        acc.showVerticalLine = item.paramValue;
+      } else if (item.paramName === "显示质控实效分割线") {
+        acc.showSplitLine = item.paramValue;
+      } else if (item.paramName === "显示质控图") {
+        acc.showLine = item.paramValue;
+      } else if (item.paramName === "显示不使用质控点") {
+        acc.showPoints = item.paramValue;
+      }
+      return acc;
+    }, {});
+    console.log(xtcsData.value, "xtcsData.value");
   }
 };
 onMounted(async () => {
@@ -778,30 +744,29 @@ onMounted(async () => {
   await refreshLeftTable();
   await selectFirstRowIfNeeded();
 });
-
 </script>
 
 <style lang="scss" scoped>
- .zkxx {
-   .chart-tabs {
-     .chart-tab {
-       min-width: 80px;
-       text-align: center;
-       padding: 8px 24px;
-       border-radius: 4px 4px 0 0;
-       background: var(--Gray-Gray1, #F3F3F3);
-       color: var(---2, #666);
-       margin-right: 5px;
-       &.active {
-         background-color: #d7e0fb;
-         border-color: #d7e0fb;
-         color: #333;
-         font-weight: 600;
-       }
-     }
-   }
- }
- .left-area{
-     border-right: 1px solid #e7e7e7;
- }
- </style>
+.zkxx {
+  .chart-tabs {
+    .chart-tab {
+      min-width: 80px;
+      text-align: center;
+      padding: 8px 24px;
+      border-radius: 4px 4px 0 0;
+      background: var(--Gray-Gray1, #f3f3f3);
+      color: var(---2, #666);
+      margin-right: 5px;
+      &.active {
+        background-color: #d7e0fb;
+        border-color: #d7e0fb;
+        color: #333;
+        font-weight: 600;
+      }
+    }
+  }
+}
+.left-area {
+  border-right: 1px solid #e7e7e7;
+}
+</style>

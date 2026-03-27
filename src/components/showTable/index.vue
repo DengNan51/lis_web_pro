@@ -40,6 +40,7 @@ const columns = [
       v-loading="props.isLoading && loading"
       :style="{ height: '100%' }"
       :data="tableData"
+      :row-key="props.rowKey"
       :stripe="props.stripe"
       :border="props.border"
       :show-header="props.showHeader"
@@ -54,7 +55,7 @@ const columns = [
       @row-contextmenu="handleRowContextMenu"
     >
       <!-- 多选 -->
-      <el-table-column v-if="props.isShowSelection" type="selection" :width="props.selectionWidth" :selectable="props.selectable" />
+      <el-table-column v-if="props.isShowSelection" type="selection" :width="props.selectionWidth" :selectable="props.selectable" :reserve-selection="props.reserveSelection" />
       <!-- 序号 -->
       <el-table-column v-if="props.indexType" type="index" label="序号" width="55" align="center">
         <template #default="{ $index }">
@@ -122,7 +123,12 @@ const props = defineProps({
   // 查询
   getListApi: { type: Function, default: null }, //查询接口
   data: { type: Array, default: null }, //直接传入的数据（优先级高于 getListApi）
-  emptyDescription: { type: [String, Number, Boolean, Object], default: "暂无数据" } //空数据描述
+  emptyDescription: { type: [String, Number, Boolean, Object], default: "暂无数据" }, //空数据描述
+
+  // 表格状态保留（用于 selection/check 状态在数据刷新后不丢）
+  // 需要配合 Element Plus 的 reserve-selection，并且 rowKey 必须是后端数据稳定的唯一键
+  rowKey: { type: [String, Function], default: null }, // el-table 行唯一键
+  reserveSelection: { type: Boolean, default: false } // el-table 勾选状态保留
 });
 /**
  * handleCurrentChange 单选
@@ -161,7 +167,7 @@ const handleSelectionChange = (rows) => {
 const handleRowClick = (row, column, event) => {
   // 先发出点击事件，让父组件处理单选逻辑
   emits("handleRowClick", row, column, event);
-  
+
   // 只有同时开启了多选和点击行勾选功能才执行多选逻辑
   if (!props.isShowSelection || !props.rowClickToSelect) return;
 
@@ -224,20 +230,20 @@ onMounted(() => {});
 // 递归收集所有列的插槽名称（包括嵌套的子列）
 const getColumnSlots = (column) => {
   const slots = [];
-  
+
   // 收集当前列的插槽
   if (column.prop) {
     slots.push(column.prop);
     slots.push(`${column.prop}-header`);
   }
-  
+
   // 递归收集子列的插槽
   if (column.children && column.children.length > 0) {
-    column.children.forEach(child => {
+    column.children.forEach((child) => {
       slots.push(...getColumnSlots(child));
     });
   }
-  
+
   return slots;
 };
 

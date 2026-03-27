@@ -125,10 +125,12 @@
           :columns="visibleColumns"
           :get-list-api="getTableListApi"
           :highlight-current-row="true"
+          row-key="id"
+          :reserve-selection="false"
           :pagination-is-show="false"
           :isShowSelection="true"
           selection-width="40px"
-          @handleCurrentChange="handleRowClick"
+          @handleRowClick="handleRowClick"
           @handleSelectionChange="handleSelectionChange"
           @row-contextmenu="handleRowContextMenu"
         >
@@ -347,7 +349,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, onMounted, computed, nextTick, onBeforeUnmount } from "vue";
+import { ref, reactive, watch, onMounted, computed, nextTick, onBeforeUnmount, onUnmounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import YbBaseInfo from "./YbBaseInfo.vue";
 import ContextMenu from "./ContextMenu.vue";
@@ -523,8 +525,24 @@ const sampleTotalNum = ref(0);
 /**
  * @property count 当次删除数量
  */
-emitter.on("onChangeSelectedCount", (count) => {
-  tableClickRow.value.itemCount = count;
+emitter.on("onRefreshLeftTable", async () => {
+  if (!tableClickRow.value?.id) return;
+
+  const id = tableClickRow.value.id;
+  await tableRef.value?.getList();
+
+  // 等待表格数据/DOM 更新，再恢复当前行引用，避免高亮与表单数据不同步
+  await nextTick();
+
+  const row = tableRef.value.tableData?.find((item) => item.id === id);
+  if (row) {
+    tableClickRow.value = row;
+    tableRef.value?.elTableRef?.setCurrentRow(row);
+  }
+});
+
+onUnmounted(() => {
+  emitter.off("onRefreshLeftTable");
 });
 
 // 底部信息（来自表格选中行）
@@ -1003,7 +1021,8 @@ defineExpose({
   refreshList,
   refreshListAndKeepSelection,
   clearBaseForm,
-  getBaseFormData
+  getBaseFormData,
+  tableRef
 });
 </script>
 

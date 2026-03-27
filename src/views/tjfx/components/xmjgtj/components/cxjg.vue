@@ -88,7 +88,7 @@ const columns = [
   { prop: "sampleType", label: "样本类型", showOverflowTooltip: true },
   { prop: "barCode", label: "条码号", showOverflowTooltip: true },
   { prop: "urgentFlag", label: "急", showOverflowTooltip: true },
-  { prop: "applyItemName", label: "申请项目", showOverflowTooltip: true },
+  { prop: "labApplyItem", label: "申请项目", showOverflowTooltip: true },
   { prop: "itemName", label: "检验项目", showOverflowTooltip: true },
   { prop: "resultValue", label: "检验结果", showOverflowTooltip: true },
   { prop: "resultUnit", label: "单位", showOverflowTooltip: true },
@@ -100,12 +100,12 @@ const columns = [
   { prop: "inspectionUserName", label: "检验者", showOverflowTooltip: true },
   { prop: "sampleTime", label: "采样时间", showOverflowTooltip: true },
   { prop: "signTime", label: "签收时间", showOverflowTooltip: true },
-  { prop: "applyTime", label: "申请时间", showOverflowTooltip: true },
+  { prop: "orderTime", label: "申请时间", showOverflowTooltip: true },
   { prop: "applyDeptName", label: "申请科室", showOverflowTooltip: true },
   { prop: "applyUserName", label: "申请医师", showOverflowTooltip: true },
   { prop: "applyCode", label: "申请单号", showOverflowTooltip: true },
   { prop: "visitType", label: "就诊类型", showOverflowTooltip: true },
-  { prop: "diagnosis", label: "诊断", showOverflowTooltip: true }
+  { prop: "diagName", label: "诊断", showOverflowTooltip: true }
 ];
 
 const { dicts } = useDicts([

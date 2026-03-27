@@ -1,7 +1,7 @@
-<!-- 室间质评项目合格率 -->
+<!-- 检验项目替代评价方法使用率 -->
 <template>
-    <div class="flex items-center gap-3">
-        <div class="flex-1">
+    <div class="flex items-center gap-3 w-full">
+        <div class="flex-1 min-w-0">
             <!-- 顶部筛选区域 -->
             <div class="flex items-center gap-3 mb-[12px] w-full">
                 <div class="text-[14px] font-bold">
@@ -26,15 +26,15 @@
                 </div>
             </div>
 
-            <div class="min-h-[550px] flex flex-col">
-                <ShowTable ref="leftTableRef" class="flex-1" :columns="columns1" :data="leftTableData"
-                    :isShowSelection="true" :pagination-is-show="true"
-                    @handleSelectionChange="handleLeftSelectionChange">
-                    <template #iqc="{ row }">
-                        <el-checkbox v-model="row.iqc" />
+            <div class="h-[550px] flex flex-col" v-loading="leftLoading">
+                <ShowTable ref="leftTableRef" :columns="columns1" :isShowSelection="true" :pagination-is-show="false"
+                    :row-key="row => row.id || row.itemCode" @handleSelectionChange="handleLeftSelectionChange"
+                    :get-list-api="getLeftList">
+                    <template #isAltEval="{ row }">
+                        <el-checkbox v-model="row.isAltEval" />
                     </template>
-                    <template #tq="{ row }">
-                        <el-checkbox v-model="row.tq" />
+                    <template #isSyncNoEqa="{ row }">
+                        <el-checkbox v-model="row.isSyncNoEqa" />
                     </template>
                     <template #startTime="{ row }">
                         <el-date-picker v-model="row.startTime" type="date" placeholder="开始时间" size="small"
@@ -48,21 +48,22 @@
             </div>
         </div>
 
-        <div class="flex gap-3">
+        <div class="flex flex-col gap-3 flex-shrink-0">
             <el-button type="primary" :icon="ArrowLeft" class="!ml-[0]" :disabled="rightSelectedRows.length === 0"
                 @click="moveToLeft" />
             <el-button type="primary" :icon="ArrowRight" class="!ml-[0]" :disabled="leftSelectedRows.length === 0"
                 @click="moveToRight" />
         </div>
 
-        <div class="flex-1">
+        <div class="flex-1 min-w-0">
             <div class="text-[14px] font-bold mb-[8px]">质控项目登记</div>
             <!-- 顶部筛选区域 -->
             <div class="flex items-center gap-3 flex-wrap mb-[12px]">
                 <div class="flex items-center gap-[12px] flex-wrap">
                     <span class="text-sm text-gray-600">小组仪器选择</span>
-                    <el-cascader v-model="query2.visitType" :options="options" :props="{ multiple: true }" collapse-tags
-                        collapse-tags-tooltip clearable placeholder="小组仪器选择" />
+                    <el-cascader v-model="query2.instrumentId" :options="options" :props="{ multiple: true }"
+                        collapse-tags collapse-tags-tooltip clearable placeholder="小组仪器选择"
+                        @change="handleInstrumentChange" />
 
                     <el-input v-model="query2.keyword" class="w-[190px]" placeholder="项目名称/编码/简称"
                         :suffix-icon="Search"></el-input>
@@ -71,15 +72,15 @@
                 </div>
             </div>
 
-            <div class="min-h-[550px] flex flex-col">
-                <ShowTable ref="rightTableRef" class="flex-1" :columns="columns2" :data="rightTableData"
-                    :pagination-is-show="true" :isShowSelection="true"
+            <div class="h-[550px] flex flex-col" v-loading="rightLoading">
+                <ShowTable ref="rightTableRef" :columns="columns2" :get-list-api="getRightList"
+                    :pagination-is-show="true" :isShowSelection="true" :row-key="row => row.id || row.itemCode"
                     @handleSelectionChange="handleRightSelectionChange">
-                    <template #iqc="{ row }">
-                        <el-checkbox v-model="row.iqc" disabled />
+                    <template #isIqc="{ row }">
+                        <el-checkbox v-model="row.isIqc" disabled />
                     </template>
-                    <template #tq="{ row }">
-                        <el-checkbox v-model="row.tq" disabled />
+                    <template #isSyncNoEqa="{ row }">
+                        <el-checkbox v-model="row.isSyncNoEqa" disabled />
                     </template>
                 </ShowTable>
             </div>
@@ -93,6 +94,8 @@ import { ref, reactive } from "vue";
 import { ElMessage } from "element-plus";
 import { ArrowRight, ArrowLeft, Search } from '@element-plus/icons-vue';
 import { debounce } from 'lodash';
+import { getTeamTreeApi, getRithgListApi, jyxmtdpjffsyl_save, jyxmtdpjffsyl_left_list } from "@/api/server/zlzb"
+import { onMounted } from "vue";
 
 const emit = defineEmits(["search", "reset"]);
 
@@ -102,93 +105,17 @@ const query = reactive({
 });
 
 const query2 = reactive({
-    visitType: "",
+    instrumentId: "",
     keyword: "",
 });
-
-// 左右表格数据
-const leftTableData = ref([
-    {
-        id: 1,
-        tname: "PRO001",
-        nameShort: "血常规检测",
-        rackCapacity: "血常规",
-        iqc: false, // 参加质评
-        tq: false,  // 机构项目
-        startTime: "",
-        endTime: ""
-    },
-    {
-        id: 2,
-        tname: "PRO002",
-        nameShort: "肝功能检测",
-        rackCapacity: "肝功能",
-        iqc: true,
-        tq: false,
-        startTime: "",
-        endTime: ""
-    },
-    {
-        id: 3,
-        tname: "PRO003",
-        nameShort: "肾功能检测",
-        rackCapacity: "肾功能",
-        iqc: false,
-        tq: true,
-        startTime: "",
-        endTime: ""
-    },
-    {
-        id: 4,
-        tname: "PRO004",
-        nameShort: "血脂检测",
-        rackCapacity: "血脂",
-        iqc: true,
-        tq: true,
-        startTime: "",
-        endTime: ""
-    },
-    {
-        id: 5,
-        tname: "PRO005",
-        nameShort: "血糖检测",
-        rackCapacity: "血糖",
-        iqc: false,
-        tq: false,
-        startTime: "",
-        endTime: ""
-    }
-]);
-
-// 原始数据备份，用于搜索过滤
-const originalLeftTableData = ref([...leftTableData.value]);
-
-const rightTableData = ref([
-    {
-        id: 6,
-        tname: "PRO006",
-        nameShort: "尿常规检测",
-        rackCapacity: "尿常规",
-        tq: true,   // 右侧表格默认选中
-        iqc: true,
-        startTime: "",
-        endTime: ""
-    },
-    {
-        id: 7,
-        tname: "PRO007",
-        nameShort: "心电图检测",
-        rackCapacity: "心电图",
-        tq: true,   // 右侧表格默认选中
-        iqc: true,
-        startTime: "",
-        endTime: ""
-    }
-]);
 
 // 左右表格选中的行
 const leftSelectedRows = ref([]);
 const rightSelectedRows = ref([]);
+
+// loading 状态
+const leftLoading = ref(false);
+const rightLoading = ref(false);
 
 // 表格引用
 const leftTableRef = ref(null);
@@ -196,42 +123,45 @@ const rightTableRef = ref(null);
 
 // 表格列配置
 const columns1 = [
-    { prop: "tname", label: "项目编码", showOverflowTooltip: true },
-    { prop: "nameShort", label: "项目名称", showOverflowTooltip: true },
-    { prop: "rackCapacity", label: "简称", showOverflowTooltip: true },
-    { prop: "iqc", label: "替代评价", minWidth: 80, showOverflowTooltip: true, slot: "iqc" },
-    { prop: "tq", label: "同期无室间质评计划", minWidth: 100, showOverflowTooltip: true, slot: "tq" },
+    { prop: "itemCode", label: "项目编码", showOverflowTooltip: true },
+    { prop: "itemName", label: "项目名称", showOverflowTooltip: true },
+    { prop: "itemShortName", label: "简称", showOverflowTooltip: true },
+    { prop: "isAltEval", label: "替代评价", minWidth: 80, showOverflowTooltip: true, slot: "isAltEval" },
+    { prop: "isSyncNoEqa", label: "同期无室间质评计划", minWidth: 100, showOverflowTooltip: true, slot: "isSyncNoEqa" },
     { prop: "startTime", label: "开始时间", minWidth: 140, showOverflowTooltip: true, slot: "startTime" },
     { prop: "endTime", label: "截止时间", minWidth: 140, showOverflowTooltip: true, slot: "endTime" }
 ];
 
 const columns2 = [
-    { prop: "tname", label: "项目编码", showOverflowTooltip: true },
-    { prop: "nameShort", label: "项目名称", showOverflowTooltip: true },
-    { prop: "rackCapacity", label: "简称", showOverflowTooltip: true },
-    { prop: "tq", label: "同期无室间质评计划", minWidth: 100, showOverflowTooltip: true, slot: "tq" },
+    { prop: "itemCode", label: "项目编码", showOverflowTooltip: true },
+    { prop: "itemName", label: "项目名称", showOverflowTooltip: true },
+    { prop: "itemShortName", label: "简称", showOverflowTooltip: true },
+    // { prop: "isIqc", label: "替代评价", showOverflowTooltip: true, slot: "isIqc" },
+    { prop: "isSyncNoEqa", label: "同期无室间质评计划", showOverflowTooltip: true, slot: "isSyncNoEqa" },
 ];
 
-const options = [
-    {
-        value: 'guide',
-        label: 'Guide',
-        children: [
-            {
-                value: 'disciplines',
-                label: 'Disciplines',
-            },
-            {
-                value: 'navigation',
-                label: 'Navigation',
-            },
-        ],
-    },
-];
+const options = ref([])
+
+// 处理小组仪器选择变化，只取最后一层的 id
+const handleInstrumentChange = (value) => {
+    if (Array.isArray(value) && value.length > 0) {
+        // 提取每个选项的最后一层 id
+        query2.instrumentId = value.map(item => {
+            if (Array.isArray(item) && item.length > 0) {
+                return item[item.length - 1];
+            }
+            return item;
+        });
+    } else {
+        query2.instrumentId = [];
+    }
+};
 
 const handleSearch = () => {
-    ElMessage.info('待完成');
-    emit('search', { query, query2 });
+    // 触发右侧表格查询
+    if (rightTableRef.value && rightTableRef.value.getList) {
+        rightTableRef.value.getList();
+    }
 };
 
 const handleReset = () => {
@@ -251,34 +181,51 @@ const handleRightSelectionChange = (selection) => {
     rightSelectedRows.value = selection;
 };
 
-// 将左侧选中项移动到右侧
-const moveToRight = () => {
+// 将左侧选中项移动到右侧（删除操作）
+const moveToRight = async () => {
     if (leftSelectedRows.value.length === 0) {
         return;
     }
 
-    rightTableData.value.push(...leftSelectedRows.value);
-    leftTableData.value = leftTableData.value.filter(
-        item => !leftSelectedRows.value.includes(item)
-    );
+    leftLoading.value = true;
+    rightLoading.value = true;
 
+    // 保存选中的数据（标记为删除）
+    await save(leftSelectedRows.value.map(e => {
+        return {
+            ...e,
+            isDelete: 1
+        }
+    }));
+
+    // 清空选中状态
     leftSelectedRows.value = [];
-    leftTableRef.value?.clearSelection();
+    leftTableRef.value?.elTableRef?.clearSelection();
 };
 
-// 将右侧选中项移动到左侧
-const moveToLeft = () => {
+// 将右侧选中项移动到左侧（添加操作）
+const moveToLeft = async () => {
     if (rightSelectedRows.value.length === 0) {
         return;
     }
 
-    leftTableData.value.push(...rightSelectedRows.value);
-    rightTableData.value = rightTableData.value.filter(
-        item => !rightSelectedRows.value.includes(item)
-    );
+    // 筛选出 isAltAdd 不为 1 的数据（未添加过的）
+    const itemsToMove = rightSelectedRows.value.filter(item => item.isAltAdd !== 1);
 
+    if (itemsToMove.length === 0) {
+        ElMessage.warning('所选项目已全部已添加');
+        return;
+    }
+
+    leftLoading.value = true;
+    rightLoading.value = true;
+
+    // 保存要添加的数据
+    await save(itemsToMove);
+
+    // 清空选中状态
     rightSelectedRows.value = [];
-    rightTableRef.value?.clearSelection();
+    rightTableRef.value?.elTableRef?.clearSelection();
 };
 
 // 引入时间功能 - 将query.date赋值到所有开始时间和截止时间
@@ -290,14 +237,11 @@ const handleImportDate = () => {
 
     const [startDate, endDate] = query.date;
 
-    // 更新左侧表格数据
-    leftTableData.value.forEach(item => {
-        item.startTime = startDate;
-        item.endTime = endDate;
-    });
+    // 获取左侧表格数据
+    const leftData = leftTableRef.value?.tableData || [];
 
-    // 更新右侧表格数据
-    rightTableData.value.forEach(item => {
+    // 更新左侧表格数据
+    leftData.forEach(item => {
         item.startTime = startDate;
         item.endTime = endDate;
     });
@@ -307,12 +251,149 @@ const handleImportDate = () => {
 
 // 左侧表格搜索功能
 const handleLeftSearch = debounce(() => {
+    // 加载左侧
+    if (leftTableRef.value && leftTableRef.value.getList) {
+        leftTableRef.value.getList();
+    }
 }, 300);
+
+// 左侧列表
+const getLeftList = async (params) => {
+    leftLoading.value = true;
+
+    try {
+        // 调用列表查询接口
+        const res = await jyxmtdpjffsyl_left_list({
+            ...query,
+            pageNum: params?.pageNum || params?.currentPage || 1,
+            pageSize: params?.pageSize || 20,
+        });
+        if (res.code === 200) {
+            return {
+                code: 200,
+                data: {
+                    records: res.data?.records.map(e => {
+                        return {
+                            ...e,
+                            isAltEval: Boolean(e.isAltEval),
+                            isSyncNoEqa: Boolean(e.isSyncNoEqa),
+                        }
+                    }) || [],
+                    total: res.data?.total || 0
+                }
+            };
+        }
+        return { code: 200, data: { records: [], total: 0 } };
+    } catch (error) {
+        console.error("查询失败:", error);
+        return { code: 200, data: { records: [], total: 0 } };
+    } finally {
+        leftLoading.value = false;
+    }
+}
+
+// 保存
+const save = async (params) => {
+    const res = await jyxmtdpjffsyl_save(params.map(e => {
+        return {
+            ...e,
+            isSyncNoEqa: Number(e.isSyncNoEqa),
+            isAltEval: Number(e.isAltEval)
+        }
+    }))
+
+    if (res.code === 200) {
+        // 重新加载两侧表格
+        if (leftTableRef.value && leftTableRef.value.getList) {
+            leftTableRef.value.getList();
+        }
+        if (rightTableRef.value && rightTableRef.value.getList) {
+            rightTableRef.value.getList();
+        }
+    } else {
+        ElMessage.error(res.msg)
+    }
+
+    return res;
+}
+
+// 获取小组仪器
+const getTeamTree = async () => {
+    const res = await getTeamTreeApi()
+    if (res.code === 200) {
+        options.value = res.data.map(e => {
+            return {
+                label: e.testGroup.tname,
+                value: e.testGroup.id,
+                children: e.instruments.map(item => {
+                    return {
+                        label: item.tname,
+                        value: item.id,
+                    }
+                })
+            }
+        })
+    } else {
+        ElMessage.error(res.msg)
+    }
+}
+
+// 右侧列表
+const getRightList = async (params) => {
+    rightLoading.value = true;
+
+    try {
+        // 调用列表查询接口
+        const res = await getRithgListApi({
+            ...query2,
+            isAlt: 1,
+            pageNum: params?.pageNum || params?.currentPage || 1,
+            pageSize: params?.pageSize || 20,
+        });
+        if (res.code === 200) {
+            return {
+                code: 200,
+                data: {
+                    records: res.data?.records.map(e => {
+                        return {
+                            ...e,
+                            isSyncNoEqa: Boolean(e.isSyncNoEqa),
+                        }
+                    }) || [],
+                    total: res.data?.total || 0
+                }
+            };
+        }
+        return { code: 200, data: { records: [], total: 0 } };
+    } catch (error) {
+        console.error("查询失败:", error);
+        return { code: 200, data: { records: [], total: 0 } };
+    } finally {
+        rightLoading.value = false;
+    }
+}
+
+onMounted(() => {
+    leftLoading.value = true;
+    rightLoading.value = true;
+
+    getTeamTree()
+
+    // 加载右侧表格数据
+    if (rightTableRef.value && rightTableRef.value.getList) {
+        rightTableRef.value.getList();
+    }
+
+    // 加载左侧
+    if (leftTableRef.value && leftTableRef.value.getList) {
+        leftTableRef.value.getList();
+    }
+})
 
 // 暴露方法供父组件调用
 defineExpose({
-    leftTableData,
-    rightTableData,
+    leftTableData: () => leftTableRef.value?.tableData || [],
+    rightTableData: () => rightTableRef.value?.tableData || [],
     query,
     query2
 });
