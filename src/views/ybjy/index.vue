@@ -318,7 +318,7 @@ const handleGroupChange = (groupData) => {
 
   showGraphInfo.value = groupData.graphicFlag == 1;
 
-  leftCompRef.value?.clearTableSelection();
+  leftCompRef.value?.clearBaseForm();
 };
 
 // 是否能编辑样本信息条码号
@@ -476,6 +476,8 @@ const handleNew = () => {
 
   // 3. 清空选中的样本数据
   leftClickSampleData.value = null;
+
+  // 4. 清空左侧选择
 
   if (leftCompRef.value?.clearBaseForm) {
     leftCompRef.value.clearBaseForm();
