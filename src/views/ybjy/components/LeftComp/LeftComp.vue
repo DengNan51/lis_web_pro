@@ -1022,6 +1022,7 @@ defineExpose({
   refreshListAndKeepSelection,
   clearBaseForm,
   getBaseFormData,
+  tableRef
 });
 </script>
 
