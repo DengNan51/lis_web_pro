@@ -88,7 +88,7 @@ const columns = [
   { prop: "sampleType", label: "样本类型", showOverflowTooltip: true },
   { prop: "barCode", label: "条码号", showOverflowTooltip: true },
   { prop: "urgentFlag", label: "急", showOverflowTooltip: true },
-  { prop: "applyItemName", label: "申请项目", showOverflowTooltip: true },
+  { prop: "labApplyItem", label: "申请项目", showOverflowTooltip: true },
   { prop: "itemName", label: "检验项目", showOverflowTooltip: true },
   { prop: "resultValue", label: "检验结果", showOverflowTooltip: true },
   { prop: "resultUnit", label: "单位", showOverflowTooltip: true },
