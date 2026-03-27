@@ -1,5 +1,6 @@
 <template>
-    <el-dialog top="10vh" v-model="props.show" append-to-body :title="props.title" :width="props.dialogWidth" @close="handleClose">
+    <el-dialog top="10vh" v-model="props.show" append-to-body :title="props.title" :width="props.dialogWidth"
+        @close="handleClose">
         <div>
             <sjzpxmhgl v-if="props.type === 'sjzpxmhgl'" ref="qualityControlRef" />
             <jyxmtdpjffsyl v-if="props.type === 'jyxmtdpjffsyl'" ref="qualityControlRef" />
@@ -25,6 +26,14 @@ import snzpxmkzl from "./snzpxmkzl.vue";
 import wjztbsj from "./wjztbsj.vue";
 import { ref } from "vue";
 import { useDicts } from "@/hooks/useDicts";
+import {
+    snzkxmkzl_save,
+    jyxmtdpjffsyl_save,
+    sjzpxmcjl_save,
+    sjzpxmhgl_save,
+} from "@/api/server/zlzb"
+import dayjs from "dayjs";
+
 
 const emit = defineEmits(["close", "sure"]);
 
@@ -71,12 +80,29 @@ const handleSave = () => {
     ) {
         // 获取质控统计项目组件的数据
         if (qualityControlRef.value) {
+            // 获取左侧表格数据（如果是函数则调用，否则直接使用）
+            const leftData = typeof qualityControlRef.value.leftTableData === 'function'
+                ? qualityControlRef.value.leftTableData()
+                : qualityControlRef.value.leftTableData;
+
+            const rightData = typeof qualityControlRef.value.rightTableData === 'function'
+                ? qualityControlRef.value.rightTableData()
+                : qualityControlRef.value.rightTableData;
+
             data = {
-                leftTableData: qualityControlRef.value.leftTableData,
-                rightTableData: qualityControlRef.value.rightTableData,
+                leftTableData: leftData.map(e => {
+                    return {
+                        ...e,
+                        isSyncActive: Number(e.isSyncActive),
+                        isActive: Number(e.isActive)
+                    }
+                }),
+                rightTableData: rightData,
                 query: qualityControlRef.value.query,
                 query2: qualityControlRef.value.query2
             };
+
+            save(data.leftTableData)
         }
     } else if (props.type === 'wjztbjsl') {
         // 获取就诊类型时间配置组件的数据
@@ -90,6 +116,59 @@ const handleSave = () => {
 
     emit("sure", data);
 };
+
+// 保存
+const save = async (tableList) => {
+    const apiMap = {
+        snzpxmkzl: snzkxmkzl_save,
+        sjzpxmhgl: sjzpxmhgl_save,
+        sjzpxmcjl: sjzpxmcjl_save,
+        jyxmtdpjffsyl: jyxmtdpjffsyl_save,
+    }
+
+    let params = []
+
+    tableList.forEach(e => {
+        e.startTime = dayjs(e.startTime).format('YYYY-MM-DD')
+        e.endTime = dayjs(e.endTime).format('YYYY-MM-DD')
+    })
+
+    if (props.type === 'snzpxmkzl') {
+        params = tableList.map(e => {
+            return {
+                ...e,
+                isActive: Number(e.isActive),
+                isSyncActive: Number(e.isSyncActive),
+            }
+        })
+    } else if (props.type === 'sjzpxmhgl') {
+        params = tableList
+    } else if (props.type === 'sjzpxmcjl') {
+        params = tableList.map(e => {
+            return {
+                ...e,
+                isOrgItem: Number(e.isOrgItem),
+                isPart: Number(e.isPart)
+            }
+        })
+    } else if (props.type === 'jyxmtdpjffsyl') {
+        params = tableList.map(e => {
+            return {
+                ...e,
+                isSyncNoEqa: Number(e.isSyncNoEqa),
+                isAltEval: Number(e.isAltEval)
+            }
+        })
+    }
+
+
+    const res = await apiMap[props.type](params)
+
+    if (res.code === 200) {
+    } else {
+        ElMessage.error(res.msg)
+    }
+}
 
 const handleClose = () => {
     emit('close');
