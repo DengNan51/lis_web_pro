@@ -47,7 +47,7 @@ const isEditing = ref(false);
  * batchIndex: scalePadding_1、scale_1, 字段拼接
  */
 const formatNumber = (val, row, batchIndex) => {
-  if (val === null || val === undefined || val === "") return "";
+  if (!val) return "";
   const num = Number(val);
   if (isNaN(num)) return val;
   // 拼接对应批号的scale和scalePadding字段名
