@@ -2,14 +2,14 @@
   <div class="ph-container h-full flex flex-col overflow-hidden">
     <ShowTable class="pb-3" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
       <template #emptyValue="{ row }">
-        <span :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
+        <span :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ formatNumber(row.emptyValue, row) }}</span>
       </template>
       <!-- 质控状态 -->
-          <template #outOfControlFlagName="{ row }">
-            <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row?.outOfControlFlag) }">
-              {{ row.outOfControlFlagName }}
-            </span>
-          </template>
+      <template #outOfControlFlagName="{ row }">
+        <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row?.outOfControlFlag) }">
+          {{ row.outOfControlFlagName }}
+        </span>
+      </template>
       <!-- 失控规则 -->
       <!--<template #outOfIsProcessed="{ row }">-->
       <!--  <span v-if="row.ruleName" class="text-[#F5222D]">{{ row.ruleName }}</span>-->
@@ -57,6 +57,19 @@ const getEmptyValueColor = (flag) => {
   return "";
 };
 
+/**
+ * 数字小数点补全格式化
+ * row.scalePadding: 1 = 强制补零；0 = 不补零
+ * row.scale: 保留小数位数
+ */
+const formatNumber = (val, row) => {
+  if (!val) return "";
+  const num = Number(val);
+  if (isNaN(num)) return val;
+  const scale = Number(row?.scale) || 0;
+  return row?.scalePadding == 1 ? num.toFixed(scale) : String(parseFloat(num.toFixed(scale)));
+};
+
 // 全量列配置（使用接口字段）
 const columns = [
   { prop: "receiveDate", label: "接收日期", minWidth: 100 },
@@ -64,14 +77,14 @@ const columns = [
   { prop: "checkSituation", label: "检测情况", minWidth: 100 },
   { prop: "itemName", label: "项目名称", minWidth: 100 },
   { prop: "shortCode", label: "项目简称", minWidth: 100 },
-  { prop: "emptyValue", label: "报告值", minWidth: 80 ,slot: "emptyValue"},
-  { prop: "measuredValue", label: "仪器结果", minWidth: 100 },
-  { prop: "targetValue", label: "靶值", minWidth: 80 },
-  { prop: "stdDev", label: "标准差", minWidth: 80 },
-  { prop: "cvValue", label: "CV", minWidth: 60 },
-  { prop: "allowCvValue", label: "允许CV", minWidth: 80 },
-  { prop: "teaValue", label: "TEa", minWidth: 60 },
-  { prop: "allowTeaValue", label: "允许TEa", minWidth: 80 },
+  { prop: "emptyValue", label: "报告值", minWidth: 80, slot: "emptyValue" },
+  { prop: "measuredValue", label: "仪器结果", minWidth: 100, format: (row) => formatNumber(row.measuredValue, row) },
+  { prop: "targetValue", label: "靶值", minWidth: 80, format: (row) => formatNumber(row.targetValue, row) },
+  { prop: "stdDev", label: "标准差", minWidth: 80, format: (row) => formatNumber(row.stdDev, row) },
+  { prop: "cvValue", label: "CV", minWidth: 60, format: (row) => formatNumber(row.cvValue, row) },
+  { prop: "allowCvValue", label: "允许CV", minWidth: 80, format: (row) => formatNumber(row.allowCvValue, row) },
+  { prop: "teaValue", label: "TEa", minWidth: 60, format: (row) => formatNumber(row.teaValue, row) },
+  { prop: "allowTeaValue", label: "允许TEa", minWidth: 80, format: (row) => formatNumber(row.allowTeaValue, row) },
   { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slot: "outOfControlFlagName" },
   { prop: "ruleName", label: "失控规则", minWidth: 100 },
   { prop: "qualitativeDesc", label: "定性描述", minWidth: 120 },
@@ -100,7 +113,7 @@ const getListApi = async (params) => {
       concentrationLevel: props.batchInfo?.concentrationLevel || "",
       // qcMaterialId: props.batchInfo?.resultId || 0,
       date: props.date || "",
-      showUnusedData:0
+      showUnusedData: 0
     };
     const res = await getCompareInfxoGroupDetail(requestParams);
     if (res.code === 200 && res.data && res.data.length > 0) {
@@ -146,8 +159,8 @@ const refreshTable = (reset = false) => {
 };
 // 获取状态颜色
 const getStatusColor = (status) => {
-   if (status===null || status===undefined) {
-    return
+  if (status === null || status === undefined) {
+    return;
   }
   const val = Number(status);
   const list = LOCAL_DICTS?.ZKZT_COLORS || [];

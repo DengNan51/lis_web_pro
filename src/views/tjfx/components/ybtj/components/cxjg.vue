@@ -4,7 +4,9 @@
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
         <span class="text-sm text-gray-600">检验时间</span>
-        <el-date-picker v-model="query.date" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
+        <el-date-picker v-model="query.date" type="daterange" range-separator="-" start-placeholder="开始日期"
+          end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD"
+          :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
 
         <span class="text-sm text-gray-600">就诊类型</span>
         <el-select v-model="query.visitType" placeholder="请选择就诊类型" class="w-[230px]" clearable>
@@ -12,22 +14,9 @@
         </el-select>
 
         <span class="text-sm text-gray-600">分管类型</span>
-        <searchSelectVal
-          v-model="query.sampleGroupId"
-          placeholder="请选择"
-          clearable
-          class="!w-[230px]"
-          :httpFn="cygwh_getTableList"
-          :sendData="{ status: 1 }"
-          label="tname"
-          value="id"
-          listName="records"
-          pageSizeKey="pageSize"
-          pageKey="pageNum"
-          :includeKeyword="true"
-          :defaults="[]"
-          style="width: 230px"
-        />
+        <searchSelectVal v-model="query.sampleGroupId" placeholder="请选择" clearable class="!w-[230px]"
+          :httpFn="cygwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+          pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 230px" />
 
         <span class="text-sm text-gray-600">样本类型</span>
         <el-select v-model="query.sampleType" placeholder="请选择样本类型" class="w-[230px]" clearable>
@@ -40,29 +29,24 @@
         </el-select>
 
         <span class="text-sm text-gray-600">检验小组</span>
-        <searchSelectVal
-          v-model="query.testGroupId"
-          placeholder="请选择"
-          clearable
-          class="!w-[230px]"
-          :httpFn="jyzsz_getTableList"
-          :sendData="{ status: 1 }"
-          label="tname"
-          value="id"
-          listName="records"
-          pageSizeKey="pageSize"
-          pageKey="pageNum"
-          :includeKeyword="true"
-          :defaults="[]"
-          style="width: 230px"
-        />
+        <searchSelectVal v-model="query.testGroupId" placeholder="请选择" clearable class="!w-[230px]"
+          :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+          pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 230px" />
+
+        <span class="text-sm text-gray-600">项目类型</span>
+        <el-select v-model="projectType" placeholder="请选择项目类型" class="w-[230px]" @change="changeProject">
+          <el-option label="医嘱项目" value="applyItemName" />
+          <el-option label="组合项目" value="groupItemName" />
+          <el-option label="检验项目" value="inspectionItemName" />
+        </el-select>
 
         <span class="text-sm text-gray-600">样本来源</span>
         <el-checkbox-group v-model="query.source">
           <el-checkbox v-for="e in sourceList" :key="e.key" :label="e.label" :value="e.value" />
         </el-checkbox-group>
 
-        <el-input v-model="query.keyword" placeholder="请输入条码号、项目名称、项目简码、姓名、登记号、就诊号" class="w-[450px]" clearable></el-input>
+        <el-input v-model="query.keyword" placeholder="请输入条码号、项目名称、项目简码、姓名、登记号、就诊号" class="w-[450px]"
+          clearable></el-input>
 
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
@@ -70,7 +54,8 @@
     </div>
 
     <div class="flex-1 mt-2">
-      <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true" :get-list-api="getListApi" :is-loading="true" />
+      <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
+        :get-list-api="getListApi" :is-loading="true" />
     </div>
   </div>
 </template>
@@ -96,7 +81,7 @@ const columns = [
   { prop: "sampleType", label: "样本类型", showOverflowTooltip: true },
   { prop: "barCode", label: "条形码", showOverflowTooltip: true },
   { prop: "urgentFlag", label: "急" },
-  { prop: "labApplyItem", label: "申请项目", showOverflowTooltip: true },
+  { prop: "labApplyItem", label: "医嘱项目", showOverflowTooltip: true },
   { prop: "orderTime", label: "申请时间", showOverflowTooltip: true },
   { prop: "applyDeptName", label: "申请科室", showOverflowTooltip: true },
   { prop: "applyUserName", label: "申请医师", showOverflowTooltip: true },
@@ -114,6 +99,7 @@ const { dicts } = useDicts([
 
 const tableRef = ref(null);
 const sourceList = ref();
+const projectType = ref('applyItemName')
 
 const emptyForm = {
   date: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
@@ -126,6 +112,26 @@ const emptyForm = {
   keyword: ""
 };
 const query = reactive({ ...emptyForm });
+
+const changeProject = () => {
+  // 项目类型映射
+  const projectTypeMap = {
+    'applyItemName': { prop: 'applyItemName', label: '医嘱项目' },
+    'groupItemName': { prop: 'groupItemName', label: '组合项目' },
+    'inspectionItemName': { prop: 'inspectionItemName', label: '检验项目' }
+  };
+
+  // 查找并更新列配置
+  const targetColumn = columns.find(col => col.prop === "labApplyItem" || col.label === "申请项目" || col.label === "医嘱项目" || col.label === "组合项目" || col.label === "检验项目");
+  if (targetColumn && projectType.value && projectTypeMap[projectType.value]) {
+    targetColumn.prop = projectTypeMap[projectType.value].prop;
+    targetColumn.label = projectTypeMap[projectType.value].label;
+  }
+
+  if (tableRef.value && tableRef.value.getList) {
+    tableRef.value.getList();
+  }
+}
 
 const getListApi = async (params) => {
   try {
@@ -155,7 +161,9 @@ const getListApi = async (params) => {
             res.data?.records.map((e) => {
               return {
                 ...e,
-                urgentFlag: e.urgentFlag ? "急" : ""
+                urgentFlag: e.urgentFlag ? "急" : "",
+                // 根据项目类型映射数据到 labApplyItem
+                labApplyItem: projectType.value ? e[projectType.value] : e.applyItemName
               };
             }) || [],
           total: res.data?.total || 0
