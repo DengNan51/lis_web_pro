@@ -219,7 +219,9 @@ const handleAdd = () => {
     originalInstrumentResult: "",
 
     outOfControlFlag: "",
-    outOfControlFlagName: ""
+    outOfControlFlagName: "",
+
+    labInstrumentQcResultId: ""
   };
   tableData.splice(selectedIndex + 1, 0, newRow);
   isAdd.value = true;
