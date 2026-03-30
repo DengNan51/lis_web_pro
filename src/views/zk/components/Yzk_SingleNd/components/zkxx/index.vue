@@ -635,7 +635,9 @@ const handleAdd = () => {
     originalInstrumentResult: "",
 
     outOfControlFlag: "",
-    outOfControlFlagName: ""
+    outOfControlFlagName: "",
+
+    labInstrumentQcResultId: ""
   };
 
   console.log(newRow);
