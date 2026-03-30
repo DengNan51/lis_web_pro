@@ -757,9 +757,8 @@ const handleReceive = async () => {
         if (nextRow) {
           // 选中下一行
           tableClickRow.value = nextRow;
-
-          // 高亮下一行（使用刷新后的新对象引用）
-          tableRef.value.elTableRef.setCurrentRow(nextRow);
+          receiveForm.sampleNo = nextRow?.sampleNo;
+          tableRef.value?.elTableRef?.setCurrentRow(nextRow);
           console.log("执行了高亮", tableClickRow.value);
         }
       }
