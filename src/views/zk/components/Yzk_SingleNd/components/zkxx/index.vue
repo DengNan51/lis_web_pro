@@ -266,7 +266,7 @@ const rightColumns = ref([
   { prop: "receiveDate", label: "接收日期", minWidth: 100, slotName: "receiveDate" },
   { prop: "receiveTime", label: "接收时间", minWidth: 100, slotName: "receiveTime" },
   { prop: "emptyValue", label: "报告值", minWidth: 80, slotName: "emptyValue" },
-  { prop: "measuredValue", label: "仪器原始结果", minWidth: 110 },
+  { prop: "originalInstrumentResult", label: "仪器原始结果", minWidth: 110 },
   { prop: "targetValue", label: "靶值", minWidth: 80 },
   { prop: "stdDev", label: "标准差", minWidth: 80 },
   { prop: "cvValue", label: "CV", minWidth: 60 },
@@ -622,8 +622,6 @@ const handleAdd = () => {
   }
 
   // 将选中行数据带入，但排除以下字段：
-  // id、receiveTime（接收时间）、emptyValue（报告值）、
-  // measuredValue（仪器原始结果）、remark（备注）、outOfControlFlag/outOfControlFlagName（质控状态）
   const newRow = {
     ...selectedRightRow.value,
     _isNew: true,
