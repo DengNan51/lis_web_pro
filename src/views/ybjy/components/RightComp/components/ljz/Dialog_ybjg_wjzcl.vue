@@ -128,6 +128,7 @@ const groupId = ref(null);
 const groupType = ref(null);
 const selectedReportRows = ref([]);
 const selectedPhoneRow = ref(null);
+const selectedSampleRows = ref([]);
 
 // 公共查询表单（检验组和检验日期）
 const commonQueryForm = reactive({
@@ -284,6 +285,28 @@ const getReportListApi = (params) => {
   return api(queryParams);
 };
 
+const syncReportSelection = async () => {
+  await nextTick();
+  const tableRef = reportTableRef.value?.elTableRef;
+  const tableData = reportTableRef.value?.tableData || [];
+  const selectedSampleIds = selectedSampleRows.value.map((item) => item?.id).filter((id) => id !== null && id !== undefined && id !== "");
+  if (!tableRef?.clearSelection) return;
+
+  tableRef.clearSelection();
+  if (!selectedSampleIds.length || !tableData.length) {
+    selectedReportRows.value = [];
+    return;
+  }
+
+  console.log(selectedSampleIds);
+  const matchedRows = tableData.filter((row) => selectedSampleIds.includes(row.applyReportId));
+  console.log("matchedRows", matchedRows);
+  matchedRows.forEach((row) => {
+    tableRef.toggleRowSelection(row, true);
+  });
+  selectedReportRows.value = matchedRows;
+};
+
 // 电话通知列表API
 const getPhoneListApi = (params) => {
   const queryParams = {
@@ -316,12 +339,13 @@ const handleQuery = async () => {
   if (activeTab.value === "report") {
     if (reportTableRef.value?.getList) {
       console.log("刷新危急值报告列表");
-      reportTableRef.value.getList({}, true);
+      await reportTableRef.value.getList({}, true);
+      await syncReportSelection();
     } else {
       console.warn("reportTableRef 未找到");
     }
   } else {
-    phoneTableRef.value?.getList({}, true);
+    await phoneTableRef.value?.getList({}, true);
   }
 };
 
@@ -429,6 +453,11 @@ const handleSubmit = async () => {
 // 关闭弹窗
 const handleClose = () => {
   dialogVisible.value = false;
+  reportTableRef.value?.elTableRef?.clearSelection?.();
+  phoneTableRef.value?.elTableRef?.clearSelection?.();
+  selectedReportRows.value = [];
+  selectedPhoneRow.value = null;
+  selectedSampleRows.value = [];
   // 重置表单
   Object.assign(commonQueryForm, {
     groupId: "",
@@ -452,17 +481,19 @@ const handleClose = () => {
 };
 
 // 打开弹窗
-const open = async (gId, gType) => {
+const open = async (gId, gType, sampleRows = []) => {
   groupId.value = gId;
   groupType.value = gType;
+  selectedSampleRows.value = Array.isArray(sampleRows) ? sampleRows : [];
   dialogVisible.value = true;
   activeTab.value = "report";
   await getGroupList();
   commonQueryForm.groupId = gId;
   // 加载数据
-  setTimeout(() => {
+  setTimeout(async () => {
     if (reportTableRef.value?.getList) {
-      reportTableRef.value.getList({}, true);
+      await reportTableRef.value.getList({}, true);
+      await syncReportSelection();
     }
   }, 100);
 };

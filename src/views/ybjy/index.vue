@@ -458,7 +458,8 @@ const handleDialogRefresh = () => {
  * 处理批量操作时的危急值弹框打开
  */
 const handleOpenCriticalDialog = (gType = selectedGroup.value.groupType) => {
-  wjzclDialogRef.value?.open(selectedGroup.value.groupId, gType);
+  const selectedRows = leftSelectedSamples.value.length ? leftSelectedSamples.value : leftClickSampleData.value ? [leftClickSampleData.value] : [];
+  wjzclDialogRef.value?.open(selectedGroup.value.groupId, gType, selectedRows);
 };
 
 // ==================== 按钮操作方法 ====================
