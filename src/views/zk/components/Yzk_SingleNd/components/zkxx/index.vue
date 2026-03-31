@@ -411,6 +411,15 @@ const updateChartData = _.debounce(async (row) => {
     showQualitativeChart.value = false;
     return;
   }
+
+  let deleteDateFlag = 0;
+  // config不为空，当前由配置确定后刷新
+  if (row?.config) {
+    deleteDateFlag = row?.config?.showPoints ? 1 : 0;
+  } else {
+    deleteDateFlag = xtcsData.value?.showPoints;
+  }
+
   //  qcType = 1 定性图     qcType=0 定量图（lj图和z图）
   if (row.qcType == "1") {
     ljChartDataList.value = [];
@@ -424,7 +433,7 @@ const updateChartData = _.debounce(async (row) => {
       endTime: dateRange.value?.[1] || "",
       instrumentId: props.selectedItem?.instrumentId,
       itemId: props.selectedItem?.itemId,
-      deleteDateFlag: row?.config?.showPoints ? 1 : 0
+      deleteDateFlag: deleteDateFlag
     };
 
     const qRes = await getMonthlyQualitativeGraphic(requestParams);
@@ -451,7 +460,7 @@ const updateChartData = _.debounce(async (row) => {
           showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
           showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
           showLine: xtcsData.value.showLine == 1 ? true : false,
-          showPoints: xtcsData.value.showPoints == 1 ? true : false,
+          showPoints: deleteDateFlag == 1 ? true : false,
           padZero: false,
           hiddenTopLine: true,
           warningColor: "#FF9933",
@@ -478,7 +487,7 @@ const updateChartData = _.debounce(async (row) => {
       endTime: dateRange.value?.[1] || "",
       instrumentId: props.selectedItem?.instrumentId,
       itemId: props.selectedItem?.itemId,
-      deleteDateFlag: row?.config?.showPoints ? 1 : 0
+      deleteDateFlag: deleteDateFlag
     };
     const res = await getMonthlyLjGraphic(requestParams);
     if (res && res.code === 200 && Array.isArray(res.data) && res.data.length > 0) {
@@ -501,7 +510,7 @@ const updateChartData = _.debounce(async (row) => {
           showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
           showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
           showLine: xtcsData.value.showLine == 1 ? true : false,
-          showPoints: xtcsData.value.showPoints == 1 ? true : false,
+          showPoints: deleteDateFlag == 1 ? true : false,
           padZero: false,
           hiddenTopLine: true,
           warningColor: "#FF9933",
@@ -551,7 +560,7 @@ const updateChartData = _.debounce(async (row) => {
           showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
           showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
           showLine: xtcsData.value.showLine == 1 ? true : false,
-          showPoints: xtcsData.value.showPoints == 1 ? true : false,
+          showPoints: deleteDateFlag == 1 ? true : false,
           padZero: false,
           hiddenTopLine: true,
           warningColor: "#FF9933",
@@ -1044,7 +1053,7 @@ const getTableListApi = async () => {
   }
 };
 onMounted(async () => {
-  getTableListApi();
+  await getTableListApi();
   // 如果有选中项目，刷新表格
   if (props.selectedItem) {
     await refreshLeftTable();
