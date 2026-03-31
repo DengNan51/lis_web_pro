@@ -104,18 +104,18 @@ const query = reactive({ keyword: "", specialtyId: "", itemType: "1" });
 const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
+const isSingleItem = computed(() => selectedRow.value?.typeFlag == 1);
 
 const tabs = computed(() => {
-  // 选中行 typeFlag=1的时候  要隐藏项目参考值维护
+  // 只有单项时才显示项目短语，单项同时显示项目参考值维护
   let tabList = [
     { label: "基本信息", name: "Jbxx" },
 
     { label: "组合项目", name: "Zhxm" },
     { label: "小组仪器分配", name: "Xzyqfp" },
-    { label: "TAT超时警告", name: "TATcsjg" },
-    { label: "项目短语", name: "Xmdy" }
+    { label: "TAT超时警告", name: "TATcsjg" }
   ];
-  if (selectedRow.value && selectedRow.value.typeFlag == 1) {
+  if (isSingleItem.value) {
     tabList = [
       { label: "基本信息", name: "Jbxx" },
       { label: "项目参考值维护", name: "Xmckzwh" },
