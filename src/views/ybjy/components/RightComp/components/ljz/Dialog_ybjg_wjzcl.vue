@@ -307,14 +307,14 @@ const syncReportSelection = async () => {
   selectedReportRows.value = matchedRows;
 };
 
-watch(
-  () => reportTableRef.value?.tableData,
-  async () => {
-    if (!dialogVisible.value || activeTab.value !== "report") return;
-    await syncReportSelection();
-  },
-  { deep: true }
-);
+// watch(
+//   () => reportTableRef.value?.tableData,
+//   async () => {
+//     if (!dialogVisible.value || activeTab.value !== "report") return;
+//     await syncReportSelection();
+//   },
+//   { deep: true }
+// );
 
 // 电话通知列表API
 const getPhoneListApi = (params) => {
