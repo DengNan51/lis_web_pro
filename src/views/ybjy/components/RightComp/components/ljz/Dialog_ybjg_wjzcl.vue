@@ -147,17 +147,27 @@ const reportColumns = computed(() => [
   { prop: "groupName", label: "检验小组", minWidth: 100 },
   { prop: "testTime", label: "检验日期", minWidth: 100 },
   { prop: "sampleNo", label: "样本号", minWidth: 100 },
-  { prop: "resultValue", label: "详细信息", minWidth: 150 },
+  { prop: "detail", label: "详细信息", minWidth: 150 },
   { prop: "patientName", label: "姓名", minWidth: 80 },
   { prop: "patientSex", label: "性别", width: 60 },
   { prop: "age", label: "年龄", width: 60 },
-  // { hidden: groupType.value == "2", prop: "detail", label: "项目", minWidth: 150 }, // 微生物不显示，原型修改，都取消
-  { prop: "deptName", label: "科室", minWidth: 100 },
-  { prop: "doctor", label: "医生", minWidth: 80 },
-  { prop: "criticalTime", label: "报告时间", minWidth: 150 },
+  { prop: "deptName", label: "申请科室", minWidth: 120 },
+  { prop: "doctor", label: "申请医生", minWidth: 100 },
+  { prop: "", label: "病区", minWidth: 100 },
+  { prop: "bedNo", label: "床号", minWidth: 80 },
+  { prop: "", label: "就诊号", minWidth: 120 },
+  { prop: "", label: "登记号", minWidth: 120 },
+  { prop: "", label: "条码号", minWidth: 120 },
+  { prop: "criticalTime", label: "报警时间", minWidth: 150 },
   { prop: "criticalSentTime", label: "发送时间", minWidth: 150 },
+  { prop: "", label: "发送人", minWidth: 100 },
   { prop: "isCriticalSentName", label: "发送状态", width: 100 },
-  { prop: "telephoneNotificationStatusName", label: "电话通知", width: 100 }
+  { prop: "telephoneNotificationStatusName", label: "电话通知", width: 100 },
+  { prop: "telephoneNotificationTime", label: "电话通知时间", minWidth: 150 },
+  { prop: "processStatusName", label: "处理状态", minWidth: 100 },
+  { prop: "processTime", label: "处理时间", minWidth: 150 },
+  { prop: "processComment", label: "处理意见", minWidth: 150 },
+  { prop: "processUser", label: "处理人", minWidth: 100 }
 ]);
 
 // 电话通知查询表单（Tab内部筛选）
