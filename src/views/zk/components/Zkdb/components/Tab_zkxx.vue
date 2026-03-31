@@ -340,7 +340,7 @@ const getTableListApi = (params) => {
     }
 
     resolve(res);
-  })
+  });
 };
 
 /**
@@ -348,7 +348,7 @@ const getTableListApi = (params) => {
  * 详细信息标签页调用对比信息接口
  * 其他标签页调用质控详情接口（根据id）
  */
-const getCompareListApi = _.debounce((params) => {
+const getCompareListApi = (params) => {
   return new Promise(async (resolve) => {
     const { tabName, qcMaterialId, selectedMaterialBatchIds } = params;
 
@@ -390,7 +390,7 @@ const getCompareListApi = _.debounce((params) => {
 
     resolve(res);
   });
-}, 500);
+};
 
 /**
  * 处理表格勾选变化
