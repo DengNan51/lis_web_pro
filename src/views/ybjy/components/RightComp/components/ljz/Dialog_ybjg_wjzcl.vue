@@ -309,6 +309,7 @@ const syncReportSelection = async () => {
   }
 
   console.log(selectedSampleIds);
+  console.log(tableData?.map(item => item.applyReportId));
   const matchedRows = tableData.filter((row) => selectedSampleIds.includes(row.applyReportId));
   console.log("matchedRows", matchedRows);
   matchedRows.forEach((row) => {
