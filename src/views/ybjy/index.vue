@@ -287,7 +287,7 @@ const btnConfig = computed(() => {
       buttonProps: { text: false },
       items: [
         { label: "批量新增申请单", disabled: false, onClick: () => handleAction("批量新增申请单") },
-        { label: "批量初审", isHidden: businessPermission.value === "0" ,disabled: false, onClick: () => handleAction("批量初审") },
+        { label: "批量初审", isHidden: businessPermission.value === "0", disabled: false, onClick: () => handleAction("批量初审") },
         { label: "批量审核", disabled: false, onClick: () => handleAction("批量审核") }
       ]
     },
@@ -884,7 +884,9 @@ const handleRevokeReceipt = async () => {
     const res = await ybjy_left_cancelSample(requestData);
     if (res.code === 200) {
       ElMessage.success("撤销核收成功");
-      handleDialogRefresh();
+      // handleDialogRefresh();
+      handleRefresh();
+      leftCompRef.value.clearFilters(["sampleNo"]);
     }
   } catch (error) {}
 };
