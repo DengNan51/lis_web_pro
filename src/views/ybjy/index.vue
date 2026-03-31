@@ -275,7 +275,8 @@ const btnConfig = computed(() => {
         { label: "删除检验单恢复", disabled: false, onClick: () => handleAction("删除检验单恢复") },
         { label: "补打条码", disabled: false, onClick: () => handleAction("补打条码") },
         { label: "操作记录", disabled: false, onClick: () => handleAction("操作记录") },
-        { label: "危急值处理", isHidden: selectedGroup.value.groupType != "2", disabled: false, onClick: () => handleAction("危急值处理") }
+        // { label: "危急值处理", isHidden: selectedGroup.value.groupType != "2", disabled: false, onClick: () => handleAction("危急值处理") }
+        { label: "危急值处理", disabled: false, onClick: () => handleAction("危急值处理") }
       ]
     },
     {
