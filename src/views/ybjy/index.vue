@@ -26,6 +26,7 @@
             :defaultDateRange="defaultDateRange"
             @row-click="leftHandleSampleRowClick"
             @selection-change="leftHandleSelectionChange"
+            @filter-change="handleLeftFilterChange"
             @contextmenu-action="handleContextMenuAction"
           />
         </el-splitter-panel>
@@ -333,6 +334,12 @@ const handleGroupChange = (groupData) => {
 
   showGraphInfo.value = groupData.graphicFlag == 1;
 
+  leftCompRef.value?.clearBaseForm();
+};
+
+const handleLeftFilterChange = () => {
+  leftClickSampleData.value = null;
+  leftSelectedSamples.value = [];
   leftCompRef.value?.clearBaseForm();
 };
 
