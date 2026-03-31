@@ -326,7 +326,7 @@
       // - columnName -> col.label
       // - property -> col.prop（也是表格行字段名）
       // - type/commonList/multipliedResultFlag -> 决定输入框/下拉、多选/单选、下拉选项
-      const res = await tab_column_property({ tableType: "TP" });
+      const res = await tab_column_property({ tableType: "TP", sampleId: props.sampleData?.id });
       const ok = res?.code === 0 || res?.code === 200;
       const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
       smearDynamicCols.value = mapApiColsToUiCols(list);

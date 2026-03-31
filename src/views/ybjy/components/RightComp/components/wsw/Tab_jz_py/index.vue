@@ -509,7 +509,7 @@ const handleDelete = async (tableKey) => {
 
     // 无论是否有ID，都执行前端删除和后续处理
     ElMessage.success("删除成功");
-    
+
     // 如果删除的是接种行，需要清空培养观察数据
     if (tableKey === "inoculation") {
       cultureData.value = [];
@@ -546,13 +546,13 @@ const handleOpCommand = (tableKey, cmd) => {
   const handlePositiveAction = async (isPositive) => {
     const action = isPositive ? "报阳" : "取消报阳";
     const api = isPositive ? jygc_positive : jygc_undoPositive;
-    
+
     try {
       const res = await api({
         id: row.id,
         dateType
       });
-      
+
       if (res?.code === 0 || res?.code === 200) {
         ElMessage.success(`${action}成功`);
         refreshTableData(tableKey);
@@ -631,7 +631,7 @@ const mapApiColsToUiCols = (apiCols = []) => {
         })
         .filter(Boolean);
        console.log(options,'options');
-       
+
       const multipleFlag = c?.multipliedResultFlag;
       const multiple = multipleFlag === 1 || multipleFlag === true || multipleFlag === "1";
 
@@ -668,7 +668,7 @@ const getSelectedOptionsForCol = (row, col) => {
 };
 
 const handleDynamicSelectChange = (row, colsRef) => {
-  
+
   if (!row) return;
 
   let maxWarnLevel = 0;
@@ -680,7 +680,7 @@ const handleDynamicSelectChange = (row, colsRef) => {
     const selectedOpts = getSelectedOptionsForCol(row, col);
     selectedOpts.forEach((opt) => {
       maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));
-      
+
       // 如果 warnLevel 为 3，收集列名和结果值
       if (toNumberOrZero(opt?.warnLevel) === 3) {
         alertContent.push({
@@ -690,7 +690,7 @@ const handleDynamicSelectChange = (row, colsRef) => {
       }
     });
   });
-  
+
   row.alertLevel = maxWarnLevel.toString();
   // 将收集的警告内容保存到行数据中
   row.alertContent = alertContent;
@@ -700,7 +700,7 @@ const handleDynamicSelectChange = (row, colsRef) => {
 // 获取涂片的列属性
 const refreshSmearDynamicCols = async () => {
   try {
-    const res = await tab_column_property({ tableType: "TP" });
+    const res = await tab_column_property({ tableType: "TP", sampleId: props.sampleData?.id  });
     const ok = res?.code === 0 || res?.code === 200;
     const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
     smearDynamicCols.value = mapApiColsToUiCols(list);
@@ -740,7 +740,7 @@ const refreshSmearList = async () => {
 // 查询接种列属性
 const refreshInoculationDynamicCols = async () => {
   try {
-    const res = await tab_column_property({ tableType: "JZ" });
+    const res = await tab_column_property({ tableType: "JZ", sampleId: props.sampleData?.id });
     const ok = res?.code === 0 || res?.code === 200;
     const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
     inoculationDynamicCols.value = mapApiColsToUiCols(list);
@@ -784,7 +784,7 @@ const refreshInoculationList = async () => {
 // 查询培养观察表格列属性
 const refreshCultureDynamicCols = async () => {
   try {
-    const res = await tab_column_property({ tableType: "PY" });
+    const res = await tab_column_property({ tableType: "PY", sampleId: props.sampleData?.id });
     const ok = res?.code === 0 || res?.code === 200;
     const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
     cultureDynamicCols.value = mapApiColsToUiCols(list);
