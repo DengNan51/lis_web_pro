@@ -312,31 +312,35 @@ const defaultSelectFirstTwo = () => {
 /**
  * 获取左侧表格数据（质控信息详情）
  */
-const getTableListApi = async (params) => {
-  console.log(props.selectedRowIds, "props.selectedRowIds");
-  if (!props.selectedRowIds || props.selectedRowIds.length === 0) {
-    return { code: 200, data: { records: [], total: 0 } };
-  }
-  const queryParams = {
-    materialItemIds: props.selectedRowIds,
-    startDate: props.dateRange?.[0] || "",
-    endDate: props.dateRange?.[1] || ""
-  };
-
-  const res = await zkdb_zkxx_getTableList(queryParams);
-  // 添加序号
-  if (res && res.data) {
-    res.data.sequence = 1;
-
-    // 数据长度大于等于2时，默认选中前两条
-    if (res.data.length >= 2) {
-      // 延迟执行选中操作，确保表格已经渲染完成
-      setTimeout(() => {
-        defaultSelectFirstTwo();
-      }, 100);
+const getTableListApi = (params) => {
+  return new Promise(async (resolve, reject) => {
+    console.log(props.selectedRowIds, "props.selectedRowIds");
+    if (!props.selectedRowIds || props.selectedRowIds.length === 0) {
+      resolve({ code: 200, data: { records: [], total: 0 } });
+      return;
     }
-  }
-  return res;
+    const queryParams = {
+      materialItemIds: props.selectedRowIds,
+      startDate: props.dateRange?.[0] || "",
+      endDate: props.dateRange?.[1] || ""
+    };
+
+    const res = await zkdb_zkxx_getTableList(queryParams);
+    // 添加序号
+    if (res && res.data) {
+      res.data.sequence = 1;
+
+      // 数据长度大于等于2时，默认选中前两条
+      if (res.data.length >= 2) {
+        // 延迟执行选中操作，确保表格已经渲染完成
+        setTimeout(() => {
+          defaultSelectFirstTwo();
+        }, 100);
+      }
+    }
+
+    resolve(res);
+  })
 };
 
 /**
@@ -344,7 +348,7 @@ const getTableListApi = async (params) => {
  * 详细信息标签页调用对比信息接口
  * 其他标签页调用质控详情接口（根据id）
  */
-const getCompareListApi = _.debounce(async (params) => {
+const getCompareListApi = _.debounce((params) => {
   return new Promise(async (resolve) => {
     const { tabName, qcMaterialId, selectedMaterialBatchIds } = params;
 
