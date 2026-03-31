@@ -365,7 +365,7 @@ const updateChartData = _.debounce(async (config) => {
   let deleteDateFlag = 0;
   // config不为空，当前由配置确定后刷新
   if (config) {
-    deleteDateFlag = config?.config?.showPoints ? 1 : 0;
+    deleteDateFlag = config?.showPoints ? 1 : 0;
   } else {
     deleteDateFlag = xtcsData.value?.showPoints;
   }

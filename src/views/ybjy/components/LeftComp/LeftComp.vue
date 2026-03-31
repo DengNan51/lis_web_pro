@@ -396,7 +396,7 @@ const props = defineProps({
   }
 });
 
-const emit = defineEmits(["rowClick", "selectionChange", "contextmenu-action"]);
+const emit = defineEmits(["rowClick", "selectionChange", "contextmenu-action", "filterChange"]);
 const tableRef = ref();
 const ybBaseInfoRef = ref(); // YbBaseInfo 组件引用
 const activeCollapse = ref([]);
@@ -691,8 +691,21 @@ const getSampleTotalNum = async () => {
     console.error("获取样本总数失败:", error);
   }
 };
+const clearCurrentSelectionState = () => {
+  tableClickRow.value = null;
+  tableSelectedRows.value = [];
+  tableRef.value?.elTableRef?.setCurrentRow();
+  tableRef.value?.elTableRef?.clearSelection?.();
+  emit("selectionChange", []);
+};
+
 // 搜索（防抖处理）
 const handleSearch = debounce(() => {
+  clearCurrentSelectionState();
+  if (ybBaseInfoRef.value?.clearForm) {
+    ybBaseInfoRef.value.clearForm();
+  }
+  emit("filterChange");
   tableRef.value?.getList(searchForm, true);
 }, 500);
 
