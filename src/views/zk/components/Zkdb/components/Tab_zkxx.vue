@@ -271,12 +271,7 @@ const rightTabList = computed(() => {
   // 使用后端返回的标签页列表
   const dynamicList = tabList.value.map((item) => {
     return {
-      name: [
-      item.itemName,
-      item.instrumentName,
-      item.concentrationName,
-      item.batchNumber
-    ].filter(Boolean).join('-'), // 浓度+批号
+      name: [item.itemName, item.instrumentName, item.concentrationName, item.batchNumber].filter(Boolean).join("-"), // 浓度+批号
       tabKey: String(item.id),
       id: item.id,
       ...item
@@ -487,11 +482,19 @@ const updateChartData = _.debounce(async (materialBatchIds, config) => {
     return;
   }
 
+  let deleteDateFlag = 0;
+  // config不为空，当前由配置确定后刷新
+  if (config) {
+    deleteDateFlag = config?.config?.showPoints ? 1 : 0;
+  } else {
+    deleteDateFlag = xtcsData.value?.showPoints;
+  }
+
   const queryParams = {
     materialBatchIds: materialBatchIds,
     outOfIsCal: outOfIsCal.value,
     showUnusedData: showUnusedData.value,
-    deleteDateFlag: config?.showPoints ? 1 : 0,
+    deleteDateFlag: deleteDateFlag,
     startDate: props.dateRange?.[0] || "",
     endDate: props.dateRange?.[1] || ""
   };
@@ -511,7 +514,7 @@ const updateChartData = _.debounce(async (materialBatchIds, config) => {
       showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
       showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
       showLine: xtcsData.value.showLine == 1 ? true : false,
-      showPoints: xtcsData.value.showPoints == 1 ? true : false,
+      showPoints: deleteDateFlag == 1 ? true : false,
       padZero: false,
       hiddenTopLine: true,
       warningColor: "#FF9933",
@@ -665,7 +668,7 @@ const handleDelete = async () => {
   }
 };
 
-const refreshTable =() => {
+const refreshTable = () => {
   // 清空选中数据
   selectedQcMaterials.value = [];
   tabList.value = [];
