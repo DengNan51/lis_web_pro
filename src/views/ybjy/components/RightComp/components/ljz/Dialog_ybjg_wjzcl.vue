@@ -48,7 +48,7 @@
 
           <!-- 表格 -->
           <div class="flex-1 overflow-hidden">
-            <ShowTable ref="reportTableRef" :columns="reportColumns" :get-list-api="getReportListApi" :is-show-selection="true" :pagination-is-show="true" />
+            <ShowTable ref="reportTableRef" :columns="reportColumns" :get-list-api="getReportListApi" :is-show-selection="true" :pagination-is-show="true" row-key="id" :reserve-selection="true" />
           </div>
         </div>
       </el-tab-pane>
@@ -97,7 +97,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, nextTick } from "vue";
+import { ref, reactive, computed, nextTick, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
@@ -306,6 +306,15 @@ const syncReportSelection = async () => {
   });
   selectedReportRows.value = matchedRows;
 };
+
+watch(
+  () => reportTableRef.value?.tableData,
+  async () => {
+    if (!dialogVisible.value || activeTab.value !== "report") return;
+    await syncReportSelection();
+  },
+  { deep: true }
+);
 
 // 电话通知列表API
 const getPhoneListApi = (params) => {
