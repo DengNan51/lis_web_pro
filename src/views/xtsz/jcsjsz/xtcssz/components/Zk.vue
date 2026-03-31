@@ -183,6 +183,7 @@ const fetchMenuList = async () => {
       // 默认选中第一项并加载检验组
       if (menuList.value.length > 0 && !selectedMenu.value) {
         handleMenuClick(menuList.value[0]);
+        handleCommonGroupClick();
       }
     }
   } catch (error) {
