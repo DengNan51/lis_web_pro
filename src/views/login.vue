@@ -124,7 +124,7 @@ onBeforeUnmount(() => {
 
     <div class="logo-title">
       <img src="/assets/image/login_logo.png" alt="logo" />
-      伊宁人民医院
+      {{ hospitalName }}
     </div>
 
     <div class="login-form-wrapper">

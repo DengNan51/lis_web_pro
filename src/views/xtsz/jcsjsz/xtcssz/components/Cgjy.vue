@@ -34,7 +34,7 @@
           </div>
           <!-- 检验组列表项：勾选用于删除，点击名称查询右侧设置 -->
           <div v-for="item in groupList" :key="item.id" class="flex items-center gap-2 py-2 cursor-pointer hover:bg-[#f5f7fa] rounded px-2" :class="{ 'bg-[#ecf5ff]': currentGroup?.id === item.id }">
-            <el-checkbox v-model="item.selected" @click.stop/>
+            <el-checkbox v-model="item.selected" @click.stop />
             <span class="text-sm flex-1" :class="{ 'text-[#409eff]': currentGroup?.id === item.id }" @click="handleGroupRowClick(item)">
               {{ item.tname }}
             </span>
@@ -61,17 +61,12 @@
             <!-- 输入框类型-->
             <div v-if="item.valueType == 'input'" class="flex items-center">
               <el-input v-model="item.paramValue" class="w-[100px] mr-2" placeholder="请输入" clearable />
-              <span class="">{{item.inputDescription}}</span>
+              <span class="">{{ item.inputDescription }}</span>
             </div>
             <!-- 下拉框类型 -->
             <div v-else-if="item.valueType === 'select'" class="flex items-center w-[300px]">
               <el-select v-model="item.paramValue" placeholder="请选择" clearable>
-                <el-option 
-                  v-for="(item,index) in parseValueDescription(item.valueDescription)" 
-                  :key="index" 
-                  :label="item.tname" 
-                  :value="item.id"
-                />
+                <el-option v-for="(item, index) in parseValueDescription(item.valueDescription)" :key="index" :label="item.tname" :value="item.id" />
               </el-select>
             </div>
           </div>
@@ -132,12 +127,13 @@ const fetchMenuList = async () => {
       keyword: searchKeyword.value,
       paramType: "常规检验" // 固定传"常规检验"
     });
-    if (res?.code === 200 || res?.code === 0) {      
+    if (res?.code === 200 || res?.code === 0) {
       menuList.value = res.data?.records || [];
-      console.log(menuList.value,'menuList.value');
+      console.log(menuList.value, "menuList.value");
       // 默认选中第一项并加载检验组
       if (menuList.value.length > 0 && !selectedMenu.value) {
         handleMenuClick(menuList.value[0]);
+        handleCommonGroupClick();
       }
     }
   } catch (error) {
@@ -244,7 +240,7 @@ const fetchAvailableGroups = async () => {
       pageNum: 1,
       pageSize: 999,
       subcategoryParamTypeId: selectedMenu.value.id,
-      isMicrobe:0
+      isMicrobe: 0
     });
     if (res?.code === 200 || res?.code === 0) {
       availableGroups.value = res.data?.records || [];
@@ -297,9 +293,9 @@ const handleDeleteGroup = () => {
     .then(async () => {
       try {
         const res = await getTestGroupDelete({
-           ids: deleteIds ,
-           subcategoryParamTypeId:selectedMenu.value.id, //最左侧选中数据的id
-           });
+          ids: deleteIds,
+          subcategoryParamTypeId: selectedMenu.value.id //最左侧选中数据的id
+        });
         if (res?.code === 200 || res?.code === 0) {
           // 如果当前选中的组被删除了，清空右侧
           if (currentGroup.value && deleteIds.includes(currentGroup.value.id)) {
@@ -331,19 +327,19 @@ const settingsList = ref([]);
  * 返回数组格式：[{ id: "1", tname: "不允许编辑" }, { id: "2", tname: "允许手工核收单编辑" }]
  */
 const parseValueDescription = (valueDescription) => {
-  if (!valueDescription) return []
+  if (!valueDescription) return [];
   try {
-    const obj = JSON.parse(valueDescription)
+    const obj = JSON.parse(valueDescription);
     // 将对象转换为数组，每项包含 id 和 tname
     return Object.entries(obj).map(([key, value]) => ({
       id: key,
       tname: value
-    }))
+    }));
   } catch (e) {
-    console.error('解析 valueDescription 失败:', e)
-    return []
+    console.error("解析 valueDescription 失败:", e);
+    return [];
   }
-}
+};
 
 // 查询右侧默认设置（参数配置列表）
 const fetchSettings = async () => {
@@ -404,8 +400,8 @@ onMounted(() => {
   color: inherit;
 }
 :deep(.el-checkbox__inner) {
-    height: 18px !important;
-    width: 18px !important;
-    border: 1.5px solid #ccc
+  height: 18px !important;
+  width: 18px !important;
+  border: 1.5px solid #ccc;
 }
 </style>

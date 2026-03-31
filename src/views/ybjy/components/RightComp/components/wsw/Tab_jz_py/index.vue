@@ -739,7 +739,7 @@ const handleDynamicSelectChange = (row, colsRef) => {
 // 获取涂片的列属性
 const refreshSmearDynamicCols = async () => {
   try {
-    const res = await tab_column_property({ tableType: "TP" });
+    const res = await tab_column_property({ tableType: "TP", sampleId: props.sampleData?.id  });
     const ok = res?.code === 0 || res?.code === 200;
     const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
     smearDynamicCols.value = mapApiColsToUiCols(list);
@@ -778,7 +778,7 @@ const refreshSmearList = async () => {
 // 查询接种列属性
 const refreshInoculationDynamicCols = async () => {
   try {
-    const res = await tab_column_property({ tableType: "JZ" });
+    const res = await tab_column_property({ tableType: "JZ", sampleId: props.sampleData?.id });
     const ok = res?.code === 0 || res?.code === 200;
     const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
     inoculationDynamicCols.value = mapApiColsToUiCols(list);
@@ -819,7 +819,7 @@ const refreshInoculationList = async () => {
 // 查询培养观察表格列属性
 const refreshCultureDynamicCols = async () => {
   try {
-    const res = await tab_column_property({ tableType: "PY" });
+    const res = await tab_column_property({ tableType: "PY", sampleId: props.sampleData?.id });
     const ok = res?.code === 0 || res?.code === 200;
     const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
     cultureDynamicCols.value = mapApiColsToUiCols(list);

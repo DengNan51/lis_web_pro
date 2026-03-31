@@ -266,7 +266,7 @@ const rightColumns = ref([
   { prop: "receiveDate", label: "接收日期", minWidth: 100, slotName: "receiveDate" },
   { prop: "receiveTime", label: "接收时间", minWidth: 100, slotName: "receiveTime" },
   { prop: "emptyValue", label: "报告值", minWidth: 80, slotName: "emptyValue" },
-  { prop: "measuredValue", label: "仪器原始结果", minWidth: 110 },
+  { prop: "originalInstrumentResult", label: "仪器原始结果", minWidth: 110 },
   { prop: "targetValue", label: "靶值", minWidth: 80 },
   { prop: "stdDev", label: "标准差", minWidth: 80 },
   { prop: "cvValue", label: "CV", minWidth: 60 },
@@ -411,6 +411,15 @@ const updateChartData = _.debounce(async (row) => {
     showQualitativeChart.value = false;
     return;
   }
+
+  let deleteDateFlag = 0;
+  // config不为空，当前由配置确定后刷新
+  if (row?.config) {
+    deleteDateFlag = row?.config?.showPoints ? 1 : 0;
+  } else {
+    deleteDateFlag = xtcsData.value?.showPoints;
+  }
+
   //  qcType = 1 定性图     qcType=0 定量图（lj图和z图）
   if (row.qcType == "1") {
     ljChartDataList.value = [];
@@ -424,7 +433,7 @@ const updateChartData = _.debounce(async (row) => {
       endTime: dateRange.value?.[1] || "",
       instrumentId: props.selectedItem?.instrumentId,
       itemId: props.selectedItem?.itemId,
-      deleteDateFlag: row?.config?.showPoints ? 1 : 0
+      deleteDateFlag: deleteDateFlag
     };
 
     const qRes = await getMonthlyQualitativeGraphic(requestParams);
@@ -451,7 +460,7 @@ const updateChartData = _.debounce(async (row) => {
           showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
           showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
           showLine: xtcsData.value.showLine == 1 ? true : false,
-          showPoints: xtcsData.value.showPoints == 1 ? true : false,
+          showPoints: deleteDateFlag == 1 ? true : false,
           padZero: false,
           hiddenTopLine: true,
           warningColor: "#FF9933",
@@ -478,7 +487,7 @@ const updateChartData = _.debounce(async (row) => {
       endTime: dateRange.value?.[1] || "",
       instrumentId: props.selectedItem?.instrumentId,
       itemId: props.selectedItem?.itemId,
-      deleteDateFlag: row?.config?.showPoints ? 1 : 0
+      deleteDateFlag: deleteDateFlag
     };
     const res = await getMonthlyLjGraphic(requestParams);
     if (res && res.code === 200 && Array.isArray(res.data) && res.data.length > 0) {
@@ -501,7 +510,7 @@ const updateChartData = _.debounce(async (row) => {
           showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
           showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
           showLine: xtcsData.value.showLine == 1 ? true : false,
-          showPoints: xtcsData.value.showPoints == 1 ? true : false,
+          showPoints: deleteDateFlag == 1 ? true : false,
           padZero: false,
           hiddenTopLine: true,
           warningColor: "#FF9933",
@@ -551,7 +560,7 @@ const updateChartData = _.debounce(async (row) => {
           showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
           showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
           showLine: xtcsData.value.showLine == 1 ? true : false,
-          showPoints: xtcsData.value.showPoints == 1 ? true : false,
+          showPoints: deleteDateFlag == 1 ? true : false,
           padZero: false,
           hiddenTopLine: true,
           warningColor: "#FF9933",
@@ -622,31 +631,22 @@ const handleAdd = () => {
   }
 
   // 将选中行数据带入，但排除以下字段：
-  // id、receiveTime（接收时间）、emptyValue（报告值）、
-  // measuredValue（仪器原始结果）、remark（备注）、outOfControlFlag/outOfControlFlagName（质控状态）
-  const {
-    id,
-    receiveTime,
-    emptyValue,
-    measuredValue,
-    remark,
-    outOfControlFlag,
-    outOfControlFlagName,
-    ruleName,
-    _isNew,
-    ...rest
-  } = selectedRightRow.value;
-
   const newRow = {
-    ...rest,
+    ...selectedRightRow.value,
     _isNew: true,
-    id: null,
+    id: "",
     receiveTime: "",
     emptyValue: "",
-    measuredValue: "",
     remark: "",
-    outOfControlFlag: null,
-    outOfControlFlagName: ""
+
+    measuredValue: "",
+    measuredValueNumber: "",
+    originalInstrumentResult: "",
+
+    outOfControlFlag: "",
+    outOfControlFlagName: "",
+
+    labInstrumentQcResultId: ""
   };
 
   console.log(newRow);
@@ -1053,7 +1053,7 @@ const getTableListApi = async () => {
   }
 };
 onMounted(async () => {
-  getTableListApi();
+  await getTableListApi();
   // 如果有选中项目，刷新表格
   if (props.selectedItem) {
     await refreshLeftTable();

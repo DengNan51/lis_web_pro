@@ -313,25 +313,25 @@ const mapApiRowToUiRow = (r) => {
   return row;
 };
 
-// 查询动态列属性
-const refreshDynamicCols = async () => {
-  try {
-    // 动态列来源：tab_column_property({ tableType: 'TP' })
-    // 返回字段与页面映射：
-    // - columnName -> col.label
-    // - property -> col.prop（也是表格行字段名）
-    // - type/commonList/multipliedResultFlag -> 决定输入框/下拉、多选/单选、下拉选项
-    const res = await tab_column_property({ tableType: "TP" });
-    const ok = res?.code === 0 || res?.code === 200;
-    const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
-    smearDynamicCols.value = mapApiColsToUiCols(list);
-    smearData.value.forEach((r) => ensureDynamicFields(r, smearDynamicCols.value));
-  } catch (error) {
-    console.error("获取涂片动态列失败:", error);
-    smearDynamicCols.value = mapApiColsToUiCols([]);
-    smearData.value.forEach((r) => ensureDynamicFields(r, smearDynamicCols.value));
-  }
-};
+  // 查询动态列属性
+  const refreshDynamicCols = async () => {
+    try {
+      // 动态列来源：tab_column_property({ tableType: 'TP' })
+      // 返回字段与页面映射：
+      // - columnName -> col.label
+      // - property -> col.prop（也是表格行字段名）
+      // - type/commonList/multipliedResultFlag -> 决定输入框/下拉、多选/单选、下拉选项
+      const res = await tab_column_property({ tableType: "TP", sampleId: props.sampleData?.id });
+      const ok = res?.code === 0 || res?.code === 200;
+      const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
+      smearDynamicCols.value = mapApiColsToUiCols(list);
+      smearData.value.forEach((r) => ensureDynamicFields(r, smearDynamicCols.value));
+    } catch (error) {
+      console.error("获取涂片动态列失败:", error);
+      smearDynamicCols.value = mapApiColsToUiCols([]);
+      smearData.value.forEach((r) => ensureDynamicFields(r, smearDynamicCols.value));
+    }
+  };
 
 // 刷新列表
 const refreshList = async () => {

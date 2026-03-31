@@ -757,9 +757,8 @@ const handleReceive = async () => {
         if (nextRow) {
           // 选中下一行
           tableClickRow.value = nextRow;
-
-          // 高亮下一行（使用刷新后的新对象引用）
-          tableRef.value.elTableRef.setCurrentRow(nextRow);
+          receiveForm.sampleNo = nextRow?.sampleNo;
+          tableRef.value?.elTableRef?.setCurrentRow(nextRow);
           console.log("执行了高亮", tableClickRow.value);
         }
       }
@@ -936,6 +935,20 @@ const refreshListAndKeepSelection = async (rowId) => {
   }
 };
 
+const clearFilters = (arr) => {
+  // 清空指定属性的值
+  if (arr.length > 0) {
+    for (const prop of arr) {
+      receiveForm[prop] = emptyReceiveForm[prop] || '';
+    }
+    return
+  }
+
+  for (let prop in emptyReceiveForm) {
+    receiveForm[prop] = emptyReceiveForm[prop];
+  }
+}
+
 // 清空样本基本信息表单
 const clearBaseForm = () => {
   // 先清空选中的行
@@ -1021,6 +1034,7 @@ defineExpose({
   refreshList,
   refreshListAndKeepSelection,
   clearBaseForm,
+  clearFilters,
   getBaseFormData,
   tableRef
 });

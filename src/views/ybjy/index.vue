@@ -275,7 +275,8 @@ const btnConfig = computed(() => {
         { label: "删除检验单恢复", disabled: false, onClick: () => handleAction("删除检验单恢复") },
         { label: "补打条码", disabled: false, onClick: () => handleAction("补打条码") },
         { label: "操作记录", disabled: false, onClick: () => handleAction("操作记录") },
-        { label: "危急值处理", isHidden: selectedGroup.value.groupType != "2", disabled: false, onClick: () => handleAction("危急值处理") }
+        // { label: "危急值处理", isHidden: selectedGroup.value.groupType != "2", disabled: false, onClick: () => handleAction("危急值处理") }
+        { label: "危急值处理", disabled: false, onClick: () => handleAction("危急值处理") }
       ]
     },
     {
@@ -287,7 +288,7 @@ const btnConfig = computed(() => {
       buttonProps: { text: false },
       items: [
         { label: "批量新增申请单", disabled: false, onClick: () => handleAction("批量新增申请单") },
-        { label: "批量初审", isHidden: businessPermission.value === "0" ,disabled: false, onClick: () => handleAction("批量初审") },
+        { label: "批量初审", isHidden: businessPermission.value === "0", disabled: false, onClick: () => handleAction("批量初审") },
         { label: "批量审核", disabled: false, onClick: () => handleAction("批量审核") }
       ]
     },
@@ -457,7 +458,8 @@ const handleDialogRefresh = () => {
  * 处理批量操作时的危急值弹框打开
  */
 const handleOpenCriticalDialog = (gType = selectedGroup.value.groupType) => {
-  wjzclDialogRef.value?.open(selectedGroup.value.groupId, gType);
+  const selectedRows = leftSelectedSamples.value.length ? leftSelectedSamples.value : leftClickSampleData.value ? [leftClickSampleData.value] : [];
+  wjzclDialogRef.value?.open(selectedGroup.value.groupId, gType, selectedRows);
 };
 
 // ==================== 按钮操作方法 ====================
@@ -884,7 +886,9 @@ const handleRevokeReceipt = async () => {
     const res = await ybjy_left_cancelSample(requestData);
     if (res.code === 200) {
       ElMessage.success("撤销核收成功");
-      handleDialogRefresh();
+      // handleDialogRefresh();
+      handleRefresh();
+      leftCompRef.value.clearFilters(["sampleNo"]);
     }
   } catch (error) {}
 };
