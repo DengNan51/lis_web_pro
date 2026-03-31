@@ -9,24 +9,38 @@
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <!-- 左侧筛选条件 -->
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-select v-model="query.visitType" placeholder="请选择" clearable class="w-[80px]"
-          :empty-values="[null, undefined]" :value-on-clear="''" @change="
+        <el-select
+          v-model="query.visitType"
+          placeholder="请选择"
+          clearable
+          class="w-[80px]"
+          :empty-values="[null, undefined]"
+          :value-on-clear="''"
+          @change="
             (val) => {
               if (val === '2') {
                 query.dept = store_sso.ssoData?.data?.deptId;
               }
             }
-          ">
+          "
+        >
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]"
-          @keyup.enter="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
-        <el-date-picker v-model="query.dateRange" type="datetimerange" range-separator="-" start-placeholder="开始日期"
-          end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]"
-          :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]" />
+        <el-date-picker
+          v-model="query.dateRange"
+          type="datetimerange"
+          range-separator="-"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          value-format="YYYY-MM-DD HH:mm:ss"
+          format="YYYY-MM-DD HH:mm:ss"
+          class="!w-[360px]"
+          :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
+        />
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
@@ -51,11 +65,9 @@
       <!-- 操作按钮组 -->
       <div class="flex items-center">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrtm')"
-          v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
+        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
         <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
-        <el-button @click="handleStatusChange('print_hd')"
-          v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
+        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
         <el-button @click="handleStatusChange('apply')">申请单</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
@@ -79,12 +91,9 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true"
-        :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle"
-        @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
-          <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName
-          }}</el-tag>
+          <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
           <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
@@ -198,16 +207,21 @@ const colorTag = ref([
   { color: "#D54941", text: "条码作废" }
 ]);
 
-// 行样式函数 - 根据状态设置背景色
+// 行样式函数 - 根据时间设置背景色，优先级：作废 > 取消 > 确认
 const getRowStyle = ({ row }) => {
-  if (row.cancelSampleTime) return { color: "#8B8B8B" }; // 已取消
+  // if (row.status == 0 && row.cancelSampleTime) return { color: "#8B8B8B" }; // 已取消
+  //
+  // const styles = {
+  //   10: { color: "#E37318" }, // 打印失败
+  //   2: { color: "#2BA471" }, // 条码已确认
+  //   9: { color: "#D54941" } // 条码作废
+  // };
+  // return styles[row.status] || {};
 
-  const styles = {
-    10: { color: "#E37318" }, // 打印失败
-    2: { color: "#2BA471" }, // 条码已确认
-    9: { color: "#D54941" } // 条码作废
-  };
-  return styles[row.status] || {};
+  if (row.invalidTime) return { color: "#D54941" }; // 条码作废
+  if (row.cancelSampleTime) return { color: "#8B8B8B" }; // 已取消
+  if (row.confirmBarTime) return { color: "#2BA471" }; // 条码已确认
+
 };
 
 // 获取列表数据
