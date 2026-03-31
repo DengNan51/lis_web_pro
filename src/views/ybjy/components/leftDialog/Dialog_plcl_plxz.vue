@@ -377,10 +377,10 @@ const handleConfirm = async () => {
     return;
   }
 
-  if (tableData.value.length === 0) {
-    ElMessage.warning("请至少添加一个检验项目");
-    return;
-  }
+  // if (tableData.value.length === 0) {
+  //   ElMessage.warning("请至少添加一个检验项目");
+  //   return;
+  // }
 
   loading.value = true;
   try {
@@ -391,10 +391,10 @@ const handleConfirm = async () => {
     // 构建请求参数
     const params = {
       ...formData,
-      items: tableData.value.map((item) => ({
+      items: tableData.value?.map((item) => ({
         itemId: item.id,
         resultValue: item.resultValue || ""
-      }))
+      })) || []
     };
 
     console.log("批量新增申请单参数:", params);
