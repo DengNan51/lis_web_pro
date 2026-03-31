@@ -33,13 +33,27 @@
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
-                      <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
+                      <el-tooltip v-if="row.alertLevel === '1' || row.alertLevel === '2'" :content="'异常'" placement="top">
+                        <img :src="jgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :content="'危急'" placement="top">
+                        <img :src="wjIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :content="'警告'" placement="top">
+                        <img :src="yzjgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isCriticalSent === 2" :content="'发送失败'" placement="top">
+                        <img :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isCriticalSent === 1" :content="'发送成功'" placement="top">
+                        <img :src="fbcgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isPositive === 1" :content="'阳性'" placement="top">
+                        <img :src="yangIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isPositive === 0" :content="'阴性'" placement="top">
+                        <img :src="yinIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
                     </div>
                   </template>
                 </el-table-column>
@@ -193,7 +207,7 @@
 
                 <el-table-column prop="isReported" label="是否报告" min-width="90">
                   <template #default="{ row }">
-                    <el-checkbox v-if="row.__editing" v-model="row.isReported" />
+                    <el-checkbox v-if="row.__editing" v-model="row.isReported" :true-value="1" :false-value="0"/>
                     <span v-else>{{ row.isReported ? "√" : "" }}</span>
                   </template>
                 </el-table-column>

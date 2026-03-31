@@ -43,19 +43,27 @@
         <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick">
           <!-- 检测项目 -->
           <template #itemName="{ row }">
-            <div :style="{ color: [2,4,6].includes(row.alertLevel) ? '#D54941': [1,3,5].includes(row.alertLevel) ? '#3562EC' : '' }" class="flex items-center">
+            <div :style="{ color: [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }" class="flex items-center">
               {{ row.itemName }}
               <!-- 是否已发送危急值状态 -->
-              <img src="@/assets/image/ybcl_view/icons/发送成功.svg" alt="" class="w-[20px] h-[20px] ml-[4px]" v-if="row.isCriticalSent === 1" />
-              <img v-if="row.alertLevel === 1 || row.alertLevel === 2" :src="jgIcon" class="w-4 h-4" alt="" />
-              <img v-else-if="row.alertLevel === 3 || row.alertLevel === 4" :src="wjIcon" class="w-4 h-4" alt="" />
-              <img v-else-if="row.alertLevel === 5 || row.alertLevel === 6" :src="yzjgIcon" class="w-4 h-4" alt="" />
+              <el-tooltip v-if="row.isCriticalSent === 1" :content="'发送成功'" placement="top">
+                <img src="@/assets/image/ybcl_view/icons/发送成功.svg" class="w-[20px] h-[20px] ml-[4px]" alt="" />
+              </el-tooltip>
+               <el-tooltip v-if="row.alertLevel === 1 || row.alertLevel === 2" :content="'异常'" placement="top">
+                <img :src="jgIcon" class="w-4 h-4" alt="" />
+              </el-tooltip>
+                <el-tooltip v-if="row.alertLevel === 3 || row.alertLevel === 4" :content="'危急'" placement="top">
+                <img :src="wjIcon" class="w-4 h-4" alt="" />
+              </el-tooltip>
+                <el-tooltip v-if="row.alertLevel === 5 || row.alertLevel === 6" :content="'警告'" placement="top">
+                <img :src="yzjgIcon" class="w-4 h-4" alt="" />
+              </el-tooltip>
               <span v-if="row.isDilution === 1" :style="{ color: '#C5A12C' }" class="ml-[2px]">[稀]</span>
             </div>
           </template>
           <!-- 简称 -->
           <template #itemShortName="{ row }">
-            <div :style="{ color: [2,4,6].includes(row.alertLevel) ? '#D54941': [1,3,5].includes(row.alertLevel) ? '#3562EC' : '' }" >{{ row.itemShortName }}</div>
+            <div :style="{ color: [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }">{{ row.itemShortName }}</div>
           </template>
           <!-- 表头 报告值 -->
           <template #resultValue-header>
@@ -65,12 +73,12 @@
           <template #resultValue="{ row }">
             <div @click="handleCellClick(row)">
               <!-- 编辑模式 -->
-              <el-input v-model="row.resultValue" :class="['w-full', { 'warning-input': [2,4,6].includes(row.alertLevel), 'blue-input': [1,3,5].includes(row.alertLevel) }]" autofocus @keyup.esc="handleCellCancel(row)" @click.stop />
+              <el-input v-model="row.resultValue" :class="['w-full', { 'warning-input': [2, 4, 6].includes(row.alertLevel), 'blue-input': [1, 3, 5].includes(row.alertLevel) }]" autofocus @keyup.esc="handleCellCancel(row)" @click.stop />
             </div>
           </template>
           <!-- 结果状态列自定义 -->
           <template #resultStatus="{ row }">
-            <div :style="{ color: [2,4,6].includes(row.alertLevel) ? row.resultColor || '#D54941' : [1,3,5].includes(row.alertLevel) ? row.resultColor || '#3562EC':'' }">{{ [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? row.resultStatus : "" }}</div>
+            <div :style="{ color: [2, 4, 6].includes(row.alertLevel) ? row.resultColor || '#D54941' : [1, 3, 5].includes(row.alertLevel) ? row.resultColor || '#3562EC' : '' }">{{ [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? row.resultStatus : "" }}</div>
           </template>
           <!-- 表头 结果说明 -->
           <template #resultDescription-header>
@@ -156,7 +164,7 @@ const props = defineProps({
   groupType: {
     type: [String, Number],
     default: null
-  },
+  }
 });
 
 const tableRef = ref();
@@ -178,39 +186,39 @@ const btnConfig = ref([
     label: "新增项目",
     type: "primary",
     onClick: () => handleAction("新增项目"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "保存",
     type: "primary",
     onClick: () => handleAction("保存"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "删除项目",
     type: "danger",
     plain: true,
     onClick: () => handleAction("删除项目"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "上移",
     plain: true,
     onClick: () => handleAction("上移"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "下移",
     plain: true,
     onClick: () => handleAction("下移"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "项目处理",
     isDropdown: true,
     plain: true,
     type: "default",
-    disabled:props.sampleData?.status !== 1 ? true : false,
+    disabled: props.sampleData?.status !== 1 ? true : false,
     items: [
       { label: "危急值处理", onClick: () => handleWjzcl() },
       { label: "选中项目复查", onClick: () => handleAction("选中项目复查") },
@@ -227,7 +235,7 @@ const btnConfig = ref([
 // 列控制配置
 const columnControls = ref([
   { prop: "groupItemName", label: "组合项目", visible: true, minWidth: 120 },
-  { prop: "itemName", label: "检测项目", visible: true, minWidth: 100 },
+  { prop: "itemName", label: "检测项目", visible: true, minWidth: 130 },
   { prop: "itemShortName", label: "简称", visible: true, width: 80 },
   { prop: "resultValue", label: "报告值", visible: true, minWidth: 100, showOverflowTooltip: false },
   { prop: "resultStatus", label: "结果状态", visible: true, width: 80, showOverflowTooltip: false },
@@ -263,7 +271,7 @@ const getTableListApi = async (params) => {
   }
   let res = await ybjy_ty_ybjg_tableList({
     sampleId: props.sampleData.id,
-    testGroupId:props.groupId,
+    testGroupId: props.groupId,
     ...params
   });
   return res;
@@ -839,7 +847,7 @@ defineExpose({
 .blue-input {
   :deep(.el-input__wrapper) {
     .el-input__inner {
-      color: #3562EC !important;
+      color: #3562ec !important;
     }
   }
 }
