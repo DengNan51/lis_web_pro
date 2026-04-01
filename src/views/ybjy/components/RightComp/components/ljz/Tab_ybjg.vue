@@ -71,10 +71,26 @@
           </template>
           <!-- 报告值列自定义 - 点击编辑 -->
           <template #resultValue="{ row }">
-            <div @click="handleCellClick(row)">
-              <!-- 编辑模式 -->
-              <el-input v-model="row.resultValue" :class="['w-full', { 'warning-input': [2, 4, 6].includes(row.alertLevel), 'blue-input': [1, 3, 5].includes(row.alertLevel) }]" autofocus @keyup.esc="handleCellCancel(row)" @click.stop />
-            </div>
+            <template v-if="isEditMode">
+              <el-input
+                v-model="row.resultValue"
+                :class="['w-full', { 'warning-input': [2, 4, 6].includes(row.alertLevel), 'blue-input': [1, 3, 5].includes(row.alertLevel) }]"
+              />
+            </template>
+            <template v-else>
+              <div
+                class="w-full"
+                :style="{
+                  color: [2, 4, 6].includes(row.alertLevel)
+                    ? row.resultColor || '#D54941'
+                    : [1, 3, 5].includes(row.alertLevel)
+                      ? row.resultColor || '#3562EC'
+                      : ''
+                }"
+              >
+                {{ row.displayResultValue ?? row.resultValue }}
+              </div>
+            </template>
           </template>
           <!-- 结果状态列自定义 -->
           <template #resultStatus="{ row }">
@@ -86,9 +102,16 @@
           </template>
           <!-- 结果说明 -->
           <template #resultDescription="{ row }">
-            <el-select v-model="row.resultDescription" filterable allow-create default-first-option :reserve-keyword="false" clearable placeholder="请选择/输入">
-              <el-option v-for="(item, index) in row.itemPhrase || []" :key="index" :label="item" :value="item" />
-            </el-select>
+            <template v-if="isEditMode">
+              <el-select v-model="row.resultDescription" filterable allow-create default-first-option :reserve-keyword="false" clearable placeholder="请选择/输入">
+                <el-option v-for="(item, index) in row.itemPhrase || []" :key="index" :label="item" :value="item" />
+              </el-select>
+            </template>
+            <template v-else>
+              <div class="w-full">
+                {{ row.resultDescription }}
+              </div>
+            </template>
           </template>
         </ShowTable>
       </div>
@@ -172,6 +195,8 @@ const commentInfo = ref({});
 const dialogWjzclRef = ref();
 const dialogAddItemRef = ref();
 
+const isEditMode = ref(false);
+
 // 编辑状态管理
 const editingCellId = ref(null); // 当前正在编辑的行 ID
 const originalValue = ref(null); // 编辑前的原始值
@@ -186,56 +211,71 @@ const isButtonDisabled = computed(() => {
 });
 
 // 按钮配置
-const btnConfig = computed(() =>[
-  {
-    label: "新增项目",
-    type: "primary",
-    onClick: () => handleAction("新增项目"),
-    disabled: props.sampleData?.status !== 1 ? true : false
-  },
-  {
-    label: "保存",
-    type: "primary",
-    onClick: () => handleAction("保存"),
-    disabled: props.sampleData?.status !== 1 ? true : false
-  },
-  {
-    label: "删除项目",
-    type: "danger",
-    plain: true,
-    onClick: () => handleAction("删除项目"),
-    disabled: props.sampleData?.status !== 1 ? true : false
-  },
-  {
-    label: "上移",
-    plain: true,
-    onClick: () => handleAction("上移"),
-    disabled: props.sampleData?.status !== 1 ? true : false
-  },
-  {
-    label: "下移",
-    plain: true,
-    onClick: () => handleAction("下移"),
-    disabled: props.sampleData?.status !== 1 ? true : false
-  },
-  {
-    label: "项目处理",
-    isDropdown: true,
-    plain: true,
-    type: "default",
-    disabled: props.sampleData?.status !== 1 ? true : false,
-    items: [
-      { label: "危急值处理", onClick: () => handleWjzcl() },
-      { label: "选中项目复查", onClick: () => handleAction("选中项目复查") },
-      { label: "选中项目取消复查", onClick: () => handleAction("选中项目取消复查") },
-      { label: "整单复查", onClick: () => handleAction("整单复查") },
-      { label: "整单取消复查", onClick: () => handleAction("整单取消复查") },
-      { label: "整单双向重发", onClick: () => handleAction("整单双向重发") },
-      { label: "空结果双向重发", onClick: () => handleAction("空结果双向重发") },
-      { label: "删除空结果项目", onClick: () => handleAction("删除空结果项目") }
-    ]
-  }
-])
+const btnConfig = computed(() => {
+  const disabled = props.sampleData?.status !== 1 ? true : false;
+
+  return [
+    {
+      label: "新增项目",
+      type: "primary",
+      onClick: () => handleAction("新增项目"),
+      disabled
+    },
+    ...(!isEditMode.value
+      ? [
+          {
+            label: "编辑",
+            type: "primary",
+            onClick: () => handleAction("编辑"),
+            disabled
+          }
+        ]
+      : [
+          {
+            label: "保存",
+            type: "primary",
+            onClick: () => handleAction("保存"),
+            disabled
+          }
+        ]),
+    {
+      label: "删除项目",
+      type: "danger",
+      plain: true,
+      onClick: () => handleAction("删除项目"),
+      disabled
+    },
+    {
+      label: "上移",
+      plain: true,
+      onClick: () => handleAction("上移"),
+      disabled
+    },
+    {
+      label: "下移",
+      plain: true,
+      onClick: () => handleAction("下移"),
+      disabled
+    },
+    {
+      label: "项目处理",
+      isDropdown: true,
+      plain: true,
+      type: "default",
+      disabled,
+      items: [
+        { label: "危急值处理", onClick: () => handleWjzcl() },
+        { label: "选中项目复查", onClick: () => handleAction("选中项目复查") },
+        { label: "选中项目取消复查", onClick: () => handleAction("选中项目取消复查") },
+        { label: "整单复查", onClick: () => handleAction("整单复查") },
+        { label: "整单取消复查", onClick: () => handleAction("整单取消复查") },
+        { label: "整单双向重发", onClick: () => handleAction("整单双向重发") },
+        { label: "空结果双向重发", onClick: () => handleAction("空结果双向重发") },
+        { label: "删除空结果项目", onClick: () => handleAction("删除空结果项目") }
+      ]
+    }
+  ];
+})
 // const btnConfig =  ref();
 
 // 列控制配置
@@ -415,6 +455,9 @@ const handleAction = (action) => {
       break;
     case "保存":
       handleSave();
+      break;
+    case "编辑":
+      isEditMode.value = true;
       break;
     case "删除项目":
       if (selectedRows.length === 0) {
@@ -660,6 +703,7 @@ const handleSave = async () => {
     const res = await ybjy_ty_ybjg_save(tableData);
     if (res.code === 200) {
       ElMessage.success("保存成功");
+      isEditMode.value = false;
       // 刷新表格
       if (tableRef.value?.getList) {
         await tableRef.value.getList({}, true);
@@ -792,6 +836,7 @@ watch(
     console.log(newVal,'newValnewValnewValnewVal');
     
     if (newVal?.id) {
+      isEditMode.value = false;
       // 刷新表格
       nextTick(() => {
         if (tableRef.value?.getList) {
