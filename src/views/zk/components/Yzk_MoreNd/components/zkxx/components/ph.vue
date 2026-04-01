@@ -362,7 +362,7 @@ const handleOutOfControl = () => {
 };
 // 获取状态颜色
 const getStatusColor = (status) => {
-  if (status === null || status === undefined) {
+  if (status === null || status === undefined || status==='') {
     return;
   }
   const val = Number(status);
