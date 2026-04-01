@@ -104,7 +104,7 @@ const onSave = async () => {
     // tsort 校验只能是数字, 要提示第几行的错误, 改成for循环
     for (let i = 0; i < tableData.length; i++) {
       const r = tableData[i];
-      if (!/^\d+$/.test(r.tsort)) {
+      if (r.tsort !== null && r.tsort !== undefined && r.tsort !== "" && !/^\d+$/.test(String(r.tsort))) {
         ElMessage.warning(`第${i + 1}行显示顺序只能是数字`);
         return;
       }

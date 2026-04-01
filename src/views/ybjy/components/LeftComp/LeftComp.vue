@@ -396,7 +396,7 @@ const props = defineProps({
   }
 });
 
-const emit = defineEmits(["rowClick", "selectionChange", "contextmenu-action"]);
+const emit = defineEmits(["rowClick", "selectionChange", "contextmenu-action", "filterChange"]);
 const tableRef = ref();
 const ybBaseInfoRef = ref(); // YbBaseInfo 组件引用
 const activeCollapse = ref([]);
@@ -691,8 +691,21 @@ const getSampleTotalNum = async () => {
     console.error("获取样本总数失败:", error);
   }
 };
+const clearCurrentSelectionState = () => {
+  tableClickRow.value = null;
+  tableSelectedRows.value = [];
+  tableRef.value?.elTableRef?.setCurrentRow();
+  tableRef.value?.elTableRef?.clearSelection?.();
+  emit("selectionChange", []);
+};
+
 // 搜索（防抖处理）
 const handleSearch = debounce(() => {
+  clearCurrentSelectionState();
+  if (ybBaseInfoRef.value?.clearForm) {
+    ybBaseInfoRef.value.clearForm();
+  }
+  emit("filterChange");
   tableRef.value?.getList(searchForm, true);
 }, 500);
 
@@ -757,9 +770,8 @@ const handleReceive = async () => {
         if (nextRow) {
           // 选中下一行
           tableClickRow.value = nextRow;
-
-          // 高亮下一行（使用刷新后的新对象引用）
-          tableRef.value.elTableRef.setCurrentRow(nextRow);
+          receiveForm.sampleNo = nextRow?.sampleNo;
+          tableRef.value?.elTableRef?.setCurrentRow(nextRow);
           console.log("执行了高亮", tableClickRow.value);
         }
       }
@@ -936,6 +948,20 @@ const refreshListAndKeepSelection = async (rowId) => {
   }
 };
 
+const clearFilters = (arr) => {
+  // 清空指定属性的值
+  if (arr.length > 0) {
+    for (const prop of arr) {
+      receiveForm[prop] = emptyReceiveForm[prop] || '';
+    }
+    return
+  }
+
+  for (let prop in emptyReceiveForm) {
+    receiveForm[prop] = emptyReceiveForm[prop];
+  }
+}
+
 // 清空样本基本信息表单
 const clearBaseForm = () => {
   // 先清空选中的行
@@ -1021,7 +1047,9 @@ defineExpose({
   refreshList,
   refreshListAndKeepSelection,
   clearBaseForm,
-  getBaseFormData
+  clearFilters,
+  getBaseFormData,
+  tableRef
 });
 </script>
 

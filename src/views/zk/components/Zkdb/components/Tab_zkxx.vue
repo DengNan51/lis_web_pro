@@ -29,9 +29,9 @@
           <el-button type="primary" @click="handleOutOfControl">失控处理</el-button>
           <!-- 详细信息标签页不显示编辑/删除按钮，其他标签页显示 -->
           <template v-if="activeTabName !== '对比信息'">
-            <el-button v-if="!isEditMode" type="primary" @click="handleEdit">修改</el-button>
+            <!-- <el-button v-if="!isEditMode" type="primary" @click="handleEdit">修改</el-button>
             <el-button v-else type="primary" @click="handleSave">保存</el-button>
-            <el-button type="danger" @click="handleDelete">删除</el-button>
+            <el-button type="danger" @click="handleDelete">删除</el-button> -->
           </template>
           <!-- <el-button type="primary" @click="handleSetChartConfig">图表配置</el-button> -->
           <!-- 多选 -->
@@ -271,12 +271,7 @@ const rightTabList = computed(() => {
   // 使用后端返回的标签页列表
   const dynamicList = tabList.value.map((item) => {
     return {
-      name: [
-      item.itemName,
-      item.instrumentName,
-      item.concentrationName,
-      item.batchNumber
-    ].filter(Boolean).join('-'), // 浓度+批号
+      name: [item.itemName, item.instrumentName, item.concentrationName, item.batchNumber].filter(Boolean).join("-"), // 浓度+批号
       tabKey: String(item.id),
       id: item.id,
       ...item
@@ -317,31 +312,35 @@ const defaultSelectFirstTwo = () => {
 /**
  * 获取左侧表格数据（质控信息详情）
  */
-const getTableListApi = async (params) => {
-  console.log(props.selectedRowIds, "props.selectedRowIds");
-  if (!props.selectedRowIds || props.selectedRowIds.length === 0) {
-    return { code: 200, data: { records: [], total: 0 } };
-  }
-  const queryParams = {
-    materialItemIds: props.selectedRowIds,
-    startDate: props.dateRange?.[0] || "",
-    endDate: props.dateRange?.[1] || ""
-  };
-
-  const res = await zkdb_zkxx_getTableList(queryParams);
-  // 添加序号
-  if (res && res.data) {
-    res.data.sequence = 1;
-
-    // 数据长度大于等于2时，默认选中前两条
-    if (res.data.length >= 2) {
-      // 延迟执行选中操作，确保表格已经渲染完成
-      setTimeout(() => {
-        defaultSelectFirstTwo();
-      }, 100);
+const getTableListApi = (params) => {
+  return new Promise(async (resolve, reject) => {
+    console.log(props.selectedRowIds, "props.selectedRowIds");
+    if (!props.selectedRowIds || props.selectedRowIds.length === 0) {
+      resolve({ code: 200, data: { records: [], total: 0 } });
+      return;
     }
-  }
-  return res;
+    const queryParams = {
+      materialItemIds: props.selectedRowIds,
+      startDate: props.dateRange?.[0] || "",
+      endDate: props.dateRange?.[1] || ""
+    };
+
+    const res = await zkdb_zkxx_getTableList(queryParams);
+    // 添加序号
+    if (res && res.data) {
+      res.data.sequence = 1;
+
+      // 数据长度大于等于2时，默认选中前两条
+      if (res.data.length >= 2) {
+        // 延迟执行选中操作，确保表格已经渲染完成
+        setTimeout(() => {
+          defaultSelectFirstTwo();
+        }, 100);
+      }
+    }
+
+    resolve(res);
+  });
 };
 
 /**
@@ -349,7 +348,7 @@ const getTableListApi = async (params) => {
  * 详细信息标签页调用对比信息接口
  * 其他标签页调用质控详情接口（根据id）
  */
-const getCompareListApi = _.debounce(async (params) => {
+const getCompareListApi = (params) => {
   return new Promise(async (resolve) => {
     const { tabName, qcMaterialId, selectedMaterialBatchIds } = params;
 
@@ -391,7 +390,7 @@ const getCompareListApi = _.debounce(async (params) => {
 
     resolve(res);
   });
-}, 500);
+};
 
 /**
  * 处理表格勾选变化
@@ -487,11 +486,19 @@ const updateChartData = _.debounce(async (materialBatchIds, config) => {
     return;
   }
 
+  let deleteDateFlag = 0;
+  // config不为空，当前由配置确定后刷新
+  if (config) {
+    deleteDateFlag = config?.config?.showPoints ? 1 : 0;
+  } else {
+    deleteDateFlag = xtcsData.value?.showPoints;
+  }
+
   const queryParams = {
     materialBatchIds: materialBatchIds,
     outOfIsCal: outOfIsCal.value,
     showUnusedData: showUnusedData.value,
-    deleteDateFlag: config?.showPoints ? 1 : 0,
+    deleteDateFlag: deleteDateFlag,
     startDate: props.dateRange?.[0] || "",
     endDate: props.dateRange?.[1] || ""
   };
@@ -511,7 +518,7 @@ const updateChartData = _.debounce(async (materialBatchIds, config) => {
       showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
       showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
       showLine: xtcsData.value.showLine == 1 ? true : false,
-      showPoints: xtcsData.value.showPoints == 1 ? true : false,
+      showPoints: deleteDateFlag == 1 ? true : false,
       padZero: false,
       hiddenTopLine: true,
       warningColor: "#FF9933",
@@ -540,6 +547,17 @@ const handleSave = async () => {
   const tableData = compareTableRef.value?.tableData || [];
   if (tableData.length === 0) {
     return;
+  }
+
+  // 定量：报告指必须是数值
+  for (let i = 0; i < tableData.length; i++) {
+    const item = tableData[i];
+    const index = i + 1;
+    // qcType 0 定量 1 定性
+    if (item.qcType == 0 && isNaN(item.emptyValue)) {
+      ElMessage.error(`第${index}行报告值必须为数值`);
+      return;
+    }
   }
 
   // 构建更新数据
@@ -665,7 +683,7 @@ const handleDelete = async () => {
   }
 };
 
-const refreshTable =() => {
+const refreshTable = () => {
   // 清空选中数据
   selectedQcMaterials.value = [];
   tabList.value = [];

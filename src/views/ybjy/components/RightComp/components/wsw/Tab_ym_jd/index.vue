@@ -9,10 +9,10 @@
               <div class="flex items-center justify-between mb-2">
                 <div class="text-base font-semibold">鉴定</div>
                 <div class="flex items-center gap-1">
-                  <el-button type="primary" @click="handleIdAdd" :disabled="props.sampleData?.status == 2">新增</el-button>
-                  <el-button type="primary" @click="handleIdEdit" :disabled="props.sampleData?.status == 2">编辑</el-button>
-                  <el-button type="primary" @click="handleIdSave" :disabled="props.sampleData?.status == 2">保存</el-button>
-                  <el-button type="danger" plain @click="handleIdDelete" :disabled="props.sampleData?.status == 2">删除</el-button>
+                  <el-button type="primary" @click="handleIdAdd" :disabled="props.sampleData?.status !== 1">新增</el-button>
+                  <el-button type="primary" @click="handleIdEdit" :disabled="props.sampleData?.status !== 1">编辑</el-button>
+                  <el-button type="primary" @click="handleIdSave" :disabled="props.sampleData?.status !== 1">保存</el-button>
+                  <el-button type="danger" plain @click="handleIdDelete" :disabled="props.sampleData?.status !== 1">删除</el-button>
                   <el-dropdown trigger="click" @command="(cmd) => handleIdOpCommand(cmd)" :disabled="isDeleteDisabled">
                     <el-button>
                       操作处理
@@ -33,13 +33,27 @@
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
-                      <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
+                      <el-tooltip v-if="row.alertLevel === '1' || row.alertLevel === '2'" :content="'异常'" placement="top">
+                        <img :src="jgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :content="'危急'" placement="top">
+                        <img :src="wjIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :content="'警告'" placement="top">
+                        <img :src="yzjgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isCriticalSent === 2" :content="'发送失败'" placement="top">
+                        <img :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isCriticalSent === 1" :content="'发送成功'" placement="top">
+                        <img :src="fbcgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isPositive === 1" :content="'阳性'" placement="top">
+                        <img :src="yangIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isPositive === 0" :content="'阴性'" placement="top">
+                        <img :src="yinIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
                     </div>
                   </template>
                 </el-table-column>
@@ -111,13 +125,13 @@
                   <el-checkbox v-model="astAutoCalc">自动计算</el-checkbox>
                 </div>
                 <div class="flex items-center gap-1 overflow-auto">
-                  <el-select v-model="defaultAstType" class="w-48 ast-import-select" clearable placeholder="选择默认抗生素" popper-class="ast-import-popper" @change="handleDefaultAstTypeChange" :disabled="props.sampleData?.status == 2">
+                  <el-select v-model="defaultAstType" class="w-48 ast-import-select" clearable placeholder="选择默认抗生素" popper-class="ast-import-popper" @change="handleDefaultAstTypeChange" :disabled="props.sampleData?.status !== 1">
                     <el-option v-for="opt in defaultAstOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
                   </el-select>
-                  <el-button type="primary" @click="openKssDialog" :disabled="props.sampleData?.status == 2">+抗生素</el-button>
-                  <el-button type="primary" @click="handleAstEdit" :disabled="props.sampleData?.status == 2">编辑</el-button>
-                  <el-button type="primary" @click="handleAstSave" :disabled="props.sampleData?.status == 2">保存</el-button>
-                  <el-button type="danger" plain @click="handleAstDelete" :disabled="props.sampleData?.status == 2">删除</el-button>
+                  <el-button type="primary" @click="openKssDialog" :disabled="props.sampleData?.status !== 1">+抗生素</el-button>
+                  <el-button type="primary" @click="handleAstEdit" :disabled="props.sampleData?.status !== 1">编辑</el-button>
+                  <el-button type="primary" @click="handleAstSave" :disabled="props.sampleData?.status !== 1">保存</el-button>
+                  <el-button type="danger" plain @click="handleAstDelete" :disabled="props.sampleData?.status !== 1">删除</el-button>
                 </div>
               </div>
 
@@ -193,7 +207,7 @@
 
                 <el-table-column prop="isReported" label="是否报告" min-width="90">
                   <template #default="{ row }">
-                    <el-checkbox v-if="row.__editing" v-model="row.isReported" />
+                    <el-checkbox v-if="row.__editing" v-model="row.isReported" :true-value="1" :false-value="0"/>
                     <span v-else>{{ row.isReported ? "√" : "" }}</span>
                   </template>
                 </el-table-column>
@@ -961,7 +975,7 @@ watch(
 );
 //禁用操作处理的条件
 const isDeleteDisabled = computed(() => {
-  return props.wjzclBeforeConfirm !== '1' && props.sampleData?.status === 2
+  return props.wjzclBeforeConfirm !== '1' && props.sampleData?.status !== 1
 })
 
 onMounted(async () => {

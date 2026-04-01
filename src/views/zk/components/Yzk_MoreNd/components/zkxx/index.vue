@@ -362,6 +362,14 @@ const updateChartData = _.debounce(async (config) => {
     return;
   }
 
+  let deleteDateFlag = 0;
+  // config不为空，当前由配置确定后刷新
+  if (config) {
+    deleteDateFlag = config?.showPoints ? 1 : 0;
+  } else {
+    deleteDateFlag = xtcsData.value?.showPoints;
+  }
+
   // qcType: 1=定性，0=定量（LJ/Z）
   const quantitativeBatchIds = selectedRows
     .filter((r) => r.qcType == "0" || r.qcType === 0 || r.qcType === undefined || r.qcType === null)
@@ -377,7 +385,7 @@ const updateChartData = _.debounce(async (config) => {
     endTime: dateRange.value?.[1] || "",
     instrumentId: props.selectedItem?.instrumentId,
     itemId: props.selectedItem?.itemId,
-    deleteDateFlag: config?.showPoints ? "1" : "0"
+    deleteDateFlag: deleteDateFlag
   };
 
   // 定量：LJ 图
@@ -407,7 +415,7 @@ const updateChartData = _.debounce(async (config) => {
           showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
           showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
           showLine: xtcsData.value.showLine == 1 ? true : false,
-          showPoints: xtcsData.value.showPoints == 1 ? true : false,
+          showPoints: deleteDateFlag == 1 ? true : false,
           padZero: false,
           hiddenTopLine: true,
           warningColor: "#FF9933",
@@ -453,7 +461,7 @@ const updateChartData = _.debounce(async (config) => {
           showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
           showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
           showLine: xtcsData.value.showLine == 1 ? true : false,
-          showPoints: xtcsData.value.showPoints == 1 ? true : false,
+          showPoints: deleteDateFlag == 1 ? true : false,
           padZero: false,
           hiddenTopLine: true,
           warningColor: "#FF9933",
@@ -507,7 +515,7 @@ const updateChartData = _.debounce(async (config) => {
           showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
           showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
           showLine: xtcsData.value.showLine == 1 ? true : false,
-          showPoints: xtcsData.value.showPoints == 1 ? true : false,
+          showPoints: deleteDateFlag == 1 ? true : false,
           padZero: false,
           hiddenTopLine: true,
           warningColor: "#FF9933",
@@ -661,10 +669,8 @@ const selectAllRows = (tableData) => {
   if (!Array.isArray(tableData) || tableData.length === 0 || !elTable) return;
 
   // 先清空，再全选所有行，触发 selection-change
-  elTable.clearSelection?.();
-  tableData.forEach((row) => {
-    elTable.toggleRowSelection?.(row, true);
-  });
+  elTable?.clearSelection();
+  elTable?.toggleAllSelection();
 };
 
 // 暴露方法和数据给父组件

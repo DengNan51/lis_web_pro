@@ -65,7 +65,7 @@
             </div>
             <!-- 下拉框类型 -->
             <div v-else-if="item.valueType === 'select'" class="flex items-center w-[300px]">
-              <el-select v-model="item.paramValue" placeholder="请选择" clearable>
+              <el-select v-model="item.paramValue" placeholder="请选择">
                 <el-option 
                   v-for="(item,index) in parseValueDescription(item.valueDescription)" 
                   :key="index" 
@@ -187,6 +187,8 @@ const fetchGroupList = async () => {
         ...item,
         selected: false
       }));
+      // 默认点击默认通用
+      handleCommonGroupClick();
     }
   } catch (error) {
     console.error("查询检验组列表失败:", error);

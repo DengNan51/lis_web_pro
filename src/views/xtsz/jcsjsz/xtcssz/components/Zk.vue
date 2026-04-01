@@ -232,6 +232,8 @@ const fetchGroupList = async () => {
         ...item,
         selected: false
       }));
+      // 默认点击默认通用
+      handleCommonGroupClick();
     }
   } catch (error) {
     console.error("查询检验组列表失败:", error);

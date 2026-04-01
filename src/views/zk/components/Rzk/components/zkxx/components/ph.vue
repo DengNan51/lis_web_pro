@@ -88,7 +88,7 @@ const columns = [
   { prop: "receiveDate", label: "接收日期", minWidth: 100 },
   { prop: "receiveTime", label: "接收时间", minWidth: 100, slot: "receiveTime" },
   { prop: "emptyValue", label: "报告值", minWidth: 100, slot: "emptyValue" },
-  { prop: "measuredValue", label: "仪器原始结果", minWidth: 100, format: (row) => formatNumber(row.measuredValue, row) },
+  { prop: "originalInstrumentResult", label: "仪器原始结果", minWidth: 100, format: (row) => formatNumber(row.originalInstrumentResult, row) },
   { prop: "targetValue", label: "靶值", minWidth: 80, format: (row) => formatNumber(row.targetValue, row) },
   { prop: "stdDev", label: "标准差", minWidth: 80, format: (row) => formatNumber(row.stdDev, row) },
   { prop: "cvValue", label: "CV", minWidth: 80, format: (row) => formatNumber(row.cvValue, row) },
@@ -208,11 +208,20 @@ const handleAdd = () => {
   const newRow = {
     ...selectedItem,
     _isNew: true,
-    rowNo: undefined,
-    resultId: undefined,
+    rowNo: "",
+    resultId: "",
     receiveTime: "",
     emptyValue: "",
-    remark: ""
+    remark: "",
+
+    measuredValue: "",
+    measuredValueNumber: "",
+    originalInstrumentResult: "",
+
+    outOfControlFlag: "",
+    outOfControlFlagName: "",
+
+    labInstrumentQcResultId: ""
   };
   tableData.splice(selectedIndex + 1, 0, newRow);
   isAdd.value = true;
@@ -328,7 +337,7 @@ const formatNumber = (val, row) => {
 
 // 获取状态颜色
 const getStatusColor = (status) => {
-  if (status === null || status === undefined) {
+  if (status === null || status === undefined || status==='') {
     return;
   }
   const val = Number(status);

@@ -204,20 +204,26 @@ const handleAdd = () => {
   if (selectedIndex < 0) return;
 
   const selectedItem = tableData[selectedIndex];
+
   const newRow = {
     ...selectedItem,
     _isNew: true,
-    id: undefined,
+    id: "",
     receiveTime: "",
     emptyValue: "",
-    outOfControlFlagName: "",
+    remark: "",
+
+    measuredValue: "",
+    measuredValueNumber: "",
+    originalInstrumentResult: "",
+
     outOfControlFlag: "",
-    outOfControlRule: "",
-    qualitativeDescription: "",
-    statusName: "",
-    operator: "",
-    remark: ""
+    outOfControlFlagName: "",
+
+    labInstrumentQcResultId: ""
   };
+
+  console.log(newRow);
 
   tableData.splice(selectedIndex + 1, 0, newRow);
   isAdd.value = true;
@@ -356,7 +362,7 @@ const handleOutOfControl = () => {
 };
 // 获取状态颜色
 const getStatusColor = (status) => {
-  if (status === null || status === undefined) {
+  if (status === null || status === undefined || status==='') {
     return;
   }
   const val = Number(status);
@@ -366,7 +372,10 @@ const getStatusColor = (status) => {
 };
 // 刷新表格
 const refreshTable = (reset = false) => {
+  isEditing.value = false;
   isAdd.value = false;
+  isSaving.value = false;
+
   tableRef.value?.getList({}, reset);
 };
 

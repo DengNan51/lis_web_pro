@@ -733,13 +733,7 @@ const initChart = () => {
               data: validData.map((dataItem, dataIndex) => {
                 // 拐点颜色：根据下一个点的状态
                 let pointColor = processedItem.color || "#5470c6";
-                if (dataIndex < validData.length - 1) {
-                  // 不是最后一个点，使用下一个点的状态
-                  pointColor = getColorByStatus(validData[dataIndex + 1].qcStatus);
-                } else {
-                  // 最后一个点，使用自己的状态
                   pointColor = getColorByStatus(dataItem.qcStatus);
-                }
 
                 return {
                   value: [dataItem.index, dataItem.value],
@@ -749,45 +743,6 @@ const initChart = () => {
                     borderColor: "#fff",
                     borderWidth: 2
                   },
-                  // data: processedItem.normalData.map((dataItem, dataIndex) => {
-                  //   // 如果是对象格式
-                  //   if (typeof dataItem === "object" && dataItem !== null) {
-                  //     let processedValue = dataItem.value;
-                  //     let originalValue = dataItem.value;
-
-                  //     // 极限值截断处理
-                  //     if (limitUp !== null && dataItem.value > limitUp) {
-                  //       processedValue = limitUp;
-                  //     }
-                  //     if (limitDown !== null && dataItem.value < limitDown) {
-                  //       processedValue = limitDown;
-                  //     }
-
-                  //     // 使用原始 index（从 itemWithIndex）来定位 X 轴
-                  //     return [
-                  //       dataItem.index,
-                  //       processedValue,
-                  //       {
-                  //         ...dataItem,
-                  //         value: processedValue,
-                  //         originalValue: originalValue !== processedValue ? originalValue : undefined
-                  //       }
-                  //     ];
-                  //   }
-                  //   // 如果是简单数值，也进行极限值截断
-                  //   if (typeof dataItem === "number") {
-                  //     let processedValue = dataItem;
-                  //     if (limitUp !== null && dataItem > limitUp) {
-                  //       processedValue = limitUp;
-                  //     }
-                  //     if (limitDown !== null && dataItem < limitDown) {
-                  //       processedValue = limitDown;
-                  //     }
-                  //     return [dataIndex, processedValue];
-                  //   }
-                  //   // null 或其他情况
-                  //   return [dataIndex, null];
-                  // }),
                   // 数据点标签
                   label: {
                     show: true,
@@ -834,34 +789,6 @@ const initChart = () => {
             return [...lineSegments, pointsSeries];
           })
         : []),
-      // 原来的折线 series 已被分段折线替换，以下代码已废弃
-      // ...(showLine
-      //   ? seriesProcessedData.map((processedItem, index) => {
-      //       return {
-      //         name: processedItem.seriesName,
-      //         type: "line",
-
-      //         yAxisIndex: 0,
-      //         smooth: smooth,
-      //         itemStyle: {
-      //           color: processedItem.color || "#5470c6",
-      //           borderColor: "#fff",
-      //           borderWidth: 2,
-      //           opacity: 0.75
-      //         },
-      //         lineStyle: {
-      //           color: processedItem.color || "#5470c6",
-      //           width: 2
-      //         },
-      //         connectNulls: true,
-      //         symbol: showSymbol ? processedItem.symbol || SYMBOLS[index % SYMBOLS.length] : "none",
-      //         symbolSize: showSymbol ? 12 : 0,
-      //         showSymbol: showSymbol,
-      //         showAllSymbol: true,
-      //         sampling: "none"
-      //       };
-      //     })
-      //   : []),
       // 不正常点（status=0）的 X 标记显示 - 根据 showPoints 控制显示/隐藏
       // 为每个系列分别创建不正常点散点图
       ...(showPoints
@@ -961,6 +888,48 @@ const initChart = () => {
                 };
               })
               .filter((item) => item !== null); // 过滤掉 null 值
+          })
+        : []),
+      // 不正常点（排除点）的垂直引线 - 根据 showVerticalLine 和 showPoints 控制
+      ...(showVerticalLine && showPoints
+        ? seriesProcessedData.flatMap((processedItem, seriesIndex) => {
+            // 如果该系列没有不正常点，返回空数组
+            if (processedItem.excludedData.length === 0) return [];
+
+            // 计算 Y 轴最小值（X 轴底部位置）
+            const yMin = yAxisConfig.min !== undefined ? yAxisConfig.min : 0;
+
+            return processedItem.excludedData
+              .filter((dataItem) => dataItem !== null && dataItem !== undefined)
+              .map((dataItem, dataIndex) => {
+                let processedValue = dataItem.value;
+
+                // 极限值截断处理
+                if (limitUp !== null && dataItem.value > limitUp) {
+                  processedValue = limitUp;
+                }
+                if (limitDown !== null && dataItem.value < limitDown) {
+                  processedValue = limitDown;
+                }
+
+                return {
+                  name: `排除点垂直线_${seriesIndex}_${dataIndex}`,
+                  type: "line",
+                  symbol: "none",
+                  lineStyle: {
+                    color: "#ff0000", // 红色
+                    width: 1,
+                    type: "dashed" // 虚线
+                  },
+                  data: [
+                    [dataItem.index, yMin], // 从X轴底部开始
+                    [dataItem.index, processedValue] // 到X标记位置
+                  ],
+                  z: 6, // 层级高于折线段(z:5)，避免被遮挡
+                  yAxisIndex: 0,
+                  silent: true // 不响应鼠标事件
+                };
+              });
           })
         : []),
       // 实时分割线 series（深绿色竖线，根据数据点的 showSplitLine 属性控制）
