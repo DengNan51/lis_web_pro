@@ -138,7 +138,6 @@ const fetchMenuList = async () => {
       // 默认选中第一项并加载检验组
       if (menuList.value.length > 0 && !selectedMenu.value) {
         handleMenuClick(menuList.value[0]);
-        handleCommonGroupClick();
       }
     }
   } catch (error) {
@@ -188,6 +187,8 @@ const fetchGroupList = async () => {
         ...item,
         selected: false
       }));
+      // 默认点击默认通用
+      handleCommonGroupClick();
     }
   } catch (error) {
     console.error("查询检验组列表失败:", error);
