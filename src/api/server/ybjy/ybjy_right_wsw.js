@@ -12,6 +12,12 @@ export const tab_column_property= (data) => {
     data
   });
 }
+// 查询 table 下的列表的列属性--微生物历史对比处用
+export const tab_column_property_historical = (data) => {
+  return http.request("post", "/sampleProcess/microItem/historical/column/get", {
+    data
+  });
+}
 // 查询 table 下的各个列的默认值
 export const tab_defaultValue= (data) => {
   return http.request("post", "/sampleProcess/microItem/column/defaultValue", {

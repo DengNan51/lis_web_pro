@@ -180,8 +180,13 @@ const originalValue = ref(null); // 编辑前的原始值
 const columnControlsLocal = ref([]);
 const showColumnPanel = ref(false);
 
+// 用计算属性响应式追踪 status
+const isButtonDisabled = computed(() => {
+  return props.sampleData?.status !== 1;
+});
+
 // 按钮配置
-const btnConfig = ref([
+const btnConfig = computed(() =>[
   {
     label: "新增项目",
     type: "primary",
@@ -230,7 +235,8 @@ const btnConfig = ref([
       { label: "删除空结果项目", onClick: () => handleAction("删除空结果项目") }
     ]
   }
-]);
+])
+// const btnConfig =  ref();
 
 // 列控制配置
 const columnControls = ref([
@@ -783,6 +789,8 @@ const initColumnControls = () => {
 watch(
   () => props.sampleData,
   (newVal) => {
+    console.log(newVal,'newValnewValnewValnewVal');
+    
     if (newVal?.id) {
       // 刷新表格
       nextTick(() => {
