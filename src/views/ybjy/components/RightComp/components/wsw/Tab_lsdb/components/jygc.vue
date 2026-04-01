@@ -58,7 +58,7 @@ import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
   import {
     lsdb_left_list, // 检验过程-查询历史样本（左侧列表）
-    tab_column_property, // 查询 table 下的列表的列属性
+    tab_column_property_historical, // 查询 table 下的列表的列属性
     tp_list, // 涂片-列表
     jz_list, // 接种-列表
     pygc_list, // 培养观察-列表
@@ -166,7 +166,7 @@ const getRightListApi = async (params) => {
   try {
     // 获取动态列
     const tableType = query.group; // 必传的检验过程
-    const columnRes = await tab_column_property({
+    const columnRes = await tab_column_property_historical({
       tableType: tableType,
       sampleId: selectedLeftRow.value.id || null // 必传的选中行sampleId
     });
@@ -258,7 +258,7 @@ const getInoculationListApi = async (params) => {
 
   try {
     // 获取接种动态列
-    const columnRes = await tab_column_property({
+    const columnRes = await tab_column_property_historical({
       tableType: "JZ",
       sampleId: selectedLeftRow.value.id || null
     });
@@ -328,7 +328,7 @@ const getCultureListApi = async (params) => {
 
   try {
     // 获取培养观察动态列
-    const columnRes = await tab_column_property({
+    const columnRes = await tab_column_property_historical({
       tableType: "PY",
       sampleId: selectedLeftRow.value?.id || null
     });
