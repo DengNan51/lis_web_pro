@@ -33,6 +33,7 @@ import {
     sjzpxmcjl_save,
     sjzpxmhgl_save,
 } from "@/api/server/zlzb"
+import { wjztbjsl_save } from "@/api/server/zlzb/index"
 import dayjs from "dayjs";
 
 
@@ -70,7 +71,7 @@ const qualityControlRef = ref(null);
 const visitTypeTimeRef = ref(null);
 
 
-const handleSave = () => {
+const handleSave = async () => {
     let data = {};
 
     if (
@@ -108,14 +109,28 @@ const handleSave = () => {
     } else if (props.type === 'wjztbjsl') {
         // 获取就诊类型时间配置组件的数据
         if (visitTypeTimeRef.value) {
-            data = {
-                visitTypes: visitTypeTimeRef.value.visitTypes,
-                keywords: visitTypeTimeRef.value.keywords
-            };
+            const result = visitTypeTimeRef.value.getFormattedData();
+
+            // 检查是否有校验错误
+            if (!result.success) {
+                ElMessage.error(result.errors.join('；'));
+                return;
+            }
+
+            console.log('格式化后的数据:', result.data);
+
+            // 调用保存接口
+            const res = await wjztbjsl_save(result.data);
+            if (res.code === 200) {
+                ElMessage.success('保存成功');
+                emit('close');
+            } else {
+                ElMessage.error(res.msg || '保存失败');
+            }
         }
     }
 
-    emit("sure", data);
+    // emit("sure", data);
 };
 
 // 保存
@@ -156,7 +171,7 @@ const save = async (tableList) => {
                 startTime: item.startTime ? dayjs(item.startTime).format('YYYY-MM-DD') : '',
                 endTime: item.endTime ? dayjs(item.endTime).format('YYYY-MM-DD') : ''
             }
-            
+
             // 应用对应类型的字段映射
             const mapper = fieldMappings[props.type]
             return mapper ? mapper(formattedItem) : formattedItem

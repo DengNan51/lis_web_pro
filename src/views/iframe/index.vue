@@ -119,16 +119,16 @@ const getAuthCode = async () => {
 
     if (queryParams.value.layout === "waterfall" && queryParams.value.waterfallMode === "form" || queryParams.value.layout === "form") {
       // 报表PC模式
-      url.value = `${originUrl}/report/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}`;
+      url.value = `${originUrl}/report/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}&orgId=${res.orgId}`;
       console.log('使用报表PC模式');
     } else if (queryParams.value.layout === "waterfall") {
-      url.value = `${originUrl}/bi/preview/new/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}`;
+      url.value = `${originUrl}/bi/preview/new/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}&orgId=${res.orgId}`;
       console.log('使用新BI预览模式');
     } else if (queryParams.value.layout === "mobile") {
-      url.value = `${originUrl}/mobile/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}`;
+      url.value = `${originUrl}/mobile/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}&orgId=${res.orgId}`;
       console.log('使用移动端预览模式');
     } else {
-      url.value = `${originUrl}/bi/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}`;
+      url.value = `${originUrl}/bi/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}&orgId=${res.orgId}`;
       console.log('使用老BI预览模式');
     }
 
