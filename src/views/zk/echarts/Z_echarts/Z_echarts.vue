@@ -890,6 +890,48 @@ const initChart = () => {
               .filter((item) => item !== null); // 过滤掉 null 值
           })
         : []),
+      // 不正常点（排除点）的垂直引线 - 根据 showVerticalLine 和 showPoints 控制
+      ...(showVerticalLine && showPoints
+        ? seriesProcessedData.flatMap((processedItem, seriesIndex) => {
+            // 如果该系列没有不正常点，返回空数组
+            if (processedItem.excludedData.length === 0) return [];
+
+            // 计算 Y 轴最小值（X 轴底部位置）
+            const yMin = yAxisConfig.min !== undefined ? yAxisConfig.min : 0;
+
+            return processedItem.excludedData
+              .filter((dataItem) => dataItem !== null && dataItem !== undefined)
+              .map((dataItem, dataIndex) => {
+                let processedValue = dataItem.value;
+
+                // 极限值截断处理
+                if (limitUp !== null && dataItem.value > limitUp) {
+                  processedValue = limitUp;
+                }
+                if (limitDown !== null && dataItem.value < limitDown) {
+                  processedValue = limitDown;
+                }
+
+                return {
+                  name: `排除点垂直线_${seriesIndex}_${dataIndex}`,
+                  type: "line",
+                  symbol: "none",
+                  lineStyle: {
+                    color: "#ff0000", // 红色
+                    width: 1,
+                    type: "dashed" // 虚线
+                  },
+                  data: [
+                    [dataItem.index, yMin], // 从X轴底部开始
+                    [dataItem.index, processedValue] // 到X标记位置
+                  ],
+                  z: 6, // 层级高于折线段(z:5)，避免被遮挡
+                  yAxisIndex: 0,
+                  silent: true // 不响应鼠标事件
+                };
+              });
+          })
+        : []),
       // 实时分割线 series（深绿色竖线，根据数据点的 showSplitLine 属性控制）
       ...(config.showSplitLine && props.chartData.series && props.chartData.series.length > 0
         ? props.chartData.series.flatMap((seriesItem, seriesIndex) => {
