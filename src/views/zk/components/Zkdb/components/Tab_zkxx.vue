@@ -29,9 +29,9 @@
           <el-button type="primary" @click="handleOutOfControl">失控处理</el-button>
           <!-- 详细信息标签页不显示编辑/删除按钮，其他标签页显示 -->
           <template v-if="activeTabName !== '对比信息'">
-            <el-button v-if="!isEditMode" type="primary" @click="handleEdit">修改</el-button>
+            <!-- <el-button v-if="!isEditMode" type="primary" @click="handleEdit">修改</el-button>
             <el-button v-else type="primary" @click="handleSave">保存</el-button>
-            <el-button type="danger" @click="handleDelete">删除</el-button>
+            <el-button type="danger" @click="handleDelete">删除</el-button> -->
           </template>
           <!-- <el-button type="primary" @click="handleSetChartConfig">图表配置</el-button> -->
           <!-- 多选 -->
