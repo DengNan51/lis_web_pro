@@ -675,7 +675,7 @@ const handleSave = async () => {
     return;
   }
 
-  // 校验报告值是否为数值
+  // 定量：报告指必须是数值
   for (let i = 0; i < tableData.length; i++) {
     const item = tableData[i];
     const index = i + 1;
