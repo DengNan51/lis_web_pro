@@ -684,7 +684,7 @@ const handleConfirm = async () => {
 
     if (shouldCheck) {
       const sampleIds = selectedLeftRows.value.map((row) => row.id);
-      const res = await ybjy_left_checkWjzStatus({ ids: sampleIds });
+      const res = await ybjy_left_checkWjzStatus({ ids: sampleIds, groupId: props.groupId });
 
       if (res?.data === true) {
         // 有危急值，打开危急值处理弹框
