@@ -388,16 +388,19 @@ const handleIdAdd = () => {
   selected.jd = newRow;
 };
 
-// 鉴定编辑：选中行激活编辑状态
+// 鉴定编辑：激活所有行的编辑状态
 const handleIdEdit = async () => {
-  const row = selected.jd;
-  if (!row) return ElMessage.warning("请先选择一行");
- try {
-    // 先刷新选项
-    await refreshMicrobeOptionsForRow(row);
-    // 然后再设置编辑状态
-    row.__editing = true;
-    normalizeRowForEdit(row);
+  if (!idData.value || idData.value.length === 0) {
+    return ElMessage.warning("当前表格没有数据可编辑");
+  }
+  
+  try {
+    // 为所有行刷新选项并设置编辑状态
+    for (const row of idData.value) {
+      await refreshMicrobeOptionsForRow(row);
+      row.__editing = true;
+      normalizeRowForEdit(row);
+    }
   } catch (error) {
     console.error('刷新选项失败:', error);
     ElMessage.error('初始化编辑失败');
@@ -536,10 +539,15 @@ const handleIdOpCommand = (cmd) => {
 
 //点击药敏编辑按钮
 const handleAstEdit = () => {
-  const row = selected.ast;
-  if (!row) return ElMessage.warning("请先选择一行");
-  row.__editing = true;
-  normalizeAstRowForEdit(row);
+  if (!astData.value || astData.value.length === 0) {
+    return ElMessage.warning("当前表格没有数据可编辑");
+  }
+  
+  // 将当前表格中的所有行都变成编辑状态
+  astData.value.forEach((row) => {
+    row.__editing = true;
+    normalizeAstRowForEdit(row);
+  });
 };
 
 // 药敏编辑态标准化
