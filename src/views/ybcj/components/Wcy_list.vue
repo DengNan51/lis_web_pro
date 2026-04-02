@@ -130,7 +130,7 @@ import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import dayjs from "dayjs";
-import { getPrintConfigApi } from "@/api/server/print";
+import { getPrintConfigApi, updatePrintStatusBeforeConfirm } from "@/api/server/print";
 
 import { useBusinessPermission } from "@/hooks/useDicts";
 const { businessPermission } = useBusinessPermission([
@@ -322,6 +322,15 @@ const handleStatusChange = async (action) => {
       needSelection: true,
       handler: async () => {
         const ids = selectedRows.value.map((row) => row.id);
+        const barCodes = Array.from(
+          new Set(selectedRows.value.map((row) => row.barCode ?? row.barcode).filter(Boolean))
+        );
+        if (!barCodes.length) {
+          throw new Error("条码号为空，无法更新打印状态");
+        }
+
+        // 确认前先更新条码打印状态
+        await updatePrintStatusBeforeConfirm({ barCodes });
         await ybcj_confirmSample_qrcy(ids);
         ElMessage.success("确认采样成功");
       }
@@ -331,6 +340,15 @@ const handleStatusChange = async (action) => {
       needSelection: true,
       handler: async () => {
         const ids = selectedRows.value.map((row) => row.id);
+        const barCodes = Array.from(
+          new Set(selectedRows.value.map((row) => row.barCode ?? row.barcode).filter(Boolean))
+        );
+        if (!barCodes.length) {
+          throw new Error("条码号为空，无法更新打印状态");
+        }
+
+        // 确认前先更新条码打印状态
+        await updatePrintStatusBeforeConfirm({ barCodes });
         await ybcj_confirmBarcode_qrtm(ids);
         ElMessage.success("确认条码成功");
       }
