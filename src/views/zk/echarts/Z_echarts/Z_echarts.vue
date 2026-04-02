@@ -484,7 +484,7 @@ const initChart = () => {
       //   }
       // },
       // confine: true,
-      trigger: "axis", // 触发类型：axis-坐标轴触发（十字线），item-数据项触发
+      trigger: "item", // 触发类型：axis-坐标轴触发（十字线），item-数据项触发
       enterable: true, // 允许鼠标移入 tooltip 内部进行滚动和交互
       confine: false, // 是否将 tooltip 限制在图表区域内
       appendToBody: true, // 挂载到 body，避免父容器 overflow 裁剪 tooltip
@@ -492,106 +492,127 @@ const initChart = () => {
       // hideDelay: 0,
       // transitionDuration: 100,
       axisPointer: undefined,
-      formatter: (params) => {
-        let tagList = ["实时分割线_", "垂直线_", "_lineSegment_"];
+      formatter: (param) => {
+        const item = param?.data?.rawData || param?.data;
+        if (!item) return "";
 
-        // axis 模式下 params 是数组
-        if (!params || !Array.isArray(params) || params.length === 0) return "";
+        let html = '<div style="text-align:left;line-height:1.8;">';
+        html += `<div style="margin-bottom:8px;font-weight:600;">${param.seriesName}</div>`;
 
-        // 构建 tooltip HTML
-        let html = '<div style="max-width: 420px; text-align: left; line-height: 1.8;">' + '<div style="max-height: min(60vh, 420px); overflow-y: auto; overflow-x: hidden; padding-right: 6px; box-sizing: border-box;">';
-
-        // 显示批次/X轴值
-        if (params[0].name) {
-          html += `<div style="margin-bottom: 8px; font-weight: 600;">${params[0].name}</div>`;
+        if (item.measuredValue !== undefined) {
+          html += `<div>测量值: <strong>${item.measuredValue}</strong></div>`;
+        } else if (item.value !== undefined) {
+          html += `<div>测量值: <strong>${Array.isArray(item.value) ? item.value[1] : item.value}</strong></div>`;
         }
-        // 过滤掉辅助线（实时分割线、垂直线、折线段）
-        params = params.filter((param) => {
-          return !tagList.some((tag) => param.seriesName.startsWith(tag));
-        });
 
-        // 遍历所有系列
-        params.forEach((param) => {
-          if (!param.data && param.data !== 0) return;
+        if (item.date) html += `<div>日期: ${item.date}</div>`;
+        if (item.batch) html += `<div>批号: ${item.batch}</div>`;
+        if (item.operator) html += `<div>操作者: ${item.operator}</div>`;
+        if (item.remark) html += `<div>备注: ${item.remark}</div>`;
 
-          html += '<div style="margin-bottom: 5px; padding: 3px 0; border-bottom: 1px solid #eee;">';
-
-          // 数据类型标识
-          const isAbnormal = param.seriesName.includes("-不正常点");
-          if (isAbnormal) {
-            html += `<div style="color: #ff0000; font-weight: bold;">不正常点 ×</div>`;
-          } else {
-            // 系列名称和颜色标记
-            html += `<div style="margin-bottom: 3px;">
-              <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${param.color}; margin-right: 5px;"></span>
-              <strong>${param.seriesName}</strong>
-            </div>`;
-          }
-
-          // 获取数据项
-          let item = null;
-          // 1. 优先从 rawData 获取（拐点和不正常点都有）
-          if (param.data && typeof param.data === "object" && param.data.rawData) {
-            item = param.data.rawData;
-          }
-          // 2. 其他格式兼容
-          else if (Array.isArray(param.data) && param.data.length >= 3 && typeof param.data[2] === "object") {
-            item = param.data[2];
-          } else if (typeof param.data === "object" && param.data !== null && param.data.value !== undefined) {
-            item = param.data;
-          }
-          // console.log('item-------------',item)
-          // 如果数据是对象格式（包含额外信息）
-          if (item) {
-            // 测量值（优先显示 measuredValue，其次 value）
-            const measuredValue = item.measuredValue !== undefined ? item.measuredValue : item.value;
-            if (item.originalValue !== undefined) {
-              html += `<div style="padding-left: 15px;">测量值: <strong style="color: #E53935;">${measuredValue}</strong></div>`;
-            } else {
-              html += `<div style="padding-left: 15px;">测量值: <strong>${measuredValue}</strong></div>`;
-            }
-
-            // 日期
-            if (item.date) {
-              html += `<div style="padding-left: 15px;">日期: ${item.date}</div>`;
-            }
-
-            // 操作者
-            if (item.operator) {
-              html += `<div style="padding-left: 15px;">操作者: ${item.operator}</div>`;
-            }
-
-            // 批号
-            if (item.batch) {
-              html += `<div style="padding-left: 15px;">批号: ${item.batch}</div>`;
-            }
-
-            // 质控状态（优先 qcStatusName，其次 controlStatus）
-            const statusText = item.qcStatusName || item.controlStatus;
-            if (statusText) {
-              let statusColor = "#000";
-              if (statusText.includes("失控")) statusColor = "#E53935";
-              else if (statusText.includes("警告")) statusColor = "#FF9933";
-              else if (statusText.includes("在控")) statusColor = "#6CB542";
-              html += `<div style="padding-left: 15px;">状态: <strong style="color: ${statusColor};">${statusText}</strong></div>`;
-            }
-
-            // 备注
-            if (item.remark) {
-              html += `<div style="padding-left: 15px;">备注: ${item.remark}</div>`;
-            }
-          } else {
-            // 简单数值格式
-            const displayValue = Array.isArray(param.data) ? param.data[1] : param.data?.value || param.data;
-            html += `<div style="padding-left: 15px;">测量值: <strong>${displayValue}</strong></div>`;
-          }
-
-          html += "</div>";
-        });
-
-        html += "</div></div>";
+        html += "</div>";
         return html;
       }
+      // formatter: (params) => {
+      //   let tagList = ["实时分割线_", "垂直线_", "_lineSegment_"];
+      //
+      //   // axis 模式下 params 是数组
+      //   if (!params || !Array.isArray(params) || params.length === 0) return "";
+      //
+      //   // 构建 tooltip HTML
+      //   let html = '<div style="max-width: 420px; text-align: left; line-height: 1.8;">' + '<div style="max-height: min(60vh, 420px); overflow-y: auto; overflow-x: hidden; padding-right: 6px; box-sizing: border-box;">';
+      //
+      //   // 显示批次/X轴值
+      //   if (params[0].name) {
+      //     html += `<div style="margin-bottom: 8px; font-weight: 600;">${params[0].name}</div>`;
+      //   }
+      //   // 过滤掉辅助线（实时分割线、垂直线、折线段）
+      //   params = params.filter((param) => {
+      //     return !tagList.some((tag) => param.seriesName.startsWith(tag));
+      //   });
+      //
+      //   // 遍历所有系列
+      //   params.forEach((param) => {
+      //     if (!param.data && param.data !== 0) return;
+      //
+      //     html += '<div style="margin-bottom: 5px; padding: 3px 0; border-bottom: 1px solid #eee;">';
+      //
+      //     // 数据类型标识
+      //     const isAbnormal = param.seriesName.includes("-不正常点");
+      //     if (isAbnormal) {
+      //       html += `<div style="color: #ff0000; font-weight: bold;">不正常点 ×</div>`;
+      //     } else {
+      //       // 系列名称和颜色标记
+      //       html += `<div style="margin-bottom: 3px;">
+      //         <span style="display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: ${param.color}; margin-right: 5px;"></span>
+      //         <strong>${param.seriesName}</strong>
+      //       </div>`;
+      //     }
+      //
+      //     // 获取数据项
+      //     let item = null;
+      //     // 1. 优先从 rawData 获取（拐点和不正常点都有）
+      //     if (param.data && typeof param.data === "object" && param.data.rawData) {
+      //       item = param.data.rawData;
+      //     }
+      //     // 2. 其他格式兼容
+      //     else if (Array.isArray(param.data) && param.data.length >= 3 && typeof param.data[2] === "object") {
+      //       item = param.data[2];
+      //     } else if (typeof param.data === "object" && param.data !== null && param.data.value !== undefined) {
+      //       item = param.data;
+      //     }
+      //     // console.log('item-------------',item)
+      //     // 如果数据是对象格式（包含额外信息）
+      //     if (item) {
+      //       // 测量值（优先显示 measuredValue，其次 value）
+      //       const measuredValue = item.measuredValue !== undefined ? item.measuredValue : item.value;
+      //       if (item.originalValue !== undefined) {
+      //         html += `<div style="padding-left: 15px;">测量值: <strong style="color: #E53935;">${measuredValue}</strong></div>`;
+      //       } else {
+      //         html += `<div style="padding-left: 15px;">测量值: <strong>${measuredValue}</strong></div>`;
+      //       }
+      //
+      //       // 日期
+      //       if (item.date) {
+      //         html += `<div style="padding-left: 15px;">日期: ${item.date}</div>`;
+      //       }
+      //
+      //       // 操作者
+      //       if (item.operator) {
+      //         html += `<div style="padding-left: 15px;">操作者: ${item.operator}</div>`;
+      //       }
+      //
+      //       // 批号
+      //       if (item.batch) {
+      //         html += `<div style="padding-left: 15px;">批号: ${item.batch}</div>`;
+      //       }
+      //
+      //       // 质控状态（优先 qcStatusName，其次 controlStatus）
+      //       const statusText = item.qcStatusName || item.controlStatus;
+      //       if (statusText) {
+      //         let statusColor = "#000";
+      //         if (statusText.includes("失控")) statusColor = "#E53935";
+      //         else if (statusText.includes("警告")) statusColor = "#FF9933";
+      //         else if (statusText.includes("在控")) statusColor = "#6CB542";
+      //         html += `<div style="padding-left: 15px;">状态: <strong style="color: ${statusColor};">${statusText}</strong></div>`;
+      //       }
+      //
+      //       // 备注
+      //       if (item.remark) {
+      //         html += `<div style="padding-left: 15px;">备注: ${item.remark}</div>`;
+      //       }
+      //     } else {
+      //       // 简单数值格式
+      //       const displayValue = Array.isArray(param.data) ? param.data[1] : param.data?.value || param.data;
+      //       html += `<div style="padding-left: 15px;">测量值: <strong>${displayValue}</strong></div>`;
+      //     }
+      //
+      //     html += "</div>";
+      //   });
+      //
+      //   html += "</div></div>";
+      //   return html;
+      // }
     },
     legend: {
       show: true, // 始终显示图例

@@ -130,6 +130,12 @@ const selectedReportRows = ref([]);
 const selectedPhoneRow = ref(null);
 const selectedSampleRows = ref([]);
 
+// 优先使用当前下拉选中的专业类型，取不到时再回退到打开弹窗时传入的类型
+const currentSpcialtyType = computed(() => {
+  const currentGroup = groupOptions.value.find((item) => item.id == commonQueryForm.groupId);
+  return currentGroup?.spcialtyType || groupType.value || "1";
+});
+
 // 公共查询表单（检验组和检验日期）
 const commonQueryForm = reactive({
   groupId: "", // 检验小组
@@ -183,7 +189,7 @@ const phoneColumns = computed(() => [
   { prop: "patientName", label: "姓名", minWidth: 80 },
   { prop: "patientSex", label: "性别", width: 60 },
   { prop: "age", label: "年龄", width: 60 },
-  { hidden: groupType.value == "2", prop: "detail", label: "项目名称", minWidth: 150 },
+  { hidden: currentSpcialtyType.value == "2", prop: "detail", label: "项目名称", minWidth: 150 },
   { prop: "deptName", label: "科室", minWidth: 100 },
   { prop: "doctor", label: "医生", minWidth: 80 },
   { prop: "criticalTime", label: "报告时间", minWidth: 150 },
@@ -285,10 +291,9 @@ const getReportListApi = (params) => {
   let api = null;
 
   // 1-常规；2-微生物
-  // 考虑兼容性，groupType可能未传值，默认1-常规
-  if (groupType.value == "1" || !groupType.value) {
+  if (currentSpcialtyType.value == "1") {
     api = ybjy_ty_xmcl_wjzList;
-  } else if (groupType.value == "2") {
+  } else if (currentSpcialtyType.value == "2") {
     api = ybjy_ty_xmcl_wjzMicroList;
   }
 
@@ -339,10 +344,9 @@ const getPhoneListApi = (params) => {
 
   let api = null;
   // 1-常规；2-微生物
-  // 考虑兼容性，groupType可能未传值，默认1-常规
-  if (groupType.value == "1" || !groupType.value) {
+  if (currentSpcialtyType.value == "1") {
     api = ybjy_ty_xmcl_dhtzList;
-  } else if (groupType.value == "2") {
+  } else if (currentSpcialtyType.value == "2") {
     api = ybjy_ty_xmcl_dhtzMicroList;
   }
 
@@ -413,9 +417,9 @@ const handleSubmit = async () => {
       };
 
       let api = null;
-      if (groupType.value == "1" || !groupType.value) {
+      if (currentSpcialtyType.value == "1") {
         api = ybjy_ty_xmcl_dhtz;
-      } else if (groupType.value == "2") {
+      } else if (currentSpcialtyType.value == "2") {
         api = ybjy_ty_xmcl_dhtzMicro;
       }
       const res = await api(submitData);
@@ -452,10 +456,9 @@ const handleSubmit = async () => {
       const ids = selectedRows.map((row) => row.id);
       let api = null;
       // 1-常规；2-微生物
-      // 考虑兼容性，groupType可能未传值，默认1-常规
-      if (groupType.value == "1" || !groupType.value) {
+      if (currentSpcialtyType.value == "1") {
         api = ybjy_ty_xmcl_wjzSent;
-      } else if (groupType.value == "2") {
+      } else if (currentSpcialtyType.value == "2") {
         api = ybjy_ty_xmcl_wjzMicroSent;
       }
       const res = await api({ ids });
