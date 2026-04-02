@@ -86,17 +86,17 @@
       <!-- 标题和按钮区域 -->
       <div class="flex items-center px-3 border-b border-[#e7e7e7]">
         <div class="flex items-center">
-          <el-button type="primary" @click="refreshRightTable">刷新</el-button>
-          <el-button type="danger" @click="handleDelete">删除</el-button>
+          <el-button type="primary" :disabled="isBusy" @click="refreshRightTable">刷新</el-button>
+          <el-button type="danger" :disabled="isBusy" @click="handleDelete">删除</el-button>
 
           <template v-if="!(isEditing || isAdd)">
-            <el-button type="primary" :disabled="!selectedRightRow?.id" @click="handleAdd">新增</el-button>
-            <el-button type="primary" @click="handleEdit">编辑</el-button>
+            <el-button type="primary" :disabled="!selectedRightRow?.id || isBusy" @click="handleAdd">新增</el-button>
+            <el-button type="primary" :disabled="isBusy" @click="handleEdit">编辑</el-button>
           </template>
 
           <el-button v-else type="primary" :loading="isSaving" @click="handleSave">保存</el-button>
-          <zy-button type="primary" :disabled="isEditing" @click="handleReJudge">全部重新判定</zy-button>
-          <el-button plain @click="handleOutOfControl">失控处理</el-button>
+          <zy-button type="primary" :disabled="isEditing || isBusy" @click="handleReJudge">全部重新判定</zy-button>
+          <el-button plain :disabled="isBusy" @click="handleOutOfControl">失控处理</el-button>
         </div>
       </div>
       <!-- 复选框区域 -->
@@ -144,7 +144,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick, watch, inject } from "vue";
+import { ref, reactive, computed, onMounted, nextTick, watch, inject } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useSso } from "@/stores/sso.js";
 import LOCAL_DICTS from "@/stores/localDicts.js";
@@ -214,6 +214,10 @@ const isEditing = ref(false);
 const isAdd = ref(false);
 // 是否保存中
 const isSaving = ref(false);
+// 是否重新判定中
+const isJudging = ref(false);
+// 保存 / 重新判定进行中：禁止其他操作
+const isBusy = computed(() => isSaving.value || isJudging.value);
 // 右侧表格初始快照，用于保存时只提交变更项
 const originalRightTableData = ref([]);
 
@@ -335,6 +339,16 @@ const getLeftListApi = async (params) => {
 };
 
 // 获取右侧列表数据API
+const buildRightListRequestParams = () => ({
+  instrumentId: props.selectedItem?.instrumentId,
+  itemId: props.selectedItem?.itemId,
+  startTime: dateRange.value?.[0] || "",
+  endTime: dateRange.value?.[1] || "",
+  batchId: selectedLeftRow.value?.batchId,
+  outOfControlDateFlag: checkOptions.excludeCalc ? 1 : 0,
+  deleteDateFlag: checkOptions.showUnused ? 1 : 0
+});
+
 const getRightListApi = async (params) => {
   // 如果没有选中左侧行，返回空数据
   if (!selectedLeftRow.value || !props.selectedItem) {
@@ -348,15 +362,7 @@ const getRightListApi = async (params) => {
   }
 
   try {
-    const requestParams = {
-      instrumentId: props.selectedItem.instrumentId,
-      itemId: props.selectedItem.itemId,
-      startTime: dateRange.value?.[0] || "",
-      endTime: dateRange.value?.[1] || "",
-      batchId: selectedLeftRow.value.batchId,
-      outOfControlDateFlag: checkOptions.excludeCalc ? 1 : 0,
-      deleteDateFlag: checkOptions.showUnused ? 1 : 0
-    };
+    const requestParams = buildRightListRequestParams();
     const res = await getMaterialDetailList(requestParams);
 
     isEditing.value = false;
@@ -720,10 +726,40 @@ const handleSave = async () => {
 
     const res = await getMaterialSave(saveData);
     if (res.code === 200) {
-      ElMessage.success("保存成功");
-      refreshRightTable();
-      // 更新图表数据
-      updateChartData(selectedLeftRow.value);
+      // 保存成功后，隐式触发“全部重新判定”，等待判定结束后统一刷新列表并只提示一次
+      let judgeAttempted = false;
+      let judgeOk = false;
+      let judgeMessage = "";
+
+      try {
+        // 单独调用详情接口，只获取保存后的最新 id，不触发列表刷新
+        const detailRes = await getMaterialDetailList(buildRightListRequestParams());
+        const ids = (detailRes?.data || []).map((item) => item?.id).filter(Boolean);
+        if (ids.length > 0) {
+          judgeAttempted = true;
+          isJudging.value = true;
+          const judgeRes = await getMaterialReProcess({ ids });
+          judgeOk = judgeRes?.code === 200;
+          judgeMessage = judgeOk ? "" : judgeRes?.message || "重新判定失败";
+        } else {
+          // 无可判定数据，视为未判定（不算失败）
+          judgeAttempted = false;
+        }
+      } catch (error) {
+        judgeAttempted = true;
+        judgeOk = false;
+        judgeMessage = "重新判定失败";
+        console.error("重新判定失败:", error);
+      } finally {
+        isJudging.value = false;
+        // 判定结束后，不管成功失败都刷新列表
+        await refreshRightTableAsync();
+      }
+
+      const judgeText = judgeAttempted ? (judgeOk ? "重新判定成功" : `重新判定失败${judgeMessage ? `：${judgeMessage}` : ""}`) : "未触发重新判定";
+      const finalText = `保存成功，${judgeText}`;
+      if (judgeAttempted && !judgeOk) ElMessage.warning(finalText);
+      else ElMessage.success(finalText);
     } else {
       ElMessage.error(res.message || "保存失败");
     }
@@ -752,6 +788,7 @@ const handleReJudge = async () => {
     });
     // 取所有数据的id
     const ids = tableData.map((item) => item.id);
+    isJudging.value = true;
     const res = await getMaterialReProcess({ ids });
     if (res.code === 200) {
       ElMessage.success("重新判定成功");
@@ -766,6 +803,8 @@ const handleReJudge = async () => {
       console.error("重新判定失败:", error);
       ElMessage.error("重新判定失败");
     }
+  } finally {
+    isJudging.value = false;
   }
 };
 
@@ -855,6 +894,17 @@ const refreshRightTable = (reset = false) => {
   rightTableRef.value?.getList({}, reset);
   // 更新图表数据
   updateChartData(selectedLeftRow.value);
+};
+
+// 刷新右侧表格（可等待）
+const refreshRightTableAsync = async (reset = false) => {
+  isEditing.value = false;
+  isAdd.value = false;
+  isSaving.value = false;
+
+  await rightTableRef.value?.getList({}, reset);
+  // 更新图表数据
+  await updateChartData(selectedLeftRow.value);
 };
 
 // 清空所有数据（供父组件调用）

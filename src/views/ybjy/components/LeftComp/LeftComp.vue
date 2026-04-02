@@ -702,9 +702,9 @@ const clearCurrentSelectionState = () => {
 // 搜索（防抖处理）
 const handleSearch = debounce(() => {
   clearCurrentSelectionState();
-  if (ybBaseInfoRef.value?.clearForm) {
-    ybBaseInfoRef.value.clearForm();
-  }
+  ybBaseInfoRef.value?.clearForm();
+  receiveForm.sampleNo = "";
+  receiveForm.barcode = "";
   emit("filterChange");
   tableRef.value?.getList(searchForm, true);
 }, 500);

@@ -52,7 +52,18 @@ export const sjzpxmhgl_save = (data) => {
     return http.request("post", "/iqc/config/qua/save", { data });
 }
 
-// 室间质评项目合格率-配置-报存
+// 室间质评项目合格率-配置-左侧
 export const sjzpxmhgl_left_list = (data) => {
     return http.request("post", "/iqc/config/qua/query/page", { data });
+}
+
+
+// 危急值通报即时率-配置-分页查询
+export const wjztbjsl_list = (data) => {
+    return http.request("post", "/iqc/config/cri/query/page", { data });
+}
+
+// 危急值通报即时率-配置-报存
+export const wjztbjsl_save = (data) => {
+    return http.request("post", "/iqc/config/cri/save", { data });
 }

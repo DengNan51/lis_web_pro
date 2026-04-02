@@ -92,7 +92,7 @@ router.beforeEach((to, form) => {
   }
   if (!store_sso.ssoData.accessToken && to.path != '/login') {
     router.push({ path: '/login' })
-    return
+    return false
   }
 })
 const getUpDate = () => {

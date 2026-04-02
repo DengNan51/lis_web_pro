@@ -245,8 +245,14 @@ const onSaveSuccess = async (options = {}) => {
   await topTableRef.value?.getList({ batchId: props.selectedPh.batchId }, true);
   if (isEdit && selectedItem.value) {
     const targetObj = topTableRef.value?.tableData?.find((item) => item.id == selectedItem.value.id);
-    topTableRef.value?.elTableRef?.setCurrentRow(targetObj);
-    selectedItem.value = targetObj;
+    if (targetObj) {
+      topTableRef.value?.elTableRef?.setCurrentRow(targetObj);
+      selectedItem.value = targetObj;
+      await nextTick();
+      await bottomTableRef.value?.getList({ id: targetObj.id }, true);
+    } else {
+      selectedItem.value = null;
+    }
   } else {
     await refreshTopTable();
   }
