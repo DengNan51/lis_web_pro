@@ -360,7 +360,7 @@ const validateRefLowHigh = (row, changed) => {
   if (lowNum === null || highNum === null) return true;
   if (highNum > lowNum) {
     // 输入完成且校验通过时，立刻回显参考范围
-    row.refRange = `≤${row.refHigh} ≥${row.refLow}`;
+    row.refRange = `≤${row.refLow} ≥${row.refHigh}`;
     return true;
   }
 
@@ -395,7 +395,7 @@ const saveRef = async () => {
     const lowNum = parseMaybeNumber(r?.refLow);
     const highNum = parseMaybeNumber(r?.refHigh);
     if (lowNum !== null && highNum !== null && highNum > lowNum) {
-      r.refRange = `≤${r.refHigh} ≥${r.refLow}`;
+      r.refRange = `≤${r.refLow} ≥${r.refHigh}`;
     }
   });
 
