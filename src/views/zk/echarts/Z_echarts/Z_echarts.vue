@@ -732,8 +732,7 @@ const initChart = () => {
               type: "scatter",
               data: validData.map((dataItem, dataIndex) => {
                 // 拐点颜色：根据下一个点的状态
-                let pointColor = processedItem.color || "#5470c6";
-                  pointColor = getColorByStatus(dataItem.qcStatus);
+                let pointColor = getColorByStatus(dataItem.qcStatus) || processedItem.color || "#5470c6";
 
                 return {
                   value: [dataItem.index, dataItem.value],
@@ -777,6 +776,10 @@ const initChart = () => {
                 };
               }),
               yAxisIndex: 0,
+              // 图例颜色优先使用接口返回的 series.color，不跟随单点状态色变化
+              itemStyle: {
+                color: processedItem.color || "#5470c6"
+              },
               symbol: showSymbol ? processedItem.symbol || SYMBOLS[seriesIndex % SYMBOLS.length] : "none",
               symbolSize: showSymbol ? 12 : 0,
               showSymbol: showSymbol,
@@ -1045,7 +1048,6 @@ const initChart = () => {
 
   // 不合并，直接替换，避免旧状态/旧 series 残留
   chartInstance.setOption(option, true);
-
 };
 
 const handleResize = () => {
