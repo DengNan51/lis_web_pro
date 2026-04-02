@@ -395,7 +395,7 @@ const saveRef = async () => {
     const lowNum = parseMaybeNumber(r?.refLow);
     const highNum = parseMaybeNumber(r?.refHigh);
     if (lowNum !== null && highNum !== null && highNum > lowNum) {
-      r.refRange = `≤${row.refHigh} ≥${row.refLow}`;
+      r.refRange = `≤${r.refHigh} ≥${r.refLow}`;
     }
   });
 
