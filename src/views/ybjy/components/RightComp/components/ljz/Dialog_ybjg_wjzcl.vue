@@ -133,31 +133,8 @@ const selectedSampleRows = ref([]);
 // 优先使用当前下拉选中的专业类型，取不到时再回退到打开弹窗时传入的类型
 const currentSpcialtyType = computed(() => {
   const currentGroup = groupOptions.value.find((item) => item.id == commonQueryForm.groupId);
-  return String(currentGroup?.spcialtyType || groupType.value || "1");
+  return currentGroup?.spcialtyType || groupType.value || "1";
 });
-
-const apiMap = {
-  reportList: {
-    "1": ybjy_ty_xmcl_wjzList,
-    "2": ybjy_ty_xmcl_wjzMicroList
-  },
-  phoneList: {
-    "1": ybjy_ty_xmcl_dhtzList,
-    "2": ybjy_ty_xmcl_dhtzMicroList
-  },
-  phoneSubmit: {
-    "1": ybjy_ty_xmcl_dhtz,
-    "2": ybjy_ty_xmcl_dhtzMicro
-  },
-  reportSubmit: {
-    "1": ybjy_ty_xmcl_wjzSent,
-    "2": ybjy_ty_xmcl_wjzMicroSent
-  }
-};
-
-const getApiBySpcialtyType = (type) => {
-  return apiMap[type]?.[currentSpcialtyType.value] || apiMap[type]?.["1"];
-};
 
 // 公共查询表单（检验组和检验日期）
 const commonQueryForm = reactive({
@@ -310,7 +287,16 @@ const getReportListApi = (params) => {
     ...(reportQueryForm.processStatus !== "-1" && { processStatus: reportQueryForm.processStatus }),
     ...params
   };
-  const api = getApiBySpcialtyType("reportList");
+
+  let api = null;
+
+  // 1-常规；2-微生物
+  if (currentSpcialtyType.value == "1") {
+    api = ybjy_ty_xmcl_wjzList;
+  } else if (currentSpcialtyType.value == "2") {
+    api = ybjy_ty_xmcl_wjzMicroList;
+  }
+
   return api(queryParams);
 };
 
@@ -355,7 +341,15 @@ const getPhoneListApi = (params) => {
     ...(phoneQueryForm.telephoneNotificationStatus !== "-1" && { telephoneNotificationStatus: phoneQueryForm.telephoneNotificationStatus }),
     ...params
   };
-  const api = getApiBySpcialtyType("phoneList");
+
+  let api = null;
+  // 1-常规；2-微生物
+  if (currentSpcialtyType.value == "1") {
+    api = ybjy_ty_xmcl_dhtzList;
+  } else if (currentSpcialtyType.value == "2") {
+    api = ybjy_ty_xmcl_dhtzMicroList;
+  }
+
   return api(queryParams);
 };
 const changeTabItem = (val) => {
@@ -422,7 +416,12 @@ const handleSubmit = async () => {
         telephoneNotificationStatus: phoneDetailForm.telephoneNotificationStatus // 1-通知成功；2-通知失败
       };
 
-      const api = getApiBySpcialtyType("phoneSubmit");
+      let api = null;
+      if (currentSpcialtyType.value == "1") {
+        api = ybjy_ty_xmcl_dhtz;
+      } else if (currentSpcialtyType.value == "2") {
+        api = ybjy_ty_xmcl_dhtzMicro;
+      }
       const res = await api(submitData);
       if (res.code === 200) {
         ElMessage.success("电话通知登记成功");
@@ -455,7 +454,13 @@ const handleSubmit = async () => {
 
     try {
       const ids = selectedRows.map((row) => row.id);
-      const api = getApiBySpcialtyType("reportSubmit");
+      let api = null;
+      // 1-常规；2-微生物
+      if (currentSpcialtyType.value == "1") {
+        api = ybjy_ty_xmcl_wjzSent;
+      } else if (currentSpcialtyType.value == "2") {
+        api = ybjy_ty_xmcl_wjzMicroSent;
+      }
       const res = await api({ ids });
       if (res.code === 200) {
         ElMessage.success("危急值发送成功");
