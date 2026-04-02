@@ -2,7 +2,6 @@
 - 组件库：Element Plus
 - 路由：vue-router
 - 状态管理：Pinia
-- 文件编码：强制读写UTF-8
 
 - 通用组件：src/components（全局可复用组件）
 - 通用Hooks：src/hooks（自定义组合式函数）

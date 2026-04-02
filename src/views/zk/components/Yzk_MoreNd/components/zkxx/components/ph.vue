@@ -2,12 +2,12 @@
   <div class="ph-container h-full flex flex-col overflow-hidden">
     <!-- 按钮区域 -->
     <div class="flex items-center mb-2 mt-3">
-      <el-button type="danger" @click="handleDelete">删除</el-button>
-      <el-button v-if="!(isEditing || isAdd)" type="primary" :disabled="!selectedRow?.id" @click="handleAdd">新增</el-button>
-      <el-button v-if="!(isEditing || isAdd)" type="primary" @click="handleEdit">编辑</el-button>
+      <el-button type="danger" :disabled="isBusy" @click="handleDelete">删除</el-button>
+      <el-button v-if="!(isEditing || isAdd)" type="primary" :disabled="!selectedRow?.id || isBusy" @click="handleAdd">新增</el-button>
+      <el-button v-if="!(isEditing || isAdd)" type="primary" :disabled="isBusy" @click="handleEdit">编辑</el-button>
       <el-button v-else type="primary" :loading="isSaving" @click="handleSave">保存</el-button>
-      <el-button plain @click="handleOutOfControl">失控处理</el-button>
-      <zy-button type="primary" @click="handleReJudge">全部重新判定</zy-button>
+      <el-button plain :disabled="isBusy" @click="handleOutOfControl">失控处理</el-button>
+      <zy-button type="primary" :disabled="isBusy" @click="handleReJudge">全部重新判定</zy-button>
     </div>
     <!-- 复选框区域 -->
     <div class="flex items-center">
@@ -69,6 +69,8 @@ const props = defineProps({
 const isEditing = ref(false);
 const isAdd = ref(false);
 const isSaving = ref(false);
+const isJudging = ref(false);
+const isBusy = computed(() => isSaving.value || isJudging.value);
 
 // 复选框选项
 const checkOptions = reactive({
@@ -107,6 +109,16 @@ const columns = ref([
   { prop: "remark", label: "备注", minWidth: 120, slot: "remark" }
 ]);
 
+const buildPhListRequestParams = () => ({
+  instrumentId: props.selectedItem?.instrumentId,
+  itemId: props.selectedItem?.itemId,
+  startTime: props.dateRange?.[0] || "",
+  endTime: props.dateRange?.[1] || "",
+  batchId: props.batchInfo?.resultId,
+  outOfControlDateFlag: checkOptions.excludeCalc ? 1 : 0,
+  deleteDateFlag: checkOptions.showUnused ? 1 : 0
+});
+
 // 获取列表数据API
 const getListApi = async (params) => {
   // 如果没有选中项目或批号信息，返回空数据
@@ -121,16 +133,7 @@ const getListApi = async (params) => {
   }
 
   try {
-    const requestParams = {
-      instrumentId: props.selectedItem.instrumentId,
-      itemId: props.selectedItem.itemId,
-      startTime: props.dateRange?.[0] || "",
-      endTime: props.dateRange?.[1] || "",
-      batchId: props.batchInfo.resultId,
-      outOfControlDateFlag: checkOptions.excludeCalc ? 1 : 0,
-      deleteDateFlag: checkOptions.showUnused ? 1 : 0
-    };
-
+    const requestParams = buildPhListRequestParams();
     const res = await getCompareInfoListByBatch(requestParams);
     if (res.code === 200 && res.data) {
       originalTableData.value = (res.data || []).map((item) => ({ ...item }));
@@ -276,9 +279,35 @@ const handleSave = async () => {
 
     const res = await getCompareInfoSave(saveData);
     if (res.code === 200) {
-      ElMessage.success("保存成功");
-      refreshTable();
-      emit("saved");
+      let judgeAttempted = false;
+      let judgeOk = false;
+      let judgeMessage = "";
+
+      try {
+        const detailRes = await getCompareInfoListByBatch(buildPhListRequestParams());
+        const ids = (detailRes?.data || []).map((item) => item?.id).filter(Boolean);
+        if (ids.length > 0) {
+          judgeAttempted = true;
+          isJudging.value = true;
+          const judgeRes = await getMaterialReProcess({ ids });
+          judgeOk = judgeRes?.code === 200;
+          judgeMessage = judgeOk ? "" : judgeRes?.message || "重新判定失败";
+        }
+      } catch (error) {
+        judgeAttempted = true;
+        judgeOk = false;
+        judgeMessage = "重新判定失败";
+        console.error("重新判定失败:", error);
+      } finally {
+        isJudging.value = false;
+        await refreshTableAsync();
+        emit("saved");
+      }
+
+      const judgeText = judgeAttempted ? (judgeOk ? "重新判定成功" : `重新判定失败${judgeMessage ? `：${judgeMessage}` : ""}`) : "未触发重新判定";
+      const finalText = `保存成功，${judgeText}`;
+      if (judgeAttempted && !judgeOk) ElMessage.warning(finalText);
+      else ElMessage.success(finalText);
     } else {
       ElMessage.error(res.message || "保存失败");
     }
@@ -329,17 +358,22 @@ const handleReJudge = async () => {
       return;
     }
 
+    isJudging.value = true;
     const res = await getMaterialReProcess({ ids });
     if (res.code === 200) {
       ElMessage.success("重新判定成功");
       refreshTable();
       emit("saved");
     } else {
+      ElMessage.error(res.message || "重新判定失败");
     }
   } catch (error) {
     if (error !== "cancel") {
       console.error("重新判定失败:", error);
+      ElMessage.error("重新判定失败");
     }
+  } finally {
+    isJudging.value = false;
   }
 };
 
@@ -362,7 +396,7 @@ const handleOutOfControl = () => {
 };
 // 获取状态颜色
 const getStatusColor = (status) => {
-  if (status === null || status === undefined) {
+  if (status === null || status === undefined || status==='') {
     return;
   }
   const val = Number(status);
@@ -377,6 +411,14 @@ const refreshTable = (reset = false) => {
   isSaving.value = false;
 
   tableRef.value?.getList({}, reset);
+};
+
+const refreshTableAsync = async (reset = false) => {
+  isEditing.value = false;
+  isAdd.value = false;
+  isSaving.value = false;
+
+  await tableRef.value?.getList({}, reset);
 };
 
 // 监听复选框变化，重新查询表格

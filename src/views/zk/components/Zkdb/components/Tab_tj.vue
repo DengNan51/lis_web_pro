@@ -64,9 +64,9 @@ const topColumns = [
 const bottomColumns = [
   { prop: "dimension", label: "统计维度", width: 140 },
   { prop: "qcCount", label: "质控次数", minWidth: 100 },
-  { prop: "within1SdCount", label: "±1SD包内", minWidth: 100 },
-  { prop: "within2SdCount", label: "±2SD包内", minWidth: 100 },
-  { prop: "within3SdCount", label: "±3SD包内", minWidth: 100 },
+  { prop: "within1SdCount", label: "±1SD以内", minWidth: 100 },
+  { prop: "within2SdCount", label: "±2SD以内", minWidth: 100 },
+  { prop: "within3SdCount", label: "±3SD以内", minWidth: 100 },
   { prop: "calculatedTargetValue", label: "计算靶值", minWidth: 100 },
   { prop: "calculatedStandardDeviation", label: "计算标准差", minWidth: 120 },
   { prop: "calculatedCv", label: "计算CV", minWidth: 100, format: (row) => (row.calculatedCv ? `${row.calculatedCv.toFixed(2)}%` : "") },

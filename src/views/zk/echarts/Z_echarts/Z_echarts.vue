@@ -416,7 +416,7 @@ const initChart = () => {
   const getColorByStatus = (qcStatus) => {
     if (qcStatus === "2") return outOfControlColor; // 失控 - 红色
     if (qcStatus === "1") return warningColor; // 警告 - 橙色
-    return "#6CB542"; // 在控 - 绿色
+    return null; // 在控 - 绿色
   };
 
   // 生成散点图里的单个点数据
@@ -757,11 +757,16 @@ const initChart = () => {
             }
 
             // 拐点 series（根据下一个点的 qcStatus 着色）
+            const seriesBaseColor = processedItem.color || "#5470c6";
             const pointsSeries = {
               name: processedItem.seriesName,
               type: "scatter",
               data: validData.map((dataItem) => createScatterPoint(dataItem)),
               yAxisIndex: 0,
+              // 图例颜色优先使用接口返回的 series.color，不跟随单点状态色变化
+              itemStyle: {
+                color: seriesBaseColor
+              },
               symbol: showSymbol ? processedItem.symbol || SYMBOLS[seriesIndex % SYMBOLS.length] : "none",
               symbolSize: showSymbol ? 12 : 0,
               showSymbol: showSymbol,
