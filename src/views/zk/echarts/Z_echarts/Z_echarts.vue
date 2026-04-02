@@ -446,7 +446,7 @@ const initChart = () => {
   const getColorByStatus = (qcStatus) => {
     if (qcStatus === "2") return outOfControlColor; // 失控 - 红色
     if (qcStatus === "1") return warningColor; // 警告 - 橙色
-    return "#6CB542"; // 在控 - 绿色
+    return null; // 在控 - 绿色
   };
 
   const option = {
@@ -727,12 +727,13 @@ const initChart = () => {
             }
 
             // 拐点 series（根据下一个点的 qcStatus 着色）
+            const seriesBaseColor = processedItem.color || "#5470c6";
             const pointsSeries = {
               name: processedItem.seriesName,
               type: "scatter",
               data: validData.map((dataItem, dataIndex) => {
                 // 拐点颜色：根据下一个点的状态
-                let pointColor = getColorByStatus(dataItem.qcStatus) || processedItem.color || "#5470c6";
+                let pointColor = getColorByStatus(dataItem.qcStatus) || seriesBaseColor;
 
                 return {
                   value: [dataItem.index, dataItem.value],
@@ -778,7 +779,7 @@ const initChart = () => {
               yAxisIndex: 0,
               // 图例颜色优先使用接口返回的 series.color，不跟随单点状态色变化
               itemStyle: {
-                color: processedItem.color || "#5470c6"
+                color: seriesBaseColor
               },
               symbol: showSymbol ? processedItem.symbol || SYMBOLS[seriesIndex % SYMBOLS.length] : "none",
               symbolSize: showSymbol ? 12 : 0,
@@ -1048,6 +1049,7 @@ const initChart = () => {
 
   // 不合并，直接替换，避免旧状态/旧 series 残留
   chartInstance.setOption(option, true);
+
 };
 
 const handleResize = () => {
