@@ -3,11 +3,12 @@
     <!-- 按钮区域 -->
     <div class="flex items-center mb-3">
       <el-checkbox v-model="showUnusedData" :true-value="1" :false-value="0" @change="handleShowUnusedChange">显示不使用质控数据</el-checkbox>
-      <el-button type="danger" @click="handleDelete" class="ml-3">删除</el-button>
-      <el-button v-if="!(isEditing || isAdd)" type="primary" :disabled="!selectedRow?.resultId" @click="handleAdd">新增</el-button>
-      <el-button v-if="!(isEditing || isAdd)" type="primary" @click="handleEdit">编辑</el-button>
+      <el-button type="danger" :disabled="isBusy" @click="handleDelete" class="ml-3">删除</el-button>
+      <el-button v-if="!(isEditing || isAdd)" type="primary" :disabled="!selectedRow?.resultId || isBusy" @click="handleAdd">新增</el-button>
+      <el-button v-if="!(isEditing || isAdd)" type="primary" :disabled="isBusy" @click="handleEdit">编辑</el-button>
       <el-button v-else type="primary" :loading="isSaving" @click="handleSave">保存</el-button>
-      <el-button plain @click="handleOutOfControl">失控处理</el-button>
+      <el-button plain :disabled="isBusy" @click="handleOutOfControl">失控处理</el-button>
+      <zy-button type="primary" :disabled="isBusy" @click="handleReJudge">全部重新判定</zy-button>
     </div>
     <ShowTable class="pb-3" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
       <!-- 接收时间 - 新增时可编辑 -->
@@ -47,6 +48,7 @@ import {
   getUpdateProjectDisplayDelete, //动态tabs下的删除
   getUpdateQcInfo //动态tabs下的编辑
 } from "@/api/server/zk/rzk.js";
+import { getMaterialReProcess } from "@/api/server/zk/yzk_dnd.js";
 import LOCAL_DICTS from "@/stores/localDicts.js";
 // 注入切换组件的方法
 const switchZkComp = inject("switchZkComp", null);
@@ -76,6 +78,8 @@ const showUnusedData = ref(0);
 const isEditing = ref(false);
 const isAdd = ref(false);
 const isSaving = ref(false);
+const isJudging = ref(false);
+const isBusy = computed(() => isSaving.value || isJudging.value);
 
 // 原始数据备份（用于比较变更）
 const originalData = ref([]);
@@ -107,17 +111,19 @@ const columns = [
   { prop: "remark", label: "备注", minWidth: 120, slot: "remark" }
 ];
 
+const buildRzkPhListRequestParams = () => ({
+  batchId: props.batchInfo?.batchId || "",
+  concentrationLevel: props.batchInfo?.concentrationLevel || "",
+  qcMaterialId: props.batchInfo?.qcMaterialId || null,
+  date: props.queryForm?.date || "",
+  showUnusedData: showUnusedData.value,
+  instrumentId: props.queryForm?.instrumentId
+});
+
 // 获取列表数据API
 const getListApi = async (params) => {
   try {
-    const requestParams = {
-      batchId: props.batchInfo?.batchId || "",
-      concentrationLevel: props.batchInfo?.concentrationLevel || "",
-      qcMaterialId: props.batchInfo?.qcMaterialId || null,
-      date: props.queryForm?.date || "",
-      showUnusedData: showUnusedData.value,
-      instrumentId: props.queryForm?.instrumentId
-    };
+    const requestParams = buildRzkPhListRequestParams();
     const res = await getCompareInfxoGroupDetail(requestParams);
     if (res.code === 200 && res.data && res.data.length > 0) {
       const records = res.data.map((item, idx) => ({
@@ -288,8 +294,35 @@ const handleSave = async () => {
 
     const res = await getUpdateQcInfo(saveData);
     if (res.code === 200) {
-      ElMessage.success(`保存成功，共更新 ${saveData.length} 条数据`);
-      refreshTable();
+      let judgeAttempted = false;
+      let judgeOk = false;
+      let judgeMessage = "";
+
+      try {
+        const detailRes = await getCompareInfxoGroupDetail(buildRzkPhListRequestParams());
+        const rawList = detailRes?.code === 200 && Array.isArray(detailRes.data) ? detailRes.data : [];
+        const ids = rawList.map((item) => item?.resultId).filter(Boolean);
+        if (ids.length > 0) {
+          judgeAttempted = true;
+          isJudging.value = true;
+          const judgeRes = await getMaterialReProcess({ ids });
+          judgeOk = judgeRes?.code === 200;
+          judgeMessage = judgeOk ? "" : judgeRes?.message || "重新判定失败";
+        }
+      } catch (error) {
+        judgeAttempted = true;
+        judgeOk = false;
+        judgeMessage = "重新判定失败";
+        console.error("重新判定失败:", error);
+      } finally {
+        isJudging.value = false;
+        await refreshTableAsync();
+      }
+
+      const judgeText = judgeAttempted ? (judgeOk ? "重新判定成功" : `重新判定失败${judgeMessage ? `：${judgeMessage}` : ""}`) : "未触发重新判定";
+      const finalText = `保存成功，${judgeText}`;
+      if (judgeAttempted && !judgeOk) ElMessage.warning(finalText);
+      else ElMessage.success(finalText);
     } else {
       ElMessage.error(res.message || "保存失败");
     }
@@ -300,6 +333,45 @@ const handleSave = async () => {
     isSaving.value = false;
     isEditing.value = false;
     isAdd.value = false;
+  }
+};
+
+// 全部重新判定
+const handleReJudge = async () => {
+  const tableData = tableRef.value?.tableData || [];
+  if (!tableData || tableData.length === 0) {
+    ElMessage.warning("没有可重新判定的数据");
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm("确认对所有数据进行重新判定？", "提示", {
+      type: "warning",
+      confirmButtonText: "确定",
+      cancelButtonText: "取消"
+    });
+
+    const ids = tableData.map((item) => item.resultId).filter(Boolean);
+    if (ids.length === 0) {
+      ElMessage.warning("没有有效的数据可以重新判定");
+      return;
+    }
+
+    isJudging.value = true;
+    const res = await getMaterialReProcess({ ids });
+    if (res.code === 200) {
+      ElMessage.success("重新判定成功");
+      refreshTable();
+    } else {
+      ElMessage.error(res.message || "重新判定失败");
+    }
+  } catch (error) {
+    if (error !== "cancel") {
+      console.error("重新判定失败:", error);
+      ElMessage.error("重新判定失败");
+    }
+  } finally {
+    isJudging.value = false;
   }
 };
 
@@ -326,6 +398,13 @@ const refreshTable = (reset = false) => {
   isAdd.value = false;
   selectedRow.value = null;
   tableRef.value?.getList({}, reset);
+};
+
+const refreshTableAsync = async (reset = false) => {
+  isEditing.value = false;
+  isAdd.value = false;
+  selectedRow.value = null;
+  await tableRef.value?.getList({}, reset);
 };
 
 const handleShowUnusedChange = () => {

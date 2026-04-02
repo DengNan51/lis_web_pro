@@ -343,6 +343,12 @@ const getTableListApi = (params) => {
   });
 };
 
+// itemId 来自质控信息明细接口，兼容后端返回 itemId / materialItemId 两种字段
+const getSelectedItemId = (selection = selectedQcMaterials.value) => {
+  const firstItem = selection.find((item) => item?.itemId || item?.materialItemId);
+  return firstItem?.itemId || firstItem?.materialItemId || null;
+};
+
 /**
  * 获取对比信息表格数据
  * 详细信息标签页调用对比信息接口
@@ -350,7 +356,7 @@ const getTableListApi = (params) => {
  */
 const getCompareListApi = (params) => {
   return new Promise(async (resolve) => {
-    const { tabName, qcMaterialId, selectedMaterialBatchIds } = params;
+    const { tabName, qcMaterialId, selectedMaterialBatchIds, itemId } = params;
 
     if (!selectedMaterialBatchIds || selectedMaterialBatchIds.length === 0) {
       resolve({ code: 200, data: { records: [], total: 0 } });
@@ -363,6 +369,7 @@ const getCompareListApi = (params) => {
         outOfIsCal: outOfIsCal.value,
         showUnusedData: showUnusedData.value,
         materialBatchIds: selectedMaterialBatchIds,
+        itemId: itemId || null,
         startDate: props.dateRange?.[0] || "",
         endDate: props.dateRange?.[1] || ""
       };
@@ -383,6 +390,7 @@ const getCompareListApi = (params) => {
       outOfIsCal: outOfIsCal.value,
       showUnusedData: showUnusedData.value,
       matItemPeriodDetailId: qcMaterialId,
+      itemId: itemId || null,
       startDate: props.dateRange?.[0] || "",
       endDate: props.dateRange?.[1] || ""
     };
@@ -407,39 +415,31 @@ const handleSelectionChange = async (selection) => {
     return;
   }
 
-  // 获取勾选的ids
-  const selectedIds = selection.map((item) => item.id);
   const materialBatchIds = selection.map((item) => item.materialBatchId);
+  const itemId = getSelectedItemId(selection);
 
-  // 调用接口获取标签页列表和表头列表
-  await getTabListAndHeaderList(materialBatchIds);
+  await getTabListAndHeaderList(materialBatchIds, itemId);
+  await updateChartData(materialBatchIds, itemId);
 
-  // 调用接口更新图表数据
-  await updateChartData(materialBatchIds);
-
-  // 重置为详细信息标签页
   activeTabName.value = "对比信息";
-
-  // 刷新右侧表格数据
   getRightTableList();
 };
 const getRightTableList = async () => {
-  // 根据当前标签页查找对应的数据
   const currentTab = rightTabList.value.find((tab) => tab.tabKey === activeTabName.value);
 
-  // 获取勾选数据的materialBatchId合集数组
   const selectedMaterialBatchIds = selectedQcMaterials.value.map((item) => item.materialBatchId).filter((id) => id !== undefined && id !== null);
 
   await compareTableRef.value?.getList({
     tabName: activeTabName.value,
     qcMaterialId: currentTab?.id,
-    selectedMaterialBatchIds: selectedMaterialBatchIds
+    selectedMaterialBatchIds: selectedMaterialBatchIds,
+    itemId: getSelectedItemId()
   });
 };
 /**
  * 获取标签页列表和表头列表
  */
-const getTabListAndHeaderList = _.debounce(async (materialBatchIds) => {
+const getTabListAndHeaderList = _.debounce(async (materialBatchIds, itemId) => {
   if (!materialBatchIds || materialBatchIds.length === 0) {
     tabList.value = [];
     headerList.value = [];
@@ -450,6 +450,7 @@ const getTabListAndHeaderList = _.debounce(async (materialBatchIds) => {
     outOfIsCal: outOfIsCal.value,
     showUnusedData: showUnusedData.value,
     materialBatchIds: materialBatchIds,
+    itemId: itemId || null,
     startDate: props.dateRange?.[0] || "",
     endDate: props.dateRange?.[1] || ""
   };
@@ -480,7 +481,7 @@ const getTabListAndHeaderList = _.debounce(async (materialBatchIds) => {
 /**
  * 更新图表数据
  */
-const updateChartData = _.debounce(async (materialBatchIds, config) => {
+const updateChartData = _.debounce(async (materialBatchIds, itemId, config) => {
   if (!materialBatchIds || materialBatchIds.length === 0) {
     chartData.value.series = [];
     return;
@@ -498,6 +499,7 @@ const updateChartData = _.debounce(async (materialBatchIds, config) => {
     materialBatchIds: materialBatchIds,
     outOfIsCal: outOfIsCal.value,
     showUnusedData: showUnusedData.value,
+    itemId: itemId || null,
     deleteDateFlag: deleteDateFlag,
     startDate: props.dateRange?.[0] || "",
     endDate: props.dateRange?.[1] || ""
@@ -549,7 +551,6 @@ const handleSave = async () => {
     return;
   }
 
-  // 定量：报告指必须是数值
   for (let i = 0; i < tableData.length; i++) {
     const item = tableData[i];
     const index = i + 1;
@@ -609,7 +610,7 @@ const handleSaveZConfig = async (config) => {
   // 重新刷新Z图数据，将 config 传入以便使用 config.showPoints 作为 deleteDateFlag
   const materialBatchIds = selectedQcMaterials.value.map((item) => item.materialBatchId).filter((id) => id !== undefined && id !== null);
   if (materialBatchIds.length > 0) {
-    await updateChartData(materialBatchIds, config);
+    await updateChartData(materialBatchIds, getSelectedItemId(), config);
   }
 
   // chartData.value.echartsConfig = { ...config };
@@ -711,8 +712,9 @@ watch(
     }
 
     const materialBatchIds = selectedQcMaterials.value.map((item) => item.materialBatchId).filter((id) => id !== undefined && id !== null);
-    await getTabListAndHeaderList(materialBatchIds);
-    await updateChartData(materialBatchIds);
+    const itemId = getSelectedItemId();
+    await getTabListAndHeaderList(materialBatchIds, itemId);
+    await updateChartData(materialBatchIds, itemId);
 
     const currentTab = rightTabList.value.find((tab) => tab.tabKey === activeTabName.value);
     if (!currentTab) {
