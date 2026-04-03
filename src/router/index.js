@@ -76,9 +76,10 @@ const moduleRoutesReady = (async () => {
 let currentSsoTicketKey = "";
 
 // 单点登录
-const handleSsoLogin = async (queryParams) => {
+const handleSsoLogin = async (to) => {
+  const queryParams = to.query || {};
+
   if (!queryParams.appId || !queryParams.signature) {
-    currentSsoTicketKey = "";
     return false;
   }
 
@@ -119,7 +120,7 @@ router.beforeEach(async (to) => {
       }
     })
     .then((text) => {
-      const pattern = new RegExp('src="/assets/index.' + "(.*?)" + ".js", "s");
+      const pattern = new RegExp('src="/assets/index.' + "(.*?)" + '.js', "s");
       const matches = (pattern.exec(text) && pattern.exec(text)[0]) || "dev";
       console.log(matches, "版本效验");
       if (localStorage.getItem("viteTagNum") != matches) {
@@ -128,7 +129,7 @@ router.beforeEach(async (to) => {
       localStorage.setItem("viteTagNum", matches || "dev");
     });
 
-  if (await handleSsoLogin(to.query)) {
+  if (await handleSsoLogin(to)) {
     return true;
   }
 
@@ -164,7 +165,7 @@ const getUpDate = () => {
         }
       })
       .then((text) => {
-        const pattern = new RegExp('src="/assets/index.' + "(.*?)" + ".js", "s");
+        const pattern = new RegExp('src="/assets/index.' + "(.*?)" + '.js', "s");
         const matches = (pattern.exec(text) && pattern.exec(text)[0]) || "dev";
         if (localStorage.getItem("viteTagNum") != matches) {
           intv = clearInterval(intv);
