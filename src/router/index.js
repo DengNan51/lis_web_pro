@@ -113,6 +113,7 @@ const handleSsoLogin = async (queryParams) => {
 };
 
 router.beforeEach(async (to) => {
+  // 加载本地路由，正常线上都是动态路由
   // await moduleRoutesReady;
 
   // 版本更新监测，自动刷新
