@@ -2,35 +2,8 @@ import { createRouter, createWebHistory } from "vue-router";
 import { useSso } from "@/stores/sso";
 import { removeToken } from "@/utils/auth";
 
-// const modules = import.meta.glob(["./modules/**/*.js", "!./modules/**/remaining.js"], {
-//   eager: true
-// });
-//
-// /** 原始静态路由 */
-// const routes = [];
-//
-// Object.keys(modules).forEach((key) => {
-//   routes.push(modules[key].default);
-// });
-
-// const gettreeList = (arr) => {
-//   let lists = [];
-//
-//   const treefn = (arr) => {
-//     arr.map((item) => {
-//       lists.push({
-//         ...item,
-//         children: []
-//       });
-//       if (item.children && item.children.length > 0) {
-//         treefn(item.children);
-//       }
-//     });
-//   };
-//
-//   treefn(arr);
-//   return lists;
-// };
+const moduleLoaders = import.meta.glob(["./modules/**/*.js", "!./modules/**/remaining.js"]);
+const loadedRouteKeys = new Set();
 
 const router = createRouter({
   history: createWebHistory(),
@@ -48,7 +21,6 @@ const router = createRouter({
       name: "login",
       component: () => import("../views/login.vue")
     },
-    // ...gettreeList(routes.flat(Infinity)),
     {
       path: "/zk/echarts",
       name: "zk_echarts",
@@ -61,8 +33,48 @@ const router = createRouter({
   ]
 });
 
+const gettreeList = (arr) => {
+  let lists = [];
+
+  const treefn = (arr) => {
+    arr.map((item) => {
+      lists.push({
+        ...item,
+        children: []
+      });
+      if (item.children && item.children.length > 0) {
+        treefn(item.children);
+      }
+    });
+  };
+
+  treefn(arr);
+  return lists;
+};
+
+const moduleRoutesReady = (async () => {
+  const routeModules = [];
+
+  for (const key of Object.keys(moduleLoaders)) {
+    const mod = await moduleLoaders[key]();
+    if (mod && mod.default) {
+      routeModules.push(mod.default);
+    }
+  }
+
+  gettreeList(routeModules.flat(Infinity)).forEach((route) => {
+    if (!route || !route.path || loadedRouteKeys.has(route.path)) {
+      return;
+    }
+
+    router.addRoute(route);
+    loadedRouteKeys.add(route.path);
+  });
+})();
+
 let currentSsoTicketKey = "";
 
+// 单点登录
 const handleSsoLogin = async (queryParams) => {
   if (!queryParams.appId || !queryParams.signature) {
     currentSsoTicketKey = "";
@@ -101,6 +113,8 @@ const handleSsoLogin = async (queryParams) => {
 };
 
 router.beforeEach(async (to) => {
+  // await moduleRoutesReady;
+
   // 版本更新监测，自动刷新
   fetch("/index.html", {
     method: "GET",
@@ -124,6 +138,7 @@ router.beforeEach(async (to) => {
       localStorage.setItem("viteTagNum", matches || "dev");
     });
 
+  console.log(to);
   if (await handleSsoLogin(to.query)) {
     return false;
   }
@@ -173,7 +188,6 @@ const getUpDate = () => {
   };
   intv = setInterval(check, 5 * 1000 * 60);
 };
-
 
 export { getUpDate };
 export default router;
