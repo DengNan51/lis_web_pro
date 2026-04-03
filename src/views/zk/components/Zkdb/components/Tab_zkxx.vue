@@ -390,7 +390,7 @@ const getCompareListApi = (params) => {
     const queryParams = {
       outOfIsCal: outOfIsCal.value,
       showUnusedData: showUnusedData.value,
-      nsQcMatBathId: qcMaterialId,
+      insQcMatBathId: qcMaterialId,
       itemIds: itemIds || [],
       startDate: props.dateRange?.[0] || "",
       endDate: props.dateRange?.[1] || ""
