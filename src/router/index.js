@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { useSso } from "@/stores/sso";
 import { removeToken } from "@/utils/auth";
+import { loginTicket } from "@/api/api.js";
 
 const moduleLoaders = import.meta.glob(["./modules/**/*.js", "!./modules/**/remaining.js"]);
 const loadedRouteKeys = new Set();
@@ -91,19 +92,7 @@ const handleSsoLogin = async (queryParams) => {
   removeToken();
 
   try {
-    const { loginTicket } = await import("@/api/api");
-    await loginTicket(
-      {
-        ...queryParams
-      },
-      // {
-      //   path: queryParams.routerPath,
-      //   query: {
-      //     ...queryParams,
-      //     deptId: queryParams.deptCode
-      //   }
-      // }
-    );
+    await loginTicket(queryParams);
   } catch (error) {
     currentSsoTicketKey = "";
     throw error;
@@ -144,7 +133,7 @@ router.beforeEach(async (to) => {
   }
 
   const storeSso = useSso();
-  console.log("to-path", to.path);
+
   if (to.path == "/ybsh") {
     return true;
   }
