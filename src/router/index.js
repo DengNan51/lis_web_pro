@@ -96,13 +96,13 @@ const handleSsoLogin = async (queryParams) => {
       {
         ...queryParams
       },
-      {
-        path: queryParams.routerPath,
-        query: {
-          ...queryParams,
-          deptId: queryParams.deptCode
-        }
-      }
+      // {
+      //   path: queryParams.routerPath,
+      //   query: {
+      //     ...queryParams,
+      //     deptId: queryParams.deptCode
+      //   }
+      // }
     );
   } catch (error) {
     currentSsoTicketKey = "";
@@ -140,7 +140,7 @@ router.beforeEach(async (to) => {
     });
 
   if (await handleSsoLogin(to.query)) {
-    return false;
+    return true;
   }
 
   const storeSso = useSso();
