@@ -57,7 +57,6 @@
             <!-- 动态表头自定义插槽（详细信息标签页的动态多级表头） -->
             <template v-for="item in headerList" :key="`header-${item.ID}`" v-slot:[`${item.YIQI_PROPS}-header`]>
               <div v-if="activeTabName === '对比信息'" class="text-center" :style="{ backgroundColor: item.COLOR || '#f5f5f5' }">
-                <!--<div class="font-bold border-b border-gray-200">{{ item.YIQI }}-{{ item.PH }}-{{ item.CONCENTRATION_LEVEL }}</div>-->
                 <div class="text-sm text-yellow-600 rounded px-1 mt-1">{{ item.PROJECT_NAME }}</div>
               </div>
             </template>
@@ -244,7 +243,7 @@ const compareColumns = computed(() => {
     return {
       prop: item.YIQI_PROPS,
       headerClassName: `batch-header-batch${index + 1}`,
-      label: `${item.YIQI}-${item.PH}-${item.CONCENTRATION_LEVEL}`, // 这个label会被插槽替换
+      label: item.PROJECT_NAME, // 这个label会被插槽替换
       minWidth: 200,
       children: item.CHILDREN.map((child) => ({
         ...child,
