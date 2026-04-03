@@ -8,7 +8,7 @@
 -->
 <script setup>
 import printComp from "@/components/printComp/print.vue";
-import { computed, onBeforeUnmount, ref, shallowRef } from "vue";
+import { computed, onBeforeUnmount, ref, shallowRef, watch } from "vue";
 import { useRoute } from "vue-router";
 import { ElConfigProvider } from "element-plus";
 import zhCn from "element-plus/es/locale/lang/zh-cn";
@@ -19,9 +19,6 @@ const locale = ref(zhCn);
 const storeSso = useSso();
 const route = useRoute();
 const childRef = shallowRef(null);
-
-const isLogin = computed(() => !!storeSso.ssoData.accessToken);
-const hiddenHeader = computed(() => route.query.showHeader == 0);
 
 // id打印的模板,data模板渲染需要的参数
 const printfn = ({ page, data, type, css, cssUrl = [] }) => {
@@ -39,12 +36,22 @@ $ob.on("web_print", printfn);
 onBeforeUnmount(() => {
   $ob.remove("web_print");
 });
+
+const showHeader = computed(() => {
+  if (route.query.showHeader == 0) {
+    return false;
+  }
+  if (storeSso.ssoData.accessToken) {
+    return true;
+  }
+  return false;
+});
 </script>
 
 <template>
   <el-config-provider :locale="locale">
     <div style="display: flex; flex-direction: column; flex: 1; overflow: hidden" class="bg-[#F2F4F9]">
-      <header-comp v-if="isLogin ? !hiddenHeader : false"></header-comp>
+      <header-comp v-if="showHeader"></header-comp>
       <div style="flex: 1; display: flex; overflow: hidden">
         <router-view class="flex-1 overflow-hidden bg-white rounded" :key="storeSso.appKey"></router-view>
       </div>
