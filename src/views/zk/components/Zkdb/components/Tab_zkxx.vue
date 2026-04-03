@@ -57,7 +57,7 @@
             <!-- 动态表头自定义插槽（详细信息标签页的动态多级表头） -->
             <template v-for="item in headerList" :key="`header-${item.ID}`" v-slot:[`${item.YIQI_PROPS}-header`]>
               <div v-if="activeTabName === '对比信息'" class="text-center" :style="{ backgroundColor: item.COLOR || '#f5f5f5' }">
-                <div class="font-bold border-b border-gray-200">{{ item.YIQI }}-{{ item.PH }}-{{ item.CONCENTRATION_LEVEL }}</div>
+                <!--<div class="font-bold border-b border-gray-200">{{ item.YIQI }}-{{ item.PH }}-{{ item.CONCENTRATION_LEVEL }}</div>-->
                 <div class="text-sm text-yellow-600 rounded px-1 mt-1">{{ item.PROJECT_NAME }}</div>
               </div>
             </template>
@@ -271,7 +271,8 @@ const rightTabList = computed(() => {
   // 使用后端返回的标签页列表
   const dynamicList = tabList.value.map((item) => {
     return {
-      name: [item.itemName, item.instrumentName, item.concentrationName, item.batchNumber].filter(Boolean).join("-"), // 浓度+批号
+      // name: [item.itemName, item.instrumentName, item.concentrationName, item.batchNumber].filter(Boolean).join("-"), // 浓度+批号
+      name: item.itemName, // 浓度+批号
       tabKey: String(item.id),
       id: item.id,
       ...item
@@ -343,10 +344,10 @@ const getTableListApi = (params) => {
   });
 };
 
-// itemId 来自质控信息明细接口，兼容后端返回 itemId / materialItemId 两种字段
-const getSelectedItemId = (selection = selectedQcMaterials.value) => {
-  const firstItem = selection.find((item) => item?.itemId || item?.materialItemId);
-  return firstItem?.itemId || firstItem?.materialItemId || null;
+// itemIds 来自 iqcComparison/detail，只取 itemId 字段
+const getSelectedItemIds = (selection = selectedQcMaterials.value) => {
+  return selection
+    .map((item) => item?.itemId)
 };
 
 /**
@@ -356,7 +357,7 @@ const getSelectedItemId = (selection = selectedQcMaterials.value) => {
  */
 const getCompareListApi = (params) => {
   return new Promise(async (resolve) => {
-    const { tabName, qcMaterialId, selectedMaterialBatchIds, itemId } = params;
+    const { tabName, qcMaterialId, selectedMaterialBatchIds, itemIds } = params;
 
     if (!selectedMaterialBatchIds || selectedMaterialBatchIds.length === 0) {
       resolve({ code: 200, data: { records: [], total: 0 } });
@@ -369,7 +370,7 @@ const getCompareListApi = (params) => {
         outOfIsCal: outOfIsCal.value,
         showUnusedData: showUnusedData.value,
         materialBatchIds: selectedMaterialBatchIds,
-        itemId: itemId || null,
+        itemIds: itemIds || [],
         startDate: props.dateRange?.[0] || "",
         endDate: props.dateRange?.[1] || ""
       };
@@ -390,7 +391,7 @@ const getCompareListApi = (params) => {
       outOfIsCal: outOfIsCal.value,
       showUnusedData: showUnusedData.value,
       matItemPeriodDetailId: qcMaterialId,
-      itemId: itemId || null,
+      itemIds: itemIds || [],
       startDate: props.dateRange?.[0] || "",
       endDate: props.dateRange?.[1] || ""
     };
@@ -416,10 +417,10 @@ const handleSelectionChange = async (selection) => {
   }
 
   const materialBatchIds = selection.map((item) => item.materialBatchId);
-  const itemId = getSelectedItemId(selection);
+  const itemIds = getSelectedItemIds(selection);
 
-  await getTabListAndHeaderList(materialBatchIds, itemId);
-  await updateChartData(materialBatchIds, itemId);
+  await getTabListAndHeaderList(materialBatchIds, itemIds);
+  await updateChartData(materialBatchIds, itemIds);
 
   activeTabName.value = "对比信息";
   getRightTableList();
@@ -433,13 +434,13 @@ const getRightTableList = async () => {
     tabName: activeTabName.value,
     qcMaterialId: currentTab?.id,
     selectedMaterialBatchIds: selectedMaterialBatchIds,
-    itemId: getSelectedItemId()
+    itemIds: getSelectedItemIds()
   });
 };
 /**
  * 获取标签页列表和表头列表
  */
-const getTabListAndHeaderList = _.debounce(async (materialBatchIds, itemId) => {
+const getTabListAndHeaderList = _.debounce(async (materialBatchIds, itemIds) => {
   if (!materialBatchIds || materialBatchIds.length === 0) {
     tabList.value = [];
     headerList.value = [];
@@ -450,7 +451,7 @@ const getTabListAndHeaderList = _.debounce(async (materialBatchIds, itemId) => {
     outOfIsCal: outOfIsCal.value,
     showUnusedData: showUnusedData.value,
     materialBatchIds: materialBatchIds,
-    itemId: itemId || null,
+    itemIds: itemIds || [],
     startDate: props.dateRange?.[0] || "",
     endDate: props.dateRange?.[1] || ""
   };
@@ -481,7 +482,7 @@ const getTabListAndHeaderList = _.debounce(async (materialBatchIds, itemId) => {
 /**
  * 更新图表数据
  */
-const updateChartData = _.debounce(async (materialBatchIds, itemId, config) => {
+const updateChartData = _.debounce(async (materialBatchIds, itemIds, config) => {
   if (!materialBatchIds || materialBatchIds.length === 0) {
     chartData.value.series = [];
     return;
@@ -499,7 +500,7 @@ const updateChartData = _.debounce(async (materialBatchIds, itemId, config) => {
     materialBatchIds: materialBatchIds,
     outOfIsCal: outOfIsCal.value,
     showUnusedData: showUnusedData.value,
-    itemId: itemId || null,
+    itemIds: itemIds || [],
     deleteDateFlag: deleteDateFlag,
     startDate: props.dateRange?.[0] || "",
     endDate: props.dateRange?.[1] || ""
@@ -610,7 +611,7 @@ const handleSaveZConfig = async (config) => {
   // 重新刷新Z图数据，将 config 传入以便使用 config.showPoints 作为 deleteDateFlag
   const materialBatchIds = selectedQcMaterials.value.map((item) => item.materialBatchId).filter((id) => id !== undefined && id !== null);
   if (materialBatchIds.length > 0) {
-    await updateChartData(materialBatchIds, getSelectedItemId(), config);
+    await updateChartData(materialBatchIds, getSelectedItemIds(), config);
   }
 
   // chartData.value.echartsConfig = { ...config };
@@ -712,9 +713,9 @@ watch(
     }
 
     const materialBatchIds = selectedQcMaterials.value.map((item) => item.materialBatchId).filter((id) => id !== undefined && id !== null);
-    const itemId = getSelectedItemId();
-    await getTabListAndHeaderList(materialBatchIds, itemId);
-    await updateChartData(materialBatchIds, itemId);
+    const itemIds = getSelectedItemIds();
+    await getTabListAndHeaderList(materialBatchIds, itemIds);
+    await updateChartData(materialBatchIds, itemIds);
 
     const currentTab = rightTabList.value.find((tab) => tab.tabKey === activeTabName.value);
     if (!currentTab) {
