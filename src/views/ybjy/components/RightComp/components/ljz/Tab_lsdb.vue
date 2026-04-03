@@ -432,13 +432,16 @@ const chartData = ref({
 
 const loadChartData = async (projectRow) => {
   try {
+    const checkedGroups = groupOptions.value.filter((g) => g.checked);
+
     // 调用趋势图接口
     const res = await ybjy_ty_lsdb_graphic({
       sampleId: props.sampleData?.id,
       itemId: projectRow.id,
       // resultNo: projectRow.resultNo, // 结果序号
       startTime: filterForm.value.dateRange?.[0],
-      endTime: filterForm.value.dateRange?.[1]
+      endTime: filterForm.value.dateRange?.[1],
+      groupIds: checkedGroups.map((g) => g.value)
     });
 
     if (res?.code === 0 || res?.code === 200) {
