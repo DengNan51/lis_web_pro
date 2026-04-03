@@ -422,18 +422,25 @@ const handleAdd = (tableKey) => {
 
 const handleEdit = (tableKey) => {
   const s = getTableState(tableKey);
-  const row = selected[s.selectedKey];
-  if (!row) return ElMessage.warning("请先选择一行");
-  row.__editing = true;
-
-  if (tableKey === "inoculation" || tableKey === "culture") normalizeRowForEdit(row, s.cols.value);
+  
+  if (!s.data.value || s.data.value.length === 0) {
+    return ElMessage.warning("当前表格没有数据可编辑");
+  }
+  
+  // 将当前表格中的所有行都变成编辑状态
+  s.data.value.forEach((row) => {
+    row.__editing = true;
+    if (tableKey === "inoculation" || tableKey === "culture") normalizeRowForEdit(row, s.cols.value);
+  });
 };
 
 // 保存(共用)
 const handleSave = async (tableKey) => {
   const s = getTableState(tableKey);
-  const row = selected[s.selectedKey];
-  if (!row) return ElMessage.warning("请先选择一行");
+  
+  if (!s.data.value || s.data.value.length === 0) {
+    return ElMessage.warning("当前表格没有数据可保存");
+  }
 
   // ==================== 接种（JZ）：jz_save 保存（逻辑参照 Tab_tp） ====================
   if (tableKey === "inoculation") {
@@ -508,9 +515,6 @@ const handleSave = async (tableKey) => {
     }
     return;
   }
-
-  row.__editing = false;
-  ElMessage.success("保存成功(示例)");
 };
 
 // 删除(共用)
