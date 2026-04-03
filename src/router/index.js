@@ -129,7 +129,7 @@ router.beforeEach(async (to) => {
       }
     })
     .then((text) => {
-      const pattern = new RegExp('src="/assets/index.' + "(.*?)" + '.js', "s");
+      const pattern = new RegExp('src="/assets/index.' + "(.*?)" + ".js", "s");
       const matches = (pattern.exec(text) && pattern.exec(text)[0]) || "dev";
       console.log(matches, "版本效验");
       if (localStorage.getItem("viteTagNum") != matches) {
@@ -175,7 +175,7 @@ const getUpDate = () => {
         }
       })
       .then((text) => {
-        const pattern = new RegExp('src="/assets/index.' + "(.*?)" + '.js', "s");
+        const pattern = new RegExp('src="/assets/index.' + "(.*?)" + ".js", "s");
         const matches = (pattern.exec(text) && pattern.exec(text)[0]) || "dev";
         if (localStorage.getItem("viteTagNum") != matches) {
           intv = clearInterval(intv);
