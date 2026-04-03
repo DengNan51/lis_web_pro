@@ -153,6 +153,7 @@ const compareTableRef = ref();
 const dialogZConfigRef = ref(null);
 const activeTabName = ref("对比信息");
 const selectedQcMaterials = ref([]); // 选中的质控物
+const isAdjustingSelection = ref(false); // 程序性取消勾选时抑制重复提示/刷新
 const outOfIsCal = ref(1); // 失控数据不参与计算
 const showUnusedData = ref(1); // 显示不使用质控数据
 const isEditMode = ref(false); // 是否处于编辑模式
@@ -405,9 +406,53 @@ const getCompareListApi = (params) => {
  * 处理表格勾选变化
  */
 const handleSelectionChange = async (selection) => {
-  selectedQcMaterials.value = selection;
+  const MAX_QC_MATERIALS_SELECT_COUNT = 5;
+
+  const safeSelection = Array.isArray(selection) ? selection : [];
+
+  // 程序性取消勾选期间：不要重复弹提示/不要触发接口刷新
+  if (isAdjustingSelection.value) {
+    selectedQcMaterials.value = safeSelection.slice(0, MAX_QC_MATERIALS_SELECT_COUNT);
+    return;
+  }
+
+  if (safeSelection.length > MAX_QC_MATERIALS_SELECT_COUNT) {
+    ElMessage.warning("最多只能勾选5个质控物");
+
+    isAdjustingSelection.value = true;
+    // 直接去掉后面多选的，保留前面5个
+    for (let i = MAX_QC_MATERIALS_SELECT_COUNT; i < safeSelection.length; i++) {
+      tableRef.value?.elTableRef?.toggleRowSelection(safeSelection[i], false);
+    }
+
+    // 在这里直接按“最终保留的前 5 个”刷新数据，避免依赖最后一次 selection-change
+    const finalSelection = safeSelection.slice(0, MAX_QC_MATERIALS_SELECT_COUNT);
+    selectedQcMaterials.value = finalSelection;
+    if (finalSelection.length === 0) {
+      tabList.value = [];
+      headerList.value = [];
+      chartData.value.series = [];
+      activeTabName.value = "对比信息";
+      isAdjustingSelection.value = false;
+      return;
+    }
+
+    const materialBatchIds = finalSelection.map((item) => item.materialBatchId);
+    const itemIds = getSelectedItemIds(finalSelection);
+    await getTabListAndHeaderList(materialBatchIds, itemIds);
+    await updateChartData(materialBatchIds, itemIds);
+    activeTabName.value = "对比信息";
+    getRightTableList();
+
+    setTimeout(() => {
+      isAdjustingSelection.value = false;
+    }, 200);
+    return;
+  }
+
+  selectedQcMaterials.value = safeSelection;
   console.log(selectedQcMaterials.value, "selectedQcMaterials.value");
-  if (selection.length === 0) {
+  if (safeSelection.length === 0) {
     // 未勾选时清空数据
     tabList.value = [];
     headerList.value = [];
@@ -416,8 +461,8 @@ const handleSelectionChange = async (selection) => {
     return;
   }
 
-  const materialBatchIds = selection.map((item) => item.materialBatchId);
-  const itemIds = getSelectedItemIds(selection);
+  const materialBatchIds = safeSelection.map((item) => item.materialBatchId);
+  const itemIds = getSelectedItemIds(safeSelection);
 
   await getTabListAndHeaderList(materialBatchIds, itemIds);
   await updateChartData(materialBatchIds, itemIds);
