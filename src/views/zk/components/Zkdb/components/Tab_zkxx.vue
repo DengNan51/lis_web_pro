@@ -55,19 +55,19 @@
             :row-click-to-select="activeTabName !== '对比信息'"
           >
             <!-- 动态表头自定义插槽（详细信息标签页的动态多级表头） -->
-            <template v-for="item in headerList" :key="`header-${item.ID}`" v-slot:[`${item.YIQI_PROPS}-header`]>
-              <div v-if="activeTabName === '对比信息'" class="text-center" :style="{ backgroundColor: item.COLOR || '#f5f5f5' }">
-                <div class="text-sm text-yellow-600 rounded px-1 mt-1">{{ item.PROJECT_NAME }}</div>
+            <template v-for="item in headerList" :key="item.id" v-slot:[`${item.id}-header`]>
+              <div v-if="activeTabName === '对比信息'" class="text-center" :style="{ backgroundColor: item.color || '#f5f5f5' }">
+                <div class="text-sm text-yellow-600 rounded px-1 mt-1">{{ item.itemName }}</div>
               </div>
             </template>
 
             <!-- 详细信息标签页：动态列的可编辑报告值 -->
-            <template v-for="item in headerList" :key="`report-${item.ID}`" v-slot:[`reportValue_${item.ID}`]="{ row, index }">
-              <template v-if="activeTabName === '对比信息'">
-                <el-input v-if="isEditMode" v-model="row[`reportValue_${item.ID}`]" size="small" />
-                <span v-else :class="{ 'text-red-500': row[`reportValue_${item.ID}`] && parseFloat(row[`reportValue_${item.ID}`]) > 30 }">{{ row[`reportValue_${item.ID}`] }}</span>
-              </template>
-            </template>
+            <!--<template v-for="item in headerList" :key="`report-${item.ID}`" v-slot:[`reportValue_${item.ID}`]="{ row, index }">-->
+            <!--  <template v-if="activeTabName === '对比信息'">-->
+            <!--    <el-input v-if="isEditMode" v-model="row[`reportValue_${item.ID}`]" size="small" />-->
+            <!--    <span v-else :class="{ 'text-red-500': row[`reportValue_${item.ID}`] && parseFloat(row[`reportValue_${item.ID}`]) > 30 }">{{ row[`reportValue_${item.ID}`] }}</span>-->
+            <!--  </template>-->
+            <!--</template>-->
 
             <!-- 非详细信息标签页：可编辑的报告值 -->
             <template #reportValue="{ row, index }">
@@ -241,11 +241,11 @@ const compareColumns = computed(() => {
   // 动态内容 使用后端返回的 headerList
   const dynamicHeader = headerList.value.map((item, index) => {
     return {
-      prop: item.YIQI_PROPS,
+      prop: item.id,
       headerClassName: `batch-header-batch${index + 1}`,
-      label: item.PROJECT_NAME, // 这个label会被插槽替换
+      label: item.itemName, // 这个label会被插槽替换
       minWidth: 200,
-      children: item.CHILDREN.map((child) => ({
+      children: item.children.map((child) => ({
         ...child,
         minWidth: 100
       }))
@@ -357,7 +357,7 @@ const getSelectedItemIds = (selection = selectedQcMaterials.value) => {
  */
 const getCompareListApi = (params) => {
   return new Promise(async (resolve) => {
-    const { tabName, qcMaterialId, selectedMaterialBatchIds, itemIds } = params;
+    const { tabName, insQcMatBathId, selectedMaterialBatchIds, itemIds } = params;
 
     if (!selectedMaterialBatchIds || selectedMaterialBatchIds.length === 0) {
       resolve({ code: 200, data: { records: [], total: 0 } });
@@ -382,7 +382,7 @@ const getCompareListApi = (params) => {
     }
 
     // 其他标签页：调用质控详情接口（根据headerid查询）
-    if (!qcMaterialId) {
+    if (!insQcMatBathId) {
       resolve({ code: 200, data: { records: [], total: 0 } });
       return;
     }
@@ -390,7 +390,7 @@ const getCompareListApi = (params) => {
     const queryParams = {
       outOfIsCal: outOfIsCal.value,
       showUnusedData: showUnusedData.value,
-      insQcMatBathId: qcMaterialId,
+      insQcMatBathId,
       itemIds: itemIds || [],
       startDate: props.dateRange?.[0] || "",
       endDate: props.dateRange?.[1] || ""
@@ -476,7 +476,7 @@ const getRightTableList = async () => {
 
   await compareTableRef.value?.getList({
     tabName: activeTabName.value,
-    qcMaterialId: currentTab?.id,
+    insQcMatBathId: currentTab?.insQcMatBathId,
     selectedMaterialBatchIds: selectedMaterialBatchIds,
     itemIds: getSelectedItemIds()
   });
@@ -507,14 +507,14 @@ const getTabListAndHeaderList = _.debounce(async (materialBatchIds, itemIds) => 
 
     // 处理表头列表，构建动态列配置
     headerList.value = res.data.map((item) => ({
-      YIQI: item.instrumentName,
-      YIQI_PROPS: `batch${item.id}`,
-      ID: item.id,
-      PH: item.batchNumber,
-      CONCENTRATION_LEVEL: item.concentrationName,
-      PROJECT_NAME: item.itemName,
-      COLOR: item.color, // 保存后端返回的颜色字段
-      CHILDREN: (item.fields || []).map((field) => ({
+      // YIQI: item.instrumentName,
+      // id: `batch${item.id}`,
+      id: item.id,
+      // PH: item.batchNumber,
+      // CONCENTRATION_LEVEL: item.concentrationName,
+      itemName: item.itemName,
+      color: item.color, // 保存后端返回的颜色字段
+      children: (item.fields || []).map((field) => ({
         prop: `${field.field}_${item.id}`, //_${item.id}
         label: field.fieldName,
         minWidth: 100
