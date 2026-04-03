@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from "vue-router";
 import { useSso } from "@/stores/sso";
 import { removeToken } from "@/utils/auth";
+import { loginTicket } from "@/api/api.js";
 
 const moduleLoaders = import.meta.glob(["./modules/**/*.js", "!./modules/**/remaining.js"]);
 const loadedRouteKeys = new Set();
@@ -75,9 +76,10 @@ const moduleRoutesReady = (async () => {
 let currentSsoTicketKey = "";
 
 // 单点登录
-const handleSsoLogin = async (queryParams) => {
+const handleSsoLogin = async (to) => {
+  const queryParams = to.query || {};
+
   if (!queryParams.appId || !queryParams.signature) {
-    currentSsoTicketKey = "";
     return false;
   }
 
@@ -91,19 +93,7 @@ const handleSsoLogin = async (queryParams) => {
   removeToken();
 
   try {
-    const { loginTicket } = await import("@/api/api");
-    await loginTicket(
-      {
-        ...queryParams
-      },
-      // {
-      //   path: queryParams.routerPath,
-      //   query: {
-      //     ...queryParams,
-      //     deptId: queryParams.deptCode
-      //   }
-      // }
-    );
+    await loginTicket(queryParams);
   } catch (error) {
     currentSsoTicketKey = "";
     throw error;
@@ -130,7 +120,7 @@ router.beforeEach(async (to) => {
       }
     })
     .then((text) => {
-      const pattern = new RegExp('src="/assets/index.' + "(.*?)" + ".js", "s");
+      const pattern = new RegExp('src="/assets/index.' + "(.*?)" + '.js', "s");
       const matches = (pattern.exec(text) && pattern.exec(text)[0]) || "dev";
       console.log(matches, "版本效验");
       if (localStorage.getItem("viteTagNum") != matches) {
@@ -139,12 +129,12 @@ router.beforeEach(async (to) => {
       localStorage.setItem("viteTagNum", matches || "dev");
     });
 
-  if (await handleSsoLogin(to.query)) {
+  if (await handleSsoLogin(to)) {
     return true;
   }
 
   const storeSso = useSso();
-  console.log("to-path", to.path);
+
   if (to.path == "/ybsh") {
     return true;
   }
@@ -175,7 +165,7 @@ const getUpDate = () => {
         }
       })
       .then((text) => {
-        const pattern = new RegExp('src="/assets/index.' + "(.*?)" + ".js", "s");
+        const pattern = new RegExp('src="/assets/index.' + "(.*?)" + '.js', "s");
         const matches = (pattern.exec(text) && pattern.exec(text)[0]) || "dev";
         if (localStorage.getItem("viteTagNum") != matches) {
           intv = clearInterval(intv);

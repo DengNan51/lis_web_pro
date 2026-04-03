@@ -221,7 +221,6 @@ const getRowStyle = ({ row }) => {
   if (row.invalidTime) return { color: "#D54941" }; // 条码作废
   if (row.cancelSampleTime) return { color: "#8B8B8B" }; // 已取消
   if (row.confirmBarTime) return { color: "#2BA471" }; // 条码已确认
-
 };
 
 // 获取列表数据
@@ -263,7 +262,7 @@ const synchronizeData = async () => {
     await ybcj_getSampleCollectionInfo(obj);
     ElMessage.success("同步成功！");
     handleSearch();
-  } catch { }
+  } catch {}
 };
 // 获取样本类型统计数据
 const getTagCountData = async () => {
@@ -322,9 +321,7 @@ const handleStatusChange = async (action) => {
       needSelection: true,
       handler: async () => {
         const ids = selectedRows.value.map((row) => row.id);
-        const barCodes = Array.from(
-          new Set(selectedRows.value.map((row) => row.barCode ?? row.barcode).filter(Boolean))
-        );
+        const barCodes = Array.from(new Set(selectedRows.value.map((row) => row.barCode ?? row.barcode).filter(Boolean)));
         if (!barCodes.length) {
           throw new Error("条码号为空，无法更新打印状态");
         }
@@ -340,9 +337,7 @@ const handleStatusChange = async (action) => {
       needSelection: true,
       handler: async () => {
         const ids = selectedRows.value.map((row) => row.id);
-        const barCodes = Array.from(
-          new Set(selectedRows.value.map((row) => row.barCode ?? row.barcode).filter(Boolean))
-        );
+        const barCodes = Array.from(new Set(selectedRows.value.map((row) => row.barCode ?? row.barcode).filter(Boolean)));
         if (!barCodes.length) {
           throw new Error("条码号为空，无法更新打印状态");
         }
@@ -382,22 +377,22 @@ const handleStatusChange = async (action) => {
       needSelection: true,
       handler: async () => {
         if (!selectedRows.value?.length) {
-          ElMessage.warning('请选择要预览申请单的数据');
+          ElMessage.warning("请选择要预览申请单的数据");
           return;
         }
 
         if (selectedRows.value.length >= 2) {
-          ElMessage.warning('不支持批量查看申请单')
-          return
+          ElMessage.warning("不支持批量查看申请单");
+          return;
         }
 
         // 打开申请单查看弹窗
         await openTemplatePrint({
           rowData: selectedRows.value,
-          model: 'preview',
-          title: '查看申请单', // 自定义标题
+          model: "preview",
+          title: "查看申请单", // 自定义标题
           showPrintBtn: false, // 隐藏打印按钮
-          silent: false,
+          silent: false
         });
       }
     },
@@ -433,9 +428,9 @@ const handleStatusChange = async (action) => {
 
 // 组件挂载时加载数据
 onMounted(() => {
-  // 检查路由参数中是否有 deptId
-  if (route.query.deptId) {
-    query.wardCode = route.query.deptId;
+  // 检查路由参数中是否有 deptCode
+  if (route.query.deptCode) {
+    query.wardCode = route.query.deptCode;
     query.inpIdList = route.query.inpIdList;
 
     isDeptDisabled.value = true; // 禁用科室下拉框

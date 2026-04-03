@@ -73,29 +73,17 @@ export const login = (data) => {
   });
 };
 // 单点登录使用的接口
-export const loginTicket = (data, routerPush = {}) => {
-  console.log('单点登录---',data,routerPush);
+export const loginTicket = (data) => {
   return loadingFn(
     http.request("post", "/esb/auth/login", {
       data: data
       // baseURL: 'http://10.0.1.183:8180/'
     })
   ).then(async (res) => {
-    console.log('res',res)
+    console.log("res", res);
     await setToken(res.data);
     //创建动态路由
-    await setRouter().then(async () => {
-      // 若是his跳转过来，查看事前详情，则特殊处理
-      if (Object.keys(routerPush).length !== 0) {
-        // 传入数据格式
-        const routerPushData = routerPush
-        console.log('routerPushData',routerPushData)
-        await router.push(routerPushData);
-        return;
-      }
-      // 若只是单点登录，则直接访问默认页面
-      router.push({ path: "/" });
-    });
+    await setRouter();
   });
 };
 //退出登录
