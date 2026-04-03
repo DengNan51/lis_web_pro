@@ -138,7 +138,6 @@ router.beforeEach(async (to) => {
       localStorage.setItem("viteTagNum", matches || "dev");
     });
 
-  console.log(to);
   if (await handleSsoLogin(to.query)) {
     return false;
   }
