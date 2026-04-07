@@ -38,9 +38,10 @@
             </div>
         </div>
 
-        <div class="flex-1 flex flex-col p-[12px]">
+        <div class="flex-1 flex flex-col p-[12px] overflow-hidden">
             <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
-                :indexType="false" :spanMethod="spanMethod" :get-list-api="getListApi" :is-loading="true" />
+                :indexType="false" :spanMethod="spanMethod" :get-list-api="getListApi" :is-loading="true" 
+                :max-height="'100%'" />
         </div>
     </div>
 </template>
@@ -116,7 +117,7 @@ const columns = computed(() => {
 
 const tableData = ref([]);
 
-const spanMethod = ({ row, column, rowIndex, columnIndex }) => {
+const spanMethod = ({ rowIndex, columnIndex }) => {
     if (columnIndex === 0 && tableData.value.length > 0) {
         // 如果是第一行，或者与上一行的 testGroupId 不同
         if (rowIndex === 0 || tableData.value[rowIndex].testGroupId !== tableData.value[rowIndex - 1].testGroupId) {
