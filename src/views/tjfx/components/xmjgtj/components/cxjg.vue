@@ -156,7 +156,7 @@ const getListApi = async (params) => {
       keyword,
       alertLevel,
       testGroupId,
-      isRecheck: isRecheck ? 1 : 0
+      isRecheck: isRecheck ? 1 : null
     });
     if (res.code === 200) {
       const visitTypeMap = {

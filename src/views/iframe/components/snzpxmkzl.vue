@@ -61,7 +61,7 @@
             <div class="flex items-center gap-3 flex-wrap mb-[12px]">
                 <div class="flex items-center gap-[12px] flex-wrap">
                     <span class="text-sm text-gray-600">小组仪器选择</span>
-                    <el-cascader v-model="query2.instrumentId" :options="options" :props="{ multiple: true }"
+                    <el-cascader v-model="query2.instrumentIds" :options="options" :props="{ multiple: true }"
                         collapse-tags collapse-tags-tooltip clearable placeholder="小组仪器选择"
                         @change="handleInstrumentChange" />
 
@@ -75,6 +75,7 @@
             <div class="h-[550px] flex flex-col" v-loading="rightLoading">
                 <ShowTable ref="rightTableRef" :columns="columns2" :get-list-api="getRightList"
                     :pagination-is-show="true" :isShowSelection="true" :row-key="row => row.id || row.itemCode"
+                    :selectable="rightSelectable"
                     @handleSelectionChange="handleRightSelectionChange">
                     <template #isIqc="{ row }">
                         <el-checkbox v-model="row.isIqc" disabled />
@@ -105,13 +106,23 @@ const query = reactive({
 });
 
 const query2 = reactive({
-    instrumentId: "",
+    instrumentIds: [],
     keyword: "",
 });
 
 // 左右表格选中的行
 const leftSelectedRows = ref([]);
 const rightSelectedRows = ref([]);
+
+// 存储左侧列表的所有 id
+const leftItemIds = ref([]);
+
+// 右侧表格复选框是否可选的判断函数
+const rightSelectable = (row) => {
+    // 如果该行的 itemId 在左侧列表中存在，则禁用复选框
+    // 统一转为字符串进行比较
+    return !leftItemIds.value.includes(String(row.itemId));
+};
 
 // loading 状态
 const leftLoading = ref(false);
@@ -146,14 +157,14 @@ const options = ref([])
 const handleInstrumentChange = (value) => {
     if (Array.isArray(value) && value.length > 0) {
         // 提取每个选项的最后一层 id
-        query2.instrumentId = value.map(item => {
+        query2.instrumentIds = value.map(item => {
             if (Array.isArray(item) && item.length > 0) {
                 return item[item.length - 1];
             }
             return item;
         });
     } else {
-        query2.instrumentId = [];
+        query2.instrumentIds = [];
     }
 };
 
@@ -269,7 +280,7 @@ const getLeftList = async (params) => {
             pageSize: params?.pageSize || 20,
         });
         if (res.code === 200) {
-            return {
+            const leftData = {
                 code: 200,
                 data: {
                     records: res.data?.records.map(e => {
@@ -282,6 +293,12 @@ const getLeftList = async (params) => {
                     total: res.data?.total || 0
                 }
             };
+            
+            // 获取左侧所有的 id，用于禁用右侧相同 id 的复选框
+            // 统一转为字符串存储
+            leftItemIds.value = leftData.data.records.map(item => String(item.itemId));
+            
+            return leftData;
         }
         return { code: 200, data: { records: [], total: 0 } };
     } catch (error) {
@@ -321,18 +338,12 @@ const save = async (params) => {
 const getTeamTree = async () => {
     const res = await getTeamTreeApi()
     if (res.code === 200) {
-        options.value = res.data.map(e => {
-            return {
-                label: e.testGroup.tname,
-                value: e.testGroup.id,
-                children: e.instruments.map(item => {
-                    return {
-                        label: item.tname,
-                        value: item.id,
-                    }
-                })
-            }
-        })
+        options.value = res.data.flatMap(e => 
+            e.instruments.map(item => ({
+                label: item.tname,
+                value: item.id,
+            }))
+        )
     } else {
         ElMessage.error(res.msg)
     }
