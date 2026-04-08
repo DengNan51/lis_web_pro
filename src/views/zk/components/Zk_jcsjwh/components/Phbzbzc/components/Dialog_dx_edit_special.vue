@@ -9,10 +9,20 @@ specialList
     <div class="flex gap-4 h-[500px]">
       <!-- 左侧列表区域 -->
       <div class="flex-1 border rounded-md p-2 flex flex-col">
-        <div class="flex-1 overflow-y-auto space-y-1">
-          <div v-for="(item, index) in specialList" :key="index" :class="['p-3 rounded cursor-pointer transition-all', selectedIndex === index ? 'ring-2 ring-blue-500' : '', getItemClass(item.type)]" @click="handleSelectItem(index)">{{ item.label }}:{{ item.result }}</div>
-          <el-empty v-if="specialList.length === 0" description="暂无数据" :image-size="80" />
-        </div>
+        <draggable v-model="specialList" item-key="index"  class="flex-1 overflow-y-auto space-y-1">
+          <template #item="{ element, index }">
+            <div
+              :class="['p-3 rounded cursor-pointer transition-all flex items-center gap-2', selectedIndex === index ? 'ring-2 ring-blue-500' : '', getItemClass(element.type)]"
+              @click="handleSelectItem(index)"
+            >
+              <span class="drag-handle select-none cursor-move opacity-80 hover:opacity-100">⋮⋮</span>
+              <span class="flex-1">{{ element.label }}:{{ element.result }}</span>
+            </div>
+          </template>
+          <template #footer>
+            <el-empty v-if="specialList.length === 0" description="暂无数据" :image-size="80" />
+          </template>
+        </draggable>
       </div>
 
       <!-- 右侧操作区域 -->
@@ -56,6 +66,8 @@ specialList
 import { ref, computed, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { cloneDeep } from "lodash";
+import draggable from "vuedraggable";
+
 const visible = ref(false);
 const specialList = ref([]); // 左侧列表数据
 const selectedIndex = ref(null); // 当前选中的索引
@@ -214,16 +226,10 @@ const handleDelete = () => {
  * 保存 - 前端保存，更新specialInfo
  */
 const handleSave = async () => {
-  if (!currentType.value) {
-    ElMessage.warning("请选择类型");
-    return;
-  }
-
   if (specialList.value.length === 0) {
     ElMessage.warning("请至少添加一项");
     return;
   }
-  sortSpecialList();
 
   try {
     // 前端保存：调用回调函数更新父组件的specialInfo
@@ -272,7 +278,6 @@ const open = async (row, index, callback) => {
     console.log("123", row.dynamicPanelJson);
     // dynamicPanelJson 是json字符串 需要转成list
     specialList.value = cloneDeep(JSON.parse(row.dynamicPanelJson)); // 深拷贝
-    sortSpecialList();
     console.log("456", specialList.value);
   } else {
     // 如果没有specialInfo，使用空数组
@@ -292,4 +297,8 @@ watch(visible, (newVal) => {
 defineExpose({ open });
 </script>
 
-<style scoped></style>
+<style scoped>
+.sortable-ghost {
+  opacity: 0.6;
+}
+</style>
