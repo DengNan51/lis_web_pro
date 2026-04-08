@@ -107,7 +107,7 @@ const handleSearch = async () => {
   tableRef.value?.elTableRef?.toggleAllSelection();
   //获取表格勾选数据
   selectedRows.value = tableRef.value?.elTableRef?.getSelectionRows();
-  query.keyword = "";
+  // query.keyword = "";
 };
 
 const handleSelectionChange = (selection) => {
