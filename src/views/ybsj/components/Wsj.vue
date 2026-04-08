@@ -167,7 +167,7 @@ const columns = [
   { prop: "applyItems", label: "申请项目", minminWidth: 140, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 100 },
   { prop: "patientId", label: "登记号", minWidth: 160 },
-  { prop: "outpatientNum", label: "就诊号", minWidth: 100 },
+  { prop: "visitNo", label: "就诊号", minWidth: 100 },
   // { prop: "hospitalizationNum", label: "住院号", minWidth: 100 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 130 },
   { prop: "applyUserName", label: "申请医师", minWidth: 90 }
