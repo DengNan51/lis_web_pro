@@ -59,7 +59,7 @@ import { cloneDeep } from "lodash";
 const visible = ref(false);
 const specialList = ref([]); // 左侧列表数据
 const selectedIndex = ref(null); // 当前选中的索引
-const currentType = ref("1"); // 当前选择的类型
+const currentType = ref(""); // 当前选择的类型（默认不选中）
 const currentResult = ref(""); // 当前输入的定性结果
 const rowData = ref(null); // 当前编辑的行数据（从父组件传入）
 const rowIndex = ref(null); // 当前行在表格中的索引
@@ -69,8 +69,14 @@ const typeOptions = [
   { value: "1", label: "靶值" },
   { value: "2", label: "失控" },
   { value: "3", label: "警告" },
-  { value: "4", label: "其他" }
+  { value: "4", label: "在控" }
 ];
+// 从上到下展示顺序：失控、警告、在控、靶值（对应从下到上：靶值、在控、警告、失控）
+const TYPE_ORDER = ["2", "3", "4", "1"];
+
+const sortSpecialList = () => {
+  specialList.value.sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type));
+};
 
 /**
  * 判断是否可以上移
@@ -128,6 +134,12 @@ const handleAdd = () => {
     return;
   }
 
+  // 靶值类型最多只能存在一条
+  if (currentType.value === "1" && specialList.value.some((item) => item.type === "1")) {
+    ElMessage.warning("靶值只能存在一个");
+    return;
+  }
+
   // 检查是否已存在相同类型和相同定性结果的项
   const isDuplicate = specialList.value.some(
     (item) => item.result === currentResult.value.trim()
@@ -144,6 +156,7 @@ const handleAdd = () => {
     type: currentType.value,
     result: currentResult.value.trim()
   });
+  sortSpecialList();
 
   // 清空输入
   currentResult.value = "";
@@ -190,7 +203,7 @@ const handleDelete = () => {
     .then(() => {
       specialList.value.splice(selectedIndex.value, 1);
       selectedIndex.value = null;
-      currentType.value = "1";
+      currentType.value = "";
       currentResult.value = "";
       ElMessage.success("删除成功");
     })
@@ -201,10 +214,16 @@ const handleDelete = () => {
  * 保存 - 前端保存，更新specialInfo
  */
 const handleSave = async () => {
+  if (!currentType.value) {
+    ElMessage.warning("请选择类型");
+    return;
+  }
+
   if (specialList.value.length === 0) {
     ElMessage.warning("请至少添加一项");
     return;
   }
+  sortSpecialList();
 
   try {
     // 前端保存：调用回调函数更新父组件的specialInfo
@@ -229,7 +248,7 @@ const handleClose = () => {
   // 清空数据
   specialList.value = [];
   selectedIndex.value = null;
-  currentType.value = "1";
+  currentType.value = "";
   currentResult.value = "";
   rowData.value = null;
   rowIndex.value = null;
@@ -253,6 +272,7 @@ const open = async (row, index, callback) => {
     console.log("123", row.dynamicPanelJson);
     // dynamicPanelJson 是json字符串 需要转成list
     specialList.value = cloneDeep(JSON.parse(row.dynamicPanelJson)); // 深拷贝
+    sortSpecialList();
     console.log("456", specialList.value);
   } else {
     // 如果没有specialInfo，使用空数组
@@ -264,7 +284,7 @@ const open = async (row, index, callback) => {
 watch(visible, (newVal) => {
   if (newVal) {
     selectedIndex.value = null;
-    currentType.value = "1";
+    currentType.value = "";
     currentResult.value = "";
   }
 });
