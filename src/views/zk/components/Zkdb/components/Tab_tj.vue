@@ -73,7 +73,7 @@ const bottomColumns = [
   { prop: "meanDeviationRate", label: "均值偏移率", minWidth: 100, format: (row) => (row.meanDeviationRate ? `${row.meanDeviationRate.toFixed(2)}%` : "") },
   { prop: "outOfControlCount", label: "失控次数", minWidth: 100 },
   { prop: "inControlRate", label: "在控率", minWidth: 100, format: (row) => (row.inControlRate ? `${row.inControlRate.toFixed(2)}%` : "") },
-  { prop: "meanDeviationComplianceRate", label: "均值偏移达标率", minWidth: 140, format: (row) => (row.meanDeviationComplianceRate ? `${(row.meanDeviationComplianceRate * 100).toFixed(2)}%` : "") }
+  { prop: "meanDeviationComplianceRate", label: "均值偏移达标率", minWidth: 140, format: (row) => (row.meanDeviationComplianceRate ? `${(row.meanDeviationComplianceRate).toFixed(2)}%` : "") }
 ];
 
 const month = ref();
