@@ -148,7 +148,7 @@ const columns = [
   { prop: "applyUserName", label: "申请医生", minWidth: 100 },
   { prop: "applyCode", label: "申请单号", minWidth: 140 },
   { prop: "visitTypeName", label: "病人类型", minWidth: 100 },
-  { prop: "outHospitalNo", label: "就诊号", minWidth: 120 },
+  { prop: "visitNo", label: "就诊号", minWidth: 120 },
   // { prop: "inHospitalNo", label: "住院号", minWidth: 120 },
   { prop: "phone", label: "联系电话", minWidth: 140, showOverflowTooltip: true },
   { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
