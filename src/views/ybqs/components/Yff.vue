@@ -150,7 +150,7 @@ const columns = [
   // { prop: "deliveryWay", label: "配送方式", minWidth: 100 },
   // { prop: "deliveryCompany", label: "快递公司", minWidth: 120 },
   // { prop: "deliveryTime", label: "配送时间", minWidth: 160 },
-  { prop: "outHospitalNo", label: "就诊号", minWidth: 100 },
+  { prop: "visitNo", label: "就诊号", minWidth: 100 },
   // { prop: "inHospitalNo", label: "住院号", minWidth: 100 },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
   { prop: "inspectTime", label: "送检时间", minWidth: 160 },

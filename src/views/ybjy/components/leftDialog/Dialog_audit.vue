@@ -37,6 +37,8 @@ import {
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
+import { ybjy_left_checkSettingQuery } from "@/api/server/ybjy/ybjy_left_yb.js";
+
 
 const props = defineProps({
   groupId: {
@@ -189,11 +191,38 @@ const handleConfirm = async () => {
             rowData: currentSampleData.value,
             silent: true,
             silentAction: "upload",
-            showLoading: false
+            showLoading: false,
+            idField: 'id',
           });
         } catch (printError) {
           console.error("审核报告渲染失败:", printError);
           // 打印失败不影响审核流程，只记录错误
+        }
+      } else {
+        // 初审调接口判断是否审核按钮2合1
+        try {
+          const res = await ybjy_left_checkSettingQuery({
+            groupId: props.groupId
+          });
+
+          if (res?.code === 0 || res?.code === 200) {
+            const data = res.data || {};
+            if (data.isAuditSame === 1) {
+              try {
+                await openTemplatePrint({
+                  rowData: currentSampleData.value,
+                  silent: true,
+                  silentAction: "upload",
+                  showLoading: false,
+                  idField: 'id',
+                });
+              } catch (printError) {
+                console.error("审核报告渲染失败:", printError);
+              }
+            }
+          }
+        } catch (error) {
+          console.error("加载审核设置失败:", error);
         }
       }
 

@@ -147,7 +147,7 @@ const columns = [
   { prop: "inspectTime", label: "送检时间", minWidth: 160 },
   { prop: "externalOrgName", label: "送检机构", minWidth: 120 },
   { prop: "sendDeptName", label: "送检科室", minWidth: 120 },
-  { prop: "outHospitalNo", label: "就诊号", minWidth: 100 },
+  { prop: "visitNo", label: "就诊号", minWidth: 100 },
   // { prop: "inHospitalNo", label: "住院号", minWidth: 100 },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
