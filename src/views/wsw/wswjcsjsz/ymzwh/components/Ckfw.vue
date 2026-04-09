@@ -42,6 +42,16 @@
     </div>
     <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
       <ShowTable ref="refRef" class="h-full" :columns="refColumns" :get-list-api="getRefList" :pagination-is-show="false">
+        <!-- 复选框插槽（列顺序靠前：是否使用 / 默认采用 / 是否报告） -->
+        <template #useFlag="{ row }">
+          <el-checkbox v-model="row.useFlag" :true-value="1" :false-value="0" />
+        </template>
+        <template #defaultUseFlag="{ row }">
+          <el-checkbox v-model="row.defaultUseFlag" :true-value="1" :false-value="0" />
+        </template>
+        <template #reportFlag="{ row }">
+          <el-checkbox v-model="row.reportFlag" :true-value="1" :false-value="0" />
+        </template>
         <!-- 下拉选择插槽 -->
         <!-- 微生物 -->
         <template #microbeId="{ row }">
@@ -49,7 +59,7 @@
             v-model="row.microbeId"
             placeholder="请选择"
             clearable
-            class="w-[240px]"
+            class="w-[120px] max-w-full"
             :httpFn="wswwh_getTableList"
             :sendData="{ status: 1, drugSensitiveGroup: props.selectedId }"
             label="tname"
@@ -149,17 +159,6 @@
         </template>
         <template #sddReplace="{ row }">
           <el-input v-model="row.sddReplace" size="small" />
-        </template>
-
-        <!-- 复选框插槽 -->
-        <template #useFlag="{ row }">
-          <el-checkbox v-model="row.useFlag" :true-value="1" :false-value="0" />
-        </template>
-        <template #defaultUseFlag="{ row }">
-          <el-checkbox v-model="row.defaultUseFlag" :true-value="1" :false-value="0" />
-        </template>
-        <template #reportFlag="{ row }">
-          <el-checkbox v-model="row.reportFlag" :true-value="1" :false-value="0" />
         </template>
       </ShowTable>
     </div>
@@ -268,33 +267,33 @@ const editable = ref(true);
 const isManualClearSelection = ref(false); // 标志位：是否是手动清空选中
 
 const refColumns = [
-  { prop: "microbeId", label: "微生物名称", minWidth: 160}, //插槽：下拉
-  { prop: "experimentalTypeName", label: "药敏实验类型", width: 140},
-  { prop: "antibioticName", label: "抗生素名称", minWidth: 160 },
-  { prop: "sampleType", label: "样本类型", width: 140 }, //插槽：下拉
-  { prop: "resultUnit", label: "结果单位", width: 120 }, //插槽：文本输入框
-  { prop: "reportGroup", label: "报告组ABCU", width: 140 }, //插槽：文本输入框
-  // { prop: "refShowLow", label: "参考显示低值", width: 140 }, //插槽：文本输入框（暂时注释）
-  // { prop: "refShowHigh", label: "参考显示高值", width: 140 }, //插槽：文本输入框（暂时注释）
-  { prop: "refLow", label: "参考低值", width: 140 }, //插槽：文本输入框
-  { prop: "refHigh", label: "参考高值", width: 140 }, //插槽：文本输入框
-  { prop: "refRange", label: "参考范围", width: 140 }, //插槽：文本输入框
-  { prop: "sensitiveReplace", label: "S状态替换", width: 140 }, //插槽：文本输入框
-  { prop: "sensitiveResult", label: "S结果备注", width: 140 }, //插槽：文本输入框
-  { prop: "resistantReplace", label: "R状态替换", width: 140 }, //插槽：文本输入框
-  { prop: "resistantResult", label: "R结果备注", width: 140 }, //插槽：文本输入框
-  { prop: "intermeReplace", label: "I状态替换", width: 140 }, //插槽：文本输入框
-  { prop: "intermeResult", label: "I结果备注", width: 140 }, //插槽：文本输入框
-  { prop: "sensitiveResultLevel", label: "S结果警示级别", width: 150 }, //插槽：下拉
-  { prop: "sensitiveResultRemark", label: "S结果警示备注", width: 150 }, //插槽：文本输入框
-  { prop: "resistantResultLevel", label: "R结果警示级别", width: 150 }, //插槽：下拉
-  { prop: "resistantResultRemark", label: "R结果警示备注", width: 150 }, //插槽：文本输入框
-  { prop: "intermeResultLevel", label: "I结果警示级别", width: 150 }, //插槽：下拉
-  { prop: "intermeResultRemark", label: "I结果警示备注", width: 150 }, //插槽：文本输入框
-  { prop: "sddReplace", label: "SDD替换中介", width: 140 }, //插槽：文本输入框
-  { prop: "useFlag", label: "是否使用", width: 100 }, // 插槽：复选框
-  { prop: "defaultUseFlag", label: "默认采用", width: 100 }, //插槽：复选框
-  { prop: "reportFlag", label: "是否报告", width: 100 } //插槽：复选框
+  { prop: "useFlag", label: "是否使用", width: 72, align: "center" },
+  { prop: "defaultUseFlag", label: "默认采用", width: 72, align: "center" },
+  { prop: "reportFlag", label: "是否报告", width: 72, align: "center" },
+  { prop: "microbeId", label: "微生物名称", minWidth: 118 },
+  { prop: "experimentalTypeName", label: "药敏实验类型", width: 102 },
+  { prop: "antibioticName", label: "抗生素名称", minWidth: 118 },
+  { prop: "sampleType", label: "样本类型", width: 108 },
+  { prop: "resultUnit", label: "结果单位", width: 88 },
+  { prop: "reportGroup", label: "报告组ABCU", width: 102 },
+  // { prop: "refShowLow", label: "参考显示低值", width: 140 },
+  // { prop: "refShowHigh", label: "参考显示高值", width: 140 },
+  { prop: "refLow", label: "参考低值", width: 96 },
+  { prop: "refHigh", label: "参考高值", width: 96 },
+  { prop: "refRange", label: "参考范围", width: 102 },
+  { prop: "sensitiveReplace", label: "S状态替换", width: 96 },
+  { prop: "sensitiveResult", label: "S结果备注", width: 96 },
+  { prop: "resistantReplace", label: "R状态替换", width: 96 },
+  { prop: "resistantResult", label: "R结果备注", width: 96 },
+  { prop: "intermeReplace", label: "I状态替换", width: 96 },
+  { prop: "intermeResult", label: "I结果备注", width: 96 },
+  { prop: "sensitiveResultLevel", label: "S结果警示级别", width: 112 },
+  { prop: "sensitiveResultRemark", label: "S结果警示备注", width: 112 },
+  { prop: "resistantResultLevel", label: "R结果警示级别", width: 112 },
+  { prop: "resistantResultRemark", label: "R结果警示备注", width: 112 },
+  { prop: "intermeResultLevel", label: "I结果警示级别", width: 112 },
+  { prop: "intermeResultRemark", label: "I结果警示备注", width: 112 },
+  { prop: "sddReplace", label: "SDD替换中介", width: 96 }
 ];
 
 const refRef = ref();
@@ -312,6 +311,16 @@ const getRefList = async (params) => {
     isSpecifyMicrobe: refQuery.isSpecifyMicrobe, //指定微生物类型
     microbeId: topWswRow.value?.id || "" //微生物ID
   });
+
+  // 列表加载后三个是否一律勾选
+  if (Array.isArray(res?.data?.records)) {
+    res.data.records = res.data.records.map((row) => ({
+      ...row,
+      useFlag: 1,
+      defaultUseFlag: 1,
+      reportFlag: 1
+    }));
+  }
 
   return res;
 };
@@ -395,7 +404,7 @@ const saveRef = async () => {
     const lowNum = parseMaybeNumber(r?.refLow);
     const highNum = parseMaybeNumber(r?.refHigh);
     if (lowNum !== null && highNum !== null && highNum > lowNum) {
-      r.refRange = `≤${row.refHigh} ≥${row.refLow}`;
+      r.refRange = `≤${r.refHigh} ≥${r.refLow}`;
     }
   });
 
