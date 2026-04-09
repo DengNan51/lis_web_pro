@@ -145,7 +145,7 @@ const columns = [
   { prop: "sampleTime", label: "采样时间", width: 160 },
   { prop: "sampleUser", label: "采样人", width: 100 },
   { prop: "packageCode", label: "包装条码", width: 130 },
-  { prop: "visitNo", label: "登记号", width: 120 },
+  { prop: "patientId", label: "登记号", width: 120 },
   { prop: "patientName", label: "患者姓名", width: 100 },
   { prop: "patientSexName", label: "性别", width: 60 },
   { prop: "patientAge", label: "年龄", width: 80 },

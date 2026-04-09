@@ -478,7 +478,7 @@ const getRightTableList = async () => {
     tabName: activeTabName.value,
     insQcMatBathId: currentTab?.insQcMatBathId,
     selectedMaterialBatchIds: selectedMaterialBatchIds,
-    itemIds: getSelectedItemIds()
+    itemIds: activeTabName.value == "对比信息" ? getSelectedItemIds() : currentTab?.itemId ? [currentTab.itemId] : []
   });
 };
 /**
