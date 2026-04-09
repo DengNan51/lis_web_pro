@@ -253,6 +253,15 @@ const zChartDataList = ref([]);
 // 定性图表数据
 const qualitativeChartDataList = ref([]);
 
+/** 失控是否处理：0-未处理, 1-已处理, 2-已审核；无值显示空 */
+const formatOutOfIsProcessed = (row) => {
+  const v = row?.outOfIsProcessed;
+  if (v === null || v === undefined || v === "") return "";
+  const n = Number(v);
+  const map = { 0: "未处理", 1: "已处理", 2: "已审核" };
+  return map[n] ?? "";
+};
+
 // 左侧表格列配置
 const leftColumns = ref([
   { prop: "qcName", label: "仪器质控物", minWidth: 100 },
@@ -285,6 +294,9 @@ const rightColumns = ref([
   { prop: "qualitativeDesc", label: "定性描述", minWidth: 100, slotName: "qualitativeDesc" },
   { prop: "statusName", label: "是否使用", minWidth: 80 },
   { prop: "qcOperatorName", label: "操作者", minWidth: 80 },
+  { prop: "outOfIsProcessed", label: "失控是否处理", minWidth: 100, format: formatOutOfIsProcessed },
+  { prop: "outOfControlReason", label: "失控原因", minWidth: 120 },
+  { prop: "outOfCorrectiveMeasure", label: "失控纠正措施", minWidth: 120 },
   { prop: "remark", label: "备注", minWidth: 100, slotName: "remark" }
 ]);
 
