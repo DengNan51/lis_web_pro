@@ -47,7 +47,7 @@ const columns = computed(() => [
   { prop: "code", label: "项目编码", width: 140 },
   { prop: "tname", label: "项目名称", minWidth: 180, showOverflowTooltip: true },
   { prop: "enName", label: "英文名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "quickCode", label: "快捷码", width: 120 },
+  { prop: "nameShort", label: "快捷码", width: 120 },
   { prop: "sampleGroupName", label: "检验组", width: 120, hidden: props.selectedRow.splitFlag === 0 },
   { prop: "mergeReportFlag", label: "是否合并报告", width: 120, hidden: props.selectedRow.splitFlag === 0 }
 ]);

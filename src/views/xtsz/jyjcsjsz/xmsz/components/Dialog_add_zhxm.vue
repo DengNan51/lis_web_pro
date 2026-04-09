@@ -15,22 +15,14 @@
           <div class="text-[#666]">{{ leftTitle }}</div>
         </div>
         <div class="flex-1 min-h-0 overflow-auto">
-          <ShowTable
-            ref="leftTbl"
-            class="flex-1"
-            :columns="leftColumns"
-            :is-show-selection="true"
-            :pagination-is-show="true"
-            :get-list-api="leftApi"
-            @handleSelectionChange="onLeftSelection"
-          />
+          <ShowTable ref="leftTbl" class="flex-1" :columns="leftColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="leftApi" @handleSelectionChange="onLeftSelection" />
         </div>
       </div>
 
       <!-- 中间按钮 -->
       <div class="w-[80px] flex flex-col items-center justify-center gap-3">
         <el-button type="primary" @click="moveToLeft" :disabled="!rightSel.length">< 加入</el-button>
-        <el-button type="primary" @click="moveToRight" :disabled="!leftSel.length" style="margin-left: 0;">移除 ></el-button>
+        <el-button type="primary" @click="moveToRight" :disabled="!leftSel.length" style="margin-left: 0">移除 ></el-button>
       </div>
 
       <!-- 右：全部项目 -->
@@ -42,15 +34,7 @@
           </div>
         </div>
         <div class="flex-1 min-h-0 overflow-auto">
-          <ShowTable
-            ref="rightTbl"
-            class="flex-1"
-            :columns="rightColumns"
-            :is-show-selection="true"
-            :pagination-is-show="true"
-            :get-list-api="rightApi"
-            @handleSelectionChange="onRightSelection"
-          />
+          <ShowTable ref="rightTbl" class="flex-1" :columns="rightColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="rightApi" @handleSelectionChange="onRightSelection" />
         </div>
       </div>
     </div>
@@ -58,118 +42,122 @@
 </template>
 
 <script setup>
-import { ref, reactive, nextTick, computed } from 'vue'
-import { ElMessage } from 'element-plus'
-import ShowTable from '@/components/showTable/index.vue'
-import { xmsz_zhxm_save,xmsz_zhxm_del, xmsz_zhxm_getTableList,xmsz_getTableList } from '@/api/server/xtsz/jyjcsjsz/jyjcsjsz'
+import { ref, reactive, nextTick, computed } from "vue";
+import { ElMessage } from "element-plus";
+import ShowTable from "@/components/showTable/index.vue";
+import { xmsz_zhxm_save, xmsz_zhxm_del, xmsz_zhxm_getTableList, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
-  selectedName: { type: String, default: '' },
-})
-const emits = defineEmits(['success'])
+  selectedName: { type: String, default: "" }
+});
+const emits = defineEmits(["success"]);
 
-const visible = ref(false)
-const leftTbl = ref(null)
-const rightTbl = ref(null)
+const visible = ref(false);
+const leftTbl = ref(null);
+const rightTbl = ref(null);
 
-const leftTitle = computed(() => (props.selectedName ? `${props.selectedName} 关联项目` : '已关联项目'))
+const leftTitle = computed(() => (props.selectedName ? `${props.selectedName} 关联项目` : "已关联项目"));
 
 // 搜索
-const leftKeyword = ref('')
-const rightKeyword = ref('')
+const leftKeyword = ref("");
+const rightKeyword = ref("");
 
 // 列配置
 const leftColumns = [
-  { prop: 'code', label: '项目编码', width: 120 },
-  { prop: 'tname', label: '项目名称', minWidth: 160 },
-  { prop: 'enName', label: '英文名称', minWidth: 120 },
-  { prop: 'quickCode', label: '快捷码', width: 100 },
-]
+  { prop: "code", label: "项目编码", width: 120 },
+  { prop: "tname", label: "项目名称", minWidth: 160 },
+  { prop: "enName", label: "英文名称", minWidth: 120 },
+  { prop: "nameShort", label: "快捷码", width: 100 }
+];
 const rightColumns = [
-  { prop: 'code', label: '项目编码', width: 120 },
-  { prop: 'tname', label: '项目名称', minWidth: 160 },
-  { prop: 'enName', label: '英文名称', minWidth: 120 },
-  { prop: 'quickCode', label: '快捷码', width: 100 },
-]
+  { prop: "code", label: "项目编码", width: 120 },
+  { prop: "tname", label: "项目名称", minWidth: 160 },
+  { prop: "enName", label: "英文名称", minWidth: 120 },
+  { prop: "nameShort", label: "快捷码", width: 100 }
+];
 
 // 数据接口
 const leftApi = async (params) => {
-  const pageNum = params?.currentPage || 1
-  const pageSize = params?.pageSize || 10
-  const keyword = leftKeyword.value || ''
-  const itemId = props.selectedId
-  const res = await xmsz_zhxm_getTableList({ pageNum, pageSize, keyword, itemId })
-  return res
-}
+  const pageNum = params?.currentPage || 1;
+  const pageSize = params?.pageSize || 10;
+  const keyword = leftKeyword.value || "";
+  const itemId = props.selectedId;
+  const res = await xmsz_zhxm_getTableList({ pageNum, pageSize, keyword, itemId });
+  return res;
+};
 const rightApi = async (params) => {
-  const pageNum = params?.currentPage || 1
-  const pageSize = params?.pageSize || 10
-  const keyword = rightKeyword.value || ''
-  const res = await xmsz_getTableList({ pageNum, pageSize, keyword,
+  const pageNum = params?.currentPage || 1;
+  const pageSize = params?.pageSize || 10;
+  const keyword = rightKeyword.value || "";
+  const res = await xmsz_getTableList({
+    pageNum,
+    pageSize,
+    keyword,
     // itemType:'3',//固定默认传3
-    selectedItemId:props.selectedId,
-   })
-  return res
-}
+    selectedItemId: props.selectedId
+  });
+  return res;
+};
 
 // 勾选
-const leftSel = ref([])
-const rightSel = ref([])
-const onLeftSelection = (rows) => (leftSel.value = rows || [])
-const onRightSelection = (rows) => (rightSel.value = rows || [])
+const leftSel = ref([]);
+const rightSel = ref([]);
+const onLeftSelection = (rows) => (leftSel.value = rows || []);
+const onRightSelection = (rows) => (rightSel.value = rows || []);
 
 // 转移
 const moveToLeft = async () => {
-  if (!rightSel.value.length) return
-  const itemIds = rightSel.value.map(r => r.id)
-  const res = await xmsz_zhxm_save({ itemId:props.selectedId, itemIds })
+  if (!rightSel.value.length) return;
+  const itemIds = rightSel.value.map((r) => r.id);
+  const res = await xmsz_zhxm_save({ itemId: props.selectedId, itemIds });
   if (res?.code === 0 || res?.code === 200) {
-    ElMessage.success('加入成功')
-    rightSel.value = []
+    ElMessage.success("加入成功");
+    rightSel.value = [];
     nextTick(() => {
-      rightTbl.value?.getList({}, true)
-      leftTbl.value?.getList({}, true)
-    })
-    emits('success')
+      rightTbl.value?.getList({}, true);
+      leftTbl.value?.getList({}, true);
+    });
+    emits("success");
   }
-}
+};
 const moveToRight = async () => {
-  if (!leftSel.value.length) return
-  const ids = leftSel.value.map(r => r.id)
-  const res = await xmsz_zhxm_del({ ids })
+  if (!leftSel.value.length) return;
+  const ids = leftSel.value.map((r) => r.id);
+  const res = await xmsz_zhxm_del({ ids });
   if (res?.code === 0 || res?.code === 200) {
-    ElMessage.success('移除成功')
-    leftSel.value = []
+    ElMessage.success("移除成功");
+    leftSel.value = [];
     nextTick(() => {
-      rightTbl.value?.getList({}, true)
-      leftTbl.value?.getList({}, true)
-    })
-    emits('success')
+      rightTbl.value?.getList({}, true);
+      leftTbl.value?.getList({}, true);
+    });
+    emits("success");
   }
-}
+};
 
 // 重置与保存（移除原本的本地保存逻辑）
 
 // 打开
 const open = () => {
-  rightKeyword.value = ''
-  visible.value = true
+  rightKeyword.value = "";
+  visible.value = true;
   nextTick(() => {
-    leftTbl.value?.getList({}, true)
-    rightTbl.value?.getList({}, true)
-  })
-}
-const onClose = () => { 
-  leftSel.value = []
-  rightSel.value = []
-  visible.value = false
-  emits('success')
- }
+    leftTbl.value?.getList({}, true);
+    rightTbl.value?.getList({}, true);
+  });
+};
+const onClose = () => {
+  leftSel.value = [];
+  rightSel.value = [];
+  visible.value = false;
+  emits("success");
+};
 
-defineExpose({ open })
+defineExpose({ open });
 </script>
 
 <style scoped>
-:deep(.el-dialog__body) { overflow: hidden; }
+:deep(.el-dialog__body) {
+  overflow: hidden;
+}
 </style>
-
