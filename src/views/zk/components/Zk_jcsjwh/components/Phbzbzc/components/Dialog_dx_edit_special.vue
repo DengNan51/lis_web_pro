@@ -9,10 +9,20 @@ specialList
     <div class="flex gap-4 h-[500px]">
       <!-- 左侧列表区域 -->
       <div class="flex-1 border rounded-md p-2 flex flex-col">
-        <div class="flex-1 overflow-y-auto space-y-1">
-          <div v-for="(item, index) in specialList" :key="index" :class="['p-3 rounded cursor-pointer transition-all', selectedIndex === index ? 'ring-2 ring-blue-500' : '', getItemClass(item.type)]" @click="handleSelectItem(index)">{{ item.label }}:{{ item.result }}</div>
-          <el-empty v-if="specialList.length === 0" description="暂无数据" :image-size="80" />
-        </div>
+        <draggable v-model="specialList" item-key="index"  class="flex-1 overflow-y-auto space-y-1">
+          <template #item="{ element, index }">
+            <div
+              :class="['p-3 rounded cursor-pointer transition-all flex items-center gap-2', selectedIndex === index ? 'ring-2 ring-blue-500' : '', getItemClass(element.type)]"
+              @click="handleSelectItem(index)"
+            >
+              <span class="drag-handle select-none cursor-move opacity-80 hover:opacity-100">⋮⋮</span>
+              <span class="flex-1">{{ element.label }}:{{ element.result }}</span>
+            </div>
+          </template>
+          <template #footer>
+            <el-empty v-if="specialList.length === 0" description="暂无数据" :image-size="80" />
+          </template>
+        </draggable>
       </div>
 
       <!-- 右侧操作区域 -->
@@ -56,10 +66,12 @@ specialList
 import { ref, computed, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { cloneDeep } from "lodash";
+import draggable from "vuedraggable";
+
 const visible = ref(false);
 const specialList = ref([]); // 左侧列表数据
 const selectedIndex = ref(null); // 当前选中的索引
-const currentType = ref("1"); // 当前选择的类型
+const currentType = ref(""); // 当前选择的类型（默认不选中）
 const currentResult = ref(""); // 当前输入的定性结果
 const rowData = ref(null); // 当前编辑的行数据（从父组件传入）
 const rowIndex = ref(null); // 当前行在表格中的索引
@@ -69,8 +81,14 @@ const typeOptions = [
   { value: "1", label: "靶值" },
   { value: "2", label: "失控" },
   { value: "3", label: "警告" },
-  { value: "4", label: "其他" }
+  { value: "4", label: "在控" }
 ];
+// 从上到下展示顺序：失控、警告、在控、靶值（对应从下到上：靶值、在控、警告、失控）
+const TYPE_ORDER = ["2", "3", "4", "1"];
+
+const sortSpecialList = () => {
+  specialList.value.sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type));
+};
 
 /**
  * 判断是否可以上移
@@ -128,6 +146,12 @@ const handleAdd = () => {
     return;
   }
 
+  // 靶值类型最多只能存在一条
+  if (currentType.value === "1" && specialList.value.some((item) => item.type === "1")) {
+    ElMessage.warning("靶值只能存在一个");
+    return;
+  }
+
   // 检查是否已存在相同类型和相同定性结果的项
   const isDuplicate = specialList.value.some(
     (item) => item.result === currentResult.value.trim()
@@ -144,6 +168,7 @@ const handleAdd = () => {
     type: currentType.value,
     result: currentResult.value.trim()
   });
+  sortSpecialList();
 
   // 清空输入
   currentResult.value = "";
@@ -190,7 +215,7 @@ const handleDelete = () => {
     .then(() => {
       specialList.value.splice(selectedIndex.value, 1);
       selectedIndex.value = null;
-      currentType.value = "1";
+      currentType.value = "";
       currentResult.value = "";
       ElMessage.success("删除成功");
     })
@@ -229,7 +254,7 @@ const handleClose = () => {
   // 清空数据
   specialList.value = [];
   selectedIndex.value = null;
-  currentType.value = "1";
+  currentType.value = "";
   currentResult.value = "";
   rowData.value = null;
   rowIndex.value = null;
@@ -264,7 +289,7 @@ const open = async (row, index, callback) => {
 watch(visible, (newVal) => {
   if (newVal) {
     selectedIndex.value = null;
-    currentType.value = "1";
+    currentType.value = "";
     currentResult.value = "";
   }
 });
@@ -272,4 +297,8 @@ watch(visible, (newVal) => {
 defineExpose({ open });
 </script>
 
-<style scoped></style>
+<style scoped>
+.sortable-ghost {
+  opacity: 0.6;
+}
+</style>

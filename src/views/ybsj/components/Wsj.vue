@@ -145,7 +145,7 @@ const tagCount = ref([]);
 
 // 取消采样弹窗的表格列配置
 const cancelColumns = [
-  { prop: "visitNo", label: "登记号", width: 120 },
+  { prop: "patientId", label: "登记号", width: 120 },
   { prop: "patientName", label: "患者姓名", width: 100 },
   { prop: "barCode", label: "条码号", width: 150 },
   { prop: "sampleTime", label: "采样时间", width: 160 },

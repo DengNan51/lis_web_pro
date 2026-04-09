@@ -40,6 +40,12 @@ export const ph_getTableList = (data) => {
     data: data
   });
 };
+//质控物及批号---批号列表查询（不分页，仅返回有效期内的批号）
+export const ph_getBatchList = (data) => {
+  return http.request("get", "/qc/base/material/batch/list", {
+    params: data
+  });
+};
 //质控物及批号---新增批号
 export const ph_add = (data) => {
   return http.request("post", "/qc/base/material/batch", {

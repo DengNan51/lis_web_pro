@@ -35,7 +35,7 @@
           placeholder="请选择质控物及批号"
           clearable
           class="w-full"
-          :httpFn="ph_getTableList"
+          :httpFn="ph_getBatchList"
           :sendData="{ qcMaterialId: form.qcMaterialId }"
           label="batchName"
           value="id"
@@ -81,7 +81,7 @@ import {
 } from "@/api/server/zk/Zkjcsjwh.js";
 import {
   zkw_getTableList, //质控物
-  ph_getTableList //批号
+  ph_getBatchList //批号
 } from "@/api/server/zk/Zkjcsjwh.js";
 const emits = defineEmits(["success"]);
 
