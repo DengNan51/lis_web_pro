@@ -170,7 +170,7 @@
                 <el-table-column prop="unit" label="单位" min-width="80" />
                 <el-table-column prop="referenceRange" label="参考范围" min-width="160" />
 
-                <el-table-column prop="detectionMethod" label="检测方法" min-width="110" />
+                <!-- <el-table-column prop="detectionMethod" label="检测方法" min-width="110" /> -->
 
                 <el-table-column prop="alertLevel" label="警示级别" min-width="110">
                   <template #default="{ row }">
