@@ -43,6 +43,7 @@
     "radash": "^12.1.0",
     "rimraf": "^5.0.7",
     "sortablejs": "^1.15.6",
+    "vuedraggable": "^4.1.0",
     "qrious": "^4.0.2",
     "uuid": "^11.0.3",
     "vue": "^3.4.21",

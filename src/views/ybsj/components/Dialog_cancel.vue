@@ -53,7 +53,7 @@ const props = defineProps({
   columns: {
     type: Array,
     default: () => [
-      { prop: "registrationNo", label: "登记号", width: 120 },
+      { prop: "patientId", label: "登记号", width: 120 },
       { prop: "patientName", label: "患者姓名", width: 100 },
       { prop: "barcode", label: "条码号", width: 150 },
       { prop: "sampleTime", label: "送检时间", width: 160 },

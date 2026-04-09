@@ -63,7 +63,20 @@
     </div>
 
     <div class="flex-1 mt-2">
-      <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true" :get-list-api="getListApi" :is-loading="true" />
+      <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true" :get-list-api="getListApi" :is-loading="true">
+        <!-- 检验结果插槽 -->
+        <template #resultValue="{ row }">
+          <span :style="{ color: [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }">
+            {{ row.resultValue }}
+          </span>
+        </template>
+        <!-- 单位插槽 -->
+        <template #resultStatus="{ row }">
+          <span :style="{ color: [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }">
+            {{ row.resultStatus }}
+          </span>
+        </template>
+      </ShowTable>
     </div>
   </div>
 </template>
@@ -143,7 +156,7 @@ const getListApi = async (params) => {
       keyword,
       alertLevel,
       testGroupId,
-      isRecheck: isRecheck ? 1 : 0
+      isRecheck: isRecheck ? 1 : null
     });
     if (res.code === 200) {
       const visitTypeMap = {

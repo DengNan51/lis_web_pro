@@ -123,7 +123,7 @@ const columns = [
   { prop: "sampleStatus", label: "样本状态", minWidth: 100 },
   { prop: "tubeType", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "reviewBatch", label: "审核批次", minWidth: 100 },
-  { prop: "outpatientNo", label: "就诊号", minWidth: 100 },
+  { prop: "visitNo", label: "就诊号", minWidth: 100 },
   // { prop: "inpatientNo", label: "住院号", minWidth: 100 },
   { prop: "barcode", label: "条码号", minWidth: 140 },
   { prop: "packageNo", label: "包裹号", minWidth: 120 },

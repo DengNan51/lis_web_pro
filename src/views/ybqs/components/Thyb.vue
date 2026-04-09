@@ -118,7 +118,7 @@ const columns = [
   { prop: "distributionTime", label: "分发时间", minWidth: 160 },
   { prop: "deliveryMethod", label: "配送方式", minWidth: 120 },
   { prop: "expressCompany", label: "快递公司", minWidth: 120 },
-  { prop: "outpatientNo", label: "就诊号", minWidth: 100 }
+  { prop: "visitNo", label: "就诊号", minWidth: 100 }
 ];
 
 // 获取Mock数据

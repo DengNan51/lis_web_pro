@@ -228,6 +228,9 @@ const formConfig = computed(() => [
       pageSizeKey: "pageSize",
       pageKey: "pageNum",
       listName: "records",
+      label: "name",
+      // diagName 这里要保存诊断展示文本，不要保存编码值
+      value: "name",
       sendData: { type: "icd" },
       httpFn: getDictList
     }

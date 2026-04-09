@@ -145,7 +145,7 @@ const tagCount = ref([]);
 
 // 取消采样弹窗的表格列配置
 const cancelColumns = [
-  { prop: "visitNo", label: "登记号", width: 120 },
+  { prop: "patientId", label: "登记号", width: 120 },
   { prop: "patientName", label: "患者姓名", width: 100 },
   { prop: "barCode", label: "条码号", width: 150 },
   { prop: "sampleTime", label: "采样时间", width: 160 },
@@ -167,7 +167,7 @@ const columns = [
   { prop: "applyItems", label: "申请项目", minminWidth: 140, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 100 },
   { prop: "patientId", label: "登记号", minWidth: 160 },
-  { prop: "outpatientNum", label: "就诊号", minWidth: 100 },
+  { prop: "visitNo", label: "就诊号", minWidth: 100 },
   // { prop: "hospitalizationNum", label: "住院号", minWidth: 100 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 130 },
   { prop: "applyUserName", label: "申请医师", minWidth: 90 }
@@ -370,9 +370,9 @@ const handleConfirm = async (action) => {
 
 // 组件挂载时加载数据
 onMounted(() => {
-  // 检查路由参数中是否有 deptId
-  if (route.query.deptId) {
-    query.wardCode = route.query.deptId;
+  // 检查路由参数中是否有 deptCode
+  if (route.query.deptCode) {
+    query.wardCode = route.query.deptCode;
     query.inpIdList = route.query.inpIdList;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }

@@ -148,7 +148,7 @@ const columns = [
   { prop: "applyUserName", label: "申请医生", minWidth: 100 },
   { prop: "applyCode", label: "申请单号", minWidth: 140 },
   { prop: "visitTypeName", label: "病人类型", minWidth: 100 },
-  { prop: "outHospitalNo", label: "就诊号", minWidth: 120 },
+  { prop: "visitNo", label: "就诊号", minWidth: 120 },
   // { prop: "inHospitalNo", label: "住院号", minWidth: 120 },
   { prop: "phone", label: "联系电话", minWidth: 140, showOverflowTooltip: true },
   { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
@@ -325,9 +325,9 @@ const handleStatusChange = async (action) => {
 
 // 组件挂载时加载数据
 onMounted(() => {
-  // 检查路由参数中是否有 deptId
-  if (route.query.deptId) {
-    query.wardCode = route.query.deptId;
+  // 检查路由参数中是否有 deptCode
+  if (route.query.deptCode) {
+    query.wardCode = route.query.deptCode;
     query.inpIdList = route.query.inpIdList;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }

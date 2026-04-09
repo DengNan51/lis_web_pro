@@ -79,7 +79,7 @@ const rightColumns = [
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "barCode", label: "条码号", minWidth: 100 },
   { prop: "patientName", label: "患者姓名", minWidth: 100 },
-  { prop: "visitNo", label: "登记号", minWidth: 120 }
+  { prop: "patientId", label: "登记号", minWidth: 120 }
 ];
 
 // 使用通用的 PDF 打印 Hook

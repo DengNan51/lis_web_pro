@@ -6,7 +6,7 @@
       <el-form-item label="审核人" prop="username" class="relative">
         <searchSelectVal v-model="form.username" placeholder="请选择" clearable :httpFn="getUserListByGroup"
           :sendData="{ status: 1 }" label="name" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum"
-          :includeKeyword="true" :defaults="[]" />
+          :includeKeyword="true" :defaults="reviewerDefaults" />
       </el-form-item>
 
       <!-- 审核人密码 -->
@@ -31,12 +31,14 @@
 import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import {
-  getUserListByGroup, //获取当前检验组下的用户
-  ybjy_left_firstCheck, //初审
-  ybjy_left_secondCheck //复审
+  getUserListByGroup, // 获取当前检验组下的用户
+  ybjy_left_firstCheck, // 初审
+  ybjy_left_secondCheck // 复审
 } from "@/api/server/ybjy/ybjy_left_yb.js";
-import { useTemplatePrint } from '@/hooks/useTemplatePrint';
-import DialogTemplatePrint from '@/components/templatePrint/index.vue';
+import { useTemplatePrint } from "@/hooks/useTemplatePrint";
+import DialogTemplatePrint from "@/components/templatePrint/index.vue";
+import { ybjy_left_checkSettingQuery } from "@/api/server/ybjy/ybjy_left_yb.js";
+
 
 const props = defineProps({
   groupId: {
@@ -73,6 +75,24 @@ const auditTypeText = computed(() => {
   return props.auditType === "firstCheck" ? "初审" : "审核";
 });
 
+// 读取当前登录用户，默认带出审核人
+const getCurrentUser = () => {
+  let userInfo = {};
+
+  try {
+    userInfo = JSON.parse(localStorage.getItem("user-info") || "{}");
+  } catch (error) {
+    userInfo = {};
+  }
+
+  const userData = userInfo?.data || {};
+
+  return {
+    id: userData.user_id ?? userData.userId ?? userData.id ?? "",
+    name: userData.name ?? userData.nickname ?? userData.username ?? ""
+  };
+};
+
 // 表单数据
 const form = reactive({
   username: "",
@@ -85,14 +105,20 @@ const rules = {
   password: [{ required: true, message: "请输入审核人密码", trigger: "blur" }]
 };
 
-// 用户选项（模拟数据，实际应从接口获取）
-const userOptions = ref([
-  { id: "1", name: "张三" },
-  { id: "2", name: "李四" },
-  { id: "3", name: "王五" },
-  { id: "4", name: "赵六" },
-  { id: "5", name: "钱七" }
-]);
+// 给下拉补默认项，避免初始化后只选中 id 不显示姓名
+const reviewerDefaults = computed(() => {
+  const currentUser = getCurrentUser();
+
+  if (!currentUser.id || !currentUser.name) {
+    return [];
+  }
+
+  if (`${form.username}` !== `${currentUser.id}`) {
+    return [];
+  }
+
+  return [{ id: currentUser.id, name: currentUser.name }];
+});
 
 /**
  * 打开弹框
@@ -106,7 +132,7 @@ const open = (sampleData) => {
   currentSampleData.value = sampleData;
   dialogVisible.value = true;
 
-  // 重置表单
+  // 重置表单，并默认选中当前登录用户
   resetForm();
 };
 
@@ -122,7 +148,9 @@ const handleClose = () => {
  * 重置表单
  */
 const resetForm = () => {
-  form.username = "";
+  const currentUser = getCurrentUser();
+
+  form.username = currentUser.id || "";
   form.password = "";
   formRef.value?.clearValidate();
 };
@@ -162,12 +190,39 @@ const handleConfirm = async () => {
           await openTemplatePrint({
             rowData: currentSampleData.value,
             silent: true,
-            silentAction: 'upload',
-            showLoading: false
+            silentAction: "upload",
+            showLoading: false,
+            idField: 'id',
           });
         } catch (printError) {
-          console.error('审核报告渲染失败:', printError);
+          console.error("审核报告渲染失败:", printError);
           // 打印失败不影响审核流程，只记录错误
+        }
+      } else {
+        // 初审调接口判断是否审核按钮2合1
+        try {
+          const res = await ybjy_left_checkSettingQuery({
+            groupId: props.groupId
+          });
+
+          if (res?.code === 0 || res?.code === 200) {
+            const data = res.data || {};
+            if (data.isAuditSame === 1) {
+              try {
+                await openTemplatePrint({
+                  rowData: currentSampleData.value,
+                  silent: true,
+                  silentAction: "upload",
+                  showLoading: false,
+                  idField: 'id',
+                });
+              } catch (printError) {
+                console.error("审核报告渲染失败:", printError);
+              }
+            }
+          }
+        } catch (error) {
+          console.error("加载审核设置失败:", error);
         }
       }
 

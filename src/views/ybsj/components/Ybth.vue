@@ -145,7 +145,7 @@ const columns = [
   { prop: "sampleTime", label: "采样时间", width: 160 },
   { prop: "sampleUser", label: "采样人", width: 100 },
   { prop: "packageCode", label: "包装条码", width: 130 },
-  { prop: "visitNo", label: "登记号", width: 120 },
+  { prop: "patientId", label: "登记号", width: 120 },
   { prop: "patientName", label: "患者姓名", width: 100 },
   { prop: "patientSexName", label: "性别", width: 60 },
   { prop: "patientAge", label: "年龄", width: 80 },
@@ -338,9 +338,9 @@ const handleConfig = async (action) => {
 
 // 组件挂载时加载数据
 onMounted(() => {
-  // 检查路由参数中是否有 deptId
-  if (route.query.deptId) {
-    query.wardCode = route.query.deptId;
+  // 检查路由参数中是否有 deptCode
+  if (route.query.deptCode) {
+    query.wardCode = route.query.deptCode;
     query.inpIdList = route.query.inpIdList;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }

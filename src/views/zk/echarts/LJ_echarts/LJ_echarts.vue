@@ -223,9 +223,9 @@ const initOrUpdateChart = () => {
     if (echartsConfig.xAxisType === "batch") {
       return item.batch || index + 1;
     } else {
-      // 日期模式：取日期全部分
+      // 日期模式：只保留日期，去掉时分秒
       const dateStr = item.date || index + 1;
-      return dateStr;
+      return dayjs(dateStr).format("YYYY-MM-DD");
     }
   });
   // console.log("xAxisValues--------1111111111111111111", xAxisValues);
