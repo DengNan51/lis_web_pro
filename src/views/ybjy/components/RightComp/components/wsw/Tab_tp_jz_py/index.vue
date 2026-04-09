@@ -495,16 +495,10 @@ const handleAdd = (tableKey) => {
 
 const handleEdit = (tableKey) => {
   const s = getTableState(tableKey);
-  
-  if (!s.data.value || s.data.value.length === 0) {
-    return ElMessage.warning("当前表格没有数据可编辑");
-  }
-  
-  // 将当前表格中的所有行都变成编辑状态
-  s.data.value.forEach((row) => {
-    row.__editing = true;
-    normalizeRowForEdit(row, s.cols.value);
-  });
+  const row = selected[s.selectedKey];
+  if (!row) return ElMessage.warning("请先选择一行");
+  row.__editing = true;
+  normalizeRowForEdit(row, s.cols.value);
 };
 
 const handleSave = async (tableKey) => {

@@ -54,7 +54,7 @@ const userList = ref([]); // 用户列表
 const emits = defineEmits(["success"]);
 const tableRef = ref();
 const columns = [
-  { label: "登记号", prop: "visitNo", width: 120 },
+  { label: "登记号", prop: "patientId", width: 120 },
   { label: "患者姓名", prop: "patientName", width: 100 },
   { label: "条码号", prop: "barCode", width: 140 },
   { label: "申请项目", prop: "applyItems", minWidth: 150, showOverflowTooltip: true },

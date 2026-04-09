@@ -360,15 +360,10 @@ const handleAdd = () => {
 
 // 选中行激活编辑状态
 const handleEdit = () => {
-  if (!smearData.value || smearData.value.length === 0) {
-    return ElMessage.warning("当前表格没有数据可编辑");
-  }
-  
-  // 将当前表格中的所有行都变成编辑状态
-  smearData.value.forEach((row) => {
-    row.__editing = true;
-    normalizeRowForEdit(row);
-  });
+  const row = selected.smear;
+  if (!row) return ElMessage.warning("请先选择一行");
+  row.__editing = true;
+  normalizeRowForEdit(row);
 };
 
 // tp_save 保存：按“表格当前行对象”的字段结构提交，同时剔除前端临时字段

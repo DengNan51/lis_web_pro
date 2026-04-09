@@ -607,7 +607,7 @@ const columnControls = ref([
   { prop: "bedNo", label: "床号", minWidth: 120, visible: true },
 
   { prop: "patientId", label: "登记号", minWidth: 120, visible: true },
-  { prop: "outHospitalNo", label: "就诊号", minWidth: 120, visible: true },
+  { prop: "visitNo", label: "就诊号", minWidth: 120, visible: true },
   // { prop: "inHospitalNo", label: "住院号", minWidth: 120, visible: true },
 
   { prop: "inspectTime", label: "送检时间", minWidth: 120, visible: true },
