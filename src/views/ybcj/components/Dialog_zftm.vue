@@ -150,7 +150,7 @@ const tableRef = ref();
 const columns = computed(() => {
   if (formType.value == 2) {
     return [
-      { label: "登记号", prop: "visitNo", minWidth: 120 },
+      { label: "登记号", prop: "patientId", minWidth: 120 },
       { label: "患者姓名", prop: "patientName", minWidth: 100 },
       { label: "条码号", prop: "barCode", minWidth: 140 },
       { label: "申请项目", prop: "appliedItems", minWidth: 150, showOverflowTooltip: true },
@@ -158,7 +158,7 @@ const columns = computed(() => {
     ];
   } else {
     return [
-      { label: "登记号", prop: "visitNo", minWidth: 120 },
+      { label: "登记号", prop: "patientId", minWidth: 120 },
       { label: "患者姓名", prop: "patientName", minWidth: 100 },
       { label: "条码号", prop: "barCode", minWidth: 140 },
       { label: "采样时间", prop: "sampleTime", minWidth: 140 },

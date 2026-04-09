@@ -89,7 +89,7 @@ const colorTag = ref([
 ]);
 
 const columns = [
-  { prop: "barcode", label: "条码号", minWidth: 140 },
+  { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 100 },
   { prop: "age", label: "年龄", minWidth: 60 },
