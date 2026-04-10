@@ -249,7 +249,10 @@ export function useTemplatePrint() {
                 templateGroups,  // 传入按模板分组的数据
                 // 保留原始行数据的第一个 id（用于兼容旧逻辑）
                 id: Array.isArray(rowData) ? rowData[0]?.id : rowData?.id,
-                searchParams   // 透传额外的查询参数
+                searchParams: {
+                    ...searchParams,
+                    barCode: Array.isArray(rowData) ? rowData[0]?.barCode : rowData?.barCode,
+                }   // 透传额外的查询参数
             })
 
             if (silent) {
