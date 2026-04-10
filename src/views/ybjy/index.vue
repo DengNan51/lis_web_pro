@@ -459,6 +459,9 @@ const handleDialogRefresh = () => {
     leftCompRef.value.clearBaseForm();
   }
 
+  // 操作成功后同步清空左侧接收输入，避免残留上一次样本号和条码号
+  leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
+
   leftCompRef.value?.tableRef?.elTableRef?.setCurrentRow();
 };
 
@@ -978,7 +981,7 @@ const handleRevokeReceipt = async () => {
       ElMessage.success("撤销核收成功");
       // handleDialogRefresh();
       handleRefresh();
-      leftCompRef.value.clearFilters(["sampleNo"]);
+      leftCompRef.value.clearFilters(["sampleNo", "barcode"]);
     }
   } catch (error) { }
 };
