@@ -1123,18 +1123,12 @@ const handlePrintPreview = async () => {
   }
 
   if (leftClickSampleData.value.reportUrl) {
-    const imageUrls = [leftClickSampleData.value.reportUrl];
-
-    if (!imageUrls.length) {
-      ElMessage.warning("暂无可打印的报告图片");
-      return;
-    }
-
+    // 后端返回的是 PDF 链接，使用 PDF 打印
     try {
-      await imagePrintRef.value?.print(imageUrls);
+      await imagePrintRef.value?.printPdf([leftClickSampleData.value.reportUrl]);
     } catch (error) {
       console.error("打印失败:", error);
-      ElMessage.error("打印失败，请检查图片是否可访问");
+      ElMessage.error("打印失败，请检查 PDF 是否可访问");
     }
   } else {
     // 使用模板打印组件

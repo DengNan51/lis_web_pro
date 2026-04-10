@@ -1,11 +1,10 @@
 <!--
- * @Description: 图片打印组件 - 支持多图片分页打印 & el-dialog 预览
- * 使用 iframe 隔离打印，彻底避免父级 overflow:hidden 截断多页问题
+ * @Description: 图片/PDF 打印预览组件
+ * - 支持多图片分页打印和预览
+ * - 支持单个/多个 PDF 预览（自动合并）
+ * - 使用 iframe 隔离打印环境
 -->
 <template>
-    <!-- 隐藏的打印占位 -->
-    <div style="display:none"></div>
-
     <!-- 图片预览弹窗 -->
     <el-dialog
         v-model="previewVisible"
@@ -26,23 +25,55 @@
         </div>
         <template #footer>
             <el-button @click="previewVisible = false">关 闭</el-button>
-            <!-- <el-button type="primary" @click="print(previewImages)">打 印</el-button> -->
+        </template>
+    </el-dialog>
+
+    <!-- PDF 预览弹窗 -->
+    <el-dialog
+        v-model="pdfPreviewVisible"
+        :title="pdfPreviewTitle"
+        width="60%"
+        top="5vh"
+        destroy-on-close
+        class="pdf-print-preview-dialog"
+        @close="handlePdfDialogClose"
+    >
+        <div class="pdf-preview-container">
+            <iframe
+                v-if="mergedPdfUrl"
+                :src="mergedPdfUrl"
+                class="pdf-preview-iframe"
+                frameborder="0"
+            ></iframe>
+        </div>
+        <template #footer>
+            <el-button @click="pdfPreviewVisible = false">关 闭</el-button>
         </template>
     </el-dialog>
 </template>
 
 <script setup>
 import { ref, nextTick } from 'vue';
+import { usePrintRecordUploader } from '@/components/templatePrint/composables/usePrintRecordUploader';
 
 /* ------------------------------------------------------------------ */
 /*  状态                                                                */
 /* ------------------------------------------------------------------ */
+// 图片预览
 const previewVisible = ref(false);
 const previewImages = ref([]);
 const previewTitle = ref('报告预览');
 
+// PDF 预览
+const pdfPreviewVisible = ref(false);
+const mergedPdfUrl = ref('');
+const pdfPreviewTitle = ref('报告预览');
+
+// 引入 PDF 合并工具
+const { mergePDFs } = usePrintRecordUploader();
+
 /* ------------------------------------------------------------------ */
-/*  等待 img 元素加载完成                                               */
+/*  工具函数                                                            */
 /* ------------------------------------------------------------------ */
 const waitForImgElements = (imgElements) => {
     return new Promise((resolve) => {
@@ -68,12 +99,12 @@ const waitForImgElements = (imgElements) => {
 };
 
 /* ------------------------------------------------------------------ */
-/*  预览模式 - 通过 el-dialog 展示图片                                  */
+/*  图片功能                                                            */
 /* ------------------------------------------------------------------ */
 /**
- * 打开图片预览弹窗
+ * 预览图片
  * @param {string[]} imageUrls - 图片 URL 数组
- * @param {string}  [title]    - 弹窗标题，默认"报告预览"
+ * @param {string} [title] - 弹窗标题
  */
 const preview = (imageUrls, title = '报告预览') => {
     if (!imageUrls || imageUrls.length === 0) {
@@ -85,9 +116,6 @@ const preview = (imageUrls, title = '报告预览') => {
     previewVisible.value = true;
 };
 
-/* ------------------------------------------------------------------ */
-/*  打印模式 - 通过隐藏 iframe 调用浏览器打印                           */
-/* ------------------------------------------------------------------ */
 /**
  * 打印图片
  * @param {string[]} imageUrls - 图片 URL 数组
@@ -187,11 +215,86 @@ const print = async (imageUrls) => {
 };
 
 /* ------------------------------------------------------------------ */
-/*  暴露方法给父组件                                                    */
+/*  PDF 功能                                                            */
+/* ------------------------------------------------------------------ */
+/**
+ * 清理已创建的 Blob URL
+ */
+const handlePdfDialogClose = () => {
+    if (mergedPdfUrl.value && mergedPdfUrl.value.startsWith('blob:')) {
+        URL.revokeObjectURL(mergedPdfUrl.value);
+    }
+    mergedPdfUrl.value = '';
+};
+
+/* ------------------------------------------------------------------ */
+/*  PDF 预览模式 - 通过 el-dialog 内嵌 iframe 展示 PDF                 */
+/* ------------------------------------------------------------------ */
+/**
+ * 预览 PDF（单个）
+ * @param {string} pdfUrl - PDF 文件 URL
+ * @param {string} [title] - 弹窗标题
+ */
+const previewPdf = async (pdfUrl, title = '报告预览') => {
+    if (!pdfUrl) {
+        console.warn('没有可预览的 PDF');
+        return;
+    }
+    try {
+        const blobUrl = await mergePDFs([pdfUrl]);
+        mergedPdfUrl.value = blobUrl;
+        pdfPreviewTitle.value = title;
+        pdfPreviewVisible.value = true;
+    } catch (e) {
+        console.error('加载 PDF 失败:', e);
+        // 降级：直接使用原始 URL
+        mergedPdfUrl.value = pdfUrl;
+        pdfPreviewTitle.value = title;
+        pdfPreviewVisible.value = true;
+    }
+};
+
+/* ------------------------------------------------------------------ */
+/*  PDF 批量打印 - 合并多个 PDF 为单个文件展示                          */
+/* ------------------------------------------------------------------ */
+/**
+ * 打印 PDF（支持批量，自动合并）
+ * @param {string[]} pdfUrls - PDF 文件 URL 数组
+ * @param {string} [title] - 弹窗标题
+ */
+const printPdf = async (pdfUrls, title = '报告预览') => {
+    if (!pdfUrls || pdfUrls.length === 0) {
+        console.warn('没有可打印的 PDF');
+        return;
+    }
+
+    console.log('准备打印 PDF 数量:', pdfUrls.length);
+
+    try {
+        // 合并所有 PDF 为单个文件
+        const mergedUrl = await mergePDFs(pdfUrls);
+        mergedPdfUrl.value = mergedUrl;
+        pdfPreviewTitle.value = pdfUrls.length === 1 ? '报告预览' : `${title}（共 ${pdfUrls.length} 份）`;
+        pdfPreviewVisible.value = true;
+    } catch (e) {
+        console.error('合并 PDF 失败:', e);
+        // 降级：使用第一个 PDF
+        if (pdfUrls.length > 0) {
+            mergedPdfUrl.value = pdfUrls[0];
+            pdfPreviewTitle.value = '报告预览';
+            pdfPreviewVisible.value = true;
+        }
+    }
+};
+
+/* ------------------------------------------------------------------ */
+/*  暴露方法                                                            */
 /* ------------------------------------------------------------------ */
 defineExpose({
-    print,
-    preview
+    print,       // 打印图片
+    preview,     // 预览图片
+    printPdf,    // 打印 PDF（支持批量，自动合并）
+    previewPdf   // 预览 PDF（单个）
 });
 </script>
 
@@ -221,5 +324,20 @@ defineExpose({
     max-width: 100%;
     height: auto;
     object-fit: contain;
+}
+
+.pdf-preview-container {
+    width: 100%;
+    height: 75vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.pdf-preview-iframe {
+    width: 100%;
+    height: 100%;
+    border: 1px solid #e0e0e0;
+    border-radius: 4px;
 }
 </style>
