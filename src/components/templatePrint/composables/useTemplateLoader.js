@@ -37,15 +37,18 @@ export function useTemplateLoader() {
    * @param {string} baseUrl - API 基础地址
    * @param {string} projectCode - 项目代码
    * @param {string} dataSetId - 数据集 ID
-   * @param {Object} params - 请求参数 { tplId, id, labId }
+   * @param {Object} params - 请求参数 { tplId, id, labId, ...其他参数 }
    * @param {string} token - 认证 token
    * @returns {Promise<Object|null>} 数据集数据
    */
   const getDataSetData = async (baseUrl, projectCode, dataSetId, params, token) => {
     try {
+      // 将 params 转换为 URL 查询参数
+      const queryString = new URLSearchParams(params).toString();
+      const url = `${baseUrl}/${projectCode}/dataSetMap/${dataSetId}?${queryString}`;
       const response = await axios.post(
-        `${baseUrl}/${projectCode}/dataSetMap/${dataSetId}`,
-        params,
+        url,
+        {},
         {
           headers: {
             'Authorization': `Bearer ${token}`,

@@ -1,17 +1,27 @@
-# ImagePrint 图片打印组件使用文档
+# ImagePrint 图片/PDF 打印预览组件使用文档
 
 ## 组件简介
 
-`ImagePrint` 是一个支持多图片分页打印的 Vue 3 组件，通过 iframe 隔离打印环境，确保每张图片独立成页，避免父级样式干扰。
+`ImagePrint` 是一个支持图片和 PDF 打印预览的 Vue 3 组件，通过 iframe 隔离打印环境，支持多图片分页打印和多 PDF 自动合并预览。
 
 ## 功能特性
 
+### 图片功能
 - ✅ 支持多张图片批量打印
 - ✅ 每张图片自动分页（一页一图）
-- ✅ 使用 iframe 隔离，避免父级 overflow 截断
+- ✅ 使用 iframe 隔离，避免父级样式干扰
 - ✅ 自动等待图片加载完成
 - ✅ A4 纸张尺寸适配
 - ✅ 图片自适应居中显示
+- ✅ 支持图片预览弹窗
+
+### PDF 功能
+- ✅ 支持单个 PDF 预览
+- ✅ 支持多个 PDF 自动合并为单个文件
+- ✅ 合并后的 PDF 在单个 iframe 中展示
+- ✅ 自动生成临时 Blob URL
+- ✅ 弹窗关闭时自动清理内存
+- ✅ 支持跨域 PDF 加载
 
 ## 安装使用
 
@@ -20,9 +30,7 @@
 ```vue
 <template>
   <div>
-    <!-- 其他内容 -->
-    
-    <!-- 图片打印组件 -->
+    <!-- 图片/PDF 打印预览组件 -->
     <ImagePrint ref="imagePrintRef" />
   </div>
 </template>
@@ -35,28 +43,44 @@ const imagePrintRef = ref();
 </script>
 ```
 
-### 2. 调用打印方法
+## API 说明
 
-```javascript
-// 准备图片URL数组
-const imageUrls = [
-  'http://example.com/image1.png',
-  'http://example.com/image2.jpg',
-  'http://example.com/image3.png'
-];
+### 方法
 
-// 调用打印
-imagePrintRef.value?.print(imageUrls);
-```
+| 方法名 | 说明 | 参数 | 返回值 |
+|--------|------|------|--------|
+| print | 打印图片 | imageUrls: string[], title?: string | Promise\<void\> |
+| preview | 预览图片 | imageUrls: string[], title?: string | void |
+| printPdf | 打印/预览 PDF（支持批量，自动合并） | pdfUrls: string[], title?: string | Promise\<void\> |
+| previewPdf | 预览单个 PDF | pdfUrl: string, title?: string | Promise\<void\> |
+
+### 参数说明
+
+#### print(imageUrls, title?)
+- **imageUrls**: `string[]` - 必填，图片 URL 数组
+- **title**: `string` - 可选，弹窗标题（仅用于日志）
+
+#### preview(imageUrls, title?)
+- **imageUrls**: `string[]` - 必填，图片 URL 数组
+- **title**: `string` - 可选，预览弹窗标题，默认"报告预览"
+
+#### printPdf(pdfUrls, title?)
+- **pdfUrls**: `string[]` - 必填，PDF URL 数组
+- **title**: `string` - 可选，预览弹窗标题，默认"报告预览"
+- **说明**: 如果传入多个 PDF，会自动合并为单个 PDF 后展示
+
+#### previewPdf(pdfUrl, title?)
+- **pdfUrl**: `string` - 必填，单个 PDF URL
+- **title**: `string` - 可选，预览弹窗标题，默认"报告预览"
 
 ## 完整示例
 
-### 基础用法
+### 图片打印
 
 ```vue
 <template>
   <div>
-    <el-button @click="handlePrint">打印图片</el-button>
+    <el-button @click="handlePrintImages">打印图片</el-button>
     <ImagePrint ref="imagePrintRef" />
   </div>
 </template>
@@ -67,7 +91,7 @@ import ImagePrint from '@/components/ImagePrint/index.vue';
 
 const imagePrintRef = ref();
 
-const handlePrint = () => {
+const handlePrintImages = () => {
   const images = [
     'https://example.com/image1.jpg',
     'https://example.com/image2.jpg'
@@ -78,17 +102,12 @@ const handlePrint = () => {
 </script>
 ```
 
-### 实际业务场景（参考 Wcy_list.vue）
+### 图片预览
 
 ```vue
 <template>
   <div>
-    <!-- 打印按钮 -->
-    <el-button type="warning" @click="handleTestPrint">
-      打印图片
-    </el-button>
-    
-    <!-- 图片打印组件 -->
+    <el-button @click="handlePreviewImages">预览图片</el-button>
     <ImagePrint ref="imagePrintRef" />
   </div>
 </template>
@@ -99,22 +118,70 @@ import ImagePrint from '@/components/ImagePrint/index.vue';
 
 const imagePrintRef = ref();
 
-// 打印图片处理函数
-const handleTestPrint = () => {
-  // 从接口获取或本地定义图片URL数组
-  const testImages = [
-    'http://10.0.15.23:9000/lis-bucket/2628ffa7d6b345bda9d1f7fe8bb643d2.png',
-    'http://10.0.15.23:9000/lis-bucket/bdb6f8f14acb4c179f4e3186834516e4.png',
-    'http://10.0.15.23:9000/lis-bucket/another-image.png'
+const handlePreviewImages = () => {
+  const images = [
+    'https://example.com/image1.jpg',
+    'https://example.com/image2.jpg'
   ];
   
-  // 调用打印方法
-  imagePrintRef.value?.print(testImages);
+  imagePrintRef.value?.preview(images, '检验报告预览');
 };
 </script>
 ```
 
-### 结合表格选中数据打印
+### 单个 PDF 预览
+
+```vue
+<template>
+  <div>
+    <el-button @click="handlePreviewPdf">预览 PDF</el-button>
+    <ImagePrint ref="imagePrintRef" />
+  </div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import ImagePrint from '@/components/ImagePrint/index.vue';
+
+const imagePrintRef = ref();
+
+const handlePreviewPdf = () => {
+  const pdfUrl = 'https://example.com/report.pdf';
+  imagePrintRef.value?.previewPdf(pdfUrl, '检验报告');
+};
+</script>
+```
+
+### 多个 PDF 批量预览（自动合并）
+
+```vue
+<template>
+  <div>
+    <el-button @click="handlePrintMultiplePdfs">批量预览 PDF</el-button>
+    <ImagePrint ref="imagePrintRef" />
+  </div>
+</template>
+
+<script setup>
+import { ref } from 'vue';
+import ImagePrint from '@/components/ImagePrint/index.vue';
+
+const imagePrintRef = ref();
+
+const handlePrintMultiplePdfs = () => {
+  const pdfUrls = [
+    'https://example.com/report1.pdf',
+    'https://example.com/report2.pdf',
+    'https://example.com/report3.pdf'
+  ];
+  
+  // 多个 PDF 会自动合并为单个文件展示
+  imagePrintRef.value?.printPdf(pdfUrls, '批量报告');
+};
+</script>
+```
+
+### 结合表格选中数据
 
 ```vue
 <template>
@@ -126,19 +193,19 @@ const handleTestPrint = () => {
     >
       <el-table-column type="selection" />
       <el-table-column prop="name" label="名称" />
-      <el-table-column prop="imageUrl" label="图片" />
+      <el-table-column prop="type" label="类型" />
     </el-table>
     
-    <!-- 打印按钮 -->
+    <!-- 操作按钮 -->
     <el-button 
       type="primary" 
       @click="handlePrintSelected"
       :disabled="!selectedRows.length"
     >
-      打印选中图片
+      打印选中
     </el-button>
     
-    <!-- 图片打印组件 -->
+    <!-- 打印预览组件 -->
     <ImagePrint ref="imagePrintRef" />
   </div>
 </template>
@@ -151,71 +218,76 @@ import ImagePrint from '@/components/ImagePrint/index.vue';
 const imagePrintRef = ref();
 const selectedRows = ref([]);
 const tableData = ref([
-  { id: 1, name: '图片1', imageUrl: 'http://example.com/1.jpg' },
-  { id: 2, name: '图片2', imageUrl: 'http://example.com/2.jpg' }
+  { id: 1, name: '报告1', type: 'image', url: 'http://example.com/1.jpg' },
+  { id: 2, name: '报告2', type: 'pdf', url: 'http://example.com/2.pdf' },
+  { id: 3, name: '报告3', type: 'pdf', url: 'http://example.com/3.pdf' }
 ]);
 
-// 选择变化
 const handleSelectionChange = (selection) => {
   selectedRows.value = selection;
 };
 
-// 打印选中的图片
 const handlePrintSelected = () => {
   if (!selectedRows.value.length) {
     ElMessage.warning('请选择要打印的数据');
     return;
   }
   
-  // 提取图片URL
-  const imageUrls = selectedRows.value
-    .map(row => row.imageUrl)
-    .filter(url => url); // 过滤空值
+  // 分离图片和 PDF
+  const images = selectedRows.value
+    .filter(row => row.type === 'image')
+    .map(row => row.url);
   
-  if (!imageUrls.length) {
-    ElMessage.warning('选中数据中没有可打印的图片');
-    return;
+  const pdfs = selectedRows.value
+    .filter(row => row.type === 'pdf')
+    .map(row => row.url);
+  
+  // 打印图片
+  if (images.length > 0) {
+    imagePrintRef.value?.print(images);
   }
   
-  // 调用打印
-  imagePrintRef.value?.print(imageUrls);
+  // 打印 PDF（自动合并）
+  if (pdfs.length > 0) {
+    imagePrintRef.value?.printPdf(pdfs, '批量报告');
+  }
 };
 </script>
 ```
 
-## API 说明
+## 技术实现
 
-### 方法
+### 图片打印原理
+1. 创建隐藏的 iframe
+2. 在 iframe 中构建 HTML 页面，每张图片独立成页
+3. 等待所有图片加载完成
+4. 调用浏览器打印功能
+5. 打印完成后自动清理 iframe
 
-| 方法名 | 说明 | 参数 | 返回值 |
-|--------|------|------|--------|
-| print | 打印图片 | imageUrls: Array<string> | Promise<void> |
+### PDF 合并原理
+1. 使用 `pdf-lib` 库创建新的 PDF 文档
+2. 逐个加载远程 PDF 文件
+3. 将所有页面复制到新 PDF 中
+4. 生成 Blob URL 供 iframe 展示
+5. 弹窗关闭时自动清理 Blob URL
 
-### 参数说明
-
-#### print(imageUrls)
-
-- **imageUrls**: `Array<string>`
-  - 必填
-  - 图片URL数组
-  - 支持相对路径和绝对路径
-  - 建议使用完整的 HTTP/HTTPS URL
+### 依赖说明
+- `pdf-lib`: PDF 合并功能
+- `Element Plus`: UI 组件库
+- `Vue 3`: 框架
 
 ## 注意事项
 
-### 1. 图片跨域问题
-
-如果图片来自不同域名，需要确保服务器配置了 CORS 响应头：
+### 1. PDF 跨域问题
+组件会通过 `fetch` 加载 PDF 并转为 Blob URL，可以解决大部分跨域问题。如果仍有问题，需要服务器配置 CORS：
 
 ```
 Access-Control-Allow-Origin: *
 ```
 
 ### 2. 图片加载失败
-
-组件会自动等待图片加载，但如果图片加载失败，打印预览中会显示空白或占位符。建议：
-
-- 打印前验证图片URL有效性
+组件会自动等待图片加载，但如果图片加载失败，打印预览中会显示空白。建议：
+- 打印前验证图片 URL 有效性
 - 使用 try-catch 捕获错误
 
 ```javascript
@@ -229,61 +301,74 @@ const handlePrint = async () => {
 };
 ```
 
-### 3. 打印样式
+### 3. PDF 合并性能
+- 单次合并建议不超过 20 个 PDF
+- 大文件合并可能需要较长时间
+- 合并过程中会显示加载状态
 
-- 默认使用 A4 纸张尺寸（210mm × 297mm）
-- 图片自动居中并适应页面
-- 每张图片独立成页
+### 4. 内存管理
+- 组件会自动清理 Blob URL，避免内存泄漏
+- 弹窗关闭时会释放所有资源
+- 打印 iframe 会在 60 秒后自动清理
 
-### 4. 浏览器兼容性
-
+### 5. 浏览器兼容性
 - Chrome/Edge: ✅ 完全支持
 - Firefox: ✅ 完全支持
 - Safari: ✅ 完全支持
 - IE11: ❌ 不支持（建议使用现代浏览器）
 
-### 5. 性能优化
-
-- 建议单次打印图片数量不超过 50 张
-- 大图片会自动缩放适应页面
-- 组件会自动清理 iframe，避免内存泄漏
+### 6. 打印样式
+- 图片默认使用 A4 纸张尺寸（210mm × 297mm）
+- 图片自动居中并适应页面
+- 每张图片独立成页
+- PDF 保持原始页面尺寸
 
 ## 常见问题
 
-### Q1: 打印预览只显示第一张图片？
+### Q1: 多个 PDF 如何展示？
+**A**: 组件会自动将多个 PDF 合并为单个文件，然后在一个 iframe 中展示。用户可以在 PDF 查看器中滚动查看所有页面。
 
-**A**: 已在最新版本修复。确保使用的是更新后的组件代码，关键改进：
-- 移除 iframe 固定高度限制
-- 使用 `@page { size: A4 portrait; }` 明确纸张尺寸
-- 每个 `.print-page` 设置 `min-height: 297mm`
+### Q2: PDF 合并失败怎么办？
+**A**: 如果合并失败，组件会降级显示第一个 PDF。可以在控制台查看错误信息。
 
-### Q2: 图片显示不完整或被裁剪？
+### Q3: 如何自定义弹窗样式？
+**A**: 可以通过全局样式覆盖：
 
-**A**: 组件使用 `object-fit: contain` 确保图片完整显示。如果仍有问题，检查：
-- 图片原始尺寸是否过大
-- 是否有自定义样式覆盖
+```css
+.image-print-preview-dialog {
+  /* 自定义图片预览弹窗样式 */
+}
 
-### Q3: 打印时图片模糊？
+.pdf-print-preview-dialog {
+  /* 自定义 PDF 预览弹窗样式 */
+}
+```
 
+### Q4: 打印时图片模糊？
 **A**: 这通常是图片分辨率问题，建议：
 - 使用高分辨率图片（至少 1200×1600 像素）
 - 在浏览器打印设置中选择"高质量"
 
-### Q4: 如何自定义打印样式？
+### Q5: PDF 预览加载慢？
+**A**: 可能原因：
+- PDF 文件过大
+- 网络速度慢
+- 合并多个 PDF 需要时间
 
-**A**: 可以修改组件内的 CSS 样式，例如添加页眉页脚、调整边距等：
-
-```css
-@page { 
-  margin: 10mm; 
-  size: A4 portrait;
-}
-.print-page {
-  padding: 10mm;
-}
-```
+建议：
+- 优化 PDF 文件大小
+- 减少单次合并的 PDF 数量
+- 添加加载提示
 
 ## 更新日志
+
+### v2.0.0 (2025-04-10)
+- ✨ 新增 PDF 批量合并功能
+- ✨ 多个 PDF 自动合并为单个文件展示
+- ✨ 使用 `pdf-lib` 实现 PDF 合并
+- 🐛 移除未使用的 `fetchPdfBlobUrl` 函数
+- 📝 优化代码注释和文档
+- 🎨 简化代码结构，提升可维护性
 
 ### v1.1.0 (2025-03-17)
 - 🐛 修复多图片打印预览只显示第一张的问题

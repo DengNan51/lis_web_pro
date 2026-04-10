@@ -4,13 +4,18 @@
  * @Description: 采样窗口弹窗组件
 -->
 <template>
-  <el-dialog v-model="visible" title="采样窗口" width="1200px" :close-on-click-modal="false" destroy-on-close @close="handleClose">
+  <el-dialog v-model="visible" title="采样窗口" width="1200px" :close-on-click-modal="false" destroy-on-close
+    @close="handleClose">
     <!-- 顶部筛选区域 -->
     <div class="flex items-center justify-center gap-3 mb-4 pt-2">
-      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px] !h-[45px]" size="large" @change="handleSearch" />
-      <el-input v-model="query.keyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[450px] h-[45px]" size="large" @keyup.enter="handleSearch">
+      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD"
+        class="w-[140px] !h-[45px]" size="large" @change="handleSearch" />
+      <el-input v-model="query.keyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[450px] h-[45px]" size="large"
+        @keyup.enter="handleSearch">
         <template #prefix>
-          <el-icon><Search /></el-icon>
+          <el-icon>
+            <Search />
+          </el-icon>
         </template>
         <template #append>
           <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -22,9 +27,12 @@
 
     <!-- 表格区域 -->
     <div class="h-[660px] overflow-hidden">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :row-style="getRowStyle" :is-show-selection="true" :index-type="false" @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true"
+        :get-list-api="getListApi" :row-style="getRowStyle" :is-show-selection="true" :index-type="false"
+        @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
-          <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+          <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName
+            }}</el-tag>
         </template>
       </ShowTable>
     </div>
@@ -38,6 +46,11 @@ import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { ybcj_getTableListByBarcode, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy } from "@/api/server/ybcj/ybcj.js";
 import dayjs from "dayjs";
+import { getPrintConfigApi } from "@/api/server/print";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
+
+// 使用通用的 PDF 打印 Hook
+const { printBarcodeByVisitType } = usePdfPrint();
 const visible = ref(false);
 const tableRef = ref();
 const selectedRows = ref([]);
@@ -88,12 +101,52 @@ const openDialog = (ids) => {
   });
 };
 
-const getListApi = async (params) => {
+const getListApi = async () => {
   const res = await ybcj_getTableListByBarcode({
     barCode: query.keyword,
     date: query.date ? query.date + " 00:00:00" : ""
   });
+
+  // 查询数据后调用 handle_zdzb 方法，传入返回的数据
+  if (res && res.data) {
+    await handle_zdzb(res.data);
+  }
+
   return res;
+};
+
+// 重打条码
+const handle_zdzb = async (data) => {
+  // 如果传入了数据参数，使用传入的数据；否则使用选中的行数据
+  const rowsToProcess = data
+
+  if (!rowsToProcess || !rowsToProcess.length) {
+    return;
+  }
+
+  // 过滤出未打印的数据（printFlag 为 0）
+  const unprintedRows = rowsToProcess.filter(row => row.printFlag === 0)
+
+  if (unprintedRows.length === 0) {
+    console.log('条码数据都是已打印的');
+    return
+  }
+
+  try {
+    // 获取打印配置（不包含 templateId）
+    const res = await getPrintConfigApi();
+
+    const baseConfig = {
+      serverUrl: res.serverUrl,
+      token: res.token,
+      projectCode: res.projectCode
+    };
+
+    // 使用 Hook 提供的按 visitType 分类打印方法
+    await printBarcodeByVisitType(rowsToProcess, baseConfig);
+  } catch (error) {
+    console.error("打印条码失败:", error);
+  }
 };
 
 const handleSearch = async () => {
