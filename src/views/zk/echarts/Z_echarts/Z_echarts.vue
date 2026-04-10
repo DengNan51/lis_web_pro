@@ -157,6 +157,7 @@ const initChart = () => {
   const showResult = config.showResult !== undefined ? config.showResult : true; // 显示结果
   const showOperator = config.showOperator !== undefined ? config.showOperator : false; // 显示操作者
   const padZero = config.padZero !== undefined ? config.padZero : false; // 数据精度不够是否补0
+  const useStatusColor = config.useStatusColor !== undefined ? config.useStatusColor : false; // true: 按质控状态着色 false: 按接口颜色着色
 
   // ========== 读取极限值配置 ==========
   // 从 chartData 顶层读取极限值（不再从 echartsConfig 中读取）
@@ -414,13 +415,34 @@ const initChart = () => {
 
   // 颜色映射函数：根据 qcStatus 返回对应颜色
   const getColorByStatus = (qcStatus) => {
-    if (qcStatus === "2") return outOfControlColor; // 失控 - 红色
-    if (qcStatus === "1") return warningColor; // 警告 - 橙色
+    if (qcStatus == "2") return outOfControlColor; // 失控 - 红色
+    if (qcStatus == "1") return warningColor; // 警告 - 橙色
     return null; // 在控 - 绿色
   };
 
+  // 统一管理颜色来源，避免散点、折线段、结束线各自使用不同规则
+  const getSeriesBaseColor = (seriesColor) => {
+    return seriesColor || "#5470c6";
+  };
+
+  const getPointColor = (dataItem, seriesColor) => {
+    if (useStatusColor) {
+      return getColorByStatus(dataItem.qcStatus) || getSeriesBaseColor(seriesColor);
+    }
+
+    return dataItem.color || getSeriesBaseColor(seriesColor);
+  };
+
+  const getLineColor = (dataItem, seriesColor) => {
+    if (useStatusColor) {
+      return getColorByStatus(dataItem.qcStatus) || getSeriesBaseColor(seriesColor);
+    }
+
+    return seriesColor || dataItem.color || "#5470c6";
+  };
+
   // 生成散点图里的单个点数据
-  const createScatterPoint = (dataItem) => {
+  const createScatterPoint = (dataItem, seriesColor) => {
     let processedValue = dataItem.value;
     let originalValue = dataItem.value;
 
@@ -431,7 +453,7 @@ const initChart = () => {
       processedValue = limitDown;
     }
 
-    const pointColor = getColorByStatus(dataItem.qcStatus);
+    const pointColor = getPointColor(dataItem, seriesColor);
 
     return {
       value: [dataItem.index, processedValue],
@@ -644,7 +666,8 @@ const initChart = () => {
                   ...dataItem,
                   originalIndex,
                   value: processedValue,
-                  originalValue: originalValue !== processedValue ? originalValue : undefined
+                  originalValue: originalValue !== processedValue ? originalValue : undefined,
+                  color: processedItem.color
                 };
               })
               .filter((item) => item !== null);
@@ -656,7 +679,7 @@ const initChart = () => {
               const nextPoint = validData[i + 1];
 
               // 根据下一个点的 qcStatus 确定颜色
-              const segmentColor = getColorByStatus(nextPoint.qcStatus);
+              const segmentColor = getLineColor(nextPoint, processedItem.color);
 
               lineSegments.push({
                 name: `_lineSegment_${processedItem.seriesName}`, // 添加前缀以在 tooltip 中过滤
@@ -678,11 +701,11 @@ const initChart = () => {
             }
 
             // 拐点 series（根据下一个点的 qcStatus 着色）
-            const seriesBaseColor = processedItem.color || "#5470c6";
+            const seriesBaseColor = getSeriesBaseColor(processedItem.color);
             const pointsSeries = {
               name: processedItem.seriesName,
               type: "scatter",
-              data: validData.map((dataItem) => createScatterPoint(dataItem)),
+              data: validData.map((dataItem) => createScatterPoint(dataItem, processedItem.color)),
               yAxisIndex: 0,
               // 图例颜色优先使用接口返回的 series.color，不跟随单点状态色变化
               itemStyle: {
@@ -696,7 +719,7 @@ const initChart = () => {
               z: 10 // 拐点层级高于折线段
             };
 
-            const duplicatePointData = processedItem.duplicateNormalData.map((dataItem) => createScatterPoint(dataItem));
+            const duplicatePointData = processedItem.duplicateNormalData.map((dataItem) => createScatterPoint(dataItem, processedItem.color));
 
             const duplicatePointsSeries = duplicatePointData.length
               ? {
@@ -715,8 +738,30 @@ const initChart = () => {
                 }
               : null;
 
-            // 返回：折线段数组 + 拐点 series + 重复点散点 series
-            return [...lineSegments, pointsSeries, duplicatePointsSeries];
+            const lineEndMarkerSeries =
+              validData.length > 0
+                ? {
+                    name: `折线结束标记_${processedItem.seriesName}`,
+                    type: "line",
+                    symbol: "none",
+                    legendHoverLink: false,
+                    lineStyle: {
+                      color: getLineColor(validData[validData.length - 1], processedItem.color),
+                      width: 1,
+                      type: "solid"
+                    },
+                    data: [
+                      [validData[validData.length - 1].index, yAxisConfig.min],
+                      [validData[validData.length - 1].index, yAxisConfig.max]
+                    ],
+                    yAxisIndex: 0,
+                    z: 3,
+                    silent: true
+                  }
+                : null;
+
+            // 返回：折线段数组 + 拐点 series + 重复点散点 series + 结束标记竖线
+            return [...lineSegments, pointsSeries, duplicatePointsSeries, lineEndMarkerSeries];
           })
         : []),
       // 不正常点（status=0）的 X 标记显示 - 根据 showPoints 控制显示/隐藏

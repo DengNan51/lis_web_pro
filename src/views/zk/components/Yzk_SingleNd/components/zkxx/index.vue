@@ -126,6 +126,14 @@
             <el-input v-if="isEditing || row._isNew" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'" />
             <span v-else>{{ row.remark }}</span>
           </template>
+          <!-- 是否使用可编辑 -->
+          <template #status="{ row }">
+            <el-select v-if="isEditing || row._isNew" v-model="row.status" size="small" placeholder="请选择" clearable :disabled="row.auditStatus == '1'" class="!w-full">
+              <el-option label="否" :value="0" />
+              <el-option label="是" :value="1" />
+            </el-select>
+            <span v-else>{{ row.statusName }}</span>
+          </template>
           <!-- 质控状态 -->
           <template #outOfControlFlagName="{ row }">
             <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row.outOfControlFlag) }">
@@ -292,7 +300,7 @@ const rightColumns = ref([
   { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slotName: "outOfControlFlagName" },
   { prop: "ruleName", label: "失控规则", minWidth: 80 },
   { prop: "qualitativeDesc", label: "定性描述", minWidth: 100, slotName: "qualitativeDesc" },
-  { prop: "statusName", label: "是否使用", minWidth: 80 },
+  { prop: "status", label: "是否使用", minWidth: 80, slotName: "status" },
   { prop: "qcOperatorName", label: "操作者", minWidth: 80 },
   { prop: "outOfIsProcessed", label: "失控是否处理", minWidth: 100, format: formatOutOfIsProcessed },
   { prop: "outOfControlReason", label: "失控原因", minWidth: 120 },
@@ -485,7 +493,8 @@ const updateChartData = _.debounce(async (row) => {
           outOfControlColor: "#E53935",
           verticalLineColor: "#2E7D32",
           splitLineColor: "#2E7D32",
-          ...row?.config
+          ...row?.config,
+          useStatusColor: true // 单浓度页的 Z 图固定按质控状态着色
         }
       }));
       await nextTick();
@@ -585,7 +594,8 @@ const updateChartData = _.debounce(async (row) => {
           outOfControlColor: "#E53935",
           verticalLineColor: "#2E7D32",
           splitLineColor: "#2E7D32",
-          ...row?.config
+          ...row?.config,
+          useStatusColor: true // 单浓度页的 Z 图固定按质控状态着色
         }
       }));
       await nextTick();
