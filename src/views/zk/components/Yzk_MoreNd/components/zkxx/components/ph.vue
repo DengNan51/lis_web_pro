@@ -86,6 +86,15 @@ const originalTableData = ref([]);
 // 选中行
 const selectedRow = ref(null);
 
+/** 失控是否处理：0-未处理, 1-已处理, 2-已审核；无值显示空 */
+const formatOutOfIsProcessed = (row) => {
+  const v = row?.outOfIsProcessed;
+  if (v === null || v === undefined || v === "") return "";
+  const n = Number(v);
+  const map = { 0: "未处理", 1: "已处理", 2: "已审核" };
+  return map[n] ?? "";
+};
+
 // 列配置（使用接口返回的字段）
 const columns = ref([
   { prop: "receiveDate", label: "接收日期", minWidth: 100 },
@@ -106,6 +115,9 @@ const columns = ref([
   { prop: "qualitativeDescription", label: "定性描述", minWidth: 100 },
   { prop: "statusName", label: "是否使用", minWidth: 80 },
   { prop: "operator", label: "操作者", minWidth: 80 },
+  { prop: "outOfIsProcessed", label: "失控是否处理", minWidth: 100, format: formatOutOfIsProcessed },
+  { prop: "outOfControlReason", label: "失控原因", minWidth: 120 },
+  { prop: "outOfCorrectiveMeasure", label: "失控纠正措施", minWidth: 120 },
   { prop: "remark", label: "备注", minWidth: 120, slot: "remark" }
 ]);
 
