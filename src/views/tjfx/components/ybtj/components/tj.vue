@@ -154,66 +154,35 @@ const getListApi = async (params) => {
             dynamicSampleGroupCodes.value = Array.from(sampleGroupCodesSet);
             dynamicSampleTypeCodes.value = Array.from(sampleTypeCodesSet);
 
-            // 按 testGroupId 分组
-            const groupedByTestGroupId = {};
-            records.forEach(record => {
-                const testGroupId = record.testGroupId;
-                if (!groupedByTestGroupId[testGroupId]) {
-                    groupedByTestGroupId[testGroupId] = [];
-                }
-                groupedByTestGroupId[testGroupId].push(record);
-            });
+            // 直接转换数据格式，保持原始顺序
+            const transformedRecords = records.map(record => {
+                const transformed = { ...record };
 
-            // 转换为二维数组，每个检验组是一个数组
-            const testGroupArray = Object.values(groupedByTestGroupId);
-
-            // 在每个检验组内部再按 applyDeptCode 分组，然后展开
-            const transformedRecords = testGroupArray.flatMap(testGroupRecords => {
-                // 对当前检验组的数据按 applyDeptCode 分组
-                const groupedByDept = {};
-                testGroupRecords.forEach(record => {
-                    const deptCode = record.applyDeptCode;
-                    if (!groupedByDept[deptCode]) {
-                        groupedByDept[deptCode] = [];
-                    }
-                    groupedByDept[deptCode].push(record);
+                // 先为所有分管类型code初始化为0
+                dynamicSampleGroupCodes.value.forEach(code => {
+                    transformed[`sampleGroup_${code}`] = 0;
                 });
 
-                // 转换为二维数组，每个科室是一个数组
-                const deptGroupedArray = Object.values(groupedByDept);
-
-                // 展开科室分组，并转换数据格式
-                return deptGroupedArray.flatMap(deptRecords => {
-                    return deptRecords.map(record => {
-                        const transformed = { ...record };
-
-                        // 先为所有分管类型code初始化为0
-                        dynamicSampleGroupCodes.value.forEach(code => {
-                            transformed[`sampleGroup_${code}`] = 0;
-                        });
-
-                        // 将 sampleGroupCount 数组转换为对象属性
-                        if (Array.isArray(record.sampleGroupCount)) {
-                            record.sampleGroupCount.forEach(item => {
-                                transformed[`sampleGroup_${item.code}`] = item.count;
-                            });
-                        }
-
-                        // 先为所有样本类型code初始化为0
-                        dynamicSampleTypeCodes.value.forEach(code => {
-                            transformed[`sampleType_${code}`] = 0;
-                        });
-
-                        // 将 sampleTypeCount 数组转换为对象属性
-                        if (Array.isArray(record.sampleTypeCount)) {
-                            record.sampleTypeCount.forEach(item => {
-                                transformed[`sampleType_${item.code}`] = item.count;
-                            });
-                        }
-
-                        return transformed;
+                // 将 sampleGroupCount 数组转换为对象属性
+                if (Array.isArray(record.sampleGroupCount)) {
+                    record.sampleGroupCount.forEach(item => {
+                        transformed[`sampleGroup_${item.code}`] = item.count;
                     });
+                }
+
+                // 先为所有样本类型code初始化为0
+                dynamicSampleTypeCodes.value.forEach(code => {
+                    transformed[`sampleType_${code}`] = 0;
                 });
+
+                // 将 sampleTypeCount 数组转换为对象属性
+                if (Array.isArray(record.sampleTypeCount)) {
+                    record.sampleTypeCount.forEach(item => {
+                        transformed[`sampleType_${item.code}`] = item.count;
+                    });
+                }
+
+                return transformed;
             });
 
             return {
@@ -264,27 +233,8 @@ const spanMethod = ({ rowIndex, columnIndex }) => {
         }
     }
     
-    // 第1列：申请科室 - 按 testGroupId + applyDeptCode 合并
-    if (columnIndex === 1) {
-        const currentRow = currentData[rowIndex];
-        const prevRow = currentData[rowIndex - 1];
-        
-        if (rowIndex === 0 || 
-            currentRow.testGroupId !== prevRow.testGroupId ||
-            currentRow.applyDeptCode !== prevRow.applyDeptCode) {
-            let rowspan = 1;
-            let nextIndex = rowIndex + 1;
-            while (nextIndex < currentData.length &&
-                currentData[nextIndex].testGroupId === currentRow.testGroupId &&
-                currentData[nextIndex].applyDeptCode === currentRow.applyDeptCode) {
-                rowspan++;
-                nextIndex++;
-            }
-            return { rowspan, colspan: 1 };
-        } else {
-            return { rowspan: 0, colspan: 0 };
-        }
-    }
+    // 第1列：申请科室 - 不合并，每行独立显示
+    // 移除了按 applyDeptCode 的合并逻辑
 };
 
 const handleSearch = () => {
