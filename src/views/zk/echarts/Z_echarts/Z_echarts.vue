@@ -716,8 +716,30 @@ const initChart = () => {
                 }
               : null;
 
-            // 返回：折线段数组 + 拐点 series + 重复点散点 series
-            return [...lineSegments, pointsSeries, duplicatePointsSeries];
+            const lineEndMarkerSeries =
+              validData.length > 0
+                ? {
+                    name: `折线结束标记_${processedItem.seriesName}`,
+                    type: "line",
+                    symbol: "none",
+                    legendHoverLink: false,
+                    lineStyle: {
+                      color: validData[validData.length - 1].color || processedItem.color || "#5470c6",
+                      width: 1,
+                      type: "solid"
+                    },
+                    data: [
+                      [validData[validData.length - 1].index, yAxisConfig.min],
+                      [validData[validData.length - 1].index, yAxisConfig.max]
+                    ],
+                    yAxisIndex: 0,
+                    z: 3,
+                    silent: true
+                  }
+                : null;
+
+            // 返回：折线段数组 + 拐点 series + 重复点散点 series + 结束标记竖线
+            return [...lineSegments, pointsSeries, duplicatePointsSeries, lineEndMarkerSeries];
           })
         : []),
       // 不正常点（status=0）的 X 标记显示 - 根据 showPoints 控制显示/隐藏
