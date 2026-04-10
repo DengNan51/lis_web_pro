@@ -447,10 +447,19 @@ const openDialog = (dialogKeyName, data, objProps = {}) => {
  * 弹框刷新回调
  */
 const handleDialogRefresh = () => {
+  leftClickSampleData.value = null;
+  leftSelectedSamples.value = [];
+
   // 刷新左侧列表
   if (leftCompRef.value?.refreshList) {
     leftCompRef.value.refreshList();
   }
+
+  if (leftCompRef.value?.clearBaseForm) {
+    leftCompRef.value.clearBaseForm();
+  }
+
+  leftCompRef.value?.tableRef?.elTableRef?.setCurrentRow();
 };
 
 /**
@@ -518,6 +527,9 @@ const handleReportHIS = async () => {
  * 刷新列表
  */
 const handleRefresh = () => {
+  leftClickSampleData.value = null;
+  leftSelectedSamples.value = [];
+
   if (leftCompRef.value?.refreshList) {
     leftCompRef.value.refreshList();
     ElMessage.success("刷新成功");
