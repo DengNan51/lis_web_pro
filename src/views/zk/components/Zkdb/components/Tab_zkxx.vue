@@ -57,7 +57,7 @@
             <!-- 动态表头自定义插槽（详细信息标签页的动态多级表头） -->
             <template v-for="item in headerList" :key="item.id" v-slot:[`${item.id}-header`]>
               <div v-if="activeTabName === '对比信息'" class="text-center" :style="{ backgroundColor: item.color || '#f5f5f5' }">
-                <div class="text-sm text-yellow-600 rounded px-1 mt-1">{{ item.itemName }}</div>
+                <div class="text-sm rounded px-1 mt-1">{{ item.itemName }}</div>
               </div>
             </template>
 
