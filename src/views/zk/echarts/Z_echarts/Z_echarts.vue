@@ -441,7 +441,7 @@ const initChart = () => {
         originalValue: originalValue !== processedValue ? originalValue : undefined
       },
       itemStyle: {
-        color: pointColor,
+        color: dataItem.color,
         borderColor: "#fff",
         borderWidth: 2
       },
@@ -644,7 +644,8 @@ const initChart = () => {
                   ...dataItem,
                   originalIndex,
                   value: processedValue,
-                  originalValue: originalValue !== processedValue ? originalValue : undefined
+                  originalValue: originalValue !== processedValue ? originalValue : undefined,
+                  color: processedItem.color
                 };
               })
               .filter((item) => item !== null);
@@ -663,7 +664,7 @@ const initChart = () => {
                 type: "line",
                 symbol: "none", // 折线段不显示符号
                 lineStyle: {
-                  color: segmentColor,
+                  color: processedItem.color,
                   width: 2
                 },
                 data: [
@@ -686,7 +687,7 @@ const initChart = () => {
               yAxisIndex: 0,
               // 图例颜色优先使用接口返回的 series.color，不跟随单点状态色变化
               itemStyle: {
-                color: seriesBaseColor
+                color: processedItem.color
               },
               symbol: showSymbol ? processedItem.symbol || SYMBOLS[seriesIndex % SYMBOLS.length] : "none",
               symbolSize: showSymbol ? 12 : 0,
