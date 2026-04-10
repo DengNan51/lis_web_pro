@@ -226,7 +226,7 @@ const handleSelectionChange = (selection) => {
 };
 
 /**
- * 打印按钮 - 批量打印图片
+ * 打印按钮 - 批量打印 PDF
  */
 const handleImagePrint = () => {
   if (!selectedRows.value?.length) {
@@ -234,27 +234,22 @@ const handleImagePrint = () => {
     return;
   }
 
-  // 从选中的行数据中提取图片URL
-  // 根据实际数据结构调整字段名，这里假设有 imageUrl 或 barCodeImage 字段
-  const imageUrls = selectedRows.value
-    .map((row) => {
-      // 根据实际业务需求调整图片URL字段
-      // 可能是条码图片、报告图片等
-      return row.reportUrl || row.barCodeImage || row.reportImage;
-    })
+  // 从选中的行数据中提取报告 URL（PDF 链接）
+  const pdfUrls = selectedRows.value
+    .map((row) => row.reportUrl)
     .filter((url) => url); // 过滤空值
 
-  if (!imageUrls.length) {
-    ElMessage.warning("选中数据中没有可打印的内容");
+  if (!pdfUrls.length) {
+    ElMessage.warning("选中数据中没有可打印的报告");
     return;
   }
 
-  // 调用图片打印组件
-  imagePrintRef.value?.print(imageUrls);
+  // 调用 PDF 打印（逐个打印）
+  imagePrintRef.value?.printPdf(pdfUrls);
 };
 
 /**
- * 报告单按钮 - 预览报告
+ * 报告单按钮 - 预览报告 PDF
  */
 const handlePrintReport = () => {
   if (!selectedRows.value?.length) {
@@ -267,18 +262,15 @@ const handlePrintReport = () => {
     return;
   }
 
-  // 从选中的行数据中提取报告图片 URL
-  const imageUrls = selectedRows.value
-    .map(row => row.reportUrl || row.reportImage || row.barCodeImage)
-    .filter(url => url);
+  const pdfUrl = selectedRows.value[0].reportUrl;
 
-  if (!imageUrls.length) {
-    ElMessage.warning('选中数据中没有可预览的报告图片');
+  if (!pdfUrl) {
+    ElMessage.warning('选中数据中没有可预览的报告');
     return;
   }
 
-  // 调用 ImagePrint 组件的预览模式
-  imagePrintRef.value?.preview(imageUrls, '报告单预览');
+  // 调用 PDF 预览弹窗
+  imagePrintRef.value?.previewPdf(pdfUrl, '报告单预览');
 };
 
 // 组件挂载时加载数据

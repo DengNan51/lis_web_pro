@@ -5,10 +5,10 @@
   <el-dialog v-model="visible" :title="dialogTitle" width="500px" :close-on-click-modal="false" @close="handleClose">
     <!-- 表单区域 -->
     <el-form ref="formRef" :model="formData" :rules="rules" label-width="120px">
-      <el-form-item label="审核人工号" prop="username">
-          <searchSelectVal v-model="formData.username" placeholder="请选择" clearable :httpFn="getUserListByGroup" :sendData="{ status: 1 }" label="name" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" />
+      <el-form-item label="审批人" prop="username">
+          <searchSelectVal v-model="formData.username" placeholder="请选择" clearable :httpFn="getUserListByGroup" :sendData="{ status: 1 }" label="name" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="reviewerDefaults" />
       </el-form-item>
-      <el-form-item label="审核人密码" prop="password">
+      <el-form-item label="审批人密码" prop="password">
         <el-input
           v-model="formData.password"
           type="password"
@@ -70,16 +70,48 @@ const formData = reactive({
   password: ""
 });
 
+// 读取当前登录用户，打开时默认选中当前用户
+const getCurrentUser = () => {
+  let userInfo = {};
+
+  try {
+    userInfo = JSON.parse(localStorage.getItem("user-info") || "{}");
+  } catch (error) {
+    userInfo = {};
+  }
+
+  const userData = userInfo?.data || {};
+
+  return {
+    id: userData.user_id ?? userData.userId ?? userData.id ?? "",
+    name: userData.name ?? userData.nickname ?? userData.username ?? ""
+  };
+};
+
+const reviewerDefaults = computed(() => {
+  const currentUser = getCurrentUser();
+
+  if (!currentUser.id || !currentUser.name) {
+    return [];
+  }
+
+  if (`${formData.username}` != `${currentUser.id}`) {
+    return [];
+  }
+
+  return [{ id: currentUser.id, name: currentUser.name }];
+});
+
 // 表单验证规则
 const rules = {
-  username: [{ required: true, message: "请输入审核人工号", trigger: "blur" }],
-  password: [{ required: true, message: "请输入审核人密码", trigger: "blur" }]
+  username: [{ required: true, message: "请选择审批人", trigger: "change" }],
+  password: [{ required: true, message: "请输入审批人密码", trigger: "blur" }]
 };
 
 // 弹框标题
 const dialogTitle = computed(() => {
   if (props.title) return props.title;
-  return props.checkType == 1 ? "初审确认" : "审核确认";
+  return checkType.value == 1 ? "初审确认" : "审核确认";
 });
 
 // 确认按钮文字
@@ -105,7 +137,8 @@ const open = (data = [], type = 1) => {
  * 重置表单
  */
 const resetForm = () => {
-  formData.username = "";
+  const currentUser = getCurrentUser();
+  formData.username = currentUser.id || "";
   formData.password = "";
   formRef.value?.clearValidate();
 };

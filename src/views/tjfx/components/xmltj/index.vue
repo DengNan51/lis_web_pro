@@ -182,50 +182,35 @@ const getListApi = async (params) => {
             dynamicVisitTypeCodes.value = Array.from(visitTypeCodesSet);
             dynamicApplyDeptCodes.value = Array.from(applyDeptCodesSet);
 
-            // 按 testGroupId 分组
-            const groupedByTestGroupId = {};
-            records.forEach(record => {
-                const groupId = record.testGroupId;
-                if (!groupedByTestGroupId[groupId]) {
-                    groupedByTestGroupId[groupId] = [];
-                }
-                groupedByTestGroupId[groupId].push(record);
-            });
+            // 直接转换数据格式，保持原始顺序
+            const transformedRecords = records.map(record => {
+                const transformed = { ...record };
 
-            // 转换为二维数组
-            const groupedArray = Object.values(groupedByTestGroupId);
-
-            // 转换数据格式并展开
-            const transformedRecords = groupedArray.flatMap(group => {
-                return group.map(record => {
-                    const transformed = { ...record };
-
-                    // 先为所有就诊类型code初始化为0
-                    dynamicVisitTypeCodes.value.forEach(code => {
-                        transformed[`visitType_${code}`] = 0;
-                    });
-
-                    // 将 visitTypeList 数组转换为对象属性
-                    if (Array.isArray(record.visitTypeList)) {
-                        record.visitTypeList.forEach(item => {
-                            transformed[`visitType_${item.code}`] = item.count;
-                        });
-                    }
-
-                    // 先为所有申请科室code初始化为0
-                    dynamicApplyDeptCodes.value.forEach(code => {
-                        transformed[`applyDept_${code}`] = 0;
-                    });
-
-                    // 将 deptList 数组转换为对象属性
-                    if (Array.isArray(record.deptList)) {
-                        record.deptList.forEach(item => {
-                            transformed[`applyDept_${item.code}`] = item.count;
-                        });
-                    }
-
-                    return transformed;
+                // 先为所有就诊类型code初始化为0
+                dynamicVisitTypeCodes.value.forEach(code => {
+                    transformed[`visitType_${code}`] = 0;
                 });
+
+                // 将 visitTypeList 数组转换为对象属性
+                if (Array.isArray(record.visitTypeList)) {
+                    record.visitTypeList.forEach(item => {
+                        transformed[`visitType_${item.code}`] = item.count;
+                    });
+                }
+
+                // 先为所有申请科室code初始化为0
+                dynamicApplyDeptCodes.value.forEach(code => {
+                    transformed[`applyDept_${code}`] = 0;
+                });
+
+                // 将 deptList 数组转换为对象属性
+                if (Array.isArray(record.deptList)) {
+                    record.deptList.forEach(item => {
+                        transformed[`applyDept_${item.code}`] = item.count;
+                    });
+                }
+
+                return transformed;
             });
 
             tableData.value = transformedRecords;
