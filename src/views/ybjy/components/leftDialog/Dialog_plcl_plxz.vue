@@ -395,7 +395,10 @@ const handleConfirm = async () => {
       ...formData,
       items: tableData.value?.map((item) => ({
         itemId: item.id,
-        resultValue: item.resultValue || ""
+        resultValue: item.resultValue || "",
+        groupItemCode: item.groupItemCode || "",
+        groupItemId: item.groupItemId || "",
+        groupItemName: item.groupItemName || "",
       })) || []
     };
 
