@@ -48,7 +48,7 @@
 
           <!-- 表格 -->
           <div class="flex-1 overflow-hidden">
-            <ShowTable ref="reportTableRef" :columns="reportColumns" :get-list-api="getReportListApi" :is-show-selection="true" :pagination-is-show="true" row-key="id" :reserve-selection="true" />
+            <ShowTable ref="reportTableRef" :columns="reportColumns" :get-list-api="getReportListApi" :is-show-selection="true" :index-type="true" :pagination-is-show="true" row-key="id" :reserve-selection="true" />
           </div>
         </div>
       </el-tab-pane>
@@ -71,7 +71,7 @@
 
           <!-- 表格 -->
           <div class="flex-1 overflow-hidden mb-4">
-            <ShowTable ref="phoneTableRef" :columns="phoneColumns" :get-list-api="getPhoneListApi" :is-show-selection="true" :pagination-is-show="true" />
+            <ShowTable ref="phoneTableRef" :columns="phoneColumns" :get-list-api="getPhoneListApi" :is-show-selection="true" :index-type="true" :pagination-is-show="true" />
           </div>
 
           <!-- 底部表单 -->
@@ -185,17 +185,24 @@ const phoneQueryForm = reactive({
 const phoneColumns = computed(() => [
   { prop: "groupName", label: "检验小组", minWidth: 100 },
   { prop: "testTime", label: "检验日期", minWidth: 100 },
-  { prop: "resultValue", label: "详细信息", minWidth: 150 },
+  { prop: "sampleNo", label: "样本号", minWidth: 100, format: (row) => row.sampleNo || row.simpleNo || "" },
+  { prop: "detail", label: "详细信息", minWidth: 150 },
   { prop: "patientName", label: "姓名", minWidth: 80 },
   { prop: "patientSex", label: "性别", width: 60 },
   { prop: "age", label: "年龄", width: 60 },
-  { hidden: currentSpcialtyType.value == "2", prop: "detail", label: "项目名称", minWidth: 150 },
-  { prop: "deptName", label: "科室", minWidth: 100 },
-  { prop: "doctor", label: "医生", minWidth: 80 },
-  { prop: "criticalTime", label: "报告时间", minWidth: 150 },
+  { prop: "deptName", label: "申请科室", minWidth: 120 },
+  { prop: "doctor", label: "申请医生", minWidth: 100 },
+  { prop: "wardName", label: "病区", minWidth: 100 },
+  { prop: "bedNo", label: "床号", minWidth: 80 },
+  { prop: "visitNo", label: "就诊号", minWidth: 120 },
+  { prop: "patientId", label: "登记号", minWidth: 120 },
+  { prop: "barCode", label: "条码号", minWidth: 120 },
+  { prop: "criticalTime", label: "报警时间", minWidth: 150 },
   { prop: "criticalSentTime", label: "发送时间", minWidth: 150 },
+  { prop: "createByName", label: "发送人", minWidth: 100 },
   { prop: "isCriticalSentName", label: "发送状态", width: 100 },
-  { prop: "telephoneNotificationStatusName", label: "电话通知", width: 100 }
+  { prop: "telephoneNotificationStatusName", label: "电话通知", width: 100 },
+  { prop: "telephoneNotificationTime", label: "电话通知时间", minWidth: 150 }
 ]);
 
 // 电话通知详情表单
