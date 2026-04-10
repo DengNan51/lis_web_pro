@@ -485,7 +485,8 @@ const updateChartData = _.debounce(async (row) => {
           outOfControlColor: "#E53935",
           verticalLineColor: "#2E7D32",
           splitLineColor: "#2E7D32",
-          ...row?.config
+          ...row?.config,
+          useStatusColor: true // 单浓度页的 Z 图固定按质控状态着色
         }
       }));
       await nextTick();
@@ -585,7 +586,8 @@ const updateChartData = _.debounce(async (row) => {
           outOfControlColor: "#E53935",
           verticalLineColor: "#2E7D32",
           splitLineColor: "#2E7D32",
-          ...row?.config
+          ...row?.config,
+          useStatusColor: true // 单浓度页的 Z 图固定按质控状态着色
         }
       }));
       await nextTick();
