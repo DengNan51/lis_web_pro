@@ -30,6 +30,14 @@
         <el-input v-if="isEditing || row._isNew" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'" />
         <span v-else>{{ row.remark }}</span>
       </template>
+      <!-- 是否使用可编辑 -->
+      <template #status="{ row }">
+        <el-select v-if="isEditing || row._isNew" v-model="row.status" size="small" placeholder="请选择" clearable :disabled="row.auditStatus == '1'" class="!w-full">
+          <el-option label="否" :value="0" />
+          <el-option label="是" :value="1" />
+        </el-select>
+        <span v-else>{{ row.statusName }}</span>
+      </template>
       <!-- 质控状态 -->
       <template #outOfControlFlagName="{ row }">
         <span class="px-2 py-1 text-white text-[12px]" :style="{ backgroundColor: getStatusColor(row.outOfControlFlag) }">
@@ -113,7 +121,7 @@ const columns = ref([
   { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slot: "outOfControlFlagName" },
   { prop: "outOfControlRule", label: "失控规则", minWidth: 100 },
   { prop: "qualitativeDescription", label: "定性描述", minWidth: 100 },
-  { prop: "statusName", label: "是否使用", minWidth: 80 },
+  { prop: "status", label: "是否使用", minWidth: 80, slot: "status" },
   { prop: "operator", label: "操作者", minWidth: 80 },
   { prop: "outOfIsProcessed", label: "失控是否处理", minWidth: 100, format: formatOutOfIsProcessed },
   { prop: "outOfControlReason", label: "失控原因", minWidth: 120 },
@@ -227,7 +235,7 @@ const handleAdd = () => {
     receiveTime: "",
     emptyValue: "",
     remark: "",
-
+    status: 0,
     measuredValue: "",
     measuredValueNumber: "",
     originalInstrumentResult: "",
@@ -266,20 +274,17 @@ const handleSave = async () => {
         const originItem = originalTableData.value.find((row) => row.id === item.id);
         if (!originItem) return null;
 
-        const changedItem = { id: item.id };
-        let hasChange = false;
+        // Check if any field has changed
+        const hasChange = (
+          item.emptyValue !== originItem.emptyValue ||
+          item.remark !== originItem.remark ||
+          item.status !== originItem.status
+        );
 
-        if (item.emptyValue !== originItem.emptyValue) {
-          changedItem.emptyValue = item.emptyValue?.toString();
-          hasChange = true;
-        }
-
-        if (item.remark !== originItem.remark) {
-          changedItem.remark = item.remark;
-          hasChange = true;
-        }
-
-        return hasChange ? changedItem : null;
+        return hasChange ? {
+          ...item,
+          emptyValue: item.emptyValue?.toString()
+        } : null;
       })
       .filter(Boolean);
 
