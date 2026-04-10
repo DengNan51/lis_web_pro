@@ -761,7 +761,8 @@ const initChart = () => {
                 : null;
 
             // 返回：折线段数组 + 拐点 series + 重复点散点 series + 结束标记竖线
-            return [...lineSegments, pointsSeries, duplicatePointsSeries, lineEndMarkerSeries];
+            // return [...lineSegments, pointsSeries, duplicatePointsSeries, lineEndMarkerSeries];
+            return [...lineSegments, pointsSeries, duplicatePointsSeries];
           })
         : []),
       // 不正常点（status=0）的 X 标记显示 - 根据 showPoints 控制显示/隐藏
