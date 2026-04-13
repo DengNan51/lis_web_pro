@@ -252,10 +252,10 @@ const initChart = () => {
    * 根据 xAxisType 配置选择显示：
    * - 'date'：显示日期（取 date 字段的前10位，格式 YYYY-MM-DD）
    * - 'batch'：显示批次号（使用 batch 字段）
-   */
+  */
   let xAxisCategories = props.chartData?.echartsConfig?.xAxisType === "date" ? dateXAxisCategories : props.chartData?.batchXAxisData;
   let yAxisConfig = {};
-  const yAxisData = props.chartData.yAxisData;
+  const yAxisData = [...props.chartData.yAxisData, { label: '', value: '', color: '' }];
   const isQualitativeAxis = true;
   const getYAxisLabel = (value) => {
     const item = (yAxisData || []).find((d) => `${d?.value}` == `${value}`);
@@ -288,6 +288,7 @@ const initChart = () => {
         yAxisConfig = {
           type: "category",
           inverse: true,
+          boundaryGap: false,
           data: qualitativeAxisCategories,
           axisLabel: {
             formatter: (value) => getYAxisLabel(value)
@@ -629,6 +630,7 @@ const initChart = () => {
             type: "category",
             position: "right",
             inverse: true,
+            boundaryGap: false,
             data: qualitativeAxisCategories,
             axisLine: {
               show: true,
