@@ -48,7 +48,17 @@
 
           <!-- 表格 -->
           <div class="flex-1 overflow-hidden">
-            <ShowTable ref="reportTableRef" :columns="reportColumns" :get-list-api="getReportListApi" :is-show-selection="true" :index-type="true" :pagination-is-show="true" row-key="id" :reserve-selection="true" />
+            <ShowTable
+              ref="reportTableRef"
+              :columns="reportColumns"
+              :get-list-api="getReportListApi"
+              :is-show-selection="true"
+              :index-type="true"
+              :pagination-is-show="true"
+              :highlight-current-row="true"
+              row-key="id"
+              :reserve-selection="true"
+            />
           </div>
         </div>
       </el-tab-pane>
@@ -307,27 +317,44 @@ const getReportListApi = (params) => {
   return api(queryParams);
 };
 
+const focusReportRow = async (row) => {
+  const tableRef = reportTableRef.value?.elTableRef;
+  tableRef?.setCurrentRow?.(row || null);
+
+  if (!row) {
+    return;
+  }
+
+  await nextTick();
+  const currentRow = tableRef?.$el?.querySelector(".el-table__body tbody .current-row");
+  currentRow?.scrollIntoView?.({
+    block: "center"
+  });
+};
+
 const syncReportSelection = async () => {
   await nextTick();
   const tableRef = reportTableRef.value?.elTableRef;
   const tableData = reportTableRef.value?.tableData || [];
-  const selectedSampleIds = selectedSampleRows.value.map((item) => item?.id).filter((id) => id !== null && id !== undefined && id !== "");
+  const selectedSampleIds = selectedSampleRows.value.map((item) => item?.id).filter((id) => id != null && id != "");
   if (!tableRef?.clearSelection) return;
 
   tableRef.clearSelection();
   if (!selectedSampleIds.length || !tableData.length) {
     selectedReportRows.value = [];
+    await focusReportRow(null);
     return;
   }
 
   console.log(selectedSampleIds);
   // console.log(tableData?.map(item => item.applyReportId));
-  const matchedRows = tableData.filter((row) => selectedSampleIds.includes(row.applyReportId));
+  const matchedRows = tableData.filter((row) => selectedSampleIds.some((id) => row.applyReportId == id));
   console.log("matchedRows", matchedRows);
   matchedRows.forEach((row) => {
     tableRef.toggleRowSelection(row, true);
   });
   selectedReportRows.value = matchedRows;
+  await focusReportRow(matchedRows[0] || null);
 };
 
 // watch(
@@ -484,6 +511,7 @@ const handleSubmit = async () => {
 const handleClose = () => {
   dialogVisible.value = false;
   reportTableRef.value?.elTableRef?.clearSelection?.();
+  reportTableRef.value?.elTableRef?.setCurrentRow?.(null);
   phoneTableRef.value?.elTableRef?.clearSelection?.();
   selectedReportRows.value = [];
   selectedPhoneRow.value = null;

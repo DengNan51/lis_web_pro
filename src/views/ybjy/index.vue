@@ -647,7 +647,9 @@ const checkCriticalValue = async (ids, actionType) => {
     if (res?.data === true) {
       // 有危急值，打开危急值处理弹框
       const groupType = selectedGroup.value.groupType;
-      wjzclDialogRef.value?.open(selectedGroup.value.groupId, groupType);
+      // 检验确认当前只处理一条样本，这里直接传当前点击样本给危急值弹框
+      const currentSampleRows = leftClickSampleData.value ? [leftClickSampleData.value] : [];
+      wjzclDialogRef.value?.open(selectedGroup.value.groupId, groupType, currentSampleRows);
       return true; // 阻止后续操作
     }
 
