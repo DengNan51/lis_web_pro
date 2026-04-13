@@ -197,6 +197,7 @@ const props = defineProps({
 });
 
 const visible = ref(false);
+const runtimeTitle = ref("");
 
 // 表单数据
 const formData = reactive({
@@ -214,7 +215,7 @@ const formData = reactive({
   warningColor: "#FF9933", //警告线颜色
   outOfControlColor: "#E53935", //失控线颜色
   verticalLineColor: "#cccccc", //质控竖线颜色
-  splitLineColor: "#2E7D32", //分割线颜色
+  // splitLineColor: "#2E7D32", //分割线颜色
   hiddenTopLine: true, //隐藏封顶线
 
   // 通用折线图配置
@@ -229,8 +230,12 @@ const formData = reactive({
 
 // 弹框标题
 const dialogTitle = computed(() => {
+  if (runtimeTitle.value) return runtimeTitle.value;
   if (props.title) return props.title;
-  return props.configType === "lj" ? "质控图配置" : "图表配置";
+
+  if (props.configType == "lj") return "LJ图配置";
+  if (props.configType == "z") return "Z值图配置";
+  return "定性图配置";
 });
 
 // 定义 emits
@@ -239,8 +244,11 @@ const emit = defineEmits(["save"]);
 /**
  * 打开弹框
  * @param {Object} config - 当前配置
+ * @param {String} title - 运行时标题
  */
-const open = (config = {}) => {
+const open = (config = {}, title = "") => {
+  runtimeTitle.value = title;
+
   // 合并配置到表单
   if (props.configType === "lj" || props.configType === "z") {
     // LJ质控图配置
@@ -283,6 +291,7 @@ const open = (config = {}) => {
  */
 const handleClose = () => {
   visible.value = false;
+  runtimeTitle.value = "";
 };
 
 /**
