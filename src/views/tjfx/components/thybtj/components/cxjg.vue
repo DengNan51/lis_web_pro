@@ -33,7 +33,7 @@
 
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
-        <!-- <el-button class="!ml-[0]" @click="handleExport">导出</el-button> -->
+        <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
       </div>
     </div>
 
@@ -50,9 +50,12 @@ import dayjs from "dayjs";
 
 import { useDicts } from "@/hooks/useDicts";
 import { reactive, ref, nextTick, onMounted } from "vue";
-import { return_page_api } from "@/api/server/tjfx";
+import { return_page_api, return_page_export_api } from "@/api/server/tjfx";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl";
 import { cygwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { saveAs } from "file-saver";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import { ElMessage } from "element-plus";
 
 // 表格列配置
 const columns = [
@@ -153,6 +156,43 @@ const handleReset = () => {
       tableRef.value.getList();
     }
   });
+};
+
+const handleExport = async () => {
+  try {
+    const { date, returnType, patientOrgId, sampleType, keyword, sampleGroupId } = query;
+    const [startTime, stopTime] = date || [];
+
+    // 获取当前分页参数
+    const pagination = tableRef.value?.pagination || {};
+    const pageNum = pagination.currentPage || 1;
+    const pageSize = pagination.pageSize || 20;
+
+    const res = await return_page_export_api({
+      pageNum,
+      pageSize,
+      offset: 0,
+      startTime: startTime || "",
+      stopTime: stopTime || "",
+      returnType,
+      patientOrgId,
+      sampleType,
+      keyword,
+      sampleGroupId
+    });
+
+    // 处理返回的blob数据
+    if (res && res instanceof Blob) {
+      saveAs(res, `退回样本列表_${dayjs().format('YYYYMMDDHHmmss')}.xlsx`);
+      ElMessage.success('导出成功');
+    } else {
+      ElMessage.error('导出失败：未获取到文件数据');
+    }
+
+  } catch (error) {
+    console.error("退回样本列表导出失败:", error);
+    ElMessage.error('导出失败');
+  }
 };
 
 // 组件挂载时自动加载数据
