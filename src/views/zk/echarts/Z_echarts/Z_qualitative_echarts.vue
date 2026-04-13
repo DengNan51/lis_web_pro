@@ -256,141 +256,40 @@ const initChart = () => {
   let xAxisCategories = props.chartData?.echartsConfig?.xAxisType === "date" ? dateXAxisCategories : props.chartData?.batchXAxisData;
   let yAxisConfig = {};
   const yAxisData = [...props.chartData.yAxisData, { label: '', value: '', color: '' }];
-  const isQualitativeAxis = true;
-  const getYAxisLabel = (value) => {
-    const item = (yAxisData || []).find((d) => `${d?.value}` == `${value}`);
-    return item ? item.label : "";
-  };
-  const qualitativeAxisCategories = isQualitativeAxis
-    ? (yAxisData || []).filter((item) => item && item.value !== undefined && item.value !== null).map((item) => `${item.value}`)
-    : [];
-  const axisBottomValue = isQualitativeAxis ? qualitativeAxisCategories[qualitativeAxisCategories.length - 1] : undefined;
-  const axisTopValue = isQualitativeAxis ? qualitativeAxisCategories[0] : undefined;
+  const qualitativeAxisLabelMap = new Map(
+    (yAxisData || [])
+      .filter((item) => item && item.value !== undefined && item.value !== null)
+      .map((item) => [`${item.value}`, item.label ?? `${item.value}`])
+  );
+  const qualitativeAxisCategories = (yAxisData || []).filter((item) => item && item.value !== undefined && item.value !== null).map((item) => `${item.value}`);
+  const axisBottomValue = qualitativeAxisCategories[qualitativeAxisCategories.length - 1];
+  const axisTopValue = qualitativeAxisCategories[0];
   const normalizeYAxisValue = (value) => {
-    if (isQualitativeAxis) {
-      return value == null ? value : `${value}`;
-    }
-
-    let processedValue = value;
-    if (limitUp !== null && processedValue > limitUp) {
-      processedValue = limitUp;
-    }
-    if (limitDown !== null && processedValue < limitDown) {
-      processedValue = limitDown;
-    }
-    return processedValue;
+    return value == null ? value : `${value}`;
   };
 
-  if (yAxisData && Array.isArray(yAxisData) && yAxisData.length > 0) {
-    // 判断是对象数组还是普通数组
-    if (typeof yAxisData[0] === "object" && yAxisData[0].label !== undefined) {
-      if (isQualitativeAxis) {
-        yAxisConfig = {
-          type: "category",
-          inverse: true,
-          boundaryGap: false,
-          data: qualitativeAxisCategories,
-          axisLabel: {
-            formatter: (value) => getYAxisLabel(value)
-          },
-          axisLine: {
-            show: true,
-            lineStyle: {
-              color: "#333"
-            }
-          },
-          axisTick: {
-            show: false
-          },
-          splitLine: {
-            show: false
-          }
-        };
-      } else {
-        // 对象数组模式：[{label:'-3SD', value:2, color:'#ff0000'}, ...]
-        const values = yAxisData.map((item) => item.value);
-
-        // 计算Y轴范围：确保 X 轴在图表底部
-        const minValue = Math.min(...values); // 例如：-21.429
-        const maxValue = Math.max(...values); // 例如：55.725
-        const intervalValue = values.length > 1 ? (maxValue - minValue) / (values.length - 1) : 1; //间隔刻度
-
-        // 计算 Y 轴最小值：在最小刻度值下方留一个刻度空间，让 X 轴显示在底部
-        const finalYMin = minValue - intervalValue;
-
-        // 计算 Y 轴最大值（参考 LJ_echarts 逻辑）
-        let finalYMax;
-        // 如果隐藏封顶线且有极限值，Y轴最大值就是极限值；否则在最大值上方留一个刻度
-        if (hiddenTopLine && limitUp !== null && limitUp >= maxValue) {
-          finalYMax = limitUp; // 隐藏封顶线时，Y轴最大值就是极限值（极限值线成为封顶线）
-        } else {
-          // 显示封顶线时：封顶线在最大值上方一个刻度
-          // 如果有 limitUp 且 limitUp >= maxValue，封顶线应该在 limitUp 之上
-          if (limitUp !== null && limitUp >= maxValue) {
-            finalYMax = limitUp + intervalValue; // 封顶线在极限值之上
-          } else {
-            finalYMax = maxValue + intervalValue; // 封顶线在最大值上方留一个刻度
-          }
-        }
-
-        yAxisConfig = {
-          type: "value",
-          min: finalYMin, // X轴在底部（最小刻度下方一个刻度位置）
-          max: finalYMax, // 根据 hiddenTopLine 动态设置
-          interval: intervalValue,
-          axisLabel: {
-            formatter: (value) => {
-              // 根据数值找到对应的标签
-              const item = yAxisData.find((d) => Math.abs(d.value - value) < 0.01);
-              return item ? item.label : ""; // 显示所有标签，包括靶值
-            }
-          },
-          axisLine: {
-            show: true, // 显示Y轴线
-            lineStyle: {
-              color: "#333"
-            }
-          },
-          axisTick: {
-            show: false // 隐藏刻度线，避免在参考线位置出现多余的刻度标记
-          },
-          splitLine: {
-            show: false // 隐藏默认网格线，使用自定义参考线
-          }
-        };
+  yAxisConfig = {
+    type: "category",
+    inverse: true,
+    boundaryGap: false,
+    data: qualitativeAxisCategories,
+    axisLabel: {
+      show: true,
+      formatter: (value) => qualitativeAxisLabelMap.get(`${value}`) ?? `${value}`
+    },
+    axisLine: {
+      show: true,
+      lineStyle: {
+        color: "#333"
       }
-    } else {
-      // 普通数字数组：[1, 2, 3, 4, ...]
-      yAxisConfig = {
-        type: "value",
-        min: Math.min(...yAxisData),
-        max: Math.max(...yAxisData),
-        axisLabel: {
-          formatter: "{value}"
-        },
-        axisLine: {
-          show: true
-        },
-        axisTick: {
-          show: false
-        }
-      };
+    },
+    axisTick: {
+      show: false
+    },
+    splitLine: {
+      show: false
     }
-  } else {
-    // 默认配置
-    yAxisConfig = {
-      type: "value",
-      axisLabel: {
-        formatter: "{value}"
-      },
-      axisLine: {
-        show: true
-      },
-      axisTick: {
-        show: false
-      }
-    };
-  }
+  };
 
   // 构建水平参考线配置（支持颜色配置）
   const markLineData = (props.chartData.markLines || []).map((line) => {
@@ -403,7 +302,7 @@ const initChart = () => {
     }
 
     return {
-      yAxis: isQualitativeAxis ? `${line.value}` : line.value,
+      yAxis: `${line.value}`,
       label: {
         show: false // 不显示参考线标签，只显示Y轴刻度标签
       },
@@ -414,50 +313,6 @@ const initChart = () => {
       }
     };
   });
-
-  // 添加极限值线（如果配置了极限值）
-  if (!isQualitativeAxis && limitUp !== null) {
-    markLineData.push({
-      yAxis: limitUp,
-      label: {
-        show: false
-      },
-      lineStyle: {
-        color: "#666666", // 深灰色
-        width: 1,
-        type: hiddenTopLine ? "solid" : "dashed" // 隐藏封顶线时，极限最高值线为实线（成为封顶线）
-      }
-    });
-  }
-  if (!isQualitativeAxis && limitDown !== null) {
-    markLineData.push({
-      yAxis: limitDown,
-      label: {
-        show: false
-      },
-      lineStyle: {
-        color: "#666666", // 深灰色
-        width: 1,
-        type: "dashed" // 极限最低值始终为虚线
-      }
-    });
-  }
-
-  // 自动添加顶部封顶线（灰色）- 使用 finalYMax（已考虑极限值）
-  // 根据 hiddenTopLine 参数控制是否显示封顶线
-  if (!isQualitativeAxis && !hiddenTopLine && yAxisConfig.max !== undefined) {
-    markLineData.push({
-      yAxis: yAxisConfig.max, // 使用已经计算好的 Y 轴最大值（包含极限值考虑）
-      label: {
-        show: false
-      },
-      lineStyle: {
-        color: "#999999", // 灰色
-        width: 1,
-        type: "solid"
-      }
-    });
-  }
 
   // 颜色映射函数：根据 qcStatus 返回对应颜色
   const getColorByStatus = (qcStatus) => {
@@ -625,60 +480,10 @@ const initChart = () => {
         ...yAxisConfig,
         position: "left"
       },
-      isQualitativeAxis
-        ? {
-            type: "category",
-            position: "right",
-            inverse: true,
-            boundaryGap: false,
-            data: qualitativeAxisCategories,
-            axisLine: {
-              show: true,
-              lineStyle: {
-                color: "#333"
-              }
-            },
-            axisTick: {
-              show: false
-            },
-            axisLabel: {
-              show: true,
-              formatter: (value) => getYAxisLabel(value)
-            },
-            splitLine: {
-              show: false
-            }
-          }
-        : {
-            type: "value",
-            position: "right",
-            min: yAxisConfig.min,
-            max: yAxisConfig.max,
-            interval: yAxisConfig.interval,
-            axisLine: {
-              show: true,
-              lineStyle: {
-                color: "#333"
-              }
-            },
-            axisTick: {
-              show: false // 隐藏刻度线
-            },
-            axisLabel: {
-              show: true,
-              formatter: (value) => {
-                // 右侧Y轴也显示相同的标签（包括靶值）
-                if (yAxisData && Array.isArray(yAxisData) && yAxisData.length > 0 && typeof yAxisData[0] === "object") {
-                  const item = yAxisData.find((d) => Math.abs(d.value - value) < 0.01);
-                  return item ? item.label : "";
-                }
-                return value;
-              }
-            },
-            splitLine: {
-              show: false
-            }
-          }
+      {
+        ...yAxisConfig,
+        position: "right"
+      }
     ],
     series: [
       // 独立的隐藏系列，专门用于显示水平参考线（markLine）
@@ -806,8 +611,8 @@ const initChart = () => {
                       type: "solid"
                     },
                     data: [
-                      [validData[validData.length - 1].index, isQualitativeAxis ? axisBottomValue : yAxisConfig.min],
-                      [validData[validData.length - 1].index, isQualitativeAxis ? axisTopValue : yAxisConfig.max]
+                      [validData[validData.length - 1].index, axisBottomValue],
+                      [validData[validData.length - 1].index, axisTopValue]
                     ],
                     yAxisIndex: 0,
                     z: 3,
@@ -890,7 +695,7 @@ const initChart = () => {
                 if (yValue === null || yValue === undefined) return null;
 
                 // 计算 Y 轴最小值（X 轴底部位置）
-                const yMin = isQualitativeAxis ? axisBottomValue : yAxisConfig.min !== undefined ? yAxisConfig.min : 0;
+                const yMin = axisBottomValue;
                 const itemDate = formatDateCategory(dataItem?.date);
                 const fallbackDate = formatDateCategory(props.chartData?.xAxisData?.[dataIndex]);
                 const xIndex = xAxisType === "date" ? (dateIndexMap[itemDate] ?? dateIndexMap[fallbackDate] ?? dataIndex) : dataIndex;
@@ -923,7 +728,7 @@ const initChart = () => {
             if (processedItem.excludedData.length === 0) return [];
 
             // 计算 Y 轴最小值（X 轴底部位置）
-            const yMin = isQualitativeAxis ? axisBottomValue : yAxisConfig.min !== undefined ? yAxisConfig.min : 0;
+            const yMin = axisBottomValue;
 
             return processedItem.excludedData
               .filter((dataItem) => dataItem !== null && dataItem !== undefined)
@@ -963,8 +768,8 @@ const initChart = () => {
                 if (yValue === null || yValue === undefined) return null;
 
                 // 计算 Y 轴最大值和最小值
-                const yMin = isQualitativeAxis ? axisBottomValue : yAxisConfig.min !== undefined ? yAxisConfig.min : 0;
-                const yMax = isQualitativeAxis ? axisTopValue : yAxisConfig.max !== undefined ? yAxisConfig.max : 10;
+                const yMin = axisBottomValue;
+                const yMax = axisTopValue;
                 const itemDate = formatDateCategory(dataItem?.date);
                 const fallbackDate = formatDateCategory(props.chartData?.xAxisData?.[dataIndex]);
                 const xIndex = xAxisType === "date" ? (dateIndexMap[itemDate] ?? dateIndexMap[fallbackDate] ?? dataIndex) : dataIndex;
@@ -1015,7 +820,7 @@ const initChart = () => {
             const dateLabels = uniqueData.map((item) => {
               const dateStr = item.date.substring(0, 10); // 提取 YYYY-MM-DD
               return {
-                value: [item.index, isQualitativeAxis ? axisBottomValue : yAxisConfig.min !== undefined ? yAxisConfig.min : 0],
+                value: [item.index, axisBottomValue],
                 label: {
                   show: true,
                   formatter: dateStr,
