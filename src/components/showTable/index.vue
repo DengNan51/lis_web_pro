@@ -34,53 +34,54 @@ const columns = [
 -->
 <template>
   <div class="w-full h-full flex flex-col overflow-hidden">
-    <el-table
-      ref="elTableRef"
-      :class="['flex-1']"
-      v-loading="props.isLoading && loading"
-      :style="{ height: '100%' }"
-      :data="tableData"
-      :row-key="props.rowKey"
-      :stripe="props.stripe"
-      :border="props.border"
-      :show-header="props.showHeader"
-      :highlight-current-row="props.highlightCurrentRow"
-      :row-style="props.rowStyle"
-      :span-method="props.spanMethod"
-      :header-cell-style="props.headerCellStyle"
-      @current-change="handleCurrentChange"
-      @selection-change="handleSelectionChange"
-      @row-click="handleRowClick"
-      @row-dblclick="handleRowDblClick"
-      @row-contextmenu="handleRowContextMenu"
-    >
-      <!-- 多选 -->
-      <el-table-column v-if="props.isShowSelection" type="selection" :width="props.selectionWidth" :selectable="props.selectable" :reserve-selection="props.reserveSelection" />
-      <!-- 序号 -->
-      <el-table-column v-if="props.indexType" type="index" label="序号" width="55" align="center">
-        <template #default="{ $index }">
-          {{ (currentPage - 1) * pageSize + $index + 1 }}
-        </template>
-      </el-table-column>
-      <!-- 其它 -->
-      <template v-for="(item, index) in tableColumns" :key="index">
-        <TableColumn v-if="item && !item.hidden" :column="item" :column-default="COLUMNDEFAULT">
-          <template v-for="slotName in getColumnSlots(item)" :key="slotName" #[slotName]="slotProps">
-            <slot :name="slotName" v-bind="slotProps" />
+    <div ref="tableWrapperRef" class="flex-1 overflow-hidden" style="min-height: 0">
+      <el-table
+        ref="elTableRef"
+        v-loading="props.isLoading && loading"
+        :height="tableHeight"
+        :data="tableData"
+        :row-key="props.rowKey"
+        :stripe="props.stripe"
+        :border="props.border"
+        :show-header="props.showHeader"
+        :highlight-current-row="props.highlightCurrentRow"
+        :row-style="props.rowStyle"
+        :span-method="props.spanMethod"
+        :header-cell-style="props.headerCellStyle"
+        @current-change="handleCurrentChange"
+        @selection-change="handleSelectionChange"
+        @row-click="handleRowClick"
+        @row-dblclick="handleRowDblClick"
+        @row-contextmenu="handleRowContextMenu"
+      >
+        <!-- 多选 -->
+        <el-table-column v-if="props.isShowSelection" type="selection" :width="props.selectionWidth" :selectable="props.selectable" :reserve-selection="props.reserveSelection" />
+        <!-- 序号 -->
+        <el-table-column v-if="props.indexType" type="index" label="序号" width="55" align="center">
+          <template #default="{ $index }">
+            {{ (currentPage - 1) * pageSize + $index + 1 }}
           </template>
-        </TableColumn>
-      </template>
+        </el-table-column>
+        <!-- 其它 -->
+        <template v-for="(item, index) in tableColumns" :key="index">
+          <TableColumn v-if="item && !item.hidden" :column="item" :column-default="COLUMNDEFAULT">
+            <template v-for="slotName in getColumnSlots(item)" :key="slotName" #[slotName]="slotProps">
+              <slot :name="slotName" v-bind="slotProps" />
+            </template>
+          </TableColumn>
+        </template>
 
-      <template #empty>
-        <el-empty :description="props.emptyDescription || '暂无数据'" />
-      </template>
-    </el-table>
+        <template #empty>
+          <el-empty :description="props.emptyDescription || '暂无数据'" />
+        </template>
+      </el-table>
+    </div>
     <Pagination v-if="props.paginationIsShow" :pager-count="props.pagerCount" :small="props.small" :total="total" :page="currentPage" :size="pageSize" @onChange="PaginationChange" />
   </div>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref, watch, computed } from "vue";
+import { onMounted, onBeforeUnmount, reactive, ref, watch, computed, nextTick } from "vue";
 import { useTable } from "./useTable.js";
 import Pagination from "@/components/pagination/index.vue";
 import TableColumn from "./tableColumn.vue";
@@ -225,7 +226,35 @@ watch(
   { deep: true, immediate: true }
 );
 
-onMounted(() => {});
+// 动态计算表格高度
+const tableWrapperRef = ref();
+const tableHeight = ref(undefined);
+let resizeObserver = null;
+
+const updateTableHeight = () => {
+  if (tableWrapperRef.value) {
+    tableHeight.value = tableWrapperRef.value.clientHeight;
+  }
+};
+
+onMounted(() => {
+  nextTick(() => {
+    updateTableHeight();
+    resizeObserver = new ResizeObserver(() => {
+      updateTableHeight();
+    });
+    if (tableWrapperRef.value) {
+      resizeObserver.observe(tableWrapperRef.value);
+    }
+  });
+});
+
+onBeforeUnmount(() => {
+  if (resizeObserver) {
+    resizeObserver.disconnect();
+    resizeObserver = null;
+  }
+});
 
 // 递归收集所有列的插槽名称（包括嵌套的子列）
 const getColumnSlots = (column) => {
@@ -261,26 +290,5 @@ defineExpose({
 }
 :deep(.el-table__body tr.current-row > td.el-table__cell) {
   background: #d7e0fb !important;
-}
-
-// 确保空状态时表格也能撑满高度
-:deep(.el-table) {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-:deep(.el-table__inner-wrapper) {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-:deep(.el-table__body-wrapper) {
-  flex: 1;
-}
-:deep(.el-table__empty-block) {
-  min-height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 </style>

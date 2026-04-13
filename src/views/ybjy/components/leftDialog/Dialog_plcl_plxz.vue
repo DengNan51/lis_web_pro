@@ -146,7 +146,6 @@ const formConfig = computed(() => [
     label: "就诊类型",
     span: 24,
     prop: "visitType",
-    rules: [{ required: true, message: "请选择样本类型", trigger: "change" }],
     options: dicts.value.visitType,
     attrs: { placeholder: "请选择", clearable: true, labelKey: "name", valueKey: "value" },
     rules: [{ required: true, message: "请选择就诊类型", trigger: "change" }],
@@ -396,7 +395,10 @@ const handleConfirm = async () => {
       ...formData,
       items: tableData.value?.map((item) => ({
         itemId: item.id,
-        resultValue: item.resultValue || ""
+        resultValue: item.resultValue || "",
+        groupItemCode: item.groupItemCode || "",
+        groupItemId: item.groupItemId || "",
+        groupItemName: item.groupItemName || "",
       })) || []
     };
 

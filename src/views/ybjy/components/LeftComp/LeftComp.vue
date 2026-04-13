@@ -703,8 +703,7 @@ const clearCurrentSelectionState = () => {
 const handleSearch = debounce(() => {
   clearCurrentSelectionState();
   ybBaseInfoRef.value?.clearForm();
-  receiveForm.sampleNo = "";
-  receiveForm.barcode = "";
+  clearFilters(["sampleNo", "barcode"]);
   emit("filterChange");
   tableRef.value?.getList(searchForm, true);
 }, 500);
@@ -718,8 +717,7 @@ const handleAutoIncrementChange = (value) => {
     // 清空选中行数据
     tableClickRow.value = null;
     // 清空输入框
-    receiveForm.sampleNo = "";
-    receiveForm.barcode = "";
+    clearFilters(["sampleNo", "barcode"]);
   }
 };
 
@@ -776,8 +774,8 @@ const handleReceive = async () => {
         }
       }
 
-      // 3. 清空输入框
-      receiveForm.barcode = "";
+      // 3. 清空条码输入，保留当前样本选择
+      clearFilters(["barcode"]);
     } else {
       // ElMessage.error(res.message || "核收失败");
     }
@@ -948,7 +946,7 @@ const refreshListAndKeepSelection = async (rowId) => {
   }
 };
 
-const clearFilters = (arr) => {
+const clearFilters = (arr = []) => {
   // 清空指定属性的值
   if (arr.length > 0) {
     for (const prop of arr) {

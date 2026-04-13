@@ -9,10 +9,10 @@ specialList
     <div class="flex gap-4 h-[500px]">
       <!-- 左侧列表区域 -->
       <div class="flex-1 border rounded-md p-2 flex flex-col">
-        <draggable v-model="specialList" item-key="index"  class="flex-1 overflow-y-auto space-y-1">
+        <draggable v-model="specialList" item-key="result" class="flex-1 overflow-y-auto space-y-1">
           <template #item="{ element, index }">
             <div
-              :class="['p-3 rounded cursor-pointer transition-all flex items-center gap-2', selectedIndex === index ? 'ring-2 ring-blue-500' : '', getItemClass(element.type)]"
+              :class="['p-3 rounded cursor-pointer transition-all flex items-center gap-2', selectedIndex == index ? 'ring-2 ring-blue-500' : '', getItemClass(element.type)]"
               @click="handleSelectItem(index)"
             >
               <span class="drag-handle select-none cursor-move opacity-80 hover:opacity-100">⋮⋮</span>
@@ -20,7 +20,7 @@ specialList
             </div>
           </template>
           <template #footer>
-            <el-empty v-if="specialList.length === 0" description="暂无数据" :image-size="80" />
+            <el-empty v-if="specialList.length == 0" description="暂无数据" :image-size="80" />
           </template>
         </draggable>
       </div>
@@ -41,7 +41,7 @@ specialList
 
         <div class="flex-1"></div>
 
-        <el-button type="primary" class="w-full" @click="handleAdd">新增</el-button>
+        <el-button type="primary" class="w-full" @click="handleSubmit">{{ selectedIndex != null ? "保存编辑" : "新增" }}</el-button>
       </div>
     </div>
 
@@ -51,7 +51,7 @@ specialList
         <div class="flex gap-2">
           <el-button @click="handleMoveUp" :disabled="!canMoveUp">向上</el-button>
           <el-button @click="handleMoveDown" :disabled="!canMoveDown">向下</el-button>
-          <el-button type="danger" @click="handleDelete" :disabled="selectedIndex === null">删除</el-button>
+          <el-button type="danger" @click="handleDelete" :disabled="selectedIndex == null">删除</el-button>
         </div>
         <div class="flex gap-2">
           <el-button @click="handleClose">取消</el-button>
@@ -73,7 +73,6 @@ const specialList = ref([]); // 左侧列表数据
 const selectedIndex = ref(null); // 当前选中的索引
 const currentType = ref(""); // 当前选择的类型（默认不选中）
 const currentResult = ref(""); // 当前输入的定性结果
-const rowData = ref(null); // 当前编辑的行数据（从父组件传入）
 const rowIndex = ref(null); // 当前行在表格中的索引
 const updateCallback = ref(null); // 更新specialInfo的回调函数
 
@@ -94,15 +93,21 @@ const sortSpecialList = () => {
  * 判断是否可以上移
  */
 const canMoveUp = computed(() => {
-  return selectedIndex.value !== null && selectedIndex.value > 0;
+  return selectedIndex.value != null && selectedIndex.value > 0;
 });
 
 /**
  * 判断是否可以下移
  */
 const canMoveDown = computed(() => {
-  return selectedIndex.value !== null && selectedIndex.value < specialList.value.length - 1;
+  return selectedIndex.value != null && selectedIndex.value < specialList.value.length - 1;
 });
+
+const resetCurrentForm = () => {
+  selectedIndex.value = null;
+  currentType.value = "";
+  currentResult.value = "";
+};
 
 /**
  * 根据类型获取样式类
@@ -126,6 +131,11 @@ const getItemClass = (type) => {
  * 选中列表项
  */
 const handleSelectItem = (index) => {
+  if (selectedIndex.value == index) {
+    resetCurrentForm();
+    return;
+  }
+
   selectedIndex.value = index;
   const item = specialList.value[index];
   // 回显到右侧
@@ -134,45 +144,47 @@ const handleSelectItem = (index) => {
 };
 
 /**
- * 新增
+ * 新增 / 编辑
  */
-const handleAdd = () => {
+const handleSubmit = () => {
   if (!currentType.value) {
     ElMessage.warning("请选择类型");
     return;
   }
-  if (!currentResult.value.trim()) {
+
+  const trimmedResult = currentResult.value.trim();
+  if (!trimmedResult) {
     ElMessage.warning("请输入定性结果");
     return;
   }
 
-  // 靶值类型最多只能存在一条
-  if (currentType.value === "1" && specialList.value.some((item) => item.type === "1")) {
+  const editIndex = selectedIndex.value;
+  if (currentType.value == "1" && specialList.value.some((item, index) => item.type == "1" && index != editIndex)) {
     ElMessage.warning("靶值只能存在一个");
     return;
   }
 
-  // 检查是否已存在相同类型和相同定性结果的项
-  const isDuplicate = specialList.value.some(
-    (item) => item.result === currentResult.value.trim()
-  );
-  
-  if (isDuplicate) {
+  if (specialList.value.some((item, index) => item.result == trimmedResult && index != editIndex)) {
     ElMessage.warning("该定性结果已存在，不能重复添加");
     return;
   }
 
-  // 添加到列表
-  specialList.value.push({
-    label: typeOptions.find((item) => item.value === currentType.value).label,
+  const currentItem = {
+    label: typeOptions.find((item) => item.value == currentType.value)?.label || "",
     type: currentType.value,
-    result: currentResult.value.trim()
-  });
-  sortSpecialList();
+    result: trimmedResult
+  };
 
-  // 清空输入
-  currentResult.value = "";
-  ElMessage.success("新增成功");
+  if (editIndex != null && specialList.value[editIndex]) {
+    specialList.value[editIndex] = currentItem;
+    ElMessage.success("编辑成功");
+  } else {
+    specialList.value.push(currentItem);
+    ElMessage.success("新增成功");
+  }
+
+  sortSpecialList();
+  resetCurrentForm();
 };
 
 /**
@@ -205,7 +217,7 @@ const handleMoveDown = () => {
  * 删除
  */
 const handleDelete = () => {
-  if (selectedIndex.value === null) return;
+  if (selectedIndex.value == null) return;
 
   ElMessageBox.confirm("确定要删除该项吗？", "提示", {
     confirmButtonText: "确定",
@@ -214,9 +226,7 @@ const handleDelete = () => {
   })
     .then(() => {
       specialList.value.splice(selectedIndex.value, 1);
-      selectedIndex.value = null;
-      currentType.value = "";
-      currentResult.value = "";
+      resetCurrentForm();
       ElMessage.success("删除成功");
     })
     .catch(() => {});
@@ -226,7 +236,7 @@ const handleDelete = () => {
  * 保存 - 前端保存，更新specialInfo
  */
 const handleSave = async () => {
-  if (specialList.value.length === 0) {
+  if (specialList.value.length == 0) {
     ElMessage.warning("请至少添加一项");
     return;
   }
@@ -234,7 +244,7 @@ const handleSave = async () => {
   try {
     // 前端保存：调用回调函数更新父组件的specialInfo
     // 传递行索引，准确定位表格数据
-    if (updateCallback.value && rowIndex.value !== null) {
+    if (updateCallback.value && rowIndex.value != null) {
       updateCallback.value(rowIndex.value, specialList.value);
     }
 
@@ -253,10 +263,7 @@ const handleClose = () => {
   visible.value = false;
   // 清空数据
   specialList.value = [];
-  selectedIndex.value = null;
-  currentType.value = "";
-  currentResult.value = "";
-  rowData.value = null;
+  resetCurrentForm();
   rowIndex.value = null;
   updateCallback.value = null;
 };
@@ -269,16 +276,13 @@ const handleClose = () => {
  */
 const open = async (row, index, callback) => {
   visible.value = true;
-  rowData.value = row;
   rowIndex.value = index;
   updateCallback.value = callback;
 
   // 从行数据的specialInfo字段中读取数据
   if (row && row.dynamicPanelJson) {
-    console.log("123", row.dynamicPanelJson);
     // dynamicPanelJson 是json字符串 需要转成list
     specialList.value = cloneDeep(JSON.parse(row.dynamicPanelJson)); // 深拷贝
-    console.log("456", specialList.value);
   } else {
     // 如果没有specialInfo，使用空数组
     specialList.value = [];

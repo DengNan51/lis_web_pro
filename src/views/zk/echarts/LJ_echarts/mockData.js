@@ -30,7 +30,7 @@ export const customQcData = {
     showResult: false, // 质控点显示--质控结果（默认勾选）
     showOperator: false, // 质控点显示--操作者
     showVerticalLine: false, // 质控点显示--质控竖线（从点到X轴的垂直连线，默认不勾选）
-    showSplitLine: true, // 显示质控实时分割线（深绿色竖线，默认不勾选）
+    showSplitLine: true, // 显示质控靶值分隔线（深绿色竖线，默认不勾选）
     showLine: true, // 显示质控图（折线，默认勾选）
     showPoints: true, // 显示质控点（控制 excludedQcData 叉叉点的显示，默认勾选）
     padZero: false, // 质控数据精度不够是否补0
@@ -123,7 +123,7 @@ export const customQcData = {
       originalResult: "",
       operator: "张三",
       remark: "",
-      showSplitLine: true // 显示质控实时分割线
+      showSplitLine: true // 显示质控靶值分隔线
     },
     {
       // 不正常点示例（X标记）
@@ -191,7 +191,7 @@ export const customQcData = {
       originalResult: "",
       operator: "赵六",
       remark: "",
-      showSplitLine: true // 显示质控实时分割线
+      showSplitLine: true // 显示质控靶值分隔线
     },
     {
       dataId: "qc_20211206_001",
@@ -306,7 +306,7 @@ export const customQcData = {
       status: 0, // status=0 表示不正常点（X 标记，不参与折线）
       operator: "王五",
       remark: "重复检测，舍弃数据",
-      showSplitLine: true // 显示质控实时分割线
+      showSplitLine: true // 显示质控靶值分隔线
     },
     {
       dataId: "qc_20211214_002", // 独立的 dataId

@@ -459,6 +459,9 @@ const handleDialogRefresh = () => {
     leftCompRef.value.clearBaseForm();
   }
 
+  // 操作成功后同步清空左侧接收输入，避免残留上一次样本号和条码号
+  leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
+
   leftCompRef.value?.tableRef?.elTableRef?.setCurrentRow();
 };
 
@@ -978,7 +981,7 @@ const handleRevokeReceipt = async () => {
       ElMessage.success("撤销核收成功");
       // handleDialogRefresh();
       handleRefresh();
-      leftCompRef.value.clearFilters(["sampleNo"]);
+      leftCompRef.value.clearFilters(["sampleNo", "barcode"]);
     }
   } catch (error) { }
 };
@@ -1123,18 +1126,12 @@ const handlePrintPreview = async () => {
   }
 
   if (leftClickSampleData.value.reportUrl) {
-    const imageUrls = [leftClickSampleData.value.reportUrl];
-
-    if (!imageUrls.length) {
-      ElMessage.warning("暂无可打印的报告图片");
-      return;
-    }
-
+    // 后端返回的是 PDF 链接，使用 PDF 打印
     try {
-      await imagePrintRef.value?.print(imageUrls);
+      await imagePrintRef.value?.printPdf([leftClickSampleData.value.reportUrl]);
     } catch (error) {
       console.error("打印失败:", error);
-      ElMessage.error("打印失败，请检查图片是否可访问");
+      ElMessage.error("打印失败，请检查 PDF 是否可访问");
     }
   } else {
     // 使用模板打印组件

@@ -44,6 +44,10 @@
             {{ row.isUseName || (row.isUse === '1' || row.isUse === 1 ? '是' : '否') }}
           </el-tag>
         </template>
+        <template #createTime="{ row }">
+          <!-- 接口文档未完全声明时间字段，这里兼容实际返回的不同命名 -->
+          {{ row.createTime || row.instrumentDate || row.instrument_date || "-" }}
+        </template>
       </ShowTable>
     </div>
   </div>
@@ -79,7 +83,8 @@ const columns = [
   // { prop: "originalValue", label: "原始结果", minWidth: 120 },
   // { prop: "resultStatus", label: "结果状态", minWidth: 120 },
   // { prop: "originalResultStatus", label: "原始结果状态", minWidth: 120 },
-  { prop: "sortNo", label: "结果序号", minWidth: 100 }
+  { prop: "sortNo", label: "结果序号", minWidth: 100 },
+  { prop: "createTime", label: "上传时间", minWidth: 160, showOverflowTooltip: true },
 ];
 
 // 清空数据

@@ -68,6 +68,7 @@ const { dicts } = useDicts([
 ]);
 
 const tableRef = ref(null);
+const tableData = ref([]);
 
 const emptyForm = {
     date: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
@@ -76,6 +77,27 @@ const emptyForm = {
     groupId: '',
 };
 const query = reactive({ ...emptyForm });
+
+// 合并单元格方法
+const spanMethod = ({ rowIndex, columnIndex }) => {
+    const currentData = tableData.value || [];
+    
+    // 第0列：送检机构 - 按 patientOrgId 合并
+    if (columnIndex === 0) {
+        if (rowIndex === 0 || currentData[rowIndex].patientOrgId !== currentData[rowIndex - 1].patientOrgId) {
+            let rowspan = 1;
+            let nextIndex = rowIndex + 1;
+            while (nextIndex < currentData.length &&
+                currentData[nextIndex].patientOrgId === currentData[rowIndex].patientOrgId) {
+                rowspan++;
+                nextIndex++;
+            }
+            return { rowspan, colspan: 1 };
+        } else {
+            return { rowspan: 0, colspan: 0 };
+        }
+    }
+};
 
 const getListApi = async (params) => {
     try {
@@ -98,16 +120,20 @@ const getListApi = async (params) => {
                 2: '通知失败',
             }
 
+            const records = res.data.map(e => {
+                return {
+                    ...e,
+                    urgentFlag: e.urgentFlag ? '急' : '',
+                    // telephoneCount: telephoneCountMap[e.telephoneCount]
+                }
+            }) || [];
+
+            tableData.value = records;
+
             return {
                 code: 200,
                 data: {
-                    records: res.data.map(e => {
-                        return {
-                            ...e,
-                            urgentFlag: e.urgentFlag ? '急' : '',
-                            // telephoneCount: telephoneCountMap[e.telephoneCount]
-                        }
-                    }) || [],
+                    records,
                     total: res.data?.total || 0
                 }
             };
