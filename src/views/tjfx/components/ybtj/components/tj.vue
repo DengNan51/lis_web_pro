@@ -28,7 +28,7 @@
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
                 <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
-                <!-- <el-button class="!ml-[0]" @click="handleExport">导出</el-button> -->
+                <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
             </div>
         </div>
 
@@ -46,9 +46,11 @@ import dayjs from "dayjs"
 import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
 import { reactive, ref, nextTick, onMounted, computed } from "vue";
-import { specimen_stat_api, constant_api } from "@/api/server/tjfx"
+import { specimen_stat_api, constant_api, specimen_stat_export_api } from "@/api/server/tjfx"
 import { cygwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
+import { saveAs } from "file-saver";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 
 
 
@@ -252,6 +254,41 @@ const handleReset = () => {
             tableRef.value.getList();
         }
     });
+}
+
+const handleExport = async () => {
+    try {
+        const { date, testGroupId, sampleGroupId, sampleType } = query;
+        const [startTime, stopTime] = date || [];
+
+        // 获取当前分页参数
+        const pagination = tableRef.value?.pagination || {};
+        const pageNum = pagination.currentPage || 1;
+        const pageSize = pagination.pageSize || 20;
+
+        const res = await specimen_stat_export_api({
+            pageNum,
+            pageSize,
+            offset: 0,
+            startTime: startTime || '',
+            stopTime: stopTime || '',
+            testGroupId,
+            sampleGroupId,
+            sampleType
+        });
+
+        // 处理返回的blob数据
+        if (res && res instanceof Blob) {
+            saveAs(res, `样本统计_${dayjs().format('YYYYMMDDHHmmss')}.xlsx`);
+            ElMessage.success('导出成功');
+        } else {
+            ElMessage.error('导出失败：未获取到文件数据');
+        }
+
+    } catch (error) {
+        console.error("样本统计导出失败:", error);
+        ElMessage.error('导出失败');
+    }
 }
 
 // 组件挂载时自动加载数据
