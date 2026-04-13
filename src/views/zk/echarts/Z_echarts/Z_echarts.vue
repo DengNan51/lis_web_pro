@@ -687,7 +687,7 @@ const initChart = () => {
                 symbol: "none", // 折线段不显示符号
                 lineStyle: {
                   color: segmentColor,
-                  width: 2
+                  width: 1
                 },
                 data: [
                   [currentPoint.index, currentPoint.value],
