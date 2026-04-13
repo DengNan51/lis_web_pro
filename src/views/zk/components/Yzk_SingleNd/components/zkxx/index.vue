@@ -70,7 +70,7 @@
           <template v-if="showQualitativeChart">
             <div class="w-full h-full overflow-auto">
               <div v-for="(qItem, idx) in qualitativeChartDataList" :key="idx" class="w-full" :style="{ height: qualitativeChartDataList.length > 1 ? '100%' : '100%' }">
-                <Z_echarts :ref="(el) => (qualitativeChartRefs[idx] = el)" :chart-data="qItem" />
+                <Z_qualitative_echarts :ref="(el) => (qualitativeChartRefs[idx] = el)" :chart-data="qItem" />
               </div>
             </div>
           </template>
@@ -159,6 +159,7 @@ import LOCAL_DICTS from "@/stores/localDicts.js";
 import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
+import Z_qualitative_echarts from "@/views/zk/echarts/Z_echarts/Z_qualitative_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
 import _ from "lodash";
 import {
