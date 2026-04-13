@@ -14,20 +14,7 @@
         <!-- <el-select v-model="filterProject" placeholder="请选择" clearable class="w-[200px]" @change="handleFilterChange">
           <el-option v-for="item in projectOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select> -->
-        <searchSelectVal
-          v-model="filterProject"
-          placeholder="请选择"
-          clearable
-          class="!w-[240px]"
-          :httpFn="ybjy_ty_bdyqjg_itemList"
-          :sendData="{ sampleId: props.sampleData?.id }"
-          label="itemName"
-          value="itemId"
-          listName="data"
-          :includeKeyword="false"
-          @change="handleFilterChange"
-          :defaults="[]"
-        />
+        <searchSelectVal v-model="filterProject" placeholder="请选择" clearable class="!w-[240px]" :httpFn="ybjy_ty_bdyqjg_itemList" :sendData="{ sampleId: props.sampleData?.id }" label="itemName" value="itemId" listName="data" :includeKeyword="false" @change="handleFilterChange" :defaults="[]" />
         <span class="text-sm text-gray-700">检测序号</span>
         <el-input v-model="filterSeqNo" placeholder="请输入" clearable class="w-[150px]" @change="handleFilterChange" />
 
@@ -41,7 +28,7 @@
       <ShowTable ref="tableRef" class="flex-1" :columns="columns" :data="tableData" :pagination-is-show="false" :is-show-selection="true" :index-type="false" @handleSelectionChange="handleSelectionChange">
         <template #isUseName="{ row }">
           <el-tag :type="row.isUse === '1' || row.isUse === 1 ? 'success' : 'info'" size="small">
-            {{ row.isUseName || (row.isUse === '1' || row.isUse === 1 ? '是' : '否') }}
+            {{ row.isUseName || (row.isUse === "1" || row.isUse === 1 ? "是" : "否") }}
           </el-tag>
         </template>
         <template #createTime="{ row }">
@@ -84,7 +71,7 @@ const columns = [
   // { prop: "resultStatus", label: "结果状态", minWidth: 120 },
   // { prop: "originalResultStatus", label: "原始结果状态", minWidth: 120 },
   { prop: "sortNo", label: "结果序号", minWidth: 100 },
-  { prop: "createTime", label: "上传时间", minWidth: 160, showOverflowTooltip: true },
+  { prop: "instrumentTime", label: "上传时间", minWidth: 160, showOverflowTooltip: true }
 ];
 
 // 清空数据
@@ -107,7 +94,7 @@ const loadTableData = async () => {
     const res = await ybjy_ty_bdyqjg_list({
       sampleId: props.sampleData.id,
       itemId: filterProject.value,
-      resultNo: filterSeqNo.value ? parseInt(filterSeqNo.value) : '',
+      resultNo: filterSeqNo.value ? parseInt(filterSeqNo.value) : "",
       startTime: "",
       endTime: ""
     });
@@ -158,9 +145,9 @@ const handleAdopt = async () => {
 
   try {
     const res = await ybjy_ty_bdyqjg_use({
-       ids: selectedRows.value.map((row) => row.id)
-    })
-    
+      ids: selectedRows.value.map((row) => row.id)
+    });
+
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("采用结果成功");
       loadTableData();

@@ -46,7 +46,7 @@
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
                 <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
-                <!-- <el-button class="!ml-[0]" @click="handleExport">导出</el-button> -->
+                <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
             </div>
         </div>
 
@@ -74,8 +74,9 @@ import { ref, computed, reactive } from "vue";
 import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
-import { experiment_type_api } from "@/api/server/wsw/wswxgtj/index"
+import { experiment_type_api, positive_sample_export_api } from "@/api/server/wsw/wswxgtj/index"
 import { onMounted } from "vue";
+import { saveAs } from "file-saver";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 
 const activeTab = ref("Cxjg");
@@ -156,8 +157,43 @@ const handleReset = () => {
         childComponentRef.value.refreshTable();
     }
 }
-const handleExport = () => {
-    ElMessage.info('待完成')
+
+const handleExport = async () => {
+    try {
+        const { timeType, applyDeptCode, checkDate, visitType, sampleType, testGroupId, experimentalType, keyword } = query;
+        const [startTime, stopTime] = checkDate || [];
+
+        // 从子组件获取当前分页参数
+        const pagination = childComponentRef.value?.getCurrentPagination() || { pageNum: 1, pageSize: 20 };
+
+        const res = await positive_sample_export_api({
+            pageNum: pagination.pageNum,
+            pageSize: pagination.pageSize,
+            offset: 0,
+            timeType,
+            applyDeptCode,
+            startTime: startTime || "",
+            stopTime: stopTime || "",
+            visitType,
+            sampleType,
+            testGroupId,
+            experimentalType,
+            keyword
+        })
+
+        // 处理返回的blob数据
+        if (res && res instanceof Blob) {
+            saveAs(res, `阳性标本统计_${dayjs().format('YYYYMMDDHHmmss')}.xlsx`);
+            ElMessage.success('导出成功');
+        } else {
+            ElMessage.error('导出失败：未获取到文件数据');
+        }
+
+    } catch (error) {
+        console.error("阳性样本列表导出失败:", error);
+        ElMessage.error('导出失败');
+    }
+
 }
 
 onMounted(() => {
