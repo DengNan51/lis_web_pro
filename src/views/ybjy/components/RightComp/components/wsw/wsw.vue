@@ -185,7 +185,7 @@ const dynamicTabsLoaded = ref(false);
 const baseTabList = [
   {
     name: "ybjg",
-    label: "一般结果",
+    label: "检验结果",
     component: defineAsyncComponent(() => import("./Tab_ybjg.vue"))
   },
   {
