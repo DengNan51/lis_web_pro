@@ -127,6 +127,8 @@ const getListApi = async (params) => {
                 return {
                     ...e,
                     urgentFlag: e.urgentFlag ? '急' : '',
+                    depRate: e.depRate ? `${e.depRate}%` : '',
+                    orgRate: e.orgRate ? `${e.orgRate}%` : '',
                     // telephoneCount: telephoneCountMap[e.telephoneCount]
                 }
             }) || [];
