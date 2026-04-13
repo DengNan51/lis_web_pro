@@ -9,19 +9,19 @@
                     :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
 
                 <span class="text-sm text-gray-600">送检机构</span>
-                <searchSelectVal v-model="query.patientOrgId" placeholder="请选择" clearable class="!w-[230px]"
+                <searchSelectVal v-model="query.patientOrgId" placeholder="请选择" clearable class="!w-[200px]"
                     :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id"
                     listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
                     style="width: 230px" />
 
                 <span class="text-sm text-gray-600">申请科室</span>
-                <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[230px]" clearable>
+                <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[200px]" clearable>
                     <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
                         :value="item.value" />
                 </el-select>
 
                 <span class="text-sm text-gray-600">检验组</span>
-                <searchSelectVal v-model="query.testGroupId" placeholder="请选择" clearable class="!w-[230px]"
+                <searchSelectVal v-model="query.testGroupId" placeholder="请选择" clearable class="!w-[200px]"
                     :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
                     pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
                     style="width: 230px" />
@@ -31,7 +31,7 @@
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
                 <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
-                <!-- <el-button class="!ml-[0]" @click="handleExport">导出</el-button> -->
+                <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
             </div>
         </div>
 
@@ -50,8 +50,10 @@ import { useDicts } from "@/hooks/useDicts";
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 import { ElMessage } from "element-plus";
 import { reactive, ref, nextTick, onMounted } from "vue";
-import { project_result_stat_api, constant_api } from "@/api/server/tjfx"
+import { project_result_stat_api, constant_api, project_result_stat_export_api } from "@/api/server/tjfx"
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl"
+import { saveAs } from "file-saver";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 
 
 // 表格列配置
@@ -252,6 +254,42 @@ const handleReset = () => {
             tableRef.value.getList();
         }
     });
+}
+
+const handleExport = async () => {
+    try {
+        const { date, patientOrgId, applyDeptCode, testGroupId, keyword } = query;
+        const [startTime, stopTime] = date || [];
+
+        // 获取当前分页参数
+        const pagination = tableRef.value?.pagination || {};
+        const pageNum = pagination.currentPage || 1;
+        const pageSize = pagination.pageSize || 20;
+
+        const res = await project_result_stat_export_api({
+            pageNum,
+            pageSize,
+            offset: 0,
+            startTime: startTime || '',
+            stopTime: stopTime || '',
+            patientOrgId, 
+            applyDeptCode, 
+            keyword, 
+            testGroupId
+        });
+
+        // 处理返回的blob数据
+        if (res && res instanceof Blob) {
+            saveAs(res, `项目结果统计_${dayjs().format('YYYYMMDDHHmmss')}.xlsx`);
+            ElMessage.success('导出成功');
+        } else {
+            ElMessage.error('导出失败：未获取到文件数据');
+        }
+
+    } catch (error) {
+        console.error("项目结果统计导出失败:", error);
+        ElMessage.error('导出失败');
+    }
 }
 
 // 组件挂载时自动加载数据

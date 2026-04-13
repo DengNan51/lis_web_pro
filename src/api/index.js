@@ -149,8 +149,8 @@ class Httpserver {
             return Promise.reject(res);
           } else {
             //console.log('response , 文件的地方',response);
-            // 如果是下载文件，直接处理下载文件
-            if (response.config.responseType === "blob") {
+            // 如果是下载文件，直接处理下载文件（除非设置了skipAutoDownload）
+            if (response.config.responseType === "blob" && !response.config.skipAutoDownload) {
               downloadFile(response.data, response.config.fileName, response.config.fileExt);
             }
             return res;
