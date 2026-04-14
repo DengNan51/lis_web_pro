@@ -541,11 +541,11 @@ const updateChartData = _.debounce(async (config) => {
 // 设置显示数据 - 打开配置弹框
 const handleSetDisplayData = () => {
   if (activeChartTab.value === "LJ" && ljChartDataList.value && ljChartDataList.value.length > 0) {
-    dialogLjConfigRef.value?.open(ljChartDataList.value[0].echartsConfig);
+    dialogLjConfigRef.value?.open(ljChartDataList.value[0].echartsConfig, "LJ图配置");
   } else if (activeChartTab.value === "Z" && zChartDataList.value && zChartDataList.value.length > 0) {
-    dialogZConfigRef.value?.open(zChartDataList.value[0].echartsConfig);
+    dialogZConfigRef.value?.open(zChartDataList.value[0].echartsConfig, "Z值图配置");
   } else if (qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
-    dialogZConfigRef.value?.open(qualitativeChartDataList.value[0].echartsConfig);
+    dialogZConfigRef.value?.open(qualitativeChartDataList.value[0].echartsConfig, "定性图配置");
   } else {
     ElMessage.warning("请先选择质控物");
   }

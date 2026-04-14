@@ -853,12 +853,12 @@ const handleOutOfControl = () => {
 const handleSetDisplayData = () => {
   if (activeChartTab.value === "LJ" && ljChartDataList.value && ljChartDataList.value.length > 0) {
     // 打开 LJ 图配置弹框
-    dialogLjConfigRef.value?.open(ljChartDataList.value[0].echartsConfig);
+    dialogLjConfigRef.value?.open(ljChartDataList.value[0].echartsConfig, "LJ图配置");
   } else if (activeChartTab.value === "Z" && zChartDataList.value && zChartDataList.value.length > 0) {
     // 打开 Z 图配置弹框
-    dialogZConfigRef.value?.open(zChartDataList.value[0].echartsConfig);
+    dialogZConfigRef.value?.open(zChartDataList.value[0].echartsConfig, "Z值图配置");
   } else if (selectedLeftRow.value?.qcType == "1" && qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
-    dialogZConfigRef.value?.open(qualitativeChartDataList.value[0].echartsConfig);
+    dialogZConfigRef.value?.open(qualitativeChartDataList.value[0].echartsConfig, "定性图配置");
   } else {
     ElMessage.warning("请先选择质控物");
   }

@@ -115,7 +115,7 @@ const formConfig = computed(() => [
 const columns = [
   { prop: "dictTypeName", label: "字典类型", width: 120 },
   { prop: "tname", label: "状态名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "code", label: "编码", width: 100 },
+  { prop: "code", label: "状态编码", width: 100 },
   // { prop: "nameShort", label: "简称", width: 100 },
   { prop: "showName", label: "显示状态名称", width: 100 },
   { prop: "color", label: "颜色", width: 90 },
