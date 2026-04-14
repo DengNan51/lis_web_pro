@@ -179,9 +179,9 @@ const loadData = () => {
 
 const handleSave = async () => {
   await formRef.value?.validate?.();
-  await zjshgz_save(form);
+  const res = await zjshgz_save(form);
   ElMessage.success("保存成功");
-  emits("save");
+  emits("save", { ...(res?.data || {}), id: res?.data?.id || form.id });
 };
 
 watch(
