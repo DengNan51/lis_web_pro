@@ -255,7 +255,7 @@ const handleCurrentChange = (currentRow) => {
   }).then((res) => {
     if (res.code == 200) {
       formData.value = {
-        ...currentRow,
+        // ...currentRow,
         ...res.data
       };
     }
