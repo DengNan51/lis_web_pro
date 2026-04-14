@@ -77,7 +77,7 @@
               <template v-if="showQualitativeChart">
                 <div class="w-full h-full overflow-auto">
                   <div v-for="(qItem, idx) in qualitativeChartDataList" :key="idx" class="w-full" :style="{ height: qualitativeChartDataList.length > 1 ? '100%' : '100%' }">
-                    <Z_echarts :ref="(el) => (qualitativeChartRefs[idx] = el)" :chart-data="qItem" />
+                    <Z_qualitative_echarts :ref="(el) => (qualitativeChartRefs[idx] = el)" :chart-data="qItem" />
                   </div>
                 </div>
               </template>
@@ -117,6 +117,7 @@ import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
+import Z_qualitative_echarts from "@/views/zk/echarts/Z_echarts/Z_qualitative_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
 import Dbxx from "./components/dbxx.vue";
 import Ph from "./components/ph.vue";
@@ -540,11 +541,11 @@ const updateChartData = _.debounce(async (config) => {
 // 设置显示数据 - 打开配置弹框
 const handleSetDisplayData = () => {
   if (activeChartTab.value === "LJ" && ljChartDataList.value && ljChartDataList.value.length > 0) {
-    dialogLjConfigRef.value?.open(ljChartDataList.value[0].echartsConfig);
+    dialogLjConfigRef.value?.open(ljChartDataList.value[0].echartsConfig, "LJ图配置");
   } else if (activeChartTab.value === "Z" && zChartDataList.value && zChartDataList.value.length > 0) {
-    dialogZConfigRef.value?.open(zChartDataList.value[0].echartsConfig);
+    dialogZConfigRef.value?.open(zChartDataList.value[0].echartsConfig, "Z值图配置");
   } else if (qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
-    dialogZConfigRef.value?.open(qualitativeChartDataList.value[0].echartsConfig);
+    dialogZConfigRef.value?.open(qualitativeChartDataList.value[0].echartsConfig, "定性图配置");
   } else {
     ElMessage.warning("请先选择质控物");
   }
