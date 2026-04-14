@@ -61,7 +61,7 @@
                 <el-input-number v-model="form.ageLow" placeholder="起始年龄" :controls="false" :min="0" style="width: 110px" />
                 <span>-</span>
                 <el-input-number v-model="form.ageHigh" placeholder="结束年龄" :controls="false" :min="0" style="width: 110px" />
-                <el-select v-model="form.ageUnit" style="width: 95px" placeholder="单位">
+                <el-select v-model="form.ageUnit" style="width: 95px" placeholder="单位" clearable>
                   <el-option v-for="(item, index) in dicts.age_unit" :key="index" :label="item.name" :value="item.value" />
                 </el-select>
               </div>
@@ -129,16 +129,16 @@ const formConfig = computed(() => [
   { type: "slot", label: "检验小组", span: 8, prop: "sampleGroup", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "input", label: "规则名称", span: 8, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入规则名称" } },
   { type: "input", label: "规则组", span: 8, prop: "ruleGroup", attrs: { placeholder: "请输入规则组" } },
-  { type: "select", label: "警示级别", span: 8, prop: "warnLevel", options: fixedDicts.value.AuditRuleWarningLevelEnum, attrs: { placeholder: "请选择警示级别", labelKey: "name", valueKey: "value" } },
-  { type: "select", label: "规则内关系", span: 8, prop: "relation", options: fixedDicts.value.AuditRuleRelationEnum, attrs: { placeholder: "请选择规则内关系", labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "警示级别", span: 8, prop: "warnLevel", options: fixedDicts.value.AuditRuleWarningLevelEnum, attrs: { placeholder: "请选择警示级别", labelKey: "name", valueKey: "value", clearable: true } },
+  { type: "select", label: "规则内关系", span: 8, prop: "relation", options: fixedDicts.value.AuditRuleRelationEnum, attrs: { placeholder: "请选择规则内关系", labelKey: "name", valueKey: "value", clearable: true } },
   { type: "switch", label: "弹窗提示", span: 4, prop: "tipFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "switch", label: "是否启用", span: 4, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
   // 选择条件
   { type: "slot", label: "", labelWidth: "10px", span: 24, prop: "titleFilter" },
   { type: "slot", label: "仪器", span: 8, prop: "instrumentId" },
-  { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { placeholder: "请选择科室", labelKey: "name", valueKey: "value" } },
-  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { placeholder: "请选择样本类型", labelKey: "name", valueKey: "value" } },
-  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { placeholder: "请选择性别", labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { placeholder: "请选择科室", labelKey: "name", valueKey: "value", clearable: true } },
+  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { placeholder: "请选择样本类型", labelKey: "name", valueKey: "value", clearable: true } },
+  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { placeholder: "请选择性别", labelKey: "name", valueKey: "value", clearable: true } },
   { type: "slot", label: "年龄范围", span: 12, prop: "ageRange" },
   // { type: "select", label: "临床诊断", span: 8, prop: "diagnos", options: [], attrs: { placeholder: "请选择临床诊断", labelKey: "name", valueKey: "value", multiple: true, collapseTags: true, collapseTagsTooltip: true , filterable:true} },
   {
@@ -149,6 +149,7 @@ const formConfig = computed(() => [
     options: [],
     attrs: {
       ref: (el) => (diagnosRef.value = el),
+      clearable: true,
       placeholder: "请选择临床诊断",
       httpFn: getDictList,
       pageSizeKey: "pageSize",
@@ -179,9 +180,9 @@ const loadData = () => {
 
 const handleSave = async () => {
   await formRef.value?.validate?.();
-  await zjshgz_save(form);
+  const res = await zjshgz_save(form);
   ElMessage.success("保存成功");
-  emits("save");
+  emits("save", { ...(res?.data || {}), id: res?.data?.id || form.id });
 };
 
 watch(
