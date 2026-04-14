@@ -187,9 +187,9 @@ const formConfig = computed(() => [
     events: {}
   },
   {
-    type: "select",
+    type: "input",
     label: "开单医生",
-    prop: "employeeCode",
+    prop: "applyUserName",
     span: 24,
     labelPosition: "left",
     attrs: {
