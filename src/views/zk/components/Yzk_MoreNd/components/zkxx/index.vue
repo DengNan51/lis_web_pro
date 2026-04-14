@@ -13,9 +13,9 @@
       <!-- 下方tab切换统计图 -->
       <div class="chart-area flex flex-col overflow-hidden flex-[7] border-t border-[#e7e7e7]">
         <!-- 统计图（左右结构：左定量 LJ/Z，右定性图） -->
-        <div class="flex-1 flex overflow-hidden">
+        <div class="flex-1 flex overflow-hidden min-w-0">
           <!-- 左：定量 LJ/Z -->
-          <div v-if="ljChartDataList?.length || zChartDataList?.length" class="flex-1 flex flex-col overflow-hidden border-r border-[#e7e7e7]">
+          <div v-if="ljChartDataList?.length || zChartDataList?.length" class="flex-1 min-w-0 flex flex-col overflow-hidden border-r border-[#e7e7e7]">
             <div class="flex items-center justify-between px-3 pt-2">
               <div class="chart-tabs flex">
                 <div v-for="(tab, idx) in chartTabs" :key="idx" class="chart-tab px-4 py-1 cursor-pointer text-[14px] border border-[#e7e7e7]" :class="{ active: activeChartTab === tab.name }" @click="activeChartTab = tab.name">
@@ -25,11 +25,11 @@
               <el-button type="primary" @click="handleSetDisplayData">设置显示数据</el-button>
             </div>
 
-            <div class="flex-1 flex items-center justify-center p-3 overflow-hidden">
+            <div class="flex-1 min-w-0 flex items-center justify-center p-3 overflow-hidden">
               <!-- LJ 图 -->
-              <div v-if="activeChartTab === 'LJ'" class="w-full h-full">
+              <div v-if="activeChartTab === 'LJ'" class="w-full h-full min-w-0">
                 <template v-if="showLjChart">
-                  <div class="w-full h-full overflow-auto">
+                  <div class="w-full h-full min-w-0 overflow-auto">
                     <div v-for="(ljItem, idx) in ljChartDataList" :key="idx" class="w-full" :style="{ height: ljChartDataList.length > 1 ? '100%' : '100%' }">
                       <LJ_echarts
                         :ref="(el) => (ljChartRefs[idx] = el)"
@@ -51,9 +51,9 @@
               </div>
 
               <!-- Z 分图 -->
-              <div v-else class="w-full h-full">
+              <div v-else class="w-full h-full min-w-0">
                 <template v-if="showZChart">
-                  <div class="w-full h-full overflow-auto">
+                  <div class="w-full h-full min-w-0 overflow-auto">
                     <div v-for="(zItem, idx) in zChartDataList" :key="idx" class="w-full" :style="{ height: zChartDataList.length > 1 ? '100%' : '100%' }">
                       <Z_echarts :ref="(el) => (zChartRefs[idx] = el)" :chart-data="zItem" />
                     </div>
@@ -65,7 +65,7 @@
           </div>
 
           <!-- 右：定性图 -->
-          <div v-if="qualitativeChartDataList.length" class="flex-1 flex flex-col overflow-hidden">
+          <div v-if="qualitativeChartDataList.length" class="flex-1 min-w-0 flex flex-col overflow-hidden">
             <div class="flex items-center justify-between px-3 pt-2">
               <div class="chart-tabs flex">
                 <div class="chart-tab px-4 py-1 text-[14px] border border-[#e7e7e7] active">定性图</div>
@@ -73,9 +73,9 @@
               <el-button type="primary" @click="handleSetDisplayData">设置显示数据</el-button>
             </div>
 
-            <div class="flex-1 flex items-center justify-center p-3 overflow-hidden">
+            <div class="flex-1 min-w-0 flex items-center justify-center p-3 overflow-hidden">
               <template v-if="showQualitativeChart">
-                <div class="w-full h-full overflow-auto">
+                <div class="w-full h-full min-w-0 overflow-auto">
                   <div v-for="(qItem, idx) in qualitativeChartDataList" :key="idx" class="w-full" :style="{ height: qualitativeChartDataList.length > 1 ? '100%' : '100%' }">
                     <Z_qualitative_echarts :ref="(el) => (qualitativeChartRefs[idx] = el)" :chart-data="qItem" />
                   </div>

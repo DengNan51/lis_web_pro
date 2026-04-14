@@ -68,6 +68,7 @@ const props = defineProps({
 
 const chartDom = ref(null);
 let chartInstance = null;
+let resizeObserver = null;
 
 const handleLegendSelectChanged = (params) => {
   if (!chartInstance) return;
@@ -877,6 +878,16 @@ const handleResize = () => {
   chartInstance?.resize();
 };
 
+const initResizeObserver = () => {
+  if (!chartDom.value || typeof ResizeObserver === "undefined") return;
+
+  resizeObserver?.disconnect();
+  resizeObserver = new ResizeObserver(() => {
+    handleResize();
+  });
+  resizeObserver.observe(chartDom.value);
+};
+
 watch(
   () => props.chartData,
   () => {
@@ -890,6 +901,7 @@ watch(
 onMounted(() => {
   nextTick(() => {
     initChart();
+    initResizeObserver();
   });
 
   // 只绑定一次 resize，避免 watch 更新时重复绑定
@@ -926,8 +938,10 @@ defineExpose({
 
 // 组件卸载时清理
 onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+  window.removeEventListener("resize", handleResize);
   if (chartInstance) {
-    window.removeEventListener("resize", handleResize);
     chartInstance.dispose();
     chartInstance = null;
   }
@@ -938,7 +952,7 @@ onBeforeUnmount(() => {
 .z-echarts-container {
   width: 100%;
   height: 100%;
-  min-width: 400px;
+  min-width: 0;
   min-height: 400px;
   border: 1px solid #e0e0e0;
 }
