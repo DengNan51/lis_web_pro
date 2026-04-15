@@ -529,7 +529,7 @@ const initChart = () => {
         }
 
         if (item.date) html += `<div>日期: ${item.date}</div>`;
-        if (item.batch) html += `<div>批号: ${item.batch}</div>`;
+        if (item.batchName) html += `<div>批号: ${item.batchName}</div>`;
         if (item.operator) html += `<div>操作者: ${item.operator}</div>`;
         if (item.remark) html += `<div>备注: ${item.remark}</div>`;
 
