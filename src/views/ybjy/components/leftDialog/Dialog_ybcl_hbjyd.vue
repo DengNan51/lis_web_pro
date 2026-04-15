@@ -248,16 +248,11 @@ defineExpose({ open });
 <template>
   <el-dialog v-model="visible" title="合并检验单" width="1600px" top="4vh" :close-on-click-modal="false" destroy-on-close @close="handleClose">
     <div class="merge-layout">
-      <el-alert
-        type="info"
-        :closable="false"
-        show-icon
-        class="merge-alert"
-        title="保留合并检验单交互框架，样本二查询与执行合并待接入真实接口。"
-      />
+      <el-alert type="info" :closable="false" show-icon class="merge-alert" title="保留合并检验单交互框架，样本二查询与执行合并待接入真实接口。" />
 
       <div class="merge-columns">
-        <div class="merge-column relative">
+        <!--样本1-->
+        <div class="merge-column">
           <div class="merge-stage-wrap has-next">
             <section class="merge-card merge-stage-card">
               <div class="merge-card-head">
@@ -270,15 +265,7 @@ defineExpose({ open });
               <div class="top-form-grid">
                 <div class="top-field">
                   <span class="top-label">检验小组</span>
-                  <searchSelectVal
-                    v-model="sampleOneForm.testGroupId"
-                    placeholder="请选择"
-                    :httpFn="getCurrentUserCheckGroupForSelect"
-                    label="tname"
-                    value="id"
-                    :includeKeyword="false"
-                    :defaults="sampleOneGroupDefaults"
-                  />
+                  <searchSelectVal v-model="sampleOneForm.testGroupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="sampleOneGroupDefaults" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">检验日期</span>
@@ -293,13 +280,6 @@ defineExpose({ open });
                 <el-checkbox v-model="sampleOneForm.invalidateAfterMerge">合并后作废</el-checkbox>
               </div>
             </section>
-
-            <div class="operator-box">
-              <div class="operator-line"></div>
-              <el-button type="primary" plain class="operator-button" circle @click="handleLoadSampleTwo">
-                <el-icon :size="24"><Plus /></el-icon>
-              </el-button>
-            </div>
           </div>
 
           <section class="merge-card info-card">
@@ -314,21 +294,19 @@ defineExpose({ open });
               </div>
             </div>
             <div style="height: 300px">
-              <ShowTable
-                ref="sampleOneTableRef"
-                :data="sampleOneItems"
-                :columns="tableColumns"
-                :paginationIsShow="false"
-                :indexType="false"
-                :isShowSelection="true"
-                :selectionWidth="44"
-                @handleSelectionChange="handleSampleOneSelectionChange"
-              />
+              <ShowTable ref="sampleOneTableRef" :data="sampleOneItems" :columns="tableColumns" :paginationIsShow="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" @handleSelectionChange="handleSampleOneSelectionChange" />
             </div>
           </section>
         </div>
 
-        <div class="merge-column relative">
+        <div class="operator-box">
+          <el-button type="primary" plain class="operator-button" circle @click="handleLoadSampleTwo">
+            <el-icon :size="24"><Plus /></el-icon>
+          </el-button>
+        </div>
+
+        <!--样本2-->
+        <div class="merge-column">
           <div class="merge-stage-wrap has-next">
             <section class="merge-card merge-stage-card">
               <div class="merge-card-head">
@@ -341,15 +319,7 @@ defineExpose({ open });
               <div class="top-form-grid">
                 <div class="top-field">
                   <span class="top-label">检验小组</span>
-                  <searchSelectVal
-                    v-model="sampleTwoForm.testGroupId"
-                    placeholder="请选择"
-                    :httpFn="getCurrentUserCheckGroupForSelect"
-                    label="tname"
-                    value="id"
-                    :includeKeyword="false"
-                    :defaults="sampleTwoGroupDefaults"
-                  />
+                  <searchSelectVal v-model="sampleTwoForm.testGroupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="sampleTwoGroupDefaults" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">检验日期</span>
@@ -364,13 +334,6 @@ defineExpose({ open });
                 <el-checkbox v-model="sampleTwoForm.invalidateAfterMerge">合并后作废</el-checkbox>
               </div>
             </section>
-
-            <div class="operator-box">
-              <div class="operator-line"></div>
-              <el-button type="primary" class="operator-button operator-button-arrow" circle @click="handleBuildTarget">
-                <el-icon :size="24"><DArrowRight /></el-icon>
-              </el-button>
-            </div>
           </div>
 
           <section class="merge-card info-card">
@@ -385,20 +348,18 @@ defineExpose({ open });
               </div>
             </div>
             <div style="height: 300px">
-              <ShowTable
-                ref="sampleTwoTableRef"
-                :data="sampleTwoItems"
-                :columns="tableColumns"
-                :paginationIsShow="false"
-                :indexType="false"
-                :isShowSelection="true"
-                :selectionWidth="44"
-                @handleSelectionChange="handleSampleTwoSelectionChange"
-              />
+              <ShowTable ref="sampleTwoTableRef" :data="sampleTwoItems" :columns="tableColumns" :paginationIsShow="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" @handleSelectionChange="handleSampleTwoSelectionChange" />
             </div>
           </section>
         </div>
 
+        <div class="operator-box">
+          <el-button type="primary" class="operator-button operator-button-arrow" circle @click="handleBuildTarget">
+            <el-icon :size="24"><DArrowRight /></el-icon>
+          </el-button>
+        </div>
+
+        <!--样本3-->
         <div class="merge-column">
           <div class="merge-stage-wrap">
             <section class="merge-card merge-card-target merge-stage-card">
@@ -412,15 +373,7 @@ defineExpose({ open });
               <div class="top-form-grid">
                 <div class="top-field">
                   <span class="top-label">检验小组</span>
-                  <searchSelectVal
-                    v-model="targetForm.testGroupId"
-                    placeholder="请选择"
-                    :httpFn="getCurrentUserCheckGroupForSelect"
-                    label="tname"
-                    value="id"
-                    :includeKeyword="false"
-                    :defaults="targetGroupDefaults"
-                  />
+                  <searchSelectVal v-model="targetForm.testGroupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="targetGroupDefaults" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">检验日期</span>
@@ -447,14 +400,7 @@ defineExpose({ open });
               </div>
             </div>
             <div style="height: 300px">
-              <ShowTable
-                :data="targetItems"
-                :columns="tableColumns"
-                :paginationIsShow="false"
-                :indexType="false"
-                :isShowSelection="true"
-                :selectionWidth="44"
-              />
+              <ShowTable :data="targetItems" :columns="tableColumns" :paginationIsShow="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" />
             </div>
           </section>
         </div>
@@ -482,11 +428,8 @@ defineExpose({ open });
 }
 
 .merge-columns {
-  --merge-gap: 82px;
-  --operator-size: 58px;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--merge-gap);
+  display: flex;
+  gap: 12px;
 }
 
 .merge-column {
@@ -592,14 +535,10 @@ defineExpose({ open });
 }
 
 .operator-box {
-  position: absolute;
-  top: 50%;
-  right: calc((var(--merge-gap) + var(--operator-size)) / -2);
   display: flex;
   align-items: center;
   justify-content: center;
   width: var(--operator-size);
-  transform: translateY(-50%);
 }
 
 .operator-line {
@@ -684,14 +623,6 @@ defineExpose({ open });
 
   .merge-stage-wrap.has-next {
     padding-bottom: 58px;
-  }
-
-  .operator-box {
-    top: auto;
-    left: 50%;
-    right: auto;
-    bottom: -29px;
-    transform: translateX(-50%);
   }
 }
 </style>
