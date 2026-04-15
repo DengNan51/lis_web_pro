@@ -29,7 +29,7 @@
      <div class="flex mb-3">
          <div v-if="filters.antibiotic == '4'" class="flex items-center gap-2 mr-3">
         <div class="text-[#606266] w-[84px]">指定实验类型</div>
-        <el-select v-model="chooseExpType.experimentalType" class="w-[160px]" placeholder="请选择" clearable>
+        <el-select v-model="filters.experimentalType" class="w-[160px]" placeholder="请选择" clearable>
           <el-option v-for="opt in expTypeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
         </el-select>
       </div>
@@ -47,7 +47,7 @@
       <el-table-column type="index" label="序号" width="60" :index="(index) => index + 1" />
       <el-table-column prop="antibioticName" label="抗生素名称" min-width="160" />
       <el-table-column prop="antibioticNameShort" label="抗生素简称" min-width="110" />
-      <el-table-column v-show="filters.antibiotic !== '4'" prop="experimentalTypeName" label="实验类型" min-width="90"/>
+      <el-table-column prop="experimentalTypeName" label="实验类型" min-width="90"/>
       <el-table-column prop="paperConcentration" label="纸片浓度" min-width="100" />
       <el-table-column prop="unit" label="单位" min-width="80" />
       <el-table-column prop="referenceRange" label="参考范围" min-width="150" />
@@ -85,9 +85,6 @@
     antibiotic: "1",
     experimentalType: "0",
     keyword: ""
-  });
-  const chooseExpType = reactive({
-    experimentalType: "1",
   });
   const groupOptions = [
     { label: "指定抗生素", value: "1" },
@@ -135,7 +132,7 @@ const paginationChange = ({ page, size }) => {
         pageSize:paginationInfo.pageSize,
         keyword: filters.keyword || "",
         sensitivityId: props.jdSelectedRow?.sensitivityId || '',
-        experimentalType: filters.antibiotic == '4' ? "" : filters.experimentalType, //不等于全部抗生素的时候才传
+        experimentalType: filters.experimentalType || "",
         antibiotic: filters.antibiotic || "",
         microbeId:props.jdSelectedRow?.microbeId || ''
       };
@@ -164,6 +161,10 @@ const paginationChange = ({ page, size }) => {
 
 
   watch([() => filters.keyword, () => filters.experimentalType, () => filters.antibiotic], () => {
+    if (filters.antibiotic == "4" && filters.experimentalType == "0") {
+      filters.experimentalType = "1";
+      return;
+    }
     fetchAntibioticList();
   });
 
@@ -183,27 +184,12 @@ const paginationChange = ({ page, size }) => {
     }
     
     // 如果是全部抗生素模式，必须指定实验类型
-    if (filters.antibiotic === '4' && !chooseExpType.experimentalType) {
+    if (filters.antibiotic == '4' && !filters.experimentalType) {
       ElMessage.warning("请指定实验类型");
       return;
     }
     
-    // 处理选中的数据
-    const processedData = selected.value.map(row => {
-      const newRow = { ...row };
-      
-      // 如果是全部抗生素模式，添加指定的实验类型
-      if (filters.antibiotic === '4' && chooseExpType.experimentalType) {
-        // 找到对应的选项标签
-        const selectedOption = expTypeOptions.find(opt => opt.value === chooseExpType.experimentalType);
-        newRow.experimentalType = chooseExpType.experimentalType;
-        newRow.experimentalTypeName = selectedOption ? selectedOption.label : '';
-      }
-      
-      return newRow;
-    });
-    
-    emit("confirm", processedData);
+    emit("confirm", selected.value.map(row => ({ ...row })));
     visible.value = false;
   };
 
