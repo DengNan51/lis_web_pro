@@ -41,12 +41,12 @@
 
         <!-- 靶值 -->
         <template #targetValue="{ row }">
-          <el-input v-model="row.targetValue" type="number" :min="0" placeholder="靶值" :disabled="calcType !== null" @input="() => clampNonNegative(row, 'targetValue')" @change="handleTargetValueChange(row)" />
+          <el-input v-model="row.targetValue" type="number" :min="0" placeholder="靶值" :disabled="calcType !== null || row.specialHandle == 1" @input="() => clampNonNegative(row, 'targetValue')" @change="handleTargetValueChange(row)" />
         </template>
 
         <!-- 标准差 - 根据editType控制编辑状态 -->
         <template #stdDev="{ row }">
-          <el-input v-model="row.stdDev" type="number" :min="0" placeholder="标准差" step="0.01" :disabled="calcType !== null || editType !== 0" @input="() => clampNonNegative(row, 'stdDev')" @change="handleStdDevChange(row)" />
+          <el-input v-model="row.stdDev" type="number" :min="0" placeholder="标准差" step="0.01" :disabled="calcType !== null || editType !== 0 || row.specialHandle == 1" @input="() => clampNonNegative(row, 'stdDev')" @change="handleStdDevChange(row)" />
         </template>
 
         <!-- CV -->
@@ -56,7 +56,14 @@
 
         <!-- 特殊处理 -->
         <template #specialHandle="{ row }">
-          <el-select v-model="row.specialHandle" placeholder="请选择" class="w-full" :empty-values="[null, undefined]" :value-on-clear="null">
+          <el-select
+            v-model="row.specialHandle"
+            placeholder="请选择"
+            class="w-full"
+            :empty-values="[null, undefined]"
+            :value-on-clear="null"
+            @change="handleSpecialHandleChange(row)"
+          >
             <el-option label="正常判定" :value="0" />
             <el-option label="即刻法" :value="1" />
             <el-option label="不参与" :value="2" />
@@ -368,6 +375,15 @@ const handleCvValueChange = (row) => {
   }
   // editType === 0 时，CV不可编辑，不会进入此函数
 };
+
+// 特殊处理变化：选择不参与时，清空靶值和标准差
+const handleSpecialHandleChange = (row) => {
+  if (row.specialHandle == 1) {
+    row.targetValue = null;
+    row.stdDev = null;
+  }
+};
+
 //表格勾选数据
 const tabelSelectRows = ref([]);
 //勾选变化

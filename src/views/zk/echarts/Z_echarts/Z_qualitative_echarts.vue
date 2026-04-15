@@ -253,15 +253,11 @@ const initChart = () => {
    * 根据 xAxisType 配置选择显示：
    * - 'date'：显示日期（取 date 字段的前10位，格式 YYYY-MM-DD）
    * - 'batch'：显示批次号（使用 batch 字段）
-  */
+   */
   let xAxisCategories = props.chartData?.echartsConfig?.xAxisType === "date" ? dateXAxisCategories : props.chartData?.batchXAxisData;
   let yAxisConfig = {};
-  const yAxisData = [...props.chartData.yAxisData, { label: '', value: '', color: '' }];
-  const qualitativeAxisLabelMap = new Map(
-    (yAxisData || [])
-      .filter((item) => item && item.value !== undefined && item.value !== null)
-      .map((item) => [`${item.value}`, item.label ?? `${item.value}`])
-  );
+  const yAxisData = [...props.chartData.yAxisData, { label: "", value: "", color: "" }];
+  const qualitativeAxisLabelMap = new Map((yAxisData || []).filter((item) => item && item.value !== undefined && item.value !== null).map((item) => [`${item.value}`, item.label ?? `${item.value}`]));
   const qualitativeAxisCategories = (yAxisData || []).filter((item) => item && item.value !== undefined && item.value !== null).map((item) => `${item.value}`);
   const axisBottomValue = qualitativeAxisCategories[qualitativeAxisCategories.length - 1];
   const axisTopValue = qualitativeAxisCategories[0];
@@ -423,7 +419,7 @@ const initChart = () => {
         }
 
         if (item.date) html += `<div>日期: ${item.date}</div>`;
-        if (item.batch) html += `<div>批号: ${item.batch}</div>`;
+        if (item.batchName) html += `<div>批号: ${item.batchName}</div>`;
         if (item.operator) html += `<div>操作者: ${item.operator}</div>`;
         if (item.remark) html += `<div>备注: ${item.remark}</div>`;
 
