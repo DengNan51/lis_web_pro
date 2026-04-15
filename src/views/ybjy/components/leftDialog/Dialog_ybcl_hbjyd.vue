@@ -5,6 +5,7 @@ import { Plus, DArrowRight } from "@element-plus/icons-vue";
 import { getCurrentUserCheckGroup, ybjy_left_getSampleInfo, ybjy_left_mergeInspection } from "@/api/server/ybjy/ybjy_left_yb";
 import ShowTable from "@/components/showTable/index.vue";
 
+// 样本一、样本二顶部查询区使用的表单结构，对齐 getSampleInfo 入参与页面操作状态
 const emptyTopForm = {
   groupId: "",
   testGroupName: "",
@@ -13,6 +14,7 @@ const emptyTopForm = {
   isInvalidSample: false
 };
 
+// 三块基础信息展示区共用的对象结构，对齐 getSampleInfo 返回主信息字段
 const emptyInfoForm = {
   id: "",
   testGroupId: "",
@@ -32,6 +34,7 @@ const sampleData = ref(null);
 const sampleOneTableRef = ref(null);
 const sampleTwoTableRef = ref(null);
 
+// 样本一、样本二保持独立状态，目标样本单独对齐 mergeInspection 入参
 const sampleOneForm = ref({ ...emptyTopForm });
 const sampleTwoForm = ref({ ...emptyTopForm });
 const targetForm = ref({
@@ -50,6 +53,7 @@ const sampleOneSelection = ref([]);
 const sampleTwoSelection = ref([]);
 const mergeLoading = ref(false);
 
+// 下拉默认值来自当前页面已选样本或查询结果，保证弹窗打开后可直接回显
 const sampleOneGroupDefaults = computed(() => {
   if (!sampleOneForm.value.groupId && !sampleOneForm.value.testGroupName) {
     return [];
@@ -75,6 +79,7 @@ const sampleOneTitle = computed(() => {
   return sampleData.value?.patientName ? `样本一【${sampleData.value.patientName}】` : "样本一【采样该患者信息】";
 });
 
+// 目标样本区域只负责提示当前流程缺少哪一步，不做额外业务校验
 const mergeWarningText = computed(() => {
   if (!sampleOneInfo.value.sampleNo) {
     return "请先确认样本一信息";
@@ -106,6 +111,7 @@ const infoFields = [
   { key: "remarkAge", label: "年龄" }
 ];
 
+// 表格字段直接使用 getSampleInfo 返回 list 中的原字段
 const tableColumns = [
   { prop: "itemName", label: "项目名称", minWidth: 180 },
   { prop: "itemShortName", label: "简称", minWidth: 120 },
@@ -117,10 +123,12 @@ function getCurrentUserCheckGroupForSelect() {
   return getCurrentUserCheckGroup();
 }
 
+// 项目里返回码存在 0 和 200 两种成功语义，这里统一收口
 function isRequestSuccess(res) {
   return res?.code == 0 || res?.code == 200;
 }
 
+// ShowTable 内部自己持有 tableData，这里只在需要拼预览时读取当前表格数据
 function getSampleOneTableData() {
   return sampleOneTableRef.value?.tableData || [];
 }
@@ -129,16 +137,25 @@ function getSampleTwoTableData() {
   return sampleTwoTableRef.value?.tableData || [];
 }
 
+// 纯接口请求层：只负责按样本号和检验组取数，不处理页面状态
+function getSampleInfoApi({ sampleNo, groupId }) {
+  if (!sampleNo || !groupId) {
+    return Promise.resolve({ code: 200, data: [] });
+  }
+
+  return ybjy_left_getSampleInfo({
+    sampleNo,
+    groupId: Number(groupId)
+  });
+}
+
 async function sampleOneGetListApi() {
   const sampleNo = sampleOneForm.value.sampleNo?.trim();
   const groupId = sampleOneForm.value.groupId || sampleData.value?.groupId;
-  if (!sampleNo || !groupId) {
-    return { code: 200, data: [] };
-  }
 
-  const res = await ybjy_left_getSampleInfo({
+  const res = await getSampleInfoApi({
     sampleNo,
-    groupId: Number(groupId)
+    groupId
   });
   if (!isRequestSuccess(res)) return res;
 
@@ -148,6 +165,7 @@ async function sampleOneGetListApi() {
     return { code: 200, data: [] };
   }
 
+  // 表格走 getListApi，基本信息和顶部表单在这里同步回填
   sampleOneForm.value = {
     ...sampleOneForm.value,
     groupId: sampleInfo?.testGroupId || "",
@@ -179,13 +197,10 @@ async function sampleOneGetListApi() {
 async function sampleTwoGetListApi() {
   const sampleNo = sampleTwoForm.value.sampleNo?.trim();
   const groupId = sampleTwoForm.value.groupId || sampleData.value?.groupId;
-  if (!sampleNo || !groupId) {
-    return { code: 200, data: [] };
-  }
 
-  const res = await ybjy_left_getSampleInfo({
+  const res = await getSampleInfoApi({
     sampleNo,
-    groupId: Number(groupId)
+    groupId
   });
   if (!isRequestSuccess(res)) return res;
 
@@ -195,6 +210,7 @@ async function sampleTwoGetListApi() {
     return { code: 200, data: [] };
   }
 
+  // 样本二和样本一共用请求层，但页面状态各自独立处理
   sampleTwoForm.value = {
     ...sampleTwoForm.value,
     groupId: sampleInfo?.testGroupId || "",
@@ -227,6 +243,7 @@ function open(data) {
   visible.value = true;
   sampleData.value = data || null;
 
+  // 打开弹窗时先用当前选中样本预填，再触发样本一真实查询覆盖展示
   const currentGroup = data?.testGroupName || data?.groupName || "当前检验组";
   sampleOneForm.value = {
     groupId: data?.groupId || "",
@@ -345,6 +362,7 @@ async function handleLoadSampleTwo() {
 function getMergedItems() {
   const leftItems = sampleOneSelection.value.length ? sampleOneSelection.value : getSampleOneTableData();
   const rightItems = sampleTwoSelection.value.length ? sampleTwoSelection.value : getSampleTwoTableData();
+  // 目标样本仍是前端预览，因此这里直接基于两侧表格当前数据生成
   return leftItems.concat(rightItems).map((item, index) => ({
     id: `target_${index}`,
     itemName: item?.itemName || "",
@@ -388,6 +406,7 @@ function handleBuildTarget() {
   ElMessage.success("目标样本预览已生成");
 }
 
+// 表格多选只参与目标样本预览，不直接参与接口请求
 function handleSampleOneSelectionChange(rows) {
   sampleOneSelection.value = rows || [];
 }
@@ -419,6 +438,7 @@ function handleExecuteMerge() {
   }
 
   mergeLoading.value = true;
+  // 执行合并只提交 mergeInspection 明确要求的 DTO 字段
   ybjy_left_mergeInspection({
     sampleIdOne: Number(sampleOneInfo.value.id),
     isInvalidSampleOne: sampleOneForm.value.isInvalidSample ? 1 : 0,
@@ -448,6 +468,7 @@ function handleExecuteMerge() {
 function handleClose() {
   visible.value = false;
   sampleData.value = null;
+  // 关闭时统一回到初始态，避免下次打开残留上一次查询和预览结果
   sampleOneForm.value = { ...emptyTopForm };
   sampleTwoForm.value = { ...emptyTopForm };
   targetForm.value = {
@@ -473,6 +494,7 @@ defineExpose({ open });
     <div class="merge-layout">
       <el-alert type="info" :closable="false" show-icon class="merge-alert" title="样本一自动带入并查询，样本二可通过样本号查询，目标样本列表为前端预览，执行合并调用真实接口。" />
 
+      <!-- 三列结构：样本一、样本二、目标样本 -->
       <div class="merge-columns">
         <!--样本1-->
         <div class="merge-column">
@@ -577,6 +599,7 @@ defineExpose({ open });
         </div>
 
         <div class="operator-box">
+          <!-- 这里只生成前端预览，不调用后端合并接口 -->
           <el-button type="primary" class="operator-button operator-button-arrow" circle @click="handleBuildTarget">
             <el-icon :size="24"><DArrowRight /></el-icon>
           </el-button>
@@ -639,6 +662,7 @@ defineExpose({ open });
 </template>
 
 <style scoped lang="scss">
+// 整体布局：上方提示 + 下方三列内容
 .merge-layout {
   display: flex;
   flex-direction: column;
@@ -670,6 +694,7 @@ defineExpose({ open });
   min-height: 228px;
 }
 
+// 卡片容器：统一维护三列区域的边框、阴影和背景
 .merge-card {
   display: flex;
   flex-direction: column;
@@ -717,6 +742,7 @@ defineExpose({ open });
   color: var(--el-text-color-primary);
 }
 
+// 顶部表单区与基础信息区都采用规则网格，便于保持三列对齐
 .top-form-grid {
   display: grid;
   flex: 1;
@@ -790,6 +816,7 @@ defineExpose({ open });
   height: 52px;
 }
 
+// 基础信息区固定三列，避免信息项过多时挤压表格高度
 .info-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -839,6 +866,7 @@ defineExpose({ open });
 }
 
 @media (max-width: 1600px) {
+  // 小屏时收成单列流式布局，避免三列宽度被压缩过度
   .merge-columns {
     --merge-gap: 18px;
     grid-template-columns: minmax(0, 1fr);
