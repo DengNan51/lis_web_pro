@@ -104,6 +104,13 @@ export const ybjy_left_getSampleInfo = (data) => {
   });
 };
 
+// 样本检验-左边-合并检验单 post /sampleCheck/mergeInspection
+export const ybjy_left_mergeInspection = (data) => {
+  return http.request("post", "/sampleCheck/mergeInspection", {
+    data: data
+  });
+};
+
 // 样本检验-左边-样本撤销核收 post /sampleCheck/cancelSample
 export const ybjy_left_cancelSample = (data) => {
   return http.request("post", "/sampleCheck/cancelSample", {

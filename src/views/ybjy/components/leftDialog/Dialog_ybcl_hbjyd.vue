@@ -1,26 +1,27 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, nextTick, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { Plus, DArrowRight } from "@element-plus/icons-vue";
-import { getCurrentUserCheckGroup } from "@/api/server/ybjy/ybjy_left_yb";
+import { getCurrentUserCheckGroup, ybjy_left_getSampleInfo, ybjy_left_mergeInspection } from "@/api/server/ybjy/ybjy_left_yb";
 import ShowTable from "@/components/showTable/index.vue";
 
 const emptyTopForm = {
-  testGroupId: "",
+  groupId: "",
   testGroupName: "",
-  inspectDate: "",
+  checkDate: "",
   sampleNo: "",
-  invalidateAfterMerge: false
+  isInvalidSample: false
 };
 
 const emptyInfoForm = {
+  id: "",
   testGroupId: "",
   testGroupName: "",
-  inspectDate: "",
+  checkDate: "",
   sampleNo: "",
   patientName: "",
   genderName: "",
-  ageText: "",
+  age: "",
   sampleTypeName: "",
   barCode: "",
   remarkAge: ""
@@ -33,37 +34,41 @@ const sampleTwoTableRef = ref(null);
 
 const sampleOneForm = ref({ ...emptyTopForm });
 const sampleTwoForm = ref({ ...emptyTopForm });
-const targetForm = ref({ ...emptyTopForm });
+const targetForm = ref({
+  sampleThreeInspectionGroup: "",
+  testGroupName: "",
+  sampleThreeInspectionTime: "",
+  sampleThreeSampleNo: ""
+});
 
 const sampleOneInfo = ref({ ...emptyInfoForm });
 const sampleTwoInfo = ref({ ...emptyInfoForm });
 const targetInfo = ref({ ...emptyInfoForm });
 
-const sampleOneItems = ref([]);
-const sampleTwoItems = ref([]);
 const targetItems = ref([]);
 const sampleOneSelection = ref([]);
 const sampleTwoSelection = ref([]);
+const mergeLoading = ref(false);
 
 const sampleOneGroupDefaults = computed(() => {
-  if (!sampleOneForm.value.testGroupId && !sampleOneForm.value.testGroupName) {
+  if (!sampleOneForm.value.groupId && !sampleOneForm.value.testGroupName) {
     return [];
   }
-  return [{ id: sampleOneForm.value.testGroupId, tname: sampleOneForm.value.testGroupName }];
+  return [{ id: sampleOneForm.value.groupId, tname: sampleOneForm.value.testGroupName }];
 });
 
 const sampleTwoGroupDefaults = computed(() => {
-  if (!sampleTwoForm.value.testGroupId && !sampleTwoForm.value.testGroupName) {
+  if (!sampleTwoForm.value.groupId && !sampleTwoForm.value.testGroupName) {
     return [];
   }
-  return [{ id: sampleTwoForm.value.testGroupId, tname: sampleTwoForm.value.testGroupName }];
+  return [{ id: sampleTwoForm.value.groupId, tname: sampleTwoForm.value.testGroupName }];
 });
 
 const targetGroupDefaults = computed(() => {
-  if (!targetForm.value.testGroupId && !targetForm.value.testGroupName) {
+  if (!targetForm.value.sampleThreeInspectionGroup && !targetForm.value.testGroupName) {
     return [];
   }
-  return [{ id: targetForm.value.testGroupId, tname: targetForm.value.testGroupName }];
+  return [{ id: targetForm.value.sampleThreeInspectionGroup, tname: targetForm.value.testGroupName }];
 });
 
 const sampleOneTitle = computed(() => {
@@ -72,21 +77,30 @@ const sampleOneTitle = computed(() => {
 
 const mergeWarningText = computed(() => {
   if (!sampleOneInfo.value.sampleNo) {
-    return "样本一不存在不能合并；目标样本号存在不能合并";
+    return "请先确认样本一信息";
   }
-  if (!targetForm.value.sampleNo) {
+  if (!sampleTwoInfo.value.sampleNo) {
+    return "请先载入样本二";
+  }
+  if (!targetForm.value.sampleThreeSampleNo?.trim()) {
+    return "请先填写目标样本号";
+  }
+  if (!targetForm.value.sampleThreeInspectionTime) {
+    return "请先选择目标检验日期";
+  }
+  if (!targetItems.value.length) {
     return "请先生成目标样本预览";
   }
-  return "待接入真实校验规则和合并接口";
+  return "请确认目标样本信息及作废选项后执行合并";
 });
 
 const infoFields = [
   { key: "testGroupName", label: "检验小组" },
-  { key: "inspectDate", label: "检验日期" },
+  { key: "checkDate", label: "检验日期" },
   { key: "sampleNo", label: "样本号" },
   { key: "patientName", label: "姓名" },
   { key: "genderName", label: "性别" },
-  { key: "ageText", label: "年龄" },
+  { key: "age", label: "年龄" },
   { key: "sampleTypeName", label: "样本类型" },
   { key: "barCode", label: "条码号" },
   { key: "remarkAge", label: "年龄" }
@@ -94,13 +108,119 @@ const infoFields = [
 
 const tableColumns = [
   { prop: "itemName", label: "项目名称", minWidth: 180 },
-  { prop: "shortName", label: "简称", minWidth: 120 },
-  { prop: "reportValue", label: "报告值", minWidth: 120 }
+  { prop: "itemShortName", label: "简称", minWidth: 120 },
+  { prop: "resultValue", label: "报告值", minWidth: 120 }
 ];
 
 function getCurrentUserCheckGroupForSelect() {
   // `searchSelectVal` 会传入分页/keyword 等参数；该接口不需要入参，直接忽略即可
   return getCurrentUserCheckGroup();
+}
+
+function isRequestSuccess(res) {
+  return res?.code == 0 || res?.code == 200;
+}
+
+function getSampleOneTableData() {
+  return sampleOneTableRef.value?.tableData || [];
+}
+
+function getSampleTwoTableData() {
+  return sampleTwoTableRef.value?.tableData || [];
+}
+
+async function sampleOneGetListApi() {
+  const sampleNo = sampleOneForm.value.sampleNo?.trim();
+  const groupId = sampleOneForm.value.groupId || sampleData.value?.groupId;
+  if (!sampleNo || !groupId) {
+    return { code: 200, data: [] };
+  }
+
+  const res = await ybjy_left_getSampleInfo({
+    sampleNo,
+    groupId: Number(groupId)
+  });
+  if (!isRequestSuccess(res)) return res;
+
+  const sampleInfo = Array.isArray(res?.data) ? res.data[0] : res?.data;
+  if (!sampleInfo) {
+    sampleOneInfo.value = { ...emptyInfoForm };
+    return { code: 200, data: [] };
+  }
+
+  sampleOneForm.value = {
+    ...sampleOneForm.value,
+    groupId: sampleInfo?.testGroupId || "",
+    testGroupName: sampleInfo?.testGroupName || "",
+    checkDate: sampleInfo?.checkDate || "",
+    sampleNo: sampleInfo?.sampleNo || ""
+  };
+  sampleOneInfo.value = {
+    ...emptyInfoForm,
+    id: sampleInfo?.id || "",
+    testGroupId: sampleInfo?.testGroupId || "",
+    testGroupName: sampleInfo?.testGroupName || "",
+    checkDate: sampleInfo?.checkDate || "",
+    sampleNo: sampleInfo?.sampleNo || "",
+    patientName: sampleInfo?.patientName || "",
+    genderName: sampleInfo?.genderName || "",
+    age: sampleInfo?.age || "",
+    sampleTypeName: sampleInfo?.sampleTypeName || "",
+    barCode: sampleInfo?.barCode || "",
+    remarkAge: sampleInfo?.remarkAge || ""
+  };
+
+  return {
+    ...res,
+    data: sampleInfo?.list || []
+  };
+}
+
+async function sampleTwoGetListApi() {
+  const sampleNo = sampleTwoForm.value.sampleNo?.trim();
+  const groupId = sampleTwoForm.value.groupId || sampleData.value?.groupId;
+  if (!sampleNo || !groupId) {
+    return { code: 200, data: [] };
+  }
+
+  const res = await ybjy_left_getSampleInfo({
+    sampleNo,
+    groupId: Number(groupId)
+  });
+  if (!isRequestSuccess(res)) return res;
+
+  const sampleInfo = Array.isArray(res?.data) ? res.data[0] : res?.data;
+  if (!sampleInfo) {
+    sampleTwoInfo.value = { ...emptyInfoForm };
+    return { code: 200, data: [] };
+  }
+
+  sampleTwoForm.value = {
+    ...sampleTwoForm.value,
+    groupId: sampleInfo?.testGroupId || "",
+    testGroupName: sampleInfo?.testGroupName || "",
+    checkDate: sampleInfo?.checkDate || "",
+    sampleNo: sampleInfo?.sampleNo || ""
+  };
+  sampleTwoInfo.value = {
+    ...emptyInfoForm,
+    id: sampleInfo?.id || "",
+    testGroupId: sampleInfo?.testGroupId || "",
+    testGroupName: sampleInfo?.testGroupName || "",
+    checkDate: sampleInfo?.checkDate || "",
+    sampleNo: sampleInfo?.sampleNo || "",
+    patientName: sampleInfo?.patientName || "",
+    genderName: sampleInfo?.genderName || "",
+    age: sampleInfo?.age || "",
+    sampleTypeName: sampleInfo?.sampleTypeName || "",
+    barCode: sampleInfo?.barCode || "",
+    remarkAge: sampleInfo?.remarkAge || ""
+  };
+
+  return {
+    ...res,
+    data: sampleInfo?.list || []
+  };
 }
 
 function open(data) {
@@ -109,67 +229,127 @@ function open(data) {
 
   const currentGroup = data?.testGroupName || data?.groupName || "当前检验组";
   sampleOneForm.value = {
-    testGroupId: data?.testGroupId || data?.groupId || "",
+    groupId: data?.groupId || "",
     testGroupName: data?.testGroupName || data?.groupName || currentGroup,
-    inspectDate: data?.inspectDate || data?.inspectionDate || data?.reportDate || data?.acceptTime || "",
+    checkDate: data?.checkDate || "",
     sampleNo: data?.sampleNo || "",
-    invalidateAfterMerge: false
+    isInvalidSample: false
   };
   sampleOneInfo.value = {
+    ...emptyInfoForm,
+    id: data?.id || "",
     testGroupId: data?.testGroupId || data?.groupId || "",
     testGroupName: data?.testGroupName || data?.groupName || currentGroup,
-    inspectDate: data?.inspectDate || data?.inspectionDate || data?.reportDate || data?.acceptTime || "",
+    checkDate: data?.checkDate || "",
     sampleNo: data?.sampleNo || "",
     patientName: data?.patientName || "",
     genderName: data?.genderName || "",
-    ageText: `${data?.age || ""}${data?.ageUnitName || ""}`,
+    age: data?.age || "",
     sampleTypeName: data?.sampleTypeName || "",
     barCode: data?.barCode || "",
-    remarkAge: `${data?.age || ""}${data?.ageUnitName || ""}`
+    remarkAge: data?.remarkAge || ""
   };
-  sampleOneItems.value = [];
-
   sampleTwoForm.value = {
     ...emptyTopForm,
-    testGroupId: data?.testGroupId || data?.groupId || "",
+    groupId: data?.groupId || "",
     testGroupName: currentGroup
   };
   sampleTwoInfo.value = { ...emptyInfoForm };
-  sampleTwoItems.value = [];
 
   targetForm.value = {
-    ...emptyTopForm,
-    testGroupId: data?.testGroupId || data?.groupId || "",
-    testGroupName: currentGroup
+    sampleThreeInspectionGroup: data?.groupId || "",
+    testGroupName: currentGroup,
+    sampleThreeInspectionTime: "",
+    sampleThreeSampleNo: ""
   };
   targetInfo.value = { ...emptyInfoForm };
   targetItems.value = [];
 
   sampleOneSelection.value = [];
   sampleTwoSelection.value = [];
+  nextTick(() => {
+    handleLoadSampleOne();
+  });
 }
 
-function handleLoadSampleTwo() {
-  if (!sampleTwoForm.value.sampleNo) {
+async function handleLoadSampleOne() {
+  const sampleNo = sampleOneForm.value.sampleNo?.trim();
+  const groupId = sampleOneForm.value.groupId || sampleData.value?.groupId;
+
+  if (!sampleNo) {
+    ElMessage.warning("请输入样本一样本号");
+    return;
+  }
+  if (!groupId) {
+    ElMessage.warning("请选择样本一检验小组");
+    return;
+  }
+
+  sampleOneInfo.value = { ...emptyInfoForm };
+  sampleOneSelection.value = [];
+  sampleOneTableRef.value?.elTableRef?.clearSelection?.();
+  if (!sampleOneTableRef.value?.getList) {
+    return;
+  }
+
+  try {
+    const res = await sampleOneTableRef.value?.getList();
+    if (!isRequestSuccess(res)) {
+      ElMessage.error(res?.message || "查询样本一信息失败");
+      return;
+    }
+    if (!sampleOneInfo.value.sampleNo) {
+      ElMessage.warning("未查询到样本一信息");
+    }
+  } catch (error) {
+    console.error("查询样本一信息失败:", error);
+    ElMessage.error("查询样本一信息失败");
+  }
+}
+
+async function handleLoadSampleTwo() {
+  const sampleNo = sampleTwoForm.value.sampleNo?.trim();
+  const groupId = sampleTwoForm.value.groupId || sampleData.value?.groupId;
+
+  if (!sampleNo) {
     ElMessage.warning("请输入样本二样本号");
+    return;
+  }
+  if (!groupId) {
+    ElMessage.warning("请选择样本二检验小组");
     return;
   }
 
   sampleTwoInfo.value = { ...emptyInfoForm };
-  sampleTwoItems.value = [];
   sampleTwoSelection.value = [];
-  sampleTwoTableRef.value?.clearSelection();
-  ElMessage.warning("样本二查询接口暂未接入，已移除模拟数据");
+  sampleTwoTableRef.value?.elTableRef?.clearSelection?.();
+  if (!sampleTwoTableRef.value?.getList) {
+    return;
+  }
+
+  try {
+    const res = await sampleTwoTableRef.value?.getList();
+    if (!isRequestSuccess(res)) {
+      ElMessage.error(res?.message || "查询样本二信息失败");
+      return;
+    }
+    if (!sampleTwoInfo.value.sampleNo) {
+      ElMessage.warning("未查询到样本二信息");
+    }
+  } catch (error) {
+    console.error("查询样本二信息失败:", error);
+    ElMessage.error("查询样本二信息失败");
+  }
 }
 
 function getMergedItems() {
-  const leftItems = sampleOneSelection.value.length ? sampleOneSelection.value : sampleOneItems.value;
-  const rightItems = sampleTwoSelection.value.length ? sampleTwoSelection.value : sampleTwoItems.value;
+  const leftItems = sampleOneSelection.value.length ? sampleOneSelection.value : getSampleOneTableData();
+  const rightItems = sampleTwoSelection.value.length ? sampleTwoSelection.value : getSampleTwoTableData();
   return leftItems.concat(rightItems).map((item, index) => ({
     id: `target_${index}`,
-    itemName: item.itemName,
-    shortName: item.shortName,
-    reportValue: item.reportValue
+    itemName: item?.itemName || "",
+    itemShortName: item?.itemShortName || "",
+    resultValue: item?.resultValue || ""
   }));
 }
 
@@ -185,21 +365,20 @@ function handleBuildTarget() {
   }
 
   targetForm.value = {
-    testGroupId: sampleOneForm.value.testGroupId || sampleTwoForm.value.testGroupId,
-    testGroupName: sampleOneForm.value.testGroupName || sampleTwoForm.value.testGroupName,
-    inspectDate: sampleOneForm.value.inspectDate || sampleTwoForm.value.inspectDate,
-    sampleNo: sampleOneForm.value.sampleNo || sampleTwoForm.value.sampleNo,
-    invalidateAfterMerge: false
+    ...targetForm.value,
+    sampleThreeInspectionGroup: targetForm.value.sampleThreeInspectionGroup || sampleOneForm.value.groupId || sampleTwoForm.value.groupId,
+    testGroupName: targetForm.value.testGroupName || sampleOneForm.value.testGroupName || sampleTwoForm.value.testGroupName,
+    sampleThreeInspectionTime: targetForm.value.sampleThreeInspectionTime || sampleOneForm.value.checkDate || sampleTwoForm.value.checkDate
   };
 
   targetInfo.value = {
-    testGroupId: targetForm.value.testGroupId,
+    testGroupId: targetForm.value.sampleThreeInspectionGroup,
     testGroupName: targetForm.value.testGroupName,
-    inspectDate: targetForm.value.inspectDate,
-    sampleNo: targetForm.value.sampleNo,
+    checkDate: targetForm.value.sampleThreeInspectionTime,
+    sampleNo: targetForm.value.sampleThreeSampleNo,
     patientName: sampleOneInfo.value.patientName || sampleTwoInfo.value.patientName,
     genderName: sampleOneInfo.value.genderName || sampleTwoInfo.value.genderName,
-    ageText: sampleOneInfo.value.ageText || sampleTwoInfo.value.ageText,
+    age: sampleOneInfo.value.age || sampleTwoInfo.value.age,
     sampleTypeName: sampleOneInfo.value.sampleTypeName || sampleTwoInfo.value.sampleTypeName,
     barCode: sampleOneInfo.value.barCode || sampleTwoInfo.value.barCode,
     remarkAge: sampleOneInfo.value.remarkAge || sampleTwoInfo.value.remarkAge
@@ -222,8 +401,48 @@ function handleExecuteMerge() {
     ElMessage.warning("请先生成目标样本预览");
     return;
   }
+  if (!targetForm.value.sampleThreeSampleNo?.trim()) {
+    ElMessage.warning("请输入目标样本号");
+    return;
+  }
+  if (!targetForm.value.sampleThreeInspectionTime) {
+    ElMessage.warning("请选择目标检验日期");
+    return;
+  }
+  if (!targetForm.value.sampleThreeInspectionGroup) {
+    ElMessage.warning("请选择目标检验小组");
+    return;
+  }
+  if (!sampleOneInfo.value.id || !sampleTwoInfo.value.id) {
+    ElMessage.warning("样本信息不完整，请重新查询样本后再试");
+    return;
+  }
 
-  ElMessage.warning("执行合并接口暂未接入，已移除模拟执行逻辑");
+  mergeLoading.value = true;
+  ybjy_left_mergeInspection({
+    sampleIdOne: Number(sampleOneInfo.value.id),
+    isInvalidSampleOne: sampleOneForm.value.isInvalidSample ? 1 : 0,
+    sampleIdTwo: Number(sampleTwoInfo.value.id),
+    isInvalidSampleTwo: sampleTwoForm.value.isInvalidSample ? 1 : 0,
+    sampleThreeInspectionTime: targetForm.value.sampleThreeInspectionTime,
+    sampleThreeSampleNo: targetForm.value.sampleThreeSampleNo.trim(),
+    sampleThreeInspectionGroup: Number(targetForm.value.sampleThreeInspectionGroup)
+  })
+    .then((res) => {
+      if (!isRequestSuccess(res)) {
+        ElMessage.error(res?.message || "执行合并失败");
+        return;
+      }
+      ElMessage.success("执行合并成功");
+      handleClose();
+    })
+    .catch((error) => {
+      console.error("执行合并失败:", error);
+      ElMessage.error("执行合并失败");
+    })
+    .finally(() => {
+      mergeLoading.value = false;
+    });
 }
 
 function handleClose() {
@@ -231,24 +450,28 @@ function handleClose() {
   sampleData.value = null;
   sampleOneForm.value = { ...emptyTopForm };
   sampleTwoForm.value = { ...emptyTopForm };
-  targetForm.value = { ...emptyTopForm };
+  targetForm.value = {
+    sampleThreeInspectionGroup: "",
+    testGroupName: "",
+    sampleThreeInspectionTime: "",
+    sampleThreeSampleNo: ""
+  };
   sampleOneInfo.value = { ...emptyInfoForm };
   sampleTwoInfo.value = { ...emptyInfoForm };
   targetInfo.value = { ...emptyInfoForm };
-  sampleOneItems.value = [];
-  sampleTwoItems.value = [];
   targetItems.value = [];
   sampleOneSelection.value = [];
   sampleTwoSelection.value = [];
+  mergeLoading.value = false;
 }
 
 defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="合并检验单" width="1600px" top="4vh" :close-on-click-modal="false" destroy-on-close @close="handleClose">
+  <el-dialog v-model="visible" title="合并检验单" width="80%" top="4vh" :close-on-click-modal="false" destroy-on-close @close="handleClose">
     <div class="merge-layout">
-      <el-alert type="info" :closable="false" show-icon class="merge-alert" title="保留合并检验单交互框架，样本二查询与执行合并待接入真实接口。" />
+      <el-alert type="info" :closable="false" show-icon class="merge-alert" title="样本一自动带入并查询，样本二可通过样本号查询，目标样本列表为前端预览，执行合并调用真实接口。" />
 
       <div class="merge-columns">
         <!--样本1-->
@@ -265,19 +488,19 @@ defineExpose({ open });
               <div class="top-form-grid">
                 <div class="top-field">
                   <span class="top-label">检验小组</span>
-                  <searchSelectVal v-model="sampleOneForm.testGroupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="sampleOneGroupDefaults" />
+                  <searchSelectVal v-model="sampleOneForm.groupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="sampleOneGroupDefaults" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">检验日期</span>
-                  <el-date-picker v-model="sampleOneForm.inspectDate" type="date" placeholder="请选择日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%" />
+                  <el-date-picker v-model="sampleOneForm.checkDate" type="date" placeholder="请选择日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">样本号</span>
-                  <el-input v-model="sampleOneForm.sampleNo" placeholder="请输入样本号" />
+                  <el-input v-model="sampleOneForm.sampleNo" placeholder="请输入样本号" @keyup.enter="handleLoadSampleOne" />
                 </div>
               </div>
               <div class="card-footer">
-                <el-checkbox v-model="sampleOneForm.invalidateAfterMerge">合并后作废</el-checkbox>
+                <el-checkbox v-model="sampleOneForm.isInvalidSample">合并后作废</el-checkbox>
               </div>
             </section>
           </div>
@@ -285,7 +508,7 @@ defineExpose({ open });
           <section class="merge-card info-card">
             <div class="merge-card-head merge-card-head-inner">
               <div class="info-title">样本一基本信息</div>
-              <el-tag type="primary" effect="light">项目 {{ sampleOneItems.length }}</el-tag>
+              <el-tag type="primary" effect="light">项目 {{ getSampleOneTableData().length }}</el-tag>
             </div>
             <div class="info-grid">
               <div v-for="field in infoFields" :key="field.key" class="info-field">
@@ -294,7 +517,7 @@ defineExpose({ open });
               </div>
             </div>
             <div style="height: 300px">
-              <ShowTable ref="sampleOneTableRef" :data="sampleOneItems" :columns="tableColumns" :paginationIsShow="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" @handleSelectionChange="handleSampleOneSelectionChange" />
+              <ShowTable ref="sampleOneTableRef" :getListApi="sampleOneGetListApi" :columns="tableColumns" :paginationIsShow="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" @handleSelectionChange="handleSampleOneSelectionChange" />
             </div>
           </section>
         </div>
@@ -319,11 +542,11 @@ defineExpose({ open });
               <div class="top-form-grid">
                 <div class="top-field">
                   <span class="top-label">检验小组</span>
-                  <searchSelectVal v-model="sampleTwoForm.testGroupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="sampleTwoGroupDefaults" />
+                  <searchSelectVal v-model="sampleTwoForm.groupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="sampleTwoGroupDefaults" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">检验日期</span>
-                  <el-date-picker v-model="sampleTwoForm.inspectDate" type="date" placeholder="请选择日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%" />
+                  <el-date-picker v-model="sampleTwoForm.checkDate" type="date" placeholder="请选择日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">样本号</span>
@@ -331,7 +554,7 @@ defineExpose({ open });
                 </div>
               </div>
               <div class="card-footer">
-                <el-checkbox v-model="sampleTwoForm.invalidateAfterMerge">合并后作废</el-checkbox>
+                <el-checkbox v-model="sampleTwoForm.isInvalidSample">合并后作废</el-checkbox>
               </div>
             </section>
           </div>
@@ -339,7 +562,7 @@ defineExpose({ open });
           <section class="merge-card info-card">
             <div class="merge-card-head merge-card-head-inner">
               <div class="info-title">样本二基本信息</div>
-              <el-tag effect="light">项目 {{ sampleTwoItems.length }}</el-tag>
+              <el-tag effect="light">项目 {{ getSampleTwoTableData().length }}</el-tag>
             </div>
             <div class="info-grid">
               <div v-for="field in infoFields" :key="field.key" class="info-field">
@@ -348,7 +571,7 @@ defineExpose({ open });
               </div>
             </div>
             <div style="height: 300px">
-              <ShowTable ref="sampleTwoTableRef" :data="sampleTwoItems" :columns="tableColumns" :paginationIsShow="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" @handleSelectionChange="handleSampleTwoSelectionChange" />
+              <ShowTable ref="sampleTwoTableRef" :getListApi="sampleTwoGetListApi" :columns="tableColumns" :paginationIsShow="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" @handleSelectionChange="handleSampleTwoSelectionChange" />
             </div>
           </section>
         </div>
@@ -373,15 +596,15 @@ defineExpose({ open });
               <div class="top-form-grid">
                 <div class="top-field">
                   <span class="top-label">检验小组</span>
-                  <searchSelectVal v-model="targetForm.testGroupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="targetGroupDefaults" />
+                  <searchSelectVal v-model="targetForm.sampleThreeInspectionGroup" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="targetGroupDefaults" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">检验日期</span>
-                  <el-date-picker v-model="targetForm.inspectDate" type="date" placeholder="请选择日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%" />
+                  <el-date-picker v-model="targetForm.sampleThreeInspectionTime" type="date" placeholder="请选择日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">样本号</span>
-                  <el-input v-model="targetForm.sampleNo" placeholder="请输入样本号" />
+                  <el-input v-model="targetForm.sampleThreeSampleNo" placeholder="请输入样本号" />
                 </div>
               </div>
               <el-alert type="warning" :closable="false" class="warning-alert" :title="mergeWarningText" />
@@ -409,7 +632,7 @@ defineExpose({ open });
 
     <template #footer>
       <div class="footer-actions">
-        <el-button type="primary" size="large" class="execute-button" @click="handleExecuteMerge">执行合并</el-button>
+        <el-button type="primary" size="large" class="execute-button" :loading="mergeLoading" @click="handleExecuteMerge">执行合并</el-button>
       </div>
     </template>
   </el-dialog>
