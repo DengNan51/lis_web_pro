@@ -5,8 +5,6 @@ import { Plus, DArrowRight } from "@element-plus/icons-vue";
 import { getCurrentUserCheckGroup } from "@/api/server/ybjy/ybjy_left_yb";
 import ShowTable from "@/components/showTable/index.vue";
 
-const emits = defineEmits(["refresh"]);
-
 const emptyTopForm = {
   testGroupId: "",
   testGroupName: "",
@@ -79,7 +77,7 @@ const mergeWarningText = computed(() => {
   if (!targetForm.value.sampleNo) {
     return "请先生成目标样本预览";
   }
-  return "当前为原型框架，后续接入真实校验规则和合并接口";
+  return "待接入真实校验规则和合并接口";
 });
 
 const infoFields = [
@@ -103,34 +101,6 @@ const tableColumns = [
 function getCurrentUserCheckGroupForSelect() {
   // `searchSelectVal` 会传入分页/keyword 等参数；该接口不需要入参，直接忽略即可
   return getCurrentUserCheckGroup();
-}
-
-function createMockItems(type) {
-  const itemMap = {
-    one: [
-      ["白细胞计数", "WBC", "7.80"],
-      ["红细胞计数", "RBC", "4.85"],
-      ["血红蛋白", "HGB", "137"],
-      ["血小板", "PLT", "251"],
-      ["中性粒细胞%", "NEUT%", "61.2"],
-      ["淋巴细胞%", "LYM%", "29.3"]
-    ],
-    two: [
-      ["丙氨酸氨基转移酶", "ALT", "19"],
-      ["天门冬氨酸氨基转移酶", "AST", "24"],
-      ["总蛋白", "TP", "71"],
-      ["白蛋白", "ALB", "44"],
-      ["尿素", "UREA", "4.9"],
-      ["肌酐", "CREA", "73"]
-    ]
-  };
-
-  return (itemMap[type] || []).map((item, index) => ({
-    id: `${type}_${index}`,
-    itemName: item[0],
-    shortName: item[1],
-    reportValue: item[2]
-  }));
 }
 
 function open(data) {
@@ -157,7 +127,7 @@ function open(data) {
     barCode: data?.barCode || "",
     remarkAge: `${data?.age || ""}${data?.ageUnitName || ""}`
   };
-  sampleOneItems.value = createMockItems("one");
+  sampleOneItems.value = [];
 
   sampleTwoForm.value = {
     ...emptyTopForm,
@@ -185,35 +155,11 @@ function handleLoadSampleTwo() {
     return;
   }
 
-  const mockData = {
-    testGroupId: sampleTwoForm.value.testGroupId || sampleOneForm.value.testGroupId,
-    testGroupName: sampleTwoForm.value.testGroupName || sampleOneForm.value.testGroupName,
-    inspectDate: sampleTwoForm.value.inspectDate || sampleOneForm.value.inspectDate,
-    sampleNo: sampleTwoForm.value.sampleNo,
-    patientName: sampleData.value?.patientName || "同患者",
-    genderName: sampleData.value?.genderName || "",
-    age: sampleData.value?.age || "",
-    ageUnitName: sampleData.value?.ageUnitName || "",
-    sampleTypeName: sampleData.value?.sampleTypeName || "血清",
-    barCode: `HB${sampleTwoForm.value.sampleNo}`
-  };
-
-  sampleTwoInfo.value = {
-    testGroupId: mockData.testGroupId || "",
-    testGroupName: mockData.testGroupName || "",
-    inspectDate: mockData.inspectDate || "",
-    sampleNo: mockData.sampleNo || "",
-    patientName: mockData.patientName || "",
-    genderName: mockData.genderName || "",
-    ageText: `${mockData.age || ""}${mockData.ageUnitName || ""}`,
-    sampleTypeName: mockData.sampleTypeName || "",
-    barCode: mockData.barCode || "",
-    remarkAge: `${mockData.age || ""}${mockData.ageUnitName || ""}`
-  };
-  sampleTwoItems.value = createMockItems("two");
+  sampleTwoInfo.value = { ...emptyInfoForm };
+  sampleTwoItems.value = [];
   sampleTwoSelection.value = [];
   sampleTwoTableRef.value?.clearSelection();
-  ElMessage.success("样本二已载入到框架预览");
+  ElMessage.warning("样本二查询接口暂未接入，已移除模拟数据");
 }
 
 function getMergedItems() {
@@ -277,8 +223,7 @@ function handleExecuteMerge() {
     return;
   }
 
-  ElMessage.success("已完成原型级合并演示，下一步可接真实合并逻辑");
-  emits("refresh");
+  ElMessage.warning("执行合并接口暂未接入，已移除模拟执行逻辑");
 }
 
 function handleClose() {
@@ -308,7 +253,7 @@ defineExpose({ open });
         :closable="false"
         show-icon
         class="merge-alert"
-        title="按原型保留三段流程，当前先展示框架交互。样本二查询与执行合并稍后接真实接口。"
+        title="保留合并检验单交互框架，样本二查询与执行合并待接入真实接口。"
       />
 
       <div class="merge-columns">
