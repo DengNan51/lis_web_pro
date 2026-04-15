@@ -311,198 +311,208 @@ defineExpose({ open });
         title="按原型保留三段流程，当前先展示框架交互。样本二查询与执行合并稍后接真实接口。"
       />
 
-      <div class="merge-top">
-        <section class="merge-card">
-          <div class="merge-card-head">
-            <div>
-              <div class="merge-card-title">{{ sampleOneTitle }}</div>
-              <div class="merge-card-desc">系统自动带入当前选中样本</div>
+      <div class="merge-columns">
+        <div class="merge-column relative">
+          <div class="merge-stage-wrap has-next">
+            <section class="merge-card merge-stage-card">
+              <div class="merge-card-head">
+                <div>
+                  <div class="merge-card-title">{{ sampleOneTitle }}</div>
+                  <div class="merge-card-desc">系统自动带入当前选中样本</div>
+                </div>
+                <el-tag type="primary" effect="light">样本一</el-tag>
+              </div>
+              <div class="top-form-grid">
+                <div class="top-field">
+                  <span class="top-label">检验小组</span>
+                  <searchSelectVal
+                    v-model="sampleOneForm.testGroupId"
+                    placeholder="请选择"
+                    :httpFn="getCurrentUserCheckGroupForSelect"
+                    label="tname"
+                    value="id"
+                    :includeKeyword="false"
+                    :defaults="sampleOneGroupDefaults"
+                  />
+                </div>
+                <div class="top-field">
+                  <span class="top-label">检验日期</span>
+                  <el-date-picker v-model="sampleOneForm.inspectDate" type="date" placeholder="请选择日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%" />
+                </div>
+                <div class="top-field">
+                  <span class="top-label">样本号</span>
+                  <el-input v-model="sampleOneForm.sampleNo" placeholder="请输入样本号" />
+                </div>
+              </div>
+              <div class="card-footer">
+                <el-checkbox v-model="sampleOneForm.invalidateAfterMerge">合并后作废</el-checkbox>
+              </div>
+            </section>
+
+            <div class="operator-box">
+              <div class="operator-line"></div>
+              <el-button type="primary" plain class="operator-button" circle @click="handleLoadSampleTwo">
+                <el-icon :size="24"><Plus /></el-icon>
+              </el-button>
             </div>
-            <el-tag type="primary" effect="light">样本一</el-tag>
           </div>
-          <div class="top-form-grid">
-            <div class="top-field">
-              <span class="top-label">检验小组</span>
-              <searchSelectVal
-                v-model="sampleOneForm.testGroupId"
-                placeholder="请选择"
-                :httpFn="getCurrentUserCheckGroupForSelect"
-                label="tname"
-                value="id"
-                :includeKeyword="false"
-                :defaults="sampleOneGroupDefaults"
+
+          <section class="merge-card info-card">
+            <div class="merge-card-head merge-card-head-inner">
+              <div class="info-title">样本一基本信息</div>
+              <el-tag type="primary" effect="light">项目 {{ sampleOneItems.length }}</el-tag>
+            </div>
+            <div class="info-grid">
+              <div v-for="field in infoFields" :key="field.key" class="info-field">
+                <span class="info-label">{{ field.label }}</span>
+                <el-input :model-value="sampleOneInfo[field.key]" readonly />
+              </div>
+            </div>
+            <div style="height: 300px">
+              <ShowTable
+                ref="sampleOneTableRef"
+                :data="sampleOneItems"
+                :columns="tableColumns"
+                :paginationIsShow="false"
+                :indexType="false"
+                :isShowSelection="true"
+                :selectionWidth="44"
+                @handleSelectionChange="handleSampleOneSelectionChange"
               />
             </div>
-            <div class="top-field">
-              <span class="top-label">检验日期</span>
-              <el-date-picker v-model="sampleOneForm.inspectDate" type="date" placeholder="请选择日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%" />
-            </div>
-            <div class="top-field">
-              <span class="top-label">样本号</span>
-              <el-input v-model="sampleOneForm.sampleNo" placeholder="请输入样本号" />
-            </div>
-          </div>
-          <div class="card-footer">
-            <el-checkbox v-model="sampleOneForm.invalidateAfterMerge">合并后作废</el-checkbox>
-          </div>
-        </section>
-
-        <div class="operator-box">
-          <div class="operator-line"></div>
-          <el-button type="primary" plain class="operator-button" circle @click="handleLoadSampleTwo">
-            <el-icon :size="24"><Plus /></el-icon>
-          </el-button>
+          </section>
         </div>
 
-        <section class="merge-card">
-          <div class="merge-card-head">
-            <div>
-              <div class="merge-card-title">样本二</div>
-              <div class="merge-card-desc">输入样本号后，点击中间加号载入预览</div>
+        <div class="merge-column relative">
+          <div class="merge-stage-wrap has-next">
+            <section class="merge-card merge-stage-card">
+              <div class="merge-card-head">
+                <div>
+                  <div class="merge-card-title">样本二</div>
+                  <div class="merge-card-desc">输入样本号后，点击右侧箭头生成目标预览</div>
+                </div>
+                <el-tag effect="light">样本二</el-tag>
+              </div>
+              <div class="top-form-grid">
+                <div class="top-field">
+                  <span class="top-label">检验小组</span>
+                  <searchSelectVal
+                    v-model="sampleTwoForm.testGroupId"
+                    placeholder="请选择"
+                    :httpFn="getCurrentUserCheckGroupForSelect"
+                    label="tname"
+                    value="id"
+                    :includeKeyword="false"
+                    :defaults="sampleTwoGroupDefaults"
+                  />
+                </div>
+                <div class="top-field">
+                  <span class="top-label">检验日期</span>
+                  <el-date-picker v-model="sampleTwoForm.inspectDate" type="date" placeholder="请选择日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%" />
+                </div>
+                <div class="top-field">
+                  <span class="top-label">样本号</span>
+                  <el-input v-model="sampleTwoForm.sampleNo" placeholder="请输入样本号" @keyup.enter="handleLoadSampleTwo" />
+                </div>
+              </div>
+              <div class="card-footer">
+                <el-checkbox v-model="sampleTwoForm.invalidateAfterMerge">合并后作废</el-checkbox>
+              </div>
+            </section>
+
+            <div class="operator-box">
+              <div class="operator-line"></div>
+              <el-button type="primary" class="operator-button operator-button-arrow" circle @click="handleBuildTarget">
+                <el-icon :size="24"><DArrowRight /></el-icon>
+              </el-button>
             </div>
-            <el-tag effect="light">样本二</el-tag>
           </div>
-          <div class="top-form-grid">
-            <div class="top-field">
-              <span class="top-label">检验小组</span>
-              <searchSelectVal
-                v-model="sampleTwoForm.testGroupId"
-                placeholder="请选择"
-                :httpFn="getCurrentUserCheckGroupForSelect"
-                label="tname"
-                value="id"
-                :includeKeyword="false"
-                :defaults="sampleTwoGroupDefaults"
+
+          <section class="merge-card info-card">
+            <div class="merge-card-head merge-card-head-inner">
+              <div class="info-title">样本二基本信息</div>
+              <el-tag effect="light">项目 {{ sampleTwoItems.length }}</el-tag>
+            </div>
+            <div class="info-grid">
+              <div v-for="field in infoFields" :key="field.key" class="info-field">
+                <span class="info-label">{{ field.label }}</span>
+                <el-input :model-value="sampleTwoInfo[field.key]" readonly />
+              </div>
+            </div>
+            <div style="height: 300px">
+              <ShowTable
+                ref="sampleTwoTableRef"
+                :data="sampleTwoItems"
+                :columns="tableColumns"
+                :paginationIsShow="false"
+                :indexType="false"
+                :isShowSelection="true"
+                :selectionWidth="44"
+                @handleSelectionChange="handleSampleTwoSelectionChange"
               />
             </div>
-            <div class="top-field">
-              <span class="top-label">检验日期</span>
-              <el-date-picker v-model="sampleTwoForm.inspectDate" type="date" placeholder="请选择日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%" />
-            </div>
-            <div class="top-field">
-              <span class="top-label">样本号</span>
-              <el-input v-model="sampleTwoForm.sampleNo" placeholder="请输入样本号" @keyup.enter="handleLoadSampleTwo" />
-            </div>
-          </div>
-          <div class="card-footer">
-            <el-checkbox v-model="sampleTwoForm.invalidateAfterMerge">合并后作废</el-checkbox>
-          </div>
-        </section>
-
-        <div class="operator-box">
-          <div class="operator-line"></div>
-          <el-button type="primary" class="operator-button operator-button-arrow" circle @click="handleBuildTarget">
-            <el-icon :size="24"><DArrowRight /></el-icon>
-          </el-button>
+          </section>
         </div>
 
-        <section class="merge-card merge-card-target">
-          <div class="merge-card-head">
-            <div>
-              <div class="merge-card-title">目标样本</div>
-              <div class="merge-card-desc">由样本一和样本二生成合并结果预览</div>
-            </div>
-            <el-tag type="warning" effect="light">目标样本</el-tag>
+        <div class="merge-column">
+          <div class="merge-stage-wrap">
+            <section class="merge-card merge-card-target merge-stage-card">
+              <div class="merge-card-head">
+                <div>
+                  <div class="merge-card-title">目标样本</div>
+                  <div class="merge-card-desc">由样本一和样本二生成合并结果预览</div>
+                </div>
+                <el-tag type="warning" effect="light">目标样本</el-tag>
+              </div>
+              <div class="top-form-grid">
+                <div class="top-field">
+                  <span class="top-label">检验小组</span>
+                  <searchSelectVal
+                    v-model="targetForm.testGroupId"
+                    placeholder="请选择"
+                    :httpFn="getCurrentUserCheckGroupForSelect"
+                    label="tname"
+                    value="id"
+                    :includeKeyword="false"
+                    :defaults="targetGroupDefaults"
+                  />
+                </div>
+                <div class="top-field">
+                  <span class="top-label">检验日期</span>
+                  <el-date-picker v-model="targetForm.inspectDate" type="date" placeholder="请选择日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%" />
+                </div>
+                <div class="top-field">
+                  <span class="top-label">样本号</span>
+                  <el-input v-model="targetForm.sampleNo" placeholder="请输入样本号" />
+                </div>
+              </div>
+              <el-alert type="warning" :closable="false" class="warning-alert" :title="mergeWarningText" />
+            </section>
           </div>
-          <div class="top-form-grid">
-            <div class="top-field">
-              <span class="top-label">检验小组</span>
-              <searchSelectVal
-                v-model="targetForm.testGroupId"
-                placeholder="请选择"
-                :httpFn="getCurrentUserCheckGroupForSelect"
-                label="tname"
-                value="id"
-                :includeKeyword="false"
-                :defaults="targetGroupDefaults"
+
+          <section class="merge-card info-card merge-card-target">
+            <div class="merge-card-head merge-card-head-inner">
+              <div class="info-title">合并后基本信息</div>
+              <el-tag type="warning" effect="light">项目 {{ targetItems.length }}</el-tag>
+            </div>
+            <div class="info-grid">
+              <div v-for="field in infoFields" :key="field.key" class="info-field">
+                <span class="info-label">{{ field.label }}</span>
+                <el-input :model-value="targetInfo[field.key]" readonly />
+              </div>
+            </div>
+            <div style="height: 300px">
+              <ShowTable
+                :data="targetItems"
+                :columns="tableColumns"
+                :paginationIsShow="false"
+                :indexType="false"
+                :isShowSelection="true"
+                :selectionWidth="44"
               />
             </div>
-            <div class="top-field">
-              <span class="top-label">检验日期</span>
-              <el-date-picker v-model="targetForm.inspectDate" type="date" placeholder="请选择日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%" />
-            </div>
-            <div class="top-field">
-              <span class="top-label">样本号</span>
-              <el-input v-model="targetForm.sampleNo" placeholder="请输入样本号" />
-            </div>
-          </div>
-          <el-alert type="warning" :closable="false" class="warning-alert" :title="mergeWarningText" />
-        </section>
-      </div>
-
-      <div class="merge-bottom">
-        <section class="merge-card info-card">
-          <div class="merge-card-head merge-card-head-inner">
-            <div class="info-title">样本一基本信息</div>
-            <el-tag type="primary" effect="light">项目 {{ sampleOneItems.length }}</el-tag>
-          </div>
-          <div class="info-grid">
-            <div v-for="field in infoFields" :key="field.key" class="info-field">
-              <span class="info-label">{{ field.label }}</span>
-              <el-input :model-value="sampleOneInfo[field.key]" readonly />
-            </div>
-          </div>
-          <div style="height: 300px">
-            <ShowTable
-              ref="sampleOneTableRef"
-              :data="sampleOneItems"
-              :columns="tableColumns"
-              :paginationIsShow="false"
-              :indexType="false"
-              :isShowSelection="true"
-              :selectionWidth="44"
-              @handleSelectionChange="handleSampleOneSelectionChange"
-            />
-          </div>
-        </section>
-
-        <section class="merge-card info-card">
-          <div class="merge-card-head merge-card-head-inner">
-            <div class="info-title">样本二基本信息</div>
-            <el-tag effect="light">项目 {{ sampleTwoItems.length }}</el-tag>
-          </div>
-          <div class="info-grid">
-            <div v-for="field in infoFields" :key="field.key" class="info-field">
-              <span class="info-label">{{ field.label }}</span>
-              <el-input :model-value="sampleTwoInfo[field.key]" readonly />
-            </div>
-          </div>
-          <div style="height: 300px">
-            <ShowTable
-              ref="sampleTwoTableRef"
-              :data="sampleTwoItems"
-              :columns="tableColumns"
-              :paginationIsShow="false"
-              :indexType="false"
-              :isShowSelection="true"
-              :selectionWidth="44"
-              @handleSelectionChange="handleSampleTwoSelectionChange"
-            />
-          </div>
-        </section>
-
-        <section class="merge-card info-card merge-card-target">
-          <div class="merge-card-head merge-card-head-inner">
-            <div class="info-title">合并后基本信息</div>
-            <el-tag type="warning" effect="light">项目 {{ targetItems.length }}</el-tag>
-          </div>
-          <div class="info-grid">
-            <div v-for="field in infoFields" :key="field.key" class="info-field">
-              <span class="info-label">{{ field.label }}</span>
-              <el-input :model-value="targetInfo[field.key]" readonly />
-            </div>
-          </div>
-          <div style="height: 300px">
-            <ShowTable
-              :data="targetItems"
-              :columns="tableColumns"
-              :paginationIsShow="false"
-              :indexType="false"
-              :isShowSelection="true"
-              :selectionWidth="44"
-            />
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
     </div>
 
@@ -526,23 +536,34 @@ defineExpose({ open });
   margin-bottom: 2px;
 }
 
-.merge-top,
-.merge-bottom {
+.merge-columns {
+  --merge-gap: 82px;
+  --operator-size: 58px;
   display: grid;
-  gap: 18px;
-}
-
-.merge-top {
-  grid-template-columns: minmax(0, 1fr) 58px minmax(0, 1fr) 58px minmax(0, 1fr);
-  align-items: stretch;
-}
-
-.merge-bottom {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--merge-gap);
+}
+
+.merge-column {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+.merge-stage-wrap {
+  //position: relative;
+}
+
+.merge-stage-card {
+  min-height: 228px;
 }
 
 .merge-card {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  height: 100%;
   padding: 16px;
   border: 1px solid var(--el-border-color-light);
   border-radius: 12px;
@@ -587,6 +608,8 @@ defineExpose({ open });
 
 .top-form-grid {
   display: grid;
+  flex: 1;
+  align-content: start;
   gap: 16px;
   margin-bottom: 14px;
 }
@@ -613,25 +636,32 @@ defineExpose({ open });
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  min-height: 24px;
+  min-height: 32px;
 }
 
 .warning-alert {
-  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  min-height: 32px;
+  margin-top: auto;
 }
 
 .operator-box {
-  position: relative;
+  position: absolute;
+  top: 50%;
+  right: calc((var(--merge-gap) + var(--operator-size)) / -2);
   display: flex;
   align-items: center;
   justify-content: center;
+  width: var(--operator-size);
+  transform: translateY(-50%);
 }
 
 .operator-line {
   position: absolute;
   top: 50%;
-  left: 8px;
-  right: 8px;
+  left: 0;
+  right: 0;
   height: 1px;
   background: linear-gradient(90deg, transparent 0%, var(--el-border-color) 20%, var(--el-border-color) 80%, transparent 100%);
 }
@@ -702,20 +732,21 @@ defineExpose({ open });
 }
 
 @media (max-width: 1600px) {
-  .merge-top {
+  .merge-columns {
+    --merge-gap: 18px;
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .merge-bottom {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .warning-text {
-    margin-top: 18px;
+  .merge-stage-wrap.has-next {
+    padding-bottom: 58px;
   }
 
   .operator-box {
-    padding: 4px 0;
+    top: auto;
+    left: 50%;
+    right: auto;
+    bottom: -29px;
+    transform: translateX(-50%);
   }
 }
 </style>
