@@ -70,7 +70,7 @@
           <template v-if="showQualitativeChart">
             <div class="w-full h-full overflow-auto">
               <div v-for="(qItem, idx) in qualitativeChartDataList" :key="idx" class="w-full" :style="{ height: qualitativeChartDataList.length > 1 ? '100%' : '100%' }">
-                <Z_echarts :ref="(el) => (qualitativeChartRefs[idx] = el)" :chart-data="qItem" />
+                <Z_qualitative_echarts :ref="(el) => (qualitativeChartRefs[idx] = el)" :chart-data="qItem" />
               </div>
             </div>
           </template>
@@ -159,6 +159,7 @@ import LOCAL_DICTS from "@/stores/localDicts.js";
 import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
+import Z_qualitative_echarts from "@/views/zk/echarts/Z_echarts/Z_qualitative_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
 import _ from "lodash";
 import {
@@ -707,6 +708,10 @@ const handleSave = async () => {
   for (let i = 0; i < tableData.length; i++) {
     const item = tableData[i];
     const index = i + 1;
+    if (item.id && !item?.emptyValue) {
+      ElMessage.error(`第${index}行报告值不能为空`);
+      return;
+    }
     // qcType 0 定量 1 定性
     if (item.qcType == 0 && isNaN(item.emptyValue)) {
       ElMessage.error(`第${index}行报告值必须为数值`);
@@ -852,12 +857,12 @@ const handleOutOfControl = () => {
 const handleSetDisplayData = () => {
   if (activeChartTab.value === "LJ" && ljChartDataList.value && ljChartDataList.value.length > 0) {
     // 打开 LJ 图配置弹框
-    dialogLjConfigRef.value?.open(ljChartDataList.value[0].echartsConfig);
+    dialogLjConfigRef.value?.open(ljChartDataList.value[0].echartsConfig, "LJ图配置");
   } else if (activeChartTab.value === "Z" && zChartDataList.value && zChartDataList.value.length > 0) {
     // 打开 Z 图配置弹框
-    dialogZConfigRef.value?.open(zChartDataList.value[0].echartsConfig);
+    dialogZConfigRef.value?.open(zChartDataList.value[0].echartsConfig, "Z值图配置");
   } else if (selectedLeftRow.value?.qcType == "1" && qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
-    dialogZConfigRef.value?.open(qualitativeChartDataList.value[0].echartsConfig);
+    dialogZConfigRef.value?.open(qualitativeChartDataList.value[0].echartsConfig, "定性图配置");
   } else {
     ElMessage.warning("请先选择质控物");
   }

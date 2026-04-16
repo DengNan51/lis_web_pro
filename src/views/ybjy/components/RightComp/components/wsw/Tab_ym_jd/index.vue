@@ -72,16 +72,7 @@
                 <el-table-column prop="microbeId" label="微生物" min-width="120">
                   <template #default="{ row }">
                     <template v-if="row.__editing">
-                      <el-select
-                        v-model="row.microbeId"
-                        filterable
-                        default-first-option
-                        class="w-full"
-                        placeholder="请选择"
-                        clearable
-                        @visible-change="(v) => v && handleMicrobeDropdownOpen(row)"
-                        @change="(value) => handleMicrobeChange(value, row)"
-                      >
+                      <el-select v-model="row.microbeId" filterable default-first-option class="w-full" placeholder="请选择" clearable @visible-change="(v) => v && handleMicrobeDropdownOpen(row)" @change="(value) => handleMicrobeChange(value, row)">
                         <el-option v-for="opt in row.__microbeOptions || []" :key="opt.microbeId" :value="opt.microbeId" :label="opt.microbeName" />
                       </el-select>
                     </template>
@@ -143,7 +134,7 @@
                 <el-table-column prop="reportValue" label="报告值" min-width="110">
                   <template #default="{ row }">
                     <template v-if="row.__editing">
-                      <el-input v-model="row.reportValue" class="w-full" />
+                      <el-input v-model="row.reportValue" class="w-full" @blur="handleReportValueBlur(row)" />
                     </template>
                     <template v-else>
                       <span>{{ row.reportValue ?? "" }}</span>
@@ -155,9 +146,7 @@
                   <template #default="{ row }">
                     <template v-if="row.__editing">
                       <el-select v-model="row.sensitivityStatus" class="w-full" placeholder="请选择" clearable>
-                        <el-option label="S" value="S" />
-                        <el-option label="I" value="I" />
-                        <el-option label="R" value="R" />
+                        <el-option v-for="i in row.sensitivityStatusValues" :label="i.name" :value="i.value" />
                       </el-select>
                     </template>
                     <template v-else>
@@ -176,9 +165,10 @@
                   <template #default="{ row }">
                     <template v-if="row.__editing">
                       <el-select v-model="row.alertLevel" class="w-full" placeholder="请选择" clearable>
-                        <el-option label="S" value="S" />
-                        <el-option label="I" value="I" />
-                        <el-option label="R" value="R" />
+                        <el-option v-for="i in fixedDicts.WarningLevelEnum" :label="i.name" :value="i.value" />
+                        <!--<el-option label="S" value="S" />-->
+                        <!--<el-option label="I" value="I" />-->
+                        <!--<el-option label="R" value="R" />-->
                       </el-select>
                     </template>
                     <template v-else>
@@ -207,7 +197,7 @@
 
                 <el-table-column prop="isReported" label="是否报告" min-width="90">
                   <template #default="{ row }">
-                    <el-checkbox v-if="row.__editing" v-model="row.isReported" :true-value="1" :false-value="0"/>
+                    <el-checkbox v-if="row.__editing" v-model="row.isReported" :true-value="1" :false-value="0" />
                     <span v-else>{{ row.isReported ? "√" : "" }}</span>
                   </template>
                 </el-table-column>
@@ -234,6 +224,7 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown } from "@element-plus/icons-vue";
+import { useFixedDicts } from "@/hooks/useDicts";
 import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
 import yzjgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
@@ -256,9 +247,10 @@ import {
   ym_defaultAntibiotic_list, // 药敏结果 默认抗生素列表（引用默认抗生素）
   ym_antibiotic_list, // 药敏结果 抗生素列表（+抗生素）
   ym_antibiotic_status, // 药敏结果 查询药敏状态
-  jygc_positive,//检验过程报阳
-  jygc_undoPositive,//检验过程取消报阳
+  jygc_positive, //检验过程报阳
+  jygc_undoPositive //检验过程取消报阳
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
+const { fixedDicts } = useFixedDicts(["WarningLevelEnum"]);
 const props = defineProps({
   sampleData: { type: Object, default: null },
   showGraphInfo: {
@@ -269,10 +261,10 @@ const props = defineProps({
     type: [String, Number],
     default: ""
   }, //检验组id
-    wjzclBeforeConfirm: {
+  wjzclBeforeConfirm: {
     type: [String, Number],
     default: ""
-  }, //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
+  } //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
 });
 const dialogJgywjzRef = ref();
 const kssDialogRef = ref();
@@ -392,15 +384,15 @@ const handleIdAdd = () => {
 const handleIdEdit = async () => {
   const row = selected.jd;
   if (!row) return ElMessage.warning("请先选择一行");
- try {
+  try {
     // 先刷新选项
     await refreshMicrobeOptionsForRow(row);
     // 然后再设置编辑状态
     row.__editing = true;
     normalizeRowForEdit(row);
   } catch (error) {
-    console.error('刷新选项失败:', error);
-    ElMessage.error('初始化编辑失败');
+    console.error("刷新选项失败:", error);
+    ElMessage.error("初始化编辑失败");
   }
 };
 
@@ -489,13 +481,13 @@ const handleIdOpCommand = (cmd) => {
   const handlePositiveAction = async (isPositive) => {
     const action = isPositive ? "报阳" : "取消报阳";
     const api = isPositive ? jygc_positive : jygc_undoPositive;
-    
+
     try {
       const res = await api({
         id: row.id,
         dateType: "JD"
       });
-      
+
       if (res?.code === 0 || res?.code === 200) {
         ElMessage.success(`${action}成功`);
         refreshList();
@@ -513,24 +505,24 @@ const handleIdOpCommand = (cmd) => {
     dialogJgywjzRef.value?.open({ dateType: "JD", itemResultId: row.id });
   } else if (cmd === "positive") {
     // 报阳确认
-    ElMessageBox.confirm('确认报阳吗？', '操作确认', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-      draggable: true,
+    ElMessageBox.confirm("确认报阳吗？", "操作确认", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      draggable: true
     })
       .then(() => handlePositiveAction(1))
-      .catch(() => ElMessage.info('已取消操作'));
+      .catch(() => ElMessage.info("已取消操作"));
   } else if (cmd === "cancel_positive") {
     // 取消报阳确认
-    ElMessageBox.confirm('确认取消报阳吗？', '操作确认', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-      draggable: true,
+    ElMessageBox.confirm("确认取消报阳吗？", "操作确认", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      draggable: true
     })
       .then(() => handlePositiveAction(0))
-      .catch(() => ElMessage.info('已取消操作'));
+      .catch(() => ElMessage.info("已取消操作"));
   }
 };
 
@@ -540,6 +532,39 @@ const handleAstEdit = () => {
   if (!row) return ElMessage.warning("请先选择一行");
   row.__editing = true;
   normalizeAstRowForEdit(row);
+};
+
+// 报告值失焦后，查询接口回填“敏感状态”（S/I/R）
+const handleReportValueBlur = async (row) => {
+  // 只在开启“自动计算”时生效
+  if (!astAutoCalc.value) return;
+
+  if (!row) return;
+  if (!row.reportValue || !row.antibioticId) return;
+  if (!selected.jd || !selected.jd.microbeId) return;
+
+  // 接口必传：experimentalType（1:MIC 2:k-B 3:Etest 4:稀释法），直接取行数据
+  const experimentalType = row.experimentalType;
+  if (!experimentalType) return;
+
+  try {
+    const res = await ym_antibiotic_status({
+      microbeId: selected.jd.microbeId,
+      antibioticId: row.antibioticId,
+      result: row.reportValue,
+      experimentalType
+    });
+
+    const ok = res?.code == 0 || res?.code == 200;
+    if (!ok) return;
+
+    if (res?.data?.sensitivityStatus) row.sensitivityStatus = res.data.sensitivityStatus;
+    if (res?.data?.alertLevel) row.alertLevel = res.data.alertLevel;
+    if (res?.data?.alertLevelName) row.alertLevelName = res.data.alertLevelName;
+    if (res?.data?.alertNote) row.alertNote = res.data.alertNote;
+  } catch (error) {
+    console.error("查询药敏状态失败:", error);
+  }
 };
 
 // 药敏编辑态标准化
@@ -753,7 +778,7 @@ const handleDynamicSelectChange = (row) => {
     const selectedOpts = getSelectedOptionsForCol(row, col);
     selectedOpts.forEach((opt) => {
       maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));
-      
+
       // 如果 warnLevel 为 3，收集列名和结果值
       if (toNumberOrZero(opt?.warnLevel) === 3) {
         alertContent.push({
@@ -975,8 +1000,8 @@ watch(
 );
 //禁用操作处理的条件
 const isDeleteDisabled = computed(() => {
-  return props.wjzclBeforeConfirm !== '1' && props.sampleData?.status !== 1
-})
+  return props.wjzclBeforeConfirm !== "1" && props.sampleData?.status !== 1;
+});
 
 onMounted(async () => {
   try {

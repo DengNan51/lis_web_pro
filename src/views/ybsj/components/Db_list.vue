@@ -183,6 +183,7 @@ const handleReprintBarcode = async (row) => {
     // 使用 Hook 提供的打印方法，传入动态获取的配置
     printPdf({
       ...dynamicConfig,
+      afterPrint: handleSearch,
       queryParams: {
         barcode: row.barCode
       }
