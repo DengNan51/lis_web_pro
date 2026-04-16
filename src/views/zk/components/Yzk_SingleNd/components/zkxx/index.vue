@@ -708,6 +708,10 @@ const handleSave = async () => {
   for (let i = 0; i < tableData.length; i++) {
     const item = tableData[i];
     const index = i + 1;
+    if (item.id && !item?.emptyValue) {
+      ElMessage.error(`第${index}行报告值不能为空`);
+      return;
+    }
     // qcType 0 定量 1 定性
     if (item.qcType == 0 && isNaN(item.emptyValue)) {
       ElMessage.error(`第${index}行报告值必须为数值`);

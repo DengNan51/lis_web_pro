@@ -5,7 +5,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from "vue";
+import { ref, onMounted, onUnmounted, watch, nextTick } from "vue";
 import * as echarts from "echarts";
 import dayjs from "dayjs";
 /**
@@ -153,6 +153,7 @@ const props = defineProps({
 
 const LJ_echarts = ref(null);
 let myChart = null;
+let resizeObserver = null;
 
 /**
  * 根据值判断所在区域（动态配置）
@@ -1441,7 +1442,10 @@ const initOrUpdateChart = () => {
 
 // 组件挂载时初始化图表
 onMounted(() => {
-  initOrUpdateChart();
+  nextTick(() => {
+    initOrUpdateChart();
+    initResizeObserver();
+  });
 
   // 响应式调整
   window.addEventListener("resize", handleResize);
@@ -1461,6 +1465,16 @@ const handleResize = () => {
   if (myChart) {
     myChart.resize();
   }
+};
+
+const initResizeObserver = () => {
+  if (!LJ_echarts.value || typeof ResizeObserver === "undefined") return;
+
+  resizeObserver?.disconnect();
+  resizeObserver = new ResizeObserver(() => {
+    handleResize();
+  });
+  resizeObserver.observe(LJ_echarts.value);
 };
 
 /**
@@ -1493,6 +1507,8 @@ defineExpose({
 
 // 组件卸载时清理
 onUnmounted(() => {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
   if (myChart) {
     myChart.dispose();
     myChart = null;

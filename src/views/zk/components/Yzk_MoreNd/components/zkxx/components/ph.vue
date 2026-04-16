@@ -259,9 +259,24 @@ const handleEdit = () => {
 
 // 保存
 const handleSave = async () => {
-  isSaving.value = true;
+  const tableData = tableRef.value?.tableData || [];
+  for (let i = 0; i < tableData.length; i++) {
+    const item = tableData[i];
+    const index = i + 1;
+    if (item.id && !item?.emptyValue) {
+      ElMessage.error(`第${index}行报告值不能为空`);
+      return;
+    }
+    // qcType 0 定量 1 定性
+    if (item.qcType == 0 && isNaN(item.emptyValue)) {
+      ElMessage.error(`第${index}行报告值必须为数值`);
+      return;
+    }
+  }
+
   try {
-    const tableData = tableRef.value?.tableData || [];
+    isSaving.value = true;
+
     const saveData = tableData
       .map((item) => {
         if (item._isNew) {
@@ -275,16 +290,14 @@ const handleSave = async () => {
         if (!originItem) return null;
 
         // Check if any field has changed
-        const hasChange = (
-          item.emptyValue !== originItem.emptyValue ||
-          item.remark !== originItem.remark ||
-          item.status !== originItem.status
-        );
+        const hasChange = item.emptyValue !== originItem.emptyValue || item.remark !== originItem.remark || item.status !== originItem.status;
 
-        return hasChange ? {
-          ...item,
-          emptyValue: item.emptyValue?.toString()
-        } : null;
+        return hasChange
+          ? {
+              ...item,
+              emptyValue: item.emptyValue?.toString()
+            }
+          : null;
       })
       .filter(Boolean);
 
@@ -413,7 +426,7 @@ const handleOutOfControl = () => {
 };
 // 获取状态颜色
 const getStatusColor = (status) => {
-  if (status === null || status === undefined || status==='') {
+  if (status === null || status === undefined || status === "") {
     return;
   }
   const val = Number(status);

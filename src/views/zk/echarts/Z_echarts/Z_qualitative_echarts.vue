@@ -68,6 +68,7 @@ const props = defineProps({
 
 const chartDom = ref(null);
 let chartInstance = null;
+let resizeObserver = null;
 
 const handleLegendSelectChanged = (params) => {
   if (!chartInstance) return;
@@ -252,15 +253,11 @@ const initChart = () => {
    * 根据 xAxisType 配置选择显示：
    * - 'date'：显示日期（取 date 字段的前10位，格式 YYYY-MM-DD）
    * - 'batch'：显示批次号（使用 batch 字段）
-  */
+   */
   let xAxisCategories = props.chartData?.echartsConfig?.xAxisType === "date" ? dateXAxisCategories : props.chartData?.batchXAxisData;
   let yAxisConfig = {};
-  const yAxisData = [...props.chartData.yAxisData, { label: '', value: '', color: '' }];
-  const qualitativeAxisLabelMap = new Map(
-    (yAxisData || [])
-      .filter((item) => item && item.value !== undefined && item.value !== null)
-      .map((item) => [`${item.value}`, item.label ?? `${item.value}`])
-  );
+  const yAxisData = [...props.chartData.yAxisData, { label: "", value: "", color: "" }];
+  const qualitativeAxisLabelMap = new Map((yAxisData || []).filter((item) => item && item.value !== undefined && item.value !== null).map((item) => [`${item.value}`, item.label ?? `${item.value}`]));
   const qualitativeAxisCategories = (yAxisData || []).filter((item) => item && item.value !== undefined && item.value !== null).map((item) => `${item.value}`);
   const axisBottomValue = qualitativeAxisCategories[qualitativeAxisCategories.length - 1];
   const axisTopValue = qualitativeAxisCategories[0];
@@ -422,7 +419,7 @@ const initChart = () => {
         }
 
         if (item.date) html += `<div>日期: ${item.date}</div>`;
-        if (item.batch) html += `<div>批号: ${item.batch}</div>`;
+        if (item.batchName) html += `<div>批号: ${item.batchName}</div>`;
         if (item.operator) html += `<div>操作者: ${item.operator}</div>`;
         if (item.remark) html += `<div>备注: ${item.remark}</div>`;
 
@@ -877,6 +874,16 @@ const handleResize = () => {
   chartInstance?.resize();
 };
 
+const initResizeObserver = () => {
+  if (!chartDom.value || typeof ResizeObserver === "undefined") return;
+
+  resizeObserver?.disconnect();
+  resizeObserver = new ResizeObserver(() => {
+    handleResize();
+  });
+  resizeObserver.observe(chartDom.value);
+};
+
 watch(
   () => props.chartData,
   () => {
@@ -890,6 +897,7 @@ watch(
 onMounted(() => {
   nextTick(() => {
     initChart();
+    initResizeObserver();
   });
 
   // 只绑定一次 resize，避免 watch 更新时重复绑定
@@ -926,8 +934,10 @@ defineExpose({
 
 // 组件卸载时清理
 onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+  window.removeEventListener("resize", handleResize);
   if (chartInstance) {
-    window.removeEventListener("resize", handleResize);
     chartInstance.dispose();
     chartInstance = null;
   }
@@ -938,7 +948,7 @@ onBeforeUnmount(() => {
 .z-echarts-container {
   width: 100%;
   height: 100%;
-  min-width: 400px;
+  min-width: 0;
   min-height: 400px;
   border: 1px solid #e0e0e0;
 }

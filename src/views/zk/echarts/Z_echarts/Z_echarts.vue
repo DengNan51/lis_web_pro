@@ -69,6 +69,7 @@ const props = defineProps({
 
 const chartDom = ref(null);
 let chartInstance = null;
+let resizeObserver = null;
 
 const handleLegendSelectChanged = (params) => {
   if (!chartInstance) return;
@@ -183,7 +184,17 @@ const initChart = () => {
    * 不正常点：status === 0，显示为红色 × 标记
    * 为每个系列分别处理正常点和不正常点
    */
-  const seriesProcessedData = (props.chartData.series || []).map((series) => {
+  const seriesProcessedData = [];
+  const sourceSeries = props.chartData.series || [];
+
+  for (let seriesIndex = 0; seriesIndex < sourceSeries.length; seriesIndex++) {
+    const series = sourceSeries[seriesIndex];
+    // 找到同名系列
+    const sameNameSeries = seriesProcessedData.find((item) => item.seriesName == series.name);
+    // 同名系列复用同一个 symbol，没有同名时再取当前 symbol 或默认 symbol
+    const resolvedSymbol = sameNameSeries ? sameNameSeries.symbol : series.symbol || SYMBOLS[seriesProcessedData.length % SYMBOLS.length];
+    // const resolvedSymbol = series.symbol || SYMBOLS[seriesProcessedData.length % SYMBOLS.length];
+
     const processedNormalData = (series.normalData || []).map((dataItem, index) => {
       if (dataItem && typeof dataItem === "object") {
         const itemDate = formatDateCategory(dataItem.date);
@@ -235,15 +246,15 @@ const initChart = () => {
       }
     });
 
-    return {
+    seriesProcessedData.push({
       seriesName: series.name, //系列名称
       color: series.color, //系列颜色
-      symbol: series.symbol, //系列符号
+      symbol: resolvedSymbol, // 同名系列复用同一个符号
       normalData: displayNormalData, //正常点（已添加 index）
       duplicateNormalData, // 重复日期点，单独散点显示
       excludedData: props.chartData?.echartsConfig?.xAxisType === "date" ? processedExcludedData : [] //不正常点（已添加 index）
-    };
-  });
+    });
+  }
 
   console.log("seriesProcessedData----每个系列的正常点和不正常点", seriesProcessedData);
 
@@ -528,7 +539,7 @@ const initChart = () => {
         }
 
         if (item.date) html += `<div>日期: ${item.date}</div>`;
-        if (item.batch) html += `<div>批号: ${item.batch}</div>`;
+        if (item.batchName) html += `<div>批号: ${item.batchName}</div>`;
         if (item.operator) html += `<div>操作者: ${item.operator}</div>`;
         if (item.remark) html += `<div>备注: ${item.remark}</div>`;
 
@@ -539,14 +550,14 @@ const initChart = () => {
     legend: {
       show: true, // 始终显示图例
       data:
-        props.chartData.series
-          ?.filter((s) => s.name !== "_markLineCarrier_") // 过滤掉隐藏的 markLine 承载系列
-          .map((s, index) => ({
-            name: s.name,
-            // legend图标与series的symbol匹配，自动分配
-            icon: s.symbol || SYMBOLS[index % SYMBOLS.length]
+        seriesProcessedData
+          ?.filter((s) => s.seriesName !== "_markLineCarrier_") // 过滤掉隐藏的 markLine 承载系列
+          .map((s) => ({
+            name: s.seriesName,
+            // legend 和折线拐点统一复用预处理阶段固化的 symbol
+            icon: s.symbol
           })) || [],
-      top: 0
+      top: 0,
     },
     grid: {
       left: "4%",
@@ -711,7 +722,7 @@ const initChart = () => {
               itemStyle: {
                 color: seriesBaseColor
               },
-              symbol: showSymbol ? processedItem.symbol || SYMBOLS[seriesIndex % SYMBOLS.length] : "none",
+              symbol: showSymbol ? processedItem.symbol : "none",
               symbolSize: showSymbol ? 12 : 0,
               showSymbol: showSymbol,
               showAllSymbol: true,
@@ -729,7 +740,7 @@ const initChart = () => {
                   _parentSeriesName: processedItem.seriesName,
                   data: duplicatePointData,
                   yAxisIndex: 0,
-                  symbol: showSymbol ? processedItem.symbol || SYMBOLS[seriesIndex % SYMBOLS.length] : "none",
+                  symbol: showSymbol ? processedItem.symbol : "none",
                   symbolSize: showSymbol ? 12 : 0,
                   showSymbol: showSymbol,
                   showAllSymbol: true,
@@ -1033,6 +1044,16 @@ const handleResize = () => {
   chartInstance?.resize();
 };
 
+const initResizeObserver = () => {
+  if (!chartDom.value || typeof ResizeObserver === "undefined") return;
+
+  resizeObserver?.disconnect();
+  resizeObserver = new ResizeObserver(() => {
+    handleResize();
+  });
+  resizeObserver.observe(chartDom.value);
+};
+
 watch(
   () => props.chartData,
   () => {
@@ -1046,6 +1067,7 @@ watch(
 onMounted(() => {
   nextTick(() => {
     initChart();
+    initResizeObserver();
   });
 
   // 只绑定一次 resize，避免 watch 更新时重复绑定
@@ -1082,8 +1104,10 @@ defineExpose({
 
 // 组件卸载时清理
 onBeforeUnmount(() => {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
+  window.removeEventListener("resize", handleResize);
   if (chartInstance) {
-    window.removeEventListener("resize", handleResize);
     chartInstance.dispose();
     chartInstance = null;
   }
@@ -1094,7 +1118,7 @@ onBeforeUnmount(() => {
 .z-echarts-container {
   width: 100%;
   height: 100%;
-  min-width: 400px;
+  min-width: 0;
   min-height: 400px;
   border: 1px solid #e0e0e0;
 }
