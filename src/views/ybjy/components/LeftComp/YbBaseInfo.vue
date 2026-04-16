@@ -101,6 +101,11 @@ const emptyForm = {
   urgentFlag: 0, // 加急标识
   distributeTime: "", // 分发时间
   signTime: "", // 签收时间
+  checkUserName: "", // 检验者
+  firstReviewUserName: "", // 初审者
+  firstReviewTime: "", // 初审时间
+  finalReviewUserName: "", // 审核者
+  finalReviewTime: "", // 审核时间
   patientName: "", // 患者姓名
   patientSex: "", // 患者性别
   patientSexStr: "", // 患者性别
