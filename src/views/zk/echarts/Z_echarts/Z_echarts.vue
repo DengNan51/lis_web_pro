@@ -186,6 +186,11 @@ const initChart = () => {
    */
   const seriesProcessedData = [];
   const sourceSeries = props.chartData.series || [];
+  // 按“是否使用”判定：status == 0 视为不正常点
+  const isExcludedByStatus = (dataItem) => {
+    if (!dataItem || typeof dataItem !== "object") return false;
+    return dataItem.status == 0;
+  };
 
   for (let seriesIndex = 0; seriesIndex < sourceSeries.length; seriesIndex++) {
     const series = sourceSeries[seriesIndex];
@@ -221,11 +226,22 @@ const initChart = () => {
       }
       return dataItem;
     });
+    // 批次轴下也要拆分不正常点，避免不正常点被折线连接且 excludedData 为空
+    const batchNormalData = processedBatchData.map((dataItem) => {
+      if (!dataItem || typeof dataItem !== "object") return dataItem;
+      if (isExcludedByStatus(dataItem)) return null;
+      return dataItem;
+    });
+    const batchExcludedData = processedBatchData.map((dataItem) => {
+      if (!dataItem || typeof dataItem !== "object") return null;
+      if (isExcludedByStatus(dataItem)) return dataItem;
+      return null;
+    });
 
     const displayNormalData = [];
     const duplicateNormalData = [];
     const seenDateIndexes = new Set();
-    const currentNormalData = xAxisType === "date" ? processedNormalData : processedBatchData;
+    const currentNormalData = xAxisType === "date" ? processedNormalData : batchNormalData;
 
     currentNormalData.forEach((dataItem) => {
       if (!dataItem || typeof dataItem !== "object") {
@@ -252,7 +268,7 @@ const initChart = () => {
       symbol: resolvedSymbol, // 同名系列复用同一个符号
       normalData: displayNormalData, //正常点（已添加 index）
       duplicateNormalData, // 重复日期点，单独散点显示
-      excludedData: props.chartData?.echartsConfig?.xAxisType === "date" ? processedExcludedData : [] //不正常点（已添加 index）
+      excludedData: props.chartData?.echartsConfig?.xAxisType === "date" ? processedExcludedData : batchExcludedData //不正常点（已添加 index）
     });
   }
 
