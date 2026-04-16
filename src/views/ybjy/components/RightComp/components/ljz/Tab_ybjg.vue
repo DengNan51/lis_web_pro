@@ -52,11 +52,11 @@
                <el-tooltip v-if="row.alertLevel === 1 || row.alertLevel === 2" :content="'异常'" placement="top">
                 <img :src="jgIcon" class="w-4 h-4" alt="" />
               </el-tooltip>
-                <el-tooltip v-if="row.alertLevel === 3 || row.alertLevel === 4" :content="'危急'" placement="top">
-                <img :src="wjIcon" class="w-4 h-4" alt="" />
-              </el-tooltip>
-                <el-tooltip v-if="row.alertLevel === 5 || row.alertLevel === 6" :content="'警告'" placement="top">
+                <el-tooltip v-if="row.alertLevel === 3 || row.alertLevel === 4" :content="'警告'" placement="top">
                 <img :src="yzjgIcon" class="w-4 h-4" alt="" />
+              </el-tooltip>
+                <el-tooltip v-if="row.alertLevel === 5 || row.alertLevel === 6" :content="'危机'" placement="top">
+                <img :src="wjIcon" class="w-4 h-4" alt="" />
               </el-tooltip>
               <span v-if="row.isDilution === 1" :style="{ color: '#C5A12C' }" class="ml-[2px]">[稀]</span>
             </div>
