@@ -80,7 +80,7 @@ const timeSelectList = [
         value: "1"
     },
     {
-        name: "申请日期",
+        name: "审核日期",
         value: "2"
     },
 ]
