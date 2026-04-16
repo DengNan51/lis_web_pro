@@ -847,7 +847,7 @@ const initOrUpdateChart = () => {
         formatter: (value) => {
           // 刻度标签内容格式化函数
           if (echartsConfig.xAxisType === "batch") {
-            return "批次 " + value; // 批次模式：显示"批次 X"
+             return value; // 批次模式：仅显示数字，不显示批次
           } else {
             // 日期模式：如果是日期时间格式，只显示日期部分
             // if (value && value.length > 10) {
