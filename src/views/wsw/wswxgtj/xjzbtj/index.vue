@@ -139,7 +139,7 @@ const getListApi = async (params) => {
                     records: res.data?.records.map(e=>{
                         return{
                             ...e,
-                            colonyRate: `${e.colonyRate * 100}%`
+                            colonyRate: `${e.colonyRate}%`
                         }
                     }) || [],
                     total: res.data?.total || 0

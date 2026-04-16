@@ -143,9 +143,9 @@ const getListApi = async (params) => {
                     records: res.data?.records.map(e=>{
                         return{
                             ...e,
-                            rRate: `${e.rrate * 100}%`,
-                            iRate: `${e.irate * 100}%`,
-                            sRate: `${e.srate * 100}%`,
+                            rRate: `${e.rrate}%`,
+                            iRate: `${e.irate}%`,
+                            sRate: `${e.srate}%`,
                         }
                     }) || [],
                     total: res.data?.total || 0

@@ -137,8 +137,8 @@ const getListApi = async (params) => {
                     records: res.data?.records.map(e => {
                         return {
                             ...e,
-                            positiveRete: `${e.positiveRete * 100}%`,
-                            allPositiveRete: `${e.allPositiveRete * 100}%`
+                            positiveRete: `${e.positiveRete}%`,
+                            allPositiveRete: `${e.allPositiveRete}%`
                         }
                     }) || [],
                     total: res.data?.total || 0
