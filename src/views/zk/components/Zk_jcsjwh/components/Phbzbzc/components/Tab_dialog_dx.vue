@@ -60,6 +60,20 @@ const columns = [
 
 // 表格数据（Mock）
 const tableData = ref([]);
+const TYPE_COLOR_MAP = {
+  1: "#22c55e",
+  2: "#ef4444",
+  3: "#eab308",
+  4: "#6b7280"
+};
+
+// 统一补齐颜色字段，避免动态面板数据只保存文案不保存颜色
+const formatSpecialInfo = (list = []) => {
+  return list.map((item) => ({
+    ...item,
+    color: item.color || TYPE_COLOR_MAP[item.type] || ""
+  }));
+};
 
 /**
  * 特殊处理编辑 - 传递行对象和索引给弹框
@@ -81,10 +95,11 @@ const updateSpecialInfo = (rowIndex, newSpecialInfo) => {
   console.log("newSpecialInfo", newSpecialInfo)
   // 通过索引直接更新表格数据
   if (tableData.value[rowIndex]) {
+    const specialInfo = formatSpecialInfo(newSpecialInfo);
     //newSpecialInfo是list 需要转成json字符串
-    tableData.value[rowIndex].dynamicPanelJson = JSON.stringify(newSpecialInfo);
-    tableData.value[rowIndex].qualitativeDescription = newSpecialInfo.map(item => item.label + item.result).join(",");
-    console.log(`已更新第 ${rowIndex + 1} 行（${tableData.value[rowIndex].itemName}）的 dynamicPanelJson:`, newSpecialInfo);
+    tableData.value[rowIndex].dynamicPanelJson = JSON.stringify(specialInfo);
+    tableData.value[rowIndex].qualitativeDescription = specialInfo.map(item => item.label + item.result).join(",");
+    console.log(`已更新第 ${rowIndex + 1} 行（${tableData.value[rowIndex].itemName}）的 dynamicPanelJson:`, specialInfo);
   }
 };
 

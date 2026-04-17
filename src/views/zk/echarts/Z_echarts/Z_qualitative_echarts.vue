@@ -157,8 +157,6 @@ const initChart = () => {
   const showResult = config.showResult !== undefined ? config.showResult : true; // 显示结果
   const showOperator = config.showOperator !== undefined ? config.showOperator : false; // 显示操作者
   const padZero = config.padZero !== undefined ? config.padZero : false; // 数据精度不够是否补0
-  const useStatusColor = config.useStatusColor !== undefined ? config.useStatusColor : false; // true: 按质控状态着色 false: 按接口颜色着色
-
   // ========== 读取极限值配置 ==========
   // 从 chartData 顶层读取极限值（不再从 echartsConfig 中读取）
   const limitUp = props.chartData.limitUp !== undefined ? props.chartData.limitUp : null; // 极限最高值
@@ -269,6 +267,8 @@ const initChart = () => {
   let yAxisConfig = {};
   const yAxisData = [...props.chartData.yAxisData, { label: "", value: "", color: "" }];
   const qualitativeAxisLabelMap = new Map((yAxisData || []).filter((item) => item && item.value !== undefined && item.value !== null).map((item) => [`${item.value}`, item.label ?? `${item.value}`]));
+  // 定性质控图的点、线颜色优先跟随 Y 轴 value 对应的颜色配置
+  const qualitativeAxisColorMap = new Map((yAxisData || []).filter((item) => item && item.value !== undefined && item.value !== null && item.color).map((item) => [`${item.value}`, item.color]));
   const qualitativeAxisCategories = (yAxisData || []).filter((item) => item && item.value !== undefined && item.value !== null).map((item) => `${item.value}`);
   const axisBottomValue = qualitativeAxisCategories[qualitativeAxisCategories.length - 1];
   const axisTopValue = qualitativeAxisCategories[0];
@@ -322,40 +322,24 @@ const initChart = () => {
     };
   });
 
-  // 颜色映射函数：根据 qcStatus 返回对应颜色
-  const getColorByStatus = (qcStatus) => {
-    if (qcStatus == "2") return outOfControlColor; // 失控 - 红色
-    if (qcStatus == "1") return warningColor; // 警告 - 橙色
-    return null; // 在控 - 绿色
+  const getColorByValue = (value) => {
+    return qualitativeAxisColorMap.get(normalizeYAxisValue(value)) || "#000";
   };
 
-  // 统一管理颜色来源，避免散点、折线段、结束线各自使用不同规则
-  const getSeriesBaseColor = (seriesColor) => {
-    return seriesColor || "#5470c6";
+  const getPointColor = (dataItem) => {
+    return getColorByValue(dataItem.value);
   };
 
-  const getPointColor = (dataItem, seriesColor) => {
-    if (useStatusColor) {
-      return getColorByStatus(dataItem.qcStatus) || getSeriesBaseColor(seriesColor);
-    }
-
-    return dataItem.color || getSeriesBaseColor(seriesColor);
-  };
-
-  const getLineColor = (dataItem, seriesColor) => {
-    if (useStatusColor) {
-      return getColorByStatus(dataItem.qcStatus) || getSeriesBaseColor(seriesColor);
-    }
-
-    return seriesColor || dataItem.color || "#5470c6";
+  const getLineColor = (dataItem) => {
+    return getColorByValue(dataItem.value);
   };
 
   // 生成散点图里的单个点数据
-  const createScatterPoint = (dataItem, seriesColor) => {
+  const createScatterPoint = (dataItem) => {
     const processedValue = normalizeYAxisValue(dataItem.value);
     const originalValue = dataItem.value;
 
-    const pointColor = getPointColor(dataItem, seriesColor);
+    const pointColor = getPointColor(dataItem);
 
     return {
       value: [dataItem.index, processedValue],
@@ -518,7 +502,7 @@ const initChart = () => {
             }
           ]
         : []),
-      // 折线分段 series（根据下一个点的 qcStatus 着色）
+      // 折线分段 series（优先根据下一个点的 value 映射 Y 轴颜色）
       ...(showLine
         ? seriesProcessedData.flatMap((processedItem, seriesIndex) => {
             // 过滤掉 null 值，获取有效数据点
@@ -546,8 +530,8 @@ const initChart = () => {
               const currentPoint = validData[i];
               const nextPoint = validData[i + 1];
 
-              // 根据下一个点的 qcStatus 确定颜色
-              const segmentColor = getLineColor(nextPoint, processedItem.color);
+              // 线段颜色跟随终点 value，对齐 Y 轴颜色定义
+              const segmentColor = getLineColor(nextPoint);
 
               lineSegments.push({
                 name: `_lineSegment_${processedItem.seriesName}`, // 添加前缀以在 tooltip 中过滤
@@ -568,17 +552,12 @@ const initChart = () => {
               });
             }
 
-            // 拐点 series（根据下一个点的 qcStatus 着色）
-            const seriesBaseColor = getSeriesBaseColor(processedItem.color);
+            // 拐点 series（每个点颜色按自身 value 对应的 Y 轴颜色）
             const pointsSeries = {
               name: processedItem.seriesName,
               type: "scatter",
-              data: validData.map((dataItem) => createScatterPoint(dataItem, processedItem.color)),
+              data: validData.map((dataItem) => createScatterPoint(dataItem)),
               yAxisIndex: 0,
-              // 图例颜色优先使用接口返回的 series.color，不跟随单点状态色变化
-              itemStyle: {
-                color: seriesBaseColor
-              },
               symbol: showSymbol ? processedItem.symbol || SYMBOLS[seriesIndex % SYMBOLS.length] : "none",
               symbolSize: showSymbol ? 12 : 0,
               showSymbol: showSymbol,
@@ -587,7 +566,7 @@ const initChart = () => {
               z: 10 // 拐点层级高于折线段
             };
 
-            const duplicatePointData = processedItem.duplicateNormalData.map((dataItem) => createScatterPoint(dataItem, processedItem.color));
+            const duplicatePointData = processedItem.duplicateNormalData.map((dataItem) => createScatterPoint(dataItem));
 
             const duplicatePointsSeries = duplicatePointData.length
               ? {
@@ -614,7 +593,7 @@ const initChart = () => {
                     symbol: "none",
                     legendHoverLink: false,
                     lineStyle: {
-                      color: getLineColor(validData[validData.length - 1], processedItem.color),
+                      color: getLineColor(validData[validData.length - 1]),
                       width: 1,
                       type: "solid"
                     },

@@ -84,6 +84,22 @@ const typeOptions = [
 ];
 // 从上到下展示顺序：失控、警告、在控、靶值（对应从下到上：靶值、在控、警告、失控）
 const TYPE_ORDER = ["2", "3", "4", "1"];
+const TYPE_COLOR_MAP = {
+  1: "#22c55e",
+  2: "#ef4444",
+  3: "#eab308",
+  4: "#6b7280"
+};
+
+// 统一补齐动态面板项结构，确保颜色会被保存
+const formatSpecialItem = (item) => {
+  return {
+    label: item.label,
+    type: item.type,
+    result: item.result,
+    color: TYPE_COLOR_MAP[item.type] || ""
+  };
+};
 
 const sortSpecialList = () => {
   specialList.value.sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type));
@@ -172,7 +188,8 @@ const handleSubmit = () => {
   const currentItem = {
     label: typeOptions.find((item) => item.value == currentType.value)?.label || "",
     type: currentType.value,
-    result: trimmedResult
+    result: trimmedResult,
+    color: TYPE_COLOR_MAP[currentType.value] || ""
   };
 
   if (editIndex != null && specialList.value[editIndex]) {
@@ -282,7 +299,7 @@ const open = async (row, index, callback) => {
   // 从行数据的specialInfo字段中读取数据
   if (row && row.dynamicPanelJson) {
     // dynamicPanelJson 是json字符串 需要转成list
-    specialList.value = cloneDeep(JSON.parse(row.dynamicPanelJson)); // 深拷贝
+    specialList.value = cloneDeep(JSON.parse(row.dynamicPanelJson)).map(formatSpecialItem); // 深拷贝并补齐颜色
   } else {
     // 如果没有specialInfo，使用空数组
     specialList.value = [];
