@@ -32,6 +32,7 @@
     </div>
     <!-- 动态弹框组件 -->
     <component :is="currentDialogName" :key="currentDialogName" :group-id="selectedGroup.groupId"
+      :group-name="selectedGroup.groupName"
       :group-type="selectedGroup.groupType" :audit-type="currentAuditType" :make-sure-or-audit-obj="makeSureOrAuditObj"
       ref="dialogRef" @refresh="handleDialogRefresh" @success="handleDialogRefresh"
       @openCriticalDialog="handleOpenCriticalDialog" />
@@ -126,7 +127,7 @@ import { ybjy_left_checkSettingQuery } from "@/api/server/ybjy/ybjy_left_yb.js";
 const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
 
 // 当前选中的小组（包含 groupId 和 groupType）
-const selectedGroup = ref({ groupId: "", groupType: "" });
+const selectedGroup = ref({ groupId: "", groupType: "", groupName: "" });
 
 // 小组系统参数字典（不自动加载，在 watch 中根据 groupId 手动加载）
 import { useDicts, useFixedDicts, useGroupSystemCodesDicts } from "@/hooks/useDicts";

@@ -8,7 +8,7 @@ import ShowTable from "@/components/showTable/index.vue";
 // 样本一、样本二顶部查询区使用的表单结构，对齐 getSampleInfo 入参与页面操作状态
 const emptyTopForm = {
   groupId: "",
-  testGroupName: "",
+  groupName: "",
   checkDate: "",
   sampleNo: "",
   isInvalidSample: false
@@ -17,8 +17,8 @@ const emptyTopForm = {
 // 三块基础信息展示区共用的对象结构，对齐 getSampleInfo 返回主信息字段
 const emptyInfoForm = {
   id: "",
-  testGroupId: "",
-  testGroupName: "",
+  groupId: "",
+  groupName: "",
   checkDate: "",
   sampleNo: "",
   patientName: "",
@@ -28,6 +28,17 @@ const emptyInfoForm = {
   barCode: "",
   remarkAge: ""
 };
+
+const props = defineProps({
+  groupId: {
+    type: [String, Number],
+    default: ""
+  },
+  groupName: {
+    type: String,
+    default: ""
+  }
+});
 
 const visible = ref(false);
 const sampleData = ref(null);
@@ -39,7 +50,7 @@ const sampleOneForm = ref({ ...emptyTopForm });
 const sampleTwoForm = ref({ ...emptyTopForm });
 const targetForm = ref({
   sampleThreeInspectionGroup: "",
-  testGroupName: "",
+  groupName: "",
   sampleThreeInspectionTime: "",
   sampleThreeSampleNo: ""
 });
@@ -50,24 +61,24 @@ const mergeLoading = ref(false);
 
 // 下拉默认值来自当前页面已选样本或查询结果，保证弹窗打开后可直接回显
 const sampleOneGroupDefaults = computed(() => {
-  if (!sampleOneForm.value.groupId && !sampleOneForm.value.testGroupName) {
+  if (!sampleOneForm.value.groupId && !sampleOneForm.value.groupName) {
     return [];
   }
-  return [{ id: sampleOneForm.value.groupId, tname: sampleOneForm.value.testGroupName }];
+  return [{ id: sampleOneForm.value.groupId, tname: sampleOneForm.value.groupName }];
 });
 
 const sampleTwoGroupDefaults = computed(() => {
-  if (!sampleTwoForm.value.groupId && !sampleTwoForm.value.testGroupName) {
+  if (!sampleTwoForm.value.groupId && !sampleTwoForm.value.groupName) {
     return [];
   }
-  return [{ id: sampleTwoForm.value.groupId, tname: sampleTwoForm.value.testGroupName }];
+  return [{ id: sampleTwoForm.value.groupId, tname: sampleTwoForm.value.groupName }];
 });
 
 const targetGroupDefaults = computed(() => {
-  if (!targetForm.value.sampleThreeInspectionGroup && !targetForm.value.testGroupName) {
+  if (!targetForm.value.sampleThreeInspectionGroup && !targetForm.value.groupName) {
     return [];
   }
-  return [{ id: targetForm.value.sampleThreeInspectionGroup, tname: targetForm.value.testGroupName }];
+  return [{ id: targetForm.value.sampleThreeInspectionGroup, tname: targetForm.value.groupName }];
 });
 
 const sampleOneTitle = computed(() => {
@@ -93,8 +104,8 @@ const mergeWarningText = computed(() => {
 const targetInfo = computed(() => {
   return {
     ...emptyInfoForm,
-    testGroupId: targetForm.value.sampleThreeInspectionGroup,
-    testGroupName: targetForm.value.testGroupName,
+    groupId: targetForm.value.sampleThreeInspectionGroup,
+    groupName: targetForm.value.groupName,
     checkDate: targetForm.value.sampleThreeInspectionTime,
     sampleNo: targetForm.value.sampleThreeSampleNo,
     patientName: sampleOneInfo.value.patientName || sampleTwoInfo.value.patientName,
@@ -115,7 +126,7 @@ const sampleTwoItemCount = computed(() => {
 });
 
 const infoFields = [
-  { key: "testGroupName", label: "检验小组" },
+  { key: "groupName", label: "检验小组" },
   { key: "checkDate", label: "检验日期" },
   { key: "sampleNo", label: "样本号" },
   { key: "patientName", label: "姓名" },
@@ -136,8 +147,8 @@ const createInfoForm = (data = {}) => {
   return {
     ...emptyInfoForm,
     id: data?.id || "",
-    testGroupId: data?.testGroupId || "",
-    testGroupName: data?.testGroupName || "",
+    groupId: data?.groupId || data?.testGroupId || "",
+    groupName: data?.groupName || "",
     checkDate: data?.checkDate || "",
     sampleNo: data?.sampleNo || "",
     patientName: data?.patientName || "",
@@ -157,11 +168,23 @@ const isRequestSuccess = (res) => {
   return res?.code == 0 || res?.code == 200;
 };
 
+// 统一字段命名：组件内部统一使用 groupId/groupName
+// 这里仅兼容 testGroupId，避免旧数据结构影响功能
+const normalizeSampleData = (data = {}) => {
+  const groupId = data?.groupId || data?.testGroupId || props.groupId || "";
+  const groupName = data?.groupName || props.groupName || "";
+  return {
+    ...data,
+    groupId,
+    groupName
+  };
+};
+
 const setSampleData = (formRef, infoRef, sampleInfo) => {
   formRef.value = {
     ...formRef.value,
-    groupId: sampleInfo?.testGroupId || "",
-    testGroupName: sampleInfo?.testGroupName || "",
+    groupId: sampleInfo?.groupId || sampleInfo?.testGroupId || "",
+    groupName: sampleInfo?.groupName || "",
     checkDate: sampleInfo?.checkDate || "",
     sampleNo: sampleInfo?.sampleNo || ""
   };
@@ -207,31 +230,32 @@ const sampleTwoGetListApi = async () => {
 
 const open = (data) => {
   visible.value = true;
-  sampleData.value = data || null;
+  const normalizedData = normalizeSampleData(data || {});
+  sampleData.value = normalizedData;
 
-  const currentGroup = data?.testGroupName || data?.groupName || "当前检验组";
+  const currentGroup = normalizedData?.groupName || "当前检验组";
   sampleOneForm.value = {
-    groupId: data?.groupId || "",
-    testGroupName: data?.testGroupName || data?.groupName || currentGroup,
-    checkDate: data?.checkDate || "",
-    sampleNo: data?.sampleNo || "",
+    groupId: normalizedData?.groupId || "",
+    groupName: normalizedData?.groupName || currentGroup,
+    checkDate: normalizedData?.checkDate || "",
+    sampleNo: normalizedData?.sampleNo || "",
     isInvalidSample: false
   };
   sampleOneInfo.value = createInfoForm({
-    ...data,
-    testGroupId: data?.testGroupId || data?.groupId,
-    testGroupName: data?.testGroupName || data?.groupName || currentGroup
+    ...normalizedData,
+    groupId: normalizedData?.groupId || "",
+    groupName: normalizedData?.groupName || currentGroup
   });
   sampleTwoForm.value = {
     ...emptyTopForm,
-    groupId: data?.groupId || "",
-    testGroupName: currentGroup
+    groupId: normalizedData?.groupId || "",
+    groupName: currentGroup
   };
   sampleTwoInfo.value = { ...emptyInfoForm };
 
   targetForm.value = {
-    sampleThreeInspectionGroup: data?.groupId || "",
-    testGroupName: currentGroup,
+    sampleThreeInspectionGroup: normalizedData?.groupId || "",
+    groupName: currentGroup,
     sampleThreeInspectionTime: "",
     sampleThreeSampleNo: ""
   };
@@ -284,8 +308,8 @@ const handleExecuteMerge = () => {
   if (!targetForm.value.sampleThreeInspectionGroup) {
     targetForm.value.sampleThreeInspectionGroup = sampleOneForm.value.groupId || sampleTwoForm.value.groupId;
   }
-  if (!targetForm.value.testGroupName) {
-    targetForm.value.testGroupName = sampleOneForm.value.testGroupName || sampleTwoForm.value.testGroupName;
+  if (!targetForm.value.groupName) {
+    targetForm.value.groupName = sampleOneForm.value.groupName || sampleTwoForm.value.groupName;
   }
   if (!targetForm.value.sampleThreeInspectionTime) {
     targetForm.value.sampleThreeInspectionTime = sampleOneForm.value.checkDate || sampleTwoForm.value.checkDate;
@@ -343,7 +367,7 @@ const handleClose = () => {
   sampleTwoForm.value = { ...emptyTopForm };
   targetForm.value = {
     sampleThreeInspectionGroup: "",
-    testGroupName: "",
+    groupName: "",
     sampleThreeInspectionTime: "",
     sampleThreeSampleNo: ""
   };
