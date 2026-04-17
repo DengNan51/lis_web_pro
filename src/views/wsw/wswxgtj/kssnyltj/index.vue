@@ -74,7 +74,7 @@ const timeSelectList = [
         value: "1"
     },
     {
-        name: "申请日期",
+        name: "审核日期",
         value: "2"
     },
 ]
@@ -99,9 +99,9 @@ const columns = [
     { prop: "visitType", label: "就诊类型", showOverflowTooltip: true },
     { prop: "antibioticName", label: "抗生素名称", showOverflowTooltip: true },
     { prop: "antibioticCount", label: "抗生素数量", showOverflowTooltip: true },
-    { prop: "iCount", label: "敏感", showOverflowTooltip: true },
-    { prop: "rCount", label: "中介", showOverflowTooltip: true },
-    { prop: "sCount", label: "耐药", showOverflowTooltip: true },
+    { prop: "sCount", label: "敏感", showOverflowTooltip: true },
+    { prop: "iCount", label: "中介", showOverflowTooltip: true },
+    { prop: "rCount", label: "耐药", showOverflowTooltip: true },
 ];
 
 const getListApi = async (params) => {
@@ -126,12 +126,12 @@ const getListApi = async (params) => {
             return {
                 code: 200,
                 data: {
-                    records: res.data?.records.map(e=>{
-                        return{
+                    records: res.data?.records.map(e => {
+                        return {
                             ...e,
-                            iCount: `${e.icount}(${e.irate}%)`,
-                            rCount: `${e.rcount}(${e.rrate}%)`,
-                            sCount: `${e.scount}(${e.srate}%)`
+                            sCount: e.scount != null && e.srate != null ? `${e.scount}(${e.srate}%)` : '',
+                            iCount: e.icount != null && e.irate != null ? `${e.icount}(${e.irate}%)` : '',
+                            rCount: e.rcount != null && e.rrate != null ? `${e.rcount}(${e.rrate}%)` : ''
                         }
                     }) || [],
                     total: res.data?.total || 0
