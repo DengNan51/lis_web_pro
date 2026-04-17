@@ -210,11 +210,22 @@ const initChart = () => {
       }
       return dataItem;
     });
+    // 批次轴按是否使用(status)拆分：status == 0 视为不正常点
+    const batchNormalData = processedBatchData.map((dataItem) => {
+      if (!dataItem || typeof dataItem !== "object") return dataItem;
+      if (dataItem.status == 0) return null;
+      return dataItem;
+    });
+    const batchExcludedData = processedBatchData.map((dataItem) => {
+      if (!dataItem || typeof dataItem !== "object") return null;
+      if (dataItem.status == 0) return dataItem;
+      return null;
+    });
 
     const displayNormalData = [];
     const duplicateNormalData = [];
     const seenDateIndexes = new Set();
-    const currentNormalData = xAxisType === "date" ? processedNormalData : processedBatchData;
+    const currentNormalData = xAxisType === "date" ? processedNormalData : batchNormalData;
 
     currentNormalData.forEach((dataItem) => {
       if (!dataItem || typeof dataItem !== "object") {
@@ -241,7 +252,7 @@ const initChart = () => {
       symbol: series.symbol, //系列符号
       normalData: displayNormalData, //正常点（已添加 index）
       duplicateNormalData, // 重复日期点，单独散点显示
-      excludedData: props.chartData?.echartsConfig?.xAxisType === "date" ? processedExcludedData : [] //不正常点（已添加 index）
+      excludedData: props.chartData?.echartsConfig?.xAxisType === "date" ? processedExcludedData : batchExcludedData //不正常点（已添加 index）
     };
   });
 

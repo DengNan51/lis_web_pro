@@ -37,7 +37,7 @@ import { getCurrentUserCheckGroup } from "@/api/server/ybjy/ybjy_left_yb.js";
 const props = defineProps({
   selectedGroup: {
     type: Object,
-    default: () => ({ groupId: "", groupType: "", printTemplate: "" })
+    default: () => ({ groupId: "", groupType: "", printTemplate: "", groupName: "" })
   }
 });
 
@@ -99,7 +99,8 @@ const handleSelectGroup = (groupId) => {
     groupId: groupId,
     groupType: group?.spcialtyType || "",
     printTemplate: group?.printTemplate || "",
-    graphicFlag: group?.graphicFlag || ""
+    graphicFlag: group?.graphicFlag || "",
+    groupName: group?.tname || ""
   };
   emit("update:selectedGroup", selectedData);
   emit("change", selectedData);
@@ -126,7 +127,8 @@ const handleTabRemove = (targetId) => {
         groupId: nextTab.id,
         groupType: nextTab.spcialtyType,
         printTemplate: nextTab.printTemplate || "",
-        graphicFlag: nextTab.graphicFlag || ""
+        graphicFlag: nextTab.graphicFlag || "",
+        groupName: nextTab.tname || ""
       };
       emit("update:selectedGroup", selectedData);
       emit("change", selectedData);
@@ -146,7 +148,8 @@ const handleTabChange = (tabId) => {
       groupId: tab.id,
       groupType: tab.spcialtyType,
       printTemplate: tab.printTemplate || "",
-      graphicFlag: tab.graphicFlag || ""
+      graphicFlag: tab.graphicFlag || "",
+      groupName: tab.tname || ""
     };
     emit("update:selectedGroup", selectedData);
     emit("change", selectedData);
@@ -175,7 +178,8 @@ const getCheckGroupList = async () => {
         groupId: firstGroup.id,
         groupType: firstGroup.spcialtyType,
         printTemplate: firstGroup.printTemplate || "",
-        graphicFlag: firstGroup.graphicFlag || ""
+        graphicFlag: firstGroup.graphicFlag || "",
+        groupName: firstGroup.tname || ""
       };
       emit("update:selectedGroup", selectedData);
       emit("change", selectedData);

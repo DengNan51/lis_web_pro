@@ -68,7 +68,7 @@ const columns = [
   { prop: "applyUserName", label: "申请医师", showOverflowTooltip: true },
   { prop: "applyCode", label: "申请单号", showOverflowTooltip: true },
   { prop: "phone", label: "科室联系电话", minWidth: 120, showOverflowTooltip: true },
-  { prop: "diagnosis", label: "临床诊断", showOverflowTooltip: true }
+  { prop: "diagName", label: "临床诊断", showOverflowTooltip: true }
 ];
 
 const getListApi = async (params) => {
