@@ -111,23 +111,23 @@ const targetInfo = computed(() => {
     groupName: targetForm.value.groupName,
     checkDate: targetForm.value.sampleThreeInspectionTime,
     sampleNo: targetForm.value.sampleThreeSampleNo,
-    patientName: sampleOneInfo.value.patientName || sampleTwoInfo.value.patientName,
-    genderName: sampleOneInfo.value.genderName || sampleTwoInfo.value.genderName,
-    age: sampleOneInfo.value.age || sampleTwoInfo.value.age,
-    sampleTypeName: sampleOneInfo.value.sampleTypeName || sampleTwoInfo.value.sampleTypeName,
-    barCode: sampleOneInfo.value.barCode || sampleTwoInfo.value.barCode,
-    remarkAge: sampleOneInfo.value.remarkAge || sampleTwoInfo.value.remarkAge
+    patientName: sampleOneInfo.value.patientName,
+    genderName: sampleOneInfo.value.genderName,
+    age: sampleOneInfo.value.age,
+    sampleTypeName: sampleOneInfo.value.sampleTypeName,
+    barCode: sampleOneInfo.value.barCode,
+    remarkAge: sampleOneInfo.value.remarkAge
   };
 });
 
 // 计算属性：样本一项目数量（用于 UI 展示/按钮文案）
 const sampleOneItemCount = computed(() => {
-  return sampleOneTableRef.value?.tableData?.length || 0;
+  return sampleOneTableRef.value?.tableData?.length;
 });
 
 // 计算属性：样本二项目数量（用于 UI 展示/按钮文案）
 const sampleTwoItemCount = computed(() => {
-  return sampleTwoTableRef.value?.tableData?.length || 0;
+  return sampleTwoTableRef.value?.tableData?.length;
 });
 
 const infoFields = [
@@ -153,17 +153,17 @@ const tableColumns = [
 const createInfoForm = (data = {}) => {
   return {
     ...emptyInfoForm,
-    id: data?.id || "",
-    groupId: data?.groupId || data?.testGroupId || "",
-    groupName: data?.groupName || "",
-    checkDate: data?.checkDate || "",
-    sampleNo: data?.sampleNo || "",
-    patientName: data?.patientName || "",
-    genderName: data?.genderName || "",
-    age: data?.age || "",
-    sampleTypeName: data?.sampleTypeName || "",
-    barCode: data?.barCode || "",
-    remarkAge: data?.remarkAge || ""
+    id: data?.id,
+    groupId: data?.groupId,
+    groupName: data?.groupName,
+    checkDate: data?.checkDate,
+    sampleNo: data?.sampleNo,
+    patientName: data?.patientName,
+    genderName: data?.genderName,
+    age: data?.age,
+    sampleTypeName: data?.sampleTypeName,
+    barCode: data?.barCode,
+    remarkAge: data?.remarkAge
   };
 };
 
@@ -181,12 +181,10 @@ const isRequestSuccess = (res) => {
 // 统一字段命名：组件内部统一使用 groupId/groupName
 // 这里仅兼容 testGroupId，避免旧数据结构影响功能
 const normalizeSampleData = (data = {}) => {
-  const groupId = data?.groupId || data?.testGroupId || props.groupId || "";
-  const groupName = data?.groupName || props.groupName || "";
   return {
     ...data,
-    groupId,
-    groupName
+    groupId: data?.groupId,
+    groupName: data?.groupName
   };
 };
 
@@ -196,10 +194,10 @@ const normalizeSampleData = (data = {}) => {
 const setSampleData = (formRef, infoRef, sampleInfo) => {
   formRef.value = {
     ...formRef.value,
-    groupId: sampleInfo?.groupId || sampleInfo?.testGroupId || "",
-    groupName: sampleInfo?.groupName || "",
-    checkDate: sampleInfo?.checkDate || "",
-    sampleNo: sampleInfo?.sampleNo || ""
+    groupId: sampleInfo?.groupId,
+    groupName: sampleInfo?.groupName,
+    checkDate: sampleInfo?.checkDate,
+    sampleNo: sampleInfo?.sampleNo
   };
   infoRef.value = createInfoForm(sampleInfo);
 };
@@ -209,16 +207,24 @@ const setSampleData = (formRef, infoRef, sampleInfo) => {
 // - 接口返回结构兼容数组/对象两种形式
 const getSampleList = async (formRef, infoRef) => {
   const sampleNo = formRef.value.sampleNo?.trim();
-  const groupId = formRef.value.groupId || sampleData.value?.groupId;
+  const groupId = formRef.value.groupId;
 
   if (!sampleNo || !groupId) {
     infoRef.value = { ...emptyInfoForm };
     return { code: 200, data: [] };
   }
 
+  // 只使用当前样本信息，不再从弹窗入口数据兜底取值
+  const currentId = infoRef.value.id;
+  const currentInspectionTime = infoRef.value.inspectionTime;
+  const currentStatus = infoRef.value.status;
+
   const res = await ybjy_left_getSampleInfo({
+    id: Number(currentId),
     sampleNo,
-    groupId: Number(groupId)
+    groupId: Number(groupId),
+    inspectionTime: currentInspectionTime,
+    status: currentStatus
   });
   if (!isRequestSuccess(res)) return res;
 
@@ -232,7 +238,7 @@ const getSampleList = async (formRef, infoRef) => {
 
   return {
     ...res,
-    data: sampleInfo?.list || []
+    data: sampleInfo?.list
   };
 };
 
@@ -249,20 +255,19 @@ const sampleTwoGetListApi = async () => {
 // 打开弹窗并初始化三列数据（样本一自动带入并触发首次查询）
 const open = (data) => {
   visible.value = true;
-  const normalizedData = normalizeSampleData(data || {});
+  const normalizedData = normalizeSampleData(data);
   sampleData.value = normalizedData;
 
   // 样本一
   sampleOneForm.value = {
-    groupId: normalizedData?.groupId || "",
-    groupName: normalizedData?.groupName || "",
-    checkDate: normalizedData?.checkDate || "",
-    sampleNo: normalizedData?.sampleNo || "",
+    groupId: normalizedData?.groupId,
+    groupName: normalizedData?.groupName,
+    checkDate: normalizedData?.checkDate,
+    sampleNo: normalizedData?.sampleNo,
     isInvalidSample: false
   };
   sampleOneInfo.value = createInfoForm({
     ...normalizedData,
-    groupId: normalizedData?.groupId || "",
     groupName: normalizedData?.groupName
   });
 
@@ -292,7 +297,7 @@ const open = (data) => {
 // formRef/infoRef: 当前样本（样本一/样本二）的顶部表单与基础信息引用
 const handleLoadSample = async (tableRef, formRef, infoRef, sampleLabel) => {
   const sampleNo = formRef.value.sampleNo?.trim();
-  const groupId = formRef.value.groupId || sampleData.value?.groupId;
+  const groupId = formRef.value.groupId;
   if (!sampleNo) {
     ElMessage.warning(`请输入${sampleLabel}样本号`);
     return;
@@ -326,16 +331,6 @@ const handleLoadSampleTwo = async () => {
 
 // 执行合并：补齐目标默认值 -> 校验必填 -> 调用 merge 接口 -> 成功后关闭并重置
 const handleExecuteMerge = () => {
-  if (!targetForm.value.sampleThreeInspectionGroup) {
-    targetForm.value.sampleThreeInspectionGroup = sampleOneForm.value.groupId || sampleTwoForm.value.groupId;
-  }
-  if (!targetForm.value.groupName) {
-    targetForm.value.groupName = sampleOneForm.value.groupName || sampleTwoForm.value.groupName;
-  }
-  if (!targetForm.value.sampleThreeInspectionTime) {
-    targetForm.value.sampleThreeInspectionTime = sampleOneForm.value.checkDate || sampleTwoForm.value.checkDate;
-  }
-
   if (!targetForm.value.sampleThreeSampleNo?.trim()) {
     ElMessage.warning("请输入目标样本号");
     return;
@@ -366,7 +361,7 @@ const handleExecuteMerge = () => {
   })
     .then((res) => {
       if (!isRequestSuccess(res)) {
-        ElMessage.error(res?.message || "执行合并失败");
+        ElMessage.error(res?.message);
         return;
       }
       ElMessage.success("执行合并成功");
