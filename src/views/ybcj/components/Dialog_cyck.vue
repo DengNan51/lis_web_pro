@@ -36,6 +36,9 @@
         </template>
       </ShowTable>
     </div>
+
+    <!-- PDF打印组件 -->
+    <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
   </el-dialog>
 </template>
 
@@ -44,13 +47,21 @@ import { ref, reactive, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { ybcj_getTableListByBarcode, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy } from "@/api/server/ybcj/ybcj.js";
 import dayjs from "dayjs";
 import { getPrintConfigApi } from "@/api/server/print";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 
 // 使用通用的 PDF 打印 Hook
-const { printBarcodeByVisitType } = usePdfPrint();
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
+
+const pdfPrintMethods = {
+  setRef: (el) => (printViewerRef.value = el),
+  onReady: handlePdfReady,
+  onError: handlePdfError
+};
+
 const visible = ref(false);
 const tableRef = ref();
 const selectedRows = ref([]);
@@ -107,16 +118,13 @@ const getListApi = async () => {
     date: query.date ? query.date + " 00:00:00" : ""
   });
 
-  // 查询数据后调用 handle_zdzb 方法，传入返回的数据
-  if (res && res.data) {
-    await handle_zdzb(res.data);
-  }
-
   return res;
 };
 
 // 重打条码
 const handle_zdzb = async (data) => {
+  console.log(11111111111);
+  
   // 如果传入了数据参数，使用传入的数据；否则使用选中的行数据
   const rowsToProcess = data
 
@@ -160,6 +168,11 @@ const handleSearch = async () => {
   tableRef.value?.elTableRef?.toggleAllSelection();
   //获取表格勾选数据
   selectedRows.value = tableRef.value?.elTableRef?.getSelectionRows();
+  
+  // 在数据加载完成后，调用打印逻辑
+  if (tableRef.value?.tableData && tableRef.value.tableData.length > 0) {
+    await handle_zdzb(tableRef.value.tableData);
+  }
   // query.keyword = "";
 };
 
