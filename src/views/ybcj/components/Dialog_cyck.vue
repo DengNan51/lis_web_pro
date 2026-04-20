@@ -10,7 +10,7 @@
     <div class="flex items-center justify-center gap-3 mb-4 pt-2">
       <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD"
         class="w-[140px] !h-[45px]" size="large" @change="handleSearch" />
-      <el-input v-model="query.keyword" placeholder="请输入关键字号/扫码查询" clearable class="w-[450px] h-[45px]" size="large"
+      <el-input v-model="query.keyword" placeholder="请输入或扫描申请单号" clearable class="w-[450px] h-[45px]" size="large"
         @keyup.enter="handleSearch">
         <template #prefix>
           <el-icon>
