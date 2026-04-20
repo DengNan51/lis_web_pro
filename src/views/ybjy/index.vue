@@ -32,7 +32,6 @@
     </div>
     <!-- 动态弹框组件 -->
     <component :is="currentDialogName" :key="currentDialogName" :group-id="selectedGroup.groupId"
-      :group-name="selectedGroup.groupName"
       :group-type="selectedGroup.groupType" :audit-type="currentAuditType" :make-sure-or-audit-obj="makeSureOrAuditObj"
       ref="dialogRef" @refresh="handleDialogRefresh" @success="handleDialogRefresh"
       @openCriticalDialog="handleOpenCriticalDialog" />
@@ -1088,7 +1087,12 @@ const handleMerge = () => {
     ElMessage.warning("请先选择样本");
     return;
   }
-  openDialog("hbjyd", leftClickSampleData.value);
+  // 合并检验单依赖当前小组信息，这里在打开前直接补齐
+  openDialog("hbjyd", {
+    ...leftClickSampleData.value,
+    groupId: selectedGroup.value.groupId,
+    groupName: selectedGroup.value.groupName
+  });
 };
 
 /**

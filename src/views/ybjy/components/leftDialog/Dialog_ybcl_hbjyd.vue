@@ -33,10 +33,6 @@ const props = defineProps({
   groupId: {
     type: [String, Number],
     default: ""
-  },
-  groupName: {
-    type: String,
-    default: ""
   }
 });
 
@@ -148,8 +144,7 @@ const tableColumns = [
   { prop: "resultValue", label: "报告值", minWidth: 120 }
 ];
 
-// 生成基础信息展示对象（以 emptyInfoForm 为模板，补齐缺省字段）
-// data: 接口返回的样本主信息（可能包含旧字段 testGroupId）
+// 生成基础信息展示对象
 const createInfoForm = (data = {}) => {
   return {
     ...emptyInfoForm,
@@ -177,14 +172,13 @@ const isRequestSuccess = (res) => {
   return res?.code == 0 || res?.code == 200;
 };
 
-// 规范化弹窗传入样本数据（统一成 groupId/groupName，兼容旧字段 testGroupId）
-// 统一字段命名：组件内部统一使用 groupId/groupName
-// 这里仅兼容 testGroupId，避免旧数据结构影响功能
+// 规范化弹窗传入样本数据
 const normalizeSampleData = (data = {}) => {
   return {
     ...data,
     groupId: data?.groupId,
-    groupName: data?.groupName
+    groupName: data?.groupName,
+    checkDate: data?.checkDate
   };
 };
 
