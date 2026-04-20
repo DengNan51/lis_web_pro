@@ -157,9 +157,9 @@ const handleSave = async () => {
         return;
       }
       payload.tsort = Number(tsortText);
-      // 业务限制：显示序号最大值为 9999
-      if (payload.tsort > 9999) {
-        ElMessage.warning("显示序号最大值为9999");
+      // 业务限制：显示序号最大值为 100
+      if (payload.tsort > 100) {
+        ElMessage.warning("显示序号最大值为100");
         return;
       }
     }
