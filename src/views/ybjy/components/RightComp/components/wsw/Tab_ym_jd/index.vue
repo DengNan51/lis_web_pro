@@ -150,7 +150,7 @@
                       </el-select>
                     </template>
                     <template v-else>
-                      <span>{{ row.sensitivityStatus ?? "" }}</span>
+                      <span>{{ row.sensitivityStatusValues?.find((item) => row.sensitivityStatus == item.value)?.name || "" }}</span>
                     </template>
                   </template>
                 </el-table-column>
@@ -172,7 +172,7 @@
                       </el-select>
                     </template>
                     <template v-else>
-                      <span>{{ row.alertLevel ?? "" }}</span>
+                      <span>{{ fixedDicts?.WarningLevelEnum?.find((item) => row.alertLevel == item.value)?.name || "" }}</span>
                     </template>
                   </template>
                 </el-table-column>

@@ -148,6 +148,8 @@
     <DialogEchartsConfig ref="dialogLjConfigRef" config-type="lj" @save="handleSaveConfig" />
     <!-- Z图配置弹框 -->
     <DialogEchartsConfig ref="dialogZConfigRef" config-type="z" title="Z值图配置" @save="handleSaveZConfig" />
+    <!-- 定性图配置弹框 -->
+    <DialogEchartsConfig ref="dialogQualitativeConfigRef" config-type="qualitative" title="定性图配置" @save="handleSaveZConfig" />
   </div>
 </template>
 
@@ -252,6 +254,8 @@ const activeChartTab = ref("LJ");
 const dialogLjConfigRef = ref(null);
 // Z图配置弹框引用
 const dialogZConfigRef = ref(null);
+// 定性图配置弹框引用
+const dialogQualitativeConfigRef = ref(null);
 
 // LJ 图表数据
 const ljChartDataList = ref([]);
@@ -862,7 +866,7 @@ const handleSetDisplayData = () => {
     // 打开 Z 图配置弹框
     dialogZConfigRef.value?.open(zChartDataList.value[0].echartsConfig, "Z值图配置");
   } else if (selectedLeftRow.value?.qcType == "1" && qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
-    dialogZConfigRef.value?.open(qualitativeChartDataList.value[0].echartsConfig, "定性图配置");
+    dialogQualitativeConfigRef.value?.open(qualitativeChartDataList.value[0].echartsConfig, "定性图配置");
   } else {
     ElMessage.warning("请先选择质控物");
   }
