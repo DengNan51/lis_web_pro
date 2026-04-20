@@ -149,6 +149,15 @@ const handleSave = async () => {
   try {
     await formRef.value.validate();
     const payload = { ...form };
+    // 保存前校验显示序号必须为数字
+    if (payload.tsort || payload.tsort == 0) {
+      const tsortText = String(payload.tsort).trim();
+      if (isNaN(tsortText)) {
+        ElMessage.warning("显示序号必须为数字");
+        return;
+      }
+      payload.tsort = Number(tsortText);
+    }
     const res = await cygwh_save(payload);
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("保存成功");
