@@ -1,7 +1,7 @@
 <template>
-  <el-dialog v-model="visible" title="批量编辑微生物结果" width="1800px" :close-on-click-modal="false" @close="handleClose">
+  <el-dialog v-model="visible" title="批量编辑微生物结果" width="80%" :close-on-click-modal="false" @close="handleClose">
     <div class="flex gap-3" style="height: 780px">
-      <div class="w-[640px] flex flex-col gap-3">
+      <div class="w-[840px] flex flex-col gap-3">
         <div class="border border-[#e5e6eb]">
           <div class="px-3 py-2 flex items-center justify-between bg-[#f5f7fa]">
             <span class="font-semibold">已选检验单</span>
@@ -121,7 +121,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
 import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
@@ -164,7 +164,7 @@ const statusMap = {
   4: "审核"
 };
 
-const queryForm = reactive({
+const queryForm = ref({
   dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
   sampleNoStart: "",
   sampleNoEnd: ""
@@ -188,9 +188,9 @@ watch(
 );
 
 const buildSampleNos = () => {
-  if (queryForm.sampleNoStart && queryForm.sampleNoEnd) return `${queryForm.sampleNoStart}-${queryForm.sampleNoEnd}`;
-  if (queryForm.sampleNoStart) return `${queryForm.sampleNoStart}`;
-  if (queryForm.sampleNoEnd) return `${queryForm.sampleNoEnd}`;
+  if (queryForm.value.sampleNoStart && queryForm.value.sampleNoEnd) return `${queryForm.value.sampleNoStart}-${queryForm.value.sampleNoEnd}`;
+  if (queryForm.value.sampleNoStart) return `${queryForm.value.sampleNoStart}`;
+  if (queryForm.value.sampleNoEnd) return `${queryForm.value.sampleNoEnd}`;
   return "";
 };
 
@@ -282,7 +282,7 @@ const loadCandidateList = async () => {
     const res = await ybjy_left_batchMicroCheckQuery({
       groupId: props.groupId,
       checkType: 1,
-      inspectionDate: queryForm.dateRange?.[0] || "",
+      inspectionDate: queryForm.value.dateRange?.[0] || "",
       sampleNos: buildSampleNos()
     });
 
@@ -482,9 +482,9 @@ const resetState = () => {
   smearData.value = [];
   smearDynamicCols.value = [];
   currentSmearRow.value = null;
-  queryForm.dateRange = [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")];
-  queryForm.sampleNoStart = "";
-  queryForm.sampleNoEnd = "";
+  queryForm.value.dateRange = [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")];
+  queryForm.value.sampleNoStart = "";
+  queryForm.value.sampleNoEnd = "";
 };
 
 const open = async (data, objProps = {}) => {
