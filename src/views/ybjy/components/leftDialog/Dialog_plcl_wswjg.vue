@@ -184,12 +184,7 @@ const queryForm = ref({
   sampleNoEnd: ""
 });
 
-// 小组流程选项按名称控制：全过程=涂片/接种/鉴定；涂片=只涂片；培养鉴定/药敏=接种/鉴定
 const processOptions = computed(() => {
-  const name = groupName.value || "";
-  if (name.indexOf("全过程") > -1) return ["涂片", "接种", "鉴定"];
-  if (name.indexOf("涂片") > -1) return ["涂片"];
-  if (name.indexOf("培养鉴定") > -1 || name.indexOf("药敏") > -1) return ["接种", "鉴定"];
   return ["涂片", "接种", "鉴定"];
 });
 
