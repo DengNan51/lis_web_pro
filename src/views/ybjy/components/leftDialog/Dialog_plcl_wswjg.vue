@@ -1,7 +1,7 @@
 <template>
   <el-dialog v-model="visible" title="批量编辑微生物结果" width="80%" :close-on-click-modal="false" @close="handleClose">
     <div class="flex gap-3" style="height: 780px">
-      <div class="w-[840px] flex flex-col gap-3">
+      <div class="w-[740px] flex flex-col gap-3">
         <div class="border border-[#e5e6eb]">
           <div class="px-3 py-2 flex items-center justify-between bg-[#f5f7fa]">
             <span class="font-semibold">已选检验单</span>
