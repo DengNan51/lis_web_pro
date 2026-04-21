@@ -169,6 +169,7 @@ const dialogComponents = shallowRef({
   plxz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plxz.vue")),
   plcs: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plcs.vue")),
   plsh: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plcs.vue")), // 复用批量初审组件
+  plwswjg: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_wswjg.vue")),
   // 单行操作弹框
   cgzhzk: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_cgzhzk.vue")),
   xsybjg: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_xsybjg.vue")),
@@ -281,8 +282,9 @@ const btnConfig = computed(() => {
       buttonProps: { text: false },
       items: [
         { label: "批量新增申请单", disabled: false, onClick: () => handleAction("批量新增申请单") },
+        { label: "批量微生物结果", isHidden: selectedGroup.value.groupType != "2", disabled: false, onClick: () => handleAction("批量微生物结果") },
         { label: "批量初审", isHidden: businessPermission.value === "0", disabled: false, onClick: () => handleAction("批量初审") },
-        { label: "批量审核", disabled: false, onClick: () => handleAction("批量审核") }
+        { label: "批量审核", disabled: false, onClick: () => handleAction("批量审核") },
       ]
     },
     {
@@ -1062,6 +1064,13 @@ const handleBatchAudit = () => {
 };
 
 /**
+ * 批量微生物结果
+ */
+const handleBatchMicrobeResult = () => {
+  openDialog("plwswjg", leftSelectedSamples.value, { groupName: selectedGroup.value.groupName });
+};
+
+/**
  * 常规转质控
  */
 const handleConvertToQC = () => {
@@ -1251,6 +1260,7 @@ const handleAction = (action) => {
     批量新增申请单: handleBatchAdd,
     批量初审: handleBatchInitialReview,
     批量审核: handleBatchAudit,
+    批量微生物结果: handleBatchMicrobeResult,
     审核设置: handleAuditSettings,
     智能审核设置: handleIntelligentAuditSettings,
     微生物审核提醒设置: handleMicrobeAuditReminderSettings,
