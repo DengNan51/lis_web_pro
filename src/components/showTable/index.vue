@@ -132,7 +132,7 @@ const props = defineProps({
   reserveSelection: { type: Boolean, default: false } // el-table 勾选状态保留
 });
 /**
- * handleCurrentChange 单选
+ * handleCurrentChange 当前行数据变化
  * handleSelectionChange 多选
  * handleRowDblClick 双击行
  * handleRowClick 单击行

@@ -8,21 +8,17 @@
             <el-button type="danger" plain :disabled="chosenSelection.length == 0" @click="handleRemoveChosen">移除</el-button>
           </div>
           <div class="h-[250px]">
-            <el-table :data="chosenList" border height="100%" highlight-current-row @selection-change="handleChosenSelectionChange" @current-change="handleChosenCurrentChange">
-              <el-table-column type="selection" width="42" />
-              <el-table-column type="index" label="序号" width="56" />
-              <el-table-column prop="checkDate" label="检验日期" min-width="90" />
-              <el-table-column prop="sampleNo" label="样本号" min-width="80" />
-              <el-table-column prop="status" label="状态" min-width="90">
-                <template #default="{ row }">
-                  {{ statusMap[row.status] || "" }}
-                </template>
-              </el-table-column>
-              <el-table-column prop="patientName" label="姓名" min-width="100" />
-              <el-table-column prop="applyItemName" label="申请项目" min-width="140" show-overflow-tooltip />
-              <el-table-column prop="barCode" label="条码号" min-width="120" show-overflow-tooltip />
-              <el-table-column prop="sampleTypeName" label="样本类型" min-width="120" show-overflow-tooltip />
-            </el-table>
+            <ShowTable
+              :columns="sampleColumns"
+              :data="chosenList"
+              :pagination-is-show="false"
+              :index-type="true"
+              :is-show-selection="true"
+              :selection-width="42"
+              :highlight-current-row="true"
+              @handleSelectionChange="handleChosenSelectionChange"
+              @handleRowClick="handleChosenCurrentChange"
+            />
           </div>
         </div>
 
@@ -38,22 +34,17 @@
             <el-button type="primary" @click="handleCandidateQuery">查询</el-button>
             <el-button type="primary" :disabled="candidateSelection.length == 0" @click="handleAddChosen">添加</el-button>
           </div>
-          <div class="flex-1">
-            <el-table v-loading="candidateLoading" :data="candidateList" border height="100%" highlight-current-row @selection-change="handleCandidateSelectionChange">
-              <el-table-column type="selection" width="42" />
-              <el-table-column type="index" label="序号" width="56" />
-              <el-table-column prop="checkDate" label="检验日期" min-width="90" />
-              <el-table-column prop="sampleNo" label="样本号" min-width="80" />
-              <el-table-column prop="status" label="状态" min-width="90">
-                <template #default="{ row }">
-                  {{ statusMap[row.status] || "" }}
-                </template>
-              </el-table-column>
-              <el-table-column prop="patientName" label="姓名" min-width="100" />
-              <el-table-column prop="applyItemName" label="申请项目" min-width="140" show-overflow-tooltip />
-              <el-table-column prop="barCode" label="条码号" min-width="120" show-overflow-tooltip />
-              <el-table-column prop="sampleTypeName" label="样本类型" min-width="120" show-overflow-tooltip />
-            </el-table>
+          <div class="flex-1" v-loading="candidateLoading">
+            <ShowTable
+              :columns="sampleColumns"
+              :data="candidateList"
+              :pagination-is-show="false"
+              :index-type="true"
+              :is-show-selection="true"
+              :selection-width="42"
+              :highlight-current-row="true"
+              @handleSelectionChange="handleCandidateSelectionChange"
+            />
           </div>
         </div>
       </div>
@@ -82,38 +73,30 @@
         </div>
         <div v-else class="flex-1 p-3 min-h-0">
           <div class="text-[15px] font-semibold mb-2">涂片</div>
-          <el-table v-loading="smearLoading" :data="smearData" border height="100%" highlight-current-row @current-change="handleSmearCurrentChange">
-            <el-table-column label="状态" width="60" align="center">
-              <template #default="{ row }">
-                <img v-if="row.alertLevel == '1' || row.alertLevel == '2'" :src="jgIcon" class="w-4 h-4 mx-auto" alt="" />
-                <img v-else-if="row.alertLevel == '3' || row.alertLevel == '4'" :src="wjIcon" class="w-4 h-4 mx-auto" alt="" />
-                <img v-else-if="row.alertLevel == '5' || row.alertLevel == '6'" :src="yzjgIcon" class="w-4 h-4 mx-auto" alt="" />
+          <ShowTable class="h-full" v-loading="smearLoading" :columns="smearColumns" :data="smearData" :pagination-is-show="false" :index-type="false" :highlight-current-row="true" @handleRowClick="handleSmearCurrentChange">
+            <template #alertStatus="{ row }">
+              <img v-if="row.alertLevel == '1' || row.alertLevel == '2'" :src="jgIcon" class="w-4 h-4 mx-auto" alt="" />
+              <img v-else-if="row.alertLevel == '3' || row.alertLevel == '4'" :src="wjIcon" class="w-4 h-4 mx-auto" alt="" />
+              <img v-else-if="row.alertLevel == '5' || row.alertLevel == '6'" :src="yzjgIcon" class="w-4 h-4 mx-auto" alt="" />
+            </template>
+            <template #stainingProcess>
+              <span>涂片</span>
+            </template>
+            <template v-for="col in smearDynamicCols" :key="col.prop" #[col.prop]="{ row }">
+              <template v-if="row.__editing">
+                <el-input v-if="col.editorType == 'input'" v-model="row[col.prop]" />
+                <el-select v-else-if="col.editorType == 'select'" v-model="row[col.prop]" clearable filterable allow-create default-first-option class="w-full">
+                  <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
+                </el-select>
+                <el-select v-else v-model="row[col.prop]" multiple clearable filterable allow-create default-first-option class="w-full">
+                  <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
+                </el-select>
               </template>
-            </el-table-column>
-            <el-table-column prop="stainingProcess" label="染色过程" min-width="120">
-              <template #default>
-                <span>涂片</span>
+              <template v-else>
+                <span>{{ formatSmearCell(row[col.prop]) }}</span>
               </template>
-            </el-table-column>
-            <el-table-column v-for="col in smearDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="150">
-              <template #default="{ row }">
-                <template v-if="row.__editing">
-                  <el-input v-if="col.editorType == 'input'" v-model="row[col.prop]" />
-                  <el-select v-else-if="col.editorType == 'select'" v-model="row[col.prop]" clearable filterable allow-create default-first-option class="w-full">
-                    <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
-                  </el-select>
-                  <el-select v-else v-model="row[col.prop]" multiple clearable filterable allow-create default-first-option class="w-full">
-                    <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
-                  </el-select>
-                </template>
-                <template v-else>
-                  <span>{{ formatSmearCell(row[col.prop]) }}</span>
-                </template>
-              </template>
-            </el-table-column>
-            <el-table-column prop="examiner" label="检验者" width="120" />
-            <el-table-column prop="examineTime" label="检验时间" width="170" />
-          </el-table>
+            </template>
+          </ShowTable>
         </div>
       </div>
     </div>
@@ -123,6 +106,7 @@
 <script setup>
 import { computed, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
 import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
@@ -163,6 +147,36 @@ const statusMap = {
   3: "初审",
   4: "审核"
 };
+
+const sampleColumns = computed(() => [
+  { prop: "checkDate", label: "检验日期", minWidth: 90 },
+  { prop: "sampleNo", label: "样本号", minWidth: 80 },
+  {
+    prop: "status",
+    label: "状态",
+    minWidth: 90,
+    format: (row) => statusMap[row.status] || ""
+  },
+  { prop: "patientName", label: "姓名", minWidth: 100 },
+  { prop: "applyItemName", label: "申请项目", minWidth: 140, showOverflowTooltip: true },
+  { prop: "barCode", label: "条码号", minWidth: 120, showOverflowTooltip: true },
+  { prop: "sampleTypeName", label: "样本类型", minWidth: 120, showOverflowTooltip: true }
+]);
+
+const smearColumns = computed(() => {
+  const dynamicCols = (smearDynamicCols.value || []).map((col) => ({
+    prop: col.prop,
+    label: col.label,
+    minWidth: 150
+  }));
+  return [
+    { prop: "alertStatus", label: "状态", width: 60, align: "center" },
+    { prop: "stainingProcess", label: "染色过程", minWidth: 120 },
+    ...dynamicCols,
+    { prop: "examiner", label: "检验者", width: 120 },
+    { prop: "examineTime", label: "检验时间", width: 170 }
+  ];
+});
 
 const queryForm = ref({
   dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
