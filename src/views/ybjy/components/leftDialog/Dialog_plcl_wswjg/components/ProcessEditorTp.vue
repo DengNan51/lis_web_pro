@@ -45,7 +45,6 @@ const props = defineProps({
 
 const processName = "涂片";
 const tableType = "TP";
-const successCodes = [0, 200];
 const loading = ref(false);
 const tableData = ref([]);
 const dynamicCols = ref([]);
@@ -57,7 +56,6 @@ const statusMap = {
   3: "初审",
   4: "审核"
 };
-const isSuccess = (code) => successCodes.includes(code);
 
 const dynamicColMap = computed(() => {
   const map = {};
@@ -86,8 +84,13 @@ const mapApiColsToUiCols = (apiCols = []) => {
         })
         .filter(Boolean);
       const multiple = c?.multipliedResultFlag == 1 || c?.multipliedResultFlag == "1" || c?.multipliedResultFlag == true;
+      const hasDefault = c?.defaultValue || c?.defaultValue == 0;
       const hasCommon = options.length > 0;
-      const editorType = hasCommon ? (multiple ? "multi-select" : "select") : "input";
+      let editorType = "input";
+      if (hasDefault && hasCommon && !multiple) editorType = "select";
+      if (hasDefault && hasCommon && multiple) editorType = "multi-select";
+      if (!hasDefault && hasCommon && !multiple) editorType = "select";
+      if (!hasDefault && hasCommon && multiple) editorType = "multi-select";
       return {
         prop,
         label: c?.columnName || prop,
@@ -172,12 +175,6 @@ const buildPayload = (row) => {
   return payload;
 };
 
-// 重置表格状态，避免多处重复赋值
-const resetRows = () => {
-  tableData.value = [];
-  currentRow.value = null;
-};
-
 // 每个类型独立加载列配置，后续接口差异直接在本文件改动
 const loadCols = async () => {
   if (!props.sampleRow?.id) {
@@ -186,7 +183,7 @@ const loadCols = async () => {
   }
   try {
     const res = await tab_column_property({ tableType, sampleId: props.sampleRow.id });
-    const list = isSuccess(res?.code) ? res?.data || [] : [];
+    const list = res?.code == 0 || res?.code == 200 ? res?.data || [] : [];
     dynamicCols.value = mapApiColsToUiCols(list);
   } catch (error) {
     dynamicCols.value = [];
@@ -195,7 +192,8 @@ const loadCols = async () => {
 
 const loadRows = async () => {
   if (!props.sampleRow?.id) {
-    resetRows();
+    tableData.value = [];
+    currentRow.value = null;
     return;
   }
   try {
@@ -204,7 +202,7 @@ const loadRows = async () => {
       groupId: props.groupId || null,
       sampleId: props.sampleRow.id
     });
-    if (isSuccess(res?.code)) {
+    if (res?.code == 0 || res?.code == 200) {
       const list = Array.isArray(res?.data) ? res.data : [];
       tableData.value = list.map((item) => {
         const row = { ...item, __editing: false };
@@ -215,9 +213,11 @@ const loadRows = async () => {
       currentRow.value = tableData.value[0] || null;
       return;
     }
-    resetRows();
+    tableData.value = [];
+    currentRow.value = null;
   } catch (error) {
-    resetRows();
+    tableData.value = [];
+    currentRow.value = null;
   } finally {
     loading.value = false;
   }
@@ -273,7 +273,7 @@ const handleSave = async () => {
   try {
     const payload = (tableData.value || []).map((row) => buildPayload(row));
     const res = await tp_save(payload);
-    if (isSuccess(res?.code)) {
+    if (res?.code == 0 || res?.code == 200) {
       ElMessage.success("保存成功");
       await reloadData();
       emits("refresh");
@@ -298,7 +298,7 @@ const handleDelete = async () => {
     });
     if (currentRow.value.id) {
       const res = await tp_delete({ ids: [currentRow.value.id] });
-      if (!isSuccess(res?.code)) {
+      if (!(res?.code == 0 || res?.code == 200)) {
         ElMessage.error(res?.message || "删除失败");
         return;
       }
