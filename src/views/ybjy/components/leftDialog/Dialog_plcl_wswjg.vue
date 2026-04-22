@@ -58,21 +58,18 @@
             </el-select>
           </div>
           <div class="flex items-center gap-2">
-            <el-button type="primary" :disabled="!currentChosenRow || selectedProcess != '涂片'" @click="handleAddSmear">新增</el-button>
-            <el-button type="primary" :disabled="!currentSmearRow || selectedProcess != '涂片'" @click="handleEditSmear">编辑</el-button>
-            <el-button type="success" :disabled="!currentChosenRow || selectedProcess != '涂片'" @click="handleSaveSmear">保存</el-button>
-            <el-button type="danger" plain :disabled="!currentSmearRow || selectedProcess != '涂片'" @click="handleDeleteSmear">删除</el-button>
+            <el-button type="primary" :disabled="!currentChosenRow" @click="handleAddSmear">新增</el-button>
+            <el-button type="primary" :disabled="!currentSmearRow" @click="handleEditSmear">编辑</el-button>
+            <el-button type="success" :disabled="!currentChosenRow" @click="handleSaveSmear">保存</el-button>
+            <el-button type="danger" plain :disabled="!currentSmearRow" @click="handleDeleteSmear">删除</el-button>
           </div>
         </div>
 
         <div v-if="!currentChosenRow" class="flex-1 flex items-center justify-center">
           <el-empty description="请先在左侧选择检验单" />
         </div>
-        <div v-else-if="selectedProcess != '涂片'" class="flex-1 flex items-center justify-center">
-          <el-empty description="当前版本先支持批量涂片结果编辑" />
-        </div>
         <div v-else class="flex-1 p-3 min-h-0">
-          <div class="text-[15px] font-semibold mb-2">涂片</div>
+          <div class="text-[15px] font-semibold mb-2">{{ selectedProcess }}</div>
           <ShowTable class="h-full" v-loading="smearLoading" :columns="smearColumns" :data="smearData" :pagination-is-show="false" :index-type="false" :highlight-current-row="true" @handleRowClick="handleSmearCurrentChange">
             <template #alertStatus="{ row }">
               <img v-if="row.alertLevel == '1' || row.alertLevel == '2'" :src="jgIcon" class="w-4 h-4 mx-auto" alt="" />
@@ -80,7 +77,7 @@
               <img v-else-if="row.alertLevel == '5' || row.alertLevel == '6'" :src="yzjgIcon" class="w-4 h-4 mx-auto" alt="" />
             </template>
             <template #stainingProcess>
-              <span>涂片</span>
+              <span>{{ selectedProcess }}</span>
             </template>
             <template v-for="col in smearDynamicCols" :key="col.prop" #[col.prop]="{ row }">
               <template v-if="row.__editing">
@@ -411,7 +408,8 @@ const handleAddSmear = () => {
   }
   const row = {
     sampleId: currentChosenRow.value.id,
-    stainingProcess: "涂片",
+    // 染色过程直接使用当前下拉选择结果
+    stainingProcess: selectedProcess.value,
     __editing: true
   };
   ensureDynamicFields(row, true);
@@ -437,7 +435,8 @@ const buildSmearPayload = (row) => {
     payload[col.prop] = Array.isArray(row[col.prop]) ? row[col.prop].join(",") : row[col.prop];
   });
   payload.sampleId = payload.sampleId || currentChosenRow.value?.id;
-  payload.stainingProcess = "涂片";
+  // 染色过程直接使用当前下拉选择结果
+  payload.stainingProcess = selectedProcess.value;
   return payload;
 };
 
@@ -467,7 +466,7 @@ const handleDeleteSmear = async () => {
     return;
   }
   try {
-    await ElMessageBox.confirm("确定删除当前涂片结果吗？", "提示", {
+    await ElMessageBox.confirm(`确定删除当前${selectedProcess.value}结果吗？`, "提示", {
       type: "warning",
       confirmButtonText: "确定",
       cancelButtonText: "取消"
