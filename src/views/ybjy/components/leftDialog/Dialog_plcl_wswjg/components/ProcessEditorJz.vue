@@ -7,7 +7,7 @@
       <el-button type="success" :disabled="!props.sampleRow" @click="handleSave">保存</el-button>
       <el-button type="danger" plain :disabled="!currentRow" @click="handleDelete">删除</el-button>
     </div>
-    <ShowTable class="h-full" v-loading="loading" :columns="tableColumns" :data="tableData" :pagination-is-show="false" :index-type="false" :highlight-current-row="true" @handleRowClick="handleCurrentChange">
+    <ShowTable ref="tableRef" class="h-full" v-loading="loading" :columns="tableColumns" :data="tableData" :pagination-is-show="false" :index-type="false" :highlight-current-row="true" @handleRowClick="handleCurrentChange">
       <template #status="{ row }">
         <ProcessStatusIcons :row="row" />
       </template>
@@ -30,7 +30,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import ProcessStatusIcons from "./ProcessStatusIcons.vue";
@@ -54,6 +54,7 @@ const loading = ref(false);
 const tableData = ref([]);
 const dynamicCols = ref([]);
 const currentRow = ref(null);
+const tableRef = ref(null);
 
 const formatCell = (val) => {
   if (Array.isArray(val)) return val.join(",");
@@ -222,6 +223,7 @@ const loadRows = async () => {
   if (!props.sampleRow?.id) {
     tableData.value = [];
     currentRow.value = null;
+    syncTableCurrentRow(null);
     return;
   }
   try {
@@ -238,14 +240,18 @@ const loadRows = async () => {
         ensureRowFields(row, false);
         return row;
       });
-      currentRow.value = tableData.value[0] || null;
+      // 列表加载后不默认选中首行，交给用户手动选择
+      currentRow.value = null;
+      syncTableCurrentRow(null);
       return;
     }
     tableData.value = [];
     currentRow.value = null;
+    syncTableCurrentRow(null);
   } catch (error) {
     tableData.value = [];
     currentRow.value = null;
+    syncTableCurrentRow(null);
   } finally {
     loading.value = false;
   }
@@ -254,6 +260,12 @@ const loadRows = async () => {
 const reloadData = async () => {
   await loadCols();
   await loadRows();
+};
+
+const syncTableCurrentRow = (row) => {
+  nextTick(() => {
+    tableRef.value?.elTableRef?.setCurrentRow(row || null);
+  });
 };
 
 watch(
@@ -284,6 +296,8 @@ const handleAdd = () => {
   handleDynamicSelectChange(row);
   tableData.value.push(row);
   currentRow.value = row;
+  // 新增后同步表格当前行高亮，只选中新增行
+  syncTableCurrentRow(row);
 };
 
 const handleEdit = () => {
@@ -301,7 +315,9 @@ const handleCancelEdit = () => {
   if (!currentRow.value) return;
   if (!currentRow.value.id) {
     tableData.value = tableData.value.filter((item) => item != currentRow.value);
-    currentRow.value = tableData.value[0] || null;
+    // 取消新增行后不默认选中首行
+    currentRow.value = null;
+    syncTableCurrentRow(null);
     return;
   }
   if (currentRow.value.__origin) {
@@ -350,7 +366,9 @@ const handleDelete = async () => {
       }
     }
     tableData.value = tableData.value.filter((item) => item != currentRow.value);
-    currentRow.value = tableData.value[0] || null;
+    // 删除后不默认选中首行
+    currentRow.value = null;
+    syncTableCurrentRow(null);
     ElMessage.success("删除成功");
   } catch (error) {}
 };

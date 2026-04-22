@@ -42,7 +42,7 @@
       </div>
 
       <div class="flex-1 border border-[#e5e6eb] flex flex-col min-w-0">
-        <div class="px-3 py-2 border-b border-[#e5e6eb] flex items-center justify-between">
+        <div class="py-2 border-b border-[#e5e6eb] flex items-center justify-between">
           <div class="flex items-center gap-2">
             <span class="font-semibold">编辑微生物结果</span>
             <el-select v-model="selectedProcess" class="!w-[150px]">
@@ -54,7 +54,7 @@
         <div v-if="!currentChosenRow" class="flex-1 flex items-center justify-center">
           <el-empty description="请先在左侧选择检验单" />
         </div>
-        <div v-else class="flex-1 p-3 min-h-0 flex flex-col">
+        <div v-else class="flex-1 min-h-0 flex flex-col">
           <div class="text-[15px] font-semibold mb-2">{{ selectedProcess }}</div>
           <KeepAlive>
             <component class="flex-1" :is="currentProcessComponent" :group-id="props.groupId" :sample-row="currentChosenRow" @refresh="handleProcessRefresh" />
