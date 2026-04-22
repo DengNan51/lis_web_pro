@@ -7,6 +7,9 @@
       <el-button type="danger" plain :disabled="!currentRow" @click="handleDelete">删除</el-button>
     </div>
     <ShowTable class="h-full" v-loading="loading" :columns="tableColumns" :data="tableData" :pagination-is-show="false" :index-type="false" :highlight-current-row="true" @handleRowClick="handleCurrentChange">
+      <template #status="{ row }">
+        <ProcessStatusIcons :row="row" />
+      </template>
       <template v-for="col in editableCols" :key="col.prop" #[col.prop]="{ row }">
         <template v-if="row.__editing">
           <el-input v-if="col.editorType == 'input'" v-model="row[col.prop]" />
@@ -29,6 +32,7 @@
 import { computed, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
+import ProcessStatusIcons from "./ProcessStatusIcons.vue";
 import { tab_column_property, tp_delete, tp_list, tp_save } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
 const emits = defineEmits(["refresh"]);
@@ -49,12 +53,6 @@ const loading = ref(false);
 const tableData = ref([]);
 const dynamicCols = ref([]);
 const currentRow = ref(null);
-const statusMap = {
-  1: "检验中",
-  2: "检验确认",
-  3: "初审",
-  4: "审核"
-};
 
 const formatCell = (val) => {
   if (Array.isArray(val)) return val.join(",");
@@ -100,8 +98,8 @@ const tableColumns = computed(() => {
     {
       prop: "status",
       label: "状态",
-      minWidth: 90,
-      format: (row) => statusMap[row.status] || row.status || ""
+      width: 90,
+      align: "center"
     },
     { prop: "stainingProcess", label: "染色过程", minWidth: 120 }
   ];
