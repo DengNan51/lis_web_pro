@@ -169,7 +169,7 @@ const dialogComponents = shallowRef({
   plxz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plxz.vue")),
   plcs: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plcs.vue")),
   plsh: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_plcs.vue")), // 复用批量初审组件
-  plwswjg: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_wswjg.vue")),
+  plwswjg: defineAsyncComponent(() => import("./components/leftDialog/Dialog_plcl_wswjg/index.vue")),
   // 单行操作弹框
   cgzhzk: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_cgzhzk.vue")),
   xsybjg: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_xsybjg.vue")),
