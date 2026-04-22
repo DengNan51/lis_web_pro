@@ -34,10 +34,12 @@
             <el-button type="primary" @click="handleCandidateQuery">查询</el-button>
             <el-button type="primary" :disabled="candidateSelection.length == 0" @click="handleAddChosen">添加</el-button>
           </div>
-          <div class="flex-1" v-loading="candidateLoading">
+          <div class="flex-1">
             <ShowTable
+              ref="candidateTableRef"
               :columns="sampleColumns"
-              :data="candidateList"
+              :get-list-api="getCandidateListApi"
+              :is-loading="true"
               :pagination-is-show="false"
               :index-type="true"
               :is-show-selection="true"
@@ -101,7 +103,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
@@ -129,9 +131,8 @@ const selectedSamples = ref([]);
 const chosenList = ref([]);
 const chosenSelection = ref([]);
 const currentChosenRow = ref(null);
-const candidateList = ref([]);
 const candidateSelection = ref([]);
-const candidateLoading = ref(false);
+const candidateTableRef = ref(null);
 const selectedProcess = ref("涂片");
 const smearLoading = ref(false);
 const smearData = ref([]);
@@ -277,32 +278,32 @@ const ensureDynamicFields = (row, useDefault) => {
   });
 };
 
-const loadCandidateList = async () => {
+const getCandidateQueryParams = (params = {}) => {
+  return {
+    ...params,
+    groupId: props.groupId,
+    checkType: 1,
+    inspectionDate: queryForm.value.dateRange?.[0] || "",
+    sampleNos: buildSampleNos()
+  };
+};
+
+const getCandidateListApi = async (params = {}) => {
   if (!props.groupId) {
-    candidateList.value = [];
-    return;
+    return { code: 0, data: [] };
   }
-
-  try {
-    candidateLoading.value = true;
-    const res = await ybjy_left_batchMicroCheckQuery({
-      groupId: props.groupId,
-      checkType: 1,
-      inspectionDate: queryForm.value.dateRange?.[0] || "",
-      sampleNos: buildSampleNos()
-    });
-
-    if (res?.code == 0 || res?.code == 200) {
-      const list = Array.isArray(res?.data) ? res.data : [];
-      candidateList.value = list.filter((item) => item.status == 1);
-    } else {
-      candidateList.value = [];
-    }
-  } catch (error) {
-    candidateList.value = [];
-  } finally {
-    candidateLoading.value = false;
+  const res = await ybjy_left_batchMicroCheckQuery(getCandidateQueryParams(params));
+  if (res?.code == 0 || res?.code == 200) {
+    const list = Array.isArray(res?.data) ? res.data : [];
+    return {
+      ...res,
+      data: list.filter((item) => item.status == 1)
+    };
   }
+  return {
+    ...res,
+    data: []
+  };
 };
 
 const loadSmearCols = async (sampleId) => {
@@ -353,8 +354,9 @@ const loadCurrentSampleSmear = async (row) => {
   await loadSmearRows(row.id);
 };
 
-const handleCandidateQuery = () => {
-  loadCandidateList();
+const handleCandidateQuery = async () => {
+  await nextTick();
+  await candidateTableRef.value?.getList(getCandidateQueryParams(), true);
 };
 
 const handleChosenSelectionChange = (rows) => {
@@ -502,7 +504,7 @@ const open = async (data, objProps = {}) => {
   chosenList.value = selectedSamples.value.map((item) => ({ ...item }));
   groupName.value = objProps?.groupName || "";
   currentChosenRow.value = chosenList.value[0] || null;
-  await loadCandidateList();
+  await handleCandidateQuery();
   await loadCurrentSampleSmear(currentChosenRow.value);
 };
 
