@@ -49,21 +49,12 @@ const loading = ref(false);
 const tableData = ref([]);
 const dynamicCols = ref([]);
 const currentRow = ref(null);
-const columnLabels = ["培养基", "培养方法", "培养条件", "培养结果", "样本量", "培养性状", "培养瓶类型", "培养瓶条码", "培养时长", "培养结束时间", "培养编号", "仪器上机号", "仪器位置", "培养描述"];
 const statusMap = {
   1: "检验中",
   2: "检验确认",
   3: "初审",
   4: "审核"
 };
-
-const dynamicColMap = computed(() => {
-  const map = {};
-  (dynamicCols.value || []).forEach((col) => {
-    map[col.label] = col;
-  });
-  return map;
-});
 
 const formatCell = (val) => {
   if (Array.isArray(val)) return val.join(",");
@@ -111,12 +102,11 @@ const tableColumns = computed(() => {
       format: (row) => statusMap[row.status] || row.status || ""
     }
   ];
-  columnLabels.forEach((label) => {
-    const dynamicCol = dynamicColMap.value[label];
-    if (!dynamicCol) return;
+  // 动态列按接口返回顺序展示
+  (dynamicCols.value || []).forEach((dynamicCol) => {
     cols.push({
       prop: dynamicCol.prop,
-      label,
+      label: dynamicCol.label,
       minWidth: 140,
       editorType: dynamicCol.editorType,
       options: dynamicCol.options,

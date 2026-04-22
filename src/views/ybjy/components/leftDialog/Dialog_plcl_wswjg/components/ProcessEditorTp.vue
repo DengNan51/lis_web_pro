@@ -49,21 +49,12 @@ const loading = ref(false);
 const tableData = ref([]);
 const dynamicCols = ref([]);
 const currentRow = ref(null);
-const columnLabels = ["染色方法", "染色判定", "涂片结果", "真菌涂片", "结核杆菌涂片"];
 const statusMap = {
   1: "检验中",
   2: "检验确认",
   3: "初审",
   4: "审核"
 };
-
-const dynamicColMap = computed(() => {
-  const map = {};
-  (dynamicCols.value || []).forEach((col) => {
-    map[col.label] = col;
-  });
-  return map;
-});
 
 const formatCell = (val) => {
   if (Array.isArray(val)) return val.join(",");
@@ -86,6 +77,7 @@ const mapApiColsToUiCols = (apiCols = []) => {
       const multiple = c?.multipliedResultFlag == 1 || c?.multipliedResultFlag == "1" || c?.multipliedResultFlag == true;
       const hasDefault = c?.defaultValue || c?.defaultValue == 0;
       const hasCommon = options.length > 0;
+      // 编辑器类型规则：有候选项就用 select；多值字段用 multi-select；否则 input
       let editorType = "input";
       if (hasDefault && hasCommon && !multiple) editorType = "select";
       if (hasDefault && hasCommon && multiple) editorType = "multi-select";
@@ -103,6 +95,7 @@ const mapApiColsToUiCols = (apiCols = []) => {
 };
 
 const tableColumns = computed(() => {
+  // 基础列 + 动态检验结果列 + 末尾固定列
   const cols = [
     {
       prop: "status",
@@ -112,12 +105,11 @@ const tableColumns = computed(() => {
     },
     { prop: "stainingProcess", label: "染色过程", minWidth: 120 }
   ];
-  columnLabels.forEach((label) => {
-    const dynamicCol = dynamicColMap.value[label];
-    if (!dynamicCol) return;
+  // 动态列按接口返回顺序展示
+  (dynamicCols.value || []).forEach((dynamicCol) => {
     cols.push({
       prop: dynamicCol.prop,
-      label,
+      label: dynamicCol.label,
       minWidth: 140,
       editorType: dynamicCol.editorType,
       options: dynamicCol.options,
@@ -134,6 +126,7 @@ const editableCols = computed(() => {
 });
 
 const normalizeRowForEdit = (row) => {
+  // 切换为编辑态时统一字段结构：单选/输入为字符串，多选为数组
   (editableCols.value || []).forEach((col) => {
     if (!col?.prop) return;
     if (col.editorType != "multi-select") {
@@ -153,6 +146,7 @@ const normalizeRowForEdit = (row) => {
 };
 
 const ensureRowFields = (row, useDefault) => {
+  // 保证每行都具备动态字段，避免表格渲染和保存时缺字段
   (editableCols.value || []).forEach((col) => {
     if (!col?.prop) return;
     if (row[col.prop] || row[col.prop] == 0) return;
@@ -165,6 +159,7 @@ const ensureRowFields = (row, useDefault) => {
 };
 
 const buildPayload = (row) => {
+  // 提交前去掉前端编辑标记，并把多选数组还原为逗号字符串
   const { __editing, ...payload } = row;
   (editableCols.value || []).forEach((col) => {
     if (!col?.prop || col.editorType != "multi-select") return;
@@ -206,6 +201,7 @@ const loadRows = async () => {
       const list = Array.isArray(res?.data) ? res.data : [];
       tableData.value = list.map((item) => {
         const row = { ...item, __editing: false };
+        // 历史数据兜底：接口未返回染色过程时，统一补成当前工艺名
         if (!row.stainingProcess) row.stainingProcess = processName;
         ensureRowFields(row, false);
         return row;
@@ -231,6 +227,7 @@ const reloadData = async () => {
 watch(
   () => props.sampleRow?.id,
   async () => {
+    // 检验单变化时，列配置和数据都重载
     await reloadData();
   },
   { immediate: true }
@@ -250,6 +247,7 @@ const handleAdd = () => {
     __editing: true,
     stainingProcess: processName
   };
+  // 新增默认进入编辑态，并按列规则初始化字段
   ensureRowFields(row, true);
   normalizeRowForEdit(row);
   tableData.value.push(row);
@@ -271,6 +269,7 @@ const handleSave = async () => {
     return;
   }
   try {
+    // 当前表格整表提交，后端统一处理新增/编辑
     const payload = (tableData.value || []).map((row) => buildPayload(row));
     const res = await tp_save(payload);
     if (res?.code == 0 || res?.code == 200) {
@@ -297,6 +296,7 @@ const handleDelete = async () => {
       cancelButtonText: "取消"
     });
     if (currentRow.value.id) {
+      // 已入库数据走接口删除；未保存行只删前端列表
       const res = await tp_delete({ ids: [currentRow.value.id] });
       if (!(res?.code == 0 || res?.code == 200)) {
         ElMessage.error(res?.message || "删除失败");
