@@ -8,17 +8,7 @@
             <el-button type="danger" plain :disabled="chosenSelection.length == 0" @click="handleRemoveChosen">移除</el-button>
           </div>
           <div class="h-[250px]">
-            <ShowTable
-              :columns="sampleColumns"
-              :data="chosenList"
-              :pagination-is-show="false"
-              :index-type="true"
-              :is-show-selection="true"
-              :selection-width="42"
-              :highlight-current-row="true"
-              @handleSelectionChange="handleChosenSelectionChange"
-              @handleRowClick="handleChosenCurrentChange"
-            />
+            <ShowTable :columns="sampleColumns" :data="chosenList" :pagination-is-show="false" :index-type="true" :is-show-selection="true" :selection-width="42" :highlight-current-row="true" @handleSelectionChange="handleChosenSelectionChange" @handleRowClick="handleChosenCurrentChange" />
           </div>
         </div>
 
@@ -167,13 +157,7 @@ const smearColumns = computed(() => {
     label: col.label,
     minWidth: 150
   }));
-  return [
-    { prop: "alertStatus", label: "状态", width: 60, align: "center" },
-    { prop: "stainingProcess", label: "染色过程", minWidth: 120 },
-    ...dynamicCols,
-    { prop: "examiner", label: "检验者", width: 120 },
-    { prop: "examineTime", label: "检验时间", width: 170 }
-  ];
+  return [{ prop: "alertStatus", label: "状态", width: 60, align: "center" }, { prop: "stainingProcess", label: "染色过程", minWidth: 120 }, ...dynamicCols, { prop: "examiner", label: "检验者", width: 120 }, { prop: "examineTime", label: "检验时间", width: 170 }];
 });
 
 const queryForm = ref({
@@ -483,7 +467,7 @@ const handleDeleteSmear = async () => {
     smearData.value = smearData.value.filter((item) => item != currentSmearRow.value);
     currentSmearRow.value = smearData.value[0] || null;
     ElMessage.success("删除成功");
-  } catch (error) { }
+  } catch (error) {}
 };
 
 const resetState = () => {
