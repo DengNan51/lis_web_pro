@@ -2,7 +2,8 @@
   <div class="h-full flex flex-col min-h-0">
     <div class="mb-2 flex items-center gap-2">
       <el-button type="primary" :disabled="!props.sampleRow" @click="handleAdd">新增</el-button>
-      <el-button type="primary" :disabled="!currentRow" @click="handleEdit">编辑</el-button>
+      <el-button v-if="!currentRow?.__editing" type="primary" :disabled="!currentRow" @click="handleEdit">编辑</el-button>
+      <el-button v-else :disabled="!currentRow" @click="handleCancelEdit">取消</el-button>
       <el-button type="success" :disabled="!props.sampleRow" @click="handleSave">保存</el-button>
       <el-button type="danger" plain :disabled="!currentRow" @click="handleDelete">删除</el-button>
     </div>
@@ -192,7 +193,7 @@ const ensureRowFields = (row, useDefault) => {
 };
 
 const buildPayload = (row) => {
-  const { __editing, ...payload } = row;
+  const { __editing, __origin, ...payload } = row;
   (editableCols.value || []).forEach((col) => {
     if (!col?.prop || col.editorType != "multi-select") return;
     payload[col.prop] = Array.isArray(row[col.prop]) ? row[col.prop].join(",") : row[col.prop];
@@ -292,8 +293,24 @@ const handleEdit = () => {
     ElMessage.warning("请先选择一行");
     return;
   }
+  // 进入编辑态前先记录快照，取消时直接回退当前行
+  currentRow.value.__origin = JSON.parse(JSON.stringify(currentRow.value));
   currentRow.value.__editing = true;
   normalizeRowForEdit(currentRow.value);
+};
+
+const handleCancelEdit = () => {
+  if (!currentRow.value) return;
+  if (!currentRow.value.id) {
+    tableData.value = tableData.value.filter((item) => item != currentRow.value);
+    currentRow.value = tableData.value[0] || null;
+    return;
+  }
+  if (currentRow.value.__origin) {
+    Object.assign(currentRow.value, currentRow.value.__origin);
+  }
+  delete currentRow.value.__origin;
+  currentRow.value.__editing = false;
 };
 
 const handleSave = async () => {
