@@ -54,10 +54,10 @@
         <div v-if="!currentChosenRow" class="flex-1 flex items-center justify-center">
           <el-empty description="请先在左侧选择检验单" />
         </div>
-        <div v-else class="flex-1 p-3 min-h-0">
+        <div v-else class="flex-1 p-3 min-h-0 flex flex-col">
           <div class="text-[15px] font-semibold mb-2">{{ selectedProcess }}</div>
           <KeepAlive>
-            <component :is="currentProcessComponent" :group-id="props.groupId" :sample-row="currentChosenRow" @refresh="handleProcessRefresh" />
+            <component class="flex-1" :is="currentProcessComponent" :group-id="props.groupId" :sample-row="currentChosenRow" @refresh="handleProcessRefresh" />
           </KeepAlive>
         </div>
       </div>
