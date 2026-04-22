@@ -8,7 +8,7 @@
             <el-button type="danger" plain :disabled="chosenSelection.length == 0" @click="handleRemoveChosen">移除</el-button>
           </div>
           <div class="h-[250px]">
-            <ShowTable :columns="sampleColumns" :data="chosenList" :pagination-is-show="false" :index-type="true" :is-show-selection="true" :selection-width="42" :highlight-current-row="true" @handleSelectionChange="handleChosenSelectionChange" @handleRowClick="handleChosenCurrentChange" />
+            <ShowTable ref="chosenTableRef" :columns="sampleColumns" :data="chosenList" :pagination-is-show="false" :index-type="true" :is-show-selection="true" :selection-width="42" :highlight-current-row="true" @handleSelectionChange="handleChosenSelectionChange" @handleCurrentChange="handleChosenCurrentChange" />
           </div>
         </div>
 
@@ -93,6 +93,7 @@ const selectedSamples = ref([]);
 const chosenList = ref([]);
 const chosenSelection = ref([]);
 const currentChosenRow = ref(null);
+const chosenTableRef = ref(null);
 const candidateSelection = ref([]);
 const candidateTableRef = ref(null);
 const selectedProcess = ref("涂片");
@@ -180,6 +181,12 @@ const handleChosenCurrentChange = (row) => {
   currentChosenRow.value = row;
 };
 
+const syncChosenCurrentRow = async () => {
+  await nextTick();
+  // 同步 el-table 当前行，保证界面高亮和业务选中行一致
+  chosenTableRef.value?.elTableRef?.setCurrentRow(currentChosenRow.value || null);
+};
+
 const handleRemoveChosen = () => {
   if (chosenSelection.value.length == 0) return;
   const removeIds = new Set(chosenSelection.value.map((item) => item.id));
@@ -188,6 +195,7 @@ const handleRemoveChosen = () => {
   if (!currentChosenRow.value || removeIds.has(currentChosenRow.value.id)) {
     currentChosenRow.value = chosenList.value[0] || null;
   }
+  syncChosenCurrentRow();
 };
 
 const handleAddChosen = () => {
@@ -202,6 +210,7 @@ const handleAddChosen = () => {
   if (!currentChosenRow.value && chosenList.value.length > 0) {
     currentChosenRow.value = chosenList.value[0];
   }
+  syncChosenCurrentRow();
 };
 
 const handleProcessRefresh = () => {
@@ -224,6 +233,7 @@ const open = async (data, objProps = {}) => {
   chosenList.value = selectedSamples.value.map((item) => ({ ...item }));
   groupName.value = objProps?.groupName || "";
   currentChosenRow.value = chosenList.value[0] || null;
+  await syncChosenCurrentRow();
   await handleCandidateQuery();
 };
 
@@ -233,6 +243,7 @@ const handleClose = () => {
   selectedSamples.value = [];
   chosenList.value = [];
   currentChosenRow.value = null;
+  chosenTableRef.value?.elTableRef?.setCurrentRow(null);
 };
 
 defineExpose({
