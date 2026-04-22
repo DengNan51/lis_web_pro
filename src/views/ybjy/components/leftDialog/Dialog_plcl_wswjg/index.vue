@@ -70,7 +70,7 @@ import { computed, nextTick, ref } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
-import { ybjy_left_batchMicroCheckQuery } from "@/api/server/ybjy/ybjy_left_yb.js";
+import { ybjy_left_ybxxTableList } from "@/api/server/ybjy/ybjy_left_yb.js";
 import ProcessEditorTp from "./components/ProcessEditorTp.vue";
 import ProcessEditorJz from "./components/ProcessEditorJz.vue";
 import ProcessEditorJd from "./components/ProcessEditorJd.vue";
@@ -122,7 +122,7 @@ const sampleColumns = computed(() => [
     format: (row) => statusMap[row.status] || ""
   },
   { prop: "patientName", label: "姓名", minWidth: 100 },
-  { prop: "applyItemName", label: "申请项目", minWidth: 140, showOverflowTooltip: true },
+  { prop: "itemName", label: "申请项目", minWidth: 140, showOverflowTooltip: true },
   { prop: "barCode", label: "条码号", minWidth: 120, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 120, showOverflowTooltip: true }
 ]);
@@ -133,7 +133,7 @@ const queryForm = ref({
   sampleNoEnd: ""
 });
 
-const buildSampleNos = () => {
+const buildKeyword = () => {
   if (queryForm.value.sampleNoStart && queryForm.value.sampleNoEnd) return `${queryForm.value.sampleNoStart}-${queryForm.value.sampleNoEnd}`;
   if (queryForm.value.sampleNoStart) return `${queryForm.value.sampleNoStart}`;
   if (queryForm.value.sampleNoEnd) return `${queryForm.value.sampleNoEnd}`;
@@ -143,21 +143,23 @@ const buildSampleNos = () => {
 const getCandidateQueryParams = (params = {}) => {
   return {
     ...params,
+    // 这里按当前 curl 的查询结构请求检验中样本列表
+    keyword: buildKeyword(),
+    queryType: 1,
+    fuzzy: 0,
+    sampleStatus: [1],
+    timeType: 1,
+    startTime: queryForm.value.dateRange?.[0] || "",
+    endTime: queryForm.value.dateRange?.[1] || "",
     groupId: props.groupId,
-    checkType: 1,
-    inspectionDate: queryForm.value.dateRange?.[0] || "",
-    sampleNos: buildSampleNos()
+    sort: 1
   };
 };
 
 const getCandidateListApi = async (params = {}) => {
   if (!props.groupId) return { code: 0, data: [] };
-  const res = await ybjy_left_batchMicroCheckQuery(getCandidateQueryParams(params));
-  if (res?.code == 0 || res?.code == 200) {
-    const list = Array.isArray(res?.data) ? res.data : [];
-    return { ...res, data: list.filter((item) => item.status == 1) };
-  }
-  return { ...res, data: [] };
+  const res = await ybjy_left_ybxxTableList(getCandidateQueryParams(params));
+  return res?.code == 0 || res?.code == 200 ? { ...res, data: Array.isArray(res?.data) ? res.data : [] } : { ...res, data: [] };
 };
 
 const handleCandidateQuery = async () => {
