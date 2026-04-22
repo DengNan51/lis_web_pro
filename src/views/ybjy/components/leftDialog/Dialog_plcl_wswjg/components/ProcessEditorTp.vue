@@ -13,10 +13,10 @@
       <template v-for="col in editableCols" :key="col.prop" #[col.prop]="{ row }">
         <template v-if="row.__editing">
           <el-input v-if="col.editorType == 'input'" v-model="row[col.prop]" />
-          <el-select v-else-if="col.editorType == 'select'" v-model="row[col.prop]" clearable filterable allow-create default-first-option class="w-full">
+          <el-select v-else-if="col.editorType == 'select'" v-model="row[col.prop]" clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row)">
             <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
-          <el-select v-else v-model="row[col.prop]" multiple clearable filterable allow-create default-first-option class="w-full">
+          <el-select v-else v-model="row[col.prop]" multiple clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row)">
             <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
         </template>
@@ -69,7 +69,7 @@ const mapApiColsToUiCols = (apiCols = []) => {
         .map((o) => {
           const value = o?.result;
           if (!value && value != 0) return null;
-          return { label: String(value), value: String(value) };
+          return { label: String(value), value: String(value), warnLevel: o?.warnLevel };
         })
         .filter(Boolean);
       const multiple = c?.multipliedResultFlag == 1 || c?.multipliedResultFlag == "1" || c?.multipliedResultFlag == true;
@@ -143,6 +143,46 @@ const normalizeRowForEdit = (row) => {
   });
 };
 
+const toNumberOrZero = (val) => {
+  const num = Number(val);
+  return Number.isFinite(num) ? num : 0;
+};
+
+const getSelectedOptionsForCol = (row, col) => {
+  const value = row?.[col?.prop];
+  if (!value && value != 0) return [];
+  const values = Array.isArray(value) ? value : [value];
+  const options = Array.isArray(col?.options) ? col.options : [];
+  return values
+    .map((item) => {
+      const current = String(item);
+      return options.find((opt) => String(opt?.value) == current || String(opt?.label) == current) || null;
+    })
+    .filter(Boolean);
+};
+
+const handleDynamicSelectChange = (row) => {
+  if (!row) return;
+  let maxWarnLevel = 0;
+  const alertContent = [];
+  (editableCols.value || []).forEach((col) => {
+    if (!col?.prop || col.editorType == "input") return;
+    const selectedOptions = getSelectedOptionsForCol(row, col);
+    selectedOptions.forEach((opt) => {
+      const warnLevel = toNumberOrZero(opt?.warnLevel);
+      maxWarnLevel = Math.max(maxWarnLevel, warnLevel);
+      if (warnLevel == 3) {
+        alertContent.push({
+          columnName: col.label || col.prop,
+          result: opt?.value || opt?.label
+        });
+      }
+    });
+  });
+  row.alertLevel = String(maxWarnLevel);
+  row.alertContent = alertContent;
+};
+
 const ensureRowFields = (row, useDefault) => {
   // 保证每行都具备动态字段，避免表格渲染和保存时缺字段
   (editableCols.value || []).forEach((col) => {
@@ -163,7 +203,11 @@ const buildPayload = (row) => {
     if (!col?.prop || col.editorType != "multi-select") return;
     payload[col.prop] = Array.isArray(row[col.prop]) ? row[col.prop].join(",") : row[col.prop];
   });
-  payload.sampleId = payload.sampleId || props.sampleRow?.id;
+  // 保存接口按 applyId 提交，sampleRow.id 就是当前检验单主键
+  payload.applyId = payload.applyId || props.sampleRow?.id;
+  delete payload.sampleId;
+  if (!payload.alertLevel && payload.alertLevel != 0) payload.alertLevel = "0";
+  if (!Array.isArray(payload.alertContent)) payload.alertContent = [];
   payload.stainingProcess = processName;
   return payload;
 };
@@ -201,6 +245,7 @@ const loadRows = async () => {
         const row = { ...item, __editing: false };
         // 历史数据兜底：接口未返回染色过程时，统一补成当前工艺名
         if (!row.stainingProcess) row.stainingProcess = processName;
+        if (!row.applyId) row.applyId = props.sampleRow?.id;
         ensureRowFields(row, false);
         return row;
       });
@@ -241,13 +286,16 @@ const handleAdd = () => {
     return;
   }
   const row = {
-    sampleId: props.sampleRow.id,
+    applyId: props.sampleRow.id,
     __editing: true,
-    stainingProcess: processName
+    stainingProcess: processName,
+    alertLevel: "0",
+    alertContent: []
   };
   // 新增默认进入编辑态，并按列规则初始化字段
   ensureRowFields(row, true);
   normalizeRowForEdit(row);
+  handleDynamicSelectChange(row);
   tableData.value.push(row);
   currentRow.value = row;
 };
