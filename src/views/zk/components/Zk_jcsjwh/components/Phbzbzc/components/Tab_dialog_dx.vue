@@ -37,6 +37,11 @@
         </template>
       </ShowTable>
     </div>
+    <!--<div class="flex items-center mt-3 pt-3 border-t">-->
+    <!--  <div class="ml-auto flex gap-2">-->
+    <!--    <el-button @click="handleCopyPrevious">复制上次批号设置值</el-button>-->
+    <!--  </div>-->
+    <!--</div>-->
     <!-- 特殊处理编辑弹框 -->
     <Dialog_dx_edit_special ref="dialogEditSpecialRef" />
   </div>
@@ -47,6 +52,15 @@ import { ref } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_dx_edit_special from "./Dialog_dx_edit_special.vue";
+import {
+  phzbzc_getLastSettings //查询上次批号设置值
+} from "@/api/server/zk/Zkjcsjwh.js";
+
+const props = defineProps({
+  basicInfo: { type: Object, default: () => ({}) },
+  searchInstrumentId: { type: [Number, String], default: 0 },
+  selectedPh: { type: Object, default: () => ({}) }
+});
 
 const tableRef = ref();
 const dialogEditSpecialRef = ref(); // 特殊处理编辑弹框引用
@@ -101,6 +115,29 @@ const updateSpecialInfo = (rowIndex, newSpecialInfo) => {
     tableData.value[rowIndex].qualitativeDescription = specialInfo.map(item => item.label + item.result).join(",");
     console.log(`已更新第 ${rowIndex + 1} 行（${tableData.value[rowIndex].itemName}）的 dynamicPanelJson:`, specialInfo);
   }
+};
+
+/**
+ * 复制上次批号设置值
+ */
+const handleCopyPrevious = () => {
+  // 需要换接口
+  phzbzc_getLastSettings({
+    materialBatchId: props.selectedPh.id
+  }).then((res) => {
+    if (res.code == 200) {
+      ElMessage.success("复制成功");
+      // 通过 itemId 匹配并回填定性配置字段
+      tableData.value.forEach((item) => {
+        const targetItem = res.data?.details.find((i) => i.itemId == item.itemId);
+        if (targetItem) {
+          item.qualitativeDescription = targetItem.qualitativeDescription;
+          item.specialHandle = targetItem.specialHandle;
+          item.dynamicPanelJson = targetItem.dynamicPanelJson;
+        }
+      });
+    }
+  });
 };
 
 /**
