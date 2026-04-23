@@ -1,7 +1,7 @@
 <template>
   <div class="h-full flex flex-col min-h-0">
     <div class="mb-2 flex items-center gap-2">
-      <el-button type="primary" :disabled="!hasSampleRows" @click="handleAdd">新增</el-button>
+      <el-button type="primary" :disabled="!hasSampleRows || !colsLoaded" @click="handleAdd">新增</el-button>
       <el-button type="success" :disabled="!hasSampleRows" @click="handleSave">保存</el-button>
       <el-button type="danger" plain :disabled="!currentRow" @click="handleDelete">删除</el-button>
     </div>
@@ -87,6 +87,7 @@ const dynamicCols = ref([]);
 const cultureDynamicCols = ref([]);
 const currentRow = ref(null);
 const cultureCurrentRow = ref(null);
+const colsLoaded = ref(false);
 const hasSampleRows = computed(() => Array.isArray(props.sampleRows) && props.sampleRows.length > 0);
 const currentSampleId = computed(() => props.sampleRows?.[0]?.id);
 const currentCultureRows = computed(() => {
@@ -275,9 +276,11 @@ const buildCulturePayload = (row, parentRow) => {
 
 // 每个类型独立加载列配置，后续接口差异直接在本文件改动
 const loadCols = async () => {
+  colsLoaded.value = false;
   if (!currentSampleId.value && currentSampleId.value != 0) {
     dynamicCols.value = [];
     cultureDynamicCols.value = [];
+    colsLoaded.value = true;
     return;
   }
   try {
@@ -289,6 +292,8 @@ const loadCols = async () => {
   } catch (error) {
     dynamicCols.value = [];
     cultureDynamicCols.value = [];
+  } finally {
+    colsLoaded.value = true;
   }
 };
 
