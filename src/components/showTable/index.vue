@@ -103,6 +103,7 @@ const props = defineProps({
   selectionWidth: { type: [Number, String], default: 55 }, //多选列宽度
   selectable: { type: Function, default: null }, //是否可选择
   rowClickToSelect: { type: Boolean, default: false }, //点击行是否自动勾选（需配合isShowSelection使用）
+  rowClickSingleSelect: { type: Boolean, default: false }, //点击行时清空已有勾选，只保留当前行
   isShowOperate: { type: Boolean, default: false }, //是否展示table操作列
   indexType: { type: Boolean, default: true }, //是否展示序号
   pageOrgin: { type: String, default: "" }, //来自哪个页面
@@ -169,11 +170,26 @@ const handleRowClick = (row, column, event) => {
   // 先发出点击事件，让父组件处理单选逻辑
   emits("handleRowClick", row, column, event);
 
-  // 只有同时开启了多选和点击行勾选功能才执行多选逻辑
-  if (!props.isShowSelection || !props.rowClickToSelect) return;
+  // 只有开启了勾选列，点击行勾选逻辑才生效
+  if (!props.isShowSelection) return;
 
   // 如果点击的是多选框列，不处理（多选框有自己的逻辑）
   if (column && column.type === "selection") return;
+
+  // 行点击单选模式：每次点击行都只保留当前这一行勾选
+  if (props.rowClickSingleSelect) {
+    elTableRef.value?.clearSelection?.();
+    elTableRef.value?.toggleRowSelection(row, true);
+
+    // 同步当前高亮行，保证界面状态一致
+    if (props.highlightCurrentRow) {
+      elTableRef.value?.setCurrentRow(row);
+    }
+    return;
+  }
+
+  // 普通点击行勾选模式：沿用原来的切换逻辑
+  if (!props.rowClickToSelect) return;
 
   // 判断当前行是否已勾选
   const isSelected = selectedRows.value.includes(row);
