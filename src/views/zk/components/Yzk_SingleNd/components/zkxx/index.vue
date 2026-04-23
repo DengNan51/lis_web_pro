@@ -339,7 +339,7 @@ const getLeftListApi = async (params) => {
       return {
         code: 200,
         data: {
-          records: res.data || [],
+          records: res.data?.filter(item => item.qcType != null) || [],
           total: res.data?.length || 0
         }
       };
