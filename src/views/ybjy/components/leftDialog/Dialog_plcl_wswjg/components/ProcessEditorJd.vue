@@ -124,6 +124,7 @@ const getStaticSelectApi = async (options = []) => {
 };
 
 const getDrugSensitiveSelectApi = async (params = {}) => {
+  // 药敏组下拉由当前分组和当前样本共同限定
   const payload = {
     groupId: params?.groupId || null,
     sampleId: params?.sampleId || null
@@ -133,6 +134,7 @@ const getDrugSensitiveSelectApi = async (params = {}) => {
 };
 
 const getMicrobeSelectApi = async (params = {}) => {
+  // 微生物下拉依赖药敏组，未选药敏组时按接口默认规则拉取
   const payload = params?.sensitivityId || params?.sensitivityId == 0 ? { sensitivityId: params.sensitivityId } : {};
   const res = await jd_microListt(payload);
   return res?.code == 0 || res?.code == 200 ? { ...res, data: Array.isArray(res?.data) ? res.data : [] } : { ...res, data: [] };
@@ -326,6 +328,7 @@ const handleMicrobeDropdownOpen = async (row) => {
 
 const handleDrugSensitiveChange = async (sensitivityId, row, selectedItem) => {
   if (!row) return;
+  // 药敏组变化后清空微生物相关字段，避免旧数据残留
   const option = selectedItem || (drugSensitiveOptions.value || []).find((item) => String(item?.sensitivityId) == String(sensitivityId));
   row.sensitivityId = sensitivityId || null;
   row.drugSensitivityGroup = option?.drugSensitivityGroup || "";
@@ -338,6 +341,7 @@ const handleDrugSensitiveChange = async (sensitivityId, row, selectedItem) => {
 
 const handleMicrobeChange = (microbeId, row, selectedItem) => {
   if (!row) return;
+  // 微生物变更时反向回填药敏组与革兰氏染色
   const option = selectedItem || (row.__microbeOptions || []).find((item) => String(item?.microbeId) == String(microbeId));
   row.microbeId = microbeId || null;
   row.microbeCode = option?.microbeCode || "";
@@ -431,6 +435,7 @@ const handleSave = async () => {
     return;
   }
   try {
+    // 鉴定提交按行打包，附带左侧多选样本信息
     const rowPayload = (tableData.value || []).map((row) => buildPayload(row));
     const selectedSampleIds = props.sampleRows.map((item) => item?.id).filter((id) => id || id == 0);
     // 预留接口按“编辑行 + 已选检验单多选数据”提交

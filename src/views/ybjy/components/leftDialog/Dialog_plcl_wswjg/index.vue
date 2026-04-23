@@ -112,6 +112,7 @@ const candidateTableRef = ref(null);
 const selectedProcess = ref("涂片");
 
 const processOptions = computed(() => ["涂片", "接种", "鉴定"]);
+// 右侧编辑区按流程名动态切换组件
 const processComponentMap = {
   涂片: ProcessEditorTp,
   接种: ProcessEditorJz,
@@ -148,6 +149,7 @@ const queryForm = ref({
 });
 
 const buildKeyword = () => {
+  // 样本号查询支持起止区间、单值两种输入
   if (queryForm.value.sampleNoStart && queryForm.value.sampleNoEnd) return `${queryForm.value.sampleNoStart}-${queryForm.value.sampleNoEnd}`;
   if (queryForm.value.sampleNoStart) return `${queryForm.value.sampleNoStart}`;
   if (queryForm.value.sampleNoEnd) return `${queryForm.value.sampleNoEnd}`;
@@ -202,6 +204,7 @@ const syncChosenCurrentRow = async () => {
 
 const handleRemoveChosen = () => {
   if (chosenSelection.value.length == 0) return;
+  // 已选检验单移除后，同步维护当前编辑行
   const removeIds = new Set(chosenSelection.value.map((item) => item.id));
   chosenList.value = chosenList.value.filter((item) => !removeIds.has(item.id));
   chosenSelection.value = [];
@@ -213,6 +216,7 @@ const handleRemoveChosen = () => {
 
 const handleAddChosen = () => {
   if (candidateSelection.value.length == 0) return;
+  // 以 id 去重，避免同一检验单重复加入已选列表
   const selectedMap = new Map(chosenList.value.map((item) => [item.id, item]));
   const toAdd = candidateSelection.value.filter((item) => !selectedMap.has(item.id));
   if (toAdd.length == 0) {
@@ -239,6 +243,7 @@ const resetState = () => {
 };
 
 const open = async (data, objProps = {}) => {
+  // 弹窗打开时重建“已选检验单”并触发左侧候选表查询
   visible.value = true;
   resetState();
   selectedProcess.value = processOptions.value[0];

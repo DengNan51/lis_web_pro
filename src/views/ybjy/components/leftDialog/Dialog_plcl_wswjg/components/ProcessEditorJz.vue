@@ -378,6 +378,7 @@ const handleMediumChange = (mediumId, row, selectedItem) => {
 };
 
 const buildCulturePayload = (row, parentRow) => {
+  // 培养观察数据挂在接种记录下提交，父记录 id 对应 inoculationId
   const payload = buildPayload(row, cultureEditableCols.value);
   if (parentRow?.id || parentRow?.id == 0) payload.inoculationId = parentRow.id;
   delete payload.sampleId;
@@ -470,6 +471,7 @@ const handleCultureAdd = () => {
     ElMessage.warning("请先选择一条接种记录");
     return;
   }
+  // 培养观察作为当前接种行的子数据，只能在已选接种行下新增
   if (!Array.isArray(currentRow.value.cultureRows)) currentRow.value.cultureRows = [];
   const row = {
     __editing: true,
@@ -510,6 +512,7 @@ const handleSave = async () => {
     return;
   }
   try {
+    // 接种保存按父子结构提交：rows 是接种，cultureList 是每行下的培养观察
     const rowPayload = (tableData.value || []).map((row) => {
       const payload = buildPayload(row, editableCols.value);
       payload.applyId = payload.applyId || currentSampleId.value;

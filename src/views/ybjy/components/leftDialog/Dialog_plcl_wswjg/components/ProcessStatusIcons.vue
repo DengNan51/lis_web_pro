@@ -1,5 +1,6 @@
 <template>
   <div class="flex items-center justify-center">
+    <!-- alertLevel 控制异常/危急/警告图标 -->
     <el-tooltip v-if="row.alertLevel == '1' || row.alertLevel == '2'" content="异常" placement="top">
       <img :src="jgIcon" class="w-4 h-4" alt="" />
     </el-tooltip>
@@ -9,6 +10,7 @@
     <el-tooltip v-else-if="row.alertLevel == '5' || row.alertLevel == '6'" content="警告" placement="top">
       <img :src="yzjgIcon" class="w-4 h-4" alt="" />
     </el-tooltip>
+    <!-- 下面三组标识允许与 alertLevel 图标并存 -->
     <el-tooltip v-if="row.isCriticalSent == 2" content="发送失败" placement="top">
       <img :src="fbsbIcon" class="w-4 h-4" alt="" />
     </el-tooltip>
