@@ -2,39 +2,38 @@
   <div class="h-full flex flex-col min-h-0">
     <div class="mb-2 flex items-center gap-2">
       <el-button type="primary" :disabled="!props.sampleRow" @click="handleAdd">新增</el-button>
-      <el-button v-if="!currentRow?.__editing" type="primary" :disabled="!currentRow" @click="handleEdit">编辑</el-button>
-      <el-button v-else :disabled="!currentRow" @click="handleCancelEdit">取消</el-button>
       <el-button type="success" :disabled="!props.sampleRow" @click="handleSave">保存</el-button>
       <el-button type="danger" plain :disabled="!currentRow" @click="handleDelete">删除</el-button>
     </div>
-    <ShowTable ref="tableRef" class="h-full" v-loading="loading" :columns="tableColumns" :data="tableData" :pagination-is-show="false" :index-type="false" :highlight-current-row="true" @handleRowClick="handleCurrentChange">
-      <template #status="{ row }">
-        <ProcessStatusIcons :row="row" />
-      </template>
-      <template v-for="col in editableCols" :key="col.prop" #[col.prop]="{ row }">
-        <template v-if="row.__editing">
-          <el-input v-if="col.editorType == 'input'" v-model="row[col.prop]" />
-          <el-select v-else-if="col.editorType == 'select'" v-model="row[col.prop]" clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row)">
-            <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
-          </el-select>
-          <el-select v-else v-model="row[col.prop]" multiple clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row)">
-            <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
-          </el-select>
+    <el-table class="h-full" v-loading="loading" :data="tableData" border highlight-current-row @row-click="handleCurrentChange">
+      <el-table-column v-for="col in tableColumns" :key="col.prop" :prop="col.prop" :label="col.label" :width="col.width" :min-width="col.minWidth" :align="col.align || 'left'">
+        <template #default="{ row }">
+          <template v-if="col.prop == 'status'">
+            <ProcessStatusIcons :row="row" />
+          </template>
+          <template v-else-if="col.editorType && row.__editing">
+            <el-input v-if="col.editorType == 'input'" v-model="row[col.prop]" />
+            <el-select v-else-if="col.editorType == 'select'" v-model="row[col.prop]" clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row)">
+              <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
+            </el-select>
+            <el-select v-else v-model="row[col.prop]" multiple clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row)">
+              <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
+            </el-select>
+          </template>
+          <template v-else>
+            <span>{{ formatCell(row[col.prop]) }}</span>
+          </template>
         </template>
-        <template v-else>
-          <span>{{ formatCell(row[col.prop]) }}</span>
-        </template>
-      </template>
-    </ShowTable>
+      </el-table-column>
+    </el-table>
   </div>
 </template>
 
 <script setup>
-import { computed, nextTick, ref, watch } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
-import ShowTable from "@/components/showTable/index.vue";
+import { computed, ref, watch } from "vue";
+import { ElMessage } from "element-plus";
 import ProcessStatusIcons from "./ProcessStatusIcons.vue";
-import { jz_delete, jz_list, jz_save, tab_column_property } from "@/api/server/ybjy/ybjy_right_wsw.js";
+import { tab_column_property } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
 const emits = defineEmits(["refresh"]);
 const props = defineProps({
@@ -54,7 +53,6 @@ const loading = ref(false);
 const tableData = ref([]);
 const dynamicCols = ref([]);
 const currentRow = ref(null);
-const tableRef = ref(null);
 
 const formatCell = (val) => {
   if (Array.isArray(val)) return val.join(",");
@@ -220,52 +218,14 @@ const loadCols = async () => {
 };
 
 const loadRows = async () => {
-  if (!props.sampleRow?.id) {
-    tableData.value = [];
-    currentRow.value = null;
-    syncTableCurrentRow(null);
-    return;
-  }
-  try {
-    loading.value = true;
-    const res = await jz_list({
-      groupId: props.groupId || null,
-      sampleId: props.sampleRow.id
-    });
-    if (res?.code == 0 || res?.code == 200) {
-      const list = Array.isArray(res?.data) ? res.data : [];
-      tableData.value = list.map((item) => {
-        const row = { ...item, __editing: false };
-        if (!row.applyId) row.applyId = props.sampleRow?.id;
-        ensureRowFields(row, false);
-        return row;
-      });
-      // 列表加载后不默认选中首行，交给用户手动选择
-      currentRow.value = null;
-      syncTableCurrentRow(null);
-      return;
-    }
-    tableData.value = [];
-    currentRow.value = null;
-    syncTableCurrentRow(null);
-  } catch (error) {
-    tableData.value = [];
-    currentRow.value = null;
-    syncTableCurrentRow(null);
-  } finally {
-    loading.value = false;
-  }
+  // 当前需求只做新增，不请求列表回显
+  tableData.value = [];
+  currentRow.value = null;
 };
 
 const reloadData = async () => {
   await loadCols();
   await loadRows();
-};
-
-const syncTableCurrentRow = (row) => {
-  nextTick(() => {
-    tableRef.value?.elTableRef?.setCurrentRow(row || null);
-  });
 };
 
 watch(
@@ -296,35 +256,12 @@ const handleAdd = () => {
   handleDynamicSelectChange(row);
   tableData.value.push(row);
   currentRow.value = row;
-  // 新增后同步表格当前行高亮，只选中新增行
-  syncTableCurrentRow(row);
 };
 
-const handleEdit = () => {
-  if (!currentRow.value) {
-    ElMessage.warning("请先选择一行");
-    return;
-  }
-  // 进入编辑态前先记录快照，取消时直接回退当前行
-  currentRow.value.__origin = JSON.parse(JSON.stringify(currentRow.value));
-  currentRow.value.__editing = true;
-  normalizeRowForEdit(currentRow.value);
-};
-
-const handleCancelEdit = () => {
-  if (!currentRow.value) return;
-  if (!currentRow.value.id) {
-    tableData.value = tableData.value.filter((item) => item != currentRow.value);
-    // 取消新增行后不默认选中首行
-    currentRow.value = null;
-    syncTableCurrentRow(null);
-    return;
-  }
-  if (currentRow.value.__origin) {
-    Object.assign(currentRow.value, currentRow.value.__origin);
-  }
-  delete currentRow.value.__origin;
-  currentRow.value.__editing = false;
+// 预留新增保存接口：后端完成后在这里替换真实请求
+const jz_add_save_reserve = async (payload) => {
+  console.log("jz_add_save_reserve payload", payload);
+  return { code: -1, message: "新增保存接口未接入" };
 };
 
 const handleSave = async () => {
@@ -334,43 +271,27 @@ const handleSave = async () => {
   }
   try {
     const payload = (tableData.value || []).map((row) => buildPayload(row));
-    const res = await jz_save(payload);
+    const res = await jz_add_save_reserve(payload);
     if (res?.code == 0 || res?.code == 200) {
       ElMessage.success("保存成功");
-      await reloadData();
       emits("refresh");
       return;
     }
-    ElMessage.error(res?.message || "保存失败");
+    ElMessage.warning(res?.message || "新增保存接口未接入");
   } catch (error) {
-    ElMessage.error("保存失败");
+    ElMessage.warning("新增保存接口未接入");
   }
 };
 
-const handleDelete = async () => {
+const handleDelete = () => {
   if (!currentRow.value) {
     ElMessage.warning("请先选择一行");
     return;
   }
-  try {
-    await ElMessageBox.confirm(`确定删除当前${processName}结果吗？`, "提示", {
-      type: "warning",
-      confirmButtonText: "确定",
-      cancelButtonText: "取消"
-    });
-    if (currentRow.value.id) {
-      const res = await jz_delete({ ids: [currentRow.value.id] });
-      if (!(res?.code == 0 || res?.code == 200)) {
-        ElMessage.error(res?.message || "删除失败");
-        return;
-      }
-    }
-    tableData.value = tableData.value.filter((item) => item != currentRow.value);
-    // 删除后不默认选中首行
-    currentRow.value = null;
-    syncTableCurrentRow(null);
-    ElMessage.success("删除成功");
-  } catch (error) {}
+  // 当前需求只维护前端新增行，删除无需请求接口
+  tableData.value = tableData.value.filter((item) => item != currentRow.value);
+  currentRow.value = null;
+  ElMessage.success("删除成功");
 };
 </script>
 

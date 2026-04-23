@@ -8,7 +8,7 @@
             <el-button type="danger" plain :disabled="chosenSelection.length == 0" @click="handleRemoveChosen">移除</el-button>
           </div>
           <div class="h-[250px]">
-            <ShowTable ref="chosenTableRef" :columns="sampleColumns" :data="chosenList" :pagination-is-show="false" :index-type="true" :is-show-selection="true" :selection-width="42" :highlight-current-row="true" @handleSelectionChange="handleChosenSelectionChange" @handleCurrentChange="handleChosenCurrentChange" />
+            <ShowTable ref="chosenTableRef" :columns="sampleColumns" :data="chosenList" :pagination-is-show="false" :index-type="true" :is-show-selection="true" :selection-width="42" :highlight-current-row="false" :row-click-to-select="true" @handleSelectionChange="handleChosenSelectionChange" @handleRowClick="handleChosenRowClick" />
           </div>
         </div>
 
@@ -34,7 +34,8 @@
               :index-type="true"
               :is-show-selection="true"
               :selection-width="42"
-              :highlight-current-row="true"
+              :highlight-current-row="false"
+              :row-click-to-select="true"
               @handleSelectionChange="handleCandidateSelectionChange"
             />
           </div>
@@ -176,7 +177,7 @@ const handleCandidateSelectionChange = (rows) => {
   candidateSelection.value = rows;
 };
 
-const handleChosenCurrentChange = (row) => {
+const handleChosenRowClick = (row) => {
   if (!row) return;
   currentChosenRow.value = row;
 };
