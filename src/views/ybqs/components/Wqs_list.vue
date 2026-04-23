@@ -26,8 +26,8 @@
     <!-- 按钮和统计信息 -->
     <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
       <div class="flex items-center gap-2">
-        <el-button type="primary" @click="handelConfig('ybqs')">样本签收</el-button>
-        <el-button @click="handelConfig('qrqs')">确认签收</el-button>
+        <el-button type="primary" @click="handelConfig('ybqs')">签收窗口</el-button>
+        <el-button type="primary" @click="handelConfig('qrqs')">确认签收</el-button>
         <el-button @click="handelConfig('sqd')">申请单</el-button>
         <el-button @click="handelConfig('ysd')">运送单</el-button>
         <el-button @click="handelConfig('print_zdzm')">重打条码</el-button>
