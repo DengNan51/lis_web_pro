@@ -1,6 +1,6 @@
 <template>
   <div class="h-full flex flex-col min-h-0">
-    <div class="mb-2 flex items-center gap-2">
+    <div class="mb-2 flex items-center">
       <el-button type="primary" :disabled="!hasSampleRows || !colsLoaded" @click="handleAdd">新增</el-button>
       <el-button type="success" :disabled="!hasSampleRows" @click="handleSave">保存</el-button>
       <el-button type="danger" plain :disabled="!currentRow" @click="handleDelete">删除</el-button>
