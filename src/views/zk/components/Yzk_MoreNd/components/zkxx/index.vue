@@ -377,11 +377,11 @@ const updateChartData = _.debounce(async (config) => {
 
   // qcType: 1=定性，0=定量（LJ/Z）
   const quantitativeBatchIds = selectedRows
-    .filter((r) => r.qcType == "0" || r.qcType === 0 || r.qcType === undefined || r.qcType === null)
+    .filter((r) => r.qcType == 0 && r.qcType != null)
     .map((r) => r.batchId)
     .filter((id) => id);
   const qualitativeBatchIds = selectedRows
-    .filter((r) => r.qcType == "1" || r.qcType === 1)
+    .filter((r) => r.qcType == 1 && r.qcType != null)
     .map((r) => r.batchId)
     .filter((id) => id);
 
