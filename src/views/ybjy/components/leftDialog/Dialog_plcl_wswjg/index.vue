@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="批量编辑微生物结果" width="80%" :close-on-click-modal="false" @close="handleClose">
+  <el-dialog v-model="visible" title="批量微生物结果" width="80%" :close-on-click-modal="false" @close="handleClose">
     <div class="flex gap-3" style="height: 780px">
       <div class="w-[740px] flex flex-col gap-3">
         <div class="border border-[#e5e6eb]">
@@ -8,7 +8,19 @@
             <el-button type="danger" plain :disabled="chosenSelection.length == 0" @click="handleRemoveChosen">移除</el-button>
           </div>
           <div class="h-[250px]">
-            <ShowTable ref="chosenTableRef" :columns="sampleColumns" :data="chosenList" :pagination-is-show="false" :index-type="true" :is-show-selection="true" :selection-width="42" :highlight-current-row="false" :row-click-to-select="true" @handleSelectionChange="handleChosenSelectionChange" @handleRowClick="handleChosenRowClick" />
+            <ShowTable
+              ref="chosenTableRef"
+              :columns="sampleColumns"
+              :data="chosenList"
+              :pagination-is-show="false"
+              :index-type="true"
+              :is-show-selection="true"
+              :selection-width="42"
+              :highlight-current-row="false"
+              :row-click-to-select="true"
+              @handleSelectionChange="handleChosenSelectionChange"
+              @handleRowClick="handleChosenRowClick"
+            />
           </div>
         </div>
 
@@ -58,7 +70,7 @@
         <div v-else class="flex-1 min-h-0 flex flex-col">
           <div class="text-[15px] font-semibold mb-2">{{ selectedProcess }}</div>
           <!--<KeepAlive>-->
-            <component class="flex-1" :is="currentProcessComponent" :group-id="props.groupId" :sample-rows="chosenSelection" @refresh="handleProcessRefresh" />
+          <component class="flex-1" :is="currentProcessComponent" :group-id="props.groupId" :sample-rows="chosenSelection" @refresh="handleProcessRefresh" />
           <!--</KeepAlive>-->
         </div>
       </div>

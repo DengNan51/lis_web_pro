@@ -12,16 +12,30 @@
             <ProcessStatusIcons :row="row" />
           </template>
           <template v-else-if="col.editorType && row.__editing">
-            <el-input v-if="col.editorType == 'input'" v-model="row[col.prop]" />
-            <el-select v-else-if="col.editorType == 'select'" v-model="row[col.prop]" clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row)">
-              <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
+            <el-select v-if="col.prop == 'sensitivityId'" v-model="row.sensitivityId" filterable clearable default-first-option class="w-full" @change="(value) => handleDrugSensitiveChange(value, row)">
+              <el-option v-for="opt in drugSensitiveOptions" :key="opt.sensitivityId" :value="opt.sensitivityId" :label="opt.drugSensitivityGroup" />
             </el-select>
-            <el-select v-else v-model="row[col.prop]" multiple clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row)">
+            <el-select
+              v-else-if="col.prop == 'microbeId'"
+              v-model="row.microbeId"
+              filterable
+              clearable
+              default-first-option
+              class="w-full"
+              @visible-change="(v) => v && handleMicrobeDropdownOpen(row)"
+              @change="(value) => handleMicrobeChange(value, row)"
+            >
+              <el-option v-for="opt in row.__microbeOptions || []" :key="opt.microbeId" :value="opt.microbeId" :label="opt.microbeName" />
+            </el-select>
+            <el-input v-else-if="getEditorType(row, col) == 'input'" v-model="row[col.prop]" />
+            <el-select v-else-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row)">
               <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
             </el-select>
           </template>
           <template v-else>
-            <span>{{ formatCell(row[col.prop]) }}</span>
+            <span v-if="col.prop == 'sensitivityId'">{{ row.drugSensitivityGroup }}</span>
+            <span v-else-if="col.prop == 'microbeId'">{{ row.microbeName }}</span>
+            <span v-else>{{ formatCell(row[col.prop]) }}</span>
           </template>
         </template>
       </el-table-column>
@@ -33,7 +47,7 @@
 import { computed, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ProcessStatusIcons from "./ProcessStatusIcons.vue";
-import { tab_column_property } from "@/api/server/ybjy/ybjy_right_wsw.js";
+import { tab_column_property, jd_drugSensitive_list, jd_microListt } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
 const emits = defineEmits(["refresh"]);
 const props = defineProps({
@@ -47,11 +61,11 @@ const props = defineProps({
   }
 });
 
-const processName = "鉴定";
 const tableType = "JD";
 const loading = ref(false);
 const tableData = ref([]);
 const dynamicCols = ref([]);
+const drugSensitiveOptions = ref([]);
 const currentRow = ref(null);
 const colsLoaded = ref(false);
 const hasSampleRows = computed(() => Array.isArray(props.sampleRows) && props.sampleRows.length > 0);
@@ -62,11 +76,36 @@ const formatCell = (val) => {
   return val || "";
 };
 
+const getEditorType = (row, col) => {
+  if (typeof col?.editorType == "function") return col.editorType(row);
+  return col?.editorType || "input";
+};
+
+const getSelectMultiple = (row, col) => {
+  if (typeof col?.multiple == "function") return !!col.multiple(row);
+  return !!col?.multiple;
+};
+
+const splitCommaString = (val) => {
+  if (!val) return [];
+  return String(val)
+    .split(",")
+    .map((x) => x.trim())
+    .filter((x) => x);
+};
+
+const joinToCommaString = (val) => {
+  if (Array.isArray(val)) return val.filter((x) => x).join(",");
+  return val || "";
+};
+
 const mapApiColsToUiCols = (apiCols = []) => {
   return (apiCols || [])
     .map((c) => {
       const prop = String(c?.property || "").trim();
       if (!prop) return null;
+      const type = Number(c?.type);
+      const isSelect = type == 1;
       const rawOptions = Array.isArray(c?.commonList) ? c.commonList : [];
       const options = rawOptions
         .map((o) => {
@@ -76,18 +115,13 @@ const mapApiColsToUiCols = (apiCols = []) => {
         })
         .filter(Boolean);
       const multiple = c?.multipliedResultFlag == 1 || c?.multipliedResultFlag == "1" || c?.multipliedResultFlag == true;
-      const hasDefault = c?.defaultValue || c?.defaultValue == 0;
-      const hasCommon = options.length > 0;
-      let editorType = "input";
-      if (hasDefault && hasCommon && !multiple) editorType = "select";
-      if (hasDefault && hasCommon && multiple) editorType = "multi-select";
-      if (!hasDefault && hasCommon && !multiple) editorType = "select";
-      if (!hasDefault && hasCommon && multiple) editorType = "multi-select";
       return {
         prop,
         label: c?.columnName || prop,
         options,
-        editorType,
+        editorType: () => (isSelect ? "select" : "input"),
+        multiple,
+        isDynamic: true,
         defaultValue: c?.defaultValue || c?.defaultValue == 0 ? String(c.defaultValue) : ""
       };
     })
@@ -101,7 +135,10 @@ const tableColumns = computed(() => {
       label: "状态",
       width: 90,
       align: "center"
-    }
+    },
+    { prop: "sensitivityId", label: "药敏组", minWidth: 120, editorType: "select" },
+    { prop: "microbeId", label: "微生物", minWidth: 120, editorType: "select" },
+    { prop: "gramStain", label: "革兰氏染色", minWidth: 120 }
   ];
   // 动态列按接口返回顺序展示
   (dynamicCols.value || []).forEach((dynamicCol) => {
@@ -110,6 +147,8 @@ const tableColumns = computed(() => {
       label: dynamicCol.label,
       minWidth: 140,
       editorType: dynamicCol.editorType,
+      multiple: dynamicCol.multiple,
+      isDynamic: true,
       options: dynamicCol.options,
       defaultValue: dynamicCol.defaultValue
     });
@@ -126,19 +165,11 @@ const editableCols = computed(() => {
 const normalizeRowForEdit = (row) => {
   (editableCols.value || []).forEach((col) => {
     if (!col?.prop) return;
-    if (col.editorType != "multi-select") {
-      if (Array.isArray(row[col.prop])) row[col.prop] = row[col.prop].join(",");
-      return;
-    }
+    const isSelect = getEditorType(row, col) == "select";
+    const isMultiple = getSelectMultiple(row, col);
+    if (!isSelect || !isMultiple) return;
     if (Array.isArray(row[col.prop])) return;
-    if (!row[col.prop]) {
-      row[col.prop] = [];
-      return;
-    }
-    row[col.prop] = String(row[col.prop])
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
+    row[col.prop] = splitCommaString(row[col.prop]);
   });
 };
 
@@ -165,7 +196,8 @@ const handleDynamicSelectChange = (row) => {
   let maxWarnLevel = 0;
   const alertContent = [];
   (editableCols.value || []).forEach((col) => {
-    if (!col?.prop || col.editorType == "input") return;
+    if (!col?.prop || !col?.isDynamic) return;
+    if (getEditorType(row, col) != "select") return;
     const selectedOptions = getSelectedOptionsForCol(row, col);
     selectedOptions.forEach((opt) => {
       const warnLevel = toNumberOrZero(opt?.warnLevel);
@@ -183,28 +215,107 @@ const handleDynamicSelectChange = (row) => {
 };
 
 const ensureRowFields = (row, useDefault) => {
-  (editableCols.value || []).forEach((col) => {
+  (dynamicCols.value || []).forEach((col) => {
     if (!col?.prop) return;
     if (row[col.prop] || row[col.prop] == 0) return;
     if (useDefault) {
-      row[col.prop] = col.editorType == "multi-select" ? (col.defaultValue ? [col.defaultValue] : []) : col.defaultValue;
+      const isSelect = getEditorType(row, col) == "select";
+      const isMultiple = getSelectMultiple(row, col);
+      row[col.prop] = isSelect && isMultiple ? splitCommaString(col.defaultValue) : col.defaultValue;
       return;
     }
-    row[col.prop] = col.editorType == "multi-select" ? [] : "";
+    const isSelect = getEditorType(row, col) == "select";
+    const isMultiple = getSelectMultiple(row, col);
+    row[col.prop] = isSelect && isMultiple ? [] : "";
   });
 };
 
 const buildPayload = (row) => {
-  const { __editing, __origin, ...payload } = row;
+  const { __editing, __origin, __microbeOptions, status, ...payload } = row;
   (editableCols.value || []).forEach((col) => {
-    if (!col?.prop || col.editorType != "multi-select") return;
-    payload[col.prop] = Array.isArray(row[col.prop]) ? row[col.prop].join(",") : row[col.prop];
+    if (!col?.prop) return;
+    if (!getSelectMultiple(row, col)) return;
+    payload[col.prop] = joinToCommaString(payload[col.prop]);
   });
   payload.applyReportId = payload.applyReportId || currentSampleId.value;
   delete payload.sampleId;
   if (!payload.alertLevel && payload.alertLevel != 0) payload.alertLevel = "0";
   if (!Array.isArray(payload.alertContent)) payload.alertContent = [];
   return payload;
+};
+
+const refreshDrugSensitiveOptions = async () => {
+  if (!hasSampleRows.value) {
+    drugSensitiveOptions.value = [];
+    return;
+  }
+  try {
+    const res = await jd_drugSensitive_list({
+      groupId: props.groupId || null,
+      sampleId: currentSampleId.value
+    });
+    const ok = res?.code == 0 || res?.code == 200;
+    drugSensitiveOptions.value = ok && Array.isArray(res?.data) ? res.data : [];
+  } catch (error) {
+    drugSensitiveOptions.value = [];
+  }
+};
+
+const refreshMicrobeOptionsForRow = async (row) => {
+  if (!row) return;
+  try {
+    const payload = row?.sensitivityId ? { sensitivityId: row.sensitivityId } : {};
+    const res = await jd_microListt(payload);
+    const ok = res?.code == 0 || res?.code == 200;
+    row.__microbeOptions = ok && Array.isArray(res?.data) ? res.data : [];
+  } catch (error) {
+    row.__microbeOptions = [];
+  }
+};
+
+const handleMicrobeDropdownOpen = async (row) => {
+  if (!row) return;
+  if (!Array.isArray(row.__microbeOptions) || !row.__microbeOptions.length) {
+    await refreshMicrobeOptionsForRow(row);
+    return;
+  }
+  const listSensitivityIds = new Set((row.__microbeOptions || []).map((item) => item?.sensitivityId).filter((item) => item || item == 0));
+  if (row?.sensitivityId && listSensitivityIds.size > 0 && !listSensitivityIds.has(row.sensitivityId)) {
+    await refreshMicrobeOptionsForRow(row);
+  }
+};
+
+const handleDrugSensitiveChange = async (sensitivityId, row) => {
+  if (!row) return;
+  const option = (drugSensitiveOptions.value || []).find((item) => String(item?.sensitivityId) == String(sensitivityId));
+  row.sensitivityId = sensitivityId || null;
+  row.drugSensitivityGroup = option?.drugSensitivityGroup || "";
+  row.microbeId = null;
+  row.microbeCode = "";
+  row.microbeName = "";
+  row.gramStain = "";
+  await refreshMicrobeOptionsForRow(row);
+};
+
+const handleMicrobeChange = (microbeId, row) => {
+  if (!row) return;
+  const option = (row.__microbeOptions || []).find((item) => String(item?.microbeId) == String(microbeId));
+  row.microbeId = microbeId || null;
+  row.microbeCode = option?.microbeCode || "";
+  row.microbeName = option?.microbeName || "";
+  row.gramStain = option?.gramStain || "";
+  if (!microbeId) {
+    row.sensitivityId = null;
+    row.drugSensitivityGroup = "";
+    return;
+  }
+  if (!option?.sensitivityId && option?.sensitivityId != 0) {
+    row.sensitivityId = null;
+    row.drugSensitivityGroup = "";
+    return;
+  }
+  row.sensitivityId = option.sensitivityId;
+  row.drugSensitivityGroup = option?.drugSensitivityGroup || row.drugSensitivityGroup || "";
 };
 
 // 每个类型独立加载列配置，后续接口差异直接在本文件改动
@@ -233,6 +344,7 @@ const loadRows = async () => {
 };
 
 const reloadData = async () => {
+  await refreshDrugSensitiveOptions();
   await loadCols();
   await loadRows();
 };
@@ -257,6 +369,7 @@ const handleAdd = () => {
   const row = {
     applyReportId: currentSampleId.value,
     __editing: true,
+    __microbeOptions: [],
     alertLevel: "0",
     alertContent: []
   };
