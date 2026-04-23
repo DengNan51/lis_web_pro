@@ -10,6 +10,7 @@ export function usePdfPrint() {
     const pdfViewerRef = ref(null)
     const isPrinting = ref(false) // 添加打印状态标志
     const currentBarCodes = ref('') // 保存当前条码
+    const afterPrintCallback = ref(null) // 打印成功后回调（用于页面刷新）
 
     // 默认基础配置
     const defaultBaseConfig = {
@@ -42,10 +43,12 @@ export function usePdfPrint() {
      * @param {Object} options.specialInputs - 特殊输入
      * @param {String} options.serviceType - 打印服务类型
      * @param {Object} options.queryParams - 打印查询参数
+     * @param {Function} options.afterPrint - 打印成功后执行（比如刷新列表）
      */
     const printPdf = (options = {}) => {
         // 重置打印状态
         isPrinting.value = false
+        afterPrintCallback.value = options.afterPrint
 
         // 保存条码（从 queryParams 中提取）
         if (options.queryParams && options.queryParams.barcode) {
@@ -111,6 +114,13 @@ export function usePdfPrint() {
                     const res = await updatePrintStatus({ barCodes: currentBarCodes.value.split(',') })
                     console.log('打印状态更新成功:', res)
                     ElMessage.success('打印成功')
+                    if (afterPrintCallback.value) {
+                        try {
+                            afterPrintCallback.value()
+                        } catch (callbackError) {
+                            console.error('打印成功后回调执行失败:', callbackError)
+                        }
+                    }
                 } catch (statusError) {
                     console.error('更新打印状态失败:', statusError)
                 }

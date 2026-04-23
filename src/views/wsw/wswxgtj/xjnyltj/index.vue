@@ -39,7 +39,7 @@
 
                 <span class="text-sm text-gray-600">检验项目</span>
                 <searchSelectVal v-model="query.labApplyItem" placeholder="请选择" clearable class="!w-[230px]"
-                    :httpFn="zylxwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+                    :httpFn="xmsz_getTableList" :sendData="{ status: 1, specialtyCode: 3 }" label="tname" value="id" listName="records"
                     pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 230px"
                     @change="labApplyItemChange" />
 
@@ -65,7 +65,7 @@ import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
 import { bacteria_resistance_api, bacteria_resistance__export_api } from "@/api/server/wsw/wswxgtj";
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
-import { zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import { saveAs } from "file-saver";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 
@@ -109,12 +109,12 @@ const columns = [
     { prop: "microbeName", label: "细菌名称", showOverflowTooltip: true },
     { prop: "microbeCount", label: "细菌数量", showOverflowTooltip: true },
     { prop: "antibioticName", label: "抗生素", },
-    { prop: "scount", label: "耐药菌数", },
-    { prop: "sRate", label: "耐药率", showOverflowTooltip: true },
-    { prop: "icount", label: "敏感菌数", showOverflowTooltip: true },
-    { prop: "iRate", label: "敏感率", showOverflowTooltip: true },
-    { prop: "rcount", label: "中介菌数", showOverflowTooltip: true },
-    { prop: "rRate", label: "中介菌率", showOverflowTooltip: true },
+    { prop: "rcount", label: "耐药菌数", },
+    { prop: "rRate", label: "耐药率", showOverflowTooltip: true },
+    { prop: "scount", label: "敏感菌数", showOverflowTooltip: true },
+    { prop: "sRate", label: "敏感率", showOverflowTooltip: true },
+    { prop: "icount", label: "中介菌数", showOverflowTooltip: true },
+    { prop: "iRate", label: "中介菌率", showOverflowTooltip: true },
 ];
 
 const getListApi = async (params) => {
@@ -140,12 +140,12 @@ const getListApi = async (params) => {
             return {
                 code: 200,
                 data: {
-                    records: res.data?.records.map(e=>{
-                        return{
+                    records: res.data?.records.map(e => {
+                        return {
                             ...e,
-                            rRate: `${e.rrate * 100}%`,
-                            iRate: `${e.irate * 100}%`,
-                            sRate: `${e.srate * 100}%`,
+                            sRate: e.srate != null ? `${e.srate}%` : '',
+                            iRate: e.irate != null ? `${e.irate}%` : '',
+                            rRate: e.rrate != null ? `${e.rrate}%` : '',
                         }
                     }) || [],
                     total: res.data?.total || 0

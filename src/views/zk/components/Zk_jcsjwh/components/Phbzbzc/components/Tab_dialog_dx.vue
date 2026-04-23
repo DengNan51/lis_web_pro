@@ -37,6 +37,11 @@
         </template>
       </ShowTable>
     </div>
+    <!--<div class="flex items-center mt-3 pt-3 border-t">-->
+    <!--  <div class="ml-auto flex gap-2">-->
+    <!--    <el-button @click="handleCopyPrevious">复制上次批号设置值</el-button>-->
+    <!--  </div>-->
+    <!--</div>-->
     <!-- 特殊处理编辑弹框 -->
     <Dialog_dx_edit_special ref="dialogEditSpecialRef" />
   </div>
@@ -47,6 +52,15 @@ import { ref } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_dx_edit_special from "./Dialog_dx_edit_special.vue";
+import {
+  phzbzc_getLastSettings //查询上次批号设置值
+} from "@/api/server/zk/Zkjcsjwh.js";
+
+const props = defineProps({
+  basicInfo: { type: Object, default: () => ({}) },
+  searchInstrumentId: { type: [Number, String], default: 0 },
+  selectedPh: { type: Object, default: () => ({}) }
+});
 
 const tableRef = ref();
 const dialogEditSpecialRef = ref(); // 特殊处理编辑弹框引用
@@ -60,6 +74,20 @@ const columns = [
 
 // 表格数据（Mock）
 const tableData = ref([]);
+const TYPE_COLOR_MAP = {
+  1: "#22c55e",
+  2: "#ef4444",
+  3: "#eab308",
+  4: "#6b7280"
+};
+
+// 统一补齐颜色字段，避免动态面板数据只保存文案不保存颜色
+const formatSpecialInfo = (list = []) => {
+  return list.map((item) => ({
+    ...item,
+    color: item.color || TYPE_COLOR_MAP[item.type] || ""
+  }));
+};
 
 /**
  * 特殊处理编辑 - 传递行对象和索引给弹框
@@ -81,11 +109,35 @@ const updateSpecialInfo = (rowIndex, newSpecialInfo) => {
   console.log("newSpecialInfo", newSpecialInfo)
   // 通过索引直接更新表格数据
   if (tableData.value[rowIndex]) {
+    const specialInfo = formatSpecialInfo(newSpecialInfo);
     //newSpecialInfo是list 需要转成json字符串
-    tableData.value[rowIndex].dynamicPanelJson = JSON.stringify(newSpecialInfo);
-    tableData.value[rowIndex].qualitativeDescription = newSpecialInfo.map(item => item.label + item.result).join(",");
-    console.log(`已更新第 ${rowIndex + 1} 行（${tableData.value[rowIndex].itemName}）的 dynamicPanelJson:`, newSpecialInfo);
+    tableData.value[rowIndex].dynamicPanelJson = JSON.stringify(specialInfo);
+    tableData.value[rowIndex].qualitativeDescription = specialInfo.map(item => item.label + item.result).join(",");
+    console.log(`已更新第 ${rowIndex + 1} 行（${tableData.value[rowIndex].itemName}）的 dynamicPanelJson:`, specialInfo);
   }
+};
+
+/**
+ * 复制上次批号设置值
+ */
+const handleCopyPrevious = () => {
+  // 需要换接口
+  phzbzc_getLastSettings({
+    materialBatchId: props.selectedPh.id
+  }).then((res) => {
+    if (res.code == 200) {
+      ElMessage.success("复制成功");
+      // 通过 itemId 匹配并回填定性配置字段
+      tableData.value.forEach((item) => {
+        const targetItem = res.data?.details.find((i) => i.itemId == item.itemId);
+        if (targetItem) {
+          item.qualitativeDescription = targetItem.qualitativeDescription;
+          item.specialHandle = targetItem.specialHandle;
+          item.dynamicPanelJson = targetItem.dynamicPanelJson;
+        }
+      });
+    }
+  });
 };
 
 /**

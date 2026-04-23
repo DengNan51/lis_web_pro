@@ -29,8 +29,8 @@
           placeholder="请选择"
           clearable
           class="!w-[230px]"
-          :httpFn="zylxwh_getTableList"
-          :sendData="{ status: 1 }"
+          :httpFn="xmsz_getTableList"
+          :sendData="{ status: 1, specialtyCode: 3 }"
           label="tname"
           value="id"
           listName="records"
@@ -62,7 +62,7 @@ import { ref, reactive, nextTick, onMounted } from "vue";
 import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
 import { resistance_detail_api, resistance_detail_export_api } from "@/api/server/wsw/wswxgtj";
-import { zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import { saveAs } from "file-saver";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 
@@ -78,7 +78,7 @@ const timeSelectList = [
     value: "1"
   },
   {
-    name: "申请日期",
+    name: "审核日期",
     value: "2"
   }
 ];

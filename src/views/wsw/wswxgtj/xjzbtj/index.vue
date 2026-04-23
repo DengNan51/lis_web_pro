@@ -39,7 +39,7 @@
 
                 <span class="text-sm text-gray-600">检验项目</span>
                 <searchSelectVal v-model="query.labApplyItem" placeholder="请选择" clearable class="!w-[230px]"
-                    :httpFn="zylxwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+                    :httpFn="xmsz_getTableList" :sendData="{ status: 1, specialtyCode: 3 }" label="tname" value="id" listName="records"
                     pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 230px"
                     @change="labApplyItemChange" />
 
@@ -65,7 +65,7 @@ import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
 import { bacteria_detection_api, bacteria_detection__export_api } from "@/api/server/wsw/wswxgtj";
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
-import { zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 import { saveAs } from "file-saver";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 
@@ -82,7 +82,7 @@ const timeSelectList = [
         value: "1"
     },
     {
-        name: "申请日期",
+        name: "审核日期",
         value: "2"
     },
 ]
@@ -139,7 +139,7 @@ const getListApi = async (params) => {
                     records: res.data?.records.map(e=>{
                         return{
                             ...e,
-                            colonyRate: `${e.colonyRate * 100}%`
+                            colonyRate: `${e.colonyRate}%`
                         }
                     }) || [],
                     total: res.data?.total || 0

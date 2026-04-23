@@ -324,6 +324,7 @@ const handelConfig = async (action) => {
         // 使用 Hook 提供的打印方法，传入动态获取的配置
         printPdf({
           ...dynamicConfig,
+          afterPrint: handleSearch,
           queryParams: {
             barcode: barCodesStr
           }
@@ -359,7 +360,9 @@ const handelConfig = async (action) => {
     if (result instanceof Promise) {
       await result;
     }
-    handleSearch();
+    if (action != "print_zdzm") {
+      handleSearch();
+    }
   } catch (error) {
     console.error(`${action}操作失败:`, error);
     // ElMessage.error(error?.message || "操作失败");

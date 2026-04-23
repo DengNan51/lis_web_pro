@@ -239,8 +239,10 @@ const fetchGroupOptions = async () => {
       groupOptions.value = (res.data || []).map((item) => ({
         label: item.tname || item.groupName || `小组${item.id}`,
         value: item.id,
-        checked: false
+        checked: true // 默认勾选全部历史对比小组
       }));
+      // 默认全选后立即查询，保证页面打开即展示数据
+      await handleQuery();
     }
   } catch (error) {
     console.error("获取小组选项失败:", error);
@@ -485,8 +487,12 @@ const loadChartData = async (projectRow) => {
 
 // ========== 组件初始化 ==========
 // 组件挂载时初始化日期范围和获取小组选项
-initDateRange();
-fetchGroupOptions();
+const initPageData = async () => {
+  // 先初始化日期范围，再获取小组并触发查询，避免首查时间参数为空
+  await initDateRange();
+  await fetchGroupOptions();
+};
+initPageData();
 
 // ========== 监听样本数据变化 ==========
 watch(

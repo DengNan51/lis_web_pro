@@ -134,7 +134,7 @@
                 <el-table-column prop="reportValue" label="报告值" min-width="110">
                   <template #default="{ row }">
                     <template v-if="row.__editing">
-                      <el-input v-model="row.reportValue" class="w-full" />
+                      <el-input v-model="row.reportValue" class="w-full" @blur="handleReportValueBlur(row)" />
                     </template>
                     <template v-else>
                       <span>{{ row.reportValue ?? "" }}</span>
@@ -150,7 +150,7 @@
                       </el-select>
                     </template>
                     <template v-else>
-                      <span>{{ row.sensitivityStatus ?? "" }}</span>
+                      <span>{{ row.sensitivityStatusValues?.find((item) => row.sensitivityStatus == item.value)?.name || "" }}</span>
                     </template>
                   </template>
                 </el-table-column>
@@ -165,14 +165,14 @@
                   <template #default="{ row }">
                     <template v-if="row.__editing">
                       <el-select v-model="row.alertLevel" class="w-full" placeholder="请选择" clearable>
-                        <el-option v-for="i in row.sensitivityStatusValues" :label="i.name" :value="i.value" />
+                        <el-option v-for="i in fixedDicts.WarningLevelEnum" :label="i.name" :value="i.value" />
                         <!--<el-option label="S" value="S" />-->
                         <!--<el-option label="I" value="I" />-->
                         <!--<el-option label="R" value="R" />-->
                       </el-select>
                     </template>
                     <template v-else>
-                      <span>{{ row.alertLevel ?? "" }}</span>
+                      <span>{{ fixedDicts?.WarningLevelEnum?.find((item) => row.alertLevel == item.value)?.name || "" }}</span>
                     </template>
                   </template>
                 </el-table-column>
@@ -224,6 +224,7 @@
 import { computed, onMounted, reactive, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown } from "@element-plus/icons-vue";
+import { useFixedDicts } from "@/hooks/useDicts";
 import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
 import yzjgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
@@ -249,6 +250,7 @@ import {
   jygc_positive, //检验过程报阳
   jygc_undoPositive //检验过程取消报阳
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
+const { fixedDicts } = useFixedDicts(["WarningLevelEnum"]);
 const props = defineProps({
   sampleData: { type: Object, default: null },
   showGraphInfo: {
@@ -530,6 +532,39 @@ const handleAstEdit = () => {
   if (!row) return ElMessage.warning("请先选择一行");
   row.__editing = true;
   normalizeAstRowForEdit(row);
+};
+
+// 报告值失焦后，查询接口回填“敏感状态”（S/I/R）
+const handleReportValueBlur = async (row) => {
+  // 只在开启“自动计算”时生效
+  if (!astAutoCalc.value) return;
+
+  if (!row) return;
+  if (!row.reportValue || !row.antibioticId) return;
+  if (!selected.jd || !selected.jd.microbeId) return;
+
+  // 接口必传：experimentalType（1:MIC 2:k-B 3:Etest 4:稀释法），直接取行数据
+  const experimentalType = row.experimentalType;
+  if (!experimentalType) return;
+
+  try {
+    const res = await ym_antibiotic_status({
+      microbeId: selected.jd.microbeId,
+      antibioticId: row.antibioticId,
+      result: row.reportValue,
+      experimentalType
+    });
+
+    const ok = res?.code == 0 || res?.code == 200;
+    if (!ok) return;
+
+    if (res?.data?.sensitivityStatus) row.sensitivityStatus = res.data.sensitivityStatus;
+    if (res?.data?.alertLevel) row.alertLevel = res.data.alertLevel;
+    if (res?.data?.alertLevelName) row.alertLevelName = res.data.alertLevelName;
+    if (res?.data?.alertNote) row.alertNote = res.data.alertNote;
+  } catch (error) {
+    console.error("查询药敏状态失败:", error);
+  }
 };
 
 // 药敏编辑态标准化

@@ -76,14 +76,47 @@ const currentResult = ref(""); // 当前输入的定性结果
 const rowIndex = ref(null); // 当前行在表格中的索引
 const updateCallback = ref(null); // 更新specialInfo的回调函数
 
-const typeOptions = [
-  { value: "1", label: "靶值" },
-  { value: "2", label: "失控" },
-  { value: "3", label: "警告" },
-  { value: "4", label: "在控" }
-];
+// 类型配置统一收口，避免颜色、文案、样式维护多份
+const TYPE_CONFIG_MAP = {
+  "1": {
+    label: "靶值",
+    color: "#22c55e",
+    className: "bg-green-500 text-white hover:bg-green-600"
+  },
+  "2": {
+    label: "失控",
+    color: "#ef4444",
+    className: "bg-red-500 text-white hover:bg-red-600"
+  },
+  "3": {
+    label: "警告",
+    color: "#eab308",
+    className: "bg-yellow-500 text-white hover:bg-yellow-600"
+  },
+  "4": {
+    label: "在控",
+    color: "#6b7280",
+    className: "bg-gray-500 text-white hover:bg-gray-600"
+  }
+};
+const typeOptions = Object.keys(TYPE_CONFIG_MAP).map((value) => {
+  return {
+    value,
+    label: TYPE_CONFIG_MAP[value].label
+  };
+});
 // 从上到下展示顺序：失控、警告、在控、靶值（对应从下到上：靶值、在控、警告、失控）
 const TYPE_ORDER = ["2", "3", "4", "1"];
+
+// 统一补齐动态面板项结构，确保颜色会被保存
+const formatSpecialItem = (item) => {
+  return {
+    label: item.label,
+    type: item.type,
+    result: item.result,
+    color: TYPE_CONFIG_MAP[item.type]?.color || ""
+  };
+};
 
 const sortSpecialList = () => {
   specialList.value.sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type));
@@ -113,18 +146,7 @@ const resetCurrentForm = () => {
  * 根据类型获取样式类
  */
 const getItemClass = (type) => {
-  switch (type) {
-    case "1": // 靶值
-      return "bg-green-500 text-white hover:bg-green-600";
-    case "2": // 失控
-      return "bg-red-500 text-white hover:bg-red-600";
-    case "3": // 警告
-      return "bg-yellow-500 text-white hover:bg-yellow-600";
-    case "4": // 在控 灰色
-      return "bg-gray-500 text-white hover:bg-gray-600";
-    default: // 其他
-      return "bg-white border border-gray-300 hover:bg-gray-50";
-  }
+  return TYPE_CONFIG_MAP[type]?.className || "bg-white border border-gray-300 hover:bg-gray-50";
 };
 
 /**
@@ -170,9 +192,10 @@ const handleSubmit = () => {
   }
 
   const currentItem = {
-    label: typeOptions.find((item) => item.value == currentType.value)?.label || "",
+    label: TYPE_CONFIG_MAP[currentType.value]?.label || "",
     type: currentType.value,
-    result: trimmedResult
+    result: trimmedResult,
+    color: TYPE_CONFIG_MAP[currentType.value]?.color || ""
   };
 
   if (editIndex != null && specialList.value[editIndex]) {
@@ -282,7 +305,7 @@ const open = async (row, index, callback) => {
   // 从行数据的specialInfo字段中读取数据
   if (row && row.dynamicPanelJson) {
     // dynamicPanelJson 是json字符串 需要转成list
-    specialList.value = cloneDeep(JSON.parse(row.dynamicPanelJson)); // 深拷贝
+    specialList.value = cloneDeep(JSON.parse(row.dynamicPanelJson)).map(formatSpecialItem); // 深拷贝并补齐颜色
   } else {
     // 如果没有specialInfo，使用空数组
     specialList.value = [];
