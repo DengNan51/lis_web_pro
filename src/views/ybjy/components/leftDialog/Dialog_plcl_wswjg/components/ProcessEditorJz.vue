@@ -1,8 +1,8 @@
 <template>
   <div class="h-full flex flex-col min-h-0">
     <div class="mb-2 flex items-center gap-2">
-      <el-button type="primary" :disabled="!props.sampleRow" @click="handleAdd">新增</el-button>
-      <el-button type="success" :disabled="!props.sampleRow" @click="handleSave">保存</el-button>
+      <el-button type="primary" :disabled="!hasSampleRows" @click="handleAdd">新增</el-button>
+      <el-button type="success" :disabled="!hasSampleRows" @click="handleSave">保存</el-button>
       <el-button type="danger" plain :disabled="!currentRow" @click="handleDelete">删除</el-button>
     </div>
     <el-table class="h-full" v-loading="loading" :data="tableData" border highlight-current-row @row-click="handleCurrentChange">
@@ -41,9 +41,9 @@ const props = defineProps({
     type: [String, Number],
     default: ""
   },
-  sampleRow: {
-    type: Object,
-    default: null
+  sampleRows: {
+    type: Array,
+    default: () => []
   }
 });
 
@@ -53,6 +53,8 @@ const loading = ref(false);
 const tableData = ref([]);
 const dynamicCols = ref([]);
 const currentRow = ref(null);
+const hasSampleRows = computed(() => Array.isArray(props.sampleRows) && props.sampleRows.length > 0);
+const currentSampleId = computed(() => props.sampleRows?.[0]?.id);
 
 const formatCell = (val) => {
   if (Array.isArray(val)) return val.join(",");
@@ -195,7 +197,7 @@ const buildPayload = (row) => {
     if (!col?.prop || col.editorType != "multi-select") return;
     payload[col.prop] = Array.isArray(row[col.prop]) ? row[col.prop].join(",") : row[col.prop];
   });
-  payload.applyId = payload.applyId || props.sampleRow?.id;
+  payload.applyId = payload.applyId || currentSampleId.value;
   delete payload.sampleId;
   if (!payload.alertLevel && payload.alertLevel != 0) payload.alertLevel = "0";
   if (!Array.isArray(payload.alertContent)) payload.alertContent = [];
@@ -204,12 +206,12 @@ const buildPayload = (row) => {
 
 // 每个类型独立加载列配置，后续接口差异直接在本文件改动
 const loadCols = async () => {
-  if (!props.sampleRow?.id) {
+  if (!currentSampleId.value && currentSampleId.value != 0) {
     dynamicCols.value = [];
     return;
   }
   try {
-    const res = await tab_column_property({ tableType, sampleId: props.sampleRow.id });
+    const res = await tab_column_property({ tableType, sampleId: currentSampleId.value });
     const list = res?.code == 0 || res?.code == 200 ? res?.data || [] : [];
     dynamicCols.value = mapApiColsToUiCols(list);
   } catch (error) {
@@ -229,7 +231,7 @@ const reloadData = async () => {
 };
 
 watch(
-  () => props.sampleRow?.id,
+  () => currentSampleId.value,
   async () => {
     await reloadData();
   },
@@ -241,12 +243,12 @@ const handleCurrentChange = (row) => {
 };
 
 const handleAdd = () => {
-  if (!props.sampleRow?.id) {
-    ElMessage.warning("请先选择检验单");
+  if (!hasSampleRows.value) {
+    ElMessage.warning("请先勾选已选检验单");
     return;
   }
   const row = {
-    applyId: props.sampleRow.id,
+    applyId: currentSampleId.value,
     __editing: true,
     alertLevel: "0",
     alertContent: []
@@ -265,12 +267,19 @@ const jz_add_save_reserve = async (payload) => {
 };
 
 const handleSave = async () => {
-  if (!props.sampleRow?.id) {
-    ElMessage.warning("请先选择检验单");
+  if (!hasSampleRows.value) {
+    ElMessage.warning("请先勾选已选检验单");
     return;
   }
   try {
-    const payload = (tableData.value || []).map((row) => buildPayload(row));
+    const rowPayload = (tableData.value || []).map((row) => buildPayload(row));
+    const selectedSampleIds = props.sampleRows.map((item) => item?.id).filter((id) => id || id == 0);
+    // 预留接口按“编辑行 + 已选检验单多选数据”提交
+    const payload = {
+      rows: rowPayload,
+      selectedSampleIds,
+      selectedSamples: props.sampleRows
+    };
     const res = await jz_add_save_reserve(payload);
     if (res?.code == 0 || res?.code == 200) {
       ElMessage.success("保存成功");

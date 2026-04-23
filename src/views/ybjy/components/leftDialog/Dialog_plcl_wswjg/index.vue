@@ -58,7 +58,7 @@
         <div v-else class="flex-1 min-h-0 flex flex-col">
           <div class="text-[15px] font-semibold mb-2">{{ selectedProcess }}</div>
           <KeepAlive>
-            <component class="flex-1" :is="currentProcessComponent" :group-id="props.groupId" :sample-row="currentChosenRow" @refresh="handleProcessRefresh" />
+            <component class="flex-1" :is="currentProcessComponent" :group-id="props.groupId" :sample-rows="chosenSelection" @refresh="handleProcessRefresh" />
           </KeepAlive>
         </div>
       </div>
