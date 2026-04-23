@@ -549,4 +549,14 @@ const handleDelete = () => {
 };
 </script>
 
-<style scoped lang="scss"></style>
+<style scoped lang="scss">
+:deep(.searchSelect_temp_out) {
+  width: 100%;
+  min-width: 0;
+}
+
+:deep(.searchSelect_temp_out .el-select) {
+  width: 100% !important;
+  min-width: 0 !important;
+}
+</style>
