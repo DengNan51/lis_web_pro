@@ -382,6 +382,8 @@ const getListApi = async (params) => {
 const refreshTable = (reset = false) => tableRef.value?.getList({}, reset);
 
 const onRowClick = (row) => {
+  // 切换表格选中行时，清空上一次表单校验提示
+  formRef.value?.clearValidate?.();
   isAdding.value = false;
   selectedObj.value = row;
   if (row?.id) {
