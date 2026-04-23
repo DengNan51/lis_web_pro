@@ -3,32 +3,9 @@
 -->
 <template>
   <el-dialog v-model="visible" title="手动分发" width="1000px" :close-on-click-modal="false" @close="handleClose">
-    <!-- 顶部批量选择小组 -->
-    <div class="flex items-center gap-3 mb-4">
-      <span class="text-sm font-medium w-[100px]">批量选择小组：</span>
-      <searchSelectVal v-model="batchGroup" placeholder="请选择" clearable class="!w-[240px]" :httpFn="jyzsz_getTableList" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" @change="handleBatchChange" />
-    </div>
-
     <!-- 表格区域 -->
-    <div class="h-[400px]">
-      <ShowTable ref="tableRef" :columns="columns" :data="tableData" :highlight-current-row="false" :pagination-is-show="false" :index-type="true">
-        <template #groupId="{ row }">
-          <searchSelectVal
-            v-model="row.groupId"
-            placeholder="请选择"
-            clearable
-            :httpFn="jyzsz_getTableList"
-            label="tname"
-            value="id"
-            listName="records"
-            pageSizeKey="pageSize"
-            pageKey="pageNum"
-            :includeKeyword="true"
-            :defaults="[{ id: row.groupId, tname: row.groupName }]"
-            @change="(val, data) => handleRowGroupChange(row, val, data)"
-          />
-        </template>
-      </ShowTable>
+    <div class="h-[400px]" v-loading="tableLoading">
+      <ShowTable ref="tableRef" :columns="columns" :data="tableData" :highlight-current-row="false" :pagination-is-show="false" :index-type="true" />
     </div>
 
     <!-- 底部按钮 -->
@@ -45,87 +22,65 @@
 import { ref } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import searchSelectVal from "@/components/searchSelectVal/index.vue";
-import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
-import { ybqs_manualDistribution_ff } from "@/api/server/ybqs/ybqs.js";
+import { ybqs_listDistribution_ff, ybqs_manualDistribution_ff } from "@/api/server/ybqs/ybqs.js";
 const emits = defineEmits(["refresh"]);
 
 const visible = ref(false);
 const loading = ref(false);
+const tableLoading = ref(false);
 const tableRef = ref();
 const tableData = ref([]);
-const batchGroup = ref("");
 
 // 表格列定义
 const columns = [
   { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
-  { prop: "groupId", label: "分发小组", minWidth: 200 }
+  { prop: "groupName", label: "分发小组", minWidth: 200 }
 ];
 
-// 批量选择小组
-const handleBatchChange = (val, data) => {
-  if (val) {
-    // 批量设置所有行的分发小组
-    tableData.value.forEach((row) => {
-      row.groupId = val;
-      row.groupName = data.tname; // 同时保存组名用于 defaults
-    });
-    ElMessage.success(`已批量设置为：${data.tname}`);
-  }
-};
-
-// 单行分发小组选择
-const handleRowGroupChange = (row, val, data) => {
-  if (data) {
-    row.groupName = data.tname; // 保存组名用于 defaults
-  }
-};
-
 // 打开弹窗
-const open = (data = []) => {
+const open = async (data = []) => {
   visible.value = true;
-  batchGroup.value = "";
+  tableData.value = [];
 
-  // 初始化表格数据
-  if (data && data.length > 0) {
-    tableData.value = data.map((item) => ({
-      labApplyId: item.labApplyId || item.id, // 使用labApplyId字段
-      barCode: item.barCode || "",
-      appliedItems: item.appliedItems || "",
-      sampleTypeName: item.sampleTypeName || "",
-      groupId: "", // 分发小组ID
-      groupName: "" // 分发小组名称
-    }));
-  } else {
-    // 使用Mock数据
-    tableData.value = [
-      {
-        labApplyId: 1,
-        barCode: "20231132132",
-        appliedItems: "凝血四项",
-        sampleTypeName: "血浆",
-        groupId: "",
-        groupName: ""
-      },
-      {
-        labApplyId: 2,
-        barCode: "20231131231",
-        appliedItems: "肝功五项",
-        sampleTypeName: "血浆",
-        groupId: "",
-        groupName: ""
-      },
-      {
-        labApplyId: 3,
-        barCode: "20231130987",
-        appliedItems: "尿常规",
-        sampleTypeName: "尿液",
-        groupId: "",
-        groupName: ""
-      }
-    ];
+  // 关键：弹窗数据改为接口获取（/sampleSign/listDistribution）
+  const labApplyIds = (data || []).map((item) => item.labApplyId || item.id).filter((id) => id);
+  if (!labApplyIds.length) {
+    ElMessage.warning("未获取到申请单ID");
+    return;
+  }
+
+  tableLoading.value = true;
+  try {
+    const res = await ybqs_listDistribution_ff(labApplyIds);
+    if (res && res.data) {
+      // 接口返回：一条申请单可能对应多条项目，这里按 labApplyId 合并展示申请项目
+      const map = {};
+      res.data.forEach((item) => {
+        const key = item.labApplyId;
+        if (!map[key]) {
+          map[key] = {
+            labApplyId: item.labApplyId,
+            barCode: item.barCode || "",
+            appliedItems: item.itemName || "",
+            sampleTypeName: item.sampleTypeName || "",
+            groupId: item.groupId,
+            groupName: item.groupName
+          };
+          return;
+        }
+        if (item.itemName) {
+          map[key].appliedItems = map[key].appliedItems ? `${map[key].appliedItems}、${item.itemName}` : item.itemName;
+        }
+      });
+      // 保持和选中数据一致的展示顺序
+      tableData.value = labApplyIds.map((id) => map[id]).filter((row) => row);
+    }
+  } catch (error) {
+    console.error("分发查询失败:", error);
+  } finally {
+    tableLoading.value = false;
   }
 };
 
@@ -163,7 +118,6 @@ const handleConfirm = async () => {
 // 关闭弹窗
 const handleClose = () => {
   tableData.value = [];
-  batchGroup.value = "";
   visible.value = false;
 };
 

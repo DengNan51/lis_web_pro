@@ -60,6 +60,13 @@ export const ybqs_manualDistribution_ff = (data) => {
     data: data
   });
 };
+
+//样本签收-分发查询（弹窗展示用）
+export const ybqs_listDistribution_ff = (data) => {
+  return http.request("post", "/sampleSign/listDistribution", {
+    data: data
+  });
+};
 //样本签收-签收样本统计
 export const ybqs_statisticsCount = (data) => {
   return http.request("post", "/sampleSign/sampleTubeCount", {
