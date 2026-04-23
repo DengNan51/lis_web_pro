@@ -12,25 +12,43 @@
             <ProcessStatusIcons :row="row" />
           </template>
           <template v-else-if="col.editorType && row.__editing">
-            <el-select v-if="col.prop == 'sensitivityId'" v-model="row.sensitivityId" filterable clearable default-first-option class="w-full" @change="(value) => handleDrugSensitiveChange(value, row)">
-              <el-option v-for="opt in drugSensitiveOptions" :key="opt.sensitivityId" :value="opt.sensitivityId" :label="opt.drugSensitivityGroup" />
-            </el-select>
-            <el-select
+            <searchSelectVal
+              v-if="col.prop == 'sensitivityId'"
+              v-model="row.sensitivityId"
+              placeholder="请选择"
+              :httpFn="getDrugSensitiveSelectApi"
+              :sendData="{ groupId: props.groupId || null, sampleId: currentSampleId || null }"
+              label="drugSensitivityGroup"
+              value="sensitivityId"
+              :includeKeyword="false"
+              :defaults="drugSensitiveOptions"
+              @change="(value, item) => handleDrugSensitiveChange(value, row, item)"
+            />
+            <searchSelectVal
               v-else-if="col.prop == 'microbeId'"
               v-model="row.microbeId"
-              filterable
-              clearable
-              default-first-option
-              class="w-full"
-              @visible-change="(v) => v && handleMicrobeDropdownOpen(row)"
-              @change="(value) => handleMicrobeChange(value, row)"
-            >
-              <el-option v-for="opt in row.__microbeOptions || []" :key="opt.microbeId" :value="opt.microbeId" :label="opt.microbeName" />
-            </el-select>
+              placeholder="请选择"
+              :httpFn="getMicrobeSelectApi"
+              :sendData="{ sensitivityId: row.sensitivityId || null }"
+              label="microbeName"
+              value="microbeId"
+              :includeKeyword="false"
+              :defaults="row.__microbeOptions || []"
+              @change="(value, item) => handleMicrobeChange(value, row, item)"
+            />
             <el-input v-else-if="getEditorType(row, col) == 'input'" v-model="row[col.prop]" />
-            <el-select v-else-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row)">
-              <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
-            </el-select>
+            <searchSelectVal
+              v-else-if="getEditorType(row, col) == 'select'"
+              v-model="row[col.prop]"
+              :multiple="getSelectMultiple(row, col)"
+              placeholder="请选择"
+              :httpFn="() => getStaticSelectApi(col.options)"
+              :includeKeyword="false"
+              :defaults="col.options || []"
+              label="label"
+              value="value"
+              @change="() => handleDynamicSelectChange(row)"
+            />
           </template>
           <template v-else>
             <span v-if="col.prop == 'sensitivityId'">{{ row.drugSensitivityGroup }}</span>
@@ -47,6 +65,7 @@
 import { computed, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ProcessStatusIcons from "./ProcessStatusIcons.vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { tab_column_property, jd_drugSensitive_list, jd_microListt } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
 const emits = defineEmits(["refresh"]);
@@ -97,6 +116,26 @@ const splitCommaString = (val) => {
 const joinToCommaString = (val) => {
   if (Array.isArray(val)) return val.filter((x) => x).join(",");
   return val || "";
+};
+
+// 统一给 searchSelectVal 的静态下拉数据适配 httpFn
+const getStaticSelectApi = async (options = []) => {
+  return { code: 0, data: Array.isArray(options) ? options : [] };
+};
+
+const getDrugSensitiveSelectApi = async (params = {}) => {
+  const payload = {
+    groupId: params?.groupId || null,
+    sampleId: params?.sampleId || null
+  };
+  const res = await jd_drugSensitive_list(payload);
+  return res?.code == 0 || res?.code == 200 ? { ...res, data: Array.isArray(res?.data) ? res.data : [] } : { ...res, data: [] };
+};
+
+const getMicrobeSelectApi = async (params = {}) => {
+  const payload = params?.sensitivityId || params?.sensitivityId == 0 ? { sensitivityId: params.sensitivityId } : {};
+  const res = await jd_microListt(payload);
+  return res?.code == 0 || res?.code == 200 ? { ...res, data: Array.isArray(res?.data) ? res.data : [] } : { ...res, data: [] };
 };
 
 const mapApiColsToUiCols = (apiCols = []) => {
@@ -285,9 +324,9 @@ const handleMicrobeDropdownOpen = async (row) => {
   }
 };
 
-const handleDrugSensitiveChange = async (sensitivityId, row) => {
+const handleDrugSensitiveChange = async (sensitivityId, row, selectedItem) => {
   if (!row) return;
-  const option = (drugSensitiveOptions.value || []).find((item) => String(item?.sensitivityId) == String(sensitivityId));
+  const option = selectedItem || (drugSensitiveOptions.value || []).find((item) => String(item?.sensitivityId) == String(sensitivityId));
   row.sensitivityId = sensitivityId || null;
   row.drugSensitivityGroup = option?.drugSensitivityGroup || "";
   row.microbeId = null;
@@ -297,9 +336,9 @@ const handleDrugSensitiveChange = async (sensitivityId, row) => {
   await refreshMicrobeOptionsForRow(row);
 };
 
-const handleMicrobeChange = (microbeId, row) => {
+const handleMicrobeChange = (microbeId, row, selectedItem) => {
   if (!row) return;
-  const option = (row.__microbeOptions || []).find((item) => String(item?.microbeId) == String(microbeId));
+  const option = selectedItem || (row.__microbeOptions || []).find((item) => String(item?.microbeId) == String(microbeId));
   row.microbeId = microbeId || null;
   row.microbeCode = option?.microbeCode || "";
   row.microbeName = option?.microbeName || "";

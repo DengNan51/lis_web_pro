@@ -13,12 +13,18 @@
           </template>
           <template v-else-if="col.editorType && row.__editing">
             <el-input v-if="col.editorType == 'input'" v-model="row[col.prop]" />
-            <el-select v-else-if="col.editorType == 'select'" v-model="row[col.prop]" clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row)">
-              <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
-            </el-select>
-            <el-select v-else v-model="row[col.prop]" multiple clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row)">
-              <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
-            </el-select>
+            <searchSelectVal
+              v-else-if="col.editorType == 'select' || col.editorType == 'multi-select'"
+              v-model="row[col.prop]"
+              :multiple="col.editorType == 'multi-select'"
+              placeholder="请选择"
+              :httpFn="() => getStaticSelectApi(col.options)"
+              :includeKeyword="false"
+              :defaults="col.options || []"
+              label="label"
+              value="value"
+              @change="() => handleDynamicSelectChange(row)"
+            />
           </template>
           <template v-else>
             <span>{{ formatCell(row[col.prop]) }}</span>
@@ -33,6 +39,7 @@
 import { computed, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ProcessStatusIcons from "./ProcessStatusIcons.vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { tab_column_property } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
 const emits = defineEmits(["refresh"]);
@@ -60,6 +67,11 @@ const currentSampleId = computed(() => props.sampleRows?.[0]?.id);
 const formatCell = (val) => {
   if (Array.isArray(val)) return val.join(",");
   return val || "";
+};
+
+// 统一给 searchSelectVal 的静态下拉数据适配 httpFn
+const getStaticSelectApi = async (options = []) => {
+  return { code: 0, data: Array.isArray(options) ? options : [] };
 };
 
 const mapApiColsToUiCols = (apiCols = []) => {

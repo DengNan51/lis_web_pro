@@ -12,17 +12,37 @@
             <template v-if="col.prop == 'status'">
               <ProcessStatusIcons :row="row" />
             </template>
+            <template v-else-if="col.prop == 'mediumCode' && row.__editing">
+              <searchSelectVal
+                v-model="row.mediumId"
+                placeholder="请选择"
+                :httpFn="getPyjSelectApi"
+                :sendData="{ status: 1 }"
+                label="mediumName"
+                value="mediumId"
+                :includeKeyword="false"
+                :defaults="pyjList"
+                @change="(value, item) => handleMediumChange(value, row, item)"
+              />
+            </template>
             <template v-else-if="col.editorType && row.__editing">
-              <el-input v-if="col.editorType == 'input'" v-model="row[col.prop]" />
-              <el-select v-else-if="col.editorType == 'select'" v-model="row[col.prop]" clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row, editableCols)">
-                <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
-              </el-select>
-              <el-select v-else v-model="row[col.prop]" multiple clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row, editableCols)">
-                <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
-              </el-select>
+              <el-input v-if="getEditorType(row, col) == 'input'" v-model="row[col.prop]" />
+              <searchSelectVal
+                v-else-if="getEditorType(row, col) == 'select'"
+                v-model="row[col.prop]"
+                :multiple="getSelectMultiple(row, col)"
+                placeholder="请选择"
+                :httpFn="() => getStaticSelectApi(col.options)"
+                :includeKeyword="false"
+                :defaults="col.options || []"
+                label="label"
+                value="value"
+                @change="() => handleDynamicSelectChange(row, editableCols)"
+              />
             </template>
             <template v-else>
-              <span>{{ formatCell(row[col.prop]) }}</span>
+              <span v-if="col.prop == 'mediumCode'">{{ row.mediumName || "-" }}</span>
+              <span v-else>{{ formatCell(row[col.prop]) }}</span>
             </template>
           </template>
         </el-table-column>
@@ -42,13 +62,19 @@
                 <ProcessStatusIcons :row="row" />
               </template>
               <template v-else-if="col.editorType && row.__editing">
-                <el-input v-if="col.editorType == 'input'" v-model="row[col.prop]" />
-                <el-select v-else-if="col.editorType == 'select'" v-model="row[col.prop]" clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row, cultureEditableCols)">
-                  <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
-                </el-select>
-                <el-select v-else v-model="row[col.prop]" multiple clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row, cultureEditableCols)">
-                  <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
-                </el-select>
+                <el-input v-if="getEditorType(row, col) == 'input'" v-model="row[col.prop]" />
+                <searchSelectVal
+                  v-else-if="getEditorType(row, col) == 'select'"
+                  v-model="row[col.prop]"
+                  :multiple="getSelectMultiple(row, col)"
+                  placeholder="请选择"
+                  :httpFn="() => getStaticSelectApi(col.options)"
+                  :includeKeyword="false"
+                  :defaults="col.options || []"
+                  label="label"
+                  value="value"
+                  @change="() => handleDynamicSelectChange(row, cultureEditableCols)"
+                />
               </template>
               <template v-else>
                 <span>{{ formatCell(row[col.prop]) }}</span>
@@ -65,7 +91,8 @@
 import { computed, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ProcessStatusIcons from "./ProcessStatusIcons.vue";
-import { tab_column_property } from "@/api/server/ybjy/ybjy_right_wsw.js";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import { tab_column_property, jz_pubCulture_list } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
 const emits = defineEmits(["refresh"]);
 const props = defineProps({
@@ -85,6 +112,7 @@ const loading = ref(false);
 const tableData = ref([]);
 const dynamicCols = ref([]);
 const cultureDynamicCols = ref([]);
+const pyjList = ref([]);
 const currentRow = ref(null);
 const cultureCurrentRow = ref(null);
 const colsLoaded = ref(false);
@@ -100,11 +128,41 @@ const formatCell = (val) => {
   return val || "";
 };
 
+const splitCommaString = (val) => {
+  if (!val) return [];
+  return String(val)
+    .split(",")
+    .map((x) => x.trim())
+    .filter((x) => x);
+};
+
+const joinToCommaString = (val) => {
+  if (Array.isArray(val)) return val.filter((x) => x).join(",");
+  return val || "";
+};
+
+const getEditorType = (row, col) => {
+  if (typeof col?.editorType == "function") return col.editorType(row);
+  return col?.editorType || "input";
+};
+
+const getSelectMultiple = (row, col) => {
+  if (typeof col?.multiple == "function") return !!col.multiple(row);
+  return !!col?.multiple;
+};
+
+// 统一给 searchSelectVal 的静态下拉数据适配 httpFn
+const getStaticSelectApi = async (options = []) => {
+  return { code: 0, data: Array.isArray(options) ? options : [] };
+};
+
 const mapApiColsToUiCols = (apiCols = []) => {
   return (apiCols || [])
     .map((c) => {
       const prop = String(c?.property || "").trim();
       if (!prop) return null;
+      const type = Number(c?.type);
+      const isSelect = type == 1;
       const rawOptions = Array.isArray(c?.commonList) ? c.commonList : [];
       const options = rawOptions
         .map((o) => {
@@ -114,18 +172,12 @@ const mapApiColsToUiCols = (apiCols = []) => {
         })
         .filter(Boolean);
       const multiple = c?.multipliedResultFlag == 1 || c?.multipliedResultFlag == "1" || c?.multipliedResultFlag == true;
-      const hasDefault = c?.defaultValue || c?.defaultValue == 0;
-      const hasCommon = options.length > 0;
-      let editorType = "input";
-      if (hasDefault && hasCommon && !multiple) editorType = "select";
-      if (hasDefault && hasCommon && multiple) editorType = "multi-select";
-      if (!hasDefault && hasCommon && !multiple) editorType = "select";
-      if (!hasDefault && hasCommon && multiple) editorType = "multi-select";
       return {
         prop,
         label: c?.columnName || prop,
         options,
-        editorType,
+        editorType: () => (isSelect ? "select" : "input"),
+        multiple,
         defaultValue: c?.defaultValue || c?.defaultValue == 0 ? String(c.defaultValue) : ""
       };
     })
@@ -139,7 +191,8 @@ const tableColumns = computed(() => {
       label: "状态",
       width: 90,
       align: "center"
-    }
+    },
+    { prop: "mediumCode", label: "培养基", minWidth: 120 }
   ];
   // 动态列按接口返回顺序展示
   (dynamicCols.value || []).forEach((dynamicCol) => {
@@ -148,10 +201,14 @@ const tableColumns = computed(() => {
       label: dynamicCol.label,
       minWidth: 140,
       editorType: dynamicCol.editorType,
+      multiple: dynamicCol.multiple,
       options: dynamicCol.options,
       defaultValue: dynamicCol.defaultValue
     });
   });
+  // 与参考页接种表一致：末尾固定展示检验者和检验时间
+  cols.push({ prop: "updateByName", label: "检验者", width: 120 });
+  cols.push({ prop: "examineTime", label: "检验时间", width: 170 });
   return cols;
 });
 
@@ -174,6 +231,7 @@ const cultureTableColumns = computed(() => {
       label: dynamicCol.label,
       minWidth: 160,
       editorType: dynamicCol.editorType,
+      multiple: dynamicCol.multiple,
       options: dynamicCol.options,
       defaultValue: dynamicCol.defaultValue
     });
@@ -188,19 +246,11 @@ const cultureEditableCols = computed(() => {
 const normalizeRowForEdit = (row, cols) => {
   (cols || []).forEach((col) => {
     if (!col?.prop) return;
-    if (col.editorType != "multi-select") {
-      if (Array.isArray(row[col.prop])) row[col.prop] = row[col.prop].join(",");
-      return;
-    }
+    const isSelect = getEditorType(row, col) == "select";
+    const isMultiple = getSelectMultiple(row, col);
+    if (!isSelect || !isMultiple) return;
     if (Array.isArray(row[col.prop])) return;
-    if (!row[col.prop]) {
-      row[col.prop] = [];
-      return;
-    }
-    row[col.prop] = String(row[col.prop])
-      .split(",")
-      .map((item) => item.trim())
-      .filter(Boolean);
+    row[col.prop] = splitCommaString(row[col.prop]);
   });
 };
 
@@ -227,7 +277,8 @@ const handleDynamicSelectChange = (row, cols) => {
   let maxWarnLevel = 0;
   const alertContent = [];
   (cols || []).forEach((col) => {
-    if (!col?.prop || col.editorType == "input") return;
+    if (!col?.prop) return;
+    if (getEditorType(row, col) != "select") return;
     const selectedOptions = getSelectedOptionsForCol(row, col);
     selectedOptions.forEach((opt) => {
       const warnLevel = toNumberOrZero(opt?.warnLevel);
@@ -248,23 +299,82 @@ const ensureRowFields = (row, cols, useDefault) => {
   (cols || []).forEach((col) => {
     if (!col?.prop) return;
     if (row[col.prop] || row[col.prop] == 0) return;
+    const isSelect = getEditorType(row, col) == "select";
+    const isMultiple = getSelectMultiple(row, col);
     if (useDefault) {
-      row[col.prop] = col.editorType == "multi-select" ? (col.defaultValue ? [col.defaultValue] : []) : col.defaultValue;
+      row[col.prop] = isSelect && isMultiple ? splitCommaString(col.defaultValue) : col.defaultValue;
       return;
     }
-    row[col.prop] = col.editorType == "multi-select" ? [] : "";
+    row[col.prop] = isSelect && isMultiple ? [] : "";
   });
 };
 
 const buildPayload = (row, cols) => {
   const { __editing, __origin, ...payload } = row;
   (cols || []).forEach((col) => {
-    if (!col?.prop || col.editorType != "multi-select") return;
-    payload[col.prop] = Array.isArray(row[col.prop]) ? row[col.prop].join(",") : row[col.prop];
+    if (!col?.prop) return;
+    if (!getSelectMultiple(row, col)) return;
+    payload[col.prop] = joinToCommaString(payload[col.prop]);
   });
   if (!payload.alertLevel && payload.alertLevel != 0) payload.alertLevel = "0";
   if (!Array.isArray(payload.alertContent)) payload.alertContent = [];
   return payload;
+};
+
+const getPyjList = async () => {
+  try {
+    const res = await jz_pubCulture_list({
+      pageNum: 1,
+      pageSize: 999,
+      status: 1
+    });
+    const ok = res?.code == 0 || res?.code == 200;
+    pyjList.value = ok && Array.isArray(res?.data)
+      ? res.data.map((item) => ({
+          ...item,
+          mediumId: item.id,
+          mediumName: item.tname,
+          mediumCode: item.userCode
+        }))
+      : [];
+  } catch (error) {
+    pyjList.value = [];
+  }
+};
+
+const getPyjSelectApi = async (params = {}) => {
+  const payload = {
+    pageNum: Number(params?.page) || 1,
+    pageSize: Number(params?.page_size) || 20,
+    status: params?.status || 1
+  };
+  const res = await jz_pubCulture_list(payload);
+  const ok = res?.code == 0 || res?.code == 200;
+  const list = ok && Array.isArray(res?.data)
+    ? res.data.map((item) => ({
+        ...item,
+        mediumId: item.id,
+        mediumName: item.tname,
+        mediumCode: item.userCode
+      }))
+    : [];
+  return { ...res, data: list };
+};
+
+// 参考右侧接种逻辑：培养基选择后同步 mediumId/mediumName/mediumCode
+const handleMediumChange = (mediumId, row, selectedItem) => {
+  if (!row) return;
+  if (!mediumId) {
+    row.mediumId = "";
+    row.mediumName = "";
+    row.mediumCode = "";
+    return;
+  }
+  const selectedMedium = selectedItem || (pyjList.value || []).find((item) => item.mediumId == mediumId);
+  if (!selectedMedium) return;
+  row.mediumId = selectedMedium.mediumId;
+  row.mediumName = selectedMedium.mediumName;
+  row.mediumCode = selectedMedium.mediumCode;
 };
 
 const buildCulturePayload = (row, parentRow) => {
@@ -305,6 +415,7 @@ const loadRows = async () => {
 };
 
 const reloadData = async () => {
+  await getPyjList();
   await loadCols();
   await loadRows();
 };
@@ -334,6 +445,9 @@ const handleAdd = () => {
   const row = {
     applyId: currentSampleId.value,
     __editing: true,
+    mediumId: "",
+    mediumName: "",
+    mediumCode: "",
     alertLevel: "0",
     alertContent: [],
     cultureRows: []
