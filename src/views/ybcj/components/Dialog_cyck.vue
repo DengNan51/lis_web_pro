@@ -48,7 +48,7 @@ import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
-import { ybcj_getTableListByBarcode, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy } from "@/api/server/ybcj/ybcj.js";
+import { ybcj_getTableListByBarcode, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy, ybcj_getSampleCollectionInfo } from "@/api/server/ybcj/ybcj.js";
 import dayjs from "dayjs";
 import { getPrintConfigApi } from "@/api/server/print";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
@@ -158,6 +158,16 @@ const handle_zdzb = async (data) => {
 };
 
 const handleSearch = async () => {
+  // 查询前必须输入申请单号/条码
+  if (!query.keyword) {
+    ElMessage.warning("请输入或扫描申请单号");
+    return;
+  }
+  // 先同步 HIS 申请单信息，等待接口返回后再执行后续查询
+  await ybcj_getSampleCollectionInfo({
+    startTime: query.date ? query.date + " 00:00:00" : "",
+    endTime: query.date ? query.date + " 23:59:59" : ""
+  });
   //清空勾选数据
   selectedRows.value = [];
   //获取表格数据
