@@ -5,27 +5,59 @@
       <el-button type="success" :disabled="!hasSampleRows" @click="handleSave">保存</el-button>
       <el-button type="danger" plain :disabled="!currentRow" @click="handleDelete">删除</el-button>
     </div>
-    <el-table class="h-full" v-loading="loading" :data="tableData" border highlight-current-row @row-click="handleCurrentChange">
-      <el-table-column v-for="col in tableColumns" :key="col.prop" :prop="col.prop" :label="col.label" :width="col.width" :min-width="col.minWidth" :align="col.align || 'left'">
-        <template #default="{ row }">
-          <template v-if="col.prop == 'status'">
-            <ProcessStatusIcons :row="row" />
+    <div class="flex-1 min-h-0 flex flex-col gap-3">
+      <el-table class="flex-1" v-loading="loading" :data="tableData" border highlight-current-row @row-click="handleCurrentChange">
+        <el-table-column v-for="col in tableColumns" :key="col.prop" :prop="col.prop" :label="col.label" :width="col.width" :min-width="col.minWidth" :align="col.align || 'left'">
+          <template #default="{ row }">
+            <template v-if="col.prop == 'status'">
+              <ProcessStatusIcons :row="row" />
+            </template>
+            <template v-else-if="col.editorType && row.__editing">
+              <el-input v-if="col.editorType == 'input'" v-model="row[col.prop]" />
+              <el-select v-else-if="col.editorType == 'select'" v-model="row[col.prop]" clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row, editableCols)">
+                <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
+              </el-select>
+              <el-select v-else v-model="row[col.prop]" multiple clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row, editableCols)">
+                <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
+              </el-select>
+            </template>
+            <template v-else>
+              <span>{{ formatCell(row[col.prop]) }}</span>
+            </template>
           </template>
-          <template v-else-if="col.editorType && row.__editing">
-            <el-input v-if="col.editorType == 'input'" v-model="row[col.prop]" />
-            <el-select v-else-if="col.editorType == 'select'" v-model="row[col.prop]" clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row)">
-              <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
-            </el-select>
-            <el-select v-else v-model="row[col.prop]" multiple clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row)">
-              <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
-            </el-select>
-          </template>
-          <template v-else>
-            <span>{{ formatCell(row[col.prop]) }}</span>
-          </template>
-        </template>
-      </el-table-column>
-    </el-table>
+        </el-table-column>
+      </el-table>
+      <div class="flex items-center justify-between">
+        <div class="text-[15px] font-semibold">培养观察</div>
+        <div class="flex items-center gap-2">
+          <el-button type="primary" :disabled="!currentRow" @click="handleCultureAdd">新增</el-button>
+          <el-button type="danger" plain :disabled="!cultureCurrentRow" @click="handleCultureDelete">删除</el-button>
+        </div>
+      </div>
+      <div class="flex-1 flex flex-col gap-2">
+        <el-table class="flex-1" :data="currentCultureRows" border highlight-current-row @row-click="handleCultureCurrentChange">
+          <el-table-column v-for="col in cultureTableColumns" :key="col.prop" :prop="col.prop" :label="col.label" :width="col.width" :min-width="col.minWidth" :align="col.align || 'left'">
+            <template #default="{ row }">
+              <template v-if="col.prop == 'status'">
+                <ProcessStatusIcons :row="row" />
+              </template>
+              <template v-else-if="col.editorType && row.__editing">
+                <el-input v-if="col.editorType == 'input'" v-model="row[col.prop]" />
+                <el-select v-else-if="col.editorType == 'select'" v-model="row[col.prop]" clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row, cultureEditableCols)">
+                  <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
+                </el-select>
+                <el-select v-else v-model="row[col.prop]" multiple clearable filterable allow-create default-first-option class="w-full" @change="() => handleDynamicSelectChange(row, cultureEditableCols)">
+                  <el-option v-for="opt in col.options" :key="opt.value" :label="opt.label" :value="opt.value" />
+                </el-select>
+              </template>
+              <template v-else>
+                <span>{{ formatCell(row[col.prop]) }}</span>
+              </template>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -47,14 +79,20 @@ const props = defineProps({
   }
 });
 
-const processName = "接种";
 const tableType = "JZ";
+const cultureTableType = "PY";
 const loading = ref(false);
 const tableData = ref([]);
 const dynamicCols = ref([]);
+const cultureDynamicCols = ref([]);
 const currentRow = ref(null);
+const cultureCurrentRow = ref(null);
 const hasSampleRows = computed(() => Array.isArray(props.sampleRows) && props.sampleRows.length > 0);
 const currentSampleId = computed(() => props.sampleRows?.[0]?.id);
+const currentCultureRows = computed(() => {
+  if (!currentRow.value || !Array.isArray(currentRow.value.cultureRows)) return [];
+  return currentRow.value.cultureRows;
+});
 
 const formatCell = (val) => {
   if (Array.isArray(val)) return val.join(",");
@@ -120,8 +158,34 @@ const editableCols = computed(() => {
   return (tableColumns.value || []).filter((col) => col.editorType);
 });
 
-const normalizeRowForEdit = (row) => {
-  (editableCols.value || []).forEach((col) => {
+const cultureTableColumns = computed(() => {
+  const cols = [
+    {
+      prop: "status",
+      label: "状态",
+      width: 90,
+      align: "center"
+    }
+  ];
+  (cultureDynamicCols.value || []).forEach((dynamicCol) => {
+    cols.push({
+      prop: dynamicCol.prop,
+      label: dynamicCol.label,
+      minWidth: 160,
+      editorType: dynamicCol.editorType,
+      options: dynamicCol.options,
+      defaultValue: dynamicCol.defaultValue
+    });
+  });
+  return cols;
+});
+
+const cultureEditableCols = computed(() => {
+  return (cultureTableColumns.value || []).filter((col) => col.editorType);
+});
+
+const normalizeRowForEdit = (row, cols) => {
+  (cols || []).forEach((col) => {
     if (!col?.prop) return;
     if (col.editorType != "multi-select") {
       if (Array.isArray(row[col.prop])) row[col.prop] = row[col.prop].join(",");
@@ -157,11 +221,11 @@ const getSelectedOptionsForCol = (row, col) => {
     .filter(Boolean);
 };
 
-const handleDynamicSelectChange = (row) => {
+const handleDynamicSelectChange = (row, cols) => {
   if (!row) return;
   let maxWarnLevel = 0;
   const alertContent = [];
-  (editableCols.value || []).forEach((col) => {
+  (cols || []).forEach((col) => {
     if (!col?.prop || col.editorType == "input") return;
     const selectedOptions = getSelectedOptionsForCol(row, col);
     selectedOptions.forEach((opt) => {
@@ -179,8 +243,8 @@ const handleDynamicSelectChange = (row) => {
   row.alertContent = alertContent;
 };
 
-const ensureRowFields = (row, useDefault) => {
-  (editableCols.value || []).forEach((col) => {
+const ensureRowFields = (row, cols, useDefault) => {
+  (cols || []).forEach((col) => {
     if (!col?.prop) return;
     if (row[col.prop] || row[col.prop] == 0) return;
     if (useDefault) {
@@ -191,16 +255,21 @@ const ensureRowFields = (row, useDefault) => {
   });
 };
 
-const buildPayload = (row) => {
+const buildPayload = (row, cols) => {
   const { __editing, __origin, ...payload } = row;
-  (editableCols.value || []).forEach((col) => {
+  (cols || []).forEach((col) => {
     if (!col?.prop || col.editorType != "multi-select") return;
     payload[col.prop] = Array.isArray(row[col.prop]) ? row[col.prop].join(",") : row[col.prop];
   });
-  payload.applyId = payload.applyId || currentSampleId.value;
-  delete payload.sampleId;
   if (!payload.alertLevel && payload.alertLevel != 0) payload.alertLevel = "0";
   if (!Array.isArray(payload.alertContent)) payload.alertContent = [];
+  return payload;
+};
+
+const buildCulturePayload = (row, parentRow) => {
+  const payload = buildPayload(row, cultureEditableCols.value);
+  if (parentRow?.id || parentRow?.id == 0) payload.inoculationId = parentRow.id;
+  delete payload.sampleId;
   return payload;
 };
 
@@ -208,14 +277,18 @@ const buildPayload = (row) => {
 const loadCols = async () => {
   if (!currentSampleId.value && currentSampleId.value != 0) {
     dynamicCols.value = [];
+    cultureDynamicCols.value = [];
     return;
   }
   try {
-    const res = await tab_column_property({ tableType, sampleId: currentSampleId.value });
-    const list = res?.code == 0 || res?.code == 200 ? res?.data || [] : [];
-    dynamicCols.value = mapApiColsToUiCols(list);
+    const [jzRes, pyRes] = await Promise.all([tab_column_property({ tableType, sampleId: currentSampleId.value }), tab_column_property({ tableType: cultureTableType, sampleId: currentSampleId.value })]);
+    const jzList = jzRes?.code == 0 || jzRes?.code == 200 ? jzRes?.data || [] : [];
+    const pyList = pyRes?.code == 0 || pyRes?.code == 200 ? pyRes?.data || [] : [];
+    dynamicCols.value = mapApiColsToUiCols(jzList);
+    cultureDynamicCols.value = mapApiColsToUiCols(pyList);
   } catch (error) {
     dynamicCols.value = [];
+    cultureDynamicCols.value = [];
   }
 };
 
@@ -223,6 +296,7 @@ const loadRows = async () => {
   // 当前需求只做新增，不请求列表回显
   tableData.value = [];
   currentRow.value = null;
+  cultureCurrentRow.value = null;
 };
 
 const reloadData = async () => {
@@ -240,6 +314,11 @@ watch(
 
 const handleCurrentChange = (row) => {
   currentRow.value = row;
+  if (!row || !Array.isArray(row.cultureRows)) {
+    cultureCurrentRow.value = null;
+    return;
+  }
+  cultureCurrentRow.value = row.cultureRows[0] || null;
 };
 
 const handleAdd = () => {
@@ -251,13 +330,53 @@ const handleAdd = () => {
     applyId: currentSampleId.value,
     __editing: true,
     alertLevel: "0",
-    alertContent: []
+    alertContent: [],
+    cultureRows: []
   };
-  ensureRowFields(row, true);
-  normalizeRowForEdit(row);
-  handleDynamicSelectChange(row);
+  // 接种新增行初始化，培养观察作为子表维护在 cultureRows
+  ensureRowFields(row, editableCols.value, true);
+  normalizeRowForEdit(row, editableCols.value);
+  handleDynamicSelectChange(row, editableCols.value);
   tableData.value.push(row);
   currentRow.value = row;
+  cultureCurrentRow.value = null;
+};
+
+const handleCultureCurrentChange = (row) => {
+  cultureCurrentRow.value = row;
+};
+
+const handleCultureAdd = () => {
+  if (!currentRow.value) {
+    ElMessage.warning("请先选择一条接种记录");
+    return;
+  }
+  if (!Array.isArray(currentRow.value.cultureRows)) currentRow.value.cultureRows = [];
+  const row = {
+    __editing: true,
+    alertLevel: "0",
+    alertContent: []
+  };
+  ensureRowFields(row, cultureEditableCols.value, true);
+  normalizeRowForEdit(row, cultureEditableCols.value);
+  handleDynamicSelectChange(row, cultureEditableCols.value);
+  currentRow.value.cultureRows.push(row);
+  cultureCurrentRow.value = row;
+};
+
+const handleCultureDelete = () => {
+  if (!currentRow.value) {
+    ElMessage.warning("请先选择一条接种记录");
+    return;
+  }
+  if (!cultureCurrentRow.value) {
+    ElMessage.warning("请先选择一条培养观察记录");
+    return;
+  }
+  if (!Array.isArray(currentRow.value.cultureRows)) currentRow.value.cultureRows = [];
+  currentRow.value.cultureRows = currentRow.value.cultureRows.filter((item) => item != cultureCurrentRow.value);
+  cultureCurrentRow.value = currentRow.value.cultureRows[0] || null;
+  ElMessage.success("删除成功");
 };
 
 // 预留新增保存接口：后端完成后在这里替换真实请求
@@ -272,9 +391,15 @@ const handleSave = async () => {
     return;
   }
   try {
-    const rowPayload = (tableData.value || []).map((row) => buildPayload(row));
+    const rowPayload = (tableData.value || []).map((row) => {
+      const payload = buildPayload(row, editableCols.value);
+      payload.applyId = payload.applyId || currentSampleId.value;
+      payload.cultureList = (row.cultureRows || []).map((cultureRow) => buildCulturePayload(cultureRow, row));
+      delete payload.sampleId;
+      return payload;
+    });
     const selectedSampleIds = props.sampleRows.map((item) => item?.id).filter((id) => id || id == 0);
-    // 预留接口按“编辑行 + 已选检验单多选数据”提交
+    // 接种与培养观察按父子结构一并提交，培养观察不单独保存
     const payload = {
       rows: rowPayload,
       selectedSampleIds,
@@ -299,7 +424,8 @@ const handleDelete = () => {
   }
   // 当前需求只维护前端新增行，删除无需请求接口
   tableData.value = tableData.value.filter((item) => item != currentRow.value);
-  currentRow.value = null;
+  currentRow.value = tableData.value[0] || null;
+  cultureCurrentRow.value = currentRow.value?.cultureRows?.[0] || null;
   ElMessage.success("删除成功");
 };
 </script>
