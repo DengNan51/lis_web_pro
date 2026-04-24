@@ -246,7 +246,8 @@ const handleReset = () => {
     visitType: "",
     keyword: "",
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
-    deptId: ""
+    deptId: "",
+    wardCode: ""
   });
   handleSearch();
 };
