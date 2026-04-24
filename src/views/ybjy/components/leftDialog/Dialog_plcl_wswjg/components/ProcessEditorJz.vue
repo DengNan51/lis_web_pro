@@ -521,6 +521,10 @@ const handleSave = async () => {
     };
     const res = await jz_batchSave(payload);
     if (res?.code == 0 || res?.code == 200) {
+      // 保存成功后清空右侧内容
+      tableData.value = [];
+      currentRow.value = null;
+      cultureCurrentRow.value = null;
       ElMessage.success("保存成功");
       emits("refresh");
       return;
