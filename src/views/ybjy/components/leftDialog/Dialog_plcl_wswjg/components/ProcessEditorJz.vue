@@ -123,11 +123,13 @@ const currentCultureRows = computed(() => {
   return currentRow.value.cultureRows;
 });
 
+// 格式化表格单元格显示值
 const formatCell = (val) => {
   if (Array.isArray(val)) return val.join(",");
   return val || "";
 };
 
+// 逗号字符串转数组
 const splitCommaString = (val) => {
   if (!val) return [];
   return String(val)
@@ -136,26 +138,31 @@ const splitCommaString = (val) => {
     .filter((x) => x);
 };
 
+// 数组转逗号字符串
 const joinToCommaString = (val) => {
   if (Array.isArray(val)) return val.filter((x) => x).join(",");
   return val || "";
 };
 
+// 获取列对应编辑器类型
 const getEditorType = (row, col) => {
   if (typeof col?.editorType == "function") return col.editorType(row);
   return col?.editorType || "input";
 };
 
+// 判断下拉列是否多选
 const getSelectMultiple = (row, col) => {
   if (typeof col?.multiple == "function") return !!col.multiple(row);
   return !!col?.multiple;
 };
 
 // 统一给 searchSelectVal 的静态下拉数据适配 httpFn
+// 生成静态下拉接口（用于 searchSelectVal）
 const getStaticSelectApi = async (options = []) => {
   return { code: 0, data: Array.isArray(options) ? options : [] };
 };
 
+// 后端列配置转前端列配置
 const mapApiColsToUiCols = (apiCols = []) => {
   return (apiCols || [])
     .map((c) => {
@@ -243,6 +250,7 @@ const cultureEditableCols = computed(() => {
   return (cultureTableColumns.value || []).filter((col) => col.editorType);
 });
 
+// 按列规则标准化当前行可编辑值
 const normalizeRowForEdit = (row, cols) => {
   (cols || []).forEach((col) => {
     if (!col?.prop) return;
@@ -254,11 +262,13 @@ const normalizeRowForEdit = (row, cols) => {
   });
 };
 
+// 将输入值转成数字，空值按 0 处理
 const toNumberOrZero = (val) => {
   const num = Number(val);
   return Number.isFinite(num) ? num : 0;
 };
 
+// 回填当前单元格已选中项（下拉组件需要）
 const getSelectedOptionsForCol = (row, col) => {
   const value = row?.[col?.prop];
   if (!value && value != 0) return [];
@@ -272,6 +282,7 @@ const getSelectedOptionsForCol = (row, col) => {
     .filter(Boolean);
 };
 
+// 联动处理动态下拉显示文本
 const handleDynamicSelectChange = (row, cols) => {
   if (!row) return;
   let maxWarnLevel = 0;
@@ -295,6 +306,7 @@ const handleDynamicSelectChange = (row, cols) => {
   row.alertContent = alertContent;
 };
 
+// 确保当前行包含所有动态字段
 const ensureRowFields = (row, cols, useDefault) => {
   (cols || []).forEach((col) => {
     if (!col?.prop) return;
@@ -309,6 +321,7 @@ const ensureRowFields = (row, cols, useDefault) => {
   });
 };
 
+// 组装接种主表保存 payload 的单行数据
 const buildPayload = (row, cols) => {
   const { __editing, __origin, ...payload } = row;
   (cols || []).forEach((col) => {
@@ -321,6 +334,7 @@ const buildPayload = (row, cols) => {
   return payload;
 };
 
+// 获取培养基下拉原始数据
 const getPyjList = async () => {
   try {
     const res = await jz_pubCulture_list({
@@ -342,6 +356,7 @@ const getPyjList = async () => {
   }
 };
 
+// 生成培养基下拉接口（支持关键字过滤）
 const getPyjSelectApi = async (params = {}) => {
   const payload = {
     pageNum: Number(params?.page) || 1,
@@ -362,6 +377,7 @@ const getPyjSelectApi = async (params = {}) => {
 };
 
 // 参考右侧接种逻辑：培养基选择后同步 mediumId/mediumName/mediumCode
+// 培养基变化时回填关联字段
 const handleMediumChange = (mediumId, row, selectedItem) => {
   if (!row) return;
   if (!mediumId) {
@@ -377,6 +393,7 @@ const handleMediumChange = (mediumId, row, selectedItem) => {
   row.mediumCode = selectedMedium.mediumCode;
 };
 
+// 组装培养观察子表保存 payload
 const buildCulturePayload = (row) => {
   // 培养观察作为接种子项一起提交
   const payload = buildPayload(row, cultureEditableCols.value);
@@ -386,6 +403,7 @@ const buildCulturePayload = (row) => {
 };
 
 // 每个类型独立加载列配置，后续接口差异直接在本文件改动
+// 加载主表和子表列配置
 const loadCols = async () => {
   colsLoaded.value = false;
   if (!currentSampleId.value && currentSampleId.value != 0) {
@@ -408,6 +426,7 @@ const loadCols = async () => {
   }
 };
 
+// 加载主表数据（当前场景仅清空）
 const loadRows = async () => {
   // 当前需求只做新增，不请求列表回显
   tableData.value = [];
@@ -415,6 +434,7 @@ const loadRows = async () => {
   cultureCurrentRow.value = null;
 };
 
+// 重新加载当前页数据
 const reloadData = async () => {
   await getPyjList();
   await loadCols();
@@ -429,6 +449,7 @@ watch(
   { immediate: true }
 );
 
+// 主表行点击选中
 const handleCurrentChange = (row) => {
   currentRow.value = row;
   if (!row || !Array.isArray(row.cultureRows)) {
@@ -438,6 +459,7 @@ const handleCurrentChange = (row) => {
   cultureCurrentRow.value = row.cultureRows[0] || null;
 };
 
+// 新增一条接种记录
 const handleAdd = () => {
   if (!hasSampleRows.value) {
     ElMessage.warning("请先勾选已选检验单");
@@ -458,14 +480,17 @@ const handleAdd = () => {
   normalizeRowForEdit(row, editableCols.value);
   handleDynamicSelectChange(row, editableCols.value);
   tableData.value.push(row);
+  // 新增后默认选中当前行
   currentRow.value = row;
   cultureCurrentRow.value = null;
 };
 
+// 子表行点击选中
 const handleCultureCurrentChange = (row) => {
   cultureCurrentRow.value = row;
 };
 
+// 在当前接种行下新增培养观察
 const handleCultureAdd = () => {
   if (!currentRow.value) {
     ElMessage.warning("请先选择一条接种记录");
@@ -485,6 +510,7 @@ const handleCultureAdd = () => {
   cultureCurrentRow.value = row;
 };
 
+// 删除当前选中的培养观察
 const handleCultureDelete = () => {
   if (!currentRow.value) {
     ElMessage.warning("请先选择一条接种记录");
@@ -500,6 +526,7 @@ const handleCultureDelete = () => {
   ElMessage.success("删除成功");
 };
 
+// 批量保存接种及培养观察数据
 const handleSave = async () => {
   if (!hasSampleRows.value) {
     ElMessage.warning("请先勾选已选检验单");
@@ -535,6 +562,7 @@ const handleSave = async () => {
   }
 };
 
+// 删除当前选中的接种记录
 const handleDelete = () => {
   if (!currentRow.value) {
     ElMessage.warning("请先选择一行");

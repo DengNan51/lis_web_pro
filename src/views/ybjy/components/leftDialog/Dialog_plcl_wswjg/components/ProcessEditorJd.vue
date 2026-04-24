@@ -90,21 +90,25 @@ const colsLoaded = ref(false);
 const hasSampleRows = computed(() => Array.isArray(props.sampleRows) && props.sampleRows.length > 0);
 const currentSampleId = computed(() => props.sampleRows?.[0]?.id);
 
+// 格式化表格单元格显示值
 const formatCell = (val) => {
   if (Array.isArray(val)) return val.join(",");
   return val || "";
 };
 
+// 获取列对应编辑器类型
 const getEditorType = (row, col) => {
   if (typeof col?.editorType == "function") return col.editorType(row);
   return col?.editorType || "input";
 };
 
+// 判断下拉列是否多选
 const getSelectMultiple = (row, col) => {
   if (typeof col?.multiple == "function") return !!col.multiple(row);
   return !!col?.multiple;
 };
 
+// 逗号字符串转数组
 const splitCommaString = (val) => {
   if (!val) return [];
   return String(val)
@@ -113,16 +117,19 @@ const splitCommaString = (val) => {
     .filter((x) => x);
 };
 
+// 数组转逗号字符串
 const joinToCommaString = (val) => {
   if (Array.isArray(val)) return val.filter((x) => x).join(",");
   return val || "";
 };
 
 // 统一给 searchSelectVal 的静态下拉数据适配 httpFn
+// 生成静态下拉接口（用于 searchSelectVal）
 const getStaticSelectApi = async (options = []) => {
   return { code: 0, data: Array.isArray(options) ? options : [] };
 };
 
+// 生成药敏结果下拉接口
 const getDrugSensitiveSelectApi = async (params = {}) => {
   // 药敏组下拉由当前分组和当前样本共同限定
   const payload = {
@@ -133,6 +140,7 @@ const getDrugSensitiveSelectApi = async (params = {}) => {
   return res?.code == 0 || res?.code == 200 ? { ...res, data: Array.isArray(res?.data) ? res.data : [] } : { ...res, data: [] };
 };
 
+// 生成菌种下拉接口
 const getMicrobeSelectApi = async (params = {}) => {
   // 微生物下拉依赖药敏组，未选药敏组时按接口默认规则拉取
   const payload = params?.sensitivityId || params?.sensitivityId == 0 ? { sensitivityId: params.sensitivityId } : {};
@@ -140,6 +148,7 @@ const getMicrobeSelectApi = async (params = {}) => {
   return res?.code == 0 || res?.code == 200 ? { ...res, data: Array.isArray(res?.data) ? res.data : [] } : { ...res, data: [] };
 };
 
+// 后端列配置转前端列配置
 const mapApiColsToUiCols = (apiCols = []) => {
   return (apiCols || [])
     .map((c) => {
@@ -203,6 +212,7 @@ const editableCols = computed(() => {
   return (tableColumns.value || []).filter((col) => col.editorType);
 });
 
+// 把当前行按列规则标准化为可编辑结构
 const normalizeRowForEdit = (row) => {
   (editableCols.value || []).forEach((col) => {
     if (!col?.prop) return;
@@ -214,11 +224,13 @@ const normalizeRowForEdit = (row) => {
   });
 };
 
+// 将输入值转成数字，空值按 0 处理
 const toNumberOrZero = (val) => {
   const num = Number(val);
   return Number.isFinite(num) ? num : 0;
 };
 
+// 回填当前单元格已选中项（下拉组件需要）
 const getSelectedOptionsForCol = (row, col) => {
   const value = row?.[col?.prop];
   if (!value && value != 0) return [];
@@ -232,6 +244,7 @@ const getSelectedOptionsForCol = (row, col) => {
     .filter(Boolean);
 };
 
+// 联动处理动态下拉显示文本
 const handleDynamicSelectChange = (row) => {
   if (!row) return;
   let maxWarnLevel = 0;
@@ -255,6 +268,7 @@ const handleDynamicSelectChange = (row) => {
   row.alertContent = alertContent;
 };
 
+// 确保当前行包含所有动态字段
 const ensureRowFields = (row, useDefault) => {
   (dynamicCols.value || []).forEach((col) => {
     if (!col?.prop) return;
@@ -271,6 +285,7 @@ const ensureRowFields = (row, useDefault) => {
   });
 };
 
+// 组装保存接口 payload 的单行数据
 const buildPayload = (row) => {
   const { __editing, __origin, __microbeOptions, status, ...payload } = row;
   (editableCols.value || []).forEach((col) => {
@@ -285,6 +300,7 @@ const buildPayload = (row) => {
   return payload;
 };
 
+// 刷新药敏结果下拉选项
 const refreshDrugSensitiveOptions = async () => {
   if (!hasSampleRows.value) {
     drugSensitiveOptions.value = [];
@@ -302,6 +318,7 @@ const refreshDrugSensitiveOptions = async () => {
   }
 };
 
+// 按当前药敏值刷新菌种下拉选项
 const refreshMicrobeOptionsForRow = async (row) => {
   if (!row) return;
   try {
@@ -314,6 +331,7 @@ const refreshMicrobeOptionsForRow = async (row) => {
   }
 };
 
+// 打开菌种下拉时实时刷新候选项
 const handleMicrobeDropdownOpen = async (row) => {
   if (!row) return;
   if (!Array.isArray(row.__microbeOptions) || !row.__microbeOptions.length) {
@@ -326,6 +344,7 @@ const handleMicrobeDropdownOpen = async (row) => {
   }
 };
 
+// 药敏结果变更时联动刷新菌种选项
 const handleDrugSensitiveChange = async (sensitivityId, row, selectedItem) => {
   if (!row) return;
   // 药敏组变化后清空微生物相关字段，避免旧数据残留
@@ -339,6 +358,7 @@ const handleDrugSensitiveChange = async (sensitivityId, row, selectedItem) => {
   await refreshMicrobeOptionsForRow(row);
 };
 
+// 菌种变更时回填名称与编码
 const handleMicrobeChange = (microbeId, row, selectedItem) => {
   if (!row) return;
   // 微生物变更时反向回填药敏组与革兰氏染色
@@ -362,6 +382,7 @@ const handleMicrobeChange = (microbeId, row, selectedItem) => {
 };
 
 // 每个类型独立加载列配置，后续接口差异直接在本文件改动
+// 加载表头列配置
 const loadCols = async () => {
   colsLoaded.value = false;
   if (!currentSampleId.value && currentSampleId.value != 0) {
@@ -380,12 +401,14 @@ const loadCols = async () => {
   }
 };
 
+// 加载表格数据（当前场景仅清空）
 const loadRows = async () => {
   // 当前需求只做新增，不请求列表回显
   tableData.value = [];
   currentRow.value = null;
 };
 
+// 重新加载当前页数据
 const reloadData = async () => {
   await refreshDrugSensitiveOptions();
   await loadCols();
@@ -400,10 +423,12 @@ watch(
   { immediate: true }
 );
 
+// 主表行点击选中
 const handleCurrentChange = (row) => {
   currentRow.value = row;
 };
 
+// 新增一条鉴定记录
 const handleAdd = () => {
   if (!hasSampleRows.value) {
     ElMessage.warning("请先勾选已选检验单");
@@ -420,9 +445,11 @@ const handleAdd = () => {
   normalizeRowForEdit(row);
   handleDynamicSelectChange(row);
   tableData.value.push(row);
+  // 新增后默认选中当前行
   currentRow.value = row;
 };
 
+// 批量保存当前新增数据
 const handleSave = async () => {
   if (!hasSampleRows.value) {
     ElMessage.warning("请先勾选已选检验单");
@@ -452,6 +479,7 @@ const handleSave = async () => {
   }
 };
 
+// 删除当前选中记录
 const handleDelete = () => {
   if (!currentRow.value) {
     ElMessage.warning("请先选择一行");

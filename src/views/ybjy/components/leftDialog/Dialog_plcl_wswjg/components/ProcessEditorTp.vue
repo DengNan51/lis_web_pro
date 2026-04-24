@@ -64,16 +64,19 @@ const colsLoaded = ref(false);
 const hasSampleRows = computed(() => Array.isArray(props.sampleRows) && props.sampleRows.length > 0);
 const currentSampleId = computed(() => props.sampleRows?.[0]?.id);
 
+// 格式化表格单元格显示值
 const formatCell = (val) => {
   if (Array.isArray(val)) return val.join(",");
   return val || "";
 };
 
 // 统一给 searchSelectVal 的静态下拉数据适配 httpFn
+// 生成静态下拉接口（用于 searchSelectVal）
 const getStaticSelectApi = async (options = []) => {
   return { code: 0, data: Array.isArray(options) ? options : [] };
 };
 
+// 后端列配置转前端列配置
 const mapApiColsToUiCols = (apiCols = []) => {
   return (apiCols || [])
     .map((c) => {
@@ -138,6 +141,7 @@ const editableCols = computed(() => {
   return (tableColumns.value || []).filter((col) => col.editorType);
 });
 
+// 把当前行按列规则标准化为可编辑结构
 const normalizeRowForEdit = (row) => {
   // 切换为编辑态时统一字段结构：单选/输入为字符串，多选为数组
   (editableCols.value || []).forEach((col) => {
@@ -158,11 +162,13 @@ const normalizeRowForEdit = (row) => {
   });
 };
 
+// 将输入值转成数字，空值按 0 处理
 const toNumberOrZero = (val) => {
   const num = Number(val);
   return Number.isFinite(num) ? num : 0;
 };
 
+// 回填当前单元格已选中项（下拉组件需要）
 const getSelectedOptionsForCol = (row, col) => {
   const value = row?.[col?.prop];
   if (!value && value != 0) return [];
@@ -176,6 +182,7 @@ const getSelectedOptionsForCol = (row, col) => {
     .filter(Boolean);
 };
 
+// 联动处理动态下拉显示文本
 const handleDynamicSelectChange = (row) => {
   if (!row) return;
   let maxWarnLevel = 0;
@@ -198,6 +205,7 @@ const handleDynamicSelectChange = (row) => {
   row.alertContent = alertContent;
 };
 
+// 确保当前行包含所有动态字段
 const ensureRowFields = (row, useDefault) => {
   // 保证每行都具备动态字段，避免表格渲染和保存时缺字段
   (editableCols.value || []).forEach((col) => {
@@ -211,6 +219,7 @@ const ensureRowFields = (row, useDefault) => {
   });
 };
 
+// 组装保存接口 payload 的单行数据
 const buildPayload = (row) => {
   // 提交前去掉前端编辑标记，并把多选数组还原为逗号字符串
   const { __editing, __origin, ...payload } = row;
@@ -228,6 +237,7 @@ const buildPayload = (row) => {
 };
 
 // 每个类型独立加载列配置，后续接口差异直接在本文件改动
+// 加载表头列配置
 const loadCols = async () => {
   colsLoaded.value = false;
   if (!currentSampleId.value && currentSampleId.value != 0) {
@@ -246,12 +256,14 @@ const loadCols = async () => {
   }
 };
 
+// 加载表格数据（当前场景仅清空）
 const loadRows = async () => {
   // 当前需求只做新增，不请求列表回显
   tableData.value = [];
   currentRow.value = null;
 };
 
+// 重新加载当前页数据
 const reloadData = async () => {
   await loadCols();
   await loadRows();
@@ -266,10 +278,12 @@ watch(
   { immediate: true }
 );
 
+// 主表行点击选中
 const handleCurrentChange = (row) => {
   currentRow.value = row;
 };
 
+// 新增一条可编辑记录
 const handleAdd = () => {
   if (!hasSampleRows.value) {
     ElMessage.warning("请先勾选已选检验单");
@@ -287,9 +301,11 @@ const handleAdd = () => {
   normalizeRowForEdit(row);
   handleDynamicSelectChange(row);
   tableData.value.push(row);
+  // 新增后默认选中当前行
   currentRow.value = row;
 };
 
+// 批量保存当前新增数据
 const handleSave = async () => {
   if (!hasSampleRows.value) {
     ElMessage.warning("请先勾选已选检验单");
@@ -318,6 +334,7 @@ const handleSave = async () => {
   }
 };
 
+// 删除当前选中记录
 const handleDelete = () => {
   if (!currentRow.value) {
     ElMessage.warning("请先选择一行");
