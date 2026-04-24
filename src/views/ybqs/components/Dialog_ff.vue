@@ -54,7 +54,8 @@ const open = async (data = []) => {
   tableLoading.value = true;
   try {
     const res = await ybqs_listDistribution_ff({
-      labApplyIds
+      labApplyIds,
+      groupId: []
     });
     if (res && res.data) {
       // 接口返回：一条申请单可能对应多条项目，这里按 labApplyId 合并展示申请项目
