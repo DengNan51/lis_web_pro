@@ -40,7 +40,7 @@ import { computed, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ProcessStatusIcons from "./ProcessStatusIcons.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
-import { tab_column_property } from "@/api/server/ybjy/ybjy_right_wsw.js";
+import { tab_column_property, tp_batchSave } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
 const emits = defineEmits(["refresh"]);
 const props = defineProps({
@@ -222,7 +222,7 @@ const buildPayload = (row) => {
   payload.applyId = payload.applyId || currentSampleId.value;
   delete payload.sampleId;
   if (!payload.alertLevel && payload.alertLevel != 0) payload.alertLevel = "0";
-  if (!Array.isArray(payload.alertContent)) payload.alertContent = [];
+  delete payload.alertContent;
   payload.stainingProcess = processName;
   return payload;
 };
@@ -290,35 +290,28 @@ const handleAdd = () => {
   currentRow.value = row;
 };
 
-// 预留新增保存接口：后端完成后在这里替换真实请求
-const tp_add_save_reserve = async (payload) => {
-  console.log("tp_add_save_reserve payload", payload);
-  return { code: -1, message: "新增保存接口未接入" };
-};
-
 const handleSave = async () => {
   if (!hasSampleRows.value) {
     ElMessage.warning("请先勾选已选检验单");
     return;
   }
   try {
-    const rowPayload = (tableData.value || []).map((row) => buildPayload(row));
-    const selectedSampleIds = props.sampleRows.map((item) => item?.id).filter((id) => id || id == 0);
-    // 预留接口按“编辑行 + 已选检验单多选数据”提交
+    const sampleIds = props.sampleRows.map((item) => item?.id).filter((id) => id || id == 0);
+    const smears = (tableData.value || []).map((row) => buildPayload(row));
+    // 涂片批量新增：sampleIds + smears
     const payload = {
-      rows: rowPayload,
-      selectedSampleIds,
-      selectedSamples: props.sampleRows
+      sampleIds,
+      smears
     };
-    const res = await tp_add_save_reserve(payload);
+    const res = await tp_batchSave(payload);
     if (res?.code == 0 || res?.code == 200) {
       ElMessage.success("保存成功");
       emits("refresh");
       return;
     }
-    ElMessage.warning(res?.message || "新增保存接口未接入");
+    ElMessage.warning(res?.message || "保存失败");
   } catch (error) {
-    ElMessage.warning("新增保存接口未接入");
+    ElMessage.warning("保存失败");
   }
 };
 

@@ -149,6 +149,12 @@ export const tp_save= (data) => {
     data
   });
 }
+// 涂片-批量新增
+export const tp_batchSave= (data) => {
+  return http.request("post", "/sampleProcess/microItem/smear/batchSave", {
+    data
+  });
+}
 
 
 
@@ -169,6 +175,12 @@ export const jz_delete= (data) => {
 //接种-保存
 export const jz_save= (data) => {
   return http.request("post", "/sampleProcess/microItem/inoculation/save", {
+    data
+  });
+}
+//接种-批量新增
+export const jz_batchSave= (data) => {
+  return http.request("post", "/sampleProcess/microItem/inoculation/batchSave", {
     data
   });
 }
@@ -222,6 +234,12 @@ export const jd_delete= (data) => {
 // 鉴定 保存
 export const jd_save= (data) => {
   return http.request("post", "/sampleProcess/microItem/microbeItem/save", {
+    data
+  });
+}
+// 鉴定-批量新增
+export const jd_batchSave= (data) => {
+  return http.request("post", "/sampleProcess/microItem/microbeItem/batchSave", {
     data
   });
 }

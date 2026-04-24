@@ -92,7 +92,7 @@ import { computed, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import ProcessStatusIcons from "./ProcessStatusIcons.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
-import { tab_column_property, jz_pubCulture_list } from "@/api/server/ybjy/ybjy_right_wsw.js";
+import { tab_column_property, jz_pubCulture_list, jz_batchSave } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
 const emits = defineEmits(["refresh"]);
 const props = defineProps({
@@ -317,7 +317,7 @@ const buildPayload = (row, cols) => {
     payload[col.prop] = joinToCommaString(payload[col.prop]);
   });
   if (!payload.alertLevel && payload.alertLevel != 0) payload.alertLevel = "0";
-  if (!Array.isArray(payload.alertContent)) payload.alertContent = [];
+  delete payload.alertContent;
   return payload;
 };
 
@@ -377,10 +377,10 @@ const handleMediumChange = (mediumId, row, selectedItem) => {
   row.mediumCode = selectedMedium.mediumCode;
 };
 
-const buildCulturePayload = (row, parentRow) => {
-  // 培养观察数据挂在接种记录下提交，父记录 id 对应 inoculationId
+const buildCulturePayload = (row) => {
+  // 培养观察作为接种子项一起提交
   const payload = buildPayload(row, cultureEditableCols.value);
-  if (parentRow?.id || parentRow?.id == 0) payload.inoculationId = parentRow.id;
+  delete payload.inoculationId;
   delete payload.sampleId;
   return payload;
 };
@@ -500,42 +500,34 @@ const handleCultureDelete = () => {
   ElMessage.success("删除成功");
 };
 
-// 预留新增保存接口：后端完成后在这里替换真实请求
-const jz_add_save_reserve = async (payload) => {
-  console.log("jz_add_save_reserve payload", payload);
-  return { code: -1, message: "新增保存接口未接入" };
-};
-
 const handleSave = async () => {
   if (!hasSampleRows.value) {
     ElMessage.warning("请先勾选已选检验单");
     return;
   }
   try {
-    // 接种保存按父子结构提交：rows 是接种，cultureList 是每行下的培养观察
-    const rowPayload = (tableData.value || []).map((row) => {
+    const sampleIds = props.sampleRows.map((item) => item?.id).filter((id) => id || id == 0);
+    const inoculations = (tableData.value || []).map((row) => {
       const payload = buildPayload(row, editableCols.value);
-      payload.applyId = payload.applyId || currentSampleId.value;
-      payload.cultureList = (row.cultureRows || []).map((cultureRow) => buildCulturePayload(cultureRow, row));
+      delete payload.applyId;
+      payload.cultureObservation = (row.cultureRows || []).map((cultureRow) => buildCulturePayload(cultureRow));
       delete payload.sampleId;
       return payload;
     });
-    const selectedSampleIds = props.sampleRows.map((item) => item?.id).filter((id) => id || id == 0);
-    // 接种与培养观察按父子结构一并提交，培养观察不单独保存
+    // 接种批量新增：sampleIds + inoculations(cultureObservation)
     const payload = {
-      rows: rowPayload,
-      selectedSampleIds,
-      selectedSamples: props.sampleRows
+      sampleIds,
+      inoculations
     };
-    const res = await jz_add_save_reserve(payload);
+    const res = await jz_batchSave(payload);
     if (res?.code == 0 || res?.code == 200) {
       ElMessage.success("保存成功");
       emits("refresh");
       return;
     }
-    ElMessage.warning(res?.message || "新增保存接口未接入");
+    ElMessage.warning(res?.message || "保存失败");
   } catch (error) {
-    ElMessage.warning("新增保存接口未接入");
+    ElMessage.warning("保存失败");
   }
 };
 
