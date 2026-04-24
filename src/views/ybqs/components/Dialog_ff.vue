@@ -4,8 +4,8 @@
 <template>
   <el-dialog v-model="visible" title="手动分发" width="1000px" :close-on-click-modal="false" @close="handleClose">
     <!-- 表格区域 -->
-    <div class="h-[400px]" v-loading="tableLoading">
-      <ShowTable ref="tableRef" :columns="columns" :data="tableData" :highlight-current-row="false" :pagination-is-show="false" :index-type="true" />
+    <div class="h-[400px]">
+      <ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :is-loading="true" :highlight-current-row="false" :pagination-is-show="false" :index-type="true" />
     </div>
 
     <!-- 底部按钮 -->
@@ -27,9 +27,8 @@ const emits = defineEmits(["refresh"]);
 
 const visible = ref(false);
 const loading = ref(false);
-const tableLoading = ref(false);
 const tableRef = ref();
-const tableData = ref([]);
+const currentLabApplyIds = ref([]);
 
 // 表格列定义
 const columns = [
@@ -42,55 +41,35 @@ const columns = [
 // 打开弹窗
 const open = async (data = []) => {
   visible.value = true;
-  tableData.value = [];
 
-  // 关键：弹窗数据改为接口获取（/sampleSign/listDistribution）
+  // 关键：仅使用选中行里的申请单ID作为查询条件
   const labApplyIds = (data || []).map((item) => item.labApplyId || item.id).filter((id) => id);
   if (!labApplyIds.length) {
     ElMessage.warning("未获取到申请单ID");
     return;
   }
-
-  tableLoading.value = true;
+  currentLabApplyIds.value = labApplyIds;
   try {
-    const res = await ybqs_listDistribution_ff({
-      labApplyIds,
-      groupId: []
-    });
-    if (res && res.data) {
-      // 接口返回：一条申请单可能对应多条项目，这里按 labApplyId 合并展示申请项目
-      const map = {};
-      res.data.forEach((item) => {
-        const key = item.labApplyId;
-        if (!map[key]) {
-          map[key] = {
-            labApplyId: item.labApplyId,
-            barCode: item.barCode || "",
-            appliedItems: item.itemName || "",
-            sampleTypeName: item.sampleTypeName || "",
-            groupId: item.groupId,
-            groupName: item.groupName
-          };
-          return;
-        }
-        if (item.itemName) {
-          map[key].appliedItems = map[key].appliedItems ? `${map[key].appliedItems}、${item.itemName}` : item.itemName;
-        }
-      });
-      // 保持和选中数据一致的展示顺序
-      tableData.value = labApplyIds.map((id) => map[id]).filter((row) => row);
-    }
+    // 通过 ShowTable 统一触发接口拉取，直接使用接口返回数据
+    await tableRef.value?.getList({}, true);
   } catch (error) {
     console.error("分发查询失败:", error);
-  } finally {
-    tableLoading.value = false;
   }
+};
+
+// 表格数据查询接口
+const getListApi = async () => {
+  return await ybqs_listDistribution_ff({
+    labApplyIds: currentLabApplyIds.value,
+    groupId: []
+  });
 };
 
 // 确认分发
 const handleConfirm = async () => {
+  const currentTableData = tableRef.value?.tableData || [];
   // 验证是否所有行都已选择分发小组
-  const unassigned = tableData.value.filter((row) => !row.groupId);
+  const unassigned = currentTableData.filter((row) => !row.groupId);
   if (unassigned.length > 0) {
     ElMessage.warning("请为所有标本选择分发小组");
     return;
@@ -99,7 +78,7 @@ const handleConfirm = async () => {
   loading.value = true;
   try {
     // 构建提交数据
-    const submitData = tableData.value.map((row) => ({
+    const submitData = currentTableData.map((row) => ({
       labApplyId: row.labApplyId, // 使用labApplyId字段
       groupId: row.groupId
     }));
@@ -107,7 +86,7 @@ const handleConfirm = async () => {
     // 调用分发API
     await ybqs_manualDistribution_ff(submitData);
 
-    ElMessage.success(`已成功分发 ${tableData.value.length} 个标本`);
+    ElMessage.success(`已成功分发 ${currentTableData.length} 个标本`);
     visible.value = false;
     emits("refresh");
   } catch (error) {
@@ -120,7 +99,7 @@ const handleConfirm = async () => {
 
 // 关闭弹窗
 const handleClose = () => {
-  tableData.value = [];
+  currentLabApplyIds.value = [];
   visible.value = false;
 };
 
