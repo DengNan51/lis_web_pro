@@ -10,7 +10,7 @@
   <div class="h-full w-full flex overflow-hidden">
     <!-- 左侧：医嘱列表 -->
     <div class="flex-1 h-full overflow-hidden flex flex-col min-h-0 p-[12px]">
-      <ShowTable ref="leftTableRef" class="flex-1" :columns="leftColumns" :data="leftTableData" :highlight-current-row="true" :pagination-is-show="true" @handleCurrentChange="onLeftRowClick">
+      <ShowTable ref="leftTableRef" class="flex-1" :columns="leftColumns" :get-list-api="getListApi" :highlight-current-row="true" :pagination-is-show="true" @handleCurrentChange="onLeftRowClick">
         <template #status="{ row }">
           <el-tag :type="getStatusType(row.status)" size="small">{{ getStatusText(row.status) }}</el-tag>
         </template>
@@ -120,7 +120,6 @@ const props = defineProps({
 
 const leftTableRef = ref(null);
 const microbeTableRef = ref(null);
-const leftTableData = ref([]);
 const dataLoading = ref(false); // 数据加载状态
 const selectedRow = ref(null);
 const isCollapsed = ref(false);
@@ -258,7 +257,6 @@ const onLeftRowClick = (row) => {
 
 // 清空数据
 const clearAllData = () => {
-  leftTableData.value = [];
   smearData.value = [];
   microbeData.value = [];
   sensitivityData.value = [];
@@ -269,16 +267,30 @@ const clearAllData = () => {
 
 // 默认选中第一行
 const selectFirstRow = async () => {
-  if (leftTableData.value.length === 0) {
+  const leftData = leftTableRef.value?.tableData || [];
+  if (leftData.length === 0) {
     clearAllData();
     return;
   }
 
   await nextTick();
-  const firstRow = leftTableData.value[0];
+  const firstRow = leftData[0];
   leftTableRef.value?.elTableRef?.setCurrentRow(firstRow);
   selectedRow.value = firstRow;
   await loadRightTableData(firstRow);
+};
+
+// 左侧列表查询接口：供 ShowTable 通过 getListApi 调用
+const getListApi =  (params) => {
+  return ybjy_ty_xgyz_reportList({
+    sampleId: props.sampleData.id,
+    itemId: 0,
+    resultNo: 0,
+    startTime: "",
+    endTime: "",
+    pageNum: params?.pageNum || params?.currentPage || 1,
+    pageSize: params?.pageSize || 20
+  });
 };
 
 // 加载左侧表格数据
@@ -289,23 +301,9 @@ const loadLeftTableData = async () => {
   }
 
   try {
-    const res = await ybjy_ty_xgyz_reportList({
-      sampleId: props.sampleData.id,
-      itemId: 0,
-      resultNo: 0,
-      startTime: "",
-      endTime: ""
-    });
-
-    if (res?.code === 0 || res?.code === 200) {
-      // 获取分页数据
-      const pageData = res.data || {};
-      leftTableData.value = Array.isArray(pageData.records) ? pageData.records : [];
-      await selectFirstRow();
-    } else {
-      ElMessage.error(res?.message || "加载医嘱列表失败");
-      clearAllData();
-    }
+    // 通过 ShowTable 的 getListApi 拉取左侧列表数据
+    await leftTableRef.value?.getList({}, true);
+    await selectFirstRow();
   } catch (error) {
     console.error("加载医嘱列表失败:", error);
     ElMessage.error("加载医嘱列表失败，请重试");
