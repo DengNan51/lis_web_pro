@@ -122,6 +122,7 @@
       <div class="flex-1 overflow-hidden p-2 pb-[0]">
         <ShowTable
           ref="tableRef"
+          :is-loading="true"
           :columns="visibleColumns"
           :get-list-api="getTableListApi"
           :highlight-current-row="true"
