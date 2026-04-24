@@ -22,10 +22,10 @@
                 <el-select v-model="searchForm.dateType" :clearable="false" class="w-[100px]" @change="handleSearch">
                   <el-option v-for="item in selectedOptions.dateTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <div class="w-[270px] overflow-hidden">
-                  <el-date-picker v-model="searchForm.dateRange" type="daterange" range-separator="~" start-placeholder="请选择开始日期" end-placeholder="请选择结束日期" value-format="YYYY-MM-DD" size="default" class="w-full" style="width: 270px" @change="handleSearch" />
+                <div class="w-[250px] overflow-hidden">
+                  <el-date-picker v-model="searchForm.dateRange" type="daterange" range-separator="~" start-placeholder="请选择开始日期" end-placeholder="请选择结束日期" value-format="YYYY-MM-DD" size="default" class="!w-full" style="" @change="handleSearch" />
                 </div>
-                <el-radio-group v-model="searchForm.today" size="default" @change="handleSearch">
+                <el-radio-group v-model="searchForm.today" size="default" @change="handleSearch" class="flex-shrink-0">
                   <el-radio v-for="item in selectedOptions.dateRangeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-radio-group>
                 <div class="flex-1"></div>
@@ -33,7 +33,7 @@
             </template>
             <!-- 右侧高级搜索按钮 -->
             <template #icon="{ isActive }">
-              <span class="text-[#3562EC]">
+              <span class="text-[#3562EC] flex-shrink-0">
                 {{ isActive ? "收起" : "高级搜索" }}
               </span>
             </template>
