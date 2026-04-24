@@ -5,7 +5,7 @@
       <el-button type="success" :disabled="!hasSampleRows || !tableData.length" @click="handleSave">保存</el-button>
       <el-button type="danger" plain :disabled="!currentRow" @click="handleDelete">删除</el-button>
     </div>
-    <el-table class="h-full" v-loading="loading" :data="tableData" border highlight-current-row @row-click="handleCurrentChange">
+    <el-table ref="tableRef" class="h-full" v-loading="loading" :data="tableData" border highlight-current-row @row-click="handleCurrentChange">
       <el-table-column v-for="col in tableColumns" :key="col.prop" :prop="col.prop" :label="col.label" :width="col.width" :min-width="col.minWidth" :align="col.align || 'left'">
         <template #default="{ row }">
           <template v-if="col.prop == 'status'">
@@ -37,6 +37,7 @@
 
 <script setup>
 import { computed, ref, watch } from "vue";
+import { debounce } from "lodash-es";
 import { ElMessage } from "element-plus";
 import ProcessStatusIcons from "./ProcessStatusIcons.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
@@ -60,9 +61,15 @@ const loading = ref(false);
 const tableData = ref([]);
 const dynamicCols = ref([]);
 const currentRow = ref(null);
+const tableRef = ref(null);
 const colsLoaded = ref(false);
 const hasSampleRows = computed(() => Array.isArray(props.sampleRows) && props.sampleRows.length > 0);
 const currentSampleId = computed(() => props.sampleRows?.[0]?.id);
+
+// 新增后延迟设置当前高亮行，避免渲染时机导致高亮丢失
+const setCurrentRowDebounced = debounce((row) => {
+  tableRef.value?.setCurrentRow(row);
+}, 300);
 
 // 格式化表格单元格显示值
 const formatCell = (val) => {
@@ -303,6 +310,8 @@ const handleAdd = () => {
   tableData.value.push(row);
   // 新增后默认选中当前行
   currentRow.value = row;
+  // 新增后延迟高亮当前新增行
+  setCurrentRowDebounced(row);
 };
 
 // 批量保存当前新增数据

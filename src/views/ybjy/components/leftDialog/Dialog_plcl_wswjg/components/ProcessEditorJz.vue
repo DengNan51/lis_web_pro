@@ -6,7 +6,7 @@
       <el-button type="danger" plain :disabled="!currentRow" @click="handleDelete">删除</el-button>
     </div>
     <div class="flex-1 min-h-0 flex flex-col gap-3">
-      <el-table class="flex-1" v-loading="loading" :data="tableData" border highlight-current-row @row-click="handleCurrentChange">
+      <el-table ref="tableRef" class="flex-1" v-loading="loading" :data="tableData" border highlight-current-row @row-click="handleCurrentChange">
         <el-table-column v-for="col in tableColumns" :key="col.prop" :prop="col.prop" :label="col.label" :width="col.width" :min-width="col.minWidth" :align="col.align || 'left'">
           <template #default="{ row }">
             <template v-if="col.prop == 'status'">
@@ -55,7 +55,7 @@
         </div>
       </div>
       <div class="flex-1 flex flex-col gap-2">
-        <el-table class="flex-1" :data="currentCultureRows" border highlight-current-row @row-click="handleCultureCurrentChange">
+        <el-table ref="cultureTableRef" class="flex-1" :data="currentCultureRows" border highlight-current-row @row-click="handleCultureCurrentChange">
           <el-table-column v-for="col in cultureTableColumns" :key="col.prop" :prop="col.prop" :label="col.label" :width="col.width" :min-width="col.minWidth" :align="col.align || 'left'">
             <template #default="{ row }">
               <template v-if="col.prop == 'status'">
@@ -89,6 +89,7 @@
 
 <script setup>
 import { computed, ref, watch } from "vue";
+import { debounce } from "lodash-es";
 import { ElMessage } from "element-plus";
 import ProcessStatusIcons from "./ProcessStatusIcons.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
@@ -115,7 +116,19 @@ const cultureDynamicCols = ref([]);
 const pyjList = ref([]);
 const currentRow = ref(null);
 const cultureCurrentRow = ref(null);
+const tableRef = ref(null);
+const cultureTableRef = ref(null);
 const colsLoaded = ref(false);
+// 新增后延迟设置主表高亮行，避免渲染时机导致高亮丢失
+const setMainCurrentRowDebounced = debounce((row) => {
+  tableRef.value?.setCurrentRow(row);
+}, 300);
+
+// 新增后延迟设置子表高亮行，避免渲染时机导致高亮丢失
+const setCultureCurrentRowDebounced = debounce((row) => {
+  cultureTableRef.value?.setCurrentRow(row);
+}, 300);
+
 const hasSampleRows = computed(() => Array.isArray(props.sampleRows) && props.sampleRows.length > 0);
 const currentSampleId = computed(() => props.sampleRows?.[0]?.id);
 const currentCultureRows = computed(() => {
@@ -483,6 +496,8 @@ const handleAdd = () => {
   // 新增后默认选中当前行
   currentRow.value = row;
   cultureCurrentRow.value = null;
+  // 新增后延迟高亮当前新增行
+  setMainCurrentRowDebounced(row);
 };
 
 // 子表行点击选中
@@ -508,6 +523,8 @@ const handleCultureAdd = () => {
   handleDynamicSelectChange(row, cultureEditableCols.value);
   currentRow.value.cultureRows.push(row);
   cultureCurrentRow.value = row;
+  // 新增后延迟高亮当前新增行
+  setCultureCurrentRowDebounced(row);
 };
 
 // 删除当前选中的培养观察
