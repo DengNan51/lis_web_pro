@@ -4,14 +4,11 @@
  * @Description: 采样窗口弹窗组件
 -->
 <template>
-  <el-dialog v-model="visible" title="采样窗口" width="1200px" :close-on-click-modal="false" destroy-on-close
-    @close="handleClose">
+  <el-dialog v-model="visible" title="采样窗口" width="1200px" :close-on-click-modal="false" destroy-on-close @close="handleClose">
     <!-- 顶部筛选区域 -->
     <div class="flex items-center justify-center gap-3 mb-4 pt-2">
-      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD"
-        class="w-[140px] !h-[45px]" size="large" @change="handleSearch" />
-      <el-input v-model="query.keyword" placeholder="请输入或扫描申请单号" clearable class="w-[450px] h-[45px]" size="large"
-        @keyup.enter="handleSearch">
+      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px] !h-[45px]" size="large" @change="handleSearch" />
+      <el-input v-model="query.keyword" placeholder="请输入或扫描申请单号" clearable class="w-[450px] h-[45px]" size="large" @keyup.enter="handleSearch">
         <template #prefix>
           <el-icon>
             <Search />
@@ -27,12 +24,9 @@
 
     <!-- 表格区域 -->
     <div class="h-[660px] overflow-hidden">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true"
-        :get-list-api="getListApi" :row-style="getRowStyle" :is-show-selection="true" :index-type="false"
-        @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :row-style="getRowStyle" :is-show-selection="true" :index-type="false" @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
-          <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName
-            }}</el-tag>
+          <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
       </ShowTable>
     </div>
@@ -124,20 +118,20 @@ const getListApi = async () => {
 // 重打条码
 const handle_zdzb = async (data) => {
   console.log(11111111111);
-  
+
   // 如果传入了数据参数，使用传入的数据；否则使用选中的行数据
-  const rowsToProcess = data
+  const rowsToProcess = data;
 
   if (!rowsToProcess || !rowsToProcess.length) {
     return;
   }
 
   // 过滤出未打印的数据（printFlag 为 0）
-  const unprintedRows = rowsToProcess.filter(row => row.printFlag === 0)
+  const unprintedRows = rowsToProcess.filter((row) => row.printFlag === 0);
 
   if (unprintedRows.length === 0) {
-    console.log('条码数据都是已打印的');
-    return
+    console.log("条码数据都是已打印的");
+    return;
   }
 
   try {
@@ -166,7 +160,8 @@ const handleSearch = async () => {
   // 先同步 HIS 申请单信息，等待接口返回后再执行后续查询
   await ybcj_getSampleCollectionInfo({
     startTime: query.date ? query.date + " 00:00:00" : "",
-    endTime: query.date ? query.date + " 23:59:59" : ""
+    endTime: query.date ? query.date + " 23:59:59" : "",
+    visitNo: query.keyword
   });
   //清空勾选数据
   selectedRows.value = [];
@@ -178,7 +173,7 @@ const handleSearch = async () => {
   tableRef.value?.elTableRef?.toggleAllSelection();
   //获取表格勾选数据
   selectedRows.value = tableRef.value?.elTableRef?.getSelectionRows();
-  
+
   // 在数据加载完成后，调用打印逻辑
   if (tableRef.value?.tableData && tableRef.value.tableData.length > 0) {
     await handle_zdzb(tableRef.value.tableData);
