@@ -496,7 +496,10 @@ const handleDelete = () => {
   }
   // 当前需求只维护前端新增行，删除无需请求接口
   tableData.value = tableData.value.filter((item) => item != currentRow.value);
-  currentRow.value = null;
+  // 删除后默认选中最后一行
+  const lastRow = tableData.value[tableData.value.length - 1] || null;
+  currentRow.value = lastRow;
+  setCurrentRowDebounced(lastRow);
   ElMessage.success("删除成功");
 };
 </script>

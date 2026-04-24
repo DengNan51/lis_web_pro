@@ -539,7 +539,10 @@ const handleCultureDelete = () => {
   }
   if (!Array.isArray(currentRow.value.cultureRows)) currentRow.value.cultureRows = [];
   currentRow.value.cultureRows = currentRow.value.cultureRows.filter((item) => item != cultureCurrentRow.value);
-  cultureCurrentRow.value = currentRow.value.cultureRows[0] || null;
+  // 删除后默认选中最后一条培养观察
+  const lastCultureRow = currentRow.value.cultureRows[currentRow.value.cultureRows.length - 1] || null;
+  cultureCurrentRow.value = lastCultureRow;
+  setCultureCurrentRowDebounced(lastCultureRow);
   ElMessage.success("删除成功");
 };
 
@@ -587,8 +590,13 @@ const handleDelete = () => {
   }
   // 当前需求只维护前端新增行，删除无需请求接口
   tableData.value = tableData.value.filter((item) => item != currentRow.value);
-  currentRow.value = tableData.value[0] || null;
-  cultureCurrentRow.value = currentRow.value?.cultureRows?.[0] || null;
+  // 删除后默认选中最后一条接种及其最后一条培养观察
+  const lastRow = tableData.value[tableData.value.length - 1] || null;
+  currentRow.value = lastRow;
+  const lastCultureRow = Array.isArray(lastRow?.cultureRows) ? lastRow.cultureRows[lastRow.cultureRows.length - 1] || null : null;
+  cultureCurrentRow.value = lastCultureRow;
+  setMainCurrentRowDebounced(lastRow);
+  setCultureCurrentRowDebounced(lastCultureRow);
   ElMessage.success("删除成功");
 };
 </script>
