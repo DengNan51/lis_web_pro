@@ -131,7 +131,8 @@ const query = reactive({
   keyword: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
   deptId: "",
-  inpIdList: ""
+  inpIdList: "",
+  wardCode: ""
 });
 
 const tagCount = ref([]);
@@ -229,7 +230,8 @@ const handleReset = () => {
     visitType: "",
     keyword: "",
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
-    deptId: ""
+    deptId: "",
+    wardCode: ""
   });
   handleSearch();
 };
