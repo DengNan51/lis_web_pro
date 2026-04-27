@@ -7,8 +7,7 @@
   <el-dialog v-model="visible" title="采样窗口" width="1200px" :close-on-click-modal="false" destroy-on-close @close="handleClose">
     <!-- 顶部筛选区域 -->
     <div class="flex items-center justify-center gap-3 mb-4 pt-2">
-      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px] !h-[45px]" size="large" @change="handleSearch" />
-      <el-input v-model="query.keyword" placeholder="请输入或扫描申请单号" clearable class="w-[450px] h-[45px]" size="large" @keyup.enter="handleSearch">
+      <el-input v-model="query.keyword" placeholder="请输入或扫描申请单号" clearable class="w-[680px] h-[45px]" size="large" @keyup.enter="handleSearch">
         <template #prefix>
           <el-icon>
             <Search />
@@ -24,7 +23,7 @@
 
     <!-- 表格区域 -->
     <div class="h-[660px] overflow-hidden">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :row-style="getRowStyle" :is-show-selection="true" :index-type="false" @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :row-style="getRowStyle" :is-show-selection="true" :index-type="false" :empty-description="emptyDescription" @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
           <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
@@ -43,7 +42,6 @@ import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { ybcj_getTableListByBarcode, ybcj_confirmBarcode_qrtm, ybcj_confirmSample_qrcy, ybcj_getSampleCollectionInfo } from "@/api/server/ybcj/ybcj.js";
-import dayjs from "dayjs";
 import { getPrintConfigApi } from "@/api/server/print";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 
@@ -60,9 +58,10 @@ const visible = ref(false);
 const tableRef = ref();
 const selectedRows = ref([]);
 const currentIds = ref([]);
+const hasSearched = ref(false);
+const emptyDescription = ref("暂无数据");
 
 const query = reactive({
-  date: "",
   keyword: ""
 });
 
@@ -97,9 +96,10 @@ const getRowStyle = ({ row }) => {
 const openDialog = (ids) => {
   currentIds.value = ids || [];
   visible.value = true;
+  hasSearched.value = false;
+  emptyDescription.value = "暂无数据";
 
   // 重置查询条件
-  query.date = dayjs().format("YYYY-MM-DD");
   query.keyword = "";
   nextTick(() => {
     tableRef.value.tableData = [];
@@ -108,8 +108,7 @@ const openDialog = (ids) => {
 
 const getListApi = async () => {
   const res = await ybcj_getTableListByBarcode({
-    barCode: query.keyword,
-    date: query.date ? query.date + " 00:00:00" : ""
+    barCode: query.keyword
   });
 
   return res;
@@ -159,14 +158,19 @@ const handleSearch = async () => {
   }
   // 先同步 HIS 申请单信息，等待接口返回后再执行后续查询
   await ybcj_getSampleCollectionInfo({
-    startTime: query.date ? query.date + " 00:00:00" : "",
-    endTime: query.date ? query.date + " 23:59:59" : "",
     visitNo: query.keyword
   });
   //清空勾选数据
   selectedRows.value = [];
+  hasSearched.value = true;
   //获取表格数据
   await tableRef.value?.getList({}, true);
+  // 查询后空数组时，给出明确业务提示
+  if (hasSearched.value && tableRef.value?.tableData && tableRef.value.tableData.length == 0) {
+    emptyDescription.value = "患者当日无申请信息";
+  } else {
+    emptyDescription.value = "暂无数据";
+  }
   // 等待 DOM 更新完成后再执行全选
   await nextTick();
   //勾选表格中所有数据
@@ -244,19 +248,6 @@ defineExpose({
 
 :deep(.el-dialog__body) {
   padding: 20px;
-}
-
-/* 日期选择器样式 */
-:deep(.el-date-editor) {
-  background-color: #fff;
-  box-shadow: 0 2px 8px 0 rgba(0, 0, 0, 0.08);
-  border-radius: 10px;
-  border: none;
-}
-
-:deep(.el-date-editor .el-input__wrapper) {
-  box-shadow: none;
-  border-radius: 10px;
 }
 
 /* 搜索框样式 */
