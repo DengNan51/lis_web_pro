@@ -70,7 +70,7 @@
         <div v-else class="flex-1 min-h-0 flex flex-col">
           <div class="text-[15px] font-semibold mb-2">{{ selectedProcess }}</div>
           <!--<KeepAlive>-->
-          <component class="flex-1" :is="currentProcessComponent" :group-id="props.groupId" :sample-rows="chosenSelection" @refresh="handleProcessRefresh" />
+          <component v-if="currentProcessComponent" class="flex-1" :is="currentProcessComponent" :group-id="props.groupId" :sample-rows="chosenSelection" @refresh="handleProcessRefresh" />
           <!--</KeepAlive>-->
         </div>
       </div>
@@ -110,15 +110,40 @@ const chosenTableRef = ref(null);
 const candidateSelection = ref([]);
 const candidateTableRef = ref(null);
 const selectedProcess = ref("涂片");
-
-const processOptions = computed(() => ["涂片", "接种", "鉴定"]);
+const processOptions = ref(["涂片", "接种", "鉴定"]);
+const currentGroupGraphicType = ref("");
+const processOptionsMap = {
+  1: ["涂片", "接种", "鉴定"],
+  3: ["涂片"],
+  4: ["接种", "鉴定"],
+  5: ["接种", "鉴定"]
+};
 // 右侧编辑区按流程名动态切换组件
 const processComponentMap = {
   涂片: ProcessEditorTp,
   接种: ProcessEditorJz,
   鉴定: ProcessEditorJd
 };
-const currentProcessComponent = computed(() => processComponentMap[selectedProcess.value] || ProcessEditorTp);
+const currentProcessComponent = computed(() => processComponentMap[selectedProcess.value]);
+
+// 根据接口返回的小组流程类型，生成流程下拉可选项
+const getProcessOptionsByType = (type) => {
+  const mappedOptions = processOptionsMap[String(type)];
+  if (Array.isArray(mappedOptions) && mappedOptions.length > 0) return mappedOptions;
+  return [];
+};
+
+// 按外层传入的小组界面类型刷新流程下拉
+const refreshProcessOptions = async () => {
+  if (!props.groupId || !currentGroupGraphicType.value) {
+    processOptions.value = [];
+    selectedProcess.value = "";
+    return;
+  }
+  const nextOptions = getProcessOptionsByType(currentGroupGraphicType.value);
+  processOptions.value = nextOptions;
+  selectedProcess.value = nextOptions[0] || "";
+};
 
 const statusMap = {
   1: "检验中",
@@ -246,7 +271,8 @@ const open = async (data, objProps = {}) => {
   // 弹窗打开时重建“已选检验单”并触发左侧候选表查询
   visible.value = true;
   resetState();
-  selectedProcess.value = processOptions.value[0];
+  currentGroupGraphicType.value = objProps?.graphicType || "";
+  await refreshProcessOptions();
   selectedSamples.value = Array.isArray(data) ? data : [];
   chosenList.value = selectedSamples.value.map((item) => ({ ...item }));
   groupName.value = objProps?.groupName || "";
