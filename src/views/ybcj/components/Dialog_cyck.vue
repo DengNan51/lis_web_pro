@@ -24,7 +24,7 @@
 
     <!-- 表格区域 -->
     <div class="h-[660px] overflow-hidden">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :row-style="getRowStyle" :is-show-selection="true" :index-type="false" @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :row-style="getRowStyle" :is-show-selection="true" :index-type="false" :empty-description="emptyDescription" @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
           <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
@@ -60,6 +60,8 @@ const visible = ref(false);
 const tableRef = ref();
 const selectedRows = ref([]);
 const currentIds = ref([]);
+const hasSearched = ref(false);
+const emptyDescription = ref("暂无数据");
 
 const query = reactive({
   date: "",
@@ -97,6 +99,8 @@ const getRowStyle = ({ row }) => {
 const openDialog = (ids) => {
   currentIds.value = ids || [];
   visible.value = true;
+  hasSearched.value = false;
+  emptyDescription.value = "暂无数据";
 
   // 重置查询条件
   query.date = dayjs().format("YYYY-MM-DD");
@@ -165,8 +169,15 @@ const handleSearch = async () => {
   });
   //清空勾选数据
   selectedRows.value = [];
+  hasSearched.value = true;
   //获取表格数据
   await tableRef.value?.getList({}, true);
+  // 查询后空数组时，给出明确业务提示
+  if (hasSearched.value && tableRef.value?.tableData && tableRef.value.tableData.length == 0) {
+    emptyDescription.value = "患者当日无申请信息";
+  } else {
+    emptyDescription.value = "暂无数据";
+  }
   // 等待 DOM 更新完成后再执行全选
   await nextTick();
   //勾选表格中所有数据
