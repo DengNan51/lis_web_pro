@@ -33,7 +33,7 @@ const currentLabApplyIds = ref([]);
 // 表格列定义
 const columns = [
   { prop: "barCode", label: "条码号", minWidth: 140 },
-  { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "itemName", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "groupName", label: "分发小组", minWidth: 200 }
 ];
