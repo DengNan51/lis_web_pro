@@ -12,7 +12,7 @@
     </div>
 
     <!-- 选中记录表格 -->
-    <div class="mb-4 border border-gray-200 rounded">
+    <div class="mb-4 border border-gray-200 rounded h-[260px] overflow-hidden" style="min-height: 0">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="false" />
     </div>
 
