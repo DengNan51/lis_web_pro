@@ -366,7 +366,11 @@ const handleStatusChange = async (action) => {
         const baseConfig = {
           serverUrl: res.serverUrl,
           token: res.token,
-          projectCode: res.projectCode
+          projectCode: res.projectCode,
+          // 打印成功后刷新列表
+          afterPrint: () => {
+            handleSearch();
+          }
         };
 
         // 使用 Hook 提供的按 visitType 分类打印方法
@@ -420,7 +424,9 @@ const handleStatusChange = async (action) => {
 
   try {
     await config.handler();
-    handleSearch();
+    if (action != "print_tm") {
+      handleSearch();
+    }
   } catch (error) {
     console.error(`${action}操作失败:`, error);
     // ElMessage.error(error?.message || "操作失败");
