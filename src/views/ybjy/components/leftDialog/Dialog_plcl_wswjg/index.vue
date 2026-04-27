@@ -167,11 +167,16 @@ const sampleColumns = computed(() => [
   { prop: "sampleTypeName", label: "样本类型", minWidth: 120, showOverflowTooltip: true }
 ]);
 
-const queryForm = ref({
-  dateRange: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
-  sampleNoStart: "",
-  sampleNoEnd: ""
-});
+// 生成查询表单默认值
+const createDefaultQueryForm = () => {
+  const today = dayjs().format("YYYY-MM-DD");
+  return {
+    dateRange: [today, today],
+    sampleNoStart: "",
+    sampleNoEnd: ""
+  };
+};
+const queryForm = ref(createDefaultQueryForm());
 
 const buildKeyword = () => {
   // 样本号查询支持起止区间、单值两种输入
@@ -259,12 +264,14 @@ const handleProcessRefresh = () => {
   emits("refresh");
 };
 
+// 重置弹窗内的选择与查询条件
 const resetState = () => {
   chosenSelection.value = [];
   candidateSelection.value = [];
-  queryForm.value.dateRange = [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")];
-  queryForm.value.sampleNoStart = "";
-  queryForm.value.sampleNoEnd = "";
+  selectedSamples.value = [];
+  chosenList.value = [];
+  currentChosenRow.value = null;
+  queryForm.value = createDefaultQueryForm();
 };
 
 const open = async (data, objProps = {}) => {
@@ -284,9 +291,6 @@ const open = async (data, objProps = {}) => {
 const handleClose = () => {
   visible.value = false;
   resetState();
-  selectedSamples.value = [];
-  chosenList.value = [];
-  currentChosenRow.value = null;
   chosenTableRef.value?.elTableRef?.setCurrentRow(null);
 };
 
