@@ -424,7 +424,7 @@ const handleStatusChange = async (action) => {
 
   try {
     await config.handler();
-    if (action != "print_tm") {
+    if (["qrcy", "qrtm"].includes(action)) {
       handleSearch();
     }
   } catch (error) {
