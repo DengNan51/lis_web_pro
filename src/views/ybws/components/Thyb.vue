@@ -20,24 +20,7 @@
       </div>
 
       <div class="flex-1 overflow-hidden">
-        <el-table :data="returnTableData" border height="100%" class="ybws-table">
-          <el-table-column prop="statusText" label="状态" width="95" cell-class-name="status-col-cell">
-            <template #default>
-              <span class="status-cell status-cell-return">退回</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="barcode" label="条码号" width="126" />
-          <el-table-column prop="packageNo" label="包裹号" />
-          <el-table-column prop="returnTime" label="退回时间" />
-          <el-table-column prop="returnReason" label="退回原因" />
-          <el-table-column prop="outboundTime" label="外送时间" width="154" />
-          <el-table-column prop="outboundOrg" label="外送机构" width="154" />
-          <el-table-column prop="patientName" label="姓名" />
-          <el-table-column prop="gender" label="性别" />
-          <el-table-column prop="registerNo" label="登记号" />
-          <el-table-column prop="sampleType" label="样本类型" />
-          <el-table-column prop="visitType" label="就诊类型" />
-        </el-table>
+        <ShowTable class="ybws-table h-full" :data="returnTableData" :columns="returnColumns" :pagination-is-show="false" :indexType="false" :cell-style="getCellStyle" />
       </div>
     </div>
   </div>
@@ -45,6 +28,7 @@
 
 <script setup>
 import { ref } from "vue";
+import ShowTable from "@/components/showTable/index.vue";
 
 const queryForm = ref({
   keyword: "",
@@ -54,6 +38,31 @@ const returnTableData = ref([
   { statusText: "退回", barcode: "10001", packageNo: "PKG-001", returnTime: "2022-11-11 09:20", returnReason: "标本异常", outboundTime: "2022-11-10 10:20", outboundOrg: "XX检测中心", patientName: "张三", gender: "男", registerNo: "DJ1001", sampleType: "血液", visitType: "门诊" },
   { statusText: "退回", barcode: "10002", packageNo: "PKG-002", returnTime: "2022-11-11 10:00", returnReason: "信息不完整", outboundTime: "2022-11-10 11:20", outboundOrg: "XX检测中心", patientName: "李四", gender: "女", registerNo: "DJ1002", sampleType: "尿液", visitType: "住院" }
 ]);
+const returnColumns = ref([
+  { prop: "statusText", label: "状态", width: 95 },
+  { prop: "barcode", label: "条码号", width: 126 },
+  { prop: "packageNo", label: "包裹号" },
+  { prop: "returnTime", label: "退回时间" },
+  { prop: "returnReason", label: "退回原因" },
+  { prop: "outboundTime", label: "外送时间", width: 154 },
+  { prop: "outboundOrg", label: "外送机构", width: 154 },
+  { prop: "patientName", label: "姓名" },
+  { prop: "gender", label: "性别" },
+  { prop: "registerNo", label: "登记号" },
+  { prop: "sampleType", label: "样本类型" },
+  { prop: "visitType", label: "就诊类型" }
+]);
+// 表体单元格样式
+// 仅对状态列设置整格背景色和文字色
+const getCellStyle = ({ column }) => {
+  if (column.property == "statusText") {
+    return {
+      background: "#fff0ed",
+      color: "#d54941"
+    };
+  }
+  return {};
+};
 
 // 查询按钮事件
 const handleSearch = () => {
@@ -79,7 +88,7 @@ const handleReturnSample = () => {
 };
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .danger-outline-btn {
   border: 1px solid #d54941;
   color: #d54941;
@@ -89,20 +98,6 @@ const handleReturnSample = () => {
   color: #d54941;
   border-color: #d54941;
   background: #fff;
-}
-.status-cell {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 100%;
-  padding: 0 12px;
-}
-.status-cell-return {
-  background: #fff0ed;
-  color: #d54941;
-}
-.ybws-table :deep(td.status-col-cell.el-table__cell) {
-  padding: 0;
 }
 .ybws-table :deep(.el-table__header th.el-table__cell) {
   background: #f3f3f3;

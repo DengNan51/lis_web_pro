@@ -53,25 +53,7 @@
       </div>
 
       <div class="flex-1 overflow-hidden">
-        <el-table :data="handoverTableData" border height="100%" class="ybws-table" @row-click="handleRowClick">
-          <el-table-column type="selection" width="44" />
-          <el-table-column prop="statusText" label="状态" width="95">
-            <template #default="scope">
-              <span :class="scope.row.statusText == '已签收' ? 'status-cell status-cell-success' : 'status-cell status-cell-pending'">{{ scope.row.statusText }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="barcode" label="条码号" width="126" />
-          <el-table-column prop="packageNo" label="包裹号" />
-          <el-table-column prop="outboundTime" label="外送时间" width="154" />
-          <el-table-column prop="outboundOrg" label="外送机构" width="154" />
-          <el-table-column prop="patientName" label="姓名" />
-          <el-table-column prop="gender" label="性别" />
-          <el-table-column prop="registerNo" label="登记号" />
-          <el-table-column prop="sampleType" label="样本类型" />
-          <el-table-column prop="visitType" label="就诊类型" />
-          <el-table-column prop="sampleGroup" label="采样组" />
-          <el-table-column prop="sendItem" label="外送项目" />
-        </el-table>
+        <ShowTable class="ybws-table h-full" :data="handoverTableData" :columns="handoverColumns" :pagination-is-show="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" :cell-style="getCellStyle" @handleRowClick="handleRowClick" />
       </div>
 
       <div class="mt-[12px]">
@@ -94,6 +76,7 @@
 <script setup>
 import { Select, View } from "@element-plus/icons-vue";
 import { computed, ref } from "vue";
+import ShowTable from "@/components/showTable/index.vue";
 
 const queryForm = ref({
   keyword: "",
@@ -121,6 +104,37 @@ const packageList = ref([
   }
 ]);
 const currentPackageCode = ref("PKG-001");
+const handoverColumns = ref([
+  { prop: "statusText", label: "状态", width: 95 },
+  { prop: "barcode", label: "条码号", width: 126 },
+  { prop: "packageNo", label: "包裹号" },
+  { prop: "outboundTime", label: "外送时间", width: 154 },
+  { prop: "outboundOrg", label: "外送机构", width: 154 },
+  { prop: "patientName", label: "姓名" },
+  { prop: "gender", label: "性别" },
+  { prop: "registerNo", label: "登记号" },
+  { prop: "sampleType", label: "样本类型" },
+  { prop: "visitType", label: "就诊类型" },
+  { prop: "sampleGroup", label: "采样组" },
+  { prop: "sendItem", label: "外送项目" }
+]);
+// 表体单元格样式
+// 仅对状态列设置整格背景色和文字色
+const getCellStyle = ({ row, column }) => {
+  if (column.property == "statusText") {
+    if (row.statusText == "已签收") {
+      return {
+        background: "#e3f9e9",
+        color: "#2ba471"
+      };
+    }
+    return {
+      background: "#f2f3ff",
+      color: "#3562ec"
+    };
+  }
+  return {};
+};
 
 const handoverTableData = computed(() => {
   return packageList.value.flatMap((packageItem) => {
@@ -220,7 +234,7 @@ const getPackageUnsignedCount = (packageItem) => {
 };
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .handover-package-card {
   padding: 16px;
   border-radius: 12px;
@@ -292,21 +306,6 @@ const getPackageUnsignedCount = (packageItem) => {
   color: #d54941;
   border-color: #d54941;
   background: #fff;
-}
-.status-cell {
-  display: flex;
-  align-items: center;
-  height: 40px;
-  margin: -10px -12px;
-  padding: 0 12px;
-}
-.status-cell-pending {
-  background: #f2f3ff;
-  color: #3562ec;
-}
-.status-cell-success {
-  background: #e3f9e9;
-  color: #2ba471;
 }
 .barcode-pill {
   height: 38px;

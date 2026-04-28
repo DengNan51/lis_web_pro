@@ -36,24 +36,11 @@
       </div>
 
       <div class="flex-1 overflow-hidden">
-        <el-table :data="sampleTableData" border height="100%" class="ybws-table" @row-click="handleRowClick">
-          <el-table-column type="selection" width="44" />
-          <el-table-column prop="statusText" label="状态" width="95" align="center">
-            <template #default="scope">
-              <span :class="scope.row.statusText == '已外送' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ scope.row.statusText }}</span>
-            </template>
-          </el-table-column>
-          <el-table-column prop="barcode" label="条码号" width="126" />
-          <el-table-column prop="deptName" label="所属科室" width="154" />
-          <el-table-column prop="sendOrg" label="外送机构" />
-          <el-table-column prop="patientName" label="姓名" />
-          <el-table-column prop="gender" label="性别" />
-          <el-table-column prop="registerNo" label="登记号" />
-          <el-table-column prop="sampleType" label="样本类型" />
-          <el-table-column prop="visitType" label="就诊类型" />
-          <el-table-column prop="sampleGroup" label="采样组" />
-          <el-table-column prop="sendItem" label="外送项目" />
-        </el-table>
+        <ShowTable class="ybws-table h-full" :data="sampleTableData" :columns="sampleColumns" :pagination-is-show="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" @handleRowClick="handleRowClick">
+          <template #statusText="{ row }">
+            <span :class="row.statusText == '已外送' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ row.statusText }}</span>
+          </template>
+        </ShowTable>
       </div>
 
       <div class="mt-[12px]">
@@ -104,6 +91,7 @@
 
 <script setup>
 import { ref, computed } from "vue";
+import ShowTable from "@/components/showTable/index.vue";
 
 const queryForm = ref({
   keyword: "",
@@ -131,6 +119,19 @@ const packageList = ref([
   }
 ]);
 const currentPackageCode = ref("PKG-001");
+const sampleColumns = ref([
+  { prop: "statusText", label: "状态", width: 95, align: "center" },
+  { prop: "barcode", label: "条码号", width: 126 },
+  { prop: "deptName", label: "所属科室", width: 154 },
+  { prop: "sendOrg", label: "外送机构" },
+  { prop: "patientName", label: "姓名" },
+  { prop: "gender", label: "性别" },
+  { prop: "registerNo", label: "登记号" },
+  { prop: "sampleType", label: "样本类型" },
+  { prop: "visitType", label: "就诊类型" },
+  { prop: "sampleGroup", label: "采样组" },
+  { prop: "sendItem", label: "外送项目" }
+]);
 
 const sampleTableData = computed(() => {
   return packageList.value.flatMap((packageItem) => {
@@ -270,7 +271,7 @@ const handleRowClick = (row) => {
 
 </script>
 
-<style scoped>
+<style scoped lang="scss">
 .danger-outline-btn {
   border: 1px solid #d54941;
   color: #d54941;
