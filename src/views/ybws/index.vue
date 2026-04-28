@@ -1,11 +1,3 @@
-<!--
- * @Author: yxw 1145917248@qq.com
- * @Date: 2025-11-19 14:48:11
- * @LastEditors: yxw 1145917248@qq.com
- * @LastEditTime: 2026-03-04 18:01:23
- * @FilePath: \lis_web\src\views\ybqs\index.vue
- * @Description: 样本签收主页面
--->
 <template>
   <div class="ybws-page h-full w-full flex flex-col overflow-hidden bg-white border-l border-[#ffb98c]">
     <!-- 顶部Tabs导航 -->
