@@ -1,7 +1,7 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="h-[56px] bg-[#f9fafb] px-[12px] flex items-center gap-[12px] border-b border-[#e7e7e7]">
-      <el-input v-model="queryForm.keyword" placeholder="请输入患者条码号,门诊号,住院号" clearable class="w-[273px]" />
+      <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入患者条码号,门诊号,住院号" clearable class="w-[273px]" />
       <div class="flex items-center gap-[8px] w-[323px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.6)]">日期范围</span>
         <el-date-picker v-model="queryForm.dateRange" type="daterange" range-separator="~" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY/MM/DD" class="w-[260px]" />
@@ -41,11 +41,11 @@
           </div>
           <div class="flex items-center gap-[36px] mt-[20px]">
             <el-button class="package-action-btn package-action-btn-view" @click="handleViewBarcode(packageItem.packageNo)">
-              <el-icon class="text-[14px]"><View /></el-icon>
+              <img :src="packageActionIcon" alt="" class="package-action-icon" />
               <span>查看条码</span>
             </el-button>
             <el-button class="package-action-btn package-action-btn-primary" @click="handleSignPackage(packageItem.packageNo)">
-              <el-icon class="text-[14px]"><Select /></el-icon>
+              <img :src="packageSignIcon" alt="" class="package-action-icon" />
               <span>签收此包裹</span>
             </el-button>
           </div>
@@ -61,7 +61,11 @@
           <div class="h-[24px] w-[144px] px-[8px] py-[3px] bg-gradient-to-l from-[rgba(228,235,255,0)] to-[#e4ebff] flex items-center">
             <span class="text-[14px] font-[600] leading-[22px] text-[rgba(0,0,0,0.9)]">当前包裹内样本条码</span>
           </div>
-          <div class="text-[14px] leading-[22px] text-[rgba(0,0,0,0.9)]">共<span class="text-[#3562ec]">{{ currentPackageSamples.length }}</span>个条码</div>
+          <div class="text-[14px] leading-[22px] text-[rgba(0,0,0,0.9)]">
+            共
+            <span class="text-[#3562ec]">{{ currentPackageSamples.length }}</span>
+            个条码
+          </div>
           <div class="text-[14px] leading-[22px] text-[#3562ec]">未签收{{ currentPackageUnsignedCount }}个条码</div>
         </div>
         <div class="flex gap-[12px] flex-wrap">
@@ -74,9 +78,11 @@
 </template>
 
 <script setup>
-import { Select, View } from "@element-plus/icons-vue";
 import { computed, onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import packageActionIcon from "@/assets/svgicon/package_action.svg";
+import packageSignIcon from "@/assets/svgicon/package_sign.svg";
+import { Search } from "@element-plus/icons-vue";
 
 const queryForm = ref({
   keyword: "",
@@ -252,8 +258,8 @@ onMounted(() => {
 .handover-package-card {
   padding: 16px;
   border-radius: 12px;
-  border: 1px solid var(--Brand-Brand2-Focus, #D9E1FF);
-  background: linear-gradient(180deg, #EAEFFF 0%, #FFF 26.67%);
+  border: 1px solid var(--Brand-Brand2-Focus, #d9e1ff);
+  background: linear-gradient(180deg, #eaefff 0%, #fff 26.67%);
 }
 .handover-package-checkbox {
   margin-top: 3px;
@@ -290,6 +296,11 @@ onMounted(() => {
   border-radius: 4px;
   font-size: 14px;
   line-height: 22px;
+}
+.package-action-icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
 }
 .package-action-btn-view {
   border-color: rgba(0, 0, 0, 0.6);

@@ -1,7 +1,7 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="h-[56px] bg-[#f9fafb] px-[12px] flex items-center gap-[12px] border-b border-[#e7e7e7]">
-      <el-input v-model="queryForm.keyword" placeholder="请输入患者条码号,门诊号,住院号" clearable class="w-[273px]" />
+      <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入患者条码号,门诊号,住院号" clearable class="w-[273px]" />
       <div class="flex items-center gap-[8px] w-[323px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.6)]">日期范围</span>
         <el-date-picker v-model="queryForm.dateRange" type="daterange" range-separator="~" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY/MM/DD" class="w-[260px]" />
@@ -29,6 +29,7 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import { Search } from "@element-plus/icons-vue";
 
 const queryForm = ref({
   keyword: "",

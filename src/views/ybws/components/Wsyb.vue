@@ -1,7 +1,7 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="h-[56px] bg-[#f9fafb] px-[12px] flex items-center gap-[12px] border-b border-[#e7e7e7]">
-      <el-input v-model="queryForm.keyword" placeholder="请输入患者条码号,门诊号,住院号" clearable class="w-[273px]" />
+      <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入患者条码号,门诊号,住院号" clearable class="w-[273px]" />
       <div class="flex items-center gap-[8px] w-[323px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.6)]">日期范围</span>
         <el-date-picker v-model="queryForm.dateRange" type="daterange" range-separator="~" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY/MM/DD" class="w-[260px]" />
@@ -28,10 +28,21 @@
           <el-button class="danger-outline-btn" @click="handleReturnSample">退回样本</el-button>
         </div>
         <div class="px-[8px] py-[4px] rounded-[4px] text-[14px] text-[rgba(0,0,0,0.9)] leading-[22px]">
-          共计样本 <span class="text-[#3562ec]">{{ sampleTableData.length }}</span> 例
-          <span class="ml-[12px]">血液:<span class="text-[#3562ec]">{{ sampleStats.blood }}</span></span>
-          <span class="ml-[12px]">尿液:<span class="text-[#3562ec]">{{ sampleStats.urine }}</span></span>
-          <span class="ml-[12px]">大便:<span class="text-[#3562ec]">{{ sampleStats.stool }}</span></span>
+          共计样本
+          <span class="text-[#3562ec]">{{ sampleTableData.length }}</span>
+          例
+          <span class="ml-[12px]">
+            血液:
+            <span class="text-[#3562ec]">{{ sampleStats.blood }}</span>
+          </span>
+          <span class="ml-[12px]">
+            尿液:
+            <span class="text-[#3562ec]">{{ sampleStats.urine }}</span>
+          </span>
+          <span class="ml-[12px]">
+            大便:
+            <span class="text-[#3562ec]">{{ sampleStats.stool }}</span>
+          </span>
         </div>
       </div>
 
@@ -60,13 +71,25 @@
             <div class="text-[14px] text-[rgba(0,0,0,0.6)] mt-[20px]">总数 {{ packageItem.samples.length }}</div>
             <div class="flex items-center gap-[36px] mt-[20px] w-full">
               <template v-if="packageItem.statusText == '已外送'">
-                <el-button @click="handleCancelPack(packageItem.packageNo)">取消打包</el-button>
-                <el-button @click="handleViewPackage(packageItem.packageNo)">查看</el-button>
-                <el-button type="primary" disabled class="!bg-[#b5c7ff] !border-[#b5c7ff] !text-[rgba(255,255,255,0.9)] !cursor-not-allowed">外送此包裹</el-button>
+                <el-button @click="handleCancelPack(packageItem.packageNo)">
+                  <img :src="packageActionIcon" alt="" class="package-action-icon" />
+                  取消打包
+                </el-button>
+                <el-button @click="handleViewPackage(packageItem.packageNo)">
+                  <img :src="packageActionIcon" alt="" class="package-action-icon" />
+                  查看
+                </el-button>
+                <el-button type="primary" disabled class="!bg-[#b5c7ff] !border-[#b5c7ff] !text-[rgba(255,255,255,0.9)] !cursor-not-allowed">
+                  <img :src="outboundPackageIcon" alt="" class="package-action-icon" />
+                  外送此包裹
+                </el-button>
               </template>
               <template v-else>
                 <el-button @click="handleViewBarcode(packageItem.packageNo)">查看条码</el-button>
-                <el-button type="primary" @click="handleOutboundOnePackage(packageItem.packageNo)">外送此包裹</el-button>
+                <el-button type="primary" @click="handleOutboundOnePackage(packageItem.packageNo)">
+                  <img :src="outboundPackageIcon" alt="" class="package-action-icon" />
+                  外送此包裹
+                </el-button>
               </template>
             </div>
           </div>
@@ -77,7 +100,11 @@
           <div class="h-[24px] w-[144px] px-[8px] py-[3px] bg-gradient-to-l from-[rgba(228,235,255,0)] to-[#e4ebff] flex items-center">
             <span class="text-[14px] font-[600] leading-[22px] text-[rgba(0,0,0,0.9)]">当前包裹内样本条码</span>
           </div>
-          <div class="text-[14px] leading-[22px] text-[rgba(0,0,0,0.9)]">共<span class="text-[#3562ec]">{{ currentPackageSamples.length }}</span>个条码</div>
+          <div class="text-[14px] leading-[22px] text-[rgba(0,0,0,0.9)]">
+            共
+            <span class="text-[#3562ec]">{{ currentPackageSamples.length }}</span>
+            个条码
+          </div>
           <div class="text-[14px] leading-[22px] text-[#3562ec]">未外送{{ currentPackageUndeliveredCount }}个条码</div>
         </div>
         <div class="flex gap-[12px] flex-wrap">
@@ -92,6 +119,9 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import packageActionIcon from "@/assets/svgicon/package_action.svg";
+import outboundPackageIcon from "@/assets/svgicon/outbound_package.svg";
+import { Search } from "@element-plus/icons-vue";
 
 const queryForm = ref({
   keyword: "",
@@ -282,7 +312,6 @@ const handleRowClick = (row) => {
 onMounted(() => {
   tableRef.value.getList();
 });
-
 </script>
 
 <style scoped lang="scss">
@@ -335,5 +364,10 @@ onMounted(() => {
   color: rgba(0, 0, 0, 0.9);
   line-height: 30px;
   font-size: 14px;
+}
+.package-action-icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
 }
 </style>
