@@ -13,9 +13,9 @@
 
 <script setup>
 import { ref, computed } from "vue";
-import Bbws from "./components/Bbws.vue";
-import Wsjj from "./components/Wsjj.vue";
-import Wsth from "./components/Wsth.vue";
+import Bbws from "./Bbws.vue";
+import Wsjj from "./Wsjj.vue";
+import Wsth from "./Wsth.vue";
 
 // 顶部Tab配置
 const tabsConfig = ref([

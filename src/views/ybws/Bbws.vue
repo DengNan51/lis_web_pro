@@ -113,12 +113,14 @@
         </div>
       </div>
     </div>
+    <PackDialog ref="packDialogRef" />
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import PackDialog from "./components/packDialog.vue";
 import packageActionIcon from "@/assets/svgicon/package_action.svg";
 import outboundPackageIcon from "@/assets/svgicon/outbound_package.svg";
 import { Search } from "@element-plus/icons-vue";
@@ -150,6 +152,7 @@ const packageList = ref([
 ]);
 const currentPackageCode = ref("PKG-001");
 const tableRef = ref();
+const packDialogRef = ref();
 const sampleColumns = ref([
   { prop: "statusText", label: "状态", width: 95, align: "center" },
   { prop: "barcode", label: "条码号", width: 126 },
@@ -234,7 +237,10 @@ const handleOutbound = () => {
 // 外送打包按钮事件
 // 外送打包操作入口
 const handleOutboundPack = () => {
-  console.log("外送打包");
+  packDialogRef.value.open({
+    samples: currentPackageSamples.value,
+    packageNo: currentPackageCode.value
+  });
 };
 
 // 重打条码按钮事件

@@ -1,0 +1,149 @@
+<template>
+  <el-dialog v-model="visible" title="打包" width="1348px" :close-on-click-modal="false" @close="handleClose">
+    <div class="pack-dialog-wrap">
+      <div class="pack-dialog-toolbar">
+        <el-input v-model="barcodeKeyword" placeholder="请输入条码" clearable class="w-[321px]" />
+        <el-button type="primary" @click="handleSearch">查询</el-button>
+      </div>
+      <div class="pack-dialog-table">
+        <el-table :data="displayTableData" border height="560" class="pack-table">
+          <el-table-column label="序号" width="62" align="center">
+            <template #default="{ $index }">
+              {{ $index + 1 }}
+            </template>
+          </el-table-column>
+          <el-table-column prop="sampleType" label="样本类型" min-width="100" />
+          <el-table-column prop="sendItem" label="检验项目" min-width="100" />
+          <el-table-column prop="patientName" label="姓名" min-width="100" />
+          <el-table-column prop="gender" label="性别" width="65" />
+          <el-table-column prop="age" label="年龄" width="68" />
+          <el-table-column prop="orgName" label="所属机构" width="160" />
+          <el-table-column prop="sendOrg" label="外送机构" width="180" />
+          <el-table-column prop="packageNo" label="包裹号" min-width="100" />
+          <el-table-column prop="barcode" label="条码号" min-width="100" />
+          <el-table-column label="操作" width="91" fixed="right">
+            <template #default="{ row }">
+              <el-button type="primary" link @click="handleRemove(row)">移除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+      <div class="pack-dialog-footer">
+        <el-checkbox v-model="printAfterPack">默认打包后打印包裹条码</el-checkbox>
+        <div class="flex items-center gap-[12px]">
+          <el-button @click="handleClear">清屏</el-button>
+          <el-button @click="handleCancel">取消打包</el-button>
+          <el-button type="primary" @click="handleConfirm">确认打包</el-button>
+        </div>
+      </div>
+    </div>
+  </el-dialog>
+</template>
+
+<script setup>
+import { computed, ref } from "vue";
+
+const visible = ref(false);
+const barcodeKeyword = ref("");
+const printAfterPack = ref(false);
+const originalTableData = ref([]);
+const workingTableData = ref([]);
+
+// 打开弹窗并初始化数据
+const open = (payload = {}) => {
+  const sourceSamples = payload.samples || [];
+  const packageNo = payload.packageNo || "";
+  originalTableData.value = sourceSamples.map((sampleItem) => {
+    return {
+      ...sampleItem,
+      packageNo,
+      age: "",
+      orgName: ""
+    };
+  });
+  workingTableData.value = [...originalTableData.value];
+  visible.value = true;
+};
+
+// 弹窗展示数据，支持按条码过滤
+const displayTableData = computed(() => {
+  if (!barcodeKeyword.value) {
+    return workingTableData.value;
+  }
+  return workingTableData.value.filter((item) => {
+    return item.barcode && item.barcode.includes(barcodeKeyword.value);
+  });
+});
+
+// 查询按钮事件，触发计算属性刷新
+const handleSearch = () => {
+  barcodeKeyword.value = barcodeKeyword.value.trim();
+};
+
+// 移除行事件，只影响弹窗内部数据
+const handleRemove = (row) => {
+  workingTableData.value = workingTableData.value.filter((item) => {
+    return item.barcode != row.barcode;
+  });
+};
+
+// 清屏事件，清空查询和当前展示数据
+const handleClear = () => {
+  barcodeKeyword.value = "";
+  workingTableData.value = [];
+};
+
+// 取消打包事件，关闭弹窗
+const handleCancel = () => {
+  visible.value = false;
+};
+
+// 确认打包事件，当前仅关闭弹窗
+const handleConfirm = () => {
+  visible.value = false;
+};
+
+// 重置弹窗内部状态
+const resetData = () => {
+  visible.value = false;
+  barcodeKeyword.value = "";
+  printAfterPack.value = false;
+  originalTableData.value = [];
+  workingTableData.value = [];
+};
+
+// 弹窗关闭事件，统一重置数据
+const handleClose = () => {
+  resetData();
+};
+
+defineExpose({ open });
+</script>
+
+<style scoped lang="scss">
+.pack-dialog-wrap {
+  border-radius: 8px;
+}
+.pack-dialog-toolbar {
+  height: 48px;
+  padding: 8px 20px;
+  background: #f9fafb;
+  border-bottom: 1px solid #e7e7e7;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.pack-dialog-table {
+  padding: 12px 0px;
+}
+.pack-dialog-footer {
+  padding: 12px 20px 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 20px;
+}
+.pack-table :deep(.el-table__header th.el-table__cell) {
+  background: #f3f3f3;
+}
+</style>
