@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="打包" width="1348px" :close-on-click-modal="false" @close="handleClose">
+  <el-dialog v-model="visible" title="打包" width="1348px"  @close="handleClose" destroy-on-close>
     <div class="pack-dialog-wrap">
       <div class="pack-dialog-toolbar">
         <el-input v-model="barcodeKeyword" placeholder="请输入条码" clearable class="w-[321px]" />
