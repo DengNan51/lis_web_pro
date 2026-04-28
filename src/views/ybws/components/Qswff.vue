@@ -53,7 +53,7 @@
       </div>
 
       <div class="flex-1 overflow-hidden">
-        <ShowTable class="ybws-table h-full" :data="handoverTableData" :columns="handoverColumns" :pagination-is-show="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" :cell-style="getCellStyle" @handleRowClick="handleRowClick" />
+        <ShowTable ref="tableRef" class="ybws-table h-full" :columns="handoverColumns" :pagination-is-show="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" :cell-style="getCellStyle" :is-loading="true" :get-list-api="getListApi" @handleRowClick="handleRowClick" />
       </div>
 
       <div class="mt-[12px]">
@@ -75,7 +75,7 @@
 
 <script setup>
 import { Select, View } from "@element-plus/icons-vue";
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 
 const queryForm = ref({
@@ -104,6 +104,7 @@ const packageList = ref([
   }
 ]);
 const currentPackageCode = ref("PKG-001");
+const tableRef = ref();
 const handoverColumns = ref([
   { prop: "statusText", label: "状态", width: 95 },
   { prop: "barcode", label: "条码号", width: 126 },
@@ -146,6 +147,14 @@ const handoverTableData = computed(() => {
     });
   });
 });
+// 表格查询接口
+// 先使用本地写死数据模拟接口返回
+const getListApi = () => {
+  return Promise.resolve({
+    code: 0,
+    data: handoverTableData.value
+  });
+};
 
 const currentPackage = computed(() => {
   return packageList.value.find((packageItem) => packageItem.packageNo == currentPackageCode.value);
@@ -232,6 +241,11 @@ const handleSignPackage = (packageNo) => {
 const getPackageUnsignedCount = (packageItem) => {
   return packageItem.samples.filter((sampleItem) => sampleItem.statusText != "已签收").length;
 };
+// 组件初始化
+// 首次进入页面主动触发表格查询
+onMounted(() => {
+  tableRef.value.getList();
+});
 </script>
 
 <style scoped lang="scss">
