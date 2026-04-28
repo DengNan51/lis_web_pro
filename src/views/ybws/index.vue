@@ -21,34 +21,34 @@
 
 <script setup>
 import { ref, computed } from "vue";
-import Wsyb from "./components/Wsyb.vue";
-import Qswff from "./components/Qswff.vue";
-import Thyb from "./components/Thyb.vue";
+import Bbws from "./components/Bbws.vue";
+import Wsjj from "./components/Wsjj.vue";
+import Wsth from "./components/Wsth.vue";
 
 // 顶部Tab配置
 const tabsConfig = ref([
   {
-    name: "Wsyb",
+    name: "Bbws",
     label: "标本外送"
   },
   {
-    name: "Qswff",
+    name: "Wsjj",
     label: "外送交接"
   },
   {
-    name: "Thyb",
+    name: "Wsth",
     label: "外送退回"
   }
 ]);
 
 // 当前激活Tab
-const activeTab = ref("Wsyb");
+const activeTab = ref("Bbws");
 
 // Tab对应组件映射
 const componentMap = {
-  Wsyb,
-  Qswff,
-  Thyb
+  Bbws,
+  Wsjj,
+  Wsth
 };
 
 // 计算当前显示组件
