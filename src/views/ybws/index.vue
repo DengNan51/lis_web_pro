@@ -7,12 +7,12 @@
  * @Description: 样本签收主页面
 -->
 <template>
-  <div class="h-full w-full flex flex-col overflow-hidden bg-white" v-loading="loading" element-loading-text="加载中...">
-    <!-- Tabs导航 -->
-    <el-tabs v-model="activeTab" class="px-4 pt-2" @tab-change="handleTabChange" v-if="!loading">
+  <div class="ybws-page h-full w-full flex flex-col overflow-hidden bg-white border-l border-[#ffb98c]">
+    <!-- 顶部Tabs导航 -->
+    <el-tabs v-model="activeTab" class="ybws-tabs px-[12px]" @tab-change="handleTabChange">
       <el-tab-pane :label="tab.label" :name="tab.name" v-for="tab in tabsConfig" :key="tab.name" />
     </el-tabs>
-    <!-- 动态组件内容区 -->
+    <!-- 动态组件区域 -->
     <div class="flex-1 overflow-hidden">
       <component :is="currentComponent" />
     </div>
@@ -20,115 +20,74 @@
 </template>
 
 <script setup>
-import { ref, computed, watch, onBeforeMount } from "vue";
-import Wqs from "./components/Wqs.vue";
-import WqsList from "./components/Wqs_list.vue";
-import Qswff from "./components/Qswff.vue";
-import Yff from "./components/Yff.vue";
+import { ref, computed } from "vue";
 import Wsyb from "./components/Wsyb.vue";
+import Qswff from "./components/Qswff.vue";
 import Thyb from "./components/Thyb.vue";
-import {
-  getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
-} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
-// import { useBusinessPermission } from "@/hooks/useDicts";
-// const { businessPermission } = useBusinessPermission(["qcl_012"]);
-const businessPermission = ref({});
-const loading = ref(false);
-const getBusinessPermission = async () => {
-  loading.value = true;
-  try {
-    const res = await getBusinessPermissionByCode(["qcl_012"]);
-    console.log("res", res);
-    businessPermission.value = res.data;
-  } catch (error) {
-    console.log("error", error);
-  } finally {
-    loading.value = false;
+
+// 顶部Tab配置
+const tabsConfig = ref([
+  {
+    name: "Wsyb",
+    label: "标本外送"
+  },
+  {
+    name: "Qswff",
+    label: "外送交接"
+  },
+  {
+    name: "Thyb",
+    label: "外送退回"
   }
-};
-onBeforeMount(async () => {
-  await getBusinessPermission();
-});
-// 组件映射表
+]);
+
+// 当前激活Tab
+const activeTab = ref("Wsyb");
+
+// Tab对应组件映射
 const componentMap = {
-  Wqs,
-  WqsList,
-  Qswff,
-  Yff,
   Wsyb,
+  Qswff,
   Thyb
 };
 
-// Tab 配置（包含显示条件）
-const tabsConfig = computed(() => {
-  let list = [
-    // {
-    //   name: "Wqs",
-    //   label: "未签收",
-    //   component: Wqs,
-    //   show: businessPermission.value.qcl_012?.paramValue == "1"
-    // },
-    // {
-    //   name: "WqsList",
-    //   label: "未签收列表",
-    //   component: WqsList,
-    //   show: businessPermission.value.qcl_012?.paramValue == "2"
-    // },
-    // {
-    //   name: "Qswff",
-    //   label: "签收未分发",
-    //   component: Qswff,
-    //   show: true // 始终显示
-    // },
-    // {
-    //   name: "Yff",
-    //   label: "已分发",
-    //   component: Yff,
-    //   show: true // 始终显示
-    // },
-    // 外送样本和退回样本暂时不做
-    {
-      name: "Wsyb",
-      label: "外送样本",
-      component: Wsyb,
-      show: true
-    },
-    {
-      name: "Thyb",
-      label: "退回样本",
-      component: Thyb,
-      show: true
-    }
-  ];
-  return list.filter((tab) => tab.show);
-});
-
-// 使用 ref 管理 activeTab（可读写）
-const activeTab = ref("Wsyb");
-
-// 监听 tabsConfig 变化，自动设置第一个可见的 tab
-watch(tabsConfig, (newTabs) => {
-  if (newTabs.length > 0) {
-    // 如果 activeTab 为空或不在可见列表中，设置为第一个
-    if (!activeTab.value || !newTabs.some((tab) => tab.name === activeTab.value)) {
-      activeTab.value = newTabs[0].name;
-    }
-  }
-});
-
-// 当前显示的组件
+// 计算当前显示组件
 const currentComponent = computed(() => componentMap[activeTab.value]);
 
+// 处理Tab切换
 const handleTabChange = (name) => {
   console.log("切换到标签页:", name);
 };
 </script>
 
-<style scoped>
-:deep(.el-tabs__nav-wrap::after) {
+<style scoped lang="scss">
+.ybws-page :deep(.el-tabs__header) {
+  margin-bottom: 0;
+  border-bottom: 1px solid #e7e7e7;
+  background: #fff;
+}
+.ybws-page :deep(.el-tabs__nav-wrap::after) {
   display: none;
 }
-:deep(.el-tabs__header) {
-  margin-bottom: 0;
+.ybws-page :deep(.el-tabs__nav-scroll) {
+  padding-right: 12px;
 }
+.ybws-page :deep(.el-tabs__item) {
+  height: 48px;
+  line-height: 48px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.6);
+}
+.ybws-page :deep(.el-tabs__item.is-active) {
+  color: #3562ec;
+}
+.ybws-page :deep(.el-tabs__active-bar) {
+  height: 3px;
+  background: #3562ec;
+}
+:deep(.el-button+.el-button) {
+  margin-left: 0px;
+};
 </style>
