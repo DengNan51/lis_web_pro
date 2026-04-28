@@ -20,20 +20,21 @@
       </div>
 
       <div class="flex-1 overflow-hidden">
-        <ShowTable class="ybws-table h-full" :data="returnTableData" :columns="returnColumns" :pagination-is-show="false" :indexType="false" :cell-style="getCellStyle" />
+        <ShowTable ref="tableRef" class="ybws-table h-full" :columns="returnColumns" :pagination-is-show="false" :indexType="false" :cell-style="getCellStyle" :is-loading="true" :get-list-api="getListApi" />
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 
 const queryForm = ref({
   keyword: "",
   dateRange: ["2022/10/24", "2022/11/15"]
 });
+const tableRef = ref();
 const returnTableData = ref([
   { statusText: "退回", barcode: "10001", packageNo: "PKG-001", returnTime: "2022-11-11 09:20", returnReason: "标本异常", outboundTime: "2022-11-10 10:20", outboundOrg: "XX检测中心", patientName: "张三", gender: "男", registerNo: "DJ1001", sampleType: "血液", visitType: "门诊" },
   { statusText: "退回", barcode: "10002", packageNo: "PKG-002", returnTime: "2022-11-11 10:00", returnReason: "信息不完整", outboundTime: "2022-11-10 11:20", outboundOrg: "XX检测中心", patientName: "李四", gender: "女", registerNo: "DJ1002", sampleType: "尿液", visitType: "住院" }
@@ -63,6 +64,14 @@ const getCellStyle = ({ column }) => {
   }
   return {};
 };
+// 表格查询接口
+// 先使用本地写死数据模拟接口返回
+const getListApi = () => {
+  return Promise.resolve({
+    code: 0,
+    data: returnTableData.value
+  });
+};
 
 // 查询按钮事件
 const handleSearch = () => {
@@ -86,6 +95,11 @@ const handlePrintBarcode = () => {
 const handleReturnSample = () => {
   console.log("退回样本");
 };
+// 组件初始化
+// 首次进入页面主动触发表格查询
+onMounted(() => {
+  tableRef.value.getList();
+});
 </script>
 
 <style scoped lang="scss">

@@ -36,7 +36,7 @@
       </div>
 
       <div class="flex-1 overflow-hidden">
-        <ShowTable class="ybws-table h-full" :data="sampleTableData" :columns="sampleColumns" :pagination-is-show="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" @handleRowClick="handleRowClick">
+        <ShowTable ref="tableRef" class="ybws-table h-full" :columns="sampleColumns" :pagination-is-show="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" :is-loading="true" :get-list-api="getListApi" @handleRowClick="handleRowClick">
           <template #statusText="{ row }">
             <span :class="row.statusText == '已外送' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ row.statusText }}</span>
           </template>
@@ -90,7 +90,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref, computed, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 
 const queryForm = ref({
@@ -119,6 +119,7 @@ const packageList = ref([
   }
 ]);
 const currentPackageCode = ref("PKG-001");
+const tableRef = ref();
 const sampleColumns = ref([
   { prop: "statusText", label: "状态", width: 95, align: "center" },
   { prop: "barcode", label: "条码号", width: 126 },
@@ -143,6 +144,14 @@ const sampleTableData = computed(() => {
     });
   });
 });
+// 表格查询接口
+// 先使用本地写死数据模拟接口返回
+const getListApi = () => {
+  return Promise.resolve({
+    code: 0,
+    data: sampleTableData.value
+  });
+};
 
 const currentPackage = computed(() => {
   return packageList.value.find((packageItem) => packageItem.packageNo == currentPackageCode.value);
@@ -268,6 +277,11 @@ const handleOutboundOnePackage = (packageNo) => {
 const handleRowClick = (row) => {
   currentPackageCode.value = row.packageNo;
 };
+// 组件初始化
+// 首次进入页面主动触发表格查询
+onMounted(() => {
+  tableRef.value.getList();
+});
 
 </script>
 
