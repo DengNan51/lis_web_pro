@@ -45,31 +45,31 @@
         <!-- 表头全选复选框 -->
         <template #useFlag-header>
           <div class="flex items-center justify-center gap-[4px]">
-            <el-checkbox v-model="allUseFlag" :indeterminate="indeterminateUseFlag" @change="(val) => handleHeaderCheckChange('useFlag', val)" />
+            <el-checkbox :model-value="getHeaderCheckStatus('useFlag').allChecked" :indeterminate="getHeaderCheckStatus('useFlag').indeterminate" @change="(val) => handleHeaderCheckChange('useFlag', val)" />
             <span>是否使用</span>
           </div>
         </template>
         <template #defaultUseFlag-header>
           <div class="flex items-center justify-center gap-[4px]">
-            <el-checkbox v-model="allDefaultUseFlag" :indeterminate="indeterminateDefaultUseFlag" @change="(val) => handleHeaderCheckChange('defaultUseFlag', val)" />
+            <el-checkbox :model-value="getHeaderCheckStatus('defaultUseFlag').allChecked" :indeterminate="getHeaderCheckStatus('defaultUseFlag').indeterminate" @change="(val) => handleHeaderCheckChange('defaultUseFlag', val)" />
             <span>默认采用</span>
           </div>
         </template>
         <template #reportFlag-header>
           <div class="flex items-center justify-center gap-[4px]">
-            <el-checkbox v-model="allReportFlag" :indeterminate="indeterminateReportFlag" @change="(val) => handleHeaderCheckChange('reportFlag', val)" />
+            <el-checkbox :model-value="getHeaderCheckStatus('reportFlag').allChecked" :indeterminate="getHeaderCheckStatus('reportFlag').indeterminate" @change="(val) => handleHeaderCheckChange('reportFlag', val)" />
             <span>是否报告</span>
           </div>
         </template>
         <!-- 复选框插槽（列顺序靠前：是否使用 / 默认采用 / 是否报告） -->
         <template #useFlag="{ row }">
-          <el-checkbox v-model="row.useFlag" :true-value="1" :false-value="0" @change="handleRowCheckChange" />
+          <el-checkbox v-model="row.useFlag" :true-value="1" :false-value="0" />
         </template>
         <template #defaultUseFlag="{ row }">
-          <el-checkbox v-model="row.defaultUseFlag" :true-value="1" :false-value="0" @change="handleRowCheckChange" />
+          <el-checkbox v-model="row.defaultUseFlag" :true-value="1" :false-value="0" />
         </template>
         <template #reportFlag="{ row }">
-          <el-checkbox v-model="row.reportFlag" :true-value="1" :false-value="0" @change="handleRowCheckChange" />
+          <el-checkbox v-model="row.reportFlag" :true-value="1" :false-value="0" />
         </template>
         <!-- 下拉选择插槽 -->
         <!-- 微生物 -->
@@ -189,7 +189,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch, onMounted, computed, nextTick } from "vue";
+import { reactive, ref, watch, onMounted, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_glwsw from "./Dialog_glwsw.vue";
@@ -316,53 +316,17 @@ const refColumns = [
 ];
 
 const refRef = ref();
-const allUseFlag = ref(false);
-const indeterminateUseFlag = ref(false);
-const allDefaultUseFlag = ref(false);
-const indeterminateDefaultUseFlag = ref(false);
-const allReportFlag = ref(false);
-const indeterminateReportFlag = ref(false);
-
-// 计算指定列的表头三态状态（全选/半选/未选）
-const updateHeaderCheckStateByField = (field) => {
+// 读取指定列的表头状态（全选/半选/未选）
+const getHeaderCheckStatus = (field) => {
   const rows = refRef.value?.tableData || [];
   if (!rows.length) {
-    if (field == "useFlag") {
-      allUseFlag.value = false;
-      indeterminateUseFlag.value = false;
-    }
-    if (field == "defaultUseFlag") {
-      allDefaultUseFlag.value = false;
-      indeterminateDefaultUseFlag.value = false;
-    }
-    if (field == "reportFlag") {
-      allReportFlag.value = false;
-      indeterminateReportFlag.value = false;
-    }
-    return;
+    return { allChecked: false, indeterminate: false };
   }
   const checkedCount = rows.filter((row) => Number(row?.[field]) == 1).length;
-  const allChecked = checkedCount == rows.length;
-  const indeterminate = checkedCount > 0 && checkedCount < rows.length;
-  if (field == "useFlag") {
-    allUseFlag.value = allChecked;
-    indeterminateUseFlag.value = indeterminate;
-  }
-  if (field == "defaultUseFlag") {
-    allDefaultUseFlag.value = allChecked;
-    indeterminateDefaultUseFlag.value = indeterminate;
-  }
-  if (field == "reportFlag") {
-    allReportFlag.value = allChecked;
-    indeterminateReportFlag.value = indeterminate;
-  }
-};
-
-// 同步三列的表头三态状态
-const syncHeaderCheckState = () => {
-  updateHeaderCheckStateByField("useFlag");
-  updateHeaderCheckStateByField("defaultUseFlag");
-  updateHeaderCheckStateByField("reportFlag");
+  return {
+    allChecked: checkedCount == rows.length,
+    indeterminate: checkedCount > 0 && checkedCount < rows.length
+  };
 };
 
 // 点击表头复选框后，批量设置当前表格数据的勾选值
@@ -371,12 +335,6 @@ const handleHeaderCheckChange = (field, checked) => {
   rows.forEach((row) => {
     row[field] = checked ? 1 : 0;
   });
-  syncHeaderCheckState();
-};
-
-// 行内勾选变化后，刷新表头三态状态
-const handleRowCheckChange = () => {
-  syncHeaderCheckState();
 };
 
 const getRefList = async (params) => {
@@ -396,9 +354,6 @@ const getRefList = async (params) => {
 
   // 保持接口返回的勾选状态，不在前端覆盖 useFlag/defaultUseFlag/reportFlag
 
-  nextTick(() => {
-    syncHeaderCheckState();
-  });
   return res;
 };
 const refreshRef = (reset = false) => {
