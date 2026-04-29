@@ -719,7 +719,7 @@ const handleAutoIncrementChange = async (value) => {
   if (value == 1) {
     clearCurrentSelectionState();
     // 清空条码输入
-    clearFilters(["barcode"]);
+    clearFilters(["barcode", "sampleNo"]);
     // 自动新增时生成样本号并回填
     const res = await ybjy_left_generateSampleNo(props.groupId);
     if (res.code == 200) {
