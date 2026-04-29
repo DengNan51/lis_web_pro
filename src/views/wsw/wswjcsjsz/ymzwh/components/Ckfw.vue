@@ -86,6 +86,7 @@
             listName="records"
             pageSizeKey="pageSize"
             pageKey="pageNum"
+            size="small"
             :includeKeyword="true"
             disabled
             :defaults="[{ id: row.microbeId, tname: row.microbeName }]"
@@ -289,7 +290,8 @@ const refColumns = [
   { prop: "useFlag", label: "是否使用", width: 100, align: "center" },
   { prop: "defaultUseFlag", label: "默认采用", width: 100, align: "center" },
   { prop: "reportFlag", label: "是否报告", width: 100, align: "center" },
-  { prop: "microbeId", label: "微生物名称", minWidth: 118 },
+  // 微生物名称列需要容纳下拉框完整宽度，避免被单元格裁剪
+  { prop: "microbeId", label: "微生物名称", minWidth: 140 },
   { prop: "experimentalTypeName", label: "药敏实验类型", width: 102 },
   { prop: "antibioticName", label: "抗生素名称", minWidth: 118 },
   { prop: "sampleType", label: "样本类型", width: 108 },
