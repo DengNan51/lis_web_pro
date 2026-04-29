@@ -42,15 +42,34 @@
     </div>
     <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
       <ShowTable ref="refRef" class="h-full" :columns="refColumns" :get-list-api="getRefList" :pagination-is-show="false">
+        <!-- 表头全选复选框 -->
+        <template #useFlag-header>
+          <div class="flex items-center justify-center gap-[4px]">
+            <el-checkbox v-model="allUseFlag" :indeterminate="indeterminateUseFlag" @change="(val) => handleHeaderCheckChange('useFlag', val)" />
+            <span>是否使用</span>
+          </div>
+        </template>
+        <template #defaultUseFlag-header>
+          <div class="flex items-center justify-center gap-[4px]">
+            <el-checkbox v-model="allDefaultUseFlag" :indeterminate="indeterminateDefaultUseFlag" @change="(val) => handleHeaderCheckChange('defaultUseFlag', val)" />
+            <span>默认采用</span>
+          </div>
+        </template>
+        <template #reportFlag-header>
+          <div class="flex items-center justify-center gap-[4px]">
+            <el-checkbox v-model="allReportFlag" :indeterminate="indeterminateReportFlag" @change="(val) => handleHeaderCheckChange('reportFlag', val)" />
+            <span>是否报告</span>
+          </div>
+        </template>
         <!-- 复选框插槽（列顺序靠前：是否使用 / 默认采用 / 是否报告） -->
         <template #useFlag="{ row }">
-          <el-checkbox v-model="row.useFlag" :true-value="1" :false-value="0" />
+          <el-checkbox v-model="row.useFlag" :true-value="1" :false-value="0" @change="handleRowCheckChange" />
         </template>
         <template #defaultUseFlag="{ row }">
-          <el-checkbox v-model="row.defaultUseFlag" :true-value="1" :false-value="0" />
+          <el-checkbox v-model="row.defaultUseFlag" :true-value="1" :false-value="0" @change="handleRowCheckChange" />
         </template>
         <template #reportFlag="{ row }">
-          <el-checkbox v-model="row.reportFlag" :true-value="1" :false-value="0" />
+          <el-checkbox v-model="row.reportFlag" :true-value="1" :false-value="0" @change="handleRowCheckChange" />
         </template>
         <!-- 下拉选择插槽 -->
         <!-- 微生物 -->
@@ -170,7 +189,7 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch, onMounted, computed } from "vue";
+import { reactive, ref, watch, onMounted, computed, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_glwsw from "./Dialog_glwsw.vue";
@@ -241,7 +260,7 @@ const getMicrobeList = async (params) => {
 const refreshMicrobe = (reset = false) => microbeRef.value?.getList({ keyword: microbeQuery.keyword }, reset);
 
 // 微生物表格行点击事件
-const handleMicrobeRowClick = (row, column, event) => {  
+const handleMicrobeRowClick = (row, column, event) => {
   // 如果点击的是同一行，则取消选中
   if (row && lastSelectedMicrobeId.value === row.id) {
     topWswRow.value = {};
@@ -267,9 +286,9 @@ const editable = ref(true);
 const isManualClearSelection = ref(false); // 标志位：是否是手动清空选中
 
 const refColumns = [
-  { prop: "useFlag", label: "是否使用", width: 72, align: "center" },
-  { prop: "defaultUseFlag", label: "默认采用", width: 72, align: "center" },
-  { prop: "reportFlag", label: "是否报告", width: 72, align: "center" },
+  { prop: "useFlag", label: "是否使用", width: 100, align: "center" },
+  { prop: "defaultUseFlag", label: "默认采用", width: 100, align: "center" },
+  { prop: "reportFlag", label: "是否报告", width: 100, align: "center" },
   { prop: "microbeId", label: "微生物名称", minWidth: 118 },
   { prop: "experimentalTypeName", label: "药敏实验类型", width: 102 },
   { prop: "antibioticName", label: "抗生素名称", minWidth: 118 },
@@ -297,6 +316,69 @@ const refColumns = [
 ];
 
 const refRef = ref();
+const allUseFlag = ref(false);
+const indeterminateUseFlag = ref(false);
+const allDefaultUseFlag = ref(false);
+const indeterminateDefaultUseFlag = ref(false);
+const allReportFlag = ref(false);
+const indeterminateReportFlag = ref(false);
+
+// 计算指定列的表头三态状态（全选/半选/未选）
+const updateHeaderCheckStateByField = (field) => {
+  const rows = refRef.value?.tableData || [];
+  if (!rows.length) {
+    if (field == "useFlag") {
+      allUseFlag.value = false;
+      indeterminateUseFlag.value = false;
+    }
+    if (field == "defaultUseFlag") {
+      allDefaultUseFlag.value = false;
+      indeterminateDefaultUseFlag.value = false;
+    }
+    if (field == "reportFlag") {
+      allReportFlag.value = false;
+      indeterminateReportFlag.value = false;
+    }
+    return;
+  }
+  const checkedCount = rows.filter((row) => Number(row?.[field]) == 1).length;
+  const allChecked = checkedCount == rows.length;
+  const indeterminate = checkedCount > 0 && checkedCount < rows.length;
+  if (field == "useFlag") {
+    allUseFlag.value = allChecked;
+    indeterminateUseFlag.value = indeterminate;
+  }
+  if (field == "defaultUseFlag") {
+    allDefaultUseFlag.value = allChecked;
+    indeterminateDefaultUseFlag.value = indeterminate;
+  }
+  if (field == "reportFlag") {
+    allReportFlag.value = allChecked;
+    indeterminateReportFlag.value = indeterminate;
+  }
+};
+
+// 同步三列的表头三态状态
+const syncHeaderCheckState = () => {
+  updateHeaderCheckStateByField("useFlag");
+  updateHeaderCheckStateByField("defaultUseFlag");
+  updateHeaderCheckStateByField("reportFlag");
+};
+
+// 点击表头复选框后，批量设置当前表格数据的勾选值
+const handleHeaderCheckChange = (field, checked) => {
+  const rows = refRef.value?.tableData || [];
+  rows.forEach((row) => {
+    row[field] = checked ? 1 : 0;
+  });
+  syncHeaderCheckState();
+};
+
+// 行内勾选变化后，刷新表头三态状态
+const handleRowCheckChange = () => {
+  syncHeaderCheckState();
+};
+
 const getRefList = async (params) => {
   if (!props.selectedId) {
     return { code: 0, data: { records: [], total: 0 } };
@@ -314,6 +396,9 @@ const getRefList = async (params) => {
 
   // 保持接口返回的勾选状态，不在前端覆盖 useFlag/defaultUseFlag/reportFlag
 
+  nextTick(() => {
+    syncHeaderCheckState();
+  });
   return res;
 };
 const refreshRef = (reset = false) => {
