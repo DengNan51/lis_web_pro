@@ -12,6 +12,10 @@ export const acceptSample = (data) => {
     data: data
   });
 };
+//样本检验-左边-生成样本号 get /labReport/generateSampleNo/{testGroupId}
+export const ybjy_left_generateSampleNo = (testGroupId) => {
+  return http.request("get", `/labReport/generateSampleNo/${testGroupId}`, {});
+};
 
 //获取当前检验组下的用户
 export const getUserListByGroup = (data) => {

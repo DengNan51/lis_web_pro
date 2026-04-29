@@ -363,6 +363,7 @@ import { debounce } from "lodash-es";
 
 import {
   acceptSample, // 检验确认
+  ybjy_left_generateSampleNo, // 生成样本号
   ybjy_left_ybxxTableList, // 样本列表表格接口
   ybjy_left_totalNum //样本总数
 } from "@/api/server/ybjy/ybjy_left_yb.js";
@@ -713,12 +714,17 @@ const handleSearch = debounce(() => {
 }, 500);
 
 // 自动新增状态变化处理
-const handleAutoIncrementChange = (value) => {
+const handleAutoIncrementChange = async (value) => {
   // 勾选自动新增时，清空表格高亮和勾选状态，保证和表格选择互斥
   if (value == 1) {
     clearCurrentSelectionState();
-    // 清空输入框
-    clearFilters(["sampleNo", "barcode"]);
+    // 清空条码输入
+    clearFilters(["barcode"]);
+    // 自动新增时生成样本号并回填
+    const res = await ybjy_left_generateSampleNo(props.groupId);
+    if (res.code == 200) {
+      receiveForm.sampleNo = res.data;
+    }
   }
 };
 
