@@ -312,15 +312,7 @@ const getRefList = async (params) => {
     microbeId: topWswRow.value?.id || "" //微生物ID
   });
 
-  // 列表加载后三个是否一律勾选
-  if (Array.isArray(res?.data?.records)) {
-    res.data.records = res.data.records.map((row) => ({
-      ...row,
-      useFlag: 1,
-      defaultUseFlag: 1,
-      reportFlag: 1
-    }));
-  }
+  // 保持接口返回的勾选状态，不在前端覆盖 useFlag/defaultUseFlag/reportFlag
 
   return res;
 };
