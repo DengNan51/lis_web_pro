@@ -614,6 +614,11 @@ const handelConfig = async (action) => {
   const actionConfig = {
     skcl: {
       handler: async () => {
+        // clinical选择“失控处理后值”时，处理后值必填
+        if (formData.clinical == "1" && !formData.outOfControlHandleValue) {
+          ElMessage.warning("请输入失控处理后值");
+          return false;
+        }
         // 构建失控处理请求参数
         const params = {
           id: currentRow.value.id,
@@ -626,6 +631,7 @@ const handelConfig = async (action) => {
         };
         await skcl_skcl(params);
         ElMessage.success("失控处理成功");
+        return true;
       }
     },
     sksh: {
@@ -637,6 +643,7 @@ const handelConfig = async (action) => {
         };
         await skcl_skclSh(params);
         ElMessage.success("失控审核成功");
+        return true;
       }
     },
     qxztsz: {
@@ -648,6 +655,7 @@ const handelConfig = async (action) => {
         });
         await skcl_skclCancel({ id: currentRow.value.id });
         ElMessage.success("取消失控处理成功");
+        return true;
       }
     },
     qxsksh: {
@@ -659,6 +667,7 @@ const handelConfig = async (action) => {
         });
         await skcl_skclCancelSh({ id: currentRow.value.id });
         ElMessage.success("取消失控审核成功");
+        return true;
       }
     }
   };
@@ -670,7 +679,10 @@ const handelConfig = async (action) => {
   }
 
   try {
-    await config.handler();
+    const shouldContinue = await config.handler();
+    if (!shouldContinue) {
+      return;
+    }
     handleSearch();
   } catch (error) {
     if (error !== "cancel") {
