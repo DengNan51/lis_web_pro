@@ -170,7 +170,7 @@ const formConfig = computed(() => [
     label: currentTypeLabel.value,
     prop: "name",
     span: 24,
-    attrs: { placeholder: `请输入${currentTypeLabel.value}` }
+    attrs: { placeholder: `请输入${currentTypeLabel.value}`, maxlength: 128 }
   },
   {
     type: "input",
