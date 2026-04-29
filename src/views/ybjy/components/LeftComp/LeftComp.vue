@@ -698,6 +698,8 @@ const clearCurrentSelectionState = () => {
   tableSelectedRows.value = [];
   tableRef.value?.elTableRef?.setCurrentRow();
   tableRef.value?.elTableRef?.clearSelection?.();
+  // 清空行点击联动状态，避免右侧和父级继续使用上一次点击行数据
+  emit("rowClick", null);
   emit("selectionChange", []);
 };
 
@@ -712,12 +714,9 @@ const handleSearch = debounce(() => {
 
 // 自动新增状态变化处理
 const handleAutoIncrementChange = (value) => {
-  // 如果勾选了自动新增
-  if (value === 1) {
-    // 清空选中行高亮
-    tableRef.value?.setCurrentRow();
-    // 清空选中行数据
-    tableClickRow.value = null;
+  // 勾选自动新增时，清空表格高亮和勾选状态，保证和表格选择互斥
+  if (value == 1) {
+    clearCurrentSelectionState();
     // 清空输入框
     clearFilters(["sampleNo", "barcode"]);
   }
@@ -908,6 +907,10 @@ const handleRowClick = (row) => {
 
 // 多选
 const handleSelectionChange = (rows) => {
+  // 表格存在勾选时，取消自动新增，保证两者互斥
+  if (rows.length) {
+    receiveForm.autoIncrement = 0;
+  }
   tableSelectedRows.value = rows;
   emit("selectionChange", rows);
 };
