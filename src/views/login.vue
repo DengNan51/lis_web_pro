@@ -27,7 +27,7 @@ const state = reactive({
   jgList: [],
   loginData: {
     password: "123456",
-    username: "admin",
+    username: "51000",
     org_id: ""
   }
 });
