@@ -55,16 +55,18 @@ const save = debounce(async () => {
   if (!valid) {
     return;
   }
-  // 校验年龄必须是数字
-  if (isNaN(formData.value.age)) {
+  // 校验年龄必须是有效数字
+  if (!formData.value.age || isNaN(Number(formData.value.age))) {
     ElMessage.error("年龄必须是数字");
     return;
   }
 
-  await yblr_save({
-    ...formData.value,
-    autoGenerateBarCode: headerForm.value.autoGenerateBarCode
-  }).then(async (res) => {
+  try {
+    // 保存样本数据
+    const res = await yblr_save({
+      ...formData.value,
+      autoGenerateBarCode: headerForm.value.autoGenerateBarCode
+    });
     if (res.code == 200) {
       ElMessage.success("保存成功");
       table3Ref.value?.getList({
@@ -90,12 +92,15 @@ const save = debounce(async () => {
           ElMessage.error("保存成功，但打印条码失败");
         }
       }
+      // 勾选自动新增时，仅在保存成功后清空数据
+      if (headerForm.value.autoAdd) {
+        reset();
+      }
     }
-  });
-
-  // 勾选自动新增，清空数据
-  if (headerForm.value.autoAdd) {
-    reset();
+  } catch (error) {
+    // 保存失败提示
+    ElMessage.error("保存失败");
+    console.error("保存失败:", error);
   }
 }, 500);
 
@@ -235,7 +240,6 @@ const getTableListApi3 = (params) => {
     obj.returnType = table3Filter.value.returnType;
   }
 
-  console.log(obj);
   return yblr_getList({
     ...params,
     ...obj
@@ -443,7 +447,7 @@ onMounted(async () => {
 
           <div class="flex-1 overflow-hidden">
             <ShowTable ref="table3Ref" class="" :isLoading="true" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true" :pagination-is-show="true" @handleCurrentChange="handleCurrentChange">
-              <template #action="{ row }">
+              <template #action>
                 <el-button link type="danger" class="!ml-0">删除</el-button>
               </template>
             </ShowTable>
@@ -485,7 +489,7 @@ onMounted(async () => {
 
           <div class="flex-1 overflow-hidden">
             <ShowTable ref="table3Ref" class="" :isLoading="true" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true" :pagination-is-show="true" @handleCurrentChange="handleCurrentChange">
-              <template #action="{ row }">
+              <template #action>
                 <el-button link type="danger" class="!ml-0">删除</el-button>
               </template>
             </ShowTable>
