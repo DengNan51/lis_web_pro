@@ -8,6 +8,8 @@ import { setRouter } from "@/utils/auth";
 import router from "@/router";
 
 const hospitalName = import.meta.env.VITE_PUBLIC_NAME;
+// 调试和qa环境注入默认登录信息
+const isDebug = ["development", "qa"].includes(import.meta.env.MODE);
 const sign = new JSEncrypt();
 const PUBLIC_KEY = "MIGJAoGBAJ6+M8xt58isp+AbpvRLxZ8AnhI3LeLL6kw1mCVE7P1+U+Dp7IX0XBinuz2/vZO3YOASoK1lpDjUsnpPWp0uzHXgQ2OCZjiMBXxS/XY0DzC6QDwH4G8do5ncv1ZCIo1te+SAZ93/kSiy+MlKkJBOAO3ZYFNWkmNFUP1iLQJvwt/bAgMBAAE=";
 sign.setPublicKey(PUBLIC_KEY);
@@ -26,8 +28,8 @@ const state = reactive({
   },
   jgList: [],
   loginData: {
-    password: "123456",
-    username: "51000",
+    password: isDebug ? "123456" : "",
+    username: isDebug ? "51000" : "",
     org_id: ""
   }
 });
