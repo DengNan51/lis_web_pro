@@ -43,7 +43,7 @@
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">打印状态</span>
-        <el-select v-model="query.isPrinted" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="" :empty-values="[null, undefined]">
+        <el-select v-model="query.isPrinted" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="">
           <el-option label="全部" value=""></el-option>
           <el-option label="未打印" value="0"></el-option>
           <el-option label="已打印" value="1"></el-option>
@@ -53,7 +53,7 @@
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset" class="!m-0">重置</el-button>
       <el-button @click="() => lzrzDialogRef.open()" class="!m-0">流转日期</el-button>
-      <el-button @click="" class="!m-0">转运单</el-button>
+      <el-button @click="handleTransferOrder" class="!m-0">转运单</el-button>
       <el-button @click="handleImagePrint" class="!m-0">批量打印</el-button>
       <el-button @click="handlePrintReport" class="!m-0">查看报告单</el-button>
     </div>
@@ -86,9 +86,6 @@
       </ShowTable>
     </div>
 
-    <!-- PDF预览弹窗 -->
-    <PdfViewerDialog ref="pdfViewerDialogRef" />
-
     <!-- 流转日期弹窗 -->
     <LzrzDialog ref="lzrzDialogRef"></LzrzDialog>
 
@@ -100,15 +97,13 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 import { useBusinessPermission } from "@/hooks/useDicts";
 import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
-import PdfViewerDialog from "@/components/PdfViewerDialog/index.vue";
-import { usePdfPrint } from "@/hooks/usePdfPrint";
 import LzrzDialog from "./components/lzrz_dialog.vue";
 import { getSampleList } from "@/api/server/bgsz/bgsz.js";
 import ImagePrint from '@/components/ImagePrint/index.vue';
@@ -129,17 +124,11 @@ const { dicts } = useDicts([
   "gender"
 ]);
 
-// 使用 PDF 打印 Hook
-const { pdfViewerRef: printViewerRef, pdfPrintConfig, handlePdfReady } = usePdfPrint();
-
-
-
 const tableRef = ref();
 const selectedRows = ref([]);
-const pdfViewerDialogRef = ref(); // PDF预览弹框组件引用
 const imagePrintRef = ref(); // 图片打印组件引用
 
-const query = reactive({
+const query = ref({
   barCode: "",
   dateType: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
@@ -149,7 +138,7 @@ const query = reactive({
 });
 
 const columns = [
-  { prop: "visitNo", label: "0就诊号", minWidth: 120 }, // 对应 visitNo
+  { prop: "visitNo", label: "就诊号", minWidth: 120 }, // 对应 visitNo
   { prop: "bedNo", label: "床号", minWidth: 100 }, // 对应 bedNo
   { prop: "patientName", label: "姓名", minWidth: 100 }, // 对应 patientName
   { prop: "patientSex", label: "性别", minWidth: 60, format: (row) => dicts.value.gender?.find((item) => item.value == row.patientSex)?.name || "" }, // 对应 patientSex
@@ -187,9 +176,9 @@ const getRowStyle = ({ row }) => {
 const getListApi = (params) => {
   return getSampleList({
     ...params,
-    ...query,
-    startTime: query.dateRange?.[0],
-    stopTime: query.dateRange?.[1],
+    ...query.value,
+    startTime: query.value.dateRange?.[0],
+    stopTime: query.value.dateRange?.[1],
     dateRange: null
   });
 };
@@ -209,7 +198,7 @@ const handleSearch = async () => {
 
 // 重置查询条件
 const handleReset = () => {
-  Object.assign(query, {
+  Object.assign(query.value, {
     barCode: "",
     dateType: "",
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
@@ -223,6 +212,13 @@ const handleReset = () => {
 // 选择变化
 const handleSelectionChange = (selection) => {
   selectedRows.value = selection;
+};
+
+/**
+ * 转运单按钮
+ */
+const handleTransferOrder = () => {
+  ElMessage.warning("转运单功能暂未接入");
 };
 
 /**
