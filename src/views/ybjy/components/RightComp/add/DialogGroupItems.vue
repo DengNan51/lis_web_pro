@@ -1,0 +1,122 @@
+<template>
+  <el-dialog v-model="visible" title="新增项目" width="900px" :close-on-click-modal="false" @close="handleClose">
+    <div class="mb-4">
+      <el-input v-model="searchKeyword" placeholder="项目名称/编码/简码/英文名称" clearable class="w-full" @input="handleSearch">
+        <template #prefix>
+          <el-icon><Search /></el-icon>
+        </template>
+      </el-input>
+    </div>
+    <div class="h-[500px]">
+      <el-table ref="tableRef" :data="filteredTableData" border height="100%" @selection-change="handleSelectionChange">
+        <el-table-column type="selection" width="42" />
+        <el-table-column type="index" width="60" label="序号" />
+        <el-table-column prop="code" label="项目编码" min-width="120" show-overflow-tooltip />
+        <el-table-column prop="tname" label="项目名称" min-width="140" show-overflow-tooltip />
+        <el-table-column prop="nameShort" label="简码" min-width="110" show-overflow-tooltip />
+        <el-table-column prop="enName" label="英文名称" min-width="120" show-overflow-tooltip />
+      </el-table>
+    </div>
+    <template #footer>
+      <div class="flex items-center justify-end gap-2">
+        <el-button @click="handleClose">取消</el-button>
+        <el-button type="primary" :loading="loading" @click="handleConfirm">保存</el-button>
+      </div>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup>
+import { ref, computed } from "vue";
+import { ElMessage } from "element-plus";
+import { Search } from "@element-plus/icons-vue";
+import { ybjy_query_wsw_unsetList } from "@/api/server/ybjy/ybjy_right_ljz";
+
+const props = defineProps({
+  groupId: {
+    type: [String, Number],
+    default: ""
+  }
+});
+
+const emits = defineEmits(["confirm"]);
+
+const visible = ref(false);
+const loading = ref(false);
+const searchKeyword = ref("");
+const selectedRows = ref([]);
+const tableData = ref([]);
+const tableRef = ref();
+
+// 过滤项目列表
+const filteredTableData = computed(() => {
+  if (!searchKeyword.value) {
+    return tableData.value;
+  }
+  const keyword = searchKeyword.value.toLowerCase();
+  return tableData.value.filter((item) => {
+    return item.code?.toLowerCase().includes(keyword) || item.tname?.toLowerCase().includes(keyword) || item.nameShort?.toLowerCase().includes(keyword) || item.enName?.toLowerCase().includes(keyword);
+  });
+});
+
+// 打开弹框并加载项目
+const open = () => {
+  visible.value = true;
+  searchKeyword.value = "";
+  selectedRows.value = [];
+  tableData.value = [];
+  loadItemList();
+};
+
+// 查询待选项目
+const loadItemList = async () => {
+  if (!props.groupId) {
+    ElMessage.warning("检验组信息不完整");
+    return;
+  }
+  try {
+    loading.value = true;
+    const res = await ybjy_query_wsw_unsetList({ testGroupId: props.groupId });
+    if (res?.code == 200 && res?.data) {
+      tableData.value = res.data;
+    } else {
+      tableData.value = [];
+    }
+  } catch (error) {
+    console.error("查询项目列表失败:", error);
+    tableData.value = [];
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 搜索占位
+const handleSearch = () => {};
+
+// 记录勾选结果
+const handleSelectionChange = (rows) => {
+  selectedRows.value = rows;
+};
+
+// 提交选择结果
+const handleConfirm = () => {
+  if (selectedRows.value.length == 0) {
+    ElMessage.warning("请至少选择一个项目");
+    return;
+  }
+  emits("confirm", selectedRows.value);
+  visible.value = false;
+};
+
+// 关闭弹框
+const handleClose = () => {
+  visible.value = false;
+  searchKeyword.value = "";
+  selectedRows.value = [];
+  tableData.value = [];
+};
+
+defineExpose({
+  open
+});
+</script>

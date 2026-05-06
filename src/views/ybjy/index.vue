@@ -24,7 +24,9 @@
             @contextmenu-action="handleContextMenuAction" />
         </el-splitter-panel>
         <el-splitter-panel>
-          <RightCopm ref="rightCompRef" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId"
+          <AddRightComp v-if="isAddStatus" ref="rightCompRef" :key="`add-${selectedGroup.groupId}-${selectedGroup.groupType}`"
+            :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId" />
+          <RightCopm v-else ref="rightCompRef" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId"
             :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo"
             :wjzclBeforeConfirm="wjzclBeforeConfirm" />
         </el-splitter-panel>
@@ -64,6 +66,7 @@ import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
 import LeftComp from "./components/LeftComp/LeftComp.vue";
 import RightCopm from "./components/RightComp/RightCopm.vue";
+import AddRightComp from "./components/RightComp/AddRightComp.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import ImagePrint from "@/components/ImagePrint/index.vue";
@@ -577,31 +580,22 @@ const handleNew = () => {
  */
 const handleSave = async () => {
   try {
-    // 从 YbBaseInfo 表单组件获取用户编辑的数据
     const formResult = await leftCompRef.value?.getBaseFormData();
-
     if (!formResult || !formResult.success) {
       ElMessage.warning(formResult?.error || "请正确填写表单");
       return;
     }
-
-    // 判断是新增还是更新
     const isUpdate = !isAddStatus.value && leftClickSampleData.value && leftClickSampleData.value.id;
-
-    // 使用表单数据，而不是表格行数据
     const requestData = {
       ...formResult.data,
       id: isUpdate ? leftClickSampleData.value.id : "", // 更新时保留 id
       groupId: selectedGroup.value.groupId
     };
-
     if (isUpdate) {
-      // 更新样本
       const res = await ybjy_left_updateSample(requestData);
       if (res.code === 200) {
         ElMessage.success("更新成功");
         isAddStatus.value = false; // 退出新增状态
-        // 刷新列表并保持当前行选中状态
         if (leftCompRef.value?.refreshListAndKeepSelection) {
           await leftCompRef.value.refreshListAndKeepSelection(leftClickSampleData.value.id);
         } else {
@@ -609,7 +603,18 @@ const handleSave = async () => {
         }
       }
     } else {
-      // 新增样本
+      // 新增态统一校验右侧数据并挂到新增样本请求里
+      if (rightCompRef.value?.validate) {
+        const validateResult = await rightCompRef.value.validate();
+        if (!validateResult) {
+          return;
+        }
+      }
+      if (rightCompRef.value?.getSubmitPayload) {
+        requestData.rightData = rightCompRef.value.getSubmitPayload();
+      }
+      requestData.newlyData = 1;
+      requestData.groupType = selectedGroup.value.groupType;
       const res = await ybjy_left_addSample(requestData);
       if (res.code === 200) {
         ElMessage.success("新增成功");

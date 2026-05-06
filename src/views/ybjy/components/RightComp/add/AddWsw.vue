@@ -1,0 +1,615 @@
+<template>
+  <div class="h-full flex flex-col overflow-hidden">
+    <el-tabs v-model="activeTab" class="flex-shrink-0 px-3 pt-3">
+      <el-tab-pane label="检验结果" name="ybjg" />
+      <el-tab-pane label="涂片/接种/培养" name="tp_jz_py" />
+      <el-tab-pane label="药敏/鉴定" name="ym_jd" />
+    </el-tabs>
+
+    <div class="flex-1 overflow-hidden p-3 pt-0">
+      <AddCommonResult v-if="activeTab == 'ybjg'" ref="commonRef" title="检验结果" :group-id="groupId" />
+
+      <div v-else-if="activeTab == 'tp_jz_py'" class="h-full flex flex-col gap-3 overflow-auto">
+        <div class="flex items-center justify-between">
+          <div class="font-semibold text-sm">涂片</div>
+          <el-button type="primary" @click="handleAddMicroRow('smear')">新增行</el-button>
+        </div>
+        <el-table :data="smearList" border height="220" :header-cell-class-name="(p) => getHeaderClass(p, smearDynamicCols)">
+          <el-table-column type="index" width="60" label="序号" />
+          <el-table-column prop="stainingProcess" label="染色过程" min-width="140">
+            <template #default="{ row }">
+              <el-input v-model="row.stainingProcess" />
+            </template>
+          </el-table-column>
+          <el-table-column v-for="col in smearDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
+            <template #default="{ row }">
+              <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, smearDynamicCols)">
+                <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
+              </el-select>
+              <el-input v-else v-model="row[col.prop]" />
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="90" fixed="right">
+            <template #default="{ $index }">
+              <el-button link type="danger" @click="handleDeleteRow('smear', $index)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <div class="flex items-center justify-between">
+          <div class="font-semibold text-sm">接种</div>
+          <el-button type="primary" @click="handleAddMicroRow('inoculation')">新增行</el-button>
+        </div>
+        <el-table :data="inoculationList" border height="220" :header-cell-class-name="(p) => getHeaderClass(p, inoculationDynamicCols)">
+          <el-table-column type="index" width="60" label="序号" />
+          <el-table-column prop="mediumCode" label="培养基" min-width="160">
+            <template #default="{ row }">
+              <el-select v-model="row.mediumId" clearable filterable placeholder="请选择" @change="(value) => handleMediumChange(value, row)">
+                <el-option v-for="item in pyjList" :key="item.mediumId" :label="item.mediumName" :value="item.mediumId" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column v-for="col in inoculationDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
+            <template #default="{ row }">
+              <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, inoculationDynamicCols)">
+                <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
+              </el-select>
+              <el-input v-else v-model="row[col.prop]" />
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="90" fixed="right">
+            <template #default="{ $index }">
+              <el-button link type="danger" @click="handleDeleteRow('inoculation', $index)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <div class="flex items-center justify-between">
+          <div class="font-semibold text-sm">培养</div>
+          <el-button type="primary" @click="handleAddMicroRow('culture')">新增行</el-button>
+        </div>
+        <el-table :data="cultureList" border height="220" :header-cell-class-name="(p) => getHeaderClass(p, cultureDynamicCols)">
+          <el-table-column type="index" width="60" label="序号" />
+          <el-table-column v-for="col in cultureDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="160">
+            <template #default="{ row }">
+              <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, cultureDynamicCols)">
+                <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
+              </el-select>
+              <el-input v-else v-model="row[col.prop]" />
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="90" fixed="right">
+            <template #default="{ $index }">
+              <el-button link type="danger" @click="handleDeleteRow('culture', $index)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+
+      <div v-else class="h-full flex flex-col gap-3 overflow-auto">
+        <div class="flex items-center justify-between">
+          <div class="font-semibold text-sm">鉴定</div>
+          <el-button type="primary" @click="handleJdAdd">新增行</el-button>
+        </div>
+        <el-table :data="jdList" border height="240" highlight-current-row :current-row-key="currentJd?.tempKey" row-key="tempKey" @current-change="handleJdCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, jdDynamicCols, ['sensitivityId', 'microbeId'])">
+          <el-table-column type="index" width="60" label="序号" />
+          <el-table-column prop="sensitivityId" label="药敏组" min-width="160">
+            <template #default="{ row }">
+              <el-select v-model="row.sensitivityId" filterable clearable placeholder="请选择" @change="(value) => handleSensitivityChange(value, row)">
+                <el-option v-for="item in drugSensitiveOptions" :key="item.sensitivityId || item.id" :label="item.drugSensitivityGroup || item.sensitivityName || item.name || item.label" :value="item.sensitivityId || item.id" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column prop="microbeId" label="微生物" min-width="180">
+            <template #default="{ row }">
+              <el-select v-model="row.microbeId" filterable clearable placeholder="请选择" @visible-change="(visible) => visible && handleMicrobeDropdownOpen(row)" @change="(value) => handleMicrobeChange(value, row)">
+                <el-option v-for="item in row.__microbeOptions || []" :key="item.microbeId || item.id" :label="item.microbeName || item.name || item.label" :value="item.microbeId || item.id" />
+              </el-select>
+            </template>
+          </el-table-column>
+          <el-table-column prop="gramStain" label="革兰氏染色" min-width="140">
+            <template #default="{ row }">
+              <el-input v-model="row.gramStain" />
+            </template>
+          </el-table-column>
+          <el-table-column v-for="col in jdDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
+            <template #default="{ row }">
+              <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, jdDynamicCols)">
+                <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
+              </el-select>
+              <el-input v-else v-model="row[col.prop]" />
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="90" fixed="right">
+            <template #default="{ $index }">
+              <el-button link type="danger" @click="handleDeleteRow('jd', $index)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <div class="font-semibold text-sm">药敏</div>
+            <div class="text-xs text-gray-500">{{ currentJd ? `当前鉴定：${currentJd.microbeName || currentJd.tempKey}` : "请先选择鉴定行" }}</div>
+          </div>
+          <el-button type="primary" :disabled="!currentJd" @click="handleAstAdd">新增行</el-button>
+        </div>
+        <el-table :data="astList" border height="260" :header-cell-class-name="(p) => getHeaderClass(p, astDynamicCols, ['reportValue', 'sensitivityStatus', 'alertLevel', 'alertNote', 'resultDescription', 'isReported'])">
+          <el-table-column type="index" width="60" label="序号" />
+          <el-table-column prop="parentLabel" label="关联鉴定" min-width="140" />
+          <el-table-column prop="antibioticName" label="抗生素名称" min-width="160">
+            <template #default="{ row }">
+              <el-input v-model="row.antibioticName" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="experimentalType" label="实验类型" min-width="120">
+            <template #default="{ row }">
+              <el-input v-model="row.experimentalType" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="reportValue" label="报告值" min-width="120">
+            <template #default="{ row }">
+              <el-input v-model="row.reportValue" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="sensitivityStatus" label="敏感状态" min-width="120">
+            <template #default="{ row }">
+              <el-input v-model="row.sensitivityStatus" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="alertLevel" label="警示级别" min-width="120">
+            <template #default="{ row }">
+              <el-input v-model="row.alertLevel" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="alertNote" label="结果警示备注" min-width="140">
+            <template #default="{ row }">
+              <el-input v-model="row.alertNote" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="resultDescription" label="结果说明" min-width="160">
+            <template #default="{ row }">
+              <el-input v-model="row.resultDescription" />
+            </template>
+          </el-table-column>
+          <el-table-column prop="isReported" label="是否报告" width="100">
+            <template #default="{ row }">
+              <el-checkbox v-model="row.isReported" :true-value="1" :false-value="0" />
+            </template>
+          </el-table-column>
+          <el-table-column v-for="col in astDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
+            <template #default="{ row }">
+              <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择">
+                <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
+              </el-select>
+              <el-input v-else v-model="row[col.prop]" />
+            </template>
+          </el-table-column>
+          <el-table-column label="操作" width="90" fixed="right">
+            <template #default="{ $index }">
+              <el-button link type="danger" @click="handleDeleteRow('ast', $index)">删除</el-button>
+            </template>
+          </el-table-column>
+        </el-table>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { onMounted, ref, watch } from "vue";
+import AddCommonResult from "./AddCommonResult.vue";
+import { jd_drugSensitive_list, jd_microListt, jz_pubCulture_list, tab_column_property } from "@/api/server/ybjy/ybjy_right_wsw.js";
+
+const props = defineProps({
+  groupId: {
+    type: [String, Number],
+    default: ""
+  }
+});
+
+const activeTab = ref("ybjg");
+const commonRef = ref();
+const smearList = ref([]);
+const inoculationList = ref([]);
+const cultureList = ref([]);
+const jdList = ref([]);
+const astList = ref([]);
+const currentJd = ref(null);
+const drugSensitiveOptions = ref([]);
+const pyjList = ref([]);
+const smearDynamicCols = ref([]);
+const inoculationDynamicCols = ref([]);
+const cultureDynamicCols = ref([]);
+const jdDynamicCols = ref([]);
+const astDynamicCols = ref([]);
+
+const getEditorType = (row, col) => {
+  if (typeof col.editorType == "function") return col.editorType(row);
+  return col.editorType || "input";
+};
+
+const getSelectMultiple = (row, col) => {
+  if (typeof col.multiple == "function") return !!col.multiple(row);
+  return !!col.multiple;
+};
+
+const splitCommaString = (val) => {
+  if (!val) return [];
+  return String(val)
+    .split(",")
+    .map((item) => item.trim())
+    .filter(Boolean);
+};
+
+const joinToCommaString = (val) => {
+  if (Array.isArray(val)) {
+    return val
+      .filter((item) => item || item == 0)
+      .map((item) => String(item).trim())
+      .filter(Boolean)
+      .join(",");
+  }
+  return val ?? "";
+};
+
+const getSelectedOptionsForCol = (row, col) => {
+  const value = row?.[col?.prop];
+  if (!value && value != 0) return [];
+  const values = Array.isArray(value) ? value : [value];
+  return (col?.options || []).filter((item) => values.some((selected) => String(selected) == String(item.value) || String(selected) == String(item.label)));
+};
+
+const toNumberOrZero = (val) => {
+  const num = Number(val);
+  return Number.isFinite(num) ? num : 0;
+};
+
+const getHeaderClass = ({ column }, cols, extraProps = []) => {
+  const dynamicProps = (cols || []).map((item) => item.prop);
+  if (dynamicProps.includes(column?.property)) return "tp-dynamic-header";
+  if ((extraProps || []).includes(column?.property)) return "tp-dynamic-header";
+  return "";
+};
+
+const mapApiColsToUiCols = (apiCols = []) => {
+  return (apiCols || [])
+    .map((item) => {
+      const prop = String(item?.property || "").trim();
+      if (!prop) return null;
+      const options = (item?.commonList || [])
+        .map((option) => {
+          if (!option?.result && option?.result != 0) return null;
+          return {
+            label: String(option.result),
+            value: String(option.result),
+            warnLevel: option?.warnLevel,
+            positiveType: option?.positiveType
+          };
+        })
+        .filter(Boolean);
+      const multiple = item?.multipliedResultFlag == 1 || item?.multipliedResultFlag == true || item?.multipliedResultFlag == "1";
+      return {
+        prop,
+        label: item?.columnName || prop,
+        editorType: () => (Number(item?.type) == 1 ? "select" : "input"),
+        multiple,
+        options,
+        defaultValue: item?.defaultValue ?? ""
+      };
+    })
+    .filter(Boolean);
+};
+
+const ensureDynamicFields = (row, cols) => {
+  (cols || []).forEach((item) => {
+    if (!(item.prop in row)) {
+      row[item.prop] = item.defaultValue ?? "";
+    }
+  });
+};
+
+const normalizeRowForEdit = (row, cols) => {
+  if (!row) return;
+  (cols || []).forEach((col) => {
+    if (getEditorType(row, col) != "select") return;
+    if (!getSelectMultiple(row, col)) return;
+    if (Array.isArray(row[col.prop])) return;
+    row[col.prop] = splitCommaString(row[col.prop]);
+  });
+};
+
+const handleDynamicSelectChange = (row, cols) => {
+  if (!row) return;
+  let maxWarnLevel = 0;
+  let alertContent = [];
+  (cols || []).forEach((col) => {
+    if (getEditorType(row, col) != "select") return;
+    const selectedOptions = getSelectedOptionsForCol(row, col);
+    selectedOptions.forEach((item) => {
+      maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(item?.warnLevel));
+      if (toNumberOrZero(item?.warnLevel) == 3) {
+        alertContent.push({
+          columnName: col?.label || col?.prop,
+          result: item?.value || item?.label
+        });
+      }
+    });
+  });
+  row.alertLevel = maxWarnLevel ? String(maxWarnLevel) : row.alertLevel || "";
+  row.alertContent = alertContent;
+};
+
+const buildDynamicRowPayload = (row, cols, removeKeys = []) => {
+  let payload = {};
+  Object.keys(row || {}).forEach((key) => {
+    if (removeKeys.includes(key)) return;
+    payload[key] = row[key];
+  });
+  (cols || []).forEach((col) => {
+    if (!col?.multiple) return;
+    payload[col.prop] = joinToCommaString(payload[col.prop]);
+  });
+  return payload;
+};
+
+const handleAddMicroRow = (tableKey) => {
+  let row = {
+    resultDescription: ""
+  };
+  if (tableKey == "smear") {
+    row.stainingProcess = "涂片";
+    ensureDynamicFields(row, smearDynamicCols.value);
+    normalizeRowForEdit(row, smearDynamicCols.value);
+    handleDynamicSelectChange(row, smearDynamicCols.value);
+    smearList.value.push(row);
+    return;
+  }
+  if (tableKey == "inoculation") {
+    row.mediumId = "";
+    row.mediumName = "";
+    row.mediumCode = "";
+    ensureDynamicFields(row, inoculationDynamicCols.value);
+    normalizeRowForEdit(row, inoculationDynamicCols.value);
+    handleDynamicSelectChange(row, inoculationDynamicCols.value);
+    inoculationList.value.push(row);
+    return;
+  }
+  ensureDynamicFields(row, cultureDynamicCols.value);
+  normalizeRowForEdit(row, cultureDynamicCols.value);
+  handleDynamicSelectChange(row, cultureDynamicCols.value);
+  cultureList.value.push(row);
+};
+
+const handleDeleteRow = (tableKey, index) => {
+  if (tableKey == "smear") {
+    smearList.value.splice(index, 1);
+    return;
+  }
+  if (tableKey == "inoculation") {
+    inoculationList.value.splice(index, 1);
+    return;
+  }
+  if (tableKey == "culture") {
+    cultureList.value.splice(index, 1);
+    return;
+  }
+  if (tableKey == "jd") {
+    const row = jdList.value[index];
+    jdList.value.splice(index, 1);
+    astList.value = astList.value.filter((item) => item.parentKey != row?.tempKey);
+    if (currentJd.value?.tempKey == row?.tempKey) {
+      currentJd.value = jdList.value[0] || null;
+    }
+    return;
+  }
+  astList.value.splice(index, 1);
+};
+
+const handleJdCurrentChange = (row) => {
+  currentJd.value = row || null;
+};
+
+const handleJdAdd = () => {
+  const row = {
+    tempKey: `${Date.now()}_${Math.random()}`,
+    sensitivityId: "",
+    microbeId: "",
+    microbeName: "",
+    gramStain: "",
+    resultDescription: "",
+    __microbeOptions: []
+  };
+  ensureDynamicFields(row, jdDynamicCols.value);
+  normalizeRowForEdit(row, jdDynamicCols.value);
+  handleDynamicSelectChange(row, jdDynamicCols.value);
+  jdList.value.push(row);
+  currentJd.value = row;
+};
+
+const handleAstAdd = () => {
+  if (!currentJd.value) return;
+  const row = {
+    parentKey: currentJd.value.tempKey,
+    parentLabel: currentJd.value.microbeName || currentJd.value.tempKey,
+    antibioticName: "",
+    experimentalType: "",
+    reportValue: "",
+    sensitivityStatus: "",
+    alertLevel: "",
+    alertNote: "",
+    resultDescription: "",
+    isReported: 0
+  };
+  ensureDynamicFields(row, astDynamicCols.value);
+  normalizeRowForEdit(row, astDynamicCols.value);
+  astList.value.push(row);
+};
+
+const handleSensitivityChange = async (value, row) => {
+  row.sensitivityId = value || "";
+  row.microbeId = "";
+  row.microbeName = "";
+  row.gramStain = "";
+  row.__microbeOptions = [];
+  if (!row.sensitivityId) return;
+  try {
+    const res = await jd_microListt({ sensitivityId: row.sensitivityId });
+    if ((res?.code == 0 || res?.code == 200) && Array.isArray(res?.data)) {
+      row.__microbeOptions = res.data;
+    }
+  } catch (error) {
+    row.__microbeOptions = [];
+  }
+};
+
+const handleMicrobeDropdownOpen = async (row) => {
+  if (!row?.sensitivityId) return;
+  if ((row.__microbeOptions || []).length) return;
+  await handleSensitivityChange(row.sensitivityId, row);
+};
+
+const handleMicrobeChange = (value, row) => {
+  const selected = (row.__microbeOptions || []).find((item) => String(item.microbeId || item.id) == String(value));
+  row.microbeId = value || "";
+  row.microbeName = selected?.microbeName || "";
+  row.gramStain = selected?.gramStain || row.gramStain || "";
+  if (selected?.sensitivityId || selected?.sensitivityId == 0) {
+    row.sensitivityId = selected.sensitivityId;
+  }
+};
+
+const handleMediumChange = (value, row) => {
+  if (!value) {
+    row.mediumId = "";
+    row.mediumName = "";
+    row.mediumCode = "";
+    return;
+  }
+  const selected = pyjList.value.find((item) => String(item.mediumId) == String(value));
+  row.mediumId = selected?.mediumId || "";
+  row.mediumName = selected?.mediumName || "";
+  row.mediumCode = selected?.mediumCode || "";
+};
+
+const loadDrugSensitiveOptions = async () => {
+  try {
+    const res = await jd_drugSensitive_list({ groupId: props.groupId });
+    if ((res?.code == 0 || res?.code == 200) && Array.isArray(res?.data)) {
+      drugSensitiveOptions.value = res.data;
+      return;
+    }
+  } catch (error) {}
+  drugSensitiveOptions.value = [];
+};
+
+const loadPyjList = async () => {
+  try {
+    const res = await jz_pubCulture_list({
+      pageNum: 1,
+      pageSize: 999,
+      status: 1
+    });
+    if (res?.code == 0 || res?.code == 200) {
+      pyjList.value =
+        (res?.data || []).map((item) => {
+          return {
+            ...item,
+            mediumId: item.id,
+            mediumName: item.tname,
+            mediumCode: item.userCode
+          };
+        }) || [];
+      return;
+    }
+  } catch (error) {}
+  pyjList.value = [];
+};
+
+const loadDynamicCols = async () => {
+  const tableTypes = [
+    { key: "TP", target: smearDynamicCols },
+    { key: "JZ", target: inoculationDynamicCols },
+    { key: "PY", target: cultureDynamicCols },
+    { key: "JD", target: jdDynamicCols },
+    { key: "YM", target: astDynamicCols }
+  ];
+  for (const item of tableTypes) {
+    try {
+      const res = await tab_column_property({ tableType: item.key });
+      const list = (res?.code == 0 || res?.code == 200) && Array.isArray(res?.data) ? res.data : [];
+      item.target.value = mapApiColsToUiCols(list);
+    } catch (error) {
+      item.target.value = [];
+    }
+  }
+  smearList.value.forEach((row) => ensureDynamicFields(row, smearDynamicCols.value));
+  inoculationList.value.forEach((row) => ensureDynamicFields(row, inoculationDynamicCols.value));
+  cultureList.value.forEach((row) => ensureDynamicFields(row, cultureDynamicCols.value));
+  jdList.value.forEach((row) => ensureDynamicFields(row, jdDynamicCols.value));
+  astList.value.forEach((row) => ensureDynamicFields(row, astDynamicCols.value));
+  smearList.value.forEach((row) => normalizeRowForEdit(row, smearDynamicCols.value));
+  inoculationList.value.forEach((row) => normalizeRowForEdit(row, inoculationDynamicCols.value));
+  cultureList.value.forEach((row) => normalizeRowForEdit(row, cultureDynamicCols.value));
+  jdList.value.forEach((row) => normalizeRowForEdit(row, jdDynamicCols.value));
+  astList.value.forEach((row) => normalizeRowForEdit(row, astDynamicCols.value));
+};
+
+const resetData = () => {
+  smearList.value = [];
+  inoculationList.value = [];
+  cultureList.value = [];
+  jdList.value = [];
+  astList.value = [];
+  currentJd.value = null;
+};
+
+const validate = async () => {
+  return await commonRef.value?.validate?.();
+};
+
+const getSubmitPayload = () => {
+  return {
+    ybjgList: commonRef.value?.getSubmitPayload?.() || [],
+    smearList: smearList.value.map((item) => buildDynamicRowPayload(item, smearDynamicCols.value)),
+    inoculationList: inoculationList.value.map((item) => buildDynamicRowPayload(item, inoculationDynamicCols.value)),
+    cultureList: cultureList.value.map((item) => buildDynamicRowPayload(item, cultureDynamicCols.value)),
+    jdList: jdList.value.map((item) => {
+      const payload = buildDynamicRowPayload(item, jdDynamicCols.value, ["tempKey", "__microbeOptions"]);
+      payload.astList = astList.value
+        .filter((ast) => ast.parentKey == item.tempKey)
+        .map((ast) => buildDynamicRowPayload(ast, astDynamicCols.value, ["parentKey", "parentLabel"]));
+      return payload;
+    })
+  };
+};
+
+const initData = async () => {
+  resetData();
+  await loadDrugSensitiveOptions();
+  await loadPyjList();
+  await loadDynamicCols();
+};
+
+watch(
+  () => props.groupId,
+  async () => {
+    await initData();
+  }
+);
+
+onMounted(async () => {
+  await initData();
+});
+
+defineExpose({
+  validate,
+  getSubmitPayload
+});
+</script>
+
+<style scoped lang="scss">
+:deep(.tp-dynamic-header .cell) {
+  color: #0b5cff;
+}
+</style>
