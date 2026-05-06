@@ -34,8 +34,10 @@
             <el-input v-model="row.resultDescription" placeholder="请输入" />
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="90" fixed="right">
+        <el-table-column label="操作" width="150" fixed="right">
           <template #default="{ $index }">
+            <el-button link type="primary" :disabled="$index == 0" @click="handleMoveRow($index, 'up')">上移</el-button>
+            <el-button link type="primary" :disabled="$index == tableData.length - 1" @click="handleMoveRow($index, 'down')">下移</el-button>
             <el-button link type="danger" @click="handleDeleteRow($index)">删除</el-button>
           </template>
         </el-table-column>
@@ -94,6 +96,15 @@ const handleConfirmItems = (rows) => {
 // 删除一行
 const handleDeleteRow = (index) => {
   tableData.value.splice(index, 1);
+};
+
+// 调整行顺序
+const handleMoveRow = (index, direction) => {
+  // 计算目标索引
+  const targetIndex = direction == "up" ? index - 1 : index + 1;
+  const currentRow = tableData.value[index];
+  tableData.value.splice(index, 1);
+  tableData.value.splice(targetIndex, 0, currentRow);
 };
 
 // 右侧新增态提交前校验

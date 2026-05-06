@@ -7,7 +7,7 @@
         </template>
       </el-input>
     </div>
-    <div class="h-[500px]">
+    <div v-loading="listLoading" class="h-[500px]">
       <el-table ref="tableRef" :data="filteredTableData" border height="100%" @selection-change="handleSelectionChange">
         <el-table-column type="selection" width="42" />
         <el-table-column type="index" width="60" label="序号" />
@@ -20,7 +20,7 @@
     <template #footer>
       <div class="flex items-center justify-end gap-2">
         <el-button @click="handleClose">取消</el-button>
-        <el-button type="primary" :loading="loading" @click="handleConfirm">保存</el-button>
+        <el-button type="primary" :loading="confirmLoading" @click="handleConfirm">保存</el-button>
       </div>
     </template>
   </el-dialog>
@@ -42,7 +42,8 @@ const props = defineProps({
 const emits = defineEmits(["confirm"]);
 
 const visible = ref(false);
-const loading = ref(false);
+const listLoading = ref(false);
+const confirmLoading = ref(false);
 const searchKeyword = ref("");
 const selectedRows = ref([]);
 const tableData = ref([]);
@@ -75,7 +76,7 @@ const loadItemList = async () => {
     return;
   }
   try {
-    loading.value = true;
+    listLoading.value = true;
     const res = await ybjy_query_wsw_unsetList({ testGroupId: props.groupId });
     if (res?.code == 200 && res?.data) {
       tableData.value = res.data;
@@ -86,7 +87,7 @@ const loadItemList = async () => {
     console.error("查询项目列表失败:", error);
     tableData.value = [];
   } finally {
-    loading.value = false;
+    listLoading.value = false;
   }
 };
 
@@ -104,7 +105,9 @@ const handleConfirm = () => {
     ElMessage.warning("请至少选择一个项目");
     return;
   }
+  confirmLoading.value = true;
   emits("confirm", selectedRows.value);
+  confirmLoading.value = false;
   visible.value = false;
 };
 
@@ -114,6 +117,8 @@ const handleClose = () => {
   searchKeyword.value = "";
   selectedRows.value = [];
   tableData.value = [];
+  listLoading.value = false;
+  confirmLoading.value = false;
 };
 
 defineExpose({
