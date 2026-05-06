@@ -11,10 +11,7 @@ specialList
       <div class="flex-1 border rounded-md p-2 flex flex-col">
         <draggable v-model="specialList" item-key="result" class="flex-1 overflow-y-auto space-y-1">
           <template #item="{ element, index }">
-            <div
-              :class="['p-3 rounded cursor-pointer transition-all flex items-center gap-2', selectedIndex == index ? 'ring-2 ring-blue-500' : '', getItemClass(element.type)]"
-              @click="handleSelectItem(index)"
-            >
+            <div :class="['p-3 rounded cursor-pointer transition-all flex items-center gap-2', selectedIndex == index ? 'ring-2 ring-blue-500' : '', getItemClass(element.type)]" @click="handleSelectItem(index)">
               <span class="drag-handle select-none cursor-move opacity-80 hover:opacity-100">⋮⋮</span>
               <span class="flex-1">{{ element.label }}:{{ element.result }}</span>
             </div>
@@ -36,7 +33,7 @@ specialList
 
         <div class="mb-4">
           <div class="text-sm text-gray-600 mb-2">定性结果</div>
-          <el-input v-model="currentResult" placeholder="请输入定性结果" />
+          <el-input v-model="currentResult" placeholder="请输入定性结果，多个结果使用(;)间隔" />
         </div>
 
         <div class="flex-1"></div>
@@ -78,22 +75,22 @@ const updateCallback = ref(null); // 更新specialInfo的回调函数
 
 // 类型配置统一收口，避免颜色、文案、样式维护多份
 const TYPE_CONFIG_MAP = {
-  "1": {
+  1: {
     label: "靶值",
     color: "#22c55e",
     className: "bg-green-500 text-white hover:bg-green-600"
   },
-  "2": {
+  2: {
     label: "失控",
     color: "#ef4444",
     className: "bg-red-500 text-white hover:bg-red-600"
   },
-  "3": {
+  3: {
     label: "警告",
     color: "#eab308",
     className: "bg-yellow-500 text-white hover:bg-yellow-600"
   },
-  "4": {
+  4: {
     label: "在控",
     color: "#6b7280",
     className: "bg-gray-500 text-white hover:bg-gray-600"
@@ -120,6 +117,24 @@ const formatSpecialItem = (item) => {
 
 const sortSpecialList = () => {
   specialList.value.sort((a, b) => TYPE_ORDER.indexOf(a.type) - TYPE_ORDER.indexOf(b.type));
+};
+
+/**
+ * 校验定性结果输入格式
+ */
+const validateResultInput = (resultText) => {
+  // 统一禁止逗号等分隔符，多个结果必须使用分号
+  if (/[，,、]/.test(resultText)) {
+    return "输入多个定性结果时，请使用分号(;)间隔";
+  }
+  // 使用分号时，不允许出现空结果
+  if (resultText.includes(";")) {
+    const resultList = resultText.split(";").map((item) => item.trim());
+    if (resultList.some((item) => !item)) {
+      return "定性结果格式不正确，请检查分号间隔是否存在空项";
+    }
+  }
+  return "";
 };
 
 /**
@@ -177,6 +192,11 @@ const handleSubmit = () => {
   const trimmedResult = currentResult.value.trim();
   if (!trimmedResult) {
     ElMessage.warning("请输入定性结果");
+    return;
+  }
+  const validateMessage = validateResultInput(trimmedResult);
+  if (validateMessage) {
+    ElMessage.warning(validateMessage);
     return;
   }
 
