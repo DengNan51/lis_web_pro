@@ -138,6 +138,16 @@ const validateResultInput = (resultText) => {
 };
 
 /**
+ * 拆分定性结果（分号分隔）
+ */
+const splitResultList = (resultText) => {
+  return resultText
+    .split(";")
+    .map((item) => item.trim())
+    .filter((item) => item);
+};
+
+/**
  * 判断是否可以上移
  */
 const canMoveUp = computed(() => {
@@ -161,7 +171,7 @@ const resetCurrentForm = () => {
  * 根据类型获取样式类
  */
 const getItemClass = (type) => {
-  return TYPE_CONFIG_MAP[type]?.className || "bg-white border border-gray-300 hover:bg-gray-50";
+  return TYPE_CONFIG_MAP[type]?.className || "bg-white hover:bg-gray-50";
 };
 
 /**
@@ -199,6 +209,7 @@ const handleSubmit = () => {
     ElMessage.warning(validateMessage);
     return;
   }
+  const currentResultList = splitResultList(trimmedResult);
 
   const editIndex = selectedIndex.value;
   if (currentType.value == "1" && specialList.value.some((item, index) => item.type == "1" && index != editIndex)) {
@@ -206,8 +217,15 @@ const handleSubmit = () => {
     return;
   }
 
-  if (specialList.value.some((item, index) => item.result == trimmedResult && index != editIndex)) {
-    ElMessage.warning("该定性结果已存在，不能重复添加");
+  // 同一类型下，分号拆分后的任一结果都不能重复
+  if (
+    specialList.value.some((item, index) => {
+      if (index == editIndex || item.type != currentType.value) return false;
+      const existResultList = splitResultList(item.result);
+      return currentResultList.some((result) => existResultList.includes(result));
+    })
+  ) {
+    ElMessage.warning("同一类型下该定性结果已存在，不能重复添加");
     return;
   }
 
