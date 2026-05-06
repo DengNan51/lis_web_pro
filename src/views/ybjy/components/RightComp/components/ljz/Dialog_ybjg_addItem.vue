@@ -47,6 +47,7 @@ const tableRef = ref();
 const searchKeyword = ref("");
 const selectedRows = ref([]);
 const sampleData = ref(null);
+const testGroupId = ref("");
 
 // 表格列配置
 const columns = computed(() => [
@@ -61,8 +62,9 @@ const tableData = ref([]);
 /**
  * 打开弹窗
  */
-const open = (sample) => {
+const open = (sample, groupId) => {
   sampleData.value = sample;
+  testGroupId.value = groupId;
   visible.value = true;
   searchKeyword.value = "";
   selectedRows.value = [];
@@ -86,6 +88,7 @@ const loadItemList = async (keyword = "") => {
     loading.value = true;
     const params = {
       sampleId: sampleData.value.id,
+      testGroupId: testGroupId.value,
       keyword :keyword
     };
   
@@ -180,6 +183,7 @@ const handleClose = () => {
   selectedRows.value = [];
   tableData.value = [];
   sampleData.value = null;
+  testGroupId.value = "";
 };
 
 defineExpose({
