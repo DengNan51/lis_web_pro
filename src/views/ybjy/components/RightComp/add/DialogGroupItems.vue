@@ -38,9 +38,9 @@ const props = defineProps({
     type: [String, Number],
     default: ""
   },
-  isMicro: {
-    type: Boolean,
-    default: false
+  groupType: {
+    type: [String, Number],
+    default: ""
   }
 });
 
@@ -56,7 +56,7 @@ const tableRef = ref();
 
 // 根据类型选择查询接口
 const getUnsetListApi = () => {
-  return props.isMicro ? ybjg_unsetList : ybjy_ty_ybjg_unsetList;
+  return props.groupType == 2 ? ybjg_unsetList : ybjy_ty_ybjg_unsetList;
 };
 
 // 打开弹框并加载项目

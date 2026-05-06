@@ -1,8 +1,8 @@
 <template>
   <div class="right-comp h-full bg-white border border-[#e5e6eb] rounded-md overflow-hidden flex flex-col">
     <el-empty v-if="!groupType" description="请先选择检验组" />
-    <AddLjz v-else-if="groupType == 1" ref="currentComponentRef" :group-id="groupId" />
-    <AddWsw v-else ref="currentComponentRef" :group-id="groupId" />
+    <AddLjz v-else-if="groupType == 1" ref="currentComponentRef" :group-id="groupId" :group-type="groupType" />
+    <AddWsw v-else ref="currentComponentRef" :group-id="groupId" :group-type="groupType" />
   </div>
 </template>
 

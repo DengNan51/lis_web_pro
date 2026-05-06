@@ -6,7 +6,7 @@
     </div>
     <div class="flex-1 overflow-hidden pt-3">
       <el-table :data="tableData" border height="100%" class="w-full">
-        <template v-if="!isMicro">
+        <template v-if="groupType != 2">
           <el-table-column type="index" width="60" label="序号" />
           <el-table-column prop="groupItemName" label="组合项目" min-width="120" show-overflow-tooltip />
           <el-table-column prop="itemName" label="检测项目" min-width="130" show-overflow-tooltip />
@@ -89,7 +89,7 @@
       </el-table>
     </div>
 
-    <DialogGroupItems ref="dialogRef" :group-id="groupId" :is-micro="isMicro" @confirm="handleConfirmItems" />
+    <DialogGroupItems ref="dialogRef" :group-id="groupId" :group-type="groupType" @confirm="handleConfirmItems" />
   </div>
 </template>
 
@@ -103,9 +103,9 @@ const props = defineProps({
     type: [String, Number],
     default: ""
   },
-  isMicro: {
-    type: Boolean,
-    default: false
+  groupType: {
+    type: [String, Number],
+    default: ""
   },
   title: {
     type: String,

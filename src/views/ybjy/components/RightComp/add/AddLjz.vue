@@ -4,7 +4,7 @@
       <el-tab-pane label="一般结果" name="ybjg" />
     </el-tabs>
     <div class="flex-1 overflow-hidden p-3">
-      <AddCommonResult ref="commonRef" title="一般结果" :group-id="groupId" :is-micro="false" />
+      <AddCommonResult ref="commonRef" title="一般结果" :group-id="groupId" :group-type="groupType" />
     </div>
   </div>
 </template>
@@ -15,6 +15,10 @@ import AddCommonResult from "./AddCommonResult.vue";
 
 defineProps({
   groupId: {
+    type: [String, Number],
+    default: ""
+  },
+  groupType: {
     type: [String, Number],
     default: ""
   }
