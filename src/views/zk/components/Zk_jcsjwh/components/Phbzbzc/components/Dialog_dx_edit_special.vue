@@ -9,7 +9,7 @@ specialList
     <div class="flex gap-4 h-[500px]">
       <!-- 左侧列表区域 -->
       <div class="flex-1 border rounded-md p-2 flex flex-col">
-        <draggable v-model="specialList" item-key="result" class="flex-1 overflow-y-auto space-y-1">
+        <draggable v-model="specialList" item-key="result" class="flex-1 overflow-y-auto space-y-1 p-1">
           <template #item="{ element, index }">
             <div :class="['p-3 rounded cursor-pointer transition-all flex items-center gap-2', selectedIndex == index ? 'ring-2 ring-blue-500' : '', getItemClass(element.type)]" @click="handleSelectItem(index)">
               <span class="drag-handle select-none cursor-move opacity-80 hover:opacity-100">⋮⋮</span>
