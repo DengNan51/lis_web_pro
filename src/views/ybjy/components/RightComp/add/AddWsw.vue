@@ -12,7 +12,7 @@
       <div v-else-if="activeTab == 'tp_jz_py'" class="h-full flex flex-col gap-3 overflow-auto">
         <div class="flex items-center justify-between">
           <div class="font-semibold text-sm">涂片</div>
-          <el-button type="primary" @click="handleAddMicroRow('smear')">新增行</el-button>
+          <el-button :disabled="!(smearDynamicCols?.length > 0)" type="primary" @click="handleAddMicroRow('smear')">新增行</el-button>
         </div>
         <el-table :data="smearList" border height="220" :header-cell-class-name="(p) => getHeaderClass(p, smearDynamicCols)">
           <el-table-column type="index" width="60" label="序号" />
@@ -38,7 +38,7 @@
 
         <div class="flex items-center justify-between">
           <div class="font-semibold text-sm">接种</div>
-          <el-button type="primary" @click="handleAddMicroRow('inoculation')">新增行</el-button>
+          <el-button :disabled="!(inoculationDynamicCols?.length > 0)" type="primary" @click="handleAddMicroRow('inoculation')">新增行</el-button>
         </div>
         <el-table :data="inoculationList" border height="220" highlight-current-row row-key="tempKey" :current-row-key="currentInoculation?.tempKey" @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, inoculationDynamicCols)">
           <el-table-column type="index" width="60" label="序号" />
@@ -69,7 +69,7 @@
             <div class="font-semibold text-sm">培养</div>
             <div class="text-xs text-gray-500">{{ currentInoculation ? `当前接种：${currentInoculation.mediumName || currentInoculation.mediumCode || currentInoculation.tempKey}` : "请先选择接种行" }}</div>
           </div>
-          <el-button type="primary" :disabled="!currentInoculation" @click="handleAddMicroRow('culture')">新增行</el-button>
+          <el-button type="primary" :disabled="!(cultureDynamicCols?.length > 0) || !currentInoculation" @click="handleAddMicroRow('culture')">新增行</el-button>
         </div>
         <el-table :data="currentCultureList" border height="220" row-key="tempKey" :header-cell-class-name="(p) => getHeaderClass(p, cultureDynamicCols)">
           <el-table-column type="index" width="60" label="序号" />
@@ -92,7 +92,7 @@
       <div v-else class="h-full flex flex-col gap-3 overflow-auto">
         <div class="flex items-center justify-between">
           <div class="font-semibold text-sm">鉴定</div>
-          <el-button type="primary" @click="handleJdAdd">新增行</el-button>
+          <el-button :disabled="!(jdDynamicCols?.length > 0)" type="primary" @click="handleJdAdd">新增行</el-button>
         </div>
         <el-table :data="jdList" border height="240" highlight-current-row :current-row-key="currentJd?.tempKey" row-key="tempKey" @current-change="handleJdCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, jdDynamicCols, ['sensitivityId', 'microbeId'])">
           <el-table-column type="index" width="60" label="序号" />
