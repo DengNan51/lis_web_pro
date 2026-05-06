@@ -24,8 +24,10 @@
             @contextmenu-action="handleContextMenuAction" />
         </el-splitter-panel>
         <el-splitter-panel>
+          <!--新增-->
           <AddRightComp v-if="isAddStatus" ref="rightCompRef" :key="`add-${selectedGroup.groupId}-${selectedGroup.groupType}`"
             :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId" />
+          <!--编辑时-->
           <RightCopm v-else ref="rightCompRef" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId"
             :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo"
             :wjzclBeforeConfirm="wjzclBeforeConfirm" />
