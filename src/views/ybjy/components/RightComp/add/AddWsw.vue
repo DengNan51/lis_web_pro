@@ -40,7 +40,7 @@
           <div class="font-semibold text-sm">接种</div>
           <el-button type="primary" @click="handleAddMicroRow('inoculation')">新增行</el-button>
         </div>
-        <el-table :data="inoculationList" border height="220" :header-cell-class-name="(p) => getHeaderClass(p, inoculationDynamicCols)">
+        <el-table :data="inoculationList" border height="220" highlight-current-row row-key="tempKey" :current-row-key="currentInoculation?.tempKey" @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, inoculationDynamicCols)">
           <el-table-column type="index" width="60" label="序号" />
           <el-table-column prop="mediumCode" label="培养基" min-width="160">
             <template #default="{ row }">
@@ -65,10 +65,13 @@
         </el-table>
 
         <div class="flex items-center justify-between">
-          <div class="font-semibold text-sm">培养</div>
-          <el-button type="primary" @click="handleAddMicroRow('culture')">新增行</el-button>
+          <div class="flex items-center gap-2">
+            <div class="font-semibold text-sm">培养</div>
+            <div class="text-xs text-gray-500">{{ currentInoculation ? `当前接种：${currentInoculation.mediumName || currentInoculation.mediumCode || currentInoculation.tempKey}` : "请先选择接种行" }}</div>
+          </div>
+          <el-button type="primary" :disabled="!currentInoculation" @click="handleAddMicroRow('culture')">新增行</el-button>
         </div>
-        <el-table :data="cultureList" border height="220" :header-cell-class-name="(p) => getHeaderClass(p, cultureDynamicCols)">
+        <el-table :data="currentCultureList" border height="220" row-key="tempKey" :header-cell-class-name="(p) => getHeaderClass(p, cultureDynamicCols)">
           <el-table-column type="index" width="60" label="序号" />
           <el-table-column v-for="col in cultureDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="160">
             <template #default="{ row }">
@@ -197,9 +200,10 @@
 </template>
 
 <script setup>
-import { onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import AddCommonResult from "./AddCommonResult.vue";
 import { jd_drugSensitive_list, jd_microListt, jz_pubCulture_list, tab_column_property } from "@/api/server/ybjy/ybjy_right_wsw.js";
+import { ElMessage } from "element-plus";
 
 const props = defineProps({
   groupId: {
@@ -212,9 +216,9 @@ const activeTab = ref("ybjg");
 const commonRef = ref();
 const smearList = ref([]);
 const inoculationList = ref([]);
-const cultureList = ref([]);
 const jdList = ref([]);
 const astList = ref([]);
+const currentInoculation = ref(null);
 const currentJd = ref(null);
 const drugSensitiveOptions = ref([]);
 const pyjList = ref([]);
@@ -223,6 +227,11 @@ const inoculationDynamicCols = ref([]);
 const cultureDynamicCols = ref([]);
 const jdDynamicCols = ref([]);
 const astDynamicCols = ref([]);
+
+// 当前接种行对应的培养观察列表
+const currentCultureList = computed(() => {
+  return currentInoculation.value?.cultureList || [];
+});
 
 const getEditorType = (row, col) => {
   if (typeof col.editorType == "function") return col.editorType(row);
@@ -353,6 +362,11 @@ const buildDynamicRowPayload = (row, cols, removeKeys = []) => {
   return payload;
 };
 
+// 生成前端临时主键
+const createTempKey = () => {
+  return `${Date.now()}_${Math.random()}`;
+};
+
 const handleAddMicroRow = (tableKey) => {
   let row = {
     resultDescription: ""
@@ -366,19 +380,28 @@ const handleAddMicroRow = (tableKey) => {
     return;
   }
   if (tableKey == "inoculation") {
+    row.tempKey = createTempKey();
     row.mediumId = "";
     row.mediumName = "";
     row.mediumCode = "";
+    row.cultureList = [];
     ensureDynamicFields(row, inoculationDynamicCols.value);
     normalizeRowForEdit(row, inoculationDynamicCols.value);
     handleDynamicSelectChange(row, inoculationDynamicCols.value);
     inoculationList.value.push(row);
+    currentInoculation.value = row;
     return;
   }
+  if (!currentInoculation.value) {
+    ElMessage.warning("请先选择接种行");
+    return;
+  }
+  row.tempKey = createTempKey();
+  row.inoculationTempKey = currentInoculation.value.tempKey;
   ensureDynamicFields(row, cultureDynamicCols.value);
   normalizeRowForEdit(row, cultureDynamicCols.value);
   handleDynamicSelectChange(row, cultureDynamicCols.value);
-  cultureList.value.push(row);
+  currentInoculation.value.cultureList.push(row);
 };
 
 const handleDeleteRow = (tableKey, index) => {
@@ -387,11 +410,19 @@ const handleDeleteRow = (tableKey, index) => {
     return;
   }
   if (tableKey == "inoculation") {
+    const deletedRow = inoculationList.value[index];
     inoculationList.value.splice(index, 1);
+    if (!inoculationList.value.length) {
+      currentInoculation.value = null;
+      return;
+    }
+    if (currentInoculation.value?.tempKey == deletedRow?.tempKey) {
+      currentInoculation.value = inoculationList.value[index] || inoculationList.value[index - 1] || inoculationList.value[0] || null;
+    }
     return;
   }
   if (tableKey == "culture") {
-    cultureList.value.splice(index, 1);
+    currentInoculation.value?.cultureList?.splice(index, 1);
     return;
   }
   if (tableKey == "jd") {
@@ -404,6 +435,11 @@ const handleDeleteRow = (tableKey, index) => {
     return;
   }
   astList.value.splice(index, 1);
+};
+
+// 切换当前接种行
+const handleInoculationCurrentChange = (row) => {
+  currentInoculation.value = row || null;
 };
 
 const handleJdCurrentChange = (row) => {
@@ -545,12 +581,16 @@ const loadDynamicCols = async () => {
   }
   smearList.value.forEach((row) => ensureDynamicFields(row, smearDynamicCols.value));
   inoculationList.value.forEach((row) => ensureDynamicFields(row, inoculationDynamicCols.value));
-  cultureList.value.forEach((row) => ensureDynamicFields(row, cultureDynamicCols.value));
+  inoculationList.value.forEach((row) => {
+    (row.cultureList || []).forEach((cultureRow) => ensureDynamicFields(cultureRow, cultureDynamicCols.value));
+  });
   jdList.value.forEach((row) => ensureDynamicFields(row, jdDynamicCols.value));
   astList.value.forEach((row) => ensureDynamicFields(row, astDynamicCols.value));
   smearList.value.forEach((row) => normalizeRowForEdit(row, smearDynamicCols.value));
   inoculationList.value.forEach((row) => normalizeRowForEdit(row, inoculationDynamicCols.value));
-  cultureList.value.forEach((row) => normalizeRowForEdit(row, cultureDynamicCols.value));
+  inoculationList.value.forEach((row) => {
+    (row.cultureList || []).forEach((cultureRow) => normalizeRowForEdit(cultureRow, cultureDynamicCols.value));
+  });
   jdList.value.forEach((row) => normalizeRowForEdit(row, jdDynamicCols.value));
   astList.value.forEach((row) => normalizeRowForEdit(row, astDynamicCols.value));
 };
@@ -558,7 +598,7 @@ const loadDynamicCols = async () => {
 const resetData = () => {
   smearList.value = [];
   inoculationList.value = [];
-  cultureList.value = [];
+  currentInoculation.value = null;
   jdList.value = [];
   astList.value = [];
   currentJd.value = null;
@@ -572,8 +612,11 @@ const getSubmitPayload = () => {
   return {
     ybjgList: commonRef.value?.getSubmitPayload?.() || [],
     smearList: smearList.value.map((item) => buildDynamicRowPayload(item, smearDynamicCols.value)),
-    inoculationList: inoculationList.value.map((item) => buildDynamicRowPayload(item, inoculationDynamicCols.value)),
-    cultureList: cultureList.value.map((item) => buildDynamicRowPayload(item, cultureDynamicCols.value)),
+    inoculationList: inoculationList.value.map((item) => {
+      const payload = buildDynamicRowPayload(item, inoculationDynamicCols.value, ["tempKey", "cultureList"]);
+      payload.cultureList = (item.cultureList || []).map((cultureItem) => buildDynamicRowPayload(cultureItem, cultureDynamicCols.value, ["tempKey", "inoculationTempKey"]));
+      return payload;
+    }),
     jdList: jdList.value.map((item) => {
       const payload = buildDynamicRowPayload(item, jdDynamicCols.value, ["tempKey", "__microbeOptions"]);
       payload.astList = astList.value
