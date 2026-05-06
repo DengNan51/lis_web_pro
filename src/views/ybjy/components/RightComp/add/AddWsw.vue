@@ -135,11 +135,10 @@
             <div class="font-semibold text-sm">药敏</div>
             <div class="text-xs text-gray-500">{{ currentJd ? `当前鉴定：${currentJd.microbeName || currentJd.tempKey}` : "请先选择鉴定行" }}</div>
           </div>
-          <el-button type="primary" :disabled="!currentJd" @click="handleAstAdd">新增行</el-button>
+          <el-button type="primary" :disabled="!currentJd" @click="openKssDialog">+抗生素</el-button>
         </div>
-        <el-table :data="astList" border height="260" :header-cell-class-name="(p) => getHeaderClass(p, astDynamicCols, ['reportValue', 'sensitivityStatus', 'alertLevel', 'alertNote', 'resultDescription', 'isReported'])">
+        <el-table :data="currentAstList" border height="260" :header-cell-class-name="(p) => getHeaderClass(p, astDynamicCols, ['reportValue', 'sensitivityStatus', 'alertLevel', 'alertNote', 'resultDescription', 'isReported'])">
           <el-table-column type="index" width="60" label="序号" />
-          <el-table-column prop="parentLabel" label="关联鉴定" min-width="140" />
           <el-table-column prop="antibioticName" label="抗生素名称" min-width="160">
             <template #default="{ row }">
               <el-input v-model="row.antibioticName" />
@@ -194,6 +193,7 @@
             </template>
           </el-table-column>
         </el-table>
+        <KssAddDialog ref="kssDialogRef" :jdSelectedRow="currentJd || {}" @confirm="handleKssConfirm" />
       </div>
     </div>
   </div>
@@ -202,6 +202,7 @@
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
 import AddCommonResult from "./AddCommonResult.vue";
+import KssAddDialog from "../components/wsw/Tab_ym_jd/kss_add_dialog.vue";
 import { jd_drugSensitive_list, jd_microListt, jz_pubCulture_list, tab_column_property } from "@/api/server/ybjy/ybjy_right_wsw.js";
 import { ElMessage } from "element-plus";
 
@@ -217,9 +218,10 @@ const commonRef = ref();
 const smearList = ref([]);
 const inoculationList = ref([]);
 const jdList = ref([]);
-const astList = ref([]);
+const astMatrix = ref([]);
 const currentInoculation = ref(null);
 const currentJd = ref(null);
+const kssDialogRef = ref();
 const drugSensitiveOptions = ref([]);
 const pyjList = ref([]);
 const smearDynamicCols = ref([]);
@@ -231,6 +233,12 @@ const astDynamicCols = ref([]);
 // 当前接种行对应的培养观察列表
 const currentCultureList = computed(() => {
   return currentInoculation.value?.cultureList || [];
+});
+const currentAstList = computed(() => {
+  if (!currentJd.value) return [];
+  const index = jdList.value.findIndex((item) => item.tempKey == currentJd.value.tempKey);
+  if (index < 0) return [];
+  return astMatrix.value[index] || [];
 });
 
 const getEditorType = (row, col) => {
@@ -428,13 +436,16 @@ const handleDeleteRow = (tableKey, index) => {
   if (tableKey == "jd") {
     const row = jdList.value[index];
     jdList.value.splice(index, 1);
-    astList.value = astList.value.filter((item) => item.parentKey != row?.tempKey);
+    astMatrix.value.splice(index, 1);
     if (currentJd.value?.tempKey == row?.tempKey) {
       currentJd.value = jdList.value[0] || null;
     }
     return;
   }
-  astList.value.splice(index, 1);
+  if (!currentJd.value) return;
+  const jdIndex = jdList.value.findIndex((item) => item.tempKey == currentJd.value.tempKey);
+  if (jdIndex < 0) return;
+  (astMatrix.value[jdIndex] || []).splice(index, 1);
 };
 
 // 切换当前接种行
@@ -460,26 +471,51 @@ const handleJdAdd = () => {
   normalizeRowForEdit(row, jdDynamicCols.value);
   handleDynamicSelectChange(row, jdDynamicCols.value);
   jdList.value.push(row);
+  astMatrix.value.push([]);
   currentJd.value = row;
 };
 
-const handleAstAdd = () => {
+// 打开抗生素弹窗
+const openKssDialog = () => {
+  if (!currentJd.value) {
+    ElMessage.warning("请先选择鉴定行");
+    return;
+  }
+  kssDialogRef.value?.open();
+};
+
+// 抗生素弹窗确认后写入当前鉴定对应的药敏二维数组
+const handleKssConfirm = (rows) => {
   if (!currentJd.value) return;
-  const row = {
-    parentKey: currentJd.value.tempKey,
-    parentLabel: currentJd.value.microbeName || currentJd.value.tempKey,
-    antibioticName: "",
-    experimentalType: "",
-    reportValue: "",
-    sensitivityStatus: "",
-    alertLevel: "",
-    alertNote: "",
-    resultDescription: "",
-    isReported: 0
-  };
-  ensureDynamicFields(row, astDynamicCols.value);
-  normalizeRowForEdit(row, astDynamicCols.value);
-  astList.value.push(row);
+  const jdIndex = jdList.value.findIndex((item) => item.tempKey == currentJd.value.tempKey);
+  if (jdIndex < 0) return;
+  if (!Array.isArray(astMatrix.value[jdIndex])) {
+    astMatrix.value[jdIndex] = [];
+  }
+  const currentList = astMatrix.value[jdIndex];
+  const exists = new Set((currentList || []).map((item) => item.antibioticId));
+  const addList = (rows || [])
+    .filter((item) => !exists.has(item.antibioticId))
+    .map((item) => {
+      const row = {
+        reportValue: "",
+        sensitivityStatus: "",
+        alertLevel: "",
+        alertNote: "",
+        resultDescription: "",
+        isReported: 0,
+        ...item
+      };
+      ensureDynamicFields(row, astDynamicCols.value);
+      normalizeRowForEdit(row, astDynamicCols.value);
+      return row;
+    });
+  if (addList.length) {
+    currentList.push(...addList);
+    ElMessage.success(`成功添加 ${addList.length} 个抗生素`);
+    return;
+  }
+  ElMessage.info("所选抗生素已存在");
 };
 
 const handleSensitivityChange = async (value, row) => {
@@ -585,14 +621,18 @@ const loadDynamicCols = async () => {
     (row.cultureList || []).forEach((cultureRow) => ensureDynamicFields(cultureRow, cultureDynamicCols.value));
   });
   jdList.value.forEach((row) => ensureDynamicFields(row, jdDynamicCols.value));
-  astList.value.forEach((row) => ensureDynamicFields(row, astDynamicCols.value));
+  astMatrix.value.forEach((list) => {
+    (list || []).forEach((row) => ensureDynamicFields(row, astDynamicCols.value));
+  });
   smearList.value.forEach((row) => normalizeRowForEdit(row, smearDynamicCols.value));
   inoculationList.value.forEach((row) => normalizeRowForEdit(row, inoculationDynamicCols.value));
   inoculationList.value.forEach((row) => {
     (row.cultureList || []).forEach((cultureRow) => normalizeRowForEdit(cultureRow, cultureDynamicCols.value));
   });
   jdList.value.forEach((row) => normalizeRowForEdit(row, jdDynamicCols.value));
-  astList.value.forEach((row) => normalizeRowForEdit(row, astDynamicCols.value));
+  astMatrix.value.forEach((list) => {
+    (list || []).forEach((row) => normalizeRowForEdit(row, astDynamicCols.value));
+  });
 };
 
 const resetData = () => {
@@ -600,7 +640,7 @@ const resetData = () => {
   inoculationList.value = [];
   currentInoculation.value = null;
   jdList.value = [];
-  astList.value = [];
+  astMatrix.value = [];
   currentJd.value = null;
 };
 
@@ -619,9 +659,8 @@ const getSubmitPayload = () => {
     }),
     jdList: jdList.value.map((item) => {
       const payload = buildDynamicRowPayload(item, jdDynamicCols.value, ["tempKey", "__microbeOptions"]);
-      payload.astList = astList.value
-        .filter((ast) => ast.parentKey == item.tempKey)
-        .map((ast) => buildDynamicRowPayload(ast, astDynamicCols.value, ["parentKey", "parentLabel"]));
+      const jdIndex = jdList.value.findIndex((jdItem) => jdItem.tempKey == item.tempKey);
+      payload.astList = (astMatrix.value[jdIndex] || []).map((ast) => buildDynamicRowPayload(ast, astDynamicCols.value));
       return payload;
     })
   };
