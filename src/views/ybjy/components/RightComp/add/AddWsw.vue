@@ -7,7 +7,7 @@
     </el-tabs>
 
     <div class="flex-1 overflow-hidden p-3 pt-0">
-      <AddCommonResult v-if="activeTab == 'ybjg'" ref="commonRef" title="检验结果" :group-id="groupId" />
+      <AddCommonResult v-if="activeTab == 'ybjg'" ref="commonRef" title="检验结果" :group-id="groupId" :is-micro="true" />
 
       <div v-else-if="activeTab == 'tp_jz_py'" class="h-full flex flex-col gap-3 overflow-auto">
         <div class="flex items-center justify-between">

@@ -4,7 +4,7 @@
       <el-tab-pane label="一般结果" name="ybjg" />
     </el-tabs>
     <div class="flex-1 overflow-hidden p-3">
-      <AddCommonResult ref="commonRef" title="一般结果" :group-id="groupId" />
+      <AddCommonResult ref="commonRef" title="一般结果" :group-id="groupId" :is-micro="false" />
     </div>
   </div>
 </template>

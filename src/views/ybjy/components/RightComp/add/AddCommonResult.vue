@@ -44,7 +44,7 @@
       </el-table>
     </div>
 
-    <DialogGroupItems ref="dialogRef" :group-id="groupId" @confirm="handleConfirmItems" />
+    <DialogGroupItems ref="dialogRef" :group-id="groupId" :is-micro="isMicro" @confirm="handleConfirmItems" />
   </div>
 </template>
 
@@ -57,6 +57,10 @@ const props = defineProps({
   groupId: {
     type: [String, Number],
     default: ""
+  },
+  isMicro: {
+    type: Boolean,
+    default: false
   },
   title: {
     type: String,

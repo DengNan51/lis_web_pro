@@ -8,7 +8,7 @@
       </el-input>
     </div>
     <div v-loading="listLoading" class="h-[500px]">
-      <el-table ref="tableRef" :data="filteredTableData" border height="100%" @selection-change="handleSelectionChange">
+      <el-table ref="tableRef" :data="tableData" border height="100%" @selection-change="handleSelectionChange">
         <el-table-column type="selection" width="42" />
         <el-table-column type="index" width="60" label="序号" />
         <el-table-column prop="code" label="项目编码" min-width="120" show-overflow-tooltip />
@@ -27,15 +27,20 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
-import { ybjy_query_wsw_unsetList } from "@/api/server/ybjy/ybjy_right_ljz";
+import { ybjy_ty_ybjg_unsetList } from "@/api/server/ybjy/ybjy_right_ljz";
+import { ybjg_unsetList } from "@/api/server/ybjy/ybjy_right_wsw";
 
 const props = defineProps({
   groupId: {
     type: [String, Number],
     default: ""
+  },
+  isMicro: {
+    type: Boolean,
+    default: false
   }
 });
 
@@ -49,16 +54,10 @@ const selectedRows = ref([]);
 const tableData = ref([]);
 const tableRef = ref();
 
-// 过滤项目列表
-const filteredTableData = computed(() => {
-  if (!searchKeyword.value) {
-    return tableData.value;
-  }
-  const keyword = searchKeyword.value.toLowerCase();
-  return tableData.value.filter((item) => {
-    return item.code?.toLowerCase().includes(keyword) || item.tname?.toLowerCase().includes(keyword) || item.nameShort?.toLowerCase().includes(keyword) || item.enName?.toLowerCase().includes(keyword);
-  });
-});
+// 根据类型选择查询接口
+const getUnsetListApi = () => {
+  return props.isMicro ? ybjg_unsetList : ybjy_ty_ybjg_unsetList;
+};
 
 // 打开弹框并加载项目
 const open = () => {
@@ -70,14 +69,15 @@ const open = () => {
 };
 
 // 查询待选项目
-const loadItemList = async () => {
+const loadItemList = async (keyword = "") => {
   if (!props.groupId) {
     ElMessage.warning("检验组信息不完整");
     return;
   }
   try {
     listLoading.value = true;
-    const res = await ybjy_query_wsw_unsetList({ testGroupId: props.groupId });
+    const unsetListApi = getUnsetListApi();
+    const res = await unsetListApi({ testGroupId: props.groupId, keyword: keyword });
     if (res?.code == 200 && res?.data) {
       tableData.value = res.data;
     } else {
@@ -92,7 +92,9 @@ const loadItemList = async () => {
 };
 
 // 搜索占位
-const handleSearch = () => {};
+const handleSearch = () => {
+  loadItemList(searchKeyword.value);
+};
 
 // 记录勾选结果
 const handleSelectionChange = (rows) => {
