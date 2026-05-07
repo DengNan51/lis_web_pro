@@ -9,190 +9,200 @@
     <div class="flex-1 overflow-hidden p-3 pt-0">
       <AddCommonResult v-if="activeTab == 'ybjg'" ref="commonRef" title="检验结果" :group-id="groupId" :group-type="groupType" />
 
-      <div v-else-if="activeTab == 'tp_jz_py'" class="h-full flex flex-col gap-3 overflow-auto">
-        <div class="flex items-center justify-between">
-          <div class="font-semibold text-sm">涂片</div>
-          <el-button :disabled="!(smearDynamicCols?.length > 0)" type="primary" @click="handleAddMicroRow('smear')">新增行</el-button>
-        </div>
-        <el-table :data="smearList" border height="220" :header-cell-class-name="(p) => getHeaderClass(p, smearDynamicCols)">
-          <el-table-column type="index" width="60" label="序号" />
-          <el-table-column prop="stainingProcess" label="染色过程" min-width="140">
-            <template #default="{ row }">
-              <el-input v-model="row.stainingProcess" />
-            </template>
-          </el-table-column>
-          <el-table-column v-for="col in smearDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
-            <template #default="{ row }">
-              <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, smearDynamicCols)">
-                <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
-              </el-select>
-              <el-input v-else v-model="row[col.prop]" />
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="90" fixed="right">
-            <template #default="{ $index }">
-              <el-button link type="danger" @click="handleDeleteRow('smear', $index)">删除</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-
-        <div class="flex items-center justify-between">
-          <div class="font-semibold text-sm">接种</div>
-          <el-button :disabled="!(inoculationDynamicCols?.length > 0)" type="primary" @click="handleAddMicroRow('inoculation')">新增行</el-button>
-        </div>
-        <el-table :data="inoculationList" border height="220" highlight-current-row row-key="tempKey" :current-row-key="currentInoculation?.tempKey" @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, inoculationDynamicCols)">
-          <el-table-column type="index" width="60" label="序号" />
-          <el-table-column prop="mediumCode" label="培养基" min-width="160">
-            <template #default="{ row }">
-              <el-select v-model="row.mediumId" clearable filterable placeholder="请选择" @change="(value) => handleMediumChange(value, row)">
-                <el-option v-for="item in pyjList" :key="item.mediumId" :label="item.mediumName" :value="item.mediumId" />
-              </el-select>
-            </template>
-          </el-table-column>
-          <el-table-column v-for="col in inoculationDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
-            <template #default="{ row }">
-              <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, inoculationDynamicCols)">
-                <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
-              </el-select>
-              <el-input v-else v-model="row[col.prop]" />
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="90" fixed="right">
-            <template #default="{ $index }">
-              <el-button link type="danger" @click="handleDeleteRow('inoculation', $index)">删除</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <div class="font-semibold text-sm">培养</div>
-            <div class="text-xs text-gray-500">{{ currentInoculation ? `当前接种：${currentInoculation.mediumName || currentInoculation.mediumCode || currentInoculation.tempKey}` : "请先选择接种行" }}</div>
+      <div v-else-if="activeTab == 'tp_jz_py'" class="h-full flex flex-col gap-3 overflow-hidden">
+        <div class="flex-1 min-h-0 flex flex-col">
+          <div class="flex items-center justify-between flex-shrink-0">
+            <div class="font-semibold text-sm">涂片</div>
+            <el-button :disabled="!(smearDynamicCols?.length > 0)" type="primary" @click="handleAddMicroRow('smear')">新增行</el-button>
           </div>
-          <el-button type="primary" :disabled="!(cultureDynamicCols?.length > 0) || !currentInoculation" @click="handleAddMicroRow('culture')">新增行</el-button>
+          <el-table class="flex-1 mt-2" :data="smearList" border height="100%" :header-cell-class-name="(p) => getHeaderClass(p, smearDynamicCols)">
+            <el-table-column type="index" width="60" label="序号" />
+            <el-table-column prop="stainingProcess" label="染色过程" min-width="140">
+              <template #default="{ row }">
+                <el-input v-model="row.stainingProcess" />
+              </template>
+            </el-table-column>
+            <el-table-column v-for="col in smearDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
+              <template #default="{ row }">
+                <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, smearDynamicCols)">
+                  <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
+                </el-select>
+                <el-input v-else v-model="row[col.prop]" />
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="90" fixed="right">
+              <template #default="{ $index }">
+                <el-button link type="danger" @click="handleDeleteRow('smear', $index)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
         </div>
-        <el-table :data="currentCultureList" border height="220" row-key="tempKey" :header-cell-class-name="(p) => getHeaderClass(p, cultureDynamicCols)">
-          <el-table-column type="index" width="60" label="序号" />
-          <el-table-column v-for="col in cultureDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="160">
-            <template #default="{ row }">
-              <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, cultureDynamicCols)">
-                <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
-              </el-select>
-              <el-input v-else v-model="row[col.prop]" />
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="90" fixed="right">
-            <template #default="{ $index }">
-              <el-button link type="danger" @click="handleDeleteRow('culture', $index)">删除</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
+
+        <div class="flex-1 min-h-0 flex flex-col">
+          <div class="flex items-center justify-between flex-shrink-0">
+            <div class="font-semibold text-sm">接种</div>
+            <el-button :disabled="!(inoculationDynamicCols?.length > 0)" type="primary" @click="handleAddMicroRow('inoculation')">新增行</el-button>
+          </div>
+          <el-table class="flex-1 mt-2" :data="inoculationList" border height="100%" highlight-current-row row-key="tempKey" :current-row-key="currentInoculation?.tempKey" @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, inoculationDynamicCols)">
+            <el-table-column type="index" width="60" label="序号" />
+            <el-table-column prop="mediumCode" label="培养基" min-width="160">
+              <template #default="{ row }">
+                <el-select v-model="row.mediumId" clearable filterable placeholder="请选择" @change="(value) => handleMediumChange(value, row)">
+                  <el-option v-for="item in pyjList" :key="item.mediumId" :label="item.mediumName" :value="item.mediumId" />
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column v-for="col in inoculationDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
+              <template #default="{ row }">
+                <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, inoculationDynamicCols)">
+                  <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
+                </el-select>
+                <el-input v-else v-model="row[col.prop]" />
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="90" fixed="right">
+              <template #default="{ $index }">
+                <el-button link type="danger" @click="handleDeleteRow('inoculation', $index)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
+
+        <div class="flex-1 min-h-0 flex flex-col">
+          <div class="flex items-center justify-between flex-shrink-0">
+            <div class="flex items-center gap-2">
+              <div class="font-semibold text-sm">培养</div>
+              <div class="text-xs text-gray-500">{{ currentInoculation ? `当前接种：${currentInoculation.mediumName || currentInoculation.mediumCode || currentInoculation.tempKey}` : "请先选择接种行" }}</div>
+            </div>
+            <el-button type="primary" :disabled="!(cultureDynamicCols?.length > 0) || !currentInoculation" @click="handleAddMicroRow('culture')">新增行</el-button>
+          </div>
+          <el-table class="flex-1 mt-2" :data="currentCultureList" border height="100%" row-key="tempKey" :header-cell-class-name="(p) => getHeaderClass(p, cultureDynamicCols)">
+            <el-table-column type="index" width="60" label="序号" />
+            <el-table-column v-for="col in cultureDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="160">
+              <template #default="{ row }">
+                <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, cultureDynamicCols)">
+                  <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
+                </el-select>
+                <el-input v-else v-model="row[col.prop]" />
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="90" fixed="right">
+              <template #default="{ $index }">
+                <el-button link type="danger" @click="handleDeleteRow('culture', $index)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
       </div>
 
-      <div v-else class="h-full flex flex-col gap-3 overflow-auto">
-        <div class="flex items-center justify-between">
-          <div class="font-semibold text-sm">鉴定</div>
-          <el-button :disabled="!(jdDynamicCols?.length > 0)" type="primary" @click="handleJdAdd">新增行</el-button>
-        </div>
-        <el-table :data="jdList" border height="240" highlight-current-row :current-row-key="currentJd?.tempKey" row-key="tempKey" @current-change="handleJdCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, jdDynamicCols, ['sensitivityId', 'microbeId'])">
-          <el-table-column type="index" width="60" label="序号" />
-          <el-table-column prop="sensitivityId" label="药敏组" min-width="160">
-            <template #default="{ row }">
-              <el-select v-model="row.sensitivityId" filterable clearable placeholder="请选择" @change="(value) => handleSensitivityChange(value, row)">
-                <el-option v-for="item in drugSensitiveOptions" :key="item.sensitivityId || item.id" :label="item.drugSensitivityGroup || item.sensitivityName || item.name || item.label" :value="item.sensitivityId || item.id" />
-              </el-select>
-            </template>
-          </el-table-column>
-          <el-table-column prop="microbeId" label="微生物" min-width="180">
-            <template #default="{ row }">
-              <el-select v-model="row.microbeId" filterable clearable placeholder="请选择" @visible-change="(visible) => visible && handleMicrobeDropdownOpen(row)" @change="(value) => handleMicrobeChange(value, row)">
-                <el-option v-for="item in row.__microbeOptions || []" :key="item.microbeId || item.id" :label="item.microbeName || item.name || item.label" :value="item.microbeId || item.id" />
-              </el-select>
-            </template>
-          </el-table-column>
-          <el-table-column prop="gramStain" label="革兰氏染色" min-width="140">
-            <template #default="{ row }">
-              <el-input v-model="row.gramStain" />
-            </template>
-          </el-table-column>
-          <el-table-column v-for="col in jdDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
-            <template #default="{ row }">
-              <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, jdDynamicCols)">
-                <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
-              </el-select>
-              <el-input v-else v-model="row[col.prop]" />
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="90" fixed="right">
-            <template #default="{ $index }">
-              <el-button link type="danger" @click="handleDeleteRow('jd', $index)">删除</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
-
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2">
-            <div class="font-semibold text-sm">药敏</div>
-            <div class="text-xs text-gray-500">{{ currentJd ? `当前鉴定：${currentJd.microbeName || currentJd.tempKey}` : "请先选择鉴定行" }}</div>
+      <div v-else class="h-full flex flex-col gap-3 overflow-hidden">
+        <div class="flex-1 min-h-0 flex flex-col">
+          <div class="flex items-center justify-between flex-shrink-0">
+            <div class="font-semibold text-sm">鉴定</div>
+            <el-button :disabled="!(jdDynamicCols?.length > 0)" type="primary" @click="handleJdAdd">新增行</el-button>
           </div>
-          <el-button type="primary" :disabled="!currentJd" @click="openKssDialog">+抗生素</el-button>
+          <el-table class="flex-1 mt-2" :data="jdList" border height="100%" highlight-current-row :current-row-key="currentJd?.tempKey" row-key="tempKey" @current-change="handleJdCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, jdDynamicCols, ['sensitivityId', 'microbeId'])">
+            <el-table-column type="index" width="60" label="序号" />
+            <el-table-column prop="sensitivityId" label="药敏组" min-width="160">
+              <template #default="{ row }">
+                <el-select v-model="row.sensitivityId" filterable clearable placeholder="请选择" @change="(value) => handleSensitivityChange(value, row)">
+                  <el-option v-for="item in drugSensitiveOptions" :key="item.sensitivityId || item.id" :label="item.drugSensitivityGroup || item.sensitivityName || item.name || item.label" :value="item.sensitivityId || item.id" />
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column prop="microbeId" label="微生物" min-width="180">
+              <template #default="{ row }">
+                <el-select v-model="row.microbeId" filterable clearable placeholder="请选择" @visible-change="(visible) => visible && handleMicrobeDropdownOpen(row)" @change="(value) => handleMicrobeChange(value, row)">
+                  <el-option v-for="item in row.__microbeOptions || []" :key="item.microbeId || item.id" :label="item.microbeName || item.name || item.label" :value="item.microbeId || item.id" />
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column prop="gramStain" label="革兰氏染色" min-width="140">
+              <template #default="{ row }">
+                <el-input v-model="row.gramStain" />
+              </template>
+            </el-table-column>
+            <el-table-column v-for="col in jdDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
+              <template #default="{ row }">
+                <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, jdDynamicCols)">
+                  <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
+                </el-select>
+                <el-input v-else v-model="row[col.prop]" />
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="90" fixed="right">
+              <template #default="{ $index }">
+                <el-button link type="danger" @click="handleDeleteRow('jd', $index)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
         </div>
-        <el-table :data="currentAstList" border height="260" :header-cell-class-name="(p) => getHeaderClass(p, astDynamicCols, ['reportValue', 'sensitivityStatus', 'alertLevel', 'alertNote', 'resultDescription', 'isReported'])">
-          <el-table-column type="index" width="60" label="序号" />
-          <el-table-column prop="antibioticName" label="抗生素名称" min-width="160">
-            <template #default="{ row }">
-              <el-input v-model="row.antibioticName" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="experimentalType" label="实验类型" min-width="120">
-            <template #default="{ row }">
-              <el-input v-model="row.experimentalType" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="reportValue" label="报告值" min-width="120">
-            <template #default="{ row }">
-              <el-input v-model="row.reportValue" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="sensitivityStatus" label="敏感状态" min-width="120">
-            <template #default="{ row }">
-              <el-input v-model="row.sensitivityStatus" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="alertLevel" label="警示级别" min-width="120">
-            <template #default="{ row }">
-              <el-input v-model="row.alertLevel" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="alertNote" label="结果警示备注" min-width="140">
-            <template #default="{ row }">
-              <el-input v-model="row.alertNote" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="resultDescription" label="结果说明" min-width="160">
-            <template #default="{ row }">
-              <el-input v-model="row.resultDescription" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="isReported" label="是否报告" width="100">
-            <template #default="{ row }">
-              <el-checkbox v-model="row.isReported" :true-value="1" :false-value="0" />
-            </template>
-          </el-table-column>
-          <el-table-column v-for="col in astDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
-            <template #default="{ row }">
-              <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择">
-                <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
-              </el-select>
-              <el-input v-else v-model="row[col.prop]" />
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="90" fixed="right">
-            <template #default="{ $index }">
-              <el-button link type="danger" @click="handleDeleteRow('ast', $index)">删除</el-button>
-            </template>
-          </el-table-column>
-        </el-table>
+
+        <div class="flex-1 min-h-0 flex flex-col">
+          <div class="flex items-center justify-between flex-shrink-0">
+            <div class="flex items-center gap-2">
+              <div class="font-semibold text-sm">药敏</div>
+              <div class="text-xs text-gray-500">{{ currentJd ? `当前鉴定：${currentJd.microbeName || currentJd.tempKey}` : "请先选择鉴定行" }}</div>
+            </div>
+            <el-button type="primary" :disabled="!currentJd" @click="openKssDialog">+抗生素</el-button>
+          </div>
+          <el-table class="flex-1 mt-2" :data="currentAstList" border height="100%" :header-cell-class-name="(p) => getHeaderClass(p, astDynamicCols, ['reportValue', 'sensitivityStatus', 'alertLevel', 'alertNote', 'resultDescription', 'isReported'])">
+            <el-table-column type="index" width="60" label="序号" />
+            <el-table-column prop="antibioticName" label="抗生素名称" min-width="160">
+              <template #default="{ row }">
+                <el-input v-model="row.antibioticName" />
+              </template>
+            </el-table-column>
+            <el-table-column prop="experimentalType" label="实验类型" min-width="120">
+              <template #default="{ row }">
+                <el-input v-model="row.experimentalType" />
+              </template>
+            </el-table-column>
+            <el-table-column prop="reportValue" label="报告值" min-width="120">
+              <template #default="{ row }">
+                <el-input v-model="row.reportValue" />
+              </template>
+            </el-table-column>
+            <el-table-column prop="sensitivityStatus" label="敏感状态" min-width="120">
+              <template #default="{ row }">
+                <el-input v-model="row.sensitivityStatus" />
+              </template>
+            </el-table-column>
+            <el-table-column prop="alertLevel" label="警示级别" min-width="120">
+              <template #default="{ row }">
+                <el-input v-model="row.alertLevel" />
+              </template>
+            </el-table-column>
+            <el-table-column prop="alertNote" label="结果警示备注" min-width="140">
+              <template #default="{ row }">
+                <el-input v-model="row.alertNote" />
+              </template>
+            </el-table-column>
+            <el-table-column prop="resultDescription" label="结果说明" min-width="160">
+              <template #default="{ row }">
+                <el-input v-model="row.resultDescription" />
+              </template>
+            </el-table-column>
+            <el-table-column prop="isReported" label="是否报告" width="100">
+              <template #default="{ row }">
+                <el-checkbox v-model="row.isReported" :true-value="1" :false-value="0" />
+              </template>
+            </el-table-column>
+            <el-table-column v-for="col in astDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
+              <template #default="{ row }">
+                <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择">
+                  <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
+                </el-select>
+                <el-input v-else v-model="row[col.prop]" />
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="90" fixed="right">
+              <template #default="{ $index }">
+                <el-button link type="danger" @click="handleDeleteRow('ast', $index)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+        </div>
         <KssAddDialog ref="kssDialogRef" :jdSelectedRow="currentJd || {}" @confirm="handleKssConfirm" />
       </div>
     </div>
