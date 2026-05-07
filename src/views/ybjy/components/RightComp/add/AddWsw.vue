@@ -627,6 +627,8 @@ const handleDefaultAstTypeChange = async (value) => {
 
 // 切换药敏组后，加载对应微生物下拉数据
 const handleSensitivityChange = async (value, row) => {
+  // 更换药敏组后清空默认抗生素选择
+  defaultAstType.value = "";
   row.sensitivityId = value || "";
   row.microbeId = "";
   row.microbeName = "";

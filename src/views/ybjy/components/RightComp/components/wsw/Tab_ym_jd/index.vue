@@ -116,7 +116,7 @@
                   <el-checkbox v-model="astAutoCalc">自动计算</el-checkbox>
                 </div>
                 <div class="flex items-center gap-1 overflow-auto">
-                  <el-select v-model="defaultAstType" class="w-48 ast-import-select" clearable placeholder="选择默认抗生素" popper-class="ast-import-popper" @change="handleDefaultAstTypeChange" :disabled="props.sampleData?.status !== 1">
+                  <el-select v-model="defaultAstType" class="w-48" clearable placeholder="选择默认抗生素" popper-class="ast-import-popper" @change="handleDefaultAstTypeChange" :disabled="isDefaultAstDisabled">
                     <el-option v-for="opt in defaultAstOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
                   </el-select>
                   <el-button type="primary" @click="openKssDialog" :disabled="props.sampleData?.status !== 1">+抗生素</el-button>
@@ -926,6 +926,8 @@ const handleMicrobeDropdownOpen = async (row) => {
 
 //鉴定表药敏组下拉框改变事件
 const handleDrugSensitiveChange = async (sensitivityId, row) => {
+  // 更换药敏组后清空默认抗生素选择
+  defaultAstType.value = "";
   const opt = (drugSensitiveOptions.value || []).find((x) => String(x?.sensitivityId) === String(sensitivityId));
   row.sensitivityId = sensitivityId || null;
   row.drugSensitivityGroup = opt?.drugSensitivityGroup ?? row.drugSensitivityGroup ?? "";
@@ -1001,6 +1003,11 @@ watch(
 //禁用操作处理的条件
 const isDeleteDisabled = computed(() => {
   return props.wjzclBeforeConfirm !== "1" && props.sampleData?.status !== 1;
+});
+
+// 默认抗生素下拉禁用条件：非可编辑态或未选中鉴定行
+const isDefaultAstDisabled = computed(() => {
+  return props.sampleData?.status !== 1 || !selected.jd || !selected.jd.sensitivityId;
 });
 
 onMounted(async () => {
