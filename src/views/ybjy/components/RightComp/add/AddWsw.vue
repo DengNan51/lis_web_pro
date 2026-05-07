@@ -248,6 +248,8 @@ const astDynamicCols = ref([]);
 const currentCultureList = computed(() => {
   return currentInoculation.value?.cultureList || [];
 });
+
+// 当前鉴定行对应的药敏（抗生素）列表
 const currentAstList = computed(() => {
   if (!currentJd.value) return [];
   const index = jdList.value.findIndex((item) => item.tempKey == currentJd.value.tempKey);
@@ -255,16 +257,19 @@ const currentAstList = computed(() => {
   return astMatrix.value[index] || [];
 });
 
+// 获取当前单元格的编辑器类型（输入框或下拉）
 const getEditorType = (row, col) => {
   if (typeof col.editorType == "function") return col.editorType(row);
   return col.editorType || "input";
 };
 
+// 判断当前列是否支持多选
 const getSelectMultiple = (row, col) => {
   if (typeof col.multiple == "function") return !!col.multiple(row);
   return !!col.multiple;
 };
 
+// 将逗号字符串拆分为数组
 const splitCommaString = (val) => {
   if (!val) return [];
   return String(val)
@@ -273,6 +278,7 @@ const splitCommaString = (val) => {
     .filter(Boolean);
 };
 
+// 将数组值合并为逗号分隔字符串
 const joinToCommaString = (val) => {
   if (Array.isArray(val)) {
     return val
@@ -284,6 +290,7 @@ const joinToCommaString = (val) => {
   return val ?? "";
 };
 
+// 获取某一列当前已选中的选项对象
 const getSelectedOptionsForCol = (row, col) => {
   const value = row?.[col?.prop];
   if (!value && value != 0) return [];
@@ -291,11 +298,13 @@ const getSelectedOptionsForCol = (row, col) => {
   return (col?.options || []).filter((item) => values.some((selected) => String(selected) == String(item.value) || String(selected) == String(item.label)));
 };
 
+// 将值安全转为数字，失败时返回0
 const toNumberOrZero = (val) => {
   const num = Number(val);
   return Number.isFinite(num) ? num : 0;
 };
 
+// 标记动态列头样式
 const getHeaderClass = ({ column }, cols, extraProps = []) => {
   const dynamicProps = (cols || []).map((item) => item.prop);
   if (dynamicProps.includes(column?.property)) return "tp-dynamic-header";
@@ -303,6 +312,7 @@ const getHeaderClass = ({ column }, cols, extraProps = []) => {
   return "";
 };
 
+// 将接口列配置转换为表格动态列配置
 const mapApiColsToUiCols = (apiCols = []) => {
   return (apiCols || [])
     .map((item) => {
@@ -332,6 +342,7 @@ const mapApiColsToUiCols = (apiCols = []) => {
     .filter(Boolean);
 };
 
+// 确保行对象包含动态列所需字段
 const ensureDynamicFields = (row, cols) => {
   (cols || []).forEach((item) => {
     if (!(item.prop in row)) {
@@ -340,6 +351,7 @@ const ensureDynamicFields = (row, cols) => {
   });
 };
 
+// 将多选列值标准化为数组，便于页面编辑
 const normalizeRowForEdit = (row, cols) => {
   if (!row) return;
   (cols || []).forEach((col) => {
@@ -350,6 +362,7 @@ const normalizeRowForEdit = (row, cols) => {
   });
 };
 
+// 动态下拉变更后，计算并回写警示级别和警示内容
 const handleDynamicSelectChange = (row, cols) => {
   if (!row) return;
   let maxWarnLevel = 0;
@@ -371,6 +384,7 @@ const handleDynamicSelectChange = (row, cols) => {
   row.alertContent = alertContent;
 };
 
+// 构建可提交的行数据，并处理多选字段序列化
 const buildDynamicRowPayload = (row, cols, removeKeys = []) => {
   let payload = {};
   Object.keys(row || {}).forEach((key) => {
@@ -389,6 +403,7 @@ const createTempKey = () => {
   return `${Date.now()}_${Math.random()}`;
 };
 
+// 新增微生物相关行（涂片/接种/培养）
 const handleAddMicroRow = (tableKey) => {
   let row = {
     resultDescription: ""
@@ -426,6 +441,7 @@ const handleAddMicroRow = (tableKey) => {
   currentInoculation.value.cultureList.push(row);
 };
 
+// 删除微生物相关行（含联动处理）
 const handleDeleteRow = (tableKey, index) => {
   if (tableKey == "smear") {
     smearList.value.splice(index, 1);
@@ -467,10 +483,12 @@ const handleInoculationCurrentChange = (row) => {
   currentInoculation.value = row || null;
 };
 
+// 切换当前鉴定行
 const handleJdCurrentChange = (row) => {
   currentJd.value = row || null;
 };
 
+// 新增鉴定行
 const handleJdAdd = () => {
   const row = {
     tempKey: `${Date.now()}_${Math.random()}`,
@@ -532,6 +550,7 @@ const handleKssConfirm = (rows) => {
   ElMessage.info("所选抗生素已存在");
 };
 
+// 切换药敏组后，加载对应微生物下拉数据
 const handleSensitivityChange = async (value, row) => {
   row.sensitivityId = value || "";
   row.microbeId = "";
@@ -549,12 +568,14 @@ const handleSensitivityChange = async (value, row) => {
   }
 };
 
+// 打开微生物下拉时按需加载可选项
 const handleMicrobeDropdownOpen = async (row) => {
   if (!row?.sensitivityId) return;
   if ((row.__microbeOptions || []).length) return;
   await handleSensitivityChange(row.sensitivityId, row);
 };
 
+// 选择微生物后回填相关字段
 const handleMicrobeChange = (value, row) => {
   const selected = (row.__microbeOptions || []).find((item) => String(item.microbeId || item.id) == String(value));
   row.microbeId = value || "";
@@ -565,6 +586,7 @@ const handleMicrobeChange = (value, row) => {
   }
 };
 
+// 选择培养基后回填培养基名称与编码
 const handleMediumChange = (value, row) => {
   if (!value) {
     row.mediumId = "";
@@ -578,6 +600,7 @@ const handleMediumChange = (value, row) => {
   row.mediumCode = selected?.mediumCode || "";
 };
 
+// 加载药敏组下拉选项
 const loadDrugSensitiveOptions = async () => {
   try {
     const res = await jd_drugSensitive_list({ groupId: props.groupId });
@@ -589,6 +612,7 @@ const loadDrugSensitiveOptions = async () => {
   drugSensitiveOptions.value = [];
 };
 
+// 加载培养基下拉列表
 const loadPyjList = async () => {
   try {
     const res = await jz_pubCulture_list({
@@ -612,6 +636,7 @@ const loadPyjList = async () => {
   pyjList.value = [];
 };
 
+// 加载各表动态列并同步到现有数据
 const loadDynamicCols = async () => {
   const tableTypes = [
     { key: "TP", target: smearDynamicCols },
@@ -649,6 +674,7 @@ const loadDynamicCols = async () => {
   });
 };
 
+// 重置页面编辑数据
 const resetData = () => {
   smearList.value = [];
   inoculationList.value = [];
@@ -658,10 +684,12 @@ const resetData = () => {
   currentJd.value = null;
 };
 
+// 对外提供校验方法
 const validate = async () => {
   return await commonRef.value?.validate?.();
 };
 
+// 组装提交参数
 const getSubmitPayload = () => {
   return {
     // 通用检验结果：直接复用子组件的提交结果
@@ -686,6 +714,7 @@ const getSubmitPayload = () => {
   };
 };
 
+// 初始化页面数据
 const initData = async () => {
   resetData();
   await loadDrugSensitiveOptions();
