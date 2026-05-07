@@ -342,7 +342,7 @@
 
     <!-- 右侧：样本基本信息（根据 showSampleInfo 控制显示） -->
     <div v-if="showSampleInfo" class="w-[300px] h-full overflow-hidden">
-      <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :groupId="props.groupId" :groupType="props.groupType" :isEditBarCode="props.isEditBarCode" :is-add-status="isAddStatus" />
+      <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :groupId="props.groupId" :groupType="props.groupType" :isEditBarCode="props.isEditBarCode" :isEditAuditTime="props.isEditAuditTime" :is-add-status="isAddStatus" />
     </div>
 
     <!-- 右键菜单 -->
@@ -384,6 +384,11 @@ const props = defineProps({
   },
   // 是否能编辑条码号
   isEditBarCode: {
+    type: [String, Number],
+    default: ""
+  },
+  // 是否能编辑审核时间
+  isEditAuditTime: {
     type: [String, Number],
     default: ""
   },

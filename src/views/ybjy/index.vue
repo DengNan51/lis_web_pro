@@ -19,7 +19,7 @@
         <el-splitter-panel size="50%">
           <LeftComp ref="leftCompRef" :group-id="selectedGroup.groupId" :group-type="selectedGroup.groupType"
             :show-sample-info="showSampleInfo" :is-add-status="isAddStatus" :is-edit-bar-code="isEditBarCode"
-            :defaultDateRange="defaultDateRange" @row-click="leftHandleSampleRowClick"
+            :is-edit-audit-time="isEditAuditTime" :defaultDateRange="defaultDateRange" @row-click="leftHandleSampleRowClick"
             @selection-change="leftHandleSelectionChange" @filter-change="handleLeftFilterChange"
             @contextmenu-action="handleContextMenuAction" />
         </el-splitter-panel>
@@ -344,6 +344,8 @@ const handleLeftFilterChange = () => {
 
 // 是否能编辑样本信息条码号
 const isEditBarCode = ref("");
+// 是否能编辑审核时间
+const isEditAuditTime = ref("");
 // 核收列表默认日期范围
 const defaultDateRange = ref("");
 //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
@@ -352,15 +354,17 @@ const businessPermission = ref({});
 const getBusinessPermission = async () => {
   let paramChushen = selectedGroup.value?.groupType === "1" ? "cgjy_023" : "wswjy_023";
   let paramEditBarCode = selectedGroup.value?.groupType === "1" ? "cgjy_025" : "wswjy_025";
+  let paramEditAuditTime = selectedGroup.value?.groupType === "1" ? "cgjy_021" : "wswjy_021";
   let paramDefaultDateRangeCode = selectedGroup.value?.groupType === "1" ? "cgjy_032" : "wswjy_032";
   let paramBeforeConfirmCode = selectedGroup.value?.groupType === "1" ? "cgjy_012" : "wswjy_012";
   try {
     const res = await getGroupSystemCodesApi({
-      codes: [paramChushen, paramEditBarCode, paramDefaultDateRangeCode, paramBeforeConfirmCode], // 参数编码（固定值）
+      codes: [paramChushen, paramEditBarCode, paramEditAuditTime, paramDefaultDateRangeCode, paramBeforeConfirmCode], // 参数编码（固定值）
       testGroupId: selectedGroup.value.groupId
     });
     businessPermission.value = res.data?.[paramChushen]?.paramValue;
     isEditBarCode.value = res.data?.[paramEditBarCode]?.paramValue;
+    isEditAuditTime.value = res.data?.[paramEditAuditTime]?.paramValue;
     defaultDateRange.value = res.data?.[paramDefaultDateRangeCode]?.paramValue;
     wjzclBeforeConfirm.value = res.data?.[paramBeforeConfirmCode]?.paramValue;
     console.log(wjzclBeforeConfirm.value, "wjzclBeforeConfirm.value");

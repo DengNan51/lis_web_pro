@@ -77,6 +77,11 @@ const props = defineProps({
     type: [String, Number],
     default: ""
   },
+  // 是否能编辑审核时间
+  isEditAuditTime: {
+    type: [String, Number],
+    default: ""
+  },
 });
 
 // 计算是否可编辑（isAddStatus 为 true 或 newlyData 为 1 时可编辑）
@@ -88,6 +93,11 @@ const isEditable = computed(() => {
 const isBarCodeDisabled = computed(() => {
   // 如果 isEditBarCode 值为 1 且选中了表格数据（有 sampleData 且不是新增状态），则禁用条码号
   return props.isEditBarCode === '1' && props.sampleData && !props.isAddStatus;
+});
+
+// 根据权限计算审核时间是否可编辑
+const isAuditTimeEditable = computed(() => {
+  return props.isEditAuditTime == "1";
 });
 
 const formRef = ref();
@@ -445,7 +455,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "审核时间",
-        readonly: true
+        readonly: disabled || !isAuditTimeEditable.value
       }
     },
     //样本备注
