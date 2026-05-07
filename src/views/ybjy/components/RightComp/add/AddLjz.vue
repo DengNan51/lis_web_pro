@@ -35,7 +35,7 @@ const validate = async () => {
 // 导出新增态常规结果
 const getSubmitPayload = () => {
   return {
-    ybjgList: commonRef.value?.getSubmitPayload?.() || []
+    itemList: commonRef.value?.getSubmitPayload?.() || []
   };
 };
 
