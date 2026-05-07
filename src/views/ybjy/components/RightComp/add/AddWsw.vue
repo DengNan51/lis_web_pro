@@ -43,7 +43,7 @@
             <div class="font-semibold text-sm">接种</div>
             <el-button :disabled="!(inoculationDynamicCols?.length > 0)" type="primary" @click="handleAddMicroRow('inoculation')">新增行</el-button>
           </div>
-          <el-table class="flex-1 mt-2" :data="inoculationList" border height="100%" highlight-current-row row-key="tempKey" :current-row-key="currentInoculation?.tempKey" @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, inoculationDynamicCols)">
+          <el-table class="flex-1 mt-2" :data="inoculationList" border height="100%" highlight-current-row row-key="tempKey" :current-row-key="currentInoculationRow?.tempKey" @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, inoculationDynamicCols)">
             <el-table-column type="index" width="60" label="序号" />
             <el-table-column prop="mediumCode" label="培养基" min-width="160">
               <template #default="{ row }">
@@ -72,9 +72,8 @@
           <div class="flex items-center justify-between flex-shrink-0">
             <div class="flex items-center gap-2">
               <div class="font-semibold text-sm">培养</div>
-              <div class="text-xs text-gray-500">{{ currentInoculation ? `当前接种：${currentInoculation.mediumName || currentInoculation.mediumCode || currentInoculation.tempKey}` : "请先选择接种行" }}</div>
             </div>
-            <el-button type="primary" :disabled="!(cultureDynamicCols?.length > 0) || !currentInoculation" @click="handleAddMicroRow('culture')">新增行</el-button>
+            <el-button type="primary" :disabled="!(cultureDynamicCols?.length > 0) || !currentInoculationRow" @click="handleAddMicroRow('culture')">新增行</el-button>
           </div>
           <el-table class="flex-1 mt-2" :data="currentCultureList" border height="100%" row-key="tempKey" :header-cell-class-name="(p) => getHeaderClass(p, cultureDynamicCols)">
             <el-table-column type="index" width="60" label="序号" />
@@ -101,7 +100,7 @@
             <div class="font-semibold text-sm">鉴定</div>
             <el-button :disabled="!(jdDynamicCols?.length > 0)" type="primary" @click="handleJdAdd">新增行</el-button>
           </div>
-          <el-table class="flex-1 mt-2" :data="jdList" border height="100%" highlight-current-row :current-row-key="currentJd?.tempKey" row-key="tempKey" @current-change="handleJdCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, jdDynamicCols, ['sensitivityId', 'microbeId'])">
+          <el-table class="flex-1 mt-2" :data="jdList" border height="100%" highlight-current-row :current-row-key="currentJdRow?.tempKey" row-key="tempKey" @current-change="handleJdCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, jdDynamicCols, ['sensitivityId', 'microbeId'])">
             <el-table-column type="index" width="60" label="序号" />
             <el-table-column prop="sensitivityId" label="药敏组" min-width="160">
               <template #default="{ row }">
@@ -142,9 +141,8 @@
           <div class="flex items-center justify-between flex-shrink-0">
             <div class="flex items-center gap-2">
               <div class="font-semibold text-sm">药敏</div>
-              <div class="text-xs text-gray-500">{{ currentJd ? `当前鉴定：${currentJd.microbeName || currentJd.tempKey}` : "请先选择鉴定行" }}</div>
             </div>
-            <el-button type="primary" :disabled="!currentJd" @click="openKssDialog">+抗生素</el-button>
+            <el-button type="primary" :disabled="!currentJdRow" @click="openKssDialog">+抗生素</el-button>
           </div>
           <el-table class="flex-1 mt-2" :data="currentAstList" border height="100%" :header-cell-class-name="(p) => getHeaderClass(p, astDynamicCols, ['reportValue', 'sensitivityStatus', 'alertLevel', 'alertNote', 'resultDescription', 'isReported'])">
             <el-table-column type="index" width="60" label="序号" />
@@ -203,7 +201,7 @@
             </el-table-column>
           </el-table>
         </div>
-        <KssAddDialog ref="kssDialogRef" :jdSelectedRow="currentJd || {}" @confirm="handleKssConfirm" />
+        <KssAddDialog ref="kssDialogRef" :jdSelectedRow="currentJdRow || {}" @confirm="handleKssConfirm" />
       </div>
     </div>
   </div>
@@ -233,8 +231,9 @@ const smearList = ref([]);
 const inoculationList = ref([]);
 const jdList = ref([]);
 const astMatrix = ref([]);
-const currentInoculation = ref(null);
-const currentJd = ref(null);
+const cultureMatrix = ref([]);
+const currentInoculationIndex = ref(-1);
+const currentJdIndex = ref(-1);
 const kssDialogRef = ref();
 const drugSensitiveOptions = ref([]);
 const pyjList = ref([]);
@@ -244,17 +243,28 @@ const cultureDynamicCols = ref([]);
 const jdDynamicCols = ref([]);
 const astDynamicCols = ref([]);
 
+// 当前选中的接种行
+const currentInoculationRow = computed(() => {
+  if (currentInoculationIndex.value < 0) return null;
+  return inoculationList.value[currentInoculationIndex.value] || null;
+});
+
+// 当前选中的鉴定行
+const currentJdRow = computed(() => {
+  if (currentJdIndex.value < 0) return null;
+  return jdList.value[currentJdIndex.value] || null;
+});
+
 // 当前接种行对应的培养观察列表
 const currentCultureList = computed(() => {
-  return currentInoculation.value?.cultureList || [];
+  if (currentInoculationIndex.value < 0) return [];
+  return cultureMatrix.value[currentInoculationIndex.value] || [];
 });
 
 // 当前鉴定行对应的药敏（抗生素）列表
 const currentAstList = computed(() => {
-  if (!currentJd.value) return [];
-  const index = jdList.value.findIndex((item) => item.tempKey == currentJd.value.tempKey);
-  if (index < 0) return [];
-  return astMatrix.value[index] || [];
+  if (currentJdIndex.value < 0) return [];
+  return astMatrix.value[currentJdIndex.value] || [];
 });
 
 // 获取当前单元格的编辑器类型（输入框或下拉）
@@ -421,24 +431,22 @@ const handleAddMicroRow = (tableKey) => {
     row.mediumId = "";
     row.mediumName = "";
     row.mediumCode = "";
-    row.cultureList = [];
     ensureDynamicFields(row, inoculationDynamicCols.value);
     normalizeRowForEdit(row, inoculationDynamicCols.value);
     handleDynamicSelectChange(row, inoculationDynamicCols.value);
     inoculationList.value.push(row);
-    currentInoculation.value = row;
-    return;
-  }
-  if (!currentInoculation.value) {
-    ElMessage.warning("请先选择接种行");
+    cultureMatrix.value.push([]);
+    currentInoculationIndex.value = inoculationList.value.length - 1;
     return;
   }
   row.tempKey = createTempKey();
-  row.inoculationTempKey = currentInoculation.value.tempKey;
   ensureDynamicFields(row, cultureDynamicCols.value);
   normalizeRowForEdit(row, cultureDynamicCols.value);
   handleDynamicSelectChange(row, cultureDynamicCols.value);
-  currentInoculation.value.cultureList.push(row);
+  if (!Array.isArray(cultureMatrix.value[currentInoculationIndex.value])) {
+    cultureMatrix.value[currentInoculationIndex.value] = [];
+  }
+  cultureMatrix.value[currentInoculationIndex.value].push(row);
 };
 
 // 删除微生物相关行（含联动处理）
@@ -448,44 +456,46 @@ const handleDeleteRow = (tableKey, index) => {
     return;
   }
   if (tableKey == "inoculation") {
-    const deletedRow = inoculationList.value[index];
     inoculationList.value.splice(index, 1);
+    cultureMatrix.value.splice(index, 1);
     if (!inoculationList.value.length) {
-      currentInoculation.value = null;
+      currentInoculationIndex.value = -1;
       return;
     }
-    if (currentInoculation.value?.tempKey == deletedRow?.tempKey) {
-      currentInoculation.value = inoculationList.value[index] || inoculationList.value[index - 1] || inoculationList.value[0] || null;
+    if (currentInoculationIndex.value == index) {
+      currentInoculationIndex.value = index < inoculationList.value.length ? index : inoculationList.value.length - 1;
+      return;
     }
+    if (currentInoculationIndex.value > index) currentInoculationIndex.value -= 1;
     return;
   }
   if (tableKey == "culture") {
-    currentInoculation.value?.cultureList?.splice(index, 1);
+    if (currentInoculationIndex.value < 0) return;
+    (cultureMatrix.value[currentInoculationIndex.value] || []).splice(index, 1);
     return;
   }
   if (tableKey == "jd") {
-    const row = jdList.value[index];
     jdList.value.splice(index, 1);
     astMatrix.value.splice(index, 1);
-    if (currentJd.value?.tempKey == row?.tempKey) {
-      currentJd.value = jdList.value[0] || null;
+    if (currentJdIndex.value == index) {
+      currentJdIndex.value = index < jdList.value.length ? index : jdList.value.length - 1;
+      return;
     }
+    if (currentJdIndex.value > index) currentJdIndex.value -= 1;
     return;
   }
-  if (!currentJd.value) return;
-  const jdIndex = jdList.value.findIndex((item) => item.tempKey == currentJd.value.tempKey);
-  if (jdIndex < 0) return;
-  (astMatrix.value[jdIndex] || []).splice(index, 1);
+  if (currentJdIndex.value < 0) return;
+  (astMatrix.value[currentJdIndex.value] || []).splice(index, 1);
 };
 
 // 切换当前接种行
 const handleInoculationCurrentChange = (row) => {
-  currentInoculation.value = row || null;
+  currentInoculationIndex.value = row ? inoculationList.value.findIndex((item) => item == row) : -1;
 };
 
 // 切换当前鉴定行
 const handleJdCurrentChange = (row) => {
-  currentJd.value = row || null;
+  currentJdIndex.value = row ? jdList.value.findIndex((item) => item == row) : -1;
 };
 
 // 新增鉴定行
@@ -504,27 +514,21 @@ const handleJdAdd = () => {
   handleDynamicSelectChange(row, jdDynamicCols.value);
   jdList.value.push(row);
   astMatrix.value.push([]);
-  currentJd.value = row;
+  currentJdIndex.value = jdList.value.length - 1;
 };
 
 // 打开抗生素弹窗
 const openKssDialog = () => {
-  if (!currentJd.value) {
-    ElMessage.warning("请先选择鉴定行");
-    return;
-  }
   kssDialogRef.value?.open();
 };
 
 // 抗生素弹窗确认后写入当前鉴定对应的药敏二维数组
 const handleKssConfirm = (rows) => {
-  if (!currentJd.value) return;
-  const jdIndex = jdList.value.findIndex((item) => item.tempKey == currentJd.value.tempKey);
-  if (jdIndex < 0) return;
-  if (!Array.isArray(astMatrix.value[jdIndex])) {
-    astMatrix.value[jdIndex] = [];
+  if (currentJdIndex.value < 0) return;
+  if (!Array.isArray(astMatrix.value[currentJdIndex.value])) {
+    astMatrix.value[currentJdIndex.value] = [];
   }
-  const currentList = astMatrix.value[jdIndex];
+  const currentList = astMatrix.value[currentJdIndex.value];
   const exists = new Set((currentList || []).map((item) => item.antibioticId));
   const addList = (rows || [])
     .filter((item) => !exists.has(item.antibioticId))
@@ -656,8 +660,8 @@ const loadDynamicCols = async () => {
   }
   smearList.value.forEach((row) => ensureDynamicFields(row, smearDynamicCols.value));
   inoculationList.value.forEach((row) => ensureDynamicFields(row, inoculationDynamicCols.value));
-  inoculationList.value.forEach((row) => {
-    (row.cultureList || []).forEach((cultureRow) => ensureDynamicFields(cultureRow, cultureDynamicCols.value));
+  cultureMatrix.value.forEach((list) => {
+    (list || []).forEach((cultureRow) => ensureDynamicFields(cultureRow, cultureDynamicCols.value));
   });
   jdList.value.forEach((row) => ensureDynamicFields(row, jdDynamicCols.value));
   astMatrix.value.forEach((list) => {
@@ -665,8 +669,8 @@ const loadDynamicCols = async () => {
   });
   smearList.value.forEach((row) => normalizeRowForEdit(row, smearDynamicCols.value));
   inoculationList.value.forEach((row) => normalizeRowForEdit(row, inoculationDynamicCols.value));
-  inoculationList.value.forEach((row) => {
-    (row.cultureList || []).forEach((cultureRow) => normalizeRowForEdit(cultureRow, cultureDynamicCols.value));
+  cultureMatrix.value.forEach((list) => {
+    (list || []).forEach((cultureRow) => normalizeRowForEdit(cultureRow, cultureDynamicCols.value));
   });
   jdList.value.forEach((row) => normalizeRowForEdit(row, jdDynamicCols.value));
   astMatrix.value.forEach((list) => {
@@ -678,10 +682,16 @@ const loadDynamicCols = async () => {
 const resetData = () => {
   smearList.value = [];
   inoculationList.value = [];
-  currentInoculation.value = null;
+  cultureMatrix.value = [];
+  currentInoculationIndex.value = -1;
   jdList.value = [];
   astMatrix.value = [];
-  currentJd.value = null;
+  currentJdIndex.value = -1;
+};
+
+// 按二维数组索引组装子表提交数据
+const mapMatrixChildrenPayload = (matrix, rowIndex, cols, removeKeys = []) => {
+  return (matrix.value[rowIndex] || []).map((row) => buildDynamicRowPayload(row, cols, removeKeys));
 };
 
 // 对外提供校验方法
@@ -697,18 +707,17 @@ const getSubmitPayload = () => {
     // 涂片：逐行转成提交对象，保留动态列值
     smearList: smearList.value.map((item) => buildDynamicRowPayload(item, smearDynamicCols.value)),
     // 接种：主表行与其下挂的培养子表一起提交
-    inoculationList: inoculationList.value.map((item) => {
-      const payload = buildDynamicRowPayload(item, inoculationDynamicCols.value, ["tempKey", "cultureList"]);
-      // 培养：挂在当前接种行下面，提交时放回 cultureList
-      payload.cultureList = (item.cultureList || []).map((cultureItem) => buildDynamicRowPayload(cultureItem, cultureDynamicCols.value, ["tempKey", "inoculationTempKey"]));
+    inoculationList: inoculationList.value.map((item, index) => {
+      const payload = buildDynamicRowPayload(item, inoculationDynamicCols.value, ["tempKey"]);
+      // 培养：按接种行索引取对应二维数组，组装成 cultureList
+      payload.cultureList = mapMatrixChildrenPayload(cultureMatrix, index, cultureDynamicCols.value, ["tempKey"]);
       return payload;
     }),
     // 鉴定：主表行与其下挂的药敏子表一起提交
-    jdList: jdList.value.map((item) => {
+    jdList: jdList.value.map((item, index) => {
       const payload = buildDynamicRowPayload(item, jdDynamicCols.value, ["tempKey", "__microbeOptions"]);
-      const jdIndex = jdList.value.findIndex((jdItem) => jdItem.tempKey == item.tempKey);
       // 药敏：按鉴定行索引取对应二维数组，组装成 astList
-      payload.astList = (astMatrix.value[jdIndex] || []).map((ast) => buildDynamicRowPayload(ast, astDynamicCols.value));
+      payload.astList = mapMatrixChildrenPayload(astMatrix, index, astDynamicCols.value);
       return payload;
     })
   };
