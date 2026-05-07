@@ -9,8 +9,8 @@
         <template v-if="groupType != 2">
           <el-table-column type="index" width="60" label="序号" />
           <el-table-column prop="groupItemName" label="组合项目" min-width="120" show-overflow-tooltip />
-          <el-table-column prop="itemName" label="检测项目" min-width="130" show-overflow-tooltip />
-          <el-table-column prop="itemShortName" label="简称" width="80" show-overflow-tooltip />
+          <el-table-column prop="tname" label="检测项目" min-width="130" show-overflow-tooltip />
+          <el-table-column prop="nameShort" label="简称" width="80" show-overflow-tooltip />
           <el-table-column prop="resultValue" label="报告值" min-width="100">
             <template #default="{ row }">
               <el-input v-model="row.resultValue" placeholder="请输入" />
@@ -61,8 +61,8 @@
         </template>
         <template v-else>
           <el-table-column type="index" width="60" label="序号" />
-          <el-table-column prop="itemName" label="检验项目" min-width="130" show-overflow-tooltip />
-          <el-table-column prop="itemShortName" label="简称" width="80" show-overflow-tooltip />
+          <el-table-column prop="tname" label="检验项目" min-width="130" show-overflow-tooltip />
+          <el-table-column prop="nameShort" label="简称" width="80" show-overflow-tooltip />
           <el-table-column prop="resultValue" label="报告值" min-width="100">
             <template #default="{ row }">
               <el-input v-model="row.resultValue" placeholder="请输入" />
