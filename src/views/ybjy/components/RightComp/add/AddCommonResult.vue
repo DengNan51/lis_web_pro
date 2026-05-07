@@ -125,12 +125,21 @@ const handleOpenDialog = () => {
 const handleConfirmItems = (rows) => {
   const list = Array.isArray(rows) ? rows : [];
   const exists = new Set(tableData.value.map((item) => item.id));
+  let duplicateCount = 0;
   list.forEach((item) => {
     const id = item?.id;
-    if (!id || exists.has(id)) return;
+    if (!id) return;
+    if (exists.has(id)) {
+      duplicateCount += 1;
+      return;
+    }
     exists.add(id);
     tableData.value.push(item);
   });
+  // 提示重复项目数量
+  if (duplicateCount > 0) {
+    ElMessage.warning(`有${duplicateCount}个重复项目，已自动跳过`);
+  }
 };
 
 // 删除一行
