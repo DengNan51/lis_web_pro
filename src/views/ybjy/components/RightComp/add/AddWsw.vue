@@ -267,6 +267,7 @@ const currentJdRow = computed(() => {
   if (currentJdIndex.value < 0) return null;
   return jdList.value[currentJdIndex.value] || null;
 });
+
 // 计算当前鉴定行是否满足引入默认抗生素前置条件
 const currentJRowReady = computed(() => {
   return !!(currentJdRow.value && currentJdRow.value.sensitivityId);
