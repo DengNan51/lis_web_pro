@@ -664,16 +664,22 @@ const validate = async () => {
 
 const getSubmitPayload = () => {
   return {
+    // 通用检验结果：直接复用子组件的提交结果
     ybjgList: commonRef.value?.getSubmitPayload?.() || [],
+    // 涂片：逐行转成提交对象，保留动态列值
     smearList: smearList.value.map((item) => buildDynamicRowPayload(item, smearDynamicCols.value)),
+    // 接种：主表行与其下挂的培养子表一起提交
     inoculationList: inoculationList.value.map((item) => {
       const payload = buildDynamicRowPayload(item, inoculationDynamicCols.value, ["tempKey", "cultureList"]);
+      // 培养：挂在当前接种行下面，提交时放回 cultureList
       payload.cultureList = (item.cultureList || []).map((cultureItem) => buildDynamicRowPayload(cultureItem, cultureDynamicCols.value, ["tempKey", "inoculationTempKey"]));
       return payload;
     }),
+    // 鉴定：主表行与其下挂的药敏子表一起提交
     jdList: jdList.value.map((item) => {
       const payload = buildDynamicRowPayload(item, jdDynamicCols.value, ["tempKey", "__microbeOptions"]);
       const jdIndex = jdList.value.findIndex((jdItem) => jdItem.tempKey == item.tempKey);
+      // 药敏：按鉴定行索引取对应二维数组，组装成 astList
       payload.astList = (astMatrix.value[jdIndex] || []).map((ast) => buildDynamicRowPayload(ast, astDynamicCols.value));
       return payload;
     })
