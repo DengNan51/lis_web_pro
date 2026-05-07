@@ -124,26 +124,12 @@ const handleOpenDialog = () => {
 // 合并前端选择的项目
 const handleConfirmItems = (rows) => {
   const list = Array.isArray(rows) ? rows : [];
-  const exists = new Set(tableData.value.map((item) => item.itemId));
+  const exists = new Set(tableData.value.map((item) => item.id));
   list.forEach((item) => {
-    const itemId = item?.itemId || item?.id;
-    if (!itemId || exists.has(itemId)) return;
-    exists.add(itemId);
-    tableData.value.push({
-      itemId,
-      groupItemName: item.groupItemName || "",
-      itemName: item.itemName || item.tname || "",
-      itemShortName: item.itemShortName || item.nameShort || "",
-      resultValue: "",
-      resultStatus: "",
-      resultUnit: item.resultUnit || "",
-      referenceRange: item.referenceRange || "",
-      originalValue: item.originalValue || "",
-      instrumentName: item.instrumentName || "",
-      historyResult: item.historyResult || "",
-      criticalRange: item.criticalRange || "",
-      resultDescription: ""
-    });
+    const id = item?.id;
+    if (!id || exists.has(id)) return;
+    exists.add(id);
+    tableData.value.push(item);
   });
 };
 

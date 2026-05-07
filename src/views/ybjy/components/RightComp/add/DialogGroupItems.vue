@@ -109,7 +109,7 @@ const handleConfirm = () => {
   }
   confirmLoading.value = true;
   // 直接返回当前勾选行中的子项列表
-  emits("confirm", selectedRows.value.flatMap((row) => row.itemList));
+  emits("confirm", selectedRows.value.flatMap((row) => row.itemList?.map(item => ({ ...item, itemId: row.id }))));
   confirmLoading.value = false;
   visible.value = false;
 };
