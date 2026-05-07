@@ -269,7 +269,7 @@ const currentJdRow = computed(() => {
 });
 // 计算当前鉴定行是否满足引入默认抗生素前置条件
 const currentJRowReady = computed(() => {
-  return !!(currentJdRow.value && currentJdRow.value.sensitivityId && currentJdRow.value.microbeId);
+  return !!(currentJdRow.value && currentJdRow.value.sensitivityId);
 });
 
 // 当前接种行对应的培养观察列表
