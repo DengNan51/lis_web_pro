@@ -108,8 +108,14 @@ const handleConfirm = () => {
     return;
   }
   confirmLoading.value = true;
-  // 直接返回当前勾选行中的子项列表
-  emits("confirm", selectedRows.value.flatMap((row) => row.itemList?.map(item => ({ ...item, itemId: row.id }))));
+  // 根据项目类型组装提交数据：单项取外层，其他类型取内层 itemList
+  const submitList = selectedRows.value.flatMap((row) => {
+    if (row.typeFlag == 1) {
+      return [{ ...row, itemId: row.id }];
+    }
+    return row.itemList?.map((item) => ({ ...item, itemId: row.id }));
+  });
+  emits("confirm", submitList);
   confirmLoading.value = false;
   visible.value = false;
 };
