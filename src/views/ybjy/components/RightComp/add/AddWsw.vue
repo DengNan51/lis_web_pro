@@ -694,11 +694,6 @@ const mapMatrixChildrenPayload = (matrix, rowIndex, cols, removeKeys = []) => {
   return (matrix.value[rowIndex] || []).map((row) => buildDynamicRowPayload(row, cols, removeKeys));
 };
 
-// 对外提供校验方法
-const validate = async () => {
-  return await commonRef.value?.validate?.();
-};
-
 // 组装提交参数
 const getSubmitPayload = () => {
   return {
@@ -743,7 +738,6 @@ onMounted(async () => {
 });
 
 defineExpose({
-  validate,
   getSubmitPayload
 });
 </script>

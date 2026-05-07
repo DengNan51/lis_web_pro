@@ -622,14 +622,7 @@ const handleSave = async () => {
         }
       }
     } else {
-      // 新增态统一校验右侧数据并挂到新增样本请求里
-      if (rightCompRef.value?.validate) {
-        const validateResult = await rightCompRef.value.validate();
-        if (!validateResult) {
-          ElMessage.warning("请填写右侧数据");
-          return;
-        }
-      }
+      // 新增态直接挂右侧数据到新增样本请求里
       if (rightCompRef.value?.getSubmitPayload) {
         requestData.rightData = rightCompRef.value.getSubmitPayload();
       }

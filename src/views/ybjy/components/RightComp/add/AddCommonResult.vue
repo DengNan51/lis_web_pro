@@ -156,18 +156,12 @@ const handleMoveRow = (index, direction) => {
   tableData.value.splice(targetIndex, 0, currentRow);
 };
 
-// 右侧新增态提交前校验
-const validate = async () => {
-  return true;
-};
-
 // 导出新增态结果数据
 const getSubmitPayload = () => {
   return tableData.value.map((item) => ({ ...item }));
 };
 
 defineExpose({
-  validate,
   getSubmitPayload
 });
 </script>

@@ -24,11 +24,6 @@ defineProps({
 
 const currentComponentRef = ref();
 
-// 统一校验新增态右侧数据
-const validate = async () => {
-  return await currentComponentRef.value?.validate?.();
-};
-
 // 统一导出新增态右侧数据
 const getSubmitPayload = () => {
   return currentComponentRef.value?.getSubmitPayload?.() || {};
@@ -36,7 +31,6 @@ const getSubmitPayload = () => {
 
 defineExpose({
   currentComponentRef,
-  validate,
   getSubmitPayload
 });
 </script>

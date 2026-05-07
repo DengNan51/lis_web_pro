@@ -27,11 +27,6 @@ defineProps({
 const commonRef = ref();
 const activeTab = ref("ybjg");
 
-// 校验新增态常规结果
-const validate = async () => {
-  return await commonRef.value?.validate?.();
-};
-
 // 导出新增态常规结果
 const getSubmitPayload = () => {
   return {
@@ -40,7 +35,6 @@ const getSubmitPayload = () => {
 };
 
 defineExpose({
-  validate,
   getSubmitPayload
 });
 </script>
