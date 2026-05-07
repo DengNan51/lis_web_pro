@@ -137,14 +137,19 @@
           </el-table>
         </div>
 
-        <div class="flex-1 min-h-0 flex flex-col">
-          <div class="flex items-center justify-between flex-shrink-0">
+        <div class="section flex-1 flex flex-col overflow-hidden mt-2">
+          <div class="flex items-center justify-between mb-2">
             <div class="flex items-center gap-2">
               <div class="font-semibold text-sm">药敏</div>
             </div>
-            <el-button type="primary" :disabled="!currentJdRow" @click="openKssDialog">+抗生素</el-button>
+            <div class="flex items-center gap-1 overflow-auto">
+              <el-select v-model="defaultAstType" clearable placeholder="选择默认抗生素" class="w-48" popper-class="ast-import-popper" :disabled="!currentJRowReady" @change="handleDefaultAstTypeChange">
+                <el-option v-for="opt in defaultAstOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+              </el-select>
+              <el-button type="primary" :disabled="!currentJdRow" @click="openKssDialog">+抗生素</el-button>
+            </div>
           </div>
-          <el-table class="flex-1 mt-2" :data="currentAstList" border height="100%" :header-cell-class-name="(p) => getHeaderClass(p, astDynamicCols, ['reportValue', 'sensitivityStatus', 'alertLevel', 'alertNote', 'resultDescription', 'isReported'])">
+          <el-table class="flex-1" :data="currentAstList" border height="240" :header-cell-class-name="(p) => getHeaderClass(p, astDynamicCols, ['reportValue', 'sensitivityStatus', 'alertLevel', 'alertNote', 'resultDescription', 'isReported'])">
             <el-table-column type="index" width="60" label="序号" />
             <el-table-column prop="antibioticName" label="抗生素名称" min-width="160">
               <template #default="{ row }">
@@ -211,7 +216,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import AddCommonResult from "./AddCommonResult.vue";
 import KssAddDialog from "../components/wsw/Tab_ym_jd/kss_add_dialog.vue";
-import { jd_drugSensitive_list, jd_microListt, jz_pubCulture_list, tab_column_property } from "@/api/server/ybjy/ybjy_right_wsw.js";
+import { jd_drugSensitive_list, jd_microListt, jz_pubCulture_list, tab_column_property, ym_defaultAntibiotic_list } from "@/api/server/ybjy/ybjy_right_wsw.js";
 import { ElMessage } from "element-plus";
 
 const props = defineProps({
@@ -242,6 +247,14 @@ const inoculationDynamicCols = ref([]);
 const cultureDynamicCols = ref([]);
 const jdDynamicCols = ref([]);
 const astDynamicCols = ref([]);
+const defaultAstType = ref("");
+const defaultAstOptions = [
+  { label: "引入默认抗生素(全部)", value: "0" },
+  { label: "引入默认抗生素(MIC)", value: "1" },
+  { label: "引入默认抗生素(K-B)", value: "2" },
+  { label: "引入默认抗生素(Etest)", value: "3" },
+  { label: "引入默认抗生素(稀释法)", value: "4" }
+];
 
 // 当前选中的接种行
 const currentInoculationRow = computed(() => {
@@ -253,6 +266,10 @@ const currentInoculationRow = computed(() => {
 const currentJdRow = computed(() => {
   if (currentJdIndex.value < 0) return null;
   return jdList.value[currentJdIndex.value] || null;
+});
+// 计算当前鉴定行是否满足引入默认抗生素前置条件
+const currentJRowReady = computed(() => {
+  return !!(currentJdRow.value && currentJdRow.value.sensitivityId && currentJdRow.value.microbeId);
 });
 
 // 当前接种行对应的培养观察列表
@@ -552,6 +569,60 @@ const handleKssConfirm = (rows) => {
     return;
   }
   ElMessage.info("所选抗生素已存在");
+};
+
+// 引入默认抗生素：按药敏组+微生物查询并追加到当前药敏列表
+const handleDefaultAstTypeChange = async (value) => {
+  if (!value) return;
+  if (!currentJdRow.value) {
+    ElMessage.warning("请先选择鉴定行");
+    return;
+  }
+  if (!currentJdRow.value.sensitivityId || !currentJdRow.value.microbeId) {
+    ElMessage.warning("请先选择药敏组和微生物");
+    return;
+  }
+  try {
+    const res = await ym_defaultAntibiotic_list({
+      sensitivityId: currentJdRow.value.sensitivityId,
+      microbeId: currentJdRow.value.microbeId,
+      experimentalType: value
+    });
+    if (!(res?.code == 0 || res?.code == 200) || !Array.isArray(res?.data)) {
+      ElMessage.error(res?.message || "获取默认抗生素失败");
+      return;
+    }
+    if (currentJdIndex.value < 0) return;
+    if (!Array.isArray(astMatrix.value[currentJdIndex.value])) {
+      astMatrix.value[currentJdIndex.value] = [];
+    }
+    const currentList = astMatrix.value[currentJdIndex.value];
+    const exists = new Set((currentList || []).map((item) => item.antibioticId));
+    const addList = res.data
+      .filter((item) => !exists.has(item.antibioticId))
+      .map((item) => {
+        const row = {
+          reportValue: "",
+          sensitivityStatus: "",
+          alertLevel: "",
+          alertNote: "",
+          resultDescription: "",
+          isReported: 0,
+          ...item
+        };
+        ensureDynamicFields(row, astDynamicCols.value);
+        normalizeRowForEdit(row, astDynamicCols.value);
+        return row;
+      });
+    if (addList.length) {
+      currentList.push(...addList);
+      ElMessage.success(`成功添加 ${addList.length} 个抗生素`);
+      return;
+    }
+    ElMessage.info("所选抗生素已存在");
+  } catch (error) {
+    ElMessage.error("获取默认抗生素失败");
+  }
 };
 
 // 切换药敏组后，加载对应微生物下拉数据
