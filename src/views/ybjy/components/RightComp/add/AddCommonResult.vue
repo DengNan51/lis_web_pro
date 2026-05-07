@@ -134,7 +134,7 @@ const handleConfirmItems = (rows) => {
       return;
     }
     exists.add(id);
-    tableData.value.push(item);
+    tableData.value.push({ ...item, itemId: id });
   });
   // 提示重复项目数量
   if (duplicateCount > 0) {
