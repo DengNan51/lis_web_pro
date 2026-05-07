@@ -24,12 +24,13 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, computed, onMounted } from "vue";
+import { ref, reactive, watch, computed } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { LOCAL_DICTS } from "@/stores/localDicts";
 import { useDicts, useFixedDicts, useGroupSystemCodesDicts } from "@/hooks/useDicts";
 import {
-  ybjy_left_getPyAndRemake //获取评语、样本备注
+  ybjy_left_getPyAndRemake, //获取评语、样本备注
+  ybjy_left_generateSampleNo //获取最大样本号
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import dayjs from "dayjs";
 // const { fixedDicts } = useFixedDicts([
@@ -581,18 +582,30 @@ const formConfig = computed(() => {
 });
 
 // 监听 isAddStatus 变化，新增状态时清空表单
+// 新增状态时初始化表单、评语和样本号
+const initAddForm = async () => {
+  // 新增状态：清空表单并设置默认值
+  Object.keys(form).forEach((key) => {
+    form[key] = emptyForm[key];
+  });
+  form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
+  getPyAndRemake();
+
+  // 新增时自动赋值最大样本号
+  const res = await ybjy_left_generateSampleNo(props.groupId);
+  if (res.code == 200) {
+    form.sampleNo = res.data;
+  }
+};
+
 watch(
   () => props.isAddStatus,
-  (newVal) => {
+  async (newVal) => {
     if (newVal) {
-      // 新增状态：清空表单并设置默认值
-      Object.keys(form).forEach((key) => {
-        form[key] = emptyForm[key];
-      });
-      form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
-      getPyAndRemake();
+      await initAddForm();
     }
-  }
+  },
+  { immediate: true }
 );
 
 // 监听 sampleData 变化，更新表单
@@ -621,15 +634,6 @@ watch(
 const examCommentContent = ref([])
 // 样本备注下拉框
 const sampleRemarkContent = ref([])
-// 初始化时，如果是新增状态，设置检验日期默认值
-onMounted(() => {
-  if (props.isAddStatus) {
-    form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
-    getPyAndRemake();
-  } else if (props.sampleData?.newlyData === 1 && !form.inspectionTime) {
-    form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
-  }
-});
 const getPyAndRemake = async () => {
   let res = await ybjy_left_getPyAndRemake({ groupId: props.groupId });
   //检验评语
