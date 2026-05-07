@@ -3,7 +3,7 @@
     <el-tabs v-model="activeTab" class="flex-shrink-0 px-3 pt-3">
       <el-tab-pane label="一般结果" name="ybjg" />
     </el-tabs>
-    <div class="flex-1 overflow-hidden p-3 pt-0">
+    <div class="flex-1 overflow-hidden p-3">
       <AddCommonResult ref="commonRef" title="一般结果" :group-id="groupId" :group-type="groupType" />
     </div>
   </div>

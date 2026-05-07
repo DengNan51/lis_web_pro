@@ -34,3 +34,9 @@ defineExpose({
   getSubmitPayload
 });
 </script>
+
+<style lang="scss" scoped>
+:deep(.el-tabs__header) {
+  margin-bottom: 0px;
+};
+</style>

@@ -6,7 +6,7 @@
       <el-tab-pane label="药敏/鉴定" name="ym_jd" />
     </el-tabs>
 
-    <div class="flex-1 overflow-hidden p-3 pt-0">
+    <div class="flex-1 overflow-hidden p-3">
       <AddCommonResult v-if="activeTab == 'ybjg'" ref="commonRef" title="检验结果" :group-id="groupId" :group-type="groupType" />
 
       <div v-else-if="activeTab == 'tp_jz_py'" class="h-full flex flex-col gap-3 overflow-hidden">
