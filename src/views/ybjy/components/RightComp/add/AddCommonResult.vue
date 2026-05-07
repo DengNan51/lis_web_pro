@@ -4,7 +4,7 @@
       <div class="font-semibold text-sm">{{ title }}</div>
       <el-button type="primary" @click="handleOpenDialog">新增项目</el-button>
     </div>
-    <div class="flex-1 overflow-hidden pt-3">
+    <div class="flex-1 overflow-hidden mt-2">
       <el-table :data="tableData" border height="100%" class="w-full">
         <template v-if="groupType != 2">
           <el-table-column type="index" width="60" label="序号" />
