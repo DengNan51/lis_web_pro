@@ -175,6 +175,7 @@ const chartData = ref({
   ],
   // 水平参考线
   markLines: [
+    { label: "", value: 8, color: "#000000" },
     { label: "+3SD", value: 7, color: "#ff0000" },
     { label: "+2SD", value: 6, color: "#ff9900" },
     { label: "+1SD", value: 5, color: "#999999" },
