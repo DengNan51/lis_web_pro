@@ -727,6 +727,63 @@ const initChart = () => {
               });
             }
 
+            // 计算同一X轴下多Y值连接线：主点+重复点一起参与，按Y值排序后用红色虚线连接
+            const duplicateValidData = processedItem.duplicateNormalData
+              .filter((dataItem) => dataItem !== null && dataItem !== undefined)
+              .map((dataItem) => {
+                let processedValue = dataItem.value;
+                const originalValue = dataItem.value;
+                if (limitUp !== null && dataItem.value > limitUp) {
+                  processedValue = limitUp;
+                }
+                if (limitDown !== null && dataItem.value < limitDown) {
+                  processedValue = limitDown;
+                }
+                return {
+                  ...dataItem,
+                  value: processedValue,
+                  originalValue: originalValue !== processedValue ? originalValue : undefined,
+                  color: dataItem.color
+                };
+              });
+            const sameXLineData = [...validData, ...duplicateValidData];
+            const sameXPointMap = {};
+            sameXLineData.forEach((dataItem) => {
+              const xIndex = dataItem.index;
+              if (!sameXPointMap[xIndex]) {
+                sameXPointMap[xIndex] = [];
+              }
+              sameXPointMap[xIndex].push(dataItem);
+            });
+            const duplicateXDashedSegments = [];
+            Object.keys(sameXPointMap).forEach((xKey) => {
+              const pointList = sameXPointMap[xKey];
+              if (!pointList || pointList.length < 2) return;
+
+              const sortedPointList = [...pointList].sort((a, b) => a.value - b.value);
+              for (let i = 0; i < sortedPointList.length - 1; i++) {
+                const startPoint = sortedPointList[i];
+                const endPoint = sortedPointList[i + 1];
+                duplicateXDashedSegments.push({
+                  name: `_duplicateXLine_${processedItem.seriesName}`,
+                  type: "line",
+                  symbol: "none",
+                  lineStyle: {
+                    color: "#ff0000",
+                    width: 1,
+                    type: "dashed"
+                  },
+                  data: [
+                    [startPoint.index, startPoint.value],
+                    [endPoint.index, endPoint.value]
+                  ],
+                  yAxisIndex: 0,
+                  z: 6,
+                  silent: true
+                });
+              }
+            });
+
             // 拐点 series（根据下一个点的 qcStatus 着色）
             const seriesBaseColor = getSeriesBaseColor(processedItem.color);
             const pointsSeries = {
@@ -789,7 +846,7 @@ const initChart = () => {
 
             // 返回：折线段数组 + 拐点 series + 重复点散点 series + 结束标记竖线
             // return [...lineSegments, pointsSeries, duplicatePointsSeries, lineEndMarkerSeries];
-            return [...lineSegments, pointsSeries, duplicatePointsSeries];
+            return [...lineSegments, ...duplicateXDashedSegments, pointsSeries, duplicatePointsSeries];
           })
         : []),
       // 不正常点（status=0）的 X 标记显示 - 根据 showPoints 控制显示/隐藏
