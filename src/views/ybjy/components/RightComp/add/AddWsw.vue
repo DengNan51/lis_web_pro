@@ -574,6 +574,7 @@ const handleKssConfirm = (rows) => {
 
 // 引入默认抗生素：按药敏组+微生物查询并追加到当前药敏列表
 const handleDefaultAstTypeChange = async (value) => {
+  // 清空默认抗生素时直接返回，不提示
   if (!value) return;
   if (!currentJdRow.value) {
     ElMessage.warning("请先选择鉴定行");

@@ -966,7 +966,9 @@ const handleMicrobeChange = (microbeId, row) => {
 
 // 处理默认抗生素类型选择变化
 const handleDefaultAstTypeChange = async (value) => {
-  if (!value || !selected.jd) {
+  // 清空默认抗生素时直接返回，不提示
+  if (!value) return;
+  if (!selected.jd) {
     ElMessage.warning("请先选择鉴定行");
     return;
   }

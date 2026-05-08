@@ -38,7 +38,7 @@ specialList
 
         <div class="flex-1"></div>
 
-        <el-button type="primary" class="w-full" @click="handleSubmit">{{ selectedIndex != null ? "保存编辑" : "新增" }}</el-button>
+        <el-button v-if="selectedIndex == null" type="primary" class="w-full" @click="handleSubmit">新增</el-button>
       </div>
     </div>
 
@@ -191,9 +191,13 @@ const handleSelectItem = (index) => {
 };
 
 /**
- * 新增 / 编辑
+ * 新增
  */
 const handleSubmit = () => {
+  if (selectedIndex.value != null) {
+    ElMessage.warning("当前为实时编辑状态，取消选中后可新增");
+    return;
+  }
   if (!currentType.value) {
     ElMessage.warning("请选择类型");
     return;
@@ -211,8 +215,7 @@ const handleSubmit = () => {
   }
   const currentResultList = splitResultList(trimmedResult);
 
-  const editIndex = selectedIndex.value;
-  if (currentType.value == "1" && specialList.value.some((item, index) => item.type == "1" && index != editIndex)) {
+  if (currentType.value == "1" && specialList.value.some((item) => item.type == "1")) {
     ElMessage.warning("靶值只能存在一个");
     return;
   }
@@ -220,7 +223,7 @@ const handleSubmit = () => {
   // 同一类型下，分号拆分后的任一结果都不能重复
   if (
     specialList.value.some((item, index) => {
-      if (index == editIndex || item.type != currentType.value) return false;
+      if (item.type != currentType.value) return false;
       const existResultList = splitResultList(item.result);
       return currentResultList.some((result) => existResultList.includes(result));
     })
@@ -236,16 +239,25 @@ const handleSubmit = () => {
     color: TYPE_CONFIG_MAP[currentType.value]?.color || ""
   };
 
-  if (editIndex != null && specialList.value[editIndex]) {
-    specialList.value[editIndex] = currentItem;
-    ElMessage.success("编辑成功");
-  } else {
-    specialList.value.push(currentItem);
-    ElMessage.success("新增成功");
-  }
+  specialList.value.push(currentItem);
+  ElMessage.success("新增成功");
 
   sortSpecialList();
   resetCurrentForm();
+};
+
+/**
+ * 实时同步当前选中项，取消“保存编辑”步骤
+ */
+const syncCurrentItemRealtime = () => {
+  if (selectedIndex.value == null) return;
+  const item = specialList.value[selectedIndex.value];
+  if (!item) return;
+  if (!currentType.value) return;
+  item.type = currentType.value;
+  item.label = TYPE_CONFIG_MAP[currentType.value]?.label || "";
+  item.color = TYPE_CONFIG_MAP[currentType.value]?.color || "";
+  item.result = currentResult.value;
 };
 
 /**
@@ -357,6 +369,10 @@ watch(visible, (newVal) => {
     currentType.value = "";
     currentResult.value = "";
   }
+});
+
+watch([currentType, currentResult], () => {
+  syncCurrentItemRealtime();
 });
 
 defineExpose({ open });
