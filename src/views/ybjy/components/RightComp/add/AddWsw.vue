@@ -773,7 +773,7 @@ const mapMatrixChildrenPayload = (matrix, rowIndex, cols, removeKeys = []) => {
 const getSubmitPayload = () => {
   return {
     // 通用检验结果：直接复用子组件的提交结果
-    itemList: commonRef.value?.getSubmitPayload?.() || [],
+    microItemList: commonRef.value?.getSubmitPayload?.() || [],
     // 涂片：逐行转成提交对象，保留动态列值
     smears: smearList.value.map((item) => buildDynamicRowPayload(item, smearDynamicCols.value)),
     // 接种：主表行与其下挂的培养子表一起提交
