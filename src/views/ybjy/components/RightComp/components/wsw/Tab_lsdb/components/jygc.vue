@@ -53,7 +53,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, nextTick } from "vue";
 import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
   import {
@@ -392,22 +392,33 @@ const refreshRight = (reset = false) => {
   rightTableRef.value?.getList({}, reset);
 };
 
-const refreshInoculation = (reset = false) => {
-  inoculationTableRef.value?.getList({}, reset);
+// 接种表格刷新后，默认选中首行并驱动培养观察列表刷新
+const autoSelectFirstInoculationRow = async () => {
+  await nextTick();
+  const firstRow = inoculationTableRef.value?.tableData?.[0] || null;
+  selectedInoculationRow.value = firstRow;
+  inoculationTableRef.value?.elTableRef?.setCurrentRow(firstRow);
+  refreshCulture(true);
+};
+
+const refreshInoculation = async (reset = false, autoSelectFirst = false) => {
+  await inoculationTableRef.value?.getList({}, reset);
+  if (autoSelectFirst) {
+    await autoSelectFirstInoculationRow();
+  }
 };
 
 const refreshCulture = (reset = false) => {
   cultureTableRef.value?.getList({}, reset);
 };
 
-const handleLeftCurrentChange = (row) => {
+const handleLeftCurrentChange = async (row) => {
   selectedLeftRow.value = row || null;
   selectedInoculationRow.value = null; // 清空接种选中行
   
   if (query.group === 'JZ_PYGC') {
-    // JZ_PYGC 选项刷新接种表格，并清空培养表格
-    refreshInoculation(true);
-    cultureTableRef.value?.getList({}, true);
+    // JZ_PYGC 选项刷新接种表格后，默认选中第一行
+    await refreshInoculation(true, true);
   } else {
     // 其他选项刷新单个表格
     refreshRight(true);
@@ -421,15 +432,13 @@ const handleInoculationCurrentChange = (row) => {
   refreshCulture(true);
 };
 
-const handleGroupChange = () => {
+const handleGroupChange = async () => {
   // 检验过程变化时，如果已有选中行，刷新右侧表格
   if (selectedLeftRow.value) {
     if (query.group === 'JZ_PYGC') {
-      // JZ_PYGC 需要刷新接种和培养表格
-      refreshInoculation(true);
-      // 清空培养表格的选中行和数据
+      // JZ_PYGC 需要刷新接种并默认选中第一行
       selectedInoculationRow.value = null;
-      cultureTableRef.value?.getList({}, true);
+      await refreshInoculation(true, true);
     } else {
       // 其他选项刷新单个表格
       refreshRight(true);
