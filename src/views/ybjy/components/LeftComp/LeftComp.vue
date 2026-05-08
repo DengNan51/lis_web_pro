@@ -6,7 +6,7 @@
         <!-- 单选 复选 -->
         <el-checkbox v-model="receiveForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增" class="mr-[25px]" @change="handleAutoIncrementChange" />
         <!-- 样本号 -->
-        <el-input v-model="receiveForm.sampleNo" placeholder="样本号" class="w-[100px]" />
+        <el-input v-model="receiveForm.sampleNo" placeholder="样本号" class="w-[100px]" :disabled="receiveForm.autoIncrement == 0" />
         <el-input v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="w-[270px]" :suffix-icon="Search"></el-input>
         <el-checkbox v-model="receiveForm.downward" :true-value="1" :false-value="0" label="向下" class="mr-[4px]" :disabled="receiveForm.autoIncrement === 1" />
         <el-checkbox v-model="receiveForm.refresh" :true-value="1" :false-value="0" label="刷新" class="mr-[4px]" />
@@ -342,7 +342,7 @@
 
     <!-- 右侧：样本基本信息（根据 showSampleInfo 控制显示） -->
     <div v-if="showSampleInfo" class="w-[300px] h-full overflow-hidden">
-      <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :groupId="props.groupId" :groupType="props.groupType" :isEditBarCode="props.isEditBarCode" :is-add-status="isAddStatus" />
+      <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :groupId="props.groupId" :groupType="props.groupType" :isEditBarCode="props.isEditBarCode" :isEditAuditTime="props.isEditAuditTime" :is-add-status="isAddStatus" />
     </div>
 
     <!-- 右键菜单 -->
@@ -363,6 +363,7 @@ import { debounce } from "lodash-es";
 
 import {
   acceptSample, // 检验确认
+  ybjy_left_generateSampleNo, // 生成样本号
   ybjy_left_ybxxTableList, // 样本列表表格接口
   ybjy_left_totalNum //样本总数
 } from "@/api/server/ybjy/ybjy_left_yb.js";
@@ -383,6 +384,11 @@ const props = defineProps({
   },
   // 是否能编辑条码号
   isEditBarCode: {
+    type: [String, Number],
+    default: ""
+  },
+  // 是否能编辑审核时间
+  isEditAuditTime: {
     type: [String, Number],
     default: ""
   },
@@ -698,6 +704,8 @@ const clearCurrentSelectionState = () => {
   tableSelectedRows.value = [];
   tableRef.value?.elTableRef?.setCurrentRow();
   tableRef.value?.elTableRef?.clearSelection?.();
+  // 清空行点击联动状态，避免右侧和父级继续使用上一次点击行数据
+  emit("rowClick", null);
   emit("selectionChange", []);
 };
 
@@ -711,15 +719,17 @@ const handleSearch = debounce(() => {
 }, 500);
 
 // 自动新增状态变化处理
-const handleAutoIncrementChange = (value) => {
-  // 如果勾选了自动新增
-  if (value === 1) {
-    // 清空选中行高亮
-    tableRef.value?.setCurrentRow();
-    // 清空选中行数据
-    tableClickRow.value = null;
-    // 清空输入框
-    clearFilters(["sampleNo", "barcode"]);
+const handleAutoIncrementChange = async (value) => {
+  // 勾选自动新增时，清空表格高亮和勾选状态，保证和表格选择互斥
+  if (value == 1) {
+    clearCurrentSelectionState();
+    // 清空条码输入
+    clearFilters(["barcode", "sampleNo"]);
+    // 自动新增时生成样本号并回填
+    const res = await ybjy_left_generateSampleNo(props.groupId);
+    if (res.code == 200) {
+      receiveForm.sampleNo = res.data;
+    }
   }
 };
 
@@ -908,6 +918,10 @@ const handleRowClick = (row) => {
 
 // 多选
 const handleSelectionChange = (rows) => {
+  // 表格存在勾选时，取消自动新增，保证两者互斥
+  if (rows.length) {
+    receiveForm.autoIncrement = 0;
+  }
   tableSelectedRows.value = rows;
   emit("selectionChange", rows);
 };

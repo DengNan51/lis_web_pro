@@ -7,8 +7,7 @@
       <ButtonsComp :btn-config="btnConfig" styleType="img">
         <template #right>
           <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
-          <el-checkbox v-if="selectedGroup.graphicFlag == 1" class="mr-[8px]"
-            v-model="showGraphInfo">显示图形信息</el-checkbox>
+          <el-checkbox v-if="selectedGroup.graphicFlag == 1" class="mr-[8px]" v-model="showGraphInfo">显示图形信息</el-checkbox>
         </template>
       </ButtonsComp>
     </div>
@@ -17,24 +16,42 @@
     <div class="flex-1 overflow-hidden">
       <el-splitter style="height: 100%">
         <el-splitter-panel size="50%">
-          <LeftComp ref="leftCompRef" :group-id="selectedGroup.groupId" :group-type="selectedGroup.groupType"
-            :show-sample-info="showSampleInfo" :is-add-status="isAddStatus" :is-edit-bar-code="isEditBarCode"
-            :defaultDateRange="defaultDateRange" @row-click="leftHandleSampleRowClick"
-            @selection-change="leftHandleSelectionChange" @filter-change="handleLeftFilterChange"
-            @contextmenu-action="handleContextMenuAction" />
+          <LeftComp
+            ref="leftCompRef"
+            :group-id="selectedGroup.groupId"
+            :group-type="selectedGroup.groupType"
+            :show-sample-info="showSampleInfo"
+            :is-add-status="isAddStatus"
+            :is-edit-bar-code="isEditBarCode"
+            :is-edit-audit-time="isEditAuditTime"
+            :defaultDateRange="defaultDateRange"
+            @row-click="leftHandleSampleRowClick"
+            @selection-change="leftHandleSelectionChange"
+            @filter-change="handleLeftFilterChange"
+            @contextmenu-action="handleContextMenuAction"
+          />
         </el-splitter-panel>
         <el-splitter-panel>
-          <RightCopm ref="rightCompRef" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId"
-            :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo"
-            :wjzclBeforeConfirm="wjzclBeforeConfirm" />
+          <!--新增-->
+          <AddRightComp v-if="isAddStatus" ref="rightCompRef" :key="`add-${selectedGroup.groupId}-${selectedGroup.groupType}`" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId" />
+          <!--编辑时-->
+          <RightCopm v-else ref="rightCompRef" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId" :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" :wjzclBeforeConfirm="wjzclBeforeConfirm" />
         </el-splitter-panel>
       </el-splitter>
     </div>
     <!-- 动态弹框组件 -->
-    <component :is="currentDialogName" :key="currentDialogName" :group-id="selectedGroup.groupId"
-      :group-type="selectedGroup.groupType" :audit-type="currentAuditType" :make-sure-or-audit-obj="makeSureOrAuditObj"
-      ref="dialogRef" @refresh="handleDialogRefresh" @success="handleDialogRefresh"
-      @openCriticalDialog="handleOpenCriticalDialog" />
+    <component
+      :is="currentDialogName"
+      :key="currentDialogName"
+      :group-id="selectedGroup.groupId"
+      :group-type="selectedGroup.groupType"
+      :audit-type="currentAuditType"
+      :make-sure-or-audit-obj="makeSureOrAuditObj"
+      ref="dialogRef"
+      @refresh="handleDialogRefresh"
+      @success="handleDialogRefresh"
+      @openCriticalDialog="handleOpenCriticalDialog"
+    />
 
     <!-- 条码打印 -->
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
@@ -64,6 +81,7 @@ import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
 import LeftComp from "./components/LeftComp/LeftComp.vue";
 import RightCopm from "./components/RightComp/RightCopm.vue";
+import AddRightComp from "./components/RightComp/AddRightComp.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import ImagePrint from "@/components/ImagePrint/index.vue";
@@ -284,7 +302,7 @@ const btnConfig = computed(() => {
         { label: "批量新增申请单", disabled: false, onClick: () => handleAction("批量新增申请单") },
         { label: "批量微生物结果", isHidden: selectedGroup.value.groupType != "2", disabled: false, onClick: () => handleAction("批量微生物结果") },
         { label: "批量初审", isHidden: businessPermission.value === "0", disabled: false, onClick: () => handleAction("批量初审") },
-        { label: "批量审核", disabled: false, onClick: () => handleAction("批量审核") },
+        { label: "批量审核", disabled: false, onClick: () => handleAction("批量审核") }
       ]
     },
     {
@@ -339,6 +357,8 @@ const handleLeftFilterChange = () => {
 
 // 是否能编辑样本信息条码号
 const isEditBarCode = ref("");
+// 是否能编辑审核时间
+const isEditAuditTime = ref("");
 // 核收列表默认日期范围
 const defaultDateRange = ref("");
 //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
@@ -347,15 +367,17 @@ const businessPermission = ref({});
 const getBusinessPermission = async () => {
   let paramChushen = selectedGroup.value?.groupType === "1" ? "cgjy_023" : "wswjy_023";
   let paramEditBarCode = selectedGroup.value?.groupType === "1" ? "cgjy_025" : "wswjy_025";
+  let paramEditAuditTime = selectedGroup.value?.groupType === "1" ? "cgjy_021" : "wswjy_021";
   let paramDefaultDateRangeCode = selectedGroup.value?.groupType === "1" ? "cgjy_032" : "wswjy_032";
   let paramBeforeConfirmCode = selectedGroup.value?.groupType === "1" ? "cgjy_012" : "wswjy_012";
   try {
     const res = await getGroupSystemCodesApi({
-      codes: [paramChushen, paramEditBarCode, paramDefaultDateRangeCode, paramBeforeConfirmCode], // 参数编码（固定值）
+      codes: [paramChushen, paramEditBarCode, paramEditAuditTime, paramDefaultDateRangeCode, paramBeforeConfirmCode], // 参数编码（固定值）
       testGroupId: selectedGroup.value.groupId
     });
     businessPermission.value = res.data?.[paramChushen]?.paramValue;
     isEditBarCode.value = res.data?.[paramEditBarCode]?.paramValue;
+    isEditAuditTime.value = res.data?.[paramEditAuditTime]?.paramValue;
     defaultDateRange.value = res.data?.[paramDefaultDateRangeCode]?.paramValue;
     wjzclBeforeConfirm.value = res.data?.[paramBeforeConfirmCode]?.paramValue;
     console.log(wjzclBeforeConfirm.value, "wjzclBeforeConfirm.value");
@@ -482,18 +504,18 @@ const handleReportHIS = async () => {
   const selectedRows = leftSelectedSamples.value.length ? leftSelectedSamples.value : leftClickSampleData.value ? [leftClickSampleData.value] : [];
 
   if (!selectedRows.length) {
-    ElMessage.warning('请勾选数据！')
-    return
+    ElMessage.warning("请勾选数据！");
+    return;
   }
 
-  if (selectedRows.find(e => e.status !== 4)) {
-    ElMessage.warning('当前勾选数据中有未审核的数据！')
-    return
+  if (selectedRows.find((e) => e.status !== 4)) {
+    ElMessage.warning("当前勾选数据中有未审核的数据！");
+    return;
   }
 
   // 按 reportUrl 分组
-  const noReportUrlRows = selectedRows.filter(e => !e.reportUrl);
-  const hasReportUrlRows = selectedRows.filter(e => e.reportUrl);
+  const noReportUrlRows = selectedRows.filter((e) => !e.reportUrl);
+  const hasReportUrlRows = selectedRows.filter((e) => e.reportUrl);
 
   try {
     // 1. reportUrl 为空的：静默打印上传（usePrintRecordUploader 内部自动调用 reportPassInHIS）
@@ -501,30 +523,30 @@ const handleReportHIS = async () => {
       await openTemplatePrint({
         rowData: noReportUrlRows,
         silent: true,
-        silentAction: 'upload',
+        silentAction: "upload",
         showLoading: false,
-        idField: 'id',
+        idField: "id"
       });
     }
 
     // 2. reportUrl 存在的：直接调用 reportPassInHIS 回传
     if (hasReportUrlRows.length) {
-      const hisRes = await reportPassInHIS(hasReportUrlRows.map(e => String(e.id)));
+      const hisRes = await reportPassInHIS(hasReportUrlRows.map((e) => String(e.id)));
       if (hisRes.code === 200) {
-        console.log('报告传HIS成功:', hisRes);
+        console.log("报告传HIS成功:", hisRes);
       } else {
-        console.error('报告传HIS失败:', hisRes);
-        ElMessage.error('部分报告回传HIS失败');
+        console.error("报告传HIS失败:", hisRes);
+        ElMessage.error("部分报告回传HIS失败");
       }
     }
 
-    ElMessage.success('报告回传HIS处理完成');
+    ElMessage.success("报告回传HIS处理完成");
     handleDialogRefresh();
   } catch (error) {
-    console.error('报告回传HIS失败：', error);
-    ElMessage.error('报告回传HIS失败');
+    console.error("报告回传HIS失败：", error);
+    ElMessage.error("报告回传HIS失败");
   }
-}
+};
 
 // ==================== 按钮操作方法 ====================
 
@@ -577,31 +599,22 @@ const handleNew = () => {
  */
 const handleSave = async () => {
   try {
-    // 从 YbBaseInfo 表单组件获取用户编辑的数据
     const formResult = await leftCompRef.value?.getBaseFormData();
-
     if (!formResult || !formResult.success) {
       ElMessage.warning(formResult?.error || "请正确填写表单");
       return;
     }
-
-    // 判断是新增还是更新
     const isUpdate = !isAddStatus.value && leftClickSampleData.value && leftClickSampleData.value.id;
-
-    // 使用表单数据，而不是表格行数据
     const requestData = {
       ...formResult.data,
       id: isUpdate ? leftClickSampleData.value.id : "", // 更新时保留 id
       groupId: selectedGroup.value.groupId
     };
-
     if (isUpdate) {
-      // 更新样本
       const res = await ybjy_left_updateSample(requestData);
       if (res.code === 200) {
         ElMessage.success("更新成功");
         isAddStatus.value = false; // 退出新增状态
-        // 刷新列表并保持当前行选中状态
         if (leftCompRef.value?.refreshListAndKeepSelection) {
           await leftCompRef.value.refreshListAndKeepSelection(leftClickSampleData.value.id);
         } else {
@@ -609,7 +622,12 @@ const handleSave = async () => {
         }
       }
     } else {
-      // 新增样本
+      // 新增态直接挂右侧数据到新增样本请求里
+      if (rightCompRef.value?.getSubmitPayload) {
+        requestData.rightData = rightCompRef.value.getSubmitPayload();
+      }
+      requestData.newlyData = 1;
+      requestData.groupType = selectedGroup.value.groupType;
       const res = await ybjy_left_addSample(requestData);
       if (res.code === 200) {
         ElMessage.success("新增成功");
@@ -618,7 +636,7 @@ const handleSave = async () => {
       } else {
       }
     }
-  } catch (error) { }
+  } catch (error) {}
 };
 
 /**
@@ -688,7 +706,7 @@ const handleConfirm = async () => {
       ElMessage.success("检验确认成功");
       handleDialogRefresh();
     }
-  } catch (error) { }
+  } catch (error) {}
 };
 
 /**
@@ -745,7 +763,7 @@ const handleInitialReview = async () => {
                   silent: true,
                   silentAction: "upload",
                   showLoading: false,
-                  idField: 'id',
+                  idField: "id"
                 });
               } catch (printError) {
                 console.error("审核报告渲染失败:", printError);
@@ -762,7 +780,7 @@ const handleInitialReview = async () => {
         }
       }
     }
-  } catch (error) { }
+  } catch (error) {}
 };
 
 /**
@@ -814,7 +832,7 @@ const handleAudit = async () => {
               silent: true,
               silentAction: "upload",
               showLoading: false,
-              idField: 'id',
+              idField: "id"
             });
           } catch (printError) {
             console.error("审核报告渲染失败:", printError);
@@ -825,7 +843,7 @@ const handleAudit = async () => {
         }
       }
     }
-  } catch (error) { }
+  } catch (error) {}
 };
 
 /**
@@ -908,7 +926,7 @@ const handleCancelConfirm = async () => {
       ElMessage.success("取消确认成功");
       handleDialogRefresh();
     }
-  } catch (error) { }
+  } catch (error) {}
 };
 
 /**
@@ -956,7 +974,7 @@ const handleCancelAudit = async () => {
       ElMessage.success("取消审核成功");
       handleDialogRefresh();
     }
-  } catch (error) { }
+  } catch (error) {}
 };
 
 /**
@@ -987,7 +1005,7 @@ const handleRevokeReceipt = async () => {
       handleRefresh();
       leftCompRef.value.clearFilters(["sampleNo", "barcode"]);
     }
-  } catch (error) { }
+  } catch (error) {}
 };
 
 /**
@@ -1016,7 +1034,7 @@ const handleDelete = async () => {
       ElMessage.success("删除成功");
       handleDialogRefresh();
     }
-  } catch (error) { }
+  } catch (error) {}
 };
 
 /**
@@ -1039,7 +1057,7 @@ const handleRecoverDelete = async () => {
       ElMessage.success("恢复成功");
       handleDialogRefresh();
     }
-  } catch (error) { }
+  } catch (error) {}
 };
 
 /**
@@ -1156,7 +1174,7 @@ const handlePrintPreview = async () => {
       silent: false,
       showPrintBtn: true, // 显示打印按钮，用户可选择是否打印
       model: "preview", // 预览模式,
-      idField: 'id',
+      idField: "id"
     });
   }
 };
@@ -1205,7 +1223,7 @@ const handleReprintBarcode = async () => {
     const selectedRows = Array.isArray(leftClickSampleData.value) ? leftClickSampleData.value : [leftClickSampleData.value];
 
     await printBarcodeByVisitType(selectedRows, baseConfig);
-  } catch (error) { }
+  } catch (error) {}
 };
 
 /**

@@ -2,7 +2,7 @@
  * @Description: 手动分发弹窗
 -->
 <template>
-  <el-dialog v-model="visible" title="手动分发" width="1000px" :close-on-click-modal="false" @close="handleClose">
+  <el-dialog v-model="visible" title="手动分发" width="1000px" :close-on-click-modal="false" @close="handleClose" @opened="handleOpened">
     <!-- 表格区域 -->
     <div class="h-[400px]">
       <ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :is-loading="true" :highlight-current-row="false" :pagination-is-show="false" :index-type="true" />
@@ -49,6 +49,11 @@ const open = async (data = []) => {
     return;
   }
   currentLabApplyIds.value = labApplyIds;
+};
+
+// 弹窗打开完成后查询列表（确保首次打开时 tableRef 已挂载）
+const handleOpened = async () => {
+  if (!currentLabApplyIds.value.length) return;
   try {
     // 通过 ShowTable 统一触发接口拉取，直接使用接口返回数据
     await tableRef.value?.getList({}, true);

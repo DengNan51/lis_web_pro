@@ -42,6 +42,25 @@
     </div>
     <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
       <ShowTable ref="refRef" class="h-full" :columns="refColumns" :get-list-api="getRefList" :pagination-is-show="false">
+        <!-- 表头全选复选框 -->
+        <template #useFlag-header>
+          <div class="flex items-center justify-center gap-[4px]">
+            <el-checkbox :model-value="getHeaderCheckStatus('useFlag').allChecked" :indeterminate="getHeaderCheckStatus('useFlag').indeterminate" @change="(val) => handleHeaderCheckChange('useFlag', val)" />
+            <span>是否使用</span>
+          </div>
+        </template>
+        <template #defaultUseFlag-header>
+          <div class="flex items-center justify-center gap-[4px]">
+            <el-checkbox :model-value="getHeaderCheckStatus('defaultUseFlag').allChecked" :indeterminate="getHeaderCheckStatus('defaultUseFlag').indeterminate" @change="(val) => handleHeaderCheckChange('defaultUseFlag', val)" />
+            <span>默认采用</span>
+          </div>
+        </template>
+        <template #reportFlag-header>
+          <div class="flex items-center justify-center gap-[4px]">
+            <el-checkbox :model-value="getHeaderCheckStatus('reportFlag').allChecked" :indeterminate="getHeaderCheckStatus('reportFlag').indeterminate" @change="(val) => handleHeaderCheckChange('reportFlag', val)" />
+            <span>是否报告</span>
+          </div>
+        </template>
         <!-- 复选框插槽（列顺序靠前：是否使用 / 默认采用 / 是否报告） -->
         <template #useFlag="{ row }">
           <el-checkbox v-model="row.useFlag" :true-value="1" :false-value="0" />
@@ -67,6 +86,7 @@
             listName="records"
             pageSizeKey="pageSize"
             pageKey="pageNum"
+            size="small"
             :includeKeyword="true"
             disabled
             :defaults="[{ id: row.microbeId, tname: row.microbeName }]"
@@ -241,7 +261,7 @@ const getMicrobeList = async (params) => {
 const refreshMicrobe = (reset = false) => microbeRef.value?.getList({ keyword: microbeQuery.keyword }, reset);
 
 // 微生物表格行点击事件
-const handleMicrobeRowClick = (row, column, event) => {  
+const handleMicrobeRowClick = (row, column, event) => {
   // 如果点击的是同一行，则取消选中
   if (row && lastSelectedMicrobeId.value === row.id) {
     topWswRow.value = {};
@@ -267,10 +287,11 @@ const editable = ref(true);
 const isManualClearSelection = ref(false); // 标志位：是否是手动清空选中
 
 const refColumns = [
-  { prop: "useFlag", label: "是否使用", width: 72, align: "center" },
-  { prop: "defaultUseFlag", label: "默认采用", width: 72, align: "center" },
-  { prop: "reportFlag", label: "是否报告", width: 72, align: "center" },
-  { prop: "microbeId", label: "微生物名称", minWidth: 118 },
+  { prop: "useFlag", label: "是否使用", width: 100, align: "center" },
+  { prop: "defaultUseFlag", label: "默认采用", width: 100, align: "center" },
+  { prop: "reportFlag", label: "是否报告", width: 100, align: "center" },
+  // 微生物名称列需要容纳下拉框完整宽度，避免被单元格裁剪
+  { prop: "microbeId", label: "微生物名称", minWidth: 140 },
   { prop: "experimentalTypeName", label: "药敏实验类型", width: 102 },
   { prop: "antibioticName", label: "抗生素名称", minWidth: 118 },
   { prop: "sampleType", label: "样本类型", width: 108 },
@@ -297,6 +318,27 @@ const refColumns = [
 ];
 
 const refRef = ref();
+// 读取指定列的表头状态（全选/半选/未选）
+const getHeaderCheckStatus = (field) => {
+  const rows = refRef.value?.tableData || [];
+  if (!rows.length) {
+    return { allChecked: false, indeterminate: false };
+  }
+  const checkedCount = rows.filter((row) => Number(row?.[field]) == 1).length;
+  return {
+    allChecked: checkedCount == rows.length,
+    indeterminate: checkedCount > 0 && checkedCount < rows.length
+  };
+};
+
+// 点击表头复选框后，批量设置当前表格数据的勾选值
+const handleHeaderCheckChange = (field, checked) => {
+  const rows = refRef.value?.tableData || [];
+  rows.forEach((row) => {
+    row[field] = checked ? 1 : 0;
+  });
+};
+
 const getRefList = async (params) => {
   if (!props.selectedId) {
     return { code: 0, data: { records: [], total: 0 } };
@@ -312,15 +354,7 @@ const getRefList = async (params) => {
     microbeId: topWswRow.value?.id || "" //微生物ID
   });
 
-  // 列表加载后三个是否一律勾选
-  if (Array.isArray(res?.data?.records)) {
-    res.data.records = res.data.records.map((row) => ({
-      ...row,
-      useFlag: 1,
-      defaultUseFlag: 1,
-      reportFlag: 1
-    }));
-  }
+  // 保持接口返回的勾选状态，不在前端覆盖 useFlag/defaultUseFlag/reportFlag
 
   return res;
 };

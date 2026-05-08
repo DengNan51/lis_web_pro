@@ -1,0 +1,379 @@
+<template>
+  <div class="h-full w-full flex flex-col overflow-hidden bg-white">
+    <div class="h-[56px] bg-[#f9fafb] px-[12px] flex items-center gap-[12px] border-b border-[#e7e7e7]">
+      <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入患者条码号,门诊号,住院号" clearable class="w-[273px]" />
+      <div class="flex items-center gap-[8px] w-[323px]">
+        <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.6)]">日期范围</span>
+        <el-date-picker v-model="queryForm.dateRange" type="daterange" range-separator="~" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY/MM/DD" class="w-[260px]" />
+      </div>
+      <el-radio-group v-model="queryForm.deliveryStatus">
+        <el-radio :value="0">未外送</el-radio>
+        <el-radio :value="1">已外送</el-radio>
+      </el-radio-group>
+      <el-button type="primary" @click="handleSearch">查询</el-button>
+      <el-button @click="handleReset">重置</el-button>
+    </div>
+
+    <div class="px-[12px] py-[12px] flex-1 overflow-hidden flex flex-col">
+      <div class="flex items-center justify-between">
+        <div class="h-[24px] w-[110px] px-[8px] py-[3px] bg-gradient-to-l from-[rgba(228,235,255,0)] to-[#e4ebff] flex items-center">
+          <span class="text-[14px] font-[600] leading-[22px] text-[rgba(0,0,0,0.9)]">样本明细</span>
+        </div>
+      </div>
+      <div class="pt-[12px] pb-[12px] flex items-center justify-between">
+        <div class="flex items-center gap-[12px]">
+          <el-button type="primary" @click="handleOutbound">外送</el-button>
+          <el-button type="primary" @click="handleOutboundPack">外送打包</el-button>
+          <el-button @click="handlePrintBarcode">重打条码</el-button>
+          <el-button class="danger-outline-btn" @click="handleReturnSample">退回样本</el-button>
+        </div>
+        <div class="px-[8px] py-[4px] rounded-[4px] text-[14px] text-[rgba(0,0,0,0.9)] leading-[22px]">
+          共计样本
+          <span class="text-[#3562ec]">{{ sampleTableData.length }}</span>
+          例
+          <span class="ml-[12px]">
+            血液:
+            <span class="text-[#3562ec]">{{ sampleStats.blood }}</span>
+          </span>
+          <span class="ml-[12px]">
+            尿液:
+            <span class="text-[#3562ec]">{{ sampleStats.urine }}</span>
+          </span>
+          <span class="ml-[12px]">
+            大便:
+            <span class="text-[#3562ec]">{{ sampleStats.stool }}</span>
+          </span>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-hidden">
+        <ShowTable ref="tableRef" class="ybws-table h-full" :columns="sampleColumns" :pagination-is-show="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" :is-loading="true" :get-list-api="getListApi" @handleRowClick="handleRowClick">
+          <template #statusText="{ row }">
+            <span :class="row.statusText == '已外送' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ row.statusText }}</span>
+          </template>
+        </ShowTable>
+      </div>
+
+      <div class="mt-[12px]">
+        <div class="flex items-center gap-[4px] mb-[12px]">
+          <div class="h-[24px] w-[110px] px-[8px] py-[3px] bg-gradient-to-l from-[rgba(228,235,255,0)] to-[#e4ebff] flex items-center">
+            <span class="text-[14px] font-[600] leading-[22px] text-[rgba(0,0,0,0.9)]">包裹列表</span>
+          </div>
+          <el-button type="primary" @click="handleOutboundSelectedPackages">外送所选包裹</el-button>
+          <el-button type="primary" @click="handleCancelPack()">取消打包</el-button>
+        </div>
+        <div class="flex items-center gap-[12px]">
+          <div class="package-card p-[16px]" :class="packageItem.statusText == '已外送' ? 'w-[412px]' : 'w-[298px]'" v-for="packageItem in packageList" :key="packageItem.packageNo">
+            <div class="flex items-center justify-between">
+              <el-checkbox v-model="packageItem.checked">{{ packageItem.packageNo }}</el-checkbox>
+              <el-tag :type="packageItem.statusText == '已外送' ? 'success' : 'warning'">{{ packageItem.statusText }}</el-tag>
+            </div>
+            <div class="text-[14px] text-[rgba(0,0,0,0.6)] mt-[20px]">总数 {{ packageItem.samples.length }}</div>
+            <div class="flex items-center gap-[36px] mt-[20px] w-full">
+              <template v-if="packageItem.statusText == '已外送'">
+                <el-button @click="handleCancelPack(packageItem.packageNo)">
+                  <img :src="packageActionIcon" alt="" class="package-action-icon" />
+                  取消打包
+                </el-button>
+                <el-button @click="handleViewPackage(packageItem.packageNo)">
+                  <img :src="packageActionIcon" alt="" class="package-action-icon" />
+                  查看
+                </el-button>
+                <el-button type="primary" disabled class="!bg-[#b5c7ff] !border-[#b5c7ff] !text-[rgba(255,255,255,0.9)] !cursor-not-allowed">
+                  <img :src="outboundPackageIcon" alt="" class="package-action-icon" />
+                  外送此包裹
+                </el-button>
+              </template>
+              <template v-else>
+                <el-button @click="handleViewBarcode(packageItem.packageNo)">查看条码</el-button>
+                <el-button type="primary" @click="handleOutboundOnePackage(packageItem.packageNo)">
+                  <img :src="outboundPackageIcon" alt="" class="package-action-icon" />
+                  外送此包裹
+                </el-button>
+              </template>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="mt-[12px]">
+        <div class="flex items-center gap-[12px] mb-[8px]">
+          <div class="h-[24px] w-[144px] px-[8px] py-[3px] bg-gradient-to-l from-[rgba(228,235,255,0)] to-[#e4ebff] flex items-center">
+            <span class="text-[14px] font-[600] leading-[22px] text-[rgba(0,0,0,0.9)]">当前包裹内样本条码</span>
+          </div>
+          <div class="text-[14px] leading-[22px] text-[rgba(0,0,0,0.9)]">
+            共
+            <span class="text-[#3562ec]">{{ currentPackageSamples.length }}</span>
+            个条码
+          </div>
+          <div class="text-[14px] leading-[22px] text-[#3562ec]">未外送{{ currentPackageUndeliveredCount }}个条码</div>
+        </div>
+        <div class="flex gap-[12px] flex-wrap">
+          <div class="barcode-pill" v-for="sampleItem in currentPackageSamples" :key="sampleItem.barcode">{{ sampleItem.barcode }}&nbsp;&nbsp;{{ sampleItem.patientName }}</div>
+          <div class="text-[14px] leading-[22px] text-[rgba(0,0,0,0.4)]" v-if="!currentPackageSamples.length">当前包裹暂无样本条码</div>
+        </div>
+      </div>
+    </div>
+    <PackDialog ref="packDialogRef" />
+  </div>
+</template>
+
+<script setup>
+import { ref, computed, onMounted } from "vue";
+import ShowTable from "@/components/showTable/index.vue";
+import PackDialog from "./components/packDialog.vue";
+import packageActionIcon from "@/assets/svgicon/package_action.svg";
+import outboundPackageIcon from "@/assets/svgicon/outbound_package.svg";
+import { Search } from "@element-plus/icons-vue";
+
+const queryForm = ref({
+  keyword: "",
+  dateRange: ["2022/10/24", "2022/11/15"],
+  deliveryStatus: 0
+});
+const packageList = ref([
+  {
+    packageNo: "PKG-001",
+    checked: false,
+    statusText: "已外送",
+    samples: [
+      { statusText: "已外送", barcode: "10001", deptName: "内科", sendOrg: "XX检测中心", patientName: "张三", gender: "男", registerNo: "DJ1001", sampleType: "血液", visitType: "门诊", sampleGroup: "生化组", sendItem: "血常规" },
+      { statusText: "已外送", barcode: "10003", deptName: "内科", sendOrg: "XX检测中心", patientName: "王五", gender: "男", registerNo: "DJ1003", sampleType: "血液", visitType: "住院", sampleGroup: "免疫组", sendItem: "肝功" }
+    ]
+  },
+  {
+    packageNo: "PKG-002",
+    checked: false,
+    statusText: "未外送",
+    samples: [
+      { statusText: "未外送", barcode: "10002", deptName: "外科", sendOrg: "XX检测中心", patientName: "李四", gender: "女", registerNo: "DJ1002", sampleType: "尿液", visitType: "住院", sampleGroup: "免疫组", sendItem: "尿沉渣" },
+      { statusText: "未外送", barcode: "10011", deptName: "急诊", sendOrg: "XX检测中心", patientName: "赵六", gender: "女", registerNo: "DJ1011", sampleType: "大便", visitType: "门诊", sampleGroup: "生化组", sendItem: "便常规" }
+    ]
+  }
+]);
+const currentPackageCode = ref("PKG-001");
+const tableRef = ref();
+const packDialogRef = ref();
+const sampleColumns = ref([
+  { prop: "statusText", label: "状态", width: 95, align: "center" },
+  { prop: "barcode", label: "条码号", width: 126 },
+  { prop: "deptName", label: "所属科室", width: 154 },
+  { prop: "sendOrg", label: "外送机构" },
+  { prop: "patientName", label: "姓名" },
+  { prop: "gender", label: "性别" },
+  { prop: "registerNo", label: "登记号" },
+  { prop: "sampleType", label: "样本类型" },
+  { prop: "visitType", label: "就诊类型" },
+  { prop: "sampleGroup", label: "采样组" },
+  { prop: "sendItem", label: "外送项目" }
+]);
+
+const sampleTableData = computed(() => {
+  return packageList.value.flatMap((packageItem) => {
+    return packageItem.samples.map((sampleItem) => {
+      return {
+        ...sampleItem,
+        packageNo: packageItem.packageNo
+      };
+    });
+  });
+});
+// 表格查询接口
+// 先使用本地写死数据模拟接口返回
+const getListApi = () => {
+  return Promise.resolve({
+    code: 0,
+    data: sampleTableData.value
+  });
+};
+
+const currentPackage = computed(() => {
+  return packageList.value.find((packageItem) => packageItem.packageNo == currentPackageCode.value);
+});
+
+const currentPackageSamples = computed(() => {
+  if (!currentPackage.value) {
+    return [];
+  }
+  return currentPackage.value.samples;
+});
+
+const currentPackageUndeliveredCount = computed(() => {
+  return currentPackageSamples.value.filter((sampleItem) => sampleItem.statusText != "已外送").length;
+});
+
+const sampleStats = computed(() => {
+  const blood = sampleTableData.value.filter((item) => item.sampleType == "血液").length;
+  const urine = sampleTableData.value.filter((item) => item.sampleType == "尿液").length;
+  const stool = sampleTableData.value.filter((item) => item.sampleType == "大便").length;
+  return {
+    blood,
+    urine,
+    stool
+  };
+});
+
+// 查询按钮事件
+// 按筛选条件查询外送样本
+const handleSearch = () => {
+  console.log("查询外送样本", queryForm.value);
+};
+
+// 重置按钮事件
+// 重置筛选条件
+const handleReset = () => {
+  queryForm.value = {
+    keyword: "",
+    dateRange: ["2022/10/24", "2022/11/15"],
+    deliveryStatus: 0
+  };
+};
+
+// 外送按钮事件
+// 外送操作入口
+const handleOutbound = () => {
+  console.log("外送");
+};
+
+// 外送打包按钮事件
+// 外送打包操作入口
+const handleOutboundPack = () => {
+  packDialogRef.value.open({
+    samples: currentPackageSamples.value,
+    packageNo: currentPackageCode.value
+  });
+};
+
+// 重打条码按钮事件
+// 重打条码操作入口
+const handlePrintBarcode = () => {
+  console.log("重打条码");
+};
+
+// 退回样本按钮事件
+// 退回样本操作入口
+const handleReturnSample = () => {
+  console.log("退回样本");
+};
+
+// 外送所选包裹按钮事件
+// 对勾选包裹执行外送
+const handleOutboundSelectedPackages = () => {
+  packageList.value.forEach((packageItem) => {
+    if (packageItem.checked) {
+      packageItem.samples.forEach((sampleItem) => {
+        sampleItem.statusText = "已外送";
+      });
+      packageItem.statusText = "已外送";
+    }
+  });
+};
+
+// 取消打包按钮事件
+// 取消单个包裹或勾选包裹的外送状态
+const handleCancelPack = (packageNo) => {
+  packageList.value.forEach((packageItem) => {
+    const needCancel = packageNo ? packageItem.packageNo == packageNo : packageItem.checked;
+    if (needCancel) {
+      packageItem.samples.forEach((sampleItem) => {
+        sampleItem.statusText = "未外送";
+      });
+      packageItem.statusText = "未外送";
+    }
+  });
+};
+
+// 查看包裹按钮事件
+// 切换当前包裹
+const handleViewPackage = (packageNo) => {
+  currentPackageCode.value = packageNo;
+};
+
+// 查看条码按钮事件
+// 切换当前包裹并展示条码
+const handleViewBarcode = (packageNo) => {
+  currentPackageCode.value = packageNo;
+};
+
+// 外送单个包裹按钮事件
+// 对单个包裹执行外送
+const handleOutboundOnePackage = (packageNo) => {
+  const targetPackage = packageList.value.find((packageItem) => packageItem.packageNo == packageNo);
+  if (!targetPackage) {
+    return;
+  }
+  targetPackage.samples.forEach((sampleItem) => {
+    sampleItem.statusText = "已外送";
+  });
+  targetPackage.statusText = "已外送";
+  currentPackageCode.value = packageNo;
+};
+
+// 表格行点击事件
+// 点击样本明细时同步切换当前包裹
+const handleRowClick = (row) => {
+  currentPackageCode.value = row.packageNo;
+};
+// 组件初始化
+// 首次进入页面主动触发表格查询
+onMounted(() => {
+  tableRef.value.getList();
+});
+</script>
+
+<style scoped lang="scss">
+.danger-outline-btn {
+  border: 1px solid #d54941;
+  color: #d54941;
+  background: #fff;
+}
+.danger-outline-btn:hover {
+  color: #d54941;
+  border-color: #d54941;
+  background: #fff;
+}
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 50px;
+  height: 24px;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  border: 0.5px solid;
+  font-size: 12px;
+  line-height: 20px;
+}
+.status-tag-success {
+  color: #2ba471;
+  background: #e3f9e9;
+  border-color: #92dab2;
+}
+.status-tag-warning {
+  color: #e37318;
+  background: #fff1e9;
+  border-color: #ffd9c2;
+}
+.package-card {
+  border-radius: 12px;
+  border: 1px solid #e7e7e7;
+  background: #fff;
+}
+.ybws-table :deep(.el-table__header th.el-table__cell) {
+  background: #f3f3f3;
+}
+.barcode-pill {
+  height: 38px;
+  padding: 4px 12px;
+  border: 1px solid #d9e1ff;
+  border-radius: 8px;
+  background: #f2f3ff;
+  color: rgba(0, 0, 0, 0.9);
+  line-height: 30px;
+  font-size: 14px;
+}
+.package-action-icon {
+  width: 14px;
+  height: 14px;
+  margin-right: 4px;
+}
+</style>

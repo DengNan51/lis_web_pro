@@ -70,14 +70,19 @@ const tabList = [
     name: "syyqjg",
     label: "所有仪器结果",
     component: defineAsyncComponent(() => import("./Tab_syyqjg.vue"))
-  }
+  },
+  // {
+  //   name: "hbjyd",
+  //   label: "合并",
+  //   component: defineAsyncComponent(() => import("./Tab_hbjyd.vue"))
+  // }
 ];
 
 // 可见的标签页列表（根据 isShow_lsdb 过滤）
 const visibleTabList = computed(() => {
-  return tabList.filter(tab => {
+  return tabList.filter((tab) => {
     // 如果是历史对比页签，根据 isShow_lsdb 控制
-    if (tab.name === 'lsdb') {
+    if (tab.name === "lsdb") {
       return isShow_lsdb.value;
     }
     // 其他页签始终显示
@@ -116,9 +121,9 @@ watch(
     // 检查是否真的有变化（比对 id 或 sampleNo）
     const oldId = oldVal?.id || oldVal?.sampleNo;
     const newId = newVal?.id || newVal?.sampleNo;
-console.log('oldId',oldId)
-console.log('newId',newId)
-console.log('newId && oldId !== newId',newId && oldId !== newId)
+    console.log("oldId", oldId);
+    console.log("newId", newId);
+    console.log("newId && oldId !== newId", newId && oldId !== newId);
     if (newId && oldId !== newId) {
       // 由于使用了 v-if，当前激活的 tab 会自动响应 sampleData 变化
       // 因为子组件的 watch 会触发
@@ -132,13 +137,13 @@ console.log('newId && oldId !== newId',newId && oldId !== newId)
 const getXtcsDicts = async () => {
   try {
     const res = await getGroupSystemCodesApi({
-      codes: ['cgjy_017'], // 参数编码（固定值） 常规是cgjy_017
+      codes: ["cgjy_017"], // 参数编码（固定值） 常规是cgjy_017
       testGroupId: props.groupId
     });
     // '0' 隐藏, '1' 显示
-    isShow_lsdb.value = res?.data.cgjy_017.paramValue === '1'
+    isShow_lsdb.value = res?.data.cgjy_017.paramValue === "1";
   } catch (error) {
-    console.error('获取历史对比配置失败:', error);
+    console.error("获取历史对比配置失败:", error);
     isShow_lsdb.value = true; // 默认显示
   }
 };

@@ -24,7 +24,7 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive, onMounted, nextTick } from "vue";
+import { ref, computed } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { useDicts } from "@/hooks/useDicts.js";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
@@ -42,8 +42,6 @@ const formRef = ref();
 
 // 表单数据
 const form = defineModel();
-
-const patientOrgIdRef = ref();
 
 // 表单配置
 const formConfig = computed(() => [
@@ -130,7 +128,8 @@ const formConfig = computed(() => [
         validator: (rule, value, callback) => {
           if (!value) {
             callback(new Error("请输入年龄"));
-          } else if (!form.value.ageUnit) {
+          // 年龄单位允许 0，仅拦截空值
+          } else if (form.value.ageUnit != 0 && !form.value.ageUnit) {
             callback(new Error("请选择年龄单位"));
           } else {
             callback();
@@ -234,7 +233,6 @@ const formConfig = computed(() => [
     labelPosition: "left",
     rules: [{ required: true, message: "请选择", trigger: "change" }],
     attrs: (form) => ({
-      ref: (el) => (patientOrgIdRef.value = patientOrgIdRef),
       placeholder: "请选择",
       label: "orgName",
       value: "id",
@@ -268,10 +266,6 @@ const formConfig = computed(() => [
     events: {}
   }
 ]);
-
-onMounted(() => {
-  nextTick(() => {});
-});
 
 defineExpose({
   validate: (...args) => formRef.value.validate(...args),

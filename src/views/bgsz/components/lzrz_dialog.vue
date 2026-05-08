@@ -5,8 +5,6 @@ import { getLogList } from "@/api/server/bgsz/bgsz.js";
 
 const visible = ref();
 
-const tables = ref([]);
-
 const columns = computed(() => [
   {
     prop: "action",
@@ -56,13 +54,8 @@ const tableRef = ref();
 const open = () => {
   visible.value = true;
   nextTick(() => {
-    console.log(tableRef.value);
     tableRef.value.getList();
   });
-};
-
-const resetData = () => {
-  tables.value = [];
 };
 
 defineExpose({
@@ -71,7 +64,7 @@ defineExpose({
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="条码示踪" destroy-on-close close-on-click-modal @close="resetData()">
+  <el-dialog v-model="visible" title="条码示踪" destroy-on-close close-on-click-modal>
     <div class="flex h-[60vh]">
       <ShowTable ref="tableRef" :columns="columns" :getListApi="getData" />
     </div>

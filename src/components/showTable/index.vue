@@ -46,6 +46,7 @@ const columns = [
         :show-header="props.showHeader"
         :highlight-current-row="props.highlightCurrentRow"
         :row-style="props.rowStyle"
+        :cell-style="props.cellStyle"
         :span-method="props.spanMethod"
         :header-cell-style="props.headerCellStyle"
         @current-change="handleCurrentChange"
@@ -109,6 +110,7 @@ const props = defineProps({
   pageOrgin: { type: String, default: "" }, //来自哪个页面
   spanMethod: { type: Function, default: null }, //合并行或列的方法
   headerCellStyle: { type: Function, default: null }, //表头单元格样式
+  cellStyle: { type: Function, default: null }, //表体单元格样式
   rowStyle: {
     type: Function,
     default: ({ row, rowIndex }) => {

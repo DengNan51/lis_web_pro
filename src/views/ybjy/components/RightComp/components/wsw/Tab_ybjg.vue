@@ -203,7 +203,7 @@ const handleAction = (action) => {
 
   switch (action) {
     case "新增项目":
-      dialogAddItemRef.value?.open(props.sampleData);
+      dialogAddItemRef.value?.open(props.sampleData, props.groupId);
       break;
     case "保存":
       handleSave();

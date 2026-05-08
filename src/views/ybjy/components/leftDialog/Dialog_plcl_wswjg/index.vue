@@ -33,8 +33,10 @@
             <el-input v-model="queryForm.sampleNoStart" class="!w-[80px]" />
             <span>—</span>
             <el-input v-model="queryForm.sampleNoEnd" class="!w-[80px]" />
-            <el-button type="primary" @click="handleCandidateQuery">查询</el-button>
-            <el-button type="primary" :disabled="candidateSelection.length == 0" @click="handleAddChosen">添加</el-button>
+            <div>
+              <el-button type="primary" @click="handleCandidateQuery">查询</el-button>
+              <el-button type="primary" :disabled="candidateSelection.length == 0" @click="handleAddChosen">添加</el-button>
+            </div>
           </div>
           <div class="flex-1">
             <ShowTable
