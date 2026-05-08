@@ -96,11 +96,12 @@
                 </template>
                 <template #clinical>
                   <!-- 单选 -->
-                  <el-radio-group v-model="formData.clinical">
+                  <el-radio-group v-model="formData.clinical" @change="handleClinicalChange">
                     <el-radio value="1">
                       <template #default>
-                        <span>失控处理后值</span>
-                        <el-input v-model="formData.outOfControlHandleValue" placeholder="请输入" class="w-[100px] ml-[6px]" />
+                        <span>失控调整值</span>
+                        <el-input v-model="formData.outOfControlHandleValue" placeholder="请输入" class="w-[100px] ml-[6px]" :disabled="formData.clinical != '1'" @change="handleOutOfControlHandleValueChange" />
+                        <el-checkbox v-model="formData.adjustValueParticipateCalc" class="ml-[8px]" :disabled="formData.clinical != '1' || !hasOutOfControlHandleValue">调整值参与运算</el-checkbox>
                       </template>
                     </el-radio>
                     <el-radio value="2">采用现有值</el-radio>
@@ -388,9 +389,34 @@ const emptyFormData = {
   remarkIds: [],
   auditOpinion: [], // 审核意见
   clinical: "2", // 临床选项：1-失控处理后值，2-采用现有值
-  outOfControlHandleValue: "" // 失控处理后值
+  outOfControlHandleValue: "", // 失控处理后值
+  adjustValueParticipateCalc: false // 调整值是否参与运算
 };
 const formData = reactive({ ...emptyFormData });
+
+/**
+ * 计算：失控调整值是否有值
+ */
+const hasOutOfControlHandleValue = computed(() => !!formData.outOfControlHandleValue);
+
+/**
+ * 失控调整值变化时，同步调整“参与运算”状态
+ */
+const handleOutOfControlHandleValueChange = () => {
+  if (!formData.outOfControlHandleValue) {
+    formData.adjustValueParticipateCalc = false;
+  }
+};
+
+/**
+ * 临床选项切换时，同步调整“参与运算”状态
+ */
+const handleClinicalChange = () => {
+  if (formData.clinical != "1") {
+    formData.outOfControlHandleValue = "";
+    formData.adjustValueParticipateCalc = false;
+  }
+};
 
 const clearSelectedState = () => {
   currentRow.value = null;
@@ -530,6 +556,7 @@ const handleRowClick = (row) => {
   formData.outOfAuditTime = row.outOfAuditTime || "";
   formData.outOfIsProcessed = row.outOfIsProcessed;
   formData.outOfControlHandleValue = row.outOfControlHandleValue || null;
+  formData.adjustValueParticipateCalc = !!row.isParticipate;
 
   // 后端返回的是字符串，需要解析为数组
   formData.reasonIds = row.outOfControlReason ? row.outOfControlReason.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
@@ -538,7 +565,7 @@ const handleRowClick = (row) => {
   formData.clinicalImpactIds = row.outOfClinicAffect ? row.outOfClinicAffect.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
   formData.remarkIds = row.outOfControlRemark ? row.outOfControlRemark.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
   formData.auditOpinion = row.outOfAuditOpinion ? row.outOfAuditOpinion.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
-  formData.clinical = row.clinical || "2";
+  formData.clinical = row.isAdjustReportValue ? "1" : "2";
 };
 
 const handleMonthChange = (value) => {
@@ -619,6 +646,10 @@ const handelConfig = async (action) => {
           ElMessage.warning("请输入失控处理后值");
           return false;
         }
+        if (formData.adjustValueParticipateCalc && !formData.outOfControlHandleValue) {
+          ElMessage.warning("调整值参与运算时，失控调整值不能为空");
+          return false;
+        }
         // 构建失控处理请求参数
         const params = {
           id: currentRow.value.id,
@@ -627,7 +658,9 @@ const handelConfig = async (action) => {
           outOfPreventMeasure: formData.preventionIds?.map((item) => item.name).join("、") || "",
           outOfClinicAffect: formData.clinicalImpactIds?.map((item) => item.name).join("、") || "",
           outOfControlRemark: formData.remarkIds?.map((item) => item.name).join("、") || "",
-          outOfControlHandleValue: formData.clinical == "1" ? formData.outOfControlHandleValue : ""
+          outOfControlHandleValue: formData.clinical == "1" ? formData.outOfControlHandleValue : "",
+          isAdjustReportValue: formData.clinical == "1",
+          isParticipate: formData.clinical == "1" && formData.adjustValueParticipateCalc
         };
         await skcl_skcl(params);
         ElMessage.success("失控处理成功");
