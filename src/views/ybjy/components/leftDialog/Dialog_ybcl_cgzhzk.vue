@@ -23,7 +23,9 @@
       <!-- 表格区域 -->
       <div class="table-wrapper">
         <div class="mb-2 text-sm font-medium">核对转换质控的申请单</div>
-        <ShowTable ref="tableRef" :columns="columns" :data="tableData" :pagination-is-show="false" :border="true" :index-type="true" />
+        <div style="height: 300px">
+          <ShowTable ref="tableRef" :columns="columns" :data="tableData" :pagination-is-show="false" :border="true" :index-type="true" />
+        </div>
       </div>
     </div>
 
