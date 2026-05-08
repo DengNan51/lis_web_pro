@@ -468,6 +468,57 @@ const initChart = () => {
     return seriesColor || dataItem.color || "#5470c6";
   };
 
+  // 统一提取点的 y 值（兼容 value/measuredValue 两种结构）
+  const getPointYValue = (point) => {
+    if (!point) return undefined;
+    if (point.measuredValue !== undefined) return Number(point.measuredValue);
+    if (Array.isArray(point.value)) return Number(point.value[1]);
+    if (point.value !== undefined) return Number(point.value);
+    return undefined;
+  };
+
+  // 统一提取点的 x 轴索引（兼容 index/value[0]）
+  const getPointXIndex = (point) => {
+    if (!point) return undefined;
+    if (point.index !== undefined) return Number(point.index);
+    if (Array.isArray(point.value)) return Number(point.value[0]);
+    return undefined;
+  };
+
+  // 按当前 hovered 点坐标聚合同坐标重复点，确保 tooltip 能同时展示
+  const collectSamePositionPoints = (currentPoint, currentSeriesName) => {
+    const xIndex = getPointXIndex(currentPoint);
+    const yValue = getPointYValue(currentPoint);
+    if (xIndex === undefined || yValue === undefined) return [];
+
+    const result = [];
+    const yTolerance = 1; // 设置允许的 Y 轴误差范围
+
+    seriesProcessedData.forEach((seriesItem) => {
+      if (seriesItem.seriesName == "_markLineCarrier_") return;
+
+      const allPoints = [...(seriesItem.normalData || []), ...(seriesItem.excludedData || [])];
+      allPoints.forEach((pointItem) => {
+        const pointX = getPointXIndex(pointItem);
+        const pointY = getPointYValue(pointItem);
+        if (pointX === undefined || pointY === undefined) return;
+        if (pointX == xIndex && Math.abs(pointY - yValue) <= yTolerance) {
+          result.push({
+            seriesName: seriesItem.seriesName,
+            item: pointItem
+          });
+        }
+      });
+    });
+
+    // 当前系列优先展示在最上方，便于和鼠标指向保持一致
+    return result.sort((a, b) => {
+      if (a.seriesName == currentSeriesName && b.seriesName != currentSeriesName) return -1;
+      if (a.seriesName != currentSeriesName && b.seriesName == currentSeriesName) return 1;
+      return 0;
+    });
+  };
+
   // 生成散点图里的单个点数据
   const createScatterPoint = (dataItem, seriesColor) => {
     let processedValue = dataItem.value;
@@ -546,18 +597,31 @@ const initChart = () => {
         if (!item) return "";
 
         let html = '<div style="text-align:left;line-height:1.8;">';
-        html += `<div style="margin-bottom:8px;font-weight:600;">${param.seriesName}</div>`;
+        const samePositionPoints = collectSamePositionPoints(item, param.seriesName);
 
-        if (item.measuredValue !== undefined) {
-          html += `<div>测量值: <strong>${item.measuredValue}</strong></div>`;
-        } else if (item.value !== undefined) {
-          html += `<div>测量值: <strong>${Array.isArray(item.value) ? item.value[1] : item.value}</strong></div>`;
+        if (samePositionPoints.length > 1) {
+          html += `<div style="margin-bottom:8px;font-weight:600;">重复点(${samePositionPoints.length})</div>`;
+          samePositionPoints.forEach((pointInfo) => {
+            const pointItem = pointInfo.item;
+            const measuredValue = getPointYValue(pointItem);
+            html += `<div style="margin-top:4px;padding-top:4px;border-top:1px solid #f0f0f0;">`;
+            html += `<div>系列: <strong>${pointInfo.seriesName}</strong></div>`;
+            if (measuredValue !== undefined) html += `<div>测量值: <strong>${measuredValue}</strong></div>`;
+            if (pointItem.date) html += `<div>日期: ${pointItem.date}</div>`;
+            if (pointItem.batchName) html += `<div>批号: ${pointItem.batchName}</div>`;
+            if (pointItem.operator) html += `<div>操作者: ${pointItem.operator}</div>`;
+            if (pointItem.remark) html += `<div>备注: ${pointItem.remark}</div>`;
+            html += `</div>`;
+          });
+        } else {
+          html += `<div style="margin-bottom:8px;font-weight:600;">${param.seriesName}</div>`;
+          const measuredValue = getPointYValue(item);
+          if (measuredValue !== undefined) html += `<div>测量值: <strong>${measuredValue}</strong></div>`;
+          if (item.date) html += `<div>日期: ${item.date}</div>`;
+          if (item.batchName) html += `<div>批号: ${item.batchName}</div>`;
+          if (item.operator) html += `<div>操作者: ${item.operator}</div>`;
+          if (item.remark) html += `<div>备注: ${item.remark}</div>`;
         }
-
-        if (item.date) html += `<div>日期: ${item.date}</div>`;
-        if (item.batchName) html += `<div>批号: ${item.batchName}</div>`;
-        if (item.operator) html += `<div>操作者: ${item.operator}</div>`;
-        if (item.remark) html += `<div>备注: ${item.remark}</div>`;
 
         html += "</div>";
         return html;
