@@ -29,7 +29,7 @@
     <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
       <div class="flex items-center gap-2">
         <el-button type="primary" @click="handelConfig('db')">打包</el-button>
-        <el-button @click="handelConfig('ysd')">运送单</el-button>
+        <!-- <el-button @click="handelConfig('ysd')">运送单</el-button> -->
         <el-button @click="handelConfig('yyqj')">预约取件</el-button>
         <el-button @click="handelConfig('print_cdtm')">重打条码</el-button>
         <el-button @click="handelConfig('thbb')">退回标本</el-button>
@@ -58,8 +58,8 @@
       </ShowTable>
     </div>
 
-    <!-- 运送单弹窗 -->
-    <Dialog_ysd ref="dialogYsdRef" @refresh="handleSearch" />
+    <!-- 运送单弹窗（按需求注释保留代码） -->
+    <!-- <Dialog_ysd ref="dialogYsdRef" @refresh="handleSearch" /> -->
 
     <!-- 重打条码弹窗 -->
     <Dialog_cdtm ref="dialogCdtmRef" :title="printDialogTitle" :columns="printDialogColumns" @refresh="handleSearch" />

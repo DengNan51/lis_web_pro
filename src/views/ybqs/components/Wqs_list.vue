@@ -29,7 +29,7 @@
         <el-button type="primary" @click="handelConfig('ybqs')">签收窗口</el-button>
         <el-button type="primary" @click="handelConfig('qrqs')">确认签收</el-button>
         <el-button @click="handelConfig('sqd')">申请单</el-button>
-        <el-button @click="handelConfig('ysd')">运送单</el-button>
+        <!-- <el-button @click="handelConfig('ysd')">运送单</el-button> -->
         <el-button @click="handelConfig('print_zdzm')">重打条码</el-button>
         <el-button @click="handelConfig('tbsb')">退回标本</el-button>
       </div>
@@ -63,8 +63,8 @@
     <!-- 申请单弹窗 -->
     <Dialog_sqd ref="templatePrintRef" />
 
-    <!-- 运送单弹窗 -->
-    <Dialog_ysd ref="dialogYsdRef" @refresh="handleSearch" />
+    <!-- 运送单弹窗（按需求注释保留代码） -->
+    <!-- <Dialog_ysd ref="dialogYsdRef" @refresh="handleSearch" /> -->
 
     <!-- 退回标本弹窗 -->
     <Dialog_thbb ref="dialogThbbRef" :status="4" @refresh="handleSearch" />

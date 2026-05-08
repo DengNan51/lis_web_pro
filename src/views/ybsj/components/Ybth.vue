@@ -48,7 +48,7 @@
       <div class="flex items-center gap-2">
         <el-button type="primary" @click="handleConfig('sjwc')" v-if="businessPermission.qcl_010.paramValue != '0'">送检完成</el-button>
         <el-button @click="handleConfig('pack')">打包</el-button>
-        <el-button @click="handleConfig('ysd')">运送单</el-button>
+        <!-- <el-button @click="handleConfig('ysd')">运送单</el-button> -->
         <el-button @click="handleConfig('print_cdtm')">重打条码</el-button>
         <el-button @click="handleConfig('zf')">作废条码</el-button>
       </div>
@@ -81,8 +81,8 @@
     <!-- 打包弹框 -->
     <Dialog_db ref="dialogDbRef" :type="8" @openDeliveryDialog="handleOpenDeliveryDialog" @refresh="handleRefresh" />
 
-    <!-- 运送单弹框 -->
-    <Dialog_ysd ref="dialogYsdRef" @refresh="handleRefresh" />
+    <!-- 运送单弹框（按需求注释保留代码） -->
+    <!-- <Dialog_ysd ref="dialogYsdRef" @refresh="handleRefresh" /> -->
 
     <!-- 作废条码弹框 -->
     <Dialog_zf ref="dialogZfRef" @success="handleSearch" />

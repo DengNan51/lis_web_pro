@@ -47,7 +47,7 @@
     <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
       <!-- 操作按钮组 -->
       <div class="flex items-center gap-2">
-        <el-button type="primary" @click="handelConfirm('ysd')">运送单</el-button>
+        <!-- <el-button type="primary" @click="handelConfirm('ysd')">运送单</el-button> -->
         <el-button type="primary" @click="handelConfirm('cancel')">取消送检</el-button>
       </div>
 
@@ -73,8 +73,8 @@
       </ShowTable>
     </div>
 
-    <!-- 运送单弹框 -->
-    <Dialog_ysd ref="dialogYsdRef" @refresh="handleSearch" />
+    <!-- 运送单弹框（按需求注释保留代码） -->
+    <!-- <Dialog_ysd ref="dialogYsdRef" @refresh="handleSearch" /> -->
 
     <!-- 取消签收弹框 -->
     <Dialog_cancel ref="dialogCancelRef" title="取消签收" message="是否取消签收以下条码？" :columns="cancelColumns" :tableData="cancelDialogData" @confirm="handleCancelConfirm" />
