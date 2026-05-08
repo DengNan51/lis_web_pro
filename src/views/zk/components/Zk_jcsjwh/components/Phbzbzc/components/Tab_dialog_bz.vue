@@ -21,7 +21,7 @@
         <div class="!w-[350px] overflow-hidden">
           <el-date-picker v-model="calcDateRange" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD 00:00:00" format="YYYY-MM-DD" />
         </div>
-        <el-button type="primary" :disabled="editType !== null" @click="handleCalc">计算</el-button>
+        <el-button type="primary" :disabled="editType !== null || isCalculating" :loading="isCalculating" @click="handleCalcDebounced">计算</el-button>
         <div class="flex-1"></div>
       </div>
     </div>
@@ -89,9 +89,10 @@
 </template>
 
 <script setup>
-import { ref, watch, computed } from "vue";
+import { ref, watch, computed, onBeforeUnmount } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
+import _ from "lodash";
 import {
   phzbzc_calculateCv, //计算靶值标准差CV值
   phzbzc_getLastSettings //查询上次批号设置值
@@ -108,6 +109,7 @@ const calcType = ref(null); // 0-采用计算靶值和计算标准差, 1-采用�
 const calcDateRange = ref([]); // 计算日期范围
 const editType = ref(0); // 0-编辑靶值与标准差, 1-编辑靶值与CV, null-未选中
 const excludeLostControl = ref(0); // 失控数据不参与计算
+const isCalculating = ref(false);
 
 const clampNonNegative = (row, field) => {
   const raw = row?.[field];
@@ -139,7 +141,13 @@ const handleCalc = async () => {
     return;
   }
 
+  if (!tabelSelectRows.value || tabelSelectRows.value.length === 0) {
+    ElMessage.warning("项目列表不能为空");
+    return;
+  }
+
   try {
+    isCalculating.value = true;
     console.log("tabelSelectRows", tabelSelectRows.value);
     // 组装计算请求参数
     const calcData = {
@@ -190,8 +198,20 @@ const handleCalc = async () => {
   } catch (error) {
     console.error("计算失败:", error);
     ElMessage.error("计算失败");
+  } finally {
+    isCalculating.value = false;
   }
 };
+
+// 连续点击“计算”时防抖，避免重复请求/重复校验导致异常提示
+const handleCalcDebounced = _.debounce(() => {
+  // lodash debounce 会丢失 async 的返回，这里只负责触发即可
+  handleCalc();
+}, 600, { leading: true, trailing: false });
+
+onBeforeUnmount(() => {
+  handleCalcDebounced?.cancel?.();
+});
 
 /**
  * 复制上次批号设置值
