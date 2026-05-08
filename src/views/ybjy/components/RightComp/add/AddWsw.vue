@@ -773,21 +773,21 @@ const mapMatrixChildrenPayload = (matrix, rowIndex, cols, removeKeys = []) => {
 const getSubmitPayload = () => {
   return {
     // 通用检验结果：直接复用子组件的提交结果
-    ybjgList: commonRef.value?.getSubmitPayload?.() || [],
+    itemList: commonRef.value?.getSubmitPayload?.() || [],
     // 涂片：逐行转成提交对象，保留动态列值
-    smearList: smearList.value.map((item) => buildDynamicRowPayload(item, smearDynamicCols.value)),
+    smears: smearList.value.map((item) => buildDynamicRowPayload(item, smearDynamicCols.value)),
     // 接种：主表行与其下挂的培养子表一起提交
-    inoculationList: inoculationList.value.map((item, index) => {
+    inoculations: inoculationList.value.map((item, index) => {
       const payload = buildDynamicRowPayload(item, inoculationDynamicCols.value, ["tempKey"]);
-      // 培养：按接种行索引取对应二维数组，组装成 cultureList
-      payload.cultureList = mapMatrixChildrenPayload(cultureMatrix, index, cultureDynamicCols.value, ["tempKey"]);
+      // 培养：按接种行索引取对应二维数组，组装成 cultureRows
+      payload.cultureRows = mapMatrixChildrenPayload(cultureMatrix, index, cultureDynamicCols.value, ["tempKey"]);
       return payload;
     }),
     // 鉴定：主表行与其下挂的药敏子表一起提交
-    jdList: jdList.value.map((item, index) => {
+    microbeItems: jdList.value.map((item, index) => {
       const payload = buildDynamicRowPayload(item, jdDynamicCols.value, ["tempKey", "__microbeOptions"]);
-      // 药敏：按鉴定行索引取对应二维数组，组装成 astList
-      payload.astList = mapMatrixChildrenPayload(astMatrix, index, astDynamicCols.value);
+      // 药敏：按鉴定行索引取对应二维数组，组装成 microbeSensitivity
+      payload.microbeSensitivity = mapMatrixChildrenPayload(astMatrix, index, astDynamicCols.value);
       return payload;
     })
   };
