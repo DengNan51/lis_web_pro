@@ -87,6 +87,13 @@ const formConfig = computed(() => [
   },
   { type: "switch", label: "是否启用", span: 24, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } }
 ]);
+// 默认选中首行并同步右侧表单
+const setDefaultFirstRow = async () => {
+  const firstRow = tblRef.value?.tableData?.[0];
+  if (!firstRow) return;
+  tblRef.value?.elTableRef?.setCurrentRow(firstRow);
+  await onRowClick(firstRow);
+};
 const open = async () => {
   visible.value = true;
   form.value = {
@@ -99,7 +106,8 @@ const open = async () => {
   };
   // 等待 DOM 更新后再调用 getList
   await nextTick();
-  tblRef.value?.getList({ itemId: props.selectedId }, true);
+  await tblRef.value?.getList({ itemId: props.selectedId }, true);
+  await setDefaultFirstRow();
 };
 const getListApi = async (data) => {
   const res = await xmsz_tatcsjg_config_getTableList({ itemId: props.selectedId });
