@@ -493,6 +493,7 @@ const getStatusClass = (statusId) => {
 // 核收表单初值
 const emptyReceiveForm = {
   autoIncrement: 0, // 0-未勾选，1-勾选
+  sampleNo: "", // 样本号输入
   beginBarcode: 1, // 前缀选择（样本号1/条码2）
   barcode: "", // 条码输入
   downward: 1, // 0-未勾选，1-勾选（默认勾选）
@@ -796,11 +797,12 @@ const handleReceive = async () => {
     // ElMessage.error("核收失败: " + (error.message || "未知错误"));
   }
 };
-// 监听 groupId 变化，重新获取数据
+// 监听 groupId 变化：清空核收表单输入并重新获取数据
 watch(
   () => props.groupId,
-  (newVal) => {
-    if (newVal) {
+  (newVal, oldVal) => {
+    if (newVal && newVal !== oldVal) {
+      clearFilters();
       refreshList();
     }
   }
