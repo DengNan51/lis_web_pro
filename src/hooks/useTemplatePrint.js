@@ -149,6 +149,7 @@ export function useTemplatePrint() {
      * @param {Boolean} options.showPrintBtn        - 是否显示打印按钮，默认 true
      * @param {Boolean} options.silent              - 是否静默模式（不显示弹窗），默认 false
      * @param {String}  options.silentAction        - 静默行为：'print' 自动调起浏览器打印 | 'upload' 只截图上传，默认 'print'
+     * @param {Boolean} options.uploadPushHis       - 上传成功后是否回传 HIS，默认 true
      * @param {Object}  options.searchParams        - 额外的查询参数，会传递给 getDataSetData
      */
     const openTemplatePrint = async (options = {}) => {
@@ -165,6 +166,7 @@ export function useTemplatePrint() {
             showPrintBtn = true,
             silent = false,         // 是否静默模式
             silentAction = 'print', // 静默行为：'print' | 'upload'
+            uploadPushHis = true,   // 上传成功后是否回传 HIS
             searchParams = {}       // 额外的查询参数
         } = options
 
@@ -178,9 +180,9 @@ export function useTemplatePrint() {
             return
         }
 
-        // 显示全局 loading（静默模式下不显示，避免遮挡）
+        // 显式开启 showLoading 时展示全局加载，用于首次生成 PDF 预览等等待较长的场景。
         let loading = null
-        if (showLoading && !silent) {
+        if (showLoading) {
             loading = ElLoading.service({
                 lock: true,
                 text: loadingText,
@@ -235,8 +237,8 @@ export function useTemplatePrint() {
                 return
             }
 
-            // 3. 打开模板打印弹窗
-            templatePrintRef.value.open({
+            // 3. 打开模板打印弹窗，静默上传场景会返回上传接口响应。
+            const openResult = await templatePrintRef.value.open({
                 projectCode: config.projectCode,
                 token: config.token,
                 baseUrl: config.serverUrl,
@@ -244,7 +246,8 @@ export function useTemplatePrint() {
                 title,
                 showPrintBtn,
                 silent,        // 透传静默模式
-                silentAction   // 透传静默行为
+                silentAction,  // 透传静默行为
+                uploadPushHis  // 透传上传后回传 HIS 设置
             }, {
                 templateGroups,  // 传入按模板分组的数据
                 // 保留原始行数据的第一个 id（用于兼容旧逻辑）
@@ -261,6 +264,7 @@ export function useTemplatePrint() {
                 console.log('打开模板打印，分组数据:', templateGroups)
             }
 
+            return openResult
 
         } catch (error) {
             console.error('打开模板打印失败:', error)
