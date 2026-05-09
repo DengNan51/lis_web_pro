@@ -2,7 +2,7 @@
   <div class="dbxx-container h-full flex flex-col overflow-hidden">
     <!-- 表格 -->
     <div class="flex-1 min-h-0 px-3 pb-3">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :indexType="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick" />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :indexType="false" :cell-style="cellStyle" :get-list-api="getListApi" @handleCurrentChange="onRowClick" />
     </div>
   </div>
 </template>
@@ -114,6 +114,12 @@ const columns = computed(() => {
 
   return cols;
 });
+
+// 报告值列单元格染色：列名形如 emptyValue_1，对应取 row.color_1
+const cellStyle = ({ row, column }) => {
+  const m = column.property?.match(/^emptyValue_(\d+)$/);
+  return m ? { color: row[`color_${m[1]}`] || "" } : undefined;
+};
 
 // 监听dynamicHeaders变化，刷新表格
 // watch(
