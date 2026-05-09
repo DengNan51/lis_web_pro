@@ -39,6 +39,8 @@
                         :limitDown="ljItem.limitDown"
                         :sd="ljItem.sd"
                         :qc-data="ljItem.qcData"
+                        :x-axis-data="ljItem.xAxisData"
+                        :batch-x-axis-data="ljItem.batchXAxisData"
                         :y-axis-data="ljItem.yAxisData"
                         :mark-lines="ljItem.markLines"
                         :colors="ljItem.colors"
@@ -428,6 +430,8 @@ const updateChartData = _.debounce(async (config) => {
           verticalLineColor: "#2E7D32",
           ...config
         },
+        xAxisData: ljData.xAxisData,
+        batchXAxisData: ljData.batchXAxisData,
         yAxisData: ljData.yAxisData,
         markLines: ljData.markLines,
         colors: ljData.colors,
