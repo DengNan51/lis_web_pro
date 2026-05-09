@@ -17,6 +17,13 @@ export const ybjy_ty_ybjg_tableList = (data) => {
   });
 };
 
+// 样本检验-通用-一般结果 合并样本列表 post /sampleProcess/item/merge/list
+export const ybjy_ty_ybjg_mergeTableList = (data) => {
+  return http.request("post", "/sampleProcess/item/merge/list", {
+    data: data
+  });
+};
+
 // 样本检验-通用-一般结果 图片 post /sampleProcess/item/picture
 export const ybjy_ty_ybjg_picture = (data) => {
   return http.request("post", "/sampleProcess/item/picture", {

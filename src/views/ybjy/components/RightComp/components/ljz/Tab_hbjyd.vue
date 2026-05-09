@@ -36,6 +36,7 @@
 <script setup>
 import { ref, watch } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import { ybjy_ty_ybjg_mergeTableList } from "@/api/server/ybjy/ybjy_right_ljz";
 
 defineOptions({
   name: "Tab_hbjyd"
@@ -73,72 +74,33 @@ const columns = [
 ];
 
 /**
- * 假接口：表格数据
- */
-const hbjydFakeTableApi = async () => {
-  return Promise.resolve({
-    code: 200,
-    data: [
-      {
-        id: 1,
-        groupItemName: "肝功能",
-        itemName: "总蛋白",
-        itemShortName: "TP",
-        alertLevel: 0,
-        resultValue: "68",
-        displayResultValue: "68",
-        resultStatus: "正常",
-        resultUnit: "g/L",
-        referenceRange: "60-83",
-        originalValue: "68",
-        instrumentName: "仪器A",
-        historyResult: "67",
-        criticalRange: "-",
-        resultDescription: "无异常"
-      },
-      {
-        id: 2,
-        groupItemName: "肾功能",
-        itemName: "肌酐",
-        itemShortName: "CREA",
-        alertLevel: 1,
-        resultValue: "120",
-        displayResultValue: "120",
-        resultStatus: "偏高",
-        resultUnit: "umol/L",
-        referenceRange: "44-106",
-        originalValue: "120",
-        instrumentName: "仪器B",
-        historyResult: "98",
-        criticalRange: ">=300",
-        resultDescription: "轻度升高"
-      }
-    ]
-  });
-};
-
-/**
  * 表格请求
  */
 const getTableListApi = async () => {
   if (!props.sampleData?.id) {
     return Promise.resolve({ code: 0, data: [] });
   }
-  const res = await hbjydFakeTableApi({
+
+  // 合并样本列表接口要求 pageNum、pageSize、sampleId 必传
+  const res = await ybjy_ty_ybjg_mergeTableList({
+    pageNum: 1,
+    pageSize: 999,
     sampleId: props.sampleData.id,
     testGroupId: props.groupId
   });
+
   return res;
 };
 
 watch(
-  () => props.sampleData,
-  (newVal) => {
-    if (newVal?.id && tableRef.value?.getList) {
-      tableRef.value.getList({}, true);
+  () => [props.sampleData?.id, tableRef.value],
+  ([sampleId, currentTableRef]) => {
+    // 首次进入时需要等子组件 ref 挂载完成后再触发表格请求
+    if (sampleId && currentTableRef?.getList) {
+      currentTableRef.getList({}, true);
     }
   },
-  { immediate: true, deep: true }
+  { immediate: true, flush: "post" }
 );
 </script>
 
