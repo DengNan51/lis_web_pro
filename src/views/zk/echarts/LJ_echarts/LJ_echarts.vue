@@ -581,12 +581,17 @@ const initOrUpdateChart = () => {
 
     // 创建一个只包含两个点的折线series
     // 使用每个点的 index 属性（在去重后的 X 轴上的位置）
+    // 同一X轴有多个Y值时，使用红色虚线连接
+    const isSameXAxisMultiY = currentPoint.index == nextPoint.index;
     lineSegments.push({
       type: "line",
       symbol: "none",
       lineStyle: {
         color: color,
         width: 2
+        // color: isSameXAxisMultiY ? "#ff0000" : color,
+        // width: 1,
+        // type: isSameXAxisMultiY ? "dashed" : "solid"
       },
       data: [
         [currentPoint.index, currentPoint.value],
@@ -777,7 +782,7 @@ const initOrUpdateChart = () => {
 
           // 仪器原始结果
           // if (item.measuredValue !== undefined) {
-            html += `<div>仪器原始结果: <strong>${item.measuredValue}</strong></div>`;
+          html += `<div>仪器原始结果: <strong>${item.measuredValue}</strong></div>`;
           // }
 
           // 检验结果
@@ -847,7 +852,7 @@ const initOrUpdateChart = () => {
         formatter: (value) => {
           // 刻度标签内容格式化函数
           if (echartsConfig.xAxisType === "batch") {
-             return value; // 批次模式：仅显示数字，不显示批次
+            return value; // 批次模式：仅显示数字，不显示批次
           } else {
             // 日期模式：如果是日期时间格式，只显示日期部分
             // if (value && value.length > 10) {

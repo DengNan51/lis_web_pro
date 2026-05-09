@@ -5,7 +5,7 @@
   <el-dialog v-model="visible" title="送检" width="500px" :close-on-click-modal="false" destroy-on-close>
     <CustomForm ref="formRef" :form-config="formConfig" :form-data="form" :form-rules="rules" label-width="100px">
       <template #sendUser>
-     <el-select v-model="form.sendUser" placeholder="请选择" clearable filterable  allow-create>
+     <el-select v-model="form.sendUser" placeholder="请选择" disabled>
       <el-option v-for="item in userList" :key="item.id" :label="item.name" :value="item.name" />
     </el-select>
       </template>
@@ -29,6 +29,30 @@ const formRef = ref();
 const loading = ref(false);
 const selectedIds = ref([]);
 const selectedRows = ref({});
+const userList = ref([]);
+
+// 读取当前登录用户，送检人固定为当前用户
+const getCurrentUser = () => {
+  let userInfo = {};
+  try {
+    userInfo = JSON.parse(localStorage.getItem("user-info") || "{}");
+  } catch (error) {
+    userInfo = {};
+  }
+  const userData = userInfo?.data || {};
+  return {
+    id: userData.user_id ?? userData.userId ?? userData.id ?? "",
+    name: userData.name ?? userData.nickname ?? userData.username ?? ""
+  };
+};
+const currentUser = ref(getCurrentUser());
+
+// 根据当前登录用户id匹配送检人姓名
+const matchCurrentUserName = () => {
+  const matchedUser = userList.value.find((item) => `${item.id}` == `${currentUser.value.id}`);
+  return matchedUser?.name || "";
+};
+
 const form = reactive({
   sendUser: "",
   sendTime: dayjs().format("YYYY-MM-DD HH:mm:ss") //默认当前时间
@@ -79,30 +103,31 @@ const formConfig = computed(() => [
 const emit = defineEmits(["confirm", "success"]);
 
 // 打开弹窗
-const open = (ids, rows) => {
-  getUserList();
+const open = async (ids, rows) => {
+  currentUser.value = getCurrentUser();
+  await getUserList();
   selectedIds.value = ids || [];
   selectedRows.value = rows;
-  // 设置默认值
-  form.sendUser = "";
+  // 送检人默认取用户列表中与当前登录用户id匹配的姓名
+  form.sendUser = matchCurrentUserName();
   form.sendTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
   visible.value = true;
 };
 
-//获取用户列表
-const userList = ref([]);
-const getUserList = () => {
-  getUserPage({
+// 获取用户列表
+const getUserList = async () => {
+  const res = await getUserPage({
     status: 1,
     pageNum: 1,
     pageSize: 999
-  }).then((res) => {
-    if (res.code == 200) {
-      userList.value = res.data.records;
-    }
-    console.log(res);
   });
+  if (res.code == 200) {
+    userList.value = res.data.records || [];
+  } else {
+    userList.value = [];
+  }
 };
+
 // 关闭弹窗
 const handleClose = () => {
   visible.value = false;

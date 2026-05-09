@@ -6,7 +6,7 @@
       <el-button type="primary" @click="handleAudit" :disabled="auditStatus === 1">审核</el-button>
       <el-button type="primary" @click="handleSave">保存</el-button>
     </div>
-    
+
     <!-- 用户日审核意见 -->
     <div class="text-[14px] text-[#1A1A1A] mb-2">用户日审核意见</div>
     <el-input
@@ -14,9 +14,10 @@
       type="textarea"
       placeholder="请输入内容"
       :rows="8"
+      :disabled="isAuditInputDisabled"
       class="mb-4"
     />
-    
+
     <!-- 系统日审核意见 -->
     <div class="text-[14px] text-[#1A1A1A] mb-2">系统日审核意见</div>
     <el-input
@@ -24,13 +25,14 @@
       type="textarea"
       placeholder="请输入内容"
       :rows="8"
+      :disabled="isAuditInputDisabled"
       class="flex-1"
     />
   </div>
 </template>
 
 <script setup>
-import { ref, watch, onMounted } from "vue";
+import { computed, ref, watch, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import {
   getDailyAuditOpinion, //获取当日审核意见
@@ -53,12 +55,14 @@ const auditComment = ref("");
 // 系统日审核意见
 const autoAuditComment = ref("");
 const auditStatus = ref(null)
+// 计算编辑框禁用状态：审核成功后禁用
+const isAuditInputDisabled = computed(() => auditStatus.value == 1);
 // 获取审核意见数据
 const fetchAuditOpinion = async () => {
   if (!props.queryForm.groupId || !props.queryForm.instrumentId || !props.queryForm.date) {
     return;
   }
-  
+
   try {
     const params = {
       groupId: props.queryForm.groupId,
@@ -88,7 +92,7 @@ const handleAudit = async () => {
     ElMessage.warning('请先选择检验组、仪器和日期');
     return;
   }
-  
+
   try {
     const params = {
       date: props.queryForm.date,
@@ -115,14 +119,14 @@ const handleCancelAudit = async () => {
     ElMessage.warning('请先选择检验组、仪器和日期');
     return;
   }
-  
+
   try {
     await ElMessageBox.confirm('确定要取消审核吗？', '提示', {
       confirmButtonText: '确定',
       cancelButtonText: '取消',
       type: 'warning'
     });
-    
+
     const params = {
       groupId: props.queryForm.groupId,
       instrumentId: props.queryForm.instrumentId,
@@ -149,7 +153,7 @@ const handleSave = async () => {
     ElMessage.warning('请先选择检验组、仪器和日期');
     return;
   }
-  
+
   try {
     const params = {
       date: props.queryForm.date,
@@ -191,7 +195,7 @@ defineExpose({
 
 onMounted(() => {
   console.log('我进了审核页面');
-  
+
   fetchAuditOpinion();
 });
 </script>

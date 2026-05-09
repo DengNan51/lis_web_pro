@@ -56,7 +56,7 @@
       <div class="flex items-center gap-2">
         <el-button type="primary" @click="handleConfirm('sjwc')">送检完成</el-button>
         <el-button @click="handleConfirm('pack')">打包</el-button>
-        <el-button @click="handleConfirm('ysd')">运送单</el-button>
+        <!-- <el-button @click="handleConfirm('ysd')">运送单</el-button> -->
         <el-button @click="handleConfirm('print_cdtm')">重打条码</el-button>
         <el-button @click="handleConfirm('cancel')">取消采样</el-button>
       </div>
@@ -89,8 +89,8 @@
     <!-- 打包弹框 -->
     <Dialog_db ref="dialogDbRef" :type="3" @openDeliveryDialog="handleOpenDeliveryDialog" @refresh="handleRefresh" />
 
-    <!-- 运送单弹框 -->
-    <Dialog_ysd ref="dialogYsdRef" @refresh="handleRefresh" />
+    <!-- 运送单弹框（按需求注释保留代码） -->
+    <!-- <Dialog_ysd ref="dialogYsdRef" @refresh="handleRefresh" /> -->
 
     <!-- 取消采样弹框 -->
     <Dialog_cancel ref="dialogCancelRef" title="取消采样" message="是否取消采样以下条码？" :columns="cancelColumns" :tableData="cancelDialogData" @confirm="handleCancelConfirm" />

@@ -612,7 +612,8 @@ const columnControls = ref([
   { prop: "signTime", label: "签收时间", minWidth: 120, visible: true },
   { prop: "patientName", label: "姓名", minWidth: 120, visible: true },
   { prop: "genderName", label: "性别", minWidth: 60, visible: true },
-  { prop: "age", label: "年龄", minWidth: 60, visible: true, format: (row) => `${row.age}${ageUnitName}` },
+  // 年龄列：字段为空时不显示，避免出现 null
+  { prop: "age", label: "年龄", minWidth: 60, visible: true, format: (row) => `${row.age || ""}${row.ageUnitName || ""}` },
   { prop: "bedNo", label: "床号", minWidth: 120, visible: true },
 
   { prop: "patientId", label: "登记号", minWidth: 120, visible: true },
@@ -633,7 +634,7 @@ const columnControls = ref([
   { prop: "diagName", label: "诊断", minWidth: 120, visible: true }
 ]);
 
-// 根据显示配置生成可见列
+// 根据显示配置生成可见列，保留列格式化函数给表格渲染
 const visibleColumns = computed(() => {
   return columnControlsLocal.value
     .filter((col) => col.visible)
@@ -642,7 +643,8 @@ const visibleColumns = computed(() => {
       label: col.label,
       width: col.width,
       minWidth: col.minWidth,
-      showOverflowTooltip: col.showOverflowTooltip !== false
+      showOverflowTooltip: col.showOverflowTooltip !== false,
+      format: col.format
     }));
 });
 

@@ -9,7 +9,10 @@
 <template>
   <el-dialog v-model="visible" width="1000px" :close-on-click-modal="false" title="超时类型配置">
     <div class="flex gap-4">
-      <div class="flex-1 min-w-0">
+      <div class="flex-1 min-w-0 flex flex-col">
+        <div class="mb-3">
+          <el-button type="primary" :disabled="!isCurrentRowSelected" @click="handleAdd">新增</el-button>
+        </div>
         <ShowTable ref="tblRef" :columns="columns" :get-list-api="getListApi" :is-show-selection="false" :pagination-is-show="false" :highlight-current-row="true" row-key="value" @handleCurrentChange="onRowClick">
           <template #status="{ row }">
             <el-tag :type="row.status == 1 ? 'success' : 'danger'">{{ row.status == 1 ? "启用" : "停用" }}</el-tag>
@@ -44,6 +47,8 @@ const emits = defineEmits(["save"]);
 const visible = ref(false);
 const tblRef = ref(null);
 const formRef = ref(null);
+// 是否已点击表格当前行（点击后进入编辑态，禁用新增按钮）
+const isCurrentRowSelected = ref(false);
 const columns = [
   { prop: "tname", label: "类型名称", minWidth: 140 },
   { prop: "startTypeName", label: "开始节点", minWidth: 120 },
@@ -56,7 +61,7 @@ const form = ref({
   tname: null,
   startType: null,
   endType: null,
-  status: 0
+  status: 1
 });
 const formConfig = computed(() => [
   { 
@@ -89,13 +94,14 @@ const formConfig = computed(() => [
 ]);
 const open = async () => {
   visible.value = true;
+  isCurrentRowSelected.value = false;
   form.value = {
     id: null,
     itemId: props.selectedId,
     tname: null,
     startType: null,
     endType: "",
-    status: 0
+    status: 1
   };
   // 等待 DOM 更新后再调用 getList
   await nextTick();
@@ -104,6 +110,12 @@ const open = async () => {
 const getListApi = async (data) => {
   const res = await xmsz_tatcsjg_config_getTableList({ itemId: props.selectedId });
   return res;
+};
+// 新增：清空右侧表单并取消左侧当前选中行
+const handleAdd = async () => {
+  await resetForm();
+  tblRef.value?.elTableRef?.setCurrentRow?.(null);
+  isCurrentRowSelected.value = false;
 };
 const save = async () => {
   try {
@@ -124,6 +136,7 @@ const save = async () => {
 // 点击表格行回显数据
 const onRowClick = async (row) => {
   if (row) {
+    isCurrentRowSelected.value = true;
     form.value = {
       id: row.id,
       itemId: props.selectedId,
@@ -140,13 +153,14 @@ const onRowClick = async (row) => {
 
 // 重置表单
 const resetForm = async () => {
+  isCurrentRowSelected.value = false;
   form.value = {
     id: "",
     itemId: props.selectedId,
     tname: null,
     startType: null,
     endType: null,
-    status: 0
+    status: 1
   };
   // 等待表单数据更新后清除验证
   await nextTick();

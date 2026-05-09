@@ -122,20 +122,17 @@ const handleOpenDialog = () => {
 };
 
 // 合并前端选择的项目
-const handleConfirmItems = (rows) => {
-  const list = Array.isArray(rows) ? rows : [];
-  const exists = new Set(tableData.value.map((item) => item.id));
+const handleConfirmItems = (rows = []) => {
+  const ids = new Set(tableData.value.map((item) => item.id));
   let duplicateCount = 0;
-  list.forEach((item) => {
-    const id = item?.id;
-    if (!id) return;
-    if (exists.has(id)) {
+  for (let i = 0; i < rows?.length; i++) {
+    const id = rows?.[i]?.id;
+    if (ids.has(id)) {
       duplicateCount += 1;
-      return;
+      continue;
     }
-    exists.add(id);
-    tableData.value.push({ ...item, itemId: id });
-  });
+    tableData.value.push({ ...rows[i], itemId: id });
+  }
   // 提示重复项目数量
   if (duplicateCount > 0) {
     ElMessage.warning(`有${duplicateCount}个重复项目，已自动跳过`);

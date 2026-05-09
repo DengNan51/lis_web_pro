@@ -75,6 +75,13 @@ const moduleRoutesReady = (async () => {
 
 let currentSsoTicketKey = "";
 
+// 使用时间戳参数强制浏览器完整刷新页面资源
+const reloadWithTimestamp = () => {
+  const url = new URL(window.location.href);
+  url.searchParams.set("_ts", Date.now());
+  window.location.replace(url.toString());
+};
+
 // 单点登录
 const handleSsoLogin = async (to) => {
   const queryParams = to.query || {};
@@ -124,7 +131,7 @@ router.beforeEach(async (to) => {
       const matches = (pattern.exec(text) && pattern.exec(text)[0]) || "dev";
       console.log(matches, "版本效验");
       if (localStorage.getItem("viteTagNum") != matches) {
-        window.location.reload();
+        reloadWithTimestamp();
       }
       localStorage.setItem("viteTagNum", matches || "dev");
     });
@@ -170,7 +177,7 @@ const getUpDate = () => {
         if (localStorage.getItem("viteTagNum") != matches) {
           intv = clearInterval(intv);
           if (confirm(`系统有新版本${matches}，是否刷新页面获取最新版本？`)) {
-            window.location.reload();
+            reloadWithTimestamp();
           }
         }
         localStorage.setItem("viteTagNum", matches || "dev");
