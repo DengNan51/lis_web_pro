@@ -88,7 +88,8 @@ const sampleTypeList = ref([]);
 const mediaList = ref([]);
 //获取项目值
 const getProjectList = () => {
-  xmsz_getTableList({ specialtyCode: 3 }).then((res) => {
+  // 固定拉取 999 条，避免弹窗内项目表格只拿到接口默认 20 条
+  xmsz_getTableList({ specialtyCode: 3, pageNum: 1, pageSize: 999 }).then((res) => {
     if (res.code == 200) {
       projectList.value = res.data.records;
     }

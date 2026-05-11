@@ -76,6 +76,7 @@ import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch, nex
 import { ElMessage, ElMessageBox } from "element-plus";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
+import { getFirstUploadReportUrl } from "@/components/templatePrint/composables/reportUploadResult";
 import WebSocketClient from "@/utils/ws.js";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
@@ -196,6 +197,7 @@ const dialogComponents = shallowRef({
   czjl: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_czjl.vue")),
   // 审核类弹框
   audit: defineAsyncComponent(() => import("./components/leftDialog/Dialog_audit.vue")),
+  cancelAudit: defineAsyncComponent(() => import("./components/leftDialog/Dialog_cancel_audit.vue")),
   // 设置类弹框
   shsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_shsz.vue")),
   znshsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_znshsz.vue")),
@@ -939,34 +941,22 @@ const handleCancelAudit = async () => {
   }
 
   try {
-    let cancelReason = null;
-
-    // 状态为4时需要输入取消原因
+    // 状态为4时需要补充取消类型和取消原因。
     if (leftClickSampleData.value.status == 4) {
-      const result = await ElMessageBox.prompt("请输入取消审核原因", "取消审核", {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
-        inputType: "textarea",
-        inputPlaceholder: "请输入取消审核原因",
-        inputValidator: (value) => {
-          if (!value || !value.trim()) return "请输入取消审核原因";
-          return true;
-        }
-      });
-      cancelReason = result.value?.trim() || "";
-    } else {
-      // 其他状态只需要二次确认
-      await ElMessageBox.confirm("确定要取消审核吗？", "提示", {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
-        type: "warning"
-      });
+      openDialog("cancelAudit", leftClickSampleData.value);
+      return;
     }
+
+    // 其他状态只需要二次确认
+    await ElMessageBox.confirm("确定要取消审核吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
 
     const requestData = {
       id: leftClickSampleData.value.id,
-      groupId: selectedGroup.value.groupId,
-      cancelReason: cancelReason
+      groupId: selectedGroup.value.groupId
     };
 
     const res = await ybjy_left_cancelCheck(requestData);
@@ -1146,7 +1136,7 @@ const handleOperationLog = () => {
 };
 
 /**
- * 打印预览（单选场景）- 使用 ImagePrint 组件打印图片
+ * 打印预览（单选场景）- 统一走 PDF 预览；无 reportUrl 时先生成并上传报告
  */
 const handlePrintPreview = async () => {
   if (!leftClickSampleData.value) {
@@ -1168,14 +1158,25 @@ const handlePrintPreview = async () => {
       ElMessage.error("打印失败，请检查 PDF 是否可访问");
     }
   } else {
-    // 使用模板打印组件
-    await openTemplatePrint({
+    const sampleId = leftClickSampleData.value.id;
+    const uploadRes = await openTemplatePrint({
       rowData: leftClickSampleData.value, // 当前选中的单个样本
-      silent: false,
-      showPrintBtn: true, // 显示打印按钮，用户可选择是否打印
-      model: "preview", // 预览模式,
+      silent: true,
+      silentAction: "upload",
+      uploadPushHis: false, // 打印预览只生成 PDF 地址，不触发 HIS 回传
+      showLoading: true,
+      loadingText: "正在生成报告预览...",
       idField: "id"
     });
+    const reportUrl = getFirstUploadReportUrl(uploadRes, sampleId);
+
+    if (!reportUrl) {
+      ElMessage.error("报告生成失败，未获取到 PDF 地址");
+      return;
+    }
+
+    leftClickSampleData.value.reportUrl = reportUrl;
+    await imagePrintRef.value?.printPdf([reportUrl]);
   }
 };
 

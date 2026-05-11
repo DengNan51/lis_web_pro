@@ -168,7 +168,7 @@ onMounted(async () => {
       { path: "ksssltj", menuName: "抗生素数量统计" },
       { path: "dcnymxtj", menuName: "多重耐药明细统计" },
       { path: "tpjgtj", menuName: "涂片结果统计" },
-      // { path: "whonet", menuName: "Whonet" }
+      { path: "whonet", menuName: "Whonet" }
     ]
   },
   {

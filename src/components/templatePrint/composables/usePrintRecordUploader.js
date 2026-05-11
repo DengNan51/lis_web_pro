@@ -84,59 +84,74 @@ export function usePrintRecordUploader() {
     }
   };
   /**
+   * 根据 Canvas 实例生成上传报告接口所需的参数。
+   * @param {Object} canvasInstanceMap - Canvas 实例映射
+   * @returns {Promise<Array>} 上传报告参数
+   */
+  const buildUploadReportParams = async (canvasInstanceMap) => {
+    const uploadPromises = [];
+
+    for (const id in canvasInstanceMap) {
+      const { instance } = canvasInstanceMap[id];
+
+      if (instance) {
+        const promise = (async () => {
+          try {
+            const options = instance.command.getOptions();
+            const base64Images = await instance.command.getImage({
+              pixelRatio: options.printPixelRatio || 2
+            });
+
+            if (base64Images && base64Images[0]) {
+              // 后端统一存 PDF，因此先将 Canvas 截图转成 PDF base64。
+              const pdfBase64 = await convertImageToPDF(base64Images[0]);
+
+              return {
+                id,
+                content: pdfBase64
+              };
+            }
+          } catch (error) {
+            console.error(`获取 id ${id} 的图片失败:`, error);
+            return null;
+          }
+        })();
+
+        uploadPromises.push(promise);
+      }
+    }
+
+    const results = await Promise.all(uploadPromises);
+    return results.filter(item => item !== null);
+  };
+
+  /**
    * 批量上传打印记录
    * @param {Object} canvasInstanceMap - Canvas 实例映射
-   * @returns {Promise<void>}
+   * @param {Object} options - 上传选项
+   * @param {Boolean} options.pushHis - 上传成功后是否回传 HIS，默认 true
+   * @returns {Promise<Object|null>} 上传接口响应
    */
-  const uploadPrintRecords = async (canvasInstanceMap) => {
+  const uploadPrintRecords = async (canvasInstanceMap, options = {}) => {
+    const { pushHis = true } = options;
     console.log('开始上传打印记录');
 
     try {
-      const uploadPromises = [];
+      const params = await buildUploadReportParams(canvasInstanceMap);
 
-      for (const id in canvasInstanceMap) {
-        const { instance } = canvasInstanceMap[id];
-
-        if (instance) {
-          const promise = (async () => {
-            try {
-              const options = instance.command.getOptions();
-              const base64Images = await instance.command.getImage({
-                pixelRatio: options.printPixelRatio || 2
-              });
-
-              if (base64Images && base64Images[0]) {
-                // 将 base64 图片转换为 PDF
-                const pdfBase64 = await convertImageToPDF(base64Images[0]);
-
-                return {
-                  id,
-                  content: pdfBase64,
-                  contentType: 'pdf'
-                };
-              }
-            } catch (error) {
-              console.error(`获取 id ${id} 的图片失败:`, error);
-              return null;
-            }
-          })();
-
-          uploadPromises.push(promise);
-        }
+      if (params.length === 0) {
+        return null;
       }
 
-      const results = await Promise.all(uploadPromises);
-      const params = results.filter(item => item !== null);
+      console.log('准备上传打印记录:', params);
+      const res = await updateTemplatePrintStatus(params);
 
-      if (params.length > 0) {
-        console.log('准备上传打印记录:', params);
-        const res = await updateTemplatePrintStatus(params);
+      if (res.code === 0 || res.code === 200) {
+        console.log('批量打印记录上传成功:', res);
+        // ElMessage.success(`成功保存 ${params.length} 个打印记录`);
 
-        if (res.code === 200) {
-          console.log('批量打印记录上传成功:', res);
-          // ElMessage.success(`成功保存 ${params.length} 个打印记录`);
-
-          // 上传成功后调用报告传HIS接口
+        // 打印和审核场景保持原有行为；预览生成 PDF 时可关闭 HIS 回传。
+        if (pushHis) {
           try {
             const hisRes = await reportPassInHIS(params.map(e => e.id));
             if (hisRes.code === 200) {
@@ -147,14 +162,18 @@ export function usePrintRecordUploader() {
           } catch (hisError) {
             console.error('报告传HIS失败：', hisError);
           }
-        } else {
-          console.error('批量打印记录上传失败:', res);
-          ElMessage.error('保存打印记录失败');
         }
+
+        return res;
       }
+
+      console.error('批量打印记录上传失败:', res);
+      ElMessage.error('保存打印记录失败');
+      return res;
     } catch (error) {
       console.error('保存打印记录失败：', error);
       ElMessage.error('保存打印记录失败');
+      return null;
     }
   };
 
@@ -205,6 +224,7 @@ export function usePrintRecordUploader() {
   };
 
   return {
+    buildUploadReportParams,
     uploadPrintRecords,
     convertImageToPDF,
     mergePDFs

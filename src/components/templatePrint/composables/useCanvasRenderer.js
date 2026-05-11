@@ -2,6 +2,11 @@ import Editor from '@hufe921/canvas-editor';
 import { cloneDeep } from 'lodash-es';
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
+import {
+  getAllDataSetRowCount,
+  getRuleRowCount,
+  parseTemplateRuleConfig
+} from './templateRowRules.js';
 
 /**
  * Canvas 渲染 Composable
@@ -381,48 +386,40 @@ export function useCanvasRenderer() {
           let newTemplateId = null;
           let parsedMaxRowsConfig = null;
           
-          // 计算所有数据集的总行数
-          let totalRows = 0;
-          for (const key in dataObj) {
-            if (dataObj.hasOwnProperty(key) && Array.isArray(dataObj[key])) {
-              totalRows += dataObj[key].length;
-            }
-          }
+          // 总行数仅作为日志和无 datasetId 配置时的兼容兜底。
+          const totalRows = getAllDataSetRowCount(dataObj);
           
           console.log('总数据行数:', totalRows);
           
           // 优先检查 noneRows 配置(数据为空时切换)
-          if (noneRows && totalRows === 0) {
-            try {
-              const noneRowsConfig = typeof noneRows === 'string' ? JSON.parse(noneRows) : noneRows;
-              console.log('noneRows 配置:', noneRowsConfig);
-              
-              if (noneRowsConfig.autoGroup === true && noneRowsConfig.changeId) {
-                shouldSwitchTemplate = true;
-                newTemplateId = noneRowsConfig.changeId;
-                console.log('数据行数为 0,切换到模板:', newTemplateId);
-              }
-            } catch (error) {
-              console.error('解析 noneRows 配置失败:', error);
+          const noneRowsConfig = parseTemplateRuleConfig(noneRows);
+          if (noneRowsConfig) {
+            const noneRowsCount = getRuleRowCount(dataObj, noneRowsConfig);
+            console.log('noneRows 配置:', noneRowsConfig);
+            console.log('noneRows 规则行数:', noneRowsCount);
+
+            if (noneRowsCount === 0 && noneRowsConfig.autoGroup === true && noneRowsConfig.changeId) {
+              shouldSwitchTemplate = true;
+              newTemplateId = noneRowsConfig.changeId;
+              console.log('数据行数为 0,切换到模板:', newTemplateId);
             }
           }
           
           // 解析 maxRows 配置
-          if (maxRows) {
-            try {
-              parsedMaxRowsConfig = typeof maxRows === 'string' ? JSON.parse(maxRows) : maxRows;
-              console.log('maxRows 配置:', parsedMaxRowsConfig);
-            } catch (error) {
-              console.error('解析 maxRows 配置失败:', error);
-            }
+          parsedMaxRowsConfig = parseTemplateRuleConfig(maxRows);
+          if (parsedMaxRowsConfig) {
+            console.log('maxRows 配置:', parsedMaxRowsConfig);
           }
           
           // 检查是否需要切换模板
-          if (!shouldSwitchTemplate && parsedMaxRowsConfig && totalRows > 0) {
+          if (!shouldSwitchTemplate && parsedMaxRowsConfig) {
+            const maxRowsCount = getRuleRowCount(dataObj, parsedMaxRowsConfig);
+            console.log('maxRows 规则行数:', maxRowsCount);
+
             if (parsedMaxRowsConfig.autoGroup === true && parsedMaxRowsConfig.groupLine && parsedMaxRowsConfig.changeId) {
               console.log('配置的最大行数:', parsedMaxRowsConfig.groupLine);
               
-              if (totalRows > parsedMaxRowsConfig.groupLine) {
+              if (maxRowsCount > parsedMaxRowsConfig.groupLine) {
                 shouldSwitchTemplate = true;
                 newTemplateId = parsedMaxRowsConfig.changeId;
                 console.log('数据行数超过限制,切换到模板:', newTemplateId);

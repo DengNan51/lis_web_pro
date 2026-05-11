@@ -58,6 +58,24 @@ const props = defineProps({
     default: () => []
   },
 
+  /**
+   * X 轴日期数据
+   * 使用接口返回的 xAxisData 作为完整日期轴
+   */
+  xAxisData: {
+    type: Array,
+    default: () => []
+  },
+
+  /**
+   * X 轴批次数据
+   * 使用接口返回的 batchXAxisData 作为完整批次轴
+   */
+  batchXAxisData: {
+    type: Array,
+    default: () => []
+  },
+
   // ========== 规则配置（自动计算模式）==========
 
   /** 质控规则：定义 ±1SD、±2SD、±3SD 控制限 */
@@ -219,34 +237,33 @@ const initOrUpdateChart = () => {
   const { target, sd, qcName, qcData: data, rules, colors, echartsConfig, limitUp, limitDown } = props; //解构赋值获取props中的值
   console.log("极限值检查:", { limitUp, limitDown, hiddenTopLine: echartsConfig.hiddenTopLine });
 
-  // 提取所有数据点的 X 轴值（日期或批次）
-  const xAxisValues = data.map((item, index) => {
-    if (echartsConfig.xAxisType === "batch") {
-      return item.batch || index + 1;
-    } else {
-      // 日期模式：只保留日期，去掉时分秒
-      const dateStr = item.date || index + 1;
-      return dayjs(dateStr).format("YYYY-MM-DD");
+  // 统一格式化 X 轴值，保证接口返回轴数据和点位匹配同一套规则
+  const formatXAxisValue = (value, index) => {
+    if (echartsConfig.xAxisType == "batch") {
+      return value || `${index + 1}`;
     }
-  });
-  // console.log("xAxisValues--------1111111111111111111", xAxisValues);
-  // X 轴去重：构建唯一的 X 轴类目数组
-  const xAxisCategories = [];
+    if (!value) {
+      return "";
+    }
+    return dayjs(value).format("YYYY-MM-DD");
+  };
+
+  // X 轴类目必须使用接口返回的完整轴数据，不能再从 qcData 反推
+  const sourceXAxisData = echartsConfig.xAxisType == "batch" ? props.batchXAxisData : props.xAxisData;
+  const xAxisCategories = (sourceXAxisData || []).map((item, index) => formatXAxisValue(item, index)).filter((item) => item || item == 0);
   const xValueToIndexMap = new Map(); // X轴值 -> X轴索引的映射
 
-  xAxisValues.forEach((xValue) => {
-    if (!xValueToIndexMap.has(xValue)) {
-      xValueToIndexMap.set(xValue, xAxisCategories.length);
-      xAxisCategories.push(xValue);
-    }
+  xAxisCategories.forEach((xValue, index) => {
+    xValueToIndexMap.set(xValue, index);
   });
 
   // console.log("X轴类目（去重后）:", xAxisCategories);
   // console.log("X轴值映射:", xValueToIndexMap);
 
-  // 给所有数据添加 index（映射到去重后的 X 轴位置）
+  // 按接口轴数据给所有点位匹配索引，保证 30 天轴和少量质控点能同时显示
   const allDataWithIndex = data.map((item, originalIndex) => {
-    const xValue = xAxisValues[originalIndex];
+    const rawXAxisValue = echartsConfig.xAxisType == "batch" ? item.batch : item.xData || item.date;
+    const xValue = formatXAxisValue(rawXAxisValue, originalIndex);
     const xIndex = xValueToIndexMap.get(xValue);
     return {
       ...item,
@@ -409,13 +426,6 @@ const initOrUpdateChart = () => {
     }
   }
 
-  // 准备X轴数据（从0开始到10） 这里为什么写的是0到10？是不是应该动态获取x轴数据？
-
-  const xAxisData = [];
-  for (let i = 0; i <= xAxisCategories.length; i++) {
-    xAxisData.push(i);
-  }
-  // console.log("xAxisData--------55555555", xAxisData);
   // 准备 markLine 数据（如果使用外部 markLines）
   let markLineData = [];
   if (useCustomYAxis && props.markLines && Array.isArray(props.markLines)) {
@@ -1458,7 +1468,7 @@ onMounted(() => {
 
 // 监听props变化，更新图表
 watch(
-  () => [props.target, props.sd, props.qcData, props.qcName, props.yAxisData, props.markLines, props.echartsConfig, props.limitUp, props.limitDown],
+  () => [props.target, props.sd, props.qcData, props.xAxisData, props.batchXAxisData, props.qcName, props.yAxisData, props.markLines, props.echartsConfig, props.limitUp, props.limitDown],
   () => {
     initOrUpdateChart();
   },
