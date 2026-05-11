@@ -221,14 +221,12 @@ const getSampleList = async (formRef, infoRef) => {
   // 只使用当前样本信息，不再从弹窗入口数据兜底取值
   const currentId = infoRef.value.id;
   const currentInspectionTime = infoRef.value.inspectionTime;
-  const currentStatus = infoRef.value.status;
-
   const res = await ybjy_left_getSampleInfo({
     id: Number(currentId),
     sampleNo,
     groupId: Number(groupId),
     inspectionTime: currentInspectionTime,
-    status: currentStatus
+    status: 1
   });
   if (!isRequestSuccess(res)) return res;
 
