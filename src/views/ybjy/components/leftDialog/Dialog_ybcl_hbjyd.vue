@@ -55,6 +55,22 @@ const sampleOneInfo = ref({ ...emptyInfoForm });
 const sampleTwoInfo = ref({ ...emptyInfoForm });
 const mergeLoading = ref(false);
 
+// 计算属性：右侧目标样本区固定显示样本一信息，保持和业务要求一致
+const targetDisplayInfo = computed(() => {
+  return {
+    ...emptyInfoForm,
+    ...sampleOneInfo.value
+  };
+});
+
+// 计算属性：合并后基本信息固定显示样本一基础信息
+const mergedInfo = computed(() => {
+  return {
+    ...emptyInfoForm,
+    ...sampleOneInfo.value
+  };
+});
+
 // 下拉默认值来自当前页面已选样本或查询结果，保证弹窗打开后可直接回显
 const sampleOneGroupDefaults = computed(() => {
   if (!sampleOneForm.value.groupId && !sampleOneForm.value.groupName) {
@@ -70,13 +86,6 @@ const sampleTwoGroupDefaults = computed(() => {
   return [{ id: sampleTwoForm.value.groupId, tname: sampleTwoForm.value.groupName }];
 });
 
-const targetGroupDefaults = computed(() => {
-  if (!targetForm.value.sampleThreeInspectionGroup && !targetForm.value.groupName) {
-    return [];
-  }
-  return [{ id: targetForm.value.sampleThreeInspectionGroup, tname: targetForm.value.groupName }];
-});
-
 // 计算属性：样本一标题（有患者名就带上，便于确认当前样本）
 const sampleOneTitle = computed(() => {
   return sampleData.value?.patientName ? `样本一【${sampleData.value.patientName}】` : "样本一【采样该患者信息】";
@@ -90,30 +99,7 @@ const mergeWarningText = computed(() => {
   if (!sampleTwoInfo.value.sampleNo) {
     return "请先载入样本二";
   }
-  if (!targetForm.value.sampleThreeSampleNo?.trim()) {
-    return "请先填写目标样本号";
-  }
-  if (!targetForm.value.sampleThreeInspectionTime) {
-    return "请先选择目标检验日期";
-  }
-  return "请确认目标样本信息和作废选项后执行合并";
-});
-
-// 计算属性：目标样本基础信息（以目标表单为准，患者信息优先取已加载样本）
-const targetInfo = computed(() => {
-  return {
-    ...emptyInfoForm,
-    groupId: targetForm.value.sampleThreeInspectionGroup,
-    groupName: targetForm.value.groupName,
-    checkDate: targetForm.value.sampleThreeInspectionTime,
-    sampleNo: targetForm.value.sampleThreeSampleNo,
-    patientName: sampleOneInfo.value.patientName,
-    genderName: sampleOneInfo.value.genderName,
-    age: sampleOneInfo.value.age,
-    sampleTypeName: sampleOneInfo.value.sampleTypeName,
-    barCode: sampleOneInfo.value.barCode,
-    remarkAge: sampleOneInfo.value.remarkAge
-  };
+  return "目标样本与合并后基本信息按样本一展示，请确认作废选项后执行合并";
 });
 
 // 计算属性：样本一项目数量（用于 UI 展示/按钮文案）
@@ -124,6 +110,18 @@ const sampleOneItemCount = computed(() => {
 // 计算属性：样本二项目数量（用于 UI 展示/按钮文案）
 const sampleTwoItemCount = computed(() => {
   return sampleTwoTableRef.value?.tableData?.length;
+});
+
+// 计算属性：合并后项目列表直接拼接样本一和样本二的检验项目
+const mergedTableData = computed(() => {
+  const sampleOneList = sampleOneTableRef.value?.tableData || [];
+  const sampleTwoList = sampleTwoTableRef.value?.tableData || [];
+  return [...sampleOneList, ...sampleTwoList];
+});
+
+// 计算属性：合并后项目总数
+const mergedItemCount = computed(() => {
+  return mergedTableData.value.length;
 });
 
 const infoFields = [
@@ -196,6 +194,17 @@ const setSampleData = (formRef, infoRef, sampleInfo) => {
   infoRef.value = createInfoForm(sampleInfo);
 };
 
+// 同步右侧目标样本默认值，目标样本默认展示样本一信息，同时允许用户继续调整
+const syncTargetFormWithSampleOne = () => {
+  targetForm.value = {
+    ...targetForm.value,
+    sampleThreeInspectionGroup: sampleOneInfo.value.groupId,
+    groupName: sampleOneInfo.value.groupName,
+    sampleThreeInspectionTime: sampleOneInfo.value.checkDate,
+    sampleThreeSampleNo: sampleOneInfo.value.sampleNo
+  };
+};
+
 // 查询样本信息并返回检验项目列表（供 ShowTable 渲染）
 // - 表单缺关键字段时直接返回空列表，并清空基础信息展示
 // - 接口返回结构兼容数组/对象两种形式
@@ -229,6 +238,9 @@ const getSampleList = async (formRef, infoRef) => {
   }
 
   setSampleData(formRef, infoRef, sampleInfo);
+  if (formRef == sampleOneForm) {
+    syncTargetFormWithSampleOne();
+  }
 
   return {
     ...res,
@@ -275,10 +287,10 @@ const open = (data) => {
 
   // 目标样本
   targetForm.value = {
-    sampleThreeInspectionGroup: "",
-    groupName: "",
-    sampleThreeInspectionTime: "",
-    sampleThreeSampleNo: ""
+    sampleThreeInspectionGroup: normalizedData?.groupId,
+    groupName: normalizedData?.groupName,
+    sampleThreeInspectionTime: normalizedData?.checkDate,
+    sampleThreeSampleNo: normalizedData?.sampleNo
   };
 
   nextTick(() => {
@@ -500,8 +512,7 @@ defineExpose({ open });
         </div>
 
         <div class="operator-box">
-          <!-- 这里只生成前端预览，不调用后端合并接口 -->
-          <el-button type="primary" class="operator-button operator-button-arrow" circle @click="handleBuildTarget">
+          <el-button type="primary" class="operator-button operator-button-arrow" circle disabled>
             <el-icon :size="24"><DArrowRight /></el-icon>
           </el-button>
         </div>
@@ -513,22 +524,22 @@ defineExpose({ open });
               <div class="merge-card-head">
                 <div>
                   <div class="merge-card-title">目标样本</div>
-                  <div class="merge-card-desc">填写目标样本信息后直接执行合并</div>
+                  <div class="merge-card-desc">默认显示样本一信息，可直接执行合并</div>
                 </div>
                 <el-tag type="warning" effect="light">目标样本</el-tag>
               </div>
               <div class="top-form-grid">
                 <div class="top-field">
                   <span class="top-label">检验小组</span>
-                  <searchSelectVal v-model="targetForm.sampleThreeInspectionGroup" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="targetGroupDefaults" />
+                  <el-input :model-value="targetDisplayInfo.groupName" readonly />
                 </div>
                 <div class="top-field">
                   <span class="top-label">检验日期</span>
-                  <el-date-picker v-model="targetForm.sampleThreeInspectionTime" type="date" placeholder="请选择日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" style="width: 100%" />
+                  <el-input :model-value="targetDisplayInfo.checkDate" readonly />
                 </div>
                 <div class="top-field">
                   <span class="top-label">样本号</span>
-                  <el-input v-model="targetForm.sampleThreeSampleNo" placeholder="请输入样本号" />
+                  <el-input :model-value="targetDisplayInfo.sampleNo" readonly />
                 </div>
               </div>
               <el-alert type="warning" :closable="false" class="warning-alert" :title="mergeWarningText" />
@@ -538,15 +549,17 @@ defineExpose({ open });
           <section class="merge-card info-card merge-card-target">
             <div class="merge-card-head merge-card-head-inner">
               <div class="info-title">合并后基本信息</div>
-              <el-tag type="warning" effect="light">自动带出</el-tag>
+              <el-tag type="warning" effect="light">项目 {{ mergedItemCount }}</el-tag>
             </div>
             <div class="info-grid">
               <div v-for="field in infoFields" :key="field.key" class="info-field">
                 <span class="info-label">{{ field.label }}</span>
-                <el-input :model-value="targetInfo[field.key]" readonly />
+                <el-input :model-value="mergedInfo[field.key]" readonly />
               </div>
             </div>
-            <div class="target-tip">这里不再做前端拼接预览，执行合并时直接调用真实接口。</div>
+            <div style="height: 300px">
+              <ShowTable :data="mergedTableData" :columns="tableColumns" :paginationIsShow="false" :indexType="false" />
+            </div>
           </section>
         </div>
       </div>
