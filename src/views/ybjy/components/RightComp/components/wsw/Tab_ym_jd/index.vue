@@ -295,7 +295,8 @@ const defaultAstOptions = [
   { label: "引入默认抗生素(MIC)", value: "1" },
   { label: "引入默认抗生素(K-B)", value: "2" },
   { label: "引入默认抗生素(Etest)", value: "3" },
-  { label: "引入默认抗生素(稀释法)", value: "4" }
+  { label: "引入默认抗生素(稀释法)", value: "4" },
+  { label: "引入指定抗生素", value: "5" }
 ];
 
 const astData = ref([]);
