@@ -57,7 +57,8 @@ const props = defineProps({
       { prop: "patientName", label: "患者姓名", width: 100 },
       { prop: "barcode", label: "条码号", width: 150 },
       { prop: "sampleTime", label: "送检时间", width: 160 },
-      { prop: "testItem", label: "申请项目", minWidth: 120, showOverflowTooltip: true },
+      { prop: "testItem", label: "检测项目", minWidth: 120, showOverflowTooltip: true },
+      { prop: "labApplyItems", label: "医嘱项目", minWidth: 120, showOverflowTooltip: true },
       { prop: "sampleType", label: "样本类型", width: 100 }
     ]
   },

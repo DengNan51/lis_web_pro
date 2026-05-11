@@ -96,7 +96,8 @@ const columns = [
   { prop: "gender", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 80 },
   { prop: "sampleType", label: "样本类型", minWidth: 100 },
-  { prop: "testItem", label: "申请项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "testItem", label: "检测项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 120, showOverflowTooltip: true },
   { prop: "deliveryDept", label: "送检科室", minWidth: 120 }
 ];
 

@@ -122,7 +122,8 @@ const cancelColumns = [
   { prop: "patientName", label: "患者姓名", width: 100 },
   { prop: "barCode", label: "条码号", width: 150 },
   { prop: "inspectTime", label: "送检时间", width: 160 },
-  { prop: "applyItems", label: "申请项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "applyItems", label: "检测项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 120, showOverflowTooltip: true }
   { prop: "sampleGroupName", label: "样本类型", minWidth: 120, showOverflowTooltip: true }
 ];
 
@@ -138,7 +139,8 @@ const columns = [
   { prop: "barCode", label: "条码号", width: 140 },
   { prop: "urgentFlag", label: "急", width: 80 },
   { prop: "wardName", label: "病区", minWidth: 80 },
-  { prop: "applyItems", label: "申请项目", minWidth: 140, showOverflowTooltip: true },
+  { prop: "applyItems", label: "检测项目", minWidth: 140, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 140, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", width: 100 },
   { prop: "sampleTime", label: "采样时间", width: 160 },
   { prop: "sampleUser", label: "采样人", width: 100 },

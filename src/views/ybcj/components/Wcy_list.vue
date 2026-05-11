@@ -69,7 +69,7 @@
         <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
         <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
-        <el-button @click="handleStatusChange('apply')">申请单</el-button>
+        <!-- <el-button @click="handleStatusChange('apply')">申请单</el-button> -->
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
         <el-button type="primary" @click="synchronizeData()">同步</el-button>
       </div>
@@ -169,7 +169,8 @@ const columns = [
   { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "wardName", label: "病区", minWidth: 80 },
-  { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "orderTime", label: "医嘱时间", minWidth: 160 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
   { prop: "applyUserName", label: "申请医生", minWidth: 100 },
