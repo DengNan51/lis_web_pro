@@ -219,10 +219,10 @@ const getSampleList = async (formRef, infoRef) => {
   }
 
   // 只使用当前样本信息，不再从弹窗入口数据兜底取值
-  // const currentId = infoRef.value.id;
   const currentInspectionTime = infoRef.value.inspectionTime;
   const res = await ybjy_left_getSampleInfo({
-    // id: Number(currentId),
+    // id 取顶部检验小组选择值
+    // id: Number(groupId),
     sampleNo,
     groupId: Number(groupId),
     inspectionTime: currentInspectionTime,
@@ -361,14 +361,17 @@ const handleExecuteMerge = () => {
     ElMessage.warning("样本信息不完整，请重新查询样本后再试");
     return;
   }
+  // 执行合并前必须保证样本一、样本二都已查询出检验项目
+  if (!sampleOneItemCount.value || !sampleTwoItemCount.value) {
+    ElMessage.warning("样本1、样本2查询结果都必须大于0");
+    return;
+  }
 
   mergeLoading.value = true;
   // 执行合并只提交 mergeInspection 明确要求的 DTO 字段
   ybjy_left_mergeInspection({
     sampleIdOne: Number(sampleOneInfo.value.id),
-    isInvalidSampleOne: 0,
     sampleIdTwo: Number(sampleTwoInfo.value.id),
-    isInvalidSampleTwo: 0,
     sampleThreeInspectionTime: targetForm.value.sampleThreeInspectionTime,
     sampleThreeSampleNo: targetForm.value.sampleThreeSampleNo.trim(),
     sampleThreeInspectionGroup: Number(targetForm.value.sampleThreeInspectionGroup)
@@ -466,9 +469,9 @@ defineExpose({ open });
         </div>
 
         <div class="operator-box">
-          <el-button type="primary" plain class="operator-button" circle disabled>
+          <div class="operator-button operator-button-plain">
             <el-icon :size="24"><Plus /></el-icon>
-          </el-button>
+          </div>
         </div>
 
         <!--样本2-->
@@ -520,9 +523,9 @@ defineExpose({ open });
         </div>
 
         <div class="operator-box">
-          <el-button type="primary" class="operator-button operator-button-arrow" circle disabled>
+          <div class="operator-button operator-button-arrow">
             <el-icon :size="24"><DArrowRight /></el-icon>
-          </el-button>
+          </div>
         </div>
 
         <!--样本3-->
@@ -722,13 +725,25 @@ defineExpose({ open });
 .operator-button {
   position: relative;
   z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 48px;
   height: 48px;
+  border-radius: 50%;
   box-shadow: 0 8px 20px rgba(64, 158, 255, 0.16);
 }
 
-.operator-button:hover {
-  transform: translateY(-1px);
+.operator-button-plain {
+  color: var(--el-color-primary);
+  background: var(--el-fill-color-blank);
+  border: 1px solid var(--el-color-primary);
+}
+
+.operator-button-arrow {
+  color: var(--el-color-white);
+  background: var(--el-color-primary);
+  border: 1px solid var(--el-color-primary);
 }
 
 // 基础信息区固定三列，避免信息项过多时挤压表格高度
