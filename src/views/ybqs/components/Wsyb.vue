@@ -277,7 +277,7 @@ const handelConfig = async (action) => {
     },
     // 退回标本
     thbb: {
-      needSelection: true,
+      needSelection: false,
       handler: () => {
         dialogThbbRef.value?.open(selectedRows.value);
       }
