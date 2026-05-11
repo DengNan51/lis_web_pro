@@ -43,7 +43,7 @@ const { dicts } = useDicts(["cancel_review_type"]); // 取消审核类型
 const visible = ref(false);
 const loading = ref(false);
 const formRef = ref();
-const currentSampleData = ref(null);
+const currentSampleList = ref([]);
 
 const formData = reactive({
   cancelType: "",
@@ -51,7 +51,7 @@ const formData = reactive({
 });
 
 const validateCancelType = (_rule, value, callback) => {
-  if (value === "" || value === null || value === undefined) {
+  if (value == "") {
     callback(new Error("请选择取消类型"));
     return;
   }
@@ -79,34 +79,37 @@ const normalizeCancelType = (value) => {
 
 /**
  * 打开取消审核弹窗
- * @param {Object} sampleData - 当前选中的样本数据
+ * @param {Array} sampleList - 当前勾选的样本数据
  */
-const open = (sampleData) => {
-  if (!sampleData) {
-    ElMessage.warning("请先选择样本");
+const open = (sampleList) => {
+  if (!sampleList?.length) {
+    ElMessage.warning("请先勾选样本");
     return;
   }
 
-  currentSampleData.value = sampleData;
+  currentSampleList.value = sampleList;
   visible.value = true;
   resetForm();
 };
 
 const handleClose = () => {
   visible.value = false;
-  currentSampleData.value = null;
+  currentSampleList.value = [];
   resetForm();
 };
 
+/**
+ * 提交取消审核
+ */
 const handleConfirm = async () => {
   try {
     await formRef.value?.validate();
 
     loading.value = true;
 
-    // cancelType 后端字段为 Integer，提交前统一转换为数字。
+    // cancelType 后端字段为 Integer，批量提交时保留原字段名。
     const requestData = {
-      id: currentSampleData.value.id,
+      id: currentSampleList.value.map((item) => item.id),
       groupId: props.groupId,
       cancelType: normalizeCancelType(formData.cancelType),
       cancelReason: formData.cancelReason.trim()
