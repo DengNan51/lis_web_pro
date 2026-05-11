@@ -227,8 +227,8 @@ const getSampleList = async (formRef, infoRef) => {
     return { code: 200, data: [] };
   }
 
-  // 只使用当前样本信息，不再从弹窗入口数据兜底取值
-  const currentInspectionTime = infoRef.value.inspectionTime;
+  // 查询时间取顶部表单选择的检验日期
+  const currentInspectionTime = formRef.value.checkDate;
   const res = await ybjy_left_getSampleInfo({
     // id 取顶部检验小组选择值
     // id: Number(groupId),
