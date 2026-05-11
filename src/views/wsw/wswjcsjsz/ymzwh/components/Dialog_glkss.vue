@@ -27,15 +27,14 @@
             pageKey="pageNum"
             :includeKeyword="true"
             style="width: 160px"
+            @change="leftTbl?.getList({}, true)"
           />
           <span>样本类型:</span>
-          <el-select :empty-values="[null, undefined]" :value-on-clear="null" v-model="sampleType" class="w-[160px]" placeholder="请选择">
+          <el-select :empty-values="[null, undefined]" :value-on-clear="null" v-model="sampleType" class="w-[160px]" placeholder="请选择" @change="leftTbl?.getList({}, true)">
             <el-option v-for="s in dicts.sample_type" :key="s.value" :label="s.name" :value="s.value" />
           </el-select>
           <!-- 重置 -->
           <el-button plain @click="reset">重置</el-button>
-          <!-- 确认 -->
-          <el-button type="primary" @click="confirm">确认</el-button>
         </div>
       </div>
       <div class="flex gap-3 min-w-0 overflow-hidden h-[60vh] overflow-hidden">
@@ -207,22 +206,6 @@ const reset = () => {
   rightKeyword.value = "";
   leftTbl.value?.getList({}, true);
   rightTbl.value?.getList({}, true);
-};
-
-// 确认
-const confirm = () => {
-  leftTbl.value?.getList(
-    {
-      microbeId: microbeType.value
-    },
-    true
-  );
-  rightTbl.value?.getList(
-    {
-      keyword: rightKeyword.value
-    },
-    true
-  );
 };
 
 const openDialog = () => {
