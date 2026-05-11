@@ -34,6 +34,7 @@ const props = defineProps({
     default: ""
   }
 });
+const emit = defineEmits(["refresh"]);
 
 const visible = ref(false);
 const sampleData = ref(null);
@@ -391,6 +392,8 @@ const handleExecuteMerge = () => {
         return;
       }
       ElMessage.success("执行合并成功");
+      // 合并成功后通知父级刷新左侧 table
+      emit("refresh");
       handleClose();
     })
     .catch((error) => {
