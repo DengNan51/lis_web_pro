@@ -185,14 +185,14 @@ const normalizeSampleData = (data = {}) => {
 // formRef/infoRef: 样本一/样本二对应的响应式引用
 // sampleInfo: getSampleInfo 返回的主信息对象
 const setSampleData = (formRef, infoRef, sampleInfo) => {
-  formRef.value = {
-    ...formRef.value,
-    groupId: sampleInfo?.groupId,
-    groupName: sampleInfo?.groupName,
-    checkDate: sampleInfo?.checkDate,
-    sampleNo: sampleInfo?.sampleNo
-  };
-  infoRef.value = createInfoForm(sampleInfo);
+  // 查询条件以上方表单为准，避免接口回填把用户输入覆盖掉
+  infoRef.value = createInfoForm({
+    ...sampleInfo,
+    groupId: formRef.value.groupId,
+    groupName: formRef.value.groupName,
+    checkDate: formRef.value.checkDate,
+    sampleNo: formRef.value.sampleNo
+  });
 };
 
 // 同步右侧目标样本默认值，目标样本默认展示样本一信息，同时允许用户继续调整
@@ -219,10 +219,10 @@ const getSampleList = async (formRef, infoRef) => {
   }
 
   // 只使用当前样本信息，不再从弹窗入口数据兜底取值
-  const currentId = infoRef.value.id;
+  // const currentId = infoRef.value.id;
   const currentInspectionTime = infoRef.value.inspectionTime;
   const res = await ybjy_left_getSampleInfo({
-    id: Number(currentId),
+    // id: Number(currentId),
     sampleNo,
     groupId: Number(groupId),
     inspectionTime: currentInspectionTime,
