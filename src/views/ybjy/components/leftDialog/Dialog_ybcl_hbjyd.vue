@@ -10,8 +10,7 @@ const emptyTopForm = {
   groupId: "",
   groupName: "",
   checkDate: "",
-  sampleNo: "",
-  isInvalidSample: false
+  sampleNo: ""
 };
 
 // 三块基础信息展示区共用的对象结构，对齐 getSampleInfo 返回主信息字段
@@ -54,6 +53,8 @@ const targetForm = ref({
 const sampleOneInfo = ref({ ...emptyInfoForm });
 const sampleTwoInfo = ref({ ...emptyInfoForm });
 const mergeLoading = ref(false);
+const sampleOneLoading = ref(false);
+const sampleTwoLoading = ref(false);
 
 // 计算属性：右侧目标样本区固定显示样本一信息，保持和业务要求一致
 const targetDisplayInfo = computed(() => {
@@ -99,7 +100,7 @@ const mergeWarningText = computed(() => {
   if (!sampleTwoInfo.value.sampleNo) {
     return "请先载入样本二";
   }
-  return "目标样本与合并后基本信息按样本一展示，请确认作废选项后执行合并";
+  return "目标样本与合并后基本信息按样本一展示，请确认样本信息后执行合并";
 });
 
 // 计算属性：样本一项目数量（用于 UI 展示/按钮文案）
@@ -269,8 +270,7 @@ const open = (data) => {
     groupId: normalizedData?.groupId,
     groupName: normalizedData?.groupName,
     checkDate: normalizedData?.checkDate,
-    sampleNo: normalizedData?.sampleNo,
-    isInvalidSample: false
+    sampleNo: normalizedData?.sampleNo
   };
   sampleOneInfo.value = createInfoForm({
     ...normalizedData,
@@ -301,7 +301,10 @@ const open = (data) => {
 // 点击“加载样本”：校验输入后直接触发表格查询，由表格内部完成数据刷新
 // tableRef: ShowTable 实例引用（依赖其 getList 方法）
 // formRef/infoRef: 当前样本（样本一/样本二）的顶部表单与基础信息引用
-const handleLoadSample = async (tableRef, formRef, infoRef, sampleLabel) => {
+const handleLoadSample = async (tableRef, formRef, infoRef, sampleLabel, loadingRef) => {
+  if (loadingRef.value) {
+    return;
+  }
   const sampleNo = formRef.value.sampleNo?.trim();
   const groupId = formRef.value.groupId;
   if (!sampleNo) {
@@ -319,20 +322,27 @@ const handleLoadSample = async (tableRef, formRef, infoRef, sampleLabel) => {
   }
 
   try {
+    loadingRef.value = true;
     await tableRef.value?.getList();
+    // 查询完成后，如果没有返回项目数据，给出明确提示
+    if (!tableRef.value?.tableData?.length) {
+      ElMessage.warning(`${sampleLabel}无查询数据`);
+    }
   } catch (error) {
     console.error(`查询${sampleLabel}信息失败:`, error);
+  } finally {
+    loadingRef.value = false;
   }
 };
 
 // 样本一加载入口（复用通用加载逻辑）
 const handleLoadSampleOne = async () => {
-  await handleLoadSample(sampleOneTableRef, sampleOneForm, sampleOneInfo, "样本一");
+  await handleLoadSample(sampleOneTableRef, sampleOneForm, sampleOneInfo, "样本一", sampleOneLoading);
 };
 
 // 样本二加载入口（复用通用加载逻辑）
 const handleLoadSampleTwo = async () => {
-  await handleLoadSample(sampleTwoTableRef, sampleTwoForm, sampleTwoInfo, "样本二");
+  await handleLoadSample(sampleTwoTableRef, sampleTwoForm, sampleTwoInfo, "样本二", sampleTwoLoading);
 };
 
 // 执行合并：补齐目标默认值 -> 校验必填 -> 调用 merge 接口 -> 成功后关闭并重置
@@ -358,9 +368,9 @@ const handleExecuteMerge = () => {
   // 执行合并只提交 mergeInspection 明确要求的 DTO 字段
   ybjy_left_mergeInspection({
     sampleIdOne: Number(sampleOneInfo.value.id),
-    isInvalidSampleOne: sampleOneForm.value.isInvalidSample ? 1 : 0,
+    isInvalidSampleOne: 0,
     sampleIdTwo: Number(sampleTwoInfo.value.id),
-    isInvalidSampleTwo: sampleTwoForm.value.isInvalidSample ? 1 : 0,
+    isInvalidSampleTwo: 0,
     sampleThreeInspectionTime: targetForm.value.sampleThreeInspectionTime,
     sampleThreeSampleNo: targetForm.value.sampleThreeSampleNo.trim(),
     sampleThreeInspectionGroup: Number(targetForm.value.sampleThreeInspectionGroup)
@@ -435,12 +445,12 @@ defineExpose({ open });
                 </div>
               </div>
               <div class="card-footer">
-                <el-checkbox v-model="sampleOneForm.isInvalidSample">合并后作废</el-checkbox>
+                <el-button type="primary" plain @click="handleLoadSampleOne">查询</el-button>
               </div>
             </section>
           </div>
 
-          <section class="merge-card info-card">
+          <section class="merge-card info-card" v-loading="sampleOneLoading">
             <div class="merge-card-head merge-card-head-inner">
               <div class="info-title">样本一基本信息</div>
               <el-tag type="primary" effect="light">项目 {{ sampleOneItemCount }}</el-tag>
@@ -458,7 +468,7 @@ defineExpose({ open });
         </div>
 
         <div class="operator-box">
-          <el-button type="primary" plain class="operator-button" circle @click="handleLoadSampleTwo">
+          <el-button type="primary" plain class="operator-button" circle disabled>
             <el-icon :size="24"><Plus /></el-icon>
           </el-button>
         </div>
@@ -489,12 +499,12 @@ defineExpose({ open });
                 </div>
               </div>
               <div class="card-footer">
-                <el-checkbox v-model="sampleTwoForm.isInvalidSample">合并后作废</el-checkbox>
+                <el-button type="primary" plain @click="handleLoadSampleTwo">查询</el-button>
               </div>
             </section>
           </div>
 
-          <section class="merge-card info-card">
+          <section class="merge-card info-card" v-loading="sampleTwoLoading">
             <div class="merge-card-head merge-card-head-inner">
               <div class="info-title">样本二基本信息</div>
               <el-tag effect="light">项目 {{ sampleTwoItemCount }}</el-tag>
@@ -684,7 +694,7 @@ defineExpose({ open });
 .card-footer {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
+  justify-content: flex-end;
   min-height: 32px;
 }
 
