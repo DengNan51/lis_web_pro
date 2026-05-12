@@ -15,7 +15,7 @@
 
     <!-- 选中记录表格 -->
     <div class="mb-4 border border-gray-200 rounded">
-      <ShowTable ref="tableRef" class="h-[350px]" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="false" />
+      <ShowTable ref="tableRef" class="!h-[350px]" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="false" />
     </div>
 
     <!-- 表单 -->
