@@ -130,7 +130,6 @@
           :reserve-selection="false"
           :pagination-is-show="false"
           :isShowSelection="true"
-          :row-click-single-select="true"
           selection-width="40px"
           @handleRowClick="handleRowClick"
           @handleSelectionChange="handleSelectionChange"

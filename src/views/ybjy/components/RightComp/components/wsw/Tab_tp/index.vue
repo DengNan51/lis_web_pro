@@ -33,13 +33,13 @@
               <el-table-column label="状态" width="120" align="center">
                 <template #default="{ row }">
                   <div class="flex items-center justify-center">
-                    <el-tooltip v-if="row.alertLevel === '1' || row.alertLevel === '2'" :content="'异常'" placement="top">
+                    <el-tooltip v-if="hasAlertLevel(row, [1, 2])" :content="'异常'" placement="top">
                       <img :src="jgIcon" class="w-4 h-4" alt="" />
                     </el-tooltip>
-                    <el-tooltip v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :content="'危急'" placement="top">
+                    <el-tooltip v-else-if="hasAlertLevel(row, [3, 4])" :content="'危急'" placement="top">
                       <img :src="wjIcon" class="w-4 h-4" alt="" />
                     </el-tooltip>
-                    <el-tooltip v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :content="'警告'" placement="top">
+                    <el-tooltip v-else-if="hasAlertLevel(row, [5, 6])" :content="'警告'" placement="top">
                       <img :src="yzjgIcon" class="w-4 h-4" alt="" />
                     </el-tooltip>
                     <el-tooltip v-if="row.isCriticalSent === 2" :content="'发送失败'" placement="top">
@@ -58,7 +58,8 @@
                 </template>
               </el-table-column>
 
-              <el-table-column prop="stainingProcess" label="染色过程" min-width="110" />
+              <!-- 产品需求，暂时隐藏 -->
+              <!-- <el-table-column prop="stainingProcess" label="染色过程" min-width="110" /> -->
 
               <el-table-column v-for="col in smearDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="120">
                 <template #default="{ row }">
@@ -224,6 +225,9 @@ const toNumberOrZero = (val) => {
   const n = Number(val);
   return Number.isFinite(n) ? n : 0;
 };
+
+// warnLevel 可能由接口或前端重算产生不同类型，状态图标统一按数字判断。
+const hasAlertLevel = (row, levels) => levels.includes(toNumberOrZero(row?.alertLevel));
 
 const getSelectedOptionsForCol = (row, col) => {
   const v = row?.[col?.prop];

@@ -1231,6 +1231,11 @@ const handleReprintBarcode = async () => {
     return;
   }
 
+  const printableRows = selectedRows.map((row) => ({
+    ...row,
+    barCode: row.barCode || row.barcode
+  }));
+
   try {
     // 获取打印配置
     const res = await getPrintConfigApi();
@@ -1242,7 +1247,7 @@ const handleReprintBarcode = async () => {
     };
 
     // 使用 Hook 提供的按 visitType 分类打印方法处理勾选样本
-    await printBarcodeByVisitType(selectedRows, baseConfig);
+    await printBarcodeByVisitType(printableRows, baseConfig);
   } catch (error) {}
 };
 
