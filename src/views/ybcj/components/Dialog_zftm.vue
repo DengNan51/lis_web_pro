@@ -4,7 +4,7 @@
  * @Description: 作废条码弹窗
 -->
 <template>
-  <el-dialog v-model="visible" title="作废条码" width="900px" :close-on-click-modal="false" destroy-on-close>
+  <el-dialog v-model="visible" title="作废条码" width="900px" :close-on-click-modal="false" destroy-on-close @opened="handleDialogOpened">
     <!-- 警告提示 -->
     <div class="flex items-center gap-2 mb-4 text-[#E02020]">
       <el-icon class="text-[24px]">
@@ -14,8 +14,9 @@
     </div>
 
     <!-- 选中记录表格 -->
-    <div class="mb-4 border border-gray-200 rounded">
-      <ShowTable ref="tableRef" class="!h-[350px]" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="false" />
+    <!-- 表格高度由外层容器控制，避免 ShowTable 根节点 h-full 覆盖传入高度类 -->
+    <div class="zftm-table-wrap mb-4 border border-gray-200 rounded overflow-hidden">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="false" />
     </div>
 
     <!-- 表单 -->
@@ -168,6 +169,11 @@ const columns = computed(() => {
   }
 });
 
+// 弹窗动画结束后重新计算 Element Plus 表格布局，避免初次打开时测量高度偏小
+const handleDialogOpened = () => {
+  tableRef.value?.elTableRef?.doLayout?.();
+};
+
 // 打开弹窗
 const openDialog = (rows, type) => {
   if (!rows || rows.length === 0) {
@@ -242,6 +248,10 @@ defineExpose({
 </script>
 
 <style scoped>
+.zftm-table-wrap {
+  height: min(350px, 40vh);
+}
+
 :deep(.el-dialog__header) {
   background-color: #f5f5f5;
   border-bottom: 1px solid #e5e5e5;

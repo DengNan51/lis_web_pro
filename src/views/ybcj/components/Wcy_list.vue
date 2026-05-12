@@ -367,11 +367,7 @@ const handleStatusChange = async (action) => {
         const baseConfig = {
           serverUrl: res.serverUrl,
           token: res.token,
-          projectCode: res.projectCode,
-          // 打印成功后刷新列表
-          afterPrint: () => {
-            handleSearch();
-          }
+          projectCode: res.projectCode
         };
 
         // 使用 Hook 提供的按 visitType 分类打印方法
@@ -425,7 +421,13 @@ const handleStatusChange = async (action) => {
 
   try {
     await config.handler();
-    if (["qrcy", "qrtm"].includes(action)) {
+    if (action === "qrtm") {
+      // 确认条码成功后只更新当前已选行状态，避免刷新表格导致勾选丢失
+      selectedRows.value.forEach((row) => {
+        row.confirmBarTime ||= dayjs().format("YYYY-MM-DD HH:mm:ss");
+      });
+    }
+    if (action === "qrcy") {
       handleSearch();
     }
   } catch (error) {

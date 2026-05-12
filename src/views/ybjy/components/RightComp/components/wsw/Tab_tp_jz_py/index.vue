@@ -30,17 +30,17 @@
                 </div>
               </div>
 
-              <el-table class="flex-1" :data="smearData" border height="220" highlight-current-row @current-change="(row) => (selected.smear = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'smear')" show-overflow-tooltip>
+              <el-table ref="smearTableRef" class="flex-1" :data="smearData" border height="220" highlight-current-row @current-change="(row) => (selected.smear = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'smear')" show-overflow-tooltip>
                 <el-table-column label="状态" width="60" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
-                      <el-tooltip v-if="row.alertLevel === '1' || row.alertLevel === '2'" :content="'异常'" placement="top">
+                      <el-tooltip v-if="hasAlertLevel(row, [1, 2])" :content="'异常'" placement="top">
                         <img :src="jgIcon" class="w-4 h-4" alt="" />
                       </el-tooltip>
-                      <el-tooltip v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :content="'危急'" placement="top">
+                      <el-tooltip v-else-if="hasAlertLevel(row, [3, 4])" :content="'危急'" placement="top">
                         <img :src="wjIcon" class="w-4 h-4" alt="" />
                       </el-tooltip>
-                      <el-tooltip v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :content="'警告'" placement="top">
+                      <el-tooltip v-else-if="hasAlertLevel(row, [5, 6])" :content="'警告'" placement="top">
                         <img :src="yzjgIcon" class="w-4 h-4" alt="" />
                       </el-tooltip>
                       <el-tooltip v-if="row.isCriticalSent === 2" :content="'发送失败'" placement="top">
@@ -58,8 +58,8 @@
                     </div>
                   </template>
                 </el-table-column>
-
-                <el-table-column prop="stainingProcess" label="染色过程" min-width="110" />
+                <!-- 产品需求，暂时隐藏 -->
+                <!-- <el-table-column prop="stainingProcess" label="染色过程" min-width="110" /> -->
 
                 <el-table-column v-for="col in smearDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="120">
                   <template #default="{ row }">
@@ -110,7 +110,7 @@
                 </div>
               </div>
 
-              <el-table class="flex-1" :data="inoculationData" border height="220" highlight-current-row @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, 'inoculation')" show-overflow-tooltip>
+              <el-table ref="inoculationTableRef" class="flex-1" :data="inoculationData" border height="220" highlight-current-row @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, 'inoculation')" show-overflow-tooltip>
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
@@ -198,7 +198,7 @@
                 </div>
               </div>
 
-              <el-table class="flex-1" :data="cultureData" border height="220" highlight-current-row @current-change="(row) => (selected.culture = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'culture')" show-overflow-tooltip>
+              <el-table ref="cultureTableRef" class="flex-1" :data="cultureData" border height="220" highlight-current-row @current-change="(row) => (selected.culture = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'culture')" show-overflow-tooltip>
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
@@ -256,7 +256,7 @@
 
 <script setup>
 // 引入依赖
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown } from "@element-plus/icons-vue";
 import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
@@ -302,6 +302,9 @@ const props = defineProps({
 });
 // 弹框引用
 const dialogJgywjzRef = ref();
+const smearTableRef = ref(null);
+const inoculationTableRef = ref(null);
+const cultureTableRef = ref(null);
 
 // 三张表的当前选中行
 const selected = reactive({
@@ -406,9 +409,30 @@ const getKey = (tableKey) => {
 
 const getTableState = (tableKey) => {
   const key = getKey(tableKey);
-  if (key === "smear") return { data: smearData, cols: smearDynamicCols, selectedKey: "smear" };
-  if (key === "inoculation") return { data: inoculationData, cols: inoculationDynamicCols, selectedKey: "inoculation" };
-  return { data: cultureData, cols: cultureDynamicCols, selectedKey: "culture" };
+  if (key === "smear") return { data: smearData, cols: smearDynamicCols, selectedKey: "smear", tableRef: smearTableRef };
+  if (key === "inoculation") return { data: inoculationData, cols: inoculationDynamicCols, selectedKey: "inoculation", tableRef: inoculationTableRef };
+  return { data: cultureData, cols: cultureDynamicCols, selectedKey: "culture", tableRef: cultureTableRef };
+};
+
+// 表格数据加载完成后统一维护当前行；空数据时同步清空业务选中与表格高亮。
+const setTableCurrentRow = async (tableKey, row) => {
+  const s = getTableState(tableKey);
+  selected[s.selectedKey] = row || null;
+  await nextTick();
+  if (row) s.tableRef.value?.setCurrentRow(row);
+  else s.tableRef.value?.setCurrentRow();
+};
+
+const selectFirstTableRow = async (tableKey) => {
+  const s = getTableState(tableKey);
+  const firstRow = s.data.value?.[0] || null;
+  await setTableCurrentRow(tableKey, firstRow);
+  return firstRow;
+};
+
+const clearCultureTable = async () => {
+  cultureData.value = [];
+  await setTableCurrentRow("culture", null);
 };
 
 // 确保动态字段存在
@@ -422,6 +446,9 @@ const toNumberOrZero = (val) => {
   const n = Number(val);
   return Number.isFinite(n) ? n : 0;
 };
+
+// warnLevel 可能由接口或前端重算产生不同类型，状态图标统一按数字判断。
+const hasAlertLevel = (row, levels) => levels.includes(toNumberOrZero(row?.alertLevel));
 
 const getSelectedOptionsForCol = (row, col) => {
   const v = row?.[col?.prop];
@@ -444,7 +471,7 @@ const handleDynamicSelectChange = (row, colsRef) => {
   let maxWarnLevel = 0;
   let alertContent = []; // 收集 warnLevel 为 3 的数据
 
-  const cols = colsRef || [];
+  const cols = Array.isArray(colsRef) ? colsRef : colsRef?.value || [];
   cols.forEach((col) => {
     if (getEditorType(row, col) !== "select") return;
     const selectedOpts = getSelectedOptionsForCol(row, col);
@@ -473,7 +500,7 @@ const handleAdd = (tableKey) => {
 
   // 如果是培养观察表格，需要填充选中接种行的ID
   if (tableKey === "culture") {
-    if (!selected.inoculation.id) {
+    if (!selected.inoculation?.id) {
       ElMessage.warning("请先选择已保存的接种行");
       return;
     }
@@ -495,10 +522,14 @@ const handleAdd = (tableKey) => {
 
 const handleEdit = (tableKey) => {
   const s = getTableState(tableKey);
-  const row = selected[s.selectedKey];
-  if (!row) return ElMessage.warning("请先选择一行");
-  row.__editing = true;
-  normalizeRowForEdit(row, s.cols.value);
+  const rows = s.data.value || [];
+  if (!rows.length) return ElMessage.warning("暂无可编辑数据");
+
+  // 编辑只切换当前表格全部行的编辑态，当前行选择由数据加载流程维护。
+  rows.forEach((row) => {
+    row.__editing = true;
+    normalizeRowForEdit(row, s.cols.value);
+  });
 };
 
 const handleSave = async (tableKey) => {
@@ -724,6 +755,9 @@ const handleOpCommand = (tableKey, cmd) => {
 };
 
 const handleAutoAddInoculation = async () => {
+  const getRowIdKey = (row) => (row?.id === null || row?.id === undefined || row?.id === "" ? "" : String(row.id));
+  const beforeIds = new Set((inoculationData.value || []).map(getRowIdKey).filter(Boolean));
+  const beforeLength = inoculationData.value.length;
   try {
     // 调用自动新增接种接口
     const res = await jz_autoAddList({
@@ -732,9 +766,23 @@ const handleAutoAddInoculation = async () => {
     });
     const ok = res?.code === 0 || res?.code === 200;
     if (ok) {
-      ElMessage.success("自动新增接种成功");
       // 刷新接种表格数据
       await refreshTableData("inoculation");
+
+      const addedRows = (inoculationData.value || []).filter((row, index) => {
+        const idKey = getRowIdKey(row);
+        if (idKey) return !beforeIds.has(idKey);
+        return index >= beforeLength;
+      });
+
+      // 只让本次自动新增出来的接种行进入编辑态，避免误改历史接种记录。
+      addedRows.forEach((row) => {
+        row.__editing = true;
+        normalizeRowForEdit(row, inoculationDynamicCols.value);
+        handleDynamicSelectChange(row, inoculationDynamicCols.value);
+      });
+
+      ElMessage.success("自动新增接种成功");
     } else {
       ElMessage.error(res?.message || "自动新增接种失败");
     }
@@ -760,6 +808,7 @@ const refreshTableData = async (tableKey) => {
           ensureDynamicFields(row, smearDynamicCols.value);
           return row;
         });
+        await selectFirstTableRow("smear");
       }
     } else if (tableKey === "inoculation") {
       // 刷新接种数据
@@ -774,11 +823,16 @@ const refreshTableData = async (tableKey) => {
           ensureDynamicFields(row, inoculationDynamicCols.value);
           return row;
         });
+        const firstRow = await selectFirstTableRow("inoculation");
+        if (firstRow) await loadCultureByInoculation(firstRow);
+        else await clearCultureTable();
       }
     } else if (tableKey === "culture") {
       // 刷新培养观察数据（需要根据选中的接种行）
       if (selected.inoculation) {
         await loadCultureByInoculation(selected.inoculation);
+      } else {
+        await clearCultureTable();
       }
     }
   } catch (error) {
@@ -788,10 +842,10 @@ const refreshTableData = async (tableKey) => {
 
 // 联动：点击接种表行 -> 刷新培养观察表数据
 const handleInoculationCurrentChange = async (row) => {
+  if (selected.inoculation === row) return;
   selected.inoculation = row;
   if (!row) {
-    cultureData.value = [];
-    selected.culture = null;
+    await clearCultureTable();
     return;
   }
   await loadCultureByInoculation(row);
@@ -830,9 +884,7 @@ const loadCultureByInoculation = async (row) => {
 
     // 确保动态字段存在
     cultureData.value.forEach((r) => ensureDynamicFields(r, cultureDynamicCols.value));
-
-    // 选中第一行
-    selected.culture = cultureData.value[0] || null;
+    await selectFirstTableRow("culture");
   } catch (error) {
     console.error("加载培养观察数据失败:", error);
     // 异常时创建空行
@@ -844,7 +896,7 @@ const loadCultureByInoculation = async (row) => {
       })
     ];
     cultureData.value.forEach((r) => ensureDynamicFields(r, cultureDynamicCols.value));
-    selected.culture = cultureData.value[0] || null;
+    await selectFirstTableRow("culture");
   }
 };
 

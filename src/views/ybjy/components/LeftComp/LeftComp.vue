@@ -130,7 +130,6 @@
           :reserve-selection="false"
           :pagination-is-show="false"
           :isShowSelection="true"
-          :row-click-single-select="true"
           selection-width="40px"
           @handleRowClick="handleRowClick"
           @handleSelectionChange="handleSelectionChange"
@@ -341,7 +340,7 @@
     </div>
 
     <!-- 右侧：样本基本信息（根据 showSampleInfo 控制显示） -->
-    <div v-if="showSampleInfo" class="w-[300px] h-full overflow-hidden">
+    <div v-if="showSampleInfo" class="sample-info-panel h-full overflow-hidden flex-shrink-0">
       <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :groupId="props.groupId" :groupType="props.groupType" :isEditBarCode="props.isEditBarCode" :isEditAuditTime="props.isEditAuditTime" :is-add-status="isAddStatus" />
     </div>
 
@@ -1086,6 +1085,8 @@ defineExpose({
 
 <style scoped lang="scss">
 .left-comp {
+  --yb-base-info-width: 272px;
+
   :deep(.el-checkbox) {
     margin-right: 10px;
   }
@@ -1106,6 +1107,12 @@ defineExpose({
     --el-radio-font-size: 13px;
     margin-right: 12px;
   }
+}
+
+.sample-info-panel {
+  // 样本信息是辅助栏，固定为紧凑宽度，避免挤压左侧列表时仍保留表单可读性。
+  width: var(--yb-base-info-width);
+  min-width: 260px;
 }
 
 .downOtherIcons {
