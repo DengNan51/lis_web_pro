@@ -733,6 +733,9 @@ const handleAutoIncrementChange = async (value) => {
     if (res.code == 200) {
       receiveForm.sampleNo = res.data;
     }
+  } else {
+    // 取消勾选：清空样本号框，避免仍显示预生成的号码
+    clearFilters(["sampleNo"]);
   }
 };
 
