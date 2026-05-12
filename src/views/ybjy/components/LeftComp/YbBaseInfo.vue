@@ -662,6 +662,29 @@ const getPyAndRemake = async () => {
   }); 
 };
 
+// 保存时统一校验字符串字段长度，避免超长数据提交
+const validateFieldLength = () => {
+  for (const item of formConfig.value) {
+    const fieldValue = form[item.prop];
+
+    if (typeof fieldValue != "string" || !fieldValue) {
+      continue;
+    }
+
+    if (fieldValue.length > 30) {
+      return {
+        valid: false,
+        message: `${item.label}长度不能超过30`
+      };
+    }
+  }
+
+  return {
+    valid: true,
+    message: ""
+  };
+};
+
 // 清空表单
 const clearForm = () => {
   //先删除form中的所有属性避免占内存
@@ -687,6 +710,12 @@ const saveForm = async () => {
 
     if (!valid) {
       return { success: false, error: "表单验证失败" };
+    }
+
+    // 必填通过后，再拦截超长字段
+    const lengthCheckResult = validateFieldLength();
+    if (!lengthCheckResult.valid) {
+      return { success: false, error: lengthCheckResult.message };
     }
 
     // 返回完整的表单数据
