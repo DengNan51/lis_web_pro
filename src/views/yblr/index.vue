@@ -19,7 +19,8 @@ const headerForm = ref({});
 
 const formData = ref({
   itemList: [],
-  urgentFlag: 0
+  urgentFlag: 0,
+  ageUnit: 1
 });
 
 // 使用通用的 PDF 打印 Hook
@@ -34,7 +35,8 @@ const pdfPrintMethods = {
 const reset = () => {
   formData.value = {
     itemList: [],
-    urgentFlag: 0
+    urgentFlag: 0,
+    ageUnit: 1
   };
   setTimeout(() => {
     leftFormRef.value.clearValidate();

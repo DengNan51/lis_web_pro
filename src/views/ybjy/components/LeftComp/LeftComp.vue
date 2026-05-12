@@ -738,6 +738,9 @@ const handleAutoIncrementChange = async (value) => {
     clearFilters(["barcode", "sampleNo"]);
     // 自动新增时生成样本号并回填
     await fetchAutoSampleNo();
+  } else {
+    // 取消勾选：清空样本号框，避免仍显示预生成的号码
+    clearFilters(["sampleNo"]);
   }
 };
 
