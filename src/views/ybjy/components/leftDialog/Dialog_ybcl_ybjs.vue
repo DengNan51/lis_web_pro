@@ -37,8 +37,8 @@ import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { ybqs_getSampleInfoByBarcode_thbb } from "@/api/server/ybqs/ybqs.js";
 import {
+    ybjy_left_getInProgressAndReceived,//拒收退回弹窗查询
     ybjy_left_ybjs,//确认拒收
 }from "@/api/server/ybjy/ybjy_left_yb.js"
 import { useDicts } from "@/hooks/useDicts";
@@ -166,7 +166,7 @@ const handleSearch = async () => {
     loading.value = true;
     try {
         // 根据条码查询样本信息
-        const res = await ybqs_getSampleInfoByBarcode_thbb({
+        const res = await ybjy_left_getInProgressAndReceived({
             barCode,
             status: props.status
         });

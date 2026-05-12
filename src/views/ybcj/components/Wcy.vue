@@ -103,7 +103,8 @@ const columns = [
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampeVolume", label: "采样量提示", minWidth: 120 },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
-  { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true }
+  { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true }
 ];
 const tagCount = ref([]);
 

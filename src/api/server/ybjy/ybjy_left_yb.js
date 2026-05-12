@@ -31,6 +31,13 @@ export const ybjy_left_ybxxTableList = (data) => {
   });
 };
 
+// 样本检验-左边-拒收退回弹窗查询 post /sampleCheck/getInProgressAndReceived
+export const ybjy_left_getInProgressAndReceived = (data) => {
+  return http.request("post", "/sampleCheck/getInProgressAndReceived", {
+    data: data
+  });
+};
+
 // 样本检验-左边-总样本数 post /sampleCheck/totalSample
 export const ybjy_left_totalNum = (data) => {
   return http.request("post", "/sampleCheck/totalSample", {
