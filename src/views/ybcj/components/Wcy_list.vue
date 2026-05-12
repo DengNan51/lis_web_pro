@@ -202,7 +202,7 @@ const pdfPrintMethods = {
 };
 
 const colorTag = ref([
-  { color: "#E37318", text: "打印失败" },
+  // { color: "#E37318", text: "打印失败" },
   { color: "#2BA471", text: "条码已确认" },
   { color: "#8B8B8B", text: "已取消" },
   { color: "#D54941", text: "条码作废" }
