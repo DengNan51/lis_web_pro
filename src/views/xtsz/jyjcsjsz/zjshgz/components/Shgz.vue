@@ -123,6 +123,29 @@ const form = reactive({ ...emptyForm });
 
 const diagnosRef = ref();
 
+// 诊断下拉标签统一显示 名称 + 编码
+const buildDiagnosisLabel = (item) => {
+  return [item?.name, item?.code].filter((val) => val).join(" ");
+};
+
+// 远程诊断字典补充展示字段，供下拉显示
+const getDiagnosisDictList = async (data) => {
+  const res = await getDictList(data);
+  res.data.records = (res.data.records || []).map((item) => ({
+    ...item,
+    displayLabel: buildDiagnosisLabel(item) || item.name
+  }));
+  return res;
+};
+
+// 编辑态下保留已有诊断内容回显
+const diagnosisDefaults = computed(() => {
+  return (form.diagList || []).map((item) => ({
+    ...item,
+    displayLabel: buildDiagnosisLabel(item) || item.name
+  }));
+});
+
 const formConfig = computed(() => [
   // 基本信息
   { type: "slot", label: "", labelWidth: "10px", span: 24, prop: "titleBase" },
@@ -151,13 +174,14 @@ const formConfig = computed(() => [
       ref: (el) => (diagnosRef.value = el),
       clearable: true,
       placeholder: "请选择临床诊断",
-      httpFn: getDictList,
+      httpFn: getDiagnosisDictList,
       pageSizeKey: "pageSize",
       pageKey: "pageNum",
       listName: "records",
+      label: "displayLabel",
       multiple: true,
       sendData: { type: "icd" },
-      defaults: form.diagList
+      defaults: diagnosisDefaults.value
     },
     events: {}
   },

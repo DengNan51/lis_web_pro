@@ -32,6 +32,7 @@ import {
   ybjy_left_getPyAndRemake, //获取评语、样本备注
   ybjy_left_generateSampleNo //获取最大样本号
 } from "@/api/server/ybjy/ybjy_left_yb.js";
+import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 import dayjs from "dayjs";
 // const { fixedDicts } = useFixedDicts([
 //   "ItemResultFormatEnum " //结果格式
@@ -101,6 +102,29 @@ const isAuditTimeEditable = computed(() => {
 });
 
 const formRef = ref();
+
+// 诊断下拉标签统一显示 名称 + 编码
+const buildDiagnosisLabel = (item) => {
+  return [item?.name, item?.code].filter((val) => val).join(" ");
+};
+
+// 远程诊断字典补充展示字段，供下拉显示
+const getDiagnosisDictList = async (data) => {
+  const res = await getDictList(data);
+  res.data.records = (res.data.records || []).map((item) => ({
+    ...item,
+    displayLabel: buildDiagnosisLabel(item) || item.name
+  }));
+  return res;
+};
+
+// 编辑态下保留已有诊断内容回显
+const diagnosisDefaults = computed(() => {
+  if (!form.diagName) {
+    return [];
+  }
+  return [{ name: form.diagName, displayLabel: form.diagName }];
+});
 
 // 空表单模板（用于清空或重置表单）- 使用后端返回字段名
 const emptyForm = {
@@ -475,14 +499,23 @@ const formConfig = computed(() => {
     },
     // 108 临床诊断
     {
-      type: "input",
+      type: "search-select-val",
       label: "临床诊断",
       labelPosition: "left",
       prop: "diagName",
       span: 24,
       attrs: {
-        placeholder: "",
-        readonly: disabled
+        placeholder: "请选择",
+        clearable: true,
+        pageSizeKey: "pageSize",
+        pageKey: "pageNum",
+        listName: "records",
+        label: "displayLabel",
+        value: "name",
+        sendData: { type: "icd" },
+        httpFn: getDiagnosisDictList,
+        defaults: diagnosisDefaults.value,
+        disabled: disabled
       }
     },
     // 民族
