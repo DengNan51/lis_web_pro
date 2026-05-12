@@ -720,6 +720,14 @@ const handleSearch = debounce(() => {
   tableRef.value?.getList(searchForm, true);
 }, 500);
 
+// 获取并回填自动新增样本号
+const fetchAutoSampleNo = async () => {
+  const res = await ybjy_left_generateSampleNo(props.groupId);
+  if (res.code == 200) {
+    receiveForm.sampleNo = res.data;
+  }
+};
+
 // 自动新增状态变化处理
 const handleAutoIncrementChange = async (value) => {
   // 勾选自动新增时，清空表格高亮和勾选状态，保证和表格选择互斥
@@ -728,10 +736,10 @@ const handleAutoIncrementChange = async (value) => {
     // 清空条码输入
     clearFilters(["barcode", "sampleNo"]);
     // 自动新增时生成样本号并回填
-    const res = await ybjy_left_generateSampleNo(props.groupId);
-    if (res.code == 200) {
-      receiveForm.sampleNo = res.data;
-    }
+    await fetchAutoSampleNo();
+  } else {
+    // 取消勾选：清空样本号框，避免仍显示预生成的号码
+    clearFilters(["sampleNo"]);
   }
 };
 
@@ -787,6 +795,11 @@ const handleReceive = async () => {
           console.log("执行了高亮", tableClickRow.value);
         }
       }
+
+      // 自动新增核收成功后，重新获取下一次可用样本号
+      // if (receiveForm.autoIncrement == 1) {
+        await fetchAutoSampleNo();
+      // }
 
       // 3. 清空条码输入，保留当前样本选择
       clearFilters(["barcode"]);

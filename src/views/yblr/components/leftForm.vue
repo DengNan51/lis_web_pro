@@ -28,6 +28,7 @@ import { ref, computed } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { useDicts } from "@/hooks/useDicts.js";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
+import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 
 const props = defineProps({
   headerForm: {
@@ -42,6 +43,29 @@ const formRef = ref();
 
 // 表单数据
 const form = defineModel();
+
+// 诊断下拉标签统一显示 名称 + 编码
+const buildDiagnosisLabel = (item) => {
+  return [item?.name, item?.code].filter((val) => val).join(" ");
+};
+
+// 远程诊断字典补充展示字段，供下拉显示
+const getDiagnosisDictList = async (data) => {
+  const res = await getDictList(data);
+  res.data.records = (res.data.records || []).map((item) => ({
+    ...item,
+    displayLabel: buildDiagnosisLabel(item) || item.name
+  }));
+  return res;
+};
+
+// 编辑态下保留已有诊断内容回显
+const diagnosisDefaults = computed(() => {
+  if (!form?.diagnosis) {
+    return [];
+  }
+  return [{ name: form.diagnosis, displayLabel: form.diagnosis }];
+});
 
 // 表单配置
 const formConfig = computed(() => [
@@ -248,12 +272,23 @@ const formConfig = computed(() => [
     })
   },
   {
-    type: "input",
+    type: "search-select-val",
     label: "临床诊断",
     prop: "diagnosis",
     span: 24,
     labelPosition: "left",
-    attrs: { type: "textarea", rows: 3, placeholder: "录入诊断" },
+    attrs: {
+      placeholder: "请选择",
+      clearable: true,
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum",
+      listName: "records",
+      label: "displayLabel",
+      value: "name",
+      sendData: { type: "icd" },
+      httpFn: getDiagnosisDictList,
+      defaults: diagnosisDefaults.value
+    },
     events: {}
   },
   {
