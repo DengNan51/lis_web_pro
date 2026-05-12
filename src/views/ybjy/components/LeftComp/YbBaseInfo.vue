@@ -6,7 +6,7 @@
     <!-- 表单 -->
     <div class="flex-1 overflow-hidden">
       <el-scrollbar>
-        <div class="py-[12px] ml-[12px] mr-[12px] overflow-hidden">
+        <div class="yb-base-info__body">
           <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="76px" class="baseInfoStyle_ybxx">
             <template #age>
               <div class="flex align-center gap-[2px]">
@@ -747,6 +747,27 @@ defineExpose({
   :deep(.el-input__inner) {
     font-size: 13px;
   }
+  .yb-base-info__body {
+    // 收紧左右留白，配合 272px 面板宽度时保持单列表单稳定显示。
+    padding: 12px 8px;
+    overflow: hidden;
+  }
+
+  :deep(.baseInfoStyle_ybxx .el-form-item__content) {
+    min-width: 0;
+  }
+
+  :deep(.baseInfoStyle_ybxx .el-input),
+  :deep(.baseInfoStyle_ybxx .el-select),
+  :deep(.baseInfoStyle_ybxx .el-date-editor) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  :deep(.baseInfoStyle_ybxx .el-form-item) {
+    margin-bottom: 10px;
+  }
+
   :deep(.baseInfoStyle_ybxx .el-select__wrapper.is-disabled) {
     background: #ffffff !important;
     cursor: pointer !important;
