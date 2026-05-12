@@ -281,7 +281,7 @@ const btnConfig = computed(() => {
       items: [
         { label: "常规转质控", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("常规转质控") },
         { label: "稀释样本结果", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("稀释样本结果") },
-        { label: "合并检验单", isHidden: false, disabled: false, onClick: () => handleAction("合并检验单") },
+        { label: "合并检验单", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("合并检验单") },
         { label: "样本拒收", disabled: false, onClick: () => handleAction("样本拒收") },
         { label: "样本撤销核收", disabled: false, onClick: () => handleAction("样本撤销核收") },
         { label: "删除", disabled: false, onClick: () => handleAction("删除") },
@@ -492,10 +492,33 @@ const handleDialogRefresh = () => {
 };
 
 /**
+ * 获取当前操作勾选的样本
+ * @returns {Array} 当前勾选样本列表
+ */
+const getSelectedActionSamples = () => {
+  if (!leftSelectedSamples.value.length) {
+    ElMessage.warning("请先勾选样本");
+    return [];
+  }
+  return leftSelectedSamples.value;
+};
+
+/**
+ * 获取当前操作勾选样本ID
+ * @returns {Array} 当前勾选样本ID列表
+ */
+const getSelectedActionIds = () => {
+  return getSelectedActionSamples().map((item) => item.id);
+};
+
+/**
  * 处理批量操作时的危急值弹框打开
  */
 const handleOpenCriticalDialog = (gType = selectedGroup.value.groupType) => {
-  const selectedRows = leftSelectedSamples.value.length ? leftSelectedSamples.value : leftClickSampleData.value ? [leftClickSampleData.value] : [];
+  const selectedRows = getSelectedActionSamples();
+  if (!selectedRows.length) {
+    return;
+  }
   wjzclDialogRef.value?.open(selectedGroup.value.groupId, gType, selectedRows);
 };
 
@@ -503,10 +526,8 @@ const handleOpenCriticalDialog = (gType = selectedGroup.value.groupType) => {
  * 报告单回传HIS
  */
 const handleReportHIS = async () => {
-  const selectedRows = leftSelectedSamples.value.length ? leftSelectedSamples.value : leftClickSampleData.value ? [leftClickSampleData.value] : [];
-
+  const selectedRows = getSelectedActionSamples();
   if (!selectedRows.length) {
-    ElMessage.warning("请勾选数据！");
     return;
   }
 
@@ -647,7 +668,7 @@ const handleSave = async () => {
  * @param {String} actionType - 操作类型：'confirm'=检验确认, 'audit'=审核（初审/复审）
  * @returns {Promise<boolean>} - true: 有危急值需处理, false: 无危急值可继续
  */
-const checkCriticalValue = async (ids, actionType) => {
+const checkCriticalValue = async (ids, actionType, selectedRows = []) => {
   try {
     // 获取系统参数：判断在哪个环节校验危急值
     const groupType = selectedGroup.value.groupType;
@@ -669,9 +690,8 @@ const checkCriticalValue = async (ids, actionType) => {
     if (res?.data === true) {
       // 有危急值，打开危急值处理弹框
       const groupType = selectedGroup.value.groupType;
-      // 检验确认当前只处理一条样本，这里直接传当前点击样本给危急值弹框
-      const currentSampleRows = leftClickSampleData.value ? [leftClickSampleData.value] : [];
-      wjzclDialogRef.value?.open(selectedGroup.value.groupId, groupType, currentSampleRows);
+      // 多选操作时危急值弹框直接使用本次勾选的样本集合
+      wjzclDialogRef.value?.open(selectedGroup.value.groupId, groupType, selectedRows);
       return true; // 阻止后续操作
     }
 
@@ -686,20 +706,21 @@ const checkCriticalValue = async (ids, actionType) => {
  * 检验确认
  */
 const handleConfirm = async () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
+  const selectedRows = getSelectedActionSamples();
+  if (!selectedRows.length) {
     return;
   }
 
   try {
+    const selectedIds = selectedRows.map((item) => item.id);
     // 危急值校验
-    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "confirm");
+    const hasCriticalValue = await checkCriticalValue(selectedIds, "confirm", selectedRows);
     if (hasCriticalValue) {
       return; // 有危急值，已打开弹框，停止执行
     }
 
     const requestData = {
-      id: leftClickSampleData.value.id,
+      id: selectedIds,
       groupId: selectedGroup.value.groupId
     };
 
@@ -906,8 +927,8 @@ const checkProfessorRule = async () => {
  * 取消确认
  */
 const handleCancelConfirm = async () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
+  const selectedIds = getSelectedActionIds();
+  if (!selectedIds.length) {
     return;
   }
 
@@ -919,7 +940,7 @@ const handleCancelConfirm = async () => {
     });
 
     const requestData = {
-      id: leftClickSampleData.value.id,
+      id: selectedIds,
       groupId: selectedGroup.value.groupId
     };
 
@@ -935,15 +956,15 @@ const handleCancelConfirm = async () => {
  * 取消审核
  */
 const handleCancelAudit = async () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
+  const selectedRows = getSelectedActionSamples();
+  if (!selectedRows.length) {
     return;
   }
 
   try {
-    // 状态为4时需要补充取消类型和取消原因。
-    if (leftClickSampleData.value.status == 4) {
-      openDialog("cancelAudit", leftClickSampleData.value);
+    // 勾选数据中存在已审核样本时，统一弹框填写取消类型和原因后批量提交。
+    if (selectedRows.some((item) => item.status == 4)) {
+      openDialog("cancelAudit", selectedRows);
       return;
     }
 
@@ -955,7 +976,7 @@ const handleCancelAudit = async () => {
     });
 
     const requestData = {
-      id: leftClickSampleData.value.id,
+      id: selectedRows.map((item) => item.id),
       groupId: selectedGroup.value.groupId
     };
 
@@ -971,8 +992,8 @@ const handleCancelAudit = async () => {
  * 样本撤销核收
  */
 const handleRevokeReceipt = async () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
+  const selectedIds = getSelectedActionIds();
+  if (!selectedIds.length) {
     return;
   }
 
@@ -984,7 +1005,7 @@ const handleRevokeReceipt = async () => {
     });
 
     const requestData = {
-      id: leftClickSampleData.value.id,
+      id: selectedIds,
       groupId: selectedGroup.value.groupId
     };
 
@@ -1002,8 +1023,8 @@ const handleRevokeReceipt = async () => {
  * 删除
  */
 const handleDelete = async () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
+  const selectedIds = getSelectedActionIds();
+  if (!selectedIds.length) {
     return;
   }
 
@@ -1015,7 +1036,7 @@ const handleDelete = async () => {
     });
 
     const requestData = {
-      id: leftClickSampleData.value.id,
+      id: selectedIds,
       groupId: selectedGroup.value.groupId
     };
 
@@ -1031,14 +1052,14 @@ const handleDelete = async () => {
  * 删除检验单恢复
  */
 const handleRecoverDelete = async () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
+  const selectedIds = getSelectedActionIds();
+  if (!selectedIds.length) {
     return;
   }
 
   try {
     const requestData = {
-      id: leftClickSampleData.value.id,
+      id: selectedIds,
       groupId: selectedGroup.value.groupId
     };
 
@@ -1204,8 +1225,8 @@ const handleBatchPrintPreview = async () => {
  * 补打条码
  */
 const handleReprintBarcode = async () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
+  const selectedRows = getSelectedActionSamples();
+  if (!selectedRows.length) {
     return;
   }
 
@@ -1219,10 +1240,7 @@ const handleReprintBarcode = async () => {
       projectCode: res.projectCode
     };
 
-    // 使用 Hook 提供的按 visitType 分类打印方法
-    // 注意：leftClickSampleData.value 是单个对象，需要转为数组
-    const selectedRows = Array.isArray(leftClickSampleData.value) ? leftClickSampleData.value : [leftClickSampleData.value];
-
+    // 使用 Hook 提供的按 visitType 分类打印方法处理勾选样本
     await printBarcodeByVisitType(selectedRows, baseConfig);
   } catch (error) {}
 };
