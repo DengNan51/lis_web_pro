@@ -201,7 +201,6 @@ const pdfPrintMethods = {
 };
 
 const colorTag = ref([
-  { color: "#E37318", text: "打印失败" },
   { color: "#2BA471", text: "条码已确认" },
   { color: "#8B8B8B", text: "已取消" },
   { color: "#D54941", text: "条码作废" }
@@ -366,11 +365,7 @@ const handleStatusChange = async (action) => {
         const baseConfig = {
           serverUrl: res.serverUrl,
           token: res.token,
-          projectCode: res.projectCode,
-          // 打印成功后刷新列表
-          afterPrint: () => {
-            handleSearch();
-          }
+          projectCode: res.projectCode
         };
 
         // 使用 Hook 提供的按 visitType 分类打印方法
@@ -424,7 +419,13 @@ const handleStatusChange = async (action) => {
 
   try {
     await config.handler();
-    if (["qrcy", "qrtm"].includes(action)) {
+    if (action === "qrtm") {
+      // 确认条码成功后只更新当前已选行状态，避免刷新表格导致勾选丢失
+      selectedRows.value.forEach((row) => {
+        row.confirmBarTime ||= dayjs().format("YYYY-MM-DD HH:mm:ss");
+      });
+    }
+    if (action === "qrcy") {
       handleSearch();
     }
   } catch (error) {

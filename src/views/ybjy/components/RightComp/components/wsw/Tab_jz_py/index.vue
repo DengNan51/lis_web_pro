@@ -78,7 +78,7 @@
                 </div>
               </div>
 
-              <el-table class="flex-1" :data="inoculationData" border height="220" highlight-current-row @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, 'inoculation')" show-overflow-tooltip>
+              <el-table ref="inoculationTableRef" class="flex-1" :data="inoculationData" border height="220" highlight-current-row @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, 'inoculation')" show-overflow-tooltip>
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
@@ -226,7 +226,7 @@
 
 <script setup>
 // 引入依赖
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown } from "@element-plus/icons-vue";
 import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
@@ -271,6 +271,7 @@ const props = defineProps({
 
 // 弹框：警告与危急值（三个表共用）
 const dialogJgywjzRef = ref(null);
+const inoculationTableRef = ref(null);
 
 // 选中行
 const selected = reactive({
@@ -422,11 +423,16 @@ const handleAdd = (tableKey) => {
 
 const handleEdit = (tableKey) => {
   const s = getTableState(tableKey);
-  const row = selected[s.selectedKey];
-  if (!row) return ElMessage.warning("请先选择一行");
-  row.__editing = true;
+  const rows = s.data.value || [];
+  if (!rows.length) return ElMessage.warning("暂无可编辑数据");
 
-  if (tableKey === "inoculation" || tableKey === "culture") normalizeRowForEdit(row, s.cols.value);
+  // 编辑按钮按当前表格维度生效，方便批量调整接种/培养观察结果。
+  rows.forEach((row) => {
+    row.__editing = true;
+    if (tableKey === "inoculation" || tableKey === "culture") normalizeRowForEdit(row, s.cols.value);
+  });
+
+  selected[s.selectedKey] = rows[0] || null;
 };
 
 // 保存(共用)
@@ -630,8 +636,51 @@ const handleOpCommand = (tableKey, cmd) => {
 };
 
 // 自动新增接种
-const handleAutoAddInoculation = () => {
-  ElMessage.success("自动新增接种(示例)");
+const handleAutoAddInoculation = async () => {
+  const getRowIdKey = (row) => (row?.id === null || row?.id === undefined || row?.id === "" ? "" : String(row.id));
+  const beforeIds = new Set((inoculationData.value || []).map(getRowIdKey).filter(Boolean));
+  const beforeLength = inoculationData.value.length;
+  try {
+    const res = await jz_autoAddList({
+      groupId: props.groupId ?? null,
+      sampleId: props.sampleData?.id ?? null
+    });
+    const ok = res?.code === 0 || res?.code === 200;
+    if (!ok) {
+      ElMessage.error(res?.message || "自动新增接种失败");
+      return;
+    }
+
+    await refreshInoculationList();
+
+    const addedRows = (inoculationData.value || []).filter((row, index) => {
+      const idKey = getRowIdKey(row);
+      if (idKey) return !beforeIds.has(idKey);
+      return index >= beforeLength;
+    });
+
+    // 只让本次自动新增出来的接种行进入编辑态，避免误改历史接种记录。
+    addedRows.forEach((row) => {
+      row.__editing = true;
+      normalizeRowForEdit(row, inoculationDynamicCols.value);
+      handleDynamicSelectChange(row, inoculationDynamicCols.value);
+    });
+
+    const currentRow = addedRows[0] || null;
+    selected.inoculation = currentRow;
+    await nextTick();
+    inoculationTableRef.value?.setCurrentRow(currentRow);
+    if (currentRow) refreshCultureList(currentRow);
+    else {
+      cultureData.value = [];
+      selected.culture = null;
+    }
+
+    ElMessage.success("自动新增接种成功");
+  } catch (error) {
+    console.error("自动新增接种失败:", error);
+    ElMessage.error("自动新增接种失败");
+  }
 };
 
 // 联动：点击接种表行 -> 刷新培养观察表数据
