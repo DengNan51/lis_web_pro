@@ -29,7 +29,7 @@
                 </div>
               </div>
 
-              <el-table class="flex-1" :data="idData" border height="220" highlight-current-row @current-change="(row) => (selected.jd = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'jd')" show-overflow-tooltip>
+              <el-table ref="idTableRef" class="flex-1" :data="idData" border height="220" highlight-current-row @current-change="(row) => (selected.jd = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'jd')" show-overflow-tooltip>
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
@@ -126,7 +126,7 @@
                 </div>
               </div>
 
-              <el-table class="flex-1" :data="astData" border height="240" highlight-current-row @current-change="(row) => (selected.ast = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'ast')" show-overflow-tooltip>
+              <el-table ref="astTableRef" class="flex-1" :data="astData" border height="240" highlight-current-row @current-change="(row) => (selected.ast = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'ast')" show-overflow-tooltip>
                 <el-table-column prop="antibioticName" label="抗生素名称" min-width="140" />
                 <el-table-column prop="experimentalTypeName" label="实验类型" min-width="90" />
                 <el-table-column prop="paperConcentration" label="纸片浓度" min-width="90" />
@@ -221,7 +221,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown } from "@element-plus/icons-vue";
 import { useFixedDicts } from "@/hooks/useDicts";
@@ -268,11 +268,45 @@ const props = defineProps({
 });
 const dialogJgywjzRef = ref();
 const kssDialogRef = ref();
+const idTableRef = ref(null);
+const astTableRef = ref(null);
 
 const selected = reactive({
   jd: null,
   ast: null
 });
+
+// 表格数据加载完成后统一维护当前行；空数据时同步清空业务选中与表格高亮。
+const setIdCurrentRow = async (row) => {
+  selected.jd = row || null;
+  await nextTick();
+  if (row) idTableRef.value?.setCurrentRow(row);
+  else idTableRef.value?.setCurrentRow();
+};
+
+const setAstCurrentRow = async (row) => {
+  selected.ast = row || null;
+  await nextTick();
+  if (row) astTableRef.value?.setCurrentRow(row);
+  else astTableRef.value?.setCurrentRow();
+};
+
+const selectFirstIdRow = async () => {
+  const firstRow = idData.value?.[0] || null;
+  await setIdCurrentRow(firstRow);
+  return firstRow;
+};
+
+const selectFirstAstRow = async () => {
+  const firstRow = astData.value?.[0] || null;
+  await setAstCurrentRow(firstRow);
+  return firstRow;
+};
+
+const clearAstTable = async () => {
+  astData.value = [];
+  await setAstCurrentRow(null);
+};
 
 const makeRow = (base = {}) => {
   return {
@@ -381,16 +415,16 @@ const handleIdAdd = () => {
   selected.jd = newRow;
 };
 
-// 鉴定编辑：选中行激活编辑状态
+// 鉴定编辑：只切换当前鉴定表全部行的编辑态，当前行选择由数据加载流程维护。
 const handleIdEdit = async () => {
-  const row = selected.jd;
-  if (!row) return ElMessage.warning("请先选择一行");
+  const rows = idData.value || [];
+  if (!rows.length) return ElMessage.warning("暂无可编辑数据");
   try {
-    // 先刷新选项
-    await refreshMicrobeOptionsForRow(row);
-    // 然后再设置编辑状态
-    row.__editing = true;
-    normalizeRowForEdit(row);
+    await Promise.all(rows.map((row) => refreshMicrobeOptionsForRow(row)));
+    rows.forEach((row) => {
+      row.__editing = true;
+      normalizeRowForEdit(row);
+    });
   } catch (error) {
     console.error("刷新选项失败:", error);
     ElMessage.error("初始化编辑失败");
@@ -527,12 +561,14 @@ const handleIdOpCommand = (cmd) => {
   }
 };
 
-//点击药敏编辑按钮
+// 药敏编辑：只切换当前药敏表全部行的编辑态，当前行选择由数据加载流程维护。
 const handleAstEdit = () => {
-  const row = selected.ast;
-  if (!row) return ElMessage.warning("请先选择一行");
-  row.__editing = true;
-  normalizeAstRowForEdit(row);
+  const rows = astData.value || [];
+  if (!rows.length) return ElMessage.warning("暂无可编辑数据");
+  rows.forEach((row) => {
+    row.__editing = true;
+    normalizeAstRowForEdit(row);
+  });
 };
 
 // 报告值失焦后，查询接口回填“敏感状态”（S/I/R）
@@ -832,7 +868,7 @@ const mapApiAstRowToUiRow = (r) => {
 //刷新药敏列表
 const refreshAstList = async () => {
   if (!selected.jd) {
-    astData.value = [];
+    await clearAstTable();
     return;
   }
 
@@ -844,9 +880,11 @@ const refreshAstList = async () => {
     });
     const list = res.data?.length ? res.data : [];
     astData.value = list.map(mapApiAstRowToUiRow);
+    await selectFirstAstRow();
   } catch (error) {
     console.error("获取药敏列表失败:", error);
     astData.value = [].map(mapApiAstRowToUiRow);
+    await selectFirstAstRow();
   }
 };
 
@@ -863,9 +901,13 @@ const refreshList = async () => {
       if (row && row.__microbeOptions === undefined) row.__microbeOptions = [];
       return row;
     });
+    const firstRow = await selectFirstIdRow();
+    if (!firstRow) await clearAstTable();
   } catch (error) {
     console.error("获取鉴定列表失败:", error);
     idData.value = [].map(mapApiRowToUiRow);
+    await selectFirstIdRow();
+    await clearAstTable();
   }
 };
 
@@ -994,12 +1036,11 @@ const handleDefaultAstTypeChange = async (value) => {
 
 watch(
   () => selected.jd,
-  (newVal) => {
+  async (newVal) => {
     if (newVal) {
-      refreshAstList();
+      await refreshAstList();
     } else {
-      astData.value = [];
-      selected.ast = null;
+      await clearAstTable();
     }
   }
 );

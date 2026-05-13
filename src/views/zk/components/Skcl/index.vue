@@ -138,6 +138,7 @@ import CustomForm from "@/components/CustomForm/index.vue";
 import Dialog_reason from "./components/Dialog_reason.vue";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
+import { findRowById } from "./selectionState.js";
 import {
   skcl_getTableList, //失控处理---查询失控处理
   skcl_skcl, //失控处理---失控处理
@@ -451,6 +452,20 @@ const handleSearch = () => {
   tableRef.value?.getList();
 };
 
+const refreshTableKeepCurrentRow = async (rowId) => {
+  await tableRef.value?.getList();
+
+  // 接口成功刷新后，列表数据对象会被替换，需要按稳定 id 找回当前行并恢复 Element Plus 高亮。
+  const matchedRow = findRowById(tableRef.value?.tableData, rowId);
+  if (!matchedRow) {
+    clearSelectedState();
+    return;
+  }
+
+  tableRef.value?.elTableRef?.setCurrentRow?.(matchedRow);
+  handleRowClick(matchedRow);
+};
+
 /**
  * 重置
  */
@@ -640,6 +655,7 @@ const handelConfig = async (action) => {
     return;
   }
 
+  const selectedRowId = currentRow.value.id;
   const actionConfig = {
     skcl: {
       handler: async () => {
@@ -727,6 +743,10 @@ const handelConfig = async (action) => {
   try {
     const shouldContinue = await config.handler();
     if (!shouldContinue) {
+      return;
+    }
+    if (["skcl", "qxztsz"].includes(action)) {
+      await refreshTableKeepCurrentRow(selectedRowId);
       return;
     }
     handleSearch();
