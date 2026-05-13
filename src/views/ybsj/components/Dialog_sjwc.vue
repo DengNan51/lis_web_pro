@@ -5,7 +5,7 @@
   <el-dialog v-model="visible" title="送检" width="500px" :close-on-click-modal="false" destroy-on-close>
     <CustomForm ref="formRef" :form-config="formConfig" :form-data="form" :form-rules="rules" label-width="100px">
       <template #sendUser>
-     <el-select v-model="form.sendUser" placeholder="请选择">
+     <el-select v-model="form.sendUser" placeholder="请选择" filterable>
       <el-option v-for="item in userList" :key="item.id" :label="item.name" :value="item.name" />
     </el-select>
       </template>
