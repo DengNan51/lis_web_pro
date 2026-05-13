@@ -99,4 +99,10 @@ export const ybcj_invalidateBarcode_zftm = (data) => {
   });
 };
 
+//样本采集-作废条码弹窗列表
+export const ybcj_getInvalidateBarcodeApplyInfo = (data) => {
+  return http.request("post", "/sampleCollection/invalidateBarcode/applyInfo", {
+    data: data
+  });
+};
 
