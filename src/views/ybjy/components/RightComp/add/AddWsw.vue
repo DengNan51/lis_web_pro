@@ -780,8 +780,8 @@ const getSubmitPayload = () => {
     // 接种：主表行与其下挂的培养子表一起提交
     inoculations: inoculationList.value.map((item, index) => {
       const payload = buildDynamicRowPayload(item, inoculationDynamicCols.value, ["tempKey"]);
-      // 培养：按接种行索引取对应二维数组，组装成 cultureRows
-      payload.cultureRows = mapMatrixChildrenPayload(cultureMatrix, index, cultureDynamicCols.value, ["tempKey"]);
+      // 培养：按接口要求组装到 cultureObservation 字段
+      payload.cultureObservation = mapMatrixChildrenPayload(cultureMatrix, index, cultureDynamicCols.value, ["tempKey"]);
       return payload;
     }),
     // 鉴定：主表行与其下挂的药敏子表一起提交
