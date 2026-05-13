@@ -66,7 +66,7 @@
                     <template v-if="row.__editing">
                       <template v-if="getEditorType(row, col) === 'select'">
                         <el-select v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择" @change="() => handleDynamicSelectChange(row, smearDynamicCols)">
-                          <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.label" />
+                          <el-option v-for="opt in col.options || []" :key="opt.value" :label="opt.label" :value="opt.value" />
                         </el-select>
                       </template>
                       <template v-else>
@@ -373,6 +373,29 @@ const joinToCommaString = (val) => {
   return val ?? "";
 };
 
+// 回显值可能包含全角斜杠、不可见字符或空格差异，匹配选项时先归一化，避免下拉项不勾选。
+const normalizeSelectMatchKey = (val) => {
+  if (val === null || val === undefined) return "";
+  return String(val)
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200D\uFEFF]/g, "")
+    .replace(/[／⁄∕]/g, "/")
+    .replace(/\s+/g, "")
+    .trim();
+};
+
+const findOptionBySelectValue = (val, col) => {
+  const key = normalizeSelectMatchKey(val);
+  if (!key) return null;
+  const opts = Array.isArray(col?.options) ? col.options : [];
+  return opts.find((o) => normalizeSelectMatchKey(o?.value) === key || normalizeSelectMatchKey(o?.label) === key) || null;
+};
+
+const normalizeSelectValueForCol = (val, col) => {
+  const option = findOptionBySelectValue(val, col);
+  return option ? option.value : val;
+};
+
 // 多选下拉在 Element Plus 中 v-model 需要数组；后端存储/回传为逗号分隔字符串
 // 所以进入编辑态时做 string -> array，保存时做 array -> string
 const normalizeRowForEdit = (row, cols) => {
@@ -385,7 +408,7 @@ const normalizeRowForEdit = (row, cols) => {
     const prop = col.prop;
     const v = row[prop];
     if (Array.isArray(v)) return;
-    row[prop] = splitCommaString(v);
+    row[prop] = splitCommaString(v).map((item) => normalizeSelectValueForCol(item, col));
   });
 };
 
@@ -455,13 +478,8 @@ const getSelectedOptionsForCol = (row, col) => {
   if (v === null || v === undefined || v === "") return [];
 
   const values = Array.isArray(v) ? v : [v];
-  const opts = Array.isArray(col?.options) ? col.options : [];
-
   return values
-    .map((x) => {
-      const key = String(x);
-      return opts.find((o) => String(o?.label) === key || String(o?.value) === key) || null;
-    })
+    .map((x) => findOptionBySelectValue(x, col))
     .filter(Boolean);
 };
 
