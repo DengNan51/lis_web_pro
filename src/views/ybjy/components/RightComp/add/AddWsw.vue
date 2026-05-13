@@ -7,9 +7,10 @@
     </el-tabs>
 
     <div class="flex-1 overflow-hidden p-3">
-      <AddCommonResult v-if="activeTab == 'ybjg'" ref="commonRef" title="检验结果" :group-id="groupId" :group-type="groupType" />
+      <!-- 检验结果切换页签时保留组件实例，避免未提交数据被卸载清空 -->
+      <AddCommonResult v-show="activeTab == 'ybjg'" ref="commonRef" title="检验结果" :group-id="groupId" :group-type="groupType" />
 
-      <div v-else-if="activeTab == 'tp_jz_py'" class="h-full flex flex-col gap-3 overflow-hidden">
+      <div v-if="activeTab == 'tp_jz_py'" class="h-full flex flex-col gap-3 overflow-hidden">
         <div class="flex-1 min-h-0 flex flex-col">
           <div class="flex items-center justify-between flex-shrink-0">
             <div class="font-semibold text-sm">涂片</div>
@@ -94,7 +95,7 @@
         </div>
       </div>
 
-      <div v-else class="h-full flex flex-col gap-3 overflow-hidden">
+      <div v-if="activeTab == 'ym_jd'" class="h-full flex flex-col gap-3 overflow-hidden">
         <div class="flex-1 min-h-0 flex flex-col">
           <div class="flex items-center justify-between flex-shrink-0">
             <div class="font-semibold text-sm">鉴定</div>
