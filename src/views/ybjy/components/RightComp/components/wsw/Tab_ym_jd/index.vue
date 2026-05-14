@@ -29,7 +29,7 @@
                 </div>
               </div>
 
-              <el-table ref="idTableRef" class="flex-1" :data="idData" border height="220" highlight-current-row @current-change="(row) => (selected.jd = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'jd')" show-overflow-tooltip>
+              <el-table ref="idTableRef" class="wsw-detail-table flex-1" :data="idData" border height="220" highlight-current-row @current-change="(row) => (selected.jd = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'jd')" show-overflow-tooltip>
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
@@ -126,7 +126,7 @@
                 </div>
               </div>
 
-              <el-table ref="astTableRef" class="flex-1" :data="astData" border height="240" highlight-current-row @current-change="(row) => (selected.ast = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'ast')" show-overflow-tooltip>
+              <el-table ref="astTableRef" class="wsw-detail-table flex-1" :data="astData" border height="240" highlight-current-row @current-change="(row) => (selected.ast = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'ast')" show-overflow-tooltip>
                 <el-table-column prop="antibioticName" label="抗生素名称" min-width="140" />
                 <el-table-column prop="experimentalTypeName" label="实验类型" min-width="90" />
                 <el-table-column prop="paperConcentration" label="纸片浓度" min-width="90" />
@@ -1086,6 +1086,28 @@ defineExpose({
 
 :deep(.tp-tabs .el-tabs__nav-wrap::after) {
   height: 1px;
+}
+
+:deep(.wsw-detail-table) {
+  --el-table-row-hover-bg-color: #f5f7fa;
+  --el-table-current-row-bg-color: #d7e0fb;
+}
+
+:deep(.wsw-detail-table.el-table--enable-row-transition .el-table__body td.el-table__cell) {
+  transition: none;
+}
+
+:deep(.wsw-detail-table.el-table--enable-row-hover .el-table__body tr:hover > td.el-table__cell) {
+  background-color: var(--el-table-row-hover-bg-color);
+}
+
+:deep(.wsw-detail-table .el-table__body tr.current-row > td.el-table__cell) {
+  background-color: var(--el-table-current-row-bg-color);
+}
+
+:deep(.wsw-detail-table.el-table--enable-row-hover .el-table__body tr.current-row:hover > td.el-table__cell),
+:deep(.wsw-detail-table .el-table__body tr.hover-row.current-row > td.el-table__cell) {
+  background-color: var(--el-table-current-row-bg-color);
 }
 
 :deep(.ast-import-select .el-select__wrapper) {

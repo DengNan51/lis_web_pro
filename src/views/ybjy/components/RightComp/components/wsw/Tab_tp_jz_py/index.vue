@@ -30,7 +30,7 @@
                 </div>
               </div>
 
-              <el-table ref="smearTableRef" class="flex-1" :data="smearData" border height="220" highlight-current-row @current-change="(row) => (selected.smear = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'smear')" show-overflow-tooltip>
+              <el-table ref="smearTableRef" class="wsw-detail-table flex-1" :data="smearData" border height="220" highlight-current-row @current-change="(row) => (selected.smear = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'smear')" show-overflow-tooltip>
                 <el-table-column label="状态" width="60" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
@@ -110,7 +110,7 @@
                 </div>
               </div>
 
-              <el-table ref="inoculationTableRef" class="flex-1" :data="inoculationData" border height="220" highlight-current-row @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, 'inoculation')" show-overflow-tooltip>
+              <el-table ref="inoculationTableRef" class="wsw-detail-table flex-1" :data="inoculationData" border height="220" highlight-current-row @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, 'inoculation')" show-overflow-tooltip>
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
@@ -198,7 +198,7 @@
                 </div>
               </div>
 
-              <el-table ref="cultureTableRef" class="flex-1" :data="cultureData" border height="220" highlight-current-row @current-change="(row) => (selected.culture = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'culture')" show-overflow-tooltip>
+              <el-table ref="cultureTableRef" class="wsw-detail-table flex-1" :data="cultureData" border height="220" highlight-current-row @current-change="(row) => (selected.culture = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'culture')" show-overflow-tooltip>
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
@@ -1094,5 +1094,27 @@ onMounted(async () => {
 
 :deep(.tp-tabs .el-tabs__nav-wrap::after) {
   height: 1px;
+}
+
+:deep(.wsw-detail-table) {
+  --el-table-row-hover-bg-color: #f5f7fa;
+  --el-table-current-row-bg-color: #d7e0fb;
+}
+
+:deep(.wsw-detail-table.el-table--enable-row-transition .el-table__body td.el-table__cell) {
+  transition: none;
+}
+
+:deep(.wsw-detail-table.el-table--enable-row-hover .el-table__body tr:hover > td.el-table__cell) {
+  background-color: var(--el-table-row-hover-bg-color);
+}
+
+:deep(.wsw-detail-table .el-table__body tr.current-row > td.el-table__cell) {
+  background-color: var(--el-table-current-row-bg-color);
+}
+
+:deep(.wsw-detail-table.el-table--enable-row-hover .el-table__body tr.current-row:hover > td.el-table__cell),
+:deep(.wsw-detail-table .el-table__body tr.hover-row.current-row > td.el-table__cell) {
+  background-color: var(--el-table-current-row-bg-color);
 }
 </style>
