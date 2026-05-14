@@ -33,7 +33,7 @@ specialList
 
         <div class="mb-4">
           <div class="text-sm text-gray-600 mb-2">定性结果</div>
-          <el-input v-model="currentResult" placeholder="请输入定性结果，多个结果使用(;)间隔" />
+          <el-input v-model="currentResult" placeholder="请输入定性结果" />
           <div class="text-xs text-gray-400 mt-1">提示：多个结果可使用分号(;)间隔</div>
         </div>
 
