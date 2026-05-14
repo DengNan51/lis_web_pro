@@ -119,7 +119,7 @@
             </el-table-column>
             <el-table-column prop="gramStain" label="革兰氏染色" min-width="140">
               <template #default="{ row }">
-                <el-input v-model="row.gramStain" />
+                <span>{{ row.gramStain }}</span>
               </template>
             </el-table-column>
             <el-table-column v-for="col in jdDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
@@ -154,12 +154,12 @@
             <el-table-column type="index" width="60" label="序号" />
             <el-table-column prop="antibioticName" label="抗生素名称" min-width="160">
               <template #default="{ row }">
-                <el-input v-model="row.antibioticName" />
+                <span>{{ row.antibioticName }}</span>
               </template>
             </el-table-column>
             <el-table-column prop="experimentalType" label="实验类型" min-width="120">
               <template #default="{ row }">
-                <el-input v-model="row.experimentalType" />
+                <span>{{ row.experimentalType }}</span>
               </template>
             </el-table-column>
             <el-table-column prop="reportValue" label="报告值" min-width="120">
@@ -169,12 +169,16 @@
             </el-table-column>
             <el-table-column prop="sensitivityStatus" label="敏感状态" min-width="120">
               <template #default="{ row }">
-                <el-input v-model="row.sensitivityStatus" />
+                <el-select v-model="row.sensitivityStatus" placeholder="请选择" clearable>
+                  <el-option v-for="item in row.sensitivityStatusValues || []" :key="item.value" :label="item.name" :value="item.value" />
+                </el-select>
               </template>
             </el-table-column>
             <el-table-column prop="alertLevel" label="警示级别" min-width="120">
               <template #default="{ row }">
-                <el-input v-model="row.alertLevel" />
+                <el-select v-model="row.alertLevel" placeholder="请选择" clearable>
+                  <el-option v-for="item in fixedDicts.WarningLevelEnum || []" :key="item.value" :label="item.name" :value="item.value" />
+                </el-select>
               </template>
             </el-table-column>
             <el-table-column prop="alertNote" label="结果警示备注" min-width="140">
@@ -219,6 +223,7 @@ import AddCommonResult from "./AddCommonResult.vue";
 import KssAddDialog from "../components/wsw/Tab_ym_jd/kss_add_dialog.vue";
 import { jd_drugSensitive_list, jd_microListt, jz_pubCulture_list, tab_column_property, ym_defaultAntibiotic_list } from "@/api/server/ybjy/ybjy_right_wsw.js";
 import { ElMessage } from "element-plus";
+import { useFixedDicts } from "@/hooks/useDicts";
 
 const props = defineProps({
   groupId: {
@@ -256,6 +261,7 @@ const defaultAstOptions = [
   { label: "引入默认抗生素(Etest)", value: "3" },
   { label: "引入默认抗生素(稀释法)", value: "4" }
 ];
+const { fixedDicts } = useFixedDicts(["WarningLevelEnum"]);
 
 // 当前选中的接种行
 const currentInoculationRow = computed(() => {
