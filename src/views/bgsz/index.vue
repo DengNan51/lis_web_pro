@@ -84,7 +84,7 @@
           </ShowTable>
         </div>
         <div class="w-[420px] h-full border border-[#DCDFE6] rounded-[4px] overflow-hidden flex flex-col">
-          <div class="h-[40px] px-[12px] flex items-center border-b border-[#EBEEF5] text-[14px] font-medium">申请项目明细</div>
+          <!--<div class="h-[40px] px-[12px] flex items-center border-b border-[#EBEEF5] text-[14px] font-medium">申请项目明细</div>-->
           <div class="flex-1 min-h-0">
             <el-table :data="itemDetailList" border height="100%" v-loading="itemDetailLoading">
               <el-table-column prop="itemName" label="检验项目名称" min-width="140" show-overflow-tooltip />
