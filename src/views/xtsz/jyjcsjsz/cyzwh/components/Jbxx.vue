@@ -80,7 +80,7 @@ const emptyForm = {
   specialtyId: "",
   specialtyName: "",
   printNum: 1,
-  tsort: "",
+  tsort: null,
   status: 1,
   remark: ""
 };

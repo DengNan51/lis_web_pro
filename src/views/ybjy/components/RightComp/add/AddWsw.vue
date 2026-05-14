@@ -7,9 +7,10 @@
     </el-tabs>
 
     <div class="flex-1 overflow-hidden p-3">
-      <AddCommonResult v-if="activeTab == 'ybjg'" ref="commonRef" title="检验结果" :group-id="groupId" :group-type="groupType" />
+      <!-- 检验结果切换页签时保留组件实例，避免未提交数据被卸载清空 -->
+      <AddCommonResult v-show="activeTab == 'ybjg'" ref="commonRef" title="检验结果" :group-id="groupId" :group-type="groupType" />
 
-      <div v-else-if="activeTab == 'tp_jz_py'" class="h-full flex flex-col gap-3 overflow-hidden">
+      <div v-if="activeTab == 'tp_jz_py'" class="h-full flex flex-col gap-3 overflow-hidden">
         <div class="flex-1 min-h-0 flex flex-col">
           <div class="flex items-center justify-between flex-shrink-0">
             <div class="font-semibold text-sm">涂片</div>
@@ -94,7 +95,7 @@
         </div>
       </div>
 
-      <div v-else class="h-full flex flex-col gap-3 overflow-hidden">
+      <div v-if="activeTab == 'ym_jd'" class="h-full flex flex-col gap-3 overflow-hidden">
         <div class="flex-1 min-h-0 flex flex-col">
           <div class="flex items-center justify-between flex-shrink-0">
             <div class="font-semibold text-sm">鉴定</div>
@@ -779,8 +780,8 @@ const getSubmitPayload = () => {
     // 接种：主表行与其下挂的培养子表一起提交
     inoculations: inoculationList.value.map((item, index) => {
       const payload = buildDynamicRowPayload(item, inoculationDynamicCols.value, ["tempKey"]);
-      // 培养：按接种行索引取对应二维数组，组装成 cultureRows
-      payload.cultureRows = mapMatrixChildrenPayload(cultureMatrix, index, cultureDynamicCols.value, ["tempKey"]);
+      // 培养：按接口要求组装到 cultureObservation 字段
+      payload.cultureObservation = mapMatrixChildrenPayload(cultureMatrix, index, cultureDynamicCols.value, ["tempKey"]);
       return payload;
     }),
     // 鉴定：主表行与其下挂的药敏子表一起提交
