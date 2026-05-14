@@ -1138,14 +1138,11 @@ const handleMerge = () => {
 };
 
 /**
- * 样本拒收
+ * 样本拒收：仅带入左侧「勾选」的样本；无勾选传空数组，弹窗仍打开、表格为空，由用户在弹窗内查条码
  */
 const handleReject = () => {
-  // if (!leftClickSampleData.value) {
-  //   ElMessage.warning("请先选择样本");
-  //   return;
-  // }
-  openDialog("ybjs", [{ ...leftClickSampleData.value }]);
+  const rows = leftSelectedSamples.value?.length ? leftSelectedSamples.value.map((r) => ({ ...r })) : [];
+  openDialog("ybjs", rows);
 };
 
 /**
