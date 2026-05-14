@@ -462,7 +462,7 @@ const handleDynamicSelectChange = (row, cols) => {
       }
     });
   });
-  row.alertLevel = maxWarnLevel ? String(maxWarnLevel) : row.alertLevel || "";
+  row.alertLevel = maxWarnLevel.toString();
   row.alertContent = alertContent;
 };
 
@@ -706,12 +706,17 @@ const handleDefaultAstTypeChange = async (value) => {
 const handleSensitivityChange = async (value, row) => {
   // 更换药敏组后清空默认抗生素选择
   defaultAstType.value = "";
+  const selectedGroup = (drugSensitiveOptions.value || []).find((item) => String(item.sensitivityId || item.id) == String(value));
   row.sensitivityId = value || "";
+  row.drugSensitivityGroup = selectedGroup?.drugSensitivityGroup || selectedGroup?.sensitivityName || "";
   row.microbeId = "";
   row.microbeName = "";
   row.gramStain = "";
   row.__microbeOptions = [];
-  if (!row.sensitivityId) return;
+  if (!row.sensitivityId) {
+    row.drugSensitivityGroup = "";
+    return;
+  }
   try {
     const res = await jd_microListt({ sensitivityId: row.sensitivityId });
     if ((res?.code == 0 || res?.code == 200) && Array.isArray(res?.data)) {
@@ -733,11 +738,21 @@ const handleMicrobeDropdownOpen = async (row) => {
 const handleMicrobeChange = (value, row) => {
   const selected = (row.__microbeOptions || []).find((item) => String(item.microbeId || item.id) == String(value));
   row.microbeId = value || "";
+  row.microbeCode = selected?.microbeCode || "";
   row.microbeName = selected?.microbeName || "";
   row.gramStain = selected?.gramStain || row.gramStain || "";
-  if (selected?.sensitivityId || selected?.sensitivityId == 0) {
-    row.sensitivityId = selected.sensitivityId;
+  if (!value) {
+    row.sensitivityId = "";
+    row.drugSensitivityGroup = "";
+    return;
   }
+  if (!(selected?.sensitivityId || selected?.sensitivityId == 0)) {
+    row.sensitivityId = "";
+    row.drugSensitivityGroup = "";
+    return;
+  }
+  row.sensitivityId = selected.sensitivityId;
+  row.drugSensitivityGroup = selected?.drugSensitivityGroup || row.drugSensitivityGroup || "";
 };
 
 // 选择培养基后回填培养基名称与编码
@@ -860,9 +875,10 @@ const getSubmitPayload = () => {
     }),
     // 鉴定：主表行与其下挂的药敏子表一起提交
     microbeItems: jdList.value.map((item, index) => {
-      const payload = buildDynamicRowPayload(item, jdDynamicCols.value, ["tempKey", "__microbeOptions"]);
+      // 鉴定提交字段对齐参考页：剔除前端临时/状态字段，保留业务字段
+      const payload = buildDynamicRowPayload(item, jdDynamicCols.value, ["tempKey", "__microbeOptions", "status", "__editing"]);
       // 药敏：按鉴定行索引取对应二维数组，组装成 microbeSensitivity
-      payload.microbeSensitivity = mapMatrixChildrenPayload(astMatrix, index, astDynamicCols.value);
+      payload.microbeSensitivity = mapMatrixChildrenPayload(astMatrix, index, astDynamicCols.value, ["status", "__editing"]);
       return payload;
     })
   };
