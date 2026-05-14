@@ -63,27 +63,37 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable
-        ref="tableRef"
-        :indexType="false"
-        :columns="columns"
-        :highlight-current-row="true"
-        :pagination-is-show="true"
-        :get-list-api="getListApi"
-        :is-show-selection="true"
-        :row-style="getRowStyle"
-        @handleSelectionChange="handleSelectionChange"
-        @handleCurrentChange="
-          (row) => {
-            labApplyId = row?.id;
-          }
-        "
-      >
-        <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag" size="small">急</el-tag>
-          <span v-else></span>
-        </template>
-      </ShowTable>
+      <div class="h-full w-full flex gap-[12px]">
+        <div class="flex-1 min-w-0 h-full">
+          <ShowTable
+            ref="tableRef"
+            :indexType="false"
+            :columns="columns"
+            :highlight-current-row="true"
+            :pagination-is-show="true"
+            :get-list-api="getListApi"
+            :is-show-selection="true"
+            :row-style="getRowStyle"
+            @handleSelectionChange="handleSelectionChange"
+            @handleCurrentChange="handleCurrentChange"
+          >
+            <template #urgentFlag="{ row }">
+              <el-tag type="danger" v-if="row.urgentFlag" size="small">急</el-tag>
+              <span v-else></span>
+            </template>
+          </ShowTable>
+        </div>
+        <div class="w-[420px] h-full border border-[#DCDFE6] rounded-[4px] overflow-hidden flex flex-col">
+          <div class="h-[40px] px-[12px] flex items-center border-b border-[#EBEEF5] text-[14px] font-medium">申请项目明细</div>
+          <div class="flex-1 min-h-0">
+            <el-table :data="itemDetailList" border height="100%" v-loading="itemDetailLoading">
+              <el-table-column prop="itemName" label="检验项目名称" min-width="140" show-overflow-tooltip />
+              <el-table-column prop="itemShortName" label="检验项目简称" min-width="120" show-overflow-tooltip />
+              <el-table-column prop="itemStatus" label="检验项目状态" min-width="120" show-overflow-tooltip />
+            </el-table>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- 流转日期弹窗 -->
@@ -105,7 +115,7 @@ import dayjs from "dayjs";
 import { useBusinessPermission } from "@/hooks/useDicts";
 import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
 import LzrzDialog from "./components/lzrz_dialog.vue";
-import { getSampleList } from "@/api/server/bgsz/bgsz.js";
+import { getSampleList, getLabApplyItemDetail } from "@/api/server/bgsz/bgsz.js";
 import ImagePrint from '@/components/ImagePrint/index.vue';
 
 
@@ -127,6 +137,8 @@ const { dicts } = useDicts([
 const tableRef = ref();
 const selectedRows = ref([]);
 const imagePrintRef = ref(); // 图片打印组件引用
+const itemDetailList = ref([]);
+const itemDetailLoading = ref(false);
 
 const query = ref({
   barCode: "",
@@ -183,9 +195,34 @@ const getListApi = (params) => {
   });
 };
 
+// 查询右侧申请项目明细
+const getItemDetailList = async (id) => {
+  if (!id) {
+    itemDetailList.value = [];
+    return;
+  }
+  itemDetailLoading.value = true;
+  const res = await getLabApplyItemDetail({ labApplyId: id });
+  itemDetailList.value = res.data;
+  itemDetailLoading.value = false;
+};
+
+// 左侧当前行切换时，同步右侧明细
+const handleCurrentChange = (row) => {
+  if (!row) {
+    labApplyId.value = "";
+    itemDetailList.value = [];
+    return;
+  }
+  labApplyId.value = row.id;
+  getItemDetailList(row.id);
+};
+
 // 查询
 const handleSearch = async () => {
   await tableRef.value?.getList({}, true);
+  itemDetailList.value = [];
+  labApplyId.value = "";
   
   // 如果没有选中任何行，默认选中第一行
   if (tableRef.value && !labApplyId.value) {
@@ -206,6 +243,7 @@ const handleReset = () => {
     keyword: "",
     isPrinted: ""
   });
+  itemDetailList.value = [];
   handleSearch();
 };
 
