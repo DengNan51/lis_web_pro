@@ -130,6 +130,8 @@
                 <el-input v-else v-model="row[col.prop]" />
               </template>
             </el-table-column>
+            <el-table-column prop="examiner" label="检验者" width="120" />
+            <el-table-column prop="examineTime" label="检验时间" width="170" />
             <el-table-column label="操作" width="90" fixed="right">
               <template #default="{ $index }">
                 <el-button link type="danger" @click="handleDeleteRow('jd', $index)">删除</el-button>
@@ -157,14 +159,19 @@
                 <span>{{ row.antibioticName }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="experimentalType" label="实验类型" min-width="120">
+            <el-table-column prop="experimentalTypeName" label="实验类型" min-width="120">
               <template #default="{ row }">
-                <span>{{ row.experimentalType }}</span>
+                <span>{{ row.experimentalTypeName }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="paperConcentration" label="纸片浓度" min-width="120">
+              <template #default="{ row }">
+                <span>{{ row.paperConcentration }}</span>
               </template>
             </el-table-column>
             <el-table-column prop="reportValue" label="报告值" min-width="120">
               <template #default="{ row }">
-                <el-input v-model="row.reportValue" />
+                <el-input v-model="row.reportValue" @blur="handleReportValueBlur(row)" />
               </template>
             </el-table-column>
             <el-table-column prop="sensitivityStatus" label="敏感状态" min-width="120">
@@ -196,6 +203,46 @@
                 <el-checkbox v-model="row.isReported" :true-value="1" :false-value="0" />
               </template>
             </el-table-column>
+            <el-table-column prop="instrumentResult" label="仪器结果" min-width="120">
+              <template #default="{ row }">
+                <span>{{ row.instrumentResult }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="unit" label="单位" min-width="100">
+              <template #default="{ row }">
+                <span>{{ row.unit }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="referenceRange" label="参考范围" min-width="140">
+              <template #default="{ row }">
+                <span>{{ row.referenceRange }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="lastTestTime" label="前值检验日期" min-width="140">
+              <template #default="{ row }">
+                <span>{{ row.lastTestTime }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="lastValue" label="前值结果" min-width="120">
+              <template #default="{ row }">
+                <span>{{ row.lastValue }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="lastTestCompare" label="前值比对" min-width="120">
+              <template #default="{ row }">
+                <span>{{ row.lastTestCompare }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="lastTestCompareSensitivity" label="前值比对敏感状态" min-width="160">
+              <template #default="{ row }">
+                <span>{{ row.lastTestCompareSensitivity }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="examineTime" label="检验时间" min-width="170">
+              <template #default="{ row }">
+                <span>{{ row.examineTime }}</span>
+              </template>
+            </el-table-column>
             <el-table-column v-for="col in astDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
               <template #default="{ row }">
                 <el-select v-if="getEditorType(row, col) == 'select'" v-model="row[col.prop]" :multiple="getSelectMultiple(row, col)" filterable allow-create default-first-option class="w-full" placeholder="请选择">
@@ -221,7 +268,7 @@
 import { computed, onMounted, ref, watch } from "vue";
 import AddCommonResult from "./AddCommonResult.vue";
 import KssAddDialog from "../components/wsw/Tab_ym_jd/kss_add_dialog.vue";
-import { jd_drugSensitive_list, jd_microListt, jz_pubCulture_list, tab_column_property, ym_defaultAntibiotic_list } from "@/api/server/ybjy/ybjy_right_wsw.js";
+import { jd_drugSensitive_list, jd_microListt, jz_pubCulture_list, tab_column_property, ym_defaultAntibiotic_list, ym_antibiotic_status } from "@/api/server/ybjy/ybjy_right_wsw.js";
 import { ElMessage } from "element-plus";
 import { useFixedDicts } from "@/hooks/useDicts";
 
@@ -580,6 +627,27 @@ const handleKssConfirm = (rows) => {
 };
 
 // 引入默认抗生素：按药敏组+微生物查询并追加到当前药敏列表
+// 报告值失焦后，按鉴定行+抗生素+实验类型查询药敏状态并回填
+const handleReportValueBlur = async (row) => {
+  if (!row) return;
+  if (!currentJdRow.value?.microbeId) return;
+  if (!row.antibioticId) return;
+  if (!row.experimentalType) return;
+  try {
+    const res = await ym_antibiotic_status({
+      microbeId: currentJdRow.value.microbeId,
+      antibioticId: row.antibioticId,
+      result: row.reportValue,
+      experimentalType: row.experimentalType
+    });
+    if (!(res?.code == 0 || res?.code == 200)) return;
+    if (res?.data?.sensitivityStatus) row.sensitivityStatus = res.data.sensitivityStatus;
+    if (res?.data?.alertLevel) row.alertLevel = res.data.alertLevel;
+    if (res?.data?.alertLevelName) row.alertLevelName = res.data.alertLevelName;
+    if (res?.data?.alertNote) row.alertNote = res.data.alertNote;
+  } catch (error) {}
+};
+
 const handleDefaultAstTypeChange = async (value) => {
   // 清空默认抗生素时直接返回，不提示
   if (!value) return;
