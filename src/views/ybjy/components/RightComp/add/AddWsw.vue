@@ -144,6 +144,7 @@
           <div class="flex items-center justify-between mb-2">
             <div class="flex items-center gap-2">
               <div class="font-semibold text-sm">药敏</div>
+              <el-checkbox v-model="astAutoCalc">自动计算</el-checkbox>
             </div>
             <div class="flex items-center gap-1 overflow-auto">
               <el-select v-model="defaultAstType" clearable placeholder="选择默认抗生素" class="w-48" popper-class="ast-import-popper" :disabled="!currentJRowReady" @change="handleDefaultAstTypeChange">
@@ -300,6 +301,7 @@ const inoculationDynamicCols = ref([]);
 const cultureDynamicCols = ref([]);
 const jdDynamicCols = ref([]);
 const astDynamicCols = ref([]);
+const astAutoCalc = ref(true);
 const defaultAstType = ref("");
 const defaultAstOptions = [
   { label: "引入默认抗生素(全部)", value: "0" },
@@ -594,6 +596,23 @@ const openKssDialog = () => {
   kssDialogRef.value?.open();
 };
 
+// 新增页直接写入药敏行，补齐自动计算接口必需字段
+const normalizeAstBaseFields = (row) => {
+  if (!row.antibioticId && row.id) row.antibioticId = row.id;
+  if (!row.experimentalType && row.experimentalTypeName) {
+    if (row.experimentalTypeName == "MIC") row.experimentalType = "1";
+    if (row.experimentalTypeName == "K-B") row.experimentalType = "2";
+    if (row.experimentalTypeName == "Etest") row.experimentalType = "3";
+    if (row.experimentalTypeName == "稀释法") row.experimentalType = "4";
+  }
+  if (!row.experimentalTypeName && row.experimentalType) {
+    if (String(row.experimentalType) == "1") row.experimentalTypeName = "MIC";
+    if (String(row.experimentalType) == "2") row.experimentalTypeName = "K-B";
+    if (String(row.experimentalType) == "3") row.experimentalTypeName = "Etest";
+    if (String(row.experimentalType) == "4") row.experimentalTypeName = "稀释法";
+  }
+};
+
 // 抗生素弹窗确认后写入当前鉴定对应的药敏二维数组
 const handleKssConfirm = (rows) => {
   if (currentJdIndex.value < 0) return;
@@ -614,6 +633,7 @@ const handleKssConfirm = (rows) => {
         isReported: 0,
         ...item
       };
+      normalizeAstBaseFields(row);
       ensureDynamicFields(row, astDynamicCols.value);
       normalizeRowForEdit(row, astDynamicCols.value);
       return row;
@@ -629,10 +649,25 @@ const handleKssConfirm = (rows) => {
 // 引入默认抗生素：按药敏组+微生物查询并追加到当前药敏列表
 // 报告值失焦后，按鉴定行+抗生素+实验类型查询药敏状态并回填
 const handleReportValueBlur = async (row) => {
+  if (!astAutoCalc.value) return;
   if (!row) return;
-  if (!currentJdRow.value?.microbeId) return;
-  if (!row.antibioticId) return;
-  if (!row.experimentalType) return;
+  // 自动计算缺少关键参数时，给出明确提示，避免静默不触发
+  if (!row.reportValue) {
+    ElMessage.warning("请输入报告值后再自动计算");
+    return;
+  }
+  if (!row.antibioticId) {
+    ElMessage.warning("缺少抗生素信息，无法自动计算");
+    return;
+  }
+  if (!currentJdRow.value?.microbeId) {
+    ElMessage.warning("请先在鉴定中选择微生物");
+    return;
+  }
+  if (!row.experimentalType) {
+    ElMessage.warning("缺少实验类型，无法自动计算");
+    return;
+  }
   try {
     const res = await ym_antibiotic_status({
       microbeId: currentJdRow.value.microbeId,
@@ -682,15 +717,16 @@ const handleDefaultAstTypeChange = async (value) => {
           reportValue: "",
           sensitivityStatus: "",
           alertLevel: "",
-          alertNote: "",
-          resultDescription: "",
-          isReported: 0,
-          ...item
-        };
-        ensureDynamicFields(row, astDynamicCols.value);
-        normalizeRowForEdit(row, astDynamicCols.value);
-        return row;
-      });
+        alertNote: "",
+        resultDescription: "",
+        isReported: 0,
+        ...item
+      };
+      normalizeAstBaseFields(row);
+      ensureDynamicFields(row, astDynamicCols.value);
+      normalizeRowForEdit(row, astDynamicCols.value);
+      return row;
+    });
     if (addList.length) {
       currentList.push(...addList);
       ElMessage.success(`成功添加 ${addList.length} 个抗生素`);
