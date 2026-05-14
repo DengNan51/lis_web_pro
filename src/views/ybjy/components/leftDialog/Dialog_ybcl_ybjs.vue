@@ -130,17 +130,49 @@ const resetData = (clearTable = false) => {
 
 /**
  * 打开弹窗
- * @param {Array} data - 初始数据
+ * @param {Array} data - 仅左侧「勾选」的样本行；可为空数组（仅打开弹窗并 reset，表格不预填，由用户查询添加）
  */
-const open = (data = []) => {
+const open = async (data = []) => {
     visible.value = true;
-    // 保存 labApplyId 字段（兼容不同数据源）
-    // tableData.value = data.map((item) => ({
-    //     ...item,
-    //     labApplyId: item.labApplyId || item.id
-    // }));
-    // 清空表单但保留表格数据
     resetData(true);
+
+    const rows = Array.isArray(data) ? data.filter(Boolean) : [];
+    const barCodes = [
+        ...new Set(
+            rows
+                .map((r) => String(r?.barCode ?? r?.barcode ?? "").trim())
+                .filter(Boolean)
+        )
+    ];
+    if (!barCodes.length) {
+        return;
+    }
+
+    loading.value = true;
+    try {
+        const results = await Promise.all(
+            barCodes.map((barCode) =>
+                ybjy_left_getInProgressAndReceived({ barCode, status: props.status }).catch(() => null)
+            )
+        );
+        results.forEach((res) => {
+            if ((res?.code === 200 || res?.code === 0) && res.data) {
+                if (!tableData.value.some((item) => item.barCode === res.data.barCode)) {
+                    tableData.value.push({
+                        ...res.data,
+                        labApplyId: res.data.labApplyId || res.data.id
+                    });
+                }
+            }
+        });
+        if (tableData.value.length === 0) {
+            ElMessage.warning("未能根据条码查询到可拒收样本");
+        }
+    } catch (error) {
+        console.error("拒收弹窗带入样本失败:", error);
+    } finally {
+        loading.value = false;
+    }
 };
 
 /**
