@@ -4,7 +4,7 @@
  * @Description: 作废条码弹窗
 -->
 <template>
-  <el-dialog v-model="visible" title="作废条码" width="900px" :close-on-click-modal="false" destroy-on-close>
+  <el-dialog v-model="visible" title="作废条码" width="900px" :close-on-click-modal="false" destroy-on-close @opened="handleDialogOpened">
     <!-- 警告提示 -->
     <div class="flex items-center gap-2 mb-4 text-[#E02020]">
       <el-icon class="text-[24px]">
@@ -14,8 +14,9 @@
     </div>
 
     <!-- 选中记录表格 -->
-    <div class="mb-4 border border-gray-200 rounded">
-      <ShowTable ref="tableRef" class="h-[350px]" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="false" />
+    <!-- 表格高度由外层容器控制，避免 ShowTable 根节点 h-full 覆盖传入高度类 -->
+    <div class="zftm-table-wrap mb-4 border border-gray-200 rounded overflow-hidden">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="false" />
     </div>
 
     <!-- 表单 -->
@@ -39,7 +40,7 @@ import { ElMessage } from "element-plus";
 import { WarningFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
-import { ybcj_invalidateBarcode_zftm } from "@/api/server/ybcj/ybcj.js";
+import { ybcj_getInvalidateBarcodeApplyInfo, ybcj_invalidateBarcode_zftm } from "@/api/server/ybcj/ybcj.js";
 import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { useDicts } from "@/hooks/useDicts";
 
@@ -168,15 +169,27 @@ const columns = computed(() => {
   }
 });
 
+// 弹窗动画结束后重新计算 Element Plus 表格布局，避免初次打开时测量高度偏小
+const handleDialogOpened = () => {
+  tableRef.value?.elTableRef?.doLayout?.();
+};
+
 // 打开弹窗
-const openDialog = (rows, type) => {
+const openDialog = async (rows, type) => {
   if (!rows || rows.length === 0) {
     ElMessage.warning("请选择要作废的记录");
     return;
   }
   formType.value = type;
-  selectedList.value = rows;
   visible.value = true;
+
+  // 查询作废条码弹窗列表
+  // 按申请单号查询同单关联条码
+  const applyCodes = Array.from(new Set(rows.map((item) => item.applyCode).filter(Boolean)));
+  const res = await ybcj_getInvalidateBarcodeApplyInfo({
+    applyCodes
+  });
+  selectedList.value = res?.data || [];
 
   // 重置表单
   form.invalidReason = "";
@@ -194,6 +207,7 @@ const handleConfirm = async () => {
 
     // 获取条码号列表
     const applyIds = selectedList.value.map((item) => item.id);
+    const barCodes = Array.from(new Set(selectedList.value.map((item) => item.barCode).filter(Boolean)));
 
     // 处理时间不能早于采样时间，遍历所有采样时间，判断是否早于处理时间
     if (selectedList.value.some((item) => form.invalidTime < item.sampleTime)) {
@@ -204,6 +218,7 @@ const handleConfirm = async () => {
     // 调用作废接口
     await ybcj_invalidateBarcode_zftm({
       applyIds,
+      barCodes,
       ...form
     });
 
@@ -242,6 +257,10 @@ defineExpose({
 </script>
 
 <style scoped>
+.zftm-table-wrap {
+  height: min(350px, 40vh);
+}
+
 :deep(.el-dialog__header) {
   background-color: #f5f5f5;
   border-bottom: 1px solid #e5e5e5;

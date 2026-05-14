@@ -7,9 +7,10 @@
     </el-tabs>
 
     <div class="flex-1 overflow-hidden p-3">
-      <AddCommonResult v-if="activeTab == 'ybjg'" ref="commonRef" title="检验结果" :group-id="groupId" :group-type="groupType" />
+      <!-- 检验结果切换页签时保留组件实例，避免未提交数据被卸载清空 -->
+      <AddCommonResult v-show="activeTab == 'ybjg'" ref="commonRef" title="检验结果" :group-id="groupId" :group-type="groupType" />
 
-      <div v-else-if="activeTab == 'tp_jz_py'" class="h-full flex flex-col gap-3 overflow-hidden">
+      <div v-if="activeTab == 'tp_jz_py'" class="h-full flex flex-col gap-3 overflow-hidden">
         <div class="flex-1 min-h-0 flex flex-col">
           <div class="flex items-center justify-between flex-shrink-0">
             <div class="font-semibold text-sm">涂片</div>
@@ -94,7 +95,7 @@
         </div>
       </div>
 
-      <div v-else class="h-full flex flex-col gap-3 overflow-hidden">
+      <div v-if="activeTab == 'ym_jd'" class="h-full flex flex-col gap-3 overflow-hidden">
         <div class="flex-1 min-h-0 flex flex-col">
           <div class="flex items-center justify-between flex-shrink-0">
             <div class="font-semibold text-sm">鉴定</div>
@@ -118,7 +119,7 @@
             </el-table-column>
             <el-table-column prop="gramStain" label="革兰氏染色" min-width="140">
               <template #default="{ row }">
-                <el-input v-model="row.gramStain" />
+                <span>{{ row.gramStain }}</span>
               </template>
             </el-table-column>
             <el-table-column v-for="col in jdDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
@@ -129,6 +130,8 @@
                 <el-input v-else v-model="row[col.prop]" />
               </template>
             </el-table-column>
+            <el-table-column prop="examiner" label="检验者" width="120" />
+            <el-table-column prop="examineTime" label="检验时间" width="170" />
             <el-table-column label="操作" width="90" fixed="right">
               <template #default="{ $index }">
                 <el-button link type="danger" @click="handleDeleteRow('jd', $index)">删除</el-button>
@@ -141,6 +144,7 @@
           <div class="flex items-center justify-between mb-2">
             <div class="flex items-center gap-2">
               <div class="font-semibold text-sm">药敏</div>
+              <el-checkbox v-model="astAutoCalc">自动计算</el-checkbox>
             </div>
             <div class="flex items-center gap-1 overflow-auto">
               <el-select v-model="defaultAstType" clearable placeholder="选择默认抗生素" class="w-48" popper-class="ast-import-popper" :disabled="!currentJRowReady" @change="handleDefaultAstTypeChange">
@@ -153,27 +157,51 @@
             <el-table-column type="index" width="60" label="序号" />
             <el-table-column prop="antibioticName" label="抗生素名称" min-width="160">
               <template #default="{ row }">
-                <el-input v-model="row.antibioticName" />
+                <span>{{ row.antibioticName }}</span>
               </template>
             </el-table-column>
-            <el-table-column prop="experimentalType" label="实验类型" min-width="120">
+            <el-table-column prop="experimentalTypeName" label="实验类型" min-width="120">
               <template #default="{ row }">
-                <el-input v-model="row.experimentalType" />
+                <span>{{ row.experimentalTypeName }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="paperConcentration" label="纸片浓度" min-width="120">
+              <template #default="{ row }">
+                <span>{{ row.paperConcentration }}</span>
               </template>
             </el-table-column>
             <el-table-column prop="reportValue" label="报告值" min-width="120">
               <template #default="{ row }">
-                <el-input v-model="row.reportValue" />
+                <el-input v-model="row.reportValue" @blur="handleReportValueBlur(row)" />
               </template>
             </el-table-column>
             <el-table-column prop="sensitivityStatus" label="敏感状态" min-width="120">
               <template #default="{ row }">
-                <el-input v-model="row.sensitivityStatus" />
+                <el-select v-model="row.sensitivityStatus" placeholder="请选择" clearable>
+                  <el-option v-for="item in row.sensitivityStatusValues || []" :key="item.value" :label="item.name" :value="item.value" />
+                </el-select>
+              </template>
+            </el-table-column>
+            <el-table-column prop="instrumentResult" label="仪器结果" min-width="120">
+              <template #default="{ row }">
+                <span>{{ row.instrumentResult }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="unit" label="单位" min-width="100">
+              <template #default="{ row }">
+                <span>{{ row.unit }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="referenceRange" label="参考范围" min-width="140">
+              <template #default="{ row }">
+                <span>{{ row.referenceRange }}</span>
               </template>
             </el-table-column>
             <el-table-column prop="alertLevel" label="警示级别" min-width="120">
               <template #default="{ row }">
-                <el-input v-model="row.alertLevel" />
+                <el-select v-model="row.alertLevel" placeholder="请选择" clearable>
+                  <el-option v-for="item in fixedDicts.WarningLevelEnum || []" :key="item.value" :label="item.name" :value="item.value" />
+                </el-select>
               </template>
             </el-table-column>
             <el-table-column prop="alertNote" label="结果警示备注" min-width="140">
@@ -189,6 +217,31 @@
             <el-table-column prop="isReported" label="是否报告" width="100">
               <template #default="{ row }">
                 <el-checkbox v-model="row.isReported" :true-value="1" :false-value="0" />
+              </template>
+            </el-table-column>
+            <el-table-column prop="lastTestTime" label="前值检验日期" min-width="140">
+              <template #default="{ row }">
+                <span>{{ row.lastTestTime }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="lastValue" label="前值结果" min-width="120">
+              <template #default="{ row }">
+                <span>{{ row.lastValue }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="lastTestCompare" label="前值比对" min-width="120">
+              <template #default="{ row }">
+                <span>{{ row.lastTestCompare }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="lastTestCompareSensitivity" label="前值比对敏感状态" min-width="160">
+              <template #default="{ row }">
+                <span>{{ row.lastTestCompareSensitivity }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="examineTime" label="检验时间" min-width="170">
+              <template #default="{ row }">
+                <span>{{ row.examineTime }}</span>
               </template>
             </el-table-column>
             <el-table-column v-for="col in astDynamicCols" :key="col.prop" :prop="col.prop" :label="col.label" min-width="140">
@@ -216,8 +269,9 @@
 import { computed, onMounted, ref, watch } from "vue";
 import AddCommonResult from "./AddCommonResult.vue";
 import KssAddDialog from "../components/wsw/Tab_ym_jd/kss_add_dialog.vue";
-import { jd_drugSensitive_list, jd_microListt, jz_pubCulture_list, tab_column_property, ym_defaultAntibiotic_list } from "@/api/server/ybjy/ybjy_right_wsw.js";
+import { jd_drugSensitive_list, jd_microListt, jz_pubCulture_list, tab_column_property, ym_defaultAntibiotic_list, ym_antibiotic_status } from "@/api/server/ybjy/ybjy_right_wsw.js";
 import { ElMessage } from "element-plus";
+import { useFixedDicts } from "@/hooks/useDicts";
 
 const props = defineProps({
   groupId: {
@@ -247,6 +301,7 @@ const inoculationDynamicCols = ref([]);
 const cultureDynamicCols = ref([]);
 const jdDynamicCols = ref([]);
 const astDynamicCols = ref([]);
+const astAutoCalc = ref(true);
 const defaultAstType = ref("");
 const defaultAstOptions = [
   { label: "引入默认抗生素(全部)", value: "0" },
@@ -255,6 +310,7 @@ const defaultAstOptions = [
   { label: "引入默认抗生素(Etest)", value: "3" },
   { label: "引入默认抗生素(稀释法)", value: "4" }
 ];
+const { fixedDicts } = useFixedDicts(["WarningLevelEnum"]);
 
 // 当前选中的接种行
 const currentInoculationRow = computed(() => {
@@ -408,7 +464,7 @@ const handleDynamicSelectChange = (row, cols) => {
       }
     });
   });
-  row.alertLevel = maxWarnLevel ? String(maxWarnLevel) : row.alertLevel || "";
+  row.alertLevel = maxWarnLevel.toString();
   row.alertContent = alertContent;
 };
 
@@ -540,6 +596,23 @@ const openKssDialog = () => {
   kssDialogRef.value?.open();
 };
 
+// 新增页直接写入药敏行，补齐自动计算接口必需字段
+const normalizeAstBaseFields = (row) => {
+  if (!row.antibioticId && row.id) row.antibioticId = row.id;
+  if (!row.experimentalType && row.experimentalTypeName) {
+    if (row.experimentalTypeName == "MIC") row.experimentalType = "1";
+    if (row.experimentalTypeName == "K-B") row.experimentalType = "2";
+    if (row.experimentalTypeName == "Etest") row.experimentalType = "3";
+    if (row.experimentalTypeName == "稀释法") row.experimentalType = "4";
+  }
+  if (!row.experimentalTypeName && row.experimentalType) {
+    if (String(row.experimentalType) == "1") row.experimentalTypeName = "MIC";
+    if (String(row.experimentalType) == "2") row.experimentalTypeName = "K-B";
+    if (String(row.experimentalType) == "3") row.experimentalTypeName = "Etest";
+    if (String(row.experimentalType) == "4") row.experimentalTypeName = "稀释法";
+  }
+};
+
 // 抗生素弹窗确认后写入当前鉴定对应的药敏二维数组
 const handleKssConfirm = (rows) => {
   if (currentJdIndex.value < 0) return;
@@ -560,6 +633,7 @@ const handleKssConfirm = (rows) => {
         isReported: 0,
         ...item
       };
+      normalizeAstBaseFields(row);
       ensureDynamicFields(row, astDynamicCols.value);
       normalizeRowForEdit(row, astDynamicCols.value);
       return row;
@@ -573,6 +647,42 @@ const handleKssConfirm = (rows) => {
 };
 
 // 引入默认抗生素：按药敏组+微生物查询并追加到当前药敏列表
+// 报告值失焦后，按鉴定行+抗生素+实验类型查询药敏状态并回填
+const handleReportValueBlur = async (row) => {
+  if (!astAutoCalc.value) return;
+  if (!row) return;
+  // 自动计算缺少关键参数时，给出明确提示，避免静默不触发
+  if (!row.reportValue) {
+    ElMessage.warning("请输入报告值后再自动计算");
+    return;
+  }
+  if (!row.antibioticId) {
+    ElMessage.warning("缺少抗生素信息，无法自动计算");
+    return;
+  }
+  if (!currentJdRow.value?.microbeId) {
+    ElMessage.warning("请先在鉴定中选择微生物");
+    return;
+  }
+  if (!row.experimentalType) {
+    ElMessage.warning("缺少实验类型，无法自动计算");
+    return;
+  }
+  try {
+    const res = await ym_antibiotic_status({
+      microbeId: currentJdRow.value.microbeId,
+      antibioticId: row.antibioticId,
+      result: row.reportValue,
+      experimentalType: row.experimentalType
+    });
+    if (!(res?.code == 0 || res?.code == 200)) return;
+    if (res?.data?.sensitivityStatus) row.sensitivityStatus = res.data.sensitivityStatus;
+    if (res?.data?.alertLevel) row.alertLevel = res.data.alertLevel;
+    if (res?.data?.alertLevelName) row.alertLevelName = res.data.alertLevelName;
+    if (res?.data?.alertNote) row.alertNote = res.data.alertNote;
+  } catch (error) {}
+};
+
 const handleDefaultAstTypeChange = async (value) => {
   // 清空默认抗生素时直接返回，不提示
   if (!value) return;
@@ -607,15 +717,16 @@ const handleDefaultAstTypeChange = async (value) => {
           reportValue: "",
           sensitivityStatus: "",
           alertLevel: "",
-          alertNote: "",
-          resultDescription: "",
-          isReported: 0,
-          ...item
-        };
-        ensureDynamicFields(row, astDynamicCols.value);
-        normalizeRowForEdit(row, astDynamicCols.value);
-        return row;
-      });
+        alertNote: "",
+        resultDescription: "",
+        isReported: 0,
+        ...item
+      };
+      normalizeAstBaseFields(row);
+      ensureDynamicFields(row, astDynamicCols.value);
+      normalizeRowForEdit(row, astDynamicCols.value);
+      return row;
+    });
     if (addList.length) {
       currentList.push(...addList);
       ElMessage.success(`成功添加 ${addList.length} 个抗生素`);
@@ -631,12 +742,17 @@ const handleDefaultAstTypeChange = async (value) => {
 const handleSensitivityChange = async (value, row) => {
   // 更换药敏组后清空默认抗生素选择
   defaultAstType.value = "";
+  const selectedGroup = (drugSensitiveOptions.value || []).find((item) => String(item.sensitivityId || item.id) == String(value));
   row.sensitivityId = value || "";
+  row.drugSensitivityGroup = selectedGroup?.drugSensitivityGroup || selectedGroup?.sensitivityName || "";
   row.microbeId = "";
   row.microbeName = "";
   row.gramStain = "";
   row.__microbeOptions = [];
-  if (!row.sensitivityId) return;
+  if (!row.sensitivityId) {
+    row.drugSensitivityGroup = "";
+    return;
+  }
   try {
     const res = await jd_microListt({ sensitivityId: row.sensitivityId });
     if ((res?.code == 0 || res?.code == 200) && Array.isArray(res?.data)) {
@@ -650,19 +766,35 @@ const handleSensitivityChange = async (value, row) => {
 // 打开微生物下拉时按需加载可选项
 const handleMicrobeDropdownOpen = async (row) => {
   if (!row?.sensitivityId) return;
-  if ((row.__microbeOptions || []).length) return;
-  await handleSensitivityChange(row.sensitivityId, row);
+  if (!Array.isArray(row.__microbeOptions) || row.__microbeOptions.length == 0) {
+    await handleSensitivityChange(row.sensitivityId, row);
+    return;
+  }
+  const listSensitivityIds = new Set((row.__microbeOptions || []).map((item) => item?.sensitivityId).filter((item) => item || item == 0));
+  if (row.sensitivityId && listSensitivityIds.size > 0 && !listSensitivityIds.has(row.sensitivityId)) {
+    await handleSensitivityChange(row.sensitivityId, row);
+  }
 };
 
 // 选择微生物后回填相关字段
 const handleMicrobeChange = (value, row) => {
   const selected = (row.__microbeOptions || []).find((item) => String(item.microbeId || item.id) == String(value));
   row.microbeId = value || "";
+  row.microbeCode = selected?.microbeCode || "";
   row.microbeName = selected?.microbeName || "";
   row.gramStain = selected?.gramStain || row.gramStain || "";
-  if (selected?.sensitivityId || selected?.sensitivityId == 0) {
-    row.sensitivityId = selected.sensitivityId;
+  if (!value) {
+    row.sensitivityId = "";
+    row.drugSensitivityGroup = "";
+    return;
   }
+  if (!(selected?.sensitivityId || selected?.sensitivityId == 0)) {
+    row.sensitivityId = "";
+    row.drugSensitivityGroup = "";
+    return;
+  }
+  row.sensitivityId = selected.sensitivityId;
+  row.drugSensitivityGroup = selected?.drugSensitivityGroup || row.drugSensitivityGroup || "";
 };
 
 // 选择培养基后回填培养基名称与编码
@@ -779,15 +911,16 @@ const getSubmitPayload = () => {
     // 接种：主表行与其下挂的培养子表一起提交
     inoculations: inoculationList.value.map((item, index) => {
       const payload = buildDynamicRowPayload(item, inoculationDynamicCols.value, ["tempKey"]);
-      // 培养：按接种行索引取对应二维数组，组装成 cultureRows
-      payload.cultureRows = mapMatrixChildrenPayload(cultureMatrix, index, cultureDynamicCols.value, ["tempKey"]);
+      // 培养：按接口要求组装到 cultureObservation 字段
+      payload.cultureObservation = mapMatrixChildrenPayload(cultureMatrix, index, cultureDynamicCols.value, ["tempKey"]);
       return payload;
     }),
     // 鉴定：主表行与其下挂的药敏子表一起提交
     microbeItems: jdList.value.map((item, index) => {
-      const payload = buildDynamicRowPayload(item, jdDynamicCols.value, ["tempKey", "__microbeOptions"]);
+      // 鉴定提交字段对齐参考页：剔除前端临时/状态字段，保留业务字段
+      const payload = buildDynamicRowPayload(item, jdDynamicCols.value, ["tempKey", "__microbeOptions", "status", "__editing"]);
       // 药敏：按鉴定行索引取对应二维数组，组装成 microbeSensitivity
-      payload.microbeSensitivity = mapMatrixChildrenPayload(astMatrix, index, astDynamicCols.value);
+      payload.microbeSensitivity = mapMatrixChildrenPayload(astMatrix, index, astDynamicCols.value, ["status", "__editing"]);
       return payload;
     })
   };

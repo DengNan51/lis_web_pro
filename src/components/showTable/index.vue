@@ -104,6 +104,7 @@ const props = defineProps({
   selectionWidth: { type: [Number, String], default: 55 }, //多选列宽度
   selectable: { type: Function, default: null }, //是否可选择
   rowClickToSelect: { type: Boolean, default: false }, //点击行是否自动勾选（需配合isShowSelection使用）
+  rowClickSelectOnly: { type: Boolean, default: false }, //点击行只勾选当前行，不反向取消已勾选行
   rowClickSingleSelect: { type: Boolean, default: false }, //点击行时清空已有勾选，只保留当前行
   isShowOperate: { type: Boolean, default: false }, //是否展示table操作列
   indexType: { type: Boolean, default: true }, //是否展示序号
@@ -195,6 +196,13 @@ const handleRowClick = (row, column, event) => {
 
   // 判断当前行是否已勾选
   const isSelected = selectedRows.value.includes(row);
+
+  if (props.rowClickSelectOnly) {
+    if (!isSelected) {
+      elTableRef.value?.toggleRowSelection(row, true);
+    }
+    return;
+  }
 
   // 根据是否已勾选来决定高亮行为（只在开启了行高亮时处理）
   if (props.highlightCurrentRow) {

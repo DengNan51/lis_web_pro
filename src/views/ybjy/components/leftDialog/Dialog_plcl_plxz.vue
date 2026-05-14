@@ -138,6 +138,29 @@ const formData = reactive({
   urgentFlag: 0 // 加急标志
 });
 
+// 诊断下拉标签统一显示 名称 + 编码
+const buildDiagnosisLabel = (item) => {
+  return [item?.name, item?.code].filter((val) => val).join(" ");
+};
+
+// 远程诊断字典补充展示字段，供下拉显示
+const getDiagnosisDictList = async (data) => {
+  const res = await getDictList(data);
+  res.data.records = (res.data.records || []).map((item) => ({
+    ...item,
+    displayLabel: buildDiagnosisLabel(item) || item.name
+  }));
+  return res;
+};
+
+// 编辑态下保留已有诊断内容回显
+const diagnosisDefaults = computed(() => {
+  if (!formData.diagName) {
+    return [];
+  }
+  return [{ name: formData.diagName, displayLabel: formData.diagName }];
+});
+
 // 表单配置
 const formConfig = computed(() => [
   {
@@ -227,11 +250,12 @@ const formConfig = computed(() => [
       pageSizeKey: "pageSize",
       pageKey: "pageNum",
       listName: "records",
-      label: "name",
+      label: "displayLabel",
       // diagName 这里要保存诊断展示文本，不要保存编码值
       value: "name",
       sendData: { type: "icd" },
-      httpFn: getDictList
+      httpFn: getDiagnosisDictList,
+      defaults: diagnosisDefaults.value
     }
   },
   {

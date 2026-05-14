@@ -130,7 +130,8 @@
           :reserve-selection="false"
           :pagination-is-show="false"
           :isShowSelection="true"
-          :row-click-single-select="true"
+          :row-click-to-select="true"
+          :row-click-select-only="true"
           selection-width="40px"
           @handleRowClick="handleRowClick"
           @handleSelectionChange="handleSelectionChange"
@@ -341,7 +342,7 @@
     </div>
 
     <!-- 右侧：样本基本信息（根据 showSampleInfo 控制显示） -->
-    <div v-if="showSampleInfo" class="w-[300px] h-full overflow-hidden">
+    <div v-if="showSampleInfo" class="sample-info-panel h-full overflow-hidden flex-shrink-0">
       <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :groupId="props.groupId" :groupType="props.groupType" :isEditBarCode="props.isEditBarCode" :isEditAuditTime="props.isEditAuditTime" :is-add-status="isAddStatus" />
     </div>
 
@@ -721,6 +722,14 @@ const handleSearch = debounce(() => {
   tableRef.value?.getList(searchForm, true);
 }, 500);
 
+// 获取并回填自动新增样本号
+const fetchAutoSampleNo = async () => {
+  const res = await ybjy_left_generateSampleNo(props.groupId);
+  if (res.code == 200) {
+    receiveForm.sampleNo = res.data;
+  }
+};
+
 // 自动新增状态变化处理
 const handleAutoIncrementChange = async (value) => {
   // 勾选自动新增时，清空表格高亮和勾选状态，保证和表格选择互斥
@@ -729,10 +738,7 @@ const handleAutoIncrementChange = async (value) => {
     // 清空条码输入
     clearFilters(["barcode", "sampleNo"]);
     // 自动新增时生成样本号并回填
-    const res = await ybjy_left_generateSampleNo(props.groupId);
-    if (res.code == 200) {
-      receiveForm.sampleNo = res.data;
-    }
+    await fetchAutoSampleNo();
   } else {
     // 取消勾选：清空样本号框，避免仍显示预生成的号码
     clearFilters(["sampleNo"]);
@@ -791,6 +797,11 @@ const handleReceive = async () => {
           console.log("执行了高亮", tableClickRow.value);
         }
       }
+
+      // 自动新增核收成功后，重新获取下一次可用样本号
+      // if (receiveForm.autoIncrement == 1) {
+        await fetchAutoSampleNo();
+      // }
 
       // 3. 清空条码输入，保留当前样本选择
       clearFilters(["barcode"]);
@@ -983,6 +994,12 @@ const clearFilters = (arr = []) => {
   }
 }
 
+// 取消自动新增勾选，并清空自动生成的样本号
+const cancelAutoIncrement = () => {
+  receiveForm.autoIncrement = 0;
+  clearFilters(["sampleNo"]);
+};
+
 // 清空样本基本信息表单
 const clearBaseForm = () => {
   // 先清空选中的行
@@ -1069,6 +1086,7 @@ defineExpose({
   refreshListAndKeepSelection,
   clearBaseForm,
   clearFilters,
+  cancelAutoIncrement,
   getBaseFormData,
   tableRef
 });
@@ -1076,6 +1094,8 @@ defineExpose({
 
 <style scoped lang="scss">
 .left-comp {
+  --yb-base-info-width: 272px;
+
   :deep(.el-checkbox) {
     margin-right: 10px;
   }
@@ -1096,6 +1116,12 @@ defineExpose({
     --el-radio-font-size: 13px;
     margin-right: 12px;
   }
+}
+
+.sample-info-panel {
+  // 样本信息是辅助栏，固定为紧凑宽度，避免挤压左侧列表时仍保留表单可读性。
+  width: var(--yb-base-info-width);
+  min-width: 260px;
 }
 
 .downOtherIcons {

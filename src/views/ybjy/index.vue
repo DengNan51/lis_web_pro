@@ -15,7 +15,8 @@
     <!-- 主内容区：左右分割 -->
     <div class="flex-1 overflow-hidden">
       <el-splitter style="height: 100%">
-        <el-splitter-panel size="50%">
+        <!-- 左侧样本区默认略收窄，让样本信息栏整体更靠左，并为右侧结果区释放空间 -->
+        <el-splitter-panel size="47%">
           <LeftComp
             ref="leftCompRef"
             :group-id="selectedGroup.groupId"
@@ -601,13 +602,16 @@ const handleNew = () => {
   // 1. 确保勾选显示样本信息
   showSampleInfo.value = true;
 
-  // 2. 设置为新增状态
+  // 2. 点击新增后，取消左侧自动新增勾选
+  leftCompRef.value?.cancelAutoIncrement?.();
+
+  // 3. 设置为新增状态
   isAddStatus.value = true;
 
-  // 3. 清空选中的样本数据
+  // 4. 清空选中的样本数据
   leftClickSampleData.value = null;
 
-  // 4. 清空左侧选择
+  // 5. 清空左侧选择
   console.log(leftCompRef.value?.tableRef?.elTableRef?.setCurrentRow());
 
   if (leftCompRef.value?.clearBaseForm) {
@@ -1227,6 +1231,11 @@ const handleReprintBarcode = async () => {
     return;
   }
 
+  const printableRows = selectedRows.map((row) => ({
+    ...row,
+    barCode: row.barCode || row.barcode
+  }));
+
   try {
     // 获取打印配置
     const res = await getPrintConfigApi();
@@ -1238,7 +1247,7 @@ const handleReprintBarcode = async () => {
     };
 
     // 使用 Hook 提供的按 visitType 分类打印方法处理勾选样本
-    await printBarcodeByVisitType(selectedRows, baseConfig);
+    await printBarcodeByVisitType(printableRows, baseConfig);
   } catch (error) {}
 };
 
