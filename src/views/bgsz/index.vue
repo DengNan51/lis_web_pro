@@ -84,13 +84,8 @@
           </ShowTable>
         </div>
         <div class="w-[420px] h-full border border-[#DCDFE6] rounded-[4px] overflow-hidden flex flex-col">
-          <!--<div class="h-[40px] px-[12px] flex items-center border-b border-[#EBEEF5] text-[14px] font-medium">申请项目明细</div>-->
           <div class="flex-1 min-h-0">
-            <el-table :data="itemDetailList" border height="100%" v-loading="itemDetailLoading">
-              <el-table-column prop="itemName" label="检验项目名称" min-width="140" show-overflow-tooltip />
-              <el-table-column prop="itemShortName" label="检验项目简称" min-width="120" show-overflow-tooltip />
-              <el-table-column prop="itemStatus" label="检验项目状态" min-width="120" show-overflow-tooltip />
-            </el-table>
+            <ShowTable ref="detailTableRef" :index-type="false" :columns="detailColumns" :pagination-is-show="false" :get-list-api="getDetailListApi" :is-loading="true" />
           </div>
         </div>
       </div>
@@ -135,10 +130,9 @@ const { dicts } = useDicts([
 ]);
 
 const tableRef = ref();
+const detailTableRef = ref();
 const selectedRows = ref([]);
 const imagePrintRef = ref(); // 图片打印组件引用
-const itemDetailList = ref([]);
-const itemDetailLoading = ref(false);
 
 const query = ref({
   barCode: "",
@@ -174,6 +168,11 @@ const columns = [
   { prop: "phone", label: "联系电话", minWidth: 120 }, // 对应 phone
   { prop: "diagnosis", label: "诊断", minWidth: 120 } // 对应 diagnosis
 ];
+const detailColumns = [
+  { prop: "itemName", label: "检验项目名称", minWidth: 140 },
+  { prop: "itemShortName", label: "检验项目简称", minWidth: 120 },
+  { prop: "itemStatus", label: "检验项目状态", minWidth: 120 }
+];
 
 // 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
@@ -196,33 +195,34 @@ const getListApi = (params) => {
 };
 
 // 查询右侧申请项目明细
-const getItemDetailList = async (id) => {
-  if (!id) {
-    itemDetailList.value = [];
-    return;
+const getDetailListApi = async () => {
+  if (!labApplyId.value) {
+    return { code: 0, data: [] };
   }
-  itemDetailLoading.value = true;
-  const res = await getLabApplyItemDetail({ labApplyId: id });
-  itemDetailList.value = res.data;
-  itemDetailLoading.value = false;
+  return await getLabApplyItemDetail({ labApplyId: labApplyId.value });
+};
+
+// 查询右侧申请项目明细
+const getItemDetailList = async () => {
+  await detailTableRef.value?.getList({}, true);
 };
 
 // 左侧当前行切换时，同步右侧明细
 const handleCurrentChange = (row) => {
   if (!row) {
     labApplyId.value = "";
-    itemDetailList.value = [];
+    getItemDetailList();
     return;
   }
   labApplyId.value = row.id;
-  getItemDetailList(row.id);
+  getItemDetailList();
 };
 
 // 查询
 const handleSearch = async () => {
   await tableRef.value?.getList({}, true);
-  itemDetailList.value = [];
   labApplyId.value = "";
+  getItemDetailList();
   
   // 如果没有选中任何行，默认选中第一行
   if (tableRef.value && !labApplyId.value) {
@@ -243,7 +243,6 @@ const handleReset = () => {
     keyword: "",
     isPrinted: ""
   });
-  itemDetailList.value = [];
   handleSearch();
 };
 
