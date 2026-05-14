@@ -181,6 +181,21 @@
                 </el-select>
               </template>
             </el-table-column>
+            <el-table-column prop="instrumentResult" label="仪器结果" min-width="120">
+              <template #default="{ row }">
+                <span>{{ row.instrumentResult }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="unit" label="单位" min-width="100">
+              <template #default="{ row }">
+                <span>{{ row.unit }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column prop="referenceRange" label="参考范围" min-width="140">
+              <template #default="{ row }">
+                <span>{{ row.referenceRange }}</span>
+              </template>
+            </el-table-column>
             <el-table-column prop="alertLevel" label="警示级别" min-width="120">
               <template #default="{ row }">
                 <el-select v-model="row.alertLevel" placeholder="请选择" clearable>
@@ -201,21 +216,6 @@
             <el-table-column prop="isReported" label="是否报告" width="100">
               <template #default="{ row }">
                 <el-checkbox v-model="row.isReported" :true-value="1" :false-value="0" />
-              </template>
-            </el-table-column>
-            <el-table-column prop="instrumentResult" label="仪器结果" min-width="120">
-              <template #default="{ row }">
-                <span>{{ row.instrumentResult }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column prop="unit" label="单位" min-width="100">
-              <template #default="{ row }">
-                <span>{{ row.unit }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column prop="referenceRange" label="参考范围" min-width="140">
-              <template #default="{ row }">
-                <span>{{ row.referenceRange }}</span>
               </template>
             </el-table-column>
             <el-table-column prop="lastTestTime" label="前值检验日期" min-width="140">
@@ -730,8 +730,14 @@ const handleSensitivityChange = async (value, row) => {
 // 打开微生物下拉时按需加载可选项
 const handleMicrobeDropdownOpen = async (row) => {
   if (!row?.sensitivityId) return;
-  if ((row.__microbeOptions || []).length) return;
-  await handleSensitivityChange(row.sensitivityId, row);
+  if (!Array.isArray(row.__microbeOptions) || row.__microbeOptions.length == 0) {
+    await handleSensitivityChange(row.sensitivityId, row);
+    return;
+  }
+  const listSensitivityIds = new Set((row.__microbeOptions || []).map((item) => item?.sensitivityId).filter((item) => item || item == 0));
+  if (row.sensitivityId && listSensitivityIds.size > 0 && !listSensitivityIds.has(row.sensitivityId)) {
+    await handleSensitivityChange(row.sensitivityId, row);
+  }
 };
 
 // 选择微生物后回填相关字段
