@@ -34,6 +34,7 @@ specialList
         <div class="mb-4">
           <div class="text-sm text-gray-600 mb-2">定性结果</div>
           <el-input v-model="currentResult" placeholder="请输入定性结果，多个结果使用(;)间隔" />
+          <div class="text-xs text-gray-400 mt-1">提示：多个结果可使用分号(;)间隔</div>
         </div>
 
         <div class="flex-1"></div>
@@ -215,20 +216,20 @@ const handleSubmit = () => {
   }
   const currentResultList = splitResultList(trimmedResult);
 
-  if (currentType.value == "1" && specialList.value.some((item) => item.type == "1")) {
-    ElMessage.warning("靶值只能存在一个");
+  // 每种类型只能存在一个
+  if (specialList.value.some((item) => item.type == currentType.value)) {
+    ElMessage.warning(`${TYPE_CONFIG_MAP[currentType.value]?.label || "该类型"}只能存在一个`);
     return;
   }
 
-  // 同一类型下，分号拆分后的任一结果都不能重复
+  // 分号拆分后的任一结果都不能重复（不限制类型）
   if (
     specialList.value.some((item, index) => {
-      if (item.type != currentType.value) return false;
       const existResultList = splitResultList(item.result);
       return currentResultList.some((result) => existResultList.includes(result));
     })
   ) {
-    ElMessage.warning("同一类型下该定性结果已存在，不能重复添加");
+    ElMessage.warning("该定性结果已存在，不能重复添加");
     return;
   }
 
@@ -312,6 +313,48 @@ const handleSave = async () => {
   if (specialList.value.length == 0) {
     ElMessage.warning("请至少添加一项");
     return;
+  }
+  // 保存前校验列表中每一项，避免实时编辑后出现非法数据
+  for (let i = 0; i < specialList.value.length; i++) {
+    const item = specialList.value[i];
+    if (!item.type) {
+      ElMessage.warning(`第${i + 1}项类型不能为空`);
+      return;
+    }
+    const resultText = item.result ? item.result.trim() : "";
+    if (!resultText) {
+      ElMessage.warning(`第${i + 1}项定性结果不能为空`);
+      return;
+    }
+    const validateMessage = validateResultInput(resultText);
+    if (validateMessage) {
+      ElMessage.warning(`第${i + 1}项${validateMessage}`);
+      return;
+    }
+  }
+  // 保存前校验：每种类型只能有一个
+  const typeSet = new Set();
+  for (let i = 0; i < specialList.value.length; i++) {
+    const item = specialList.value[i];
+    if (typeSet.has(item.type)) {
+      ElMessage.warning(`${TYPE_CONFIG_MAP[item.type]?.label || "该类型"}只能存在一个`);
+      return;
+    }
+    typeSet.add(item.type);
+  }
+  // 保存前校验：所有结果项不能重复（不限制类型）
+  const resultSet = new Set();
+  for (let i = 0; i < specialList.value.length; i++) {
+    const item = specialList.value[i];
+    const resultList = splitResultList(item.result);
+    for (let j = 0; j < resultList.length; j++) {
+      const result = resultList[j];
+      if (resultSet.has(result)) {
+        ElMessage.warning("该定性结果已存在，不能重复添加");
+        return;
+      }
+      resultSet.add(result);
+    }
   }
 
   try {
