@@ -602,13 +602,16 @@ const handleNew = () => {
   // 1. 确保勾选显示样本信息
   showSampleInfo.value = true;
 
-  // 2. 设置为新增状态
+  // 2. 点击新增后，取消左侧自动新增勾选
+  leftCompRef.value?.cancelAutoIncrement?.();
+
+  // 3. 设置为新增状态
   isAddStatus.value = true;
 
-  // 3. 清空选中的样本数据
+  // 4. 清空选中的样本数据
   leftClickSampleData.value = null;
 
-  // 4. 清空左侧选择
+  // 5. 清空左侧选择
   console.log(leftCompRef.value?.tableRef?.elTableRef?.setCurrentRow());
 
   if (leftCompRef.value?.clearBaseForm) {

@@ -994,6 +994,12 @@ const clearFilters = (arr = []) => {
   }
 }
 
+// 取消自动新增勾选，并清空自动生成的样本号
+const cancelAutoIncrement = () => {
+  receiveForm.autoIncrement = 0;
+  clearFilters(["sampleNo"]);
+};
+
 // 清空样本基本信息表单
 const clearBaseForm = () => {
   // 先清空选中的行
@@ -1080,6 +1086,7 @@ defineExpose({
   refreshListAndKeepSelection,
   clearBaseForm,
   clearFilters,
+  cancelAutoIncrement,
   getBaseFormData,
   tableRef
 });
