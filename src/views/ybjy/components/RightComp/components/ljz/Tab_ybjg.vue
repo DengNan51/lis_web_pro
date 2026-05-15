@@ -42,6 +42,14 @@
       <div class="flex-1 overflow-hidden pb-0">
         <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick">
           <!-- 检测项目 -->
+          <template #itemName-header>
+            <div class="flex items-center gap-1">
+              <span>检测项目</span>
+              <span v-if="hasRecheckMark" class="inline-flex h-[16px] min-w-[16px] items-center justify-center rounded-[3px] bg-[#ffd9c2] px-[3px] text-[10px] font-medium leading-none text-[#e37318]">
+                复
+              </span>
+            </div>
+          </template>
           <template #itemName="{ row }">
             <div :style="{ color: [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }" class="flex items-center">
               {{ row.itemName }}
@@ -194,8 +202,10 @@ const tableRef = ref();
 const commentInfo = ref({});
 const dialogWjzclRef = ref();
 const dialogAddItemRef = ref();
+const currentTableData = ref([]);
 
 const isEditMode = ref(false);
+const hasRecheckMark = computed(() => currentTableData.value.some((row) => Number(row.isRecheck) === 1));
 
 // 编辑状态管理
 const editingCellId = ref(null); // 当前正在编辑的行 ID
@@ -313,13 +323,15 @@ const imageList = ref([]);
 // 表格数据API
 const getTableListApi = async (params) => {
   if (!props.sampleData?.id) {
+    currentTableData.value = [];
     return Promise.resolve({ code: 0, data: [] });
   }
-  let res = await ybjy_ty_ybjg_tableList({
+  const res = await ybjy_ty_ybjg_tableList({
     sampleId: props.sampleData.id,
     testGroupId: props.groupId,
     ...params
   });
+  currentTableData.value = Array.isArray(res?.data) ? res.data : Array.isArray(res?.data?.records) ? res.data.records : Array.isArray(res?.data?.result) ? res.data.result : [];
   return res;
 };
 
@@ -837,6 +849,7 @@ watch(
     
     if (newVal?.id) {
       isEditMode.value = false;
+      currentTableData.value = [];
       // 刷新表格
       nextTick(() => {
         if (tableRef.value?.getList) {
