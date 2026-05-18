@@ -101,6 +101,7 @@ import { getSampleList, getLabApplyItemDetail } from "@/api/server/bgsz/bgsz.js"
 import ImagePrint from "@/components/ImagePrint/index.vue";
 
 const labApplyId = ref();
+const reportId = ref("");
 const lzrzDialogRef = ref();
 
 const { businessPermission } = useBusinessPermission([
@@ -186,7 +187,10 @@ const getDetailListApi = async () => {
   if (!labApplyId.value) {
     return { code: 0, data: [] };
   }
-  return await getLabApplyItemDetail({ labApplyId: labApplyId.value });
+  return await getLabApplyItemDetail({
+    labApplyId: labApplyId.value,
+    reportId: reportId.value
+  });
 };
 
 // 查询右侧申请项目明细
@@ -198,10 +202,12 @@ const getItemDetailList = async () => {
 const handleCurrentChange = (row) => {
   if (!row) {
     labApplyId.value = "";
+    reportId.value = "";
     getItemDetailList();
     return;
   }
   labApplyId.value = row.id;
+  reportId.value = row.reportId || "";
   getItemDetailList();
 };
 
@@ -209,6 +215,7 @@ const handleCurrentChange = (row) => {
 const handleSearch = async () => {
   await tableRef.value?.getList({}, true);
   labApplyId.value = "";
+  reportId.value = "";
   getItemDetailList();
 
   // 如果没有选中任何行，默认选中第一行
