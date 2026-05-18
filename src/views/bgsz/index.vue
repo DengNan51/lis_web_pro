@@ -65,18 +65,7 @@
     <div class="flex-1 overflow-hidden p-[12px]">
       <div class="h-full w-full flex gap-[12px]">
         <div class="flex-1 min-w-0 h-full">
-          <ShowTable
-            ref="tableRef"
-            :indexType="false"
-            :columns="columns"
-            :highlight-current-row="true"
-            :pagination-is-show="true"
-            :get-list-api="getListApi"
-            :is-show-selection="true"
-            :row-style="getRowStyle"
-            @handleSelectionChange="handleSelectionChange"
-            @handleCurrentChange="handleCurrentChange"
-          >
+          <ShowTable ref="tableRef" :indexType="false" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange" @handleCurrentChange="handleCurrentChange">
             <template #urgentFlag="{ row }">
               <el-tag type="danger" v-if="row.urgentFlag" size="small">急</el-tag>
               <span v-else></span>
@@ -96,8 +85,6 @@
 
     <!-- 图片打印组件 -->
     <ImagePrint ref="imagePrintRef" />
-
-
   </div>
 </template>
 
@@ -111,8 +98,7 @@ import { useBusinessPermission } from "@/hooks/useDicts";
 import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
 import LzrzDialog from "./components/lzrz_dialog.vue";
 import { getSampleList, getLabApplyItemDetail } from "@/api/server/bgsz/bgsz.js";
-import ImagePrint from '@/components/ImagePrint/index.vue';
-
+import ImagePrint from "@/components/ImagePrint/index.vue";
 
 const labApplyId = ref();
 const lzrzDialogRef = ref();
@@ -155,6 +141,7 @@ const columns = [
   { prop: "urgentFlag", label: "急", minWidth: 90 }, // 对应 urgentFlag（加急标识）
   { prop: "labApplyItem", label: "申请项目", minWidth: 150, showOverflowTooltip: true }, // 对应 labApplyItem
   { prop: "status", label: "样本状态", minWidth: 100 }, // 对应 status5
+  { prop: "testGroupName", label: "检验组", minWidth: 100 }, //
   { prop: "finalReviewTime", label: "报告时间", minWidth: 160 }, // 对应 finalReviewTime
   { prop: "acceptTime", label: "核收时间", minWidth: 160 }, // 对应 acceptTime
   { prop: "inspectionTime", label: "检验时间", minWidth: 160 }, // 对应 inspectionTime
@@ -223,7 +210,7 @@ const handleSearch = async () => {
   await tableRef.value?.getList({}, true);
   labApplyId.value = "";
   getItemDetailList();
-  
+
   // 如果没有选中任何行，默认选中第一行
   if (tableRef.value && !labApplyId.value) {
     const tableData = tableRef.value.tableData;
@@ -268,9 +255,7 @@ const handleImagePrint = () => {
   }
 
   // 从选中的行数据中提取报告 URL（PDF 链接）
-  const pdfUrls = selectedRows.value
-    .map((row) => row.reportUrl)
-    .filter((url) => url); // 过滤空值
+  const pdfUrls = selectedRows.value.map((row) => row.reportUrl).filter((url) => url); // 过滤空值
 
   if (!pdfUrls.length) {
     ElMessage.warning("选中数据中没有可打印的报告");
@@ -298,12 +283,12 @@ const handlePrintReport = () => {
   const pdfUrl = selectedRows.value[0].reportUrl;
 
   if (!pdfUrl) {
-    ElMessage.warning('选中数据中没有可预览的报告');
+    ElMessage.warning("选中数据中没有可预览的报告");
     return;
   }
 
   // 调用 PDF 预览弹窗
-  imagePrintRef.value?.previewPdf(pdfUrl, '报告单预览');
+  imagePrintRef.value?.previewPdf(pdfUrl, "报告单预览");
 };
 
 // 组件挂载时加载数据
