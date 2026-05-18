@@ -127,7 +127,7 @@
           :get-list-api="getTableListApi"
           :highlight-current-row="true"
           row-key="id"
-          :reserve-selection="false"
+          :reserve-selection="true"
           :pagination-is-show="false"
           :isShowSelection="true"
           :row-click-to-select="true"
@@ -960,6 +960,9 @@ const refreshListAndKeepSelection = async (rowId) => {
     return;
   }
 
+  // 保存刷新前的选中行 ID 列表
+  const selectedIds = tableSelectedRows.value.map(row => row.id);
+
   // 刷新列表并等待完成
   await refreshList(false);
 
@@ -969,12 +972,23 @@ const refreshListAndKeepSelection = async (rowId) => {
   // 再等待一帧，确保表格完全渲染
   await new Promise((resolve) => requestAnimationFrame(resolve));
 
+  // 恢复之前的多选勾选状态
+  if (selectedIds.length > 0 && tableRef.value?.tableData) {
+    tableRef.value.tableData.forEach((row) => {
+      if (selectedIds.includes(row.id)) {
+        tableRef.value?.elTableRef?.toggleRowSelection(row, true);
+      }
+    });
+  }
+
   // 从刷新后的数据中找到目标行
   let targetRow = tableRef.value.tableData.find((row) => row.id === rowId);
 
   if (targetRow) {
     // 设置表格高亮
     await tableRef.value?.elTableRef?.setCurrentRow(targetRow);
+    // 确保当前编辑的行也被勾选
+    tableRef.value?.elTableRef?.toggleRowSelection(targetRow, true);
     // 手动调用 handleRowClick 来触发完整的选中逻辑
     await handleRowClick(targetRow);
   }

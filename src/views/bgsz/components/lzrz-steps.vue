@@ -6,6 +6,10 @@ const props = defineProps({
   id: {
     type: String,
     default: ""
+  },
+  reportId: {
+    type: String,
+    default: ""
   }
 });
 
@@ -15,7 +19,7 @@ const loading = ref(false);
 
 const getList = () => {
   loading.value = true;
-  getLogBySampleId({ labApplyId: props.id }) // 测试传入137
+  getLogBySampleId({ labApplyId: props.id, reportId: props.reportId }) // 测试传入137
     .then((res) => {
       steps.value = res.data?.map((item) => {
         return {
@@ -30,8 +34,8 @@ const getList = () => {
 };
 
 watch(
-  () => props.id,
-  (newVal) => {
+  () => [props.id, props.reportId],
+  ([newVal]) => {
     if (newVal) {
       steps.value = [];
       getList();

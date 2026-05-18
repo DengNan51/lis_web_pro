@@ -519,6 +519,7 @@ const handleItemRecheck = async (ids) => {
     if (res.code === 200) {
       ElMessage.success("选中项目复查成功");
       tableRef.value?.getList({}, true);
+      emitter.emit("onRefreshLeftTable");
     } else {
     }
   } catch (error) {
@@ -544,6 +545,7 @@ const handleItemRecheckUndo = async (ids) => {
     if (res.code === 200) {
       ElMessage.success("取消复查成功");
       tableRef.value?.getList({}, true);
+      emitter.emit("onRefreshLeftTable");
     } else {
     }
   } catch (error) {
@@ -574,6 +576,7 @@ const handleSampleRecheck = async (sampleId) => {
     if (res.code === 200) {
       ElMessage.success("整单复查成功");
       tableRef.value?.getList({}, true);
+      emitter.emit("onRefreshLeftTable");
     } else {
     }
   } catch (error) {
@@ -604,6 +607,7 @@ const handleSampleRecheckUndo = async (sampleId) => {
     if (res.code === 200) {
       ElMessage.success("取消整单复查成功");
       tableRef.value?.getList({}, true);
+      emitter.emit("onRefreshLeftTable");
     } else {
     }
   } catch (error) {

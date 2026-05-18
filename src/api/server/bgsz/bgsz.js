@@ -16,14 +16,18 @@ export const getLogList = (data) => {
 
 // 根据样本ID查询日志 get /lab-apply-log/{labApplyId}
 export const getLogBySampleId = (data) => {
-  return http.request("get", `/lab-apply-log/${data.labApplyId}`);
+  return http.request("get", `/lab-apply-log/${data.labApplyId}`, {
+    params: {
+      labReportId: data.reportId
+    }
+  });
 };
 
 // 获取申请明细项目详情 get /lab-apply-log/item/{labApplyId}
 export const getLabApplyItemDetail = (data) => {
   return http.request("get", `/lab-apply-log/item/${data.labApplyId}`, {
     params: {
-      reportId: data.reportId
+      labReportId: data.reportId
     }
   });
 };
