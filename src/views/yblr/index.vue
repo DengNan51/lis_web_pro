@@ -179,7 +179,7 @@ const columns3 = computed(() => {
   if (table3Filter.value.status == "6") {
     return [
       { prop: "patientName", label: "姓名", minWidth: 100 },
-      { prop: "patientSex", label: "性别", minWidth: 60 },
+      { prop: "patientSexName", label: "性别", minWidth: 60 }, // 接口直接返回性别中文
       { prop: "age", label: "年龄", minWidth: 60 },
       { prop: "barCode", label: "条码号", minWidth: 120 },
       { prop: "sampleType", label: "样本类型", minWidth: 120, format: (row) => dicts.value.sample_type?.find((item) => item.value == row.sampleType)?.name || "" },
@@ -205,7 +205,7 @@ const columns3 = computed(() => {
       { prop: "returnReason", label: "退回原因", minWidth: 100 },
       { prop: "returnUser", label: "拒收人", minWidth: 100 },
       { prop: "patientName", label: "姓名", minWidth: 100 },
-      { prop: "patientSex", label: "性别", minWidth: 60 },
+      { prop: "patientSexName", label: "性别", minWidth: 60 }, // 接口直接返回性别中文
       { prop: "age", label: "年龄", minWidth: 60 },
       { prop: "barCode", label: "条码号", minWidth: 120 },
       { prop: "sampleType", label: "样本类型", minWidth: 120, format: (row) => dicts.value.sample_type?.find((item) => item.value == row.sampleType)?.name || "" },
