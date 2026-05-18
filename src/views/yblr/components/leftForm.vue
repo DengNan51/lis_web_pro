@@ -133,7 +133,7 @@ const formConfig = computed(() => [
     label: "性别",
     prop: "patientSex",
     span: 24,
-    options: dicts.value.gender,
+    options: dicts.value.gender?.map((item) => ({ ...item, value: Number(item.code) })),
     labelPosition: "left",
     rules: [{ required: true, message: "请选择", trigger: "change" }],
     attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" },
@@ -152,7 +152,7 @@ const formConfig = computed(() => [
         validator: (rule, value, callback) => {
           if (!value) {
             callback(new Error("请输入年龄"));
-          // 年龄单位允许 0，仅拦截空值
+            // 年龄单位允许 0，仅拦截空值
           } else if (form.value.ageUnit != 0 && !form.value.ageUnit) {
             callback(new Error("请选择年龄单位"));
           } else {
