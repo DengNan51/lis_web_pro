@@ -59,7 +59,7 @@
     </div>
 
     <!-- 流程步骤-->
-    <lzrz-steps :id="labApplyId"></lzrz-steps>
+    <lzrz-steps :id="labApplyId" :report-id="reportId"></lzrz-steps>
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
