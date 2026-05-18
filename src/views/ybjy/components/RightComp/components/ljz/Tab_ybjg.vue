@@ -43,19 +43,20 @@
         <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick">
           <!-- 检测项目 -->
           <template #itemName="{ row }">
-            <div :style="{ color: [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }" class="flex items-center">
+            <div :style="{ color: [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }" class="flex items-center gap-1">
               {{ row.itemName }}
+              <span v-if="Number(row.isRecheck) === 1" class="inline-flex h-[20px] min-w-[20px] items-center justify-center rounded-[10px] bg-[#ffd9c2] px-[4px] text-[12px] font-medium leading-none text-[#e37318]">复</span>
               <!-- 是否已发送危急值状态 -->
               <el-tooltip v-if="row.isCriticalSent === 1" :content="'发送成功'" placement="top">
                 <img src="@/assets/image/ybcl_view/icons/发送成功.svg" class="w-[20px] h-[20px] ml-[4px]" alt="" />
               </el-tooltip>
-               <el-tooltip v-if="row.alertLevel === 1 || row.alertLevel === 2" :content="'异常'" placement="top">
+              <el-tooltip v-if="row.alertLevel === 1 || row.alertLevel === 2" :content="'异常'" placement="top">
                 <img :src="jgIcon" class="w-4 h-4" alt="" />
               </el-tooltip>
-                <el-tooltip v-if="row.alertLevel === 3 || row.alertLevel === 4" :content="'警告'" placement="top">
+              <el-tooltip v-if="row.alertLevel === 3 || row.alertLevel === 4" :content="'警告'" placement="top">
                 <img :src="yzjgIcon" class="w-4 h-4" alt="" />
               </el-tooltip>
-                <el-tooltip v-if="row.alertLevel === 5 || row.alertLevel === 6" :content="'危急'" placement="top">
+              <el-tooltip v-if="row.alertLevel === 5 || row.alertLevel === 6" :content="'危急'" placement="top">
                 <img :src="wjIcon" class="w-4 h-4" alt="" />
               </el-tooltip>
               <span v-if="row.isDilution === 1" :style="{ color: '#C5A12C' }" class="ml-[2px]">[稀]</span>
@@ -72,20 +73,13 @@
           <!-- 报告值列自定义 - 点击编辑 -->
           <template #resultValue="{ row }">
             <template v-if="isEditMode">
-              <el-input
-                v-model="row.resultValue"
-                :class="['w-full', { 'warning-input': [2, 4, 6].includes(row.alertLevel), 'blue-input': [1, 3, 5].includes(row.alertLevel) }]"
-              />
+              <el-input v-model="row.resultValue" :class="['w-full', { 'warning-input': [2, 4, 6].includes(row.alertLevel), 'blue-input': [1, 3, 5].includes(row.alertLevel) }]" />
             </template>
             <template v-else>
               <div
                 class="w-full"
                 :style="{
-                  color: [2, 4, 6].includes(row.alertLevel)
-                    ? row.resultColor || '#D54941'
-                    : [1, 3, 5].includes(row.alertLevel)
-                      ? row.resultColor || '#3562EC'
-                      : ''
+                  color: [2, 4, 6].includes(row.alertLevel) ? row.resultColor || '#D54941' : [1, 3, 5].includes(row.alertLevel) ? row.resultColor || '#3562EC' : ''
                 }"
               >
                 {{ row.displayResultValue ?? row.resultValue }}
@@ -275,7 +269,7 @@ const btnConfig = computed(() => {
       ]
     }
   ];
-})
+});
 // const btnConfig =  ref();
 
 // 列控制配置
@@ -833,8 +827,8 @@ const initColumnControls = () => {
 watch(
   () => props.sampleData,
   (newVal) => {
-    console.log(newVal,'newValnewValnewValnewVal');
-    
+    console.log(newVal, "newValnewValnewValnewVal");
+
     if (newVal?.id) {
       isEditMode.value = false;
       // 刷新表格
