@@ -9,8 +9,8 @@
           <div class="py-2 px-0 border-b border-[#e5e6eb]">
             <el-input v-model="keyword.projectName" placeholder="请输入项目名称" clearable class="w-full" />
           </div>
-          <el-table ref="projTableRef" :data="projectTableList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.itemIds = rows.map((item) => item.id))">
-            <el-table-column type="selection" :selectable="() => state.mode !== 'edit'"   width="46" align="center" />
+          <el-table ref="projTableRef" :data="projectTableList" row-key="id" height="350" border style="width: 100%" @selection-change="(rows) => (sel.itemIds = rows.map((item) => item.id))">
+            <el-table-column type="selection" :reserve-selection="true" :selectable="() => state.mode !== 'edit'" width="46" align="center" />
             <el-table-column prop="tname" label="项目名称" min-width="120" show-overflow-tooltip />
             <el-table-column prop="code" label="项目编码" width="100" />
           </el-table>
@@ -22,8 +22,8 @@
           <div class="py-2 px-0 border-b border-[#e5e6eb]">
             <el-input v-model="keyword.sampleTypeName" placeholder="请输入样本类型名称" clearable class="w-full" />
           </div>
-          <el-table ref="sampleTableRef" :data="sampleTableList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.sampleTypes = rows.map((item) => item.value))">
-            <el-table-column type="selection" :selectable="() => state.mode !== 'edit'" width="46" align="center" />
+          <el-table ref="sampleTableRef" :data="sampleTableList" row-key="value" height="350" border style="width: 100%" @selection-change="(rows) => (sel.sampleTypes = rows.map((item) => item.value))">
+            <el-table-column type="selection" :reserve-selection="true" :selectable="() => state.mode !== 'edit'" width="46" align="center" />
             <el-table-column prop="name" label="样本类型名称" min-width="120" />
           </el-table>
         </div>
@@ -34,8 +34,8 @@
           <div class="py-2 px-0 border-b border-[#e5e6eb]">
             <el-input v-model="keyword.mediaName" placeholder="请输入培养基名称" clearable class="w-full" />
           </div>
-          <el-table ref="mediaTableRef" :data="mediaTableList" height="350" border style="width: 100%" @selection-change="(rows) => (sel.cultureIds = rows.map((item) => item.id))">
-            <el-table-column type="selection" :selectable="() => state.mode !== 'edit'" width="46" align="center" />
+          <el-table ref="mediaTableRef" :data="mediaTableList" row-key="id" height="350" border style="width: 100%" @selection-change="(rows) => (sel.cultureIds = rows.map((item) => item.id))">
+            <el-table-column type="selection" :reserve-selection="true" :selectable="() => state.mode !== 'edit'" width="46" align="center" />
             <el-table-column prop="tname" label="培养基名称" min-width="120" show-overflow-tooltip />
             <el-table-column prop="cultureTypeName" label="培养种类" width="110" />
             <el-table-column prop="cultureCondition" label="培养条件" width="110" />
