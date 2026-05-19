@@ -71,9 +71,13 @@
 
   const props = defineProps({
     jdSelectedRow: {
-      type: Array,
+      type: Object,
       required: true
     },
+    sampleData: {
+      type: Object,
+      default: null
+    }
   });
   const emit = defineEmits(["confirm"]);
 
@@ -177,6 +181,7 @@ const paginationChange = ({ page, size }) => {
     fetchAntibioticList();
   };
 
+  // 添加确认：先校验必填和样本类型一致性，再把选中项回传给父组件
   const confirm = () => {
     if (selected.value.length === 0) {
       ElMessage.warning("请选择要添加的抗生素");
@@ -186,6 +191,16 @@ const paginationChange = ({ page, size }) => {
     // 如果是全部抗生素模式，必须指定实验类型
     if (filters.antibiotic == '4' && !filters.experimentalType) {
       ElMessage.warning("请指定实验类型");
+      return;
+    }
+
+    const currentSampleType = props.sampleData?.sampleType;
+    const mismatchList = selected.value.filter((row) => row.sampleType != currentSampleType);
+    if (mismatchList.length) {
+      const mismatchNames = mismatchList.map((row) => row.antibioticName || row.antibioticNameShort || "未知抗生素");
+      const displayNames = mismatchNames.slice(0, 3).join("、");
+      const restCount = mismatchNames.length - 3;
+      ElMessage.warning(`抗生素 ${displayNames}${restCount > 0 ? `等 ${restCount} 个` : ""} 的样本类型与当前样本不一致，无法添加`);
       return;
     }
     
