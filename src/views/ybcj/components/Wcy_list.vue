@@ -262,8 +262,11 @@ const synchronizeData = async () => {
     };
     await ybcj_getSampleCollectionInfo(obj);
     ElMessage.success("同步成功！");
+    // handleSearch();
+  } catch {
+  } finally {
     handleSearch();
-  } catch {}
+  }
 };
 // 获取样本类型统计数据
 const getTagCountData = async () => {
