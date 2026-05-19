@@ -105,6 +105,8 @@ const typeOptions = Object.keys(TYPE_CONFIG_MAP).map((value) => {
 });
 // 从上到下展示顺序：失控、警告、在控、靶值（对应从下到上：靶值、在控、警告、失控）
 const TYPE_ORDER = ["2", "3", "4", "1"];
+// 失控类型允许重复，其他类型保持唯一
+const MULTIPLE_TYPE = "2";
 
 // 统一补齐动态面板项结构，确保颜色会被保存
 const formatSpecialItem = (item) => {
@@ -216,8 +218,8 @@ const handleSubmit = () => {
   }
   const currentResultList = splitResultList(trimmedResult);
 
-  // 每种类型只能存在一个
-  if (specialList.value.some((item) => item.type == currentType.value)) {
+  // 失控可以多个，其他类型只能存在一个
+  if (currentType.value != MULTIPLE_TYPE && specialList.value.some((item) => item.type == currentType.value)) {
     ElMessage.warning(`${TYPE_CONFIG_MAP[currentType.value]?.label || "该类型"}只能存在一个`);
     return;
   }
@@ -332,15 +334,17 @@ const handleSave = async () => {
       return;
     }
   }
-  // 保存前校验：每种类型只能有一个
+  // 保存前校验：失控可以多个，其他类型只能有一个
   const typeSet = new Set();
   for (let i = 0; i < specialList.value.length; i++) {
     const item = specialList.value[i];
-    if (typeSet.has(item.type)) {
+    if (item.type != MULTIPLE_TYPE && typeSet.has(item.type)) {
       ElMessage.warning(`${TYPE_CONFIG_MAP[item.type]?.label || "该类型"}只能存在一个`);
       return;
     }
-    typeSet.add(item.type);
+    if (item.type != MULTIPLE_TYPE) {
+      typeSet.add(item.type);
+    }
   }
   // 保存前校验：所有结果项不能重复（不限制类型）
   const resultSet = new Set();
