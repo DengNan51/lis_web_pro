@@ -688,14 +688,27 @@ const checkCriticalValue = async (ids, actionType, selectedRows = []) => {
       return false; // 不需要在当前环节校验，直接继续
     }
 
+    // 过滤掉“样本录入新增的样本”（newlyData === 1）与“未核收的样本”（status == 0 或 状态为空）
+    const targetRows = selectedRows.filter(row => {
+      const isNewly = row.newlyData === 1;
+      const isUncollected = row.status == 0 || row.status === null || row.status === undefined;
+      return !isNewly && !isUncollected;
+    });
+
+    if (targetRows.length === 0) {
+      return false; // 如果全部被绕过，则不需要校验，直接继续后续操作
+    }
+
+    const targetIds = targetRows.map(row => row.id);
+
     // 调用危急值校验接口
-    const res = await ybjy_left_checkWjzStatus({ ids, groupId: selectedGroup.value.groupId });
+    const res = await ybjy_left_checkWjzStatus({ ids: targetIds, groupId: selectedGroup.value.groupId });
 
     if (res?.data === true) {
       // 有危急值，打开危急值处理弹框
       const groupType = selectedGroup.value.groupType;
-      // 多选操作时危急值弹框直接使用本次勾选的样本集合
-      wjzclDialogRef.value?.open(selectedGroup.value.groupId, groupType, selectedRows);
+      // 多选操作时危急值弹框使用本次勾选的过滤后的样本集合
+      wjzclDialogRef.value?.open(selectedGroup.value.groupId, groupType, targetRows);
       return true; // 阻止后续操作
     }
 
@@ -747,7 +760,7 @@ const handleInitialReview = async () => {
 
   try {
     // 步骤 1：危急值校验
-    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "audit");
+    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "audit", [leftClickSampleData.value]);
     if (hasCriticalValue) {
       return; // 有危急值，已打开弹框，停止执行
     }
@@ -821,7 +834,7 @@ const handleAudit = async () => {
 
   try {
     // 步骤 1：危急值校验
-    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "audit");
+    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "audit", [leftClickSampleData.value]);
     if (hasCriticalValue) {
       return; // 有危急值，已打开弹框，停止执行
     }
