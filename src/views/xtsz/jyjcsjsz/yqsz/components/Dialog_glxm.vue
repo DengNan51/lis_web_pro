@@ -7,7 +7,7 @@
           <div class="text-[#666]">{{ leftTitle }}</div>
         </div>
         <div class="flex-1 min-h-0 overflow-auto">
-          <ShowTable ref="leftTbl" class="flex-1" :columns="leftColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="leftApi" @handleSelectionChange="onLeftSelection" />
+          <ShowTable ref="leftTbl" class="flex-1" :columns="leftColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="leftApi" row-key="id" @handleSelectionChange="onLeftSelection" />
         </div>
       </div>
 
@@ -26,7 +26,7 @@
           </div>
         </div>
         <div class="flex-1 min-h-0 overflow-auto">
-          <ShowTable ref="rightTbl" class="flex-1" :columns="rightColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="rightApi" @handleSelectionChange="onRightSelection" />
+          <ShowTable ref="rightTbl" class="flex-1" :columns="rightColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="rightApi" row-key="id" @handleSelectionChange="onRightSelection" />
         </div>
       </div>
     </div>
@@ -34,7 +34,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, nextTick, computed, watch } from "vue";
+import { ref, nextTick, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { yqsz_yqxm_save, yqsz_yqxm_del, yqsz_yqxm_getTableList, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
@@ -89,6 +89,7 @@ const rightTbl = ref(null);
 // 勾选
 const leftSel = ref([]);
 const rightSel = ref([]);
+// 记录当前两侧所有已勾选项，翻页后通过 reserve-selection 保持状态
 const onLeftSelection = (rows) => (leftSel.value = rows || []);
 const onRightSelection = (rows) => (rightSel.value = rows || []);
 
@@ -117,6 +118,8 @@ const moveToRight = async () => {
 const open = () => {
   visible.value = true;
   nextTick(() => {
+    leftSel.value = [];
+    rightSel.value = [];
     leftTbl.value?.getList({}, true);
     rightTbl.value?.getList({}, true);
   });
