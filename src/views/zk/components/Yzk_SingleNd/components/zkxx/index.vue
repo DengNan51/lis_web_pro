@@ -627,6 +627,11 @@ const handleDelete = async () => {
     ElMessage.warning("请先选择要删除的数据");
     return;
   }
+  // id 为空时禁止删除
+  if (!selectedRightRow.value.id) {
+    ElMessage.warning("当前数据id为空，无法删除");
+    return;
+  }
   try {
     await ElMessageBox.confirm("是否确实不再使用此条质控？", "提示", {
       type: "warning",
