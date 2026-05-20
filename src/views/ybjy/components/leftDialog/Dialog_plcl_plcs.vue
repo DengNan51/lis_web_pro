@@ -683,13 +683,21 @@ const handleConfirm = async () => {
     const shouldCheck = paramValue === "1";
 
     if (shouldCheck) {
-      const sampleIds = selectedLeftRows.value.map((row) => row.id);
-      const res = await ybjy_left_checkWjzStatus({ ids: sampleIds, groupId: props.groupId });
+      const targetRows = selectedLeftRows.value.filter(row => {
+        const isNewly = row.newlyData === 1;
+        const isUncollected = row.status == 0 || row.status === null || row.status === undefined;
+        return !isNewly && !isUncollected;
+      });
 
-      if (res?.data === true) {
-        // 有危急值，打开危急值处理弹框
-        wjzclDialogRef.value?.open(props.groupId, props.groupType);
-        return; // 阻止后续操作
+      if (targetRows.length > 0) {
+        const sampleIds = targetRows.map((row) => row.id);
+        const res = await ybjy_left_checkWjzStatus({ ids: sampleIds, groupId: props.groupId });
+
+        if (res?.data === true) {
+          // 有危急值，打开危急值处理弹框
+          wjzclDialogRef.value?.open(props.groupId, props.groupType, targetRows);
+          return; // 阻止后续操作
+        }
       }
     }
   } catch (error) {

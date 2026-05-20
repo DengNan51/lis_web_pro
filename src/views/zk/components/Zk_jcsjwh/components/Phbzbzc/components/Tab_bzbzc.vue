@@ -48,7 +48,8 @@ import dayjs from "dayjs";
 import {
   phzbzc_getTargetStdDevByBatchId, //topTableRef靶值标准差列表
   phzbzc_getTargetStdDevDetailPage, //bottomTableRef靶值标准差详情列表
-  phzbzc_deleteTargetStdDevConfig //删除
+  phzbzc_deleteTargetStdDevConfig, //删除
+  yqzkw_getProjectList
 } from "@/api/server/zk/Zkjcsjwh.js";
 const props = defineProps({
   selectedPh: { type: Object, default: () => ({}) },
@@ -59,6 +60,13 @@ const topTableRef = ref();
 const bottomTableRef = ref();
 const selectedItem = ref(null);
 const dialogRef = ref();
+
+// 获取仪器质控物下启用项目(status=1)的itemId集合
+const getActiveItemIds = async (instQcMatId) => {
+  if (!instQcMatId) return new Set();
+  const res = await yqzkw_getProjectList({ pageNum: 1, pageSize: 9999, instQcMatId });
+  return new Set((res?.data?.records || []).filter((i) => i.status === 1).map((i) => i.itemId));
+};
 
 // 上表格列配置（靶值标准差时间段列表）
 const topColumns = [
@@ -128,6 +136,8 @@ const getBottomListApi = async (params) => {
   }
 
   try {
+    const activeIds = await getActiveItemIds(props.selectedPh.instrumentQcMaterialId);
+
     const res = await phzbzc_getTargetStdDevDetailPage({
       // pageNum: params?.pageNum || params?.currentPage || 1,
       // pageSize: params?.pageSize || 10,
@@ -136,10 +146,14 @@ const getBottomListApi = async (params) => {
     });
 
     if (res.code === 200 && res.data) {
+      let list = res.data?.quantitativeDetails || [];
+      if (activeIds.size) {
+        list = list.filter((row) => activeIds.has(row.itemId));
+      }
       return {
         code: 200,
         data: {
-          records: res.data?.quantitativeDetails || []
+          records: list
           // total: res.data.total || 0,
           // size: res.data.size || params?.pageSize || 10,
           // current: res.data.current || 1
