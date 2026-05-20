@@ -114,10 +114,30 @@ const getListApi = async () => {
   return res;
 };
 
+// 仅刷新采样窗口表格，不触发自动打印。
+// handleSearch 内包含“查询后自动打印”逻辑，打印成功后若复用 handleSearch 会再次进入打印流程，形成循环打印。
+const refreshCurrentTable = async () => {
+  selectedRows.value = [];
+  hasSearched.value = true;
+
+  await tableRef.value?.getList({}, true);
+
+  // 刷新后的空状态也需要同步更新，否则打印后数据被后端移出当前查询结果时，弹窗仍可能显示旧提示。
+  if (hasSearched.value && tableRef.value?.tableData && tableRef.value.tableData.length == 0) {
+    emptyDescription.value = "患者当日无申请信息";
+  } else {
+    emptyDescription.value = "暂无数据";
+  }
+
+  await nextTick();
+
+  // 保持采样窗口既有体验：查询/刷新后默认勾选当前表格数据，方便继续确认条码或确认采样。
+  tableRef.value?.elTableRef?.toggleAllSelection();
+  selectedRows.value = tableRef.value?.elTableRef?.getSelectionRows() || [];
+};
+
 // 重打条码
 const handle_zdzb = async (data) => {
-  console.log(11111111111);
-
   // 如果传入了数据参数，使用传入的数据；否则使用选中的行数据
   const rowsToProcess = data;
 
@@ -143,8 +163,13 @@ const handle_zdzb = async (data) => {
       projectCode: res.projectCode
     };
 
-    // 使用 Hook 提供的按 visitType 分类打印方法
-    await printBarcodeByVisitType(rowsToProcess, baseConfig);
+    // 使用 Hook 提供的按 visitType 分类打印方法，打印份数由每行 printNum 控制。
+    // printBarcodeByVisitType 会等待所有 printNum 批次完成；返回 null 表示未真正进入打印成功流程。
+    const printResult = await printBarcodeByVisitType(unprintedRows, baseConfig);
+    if (!printResult) return;
+
+    await refreshCurrentTable();
+    emits("success");
   } catch (error) {
     console.error("打印条码失败:", error);
   }
@@ -160,23 +185,7 @@ const handleSearch = async () => {
   await ybcj_getSampleCollectionInfo({
     visitNo: query.keyword
   });
-  //清空勾选数据
-  selectedRows.value = [];
-  hasSearched.value = true;
-  //获取表格数据
-  await tableRef.value?.getList({}, true);
-  // 查询后空数组时，给出明确业务提示
-  if (hasSearched.value && tableRef.value?.tableData && tableRef.value.tableData.length == 0) {
-    emptyDescription.value = "患者当日无申请信息";
-  } else {
-    emptyDescription.value = "暂无数据";
-  }
-  // 等待 DOM 更新完成后再执行全选
-  await nextTick();
-  //勾选表格中所有数据
-  tableRef.value?.elTableRef?.toggleAllSelection();
-  //获取表格勾选数据
-  selectedRows.value = tableRef.value?.elTableRef?.getSelectionRows();
+  await refreshCurrentTable();
 
   // 在数据加载完成后，调用打印逻辑
   if (tableRef.value?.tableData && tableRef.value.tableData.length > 0) {
