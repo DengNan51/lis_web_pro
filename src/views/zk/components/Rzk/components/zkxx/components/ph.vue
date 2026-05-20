@@ -41,6 +41,7 @@ import { ref, computed, watch, onMounted, inject } from "vue";
 import { Plus } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
+import { useChangeLogs } from "@/hooks/useChangeLogs.js";
 import {
   getCompareInfxoGroupDetail //相关信息-动态tab的表格明细
 } from "@/api/server/zk/rjk.js";
@@ -83,6 +84,46 @@ const isBusy = computed(() => isSaving.value || isJudging.value);
 
 // 原始数据备份（用于比较变更）
 const originalData = ref([]);
+const changeLogFields = [
+  { field: "itemName", label: "项目名称" },
+  { field: "shortCode", label: "项目简称" },
+  { field: "checkSituation", label: "检测情况" },
+  { field: "receiveDate", label: "接收日期" },
+  { field: "receiveTime", label: "接收时间" },
+  { field: "emptyValue", label: "报告值" },
+  { field: "originalInstrumentResult", label: "仪器原始结果" },
+  { field: "targetValue", label: "靶值" },
+  { field: "stdDev", label: "标准差" },
+  { field: "cvValue", label: "CV" },
+  { field: "allowCvValue", label: "允许CV" },
+  { field: "teaValue", label: "TEa" },
+  { field: "allowTeaValue", label: "允许TE" },
+  { field: "outOfControlFlagName", label: "质控状态" },
+  { field: "ruleName", label: "失控规则" },
+  { field: "qualitativeDesc", label: "定性描述" },
+  { field: "isUseName", label: "是否使用" },
+  { field: "qcOperatorName", label: "质控操作人" },
+  { field: "auditStatusName", label: "审核状态" },
+  { field: "outOfHandlerUserName", label: "失控处理人" },
+  { field: "auditUserName", label: "审核人" },
+  { field: "outOfIsProcessed", label: "失控是否处理" },
+  { field: "outOfControlReason", label: "失控原因" },
+  { field: "outOfCorrectiveMeasure", label: "失控纠正措施" },
+  { field: "remark", label: "备注" }
+];
+
+const { buildChangeLogs, buildDeleteLogs } = useChangeLogs({
+  fields: changeLogFields,
+  targetIdField: "resultId",
+  targetIdBuilder: (row) => {
+    if (row?.resultId) return row.resultId;
+    return `${row?.itemName || ""}_${row?.shortCode || ""}_${row?.receiveDate || ""}_${row?.batchId || ""}`;
+  },
+  title: "日质控明细",
+  addSummary: "新增日质控明细",
+  updateSummary: "编辑日质控明细",
+  deleteSummary: "删除日质控明细"
+});
 
 /** 失控是否处理：0-未处理, 1-已处理, 2-已审核；无值显示空 */
 const formatOutOfIsProcessed = (row) => {
@@ -197,7 +238,12 @@ const handleDelete = async () => {
   }
 
   try {
-    const res = await getUpdateProjectDisplayDelete({ resultId });
+    // 删除前先把这一行的变更日志整理出来，和删除请求一起提交
+    const changeLogs = buildDeleteLogs(selectedRow.value);
+    const res = await getUpdateProjectDisplayDelete({
+      resultId: resultId,
+      // changeLogs: changeLogs
+    });
     if (res.code === 200) {
       ElMessage.success("删除成功");
       selectedRow.value = null;
@@ -270,6 +316,7 @@ const handleSave = async () => {
 
   isSaving.value = true;
   try {
+    const changeLogs = buildChangeLogs(tableData, originalData.value);
     const saveData = tableData
       .map((currentItem) => {
         if (currentItem._isNew) {
@@ -303,7 +350,10 @@ const handleSave = async () => {
       return;
     }
 
-    const res = await getUpdateQcInfo(saveData);
+    const res = await getUpdateQcInfo({
+      saveData: saveData,
+      // changeLogs: changeLogs
+    });
     if (res.code === 200) {
       let judgeAttempted = false;
       let judgeOk = false;

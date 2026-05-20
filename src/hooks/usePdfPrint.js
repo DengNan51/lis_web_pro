@@ -1,6 +1,7 @@
-import { ref, reactive } from 'vue'
+import { ref, reactive, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { updatePrintStatus } from "@/api/server/print"
+import { createPrintBatchesByPrintNum, expandRowsByPrintNum } from './pdfPrintUtils'
 
 /**
  * PDF 打印 Hook
@@ -11,6 +12,7 @@ export function usePdfPrint() {
     const isPrinting = ref(false) // 添加打印状态标志
     const currentBarCodes = ref('') // 保存当前条码
     const afterPrintCallback = ref(null) // 打印成功后回调（用于页面刷新）
+    const currentPrintJob = ref(null)
 
     // 默认基础配置
     const defaultBaseConfig = {
@@ -45,24 +47,54 @@ export function usePdfPrint() {
      * @param {Object} options.queryParams - 打印查询参数
      * @param {Function} options.afterPrint - 打印成功后执行（比如刷新列表）
      */
-    const printPdf = (options = {}) => {
+    const settleCurrentPrintJob = (type, payload) => {
+        if (!currentPrintJob.value) return
+
+        const job = currentPrintJob.value
+        currentPrintJob.value = null
+        clearTimeout(job.timer)
+        job[type](payload)
+    }
+
+    const printPdf = async (options = {}) => {
+        const { forceRemount = false, waitForReady = false, timeout = 30000, ...printOptions } = options
+
+        if (forceRemount) {
+            pdfPrintConfig.show = false
+            await nextTick()
+        }
+
+        const printJobPromise = waitForReady
+            ? new Promise((resolve, reject) => {
+                const timer = setTimeout(() => {
+                    if (currentPrintJob.value) {
+                        currentPrintJob.value = null
+                        reject(new Error('打印准备超时'))
+                    }
+                }, timeout)
+
+                currentPrintJob.value = { resolve, reject, timer }
+            })
+            : null
+
         // 重置打印状态
         isPrinting.value = false
-        afterPrintCallback.value = options.afterPrint
+        afterPrintCallback.value = printOptions.afterPrint
 
         // 保存条码（从 queryParams 中提取）
-        if (options.queryParams && options.queryParams.barcode) {
-            currentBarCodes.value = options.queryParams.barcode
+        if (printOptions.queryParams && printOptions.queryParams.barcode) {
+            currentBarCodes.value = printOptions.queryParams.barcode
         }
 
         // 合并优先级: 传入参数 > 默认配置
         Object.assign(pdfPrintConfig, {
             ...defaultBaseConfig,
-            ...options,
+            ...printOptions,
             show: true
         })
 
         ElMessage.info('正在准备打印...')
+        return printJobPromise
     }
 
     /**
@@ -124,17 +156,19 @@ export function usePdfPrint() {
                 } catch (statusError) {
                     console.error('更新打印状态失败:', statusError)
                 }
+                settleCurrentPrintJob('resolve', { success: true, barCodes: currentBarCodes.value.split(',') })
             }
         } catch (error) {
             console.error('打印失败:', error)
             ElMessage.error(error.message || '打印失败: 未知错误')
+            settleCurrentPrintJob('reject', error)
 
             // 打印失败时可以在这里添加额外的处理逻辑
             // 例如：记录失败日志、回滚操作等
         } finally {
             // ========== 调试模式：注释掉自动关闭 ==========
             // pdfPrintConfig.show = false
-            // isPrinting.value = false
+            isPrinting.value = false
             // ========== 调试模式结束 ==========
         }
     }
@@ -159,8 +193,10 @@ export function usePdfPrint() {
                 return null
             }
 
-            // 按 visitType 分类
-            const groupedByVisitType = selectedRows.reduce((acc, row) => {
+            const printRows = expandRowsByPrintNum(selectedRows)
+            const printBatches = createPrintBatchesByPrintNum(selectedRows)
+
+            const groupRowsByVisitType = (rows) => rows.reduce((acc, row) => {
                 const visitType = row.visitType
                 if (!acc[visitType]) {
                     acc[visitType] = {
@@ -171,6 +207,9 @@ export function usePdfPrint() {
                 acc[visitType].rows.push(row)
                 return acc
             }, {})
+
+            // 按 visitType 分类
+            const groupedByVisitType = groupRowsByVisitType(selectedRows)
 
             console.log('按 visitType 分类结果:', groupedByVisitType)
 
@@ -187,34 +226,38 @@ export function usePdfPrint() {
 
             // ElMessage.info(`共 ${visitTypes.length} 种就诊类型，将依次打印...`)
 
-            // 依次处理每个 visitType
-            for (let i = 0; i < visitTypes.length; i++) {
-                const visitType = visitTypes[i]
-                const group = groupedByVisitType[visitType]
-                const barcodes = group.rows.map(row => row.barCode)
-                const barCodesStr = barcodes.join(',')
+            // 按 printNum 批次依次处理；避免后端按条码去重时丢失重复打印份数
+            for (let batchIndex = 0; batchIndex < printBatches.length; batchIndex++) {
+                const groupedBatch = groupRowsByVisitType(printBatches[batchIndex])
+                const batchVisitTypes = visitTypes.filter(visitType => groupedBatch[visitType])
 
-                console.log(`正在处理 visitType: ${visitType}, 条码数量: ${barcodes.length}, templateId: ${group.printTemplate}`)
+                for (let i = 0; i < batchVisitTypes.length; i++) {
+                    const visitType = batchVisitTypes[i]
+                    const group = groupedBatch[visitType]
+                    const barcodes = group.rows.map(row => row.barCode)
+                    const barCodesStr = barcodes.join(',')
 
-                // 执行打印
-                // ElMessage.info(`正在打印 visitType ${visitType} 的条码...`)
+                    console.log(`正在处理第 ${batchIndex + 1} 批, visitType: ${visitType}, 条码数量: ${barcodes.length}, templateId: ${group.printTemplate}`)
 
-                printPdf({
-                    ...baseConfig,
-                    templateId: group.printTemplate, // 使用该 visitType 对应的 printTemplate
-                    mode: 'realtime',
-                    queryParams: {
-                        barcode: barCodesStr
+                    // 执行打印
+                    // ElMessage.info(`正在打印 visitType ${visitType} 的条码...`)
+
+                    await printPdf({
+                        ...baseConfig,
+                        templateId: group.printTemplate, // 使用该 visitType 对应的 printTemplate
+                        mode: 'realtime',
+                        forceRemount: true,
+                        waitForReady: true,
+                        queryParams: {
+                            barcode: barCodesStr
+                        }
+                    })
+
+                    const hasNextVisitType = i < batchVisitTypes.length - 1
+                    const hasNextBatch = batchIndex < printBatches.length - 1
+                    if (hasNextVisitType || hasNextBatch) {
+                        await new Promise(resolve => setTimeout(resolve, 1000))
                     }
-                })
-
-                // 等待 PDF 渲染完成（@ready 事件会自动触发 handlePdfReady）
-                // 这里只需要等待足够的时间让组件完成渲染和打印
-                await new Promise(resolve => setTimeout(resolve, 2000))
-
-                // 添加延迟，避免打印过快（最后一个不需要延迟）
-                if (i < visitTypes.length - 1) {
-                    await new Promise(resolve => setTimeout(resolve, 1000))
                 }
             }
 
@@ -222,7 +265,7 @@ export function usePdfPrint() {
 
             return {
                 templateIdMap,
-                totalCount: selectedRows.length
+                totalCount: printRows.length
             }
         } catch (error) {
             console.error('打印条码失败:', error)

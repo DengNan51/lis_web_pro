@@ -131,7 +131,7 @@
           :pagination-is-show="false"
           :isShowSelection="true"
           :row-click-to-select="true"
-          :row-click-select-only="true"
+          :row-click-single-select="true"
           selection-width="40px"
           @handleRowClick="handleRowClick"
           @handleSelectionChange="handleSelectionChange"
@@ -608,7 +608,10 @@ const columnControls = ref([
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100, visible: true },
   { prop: "barCode", label: "条码号", minWidth: 120, visible: true },
   { prop: "urgentFlag", label: "急", minWidth: 60, visible: true },
-  { prop: "itemName", label: "申请项目", minWidth: 120, visible: true },
+
+  { prop: "itemName", label: "检验项目", minWidth: 120, visible: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 120, visible: true },
+
   { prop: "receiveTime", label: "接收时间", minWidth: 120, visible: true },
   { prop: "signTime", label: "签收时间", minWidth: 120, visible: true },
   { prop: "patientName", label: "姓名", minWidth: 120, visible: true },
