@@ -373,8 +373,12 @@ const handleStatusChange = async (action) => {
           projectCode: res.projectCode
         };
 
-        // 使用 Hook 提供的按 visitType 分类打印方法
-        await printBarcodeByVisitType(selectedRows.value, baseConfig);
+        // 使用 Hook 提供的按 visitType 分类打印方法。
+        // 这里等待所有 printNum 批次完成后只刷新一次列表，避免多份打印时重复请求列表。
+        const printResult = await printBarcodeByVisitType(selectedRows.value, baseConfig);
+        if (printResult) {
+          handleSearch();
+        }
       }
     },
     // 申请单
