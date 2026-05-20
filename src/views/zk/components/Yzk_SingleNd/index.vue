@@ -37,25 +37,25 @@
       </div>
     </div>
 
-    <!-- PDF预览弹窗 -->
-    <PdfViewerDialog ref="pdfViewerDialogRef" />
+    <!-- 预览弹窗模式保留：如后续需要恢复 PDF 预览，可打开下方组件与脚本中的相关注释 -->
+    <!-- <PdfViewerDialog ref="pdfViewerDialogRef" /> -->
 
     <!-- TemplatePrint 组件 -->
     <DialogTemplatePrint ref="templatePrintRef" />
   </div>
 </template>
 <script setup>
-import { ref, reactive, onMounted, watch, shallowRef, computed } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
-import { Plus } from "@element-plus/icons-vue";
+import { ref, onMounted, watch } from "vue";
+import { ElMessage } from "element-plus";
 import dayinIcon from "@/assets/image/dayin.png";
 import ProjectTree from "./components/projectTree.vue";
 import Zkxx from "./components/zkxx/index.vue";
 import Py from "./components/py.vue";
 import Tj from "./components/tj.vue";
-import PdfViewerDialog from "@/components/PdfViewerDialog/index.vue";
-import { usePdfPrint } from "@/hooks/usePdfPrint";
-import { getPrintConfigApi } from "@/api/server/print";
+// 预览弹窗模式保留：如后续恢复预览，可放开以下导入与 ref/hook
+// import PdfViewerDialog from "@/components/PdfViewerDialog/index.vue";
+// import { usePdfPrint } from "@/hooks/usePdfPrint";
+// import { getPrintConfigApi } from "@/api/server/print";
 import {
   getInstrumentItemList, //查询小组-仪器-项目
   getMaterialList, //质控信息列表
@@ -72,17 +72,17 @@ import { useTemplatePrint } from '@/hooks/useTemplatePrint';
 import DialogTemplatePrint from '@/components/templatePrint/index.vue';
 import { saveZkCharts } from "@/api/server/print"
 
-// 使用 PDF 打印 Hook
-const {
-  pdfViewerRef: printViewerRef,
-  pdfPrintConfig,
-  handlePdfReady
-} = usePdfPrint();
+// 预览弹窗模式保留：
+// const {
+//   pdfViewerRef: printViewerRef,
+//   pdfPrintConfig,
+//   handlePdfReady
+// } = usePdfPrint();
 
 // 初始化 TemplatePrint hook
 const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 
-const pdfViewerDialogRef = ref(); // PDF预览弹框组件引用
+// const pdfViewerDialogRef = ref(); // PDF预览弹框组件引用
 const groupId = ref('')
 const treeData = ref([])
 // 选中的项目（树的最后一层）
@@ -225,7 +225,7 @@ const resetQuery = () => {
   groupId.value = '';
 }
 
-//打印 - 打开预览弹窗
+//打印 - 后台渲染后直接调用浏览器打印
 const handlePrint = async () => {
   if (activeTab.value === 'Zkxx' && comRef.value) {
     const images = comRef.value.getCurrentChartImages?.();
@@ -252,10 +252,14 @@ const handlePrint = async () => {
         await openTemplatePrint({
           rowData: { id: selectedItem.value?.itemId || 'chart_print' },
           templateId: '2033808806496104448', // 写死的模板ID
-          model: 'preview',
-          title: '质控图表预览',
-          showPrintBtn: true,
-          silent: false,
+          model: 'print',
+          silent: true,
+          silentAction: 'print',
+          // 预览弹窗模式保留：如需恢复预览，将上面三项替换为以下配置
+          // model: 'preview',
+          // title: '质控图表预览',
+          // showPrintBtn: true,
+          // silent: false,
           searchParams: {
             instrumentId: selectedItem.value.instrumentId,
             itemId: selectedItem.value.itemId,
@@ -263,8 +267,8 @@ const handlePrint = async () => {
           }
         });
       } catch (error) {
-        console.error('打印预览失败:', error);
-        ElMessage.error('打印预览失败，请重试');
+        console.error('打印失败:', error);
+        ElMessage.error('打印失败，请重试');
       }
     }
   } else {
