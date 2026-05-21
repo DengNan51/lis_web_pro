@@ -143,7 +143,6 @@ const infoFields = [
   { key: "age", label: "年龄" },
   { key: "sampleTypeName", label: "样本类型" },
   { key: "barCode", label: "条码号" },
-  { key: "remarkAge", label: "年龄" }
 ];
 
 const tableColumns = [
