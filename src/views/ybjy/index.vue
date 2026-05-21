@@ -1138,10 +1138,10 @@ const handleDilution = () => {
  * 合并检验单
  */
 const handleMerge = () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
-    return;
-  }
+  // if (!leftClickSampleData.value) {
+  //   ElMessage.warning("请先选择样本");
+  //   return;
+  // }
   // 合并检验单依赖当前小组信息，这里在打开前直接补齐
   openDialog("hbjyd", {
     ...leftClickSampleData.value,
