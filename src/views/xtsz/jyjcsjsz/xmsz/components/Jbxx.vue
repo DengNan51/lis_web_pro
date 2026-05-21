@@ -111,6 +111,7 @@ const emptyForm = {
   price: "",
   significance: "",
   typeFlag: '1',
+  mutualRecognitionFlag: 0, //是否为互认项目
   chargeFlag: 0,
   reportFlag: 1,
   splitFlag: 0, //是否拆分
@@ -148,6 +149,16 @@ const formConfig = computed(() => [
       { label: "单项", value: '1' },
       { label: "组合", value: '2' },
       { label: "组套", value: '3' }
+    ]
+  },
+  {
+    type: "radio",
+    label: "是否为互认项目",
+    span: 8,
+    prop: "mutualRecognitionFlag",
+    options: [
+      { label: "是", value: 1 },
+      { label: "否", value: 0 }
     ]
   },
   {
