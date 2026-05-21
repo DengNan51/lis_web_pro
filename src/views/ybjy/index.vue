@@ -470,6 +470,12 @@ const openDialog = (dialogKeyName, data, objProps = {}) => {
   });
 };
 
+// 清空左侧表格高亮和勾选，避免刷新后保留旧选择
+const clearLeftTableSelection = () => {
+  leftCompRef.value?.tableRef?.elTableRef?.setCurrentRow();
+  leftCompRef.value?.tableRef?.elTableRef?.clearSelection?.();
+};
+
 /**
  * 弹框刷新回调
  */
@@ -489,7 +495,7 @@ const handleDialogRefresh = () => {
   // 操作成功后同步清空左侧接收输入，避免残留上一次样本号和条码号
   leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
 
-  leftCompRef.value?.tableRef?.elTableRef?.setCurrentRow();
+  clearLeftTableSelection();
 };
 
 /**
@@ -590,7 +596,7 @@ const handleRefresh = () => {
     leftCompRef.value.clearBaseForm();
   }
   // 取消leftComp已选
-  leftCompRef.value?.tableRef?.elTableRef?.setCurrentRow();
+  clearLeftTableSelection();
 
   isAddStatus.value = false; // 刷新时退出新增状态
 };
@@ -612,7 +618,7 @@ const handleNew = () => {
   leftClickSampleData.value = null;
 
   // 5. 清空左侧选择
-  console.log(leftCompRef.value?.tableRef?.elTableRef?.setCurrentRow());
+  clearLeftTableSelection();
 
   if (leftCompRef.value?.clearBaseForm) {
     leftCompRef.value.clearBaseForm();
@@ -1138,10 +1144,10 @@ const handleDilution = () => {
  * 合并检验单
  */
 const handleMerge = () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
-    return;
-  }
+  // if (!leftClickSampleData.value) {
+  //   ElMessage.warning("请先选择样本");
+  //   return;
+  // }
   // 合并检验单依赖当前小组信息，这里在打开前直接补齐
   openDialog("hbjyd", {
     ...leftClickSampleData.value,

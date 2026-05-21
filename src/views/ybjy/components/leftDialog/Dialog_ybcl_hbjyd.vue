@@ -334,7 +334,8 @@ const handleLoadSample = async (tableRef, formRef, infoRef, sampleLabel, loading
     await tableRef.value?.getList();
     // 查询完成后，如果没有返回项目数据，给出明确提示
     if (!tableRef.value?.tableData?.length) {
-      ElMessage.warning(`${sampleLabel}无查询数据`);
+      // ElMessage.warning(`${sampleLabel}无查询数据`);
+      ElMessage.warning(`样本不存在或样本已确认`);
     }
   } catch (error) {
     console.error(`查询${sampleLabel}信息失败:`, error);

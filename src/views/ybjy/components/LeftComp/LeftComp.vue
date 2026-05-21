@@ -760,6 +760,7 @@ const handleReceive = async () => {
     // 调用后端核收接口 - 这里使用检验确认接口
     const requestData = {
       reportId: tableClickRow.value?.id, //选中行的id
+      sampleNo: receiveForm.sampleNo, //样本号
       barCode: receiveForm.barcode, //条码号
       testGroupId: props.groupId, //组id
       autoCreate: receiveForm.autoIncrement //

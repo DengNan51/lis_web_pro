@@ -7,7 +7,7 @@
           <div class="text-[#666]">{{ leftTitle }}</div>
         </div>
         <div class="flex-1 min-h-0 overflow-auto">
-          <ShowTable ref="leftTbl" class="flex-1" :columns="leftColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="leftApi" @handleSelectionChange="onLeftSelection" />
+          <ShowTable ref="leftTbl" class="flex-1" :columns="leftColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="leftApi" row-key="id" :reserve-selection="true" @handleSelectionChange="onLeftSelection" />
         </div>
       </div>
 
@@ -26,7 +26,7 @@
           </div>
         </div>
         <div class="flex-1 min-h-0 overflow-auto">
-          <ShowTable ref="rightTbl" class="flex-1" :columns="rightColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="rightApi" @handleSelectionChange="onRightSelection" />
+          <ShowTable ref="rightTbl" class="flex-1" :columns="rightColumns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="rightApi" row-key="id" :reserve-selection="true" @handleSelectionChange="onRightSelection" />
         </div>
       </div>
     </div>
@@ -34,7 +34,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, nextTick, computed, watch } from "vue";
+import { ref, nextTick, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { yqsz_yqxm_save, yqsz_yqxm_del, yqsz_yqxm_getTableList, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
@@ -89,16 +89,35 @@ const rightTbl = ref(null);
 // 勾选
 const leftSel = ref([]);
 const rightSel = ref([]);
-const onLeftSelection = (rows) => (leftSel.value = rows || []);
-const onRightSelection = (rows) => (rightSel.value = rows || []);
+const mergeSelectedRows = (cache, rows) => {
+  // 按 id 合并当前页与历史勾选，翻页后继续保留已选项目
+  const map = new Map();
+  cache.forEach((item) => {
+    map.set(item.id, item);
+  });
+  rows.forEach((item) => {
+    map.set(item.id, item);
+  });
+  return Array.from(map.values());
+};
+const onLeftSelection = (rows) => {
+  leftSel.value = mergeSelectedRows(leftSel.value, rows || []);
+};
+const onRightSelection = (rows) => {
+  rightSel.value = mergeSelectedRows(rightSel.value, rows || []);
+};
 
 // 加入/移除（与参照弹窗一致，调用后端接口）
 const moveToLeft = async () => {
   if (!rightSel.value.length || !props.selectedId) return;
   const itemIds = rightSel.value.map((r) => r.id);
   await yqsz_yqxm_save({ instrumentId: props.selectedId, itemIds });
-  rightSel.value = [];
+  // 操作完成后清空已选，避免翻页缓存继续保留本次勾选
   leftSel.value = [];
+  rightSel.value = [];
+  leftTbl.value?.elTableRef?.clearSelection?.();
+  rightTbl.value?.elTableRef?.clearSelection?.();
+  // 重新拉取列表，刷新勾选状态
   rightTbl.value?.getList({ instrumentId: props.selectedId }, true);
   leftTbl.value?.getList({ instrumentId: props.selectedId }, true);
   ElMessage.success("加入成功");
@@ -107,8 +126,12 @@ const moveToRight = async () => {
   if (!leftSel.value.length) return;
   const ids = leftSel.value.map((r) => r.id);
   await yqsz_yqxm_del({ ids });
+  // 操作完成后清空已选，避免翻页缓存继续保留本次勾选
   leftSel.value = [];
   rightSel.value = [];
+  leftTbl.value?.elTableRef?.clearSelection?.();
+  rightTbl.value?.elTableRef?.clearSelection?.();
+  // 重新拉取列表，刷新勾选状态
   rightTbl.value?.getList({ instrumentId: props.selectedId }, true);
   leftTbl.value?.getList({ instrumentId: props.selectedId }, true);
   ElMessage.success("移除成功");
@@ -117,6 +140,8 @@ const moveToRight = async () => {
 const open = () => {
   visible.value = true;
   nextTick(() => {
+    leftSel.value = [];
+    rightSel.value = [];
     leftTbl.value?.getList({}, true);
     rightTbl.value?.getList({}, true);
   });
