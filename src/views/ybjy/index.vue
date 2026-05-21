@@ -604,25 +604,22 @@ const handleRefresh = () => {
 /**
  * 新增样本
  */
-const handleNew = () => {
+const handleNew = async () => {
   // 1. 确保勾选显示样本信息
   showSampleInfo.value = true;
 
   // 2. 点击新增后，取消左侧自动新增勾选
   leftCompRef.value?.cancelAutoIncrement?.();
 
-  // 3. 设置为新增状态
-  isAddStatus.value = true;
-
-  // 4. 清空选中的样本数据
+  // 3. 先清空当前选中和表单，避免旧样本干扰新增态
   leftClickSampleData.value = null;
-
-  // 5. 清空左侧选择
   clearLeftTableSelection();
+  leftCompRef.value?.clearBaseForm?.();
 
-  if (leftCompRef.value?.clearBaseForm) {
-    leftCompRef.value.clearBaseForm();
-  }
+  // 4. 再切换到新增状态并显式初始化新增表单
+  isAddStatus.value = true;
+  await nextTick();
+  await leftCompRef.value?.initAddForm?.();
 
   ElMessage.success("已清空表单，请填写新样本信息");
 };
@@ -1152,7 +1149,7 @@ const handleMerge = () => {
   openDialog("hbjyd", {
     ...leftClickSampleData.value,
     groupId: selectedGroup.value.groupId,
-    groupName: selectedGroup.value.groupName
+    testGroupName: selectedGroup.value.groupName
   });
 };
 

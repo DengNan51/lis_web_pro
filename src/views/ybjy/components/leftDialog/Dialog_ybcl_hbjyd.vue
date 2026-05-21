@@ -4,11 +4,12 @@ import { ElMessage } from "element-plus";
 import { Plus, DArrowRight } from "@element-plus/icons-vue";
 import { getCurrentUserCheckGroup, ybjy_left_getSampleInfo, ybjy_left_mergeInspection } from "@/api/server/ybjy/ybjy_left_yb";
 import ShowTable from "@/components/showTable/index.vue";
+import { useDicts } from "@/hooks/useDicts";
 
 // 样本一、样本二顶部查询区使用的表单结构，对齐 getSampleInfo 入参与页面操作状态
 const emptyTopForm = {
   groupId: "",
-  groupName: "",
+  testGroupName: "",
   checkDate: "",
   sampleNo: ""
 };
@@ -17,11 +18,11 @@ const emptyTopForm = {
 const emptyInfoForm = {
   id: "",
   groupId: "",
-  groupName: "",
+  testGroup: "",
   checkDate: "",
   sampleNo: "",
   patientName: "",
-  genderName: "",
+  patientSex: "",
   age: "",
   sampleTypeName: "",
   barCode: "",
@@ -40,13 +41,24 @@ const visible = ref(false);
 const sampleData = ref(null);
 const sampleOneTableRef = ref(null);
 const sampleTwoTableRef = ref(null);
+const { dicts } = useDicts(["gender"]);
+
+// 根据性别字典把接口值转成展示文本
+const getGenderText = (value) => {
+  return dicts.value.gender?.find((item) => item.value == value)?.name;
+};
+
+// 下拉选择检验组后，把名称写回对应表单，供基本信息展示使用
+const handleGroupChange = (formData, _value, item) => {
+  formData.testGroupName = item?.tname || "";
+};
 
 // 样本一、样本二保持独立状态，目标样本默认沿用样本一信息
 const sampleOneForm = ref({ ...emptyTopForm });
 const sampleTwoForm = ref({ ...emptyTopForm });
 const targetForm = ref({
   sampleThreeInspectionGroup: "",
-  groupName: "",
+  testGroupName: "",
   sampleThreeInspectionTime: "",
   sampleThreeSampleNo: ""
 });
@@ -75,25 +87,25 @@ const mergedInfo = computed(() => {
 
 // 下拉默认值来自当前页面已选样本或查询结果，保证弹窗打开后可直接回显
 const sampleOneGroupDefaults = computed(() => {
-  if (!sampleOneForm.value.groupId && !sampleOneForm.value.groupName) {
+  if (!sampleOneForm.value.groupId && !sampleOneForm.value.testGroupName) {
     return [];
   }
-  return [{ id: sampleOneForm.value.groupId, tname: sampleOneForm.value.groupName }];
+  return [{ id: sampleOneForm.value.groupId, tname: sampleOneForm.value.testGroupName }];
 });
 
 const sampleTwoGroupDefaults = computed(() => {
-  if (!sampleTwoForm.value.groupId && !sampleTwoForm.value.groupName) {
+  if (!sampleTwoForm.value.groupId && !sampleTwoForm.value.testGroupName) {
     return [];
   }
-  return [{ id: sampleTwoForm.value.groupId, tname: sampleTwoForm.value.groupName }];
+  return [{ id: sampleTwoForm.value.groupId, tname: sampleTwoForm.value.testGroupName }];
 });
 
 // 计算属性：目标样本检验小组默认回显，便于继续修改
 const targetGroupDefaults = computed(() => {
-  if (!targetForm.value.sampleThreeInspectionGroup && !targetForm.value.groupName) {
+  if (!targetForm.value.sampleThreeInspectionGroup && !targetForm.value.testGroupName) {
     return [];
   }
-  return [{ id: targetForm.value.sampleThreeInspectionGroup, tname: targetForm.value.groupName }];
+  return [{ id: targetForm.value.sampleThreeInspectionGroup, tname: targetForm.value.testGroupName }];
 });
 
 // 计算属性：样本一标题（有患者名就带上，便于确认当前样本）
@@ -122,11 +134,27 @@ const sampleTwoItemCount = computed(() => {
   return sampleTwoTableRef.value?.tableData?.length;
 });
 
-// 计算属性：合并后项目列表直接拼接样本一和样本二的检验项目
+// 计算属性：合并后项目列表按项目名称去重，重复项目保留样本一数据
 const mergedTableData = computed(() => {
   const sampleOneList = sampleOneTableRef.value?.tableData || [];
   const sampleTwoList = sampleTwoTableRef.value?.tableData || [];
-  return [...sampleOneList, ...sampleTwoList];
+  const mergedList = [];
+  const itemNameMap = new Map();
+
+  sampleOneList.forEach((item) => {
+    itemNameMap.set(item.itemName, true);
+    mergedList.push(item);
+  });
+
+  sampleTwoList.forEach((item) => {
+    if (itemNameMap.has(item.itemName)) {
+      return;
+    }
+    itemNameMap.set(item.itemName, true);
+    mergedList.push(item);
+  });
+
+  return mergedList;
 });
 
 // 计算属性：合并后项目总数
@@ -135,15 +163,14 @@ const mergedItemCount = computed(() => {
 });
 
 const infoFields = [
-  { key: "groupName", label: "检验小组" },
+  { key: "testGroup", label: "检验小组" },
   { key: "checkDate", label: "检验日期" },
   { key: "sampleNo", label: "样本号" },
   { key: "patientName", label: "姓名" },
-  { key: "genderName", label: "性别" },
+  { key: "patientSex", label: "性别" },
   { key: "age", label: "年龄" },
   { key: "sampleTypeName", label: "样本类型" },
   { key: "barCode", label: "条码号" },
-  { key: "remarkAge", label: "年龄" }
 ];
 
 const tableColumns = [
@@ -158,11 +185,11 @@ const createInfoForm = (data = {}) => {
     ...emptyInfoForm,
     id: data?.id,
     groupId: data?.groupId,
-    groupName: data?.groupName,
+    testGroup: data?.testGroup || data?.testGroupName,
     checkDate: data?.checkDate,
     sampleNo: data?.sampleNo,
     patientName: data?.patientName,
-    genderName: data?.genderName,
+    patientSex: data?.patientSexName || getGenderText(data?.patientSex),
     age: data?.age,
     sampleTypeName: data?.sampleTypeName,
     barCode: data?.barCode,
@@ -185,7 +212,7 @@ const normalizeSampleData = (data = {}) => {
   return {
     ...data,
     groupId: data?.groupId,
-    groupName: data?.groupName,
+    testGroupName: data?.testGroupName || data?.testGroup || "",
     checkDate: data?.checkDate
   };
 };
@@ -198,7 +225,7 @@ const setSampleData = (formRef, infoRef, sampleInfo) => {
   infoRef.value = createInfoForm({
     ...sampleInfo,
     groupId: formRef.value.groupId,
-    groupName: formRef.value.groupName,
+    testGroupName: formRef.value.testGroupName,
     checkDate: formRef.value.checkDate,
     sampleNo: formRef.value.sampleNo
   });
@@ -210,7 +237,7 @@ const syncTargetFormWithSource = () => {
   targetForm.value = {
     ...targetForm.value,
     sampleThreeInspectionGroup: currentTargetInfo.groupId,
-    groupName: currentTargetInfo.groupName,
+    testGroupName: currentTargetInfo.testGroup,
     sampleThreeInspectionTime: currentTargetInfo.checkDate,
     sampleThreeSampleNo: currentTargetInfo.sampleNo
   };
@@ -276,14 +303,11 @@ const open = (data) => {
   // 样本一
   sampleOneForm.value = {
     groupId: normalizedData?.groupId,
-    groupName: normalizedData?.groupName,
+    testGroupName: normalizedData?.testGroupName,
     checkDate: normalizedData?.checkDate,
     sampleNo: normalizedData?.sampleNo
   };
-  sampleOneInfo.value = createInfoForm({
-    ...normalizedData,
-    groupName: normalizedData?.groupName
-  });
+  sampleOneInfo.value = createInfoForm(normalizedData);
 
   // 样本二
   sampleTwoForm.value = {
@@ -296,7 +320,7 @@ const open = (data) => {
   // 目标样本
   targetForm.value = {
     sampleThreeInspectionGroup: normalizedData?.groupId,
-    groupName: normalizedData?.groupName,
+    testGroupName: normalizedData?.testGroupName,
     sampleThreeInspectionTime: normalizedData?.checkDate,
     sampleThreeSampleNo: normalizedData?.sampleNo
   };
@@ -335,7 +359,7 @@ const handleLoadSample = async (tableRef, formRef, infoRef, sampleLabel, loading
     // 查询完成后，如果没有返回项目数据，给出明确提示
     if (!tableRef.value?.tableData?.length) {
       // ElMessage.warning(`${sampleLabel}无查询数据`);
-      ElMessage.warning(`样本不存在或样本已确认`);
+      ElMessage.warning(`当前样本不属于检验中样本,查询失败`);
     }
   } catch (error) {
     console.error(`查询${sampleLabel}信息失败:`, error);
@@ -414,7 +438,7 @@ const handleClose = () => {
   sampleTwoForm.value = { ...emptyTopForm };
   targetForm.value = {
     sampleThreeInspectionGroup: "",
-    groupName: "",
+    testGroupName: "",
     sampleThreeInspectionTime: "",
     sampleThreeSampleNo: ""
   };
@@ -447,7 +471,7 @@ defineExpose({ open });
               <div class="top-form-grid">
                 <div class="top-field">
                   <span class="top-label">检验小组</span>
-                  <searchSelectVal v-model="sampleOneForm.groupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="sampleOneGroupDefaults" />
+                  <searchSelectVal v-model="sampleOneForm.groupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="sampleOneGroupDefaults" @change="(value, item) => handleGroupChange(sampleOneForm, value, item)" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">检验日期</span>
@@ -501,7 +525,7 @@ defineExpose({ open });
               <div class="top-form-grid">
                 <div class="top-field">
                   <span class="top-label">检验小组</span>
-                  <searchSelectVal v-model="sampleTwoForm.groupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="sampleTwoGroupDefaults" />
+                  <searchSelectVal v-model="sampleTwoForm.groupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="sampleTwoGroupDefaults" @change="(value, item) => handleGroupChange(sampleTwoForm, value, item)" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">检验日期</span>
@@ -555,7 +579,7 @@ defineExpose({ open });
               <div class="top-form-grid">
                 <div class="top-field">
                   <span class="top-label">检验小组</span>
-                  <searchSelectVal v-model="targetForm.sampleThreeInspectionGroup" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="targetGroupDefaults" />
+                  <searchSelectVal v-model="targetForm.sampleThreeInspectionGroup" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="targetGroupDefaults" @change="(value, item) => handleGroupChange(targetForm, value, item)" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">检验日期</span>

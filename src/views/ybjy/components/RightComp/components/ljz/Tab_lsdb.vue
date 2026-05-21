@@ -233,7 +233,8 @@ const disabledDate = (time) => {
 // ========== 初始化：获取当前用户检查小组 ==========
 const fetchGroupOptions = async () => {
   try {
-    const res = await getCurrentUserCheckGroup();
+    // 历史对比小组固定查询常规检验组（1-常规，2-微生物）
+    const res = await getCurrentUserCheckGroup({ spcialtyType: 1 });
     if (res?.code === 200 && res?.data) {
       // 后端返回格式：[{ id: 1, tname: "临检", spcialtyType: "clinical" }, ...]
       groupOptions.value = (res.data || []).map((item) => ({
