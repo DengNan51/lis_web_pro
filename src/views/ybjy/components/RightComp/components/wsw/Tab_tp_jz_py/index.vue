@@ -350,10 +350,14 @@ const getHeaderClass = ({ column }, tableKey) => {
   return "";
 };
 
-// 格式化单元格内容
+// 格式化单元格内容（空值显示 "-"，与接种表培养基列占位一致，避免行高塌陷）
 const formatCell = (val) => {
-  if (Array.isArray(val)) return val.join(",");
-  return val ?? "";
+  if (Array.isArray(val)) {
+    const text = val.filter((v) => v != null && v !== "").join(",");
+    return text || "-";
+  }
+  if (val == null || val === "") return "-";
+  return val;
 };
 
 // 逗号字符串转数组（用于多选下拉框回显）
@@ -1099,6 +1103,11 @@ onMounted(async () => {
 :deep(.wsw-detail-table) {
   --el-table-row-hover-bg-color: #f5f7fa;
   --el-table-current-row-bg-color: #d7e0fb;
+}
+
+:deep(.wsw-detail-table .el-table__body td.el-table__cell .cell) {
+  min-height: 23px;
+  line-height: 23px;
 }
 
 :deep(.wsw-detail-table.el-table--enable-row-transition .el-table__body td.el-table__cell) {
