@@ -1152,7 +1152,7 @@ const handleMerge = () => {
   openDialog("hbjyd", {
     ...leftClickSampleData.value,
     groupId: selectedGroup.value.groupId,
-    groupName: selectedGroup.value.groupName
+    testGroupName: selectedGroup.value.groupName
   });
 };
 

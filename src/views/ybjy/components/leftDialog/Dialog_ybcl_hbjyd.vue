@@ -9,7 +9,7 @@ import { useDicts } from "@/hooks/useDicts";
 // 样本一、样本二顶部查询区使用的表单结构，对齐 getSampleInfo 入参与页面操作状态
 const emptyTopForm = {
   groupId: "",
-  groupName: "",
+  testGroupName: "",
   checkDate: "",
   sampleNo: ""
 };
@@ -50,7 +50,7 @@ const getGenderText = (value) => {
 
 // 下拉选择检验组后，把名称写回对应表单，供基本信息展示使用
 const handleGroupChange = (formData, _value, item) => {
-  formData.groupName = item?.tname || "";
+  formData.testGroupName = item?.tname || "";
 };
 
 // 样本一、样本二保持独立状态，目标样本默认沿用样本一信息
@@ -58,7 +58,7 @@ const sampleOneForm = ref({ ...emptyTopForm });
 const sampleTwoForm = ref({ ...emptyTopForm });
 const targetForm = ref({
   sampleThreeInspectionGroup: "",
-  groupName: "",
+  testGroupName: "",
   sampleThreeInspectionTime: "",
   sampleThreeSampleNo: ""
 });
@@ -87,25 +87,25 @@ const mergedInfo = computed(() => {
 
 // 下拉默认值来自当前页面已选样本或查询结果，保证弹窗打开后可直接回显
 const sampleOneGroupDefaults = computed(() => {
-  if (!sampleOneForm.value.groupId && !sampleOneForm.value.groupName) {
+  if (!sampleOneForm.value.groupId && !sampleOneForm.value.testGroupName) {
     return [];
   }
-  return [{ id: sampleOneForm.value.groupId, tname: sampleOneForm.value.groupName }];
+  return [{ id: sampleOneForm.value.groupId, tname: sampleOneForm.value.testGroupName }];
 });
 
 const sampleTwoGroupDefaults = computed(() => {
-  if (!sampleTwoForm.value.groupId && !sampleTwoForm.value.groupName) {
+  if (!sampleTwoForm.value.groupId && !sampleTwoForm.value.testGroupName) {
     return [];
   }
-  return [{ id: sampleTwoForm.value.groupId, tname: sampleTwoForm.value.groupName }];
+  return [{ id: sampleTwoForm.value.groupId, tname: sampleTwoForm.value.testGroupName }];
 });
 
 // 计算属性：目标样本检验小组默认回显，便于继续修改
 const targetGroupDefaults = computed(() => {
-  if (!targetForm.value.sampleThreeInspectionGroup && !targetForm.value.groupName) {
+  if (!targetForm.value.sampleThreeInspectionGroup && !targetForm.value.testGroupName) {
     return [];
   }
-  return [{ id: targetForm.value.sampleThreeInspectionGroup, tname: targetForm.value.groupName }];
+  return [{ id: targetForm.value.sampleThreeInspectionGroup, tname: targetForm.value.testGroupName }];
 });
 
 // 计算属性：样本一标题（有患者名就带上，便于确认当前样本）
@@ -185,7 +185,7 @@ const createInfoForm = (data = {}) => {
     ...emptyInfoForm,
     id: data?.id,
     groupId: data?.groupId,
-    testGroup: data?.testGroup || data?.groupName,
+    testGroup: data?.testGroup || data?.testGroupName,
     checkDate: data?.checkDate,
     sampleNo: data?.sampleNo,
     patientName: data?.patientName,
@@ -212,7 +212,7 @@ const normalizeSampleData = (data = {}) => {
   return {
     ...data,
     groupId: data?.groupId,
-    groupName: data?.groupName,
+    testGroupName: data?.testGroupName || data?.testGroup || "",
     checkDate: data?.checkDate
   };
 };
@@ -225,7 +225,7 @@ const setSampleData = (formRef, infoRef, sampleInfo) => {
   infoRef.value = createInfoForm({
     ...sampleInfo,
     groupId: formRef.value.groupId,
-    groupName: formRef.value.groupName,
+    testGroupName: formRef.value.testGroupName,
     checkDate: formRef.value.checkDate,
     sampleNo: formRef.value.sampleNo
   });
@@ -237,7 +237,7 @@ const syncTargetFormWithSource = () => {
   targetForm.value = {
     ...targetForm.value,
     sampleThreeInspectionGroup: currentTargetInfo.groupId,
-    groupName: currentTargetInfo.groupName,
+    testGroupName: currentTargetInfo.testGroup,
     sampleThreeInspectionTime: currentTargetInfo.checkDate,
     sampleThreeSampleNo: currentTargetInfo.sampleNo
   };
@@ -303,7 +303,7 @@ const open = (data) => {
   // 样本一
   sampleOneForm.value = {
     groupId: normalizedData?.groupId,
-    groupName: normalizedData?.groupName,
+    testGroupName: normalizedData?.testGroupName,
     checkDate: normalizedData?.checkDate,
     sampleNo: normalizedData?.sampleNo
   };
@@ -320,7 +320,7 @@ const open = (data) => {
   // 目标样本
   targetForm.value = {
     sampleThreeInspectionGroup: normalizedData?.groupId,
-    groupName: normalizedData?.groupName,
+    testGroupName: normalizedData?.testGroupName,
     sampleThreeInspectionTime: normalizedData?.checkDate,
     sampleThreeSampleNo: normalizedData?.sampleNo
   };
@@ -438,7 +438,7 @@ const handleClose = () => {
   sampleTwoForm.value = { ...emptyTopForm };
   targetForm.value = {
     sampleThreeInspectionGroup: "",
-    groupName: "",
+    testGroupName: "",
     sampleThreeInspectionTime: "",
     sampleThreeSampleNo: ""
   };
