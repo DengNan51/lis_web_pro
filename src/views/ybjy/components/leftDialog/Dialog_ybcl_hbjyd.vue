@@ -4,6 +4,7 @@ import { ElMessage } from "element-plus";
 import { Plus, DArrowRight } from "@element-plus/icons-vue";
 import { getCurrentUserCheckGroup, ybjy_left_getSampleInfo, ybjy_left_mergeInspection } from "@/api/server/ybjy/ybjy_left_yb";
 import ShowTable from "@/components/showTable/index.vue";
+import { useDicts } from "@/hooks/useDicts";
 
 // 样本一、样本二顶部查询区使用的表单结构，对齐 getSampleInfo 入参与页面操作状态
 const emptyTopForm = {
@@ -17,11 +18,11 @@ const emptyTopForm = {
 const emptyInfoForm = {
   id: "",
   groupId: "",
-  groupName: "",
+  testGroup: "",
   checkDate: "",
   sampleNo: "",
   patientName: "",
-  genderName: "",
+  patientSex: "",
   age: "",
   sampleTypeName: "",
   barCode: "",
@@ -40,6 +41,17 @@ const visible = ref(false);
 const sampleData = ref(null);
 const sampleOneTableRef = ref(null);
 const sampleTwoTableRef = ref(null);
+const { dicts } = useDicts(["gender"]);
+
+// 根据性别字典把接口值转成展示文本
+const getGenderText = (value) => {
+  return dicts.value.gender?.find((item) => item.value == value)?.name;
+};
+
+// 下拉选择检验组后，把名称写回对应表单，供基本信息展示使用
+const handleGroupChange = (formData, _value, item) => {
+  formData.groupName = item?.tname || "";
+};
 
 // 样本一、样本二保持独立状态，目标样本默认沿用样本一信息
 const sampleOneForm = ref({ ...emptyTopForm });
@@ -151,11 +163,11 @@ const mergedItemCount = computed(() => {
 });
 
 const infoFields = [
-  { key: "groupName", label: "检验小组" },
+  { key: "testGroup", label: "检验小组" },
   { key: "checkDate", label: "检验日期" },
   { key: "sampleNo", label: "样本号" },
   { key: "patientName", label: "姓名" },
-  { key: "genderName", label: "性别" },
+  { key: "patientSex", label: "性别" },
   { key: "age", label: "年龄" },
   { key: "sampleTypeName", label: "样本类型" },
   { key: "barCode", label: "条码号" },
@@ -173,11 +185,11 @@ const createInfoForm = (data = {}) => {
     ...emptyInfoForm,
     id: data?.id,
     groupId: data?.groupId,
-    groupName: data?.groupName,
+    testGroup: data?.testGroup || data?.groupName,
     checkDate: data?.checkDate,
     sampleNo: data?.sampleNo,
     patientName: data?.patientName,
-    genderName: data?.genderName,
+    patientSex: data?.patientSexName || getGenderText(data?.patientSex),
     age: data?.age,
     sampleTypeName: data?.sampleTypeName,
     barCode: data?.barCode,
@@ -295,10 +307,7 @@ const open = (data) => {
     checkDate: normalizedData?.checkDate,
     sampleNo: normalizedData?.sampleNo
   };
-  sampleOneInfo.value = createInfoForm({
-    ...normalizedData,
-    groupName: normalizedData?.groupName
-  });
+  sampleOneInfo.value = createInfoForm(normalizedData);
 
   // 样本二
   sampleTwoForm.value = {
@@ -462,7 +471,7 @@ defineExpose({ open });
               <div class="top-form-grid">
                 <div class="top-field">
                   <span class="top-label">检验小组</span>
-                  <searchSelectVal v-model="sampleOneForm.groupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="sampleOneGroupDefaults" />
+                  <searchSelectVal v-model="sampleOneForm.groupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="sampleOneGroupDefaults" @change="(value, item) => handleGroupChange(sampleOneForm, value, item)" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">检验日期</span>
@@ -516,7 +525,7 @@ defineExpose({ open });
               <div class="top-form-grid">
                 <div class="top-field">
                   <span class="top-label">检验小组</span>
-                  <searchSelectVal v-model="sampleTwoForm.groupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="sampleTwoGroupDefaults" />
+                  <searchSelectVal v-model="sampleTwoForm.groupId" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="sampleTwoGroupDefaults" @change="(value, item) => handleGroupChange(sampleTwoForm, value, item)" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">检验日期</span>
@@ -570,7 +579,7 @@ defineExpose({ open });
               <div class="top-form-grid">
                 <div class="top-field">
                   <span class="top-label">检验小组</span>
-                  <searchSelectVal v-model="targetForm.sampleThreeInspectionGroup" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="targetGroupDefaults" />
+                  <searchSelectVal v-model="targetForm.sampleThreeInspectionGroup" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="targetGroupDefaults" @change="(value, item) => handleGroupChange(targetForm, value, item)" />
                 </div>
                 <div class="top-field">
                   <span class="top-label">检验日期</span>
