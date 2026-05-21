@@ -67,6 +67,7 @@ class WebSocketClient {
 
     // Token 作为子协议传入（第二个参数）
     this.ws = new WebSocket(wsUrl, [tokenData.accessToken]);
+    // this.ws = new WebSocket(wsUrl, tokenData.accessToken);
     this.ws.onopen = this.onopen;
     this.ws.onmessage = this.onmessage;
     this.ws.onclose = this.onclose;
