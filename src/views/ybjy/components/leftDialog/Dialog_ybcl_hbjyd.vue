@@ -122,11 +122,27 @@ const sampleTwoItemCount = computed(() => {
   return sampleTwoTableRef.value?.tableData?.length;
 });
 
-// 计算属性：合并后项目列表直接拼接样本一和样本二的检验项目
+// 计算属性：合并后项目列表按项目名称去重，重复项目保留样本一数据
 const mergedTableData = computed(() => {
   const sampleOneList = sampleOneTableRef.value?.tableData || [];
   const sampleTwoList = sampleTwoTableRef.value?.tableData || [];
-  return [...sampleOneList, ...sampleTwoList];
+  const mergedList = [];
+  const itemNameMap = new Map();
+
+  sampleOneList.forEach((item) => {
+    itemNameMap.set(item.itemName, true);
+    mergedList.push(item);
+  });
+
+  sampleTwoList.forEach((item) => {
+    if (itemNameMap.has(item.itemName)) {
+      return;
+    }
+    itemNameMap.set(item.itemName, true);
+    mergedList.push(item);
+  });
+
+  return mergedList;
 });
 
 // 计算属性：合并后项目总数
