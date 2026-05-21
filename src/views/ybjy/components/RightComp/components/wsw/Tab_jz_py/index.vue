@@ -78,7 +78,7 @@
                 </div>
               </div>
 
-              <el-table ref="inoculationTableRef" class="flex-1" :data="inoculationData" border height="220" highlight-current-row @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, 'inoculation')" show-overflow-tooltip>
+              <el-table ref="inoculationTableRef" class="wsw-detail-table flex-1" :data="inoculationData" border height="220" highlight-current-row @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, 'inoculation')" show-overflow-tooltip>
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
@@ -168,7 +168,7 @@
                 </div>
               </div>
 
-              <el-table class="flex-1" :data="cultureData" border height="220" highlight-current-row @current-change="(row) => (selected.culture = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'culture')">
+              <el-table class="wsw-detail-table flex-1" :data="cultureData" border height="220" highlight-current-row @current-change="(row) => (selected.culture = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'culture')">
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
@@ -317,10 +317,14 @@ const getHeaderClass = ({ column }, tableKey) => {
   return "";
 };
 
-// 格式化单元格内容
+// 格式化单元格内容（空值显示 "-"，与接种表培养基列占位一致，避免行高塌陷）
 const formatCell = (val) => {
-  if (Array.isArray(val)) return val.join(",");
-  return val ?? "";
+  if (Array.isArray(val)) {
+    const text = val.filter((v) => v != null && v !== "").join(",");
+    return text || "-";
+  }
+  if (val == null || val === "") return "-";
+  return val;
 };
 
 // 数组转为逗号字符串
@@ -1018,5 +1022,15 @@ onMounted(async () => {
 
 :deep(.tp-tabs .el-tabs__nav-wrap::after) {
   height: 1px;
+}
+
+:deep(.wsw-detail-table) {
+  --el-table-row-hover-bg-color: #f5f7fa;
+  --el-table-current-row-bg-color: #d7e0fb;
+}
+
+:deep(.wsw-detail-table .el-table__body td.el-table__cell .cell) {
+  min-height: 23px;
+  line-height: 23px;
 }
 </style>
