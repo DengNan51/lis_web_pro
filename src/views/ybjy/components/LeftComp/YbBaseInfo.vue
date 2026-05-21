@@ -624,8 +624,7 @@ const formConfig = computed(() => {
   ];
 });
 
-// 监听 isAddStatus 变化，新增状态时清空表单
-// 新增状态时初始化表单、评语和样本号
+// 新增状态初始化表单、评语和样本号
 const initAddForm = async () => {
   // 新增状态：清空表单并设置默认值
   Object.keys(form).forEach((key) => {
@@ -640,16 +639,6 @@ const initAddForm = async () => {
     form.sampleNo = res.data;
   }
 };
-
-watch(
-  () => props.isAddStatus,
-  async (newVal) => {
-    if (newVal) {
-      await initAddForm();
-    }
-  },
-  { immediate: true }
-);
 
 // 监听 sampleData 变化，更新表单
 watch(
@@ -762,6 +751,7 @@ const saveForm = async () => {
 // 暴露方法和数据供父组件调用
 defineExpose({
   clearForm,
+  initAddForm,
   saveForm,
   emptyForm // 暴露空表单模板，方便外部使用
 });

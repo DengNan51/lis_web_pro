@@ -1018,6 +1018,12 @@ const cancelAutoIncrement = () => {
   clearFilters(["sampleNo"]);
 };
 
+// 新增状态初始化样本基本信息表单
+const initAddForm = async () => {
+  // 直接调用右侧基础信息表单的新增初始化，保证样本号一次点击就回填
+  await ybBaseInfoRef.value?.initAddForm?.();
+};
+
 // 清空样本基本信息表单
 const clearBaseForm = () => {
   // 先清空选中的行
@@ -1105,6 +1111,7 @@ defineExpose({
   clearBaseForm,
   clearFilters,
   cancelAutoIncrement,
+  initAddForm,
   getBaseFormData,
   tableRef
 });
