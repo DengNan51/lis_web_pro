@@ -7,6 +7,7 @@ import {
   getRuleRowCount,
   parseTemplateRuleConfig
 } from './templateRowRules.js';
+import { buildDataSetQueryParams } from './dataSetQueryParams.js';
 
 /**
  * Canvas 渲染 Composable
@@ -365,12 +366,13 @@ export function useCanvasRenderer() {
             baseUrl,
             projectCode,
             dataSetId,
-            {
-              tplId: templateId,
-              id: mainId,
-              labId: itemId,
-              ...searchParams
-            },
+            buildDataSetQueryParams({
+              dataSetId,
+              templateId,
+              mainId,
+              itemId,
+              searchParams
+            }),
             token
           );
           
