@@ -180,19 +180,12 @@ const createDefaultQueryForm = () => {
 };
 const queryForm = ref(createDefaultQueryForm());
 
-const buildKeyword = () => {
-  // 样本号查询支持起止区间、单值两种输入
-  if (queryForm.value.sampleNoStart && queryForm.value.sampleNoEnd) return `${queryForm.value.sampleNoStart}-${queryForm.value.sampleNoEnd}`;
-  if (queryForm.value.sampleNoStart) return `${queryForm.value.sampleNoStart}`;
-  if (queryForm.value.sampleNoEnd) return `${queryForm.value.sampleNoEnd}`;
-  return "";
-};
-
 const getCandidateQueryParams = (params = {}) => {
   return {
     ...params,
-    // 这里按当前 curl 的查询结构请求检验中样本列表
-    keyword: buildKeyword(),
+    // 样本号区间直接传给后端，按数字范围过滤
+    startNo: queryForm.value.sampleNoStart ? Number(queryForm.value.sampleNoStart) : undefined,
+    endNo: queryForm.value.sampleNoEnd ? Number(queryForm.value.sampleNoEnd) : undefined,
     queryType: 1,
     fuzzy: 0,
     sampleStatus: [1],
