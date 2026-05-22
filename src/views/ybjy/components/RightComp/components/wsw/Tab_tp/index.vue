@@ -166,9 +166,14 @@ const getHeaderClass = ({ column }, tableKey) => {
 };
 
 // 格式化单元格
+// 空值返回不间断空格（\u00A0）而不是空字符串，避免单元格塌陷导致行高不一致；
 const formatCell = (val) => {
-  if (Array.isArray(val)) return val.join(",");
-  return val ?? "";
+  if (Array.isArray(val)) {
+    const joined = val.filter((x) => x !== null && x !== undefined && String(x).trim() !== "").join(",");
+    return joined || "\u00A0";
+  }
+  if (val === null || val === undefined || val === "") return "\u00A0";
+  return val;
 };
 
 // 获取编辑类型

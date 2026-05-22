@@ -146,7 +146,7 @@
                       </el-select>
                     </template>
                     <template v-else>
-                      <span>{{ row.mediumName || "-" }}</span>
+                      <span>{{ row.mediumName || "\u00A0" }}</span>
                     </template>
                   </template>
                 </el-table-column>
@@ -350,13 +350,14 @@ const getHeaderClass = ({ column }, tableKey) => {
   return "";
 };
 
-// 格式化单元格内容（空值显示 "-"，与接种表培养基列占位一致，避免行高塌陷）
+// 格式化单元格内容
+// 空值返回不间断空格（\u00A0）而不是空字符串，避免单元格塌陷导致行高不一致；
 const formatCell = (val) => {
   if (Array.isArray(val)) {
-    const text = val.filter((v) => v != null && v !== "").join(",");
-    return text || "-";
+    const joined = val.filter((x) => x !== null && x !== undefined && String(x).trim() !== "").join(",");
+    return joined || "\u00A0";
   }
-  if (val == null || val === "") return "-";
+  if (val === null || val === undefined || val === "") return "\u00A0";
   return val;
 };
 
@@ -1103,11 +1104,6 @@ onMounted(async () => {
 :deep(.wsw-detail-table) {
   --el-table-row-hover-bg-color: #f5f7fa;
   --el-table-current-row-bg-color: #d7e0fb;
-}
-
-:deep(.wsw-detail-table .el-table__body td.el-table__cell .cell) {
-  min-height: 23px;
-  line-height: 23px;
 }
 
 :deep(.wsw-detail-table.el-table--enable-row-transition .el-table__body td.el-table__cell) {
