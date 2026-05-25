@@ -241,7 +241,7 @@ const handleDelete = async () => {
     // 删除前先把这一行的变更日志整理出来，和删除请求一起提交
     const changeLogs = buildDeleteLogs(selectedRow.value);
     const res = await getUpdateProjectDisplayDelete({
-      resultId: resultId,
+      resultId: resultId
       // changeLogs: changeLogs
     });
     if (res.code === 200) {
@@ -350,10 +350,7 @@ const handleSave = async () => {
       return;
     }
 
-    const res = await getUpdateQcInfo({
-      saveData: saveData,
-      // changeLogs: changeLogs
-    });
+    const res = await getUpdateQcInfo(saveData);
     if (res.code === 200) {
       let judgeAttempted = false;
       let judgeOk = false;
@@ -488,7 +485,7 @@ const formatNumber = (val, row) => {
 
 // 获取状态颜色
 const getStatusColor = (status) => {
-  if (status === null || status === undefined || status==='') {
+  if (status === null || status === undefined || status === "") {
     return;
   }
   const val = Number(status);
