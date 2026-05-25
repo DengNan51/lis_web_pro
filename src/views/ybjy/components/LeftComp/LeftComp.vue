@@ -143,7 +143,7 @@
               <!-- 根据 statusList 数组显示状态 -->
               <template v-if="row.statusList && row.statusList.length > 0">
                 <div v-for="status in row.statusList" :key="status.id" class="downOtherIcons">
-                  <!-- `    // CANCEL_ACCEPT("0", "取消核收"),
+                  <!-- `    // CANCEL_ACCEPT("0", "撤销核收"),
                             // IN_PROGRESS("1", "检验中"),
                             // CONFIRM("2", "检验确认"),
                             // FIRST_CHECK("3", "初审"),
@@ -438,7 +438,7 @@ const getStatusTooltip = (status) => {
 // 状态映射函数
 const getStatusLabel = (statusId) => {
   const statusMap = {
-    0: "取", // 取消核收
+    0: "取", // 撤销核收
     1: "检", // 检验中
     2: "确", // 检验确认
     3: "初", // 初审
@@ -457,7 +457,7 @@ const getStatusLabel = (statusId) => {
 };
 
 const getStatusClass = (statusId) => {
-  // CANCEL_ACCEPT("0", "取消核收"),
+  // CANCEL_ACCEPT("0", "撤销核收"),
   // IN_PROGRESS("1", "检验中"),
   // CONFIRM("2", "检验确认"),
   // FIRST_CHECK("3", "初审"),
@@ -473,7 +473,7 @@ const getStatusClass = (statusId) => {
   // PROJECT_COMPLETE("13", "项目检验完成"),
 
   const classMap = {
-    0: "delete_statusStyle", // 取消核收
+    0: "delete_statusStyle", // 撤销核收
     1: "jyz_statusStyle", // 检验中
     2: "jyqr_statusStyle", // 检验确认
     3: "chu_statusStyle", // 初审
@@ -596,7 +596,7 @@ const contextMenuItems = [
   { key: "cancelAudit", label: "取消审核", disabled: false },
   { key: "convertToQC", label: "常规转质控", disabled: false },
   { key: "reprintBarcode", label: "补打条码", disabled: false },
-  { key: "revokeReceipt", label: "取消核收", disabled: false }
+  { key: "revokeReceipt", label: "撤销核收", disabled: false }
 ];
 
 // 表格列控制配置（使用后端返回字段名，默认显示前面常用列）
