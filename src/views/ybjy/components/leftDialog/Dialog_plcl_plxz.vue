@@ -31,7 +31,7 @@
             <template #age>
               <div class="flex align-center gap-[2px]">
                 <el-input v-model="formData.age" placeholder="请输入" maxlength="3" />
-                <el-select v-model="formData.ageUnit" placeholder="请选择">
+                <el-select v-model="formData.ageUnit" placeholder="请选择" @change="formRef?.validateField('age')">
                   <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />
                 </el-select>
               </div>
@@ -127,7 +127,7 @@ const formData = reactive({
   patientName: "", // 姓名
   patientSex: "", // 性别
   age: "", // 年龄
-  ageUnit: "岁", // 年龄单位
+  ageUnit: "", // 年龄单位
   applyDeptCode: "", // 科室编码
   applyDeptName: "", // 科室名称
   applyUserCode: "", // 医生编码
@@ -161,6 +161,17 @@ const diagnosisDefaults = computed(() => {
   return [{ name: formData.diagName, displayLabel: formData.diagName }];
 });
 
+/**
+ * 年龄联动校验：填写年龄后，年龄单位必选
+ */
+const validateAgeUnit = (rule, value, callback) => {
+  if (value && !formData.ageUnit) {
+    callback(new Error("请输入年龄单位"));
+    return;
+  }
+  callback();
+};
+
 // 表单配置
 const formConfig = computed(() => [
   {
@@ -171,7 +182,7 @@ const formConfig = computed(() => [
     prop: "visitType",
     options: dicts.value.visitType,
     attrs: { placeholder: "请选择", clearable: true, labelKey: "name", valueKey: "value" },
-    rules: [{ required: true, message: "请选择就诊类型", trigger: "change" }],
+    rules: [{ required: true, message: "请选择就诊类型", trigger: "change" }]
   },
   {
     labelPosition: "left",
@@ -206,6 +217,10 @@ const formConfig = computed(() => [
     label: "年龄",
     span: 24,
     prop: "age",
+    rules: [
+      { validator: validateAgeUnit, trigger: "blur" },
+      { validator: validateAgeUnit, trigger: "change" }
+    ],
     attrs: { placeholder: "请输入", clearable: true, type: "number" }
   },
   {
@@ -304,7 +319,7 @@ const resetForm = () => {
     patientName: "",
     patientSex: "",
     age: "",
-    ageUnit: "岁",
+    ageUnit: "",
     applyDeptCode: "",
     applyDeptName: "",
     applyUserCode: "",
@@ -417,13 +432,14 @@ const handleConfirm = async () => {
     // 构建请求参数
     const params = {
       ...formData,
-      items: tableData.value?.map((item) => ({
-        itemId: item.id,
-        resultValue: item.resultValue || "",
-        groupItemCode: item.groupItemCode || "",
-        groupItemId: item.groupItemId || "",
-        groupItemName: item.groupItemName || "",
-      })) || []
+      items:
+        tableData.value?.map((item) => ({
+          itemId: item.id,
+          resultValue: item.resultValue || "",
+          groupItemCode: item.groupItemCode || "",
+          groupItemId: item.groupItemId || "",
+          groupItemName: item.groupItemName || ""
+        })) || []
     };
 
     console.log("批量新增申请单参数:", params);
