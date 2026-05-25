@@ -190,7 +190,8 @@ const createInfoForm = (data = {}) => {
     sampleNo: data?.sampleNo,
     patientName: data?.patientName,
     patientSex: data?.patientSexName || getGenderText(data?.patientSex),
-    age: data?.age,
+    // 年龄展示需要拼接单位
+    age: data?.age + data?.ageUnitName,
     sampleTypeName: data?.sampleTypeName,
     barCode: data?.barCode,
     remarkAge: data?.remarkAge
@@ -451,7 +452,7 @@ defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="合并检验单" width="80%" top="4vh" :close-on-click-modal="false" destroy-on-close @close="handleClose">
+  <el-dialog v-model="visible" class="merge-dialog" title="合并检验单" width="80%" top="4vh" :close-on-click-modal="false" destroy-on-close @close="handleClose">
     <div class="merge-layout">
       <el-alert type="info" :closable="false" show-icon class="merge-alert" title="样本一自动带入并查询，样本二可通过样本号查询，填写目标样本信息后直接执行真实合并。" />
 
@@ -837,6 +838,11 @@ defineExpose({ open });
 
 :deep(.el-dialog__body) {
   padding-top: 18px;
+}
+
+// 合并检验单弹窗最小宽度
+:deep(.merge-dialog) {
+  min-width: 1500px;
 }
 
 :deep(.el-checkbox) {
