@@ -238,7 +238,6 @@ const buildPayload = (row) => {
   payload.applyId = payload.applyId || currentSampleId.value;
   delete payload.sampleId;
   if (!payload.alertLevel && payload.alertLevel != 0) payload.alertLevel = "0";
-  delete payload.alertContent;
   payload.stainingProcess = processName;
   return payload;
 };
