@@ -182,7 +182,8 @@ const tableColumns = [
 // 生成基础信息展示对象
 const createInfoForm = (data = {}) => {
   // 年龄文案：避免 null + null 被 JS 隐式计算成 0
-  const ageText = data?.age || data?.age == 0 ? `${data?.age}${data?.ageUnitName || ""}` : "";
+  // 年龄为 0 时不展示，只展示有实际年龄值的数据
+  const ageText = data?.age ? `${data?.age}${data?.ageUnitName || ""}` : "";
   return {
     ...emptyInfoForm,
     id: data?.id,
