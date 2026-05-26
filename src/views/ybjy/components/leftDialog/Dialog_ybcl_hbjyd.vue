@@ -2,6 +2,7 @@
 import { computed, nextTick, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { Plus, DArrowRight } from "@element-plus/icons-vue";
+import dayjs from "dayjs";
 import { getCurrentUserCheckGroup, ybjy_left_getSampleInfo, ybjy_left_mergeInspection } from "@/api/server/ybjy/ybjy_left_yb";
 import ShowTable from "@/components/showTable/index.vue";
 import { useDicts } from "@/hooks/useDicts";
@@ -179,6 +180,14 @@ const tableColumns = [
   { prop: "resultValue", label: "报告值", minWidth: 120 }
 ];
 
+// 统一日期展示格式：只保留年月日，兼容接口返回包含时分秒的场景
+const formatDateToYmd = (dateValue) => {
+  if (!dateValue) {
+    return "";
+  }
+  return dayjs(dateValue).format("YYYY-MM-DD");
+};
+
 // 生成基础信息展示对象
 const createInfoForm = (data = {}) => {
   // 年龄文案：避免 null + null 被 JS 隐式计算成 0
@@ -189,7 +198,7 @@ const createInfoForm = (data = {}) => {
     id: data?.id,
     groupId: data?.groupId,
     testGroup: data?.testGroup || data?.testGroupName,
-    checkDate: data?.checkDate,
+    checkDate: formatDateToYmd(data?.checkDate),
     sampleNo: data?.sampleNo,
     patientName: data?.patientName,
     patientSex: data?.patientSexName || getGenderText(data?.patientSex),
@@ -217,7 +226,7 @@ const normalizeSampleData = (data = {}) => {
     ...data,
     groupId: data?.groupId,
     testGroupName: data?.testGroupName || data?.testGroup || "",
-    checkDate: data?.checkDate
+    checkDate: formatDateToYmd(data?.checkDate)
   };
 };
 
@@ -230,7 +239,7 @@ const setSampleData = (formRef, infoRef, sampleInfo) => {
     ...sampleInfo,
     groupId: formRef.value.groupId,
     testGroupName: formRef.value.testGroupName,
-    checkDate: formRef.value.checkDate,
+    checkDate: formatDateToYmd(formRef.value.checkDate),
     sampleNo: formRef.value.sampleNo
   });
 };
@@ -242,7 +251,7 @@ const syncTargetFormWithSource = () => {
     ...targetForm.value,
     sampleThreeInspectionGroup: currentTargetInfo.groupId,
     testGroupName: currentTargetInfo.testGroup,
-    sampleThreeInspectionTime: currentTargetInfo.checkDate,
+    sampleThreeInspectionTime: formatDateToYmd(currentTargetInfo.checkDate),
     sampleThreeSampleNo: currentTargetInfo.sampleNo
   };
 };
@@ -266,7 +275,7 @@ const getSampleList = async (formRef, infoRef) => {
     // id: Number(groupId),
     sampleNo,
     groupId: Number(groupId),
-    inspectionTime: currentInspectionTime,
+    inspectionTime: formatDateToYmd(currentInspectionTime),
     status: 1
   });
   if (!isRequestSuccess(res)) return res;
@@ -308,7 +317,7 @@ const open = (data) => {
   sampleOneForm.value = {
     groupId: normalizedData?.groupId,
     testGroupName: normalizedData?.testGroupName,
-    checkDate: normalizedData?.checkDate,
+    checkDate: formatDateToYmd(normalizedData?.checkDate),
     sampleNo: normalizedData?.sampleNo
   };
   sampleOneInfo.value = createInfoForm(normalizedData);
@@ -325,7 +334,7 @@ const open = (data) => {
   targetForm.value = {
     sampleThreeInspectionGroup: normalizedData?.groupId,
     testGroupName: normalizedData?.testGroupName,
-    sampleThreeInspectionTime: normalizedData?.checkDate,
+    sampleThreeInspectionTime: formatDateToYmd(normalizedData?.checkDate),
     sampleThreeSampleNo: normalizedData?.sampleNo
   };
 
