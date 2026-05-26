@@ -195,13 +195,16 @@ const paginationChange = ({ page, size }) => {
     }
 
     const currentSampleType = props.sampleData?.sampleType;
-    const mismatchList = selected.value.filter((row) => row.sampleType != currentSampleType);
-    if (mismatchList.length) {
-      const mismatchNames = mismatchList.map((row) => row.antibioticName || row.antibioticNameShort || "未知抗生素");
-      const displayNames = mismatchNames.slice(0, 3).join("、");
-      const restCount = mismatchNames.length - 3;
-      ElMessage.warning(`抗生素 ${displayNames}${restCount > 0 ? `等 ${restCount} 个` : ""} 的样本类型与当前样本不一致，无法添加`);
-      return;
+    // 当前样本类型为 null 时，不限制抗生素样本类型
+    if (currentSampleType != null) {
+      const mismatchList = selected.value.filter((row) => row.sampleType != currentSampleType);
+      if (mismatchList.length) {
+        const mismatchNames = mismatchList.map((row) => row.antibioticName || row.antibioticNameShort || "未知抗生素");
+        const displayNames = mismatchNames.slice(0, 3).join("、");
+        const restCount = mismatchNames.length - 3;
+        ElMessage.warning(`抗生素 ${displayNames}${restCount > 0 ? `等 ${restCount} 个` : ""} 的样本类型与当前样本不一致，无法添加`);
+        return;
+      }
     }
     
     emit("confirm", selected.value.map(row => ({ ...row })));
