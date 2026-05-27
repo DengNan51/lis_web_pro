@@ -82,7 +82,11 @@ const targetSampleInfo = computed(() => {
 const mergedInfo = computed(() => {
   return {
     ...emptyInfoForm,
-    ...targetSampleInfo.value
+    ...targetSampleInfo.value,
+    // 目标样本顶部可编辑字段修改后，实时同步到合并后基本信息
+    testGroup: targetForm.value.testGroupName,
+    checkDate: targetForm.value.sampleThreeInspectionTime,
+    sampleNo: targetForm.value.sampleThreeSampleNo
   };
 });
 
