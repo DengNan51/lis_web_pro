@@ -627,6 +627,20 @@ const handleDelete = async () => {
     ElMessage.warning("请先选择要删除的数据");
     return;
   }
+  // 新增未保存行：直接本地删除，不调用接口
+  if (selectedRightRow.value._isNew) {
+    const tableData = rightTableRef.value?.tableData || [];
+    const selectedIndex = tableData.findIndex((item) => item == selectedRightRow.value);
+    if (selectedIndex < 0) {
+      ElMessage.warning("当前数据无法删除");
+      return;
+    }
+    tableData.splice(selectedIndex, 1);
+    selectedRightRow.value = null;
+    isAdd.value = false;
+    ElMessage.success("删除成功");
+    return;
+  }
   // id 为空时禁止删除
   if (!selectedRightRow.value.id) {
     ElMessage.warning("当前数据id为空，无法删除");
@@ -701,6 +715,8 @@ const handleAdd = () => {
     tableData.unshift(newRow);
   }
 
+  selectedRightRow.value = newRow;
+  rightTableRef.value?.elTableRef?.setCurrentRow(newRow);
   isAdd.value = true;
 };
 
