@@ -2,7 +2,7 @@
   <div class="custom-form-wrapper">
     <el-form :model="formData" :rules="formRules" :label-width="formAttrs.labelWidth || 100" v-bind="formAttrs" ref="formRef">
       <el-row :gutter="formAttrs.gutter || 12">
-        <el-col :span="item.span || 24" v-for="(item, index) in formConfig" :key="item.prop">
+        <el-col :span="item.span || 24" v-for="(item, index) in normalizedFormConfig" :key="item.prop">
           <el-form-item v-if="!item.hidden" :label="item.label" :prop="item.prop" :rules="item.rules" :label-width="item.labelWidth" :label-position="item.labelPosition || 'top'">
             <template #label>
               <slot :name="`label-${item.prop}`"></slot>
@@ -72,7 +72,7 @@
 </template>
 
 <script setup>
-import { ref, useAttrs } from "vue";
+import { computed, ref, useAttrs } from "vue";
 import SearchSelectval from "@/components/searchSelectVal/index.vue";
 
 const formAttrs = useAttrs();
@@ -90,7 +90,7 @@ const formAttrs = useAttrs();
 
 /**
  * @type {Object} props
- * @property { FormConfig[] } formConfig 表单配置
+ * @property { (FormConfig | ((formData: Object) => FormConfig))[] } formConfig 表单配置
  */
 const props = defineProps({
   formConfig: {
@@ -110,6 +110,22 @@ const props = defineProps({
 // 获取 formRef 引用
 const formRef = ref(null);
 
+/**
+ * 将 formConfig 统一转换为对象数组，支持配置项为函数
+ * 函数签名：(formData) => itemConfig
+ */
+const normalizedFormConfig = computed(() => {
+  return props.formConfig.map((item) => {
+    if (typeof item == "function") {
+      return item(props.formData);
+    }
+    return item;
+  });
+});
+
+/**
+ * 获取控件 attrs，支持对象和函数
+ */
 const getAttrs = (formData, item) => {
   if (typeof item.attrs == "function") {
     return item.attrs(formData, item);
@@ -120,6 +136,9 @@ const getAttrs = (formData, item) => {
   return {};
 };
 
+/**
+ * 获取控件 events，支持对象和函数
+ */
 const getEvents = (formData, item) => {
   if (typeof item.events == "function") {
     return item.events(formData, item);
