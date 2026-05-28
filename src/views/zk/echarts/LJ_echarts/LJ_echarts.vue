@@ -113,6 +113,16 @@ const props = defineProps({
   },
 
   /**
+   * 右侧 Y 轴刻度配置（可选）
+   * 格式：[{ label, value, color, hidden }]
+   * hidden=true 时不显示该刻度标签
+   */
+  yAxisDataRight: {
+    type: Array,
+    default: null
+  },
+
+  /**
    * 水平参考线配置（可选）
    * 格式：[{ label, value, color, hidden }]
    * hidden=true 时不显示该参考线
@@ -172,6 +182,39 @@ const props = defineProps({
 const LJ_echarts = ref(null);
 let myChart = null;
 let resizeObserver = null;
+
+/**
+ * 根据质控状态编码获取状态名称
+ * @param {Object} item - 当前质控点数据
+ * @returns {String} 状态名称
+ */
+const getQcStatusText = (item) => {
+  if (item.qcStatusName) {
+    return item.qcStatusName;
+  }
+  if (item.controlStatus) {
+    return item.controlStatus;
+  }
+  if (item.qcStatus == "0") {
+    return "在控";
+  }
+  if (item.qcStatus == "1") {
+    return "警告";
+  }
+  if (item.qcStatus == "2") {
+    return "失控";
+  }
+  return "";
+};
+
+/**
+ * 获取 tooltip 中显示的失控规则
+ * @param {Object} item - 当前质控点数据
+ * @returns {String} 规则名称
+ */
+const getRuleText = (item) => {
+  return item.ruleName || item.violatedRules || "";
+};
 
 /**
  * 根据值判断所在区域（动态配置）
@@ -343,6 +386,25 @@ const initOrUpdateChart = () => {
   // finalYMin : Y轴最小值
   // finalYMax : Y轴最大值
   let useCustomYAxis = false; // 是否使用自定义 Y 轴
+
+  /**
+   * 根据刻度配置获取 Y 轴标签
+   * @param {Array} axisData - Y轴刻度配置
+   * @param {Number} value - 当前刻度值
+   * @returns {String} 当前刻度显示文本
+   */
+  const getYAxisLabelByData = (axisData, value) => {
+    if (!axisData || !Array.isArray(axisData)) {
+      return "";
+    }
+
+    const item = axisData.find((d) => Math.abs(d.value - value) < 0.01 && !d.hidden);
+    if (item) {
+      return `${item.label}\n(${item.value})`;
+    }
+
+    return "";
+  };
 
   if (props.yAxisData && Array.isArray(props.yAxisData) && props.yAxisData.length > 0) {
     // console.log("进入自定义Y轴判断------", props.yAxisData);
@@ -762,6 +824,13 @@ const initOrUpdateChart = () => {
         // 处理数据点（正常点）和不显示的质控点（不正常点）
         if ((params.seriesName === "数据点" || params.seriesName === "不显示的质控点") && params.data && params.data.rawData) {
           const item = params.data.rawData;
+          const qcName = item.qcName || props.qcName;
+          const targetValue = item.targetValue;
+          const stdDev = item.stdDev;
+          const qcStatusText = getQcStatusText(item);
+          const ruleText = getRuleText(item);
+          const resultValue = item.measuredValue;
+          const originalInstrumentResult = item.originalInstrumentResult;
 
           // 构建 tooltip HTML
           let html = '<div style="text-align: left; line-height: 1.8;">';
@@ -772,15 +841,17 @@ const initOrUpdateChart = () => {
           }
 
           // 质控物
-          if (props.qcName) {
-            html += `<div>质控物: <strong>${props.qcName}</strong></div>`;
+          if (qcName) {
+            html += `<div>质控物: <strong>${qcName}</strong></div>`;
           }
 
-          // 靶值和标准差
-          html += `<div>靶值: <strong>${props.target}</strong>  标准差: <strong>${props.sd}</strong></div>`;
+          // 靶值和标准差使用当前点位数据
+          if (targetValue !== undefined || stdDev !== undefined) {
+            html += `<div>靶值: <strong>${targetValue ?? ""}</strong>  标准差: <strong>${stdDev ?? ""}</strong></div>`;
+          }
 
           // 检验日期（优先使用 date，其次使用 xData）
-          const dateValue = item.date || item.xData;
+          const dateValue = item.date || item.instrumentTime || item.xData;
           if (dateValue) {
             html += `<div>检验日期: <strong>${dateValue}</strong></div>`;
           }
@@ -790,30 +861,39 @@ const initOrUpdateChart = () => {
             html += `<div>批次: <strong>${item.batch}</strong></div>`;
           }
 
-          // 原始值（如果被截断）
-          // if (item.originalValue !== undefined && item.originalValue !== item.value) {
-          //   html += `<div>原始值: <strong style="color: #ff0000;">${item.originalValue}</strong></div>`;
-          // }
+          // 报告值
+          if (resultValue !== undefined) {
+            html += `<div>报告值: <strong>${resultValue}</strong></div>`;
+          }
 
           // 仪器原始结果
-          // if (item.measuredValue !== undefined) {
-          html += `<div>仪器原始结果: <strong>${item.measuredValue}</strong></div>`;
-          // }
+          if (originalInstrumentResult !== undefined && originalInstrumentResult !== null && originalInstrumentResult !== "") {
+            html += `<div>仪器原始结果: <strong>${originalInstrumentResult}</strong></div>`;
+          }
+
+          // 质控状态
+          if (qcStatusText) {
+            let statusColor = "#000";
+            if (qcStatusText.includes("失控")) statusColor = "#E53935";
+            else if (qcStatusText.includes("警告")) statusColor = "#FF9933";
+            else if (qcStatusText.includes("在控")) statusColor = "#6CB542";
+            html += `<div>质控状态: <strong style="color: ${statusColor};">${qcStatusText}</strong></div>`;
+          }
 
           // 检验结果
           if (item.result !== undefined) {
             let statusColor = "#000";
-            if (item.controlStatus) {
-              if (item.controlStatus.includes("失控")) statusColor = "#E53935";
-              else if (item.controlStatus.includes("警告")) statusColor = "#FF9933";
-              else if (item.controlStatus.includes("在控")) statusColor = "#6CB542";
+            if (qcStatusText) {
+              if (qcStatusText.includes("失控")) statusColor = "#E53935";
+              else if (qcStatusText.includes("警告")) statusColor = "#FF9933";
+              else if (qcStatusText.includes("在控")) statusColor = "#6CB542";
             }
-            html += `<div>检验结果: <strong>${item.result}</strong>  失控判定: <strong style="color: ${statusColor};">${item.controlStatus}</strong></div>`;
+            html += `<div>检验结果: <strong>${item.result}</strong>  失控判定: <strong style="color: ${statusColor};">${qcStatusText}</strong></div>`;
           }
 
           // 违反规则
-          if (item.violatedRules !== undefined) {
-            html += `<div>违反规则: ${item.violatedRules}</div>`;
+          if (ruleText) {
+            html += `<div>违反规则: ${ruleText}</div>`;
           }
 
           // 备注
@@ -919,22 +999,7 @@ const initOrUpdateChart = () => {
             // 刻度标签内容格式化函数
             // 如果使用自定义 Y 轴数据，则根据 yAxisData 显示标签和数值
             if (useCustomYAxis && props.yAxisData) {
-              // 查找匹配的 yAxisData 项（容差 0.01）
-              const item = props.yAxisData.find((d) => Math.abs(d.value - value) < 0.01 && !d.hidden);
-              if (item) {
-                return `${item.label}\n(${item.value})`;
-              }
-
-              // 检查是否是极限值
-              // if (limitUp !== null && Math.abs(value - limitUp) < 0.01) {
-              //   return `高限\n(${limitUp.toFixed(3)}`;
-              // }
-              // if (limitDown !== null && Math.abs(value - limitDown) < 0.01) {
-              //   return `低限\n(${limitDown.toFixed(3)}`;
-              // }
-
-              // 不匹配的刻度不显示标签
-              return "";
+              return getYAxisLabelByData(props.yAxisData, value);
             }
 
             // 否则使用原有的自动计算逻辑
@@ -1012,22 +1077,9 @@ const initOrUpdateChart = () => {
           color: "#000", // 刻度标签文字颜色
           fontSize: 11,
           formatter: (value) => {
-            // 如果使用自定义 Y 轴数据，则根据 yAxisData 显示标签和数值
-            if (useCustomYAxis && props.yAxisData) {
-              const item = props.yAxisData.find((d) => Math.abs(d.value - value) < 0.0001 && !d.hidden);
-              if (item) {
-                return `${item.label}\n(${item.value})`;
-              }
-
-              // // 检查是否是极限值
-              // if (limitUp !== null && Math.abs(value - limitUp) < 0.01) {
-              //   return `高限\n${limitUp}`;
-              // }
-              // if (limitDown !== null && Math.abs(value - limitDown) < 0.01) {
-              //   return `低限\n${limitDown}`;
-              // }
-
-              return "";
+            // 如果使用自定义 Y 轴数据，则右侧优先显示 yAxisDataRight
+            if (useCustomYAxis && props.yAxisDataRight) {
+              return getYAxisLabelByData(props.yAxisDataRight, value);
             }
 
             // 否则使用原有的自动计算逻辑
@@ -1474,7 +1526,7 @@ onMounted(() => {
 
 // 监听props变化，更新图表
 watch(
-  () => [props.target, props.sd, props.qcData, props.xAxisData, props.batchXAxisData, props.qcName, props.yAxisData, props.markLines, props.echartsConfig, props.limitUp, props.limitDown],
+  () => [props.target, props.sd, props.qcData, props.xAxisData, props.batchXAxisData, props.qcName, props.yAxisData, props.yAxisDataRight, props.markLines, props.echartsConfig, props.limitUp, props.limitDown],
   () => {
     initOrUpdateChart();
   },

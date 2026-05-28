@@ -42,6 +42,7 @@
                         :x-axis-data="ljItem.xAxisData"
                         :batch-x-axis-data="ljItem.batchXAxisData"
                         :y-axis-data="ljItem.yAxisData"
+                        :y-axis-data-right="ljItem.yAxisDataRight"
                         :mark-lines="ljItem.markLines"
                         :colors="ljItem.colors"
                         :echarts-config="ljItem.echartsConfig"
@@ -433,6 +434,7 @@ const updateChartData = _.debounce(async (config) => {
         xAxisData: ljData.xAxisData,
         batchXAxisData: ljData.batchXAxisData,
         yAxisData: ljData.yAxisData,
+        yAxisDataRight: ljData.yAxisDataRight,
         markLines: ljData.markLines,
         colors: ljData.colors,
         qcData: ljData.qcData
