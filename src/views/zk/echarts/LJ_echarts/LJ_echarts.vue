@@ -382,6 +382,7 @@ const initOrUpdateChart = () => {
 
   // 计算 Y 轴配置（支持外部传入或自动计算）
   let finalYMin, finalYMax, yInterval;
+  let rightFinalYMin, rightFinalYMax, rightYInterval;
   // yInterval : Y轴间隔
   // finalYMin : Y轴最小值
   // finalYMax : Y轴最大值
@@ -491,6 +492,23 @@ const initOrUpdateChart = () => {
     if (limitDown !== null) {
       finalYMin = Math.min(finalYMin, limitDown - sd * 0.1);
     }
+  }
+
+  /**
+   * 计算右侧 Y 轴范围
+   * 右侧 Y 轴只按 yAxisDataRight 自己的数据展示
+   */
+  if (useCustomYAxis && props.yAxisDataRight && Array.isArray(props.yAxisDataRight) && props.yAxisDataRight.length > 0) {
+    const rightValues = props.yAxisDataRight.map((item) => Number(item.value)).sort((a, b) => a - b);
+    const rightMinDataValue = rightValues[0];
+    const rightMaxDataValue = rightValues[rightValues.length - 1];
+    rightYInterval = rightValues.length > 1 ? (rightMaxDataValue - rightMinDataValue) / (rightValues.length - 1) : yInterval;
+    rightFinalYMin = rightMinDataValue - rightYInterval;
+    rightFinalYMax = rightMaxDataValue + rightYInterval;
+  } else {
+    rightFinalYMin = finalYMin;
+    rightFinalYMax = finalYMax;
+    rightYInterval = yInterval;
   }
 
   // 准备 markLine 数据（如果使用外部 markLines）
@@ -1050,9 +1068,9 @@ const initOrUpdateChart = () => {
       {
         type: "value", // 坐标轴类型：数值轴
         position: "right", // 坐标轴位置：右侧
-        min: finalYMin, // 坐标轴刻度最小值：与左侧 Y 轴保持一致
-        max: finalYMax, // 坐标轴刻度最大值：与左侧 Y 轴保持一致
-        interval: yInterval, // 坐标轴刻度间隔：与左侧 Y 轴保持一致
+        min: rightFinalYMin, // 坐标轴刻度最小值：按右侧数据独立计算
+        max: rightFinalYMax, // 坐标轴刻度最大值：按右侧数据独立计算
+        interval: rightYInterval, // 坐标轴刻度间隔：按右侧数据独立计算
 
         // Y 轴轴线配置
         axisLine: {
