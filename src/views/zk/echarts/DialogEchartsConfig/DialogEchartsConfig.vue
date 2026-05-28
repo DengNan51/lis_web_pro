@@ -48,8 +48,8 @@
             <el-checkbox v-model="formData.showVerticalLine" />
           </div>
 
-          <!-- 显示质控靶值分隔线（LJ图不显示） -->
-          <div v-if="props.configType != 'lj'" class="config-item">
+          <!-- 显示质控靶值分隔线 -->
+          <div class="config-item">
             <label class="config-label">显示质控靶值分隔线</label>
             <el-checkbox v-model="formData.showSplitLine" />
           </div>
