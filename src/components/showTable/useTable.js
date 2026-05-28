@@ -63,7 +63,7 @@ export const useTable = (getListApi, paginationIsShow, pageOrgin, directData) =>
             item.violationName = item.violation === 1 ? '是' : item.violation === 0 ? '否' : '';
           })
         }
-        total.value = res.data.total;
+        total.value = res.data?.total;
       }
     } catch (error) {
       console.error(error);
