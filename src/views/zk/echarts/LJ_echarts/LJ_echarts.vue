@@ -255,10 +255,7 @@ const initOrUpdateChart = () => {
    * 日期轴按天去重，保留原始顺序
    * 批次轴保持接口返回结果，不做去重
    */
-  const xAxisCategories =
-    echartsConfig.xAxisType == "batch"
-      ? formattedXAxisData
-      : formattedXAxisData.filter((item, index, list) => list.indexOf(item) == index);
+  const xAxisCategories = echartsConfig.xAxisType == "batch" ? formattedXAxisData : formattedXAxisData.filter((item, index, list) => list.indexOf(item) == index);
   const xValueToIndexMap = new Map(); // X轴值 -> X轴索引的映射
 
   xAxisCategories.forEach((xValue, index) => {
@@ -1460,6 +1457,7 @@ const initOrUpdateChart = () => {
     ]
   };
 
+  console.log(option);
   myChart.setOption(option, true); // true表示不合并，直接替换
 };
 
