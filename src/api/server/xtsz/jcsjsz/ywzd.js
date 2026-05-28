@@ -60,3 +60,10 @@ export const getUserBatchDisable = (data) => {
     data: data
   });
 };
+
+// 同步字典信息到 sys_dict（type 仅允许传一个类型：dept / icd / sample_type）
+export const syncDictInfo = (data) => {
+  return http.request("post", "/esb/dict/syncDictInfo", {
+    data
+  });
+};

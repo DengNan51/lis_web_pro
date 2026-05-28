@@ -31,9 +31,9 @@ export default defineConfig({
     //   legacyEntry: true,
     // }),
     // 配置 Vue DevTools，并指定 open in editor 使用的编辑器
-    VueDevTools({
-      launchEditor: "webstorm"
-    }),
+    // VueDevTools({
+    //   launchEditor: "webstorm"
+    // }),
     vue(),
     vueJsx()
   ],

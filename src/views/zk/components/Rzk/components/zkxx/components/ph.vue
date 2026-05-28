@@ -221,6 +221,20 @@ const handleDelete = async () => {
     ElMessage.warning("请先选择要删除的行");
     return;
   }
+  // 新增未保存行：直接本地删除，不调用接口
+  if (selectedRow.value._isNew) {
+    const tableData = tableRef.value?.tableData || [];
+    const selectedIndex = tableData.findIndex((item) => item == selectedRow.value);
+    if (selectedIndex < 0) {
+      ElMessage.warning("该行数据无法删除");
+      return;
+    }
+    tableData.splice(selectedIndex, 1);
+    selectedRow.value = null;
+    isAdd.value = false;
+    ElMessage.success("删除成功");
+    return;
+  }
   const resultId = selectedRow.value.resultId;
   if (!resultId) {
     ElMessage.warning("该行数据无法删除");
@@ -241,7 +255,7 @@ const handleDelete = async () => {
     // 删除前先把这一行的变更日志整理出来，和删除请求一起提交
     const changeLogs = buildDeleteLogs(selectedRow.value);
     const res = await getUpdateProjectDisplayDelete({
-      resultId: resultId,
+      resultId: resultId
       // changeLogs: changeLogs
     });
     if (res.code === 200) {
@@ -287,6 +301,8 @@ const handleAdd = () => {
     labInstrumentQcResultId: ""
   };
   tableData.splice(selectedIndex + 1, 0, newRow);
+  selectedRow.value = newRow;
+  tableRef.value?.elTableRef?.setCurrentRow(newRow);
   isAdd.value = true;
 };
 
@@ -350,10 +366,7 @@ const handleSave = async () => {
       return;
     }
 
-    const res = await getUpdateQcInfo({
-      saveData: saveData,
-      // changeLogs: changeLogs
-    });
+    const res = await getUpdateQcInfo(saveData);
     if (res.code === 200) {
       let judgeAttempted = false;
       let judgeOk = false;
@@ -488,7 +501,7 @@ const formatNumber = (val, row) => {
 
 // 获取状态颜色
 const getStatusColor = (status) => {
-  if (status === null || status === undefined || status==='') {
+  if (status === null || status === undefined || status === "") {
     return;
   }
   const val = Number(status);

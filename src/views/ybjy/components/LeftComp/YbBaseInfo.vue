@@ -494,6 +494,9 @@ const formConfig = computed(() => {
         placeholder: "",
         clearable: true,
         filterable: true,
+        allowCreate: true,
+        defaultFirstOption: true,
+        reserveKeyword: false,
         readonly: disabled
       }
     },

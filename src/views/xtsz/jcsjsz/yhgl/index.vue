@@ -15,6 +15,7 @@
         </div>
         <div class="flex">
           <el-button type="primary" icon="Plus" @click="handleAddRole">新增</el-button>
+          <el-button type="success" plain @click="handleSyncStaff">用户同步</el-button>
           <el-button type="info" plain @click="handleResetPassword">重置密码</el-button>
           <el-button type="danger" plain @click="handleDelete()">删除</el-button>
         </div>
@@ -82,7 +83,8 @@ import {
   getUserBatchDisable, //批量停用用户
   getResetPassword, //重置密码
   getListByRoleId, //根据角色id查询用户信息
-  getMenuIdListByUserId //根据用户id查询菜单
+  getMenuIdListByUserId, //根据用户id查询菜单
+  syncStaffInfo //用户同步
 } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import {
   getRegionTree //获取地区树
@@ -339,6 +341,16 @@ const getRegionTreeData = () => {
       regionTreeData.value = res.data || [];
     }
   });
+};
+// 用户同步
+const handleSyncStaff = async () => {
+  const res = await syncStaffInfo();
+  if (res?.code == 0 || res?.code == 200) {
+    ElMessage.success("用户同步成功");
+    getUserList();
+    return;
+  }
+  ElMessage.error(res?.message || "用户同步失败");
 };
 onMounted(async () => {
   currentUserId.value = null;

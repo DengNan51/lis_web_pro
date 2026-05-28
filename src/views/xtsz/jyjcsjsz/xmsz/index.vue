@@ -36,6 +36,7 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
+            <el-button type="success" plain @click="handleSyncItems">项目同步</el-button>
             <!-- <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
             <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button> -->
             <!-- <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button> -->
@@ -77,7 +78,7 @@ import { ref, reactive, onMounted, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { xmsz_del, xmsz_changeStatus, xmsz_getTableList, zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_del, xmsz_changeStatus, xmsz_getTableList, zylxwh_getTableList, xmsz_syncItemsInfo } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 // 右侧组件
 import Jbxx from "./components/Jbxx.vue";
 import Xmckzwh from "./components/Xmckzwh.vue";
@@ -230,6 +231,17 @@ const handleEnable = async (enabled) => {
     ElMessage.success("状态已更新");
     refreshTable();
   }
+};
+
+// 项目同步
+const handleSyncItems = async () => {
+  const res = await xmsz_syncItemsInfo();
+  if (res?.code == 0 || res?.code == 200) {
+    ElMessage.success("项目同步成功");
+    refreshTable(true);
+    return;
+  }
+  ElMessage.error(res?.message || "项目同步失败");
 };
 
 onMounted(() => refreshTable(true));

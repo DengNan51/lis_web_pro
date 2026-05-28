@@ -20,6 +20,7 @@
           <div class="flex gap-2">
             <!-- 新增：依赖当前左侧选中的类型（currentTypeId） -->
             <el-button type="primary" :icon="Plus" @click="handleAdd" :disabled="!currentTypeId">新增</el-button>
+            <!-- <el-button v-if="canSync" :icon="Refresh" :loading="syncLoading" @click="handleSync">同步</el-button> -->
           </div>
           <div class="ml-auto flex gap-2 items-center">
             <!-- 右侧列表的关键词过滤，仅作用于右侧数据 -->
@@ -65,7 +66,7 @@
 // 目前使用本地 MOCK 数据模拟后端返回（USE_MOCK=true）。若接入后端，仅需替换 getLeftList 与 getListApi 的数据来源即可。
 import { ref, reactive, onMounted, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { Plus } from "@element-plus/icons-vue";
+import { Plus, Refresh } from "@element-plus/icons-vue";
 import {
   getDictList, //分页查询字典列表
   getDictTypes, //查询所有字典类型列表（返回类型列表和总数）
@@ -74,7 +75,8 @@ import {
   updateUser, //修改字典
   deleteUser, //删除字典
   getDictBatchEnable, //批量启用字典
-  getUserBatchDisable //批量停用字典
+  getUserBatchDisable, //批量停用字典
+  syncDictInfo //同步字典（ESB）
 } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
@@ -83,10 +85,15 @@ import CustomForm from "@/components/CustomForm/index.vue";
 const tableRef = ref();
 const formRef = ref();
 
+// 支持 ESB 同步的字典类型
+const SYNC_DICT_TYPES = new Set(["dept", "icd", "sample_type"]);
+
 // 左侧列表搜索词、数据、当前选中类型ID（用于筛选右侧数据）
 const keyword = ref("");
 const leftList = ref([]);
 const currentTypeId = ref("");
+const syncLoading = ref(false);
+const canSync = computed(() => SYNC_DICT_TYPES.has(currentTypeId.value));
 
 // 右侧表格查询条件与当前选中行
 const query = reactive({ keyword: "" });
@@ -225,7 +232,30 @@ const handleSave = async () => {
   } catch (e) {}
 };
 
-// 左侧切换类型：更新当前类型、清空选中行并重置刷新表格
+// 同步：从 ESB 拉取字典并写入 sys_dict（仅科室/临床诊断/样本类型）
+const handleSync = async () => {
+  if (!canSync.value) return;
+  try {
+    await ElMessageBox.confirm("确认从外部系统同步当前类型的字典数据？", "提示", {
+      type: "warning",
+      confirmButtonText: "确定",
+      cancelButtonText: "取消"
+    });
+    syncLoading.value = true;
+    const res = await syncDictInfo({ type: currentTypeId.value });
+    if (res.code == "200" || res.code === 200) {
+      const msg = res.data?.message || `同步完成（新增 ${res.data?.syncedCount ?? 0} 条，跳过 ${res.data?.skippedCount ?? 0} 条）`;
+      ElMessage.success(msg);
+      refreshTable(true);
+    }
+  } catch (e) {
+    // 用户取消或请求失败
+  } finally {
+    syncLoading.value = false;
+  }
+};
+
+// 左侧切换类型：更新 currentTypeId、清空选中行并重置刷新表格
 const onSelectLeft = (idx) => {
   console.log(idx, "idx");
   currentTypeId.value = idx;

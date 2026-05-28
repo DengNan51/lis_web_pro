@@ -343,7 +343,6 @@ const buildPayload = (row, cols) => {
     payload[col.prop] = joinToCommaString(payload[col.prop]);
   });
   if (!payload.alertLevel && payload.alertLevel != 0) payload.alertLevel = "0";
-  delete payload.alertContent;
   return payload;
 };
 

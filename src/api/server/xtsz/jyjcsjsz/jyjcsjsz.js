@@ -258,6 +258,10 @@ export const xmsz_getTableList = (data) => {
     data: data
   });
 };
+// 项目同步
+export const xmsz_syncItemsInfo = () => {
+  return http.request("post", "/esb/dict/syncItemsInfo");
+};
 
 //项目设置-项目参考值维护
 //新增

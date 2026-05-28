@@ -794,18 +794,20 @@ const handleReceive = async () => {
         const nextRow = currentData.find((item) => item.id === nextRowId);
         console.log("nextRow", nextRow);
         if (nextRow) {
-          // 选中下一行
+          // 选中下一行：高亮与勾选同步向下
           tableClickRow.value = nextRow;
           receiveForm.sampleNo = nextRow?.sampleNo;
           tableRef.value?.elTableRef?.setCurrentRow(nextRow);
+          tableRef.value?.elTableRef?.clearSelection?.();
+          tableRef.value?.elTableRef?.toggleRowSelection?.(nextRow, true);
           console.log("执行了高亮", tableClickRow.value);
         }
       }
 
       // 自动新增核收成功后，重新获取下一次可用样本号
-      // if (receiveForm.autoIncrement == 1) {
+      if (receiveForm.autoIncrement == 1) {
         await fetchAutoSampleNo();
-      // }
+      }
 
       // 3. 清空条码输入，保留当前样本选择
       clearFilters(["barcode"]);

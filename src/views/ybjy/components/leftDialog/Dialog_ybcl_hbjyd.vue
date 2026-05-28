@@ -2,6 +2,7 @@
 import { computed, nextTick, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { Plus, DArrowRight } from "@element-plus/icons-vue";
+import dayjs from "dayjs";
 import { getCurrentUserCheckGroup, ybjy_left_getSampleInfo, ybjy_left_mergeInspection } from "@/api/server/ybjy/ybjy_left_yb";
 import ShowTable from "@/components/showTable/index.vue";
 import { useDicts } from "@/hooks/useDicts";
@@ -81,7 +82,11 @@ const targetSampleInfo = computed(() => {
 const mergedInfo = computed(() => {
   return {
     ...emptyInfoForm,
-    ...targetSampleInfo.value
+    ...targetSampleInfo.value,
+    // 目标样本顶部可编辑字段修改后，实时同步到合并后基本信息
+    testGroup: targetForm.value.testGroupName,
+    checkDate: targetForm.value.sampleThreeInspectionTime,
+    sampleNo: targetForm.value.sampleThreeSampleNo
   };
 });
 
@@ -179,18 +184,30 @@ const tableColumns = [
   { prop: "resultValue", label: "报告值", minWidth: 120 }
 ];
 
+// 统一日期展示格式：只保留年月日，兼容接口返回包含时分秒的场景
+const formatDateToYmd = (dateValue) => {
+  if (!dateValue) {
+    return "";
+  }
+  return dayjs(dateValue).format("YYYY-MM-DD");
+};
+
 // 生成基础信息展示对象
 const createInfoForm = (data = {}) => {
+  // 年龄文案：避免 null + null 被 JS 隐式计算成 0
+  // 年龄为 0 时不展示，只展示有实际年龄值的数据
+  const ageText = data?.age ? `${data?.age}${data?.ageUnitName || ""}` : "";
   return {
     ...emptyInfoForm,
     id: data?.id,
     groupId: data?.groupId,
     testGroup: data?.testGroup || data?.testGroupName,
-    checkDate: data?.checkDate,
+    checkDate: formatDateToYmd(data?.checkDate),
     sampleNo: data?.sampleNo,
     patientName: data?.patientName,
     patientSex: data?.patientSexName || getGenderText(data?.patientSex),
-    age: data?.age,
+    // 年龄展示需要拼接单位
+    age: ageText,
     sampleTypeName: data?.sampleTypeName,
     barCode: data?.barCode,
     remarkAge: data?.remarkAge
@@ -213,7 +230,7 @@ const normalizeSampleData = (data = {}) => {
     ...data,
     groupId: data?.groupId,
     testGroupName: data?.testGroupName || data?.testGroup || "",
-    checkDate: data?.checkDate
+    checkDate: formatDateToYmd(data?.checkDate)
   };
 };
 
@@ -226,7 +243,7 @@ const setSampleData = (formRef, infoRef, sampleInfo) => {
     ...sampleInfo,
     groupId: formRef.value.groupId,
     testGroupName: formRef.value.testGroupName,
-    checkDate: formRef.value.checkDate,
+    checkDate: formatDateToYmd(formRef.value.checkDate),
     sampleNo: formRef.value.sampleNo
   });
 };
@@ -238,7 +255,7 @@ const syncTargetFormWithSource = () => {
     ...targetForm.value,
     sampleThreeInspectionGroup: currentTargetInfo.groupId,
     testGroupName: currentTargetInfo.testGroup,
-    sampleThreeInspectionTime: currentTargetInfo.checkDate,
+    sampleThreeInspectionTime: formatDateToYmd(currentTargetInfo.checkDate),
     sampleThreeSampleNo: currentTargetInfo.sampleNo
   };
 };
@@ -262,7 +279,7 @@ const getSampleList = async (formRef, infoRef) => {
     // id: Number(groupId),
     sampleNo,
     groupId: Number(groupId),
-    inspectionTime: currentInspectionTime,
+    inspectionTime: formatDateToYmd(currentInspectionTime),
     status: 1
   });
   if (!isRequestSuccess(res)) return res;
@@ -304,7 +321,7 @@ const open = (data) => {
   sampleOneForm.value = {
     groupId: normalizedData?.groupId,
     testGroupName: normalizedData?.testGroupName,
-    checkDate: normalizedData?.checkDate,
+    checkDate: formatDateToYmd(normalizedData?.checkDate),
     sampleNo: normalizedData?.sampleNo
   };
   sampleOneInfo.value = createInfoForm(normalizedData);
@@ -321,7 +338,7 @@ const open = (data) => {
   targetForm.value = {
     sampleThreeInspectionGroup: normalizedData?.groupId,
     testGroupName: normalizedData?.testGroupName,
-    sampleThreeInspectionTime: normalizedData?.checkDate,
+    sampleThreeInspectionTime: formatDateToYmd(normalizedData?.checkDate),
     sampleThreeSampleNo: normalizedData?.sampleNo
   };
 
@@ -451,7 +468,7 @@ defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="合并检验单" width="80%" top="4vh" :close-on-click-modal="false" destroy-on-close @close="handleClose">
+  <el-dialog v-model="visible" class="merge-dialog" title="合并检验单" width="80%" top="4vh" :close-on-click-modal="false" destroy-on-close @close="handleClose">
     <div class="merge-layout">
       <el-alert type="info" :closable="false" show-icon class="merge-alert" title="样本一自动带入并查询，样本二可通过样本号查询，填写目标样本信息后直接执行真实合并。" />
 
@@ -837,6 +854,11 @@ defineExpose({ open });
 
 :deep(.el-dialog__body) {
   padding-top: 18px;
+}
+
+// 合并检验单弹窗最小宽度
+:deep(.merge-dialog) {
+  min-width: 1500px;
 }
 
 :deep(.el-checkbox) {
