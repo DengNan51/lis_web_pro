@@ -33,12 +33,6 @@
           :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
           pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 220px" />
 
-        <span class="text-sm text-gray-600">项目类型</span>
-        <el-select v-model="projectType" placeholder="请选择项目类型" class="w-[220px]" @change="changeProject">
-          <el-option label="医嘱项目" value="applyItemName" />
-          <el-option label="组合项目" value="groupItemName" />
-          <el-option label="检验项目" value="inspectionItemName" />
-        </el-select>
 
         <span class="text-sm text-gray-600">样本来源</span>
         <el-checkbox-group v-model="query.source">
@@ -85,7 +79,8 @@ const columns = [
   { prop: "sampleType", label: "样本类型", showOverflowTooltip: true },
   { prop: "barCode", label: "条形码", showOverflowTooltip: true },
   { prop: "urgentFlag", label: "急" },
-  { prop: "labApplyItem", label: "医嘱项目", showOverflowTooltip: true },
+  { prop: "inspectionItemName", label: "检验项目", showOverflowTooltip: true },
+  { prop: "applyItemName", label: "医嘱项目", showOverflowTooltip: true },
   { prop: "orderTime", label: "申请时间", showOverflowTooltip: true },
   { prop: "applyDeptName", label: "申请科室", showOverflowTooltip: true },
   { prop: "applyUserName", label: "申请医师", showOverflowTooltip: true },
@@ -103,7 +98,6 @@ const { dicts } = useDicts([
 
 const tableRef = ref(null);
 const sourceList = ref();
-const projectType = ref('applyItemName')
 
 const emptyForm = {
   date: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
@@ -117,25 +111,6 @@ const emptyForm = {
 };
 const query = reactive({ ...emptyForm });
 
-const changeProject = () => {
-  // 项目类型映射
-  const projectTypeMap = {
-    'applyItemName': { prop: 'applyItemName', label: '医嘱项目' },
-    'groupItemName': { prop: 'groupItemName', label: '组合项目' },
-    'inspectionItemName': { prop: 'inspectionItemName', label: '检验项目' }
-  };
-
-  // 查找并更新列配置
-  const targetColumn = columns.find(col => col.prop === "labApplyItem" || col.label === "申请项目" || col.label === "医嘱项目" || col.label === "组合项目" || col.label === "检验项目");
-  if (targetColumn && projectType.value && projectTypeMap[projectType.value]) {
-    targetColumn.prop = projectTypeMap[projectType.value].prop;
-    targetColumn.label = projectTypeMap[projectType.value].label;
-  }
-
-  if (tableRef.value && tableRef.value.getList) {
-    tableRef.value.getList();
-  }
-}
 
 const getListApi = async (params) => {
   try {
@@ -165,9 +140,7 @@ const getListApi = async (params) => {
             res.data?.records.map((e) => {
               return {
                 ...e,
-                urgentFlag: e.urgentFlag ? "急" : "",
-                // 根据项目类型映射数据到 labApplyItem
-                labApplyItem: projectType.value ? e[projectType.value] : e.applyItemName
+                urgentFlag: e.urgentFlag ? "急" : ""
               };
             }) || [],
           total: res.data?.total || 0
