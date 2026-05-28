@@ -1309,11 +1309,11 @@ const initOrUpdateChart = () => {
         : []),
       // 添加所有线段（根据下一个点颜色）- 根据配置控制是否显示折线
       ...(echartsConfig.showLine ? lineSegments.map((seg) => ({ ...seg, yAxisIndex: 0 })) : []),
-      // 实时分割线（深绿色竖线）- 在 showSplitLine=true 的数据点位置显示
+      // 实时分割线（深绿色竖线）- 在 showSplitLine==1 的数据点位置显示
       // 正常点的实时分割线
       ...(echartsConfig.showSplitLine
         ? processedData
-            .filter((item) => item.showSplitLine === true) // 只处理 showSplitLine=true 的点
+            .filter((item) => item.showSplitLine == 1) // 只处理 showSplitLine==1 的点
             .map((item, idx) => {
               return {
                 name: `实时分割线${idx}`,
@@ -1338,7 +1338,7 @@ const initOrUpdateChart = () => {
       // 不正常点（status=0）的实时分割线
       ...(echartsConfig.showSplitLine
         ? processedExcludedData
-            .filter((item) => item.showSplitLine === true) // 只处理 showSplitLine=true 的点
+            .filter((item) => item.showSplitLine == 1) // 只处理 showSplitLine==1 的点
             .map((item, idx) => {
               return {
                 name: `实时分割线(排除点)${idx}`,
@@ -1363,8 +1363,8 @@ const initOrUpdateChart = () => {
       // 实时分割线日期标签（批次模式下在分割线右侧、X轴上方显示日期）
       ...(echartsConfig.showSplitLine && echartsConfig.xAxisType === "batch"
         ? (() => {
-            // 合并正常点和排除点中 showSplitLine=true 的数据
-            const allSplitLineData = [...processedData.filter((item) => item.showSplitLine === true), ...processedExcludedData.filter((item) => item.showSplitLine === true)];
+            // 合并正常点和排除点中 showSplitLine==1 的数据
+            const allSplitLineData = [...processedData.filter((item) => item.showSplitLine == 1), ...processedExcludedData.filter((item) => item.showSplitLine == 1)];
 
             // 过滤出有日期的数据点
             const dateLabels = allSplitLineData
