@@ -72,7 +72,7 @@
           <el-radio :value="1">工作日</el-radio>
         </el-radio-group>
       </div>
-      <div class="section">
+      <div class="section" v-if="form.type === 0">
         <div class="section-title">节假日类型</div>
         <el-checkbox-group v-model="form.holidayCodes">
           <el-checkbox-button v-for="item in holidayList" :key="item.code" :value="item.code">
