@@ -83,7 +83,6 @@ import rules from "@/utils/validatorRules.js";
 import { LOCAL_DICTS } from "@/stores/localDicts";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { dicts } = useDicts([
-  "dept", //科室下拉框
   "hospital_position", //职务
   "gender" //性别
 ]);
@@ -95,6 +94,7 @@ import {
 import {
   getRolePage //分页查询角色列表(岗位角色下拉框用)
 } from "@/api/server/xtsz/jcsjsz/jsgl.js";
+import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 import {
   jyzsz_getTableList //检验小组下拉框用
 } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
@@ -133,7 +133,8 @@ const formData = reactive({
   signatureFileUrl: "", // 电子签名预览 URL
   auditorPassword: "",
   org: "",
-  deptId: "",
+  deptId: [],
+  deptName: "",
   roleIdList: [],
   professionalTitle: "",
   groupIdList: [],
@@ -165,6 +166,37 @@ const options = reactive({
 
 const baseFormRef = ref();
 const jobFormRef = ref();
+
+// 科室下拉默认回显数据（编辑态）
+const deptDefaults = computed(() => {
+  const deptNameList = Array.isArray(formData.deptName)
+    ? formData.deptName
+    : formData.deptName
+      ? String(formData.deptName).split(",").filter((item) => item)
+      : [];
+  if (Array.isArray(formData.deptId) && deptNameList.length && formData.deptId.length) {
+    return formData.deptId.map((item, index) => ({
+      id: item,
+      name: deptNameList[index]
+    })).filter((item) => item.id && item.name);
+  }
+  if (!Array.isArray(formData.deptId) && formData.deptId && formData.deptName) {
+    return [{ id: formData.deptId, name: formData.deptName }];
+  }
+  return [];
+});
+
+// 科室值转换：后端逗号字符串 <-> 前端多选数组
+const deptStringToArray = (value) => {
+  if (!value) return [];
+  if (Array.isArray(value)) return value;
+  return String(value).split(",").filter((item) => item);
+};
+const deptArrayToString = (value) => {
+  if (!value) return "";
+  if (Array.isArray(value)) return value.join(",");
+  return String(value);
+};
 
 // 级联选择器配置
 const cascaderProps = {
@@ -273,7 +305,30 @@ const baseFormConfig = computed(() => [
 ]);
 
 const jobFormConfig = computed(() => [
-  { type: "select", label: "所属科室", prop: "deptId", span: 8, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { placeholder: "请选择", valueKey: "value", labelKey: "name" }, options: dicts.value.dept },
+  {
+    type: "search-select-val",
+    label: "所属科室",
+    prop: "deptId",
+    span: 8,
+    rules: [{ required: true, message: "请选择", trigger: "blur" }],
+    options: [],
+    attrs: {
+      clearable: true,
+      placeholder: "请选择",
+      httpFn: getDictList,
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum",
+      listName: "records",
+      label: "name",
+      value: "id",
+      multiple: true,
+      collapseTags: true,
+      collapseTagsTooltip: true,
+      includeKeyword: true,
+      sendData: { type: "dept", status: 1 },
+      defaults: deptDefaults.value
+    }
+  },
   { type: "slot", label: "岗位角色", prop: "roleIdList", span: 8, attrs: { placeholder: "请选择" } },
   { type: "slot", label: "检验小组", prop: "groupIdList", span: 8, attrs: { placeholder: "请选择" } },
   { type: "select", label: "职称", prop: "professionalTitle", span: 8, options: LOCAL_DICTS.PROFESSIONAL_TITLE, attrs: { placeholder: "请选择" } },
@@ -302,9 +357,12 @@ const handleAddRole = async () => {
     try {
       // 准备提交数据，使用文件名称而不是base64
       const submitData = { ...formData };
+      // 所属科室多选值按后端约定转换为逗号字符串
+      submitData.deptId = deptArrayToString(submitData.deptId);
       // 移除临时字段
       delete submitData.photoFileUrl;
       delete submitData.signatureFileUrl;
+      delete submitData.deptName;
       if (formData.id) {
         //编辑
         updateUser(submitData).then((res) => {
@@ -419,7 +477,8 @@ const initialFormData = {
   signatureFileUrl: "",
   auditorPassword: "",
   org: "",
-  deptId: "",
+  deptId: [],
+  deptName: "",
   roleIdList: [],
   professionalTitle: "",
   groupIdList: [],
@@ -485,6 +544,8 @@ watch(
         formData.signatureFileUrl = newRow.signatureFileUrl;
       }
       //处理岗位角色和检验小组回显（过滤掉id为null的项）
+      // 所属科室改为多选后，兼容后端返回逗号字符串场景
+      formData.deptId = deptStringToArray(formData.deptId);
       formData.roleList = newRow?.roleList?.filter((item) => item.id != null) || [];
       formData.pubTestGroupVOList = newRow?.pubTestGroupVOList?.filter((item) => item.id != null) || [];
       formData.roleIdList = formData.roleList.map((item) => item.id);
