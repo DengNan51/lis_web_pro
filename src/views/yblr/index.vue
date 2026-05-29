@@ -65,8 +65,11 @@ const save = debounce(async () => {
 
   try {
     // 保存样本数据
+    const { visitNo, ...restFormData } = formData.value;
     const res = await yblr_save({
-      ...formData.value,
+      ...restFormData,
+      // 保存接口登记号字段改为 patientId
+      patientId: visitNo,
       autoGenerateBarCode: headerForm.value.autoGenerateBarCode
     });
     if (res.code == 200) {
