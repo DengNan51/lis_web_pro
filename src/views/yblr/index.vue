@@ -65,11 +65,8 @@ const save = debounce(async () => {
 
   try {
     // 保存样本数据
-    const { visitNo, ...restFormData } = formData.value;
     const res = await yblr_save({
-      ...restFormData,
-      // 保存接口登记号字段改为 patientId
-      patientId: visitNo,
+      ...formData.value,
       autoGenerateBarCode: headerForm.value.autoGenerateBarCode
     });
     if (res.code == 200) {
@@ -215,7 +212,7 @@ const columns3 = computed(() => {
       { prop: "itemList", label: "项目", minWidth: 200 },
       { prop: "urgentFlag", label: "是否加急", minWidth: 80, format: (row) => (row.urgentFlag == 1 ? "是" : "否") },
       { prop: "applyCode", label: "申请单号", minWidth: 140 },
-      { prop: "visitNo", label: "登记号", minWidth: 120 },
+      { prop: "patientId", label: "登记号", minWidth: 120 },
       { prop: "visitType", label: "就诊类型", minWidth: 100, format: (row) => dicts.value.visitType?.find((item) => item.value == row.visitType)?.name || "" },
       { prop: "applyDeptId", label: "科室", minWidth: 120 },
       { prop: "wardName", label: "病区", minWidth: 120 },
@@ -264,7 +261,6 @@ const handleCurrentChange = (currentRow) => {
   }).then((res) => {
     if (res.code == 200) {
       formData.value = {
-        // ...currentRow,
         ...res.data
       };
     }
