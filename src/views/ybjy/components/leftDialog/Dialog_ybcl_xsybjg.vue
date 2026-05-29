@@ -144,7 +144,7 @@ const handleCalculate = () => {
 
   // 计算稀释结果 = 原始值 × 稀释倍数
   const originalValue = parseFloat(selectedItem.value.originalValue);
-  const dilutionResult = originalValue * dilutionTimes.value;
+  const dilutionResult = isNaN(originalValue) ? "" : originalValue * dilutionTimes.value;
 
   // 更新表格数据
   tableData.value = [
