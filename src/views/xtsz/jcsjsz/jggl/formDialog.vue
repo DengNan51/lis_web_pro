@@ -1,7 +1,7 @@
 <template>
   <!-- 机构表单弹框：通过 open 方法打开，内部完成初始化与保存 -->
   <el-dialog v-model="visible" :title="dialogTitle" width="600px" align-center top="10vh" @close="onClose" destroy-on-close :close-on-click-modal="false">
-    <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" :form-rules="formRules" label-width="100px" class="overflow-y-auto">
+    <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" :form-rules="formRules" label-width="140px" class="overflow-y-auto">
       <template #regionalLabCategory>
         <el-checkbox-group v-model="regionalLabCategoryArray" @change="handleRegionalLabCategoryChange">
           <el-checkbox label="送出机构" :value="0" />
