@@ -842,13 +842,18 @@ const initOrUpdateChart = () => {
         // 处理数据点（正常点）和不显示的质控点（不正常点）
         if ((params.seriesName === "数据点" || params.seriesName === "不显示的质控点") && params.data && params.data.rawData) {
           const item = params.data.rawData;
-          const qcName = item.qcName || props.qcName;
-          const targetValue = item.targetValue;
-          const stdDev = item.stdDev;
+          // tooltip 固定展示完整字段，无值留空
+          const getText = (value) => {
+            return value == null ? "" : String(value);
+          };
           const qcStatusText = getQcStatusText(item);
-          const ruleText = getRuleText(item);
-          const resultValue = item.measuredValue;
-          const originalInstrumentResult = item.originalInstrumentResult;
+          const statusValue = getText(item.qcStatusName || qcStatusText);
+          const ruleValue = getText(item.ruleName || getRuleText(item));
+          const targetValue = getText(item.targetValue ?? item.target);
+          const stdDev = getText(item.stdDev ?? item.sd);
+          const dateValue = getText(item.instrumentTime || item.date || item.xData);
+          const batchValue = getText(item.batch || item.batchNo);
+          const measuredValue = getText(item.measuredValue ?? item.result);
 
           // 构建 tooltip HTML
           let html = '<div style="text-align: left; line-height: 1.8;">';
@@ -858,71 +863,31 @@ const initOrUpdateChart = () => {
             html += `<div style="color: #ff0000; font-weight: bold;">不正常质控点 ×</div>`;
           }
 
-          // 质控物
-          if (qcName) {
-            html += `<div>质控物: <strong>${qcName}</strong></div>`;
-          }
+          html += `<div>检验仪器: <strong>${getText(item.instrumentName)}</strong></div>`;
+          html += `<div>质控物: <strong>${getText(item.qcName || props.qcName)}</strong></div>`;
+          html += `<div>质控物批号: <strong>${getText(item.batchName)}</strong></div>`;
+          html += `<div>检验项目: <strong>${getText(item.itemName)}</strong></div>`;
+          html += `<div>试剂: <strong>${getText(item.reagentName)}</strong></div>`;
+          html += `<div>试剂批号: <strong>${getText(item.reagentBatchNo)}</strong></div>`;
+          html += `<div>校准液: <strong>${getText(item.calibratorName)}</strong></div>`;
+          html += `<div>校准液批号: <strong>${getText(item.calibratorBatchNo)}</strong></div>`;
+          html += `<div>靶值: <strong>${targetValue}</strong></div>`;
+          html += `<div>标准差: <strong>${stdDev}</strong></div>`;
+          html += `<div>检验日期: <strong>${dateValue}</strong></div>`;
+          html += `<div>批次: <strong>${batchValue}</strong></div>`;
+          html += `<div>检验结果: <strong>${measuredValue}</strong></div>`;
 
-          // 靶值和标准差使用当前点位数据
-          if (targetValue !== undefined || stdDev !== undefined) {
-            html += `<div>靶值: <strong>${targetValue ?? ""}</strong>  标准差: <strong>${stdDev ?? ""}</strong></div>`;
-          }
-
-          // 检验日期（优先使用 date，其次使用 xData）
-          const dateValue = item.date || item.instrumentTime || item.xData;
-          if (dateValue) {
-            html += `<div>检验日期: <strong>${dateValue}</strong></div>`;
-          }
-
-          // 批次
-          if (item.batch !== undefined) {
-            html += `<div>批次: <strong>${item.batch}</strong></div>`;
-          }
-
-          // 报告值
-          if (resultValue !== undefined) {
-            html += `<div>报告值: <strong>${resultValue}</strong></div>`;
-          }
-
-          // 仪器原始结果
-          if (originalInstrumentResult !== undefined && originalInstrumentResult !== null && originalInstrumentResult !== "") {
-            html += `<div>仪器原始结果: <strong>${originalInstrumentResult}</strong></div>`;
-          }
-
-          // 质控状态
-          if (qcStatusText) {
-            let statusColor = "#000";
-            if (qcStatusText.includes("失控")) statusColor = "#E53935";
-            else if (qcStatusText.includes("警告")) statusColor = "#FF9933";
-            else if (qcStatusText.includes("在控")) statusColor = "#6CB542";
-            html += `<div>质控状态: <strong style="color: ${statusColor};">${qcStatusText}</strong></div>`;
-          }
-
-          // 检验结果
-          if (item.result !== undefined) {
-            let statusColor = "#000";
-            if (qcStatusText) {
-              if (qcStatusText.includes("失控")) statusColor = "#E53935";
-              else if (qcStatusText.includes("警告")) statusColor = "#FF9933";
-              else if (qcStatusText.includes("在控")) statusColor = "#6CB542";
-            }
-            html += `<div>检验结果: <strong>${item.result}</strong>  失控判定: <strong style="color: ${statusColor};">${qcStatusText}</strong></div>`;
-          }
-
-          // 违反规则
-          if (ruleText) {
-            html += `<div>违反规则: ${ruleText}</div>`;
-          }
-
-          // 备注
-          if (item.remark !== undefined && item.remark) {
-            html += `<div>备注: ${item.remark}</div>`;
-          }
-
-          // 操作者
-          if (item.operator) {
-            html += `<div>操作者: <strong>${item.operator}</strong></div>`;
-          }
+          let statusColor = "#000";
+          if (statusValue.includes("失控")) statusColor = "#E53935";
+          else if (statusValue.includes("警告")) statusColor = "#FF9933";
+          else if (statusValue.includes("在控")) statusColor = "#6CB542";
+          html += `<div>失控判定: <strong style="color: ${statusColor};">${statusValue}</strong></div>`;
+          html += `<div>违反规则: <strong>${ruleValue}</strong></div>`;
+          html += `<div>原始结果: <strong>${getText(item.originalInstrumentResult)}</strong></div>`;
+          html += `<div>检验方法: <strong>${getText(item.testMethod)}</strong></div>`;
+          html += `<div>结果单位: <strong>${getText(item.resultUnit)}</strong></div>`;
+          html += `<div>备注: <strong>${getText(item.remark)}</strong></div>`;
+          html += `<div>操作者: <strong>${getText(item.operator)}</strong></div>`;
 
           html += "</div>";
           return html;

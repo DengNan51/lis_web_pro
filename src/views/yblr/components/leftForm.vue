@@ -107,7 +107,7 @@ const formConfig = computed(() => [
   {
     type: "input",
     label: "登记号",
-    prop: "visitNo",
+    prop: "patientId",
     span: 24,
     labelPosition: "left",
     rules: [{ required: true, message: "请输入", trigger: "blur" }],
