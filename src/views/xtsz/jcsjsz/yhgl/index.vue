@@ -15,7 +15,7 @@
         </div>
         <div class="flex">
           <el-button type="primary" icon="Plus" @click="handleAddRole">新增</el-button>
-          <el-button type="success" plain @click="handleSyncStaff">用户同步</el-button>
+          <el-button type="success" plain :loading="syncStaffLoading" @click="handleSyncStaff">用户同步</el-button>
           <el-button type="info" plain @click="handleResetPassword">重置密码</el-button>
           <el-button type="danger" plain @click="handleDelete()">删除</el-button>
         </div>
@@ -101,6 +101,7 @@ import Pagination from "@/components/pagination/index.vue";
 
 const ssoStore = useSso();
 const activeName = ref("");
+const syncStaffLoading = ref(false);
 const handleClick = (tab, event) => {
   // console.log(tab, event);
 };
@@ -344,13 +345,22 @@ const getRegionTreeData = () => {
 };
 // 用户同步
 const handleSyncStaff = async () => {
-  const res = await syncStaffInfo();
-  if (res?.code == 0 || res?.code == 200) {
-    ElMessage.success("用户同步成功");
-    getUserList();
-    return;
+  if (syncStaffLoading.value) return;
+  syncStaffLoading.value = true;
+  try {
+    const res = await syncStaffInfo();
+    if (res?.code == 0 || res?.code == 200) {
+      ElMessage.success("用户同步成功");
+      getUserList();
+      return;
+    }
+    ElMessage.error(res?.message || "用户同步失败");
+  } catch (error) {
+    console.error("用户同步失败:", error);
+    ElMessage.error("用户同步失败");
+  } finally {
+    syncStaffLoading.value = false;
   }
-  ElMessage.error(res?.message || "用户同步失败");
 };
 onMounted(async () => {
   currentUserId.value = null;
