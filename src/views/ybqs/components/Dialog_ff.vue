@@ -2,10 +2,10 @@
  * @Description: 手动分发弹窗
 -->
 <template>
-  <el-dialog v-model="visible" title="手动分发" width="1000px" :close-on-click-modal="false" @close="handleClose" @opened="handleOpened">
+  <el-dialog v-model="visible" title="手动分发" width="1000px" :close-on-click-modal="false" @close="handleClose">
     <!-- 表格区域 -->
     <div class="h-[400px]">
-      <ShowTable ref="tableRef" :columns="columns" :get-list-api="getListApi" :is-loading="true" :highlight-current-row="false" :pagination-is-show="false" :index-type="true" />
+      <ShowTable ref="tableRef" :columns="columns" :data="distributionData" :is-loading="true" :highlight-current-row="false" :pagination-is-show="false" :index-type="true" />
     </div>
 
     <!-- 底部按钮 -->
@@ -29,6 +29,7 @@ const visible = ref(false);
 const loading = ref(false);
 const tableRef = ref();
 const currentLabApplyIds = ref([]);
+const distributionData = ref([]);
 
 // 表格列定义
 const columns = [
@@ -39,36 +40,43 @@ const columns = [
   { prop: "groupName", label: "分发小组", minWidth: 200 }
 ];
 
-// 打开弹窗
+// 打开弹窗 - 先查询接口，成功后才打开弹窗
 const open = async (data = []) => {
-  visible.value = true;
-
   // 关键：仅使用选中行里的申请单ID作为查询条件
   const labApplyIds = (data || []).map((item) => item.labApplyId || item.id).filter((id) => id);
   if (!labApplyIds.length) {
-    ElMessage.warning("未获取到申请单ID");
+    ElMessage.warning("未获取到申请单ID，样本无法分发");
     return;
   }
-  currentLabApplyIds.value = labApplyIds;
-};
 
-// 弹窗打开完成后查询列表（确保首次打开时 tableRef 已挂载）
-const handleOpened = async () => {
-  if (!currentLabApplyIds.value.length) return;
+  // 先调用接口查询分发数据，失败则不打开弹窗
   try {
-    // 通过 ShowTable 统一触发接口拉取，直接使用接口返回数据
-    await tableRef.value?.getList({}, true);
+    const res = await ybqs_listDistribution_ff({
+      labApplyIds,
+      groupId: []
+    });
+    // 处理业务错误码
+    if (res && res.code && res.code !== 0 && res.code !== 200) {
+      ElMessage.error(res.message || "获取分发规则失败，样本无法分发");
+      return;
+    }
+    // 提取列表数据
+    let list = [];
+    if (Array.isArray(res?.data)) {
+      list = res.data;
+    } else if (res?.data?.result) {
+      list = res.data.result;
+    } else if (res?.data?.records) {
+      list = res.data.records;
+    }
+    distributionData.value = list;
+    currentLabApplyIds.value = labApplyIds;
+    visible.value = true;
   } catch (error) {
     console.error("分发查询失败:", error);
+    // axios 拦截器已展示错误提示，此处不再重复
+    return;
   }
-};
-
-// 表格数据查询接口
-const getListApi = async () => {
-  return await ybqs_listDistribution_ff({
-    labApplyIds: currentLabApplyIds.value,
-    groupId: []
-  });
 };
 
 // 确认分发
@@ -106,6 +114,7 @@ const handleConfirm = async () => {
 // 关闭弹窗
 const handleClose = () => {
   currentLabApplyIds.value = [];
+  distributionData.value = [];
   visible.value = false;
 };
 
