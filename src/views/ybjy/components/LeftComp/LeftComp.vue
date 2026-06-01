@@ -148,7 +148,7 @@
                             // CONFIRM("2", "检验确认"),
                             // FIRST_CHECK("3", "初审"),
                             // AUDIT("4", "审核"),
-                            // RE_CHECK("5", "复检"),
+                            // RE_CHECK("5", "复查"),
                             // RE_AUDIT("6", "反审"),
                             // DELETED("7", "删除(作废)"),
                             // EMERGENCY("8", "急诊"),
@@ -264,7 +264,7 @@
                   <el-dropdown-item>
                     <div class="downOtherIcons">
                       <div class="divBox fu_statusStyle">复</div>
-                      <span class="titleSpan">复检</span>
+                      <span class="titleSpan">复查</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
@@ -443,7 +443,7 @@ const getStatusLabel = (statusId) => {
     2: "确", // 检验确认
     3: "初", // 初审
     4: "审", // 审核
-    5: "复", // 复检
+    5: "复", // 复查
     6: "反", // 反审
     7: "删", // 删除
     8: "急", // 急诊
@@ -462,7 +462,7 @@ const getStatusClass = (statusId) => {
   // CONFIRM("2", "检验确认"),
   // FIRST_CHECK("3", "初审"),
   // AUDIT("4", "审核"),
-  // RE_CHECK("5", "复检"),
+  // RE_CHECK("5", "复查"),
   // RE_AUDIT("6", "反审"),
   // DELETED("7", "删除(作废)"),
   // EMERGENCY("8", "急诊"),
@@ -478,7 +478,7 @@ const getStatusClass = (statusId) => {
     2: "jyqr_statusStyle", // 检验确认
     3: "chu_statusStyle", // 初审
     4: "shenhe_statusStyle", // 审核
-    5: "fu_statusStyle", // 复检
+    5: "fu_statusStyle", // 复查
     6: "fanshen_statusStyle", // 反审
     7: "delete_statusStyle", // 删除
     8: "jz_statusStyle", // 急诊
@@ -1216,7 +1216,7 @@ defineExpose({
     background: #dbedff;
   }
 
-  //复检
+  //复查
   .fu_statusStyle {
     color: #e37318;
     background: #ffd9c2;
