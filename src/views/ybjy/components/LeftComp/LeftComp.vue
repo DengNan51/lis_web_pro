@@ -774,9 +774,10 @@ const handleReceive = async () => {
       // 核收成功后处理
       // 1. 如果勾选了向下，先保存下一行的 id
       let nextRowId = null;
+      let currentRowId = tableClickRow.value?.id;
       if (receiveForm.downward === 1 && tableRef.value) {
         const currentData = tableRef.value.tableData || [];
-        const currentIndex = currentData.findIndex((item) => item.id === tableClickRow.value?.id);
+        const currentIndex = currentData.findIndex((item) => item.id === currentRowId);
         console.log("currentIndex", currentIndex);
         if (currentIndex !== -1 && currentIndex < currentData.length - 1) {
           nextRowId = currentData[currentIndex + 1]?.id;
@@ -788,20 +789,28 @@ const handleReceive = async () => {
         await refreshList();
       }
 
-      // 3. 如果勾选了向下，从新数据中找到下一行并选中
-      if (nextRowId && tableRef.value) {
+      // 3. 决定最终要高亮并选中的行 id (如果有下一行则移到下一行，否则停留在当前行)
+      let targetRowId = nextRowId || currentRowId;
+
+      // 4. 从新数据中找到目标行并选中、触发点击以同步刷新右侧明细
+      if (targetRowId && tableRef.value) {
         const currentData = tableRef.value.tableData || [];
-        const nextRow = currentData.find((item) => item.id === nextRowId);
-        console.log("nextRow", nextRow);
-        if (nextRow) {
-          // 选中下一行：高亮与勾选同步向下
-          tableClickRow.value = nextRow;
-          receiveForm.sampleNo = nextRow?.sampleNo;
-          tableRef.value?.elTableRef?.setCurrentRow(nextRow);
+        const targetRow = currentData.find((item) => item.id === targetRowId);
+        console.log("targetRow", targetRow);
+        if (targetRow) {
+          // 选中目标行：高亮与勾选同步
+          tableRef.value?.elTableRef?.setCurrentRow(targetRow);
           tableRef.value?.elTableRef?.clearSelection?.();
-          tableRef.value?.elTableRef?.toggleRowSelection?.(nextRow, true);
-          console.log("执行了高亮", tableClickRow.value);
+          tableRef.value?.elTableRef?.toggleRowSelection?.(targetRow, true);
+          handleRowClick(targetRow);
+          console.log("执行了高亮并触发点击", targetRow);
+        } else {
+          clearCurrentSelectionState();
+          ybBaseInfoRef.value?.clearForm();
         }
+      } else {
+        clearCurrentSelectionState();
+        ybBaseInfoRef.value?.clearForm();
       }
 
       // 自动新增核收成功后，重新获取下一次可用样本号
