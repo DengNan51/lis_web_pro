@@ -388,7 +388,7 @@ const tableRowClick = (row) => {
  * 表格行上移/下移
  * @param {string} direction - 'up' 上移, 'down' 下移
  */
-const handleMoveRow = (direction) => {
+const handleMoveRow = async (direction) => {
   if (!tableClickRow.value?.id) {
     ElMessage.warning(`请先选择要${direction === "up" ? "上移" : "下移"}的项目`);
     return;
@@ -432,7 +432,17 @@ const handleMoveRow = (direction) => {
   // 更新选中行的引用（保持选中状态）
   tableClickRow.value = tableData[targetIndex];
 
-  ElMessage.success(`${direction === "up" ? "上移" : "下移"}成功`);
+  try {
+    const res = await ybjy_ty_ybjg_save([
+      { ...tableData[targetIndex], tsort: targetIndex + 1 },
+      { ...tableData[currentIndex], tsort: currentIndex + 1 }
+    ]);
+    if (res.code == 200) {
+      ElMessage.success(`${direction === "up" ? "上移" : "下移"}成功`);
+    }
+  } catch (error) {
+    console.error(`${direction === "up" ? "上移" : "下移"}失败:`, error);
+  }
 };
 
 // 清理旧的拖拽处理代码
