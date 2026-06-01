@@ -36,8 +36,8 @@ const getList = () => {
 watch(
   () => [props.id, props.reportId],
   ([newVal]) => {
+    steps.value = [];
     if (newVal) {
-      steps.value = [];
       getList();
     }
   }
