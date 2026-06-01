@@ -595,6 +595,15 @@ const initChart = () => {
       formatter: (param) => {
         const item = param?.data?.rawData || param?.data;
         if (!item) return "";
+        const getText = (value) => {
+          return value == null ? "" : String(value);
+        };
+        const statusValue = getText(item.qcStatusName);
+        const targetValue = getText(item.targetValue ?? item.target);
+        const stdDev = getText(item.stdDev ?? item.sd);
+        const dateValue = getText(item.instrumentTime || item.date || item.xData);
+        const batchValue = getText(item.batch || item.batchNo);
+        const measuredValue = getText(item.measuredValue ?? getPointYValue(item));
 
         let html = '<div style="text-align:left;line-height:1.8;">';
         const samePositionPoints = collectSamePositionPoints(item, param.seriesName);
@@ -603,24 +612,53 @@ const initChart = () => {
           html += `<div style="margin-bottom:8px;font-weight:600;">重复点(${samePositionPoints.length})</div>`;
           samePositionPoints.forEach((pointInfo) => {
             const pointItem = pointInfo.item;
-            const measuredValue = getPointYValue(pointItem);
+            const pointMeasuredValue = getText(pointItem.measuredValue ?? getPointYValue(pointItem));
             html += `<div style="margin-top:4px;padding-top:4px;border-top:1px solid #f0f0f0;">`;
-            html += `<div>系列: <strong>${pointInfo.seriesName}</strong></div>`;
-            if (measuredValue !== undefined) html += `<div>测量值: <strong>${measuredValue}</strong></div>`;
-            if (pointItem.date) html += `<div>日期: ${pointItem.date}</div>`;
-            if (pointItem.batchName) html += `<div>批号: ${pointItem.batchName}</div>`;
-            if (pointItem.operator) html += `<div>操作者: ${pointItem.operator}</div>`;
-            if (pointItem.remark) html += `<div>备注: ${pointItem.remark}</div>`;
+            html += `<div>系列: <strong>${getText(pointInfo.seriesName)}</strong></div>`;
+            html += `<div>检验仪器: <strong>${getText(pointItem.instrumentName)}</strong></div>`;
+            html += `<div>质控物: <strong>${getText(pointItem.qcName)}</strong></div>`;
+            html += `<div>质控物批号: <strong>${getText(pointItem.batchName)}</strong></div>`;
+            html += `<div>检验项目: <strong>${getText(pointItem.itemName)}</strong></div>`;
+            html += `<div>试剂: <strong>${getText(pointItem.reagentName)}</strong></div>`;
+            html += `<div>试剂批号: <strong>${getText(pointItem.reagentBatchNo)}</strong></div>`;
+            html += `<div>校准液: <strong>${getText(pointItem.calibratorName)}</strong></div>`;
+            html += `<div>校准液批号: <strong>${getText(pointItem.calibratorBatchNo)}</strong></div>`;
+            html += `<div>靶值: <strong>${getText(pointItem.targetValue ?? pointItem.target)}</strong></div>`;
+            html += `<div>标准差: <strong>${getText(pointItem.stdDev ?? pointItem.sd)}</strong></div>`;
+            html += `<div>检验日期: <strong>${getText(pointItem.instrumentTime || pointItem.date || pointItem.xData)}</strong></div>`;
+            html += `<div>批次: <strong>${getText(pointItem.batch || pointItem.batchNo)}</strong></div>`;
+            html += `<div>检验结果: <strong>${pointMeasuredValue}</strong></div>`;
+            html += `<div>失控判定: <strong>${getText(pointItem.qcStatusName)}</strong></div>`;
+            html += `<div>违反规则: <strong>${getText(pointItem.ruleName)}</strong></div>`;
+            html += `<div>原始结果: <strong>${getText(pointItem.originalInstrumentResult)}</strong></div>`;
+            html += `<div>检验方法: <strong>${getText(pointItem.testMethod)}</strong></div>`;
+            html += `<div>结果单位: <strong>${getText(pointItem.resultUnit)}</strong></div>`;
+            html += `<div>备注: <strong>${getText(pointItem.remark)}</strong></div>`;
+            html += `<div>操作者: <strong>${getText(pointItem.operator)}</strong></div>`;
             html += `</div>`;
           });
         } else {
-          html += `<div style="margin-bottom:8px;font-weight:600;">${param.seriesName}</div>`;
-          const measuredValue = getPointYValue(item);
-          if (measuredValue !== undefined) html += `<div>测量值: <strong>${measuredValue}</strong></div>`;
-          if (item.date) html += `<div>日期: ${item.date}</div>`;
-          if (item.batchName) html += `<div>批号: ${item.batchName}</div>`;
-          if (item.operator) html += `<div>操作者: ${item.operator}</div>`;
-          if (item.remark) html += `<div>备注: ${item.remark}</div>`;
+          html += `<div style="margin-bottom:8px;font-weight:600;">${getText(param.seriesName)}</div>`;
+          html += `<div>检验仪器: <strong>${getText(item.instrumentName)}</strong></div>`;
+          html += `<div>质控物: <strong>${getText(item.qcName)}</strong></div>`;
+          html += `<div>质控物批号: <strong>${getText(item.batchName)}</strong></div>`;
+          html += `<div>检验项目: <strong>${getText(item.itemName)}</strong></div>`;
+          html += `<div>试剂: <strong>${getText(item.reagentName)}</strong></div>`;
+          html += `<div>试剂批号: <strong>${getText(item.reagentBatchNo)}</strong></div>`;
+          html += `<div>校准液: <strong>${getText(item.calibratorName)}</strong></div>`;
+          html += `<div>校准液批号: <strong>${getText(item.calibratorBatchNo)}</strong></div>`;
+          html += `<div>靶值: <strong>${targetValue}</strong></div>`;
+          html += `<div>标准差: <strong>${stdDev}</strong></div>`;
+          html += `<div>检验日期: <strong>${dateValue}</strong></div>`;
+          html += `<div>批次: <strong>${batchValue}</strong></div>`;
+          html += `<div>检验结果: <strong>${measuredValue}</strong></div>`;
+          html += `<div>失控判定: <strong>${statusValue}</strong></div>`;
+          html += `<div>违反规则: <strong>${getText(item.ruleName)}</strong></div>`;
+          html += `<div>原始结果: <strong>${getText(item.originalInstrumentResult)}</strong></div>`;
+          html += `<div>检验方法: <strong>${getText(item.testMethod)}</strong></div>`;
+          html += `<div>结果单位: <strong>${getText(item.resultUnit)}</strong></div>`;
+          html += `<div>备注: <strong>${getText(item.remark)}</strong></div>`;
+          html += `<div>操作者: <strong>${getText(item.operator)}</strong></div>`;
         }
 
         html += "</div>";
