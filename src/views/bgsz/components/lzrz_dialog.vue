@@ -43,15 +43,19 @@ const columns = computed(() => [
   }
 ]);
 
+const sampleInfo = ref(null);
+
 const getData = (params) => {
   return getLogList({
-    ...params
+    ...params,
+    labApplyId: sampleInfo.value?.id || ""
   });
 };
 
 const tableRef = ref();
 
-const open = () => {
+const open = (row) => {
+  sampleInfo.value = row;
   visible.value = true;
   nextTick(() => {
     tableRef.value.getList();
@@ -64,7 +68,7 @@ defineExpose({
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="条码示踪" destroy-on-close close-on-click-modal>
+  <el-dialog v-model="visible" title="流转日志" destroy-on-close close-on-click-modal>
     <div class="flex h-[60vh]">
       <ShowTable ref="tableRef" :columns="columns" :getListApi="getData" />
     </div>

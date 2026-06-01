@@ -52,7 +52,7 @@
 
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset" class="!m-0">重置</el-button>
-      <el-button @click="() => lzrzDialogRef.open()" class="!m-0">流转日期</el-button>
+      <el-button @click="handleOpenLzrz" class="!m-0">流转日志</el-button>
       <el-button @click="handleTransferOrder" class="!m-0">转运单</el-button>
       <el-button @click="handleImagePrint" class="!m-0">批量打印</el-button>
       <el-button @click="handlePrintReport" class="!m-0">查看报告单</el-button>
@@ -80,7 +80,7 @@
       </div>
     </div>
 
-    <!-- 流转日期弹窗 -->
+    <!-- 流转日志弹窗 -->
     <LzrzDialog ref="lzrzDialogRef"></LzrzDialog>
 
     <!-- 图片打印组件 -->
@@ -102,6 +102,7 @@ import ImagePrint from "@/components/ImagePrint/index.vue";
 
 const labApplyId = ref();
 const reportId = ref("");
+const currentRow = ref(null);
 const lzrzDialogRef = ref();
 
 const { businessPermission } = useBusinessPermission([
@@ -200,6 +201,7 @@ const getItemDetailList = async () => {
 
 // 左侧当前行切换时，同步右侧明细
 const handleCurrentChange = (row) => {
+  currentRow.value = row;
   if (!row) {
     labApplyId.value = "";
     reportId.value = "";
@@ -211,9 +213,18 @@ const handleCurrentChange = (row) => {
   getItemDetailList();
 };
 
+const handleOpenLzrz = () => {
+  if (!currentRow.value) {
+    ElMessage.warning("请先选择一条样本数据");
+    return;
+  }
+  lzrzDialogRef.value.open(currentRow.value);
+};
+
 // 查询
 const handleSearch = async () => {
   await tableRef.value?.getList({}, true);
+  currentRow.value = null;
   labApplyId.value = "";
   reportId.value = "";
   getItemDetailList();
