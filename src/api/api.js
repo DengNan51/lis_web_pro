@@ -126,21 +126,19 @@ export const refreshToken = (data) => {
 };
 //获取登录二维码
 export const getQrCode = (data) => {
-  return http.request("post", `/ca/getQrCode`, {
-    data: {
-      type: "1",
-      data: data.orgName,
-      hospitalId: data.hospitalCode,
-      token: ""
-    }
-  });
+  return http.request("post", `/ca/getQrCode`, { data });
 };
 export const getQrType = (data) => {
-  return http.request("post", `/ca/queryLoginStatus`, {
-    data: {
-      objectId: data.objectId,
-      hospitalId: data.hospitalCode
-    }
+  return http.request("post", `/ca/queryLoginStatus`, { data });
+};
+// CA扫码成功后系统登录
+export const caLogin = (data) => {
+  return loadingFn(http.request("post", "/esb/auth/caLogin", { data })).then((res) => {
+    setToken(res.data);
+    setRouter().then(() => {
+      router.push({ path: "/" });
+    });
+    return res;
   });
 };
 
