@@ -126,46 +126,22 @@ export const refreshToken = (data) => {
 };
 //获取登录二维码
 export const getQrCode = (data) => {
-  const hospitalCode = data.hospitalCode;
-  // delete data.hospitalCode;
-  return http.request(
-    "post",
-    `/basic/user/qrCode`,
-    { data },
-    {
-      headers: {
-        Hospital: hospitalCode
-      }
+  return http.request("post", `/ca/getQrCode`, {
+    data: {
+      type: "1",
+      data: data.orgName,
+      hospitalId: data.hospitalCode,
+      token: ""
     }
-  );
+  });
 };
 export const getQrType = (data) => {
-  const hospitalCode = data.hospitalCode;
-  // delete data.hospitalCode;
-  return http
-    .request(
-      "post",
-      `/basic/user/qrCodeStatus`,
-      {
-        data
-      },
-      {
-        headers: {
-          Hospital: hospitalCode
-        }
-      }
-    )
-    .then((data) => {
-      if (data.code == 200 && data.data) {
-        setToken(data.data);
-        //创建动态路由
-        setRouter().then(() => {
-          router.push({ path: "/" });
-        });
-      }
-
-      return data;
-    });
+  return http.request("post", `/ca/queryLoginStatus`, {
+    data: {
+      objectId: data.objectId,
+      hospitalId: data.hospitalCode
+    }
+  });
 };
 
 export const documents_page = (data) => {

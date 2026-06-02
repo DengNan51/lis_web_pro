@@ -184,6 +184,12 @@ const handleConfirm = async () => {
     return;
   }
 
+  // 原始值不能为空
+  if (!selectedItem.value.originalValue) {
+    ElMessage.warning("原始值不能为空");
+    return;
+  }
+
   loading.value = true;
   try {
     const params = {

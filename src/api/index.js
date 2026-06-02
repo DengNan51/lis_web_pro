@@ -49,7 +49,7 @@ class Httpserver {
     Httpserver.service.interceptors.request.use(
       async (config) => {
         /** 请求白名单，放置一些不需要`token`的接口（通过设置请求白名单，防止`token`过期后再请求造成的死循环问题） */
-        const whiteList = ["/login", "/allOrg", "/main/biz/hisService/warnClinicAudit", "/main/biz/hisService/warnInhosAudit", "/main/biz/hisService/warnOuthosAudit", "/main/biz/hisService/uploadHisResult", "/main/audit/before/getAuditDetailByMdtrtIdAndTaskId"];
+        const whiteList = ["/login", "/allOrg", "/getQrCode", "/queryLoginStatus", "/main/biz/hisService/warnClinicAudit", "/main/biz/hisService/warnInhosAudit", "/main/biz/hisService/warnOuthosAudit", "/main/biz/hisService/uploadHisResult", "/main/audit/before/getAuditDetailByMdtrtIdAndTaskId"];
 
         const isWhiteList = whiteList.some((url) => config.url.endsWith(url));
 
