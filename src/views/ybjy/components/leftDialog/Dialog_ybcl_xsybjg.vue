@@ -142,6 +142,12 @@ const handleCalculate = () => {
     return;
   }
 
+  // 计算时校验原始值不可为空
+  if (!selectedItem.value.originalValue) {
+    ElMessage.warning("原始值不能为空");
+    return;
+  }
+
   // 计算稀释结果 = 原始值 × 稀释倍数
   const originalValue = parseFloat(selectedItem.value.originalValue);
   const dilutionResult = isNaN(originalValue) ? "" : originalValue * dilutionTimes.value;
