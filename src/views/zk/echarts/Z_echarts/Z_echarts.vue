@@ -71,6 +71,14 @@ const chartDom = ref(null);
 let chartInstance = null;
 let resizeObserver = null;
 
+/** 质控状态编码转中文：0在控 1警告 2失控 */
+const getQcStatusLabel = (qcStatus) => {
+  if (qcStatus == "2") return "失控";
+  if (qcStatus == "1") return "警告";
+  if (qcStatus == "0") return "在控";
+  return "";
+};
+
 const handleLegendSelectChanged = (params) => {
   if (!chartInstance) return;
   // params.selected 包含所有系列的选中状态，例如 { '质控物1': true, '质控物2': false }
@@ -598,12 +606,13 @@ const initChart = () => {
         const getText = (value) => {
           return value == null ? "" : String(value);
         };
-        const statusValue = getText(item.qcStatusName);
-        const targetValue = getText(item.targetValue ?? item.target);
-        const stdDev = getText(item.stdDev ?? item.sd);
-        const dateValue = getText(item.instrumentTime || item.date || item.xData);
-        const batchValue = getText(item.batch || item.batchNo);
-        const measuredValue = getText(item.measuredValue ?? getPointYValue(item));
+        const statusValue = getText(getQcStatusLabel(item.qcStatus));
+        const ruleValue = getText(item.ruleName || item.ruleIds);
+        const targetValue = getText(item.targetValue);
+        const stdDev = getText(item.stdDev);
+        const dateValue = getText(item.instrumentTime);
+        const batchValue = getText(item.batch);
+        const measuredValue = getText(item.measuredValue);
 
         let html = '<div style="text-align:left;line-height:1.8;">';
         const samePositionPoints = collectSamePositionPoints(item, param.seriesName);
@@ -612,7 +621,7 @@ const initChart = () => {
           html += `<div style="margin-bottom:8px;font-weight:600;">重复点(${samePositionPoints.length})</div>`;
           samePositionPoints.forEach((pointInfo) => {
             const pointItem = pointInfo.item;
-            const pointMeasuredValue = getText(pointItem.measuredValue ?? getPointYValue(pointItem));
+            const pointMeasuredValue = getText(pointItem.measuredValue);
             html += `<div style="margin-top:4px;padding-top:4px;border-top:1px solid #f0f0f0;">`;
             html += `<div>系列: <strong>${getText(pointInfo.seriesName)}</strong></div>`;
             html += `<div>检验仪器: <strong>${getText(pointItem.instrumentName)}</strong></div>`;
@@ -623,13 +632,13 @@ const initChart = () => {
             html += `<div>试剂批号: <strong>${getText(pointItem.reagentBatchNo)}</strong></div>`;
             html += `<div>校准液: <strong>${getText(pointItem.calibratorName)}</strong></div>`;
             html += `<div>校准液批号: <strong>${getText(pointItem.calibratorBatchNo)}</strong></div>`;
-            html += `<div>靶值: <strong>${getText(pointItem.targetValue ?? pointItem.target)}</strong></div>`;
-            html += `<div>标准差: <strong>${getText(pointItem.stdDev ?? pointItem.sd)}</strong></div>`;
-            html += `<div>检验日期: <strong>${getText(pointItem.instrumentTime || pointItem.date || pointItem.xData)}</strong></div>`;
-            html += `<div>批次: <strong>${getText(pointItem.batch || pointItem.batchNo)}</strong></div>`;
+            html += `<div>靶值: <strong>${getText(pointItem.targetValue)}</strong></div>`;
+            html += `<div>标准差: <strong>${getText(pointItem.stdDev)}</strong></div>`;
+            html += `<div>检验日期: <strong>${getText(pointItem.instrumentTime)}</strong></div>`;
+            html += `<div>批次: <strong>${getText(pointItem.batch)}</strong></div>`;
             html += `<div>检验结果: <strong>${pointMeasuredValue}</strong></div>`;
-            html += `<div>失控判定: <strong>${getText(pointItem.qcStatusName)}</strong></div>`;
-            html += `<div>违反规则: <strong>${getText(pointItem.ruleName)}</strong></div>`;
+            html += `<div>失控判定: <strong>${getText(getQcStatusLabel(pointItem.qcStatus))}</strong></div>`;
+            html += `<div>违反规则: <strong>${getText(pointItem.ruleName || pointItem.ruleIds)}</strong></div>`;
             html += `<div>原始结果: <strong>${getText(pointItem.originalInstrumentResult)}</strong></div>`;
             html += `<div>检验方法: <strong>${getText(pointItem.testMethod)}</strong></div>`;
             html += `<div>结果单位: <strong>${getText(pointItem.resultUnit)}</strong></div>`;
@@ -653,7 +662,7 @@ const initChart = () => {
           html += `<div>批次: <strong>${batchValue}</strong></div>`;
           html += `<div>检验结果: <strong>${measuredValue}</strong></div>`;
           html += `<div>失控判定: <strong>${statusValue}</strong></div>`;
-          html += `<div>违反规则: <strong>${getText(item.ruleName)}</strong></div>`;
+          html += `<div>违反规则: <strong>${ruleValue}</strong></div>`;
           html += `<div>原始结果: <strong>${getText(item.originalInstrumentResult)}</strong></div>`;
           html += `<div>检验方法: <strong>${getText(item.testMethod)}</strong></div>`;
           html += `<div>结果单位: <strong>${getText(item.resultUnit)}</strong></div>`;

@@ -183,37 +183,12 @@ const LJ_echarts = ref(null);
 let myChart = null;
 let resizeObserver = null;
 
-/**
- * 根据质控状态编码获取状态名称
- * @param {Object} item - 当前质控点数据
- * @returns {String} 状态名称
- */
-const getQcStatusText = (item) => {
-  if (item.qcStatusName) {
-    return item.qcStatusName;
-  }
-  if (item.controlStatus) {
-    return item.controlStatus;
-  }
-  if (item.qcStatus == "0") {
-    return "在控";
-  }
-  if (item.qcStatus == "1") {
-    return "警告";
-  }
-  if (item.qcStatus == "2") {
-    return "失控";
-  }
+/** 质控状态编码转中文：0在控 1警告 2失控 */
+const getQcStatusLabel = (qcStatus) => {
+  if (qcStatus == "2") return "失控";
+  if (qcStatus == "1") return "警告";
+  if (qcStatus == "0") return "在控";
   return "";
-};
-
-/**
- * 获取 tooltip 中显示的失控规则
- * @param {Object} item - 当前质控点数据
- * @returns {String} 规则名称
- */
-const getRuleText = (item) => {
-  return item.ruleName || item.violatedRules || "";
 };
 
 /**
@@ -846,14 +821,13 @@ const initOrUpdateChart = () => {
           const getText = (value) => {
             return value == null ? "" : String(value);
           };
-          const qcStatusText = getQcStatusText(item);
-          const statusValue = getText(item.qcStatusName || qcStatusText);
-          const ruleValue = getText(item.ruleName || getRuleText(item));
-          const targetValue = getText(item.targetValue ?? item.target);
-          const stdDev = getText(item.stdDev ?? item.sd);
-          const dateValue = getText(item.instrumentTime || item.date || item.xData);
-          const batchValue = getText(item.batch || item.batchNo);
-          const measuredValue = getText(item.measuredValue ?? item.result);
+          const statusValue = getText(getQcStatusLabel(item.qcStatus));
+          const ruleValue = getText(item.ruleName || item.ruleIds);
+          const targetValue = getText(item.targetValue);
+          const stdDev = getText(item.stdDev);
+          const dateValue = getText(item.instrumentTime);
+          const batchValue = getText(item.batch);
+          const measuredValue = getText(item.measuredValue);
 
           // 构建 tooltip HTML
           let html = '<div style="text-align: left; line-height: 1.8;">';
@@ -864,7 +838,7 @@ const initOrUpdateChart = () => {
           }
 
           html += `<div>检验仪器: <strong>${getText(item.instrumentName)}</strong></div>`;
-          html += `<div>质控物: <strong>${getText(item.qcName || props.qcName)}</strong></div>`;
+          html += `<div>质控物: <strong>${getText(item.qcName)}</strong></div>`;
           html += `<div>质控物批号: <strong>${getText(item.batchName)}</strong></div>`;
           html += `<div>检验项目: <strong>${getText(item.itemName)}</strong></div>`;
           html += `<div>试剂: <strong>${getText(item.reagentName)}</strong></div>`;
@@ -878,9 +852,9 @@ const initOrUpdateChart = () => {
           html += `<div>检验结果: <strong>${measuredValue}</strong></div>`;
 
           let statusColor = "#000";
-          if (statusValue.includes("失控")) statusColor = "#E53935";
-          else if (statusValue.includes("警告")) statusColor = "#FF9933";
-          else if (statusValue.includes("在控")) statusColor = "#6CB542";
+          if (statusValue == "失控") statusColor = "#E53935";
+          else if (statusValue == "警告") statusColor = "#FF9933";
+          else if (statusValue == "在控") statusColor = "#6CB542";
           html += `<div>失控判定: <strong style="color: ${statusColor};">${statusValue}</strong></div>`;
           html += `<div>违反规则: <strong>${ruleValue}</strong></div>`;
           html += `<div>原始结果: <strong>${getText(item.originalInstrumentResult)}</strong></div>`;
