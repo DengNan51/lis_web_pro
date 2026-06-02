@@ -110,7 +110,7 @@ const handleSelectYq = async () => {
 
   await getQrCode({ hospitalCode: state.caData.hospital_code, orgName })
     .then((res) => {
-      const { objectId, qrCode } = res;
+      const { objectId, qrCode } = res.data;
       if (objectId && qrCode) {
         state.caData.objectId = objectId;
         state.caData.base64 = formatQrImg(qrCode);
