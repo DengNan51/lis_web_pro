@@ -66,13 +66,13 @@
       <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true" :get-list-api="getListApi" :is-loading="true">
         <!-- 检验结果插槽 -->
         <template #resultValue="{ row }">
-          <span :style="{ color: [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }">
+          <span :style="{ color: [2, 4, 6].includes(row.alertLevel) ? row.resultColor || '#D54941' : [1, 3, 5].includes(row.alertLevel) ? row.resultColor || '#3562EC' : '' }">
             {{ row.resultValue }}
           </span>
         </template>
-        <!-- 单位插槽 -->
+        <!-- 结果状态插槽 -->
         <template #resultStatus="{ row }">
-          <span :style="{ color: [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }">
+          <span :style="{ color: [2, 4, 6].includes(row.alertLevel) ? row.resultColor || '#D54941' : [1, 3, 5].includes(row.alertLevel) ? row.resultColor || '#3562EC' : '' }">
             {{ row.resultStatus }}
           </span>
         </template>
