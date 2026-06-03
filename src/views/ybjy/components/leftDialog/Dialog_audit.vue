@@ -38,6 +38,7 @@ import {
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import { ybjy_left_checkSettingQuery } from "@/api/server/ybjy/ybjy_left_yb.js";
+import { canGenerateReportAfterAudit } from "../../utils/reportGeneration.js";
 
 
 const props = defineProps({
@@ -155,6 +156,24 @@ const resetForm = () => {
   formRef.value?.clearValidate();
 };
 
+const uploadReportIfAllowedAfterAudit = async (sampleData) => {
+  if (!canGenerateReportAfterAudit(sampleData)) {
+    return;
+  }
+
+  try {
+    await openTemplatePrint({
+      rowData: sampleData,
+      silent: true,
+      silentAction: "upload",
+      showLoading: false,
+      idField: "id"
+    });
+  } catch (printError) {
+    console.error("审核报告渲染失败:", printError);
+  }
+};
+
 /**
  * 确认审核
  */
@@ -185,19 +204,7 @@ const handleConfirm = async () => {
       ElMessage.success(`${auditTypeText.value}成功`);
 
       if (props.auditType !== "firstCheck") {
-        // 审核成功后执行静默打印
-        try {
-          await openTemplatePrint({
-            rowData: currentSampleData.value,
-            silent: true,
-            silentAction: "upload",
-            showLoading: false,
-            idField: 'id',
-          });
-        } catch (printError) {
-          console.error("审核报告渲染失败:", printError);
-          // 打印失败不影响审核流程，只记录错误
-        }
+        await uploadReportIfAllowedAfterAudit(currentSampleData.value);
       } else {
         // 初审调接口判断是否审核按钮2合1
         try {
@@ -208,17 +215,7 @@ const handleConfirm = async () => {
           if (res?.code === 0 || res?.code === 200) {
             const data = res.data || {};
             if (data.isAuditSame === 1) {
-              try {
-                await openTemplatePrint({
-                  rowData: currentSampleData.value,
-                  silent: true,
-                  silentAction: "upload",
-                  showLoading: false,
-                  idField: 'id',
-                });
-              } catch (printError) {
-                console.error("审核报告渲染失败:", printError);
-              }
+              await uploadReportIfAllowedAfterAudit(currentSampleData.value);
             }
           }
         } catch (error) {
