@@ -845,11 +845,7 @@ const initOrUpdateChart = () => {
           html += `<div>批次: <strong>${getText(item.batch)}</strong></div>`;
           html += `<div>检验结果: <strong>${getText(item.measuredValue)}</strong></div>`;
 
-          let statusColor = "#000";
-          if (qcStatus == "失控") statusColor = "#E53935";
-          else if (qcStatus == "警告") statusColor = "#FF9933";
-          else if (qcStatus == "在控") statusColor = "#6CB542";
-          html += `<div>失控判定: <strong style="color: ${statusColor};">${qcStatus}</strong></div>`;
+          html += `<div>失控判定: <strong style="color: ${qcStatus == "失控" ? "#E53935" : qcStatus == "警告" ? "#FF9933" : qcStatus == "在控" ? "#6CB542" : "#000"};">${qcStatus}</strong></div>`;
           html += `<div>违反规则: <strong>${getText(item.ruleName || item.ruleIds)}</strong></div>`;
           html += `<div>原始结果: <strong>${getText(item.originalInstrumentResult)}</strong></div>`;
           html += `<div>检验方法: <strong>${getText(item.testMethod)}</strong></div>`;
