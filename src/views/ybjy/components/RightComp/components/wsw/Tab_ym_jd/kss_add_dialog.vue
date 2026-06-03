@@ -187,9 +187,9 @@ const confirm = () => {
   }
 
   const currentSampleType = props.sampleData?.sampleType;
-  // 当前样本类型为 null 时，不限制抗生素样本类型
+  // 抗生素样本类型为空时表示全样本可选，非空才和当前样本类型匹配
   if (currentSampleType) {
-    const mismatchList = selected.value.filter((row) => row.sampleType != currentSampleType);
+    const mismatchList = selected.value.filter((row) => row.sampleType && row.sampleType != currentSampleType);
     if (mismatchList.length) {
       const mismatchNames = mismatchList.map((row) => row.antibioticName || row.antibioticNameShort || "未知抗生素");
       const displayNames = mismatchNames.slice(0, 3).join("、");
