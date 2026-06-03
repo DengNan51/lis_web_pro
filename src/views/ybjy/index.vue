@@ -78,6 +78,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import { getFirstUploadReportUrl } from "@/components/templatePrint/composables/reportUploadResult";
+import { canAccessGeneratedReport, canGenerateReportAfterAudit, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
 import WebSocketClient from "@/utils/ws.js";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
@@ -532,6 +533,24 @@ const getSelectedActionIds = () => {
   return getSelectedActionSamples().map((item) => item.id);
 };
 
+const uploadReportIfAllowedAfterAudit = async (sampleData) => {
+  if (!canGenerateReportAfterAudit(sampleData)) {
+    return;
+  }
+
+  try {
+    await openTemplatePrint({
+      rowData: sampleData,
+      silent: true,
+      silentAction: "upload",
+      showLoading: false,
+      idField: "id"
+    });
+  } catch (printError) {
+    console.error("审核报告渲染失败:", printError);
+  }
+};
+
 /**
  * 处理批量操作时的危急值弹框打开
  */
@@ -554,6 +573,11 @@ const handleReportHIS = async () => {
 
   if (selectedRows.find((e) => e.status !== 4)) {
     ElMessage.warning("当前勾选数据中有未审核的数据！");
+    return;
+  }
+
+  if (selectedRows.find((e) => !hasCanGenerateReportFlag(e))) {
+    ElMessage.warning("当前勾选数据中有不允许生成报告的数据！");
     return;
   }
 
@@ -805,33 +829,23 @@ const handleInitialReview = async () => {
           groupId: selectedGroup.value.groupId
         });
 
-        // 初审调接口判断是否审核按钮2合1
-        try {
-          const res = await ybjy_left_checkSettingQuery({
-            groupId: selectedGroup.value.groupId
-          });
+        if (checkRes?.code === 200) {
+          // 初审调接口判断是否审核按钮2合1
+          try {
+            const res = await ybjy_left_checkSettingQuery({
+              groupId: selectedGroup.value.groupId
+            });
 
-          if (res?.code === 0 || res?.code === 200) {
-            const data = res.data || {};
-            if (data.isAuditSame === 1) {
-              try {
-                await openTemplatePrint({
-                  rowData: currentSampleData.value,
-                  silent: true,
-                  silentAction: "upload",
-                  showLoading: false,
-                  idField: "id"
-                });
-              } catch (printError) {
-                console.error("审核报告渲染失败:", printError);
+            if (res?.code === 0 || res?.code === 200) {
+              const data = res.data || {};
+              if (data.isAuditSame === 1) {
+                await uploadReportIfAllowedAfterAudit(leftClickSampleData.value);
               }
             }
+          } catch (error) {
+            console.error("加载审核设置失败:", error);
           }
-        } catch (error) {
-          console.error("加载审核设置失败:", error);
-        }
 
-        if (checkRes?.code === 200) {
           ElMessage.success("初审成功");
           handleDialogRefresh();
         }
@@ -881,20 +895,7 @@ const handleAudit = async () => {
 
         if (checkRes?.code === 200) {
           ElMessage.success("审核成功");
-
-          // 审核成功后执行静默打印
-          try {
-            await openTemplatePrint({
-              rowData: leftClickSampleData.value,
-              silent: true,
-              silentAction: "upload",
-              showLoading: false,
-              idField: "id"
-            });
-          } catch (printError) {
-            console.error("审核报告渲染失败:", printError);
-            // 打印失败不影响审核流程，只记录错误
-          }
+          await uploadReportIfAllowedAfterAudit(leftClickSampleData.value);
 
           handleDialogRefresh();
         }
@@ -1201,6 +1202,11 @@ const handlePrintPreview = async () => {
     return;
   }
 
+  if (!canAccessGeneratedReport(leftClickSampleData.value)) {
+    ElMessage.warning("该样本不允许生成报告");
+    return;
+  }
+
   if (leftClickSampleData.value.reportUrl) {
     // 后端返回的是 PDF 链接，使用 PDF 打印
     try {
@@ -1239,6 +1245,11 @@ const handlePrintPreview = async () => {
 const handleBatchPrintPreview = async () => {
   if (leftSelectedSamples.value.length === 0) {
     ElMessage.warning("请先勾选样本");
+    return;
+  }
+
+  if (leftSelectedSamples.value.some((row) => !canAccessGeneratedReport(row))) {
+    ElMessage.warning("当前勾选数据中有未审核或不允许生成报告的数据！");
     return;
   }
 
