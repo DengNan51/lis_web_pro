@@ -183,37 +183,12 @@ const LJ_echarts = ref(null);
 let myChart = null;
 let resizeObserver = null;
 
-/**
- * 根据质控状态编码获取状态名称
- * @param {Object} item - 当前质控点数据
- * @returns {String} 状态名称
- */
-const getQcStatusText = (item) => {
-  if (item.qcStatusName) {
-    return item.qcStatusName;
-  }
-  if (item.controlStatus) {
-    return item.controlStatus;
-  }
-  if (item.qcStatus == "0") {
-    return "在控";
-  }
-  if (item.qcStatus == "1") {
-    return "警告";
-  }
-  if (item.qcStatus == "2") {
-    return "失控";
-  }
+/** 质控状态编码转中文：0在控 1警告 2失控 */
+const getQcStatusLabel = (qcStatus) => {
+  if (qcStatus == "2") return "失控";
+  if (qcStatus == "1") return "警告";
+  if (qcStatus == "0") return "在控";
   return "";
-};
-
-/**
- * 获取 tooltip 中显示的失控规则
- * @param {Object} item - 当前质控点数据
- * @returns {String} 规则名称
- */
-const getRuleText = (item) => {
-  return item.ruleName || item.violatedRules || "";
 };
 
 /**
@@ -846,14 +821,7 @@ const initOrUpdateChart = () => {
           const getText = (value) => {
             return value == null ? "" : String(value);
           };
-          const qcStatusText = getQcStatusText(item);
-          const statusValue = getText(item.qcStatusName || qcStatusText);
-          const ruleValue = getText(item.ruleName || getRuleText(item));
-          const targetValue = getText(item.targetValue ?? item.target);
-          const stdDev = getText(item.stdDev ?? item.sd);
-          const dateValue = getText(item.instrumentTime || item.date || item.xData);
-          const batchValue = getText(item.batch || item.batchNo);
-          const measuredValue = getText(item.measuredValue ?? item.result);
+          const qcStatus = getText(getQcStatusLabel(item.qcStatus));
 
           // 构建 tooltip HTML
           let html = '<div style="text-align: left; line-height: 1.8;">';
@@ -864,25 +832,21 @@ const initOrUpdateChart = () => {
           }
 
           html += `<div>检验仪器: <strong>${getText(item.instrumentName)}</strong></div>`;
-          html += `<div>质控物: <strong>${getText(item.qcName || props.qcName)}</strong></div>`;
+          html += `<div>质控物: <strong>${getText(item.qcName)}</strong></div>`;
           html += `<div>质控物批号: <strong>${getText(item.batchName)}</strong></div>`;
           html += `<div>检验项目: <strong>${getText(item.itemName)}</strong></div>`;
           html += `<div>试剂: <strong>${getText(item.reagentName)}</strong></div>`;
           html += `<div>试剂批号: <strong>${getText(item.reagentBatchNo)}</strong></div>`;
           html += `<div>校准液: <strong>${getText(item.calibratorName)}</strong></div>`;
           html += `<div>校准液批号: <strong>${getText(item.calibratorBatchNo)}</strong></div>`;
-          html += `<div>靶值: <strong>${targetValue}</strong></div>`;
-          html += `<div>标准差: <strong>${stdDev}</strong></div>`;
-          html += `<div>检验日期: <strong>${dateValue}</strong></div>`;
-          html += `<div>批次: <strong>${batchValue}</strong></div>`;
-          html += `<div>检验结果: <strong>${measuredValue}</strong></div>`;
+          html += `<div>靶值: <strong>${getText(item.targetValue)}</strong></div>`;
+          html += `<div>标准差: <strong>${getText(item.stdDev)}</strong></div>`;
+          html += `<div>检验日期: <strong>${getText(item.instrumentTime)}</strong></div>`;
+          html += `<div>批次: <strong>${getText(item.batch)}</strong></div>`;
+          html += `<div>检验结果: <strong>${getText(item.measuredValue)}</strong></div>`;
 
-          let statusColor = "#000";
-          if (statusValue.includes("失控")) statusColor = "#E53935";
-          else if (statusValue.includes("警告")) statusColor = "#FF9933";
-          else if (statusValue.includes("在控")) statusColor = "#6CB542";
-          html += `<div>失控判定: <strong style="color: ${statusColor};">${statusValue}</strong></div>`;
-          html += `<div>违反规则: <strong>${ruleValue}</strong></div>`;
+          html += `<div>失控判定: <strong style="color: ${qcStatus == "失控" ? "#E53935" : qcStatus == "警告" ? "#FF9933" : qcStatus == "在控" ? "#6CB542" : "#000"};">${qcStatus}</strong></div>`;
+          html += `<div>违反规则: <strong>${getText(item.ruleName || item.ruleIds)}</strong></div>`;
           html += `<div>原始结果: <strong>${getText(item.originalInstrumentResult)}</strong></div>`;
           html += `<div>检验方法: <strong>${getText(item.testMethod)}</strong></div>`;
           html += `<div>结果单位: <strong>${getText(item.resultUnit)}</strong></div>`;

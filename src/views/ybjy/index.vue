@@ -476,6 +476,20 @@ const clearLeftTableSelection = () => {
   leftCompRef.value?.tableRef?.elTableRef?.clearSelection?.();
 };
 
+// Socket 推送刷新左侧列表（保留当前选中）
+const refreshLeftFromSocket = async () => {
+  await nextTick();
+  const leftComp = leftCompRef.value;
+  if (!leftComp?.refreshList) return;
+
+  const currentId = leftClickSampleData.value?.id;
+  if (currentId && leftComp.refreshListAndKeepSelection) {
+    await leftComp.refreshListAndKeepSelection(currentId);
+  } else {
+    await leftComp.refreshList();
+  }
+};
+
 /**
  * 弹框刷新回调
  */
@@ -1427,6 +1441,12 @@ const initWebSocket = () => {
     },
     onMessage: async (message) => {
       console.log("📨 [WebSocket 原始消息]", message);
+
+      const { type } = message;
+      const refreshTypes = ["MICROBE_DATA_UPDATE", "SAMPLE_IMAGE_UPDATE", "GENERAL_DATA_UPDATE"];
+      if (refreshTypes.includes(type)) {
+        await refreshLeftFromSocket();
+      }
 
       // // 刷新常规页面表格（ljz/Tab_ybjg.vue）
       //   await nextTick();
