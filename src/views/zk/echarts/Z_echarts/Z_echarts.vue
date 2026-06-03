@@ -606,13 +606,7 @@ const initChart = () => {
         const getText = (value) => {
           return value == null ? "" : String(value);
         };
-        const statusValue = getText(getQcStatusLabel(item.qcStatus));
-        const ruleValue = getText(item.ruleName || item.ruleIds);
-        const targetValue = getText(item.targetValue);
-        const stdDev = getText(item.stdDev);
-        const dateValue = getText(item.instrumentTime);
-        const batchValue = getText(item.batch);
-        const measuredValue = getText(item.measuredValue);
+        const qcStatus = getText(getQcStatusLabel(item.qcStatus));
 
         let html = '<div style="text-align:left;line-height:1.8;">';
         const samePositionPoints = collectSamePositionPoints(item, param.seriesName);
@@ -621,7 +615,7 @@ const initChart = () => {
           html += `<div style="margin-bottom:8px;font-weight:600;">重复点(${samePositionPoints.length})</div>`;
           samePositionPoints.forEach((pointInfo) => {
             const pointItem = pointInfo.item;
-            const pointMeasuredValue = getText(pointItem.measuredValue);
+            const qcStatus = getText(getQcStatusLabel(pointItem.qcStatus));
             html += `<div style="margin-top:4px;padding-top:4px;border-top:1px solid #f0f0f0;">`;
             html += `<div>系列: <strong>${getText(pointInfo.seriesName)}</strong></div>`;
             html += `<div>检验仪器: <strong>${getText(pointItem.instrumentName)}</strong></div>`;
@@ -636,8 +630,12 @@ const initChart = () => {
             html += `<div>标准差: <strong>${getText(pointItem.stdDev)}</strong></div>`;
             html += `<div>检验日期: <strong>${getText(pointItem.instrumentTime)}</strong></div>`;
             html += `<div>批次: <strong>${getText(pointItem.batch)}</strong></div>`;
-            html += `<div>检验结果: <strong>${pointMeasuredValue}</strong></div>`;
-            html += `<div>失控判定: <strong>${getText(getQcStatusLabel(pointItem.qcStatus))}</strong></div>`;
+            html += `<div>检验结果: <strong>${getText(pointItem.measuredValue)}</strong></div>`;
+            let statusColor = "#000";
+            if (qcStatus == "失控") statusColor = "#E53935";
+            else if (qcStatus == "警告") statusColor = "#FF9933";
+            else if (qcStatus == "在控") statusColor = "#6CB542";
+            html += `<div>失控判定: <strong style="color: ${statusColor};">${qcStatus}</strong></div>`;
             html += `<div>违反规则: <strong>${getText(pointItem.ruleName || pointItem.ruleIds)}</strong></div>`;
             html += `<div>原始结果: <strong>${getText(pointItem.originalInstrumentResult)}</strong></div>`;
             html += `<div>检验方法: <strong>${getText(pointItem.testMethod)}</strong></div>`;
@@ -656,13 +654,17 @@ const initChart = () => {
           html += `<div>试剂批号: <strong>${getText(item.reagentBatchNo)}</strong></div>`;
           html += `<div>校准液: <strong>${getText(item.calibratorName)}</strong></div>`;
           html += `<div>校准液批号: <strong>${getText(item.calibratorBatchNo)}</strong></div>`;
-          html += `<div>靶值: <strong>${targetValue}</strong></div>`;
-          html += `<div>标准差: <strong>${stdDev}</strong></div>`;
-          html += `<div>检验日期: <strong>${dateValue}</strong></div>`;
-          html += `<div>批次: <strong>${batchValue}</strong></div>`;
-          html += `<div>检验结果: <strong>${measuredValue}</strong></div>`;
-          html += `<div>失控判定: <strong>${statusValue}</strong></div>`;
-          html += `<div>违反规则: <strong>${ruleValue}</strong></div>`;
+          html += `<div>靶值: <strong>${getText(item.targetValue)}</strong></div>`;
+          html += `<div>标准差: <strong>${getText(item.stdDev)}</strong></div>`;
+          html += `<div>检验日期: <strong>${getText(item.instrumentTime)}</strong></div>`;
+          html += `<div>批次: <strong>${getText(item.batch)}</strong></div>`;
+          html += `<div>检验结果: <strong>${getText(item.measuredValue)}</strong></div>`;
+          let statusColor = "#000";
+          if (qcStatus == "失控") statusColor = "#E53935";
+          else if (qcStatus == "警告") statusColor = "#FF9933";
+          else if (qcStatus == "在控") statusColor = "#6CB542";
+          html += `<div>失控判定: <strong style="color: ${statusColor};">${qcStatus}</strong></div>`;
+          html += `<div>违反规则: <strong>${getText(item.ruleName || item.ruleIds)}</strong></div>`;
           html += `<div>原始结果: <strong>${getText(item.originalInstrumentResult)}</strong></div>`;
           html += `<div>检验方法: <strong>${getText(item.testMethod)}</strong></div>`;
           html += `<div>结果单位: <strong>${getText(item.resultUnit)}</strong></div>`;
