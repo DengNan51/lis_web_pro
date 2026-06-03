@@ -84,7 +84,7 @@ import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
 import DialogAddItems from "./Dialog_plcl_plxz_addItems.vue";
 import { zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
-import { ybjy_left_batchAddSample } from "@/api/server/ybjy/ybjy_left_yb.js";
+import { ybjy_left_batchAddSample, ybjy_left_getPyAndRemake } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { useDicts } from "@/hooks/useDicts";
 import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 import dayjs from "dayjs";
@@ -116,6 +116,8 @@ const dialogAddItemsRef = ref();
 const selectedSamples = ref([]);
 // 表格选中的项目
 const selectedItems = ref([]);
+// 样本备注下拉框
+const sampleRemarkContent = ref([]);
 
 // 表单数据
 const formData = reactive({
@@ -160,6 +162,17 @@ const diagnosisDefaults = computed(() => {
   }
   return [{ name: formData.diagName, displayLabel: formData.diagName }];
 });
+
+// 获取样本备注下拉选项
+const getPyAndRemake = async () => {
+  let res = await ybjy_left_getPyAndRemake({ groupId: props.groupId });
+  sampleRemarkContent.value = res.data.sampleRemarkContent.map((item) => {
+    return {
+      label: item,
+      value: item
+    };
+  });
+};
 
 /**
  * 年龄联动校验：填写年龄后，年龄单位必选
@@ -275,11 +288,19 @@ const formConfig = computed(() => [
   },
   {
     labelPosition: "left",
-    type: "input",
+    type: "select",
     label: "样本备注",
     span: 24,
     prop: "sampleRemark",
-    attrs: { type: "textarea", placeholder: "请输入", rows: 2 }
+    options: sampleRemarkContent.value,
+    attrs: {
+      placeholder: "请选择或输入",
+      clearable: true,
+      filterable: true,
+      allowCreate: true,
+      defaultFirstOption: true,
+      reserveKeyword: false
+    }
   }
 ]);
 
@@ -303,6 +324,7 @@ const open = (data = []) => {
   visible.value = true;
   selectedSamples.value = data;
   resetForm();
+  getPyAndRemake();
   console.log("批量新增申请单 - 选中的样本:", data);
 };
 

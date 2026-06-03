@@ -6,7 +6,8 @@
     <div class="dialog-content">
       <div class="tip-text">触发专家审核规则，请确认是否继续审核通过？</div>
 
-      <ShowTable ref="tableRef" :columns="columns" :data="tableData" :show-pagination="false" :max-height="400">
+      <!-- 固定表格高度，避免弹窗内内容把表格区域挤压不完整 -->
+      <ShowTable class="dialog-table" ref="tableRef" :columns="columns" :data="tableData" :pagination-is-show="false">
         <template #detailResults="{ row }">
           <template v-for="(detail, index) in row.detailResults" :key="index">
             <span v-if="detail.status === 1" style="color: #e53935">
@@ -31,7 +32,7 @@
 </template>
 
 <script setup>
-import { ref, computed } from "vue";
+import { ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 
 const dialogVisible = ref(false);
@@ -133,7 +134,11 @@ defineExpose({
   gap: 10px;
 }
 
-:deep(.show-table) {
+.dialog-table {
+  height: 400px;
+}
+
+:deep(.dialog-table) {
   .el-table {
     font-size: 13px;
   }
