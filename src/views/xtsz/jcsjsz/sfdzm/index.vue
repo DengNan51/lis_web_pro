@@ -13,6 +13,7 @@
             <el-empty v-if="dictionaryTypeList.length === 0" description="暂无字典类型" :image-size="60" />
           </div>
         </div>
+        <div class="divider-line"></div>
         <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
           <div class="flex justify-between pb-3">
             <div class="flex">
@@ -235,5 +236,11 @@ onMounted(() => {
 
 .type-item:hover {
   background: #f5f7fa;
+}
+
+.divider-line {
+  width: 1px;
+  flex-shrink: 0;
+  background: #e5e6eb;
 }
 </style>
