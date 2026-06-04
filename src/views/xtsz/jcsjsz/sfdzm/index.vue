@@ -20,24 +20,24 @@
           </div>
           <div class="table-wrap">
             <el-table class="flex-1" v-loading="loading" :data="tableData" height="100%" border highlight-current-row :header-cell-style="{ background: '#eef3ff', color: '#333' }">
-              <el-table-column prop="code" label="平台编码" min-width="140" align="center">
+              <el-table-column prop="code" label="LIS编码" min-width="140" align="center">
                 <template #default="{ row }">
-                  <el-input v-model="row.code" placeholder="" />
+                  <el-input v-model="row.code" placeholder="" readonly />
                 </template>
               </el-table-column>
-              <el-table-column prop="platformName" label="平台名称" min-width="220">
+              <el-table-column prop="itemName" label="LIS名称" min-width="220">
                 <template #default="{ row }">
-                  <el-input v-model="row.platformName" placeholder="" />
+                  <searchSelectVal v-model="row.itemName" placeholder="" :httpFn="getLisOptions" :sendData="{ type: query.type }" label="name" value="name" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="getLisDefaults(row)" @change="(value, item) => handleLisChange(row, item)" />
                 </template>
               </el-table-column>
-              <el-table-column prop="mutualCode" label="检查检验互认编码" min-width="180">
+              <el-table-column prop="matchCode1" label="集成平台编码" min-width="180">
                 <template #default="{ row }">
-                  <el-input v-model="row.mutualCode" placeholder="" />
+                  <el-input v-model="row.matchCode1" placeholder="" readonly />
                 </template>
               </el-table-column>
-              <el-table-column prop="tname" label="检查检验互认名称" min-width="240">
+              <el-table-column prop="tname" label="集成平台名称" min-width="240">
                 <template #default="{ row }">
-                  <el-input v-model="row.tname" placeholder="" />
+                  <searchSelectVal v-model="row.tname" placeholder="" :httpFn="getPlatformOptions" :sendData="{ type: query.type }" label="name" value="name" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="getPlatformDefaults(row)" @change="(value, item) => handlePlatformChange(row, item)" />
                 </template>
               </el-table-column>
               <el-table-column prop="mainFlag" label="主对照标识" width="120" align="center">
@@ -46,8 +46,8 @@
                 </template>
               </el-table-column>
               <el-table-column label="操作" width="100" align="center">
-                <template #default="{ $index }">
-                  <el-button type="danger" size="small" @click="handleDelete($index)">删除</el-button>
+                <template #default="{ $index, row }">
+                  <el-button type="danger" size="small" @click="handleDelete($index, row)">删除</el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -63,11 +63,8 @@
 import { ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import Pagination from "@/components/pagination/index.vue";
-import {
-  getDictTypeList,
-  getQueryPage,
-  getSave
-} from "@/api/server/xtsz/jcsjsz/sfdzm.js";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import { getDictTypeList, getQueryPage, getSave, getSyncTableInfo, getSyncInfoPage, getQueryLisInfoPage, getAutoMatch, getDeleteMatchcode } from "@/api/server/xtsz/jcsjsz/sfdzm.js";
 
 const query = ref({ type: "", keyword: "", dateSourceId: "" });
 const tableData = ref([]);
@@ -90,22 +87,65 @@ const PaginationChange = ({ page, size }) => {
 
 // 函数说明：统一补齐表格行字段，保证页面编辑结构稳定
 const formatTableRow = (row = {}) => {
-  const mainValue = row.mainFlag || row.mainFlag == 0
-    ? row.mainFlag
-    : row.mainMark || row.mainMark == 0
-      ? row.mainMark
-      : row.main || row.main == 0
-        ? row.main
-        : 0;
+  const mainValue = row.mainFlag || row.mainFlag == 0 ? row.mainFlag : row.mainMark || row.mainMark == 0 ? row.mainMark : row.main || row.main == 0 ? row.main : 0;
 
   return {
     ...row,
     code: row.code || "",
-    platformName: row.platformName || row.itemName || "",
-    mutualCode: row.mutualCode || row.matchCode || "",
+    itemName: row.itemName || "",
+    matchCode1: row.matchCode1 || "",
     tname: row.tname || "",
+    dictType: row.dictType || query.value.type || "",
     mainFlag: Number(mainValue) == 1 ? 1 : 0
   };
+};
+
+// 函数说明：查询LIS下拉数据
+const getLisOptions = (data) => {
+  return getQueryLisInfoPage(data);
+};
+
+// 函数说明：查询平台下拉数据
+const getPlatformOptions = (data) => {
+  return getSyncInfoPage(data);
+};
+
+// 函数说明：LIS下拉默认回显项
+const getLisDefaults = (row) => {
+  if (!row.code && !row.itemName) {
+    return [];
+  }
+  return [{ code: row.code, name: row.itemName }];
+};
+
+// 函数说明：平台下拉默认回显项
+const getPlatformDefaults = (row) => {
+  if (!row.matchCode1 && !row.tname) {
+    return [];
+  }
+  return [{ code: row.matchCode1, name: row.tname }];
+};
+
+// 函数说明：选择LIS项后回填编码和名称
+const handleLisChange = (row, item) => {
+  if (!item) {
+    row.code = "";
+    row.itemName = "";
+    return;
+  }
+  row.code = item.code || "";
+  row.itemName = item.name || "";
+};
+
+// 函数说明：选择平台项后回填编码和名称
+const handlePlatformChange = (row, item) => {
+  if (!item) {
+    row.matchCode1 = "";
+    row.tname = "";
+    return;
+  }
+  row.matchCode1 = item.code || "";
+  row.tname = item.name || "";
 };
 
 // 函数说明：查询当前分类分页数据
@@ -142,9 +182,10 @@ const handleAdd = () => {
   const newRow = formatTableRow({
     id: `local_${localRowSeed.value}`,
     code: "",
-    platformName: "",
-    mutualCode: "",
+    itemName: "",
+    matchCode1: "",
     tname: "",
+    dictType: query.value.type,
     mainFlag: 0,
     _isLocal: 1
   });
@@ -152,12 +193,23 @@ const handleAdd = () => {
   pagination.value.total += 1;
 };
 
-// 函数说明：删除当前页指定行，新增行和接口行都先本地删除
-const handleDelete = (index) => {
-  tableData.value.splice(index, 1);
-  if (pagination.value.total > 0) {
-    pagination.value.total -= 1;
+// 函数说明：删除当前页指定行，本地新增直接删，接口数据调删除接口
+const handleDelete = async (index, row) => {
+  if (row._isLocal) {
+    tableData.value.splice(index, 1);
+    if (pagination.value.total > 0) {
+      pagination.value.total -= 1;
+    }
+    return;
   }
+
+  const response = await getDeleteMatchcode(row.id);
+  if (response.code == 200) {
+    ElMessage.success("删除成功");
+    loadList();
+    return;
+  }
+  ElMessage.error(response.message || "删除失败");
 };
 
 // 函数说明：调用现有保存接口提交当前页数据
@@ -170,8 +222,7 @@ const saveAll = async () => {
 
     const saveParams = tableData.value.map((item) => ({
       ...item,
-      itemName: item.platformName,
-      matchCode: item.mutualCode,
+      dictType: query.value.type,
       mainFlag: item.mainFlag
     }));
 
@@ -187,14 +238,26 @@ const saveAll = async () => {
   }
 };
 
-// 函数说明：自动对照接口未提供，当前仅保留按钮占位
-const handleAutoMatch = () => {
-  ElMessage.warning("自动对照接口待补充");
+// 函数说明：自动对照后刷新当前列表
+const handleAutoMatch = async () => {
+  const response = await getAutoMatch(query.value.type);
+  if (response.code == 200) {
+    ElMessage.success(response.data?.message || response.message || "自动对照成功");
+    loadList();
+    return;
+  }
+  ElMessage.error(response.message || "自动对照失败");
 };
 
-// 函数说明：同步接口未提供，当前仅保留按钮占位
-const handleSync = () => {
-  ElMessage.warning("同步接口待补充");
+// 函数说明：同步平台数据后刷新当前列表
+const handleSync = async () => {
+  const response = await getSyncTableInfo(query.value.type);
+  if (response.code == 200) {
+    ElMessage.success(response.data?.message || response.message || "同步成功");
+    loadList();
+    return;
+  }
+  ElMessage.error(response.message || "同步失败");
 };
 
 // 函数说明：切换左侧分类后重置分页并刷新表格
@@ -265,7 +328,7 @@ onMounted(() => {
   padding: 0 12px;
   border-radius: 4px;
   cursor: pointer;
-  color: rgba(0, 0, 0, .85);
+  color: rgba(0, 0, 0, 0.85);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

@@ -26,6 +26,41 @@ export const getSave = (data) => {
   });
 };
 
+// 同步平台数据
+export const getSyncTableInfo = (type) => {
+  return http.request("post", "/esb/dict/syncTableInfo", {
+    params: { type: type }
+  });
+};
+
+// 查询平台数据下拉
+export const getSyncInfoPage = (data) => {
+  return http.request("post", "/esb/dict/syncInfo/query/page", {
+    data: data
+  });
+};
+
+// 查询LIS数据下拉
+export const getQueryLisInfoPage = (data) => {
+  return http.request("post", "/sysMatchcode/queryLisInfo/page", {
+    data: data
+  });
+};
+
+// 自动对照
+export const getAutoMatch = (type) => {
+  return http.request("post", "/sysMatchcode/autoMatch", {
+    params: { type: type }
+  });
+};
+
+// 删除对码
+export const getDeleteMatchcode = (id) => {
+  return http.request("post", "/sysMatchcode/delete", {
+    params: { id: id }
+  });
+};
+
 // 复制对照
 export const getCopyMatchcode = (data) => {
   return http.request("post", "/sysMatchcode/copyMatchcode", {
