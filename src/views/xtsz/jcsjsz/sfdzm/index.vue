@@ -20,24 +20,42 @@
           </div>
           <div class="table-wrap">
             <el-table class="flex-1" v-loading="loading" :data="tableData" height="100%" border highlight-current-row :header-cell-style="{ background: '#eef3ff', color: '#333' }">
-              <el-table-column prop="code" label="LIS编码" min-width="140" align="center">
-                <template #default="{ row }">
-                  <el-input v-model="row.code" placeholder="" readonly />
-                </template>
-              </el-table-column>
+              <el-table-column prop="code" label="LIS编码" min-width="140" align="center"></el-table-column>
               <el-table-column prop="itemName" label="LIS名称" min-width="220">
                 <template #default="{ row }">
-                  <searchSelectVal v-model="row.itemName" placeholder="" :httpFn="getLisOptions" :sendData="{ type: query.type }" label="name" value="name" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="getLisDefaults(row)" @change="(value, item) => handleLisChange(row, item)" />
+                  <searchSelectVal
+                    v-model="row.itemName"
+                    placeholder=""
+                    :httpFn="getLisOptions"
+                    :sendData="{ type: query.type }"
+                    label="name"
+                    value="name"
+                    listName="records"
+                    pageSizeKey="pageSize"
+                    pageKey="pageNum"
+                    :includeKeyword="true"
+                    :defaults="getLisDefaults(row)"
+                    @change="(value, item) => handleLisChange(row, item)"
+                  />
                 </template>
               </el-table-column>
-              <el-table-column prop="matchCode1" label="集成平台编码" min-width="180">
-                <template #default="{ row }">
-                  <el-input v-model="row.matchCode1" placeholder="" readonly />
-                </template>
-              </el-table-column>
+              <el-table-column prop="matchCode1" label="集成平台编码" min-width="180"></el-table-column>
               <el-table-column prop="tname" label="集成平台名称" min-width="240">
                 <template #default="{ row }">
-                  <searchSelectVal v-model="row.tname" placeholder="" :httpFn="getPlatformOptions" :sendData="{ type: query.type }" label="name" value="name" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="getPlatformDefaults(row)" @change="(value, item) => handlePlatformChange(row, item)" />
+                  <searchSelectVal
+                    v-model="row.tname"
+                    placeholder=""
+                    :httpFn="getPlatformOptions"
+                    :sendData="{ type: query.type }"
+                    label="name"
+                    value="name"
+                    listName="records"
+                    pageSizeKey="pageSize"
+                    pageKey="pageNum"
+                    :includeKeyword="true"
+                    :defaults="getPlatformDefaults(row)"
+                    @change="(value, item) => handlePlatformChange(row, item)"
+                  />
                 </template>
               </el-table-column>
               <el-table-column prop="mainFlag" label="主对照标识" width="120" align="center">
@@ -222,6 +240,10 @@ const saveAll = async () => {
 
     const saveParams = tableData.value.map((item) => ({
       ...item,
+      code: item.code || "",
+      itemName: item.itemName || "",
+      matchCode1: item.matchCode1 || "",
+      tname: item.tname || "",
       dictType: query.value.type,
       mainFlag: item.mainFlag
     }));
