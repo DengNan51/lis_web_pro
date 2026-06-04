@@ -61,9 +61,9 @@ export const getUserBatchDisable = (data) => {
   });
 };
 
-// 同步字典信息到 sys_dict（type 仅允许传一个类型：dept / icd / sample_type）
-export const syncDictInfo = (data) => {
-  return http.request("post", "/esb/dict/syncDictInfo", {
+// 同步科室表数据到字典
+export const syncDeptTableInfo = (data) => {
+  return http.request("post", "/esb/dict/syncDeptTableInfo", {
     data
   });
 };
