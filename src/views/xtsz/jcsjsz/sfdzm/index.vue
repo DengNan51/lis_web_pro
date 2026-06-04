@@ -14,9 +14,9 @@
         <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
           <div class="toolbar-wrap">
             <zy-button type="primary" @click="handleAdd">添加</zy-button>
-            <zy-button type="primary" @click="saveAll">保存</zy-button>
-            <zy-button type="primary" @click="handleAutoMatch">自动对照</zy-button>
-            <zy-button type="primary" @click="handleSync">同步</zy-button>
+            <zy-button type="primary" :loading="saveLoading" @click="saveAll">保存</zy-button>
+            <zy-button type="primary" :loading="autoMatchLoading" @click="handleAutoMatch">自动对照</zy-button>
+            <zy-button type="primary" :loading="syncLoading" @click="handleSync">同步</zy-button>
           </div>
           <div class="table-wrap">
             <el-table class="flex-1" v-loading="loading" :data="tableData" height="100%" border :header-cell-style="{ background: '#eef3ff', color: '#333' }">
@@ -87,6 +87,9 @@ import { getDictTypeList, getQueryPage, getSave, getSyncTableInfo, getSyncInfoPa
 const query = ref({ type: "", keyword: "", dateSourceId: "" });
 const tableData = ref([]);
 const loading = ref(false);
+const saveLoading = ref(false);
+const autoMatchLoading = ref(false);
+const syncLoading = ref(false);
 const localRowSeed = ref(0);
 const pagination = ref({
   total: 0,
@@ -242,6 +245,7 @@ const handleDelete = async (index, row) => {
 // 函数说明：调用现有保存接口提交当前页数据
 const saveAll = async () => {
   try {
+    saveLoading.value = true;
     if (tableData.value.length == 0) {
       ElMessage.warning("没有数据需要保存");
       return;
@@ -266,29 +270,41 @@ const saveAll = async () => {
     ElMessage.error(response.message || "保存失败");
   } catch (error) {
     console.error("保存失败:", error);
+  } finally {
+    saveLoading.value = false;
   }
 };
 
 // 函数说明：自动对照后刷新当前列表
 const handleAutoMatch = async () => {
-  const response = await getAutoMatch(query.value.type);
-  if (response.code == 200) {
-    ElMessage.success(response.data?.message || response.message || "自动对照成功");
-    loadList();
-    return;
+  try {
+    autoMatchLoading.value = true;
+    const response = await getAutoMatch(query.value.type);
+    if (response.code == 200) {
+      ElMessage.success(response.data?.message || response.message || "自动对照成功");
+      loadList();
+      return;
+    }
+    ElMessage.error(response.message || "自动对照失败");
+  } finally {
+    autoMatchLoading.value = false;
   }
-  ElMessage.error(response.message || "自动对照失败");
 };
 
 // 函数说明：同步平台数据后刷新当前列表
 const handleSync = async () => {
-  const response = await getSyncTableInfo(query.value.type);
-  if (response.code == 200) {
-    ElMessage.success(response.data?.message || response.message || "同步成功");
-    loadList();
-    return;
+  try {
+    syncLoading.value = true;
+    const response = await getSyncTableInfo(query.value.type);
+    if (response.code == 200) {
+      ElMessage.success(response.data?.message || response.message || "同步成功");
+      loadList();
+      return;
+    }
+    ElMessage.error(response.message || "同步失败");
+  } finally {
+    syncLoading.value = false;
   }
-  ElMessage.error(response.message || "同步失败");
 };
 
 // 函数说明：切换左侧分类后重置分页并刷新表格
