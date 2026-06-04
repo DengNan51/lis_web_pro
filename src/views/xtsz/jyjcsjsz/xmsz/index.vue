@@ -170,8 +170,13 @@ const getListApi = async (params) => {
   return res;
 };
 
-const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword }, reset);
+// 刷新左侧列表，保存场景可保留当前选中行
+const refreshTable = async (reset = false, keepCurrentRow = false, targetId = "") => {
+  await tableRef.value?.getList({ keyword: query.keyword }, reset);
+  if (!keepCurrentRow || !targetId) return;
+  const row = tableRef.value?.tableData?.find((item) => item.id == targetId);
+  selectedRow.value = row || selectedRow.value;
+  tableRef.value?.elTableRef?.setCurrentRow(row);
 };
 
 const resetQuery = () => {
@@ -203,9 +208,8 @@ const handleAdd = () => {
 };
 
 const onChildSave = () => {
-  selectedRow.value = null;
   isAdding.value = false;
-  refreshTable();
+  refreshTable(false, true, selectedRow.value?.id);
 };
 
 const handleDeleteCurrent = async () => {
