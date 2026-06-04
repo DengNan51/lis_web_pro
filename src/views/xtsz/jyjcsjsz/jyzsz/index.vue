@@ -47,7 +47,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, computed } from "vue";
+import { ref, reactive, onMounted, computed, nextTick } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -96,8 +96,19 @@ const columns = [
 
 // 列表由 ShowTable + jyzsz_getTableList 直接驱动
 
-const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword }, reset);
+// 刷新左侧列表，保存场景可保留当前选中行
+const refreshTable = async (reset = false) => {
+  await tableRef.value?.getList({ keyword: query.keyword }, reset);
+};
+
+// 刷新后回选当前行
+const restoreSelectedRow = async (targetId) => {
+  if (!targetId) return;
+  await nextTick();
+  const row = tableRef.value?.tableData?.find((item) => item.id == targetId);
+  if (!row) return;
+  selectedRow.value = row;
+  tableRef.value?.elTableRef?.setCurrentRow(row);
 };
 
 const onRowClick = (row) => {
@@ -119,10 +130,11 @@ const handleAdd = () => {
   activeTab.value = "Jbxx";
 };
 
-const onChildSave = () => {
-  selectedRow.value = null;
+const onChildSave = async () => {
+  const targetId = selectedRow.value?.id;
   isAdding.value = false;
-  refreshTable();
+  await refreshTable();
+  await restoreSelectedRow(targetId);
 };
 
 const addPhraseRow = () => {

@@ -127,12 +127,12 @@ const state = reactive({
 const cdqxRef = ref(null)
 const refreshRoleListChange = async (val) => {
   console.log("currentUserId.value", currentUserId.value);
-  await getUserList();
+  await getUserList(true);
   // state.currentRow = null
   nextTick(() => {
     // 回显选中数据
     let row = state.leftTableData.find((item) => item.id === currentUserId.value);
-    tableRef.value.setCurrentRow(row);
+    tableRef.value?.setCurrentRow(row);
     if (val == 'cdqx') {
     cdqxRef.value.setTreeCheckedKeys(); 
     }
@@ -287,7 +287,8 @@ const handleRowClick = (row) => {
 };
 
 // 获取左侧表格数据
-const getUserList = async () => {
+// 获取左侧用户列表
+const getUserList = async (keepCurrentRow = false) => {
   const params = {
     pageNum: paginationInfo.pageNum,
     pageSize: paginationInfo.pageSize,
@@ -315,16 +316,20 @@ const getUserList = async () => {
       }));
       state.leftTableData = processedData ||[]
       paginationInfo.total = Number(res.data.total);
-      // 刷新后清除选中状态
-      currentUserId.value = null;
-      state.currentRow = null;
+      // 保存后刷新时保留当前选中行
+      if (!keepCurrentRow) {
+        currentUserId.value = null;
+        state.currentRow = null;
+      }
       isAdd.value = false;
     })
     .catch((error) => {
       console.error("error:", error);
       state.leftTableData = [];
-      currentUserId.value = null;
-      state.currentRow = null;
+      if (!keepCurrentRow) {
+        currentUserId.value = null;
+        state.currentRow = null;
+      }
     });
 };
 //重置

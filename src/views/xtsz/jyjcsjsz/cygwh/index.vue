@@ -118,10 +118,18 @@ const columns = [
   { prop: "status", label: "是否启用", width: 110 }
 ];
 
-const refreshTable = (reset = false) => {
-  selectedRow.value = null;
+// 刷新左侧列表，保存场景可保留当前选中行
+const refreshTable = (reset = false, keepCurrentRow = false) => {
+  if (!keepCurrentRow) {
+    selectedRow.value = null;
+  }
   isAdding.value = false;
-  tableRef.value?.getList({ keyword: query.keyword }, reset);
+  const currentRowId = selectedRow.value?.id;
+  tableRef.value?.getList({ keyword: query.keyword }, reset).then(() => {
+    if (!keepCurrentRow || !currentRowId) return;
+    const row = tableRef.value?.tableData?.find((item) => item.id == currentRowId);
+    tableRef.value?.elTableRef?.setCurrentRow(row);
+  });
 };
 
 const onRowClick = async (row) => {
@@ -166,9 +174,8 @@ const handleSave = async () => {
     const res = await cygwh_save(payload);
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("保存成功");
-      selectedRow.value = null;
       isAdding.value = false;
-      refreshTable();
+      refreshTable(false, true);
     }
   } catch (e) {}
 };

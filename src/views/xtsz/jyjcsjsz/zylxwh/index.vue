@@ -95,8 +95,13 @@ const columns = [
 ];
 
 // 数据源
-const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword }, reset);
+// 刷新左侧列表，保存场景可保留当前选中行
+const refreshTable = async (reset = false, keepCurrentRow = false, targetId = "") => {
+  await tableRef.value?.getList({ keyword: query.keyword }, reset);
+  if (!keepCurrentRow || !targetId) return;
+  const row = tableRef.value?.tableData?.find((item) => item.id == targetId);
+  selectedRow.value = row || selectedRow.value;
+  tableRef.value?.elTableRef?.setCurrentRow(row);
 };
 
 const onRowClick = async (row) => {
@@ -122,9 +127,8 @@ const handleSave = async () => {
     await formRef.value?.validate?.();
     const res = await zylxwh_save({ ...form });
     ElMessage.success("保存成功");
-    selectedRow.value = null;
     isAdding.value = false;
-    refreshTable();
+    await refreshTable(false, true, res?.data?.id || selectedRow.value?.id || form.id);
   } catch (e) {
     console.error(e);
   } finally {

@@ -1,62 +1,71 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
-    <div class="flex justify-between p-3 pb-0">
-      <div class="flex">
-        <div class="flex items-center mr-2">
-          <span class="mr-2 text-[rgba(0,0,0,.6)] text-[14px]">字典类型</span>
-          <el-select v-model="query.type" class="w-[160px]" placeholder="请选择" clearable>
-            <el-option v-for="(item,index) in dictionaryTypeList" :key="index" :label="item.name" :value="item.type" />
-          </el-select>
-        </div>
-        <el-input class="w-[300px] mr-3" v-model="query.keyword" placeholder="名称/编码" clearable @change="refresh()" />
-        <el-button type="primary" @click="refresh()">查询</el-button>
-        <el-button @click="resetQuery">重置</el-button>
-      </div>
-      <div class="flex">
-        <el-button type="primary" plain @click="openCopyDialog">复制对照</el-button>
-        <zy-button type="primary" @click="saveAll">保存</zy-button>
-      </div>
-    </div>
     <div class="flex-1 min-h-0 p-3">
-      <div class="h-full flex flex-col overflow-hidden border border-[#e5e6eb] rounded-md">
-        <el-table class="flex-1" v-loading="loading" :data="tableData" height="100%" border highlight-current-row :header-cell-style="{ background: '#f7f8fa', color: '#333' }">
-          <el-table-column type="index" label="行号" width="70" />
-          <el-table-column prop="itemName" label="项目名称" min-width="160" show-overflow-tooltip />
-          <el-table-column prop="code" label="项目编码" min-width="160" />
-          <el-table-column prop="nameShort" label="项目简称" min-width="160">
-            <template #default="{ row }">
-              {{ row.nameShort }}
-            </template>
-          </el-table-column>
-          <!-- 动态列：项目简称和对照名称之间的列 -->
-          <el-table-column 
-            v-for="col in dynamicColumns" 
-            :key="col.property"
-            :prop="col.property" 
-            :label="col.label" 
-            min-width="160"
-          >
-            <template #default="{ row }">
-              <el-input v-model="row[col.property]" placeholder="" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="tname" label="对照名称" min-width="160">
-            <template #default="{ row }">
-              <el-input v-model="row.tname" placeholder="" />
-            </template>
-          </el-table-column>
-          <el-table-column prop="matchType" label="对照类型" width="120">
-            <template #default="{ row }">
-              <el-select v-model="row.matchType" class="w-full">
-                <el-option label="进出" value="1" />
-                <el-option label="进" value="2" />
-                <el-option label="出" value="3" />
-              </el-select>
-            </template>
-          </el-table-column>
-        </el-table>
-      <Pagination :total="pagination.total" :page="pagination.pageNum" :size="pagination.pageSize" @onChange="PaginationChange" :pageSizes="pagination.pageSizes"/>
-        
+      <div class="h-full flex gap-3 overflow-hidden">
+        <div class="w-[240px] h-full flex flex-col overflow-hidden border border-[#e5e6eb] rounded-md bg-white">
+          <!--<div class="px-3 py-3 border-b border-[#f2f3f5]">-->
+          <!--  <div class="text-[14px] text-[rgba(0,0,0,.6)]">字典类型</div>-->
+          <!--</div>-->
+          <div class="flex-1 overflow-auto p-2">
+            <div v-for="(item, index) in dictionaryTypeList" :key="index" class="type-item" :class="{ active: query.type == item.type }" @click="handleTypeClick(item)">
+              {{ item.name }}
+            </div>
+            <el-empty v-if="dictionaryTypeList.length === 0" description="暂无字典类型" :image-size="60" />
+          </div>
+        </div>
+        <div class="divider-line"></div>
+        <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+          <div class="flex justify-between pb-3">
+            <div class="flex">
+              <el-input class="w-[300px] mr-3" v-model="query.keyword" placeholder="名称/编码" clearable @change="refresh()" />
+              <el-button type="primary" @click="refresh()">查询</el-button>
+              <el-button @click="resetQuery">重置</el-button>
+            </div>
+            <div class="flex">
+              <el-button type="primary" plain @click="openCopyDialog">复制对照</el-button>
+              <zy-button type="primary" @click="saveAll">保存</zy-button>
+            </div>
+          </div>
+          <div class="flex-1 min-h-0 overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col">
+            <el-table class="flex-1" v-loading="loading" :data="tableData" height="100%" border highlight-current-row :header-cell-style="{ background: '#f7f8fa', color: '#333' }">
+              <el-table-column type="index" label="行号" width="70" />
+              <el-table-column prop="itemName" label="项目名称" min-width="160" show-overflow-tooltip />
+              <el-table-column prop="code" label="项目编码" min-width="160" />
+              <el-table-column prop="nameShort" label="项目简称" min-width="160">
+                <template #default="{ row }">
+                  {{ row.nameShort }}
+                </template>
+              </el-table-column>
+              <!-- 动态列：项目简称和对照名称之间的列 -->
+              <el-table-column
+                v-for="col in dynamicColumns"
+                :key="col.property"
+                :prop="col.property"
+                :label="col.label"
+                min-width="160"
+              >
+                <template #default="{ row }">
+                  <el-input v-model="row[col.property]" placeholder="" />
+                </template>
+              </el-table-column>
+              <el-table-column prop="tname" label="对照名称" min-width="160">
+                <template #default="{ row }">
+                  <el-input v-model="row.tname" placeholder="" />
+                </template>
+              </el-table-column>
+              <el-table-column prop="matchType" label="对照类型" width="120">
+                <template #default="{ row }">
+                  <el-select v-model="row.matchType" class="w-full">
+                    <el-option label="进出" value="1" />
+                    <el-option label="进" value="2" />
+                    <el-option label="出" value="3" />
+                  </el-select>
+                </template>
+              </el-table-column>
+            </el-table>
+            <Pagination :total="pagination.total" :page="pagination.pageNum" :size="pagination.pageSize" @onChange="PaginationChange" :pageSizes="pagination.pageSizes" />
+          </div>
+        </div>
       </div>
     </div>
 
@@ -66,7 +75,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import Pagination from "@/components/pagination/index.vue";
 import {
@@ -74,16 +83,14 @@ import {
   getQueryPage, //  分页查询
   getSave, //  保存
   getTableColName, //  查询表列名
-  getByDataSource, //  按数据源系统查询对照码（复制对照弹框中的表数据）
 } from "@/api/server/xtsz/jcsjsz/sfdzm.js";
-import { LOCAL_DICTS } from "@/stores/localDicts";
 import TableDialog from './tableDialog.vue';
-const query = reactive({ type: "", keyword: "", dateSourceId: "" });
+const query = ref({ type: "", keyword: "", dateSourceId: "" });
 const tableData = ref([]);
 const copyDlgVisible = ref(false);
 const dynamicColumns = ref([]); // 动态列配置
 const loading = ref(false);
-const pagination = reactive({
+const pagination = ref({
    total : 0,
    pageNum: 1,
    pageSize: 25,
@@ -91,8 +98,8 @@ const pagination = reactive({
    });
 // 分页器
 const PaginationChange = ({ page, size }) => {
-  pagination.pageNum = page;
-  pagination.pageSize = size;
+  pagination.value.pageNum = page;
+  pagination.value.pageSize = size;
   loadList();
 };
 // 加载动态列配置
@@ -115,15 +122,15 @@ const loadList = async () => {
   try {
     loading.value = true;
     const params = {
-      pageNum: pagination.pageNum,
-      pageSize: pagination.pageSize,
-      keyword: query.keyword,
-      type: query.type,
+      pageNum: pagination.value.pageNum,
+      pageSize: pagination.value.pageSize,
+      keyword: query.value.keyword,
+      type: query.value.type,
     };
     const response = await getQueryPage(params);
     if (response.code === 200 && response.data?.records) {
       tableData.value = response.data.records;
-      pagination.total =response.data.total? Number(response.data.total) : 0
+      pagination.value.total =response.data.total? Number(response.data.total) : 0
     } else {
       ElMessage.error(response.message || '获取数据失败');
       tableData.value = [];
@@ -143,10 +150,10 @@ const refresh = () => {
 
 // 重置查询条件
 const resetQuery = () => {
-  query.keyword = "";
-  query.dateSourceId = "";
-  pagination.pageNum = 1
-  pagination.pageSize = 25
+  query.value.keyword = "";
+  query.value.dateSourceId = "";
+  pagination.value.pageNum = 1
+  pagination.value.pageSize = 25
   loadList();
 };
 
@@ -180,24 +187,60 @@ const handleCopyApplied = (updatedData) => {
   loadList();
 };
 const dictionaryTypeList =ref([])
-const getDictsSelect = () => {
-  getDictTypeList({}).then((res) => {
-   if (res.code == 200) {
-    dictionaryTypeList.value = res.data ||[]
-   }else{
-    dictionaryTypeList.value = []
-   }
-  })
+// 点击左侧字典类型，切换当前查询类型并刷新列表
+const handleTypeClick = (item) => {
+  query.value.type = item.type;
+  pagination.value.pageNum = 1
+  loadList();
+};
+// 加载左侧字典类型，默认选中第一项并刷新右侧列表
+const getDictsSelect = async () => {
+  const res = await getDictTypeList({});
+  if (res.code == 200) {
+    dictionaryTypeList.value = res.data || []
+    if (!query.value.type && dictionaryTypeList.value.length > 0) {
+      query.value.type = dictionaryTypeList.value[0].type;
+    }
+    loadList();
+    return;
+  }
+  dictionaryTypeList.value = []
 }
 onMounted(() => {
-  getDictsSelect()
+  void getDictsSelect()
   loadDynamicColumns();
-  loadList();
 });
 </script>
 
 <style scoped>
 .el-table {
   --el-table-border: 1px solid #e5e6eb;
+}
+
+.type-item {
+  height: 36px;
+  line-height: 36px;
+  padding: 0 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  color: rgba(0, 0, 0, .85);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.type-item.active {
+  background: #dfe7ff;
+  color: #325ce8;
+}
+
+.type-item:hover {
+  background: #f5f7fa;
+}
+
+.divider-line {
+  width: 1px;
+  flex-shrink: 0;
+  background: #e5e6eb;
 }
 </style>
