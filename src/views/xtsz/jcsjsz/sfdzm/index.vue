@@ -2,64 +2,52 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="flex-1 min-h-0 p-3">
       <div class="h-full flex gap-3 overflow-hidden">
-        <div class="w-[240px] h-full flex flex-col overflow-hidden border border-[#e5e6eb] rounded-md bg-white">
-          <!--<div class="px-3 py-3 border-b border-[#f2f3f5]">-->
-          <!--  <div class="text-[14px] text-[rgba(0,0,0,.6)]">字典类型</div>-->
-          <!--</div>-->
-          <div class="flex-1 overflow-auto p-2">
+        <div class="left-panel">
+          <div class="left-panel-body">
             <div v-for="(item, index) in dictionaryTypeList" :key="index" class="type-item" :class="{ active: query.type == item.type }" @click="handleTypeClick(item)">
               {{ item.name }}
             </div>
-            <el-empty v-if="dictionaryTypeList.length === 0" description="暂无字典类型" :image-size="60" />
+            <el-empty v-if="dictionaryTypeList.length == 0" description="暂无字典类型" :image-size="60" />
           </div>
         </div>
         <div class="divider-line"></div>
         <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
-          <div class="flex justify-between pb-3">
-            <div class="flex">
-              <el-input class="w-[300px] mr-3" v-model="query.keyword" placeholder="名称/编码" clearable @change="refresh()" />
-              <el-button type="primary" @click="refresh()">查询</el-button>
-              <el-button @click="resetQuery">重置</el-button>
-            </div>
-            <div class="flex">
-              <el-button type="primary" plain @click="openCopyDialog">复制对照</el-button>
-              <zy-button type="primary" @click="saveAll">保存</zy-button>
-            </div>
+          <div class="toolbar-wrap">
+            <zy-button type="primary" @click="handleAdd">添加</zy-button>
+            <zy-button type="primary" @click="saveAll">保存</zy-button>
+            <zy-button type="primary" @click="handleAutoMatch">自动对照</zy-button>
+            <zy-button type="primary" @click="handleSync">同步</zy-button>
           </div>
-          <div class="flex-1 min-h-0 overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col">
-            <el-table class="flex-1" v-loading="loading" :data="tableData" height="100%" border highlight-current-row :header-cell-style="{ background: '#f7f8fa', color: '#333' }">
-              <el-table-column type="index" label="行号" width="70" />
-              <el-table-column prop="itemName" label="项目名称" min-width="160" show-overflow-tooltip />
-              <el-table-column prop="code" label="项目编码" min-width="160" />
-              <el-table-column prop="nameShort" label="项目简称" min-width="160">
+          <div class="table-wrap">
+            <el-table class="flex-1" v-loading="loading" :data="tableData" height="100%" border highlight-current-row :header-cell-style="{ background: '#eef3ff', color: '#333' }">
+              <el-table-column prop="code" label="平台编码" min-width="140" align="center">
                 <template #default="{ row }">
-                  {{ row.nameShort }}
+                  <el-input v-model="row.code" placeholder="" />
                 </template>
               </el-table-column>
-              <!-- 动态列：项目简称和对照名称之间的列 -->
-              <el-table-column
-                v-for="col in dynamicColumns"
-                :key="col.property"
-                :prop="col.property"
-                :label="col.label"
-                min-width="160"
-              >
+              <el-table-column prop="platformName" label="平台名称" min-width="220">
                 <template #default="{ row }">
-                  <el-input v-model="row[col.property]" placeholder="" />
+                  <el-input v-model="row.platformName" placeholder="" />
                 </template>
               </el-table-column>
-              <el-table-column prop="tname" label="对照名称" min-width="160">
+              <el-table-column prop="mutualCode" label="检查检验互认编码" min-width="180">
+                <template #default="{ row }">
+                  <el-input v-model="row.mutualCode" placeholder="" />
+                </template>
+              </el-table-column>
+              <el-table-column prop="tname" label="检查检验互认名称" min-width="240">
                 <template #default="{ row }">
                   <el-input v-model="row.tname" placeholder="" />
                 </template>
               </el-table-column>
-              <el-table-column prop="matchType" label="对照类型" width="120">
+              <el-table-column prop="mainFlag" label="主对照标识" width="120" align="center">
                 <template #default="{ row }">
-                  <el-select v-model="row.matchType" class="w-full">
-                    <el-option label="进出" value="1" />
-                    <el-option label="进" value="2" />
-                    <el-option label="出" value="3" />
-                  </el-select>
+                  <el-switch v-model="row.mainFlag" :active-value="1" :inactive-value="0" />
+                </template>
+              </el-table-column>
+              <el-table-column label="操作" width="100" align="center">
+                <template #default="{ $index }">
+                  <el-button type="danger" size="small" @click="handleDelete($index)">删除</el-button>
                 </template>
               </el-table-column>
             </el-table>
@@ -68,9 +56,6 @@
         </div>
       </div>
     </div>
-
-    <!-- 复制对照弹框组件 -->
-    <TableDialog v-model="copyDlgVisible" :table-data="tableData" @copy-applied="handleCopyApplied" />
   </div>
 </template>
 
@@ -79,45 +64,51 @@ import { ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import Pagination from "@/components/pagination/index.vue";
 import {
-  getDictTypeList, // 查询字典类型下拉框列表
-  getQueryPage, //  分页查询
-  getSave, //  保存
-  getTableColName, //  查询表列名
+  getDictTypeList,
+  getQueryPage,
+  getSave
 } from "@/api/server/xtsz/jcsjsz/sfdzm.js";
-import TableDialog from './tableDialog.vue';
+
 const query = ref({ type: "", keyword: "", dateSourceId: "" });
 const tableData = ref([]);
-const copyDlgVisible = ref(false);
-const dynamicColumns = ref([]); // 动态列配置
 const loading = ref(false);
+const localRowSeed = ref(0);
 const pagination = ref({
-   total : 0,
-   pageNum: 1,
-   pageSize: 25,
-   pageSizes:[25,50,100]
-   });
-// 分页器
+  total: 0,
+  pageNum: 1,
+  pageSize: 25,
+  pageSizes: [25, 50, 100]
+});
+const dictionaryTypeList = ref([]);
+
+// 函数说明：分页切换后重新查询当前分类数据
 const PaginationChange = ({ page, size }) => {
   pagination.value.pageNum = page;
   pagination.value.pageSize = size;
   loadList();
 };
-// 加载动态列配置
-const loadDynamicColumns = async () => {
-  try {
-    const response = await getTableColName();
-    if (response.code === 200 && response.data) {
-      // 过滤掉项目简称和对照名称，获取中间的动态列
-      dynamicColumns.value = response.data ||[]
-    }
-  } catch (error) {
-    console.error('获取动态列配置失败:', error);
-    // 使用默认列配置作为后备
-    dynamicColumns.value = [];
-  }
+
+// 函数说明：统一补齐表格行字段，保证页面编辑结构稳定
+const formatTableRow = (row = {}) => {
+  const mainValue = row.mainFlag || row.mainFlag == 0
+    ? row.mainFlag
+    : row.mainMark || row.mainMark == 0
+      ? row.mainMark
+      : row.main || row.main == 0
+        ? row.main
+        : 0;
+
+  return {
+    ...row,
+    code: row.code || "",
+    platformName: row.platformName || row.itemName || "",
+    mutualCode: row.mutualCode || row.matchCode || "",
+    tname: row.tname || "",
+    mainFlag: Number(mainValue) == 1 ? 1 : 0
+  };
 };
 
-// 加载表格数据
+// 函数说明：查询当前分类分页数据
 const loadList = async () => {
   try {
     loading.value = true;
@@ -125,90 +116,110 @@ const loadList = async () => {
       pageNum: pagination.value.pageNum,
       pageSize: pagination.value.pageSize,
       keyword: query.value.keyword,
-      type: query.value.type,
+      type: query.value.type
     };
     const response = await getQueryPage(params);
-    if (response.code === 200 && response.data?.records) {
-      tableData.value = response.data.records;
-      pagination.value.total =response.data.total? Number(response.data.total) : 0
-    } else {
-      ElMessage.error(response.message || '获取数据失败');
-      tableData.value = [];
+    if (response.code == 200 && response.data?.records) {
+      tableData.value = (response.data.records || []).map((item) => formatTableRow(item));
+      pagination.value.total = response.data.total ? Number(response.data.total) : 0;
+      return;
     }
-  } catch (error) {
-    console.error('获取表格数据失败:', error);
-    // ElMessage.error('获取数据失败');
     tableData.value = [];
+    pagination.value.total = 0;
+    ElMessage.error(response.message || "获取数据失败");
+  } catch (error) {
+    console.error("获取表格数据失败:", error);
+    tableData.value = [];
+    pagination.value.total = 0;
   } finally {
     loading.value = false;
   }
 };
 
-const refresh = () => {
-  loadList();
+// 函数说明：本地新增一条可编辑行
+const handleAdd = () => {
+  localRowSeed.value += 1;
+  const newRow = formatTableRow({
+    id: `local_${localRowSeed.value}`,
+    code: "",
+    platformName: "",
+    mutualCode: "",
+    tname: "",
+    mainFlag: 0,
+    _isLocal: 1
+  });
+  tableData.value.unshift(newRow);
+  pagination.value.total += 1;
 };
 
-// 重置查询条件
-const resetQuery = () => {
-  query.value.keyword = "";
-  query.value.dateSourceId = "";
-  pagination.value.pageNum = 1
-  pagination.value.pageSize = 25
-  loadList();
-};
-
-const saveAll = async () => {
-  try {
-    if (tableData.value.length === 0) {
-      ElMessage.warning('没有数据需要保存');
-      return;
-    }
-    
-    const response = await getSave(tableData.value);
-    if (response.code === 200) {
-      ElMessage.success('保存成功');
-      loadList(); // 重新加载数据
-    } else {
-      ElMessage.error(response.message || '保存失败');
-    }
-  } catch (error) {
-    console.error('保存失败:', error);
-    // ElMessage.error('保存失败');
+// 函数说明：删除当前页指定行，新增行和接口行都先本地删除
+const handleDelete = (index) => {
+  tableData.value.splice(index, 1);
+  if (pagination.value.total > 0) {
+    pagination.value.total -= 1;
   }
 };
 
-const openCopyDialog = () => {
-  copyDlgVisible.value = true;
+// 函数说明：调用现有保存接口提交当前页数据
+const saveAll = async () => {
+  try {
+    if (tableData.value.length == 0) {
+      ElMessage.warning("没有数据需要保存");
+      return;
+    }
+
+    const saveParams = tableData.value.map((item) => ({
+      ...item,
+      itemName: item.platformName,
+      matchCode: item.mutualCode,
+      mainFlag: item.mainFlag
+    }));
+
+    const response = await getSave(saveParams);
+    if (response.code == 200) {
+      ElMessage.success("保存成功");
+      loadList();
+      return;
+    }
+    ElMessage.error(response.message || "保存失败");
+  } catch (error) {
+    console.error("保存失败:", error);
+  }
 };
 
-// 处理复制应用事件
-const handleCopyApplied = (updatedData) => {
-  // 复制成功后重新加载数据
-  loadList();
+// 函数说明：自动对照接口未提供，当前仅保留按钮占位
+const handleAutoMatch = () => {
+  ElMessage.warning("自动对照接口待补充");
 };
-const dictionaryTypeList =ref([])
-// 点击左侧字典类型，切换当前查询类型并刷新列表
+
+// 函数说明：同步接口未提供，当前仅保留按钮占位
+const handleSync = () => {
+  ElMessage.warning("同步接口待补充");
+};
+
+// 函数说明：切换左侧分类后重置分页并刷新表格
 const handleTypeClick = (item) => {
   query.value.type = item.type;
-  pagination.value.pageNum = 1
+  pagination.value.pageNum = 1;
   loadList();
 };
-// 加载左侧字典类型，默认选中第一项并刷新右侧列表
+
+// 函数说明：加载左侧分类并默认查询首项
 const getDictsSelect = async () => {
   const res = await getDictTypeList({});
   if (res.code == 200) {
-    dictionaryTypeList.value = res.data || []
+    dictionaryTypeList.value = res.data || [];
     if (!query.value.type && dictionaryTypeList.value.length > 0) {
       query.value.type = dictionaryTypeList.value[0].type;
     }
     loadList();
     return;
   }
-  dictionaryTypeList.value = []
-}
+  dictionaryTypeList.value = [];
+};
+
 onMounted(() => {
-  void getDictsSelect()
-  loadDynamicColumns();
+  void getDictsSelect();
 });
 </script>
 
@@ -217,11 +228,42 @@ onMounted(() => {
   --el-table-border: 1px solid #e5e6eb;
 }
 
+.left-panel {
+  width: 250px;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: #fff;
+}
+
+.left-panel-body {
+  flex: 1;
+  overflow: auto;
+  padding: 4px 0;
+}
+
+.toolbar-wrap {
+  display: flex;
+  //gap: 12px;
+  padding: 6px 0 10px;
+}
+
+.table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #e5e6eb;
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
 .type-item {
   height: 36px;
   line-height: 36px;
   padding: 0 12px;
-  border-radius: 6px;
+  border-radius: 4px;
   cursor: pointer;
   color: rgba(0, 0, 0, .85);
   white-space: nowrap;
