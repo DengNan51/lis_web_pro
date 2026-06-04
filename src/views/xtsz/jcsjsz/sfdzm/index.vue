@@ -19,7 +19,7 @@
             <zy-button type="primary" @click="handleSync">同步</zy-button>
           </div>
           <div class="table-wrap">
-            <el-table class="flex-1" v-loading="loading" :data="tableData" height="100%" border highlight-current-row :header-cell-style="{ background: '#eef3ff', color: '#333' }">
+            <el-table class="flex-1" v-loading="loading" :data="tableData" height="100%" border :header-cell-style="{ background: '#eef3ff', color: '#333' }">
               <el-table-column prop="code" label="LIS编码" min-width="140" align="center"></el-table-column>
               <el-table-column prop="itemName" label="LIS名称" min-width="220">
                 <template #default="{ row }">
@@ -79,7 +79,7 @@
 
 <script setup>
 import { ref, onMounted } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import Pagination from "@/components/pagination/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { getDictTypeList, getQueryPage, getSave, getSyncTableInfo, getSyncInfoPage, getQueryLisInfoPage, getAutoMatch, getDeleteMatchcode } from "@/api/server/xtsz/jcsjsz/sfdzm.js";
@@ -221,6 +221,15 @@ const handleDelete = async (index, row) => {
     return;
   }
 
+  try {
+    await ElMessageBox.confirm("确认删除这条已保存数据吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
+  } catch (error) {
+    return;
+  }
   const response = await getDeleteMatchcode(row.id);
   if (response.code == 200) {
     ElMessage.success("删除成功");
