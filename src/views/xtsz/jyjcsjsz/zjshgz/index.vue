@@ -111,7 +111,7 @@ const refreshTable = async (reset = false) => {
 const restoreSelectedRow = async (targetId) => {
   if (!targetId) return;
   await nextTick();
-  const currentRow = (tableRef.value?.tableData || []).find((item) => item.id == targetId);
+  const currentRow = (tableRef.value?.tableData?.value || []).find((item) => item.id == targetId);
   if (!currentRow) return;
   selectedRow.value = currentRow;
   tableRef.value?.elTableRef?.setCurrentRow(currentRow);
