@@ -163,7 +163,8 @@ const emptyForm = {
   inspectionComment: "", // 检验评语
   remark:'',//样本备注
   visitNo: "", //就诊号
-  inHospitalNo: "" //住院号
+  inHospitalNo: "", //住院号
+  patientOrgName: "" //医疗机构
 };
 
 // 表单数据
@@ -596,12 +597,12 @@ const formConfig = computed(() => {
         readonly: disabled
       }
     },
-    // 115 医疗机构（50字符）- 后端暂无此字段
+    // 115 医疗机构（50字符）
     {
       type: "input",
       label: "医疗机构",
       labelPosition: "left",
-      prop: "medicalOrg",
+      prop: "patientOrgName",
       span: 24,
       attrs: {
         placeholder: "",
