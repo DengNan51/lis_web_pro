@@ -69,7 +69,6 @@
                 </template>
               </el-table-column>
             </el-table>
-            <Pagination :total="pagination.total" :page="pagination.pageNum" :size="pagination.pageSize" @onChange="PaginationChange" :pageSizes="pagination.pageSizes" />
           </div>
         </div>
       </div>
@@ -80,7 +79,6 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import Pagination from "@/components/pagination/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { getDictTypeList, getQueryPage, getSave, getSyncTableInfo, getSyncInfoPage, getQueryLisInfoPage, getAutoMatch, getDeleteMatchcode } from "@/api/server/xtsz/jcsjsz/sfdzm.js";
 
@@ -91,20 +89,7 @@ const saveLoading = ref(false);
 const autoMatchLoading = ref(false);
 const syncLoading = ref(false);
 const localRowSeed = ref(0);
-const pagination = ref({
-  total: 0,
-  pageNum: 1,
-  pageSize: 25,
-  pageSizes: [25, 50, 100]
-});
 const dictionaryTypeList = ref([]);
-
-// 函数说明：分页切换后重新查询当前分类数据
-const PaginationChange = ({ page, size }) => {
-  pagination.value.pageNum = page;
-  pagination.value.pageSize = size;
-  loadList();
-};
 
 // 函数说明：统一补齐表格行字段，保证页面编辑结构稳定
 const formatTableRow = (row = {}) => {
@@ -169,29 +154,26 @@ const handlePlatformChange = (row, item) => {
   row.tname = item.name || "";
 };
 
-// 函数说明：查询当前分类分页数据
+// 函数说明：查询当前分类全部数据
 const loadList = async () => {
   try {
     loading.value = true;
     const params = {
-      pageNum: pagination.value.pageNum,
-      pageSize: pagination.value.pageSize,
+      pageNum: 1,
+      pageSize: 9999,
       keyword: query.value.keyword,
       type: query.value.type
     };
     const response = await getQueryPage(params);
     if (response.code == 200 && response.data?.records) {
       tableData.value = (response.data.records || []).map((item) => formatTableRow(item));
-      pagination.value.total = response.data.total ? Number(response.data.total) : 0;
       return;
     }
     tableData.value = [];
-    pagination.value.total = 0;
     ElMessage.error(response.message || "获取数据失败");
   } catch (error) {
     console.error("获取表格数据失败:", error);
     tableData.value = [];
-    pagination.value.total = 0;
   } finally {
     loading.value = false;
   }
@@ -211,16 +193,12 @@ const handleAdd = () => {
     _isLocal: 1
   });
   tableData.value.unshift(newRow);
-  pagination.value.total += 1;
 };
 
 // 函数说明：删除当前页指定行，本地新增直接删，接口数据调删除接口
 const handleDelete = async (index, row) => {
   if (row._isLocal) {
     tableData.value.splice(index, 1);
-    if (pagination.value.total > 0) {
-      pagination.value.total -= 1;
-    }
     return;
   }
 
@@ -307,10 +285,9 @@ const handleSync = async () => {
   }
 };
 
-// 函数说明：切换左侧分类后重置分页并刷新表格
+// 函数说明：切换左侧分类后刷新表格
 const handleTypeClick = (item) => {
   query.value.type = item.type;
-  pagination.value.pageNum = 1;
   loadList();
 };
 
