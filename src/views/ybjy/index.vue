@@ -555,10 +555,8 @@ const uploadReportIfAllowedAfterAudit = async (sampleData) => {
  * 处理批量操作时的危急值弹框打开
  */
 const handleOpenCriticalDialog = (gType = selectedGroup.value.groupType) => {
-  const selectedRows = getSelectedActionSamples();
-  if (!selectedRows.length) {
-    return;
-  }
+  // 未勾选样本时，也可打开危急值处理页面
+  const selectedRows = leftSelectedSamples.value || [];
   wjzclDialogRef.value?.open(selectedGroup.value.groupId, gType, selectedRows);
 };
 
