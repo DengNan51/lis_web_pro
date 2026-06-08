@@ -8,7 +8,7 @@
             <template #age>
               <div class="flex gap-[8px] w-full">
                 <el-input v-model="form.age" placeholder="请输入年龄" />
-                <el-select v-model="form.ageUnit" placeholder="请选择">
+                <el-select v-model="form.ageUnit" placeholder="请选择" @change="handleAgeUnitChange">
                   <el-option v-for="i in dicts.age_unit" :label="i.name" :value="Number(i.value)" :key="i.value" />
                 </el-select>
               </div>
@@ -43,6 +43,46 @@ const formRef = ref();
 
 // 表单数据
 const form = defineModel();
+
+// 年龄上限按 150 岁等值换算
+const ageLimitMap = {
+  1: 150,
+  2: 150 * 12,
+  3: 150 * 365,
+  4: 150 * 365 * 24
+};
+
+/**
+ * 年龄校验：根据年龄单位动态校验 150 岁等值上限
+ */
+const validateAge = (rule, value, callback) => {
+  if (!value) {
+    callback(new Error("请输入年龄"));
+    return;
+  }
+  if (form.value.ageUnit != 0 && !form.value.ageUnit) {
+    callback(new Error("请选择年龄单位"));
+    return;
+  }
+  const ageValue = Number(value);
+  if (Number.isNaN(ageValue)) {
+    callback(new Error("年龄请输入数字"));
+    return;
+  }
+  const ageLimit = ageLimitMap[form.value.ageUnit];
+  if (ageLimit && ageValue > ageLimit) {
+    callback(new Error(`年龄不能超过${ageLimit}`));
+    return;
+  }
+  callback();
+};
+
+/**
+ * 年龄单位变更后，立即重新校验年龄
+ */
+const handleAgeUnitChange = () => {
+  formRef.value?.validateField("age");
+};
 
 // 诊断下拉标签统一显示 名称 + 编码
 const buildDiagnosisLabel = (item) => {
@@ -148,17 +188,8 @@ const formConfig = computed(() => [
     rules: [
       {
         required: true,
-        trigger: "blur",
-        validator: (rule, value, callback) => {
-          if (!value) {
-            callback(new Error("请输入年龄"));
-            // 年龄单位允许 0，仅拦截空值
-          } else if (form.value.ageUnit != 0 && !form.value.ageUnit) {
-            callback(new Error("请选择年龄单位"));
-          } else {
-            callback();
-          }
-        }
+        trigger: ["blur", "change"],
+        validator: validateAge
       }
     ],
     attrs: {

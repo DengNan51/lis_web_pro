@@ -226,6 +226,8 @@ const handleDelete = async () => {
       ElMessage.success("删除成功");
       selectedRow.value = null;
       refreshTable();
+      // 删除后通知父组件重新计算图表数据
+      emit("saved");
     } else {
       ElMessage.error(res.message || "删除失败");
     }
