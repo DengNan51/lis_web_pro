@@ -136,6 +136,7 @@ const phoneTableRef = ref();
 const phoneDetailFormRef = ref();
 const groupId = ref(null);
 const groupType = ref(null);
+const reportId = ref("");
 const selectedReportRows = ref([]);
 const selectedPhoneRow = ref(null);
 const selectedSampleRows = ref([]);
@@ -195,7 +196,7 @@ const phoneQueryForm = reactive({
 const phoneColumns = computed(() => [
   { prop: "groupName", label: "检验小组", minWidth: 100 },
   { prop: "testTime", label: "检验日期", minWidth: 100 },
-  { prop: "sampleNo", label: "样本号", minWidth: 100, format: (row) => row.sampleNo || row.simpleNo || "" },
+  { prop: "sampleNo", label: "样本号", minWidth: 100 },
   { prop: "detail", label: "详细信息", minWidth: 150 },
   { prop: "patientName", label: "姓名", minWidth: 80 },
   { prop: "patientSex", label: "性别", width: 60 },
@@ -300,6 +301,7 @@ const getReportListApi = (params) => {
     groupId: commonQueryForm.groupId,
     startTime: commonQueryForm.dateRange?.[0] || "",
     endTime: commonQueryForm.dateRange?.[1] || "",
+    reportId: reportId.value,
     ...(reportQueryForm.isCriticalSent !== "-1" && { isCriticalSent: reportQueryForm.isCriticalSent }),
     ...(reportQueryForm.processStatus !== "-1" && { processStatus: reportQueryForm.processStatus }),
     ...params
@@ -536,13 +538,15 @@ const handleClose = () => {
     remark: "",
     telephoneNotificationStatus: "1" // 默认为通知成功
   });
+  reportId.value = "";
 };
 
 // 打开弹窗
-const open = async (gId, gType, sampleRows = []) => {
+const open = async (gId, gType, sampleRows = [], reportIdValue = "") => {
   groupId.value = gId;
   groupType.value = gType;
   selectedSampleRows.value = Array.isArray(sampleRows) ? sampleRows : [];
+  reportId.value = reportIdValue;
   dialogVisible.value = true;
   activeTab.value = "report";
   await getGroupList();
