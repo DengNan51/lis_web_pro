@@ -13,13 +13,18 @@
         <div class="divider-line"></div>
         <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
           <div class="toolbar-wrap">
-            <el-select v-model="query.matchStatus" class="status-select" placeholder="请选择对照状态" @change="handleMatchStatusChange">
-              <el-option v-for="item in matchStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
-            <zy-button type="primary" @click="handleAdd">添加</zy-button>
-            <zy-button type="primary" :loading="saveLoading" @click="saveAll">保存</zy-button>
-            <zy-button type="primary" :loading="autoMatchLoading" @click="handleAutoMatch">自动对照</zy-button>
-            <zy-button type="primary" :loading="syncLoading" @click="handleSync">同步</zy-button>
+            <div class="toolbar-left">
+              <zy-button type="primary" @click="handleAdd">添加</zy-button>
+              <zy-button type="primary" :loading="saveLoading" @click="saveAll">保存</zy-button>
+              <zy-button type="primary" :loading="autoMatchLoading" @click="handleAutoMatch">自动对照</zy-button>
+              <zy-button type="primary" :loading="syncLoading" @click="handleSync">同步</zy-button>
+            </div>
+            <div class="toolbar-right">
+              <el-input v-model="query.keyword" class="keyword-input" placeholder="请输入编码/名称/简码查询" clearable @clear="handleKeywordSearch" @blur="handleKeywordSearch" @keyup.enter="handleKeywordSearch" />
+              <el-select v-model="query.matchStatus" class="status-select" placeholder="请选择对照状态" @change="handleMatchStatusChange">
+                <el-option v-for="item in matchStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </div>
           </div>
           <div class="table-wrap">
             <div class="table-body">
@@ -74,17 +79,7 @@
                 </el-table-column>
               </el-table>
             </div>
-            <el-pagination
-              class="table-pagination"
-              background
-              :current-page="pageNum"
-              :page-size="pageSize"
-              :page-sizes="[10, 20, 50, 100]"
-              layout="total, sizes, prev, pager, next, jumper"
-              :total="total"
-              @current-change="handleCurrentChange"
-              @size-change="handleSizeChange"
-            />
+            <el-pagination class="table-pagination" background :current-page="pageNum" :page-size="pageSize" :page-sizes="[10, 20, 50, 100]" layout="total, sizes, prev, pager, next, jumper" :total="total" @current-change="handleCurrentChange" @size-change="handleSizeChange" />
           </div>
         </div>
       </div>
@@ -194,6 +189,12 @@ const handlePlatformChange = (row, item) => {
 
 // 函数说明：切换对照状态后回到第一页重新查询
 const handleMatchStatusChange = () => {
+  pageNum.value = 1;
+  loadList();
+};
+
+// 函数说明：提交关键字查询，回到第一页重新加载列表
+const handleKeywordSearch = () => {
   pageNum.value = 1;
   loadList();
 };
@@ -382,8 +383,25 @@ onMounted(() => {
 
 .toolbar-wrap {
   display: flex;
+  justify-content: space-between;
   gap: 12px;
   padding: 6px 0 10px;
+}
+
+.toolbar-left {
+  display: flex;
+  //gap: 12px;
+  flex-wrap: wrap;
+}
+
+.toolbar-right {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.keyword-input {
+  width: 220px;
 }
 
 .status-select {
