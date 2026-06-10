@@ -203,7 +203,8 @@ const dialogComponents = shallowRef({
   // 设置类弹框
   shsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_shsz.vue")),
   znshsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_znshsz.vue")),
-  wswshtxsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_wswshtxsz.vue"))
+  wswshtxsz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_sz_wswshtxsz.vue")),
+  tatMonitor: defineAsyncComponent(() => import("./components/leftDialog/Dialog_tat_monitor.vue"))
   // bdtmmb: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_bdtmmb.vue"))
 });
 
@@ -251,6 +252,12 @@ const btnConfig = computed(() => {
       url: shenheImg,
 
       onClick: () => handleAction("审核")
+    },
+    {
+      label: "TAT监控",
+      type: "primary",
+      plain: true,
+      onClick: () => handleAction("TAT监控")
     },
     {
       label: "取消确认",
@@ -1312,6 +1319,13 @@ const handleMicrobeAuditReminderSettings = () => {
 };
 
 /**
+ * TAT监控
+ */
+const handleTatMonitor = () => {
+  openDialog("tatMonitor", selectedGroup.value.groupId);
+};
+
+/**
  * 补打条码模板设计
  */
 const handleBarcodeTemplateDesign = () => {
@@ -1346,6 +1360,7 @@ const handleAction = (action) => {
     审核设置: handleAuditSettings,
     智能审核设置: handleIntelligentAuditSettings,
     微生物审核提醒设置: handleMicrobeAuditReminderSettings,
+    TAT监控: handleTatMonitor,
     补打条码模板设计: handleBarcodeTemplateDesign,
     危急值处理: handleOpenCriticalDialog,
     回传HIS: handleReportHIS
