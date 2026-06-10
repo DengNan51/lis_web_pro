@@ -512,7 +512,8 @@ const handleAction = (action) => {
 
 // 危急值处理
 const handleWjzcl = () => {
-  dialogWjzclRef.value?.open(props.groupId, props.groupType);
+  // 传入当前报告ID，保证弹窗内危急值列表按当前样本过滤
+  dialogWjzclRef.value?.open(props.groupId, props.groupType, [], props.sampleData?.id);
 };
 
 // 选中项目复查

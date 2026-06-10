@@ -13,62 +13,73 @@
         <div class="divider-line"></div>
         <div class="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
           <div class="toolbar-wrap">
-            <zy-button type="primary" @click="handleAdd">添加</zy-button>
-            <zy-button type="primary" :loading="saveLoading" @click="saveAll">保存</zy-button>
-            <zy-button type="primary" :loading="autoMatchLoading" @click="handleAutoMatch">自动对照</zy-button>
-            <zy-button type="primary" :loading="syncLoading" @click="handleSync">同步</zy-button>
+            <div class="toolbar-left">
+              <zy-button type="primary" @click="handleAdd">添加</zy-button>
+              <zy-button type="primary" :loading="saveLoading" @click="saveAll">保存</zy-button>
+              <zy-button type="primary" :loading="autoMatchLoading" @click="handleAutoMatch">自动对照</zy-button>
+              <zy-button type="primary" :loading="syncLoading" @click="handleSync">同步</zy-button>
+            </div>
+            <div class="toolbar-right">
+              <el-input v-model="query.keyword" class="keyword-input" placeholder="请输入编码/名称/简码查询" clearable @clear="handleKeywordSearch" @blur="handleKeywordSearch" @keyup.enter="handleKeywordSearch" />
+              <el-select v-model="query.matchStatus" class="status-select" placeholder="请选择对照状态" @change="handleMatchStatusChange">
+                <el-option v-for="item in matchStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+            </div>
           </div>
           <div class="table-wrap">
-            <el-table class="flex-1" v-loading="loading" :data="tableData" height="100%" border :header-cell-style="{ background: '#eef3ff', color: '#333' }">
-              <el-table-column prop="code" label="LIS编码" min-width="140" align="center"></el-table-column>
-              <el-table-column prop="itemName" label="LIS名称" min-width="220">
-                <template #default="{ row }">
-                  <searchSelectVal
-                    v-model="row.itemName"
-                    placeholder=""
-                    :httpFn="getLisOptions"
-                    :sendData="{ type: query.type }"
-                    label="name"
-                    value="name"
-                    listName="records"
-                    pageSizeKey="pageSize"
-                    pageKey="pageNum"
-                    :includeKeyword="true"
-                    :defaults="getLisDefaults(row)"
-                    @change="(value, item) => handleLisChange(row, item)"
-                  />
-                </template>
-              </el-table-column>
-              <el-table-column prop="matchCode1" label="集成平台编码" min-width="180"></el-table-column>
-              <el-table-column prop="tname" label="集成平台名称" min-width="240">
-                <template #default="{ row }">
-                  <searchSelectVal
-                    v-model="row.tname"
-                    placeholder=""
-                    :httpFn="getPlatformOptions"
-                    :sendData="{ type: query.type }"
-                    label="name"
-                    value="name"
-                    listName="records"
-                    pageSizeKey="pageSize"
-                    pageKey="pageNum"
-                    :includeKeyword="true"
-                    :defaults="getPlatformDefaults(row)"
-                    @change="(value, item) => handlePlatformChange(row, item)"
-                  />
-                </template>
-              </el-table-column>
-              <el-table-column prop="mainFlag" label="主对照标识" width="120" align="center">
-                <template #default="{ row }">
-                  <el-switch v-model="row.mainFlag" :active-value="1" :inactive-value="0" />
-                </template>
-              </el-table-column>
-              <el-table-column label="操作" width="100" align="center">
-                <template #default="{ $index, row }">
-                  <el-button type="danger" size="small" @click="handleDelete($index, row)">删除</el-button>
-                </template>
-              </el-table-column>
-            </el-table>
+            <div class="table-body">
+              <el-table class="flex-1" v-loading="loading" :data="tableData" height="100%" border :header-cell-style="{ background: '#eef3ff', color: '#333' }">
+                <el-table-column prop="code" label="LIS编码" min-width="140" align="center"></el-table-column>
+                <el-table-column prop="itemName" label="LIS名称" min-width="220">
+                  <template #default="{ row }">
+                    <searchSelectVal
+                      v-model="row.itemName"
+                      placeholder=""
+                      :httpFn="getLisOptions"
+                      :sendData="{ type: query.type }"
+                      label="name"
+                      value="name"
+                      listName="records"
+                      pageSizeKey="pageSize"
+                      pageKey="pageNum"
+                      :includeKeyword="true"
+                      :defaults="getLisDefaults(row)"
+                      @change="(value, item) => handleLisChange(row, item)"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column prop="matchCode1" label="集成平台编码" min-width="180"></el-table-column>
+                <el-table-column prop="tname" label="集成平台名称" min-width="240">
+                  <template #default="{ row }">
+                    <searchSelectVal
+                      v-model="row.tname"
+                      placeholder=""
+                      :httpFn="getPlatformOptions"
+                      :sendData="{ type: query.type }"
+                      label="name"
+                      value="name"
+                      listName="records"
+                      pageSizeKey="pageSize"
+                      pageKey="pageNum"
+                      :includeKeyword="true"
+                      :defaults="getPlatformDefaults(row)"
+                      @change="(value, item) => handlePlatformChange(row, item)"
+                    />
+                  </template>
+                </el-table-column>
+                <el-table-column prop="mainFlag" label="主对照标识" width="120" align="center">
+                  <template #default="{ row }">
+                    <el-switch v-model="row.mainFlag" :active-value="1" :inactive-value="0" />
+                  </template>
+                </el-table-column>
+                <el-table-column label="操作" width="100" align="center">
+                  <template #default="{ $index, row }">
+                    <el-button type="danger" size="small" @click="handleDelete($index, row)">删除</el-button>
+                  </template>
+                </el-table-column>
+              </el-table>
+            </div>
+            <el-pagination class="table-pagination" background :current-page="pageNum" :page-size="pageSize" :page-sizes="[10, 20, 50, 100]" layout="total, sizes, prev, pager, next, jumper" :total="total" @current-change="handleCurrentChange" @size-change="handleSizeChange" />
           </div>
         </div>
       </div>
@@ -82,8 +93,17 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { getDictTypeList, getQueryPage, getSave, getSyncTableInfo, getSyncInfoPage, getQueryLisInfoPage, getAutoMatch, getDeleteMatchcode } from "@/api/server/xtsz/jcsjsz/sfdzm.js";
 
-const query = ref({ type: "", keyword: "", dateSourceId: "" });
+const query = ref({ type: "", keyword: "", dateSourceId: "", matchStatus: "all" });
+const matchStatusOptions = [
+  { label: "全部显示", value: "all" },
+  { label: "已对照", value: "matched" },
+  { label: "LIS未对照", value: "lis_unmatched" },
+  { label: "平台未对照", value: "platform_unmatched" }
+];
 const tableData = ref([]);
+const total = ref(0);
+const pageNum = ref(1);
+const pageSize = ref(20);
 const loading = ref(false);
 const saveLoading = ref(false);
 const autoMatchLoading = ref(false);
@@ -132,6 +152,19 @@ const getPlatformDefaults = (row) => {
   return [{ code: row.matchCode1, name: row.tname }];
 };
 
+// 函数说明：分页切换后重新查询当前分类数据
+const handleCurrentChange = (value) => {
+  pageNum.value = value;
+  loadList();
+};
+
+// 函数说明：分页条数变化后回到第一页重新查询
+const handleSizeChange = (value) => {
+  pageSize.value = value;
+  pageNum.value = 1;
+  loadList();
+};
+
 // 函数说明：选择LIS项后回填编码和名称
 const handleLisChange = (row, item) => {
   if (!item) {
@@ -154,26 +187,42 @@ const handlePlatformChange = (row, item) => {
   row.tname = item.name || "";
 };
 
-// 函数说明：查询当前分类全部数据
+// 函数说明：切换对照状态后回到第一页重新查询
+const handleMatchStatusChange = () => {
+  pageNum.value = 1;
+  loadList();
+};
+
+// 函数说明：提交关键字查询，回到第一页重新加载列表
+const handleKeywordSearch = () => {
+  pageNum.value = 1;
+  loadList();
+};
+
+// 函数说明：分页查询当前分类数据
 const loadList = async () => {
   try {
     loading.value = true;
     const params = {
-      pageNum: 1,
-      pageSize: 9999,
+      pageNum: pageNum.value,
+      pageSize: pageSize.value,
       keyword: query.value.keyword,
-      type: query.value.type
+      type: query.value.type,
+      matchStatus: query.value.matchStatus
     };
     const response = await getQueryPage(params);
     if (response.code == 200 && response.data?.records) {
       tableData.value = (response.data.records || []).map((item) => formatTableRow(item));
+      total.value = response.data.total || 0;
       return;
     }
     tableData.value = [];
+    total.value = 0;
     ElMessage.error(response.message || "获取数据失败");
   } catch (error) {
     console.error("获取表格数据失败:", error);
     tableData.value = [];
+    total.value = 0;
   } finally {
     loading.value = false;
   }
@@ -288,6 +337,7 @@ const handleSync = async () => {
 // 函数说明：切换左侧分类后刷新表格
 const handleTypeClick = (item) => {
   query.value.type = item.type;
+  pageNum.value = 1;
   loadList();
 };
 
@@ -299,6 +349,7 @@ const getDictsSelect = async () => {
     if (!query.value.type && dictionaryTypeList.value.length > 0) {
       query.value.type = dictionaryTypeList.value[0].type;
     }
+    pageNum.value = 1;
     loadList();
     return;
   }
@@ -332,8 +383,29 @@ onMounted(() => {
 
 .toolbar-wrap {
   display: flex;
-  //gap: 12px;
+  justify-content: space-between;
+  gap: 12px;
   padding: 6px 0 10px;
+}
+
+.toolbar-left {
+  display: flex;
+  //gap: 12px;
+  flex-wrap: wrap;
+}
+
+.toolbar-right {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.keyword-input {
+  width: 220px;
+}
+
+.status-select {
+  width: 160px;
 }
 
 .table-wrap {
@@ -344,6 +416,18 @@ onMounted(() => {
   border-radius: 4px;
   display: flex;
   flex-direction: column;
+}
+
+.table-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.table-pagination {
+  flex-shrink: 0;
+  padding: 10px 12px 0;
+  justify-content: flex-end;
 }
 
 .type-item {

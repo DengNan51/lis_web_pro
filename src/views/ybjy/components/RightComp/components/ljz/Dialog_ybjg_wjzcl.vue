@@ -55,9 +55,10 @@
               :is-show-selection="true"
               :index-type="true"
               :pagination-is-show="true"
-              :highlight-current-row="true"
+              :highlight-current-row="false"
               row-key="id"
               :reserve-selection="true"
+              @handleSelectionChange="handleReportSelectionChange"
             />
           </div>
         </div>
@@ -81,7 +82,7 @@
 
           <!-- 表格 -->
           <div class="flex-1 overflow-hidden mb-4">
-            <ShowTable ref="phoneTableRef" :columns="phoneColumns" :get-list-api="getPhoneListApi" :is-show-selection="true" :index-type="true" :pagination-is-show="true" />
+            <ShowTable ref="phoneTableRef" :columns="phoneColumns" :get-list-api="getPhoneListApi" :is-show-selection="true" :index-type="true" :pagination-is-show="true" row-key="id" :reserve-selection="true" @handleSelectionChange="handlePhoneSelectionChange" />
           </div>
 
           <!-- 底部表单 -->
@@ -136,9 +137,16 @@ const phoneTableRef = ref();
 const phoneDetailFormRef = ref();
 const groupId = ref(null);
 const groupType = ref(null);
+const reportId = ref("");
 const selectedReportRows = ref([]);
 const selectedPhoneRow = ref(null);
 const selectedSampleRows = ref([]);
+const selectedRowIds = ref([]);
+const syncingSelection = ref(false);
+const selectionReady = ref(false);
+
+// 统一提取当前勾选行 id，给两个表之间同步勾选状态使用
+const getSelectedRowIds = (rows = []) => rows.map((item) => item?.id).filter((id) => id);
 
 // 优先使用当前下拉选中的专业类型，取不到时再回退到打开弹窗时传入的类型
 const currentSpcialtyType = computed(() => {
@@ -195,7 +203,7 @@ const phoneQueryForm = reactive({
 const phoneColumns = computed(() => [
   { prop: "groupName", label: "检验小组", minWidth: 100 },
   { prop: "testTime", label: "检验日期", minWidth: 100 },
-  { prop: "sampleNo", label: "样本号", minWidth: 100, format: (row) => row.sampleNo || row.simpleNo || "" },
+  { prop: "sampleNo", label: "样本号", minWidth: 100 },
   { prop: "detail", label: "详细信息", minWidth: 150 },
   { prop: "patientName", label: "姓名", minWidth: 80 },
   { prop: "patientSex", label: "性别", width: 60 },
@@ -300,6 +308,7 @@ const getReportListApi = (params) => {
     groupId: commonQueryForm.groupId,
     startTime: commonQueryForm.dateRange?.[0] || "",
     endTime: commonQueryForm.dateRange?.[1] || "",
+    reportId: reportId.value,
     ...(reportQueryForm.isCriticalSent !== "-1" && { isCriticalSent: reportQueryForm.isCriticalSent }),
     ...(reportQueryForm.processStatus !== "-1" && { processStatus: reportQueryForm.processStatus }),
     ...params
@@ -332,39 +341,99 @@ const focusReportRow = async (row) => {
   });
 };
 
-const syncReportSelection = async () => {
+// 根据共享 id 列表同步当前表格勾选，只处理当前页数据
+const syncTableSelection = async (tableRef, selectedIds) => {
   await nextTick();
-  const tableRef = reportTableRef.value?.elTableRef;
-  const tableData = reportTableRef.value?.tableData || [];
-  const selectedSampleIds = selectedSampleRows.value.map((item) => item?.id).filter((id) => id != null && id != "");
-  if (!tableRef?.clearSelection) return;
+  const table = tableRef.value?.elTableRef;
+  const tableData = tableRef.value?.tableData || [];
+  if (!table?.clearSelection) return [];
 
-  tableRef.clearSelection();
-  if (!selectedSampleIds.length || !tableData.length) {
-    selectedReportRows.value = [];
-    await focusReportRow(null);
-    return;
+  syncingSelection.value = true;
+  try {
+    table.clearSelection();
+
+    const matchedRows = selectedIds.length ? tableData.filter((row) => selectedIds.some((id) => row.id == id)) : [];
+    matchedRows.forEach((row) => {
+      table.toggleRowSelection(row, true);
+    });
+
+    await nextTick();
+    return matchedRows;
+  } finally {
+    syncingSelection.value = false;
   }
-
-  console.log(selectedSampleIds);
-  // console.log(tableData?.map(item => item.applyReportId));
-  const matchedRows = tableData.filter((row) => selectedSampleIds.some((id) => row.applyReportId == id));
-  console.log("matchedRows", matchedRows);
-  matchedRows.forEach((row) => {
-    tableRef.toggleRowSelection(row, true);
-  });
-  selectedReportRows.value = matchedRows;
-  await focusReportRow(matchedRows[0] || null);
 };
 
-// watch(
-//   () => reportTableRef.value?.tableData,
-//   async () => {
-//     if (!dialogVisible.value || activeTab.value !== "report") return;
-//     await syncReportSelection();
-//   },
-//   { deep: true }
-// );
+const syncReportSelection = async () => {
+  await nextTick();
+  const table = reportTableRef.value?.elTableRef;
+  const tableData = reportTableRef.value?.tableData || [];
+  if (!table?.clearSelection) return;
+
+  syncingSelection.value = true;
+  try {
+    table.clearSelection();
+
+    const matchedRows = selectionReady.value
+      ? tableData.filter((row) => selectedRowIds.value.some((id) => row.id == id))
+      : tableData.filter((row) => selectedSampleRows.value.some((item) => row.applyReportId == item?.id));
+
+    matchedRows.forEach((row) => {
+      table.toggleRowSelection(row, true);
+    });
+
+    if (!selectionReady.value && matchedRows.length) {
+      selectedRowIds.value = getSelectedRowIds(matchedRows);
+    }
+
+    selectionReady.value = true;
+    if (!matchedRows.length) {
+      selectedReportRows.value = [];
+      await focusReportRow(null);
+      return;
+    }
+
+    selectedReportRows.value = matchedRows;
+    await focusReportRow(matchedRows[0] || null);
+  } finally {
+    syncingSelection.value = false;
+  }
+};
+
+const syncPhoneSelection = async () => {
+  await syncTableSelection(phoneTableRef, selectedRowIds.value);
+};
+
+const handleReportSelectionChange = (rows) => {
+  if (syncingSelection.value) return;
+  selectionReady.value = true;
+  selectedRowIds.value = getSelectedRowIds(rows);
+  selectedReportRows.value = rows;
+};
+
+const handlePhoneSelectionChange = (rows) => {
+  if (syncingSelection.value) return;
+  selectionReady.value = true;
+  selectedRowIds.value = getSelectedRowIds(rows);
+};
+
+watch(
+  () => reportTableRef.value?.tableData,
+  async () => {
+    if (!dialogVisible.value || activeTab.value != "report") return;
+    await syncReportSelection();
+  },
+  { deep: true }
+);
+
+watch(
+  () => phoneTableRef.value?.tableData,
+  async () => {
+    if (!dialogVisible.value || activeTab.value != "phone") return;
+    await syncPhoneSelection();
+  },
+  { deep: true }
+);
 
 // 电话通知列表API
 const getPhoneListApi = (params) => {
@@ -386,24 +455,23 @@ const getPhoneListApi = (params) => {
 
   return api(queryParams);
 };
-const changeTabItem = (val) => {
-  console.log("val", val, activeTab.value);
-  handleQuery();
+const changeTabItem = () => {
+  handleQuery(false);
 };
 // 统一查询方法（根据当前 tab 调用对应的表格查询）
-const handleQuery = async () => {
+const handleQuery = async (reset = true) => {
   // 使用 nextTick + setTimeout 确保 DOM 更新和组件渲染完成
   await nextTick();
-  if (activeTab.value === "report") {
+  if (activeTab.value == "report") {
     if (reportTableRef.value?.getList) {
-      console.log("刷新危急值报告列表");
-      await reportTableRef.value.getList({}, true);
+      await reportTableRef.value.getList({}, reset);
       await syncReportSelection();
     } else {
-      console.warn("reportTableRef 未找到");
+      await syncReportSelection();
     }
   } else {
-    await phoneTableRef.value?.getList({}, true);
+    await phoneTableRef.value?.getList({}, reset);
+    await syncPhoneSelection();
   }
 };
 
@@ -425,7 +493,7 @@ const handlePhoneRowSelect = (row) => {
 
 // 提交
 const handleSubmit = async () => {
-  if (activeTab.value === "phone") {
+  if (activeTab.value == "phone") {
     // 电话通知登记 获取phoneTableRef勾选的行
     const selectedRows = phoneTableRef.value?.elTableRef?.getSelectionRows?.() || [];
     if (!selectedRows.length) {
@@ -457,10 +525,10 @@ const handleSubmit = async () => {
         api = ybjy_ty_xmcl_dhtzMicro;
       }
       const res = await api(submitData);
-      if (res.code === 200) {
+      if (res.code == 200) {
         ElMessage.success("电话通知登记成功");
         // 刷新列表
-        phoneTableRef.value?.getList({}, true);
+        phoneTableRef.value?.getList({}, false);
         // 清空表单
         Object.assign(phoneDetailForm, {
           telephoneCaller: "",
@@ -481,7 +549,7 @@ const handleSubmit = async () => {
   } else {
     // 危急值发送
     const selectedRows = reportTableRef.value?.elTableRef?.getSelectionRows?.() || [];
-    if (selectedRows.length === 0) {
+    if (!selectedRows.length) {
       ElMessage.warning("请选择要发送的危急值记录");
       return;
     }
@@ -496,10 +564,10 @@ const handleSubmit = async () => {
         api = ybjy_ty_xmcl_wjzMicroSent;
       }
       const res = await api({ ids });
-      if (res.code === 200) {
+      if (res.code == 200) {
         ElMessage.success("危急值发送成功");
         // 刷新列表
-        reportTableRef.value?.getList({}, true);
+        reportTableRef.value?.getList({}, false);
       }
     } catch (error) {
       console.error("危急值发送失败:", error);
@@ -516,6 +584,9 @@ const handleClose = () => {
   selectedReportRows.value = [];
   selectedPhoneRow.value = null;
   selectedSampleRows.value = [];
+  selectedRowIds.value = [];
+  syncingSelection.value = false;
+  selectionReady.value = false;
   // 重置表单
   Object.assign(commonQueryForm, {
     groupId: "",
@@ -536,13 +607,17 @@ const handleClose = () => {
     remark: "",
     telephoneNotificationStatus: "1" // 默认为通知成功
   });
+  reportId.value = "";
 };
 
 // 打开弹窗
-const open = async (gId, gType, sampleRows = []) => {
+const open = async (gId, gType, sampleRows = [], reportIdValue = "") => {
   groupId.value = gId;
   groupType.value = gType;
   selectedSampleRows.value = Array.isArray(sampleRows) ? sampleRows : [];
+  selectedRowIds.value = [];
+  selectionReady.value = false;
+  reportId.value = reportIdValue;
   dialogVisible.value = true;
   activeTab.value = "report";
   await getGroupList();
