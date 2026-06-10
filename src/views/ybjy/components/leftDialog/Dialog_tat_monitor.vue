@@ -1,13 +1,9 @@
 <template>
-  <el-dialog v-model="visible" width="1368px" :close-on-click-modal="false" :show-close="false" @close="handleClose">
+  <el-dialog v-model="visible" width="1368px" :close-on-click-modal="false" @close="handleClose">
     <template #header>
       <div class="dialog-header">
         <div class="dialog-header__title">TAT监控</div>
-        <button class="dialog-header__close" type="button" @click="handleClose">
-          <el-icon>
-            <Close />
-          </el-icon>
-        </button>
+
       </div>
     </template>
 
@@ -95,21 +91,24 @@
 
         <el-scrollbar>
           <div class="steps-panel__content">
-            <div v-for="(item, index) in currentStepList" :key="item.title" class="step-item">
-              <div class="step-item__head">
-                <div class="step-item__icon" :class="item.iconClass">
-                  <el-icon :size="18">
-                    <component :is="item.icon" />
-                  </el-icon>
+            <template v-if="currentStepList.length">
+              <div v-for="(item, index) in currentStepList" :key="item.title" class="step-item">
+                <div class="step-item__head">
+                  <div class="step-item__icon" :class="item.iconClass">
+                    <el-icon :size="18">
+                      <component :is="item.icon" />
+                    </el-icon>
+                  </div>
+                  <div v-if="index < currentStepList.length - 1" class="step-item__line" />
                 </div>
-                <div v-if="index < currentStepList.length - 1" class="step-item__line" />
+                <div class="step-item__body">
+                  <div class="step-item__title">{{ item.title }}</div>
+                  <div class="step-item__desc">{{ item.desc }}</div>
+                  <div class="step-item__time">{{ item.time }}</div>
+                </div>
               </div>
-              <div class="step-item__body">
-                <div class="step-item__title">{{ item.title }}</div>
-                <div class="step-item__desc">{{ item.desc }}</div>
-                <div class="step-item__time">{{ item.time }}</div>
-              </div>
-            </div>
+            </template>
+            <div v-else class="steps-panel__empty">请选择表格中的一条记录查看流程步骤</div>
           </div>
         </el-scrollbar>
       </div>
@@ -274,37 +273,37 @@ defineExpose({
 </script>
 
 <style scoped lang="scss">
-.dialog-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 38px;
-  padding: 0 16px 0 20px;
-  border-bottom: 1px solid #e6e6e6;
-}
+//.dialog-header {
+//  display: flex;
+//  align-items: center;
+//  justify-content: space-between;
+//  height: 38px;
+//  padding: 0 16px 0 20px;
+//  border-bottom: 1px solid #e6e6e6;
+//}
 
-.dialog-header__title {
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1;
-  color: #333;
-}
+//.dialog-header__title {
+//  font-size: 16px;
+//  font-weight: 600;
+//  line-height: 1;
+//  color: #333;
+//}
 
-.dialog-header__close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: #8c8c8c;
-  cursor: pointer;
-}
+//.dialog-header__close {
+//  display: inline-flex;
+//  align-items: center;
+//  justify-content: center;
+//  width: 28px;
+//  height: 28px;
+//  border: 0;
+//  border-radius: 4px;
+//  background: transparent;
+//  color: #8c8c8c;
+//  cursor: pointer;
+//}
 
 .dialog-content {
-  padding: 0 20px 16px;
+  //padding: 0 20px 16px;
 }
 
 .filter-bar {
@@ -312,7 +311,8 @@ defineExpose({
   align-items: center;
   gap: 8px;
   min-height: 40px;
-  margin: 0 -20px 12px;
+  //margin: 0 -20px 12px;
+  margin: -7px -16px 16px;
   padding: 0 20px;
   background: #f9fafb;
 }
@@ -331,7 +331,7 @@ defineExpose({
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
-  margin-bottom: 12px;
+  margin-bottom: 20px;
 }
 
 .stat-card {
@@ -420,7 +420,7 @@ defineExpose({
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  margin-bottom: 8px;
+  margin-bottom: 16px;
 }
 
 .section-header__title {
@@ -445,7 +445,7 @@ defineExpose({
 }
 
 .table-panel {
-  height: 230px;
+  height: 300px;
   overflow: hidden;
 }
 
@@ -582,6 +582,10 @@ defineExpose({
   display: flex;
   align-items: flex-start;
   gap: 16px;
+}
+
+.steps-panel__empty {
+  color: rgba(0, 0, 0, 0.6);
 }
 
 .step-item {
