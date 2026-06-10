@@ -175,7 +175,7 @@ const infoFields = [
   { key: "patientSex", label: "性别" },
   { key: "age", label: "年龄" },
   { key: "sampleTypeName", label: "样本类型" },
-  { key: "barCode", label: "条码号" },
+  { key: "barCode", label: "条码号" }
 ];
 
 const tableColumns = [
@@ -376,7 +376,7 @@ const handleLoadSample = async (tableRef, formRef, infoRef, sampleLabel, loading
     // 查询完成后，如果没有返回项目数据，给出明确提示
     if (!tableRef.value?.tableData?.length) {
       // ElMessage.warning(`${sampleLabel}无查询数据`);
-      ElMessage.warning(`当前样本不属于检验中样本,查询失败`);
+      ElMessage.warning(`样本无明细数据，无需合并`);
     }
   } catch (error) {
     console.error(`查询${sampleLabel}信息失败:`, error);
@@ -596,7 +596,16 @@ defineExpose({ open });
               <div class="top-form-grid">
                 <div class="top-field">
                   <span class="top-label">检验小组</span>
-                  <searchSelectVal v-model="targetForm.sampleThreeInspectionGroup" placeholder="请选择" :httpFn="getCurrentUserCheckGroupForSelect" label="tname" value="id" :includeKeyword="false" :defaults="targetGroupDefaults" @change="(value, item) => handleGroupChange(targetForm, value, item)" />
+                  <searchSelectVal
+                    v-model="targetForm.sampleThreeInspectionGroup"
+                    placeholder="请选择"
+                    :httpFn="getCurrentUserCheckGroupForSelect"
+                    label="tname"
+                    value="id"
+                    :includeKeyword="false"
+                    :defaults="targetGroupDefaults"
+                    @change="(value, item) => handleGroupChange(targetForm, value, item)"
+                  />
                 </div>
                 <div class="top-field">
                   <span class="top-label">检验日期</span>

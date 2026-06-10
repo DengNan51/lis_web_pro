@@ -84,7 +84,8 @@ import { LOCAL_DICTS } from "@/stores/localDicts";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { dicts } = useDicts([
   "hospital_position", //职务
-  "gender" //性别
+  "gender", //性别
+  "dept" //科室
 ]);
 import {
   addUser, //新增用户
@@ -167,30 +168,51 @@ const options = reactive({
 const baseFormRef = ref();
 const jobFormRef = ref();
 
+// 存储已加载或已选中的科室名称映射表，以 ID 为 Key，规避按 index 匹配时发生错乱
+const initDeptMap = ref({});
+
 // 科室下拉默认回显数据（编辑态）
 const deptDefaults = computed(() => {
-  const deptNameList = Array.isArray(formData.deptName)
-    ? formData.deptName
-    : formData.deptName
-      ? String(formData.deptName).split(",").filter((item) => item)
-      : [];
-  if (Array.isArray(formData.deptId) && deptNameList.length && formData.deptId.length) {
-    return formData.deptId.map((item, index) => ({
-      id: item,
-      name: deptNameList[index]
-    })).filter((item) => item.id && item.name);
+  if (Array.isArray(formData.deptId) && formData.deptId.length) {
+    return formData.deptId.map((item) => {
+      // 优先从 initDeptMap 中取值
+      let name = initDeptMap.value[item];
+      // 如果没有取到，从科室字典中进行匹配
+      if (!name) {
+        const found = dicts.value.dept?.find((d) => String(d.value) === String(item));
+        if (found) {
+          name = found.name;
+        }
+      }
+      return {
+        id: item,
+        name: name || item // 如果依然没有名字，则用 id 占位
+      };
+    }).filter((item) => item.id && item.name);
   }
-  if (!Array.isArray(formData.deptId) && formData.deptId && formData.deptName) {
-    return [{ id: formData.deptId, name: formData.deptName }];
+  if (!Array.isArray(formData.deptId) && formData.deptId) {
+    let name = initDeptMap.value[formData.deptId];
+    if (!name) {
+      const found = dicts.value.dept?.find((d) => String(d.value) === String(formData.deptId));
+      if (found) {
+        name = found.name;
+      }
+    }
+    return [{ id: formData.deptId, name: name || formData.deptId }];
   }
   return [];
 });
 
-// 科室值转换：后端逗号字符串 <-> 前端多选数组
+// 科室值转换：后端逗号字符串 <-> 前端多选数组，将可以转换为数字的科室ID统一转换为数字类型，解决与字典数据源类型不一致的问题
 const deptStringToArray = (value) => {
   if (!value) return [];
-  if (Array.isArray(value)) return value;
-  return String(value).split(",").filter((item) => item);
+  if (Array.isArray(value)) {
+    return value.map((item) => (!isNaN(item) && item !== "" ? Number(item) : item));
+  }
+  return String(value)
+    .split(",")
+    .filter((item) => item)
+    .map((item) => (!isNaN(item) && item !== "" ? Number(item) : item));
 };
 const deptArrayToString = (value) => {
   if (!value) return "";
@@ -327,6 +349,20 @@ const jobFormConfig = computed(() => [
       includeKeyword: true,
       sendData: { type: "dept", status: 1 },
       defaults: deptDefaults.value
+    },
+    events: {
+      change: (val, datas) => {
+        if (Array.isArray(datas)) {
+          datas.forEach((item) => {
+            if (item && item.id && item.name) {
+              initDeptMap.value[item.id] = item.name;
+              if (!isNaN(item.id) && item.id !== "") {
+                initDeptMap.value[Number(item.id)] = item.name;
+              }
+            }
+          });
+        }
+      }
     }
   },
   { type: "slot", label: "岗位角色", prop: "roleIdList", span: 8, attrs: { placeholder: "请选择" } },
@@ -542,6 +578,19 @@ watch(
       }
       if (newRow.signatureFileUrl) {
         formData.signatureFileUrl = newRow.signatureFileUrl;
+      }
+      // 解析回显的科室初始映射关系存入 initDeptMap
+      if (newRow.deptId && newRow.deptName) {
+        const ids = String(newRow.deptId).split(",").filter(Boolean);
+        const names = String(newRow.deptName).split(",").filter(Boolean);
+        ids.forEach((id, index) => {
+          if (names[index]) {
+            initDeptMap.value[id] = names[index];
+            if (!isNaN(id) && id !== "") {
+              initDeptMap.value[Number(id)] = names[index];
+            }
+          }
+        });
       }
       //处理岗位角色和检验小组回显（过滤掉id为null的项）
       // 所属科室改为多选后，兼容后端返回逗号字符串场景
