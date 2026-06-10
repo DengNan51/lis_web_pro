@@ -138,6 +138,8 @@ import ybclImg from "@/assets/image/ybcl_view/topIcons/样本处理.svg";
 import plclImg from "@/assets/image/ybcl_view/topIcons/批量处理.svg";
 //图片设置
 import szImg from "@/assets/image/ybcl_view/topIcons/设置.svg";
+//图片TAT监控
+import tatMonitorImg from "@/assets/image/ybjy_view/tat_monitor.svg";
 
 import { reportPassInHIS } from "@/api/server/print";
 
@@ -257,6 +259,8 @@ const btnConfig = computed(() => {
       label: "TAT监控",
       type: "primary",
       plain: true,
+      url: tatMonitorImg,
+      badgeCount: 8,
       onClick: () => handleAction("TAT监控")
     },
     {

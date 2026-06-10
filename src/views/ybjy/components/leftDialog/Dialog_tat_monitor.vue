@@ -42,15 +42,7 @@
       </div>
 
       <div class="table-panel">
-        <ShowTable
-          :columns="tableColumns"
-          :data="tableRows"
-          :pagination-is-show="false"
-          :border="true"
-          :index-type="false"
-          :highlight-current-row="true"
-          @handleCurrentChange="handleRowClick"
-        >
+        <ShowTable :columns="tableColumns" :data="tableRows" :pagination-is-show="false" :border="true" :index-type="false" :highlight-current-row="true" @handleCurrentChange="handleRowClick">
           <template #status="{ row }">
             <span class="status-pill" :class="row.statusClass">{{ row.status }}</span>
           </template>
@@ -94,30 +86,32 @@
       </div>
 
       <div class="steps-panel">
-        <div class="steps-panel__summary">
-          <span>{{ currentTableRow.barCode }}</span>
-          <span>{{ currentTableRow.name }}</span>
-          <span>{{ currentTableRow.item }}</span>
-          <span class="steps-panel__summary-status" :class="currentTableRow.statusClass">{{ currentTableRow.status }}</span>
-        </div>
+        <!--<div class="steps-panel__summary">-->
+        <!--  <span>{{ currentTableRow.barCode }}</span>-->
+        <!--  <span>{{ currentTableRow.name }}</span>-->
+        <!--  <span>{{ currentTableRow.item }}</span>-->
+        <!--  <span class="steps-panel__summary-status" :class="currentTableRow.statusClass">{{ currentTableRow.status }}</span>-->
+        <!--</div>-->
 
-        <div class="steps-panel__content">
-          <div v-for="(item, index) in currentStepList" :key="item.title" class="step-item">
-            <div class="step-item__head">
-              <div class="step-item__icon" :class="item.iconClass">
-                <el-icon :size="18">
-                  <component :is="item.icon" />
-                </el-icon>
+        <el-scrollbar>
+          <div class="steps-panel__content">
+            <div v-for="(item, index) in currentStepList" :key="item.title" class="step-item">
+              <div class="step-item__head">
+                <div class="step-item__icon" :class="item.iconClass">
+                  <el-icon :size="18">
+                    <component :is="item.icon" />
+                  </el-icon>
+                </div>
+                <div v-if="index < currentStepList.length - 1" class="step-item__line" />
               </div>
-              <div v-if="index < currentStepList.length - 1" class="step-item__line" />
-            </div>
-            <div class="step-item__body">
-              <div class="step-item__title">{{ item.title }}</div>
-              <div class="step-item__desc">{{ item.desc }}</div>
-              <div class="step-item__time">{{ item.time }}</div>
+              <div class="step-item__body">
+                <div class="step-item__title">{{ item.title }}</div>
+                <div class="step-item__desc">{{ item.desc }}</div>
+                <div class="step-item__time">{{ item.time }}</div>
+              </div>
             </div>
           </div>
-        </div>
+        </el-scrollbar>
       </div>
     </div>
 
@@ -193,68 +187,7 @@ const tableColumns = [
   { prop: "status", label: "状态", minWidth: 120, slot: "status" }
 ];
 
-const tableRows = ref([
-  {
-    barCode: "000000001",
-    name: "迪丽热巴",
-    item: "GLU",
-    major: "",
-    visitType: "",
-    actualMinutes: "",
-    thresholdMinutes: "",
-    status: "正常",
-    statusClass: "status-pill--success",
-    stepKey: "normal"
-  },
-  {
-    barCode: "000000001",
-    name: "迪丽热巴",
-    item: "GLU",
-    major: "",
-    visitType: "",
-    actualMinutes: "",
-    thresholdMinutes: "",
-    status: "正常",
-    statusClass: "status-pill--success",
-    stepKey: "normal"
-  },
-  {
-    barCode: "000000001",
-    name: "迪丽热巴",
-    item: "GLU",
-    major: "",
-    visitType: "",
-    actualMinutes: "",
-    thresholdMinutes: "",
-    status: "预警",
-    statusClass: "status-pill--warning",
-    stepKey: "warning"
-  },
-  {
-    barCode: "000000001",
-    name: "迪丽热巴",
-    item: "GLU",
-    major: "",
-    visitType: "",
-    actualMinutes: "",
-    thresholdMinutes: "",
-    status: "预警",
-    statusClass: "status-pill--warning",
-    stepKey: "warning"
-  },
-  {
-    barCode: "000000001",
-    name: "迪丽热巴",
-    item: "GLU",
-    major: "",
-    visitType: "",
-    actualMinutes: "",
-    thresholdMinutes: "",
-    status: "超时",
-    statusClass: "status-pill--danger",
-    stepKey: "timeout"
-  }
-]);
+const tableRows = ref([]);
 
 const stepMap = {
   normal: [
@@ -262,6 +195,13 @@ const stepMap = {
     { title: "采样", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
     { title: "样本送检", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
     { title: "样本签收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
+    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
+    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
+    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
+    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
+    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
+    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
+    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
     { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
     { title: "接收结果", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
     { title: "审核报告", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" }
@@ -286,8 +226,8 @@ const stepMap = {
   ]
 };
 
-const currentTableRow = ref(tableRows.value[0]);
-const currentStepList = ref(stepMap.normal);
+const currentTableRow = ref({});
+const currentStepList = ref([]);
 
 const pageSizeOptions = [20, 50, 100];
 
@@ -309,15 +249,15 @@ const handleRowClick = (row) => {
     return;
   }
   currentTableRow.value = row;
-  currentStepList.value = stepMap[row.stepKey] || stepMap.normal;
+  currentStepList.value = stepMap[row.stepKey] || [];
 };
 
 /**
  * 打开弹窗
  */
 const open = () => {
-  currentTableRow.value = tableRows.value[0];
-  currentStepList.value = stepMap.normal;
+  currentTableRow.value = {};
+  currentStepList.value = [];
   visible.value = true;
 };
 
@@ -645,8 +585,9 @@ defineExpose({
 }
 
 .step-item {
-  flex: 1;
-  min-width: 0;
+  //flex: 1;
+  //min-width: 0;
+  flex-shrink: 0;
 }
 
 .step-item__head {
