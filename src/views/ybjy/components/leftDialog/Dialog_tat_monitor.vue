@@ -38,48 +38,48 @@
       </div>
 
       <div class="table-panel">
-        <ShowTable :columns="tableColumns" :data="tableRows" :pagination-is-show="false" :border="true" :index-type="false" :highlight-current-row="true" @handleCurrentChange="handleRowClick">
+        <ShowTable :columns="tableColumns" :data="tableRows" :pagination-is-show="true" :border="true" :index-type="false" :highlight-current-row="true" @handleCurrentChange="handleRowClick">
           <template #status="{ row }">
             <span class="status-pill" :class="row.statusClass">{{ row.status }}</span>
           </template>
         </ShowTable>
       </div>
 
-      <div class="pagination-row">
-        <div class="pagination-row__summary">共 101 项数据</div>
-        <div class="pagination-row__right">
-          <el-select v-model="pageSize" class="page-size-select" size="small" :teleported="false">
-            <el-option v-for="item in pageSizeOptions" :key="item" :label="`${item} 条/页`" :value="item" />
-          </el-select>
+      <!--<div class="pagination-row">-->
+      <!--  <div class="pagination-row__summary">共 101 项数据</div>-->
+      <!--  <div class="pagination-row__right">-->
+      <!--    <el-select v-model="pageSize" class="page-size-select" size="small" :teleported="false">-->
+      <!--      <el-option v-for="item in pageSizeOptions" :key="item" :label="`${item} 条/页`" :value="item" />-->
+      <!--    </el-select>-->
 
-          <div class="page-buttons">
-            <button class="page-button" type="button">
-              <el-icon>
-                <ArrowLeft />
-              </el-icon>
-            </button>
-            <button v-for="item in pageItems" :key="item.key" class="page-button" :class="item.active ? 'page-button--active' : ''" type="button">
-              <span v-if="item.type == 'ellipsis'">
-                <el-icon>
-                  <MoreFilled />
-                </el-icon>
-              </span>
-              <span v-else>{{ item.label }}</span>
-            </button>
-            <button class="page-button" type="button">
-              <el-icon>
-                <ArrowRight />
-              </el-icon>
-            </button>
-          </div>
+      <!--    <div class="page-buttons">-->
+      <!--      <button class="page-button" type="button">-->
+      <!--        <el-icon>-->
+      <!--          <ArrowLeft />-->
+      <!--        </el-icon>-->
+      <!--      </button>-->
+      <!--      <button v-for="item in pageItems" :key="item.key" class="page-button" :class="item.active ? 'page-button&#45;&#45;active' : ''" type="button">-->
+      <!--        <span v-if="item.type == 'ellipsis'">-->
+      <!--          <el-icon>-->
+      <!--            <MoreFilled />-->
+      <!--          </el-icon>-->
+      <!--        </span>-->
+      <!--        <span v-else>{{ item.label }}</span>-->
+      <!--      </button>-->
+      <!--      <button class="page-button" type="button">-->
+      <!--        <el-icon>-->
+      <!--          <ArrowRight />-->
+      <!--        </el-icon>-->
+      <!--      </button>-->
+      <!--    </div>-->
 
-          <div class="page-jumper">
-            <span class="page-jumper__label">跳至</span>
-            <el-input v-model="jumpPage" class="page-jumper__input" size="small" />
-            <span class="page-jumper__suffix">/20 页</span>
-          </div>
-        </div>
-      </div>
+      <!--    <div class="page-jumper">-->
+      <!--      <span class="page-jumper__label">跳至</span>-->
+      <!--      <el-input v-model="jumpPage" class="page-jumper__input" size="small" />-->
+      <!--      <span class="page-jumper__suffix">/20 页</span>-->
+      <!--    </div>-->
+      <!--  </div>-->
+      <!--</div>-->
 
       <div class="steps-panel">
         <!--<div class="steps-panel__summary">-->
@@ -445,7 +445,7 @@ defineExpose({
 }
 
 .table-panel {
-  height: 300px;
+  height: 350px;
   overflow: hidden;
 }
 
