@@ -1,7 +1,7 @@
 <template>
   <div class="jbxx h-full flex flex-col overflow-hidden">
     <div class="flex justify-between items-center mb-3 px-2">
-      <div class="text-sm font-semibold leading-[22px]">新增/编辑用户信息</div>
+      <div class="text-sm font-semibold leading-[22px]">新增/编辑角色信息</div>
       <zy-button type="primary" @click="handleAddRole">保存</zy-button>
     </div>
     <div class="flex-1 flex flex-col overflow-y-auto px-2">
