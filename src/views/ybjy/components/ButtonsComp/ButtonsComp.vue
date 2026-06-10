@@ -14,7 +14,7 @@
         <template v-for="(btn, index) in visibleBtnConfig" :key="index">
           <!-- 下拉按钮 -->
           <el-dropdown v-if="btn.isDropdown" @command="(command) => handleDropdownCommand(command, btn)" v-bind="btn.dropdownProps">
-            <div class="btn-item">
+            <div class="btn-item" :class="{ 'has-badge': btn.badgeCount }">
               <img v-if="styleType === 'img' && btn.url" :src="getImageUrl(btn.url)" alt="" class="btn-img" />
               <el-button :type="btn.type || 'default'" :plain="btn.plain" :disabled="btn.disabled" :link="styleType === 'img'" :loading="btn.loading" v-bind="mergeButtonProps(btn.buttonProps)">
                 {{ btn.label }}
@@ -32,7 +32,7 @@
           </el-dropdown>
 
           <!-- 普通按钮 -->
-          <div v-else class="btn-item" :class="{ 'is-disabled': btn.disabled }" @click.stop="btn.onClick">
+          <div v-else class="btn-item" :class="{ 'is-disabled': btn.disabled, 'has-badge': btn.badgeCount }" @click.stop="btn.onClick">
             <img v-if="styleType === 'img' && btn.url" :src="getImageUrl(btn.url)" alt="" class="btn-img" />
             <el-button :type="btn.type || 'default'" :plain="btn.plain" :disabled="btn.disabled" :link="styleType === 'img'" :loading="btn.loading" v-bind="mergeButtonProps(btn.buttonProps)">
               {{ btn.label }}
@@ -132,6 +132,10 @@ const getImageUrl = (url) => {
     position: relative;
     display: inline-flex;
     align-items: center;
+
+    &.has-badge {
+      margin-right: 6px;
+    }
   }
 
   .btn-corner-badge {
