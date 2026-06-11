@@ -140,7 +140,7 @@ export function usePrintRecordUploader() {
       const params = await buildUploadReportParams(canvasInstanceMap);
 
       if (params.length === 0) {
-        return null;
+        throw new Error('没有可上传的报告内容');
       }
 
       console.log('准备上传打印记录:', params);
@@ -152,15 +152,12 @@ export function usePrintRecordUploader() {
 
         // 打印和审核场景保持原有行为；预览生成 PDF 时可关闭 HIS 回传。
         if (pushHis) {
-          try {
-            const hisRes = await reportPassInHIS(params.map(e => e.id));
-            if (hisRes.code === 200) {
-              console.log('报告传HIS成功:', hisRes);
-            } else {
-              console.error('报告传HIS失败:', hisRes);
-            }
-          } catch (hisError) {
-            console.error('报告传HIS失败：', hisError);
+          const hisRes = await reportPassInHIS(params.map(e => e.id));
+          if (hisRes.code === 200) {
+            console.log('报告传HIS成功:', hisRes);
+          } else {
+            console.error('报告传HIS失败:', hisRes);
+            throw new Error(hisRes?.message || '报告传HIS失败');
           }
         }
 
@@ -169,11 +166,11 @@ export function usePrintRecordUploader() {
 
       console.error('批量打印记录上传失败:', res);
       ElMessage.error('保存打印记录失败');
-      return res;
+      throw new Error(res?.message || '保存打印记录失败');
     } catch (error) {
       console.error('保存打印记录失败：', error);
-      ElMessage.error('保存打印记录失败');
-      return null;
+      ElMessage.error(error?.message || '保存打印记录失败');
+      throw error;
     }
   };
 

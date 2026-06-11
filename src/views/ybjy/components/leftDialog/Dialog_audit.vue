@@ -22,9 +22,6 @@
       </div>
     </template>
   </el-dialog>
-
-  <!-- TemplatePrint 组件 -->
-  <DialogTemplatePrint ref="templatePrintRef" />
 </template>
 
 <script setup>
@@ -35,11 +32,6 @@ import {
   ybjy_left_firstCheck, // 初审
   ybjy_left_secondCheck // 复审
 } from "@/api/server/ybjy/ybjy_left_yb.js";
-import { useTemplatePrint } from "@/hooks/useTemplatePrint";
-import DialogTemplatePrint from "@/components/templatePrint/index.vue";
-import { ybjy_left_checkSettingQuery } from "@/api/server/ybjy/ybjy_left_yb.js";
-import { canGenerateReportAfterAudit } from "../../utils/reportGeneration.js";
-
 
 const props = defineProps({
   groupId: {
@@ -55,9 +47,6 @@ const props = defineProps({
 });
 
 const emit = defineEmits(["success"]);
-
-// 初始化 TemplatePrint hook
-const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 
 const dialogVisible = ref(false);
 const formRef = ref();
@@ -156,24 +145,6 @@ const resetForm = () => {
   formRef.value?.clearValidate();
 };
 
-const uploadReportIfAllowedAfterAudit = async (sampleData) => {
-  if (!canGenerateReportAfterAudit(sampleData)) {
-    return;
-  }
-
-  try {
-    await openTemplatePrint({
-      rowData: sampleData,
-      silent: true,
-      silentAction: "upload",
-      showLoading: false,
-      idField: "id"
-    });
-  } catch (printError) {
-    console.error("审核报告渲染失败:", printError);
-  }
-};
-
 /**
  * 确认审核
  */
@@ -202,27 +173,6 @@ const handleConfirm = async () => {
 
     if (res.code === 200) {
       ElMessage.success(`${auditTypeText.value}成功`);
-
-      if (props.auditType !== "firstCheck") {
-        await uploadReportIfAllowedAfterAudit(currentSampleData.value);
-      } else {
-        // 初审调接口判断是否审核按钮2合1
-        try {
-          const res = await ybjy_left_checkSettingQuery({
-            groupId: props.groupId
-          });
-
-          if (res?.code === 0 || res?.code === 200) {
-            const data = res.data || {};
-            if (data.isAuditSame === 1) {
-              await uploadReportIfAllowedAfterAudit(currentSampleData.value);
-            }
-          }
-        } catch (error) {
-          console.error("加载审核设置失败:", error);
-        }
-      }
-
       handleClose();
       emit("success");
     }
