@@ -50,7 +50,7 @@
       :make-sure-or-audit-obj="makeSureOrAuditObj"
       ref="dialogRef"
       @refresh="handleDialogRefresh"
-      @success="handleDialogRefresh"
+      @success="handleAuditDialogSuccess"
       @openCriticalDialog="handleOpenCriticalDialog"
     />
 
@@ -494,6 +494,14 @@ const refreshLeftFromSocket = async () => {
 /**
  * 弹框刷新回调
  */
+const handleAuditDialogSuccess = async () => {
+  const sampleData = leftClickSampleData.value;
+  handleDialogRefresh();
+  if (sampleData) {
+    await uploadReportIfAllowedAfterAudit(sampleData);
+  }
+};
+
 const handleDialogRefresh = () => {
   leftClickSampleData.value = null;
   leftSelectedSamples.value = [];
