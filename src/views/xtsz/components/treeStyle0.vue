@@ -10,33 +10,21 @@
   <div class="tree">
     <el-input class="w-[196px]" v-model="filterText" placeholder="请输入" clearable v-if="props.filter" />
     <el-scrollbar height="100%">
-      <el-tree
-      ref="treeRef"
-      default-expand-all
-      :data="props.treeData"
-      :highlight-current="true"
-      :props="defaultProps"
-      :node-key="props.nodeKey"
-      @node-click="handleNodeClick"
-      @check-change="checkChange"
-      :show-checkbox="props.showCheckbox"
-      :filter-node-method="filterNode"
-      style="padding:4px 12px"
-    >
-      <!-- 自定义节点内容，支持图标显示 -->
-      <template #default="{ node, data }">
-        <span class="custom-tree-node ml-[12px]" v-if="data.slot">
-          <component v-if="data.icon" :is="data.icon" class="node-icon" />
-          <span class="node-label">{{ node.label }}</span>
-        </span>
-      </template>
+      <el-tree ref="treeRef" default-expand-all :data="props.treeData" :highlight-current="true" :props="defaultProps" :node-key="props.nodeKey" @node-click="handleNodeClick" @check-change="checkChange" :show-checkbox="props.showCheckbox" :filter-node-method="filterNode" style="padding: 4px 12px">
+        <!-- 自定义节点内容，支持图标显示 -->
+        <template #default="{ node, data }">
+          <span class="custom-tree-node ml-[12px]" v-if="data.slot">
+            <component v-if="data.icon" :is="data.icon" class="node-icon" />
+            <span class="node-label">{{ node.label }}</span>
+          </span>
+        </template>
       </el-tree>
     </el-scrollbar>
   </div>
 </template>
 <script setup>
 import { onMounted, ref, nextTick, watch } from "vue";
-import * as ElementPlusIconsVue from '@element-plus/icons-vue';
+import * as ElementPlusIconsVue from "@element-plus/icons-vue";
 
 const props = defineProps({
   treeData: {
@@ -73,7 +61,7 @@ watch(filterText, (val) => {
 });
 const filterNode = (value, data) => {
   if (!value) return true;
-  const labelKey = defaultProps.label || 'label';
+  const labelKey = defaultProps.label || "label";
   return data[labelKey]?.includes(value);
 };
 

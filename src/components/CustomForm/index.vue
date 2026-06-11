@@ -179,8 +179,16 @@ const getTooltipContent = (item, val) => {
     const attrs = getAttrs(props.formData, item);
     const labelKey = attrs.labelKey || "label";
     const valueKey = attrs.valueKey || "value";
-    const option = item.options?.find(opt => opt[valueKey] == val);
-    return option ? String(option[labelKey]) : String(val);
+    if (Array.isArray(val)) {
+      return val
+        .map((v) => {
+          const option = item.options?.find((opt) => opt[valueKey] == v);
+          return option ? String(option[labelKey] ?? option.label ?? option.name ?? v) : String(v);
+        })
+        .join(", ");
+    }
+    const option = item.options?.find((opt) => opt[valueKey] == val);
+    return option ? String(option[labelKey] ?? option.label ?? option.name ?? val) : String(val);
   }
   // search-select-val 类型：从 defaults 中匹配名称
   if (item.type === "search-select-val") {
