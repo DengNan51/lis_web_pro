@@ -62,7 +62,7 @@ export const ybcj_confirmBarcode_qrtm = (data) => {
     data: data
   });
 };
-//样本采集-确认采样
+//样本采集-确认采样 ConfirmSampleDTO: { ids, sendUser?, sendTime? }
 export const ybcj_confirmSample_qrcy = (data) => {
   return http.request("post", "/sampleCollection/confirmSample", {
     data: data
