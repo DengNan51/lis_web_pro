@@ -104,6 +104,7 @@
     <Dialog_cyck ref="dialog_cyckRef" @success="handleSearch" />
     <Dialog_print_hd ref="dialog_print_hdRef" :title="printDialogTitle" :columns="printDialogColumns" />
     <Dialog_sqd ref="dialog_sqdRef" />
+    <Dialog_sendConfirm ref="dialog_sendConfirmRef" @confirm="handleSendConfirm" />
     <Dialog_zftm ref="dialog_zftmRef" @success="handleSearch" />
 
     <!-- 条码打印 -->
@@ -124,6 +125,7 @@ import { useDicts } from "@/hooks/useDicts";
 import Dialog_cyck from "./Dialog_cyck.vue";
 import Dialog_print_hd from "./Dialog_print_hd.vue";
 import Dialog_sqd from "./Dialog_sqd.vue";
+import Dialog_sendConfirm from "./Dialog_sendConfirm.vue";
 import Dialog_zftm from "./Dialog_zftm.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
@@ -184,6 +186,7 @@ const columns = [
 const dialog_cyckRef = ref();
 const dialog_print_hdRef = ref();
 const dialog_sqdRef = ref();
+const dialog_sendConfirmRef = ref();
 const dialog_zftmRef = ref();
 const tagCount = ref([]);
 const printDialogTitle = ref("");
@@ -310,6 +313,38 @@ const handleSelectionChange = (selection) => {
   selectedRows.value = selection;
 };
 
+// 当前勾选记录中存在送检要求时，统一弹出送检弹窗
+const shouldOpenSendDialog = () => {
+  return selectedRows.value.some((row) => row.showDeliveryDialog == 1);
+};
+
+// 确认采样统一提交函数
+const submitConfirmSample = async (extraData = {}) => {
+  const ids = selectedRows.value.map((row) => row.id);
+  const barCodes = Array.from(new Set(selectedRows.value.map((row) => row.barCode ?? row.barcode).filter(Boolean)));
+  if (!barCodes.length) {
+    throw new Error("条码号为空，无法更新打印状态");
+  }
+
+  // 确认前先更新条码打印状态
+  await updatePrintStatusBeforeConfirm({ barCodes });
+  await ybcj_confirmSample_qrcy({
+    ids,
+    ...extraData
+  });
+  ElMessage.success("确认采样成功");
+};
+
+// 送检弹窗确认后统一回到确认采样提交流程
+const handleSendConfirm = async (formData) => {
+  try {
+    await submitConfirmSample(formData);
+    handleSearch();
+  } catch (error) {
+    console.error("确认送检失败:", error);
+  }
+};
+
 // 状态变更处理
 const handleStatusChange = async (action) => {
   const actionConfig = {
@@ -325,16 +360,11 @@ const handleStatusChange = async (action) => {
     qrcy: {
       needSelection: true,
       handler: async () => {
-        const ids = selectedRows.value.map((row) => row.id);
-        const barCodes = Array.from(new Set(selectedRows.value.map((row) => row.barCode ?? row.barcode).filter(Boolean)));
-        if (!barCodes.length) {
-          throw new Error("条码号为空，无法更新打印状态");
+        if (shouldOpenSendDialog()) {
+          await dialog_sendConfirmRef.value?.open(selectedRows.value);
+          return;
         }
-
-        // 确认前先更新条码打印状态
-        await updatePrintStatusBeforeConfirm({ barCodes });
-        await ybcj_confirmSample_qrcy(ids);
-        ElMessage.success("确认采样成功");
+        await submitConfirmSample();
       }
     },
     // 确认条码
