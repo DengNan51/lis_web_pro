@@ -1,3 +1,7 @@
+:root{
+  //--el-border-color-lighter: #0000001a;
+}
+
 html,
 body,
 #hisDom {
@@ -53,6 +57,8 @@ body,
 .el-table .el-table__fixed-header-wrapper th,
 .el-table .el-table__header-wrapper th {
   background: #f1f5fe !important;
+  border-right-color: #0000001a !important;
+  border-bottom-color: #0000001a !important;
 }
 
 .el-table .cell {
@@ -66,3 +72,8 @@ body,
 .el-pagination__total {
   margin-right: auto;
 }
+
+//th {
+//  border-right-color: #0000001a !important;
+//  border-bottom-color: #0000001a !important;
+//}
