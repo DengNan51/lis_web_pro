@@ -73,48 +73,55 @@
           </ShowTable>
         </div>
         <div class="trace-panel w-[655px] h-full overflow-hidden flex flex-col">
-          <div class="trace-table">
-            <div class="trace-table__row trace-table__row--header">
-              <div class="trace-table__cell">检验项目名称</div>
-              <div class="trace-table__cell">检验项目简称</div>
-              <div class="trace-table__cell">检验项目状态</div>
+          <template v-if="showRightEmpty">
+            <div class="trace-empty">
+              <el-empty :description="rightEmptyDescription" />
             </div>
-            <div v-for="(item, index) in detailList" :key="`${item.itemName}-${index}`" class="trace-table__row">
-              <div class="trace-table__cell">{{ item.itemName }}</div>
-              <div class="trace-table__cell">{{ item.itemShortName }}</div>
-              <div class="trace-table__cell">{{ item.itemStatus }}</div>
+          </template>
+          <template v-else>
+            <div class="trace-table">
+              <div class="trace-table__row trace-table__row--header">
+                <div class="trace-table__cell">检验项目名称</div>
+                <div class="trace-table__cell">检验项目简称</div>
+                <div class="trace-table__cell">检验项目状态</div>
+              </div>
+              <div v-for="(item, index) in detailList" :key="`${item.itemName}-${index}`" class="trace-table__row">
+                <div class="trace-table__cell">{{ item.itemName }}</div>
+                <div class="trace-table__cell">{{ item.itemShortName }}</div>
+                <div class="trace-table__cell">{{ item.itemStatus }}</div>
+              </div>
             </div>
-          </div>
 
-          <div class="trace-timeline">
-            <div class="trace-timeline__title">标本流转时间轴</div>
-            <div class="trace-timeline__list">
-              <div v-for="(item, index) in timelineList" :key="`${item.type}-${index}`" class="trace-timeline__item">
-                <div class="trace-timeline__head">
-                  <div class="trace-timeline__icon" :class="`trace-timeline__icon--${item.type}`">
-                    <span v-if="item.type == 'normal'" class="trace-timeline__icon-check"></span>
-                    <span v-else class="trace-timeline__icon-text">!</span>
-                  </div>
-                  <div v-if="index < timelineList.length - 1" class="trace-timeline__line" :class="`trace-timeline__line--${item.type}`"></div>
-                </div>
-
-                <div class="trace-timeline__content">
-                  <div class="trace-timeline__meta">
-                    <div class="trace-timeline__label-box">
-                      <div class="trace-timeline__label">{{ item.label }}</div>
-                      <div class="trace-timeline__time">{{ item.time }}</div>
+            <div class="trace-timeline">
+              <div class="trace-timeline__title">标本流转时间轴</div>
+              <div class="trace-timeline__list">
+                <div v-for="(item, index) in timelineList" :key="`${item.type}-${index}`" class="trace-timeline__item">
+                  <div class="trace-timeline__head">
+                    <div class="trace-timeline__icon" :class="`trace-timeline__icon--${item.type}`">
+                      <span v-if="item.type == 'normal'" class="trace-timeline__icon-check"></span>
+                      <span v-else class="trace-timeline__icon-text">!</span>
                     </div>
-                    <div class="trace-timeline__progress-box">
-                      <div class="trace-timeline__progress-text">{{ item.durationText }}</div>
-                      <div class="trace-timeline__progress-track">
-                        <div class="trace-timeline__progress-value" :class="`trace-timeline__progress-value--${item.type}`" :style="{ width: item.progressWidth }"></div>
+                    <div v-if="index < timelineList.length - 1" class="trace-timeline__line" :class="`trace-timeline__line--${item.type}`"></div>
+                  </div>
+
+                  <div class="trace-timeline__content">
+                    <div class="trace-timeline__meta">
+                      <div class="trace-timeline__label-box">
+                        <div class="trace-timeline__label">{{ item.label }}</div>
+                        <div class="trace-timeline__time">{{ item.time }}</div>
+                      </div>
+                      <div class="trace-timeline__progress-box">
+                        <div class="trace-timeline__progress-text">{{ item.durationText }}</div>
+                        <div class="trace-timeline__progress-track">
+                          <div class="trace-timeline__progress-value" :class="`trace-timeline__progress-value--${item.type}`" :style="{ width: item.progressWidth }"></div>
+                        </div>
                       </div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
+          </template>
         </div>
       </div>
     </div>
@@ -128,7 +135,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { useDicts } from "@/hooks/useDicts";
@@ -200,6 +207,16 @@ const detailList = ref([]);
 const timelineList = ref([]);
 
 /**
+ * 右侧是否显示空状态
+ */
+const showRightEmpty = computed(() => !detailList.value.length && !timelineList.value.length);
+
+/**
+ * 右侧空状态提示文案
+ */
+const rightEmptyDescription = computed(() => (reportId.value ? "暂无数据" : "请选择左侧记录"));
+
+/**
  * 清空右侧详情数据
  */
 const clearRightDetail = () => {
@@ -237,7 +254,10 @@ const loadRightDetail = async (currentReportId) => {
     return;
   }
   const res = await getTatMonitorDetail({
-    reportId: currentReportId
+    reportId: currentReportId,
+    tatType: 0,
+    itemId: 0,
+    specialtyTypeId: 0
   });
   const data = res.data || {};
   detailList.value = [
@@ -401,6 +421,13 @@ onMounted(() => {
   border: 1px solid #e7e7e7;
   border-radius: 4px;
   background: #fff;
+}
+
+.trace-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .trace-table {
