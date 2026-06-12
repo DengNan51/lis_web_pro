@@ -31,3 +31,10 @@ export const getLabApplyItemDetail = (data) => {
     }
   });
 };
+
+// TAT监控阶段明细 post /sampleCheck/tatMonitor/detail
+export const getTatMonitorDetail = (data) => {
+  return http.request("post", "/sampleCheck/tatMonitor/detail", {
+    data
+  });
+};

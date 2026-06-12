@@ -79,7 +79,7 @@
               <div class="trace-table__cell">检验项目简称</div>
               <div class="trace-table__cell">检验项目状态</div>
             </div>
-            <div v-for="(item, index) in staticDetailList" :key="`${item.itemName}-${index}`" class="trace-table__row">
+            <div v-for="(item, index) in detailList" :key="`${item.itemName}-${index}`" class="trace-table__row">
               <div class="trace-table__cell">{{ item.itemName }}</div>
               <div class="trace-table__cell">{{ item.itemShortName }}</div>
               <div class="trace-table__cell">{{ item.itemStatus }}</div>
@@ -89,13 +89,13 @@
           <div class="trace-timeline">
             <div class="trace-timeline__title">标本流转时间轴</div>
             <div class="trace-timeline__list">
-              <div v-for="(item, index) in staticTimelineList" :key="`${item.type}-${index}`" class="trace-timeline__item">
+              <div v-for="(item, index) in timelineList" :key="`${item.type}-${index}`" class="trace-timeline__item">
                 <div class="trace-timeline__head">
                   <div class="trace-timeline__icon" :class="`trace-timeline__icon--${item.type}`">
                     <span v-if="item.type == 'normal'" class="trace-timeline__icon-check"></span>
                     <span v-else class="trace-timeline__icon-text">!</span>
                   </div>
-                  <div v-if="index < staticTimelineList.length - 1" class="trace-timeline__line" :class="`trace-timeline__line--${item.type}`"></div>
+                  <div v-if="index < timelineList.length - 1" class="trace-timeline__line" :class="`trace-timeline__line--${item.type}`"></div>
                 </div>
 
                 <div class="trace-timeline__content">
@@ -136,7 +136,7 @@ import dayjs from "dayjs";
 import { useBusinessPermission } from "@/hooks/useDicts";
 import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
 import LzrzDialog from "./components/lzrz_dialog.vue";
-import { getSampleList } from "@/api/server/bgsz/bgsz.js";
+import { getSampleList, getTatMonitorDetail } from "@/api/server/bgsz/bgsz.js";
 import ImagePrint from "@/components/ImagePrint/index.vue";
 
 const labApplyId = ref();
@@ -196,21 +196,69 @@ const columns = [
   { prop: "diagnosis", label: "诊断", minWidth: 120 } // 对应 diagnosis
 ];
 
-// 静态右侧明细区：当前版本先按设计稿渲染，后续接接口时再替换为后端返回。
-const staticDetailList = [
-  { itemName: "B", itemShortName: "", itemStatus: "未核收" }
-];
+const detailList = ref([]);
+const timelineList = ref([]);
 
-// 静态时间轴类型固定，后续只替换数据来源。
-const staticTimelineList = [
-  { label: "开单", time: "2026-05-31 07:15", durationText: "实际 4min / 计划 5min", progressWidth: "80.35%", type: "normal" },
-  { label: "采样", time: "2026-05-31 07:15", durationText: "实际 4min / 计划 5min", progressWidth: "80.35%", type: "normal" },
-  { label: "样本送检", time: "2026-05-31 07:15", durationText: "实际 4min / 计划 5min", progressWidth: "80.35%", type: "warning" },
-  { label: "样本签收", time: "2026-05-31 07:15", durationText: "实际 4min / 计划 5min", progressWidth: "80.35%", type: "normal" },
-  { label: "样本核收", time: "2026-05-31 07:15", durationText: "实际 4min / 计划 5min", progressWidth: "80.35%", type: "normal" },
-  { label: "接收结果", time: "2026-05-31 07:15", durationText: "实际 4min / 计划 5min", progressWidth: "80.35%", type: "normal" },
-  { label: "审核报告", time: "2026-05-31 07:15", durationText: "实际 4min / 计划 5min", progressWidth: "80.35%", type: "danger" }
-];
+/**
+ * 清空右侧详情数据
+ */
+const clearRightDetail = () => {
+  detailList.value = [];
+  timelineList.value = [];
+};
+
+/**
+ * 计算时间轴进度宽度
+ */
+const getProgressWidth = (actualMinutes, planMinutes) => {
+  if (!planMinutes) {
+    return "0%";
+  }
+  const percent = Math.max((actualMinutes / planMinutes) * 100, 0);
+  return `${Math.min(percent, 100)}%`;
+};
+
+/**
+ * 计算时间轴节点状态
+ */
+const getTimelineType = (actualMinutes, planMinutes) => {
+  if (!planMinutes || actualMinutes <= planMinutes) {
+    return "normal";
+  }
+  return actualMinutes > planMinutes ? "danger" : "warning";
+};
+
+/**
+ * 加载右侧详情数据
+ */
+const loadRightDetail = async (currentReportId) => {
+  if (!currentReportId) {
+    clearRightDetail();
+    return;
+  }
+  const res = await getTatMonitorDetail({
+    reportId: currentReportId
+  });
+  const data = res.data || {};
+  detailList.value = [
+    {
+      itemName: data.itemName || "",
+      itemShortName: data.itemShortName || "",
+      itemStatus: data.statusName || data.itemStatus || ""
+    }
+  ].filter((item) => item.itemName || item.itemShortName || item.itemStatus);
+  timelineList.value = (data.nodeList || []).map((item) => {
+    const actualMinutes = Number(item.actualMinutes) || 0;
+    const planMinutes = Number(item.planMinutes) || 0;
+    return {
+      label: item.nodeName || "",
+      time: item.nodeTime || "",
+      durationText: `实际 ${actualMinutes}min / 计划 ${planMinutes}min`,
+      progressWidth: getProgressWidth(actualMinutes, planMinutes),
+      type: getTimelineType(actualMinutes, planMinutes)
+    };
+  });
+};
 
 // 行样式函数 - 根据状态设置背景色
 const getRowStyle = ({ row }) => {
@@ -238,10 +286,12 @@ const handleCurrentChange = (row) => {
   if (!row) {
     labApplyId.value = "";
     reportId.value = "";
+    clearRightDetail();
     return;
   }
   labApplyId.value = row.id;
   reportId.value = row.reportId || "";
+  loadRightDetail(reportId.value);
 };
 
 const handleOpenLzrz = () => {
@@ -258,6 +308,7 @@ const handleSearch = async () => {
   currentRow.value = null;
   labApplyId.value = "";
   reportId.value = "";
+  clearRightDetail();
 
   // 如果没有选中任何行，默认选中第一行
   if (tableRef.value && !labApplyId.value) {
