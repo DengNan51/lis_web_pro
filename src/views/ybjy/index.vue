@@ -50,7 +50,7 @@
       :make-sure-or-audit-obj="makeSureOrAuditObj"
       ref="dialogRef"
       @refresh="handleDialogRefresh"
-      @success="handleDialogRefresh"
+      @success="handleAuditDialogSuccess"
       @openCriticalDialog="handleOpenCriticalDialog"
     />
 
@@ -78,7 +78,8 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import { getFirstUploadReportUrl } from "@/components/templatePrint/composables/reportUploadResult";
-import { canAccessGeneratedReport, canGenerateReportAfterAudit, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
+import { canAccessGeneratedReport, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
+import { pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
 import WebSocketClient from "@/utils/ws.js";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
@@ -105,7 +106,8 @@ import {
   ybjy_left_firstCheck,
   ybjy_left_auditProfessorRule, //审核专家审核规则
   ybjy_left_auditProfessorRule_wsw, //审核专家审核规则_微生物
-  ybjy_left_checkWjzStatus //校验是否有危急值
+  ybjy_left_checkWjzStatus, //校验是否有危急值
+  ybjy_left_ybxxTableList // 样本列表表格接口
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import {
   getGroupSystemCodesApi //获取参数
@@ -210,6 +212,7 @@ const dialogComponents = shallowRef({
 // 当前显示的弹框（使用 shallowRef 避免组件对象被深度响应式化）
 const currentDialogName = shallowRef(null);
 const currentDialogData = ref(null);
+const currentDialogKeyName = ref("");
 
 // 按钮配置
 const btnConfig = computed(() => {
@@ -443,6 +446,7 @@ const openDialog = (dialogKeyName, data, objProps = {}) => {
 
   currentDialogName.value = component;
   currentDialogData.value = data;
+  currentDialogKeyName.value = dialogKeyName;
 
   // 使用 watch 监听 dialogRef 变化，确保异步组件加载完成
   nextTick(() => {
@@ -494,6 +498,19 @@ const refreshLeftFromSocket = async () => {
 /**
  * 弹框刷新回调
  */
+const handleAuditDialogSuccess = async () => {
+  const sampleData = leftClickSampleData.value;
+
+  if (currentDialogKeyName.value === "audit" && sampleData) {
+    const shouldPush = await shouldPushReportAfterAuditType(currentAuditType.value);
+    if (shouldPush) {
+      await uploadReportIfAllowedAfterAudit(sampleData);
+    }
+  }
+
+  handleDialogRefresh();
+};
+
 const handleDialogRefresh = () => {
   leftClickSampleData.value = null;
   leftSelectedSamples.value = [];
@@ -533,21 +550,80 @@ const getSelectedActionIds = () => {
   return getSelectedActionSamples().map((item) => item.id);
 };
 
-const uploadReportIfAllowedAfterAudit = async (sampleData) => {
-  if (!canGenerateReportAfterAudit(sampleData)) {
-    return;
+const getSampleRowsFromSearchResult = (data) => {
+  if (Array.isArray(data?.records)) {
+    return data.records;
+  }
+
+  if (Array.isArray(data)) {
+    return data;
+  }
+
+  return data ? [data] : [];
+};
+
+const getLatestSampleAfterAudit = async (sampleData) => {
+  if (!sampleData?.barCode) {
+    return sampleData;
   }
 
   try {
-    await openTemplatePrint({
-      rowData: sampleData,
-      silent: true,
-      silentAction: "upload",
-      showLoading: false,
-      idField: "id"
+    const res = await ybjy_left_ybxxTableList({
+      keyword: sampleData.barCode,
+      queryType: 3,
+      fuzzy: 0,
+      groupId: selectedGroup.value.groupId
+    });
+
+    if (res?.code !== 0 && res?.code !== 200) {
+      return sampleData;
+    }
+
+    const rows = getSampleRowsFromSearchResult(res.data);
+    const latestSample = rows.find((row) => `${row.id}` === `${sampleData.id}`) || rows.find((row) => row.barCode === sampleData.barCode);
+
+    return latestSample ? { ...sampleData, ...latestSample } : sampleData;
+  } catch (error) {
+    console.error("审核后查询最新样本失败:", error);
+    return sampleData;
+  }
+};
+
+const shouldPushReportAfterAuditType = async (auditType) => {
+  if (auditType !== "firstCheck") {
+    return true;
+  }
+
+  try {
+    const res = await ybjy_left_checkSettingQuery({
+      groupId: selectedGroup.value.groupId
+    });
+
+    if (res?.code === 0 || res?.code === 200) {
+      return res.data?.isAuditSame === 1;
+    }
+  } catch (error) {
+    console.error("加载审核设置失败:", error);
+  }
+
+  return false;
+};
+
+const uploadReportIfAllowedAfterAudit = async (sampleData) => {
+  try {
+    const latestSampleData = await getLatestSampleAfterAudit(sampleData);
+    return await pushReportToHisAfterAudit(latestSampleData, {
+      openTemplatePrint,
+      reportPassInHIS
     });
   } catch (printError) {
-    console.error("审核报告渲染失败:", printError);
+    console.error("审核后报告回传HIS失败:", printError);
+    ElMessage.error(printError?.message || "审核后报告回传HIS失败");
+    return {
+      skipped: false,
+      pushed: false,
+      error: printError
+    };
   }
 };
 
@@ -579,31 +655,15 @@ const handleReportHIS = async () => {
     return;
   }
 
-  // 按 reportUrl 分组
-  const noReportUrlRows = selectedRows.filter((e) => !e.reportUrl);
-  const hasReportUrlRows = selectedRows.filter((e) => e.reportUrl);
-
   try {
-    // 1. reportUrl 为空的：静默打印上传（usePrintRecordUploader 内部自动调用 reportPassInHIS）
-    if (noReportUrlRows.length) {
-      await openTemplatePrint({
-        rowData: noReportUrlRows,
-        silent: true,
-        silentAction: "upload",
-        showLoading: false,
-        idField: "id"
-      });
+    const results = [];
+    for (const row of selectedRows) {
+      results.push(await uploadReportIfAllowedAfterAudit(row));
     }
 
-    // 2. reportUrl 存在的：直接调用 reportPassInHIS 回传
-    if (hasReportUrlRows.length) {
-      const hisRes = await reportPassInHIS(hasReportUrlRows.map((e) => String(e.id)));
-      if (hisRes.code === 200) {
-        console.log("报告传HIS成功:", hisRes);
-      } else {
-        console.error("报告传HIS失败:", hisRes);
-        ElMessage.error("部分报告回传HIS失败");
-      }
+    if (results.some((result) => result?.error)) {
+      ElMessage.error("部分报告回传HIS失败");
+      return;
     }
 
     ElMessage.success("报告回传HIS处理完成");
@@ -828,20 +888,8 @@ const handleInitialReview = async () => {
         });
 
         if (checkRes?.code === 200) {
-          // 初审调接口判断是否审核按钮2合1
-          try {
-            const res = await ybjy_left_checkSettingQuery({
-              groupId: selectedGroup.value.groupId
-            });
-
-            if (res?.code === 0 || res?.code === 200) {
-              const data = res.data || {};
-              if (data.isAuditSame === 1) {
-                await uploadReportIfAllowedAfterAudit(leftClickSampleData.value);
-              }
-            }
-          } catch (error) {
-            console.error("加载审核设置失败:", error);
+          if (await shouldPushReportAfterAuditType("firstCheck")) {
+            await uploadReportIfAllowedAfterAudit(leftClickSampleData.value);
           }
 
           ElMessage.success("初审成功");
