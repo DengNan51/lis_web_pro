@@ -144,7 +144,7 @@
                     clearable
                     class="w-full"
                     :disabled="!isEditingVisitType"
-                    :httpFn="zylxwh_getTableList"
+                    :httpFn="zylxwh_getTableListWithoutWsw"
                     label="tname"
                     value="id"
                     listName="records"
@@ -441,6 +441,18 @@ const initSpecialty = async () => {
     console.error("加载专业类型失败:", error);
   }
 };
+
+// 过滤掉微生物专业的专业类型列表查询方法
+const zylxwh_getTableListWithoutWsw = async (params) => {
+  const res = await zylxwh_getTableList(params);
+  if (res?.data?.records) {
+    res.data.records = res.data.records.filter(
+      item => item.tname !== "微生物" && item.id !== wswSpecialty.value.id
+    );
+  }
+  return res;
+};
+
 // ==================== 1. 全科默认配置数据与逻辑 ====================
 const defaultTat = ref({
   configType: 0,
@@ -755,11 +767,17 @@ const queryData = async () => {
     if (res?.data?.records) {
       const allList = res.data.records;
       
-      // 过滤微生物配置（含样本类型的配置归入微生物配置表）
-      wswTatList.value = allList.filter(item => item.sampleType);
+      // 过滤微生物配置（专业类型是微生物即归入微生物配置表）
+      wswTatList.value = allList.filter(item => 
+        (wswSpecialty.value.id && item.specialtyTypeId === wswSpecialty.value.id) || 
+        item.specialtyTypeName === "微生物"
+      );
       
-      // 过滤普通就诊类型配置（不含样本类型的配置归入普通配置表）
-      visitTypeTatList.value = allList.filter(item => !item.sampleType);
+      // 过滤普通就诊类型配置（专业类型不是微生物归入普通配置表）
+      visitTypeTatList.value = allList.filter(item => 
+        !((wswSpecialty.value.id && item.specialtyTypeId === wswSpecialty.value.id) || 
+        item.specialtyTypeName === "微生物")
+      );
     } else {
       wswTatList.value = [];
       visitTypeTatList.value = [];
