@@ -62,6 +62,23 @@ export const getDataSetRowCount = (dataObj, datasetId) => {
   }, 0);
 };
 
+export const getConfiguredDataSetCode = (ruleConfig) => {
+  if (!ruleConfig || typeof ruleConfig !== 'object') {
+    return '';
+  }
+
+  const candidates = [
+    ruleConfig.dataSetCode,
+    ruleConfig.datasetCode,
+    ruleConfig.code,
+    ruleConfig.dataSetId,
+    ruleConfig.datasetId
+  ];
+
+  const matched = candidates.find((value) => value !== undefined && value !== null && String(value).trim() !== '');
+  return matched === undefined ? '' : String(matched).trim();
+};
+
 export const getRuleRowCount = (dataObj, ruleConfig) => {
-  return getDataSetRowCount(dataObj, ruleConfig?.datasetId);
+  return getDataSetRowCount(dataObj, getConfiguredDataSetCode(ruleConfig));
 };

@@ -8,6 +8,13 @@ import {
   parseTemplateRuleConfig
 } from './templateRowRules.js';
 import { buildDataSetQueryParams } from './dataSetQueryParams.js';
+import {
+  DEFAULT_STYLES,
+  FIELD_TYPE_STYLES,
+  applyCellStyleRules,
+  matchFieldType,
+  parseStyleRulesFromConfig
+} from './dynamicTableConstants.js';
 
 /**
  * Canvas 渲染 Composable
@@ -15,6 +22,368 @@ import { buildDataSetQueryParams } from './dataSetQueryParams.js';
  */
 export function useCanvasRenderer() {
   const canvasInstanceMap = ref({}); // id → { instance, canvas, templateId }
+  const columnConfigCache = new Map();
+
+  const generateCacheKey = (config, dataObj) => {
+    const headerDataSource = config.headerConfig?.dataSourceName || '';
+    const headerData = dataObj[headerDataSource];
+    const dataLength = Array.isArray(headerData) ? headerData.length : 0;
+    return `${config.mode || 'mixed'}_${headerDataSource}_${dataLength}_${JSON.stringify(config.fallbackColumns || [])}`;
+  };
+
+  const getCachedColumnConfig = (cacheKey) => {
+    return columnConfigCache.get(cacheKey) || null;
+  };
+
+  const setCachedColumnConfig = (cacheKey, columns) => {
+    if (columnConfigCache.size > 100) {
+      const firstKey = columnConfigCache.keys().next().value;
+      columnConfigCache.delete(firstKey);
+    }
+
+    columnConfigCache.set(cacheKey, columns);
+  };
+
+  const getValueByPath = (dataObj, path) => {
+    if (!dataObj || !path) return undefined;
+
+    return String(path)
+      .split('.')
+      .reduce((result, key) => {
+        if (result === null || result === undefined) return undefined;
+        return result[key];
+      }, dataObj);
+  };
+
+  const inferStyleFromFieldName = (fieldName) => {
+    const fieldType = matchFieldType(fieldName);
+    return FIELD_TYPE_STYLES[fieldType] || FIELD_TYPE_STYLES.DEFAULT;
+  };
+
+  const isDateString = (value) => {
+    if (!value || typeof value !== 'string') return false;
+
+    const datePatterns = [
+      /^\d{4}-\d{2}-\d{2}$/,
+      /^\d{4}\/\d{2}\/\d{2}$/,
+      /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/,
+      /^\d{2}:\d{2}(:\d{2})?$/
+    ];
+
+    return datePatterns.some((pattern) => pattern.test(value.trim()));
+  };
+
+  const isStatusValue = (value) => {
+    if (!value || typeof value !== 'string') return false;
+
+    const statusValues = [
+      '正常',
+      '异常',
+      '待处理',
+      '已处理',
+      '进行中',
+      '已完成',
+      '已取消',
+      '启用',
+      '禁用',
+      '通过',
+      '未通过'
+    ];
+
+    return statusValues.some((status) => value.includes(status));
+  };
+
+  const isUrlString = (value) => {
+    if (!value || typeof value !== 'string') return false;
+
+    try {
+      const url = new URL(value);
+      return url.protocol === 'http:' || url.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  };
+
+  const isEmailString = (value) => {
+    return typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  };
+
+  const isPhoneString = (value) => {
+    if (!value || typeof value !== 'string') return false;
+
+    const cleanValue = value.replace(/[\s\-()]/g, '');
+    return /^1[3-9]\d{9}$/.test(cleanValue) || /^\d{3,4}-?\d{7,8}$/.test(cleanValue);
+  };
+
+  const isIdString = (value) => {
+    return typeof value === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(value);
+  };
+
+  const inferStyleFromFieldType = (sampleValue, fieldName = '') => {
+    if (sampleValue === null || sampleValue === undefined || sampleValue === '') {
+      return inferStyleFromFieldName(fieldName);
+    }
+
+    if (typeof sampleValue === 'number' || (!Number.isNaN(Number(sampleValue)) && String(sampleValue).trim() !== '')) {
+      return FIELD_TYPE_STYLES.NUMERIC;
+    }
+
+    if (isDateString(String(sampleValue))) {
+      return FIELD_TYPE_STYLES.DATETIME;
+    }
+
+    if (isStatusValue(String(sampleValue))) {
+      return FIELD_TYPE_STYLES.STATUS;
+    }
+
+    if (isUrlString(String(sampleValue)) || isEmailString(String(sampleValue)) || isPhoneString(String(sampleValue))) {
+      return FIELD_TYPE_STYLES.DESCRIPTION;
+    }
+
+    if (isIdString(String(sampleValue))) {
+      return FIELD_TYPE_STYLES.CODE;
+    }
+
+    return inferStyleFromFieldName(fieldName);
+  };
+
+  const inferFieldStyle = (fieldName, sampleValue) => {
+    const typeStyle = inferStyleFromFieldType(sampleValue, fieldName);
+
+    if (
+      typeStyle.width === DEFAULT_STYLES.COLUMN_WIDTH &&
+      typeStyle.align === DEFAULT_STYLES.CELL_ALIGN
+    ) {
+      return inferStyleFromFieldName(fieldName);
+    }
+
+    return typeStyle;
+  };
+
+  const normalizeColumn = (columnConfig = {}, sampleRow = {}) => {
+    const key = columnConfig.columnKey || columnConfig.key || columnConfig.prop || columnConfig.field;
+    const label = columnConfig.columnLabel || columnConfig.label || columnConfig.title || key;
+    const sampleValue = key ? sampleRow[key] : undefined;
+    const inferredStyle = inferFieldStyle(key, sampleValue);
+
+    return {
+      key,
+      label,
+      visible: columnConfig.isVisible !== false && columnConfig.visible !== false,
+      sortOrder: Number(columnConfig.sortOrder ?? columnConfig.order ?? DEFAULT_STYLES.DEFAULT_SORT_ORDER),
+      width: Number(columnConfig.width || inferredStyle.width || DEFAULT_STYLES.COLUMN_WIDTH),
+      align: columnConfig.align || inferredStyle.align || DEFAULT_STYLES.CELL_ALIGN,
+      fontSize: Number(columnConfig.fontSize || inferredStyle.fontSize || DEFAULT_STYLES.FONT_SIZE),
+      bold: columnConfig.bold !== undefined ? columnConfig.bold : inferredStyle.bold,
+      color: columnConfig.color || null,
+      background: columnConfig.background || null,
+      styleRules: parseStyleRulesFromConfig(columnConfig)
+    };
+  };
+
+  const getColumnConfigurations = (config, dataObj) => {
+    const cacheKey = generateCacheKey(config, dataObj);
+    const cachedColumns = getCachedColumnConfig(cacheKey);
+    if (cachedColumns) return cachedColumns;
+
+    const { headerConfig = {}, dataConfig = {}, fallbackColumns = [] } = config;
+    const headerRows = Array.isArray(dataObj?.[headerConfig.dataSourceName])
+      ? dataObj[headerConfig.dataSourceName]
+      : [];
+
+    let columns = [];
+
+    if (headerRows.length > 0) {
+      const labelField = headerConfig.labelField || 'columnLabel';
+      const keyField = headerConfig.keyField || 'columnKey';
+      const visibleField = headerConfig.visibleField || 'isVisible';
+      const orderField = headerConfig.orderField || 'sortOrder';
+      const widthField = headerConfig.widthField || 'width';
+      const alignField = headerConfig.alignField || 'align';
+
+      columns = headerRows
+        .map((row) => normalizeColumn({
+          ...row,
+          columnLabel: row[labelField],
+          columnKey: row[keyField],
+          isVisible: row[visibleField],
+          sortOrder: row[orderField],
+          width: row[widthField],
+          align: row[alignField]
+        }))
+        .filter((column) => column.key && column.visible)
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+    }
+
+    if (columns.length === 0 && Array.isArray(fallbackColumns) && fallbackColumns.length > 0) {
+      columns = fallbackColumns
+        .map((column) => normalizeColumn(column))
+        .filter((column) => column.key && column.visible)
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+    }
+
+    if (columns.length === 0) {
+      const dataRows = getDataRows(config, dataObj);
+      const sampleRow = dataRows[0] || {};
+      columns = Object.keys(sampleRow).map((key, index) => ({
+        ...normalizeColumn({ key, label: key, sortOrder: index }, sampleRow),
+        sortOrder: index
+      }));
+    }
+
+    setCachedColumnConfig(cacheKey, columns);
+    return columns;
+  };
+
+  const getDataRows = (config, dataObj) => {
+    const { dataConfig = {} } = config;
+    let dataSource = dataConfig.dataSourceName ? dataObj?.[dataConfig.dataSourceName] : dataObj;
+
+    if (dataConfig.bindingPath) {
+      dataSource = getValueByPath(dataSource, dataConfig.bindingPath);
+    }
+
+    if (Array.isArray(dataSource)) {
+      return dataSource;
+    }
+
+    if (dataSource && typeof dataSource === 'object') {
+      return [dataSource];
+    }
+
+    return [];
+  };
+
+  const createTextValue = (value, style = {}) => ({
+    value: value === undefined || value === null ? '' : String(value),
+    size: style.size || style.fontSize || DEFAULT_STYLES.FONT_SIZE,
+    bold: style.bold || false,
+    italic: style.italic || false,
+    color: style.color || null
+  });
+
+  const buildTableStructure = (columns, dataRows, config, templateTable = null) => {
+    const totalWidth = columns.reduce((sum, col) => sum + Number(col.width || DEFAULT_STYLES.COLUMN_WIDTH), 0);
+    const { defaultStyle = {} } = config;
+
+    const table = {
+      type: 'table',
+      value: '',
+      width: totalWidth,
+      colgroup: columns.map((col) => ({ width: Number(col.width || DEFAULT_STYLES.COLUMN_WIDTH) })),
+      trList: []
+    };
+
+    let templateHeaderTdStyle = null;
+    let templateDataTdStyle = null;
+
+    if (templateTable?.trList?.length > 0) {
+      const headerTd = templateTable.trList[0]?.tdList?.[0];
+      if (headerTd) {
+        const { value, colspan, rowspan, rowFlex, ...styleProps } = headerTd;
+        templateHeaderTdStyle = styleProps;
+      }
+
+      const dataTd = templateTable.trList[1]?.tdList?.[0] || headerTd;
+      if (dataTd) {
+        const { value, colspan, rowspan, rowFlex, ...styleProps } = dataTd;
+        templateDataTdStyle = styleProps;
+      }
+    }
+
+    table.trList.push({
+      height: 30,
+      tdList: columns.map((col) => {
+        const cell = {
+          colspan: 1,
+          rowspan: 1,
+          rowFlex: defaultStyle.headerAlign || DEFAULT_STYLES.HEADER_ALIGN,
+          value: [createTextValue(col.label, {
+            fontSize: col.fontSize,
+            bold: defaultStyle.headerBold !== undefined ? defaultStyle.headerBold : DEFAULT_STYLES.HEADER_BOLD,
+            color: col.color
+          })]
+        };
+
+        return Object.assign(cell, templateHeaderTdStyle || {}, {
+          rowFlex: defaultStyle.headerAlign || DEFAULT_STYLES.HEADER_ALIGN,
+          value: cell.value
+        });
+      })
+    });
+
+    dataRows.forEach((row) => {
+      table.trList.push({
+        height: 30,
+        tdList: columns.map((col) => {
+          const cellStyle = applyCellStyleRules(row[col.key], col, row);
+          const cell = {
+            colspan: 1,
+            rowspan: 1,
+            rowFlex: col.align || defaultStyle.cellAlign || DEFAULT_STYLES.CELL_ALIGN,
+            value: [createTextValue(row[col.key], {
+              ...cellStyle,
+              fontSize: col.fontSize
+            })]
+          };
+
+          return Object.assign(cell, templateDataTdStyle || {}, {
+            rowFlex: col.align || defaultStyle.cellAlign || DEFAULT_STYLES.CELL_ALIGN,
+            value: cell.value
+          });
+        })
+      });
+    });
+
+    return table;
+  };
+
+  const buildEmptyTable = (config = {}) => ({
+    type: 'table',
+    colgroup: [{
+      width: config.defaultStyle?.columnWidth || DEFAULT_STYLES.COLUMN_WIDTH
+    }],
+    trList: [{
+      height: 30,
+      tdList: [{
+        colspan: 1,
+        rowspan: 1,
+        rowFlex: config.defaultStyle?.cellAlign || DEFAULT_STYLES.CELL_ALIGN,
+        value: [createTextValue('暂无数据', {
+          fontSize: config.defaultStyle?.fontSize || DEFAULT_STYLES.FONT_SIZE
+        })]
+      }]
+    }]
+  });
+
+  const renderDynamicTable = (tableElement, dataObj) => {
+    const dynamicTableConfig = tableElement.extension?.extend?.dynamicTableConfig;
+
+    if (!dynamicTableConfig?.isDynamic) {
+      return tableElement;
+    }
+
+    try {
+      const columns = getColumnConfigurations(dynamicTableConfig.config || {}, dataObj);
+      if (columns.length === 0) {
+        return buildEmptyTable(dynamicTableConfig.config);
+      }
+
+      const dataRows = getDataRows(dynamicTableConfig.config || {}, dataObj);
+      const table = buildTableStructure(columns, dataRows, dynamicTableConfig.config || {}, tableElement);
+      const { trList: _trList, colgroup: _colgroup, ...otherProps } = tableElement;
+      Object.assign(table, otherProps);
+
+      if (tableElement.extension) {
+        table.extension = tableElement.extension;
+      }
+
+      return table;
+    } catch (error) {
+      console.error('[renderDynamicTable] 渲染失败:', error);
+      return buildEmptyTable(dynamicTableConfig?.config);
+    }
+  };
 
   /**
    * 判断表格行是否为动态行
@@ -153,6 +522,12 @@ export function useCanvasRenderer() {
     const mainReList = [];
     for (const item of tplData.main) {
       if (item.type === 'table') {
+        const isDynamicTable = item.extension?.extend?.dynamicTableConfig?.isDynamic;
+        if (isDynamicTable) {
+          mainReList.push(renderDynamicTable(item, dataObj));
+          continue;
+        }
+
         const colneTable = cloneDeep(item);
         colneTable.trList = [];
         
@@ -300,7 +675,8 @@ export function useCanvasRenderer() {
     traverse(tplData, replaceImage, dataObj, true);
     
     // 创建编辑器实例
-    const instance = new Editor(container, tplData, editorData.option);
+    const editorOptions = editorData.options || editorData.option || {};
+    const instance = new Editor(container, tplData, editorOptions);
     setControlValueList(instance, dataObj);
     instance.command.executeMode('print');
     
