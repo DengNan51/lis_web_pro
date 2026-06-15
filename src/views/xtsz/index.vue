@@ -69,6 +69,7 @@ const compMap = {
   ffgz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/ffgz/index.vue")),
   zjshgz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/zjshgz/index.vue")),
   jgztth: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/jgztth/index.vue")),
+  tatpz: defineAsyncComponent(() => import("@/views/xtsz/jyjcsjsz/tatpz/index.vue")),
 
   // 基础数据设置
   jggl: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/jggl/index.vue")),
