@@ -1,8 +1,8 @@
 <template>
   <el-dialog v-model="visible" title="一级报告" width="420px" append-to-body :close-on-click-modal="false" @close="handleClose">
     <el-form ref="formRef" :model="formData" :rules="rules" label-width="100px">
-      <el-form-item label="审核人" prop="reviewerName">
-        <el-input v-model="formData.reviewerName" disabled />
+      <el-form-item label="审核人" prop="username">
+        <searchSelectVal v-model="formData.username" placeholder="请选择" clearable :httpFn="getUserListByGroup" :sendData="{ status: 1 }" label="name" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="reviewerDefaults" />
       </el-form-item>
       <el-form-item label="审核人密码" prop="password">
         <el-input v-model="formData.password" type="password" placeholder="请输入审核人密码" show-password clearable />
@@ -18,7 +18,10 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import { ElMessage } from "element-plus";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import { getUserListByGroup } from "@/api/server/ybjy/ybjy_left_yb.js";
 
 const emit = defineEmits(["confirm"]);
 
@@ -26,16 +29,17 @@ const visible = ref(false);
 const loading = ref(false);
 const formRef = ref();
 const formData = ref({
-  reviewerName: "",
+  username: "",
   password: ""
 });
 
 const rules = {
+  username: [{ required: true, message: "请选择审核人", trigger: "change" }],
   password: [{ required: true, message: "请输入审核人密码", trigger: "blur" }]
 };
 
-// 读取当前登录用户，默认展示当前操作人
-const getCurrentUserName = () => {
+// 读取当前登录用户，默认带出审核人
+const getCurrentUser = () => {
   let userInfo = {};
   try {
     userInfo = JSON.parse(localStorage.getItem("user-info") || "{}");
@@ -43,12 +47,24 @@ const getCurrentUserName = () => {
     userInfo = {};
   }
   const userData = userInfo?.data || {};
-  return userData.name ?? userData.nickname ?? userData.username ?? "";
+  return {
+    id: userData.user_id ?? userData.userId ?? userData.id ?? "",
+    name: userData.name ?? userData.nickname ?? userData.username ?? ""
+  };
 };
+
+// 给下拉补默认项，避免初始化后只选中 id 不显示姓名
+const reviewerDefaults = computed(() => {
+  const currentUser = getCurrentUser();
+  if (!currentUser.id || !currentUser.name) return [];
+  if (`${formData.value.username}` != `${currentUser.id}`) return [];
+  return [{ id: currentUser.id, name: currentUser.name }];
+});
 
 // 打开一级报告密码弹窗
 const open = () => {
-  formData.value.reviewerName = getCurrentUserName();
+  const currentUser = getCurrentUser();
+  formData.value.username = currentUser.id || "";
   formData.value.password = "";
   visible.value = true;
   formRef.value?.clearValidate();
@@ -62,15 +78,20 @@ const handleClose = () => {
 
 // 校验密码后回传，由父页面继续执行业务接口
 const handleConfirm = async () => {
-  await formRef.value?.validate();
-  loading.value = true;
-  emit("confirm", {
-    password: formData.value.password,
-    done: () => {
-      loading.value = false;
-      visible.value = false;
-    }
-  });
+  try {
+    await formRef.value?.validate();
+    loading.value = true;
+    emit("confirm", {
+      username: formData.value.username,
+      password: formData.value.password,
+      done: () => {
+        loading.value = false;
+        visible.value = false;
+      }
+    });
+  } catch (error) {
+    ElMessage.warning("请完善一级报告信息");
+  }
 };
 
 defineExpose({

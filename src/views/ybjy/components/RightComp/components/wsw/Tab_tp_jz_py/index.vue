@@ -744,10 +744,12 @@ const handleFirstLevelReport = () => {
 };
 
 // 一级报告：密码确认后提交接口
-const handleFirstLevelReportConfirm = async ({ done }) => {
+const handleFirstLevelReportConfirm = async ({ username, password, done }) => {
   try {
     const res = await micro_firstLevelReport({
-      sampleId: props.sampleData?.id
+      sampleId: props.sampleData?.id,
+      username,
+      password
     });
     const ok = res?.code == 0 || res?.code == 200;
     if (ok) {
