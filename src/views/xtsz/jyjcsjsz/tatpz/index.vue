@@ -292,30 +292,31 @@
                 </div>
               </template>
 
-              <!-- 项目专业类型插槽 -->
-              <template #specialtyTypeId="{ row }">
+              <!-- 样本类型插槽 -->
+              <template #sampleType="{ row }">
                 <div class="w-full flex justify-center">
                   <searchSelectVal
-                    v-model="row.specialtyTypeId"
+                    v-model="row.sampleType"
                     placeholder="请选择"
                     clearable
                     class="w-full"
                     :disabled="!isEditingWsw"
-                    :httpFn="zylxwh_getTableList"
-                    label="tname"
-                    value="id"
+                    :httpFn="getDictList"
+                    :sendData="{ type: 'sample_type' }"
+                    label="name"
+                    value="code"
                     listName="records"
                     pageSizeKey="pageSize"
                     pageKey="pageNum"
                     :includeKeyword="true"
                     @change="(val, data) => {
                       if (val && data) {
-                        row.specialtyTypeName = data.tname;
+                        row.sampleTypeName = data.name;
                       } else {
-                        row.specialtyTypeName = '';
+                        row.sampleTypeName = '';
                       }
                     }"
-                    :defaults="row.specialtyTypeId && row.specialtyTypeName ? [{ id: row.specialtyTypeId, tname: row.specialtyTypeName }] : []"
+                    :defaults="row.sampleType && row.sampleTypeName ? [{ code: row.sampleType, name: row.sampleTypeName }] : []"
                   />
                 </div>
               </template>
@@ -440,7 +441,6 @@ const initSpecialty = async () => {
     console.error("加载专业类型失败:", error);
   }
 };
-
 // ==================== 1. 全科默认配置数据与逻辑 ====================
 const defaultTat = ref({
   configType: 0,
@@ -543,7 +543,14 @@ const saveVisitType = async () => {
       }
     }
     
-    const payload = visitTypeTatList.value.map(item => {
+    // 过滤出另一侧“微生物配置”中已存在或已被有效填充的行，避免新增空行干扰
+    const validWsw = wswTatList.value.filter(row => {
+      const isNew = row.id && String(row.id).startsWith("new_");
+      return !isNew || (row.visitType && row.specialtyTypeId);
+    });
+
+    const combinedList = [...visitTypeTatList.value, ...validWsw];
+    const payload = combinedList.map(item => {
       const row = { ...item };
       if (row.id && String(row.id).startsWith("new_")) {
         delete row.id;
@@ -551,6 +558,7 @@ const saveVisitType = async () => {
       return row;
     });
 
+    console.log("saveVisitType payload:", JSON.parse(JSON.stringify(payload)));
     await tat_saveBatch(payload);
     ElMessage.success("就诊类型+项目专业类型配置保存成功");
     isEditingVisitType.value = false;
@@ -614,7 +622,7 @@ let originalWswTatList = [];
 
 const wswColumns = [
   { prop: "visitType", label: "就诊类型", width: 140, slot: true, align: "center" },
-  { prop: "specialtyTypeId", label: "项目专业类型", width: 150, slot: true, align: "center" },
+  { prop: "sampleType", label: "样本类型", width: 150, slot: true, align: "center" },
   { prop: "itemId", label: "项目", width: 160, slot: true, align: "center" },
   { prop: "openOrderTime", label: "开单", width: 100, slot: true, align: "center" },
   { prop: "sampleTime", label: "采样", width: 100, slot: true, align: "center" },
@@ -650,13 +658,24 @@ const saveWsw = async () => {
         ElMessage.warning("请选择就诊类型");
         return;
       }
+      if (!row.sampleType) {
+        ElMessage.warning("请选择样本类型");
+        return;
+      }
       if (!row.specialtyTypeId) {
         ElMessage.warning("请选择项目专业类型");
         return;
       }
     }
     
-    const payload = wswTatList.value.map(item => {
+    // 过滤出另一侧“就诊类型配置”中已存在或已被有效填充的行，避免新增空行干扰
+    const validVisitType = visitTypeTatList.value.filter(row => {
+      const isNew = row.id && String(row.id).startsWith("new_");
+      return !isNew || (row.visitType && row.specialtyTypeId);
+    });
+
+    const combinedList = [...wswTatList.value, ...validVisitType];
+    const payload = combinedList.map(item => {
       const row = { ...item };
       if (row.id && String(row.id).startsWith("new_")) {
         delete row.id;
@@ -664,6 +683,7 @@ const saveWsw = async () => {
       return row;
     });
 
+    console.log("saveWsw payload:", JSON.parse(JSON.stringify(payload)));
     await tat_saveBatch(payload);
     ElMessage.success("微生物TAT配置保存成功");
     isEditingWsw.value = false;
@@ -682,6 +702,8 @@ const addWswRow = () => {
     configType: 1,
     visitType: "",
     visitTypeName: "",
+    sampleType: "",
+    sampleTypeName: "",
     specialtyTypeId: wswSpecialty.value.id,
     specialtyTypeName: wswSpecialty.value.tname,
     itemId: null,
@@ -733,17 +755,11 @@ const queryData = async () => {
     if (res?.data?.records) {
       const allList = res.data.records;
       
-      // 过滤微生物配置
-      wswTatList.value = allList.filter(item => 
-        (wswSpecialty.value.id && item.specialtyTypeId === wswSpecialty.value.id) || 
-        item.specialtyTypeName === "微生物"
-      );
+      // 过滤微生物配置（含样本类型的配置归入微生物配置表）
+      wswTatList.value = allList.filter(item => item.sampleType);
       
-      // 过滤普通就诊类型配置
-      visitTypeTatList.value = allList.filter(item => 
-        !((wswSpecialty.value.id && item.specialtyTypeId === wswSpecialty.value.id) || 
-        item.specialtyTypeName === "微生物")
-      );
+      // 过滤普通就诊类型配置（不含样本类型的配置归入普通配置表）
+      visitTypeTatList.value = allList.filter(item => !item.sampleType);
     } else {
       wswTatList.value = [];
       visitTypeTatList.value = [];
