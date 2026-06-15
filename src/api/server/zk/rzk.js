@@ -99,3 +99,11 @@ export const getDailyComment = (data) => {
           fileExt: 'xlsx',
       });
     };
+
+// 质控-分页查询质控操作日志 post /qc/log/page
+export const getQcLogPage = (data) => {
+  return http.request("post", "/qc/log/page", {
+    data: data
+  });
+};
+
