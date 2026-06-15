@@ -2,6 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  getRuleRowCount,
+  parseTemplateRuleConfig
+} from "../../../src/components/templatePrint/composables/templateRowRules.js";
+
+import {
   buildDataSetQueryParams,
   isRoutineInspectionDataSet
 } from "../../../src/components/templatePrint/composables/dataSetQueryParams.js";
@@ -49,4 +54,18 @@ test("buildDataSetQueryParams preserves existing params for other datasets", () 
     barCode: "B001",
     reportType: "preview"
   });
+});
+
+test("template row rules accept develop print.vue dataSetCode aliases", () => {
+  const ruleConfig = parseTemplateRuleConfig(JSON.stringify({
+    dataSetCode: "detailRows",
+    autoGroup: true
+  }));
+
+  const rowCount = getRuleRowCount({
+    detailRows: [{ id: 1 }, { id: 2 }],
+    otherRows: [{ id: 3 }]
+  }, ruleConfig);
+
+  assert.equal(rowCount, 2);
 });

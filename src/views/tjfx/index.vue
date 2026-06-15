@@ -1,6 +1,6 @@
 <template>
   <div class="h-full w-full flex overflow-hidden">
-    <div class="h-full" style="width: 200px; background: #fff; border-right: 1px solid #e5e6eb">
+    <div class="tjfx-sidebar h-full">
       <Tree ref="treeRef" :tree-data="treeData" :props="defaultProps" node-key="path" @onClickNode="onTreeClick" />
     </div>
 
@@ -11,11 +11,12 @@
 </template>
 
 <script setup>
-import { ref, shallowRef, onMounted, nextTick, reactive, defineAsyncComponent } from "vue";
+import { ref, shallowRef, onMounted, nextTick, reactive, defineAsyncComponent, markRaw } from "vue";
 import Tree from "@/views/xtsz/components/treeStyle0.vue";
 import { Memo } from "@element-plus/icons-vue";
 
 const treeRef = ref();
+const memoIcon = markRaw(Memo);
 const defaultProps = {
   children: "children",
   label: "menuName"
@@ -23,14 +24,16 @@ const defaultProps = {
 
 // 左侧功能树
 const treeData = ref([
-  { path: "/cytj", menuName: "采样统计", slot: true, icon: Memo },
-  { path: "/wstj", menuName: "外送统计", slot: true, icon: Memo },
-  { path: "/thybtj", menuName: "退回样本统计", slot: true, icon: Memo },
+  { path: "/cytj", menuName: "采样统计", slot: true, icon: memoIcon },
+  { path: "/wstj", menuName: "外送统计", slot: true, icon: memoIcon },
+  { path: "/thybtj", menuName: "退回样本统计", slot: true, icon: memoIcon },
   // { path: "/yczbgtj", menuName: "异常值报告统计", slot: true, icon: Memo },
-  { path: "/wjzbgtj", menuName: "危急值报告统计", slot: true, icon: Memo },
-  { path: "/xmjgtj", menuName: "项目结果统计", slot: true, icon: Memo },
-  { path: "/xmltj", menuName: "项目量统计", slot: true, icon: Memo },
-  { path: "/ybtj", menuName: "样本统计", slot: true, icon: Memo },
+  { path: "/wjzbgtj", menuName: "危急值报告统计", slot: true, icon: memoIcon },
+  { path: "/xmjgtj", menuName: "项目结果统计", slot: true, icon: memoIcon },
+  { path: "/xmltj", menuName: "项目量统计", slot: true, icon: memoIcon },
+  { path: "/ybtj", menuName: "样本统计", slot: true, icon: memoIcon },
+  { path: "/tattj", menuName: "TAT统计分析", slot: true, icon: memoIcon },
+  { path: "/zzsjtjfx", menuName: "周转时间统计分析", slot: true, icon: memoIcon },
 ]);
 
 const activeKey = ref("");
@@ -43,6 +46,8 @@ const compMap = {
   xmjgtj: defineAsyncComponent(() => import("@/views/tjfx/components/xmjgtj/index.vue")), // 项目结果统计
   xmltj: defineAsyncComponent(() => import("@/views/tjfx/components/xmltj/index.vue")), // 项目量统计
   ybtj: defineAsyncComponent(() => import("@/views/tjfx/components/ybtj/index.vue")), // 样本统计
+  tattj: defineAsyncComponent(() => import("@/views/tjfx/components/tattj/index.vue")), // TAT统计分析
+  zzsjtjfx: defineAsyncComponent(() => import("@/views/tjfx/components/zzsjtjfx/index.vue")), // 周转时间统计分析
 };
 const activeComp = shallowRef(null);
 const activeProps = reactive({});
@@ -81,4 +86,24 @@ onMounted(async () => {
 });
 </script>
 
-<style scoped></style>
+<style lang="scss" scoped>
+.tjfx-sidebar {
+  width: 224px;
+  flex: 0 0 224px;
+  background: #fff;
+  border-right: 1px solid #e5e6eb;
+}
+
+.tjfx-sidebar :deep(.custom-tree-node) {
+  min-width: 0;
+}
+
+.tjfx-sidebar :deep(.el-tree-node__label),
+.tjfx-sidebar :deep(.node-label) {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  word-break: keep-all;
+}
+</style>
