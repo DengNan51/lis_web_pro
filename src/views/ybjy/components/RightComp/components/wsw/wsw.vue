@@ -76,10 +76,10 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
-   wjzclBeforeConfirm: {
+  wjzclBeforeConfirm: {
     type: [String, Number],
     default: ""
-  }, //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
+  } //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
 });
 // Mock 图片数据
 const imageList = ref([
