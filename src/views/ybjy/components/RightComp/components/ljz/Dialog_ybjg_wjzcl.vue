@@ -48,18 +48,7 @@
 
           <!-- 表格 -->
           <div class="flex-1 overflow-hidden">
-            <ShowTable
-              ref="reportTableRef"
-              :columns="reportColumns"
-              :get-list-api="getReportListApi"
-              :is-show-selection="true"
-              :index-type="true"
-              :pagination-is-show="true"
-              :highlight-current-row="false"
-              row-key="id"
-              :reserve-selection="true"
-              @handleSelectionChange="handleReportSelectionChange"
-            />
+            <ShowTable ref="reportTableRef" :columns="reportColumns" :get-list-api="getReportListApi" :is-show-selection="true" :index-type="true" :pagination-is-show="true" :highlight-current-row="false" row-key="id" :reserve-selection="true" @handleSelectionChange="handleReportSelectionChange" />
           </div>
         </div>
       </el-tab-pane>
@@ -374,9 +363,7 @@ const syncReportSelection = async () => {
   try {
     table.clearSelection();
 
-    const matchedRows = selectionReady.value
-      ? tableData.filter((row) => selectedRowIds.value.some((id) => row.id == id))
-      : tableData.filter((row) => selectedSampleRows.value.some((item) => row.applyReportId == item?.id));
+    const matchedRows = selectionReady.value ? tableData.filter((row) => selectedRowIds.value.some((id) => row.id == id)) : tableData.filter((row) => selectedSampleRows.value.some((item) => row.applyReportId == item?.id));
 
     matchedRows.forEach((row) => {
       table.toggleRowSelection(row, true);
@@ -623,12 +610,12 @@ const open = async (gId, gType, sampleRows = [], reportIdValue = "") => {
   await getGroupList();
   commonQueryForm.groupId = gId;
   // 加载数据
-  setTimeout(async () => {
+  await nextTick(async () => {
     if (reportTableRef.value?.getList) {
       await reportTableRef.value.getList({}, true);
       await syncReportSelection();
     }
-  }, 100);
+  });
 };
 const getGroupList = async () => {
   const res = await getCurrentUserCheckGroup({ status: 1 });
