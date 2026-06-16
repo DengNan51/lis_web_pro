@@ -94,6 +94,19 @@ export const jygc_undoPositive = (data) => {
   });
 }
 
+// 一级报告
+export const micro_firstLevelReport = (data) => {
+  return http.request("post", "/sampleProcess/microItem/firstLevelReport", {
+    data
+  });
+}
+// 取消一级报告
+export const micro_cancelFirstLevelReport = (data) => {
+  return http.request("post", "/sampleProcess/microItem/cancelFirstLevelReport", {
+    data
+  });
+}
+
 
 
 //一般结果--------------------------------------------------------------
