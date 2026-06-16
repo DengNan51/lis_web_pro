@@ -88,6 +88,7 @@ const formConfig = computed(() => [
       multiple: true,
       collapseTags: true,
       collapseTagsTooltip: true,
+      maxCollapseTags: 5,
       httpFn: zkgz_getTableList,
       sendData: { status: 1 },
       label: "ruleName",
@@ -148,7 +149,7 @@ const open = async (row = null) => {
     // 编辑模式，回显数据
     Object.assign(formData, {
       id: row.id,
-      groupName: row.groupName || row.ids.map((i) => i.ruleName)?.join("-"),
+      groupName: row.groupName || row.ids.map((i) => i.ruleName)?.join("/"),
       groupRuleStatus: row.groupRuleStatus,
       isDefault: row.isDefault,
       ruleIds: row.rules ? row.rules.map((r) => r.id) : [],
@@ -193,7 +194,7 @@ const handleSave = async () => {
 };
 //改变选择基本质控规则
 const changeRuleIdsFunc = (valu, items) => {
-  formData.groupName = items.map((item) => item.ruleName).join("-");
+  formData.groupName = items.map((item) => item.ruleName).join("/");
 };
 /**
  * 关闭弹框
