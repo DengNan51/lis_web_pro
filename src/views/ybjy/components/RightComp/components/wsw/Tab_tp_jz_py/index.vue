@@ -184,6 +184,8 @@
                   <el-button type="primary" @click="handleEdit('culture')" :disabled="props.sampleData?.status !== 1">编辑</el-button>
                   <el-button type="primary" @click="handleSave('culture')" :disabled="props.sampleData?.status !== 1">保存</el-button>
                   <el-button type="danger" plain @click="handleDelete('culture')" :disabled="props.sampleData?.status !== 1">删除</el-button>
+                  <el-button v-if="showFirstLevelReportBtn" type="primary" @click="handleSecondLevelReport">二级报告</el-button>
+                  <el-button v-if="showFirstLevelReportBtn" @click="handleCancelSecondLevelReport">取消二级报告</el-button>
                   <!-- <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('culture', cmd)">
                     <el-button>
                       操作处理
@@ -253,7 +255,7 @@
       <!-- 弹框：警告与危急值（三个表共用） -->
       <DialogJgywjz ref="dialogJgywjzRef" @save="handleDialogSave" @send="handleDialogSend" />
       <!-- 弹框：一级报告密码确认 -->
-      <DialogFirstLevelReport ref="dialogFirstLevelReportRef" @confirm="handleFirstLevelReportConfirm" />
+      <DialogFirstLevelReport ref="dialogFirstLevelReportRef" @confirm="handleReportConfirm" />
     </div>
   </div>
 </template>
@@ -291,7 +293,9 @@ import {
   jygc_positive, //检验过程报阳
   jygc_undoPositive, //检验过程取消报阳
   micro_firstLevelReport, //一级报告
-  micro_cancelFirstLevelReport //取消一级报告
+  micro_cancelFirstLevelReport, //取消一级报告
+  micro_secondLevelReport, //二级报告
+  micro_cancelSecondLevelReport //取消二级报告
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
 // props
@@ -338,6 +342,7 @@ const smearDynamicCols = ref([]);
 const inoculationDynamicCols = ref([]);
 const cultureDynamicCols = ref([]);
 const firstLevelReportFlag = ref("");
+const currentReportType = ref("first");
 
 // 一级报告按钮是否显示
 const showFirstLevelReportBtn = computed(() => {
@@ -740,27 +745,39 @@ const checkFirstLevelReportSample = () => {
 // 一级报告：打开密码弹窗
 const handleFirstLevelReport = () => {
   if (!checkFirstLevelReportSample()) return;
-  dialogFirstLevelReportRef.value?.open();
+  currentReportType.value = "first";
+  dialogFirstLevelReportRef.value?.open("一级报告");
 };
 
-// 一级报告：密码确认后提交接口
-const handleFirstLevelReportConfirm = async ({ username, password, done }) => {
+// 二级报告：打开密码弹窗
+const handleSecondLevelReport = () => {
+  if (!checkFirstLevelReportSample()) return;
+  currentReportType.value = "second";
+  dialogFirstLevelReportRef.value?.open("二级报告");
+};
+
+// 报告确认后提交接口
+const handleReportConfirm = async ({ username, password, done }) => {
+  const isSecondLevelReport = currentReportType.value == "second";
+  const api = isSecondLevelReport ? micro_secondLevelReport : micro_firstLevelReport;
+  const successMessage = isSecondLevelReport ? "二级报告成功" : "一级报告成功";
+  const errorMessage = isSecondLevelReport ? "二级报告失败" : "一级报告失败";
   try {
-    const res = await micro_firstLevelReport({
+    const res = await api({
       sampleId: props.sampleData?.id,
       username,
       password
     });
     const ok = res?.code == 0 || res?.code == 200;
     if (ok) {
-      ElMessage.success("一级报告成功");
+      ElMessage.success(successMessage);
       await refreshAllData();
       return;
     }
-    ElMessage.error(res?.message || "一级报告失败");
+    ElMessage.error(res?.message || errorMessage);
   } catch (error) {
-    console.error("一级报告失败:", error);
-    ElMessage.error("一级报告失败");
+    console.error(`${errorMessage}:`, error);
+    ElMessage.error(errorMessage);
   } finally {
     done();
   }
@@ -791,6 +808,35 @@ const handleCancelFirstLevelReport = async () => {
     if (error != "cancel") {
       console.error("取消一级报告失败:", error);
       ElMessage.error("取消一级报告失败");
+    }
+  }
+};
+
+// 取消二级报告：确认后提交接口
+const handleCancelSecondLevelReport = async () => {
+  if (!checkFirstLevelReportSample()) return;
+  try {
+    await ElMessageBox.confirm("确认取消二级报告吗？", "操作确认", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      draggable: true
+    });
+
+    const res = await micro_cancelSecondLevelReport({
+      sampleId: props.sampleData?.id
+    });
+    const ok = res?.code == 0 || res?.code == 200;
+    if (ok) {
+      ElMessage.success("取消二级报告成功");
+      await refreshAllData();
+      return;
+    }
+    ElMessage.error(res?.message || "取消二级报告失败");
+  } catch (error) {
+    if (error != "cancel") {
+      console.error("取消二级报告失败:", error);
+      ElMessage.error("取消二级报告失败");
     }
   }
 };

@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="一级报告" width="420px" append-to-body :close-on-click-modal="false" @close="handleClose">
+  <el-dialog v-model="visible" :title="dialogTitle" width="420px" append-to-body :close-on-click-modal="false" @close="handleClose">
     <el-form ref="formRef" :model="formData" :rules="rules" label-width="100px">
       <el-form-item label="审核人" prop="username">
         <searchSelectVal v-model="formData.username" placeholder="请选择" clearable :httpFn="getUserListByGroup" :sendData="{ status: 1 }" label="name" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="reviewerDefaults" />
@@ -28,6 +28,7 @@ const emit = defineEmits(["confirm"]);
 const visible = ref(false);
 const loading = ref(false);
 const formRef = ref();
+const dialogTitle = ref("一级报告");
 const formData = ref({
   username: "",
   password: ""
@@ -61,9 +62,10 @@ const reviewerDefaults = computed(() => {
   return [{ id: currentUser.id, name: currentUser.name }];
 });
 
-// 打开一级报告密码弹窗
-const open = () => {
+// 打开报告密码弹窗，支持父级传入不同标题复用同一套校验
+const open = (title = "一级报告") => {
   const currentUser = getCurrentUser();
+  dialogTitle.value = title || "一级报告";
   formData.value.username = currentUser.id || "";
   formData.value.password = "";
   visible.value = true;
