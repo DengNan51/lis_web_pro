@@ -250,7 +250,7 @@ const formConfig = computed(() => [
     type: "input",
     label: "医生",
     span: 24,
-    prop: "applyUserCode",
+    prop: "applyUserName",
     attrs: { placeholder: "请输入", clearable: true }
   },
   {

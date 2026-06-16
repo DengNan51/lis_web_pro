@@ -579,14 +579,19 @@ const getLatestSampleAfterAudit = async (sampleData) => {
   }
 
   try {
+    // 复用左侧当前筛选日期，保证审核后刷新查询口径一致
+    const currentSearchParams = leftCompRef.value?.getCurrentSearchParams?.() || {};
     const res = await ybjy_left_ybxxTableList({
       keyword: sampleData.barCode,
       queryType: 3,
       fuzzy: 0,
+      timeType: currentSearchParams.timeType,
+      startTime: currentSearchParams.startTime,
+      endTime: currentSearchParams.endTime,
       groupId: selectedGroup.value.groupId
     });
 
-    if (res?.code !== 0 && res?.code !== 200) {
+    if (res?.code != 0 && res?.code != 200) {
       return sampleData;
     }
 

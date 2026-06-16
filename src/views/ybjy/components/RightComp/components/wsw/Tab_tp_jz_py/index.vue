@@ -27,6 +27,8 @@
                       </el-dropdown-menu>
                     </template>
                   </el-dropdown>
+                  <el-button v-if="showFirstLevelReportBtn && !isFirstLevelReported" type="primary" @click="handleFirstLevelReport">一级报告</el-button>
+                  <el-button v-if="showFirstLevelReportBtn && isFirstLevelReported" @click="handleCancelFirstLevelReport">取消一级报告</el-button>
                 </div>
               </div>
 
@@ -182,6 +184,8 @@
                   <el-button type="primary" @click="handleEdit('culture')" :disabled="props.sampleData?.status !== 1">编辑</el-button>
                   <el-button type="primary" @click="handleSave('culture')" :disabled="props.sampleData?.status !== 1">保存</el-button>
                   <el-button type="danger" plain @click="handleDelete('culture')" :disabled="props.sampleData?.status !== 1">删除</el-button>
+                  <el-button v-if="showFirstLevelReportBtn && !isSecondLevelReported" type="primary" @click="handleSecondLevelReport">二级报告</el-button>
+                  <el-button v-if="showFirstLevelReportBtn && isSecondLevelReported" @click="handleCancelSecondLevelReport">取消二级报告</el-button>
                   <!-- <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('culture', cmd)">
                     <el-button>
                       操作处理
@@ -250,6 +254,8 @@
       </div>
       <!-- 弹框：警告与危急值（三个表共用） -->
       <DialogJgywjz ref="dialogJgywjzRef" @save="handleDialogSave" @send="handleDialogSend" />
+      <!-- 弹框：一级报告密码确认 -->
+      <DialogFirstLevelReport ref="dialogFirstLevelReportRef" @confirm="handleReportConfirm" />
     </div>
   </div>
 </template>
@@ -266,7 +272,12 @@ import fbcgIcon from "@/assets/image/ybcl_view/icons/发送成功.svg";
 import fbsbIcon from "@/assets/image/ybcl_view/icons/发送失败.svg";
 import yangIcon from "@/assets/image/ybcl_view/icons/阳.svg";
 import yinIcon from "@/assets/image/ybcl_view/icons/阴.svg";
+import { emitter } from "@/utils/eventEmitter.js";
 import DialogJgywjz from "./components/dialog_jgywjz.vue";
+import DialogFirstLevelReport from "./components/dialog_first_level_report.vue";
+import {
+  getGroupSystemCodesApi // 获取一级报告显示参数
+} from "@/api/server/ybjy/ybjy_right_ljz";
 import {
   tab_column_property, //查询 table 下的列表的列属性
   tp_list, //涂片列表
@@ -281,7 +292,11 @@ import {
   pygc_delete, //培养观察删除
   pygc_save, //培养观察保存,
   jygc_positive, //检验过程报阳
-  jygc_undoPositive //检验过程取消报阳
+  jygc_undoPositive, //检验过程取消报阳
+  micro_firstLevelReport, //一级报告
+  micro_cancelFirstLevelReport, //取消一级报告
+  micro_secondLevelReport, //二级报告
+  micro_cancelSecondLevelReport //取消二级报告
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
 // props
@@ -312,6 +327,7 @@ const selected = reactive({
   inoculation: null,
   culture: null
 });
+const dialogFirstLevelReportRef = ref(null);
 
 // 行数据构造函数
 const makeRow = (base = {}) => {
@@ -326,6 +342,23 @@ const makeRow = (base = {}) => {
 const smearDynamicCols = ref([]);
 const inoculationDynamicCols = ref([]);
 const cultureDynamicCols = ref([]);
+const firstLevelReportFlag = ref("");
+const currentReportType = ref("first");
+
+// 一级报告按钮是否显示
+const showFirstLevelReportBtn = computed(() => {
+  return firstLevelReportFlag.value == "1";
+});
+
+// 当前样本是否已一级报告
+const isFirstLevelReported = computed(() => {
+  return props.sampleData?.isFirstLevelReport == 1;
+});
+
+// 当前样本是否已二级报告
+const isSecondLevelReported = computed(() => {
+  return props.sampleData?.isSecondLevelReport == 1;
+});
 
 // 三张表的假数据（后续替换为接口）
 const smearData = ref([]);
@@ -483,9 +516,7 @@ const getSelectedOptionsForCol = (row, col) => {
   if (v === null || v === undefined || v === "") return [];
 
   const values = Array.isArray(v) ? v : [v];
-  return values
-    .map((x) => findOptionBySelectValue(x, col))
-    .filter(Boolean);
+  return values.map((x) => findOptionBySelectValue(x, col)).filter(Boolean);
 };
 
 const handleDynamicSelectChange = (row, colsRef) => {
@@ -710,6 +741,132 @@ const handleDelete = async (tableKey) => {
       console.error(`删除${tableKey}数据失败:`, error);
       ElMessage.error("删除失败");
     }
+  }
+};
+
+// 一级报告前校验当前样本
+const checkFirstLevelReportSample = () => {
+  if (!props.sampleData?.id) {
+    ElMessage.warning("请先选择样本");
+    return false;
+  }
+  return true;
+};
+
+// 一级报告：打开密码弹窗
+const handleFirstLevelReport = () => {
+  if (!checkFirstLevelReportSample()) return;
+  currentReportType.value = "first";
+  dialogFirstLevelReportRef.value?.open("一级报告");
+};
+
+// 二级报告：打开密码弹窗
+const handleSecondLevelReport = () => {
+  if (!checkFirstLevelReportSample()) return;
+  currentReportType.value = "second";
+  dialogFirstLevelReportRef.value?.open("二级报告");
+};
+
+// 报告确认后提交接口
+const handleReportConfirm = async ({ username, password, done }) => {
+  const isSecondLevelReport = currentReportType.value == "second";
+  const api = isSecondLevelReport ? micro_secondLevelReport : micro_firstLevelReport;
+  const successMessage = isSecondLevelReport ? "二级报告成功" : "一级报告成功";
+  const errorMessage = isSecondLevelReport ? "二级报告失败" : "一级报告失败";
+  try {
+    const res = await api({
+      sampleId: props.sampleData?.id,
+      username,
+      password
+    });
+    const ok = res?.code == 0 || res?.code == 200;
+    if (ok) {
+      ElMessage.success(successMessage);
+      emitter.emit("onRefreshLeftTable");
+      return;
+    }
+    ElMessage.error(res?.message || errorMessage);
+  } catch (error) {
+    console.error(`${errorMessage}:`, error);
+    ElMessage.error(errorMessage);
+  } finally {
+    done();
+  }
+};
+
+// 取消一级报告：确认后提交接口
+const handleCancelFirstLevelReport = async () => {
+  if (!checkFirstLevelReportSample()) return;
+  try {
+    await ElMessageBox.confirm("确认取消一级报告吗？", "操作确认", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      draggable: true
+    });
+
+    const res = await micro_cancelFirstLevelReport({
+      sampleId: props.sampleData?.id
+    });
+    const ok = res?.code == 0 || res?.code == 200;
+    if (ok) {
+      ElMessage.success("取消一级报告成功");
+      emitter.emit("onRefreshLeftTable");
+      return;
+    }
+    ElMessage.error(res?.message || "取消一级报告失败");
+  } catch (error) {
+    if (error != "cancel") {
+      console.error("取消一级报告失败:", error);
+      ElMessage.error("取消一级报告失败");
+    }
+  }
+};
+
+// 取消二级报告：确认后提交接口
+const handleCancelSecondLevelReport = async () => {
+  if (!checkFirstLevelReportSample()) return;
+  try {
+    await ElMessageBox.confirm("确认取消二级报告吗？", "操作确认", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      draggable: true
+    });
+
+    const res = await micro_cancelSecondLevelReport({
+      sampleId: props.sampleData?.id
+    });
+    const ok = res?.code == 0 || res?.code == 200;
+    if (ok) {
+      ElMessage.success("取消二级报告成功");
+      emitter.emit("onRefreshLeftTable");
+      return;
+    }
+    ElMessage.error(res?.message || "取消二级报告失败");
+  } catch (error) {
+    if (error != "cancel") {
+      console.error("取消二级报告失败:", error);
+      ElMessage.error("取消二级报告失败");
+    }
+  }
+};
+
+// 查询一级报告按钮显示参数
+const getFirstLevelReportFlag = async () => {
+  if (!props.groupId) {
+    firstLevelReportFlag.value = "";
+    return;
+  }
+  try {
+    const res = await getGroupSystemCodesApi({
+      codes: ["wswjy_048"],
+      testGroupId: props.groupId
+    });
+    firstLevelReportFlag.value = res?.data?.wswjy_048?.paramValue ?? "";
+  } catch (error) {
+    console.error("获取一级报告显示参数失败:", error);
+    firstLevelReportFlag.value = "";
   }
 };
 
@@ -1073,10 +1230,14 @@ watch(
   () => [props.groupId, props.sampleData?.id],
   async (newVal, oldVal) => {
     // 只有当sampleData存在且id发生变化时才重新加载
-    if (newVal?.id && newVal?.id !== oldVal?.id) {
+    if (newVal?.[1] && newVal?.[1] != oldVal?.[1]) {
       getPyjList();
+      await getFirstLevelReportFlag();
       await loadDynamicCols();
       await refreshAllData();
+    }
+    if (newVal?.[0] && newVal?.[0] != oldVal?.[0]) {
+      await getFirstLevelReportFlag();
     }
   },
   { immediate: false, deep: true }
@@ -1088,6 +1249,7 @@ const isDeleteDisabled = computed(() => {
 // 页面初始化
 onMounted(async () => {
   getPyjList();
+  await getFirstLevelReportFlag();
   await loadDynamicCols();
   await refreshAllData();
 });
@@ -1122,4 +1284,8 @@ onMounted(async () => {
 :deep(.wsw-detail-table .el-table__body tr.hover-row.current-row > td.el-table__cell) {
   background-color: var(--el-table-current-row-bg-color);
 }
+
+:deep(.el-button+.el-button) {
+  margin-left: 0px;
+};
 </style>

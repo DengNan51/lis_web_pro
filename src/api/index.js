@@ -22,8 +22,6 @@ class Httpserver {
   static requests = [];
   //避免重复执行刷新token操作
   static isRefreshing = false;
-  //避免重复提示token过期
-  static hasShownExpiredMessage = false;
   /** 重连原始请求 */
   static retryOriginalRequest(config) {
     return new Promise((resolve) => {
@@ -59,12 +57,9 @@ class Httpserver {
 
         // 检查token是否超过最大有效期（7天）- 放在刷新请求检查之前
         if (isTokenExpiredMax()) {
-          if (!Httpserver.hasShownExpiredMessage) {
-            Httpserver.hasShownExpiredMessage = true;
-            ElMessage.error("登录已过期，请重新登录");
-            removeToken();
-            router.push({ path: "/login" });
-          }
+          ElMessage.error("登录已过期，请重新登录");
+          removeToken();
+          router.push({ path: "/login" });
           return Promise.reject(new Error("Token expired"));
         }
 

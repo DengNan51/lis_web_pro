@@ -547,7 +547,10 @@ emitter.on("onRefreshLeftTable", async () => {
   const row = tableRef.value.tableData?.find((item) => item.id === id);
   if (row) {
     tableClickRow.value = row;
+    receiveForm.sampleNo = row?.sampleNo;
     tableRef.value?.elTableRef?.setCurrentRow(row);
+    // 刷新后重新向父级同步当前选中行，保证右侧 sampleData 引用更新
+    emit("rowClick", row);
   }
 });
 
@@ -967,6 +970,18 @@ const refreshList = (refreshTable = true) => {
   return Promise.resolve();
 };
 
+/**
+ * 获取当前左侧列表查询参数
+ * 供父组件复用当前日期筛选条件
+ */
+const getCurrentSearchParams = () => {
+  return {
+    timeType: searchForm.dateType,
+    startTime: searchForm.dateRange?.[0],
+    endTime: searchForm.dateRange?.[1]
+  };
+};
+
 // 刷新列表并保持选中状态
 const refreshListAndKeepSelection = async (rowId) => {
   if (!tableRef.value?.getList || !rowId) {
@@ -1119,6 +1134,7 @@ const handleColumnOrderChange = (newOrderedList) => {
 defineExpose({
   refreshList,
   refreshListAndKeepSelection,
+  getCurrentSearchParams,
   clearBaseForm,
   clearFilters,
   cancelAutoIncrement,

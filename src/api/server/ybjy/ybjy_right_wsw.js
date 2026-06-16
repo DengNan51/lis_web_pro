@@ -94,6 +94,31 @@ export const jygc_undoPositive = (data) => {
   });
 }
 
+// 一级报告
+export const micro_firstLevelReport = (data) => {
+  return http.request("post", "/sampleProcess/microItem/firstLevelReport", {
+    data
+  });
+}
+// 取消一级报告
+export const micro_cancelFirstLevelReport = (data) => {
+  return http.request("post", "/sampleProcess/microItem/cancelFirstLevelReport", {
+    data
+  });
+}
+// 二级报告
+export const micro_secondLevelReport = (data) => {
+  return http.request("post", "/sampleProcess/microItem/secondLevelReport", {
+    data
+  });
+}
+// 取消二级报告
+export const micro_cancelSecondLevelReport = (data) => {
+  return http.request("post", "/sampleProcess/microItem/cancelSecondLevelReport", {
+    data
+  });
+}
+
 
 
 //一般结果--------------------------------------------------------------

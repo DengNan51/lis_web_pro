@@ -33,10 +33,10 @@ const props = defineProps({
     type: Boolean,
     default: false
   },//元素控制  基本信息 和 图片
-    wjzclBeforeConfirm: {
+  wjzclBeforeConfirm: {
     type: [String, Number],
     default: ""
-  }, //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
+  } //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
 });
 
 // 动态组件映射（使用value值）
