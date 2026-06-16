@@ -6,26 +6,6 @@
 <template>
   <el-dialog v-model="visible" :title="dialogTitle" width="650px" :before-close="handleClose" :close-on-click-modal="false">
     <CustomForm ref="formRef" :form-data="formData" :form-config="formConfig" label-width="140px">
-      <template #ruleIds>
-        <searchSelectVal
-          v-model="formData.ruleIds"
-          placeholder="请选择仪器质控物"
-          clearable
-          class="w-full"
-          :httpFn="zkgz_getTableList"
-          :sendData="{ status: 1 }"
-          label="ruleName"
-          value="id"
-          listName="records"
-          :includeKeyword="false"
-          :disabled="false"
-          :multiple="true"
-          :defaults="[
-            ...formData.rules
-          ]"
-          @change="changeRuleIdsFunc"
-        />
-      </template>
     </CustomForm>
 
     <template #footer>
@@ -97,18 +77,28 @@ const formConfig = computed(() => [
     ]
   },
   {
-    type: "slot",
+    type: "search-select-val",
     label: "选择基本质控规则",
     span: 24,
     prop: "ruleIds",
     rules: [{ required: true, message: "请选择基本质控规则", trigger: "change" }],
     attrs: {
       placeholder: "请选择基本质控规则",
+      clearable: true,
       multiple: true,
       collapseTags: true,
-      collapseTagsTooltip: true
+      collapseTagsTooltip: true,
+      httpFn: zkgz_getTableList,
+      sendData: { status: 1 },
+      label: "ruleName",
+      value: "id",
+      listName: "records",
+      includeKeyword: false,
+      defaults: formData.rules
     },
-    options: basicRuleOptions.value
+    events: {
+      change: changeRuleIdsFunc
+    }
   },
   {
     type: "input",
@@ -173,6 +163,7 @@ const open = async (row = null) => {
       groupRuleStatus: 0,
       isDefault: 1,
       ruleIds: [],
+      rules: [],
       groupDescription: ""
     });
   }
@@ -202,7 +193,6 @@ const handleSave = async () => {
 };
 //改变选择基本质控规则
 const changeRuleIdsFunc = (valu, items) => {
-  console.log("changeRuleIdsFunc", valu, items);
   formData.groupName = items.map((item) => item.ruleName).join("-");
 };
 /**
