@@ -272,6 +272,7 @@ import fbcgIcon from "@/assets/image/ybcl_view/icons/发送成功.svg";
 import fbsbIcon from "@/assets/image/ybcl_view/icons/发送失败.svg";
 import yangIcon from "@/assets/image/ybcl_view/icons/阳.svg";
 import yinIcon from "@/assets/image/ybcl_view/icons/阴.svg";
+import { emitter } from "@/utils/eventEmitter.js";
 import DialogJgywjz from "./components/dialog_jgywjz.vue";
 import DialogFirstLevelReport from "./components/dialog_first_level_report.vue";
 import {
@@ -781,7 +782,7 @@ const handleReportConfirm = async ({ username, password, done }) => {
     const ok = res?.code == 0 || res?.code == 200;
     if (ok) {
       ElMessage.success(successMessage);
-      await refreshAllData();
+      emitter.emit("onRefreshLeftTable");
       return;
     }
     ElMessage.error(res?.message || errorMessage);
@@ -810,7 +811,7 @@ const handleCancelFirstLevelReport = async () => {
     const ok = res?.code == 0 || res?.code == 200;
     if (ok) {
       ElMessage.success("取消一级报告成功");
-      await refreshAllData();
+      emitter.emit("onRefreshLeftTable");
       return;
     }
     ElMessage.error(res?.message || "取消一级报告失败");
@@ -839,7 +840,7 @@ const handleCancelSecondLevelReport = async () => {
     const ok = res?.code == 0 || res?.code == 200;
     if (ok) {
       ElMessage.success("取消二级报告成功");
-      await refreshAllData();
+      emitter.emit("onRefreshLeftTable");
       return;
     }
     ElMessage.error(res?.message || "取消二级报告失败");

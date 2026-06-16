@@ -547,7 +547,10 @@ emitter.on("onRefreshLeftTable", async () => {
   const row = tableRef.value.tableData?.find((item) => item.id === id);
   if (row) {
     tableClickRow.value = row;
+    receiveForm.sampleNo = row?.sampleNo;
     tableRef.value?.elTableRef?.setCurrentRow(row);
+    // 刷新后重新向父级同步当前选中行，保证右侧 sampleData 引用更新
+    emit("rowClick", row);
   }
 });
 
