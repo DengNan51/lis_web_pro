@@ -27,8 +27,8 @@
                       </el-dropdown-menu>
                     </template>
                   </el-dropdown>
-                  <el-button v-if="showFirstLevelReportBtn" type="primary" @click="handleFirstLevelReport">一级报告</el-button>
-                  <el-button v-if="showFirstLevelReportBtn" @click="handleCancelFirstLevelReport">取消一级报告</el-button>
+                  <el-button v-if="showFirstLevelReportBtn && !isFirstLevelReported" type="primary" @click="handleFirstLevelReport">一级报告</el-button>
+                  <el-button v-if="showFirstLevelReportBtn && isFirstLevelReported" @click="handleCancelFirstLevelReport">取消一级报告</el-button>
                 </div>
               </div>
 
@@ -184,8 +184,8 @@
                   <el-button type="primary" @click="handleEdit('culture')" :disabled="props.sampleData?.status !== 1">编辑</el-button>
                   <el-button type="primary" @click="handleSave('culture')" :disabled="props.sampleData?.status !== 1">保存</el-button>
                   <el-button type="danger" plain @click="handleDelete('culture')" :disabled="props.sampleData?.status !== 1">删除</el-button>
-                  <el-button v-if="showFirstLevelReportBtn" type="primary" @click="handleSecondLevelReport">二级报告</el-button>
-                  <el-button v-if="showFirstLevelReportBtn" @click="handleCancelSecondLevelReport">取消二级报告</el-button>
+                  <el-button v-if="showFirstLevelReportBtn && !isSecondLevelReported" type="primary" @click="handleSecondLevelReport">二级报告</el-button>
+                  <el-button v-if="showFirstLevelReportBtn && isSecondLevelReported" @click="handleCancelSecondLevelReport">取消二级报告</el-button>
                   <!-- <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('culture', cmd)">
                     <el-button>
                       操作处理
@@ -347,6 +347,16 @@ const currentReportType = ref("first");
 // 一级报告按钮是否显示
 const showFirstLevelReportBtn = computed(() => {
   return firstLevelReportFlag.value == "1";
+});
+
+// 当前样本是否已一级报告
+const isFirstLevelReported = computed(() => {
+  return props.sampleData?.isFirstLevelReport == 1;
+});
+
+// 当前样本是否已二级报告
+const isSecondLevelReported = computed(() => {
+  return props.sampleData?.isSecondLevelReport == 1;
 });
 
 // 三张表的假数据（后续替换为接口）
