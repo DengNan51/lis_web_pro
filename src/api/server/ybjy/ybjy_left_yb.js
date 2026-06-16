@@ -66,6 +66,14 @@ export const ybjy_left_czjl_list = (data) => {
   });
 };
 
+// 样本检验-操作记录分页查询 post /report/log/page
+export const ybjy_left_czjl_page = (data) => {
+  return http.request("post", "/report/log/page", {
+    data: data
+  });
+};
+
+
 // 样本检验-左边-检验确认 post /sampleCheck/confirm
 export const ybjy_left_confirmSample = (data) => {
   return http.request("post", "/sampleCheck/confirm", {
