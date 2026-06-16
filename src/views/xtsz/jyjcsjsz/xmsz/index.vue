@@ -114,7 +114,7 @@ const tabs = computed(() => {
 
     { label: "组合项目", name: "Zhxm" },
     { label: "小组仪器分配", name: "Xzyqfp" },
-    { label: "TAT超时警告", name: "TATcsjg" }
+    // { label: "TAT超时警告", name: "TATcsjg" }
   ];
   if (isSingleItem.value) {
     tabList = [
@@ -122,7 +122,7 @@ const tabs = computed(() => {
       { label: "项目参考值维护", name: "Xmckzwh" },
       // { label: "组合项目", name: "Zhxm" },
       { label: "小组仪器分配", name: "Xzyqfp" },
-      { label: "TAT超时警告", name: "TATcsjg" },
+      // { label: "TAT超时警告", name: "TATcsjg" },
       { label: "项目短语", name: "Xmdy" }
     ];
   }
