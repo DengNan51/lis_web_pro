@@ -8,7 +8,7 @@
             <div class="section flex-1 flex flex-col overflow-hidden">
               <div class="flex items-center justify-between mb-2">
                 <div class="text-base font-semibold">鉴定</div>
-                <div class="flex items-center gap-1">
+                <div class="flex items-center gap-2">
                   <el-button type="primary" @click="handleIdAdd" :disabled="props.sampleData?.status !== 1">新增</el-button>
                   <el-button type="primary" @click="handleIdEdit" :disabled="props.sampleData?.status !== 1">编辑</el-button>
                   <el-button type="primary" @click="handleIdSave" :disabled="props.sampleData?.status !== 1">保存</el-button>
@@ -115,7 +115,7 @@
                   <div class="text-base font-semibold">药敏</div>
                   <el-checkbox v-model="astAutoCalc">自动计算</el-checkbox>
                 </div>
-                <div class="flex items-center gap-1 overflow-auto">
+                <div class="flex items-center gap-2 overflow-auto">
                   <el-select v-model="defaultAstType" class="w-48" clearable placeholder="选择默认抗生素" popper-class="ast-import-popper" @change="handleDefaultAstTypeChange" :disabled="isDefaultAstDisabled">
                     <el-option v-for="opt in defaultAstOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
                   </el-select>
@@ -1149,4 +1149,7 @@ defineExpose({
   background-color: var(--el-color-primary);
   color: var(--el-color-white);
 }
+:deep(.el-button+.el-button) {
+  margin-left: 0px;
+};
 </style>
