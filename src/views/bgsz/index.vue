@@ -85,10 +85,10 @@
                 <div class="trace-table__cell">检验项目简称</div>
                 <div class="trace-table__cell">检验项目状态</div>
               </div>
-              <div v-for="(item, index) in detailList" :key="`${item.itemName}-${index}`" class="trace-table__row">
-                <div class="trace-table__cell">{{ item.itemName }}</div>
-                <div class="trace-table__cell">{{ item.itemShortName }}</div>
-                <div class="trace-table__cell">{{ item.itemStatus }}</div>
+              <div class="trace-table__row">
+                <div class="trace-table__cell"></div>
+                <div class="trace-table__cell"></div>
+                <div class="trace-table__cell"></div>
               </div>
             </div>
 
@@ -143,7 +143,7 @@ import dayjs from "dayjs";
 import { useBusinessPermission } from "@/hooks/useDicts";
 import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
 import LzrzDialog from "./components/lzrz_dialog.vue";
-import { getSampleList, getTatMonitorDetail } from "@/api/server/bgsz/bgsz.js";
+import { getSampleList, getTatMonitorNode } from "@/api/server/bgsz/bgsz.js";
 import ImagePrint from "@/components/ImagePrint/index.vue";
 
 const labApplyId = ref();
@@ -203,13 +203,12 @@ const columns = [
   { prop: "diagnosis", label: "诊断", minWidth: 120 } // 对应 diagnosis
 ];
 
-const detailList = ref([]);
 const timelineList = ref([]);
 
 /**
  * 右侧是否显示空状态
  */
-const showRightEmpty = computed(() => !detailList.value.length && !timelineList.value.length);
+const showRightEmpty = computed(() => !timelineList.value.length);
 
 /**
  * 右侧空状态提示文案
@@ -220,7 +219,6 @@ const rightEmptyDescription = computed(() => (reportId.value ? "暂无数据" : 
  * 清空右侧详情数据
  */
 const clearRightDetail = () => {
-  detailList.value = [];
   timelineList.value = [];
 };
 
@@ -246,6 +244,18 @@ const getTimelineType = (actualMinutes, planMinutes) => {
 };
 
 /**
+ * 根据接口状态计算时间轴节点状态
+ */
+const getTimelineTypeByStatus = (status, actualMinutes, planMinutes) => {
+  const statusMap = {
+    1: "normal",
+    2: "warning",
+    3: "danger"
+  };
+  return statusMap[status] || getTimelineType(actualMinutes, planMinutes);
+};
+
+/**
  * 加载右侧详情数据
  */
 const loadRightDetail = async (currentReportId) => {
@@ -253,21 +263,10 @@ const loadRightDetail = async (currentReportId) => {
     clearRightDetail();
     return;
   }
-  const res = await getTatMonitorDetail({
-    reportId: currentReportId,
-    tatType: 0,
-    itemId: 0,
-    specialtyTypeId: 0
+  const res = await getTatMonitorNode({
+    reportId: currentReportId
   });
-  const data = res.data || {};
-  detailList.value = [
-    {
-      itemName: data.itemName || "",
-      itemShortName: data.itemShortName || "",
-      itemStatus: data.statusName || data.itemStatus || ""
-    }
-  ].filter((item) => item.itemName || item.itemShortName || item.itemStatus);
-  timelineList.value = (data.nodeList || []).map((item) => {
+  timelineList.value = (res.data || []).map((item) => {
     const actualMinutes = Number(item.actualMinutes) || 0;
     const planMinutes = Number(item.planMinutes) || 0;
     return {
@@ -275,7 +274,7 @@ const loadRightDetail = async (currentReportId) => {
       time: item.nodeTime || "",
       durationText: `实际 ${actualMinutes}min / 计划 ${planMinutes}min`,
       progressWidth: getProgressWidth(actualMinutes, planMinutes),
-      type: getTimelineType(actualMinutes, planMinutes)
+      type: getTimelineTypeByStatus(item.status, actualMinutes, planMinutes)
     };
   });
 };

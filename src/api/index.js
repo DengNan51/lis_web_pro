@@ -108,8 +108,8 @@ class Httpserver {
           return config;
         } else {
           removeToken();
-          router.push({ path: "/login" });
-          return Promise.reject(new Error("No token"));
+          await router.push({ path: "/login" });
+          // return Promise.reject(new Error("No token"));
         }
       },
       (error) => {
