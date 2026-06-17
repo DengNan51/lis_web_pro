@@ -40,7 +40,7 @@
       <zy-button type="primary" @click="saveRef">保存</zy-button>
       <el-button type="primary" @click="relateAtb">关联抗生素</el-button>
     </div>
-    <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
+    <div class="flex-[2] min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
       <ShowTable ref="refRef" class="h-full" :columns="refColumns" :get-list-api="getRefList" :pagination-is-show="false" :isLoading="true">
         <!-- 表头全选复选框 -->
         <template #useFlag-header>
