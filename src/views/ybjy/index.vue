@@ -585,10 +585,12 @@ const getLatestSampleAfterAudit = async (sampleData) => {
       keyword: sampleData.barCode,
       queryType: 3,
       fuzzy: 0,
+      sampleStatus: currentSearchParams.status,
       timeType: currentSearchParams.timeType,
       startTime: currentSearchParams.startTime,
       endTime: currentSearchParams.endTime,
-      groupId: selectedGroup.value.groupId
+      groupId: selectedGroup.value.groupId,
+      sort: currentSearchParams.sort
     });
 
     if (res?.code != 0 && res?.code != 200) {

@@ -15,6 +15,7 @@
       :multiple-limit="props.multipleLimit"
       :collapse-tags="props.collapseTags"
       :collapse-tags-tooltip="props.collapseTagsTooltip"
+      :max-collapse-tags="props.maxCollapseTags"
       v-model="state.selectValue"
       v-select-loadmore="loadMore"
       :value-key="props.value"
@@ -110,6 +111,10 @@ const props = defineProps({
   },
   collapseTagsTooltip: {
     default: false
+  },
+  maxCollapseTags: {
+    default: 1,
+    type: Number
   },
   clearable: {
     default: true

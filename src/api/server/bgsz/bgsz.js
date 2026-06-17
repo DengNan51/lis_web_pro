@@ -38,3 +38,10 @@ export const getTatMonitorDetail = (data) => {
     data
   });
 };
+
+// TAT节点 post /sampleCheck/tatMonitor/node
+export const getTatMonitorNode = (data) => {
+  return http.request("post", "/sampleCheck/tatMonitor/node", {
+    data
+  });
+};
