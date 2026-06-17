@@ -56,7 +56,8 @@
           </el-select>
         </div>
 
-        <el-button type="primary" @click="handleSearch">查询</el-button>
+        <!--<el-button type="primary" @click="handleSearch">查询</el-button>-->
+        <el-button type="primary" @click="synchronizeData">查询</el-button>
         <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
       </div>
     </div>
@@ -71,7 +72,7 @@
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
         <!-- <el-button @click="handleStatusChange('apply')">申请单</el-button> -->
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
-        <el-button type="primary" @click="synchronizeData()">同步</el-button>
+        <!--<el-button type="primary" @click="synchronizeData()">同步</el-button>-->
       </div>
       <!-- 统计信息标识-->
       <div class="flex items-center gap-4">
@@ -264,7 +265,7 @@ const synchronizeData = async () => {
       status: 0 // 0-未采样, 1-条码已打印, 2-条码已确认
     };
     await ybcj_getSampleCollectionInfo(obj);
-    ElMessage.success("同步成功！");
+    // ElMessage.success("同步成功！");
     // handleSearch();
   } catch {
   } finally {
