@@ -43,8 +43,8 @@
             </el-table-column>
             <el-table-column label="样本核收" align="center" min-width="100">
               <template #default="{ row }">
-                <el-input v-if="isEditingDefault" v-model.number="row.sampleRejectTime" size="small" type="number" />
-                <span v-else>{{ row.sampleRejectTime }}</span>
+                <el-input v-if="isEditingDefault" v-model.number="row.acceptTime" size="small" type="number" min="0" />
+                <span v-else>{{ row.acceptTime }}</span>
               </template>
             </el-table-column>
             <el-table-column label="接收结果" align="center" min-width="100">
@@ -205,8 +205,8 @@
               <template #sampleReceiveTime="{ row }">
                 <el-input v-model.number="row.sampleReceiveTime" size="small" type="number" :disabled="!isEditingVisitType" />
               </template>
-              <template #sampleRejectTime="{ row }">
-                <el-input v-model.number="row.sampleRejectTime" size="small" type="number" :disabled="!isEditingVisitType" />
+              <template #acceptTime="{ row }">
+                <el-input v-model.number="row.acceptTime" size="small" type="number" min="0" :disabled="!isEditingVisitType" />
               </template>
               <template #receiveResultTime="{ row }">
                 <el-input v-model.number="row.receiveResultTime" size="small" type="number" :disabled="!isEditingVisitType" />
@@ -363,8 +363,8 @@
               <template #sampleReceiveTime="{ row }">
                 <el-input v-model.number="row.sampleReceiveTime" size="small" type="number" :disabled="!isEditingWsw" />
               </template>
-              <template #sampleRejectTime="{ row }">
-                <el-input v-model.number="row.sampleRejectTime" size="small" type="number" :disabled="!isEditingWsw" />
+              <template #acceptTime="{ row }">
+                <el-input v-model.number="row.acceptTime" size="small" type="number" min="0" :disabled="!isEditingWsw" />
               </template>
               <template #smearResultTime="{ row }">
                 <el-input v-model.number="row.smearResultTime" size="small" type="number" :disabled="!isEditingWsw" />
@@ -460,7 +460,7 @@ const defaultTat = ref({
   sampleTime: null,
   sampleSendTime: null,
   sampleReceiveTime: null,
-  sampleRejectTime: null,
+  acceptTime: null,
   receiveResultTime: null,
   auditReportTime: null,
   nodeWarnPercent: null,
@@ -492,8 +492,32 @@ const cancelEditDefault = () => {
   isEditingDefault.value = false;
 };
 
+const validateTimeFields = (row) => {
+  const fields = [
+    { key: "openOrderTime", label: "开单" },
+    { key: "sampleTime", label: "采样" },
+    { key: "sampleSendTime", label: "样本送检" },
+    { key: "sampleReceiveTime", label: "样本签收" },
+    { key: "acceptTime", label: "样本核收" },
+    { key: "receiveResultTime", label: "接收结果" },
+    { key: "auditReportTime", label: "审核报告" },
+    { key: "totalWarnTime", label: "总预警时间" },
+    { key: "totalTatTime", label: "总TAT" },
+    { key: "smearResultTime", label: "涂片结果" },
+    { key: "firstLevelReportTime", label: "一级报告" }
+  ];
+  for (const field of fields) {
+    if (row[field.key] !== null && row[field.key] !== undefined && row[field.key] < 0) {
+      ElMessage.warning(`${field.label}时间不能为负数`);
+      return false;
+    }
+  }
+  return true;
+};
+
 const saveDefault = async () => {
   try {
+    if (!validateTimeFields(defaultTat.value)) return;
     const dataToSave = {
       ...defaultTat.value,
       configType: 0,
@@ -520,7 +544,7 @@ const visitTypeColumns = [
   { prop: "sampleTime", label: "采样", width: 100, slot: true, align: "center" },
   { prop: "sampleSendTime", label: "样本送检", width: 110, slot: true, align: "center" },
   { prop: "sampleReceiveTime", label: "样本签收", width: 110, slot: true, align: "center" },
-  { prop: "sampleRejectTime", label: "样本核收", width: 110, slot: true, align: "center" },
+  { prop: "acceptTime", label: "样本核收", width: 110, slot: true, align: "center" },
   { prop: "receiveResultTime", label: "接收结果", width: 110, slot: true, align: "center" },
   { prop: "auditReportTime", label: "审核报告", width: 110, slot: true, align: "center" },
   { prop: "totalWarnTime", label: "总预警时间", width: 120, slot: true, align: "center" },
@@ -553,6 +577,7 @@ const saveVisitType = async () => {
         ElMessage.warning("请选择项目专业类型");
         return;
       }
+      if (!validateTimeFields(row)) return;
     }
     
     // 过滤出另一侧“微生物配置”中已存在或已被有效填充的行，避免新增空行干扰
@@ -597,7 +622,7 @@ const addVisitTypeRow = () => {
     sampleTime: null,
     sampleSendTime: null,
     sampleReceiveTime: null,
-    sampleRejectTime: null,
+    acceptTime: null,
     receiveResultTime: null,
     auditReportTime: null,
     totalWarnTime: null,
@@ -640,7 +665,7 @@ const wswColumns = [
   { prop: "sampleTime", label: "采样", width: 100, slot: true, align: "center" },
   { prop: "sampleSendTime", label: "样本送检", width: 110, slot: true, align: "center" },
   { prop: "sampleReceiveTime", label: "样本签收", width: 110, slot: true, align: "center" },
-  { prop: "sampleRejectTime", label: "样本核收", width: 110, slot: true, align: "center" },
+  { prop: "acceptTime", label: "样本核收", width: 110, slot: true, align: "center" },
   { prop: "smearResultTime", label: "涂片结果", width: 110, slot: true, align: "center" },
   { prop: "firstLevelReportTime", label: "一级报告", width: 110, slot: true, align: "center" },
   { prop: "auditReportTime", label: "审核报告", width: 110, slot: true, align: "center" },
@@ -678,6 +703,7 @@ const saveWsw = async () => {
         ElMessage.warning("请选择项目专业类型");
         return;
       }
+      if (!validateTimeFields(row)) return;
     }
     
     // 过滤出另一侧“就诊类型配置”中已存在或已被有效填充的行，避免新增空行干扰
@@ -724,7 +750,7 @@ const addWswRow = () => {
     sampleTime: null,
     sampleSendTime: null,
     sampleReceiveTime: null,
-    sampleRejectTime: null,
+    acceptTime: null,
     smearResultTime: null,
     firstLevelReportTime: null,
     auditReportTime: null,
