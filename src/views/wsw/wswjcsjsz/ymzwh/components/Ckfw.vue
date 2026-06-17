@@ -40,8 +40,8 @@
       <zy-button type="primary" @click="saveRef">保存</zy-button>
       <el-button type="primary" @click="relateAtb">关联抗生素</el-button>
     </div>
-    <div class="flex-1 min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
-      <ShowTable ref="refRef" class="h-full" :columns="refColumns" :get-list-api="getRefList" :pagination-is-show="false">
+    <div class="flex-[2] min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
+      <ShowTable ref="refRef" class="h-full" :columns="refColumns" :get-list-api="getRefList" :pagination-is-show="false" :isLoading="true">
         <!-- 表头全选复选框 -->
         <template #useFlag-header>
           <div class="flex items-center justify-center gap-[4px]">
@@ -345,7 +345,8 @@ const getRefList = async (params) => {
   }
   const res = await ymgzwh_ckfw_getTableList({
     pageNum: params?.currentPage || 1,
-    pageSize: params?.pageSize || 20,
+    // pageSize: params?.pageSize || 20,
+    pageSize: 999,
     keyword: params?.keyword ?? refQuery.keyword ?? "",
     sensitiveId: props.selectedId, //药敏组ID
     experimentalType: refQuery.experimentalType, //实验类型
