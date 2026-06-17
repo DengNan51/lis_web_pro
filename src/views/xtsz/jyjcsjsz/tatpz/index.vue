@@ -711,7 +711,7 @@ const addWswRow = () => {
   }
   wswTatList.value.push({
     id: "new_" + Date.now() + "_" + Math.random().toString(36).substr(2, 9),
-    configType: 1,
+    configType: 2,
     visitType: "",
     visitTypeName: "",
     sampleType: "",
@@ -759,22 +759,27 @@ const deleteWswRow = (index, row) => {
 // ==================== 4. 数据查询 ====================
 const queryData = async () => {
   try {
-    const res = await tat_getTableList({
-      configType: 1,
-      pageNum: 1,
-      pageSize: 1000
-    });
-    if (res?.data?.records) {
-      const allList = res.data.records;
-      
-      // 过滤微生物配置（专业类型是微生物即归入微生物配置表）
+    // 同时查询常规明细配置(1)与微生物明细配置(2)
+    const [res1, res2] = await Promise.all([
+      tat_getTableList({ configType: 1, pageNum: 1, pageSize: 1000 }),
+      tat_getTableList({ configType: 2, pageNum: 1, pageSize: 1000 })
+    ]);
+
+    const list1 = res1?.data?.records || [];
+    const list2 = res2?.data?.records || [];
+    const allList = [...list1, ...list2];
+
+    if (allList.length) {
+      // 过滤微生物配置（新微生物记录使用 configType == 2，向前兼容旧记录使用专业类型判定）
       wswTatList.value = allList.filter(item => 
+        item.configType === 2 ||
         (wswSpecialty.value.id && item.specialtyTypeId === wswSpecialty.value.id) || 
         item.specialtyTypeName === "微生物"
       );
       
-      // 过滤普通就诊类型配置（专业类型不是微生物归入普通配置表）
+      // 过滤普通就诊类型配置（需要排除微生物相关的配置）
       visitTypeTatList.value = allList.filter(item => 
+        item.configType === 1 &&
         !((wswSpecialty.value.id && item.specialtyTypeId === wswSpecialty.value.id) || 
         item.specialtyTypeName === "微生物")
       );
