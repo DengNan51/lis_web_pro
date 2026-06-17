@@ -976,9 +976,11 @@ const refreshList = (refreshTable = true) => {
  */
 const getCurrentSearchParams = () => {
   return {
+    status: searchForm.status,
     timeType: searchForm.dateType,
     startTime: searchForm.dateRange?.[0],
-    endTime: searchForm.dateRange?.[1]
+    endTime: searchForm.dateRange?.[1],
+    sort: searchForm.sort
   };
 };
 
