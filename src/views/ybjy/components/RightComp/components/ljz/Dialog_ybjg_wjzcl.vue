@@ -48,18 +48,7 @@
 
           <!-- 表格 -->
           <div class="flex-1 overflow-hidden">
-            <ShowTable
-              ref="reportTableRef"
-              :columns="reportColumns"
-              :get-list-api="getReportListApi"
-              :is-show-selection="true"
-              :index-type="true"
-              :pagination-is-show="true"
-              :highlight-current-row="false"
-              row-key="id"
-              :reserve-selection="true"
-              @handleSelectionChange="handleReportSelectionChange"
-            />
+            <ShowTable ref="reportTableRef" :columns="reportColumns" :get-list-api="getReportListApi" :is-show-selection="true" :index-type="true" :pagination-is-show="true" :highlight-current-row="false" row-key="id" :reserve-selection="true" @handleSelectionChange="handleReportSelectionChange" />
           </div>
         </div>
       </el-tab-pane>
@@ -140,13 +129,14 @@ const groupType = ref(null);
 const reportId = ref("");
 const selectedReportRows = ref([]);
 const selectedPhoneRow = ref(null);
-const selectedSampleRows = ref([]);
 const selectedRowIds = ref([]);
 const syncingSelection = ref(false);
-const selectionReady = ref(false);
 
-// 统一提取当前勾选行 id，给两个表之间同步勾选状态使用
-const getSelectedRowIds = (rows = []) => rows.map((item) => item?.id).filter((id) => id);
+// 统一提取勾选联动使用的共享主键，优先使用申请单 id，取不到时回退当前行 id
+const getSelectionLinkId = (row = {}) => row?.applyReportId || row?.id;
+
+// 统一提取当前勾选行的共享主键，给外部默认勾选和两个表之间同步勾选状态使用
+const getSelectedRowIds = (rows = []) => rows.map((item) => getSelectionLinkId(item)).filter((id) => id || id == 0);
 
 // 优先使用当前下拉选中的专业类型，取不到时再回退到打开弹窗时传入的类型
 const currentSpcialtyType = computed(() => {
@@ -341,7 +331,7 @@ const focusReportRow = async (row) => {
   });
 };
 
-// 根据共享 id 列表同步当前表格勾选，只处理当前页数据
+// 根据共享主键列表同步当前表格勾选，只处理当前页数据
 const syncTableSelection = async (tableRef, selectedIds) => {
   await nextTick();
   const table = tableRef.value?.elTableRef;
@@ -352,7 +342,7 @@ const syncTableSelection = async (tableRef, selectedIds) => {
   try {
     table.clearSelection();
 
-    const matchedRows = selectedIds.length ? tableData.filter((row) => selectedIds.some((id) => row.id == id)) : [];
+    const matchedRows = selectedIds.length ? tableData.filter((row) => selectedIds.some((id) => getSelectionLinkId(row) == id)) : [];
     matchedRows.forEach((row) => {
       table.toggleRowSelection(row, true);
     });
@@ -365,39 +355,15 @@ const syncTableSelection = async (tableRef, selectedIds) => {
 };
 
 const syncReportSelection = async () => {
-  await nextTick();
-  const table = reportTableRef.value?.elTableRef;
-  const tableData = reportTableRef.value?.tableData || [];
-  if (!table?.clearSelection) return;
-
-  syncingSelection.value = true;
-  try {
-    table.clearSelection();
-
-    const matchedRows = selectionReady.value
-      ? tableData.filter((row) => selectedRowIds.value.some((id) => row.id == id))
-      : tableData.filter((row) => selectedSampleRows.value.some((item) => row.applyReportId == item?.id));
-
-    matchedRows.forEach((row) => {
-      table.toggleRowSelection(row, true);
-    });
-
-    if (!selectionReady.value && matchedRows.length) {
-      selectedRowIds.value = getSelectedRowIds(matchedRows);
-    }
-
-    selectionReady.value = true;
-    if (!matchedRows.length) {
-      selectedReportRows.value = [];
-      await focusReportRow(null);
-      return;
-    }
-
-    selectedReportRows.value = matchedRows;
-    await focusReportRow(matchedRows[0] || null);
-  } finally {
-    syncingSelection.value = false;
+  const matchedRows = await syncTableSelection(reportTableRef, selectedRowIds.value);
+  if (!matchedRows?.length) {
+    selectedReportRows.value = [];
+    await focusReportRow(null);
+    return;
   }
+
+  selectedReportRows.value = matchedRows;
+  await focusReportRow(matchedRows[0] || null);
 };
 
 const syncPhoneSelection = async () => {
@@ -406,14 +372,12 @@ const syncPhoneSelection = async () => {
 
 const handleReportSelectionChange = (rows) => {
   if (syncingSelection.value) return;
-  selectionReady.value = true;
   selectedRowIds.value = getSelectedRowIds(rows);
   selectedReportRows.value = rows;
 };
 
 const handlePhoneSelectionChange = (rows) => {
   if (syncingSelection.value) return;
-  selectionReady.value = true;
   selectedRowIds.value = getSelectedRowIds(rows);
 };
 
@@ -583,10 +547,8 @@ const handleClose = () => {
   phoneTableRef.value?.elTableRef?.clearSelection?.();
   selectedReportRows.value = [];
   selectedPhoneRow.value = null;
-  selectedSampleRows.value = [];
   selectedRowIds.value = [];
   syncingSelection.value = false;
-  selectionReady.value = false;
   // 重置表单
   Object.assign(commonQueryForm, {
     groupId: "",
@@ -614,21 +576,19 @@ const handleClose = () => {
 const open = async (gId, gType, sampleRows = [], reportIdValue = "") => {
   groupId.value = gId;
   groupType.value = gType;
-  selectedSampleRows.value = Array.isArray(sampleRows) ? sampleRows : [];
-  selectedRowIds.value = [];
-  selectionReady.value = false;
+  selectedRowIds.value = getSelectedRowIds(Array.isArray(sampleRows) ? sampleRows : []);
   reportId.value = reportIdValue;
   dialogVisible.value = true;
   activeTab.value = "report";
   await getGroupList();
   commonQueryForm.groupId = gId;
   // 加载数据
-  setTimeout(async () => {
+  await nextTick(async () => {
     if (reportTableRef.value?.getList) {
       await reportTableRef.value.getList({}, true);
       await syncReportSelection();
     }
-  }, 100);
+  });
 };
 const getGroupList = async () => {
   const res = await getCurrentUserCheckGroup({ status: 1 });

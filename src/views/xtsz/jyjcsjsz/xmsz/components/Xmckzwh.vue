@@ -65,8 +65,8 @@ const query = reactive({ groupId: "", sampleType: "", instrumentId: "" });
 
 const columns = [
   { prop: "sexName", label: "性别", width: 80 },
-  { prop: "ageLow", label: "年龄低值", width: 100, format: (row) => `${row?.ageLow || ""} ${row?.ageUnitName || ""}` },
-  { prop: "ageHigh", label: "年龄高值", width: 100, format: (row) => `${row?.ageHigh || ""} ${row?.ageUnitName || ""}` },
+  { prop: "ageLow", label: "年龄低值", width: 100, format: (row) => (row?.ageLow !== null && row?.ageLow !== undefined) ? `${row.ageLow} ${row.ageUnitName || ""}` : "" },
+  { prop: "ageHigh", label: "年龄高值", width: 100, format: (row) => (row?.ageHigh !== null && row?.ageHigh !== undefined) ? `${row.ageHigh} ${row.ageUnitName || ""}` : "" },
   // { prop: "refLow", label: "参考低值", width: 100, format: (row) => `${row?.refLowOperator || ""} ${row?.refLow || ""}` },
   // { prop: "refHigh", label: "参考高值", width: 100, format: (row) => `${row?.refHighOperator || ""} ${row?.refHigh || ""}` },
   // { prop: "criticalLow", label: "警告低值", width: 100, format: (row) => `${row?.warnLowOperator || ""} ${row?.warnLow || ""}` },

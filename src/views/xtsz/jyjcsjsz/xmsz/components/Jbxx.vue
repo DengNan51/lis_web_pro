@@ -206,7 +206,7 @@ const formConfig = computed(() => [
       { label: "是", value: 1 },
       { label: "否", value: 0 }
     ],
-    attrs: { disabled: true } // 互认标识由系统维护，不允许在此修改
+    attrs: { disabled: false } // 互认标识由系统维护，不允许在此修改
   },
   {
     type: "radio",

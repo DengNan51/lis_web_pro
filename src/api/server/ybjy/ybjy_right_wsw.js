@@ -106,6 +106,18 @@ export const micro_cancelFirstLevelReport = (data) => {
     data
   });
 }
+// 二级报告
+export const micro_secondLevelReport = (data) => {
+  return http.request("post", "/sampleProcess/microItem/secondLevelReport", {
+    data
+  });
+}
+// 取消二级报告
+export const micro_cancelSecondLevelReport = (data) => {
+  return http.request("post", "/sampleProcess/microItem/cancelSecondLevelReport", {
+    data
+  });
+}
 
 
 
