@@ -1,6 +1,5 @@
 <script setup>
-import { nextTick, onMounted, reactive, ref } from "vue";
-import { ElMessage } from "element-plus";
+import { computed, nextTick, onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { deptOptions, projectOptions, queryTatSummary, sampleTypeOptions, statisticTypeOptions, testGroupOptions, urgentOptions } from "../mock.js";
 
@@ -11,22 +10,26 @@ const timeFieldOptions = [
   { label: "报告时间", value: "reportTime" }
 ];
 
-const columns = [
+const thresholdColumnMap = {
+  within30: { prop: "within30", minWidth: 120 },
+  range31To90: { prop: "range31To90", minWidth: 120 },
+  range91To180: { prop: "range91To180", minWidth: 120 }
+};
+
+const baseColumns = [
   { prop: "statisticType", label: "统计类型", minWidth: 160 },
-  { prop: "within30", label: "≤30", minWidth: 120 },
-  { prop: "range31To90", label: "31-90", minWidth: 120 },
-  { prop: "range91To180", label: "91-180", minWidth: 120 },
   { prop: "totalCount", label: "数量", minWidth: 120 },
   { prop: "avgTime", label: "平均时间", minWidth: 140 },
   { prop: "maxTime", label: "最大时间", minWidth: 140 },
   { prop: "minTime", label: "最小时间", minWidth: 140 }
 ];
 
-const thresholdRanges = reactive([
+// 创建默认时效分析时间段
+const createDefaultThresholdRanges = () => [
   { key: "within30", enabled: true, start: "0", end: "30" },
   { key: "range31To90", enabled: true, start: "31", end: "90" },
   { key: "range91To180", enabled: true, start: "91", end: "180" }
-]);
+];
 
 const createEmptyForm = () => ({
   startField: "orderTime",
@@ -40,10 +43,50 @@ const createEmptyForm = () => ({
   urgentOnly: "no"
 });
 
-const query = reactive(createEmptyForm());
+const query = ref(createEmptyForm());
+const thresholdRanges = ref(createDefaultThresholdRanges());
+const searchQuery = ref(createEmptyForm());
+const appliedThresholdRanges = ref([]);
 const tableRef = ref(null);
 
-const getListApi = async () => queryTatSummary(query);
+// 组装查询时生效的时间段参数
+const getEnabledThresholdRanges = () =>
+  thresholdRanges.value
+    .filter((item) => item.enabled)
+    .map((item) => ({
+      key: item.key,
+      start: item.start,
+      end: item.end
+    }));
+
+// 生成时效分析列标题，和查询生效的时间段保持一致
+const getThresholdLabel = (item) => {
+  if (!item.start && item.end) return `≤${item.end}`;
+  if (item.start && !item.end) return `≥${item.start}`;
+  if (!item.start && !item.end) return "";
+  return `${item.start}-${item.end}`;
+};
+
+// 表格列跟随查询时生效的时间段动态显示
+const columns = computed(() => {
+  const thresholdColumns = appliedThresholdRanges.value
+    .map((item) => {
+      const column = thresholdColumnMap[item.key];
+      if (!column) return null;
+      return {
+        ...column,
+        label: getThresholdLabel(item)
+      };
+    })
+    .filter((item) => item);
+  return [baseColumns[0], ...thresholdColumns, ...baseColumns.slice(1)];
+});
+
+const getListApi = async () =>
+  queryTatSummary({
+    ...searchQuery.value,
+    thresholdRanges: appliedThresholdRanges.value
+  });
 
 const refreshTable = () => {
   nextTick(() => {
@@ -52,19 +95,22 @@ const refreshTable = () => {
 };
 
 const handleSearch = () => {
+  searchQuery.value = { ...query.value };
+  appliedThresholdRanges.value = getEnabledThresholdRanges();
   refreshTable();
 };
 
 const handleReset = () => {
-  Object.assign(query, createEmptyForm());
+  query.value = createEmptyForm();
+  thresholdRanges.value = createDefaultThresholdRanges();
+  searchQuery.value = { ...query.value };
+  appliedThresholdRanges.value = getEnabledThresholdRanges();
   refreshTable();
 };
 
-const handleSaveThresholds = () => {
-  ElMessage.success("保存成功");
-};
-
 onMounted(() => {
+  searchQuery.value = { ...query.value };
+  appliedThresholdRanges.value = getEnabledThresholdRanges();
   refreshTable();
 });
 </script>
@@ -82,7 +128,6 @@ onMounted(() => {
             <template #append>分钟</template>
           </el-input>
         </div>
-        <el-button type="primary" @click="handleSaveThresholds">保存</el-button>
       </div>
     </div>
 
