@@ -88,8 +88,8 @@
             pageKey="pageNum"
             size="small"
             :includeKeyword="true"
-            disabled
             :defaults="[{ id: row.microbeId, tname: row.microbeName }]"
+            @change="(val, data) => { row.microbeName = data ? data.tname : '' }"
           />
         </template>
         <!-- 药敏实验类型 -->
@@ -102,7 +102,7 @@
         </template>
         <!-- 样本类型 -->
         <template #sampleType="{ row }">
-          <el-select v-model="row.sampleType" class="w-full" size="small" clearable disabled>
+          <el-select v-model="row.sampleType" class="w-full" size="small" clearable>
             <el-option v-for="s in dicts.sample_type" :key="s.value" :label="s.name" :value="s.value" />
           </el-select>
         </template>
@@ -389,7 +389,7 @@ const relateMicrobe = () => {
   dialog_glwswRef.value.openDialog();
 };
 const relateAtb = () => {
-  dialog_glkssRef.value.openDialog();
+  dialog_glkssRef.value.openDialog(topWswRow.value);
 };
 
 const parseMaybeNumber = (val) => {
