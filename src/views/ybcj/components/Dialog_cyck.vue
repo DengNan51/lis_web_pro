@@ -232,7 +232,7 @@ const handleConfirmSample = async () => {
 
   try {
     const ids = selectedRows.value.map((row) => row.id);
-    await ybcj_confirmSample_qrcy(ids);
+    await ybcj_confirmSample_qrcy({ ids });
     ElMessage.success("确认采样成功");
     visible.value = false;
     emits("success");

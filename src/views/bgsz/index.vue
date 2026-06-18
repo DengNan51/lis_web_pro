@@ -86,9 +86,9 @@
                 <div class="trace-table__cell">检验项目状态</div>
               </div>
               <div class="trace-table__row">
-                <div class="trace-table__cell"></div>
-                <div class="trace-table__cell"></div>
-                <div class="trace-table__cell"></div>
+                <div class="trace-table__cell">{{ detailItem.itemName }}</div>
+                <div class="trace-table__cell">{{ detailItem.itemShortName }}</div>
+                <div class="trace-table__cell">{{ detailItem.itemStatus }}</div>
               </div>
             </div>
 
@@ -143,7 +143,7 @@ import dayjs from "dayjs";
 import { useBusinessPermission } from "@/hooks/useDicts";
 import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
 import LzrzDialog from "./components/lzrz_dialog.vue";
-import { getSampleList, getTatMonitorNode } from "@/api/server/bgsz/bgsz.js";
+import { getSampleList, getTatMonitorDetail, getTatMonitorNode } from "@/api/server/bgsz/bgsz.js";
 import ImagePrint from "@/components/ImagePrint/index.vue";
 
 const labApplyId = ref();
@@ -203,12 +203,17 @@ const columns = [
   { prop: "diagnosis", label: "诊断", minWidth: 120 } // 对应 diagnosis
 ];
 
+const detailItem = ref({
+  itemName: "",
+  itemShortName: "",
+  itemStatus: ""
+});
 const timelineList = ref([]);
 
 /**
  * 右侧是否显示空状态
  */
-const showRightEmpty = computed(() => !timelineList.value.length);
+const showRightEmpty = computed(() => !detailItem.value.itemName && !detailItem.value.itemShortName && !detailItem.value.itemStatus && !timelineList.value.length);
 
 /**
  * 右侧空状态提示文案
@@ -219,6 +224,11 @@ const rightEmptyDescription = computed(() => (reportId.value ? "暂无数据" : 
  * 清空右侧详情数据
  */
 const clearRightDetail = () => {
+  detailItem.value = {
+    itemName: "",
+    itemShortName: "",
+    itemStatus: ""
+  };
   timelineList.value = [];
 };
 
@@ -263,6 +273,16 @@ const loadRightDetail = async (currentReportId) => {
     clearRightDetail();
     return;
   }
+  const detailRes = await getTatMonitorDetail({
+    reportId: currentReportId
+  });
+  const detailData = detailRes.data || {};
+  detailItem.value = {
+    itemName: detailData.itemName || "",
+    itemShortName: detailData.itemShortName || "",
+    itemStatus: detailData.statusName || detailData.itemStatus || ""
+  };
+
   const res = await getTatMonitorNode({
     reportId: currentReportId
   });
