@@ -190,7 +190,7 @@ const getRowStyle = ({ row }) => {
 };
 // 通用操作处理（抽取公共逻辑）
 const handleOperation = async (operationName, apiFunction, options = {}) => {
-  const { requireSingle = true, successMessage = "操作成功" } = options;
+  const { requireSingle = true, successMessage = "操作成功", buildPayload = (ids) => ids } = options;
 
   if (!selectedRows.value?.length) {
     ElMessage.warning("请选择要操作的数据");
@@ -204,7 +204,8 @@ const handleOperation = async (operationName, apiFunction, options = {}) => {
 
   try {
     const ids = selectedRows.value.map((row) => row.id);
-    await apiFunction(ids);
+    // 不同接口入参结构不同，这里按调用方传入的构造函数组装参数
+    await apiFunction(buildPayload(ids));
     ElMessage.success(successMessage);
     handleSearch();
   } catch (error) {
@@ -250,7 +251,10 @@ const handle_zdzb = async (data) => {
 };
 
 // 确认采样
-const handle_qrcc = () => handleOperation("确认采样", ybcj_confirmSample_qrcy, { successMessage: "确认采样成功" });
+const handle_qrcc = () => handleOperation("确认采样", ybcj_confirmSample_qrcy, {
+  successMessage: "确认采样成功",
+  buildPayload: (ids) => ({ ids })
+});
 
 // 组件挂载时加载数据
 onMounted(() => {
