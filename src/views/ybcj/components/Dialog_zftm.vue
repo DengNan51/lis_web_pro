@@ -16,7 +16,7 @@
     <!-- 选中记录表格 -->
     <!-- 表格高度由外层容器控制，避免 ShowTable 根节点 h-full 覆盖传入高度类 -->
     <div class="zftm-table-wrap mb-4 border border-gray-200 rounded overflow-hidden">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="false" />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="true" @handleSelectionChange="handleSelectionChange" />
     </div>
 
     <!-- 表单 -->
@@ -51,6 +51,7 @@ const { dicts } = useDicts([
 const visible = ref(false);
 const formRef = ref();
 const selectedList = ref([]);
+const selectedRows = ref([]);
 const currentIds = ref([]);
 const userList = ref([]); // 用户列表
 const formType = ref();
@@ -153,6 +154,7 @@ const columns = computed(() => {
     return [
       { label: "登记号", prop: "patientId", minWidth: 120 },
       { label: "患者姓名", prop: "patientName", minWidth: 100 },
+      { label: "申请单号", prop: "applyCode", minWidth: 140 },
       { label: "条码号", prop: "barCode", minWidth: 140 },
       { label: "申请项目", prop: "appliedItems", minWidth: 150, showOverflowTooltip: true },
       { label: "样本类型", prop: "sampleTypeName", minWidth: 100 }
@@ -161,6 +163,7 @@ const columns = computed(() => {
     return [
       { label: "登记号", prop: "patientId", minWidth: 120 },
       { label: "患者姓名", prop: "patientName", minWidth: 100 },
+      { label: "申请单号", prop: "applyCode", minWidth: 140 },
       { label: "条码号", prop: "barCode", minWidth: 140 },
       { label: "采样时间", prop: "sampleTime", minWidth: 140 },
       { label: "申请项目", prop: "appliedItems", minWidth: 150, showOverflowTooltip: true },
@@ -195,8 +198,14 @@ const openDialog = async (rows, type) => {
   form.invalidReason = "";
   form.effluentDispose = "";
   form.processor = "";
+  selectedRows.value = [];
 
   getUserList();
+};
+
+// 选中行变化，提交时直接按勾选结果组装参数
+const handleSelectionChange = (rows) => {
+  selectedRows.value = rows || [];
 };
 
 // 确认作废
@@ -205,20 +214,18 @@ const handleConfirm = async () => {
     // 表单验证
     await formRef.value?.validate?.();
 
-    // 获取条码号列表
-    const applyIds = selectedList.value.map((item) => item.id);
-    const barCodes = Array.from(new Set(selectedList.value.map((item) => item.barCode).filter(Boolean)));
+    // 获取勾选记录对应的 recipeDetailNo 列表
+    const recipeDetailNos = selectedRows.value.map((item) => item.recipeDetailNo);
 
     // 处理时间不能早于采样时间，遍历所有采样时间，判断是否早于处理时间
-    if (selectedList.value.some((item) => form.invalidTime < item.sampleTime)) {
+    if (selectedRows.value.some((item) => form.invalidTime < item.sampleTime)) {
       ElMessage.error("处理时间不能早于采样时间");
       return;
     }
 
     // 调用作废接口
     await ybcj_invalidateBarcode_zftm({
-      applyIds,
-      barCodes,
+      recipeDetailNos,
       ...form
     });
 
