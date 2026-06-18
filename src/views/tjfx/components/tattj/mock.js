@@ -339,9 +339,11 @@ export const tatDetailMockRows = [
 ];
 
 export const queryTatSummary = (query = {}) => {
-  const { statisticType, tatPeriod, startField, endField, date, rangeDate, testGroupName, sampleTypeName, sampleType, deptName, projectName, urgentOnly } = query;
+  const { statisticType, tatPeriod, startField, endField, date, rangeDate, testGroupName, sampleTypeName, sampleType, deptName, projectName, urgentOnly, thresholdRanges = [] } = query;
   const periodType = tatPeriod || (startField && endField ? `${startField}-${endField}` : "");
   const selectedDate = date || rangeDate;
+  // 预留时效分析时间段参数透传，当前 mock 数据暂不按该条件过滤
+  void thresholdRanges;
   const records = tatSummaryMockRows.filter((row) => {
     if (statisticType && row.statisticCode !== statisticType) return false;
     if (periodType && row.periodType !== periodType) return false;
@@ -350,7 +352,7 @@ export const queryTatSummary = (query = {}) => {
     if ((sampleTypeName || sampleType) && row.sampleTypeName !== (sampleTypeName || sampleType)) return false;
     if (deptName && row.deptName !== deptName) return false;
     if (projectName && row.projectName !== projectName) return false;
-    if (urgentOnly === "yes" && !row.urgentFlag) return false;
+    if (urgentOnly == "yes" && !row.urgentFlag) return false;
     return true;
   });
 

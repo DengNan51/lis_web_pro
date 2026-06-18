@@ -13,7 +13,7 @@
 
     <!-- 选中记录表格 -->
     <div class="mb-4 border border-gray-200 rounded h-[260px] overflow-hidden" style="min-height: 0">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="false" />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="true" @handleSelectionChange="handleSelectionChange" />
     </div>
 
     <!-- 表单 -->
@@ -38,7 +38,7 @@ import { WarningFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import dayjs from "dayjs";
-import { ybcj_batchInvalidate_zf, ybsj_invalidateBarcode_zf } from "@/api/server/ybsj/ybsj.js";
+import { ybsj_invalidateBarcode_zf } from "@/api/server/ybsj/ybsj.js";
 import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { useDicts } from "@/hooks/useDicts";
 
@@ -49,6 +49,7 @@ const { dicts } = useDicts([
 const visible = ref(false);
 const formRef = ref();
 const selectedList = ref([]);
+const selectedRows = ref([]);
 const userList = ref([]); // 用户列表
 
 const emits = defineEmits(["success"]);
@@ -56,6 +57,7 @@ const tableRef = ref();
 const columns = [
   { label: "登记号", prop: "patientId", width: 120 },
   { label: "患者姓名", prop: "patientName", width: 100 },
+  { label: "申请单号", prop: "applyCode", width: 140 },
   { label: "条码号", prop: "barCode", width: 140 },
   { label: "检测项目", prop: "applyItems", minWidth: 150, showOverflowTooltip: true },
   { label: "医嘱项目", prop: "labApplyItems", minWidth: 150, showOverflowTooltip: true },
@@ -144,6 +146,7 @@ const openDialog = (rows) => {
   form.effluentDispose = "";
   form.invalidTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
   form.invalidUser = "";
+  selectedRows.value = [];
 
   tableRef.value?.getList?.();
 };
@@ -159,19 +162,23 @@ const getListApi = async () => {
   };
 };
 
+// 选中行变化，提交时按勾选行组装参数
+const handleSelectionChange = (rows) => {
+  selectedRows.value = rows || [];
+};
+
 // 确认作废
 const handleConfirm = async () => {
   try {
     // 表单验证
     await formRef.value?.validate?.();
 
-    // 获取id列表
-    const applyIds = selectedList.value.map((item) => item.id);
+    // 获取勾选记录对应的 recipeDetailNo 列表
+    const recipeDetailNos = selectedRows.value.map((item) => item.recipeDetailNo);
 
     // 调用作废接口
-    // await ybcj_batchInvalidate_zf({
     await ybsj_invalidateBarcode_zf({
-      applyIds,
+      recipeDetailNos,
       ...form
     });
 

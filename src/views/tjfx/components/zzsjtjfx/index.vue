@@ -5,18 +5,7 @@ import ShowTable from "@/components/showTable/index.vue";
 import Pagination from "@/components/pagination/index.vue";
 import SummaryCards from "./components/SummaryCards.vue";
 import TurnaroundTrendChart from "./components/TurnaroundTrendChart.vue";
-import {
-  createCurrentMonthDateRange,
-  dimensionOptions,
-  groupOptions,
-  projectOptions,
-  queryTurnaroundOverview,
-  queryTurnaroundReport,
-  queryTurnaroundTrend,
-  specialtyTypeOptions,
-  statisticTypeOptions,
-  visitTypeOptions
-} from "./mock.js";
+import { createCurrentMonthDateRange, dimensionOptions, groupOptions, projectOptions, queryTurnaroundOverview, queryTurnaroundReport, queryTurnaroundTrend, specialtyTypeOptions, statisticTypeOptions, visitTypeOptions } from "./mock.js";
 
 const reportColumns = [
   { prop: "statisticType", label: "统计类型", minWidth: 120 },
@@ -114,15 +103,7 @@ onMounted(loadData);
     <div class="turnaround-filter">
       <div class="filter-field filter-field-date">
         <span class="filter-label">时间</span>
-        <el-date-picker
-          v-model="query.date"
-          type="daterange"
-          range-separator="~"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          value-format="YYYY-MM-DD"
-          class="filter-date"
-        />
+        <el-date-picker v-model="query.date" type="daterange" range-separator="~" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="filter-date" />
       </div>
 
       <div class="filter-field">
@@ -169,30 +150,15 @@ onMounted(loadData);
     <div class="turnaround-content">
       <SummaryCards :cards="overviewCards" />
 
-      <section class="turnaround-section">
+      <section class="turnaround-section flex-1">
         <div class="section-head">
           <h3>周转时间统计报表</h3>
           <el-button @click="handleExport">导出EXCEL</el-button>
         </div>
-        <div class="report-table">
-          <ShowTable
-            class="w-full h-full"
-            :columns="reportColumns"
-            :data="reportRows"
-            :pagination-is-show="false"
-            :index-type="false"
-            :header-cell-style="reportTableStyle"
-            empty-description="暂无周转时间统计数据"
-          />
+        <div class="report-table flex-1">
+          <ShowTable class="w-full h-full" :columns="reportColumns" :data="reportRows" :pagination-is-show="false" :index-type="false" :header-cell-style="reportTableStyle" empty-description="暂无周转时间统计数据" />
         </div>
-        <Pagination
-          class="report-pagination"
-          layout="total, sizes, prev, pager, next, jumper"
-          :page="reportPage.currentPage"
-          :size="reportPage.pageSize"
-          :total="reportTotal"
-          @on-change="handleReportPageChange"
-        />
+        <Pagination class="report-pagination" layout="total, sizes, prev, pager, next, jumper" :page="reportPage.currentPage" :size="reportPage.pageSize" :total="reportTotal" @on-change="handleReportPageChange" />
       </section>
 
       <section class="turnaround-section turnaround-chart-section">
@@ -303,8 +269,8 @@ onMounted(loadData);
 }
 
 .report-table {
-  height: 440px;
-  min-height: 0;
+  //height: 440px;
+  //min-height: 0;
 }
 
 .report-pagination {
@@ -312,9 +278,9 @@ onMounted(loadData);
 }
 
 .turnaround-chart-section {
-  flex: 1 1 220px;
+  //flex: 1 1 220px;
   gap: 12px;
-  min-height: 220px;
+  //height: 220px;
 }
 
 .section-head-chart {
