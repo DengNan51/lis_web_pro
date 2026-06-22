@@ -51,6 +51,13 @@ export const ybjy_ty_ybjg_addItem = (data) => {
   });
 };
 
+// 样本检验-通用-一般结果 保存前分析参考值 post /sampleProcess/item/analyzeRef
+export const ybjy_ty_ybjg_analyzeRef = (data) => {
+  return http.request("post", "/sampleProcess/item/analyzeRef", {
+    data: data
+  });
+};
+
 // 样本检验-通用-一般结果 删除项目 post /sampleProcess/item/delete
 export const ybjy_ty_ybjg_deleteItem = (data) => {
   return http.request("post", "/sampleProcess/item/delete", {

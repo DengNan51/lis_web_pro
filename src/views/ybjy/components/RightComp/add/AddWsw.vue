@@ -8,7 +8,14 @@
 
     <div class="flex-1 overflow-hidden p-3">
       <!-- 检验结果切换页签时保留组件实例，避免未提交数据被卸载清空 -->
-      <AddCommonResult v-show="activeTab == 'ybjg'" ref="commonRef" title="检验结果" :group-id="groupId" :group-type="groupType" />
+      <AddCommonResult
+        v-show="activeTab == 'ybjg'"
+        ref="commonRef"
+        title="检验结果"
+        :group-id="groupId"
+        :group-type="groupType"
+        :sample-data-getter="sampleDataGetter"
+      />
 
       <div v-if="activeTab == 'tp_jz_py'" class="h-full flex flex-col gap-3 overflow-hidden">
         <div class="flex-1 min-h-0 flex flex-col">
@@ -281,6 +288,10 @@ const props = defineProps({
   groupType: {
     type: [String, Number],
     default: ""
+  },
+  sampleDataGetter: {
+    type: Function,
+    default: null
   }
 });
 
