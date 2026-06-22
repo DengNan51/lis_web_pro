@@ -322,6 +322,7 @@ const shouldOpenSendDialog = () => {
 // 确认采样统一提交函数
 const submitConfirmSample = async (extraData = {}) => {
   const ids = selectedRows.value.map((row) => row.id);
+  // 暂时注释
   // const barCodes = Array.from(new Set(selectedRows.value.map((row) => row.barCode ?? row.barcode).filter(Boolean)));
   // if (!barCodes.length) {
   //   throw new Error("条码号为空，无法更新打印状态");
