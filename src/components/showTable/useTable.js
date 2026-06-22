@@ -9,10 +9,10 @@ import { ref, onMounted, getCurrentInstance } from 'vue';
  * @param {*} directData 直接传入的数据
  * @returns 
  */
-export const useTable = (getListApi, paginationIsShow, pageOrgin, directData) => {
+export const useTable = (getListApi, paginationIsShow, pageOrgin, directData, defaultPageSize = 20) => {
   // 默认查询条件
   const currentPage = ref(1);
-  const pageSize = ref(20);
+  const pageSize = ref(defaultPageSize);
   const total = ref(0);
   const tableData = ref([]);
   const loading = ref(false);
@@ -34,7 +34,7 @@ export const useTable = (getListApi, paginationIsShow, pageOrgin, directData) =>
       // 重置查询
       if (paginationIsShow && reset) {
         currentPage.value = 1;
-        // pageSize.value = 20;
+        pageSize.value = defaultPageSize;
       }
       let obj = JSON.parse(JSON.stringify(match))
       // 分页器存在，则进行分页查询

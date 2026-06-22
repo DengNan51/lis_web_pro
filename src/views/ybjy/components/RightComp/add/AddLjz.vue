@@ -4,7 +4,13 @@
       <el-tab-pane label="一般结果" name="ybjg" />
     </el-tabs>
     <div class="flex-1 overflow-hidden p-3">
-      <AddCommonResult ref="commonRef" title="一般结果" :group-id="groupId" :group-type="groupType" />
+      <AddCommonResult
+        ref="commonRef"
+        title="一般结果"
+        :group-id="groupId"
+        :group-type="groupType"
+        :sample-data-getter="sampleDataGetter"
+      />
     </div>
   </div>
 </template>
@@ -21,6 +27,10 @@ defineProps({
   groupType: {
     type: [String, Number],
     default: ""
+  },
+  sampleDataGetter: {
+    type: Function,
+    default: null
   }
 });
 
