@@ -335,13 +335,14 @@ const submitConfirmSample = async (extraData = {}) => {
     ...extraData
   });
   ElMessage.success("确认采样成功");
+  // 采样提交成功后再刷新列表，避免弹窗确认前重载导致已选记录丢失
+  handleSearch();
 };
 
 // 送检弹窗确认后统一回到确认采样提交流程
 const handleSendConfirm = async (formData) => {
   try {
     await submitConfirmSample(formData);
-    handleSearch();
   } catch (error) {
     console.error("确认送检失败:", error);
   }
@@ -465,9 +466,6 @@ const handleStatusChange = async (action) => {
       selectedRows.value.forEach((row) => {
         row.confirmBarTime ||= dayjs().format("YYYY-MM-DD HH:mm:ss");
       });
-    }
-    if (action === "qrcy") {
-      handleSearch();
     }
   } catch (error) {
     console.error(`${action}操作失败:`, error);
