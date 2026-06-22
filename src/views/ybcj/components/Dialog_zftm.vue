@@ -16,7 +16,7 @@
     <!-- 选中记录表格 -->
     <!-- 表格高度由外层容器控制，避免 ShowTable 根节点 h-full 覆盖传入高度类 -->
     <div class="zftm-table-wrap mb-4 border border-gray-200 rounded overflow-hidden">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="true" @handleSelectionChange="handleSelectionChange" />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="true" :selectable="rowSelectable" :row-style="rowStyle" @handleSelectionChange="handleSelectionChange" />
     </div>
 
     <!-- 表单 -->
@@ -149,6 +149,18 @@ const formConfig = computed(() => {
   ];
 });
 const tableRef = ref();
+// 已作废条码不能勾选，也要在表格里标红
+const rowSelectable = (row) => {
+  return row.invalidFlag != 1;
+};
+// 已作废条码整行标红
+const rowStyle = ({ row }) => {
+  if (row.invalidFlag == 1) {
+    return {
+      color: "#f56c6c"
+    };
+  }
+};
 const columns = computed(() => {
   if (formType.value == 2) {
     return [
