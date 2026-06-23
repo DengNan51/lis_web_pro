@@ -52,3 +52,10 @@ export const getTatMonitorNode = (data) => {
     data
   });
 };
+
+// TAT监控角标数量 post /sampleCheck/tatMonitor/count
+export const getTatMonitorCount = (data) => {
+  return http.request("post", "/sampleCheck/tatMonitor/count", {
+    data
+  });
+};

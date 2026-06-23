@@ -116,7 +116,7 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="handleClose">取消</el-button>
-        <el-button type="primary">确定</el-button>
+        <el-button type="primary" @click="handleConfirm">确定</el-button>
       </div>
     </template>
   </el-dialog>
@@ -128,6 +128,7 @@ import { BellFilled, CircleCheckFilled, Clock, DataAnalysis, Search, WarningFill
 import ShowTable from "@/components/showTable/index.vue";
 import { getTatMonitorList, getTatMonitorNode } from "@/api/server/bgsz/bgsz.js";
 
+const emit = defineEmits(["refresh"]);
 const visible = ref(false);
 const selectedTatType = ref(1);
 const searchValue = ref("");
@@ -324,6 +325,14 @@ const open = (currentGroupId) => {
  */
 const handleClose = () => {
   visible.value = false;
+};
+
+/**
+ * 确认后通知父页面刷新
+ */
+const handleConfirm = () => {
+  emit("refresh");
+  handleClose();
 };
 
 watch(selectedTatType, () => {
