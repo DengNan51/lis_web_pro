@@ -579,15 +579,8 @@ const saveVisitType = async () => {
       }
       if (!validateTimeFields(row)) return;
     }
-    
-    // 过滤出另一侧“微生物配置”中已存在或已被有效填充的行，避免新增空行干扰
-    const validWsw = wswTatList.value.filter(row => {
-      const isNew = row.id && String(row.id).startsWith("new_");
-      return !isNew || (row.visitType && row.specialtyTypeId);
-    });
 
-    const combinedList = [...visitTypeTatList.value, ...validWsw];
-    const payload = combinedList.map(item => {
+    const payload = visitTypeTatList.value.map(item => {
       const row = { ...item };
       if (row.id && String(row.id).startsWith("new_")) {
         delete row.id;
@@ -710,15 +703,8 @@ const saveWsw = async () => {
       }
       if (!validateTimeFields(row)) return;
     }
-    
-    // 过滤出另一侧“就诊类型配置”中已存在或已被有效填充的行，避免新增空行干扰
-    const validVisitType = visitTypeTatList.value.filter(row => {
-      const isNew = row.id && String(row.id).startsWith("new_");
-      return !isNew || (row.visitType && row.specialtyTypeId);
-    });
 
-    const combinedList = [...wswTatList.value, ...validVisitType];
-    const payload = combinedList.map(item => {
+    const payload = wswTatList.value.map(item => {
       const row = { ...item };
       if (row.id && String(row.id).startsWith("new_")) {
         delete row.id;
@@ -805,23 +791,31 @@ const queryData = async () => {
     const list2 = res2?.data?.records || [];
     const allList = [...list1, ...list2];
 
+    let newWswList = [];
+    let newVisitTypeList = [];
+
     if (allList.length) {
       // 过滤微生物配置（新微生物记录使用 configType == 2，向前兼容旧记录使用专业类型判定）
-      wswTatList.value = allList.filter(item => 
+      newWswList = allList.filter(item => 
         item.configType === 2 ||
         (wswSpecialty.value.id && item.specialtyTypeId === wswSpecialty.value.id) || 
         item.specialtyTypeName === "微生物"
       );
       
       // 过滤普通就诊类型配置（需要排除微生物相关的配置）
-      visitTypeTatList.value = allList.filter(item => 
+      newVisitTypeList = allList.filter(item => 
         item.configType === 1 &&
         !((wswSpecialty.value.id && item.specialtyTypeId === wswSpecialty.value.id) || 
         item.specialtyTypeName === "微生物")
       );
-    } else {
-      wswTatList.value = [];
-      visitTypeTatList.value = [];
+    }
+
+    // 只有在非编辑状态下，才更新前端列表，以防冲掉正在编辑的临时数据（如新增空行或已修改的字段）
+    if (!isEditingWsw.value) {
+      wswTatList.value = newWswList;
+    }
+    if (!isEditingVisitType.value) {
+      visitTypeTatList.value = newVisitTypeList;
     }
   } catch (error) {
     console.error("加载TAT配置失败:", error);
