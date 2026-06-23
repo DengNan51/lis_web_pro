@@ -39,7 +39,7 @@
       <div class="table-panel">
         <ShowTable ref="tableRef" :columns="tableColumns" :get-list-api="fetchTatMonitorList" :border="true" :index-type="false" :highlight-current-row="true" row-key="reportId" @handleCurrentChange="handleRowClick">
           <template #statusName="{ row }">
-            <span class="status-pill" :class="row.statusClass">{{ row.status }}</span>
+            <span class="status-pill" :class="row.statusClass">{{ row.statusName }}</span>
           </template>
         </ShowTable>
       </div>
