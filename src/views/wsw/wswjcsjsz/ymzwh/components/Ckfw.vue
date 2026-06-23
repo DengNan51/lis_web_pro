@@ -299,8 +299,8 @@ const refColumns = [
   { prop: "reportGroup", label: "报告组ABCU", width: 102 },
   // { prop: "refShowLow", label: "参考显示低值", width: 140 },
   // { prop: "refShowHigh", label: "参考显示高值", width: 140 },
-  { prop: "refLow", label: "参考低值", width: 96 },
-  { prop: "refHigh", label: "参考高值", width: 96 },
+  { prop: "refLow", label: "敏感值S", width: 96 },
+  { prop: "refHigh", label: "耐药值R", width: 96 },
   { prop: "refRange", label: "参考范围", width: 102 },
   { prop: "sensitiveReplace", label: "S状态替换", width: 96 },
   { prop: "sensitiveResult", label: "S结果备注", width: 96 },
@@ -403,12 +403,12 @@ const validateRefLowHigh = (row, changed) => {
   const highNum = parseMaybeNumber(row?.refHigh);
   if (lowNum === null || highNum === null) return true;
   if (highNum > lowNum) {
-    // 输入完成且校验通过时，立刻回显参考范围
+    // 输入完成且校验通过时，立刻回显 S/R 范围
     row.refRange = `≤${row.refLow} ≥${row.refHigh}`;
     return true;
   }
 
-  ElMessage.warning("参考高值必须大于参考低值");
+  ElMessage.warning("耐药值R必须大于敏感值S");
   if (changed === "high") {
     row.refHigh = "";
   } else {
@@ -429,12 +429,12 @@ const saveRef = async () => {
     return lowNum !== null && highNum !== null && !(highNum > lowNum);
   });
   if (invalidRow) {
-    ElMessage.warning("参考高值必须大于参考低值");
+    ElMessage.warning("耐药值R必须大于敏感值S");
     return;
   }
 
-  // 当参考低值(refLow)和参考高值(refHigh)都存在，并且满足 high > low 时：
-  // 参考范围(refRange)保存时自动拼为 "≤低值 ≥高值"
+  // 当敏感值S(refLow)和耐药值R(refHigh)都存在，并且满足 high > low 时：
+  // 参考范围(refRange)保存时自动拼为 "≤S ≥R"
   (refRef.value.tableData || []).forEach((r) => {
     const lowNum = parseMaybeNumber(r?.refLow);
     const highNum = parseMaybeNumber(r?.refHigh);
