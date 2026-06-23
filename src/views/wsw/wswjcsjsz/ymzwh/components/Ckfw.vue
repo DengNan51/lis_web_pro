@@ -448,13 +448,13 @@ const saveRef = async () => {
 
   // 当敏感值S(refLow)和耐药值R(refHigh)都存在，并且满足当前实验类型对应的大小关系时：
   // 参考范围(refRange)保存时自动拼为图片要求的 S/R 显示格式
-  (refRef.value.tableData || []).forEach((r) => {
-    const lowNum = parseMaybeNumber(r?.refLow);
-    const highNum = parseMaybeNumber(r?.refHigh);
-    if (lowNum !== null && highNum !== null) {
-      r.refRange = buildRefRange(r);
-    }
-  });
+  // (refRef.value.tableData || []).forEach((r) => {
+  //   const lowNum = parseMaybeNumber(r?.refLow);
+  //   const highNum = parseMaybeNumber(r?.refHigh);
+  //   if (lowNum !== null && highNum !== null) {
+  //     r.refRange = buildRefRange(r);
+  //   }
+  // });
 
   const res = await ymgzwh_ckfw_save(refRef.value.tableData);
   ElMessage.success("保存成功");
