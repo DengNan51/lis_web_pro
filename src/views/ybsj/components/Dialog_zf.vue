@@ -59,9 +59,9 @@ const columns = [
   { label: "患者姓名", prop: "patientName", width: 100 },
   { label: "申请单号", prop: "applyCode", width: 140 },
   { label: "条码号", prop: "barCode", width: 140 },
-  { label: "检测项目", prop: "applyItems", minWidth: 150, showOverflowTooltip: true },
+  { label: "检测项目", prop: "appliedItems", minWidth: 150, showOverflowTooltip: true },
   { label: "医嘱项目", prop: "labApplyItems", minWidth: 150, showOverflowTooltip: true },
-  { label: "样本类型", prop: "sampleGroupName", width: 100 }
+  { label: "样本类型", prop: "sampleTypeName", width: 100 }
 ];
 
 // 表单数据
