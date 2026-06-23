@@ -13,7 +13,7 @@
 
     <!-- 选中记录表格 -->
     <div class="mb-4 border border-gray-200 rounded h-[260px] overflow-hidden" style="min-height: 0">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="true" @handleSelectionChange="handleSelectionChange" />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="true" :row-style="rowStyle" :selectable="selectable" @handleSelectionChange="handleSelectionChange" />
     </div>
 
     <!-- 表单 -->
@@ -156,6 +156,20 @@ const getInvalidateBarcodeApplyInfo = async (rows) => {
   form.invalidTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
   form.invalidUser = "";
   selectedRows.value = [];
+};
+
+// invalidFlag == 1 的数据标红显示
+const rowStyle = ({ row }) => {
+  if (row.invalidFlag == 1) {
+    return {
+      color: "#E02020"
+    };
+  }
+};
+
+// invalidFlag == 1 的数据禁止勾选
+const selectable = (row) => {
+  return row.invalidFlag != 1;
 };
 
 // 选中行变化，提交时按勾选行组装参数
