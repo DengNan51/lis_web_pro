@@ -642,14 +642,19 @@ const deleteVisitTypeRow = (index, row) => {
       try {
         await tat_del({ ids: [row.id] });
         ElMessage.success("删除成功");
+        // 从备份列表中移除，防止取消编辑时又还原出来
+        const origIndex = originalVisitTypeTatList.findIndex(item => item.id === row.id);
+        if (origIndex !== -1) {
+          originalVisitTypeTatList.splice(origIndex, 1);
+        }
       } catch (error) {
         console.error("删除配置失败:", error);
+        return;
       }
     } else {
       ElMessage.success("删除成功");
     }
     visitTypeTatList.value.splice(index, 1);
-    await queryData();
   }).catch(() => {});
 };
 
@@ -771,14 +776,19 @@ const deleteWswRow = (index, row) => {
       try {
         await tat_del({ ids: [row.id] });
         ElMessage.success("删除成功");
+        // 从备份列表中移除，防止取消编辑时又还原出来
+        const origIndex = originalWswTatList.findIndex(item => item.id === row.id);
+        if (origIndex !== -1) {
+          originalWswTatList.splice(origIndex, 1);
+        }
       } catch (error) {
         console.error("删除配置失败:", error);
+        return;
       }
     } else {
       ElMessage.success("删除成功");
     }
     wswTatList.value.splice(index, 1);
-    await queryData();
   }).catch(() => {});
 };
 
