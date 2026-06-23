@@ -19,25 +19,25 @@
           <el-table :data="[defaultTat]" border style="width: 100%" class="custom-tat-table">
             <el-table-column label="开单" align="center" min-width="90">
               <template #default="{ row }">
-                <el-input v-if="isEditingDefault" v-model.number="row.openOrderTime" size="small" type="number" />
+                <el-input v-if="isEditingDefault" v-model.number="row.openOrderTime" size="small" type="number" min="0" />
                 <span v-else>{{ row.openOrderTime }}</span>
               </template>
             </el-table-column>
             <el-table-column label="采样" align="center" min-width="90">
               <template #default="{ row }">
-                <el-input v-if="isEditingDefault" v-model.number="row.sampleTime" size="small" type="number" />
+                <el-input v-if="isEditingDefault" v-model.number="row.sampleTime" size="small" type="number" min="0" />
                 <span v-else>{{ row.sampleTime }}</span>
               </template>
             </el-table-column>
             <el-table-column label="样本送检" align="center" min-width="100">
               <template #default="{ row }">
-                <el-input v-if="isEditingDefault" v-model.number="row.sampleSendTime" size="small" type="number" />
+                <el-input v-if="isEditingDefault" v-model.number="row.sampleSendTime" size="small" type="number" min="0" />
                 <span v-else>{{ row.sampleSendTime }}</span>
               </template>
             </el-table-column>
             <el-table-column label="样本签收" align="center" min-width="100">
               <template #default="{ row }">
-                <el-input v-if="isEditingDefault" v-model.number="row.sampleReceiveTime" size="small" type="number" />
+                <el-input v-if="isEditingDefault" v-model.number="row.sampleReceiveTime" size="small" type="number" min="0" />
                 <span v-else>{{ row.sampleReceiveTime }}</span>
               </template>
             </el-table-column>
@@ -49,20 +49,20 @@
             </el-table-column>
             <el-table-column label="接收结果" align="center" min-width="100">
               <template #default="{ row }">
-                <el-input v-if="isEditingDefault" v-model.number="row.receiveResultTime" size="small" type="number" />
+                <el-input v-if="isEditingDefault" v-model.number="row.receiveResultTime" size="small" type="number" min="0" />
                 <span v-else>{{ row.receiveResultTime }}</span>
               </template>
             </el-table-column>
             <el-table-column label="审核报告" align="center" min-width="100">
               <template #default="{ row }">
-                <el-input v-if="isEditingDefault" v-model.number="row.auditReportTime" size="small" type="number" />
+                <el-input v-if="isEditingDefault" v-model.number="row.auditReportTime" size="small" type="number" min="0" />
                 <span v-else>{{ row.auditReportTime }}</span>
               </template>
             </el-table-column>
             <el-table-column label="各节点范围预警百分比" align="center" min-width="160">
               <template #default="{ row }">
                 <div class="flex items-center justify-center gap-1">
-                  <el-input v-if="isEditingDefault" v-model.number="row.nodeWarnPercent" size="small" type="number" class="w-[80px]" />
+                  <el-input v-if="isEditingDefault" v-model.number="row.nodeWarnPercent" size="small" type="number" class="w-[80px]" min="0" />
                   <span v-else>{{ row.nodeWarnPercent }}</span>
                   <span>%</span>
                 </div>
@@ -70,13 +70,13 @@
             </el-table-column>
             <el-table-column label="总预警时间" align="center" min-width="110">
               <template #default="{ row }">
-                <el-input v-if="isEditingDefault" v-model.number="row.totalWarnTime" size="small" type="number" />
+                <el-input v-if="isEditingDefault" v-model.number="row.totalWarnTime" size="small" type="number" min="0" />
                 <span v-else>{{ row.totalWarnTime }}</span>
               </template>
             </el-table-column>
             <el-table-column label="总TAT" align="center" min-width="90">
               <template #default="{ row }">
-                <el-input v-if="isEditingDefault" v-model.number="row.totalTatTime" size="small" type="number" />
+                <el-input v-if="isEditingDefault" v-model.number="row.totalTatTime" size="small" type="number" min="0" />
                 <span v-else>{{ row.totalTatTime }}</span>
               </template>
             </el-table-column>
@@ -194,38 +194,38 @@
 
               <!-- 时限参数插槽 -->
               <template #openOrderTime="{ row }">
-                <el-input v-model.number="row.openOrderTime" size="small" type="number" :disabled="!isEditingVisitType" />
+                <el-input v-model.number="row.openOrderTime" size="small" type="number" min="0" :disabled="!isEditingVisitType" />
               </template>
               <template #sampleTime="{ row }">
-                <el-input v-model.number="row.sampleTime" size="small" type="number" :disabled="!isEditingVisitType" />
+                <el-input v-model.number="row.sampleTime" size="small" type="number" min="0" :disabled="!isEditingVisitType" />
               </template>
               <template #sampleSendTime="{ row }">
-                <el-input v-model.number="row.sampleSendTime" size="small" type="number" :disabled="!isEditingVisitType" />
+                <el-input v-model.number="row.sampleSendTime" size="small" type="number" min="0" :disabled="!isEditingVisitType" />
               </template>
               <template #sampleReceiveTime="{ row }">
-                <el-input v-model.number="row.sampleReceiveTime" size="small" type="number" :disabled="!isEditingVisitType" />
+                <el-input v-model.number="row.sampleReceiveTime" size="small" type="number" min="0" :disabled="!isEditingVisitType" />
               </template>
               <template #acceptTime="{ row }">
                 <el-input v-model.number="row.acceptTime" size="small" type="number" min="0" :disabled="!isEditingVisitType" />
               </template>
               <template #receiveResultTime="{ row }">
-                <el-input v-model.number="row.receiveResultTime" size="small" type="number" :disabled="!isEditingVisitType" />
+                <el-input v-model.number="row.receiveResultTime" size="small" type="number" min="0" :disabled="!isEditingVisitType" />
               </template>
               <template #auditReportTime="{ row }">
-                <el-input v-model.number="row.auditReportTime" size="small" type="number" :disabled="!isEditingVisitType" />
+                <el-input v-model.number="row.auditReportTime" size="small" type="number" min="0" :disabled="!isEditingVisitType" />
               </template>
               
               <template #totalWarnTime="{ row }">
-                <el-input v-model.number="row.totalWarnTime" size="small" type="number" :disabled="!isEditingVisitType" />
+                <el-input v-model.number="row.totalWarnTime" size="small" type="number" min="0" :disabled="!isEditingVisitType" />
               </template>
               <template #nodeWarnPercent="{ row }">
                 <div class="flex items-center justify-center gap-1">
-                  <el-input v-model.number="row.nodeWarnPercent" size="small" type="number" class="w-[70px]" :disabled="!isEditingVisitType" />
+                  <el-input v-model.number="row.nodeWarnPercent" size="small" type="number" class="w-[70px]" min="0" :disabled="!isEditingVisitType" />
                   <span>%</span>
                 </div>
               </template>
               <template #totalTatTime="{ row }">
-                <el-input v-model.number="row.totalTatTime" size="small" type="number" :disabled="!isEditingVisitType" />
+                <el-input v-model.number="row.totalTatTime" size="small" type="number" min="0" :disabled="!isEditingVisitType" />
               </template>
 
               <!-- 是否开启 -->
@@ -352,41 +352,41 @@
 
               <!-- 时限参数插槽 -->
               <template #openOrderTime="{ row }">
-                <el-input v-model.number="row.openOrderTime" size="small" type="number" :disabled="!isEditingWsw" />
+                <el-input v-model.number="row.openOrderTime" size="small" type="number" min="0" :disabled="!isEditingWsw" />
               </template>
               <template #sampleTime="{ row }">
-                <el-input v-model.number="row.sampleTime" size="small" type="number" :disabled="!isEditingWsw" />
+                <el-input v-model.number="row.sampleTime" size="small" type="number" min="0" :disabled="!isEditingWsw" />
               </template>
               <template #sampleSendTime="{ row }">
-                <el-input v-model.number="row.sampleSendTime" size="small" type="number" :disabled="!isEditingWsw" />
+                <el-input v-model.number="row.sampleSendTime" size="small" type="number" min="0" :disabled="!isEditingWsw" />
               </template>
               <template #sampleReceiveTime="{ row }">
-                <el-input v-model.number="row.sampleReceiveTime" size="small" type="number" :disabled="!isEditingWsw" />
+                <el-input v-model.number="row.sampleReceiveTime" size="small" type="number" min="0" :disabled="!isEditingWsw" />
               </template>
               <template #acceptTime="{ row }">
                 <el-input v-model.number="row.acceptTime" size="small" type="number" min="0" :disabled="!isEditingWsw" />
               </template>
               <template #smearResultTime="{ row }">
-                <el-input v-model.number="row.smearResultTime" size="small" type="number" :disabled="!isEditingWsw" />
+                <el-input v-model.number="row.smearResultTime" size="small" type="number" min="0" :disabled="!isEditingWsw" />
               </template>
               <template #firstLevelReportTime="{ row }">
-                <el-input v-model.number="row.firstLevelReportTime" size="small" type="number" :disabled="!isEditingWsw" />
+                <el-input v-model.number="row.firstLevelReportTime" size="small" type="number" min="0" :disabled="!isEditingWsw" />
               </template>
               <template #auditReportTime="{ row }">
-                <el-input v-model.number="row.auditReportTime" size="small" type="number" :disabled="!isEditingWsw" />
+                <el-input v-model.number="row.auditReportTime" size="small" type="number" min="0" :disabled="!isEditingWsw" />
               </template>
               
               <template #totalWarnTime="{ row }">
-                <el-input v-model.number="row.totalWarnTime" size="small" type="number" :disabled="!isEditingWsw" />
+                <el-input v-model.number="row.totalWarnTime" size="small" type="number" min="0" :disabled="!isEditingWsw" />
               </template>
               <template #nodeWarnPercent="{ row }">
                 <div class="flex items-center justify-center gap-1">
-                  <el-input v-model.number="row.nodeWarnPercent" size="small" type="number" class="w-[70px]" :disabled="!isEditingWsw" />
+                  <el-input v-model.number="row.nodeWarnPercent" size="small" type="number" class="w-[70px]" min="0" :disabled="!isEditingWsw" />
                   <span>%</span>
                 </div>
               </template>
               <template #totalTatTime="{ row }">
-                <el-input v-model.number="row.totalTatTime" size="small" type="number" :disabled="!isEditingWsw" />
+                <el-input v-model.number="row.totalTatTime" size="small" type="number" min="0" :disabled="!isEditingWsw" />
               </template>
 
               <!-- 是否开启 -->
@@ -504,11 +504,12 @@ const validateTimeFields = (row) => {
     { key: "totalWarnTime", label: "总预警时间" },
     { key: "totalTatTime", label: "总TAT" },
     { key: "smearResultTime", label: "涂片结果" },
-    { key: "firstLevelReportTime", label: "一级报告" }
+    { key: "firstLevelReportTime", label: "一级报告" },
+    { key: "nodeWarnPercent", label: "各节点范围预警百分比" }
   ];
   for (const field of fields) {
     if (row[field.key] !== null && row[field.key] !== undefined && row[field.key] < 0) {
-      ElMessage.warning(`${field.label}时间不能为负数`);
+      ElMessage.warning(`${field.label}不能为负数`);
       return false;
     }
   }
