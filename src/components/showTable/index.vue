@@ -124,6 +124,7 @@ const props = defineProps({
   paginationIsShow: { type: Boolean, default: true }, //是否使用
   pagerCount: { type: Number, default: 7 }, //最大页码数量
   small: { type: Boolean, default: false }, //是否使用小型分页
+  pageSize: { type: Number, default: 20 }, //默认每页条数
 
   // 查询
   getListApi: { type: Function, default: null }, //查询接口
@@ -151,7 +152,7 @@ const emits = defineEmits(["handleCurrentChange", "handleSelectionChange", "hand
  * getList 查询列表
  * PaginationChange 分页器回调
  */
-const { tableData, currentPage, pageSize, total, loading, getList, PaginationChange } = useTable(props.getListApi, props.paginationIsShow, props.pageOrgin, props.data);
+const { tableData, currentPage, pageSize, total, loading, getList, PaginationChange } = useTable(props.getListApi, props.paginationIsShow, props.pageOrgin, props.data, props.pageSize);
 const tableColumns = computed(() => props.columns);
 // 单选
 const handleCurrentChange = (row, oldrow) => {

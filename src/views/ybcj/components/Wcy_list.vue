@@ -322,25 +322,27 @@ const shouldOpenSendDialog = () => {
 // 确认采样统一提交函数
 const submitConfirmSample = async (extraData = {}) => {
   const ids = selectedRows.value.map((row) => row.id);
-  const barCodes = Array.from(new Set(selectedRows.value.map((row) => row.barCode ?? row.barcode).filter(Boolean)));
-  if (!barCodes.length) {
-    throw new Error("条码号为空，无法更新打印状态");
-  }
+  // 暂时注释
+  // const barCodes = Array.from(new Set(selectedRows.value.map((row) => row.barCode ?? row.barcode).filter(Boolean)));
+  // if (!barCodes.length) {
+  //   throw new Error("条码号为空，无法更新打印状态");
+  // }
 
   // 确认前先更新条码打印状态
-  await updatePrintStatusBeforeConfirm({ barCodes });
+  // await updatePrintStatusBeforeConfirm({ barCodes });
   await ybcj_confirmSample_qrcy({
     ids,
     ...extraData
   });
   ElMessage.success("确认采样成功");
+  // 采样提交成功后再刷新列表，避免弹窗确认前重载导致已选记录丢失
+  handleSearch();
 };
 
 // 送检弹窗确认后统一回到确认采样提交流程
 const handleSendConfirm = async (formData) => {
   try {
     await submitConfirmSample(formData);
-    handleSearch();
   } catch (error) {
     console.error("确认送检失败:", error);
   }
@@ -464,9 +466,6 @@ const handleStatusChange = async (action) => {
       selectedRows.value.forEach((row) => {
         row.confirmBarTime ||= dayjs().format("YYYY-MM-DD HH:mm:ss");
       });
-    }
-    if (action === "qrcy") {
-      handleSearch();
     }
   } catch (error) {
     console.error(`${action}操作失败:`, error);

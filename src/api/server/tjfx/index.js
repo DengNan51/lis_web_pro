@@ -188,3 +188,10 @@ export const specimen_stat_export_api = (data) => {
         skipAutoDownload: true  // 跳过拦截器自动下载
     });
 };
+
+// TAT时效分析时间节点
+export const tat_monitor_time_node_api = (data) => {
+    return http.request("post", "/statistics/tatMonitor/timeNode", {
+        data
+    });
+};

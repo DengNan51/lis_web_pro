@@ -97,6 +97,7 @@
 import { ref } from "vue";
 import { ElMessage } from "element-plus";
 import DialogGroupItems from "./DialogGroupItems.vue";
+import { ybjy_ty_ybjg_analyzeRef } from "@/api/server/ybjy/ybjy_right_ljz";
 
 const props = defineProps({
   groupId: {
@@ -110,6 +111,10 @@ const props = defineProps({
   title: {
     type: String,
     default: "一般结果"
+  },
+  sampleDataGetter: {
+    type: Function,
+    default: null
   }
 });
 
@@ -121,9 +126,16 @@ const handleOpenDialog = () => {
   dialogRef.value?.open();
 };
 
-// 合并前端选择的项目
-const handleConfirmItems = (rows = []) => {
-  const ids = new Set(tableData.value.map((item) => item.id));
+// 合并前端选择的项目后，直接按左侧样本信息分析参考值并替换表格
+const handleConfirmItems = async (rows = []) => {
+  const sampleResult = await props.sampleDataGetter?.();
+  if (!sampleResult?.success) {
+    ElMessage.warning(sampleResult?.error || "请正确填写表单");
+    return;
+  }
+
+  const nextTableData = tableData.value.map((item) => ({ ...item }));
+  const ids = new Set(nextTableData.map((item) => item.id));
   let duplicateCount = 0;
   for (let i = 0; i < rows?.length; i++) {
     const id = rows?.[i]?.id;
@@ -131,9 +143,39 @@ const handleConfirmItems = (rows = []) => {
       duplicateCount += 1;
       continue;
     }
-    tableData.value.push({ ...rows[i], itemId: id });
+    nextTableData.push({ ...rows[i], itemId: id });
   }
-  // 提示重复项目数量
+
+  const itemIds = nextTableData.map((item) => item.itemId || item.id).filter((id) => id);
+  if (itemIds.length == 0) {
+    tableData.value = nextTableData;
+    return;
+  }
+
+  const res = await ybjy_ty_ybjg_analyzeRef({
+    itemIds,
+    testGroupId: props.groupId,
+    age: sampleResult.data.age,
+    ageUnit: sampleResult.data.ageUnit,
+    sex: sampleResult.data.patientSex,
+    sampleType: sampleResult.data.sampleType
+  });
+
+  if (res.code != 200) {
+    ElMessage.warning(res.message || "项目参考值分析失败");
+    return;
+  }
+
+  // 分析结果回填前统一字段，保持表格和提交数据结构一致
+  const normalizeAnalyzeRefRows = (rows = []) => {
+    return rows.map((row) => ({
+      ...row,
+      itemId: row.id,
+      groupItemName: row.tname
+    }));
+  };
+
+  tableData.value = normalizeAnalyzeRefRows(res.data || []);
   if (duplicateCount > 0) {
     ElMessage.warning(`有${duplicateCount}个重复项目，已自动跳过`);
   }
