@@ -4,9 +4,9 @@
 <template>
   <el-dialog v-model="visible" title="送检" width="500px" :close-on-click-modal="false" destroy-on-close>
     <CustomForm ref="formRef" :form-config="formConfig" :form-data="form" :form-rules="rules" label-width="100px">
-      <template #sendUser>
-        <el-select v-model="form.sendUser" placeholder="请选择" filterable>
-          <el-option v-for="item in userList" :key="item.id" :label="item.name" :value="item.name" />
+      <template #username>
+        <el-select v-model="form.username" placeholder="请选择" filterable>
+          <el-option v-for="item in userList" :key="item.id" :label="item.name" :value="item.username" />
         </el-select>
       </template>
     </CustomForm>
@@ -31,7 +31,7 @@ const loading = ref(false);
 const userList = ref([]);
 const selectedRows = ref([]);
 
-// 读取当前登录用户，送检人默认使用当前用户
+// 读取当前登录用户，送检人默认使用当前用户工号
 const getCurrentUser = () => {
   let userInfo = {};
   try {
@@ -42,25 +42,26 @@ const getCurrentUser = () => {
   const userData = userInfo?.data || {};
   return {
     id: userData.user_id ?? userData.userId ?? userData.id ?? "",
-    name: userData.name ?? userData.nickname ?? userData.username ?? ""
+    name: userData.name ?? userData.nickname ?? userData.username ?? "",
+    username: userData.username ?? ""
   };
 };
 
 const currentUser = ref(getCurrentUser());
 
-// 根据当前登录用户匹配送检人名称
-const matchCurrentUserName = () => {
+// 根据当前登录用户匹配送检人工号
+const matchCurrentUserUsername = () => {
   const matchedUser = userList.value.find((item) => `${item.id}` == `${currentUser.value.id}`);
-  return matchedUser?.name || currentUser.value.name || "";
+  return matchedUser?.username || currentUser.value.username || "";
 };
 
 const form = reactive({
-  sendUser: "",
+  username: "",
   sendTime: dayjs().format("YYYY-MM-DD HH:mm:ss")
 });
 
 const rules = {
-  sendUser: [{ required: true, message: "请输入送检人", trigger: "blur" }],
+  username: [{ required: true, message: "请选择送检人", trigger: "change" }],
   sendTime: [{ required: true, message: "请选择送检时间", trigger: "change" }]
 };
 
@@ -69,10 +70,10 @@ const formConfig = computed(() => [
   {
     type: "slot",
     label: "送检人",
-    prop: "sendUser",
+    prop: "username",
     span: 24,
     attrs: {
-      placeholder: "请输入送检人",
+      placeholder: "请选择送检人",
       clearable: true
     }
   },
@@ -112,7 +113,7 @@ const open = async (rows) => {
   currentUser.value = getCurrentUser();
   selectedRows.value = rows || [];
   await getUserList();
-  form.sendUser = matchCurrentUserName();
+  form.username = matchCurrentUserUsername();
   form.sendTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
   visible.value = true;
 };
@@ -143,7 +144,7 @@ const handleConfirm = async () => {
     await formRef.value?.validate?.();
     loading.value = true;
     emit("confirm", {
-      sendUser: form.sendUser,
+      sendUser: form.username,
       sendTime: form.sendTime
     });
     handleClose();
