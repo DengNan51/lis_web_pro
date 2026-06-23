@@ -331,7 +331,7 @@
                     class="w-full"
                     :disabled="!isEditingWsw"
                     :httpFn="xmsz_getTableList"
-                    :sendData="{ status: 1 }"
+                    :sendData="{ status: 1, specialtyCode: 3 }"
                     label="tname"
                     value="id"
                     listName="records"
