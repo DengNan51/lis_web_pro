@@ -195,3 +195,10 @@ export const tat_monitor_time_node_api = (data) => {
         data
     });
 };
+
+// TAT明细分析
+export const tat_monitor_detail_api = (data) => {
+    return http.request("post", "/statistics/tatMonitor/detail", {
+        data
+    });
+};
