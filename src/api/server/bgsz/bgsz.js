@@ -39,6 +39,13 @@ export const getTatMonitorDetail = (data) => {
   });
 };
 
+// TAT监控列表 post /sampleCheck/tatMonitor/list
+export const getTatMonitorList = (data) => {
+  return http.request("post", "/sampleCheck/tatMonitor/list", {
+    data
+  });
+};
+
 // TAT节点 post /sampleCheck/tatMonitor/node
 export const getTatMonitorNode = (data) => {
   return http.request("post", "/sampleCheck/tatMonitor/node", {
