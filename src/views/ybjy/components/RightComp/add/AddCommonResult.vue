@@ -166,7 +166,16 @@ const handleConfirmItems = async (rows = []) => {
     return;
   }
 
-  tableData.value = res.data || [];
+  // 分析结果回填前统一字段，保持表格和提交数据结构一致
+  const normalizeAnalyzeRefRows = (rows = []) => {
+    return rows.map((row) => ({
+      ...row,
+      itemId: row.id,
+      groupItemName: row.tname
+    }));
+  };
+
+  tableData.value = normalizeAnalyzeRefRows(res.data || []);
   if (duplicateCount > 0) {
     ElMessage.warning(`有${duplicateCount}个重复项目，已自动跳过`);
   }
