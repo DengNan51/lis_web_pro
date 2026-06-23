@@ -3,7 +3,6 @@
     <template #header>
       <div class="dialog-header">
         <div class="dialog-header__title">TAT监控</div>
-
       </div>
     </template>
 
@@ -137,7 +136,7 @@ const jumpPage = ref(11);
 const stageOptions = [
   { label: "周转前", value: "周转前" },
   { label: "周转中", value: "周转中" },
-  { label: "周转后", value: "周转后" }
+  { label: "总周转", value: "总周转" }
 ];
 
 const statCards = [
