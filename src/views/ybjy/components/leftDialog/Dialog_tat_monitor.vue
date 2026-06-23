@@ -3,14 +3,13 @@
     <template #header>
       <div class="dialog-header">
         <div class="dialog-header__title">TAT监控</div>
-
       </div>
     </template>
 
     <div class="dialog-content">
       <div class="filter-bar">
         <div class="filter-label">TAT监控</div>
-        <el-select v-model="selectedStage" class="stage-select" size="small" :teleported="false">
+        <el-select v-model="selectedTatType" class="stage-select" size="small" :teleported="false">
           <el-option v-for="item in stageOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </div>
@@ -38,9 +37,9 @@
       </div>
 
       <div class="table-panel">
-        <ShowTable :columns="tableColumns" :data="tableRows" :pagination-is-show="true" :border="true" :index-type="false" :highlight-current-row="true" @handleCurrentChange="handleRowClick">
-          <template #status="{ row }">
-            <span class="status-pill" :class="row.statusClass">{{ row.status }}</span>
+        <ShowTable ref="tableRef" :columns="tableColumns" :get-list-api="fetchTatMonitorList" :border="true" :index-type="false" :highlight-current-row="true" row-key="reportId" @handleCurrentChange="handleRowClick">
+          <template #statusName="{ row }">
+            <span class="status-pill" :class="row.statusClass">{{ row.statusName }}</span>
           </template>
         </ShowTable>
       </div>
@@ -117,147 +116,208 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="handleClose">取消</el-button>
-        <el-button type="primary">确定</el-button>
+        <el-button type="primary" @click="handleConfirm">确定</el-button>
       </div>
     </template>
   </el-dialog>
 </template>
 
 <script setup>
-import { ref } from "vue";
-import { ArrowLeft, ArrowRight, BellFilled, CircleCheckFilled, Clock, Close, DataAnalysis, MoreFilled, Search, WarningFilled } from "@element-plus/icons-vue";
+import { computed, ref, watch } from "vue";
+import { BellFilled, CircleCheckFilled, Clock, DataAnalysis, Search, WarningFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
+import { getTatMonitorList, getTatMonitorNode } from "@/api/server/bgsz/bgsz.js";
 
+const emit = defineEmits(["refresh"]);
 const visible = ref(false);
-const selectedStage = ref("周转前");
+const selectedTatType = ref(1);
 const searchValue = ref("");
-const pageSize = ref(20);
-const jumpPage = ref(11);
+const groupId = ref();
+const tableRef = ref();
+const tatOverview = ref({
+  normalCount: 0,
+  warningCount: 0,
+  timeoutCount: 0
+});
 
 const stageOptions = [
-  { label: "周转前", value: "周转前" },
-  { label: "周转中", value: "周转中" },
-  { label: "周转后", value: "周转后" }
+  { label: "周转前", value: 1 },
+  { label: "周转中", value: 2 },
+  { label: "总周转", value: 3 }
 ];
 
-const statCards = [
-  {
-    title: "样本总数",
-    value: "50",
-    icon: DataAnalysis,
-    cardClass: "stat-card--blue",
-    iconWrapClass: "stat-card__icon--blue",
-    iconClass: "stat-card__icon-svg--blue"
-  },
-  {
-    title: "正常",
-    value: "40",
-    icon: CircleCheckFilled,
-    cardClass: "stat-card--green",
-    iconWrapClass: "stat-card__icon--green",
-    iconClass: "stat-card__icon-svg--green"
-  },
-  {
-    title: "预警",
-    value: "7",
-    icon: BellFilled,
-    cardClass: "stat-card--orange",
-    iconWrapClass: "stat-card__icon--orange",
-    iconClass: "stat-card__icon-svg--orange"
-  },
-  {
-    title: "超时",
-    value: "3",
-    icon: Clock,
-    cardClass: "stat-card--red",
-    iconWrapClass: "stat-card__icon--red",
-    iconClass: "stat-card__icon-svg--red"
-  }
-];
+/**
+ * 状态样式映射
+ */
+const statusClassMap = {
+  1: "status-pill--success",
+  2: "status-pill--warning",
+  3: "status-pill--danger"
+};
+
+/**
+ * 节点图标样式映射
+ */
+const nodeIconClassMap = {
+  1: "step-item__icon--done",
+  2: "step-item__icon--warning",
+  3: "step-item__icon--danger"
+};
+
+/**
+ * 统计卡片
+ */
+const statCards = computed(() => {
+  const normalCount = Number(tatOverview.value.normalCount) || 0;
+  const warningCount = Number(tatOverview.value.warningCount) || 0;
+  const timeoutCount = Number(tatOverview.value.timeoutCount) || 0;
+  return [
+    {
+      title: "样本总数",
+      value: normalCount + warningCount + timeoutCount,
+      icon: DataAnalysis,
+      cardClass: "stat-card--blue",
+      iconWrapClass: "stat-card__icon--blue",
+      iconClass: "stat-card__icon-svg--blue"
+    },
+    {
+      title: "正常",
+      value: normalCount,
+      icon: CircleCheckFilled,
+      cardClass: "stat-card--green",
+      iconWrapClass: "stat-card__icon--green",
+      iconClass: "stat-card__icon-svg--green"
+    },
+    {
+      title: "预警",
+      value: warningCount,
+      icon: BellFilled,
+      cardClass: "stat-card--orange",
+      iconWrapClass: "stat-card__icon--orange",
+      iconClass: "stat-card__icon-svg--orange"
+    },
+    {
+      title: "超时",
+      value: timeoutCount,
+      icon: Clock,
+      cardClass: "stat-card--red",
+      iconWrapClass: "stat-card__icon--red",
+      iconClass: "stat-card__icon-svg--red"
+    }
+  ];
+});
 
 const tableColumns = [
   { prop: "barCode", label: "条码", minWidth: 160 },
-  { prop: "name", label: "姓名", minWidth: 140 },
-  { prop: "item", label: "项目", minWidth: 140 },
-  { prop: "major", label: "专业", minWidth: 140 },
-  { prop: "visitType", label: "就诊类型", minWidth: 140 },
+  { prop: "patientName", label: "姓名", minWidth: 140 },
+  { prop: "itemName", label: "项目", minWidth: 140 },
+  { prop: "specialtyTypeName", label: "专业", minWidth: 140 },
+  { prop: "visitTypeName", label: "就诊类型", minWidth: 140 },
   { prop: "actualMinutes", label: "实际耗时(min)", minWidth: 160 },
-  { prop: "thresholdMinutes", label: "TAT阈值(min)", minWidth: 160 },
-  { prop: "status", label: "状态", minWidth: 120, slot: "status" }
+  { prop: "tatThresholdMinutes", label: "TAT阈值(min)", minWidth: 160 },
+  { prop: "statusName", label: "状态", minWidth: 120, slot: "statusName" }
 ];
-
-const tableRows = ref([]);
-
-const stepMap = {
-  normal: [
-    { title: "开单", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "采样", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本送检", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本签收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "接收结果", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "审核报告", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" }
-  ],
-  warning: [
-    { title: "开单", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "采样", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本送检", desc: "实际 8min / 计划 5min", time: "2026-05-31 07:15", icon: WarningFilled, iconClass: "step-item__icon--warning" },
-    { title: "样本签收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本核收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "接收结果", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "审核报告", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" }
-  ],
-  timeout: [
-    { title: "开单", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "采样", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本送检", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本签收", desc: "实际 4min / 计划 5min", time: "2026-05-31 07:15", icon: CircleCheckFilled, iconClass: "step-item__icon--done" },
-    { title: "样本核收", desc: "实际 9min / 计划 5min", time: "2026-05-31 07:15", icon: WarningFilled, iconClass: "step-item__icon--warning" },
-    { title: "接收结果", desc: "实际 11min / 计划 5min", time: "2026-05-31 07:15", icon: WarningFilled, iconClass: "step-item__icon--warning" },
-    { title: "审核报告", desc: "实际 16min / 计划 5min", time: "2026-05-31 07:15", icon: WarningFilled, iconClass: "step-item__icon--danger" }
-  ]
-};
 
 const currentTableRow = ref({});
 const currentStepList = ref([]);
 
-const pageSizeOptions = [20, 50, 100];
+/**
+ * 查询列表参数
+ */
+const getQueryParams = (params = {}) => {
+  return {
+    pageNum: params.pageNum || 1,
+    pageSize: params.pageSize || 20,
+    groupId: Number(groupId.value),
+    tatType: selectedTatType.value,
+    keyword: searchValue.value || undefined
+  };
+};
 
-const pageItems = [
-  { key: "page-1", type: "page", label: "1", active: true },
-  { key: "page-2", type: "page", label: "2", active: false },
-  { key: "page-3", type: "page", label: "3", active: false },
-  { key: "page-4", type: "page", label: "4", active: false },
-  { key: "page-5", type: "page", label: "5", active: false },
-  { key: "page-ellipsis", type: "ellipsis", label: "", active: false },
-  { key: "page-11", type: "page", label: "11", active: false }
-];
+/**
+ * 获取TAT列表
+ */
+const fetchTatMonitorList = async (params = {}) => {
+  const res = await getTatMonitorList(getQueryParams(params));
+  const overview = res?.data || {};
+  tatOverview.value = {
+    normalCount: overview.normalCount || 0,
+    warningCount: overview.warningCount || 0,
+    timeoutCount: overview.timeoutCount || 0
+  };
+  const page = overview.page || {};
+  return {
+    ...res,
+    data: {
+      ...page,
+      records: (page.records || []).map((item) => {
+        return {
+          ...item,
+          statusClass: statusClassMap[item.status] || ""
+        };
+      })
+    }
+  };
+};
+
+/**
+ * 获取步骤列表
+ */
+const loadNodeList = async (row) => {
+  const res = await getTatMonitorNode({
+    reportId: row.reportId,
+    tatType: selectedTatType.value,
+    itemId: row.itemId,
+    specialtyTypeId: row.specialtyTypeId
+  });
+  currentStepList.value = (res?.data || []).map((item) => {
+    const actualMinutes = Number(item.actualMinutes) || 0;
+    const planMinutes = Number(item.planMinutes) || 0;
+    return {
+      title: item.nodeName || "",
+      desc: `实际 ${actualMinutes}min / 计划 ${planMinutes}min`,
+      time: item.nodeTime || "",
+      icon: item.status == 1 ? CircleCheckFilled : WarningFilled,
+      iconClass: nodeIconClassMap[item.status] || "step-item__icon--done"
+    };
+  });
+};
 
 /**
  * 点击表格行
  */
-const handleRowClick = (row) => {
+const handleRowClick = async (row) => {
   if (!row) {
     return;
   }
   currentTableRow.value = row;
-  currentStepList.value = stepMap[row.stepKey] || [];
+  await loadNodeList(row);
+};
+
+/**
+ * 刷新表格
+ */
+const refreshTable = () => {
+  if (!visible.value || !groupId.value) {
+    return;
+  }
+  tableRef.value?.getList({}, true);
 };
 
 /**
  * 打开弹窗
  */
-const open = () => {
+const open = (currentGroupId) => {
+  groupId.value = currentGroupId;
   currentTableRow.value = {};
   currentStepList.value = [];
+  tatOverview.value = {
+    normalCount: 0,
+    warningCount: 0,
+    timeoutCount: 0
+  };
   visible.value = true;
+  refreshTable();
 };
 
 /**
@@ -266,6 +326,22 @@ const open = () => {
 const handleClose = () => {
   visible.value = false;
 };
+
+/**
+ * 确认后通知父页面刷新
+ */
+const handleConfirm = () => {
+  emit("refresh");
+  handleClose();
+};
+
+watch(selectedTatType, () => {
+  refreshTable();
+});
+
+watch(searchValue, () => {
+  refreshTable();
+});
 
 defineExpose({
   open
