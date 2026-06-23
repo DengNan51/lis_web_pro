@@ -16,7 +16,7 @@
     <!-- 选中记录表格 -->
     <!-- 表格高度由外层容器控制，避免 ShowTable 根节点 h-full 覆盖传入高度类 -->
     <div class="zftm-table-wrap mb-4 border border-gray-200 rounded overflow-hidden">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="true" @handleSelectionChange="handleSelectionChange" />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="true" :row-style="rowStyle" :selectable="selectable" @handleSelectionChange="handleSelectionChange" />
     </div>
 
     <!-- 表单 -->
@@ -206,6 +206,20 @@ const openDialog = async (rows, type) => {
 // 选中行变化，提交时直接按勾选结果组装参数
 const handleSelectionChange = (rows) => {
   selectedRows.value = rows || [];
+};
+
+// invalidFlag == 1 的数据标红显示
+const rowStyle = ({ row }) => {
+  if (row.invalidFlag == 1) {
+    return {
+      color: "#E02020"
+    };
+  }
+};
+
+// invalidFlag == 1 的数据禁止勾选
+const selectable = (row) => {
+  return row.invalidFlag != 1;
 };
 
 // 确认作废

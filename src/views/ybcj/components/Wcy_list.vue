@@ -44,14 +44,14 @@
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
-          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable>
+          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable filterable>
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">病区选择</span>
-          <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px] ml-2" clearable>
+          <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px] ml-2" clearable filterable>
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
@@ -209,10 +209,11 @@ const colorTag = ref([
   // { color: "#E37318", text: "打印失败" },
   { color: "#2BA471", text: "条码已确认" },
   { color: "#8B8B8B", text: "已取消" },
+  { color: "#E6A23C", text: "部分作废" },
   { color: "#D54941", text: "条码作废" }
 ]);
 
-// 行样式函数 - 根据时间设置背景色，优先级：作废 > 取消 > 确认
+// 行样式函数 - 根据状态设置文字颜色，优先级：作废 > 部分作废 > 取消 > 确认
 const getRowStyle = ({ row }) => {
   // if (row.status == 0 && row.cancelSampleTime) return { color: "#8B8B8B" }; // 已取消
   //
@@ -224,6 +225,7 @@ const getRowStyle = ({ row }) => {
   // return styles[row.status] || {};
 
   if (row.invalidTime) return { color: "#D54941" }; // 条码作废
+  if (row.partialInvalidStatus == 1) return { color: "#E6A23C" }; // 部分作废
   if (row.cancelSampleTime) return { color: "#8B8B8B" }; // 已取消
   if (row.confirmBarTime) return { color: "#2BA471" }; // 条码已确认
 };

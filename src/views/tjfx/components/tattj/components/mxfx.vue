@@ -1,56 +1,87 @@
 <script setup>
-import { nextTick, onMounted, reactive, ref } from "vue";
+import { nextTick, onMounted, ref } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { deptOptions, projectOptions, queryTatDetail, sampleTypeOptions, testGroupOptions, urgentOptions } from "../mock.js";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import { useDicts } from "@/hooks/useDicts";
+import { tat_monitor_detail_api } from "@/api/server/tjfx";
+import { jyzsz_getTableList, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 
-const startFieldOptions = [
-  { label: "开单时间", value: "orderTime" },
-  { label: "送检时间", value: "submitTime" },
-  { label: "签收时间", value: "signTime" }
+const timeFieldOptions = [
+  { label: "开单时间", value: 0 },
+  { label: "采样时间", value: 1 },
+  { label: "送检时间", value: 2 },
+  { label: "签收时间", value: 3 },
+  { label: "核收时间", value: 4 },
+  { label: "接收结果时间", value: 5 },
+  { label: "审核时间", value: 6 }
 ];
 
-const endFieldOptions = [
-  { label: "送检时间", value: "submitTime" },
-  { label: "签收时间", value: "signTime" },
-  { label: "报告时间", value: "reportTime" }
+const urgentOptions = [
+  { label: "否", value: 0 },
+  { label: "是", value: 1 }
 ];
 
 const columns = [
   { prop: "barCode", label: "条码号", minWidth: 150, showOverflowTooltip: true },
-  { prop: "patientId", label: "登记号", minWidth: 120, showOverflowTooltip: true },
+  { prop: "visitNo", label: "登记号", minWidth: 120, showOverflowTooltip: true },
   { prop: "patientName", label: "姓名", minWidth: 100 },
-  { prop: "patientSexName", label: "性别", minWidth: 80 },
+  { prop: "genderName", label: "性别", minWidth: 80 },
   { prop: "age", label: "年龄", minWidth: 90 },
-  { prop: "deptName", label: "科室", minWidth: 120, showOverflowTooltip: true },
-  { prop: "sampleType", label: "样本类型", minWidth: 110, showOverflowTooltip: true },
+  { prop: "applyDeptName", label: "科室", minWidth: 120, showOverflowTooltip: true },
+  { prop: "sampleTypeName", label: "样本类型", minWidth: 110, showOverflowTooltip: true },
   { prop: "sampleNo", label: "样本号", minWidth: 110, showOverflowTooltip: true },
   { prop: "testGroupName", label: "检验小组", minWidth: 120, showOverflowTooltip: true },
   { prop: "startTime", label: "开始时间", minWidth: 170, showOverflowTooltip: true },
   { prop: "endTime", label: "结束时间", minWidth: 170, showOverflowTooltip: true },
-  { prop: "timeDiff", label: "时间差", minWidth: 110 },
-  { prop: "timeoutText", label: "是否超时", minWidth: 110 }
+  { prop: "timeDifference", label: "时间差", minWidth: 110 },
+  { prop: "isOverTimeText", label: "是否超时", minWidth: 110 }
 ];
 
 const createEmptyForm = () => ({
-  testGroupName: "",
+  timeTypeOne: 0,
+  timeTypeTwo: 2,
+  groupId: "",
   sampleType: "",
-  deptName: "",
-  projectName: "",
-  startField: "orderTime",
-  endField: "submitTime",
-  date: ["2022-10-24", "2022-11-15"],
-  urgentOnly: "no"
+  applyDeptCode: "",
+  itemId: "",
+  date: [],
+  urgentFlag: ""
 });
 
-const query = reactive(createEmptyForm());
+const query = ref(createEmptyForm());
 const tableRef = ref(null);
+const { dicts } = useDicts(["dept", "sample_type"]);
 
+// 组件职责：组装明细查询参数，并将接口分页结果转成表格可直接渲染的数据
 const getListApi = async (params = {}) => {
-  return queryTatDetail({
-    ...query,
+  const [startTime, endTime] = query.value.date || [];
+  const requestData = {
+    startTime: startTime || "",
+    endTime: endTime || "",
+    timeTypeOne: query.value.timeTypeOne,
+    timeTypeTwo: query.value.timeTypeTwo,
+    groupId: query.value.groupId || "",
+    sampleType: query.value.sampleType || "",
+    applyDeptCode: query.value.applyDeptCode || "",
+    itemId: query.value.itemId || "",
+    statisticsType: 0,
+    urgentFlag: query.value.urgentFlag,
     pageNum: params.pageNum || params.currentPage || 1,
     pageSize: params.pageSize || 20
-  });
+  };
+  const res = await tat_monitor_detail_api(requestData);
+  const records = (res.data?.records || []).map((item) => ({
+    ...item,
+    isOverTimeText: item.isOverTime ? "是" : "否"
+  }));
+  return {
+    code: res.code,
+    data: {
+      ...res.data,
+      records,
+      total: res.data?.total || 0
+    }
+  };
 };
 
 const refreshTable = () => {
@@ -64,7 +95,7 @@ const handleSearch = () => {
 };
 
 const handleReset = () => {
-  Object.assign(query, createEmptyForm());
+  query.value = createEmptyForm();
   refreshTable();
 };
 
@@ -79,43 +110,67 @@ onMounted(() => {
       <div class="tat-filter-row tat-filter-row-main">
         <div class="tat-field">
           <span class="tat-label">检验小组</span>
-          <el-select v-model="query.testGroupName" placeholder="全部" class="tat-select" clearable>
-            <el-option v-for="item in testGroupOptions" :key="item.value || 'all-group'" :label="item.label" :value="item.value" />
-          </el-select>
+          <searchSelectVal
+            v-model="query.groupId"
+            placeholder="请选择"
+            clearable
+            class="tat-select"
+            :httpFn="jyzsz_getTableList"
+            :sendData="{ status: 1 }"
+            label="tname"
+            value="id"
+            listName="records"
+            pageSizeKey="pageSize"
+            pageKey="pageNum"
+            :includeKeyword="true"
+            :defaults="[]"
+          />
         </div>
 
         <div class="tat-field">
           <span class="tat-label tat-label-wide">样本类型</span>
           <el-select v-model="query.sampleType" placeholder="全部" class="tat-select" clearable>
-            <el-option v-for="item in sampleTypeOptions" :key="item.value || 'all-sample-type'" :label="item.label" :value="item.value" />
+            <el-option v-for="(item, index) in dicts.sample_type" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
 
         <div class="tat-field">
           <span class="tat-label">科室</span>
-          <el-select v-model="query.deptName" placeholder="全部" class="tat-select" clearable>
-            <el-option v-for="item in deptOptions" :key="item.value || 'all-dept'" :label="item.label" :value="item.value" />
+          <el-select v-model="query.applyDeptCode" placeholder="全部" class="tat-select" clearable>
+            <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
 
         <div class="tat-field">
           <span class="tat-label">项目</span>
-          <el-select v-model="query.projectName" placeholder="全部" class="tat-select" clearable>
-            <el-option v-for="item in projectOptions" :key="item.value || 'all-project'" :label="item.label" :value="item.value" />
-          </el-select>
+          <searchSelectVal
+            v-model="query.itemId"
+            placeholder="请选择"
+            clearable
+            class="tat-select"
+            :httpFn="xmsz_getTableList"
+            :sendData="{ status: 1 }"
+            label="tname"
+            value="id"
+            listName="records"
+            pageSizeKey="pageSize"
+            pageKey="pageNum"
+            :includeKeyword="true"
+            :defaults="[]"
+          />
         </div>
 
         <div class="tat-field">
           <span class="tat-label">开始时间</span>
-          <el-select v-model="query.startField" placeholder="开单时间" class="tat-select">
-            <el-option v-for="item in startFieldOptions" :key="item.value" :label="item.label" :value="item.value" />
+          <el-select v-model="query.timeTypeOne" placeholder="开单时间" class="tat-select">
+            <el-option v-for="item in timeFieldOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </div>
 
         <div class="tat-field">
           <span class="tat-label">结束时间</span>
-          <el-select v-model="query.endField" placeholder="送检时间" class="tat-select">
-            <el-option v-for="item in endFieldOptions" :key="item.value" :label="item.label" :value="item.value" />
+          <el-select v-model="query.timeTypeTwo" placeholder="送检时间" class="tat-select">
+            <el-option v-for="item in timeFieldOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </div>
       </div>
@@ -136,8 +191,8 @@ onMounted(() => {
         </div>
 
         <div class="tat-field tat-field-time">
-          <span class="tat-label">仅统计急诊标本</span>
-          <el-select v-model="query.urgentOnly" placeholder="否" class="tat-select">
+          <span class="tat-label">是否急诊</span>
+          <el-select v-model="query.urgentFlag" placeholder="全部" class="tat-select" clearable>
             <el-option v-for="item in urgentOptions" :key="item.value" :label="item.label" :value="item.value" />
           </el-select>
         </div>
@@ -154,7 +209,7 @@ onMounted(() => {
         ref="tableRef"
         class="w-full h-full"
         :columns="columns"
-        :pagination-is-show="false"
+        :pagination-is-show="true"
         :index-type="false"
         :get-list-api="getListApi"
         :is-loading="true"
