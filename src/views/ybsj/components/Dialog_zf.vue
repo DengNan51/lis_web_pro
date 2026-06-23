@@ -38,7 +38,7 @@ import { WarningFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import dayjs from "dayjs";
-import { ybsj_invalidateBarcode_zf } from "@/api/server/ybsj/ybsj.js";
+import { ybsj_getInvalidateBarcodeApplyInfo, ybsj_invalidateBarcode_zf } from "@/api/server/ybsj/ybsj.js";
 import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { useDicts } from "@/hooks/useDicts";
 
@@ -138,7 +138,16 @@ const openDialog = (rows) => {
     return;
   }
 
-  selectedList.value = rows;
+  getInvalidateBarcodeApplyInfo(rows);
+};
+
+// 查询作废条码弹窗列表
+const getInvalidateBarcodeApplyInfo = async (rows) => {
+  const applyCodes = Array.from(new Set(rows.map((item) => item.applyCode).filter(Boolean)));
+  const res = await ybsj_getInvalidateBarcodeApplyInfo({
+    applyCodes
+  });
+  selectedList.value = res?.data || [];
   visible.value = true;
 
   // 重置表单，作废时间默认当前时间
@@ -147,19 +156,6 @@ const openDialog = (rows) => {
   form.invalidTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
   form.invalidUser = "";
   selectedRows.value = [];
-
-  tableRef.value?.getList?.();
-};
-
-const getListApi = async () => {
-  // 直接返回选中的数据
-  return {
-    code: 200,
-    data: {
-      total: selectedList.value.length,
-      records: selectedList.value
-    }
-  };
 };
 
 // 选中行变化，提交时按勾选行组装参数
