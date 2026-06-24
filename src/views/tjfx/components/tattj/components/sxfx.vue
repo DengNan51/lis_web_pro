@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from "vue";
+import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { useDicts } from "@/hooks/useDicts";
@@ -78,6 +79,23 @@ const appliedThresholdRanges = ref([]);
 const tableRef = ref(null);
 const { dicts } = useDicts(["dept", "sample_type"]);
 
+// 校验已启用的时效分析时间段，空值放行，非空必须是整数
+const validateThresholdRanges = () => {
+  const enabledRanges = thresholdRanges.value.filter((item) => item.enabled);
+  if (!enabledRanges.length) {
+    ElMessage.warning("请至少启用一个时效分析时间段");
+    return false;
+  }
+  const isValidNumber = (value) => value == "" || !isNaN(value);
+  for (const item of enabledRanges) {
+    if (!isValidNumber(item.start) || !isValidNumber(item.end)) {
+      ElMessage.warning("时效分析时间段不为空时必须为数字");
+      return false;
+    }
+  }
+  return true;
+};
+
 // 组件职责：将查询条件转换为接口 DTO，并渲染时效分析结果
 const buildTimeNodeRequest = () => {
   const [startTime, endTime] = searchQuery.value.date || [];
@@ -152,6 +170,7 @@ const refreshTable = () => {
 };
 
 const handleSearch = () => {
+  if (!validateThresholdRanges()) return;
   searchQuery.value = { ...query.value };
   appliedThresholdRanges.value = getEnabledThresholdRanges();
   refreshTable();
