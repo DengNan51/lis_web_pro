@@ -200,8 +200,7 @@ const handleAddRole = () => {
     address: "",
     photoFile: "", // 个人照片文件名称（提交给后端）
     photoFileUrl: "", // 个人照片预览 URL
-    signatureFile: "", // 电子签名文件名称（提交给后端）
-    signatureFileUrl: "", // 电子签名预览 URL
+    signatureFile: "", // 电子签名 base64
     auditorPassword: "",
     org: "",
     deptId: "",

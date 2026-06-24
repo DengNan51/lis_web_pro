@@ -20,7 +20,7 @@
         </template>
         <template #signatureFile>
           <el-upload class="avatar-uploader" action="" :auto-upload="false" :show-file-list="false" accept="image/*" @change="onSignChange">
-            <img v-if="formData.signatureFileUrl" :src="formData.signatureFileUrl" class="w-[120px] h-[120px] object-cover rounded" />
+            <img v-if="formData.signatureFile" :src="formData.signatureFile" class="w-[120px] h-[120px] object-cover rounded" />
             <div v-else class="w-[120px] h-[120px] border border-dashed border-[#e5e6eb] rounded flex items-center justify-center text-[#999]">点击上传图片</div>
           </el-upload>
         </template>
@@ -130,8 +130,7 @@ const formData = reactive({
   address: "",
   photoFile: "", // 个人照片文件名称（提交给后端）
   photoFileUrl: "", // 个人照片预览 URL
-  signatureFile: "", // 电子签名文件名称（提交给后端）
-  signatureFileUrl: "", // 电子签名预览 URL
+  signatureFile: "", // 电子签名 base64
   auditorPassword: "",
   org: "",
   deptId: [],
@@ -391,13 +390,13 @@ const handleAddRole = async () => {
       return;
     }
     try {
-      // 准备提交数据，使用文件名称而不是base64
+      // 准备提交数据，电子签名直接提交 base64
       const submitData = { ...formData };
       // 所属科室多选值按后端约定转换为逗号字符串
       submitData.deptId = deptArrayToString(submitData.deptId);
       // 移除临时字段
       delete submitData.photoFileUrl;
-      delete submitData.signatureFileUrl;
+      delete submitData.signatureFile;
       delete submitData.deptName;
       if (formData.id) {
         //编辑
@@ -467,17 +466,11 @@ const onAvatarChange = async (file) => {
 
 const onSignChange = async (file) => {
   try {
-    // 立即显示图片预览
+    // 电子签名直接保存 base64 并用于预览
     const base64 = await fileToBase64(file);
-    formData.signatureFileUrl = base64;
-
-    // 上传文件并获取文件名称
-    const fileName = await uploadFile(file);
-    // 将文件名称保存到formData中，提交时使用
-    formData.signatureFile = fileName;
+    formData.signatureFile = base64;
   } catch (error) {
-    ElMessage.error("电子签名上传失败");
-    formData.signatureFileUrl = "";
+    ElMessage.error("电子签名处理失败");
     formData.signatureFile = "";
   }
 };
@@ -509,8 +502,7 @@ const initialFormData = {
   address: "",
   photoFile: "",
   photoFileUrl: "",
-  signatureFile: "",
-  signatureFileUrl: "",
+  signatureFile: "", // 电子签名 base64
   auditorPassword: "",
   org: "",
   deptId: [],
@@ -572,12 +564,9 @@ watch(
       if (newRow.photoFileUrl) {
         formData.photoFileUrl = newRow.photoFileUrl;
       }
-      // 电子签名文件名和url
+      // 电子签名 base64
       if (newRow.signatureFile) {
         formData.signatureFile = newRow.signatureFile;
-      }
-      if (newRow.signatureFileUrl) {
-        formData.signatureFileUrl = newRow.signatureFileUrl;
       }
       // 解析回显的科室初始映射关系存入 initDeptMap
       if (newRow.deptId && newRow.deptName) {
