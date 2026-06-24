@@ -34,6 +34,7 @@
     "index.vue",
     "utils.js",
     "plugins.js",
+    "truncatingTextPlugin.js",
     "README.md"
   ],
   "repository": {
