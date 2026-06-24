@@ -576,12 +576,44 @@ const handleAstEdit = () => {
   });
 };
 
+// 将数字或 a/b 格式分数转换为可识别的数值
+const parseReportValue = (val) => {
+  if (!val && val != 0) return null;
+  const text = String(val).trim();
+  if (!text) return null;
+
+  if (text.includes("/")) {
+    const parts = text.split("/");
+    if (parts.length != 2) return null;
+    const numerator = Number(parts[0].trim());
+    const denominator = Number(parts[1].trim());
+    if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator == 0) {
+      return null;
+    }
+    return numerator / denominator;
+  }
+
+  const num = Number(text);
+  return Number.isFinite(num) ? num : null;
+};
+
+// 判断报告值是否为合法数字或 a/b 格式分数
+const isValidReportValue = (val) => {
+  if (!val && val != 0) return true;
+  return parseReportValue(val) !== null;
+};
+
 // 报告值失焦后，查询接口回填“敏感状态”（S/I/R）
 const handleReportValueBlur = async (row) => {
   // 只在开启“自动计算”时生效
   if (!astAutoCalc.value) return;
 
   if (!row) return;
+  if (!isValidReportValue(row.reportValue)) {
+    ElMessage.warning("报告值请输入数字或 1/2 格式的分数");
+    row.reportValue = "";
+    return;
+  }
   if (!row.reportValue || !row.antibioticId) return;
   if (!selected.jd || !selected.jd.microbeId) return;
 

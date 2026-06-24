@@ -392,10 +392,31 @@ const relateAtb = () => {
   dialog_glkssRef.value.openDialog(topWswRow.value);
 };
 
+// 将数字或 a/b 格式分数转换为可比较的数值
 const parseMaybeNumber = (val) => {
-  if (val === "" || val === null || val === undefined) return null;
-  const num = Number(String(val).trim());
+  if (!val && val != 0) return null;
+  const text = String(val).trim();
+  if (!text) return null;
+
+  if (text.includes("/")) {
+    const parts = text.split("/");
+    if (parts.length != 2) return null;
+    const numerator = Number(parts[0].trim());
+    const denominator = Number(parts[1].trim());
+    if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator == 0) {
+      return null;
+    }
+    return numerator / denominator;
+  }
+
+  const num = Number(text);
   return Number.isFinite(num) ? num : null;
+};
+
+// 判断输入值是否为合法数字或 a/b 格式分数
+const isValidRefValue = (val) => {
+  if (!val && val != 0) return true;
+  return parseMaybeNumber(val) !== null;
 };
 
 // 判断当前行是否为 K-B 法，K-B 法要求敏感值S大于耐药值R
@@ -410,6 +431,13 @@ const buildRefRange = (row) => {
 };
 
 const validateRefLowHigh = (row, changed) => {
+  const currentField = changed == "high" ? "refHigh" : "refLow";
+  if (!isValidRefValue(row?.[currentField])) {
+    ElMessage.warning("请输入数字或 1/2 格式的分数");
+    row[currentField] = "";
+    return false;
+  }
+
   const lowNum = parseMaybeNumber(row?.refLow);
   const highNum = parseMaybeNumber(row?.refHigh);
   if (lowNum === null || highNum === null) return true;
