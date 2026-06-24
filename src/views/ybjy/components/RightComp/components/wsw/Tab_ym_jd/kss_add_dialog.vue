@@ -40,6 +40,8 @@
       <el-table-column type="index" label="序号" width="60" :index="(index) => index + 1" />
       <el-table-column prop="antibioticName" label="抗生素名称" min-width="160" />
       <el-table-column prop="antibioticNameShort" label="抗生素简称" min-width="110" />
+      <el-table-column prop="sampleTypeName" label="样本类型" min-width="120" />
+      <el-table-column prop="microbeName" label="微生物名称" min-width="120" />
       <el-table-column prop="experimentalTypeName" label="实验类型" min-width="90" />
       <el-table-column prop="paperConcentration" label="纸片浓度" min-width="100" />
       <el-table-column prop="unit" label="单位" min-width="80" />
