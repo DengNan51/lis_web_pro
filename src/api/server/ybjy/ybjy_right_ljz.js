@@ -72,6 +72,13 @@ export const ybjy_ty_ybjg_save = (data) => {
   });
 };
 
+// 样本检验-通用-一般结果 保存顺序 post /sampleProcess/item/saveSort
+export const ybjy_ty_ybjg_saveSort = (data) => {
+  return http.request("post", "/sampleProcess/item/saveSort", {
+    data: data
+  });
+};
+
 // ==================== 项目处理-危急值处理 ====================
 
 // 样本检验-通用-项目处理 危急值报告列表 post /sampleProcess/item/itemProcess/critical/list
