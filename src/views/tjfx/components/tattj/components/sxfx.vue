@@ -286,7 +286,7 @@ onMounted(() => {
             clearable
             class="tat-select"
             :httpFn="xmsz_getTableList"
-            :sendData="{ status: 1 }"
+            :sendData="{ status: 1, isMicrobe: 0 }"
             label="tname"
             value="id"
             listName="records"

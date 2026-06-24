@@ -150,7 +150,7 @@ onMounted(() => {
             clearable
             class="tat-select"
             :httpFn="xmsz_getTableList"
-            :sendData="{ status: 1, specialtyCode: 3 }"
+            :sendData="{ status: 1, isMicrobe: 1 }"
             label="tname"
             value="id"
             listName="records"
