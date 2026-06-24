@@ -167,6 +167,9 @@ const emptyForm = {
 };
 const form = reactive({ ...emptyForm });
 
+// 新增时默认勾选全部星期
+const getDefaultDistributeDays = () => fixedDicts.value.DayOfWeekEnum.map((opt) => opt.value);
+
 // 时间范围校验器
 const timeRangeValidator = (rule, value, callback) => {
   if (!form.beginTime || !form.endTime) {
@@ -272,6 +275,7 @@ const handleAdd = () => {
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
   Object.assign(form, emptyForm);
+  form.distributeDays = getDefaultDistributeDays();
   selectedRow.value = null;
   isAdding.value = true;
 };
