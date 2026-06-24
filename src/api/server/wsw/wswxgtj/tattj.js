@@ -1,3 +1,12 @@
+import { http } from "@/api/index";
+
+// (微生物)TAT时效分析时间节点
+export const micro_tat_monitor_time_node_api = (data) => {
+  return http.request("post", "/statistics/microTatMonitor/timeNode", {
+    data
+  });
+};
+
 const toTime = (value) => new Date(String(value).replace(/-/g, "/")).getTime();
 
 // 判断日期是否落在筛选区间内
