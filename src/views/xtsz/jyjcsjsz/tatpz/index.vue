@@ -70,13 +70,13 @@
             </el-table-column>
             <el-table-column label="总预警时间" align="center" min-width="110">
               <template #default="{ row }">
-                <el-input v-if="isEditingDefault" v-model.number="row.totalWarnTime" size="small" type="number" min="0" max="99999" />
+                <el-input v-if="isEditingDefault" v-model.number="row.totalWarnTime" size="small" type="number" min="0" max="99999" disabled />
                 <span v-else>{{ row.totalWarnTime }}</span>
               </template>
             </el-table-column>
             <el-table-column label="总TAT" align="center" min-width="90">
               <template #default="{ row }">
-                <el-input v-if="isEditingDefault" v-model.number="row.totalTatTime" size="small" type="number" min="0" max="99999" />
+                <el-input v-if="isEditingDefault" v-model.number="row.totalTatTime" size="small" type="number" min="0" max="99999" disabled />
                 <span v-else>{{ row.totalTatTime }}</span>
               </template>
             </el-table-column>
@@ -216,7 +216,7 @@
               </template>
               
               <template #totalWarnTime="{ row }">
-                <el-input v-model.number="row.totalWarnTime" size="small" type="number" min="0" max="99999" :disabled="!isEditingVisitType" />
+                <el-input v-model.number="row.totalWarnTime" size="small" type="number" min="0" max="99999" disabled />
               </template>
               <template #nodeWarnPercent="{ row }">
                 <div class="flex items-center justify-center gap-1">
@@ -225,7 +225,7 @@
                 </div>
               </template>
               <template #totalTatTime="{ row }">
-                <el-input v-model.number="row.totalTatTime" size="small" type="number" min="0" max="99999" :disabled="!isEditingVisitType" />
+                <el-input v-model.number="row.totalTatTime" size="small" type="number" min="0" max="99999" disabled />
               </template>
 
               <!-- 是否开启 -->
@@ -377,7 +377,7 @@
               </template>
               
               <template #totalWarnTime="{ row }">
-                <el-input v-model.number="row.totalWarnTime" size="small" type="number" min="0" max="99999" :disabled="!isEditingWsw" />
+                <el-input v-model.number="row.totalWarnTime" size="small" type="number" min="0" max="99999" disabled />
               </template>
               <template #nodeWarnPercent="{ row }">
                 <div class="flex items-center justify-center gap-1">
@@ -386,7 +386,7 @@
                 </div>
               </template>
               <template #totalTatTime="{ row }">
-                <el-input v-model.number="row.totalTatTime" size="small" type="number" min="0" max="99999" :disabled="!isEditingWsw" />
+                <el-input v-model.number="row.totalTatTime" size="small" type="number" min="0" max="99999" disabled />
               </template>
 
               <!-- 是否开启 -->
@@ -408,7 +408,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from "vue";
+import { ref, onMounted, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus, Edit, Check, Close } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -828,6 +828,28 @@ const queryData = async () => {
     console.error("加载TAT配置失败:", error);
   }
 };
+
+// ==================== 5. 自动计算总TAT与总预警时间 ====================
+// 常规配置累加字段（开单、采样、样本送检、样本签收、样本核收、接收结果、审核报告）
+const regularTimeFields = ["openOrderTime", "sampleTime", "sampleSendTime", "sampleReceiveTime", "acceptTime", "receiveResultTime", "auditReportTime"];
+// 微生物配置累加字段（开单、采样、样本送检、样本签收、样本核收、涂片结果、一级报告、审核报告）
+const wswTimeFields = ["openOrderTime", "sampleTime", "sampleSendTime", "sampleReceiveTime", "acceptTime", "smearResultTime", "firstLevelReportTime", "auditReportTime"];
+
+// 通用计算函数：根据指定字段列表累加总TAT，并通过预警百分比计算总预警时间
+const calcTatForRow = (row, fields) => {
+  const total = fields.reduce((sum, key) => sum + (row[key] || 0), 0);
+  if (row.totalTatTime !== total) row.totalTatTime = total;
+
+  const warnTime = Number((total * (row.nodeWarnPercent || 0) / 100).toFixed(2));
+  if (row.totalWarnTime !== warnTime) row.totalWarnTime = warnTime;
+};
+
+// 全科默认配置
+watch(() => defaultTat.value, (val) => { if (val) calcTatForRow(val, regularTimeFields); }, { deep: true });
+// 就诊类型配置
+watch(() => visitTypeTatList.value, (list) => { list?.forEach(row => calcTatForRow(row, regularTimeFields)); }, { deep: true });
+// 微生物TAT配置
+watch(() => wswTatList.value, (list) => { list?.forEach(row => calcTatForRow(row, wswTimeFields)); }, { deep: true });
 
 // 初始化
 onMounted(async () => {
