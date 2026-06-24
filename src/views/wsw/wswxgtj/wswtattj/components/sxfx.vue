@@ -13,8 +13,9 @@ const timeFieldOptions = [
   { label: "送检时间", value: 2 },
   { label: "签收时间", value: 3 },
   { label: "核收时间", value: 4 },
-  { label: "接收结果时间", value: 5 },
-  { label: "审核时间", value: 6 }
+  { label: "涂片时间", value: 5 },
+  { label: "一级报告", value: 6 },
+  { label: "审核时间", value: 7 }
 ];
 
 const thresholdColumnMap = {
