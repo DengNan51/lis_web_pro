@@ -7,6 +7,13 @@ export const micro_tat_monitor_time_node_api = (data) => {
   });
 };
 
+// (微生物)TAT明细分析
+export const micro_tat_monitor_detail_api = (data) => {
+  return http.request("post", "/statistics/microTatMonitor/detail", {
+    data
+  });
+};
+
 const toTime = (value) => new Date(String(value).replace(/-/g, "/")).getTime();
 
 // 判断日期是否落在筛选区间内

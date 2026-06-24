@@ -137,7 +137,7 @@ onMounted(() => {
         <div class="tat-field">
           <span class="tat-label">科室</span>
           <el-select v-model="query.applyDeptCode" placeholder="全部" class="tat-select" clearable>
-            <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
+            <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.code" />
           </el-select>
         </div>
 
