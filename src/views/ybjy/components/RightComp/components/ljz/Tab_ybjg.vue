@@ -434,11 +434,12 @@ const handleMoveRow = async (direction) => {
   tableClickRow.value = tableData[targetIndex];
 
   try {
-    // 保存当前两行的新顺序，入参与普通保存接口保持一致
-    const res = await ybjy_ty_ybjg_saveSort([
-      { ...tableData[targetIndex], tsort: targetIndex + 1 },
-      { ...tableData[currentIndex], tsort: currentIndex + 1 }
-    ]);
+    // 保存整个列表的新顺序，入参与普通保存接口保持一致
+    const savePayload = tableData.map((item, index) => ({
+      ...item,
+      tsort: index + 1
+    }));
+    const res = await ybjy_ty_ybjg_saveSort(savePayload);
     if (res.code == 200) {
       ElMessage.success(`${direction == "up" ? "上移" : "下移"}成功`);
     }
