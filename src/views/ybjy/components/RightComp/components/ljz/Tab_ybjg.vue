@@ -146,6 +146,7 @@ import {
   ybjy_ty_ybjg_picture, //查询图片list图片接口
   ybjy_ty_ybjg_deleteItem, //删除项目 点击删除按钮
   ybjy_ty_ybjg_save, //保存表格 点击保存按钮
+  ybjy_ty_ybjg_saveSort, //保存顺序 点击上移/下移按钮
   //项目处理
   ybjy_ty_xmcl_itemRecheck, //选中项目复查
   ybjy_ty_xmcl_itemRecheckUndo, //选中项目取消复查
@@ -390,7 +391,7 @@ const tableRowClick = (row) => {
  */
 const handleMoveRow = async (direction) => {
   if (!tableClickRow.value?.id) {
-    ElMessage.warning(`请先选择要${direction === "up" ? "上移" : "下移"}的项目`);
+    ElMessage.warning(`请先选择要${direction == "up" ? "上移" : "下移"}的项目`);
     return;
   }
 
@@ -411,7 +412,7 @@ const handleMoveRow = async (direction) => {
   }
 
   // 计算目标索引
-  const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
+  const targetIndex = direction == "up" ? currentIndex - 1 : currentIndex + 1;
 
   // 边界检查
   if (targetIndex < 0) {
@@ -433,15 +434,17 @@ const handleMoveRow = async (direction) => {
   tableClickRow.value = tableData[targetIndex];
 
   try {
-    const res = await ybjy_ty_ybjg_save([
-      { ...tableData[targetIndex], tsort: targetIndex + 1 },
-      { ...tableData[currentIndex], tsort: currentIndex + 1 }
-    ]);
+    // 保存整个列表的新顺序，入参与普通保存接口保持一致
+    const savePayload = tableData.map((item, index) => ({
+      ...item,
+      tsort: index + 1
+    }));
+    const res = await ybjy_ty_ybjg_saveSort(savePayload);
     if (res.code == 200) {
-      ElMessage.success(`${direction === "up" ? "上移" : "下移"}成功`);
+      ElMessage.success(`${direction == "up" ? "上移" : "下移"}成功`);
     }
   } catch (error) {
-    console.error(`${direction === "up" ? "上移" : "下移"}失败:`, error);
+    console.error(`${direction == "up" ? "上移" : "下移"}失败:`, error);
   }
 };
 
