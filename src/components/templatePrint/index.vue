@@ -165,6 +165,7 @@ const initEditor = async () => {
       searchParams: queryParams.value.searchParams || {},
       getTplTemplate,
       getDataSetData,
+      getBindingValue,
       setControlValueList,
       traverse,
       replaceImage: replaceImageWrapper,
