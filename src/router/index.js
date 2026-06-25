@@ -93,7 +93,7 @@ const checkVersion = () => {
     .then((text) => {
       const pattern = new RegExp('src="/assets/index.' + "(.*?)" + '.js', "s");
       const matches = (pattern.exec(text) && pattern.exec(text)[0]) || "dev";
-      console.log(matches, "版本效验");
+      // console.log(matches, "版本效验");
       return matches || "dev";
     });
 };
@@ -139,7 +139,7 @@ router.beforeEach(async (to) => {
   // 路由切换时先做一次版本检测，避免用户停留过久后进入旧页面。
   checkVersion().then((matches) => {
     if (localStorage.getItem("viteTagNum") != matches) {
-      console.log("刷新系统", matches);
+      console.log("----------------刷新系统---------------", matches);
       // 版本变更只保留“确定”按钮，用户确认后立即刷新页面
       ElMessageBox.alert(`系统有新版本，点击确定刷新页面获取最新版本。`, "版本更新提示", {
         confirmButtonText: "确定",
