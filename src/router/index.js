@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from "vue-router";
 import { useSso } from "@/stores/sso";
 import { removeToken } from "@/utils/auth";
 import { loginTicket } from "@/api/api.js";
+import { ElMessageBox } from "element-plus";
 
 const moduleLoaders = import.meta.glob(["./modules/**/*.js", "!./modules/**/remaining.js"]);
 const loadedRouteKeys = new Set();
@@ -138,7 +139,16 @@ router.beforeEach(async (to) => {
   // 路由切换时先做一次版本检测，避免用户停留过久后进入旧页面。
   checkVersion().then((matches) => {
     if (localStorage.getItem("viteTagNum") != matches) {
-      reloadWithTimestamp();
+      console.log("刷新系统", matches);
+      // 版本变更只保留“确定”按钮，用户确认后立即刷新页面
+      ElMessageBox.alert(`系统有新版本，点击确定刷新页面获取最新版本。`, "版本更新提示", {
+        confirmButtonText: "确定",
+        showClose: false,
+        closeOnClickModal: false,
+        closeOnPressEscape: false
+      }).then(() => {
+        reloadWithTimestamp();
+      });
     }
     localStorage.setItem("viteTagNum", matches);
   });
