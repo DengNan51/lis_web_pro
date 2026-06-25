@@ -91,8 +91,8 @@ const checkVersion = () => {
       }
     })
     .then((text) => {
-      const pattern = new RegExp('src="/assets/index.' + "(.*?)" + '.js', "s");
-      const matches = (pattern.exec(text) && pattern.exec(text)[0]) || "dev";
+      const versionMatch = text.match(/<meta name="app-build-version" content="([^"]+)"/);
+      const matches = (versionMatch && versionMatch[1]) || "dev";
       // console.log(matches, "版本效验");
       return matches || "dev";
     })
