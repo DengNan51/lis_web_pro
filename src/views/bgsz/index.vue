@@ -307,13 +307,9 @@ const loadRightDetail = async (currentLabApplyId, currentReportId) => {
   });
 };
 
-// 行样式函数 - 根据状态设置背景色
+// 行样式函数 - 根据状态设置整行样式
 const getRowStyle = ({ row }) => {
-  const styles = {
-    2: { backgroundColor: "#D1FAE5" }, // 浅绿色 - 条码已确认
-    9: { backgroundColor: "#FCA5A5" } // 红色 - 作废
-  };
-  return styles[row.status] || {};
+
 };
 
 // 获取列表数据
