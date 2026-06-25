@@ -95,7 +95,8 @@ const checkVersion = () => {
       const matches = (pattern.exec(text) && pattern.exec(text)[0]) || "dev";
       // console.log(matches, "版本效验");
       return matches || "dev";
-    });
+    })
+    .catch(() => "dev");
 };
 
 // 使用时间戳参数强制浏览器完整刷新页面资源
