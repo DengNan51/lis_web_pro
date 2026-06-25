@@ -142,7 +142,9 @@ router.beforeEach(async (to) => {
 
   // 路由切换时先做一次版本检测，避免用户停留过久后进入旧页面。
   checkVersion().then((matches) => {
-    if (localStorage.getItem("viteTagNum") != matches) {
+    const viteTagNum = localStorage.getItem("viteTagNum");
+    // 首次进入没有历史版本号，先写入当前版本，避免误进刷新逻辑。
+    if (viteTagNum && viteTagNum != matches) {
       console.log("----------------刷新系统---------------", matches);
       // 版本变更只保留“确定”按钮，用户确认后立即刷新页面
       ElMessageBox.alert(`系统有新版本，点击确定刷新页面获取最新版本。`, "版本更新提示", {
