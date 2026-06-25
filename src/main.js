@@ -13,7 +13,7 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import ElementPlus from 'element-plus'
 import App from './App.vue'
-import router, { getUpDate } from './router'
+import router from './router'
 import './style/index.scss';
 // import 'lib-flexible/flexible';
 // 引入插件
@@ -59,5 +59,3 @@ app.use(router)
 app.use(ElementPlus, { zIndex: 3000 })
 app.use(sutable)
 app.mount('#hisDom')
-//每五分钟检测一次版本更新
-getUpDate()

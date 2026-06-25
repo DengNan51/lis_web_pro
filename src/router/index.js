@@ -75,6 +75,28 @@ const moduleRoutesReady = (async () => {
 
 let currentSsoTicketKey = "";
 
+// 只负责拉取当前构建版本号，调用方自己决定是否刷新页面。
+const checkVersion = () => {
+  return fetch("/index.html", {
+    method: "GET",
+    headers: {
+      "Cache-Control": "no-cache",
+      Pragma: "no-cache"
+    }
+  })
+    .then((res) => {
+      if (res.ok) {
+        return res.text();
+      }
+    })
+    .then((text) => {
+      const pattern = new RegExp('src="/assets/index.' + "(.*?)" + '.js', "s");
+      const matches = (pattern.exec(text) && pattern.exec(text)[0]) || "dev";
+      console.log(matches, "版本效验");
+      return matches || "dev";
+    });
+};
+
 // 使用时间戳参数强制浏览器完整刷新页面资源
 const reloadWithTimestamp = () => {
   const url = new URL(window.location.href);
@@ -113,28 +135,13 @@ router.beforeEach(async (to) => {
   // 加载本地路由，正常线上都是动态路由
   // await moduleRoutesReady;
 
-  // 版本更新监测，自动刷新
-  fetch("/index.html", {
-    method: "GET",
-    headers: {
-      "Cache-Control": "no-cache",
-      Pragma: "no-cache"
+  // 路由切换时先做一次版本检测，避免用户停留过久后进入旧页面。
+  checkVersion().then((matches) => {
+    if (localStorage.getItem("viteTagNum") != matches) {
+      reloadWithTimestamp();
     }
-  })
-    .then((res) => {
-      if (res.ok) {
-        return res.text();
-      }
-    })
-    .then((text) => {
-      const pattern = new RegExp('src="/assets/index.' + "(.*?)" + '.js', "s");
-      const matches = (pattern.exec(text) && pattern.exec(text)[0]) || "dev";
-      console.log(matches, "版本效验");
-      if (localStorage.getItem("viteTagNum") != matches) {
-        reloadWithTimestamp();
-      }
-      localStorage.setItem("viteTagNum", matches || "dev");
-    });
+    localStorage.setItem("viteTagNum", matches);
+  });
 
   if (await handleSsoLogin(to)) {
     return true;
@@ -155,36 +162,4 @@ router.beforeEach(async (to) => {
   return true;
 });
 
-const getUpDate = () => {
-  let intv = null;
-  const check = () => {
-    // 版本更新监测，自动刷新
-    fetch("/index.html", {
-      method: "GET",
-      headers: {
-        "Cache-Control": "no-cache",
-        Pragma: "no-cache"
-      }
-    })
-      .then((res) => {
-        if (res.ok) {
-          return res.text();
-        }
-      })
-      .then((text) => {
-        const pattern = new RegExp('src="/assets/index.' + "(.*?)" + '.js', "s");
-        const matches = (pattern.exec(text) && pattern.exec(text)[0]) || "dev";
-        if (localStorage.getItem("viteTagNum") != matches) {
-          intv = clearInterval(intv);
-          if (confirm(`系统有新版本${matches}，是否刷新页面获取最新版本？`)) {
-            reloadWithTimestamp();
-          }
-        }
-        localStorage.setItem("viteTagNum", matches || "dev");
-      });
-  };
-  intv = setInterval(check, 5 * 1000 * 60);
-};
-
-export { getUpDate };
 export default router;
