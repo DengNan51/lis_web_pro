@@ -77,26 +77,29 @@ const moduleRoutesReady = (async () => {
 let currentSsoTicketKey = "";
 
 // 只负责拉取当前构建版本号，调用方自己决定是否刷新页面。
-const checkVersion = () => {
-  return fetch("/index.html", {
-    method: "GET",
-    headers: {
-      "Cache-Control": "no-cache",
-      Pragma: "no-cache"
-    }
-  })
-    .then((res) => {
-      if (res.ok) {
-        return res.text();
+// 这里必须读取服务器上的 /index.html，不能直接读当前 document，否则拿到的还是旧页面版本。
+const checkVersion = async () => {
+  try {
+    const res = await fetch("/index.html", {
+      method: "GET",
+      headers: {
+        "Cache-Control": "no-cache",
+        Pragma: "no-cache"
       }
-    })
-    .then((text) => {
-      const versionMatch = text.match(/<meta name="app-build-version" content="([^"]+)"/);
-      const matches = (versionMatch && versionMatch[1]) || "dev";
-      // console.log(matches, "版本效验");
-      return matches || "dev";
-    })
-    .catch(() => "dev");
+    });
+
+    if (!res.ok) {
+      return "dev";
+    }
+
+    const text = await res.text();
+    const html = new DOMParser().parseFromString(text, "text/html");
+    const versionNode = html.querySelector('meta[name="app-build-version"]');
+
+    return (versionNode && versionNode.getAttribute("content")) || "dev";
+  } catch {
+    return "dev";
+  }
 };
 
 // 使用时间戳参数强制浏览器完整刷新页面资源

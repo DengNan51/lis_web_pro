@@ -13,9 +13,35 @@ import VueDevTools from 'vite-plugin-vue-devtools'
 //import legacy from '@vitejs/plugin-legacy';
 //配置路径别名
 import path from "path";
+import fs from "fs";
 const pathSrc = path.resolve(__dirname, "src");
-// 构建时写入 index.html 的版本标记，保证每次打包都能变化。
-const buildVersion = Date.now().toString();
+const packageJsonPath = path.resolve(__dirname, "package.json");
+const isBuild = process.argv.includes("build");
+
+// 构建时写入 index.html 的版本标记，按 1.0.0 -> 1.0.1 -> ... -> 1.1.0 的规则递增。
+const buildVersion = (() => {
+  const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf-8"));
+  const version = packageJson.version == "0.0.0" ? "1.0.0" : packageJson.version;
+  if (!isBuild) {
+    return version;
+  }
+
+  const versionList = version.split(".").map((item) => Number(item));
+  let major = versionList[0];
+  let minor = versionList[1];
+  let patch = versionList[2];
+
+  patch += 1;
+  if (patch > 100) {
+    patch = 0;
+    minor += 1;
+  }
+
+  packageJson.version = `${major}.${minor}.${patch}`;
+  fs.writeFileSync(packageJsonPath, `${JSON.stringify(packageJson, null, 2)}\n`);
+
+  return version;
+})();
 
 // https://vitejs.dev/config/
 export default defineConfig({
