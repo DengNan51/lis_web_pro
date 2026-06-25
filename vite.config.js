@@ -14,6 +14,8 @@ import VueDevTools from 'vite-plugin-vue-devtools'
 //配置路径别名
 import path from "path";
 const pathSrc = path.resolve(__dirname, "src");
+// 构建时写入 index.html 的版本标记，保证每次打包都能变化。
+const buildVersion = Date.now().toString();
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -35,7 +37,22 @@ export default defineConfig({
     //   launchEditor: "webstorm"
     // }),
     vue(),
-    vueJsx()
+    vueJsx(),
+    {
+      name: "app-build-version",
+      transformIndexHtml: () => ({
+        tags: [
+          {
+            tag: "meta",
+            attrs: {
+              name: "app-build-version",
+              content: buildVersion
+            },
+            injectTo: "head"
+          }
+        ]
+      })
+    }
   ],
   css: {
     preprocessorOptions: {
