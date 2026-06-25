@@ -188,15 +188,28 @@ const confirm = () => {
     return;
   }
 
-  const currentSampleType = props.sampleData?.sampleType;
-  // 抗生素样本类型为空时表示全样本可选，非空才和当前样本类型匹配
-  if (currentSampleType) {
-    const mismatchList = selected.value.filter((row) => row.sampleType && row.sampleType != currentSampleType);
-    if (mismatchList.length) {
-      const mismatchNames = mismatchList.map((row) => row.antibioticName || row.antibioticNameShort || "未知抗生素");
+  // const currentSampleType = props.sampleData?.sampleType;
+  // // 抗生素样本类型为空时表示全样本可选，非空才和当前样本类型匹配
+  // if (currentSampleType) {
+  //   const mismatchList = selected.value.filter((row) => row.sampleType && row.sampleType != currentSampleType);
+  //   if (mismatchList.length) {
+  //     const mismatchNames = mismatchList.map((row) => row.antibioticName || row.antibioticNameShort || "未知抗生素");
+  //     const displayNames = mismatchNames.slice(0, 3).join("、");
+  //     const restCount = mismatchNames.length - 3;
+  //     ElMessage.warning(`抗生素 ${displayNames}${restCount > 0 ? `等 ${restCount} 个` : ""} 的样本类型与当前样本不一致，无法添加`);
+  //     return;
+  //   }
+  // }
+
+  const currentMicrobeId = props.jdSelectedRow?.microbeId;
+  // 抗生素返回的 microbeId 为空时不限制，非空时必须和当前鉴定行一致
+  if (currentMicrobeId) {
+    const mismatchMicrobeList = selected.value.filter((row) => row.microbeId && row.microbeId != currentMicrobeId);
+    if (mismatchMicrobeList.length) {
+      const mismatchNames = mismatchMicrobeList.map((row) => row.antibioticName || row.antibioticNameShort || "未知抗生素");
       const displayNames = mismatchNames.slice(0, 3).join("、");
       const restCount = mismatchNames.length - 3;
-      ElMessage.warning(`抗生素 ${displayNames}${restCount > 0 ? `等 ${restCount} 个` : ""} 的样本类型与当前样本不一致，无法添加`);
+      ElMessage.warning(`抗生素 ${displayNames}${restCount > 0 ? `等 ${restCount} 个` : ""} 与当前鉴定微生物不一致，无法添加`);
       return;
     }
   }

@@ -604,6 +604,14 @@ const handleJdAdd = () => {
 
 // 打开抗生素弹窗
 const openKssDialog = () => {
+  if (!currentJdRow.value) {
+    ElMessage.warning("请先选择鉴定行");
+    return;
+  }
+  if (!currentJdRow.value.microbeId) {
+    ElMessage.warning("请先在鉴定行中选择微生物后再添加抗生素");
+    return;
+  }
   kssDialogRef.value?.open();
 };
 

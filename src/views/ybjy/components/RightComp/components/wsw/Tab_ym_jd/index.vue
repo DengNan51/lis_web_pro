@@ -747,6 +747,10 @@ const openKssDialog = () => {
     ElMessage.warning("请先选择鉴定行");
     return;
   }
+  if (!selected.jd.microbeId) {
+    ElMessage.warning("请先在鉴定行中选择微生物后再添加抗生素");
+    return;
+  }
   kssDialogRef.value?.open(selected.jd.id);
 };
 
