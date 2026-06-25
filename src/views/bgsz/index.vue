@@ -73,55 +73,66 @@
           </ShowTable>
         </div>
         <div class="trace-panel w-[655px] h-full overflow-hidden flex flex-col">
-          <template v-if="showRightEmpty">
-            <div class="trace-empty">
-              <el-empty :description="rightEmptyDescription" />
-            </div>
-          </template>
-          <template v-else>
-            <div class="trace-table">
-              <div class="trace-table__row trace-table__row--header">
-                <div class="trace-table__cell">检验项目名称</div>
-                <div class="trace-table__cell">检验项目简称</div>
-                <div class="trace-table__cell">检验项目状态</div>
-              </div>
-              <div class="trace-table__row">
-                <div class="trace-table__cell">{{ detailItem.itemName }}</div>
-                <div class="trace-table__cell">{{ detailItem.itemShortName }}</div>
-                <div class="trace-table__cell">{{ detailItem.itemStatus }}</div>
-              </div>
-            </div>
-
-            <div class="trace-timeline">
-              <div class="trace-timeline__title">标本流转时间轴</div>
-              <div class="trace-timeline__list">
-                <div v-for="(item, index) in timelineList" :key="`${item.type}-${index}`" class="trace-timeline__item">
-                  <div class="trace-timeline__head">
-                    <div class="trace-timeline__icon" :class="`trace-timeline__icon--${item.type}`">
-                      <span v-if="item.type == 'normal'" class="trace-timeline__icon-check"></span>
-                      <span v-else class="trace-timeline__icon-text">!</span>
-                    </div>
-                    <div v-if="index < timelineList.length - 1" class="trace-timeline__line" :class="`trace-timeline__line--${item.type}`"></div>
+          <el-scrollbar class="h-full">
+            <div class="trace-panel__content">
+              <template v-if="showRightEmpty">
+                <div class="trace-empty">
+                  <el-empty :description="rightEmptyDescription" />
+                </div>
+              </template>
+              <template v-else>
+                <div class="trace-table">
+                  <div class="trace-table__row trace-table__row--header">
+                    <div class="trace-table__cell">检验项目名称</div>
+                    <div class="trace-table__cell">检验项目简称</div>
+                    <div class="trace-table__cell">检验项目状态</div>
                   </div>
+                  <div v-for="item in detailList" :key="item.id || item.itemId || item.itemName" class="trace-table__row">
+                    <div class="trace-table__cell">{{ item.itemName }}</div>
+                    <div class="trace-table__cell">{{ item.itemShortName }}</div>
+                    <div class="trace-table__cell">{{ item.itemStatus }}</div>
+                  </div>
+                </div>
 
-                  <div class="trace-timeline__content">
-                    <div class="trace-timeline__meta">
-                      <div class="trace-timeline__label-box">
-                        <div class="trace-timeline__label">{{ item.label }}</div>
-                        <div class="trace-timeline__time">{{ item.time }}</div>
-                      </div>
-                      <div class="trace-timeline__progress-box">
-                        <div class="trace-timeline__progress-text">{{ item.durationText }}</div>
-                        <div class="trace-timeline__progress-track">
-                          <div class="trace-timeline__progress-value" :class="`trace-timeline__progress-value--${item.type}`" :style="{ width: item.progressWidth }"></div>
+                <div class="trace-timeline">
+                  <div class="trace-timeline__title">标本流转时间轴</div>
+                  <template v-if="timelineList.length">
+                    <div class="trace-timeline__list">
+                      <div v-for="(item, index) in timelineList" :key="`${item.type}-${index}`" class="trace-timeline__item">
+                        <div class="trace-timeline__head">
+                          <div class="trace-timeline__icon" :class="`trace-timeline__icon--${item.type}`">
+                            <span v-if="item.type == 'normal'" class="trace-timeline__icon-check"></span>
+                            <span v-else class="trace-timeline__icon-text">!</span>
+                          </div>
+                          <div v-if="index < timelineList.length - 1" class="trace-timeline__line" :class="`trace-timeline__line--${item.type}`"></div>
+                        </div>
+
+                        <div class="trace-timeline__content">
+                          <div class="trace-timeline__meta">
+                            <div class="trace-timeline__label-box">
+                              <div class="trace-timeline__label">{{ item.label }}</div>
+                              <div class="trace-timeline__time">{{ item.time }}</div>
+                            </div>
+                            <div class="trace-timeline__progress-box">
+                              <div class="trace-timeline__progress-text">{{ item.durationText }}</div>
+                              <div class="trace-timeline__progress-track">
+                                <div class="trace-timeline__progress-value" :class="`trace-timeline__progress-value--${item.type}`" :style="{ width: item.progressWidth }"></div>
+                              </div>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </template>
+                  <template v-else>
+                    <div class="trace-timeline__empty">
+                      <el-empty description="暂无时间轴数据" />
+                    </div>
+                  </template>
                 </div>
-              </div>
+              </template>
             </div>
-          </template>
+          </el-scrollbar>
         </div>
       </div>
     </div>
@@ -143,7 +154,7 @@ import dayjs from "dayjs";
 import { useBusinessPermission } from "@/hooks/useDicts";
 import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
 import LzrzDialog from "./components/lzrz_dialog.vue";
-import { getSampleList, getTatMonitorDetail, getTatMonitorNode } from "@/api/server/bgsz/bgsz.js";
+import { getLabApplyItemDetail, getSampleList, getTatMonitorNode } from "@/api/server/bgsz/bgsz.js";
 import ImagePrint from "@/components/ImagePrint/index.vue";
 
 const labApplyId = ref();
@@ -203,32 +214,24 @@ const columns = [
   { prop: "diagnosis", label: "诊断", minWidth: 120 } // 对应 diagnosis
 ];
 
-const detailItem = ref({
-  itemName: "",
-  itemShortName: "",
-  itemStatus: ""
-});
+const detailList = ref([]);
 const timelineList = ref([]);
 
 /**
  * 右侧是否显示空状态
  */
-const showRightEmpty = computed(() => !detailItem.value.itemName && !detailItem.value.itemShortName && !detailItem.value.itemStatus && !timelineList.value.length);
+const showRightEmpty = computed(() => !detailList.value.length && !timelineList.value.length);
 
 /**
  * 右侧空状态提示文案
  */
-const rightEmptyDescription = computed(() => (reportId.value ? "暂无数据" : "请选择左侧记录"));
+const rightEmptyDescription = computed(() => (labApplyId.value ? "暂无数据" : "请选择左侧记录"));
 
 /**
  * 清空右侧详情数据
  */
 const clearRightDetail = () => {
-  detailItem.value = {
-    itemName: "",
-    itemShortName: "",
-    itemStatus: ""
-  };
+  detailList.value = [];
   timelineList.value = [];
 };
 
@@ -268,21 +271,26 @@ const getTimelineTypeByStatus = (status, actualMinutes, planMinutes) => {
 /**
  * 加载右侧详情数据
  */
-const loadRightDetail = async (currentReportId) => {
-  if (!currentReportId) {
+const loadRightDetail = async (currentLabApplyId, currentReportId) => {
+  if (!currentLabApplyId) {
     clearRightDetail();
     return;
   }
-  const detailRes = await getTatMonitorDetail({
-    reportId: currentReportId
+  // 右上项目表格接口返回数组，直接按列表渲染
+  const detailRes = await getLabApplyItemDetail({
+    labApplyId: currentLabApplyId
   });
-  const detailData = detailRes.data || {};
-  detailItem.value = {
-    itemName: detailData.itemName || "",
-    itemShortName: detailData.itemShortName || "",
-    itemStatus: detailData.statusName || detailData.itemStatus || ""
-  };
+  detailList.value = (detailRes.data || []).map((item) => ({
+    ...item,
+    itemName: item.itemName || "",
+    itemShortName: item.itemShortName || "",
+    itemStatus: item.itemStatus || ""
+  }));
 
+  if (!currentReportId) {
+    timelineList.value = [];
+    return;
+  }
   const res = await getTatMonitorNode({
     reportId: currentReportId
   });
@@ -330,7 +338,7 @@ const handleCurrentChange = (row) => {
   }
   labApplyId.value = row.id;
   reportId.value = row.reportId || "";
-  loadRightDetail(reportId.value);
+  loadRightDetail(labApplyId.value, reportId.value);
 };
 
 const handleOpenLzrz = () => {
@@ -442,6 +450,12 @@ onMounted(() => {
   background: #fff;
 }
 
+.trace-panel__content {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
 .trace-empty {
   flex: 1;
   display: flex;
@@ -483,9 +497,6 @@ onMounted(() => {
 }
 
 .trace-timeline {
-  flex: 1;
-  min-height: 0;
-  overflow: auto;
   padding: 20px 12px 12px;
 }
 
@@ -500,6 +511,13 @@ onMounted(() => {
 
 .trace-timeline__list {
   padding: 0 16px;
+}
+
+.trace-timeline__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0 8px;
 }
 
 .trace-timeline__item {

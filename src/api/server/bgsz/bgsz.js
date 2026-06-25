@@ -25,11 +25,7 @@ export const getLogBySampleId = (data) => {
 
 // 获取申请明细项目详情 get /lab-apply-log/item/{labApplyId}
 export const getLabApplyItemDetail = (data) => {
-  return http.request("get", `/lab-apply-log/item/${data.labApplyId}`, {
-    params: {
-      labReportId: data.reportId
-    }
-  });
+  return http.request("get", `/lab-apply-log/item/${data.labApplyId}`);
 };
 
 // TAT监控阶段明细 post /sampleCheck/tatMonitor/detail
