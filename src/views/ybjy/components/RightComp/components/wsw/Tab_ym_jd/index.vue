@@ -1067,9 +1067,9 @@ const handleDefaultAstTypeChange = async (value) => {
 
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("获取默认抗生素成功");
-      const preData = _.cloneDeep(astData.value);
+      const preData = _.cloneDeep((astData.value || []).filter((r) => !r.id));
       await refreshAstList();
-      // 合并未为保存的数据
+      // 合并未保存的数据
       astData.value = astData.value.concat(preData);
     } else {
       ElMessage.error(res?.message || "获取默认抗生素失败");
