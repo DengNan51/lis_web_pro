@@ -250,6 +250,7 @@ import {
   jygc_positive, //检验过程报阳
   jygc_undoPositive //检验过程取消报阳
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
+import _ from "lodash";
 const { fixedDicts } = useFixedDicts(["WarningLevelEnum"]);
 const props = defineProps({
   sampleData: { type: Object, default: null },
@@ -1066,7 +1067,10 @@ const handleDefaultAstTypeChange = async (value) => {
 
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("获取默认抗生素成功");
-      refreshAstList();
+      const preData = _.cloneDeep(astData.value);
+      await refreshAstList();
+      // 合并未为保存的数据
+      astData.value = astData.value.concat(preData);
     } else {
       ElMessage.error(res?.message || "获取默认抗生素失败");
     }
@@ -1185,7 +1189,7 @@ defineExpose({
   background-color: var(--el-color-primary);
   color: var(--el-color-white);
 }
-:deep(.el-button+.el-button) {
+:deep(.el-button + .el-button) {
   margin-left: 0px;
-};
+}
 </style>
