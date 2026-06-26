@@ -513,7 +513,7 @@ const emptySearchForm = {
   queryType: 1, // 样本类型（样本号1/姓名2/条码号3）
   keyword: "", // 关键词输入
   fuzzy: 0, // 0-未勾选，1-勾选
-  status: [1], // 状态多选（检验中、检验确认）
+  status: [], // 状态多选（检验中、检验确认）
   sort: 1 // 排序类型（默认按样本号排序）
 };
 
