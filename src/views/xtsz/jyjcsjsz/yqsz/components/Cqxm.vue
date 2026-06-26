@@ -61,6 +61,7 @@ const columns = [
   { prop: "itemCode", label: "项目编码", width: 120 },
   { prop: "itemName", label: "项目名称", minWidth: 160 },
   { prop: "channelNo", label: "通道号", width: 120 },
+  { prop: "testMethod", label: "检测方法", width: 120 },
   { prop: "standChannelNo", label: "备用通道号", width: 90 },
   { prop: "bothDiluentTimes", label: "双向稀释倍数", width: 140 }
 ];

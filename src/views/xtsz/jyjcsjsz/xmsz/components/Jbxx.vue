@@ -151,7 +151,7 @@ const formConfig = computed(() => [
   { type: "input", label: "单位", span: 8, prop: "unit", attrs: { placeholder: "请输入单位" } },
   { type: "select", label: "结果格式", span: 8, prop: "resultFormat", options: fixedDicts.value.ItemResultFormatEnum, attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择结果格式" } },
   { type: "input", label: "精确度", span: 8, prop: "itemPrecision", attrs: { type: "number", min: 0, placeholder: "请输入精确度" } },
-  { type: "select", label: "检测方法", span: 8, prop: "testMethod", options: dicts.value.test_method, attrs: { filterable: true, labelKey: "name", valueKey: "value", placeholder: "请选择检测方法" } },
+  // { type: "select", label: "检测方法", span: 8, prop: "testMethod", options: dicts.value.test_method, attrs: { filterable: true, labelKey: "name", valueKey: "value", placeholder: "请选择检测方法" } },
   { 
     type: "input", 
     label: "显示序号", 
