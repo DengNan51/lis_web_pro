@@ -14,7 +14,7 @@
         <searchSelectVal v-model="query.receiveType" placeholder="请选择" clearable class="!w-[240px]" :httpFn="getPrganizationPage" :sendData="{}" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
         <div class="flex items-center">
           <span class="text-sm text-gray-600">送检科室</span>
-          <el-select v-model="query.dept" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable>
+          <el-select v-model="query.dept" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable filterable>
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
