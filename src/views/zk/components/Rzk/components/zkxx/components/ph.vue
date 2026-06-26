@@ -172,6 +172,17 @@ const buildRzkPhListRequestParams = () => ({
   instrumentId: props.queryForm?.instrumentId
 });
 
+/**
+ * 保存时补齐后端需要的字段名
+ */
+const buildSaveItem = (item) => ({
+  ...item,
+  itemName: item.itemName,
+  targetValue: item.targetValue,
+  sdValue: item.stdDev,
+  originalValue: item.originalInstrumentResult
+});
+
 // 获取列表数据API
 const getListApi = async (params) => {
   try {
@@ -336,7 +347,7 @@ const handleSave = async () => {
     const saveData = tableData
       .map((currentItem) => {
         if (currentItem._isNew) {
-          const newItem = { ...currentItem };
+          const newItem = buildSaveItem(currentItem);
           delete newItem._isNew;
           delete newItem.rowNo;
           newItem.instrumentTime = props.queryForm?.date;
@@ -355,7 +366,7 @@ const handleSave = async () => {
         }
 
         return {
-          ...currentItem,
+          ...buildSaveItem(currentItem),
           instrumentTime: props.queryForm?.date
         };
       })
