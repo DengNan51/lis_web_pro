@@ -50,7 +50,7 @@
     <!-- 动态弹框组件 -->
     <component
       :is="currentDialogName"
-      :key="currentDialogName"
+      :key="dialogKey"
       :group-id="selectedGroup.groupId"
       :group-type="selectedGroup.groupType"
       :audit-type="currentAuditType"
@@ -506,6 +506,7 @@ const openDialog = (dialogKeyName, data, objProps = {}) => {
     return;
   }
 
+  dialogKey.value++; // 每次打开弹框递增key，强制重新实例化组件，避免状态和高度缓存问题
   currentDialogName.value = component;
   currentDialogData.value = data;
   currentDialogKeyName.value = dialogKeyName;
