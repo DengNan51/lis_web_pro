@@ -33,7 +33,7 @@ const treeData = ref([
   { path: "/xmltj", menuName: "项目量统计", slot: true, icon: memoIcon },
   { path: "/ybtj", menuName: "样本统计", slot: true, icon: memoIcon },
   { path: "/tattj", menuName: "TAT统计分析", slot: true, icon: memoIcon },
-  { path: "/zzsjtjfx", menuName: "周转时间统计分析", slot: true, icon: memoIcon },
+  // { path: "/zzsjtjfx", menuName: "周转时间统计分析", slot: true, icon: memoIcon },// todo 还没调完，正式环境先不放开
 ]);
 
 const activeKey = ref("");
