@@ -10,8 +10,14 @@
           <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="76px" class="baseInfoStyle_ybxx">
             <template #age>
               <div class="flex align-center gap-[2px]">
-                <el-input v-model="form.age" placeholder="请输入" maxlength="3" :readonly="!isEditable" />
-                <el-select v-model="form.ageUnit" placeholder="请选择" :disabled="!isEditable">
+                <!--<el-input v-model="form.age" placeholder="请输入" maxlength="3" :readonly="!isEditable" />-->
+                <!--<el-input v-model="form.age" placeholder="请输入" maxlength="3" :readonly="!isEditable" />-->
+                <!--<el-select v-model="form.ageUnit" placeholder="请选择" :disabled="!isEditable">-->
+                <!--  <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />-->
+                <!--</el-select> -->
+                <el-input v-model="form.age" placeholder="请输入" maxlength="3" />
+                <el-input v-model="form.age" placeholder="请输入" maxlength="3" />
+                <el-select v-model="form.ageUnit" placeholder="请选择" >
                   <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />
                 </el-select>
               </div>
@@ -196,7 +202,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "检验日期",
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 样本号
@@ -215,7 +221,7 @@ const formConfig = computed(() => {
       ],
       attrs: {
         placeholder: "",
-        readonly: disabled,
+        // readonly: disabled,
         type: "number"
       }
     },
@@ -230,7 +236,7 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled || isBarCodeDisabled.value
+        // readonly: disabled || isBarCodeDisabled.value
       }
     },
     // 登记号
@@ -244,7 +250,7 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 病人类型
@@ -260,7 +266,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        disabled: disabled
+        // disabled: disabled
       }
     },
     // 样本类型
@@ -276,7 +282,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        disabled: disabled
+        // disabled: disabled
       }
     },
     // 加急标识
@@ -292,7 +298,7 @@ const formConfig = computed(() => {
       ],
       attrs: {
         placeholder: "",
-        disabled: disabled
+        // disabled: disabled
       }
     },
 
@@ -307,7 +313,7 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 患者性别
@@ -323,7 +329,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        disabled: disabled
+        // disabled: disabled
       },
       events: {
         change: (val) => {
@@ -341,7 +347,7 @@ const formConfig = computed(() => {
       attrs: {
         type: "number",
         placeholder: "",
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 病案号
@@ -355,7 +361,7 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 121 住院号/病案号（50字符）
@@ -384,7 +390,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "采样时间",
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 签收时间
@@ -399,7 +405,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "签收时间",
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 核收时间
@@ -414,7 +420,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "核收时间",
-        readonly: disabled
+        // readonly: disabled
       }
     },
     //检验者
@@ -426,7 +432,7 @@ const formConfig = computed(() => {
       span: 24,
       attrs: {
         placeholder: "",
-        readonly: true
+        // readonly: true
       }
     },
     //初审者
@@ -498,7 +504,7 @@ const formConfig = computed(() => {
         allowCreate: true,
         defaultFirstOption: true,
         reserveKeyword: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 108 临床诊断
@@ -519,7 +525,7 @@ const formConfig = computed(() => {
         sendData: { type: "icd" },
         httpFn: getDiagnosisDictList,
         defaults: diagnosisDefaults.value,
-        disabled: disabled
+        // disabled: disabled
       }
     },
     // 民族
@@ -535,7 +541,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "label",
         valueKey: "value",
-        disabled: disabled
+        // disabled: disabled
       }
     },
     // 床号
@@ -549,7 +555,7 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 病区名称
@@ -563,7 +569,7 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 申请科室名称
@@ -579,7 +585,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        disabled: disabled,
+        // disabled: disabled,
         filterable: true
       }
     },
@@ -594,7 +600,7 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 115 医疗机构（50字符）
@@ -608,7 +614,7 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
     //检验评语 
@@ -622,7 +628,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "请选择",
         clearable: true,
-         filterable: true
+        filterable: true
       }
     }
   ];
