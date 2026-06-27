@@ -130,7 +130,8 @@ import { getTatMonitorList } from "@/api/server/bgsz/bgsz.js";
 
 const emit = defineEmits(["refresh"]);
 const visible = ref(false);
-const selectedTatType = ref(1);
+// 默认展示总周转
+const selectedTatType = ref(3);
 const searchValue = ref("");
 const groupId = ref();
 const tableRef = ref();
