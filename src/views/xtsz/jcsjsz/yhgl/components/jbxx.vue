@@ -396,7 +396,7 @@ const handleAddRole = async () => {
       submitData.deptId = deptArrayToString(submitData.deptId);
       // 移除临时字段
       delete submitData.photoFileUrl;
-      delete submitData.signatureFile;
+      // delete submitData.signatureFile;
       delete submitData.deptName;
       if (formData.id) {
         //编辑
