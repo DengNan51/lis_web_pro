@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="操作记录" width="1300px" :close-on-click-modal="false" @close="handleClose">
+  <el-dialog v-model="visible" title="操作记录" width="1300px" :close-on-click-modal="false" @close="handleClose" destroy-on-close>
     <!-- 内容区域 -->
     <div class="dialog-content">
       <div class="filter-bar">
