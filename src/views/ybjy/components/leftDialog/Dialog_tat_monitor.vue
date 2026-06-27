@@ -123,10 +123,10 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { BellFilled, CircleCheckFilled, Clock, DataAnalysis, Search, WarningFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { getTatMonitorList, getTatMonitorNode } from "@/api/server/bgsz/bgsz.js";
+import { getTatMonitorList } from "@/api/server/bgsz/bgsz.js";
 
 const emit = defineEmits(["refresh"]);
 const visible = ref(false);
@@ -162,6 +162,21 @@ const nodeIconClassMap = {
   1: "step-item__icon--done",
   2: "step-item__icon--warning",
   3: "step-item__icon--danger"
+};
+
+/**
+ * 根据节点状态计算步骤图标样式
+ */
+const getNodeStatus = (item) => {
+  if (item.status) {
+    return item.status;
+  }
+  const actualMinutes = Number(item.actualMinutes) || 0;
+  const planMinutes = Number(item.planMinutes) || 0;
+  if (!planMinutes || actualMinutes <= planMinutes) {
+    return 1;
+  }
+  return 3;
 };
 
 /**
@@ -263,22 +278,17 @@ const fetchTatMonitorList = async (params = {}) => {
 /**
  * 获取步骤列表
  */
-const loadNodeList = async (row) => {
-  const res = await getTatMonitorNode({
-    reportId: row.reportId,
-    tatType: selectedTatType.value,
-    itemId: row.itemId,
-    specialtyTypeId: row.specialtyTypeId
-  });
-  currentStepList.value = (res?.data || []).map((item) => {
+const loadNodeList = (row) => {
+  currentStepList.value = (row.nodeList || []).map((item) => {
     const actualMinutes = Number(item.actualMinutes) || 0;
     const planMinutes = Number(item.planMinutes) || 0;
+    const nodeStatus = getNodeStatus(item);
     return {
       title: item.nodeName || "",
       desc: `实际 ${actualMinutes}min / 计划 ${planMinutes}min`,
       time: item.nodeTime || "",
-      icon: item.status == 1 ? CircleCheckFilled : WarningFilled,
-      iconClass: nodeIconClassMap[item.status] || "step-item__icon--done"
+      icon: nodeStatus == 1 ? CircleCheckFilled : WarningFilled,
+      iconClass: nodeIconClassMap[nodeStatus] || "step-item__icon--done"
     };
   });
 };
@@ -286,12 +296,12 @@ const loadNodeList = async (row) => {
 /**
  * 点击表格行
  */
-const handleRowClick = async (row) => {
+const handleRowClick = (row) => {
   if (!row) {
     return;
   }
   currentTableRow.value = row;
-  await loadNodeList(row);
+  loadNodeList(row);
 };
 
 /**
@@ -301,7 +311,10 @@ const refreshTable = () => {
   if (!visible.value || !groupId.value) {
     return;
   }
-  tableRef.value?.getList({}, true);
+  // 弹窗首次打开时表格尚未挂载，等下一次 DOM 更新后再请求
+  nextTick(() => {
+    tableRef.value?.getList({}, true);
+  });
 };
 
 /**
