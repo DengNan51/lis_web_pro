@@ -246,6 +246,8 @@ const recursive = (serviceArr = [], localArr = []) => {
   for (const item of serviceArr) {
     // 跳过未启动菜单
     if (item.status == 0) continue;
+    // 跳过隐藏菜单
+    if (item.visible == 0) continue;
 
     const found = localArr.find(l => l.path === item.path);
     if (!found) continue;
