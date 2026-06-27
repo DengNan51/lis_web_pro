@@ -182,6 +182,11 @@ class WebSocketClient {
         this.executeHandler("GENERAL_DATA_UPDATE", data);
         break;
 
+      case "TAT_TIMEOUT":
+        // console.log("TAT超时通知:", data);
+        this.executeHandler("TAT_TIMEOUT", data);
+        break;
+
       case "HEARTBEAT":
         // console.log("收到心跳消息", data);
         // 心跳响应，无需处理

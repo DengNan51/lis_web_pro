@@ -319,6 +319,13 @@ const refreshTable = () => {
 };
 
 /**
+ * socket 推送后刷新弹窗数据
+ */
+const refreshBySocket = () => {
+  refreshTable();
+};
+
+/**
  * 打开弹窗
  */
 const open = (currentGroupId) => {
@@ -358,7 +365,8 @@ watch(searchValue, () => {
 });
 
 defineExpose({
-  open
+  open,
+  refreshBySocket
 });
 </script>
 

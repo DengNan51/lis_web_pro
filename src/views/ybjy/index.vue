@@ -153,7 +153,6 @@ import tatMonitorImg from "@/assets/image/ybjy_view/tat_monitor.svg";
 import { reportPassInHIS } from "@/api/server/print";
 
 import { ybjy_left_checkSettingQuery } from "@/api/server/ybjy/ybjy_left_yb.js";
-import { getTatMonitorCount } from "@/api/server/bgsz/bgsz.js";
 
 // VITE_HIDE_SAMPLE 全局变量 是否隐藏样本处理
 const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
@@ -225,7 +224,6 @@ const currentDialogName = shallowRef(null);
 const currentDialogData = ref(null);
 const currentDialogKeyName = ref("");
 const tatMonitorCount = ref(0);
-let tatMonitorCountTimer = null;
 
 // 按钮配置
 const btnConfig = computed(() => {
@@ -383,47 +381,6 @@ const handleLeftFilterChange = () => {
   leftCompRef.value?.clearBaseForm();
 };
 
-/**
- * 获取TAT监控角标数量
- */
-const fetchTatMonitorCount = async () => {
-  if (!selectedGroup.value.groupId) {
-    tatMonitorCount.value = 0;
-    return;
-  }
-
-  const res = await getTatMonitorCount({
-    groupId: selectedGroup.value.groupId
-  });
-  tatMonitorCount.value = Number(res?.data) || 0;
-};
-
-/**
- * 启动TAT监控角标轮询
- */
-const startTatMonitorCountTimer = () => {
-  if (tatMonitorCountTimer) {
-    clearInterval(tatMonitorCountTimer);
-  }
-
-  fetchTatMonitorCount();
-  tatMonitorCountTimer = setInterval(() => {
-    fetchTatMonitorCount();
-  }, 30000);
-};
-
-/**
- * 清理TAT监控角标轮询
- */
-const clearTatMonitorCountTimer = () => {
-  if (!tatMonitorCountTimer) {
-    return;
-  }
-
-  clearInterval(tatMonitorCountTimer);
-  tatMonitorCountTimer = null;
-};
-
 // 是否能编辑样本信息条码号
 const isEditBarCode = ref("");
 // 是否能编辑审核时间
@@ -575,7 +532,6 @@ const handleAuditDialogSuccess = async () => {
 };
 
 const handleDialogRefresh = () => {
-  fetchTatMonitorCount();
   leftClickSampleData.value = null;
   leftSelectedSamples.value = [];
 
@@ -592,6 +548,23 @@ const handleDialogRefresh = () => {
   leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
 
   clearLeftTableSelection();
+};
+
+/**
+ * 处理TAT超时socket消息
+ */
+const handleTatTimeoutMessage = (data) => {
+  if (!data?.testGroupId || data.testGroupId != selectedGroup.value.groupId) {
+    return;
+  }
+
+  tatMonitorCount.value = Number(data.count) || 0;
+
+  if (currentDialogKeyName.value != "tatMonitor") {
+    return;
+  }
+
+  dialogRef.value?.refreshBySocket?.();
 };
 
 /**
@@ -1573,6 +1546,12 @@ const initWebSocket = () => {
             }
           }
         }
+      },
+
+      // TAT超时数据更新
+      TAT_TIMEOUT: (data) => {
+        console.log("⏰ [TAT超时数据更新]", data);
+        handleTatTimeoutMessage(data);
       }
     },
     onMessage: async (message) => {
@@ -1661,12 +1640,10 @@ watch(
       // console.log("新 GroupId:", newGroupId);
       initWebSocket();
       getBusinessPermission();
-      startTatMonitorCountTimer();
       let codes = selectedGroup.value.groupType === "1" ? ["cgjy_012"] : ["wswjy_012"];
       let makeSureOrAudit = await getGroupDictList(codes, selectedGroup.value.groupId);
       makeSureOrAuditObj.value = makeSureOrAudit;
     } else if (!newGroupId) {
-      clearTatMonitorCountTimer();
       tatMonitorCount.value = 0;
     }
   }
@@ -1679,7 +1656,6 @@ onMounted(async () => {
   if (selectedGroup.value.groupId) {
     initWebSocket();
     getBusinessPermission();
-    startTatMonitorCountTimer();
   }
 });
 
@@ -1687,7 +1663,6 @@ onMounted(async () => {
  * 组件卸载时关闭 WebSocket
  */
 onUnmounted(() => {
-  clearTatMonitorCountTimer();
   if (ws) {
     // console.log("🔌 关闭 WebSocket 连接");
     ws.close();
