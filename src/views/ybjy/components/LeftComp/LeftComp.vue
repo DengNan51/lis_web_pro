@@ -18,11 +18,11 @@
         <el-collapse v-model="activeCollapse">
           <el-collapse-item name="advanced">
             <template #title="{ isActive }">
-              <div class="search-title flex align-center gap-[12px] flex-wrap" @click.stop>
+              <div class="search-title flex align-center gap-[4px] flex-wrap" @click.stop>
                 <el-select v-model="searchForm.dateType" :clearable="false" class="search-date-type" @change="handleSearch">
                   <el-option v-for="item in selectedOptions.dateTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <div class="search-date-range overflow-hidden">
+                <div class="search-date-range overflow-hidden !w-[230px] flex">
                   <el-date-picker v-model="searchForm.dateRange" type="daterange" range-separator="~" start-placeholder="请选择开始日期" end-placeholder="请选择结束日期" value-format="YYYY-MM-DD" size="default" class="!w-full" style="" @change="handleSearch" />
                 </div>
                 <el-radio-group v-model="searchForm.today" size="default" @change="handleSearch" class="flex-shrink-0">
@@ -73,7 +73,7 @@
             "
             size="small"
           >
-            <span class="cursor-pointer flex items-center">
+            <span class="cursor-pointer flex items-start">
               <span class="mr-1">{{ searchForm.sort == 1 ? "按样本号排序" : "按检验时间排序" }}</span>
               <el-icon>
                 <arrow-down />
@@ -1149,6 +1149,11 @@ defineExpose({
 <style scoped lang="scss">
 .left-comp {
   --yb-base-info-width: 272px;
+
+  :deep(.el-dropdown) {
+    height: 100%;
+    padding-top: 8px;
+  }
 
   :deep(.el-checkbox) {
     margin-right: 10px;
