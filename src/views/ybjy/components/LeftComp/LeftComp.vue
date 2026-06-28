@@ -605,8 +605,8 @@ const contextMenuItems = [
 // 表格列控制配置（使用后端返回字段名，默认显示前面常用列）
 const columnControls = ref([
   { prop: "statusList", label: "状态", width: 160, showOverflowTooltip: false, visible: true },
-  { prop: "sampleNo", label: "样本号", minWidth: 100, visible: true },
-  { prop: "checkDate", label: "检验日期", minWidth: 160, visible: true },
+  { prop: "sampleNo", label: "样本号", minWidth: 60, visible: true },
+  { prop: "checkDate", label: "检验日期", minWidth: 130, visible: true },
   // { prop: "inspectionTime", label: "检验时间", minWidth: 110, visible: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100, visible: true },
   { prop: "barCode", label: "条码号", minWidth: 120, visible: true },
@@ -621,7 +621,7 @@ const columnControls = ref([
   { prop: "genderName", label: "性别", minWidth: 60, visible: true },
   // 年龄列：字段为空时不显示，避免出现 null
   { prop: "age", label: "年龄", minWidth: 60, visible: true, format: (row) => `${row.age || ""}${row.ageUnitName || ""}` },
-  { prop: "bedNo", label: "床号", minWidth: 120, visible: true },
+  { prop: "bedNo", label: "床号", minWidth: 60, visible: true },
 
   { prop: "patientId", label: "登记号", minWidth: 120, visible: true },
   { prop: "visitNo", label: "就诊号", minWidth: 120, visible: true },

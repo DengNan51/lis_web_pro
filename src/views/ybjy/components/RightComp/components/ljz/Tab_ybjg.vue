@@ -288,14 +288,14 @@ const columnControls = ref([
   { prop: "groupItemName", label: "组合项目", visible: true, minWidth: 120 },
   { prop: "itemName", label: "检测项目", visible: true, minWidth: 130 },
   { prop: "itemShortName", label: "简称", visible: true, width: 80 },
-  { prop: "resultValue", label: "报告值", visible: true, minWidth: 100, showOverflowTooltip: false },
+  { prop: "resultValue", label: "报告值", visible: true, minWidth: 60, showOverflowTooltip: false },
   { prop: "resultStatus", label: "结果状态", visible: true, width: 80, showOverflowTooltip: false },
   { prop: "resultUnit", label: "结果单位", visible: true, width: 80 },
-  { prop: "referenceRange", label: "参考范围", visible: true, minWidth: 120 },
-  { prop: "originalValue", label: "原始值", visible: true, minWidth: 100 },
-  { prop: "instrumentName", label: "检验仪器", visible: true, width: 100 },
-  { prop: "historyResult", label: "历史结果", visible: true, minWidth: 120 },
-  { prop: "criticalRange", label: "危急值范围", visible: true, minWidth: 120 },
+  { prop: "referenceRange", label: "参考范围", visible: true, minWidth: 80 },
+  { prop: "originalValue", label: "原始值", visible: true, minWidth: 80 },
+  { prop: "instrumentName", label: "检验仪器", visible: true, width: 80 },
+  { prop: "historyResult", label: "历史结果", visible: true, minWidth: 80 },
+  { prop: "criticalRange", label: "危急值范围", visible: true, minWidth: 100 },
   { prop: "resultDescription", label: "结果说明", visible: true, minWidth: 150 }
 ]);
 const xmdyList = ref([]); //项目短语下拉list
