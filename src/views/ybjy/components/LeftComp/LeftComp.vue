@@ -2,27 +2,27 @@
   <div class="left-comp h-full flex overflow-hidden">
     <!-- 左侧：表格 -->
     <div class="flex-1 h-full overflow-hidden bg-white border border-[#e5e6eb] rounded-md flex flex-col min-h-0">
-      <div class="flex align-center gap-2 px-[12px] py-[8px]" style="border-bottom: 1px solid #e5e6eb">
+      <div class="receive-bar flex align-center gap-2 px-[12px] py-[8px]" style="border-bottom: 1px solid #e5e6eb">
         <!-- 单选 复选 -->
         <el-checkbox v-model="receiveForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增" class="mr-[25px]" @change="handleAutoIncrementChange" />
         <!-- 样本号 -->
-        <el-input v-model="receiveForm.sampleNo" placeholder="样本号" class="w-[100px]" :disabled="receiveForm.autoIncrement == 0" />
-        <el-input v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="w-[270px]" :suffix-icon="Search"></el-input>
+        <el-input v-model="receiveForm.sampleNo" placeholder="样本号" class="receive-sample-no" :disabled="receiveForm.autoIncrement == 0" />
+        <el-input v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="receive-barcode" :suffix-icon="Search"></el-input>
         <el-checkbox v-model="receiveForm.downward" :true-value="1" :false-value="0" label="向下" class="mr-[4px]" :disabled="receiveForm.autoIncrement === 1" />
         <el-checkbox v-model="receiveForm.refresh" :true-value="1" :false-value="0" label="刷新" class="mr-[4px]" />
         <el-button type="primary" @click="handleReceive">核收</el-button>
       </div>
       <!-- 搜索栏 -->
-      <div class="border-b border-[#e5e6eb] px-[12px]">
+      <div class="search-bar border-b border-[#e5e6eb] px-[12px]">
         <!-- 高级搜索（折叠面板） -->
         <el-collapse v-model="activeCollapse">
           <el-collapse-item name="advanced">
             <template #title="{ isActive }">
-              <div class="flex align-center gap-[12px]" @click.stop>
-                <el-select v-model="searchForm.dateType" :clearable="false" class="w-[100px]" @change="handleSearch">
+              <div class="search-title flex align-center gap-[12px]" @click.stop>
+                <el-select v-model="searchForm.dateType" :clearable="false" class="search-date-type" @change="handleSearch">
                   <el-option v-for="item in selectedOptions.dateTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <div class="w-[250px] overflow-hidden">
+                <div class="search-date-range overflow-hidden">
                   <el-date-picker v-model="searchForm.dateRange" type="daterange" range-separator="~" start-placeholder="请选择开始日期" end-placeholder="请选择结束日期" value-format="YYYY-MM-DD" size="default" class="!w-full" style="" @change="handleSearch" />
                 </div>
                 <el-radio-group v-model="searchForm.today" size="default" @change="handleSearch" class="flex-shrink-0">
@@ -40,20 +40,20 @@
             <!-- 高级内容搜索表单 -->
             <div class="flex gap-[12px] flex-wrap">
               <div class="flex gap-[12px]">
-                <el-select v-model="searchForm.queryType" clearable class="w-[100px]" @change="handleSearch">
+                <el-select v-model="searchForm.queryType" clearable class="search-query-type" @change="handleSearch">
                   <el-option v-for="item in selectedOptions.queryTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <el-input v-model="searchForm.keyword" placeholder="请输入" class="w-[270px]" :suffix-icon="Search" @input="handleSearch" clearable></el-input>
+                <el-input v-model="searchForm.keyword" placeholder="请输入" class="search-keyword" :suffix-icon="Search" @input="handleSearch" clearable></el-input>
                 <el-checkbox v-model="searchForm.fuzzy" :true-value="1" :false-value="0" label="模糊匹配" class="mr-[4px]" @change="handleSearch" />
               </div>
             </div>
           </el-collapse-item>
         </el-collapse>
       </div>
-      <div class="flex justify-between align-center px-[12px] py-[8px] pb-[0]">
-        <div class="w-[100%] flex items-center flex-wrap gap-[12px]">
+      <div class="search-status-bar flex justify-between align-center px-[12px] py-[8px] pb-[0]">
+        <div class="search-status-list w-[100%] flex items-center flex-wrap gap-[12px]">
           <!-- 多选 复选 -->
-          <el-checkbox-group class="flex-shrink-0" v-model="searchForm.status" size="default" @change="handleSearch">
+          <el-checkbox-group class="search-status-group flex-shrink-0" v-model="searchForm.status" size="default" @change="handleSearch">
             <el-checkbox :value="1" color="blue"><span class="text-[#3562EC]">检验中</span></el-checkbox>
             <el-checkbox :value="2" color="green"><span class="text-[#3562EC]">检验确认</span></el-checkbox>
             <el-checkbox :value="3" color="red"><span class="text-[#3562EC]">初审</span></el-checkbox>
@@ -1175,7 +1175,105 @@ defineExpose({
 .sample-info-panel {
   // 样本信息是辅助栏，固定为紧凑宽度，避免挤压左侧列表时仍保留表单可读性。
   width: var(--yb-base-info-width);
-  min-width: 260px;
+  min-width: var(--yb-base-info-width);
+}
+
+.receive-sample-no {
+  width: 100px;
+}
+
+.receive-barcode {
+  width: 270px;
+}
+
+.search-date-type {
+  width: 100px;
+}
+
+.search-date-range {
+  width: 250px;
+}
+
+.search-query-type {
+  width: 100px;
+}
+
+.search-keyword {
+  width: 270px;
+}
+
+// 低分辨率时收紧左侧筛选区，避免顶部内容被挤出视口
+@media (max-width: 1680px) {
+  .left-comp {
+    --yb-base-info-width: 232px;
+  }
+
+  .receive-bar {
+    gap: 8px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .receive-sample-no {
+    width: 88px;
+  }
+
+  .receive-barcode {
+    width: 220px;
+  }
+
+  .search-bar {
+    padding-left: 10px;
+    padding-right: 10px;
+  }
+
+  .search-title {
+    align-items: flex-start;
+    gap: 8px 12px;
+    flex-wrap: wrap;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    margin-bottom: 4px;
+  }
+
+  .search-date-type {
+    width: 88px;
+  }
+
+  .search-date-range {
+    width: 220px;
+  }
+
+  .search-query-type {
+    width: 88px;
+  }
+
+  .search-keyword {
+    width: 220px;
+  }
+
+  .search-status-bar {
+    padding-top: 6px;
+  }
+
+  .search-status-list {
+    gap: 8px;
+  }
+
+  .search-status-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 4px;
+  }
+
+  :deep(.el-checkbox) {
+    margin-right: 8px;
+  }
+
+  :deep(.el-radio) {
+    margin-right: 8px;
+  }
 }
 
 .downOtherIcons {
