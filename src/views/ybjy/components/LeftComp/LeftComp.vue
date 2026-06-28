@@ -33,7 +33,7 @@
             </template>
             <!-- 右侧高级搜索按钮 -->
             <template #icon="{ isActive }">
-              <span class="text-[#3562EC] flex-shrink-0">
+              <span class="text-[#3562EC] flex-shrink-0 pt-[8px]">
                 {{ isActive ? "收起" : "高级搜索" }}
               </span>
             </template>
@@ -1165,6 +1165,7 @@ defineExpose({
     padding: 8px 8px 8px 0;
     border: none;
     background: transparent;
+    align-items: start;
   }
 
   :deep(.el-collapse-item__content) {
