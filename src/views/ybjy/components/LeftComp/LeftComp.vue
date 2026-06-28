@@ -53,7 +53,7 @@
       <div class="search-status-bar flex justify-between align-center px-[12px] py-[8px] pb-[0]">
         <div class="search-status-list w-[100%] flex items-center flex-wrap gap-[12px]">
           <!-- 多选 复选 -->
-          <el-checkbox-group class="search-status-group flex-shrink-0" v-model="searchForm.status" size="default" @change="handleSearch">
+          <el-checkbox-group class="search-status-group flex-1 min-w-0" v-model="searchForm.status" size="default" @change="handleSearch">
             <el-checkbox :value="1" color="blue"><span class="text-[#3562EC]">检验中</span></el-checkbox>
             <el-checkbox :value="2" color="green"><span class="text-[#3562EC]">检验确认</span></el-checkbox>
             <el-checkbox :value="3" color="red"><span class="text-[#3562EC]">初审</span></el-checkbox>
@@ -1265,6 +1265,7 @@ defineExpose({
     flex-wrap: wrap;
     align-items: center;
     gap: 0 4px;
+    min-width: 0;
   }
 
   :deep(.el-checkbox) {
