@@ -7,7 +7,6 @@
       <ButtonsComp :btn-config="btnConfig" styleType="img">
         <template #right>
           <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
-          <el-checkbox v-if="selectedGroup.graphicFlag == 1" class="mr-[8px]" v-model="showGraphInfo">显示图形信息</el-checkbox>
         </template>
       </ButtonsComp>
     </div>

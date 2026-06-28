@@ -1,7 +1,7 @@
 <template>
-  <div class="h-full flex overflow-hidden p-[12px]">
+  <div class="tab-ybjg-layout h-full flex overflow-hidden p-[12px]">
     <!-- 左侧：主内容区域 -->
-    <div class="flex-1 flex flex-col overflow-hidden">
+    <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
       <!-- 顶部：按钮群 -->
       <div class="flex-shrink-0 py-[8px]">
         <ButtonsComp :btn-config="btnConfig">
@@ -116,9 +116,18 @@
       </div>
     </div>
 
-    <!-- 右侧：图片组件 -->
-    <div v-if="showGraphInfo" class="w-[300px] ml-2 h-full overflow-hidden">
-      <ImageComp :image-list="imageList" />
+    <!-- 右侧：图像信息抽屉 -->
+    <div v-if="showGraphInfo" :class="['image-drawer', { 'image-drawer-open': isImageDrawerOpen, 'image-drawer-close': !isImageDrawerOpen }]">
+      <div v-show="isImageDrawerOpen" class="image-drawer-panel">
+        <ImageComp :image-list="imageList" />
+      </div>
+      <!-- 抽屉开关：控制图像区展开和收起 -->
+      <div class="image-drawer-toggle" @click="toggleImageDrawer">
+        <el-icon class="image-drawer-toggle-icon">
+          <ArrowRight v-if="isImageDrawerOpen" />
+          <ArrowLeft v-else />
+        </el-icon>
+      </div>
     </div>
 
     <!-- 危急值处理弹框 -->
@@ -132,7 +141,7 @@
 <script setup>
 import { ref, computed, onMounted, nextTick, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { ArrowDown, ArrowUp, Minus, Rank, Promotion } from "@element-plus/icons-vue";
+import { ArrowLeft, ArrowRight, Rank } from "@element-plus/icons-vue";
 // 移除Vue3DraggableResizable依赖，使用原生JavaScript拖拽
 import ShowTable from "@/components/showTable/index.vue";
 import ButtonsComp from "../../../ButtonsComp/ButtonsComp.vue";
@@ -189,6 +198,7 @@ const tableRef = ref();
 const commentInfo = ref({});
 const dialogWjzclRef = ref();
 const dialogAddItemRef = ref();
+const isImageDrawerOpen = ref(false);
 
 const isEditMode = ref(false);
 
@@ -304,6 +314,11 @@ const visibleColumns = computed(() => {
 
 // 图片数据
 const imageList = ref([]);
+
+// 切换图像抽屉展开状态
+const toggleImageDrawer = () => {
+  isImageDrawerOpen.value = !isImageDrawerOpen.value;
+};
 
 // 表格数据API
 const getTableListApi = async (params) => {
@@ -843,6 +858,14 @@ const initColumnControls = () => {
 
 // 监听 sampleData 变化，刷新数据
 watch(
+  () => props.showGraphInfo,
+  (newVal) => {
+    isImageDrawerOpen.value = false;
+  },
+  { immediate: true }
+);
+
+watch(
   () => props.sampleData,
   (newVal) => {
     console.log(newVal, "newValnewValnewValnewVal");
@@ -915,6 +938,74 @@ defineExpose({
       color: #3562ec !important;
     }
   }
+}
+
+.tab-ybjg-layout {
+  position: relative;
+}
+
+.image-drawer {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: 32px;
+  flex-shrink: 0;
+  border: 1px solid #e5e6eb;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  z-index: 20;
+  transition:
+    width 0.24s ease,
+    background-color 0.24s ease;
+}
+
+.image-drawer-open {
+  width: 332px;
+}
+
+.image-drawer-close {
+  width: 32px;
+  height: 32px;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  overflow: visible;
+}
+
+.image-drawer-toggle {
+  width: 32px;
+  height: 32px;
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: #f8fafc;
+  flex-shrink: 0;
+  border: 1px solid #e5e6eb;
+  border-radius: 999px;
+  box-sizing: border-box;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.image-drawer-toggle-icon {
+  color: #3562ec;
+  font-size: 16px;
+}
+
+.image-drawer-panel {
+  width: 300px;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 // 单元格编辑样式
