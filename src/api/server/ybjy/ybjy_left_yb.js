@@ -31,6 +31,13 @@ export const ybjy_left_ybxxTableList = (data) => {
   });
 };
 
+// 样本检验-左边-保存列表显示顺序 post /system/user/updateCheckGroupOrder
+export const ybjy_left_updateCheckGroupOrder = (data) => {
+  return http.request("post", "/system/user/updateCheckGroupOrder", {
+    data: data
+  });
+};
+
 // 样本检验-左边-拒收退回弹窗查询 post /sampleCheck/getInProgressAndReceived
 export const ybjy_left_getInProgressAndReceived = (data) => {
   return http.request("post", "/sampleCheck/getInProgressAndReceived", {

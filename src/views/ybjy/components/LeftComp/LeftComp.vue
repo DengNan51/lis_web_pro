@@ -363,10 +363,12 @@ import dayjs from "dayjs";
 import { debounce } from "lodash-es";
 
 import {
+  getCurrentUserCheckGroup, //获取当前用户检验组
   acceptSample, // 检验确认
   ybjy_left_generateSampleNo, // 生成样本号
   ybjy_left_ybxxTableList, // 样本列表表格接口
-  ybjy_left_totalNum //样本总数
+  ybjy_left_totalNum, //样本总数
+  ybjy_left_updateCheckGroupOrder //保存列表显示顺序
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { emitter } from "@/utils/eventEmitter.js";
 
@@ -641,6 +643,114 @@ const columnControls = ref([
   { prop: "diagName", label: "诊断", minWidth: 120, visible: true }
 ]);
 
+// 复制列配置，避免直接改动默认列定义
+const cloneColumnControl = (item) => {
+  return {
+    ...item
+  };
+};
+
+// 规范化后端返回的显示顺序，统一按从 1 开始的数字处理
+const normalizeShowOrderList = (showOrderList) => {
+  if (!Array.isArray(showOrderList)) {
+    return [];
+  }
+
+  return showOrderList
+    .map((item) => Number(item))
+    .filter((item) => item > 0);
+};
+
+// 根据后端返回顺序生成列配置，未返回的列隐藏
+const buildColumnControlsByShowOrderList = (showOrderList) => {
+  const orderList = normalizeShowOrderList(showOrderList);
+  const columnMap = new Map(
+    columnControls.value.map((item, index) => {
+      return [index + 1, cloneColumnControl(item)];
+    })
+  );
+  const orderedList = [];
+
+  orderList.forEach((order) => {
+    const currentColumn = columnMap.get(order);
+    if (!currentColumn) {
+      return;
+    }
+
+    orderedList.push({
+      ...currentColumn,
+      visible: true
+    });
+    columnMap.delete(order);
+  });
+
+  columnMap.forEach((item) => {
+    orderedList.push({
+      ...item,
+      visible: false
+    });
+  });
+
+  return orderedList;
+};
+
+// 通过列表首行 showOrderList 同步列顺序
+const syncColumnControlsByShowOrderList = (showOrderList) => {
+  if (!Array.isArray(showOrderList)) {
+    return;
+  }
+
+  columnControlsLocal.value = buildColumnControlsByShowOrderList(showOrderList);
+};
+
+// 取列表首行统一回填列顺序
+const getColumnControlsShowOrderList = () => {
+  return columnControlsLocal.value.reduce((result, item) => {
+    if (!item.visible) {
+      return result;
+    }
+
+    const columnIndex = columnControls.value.findIndex((column) => column.prop == item.prop);
+    if (columnIndex > -1) {
+      result.push(columnIndex + 1);
+    }
+    return result;
+  }, []);
+};
+
+// 保存列顺序和显示状态
+const saveColumnControls = async () => {
+  if (!props.groupId) {
+    return;
+  }
+
+  await ybjy_left_updateCheckGroupOrder({
+    groupId: Number(props.groupId),
+    showOrderList: getColumnControlsShowOrderList()
+  });
+};
+
+// 从当前用户检验组接口读取当前组的列顺序配置
+const loadCurrentGroupColumnControls = async () => {
+  if (!props.groupId) {
+    initColumnControls();
+    return;
+  }
+
+  const res = await getCurrentUserCheckGroup();
+  if (res.code != 200 || !Array.isArray(res.data)) {
+    return;
+  }
+
+  const currentGroup = res.data.find((item) => `${item.id}` == `${props.groupId}`);
+  if (!currentGroup?.showOrderList) {
+    initColumnControls();
+    return;
+  }
+
+  syncColumnControlsByShowOrderList(currentGroup.showOrderList);
+};
+
 // 根据显示配置生成可见列，保留列格式化函数给表格渲染
 const visibleColumns = computed(() => {
   return columnControlsLocal.value
@@ -673,7 +783,7 @@ const getTableListApi = async (params) => {
 
     const res = await ybjy_left_ybxxTableList(requestData);
     await getSampleTotalNum();
-    if (res.code === 200 && res.data) {
+    if (res.code == 200 && res.data) {
       return res;
     }
 
@@ -834,10 +944,16 @@ const handleReceive = async () => {
 // 监听 groupId 变化：清空核收表单输入并重新获取数据
 watch(
   () => props.groupId,
-  (newVal, oldVal) => {
+  async (newVal, oldVal) => {
     if (newVal && newVal !== oldVal) {
+      await loadCurrentGroupColumnControls();
       clearFilters();
       refreshList();
+      return;
+    }
+
+    if (!newVal) {
+      initColumnControls();
     }
   }
 );
@@ -1076,7 +1192,7 @@ const getBaseFormData = async () => {
 onMounted(async () => {
   // refreshList();
   // 初始化列控制数据
-  initColumnControls();
+  await loadCurrentGroupColumnControls();
 });
 
 // 表格行右键事件
@@ -1102,34 +1218,31 @@ const handleContextMenuSelect = (key) => {
 // 列控制相关方法
 // 初始化列控制数据
 const initColumnControls = () => {
-  columnControlsLocal.value = columnControls.value.map((item) => ({
-    ...item
-  }));
+  columnControlsLocal.value = columnControls.value.map((item) => cloneColumnControl(item));
 };
 
 // 切换列控制面板
 const toggleColumnPanel = () => {
-  initColumnControls();
   showColumnPanel.value = !showColumnPanel.value;
 };
 
 // 列可见性变化处理
-const onColumnVisibilityChange = () => {
-  nextTick(() => {
-    if (tableRef.value?.getList) {
-      tableRef.value.getList({}, true);
-    }
-  });
+const onColumnVisibilityChange = async () => {
+  try {
+    await saveColumnControls();
+  } catch (error) {
+    console.error("保存列表显示顺序失败:", error);
+  }
 };
 
 // 列顺序变化处理
-const handleColumnOrderChange = (newOrderedList) => {
+const handleColumnOrderChange = async (newOrderedList) => {
   columnControlsLocal.value = newOrderedList;
-  nextTick(() => {
-    if (tableRef.value?.getList) {
-      tableRef.value.getList({}, true);
-    }
-  });
+  try {
+    await saveColumnControls();
+  } catch (error) {
+    console.error("保存列表显示顺序失败:", error);
+  }
 };
 
 // 暴露方法供父组件调用
