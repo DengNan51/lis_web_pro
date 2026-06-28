@@ -11,11 +11,9 @@
             <template #age>
               <div class="flex align-center gap-[2px]">
                 <!--<el-input v-model="form.age" placeholder="请输入" maxlength="3" :readonly="!isEditable" />-->
-                <!--<el-input v-model="form.age" placeholder="请输入" maxlength="3" :readonly="!isEditable" />-->
                 <!--<el-select v-model="form.ageUnit" placeholder="请选择" :disabled="!isEditable">-->
                 <!--  <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />-->
                 <!--</el-select> -->
-                <el-input v-model="form.age" placeholder="请输入" maxlength="3" />
                 <el-input v-model="form.age" placeholder="请输入" maxlength="3" />
                 <el-select v-model="form.ageUnit" placeholder="请选择" >
                   <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />
