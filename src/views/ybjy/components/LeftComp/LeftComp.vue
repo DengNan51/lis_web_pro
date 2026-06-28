@@ -18,7 +18,7 @@
         <el-collapse v-model="activeCollapse">
           <el-collapse-item name="advanced">
             <template #title="{ isActive }">
-              <div class="search-title flex align-center gap-[12px]" @click.stop>
+              <div class="search-title flex align-center gap-[12px] flex-wrap" @click.stop>
                 <el-select v-model="searchForm.dateType" :clearable="false" class="search-date-type" @change="handleSearch">
                   <el-option v-for="item in selectedOptions.dateTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
@@ -1157,7 +1157,7 @@ defineExpose({
   :deep(.el-collapse-item__header) {
     height: auto;
     line-height: normal;
-    padding: 0;
+    padding: 8px 8px 8px 0;
     border: none;
     background: transparent;
   }
@@ -1231,9 +1231,10 @@ defineExpose({
     align-items: flex-start;
     gap: 8px 12px;
     flex-wrap: wrap;
-    padding-top: 4px;
-    padding-bottom: 4px;
-    margin-bottom: 4px;
+    padding: 4px;
+    //padding-top: 4px;
+    //padding-bottom: 4px;
+    //margin-bottom: 4px;
   }
 
   .search-date-type {
