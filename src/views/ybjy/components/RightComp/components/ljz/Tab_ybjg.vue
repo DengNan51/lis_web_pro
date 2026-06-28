@@ -250,18 +250,18 @@ const btnConfig = computed(() => {
       onClick: () => handleAction("删除项目"),
       disabled
     },
-    {
-      label: "上移",
-      plain: true,
-      onClick: () => handleAction("上移"),
-      disabled
-    },
-    {
-      label: "下移",
-      plain: true,
-      onClick: () => handleAction("下移"),
-      disabled
-    },
+    // {
+    //   label: "上移",
+    //   plain: true,
+    //   onClick: () => handleAction("上移"),
+    //   disabled
+    // },
+    // {
+    //   label: "下移",
+    //   plain: true,
+    //   onClick: () => handleAction("下移"),
+    //   disabled
+    // },
     {
       label: "项目处理",
       isDropdown: true,
