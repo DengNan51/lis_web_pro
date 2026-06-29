@@ -26,6 +26,11 @@ export const reportPassInHIS = (data) => {
     return http.request("post", '/labReport/batchPushReport', { data })
 }
 
+// 根据报告ID列表查询报告简要信息
+export const getLabReportSimpleList = (data) => {
+    return http.request("post", "/labReport/simple/list", { data });
+};
+
 // 保存质控charts图
 export const saveZkCharts = (data) => {
     return http.request('post', '/qcComparison/saveChart', { data })
