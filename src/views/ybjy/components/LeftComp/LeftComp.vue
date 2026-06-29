@@ -73,7 +73,7 @@
             "
             size="small"
           >
-            <span class="cursor-pointer flex items-start pt-[8px]">
+            <span class="cursor-pointer flex items-start pt-[8px] mr-[8px]">
               <span class="mr-1">{{ searchForm.sort == 1 ? "按样本号排序" : "按检验时间排序" }}</span>
               <el-icon>
                 <arrow-down />
