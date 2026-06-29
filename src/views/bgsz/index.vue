@@ -278,7 +278,8 @@ const loadRightDetail = async (currentLabApplyId, currentReportId) => {
   }
   // 右上项目表格接口返回数组，直接按列表渲染
   const detailRes = await getLabApplyItemDetail({
-    labApplyId: currentLabApplyId
+    labApplyId: currentLabApplyId,
+    reportId: currentReportId
   });
   detailList.value = (detailRes.data || []).map((item) => ({
     ...item,
@@ -308,9 +309,7 @@ const loadRightDetail = async (currentLabApplyId, currentReportId) => {
 };
 
 // 行样式函数 - 根据状态设置整行样式
-const getRowStyle = ({ row }) => {
-
-};
+const getRowStyle = ({ row }) => {};
 
 // 获取列表数据
 const getListApi = (params) => {
