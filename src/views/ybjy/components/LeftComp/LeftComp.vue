@@ -210,22 +210,22 @@
           <span>审核人:{{ bottomInfo.finalReviewUserName }}</span>
           <span>选中样本项目数:{{ bottomInfo.selectedCount }}</span>
         </div>
-        <div class="flex items-center gap-[12px] px-[12px] py-[8px]">
-          <span class="flex items-center gap-[8px]">
+        <div class="bottom-status-legend flex items-center gap-[12px] px-[12px] py-[8px]">
+          <span class="bottom-status-item flex items-center gap-[8px]">
             <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="w-[24px] h-[24px]" />
-            基本信息存在
+            <span class="bottom-status-text" title="基本信息存在">基本信息存在</span>
           </span>
-          <span class="flex items-center gap-[8px]">
+          <span class="bottom-status-item flex items-center gap-[8px]">
             <img src="@/assets/image/ybcl_view/icons/绿勾.svg" alt="" class="w-[24px] h-[24px]" />
-            项目检验完成
+            <span class="bottom-status-text" title="项目检验完成">项目检验完成</span>
           </span>
-          <span class="flex items-center gap-[8px]">
+          <span class="bottom-status-item flex items-center gap-[8px]">
             <img src="@/assets/image/ybcl_view/icons/智能审核通过.svg" alt="" class="w-[24px] h-[24px]" />
-            智能审核成功
+            <span class="bottom-status-text" title="智能审核成功">智能审核成功</span>
           </span>
-          <span class="flex items-center gap-[8px]">
+          <span class="bottom-status-item flex items-center gap-[8px]">
             <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="w-[24px] h-[24px]" />
-            智能审核失败
+            <span class="bottom-status-text" title="智能审核失败">智能审核失败</span>
           </span>
           <span class="flex items-center gap-[8px]">
             <el-dropdown>
@@ -1265,7 +1265,7 @@ defineExpose({
 
   :deep(.el-dropdown) {
     height: 100%;
-    padding-top: 8px;
+    //padding-top: 8px;
   }
 
   :deep(.el-checkbox) {
@@ -1490,5 +1490,23 @@ defineExpose({
     color: #fff;
     background: #e37318;
   }
+}
+
+.bottom-status-legend {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.bottom-status-item {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+.bottom-status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>
