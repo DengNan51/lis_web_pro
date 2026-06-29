@@ -169,17 +169,7 @@ const handleConfirmItems = async (rows = []) => {
     return;
   }
 
-  // 分析结果回填
-  const normalizeAnalyzeRefRows = (rows = []) => {
-    return rows.map((row) => ({
-      ...row,
-      itemId: row.id,
-      itemName: row.tname,
-      itemShortName: row.nameShort
-    }));
-  };
-
-  tableData.value = normalizeAnalyzeRefRows(res.data || []);
+  tableData.value = res.data || [];
   if (duplicateCount > 0) {
     ElMessage.warning(`有${duplicateCount}个重复项目，已自动跳过`);
   }
@@ -189,7 +179,10 @@ const handleConfirmItems = async (rows = []) => {
 const buildSubmitRow = (item) => {
   return {
     ...item,
-    id: null
+    id: null,
+    itemId: item.id,
+    itemName: item.tname,
+    itemShortName: item.nameShort
   };
 };
 
