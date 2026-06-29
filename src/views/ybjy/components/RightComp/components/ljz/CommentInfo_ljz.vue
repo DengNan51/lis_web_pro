@@ -6,7 +6,7 @@
       <el-tab-pane label="描述结果" name="bacteria">
         <div class="tab-content">
           <div class="mb-[12px]">
-            <el-input v-model="commentData.resultDescription" type="textarea" :rows="3" placeholder="请输入..." maxlength="500" show-word-limit />
+            <el-input v-model="commentData.resultDescription" type="textarea" :rows="2" placeholder="请输入..." maxlength="500" show-word-limit />
           </div>
           <!-- 操作人信息 -->
           <div class="text-xs text-gray-500 flex items-center felx gap-[12px]">
@@ -21,7 +21,7 @@
       <el-tab-pane label="审核意见" name="review">
         <div class="tab-content">
           <div class="mb-[12px]">
-            <el-input v-model="commentData.auditComment" type="textarea" :rows="3" placeholder="请输入..." maxlength="500" show-word-limit />
+            <el-input v-model="commentData.auditComment" type="textarea" :rows="2" placeholder="请输入..." maxlength="500" show-word-limit />
           </div>
 
           <!-- 操作人信息 -->
@@ -120,8 +120,7 @@ const loadCommentData = async () => {
       // 更新操作人信息
       commentData.operatorUser = res.data.operatorUser;
       commentData.operatorTime = res.data.operatorTime;
-      commentData.id = res.data.id
-
+      commentData.id = res.data.id;
     }
   } catch (error) {
     console.error("加载描述结果/审核意见失败:", error);
@@ -145,7 +144,7 @@ const handleSave = async () => {
   try {
     const saveData = {
       sampleId: props.sampleData.id,
-      id:commentData.id,
+      id: commentData.id,
       resultDescription: commentData.resultDescription,
       auditComment: commentData.auditComment
     };
@@ -168,7 +167,7 @@ const handleSave = async () => {
 
       emit("save", { ...commentData, activeTab: activeTab.value });
       ElMessage.success(`${activeTab.value === "bacteria" ? "描述结果" : "审核意见"}保存成功`);
-        // 保存成功后，重新查询数据刷新
+      // 保存成功后，重新查询数据刷新
       await loadCommentData();
     } else {
       ElMessage.error(res.message || "保存失败");
@@ -207,6 +206,7 @@ onMounted(() => {
 
   .tab-content {
     padding: 8px 0;
+    padding-bottom: 0;
   }
 
   :deep(.el-textarea__inner) {

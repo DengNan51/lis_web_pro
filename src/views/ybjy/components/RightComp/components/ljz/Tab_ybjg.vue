@@ -3,7 +3,7 @@
     <!-- 左侧：主内容区域 -->
     <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
       <!-- 顶部：按钮群 -->
-      <div class="flex-shrink-0 py-[8px]">
+      <div class="flex-shrink-0 py-[8px] pt-0">
         <ButtonsComp :btn-config="btnConfig">
           <template #right>
             <!-- 列控制按钮和弹窗 -->

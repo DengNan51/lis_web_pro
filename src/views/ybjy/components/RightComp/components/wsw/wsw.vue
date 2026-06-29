@@ -1,7 +1,7 @@
 <template>
   <div class="wsw-container h-full flex flex-col overflow-hidden">
     <!-- 标题 -->
-    <div class="px-4 py-3 border-b border-[#e5e6eb] bg-gray-50">
+    <div class="px-4 pt-1 border-b border-[#e5e6eb] bg-gray-50">
       <h3 class="text-base font-semibold">检验项目 【{{ sampleData?.itemName }}】</h3>
     </div>
 
