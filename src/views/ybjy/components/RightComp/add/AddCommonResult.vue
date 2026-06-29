@@ -169,12 +169,11 @@ const handleConfirmItems = async (rows = []) => {
     return;
   }
 
-  // 分析结果回填前统一字段，保持表格和提交数据结构一致
+  // 分析结果回填
   const normalizeAnalyzeRefRows = (rows = []) => {
     return rows.map((row) => ({
       ...row,
-      outerId: row.id,
-      groupItemName: row.tname
+      outerId: row.id
     }));
   };
 
