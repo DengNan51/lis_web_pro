@@ -83,9 +83,9 @@ import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch, nex
 import { ElMessage, ElMessageBox } from "element-plus";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
-import { getFirstUploadReportUrl } from "@/components/templatePrint/composables/reportUploadResult";
 import { canAccessGeneratedReport, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
 import { pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
+import { resolvePrintPreviewReportUrl } from "./utils/printPreviewReport.js";
 import WebSocketClient from "@/utils/ws.js";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
@@ -1278,7 +1278,9 @@ const handleOperationLog = () => {
 };
 
 /**
- * 打印预览（单选场景）- 统一走 PDF 预览；无 reportUrl 时先生成并上传报告
+ * 打印预览（单选场景）
+ * - 强制重新生成 reportUrl，避免历史单页 PDF 掩盖最新分页结果
+ * - 生成成功后统一走 PDF 预览
  */
 const handlePrintPreview = async () => {
   if (!leftClickSampleData.value) {
@@ -1295,35 +1297,18 @@ const handlePrintPreview = async () => {
     ElMessage.warning("该样本不允许生成报告");
     return;
   }
-
-  if (leftClickSampleData.value.reportUrl) {
-    // 后端返回的是 PDF 链接，使用 PDF 打印
-    try {
-      await imagePrintRef.value?.printPdf([leftClickSampleData.value.reportUrl]);
-    } catch (error) {
-      console.error("打印失败:", error);
-      ElMessage.error("打印失败，请检查 PDF 是否可访问");
-    }
-  } else {
-    const sampleId = leftClickSampleData.value.id;
-    const uploadRes = await openTemplatePrint({
-      rowData: leftClickSampleData.value, // 当前选中的单个样本
-      silent: true,
-      silentAction: "upload",
-      uploadPushHis: false, // 打印预览只生成 PDF 地址，不触发 HIS 回传
-      showLoading: true,
-      loadingText: "正在生成报告预览...",
-      idField: "id"
+  try {
+    const { reportUrl } = await resolvePrintPreviewReportUrl(leftClickSampleData.value, {
+      openTemplatePrint
+    }, {
+      forceRegenerate: true
     });
-    const reportUrl = getFirstUploadReportUrl(uploadRes, sampleId);
-
-    if (!reportUrl) {
-      ElMessage.error("报告生成失败，未获取到 PDF 地址");
-      return;
-    }
 
     leftClickSampleData.value.reportUrl = reportUrl;
     await imagePrintRef.value?.printPdf([reportUrl]);
+  } catch (error) {
+    console.error("打印预览失败:", error);
+    ElMessage.error(error?.message || "打印预览失败");
   }
 };
 
