@@ -1,129 +1,16 @@
 import { ElMessage } from 'element-plus';
 import { updateTemplatePrintStatus, reportPassInHIS } from "@/api/server/print";
-import { jsPDF } from 'jspdf';
 import { PDFDocument } from 'pdf-lib';
+import {
+  buildUploadReportParams,
+  convertImagesToPDF
+} from "./reportPdfUpload.js";
 
 /**
  * 打印记录上传 Composable
  * 负责上传打印记录到服务器
  */
 export function usePrintRecordUploader() {
-  /**
-   * 将 PNG 图片通过 Canvas 转换为 JPEG 格式以大幅减小体积
-   * @param {string} base64PNG - base64 格式的 PNG 图片
-   * @param {number} quality - JPEG 压缩质量 (0-1)，默认 0.75
-   * @returns {Promise<string>} JPEG 的 base64 字符串（带 data:image/jpeg 前缀）
-   */
-  const convertToJPEG = (base64PNG, quality = 0.75) => {
-    return new Promise((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext('2d');
-        // 填充白色背景（JPEG 不支持透明通道）
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0);
-        resolve(canvas.toDataURL('image/jpeg', quality));
-      };
-      img.onerror = reject;
-      img.src = base64PNG.startsWith('data:') ? base64PNG : `data:image/png;base64,${base64PNG}`;
-    });
-  };
-
-  const convertImageToPDF = async (base64Image) => {
-    try {
-      // 创建临时图片对象获取尺寸
-      const img = new Image();
-      img.src = base64Image.startsWith('data:') ? base64Image : `data:image/png;base64,${base64Image}`;
-
-      await new Promise((resolve, reject) => {
-        img.onload = resolve;
-        img.onerror = reject;
-      });
-
-      // 计算 PDF 页面尺寸（单位：mm）
-      // A4 纸张：210mm x 297mm
-      const imgWidth = img.width;
-      const imgHeight = img.height;
-      const aspectRatio = imgWidth / imgHeight;
-
-      // 根据图片比例调整 PDF 尺寸
-      let pdfWidth = 210; // A4 宽度
-      let pdfHeight = pdfWidth / aspectRatio;
-
-      // 如果高度超过 A4，则按高度缩放
-      if (pdfHeight > 297) {
-        pdfHeight = 297;
-        pdfWidth = pdfHeight * aspectRatio;
-      }
-
-      // 先将 PNG 转为 JPEG 以大幅减小体积（PNG 无损 → JPEG 有损压缩）
-      const jpegDataUrl = await convertToJPEG(base64Image, 0.75);
-      const jpegBase64Data = jpegDataUrl.replace(/^data:image\/\w+;base64,/, '');
-
-      // 创建 PDF 文档
-      const pdf = new jsPDF({
-        orientation: pdfWidth > pdfHeight ? 'landscape' : 'portrait',
-        unit: 'mm',
-        format: [pdfWidth, pdfHeight]
-      });
-
-      // 使用 JPEG 格式添加图片到 PDF，配合 FAST 压缩
-      pdf.addImage(jpegBase64Data, 'JPEG', 0, 0, pdfWidth, pdfHeight, undefined, 'FAST');
-
-      // 获取 PDF 的 base64 字符串（不带前缀）
-      const pdfBase64 = pdf.output('datauristring').split(',')[1];
-
-      return pdfBase64;
-    } catch (error) {
-      console.error('转换图片为 PDF 失败:', error);
-      throw error;
-    }
-  };
-  /**
-   * 根据 Canvas 实例生成上传报告接口所需的参数。
-   * @param {Object} canvasInstanceMap - Canvas 实例映射
-   * @returns {Promise<Array>} 上传报告参数
-   */
-  const buildUploadReportParams = async (canvasInstanceMap) => {
-    const uploadPromises = [];
-
-    for (const id in canvasInstanceMap) {
-      const { instance } = canvasInstanceMap[id];
-
-      if (instance) {
-        const promise = (async () => {
-          try {
-            const options = instance.command.getOptions();
-            const base64Images = await instance.command.getImage({
-              pixelRatio: options.printPixelRatio || 2
-            });
-
-            if (base64Images && base64Images[0]) {
-              // 后端统一存 PDF，因此先将 Canvas 截图转成 PDF base64。
-              const pdfBase64 = await convertImageToPDF(base64Images[0]);
-
-              return {
-                id,
-                content: pdfBase64
-              };
-            }
-          } catch (error) {
-            console.error(`获取 id ${id} 的图片失败:`, error);
-            return null;
-          }
-        })();
-
-        uploadPromises.push(promise);
-      }
-    }
-
-    const results = await Promise.all(uploadPromises);
-    return results.filter(item => item !== null);
-  };
 
   /**
    * 批量上传打印记录
@@ -223,7 +110,7 @@ export function usePrintRecordUploader() {
   return {
     buildUploadReportParams,
     uploadPrintRecords,
-    convertImageToPDF,
+    convertImageToPDF: convertImagesToPDF,
     mergePDFs
   };
 }
