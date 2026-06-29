@@ -202,7 +202,7 @@ const getListApi = async (params) => {
 };
 
 const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+  tableRef.value?.getList();
   getTagCountData();
 };
 
@@ -215,7 +215,8 @@ const handleReset = () => {
     deliveryOrg: "",
     hospital: ""
   });
-  handleSearch();
+  tableRef.value?.getList({}, true);
+  getTagCountData();
 };
 
 const handleSelectionChange = (selection) => {

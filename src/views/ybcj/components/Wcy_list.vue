@@ -295,7 +295,7 @@ const getTagCountData = async () => {
 };
 // 查询
 const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+  tableRef.value?.getList();
   getTagCountData();
 };
 
@@ -308,7 +308,8 @@ const handleReset = () => {
     dept: "",
     wardCode: ""
   });
-  handleSearch();
+  tableRef.value?.getList({}, true);
+  getTagCountData();
 };
 
 // 选择变化

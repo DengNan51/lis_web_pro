@@ -205,7 +205,7 @@ const getTagCountData = async () => {
 };
 
 const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+  tableRef.value?.getList();
   getTagCountData();
 };
 
@@ -221,7 +221,8 @@ const handleReset = () => {
     receiveType: "",
     dept: ""
   });
-  handleSearch();
+  tableRef.value?.getList({}, true);
+  getTagCountData();
 };
 
 // 查看签收失败

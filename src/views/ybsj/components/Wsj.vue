@@ -238,7 +238,7 @@ const getTagCount = async () => {
 
 // 查询
 const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+  tableRef.value?.getList();
   getTagCount();
 };
 
@@ -251,7 +251,8 @@ const handleReset = () => {
     deptId: "",
     wardCode: ""
   });
-  handleSearch();
+  tableRef.value?.getList({}, true);
+  getTagCount();
 };
 
 const handleRefresh = () => {

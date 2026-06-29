@@ -218,7 +218,7 @@ const getTagCountData = async () => {
 };
 
 const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+  tableRef.value?.getList();
   getTagCountData();
 };
 
@@ -230,7 +230,8 @@ const handleReset = () => {
     dept: "",
     wardCode: ""
   });
-  handleSearch();
+  tableRef.value?.getList({}, true);
+  getTagCountData();
 };
 
 const handleSelectionChange = (selection) => {
