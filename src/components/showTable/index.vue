@@ -43,6 +43,7 @@ const columns = [
         :row-key="props.rowKey"
         :stripe="props.stripe"
         :border="props.border"
+        :scrollbar-always-on="true"
         :show-header="props.showHeader"
         :highlight-current-row="props.highlightCurrentRow"
         :row-style="props.rowStyle"
