@@ -135,18 +135,21 @@ const handleConfirmItems = async (rows = []) => {
   }
 
   const nextTableData = tableData.value.map((item) => ({ ...item }));
-  const ids = new Set(nextTableData.map((item) => item.id));
+  // 统一按外层项目 id 去重
+  const ids = new Set(nextTableData.map((item) => item.outerId).filter((id) => id));
   let duplicateCount = 0;
   for (let i = 0; i < rows?.length; i++) {
-    const id = rows?.[i]?.id;
+    const id = rows?.[i]?.outerId;
     if (ids.has(id)) {
       duplicateCount += 1;
       continue;
     }
-    nextTableData.push({ ...rows[i], itemId: id });
+    ids.add(id);
+    nextTableData.push({ ...rows[i] });
   }
 
-  const itemIds = nextTableData.map((item) => item.itemId || item.id).filter((id) => id);
+  // itemIds 统一取外层项目 id
+  const itemIds = nextTableData.map((item) => item.outerId).filter((id) => id);
   if (itemIds.length == 0) {
     tableData.value = nextTableData;
     return;
@@ -170,7 +173,7 @@ const handleConfirmItems = async (rows = []) => {
   const normalizeAnalyzeRefRows = (rows = []) => {
     return rows.map((row) => ({
       ...row,
-      itemId: row.id,
+      outerId: row.id,
       groupItemName: row.tname
     }));
   };

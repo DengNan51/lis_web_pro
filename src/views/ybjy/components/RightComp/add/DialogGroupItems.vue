@@ -108,12 +108,12 @@ const handleConfirm = () => {
     return;
   }
   confirmLoading.value = true;
-  // 根据项目类型组装提交数据：单项取外层，其他类型取内层 itemList
+  // 根据项目类型组装提交数据：统一透传外层 id，供上层分析参考值时使用
   const submitList = selectedRows.value.flatMap((row) => {
     if (row.typeFlag == 1) {
-      return [{ ...row, groupItemName: row.tname }];
+      return [{ ...row, outerId: row.id, groupItemName: row.tname }];
     }
-    return row.itemList?.map((item) => ({ ...item, groupItemName: row.tname }));
+    return row.itemList?.map((item) => ({ ...item, outerId: row.id, groupItemName: row.tname }));
   });
   emits("confirm", submitList);
   confirmLoading.value = false;
