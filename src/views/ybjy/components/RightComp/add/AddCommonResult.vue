@@ -135,18 +135,21 @@ const handleConfirmItems = async (rows = []) => {
   }
 
   const nextTableData = tableData.value.map((item) => ({ ...item }));
-  const ids = new Set(nextTableData.map((item) => item.id));
+  // 统一按外层项目 id 去重
+  const ids = new Set(nextTableData.map((item) => item.outerId).filter((id) => id));
   let duplicateCount = 0;
   for (let i = 0; i < rows?.length; i++) {
-    const id = rows?.[i]?.id;
+    const id = rows?.[i]?.outerId;
     if (ids.has(id)) {
       duplicateCount += 1;
       continue;
     }
-    nextTableData.push({ ...rows[i], itemId: id });
+    ids.add(id);
+    nextTableData.push({ ...rows[i] });
   }
 
-  const itemIds = nextTableData.map((item) => item.itemId || item.id).filter((id) => id);
+  // itemIds 统一取外层项目 id
+  const itemIds = nextTableData.map((item) => item.outerId).filter((id) => id);
   if (itemIds.length == 0) {
     tableData.value = nextTableData;
     return;
@@ -166,27 +169,10 @@ const handleConfirmItems = async (rows = []) => {
     return;
   }
 
-  // 分析结果回填前统一字段，保持表格和提交数据结构一致
-  const normalizeAnalyzeRefRows = (rows = []) => {
-    return rows.map((row) => ({
-      ...row,
-      itemId: row.id,
-      groupItemName: row.tname
-    }));
-  };
-
-  tableData.value = normalizeAnalyzeRefRows(res.data || []);
+  tableData.value = res.data || [];
   if (duplicateCount > 0) {
     ElMessage.warning(`有${duplicateCount}个重复项目，已自动跳过`);
   }
-};
-
-// 生成提交行数据，保留页面编辑态字段，仅在提交时清空主键
-const buildSubmitRow = (item) => {
-  return {
-    ...item,
-    id: null
-  };
 };
 
 // 删除一行
@@ -205,7 +191,15 @@ const handleMoveRow = (index, direction) => {
 
 // 导出新增态结果数据
 const getSubmitPayload = () => {
-  return tableData.value.map((item) => buildSubmitRow(item));
+  return tableData.value.map((item) => {
+    return {
+      ...item,
+      id: null,
+      itemId: item.id,
+      itemName: item.tname,
+      itemShortName: item.nameShort
+    };
+  });
 };
 
 defineExpose({

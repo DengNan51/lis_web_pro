@@ -3,7 +3,7 @@
     <!-- 左侧：主内容区域 -->
     <div class="flex-1 flex flex-col overflow-hidden">
       <!-- 顶部：按钮群 -->
-      <div class="flex-shrink-0 py-[8px]">
+      <div class="flex-shrink-0 py-[8px] pt-0">
         <ButtonsComp :btn-config="btnConfig"></ButtonsComp>
       </div>
       <!-- 中间：表格 -->
