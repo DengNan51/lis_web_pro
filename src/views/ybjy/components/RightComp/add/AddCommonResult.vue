@@ -175,17 +175,6 @@ const handleConfirmItems = async (rows = []) => {
   }
 };
 
-// 生成提交行数据，保留页面编辑态字段，仅在提交时清空主键
-const buildSubmitRow = (item) => {
-  return {
-    ...item,
-    id: null,
-    itemId: item.id,
-    itemName: item.tname,
-    itemShortName: item.nameShort
-  };
-};
-
 // 删除一行
 const handleDeleteRow = (index) => {
   tableData.value.splice(index, 1);
@@ -202,7 +191,15 @@ const handleMoveRow = (index, direction) => {
 
 // 导出新增态结果数据
 const getSubmitPayload = () => {
-  return tableData.value.map((item) => buildSubmitRow(item));
+  return tableData.value.map((item) => {
+    return {
+      ...item,
+      id: null,
+      itemId: item.id,
+      itemName: item.tname,
+      itemShortName: item.nameShort
+    };
+  });
 };
 
 defineExpose({
