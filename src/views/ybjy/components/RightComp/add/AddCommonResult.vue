@@ -173,7 +173,9 @@ const handleConfirmItems = async (rows = []) => {
   const normalizeAnalyzeRefRows = (rows = []) => {
     return rows.map((row) => ({
       ...row,
-      outerId: row.id
+      itemId: row.id,
+      itemName: row.tname,
+      itemShortName: row.nameShort
     }));
   };
 
