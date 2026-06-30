@@ -33,22 +33,20 @@
             </template>
             <!-- 右侧高级搜索按钮 -->
             <template #icon="{ isActive }">
-              <span class="text-[#3562EC] flex-shrink-0 mt-[4px]" style="line-height: 32px">
+              <span class="text-[#3562EC] flex-shrink-0" style="line-height: 32px">
                 {{ isActive ? "收起" : "高级搜索" }}
               </span>
             </template>
             <!-- 高级内容搜索表单 -->
-            <div class="flex gap-[12px] flex-wrap">
-              <div class="flex gap-[12px]">
+            <div class="flex gap-[8px] flex-wrap pb-[8px]">
+                <el-radio-group v-if="showTodayInAdvanced" v-model="searchForm.today" size="default" @change="handleSearch">
+                  <el-radio v-for="item in selectedOptions.dateRangeOptions" :key="item.value" :label="item.label" :value="item.value" />
+                </el-radio-group>
                 <el-select v-model="searchForm.queryType" clearable class="search-query-type" @change="handleSearch">
                   <el-option v-for="item in selectedOptions.queryTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
                 <el-input v-model="searchForm.keyword" placeholder="请输入" class="search-keyword" :suffix-icon="Search" @input="handleSearch" clearable></el-input>
                 <el-checkbox v-model="searchForm.fuzzy" :true-value="1" :false-value="0" label="模糊匹配" class="mr-[4px]" @change="handleSearch" />
-              </div>
-              <el-radio-group v-if="showTodayInAdvanced" v-model="searchForm.today" size="default" @change="handleSearch">
-                <el-radio v-for="item in selectedOptions.dateRangeOptions" :key="item.value" :label="item.label" :value="item.value" />
-              </el-radio-group>
             </div>
           </el-collapse-item>
         </el-collapse>
@@ -1376,7 +1374,6 @@ defineExpose({
     align-items: flex-start;
     gap: 8px 12px;
     flex-wrap: wrap;
-    padding: 4px;
     //padding-top: 4px;
     //padding-bottom: 4px;
     //margin-bottom: 4px;
