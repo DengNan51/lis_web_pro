@@ -135,7 +135,8 @@
           :isShowSelection="true"
           :row-click-to-select="true"
           :row-click-single-select="true"
-          selection-width="40px"
+          selection-width="30px"
+          :indexType="false"
           @handleRowClick="handleRowClick"
           @handleSelectionChange="handleSelectionChange"
           @row-contextmenu="handleRowContextMenu"
@@ -617,15 +618,17 @@ const contextMenuItems = [
 
 // 表格列控制配置（使用后端返回字段名，默认显示前面常用列）
 const columnControls = ref([
-  { prop: "urgentFlag", label: "急", minWidth: 40, visible: true },
-  { prop: "statusList", label: "状态", width: 160, showOverflowTooltip: false, visible: true },
+  { prop: "urgentFlag", label: "急", minWidth: 30, visible: true },
   { prop: "sampleNo", label: "样本号", minWidth: 55, visible: true },
+  { prop: "statusList", label: "状态", width: 160, showOverflowTooltip: false, visible: true },
+  { prop: "visitTypeName", label: "就诊类型", minWidth: 120, visible: true },
+  { prop: "patientName", label: "姓名", minWidth: 120, visible: true },
+  { prop: "itemName", label: "检验项目", minWidth: 120, visible: true },
   { prop: "checkDate", label: "检验日期", minWidth: 130, visible: true },
   // { prop: "inspectionTime", label: "检验时间", minWidth: 110, visible: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100, visible: true },
   { prop: "barCode", label: "条码号", minWidth: 120, visible: true },
 
-  { prop: "itemName", label: "检验项目", minWidth: 120, visible: true },
   { prop: "labApplyItems", label: "医嘱项目", minWidth: 120, visible: true },
 
   { prop: "receiveTime", label: "接收时间", minWidth: 120, visible: true },
@@ -649,7 +652,6 @@ const columnControls = ref([
   { prop: "medicalRecordNo", label: "病案号", minWidth: 120, visible: true },
   { prop: "applyUserName", label: "申请医师", minWidth: 120, visible: true },
   { prop: "applyCode", label: "申请单号", minWidth: 120, visible: true },
-  { prop: "visitTypeName", label: "就诊类型", minWidth: 120, visible: true },
   { prop: "phone", label: "联系电话", minWidth: 120, visible: true },
   { prop: "diagName", label: "诊断", minWidth: 120, visible: true }
 ]);
