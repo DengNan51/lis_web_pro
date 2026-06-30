@@ -60,7 +60,7 @@ let resolveOpenPromise = null;
 
 // ==================== Composables ====================
 const { getTplTemplate, getDataSetData } = useTemplateLoader();
-const { getValueByPath, getBindingValue, setControlValueList, splitDataForColumns } = useDataProcessor();
+const { getValueByPath, getBindingValue, setControlValueList } = useDataProcessor();
 const { localForm, traverse, replaceImage: replaceImageFn } = useImageProcessor();
 const { 
   canvasInstanceMap, 
@@ -165,11 +165,9 @@ const initEditor = async () => {
       searchParams: queryParams.value.searchParams || {},
       getTplTemplate,
       getDataSetData,
-      getBindingValue,
       setControlValueList,
       traverse,
-      replaceImage: replaceImageWrapper,
-      splitDataForColumns
+      replaceImage: replaceImageWrapper
     });
 
     // 静默模式：渲染完成后根据 silentAction 自动执行
