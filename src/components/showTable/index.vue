@@ -74,7 +74,9 @@ const columns = [
         </template>
 
         <template #empty>
-          <el-empty :description="props.emptyDescription || '暂无数据'" />
+          <slot name="empty">
+            <el-empty :description="props.emptyDescription || '暂无数据'" />
+          </slot>
         </template>
       </el-table>
     </div>
