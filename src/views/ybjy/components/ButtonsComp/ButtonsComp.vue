@@ -16,7 +16,7 @@
           <el-dropdown v-if="btn.isDropdown" @command="(command) => handleDropdownCommand(command, btn)" v-bind="btn.dropdownProps">
             <div class="btn-item" :class="{ 'has-badge': btn.badgeCount }">
               <img v-if="styleType === 'img' && btn.url" :src="getImageUrl(btn.url)" alt="" class="btn-img" />
-              <el-button :type="btn.type || 'default'" :plain="btn.plain" :disabled="btn.disabled" :link="styleType === 'img'" :loading="btn.loading" v-bind="mergeButtonProps(btn.buttonProps)">
+              <el-button size="small" :type="btn.type || 'default'" :plain="btn.plain" :disabled="btn.disabled" :link="styleType === 'img'" :loading="btn.loading" v-bind="mergeButtonProps(btn.buttonProps)">
                 {{ btn.label }}
                 <el-icon class="el-icon--right"><arrow-down /></el-icon>
               </el-button>
@@ -34,7 +34,7 @@
           <!-- 普通按钮 -->
           <div v-else class="btn-item" :class="{ 'is-disabled': btn.disabled, 'has-badge': btn.badgeCount }" @click.stop="btn.onClick">
             <img v-if="styleType === 'img' && btn.url" :src="getImageUrl(btn.url)" alt="" class="btn-img" />
-            <el-button :type="btn.type || 'default'" :plain="btn.plain" :disabled="btn.disabled" :link="styleType === 'img'" :loading="btn.loading" v-bind="mergeButtonProps(btn.buttonProps)">
+            <el-button size="small" :type="btn.type || 'default'" :plain="btn.plain" :disabled="btn.disabled" :link="styleType === 'img'" :loading="btn.loading" v-bind="mergeButtonProps(btn.buttonProps)">
               {{ btn.label }}
             </el-button>
             <span v-if="btn.badgeCount" class="btn-corner-badge">{{ btn.badgeCount }}</span>
@@ -156,11 +156,18 @@ const getImageUrl = (url) => {
   }
 
   :deep(.el-button) {
-    height: 32px;
-    padding: 0 15px;
+    height: 24px;
+    padding: 0 11px;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+
+    .el-icon--right {
+      margin-left: 0;
+      width: 24px;
+      height: 24px;
+      font-size: 12px;
+    }
 
     .btn-icon {
       width: 16px;
@@ -178,8 +185,8 @@ const getImageUrl = (url) => {
   &.img-style {
     // 按钮容器样式（图标+文字的包装div）
     .btn-item {
-      height: 32px;
-      padding: 0 10px;
+      height: 24px;
+      padding: 0 8px;
       border-radius: 6px;
       cursor: pointer;
       transition: all 0.2s;
@@ -198,9 +205,9 @@ const getImageUrl = (url) => {
 
       // 图标样式
       .btn-img {
-        width: 28px;
-        height: 28px;
-        margin-right: 6px;
+        width: 20px;
+        height: 20px;
+        margin-right: 4px;
         flex-shrink: 0;
         transition: opacity 0.2s;
       }
@@ -285,6 +292,9 @@ const getImageUrl = (url) => {
       // 下拉图标样式
       .el-icon--right {
         margin-left: 2px;
+        width: 24px;
+        height: 24px;
+        font-size: 12px;
       }
 
       // 覆盖所有 type 样式

@@ -1,5 +1,5 @@
 <template>
-  <div class="tab-ybjg-layout h-full flex overflow-hidden p-[12px]">
+  <div class="tab-ybjg-layout h-full flex overflow-hidden p-[12px] pt-[8px]">
     <!-- 左侧：主内容区域 -->
     <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
       <!-- 顶部：按钮群 -->
@@ -10,7 +10,7 @@
             <el-popover :visible="showColumnPanel" placement="bottom-start" :width="280" trigger="click" :teleported="false" @hide="showColumnPanel = false">
               <template #reference>
                 <!-- <el-button type="primary" size="small" @click="toggleColumnPanel">显示列</el-button> -->
-                <div class="border border-[#e5e6eb] rounded-md cursor-pointer border-solid w-[32px] h-[32px] flex items-center justify-center" @click="toggleColumnPanel">
+                <div class="border border-[#e5e6eb] rounded-md cursor-pointer border-solid w-[24px] h-[24px] flex items-center justify-center" @click="toggleColumnPanel">
                   <img src="@/assets/image/ybcl_view/icons/列表排序.svg" alt="" class="w-[12px] h-[12px]" />
                 </div>
               </template>
@@ -978,8 +978,8 @@ defineExpose({
 }
 
 .image-drawer-toggle {
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
   position: absolute;
   top: 50%;
   right: 0;
@@ -997,6 +997,8 @@ defineExpose({
 }
 
 .image-drawer-toggle-icon {
+  width: 24px;
+  height: 24px;
   color: #3562ec;
   font-size: 16px;
 }
