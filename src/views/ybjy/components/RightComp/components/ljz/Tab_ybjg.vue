@@ -10,7 +10,7 @@
             <el-popover :visible="showColumnPanel" placement="bottom-start" :width="280" trigger="click" :teleported="false" @hide="showColumnPanel = false">
               <template #reference>
                 <!-- <el-button type="primary" size="small" @click="toggleColumnPanel">显示列</el-button> -->
-                <div class="border border-[#e5e6eb] rounded-md cursor-pointer border-solid w-[24px] h-[24px] flex items-center justify-center" @click="toggleColumnPanel">
+                <div class="border border-[#e5e6eb] rounded-md cursor-pointer border-solid w-[32px] h-[32px] flex items-center justify-center" @click="toggleColumnPanel">
                   <img src="@/assets/image/ybcl_view/icons/列表排序.svg" alt="" class="w-[12px] h-[12px]" />
                 </div>
               </template>
