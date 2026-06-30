@@ -22,6 +22,7 @@
             :group-id="selectedGroup.groupId"
             :group-type="selectedGroup.groupType"
             :show-sample-info="showSampleInfo"
+            :left-info-width="leftInfoWidth"
             :is-add-status="isAddStatus"
             :is-edit-bar-code="isEditBarCode"
             :is-edit-audit-time="isEditAuditTime"
@@ -174,12 +175,20 @@ const { groupDicts, getGroupDictList } = useGroupSystemCodesDicts(
 // 显示样本信息（默认勾选）
 const showSampleInfo = ref(true);
 
-// 屏幕宽度，用于控制 1680 以下的左侧面板尺寸
+// 屏幕宽度，用于控制左侧样本信息栏尺寸
 const screenWidth = ref(window.innerWidth);
 
-// 左侧面板尺寸，1680 以下各减 40px
+// 左侧样本信息栏宽度，1680 分界，保证父子组件共用同一来源
+const leftInfoWidth = computed(() => {
+  return screenWidth.value > 1680 ? "272px" : "232px";
+});
+
+// 左侧固定区域宽度，保持外层总宽度 = 固定区域 + 样本信息栏宽度
+const leftFixedWidth = ref(481);
+
+// 左侧面板尺寸，和左侧样本信息栏宽度联动
 const splitterSize = computed(() => {
-  return screenWidth.value < 1680 ? (showSampleInfo.value ? "713px" : "441px") : showSampleInfo.value ? "753px" : "481px";
+  return `${leftFixedWidth.value + (showSampleInfo.value ? Number.parseInt(leftInfoWidth.value) : 0)}px`;
 });
 
 // 显示图形信息

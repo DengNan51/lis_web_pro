@@ -346,7 +346,7 @@
     </div>
 
     <!-- 右侧：样本基本信息（根据 showSampleInfo 控制显示） -->
-    <div v-if="showSampleInfo" class="sample-info-panel h-full overflow-hidden flex-shrink-0">
+    <div v-if="showSampleInfo" class="sample-info-panel h-full overflow-hidden flex-shrink-0" :style="{ width: props.leftInfoWidth }">
       <YbBaseInfo ref="ybBaseInfoRef" :sample-data="tableClickRow" :groupId="props.groupId" :groupType="props.groupType" :isEditBarCode="props.isEditBarCode" :isEditAuditTime="props.isEditAuditTime" :is-add-status="isAddStatus" />
     </div>
 
@@ -380,6 +380,10 @@ const props = defineProps({
   showSampleInfo: {
     type: Boolean,
     default: true
+  },
+  leftInfoWidth: {
+    type: String,
+    default: "272px"
   },
   groupId: {
     type: [String, Number],
@@ -1287,8 +1291,6 @@ defineExpose({
 
 <style scoped lang="scss">
 .left-comp {
-  --yb-base-info-width: 272px;
-
   :deep(.el-dropdown) {
     height: 100%;
     //padding-top: 8px;
@@ -1319,8 +1321,7 @@ defineExpose({
 
 .sample-info-panel {
   // 样本信息是辅助栏，固定为紧凑宽度，避免挤压左侧列表时仍保留表单可读性。
-  width: var(--yb-base-info-width);
-  //min-width: var(--yb-base-info-width);
+  //min-width: 272px;
 }
 
 .receive-sample-no {
@@ -1349,10 +1350,6 @@ defineExpose({
 
 // 低分辨率时收紧左侧筛选区，避免顶部内容被挤出视口
 @media (max-width: 1680px) {
-  .left-comp {
-    --yb-base-info-width: 232px;
-  }
-
   .receive-bar {
     gap: 8px;
     padding-top: 6px;
