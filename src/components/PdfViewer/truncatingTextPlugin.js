@@ -2,6 +2,7 @@ import { b64toUint8Array, getDefaultFont, getFallbackFontName, mm2pt } from '@pd
 import { multiVariableText, text } from '@pdfme/schemas'
 
 const TRUNCATE_OVERFLOW_KEY = 'truncateOverflow'
+const TRUNCATE_MAX_LINES = 2
 
 const isTruncateOverflowEnabled = (schema = {}) => schema[TRUNCATE_OVERFLOW_KEY] === true
 
@@ -82,8 +83,11 @@ const applyTruncateOverflowUi = ({ schema, rootElement }) => {
       width: '100%',
       overflow: 'hidden',
       textOverflow: 'clip',
-      whiteSpace: 'nowrap',
-      wordBreak: 'normal',
+      whiteSpace: 'normal',
+      wordBreak: 'break-word',
+      display: '-webkit-box',
+      WebkitBoxOrient: 'vertical',
+      WebkitLineClamp: String(TRUNCATE_MAX_LINES),
     })
   }
 }
@@ -150,17 +154,40 @@ const truncateLineToWidth = ({ value, pdfFont, fontSize, characterSpacing, boxWi
   return chars.slice(0, low).join('').trimEnd()
 }
 
+const splitTextToLimitedLines = ({ value, pdfFont, fontSize, characterSpacing, boxWidthInPt }) => {
+  if (!value || boxWidthInPt <= 0) return []
+
+  const lines = []
+  let remaining = String(value ?? '').replace(/\r\n|\r|\n|\f|\u000B/g, '')
+
+  while (remaining && lines.length < TRUNCATE_MAX_LINES) {
+    const line = truncateLineToWidth({
+      value: remaining,
+      pdfFont,
+      fontSize,
+      characterSpacing,
+      boxWidthInPt,
+    })
+
+    if (!line) break
+
+    lines.push(line)
+    remaining = remaining.slice(Array.from(line).length).trimStart()
+  }
+
+  return lines
+}
+
 const truncateValueToBox = async ({ value, schema, options, pdfDoc, cache }) => {
-  const firstLine = String(value ?? '').split(/\r\n|\r|\n|\f|\u000B/g)[0] || ''
   const pdfFont = await getPdfFont({ schema, options, pdfDoc, cache })
 
-  return truncateLineToWidth({
-    value: firstLine,
+  return splitTextToLimitedLines({
+    value,
     pdfFont,
     fontSize: schema.fontSize || 12,
     characterSpacing: schema.characterSpacing || 0,
     boxWidthInPt: mm2pt(schema.width || 0),
-  })
+  }).join('\n')
 }
 
 const substituteVariables = (textValue, variablesIn) => {
