@@ -2,8 +2,8 @@
   <div class="comment-info bg-white border border-[#e5e6eb] rounded-md">
     <!-- tabs右侧操作区 -->
     <div class="tabs-extra text-xs text-gray-500 flex items-center gap-[12px]">
-      <div>操作人:{{ commentData.operatorUser }}</div>
-      <div>操作时间:{{ commentData.operatorTime }}</div>
+      <div class="info-text">操作人:{{ commentData.operatorUser || "  " }}</div>
+      <div class="info-text">操作时间:{{ commentData.operatorTime || "  " }}</div>
       <el-button size="small" type="primary" @click="handleSave">保存</el-button>
     </div>
     <!-- Tabs切换 -->
@@ -183,9 +183,13 @@ onMounted(() => {
 
   .tabs-extra {
     position: absolute;
-    top: 6px;
-    right: 12px;
+    top: 8px;
+    right: 0px;
     z-index: 2;
+
+    .info-text {
+      min-width: 80px;
+    }
   }
 
   :deep(.el-tabs__header) {

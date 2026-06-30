@@ -621,7 +621,7 @@ const columnControls = ref([
   { prop: "urgentFlag", label: "急", minWidth: 30, visible: true },
   { prop: "sampleNo", label: "样本号", minWidth: 55, visible: true },
   { prop: "statusList", label: "状态", width: 160, showOverflowTooltip: false, visible: true },
-  { prop: "visitTypeName", label: "就诊类型", minWidth: 120, visible: true },
+  { prop: "visitTypeName", label: "就诊类型", minWidth: 70, visible: true },
   { prop: "patientName", label: "姓名", minWidth: 120, visible: true },
   { prop: "itemName", label: "检验项目", minWidth: 120, visible: true },
   { prop: "checkDate", label: "检验日期", minWidth: 130, visible: true },
