@@ -1,41 +1,5 @@
 import { ElMessage } from 'element-plus';
-import { getTopHalfA4ImagePlacement } from './printBookletLayout.js';
-
-const isHorizontalPrint = (options = {}) => {
-  return options?.paperDirection === 'horizontal';
-};
-
-const loadPrintImage = (base64) => {
-  return new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('print image load failed'));
-    image.src = base64;
-  });
-};
-
-const composeTopHalfA4Image = async (base64) => {
-  const image = await loadPrintImage(base64);
-  const imageWidth = image.naturalWidth || image.width;
-  const imageHeight = image.naturalHeight || image.height;
-  const placement = getTopHalfA4ImagePlacement({ imageWidth, imageHeight });
-  const canvas = document.createElement('canvas');
-  canvas.width = placement.pageWidth;
-  canvas.height = placement.pageHeight;
-
-  const ctx = canvas.getContext('2d');
-  if (!ctx) {
-    throw new Error('print compose canvas context unavailable');
-  }
-
-  ctx.fillStyle = '#FFFFFF';
-  ctx.fillRect(0, 0, placement.pageWidth, placement.pageHeight);
-  ctx.drawImage(image, placement.drawX, placement.drawY, placement.drawWidth, placement.drawHeight);
-
-  console.log('[print-compose] top-half', placement);
-
-  return canvas.toDataURL('image/png');
-};
+import { composeTopHalfA4Images, isHorizontalPrint } from './printBookletLayout.js';
 
 const waitForPrintImages = (doc) => {
   const images = Array.from(doc.images || []);
@@ -169,9 +133,7 @@ export function usePrinter() {
               throw new Error('print image list is empty');
             }
 
-            const composedBase64List = await Promise.all(
-              base64List.map((base64) => composeTopHalfA4Image(base64))
-            );
+            const composedBase64List = await composeTopHalfA4Images(base64List);
 
             await printPortraitImages(composedBase64List);
             console.log('[print-compose] done', { pageCount: composedBase64List.length });
