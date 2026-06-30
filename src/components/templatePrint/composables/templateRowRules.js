@@ -39,6 +39,24 @@ const splitDataSetIds = (datasetId) => {
     .filter(Boolean);
 };
 
+export const getArrayDataRowCount = (value) => {
+  if (!Array.isArray(value)) {
+    return 0;
+  }
+
+  if (value.length === 1 && value[0] && typeof value[0] === 'object' && !Array.isArray(value[0])) {
+    const nestedArrayLengths = Object.values(value[0])
+      .filter((item) => Array.isArray(item))
+      .map((item) => item.length);
+
+    if (nestedArrayLengths.length > 0) {
+      return Math.max(...nestedArrayLengths);
+    }
+  }
+
+  return value.length;
+};
+
 export const getAllDataSetRowCount = (dataObj) => {
   if (!dataObj || typeof dataObj !== 'object') {
     return 0;
@@ -46,7 +64,7 @@ export const getAllDataSetRowCount = (dataObj) => {
 
   return Object.keys(dataObj).reduce((totalRows, key) => {
     const rowData = dataObj[key];
-    return Array.isArray(rowData) ? totalRows + rowData.length : totalRows;
+    return totalRows + getArrayDataRowCount(rowData);
   }, 0);
 };
 
@@ -58,7 +76,7 @@ export const getDataSetRowCount = (dataObj, datasetId) => {
 
   return dataSetIds.reduce((totalRows, id) => {
     const rowData = dataObj?.[id];
-    return Array.isArray(rowData) ? totalRows + rowData.length : totalRows;
+    return totalRows + getArrayDataRowCount(rowData);
   }, 0);
 };
 
@@ -84,6 +102,23 @@ export const getRuleRowCount = (dataObj, ruleConfig) => {
 };
 
 export const DEFAULT_MISSING_IMAGE_GROUP_LINE = 15;
+export const FIXED_GROUP_LINE_CONFIG = {
+  withImage: '12',
+  withoutImage: '18'
+};
+
+export const toPositiveGroupLine = (value) => {
+  const numberValue = Number(value);
+  return Number.isFinite(numberValue) && numberValue > 0 ? Math.floor(numberValue) : null;
+};
+
+const getImageGroupLineMode = (imageState = {}) => {
+  return imageState.hasImageBinding && !imageState.hasImageData ? 'withoutImage' : 'withImage';
+};
+
+const getFixedGroupLine = (imageState = {}) => {
+  return toPositiveGroupLine(FIXED_GROUP_LINE_CONFIG[getImageGroupLineMode(imageState)]);
+};
 
 const parseBooleanConfig = (value, defaultValue = false) => {
   if (value === undefined || value === null || value === '') {
@@ -96,13 +131,10 @@ const parseBooleanConfig = (value, defaultValue = false) => {
 export const getMissingImageGroupLine = (config) => {
   const imageRule = config?.imageRule || {};
   const enabled = parseBooleanConfig(imageRule.enabled, true);
-  const groupLine = Number(imageRule.groupLine);
 
   return {
     enabled,
-    groupLine: Number.isFinite(groupLine) && groupLine > 0
-      ? groupLine
-      : DEFAULT_MISSING_IMAGE_GROUP_LINE
+    groupLine: toPositiveGroupLine(imageRule.groupLine) || DEFAULT_MISSING_IMAGE_GROUP_LINE
   };
 };
 
@@ -188,6 +220,80 @@ const defaultGetBindingValue = (data, dataSourceName, bindingPath) => {
   }, targetData);
 };
 
+const getValueByPath = (dataObj, path) => {
+  if (!dataObj || !path) {
+    return undefined;
+  }
+
+  return String(path)
+    .split('.')
+    .reduce((result, key) => {
+      if (result === null || result === undefined) {
+        return undefined;
+      }
+      return result[key];
+    }, dataObj);
+};
+
+export const getImageBindingValues = (data, dataSourceName, bindingPath) => {
+  if (!data || !bindingPath) {
+    return [];
+  }
+
+  const targetData = dataSourceName ? data[dataSourceName] : data;
+  if (targetData === undefined || targetData === null) {
+    return [];
+  }
+
+  if (Array.isArray(targetData)) {
+    return targetData.map((record) => getValueByPath(record, bindingPath));
+  }
+
+  return [getValueByPath(targetData, bindingPath)];
+};
+
+export const getDatasetImageDataState = (tplData, dataObj) => {
+  const imageBindings = collectDatasetImageBindings(tplData);
+
+  if (imageBindings.length === 0) {
+    console.log('[imageRule] 未检测到动态图片绑定');
+    return {
+      hasImageBinding: false,
+      hasImageData: false,
+      presentBindings: [],
+      missingBindings: []
+    };
+  }
+
+  const bindingStates = imageBindings.map(({ dataSourceName, bindingPath }) => {
+    const values = getImageBindingValues(dataObj, dataSourceName, bindingPath);
+    const hasData = values.some((value) => !isEmptyBindingValue(value));
+
+    return {
+      dataSourceName,
+      bindingPath,
+      hasData
+    };
+  });
+
+  const presentBindings = bindingStates.filter((item) => item.hasData);
+  const missingBindings = bindingStates.filter((item) => !item.hasData);
+  const hasImageData = presentBindings.length > 0;
+
+  console.log('[imageRule] 动态图片数据状态:', {
+    hasImageData,
+    presentBindings,
+    missingBindings
+  });
+
+  return {
+    hasImageBinding: true,
+    hasImageData,
+    presentBindings,
+    missingBindings
+  };
+};
+
 export const hasMissingDatasetImageData = (
   tplData,
   dataObj,
@@ -214,18 +320,22 @@ export const hasMissingDatasetImageData = (
   return false;
 };
 
-export const getEffectiveGroupLine = (config, hasMissingImageData) => {
+export const getEffectiveGroupLine = (config, imageState = {}) => {
   const normalizedConfig = parseTemplateRuleConfig(config);
-  const configuredGroupLine = Number(normalizedConfig?.groupLine);
-  const hasConfiguredGroupLine = Number.isFinite(configuredGroupLine) && configuredGroupLine > 0;
+  const normalizedImageState = typeof imageState === 'boolean'
+    ? { hasImageBinding: true, hasImageData: !imageState }
+    : imageState || {};
 
-  if (!hasConfiguredGroupLine) {
-    return null;
+  const fixedGroupLine = getFixedGroupLine(normalizedImageState);
+  if (fixedGroupLine) {
+    return fixedGroupLine;
   }
 
+  const configuredGroupLine = toPositiveGroupLine(normalizedConfig?.groupLine);
+  const shouldUseMissingImageLine = normalizedImageState.hasImageBinding && !normalizedImageState.hasImageData;
   const imageRule = getMissingImageGroupLine(normalizedConfig);
-  if (hasMissingImageData && imageRule.enabled) {
-    return Math.max(configuredGroupLine, imageRule.groupLine);
+  if (shouldUseMissingImageLine && imageRule.enabled) {
+    return imageRule.groupLine;
   }
 
   return configuredGroupLine;
