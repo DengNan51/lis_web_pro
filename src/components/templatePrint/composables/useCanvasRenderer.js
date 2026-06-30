@@ -3,18 +3,20 @@ import { cloneDeep } from 'lodash-es';
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import {
+  getDatasetImageDataState,
   getAllDataSetRowCount,
   getEffectiveGroupLine,
   getRuleRowCount,
-  hasMissingDatasetImageData,
   parseTemplateRuleConfig
 } from './templateRowRules.js';
 import {
+  buildPaginationPlan,
+  createNoPaginationPlan,
   getColumnOffsetsForPage,
-  getColumnPaginationPlan,
   getPagedColumnDataSource,
   MAX_AUTO_RENDER_PAGES,
-  PAGE_BREAK_ELEMENT
+  PAGE_BREAK_ELEMENT,
+  splitDataForColumns
 } from './templateColumnPagination.js';
 import { buildDataSetQueryParams } from './dataSetQueryParams.js';
 import {
@@ -499,6 +501,14 @@ export function useCanvasRenderer() {
     };
   };
 
+  const getDynamicRowAttrForPagination = (tr) => {
+    if (!isDynamicTr(tr)) {
+      return null;
+    }
+
+    return dynamicTrAttr(tr);
+  };
+
   /**
    * 渲染模板到指定容器
    * @param {Object} editorData - 模板数据
@@ -521,15 +531,15 @@ export function useCanvasRenderer() {
   ) => {
     const tplData = editorData.data;
     const sourceMainList = cloneDeep(tplData.main || []);
-    const paginationPlan = splitConfig?.groupLine
-      ? getColumnPaginationPlan(sourceMainList, dataObj, splitConfig.groupLine, (tr) => {
-          if (!isDynamicTr(tr)) {
-            return null;
-          }
-          return dynamicTrAttr(tr);
-        })
-      : { pageCount: 1, columnUsage: {} };
+    const paginationPlan = buildPaginationPlan(
+      sourceMainList,
+      dataObj,
+      splitConfig,
+      getDynamicRowAttrForPagination
+    );
     const effectivePageCount = Math.min(paginationPlan.pageCount, MAX_AUTO_RENDER_PAGES);
+    const shouldPaginate = paginationPlan.pageCount > 1;
+    console.log('[pagination] 渲染分页计划:', paginationPlan);
 
     if (paginationPlan.pageCount > MAX_AUTO_RENDER_PAGES) {
       const message = `数据量过大，当前最多自动展开 ${MAX_AUTO_RENDER_PAGES} 页，已仅展示前 ${MAX_AUTO_RENDER_PAGES} 页。`;
@@ -539,6 +549,10 @@ export function useCanvasRenderer() {
 
     if (splitConfig?.groupLine) {
       console.log('使用裁剪配置:', splitConfig);
+    }
+
+    if (shouldPaginate) {
+      dataObj = splitDataForColumns(dataObj, paginationPlan);
     }
 
     const renderMainList = (mainList, columnOffsets = {}) => {
@@ -563,13 +577,18 @@ export function useCanvasRenderer() {
 
               // 根据 columnIndex 选择对应的数据源
               let actualDataSource = trAttr.dataSource;
-              if (trAttr.columnIndex !== undefined && trAttr.columnIndex !== null) {
+              if (paginationPlan.pageCount > 1) {
+                const pageColumnIndex = trAttr.columnIndex !== undefined && trAttr.columnIndex !== null
+                  ? trAttr.columnIndex
+                  : 0;
                 actualDataSource = getPagedColumnDataSource(
                   trAttr.dataSource,
-                  trAttr.columnIndex,
+                  pageColumnIndex,
                   columnOffsets
                 );
-                console.log(`列 ${trAttr.columnIndex} 使用数据源: ${actualDataSource}`);
+                console.log(`列 ${pageColumnIndex} 使用数据源: ${actualDataSource}`);
+              } else if (trAttr.columnIndex !== undefined && trAttr.columnIndex !== null) {
+                console.log(`列 ${trAttr.columnIndex} 使用原始数据源: ${actualDataSource}`);
               }
 
               const dataSet = dataObj[actualDataSource];
@@ -743,11 +762,9 @@ export function useCanvasRenderer() {
     searchParams = {},
     getTplTemplate,
     getDataSetData,
-    getBindingValue,
     setControlValueList,
     traverse,
-    replaceImage,
-    splitDataForColumns
+    replaceImage
   }) => {
     console.log('开始渲染模板分组:', templateGroups, '主记录ID:', mainId);
     
@@ -835,13 +852,19 @@ export function useCanvasRenderer() {
             console.log('maxRows 配置:', parsedMaxRowsConfig);
           }
 
-          const hasMissingImageData = hasMissingDatasetImageData(
-            editorData.data,
-            dataObj,
-            getBindingValue
-          );
-          let effectiveGroupLine = getEffectiveGroupLine(parsedMaxRowsConfig, hasMissingImageData);
+          const imageDataState = getDatasetImageDataState(editorData.data, dataObj);
+          const hasMissingImageData = imageDataState.hasImageBinding && !imageDataState.hasImageData;
+          let effectiveGroupLine = getEffectiveGroupLine(parsedMaxRowsConfig, imageDataState);
+          const initialPaginationPlan = effectiveGroupLine
+            ? buildPaginationPlan(
+                editorData.data?.main || [],
+                dataObj,
+                { groupLine: effectiveGroupLine },
+                getDynamicRowAttrForPagination
+              )
+            : createNoPaginationPlan('none');
           console.log('maxRows 有效最大行数:', effectiveGroupLine || '未配置');
+          console.log('[pagination] 原模板分页计划:', initialPaginationPlan);
           
           // 检查是否需要切换模板
           if (!shouldSwitchTemplate && parsedMaxRowsConfig) {
@@ -855,10 +878,10 @@ export function useCanvasRenderer() {
                 console.log('配置的最大行数:', effectiveGroupLine);
               }
               
-              if (maxRowsCount > Number(effectiveGroupLine)) {
+              if (maxRowsCount > 0 && initialPaginationPlan.pageCount > 1) {
                 shouldSwitchTemplate = true;
                 newTemplateId = parsedMaxRowsConfig.changeId;
-                console.log('数据行数超过限制,切换到模板:', newTemplateId);
+                console.log('分页计划超过一页,切换到模板:', newTemplateId, initialPaginationPlan);
               }
             }
           }
@@ -883,30 +906,37 @@ export function useCanvasRenderer() {
                   console.error('解析切换模板 maxRows 配置失败:', error);
                 }
               }
-              const switchHasMissingImageData = hasMissingDatasetImageData(
-                finalEditorData.data,
-                dataObj,
-                getBindingValue
-              );
+              const switchImageDataState = getDatasetImageDataState(finalEditorData.data, dataObj);
+              const switchHasMissingImageData = switchImageDataState.hasImageBinding && !switchImageDataState.hasImageData;
               const switchEffectiveGroupLine = getEffectiveGroupLine(
                 switchTemplateMaxRowsConfig,
-                switchHasMissingImageData
+                switchImageDataState
               ) || effectiveGroupLine;
+              const switchPaginationPlan = switchEffectiveGroupLine
+                ? buildPaginationPlan(
+                    finalEditorData.data?.main || [],
+                    dataObj,
+                    { groupLine: switchEffectiveGroupLine },
+                    getDynamicRowAttrForPagination
+                  )
+                : createNoPaginationPlan('none');
               if (switchHasMissingImageData && switchEffectiveGroupLine !== Number(switchTemplateMaxRowsConfig?.groupLine)) {
                 console.log('切换模板动态图片缺值，最大行数调整为:', switchEffectiveGroupLine);
               }
               if (switchEffectiveGroupLine) {
                 effectiveGroupLine = switchEffectiveGroupLine;
               }
+              splitConfig = switchEffectiveGroupLine && switchPaginationPlan.pageCount > 1
+                ? { groupLine: switchEffectiveGroupLine }
+                : null;
+              console.log('传递给新模板的裁剪配置:', splitConfig, switchPaginationPlan);
               console.log('已切换到新模板:', newTemplateId);
             }
-          }
-          
-          // 5. 如果有 groupLine 配置，进行数据裁剪
-          if (effectiveGroupLine) {
-            splitConfig = { groupLine: effectiveGroupLine };
-            dataObj = splitDataForColumns(dataObj, effectiveGroupLine);
-            console.log('裁剪后的数据对象:', Object.keys(dataObj));
+          } else {
+            splitConfig = effectiveGroupLine && initialPaginationPlan.pageCount > 1
+              ? { groupLine: effectiveGroupLine }
+              : null;
+            console.log('原模板裁剪配置:', splitConfig, initialPaginationPlan);
           }
           
           // 6. 为每个 id 创建独立的容器
