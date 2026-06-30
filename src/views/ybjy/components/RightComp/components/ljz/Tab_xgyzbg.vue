@@ -48,7 +48,11 @@
           <div v-if="showSmear" class="flex-1 min-h-0 flex flex-col">
             <!-- <div class="text-sm font-semibold mb-2">涂片结果</div> -->
             <div class="flex-1 min-h-0 overflow-auto">
-              <ShowTable :columns="smearColumns" :data="smearData" :pagination-is-show="false" />
+              <ShowTable :columns="smearColumns" :data="smearData" :pagination-is-show="false">
+                <template #empty>
+                  <div class="py-6 text-center text-gray-400">暂无数据</div>
+                </template>
+              </ShowTable>
             </div>
           </div>
 
@@ -56,7 +60,11 @@
           <div v-if="showMicrobe" class="flex-1 min-h-0 flex flex-col">
             <!-- <div class="text-sm font-semibold mb-2">培养结果</div> -->
             <div class="flex-1 min-h-0 overflow-auto">
-              <ShowTable ref="microbeTableRef" :columns="microbeColumns" :data="microbeData" :pagination-is-show="false" :highlight-current-row="true" @handleCurrentChange="onMicrobeRowClick" />
+              <ShowTable ref="microbeTableRef" :columns="microbeColumns" :data="microbeData" :pagination-is-show="false" :highlight-current-row="true" @handleCurrentChange="onMicrobeRowClick">
+                <template #empty>
+                  <div class="py-6 text-center text-gray-400">暂无数据</div>
+                </template>
+              </ShowTable>
             </div>
           </div>
 
@@ -64,7 +72,11 @@
           <div v-if="showSensitivity" class="flex-1 min-h-0 flex flex-col">
             <!-- <div class="text-sm font-semibold mb-2">抗生素名称</div> -->
             <div class="flex-1 min-h-0 overflow-auto">
-              <ShowTable :columns="sensitivityColumns" :data="sensitivityData" :pagination-is-show="false" />
+              <ShowTable :columns="sensitivityColumns" :data="sensitivityData" :pagination-is-show="false">
+                <template #empty>
+                  <div class="py-6 text-center text-gray-400">暂无数据</div>
+                </template>
+              </ShowTable>
             </div>
           </div>
 
@@ -72,6 +84,9 @@
           <div v-if="showGeneral" class="flex-1 min-h-0 flex flex-col">
             <div class="flex-1 min-h-0 overflow-auto">
               <ShowTable :columns="generalColumns" :data="generalData" :pagination-is-show="false">
+                <template #empty>
+                  <div class="py-6 text-center text-gray-400">暂无数据</div>
+                </template>
                 <!-- 项目名称 -->
                 <template #itemShortName="{ row }">
                   <span :style="{ color: [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? '#D54941' : '' }">{{ row.itemShortName }}</span>

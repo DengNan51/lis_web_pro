@@ -15,13 +15,14 @@
     <div class="flex-1 overflow-hidden">
       <el-splitter style="height: 100%">
         <!-- 左侧样本区默认略收窄，让样本信息栏整体更靠左，并为右侧结果区释放空间 -->
-        <!--<el-splitter-panel size="873px">-->
-        <el-splitter-panel :size="showSampleInfo ? '873px' : '601px'">
+        <!--<el-splitter-panel size="753px">-->
+        <el-splitter-panel :size="splitterSize">
           <LeftComp
             ref="leftCompRef"
             :group-id="selectedGroup.groupId"
             :group-type="selectedGroup.groupType"
             :show-sample-info="showSampleInfo"
+            :left-info-width="leftInfoWidth"
             :is-add-status="isAddStatus"
             :is-edit-bar-code="isEditBarCode"
             :is-edit-audit-time="isEditAuditTime"
@@ -173,6 +174,22 @@ const { groupDicts, getGroupDictList } = useGroupSystemCodesDicts(
 
 // 显示样本信息（默认勾选）
 const showSampleInfo = ref(true);
+
+// 屏幕宽度，用于控制左侧样本信息栏尺寸
+const screenWidth = ref(window.innerWidth);
+
+// 左侧样本信息栏宽度，1680 分界，保证父子组件共用同一来源
+const leftInfoWidth = computed(() => {
+  return screenWidth.value > 1680 ? "272px" : "232px";
+});
+
+// 左侧固定区域宽度，保持外层总宽度 = 固定区域 + 样本信息栏宽度
+const leftFixedWidth = ref(481);
+
+// 左侧面板尺寸，和左侧样本信息栏宽度联动
+const splitterSize = computed(() => {
+  return `${leftFixedWidth.value + (showSampleInfo.value ? Number.parseInt(leftInfoWidth.value) : 0)}px`;
+});
 
 // 显示图形信息
 const showGraphInfo = ref(true);
@@ -347,6 +364,11 @@ const btnConfig = computed(() => {
   ];
   return btnList || [];
 });
+
+// 同步屏幕宽度
+const handleWindowResize = () => {
+  screenWidth.value = window.innerWidth;
+};
 
 // 使用通用的 PDF 打印 Hook
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
@@ -1637,6 +1659,8 @@ watch(
 onMounted(async () => {
   // console.log("VITE_SHOW_SAMPLE", import.meta.env.VITE_SHOW_SAMPLE);
 
+  window.addEventListener("resize", handleWindowResize);
+
   // 如果已经有选中的检验组，初始化 WebSocket
   if (selectedGroup.value.groupId) {
     initWebSocket();
@@ -1648,6 +1672,8 @@ onMounted(async () => {
  * 组件卸载时关闭 WebSocket
  */
 onUnmounted(() => {
+  window.removeEventListener("resize", handleWindowResize);
+
   if (ws) {
     // console.log("🔌 关闭 WebSocket 连接");
     ws.close();
