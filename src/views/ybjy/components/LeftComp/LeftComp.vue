@@ -1350,7 +1350,7 @@ defineExpose({
 // 低分辨率时收紧左侧筛选区，避免顶部内容被挤出视口
 @media (max-width: 1680px) {
   .left-comp {
-    //--yb-base-info-width: 232px;
+    --yb-base-info-width: 232px;
   }
 
   .receive-bar {

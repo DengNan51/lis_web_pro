@@ -16,7 +16,7 @@
       <el-splitter style="height: 100%">
         <!-- 左侧样本区默认略收窄，让样本信息栏整体更靠左，并为右侧结果区释放空间 -->
         <!--<el-splitter-panel size="753px">-->
-        <el-splitter-panel :size="showSampleInfo ? '753px' : '481px'">
+        <el-splitter-panel :size="splitterSize">
           <LeftComp
             ref="leftCompRef"
             :group-id="selectedGroup.groupId"
@@ -173,6 +173,14 @@ const { groupDicts, getGroupDictList } = useGroupSystemCodesDicts(
 
 // 显示样本信息（默认勾选）
 const showSampleInfo = ref(true);
+
+// 屏幕宽度，用于控制 1680 以下的左侧面板尺寸
+const screenWidth = ref(window.innerWidth);
+
+// 左侧面板尺寸，1680 以下各减 40px
+const splitterSize = computed(() => {
+  return screenWidth.value < 1680 ? (showSampleInfo.value ? "713px" : "441px") : showSampleInfo.value ? "753px" : "481px";
+});
 
 // 显示图形信息
 const showGraphInfo = ref(true);
@@ -347,6 +355,11 @@ const btnConfig = computed(() => {
   ];
   return btnList || [];
 });
+
+// 同步屏幕宽度
+const handleWindowResize = () => {
+  screenWidth.value = window.innerWidth;
+};
 
 // 使用通用的 PDF 打印 Hook
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
@@ -1637,6 +1650,8 @@ watch(
 onMounted(async () => {
   // console.log("VITE_SHOW_SAMPLE", import.meta.env.VITE_SHOW_SAMPLE);
 
+  window.addEventListener("resize", handleWindowResize);
+
   // 如果已经有选中的检验组，初始化 WebSocket
   if (selectedGroup.value.groupId) {
     initWebSocket();
@@ -1648,6 +1663,8 @@ onMounted(async () => {
  * 组件卸载时关闭 WebSocket
  */
 onUnmounted(() => {
+  window.removeEventListener("resize", handleWindowResize);
+
   if (ws) {
     // console.log("🔌 关闭 WebSocket 连接");
     ws.close();
