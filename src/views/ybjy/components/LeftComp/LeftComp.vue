@@ -18,22 +18,22 @@
         <el-collapse v-model="activeCollapse">
           <el-collapse-item name="advanced">
             <template #title="{ isActive }">
-              <div class="search-title flex align-center gap-[4px] flex-wrap" @click.stop>
+              <div ref="searchTitleRef" class="search-title flex align-center gap-[4px] flex-wrap" @click.stop>
                 <el-select v-model="searchForm.dateType" :clearable="false" class="search-date-type" @change="handleSearch">
                   <el-option v-for="item in selectedOptions.dateTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
                 <div class="search-date-range overflow-hidden !w-[230px] flex">
                   <el-date-picker v-model="searchForm.dateRange" type="daterange" range-separator="~" start-placeholder="请选择开始日期" end-placeholder="请选择结束日期" value-format="YYYY-MM-DD" size="default" class="!w-full" style="" @change="handleSearch" />
                 </div>
-                <el-radio-group v-model="searchForm.today" size="default" @change="handleSearch" class="flex-shrink-0">
+                <el-radio-group v-if="!showTodayInAdvanced" v-model="searchForm.today" size="default" @change="handleSearch" class="flex-shrink-0">
                   <el-radio v-for="item in selectedOptions.dateRangeOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-radio-group>
-                <div class="flex-1"></div>
+                <!--<div class="flex-1"></div>-->
               </div>
             </template>
             <!-- 右侧高级搜索按钮 -->
             <template #icon="{ isActive }">
-              <span class="text-[#3562EC] flex-shrink-0 pt-[8px]">
+              <span class="text-[#3562EC] flex-shrink-0 mt-[4px]" style="line-height: 32px">
                 {{ isActive ? "收起" : "高级搜索" }}
               </span>
             </template>
@@ -46,6 +46,9 @@
                 <el-input v-model="searchForm.keyword" placeholder="请输入" class="search-keyword" :suffix-icon="Search" @input="handleSearch" clearable></el-input>
                 <el-checkbox v-model="searchForm.fuzzy" :true-value="1" :false-value="0" label="模糊匹配" class="mr-[4px]" @change="handleSearch" />
               </div>
+              <el-radio-group v-if="showTodayInAdvanced" v-model="searchForm.today" size="default" @change="handleSearch">
+                <el-radio v-for="item in selectedOptions.dateRangeOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-radio-group>
             </div>
           </el-collapse-item>
         </el-collapse>
@@ -73,11 +76,13 @@
             "
             size="small"
           >
-            <span class="cursor-pointer flex items-start pt-[8px] mr-[8px]">
+            <span class="cursor-pointer flex items-start mr-[8px]" style="line-height: 32px">
               <span class="mr-1">{{ searchForm.sort == 1 ? "按样本号排序" : "按检验时间排序" }}</span>
-              <el-icon>
-                <arrow-down />
-              </el-icon>
+              <div>
+                <el-icon>
+                  <arrow-down />
+                </el-icon>
+              </div>
             </span>
             <template #dropdown>
               <el-dropdown-menu>
@@ -411,6 +416,9 @@ const emit = defineEmits(["rowClick", "selectionChange", "contextmenu-action", "
 const tableRef = ref();
 const ybBaseInfoRef = ref(); // YbBaseInfo 组件引用
 const activeCollapse = ref([]);
+const searchTitleRef = ref(null);
+const showTodayInAdvanced = ref(false);
+let searchTitleResizeObserver = null;
 
 // 右键菜单相关
 const contextMenuVisible = ref(false);
@@ -591,6 +599,11 @@ const selectedOptions = reactive({
     { label: "条码号", value: 3 }
   ]
 });
+
+// 根据标题区宽度切换 today 的展示位置，避免窄宽度时挤压标题栏。
+const updateSearchTitleLayout = () => {
+  showTodayInAdvanced.value = !!searchTitleRef.value && searchTitleRef.value.offsetWidth < 556;
+};
 // 右键菜单配置
 const contextMenuItems = [
   { key: "refresh", label: "刷新", disabled: false },
@@ -606,13 +619,13 @@ const contextMenuItems = [
 
 // 表格列控制配置（使用后端返回字段名，默认显示前面常用列）
 const columnControls = ref([
+  { prop: "urgentFlag", label: "急", minWidth: 40, visible: true },
   { prop: "statusList", label: "状态", width: 160, showOverflowTooltip: false, visible: true },
-  { prop: "sampleNo", label: "样本号", minWidth: 60, visible: true },
+  { prop: "sampleNo", label: "样本号", minWidth: 50, visible: true },
   { prop: "checkDate", label: "检验日期", minWidth: 130, visible: true },
   // { prop: "inspectionTime", label: "检验时间", minWidth: 110, visible: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100, visible: true },
   { prop: "barCode", label: "条码号", minWidth: 120, visible: true },
-  { prop: "urgentFlag", label: "急", minWidth: 60, visible: true },
 
   { prop: "itemName", label: "检验项目", minWidth: 120, visible: true },
   { prop: "labApplyItems", label: "医嘱项目", minWidth: 120, visible: true },
@@ -656,9 +669,7 @@ const normalizeShowOrderList = (showOrderList) => {
     return [];
   }
 
-  return showOrderList
-    .map((item) => Number(item))
-    .filter((item) => item > 0);
+  return showOrderList.map((item) => Number(item)).filter((item) => item > 0);
 };
 
 // 根据后端返回顺序生成列配置，未返回的列隐藏
@@ -1109,7 +1120,7 @@ const refreshListAndKeepSelection = async (rowId) => {
   }
 
   // 保存刷新前的选中行 ID 列表
-  const selectedIds = tableSelectedRows.value.map(row => row.id);
+  const selectedIds = tableSelectedRows.value.map((row) => row.id);
 
   // 刷新列表并等待完成
   await refreshList(false);
@@ -1146,15 +1157,15 @@ const clearFilters = (arr = []) => {
   // 清空指定属性的值
   if (arr.length > 0) {
     for (const prop of arr) {
-      receiveForm[prop] = emptyReceiveForm[prop] || '';
+      receiveForm[prop] = emptyReceiveForm[prop] || "";
     }
-    return
+    return;
   }
 
   for (let prop in emptyReceiveForm) {
     receiveForm[prop] = emptyReceiveForm[prop];
   }
-}
+};
 
 // 取消自动新增勾选，并清空自动生成的样本号
 const cancelAutoIncrement = () => {
@@ -1193,6 +1204,21 @@ onMounted(async () => {
   // refreshList();
   // 初始化列控制数据
   await loadCurrentGroupColumnControls();
+  nextTick(() => {
+    updateSearchTitleLayout();
+    if (!searchTitleRef.value) {
+      return;
+    }
+    searchTitleResizeObserver = new ResizeObserver(() => {
+      updateSearchTitleLayout();
+    });
+    searchTitleResizeObserver.observe(searchTitleRef.value);
+  });
+});
+
+onUnmounted(() => {
+  searchTitleResizeObserver?.disconnect();
+  searchTitleResizeObserver = null;
 });
 
 // 表格行右键事件
