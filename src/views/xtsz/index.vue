@@ -1,12 +1,12 @@
 <template>
   <div class="h-full w-full flex overflow-hidden">
     <div class="h-full" style="width: 200px; background: #fff; border-right: 1px solid #e5e6eb">
-      <Tree ref="treeRef" :tree-data="treeData" :props="defaultProps" node-key="path" @onClickNode="onTreeClick"/>
+      <Tree ref="treeRef" :tree-data="treeData" :props="defaultProps" node-key="path" @onClickNode="onTreeClick" />
     </div>
 
     <div class="flex-1 h-full overflow-hidden pl-[0px]" style="background: #fff">
       <!-- <keep-alive> -->
-        <component :is="activeComp" v-bind="activeProps" :key="activeKey" />
+      <component :is="activeComp" v-bind="activeProps" :key="activeKey" />
       <!-- </keep-alive> -->
     </div>
   </div>
@@ -16,14 +16,14 @@
 import { ref, shallowRef, onMounted, nextTick, reactive, defineAsyncComponent } from "vue";
 import Tree from "@/views/xtsz/components/tree.vue";
 import { useRoute } from "vue-router";
-import {getChildMenu} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js"
-import { DataAnalysis, GobletSquareFull, DocumentCopy, ScaleToOriginal } from '@element-plus/icons-vue';
+import { getChildMenu } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { DataAnalysis, GobletSquareFull, DocumentCopy, ScaleToOriginal } from "@element-plus/icons-vue";
 const route = useRoute();
 const treeRef = ref();
 const defaultProps = {
-  children: 'children',
-  label: 'menuName'
-}
+  children: "children",
+  label: "menuName"
+};
 // 左侧功能树（可后续替换为接口返回）
 const treeData = ref([
   // {
@@ -81,15 +81,16 @@ const compMap = {
   sfdzm: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/sfdzm/index.vue")),
   sjypz: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/sjypz/index.vue")),
   xtcssz: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/xtcssz/index.vue")),
+  xxcx: defineAsyncComponent(() => import("@/views/xtsz/jcsjsz/xxcx/index.vue"))
 };
 const activeComp = shallowRef(null);
 const activeProps = reactive({});
 
 const switchComp = (path) => {
   if (!path) return;
-  // "path"为 "/cygwh" 去掉斜杠 
+  // "path"为 "/cygwh" 去掉斜杠
   let charToDelete = "/";
-  let newPath=path.replace(charToDelete, '')
+  let newPath = path.replace(charToDelete, "");
   const comp = compMap[newPath];
   if (comp) {
     activeKey.value = newPath;
@@ -108,17 +109,17 @@ const onTreeClick = ({ data } = {}) => {
 };
 // 图标映射表
 const iconMap = {
-  '检验基础数据设置': GobletSquareFull,
-  '基础数据设置': DataAnalysis,
-  '微生物基础数据设置': ScaleToOriginal,
+  检验基础数据设置: GobletSquareFull,
+  基础数据设置: DataAnalysis,
+  微生物基础数据设置: ScaleToOriginal
 };
 
 // 递归过滤掉 path 为空的菜单项，并添加图标
 const filterEmptyPath = (menus) => {
   if (!Array.isArray(menus)) return [];
-  return menus.filter(item => {
+  return menus.filter((item) => {
     // 过滤掉 path 为空、null、undefined 的项
-    if (!item.path || item.path.trim() === '') {
+    if (!item.path || item.path.trim() === "") {
       return false;
     }
     // 根据菜单名称匹配图标
@@ -133,21 +134,21 @@ const filterEmptyPath = (menus) => {
   });
 };
 
-const routerId= ref('')
+const routerId = ref("");
 onMounted(async () => {
-  let menuTreeVOList= JSON.parse(localStorage.getItem("user-info"))?.data?.menuTreeVOList || []
-  let userId= JSON.parse(localStorage.getItem("user-info"))?.data?.userId || ''
+  let menuTreeVOList = JSON.parse(localStorage.getItem("user-info"))?.data?.menuTreeVOList || [];
+  let userId = JSON.parse(localStorage.getItem("user-info"))?.data?.userId || "";
   //获取当前路由
   const currentPath = route.path;
-  if(currentPath){
-    routerId.value =menuTreeVOList.find(item=>item.path===currentPath)?.id
+  if (currentPath) {
+    routerId.value = menuTreeVOList.find((item) => item.path === currentPath)?.id;
   }
-  let menuInfo=await getChildMenu({
-    userId:userId,
-    parentId:routerId.value,
-  })
+  let menuInfo = await getChildMenu({
+    userId: userId,
+    parentId: routerId.value
+  });
   // 过滤掉 path 为空的菜单项
-  treeData.value = filterEmptyPath(menuInfo.data || [])
+  treeData.value = filterEmptyPath(menuInfo.data || []);
   await nextTick();
   // 默认选中第一个叶子并加载
   const firstGroup = treeData.value?.[0];

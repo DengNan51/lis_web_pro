@@ -5,7 +5,7 @@
       <!-- 细菌评语 Tab -->
       <el-tab-pane label="描述结果" name="bacteria">
         <div class="tab-content">
-          <div class="mb-[12px]">
+          <div class="">
             <el-input v-model="commentData.resultDescription" type="textarea" :rows="2" placeholder="请输入..." maxlength="500" show-word-limit />
           </div>
           <!-- 操作人信息 -->
@@ -20,7 +20,7 @@
       <!-- 审核意见 Tab -->
       <el-tab-pane label="审核意见" name="review">
         <div class="tab-content">
-          <div class="mb-[12px]">
+          <div class="">
             <el-input v-model="commentData.auditComment" type="textarea" :rows="2" placeholder="请输入..." maxlength="500" show-word-limit />
           </div>
 
@@ -207,6 +207,9 @@ onMounted(() => {
   .tab-content {
     padding: 8px 0;
     padding-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   :deep(.el-textarea__inner) {
