@@ -1,5 +1,5 @@
 <template>
-  <div class="tab-ybjg-layout h-full flex overflow-hidden p-[12px]">
+  <div class="tab-ybjg-layout h-full flex overflow-hidden p-[12px] pt-[8px]">
     <!-- 左侧：主内容区域 -->
     <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
       <!-- 顶部：按钮群 -->
@@ -978,8 +978,8 @@ defineExpose({
 }
 
 .image-drawer-toggle {
-  width: 32px;
-  height: 32px;
+  width: 24px;
+  height: 24px;
   position: absolute;
   top: 50%;
   right: 0;
@@ -997,6 +997,8 @@ defineExpose({
 }
 
 .image-drawer-toggle-icon {
+  width: 24px;
+  height: 24px;
   color: #3562ec;
   font-size: 16px;
 }

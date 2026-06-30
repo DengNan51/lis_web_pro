@@ -15,7 +15,8 @@
     <div class="flex-1 overflow-hidden">
       <el-splitter style="height: 100%">
         <!-- 左侧样本区默认略收窄，让样本信息栏整体更靠左，并为右侧结果区释放空间 -->
-        <el-splitter-panel size="48%">
+        <!--<el-splitter-panel size="873px">-->
+        <el-splitter-panel :size="showSampleInfo ? '873px' : '601px'">
           <LeftComp
             ref="leftCompRef"
             :group-id="selectedGroup.groupId"

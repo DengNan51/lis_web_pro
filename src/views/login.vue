@@ -168,10 +168,10 @@ onBeforeUnmount(() => {
   <div class="login-container">
     <div class="login-spacer"></div>
 
-    <div class="logo-title">
-      <img src="/assets/image/login_logo.png" alt="logo" />
-      {{ hospitalName }}
-    </div>
+    <!--<div class="logo-title">-->
+    <!--  <img src="/assets/image/login_logo.png" alt="logo" />-->
+    <!--  {{ hospitalName }}-->
+    <!--</div>-->
 
     <div class="login-form-wrapper">
       <!-- 密码登录 -->
