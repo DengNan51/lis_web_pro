@@ -159,6 +159,8 @@ import DialogZjshWsw from "./Dialog_zjsh_wsw.vue";
 import Dialog_ybjg_wjzcl from "../RightComp/components/ljz/Dialog_ybjg_wjzcl.vue";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
+import { getLabReportSimpleList, reportPassInHIS } from "@/api/server/print";
+import { getFirstUploadReportUrl } from "@/components/templatePrint/composables/reportUploadResult.js";
 import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
 import yzjgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
@@ -662,6 +664,173 @@ const checkBatchProfessorRule = async () => {
   }
 };
 
+const isSuccessResponse = (response) => {
+  const code = Number(response?.code);
+  return code === 0 || code === 200;
+};
+
+const getRowsFromSampleSearchResult = (data) => {
+  if (Array.isArray(data?.records)) {
+    return data.records;
+  }
+
+  if (Array.isArray(data)) {
+    return data;
+  }
+
+  return data ? [data] : [];
+};
+
+const hasPrintTemplate = (sample) => {
+  const template = sample?.printTemplate;
+  return template !== undefined && template !== null && String(template).trim() !== "";
+};
+
+const canPushBatchAuditReport = (sample) => {
+  return String(sample?.canGenerateReport) === "1" && String(sample?.status) === "4" && hasPrintTemplate(sample);
+};
+
+const getReportId = (sample) => {
+  const id = sample?.id;
+  return id === undefined || id === null || id === "" ? "" : String(id);
+};
+
+const uniqueReportIds = (ids) => [...new Set(ids.map((id) => String(id)).filter((id) => id !== ""))];
+
+const getLatestBatchAuditRows = async (samples) => {
+  const reportIds = [...new Set(samples.map((sample) => Number(sample?.id)).filter((id) => Number.isFinite(id)))];
+  if (reportIds.length === 0) {
+    return [];
+  }
+
+  try {
+    const res = await getLabReportSimpleList(reportIds);
+
+    if (!isSuccessResponse(res)) {
+      return [];
+    }
+
+    return getRowsFromSampleSearchResult(res.data);
+  } catch (error) {
+    console.error("批量审核后查询报告简要信息失败:", error);
+    return [];
+  }
+};
+
+const mergeLatestBatchAuditSamples = (samples, latestRows) => {
+  const latestRowMap = new Map(latestRows.map((row) => [`${row?.id}`, row]));
+
+  return samples.map((sample) => {
+    const id = getReportId(sample);
+    if (!latestRowMap.has(id)) {
+      return sample;
+    }
+
+    const latestRow = latestRowMap.get(id);
+    return {
+      ...sample,
+      ...latestRow,
+      canGenerateReport: latestRow?.canGenerateReport ?? sample?.canGenerateReport
+    };
+  });
+};
+
+const groupSamplesByTemplate = (samples) => {
+  return samples.reduce((groups, sample) => {
+    const template = String(sample?.printTemplate || "");
+    if (!groups.has(template)) {
+      groups.set(template, []);
+    }
+    groups.get(template).push(sample);
+    return groups;
+  }, new Map());
+};
+
+const uploadBatchAuditReports = async (samples) => {
+  const uploadedIds = [];
+  let failCount = 0;
+  const templateGroups = groupSamplesByTemplate(samples);
+
+  for (const rows of templateGroups.values()) {
+    try {
+      const uploadRes = await openTemplatePrint({
+        rowData: rows,
+        silent: true,
+        silentAction: "upload",
+        uploadPushHis: false,
+        showLoading: false,
+        idField: "id"
+      });
+
+      if (!isSuccessResponse(uploadRes)) {
+        throw new Error(uploadRes?.message || "报告生成或上传失败");
+      }
+
+      for (const row of rows) {
+        const id = getReportId(row);
+        const reportUrl = getFirstUploadReportUrl(uploadRes, id);
+        if (reportUrl) {
+          uploadedIds.push(id);
+        } else {
+          failCount += 1;
+          console.error("批量审核后报告生成失败，未获取到 PDF 地址:", row);
+        }
+      }
+    } catch (error) {
+      console.error("批量审核后报告生成或上传失败:", error);
+      failCount += rows.length;
+    }
+  }
+
+  return {
+    uploadedIds: uniqueReportIds(uploadedIds),
+    failCount
+  };
+};
+
+const pushReportIdsToHis = async (ids) => {
+  const reportIds = uniqueReportIds(ids);
+  if (reportIds.length === 0) {
+    return {
+      successCount: 0,
+      failCount: 0
+    };
+  }
+
+  try {
+    const pushRes = await reportPassInHIS(reportIds);
+    if (!isSuccessResponse(pushRes)) {
+      throw new Error(pushRes?.message || "报告回传HIS失败");
+    }
+
+    return {
+      successCount: reportIds.length,
+      failCount: 0
+    };
+  } catch (error) {
+    console.error("批量审核后报告回传HIS失败:", error);
+    return {
+      successCount: 0,
+      failCount: reportIds.length
+    };
+  }
+};
+
+const pushBatchAuditReports = async (samples) => {
+  const latestRows = await getLatestBatchAuditRows(samples);
+  const latestSamples = mergeLatestBatchAuditSamples(samples, latestRows);
+  const pushableSamples = latestSamples.filter(canPushBatchAuditReport);
+  const existingReportIds = pushableSamples.filter((sample) => sample.reportUrl).map(getReportId);
+  const uploadSamples = pushableSamples.filter((sample) => !sample.reportUrl);
+  const uploadSummary = await uploadBatchAuditReports(uploadSamples);
+  const hisSummary = await pushReportIdsToHis([...existingReportIds, ...uploadSummary.uploadedIds]);
+
+  return {
+    successCount: hisSummary.successCount,
+    failCount: uploadSummary.failCount + hisSummary.failCount
+  };
+};
+
 /**
  * 执行审核
  */
@@ -730,29 +899,9 @@ const handleConfirmSuccess = async (params) => {
     const res = await ybjy_left_batchFirstCheck(requestData);
 
     if (res?.code === 0 || res?.code === 200) {
-      ElMessage.success(`批量${dialogTitle.value}成功`);
+      const reportSummary = await pushBatchAuditReports(selectedLeftRows.value);
 
-      // 批量审核成功后执行静默打印
-      // try {
-      //   // 构建批量打印数据：将选中的行数据传入
-      //   const batchPrintData = selectedLeftRows.value.map((row) => ({
-      //     id: row.id,
-      //     // 根据实际数据结构添加必要字段，如模板ID等
-      //     // 如果有特定的模板字段，请根据实际情况调整
-      //     printTemplate: row.printTemplate || row.templateId,
-      //     microbeIds: row.microbeIds || [row.id]
-      //   }));
-      //
-      //   await openTemplatePrint({
-      //     rowData: batchPrintData,
-      //     silent: true,
-      //     silentAction: "upload",
-      //     showLoading: false
-      //   });
-      // } catch (printError) {
-      //   console.error("批量静默打印失败:", printError);
-      //   // 打印失败不影响审核流程，只记录错误
-      // }
+      ElMessage.success(`${dialogTitle.value}成功，已回传 ${reportSummary.successCount} 条报告，失败 ${reportSummary.failCount} 条`);
 
       // 关闭确认弹框
       dialogConfirmRef.value?.close();
