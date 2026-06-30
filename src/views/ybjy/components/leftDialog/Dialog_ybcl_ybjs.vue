@@ -78,7 +78,7 @@ const formConfig = computed(() => [
         prop: "rejectType",
         rules: [{ required: true, message: "请选择拒收类型", trigger: "change" }],
         options: dicts.value.reject_type,
-        attrs: { placeholder: "取拒收原因配置项", clearable: true, labelKey: "name", valueKey: "value" }
+        attrs: { placeholder: "取拒收原因配置项", clearable: true, labelKey: "name", valueKey: "value", filterable: true }
     },
     {
         type: "input",
