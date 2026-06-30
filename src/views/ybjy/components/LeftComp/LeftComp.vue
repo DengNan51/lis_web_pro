@@ -621,7 +621,7 @@ const contextMenuItems = [
 const columnControls = ref([
   { prop: "urgentFlag", label: "急", minWidth: 40, visible: true },
   { prop: "statusList", label: "状态", width: 160, showOverflowTooltip: false, visible: true },
-  { prop: "sampleNo", label: "样本号", minWidth: 50, visible: true },
+  { prop: "sampleNo", label: "样本号", minWidth: 55, visible: true },
   { prop: "checkDate", label: "检验日期", minWidth: 130, visible: true },
   // { prop: "inspectionTime", label: "检验时间", minWidth: 110, visible: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100, visible: true },
