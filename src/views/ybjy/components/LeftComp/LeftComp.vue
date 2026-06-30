@@ -1320,7 +1320,7 @@ defineExpose({
 .sample-info-panel {
   // 样本信息是辅助栏，固定为紧凑宽度，避免挤压左侧列表时仍保留表单可读性。
   width: var(--yb-base-info-width);
-  min-width: var(--yb-base-info-width);
+  //min-width: var(--yb-base-info-width);
 }
 
 .receive-sample-no {
@@ -1350,7 +1350,7 @@ defineExpose({
 // 低分辨率时收紧左侧筛选区，避免顶部内容被挤出视口
 @media (max-width: 1680px) {
   .left-comp {
-    --yb-base-info-width: 232px;
+    //--yb-base-info-width: 232px;
   }
 
   .receive-bar {
