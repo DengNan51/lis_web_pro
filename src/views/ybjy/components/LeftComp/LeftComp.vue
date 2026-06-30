@@ -637,7 +637,6 @@ const columnControls = ref([
 
   { prop: "receiveTime", label: "接收时间", minWidth: 120, visible: true },
   { prop: "signTime", label: "签收时间", minWidth: 120, visible: true },
-  { prop: "patientName", label: "姓名", minWidth: 120, visible: true },
   { prop: "genderName", label: "性别", minWidth: 60, visible: true },
   // 年龄列：字段为空时不显示，避免出现 null
   { prop: "age", label: "年龄", minWidth: 60, visible: true, format: (row) => `${row.age || ""}${row.ageUnitName || ""}` },
