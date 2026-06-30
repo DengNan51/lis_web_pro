@@ -1,7 +1,7 @@
 <template>
   <div class="comment-info bg-white border border-[#e5e6eb] rounded-md">
     <!-- tabs右侧操作区 -->
-    <div class="tabs-extra text-xs text-gray-500 flex items-center gap-[12px] h-[40px]">
+    <div class="absolute right-0 top-0 text-gray-500 flex items-center gap-[12px] h-[40px]">
       <div class="info-text">操作人:{{ commentData.operatorUser || "  " }}</div>
       <div class="info-text">操作时间:{{ commentData.operatorTime || "  " }}</div>
       <el-button type="primary" @click="handleSave">保存</el-button>
@@ -178,8 +178,6 @@ onMounted(() => {
 <style scoped lang="scss">
 .comment-info {
   position: relative;
-
-
 
   .tabs-extra {
     position: absolute;
