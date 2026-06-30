@@ -39,14 +39,14 @@
             </template>
             <!-- 高级内容搜索表单 -->
             <div class="flex gap-[8px] flex-wrap pb-[8px]">
-                <el-radio-group v-if="showTodayInAdvanced" v-model="searchForm.today" size="default" @change="handleSearch">
-                  <el-radio v-for="item in selectedOptions.dateRangeOptions" :key="item.value" :label="item.label" :value="item.value" />
-                </el-radio-group>
-                <el-select v-model="searchForm.queryType" clearable class="search-query-type" @change="handleSearch">
-                  <el-option v-for="item in selectedOptions.queryTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
-                </el-select>
-                <el-input v-model="searchForm.keyword" placeholder="请输入" class="search-keyword" :suffix-icon="Search" @input="handleSearch" clearable></el-input>
-                <el-checkbox v-model="searchForm.fuzzy" :true-value="1" :false-value="0" label="模糊匹配" class="mr-[4px]" @change="handleSearch" />
+              <el-radio-group v-if="showTodayInAdvanced" v-model="searchForm.today" size="default" @change="handleSearch">
+                <el-radio v-for="item in selectedOptions.dateRangeOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-radio-group>
+              <el-select v-model="searchForm.queryType" clearable class="search-query-type" @change="handleSearch">
+                <el-option v-for="item in selectedOptions.queryTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
+              </el-select>
+              <el-input v-model="searchForm.keyword" placeholder="请输入" class="search-keyword" :suffix-icon="Search" @input="handleSearch" clearable></el-input>
+              <el-checkbox v-model="searchForm.fuzzy" :true-value="1" :false-value="0" label="模糊匹配" class="mr-[4px]" @change="handleSearch" />
             </div>
           </el-collapse-item>
         </el-collapse>
