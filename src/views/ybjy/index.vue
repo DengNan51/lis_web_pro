@@ -1302,7 +1302,8 @@ const handleOperationLog = () => {
 
 /**
  * 打印预览（单选场景）
- * - 强制重新生成 reportUrl，避免历史单页 PDF 掩盖最新分页结果
+ * - 已有 reportUrl 时直接预览已生成报告
+ * - 无 reportUrl 时生成报告后预览
  * - 生成成功后统一走 PDF 预览
  */
 const handlePrintPreview = async () => {
@@ -1323,8 +1324,6 @@ const handlePrintPreview = async () => {
   try {
     const { reportUrl } = await resolvePrintPreviewReportUrl(leftClickSampleData.value, {
       openTemplatePrint
-    }, {
-      forceRegenerate: true
     });
 
     leftClickSampleData.value.reportUrl = reportUrl;

@@ -10,15 +10,16 @@ export const createPrintPreviewUploadOptions = (sampleData) => ({
   idField: "id"
 });
 
-export const resolvePrintPreviewReportUrl = async (sampleData, deps = {}, options = {}) => {
+export const resolvePrintPreviewReportUrl = async (sampleData, deps = {}) => {
   const { openTemplatePrint } = deps;
-  const { forceRegenerate = false } = options;
-  const existingReportUrl = sampleData?.reportUrl || "";
+  const existingReportUrl = typeof sampleData?.reportUrl === "string"
+    ? sampleData.reportUrl.trim()
+    : sampleData?.reportUrl;
 
-  if (existingReportUrl && !forceRegenerate) {
+  if (existingReportUrl) {
     return {
       reportUrl: existingReportUrl,
-      reusedExistingReport: true
+      source: "existing"
     };
   }
 
@@ -36,6 +37,6 @@ export const resolvePrintPreviewReportUrl = async (sampleData, deps = {}, option
 
   return {
     reportUrl,
-    reusedExistingReport: false
+    source: "generated"
   };
 };

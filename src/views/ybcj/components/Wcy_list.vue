@@ -274,7 +274,9 @@ const synchronizeData = async () => {
       startTime: query.dateRange?.[0],
       endTime: query.dateRange?.[1],
       applyDeptId: query.dept,
-      status: 0 // 0-未采样, 1-条码已打印, 2-条码已确认
+      status: 0, // 0-未采样, 1-条码已打印, 2-条码已确认
+      inpIdList: query.inpIdList,
+      wardCode: query.wardCode
     };
     await ybcj_getSampleCollectionInfo(obj);
     // ElMessage.success("同步成功！");
