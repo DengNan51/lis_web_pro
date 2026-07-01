@@ -5,7 +5,7 @@ import { ElMessage } from "element-plus";
 import JSEncrypt from "jsencrypt";
 import { useSso } from "@/stores/sso";
 import router from "@/router";
-import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import httpSelect from "@/components/httpSelect/httpSelect.vue";
 
 const hospitalName = import.meta.env.VITE_PUBLIC_NAME;
 const qrPlaceholder = "/assets/image/scanCode.jpg";
@@ -87,7 +87,8 @@ const onQrImgError = (e) => {
     e.target.src = qrPlaceholder;
   }
 };
-const handleSelectYq = async (orgItem) => {
+const handleSelectYq = async (orgList) => {
+  const orgItem = orgList?.[0];
   if (!state.caData.hospitalId) return ElMessage.warning("请选择院区");
   const orgName = orgItem?.orgName || "";
   if (!orgName) return;
@@ -138,18 +139,24 @@ const getQrTypeFn = () => {
       console.error("二维码验证失败:", err);
     });
 };
-// 密码登录：院区下拉接口（searchSelectVal）
+// 密码登录：院区下拉接口，适配 httpSelect 列表结构
 const getPasswordOrgListApi = () => {
   const username = state.loginData.username;
   if (!username) {
     ElMessage({ type: "warning", message: "请输入工号" });
-    return Promise.resolve({ data: [] });
+    return Promise.resolve({ data: { list: [], total: 0 } });
   }
-  return basic_baseOrg_getOptionByJobNo({ username });
+  return basic_baseOrg_getOptionByJobNo({ username }).then((res) => {
+    const list = res.data || [];
+    return { data: { list, total: list.length } };
+  });
 };
-// 扫码登录：院区下拉接口（searchSelectVal）
+// 扫码登录：院区下拉接口，适配 httpSelect 列表结构
 const getCaOrgListApi = () => {
-  return basic_baseOrg_getOptionByJobNo({});
+  return basic_baseOrg_getOptionByJobNo({}).then((res) => {
+    const list = res.data || [];
+    return { data: { list, total: list.length } };
+  });
 };
 watch(() => state.loginData.username, () => {
   state.loginData.org_id = "";
@@ -184,7 +191,7 @@ onBeforeUnmount(() => {
 
         <el-input size="large" placeholder="请输入工号" v-model="state.loginData.username" class="form-input" />
         <el-input size="large" placeholder="请输入密码" type="password" v-model="state.loginData.password" show-password class="form-input" />
-        <searchSelectVal
+        <httpSelect
           :key="state.loginData.username"
           v-model="state.loginData.org_id"
           placeholder="请选择院区"
@@ -192,7 +199,6 @@ onBeforeUnmount(() => {
           size="large"
           class="form-input"
           :httpFn="getPasswordOrgListApi"
-          :includeKeyword="false"
           label="orgName"
           value="id"
           :defaults="[]"
@@ -208,16 +214,15 @@ onBeforeUnmount(() => {
 
       <!-- 二维码登录 -->
       <div v-if="state.loginType == 2" class="login-form qrcode-login">
-        <searchSelectVal
+        <httpSelect
           v-model="state.caData.hospitalId"
           placeholder="请选择院区"
           class="mb-5"
           :httpFn="getCaOrgListApi"
-          :includeKeyword="false"
           label="orgName"
           value="id"
           :defaults="[]"
-          @change="(val, item) => handleSelectYq(item)"
+          @change="handleSelectYq"
         />
         <img class="qrcode-image" :src="state.caData.base64 || qrPlaceholder" alt="二维码" @error="onQrImgError" />
         <el-button @click="handleChangeLoginType(1)" type="primary" class="back-button">返回密码登录</el-button>
