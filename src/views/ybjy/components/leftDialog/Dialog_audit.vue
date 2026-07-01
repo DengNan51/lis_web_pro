@@ -8,7 +8,7 @@
           placeholder="请选择"
           clearable
           :httpFn="getUserListByGroup"
-          :sendData="{ status: 1, isCheck: 1 }"
+          :sendData="{ status: 1, isAudit: 1 }"
           label="name"
           value="id"
           listName="records"
