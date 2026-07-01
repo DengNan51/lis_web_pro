@@ -20,19 +20,45 @@
         <div class="text-sm font-semibold">结果列表</div>
       </div>
       <div class="flex-1">
-        <ShowTable ref="rightTableRef" class="h-full" :columns="rightColumns" :pagination-is-show="false" :index-type="false" :get-list-api="getRightListApi" :empty-description="selectedLeftRow ? '暂无数据' : '请先选择左侧一行'" />
+        <!-- JZ_PYGC 选项显示两个表格 -->
+        <template v-if="query.group === 'JZ_PYGC'">
+          <div class="flex flex-col h-full gap-2">
+            <!-- 接种表格 -->
+            <div class="flex-1 min-h-[200px]">
+              <div class="px-3 py-1 bg-gray-50">
+                <div class="text-sm font-medium">接种</div>
+              </div>
+              <div class="h-[calc(100%-32px)]">
+                <ShowTable ref="inoculationTableRef" class="h-full" :columns="inoculationColumns" :pagination-is-show="false" :highlight-current-row="true" :index-type="false" :get-list-api="getInoculationListApi" :empty-description="selectedLeftRow ? '暂无数据' : '请先选择左侧一行'" @handleCurrentChange="handleInoculationCurrentChange" />
+              </div>
+            </div>
+            <!-- 培养观察表格 -->
+            <div class="flex-1 min-h-[200px]">
+              <div class="px-3 py-1 bg-gray-50">
+                <div class="text-sm font-medium">培养观察</div>
+              </div>
+              <div class="h-[calc(100%-32px)]">
+                <ShowTable ref="cultureTableRef" class="h-full" :columns="cultureColumns" :pagination-is-show="false" :index-type="false" :get-list-api="getCultureListApi" :empty-description="selectedInoculationRow ? '暂无数据' : '请先选择接种行'" />
+              </div>
+            </div>
+          </div>
+        </template>
+        <!-- 其他选项显示单个表格 -->
+        <template v-else>
+          <ShowTable ref="rightTableRef" class="h-full" :columns="rightColumns" :pagination-is-show="false" :index-type="false" :get-list-api="getRightListApi" :empty-description="selectedLeftRow ? '暂无数据' : '请先选择左侧一行'" />
+        </template>
       </div>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, nextTick } from "vue";
 import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
   import {
     lsdb_left_list, // 检验过程-查询历史样本（左侧列表）
-    tab_column_property, // 查询 table 下的列表的列属性
+    tab_column_property_historical, // 查询 table 下的列表的列属性
     tp_list, // 涂片-列表
     jz_list, // 接种-列表
     pygc_list, // 培养观察-列表
@@ -51,6 +77,8 @@ const props = defineProps({
 
 const leftTableRef = ref();
 const rightTableRef = ref();
+const inoculationTableRef = ref();
+const cultureTableRef = ref();
 
 const query = reactive({
   group: "TP",
@@ -59,12 +87,12 @@ const query = reactive({
 
 const groupOptions = [
   { label: "涂片", value: "TP" },
-  { label: "接种", value: "JZ" },
-  { label: "培养观察", value: "PYGC" },
+  { label: "接种/培养观察", value: "JZ_PYGC" },
   { label: "鉴定", value: "JD" },
 ];
 
 const selectedLeftRow = ref(null);
+const selectedInoculationRow = ref(null);
 
 const leftColumns = [
   { prop: "testGroup", label: "小组", minWidth: 80 },
@@ -74,7 +102,10 @@ const leftColumns = [
 ];
 
 const rightColumns = ref([]);
+const inoculationColumns = ref([]);
+const cultureColumns = ref([]);
 
+// 查询左边表格数据
 const getLeftListApi = async (params) => {
   const page = Number(params?.page ?? params?.pageNum ?? params?.currentPage ?? params?.pageIndex ?? 1);
   const size = Number(params?.size ?? params?.pageSize ?? 10);
@@ -118,6 +149,7 @@ const getLeftListApi = async (params) => {
   }
 };
 
+// 查询右边非接种/培养观察动态列和表格数据
 const getRightListApi = async (params) => {
   // 必须同时有检验过程和选中行才能查询
   if (!selectedLeftRow.value || !query.group) {
@@ -134,7 +166,7 @@ const getRightListApi = async (params) => {
   try {
     // 获取动态列
     const tableType = query.group; // 必传的检验过程
-    const columnRes = await tab_column_property({
+    const columnRes = await tab_column_property_historical({
       tableType: tableType,
       sampleId: selectedLeftRow.value.id || null // 必传的选中行sampleId
     });
@@ -169,12 +201,6 @@ const getRightListApi = async (params) => {
     switch (tableType) {
       case "TP":
         dataRes = await tp_list({ sampleId, groupId });
-        break;
-      case "JZ":
-        dataRes = await jz_list({ sampleId, groupId });
-        break;
-      case "PYGC":
-        dataRes = await pygc_list({ sampleId, groupId });
         break;
       case "JD":
         dataRes = await jd_list({ sampleId, groupId });
@@ -217,6 +243,147 @@ const getRightListApi = async (params) => {
   }
 };
 
+//获取接种表格的动态列和表格数据
+const getInoculationListApi = async (params) => {
+  if (!selectedLeftRow.value) {
+    inoculationColumns.value = [];
+    return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
+  }
+
+  try {
+    // 获取接种动态列
+    const columnRes = await tab_column_property_historical({
+      tableType: "JZ",
+      sampleId: selectedLeftRow.value.id || null
+    });
+
+    let columns = [];
+    if (columnRes?.code === 0 || columnRes?.code === 200) {
+      const columnData = columnRes.data || [];
+      if (columnData.length > 0) {
+        columns = columnData.map(col => ({
+          prop: col.property,
+          label: col.columnName,
+          minWidth: 100
+        }));
+      }
+    }
+
+    inoculationColumns.value = columns;
+
+    // 获取接种数据
+    const sampleId = selectedLeftRow.value.id || null;
+    const groupId = props.groupId || null;
+    const dataRes = await jz_list({ sampleId, groupId });
+
+    if (dataRes?.code === 0 || dataRes?.code === 200) {
+      const list = dataRes.data || [];
+      return {
+        code: 200,
+        data: {
+          records: list,
+          total: list.length
+        }
+      };
+    } else {
+      return {
+        code: 200,
+        data: {
+          records: [],
+          total: 0
+        }
+      };
+    }
+  } catch (error) {
+    console.error("获取接种数据失败:", error);
+    inoculationColumns.value = [];
+    return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
+  }
+};
+
+// 获取培养观察表格的动态列和表格数据
+const getCultureListApi = async (params) => {
+  if (!selectedInoculationRow.value) {
+    cultureColumns.value = [];
+    return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
+  }
+
+  try {
+    // 获取培养观察动态列
+    const columnRes = await tab_column_property_historical({
+      tableType: "PY",
+      sampleId: selectedLeftRow.value?.id || null
+    });
+
+    let columns = [];
+    if (columnRes?.code === 0 || columnRes?.code === 200) {
+      const columnData = columnRes.data || [];
+      if (columnData.length > 0) {
+        columns = columnData.map(col => ({
+          prop: col.property,
+          label: col.columnName,
+          minWidth: 100
+        }));
+      }
+    }
+
+    cultureColumns.value = columns;
+
+    // 获取培养观察数据，需要传入接种行ID
+    const inoculationId = selectedInoculationRow.value.id || null;
+    const groupId = props.groupId || null;
+    const sampleId = selectedLeftRow.value?.id || null;
+    const dataRes = await pygc_list({ inoculationId, groupId, sampleId });
+
+    if (dataRes?.code === 0 || dataRes?.code === 200) {
+      const list = dataRes.data || [];
+      return {
+        code: 200,
+        data: {
+          records: list,
+          total: list.length
+        }
+      };
+    } else {
+      return {
+        code: 200,
+        data: {
+          records: [],
+          total: 0
+        }
+      };
+    }
+  } catch (error) {
+    console.error("获取培养观察数据失败:", error);
+    cultureColumns.value = [];
+    return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
+  }
+};
+
 const refreshLeft = (reset = false) => {
   leftTableRef.value?.getList({}, reset);
 };
@@ -225,15 +392,57 @@ const refreshRight = (reset = false) => {
   rightTableRef.value?.getList({}, reset);
 };
 
-const handleLeftCurrentChange = (row) => {
-  selectedLeftRow.value = row || null;
-  refreshRight(true);
+// 接种表格刷新后，默认选中首行并驱动培养观察列表刷新
+const autoSelectFirstInoculationRow = async () => {
+  await nextTick();
+  const firstRow = inoculationTableRef.value?.tableData?.[0] || null;
+  selectedInoculationRow.value = firstRow;
+  inoculationTableRef.value?.elTableRef?.setCurrentRow(firstRow);
+  refreshCulture(true);
 };
 
-const handleGroupChange = () => {
+const refreshInoculation = async (reset = false, autoSelectFirst = false) => {
+  await inoculationTableRef.value?.getList({}, reset);
+  if (autoSelectFirst) {
+    await autoSelectFirstInoculationRow();
+  }
+};
+
+const refreshCulture = (reset = false) => {
+  cultureTableRef.value?.getList({}, reset);
+};
+
+const handleLeftCurrentChange = async (row) => {
+  selectedLeftRow.value = row || null;
+  selectedInoculationRow.value = null; // 清空接种选中行
+  
+  if (query.group === 'JZ_PYGC') {
+    // JZ_PYGC 选项刷新接种表格后，默认选中第一行
+    await refreshInoculation(true, true);
+  } else {
+    // 其他选项刷新单个表格
+    refreshRight(true);
+  }
+};
+
+const handleInoculationCurrentChange = (row) => {
+  console.log(row,'rowwwww');
+  
+  selectedInoculationRow.value = row || null;
+  refreshCulture(true);
+};
+
+const handleGroupChange = async () => {
   // 检验过程变化时，如果已有选中行，刷新右侧表格
   if (selectedLeftRow.value) {
-    refreshRight(true);
+    if (query.group === 'JZ_PYGC') {
+      // JZ_PYGC 需要刷新接种并默认选中第一行
+      selectedInoculationRow.value = null;
+      await refreshInoculation(true, true);
+    } else {
+      // 其他选项刷新单个表格
+      refreshRight(true);
+    }
   }
 };
 

@@ -15,6 +15,7 @@
         </div>
         <div class="flex">
           <el-button type="primary" icon="Plus" @click="handleAddRole">新增</el-button>
+          <el-button type="success" plain :loading="syncStaffLoading" @click="handleSyncStaff">用户同步</el-button>
           <el-button type="info" plain @click="handleResetPassword">重置密码</el-button>
           <el-button type="danger" plain @click="handleDelete()">删除</el-button>
         </div>
@@ -82,7 +83,8 @@ import {
   getUserBatchDisable, //批量停用用户
   getResetPassword, //重置密码
   getListByRoleId, //根据角色id查询用户信息
-  getMenuIdListByUserId //根据用户id查询菜单
+  getMenuIdListByUserId, //根据用户id查询菜单
+  syncStaffInfo //用户同步
 } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import {
   getRegionTree //获取地区树
@@ -99,6 +101,7 @@ import Pagination from "@/components/pagination/index.vue";
 
 const ssoStore = useSso();
 const activeName = ref("");
+const syncStaffLoading = ref(false);
 const handleClick = (tab, event) => {
   // console.log(tab, event);
 };
@@ -124,12 +127,12 @@ const state = reactive({
 const cdqxRef = ref(null)
 const refreshRoleListChange = async (val) => {
   console.log("currentUserId.value", currentUserId.value);
-  await getUserList();
+  await getUserList(true);
   // state.currentRow = null
   nextTick(() => {
     // 回显选中数据
     let row = state.leftTableData.find((item) => item.id === currentUserId.value);
-    tableRef.value.setCurrentRow(row);
+    tableRef.value?.setCurrentRow(row);
     if (val == 'cdqx') {
     cdqxRef.value.setTreeCheckedKeys(); 
     }
@@ -197,8 +200,7 @@ const handleAddRole = () => {
     address: "",
     photoFile: "", // 个人照片文件名称（提交给后端）
     photoFileUrl: "", // 个人照片预览 URL
-    signatureFile: "", // 电子签名文件名称（提交给后端）
-    signatureFileUrl: "", // 电子签名预览 URL
+    signatureFile: "", // 电子签名 base64
     auditorPassword: "",
     org: "",
     deptId: "",
@@ -284,7 +286,8 @@ const handleRowClick = (row) => {
 };
 
 // 获取左侧表格数据
-const getUserList = async () => {
+// 获取左侧用户列表
+const getUserList = async (keepCurrentRow = false) => {
   const params = {
     pageNum: paginationInfo.pageNum,
     pageSize: paginationInfo.pageSize,
@@ -312,16 +315,20 @@ const getUserList = async () => {
       }));
       state.leftTableData = processedData ||[]
       paginationInfo.total = Number(res.data.total);
-      // 刷新后清除选中状态
-      currentUserId.value = null;
-      state.currentRow = null;
+      // 保存后刷新时保留当前选中行
+      if (!keepCurrentRow) {
+        currentUserId.value = null;
+        state.currentRow = null;
+      }
       isAdd.value = false;
     })
     .catch((error) => {
       console.error("error:", error);
       state.leftTableData = [];
-      currentUserId.value = null;
-      state.currentRow = null;
+      if (!keepCurrentRow) {
+        currentUserId.value = null;
+        state.currentRow = null;
+      }
     });
 };
 //重置
@@ -339,6 +346,25 @@ const getRegionTreeData = () => {
       regionTreeData.value = res.data || [];
     }
   });
+};
+// 用户同步
+const handleSyncStaff = async () => {
+  if (syncStaffLoading.value) return;
+  syncStaffLoading.value = true;
+  try {
+    const res = await syncStaffInfo();
+    if (res?.code == 0 || res?.code == 200) {
+      ElMessage.success("用户同步成功");
+      getUserList();
+      return;
+    }
+    ElMessage.error(res?.message || "用户同步失败");
+  } catch (error) {
+    console.error("用户同步失败:", error);
+    ElMessage.error("用户同步失败");
+  } finally {
+    syncStaffLoading.value = false;
+  }
 };
 onMounted(async () => {
   currentUserId.value = null;

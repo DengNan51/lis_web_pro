@@ -124,9 +124,13 @@ const getLeftApi = async (pager) => {
   return res;
 };
 
-const reloadLeft = () => {
-  //自动点击表格第一行
-  tableRef.value?.getList({ ...searchData }, true);
+// 刷新左侧列表，保存场景可保留当前选中行
+const reloadLeft = async (keepCurrentRow = false, targetId = "") => {
+  await tableRef.value?.getList({ ...searchData }, true);
+  if (!keepCurrentRow || !targetId) return;
+  const row = tableRef.value?.tableData?.find((item) => item.id == targetId);
+  selectedRow.value = row || selectedRow.value;
+  tableRef.value?.elTableRef?.setCurrentRow(row);
 };
 const resetQuery = () => {
   searchData.keyword = "";
@@ -165,7 +169,7 @@ const handleEnable = async (enabled) => {
   const res = await yqsz_changeStatus({ ids: [selectedRow.value.id], status });
   if (res?.code === 0 || res?.code === 200) {
     ElMessage.success("状态已更新");
-    reloadLeft();
+    reloadLeft(true, selectedRow.value?.id);
   }
 };
 
@@ -181,8 +185,7 @@ const addInstrument = () => {
 
 const onSavedJbxx = () => {
   isAdding.value = false;
-  selectedRow.value = null;
-  reloadLeft();
+  reloadLeft(true, selectedRow.value?.id);
 };
 onMounted(() => {
   reloadLeft();

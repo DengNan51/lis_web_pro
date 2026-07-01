@@ -437,7 +437,7 @@ const initChart = () => {
       confine: true, // 是否将 tooltip 限制在图表区域内
       axisPointer: undefined,
       formatter: (params) => {
-        let tagList =['实时分割线_','垂直线_']
+        let tagList = ["实时分割线_", "垂直线_"];
 
         // axis 模式下 params 是数组
         if (!params || !Array.isArray(params) || params.length === 0) return "";
@@ -453,7 +453,7 @@ const initChart = () => {
         params = params.filter((param) => {
           return !tagList.some((tag) => param.seriesName.startsWith(tag));
         });
-        
+
         // 遍历所有系列
         params.forEach((param) => {
           if (!param.data && param.data !== 0) return;
@@ -504,7 +504,7 @@ const initChart = () => {
 
             // 批号
             if (item.batch) {
-              html += `<div style="padding-left: 15px;">批号: ${item.batch || ""}</div>`;
+              html += `<div style="padding-left: 15px;">批号: ${item.batchName || ""}</div>`;
             }
 
             // 质控状态

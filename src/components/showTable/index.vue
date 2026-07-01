@@ -34,52 +34,58 @@ const columns = [
 -->
 <template>
   <div class="w-full h-full flex flex-col overflow-hidden">
-    <el-table
-      ref="elTableRef"
-      :class="['flex-1']"
-      v-loading="props.isLoading && loading"
-      :style="{ height: '100%' }"
-      :data="tableData"
-      :stripe="props.stripe"
-      :border="props.border"
-      :show-header="props.showHeader"
-      :highlight-current-row="props.highlightCurrentRow"
-      :row-style="props.rowStyle"
-      :span-method="props.spanMethod"
-      :header-cell-style="props.headerCellStyle"
-      @current-change="handleCurrentChange"
-      @selection-change="handleSelectionChange"
-      @row-click="handleRowClick"
-      @row-dblclick="handleRowDblClick"
-      @row-contextmenu="handleRowContextMenu"
-    >
-      <!-- 多选 -->
-      <el-table-column v-if="props.isShowSelection" type="selection" :width="props.selectionWidth" :selectable="props.selectable" />
-      <!-- 序号 -->
-      <el-table-column v-if="props.indexType" type="index" label="序号" width="55" align="center">
-        <template #default="{ $index }">
-          {{ (currentPage - 1) * pageSize + $index + 1 }}
-        </template>
-      </el-table-column>
-      <!-- 其它 -->
-      <template v-for="(item, index) in tableColumns" :key="index">
-        <TableColumn v-if="item && !item.hidden" :column="item" :column-default="COLUMNDEFAULT">
-          <template v-for="slotName in getColumnSlots(item)" :key="slotName" #[slotName]="slotProps">
-            <slot :name="slotName" v-bind="slotProps" />
+    <div ref="tableWrapperRef" class="flex-1 overflow-hidden" style="min-height: 0">
+      <el-table
+        ref="elTableRef"
+        v-loading="props.isLoading && loading"
+        :height="tableHeight"
+        :data="tableData"
+        :row-key="props.rowKey"
+        :stripe="props.stripe"
+        :border="props.border"
+        :scrollbar-always-on="true"
+        :show-header="props.showHeader"
+        :highlight-current-row="props.highlightCurrentRow"
+        :row-style="props.rowStyle"
+        :cell-style="props.cellStyle"
+        :span-method="props.spanMethod"
+        :header-cell-style="props.headerCellStyle"
+        @current-change="handleCurrentChange"
+        @selection-change="handleSelectionChange"
+        @row-click="handleRowClick"
+        @row-dblclick="handleRowDblClick"
+        @row-contextmenu="handleRowContextMenu"
+      >
+        <!-- 多选 -->
+        <el-table-column v-if="props.isShowSelection" type="selection" :width="props.selectionWidth" :selectable="props.selectable" :reserve-selection="props.reserveSelection" />
+        <!-- 序号 -->
+        <el-table-column v-if="props.indexType" type="index" label="序号" width="55" align="center">
+          <template #default="{ $index }">
+            {{ (currentPage - 1) * pageSize + $index + 1 }}
           </template>
-        </TableColumn>
-      </template>
+        </el-table-column>
+        <!-- 其它 -->
+        <template v-for="(item, index) in tableColumns" :key="index">
+          <TableColumn v-if="item && !item.hidden" :column="item" :column-default="COLUMNDEFAULT">
+            <template v-for="slotName in getColumnSlots(item)" :key="slotName" #[slotName]="slotProps">
+              <slot :name="slotName" v-bind="slotProps" />
+            </template>
+          </TableColumn>
+        </template>
 
-      <template #empty>
-        <el-empty :description="props.emptyDescription || '暂无数据'" />
-      </template>
-    </el-table>
+        <template #empty>
+          <slot name="empty">
+            <el-empty :description="props.emptyDescription || '暂无数据'" />
+          </slot>
+        </template>
+      </el-table>
+    </div>
     <Pagination v-if="props.paginationIsShow" :pager-count="props.pagerCount" :small="props.small" :total="total" :page="currentPage" :size="pageSize" @onChange="PaginationChange" />
   </div>
 </template>
 
 <script setup>
-import { onMounted, reactive, ref, watch, computed } from "vue";
+import { onMounted, onBeforeUnmount, reactive, ref, watch, computed, nextTick } from "vue";
 import { useTable } from "./useTable.js";
 import Pagination from "@/components/pagination/index.vue";
 import TableColumn from "./tableColumn.vue";
@@ -101,11 +107,14 @@ const props = defineProps({
   selectionWidth: { type: [Number, String], default: 55 }, //多选列宽度
   selectable: { type: Function, default: null }, //是否可选择
   rowClickToSelect: { type: Boolean, default: false }, //点击行是否自动勾选（需配合isShowSelection使用）
+  rowClickSelectOnly: { type: Boolean, default: false }, //点击行只勾选当前行，不反向取消已勾选行
+  rowClickSingleSelect: { type: Boolean, default: false }, //点击行时清空已有勾选，只保留当前行
   isShowOperate: { type: Boolean, default: false }, //是否展示table操作列
   indexType: { type: Boolean, default: true }, //是否展示序号
   pageOrgin: { type: String, default: "" }, //来自哪个页面
   spanMethod: { type: Function, default: null }, //合并行或列的方法
   headerCellStyle: { type: Function, default: null }, //表头单元格样式
+  cellStyle: { type: Function, default: null }, //表体单元格样式
   rowStyle: {
     type: Function,
     default: ({ row, rowIndex }) => {
@@ -118,14 +127,20 @@ const props = defineProps({
   paginationIsShow: { type: Boolean, default: true }, //是否使用
   pagerCount: { type: Number, default: 7 }, //最大页码数量
   small: { type: Boolean, default: false }, //是否使用小型分页
+  pageSize: { type: Number, default: 20 }, //默认每页条数
 
   // 查询
   getListApi: { type: Function, default: null }, //查询接口
   data: { type: Array, default: null }, //直接传入的数据（优先级高于 getListApi）
-  emptyDescription: { type: [String, Number, Boolean, Object], default: "暂无数据" } //空数据描述
+  emptyDescription: { type: [String, Number, Boolean, Object], default: "暂无数据" }, //空数据描述
+
+  // 表格状态保留（用于 selection/check 状态在数据刷新后不丢）
+  // 需要配合 Element Plus 的 reserve-selection，并且 rowKey 必须是后端数据稳定的唯一键
+  rowKey: { type: [String, Function], default: null }, // el-table 行唯一键
+  reserveSelection: { type: Boolean, default: false } // el-table 勾选状态保留
 });
 /**
- * handleCurrentChange 单选
+ * handleCurrentChange 当前行数据变化
  * handleSelectionChange 多选
  * handleRowDblClick 双击行
  * handleRowClick 单击行
@@ -140,7 +155,7 @@ const emits = defineEmits(["handleCurrentChange", "handleSelectionChange", "hand
  * getList 查询列表
  * PaginationChange 分页器回调
  */
-const { tableData, currentPage, pageSize, total, loading, getList, PaginationChange } = useTable(props.getListApi, props.paginationIsShow, props.pageOrgin, props.data);
+const { tableData, currentPage, pageSize, total, loading, getList, PaginationChange } = useTable(props.getListApi, props.paginationIsShow, props.pageOrgin, props.data, props.pageSize);
 const tableColumns = computed(() => props.columns);
 // 单选
 const handleCurrentChange = (row, oldrow) => {
@@ -161,15 +176,37 @@ const handleSelectionChange = (rows) => {
 const handleRowClick = (row, column, event) => {
   // 先发出点击事件，让父组件处理单选逻辑
   emits("handleRowClick", row, column, event);
-  
-  // 只有同时开启了多选和点击行勾选功能才执行多选逻辑
-  if (!props.isShowSelection || !props.rowClickToSelect) return;
+
+  // 只有开启了勾选列，点击行勾选逻辑才生效
+  if (!props.isShowSelection) return;
 
   // 如果点击的是多选框列，不处理（多选框有自己的逻辑）
   if (column && column.type === "selection") return;
 
+  // 行点击单选模式：每次点击行都只保留当前这一行勾选
+  if (props.rowClickSingleSelect) {
+    elTableRef.value?.clearSelection?.();
+    elTableRef.value?.toggleRowSelection(row, true);
+
+    // 同步当前高亮行，保证界面状态一致
+    if (props.highlightCurrentRow) {
+      elTableRef.value?.setCurrentRow(row);
+    }
+    return;
+  }
+
+  // 普通点击行勾选模式：沿用原来的切换逻辑
+  if (!props.rowClickToSelect) return;
+
   // 判断当前行是否已勾选
   const isSelected = selectedRows.value.includes(row);
+
+  if (props.rowClickSelectOnly) {
+    if (!isSelected) {
+      elTableRef.value?.toggleRowSelection(row, true);
+    }
+    return;
+  }
 
   // 根据是否已勾选来决定高亮行为（只在开启了行高亮时处理）
   if (props.highlightCurrentRow) {
@@ -219,25 +256,53 @@ watch(
   { deep: true, immediate: true }
 );
 
-onMounted(() => {});
+// 动态计算表格高度
+const tableWrapperRef = ref();
+const tableHeight = ref(undefined);
+let resizeObserver = null;
+
+const updateTableHeight = () => {
+  if (tableWrapperRef.value) {
+    tableHeight.value = tableWrapperRef.value.clientHeight;
+  }
+};
+
+onMounted(() => {
+  nextTick(() => {
+    updateTableHeight();
+    resizeObserver = new ResizeObserver(() => {
+      updateTableHeight();
+    });
+    if (tableWrapperRef.value) {
+      resizeObserver.observe(tableWrapperRef.value);
+    }
+  });
+});
+
+onBeforeUnmount(() => {
+  if (resizeObserver) {
+    resizeObserver.disconnect();
+    resizeObserver = null;
+  }
+});
 
 // 递归收集所有列的插槽名称（包括嵌套的子列）
 const getColumnSlots = (column) => {
   const slots = [];
-  
+
   // 收集当前列的插槽
   if (column.prop) {
     slots.push(column.prop);
     slots.push(`${column.prop}-header`);
   }
-  
+
   // 递归收集子列的插槽
   if (column.children && column.children.length > 0) {
-    column.children.forEach(child => {
+    column.children.forEach((child) => {
       slots.push(...getColumnSlots(child));
     });
   }
-  
+
   return slots;
 };
 
@@ -255,26 +320,5 @@ defineExpose({
 }
 :deep(.el-table__body tr.current-row > td.el-table__cell) {
   background: #d7e0fb !important;
-}
-
-// 确保空状态时表格也能撑满高度
-:deep(.el-table) {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-:deep(.el-table__inner-wrapper) {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-}
-:deep(.el-table__body-wrapper) {
-  flex: 1;
-}
-:deep(.el-table__empty-block) {
-  min-height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
 }
 </style>

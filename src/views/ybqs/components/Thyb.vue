@@ -112,13 +112,14 @@ const columns = [
   { prop: "tubeType", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
   { prop: "sampleType", label: "样本类型", minWidth: 100 },
   { prop: "urgentFlag", label: "急", minWidth: 60 },
-  { prop: "testItem", label: "申请项", minWidth: 120, showOverflowTooltip: true },
+  { prop: "testItem", label: "检测项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 120, showOverflowTooltip: true },
   { prop: "sampleStatus", label: "样本状态", minWidth: 100 },
   { prop: "testGroup", label: "检验组", minWidth: 100 },
   { prop: "distributionTime", label: "分发时间", minWidth: 160 },
   { prop: "deliveryMethod", label: "配送方式", minWidth: 120 },
   { prop: "expressCompany", label: "快递公司", minWidth: 120 },
-  { prop: "outpatientNo", label: "就诊号", minWidth: 100 }
+  { prop: "visitNo", label: "就诊号", minWidth: 100 }
 ];
 
 // 获取Mock数据
@@ -184,7 +185,7 @@ const getListApi = async (params) => {
 };
 
 const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+  tableRef.value?.getList();
   getTagCountData();
 };
 
@@ -197,7 +198,8 @@ const handleReset = () => {
     testGroup: "",
     hospital: ""
   });
-  handleSearch();
+  tableRef.value?.getList({}, true);
+  getTagCountData();
 };
 
 const handleSelectionChange = (selection) => {
@@ -229,7 +231,7 @@ const handelConfig = async (action) => {
     },
     // 退回标本
     thbb: {
-      needSelection: true,
+      needSelection: false,
       handler: () => {
         dialogThbbRef.value?.open(selectedRows.value);
       }

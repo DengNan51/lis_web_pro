@@ -1,7 +1,7 @@
 <template>
   <div class="ljz-container h-full flex flex-col overflow-hidden">
     <!-- 标题 -->
-    <div class="px-4 py-3 border-b border-[#e5e6eb] bg-gray-50">
+    <div class="px-4 pt-1 border-b border-[#e5e6eb] bg-gray-50">
       <h3 class="text-base font-semibold">检验项目 【{{ sampleData?.itemName }}】</h3>
     </div>
 
@@ -43,6 +43,7 @@ const props = defineProps({
 
 const activeTab = ref("ybjg");
 const isShow_lsdb = ref(false); // 默认显示历史对比
+const isShow_hbjyd = ref(false); // 默认不显示合并页签
 
 // 标签页配置（静态）
 const tabList = [
@@ -70,15 +71,24 @@ const tabList = [
     name: "syyqjg",
     label: "所有仪器结果",
     component: defineAsyncComponent(() => import("./Tab_syyqjg.vue"))
+  },
+  {
+    name: "hbjyd",
+    label: "合并",
+    component: defineAsyncComponent(() => import("./Tab_hbjyd.vue"))
   }
 ];
 
 // 可见的标签页列表（根据 isShow_lsdb 过滤）
 const visibleTabList = computed(() => {
-  return tabList.filter(tab => {
+  return tabList.filter((tab) => {
     // 如果是历史对比页签，根据 isShow_lsdb 控制
-    if (tab.name === 'lsdb') {
+    if (tab.name === "lsdb") {
       return isShow_lsdb.value;
+    }
+    // 合并页签由接口值控制（返回值大于0时显示）
+    if (tab.name == "hbjyd") {
+      return isShow_hbjyd.value;
     }
     // 其他页签始终显示
     return true;
@@ -116,9 +126,9 @@ watch(
     // 检查是否真的有变化（比对 id 或 sampleNo）
     const oldId = oldVal?.id || oldVal?.sampleNo;
     const newId = newVal?.id || newVal?.sampleNo;
-console.log('oldId',oldId)
-console.log('newId',newId)
-console.log('newId && oldId !== newId',newId && oldId !== newId)
+    console.log("oldId", oldId);
+    console.log("newId", newId);
+    console.log("newId && oldId !== newId", newId && oldId !== newId);
     if (newId && oldId !== newId) {
       // 由于使用了 v-if，当前激活的 tab 会自动响应 sampleData 变化
       // 因为子组件的 watch 会触发
@@ -132,20 +142,63 @@ console.log('newId && oldId !== newId',newId && oldId !== newId)
 const getXtcsDicts = async () => {
   try {
     const res = await getGroupSystemCodesApi({
-      codes: ['cgjy_017'], // 参数编码（固定值） 常规是cgjy_017
+      codes: ["cgjy_017"], // 参数编码（固定值） 常规是cgjy_017
       testGroupId: props.groupId
     });
     // '0' 隐藏, '1' 显示
-    isShow_lsdb.value = res?.data.cgjy_017.paramValue === '1'
+    isShow_lsdb.value = res?.data.cgjy_017.paramValue === "1";
   } catch (error) {
-    console.error('获取历史对比配置失败:', error);
+    console.error("获取历史对比配置失败:", error);
     isShow_lsdb.value = true; // 默认显示
   }
 };
 
+/**
+ * 获取合并页签是否显示（当前使用假接口）
+ * 规则：返回值 > 0 显示【合并】tab
+ */
+const getHbjydVisibleApi = async () => {
+  // TODO: 后续替换为真实接口
+  return Promise.resolve({
+    code: 200,
+    data: {
+      count: 1
+    }
+  });
+};
+
+/**
+ * 拉取合并tab显示配置
+ */
+const getHbjydVisible = async () => {
+  try {
+    const res = await getHbjydVisibleApi();
+    const count = Number(res?.data?.count || 0);
+    isShow_hbjyd.value = count > 0;
+  } catch (error) {
+    console.error("获取合并tab配置失败:", error);
+    isShow_hbjyd.value = false;
+  }
+};
+
+/**
+ * 兜正当前激活tab：如果当前tab不可见，切回一般结果
+ */
+const correctActiveTab = () => {
+  const hasCurrentTab = visibleTabList.value.some((tab) => tab.name == activeTab.value);
+  if (!hasCurrentTab) {
+    activeTab.value = "ybjg";
+  }
+};
+
+watch(visibleTabList, () => {
+  correctActiveTab();
+});
+
 // 组件挂载时获取配置
 onMounted(() => {
   getXtcsDicts();
+  getHbjydVisible();
 });
 
 // 暴露引用（供 WebSocket 使用）

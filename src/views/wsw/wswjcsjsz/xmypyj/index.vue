@@ -41,8 +41,8 @@ const columns = [
   { prop: "cultureNum", label: "培养份数", width: 100 },
   { prop: "cultureDelay", label: "培养延时", width: 100 },
   { prop: "autoNegative", label: "自动报阴", width: 100 },
+  { prop: "cultureRuluce", label: "培养结果", minWidth: 140, showOverflowTooltip: true },
   { prop: "cultureDesc", label: "培养描述", minWidth: 140, showOverflowTooltip: true },
-  { prop: "cultureRemark", label: "培养结果", minWidth: 140, showOverflowTooltip: true },
   { prop: "actions", label: "操作", width: 120, slot: true }
 ];
 
@@ -88,7 +88,8 @@ const sampleTypeList = ref([]);
 const mediaList = ref([]);
 //获取项目值
 const getProjectList = () => {
-  xmsz_getTableList({ specialtyCode: 3 }).then((res) => {
+  // 固定拉取 999 条，避免弹窗内项目表格只拿到接口默认 20 条
+  xmsz_getTableList({ specialtyCode: 3, pageNum: 1, pageSize: 999 }).then((res) => {
     if (res.code == 200) {
       projectList.value = res.data.records;
     }

@@ -1,18 +1,18 @@
 <template>
   <div class="comment-info bg-white border border-[#e5e6eb] rounded-md">
+    <!-- tabs右侧操作区 -->
+    <div class="absolute right-0 top-0 text-gray-500 flex items-center gap-[12px] h-[40px]">
+      <div class="info-text">操作人:{{ commentData.operatorUser || "  " }}</div>
+      <div class="info-text">操作时间:{{ commentData.operatorTime || "  " }}</div>
+      <el-button type="primary" @click="handleSave">保存</el-button>
+    </div>
     <!-- Tabs切换 -->
     <el-tabs v-model="activeTab" class="comment-tabs">
       <!-- 细菌评语 Tab -->
       <el-tab-pane label="描述结果" name="bacteria">
         <div class="tab-content">
-          <div class="mb-[12px]">
-            <el-input v-model="commentData.resultDescription" type="textarea" :rows="3" placeholder="请输入..." maxlength="500" show-word-limit />
-          </div>
-          <!-- 操作人信息 -->
-          <div class="text-xs text-gray-500 flex items-center felx gap-[12px]">
-            <div>操作人:{{ commentData.operatorUser }}</div>
-            <div>操作时间:{{ commentData.operatorTime }}</div>
-            <el-button size="small" type="primary" @click="handleSave" class="ml-auto">保存</el-button>
+          <div class="">
+            <el-input v-model="commentData.resultDescription" type="textarea" :rows="1" placeholder="请输入..." maxlength="500" show-word-limit />
           </div>
         </div>
       </el-tab-pane>
@@ -20,15 +20,8 @@
       <!-- 审核意见 Tab -->
       <el-tab-pane label="审核意见" name="review">
         <div class="tab-content">
-          <div class="mb-[12px]">
-            <el-input v-model="commentData.auditComment" type="textarea" :rows="3" placeholder="请输入..." maxlength="500" show-word-limit />
-          </div>
-
-          <!-- 操作人信息 -->
-          <div class="text-xs text-gray-500 flex items-center felx gap-[12px]">
-            <div>操作人:{{ commentData.operatorUser }}</div>
-            <div>操作时间:{{ commentData.operatorTime }}</div>
-            <el-button size="small" type="primary" @click="handleSave" class="ml-auto">保存</el-button>
+          <div class="">
+            <el-input v-model="commentData.auditComment" type="textarea" :rows="1" placeholder="请输入..." maxlength="500" show-word-limit />
           </div>
         </div>
       </el-tab-pane>
@@ -120,8 +113,7 @@ const loadCommentData = async () => {
       // 更新操作人信息
       commentData.operatorUser = res.data.operatorUser;
       commentData.operatorTime = res.data.operatorTime;
-      commentData.id = res.data.id
-
+      commentData.id = res.data.id;
     }
   } catch (error) {
     console.error("加载描述结果/审核意见失败:", error);
@@ -145,7 +137,7 @@ const handleSave = async () => {
   try {
     const saveData = {
       sampleId: props.sampleData.id,
-      id:commentData.id,
+      id: commentData.id,
       resultDescription: commentData.resultDescription,
       auditComment: commentData.auditComment
     };
@@ -168,7 +160,7 @@ const handleSave = async () => {
 
       emit("save", { ...commentData, activeTab: activeTab.value });
       ElMessage.success(`${activeTab.value === "bacteria" ? "描述结果" : "审核意见"}保存成功`);
-        // 保存成功后，重新查询数据刷新
+      // 保存成功后，重新查询数据刷新
       await loadCommentData();
     } else {
       ElMessage.error(res.message || "保存失败");
@@ -185,8 +177,23 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .comment-info {
+  position: relative;
+
+  .tabs-extra {
+    position: absolute;
+    //top: 8px;
+    right: 0;
+    z-index: 2;
+
+    .info-text {
+      min-width: 80px;
+    }
+  }
+
   :deep(.el-tabs__header) {
     margin-bottom: 0;
+    padding-right: 260px;
+    padding-left: 0;
   }
 
   :deep(.el-tabs__nav-wrap::after) {
@@ -207,6 +214,10 @@ onMounted(() => {
 
   .tab-content {
     padding: 8px 0;
+    padding-bottom: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
   }
 
   :deep(.el-textarea__inner) {

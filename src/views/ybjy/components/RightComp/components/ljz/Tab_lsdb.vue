@@ -7,103 +7,105 @@
  * @Description: 历史对比页面
 -->
 <template>
-  <div class="tab-lsdb-container flex flex-col h-full">
-    <!-- 上半部分：筛选和表格（左右结构） -->
-    <div class="top-section flex gap-[8px] mb-[8px]" style="height: 50%">
-      <!-- 左侧：筛选区域 -->
-      <div class="filter-section flex-shrink-0" style="width: 240px">
-        <el-scrollbar height="100%">
-          <div class="filter-content-wrapper">
-            <!-- 历史对比范围 -->
-            <div class="filter-block mb-4">
-              <div class="filter-title">历史对比范围</div>
-              <div class="filter-content">
-                <!-- 样本类型 -->
-                <div class="mb-3">
-                  <div class="label-text mb-2">样本类型</div>
-                  <el-select v-model="filterForm.sampleType" placeholder="请选择" size="default" style="width: 100%" @change="handleFilterChange">
-                    <el-option v-for="(item, index) in dicts.sample_type" :key="index" :label="item.name" :value="item.value" />
-                  </el-select>
-                </div>
+  <div class="tab-lsdb-container flex-1 flex flex-col h-full overflow-hidden">
+    <el-scrollbar>
+      <!-- 上半部分：筛选和表格（左右结构） -->
+      <div class="top-section flex gap-[8px] mb-[8px]">
+        <!-- 左侧：筛选区域 -->
+        <div class="filter-section flex-shrink-0" style="width: 240px">
+          <el-scrollbar height="100%">
+            <div class="filter-content-wrapper">
+              <!-- 历史对比范围 -->
+              <div class="filter-block mb-4">
+                <div class="filter-title">历史对比范围</div>
+                <div class="filter-content">
+                  <!-- 样本类型 -->
+                  <div class="mb-3">
+                    <div class="label-text mb-2">样本类型</div>
+                    <el-select v-model="filterForm.sampleType" placeholder="请选择" size="default" style="width: 100%" @change="handleFilterChange">
+                      <el-option v-for="(item, index) in dicts.sample_type" :key="index" :label="item.name" :value="item.value" />
+                    </el-select>
+                  </div>
 
-                <!-- 日期范围 -->
-                <div class="mb-3">
-                  <div class="label-text mb-2">日期范围</div>
-                  <el-date-picker
-                    v-model="filterForm.dateRange"
-                    type="daterange"
-                    range-separator="-"
-                    start-placeholder="开始日期"
-                    end-placeholder="结束日期"
-                    size="default"
-                    style="width: 100%"
-                    value-format="YYYY-MM-DD"
-                    format="YYYY-MM-DD"
-                    :clearable="false"
-                    :disabled-date="disabledDate"
-                    @change="handleFilterChange"
-                  />
-                </div>
+                  <!-- 日期范围 -->
+                  <div class="mb-3">
+                    <div class="label-text mb-2">日期范围</div>
+                    <el-date-picker
+                      v-model="filterForm.dateRange"
+                      type="daterange"
+                      range-separator="-"
+                      start-placeholder="开始日期"
+                      end-placeholder="结束日期"
+                      size="default"
+                      style="width: 100%"
+                      value-format="YYYY-MM-DD"
+                      format="YYYY-MM-DD"
+                      :clearable="false"
+                      :disabled-date="disabledDate"
+                      @change="handleFilterChange"
+                    />
+                  </div>
 
-                <!-- 仅显示当前检验项目 -->
-                <div>
-                  <el-checkbox v-model="filterForm.currentItemFlag" :true-value="1" :false-value="0" @change="handleFilterChange">仅显示当前检验项目</el-checkbox>
+                  <!-- 仅显示当前检验项目 -->
+                  <div>
+                    <el-checkbox v-model="filterForm.currentItemFlag" :true-value="1" :false-value="0" @change="handleFilterChange">仅显示当前检验项目</el-checkbox>
+                  </div>
                 </div>
               </div>
-            </div>
 
-            <!-- 历史对比小组选择 -->
-            <div class="filter-block">
-              <div class="filter-title">历史对比小组选择</div>
-              <div class="filter-content">
-                <div class="checkbox-list">
-                  <div v-for="group in groupOptions" :key="group.value" class="checkbox-item">
-                    <el-checkbox v-model="group.checked" @change="handleGroupChangeDebounced">
-                      {{ group.label }}
-                    </el-checkbox>
+              <!-- 历史对比小组选择 -->
+              <div class="filter-block">
+                <div class="filter-title">历史对比小组选择</div>
+                <div class="filter-content">
+                  <div class="checkbox-list">
+                    <div v-for="group in groupOptions" :key="group.value" class="checkbox-item">
+                      <el-checkbox v-model="group.checked" @change="handleGroupChangeDebounced">
+                        {{ group.label }}
+                      </el-checkbox>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </el-scrollbar>
-      </div>
-
-      <!-- 右侧：表格区域 -->
-      <div class="table-section flex-1 overflow-auto">
-        <!-- 未选择小组时的提示 -->
-        <div v-if="!hasCheckedGroups" class="empty-state">
-          <el-empty description="请勾选需要对比历史的小组" />
+          </el-scrollbar>
         </div>
 
-        <!-- 表格 -->
-        <ShowTable v-else :columns="dynamicColumns" :data="tableData" :pagination-is-show="false" :border="true" :index-type="false" :highlight-current-row="true" :row-style="getRowStyle" @handleCurrentChange="handleRowClick">
-          <!-- 动态插槽：第一列（项目名称列） -->
-          <template #lie_name="{ row }">
-            <span :class="{ 'font-semibold': isHeaderRow(row) }">
-              {{ row.lie_name }}
-            </span>
-          </template>
+        <!-- 右侧：表格区域 -->
+        <div class="table-section flex-1 overflow-auto">
+          <!-- 未选择小组时的提示 -->
+          <div v-if="!hasCheckedGroups" class="empty-state">
+            <el-empty description="请勾选需要对比历史的小组" />
+          </div>
 
-          <!-- 动态插槽：日期列 -->
-          <template v-for="col in dateColumns" :key="col.prop" #[col.prop]="{ row }">
-            <div :class="getCellClass(row, col.prop)" class="flex items-center justify-center gap-1">
-              <span>{{ row[col.prop]?.content }}</span>
-
-              <span v-if="[1, 2, 3, 4, 5, 6].includes(row[col.prop]?.status)" :class="getArrowClass(row, col.prop)">
-                {{ row[col.prop]?.tag }}
+          <!-- 表格 -->
+          <ShowTable v-else :columns="dynamicColumns" :data="tableData" :pagination-is-show="false" :border="true" :index-type="false" :highlight-current-row="true" :row-style="getRowStyle" @handleCurrentChange="handleRowClick">
+            <!-- 动态插槽：第一列（项目名称列） -->
+            <template #lie_name="{ row }">
+              <span :class="{ 'font-semibold': isHeaderRow(row) }">
+                {{ row.lie_name }}
               </span>
-            </div>
-          </template>
-        </ShowTable>
-      </div>
-    </div>
+            </template>
 
-    <!-- 下半部分：图表区域 -->
-    <div class="chart-section flex-1 bg-white">
-      <div v-if="!selectedProject" class="flex items-center justify-center h-full text-gray-400">请点击表格中的检验项目行查看趋势图</div>
-      <LimitEchart v-else :chart-data="chartData" />
-    </div>
+            <!-- 动态插槽：日期列 -->
+            <template v-for="col in dateColumns" :key="col.prop" #[col.prop]="{ row }">
+              <div :class="getCellClass(row, col.prop)" class="flex items-center justify-center gap-1">
+                <span>{{ row[col.prop]?.content }}</span>
+
+                <span v-if="[1, 2, 3, 4, 5, 6].includes(row[col.prop]?.status)" :class="getArrowClass(row, col.prop)">
+                  {{ row[col.prop]?.tag }}
+                </span>
+              </div>
+            </template>
+          </ShowTable>
+        </div>
+      </div>
+
+      <!-- 下半部分：图表区域 -->
+      <div class="chart-section flex-1 bg-white">
+        <div v-if="!selectedProject" class="flex items-center justify-center h-full text-gray-400">请点击表格中的检验项目行查看趋势图</div>
+        <LimitEchart v-else :chart-data="chartData" />
+      </div>
+    </el-scrollbar>
   </div>
 </template>
 
@@ -144,7 +146,7 @@ const dateRangeEnd = ref(null); // 可选范围的结束日期（当前日期）
 
 // 筛选表单
 const filterForm = ref({
-  sampleType:props.sampleData?.sampleType, // 样本类型（数字，字典值）
+  sampleType: props.sampleData?.sampleType, // 样本类型（数字，字典值）
   dateRange: [], // 日期范围（格式：YYYY-MM-DD）
   currentItemFlag: 0 // 仅显示当前检验项目（转换为currentItemFlag：1/0）
 });
@@ -233,14 +235,17 @@ const disabledDate = (time) => {
 // ========== 初始化：获取当前用户检查小组 ==========
 const fetchGroupOptions = async () => {
   try {
-    const res = await getCurrentUserCheckGroup();
+    // 历史对比小组固定查询常规检验组（1-常规，2-微生物）
+    const res = await getCurrentUserCheckGroup({ spcialtyType: 1 });
     if (res?.code === 200 && res?.data) {
       // 后端返回格式：[{ id: 1, tname: "临检", spcialtyType: "clinical" }, ...]
       groupOptions.value = (res.data || []).map((item) => ({
         label: item.tname || item.groupName || `小组${item.id}`,
         value: item.id,
-        checked: false
+        checked: true // 默认勾选全部历史对比小组
       }));
+      // 默认全选后立即查询，保证页面打开即展示数据
+      await handleQuery();
     }
   } catch (error) {
     console.error("获取小组选项失败:", error);
@@ -432,13 +437,16 @@ const chartData = ref({
 
 const loadChartData = async (projectRow) => {
   try {
+    const checkedGroups = groupOptions.value.filter((g) => g.checked);
+
     // 调用趋势图接口
     const res = await ybjy_ty_lsdb_graphic({
       sampleId: props.sampleData?.id,
       itemId: projectRow.id,
       // resultNo: projectRow.resultNo, // 结果序号
       startTime: filterForm.value.dateRange?.[0],
-      endTime: filterForm.value.dateRange?.[1]
+      endTime: filterForm.value.dateRange?.[1],
+      groupIds: checkedGroups.map((g) => g.value)
     });
 
     if (res?.code === 0 || res?.code === 200) {
@@ -482,19 +490,22 @@ const loadChartData = async (projectRow) => {
 
 // ========== 组件初始化 ==========
 // 组件挂载时初始化日期范围和获取小组选项
-initDateRange();
-fetchGroupOptions();
+const initPageData = async () => {
+  // 先初始化日期范围，再获取小组并触发查询，避免首查时间参数为空
+  await initDateRange();
+  await fetchGroupOptions();
+};
+initPageData();
 
 // ========== 监听样本数据变化 ==========
 watch(
   () => props.sampleData,
   (newVal) => {
     if (newVal) {
-      filterForm.value.sampleType=props.sampleData?.sampleType
+      filterForm.value.sampleType = props.sampleData?.sampleType;
       // 样本数据变化时，如果有勾选的小组，则重新查询
       const checkedGroups = groupOptions.value.filter((g) => g.checked);
       if (checkedGroups.length > 0) {
-        
         handleQuery();
       }
     }

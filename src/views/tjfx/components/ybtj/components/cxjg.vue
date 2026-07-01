@@ -4,73 +4,53 @@
     <div class="flex items-center gap-3 flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
         <span class="text-sm text-gray-600">检验时间</span>
-        <el-date-picker v-model="query.date" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
+        <el-date-picker v-model="query.date" type="daterange" range-separator="-" start-placeholder="开始日期"
+          end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD"
+          :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
 
         <span class="text-sm text-gray-600">就诊类型</span>
-        <el-select v-model="query.visitType" placeholder="请选择就诊类型" class="w-[230px]" clearable>
+        <el-select v-model="query.visitType" placeholder="请选择就诊类型" class="w-[220px]" clearable>
           <el-option v-for="(item, index) in dicts.visitType" :key="index" :label="item.name" :value="item.value" />
         </el-select>
 
         <span class="text-sm text-gray-600">分管类型</span>
-        <searchSelectVal
-          v-model="query.sampleGroupId"
-          placeholder="请选择"
-          clearable
-          class="!w-[230px]"
-          :httpFn="cyzwh_getTableList"
-          :sendData="{ status: 1 }"
-          label="tname"
-          value="id"
-          listName="records"
-          pageSizeKey="pageSize"
-          pageKey="pageNum"
-          :includeKeyword="true"
-          :defaults="[]"
-          style="width: 230px"
-        />
+        <searchSelectVal v-model="query.sampleGroupId" placeholder="请选择" clearable class="!w-[220px]"
+          :httpFn="cygwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+          pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 220px" />
 
         <span class="text-sm text-gray-600">样本类型</span>
-        <el-select v-model="query.sampleType" placeholder="请选择样本类型" class="w-[230px]" clearable>
+        <el-select v-model="query.sampleType" placeholder="请选择样本类型" class="w-[220px]" clearable>
           <el-option v-for="(item, index) in dicts.sample_type" :key="index" :label="item.name" :value="item.value" />
         </el-select>
 
         <span class="text-sm text-gray-600">申请科室</span>
-        <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[230px]" clearable>
+        <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[220px]" clearable>
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
 
         <span class="text-sm text-gray-600">检验小组</span>
-        <searchSelectVal
-          v-model="query.testGroupId"
-          placeholder="请选择"
-          clearable
-          class="!w-[230px]"
-          :httpFn="jyzsz_getTableList"
-          :sendData="{ status: 1 }"
-          label="tname"
-          value="id"
-          listName="records"
-          pageSizeKey="pageSize"
-          pageKey="pageNum"
-          :includeKeyword="true"
-          :defaults="[]"
-          style="width: 230px"
-        />
+        <searchSelectVal v-model="query.testGroupId" placeholder="请选择" clearable class="!w-[220px]"
+          :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+          pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 220px" />
+
 
         <span class="text-sm text-gray-600">样本来源</span>
         <el-checkbox-group v-model="query.source">
           <el-checkbox v-for="e in sourceList" :key="e.key" :label="e.label" :value="e.value" />
         </el-checkbox-group>
 
-        <el-input v-model="query.keyword" placeholder="请输入条码号、项目名称、项目简码、姓名、登记号、就诊号" class="w-[450px]" clearable></el-input>
+        <el-input v-model="query.keyword" placeholder="请输入条码号、项目名称、项目简码、姓名、登记号、就诊号" class="w-[450px]"
+          clearable></el-input>
 
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
+        <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
       </div>
     </div>
 
     <div class="flex-1 mt-2">
-      <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true" :get-list-api="getListApi" :is-loading="true" />
+      <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
+        :get-list-api="getListApi" :is-loading="true" />
     </div>
   </div>
 </template>
@@ -81,9 +61,12 @@ import dayjs from "dayjs";
 
 import { useDicts } from "@/hooks/useDicts";
 import { reactive, ref, nextTick, onMounted } from "vue";
-import { specimen_page_api, constant_api } from "@/api/server/tjfx";
-import { cyzwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { specimen_page_api, constant_api, specimen_page_export_api } from "@/api/server/tjfx";
+import { cygwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { saveAs } from "file-saver";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import { ElMessage } from "element-plus";
 
 // 表格列配置
 const columns = [
@@ -96,14 +79,15 @@ const columns = [
   { prop: "sampleType", label: "样本类型", showOverflowTooltip: true },
   { prop: "barCode", label: "条形码", showOverflowTooltip: true },
   { prop: "urgentFlag", label: "急" },
-  { prop: "labApplyItem", label: "申请项目", showOverflowTooltip: true },
-  { prop: "applyTime", label: "申请时间", showOverflowTooltip: true },
+  { prop: "inspectionItemName", label: "检验项目", showOverflowTooltip: true },
+  { prop: "applyItemName", label: "医嘱项目", showOverflowTooltip: true },
+  { prop: "orderTime", label: "申请时间", showOverflowTooltip: true },
   { prop: "applyDeptName", label: "申请科室", showOverflowTooltip: true },
   { prop: "applyUserName", label: "申请医师", showOverflowTooltip: true },
   { prop: "applyCode", label: "申请单号", showOverflowTooltip: true },
   { prop: "visitType", label: "就诊类型", showOverflowTooltip: true },
   { prop: "visitNo", label: "就诊号", width: "120px", showOverflowTooltip: true },
-  { prop: "diagnosis", label: "诊断", showOverflowTooltip: true }
+  { prop: "diagName", label: "诊断", showOverflowTooltip: true }
 ];
 
 const { dicts } = useDicts([
@@ -126,6 +110,7 @@ const emptyForm = {
   keyword: ""
 };
 const query = reactive({ ...emptyForm });
+
 
 const getListApi = async (params) => {
   try {
@@ -200,6 +185,45 @@ const handleReset = () => {
       tableRef.value.getList();
     }
   });
+};
+
+const handleExport = async () => {
+  try {
+    const { date, visitType, sampleGroupId, sampleType, testGroupId, applyDeptCode, source, keyword } = query;
+    const [startTime, stopTime] = date || [];
+
+    // 获取当前分页参数
+    const pagination = tableRef.value?.pagination || {};
+    const pageNum = pagination.currentPage || 1;
+    const pageSize = pagination.pageSize || 20;
+
+    const res = await specimen_page_export_api({
+      pageNum,
+      pageSize,
+      offset: 0,
+      startTime: startTime || "",
+      stopTime: stopTime || "",
+      visitType,
+      sampleGroupId,
+      sampleType,
+      testGroupId,
+      applyDeptCode,
+      source: source.length ? source.join(",") : "",
+      keyword
+    });
+
+    // 处理返回的blob数据
+    if (res && res instanceof Blob) {
+      saveAs(res, `样本列表_${dayjs().format('YYYYMMDDHHmmss')}.xlsx`);
+      ElMessage.success('导出成功');
+    } else {
+      ElMessage.error('导出失败：未获取到文件数据');
+    }
+
+  } catch (error) {
+    console.error("样本列表导出失败:", error);
+    ElMessage.error('导出失败');
+  }
 };
 
 // 组件挂载时自动加载数据

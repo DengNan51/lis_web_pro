@@ -99,8 +99,13 @@ const columns = [
   { prop: "status", label: "是否启用", width: 110 }
 ];
 
-const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword }, reset);
+// 刷新左侧列表，保存场景可保留当前选中行
+const refreshTable = async (reset = false, keepCurrentRow = false, targetId = "") => {
+  await tableRef.value?.getList({ keyword: query.keyword }, reset);
+  if (!keepCurrentRow || !targetId) return;
+  const row = tableRef.value?.tableData?.find((item) => item.id == targetId);
+  selectedRow.value = row || selectedRow.value;
+  tableRef.value?.elTableRef?.setCurrentRow(row);
 };
 
 const onRowClick = async (row) => {
@@ -125,18 +130,15 @@ const handleAdd = () => {
 const handleSave = async (data) => {
   try {
     const payload = { ...(data || {}) };
+    const targetId = payload?.id || selectedRow.value?.id;
     const res = await cyzwh_save(payload);
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("保存成功");
       // 如果是新增，保存后切换为非新增状态
       if (isAdding.value) {
         isAdding.value = false;
-        // 可以设置 selectedRow 为新增的记录（如果后端返回了 id）
-        if (res?.data?.id) {
-          selectedRow.value = res.data;
-        }
       }
-      refreshTable();
+      await refreshTable(false, true, targetId || res?.data?.id);
     }
   } catch (e) {}
 };

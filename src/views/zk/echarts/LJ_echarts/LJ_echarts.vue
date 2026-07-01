@@ -5,7 +5,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, watch } from "vue";
+import { ref, onMounted, onUnmounted, watch, nextTick } from "vue";
 import * as echarts from "echarts";
 import dayjs from "dayjs";
 /**
@@ -58,6 +58,24 @@ const props = defineProps({
     default: () => []
   },
 
+  /**
+   * X 轴日期数据
+   * 使用接口返回的 xAxisData 作为完整日期轴
+   */
+  xAxisData: {
+    type: Array,
+    default: () => []
+  },
+
+  /**
+   * X 轴批次数据
+   * 使用接口返回的 batchXAxisData 作为完整批次轴
+   */
+  batchXAxisData: {
+    type: Array,
+    default: () => []
+  },
+
   // ========== 规则配置（自动计算模式）==========
 
   /** 质控规则：定义 ±1SD、±2SD、±3SD 控制限 */
@@ -90,6 +108,16 @@ const props = defineProps({
    * hidden=true 时不显示该刻度标签
    */
   yAxisData: {
+    type: Array,
+    default: null
+  },
+
+  /**
+   * 右侧 Y 轴刻度配置（可选）
+   * 格式：[{ label, value, color, hidden }]
+   * hidden=true 时不显示该刻度标签
+   */
+  yAxisDataRight: {
     type: Array,
     default: null
   },
@@ -153,6 +181,15 @@ const props = defineProps({
 
 const LJ_echarts = ref(null);
 let myChart = null;
+let resizeObserver = null;
+
+/** 质控状态编码转中文：0在控 1警告 2失控 */
+const getQcStatusLabel = (qcStatus) => {
+  if (qcStatus == "2") return "失控";
+  if (qcStatus == "1") return "警告";
+  if (qcStatus == "0") return "在控";
+  return "";
+};
 
 /**
  * 根据值判断所在区域（动态配置）
@@ -218,34 +255,38 @@ const initOrUpdateChart = () => {
   const { target, sd, qcName, qcData: data, rules, colors, echartsConfig, limitUp, limitDown } = props; //解构赋值获取props中的值
   console.log("极限值检查:", { limitUp, limitDown, hiddenTopLine: echartsConfig.hiddenTopLine });
 
-  // 提取所有数据点的 X 轴值（日期或批次）
-  const xAxisValues = data.map((item, index) => {
-    if (echartsConfig.xAxisType === "batch") {
-      return item.batch || index + 1;
-    } else {
-      // 日期模式：取日期全部分
-      const dateStr = item.date || index + 1;
-      return dateStr;
+  // 统一格式化 X 轴值，保证接口返回轴数据和点位匹配同一套规则
+  const formatXAxisValue = (value, index) => {
+    if (echartsConfig.xAxisType == "batch") {
+      return value || `${index + 1}`;
     }
-  });
-  // console.log("xAxisValues--------1111111111111111111", xAxisValues);
-  // X 轴去重：构建唯一的 X 轴类目数组
-  const xAxisCategories = [];
+    if (!value) {
+      return "";
+    }
+    return dayjs(value).format("YYYY-MM-DD");
+  };
+
+  // X 轴类目必须使用接口返回的完整轴数据，不能再从 qcData 反推
+  const sourceXAxisData = echartsConfig.xAxisType == "batch" ? props.batchXAxisData : props.xAxisData;
+  const formattedXAxisData = (sourceXAxisData || []).map((item, index) => formatXAxisValue(item, index)).filter((item) => item || item == 0);
+  /**
+   * 日期轴按天去重，保留原始顺序
+   * 批次轴保持接口返回结果，不做去重
+   */
+  const xAxisCategories = echartsConfig.xAxisType == "batch" ? formattedXAxisData : formattedXAxisData.filter((item, index, list) => list.indexOf(item) == index);
   const xValueToIndexMap = new Map(); // X轴值 -> X轴索引的映射
 
-  xAxisValues.forEach((xValue) => {
-    if (!xValueToIndexMap.has(xValue)) {
-      xValueToIndexMap.set(xValue, xAxisCategories.length);
-      xAxisCategories.push(xValue);
-    }
+  xAxisCategories.forEach((xValue, index) => {
+    xValueToIndexMap.set(xValue, index);
   });
 
   // console.log("X轴类目（去重后）:", xAxisCategories);
   // console.log("X轴值映射:", xValueToIndexMap);
 
-  // 给所有数据添加 index（映射到去重后的 X 轴位置）
+  // 按接口轴数据给所有点位匹配索引，保证 30 天轴和少量质控点能同时显示
   const allDataWithIndex = data.map((item, originalIndex) => {
-    const xValue = xAxisValues[originalIndex];
+    const rawXAxisValue = echartsConfig.xAxisType == "batch" ? item.batch : item.xData || item.date;
+    const xValue = formatXAxisValue(rawXAxisValue, originalIndex);
     const xIndex = xValueToIndexMap.get(xValue);
     return {
       ...item,
@@ -316,10 +357,30 @@ const initOrUpdateChart = () => {
 
   // 计算 Y 轴配置（支持外部传入或自动计算）
   let finalYMin, finalYMax, yInterval;
+  let rightFinalYMin, rightFinalYMax, rightYInterval;
   // yInterval : Y轴间隔
   // finalYMin : Y轴最小值
   // finalYMax : Y轴最大值
   let useCustomYAxis = false; // 是否使用自定义 Y 轴
+
+  /**
+   * 根据刻度配置获取 Y 轴标签
+   * @param {Array} axisData - Y轴刻度配置
+   * @param {Number} value - 当前刻度值
+   * @returns {String} 当前刻度显示文本
+   */
+  const getYAxisLabelByData = (axisData, value) => {
+    if (!axisData || !Array.isArray(axisData)) {
+      return "";
+    }
+
+    const item = axisData.find((d) => Math.abs(d.value - value) < 0.01 && !d.hidden);
+    if (item) {
+      return `${item.label}\n(${item.value})`;
+    }
+
+    return "";
+  };
 
   if (props.yAxisData && Array.isArray(props.yAxisData) && props.yAxisData.length > 0) {
     // console.log("进入自定义Y轴判断------", props.yAxisData);
@@ -408,13 +469,23 @@ const initOrUpdateChart = () => {
     }
   }
 
-  // 准备X轴数据（从0开始到10） 这里为什么写的是0到10？是不是应该动态获取x轴数据？
-
-  const xAxisData = [];
-  for (let i = 0; i <= xAxisCategories.length; i++) {
-    xAxisData.push(i);
+  /**
+   * 计算右侧 Y 轴范围
+   * 右侧 Y 轴只按 yAxisDataRight 自己的数据展示
+   */
+  if (useCustomYAxis && props.yAxisDataRight && Array.isArray(props.yAxisDataRight) && props.yAxisDataRight.length > 0) {
+    const rightValues = props.yAxisDataRight.map((item) => Number(item.value)).sort((a, b) => a - b);
+    const rightMinDataValue = rightValues[0];
+    const rightMaxDataValue = rightValues[rightValues.length - 1];
+    rightYInterval = rightValues.length > 1 ? (rightMaxDataValue - rightMinDataValue) / (rightValues.length - 1) : yInterval;
+    rightFinalYMin = rightMinDataValue - rightYInterval;
+    rightFinalYMax = rightMaxDataValue + rightYInterval;
+  } else {
+    rightFinalYMin = finalYMin;
+    rightFinalYMax = finalYMax;
+    rightYInterval = yInterval;
   }
-  // console.log("xAxisData--------55555555", xAxisData);
+
   // 准备 markLine 数据（如果使用外部 markLines）
   let markLineData = [];
   if (useCustomYAxis && props.markLines && Array.isArray(props.markLines)) {
@@ -580,12 +651,17 @@ const initOrUpdateChart = () => {
 
     // 创建一个只包含两个点的折线series
     // 使用每个点的 index 属性（在去重后的 X 轴上的位置）
+    // 同一X轴有多个Y值时，使用红色虚线连接
+    const isSameXAxisMultiY = currentPoint.index == nextPoint.index;
     lineSegments.push({
       type: "line",
       symbol: "none",
       lineStyle: {
         color: color,
         width: 2
+        // color: isSameXAxisMultiY ? "#ff0000" : color,
+        // width: 1,
+        // type: isSameXAxisMultiY ? "dashed" : "solid"
       },
       data: [
         [currentPoint.index, currentPoint.value],
@@ -741,6 +817,11 @@ const initOrUpdateChart = () => {
         // 处理数据点（正常点）和不显示的质控点（不正常点）
         if ((params.seriesName === "数据点" || params.seriesName === "不显示的质控点") && params.data && params.data.rawData) {
           const item = params.data.rawData;
+          // tooltip 固定展示完整字段，无值留空
+          const getText = (value) => {
+            return value == null ? "" : String(value);
+          };
+          const qcStatus = getText(getQcStatusLabel(item.qcStatus));
 
           // 构建 tooltip HTML
           let html = '<div style="text-align: left; line-height: 1.8;">';
@@ -750,55 +831,27 @@ const initOrUpdateChart = () => {
             html += `<div style="color: #ff0000; font-weight: bold;">不正常质控点 ×</div>`;
           }
 
-          // 质控物
-          if (props.qcName) {
-            html += `<div>质控物: <strong>${props.qcName}</strong></div>`;
-          }
+          html += `<div>检验仪器: <strong>${getText(item.instrumentName)}</strong></div>`;
+          html += `<div>质控物: <strong>${getText(item.qcName)}</strong></div>`;
+          html += `<div>质控物批号: <strong>${getText(item.batchName)}</strong></div>`;
+          html += `<div>检验项目: <strong>${getText(item.itemName)}</strong></div>`;
+          html += `<div>试剂: <strong>${getText(item.reagentName)}</strong></div>`;
+          html += `<div>试剂批号: <strong>${getText(item.reagentBatchNo)}</strong></div>`;
+          html += `<div>校准液: <strong>${getText(item.calibratorName)}</strong></div>`;
+          html += `<div>校准液批号: <strong>${getText(item.calibratorBatchNo)}</strong></div>`;
+          html += `<div>靶值: <strong>${getText(item.targetValue)}</strong></div>`;
+          html += `<div>标准差: <strong>${getText(item.stdDev)}</strong></div>`;
+          html += `<div>检验日期: <strong>${getText(item.instrumentTime)}</strong></div>`;
+          html += `<div>批次: <strong>${getText(item.batch)}</strong></div>`;
+          html += `<div>检验结果: <strong>${getText(item.measuredValue)}</strong></div>`;
 
-          // 靶值和标准差
-          html += `<div>靶值: <strong>${props.target}</strong>  标准差: <strong>${props.sd}</strong></div>`;
-
-          // 检验日期（优先使用 date，其次使用 xData）
-          const dateValue = item.date || item.xData;
-          if (dateValue) {
-            html += `<div>检验日期: <strong>${dateValue}</strong></div>`;
-          }
-
-          // 批次
-          if (item.batch !== undefined) {
-            html += `<div>批次: <strong>${item.batch}</strong></div>`;
-          }
-
-          // 原始值（如果被截断）
-          if (item.originalValue !== undefined && item.originalValue !== item.value) {
-            html += `<div>原始值: <strong style="color: #ff0000;">${item.originalValue}</strong></div>`;
-          }
-
-          // 检验结果
-          if (item.result !== undefined) {
-            let statusColor = "#000";
-            if (item.controlStatus) {
-              if (item.controlStatus.includes("失控")) statusColor = "#E53935";
-              else if (item.controlStatus.includes("警告")) statusColor = "#FF9933";
-              else if (item.controlStatus.includes("在控")) statusColor = "#6CB542";
-            }
-            html += `<div>检验结果: <strong>${item.result}</strong>  失控判定: <strong style="color: ${statusColor};">${item.controlStatus}</strong></div>`;
-          }
-
-          // 违反规则
-          if (item.violatedRules !== undefined) {
-            html += `<div>违反规则: ${item.violatedRules}</div>`;
-          }
-
-          // 备注
-          if (item.remark !== undefined && item.remark) {
-            html += `<div>备注: ${item.remark}</div>`;
-          }
-
-          // 操作者
-          if (item.operator) {
-            html += `<div>操作者: <strong>${item.operator}</strong></div>`;
-          }
+          html += `<div>失控判定: <strong style="color: ${qcStatus == "失控" ? "#E53935" : qcStatus == "警告" ? "#FF9933" : qcStatus == "在控" ? "#6CB542" : "#000"};">${qcStatus}</strong></div>`;
+          html += `<div>违反规则: <strong>${getText(item.ruleName || item.ruleIds)}</strong></div>`;
+          html += `<div>原始结果: <strong>${getText(item.originalInstrumentResult)}</strong></div>`;
+          html += `<div>检验方法: <strong>${getText(item.testMethod)}</strong></div>`;
+          html += `<div>结果单位: <strong>${getText(item.resultUnit)}</strong></div>`;
+          html += `<div>备注: <strong>${getText(item.remark)}</strong></div>`;
+          html += `<div>操作者: <strong>${getText(item.operator)}</strong></div>`;
 
           html += "</div>";
           return html;
@@ -841,7 +894,7 @@ const initOrUpdateChart = () => {
         formatter: (value) => {
           // 刻度标签内容格式化函数
           if (echartsConfig.xAxisType === "batch") {
-            return "批次 " + value; // 批次模式：显示"批次 X"
+            return value; // 批次模式：仅显示数字，不显示批次
           } else {
             // 日期模式：如果是日期时间格式，只显示日期部分
             // if (value && value.length > 10) {
@@ -893,22 +946,7 @@ const initOrUpdateChart = () => {
             // 刻度标签内容格式化函数
             // 如果使用自定义 Y 轴数据，则根据 yAxisData 显示标签和数值
             if (useCustomYAxis && props.yAxisData) {
-              // 查找匹配的 yAxisData 项（容差 0.01）
-              const item = props.yAxisData.find((d) => Math.abs(d.value - value) < 0.01 && !d.hidden);
-              if (item) {
-                return `${item.label}\n(${item.value})`;
-              }
-
-              // 检查是否是极限值
-              // if (limitUp !== null && Math.abs(value - limitUp) < 0.01) {
-              //   return `高限\n(${limitUp.toFixed(3)}`;
-              // }
-              // if (limitDown !== null && Math.abs(value - limitDown) < 0.01) {
-              //   return `低限\n(${limitDown.toFixed(3)}`;
-              // }
-
-              // 不匹配的刻度不显示标签
-              return "";
+              return getYAxisLabelByData(props.yAxisData, value);
             }
 
             // 否则使用原有的自动计算逻辑
@@ -959,9 +997,9 @@ const initOrUpdateChart = () => {
       {
         type: "value", // 坐标轴类型：数值轴
         position: "right", // 坐标轴位置：右侧
-        min: finalYMin, // 坐标轴刻度最小值：与左侧 Y 轴保持一致
-        max: finalYMax, // 坐标轴刻度最大值：与左侧 Y 轴保持一致
-        interval: yInterval, // 坐标轴刻度间隔：与左侧 Y 轴保持一致
+        min: rightFinalYMin, // 坐标轴刻度最小值：按右侧数据独立计算
+        max: rightFinalYMax, // 坐标轴刻度最大值：按右侧数据独立计算
+        interval: rightYInterval, // 坐标轴刻度间隔：按右侧数据独立计算
 
         // Y 轴轴线配置
         axisLine: {
@@ -986,22 +1024,9 @@ const initOrUpdateChart = () => {
           color: "#000", // 刻度标签文字颜色
           fontSize: 11,
           formatter: (value) => {
-            // 如果使用自定义 Y 轴数据，则根据 yAxisData 显示标签和数值
-            if (useCustomYAxis && props.yAxisData) {
-              const item = props.yAxisData.find((d) => Math.abs(d.value - value) < 0.0001 && !d.hidden);
-              if (item) {
-                return `${item.label}\n(${item.value})`;
-              }
-
-              // // 检查是否是极限值
-              // if (limitUp !== null && Math.abs(value - limitUp) < 0.01) {
-              //   return `高限\n${limitUp}`;
-              // }
-              // if (limitDown !== null && Math.abs(value - limitDown) < 0.01) {
-              //   return `低限\n${limitDown}`;
-              // }
-
-              return "";
+            // 如果使用自定义 Y 轴数据，则右侧优先显示 yAxisDataRight
+            if (useCustomYAxis && props.yAxisDataRight) {
+              return getYAxisLabelByData(props.yAxisDataRight, value);
             }
 
             // 否则使用原有的自动计算逻辑
@@ -1231,11 +1256,11 @@ const initOrUpdateChart = () => {
         : []),
       // 添加所有线段（根据下一个点颜色）- 根据配置控制是否显示折线
       ...(echartsConfig.showLine ? lineSegments.map((seg) => ({ ...seg, yAxisIndex: 0 })) : []),
-      // 实时分割线（深绿色竖线）- 在 showSplitLine=true 的数据点位置显示
+      // 实时分割线（深绿色竖线）- 在 showSplitLine==1 的数据点位置显示
       // 正常点的实时分割线
       ...(echartsConfig.showSplitLine
         ? processedData
-            .filter((item) => item.showSplitLine === true) // 只处理 showSplitLine=true 的点
+            .filter((item) => item.showSplitLine == 1) // 只处理 showSplitLine==1 的点
             .map((item, idx) => {
               return {
                 name: `实时分割线${idx}`,
@@ -1260,7 +1285,7 @@ const initOrUpdateChart = () => {
       // 不正常点（status=0）的实时分割线
       ...(echartsConfig.showSplitLine
         ? processedExcludedData
-            .filter((item) => item.showSplitLine === true) // 只处理 showSplitLine=true 的点
+            .filter((item) => item.showSplitLine == 1) // 只处理 showSplitLine==1 的点
             .map((item, idx) => {
               return {
                 name: `实时分割线(排除点)${idx}`,
@@ -1285,8 +1310,8 @@ const initOrUpdateChart = () => {
       // 实时分割线日期标签（批次模式下在分割线右侧、X轴上方显示日期）
       ...(echartsConfig.showSplitLine && echartsConfig.xAxisType === "batch"
         ? (() => {
-            // 合并正常点和排除点中 showSplitLine=true 的数据
-            const allSplitLineData = [...processedData.filter((item) => item.showSplitLine === true), ...processedExcludedData.filter((item) => item.showSplitLine === true)];
+            // 合并正常点和排除点中 showSplitLine==1 的数据
+            const allSplitLineData = [...processedData.filter((item) => item.showSplitLine == 1), ...processedExcludedData.filter((item) => item.showSplitLine == 1)];
 
             // 过滤出有日期的数据点
             const dateLabels = allSplitLineData
@@ -1431,12 +1456,16 @@ const initOrUpdateChart = () => {
     ]
   };
 
+  console.log(option);
   myChart.setOption(option, true); // true表示不合并，直接替换
 };
 
 // 组件挂载时初始化图表
 onMounted(() => {
-  initOrUpdateChart();
+  nextTick(() => {
+    initOrUpdateChart();
+    initResizeObserver();
+  });
 
   // 响应式调整
   window.addEventListener("resize", handleResize);
@@ -1444,7 +1473,7 @@ onMounted(() => {
 
 // 监听props变化，更新图表
 watch(
-  () => [props.target, props.sd, props.qcData, props.qcName, props.yAxisData, props.markLines, props.echartsConfig, props.limitUp, props.limitDown],
+  () => [props.target, props.sd, props.qcData, props.xAxisData, props.batchXAxisData, props.qcName, props.yAxisData, props.yAxisDataRight, props.markLines, props.echartsConfig, props.limitUp, props.limitDown],
   () => {
     initOrUpdateChart();
   },
@@ -1456,6 +1485,16 @@ const handleResize = () => {
   if (myChart) {
     myChart.resize();
   }
+};
+
+const initResizeObserver = () => {
+  if (!LJ_echarts.value || typeof ResizeObserver === "undefined") return;
+
+  resizeObserver?.disconnect();
+  resizeObserver = new ResizeObserver(() => {
+    handleResize();
+  });
+  resizeObserver.observe(LJ_echarts.value);
 };
 
 /**
@@ -1488,6 +1527,8 @@ defineExpose({
 
 // 组件卸载时清理
 onUnmounted(() => {
+  resizeObserver?.disconnect();
+  resizeObserver = null;
   if (myChart) {
     myChart.dispose();
     myChart = null;

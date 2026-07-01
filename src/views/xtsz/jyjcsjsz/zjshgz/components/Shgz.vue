@@ -61,7 +61,7 @@
                 <el-input-number v-model="form.ageLow" placeholder="起始年龄" :controls="false" :min="0" style="width: 110px" />
                 <span>-</span>
                 <el-input-number v-model="form.ageHigh" placeholder="结束年龄" :controls="false" :min="0" style="width: 110px" />
-                <el-select v-model="form.ageUnit" style="width: 95px" placeholder="单位">
+                <el-select v-model="form.ageUnit" style="width: 95px" placeholder="单位" clearable>
                   <el-option v-for="(item, index) in dicts.age_unit" :key="index" :label="item.name" :value="item.value" />
                 </el-select>
               </div>
@@ -123,22 +123,45 @@ const form = reactive({ ...emptyForm });
 
 const diagnosRef = ref();
 
+// 诊断下拉标签统一显示 名称 + 编码
+const buildDiagnosisLabel = (item) => {
+  return [item?.name, item?.code].filter((val) => val).join(" ");
+};
+
+// 远程诊断字典补充展示字段，供下拉显示
+const getDiagnosisDictList = async (data) => {
+  const res = await getDictList(data);
+  res.data.records = (res.data.records || []).map((item) => ({
+    ...item,
+    displayLabel: buildDiagnosisLabel(item) || item.name
+  }));
+  return res;
+};
+
+// 编辑态下保留已有诊断内容回显
+const diagnosisDefaults = computed(() => {
+  return (form.diagList || []).map((item) => ({
+    ...item,
+    displayLabel: buildDiagnosisLabel(item) || item.name
+  }));
+});
+
 const formConfig = computed(() => [
   // 基本信息
   { type: "slot", label: "", labelWidth: "10px", span: 24, prop: "titleBase" },
   { type: "slot", label: "检验小组", span: 8, prop: "sampleGroup", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
   { type: "input", label: "规则名称", span: 8, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入规则名称" } },
   { type: "input", label: "规则组", span: 8, prop: "ruleGroup", attrs: { placeholder: "请输入规则组" } },
-  { type: "select", label: "警示级别", span: 8, prop: "warnLevel", options: fixedDicts.value.AuditRuleWarningLevelEnum, attrs: { placeholder: "请选择警示级别", labelKey: "name", valueKey: "value" } },
-  { type: "select", label: "规则内关系", span: 8, prop: "relation", options: fixedDicts.value.AuditRuleRelationEnum, attrs: { placeholder: "请选择规则内关系", labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "警示级别", span: 8, prop: "warnLevel", options: fixedDicts.value.AuditRuleWarningLevelEnum, attrs: { placeholder: "请选择警示级别", labelKey: "name", valueKey: "value", clearable: true } },
+  { type: "select", label: "规则内关系", span: 8, prop: "relation", options: fixedDicts.value.AuditRuleRelationEnum, attrs: { placeholder: "请选择规则内关系", labelKey: "name", valueKey: "value", clearable: true } },
   { type: "switch", label: "弹窗提示", span: 4, prop: "tipFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
   { type: "switch", label: "是否启用", span: 4, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
   // 选择条件
   { type: "slot", label: "", labelWidth: "10px", span: 24, prop: "titleFilter" },
   { type: "slot", label: "仪器", span: 8, prop: "instrumentId" },
-  { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { placeholder: "请选择科室", labelKey: "name", valueKey: "value" } },
-  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { placeholder: "请选择样本类型", labelKey: "name", valueKey: "value" } },
-  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { placeholder: "请选择性别", labelKey: "name", valueKey: "value" } },
+  { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { placeholder: "请选择科室", labelKey: "name", valueKey: "value", clearable: true } },
+  { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { placeholder: "请选择样本类型", labelKey: "name", valueKey: "value", clearable: true } },
+  { type: "select", label: "性别", span: 8, prop: "sex", options: dicts.value.gender, attrs: { placeholder: "请选择性别", labelKey: "name", valueKey: "value", clearable: true } },
   { type: "slot", label: "年龄范围", span: 12, prop: "ageRange" },
   // { type: "select", label: "临床诊断", span: 8, prop: "diagnos", options: [], attrs: { placeholder: "请选择临床诊断", labelKey: "name", valueKey: "value", multiple: true, collapseTags: true, collapseTagsTooltip: true , filterable:true} },
   {
@@ -149,14 +172,16 @@ const formConfig = computed(() => [
     options: [],
     attrs: {
       ref: (el) => (diagnosRef.value = el),
+      clearable: true,
       placeholder: "请选择临床诊断",
-      httpFn: getDictList,
+      httpFn: getDiagnosisDictList,
       pageSizeKey: "pageSize",
       pageKey: "pageNum",
       listName: "records",
+      label: "displayLabel",
       multiple: true,
       sendData: { type: "icd" },
-      defaults: form.diagList
+      defaults: diagnosisDefaults.value
     },
     events: {}
   },
@@ -179,9 +204,9 @@ const loadData = () => {
 
 const handleSave = async () => {
   await formRef.value?.validate?.();
-  await zjshgz_save(form);
+  const res = await zjshgz_save(form);
   ElMessage.success("保存成功");
-  emits("save");
+  emits("save", { ...(res?.data || {}), id: res?.data?.id || form.id });
 };
 
 watch(

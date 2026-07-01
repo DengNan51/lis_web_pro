@@ -16,7 +16,7 @@
 
                 <span class="text-sm text-gray-600">分管类型</span>
                 <searchSelectVal v-model="query.sampleGroupId" placeholder="请选择" clearable class="!w-[230px]"
-                    :httpFn="cyzwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+                    :httpFn="cygwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
                     pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
                     style="width: 230px" />
 
@@ -28,7 +28,7 @@
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
                 <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
-                <!-- <el-button class="!ml-[0]" @click="handleExport">导出</el-button> -->
+                <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
             </div>
         </div>
 
@@ -46,9 +46,11 @@ import dayjs from "dayjs"
 import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
 import { reactive, ref, nextTick, onMounted, computed } from "vue";
-import { specimen_stat_api, constant_api } from "@/api/server/tjfx"
-import { cyzwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
+import { specimen_stat_api, constant_api, specimen_stat_export_api } from "@/api/server/tjfx"
+import { cygwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
+import { saveAs } from "file-saver";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 
 
 
@@ -154,66 +156,35 @@ const getListApi = async (params) => {
             dynamicSampleGroupCodes.value = Array.from(sampleGroupCodesSet);
             dynamicSampleTypeCodes.value = Array.from(sampleTypeCodesSet);
 
-            // 按 testGroupId 分组
-            const groupedByTestGroupId = {};
-            records.forEach(record => {
-                const testGroupId = record.testGroupId;
-                if (!groupedByTestGroupId[testGroupId]) {
-                    groupedByTestGroupId[testGroupId] = [];
-                }
-                groupedByTestGroupId[testGroupId].push(record);
-            });
+            // 直接转换数据格式，保持原始顺序
+            const transformedRecords = records.map(record => {
+                const transformed = { ...record };
 
-            // 转换为二维数组，每个检验组是一个数组
-            const testGroupArray = Object.values(groupedByTestGroupId);
-
-            // 在每个检验组内部再按 applyDeptCode 分组，然后展开
-            const transformedRecords = testGroupArray.flatMap(testGroupRecords => {
-                // 对当前检验组的数据按 applyDeptCode 分组
-                const groupedByDept = {};
-                testGroupRecords.forEach(record => {
-                    const deptCode = record.applyDeptCode;
-                    if (!groupedByDept[deptCode]) {
-                        groupedByDept[deptCode] = [];
-                    }
-                    groupedByDept[deptCode].push(record);
+                // 先为所有分管类型code初始化为0
+                dynamicSampleGroupCodes.value.forEach(code => {
+                    transformed[`sampleGroup_${code}`] = 0;
                 });
 
-                // 转换为二维数组，每个科室是一个数组
-                const deptGroupedArray = Object.values(groupedByDept);
-
-                // 展开科室分组，并转换数据格式
-                return deptGroupedArray.flatMap(deptRecords => {
-                    return deptRecords.map(record => {
-                        const transformed = { ...record };
-
-                        // 先为所有分管类型code初始化为0
-                        dynamicSampleGroupCodes.value.forEach(code => {
-                            transformed[`sampleGroup_${code}`] = 0;
-                        });
-
-                        // 将 sampleGroupCount 数组转换为对象属性
-                        if (Array.isArray(record.sampleGroupCount)) {
-                            record.sampleGroupCount.forEach(item => {
-                                transformed[`sampleGroup_${item.code}`] = item.count;
-                            });
-                        }
-
-                        // 先为所有样本类型code初始化为0
-                        dynamicSampleTypeCodes.value.forEach(code => {
-                            transformed[`sampleType_${code}`] = 0;
-                        });
-
-                        // 将 sampleTypeCount 数组转换为对象属性
-                        if (Array.isArray(record.sampleTypeCount)) {
-                            record.sampleTypeCount.forEach(item => {
-                                transformed[`sampleType_${item.code}`] = item.count;
-                            });
-                        }
-
-                        return transformed;
+                // 将 sampleGroupCount 数组转换为对象属性
+                if (Array.isArray(record.sampleGroupCount)) {
+                    record.sampleGroupCount.forEach(item => {
+                        transformed[`sampleGroup_${item.code}`] = item.count;
                     });
+                }
+
+                // 先为所有样本类型code初始化为0
+                dynamicSampleTypeCodes.value.forEach(code => {
+                    transformed[`sampleType_${code}`] = 0;
                 });
+
+                // 将 sampleTypeCount 数组转换为对象属性
+                if (Array.isArray(record.sampleTypeCount)) {
+                    record.sampleTypeCount.forEach(item => {
+                        transformed[`sampleType_${item.code}`] = item.count;
+                    });
+                }
+
+                return transformed;
             });
 
             return {
@@ -264,27 +235,8 @@ const spanMethod = ({ rowIndex, columnIndex }) => {
         }
     }
     
-    // 第1列：申请科室 - 按 testGroupId + applyDeptCode 合并
-    if (columnIndex === 1) {
-        const currentRow = currentData[rowIndex];
-        const prevRow = currentData[rowIndex - 1];
-        
-        if (rowIndex === 0 || 
-            currentRow.testGroupId !== prevRow.testGroupId ||
-            currentRow.applyDeptCode !== prevRow.applyDeptCode) {
-            let rowspan = 1;
-            let nextIndex = rowIndex + 1;
-            while (nextIndex < currentData.length &&
-                currentData[nextIndex].testGroupId === currentRow.testGroupId &&
-                currentData[nextIndex].applyDeptCode === currentRow.applyDeptCode) {
-                rowspan++;
-                nextIndex++;
-            }
-            return { rowspan, colspan: 1 };
-        } else {
-            return { rowspan: 0, colspan: 0 };
-        }
-    }
+    // 第1列：申请科室 - 不合并，每行独立显示
+    // 移除了按 applyDeptCode 的合并逻辑
 };
 
 const handleSearch = () => {
@@ -302,6 +254,41 @@ const handleReset = () => {
             tableRef.value.getList();
         }
     });
+}
+
+const handleExport = async () => {
+    try {
+        const { date, testGroupId, sampleGroupId, sampleType } = query;
+        const [startTime, stopTime] = date || [];
+
+        // 获取当前分页参数
+        const pagination = tableRef.value?.pagination || {};
+        const pageNum = pagination.currentPage || 1;
+        const pageSize = pagination.pageSize || 20;
+
+        const res = await specimen_stat_export_api({
+            pageNum,
+            pageSize,
+            offset: 0,
+            startTime: startTime || '',
+            stopTime: stopTime || '',
+            testGroupId,
+            sampleGroupId,
+            sampleType
+        });
+
+        // 处理返回的blob数据
+        if (res && res instanceof Blob) {
+            saveAs(res, `样本统计_${dayjs().format('YYYYMMDDHHmmss')}.xlsx`);
+            ElMessage.success('导出成功');
+        } else {
+            ElMessage.error('导出失败：未获取到文件数据');
+        }
+
+    } catch (error) {
+        console.error("样本统计导出失败:", error);
+        ElMessage.error('导出失败');
+    }
 }
 
 // 组件挂载时自动加载数据

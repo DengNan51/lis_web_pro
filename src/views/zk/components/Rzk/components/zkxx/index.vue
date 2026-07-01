@@ -1,9 +1,9 @@
 <template>
   <div class="zkxx h-full flex flex-1 flex-col overflow-hidden">
-    <div class="zkxx_top flex-1 flex flex-col overflow-hidden min-h-0 px-3">
+    <div class="zkxx_top flex-1 flex flex-col overflow-hidden min-h-0 px-3" style="flex: 2">
       <ShowTable class="flex-1" ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick" :is-show-selection="true" @handleSelectionChange="handleSelectionChange" />
     </div>
-    <div class="zkxx_bottom flex-1 flex flex-col overflow-hidden min-h-0">
+    <div class="zkxx_bottom flex-1 flex flex-col overflow-hidden min-h-0" style="flex: 5">
       <div class="flex items-center">
         <el-tabs v-model="activeTab" class="flex-1">
           <el-tab-pane v-for="(t, idx) in tabs" :key="idx" :label="t.label" :name="t.name" />

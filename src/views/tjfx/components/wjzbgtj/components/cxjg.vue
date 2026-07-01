@@ -50,6 +50,7 @@
 
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
+        <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
       </div>
     </div>
 
@@ -65,16 +66,18 @@ import dayjs from "dayjs";
 
 import { useDicts } from "@/hooks/useDicts";
 import { reactive, ref, nextTick, onMounted } from "vue";
-import { critical_page_api, constant_api } from "@/api/server/tjfx";
+import { critical_page_api, constant_api, critical_page_export_api } from "@/api/server/tjfx";
 import { cyzwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { ElMessage } from "element-plus";
 import { getRolePage } from "@/api/server/xtsz/jcsjsz/jsgl";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl";
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { saveAs } from "file-saver";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 
 // 表格列配置
 const columns = [
-  { prop: "criticalTime", label: "危急值通报时间", minWidth: 110, showOverflowTooltip: true },
+  { prop: "criticalSentTime", label: "危急值通报时间", minWidth: 110, showOverflowTooltip: true },
   { prop: "telephoneNotificationTime", label: "电话通知时间", minWidth: 100, showOverflowTooltip: true },
   { prop: "telephoneCaller", label: "通知人", showOverflowTooltip: true },
   { prop: "telephoneRecipient", label: "接电话人", showOverflowTooltip: true },
@@ -94,9 +97,9 @@ const columns = [
   { prop: "barCode", label: "条码号", showOverflowTooltip: true },
   { prop: "urgentFlag", label: "急", showOverflowTooltip: true },
   { prop: "itemName", label: "申请项目", showOverflowTooltip: true },
-  { prop: "applyTime", label: "申请时间", showOverflowTooltip: true },
+  { prop: "orderTime", label: "申请时间", showOverflowTooltip: true },
   { prop: "applyDeptName", label: "申请科室", showOverflowTooltip: true },
-  { prop: "applyDeptName", label: "申请医师", showOverflowTooltip: true },
+  { prop: "applyUserName", label: "申请医师", showOverflowTooltip: true },
   { prop: "applyCode", label: "申请单号", showOverflowTooltip: true },
   { prop: "visitType", label: "就诊类型", showOverflowTooltip: true },
   { prop: "diagnosis", label: "诊断", showOverflowTooltip: true },
@@ -183,6 +186,45 @@ const handleReset = () => {
       tableRef.value.getList();
     }
   });
+};
+
+const handleExport = async () => {
+  try {
+    const { date, patientOrgId, applyDeptCode, groupId, isCriticalSent, processStatus, keyword, isRecheck } = query;
+    const [startTime, stopTime] = date || [];
+
+    // 获取当前分页参数
+    const pagination = tableRef.value?.pagination || {};
+    const pageNum = pagination.currentPage || 1;
+    const pageSize = pagination.pageSize || 20;
+
+    const res = await critical_page_export_api({
+      pageNum,
+      pageSize,
+      offset: 0,
+      startTime: startTime || "",
+      stopTime: stopTime || "",
+      patientOrgId,
+      applyDeptCode,
+      groupId,
+      isCriticalSent,
+      processStatus,
+      keyword,
+      isRecheck: isRecheck ? 1 : 0
+    });
+
+    // 处理返回的blob数据
+    if (res && res instanceof Blob) {
+      saveAs(res, `危急值报告列表_${dayjs().format('YYYYMMDDHHmmss')}.xlsx`);
+      ElMessage.success('导出成功');
+    } else {
+      ElMessage.error('导出失败：未获取到文件数据');
+    }
+
+  } catch (error) {
+    console.error("危急值报告列表导出失败:", error);
+    ElMessage.error('导出失败');
+  }
 };
 
 // 组件挂载时自动加载数据

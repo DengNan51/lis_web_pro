@@ -16,7 +16,14 @@
         <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
           <!-- 编码 -->
           <template #code>
-            <el-input v-model="form.code" type="number" placeholder="请输入编码" :disabled="Boolean(props.selectedId)" @blur="handleCodeBlur" />
+            <el-input 
+              v-model="form.code" 
+              placeholder="请输入编码" 
+              :maxlength="10" 
+              :disabled="Boolean(props.selectedId)" 
+              @input="form.code = form.code.replace(/[^\d]/g, '')"
+              @blur="handleCodeBlur" 
+            />
           </template>
           <!-- 专业 -->
           <template #specialtyId="{ formData }">
@@ -110,7 +117,8 @@ const emptyForm = {
   specialtyId: "",
   price: "",
   significance: "",
-  typeFlag: 1,
+  typeFlag: '1',
+  mutualRecognitionFlag: 0, //是否为互认项目
   chargeFlag: 0,
   reportFlag: 1,
   splitFlag: 0, //是否拆分
@@ -126,7 +134,16 @@ const emptyForm = {
 const form = reactive({ ...emptyForm });
 
 const formConfig = computed(() => [
-  { type: "slot", label: "编码", span: 8, prop: "code", rules: [{ required: true, message: "请输入编码", trigger: "blur" }] },
+  { 
+    type: "slot", 
+    label: "编码", 
+    span: 8, 
+    prop: "code", 
+    rules: [
+      { required: true, message: "请输入编码", trigger: "blur" },
+      { pattern: /^\d{1,10}$/, message: "编码长度限制在 10 位数字以内", trigger: "blur" }
+    ] 
+  },
   { type: "input", label: "简码", span: 8, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
   { type: "input", label: "简称", span: 8, prop: "shortCode", attrs: { placeholder: "请输入" }, rules: [{ required: true, message: "请输入简称", trigger: "blur" }] },
   { type: "input", label: "项目名称", span: 8, prop: "tname", rules: [{ required: true, message: "请输入项目名称", trigger: "blur" }], attrs: { placeholder: "请输入项目名称" } },
@@ -134,8 +151,38 @@ const formConfig = computed(() => [
   { type: "input", label: "单位", span: 8, prop: "unit", attrs: { placeholder: "请输入单位" } },
   { type: "select", label: "结果格式", span: 8, prop: "resultFormat", options: fixedDicts.value.ItemResultFormatEnum, attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择结果格式" } },
   { type: "input", label: "精确度", span: 8, prop: "itemPrecision", attrs: { type: "number", min: 0, placeholder: "请输入精确度" } },
-  { type: "select", label: "检测方法", span: 8, prop: "testMethod", options: dicts.value.test_method, attrs: { filterable: true, labelKey: "name", valueKey: "value", placeholder: "请选择检测方法" } },
-  { type: "input-number", label: "显示序号", span: 8, prop: "tsort", rules: [{ required: true, message: "请输入显示序号", trigger: "blur" }], attrs: { placeholder: "请输入显示序号", step: 1, min: 1, stepStrictly: true, controls: false } },
+  // { type: "select", label: "检测方法", span: 8, prop: "testMethod", options: dicts.value.test_method, attrs: { filterable: true, labelKey: "name", valueKey: "value", placeholder: "请选择检测方法" } },
+  { 
+    type: "input", 
+    label: "显示序号", 
+    span: 8, 
+    prop: "tsort", 
+    rules: [
+      { required: true, message: "请输入显示序号", trigger: "blur" },
+      { pattern: /^\d{1,10}$/, message: "显示序号长度限制在 10 位数字以内", trigger: "blur" },
+      {
+        validator: (rule, value, callback) => {
+          if (value !== "" && value !== null && value !== undefined) {
+            const num = Number(value);
+            if (num > 2147483647) {
+              return callback(new Error("显示序号太大"));
+            }
+          }
+          callback();
+        },
+        trigger: "blur"
+      }
+    ], 
+    attrs: { 
+      placeholder: "请输入显示序号", 
+      maxlength: 10 
+    },
+    events: {
+      input: (val) => {
+        form.tsort = String(val).replace(/[^\d]/g, '');
+      }
+    }
+  },
   { type: "slot", label: "专业", span: 8, prop: "specialtyId" },
   { type: "input", label: "价格", span: 8, prop: "price", attrs: { type: "number", min: 0, placeholder: "请输入价格" } },
   { type: "input", label: "临床意义", span: 8, prop: "significance", attrs: { placeholder: "请输入临床意义" } },
@@ -145,10 +192,21 @@ const formConfig = computed(() => [
     span: 8,
     prop: "typeFlag",
     options: [
-      { label: "单项", value: 1 },
-      { label: "组合", value: 2 },
-      { label: "组套", value: 3 }
+      { label: "单项", value: '1' },
+      { label: "组合", value: '2' },
+      { label: "组套", value: '3' }
     ]
+  },
+  {
+    type: "radio",
+    label: "是否为互认项目",
+    span: 8,
+    prop: "mutualRecognitionFlag",
+    options: [
+      { label: "是", value: 1 },
+      { label: "否", value: 0 }
+    ],
+    attrs: { disabled: false } // 互认标识由系统维护，不允许在此修改
   },
   {
     type: "radio",
@@ -230,7 +288,11 @@ watch(
 const reset = () => Object.assign(form, emptyForm);
 const handleSave = async () => {
   await formRef.value?.validate?.();
-  await xmsz_save({ ...form });
+  const payload = { ...form };
+  if (payload.tsort !== "" && payload.tsort !== null && payload.tsort !== undefined) {
+    payload.tsort = Number(payload.tsort);
+  }
+  await xmsz_save(payload);
   ElMessage.success("保存成功");
   emits("save");
 };

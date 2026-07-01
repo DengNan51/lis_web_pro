@@ -2,7 +2,7 @@
   <div class="dbxx-container h-full flex flex-col overflow-hidden">
     <!-- 表格 -->
     <div class="flex-1 min-h-0 px-3 pb-3">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :indexType="false" :get-list-api="getListApi" @handleCurrentChange="onRowClick" />
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="true" :pagination-is-show="false" :indexType="false" :cell-style="cellStyle" :get-list-api="getListApi" @handleCurrentChange="onRowClick" />
     </div>
   </div>
 </template>
@@ -40,6 +40,30 @@ const selectedRow = ref(null);
 // 是否编辑状态
 const isEditing = ref(false);
 
+/**
+ * 数字小数点补全格式化（同 ph.vue 逻辑）
+ * row.scalePadding: 1 = 强制补零；0 = 不补零
+ * row.scale: 保留小数位数
+ * batchIndex: scalePadding_1、scale_1, 字段拼接
+ */
+const formatNumber = (val, row, batchIndex) => {
+  if (!val) return "";
+  const num = Number(val);
+  if (isNaN(num)) return val;
+  // 拼接对应批号的scale和scalePadding字段名
+  const scaleKey = batchIndex ? `scale_${batchIndex}` : "scale";
+  const scalePaddingKey = batchIndex ? `scalePadding_${batchIndex}` : "scalePadding";
+  // 优先批号字段，没有则用通用字段
+  const scale = Number(row[scaleKey]) || 0;
+  const scalePadding = row?.[scalePaddingKey] != null ? Number(row[scalePaddingKey]) : row?.scalePadding != null ? Number(row.scalePadding) : 0;
+  return scalePadding == 1
+    ? num.toFixed(scale) // 强制补零：1.1 → "1.100"
+    : String(parseFloat(num.toFixed(scale))); // 不补零：1.100 → "1.1"
+};
+
+// 需要格式化小数的列标签（报告值、靶值）
+const SCALE_FORMAT_LABELS = ["报告值", "靶值"];
+
 // 固定列配置（质控项目下的子列，使用接口返回字段）
 const fixedColumns = [
   { prop: "rowNo", label: "序号", width: 60, align: "center" },
@@ -72,7 +96,11 @@ const columns = computed(() => {
         label: detail.label,
         minWidth: 80,
         align: "center",
-        headerClassName: `batch-header-batch${batchIndex}`
+        headerClassName: `batch-header-batch${batchIndex}`,
+        // 只有报告值、靶值列才格式化小数
+        ...(SCALE_FORMAT_LABELS.includes(detail.label) && {
+          format: (row) => formatNumber(row[detail.props], row, batchIndex)
+        })
       }));
     }
     cols.push({
@@ -86,6 +114,12 @@ const columns = computed(() => {
 
   return cols;
 });
+
+// 报告值列单元格染色：列名形如 emptyValue_1，对应取 row.color_1
+const cellStyle = ({ row, column }) => {
+  const m = column.property?.match(/^emptyValue_(\d+)$/);
+  return m ? { color: row[`color_${m[1]}`] || "" } : undefined;
+};
 
 // 监听dynamicHeaders变化，刷新表格
 // watch(

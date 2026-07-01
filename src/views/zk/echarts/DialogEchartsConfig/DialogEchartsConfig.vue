@@ -8,7 +8,7 @@
     <el-scrollbar>
       <div class="config-container">
         <!-- LJ质控图专有配置 -->
-        <template v-if="configType === 'lj' || configType === 'z'">
+        <template v-if="isQcConfig">
           <!-- X轴显示方式 -->
           <div class="config-item">
             <label class="config-label">X轴显示方式</label>
@@ -48,9 +48,9 @@
             <el-checkbox v-model="formData.showVerticalLine" />
           </div>
 
-          <!-- 显示质控实时分割线 -->
+          <!-- 显示质控靶值分隔线 -->
           <div class="config-item">
-            <label class="config-label">显示质控实时分割线</label>
+            <label class="config-label">显示质控靶值分隔线</label>
             <el-checkbox v-model="formData.showSplitLine" />
           </div>
 
@@ -79,7 +79,7 @@
           </div> -->
 
           <!-- 警告线颜色 -->
-          <div class="config-item">
+          <div v-if="showLimitLineColorConfig" class="config-item">
             <label class="config-label">警告线颜色</label>
             <div class="color-picker-wrapper">
               <el-color-picker v-model="formData.warningColor" />
@@ -88,7 +88,7 @@
           </div>
 
           <!-- 失控线颜色 -->
-          <div class="config-item">
+          <div v-if="showLimitLineColorConfig" class="config-item">
             <label class="config-label">失控线颜色</label>
             <div class="color-picker-wrapper">
               <el-color-picker v-model="formData.outOfControlColor" />
@@ -187,7 +187,7 @@ const props = defineProps({
   configType: {
     type: String,
     default: "line",
-    validator: (value) => ["lj", "z", "line"].includes(value)
+    validator: (value) => ["lj", "z", "line", "qualitative"].includes(value)
   },
   // 弹框标题（可选，不传则根据类型自动生成）
   title: {
@@ -197,6 +197,9 @@ const props = defineProps({
 });
 
 const visible = ref(false);
+const runtimeTitle = ref("");
+const isQcConfig = computed(() => ["lj", "z", "qualitative"].includes(props.configType));
+const showLimitLineColorConfig = computed(() => ["lj", "z"].includes(props.configType));
 
 // 表单数据
 const formData = reactive({
@@ -214,7 +217,7 @@ const formData = reactive({
   warningColor: "#FF9933", //警告线颜色
   outOfControlColor: "#E53935", //失控线颜色
   verticalLineColor: "#cccccc", //质控竖线颜色
-  splitLineColor: "#2E7D32", //分割线颜色
+  // splitLineColor: "#2E7D32", //分割线颜色
   hiddenTopLine: true, //隐藏封顶线
 
   // 通用折线图配置
@@ -229,8 +232,13 @@ const formData = reactive({
 
 // 弹框标题
 const dialogTitle = computed(() => {
+  if (runtimeTitle.value) return runtimeTitle.value;
   if (props.title) return props.title;
-  return props.configType === "lj" ? "质控图配置" : "图表配置";
+
+  if (props.configType == "lj") return "LJ图配置";
+  if (props.configType == "z") return "Z值图配置";
+  if (props.configType == "qualitative") return "定性图配置";
+  return "定性图配置";
 });
 
 // 定义 emits
@@ -239,11 +247,14 @@ const emit = defineEmits(["save"]);
 /**
  * 打开弹框
  * @param {Object} config - 当前配置
+ * @param {String} title - 运行时标题
  */
-const open = (config = {}) => {
+const open = (config = {}, title = "") => {
+  runtimeTitle.value = title;
+
   // 合并配置到表单
-  if (props.configType === "lj" || props.configType === "z") {
-    // LJ质控图配置
+  if (isQcConfig.value) {
+    // Z图和定性图共用这组基础配置
     Object.assign(formData, {
       xAxisType: config.xAxisType || "date",
       showDate: config.showDate !== undefined ? config.showDate : false,
@@ -255,12 +266,17 @@ const open = (config = {}) => {
       showLine: config.showLine !== undefined ? config.showLine : true,
       showPoints: config.showPoints !== undefined ? config.showPoints : true,
       padZero: config.padZero !== undefined ? config.padZero : false,
-      warningColor: config.warningColor || "#FF9933",
-      outOfControlColor: config.outOfControlColor || "#E53935",
       verticalLineColor: config.verticalLineColor || "#CCCCCC",
       splitLineColor: config.splitLineColor || "#2E7D32",
       hiddenTopLine: config.hiddenTopLine !== undefined ? config.hiddenTopLine : false
     });
+    // 只有 LJ / Z 图才需要警告线、失控线颜色
+    if (showLimitLineColorConfig.value) {
+      Object.assign(formData, {
+        warningColor: config.warningColor || "#FF9933",
+        outOfControlColor: config.outOfControlColor || "#E53935"
+      });
+    }
   } else {
     // 通用折线图配置
     Object.assign(formData, {
@@ -283,6 +299,7 @@ const open = (config = {}) => {
  */
 const handleClose = () => {
   visible.value = false;
+  runtimeTitle.value = "";
 };
 
 /**
@@ -292,7 +309,7 @@ const handleSave = () => {
   // 根据类型返回对应的配置
   const config = {};
 
-  if (props.configType === "lj" || props.configType === "z") {
+  if (isQcConfig.value) {
     config.xAxisType = formData.xAxisType;
     config.showDate = formData.showDate;
     config.showStatus = formData.showStatus;
@@ -303,11 +320,14 @@ const handleSave = () => {
     config.showLine = formData.showLine;
     config.showPoints = formData.showPoints;
     config.padZero = formData.padZero;
-    config.warningColor = formData.warningColor;
-    config.outOfControlColor = formData.outOfControlColor;
     config.verticalLineColor = formData.verticalLineColor;
     config.splitLineColor = formData.splitLineColor;
     config.hiddenTopLine = formData.hiddenTopLine;
+    // 定性图不保存警告线、失控线颜色
+    if (showLimitLineColorConfig.value) {
+      config.warningColor = formData.warningColor;
+      config.outOfControlColor = formData.outOfControlColor;
+    }
   } else {
     config.showLegend = formData.showLegend;
     config.showSplitLine = formData.showSplitLine;

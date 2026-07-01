@@ -36,6 +36,7 @@
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="flex gap-2">
             <el-button type="primary" @click="handleAdd" :icon="Plus">新增</el-button>
+            <el-button type="success" plain @click="handleSyncItems">项目同步</el-button>
             <!-- <el-button type="success" plain @click="handleEnable(true)" :disabled="!selectedRow || selectedRow.enabled === true">启用</el-button>
             <el-button type="warning" plain @click="handleEnable(false)" :disabled="!selectedRow || selectedRow.enabled === false">停用</el-button> -->
             <!-- <el-button type="danger" plain @click="handleDeleteCurrent" :disabled="!selectedRow || !selectedRow.id">删除</el-button> -->
@@ -77,7 +78,7 @@ import { ref, reactive, onMounted, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { xmsz_del, xmsz_changeStatus, xmsz_getTableList, zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_del, xmsz_changeStatus, xmsz_getTableList, zylxwh_getTableList, xmsz_syncItemsInfo } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 // 右侧组件
 import Jbxx from "./components/Jbxx.vue";
 import Xmckzwh from "./components/Xmckzwh.vue";
@@ -104,24 +105,24 @@ const query = reactive({ keyword: "", specialtyId: "", itemType: "1" });
 const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
+const isSingleItem = computed(() => selectedRow.value?.typeFlag == 1);
 
 const tabs = computed(() => {
-  // 选中行 typeFlag=1的时候  要隐藏项目参考值维护
+  // 只有单项时才显示项目短语，单项同时显示项目参考值维护
   let tabList = [
     { label: "基本信息", name: "Jbxx" },
 
     { label: "组合项目", name: "Zhxm" },
     { label: "小组仪器分配", name: "Xzyqfp" },
-    { label: "TAT超时警告", name: "TATcsjg" },
-    { label: "项目短语", name: "Xmdy" }
+    // { label: "TAT超时警告", name: "TATcsjg" }
   ];
-  if (selectedRow.value && selectedRow.value.typeFlag == 1) {
+  if (isSingleItem.value) {
     tabList = [
       { label: "基本信息", name: "Jbxx" },
       { label: "项目参考值维护", name: "Xmckzwh" },
       // { label: "组合项目", name: "Zhxm" },
       { label: "小组仪器分配", name: "Xzyqfp" },
-      { label: "TAT超时警告", name: "TATcsjg" },
+      // { label: "TAT超时警告", name: "TATcsjg" },
       { label: "项目短语", name: "Xmdy" }
     ];
   }
@@ -169,8 +170,13 @@ const getListApi = async (params) => {
   return res;
 };
 
-const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword }, reset);
+// 刷新左侧列表，保存场景可保留当前选中行
+const refreshTable = async (reset = false, keepCurrentRow = false, targetId = "") => {
+  await tableRef.value?.getList({ keyword: query.keyword }, reset);
+  if (!keepCurrentRow || !targetId) return;
+  const row = tableRef.value?.tableData?.find((item) => item.id == targetId);
+  selectedRow.value = row || selectedRow.value;
+  tableRef.value?.elTableRef?.setCurrentRow(row);
 };
 
 const resetQuery = () => {
@@ -202,9 +208,8 @@ const handleAdd = () => {
 };
 
 const onChildSave = () => {
-  selectedRow.value = null;
   isAdding.value = false;
-  refreshTable();
+  refreshTable(false, true, selectedRow.value?.id);
 };
 
 const handleDeleteCurrent = async () => {
@@ -230,6 +235,17 @@ const handleEnable = async (enabled) => {
     ElMessage.success("状态已更新");
     refreshTable();
   }
+};
+
+// 项目同步
+const handleSyncItems = async () => {
+  const res = await xmsz_syncItemsInfo();
+  if (res?.code == 0 || res?.code == 200) {
+    ElMessage.success("项目同步成功");
+    refreshTable(true);
+    return;
+  }
+  ElMessage.error(res?.message || "项目同步失败");
 };
 
 onMounted(() => refreshTable(true));

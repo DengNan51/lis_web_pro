@@ -96,11 +96,12 @@
                 </template>
                 <template #clinical>
                   <!-- 单选 -->
-                  <el-radio-group v-model="formData.clinical">
+                  <el-radio-group v-model="formData.clinical" @change="handleClinicalChange">
                     <el-radio value="1">
                       <template #default>
-                        <span>失控处理后值</span>
-                        <el-input v-model="formData.outOfControlHandleValue" placeholder="请输入" class="w-[100px] ml-[6px]" />
+                        <span>失控调整值</span>
+                        <el-input v-model="formData.outOfControlHandleValue" placeholder="请输入" class="w-[100px] ml-[6px]" :disabled="formData.clinical != '1'" @change="handleOutOfControlHandleValueChange" />
+                        <el-checkbox v-model="formData.adjustValueParticipateCalc" class="ml-[8px]" :disabled="formData.clinical != '1' || !hasOutOfControlHandleValue">调整值参与运算</el-checkbox>
                       </template>
                     </el-radio>
                     <el-radio value="2">采用现有值</el-radio>
@@ -137,12 +138,13 @@ import CustomForm from "@/components/CustomForm/index.vue";
 import Dialog_reason from "./components/Dialog_reason.vue";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
+import { findRowById } from "./selectionState.js";
 import {
   skcl_getTableList, //失控处理---查询失控处理
   skcl_skcl, //失控处理---失控处理
   skcl_skclCancel, //失控处理---取消失控处理
   skcl_skclSh, //失控处理---失控审核
-  skcl_skclCancelSh, //失控处理---取消失控审核
+  skcl_skclCancelSh //失控处理---取消失控审核
 } from "@/api/server/zk/Skcl";
 
 // 注入获取跳转数据的方法
@@ -388,9 +390,34 @@ const emptyFormData = {
   remarkIds: [],
   auditOpinion: [], // 审核意见
   clinical: "2", // 临床选项：1-失控处理后值，2-采用现有值
-  outOfControlHandleValue: "" // 失控处理后值
+  outOfControlHandleValue: "", // 失控处理后值
+  adjustValueParticipateCalc: false // 调整值是否参与运算
 };
 const formData = reactive({ ...emptyFormData });
+
+/**
+ * 计算：失控调整值是否有值
+ */
+const hasOutOfControlHandleValue = computed(() => !!formData.outOfControlHandleValue);
+
+/**
+ * 失控调整值变化时，同步调整“参与运算”状态
+ */
+const handleOutOfControlHandleValueChange = () => {
+  if (!formData.outOfControlHandleValue) {
+    formData.adjustValueParticipateCalc = false;
+  }
+};
+
+/**
+ * 临床选项切换时，同步调整“参与运算”状态
+ */
+const handleClinicalChange = () => {
+  if (formData.clinical != "1") {
+    formData.outOfControlHandleValue = "";
+    formData.adjustValueParticipateCalc = false;
+  }
+};
 
 const clearSelectedState = () => {
   currentRow.value = null;
@@ -423,6 +450,20 @@ const handleTreeCheck = (checkedNodes) => {
 const handleSearch = () => {
   clearSelectedState();
   tableRef.value?.getList();
+};
+
+const refreshTableKeepCurrentRow = async (rowId) => {
+  await tableRef.value?.getList();
+
+  // 接口成功刷新后，列表数据对象会被替换，需要按稳定 id 找回当前行并恢复 Element Plus 高亮。
+  const matchedRow = findRowById(tableRef.value?.tableData, rowId);
+  if (!matchedRow) {
+    clearSelectedState();
+    return;
+  }
+
+  tableRef.value?.elTableRef?.setCurrentRow?.(matchedRow);
+  handleRowClick(matchedRow);
 };
 
 /**
@@ -530,15 +571,18 @@ const handleRowClick = (row) => {
   formData.outOfAuditTime = row.outOfAuditTime || "";
   formData.outOfIsProcessed = row.outOfIsProcessed;
   formData.outOfControlHandleValue = row.outOfControlHandleValue || null;
+  // 后端返回 0/1（或 "0"/"1"），这里统一按 1 参与计算
+  formData.adjustValueParticipateCalc = Number(row.isParticipate) == 1;
 
   // 后端返回的是字符串，需要解析为数组
-  formData.reasonIds = row.outOfControlReason ? row.outOfControlReason.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
-  formData.correctionIds = row.outOfCorrectiveMeasure ? row.outOfCorrectiveMeasure.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
-  formData.preventionIds = row.outOfPreventMeasure ? row.outOfPreventMeasure.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
-  formData.clinicalImpactIds = row.outOfClinicAffect ? row.outOfClinicAffect.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
-  formData.remarkIds = row.outOfControlRemark ? row.outOfControlRemark.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
-  formData.auditOpinion = row.outOfAuditOpinion ? row.outOfAuditOpinion.split("、").map((item,index) => ({ id: index + 1, name: item })) : [];
-  formData.clinical = row.clinical || "2";
+  formData.reasonIds = row.outOfControlReason ? row.outOfControlReason.split("、").map((item, index) => ({ id: index + 1, name: item })) : [];
+  formData.correctionIds = row.outOfCorrectiveMeasure ? row.outOfCorrectiveMeasure.split("、").map((item, index) => ({ id: index + 1, name: item })) : [];
+  formData.preventionIds = row.outOfPreventMeasure ? row.outOfPreventMeasure.split("、").map((item, index) => ({ id: index + 1, name: item })) : [];
+  formData.clinicalImpactIds = row.outOfClinicAffect ? row.outOfClinicAffect.split("、").map((item, index) => ({ id: index + 1, name: item })) : [];
+  formData.remarkIds = row.outOfControlRemark ? row.outOfControlRemark.split("、").map((item, index) => ({ id: index + 1, name: item })) : [];
+  formData.auditOpinion = row.outOfAuditOpinion ? row.outOfAuditOpinion.split("、").map((item, index) => ({ id: index + 1, name: item })) : [];
+  // 是否调整报告值：1-是，0-否
+  formData.clinical = Number(row.isAdjustReportValue) == 1 ? "1" : "2";
 };
 
 const handleMonthChange = (value) => {
@@ -611,9 +655,30 @@ const handelConfig = async (action) => {
     return;
   }
 
+  const selectedRowId = currentRow.value.id;
   const actionConfig = {
     skcl: {
       handler: async () => {
+        console.log({
+          id: currentRow.value.id,
+          outOfControlReason: formData.reasonIds?.map((item) => item.name).join("、") || "",
+          outOfCorrectiveMeasure: formData.correctionIds?.map((item) => item.name).join("、") || "",
+          outOfPreventMeasure: formData.preventionIds?.map((item) => item.name).join("、") || "",
+          outOfClinicAffect: formData.clinicalImpactIds?.map((item) => item.name).join("、") || "",
+          outOfControlRemark: formData.remarkIds?.map((item) => item.name).join("、") || "",
+          outOfControlHandleValue: formData.clinical == "1" ? formData.outOfControlHandleValue : "",
+          isAdjustReportValue: formData.clinical == "1" ? 1 : 0,
+          isParticipate: formData.clinical == "1" && formData.adjustValueParticipateCalc ? 1 : 0
+        });
+        // clinical选择“失控处理后值”时，处理后值必填
+        if (formData.clinical == "1" && !formData.outOfControlHandleValue) {
+          ElMessage.warning("请输入失控处理后值");
+          return false;
+        }
+        if (formData.adjustValueParticipateCalc && !formData.outOfControlHandleValue) {
+          ElMessage.warning("调整值参与运算时，失控调整值不能为空");
+          return false;
+        }
         // 构建失控处理请求参数
         const params = {
           id: currentRow.value.id,
@@ -622,10 +687,13 @@ const handelConfig = async (action) => {
           outOfPreventMeasure: formData.preventionIds?.map((item) => item.name).join("、") || "",
           outOfClinicAffect: formData.clinicalImpactIds?.map((item) => item.name).join("、") || "",
           outOfControlRemark: formData.remarkIds?.map((item) => item.name).join("、") || "",
-          outOfControlHandleValue: formData.clinical == "1" ? formData.outOfControlHandleValue : ""
+          outOfControlHandleValue: formData.clinical == "1" ? formData.outOfControlHandleValue : "",
+          isAdjustReportValue: formData.clinical == "1" ? 1 : 0,
+          isParticipate: formData.clinical == "1" && formData.adjustValueParticipateCalc ? 1 : 0
         };
         await skcl_skcl(params);
         ElMessage.success("失控处理成功");
+        return true;
       }
     },
     sksh: {
@@ -637,6 +705,7 @@ const handelConfig = async (action) => {
         };
         await skcl_skclSh(params);
         ElMessage.success("失控审核成功");
+        return true;
       }
     },
     qxztsz: {
@@ -648,6 +717,7 @@ const handelConfig = async (action) => {
         });
         await skcl_skclCancel({ id: currentRow.value.id });
         ElMessage.success("取消失控处理成功");
+        return true;
       }
     },
     qxsksh: {
@@ -659,6 +729,7 @@ const handelConfig = async (action) => {
         });
         await skcl_skclCancelSh({ id: currentRow.value.id });
         ElMessage.success("取消失控审核成功");
+        return true;
       }
     }
   };
@@ -670,7 +741,14 @@ const handelConfig = async (action) => {
   }
 
   try {
-    await config.handler();
+    const shouldContinue = await config.handler();
+    if (!shouldContinue) {
+      return;
+    }
+    if (["skcl", "qxztsz"].includes(action)) {
+      await refreshTableKeepCurrentRow(selectedRowId);
+      return;
+    }
     handleSearch();
   } catch (error) {
     if (error !== "cancel") {

@@ -6,12 +6,16 @@
     <!-- 表单 -->
     <div class="flex-1 overflow-hidden">
       <el-scrollbar>
-        <div class="py-[12px] ml-[12px] mr-[12px] overflow-hidden">
+        <div class="yb-base-info__body">
           <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="76px" class="baseInfoStyle_ybxx">
             <template #age>
               <div class="flex align-center gap-[2px]">
-                <el-input v-model="form.age" placeholder="请输入" maxlength="3" :readonly="!isEditable" />
-                <el-select v-model="form.ageUnit" placeholder="请选择" :disabled="!isEditable">
+                <!--<el-input v-model="form.age" placeholder="请输入" maxlength="3" :readonly="!isEditable" />-->
+                <!--<el-select v-model="form.ageUnit" placeholder="请选择" :disabled="!isEditable">-->
+                <!--  <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />-->
+                <!--</el-select> -->
+                <el-input v-model="form.age" placeholder="请输入" maxlength="3" />
+                <el-select v-model="form.ageUnit" placeholder="请选择" >
                   <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />
                 </el-select>
               </div>
@@ -24,13 +28,15 @@
 </template>
 
 <script setup>
-import { ref, reactive, watch, computed, onMounted } from "vue";
+import { ref, reactive, watch, computed } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { LOCAL_DICTS } from "@/stores/localDicts";
 import { useDicts, useFixedDicts, useGroupSystemCodesDicts } from "@/hooks/useDicts";
 import {
-  ybjy_left_getPyAndRemake //获取评语、样本备注
+  ybjy_left_getPyAndRemake, //获取评语、样本备注
+  ybjy_left_generateSampleNo //获取最大样本号
 } from "@/api/server/ybjy/ybjy_left_yb.js";
+import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 import dayjs from "dayjs";
 // const { fixedDicts } = useFixedDicts([
 //   "ItemResultFormatEnum " //结果格式
@@ -76,6 +82,11 @@ const props = defineProps({
     type: [String, Number],
     default: ""
   },
+  // 是否能编辑审核时间
+  isEditAuditTime: {
+    type: [String, Number],
+    default: ""
+  },
 });
 
 // 计算是否可编辑（isAddStatus 为 true 或 newlyData 为 1 时可编辑）
@@ -89,7 +100,35 @@ const isBarCodeDisabled = computed(() => {
   return props.isEditBarCode === '1' && props.sampleData && !props.isAddStatus;
 });
 
+// 根据权限计算审核时间是否可编辑
+const isAuditTimeEditable = computed(() => {
+  return props.isEditAuditTime == "1";
+});
+
 const formRef = ref();
+
+// 诊断下拉标签统一显示 名称 + 编码
+const buildDiagnosisLabel = (item) => {
+  return [item?.name, item?.code].filter((val) => val).join(" ");
+};
+
+// 远程诊断字典补充展示字段，供下拉显示
+const getDiagnosisDictList = async (data) => {
+  const res = await getDictList(data);
+  res.data.records = (res.data.records || []).map((item) => ({
+    ...item,
+    displayLabel: buildDiagnosisLabel(item) || item.name
+  }));
+  return res;
+};
+
+// 编辑态下保留已有诊断内容回显
+const diagnosisDefaults = computed(() => {
+  if (!form.diagName) {
+    return [];
+  }
+  return [{ name: form.diagName, displayLabel: form.diagName }];
+});
 
 // 空表单模板（用于清空或重置表单）- 使用后端返回字段名
 const emptyForm = {
@@ -101,6 +140,11 @@ const emptyForm = {
   urgentFlag: 0, // 加急标识
   distributeTime: "", // 分发时间
   signTime: "", // 签收时间
+  checkUserName: "", // 检验者
+  firstReviewUserName: "", // 初审者
+  firstReviewTime: "", // 初审时间
+  finalReviewUserName: "", // 审核者
+  finalReviewTime: "", // 审核时间
   patientName: "", // 患者姓名
   patientSex: "", // 患者性别
   patientSexStr: "", // 患者性别
@@ -122,8 +166,9 @@ const emptyForm = {
   applyUserName: "", // 申请人名称
   inspectionComment: "", // 检验评语
   remark:'',//样本备注
-  outHospitalNo: "", //就诊号
-  inHospitalNo: "" //住院号
+  visitNo: "", //就诊号
+  inHospitalNo: "", //住院号
+  patientOrgName: "" //医疗机构
 };
 
 // 表单数据
@@ -155,7 +200,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "检验日期",
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 样本号
@@ -174,7 +219,7 @@ const formConfig = computed(() => {
       ],
       attrs: {
         placeholder: "",
-        readonly: disabled,
+        // readonly: disabled,
         type: "number"
       }
     },
@@ -189,10 +234,10 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled || isBarCodeDisabled.value
+        // readonly: disabled || isBarCodeDisabled.value
       }
     },
-    // 就诊号
+    // 登记号
     {
       type: "input",
       label: "登记号",
@@ -203,7 +248,7 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 病人类型
@@ -219,7 +264,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        disabled: disabled
+        // disabled: disabled
       }
     },
     // 样本类型
@@ -235,7 +280,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        disabled: disabled
+        // disabled: disabled
       }
     },
     // 加急标识
@@ -251,7 +296,7 @@ const formConfig = computed(() => {
       ],
       attrs: {
         placeholder: "",
-        disabled: disabled
+        // disabled: disabled
       }
     },
 
@@ -266,7 +311,7 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 患者性别
@@ -282,7 +327,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        disabled: disabled
+        // disabled: disabled
       },
       events: {
         change: (val) => {
@@ -300,7 +345,7 @@ const formConfig = computed(() => {
       attrs: {
         type: "number",
         placeholder: "",
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 病案号
@@ -308,13 +353,13 @@ const formConfig = computed(() => {
       type: "input",
       label: "就诊号",
       labelPosition: "left",
-      prop: "outHospitalNo",
+      prop: "visitNo",
       span: 24,
       attrs: {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 121 住院号/病案号（50字符）
@@ -343,7 +388,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "采样时间",
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 签收时间
@@ -358,7 +403,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "签收时间",
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 核收时间
@@ -373,7 +418,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "核收时间",
-        readonly: disabled
+        // readonly: disabled
       }
     },
     //检验者
@@ -385,7 +430,7 @@ const formConfig = computed(() => {
       span: 24,
       attrs: {
         placeholder: "",
-        readonly: true
+        // readonly: true
       }
     },
     //初审者
@@ -439,7 +484,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "审核时间",
-        readonly: true
+        readonly: disabled || !isAuditTimeEditable.value
       }
     },
     //样本备注
@@ -454,19 +499,31 @@ const formConfig = computed(() => {
         placeholder: "",
         clearable: true,
         filterable: true,
-        readonly: disabled
+        allowCreate: true,
+        defaultFirstOption: true,
+        reserveKeyword: false,
+        // readonly: disabled
       }
     },
     // 108 临床诊断
     {
-      type: "input",
+      type: "search-select-val",
       label: "临床诊断",
       labelPosition: "left",
       prop: "diagName",
       span: 24,
       attrs: {
-        placeholder: "",
-        readonly: disabled
+        placeholder: "请选择",
+        clearable: true,
+        pageSizeKey: "pageSize",
+        pageKey: "pageNum",
+        listName: "records",
+        label: "displayLabel",
+        value: "name",
+        sendData: { type: "icd" },
+        httpFn: getDiagnosisDictList,
+        defaults: diagnosisDefaults.value,
+        // disabled: disabled
       }
     },
     // 民族
@@ -482,7 +539,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "label",
         valueKey: "value",
-        disabled: disabled
+        // disabled: disabled
       }
     },
     // 床号
@@ -496,7 +553,7 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 病区名称
@@ -510,7 +567,7 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
     // 申请科室名称
@@ -526,7 +583,7 @@ const formConfig = computed(() => {
         clearable: true,
         labelKey: "name",
         valueKey: "value",
-        disabled: disabled,
+        // disabled: disabled,
         filterable: true
       }
     },
@@ -541,21 +598,21 @@ const formConfig = computed(() => {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
-    // 115 医疗机构（50字符）- 后端暂无此字段
+    // 115 医疗机构（50字符）
     {
       type: "input",
       label: "医疗机构",
       labelPosition: "left",
-      prop: "medicalOrg",
+      prop: "patientOrgName",
       span: 24,
       attrs: {
         placeholder: "",
         maxlength: 50,
         showWordLimit: false,
-        readonly: disabled
+        // readonly: disabled
       }
     },
     //检验评语 
@@ -569,26 +626,27 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "请选择",
         clearable: true,
-         filterable: true
+        filterable: true
       }
     }
   ];
 });
 
-// 监听 isAddStatus 变化，新增状态时清空表单
-watch(
-  () => props.isAddStatus,
-  (newVal) => {
-    if (newVal) {
-      // 新增状态：清空表单并设置默认值
-      Object.keys(form).forEach((key) => {
-        form[key] = emptyForm[key];
-      });
-      form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
-      getPyAndRemake();
-    }
+// 新增状态初始化表单、评语和样本号
+const initAddForm = async () => {
+  // 新增状态：清空表单并设置默认值
+  Object.keys(form).forEach((key) => {
+    form[key] = emptyForm[key];
+  });
+  form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
+  getPyAndRemake();
+
+  // 新增时自动赋值最大样本号
+  const res = await ybjy_left_generateSampleNo(props.groupId);
+  if (res.code == 200) {
+    form.sampleNo = res.data;
   }
-);
+};
 
 // 监听 sampleData 变化，更新表单
 watch(
@@ -616,15 +674,6 @@ watch(
 const examCommentContent = ref([])
 // 样本备注下拉框
 const sampleRemarkContent = ref([])
-// 初始化时，如果是新增状态，设置检验日期默认值
-onMounted(() => {
-  if (props.isAddStatus) {
-    form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
-    getPyAndRemake();
-  } else if (props.sampleData?.newlyData === 1 && !form.inspectionTime) {
-    form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
-  }
-});
 const getPyAndRemake = async () => {
   let res = await ybjy_left_getPyAndRemake({ groupId: props.groupId });
   //检验评语
@@ -641,6 +690,29 @@ const getPyAndRemake = async () => {
       value:item
     }
   }); 
+};
+
+// 保存时统一校验字符串字段长度，避免超长数据提交
+const validateFieldLength = () => {
+  for (const item of formConfig.value) {
+    const fieldValue = form[item.prop];
+
+    if (typeof fieldValue != "string" || !fieldValue) {
+      continue;
+    }
+
+    if (fieldValue.length > 30) {
+      return {
+        valid: false,
+        message: `${item.label}长度不能超过30`
+      };
+    }
+  }
+
+  return {
+    valid: true,
+    message: ""
+  };
 };
 
 // 清空表单
@@ -670,6 +742,12 @@ const saveForm = async () => {
       return { success: false, error: "表单验证失败" };
     }
 
+    // 必填通过后，再拦截超长字段
+    const lengthCheckResult = validateFieldLength();
+    if (!lengthCheckResult.valid) {
+      return { success: false, error: lengthCheckResult.message };
+    }
+
     // 返回完整的表单数据
     return { success: true, data: { ...form } };
   } catch (error) {
@@ -681,6 +759,7 @@ const saveForm = async () => {
 // 暴露方法和数据供父组件调用
 defineExpose({
   clearForm,
+  initAddForm,
   saveForm,
   emptyForm // 暴露空表单模板，方便外部使用
 });
@@ -699,6 +778,27 @@ defineExpose({
   :deep(.el-input__inner) {
     font-size: 13px;
   }
+  .yb-base-info__body {
+    // 收紧左右留白，配合 272px 面板宽度时保持单列表单稳定显示。
+    padding: 12px 8px;
+    overflow: hidden;
+  }
+
+  :deep(.baseInfoStyle_ybxx .el-form-item__content) {
+    min-width: 0;
+  }
+
+  :deep(.baseInfoStyle_ybxx .el-input),
+  :deep(.baseInfoStyle_ybxx .el-select),
+  :deep(.baseInfoStyle_ybxx .el-date-editor) {
+    width: 100%;
+    min-width: 0;
+  }
+
+  :deep(.baseInfoStyle_ybxx .el-form-item) {
+    margin-bottom: 10px;
+  }
+
   :deep(.baseInfoStyle_ybxx .el-select__wrapper.is-disabled) {
     background: #ffffff !important;
     cursor: pointer !important;

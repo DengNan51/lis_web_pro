@@ -13,11 +13,11 @@
       <div class="tip-text">触发微生物审核提醒，请确认是否继续审核通过？</div>
       
       <ShowTable
+        class="dialog-table"
         ref="tableRef"
         :columns="columns"
         :data="tableData"
-        :show-pagination="false"
-        :max-height="400"
+        :pagination-is-show="false"
       />
     </div>
 
@@ -129,7 +129,11 @@ defineExpose({
   gap: 10px;
 }
 
-:deep(.show-table) {
+.dialog-table {
+  height: 400px;
+}
+
+:deep(.dialog-table) {
   .el-table {
     font-size: 13px;
   }

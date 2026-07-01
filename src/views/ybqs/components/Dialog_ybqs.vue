@@ -81,7 +81,8 @@ const columns = [
   { prop: "visitTypeName", label: "就诊类型", minWidth: 100 },
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
-  { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true }
+  { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true }
 ];
 
 // 获取样本类型统计数据

@@ -1,7 +1,7 @@
 <template>
   <div class="wsw-container h-full flex flex-col overflow-hidden">
     <!-- 标题 -->
-    <div class="px-4 py-3 border-b border-[#e5e6eb] bg-gray-50">
+    <div class="px-4 pt-1 border-b border-[#e5e6eb] bg-gray-50">
       <h3 class="text-base font-semibold">检验项目 【{{ sampleData?.itemName }}】</h3>
     </div>
 
@@ -42,7 +42,7 @@
 </template>
 
 <script setup>
-import { ref, defineAsyncComponent, computed, onMounted, watch, reactive } from "vue";
+import { ref, defineAsyncComponent, computed, onMounted, watch, reactive, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import ImageComp from "../ImageComp.vue";
 import sampleImg from "@/assets/image/ybcl_view/icons/微生物图示例，对完接口后删掉.png";
@@ -76,10 +76,10 @@ const props = defineProps({
     type: Boolean,
     default: false
   },
-   wjzclBeforeConfirm: {
+  wjzclBeforeConfirm: {
     type: [String, Number],
     default: ""
-  }, //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
+  } //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
 });
 // Mock 图片数据
 const imageList = ref([
@@ -185,7 +185,7 @@ const dynamicTabsLoaded = ref(false);
 const baseTabList = [
   {
     name: "ybjg",
-    label: "一般结果",
+    label: "检验结果",
     component: defineAsyncComponent(() => import("./Tab_ybjg.vue"))
   },
   {
@@ -270,6 +270,16 @@ const refreshTabTypes = async () => {
 
     enabledDynamicTabs.value = nextEnabled;
     dynamicTabsLoaded.value = true;
+
+    // 微生物模式下，动态tab加载完成后默认选中第二个tab（涂片/接种/培养）
+    // 等待 computed tabList 更新后再切换
+    if (nextEnabled.size > 0) {
+      await nextTick();
+      const names = tabList.value.map((t) => t.name);
+      if (names.length >= 2) {
+        activeTab.value = names[1];
+      }
+    }
   } catch (error) {
     console.error("获取 tab 类型失败:", error);
     // 异常时走 mock，确保页面可用

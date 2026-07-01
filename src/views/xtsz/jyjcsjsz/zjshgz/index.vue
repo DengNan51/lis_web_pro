@@ -21,7 +21,7 @@
         <div class="flex-1 min-h-0">
           <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="onRowClick">
             <template #status="{ row }">
-              <el-tag :type="row.status === 1 ? 'success' : 'danger'">{{ row.status === 1 ? '启用' : '停用' }}</el-tag>
+              <el-tag :type="row.status === 1 ? 'success' : 'danger'">{{ row.status === 1 ? "启用" : "停用" }}</el-tag>
             </template>
           </ShowTable>
         </div>
@@ -47,7 +47,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, defineAsyncComponent } from "vue";
+import { ref, reactive, onMounted, defineAsyncComponent, nextTick } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -67,7 +67,7 @@ const isAdding = ref(false);
 
 const tabs = ref([
   { label: "审核规则", name: "Shgz" },
-  { label: "审核规则明细", name: "Shgzmx" },
+  { label: "审核规则明细", name: "Shgzmx" }
   // { label: "微生物审核", name: "Wswsh" }
 ]);
 
@@ -90,7 +90,7 @@ const columns = [
   { prop: "ruleGroup", label: "规则组", minWidth: 120, showOverflowTooltip: true },
   { prop: "tname", label: "规则名称", minWidth: 120, showOverflowTooltip: true },
   { prop: "resultRule", label: "规则明细", minWidth: 220, showOverflowTooltip: true },
-  { prop: "status", label: "是否启用", width: 100,}
+  { prop: "status", label: "是否启用", width: 100 }
 ];
 
 const getListApi = async (params) => {
@@ -104,8 +104,17 @@ const getListApi = async (params) => {
   return res;
 };
 
-const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword, sampleGroup: query.sampleGroup }, reset);
+const refreshTable = async (reset = false) => {
+  await tableRef.value?.getList({ keyword: query.keyword, sampleGroup: query.sampleGroup }, reset);
+};
+
+const restoreSelectedRow = async (targetId) => {
+  if (!targetId) return;
+  await nextTick();
+  const currentRow = (tableRef.value?.tableData?.value || []).find((item) => item.id == targetId);
+  if (!currentRow) return;
+  selectedRow.value = currentRow;
+  tableRef.value?.elTableRef?.setCurrentRow(currentRow);
 };
 // 重置查询
 const resetQuery = () => {
@@ -115,6 +124,8 @@ const resetQuery = () => {
 };
 
 const onRowClick = (row) => {
+  // 表格刷新时可能触发一次空的 current-change，不能把当前选中和 tab 状态冲掉
+  if (!row) return;
   selectedRow.value = row;
   isAdding.value = false;
   // 如果当前 tab 被禁用，切换到审核规则
@@ -132,10 +143,11 @@ const handleAdd = () => {
   activeTab.value = "Shgz";
 };
 
-const onChildSave = () => {
-  refreshTable();
+const onChildSave = async (payload = {}) => {
+  const targetId = payload?.id || selectedRow.value?.id;
+  await refreshTable();
   isAdding.value = false;
-  selectedRow.value = null;
+  await restoreSelectedRow(targetId);
 };
 
 const handleDeleteCurrent = async () => {
@@ -161,7 +173,9 @@ const handleEnable = async (enabled) => {
   refreshTable();
 };
 
-onMounted(() => refreshTable(true));
+onMounted(() => {
+  refreshTable(true);
+});
 </script>
 
 <style scoped></style>

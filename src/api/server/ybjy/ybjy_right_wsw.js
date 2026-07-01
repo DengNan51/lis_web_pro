@@ -12,6 +12,12 @@ export const tab_column_property= (data) => {
     data
   });
 }
+// 查询 table 下的列表的列属性--微生物历史对比处用
+export const tab_column_property_historical = (data) => {
+  return http.request("post", "/sampleProcess/microItem/historical/column/get", {
+    data
+  });
+}
 // 查询 table 下的各个列的默认值
 export const tab_defaultValue= (data) => {
   return http.request("post", "/sampleProcess/microItem/column/defaultValue", {
@@ -88,6 +94,31 @@ export const jygc_undoPositive = (data) => {
   });
 }
 
+// 一级报告
+export const micro_firstLevelReport = (data) => {
+  return http.request("post", "/sampleProcess/microItem/firstLevelReport", {
+    data
+  });
+}
+// 取消一级报告
+export const micro_cancelFirstLevelReport = (data) => {
+  return http.request("post", "/sampleProcess/microItem/cancelFirstLevelReport", {
+    data
+  });
+}
+// 二级报告
+export const micro_secondLevelReport = (data) => {
+  return http.request("post", "/sampleProcess/microItem/secondLevelReport", {
+    data
+  });
+}
+// 取消二级报告
+export const micro_cancelSecondLevelReport = (data) => {
+  return http.request("post", "/sampleProcess/microItem/cancelSecondLevelReport", {
+    data
+  });
+}
+
 
 
 //一般结果--------------------------------------------------------------
@@ -143,6 +174,12 @@ export const tp_save= (data) => {
     data
   });
 }
+// 涂片-批量新增
+export const tp_batchSave= (data) => {
+  return http.request("post", "/sampleProcess/microItem/smear/batchSave", {
+    data
+  });
+}
 
 
 
@@ -163,6 +200,12 @@ export const jz_delete= (data) => {
 //接种-保存
 export const jz_save= (data) => {
   return http.request("post", "/sampleProcess/microItem/inoculation/save", {
+    data
+  });
+}
+//接种-批量新增
+export const jz_batchSave= (data) => {
+  return http.request("post", "/sampleProcess/microItem/inoculation/batchSave", {
     data
   });
 }
@@ -216,6 +259,12 @@ export const jd_delete= (data) => {
 // 鉴定 保存
 export const jd_save= (data) => {
   return http.request("post", "/sampleProcess/microItem/microbeItem/save", {
+    data
+  });
+}
+// 鉴定-批量新增
+export const jd_batchSave= (data) => {
+  return http.request("post", "/sampleProcess/microItem/microbeItem/batchSave", {
     data
   });
 }

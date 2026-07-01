@@ -15,13 +15,27 @@
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
-                      <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
+                      <el-tooltip v-if="row.alertLevel === '1' || row.alertLevel === '2'" :content="'异常'" placement="top">
+                        <img :src="jgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :content="'危急'" placement="top">
+                        <img :src="wjIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :content="'警告'" placement="top">
+                        <img :src="yzjgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isCriticalSent === 2" :content="'发送失败'" placement="top">
+                        <img :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isCriticalSent === 1" :content="'发送成功'" placement="top">
+                        <img :src="fbcgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isPositive === 1" :content="'阳性'" placement="top">
+                        <img :src="yangIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isPositive === 0" :content="'阴性'" placement="top">
+                        <img :src="yinIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
                     </div>
                   </template>
                 </el-table-column>
@@ -43,11 +57,11 @@
               <div class="flex items-center justify-between mb-2">
                 <div class="text-base font-semibold">接种</div>
                 <div class="flex items-center gap-2">
-                  <el-button type="primary" @click="handleAdd('inoculation')" :disabled="props.sampleData?.status == 2">新增</el-button>
-                  <el-button type="primary" @click="handleAutoAddInoculation" :disabled="props.sampleData?.status == 2">自动新增接种</el-button>
-                  <el-button type="primary" @click="handleEdit('inoculation')" :disabled="props.sampleData?.status == 2">编辑</el-button>
-                  <el-button type="primary" @click="handleSave('inoculation')" :disabled="props.sampleData?.status == 2">保存</el-button>
-                  <el-button type="danger" plain @click="handleDelete('inoculation')" :disabled="props.sampleData?.status == 2">删除</el-button>
+                  <el-button type="primary" @click="handleAdd('inoculation')" :disabled="props.sampleData?.status !== 1">新增</el-button>
+                  <el-button type="primary" @click="handleAutoAddInoculation" :disabled="props.sampleData?.status !== 1">自动新增接种</el-button>
+                  <el-button type="primary" @click="handleEdit('inoculation')" :disabled="props.sampleData?.status !== 1">编辑</el-button>
+                  <el-button type="primary" @click="handleSave('inoculation')" :disabled="props.sampleData?.status !== 1">保存</el-button>
+                  <el-button type="danger" plain @click="handleDelete('inoculation')" :disabled="props.sampleData?.status !== 1">删除</el-button>
                   <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('inoculation', cmd)" :disabled="isDeleteDisabled">
                     <el-button>
                       操作处理
@@ -64,17 +78,31 @@
                 </div>
               </div>
 
-              <el-table class="flex-1" :data="inoculationData" border height="220" highlight-current-row @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, 'inoculation')" show-overflow-tooltip>
+              <el-table ref="inoculationTableRef" class="wsw-detail-table flex-1" :data="inoculationData" border height="220" highlight-current-row @current-change="handleInoculationCurrentChange" :header-cell-class-name="(p) => getHeaderClass(p, 'inoculation')" show-overflow-tooltip>
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
-                      <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
+                      <el-tooltip v-if="row.alertLevel === '1' || row.alertLevel === '2'" :content="'异常'" placement="top">
+                        <img :src="jgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :content="'危急'" placement="top">
+                        <img :src="wjIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :content="'警告'" placement="top">
+                        <img :src="yzjgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isCriticalSent === 2" :content="'发送失败'" placement="top">
+                        <img :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isCriticalSent === 1" :content="'发送成功'" placement="top">
+                        <img :src="fbcgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isPositive === 1" :content="'阳性'" placement="top">
+                        <img :src="yangIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isPositive === 0" :content="'阴性'" placement="top">
+                        <img :src="yinIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
                     </div>
                   </template>
                 </el-table-column>
@@ -120,10 +148,10 @@
               <div class="flex items-center justify-between mb-2">
                 <div class="text-base font-semibold">培养观察</div>
                 <div class="flex items-center gap-2">
-                  <el-button type="primary" @click="handleAdd('culture')" :disabled="props.sampleData?.status == 2">新增</el-button>
-                  <el-button type="primary" @click="handleEdit('culture')" :disabled="props.sampleData?.status == 2">编辑</el-button>
-                  <el-button type="primary" @click="handleSave('culture')" :disabled="props.sampleData?.status == 2">保存</el-button>
-                  <el-button type="danger" plain @click="handleDelete('culture')" :disabled="props.sampleData?.status == 2">删除</el-button>
+                  <el-button type="primary" @click="handleAdd('culture')" :disabled="props.sampleData?.status !== 1">新增</el-button>
+                  <el-button type="primary" @click="handleEdit('culture')" :disabled="props.sampleData?.status !== 1">编辑</el-button>
+                  <el-button type="primary" @click="handleSave('culture')" :disabled="props.sampleData?.status !== 1">保存</el-button>
+                  <el-button type="danger" plain @click="handleDelete('culture')" :disabled="props.sampleData?.status !== 1">删除</el-button>
                   <!-- <el-dropdown trigger="click" @command="(cmd) => handleOpCommand('culture', cmd)">
                     <el-button>
                       操作处理
@@ -140,17 +168,31 @@
                 </div>
               </div>
 
-              <el-table class="flex-1" :data="cultureData" border height="220" highlight-current-row @current-change="(row) => (selected.culture = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'culture')">
+              <el-table class="wsw-detail-table flex-1" :data="cultureData" border height="220" highlight-current-row @current-change="(row) => (selected.culture = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'culture')">
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
-                      <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
+                      <el-tooltip v-if="row.alertLevel === '1' || row.alertLevel === '2'" :content="'异常'" placement="top">
+                        <img :src="jgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :content="'危急'" placement="top">
+                        <img :src="wjIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :content="'警告'" placement="top">
+                        <img :src="yzjgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isCriticalSent === 2" :content="'发送失败'" placement="top">
+                        <img :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isCriticalSent === 1" :content="'发送成功'" placement="top">
+                        <img :src="fbcgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isPositive === 1" :content="'阳性'" placement="top">
+                        <img :src="yangIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isPositive === 0" :content="'阴性'" placement="top">
+                        <img :src="yinIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
                     </div>
                   </template>
                 </el-table-column>
@@ -184,7 +226,7 @@
 
 <script setup>
 // 引入依赖
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown } from "@element-plus/icons-vue";
 import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
@@ -206,8 +248,8 @@ import {
   pygc_delete, //培养观察删除
   pygc_save, //培养观察保存
   jz_pubCulture_list, //接种-查询培养基下拉列表
-  jygc_positive,//检验过程报阳
-  jygc_undoPositive,//检验过程取消报阳
+  jygc_positive, //检验过程报阳
+  jygc_undoPositive //检验过程取消报阳
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
 
 // props
@@ -221,14 +263,15 @@ const props = defineProps({
     type: [String, Number],
     default: ""
   }, //检验组id
-   wjzclBeforeConfirm: {
+  wjzclBeforeConfirm: {
     type: [String, Number],
     default: ""
-  }, //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
+  } //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
 });
 
 // 弹框：警告与危急值（三个表共用）
 const dialogJgywjzRef = ref(null);
+const inoculationTableRef = ref(null);
 
 // 选中行
 const selected = reactive({
@@ -274,10 +317,14 @@ const getHeaderClass = ({ column }, tableKey) => {
   return "";
 };
 
-// 格式化单元格内容
+// 格式化单元格内容（空值显示 "-"，与接种表培养基列占位一致，避免行高塌陷）
 const formatCell = (val) => {
-  if (Array.isArray(val)) return val.join(",");
-  return val ?? "";
+  if (Array.isArray(val)) {
+    const text = val.filter((v) => v != null && v !== "").join(",");
+    return text || "-";
+  }
+  if (val == null || val === "") return "-";
+  return val;
 };
 
 // 数组转为逗号字符串
@@ -376,16 +423,20 @@ const handleAdd = (tableKey) => {
   s.data.value.push(newRow);
   selected[s.selectedKey] = newRow;
   handleDynamicSelectChange(newRow);
-
 };
 
 const handleEdit = (tableKey) => {
   const s = getTableState(tableKey);
-  const row = selected[s.selectedKey];
-  if (!row) return ElMessage.warning("请先选择一行");
-  row.__editing = true;
+  const rows = s.data.value || [];
+  if (!rows.length) return ElMessage.warning("暂无可编辑数据");
 
-  if (tableKey === "inoculation" || tableKey === "culture") normalizeRowForEdit(row, s.cols.value);
+  // 编辑按钮按当前表格维度生效，方便批量调整接种/培养观察结果。
+  rows.forEach((row) => {
+    row.__editing = true;
+    if (tableKey === "inoculation" || tableKey === "culture") normalizeRowForEdit(row, s.cols.value);
+  });
+
+  selected[s.selectedKey] = rows[0] || null;
 };
 
 // 保存(共用)
@@ -509,7 +560,7 @@ const handleDelete = async (tableKey) => {
 
     // 无论是否有ID，都执行前端删除和后续处理
     ElMessage.success("删除成功");
-    
+
     // 如果删除的是接种行，需要清空培养观察数据
     if (tableKey === "inoculation") {
       cultureData.value = [];
@@ -546,13 +597,13 @@ const handleOpCommand = (tableKey, cmd) => {
   const handlePositiveAction = async (isPositive) => {
     const action = isPositive ? "报阳" : "取消报阳";
     const api = isPositive ? jygc_positive : jygc_undoPositive;
-    
+
     try {
       const res = await api({
         id: row.id,
         dateType
       });
-      
+
       if (res?.code === 0 || res?.code === 200) {
         ElMessage.success(`${action}成功`);
         refreshTableData(tableKey);
@@ -567,30 +618,73 @@ const handleOpCommand = (tableKey, cmd) => {
     dialogJgywjzRef.value?.open({ dateType, itemResultId: row.id });
   } else if (cmd === "positive") {
     // 报阳确认
-    ElMessageBox.confirm('确认报阳吗？', '操作确认', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-      draggable: true,
+    ElMessageBox.confirm("确认报阳吗？", "操作确认", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      draggable: true
     })
       .then(() => handlePositiveAction(1))
-      .catch(() => ElMessage.info('已取消操作'));
+      .catch(() => ElMessage.info("已取消操作"));
   } else if (cmd === "cancel_positive") {
     // 取消报阳确认
-    ElMessageBox.confirm('确认取消报阳吗？', '操作确认', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-      draggable: true,
+    ElMessageBox.confirm("确认取消报阳吗？", "操作确认", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      draggable: true
     })
       .then(() => handlePositiveAction(0))
-      .catch(() => ElMessage.info('已取消操作'));
+      .catch(() => ElMessage.info("已取消操作"));
   }
 };
 
 // 自动新增接种
-const handleAutoAddInoculation = () => {
-  ElMessage.success("自动新增接种(示例)");
+const handleAutoAddInoculation = async () => {
+  const getRowIdKey = (row) => (row?.id === null || row?.id === undefined || row?.id === "" ? "" : String(row.id));
+  const beforeIds = new Set((inoculationData.value || []).map(getRowIdKey).filter(Boolean));
+  const beforeLength = inoculationData.value.length;
+  try {
+    const res = await jz_autoAddList({
+      groupId: props.groupId ?? null,
+      sampleId: props.sampleData?.id ?? null
+    });
+    const ok = res?.code === 0 || res?.code === 200;
+    if (!ok) {
+      ElMessage.error(res?.message || "自动新增接种失败");
+      return;
+    }
+
+    await refreshInoculationList();
+
+    const addedRows = (inoculationData.value || []).filter((row, index) => {
+      const idKey = getRowIdKey(row);
+      if (idKey) return !beforeIds.has(idKey);
+      return index >= beforeLength;
+    });
+
+    // 只让本次自动新增出来的接种行进入编辑态，避免误改历史接种记录。
+    addedRows.forEach((row) => {
+      row.__editing = true;
+      normalizeRowForEdit(row, inoculationDynamicCols.value);
+      handleDynamicSelectChange(row, inoculationDynamicCols.value);
+    });
+
+    const currentRow = addedRows[0] || null;
+    selected.inoculation = currentRow;
+    await nextTick();
+    inoculationTableRef.value?.setCurrentRow(currentRow);
+    if (currentRow) refreshCultureList(currentRow);
+    else {
+      cultureData.value = [];
+      selected.culture = null;
+    }
+
+    ElMessage.success("自动新增接种成功");
+  } catch (error) {
+    console.error("自动新增接种失败:", error);
+    ElMessage.error("自动新增接种失败");
+  }
 };
 
 // 联动：点击接种表行 -> 刷新培养观察表数据
@@ -603,7 +697,6 @@ const handleInoculationCurrentChange = (row) => {
   }
   refreshCultureList(row);
 };
-
 
 // 处理涂片的动态字段默认值(共用)
 const ensureSmearDynamicFields = (row, cols) => {
@@ -630,8 +723,8 @@ const mapApiColsToUiCols = (apiCols = []) => {
           return { label: String(v), value: String(v), warnLevel: o.warnLevel, positiveType: o.positiveType };
         })
         .filter(Boolean);
-       console.log(options,'options');
-       
+      console.log(options, "options");
+
       const multipleFlag = c?.multipliedResultFlag;
       const multiple = multipleFlag === 1 || multipleFlag === true || multipleFlag === "1";
 
@@ -668,7 +761,6 @@ const getSelectedOptionsForCol = (row, col) => {
 };
 
 const handleDynamicSelectChange = (row, colsRef) => {
-  
   if (!row) return;
 
   let maxWarnLevel = 0;
@@ -680,7 +772,7 @@ const handleDynamicSelectChange = (row, colsRef) => {
     const selectedOpts = getSelectedOptionsForCol(row, col);
     selectedOpts.forEach((opt) => {
       maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));
-      
+
       // 如果 warnLevel 为 3，收集列名和结果值
       if (toNumberOrZero(opt?.warnLevel) === 3) {
         alertContent.push({
@@ -690,17 +782,17 @@ const handleDynamicSelectChange = (row, colsRef) => {
       }
     });
   });
-  
+
   row.alertLevel = maxWarnLevel.toString();
   // 将收集的警告内容保存到行数据中
   row.alertContent = alertContent;
-  console.log(row.alertLevel,'alertLevel');
+  console.log(row.alertLevel, "alertLevel");
 };
 
 // 获取涂片的列属性
 const refreshSmearDynamicCols = async () => {
   try {
-    const res = await tab_column_property({ tableType: "TP" });
+    const res = await tab_column_property({ tableType: "TP", sampleId: props.sampleData?.id  });
     const ok = res?.code === 0 || res?.code === 200;
     const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
     smearDynamicCols.value = mapApiColsToUiCols(list);
@@ -736,11 +828,10 @@ const refreshSmearList = async () => {
   }
 };
 
-
 // 查询接种列属性
 const refreshInoculationDynamicCols = async () => {
   try {
-    const res = await tab_column_property({ tableType: "JZ" });
+    const res = await tab_column_property({ tableType: "JZ", sampleId: props.sampleData?.id });
     const ok = res?.code === 0 || res?.code === 200;
     const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
     inoculationDynamicCols.value = mapApiColsToUiCols(list);
@@ -751,8 +842,6 @@ const refreshInoculationDynamicCols = async () => {
     inoculationData.value.forEach((r) => ensureDynamicFields(r, inoculationDynamicCols.value));
   }
 };
-
-
 
 // 接种（JZ）数据处理
 const mapApiInoculationRowToUiRow = (r) => {
@@ -780,11 +869,10 @@ const refreshInoculationList = async () => {
   }
 };
 
-
 // 查询培养观察表格列属性
 const refreshCultureDynamicCols = async () => {
   try {
-    const res = await tab_column_property({ tableType: "PY" });
+    const res = await tab_column_property({ tableType: "PY", sampleId: props.sampleData?.id });
     const ok = res?.code === 0 || res?.code === 200;
     const list = ok && Array.isArray(res?.data) && res.data.length ? res.data : [];
     cultureDynamicCols.value = mapApiColsToUiCols(list);
@@ -915,8 +1003,8 @@ const handleMediumChange = (mediumId, row) => {
 };
 //禁用操作处理的条件
 const isDeleteDisabled = computed(() => {
-  return props.wjzclBeforeConfirm !== '1' && props.sampleData?.status === 2
-})
+  return props.wjzclBeforeConfirm !== "1" && props.sampleData?.status !== 1;
+});
 onMounted(async () => {
   getPyjList();
   await refreshSmearDynamicCols();
@@ -934,5 +1022,15 @@ onMounted(async () => {
 
 :deep(.tp-tabs .el-tabs__nav-wrap::after) {
   height: 1px;
+}
+
+:deep(.wsw-detail-table) {
+  --el-table-row-hover-bg-color: #f5f7fa;
+  --el-table-current-row-bg-color: #d7e0fb;
+}
+
+:deep(.wsw-detail-table .el-table__body td.el-table__cell .cell) {
+  min-height: 23px;
+  line-height: 23px;
 }
 </style>

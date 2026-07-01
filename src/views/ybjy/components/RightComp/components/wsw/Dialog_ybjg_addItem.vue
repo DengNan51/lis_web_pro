@@ -44,6 +44,7 @@ const tableRef = ref();
 const searchKeyword = ref("");
 const selectedRows = ref([]);
 const sampleData = ref(null);
+const testGroupId = ref("");
 
 // 表格列配置
 const columns = computed(() => [
@@ -70,8 +71,9 @@ const filteredTableData = computed(() => {
 /**
  * 打开弹窗
  */
-const open = (sample) => {
+const open = (sample, groupId) => {
   sampleData.value = sample;
+  testGroupId.value = groupId;
   visible.value = true;
   searchKeyword.value = "";
   selectedRows.value = [];
@@ -93,7 +95,8 @@ const loadItemList = async () => {
   try {
     loading.value = true;
     const res = await ybjg_unsetList({
-      sampleId: sampleData.value.id
+      sampleId: sampleData.value.id,
+      testGroupId: testGroupId.value
     });
 
     if (res.code === 200 && res.data) {
@@ -144,7 +147,7 @@ const handleConfirm = async () => {
 
     // 调用新增项目接口
     const itemIds = selectedRows.value.map((item) => {
-      return { id: item.id };
+      return { itemId: item.id };
     });
     const res = await ybjg_add({
       itemIds: itemIds,
@@ -176,6 +179,7 @@ const handleClose = () => {
   selectedRows.value = [];
   tableData.value = [];
   sampleData.value = null;
+  testGroupId.value = "";
 };
 
 defineExpose({

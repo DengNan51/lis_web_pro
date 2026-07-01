@@ -8,7 +8,7 @@
           <el-button type="primary" @click="leftTbl?.getList({ keyword: keyword }, true)">查询</el-button>
         </div>
         <div class="flex-1 min-h-0 overflow-auto left-table">
-          <ShowTable ref="leftTbl" class="flex-1" :columns="leftColumns" :pagination-is-show="true" :get-list-api="leftApi" :highlight-current-row="true" />
+          <ShowTable ref="leftTbl" class="flex-1" :columns="leftColumns" :pagination-is-show="true" :get-list-api="leftApi" :highlight-current-row="true" @handleRowDblClick="handleRowDblClick" />
         </div>
       </div>
 
@@ -113,6 +113,12 @@ const insertAtCaret = (text) => {
     el.setSelectionRange(pos, pos);
     el.focus();
   });
+};
+
+// 双击左侧项目行时，将项目编码按公式格式插入到光标位置
+const handleRowDblClick = (row) => {
+  if (!row?.code) return;
+  insertAtCaret(`[${row.code}]`);
 };
 
 const applyQuick = (expr) => {

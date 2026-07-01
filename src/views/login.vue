@@ -1,13 +1,16 @@
 <script setup>
-import { ref, reactive, onMounted, computed, onBeforeUnmount } from "vue";
-import { login, basic_baseOrg_getOptionByJobNo, getQrCode, getQrType } from "@/api/api";
+import { reactive, onMounted, computed, onBeforeUnmount, watch } from "vue";
+import { login, basic_baseOrg_getOptionByJobNo, getQrCode, getQrType, caLogin } from "@/api/api";
 import { ElMessage } from "element-plus";
 import JSEncrypt from "jsencrypt";
 import { useSso } from "@/stores/sso";
-import { setRouter } from "@/utils/auth";
 import router from "@/router";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 
 const hospitalName = import.meta.env.VITE_PUBLIC_NAME;
+const qrPlaceholder = "/assets/image/scanCode.jpg";
+// 调试和qa环境注入默认登录信息
+const isDebug = ["development", "qa"].includes(import.meta.env.MODE);
 const sign = new JSEncrypt();
 const PUBLIC_KEY = "MIGJAoGBAJ6+M8xt58isp+AbpvRLxZ8AnhI3LeLL6kw1mCVE7P1+U+Dp7IX0XBinuz2/vZO3YOASoK1lpDjUsnpPWp0uzHXgQ2OCZjiMBXxS/XY0DzC6QDwH4G8do5ncv1ZCIo1te+SAZ93/kSiy+MlKkJBOAO3ZYFNWkmNFUP1iLQJvwt/bAgMBAAE=";
 sign.setPublicKey(PUBLIC_KEY);
@@ -20,14 +23,13 @@ const state = reactive({
   getQrTypeInterval: null,
   loginType: 1, // 1-密码登录 2-二维码登录
   caData: {
-    hospital_code: "",
+    hospitalId: "",
     objectId: "",
     base64: ""
   },
-  jgList: [],
   loginData: {
-    password: "123456",
-    username: "admin",
+    password: isDebug ? "123456" : "",
+    username: isDebug ? "51000" : "",
     org_id: ""
   }
 });
@@ -43,6 +45,7 @@ const loginFn = () => {
   }
   if (!state.loginData.org_id) {
     ElMessage({ type: "warning", message: "请选择院区" });
+    return;
   }
   login({
     password: state.loginData.password,
@@ -51,32 +54,63 @@ const loginFn = () => {
   });
 };
 
+// 停止扫码轮询
+const stopQrPoll = () => {
+  if (state.getQrTypeInterval) {
+    clearInterval(state.getQrTypeInterval);
+    state.getQrTypeInterval = null;
+  }
+};
 const handleChangeLoginType = (type) => {
   if (type == 1) {
-    clearInterval(state.getQrTypeInterval);
+    stopQrPoll();
     state.loginType = 1;
-    state.caData.hospital_code = "";
+    state.caData.hospitalId = "";
     state.caData.objectId = "";
     state.caData.base64 = "";
+    state.loginData.org_id = "";
   }
   if (type == 2) {
     state.loginType = type;
-    if (!state.caData.hospital_code) return ElMessage.warning("请选择院区");
-    handleSelectYq();
   }
 };
-const handleSelectYq = async () => {
-  if (!state.caData.hospital_code) return ElMessage.warning("请选择院区");
+// 格式化二维码 base64 地址
+const formatQrImg = (qrCode) => {
+  if (!qrCode) return "";
+  if (qrCode.indexOf("data:") == 0) return qrCode;
+  return `data:image/png;base64,${qrCode}`;
+};
+// 二维码加载失败时回退占位图
+const onQrImgError = (e) => {
+  if (e.target.src.indexOf(qrPlaceholder) == -1) {
+    state.caData.base64 = "";
+    e.target.src = qrPlaceholder;
+  }
+};
+const handleSelectYq = async (orgItem) => {
+  if (!state.caData.hospitalId) return ElMessage.warning("请选择院区");
+  const orgName = orgItem?.orgName || "";
+  if (!orgName) return;
 
   state.caData.objectId = "";
   state.caData.base64 = "";
 
-  if (state.getQrTypeInterval) clearInterval(state.getQrTypeInterval);
+  stopQrPoll();
 
-  await getQrCode({ hospitalCode: state.caData.hospital_code }).then((res) => {
-    state.caData.objectId = res.data.object_id;
-    state.caData.base64 = `data:image/png;base64,${res.data.qr_code}`;
-  });
+  await getQrCode({
+    type: "1",
+    data: orgName,
+    hospitalId: state.caData.hospitalId,
+    token: ""
+  })
+    .then((res) => {
+      const { objectId, qrCode } = res.data;
+      if (objectId && qrCode) {
+        state.caData.objectId = objectId;
+        state.caData.base64 = formatQrImg(qrCode);
+      }
+    })
+    .catch(() => {});
 
   if (state.caData.objectId && state.caData.base64) {
     state.getQrTypeInterval = setInterval(getQrTypeFn, 2000);
@@ -84,37 +118,49 @@ const handleSelectYq = async () => {
 };
 
 const getQrTypeFn = () => {
+  if (state.loginType != 2) return;
   getQrType({
-    object_id: state.caData.objectId,
-    hospitalCode: state.caData.hospital_code
+    objectId: state.caData.objectId,
+    hospitalId: state.caData.hospitalId
   })
     .then((res) => {
-      if (res.code == 200) {
-        clearInterval(state.getQrTypeInterval);
+      if (state.loginType != 2) return;
+      if (res.code == 200 && res.data) {
+        stopQrPoll();
+        caLogin({
+          objectId: state.caData.objectId,
+          orgId: state.caData.hospitalId,
+          routerPath: ""
+        });
       }
     })
     .catch((err) => {
       console.error("二维码验证失败:", err);
     });
 };
-const getOrgList = () => {
-  if (!state.loginData.username) {
+// 密码登录：院区下拉接口（searchSelectVal）
+const getPasswordOrgListApi = () => {
+  const username = state.loginData.username;
+  if (!username) {
     ElMessage({ type: "warning", message: "请输入工号" });
-    return;
+    return Promise.resolve({ data: [] });
   }
-  basic_baseOrg_getOptionByJobNo({ username: state.loginData.username }).then((data) => {
-    state.jgList = data.data || [];
-    state.caData.hospital_code = data.data[0]?.id;
-  });
+  return basic_baseOrg_getOptionByJobNo({ username });
 };
+// 扫码登录：院区下拉接口（searchSelectVal）
+const getCaOrgListApi = () => {
+  return basic_baseOrg_getOptionByJobNo({});
+};
+watch(() => state.loginData.username, () => {
+  state.loginData.org_id = "";
+});
 onMounted(() => {
   if (isLogin) {
     router.push({ path: "/" });
   }
-  getOrgList();
 });
 onBeforeUnmount(() => {
-  clearInterval(state.getQrTypeInterval);
+  stopQrPoll();
 });
 </script>
 
@@ -122,24 +168,35 @@ onBeforeUnmount(() => {
   <div class="login-container">
     <div class="login-spacer"></div>
 
-    <div class="logo-title">
-      <img src="/assets/image/login_logo.png" alt="logo" />
-      伊宁人民医院
-    </div>
+    <!--<div class="logo-title">-->
+    <!--  <img src="/assets/image/login_logo.png" alt="logo" />-->
+    <!--  {{ hospitalName }}-->
+    <!--</div>-->
 
     <div class="login-form-wrapper">
       <!-- 密码登录 -->
       <div v-if="state.loginType == 1" class="login-form password-login">
+        <img src="/assets/image/scanCode.jpg" alt="扫码登录" style="position: absolute; top: 16px; right: 16px; width: 48px; cursor: pointer" @click="handleChangeLoginType(2)" />
         <div class="login-header">
           <img src="/assets/image/logo.png" alt="系统logo" />
           区域检验系统
         </div>
 
-        <el-input @blur="getOrgList" size="large" placeholder="请输入工号" v-model="state.loginData.username" class="form-input" />
+        <el-input size="large" placeholder="请输入工号" v-model="state.loginData.username" class="form-input" />
         <el-input size="large" placeholder="请输入密码" type="password" v-model="state.loginData.password" show-password class="form-input" />
-        <el-select filterable size="large" v-model="state.loginData.org_id" placeholder="请选择院区" clearable class="form-input">
-          <el-option v-for="(item, ind) in state.jgList" :key="ind" :label="item.orgName" :value="item.id" />
-        </el-select>
+        <searchSelectVal
+          :key="state.loginData.username"
+          v-model="state.loginData.org_id"
+          placeholder="请选择院区"
+          clearable
+          size="large"
+          class="form-input"
+          :httpFn="getPasswordOrgListApi"
+          :includeKeyword="false"
+          label="orgName"
+          value="id"
+          :defaults="[]"
+        />
 
         <div class="login-button-wrapper">
           <el-button size="large" type="primary" @click="loginFn" class="login-button">
@@ -151,10 +208,18 @@ onBeforeUnmount(() => {
 
       <!-- 二维码登录 -->
       <div v-if="state.loginType == 2" class="login-form qrcode-login">
-        <el-select v-model="state.caData.hospital_code" @change="handleSelectYq" class="mb-5" placeholder="请选择院区">
-          <el-option v-for="(item, ind) in state.jgList" :key="ind" :label="item.orgName" :value="item.id" />
-        </el-select>
-        <img class="qrcode-image" :src="state.caData.base64 || '/assets/image/scanCode.jpg'" alt="二维码" />
+        <searchSelectVal
+          v-model="state.caData.hospitalId"
+          placeholder="请选择院区"
+          class="mb-5"
+          :httpFn="getCaOrgListApi"
+          :includeKeyword="false"
+          label="orgName"
+          value="id"
+          :defaults="[]"
+          @change="(val, item) => handleSelectYq(item)"
+        />
+        <img class="qrcode-image" :src="state.caData.base64 || qrPlaceholder" alt="二维码" @error="onQrImgError" />
         <el-button @click="handleChangeLoginType(1)" type="primary" class="back-button">返回密码登录</el-button>
       </div>
     </div>

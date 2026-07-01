@@ -29,7 +29,7 @@
     <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
       <div class="flex items-center gap-2">
         <el-button type="primary" @click="handelConfig('db')">打包</el-button>
-        <el-button @click="handelConfig('ysd')">运送单</el-button>
+        <!-- <el-button @click="handelConfig('ysd')">运送单</el-button> -->
         <el-button @click="handelConfig('yyqj')">预约取件</el-button>
         <el-button @click="handelConfig('print_cdtm')">重打条码</el-button>
         <el-button @click="handelConfig('thbb')">退回标本</el-button>
@@ -58,8 +58,8 @@
       </ShowTable>
     </div>
 
-    <!-- 运送单弹窗 -->
-    <Dialog_ysd ref="dialogYsdRef" @refresh="handleSearch" />
+    <!-- 运送单弹窗（按需求注释保留代码） -->
+    <!-- <Dialog_ysd ref="dialogYsdRef" @refresh="handleSearch" /> -->
 
     <!-- 重打条码弹窗 -->
     <Dialog_cdtm ref="dialogCdtmRef" :title="printDialogTitle" :columns="printDialogColumns" @refresh="handleSearch" />
@@ -123,7 +123,7 @@ const columns = [
   { prop: "sampleStatus", label: "样本状态", minWidth: 100 },
   { prop: "tubeType", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "reviewBatch", label: "审核批次", minWidth: 100 },
-  { prop: "outpatientNo", label: "就诊号", minWidth: 100 },
+  { prop: "visitNo", label: "就诊号", minWidth: 100 },
   // { prop: "inpatientNo", label: "住院号", minWidth: 100 },
   { prop: "barcode", label: "条码号", minWidth: 140 },
   { prop: "packageNo", label: "包裹号", minWidth: 120 },
@@ -134,7 +134,8 @@ const columns = [
   { prop: "age", label: "年龄", minWidth: 70 },
   { prop: "sampleType", label: "样本类型", minWidth: 100 },
   { prop: "urgentFlag", label: "急", minWidth: 60 },
-  { prop: "testItem", label: "申请项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "testItem", label: "检测项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 120, showOverflowTooltip: true },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
   { prop: "applyTime", label: "申请时间", minWidth: 160 },
   { prop: "applyDept", label: "申请科室", minWidth: 120 },
@@ -201,7 +202,7 @@ const getListApi = async (params) => {
 };
 
 const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+  tableRef.value?.getList();
   getTagCountData();
 };
 
@@ -214,7 +215,8 @@ const handleReset = () => {
     deliveryOrg: "",
     hospital: ""
   });
-  handleSearch();
+  tableRef.value?.getList({}, true);
+  getTagCountData();
 };
 
 const handleSelectionChange = (selection) => {
@@ -277,7 +279,7 @@ const handelConfig = async (action) => {
     },
     // 退回标本
     thbb: {
-      needSelection: true,
+      needSelection: false,
       handler: () => {
         dialogThbbRef.value?.open(selectedRows.value);
       }

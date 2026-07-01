@@ -18,7 +18,7 @@
         </el-select>
         <div class="flex items-center">
           <span class="text-sm text-gray-600">送检科室</span>
-          <el-select v-model="query.dept" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable>
+          <el-select v-model="query.dept" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable filterable>
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
@@ -32,7 +32,7 @@
     <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
       <div class="flex items-center gap-2">
         <el-button type="primary" @click="handelConfig('ff')">分发</el-button>
-        <el-button @click="handelConfig('sqd')">申请单</el-button>
+        <!--<el-button @click="handelConfig('sqd')">申请单</el-button>-->
         <el-button @click="handelConfig('print_cdtm')">重打条码</el-button>
         <el-button @click="handelConfig('thbb')">退回标本</el-button>
       </div>
@@ -142,12 +142,13 @@ const columns = [
   { prop: "age", label: "年龄", minWidth: 70 },
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
-  { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 100 },
   { prop: "inspectTime", label: "送检时间", minWidth: 160 },
   { prop: "externalOrgName", label: "送检机构", minWidth: 120 },
   { prop: "sendDeptName", label: "送检科室", minWidth: 120 },
-  { prop: "outHospitalNo", label: "就诊号", minWidth: 100 },
+  { prop: "visitNo", label: "就诊号", minWidth: 100 },
   // { prop: "inHospitalNo", label: "住院号", minWidth: 100 },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
@@ -214,7 +215,7 @@ const getListApi = async (params) => {
 };
 
 const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+  tableRef.value?.getList();
   getTagCountData();
 };
 
@@ -226,7 +227,8 @@ const handleReset = () => {
     dept: "",
     hospital: ""
   });
-  handleSearch();
+  tableRef.value?.getList({}, true);
+  getTagCountData();
 };
 
 const handleSelectionChange = (selection) => {
@@ -292,7 +294,7 @@ const handelConfig = async (action) => {
     },
     // 退回标本
     thbb: {
-      needSelection: true,
+      needSelection: false,
       handler: () => {
         dialogThbbRef.value?.open(selectedRows.value);
       }

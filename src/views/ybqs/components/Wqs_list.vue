@@ -14,7 +14,7 @@
         <searchSelectVal v-model="query.receiveType" placeholder="请选择" clearable class="!w-[240px]" :httpFn="getPrganizationPage" :sendData="{}" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
         <div class="flex items-center">
           <span class="text-sm text-gray-600">送检科室</span>
-          <el-select v-model="query.dept" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable>
+          <el-select v-model="query.dept" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable filterable>
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
@@ -26,10 +26,10 @@
     <!-- 按钮和统计信息 -->
     <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
       <div class="flex items-center gap-2">
-        <el-button type="primary" @click="handelConfig('ybqs')">样本签收</el-button>
-        <el-button @click="handelConfig('qrqs')">确认签收</el-button>
-        <el-button @click="handelConfig('sqd')">申请单</el-button>
-        <el-button @click="handelConfig('ysd')">运送单</el-button>
+        <el-button type="primary" @click="handelConfig('ybqs')">签收窗口</el-button>
+        <el-button type="primary" @click="handelConfig('qrqs')">确认签收</el-button>
+        <!-- <el-button @click="handelConfig('sqd')">申请单</el-button> -->
+        <!-- <el-button @click="handelConfig('ysd')">运送单</el-button> -->
         <el-button @click="handelConfig('print_zdzm')">重打条码</el-button>
         <el-button @click="handelConfig('tbsb')">退回标本</el-button>
       </div>
@@ -61,13 +61,10 @@
     <Dialog_ybqs ref="dialogYbqsRef" @confirm="handleYbqsConfirm" @refresh="handleSearch" />
 
     <!-- 申请单弹窗 -->
-    <Dialog_sqd ref="dialogSqdRef" />
+    <Dialog_sqd ref="templatePrintRef" />
 
-    <!-- 运送单弹窗 -->
-    <Dialog_ysd ref="dialogYsdRef" @refresh="handleSearch" />
-
-    <!-- 重打条码弹窗 -->
-    <Dialog_cdtm ref="dialogCdtmRef" :title="printDialogTitle" :columns="printDialogColumns" @refresh="handleSearch" />
+    <!-- 运送单弹窗（按需求注释保留代码） -->
+    <!-- <Dialog_ysd ref="dialogYsdRef" @refresh="handleSearch" /> -->
 
     <!-- 退回标本弹窗 -->
     <Dialog_thbb ref="dialogThbbRef" :status="4" @refresh="handleSearch" />
@@ -91,7 +88,6 @@ import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import Dialog_ybqs from "./Dialog_ybqs.vue";
 import Dialog_sqd from "../../ybcj/components/Dialog_sqd.vue";
 import Dialog_ysd from "./Dialog_ysd.vue";
-import Dialog_cdtm from "@/views/ybcj/components/Dialog_print_hd.vue";
 import Dialog_thbb from "./Dialog_thbb.vue";
 import Dialog_qssb from "./Dialog_qssb.vue";
 import {
@@ -102,7 +98,7 @@ import {
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
-import { getPrintConfigApi } from "@/api/server/print"
+import { getPrintConfigApi, updatePrintStatusBeforeConfirm } from "@/api/server/print"
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
@@ -115,21 +111,14 @@ const { dicts } = useDicts([
 const tableRef = ref();
 const selectedRows = ref([]);
 const dialogYbqsRef = ref(); //样本签收
-const dialogSqdRef = ref(); //申请单
 const dialogYsdRef = ref(); //运送单弹窗
-const dialogCdtmRef = ref(); //重打条码弹窗
 const dialogThbbRef = ref(); //退回标本弹窗
 const dialogQssbRef = ref(); //签收失败弹窗
-const printDialogTitle = ref("");
-const printDialogColumns = ref([]);
 const query = reactive({
   keyword: "",
   deliveryDate: [dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')],
   receiveType: "",
   dept: ""
-});
-const statistics = reactive({
-  fail: 5 // 默认值，实际应从Mock或API获取
 });
 const tagCount = ref([]);
 
@@ -143,7 +132,8 @@ const columns = [
   { prop: "age", label: "年龄", minWidth: 70 },
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
-  { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 100 },
   { prop: "inspectTime", label: "送检时间", minWidth: 160 },
   { prop: "externalOrgName", label: "送检机构", minWidth: 120 },
@@ -161,7 +151,7 @@ const columns = [
 const {
   pdfViewerRef: printViewerRef,
   pdfPrintConfig,
-  printPdf,
+  printBarcodeByVisitType,
   handlePdfReady,
   handlePdfError
 } = usePdfPrint();
@@ -169,12 +159,9 @@ const {
 // 使用模板打印 Hook
 const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
 
-// 保存当前打印的条码
-const currentBarcodes = ref('');
-
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
-  onReady: () => handlePdfReady(currentBarcodes.value),
+  onReady: handlePdfReady,
   onError: handlePdfError
 };
 
@@ -218,7 +205,7 @@ const getTagCountData = async () => {
 };
 
 const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+  tableRef.value?.getList();
   getTagCountData();
 };
 
@@ -234,7 +221,8 @@ const handleReset = () => {
     receiveType: "",
     dept: ""
   });
-  handleSearch();
+  tableRef.value?.getList({}, true);
+  getTagCountData();
 };
 
 // 查看签收失败
@@ -302,52 +290,31 @@ const handelConfig = async (action) => {
     // 运送单
     ysd: {
       needSelection: true,
-      handler: (ids) => {
+      handler: () => {
+        const ids = selectedRows.value.map((row) => row.id);
         dialogYsdRef.value?.open(ids, selectedRows.value);
       }
     },
     // 重打条码
     print_zdzm: {
       needSelection: true,
-      handler: async (ids) => {
-        // 打开打印回单弹窗
-        // printDialogTitle.value = "打印回单";
-        // printDialogColumns.value = [
-        //   { prop: "registrationNo", label: "登记号", minWidth: 120 },
-        //   { prop: "patientName", label: "患者姓名", minWidth: 100 },
-        //   { prop: "barcode", label: "条码号", minWidth: 140 },
-        //   { prop: "orderTime", label: "开单时间", minWidth: 160 }
-        // ];
-        // dialogCdtmRef.value?.openDialog(selectedRows.value);
-
-        const barcodes = selectedRows.value.map((e) => e.barCode)
-        const barCodesStr = barcodes.join(',')
-        
-        // 保存条码供 handlePdfReady 使用
-        currentBarcodes.value = barcodes;
-        
-        // 模拟从接口获取配置参数
+      handler: async () => {
+        // 获取打印配置（不包含 templateId）
         const res = await getPrintConfigApi();
 
-        const dynamicConfig = {
+        const baseConfig = {
           serverUrl: res.serverUrl,
           token: res.token,
-          projectCode: res.projectCode,
-          templateId: res.templateId
+          projectCode: res.projectCode
         };
 
-        // 使用 Hook 提供的打印方法，传入动态获取的配置
-        printPdf({
-          ...dynamicConfig,
-          queryParams: {
-            barcode: barCodesStr
-          }
-        });
+        // 使用 Hook 提供的按 visitType 分类打印方法
+        await printBarcodeByVisitType(selectedRows.value, baseConfig);
       }
     },
     // 退回标本
     tbsb: {
-      needSelection: true,
+      needSelection: false,
       handler: () => {
         dialogThbbRef.value?.open(selectedRows.value);
       }
@@ -368,8 +335,7 @@ const handelConfig = async (action) => {
   }
 
   try {
-    const ids = selectedRows.value.map((row) => row.id);
-    const result = config.handler(ids);
+    const result = config.handler();
     // 如果 handler 返回 Promise，则等待
     if (result instanceof Promise) {
       await result;

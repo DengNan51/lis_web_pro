@@ -3,7 +3,7 @@
     <!-- 左侧：主内容区域 -->
     <div class="flex-1 flex flex-col overflow-hidden">
       <!-- 顶部：按钮群 -->
-      <div class="flex-shrink-0 py-[8px]">
+      <div class="flex-shrink-0 py-[8px] pt-0">
         <ButtonsComp :btn-config="btnConfig"></ButtonsComp>
       </div>
       <!-- 中间：表格 -->
@@ -93,32 +93,32 @@ const btnConfig = ref([
     label: "新增项目",
     type: "primary",
     onClick: () => handleAction("新增项目"),
-    disabled:props.sampleData?.status == 2 ? true : false
+    disabled:props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "保存",
     type: "primary",
     onClick: () => handleAction("保存"),
-    disabled:props.sampleData?.status == 2 ? true : false
+    disabled:props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "删除项目",
     type: "danger",
     plain: true,
     onClick: () => handleAction("删除项目"),
-    disabled:props.sampleData?.status == 2 ? true : false
+    disabled:props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "上移",
     plain: true,
     onClick: () => handleAction("上移"),
-    disabled:props.sampleData?.status == 2 ? true : false
+    disabled:props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "下移",
     plain: true,
     onClick: () => handleAction("下移"),
-    disabled:props.sampleData?.status == 2 ? true : false
+    disabled:props.sampleData?.status !== 1 ? true : false
   }
 ]);
 
@@ -203,7 +203,7 @@ const handleAction = (action) => {
 
   switch (action) {
     case "新增项目":
-      dialogAddItemRef.value?.open(props.sampleData);
+      dialogAddItemRef.value?.open(props.sampleData, props.groupId);
       break;
     case "保存":
       handleSave();
@@ -243,9 +243,7 @@ const handleSave = async () => {
       // 刷新表格
       if (tableRef.value?.getList) {
         await tableRef.value.getList({}, true);
-        const count = tableRef.value?.tableData?.length;
-        // 更新选中项目数量
-        emitter.emit("onChangeSelectedCount", count);
+        emitter.emit("onRefreshLeftTable");
       }
     } else {
     }
@@ -265,9 +263,7 @@ const handleDeleteItem = async (rows) => {
       // 刷新表格
       if (tableRef.value?.getList) {
         await tableRef.value.getList({}, true);
-        const count = tableRef.value?.tableData?.length;
-        // 更新选中项目数量
-        emitter.emit("onChangeSelectedCount", count);
+        emitter.emit("onRefreshLeftTable");
       }
     } else {
     }
@@ -281,9 +277,7 @@ const handleAddItemSuccess = async () => {
   // 刷新表格
   if (tableRef.value?.getList) {
     await tableRef.value.getList({}, true);
-    const count = tableRef.value?.tableData?.length;
-    // 更新选中项目数量
-    emitter.emit("onChangeSelectedCount", count);
+    emitter.emit("onRefreshLeftTable");
   }
 };
 

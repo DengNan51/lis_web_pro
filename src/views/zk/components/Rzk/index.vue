@@ -53,8 +53,9 @@
     <!-- PDF预览弹窗 -->
     <PdfViewerDialog ref="pdfViewerDialogRef" />
     <!-- 操作日志弹窗 -->
-    <Dialog_ybcl_czjl ref="czjlDialogRef" />
+    <Dialog_zk_czrz ref="czjlDialogRef" />
   </div>
+
 </template>
 
 <script setup>
@@ -88,7 +89,7 @@ import {
   getSaveDailyAuditOpinion, //审核保存
   getExportCompareInfoGroupDetail //导出对比信息分组明细
 } from "@/api/server/zk/rzk.js";
-import Dialog_ybcl_czjl from "@/views/ybjy/components/leftDialog/Dialog_ybcl_czjl.vue";
+import Dialog_zk_czrz from "./components/Dialog_zk_czrz.vue";
 
 // 获取当天日期
 const getTodayDate = () => {

@@ -29,7 +29,7 @@
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">送检科室</span>
-          <el-select v-model="query.dept" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable>
+          <el-select v-model="query.dept" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable filterable>
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
@@ -143,14 +143,15 @@ const columns = [
   { prop: "age", label: "年龄", minWidth: 70 },
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
-  { prop: "appliedItems", label: "申请项目", minminWidth: 150, showOverflowTooltip: true },
+  { prop: "appliedItems", label: "检测项目", minminWidth: 150, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minminWidth: 150, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 100 },
   { prop: "groupName", label: "检验组", minWidth: 100 },
   { prop: "distributeTime", label: "分发时间", minWidth: 160 },
   // { prop: "deliveryWay", label: "配送方式", minWidth: 100 },
   // { prop: "deliveryCompany", label: "快递公司", minWidth: 120 },
   // { prop: "deliveryTime", label: "配送时间", minWidth: 160 },
-  { prop: "outHospitalNo", label: "就诊号", minWidth: 100 },
+  { prop: "visitNo", label: "就诊号", minWidth: 100 },
   // { prop: "inHospitalNo", label: "住院号", minWidth: 100 },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
   { prop: "inspectTime", label: "送检时间", minWidth: 160 },
@@ -212,7 +213,7 @@ const getListApi = async (params) => {
 };
 
 const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+  tableRef.value?.getList();
   getTagCountData();
 };
 
@@ -235,7 +236,8 @@ const handleReset = () => {
     groupId: "",
     hospital: ""
   });
-  handleSearch();
+  tableRef.value?.getList({}, true);
+  getTagCountData();
 };
 
 // 统一操作处理 - 使用配置化模式
@@ -260,7 +262,7 @@ const handelConfig = async (action) => {
     },
     // 退回标本
     ybth: {
-      needSelection: true,
+      needSelection: false,
       handler: () => {
         dialogThbbRef.value?.open(selectedRows.value);
       }

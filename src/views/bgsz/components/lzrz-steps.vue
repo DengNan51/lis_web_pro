@@ -1,9 +1,13 @@
 <script setup>
-import { onMounted, ref, watch } from "vue";
+import { ref, watch } from "vue";
 import { getLogBySampleId } from "@/api/server/bgsz/bgsz.js";
 
 const props = defineProps({
   id: {
+    type: String,
+    default: ""
+  },
+  reportId: {
     type: String,
     default: ""
   }
@@ -15,7 +19,7 @@ const loading = ref(false);
 
 const getList = () => {
   loading.value = true;
-  getLogBySampleId({ labApplyId: props.id }) // 测试传入137
+  getLogBySampleId({ labApplyId: props.id, reportId: props.reportId }) // 测试传入137
     .then((res) => {
       steps.value = res.data?.map((item) => {
         return {
@@ -30,10 +34,10 @@ const getList = () => {
 };
 
 watch(
-  () => props.id,
-  (newVal) => {
+  () => [props.id, props.reportId],
+  ([newVal]) => {
+    steps.value = [];
     if (newVal) {
-      steps.value = [];
       getList();
     }
   }
@@ -48,7 +52,7 @@ defineExpose({
   <el-scrollbar class="h-auto bg m-[12px] mb-[0px]">
     <template v-if="steps?.length > 0">
       <div class="flex px-[12px] pt-[20px] pb-[12px] min-h-[136px]">
-        <div v-for="i in steps" :key="JSON.stringify(i)" class="flex flex-col items-center step">
+        <div v-for="(i, index) in steps" :key="`${i.action}-${i.createTime}-${index}`" class="flex flex-col items-center step">
           <div class="text-3 text-[#2BA471]" :style="i.stepStyle">{{ i.action }}</div>
           <div class="flex items-center mt-[12px]">
             <div class="w-[86px] h-[2px] bg-[#0052D9] left-w"></div>

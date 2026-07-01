@@ -79,8 +79,8 @@ const emptyForm = {
   sampleTubeName: "",
   specialtyId: "",
   specialtyName: "",
-  printNum: "",
-  tsort: "",
+  printNum: 1,
+  tsort: null,
   status: 1,
   remark: ""
 };

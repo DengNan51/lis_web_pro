@@ -60,3 +60,10 @@ export const getUserBatchDisable = (data) => {
     data: data
   });
 };
+
+// 同步科室表数据到字典
+export const syncDeptTableInfo = (data) => {
+  return http.request("post", "/esb/dict/syncDeptTableInfo", {
+    data
+  });
+};

@@ -39,7 +39,7 @@
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
                 <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
-                <!-- <el-button class="!ml-[0]" @click="handleExport">导出</el-button> -->
+                <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
             </div>
         </div>
 
@@ -57,8 +57,10 @@ import dayjs from "dayjs"
 import { ref, reactive, nextTick, onMounted } from "vue";
 import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
-import { antibiotic_sensitivity_api } from "@/api/server/wsw/wswxgtj";
+import { antibiotic_sensitivity_api, antibiotic_sensitivity__export_api } from "@/api/server/wsw/wswxgtj";
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
+import { saveAs } from "file-saver";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 
 const { dicts } = useDicts([
     "visitType", //就诊类型
@@ -72,7 +74,7 @@ const timeSelectList = [
         value: "1"
     },
     {
-        name: "申请日期",
+        name: "审核日期",
         value: "2"
     },
 ]
@@ -97,9 +99,9 @@ const columns = [
     { prop: "visitType", label: "就诊类型", showOverflowTooltip: true },
     { prop: "antibioticName", label: "抗生素名称", showOverflowTooltip: true },
     { prop: "antibioticCount", label: "抗生素数量", showOverflowTooltip: true },
-    { prop: "iCount", label: "敏感", showOverflowTooltip: true },
-    { prop: "rCount", label: "中介", showOverflowTooltip: true },
-    { prop: "sCount", label: "耐药", showOverflowTooltip: true },
+    { prop: "sCount", label: "敏感", showOverflowTooltip: true },
+    { prop: "iCount", label: "中介", showOverflowTooltip: true },
+    { prop: "rCount", label: "耐药", showOverflowTooltip: true },
 ];
 
 const getListApi = async (params) => {
@@ -124,12 +126,12 @@ const getListApi = async (params) => {
             return {
                 code: 200,
                 data: {
-                    records: res.data?.records.map(e=>{
-                        return{
+                    records: res.data?.records.map(e => {
+                        return {
                             ...e,
-                            iCount: `${e.icount}(${e.irate * 100}%)`,
-                            rCount: `${e.rcount}(${e.rrate * 100}%)`,
-                            sCount: `${e.scount}(${e.srate * 100}%)`
+                            sCount: e.scount != null && e.srate != null ? `${e.scount}(${e.srate}%)` : '',
+                            iCount: e.icount != null && e.irate != null ? `${e.icount}(${e.irate}%)` : '',
+                            rCount: e.rcount != null && e.rrate != null ? `${e.rcount}(${e.rrate}%)` : ''
                         }
                     }) || [],
                     total: res.data?.total || 0
@@ -160,8 +162,41 @@ const handleReset = () => {
     });
 }
 
-const handleExport = () => {
-    ElMessage.info('待完成')
+const handleExport = async () => {
+    try {
+        const { timeType, applyDeptCode, date, visitType, sampleType, testGroupId } = query;
+        const [startTime, stopTime] = date || [];
+
+        // 获取当前分页参数
+        const pagination = tableRef.value?.pagination || {};
+        const pageNum = pagination.currentPage || 1;
+        const pageSize = pagination.pageSize || 20;
+
+        const res = await antibiotic_sensitivity__export_api({
+            pageNum,
+            pageSize,
+            offset: 0,
+            timeType,
+            applyDeptCode,
+            startTime: startTime || "",
+            stopTime: stopTime || "",
+            visitType,
+            sampleType,
+            testGroupId
+        });
+
+        // 处理返回的blob数据
+        if (res && res instanceof Blob) {
+            saveAs(res, `抗生素敏感耐药统计_${dayjs().format('YYYYMMDDHHmmss')}.xlsx`);
+            ElMessage.success('导出成功');
+        } else {
+            ElMessage.error('导出失败：未获取到文件数据');
+        }
+
+    } catch (error) {
+        console.error("抗生素敏感耐药统计导出失败:", error);
+        ElMessage.error('导出失败');
+    }
 }
 
 // 组件挂载时自动加载数据

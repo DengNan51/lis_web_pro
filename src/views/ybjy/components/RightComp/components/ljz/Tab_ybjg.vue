@@ -1,9 +1,9 @@
 <template>
-  <div class="h-full flex overflow-hidden p-[12px]">
+  <div class="tab-ybjg-layout h-full flex overflow-hidden p-[12px] pt-[8px]">
     <!-- 左侧：主内容区域 -->
-    <div class="flex-1 flex flex-col overflow-hidden">
+    <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
       <!-- 顶部：按钮群 -->
-      <div class="flex-shrink-0 py-[8px]">
+      <div class="flex-shrink-0 py-[8px] pt-0">
         <ButtonsComp :btn-config="btnConfig">
           <template #right>
             <!-- 列控制按钮和弹窗 -->
@@ -43,19 +43,28 @@
         <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick">
           <!-- 检测项目 -->
           <template #itemName="{ row }">
-            <div :style="{ color: [2,4,6].includes(row.alertLevel) ? '#D54941': [1,3,5].includes(row.alertLevel) ? '#3562EC' : '' }" class="flex items-center">
+            <div :style="{ color: [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }" class="flex items-center gap-1">
               {{ row.itemName }}
+              <span v-if="Number(row.isRecheck) === 1" class="inline-flex h-[20px] min-w-[20px] items-center justify-center rounded-[10px] bg-[#ffd9c2] px-[4px] text-[12px] font-medium leading-none text-[#e37318]">复</span>
               <!-- 是否已发送危急值状态 -->
-              <img src="@/assets/image/ybcl_view/icons/发送成功.svg" alt="" class="w-[20px] h-[20px] ml-[4px]" v-if="row.isCriticalSent === 1" />
-              <img v-if="row.alertLevel === 1 || row.alertLevel === 2" :src="jgIcon" class="w-4 h-4" alt="" />
-              <img v-else-if="row.alertLevel === 3 || row.alertLevel === 4" :src="wjIcon" class="w-4 h-4" alt="" />
-              <img v-else-if="row.alertLevel === 5 || row.alertLevel === 6" :src="yzjgIcon" class="w-4 h-4" alt="" />
+              <el-tooltip v-if="row.isCriticalSent === 1" :content="'发送成功'" placement="top">
+                <img src="@/assets/image/ybcl_view/icons/发送成功.svg" class="w-[20px] h-[20px] ml-[4px]" alt="" />
+              </el-tooltip>
+              <el-tooltip v-if="row.alertLevel === 1 || row.alertLevel === 2" :content="'异常'" placement="top">
+                <img :src="jgIcon" class="w-4 h-4" alt="" />
+              </el-tooltip>
+              <el-tooltip v-if="row.alertLevel === 3 || row.alertLevel === 4" :content="'警告'" placement="top">
+                <img :src="yzjgIcon" class="w-4 h-4" alt="" />
+              </el-tooltip>
+              <el-tooltip v-if="row.alertLevel === 5 || row.alertLevel === 6" :content="'危急'" placement="top">
+                <img :src="wjIcon" class="w-4 h-4" alt="" />
+              </el-tooltip>
               <span v-if="row.isDilution === 1" :style="{ color: '#C5A12C' }" class="ml-[2px]">[稀]</span>
             </div>
           </template>
           <!-- 简称 -->
           <template #itemShortName="{ row }">
-            <div :style="{ color: [2,4,6].includes(row.alertLevel) ? '#D54941': [1,3,5].includes(row.alertLevel) ? '#3562EC' : '' }" >{{ row.itemShortName }}</div>
+            <div :style="{ color: [2, 4, 6].includes(row.alertLevel) ? '#D54941' : [1, 3, 5].includes(row.alertLevel) ? '#3562EC' : '' }">{{ row.itemShortName }}</div>
           </template>
           <!-- 表头 报告值 -->
           <template #resultValue-header>
@@ -63,14 +72,23 @@
           </template>
           <!-- 报告值列自定义 - 点击编辑 -->
           <template #resultValue="{ row }">
-            <div @click="handleCellClick(row)">
-              <!-- 编辑模式 -->
-              <el-input v-model="row.resultValue" :class="['w-full', { 'warning-input': [2,4,6].includes(row.alertLevel), 'blue-input': [1,3,5].includes(row.alertLevel) }]" autofocus @keyup.esc="handleCellCancel(row)" @click.stop />
-            </div>
+            <template v-if="isEditMode">
+              <el-input v-model="row.resultValue" :class="['w-full', { 'warning-input': [2, 4, 6].includes(row.alertLevel), 'blue-input': [1, 3, 5].includes(row.alertLevel) }]" />
+            </template>
+            <template v-else>
+              <div
+                class="w-full"
+                :style="{
+                  color: [2, 4, 6].includes(row.alertLevel) ? row.resultColor || '#D54941' : [1, 3, 5].includes(row.alertLevel) ? row.resultColor || '#3562EC' : ''
+                }"
+              >
+                {{ row.displayResultValue ?? row.resultValue }}
+              </div>
+            </template>
           </template>
           <!-- 结果状态列自定义 -->
           <template #resultStatus="{ row }">
-            <div :style="{ color: [2,4,6].includes(row.alertLevel) ? row.resultColor || '#D54941' : [1,3,5].includes(row.alertLevel) ? row.resultColor || '#3562EC':'' }">{{ [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? row.resultStatus : "" }}</div>
+            <div :style="{ color: [2, 4, 6].includes(row.alertLevel) ? row.resultColor || '#D54941' : [1, 3, 5].includes(row.alertLevel) ? row.resultColor || '#3562EC' : '' }">{{ [1, 2, 3, 4, 5, 6].includes(row.alertLevel) ? row.resultStatus : "" }}</div>
           </template>
           <!-- 表头 结果说明 -->
           <template #resultDescription-header>
@@ -78,9 +96,16 @@
           </template>
           <!-- 结果说明 -->
           <template #resultDescription="{ row }">
-            <el-select v-model="row.resultDescription" filterable allow-create default-first-option :reserve-keyword="false" clearable placeholder="请选择/输入">
-              <el-option v-for="(item, index) in row.itemPhrase || []" :key="index" :label="item" :value="item" />
-            </el-select>
+            <template v-if="isEditMode">
+              <el-select v-model="row.resultDescription" filterable allow-create default-first-option :reserve-keyword="false" clearable placeholder="请选择/输入">
+                <el-option v-for="(item, index) in row.itemPhrase || []" :key="index" :label="item" :value="item" />
+              </el-select>
+            </template>
+            <template v-else>
+              <div class="w-full">
+                {{ row.resultDescription }}
+              </div>
+            </template>
           </template>
         </ShowTable>
       </div>
@@ -91,9 +116,18 @@
       </div>
     </div>
 
-    <!-- 右侧：图片组件 -->
-    <div v-if="showGraphInfo" class="w-[300px] ml-2 h-full overflow-hidden">
-      <ImageComp :image-list="imageList" />
+    <!-- 右侧：图像信息抽屉 -->
+    <div v-if="showGraphInfo" :class="['image-drawer', { 'image-drawer-open': isImageDrawerOpen, 'image-drawer-close': !isImageDrawerOpen }]">
+      <div v-show="isImageDrawerOpen" class="image-drawer-panel">
+        <ImageComp :image-list="imageList" />
+      </div>
+      <!-- 抽屉开关：控制图像区展开和收起 -->
+      <div class="image-drawer-toggle" @click="toggleImageDrawer">
+        <el-icon class="image-drawer-toggle-icon">
+          <ArrowRight v-if="isImageDrawerOpen" />
+          <ArrowLeft v-else />
+        </el-icon>
+      </div>
     </div>
 
     <!-- 危急值处理弹框 -->
@@ -107,7 +141,7 @@
 <script setup>
 import { ref, computed, onMounted, nextTick, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
-import { ArrowDown, ArrowUp, Minus, Rank, Promotion } from "@element-plus/icons-vue";
+import { ArrowLeft, ArrowRight, Rank } from "@element-plus/icons-vue";
 // 移除Vue3DraggableResizable依赖，使用原生JavaScript拖拽
 import ShowTable from "@/components/showTable/index.vue";
 import ButtonsComp from "../../../ButtonsComp/ButtonsComp.vue";
@@ -121,6 +155,7 @@ import {
   ybjy_ty_ybjg_picture, //查询图片list图片接口
   ybjy_ty_ybjg_deleteItem, //删除项目 点击删除按钮
   ybjy_ty_ybjg_save, //保存表格 点击保存按钮
+  ybjy_ty_ybjg_saveSort, //保存顺序 点击上移/下移按钮
   //项目处理
   ybjy_ty_xmcl_itemRecheck, //选中项目复查
   ybjy_ty_xmcl_itemRecheckUndo, //选中项目取消复查
@@ -134,6 +169,7 @@ import {
 import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
 import yzjgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
+import { emitter } from "@/utils/eventEmitter.js";
 // 组件选项
 defineOptions({
   name: "Tab_ybjg"
@@ -155,13 +191,16 @@ const props = defineProps({
   groupType: {
     type: [String, Number],
     default: null
-  },
+  }
 });
 
 const tableRef = ref();
 const commentInfo = ref({});
 const dialogWjzclRef = ref();
 const dialogAddItemRef = ref();
+const isImageDrawerOpen = ref(false);
+
+const isEditMode = ref(false);
 
 // 编辑状态管理
 const editingCellId = ref(null); // 当前正在编辑的行 ID
@@ -171,71 +210,92 @@ const originalValue = ref(null); // 编辑前的原始值
 const columnControlsLocal = ref([]);
 const showColumnPanel = ref(false);
 
+// 用计算属性响应式追踪 status
+const isButtonDisabled = computed(() => {
+  return props.sampleData?.status !== 1;
+});
+
 // 按钮配置
-const btnConfig = ref([
-  {
-    label: "新增项目",
-    type: "primary",
-    onClick: () => handleAction("新增项目"),
-    disabled:props.sampleData?.status == 2 ? true : false
-  },
-  {
-    label: "保存",
-    type: "primary",
-    onClick: () => handleAction("保存"),
-    disabled:props.sampleData?.status == 2 ? true : false
-  },
-  {
-    label: "删除项目",
-    type: "danger",
-    plain: true,
-    onClick: () => handleAction("删除项目"),
-    disabled:props.sampleData?.status == 2 ? true : false
-  },
-  {
-    label: "上移",
-    plain: true,
-    onClick: () => handleAction("上移"),
-    disabled:props.sampleData?.status == 2 ? true : false
-  },
-  {
-    label: "下移",
-    plain: true,
-    onClick: () => handleAction("下移"),
-    disabled:props.sampleData?.status == 2 ? true : false
-  },
-  {
-    label: "项目处理",
-    isDropdown: true,
-    plain: true,
-    type: "default",
-    disabled:props.sampleData?.status == 2 ? true : false,
-    items: [
-      { label: "危急值处理", onClick: () => handleWjzcl() },
-      { label: "选中项目复查", onClick: () => handleAction("选中项目复查") },
-      { label: "选中项目取消复查", onClick: () => handleAction("选中项目取消复查") },
-      { label: "整单复查", onClick: () => handleAction("整单复查") },
-      { label: "整单取消复查", onClick: () => handleAction("整单取消复查") },
-      { label: "整单双向重发", onClick: () => handleAction("整单双向重发") },
-      { label: "空结果双向重发", onClick: () => handleAction("空结果双向重发") },
-      { label: "删除空结果项目", onClick: () => handleAction("删除空结果项目") }
-    ]
-  }
-]);
+const btnConfig = computed(() => {
+  const disabled = props.sampleData?.status !== 1 ? true : false;
+
+  return [
+    {
+      label: "新增项目",
+      type: "primary",
+      onClick: () => handleAction("新增项目"),
+      disabled
+    },
+    ...(!isEditMode.value
+      ? [
+          {
+            label: "编辑",
+            type: "primary",
+            onClick: () => handleAction("编辑"),
+            disabled
+          }
+        ]
+      : [
+          {
+            label: "保存",
+            type: "primary",
+            onClick: () => handleAction("保存"),
+            disabled
+          }
+        ]),
+    {
+      label: "删除项目",
+      type: "danger",
+      plain: true,
+      onClick: () => handleAction("删除项目"),
+      disabled
+    },
+    // {
+    //   label: "上移",
+    //   plain: true,
+    //   onClick: () => handleAction("上移"),
+    //   disabled
+    // },
+    // {
+    //   label: "下移",
+    //   plain: true,
+    //   onClick: () => handleAction("下移"),
+    //   disabled
+    // },
+    {
+      label: "项目处理",
+      isDropdown: true,
+      plain: true,
+      type: "default",
+      disabled,
+      items: [
+        { label: "危急值处理", onClick: () => handleWjzcl() },
+        { label: "选中项目复查", onClick: () => handleAction("选中项目复查") },
+        { label: "选中项目取消复查", onClick: () => handleAction("选中项目取消复查") },
+        { label: "整单复查", onClick: () => handleAction("整单复查") },
+        { label: "整单取消复查", onClick: () => handleAction("整单取消复查") },
+        { label: "整单双向重发", onClick: () => handleAction("整单双向重发") },
+        { label: "空结果双向重发", onClick: () => handleAction("空结果双向重发") },
+        { label: "删除空结果项目", onClick: () => handleAction("删除空结果项目") }
+      ]
+    }
+  ];
+});
+// const btnConfig =  ref();
 
 // 列控制配置
 const columnControls = ref([
   { prop: "groupItemName", label: "组合项目", visible: true, minWidth: 120 },
-  { prop: "itemName", label: "检测项目", visible: true, minWidth: 100 },
+  { prop: "itemName", label: "检测项目", visible: true, minWidth: 130 },
   { prop: "itemShortName", label: "简称", visible: true, width: 80 },
-  { prop: "resultValue", label: "报告值", visible: true, minWidth: 100, showOverflowTooltip: false },
+  { prop: "resultValue", label: "报告值", visible: true, minWidth: 60, showOverflowTooltip: false },
   { prop: "resultStatus", label: "结果状态", visible: true, width: 80, showOverflowTooltip: false },
   { prop: "resultUnit", label: "结果单位", visible: true, width: 80 },
-  { prop: "referenceRange", label: "参考范围", visible: true, minWidth: 120 },
-  { prop: "originalValue", label: "原始值", visible: true, minWidth: 100 },
-  { prop: "instrumentName", label: "检验仪器", visible: true, width: 100 },
-  { prop: "historyResult", label: "历史结果", visible: true, minWidth: 120 },
-  { prop: "criticalRange", label: "危急值范围", visible: true, minWidth: 120 },
+  { prop: "referenceRange", label: "参考范围", visible: true, minWidth: 80 },
+  { prop: "originalValue", label: "原始值", visible: true, minWidth: 80 },
+  { prop: "instrumentName", label: "检验仪器", visible: true, width: 80 },
+  { prop: "historyResult", label: "历史结果", visible: true, minWidth: 80 },
+  { prop: "criticalRange", label: "危急值范围", visible: true, minWidth: 100 },
   { prop: "resultDescription", label: "结果说明", visible: true, minWidth: 150 }
 ]);
 const xmdyList = ref([]); //项目短语下拉list
@@ -255,6 +315,11 @@ const visibleColumns = computed(() => {
 // 图片数据
 const imageList = ref([]);
 
+// 切换图像抽屉展开状态
+const toggleImageDrawer = () => {
+  isImageDrawerOpen.value = !isImageDrawerOpen.value;
+};
+
 // 表格数据API
 const getTableListApi = async (params) => {
   if (!props.sampleData?.id) {
@@ -262,6 +327,7 @@ const getTableListApi = async (params) => {
   }
   let res = await ybjy_ty_ybjg_tableList({
     sampleId: props.sampleData.id,
+    testGroupId: props.groupId,
     ...params
   });
   return res;
@@ -338,9 +404,9 @@ const tableRowClick = (row) => {
  * 表格行上移/下移
  * @param {string} direction - 'up' 上移, 'down' 下移
  */
-const handleMoveRow = (direction) => {
+const handleMoveRow = async (direction) => {
   if (!tableClickRow.value?.id) {
-    ElMessage.warning(`请先选择要${direction === "up" ? "上移" : "下移"}的项目`);
+    ElMessage.warning(`请先选择要${direction == "up" ? "上移" : "下移"}的项目`);
     return;
   }
 
@@ -361,7 +427,7 @@ const handleMoveRow = (direction) => {
   }
 
   // 计算目标索引
-  const targetIndex = direction === "up" ? currentIndex - 1 : currentIndex + 1;
+  const targetIndex = direction == "up" ? currentIndex - 1 : currentIndex + 1;
 
   // 边界检查
   if (targetIndex < 0) {
@@ -382,7 +448,19 @@ const handleMoveRow = (direction) => {
   // 更新选中行的引用（保持选中状态）
   tableClickRow.value = tableData[targetIndex];
 
-  ElMessage.success(`${direction === "up" ? "上移" : "下移"}成功`);
+  try {
+    // 保存整个列表的新顺序，入参与普通保存接口保持一致
+    const savePayload = tableData.map((item, index) => ({
+      ...item,
+      tsort: index + 1
+    }));
+    const res = await ybjy_ty_ybjg_saveSort(savePayload);
+    if (res.code == 200) {
+      ElMessage.success(`${direction == "up" ? "上移" : "下移"}成功`);
+    }
+  } catch (error) {
+    console.error(`${direction == "up" ? "上移" : "下移"}失败:`, error);
+  }
 };
 
 // 清理旧的拖拽处理代码
@@ -395,10 +473,13 @@ const handleAction = (action) => {
 
   switch (action) {
     case "新增项目":
-      dialogAddItemRef.value?.open(props.sampleData);
+      dialogAddItemRef.value?.open(props.sampleData, props.groupId);
       break;
     case "保存":
       handleSave();
+      break;
+    case "编辑":
+      isEditMode.value = true;
       break;
     case "删除项目":
       if (selectedRows.length === 0) {
@@ -449,7 +530,8 @@ const handleAction = (action) => {
 
 // 危急值处理
 const handleWjzcl = () => {
-  dialogWjzclRef.value?.open(props.groupId, props.groupType);
+  // 传入当前报告ID，保证弹窗内危急值列表按当前样本过滤
+  dialogWjzclRef.value?.open(props.groupId, props.groupType, [], props.sampleData?.id);
 };
 
 // 选中项目复查
@@ -466,6 +548,7 @@ const handleItemRecheck = async (ids) => {
     if (res.code === 200) {
       ElMessage.success("选中项目复查成功");
       tableRef.value?.getList({}, true);
+      emitter.emit("onRefreshLeftTable");
     } else {
     }
   } catch (error) {
@@ -491,6 +574,7 @@ const handleItemRecheckUndo = async (ids) => {
     if (res.code === 200) {
       ElMessage.success("取消复查成功");
       tableRef.value?.getList({}, true);
+      emitter.emit("onRefreshLeftTable");
     } else {
     }
   } catch (error) {
@@ -521,6 +605,7 @@ const handleSampleRecheck = async (sampleId) => {
     if (res.code === 200) {
       ElMessage.success("整单复查成功");
       tableRef.value?.getList({}, true);
+      emitter.emit("onRefreshLeftTable");
     } else {
     }
   } catch (error) {
@@ -551,6 +636,7 @@ const handleSampleRecheckUndo = async (sampleId) => {
     if (res.code === 200) {
       ElMessage.success("取消整单复查成功");
       tableRef.value?.getList({}, true);
+      emitter.emit("onRefreshLeftTable");
     } else {
     }
   } catch (error) {
@@ -644,9 +730,11 @@ const handleSave = async () => {
     const res = await ybjy_ty_ybjg_save(tableData);
     if (res.code === 200) {
       ElMessage.success("保存成功");
+      isEditMode.value = false;
       // 刷新表格
       if (tableRef.value?.getList) {
-        tableRef.value.getList({}, true);
+        await tableRef.value.getList({}, true);
+        emitter.emit("onRefreshLeftTable");
       }
     } else {
     }
@@ -664,7 +752,8 @@ const handleDeleteItem = async (rows) => {
       ElMessage.success("删除成功");
       // 刷新表格
       if (tableRef.value?.getList) {
-        tableRef.value.getList({}, true);
+        await tableRef.value.getList({}, true);
+        emitter.emit("onRefreshLeftTable");
       }
     } else {
     }
@@ -674,10 +763,11 @@ const handleDeleteItem = async (rows) => {
 };
 
 // 新增项目成功回调 - 刷新表格
-const handleAddItemSuccess = () => {
+const handleAddItemSuccess = async () => {
   // 刷新表格
   if (tableRef.value?.getList) {
-    tableRef.value.getList({}, true);
+    await tableRef.value.getList({}, true);
+    emitter.emit("onRefreshLeftTable");
   }
   // 刷新图片
   loadImageList();
@@ -768,9 +858,20 @@ const initColumnControls = () => {
 
 // 监听 sampleData 变化，刷新数据
 watch(
+  () => props.showGraphInfo,
+  (newVal) => {
+    isImageDrawerOpen.value = false;
+  },
+  { immediate: true }
+);
+
+watch(
   () => props.sampleData,
   (newVal) => {
+    console.log(newVal, "newValnewValnewValnewVal");
+
     if (newVal?.id) {
+      isEditMode.value = false;
       // 刷新表格
       nextTick(() => {
         if (tableRef.value?.getList) {
@@ -834,9 +935,79 @@ defineExpose({
 .blue-input {
   :deep(.el-input__wrapper) {
     .el-input__inner {
-      color: #3562EC !important;
+      color: #3562ec !important;
     }
   }
+}
+
+.tab-ybjg-layout {
+  position: relative;
+}
+
+.image-drawer {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  bottom: 12px;
+  width: 32px;
+  flex-shrink: 0;
+  border: 1px solid #e5e6eb;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+  z-index: 20;
+  transition:
+    width 0.24s ease,
+    background-color 0.24s ease;
+}
+
+.image-drawer-open {
+  width: 332px;
+}
+
+.image-drawer-close {
+  width: 32px;
+  height: 32px;
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  overflow: visible;
+}
+
+.image-drawer-toggle {
+  width: 24px;
+  height: 24px;
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: #f8fafc;
+  flex-shrink: 0;
+  border: 1px solid #e5e6eb;
+  border-radius: 999px;
+  box-sizing: border-box;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.image-drawer-toggle-icon {
+  width: 24px;
+  height: 24px;
+  color: #3562ec;
+  font-size: 16px;
+}
+
+.image-drawer-panel {
+  width: 300px;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 // 单元格编辑样式

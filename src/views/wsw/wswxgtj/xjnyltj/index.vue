@@ -39,13 +39,13 @@
 
                 <span class="text-sm text-gray-600">检验项目</span>
                 <searchSelectVal v-model="query.labApplyItem" placeholder="请选择" clearable class="!w-[230px]"
-                    :httpFn="zylxwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+                    :httpFn="xmsz_getTableList" :sendData="{ status: 1, specialtyCode: 3 }" label="tname" value="id" listName="records"
                     pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" style="width: 230px"
                     @change="labApplyItemChange" />
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
                 <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
-                <!-- <el-button class="!ml-[0]" @click="handleExport">导出</el-button> -->
+                <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
             </div>
         </div>
 
@@ -63,9 +63,11 @@ import dayjs from "dayjs"
 import { ref, reactive, nextTick, onMounted } from "vue";
 import { useDicts } from "@/hooks/useDicts";
 import { ElMessage } from "element-plus";
-import { bacteria_resistance_api } from "@/api/server/wsw/wswxgtj";
+import { bacteria_resistance_api, bacteria_resistance__export_api } from "@/api/server/wsw/wswxgtj";
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
-import { zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { saveAs } from "file-saver";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 
 
 const { dicts } = useDicts([
@@ -107,12 +109,12 @@ const columns = [
     { prop: "microbeName", label: "细菌名称", showOverflowTooltip: true },
     { prop: "microbeCount", label: "细菌数量", showOverflowTooltip: true },
     { prop: "antibioticName", label: "抗生素", },
-    { prop: "scount", label: "耐药菌数", },
-    { prop: "sRate", label: "耐药率", showOverflowTooltip: true },
-    { prop: "icount", label: "敏感菌数", showOverflowTooltip: true },
-    { prop: "iRate", label: "敏感率", showOverflowTooltip: true },
-    { prop: "rcount", label: "中介菌数", showOverflowTooltip: true },
-    { prop: "rRate", label: "中介菌率", showOverflowTooltip: true },
+    { prop: "rcount", label: "耐药菌数", },
+    { prop: "rRate", label: "耐药率", showOverflowTooltip: true },
+    { prop: "scount", label: "敏感菌数", showOverflowTooltip: true },
+    { prop: "sRate", label: "敏感率", showOverflowTooltip: true },
+    { prop: "icount", label: "中介菌数", showOverflowTooltip: true },
+    { prop: "iRate", label: "中介菌率", showOverflowTooltip: true },
 ];
 
 const getListApi = async (params) => {
@@ -138,12 +140,12 @@ const getListApi = async (params) => {
             return {
                 code: 200,
                 data: {
-                    records: res.data?.records.map(e=>{
-                        return{
+                    records: res.data?.records.map(e => {
+                        return {
                             ...e,
-                            rRate: `${e.rrate * 100}%`,
-                            iRate: `${e.irate * 100}%`,
-                            sRate: `${e.srate * 100}%`,
+                            sRate: e.srate != null ? `${e.srate}%` : '',
+                            iRate: e.irate != null ? `${e.irate}%` : '',
+                            rRate: e.rrate != null ? `${e.rrate}%` : '',
                         }
                     }) || [],
                     total: res.data?.total || 0
@@ -174,11 +176,45 @@ const handleReset = () => {
     });
 }
 
-const handleExport = () => {
-    ElMessage.info('待完成')
+const handleExport = async () => {
+    try {
+        const { timeType, applyDeptCode, date, visitType, sampleType, testGroupId, labApplyItem } = query;
+        const [startTime, stopTime] = date || [];
+
+        // 获取当前分页参数
+        const pagination = tableRef.value?.pagination || {};
+        const pageNum = pagination.currentPage || 1;
+        const pageSize = pagination.pageSize || 20;
+
+        const res = await bacteria_resistance__export_api({
+            pageNum,
+            pageSize,
+            offset: 0,
+            timeType,
+            applyDeptCode,
+            startTime: startTime || "",
+            stopTime: stopTime || "",
+            visitType,
+            sampleType,
+            testGroupId,
+            labApplyItem
+        });
+
+        // 处理返回的blob数据
+        if (res && res instanceof Blob) {
+            saveAs(res, `细菌耐药率统计_${dayjs().format('YYYYMMDDHHmmss')}.xlsx`);
+            ElMessage.success('导出成功');
+        } else {
+            ElMessage.error('导出失败：未获取到文件数据');
+        }
+
+    } catch (error) {
+        console.error("细菌耐药率统计导出失败:", error);
+        ElMessage.error('导出失败');
+    }
 }
 
-const labApplyItemChange = (val, datas) => {
+const labApplyItemChange = (_val, datas) => {
     query.labApplyItem = datas.tname
 }
 

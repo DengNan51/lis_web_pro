@@ -20,7 +20,7 @@
         </template>
         <template #signatureFile>
           <el-upload class="avatar-uploader" action="" :auto-upload="false" :show-file-list="false" accept="image/*" @change="onSignChange">
-            <img v-if="formData.signatureFileUrl" :src="formData.signatureFileUrl" class="w-[120px] h-[120px] object-cover rounded" />
+            <img v-if="formData.signatureFile" :src="formData.signatureFile" class="w-[120px] h-[120px] object-cover rounded" />
             <div v-else class="w-[120px] h-[120px] border border-dashed border-[#e5e6eb] rounded flex items-center justify-center text-[#999]">点击上传图片</div>
           </el-upload>
         </template>
@@ -83,9 +83,9 @@ import rules from "@/utils/validatorRules.js";
 import { LOCAL_DICTS } from "@/stores/localDicts";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { dicts } = useDicts([
-  "dept", //科室下拉框
   "hospital_position", //职务
-  "gender" //性别
+  "gender", //性别
+  "dept" //科室
 ]);
 import {
   addUser, //新增用户
@@ -95,6 +95,7 @@ import {
 import {
   getRolePage //分页查询角色列表(岗位角色下拉框用)
 } from "@/api/server/xtsz/jcsjsz/jsgl.js";
+import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 import {
   jyzsz_getTableList //检验小组下拉框用
 } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
@@ -129,11 +130,11 @@ const formData = reactive({
   address: "",
   photoFile: "", // 个人照片文件名称（提交给后端）
   photoFileUrl: "", // 个人照片预览 URL
-  signatureFile: "", // 电子签名文件名称（提交给后端）
-  signatureFileUrl: "", // 电子签名预览 URL
+  signatureFile: "", // 电子签名 base64
   auditorPassword: "",
   org: "",
-  deptId: "",
+  deptId: [],
+  deptName: "",
   roleIdList: [],
   professionalTitle: "",
   groupIdList: [],
@@ -165,6 +166,58 @@ const options = reactive({
 
 const baseFormRef = ref();
 const jobFormRef = ref();
+
+// 存储已加载或已选中的科室名称映射表，以 ID 为 Key，规避按 index 匹配时发生错乱
+const initDeptMap = ref({});
+
+// 科室下拉默认回显数据（编辑态）
+const deptDefaults = computed(() => {
+  if (Array.isArray(formData.deptId) && formData.deptId.length) {
+    return formData.deptId.map((item) => {
+      // 优先从 initDeptMap 中取值
+      let name = initDeptMap.value[item];
+      // 如果没有取到，从科室字典中进行匹配
+      if (!name) {
+        const found = dicts.value.dept?.find((d) => String(d.value) === String(item));
+        if (found) {
+          name = found.name;
+        }
+      }
+      return {
+        id: item,
+        name: name || item // 如果依然没有名字，则用 id 占位
+      };
+    }).filter((item) => item.id && item.name);
+  }
+  if (!Array.isArray(formData.deptId) && formData.deptId) {
+    let name = initDeptMap.value[formData.deptId];
+    if (!name) {
+      const found = dicts.value.dept?.find((d) => String(d.value) === String(formData.deptId));
+      if (found) {
+        name = found.name;
+      }
+    }
+    return [{ id: formData.deptId, name: name || formData.deptId }];
+  }
+  return [];
+});
+
+// 科室值转换：后端逗号字符串 <-> 前端多选数组，将可以转换为数字的科室ID统一转换为数字类型，解决与字典数据源类型不一致的问题
+const deptStringToArray = (value) => {
+  if (!value) return [];
+  if (Array.isArray(value)) {
+    return value.map((item) => (!isNaN(item) && item !== "" ? Number(item) : item));
+  }
+  return String(value)
+    .split(",")
+    .filter((item) => item)
+    .map((item) => (!isNaN(item) && item !== "" ? Number(item) : item));
+};
+const deptArrayToString = (value) => {
+  if (!value) return "";
+  if (Array.isArray(value)) return value.join(",");
+  return String(value);
+};
 
 // 级联选择器配置
 const cascaderProps = {
@@ -273,7 +326,44 @@ const baseFormConfig = computed(() => [
 ]);
 
 const jobFormConfig = computed(() => [
-  { type: "select", label: "所属科室", prop: "deptId", span: 8, rules: [{ required: true, message: "请选择", trigger: "blur" }], attrs: { placeholder: "请选择", valueKey: "value", labelKey: "name" }, options: dicts.value.dept },
+  {
+    type: "search-select-val",
+    label: "所属科室",
+    prop: "deptId",
+    span: 8,
+    rules: [{ required: true, message: "请选择", trigger: "blur" }],
+    options: [],
+    attrs: {
+      clearable: true,
+      placeholder: "请选择",
+      httpFn: getDictList,
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum",
+      listName: "records",
+      label: "name",
+      value: "id",
+      multiple: true,
+      collapseTags: true,
+      collapseTagsTooltip: true,
+      includeKeyword: true,
+      sendData: { type: "dept", status: 1 },
+      defaults: deptDefaults.value
+    },
+    events: {
+      change: (val, datas) => {
+        if (Array.isArray(datas)) {
+          datas.forEach((item) => {
+            if (item && item.id && item.name) {
+              initDeptMap.value[item.id] = item.name;
+              if (!isNaN(item.id) && item.id !== "") {
+                initDeptMap.value[Number(item.id)] = item.name;
+              }
+            }
+          });
+        }
+      }
+    }
+  },
   { type: "slot", label: "岗位角色", prop: "roleIdList", span: 8, attrs: { placeholder: "请选择" } },
   { type: "slot", label: "检验小组", prop: "groupIdList", span: 8, attrs: { placeholder: "请选择" } },
   { type: "select", label: "职称", prop: "professionalTitle", span: 8, options: LOCAL_DICTS.PROFESSIONAL_TITLE, attrs: { placeholder: "请选择" } },
@@ -300,11 +390,14 @@ const handleAddRole = async () => {
       return;
     }
     try {
-      // 准备提交数据，使用文件名称而不是base64
+      // 准备提交数据，电子签名直接提交 base64
       const submitData = { ...formData };
+      // 所属科室多选值按后端约定转换为逗号字符串
+      submitData.deptId = deptArrayToString(submitData.deptId);
       // 移除临时字段
       delete submitData.photoFileUrl;
-      delete submitData.signatureFileUrl;
+      // delete submitData.signatureFile;
+      delete submitData.deptName;
       if (formData.id) {
         //编辑
         updateUser(submitData).then((res) => {
@@ -373,17 +466,11 @@ const onAvatarChange = async (file) => {
 
 const onSignChange = async (file) => {
   try {
-    // 立即显示图片预览
+    // 电子签名直接保存 base64 并用于预览
     const base64 = await fileToBase64(file);
-    formData.signatureFileUrl = base64;
-
-    // 上传文件并获取文件名称
-    const fileName = await uploadFile(file);
-    // 将文件名称保存到formData中，提交时使用
-    formData.signatureFile = fileName;
+    formData.signatureFile = base64;
   } catch (error) {
-    ElMessage.error("电子签名上传失败");
-    formData.signatureFileUrl = "";
+    ElMessage.error("电子签名处理失败");
     formData.signatureFile = "";
   }
 };
@@ -415,11 +502,11 @@ const initialFormData = {
   address: "",
   photoFile: "",
   photoFileUrl: "",
-  signatureFile: "",
-  signatureFileUrl: "",
+  signatureFile: "", // 电子签名 base64
   auditorPassword: "",
   org: "",
-  deptId: "",
+  deptId: [],
+  deptName: "",
   roleIdList: [],
   professionalTitle: "",
   groupIdList: [],
@@ -477,14 +564,26 @@ watch(
       if (newRow.photoFileUrl) {
         formData.photoFileUrl = newRow.photoFileUrl;
       }
-      // 电子签名文件名和url
+      // 电子签名 base64
       if (newRow.signatureFile) {
         formData.signatureFile = newRow.signatureFile;
       }
-      if (newRow.signatureFileUrl) {
-        formData.signatureFileUrl = newRow.signatureFileUrl;
+      // 解析回显的科室初始映射关系存入 initDeptMap
+      if (newRow.deptId && newRow.deptName) {
+        const ids = String(newRow.deptId).split(",").filter(Boolean);
+        const names = String(newRow.deptName).split(",").filter(Boolean);
+        ids.forEach((id, index) => {
+          if (names[index]) {
+            initDeptMap.value[id] = names[index];
+            if (!isNaN(id) && id !== "") {
+              initDeptMap.value[Number(id)] = names[index];
+            }
+          }
+        });
       }
       //处理岗位角色和检验小组回显（过滤掉id为null的项）
+      // 所属科室改为多选后，兼容后端返回逗号字符串场景
+      formData.deptId = deptStringToArray(formData.deptId);
       formData.roleList = newRow?.roleList?.filter((item) => item.id != null) || [];
       formData.pubTestGroupVOList = newRow?.pubTestGroupVOList?.filter((item) => item.id != null) || [];
       formData.roleIdList = formData.roleList.map((item) => item.id);

@@ -37,7 +37,7 @@ import { getCurrentUserCheckGroup } from "@/api/server/ybjy/ybjy_left_yb.js";
 const props = defineProps({
   selectedGroup: {
     type: Object,
-    default: () => ({ groupId: "", groupType: "", printTemplate: "" })
+    default: () => ({ groupId: "", groupType: "", printTemplate: "", groupName: "", graphicType: "" })
   }
 });
 
@@ -85,7 +85,9 @@ const handleSelectGroup = (groupId) => {
         id: group.id,
         tname: group.tname,
         spcialtyType: group.spcialtyType,
-        printTemplate: group.printTemplate || ""
+        printTemplate: group.printTemplate || "",
+        graphicFlag: group.graphicFlag || "",
+        graphicType: group.graphicType || ""
       });
       activeTab.value = groupId;
       tempSelectedGroup.value = group.tname;
@@ -99,7 +101,9 @@ const handleSelectGroup = (groupId) => {
     groupId: groupId,
     groupType: group?.spcialtyType || "",
     printTemplate: group?.printTemplate || "",
-    graphicFlag: group?.graphicFlag || ""
+    graphicFlag: group?.graphicFlag || "",
+    graphicType: group?.graphicType || "",
+    groupName: group?.tname || "",
   };
   emit("update:selectedGroup", selectedData);
   emit("change", selectedData);
@@ -126,7 +130,9 @@ const handleTabRemove = (targetId) => {
         groupId: nextTab.id,
         groupType: nextTab.spcialtyType,
         printTemplate: nextTab.printTemplate || "",
-        graphicFlag: nextTab.graphicFlag || ""
+        graphicFlag: nextTab.graphicFlag || "",
+        graphicType: nextTab.graphicType || "",
+        groupName: nextTab.tname || ""
       };
       emit("update:selectedGroup", selectedData);
       emit("change", selectedData);
@@ -146,7 +152,9 @@ const handleTabChange = (tabId) => {
       groupId: tab.id,
       groupType: tab.spcialtyType,
       printTemplate: tab.printTemplate || "",
-      graphicFlag: tab.graphicFlag || ""
+      graphicFlag: tab.graphicFlag || "",
+      graphicType: tab.graphicType || "",
+      groupName: tab.tname || ""
     };
     emit("update:selectedGroup", selectedData);
     emit("change", selectedData);
@@ -165,7 +173,9 @@ const getCheckGroupList = async () => {
           id: firstGroup.id,
           tname: firstGroup.tname,
           spcialtyType: firstGroup.spcialtyType,
-          printTemplate: firstGroup.printTemplate || ""
+          printTemplate: firstGroup.printTemplate || "",
+          graphicFlag: firstGroup.graphicFlag || "",
+          graphicType: firstGroup.graphicType || ""
         }
       ];
       activeTab.value = firstGroup.id;
@@ -175,7 +185,9 @@ const getCheckGroupList = async () => {
         groupId: firstGroup.id,
         groupType: firstGroup.spcialtyType,
         printTemplate: firstGroup.printTemplate || "",
-        graphicFlag: firstGroup.graphicFlag || ""
+        graphicFlag: firstGroup.graphicFlag || "",
+        graphicType: firstGroup.graphicType || "",
+        groupName: firstGroup.tname || ""
       };
       emit("update:selectedGroup", selectedData);
       emit("change", selectedData);

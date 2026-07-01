@@ -8,7 +8,7 @@
             <template #age>
               <div class="flex gap-[8px] w-full">
                 <el-input v-model="form.age" placeholder="请输入年龄" />
-                <el-select v-model="form.ageUnit" placeholder="请选择">
+                <el-select v-model="form.ageUnit" placeholder="请选择" @change="handleAgeUnitChange">
                   <el-option v-for="i in dicts.age_unit" :label="i.name" :value="Number(i.value)" :key="i.value" />
                 </el-select>
               </div>
@@ -24,10 +24,11 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive, onMounted, nextTick } from "vue";
+import { ref, computed } from "vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { useDicts } from "@/hooks/useDicts.js";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
+import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 
 const props = defineProps({
   headerForm: {
@@ -43,7 +44,68 @@ const formRef = ref();
 // 表单数据
 const form = defineModel();
 
-const patientOrgIdRef = ref();
+// 年龄上限按 150 岁等值换算
+const ageLimitMap = {
+  1: 150,
+  2: 150 * 12,
+  3: 150 * 365,
+  4: 150 * 365 * 24
+};
+
+/**
+ * 年龄校验：根据年龄单位动态校验 150 岁等值上限
+ */
+const validateAge = (rule, value, callback) => {
+  if (!value) {
+    callback(new Error("请输入年龄"));
+    return;
+  }
+  if (form.value.ageUnit != 0 && !form.value.ageUnit) {
+    callback(new Error("请选择年龄单位"));
+    return;
+  }
+  const ageValue = Number(value);
+  if (Number.isNaN(ageValue)) {
+    callback(new Error("年龄请输入数字"));
+    return;
+  }
+  const ageLimit = ageLimitMap[form.value.ageUnit];
+  if (ageLimit && ageValue > ageLimit) {
+    callback(new Error(`年龄不能超过${ageLimit}`));
+    return;
+  }
+  callback();
+};
+
+/**
+ * 年龄单位变更后，立即重新校验年龄
+ */
+const handleAgeUnitChange = () => {
+  formRef.value?.validateField("age");
+};
+
+// 诊断下拉标签统一显示 名称 + 编码
+const buildDiagnosisLabel = (item) => {
+  return [item?.name, item?.code].filter((val) => val).join(" ");
+};
+
+// 远程诊断字典补充展示字段，供下拉显示
+const getDiagnosisDictList = async (data) => {
+  const res = await getDictList(data);
+  res.data.records = (res.data.records || []).map((item) => ({
+    ...item,
+    displayLabel: buildDiagnosisLabel(item) || item.name
+  }));
+  return res;
+};
+
+// 编辑态下保留已有诊断内容回显
+const diagnosisDefaults = computed(() => {
+  if (!form?.diagnosis) {
+    return [];
+  }
+  return [{ name: form.diagnosis, displayLabel: form.diagnosis }];
+});
 
 // 表单配置
 const formConfig = computed(() => [
@@ -85,7 +147,7 @@ const formConfig = computed(() => [
   {
     type: "input",
     label: "登记号",
-    prop: "visitNo",
+    prop: "patientId",
     span: 24,
     labelPosition: "left",
     rules: [{ required: true, message: "请输入", trigger: "blur" }],
@@ -111,7 +173,7 @@ const formConfig = computed(() => [
     label: "性别",
     prop: "patientSex",
     span: 24,
-    options: dicts.value.gender,
+    options: dicts.value.gender?.map((item) => ({ ...item, value: Number(item.code) })),
     labelPosition: "left",
     rules: [{ required: true, message: "请选择", trigger: "change" }],
     attrs: { labelKey: "name", valueKey: "value", placeholder: "请选择" },
@@ -126,16 +188,8 @@ const formConfig = computed(() => [
     rules: [
       {
         required: true,
-        trigger: "blur",
-        validator: (rule, value, callback) => {
-          if (!value) {
-            callback(new Error("请输入年龄"));
-          } else if (!form.value.ageUnit) {
-            callback(new Error("请选择年龄单位"));
-          } else {
-            callback();
-          }
-        }
+        trigger: ["blur", "change"],
+        validator: validateAge
       }
     ],
     attrs: {
@@ -187,9 +241,9 @@ const formConfig = computed(() => [
     events: {}
   },
   {
-    type: "select",
+    type: "input",
     label: "开单医生",
-    prop: "employeeCode",
+    prop: "applyUserName",
     span: 24,
     labelPosition: "left",
     attrs: {
@@ -234,7 +288,6 @@ const formConfig = computed(() => [
     labelPosition: "left",
     rules: [{ required: true, message: "请选择", trigger: "change" }],
     attrs: (form) => ({
-      ref: (el) => (patientOrgIdRef.value = patientOrgIdRef),
       placeholder: "请选择",
       label: "orgName",
       value: "id",
@@ -250,12 +303,23 @@ const formConfig = computed(() => [
     })
   },
   {
-    type: "input",
+    type: "search-select-val",
     label: "临床诊断",
     prop: "diagnosis",
     span: 24,
     labelPosition: "left",
-    attrs: { type: "textarea", rows: 3, placeholder: "录入诊断" },
+    attrs: {
+      placeholder: "请选择",
+      clearable: true,
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum",
+      listName: "records",
+      label: "displayLabel",
+      value: "name",
+      sendData: { type: "icd" },
+      httpFn: getDiagnosisDictList,
+      defaults: diagnosisDefaults.value
+    },
     events: {}
   },
   {
@@ -268,10 +332,6 @@ const formConfig = computed(() => [
     events: {}
   }
 ]);
-
-onMounted(() => {
-  nextTick(() => {});
-});
 
 defineExpose({
   validate: (...args) => formRef.value.validate(...args),

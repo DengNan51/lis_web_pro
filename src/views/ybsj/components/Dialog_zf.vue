@@ -12,8 +12,8 @@
     </div>
 
     <!-- 选中记录表格 -->
-    <div class="mb-4 border border-gray-200 rounded">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="false" />
+    <div class="mb-4 border border-gray-200 rounded h-[260px] overflow-hidden" style="min-height: 0">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :data="selectedList" :is-show-selection="true" :row-style="rowStyle" :selectable="selectable" @handleSelectionChange="handleSelectionChange" />
     </div>
 
     <!-- 表单 -->
@@ -38,7 +38,7 @@ import { WarningFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import dayjs from "dayjs";
-import { ybcj_batchInvalidate_zf, ybsj_invalidateBarcode_zf } from "@/api/server/ybsj/ybsj.js";
+import { ybsj_getInvalidateBarcodeApplyInfo, ybsj_invalidateBarcode_zf } from "@/api/server/ybsj/ybsj.js";
 import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { useDicts } from "@/hooks/useDicts";
 
@@ -49,16 +49,19 @@ const { dicts } = useDicts([
 const visible = ref(false);
 const formRef = ref();
 const selectedList = ref([]);
+const selectedRows = ref([]);
 const userList = ref([]); // 用户列表
 
 const emits = defineEmits(["success"]);
 const tableRef = ref();
 const columns = [
-  { label: "登记号", prop: "visitNo", width: 120 },
+  { label: "登记号", prop: "patientId", width: 120 },
   { label: "患者姓名", prop: "patientName", width: 100 },
+  { label: "申请单号", prop: "applyCode", width: 140 },
   { label: "条码号", prop: "barCode", width: 140 },
-  { label: "申请项目", prop: "applyItems", minWidth: 150, showOverflowTooltip: true },
-  { label: "样本类型", prop: "sampleGroupName", width: 100 }
+  // { label: "检测项目", prop: "appliedItems", minWidth: 150, showOverflowTooltip: true },
+  { label: "医嘱项目", prop: "appliedItems", minWidth: 150, showOverflowTooltip: true },
+  { label: "样本类型", prop: "sampleTypeName", width: 100 }
 ];
 
 // 表单数据
@@ -135,7 +138,16 @@ const openDialog = (rows) => {
     return;
   }
 
-  selectedList.value = rows;
+  getInvalidateBarcodeApplyInfo(rows);
+};
+
+// 查询作废条码弹窗列表
+const getInvalidateBarcodeApplyInfo = async (rows) => {
+  const applyCodes = Array.from(new Set(rows.map((item) => item.applyCode).filter(Boolean)));
+  const res = await ybsj_getInvalidateBarcodeApplyInfo({
+    applyCodes
+  });
+  selectedList.value = res?.data || [];
   visible.value = true;
 
   // 重置表单，作废时间默认当前时间
@@ -143,19 +155,26 @@ const openDialog = (rows) => {
   form.effluentDispose = "";
   form.invalidTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
   form.invalidUser = "";
-
-  tableRef.value?.getList?.();
+  selectedRows.value = [];
 };
 
-const getListApi = async () => {
-  // 直接返回选中的数据
-  return {
-    code: 200,
-    data: {
-      total: selectedList.value.length,
-      records: selectedList.value
-    }
-  };
+// invalidFlag == 1 的数据标红显示
+const rowStyle = ({ row }) => {
+  if (row.invalidFlag == 1) {
+    return {
+      color: "#E02020"
+    };
+  }
+};
+
+// invalidFlag == 1 的数据禁止勾选
+const selectable = (row) => {
+  return row.invalidFlag != 1;
+};
+
+// 选中行变化，提交时按勾选行组装参数
+const handleSelectionChange = (rows) => {
+  selectedRows.value = rows || [];
 };
 
 // 确认作废
@@ -164,13 +183,12 @@ const handleConfirm = async () => {
     // 表单验证
     await formRef.value?.validate?.();
 
-    // 获取id列表
-    const applyIds = selectedList.value.map((item) => item.id);
+    // 获取勾选记录对应的 recipeDetailNo 列表
+    const recipeDetailNos = selectedRows.value.map((item) => item.recipeDetailNo);
 
     // 调用作废接口
-    // await ybcj_batchInvalidate_zf({
     await ybsj_invalidateBarcode_zf({
-      applyIds,
+      recipeDetailNos,
       ...form
     });
 

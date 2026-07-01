@@ -14,21 +14,17 @@
         <template v-for="(btn, index) in visibleBtnConfig" :key="index">
           <!-- 下拉按钮 -->
           <el-dropdown v-if="btn.isDropdown" @command="(command) => handleDropdownCommand(command, btn)" v-bind="btn.dropdownProps">
-            <div class="btn-item">
+            <div class="btn-item" :class="{ 'has-badge': btn.badgeCount }">
               <img v-if="styleType === 'img' && btn.url" :src="getImageUrl(btn.url)" alt="" class="btn-img" />
               <el-button :type="btn.type || 'default'" :plain="btn.plain" :disabled="btn.disabled" :link="styleType === 'img'" :loading="btn.loading" v-bind="mergeButtonProps(btn.buttonProps)">
                 {{ btn.label }}
                 <el-icon class="el-icon--right"><arrow-down /></el-icon>
               </el-button>
+              <span v-if="btn.badgeCount" class="btn-corner-badge">{{ btn.badgeCount }}</span>
             </div>
             <template #dropdown>
               <el-dropdown-menu>
-                <el-dropdown-item 
-                  v-for="(item, idx) in getVisibleDropdownItems(btn.items)" 
-                  :key="idx" 
-                  :command="item.originalIndex" 
-                  :disabled="item?.disabled"
-                >
+                <el-dropdown-item v-for="(item, idx) in getVisibleDropdownItems(btn.items)" :key="idx" :command="item.originalIndex" :disabled="item?.disabled">
                   {{ item.label }}
                 </el-dropdown-item>
               </el-dropdown-menu>
@@ -36,11 +32,12 @@
           </el-dropdown>
 
           <!-- 普通按钮 -->
-          <div v-else class="btn-item" :class="{ 'is-disabled': btn.disabled }" @click.stop="btn.onClick">
-            <img v-if="styleType === 'img' && btn.url" :src="getImageUrl(btn.url)" alt="" class="btn-img"/>
+          <div v-else class="btn-item" :class="{ 'is-disabled': btn.disabled, 'has-badge': btn.badgeCount }" @click.stop="btn.onClick">
+            <img v-if="styleType === 'img' && btn.url" :src="getImageUrl(btn.url)" alt="" class="btn-img" />
             <el-button :type="btn.type || 'default'" :plain="btn.plain" :disabled="btn.disabled" :link="styleType === 'img'" :loading="btn.loading" v-bind="mergeButtonProps(btn.buttonProps)">
               {{ btn.label }}
             </el-button>
+            <span v-if="btn.badgeCount" class="btn-corner-badge">{{ btn.badgeCount }}</span>
           </div>
         </template>
       </div>
@@ -72,7 +69,7 @@ const props = defineProps({
 
 // 过滤掉 isHidden 为 true 的按钮
 const visibleBtnConfig = computed(() => {
-  return props.btnConfig.filter(btn => !btn.isHidden);
+  return props.btnConfig.filter((btn) => !btn.isHidden);
 });
 
 // 不再需要emit，因为右侧内容通过插槽传入
@@ -88,9 +85,7 @@ const mergeButtonProps = (localProps) => {
 // 获取可见的下拉菜单项（过滤 isHidden）并保留原始索引
 const getVisibleDropdownItems = (items) => {
   if (!items) return [];
-  return items
-    .map((item, index) => ({ ...item, originalIndex: index }))
-    .filter(item => !item.isHidden);
+  return items.map((item, index) => ({ ...item, originalIndex: index })).filter((item) => !item.isHidden);
 };
 
 // 下拉按钮命令处理
@@ -133,12 +128,44 @@ const getImageUrl = (url) => {
 
 <style scoped lang="scss">
 .buttons-comp {
-  :deep(.el-button) {
-    height: 32px;
-    padding: 0 15px;
+  .btn-item {
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+
+    &.has-badge {
+      margin-right: 6px;
+    }
+  }
+
+  .btn-corner-badge {
+    position: absolute;
+    top: -4px;
+    right: -6px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #f56c6c;
+    color: #fff;
+    font-size: 12px;
+    line-height: 16px;
+    text-align: center;
+    pointer-events: none;
+    box-sizing: border-box;
+  }
+
+  :deep(.el-button) {
+    //height: 24px;
+    padding: 0 11px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+
+    .el-icon--right {
+      font-size: 12px;
+      margin-left: 8px;
+    }
 
     .btn-icon {
       width: 16px;
@@ -156,10 +183,8 @@ const getImageUrl = (url) => {
   &.img-style {
     // 按钮容器样式（图标+文字的包装div）
     .btn-item {
-      display: inline-flex;
-      align-items: center;
-      height: 32px;
-      padding: 0 10px;
+      height: 24px;
+      padding: 0 8px;
       border-radius: 6px;
       cursor: pointer;
       transition: all 0.2s;
@@ -178,11 +203,68 @@ const getImageUrl = (url) => {
 
       // 图标样式
       .btn-img {
-        width: 28px;
-        height: 28px;
-        margin-right: 6px;
+        width: 20px;
+        height: 20px;
+        margin-right: 4px;
         flex-shrink: 0;
         transition: opacity 0.2s;
+      }
+    }
+
+    // TAT监控专用按钮：图标、文字、角标按设计稿绝对定位
+    &.btn-item--tat {
+      position: relative;
+      width: 120px;
+      height: 31px;
+      padding: 0;
+      background: transparent;
+
+      &:hover,
+      &:active {
+        background: transparent;
+      }
+
+      .btn-tat-badge-wrap {
+        display: inline-flex;
+        align-items: center;
+        width: 100%;
+        height: 100%;
+        line-height: 0;
+      }
+
+      .btn-tat-content {
+        position: relative;
+        display: inline-block;
+        width: 100%;
+        height: 100%;
+        padding-right: 14px;
+      }
+
+      .btn-tat-icon {
+        position: absolute;
+        left: 0;
+        top: 2px;
+        width: 28px;
+        height: 28px;
+        flex-shrink: 0;
+      }
+
+      .btn-tat-label {
+        position: absolute;
+        left: 59.5px;
+        top: 15px;
+        transform: translate(-50%, -50%);
+        font-family: "PingFang SC", sans-serif;
+        font-size: 14px;
+        line-height: 22px;
+        font-weight: 400;
+        color: rgba(0, 0, 0, 0.9);
+        white-space: nowrap;
+      }
+
+      :deep(.el-badge__content.is-fixed) {
+        top: 2px;
+        right: 0;
       }
     }
 
@@ -208,6 +290,9 @@ const getImageUrl = (url) => {
       // 下拉图标样式
       .el-icon--right {
         margin-left: 2px;
+        width: 24px;
+        height: 24px;
+        font-size: 12px;
       }
 
       // 覆盖所有 type 样式

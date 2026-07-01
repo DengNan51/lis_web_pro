@@ -35,7 +35,10 @@
                     :limitDown="ljItem.limitDown"
                     :sd="ljItem.sd"
                     :qc-data="ljItem.qcData"
+                    :x-axis-data="ljItem.xAxisData"
+                    :batch-x-axis-data="ljItem.batchXAxisData"
                     :y-axis-data="ljItem.yAxisData"
+                    :y-axis-data-right="ljItem.yAxisDataRight"
                     :mark-lines="ljItem.markLines"
                     :colors="ljItem.colors"
                     :echarts-config="ljItem.echartsConfig"
@@ -70,7 +73,7 @@
           <template v-if="showQualitativeChart">
             <div class="w-full h-full overflow-auto">
               <div v-for="(qItem, idx) in qualitativeChartDataList" :key="idx" class="w-full" :style="{ height: qualitativeChartDataList.length > 1 ? '100%' : '100%' }">
-                <Z_echarts :ref="(el) => (qualitativeChartRefs[idx] = el)" :chart-data="qItem" />
+                <Z_qualitative_echarts :ref="(el) => (qualitativeChartRefs[idx] = el)" :chart-data="qItem" />
               </div>
             </div>
           </template>
@@ -86,12 +89,17 @@
       <!-- 标题和按钮区域 -->
       <div class="flex items-center px-3 border-b border-[#e7e7e7]">
         <div class="flex items-center">
-          <el-button type="primary" @click="refreshRightTable">刷新</el-button>
-          <el-button type="danger" @click="handleDelete">删除</el-button>
-          <el-button v-if="!isEditing" type="primary" @click="handleEdit">编辑</el-button>
-          <el-button v-else type="primary" @click="handleSave">保存</el-button>
-          <zy-button type="primary" :disabled="isEditing" @click="handleReJudge">全部重新判定</zy-button>
-          <el-button plain @click="handleOutOfControl">失控处理</el-button>
+          <el-button type="primary" :disabled="isBusy" @click="refreshRightTable">刷新</el-button>
+          <el-button type="danger" :disabled="isBusy" @click="handleDelete">删除</el-button>
+
+          <template v-if="!(isEditing || isAdd)">
+            <el-button type="primary" :disabled="!selectedRightRow?.id || isBusy" @click="handleAdd">新增</el-button>
+            <el-button type="primary" :disabled="isBusy" @click="handleEdit">编辑</el-button>
+          </template>
+
+          <el-button v-else type="primary" :loading="isSaving" @click="handleSave">保存</el-button>
+          <zy-button type="primary" :disabled="isEditing || isBusy" @click="handleReJudge">全部重新判定</zy-button>
+          <el-button plain :disabled="isBusy" @click="handleOutOfControl">失控处理</el-button>
         </div>
       </div>
       <!-- 复选框区域 -->
@@ -102,9 +110,14 @@
       <!-- 详细信息表格 -->
       <div class="flex-1 min-h-0 px-3 pb-3">
         <ShowTable ref="rightTableRef" class="flex-1" :columns="rightColumns" :highlight-current-row="true" :pagination-is-show="false" :get-list-api="getRightListApi" @handleCurrentChange="onRightRowClick">
+          <!-- 接收时间可编辑 -->
+          <template #receiveTime="{ row }">
+            <el-time-picker v-if="row._isNew" v-model="row.receiveTime" value-format="HH:mm:ss" format="HH:mm:ss" size="small" placeholder="请选择" clearable class="!w-full" :disabled="row.auditStatus == '1'" />
+            <span v-else>{{ row.receiveTime }}</span>
+          </template>
           <!-- 报告值可编辑 -->
           <template #emptyValue="{ row }">
-            <el-input v-if="isEditing" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'" />
+            <el-input v-if="isEditing || row._isNew" v-model="row.emptyValue" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'" />
             <span v-else :style="{ color: getStatusColor(row?.outOfControlFlag) }">{{ row?.emptyValue ?? "" }}</span>
           </template>
           <!-- 定性描述 -->
@@ -113,8 +126,16 @@
           </template>
           <!-- 备注可编辑 -->
           <template #remark="{ row }">
-            <el-input v-if="isEditing" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'" />
+            <el-input v-if="isEditing || row._isNew" v-model="row.remark" size="small" placeholder="请输入" clearable :disabled="row.auditStatus == '1'" />
             <span v-else>{{ row.remark }}</span>
+          </template>
+          <!-- 是否使用可编辑 -->
+          <template #status="{ row }">
+            <el-select v-if="isEditing || row._isNew" v-model="row.status" size="small" placeholder="请选择" clearable :disabled="row.auditStatus == '1'" class="!w-full">
+              <el-option label="否" :value="0" />
+              <el-option label="是" :value="1" />
+            </el-select>
+            <span v-else>{{ row.statusName }}</span>
           </template>
           <!-- 质控状态 -->
           <template #outOfControlFlagName="{ row }">
@@ -130,18 +151,22 @@
     <DialogEchartsConfig ref="dialogLjConfigRef" config-type="lj" @save="handleSaveConfig" />
     <!-- Z图配置弹框 -->
     <DialogEchartsConfig ref="dialogZConfigRef" config-type="z" title="Z值图配置" @save="handleSaveZConfig" />
+    <!-- 定性图配置弹框 -->
+    <DialogEchartsConfig ref="dialogQualitativeConfigRef" config-type="qualitative" title="定性图配置" @save="handleSaveZConfig" />
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, nextTick, watch, inject } from "vue";
+import { ref, reactive, computed, onMounted, nextTick, watch, inject } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useSso } from "@/stores/sso.js";
 import LOCAL_DICTS from "@/stores/localDicts.js";
 import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
+import Z_qualitative_echarts from "@/views/zk/echarts/Z_echarts/Z_qualitative_echarts.vue";
 import DialogEchartsConfig from "@/views/zk/echarts/DialogEchartsConfig/DialogEchartsConfig.vue";
+import _ from "lodash";
 import {
   getMaterialList, //质控信息列表
   getMaterialDetailList, //详细信息（质控信息右边的表格）
@@ -199,6 +224,16 @@ const selectedLeftRow = ref(null);
 const selectedRightRow = ref(null);
 // 是否编辑状态
 const isEditing = ref(false);
+// 是否新增状态
+const isAdd = ref(false);
+// 是否保存中
+const isSaving = ref(false);
+// 是否重新判定中
+const isJudging = ref(false);
+// 保存 / 重新判定进行中：禁止其他操作
+const isBusy = computed(() => isSaving.value || isJudging.value);
+// 右侧表格初始快照，用于保存时只提交变更项
+const originalRightTableData = ref([]);
 
 // ECharts 组件引用数组
 const ljChartRefs = ref([]);
@@ -222,6 +257,8 @@ const activeChartTab = ref("LJ");
 const dialogLjConfigRef = ref(null);
 // Z图配置弹框引用
 const dialogZConfigRef = ref(null);
+// 定性图配置弹框引用
+const dialogQualitativeConfigRef = ref(null);
 
 // LJ 图表数据
 const ljChartDataList = ref([]);
@@ -231,6 +268,15 @@ const zChartDataList = ref([]);
 
 // 定性图表数据
 const qualitativeChartDataList = ref([]);
+
+/** 失控是否处理：0-未处理, 1-已处理, 2-已审核；无值显示空 */
+const formatOutOfIsProcessed = (row) => {
+  const v = row?.outOfIsProcessed;
+  if (v === null || v === undefined || v === "") return "";
+  const n = Number(v);
+  const map = { 0: "未处理", 1: "已处理", 2: "已审核" };
+  return map[n] ?? "";
+};
 
 // 左侧表格列配置
 const leftColumns = ref([
@@ -246,10 +292,10 @@ const leftColumns = ref([
 
 // 右侧表格列配置
 const rightColumns = ref([
-  { prop: "receiveDate", label: "接收日期", minWidth: 100 },
-  { prop: "receiveTime", label: "接收时间", minWidth: 100 },
+  { prop: "receiveDate", label: "接收日期", minWidth: 100, slotName: "receiveDate" },
+  { prop: "receiveTime", label: "接收时间", minWidth: 100, slotName: "receiveTime" },
   { prop: "emptyValue", label: "报告值", minWidth: 80, slotName: "emptyValue" },
-  { prop: "measuredValue", label: "仪器原始结果", minWidth: 110 },
+  { prop: "originalInstrumentResult", label: "仪器原始结果", minWidth: 110 },
   { prop: "targetValue", label: "靶值", minWidth: 80 },
   { prop: "stdDev", label: "标准差", minWidth: 80 },
   { prop: "cvValue", label: "CV", minWidth: 60 },
@@ -262,8 +308,11 @@ const rightColumns = ref([
   { prop: "outOfControlFlagName", label: "质控状态", minWidth: 80, slotName: "outOfControlFlagName" },
   { prop: "ruleName", label: "失控规则", minWidth: 80 },
   { prop: "qualitativeDesc", label: "定性描述", minWidth: 100, slotName: "qualitativeDesc" },
-  { prop: "statusName", label: "是否使用", minWidth: 80 },
+  { prop: "status", label: "是否使用", minWidth: 80, slotName: "status" },
   { prop: "qcOperatorName", label: "操作者", minWidth: 80 },
+  { prop: "outOfIsProcessed", label: "失控是否处理", minWidth: 100, format: formatOutOfIsProcessed },
+  { prop: "outOfControlReason", label: "失控原因", minWidth: 120 },
+  { prop: "outOfCorrectiveMeasure", label: "失控纠正措施", minWidth: 120 },
   { prop: "remark", label: "备注", minWidth: 100, slotName: "remark" }
 ]);
 
@@ -318,6 +367,16 @@ const getLeftListApi = async (params) => {
 };
 
 // 获取右侧列表数据API
+const buildRightListRequestParams = () => ({
+  instrumentId: props.selectedItem?.instrumentId,
+  itemId: props.selectedItem?.itemId,
+  startTime: dateRange.value?.[0] || "",
+  endTime: dateRange.value?.[1] || "",
+  batchId: selectedLeftRow.value?.batchId,
+  outOfControlDateFlag: checkOptions.excludeCalc ? 1 : 0,
+  deleteDateFlag: checkOptions.showUnused ? 1 : 0
+});
+
 const getRightListApi = async (params) => {
   // 如果没有选中左侧行，返回空数据
   if (!selectedLeftRow.value || !props.selectedItem) {
@@ -331,19 +390,16 @@ const getRightListApi = async (params) => {
   }
 
   try {
-    const requestParams = {
-      instrumentId: props.selectedItem.instrumentId,
-      itemId: props.selectedItem.itemId,
-      startTime: dateRange.value?.[0] || "",
-      endTime: dateRange.value?.[1] || "",
-      batchId: selectedLeftRow.value.batchId,
-      outOfControlDateFlag: checkOptions.excludeCalc ? 1 : 0,
-      deleteDateFlag: checkOptions.showUnused ? 1 : 0
-    };
+    const requestParams = buildRightListRequestParams();
     const res = await getMaterialDetailList(requestParams);
+
+    isEditing.value = false;
+    isAdd.value = false;
+
     if (res.code === 200 && res.data) {
       // 处理返回数据，添加质控状态名称
       const records = res.data || [];
+      originalRightTableData.value = _.cloneDeep(records);
       return {
         code: 200,
         data: {
@@ -359,11 +415,10 @@ const getRightListApi = async (params) => {
 
 // 获取状态颜色
 const getStatusColor = (status) => {
-  if (status === null || status === undefined) {
+  if (status === null || status === undefined || status==='') {
     return;
   }
   const val = Number(status);
-  console.log(val, "valllllllllll");
 
   const list = LOCAL_DICTS?.ZKZT_COLORS || [];
   const hit = list.find((x) => Number(x?.value) === val);
@@ -380,7 +435,7 @@ const onLeftRowClick = (row) => {
 };
 
 // 更新图表数据
-const updateChartData = async (row) => {
+const updateChartData = _.debounce(async (row) => {
   if (!row) {
     ljChartDataList.value = [];
     showLjChart.value = false;
@@ -390,6 +445,15 @@ const updateChartData = async (row) => {
     showQualitativeChart.value = false;
     return;
   }
+
+  let deleteDateFlag = 0;
+  // config不为空，当前由配置确定后刷新
+  if (row?.config) {
+    deleteDateFlag = row?.config?.showPoints ? 1 : 0;
+  } else {
+    deleteDateFlag = xtcsData.value?.showPoints;
+  }
+
   //  qcType = 1 定性图     qcType=0 定量图（lj图和z图）
   if (row.qcType == "1") {
     ljChartDataList.value = [];
@@ -402,7 +466,8 @@ const updateChartData = async (row) => {
       startTime: dateRange.value?.[0] || "",
       endTime: dateRange.value?.[1] || "",
       instrumentId: props.selectedItem?.instrumentId,
-      itemId: props.selectedItem?.itemId
+      itemId: props.selectedItem?.itemId,
+      deleteDateFlag: deleteDateFlag
     };
 
     const qRes = await getMonthlyQualitativeGraphic(requestParams);
@@ -429,13 +494,15 @@ const updateChartData = async (row) => {
           showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
           showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
           showLine: xtcsData.value.showLine == 1 ? true : false,
-          showPoints: xtcsData.value.showPoints == 1 ? true : false,
+          showPoints: deleteDateFlag == 1 ? true : false,
           padZero: false,
           hiddenTopLine: true,
           warningColor: "#FF9933",
           outOfControlColor: "#E53935",
           verticalLineColor: "#2E7D32",
-          splitLineColor: "#2E7D32"
+          splitLineColor: "#2E7D32",
+          ...row?.config,
+          useStatusColor: true // 单浓度页的 Z 图固定按质控状态着色
         }
       }));
       await nextTick();
@@ -454,7 +521,8 @@ const updateChartData = async (row) => {
       startTime: dateRange.value?.[0] || "",
       endTime: dateRange.value?.[1] || "",
       instrumentId: props.selectedItem?.instrumentId,
-      itemId: props.selectedItem?.itemId
+      itemId: props.selectedItem?.itemId,
+      deleteDateFlag: deleteDateFlag
     };
     const res = await getMonthlyLjGraphic(requestParams);
     if (res && res.code === 200 && Array.isArray(res.data) && res.data.length > 0) {
@@ -477,14 +545,18 @@ const updateChartData = async (row) => {
           showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
           showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
           showLine: xtcsData.value.showLine == 1 ? true : false,
-          showPoints: xtcsData.value.showPoints == 1 ? true : false,
+          showPoints: deleteDateFlag == 1 ? true : false,
           padZero: false,
           hiddenTopLine: true,
           warningColor: "#FF9933",
           outOfControlColor: "#E53935",
-          verticalLineColor: "#2E7D32"
+          verticalLineColor: "#2E7D32",
+          ...row?.config
         },
+        xAxisData: ljData.xAxisData,
+        batchXAxisData: ljData.batchXAxisData,
         yAxisData: ljData.yAxisData,
+        yAxisDataRight: ljData.yAxisDataRight,
         markLines: ljData.markLines,
         colors: ljData.colors,
         qcData: ljData.qcData
@@ -526,13 +598,15 @@ const updateChartData = async (row) => {
           showVerticalLine: xtcsData.value.showVerticalLine == 1 ? true : false,
           showSplitLine: xtcsData.value.showSplitLine == 1 ? true : false,
           showLine: xtcsData.value.showLine == 1 ? true : false,
-          showPoints: xtcsData.value.showPoints == 1 ? true : false,
+          showPoints: deleteDateFlag == 1 ? true : false,
           padZero: false,
           hiddenTopLine: true,
           warningColor: "#FF9933",
           outOfControlColor: "#E53935",
           verticalLineColor: "#2E7D32",
-          splitLineColor: "#2E7D32"
+          splitLineColor: "#2E7D32",
+          ...row?.config,
+          useStatusColor: true // 单浓度页的 Z 图固定按质控状态着色
         }
       }));
       await nextTick();
@@ -542,7 +616,7 @@ const updateChartData = async (row) => {
       showZChart.value = false;
     }
   }
-};
+}, 500);
 
 // 右侧行点击事件
 const onRightRowClick = (row) => {
@@ -553,6 +627,25 @@ const onRightRowClick = (row) => {
 const handleDelete = async () => {
   if (!selectedRightRow.value) {
     ElMessage.warning("请先选择要删除的数据");
+    return;
+  }
+  // 新增未保存行：直接本地删除，不调用接口
+  if (selectedRightRow.value._isNew) {
+    const tableData = rightTableRef.value?.tableData || [];
+    const selectedIndex = tableData.findIndex((item) => item == selectedRightRow.value);
+    if (selectedIndex < 0) {
+      ElMessage.warning("当前数据无法删除");
+      return;
+    }
+    tableData.splice(selectedIndex, 1);
+    selectedRightRow.value = null;
+    isAdd.value = false;
+    ElMessage.success("删除成功");
+    return;
+  }
+  // id 为空时禁止删除
+  if (!selectedRightRow.value.id) {
+    ElMessage.warning("当前数据id为空，无法删除");
     return;
   }
   try {
@@ -579,6 +672,56 @@ const handleDelete = async () => {
   }
 };
 
+// 新增
+const handleAdd = () => {
+  if (!selectedLeftRow.value || !props.selectedItem) {
+    ElMessage.warning("请先选择左侧数据");
+    return;
+  }
+  if (!selectedRightRow.value) {
+    ElMessage.warning("请先选择右侧表格中的一行数据");
+    return;
+  }
+  const tableData = rightTableRef.value?.tableData;
+  if (!tableData) {
+    ElMessage.warning("表格数据未加载");
+    return;
+  }
+
+  // 将选中行数据带入，但排除以下字段：
+  const newRow = {
+    ...selectedRightRow.value,
+    _isNew: true,
+    id: "",
+    receiveTime: "",
+    emptyValue: "",
+    remark: "",
+
+    measuredValue: "",
+    measuredValueNumber: "",
+    originalInstrumentResult: "",
+
+    outOfControlFlag: "",
+    outOfControlFlagName: "",
+
+    labInstrumentQcResultId: ""
+  };
+
+  console.log(newRow);
+
+  // 插入到选中行的下方
+  const selectedIndex = tableData.indexOf(selectedRightRow.value);
+  if (selectedIndex !== -1) {
+    tableData.splice(selectedIndex + 1, 0, newRow);
+  } else {
+    tableData.unshift(newRow);
+  }
+
+  selectedRightRow.value = newRow;
+  rightTableRef.value?.elTableRef?.setCurrentRow(newRow);
+  isAdd.value = true;
+};
+
 // 编辑
 const handleEdit = () => {
   isEditing.value = true;
@@ -591,10 +734,15 @@ const handleSave = async () => {
     ElMessage.warning("没有可保存的数据");
     return;
   }
-  // 校验报告值是否为数值
+
+  // 定量：报告指必须是数值
   for (let i = 0; i < tableData.length; i++) {
     const item = tableData[i];
     const index = i + 1;
+    if (item.id && !item?.emptyValue) {
+      ElMessage.error(`第${index}行报告值不能为空`);
+      return;
+    }
     // qcType 0 定量 1 定性
     if (item.qcType == 0 && isNaN(item.emptyValue)) {
       ElMessage.error(`第${index}行报告值必须为数值`);
@@ -603,26 +751,83 @@ const handleSave = async () => {
   }
 
   try {
-    // 构造保存参数：传整个table列表，报告值传字符串型
-    const saveData = tableData.map((item) => ({
+    isSaving.value = true;
+    // 只提交有变化的数据，报告值统一转成字符串型
+    const normalizeRow = (item) => ({
       ...item,
-      emptyValue: item.emptyValue?.toString() || "",
-    }));
+      emptyValue: item.emptyValue?.toString() || ""
+    });
+    const isSameRow = (current, original) => {
+      if (!original) return false;
 
+      const currentRow = normalizeRow(current);
+      const originalRow = normalizeRow(original);
+      const keysToCompare = Object.keys(currentRow).filter((key) => key !== "_isNew");
+
+      return keysToCompare.every((key) => _.isEqual(currentRow[key], originalRow[key]));
+    };
+
+    const saveData = tableData
+      .filter((item) => {
+        if (item._isNew) return true;
+        if (!item?.id && !item?.emptyValue) return false;
+        const original = originalRightTableData.value.find((row) => row.id === item.id);
+        return !isSameRow(item, original);
+      })
+      .map(normalizeRow);
+
+    if (saveData.length === 0) {
+      // 没有数据变化
+      ElMessage.info("没有数据变更，无需保存");
+      return;
+    }
 
     const res = await getMaterialSave(saveData);
     if (res.code === 200) {
-      isEditing.value = false;
-      ElMessage.success("保存成功");
-      refreshRightTable();
-      // 更新图表数据
-      updateChartData(selectedLeftRow.value);
+      // 保存成功后，隐式触发“全部重新判定”，等待判定结束后统一刷新列表并只提示一次
+      let judgeAttempted = false;
+      let judgeOk = false;
+      let judgeMessage = "";
+
+      try {
+        // 单独调用详情接口，只获取保存后的最新 id，不触发列表刷新
+        const detailRes = await getMaterialDetailList(buildRightListRequestParams());
+        const ids = (detailRes?.data || []).map((item) => item?.id).filter(Boolean);
+        if (ids.length > 0) {
+          judgeAttempted = true;
+          isJudging.value = true;
+          const judgeRes = await getMaterialReProcess({ ids });
+          judgeOk = judgeRes?.code === 200;
+          judgeMessage = judgeOk ? "" : judgeRes?.message || "重新判定失败";
+        } else {
+          // 无可判定数据，视为未判定（不算失败）
+          judgeAttempted = false;
+        }
+      } catch (error) {
+        judgeAttempted = true;
+        judgeOk = false;
+        judgeMessage = "重新判定失败";
+        console.error("重新判定失败:", error);
+      } finally {
+        isJudging.value = false;
+        // 判定结束后，不管成功失败都刷新列表
+        await refreshRightTableAsync();
+      }
+
+      const judgeText = judgeAttempted ? (judgeOk ? "重新判定成功" : `重新判定失败${judgeMessage ? `：${judgeMessage}` : ""}`) : "未触发重新判定";
+      const finalText = `保存成功，${judgeText}`;
+      if (judgeAttempted && !judgeOk) ElMessage.warning(finalText);
+      else ElMessage.success(finalText);
     } else {
       ElMessage.error(res.message || "保存失败");
     }
   } catch (error) {
     console.error("保存失败:", error);
     ElMessage.error("保存失败");
+  } finally {
+    isEditing.value = false;
+    isAdd.value = false;
+    isSaving.value = false;
   }
 };
 
@@ -641,6 +846,7 @@ const handleReJudge = async () => {
     });
     // 取所有数据的id
     const ids = tableData.map((item) => item.id);
+    isJudging.value = true;
     const res = await getMaterialReProcess({ ids });
     if (res.code === 200) {
       ElMessage.success("重新判定成功");
@@ -655,6 +861,8 @@ const handleReJudge = async () => {
       console.error("重新判定失败:", error);
       ElMessage.error("重新判定失败");
     }
+  } finally {
+    isJudging.value = false;
   }
 };
 
@@ -680,45 +888,54 @@ const handleOutOfControl = () => {
 const handleSetDisplayData = () => {
   if (activeChartTab.value === "LJ" && ljChartDataList.value && ljChartDataList.value.length > 0) {
     // 打开 LJ 图配置弹框
-    dialogLjConfigRef.value?.open(ljChartDataList.value[0].echartsConfig);
+    dialogLjConfigRef.value?.open(ljChartDataList.value[0].echartsConfig, "LJ图配置");
   } else if (activeChartTab.value === "Z" && zChartDataList.value && zChartDataList.value.length > 0) {
     // 打开 Z 图配置弹框
-    dialogZConfigRef.value?.open(zChartDataList.value[0].echartsConfig);
+    dialogZConfigRef.value?.open(zChartDataList.value[0].echartsConfig, "Z值图配置");
   } else if (selectedLeftRow.value?.qcType == "1" && qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
-    dialogZConfigRef.value?.open(qualitativeChartDataList.value[0].echartsConfig);
+    dialogQualitativeConfigRef.value?.open(qualitativeChartDataList.value[0].echartsConfig, "定性图配置");
   } else {
     ElMessage.warning("请先选择质控物");
   }
 };
 
 // 保存LJ图配置
-const handleSaveConfig = (config) => {
-  if (ljChartDataList.value && ljChartDataList.value.length > 0) {
-    ljChartDataList.value = ljChartDataList.value.map((item) => ({
-      ...item,
-      echartsConfig: { ...config }
-    }));
-    ElMessage.success("LJ图配置已保存");
-  }
+const handleSaveConfig = async (config) => {
+  // 当前配置需要刷新图表数据
+  await updateChartData({
+    ...selectedLeftRow.value,
+    config
+  });
+  // if (ljChartDataList.value && ljChartDataList.value.length > 0) {
+  //   ljChartDataList.value = ljChartDataList.value.map((item) => ({
+  //     ...item,
+  //     echartsConfig: { ...config }
+  //   }));
+  //   ElMessage.success("LJ图配置已保存");
+  // }
 };
 
 // 保存Z图配置
-const handleSaveZConfig = (config) => {
-  if (zChartDataList.value && zChartDataList.value.length > 0) {
-    zChartDataList.value = zChartDataList.value.map((item) => ({
-      ...item,
-      echartsConfig: { ...config }
-    }));
-    ElMessage.success("Z图配置已保存");
-  }
-
-  if (qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
-    qualitativeChartDataList.value = qualitativeChartDataList.value.map((item) => ({
-      ...item,
-      echartsConfig: { ...config }
-    }));
-    ElMessage.success("Z图配置已保存");
-  }
+const handleSaveZConfig = async (config) => {
+  await updateChartData({
+    ...selectedLeftRow.value,
+    config
+  });
+  // if (zChartDataList.value && zChartDataList.value.length > 0) {
+  //   zChartDataList.value = zChartDataList.value.map((item) => ({
+  //     ...item,
+  //     echartsConfig: { ...config }
+  //   }));
+  //   ElMessage.success("Z图配置已保存");
+  // }
+  //
+  // if (qualitativeChartDataList.value && qualitativeChartDataList.value.length > 0) {
+  //   qualitativeChartDataList.value = qualitativeChartDataList.value.map((item) => ({
+  //     ...item,
+  //     echartsConfig: { ...config }
+  //   }));
+  //   ElMessage.success("定性图配置已保存");
+  // }
 };
 
 // 刷新左侧表格
@@ -728,9 +945,24 @@ const refreshLeftTable = (reset = false) => {
 
 // 刷新右侧表格
 const refreshRightTable = (reset = false) => {
+  isEditing.value = false;
+  isAdd.value = false;
+  isSaving.value = false;
+
   rightTableRef.value?.getList({}, reset);
   // 更新图表数据
   updateChartData(selectedLeftRow.value);
+};
+
+// 刷新右侧表格（可等待）
+const refreshRightTableAsync = async (reset = false) => {
+  isEditing.value = false;
+  isAdd.value = false;
+  isSaving.value = false;
+
+  await rightTableRef.value?.getList({}, reset);
+  // 更新图表数据
+  await updateChartData(selectedLeftRow.value);
 };
 
 // 清空所有数据（供父组件调用）
@@ -929,7 +1161,7 @@ const getTableListApi = async () => {
   }
 };
 onMounted(async () => {
-  getTableListApi();
+  await getTableListApi();
   // 如果有选中项目，刷新表格
   if (props.selectedItem) {
     await refreshLeftTable();

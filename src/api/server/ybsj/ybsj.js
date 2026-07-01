@@ -61,7 +61,14 @@ export const ybsj_invalidateBarcode_zf = (data) => {
   return http.request("post", "/sampleCollection/invalidateBarcode", {
     data: data
   });
-}
+};
+
+// 作废-作废条码弹窗列表
+export const ybsj_getInvalidateBarcodeApplyInfo = (data) => {
+  return http.request("post", "/sampleCollection/invalidateBarcode/applyInfo", {
+    data: data
+  });
+};
 
 // -----------------------------------------打包弹框要用到的接口
 //样本送检-批量打包

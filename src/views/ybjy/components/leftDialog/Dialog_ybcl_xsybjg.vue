@@ -21,9 +21,9 @@
         </div>
         <div class="flex items-center gap-2">
           <span class="text-gray-700 whitespace-nowrap">稀释倍数</span>
-          <el-input-number v-model="dilutionTimes" placeholder="请输入" clearable class="w-[150px]" :min="0" />
+          <el-input-number v-model="dilutionTimes" placeholder="请输入" clearable class="w-[150px]" :min="0" :disabled="isConfirmed" />
         </div>
-        <el-button type="primary" @click="handleCalculate">计算</el-button>
+        <el-button type="primary" @click="handleCalculate" :disabled="isConfirmed">计算</el-button>
       </div>
 
       <!-- 结果表格 -->
@@ -36,14 +36,14 @@
     <template #footer>
       <div class="flex items-center justify-end gap-2">
         <el-button @click="handleClose">取消</el-button>
-        <el-button type="primary" :loading="loading" @click="handleConfirm">确定</el-button>
+        <el-button type="primary" :loading="loading" @click="handleConfirm" :disabled="isConfirmed">确定</el-button>
       </div>
     </template>
   </el-dialog>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { ref, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { ybjy_left_ybcl_ybxs_list, ybjy_left_ybcl_ybxs_save } from "@/api/server/ybjy/ybjy_left_yb.js";
@@ -61,6 +61,11 @@ const selectedItemId = ref(null); // 选中的检验项目ID
 const selectedItem = ref(null); // 选中的检验项目完整数据
 const dilutionTimes = ref(null); // 稀释倍数
 const tableData = ref([]); // 表格数据
+
+const isConfirmed = computed(() => {
+  // status: 0取消核收 1检验中 2检验确认 3初审 4审核
+  return sampleData.value && sampleData.value.status >= 2;
+});
 
 /**
  * 获取检验项目列表
@@ -103,6 +108,7 @@ const handleItemChange = (itemId) => {
         referenceRange: ""
       }
     ];
+    dilutionTimes.value = selectedItem.value.dilutionTimes || null;
   }
 };
 
@@ -142,9 +148,15 @@ const handleCalculate = () => {
     return;
   }
 
+  // 计算时校验原始值不可为空
+  if (!selectedItem.value.originalValue) {
+    ElMessage.warning("原始值不能为空");
+    return;
+  }
+
   // 计算稀释结果 = 原始值 × 稀释倍数
   const originalValue = parseFloat(selectedItem.value.originalValue);
-  const dilutionResult = originalValue * dilutionTimes.value;
+  const dilutionResult = isNaN(originalValue) ? "" : originalValue * dilutionTimes.value;
 
   // 更新表格数据
   tableData.value = [
@@ -181,6 +193,12 @@ const handleConfirm = async () => {
 
   if (tableData.value.length === 0) {
     ElMessage.warning("请先选检验项目");
+    return;
+  }
+
+  // 原始值不能为空
+  if (!selectedItem.value.originalValue) {
+    ElMessage.warning("原始值不能为空");
     return;
   }
 

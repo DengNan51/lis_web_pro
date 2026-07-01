@@ -12,6 +12,10 @@ export const acceptSample = (data) => {
     data: data
   });
 };
+//样本检验-左边-生成样本号 get /labReport/generateSampleNo/{testGroupId}
+export const ybjy_left_generateSampleNo = (testGroupId) => {
+  return http.request("get", `/labReport/generateSampleNo/${testGroupId}`, {});
+};
 
 //获取当前检验组下的用户
 export const getUserListByGroup = (data) => {
@@ -23,6 +27,20 @@ export const getUserListByGroup = (data) => {
 // 样本检验-左边-样本信息查询 post /sampleCheck/searchByBarCode
 export const ybjy_left_ybxxTableList = (data) => {
   return http.request("post", "/sampleCheck/searchByBarCode", {
+    data: data
+  });
+};
+
+// 样本检验-左边-保存列表显示顺序 post /system/user/updateCheckGroupOrder
+export const ybjy_left_updateCheckGroupOrder = (data) => {
+  return http.request("post", "/system/user/updateCheckGroupOrder", {
+    data: data
+  });
+};
+
+// 样本检验-左边-拒收退回弹窗查询 post /sampleCheck/getInProgressAndReceived
+export const ybjy_left_getInProgressAndReceived = (data) => {
+  return http.request("post", "/sampleCheck/getInProgressAndReceived", {
     data: data
   });
 };
@@ -54,6 +72,14 @@ export const ybjy_left_czjl_list = (data) => {
     data: data
   });
 };
+
+// 样本检验-操作记录分页查询 post /report/log/page
+export const ybjy_left_czjl_page = (data) => {
+  return http.request("post", "/report/log/page", {
+    data: data
+  });
+};
+
 
 // 样本检验-左边-检验确认 post /sampleCheck/confirm
 export const ybjy_left_confirmSample = (data) => {
@@ -100,6 +126,13 @@ export const ybjy_left_transferQc = (data) => {
 // 样本检验-左边-通过样本号获取样本信息 post /sampleCheck/getSampleInfo
 export const ybjy_left_getSampleInfo = (data) => {
   return http.request("post", "/sampleCheck/getSampleInfo", {
+    data: data
+  });
+};
+
+// 样本检验-左边-合并检验单 post /sampleCheck/mergeInspection
+export const ybjy_left_mergeInspection = (data) => {
+  return http.request("post", "/sampleCheck/mergeInspection", {
     data: data
   });
 };

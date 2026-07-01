@@ -33,6 +33,10 @@
 .el-scrollbar__view {
   height: 100%;
 }
+// 表格滚动视图需要按内容高度撑开，否则横向滚动出现后会影响纵向滚动条计算
+.el-table .el-scrollbar__view {
+  height: auto;
+}
 // 单选选中颜色
 .el-table__body tr.current-row > td.el-table__cell {
   background-color: #d7e0fb;

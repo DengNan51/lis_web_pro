@@ -19,7 +19,7 @@
         </el-button>
       </div>
       <template v-if="selectedObj?.id || isAdding">
-        <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="150px">
+        <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" :form-rules="formRules" label-width="150px">
           <!--<template #label-dellaPercent>-->
           <!--<span class="text-blue-600">或</span>-->
           Della百分比报警界限
@@ -155,6 +155,39 @@ const emptyForm = {
 };
 const form = reactive({ ...emptyForm });
 
+const formRules = computed(() => {
+  // 关键限制规则（单项目场景）：
+  // 1) 选了单个项目后：对比数值 / Della百分比报警界限 / 历史结果差比对值报警界限 至少填一个（也可全部填）
+  // 2) 对比方式 与 对比数值 强绑定：选了对比方式 => 对比数值必填；填了对比数值 => 对比方式必填
+  const validateSingleAnyOne = (rule, value, callback) => {
+    // 非“单个项目”不做此组校验（多项目不互斥，按你的选择 1 保持现状）
+    if (!form.singleItemId) return callback();
+
+    // 编辑历史数据时，字段可能被禁用；避免出现“校验不通过但又无法编辑补填”的死锁
+    if (!isAdding.value && selectedObj.value && !selectedObj.value.compareValue && !selectedObj.value.dellaPercent && !selectedObj.value.historyCompareValue) return callback();
+
+    if (!form.compareValue && !form.dellaPercent && !form.historyCompareValue) return callback(new Error("对比数值、Della百分比报警界限、历史结果差比对值报警界限 必填一个"));
+    return callback();
+  };
+
+  const validateCompareWay = (rule, value, callback) => {
+    if (form.compareValue && !form.compareWay) return callback(new Error("填写对比数值后，对比方式必填"));
+    return callback();
+  };
+
+  const validateCompareValue = (rule, value, callback) => {
+    if (form.compareWay && !form.compareValue) return callback(new Error("选择对比方式后，对比数值必须填"));
+    return callback();
+  };
+
+  return {
+    compareWay: [{ validator: validateCompareWay, trigger: ["change", "blur"] }],
+    compareValue: [{ validator: validateCompareValue, trigger: ["change", "blur"] }, { validator: validateSingleAnyOne, trigger: ["change", "blur"] }],
+    dellaPercent: [{ validator: validateSingleAnyOne, trigger: ["change", "blur"] }],
+    historyCompareValue: [{ validator: validateSingleAnyOne, trigger: ["change", "blur"] }]
+  };
+});
+
 const formConfig = computed(() => [
   // {
   //   type: "select",
@@ -171,7 +204,13 @@ const formConfig = computed(() => [
     span: 8,
     prop: "compareWay",
     options: AuditRuleCompareTypeEnum,
-    attrs: { valueKey: "id", labelKey: "name" }
+    attrs: {
+      valueKey: "id",
+      labelKey: "name",
+      clearable: true,
+      // 编辑时：对比方式、对比数值都为空，则不允许补录（只允许修改已有值）
+      disabled: !isAdding.value && !(selectedObj.value?.compareWay || selectedObj.value?.compareValue)
+    }
   },
   {
     type: "input",
@@ -179,7 +218,8 @@ const formConfig = computed(() => [
     span: 8,
     prop: "compareValue",
     attrs: {
-      disabled: !isAdding.value && !selectedObj.value.compareValue
+      // 编辑时：对比方式、对比数值都为空，则不允许补录（只允许修改已有值）
+      disabled: !isAdding.value && !(selectedObj.value?.compareWay || selectedObj.value?.compareValue)
     }
   },
 
@@ -342,6 +382,8 @@ const getListApi = async (params) => {
 const refreshTable = (reset = false) => tableRef.value?.getList({}, reset);
 
 const onRowClick = (row) => {
+  // 切换表格选中行时，清空上一次表单校验提示
+  formRef.value?.clearValidate?.();
   isAdding.value = false;
   selectedObj.value = row;
   if (row?.id) {

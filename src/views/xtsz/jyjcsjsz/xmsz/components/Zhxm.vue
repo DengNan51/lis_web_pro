@@ -15,10 +15,10 @@
       </div>
       <el-input v-model="query.keyword" class="w-[260px]" placeholder="请输入项目名称/编码/简称" clearable @keyup.enter.native="refresh(true)" />
     </div>
-    <ShowTable ref="tblRef" :columns="columns" :is-show-selection="true" :pagination-is-show="true" :get-list-api="getListApi" @handleSelectionChange="onSelectionChange">
+    <ShowTable ref="tblRef" :columns="columns" :is-show-selection="true" :pagination-is-show="false" :get-list-api="getListApi" @handleSelectionChange="onSelectionChange">
       <template #mergeReportFlag="{ row }">
         <el-switch v-model="row.mergeReportFlag" :active-value="1" :inactive-value="0" :before-change="() => beforeChangeMergeReport(row)" />
-<!--        {{ row.mergeReportFlag }}-->
+        <!--        {{ row.mergeReportFlag }}-->
       </template>
     </ShowTable>
     <Dialog_add_zhxm ref="dialogRef" :selectedId="props.selectedId" :selectedName="props.selectedRow?.tname" @success="refresh(true)" />
@@ -47,13 +47,14 @@ const columns = computed(() => [
   { prop: "code", label: "项目编码", width: 140 },
   { prop: "tname", label: "项目名称", minWidth: 180, showOverflowTooltip: true },
   { prop: "enName", label: "英文名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "quickCode", label: "快捷码", width: 120 },
+  { prop: "nameShort", label: "快捷码", width: 120 },
   { prop: "sampleGroupName", label: "检验组", width: 120, hidden: props.selectedRow.splitFlag === 0 },
   { prop: "mergeReportFlag", label: "是否合并报告", width: 120, hidden: props.selectedRow.splitFlag === 0 }
 ]);
 const getListApi = async (params) => {
   const pageNum = params?.currentPage || 1;
-  const pageSize = params?.pageSize || 10;
+  // const pageSize = params?.pageSize || 10;
+  const pageSize = 999;
   const keyword = query.keyword || "";
   const itemId = props.selectedId;
   const res = await xmsz_zhxm_getTableList({ pageNum, pageSize, keyword, itemId });

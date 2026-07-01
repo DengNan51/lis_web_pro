@@ -67,6 +67,7 @@ class WebSocketClient {
 
     // Token 作为子协议传入（第二个参数）
     this.ws = new WebSocket(wsUrl, [tokenData.accessToken]);
+    // this.ws = new WebSocket(wsUrl, tokenData.accessToken);
     this.ws.onopen = this.onopen;
     this.ws.onmessage = this.onmessage;
     this.ws.onclose = this.onclose;
@@ -179,6 +180,11 @@ class WebSocketClient {
       case "GENERAL_DATA_UPDATE":
         // console.log("常规检验数据更新通知:", data);
         this.executeHandler("GENERAL_DATA_UPDATE", data);
+        break;
+
+      case "TAT_TIMEOUT":
+        // console.log("TAT超时通知:", data);
+        this.executeHandler("TAT_TIMEOUT", data);
         break;
 
       case "HEARTBEAT":

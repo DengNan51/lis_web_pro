@@ -104,6 +104,7 @@ const getAuthCode = async () => {
       // 开发环境：使用固定地址
       originUrl = "http://10.0.15.33:32006";
       // originUrl = "http://localhost";
+      // originUrl = "http://192.168.3.227:80";
       console.log('开发环境，使用固定地址:', originUrl);
     } else {
       // 生产环境
@@ -118,16 +119,16 @@ const getAuthCode = async () => {
 
     if (queryParams.value.layout === "waterfall" && queryParams.value.waterfallMode === "form" || queryParams.value.layout === "form") {
       // 报表PC模式
-      url.value = `${originUrl}/report/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}`;
+      url.value = `${originUrl}/report/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}&orgId=${res.orgId}`;
       console.log('使用报表PC模式');
     } else if (queryParams.value.layout === "waterfall") {
-      url.value = `${originUrl}/bi/preview/new/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}`;
+      url.value = `${originUrl}/bi/preview/new/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}&orgId=${res.orgId}`;
       console.log('使用新BI预览模式');
     } else if (queryParams.value.layout === "mobile") {
-      url.value = `${originUrl}/mobile/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}`;
+      url.value = `${originUrl}/mobile/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}&orgId=${res.orgId}`;
       console.log('使用移动端预览模式');
     } else {
-      url.value = `${originUrl}/bi/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}`;
+      url.value = `${originUrl}/bi/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}&orgId=${res.orgId}`;
       console.log('使用老BI预览模式');
     }
 
@@ -183,10 +184,7 @@ const handleSure = (data) => {
   if (iframeElement && iframeElement.contentWindow) {
     const message = {
       type: 'LIS_IFRAME_SAVE',
-      data: {
-        pageId: queryParams.value.pageId,
-        ...data
-      } // 可以传递需要的数据
+      data: {} // 可以传递需要的数据
     };
 
     // 发送消息到 iframe

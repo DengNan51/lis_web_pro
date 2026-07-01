@@ -115,7 +115,7 @@ const formConfig = computed(() => [
 const columns = [
   { prop: "dictTypeName", label: "字典类型", width: 120 },
   { prop: "tname", label: "状态名称", minWidth: 140, showOverflowTooltip: true },
-  { prop: "code", label: "编码", width: 100 },
+  { prop: "code", label: "状态编码", width: 100 },
   // { prop: "nameShort", label: "简称", width: 100 },
   { prop: "showName", label: "显示状态名称", width: 100 },
   { prop: "color", label: "颜色", width: 90 },
@@ -136,9 +136,16 @@ const getListApi = async (params) => {
   return { code: res?.code ?? 200, data: { records: list, total: pager.total } };
 };
 
-const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword }, reset);
-  selectedRow.value = null;
+// 刷新左侧列表，保存场景可保留当前选中行
+const refreshTable = async (reset = false, keepCurrentRow = false, targetId = "") => {
+  await tableRef.value?.getList({ keyword: query.keyword }, reset);
+  if (!keepCurrentRow || !targetId) {
+    selectedRow.value = null;
+    return;
+  }
+  const row = tableRef.value?.tableData?.find((item) => item.id == targetId);
+  selectedRow.value = row || selectedRow.value;
+  tableRef.value?.elTableRef?.setCurrentRow(row);
 };
 
 const onRowClick = async (row) => {
@@ -164,9 +171,8 @@ const handleSave = async () => {
     const res = await jgztth_save({ ...form });
     if (isOk(res?.code)) {
       ElMessage.success("保存成功");
-      refreshTable(true);
       isAdding.value = false;
-      selectedRow.value = null;
+      await refreshTable(true, true, selectedRow.value?.id || form.id || res?.data?.id);
     }
   } catch (e) {}
 };

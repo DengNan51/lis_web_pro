@@ -21,7 +21,7 @@
         <div class="!w-[350px] overflow-hidden">
           <el-date-picker v-model="calcDateRange" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD 00:00:00" format="YYYY-MM-DD" />
         </div>
-        <el-button type="primary" :disabled="editType !== null" @click="handleCalc">计算</el-button>
+        <el-button type="primary" :disabled="editType !== null || isCalculating" :loading="isCalculating" @click="handleCalcDebounced">计算</el-button>
         <div class="flex-1"></div>
       </div>
     </div>
@@ -41,12 +41,12 @@
 
         <!-- 靶值 -->
         <template #targetValue="{ row }">
-          <el-input v-model="row.targetValue" type="number" :min="0" placeholder="靶值" :disabled="calcType !== null" @input="() => clampNonNegative(row, 'targetValue')" @change="handleTargetValueChange(row)" />
+          <el-input v-model="row.targetValue" type="number" :min="0" placeholder="靶值" :disabled="calcType !== null || row.specialHandle == 1" @input="() => clampNonNegative(row, 'targetValue')" @change="handleTargetValueChange(row)" />
         </template>
 
         <!-- 标准差 - 根据editType控制编辑状态 -->
         <template #stdDev="{ row }">
-          <el-input v-model="row.stdDev" type="number" :min="0" placeholder="标准差" step="0.01" :disabled="calcType !== null || editType !== 0" @input="() => clampNonNegative(row, 'stdDev')" @change="handleStdDevChange(row)" />
+          <el-input v-model="row.stdDev" type="number" :min="0" placeholder="标准差" step="0.01" :disabled="calcType !== null || editType !== 0 || row.specialHandle == 1" @input="() => clampNonNegative(row, 'stdDev')" @change="handleStdDevChange(row)" />
         </template>
 
         <!-- CV -->
@@ -56,7 +56,14 @@
 
         <!-- 特殊处理 -->
         <template #specialHandle="{ row }">
-          <el-select v-model="row.specialHandle" placeholder="请选择" class="w-full" :empty-values="[null, undefined]" :value-on-clear="null">
+          <el-select
+            v-model="row.specialHandle"
+            placeholder="请选择"
+            class="w-full"
+            :empty-values="[null, undefined]"
+            :value-on-clear="null"
+            @change="handleSpecialHandleChange(row)"
+          >
             <el-option label="正常判定" :value="0" />
             <el-option label="即刻法" :value="1" />
             <el-option label="不参与" :value="2" />
@@ -82,9 +89,10 @@
 </template>
 
 <script setup>
-import { ref, watch, computed } from "vue";
+import { ref, watch, computed, onBeforeUnmount } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
+import _ from "lodash";
 import {
   phzbzc_calculateCv, //计算靶值标准差CV值
   phzbzc_getLastSettings //查询上次批号设置值
@@ -101,6 +109,7 @@ const calcType = ref(null); // 0-采用计算靶值和计算标准差, 1-采用�
 const calcDateRange = ref([]); // 计算日期范围
 const editType = ref(0); // 0-编辑靶值与标准差, 1-编辑靶值与CV, null-未选中
 const excludeLostControl = ref(0); // 失控数据不参与计算
+const isCalculating = ref(false);
 
 const clampNonNegative = (row, field) => {
   const raw = row?.[field];
@@ -132,7 +141,13 @@ const handleCalc = async () => {
     return;
   }
 
+  if (!tabelSelectRows.value || tabelSelectRows.value.length === 0) {
+    ElMessage.warning("项目列表不能为空");
+    return;
+  }
+
   try {
+    isCalculating.value = true;
     console.log("tabelSelectRows", tabelSelectRows.value);
     // 组装计算请求参数
     const calcData = {
@@ -183,8 +198,20 @@ const handleCalc = async () => {
   } catch (error) {
     console.error("计算失败:", error);
     ElMessage.error("计算失败");
+  } finally {
+    isCalculating.value = false;
   }
 };
+
+// 连续点击“计算”时防抖，避免重复请求/重复校验导致异常提示
+const handleCalcDebounced = _.debounce(() => {
+  // lodash debounce 会丢失 async 的返回，这里只负责触发即可
+  handleCalc();
+}, 600, { leading: true, trailing: false });
+
+onBeforeUnmount(() => {
+  handleCalcDebounced?.cancel?.();
+});
 
 /**
  * 复制上次批号设置值
@@ -368,6 +395,15 @@ const handleCvValueChange = (row) => {
   }
   // editType === 0 时，CV不可编辑，不会进入此函数
 };
+
+// 特殊处理变化：选择不参与时，清空靶值和标准差
+const handleSpecialHandleChange = (row) => {
+  if (row.specialHandle == 1) {
+    row.targetValue = null;
+    row.stdDev = null;
+  }
+};
+
 //表格勾选数据
 const tabelSelectRows = ref([]);
 //勾选变化

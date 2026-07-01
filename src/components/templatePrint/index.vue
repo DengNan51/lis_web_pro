@@ -55,10 +55,12 @@ const queryParams = ref({});
 const isLoading = ref(false);
 const isSilentMode = ref(false);   // 是否静默模式（不显示弹窗）
 const silentAction = ref('print'); // 静默行为：'print' 调起浏览器打印 | 'upload' 只截图上传
+const uploadPushHis = ref(true);   // 上传成功后是否回传 HIS
+let resolveOpenPromise = null;
 
 // ==================== Composables ====================
 const { getTplTemplate, getDataSetData } = useTemplateLoader();
-const { getValueByPath, getBindingValue, setControlValueList, splitDataForColumns } = useDataProcessor();
+const { getValueByPath, getBindingValue, setControlValueList } = useDataProcessor();
 const { localForm, traverse, replaceImage: replaceImageFn } = useImageProcessor();
 const { 
   canvasInstanceMap, 
@@ -81,12 +83,13 @@ const { uploadPrintRecords } = usePrintRecordUploader();
  *   - showPrintBtn {Boolean} 是否显示打印按钮（弹窗模式有效）
  *   - silent      {Boolean} 是否静默模式，默认 false
  *   - silentAction {String} 静默行为 'print'（调起浏览器打印）| 'upload'（只截图上传），默认 'print'
+ *   - uploadPushHis {Boolean} 上传成功后是否回传 HIS，默认 true
  * @param {Object} params - 业务参数 { templateGroups, id }
  */
 const open = (config = {}, params = {}) => {
   if (isLoading.value) {
     console.warn('编辑器正在初始化，请稍候...');
-    return;
+    return Promise.resolve(null);
   }
 
   cleanupEditor();
@@ -94,6 +97,7 @@ const open = (config = {}, params = {}) => {
   // 静默模式设置
   isSilentMode.value = config.silent === true;
   silentAction.value = config.silentAction || 'print';
+  uploadPushHis.value = config.uploadPushHis !== false;
 
   printConfig.value = {
     projectCode: config.projectCode || 'area-lis',
@@ -111,6 +115,10 @@ const open = (config = {}, params = {}) => {
 
   nextTick(() => {
     initEditor();
+  });
+
+  return new Promise((resolve) => {
+    resolveOpenPromise = resolve;
   });
 };
 
@@ -154,12 +162,12 @@ const initEditor = async () => {
       projectCode,
       editorContainer,
       mainId: queryParams.value.id,
+      searchParams: queryParams.value.searchParams || {},
       getTplTemplate,
       getDataSetData,
       setControlValueList,
       traverse,
-      replaceImage: replaceImageWrapper,
-      splitDataForColumns
+      replaceImage: replaceImageWrapper
     });
 
     // 静默模式：渲染完成后根据 silentAction 自动执行
@@ -169,7 +177,9 @@ const initEditor = async () => {
       if (silentAction.value === 'upload') {
         // 只截图上传，不调起浏览器打印
         console.log('🖨️ 静默模式 [upload]：渲染完成，直接上传图片');
-        await handleAfterPrint();
+        const uploadRes = await handleAfterPrint();
+        resolveOpenPromise?.(uploadRes);
+        resolveOpenPromise = null;
         handleClose();
       } else {
         // 默认：调起浏览器打印
@@ -179,13 +189,20 @@ const initEditor = async () => {
         // 打印对话框弹出后延迟关闭容器
         setTimeout(() => {
           handleClose();
+          resolveOpenPromise?.(null);
+          resolveOpenPromise = null;
         }, 500);
       }
+    } else {
+      resolveOpenPromise?.(null);
+      resolveOpenPromise = null;
     }
 
   } catch (error) {
     console.error('初始化编辑器失败：', error);
     ElMessage.error(error.message || '加载模板失败');
+    resolveOpenPromise?.(null);
+    resolveOpenPromise = null;
     // 静默模式下出错也要关闭，避免残留容器
     if (isSilentMode.value) {
       handleClose();
@@ -206,7 +223,9 @@ const handlePrint = async () => {
  * 打印完成后的回调（批量上传）
  */
 const handleAfterPrint = async () => {
-  await uploadPrintRecords(canvasInstanceMap.value);
+  return await uploadPrintRecords(canvasInstanceMap.value, {
+    pushHis: uploadPushHis.value
+  });
 };
 
 /**
@@ -232,6 +251,7 @@ const handleClose = () => {
   isLoading.value = false;
   isSilentMode.value = false;   // 重置静默模式
   silentAction.value = 'print'; // 重置静默行为
+  uploadPushHis.value = true;   // 重置上传后回传 HIS 设置
   printConfig.value = {};
   queryParams.value = {};
 };

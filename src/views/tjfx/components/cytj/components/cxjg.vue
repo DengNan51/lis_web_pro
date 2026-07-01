@@ -16,7 +16,7 @@
 
                 <span class="text-sm text-gray-600">分管类型</span>
                 <searchSelectVal v-model="query.sampleGroupId" placeholder="请选择" clearable class="!w-[230px]"
-                    :httpFn="cyzwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
+                    :httpFn="cygwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records"
                     pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
                     style="width: 230px" />
 
@@ -28,7 +28,7 @@
 
                 <span class="text-sm text-gray-600">采样员</span>
                 <searchSelectVal v-model="query.sampleUser" placeholder="请选择" clearable class="!w-[230px]"
-                    :httpFn="getRolePage" :sendData="{ status: 1 }" label="roleName" value="roleName" listName="records"
+                    :httpFn="getUserPage" :sendData="{ status: 1 }" label="name" value="employeeCode" listName="records"
                     pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
                     style="width: 230px" />
 
@@ -50,12 +50,18 @@
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
                 <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
+                <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
             </div>
         </div>
 
         <div class="flex-1 mt-2">
             <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
-                :get-list-api="getListApi" :is-loading="true" />
+                :get-list-api="getListApi" :is-loading="true">
+                     <template #urgentFlag="{ row }">
+          <el-tag type="danger" v-if="row.urgentFlag === '急'">急</el-tag>
+          <span v-else></span>
+        </template>
+            </ShowTable>
         </div>
     </div>
 </template>
@@ -66,11 +72,12 @@ import dayjs from "dayjs"
 
 import { useDicts } from "@/hooks/useDicts";
 import { reactive, ref, nextTick, onMounted } from "vue";
-import { sample_page_api, constant_api } from "@/api/server/tjfx"
-import { cyzwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
+import { sample_page_api, constant_api, sample_page_export_api } from "@/api/server/tjfx"
+import { cygwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 import { ElMessage } from "element-plus";
-import { getRolePage } from "@/api/server/xtsz/jcsjsz/jsgl"
-
+import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl"
+import { saveAs } from "file-saver";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 // 表格列配置
 const columns = [
     { prop: "sampleTime", label: "采样时间", minWidth: 120, showOverflowTooltip: true },
@@ -180,6 +187,46 @@ const handleReset = () => {
             tableRef.value.getList();
         }
     });
+}
+
+const handleExport = async () => {
+    try {
+        const { date, visitType, sampleGroupId, sampleType, sampleUser, applyDeptId, sampleStatus, urgentFlag, keyword } = query;
+        const [startTime, stopTime] = date || [];
+
+        // 获取当前分页参数
+        const pagination = tableRef.value?.pagination || {};
+        const pageNum = pagination.currentPage || 1;
+        const pageSize = pagination.pageSize || 20;
+
+        const res = await sample_page_export_api({
+            pageNum,
+            pageSize,
+            offset: 0,
+            startTime: startTime || '',
+            stopTime: stopTime || '',
+            visitType, 
+            sampleGroupId, 
+            sampleType, 
+            sampleUser, 
+            applyDeptId,
+            sampleStatus: sampleStatus.length ? sampleStatus.join(',') : '',
+            urgentFlag: urgentFlag ? 1 : '',
+            keyword
+        });
+
+        // 处理返回的blob数据
+        if (res && res instanceof Blob) {
+            saveAs(res, `采样列表_${dayjs().format('YYYYMMDDHHmmss')}.xlsx`);
+            ElMessage.success('导出成功');
+        } else {
+            ElMessage.error('导出失败：未获取到文件数据');
+        }
+
+    } catch (error) {
+        console.error("采样列表导出失败:", error);
+        ElMessage.error('导出失败');
+    }
 }
 
 // 组件挂载时自动加载数据

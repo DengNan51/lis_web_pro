@@ -5,11 +5,14 @@
  * 
 -->
 <template>
-  <div class="h-full w-full flex flex-col overflow-hidden relative" :style="{ backgroundImage: `url(${bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }">
+  <div class="h-full w-full flex flex-col overflow-hidden relative"
+    :style="{ backgroundImage: `url(${bgImage})`, backgroundSize: 'cover', backgroundPosition: 'center' }">
     <!-- 顶部搜索区域 - 居中布局 -->
     <div class="flex items-center justify-center pt-[70px] pb-[58px]">
-      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD" class="w-[140px] !h-[50px]" size="large" @change="handleSearch" />
-      <el-input v-model="query.keyword" placeholder="请输入条码号" clearable class="w-[450px] h-[50px] ml-[12px] mr-[12px]" @keyup.enter="handleSearch" size="large">
+      <el-date-picker v-model="query.date" type="date" placeholder="请选择日期" value-format="YYYY-MM-DD"
+        class="w-[140px] !h-[50px]" size="large" @change="handleSearch" />
+      <el-input v-model="query.keyword" placeholder="请输入条码号" clearable class="w-[450px] h-[50px] ml-[12px] mr-[12px]"
+        @keyup.enter="handleSearch" size="large">
         <template #prefix>
           <el-icon>
             <Search />
@@ -19,9 +22,10 @@
           <el-button type="primary" @click="handleSearch">查询</el-button>
         </template>
       </el-input>
-      <el-button type="primary" size="large" @click="handle_qrtm" class="h-[50px]" v-show="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
-      <el-button type="primary" size="large" @click="handle_zdzb" class="h-[50px]">重打条码</el-button>
+      <el-button type="primary" size="large" @click="handle_qrtm" class="h-[50px]"
+        v-show="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
       <el-button type="primary" size="large" @click="handle_qrcc" class="h-[50px]">确认采样</el-button>
+      <el-button type="primary" size="large" @click="handle_zdzb" class="h-[50px]">重打条码</el-button>
     </div>
 
     <!-- 表格区域 - 白色卡片 -->
@@ -45,9 +49,12 @@
 
       <!-- 表格区域 -->
       <div class="flex-1 overflow-hidden">
-        <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getListApi" :is-show-selection="true" :index-type="true" @handleSelectionChange="handleSelectionChange" :row-style="getRowStyle">
+        <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false"
+          :get-list-api="getListApi" :is-show-selection="true" :index-type="true"
+          @handleSelectionChange="handleSelectionChange" :row-style="getRowStyle">
           <template #sampleTubeName="{ row }">
-            <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+            <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName
+            }}</el-tag>
           </template>
         </ShowTable>
       </div>
@@ -89,14 +96,15 @@ const colorTag = ref([
 ]);
 
 const columns = [
-  { prop: "barcode", label: "条码号", minWidth: 140 },
+  { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 100 },
   { prop: "age", label: "年龄", minWidth: 60 },
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampeVolume", label: "采样量提示", minWidth: 120 },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
-  { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true }
+  { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true }
 ];
 const tagCount = ref([]);
 
@@ -110,17 +118,23 @@ const pdfPrintMethods = {
 };
 
 // 获取列表数据
-const getListApi = async (params) => {
+const getListApi = async () => {
   // 后端需求先请求该接口
   await ybcj_getSampleCollectionInfo({
     startTime: dayjs(query.date).startOf("day").format("YYYY-MM-DD HH:mm:ss"), // 转化为日期00:00:00
     endTime: dayjs(query.date).endOf("day").format("YYYY-MM-DD HH:mm:ss") // 转化为日期23:59:59
-  }).catch(() => {});
+  }).catch(() => { });
 
   const res = await ybcj_getTableListByBarcode({
     visitNo: query.keyword,
     date: query.date ? query.date + " 00:00:00" : ""
   });
+
+  // 查询数据后调用 handle_zdzb 方法，传入返回的数据
+  if (res && res.data) {
+    await handle_zdzb(res.data);
+  }
+
   return res;
 };
 
@@ -176,7 +190,7 @@ const getRowStyle = ({ row }) => {
 };
 // 通用操作处理（抽取公共逻辑）
 const handleOperation = async (operationName, apiFunction, options = {}) => {
-  const { requireSingle = true, successMessage = "操作成功" } = options;
+  const { requireSingle = true, successMessage = "操作成功", buildPayload = (ids) => ids } = options;
 
   if (!selectedRows.value?.length) {
     ElMessage.warning("请选择要操作的数据");
@@ -190,7 +204,8 @@ const handleOperation = async (operationName, apiFunction, options = {}) => {
 
   try {
     const ids = selectedRows.value.map((row) => row.id);
-    await apiFunction(ids);
+    // 不同接口入参结构不同，这里按调用方传入的构造函数组装参数
+    await apiFunction(buildPayload(ids));
     ElMessage.success(successMessage);
     handleSearch();
   } catch (error) {
@@ -202,10 +217,20 @@ const handleOperation = async (operationName, apiFunction, options = {}) => {
 const handle_qrtm = () => handleOperation("确认条码", ybcj_confirmBarcode_qrtm, { successMessage: "确认条码成功" });
 
 // 重打条码
-const handle_zdzb = async () => {
-  if (!selectedRows.value.length) {
-    ElMessage.warning("请选择要操作的数据");
-    return;
+const handle_zdzb = async (data) => {
+  if (data && data.length) {
+    // 过滤出未打印的数据（printFlag 为 0）
+    const unprintedRows = data.filter(row => row.printFlag === 0)
+
+    if (unprintedRows.length === 0) {
+      console.log('条码数据都是已打印的');
+      return
+    }
+  } else {
+    if (!selectedRows.value || !selectedRows.value.length) {
+      ElMessage.warning("请选择要操作的数据");
+      return;
+    }
   }
 
   try {
@@ -219,14 +244,17 @@ const handle_zdzb = async () => {
     };
 
     // 使用 Hook 提供的按 visitType 分类打印方法
-    await printBarcodeByVisitType(selectedRows.value, baseConfig);
+    await printBarcodeByVisitType(data || selectedRows.value, baseConfig);
   } catch (error) {
     console.error("打印条码失败:", error);
   }
 };
 
 // 确认采样
-const handle_qrcc = () => handleOperation("确认采样", ybcj_confirmSample_qrcy, { successMessage: "确认采样成功" });
+const handle_qrcc = () => handleOperation("确认采样", ybcj_confirmSample_qrcy, {
+  successMessage: "确认采样成功",
+  buildPayload: (ids) => ({ ids })
+});
 
 // 组件挂载时加载数据
 onMounted(() => {

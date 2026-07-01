@@ -19,7 +19,8 @@ const headerForm = ref({});
 
 const formData = ref({
   itemList: [],
-  urgentFlag: 0
+  urgentFlag: 0,
+  ageUnit: 1
 });
 
 // 使用通用的 PDF 打印 Hook
@@ -34,7 +35,8 @@ const pdfPrintMethods = {
 const reset = () => {
   formData.value = {
     itemList: [],
-    urgentFlag: 0
+    urgentFlag: 0,
+    ageUnit: 1
   };
   setTimeout(() => {
     leftFormRef.value.clearValidate();
@@ -55,16 +57,18 @@ const save = debounce(async () => {
   if (!valid) {
     return;
   }
-  // 校验年龄必须是数字
-  if (isNaN(formData.value.age)) {
+  // 校验年龄必须是有效数字
+  if (!formData.value.age || isNaN(Number(formData.value.age))) {
     ElMessage.error("年龄必须是数字");
     return;
   }
 
-  await yblr_save({
-    ...formData.value,
-    autoGenerateBarCode: headerForm.value.autoGenerateBarCode
-  }).then(async (res) => {
+  try {
+    // 保存样本数据
+    const res = await yblr_save({
+      ...formData.value,
+      autoGenerateBarCode: headerForm.value.autoGenerateBarCode
+    });
     if (res.code == 200) {
       ElMessage.success("保存成功");
       table3Ref.value?.getList({
@@ -90,12 +94,15 @@ const save = debounce(async () => {
           ElMessage.error("保存成功，但打印条码失败");
         }
       }
+      // 勾选自动新增时，仅在保存成功后清空数据
+      if (headerForm.value.autoAdd) {
+        reset();
+      }
     }
-  });
-
-  // 勾选自动新增，清空数据
-  if (headerForm.value.autoAdd) {
-    reset();
+  } catch (error) {
+    // 保存失败提示
+    ElMessage.error("保存失败");
+    console.error("保存失败:", error);
   }
 }, 500);
 
@@ -172,7 +179,7 @@ const columns3 = computed(() => {
   if (table3Filter.value.status == "6") {
     return [
       { prop: "patientName", label: "姓名", minWidth: 100 },
-      { prop: "patientSex", label: "性别", minWidth: 60 },
+      { prop: "patientSexName", label: "性别", minWidth: 60 }, // 接口直接返回性别中文
       { prop: "age", label: "年龄", minWidth: 60 },
       { prop: "barCode", label: "条码号", minWidth: 120 },
       { prop: "sampleType", label: "样本类型", minWidth: 120, format: (row) => dicts.value.sample_type?.find((item) => item.value == row.sampleType)?.name || "" },
@@ -198,14 +205,14 @@ const columns3 = computed(() => {
       { prop: "returnReason", label: "退回原因", minWidth: 100 },
       { prop: "returnUser", label: "拒收人", minWidth: 100 },
       { prop: "patientName", label: "姓名", minWidth: 100 },
-      { prop: "patientSex", label: "性别", minWidth: 60 },
+      { prop: "patientSexName", label: "性别", minWidth: 60 }, // 接口直接返回性别中文
       { prop: "age", label: "年龄", minWidth: 60 },
       { prop: "barCode", label: "条码号", minWidth: 120 },
       { prop: "sampleType", label: "样本类型", minWidth: 120, format: (row) => dicts.value.sample_type?.find((item) => item.value == row.sampleType)?.name || "" },
       { prop: "itemList", label: "项目", minWidth: 200 },
       { prop: "urgentFlag", label: "是否加急", minWidth: 80, format: (row) => (row.urgentFlag == 1 ? "是" : "否") },
       { prop: "applyCode", label: "申请单号", minWidth: 140 },
-      { prop: "visitNo", label: "登记号", minWidth: 120 },
+      { prop: "patientId", label: "登记号", minWidth: 120 },
       { prop: "visitType", label: "就诊类型", minWidth: 100, format: (row) => dicts.value.visitType?.find((item) => item.value == row.visitType)?.name || "" },
       { prop: "applyDeptId", label: "科室", minWidth: 120 },
       { prop: "wardName", label: "病区", minWidth: 120 },
@@ -235,7 +242,6 @@ const getTableListApi3 = (params) => {
     obj.returnType = table3Filter.value.returnType;
   }
 
-  console.log(obj);
   return yblr_getList({
     ...params,
     ...obj
@@ -254,7 +260,9 @@ const handleCurrentChange = (currentRow) => {
     id: currentRow.id
   }).then((res) => {
     if (res.code == 200) {
-      formData.value = res.data;
+      formData.value = {
+        ...res.data
+      };
     }
   });
 };
@@ -440,7 +448,7 @@ onMounted(async () => {
 
           <div class="flex-1 overflow-hidden">
             <ShowTable ref="table3Ref" class="" :isLoading="true" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true" :pagination-is-show="true" @handleCurrentChange="handleCurrentChange">
-              <template #action="{ row }">
+              <template #action>
                 <el-button link type="danger" class="!ml-0">删除</el-button>
               </template>
             </ShowTable>
@@ -482,7 +490,7 @@ onMounted(async () => {
 
           <div class="flex-1 overflow-hidden">
             <ShowTable ref="table3Ref" class="" :isLoading="true" :isShowSelection="false" :indexType="true" :columns="columns3" :get-list-api="getTableListApi3" :highlight-current-row="true" :pagination-is-show="true" @handleCurrentChange="handleCurrentChange">
-              <template #action="{ row }">
+              <template #action>
                 <el-button link type="danger" class="!ml-0">删除</el-button>
               </template>
             </ShowTable>

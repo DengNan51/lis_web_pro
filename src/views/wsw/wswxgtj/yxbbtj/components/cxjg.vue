@@ -68,7 +68,7 @@ const columns = [
   { prop: "applyUserName", label: "申请医师", showOverflowTooltip: true },
   { prop: "applyCode", label: "申请单号", showOverflowTooltip: true },
   { prop: "phone", label: "科室联系电话", minWidth: 120, showOverflowTooltip: true },
-  { prop: "diagnosis", label: "临床诊断", showOverflowTooltip: true }
+  { prop: "diagName", label: "临床诊断", showOverflowTooltip: true }
 ];
 
 const getListApi = async (params) => {
@@ -119,6 +119,20 @@ const getListApi = async (params) => {
   }
 };
 
+// 获取当前分页参数
+const getCurrentPagination = () => {
+  if (tableRef.value && tableRef.value.pagination) {
+    return {
+      pageNum: tableRef.value.pagination.currentPage || 1,
+      pageSize: tableRef.value.pagination.pageSize || 20
+    };
+  }
+  return {
+    pageNum: 1,
+    pageSize: 20
+  };
+};
+
 // 暴露刷新表格的方法给父组件调用
 const refreshTable = () => {
   if (tableRef.value && tableRef.value.getList) {
@@ -127,6 +141,7 @@ const refreshTable = () => {
 };
 
 defineExpose({
-  refreshTable
+  refreshTable,
+  getCurrentPagination
 });
 </script>

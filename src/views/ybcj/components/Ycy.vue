@@ -30,14 +30,14 @@
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
-          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable>
+         <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable filterable>
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">病区选择</span>
-          <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px] ml-2" clearable>
+          <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px] ml-2" clearable filterable>
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
@@ -53,7 +53,7 @@
         <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
         <el-button @click="handleStatusChange('print_tm')">重打条码</el-button>
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
-        <el-button @click="handleStatusChange('apply')">申请单</el-button>
+        <!-- <el-button @click="handleStatusChange('apply')">申请单</el-button> -->
       </div>
       <!-- 统计信息标识-->
       <div class="flex items-center gap-4">
@@ -142,13 +142,14 @@ const columns = [
   { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "wardName", label: "病区", minWidth: 80 },
-  { prop: "appliedItems", label: "申请项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 120 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 120 },
   { prop: "applyUserName", label: "申请医生", minWidth: 100 },
   { prop: "applyCode", label: "申请单号", minWidth: 140 },
   { prop: "visitTypeName", label: "病人类型", minWidth: 100 },
-  { prop: "outHospitalNo", label: "就诊号", minWidth: 120 },
+  { prop: "visitNo", label: "就诊号", minWidth: 120 },
   // { prop: "inHospitalNo", label: "住院号", minWidth: 120 },
   { prop: "phone", label: "联系电话", minWidth: 140, showOverflowTooltip: true },
   { prop: "diags", label: "诊断", minWidth: 140, showOverflowTooltip: true }
@@ -217,7 +218,7 @@ const getTagCountData = async () => {
 };
 
 const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+  tableRef.value?.getList();
   getTagCountData();
 };
 
@@ -226,9 +227,11 @@ const handleReset = () => {
     visitType: "",
     keyword: "",
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
-    dept: ""
+    dept: "",
+    wardCode: ""
   });
-  handleSearch();
+  tableRef.value?.getList({}, true);
+  getTagCountData();
 };
 
 const handleSelectionChange = (selection) => {
@@ -325,9 +328,9 @@ const handleStatusChange = async (action) => {
 
 // 组件挂载时加载数据
 onMounted(() => {
-  // 检查路由参数中是否有 deptId
-  if (route.query.deptId) {
-    query.wardCode = route.query.deptId;
+  // 检查路由参数中是否有 deptCode
+  if (route.query.deptCode) {
+    query.wardCode = route.query.deptCode;
     query.inpIdList = route.query.inpIdList;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }

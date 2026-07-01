@@ -167,6 +167,9 @@ const emptyForm = {
 };
 const form = reactive({ ...emptyForm });
 
+// 新增时默认勾选全部星期
+const getDefaultDistributeDays = () => fixedDicts.value.DayOfWeekEnum.map((opt) => opt.value);
+
 // 时间范围校验器
 const timeRangeValidator = (rule, value, callback) => {
   if (!form.beginTime || !form.endTime) {
@@ -237,8 +240,13 @@ const getListApi = async (params) => {
   return res;
 };
 
-const refreshTable = (reset = false) => {
-  tableRef.value?.getList({ keyword: query.keyword, distributionGroupId: query.distributionGroupId }, reset);
+// 刷新左侧列表，保存场景可保留当前选中行
+const refreshTable = async (reset = false, keepCurrentRow = false, targetId = "") => {
+  await tableRef.value?.getList({ keyword: query.keyword, distributionGroupId: query.distributionGroupId }, reset);
+  if (!keepCurrentRow || !targetId) return;
+  const row = tableRef.value?.tableData?.find((item) => item.id == targetId);
+  selectedRow.value = row || selectedRow.value;
+  tableRef.value?.elTableRef?.setCurrentRow(row);
 };
 
 const resetQuery = () => {
@@ -267,6 +275,7 @@ const handleAdd = () => {
   // 取消表格高亮
   tableRef.value?.elTableRef?.setCurrentRow();
   Object.assign(form, emptyForm);
+  form.distributeDays = getDefaultDistributeDays();
   selectedRow.value = null;
   isAdding.value = true;
 };
@@ -287,8 +296,7 @@ const handleSave = async () => {
     const res = await yqsz_ffgz_save({ ...form });
     ElMessage.success("保存成功");
     isAdding.value = false;
-    selectedRow.value = null;
-    refreshTable();
+    await refreshTable(false, true, selectedRow.value?.id || form.id || res?.data?.id);
   } catch (e) {
     console.error("保存失败", e);
   }

@@ -36,12 +36,12 @@
         />
 
         <span class="text-sm text-gray-600">科室选择</span>
-        <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable>
+        <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable filterable>
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
 
         <span class="text-sm text-gray-600">病区选择</span>
-        <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px]" clearable>
+        <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px]" clearable filterable>
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
 
@@ -56,7 +56,7 @@
       <div class="flex items-center gap-2">
         <el-button type="primary" @click="handleConfirm('sjwc')">送检完成</el-button>
         <el-button @click="handleConfirm('pack')">打包</el-button>
-        <el-button @click="handleConfirm('ysd')">运送单</el-button>
+        <!-- <el-button @click="handleConfirm('ysd')">运送单</el-button> -->
         <el-button @click="handleConfirm('print_cdtm')">重打条码</el-button>
         <el-button @click="handleConfirm('cancel')">取消采样</el-button>
       </div>
@@ -89,8 +89,8 @@
     <!-- 打包弹框 -->
     <Dialog_db ref="dialogDbRef" :type="3" @openDeliveryDialog="handleOpenDeliveryDialog" @refresh="handleRefresh" />
 
-    <!-- 运送单弹框 -->
-    <Dialog_ysd ref="dialogYsdRef" @refresh="handleRefresh" />
+    <!-- 运送单弹框（按需求注释保留代码） -->
+    <!-- <Dialog_ysd ref="dialogYsdRef" @refresh="handleRefresh" /> -->
 
     <!-- 取消采样弹框 -->
     <Dialog_cancel ref="dialogCancelRef" title="取消采样" message="是否取消采样以下条码？" :columns="cancelColumns" :tableData="cancelDialogData" @confirm="handleCancelConfirm" />
@@ -145,11 +145,12 @@ const tagCount = ref([]);
 
 // 取消采样弹窗的表格列配置
 const cancelColumns = [
-  { prop: "visitNo", label: "登记号", width: 120 },
+  { prop: "patientId", label: "登记号", width: 120 },
   { prop: "patientName", label: "患者姓名", width: 100 },
   { prop: "barCode", label: "条码号", width: 150 },
   { prop: "sampleTime", label: "采样时间", width: 160 },
-  { prop: "applyItems", label: "申请项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "applyItems", label: "检测项目", minWidth: 120, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 120, showOverflowTooltip: true },
   { prop: "sampleGroupName", label: "样本类型", minWidth: 120, showOverflowTooltip: true }
 ];
 
@@ -164,10 +165,11 @@ const columns = [
   { prop: "barCode", label: "条码号", minWidth: 140 },
   { prop: "urgentFlag", label: "急", minWidth: 80 },
   { prop: "wardName", label: "病区", minWidth: 80 },
-  { prop: "applyItems", label: "申请项目", minminWidth: 140, showOverflowTooltip: true },
+  { prop: "applyItems", label: "检测项目", minminWidth: 140, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minminWidth: 140, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", minWidth: 100 },
   { prop: "patientId", label: "登记号", minWidth: 160 },
-  { prop: "outpatientNum", label: "就诊号", minWidth: 100 },
+  { prop: "visitNo", label: "就诊号", minWidth: 100 },
   // { prop: "hospitalizationNum", label: "住院号", minWidth: 100 },
   { prop: "applyDeptName", label: "申请科室", minWidth: 130 },
   { prop: "applyUserName", label: "申请医师", minWidth: 90 }
@@ -236,7 +238,7 @@ const getTagCount = async () => {
 
 // 查询
 const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+  tableRef.value?.getList();
   getTagCount();
 };
 
@@ -246,9 +248,11 @@ const handleReset = () => {
     visitType: "",
     keyword: "",
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
-    deptId: ""
+    deptId: "",
+    wardCode: ""
   });
-  handleSearch();
+  tableRef.value?.getList({}, true);
+  getTagCount();
 };
 
 const handleRefresh = () => {
@@ -370,9 +374,9 @@ const handleConfirm = async (action) => {
 
 // 组件挂载时加载数据
 onMounted(() => {
-  // 检查路由参数中是否有 deptId
-  if (route.query.deptId) {
-    query.wardCode = route.query.deptId;
+  // 检查路由参数中是否有 deptCode
+  if (route.query.deptCode) {
+    query.wardCode = route.query.deptCode;
     query.inpIdList = route.query.inpIdList;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }

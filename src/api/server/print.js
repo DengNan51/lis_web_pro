@@ -1,4 +1,5 @@
 import { http } from "@/api/index";
+import { h } from "vue";
 
 // 获取三方系统信息（条形打印）
 export const getPrintConfigApi = (data) => {
@@ -10,6 +11,11 @@ export const updatePrintStatus = (data) => {
     return http.request("post", "/sampleCollection/printedBarcode", { data });
 };
 
+// 确认前更新打印状态（确认条码/确认采样前调用）
+export const updatePrintStatusBeforeConfirm = (data) => {
+    return http.request("post", "/sampleCollection/updatePrintStatus", { data });
+};
+
 // 更新模板打印
 export const updateTemplatePrintStatus = (data) => {
     return http.request("post", "/labReport/uploadReport", { data });
@@ -18,4 +24,14 @@ export const updateTemplatePrintStatus = (data) => {
 // 报告传his
 export const reportPassInHIS = (data) => {
     return http.request("post", '/labReport/batchPushReport', { data })
+}
+
+// 根据报告ID列表查询报告简要信息
+export const getLabReportSimpleList = (data) => {
+    return http.request("post", "/labReport/simple/list", { data });
+};
+
+// 保存质控charts图
+export const saveZkCharts = (data) => {
+    return http.request('post', '/qcComparison/saveChart', { data })
 }

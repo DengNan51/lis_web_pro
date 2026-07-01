@@ -1,6 +1,4 @@
 import {
-    multiVariableText,
-    text,
     barcodes,
     image,
     svg,
@@ -15,11 +13,13 @@ import {
     checkbox,
     radioGroup,
 } from '@pdfme/schemas';
+import { truncatingMultiVariableText, truncatingText } from './truncatingTextPlugin.js';
 
 export const getPlugins = () => {
     return {
-        text: text,
-        'Multi-Variable Text': multiVariableText,
+        text: truncatingText,
+        'Multi-Variable Text': truncatingMultiVariableText,
+        multiVariableText: truncatingMultiVariableText,
         Table: table,
         Line: line,
         Rectangle: rectangle,

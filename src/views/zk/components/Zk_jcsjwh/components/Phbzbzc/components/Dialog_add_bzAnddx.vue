@@ -53,7 +53,8 @@ import {
   phzbzc_getInitConfig, //根据仪器质控物ID返回初始化时间段配置 新增的时候请求默认数据
   phzbzc_getConfigById, //根据时间段配置ID查询详情 编辑的时候请求
   phzbzc_saveConfig, //新增保存
-  phzbzc_editConfig //编辑保存
+  phzbzc_editConfig, //编辑保存
+  yqzkw_getProjectList
 } from "@/api/server/zk/Zkjcsjwh.js";
 const emits = defineEmits(["success"]);
 const props = defineProps({
@@ -67,6 +68,18 @@ const bzTabRef = ref();
 const dxTabRef = ref();
 const activeTab = ref("bzbzc");
 const editableTab = ref("bzbzc"); // 可编辑的tab页签,限制只能编辑对应模块
+
+// 获取仪器质控物下启用项目(status=1)的itemId集合
+const getActiveItemIds = async (instQcMatId) => {
+  if (!instQcMatId) return new Set();
+  const res = await yqzkw_getProjectList({ pageNum: 1, pageSize: 9999, instQcMatId });
+  return new Set((res?.data?.records || []).filter((i) => i.status === 1).map((i) => i.itemId));
+};
+
+// 按启用项目过滤列表
+const filterByActiveItems = (list, activeIds) => {
+  return activeIds.size ? list.filter((item) => activeIds.has(item.itemId)) : list;
+};
 
 // 基本信息
 const basicInfo = reactive({
@@ -260,6 +273,9 @@ const open = async (row, tabType = "bzbzc", selectedPh = null) => {
 
   visible.value = true;
 
+  // 预加载启用项目集合
+  const activeIds = await getActiveItemIds(selectedPh?.instrumentQcMaterialId || props.selectedPh?.instrumentQcMaterialId);
+
   if (row) {
     // 编辑模式
     // if (tabType === "dx") {
@@ -316,7 +332,7 @@ const open = async (row, tabType = "bzbzc", selectedPh = null) => {
           // 调用子组件加载数据
           console.log("res.data------", res.data, res.data.periodDetails, res.data.qualitativePeriods);
           if (tabType == "bzbzc") {
-            await bzTabRef.value?.loadData?.(res.data.periodDetails);
+            await bzTabRef.value?.loadData?.(filterByActiveItems(res.data.periodDetails || [], activeIds));
           } else {
             await dxTabRef.value?.loadData?.(res.data.qualitativePeriods);
           }
@@ -362,7 +378,7 @@ const open = async (row, tabType = "bzbzc", selectedPh = null) => {
             ...item,
             specialHandle: 0
           }));
-          await bzTabRef.value?.loadData?.(tableData);
+          await bzTabRef.value?.loadData?.(filterByActiveItems(tableData, activeIds));
         } else if (tabType === "dx" && res.data.qualitativeItemList) {
           let tableData = res.data.qualitativeItemList.map((item) => ({
             ...item,

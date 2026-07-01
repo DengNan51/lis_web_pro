@@ -43,7 +43,7 @@
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">打印状态</span>
-        <el-select v-model="query.isPrinted" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="" :empty-values="[null, undefined]">
+        <el-select v-model="query.isPrinted" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="">
           <el-option label="全部" value=""></el-option>
           <el-option label="未打印" value="0"></el-option>
           <el-option label="已打印" value="1"></el-option>
@@ -52,69 +52,114 @@
 
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset" class="!m-0">重置</el-button>
-      <el-button @click="() => lzrzDialogRef.open()" class="!m-0">流转日期</el-button>
-      <el-button @click="" class="!m-0">转运单</el-button>
+      <el-button @click="handleOpenLzrz" class="!m-0">流转日志</el-button>
+      <el-button @click="handleTransferOrder" class="!m-0">转运单</el-button>
       <el-button @click="handleImagePrint" class="!m-0">批量打印</el-button>
       <el-button @click="handlePrintReport" class="!m-0">查看报告单</el-button>
     </div>
 
     <!-- 流程步骤-->
-    <lzrz-steps :id="labApplyId"></lzrz-steps>
+    <lzrz-steps :id="labApplyId" :report-id="reportId"></lzrz-steps>
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable
-        ref="tableRef"
-        :indexType="false"
-        :columns="columns"
-        :highlight-current-row="true"
-        :pagination-is-show="true"
-        :get-list-api="getListApi"
-        :is-show-selection="true"
-        :row-style="getRowStyle"
-        @handleSelectionChange="handleSelectionChange"
-        @handleCurrentChange="
-          (row) => {
-            labApplyId = row?.id;
-          }
-        "
-      >
-        <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag" size="small">急</el-tag>
-          <span v-else></span>
-        </template>
-      </ShowTable>
+      <div class="h-full w-full flex gap-[12px]">
+        <div class="flex-1 min-w-0 h-full">
+          <ShowTable ref="tableRef" :indexType="false" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange" @handleCurrentChange="handleCurrentChange">
+            <template #urgentFlag="{ row }">
+              <el-tag type="danger" v-if="row.urgentFlag" size="small">急</el-tag>
+              <span v-else></span>
+            </template>
+          </ShowTable>
+        </div>
+        <div class="trace-panel w-[655px] h-full overflow-hidden flex flex-col">
+          <el-scrollbar class="h-full">
+            <div class="trace-panel__content">
+              <template v-if="showRightEmpty">
+                <div class="trace-empty">
+                  <el-empty :description="rightEmptyDescription" />
+                </div>
+              </template>
+              <template v-else>
+                <div class="trace-table">
+                  <div class="trace-table__row trace-table__row--header">
+                    <div class="trace-table__cell">检验项目名称</div>
+                    <div class="trace-table__cell">检验项目简称</div>
+                    <div class="trace-table__cell">检验项目状态</div>
+                  </div>
+                  <div v-for="item in detailList" :key="item.id || item.itemId || item.itemName" class="trace-table__row">
+                    <div class="trace-table__cell">{{ item.itemName }}</div>
+                    <div class="trace-table__cell">{{ item.itemShortName }}</div>
+                    <div class="trace-table__cell">{{ item.itemStatus }}</div>
+                  </div>
+                </div>
+
+                <div class="trace-timeline">
+                  <div class="trace-timeline__title">标本流转时间轴</div>
+                  <template v-if="timelineList.length">
+                    <div class="trace-timeline__list">
+                      <div v-for="(item, index) in timelineList" :key="`${item.type}-${index}`" class="trace-timeline__item">
+                        <div class="trace-timeline__head">
+                          <div class="trace-timeline__icon" :class="`trace-timeline__icon--${item.type}`">
+                            <span v-if="item.type == 'normal'" class="trace-timeline__icon-check"></span>
+                            <span v-else class="trace-timeline__icon-text">!</span>
+                          </div>
+                          <div v-if="index < timelineList.length - 1" class="trace-timeline__line" :class="`trace-timeline__line--${item.type}`"></div>
+                        </div>
+
+                        <div class="trace-timeline__content">
+                          <div class="trace-timeline__meta">
+                            <div class="trace-timeline__label-box">
+                              <div class="trace-timeline__label">{{ item.label }}</div>
+                              <div class="trace-timeline__time">{{ item.time }}</div>
+                            </div>
+                            <div class="trace-timeline__progress-box">
+                              <div class="trace-timeline__progress-text">{{ item.durationText }}</div>
+                              <div class="trace-timeline__progress-track">
+                                <div class="trace-timeline__progress-value" :class="`trace-timeline__progress-value--${item.type}`" :style="{ width: item.progressWidth }"></div>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </template>
+                  <template v-else>
+                    <div class="trace-timeline__empty">
+                      <el-empty description="暂无时间轴数据" />
+                    </div>
+                  </template>
+                </div>
+              </template>
+            </div>
+          </el-scrollbar>
+        </div>
+      </div>
     </div>
 
-    <!-- PDF预览弹窗 -->
-    <PdfViewerDialog ref="pdfViewerDialogRef" />
-
-    <!-- 流转日期弹窗 -->
+    <!-- 流转日志弹窗 -->
     <LzrzDialog ref="lzrzDialogRef"></LzrzDialog>
 
     <!-- 图片打印组件 -->
     <ImagePrint ref="imagePrintRef" />
-
-
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, onMounted, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 import { useBusinessPermission } from "@/hooks/useDicts";
 import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
-import PdfViewerDialog from "@/components/PdfViewerDialog/index.vue";
-import { usePdfPrint } from "@/hooks/usePdfPrint";
 import LzrzDialog from "./components/lzrz_dialog.vue";
-import { getSampleList } from "@/api/server/bgsz/bgsz.js";
-import ImagePrint from '@/components/ImagePrint/index.vue';
-
+import { getLabApplyItemDetail, getSampleList, getTatMonitorNode } from "@/api/server/bgsz/bgsz.js";
+import ImagePrint from "@/components/ImagePrint/index.vue";
 
 const labApplyId = ref();
+const reportId = ref("");
+const currentRow = ref(null);
 const lzrzDialogRef = ref();
 
 const { businessPermission } = useBusinessPermission([
@@ -129,17 +174,11 @@ const { dicts } = useDicts([
   "gender"
 ]);
 
-// 使用 PDF 打印 Hook
-const { pdfViewerRef: printViewerRef, pdfPrintConfig, handlePdfReady } = usePdfPrint();
-
-
-
 const tableRef = ref();
 const selectedRows = ref([]);
-const pdfViewerDialogRef = ref(); // PDF预览弹框组件引用
 const imagePrintRef = ref(); // 图片打印组件引用
 
-const query = reactive({
+const query = ref({
   barCode: "",
   dateType: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
@@ -149,7 +188,7 @@ const query = reactive({
 });
 
 const columns = [
-  { prop: "visitNo", label: "0就诊号", minWidth: 120 }, // 对应 visitNo
+  { prop: "visitNo", label: "就诊号", minWidth: 120 }, // 对应 visitNo
   { prop: "bedNo", label: "床号", minWidth: 100 }, // 对应 bedNo
   { prop: "patientName", label: "姓名", minWidth: 100 }, // 对应 patientName
   { prop: "patientSex", label: "性别", minWidth: 60, format: (row) => dicts.value.gender?.find((item) => item.value == row.patientSex)?.name || "" }, // 对应 patientSex
@@ -160,6 +199,7 @@ const columns = [
   { prop: "urgentFlag", label: "急", minWidth: 90 }, // 对应 urgentFlag（加急标识）
   { prop: "labApplyItem", label: "申请项目", minWidth: 150, showOverflowTooltip: true }, // 对应 labApplyItem
   { prop: "status", label: "样本状态", minWidth: 100 }, // 对应 status5
+  { prop: "testGroupName", label: "检验组", minWidth: 100 }, //
   { prop: "finalReviewTime", label: "报告时间", minWidth: 160 }, // 对应 finalReviewTime
   { prop: "acceptTime", label: "核收时间", minWidth: 160 }, // 对应 acceptTime
   { prop: "inspectionTime", label: "检验时间", minWidth: 160 }, // 对应 inspectionTime
@@ -174,30 +214,144 @@ const columns = [
   { prop: "diagnosis", label: "诊断", minWidth: 120 } // 对应 diagnosis
 ];
 
-// 行样式函数 - 根据状态设置背景色
-const getRowStyle = ({ row }) => {
-  const styles = {
-    2: { backgroundColor: "#D1FAE5" }, // 浅绿色 - 条码已确认
-    9: { backgroundColor: "#FCA5A5" } // 红色 - 作废
-  };
-  return styles[row.status] || {};
+const detailList = ref([]);
+const timelineList = ref([]);
+
+/**
+ * 右侧是否显示空状态
+ */
+const showRightEmpty = computed(() => !detailList.value.length && !timelineList.value.length);
+
+/**
+ * 右侧空状态提示文案
+ */
+const rightEmptyDescription = computed(() => (labApplyId.value ? "暂无数据" : "请选择左侧记录"));
+
+/**
+ * 清空右侧详情数据
+ */
+const clearRightDetail = () => {
+  detailList.value = [];
+  timelineList.value = [];
 };
+
+/**
+ * 计算时间轴进度宽度
+ */
+const getProgressWidth = (actualMinutes, planMinutes) => {
+  if (!planMinutes) {
+    return "0%";
+  }
+  const percent = Math.max((actualMinutes / planMinutes) * 100, 0);
+  return `${Math.min(percent, 100)}%`;
+};
+
+/**
+ * 计算时间轴节点状态
+ */
+const getTimelineType = (actualMinutes, planMinutes) => {
+  if (!planMinutes || actualMinutes <= planMinutes) {
+    return "normal";
+  }
+  return actualMinutes > planMinutes ? "danger" : "warning";
+};
+
+/**
+ * 根据接口状态计算时间轴节点状态
+ */
+const getTimelineTypeByStatus = (status, actualMinutes, planMinutes) => {
+  const statusMap = {
+    1: "normal",
+    2: "warning",
+    3: "danger"
+  };
+  return statusMap[status] || getTimelineType(actualMinutes, planMinutes);
+};
+
+/**
+ * 加载右侧详情数据
+ */
+const loadRightDetail = async (currentLabApplyId, currentReportId) => {
+  if (!currentLabApplyId) {
+    clearRightDetail();
+    return;
+  }
+  // 右上项目表格接口返回数组，直接按列表渲染
+  const detailRes = await getLabApplyItemDetail({
+    labApplyId: currentLabApplyId,
+    reportId: currentReportId
+  });
+  detailList.value = (detailRes.data || []).map((item) => ({
+    ...item,
+    itemName: item.itemName || "",
+    itemShortName: item.itemShortName || "",
+    itemStatus: item.itemStatus || ""
+  }));
+
+  if (!currentReportId) {
+    timelineList.value = [];
+    return;
+  }
+  const res = await getTatMonitorNode({
+    reportId: currentReportId
+  });
+  timelineList.value = (res.data || []).map((item) => {
+    const actualMinutes = Number(item.actualMinutes) || 0;
+    const planMinutes = Number(item.planMinutes) || 0;
+    return {
+      label: item.nodeName || "",
+      time: item.nodeTime || "",
+      durationText: `实际 ${actualMinutes}min / 计划 ${planMinutes}min`,
+      progressWidth: getProgressWidth(actualMinutes, planMinutes),
+      type: getTimelineTypeByStatus(item.status, actualMinutes, planMinutes)
+    };
+  });
+};
+
+// 行样式函数 - 根据状态设置整行样式
+const getRowStyle = ({ row }) => {};
 
 // 获取列表数据
 const getListApi = (params) => {
   return getSampleList({
     ...params,
-    ...query,
-    startTime: query.dateRange?.[0],
-    stopTime: query.dateRange?.[1],
+    ...query.value,
+    startTime: query.value.dateRange?.[0],
+    stopTime: query.value.dateRange?.[1],
     dateRange: null
   });
+};
+
+// 左侧当前行切换时，保留流转步骤所需的当前样本标识
+const handleCurrentChange = (row) => {
+  currentRow.value = row;
+  if (!row) {
+    labApplyId.value = "";
+    reportId.value = "";
+    clearRightDetail();
+    return;
+  }
+  labApplyId.value = row.id;
+  reportId.value = row.reportId || "";
+  loadRightDetail(labApplyId.value, reportId.value);
+};
+
+const handleOpenLzrz = () => {
+  if (!currentRow.value) {
+    ElMessage.warning("请先选择一条样本数据");
+    return;
+  }
+  lzrzDialogRef.value.open(currentRow.value);
 };
 
 // 查询
 const handleSearch = async () => {
   await tableRef.value?.getList({}, true);
-  
+  currentRow.value = null;
+  labApplyId.value = "";
+  reportId.value = "";
+  clearRightDetail();
+
   // 如果没有选中任何行，默认选中第一行
   if (tableRef.value && !labApplyId.value) {
     const tableData = tableRef.value.tableData;
@@ -209,7 +363,7 @@ const handleSearch = async () => {
 
 // 重置查询条件
 const handleReset = () => {
-  Object.assign(query, {
+  Object.assign(query.value, {
     barCode: "",
     dateType: "",
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
@@ -226,7 +380,14 @@ const handleSelectionChange = (selection) => {
 };
 
 /**
- * 打印按钮 - 批量打印图片
+ * 转运单按钮
+ */
+const handleTransferOrder = () => {
+  ElMessage.warning("转运单功能暂未接入");
+};
+
+/**
+ * 打印按钮 - 批量打印 PDF
  */
 const handleImagePrint = () => {
   if (!selectedRows.value?.length) {
@@ -234,27 +395,20 @@ const handleImagePrint = () => {
     return;
   }
 
-  // 从选中的行数据中提取图片URL
-  // 根据实际数据结构调整字段名，这里假设有 imageUrl 或 barCodeImage 字段
-  const imageUrls = selectedRows.value
-    .map((row) => {
-      // 根据实际业务需求调整图片URL字段
-      // 可能是条码图片、报告图片等
-      return row.reportUrl || row.barCodeImage || row.reportImage;
-    })
-    .filter((url) => url); // 过滤空值
+  // 从选中的行数据中提取报告 URL（PDF 链接）
+  const pdfUrls = selectedRows.value.map((row) => row.reportUrl).filter((url) => url); // 过滤空值
 
-  if (!imageUrls.length) {
-    ElMessage.warning("选中数据中没有可打印的内容");
+  if (!pdfUrls.length) {
+    ElMessage.warning("选中数据中没有可打印的报告");
     return;
   }
 
-  // 调用图片打印组件
-  imagePrintRef.value?.print(imageUrls);
+  // 调用 PDF 打印（逐个打印）
+  imagePrintRef.value?.printPdf(pdfUrls);
 };
 
 /**
- * 报告单按钮 - 预览报告
+ * 报告单按钮 - 预览报告 PDF
  */
 const handlePrintReport = () => {
   if (!selectedRows.value?.length) {
@@ -267,18 +421,15 @@ const handlePrintReport = () => {
     return;
   }
 
-  // 从选中的行数据中提取报告图片 URL
-  const imageUrls = selectedRows.value
-    .map(row => row.reportUrl || row.reportImage || row.barCodeImage)
-    .filter(url => url);
+  const pdfUrl = selectedRows.value[0].reportUrl;
 
-  if (!imageUrls.length) {
-    ElMessage.warning('选中数据中没有可预览的报告图片');
+  if (!pdfUrl) {
+    ElMessage.warning("选中数据中没有可预览的报告");
     return;
   }
 
-  // 调用 ImagePrint 组件的预览模式
-  imagePrintRef.value?.preview(imageUrls, '报告单预览');
+  // 调用 PDF 预览弹窗
+  imagePrintRef.value?.previewPdf(pdfUrl, "报告单预览");
 };
 
 // 组件挂载时加载数据
@@ -287,4 +438,231 @@ onMounted(() => {
 });
 </script>
 
-<style scoped></style>
+<style scoped lang="scss">
+.trace-panel {
+  border: 1px solid #e7e7e7;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.trace-panel__content {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.trace-empty {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.trace-table {
+  border-bottom: 1px solid #e7e7e7;
+}
+
+.trace-table__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.trace-table__row--header {
+  background: #f3f3f3;
+}
+
+.trace-table__cell {
+  min-height: 40px;
+  padding: 9px 12px;
+  border-right: 1px solid #e7e7e7;
+  border-bottom: 1px solid #e7e7e7;
+  color: rgba(0, 0, 0, 0.9);
+  font-family: "PingFang SC";
+  font-size: 14px;
+  line-height: 22px;
+  word-break: break-word;
+}
+
+.trace-table__row--header .trace-table__cell {
+  font-weight: 600;
+}
+
+.trace-table__cell:last-child {
+  border-right: 0;
+}
+
+.trace-timeline {
+  padding: 20px 12px 12px;
+}
+
+.trace-timeline__title {
+  margin-bottom: 24px;
+  color: #333;
+  font-family: "PingFang SC";
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.trace-timeline__list {
+  padding: 0 16px;
+}
+
+.trace-timeline__empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0 8px;
+}
+
+.trace-timeline__item {
+  display: flex;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.trace-timeline__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 4px;
+}
+
+.trace-timeline__icon {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.trace-timeline__icon--normal {
+  border: 2px solid #0052d9;
+}
+
+.trace-timeline__icon--warning {
+  border: 2px solid #e37318;
+}
+
+.trace-timeline__icon--danger {
+  border: 2px solid #d54941;
+}
+
+.trace-timeline__icon-check {
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid #0052d9;
+  border-bottom: 2px solid #0052d9;
+  transform: rotate(-45deg) translateY(-1px);
+}
+
+.trace-timeline__icon-text {
+  font-family: "PingFang SC";
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.trace-timeline__icon--warning .trace-timeline__icon-text {
+  color: #e37318;
+}
+
+.trace-timeline__icon--danger .trace-timeline__icon-text {
+  color: #d54941;
+}
+
+.trace-timeline__line {
+  width: 2px;
+  flex: 1;
+  margin-top: 8px;
+}
+
+.trace-timeline__line--normal {
+  background: #0052d9;
+}
+
+.trace-timeline__line--warning {
+  background: #e37318;
+}
+
+.trace-timeline__line--danger {
+  background: #d54941;
+}
+
+.trace-timeline__content {
+  flex: 1;
+  min-width: 0;
+}
+
+.trace-timeline__meta {
+  display: flex;
+  gap: 40px;
+}
+
+.trace-timeline__label-box {
+  width: 120px;
+  padding-top: 4px;
+  padding-bottom: 24px;
+  flex-shrink: 0;
+}
+
+.trace-timeline__label {
+  color: rgba(0, 0, 0, 0.9);
+  font-family: "PingFang SC";
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.trace-timeline__time {
+  margin-top: 4px;
+  color: rgba(0, 0, 0, 0.6);
+  font-family: "PingFang SC";
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.trace-timeline__progress-box {
+  flex: 1;
+  min-width: 0;
+  padding-top: 4px;
+  padding-bottom: 30px;
+}
+
+.trace-timeline__progress-text {
+  margin-bottom: 8px;
+  color: rgba(0, 0, 0, 0.9);
+  font-family: "PingFang SC";
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.trace-timeline__progress-track {
+  width: 100%;
+  height: 12px;
+  border-radius: 14px;
+  background: #e7e7e7;
+  overflow: hidden;
+}
+
+.trace-timeline__progress-value {
+  height: 100%;
+  border-radius: 14px;
+}
+
+.trace-timeline__progress-value--normal {
+  background: linear-gradient(90deg, #0052d9 0%, #a9defa 100%);
+}
+
+.trace-timeline__progress-value--warning {
+  background: linear-gradient(90deg, #e37318 0%, #ffba81 100%);
+}
+
+.trace-timeline__progress-value--danger {
+  background: linear-gradient(90deg, #d54941 0%, #ff776f 96.154%);
+}
+</style>

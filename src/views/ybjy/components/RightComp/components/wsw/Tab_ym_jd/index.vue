@@ -8,11 +8,11 @@
             <div class="section flex-1 flex flex-col overflow-hidden">
               <div class="flex items-center justify-between mb-2">
                 <div class="text-base font-semibold">鉴定</div>
-                <div class="flex items-center gap-1">
-                  <el-button type="primary" @click="handleIdAdd" :disabled="props.sampleData?.status == 2">新增</el-button>
-                  <el-button type="primary" @click="handleIdEdit" :disabled="props.sampleData?.status == 2">编辑</el-button>
-                  <el-button type="primary" @click="handleIdSave" :disabled="props.sampleData?.status == 2">保存</el-button>
-                  <el-button type="danger" plain @click="handleIdDelete" :disabled="props.sampleData?.status == 2">删除</el-button>
+                <div class="flex items-center gap-2">
+                  <el-button type="primary" @click="handleIdAdd" :disabled="props.sampleData?.status !== 1">新增</el-button>
+                  <el-button type="primary" @click="handleIdEdit" :disabled="props.sampleData?.status !== 1">编辑</el-button>
+                  <el-button type="primary" @click="handleIdSave" :disabled="props.sampleData?.status !== 1">保存</el-button>
+                  <el-button type="danger" plain @click="handleIdDelete" :disabled="props.sampleData?.status !== 1">删除</el-button>
                   <el-dropdown trigger="click" @command="(cmd) => handleIdOpCommand(cmd)" :disabled="isDeleteDisabled">
                     <el-button>
                       操作处理
@@ -29,17 +29,31 @@
                 </div>
               </div>
 
-              <el-table class="flex-1" :data="idData" border height="220" highlight-current-row @current-change="(row) => (selected.jd = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'jd')" show-overflow-tooltip>
+              <el-table ref="idTableRef" class="wsw-detail-table flex-1" :data="idData" border height="220" highlight-current-row @current-change="(row) => (selected.jd = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'jd')" show-overflow-tooltip>
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
-                      <img v-if="row.alertLevel === '1' || row.alertLevel === '2'" :src="jgIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :src="wjIcon" class="w-4 h-4" alt="" />
-                      <img v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :src="yzjgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 2" :src="fbsbIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isCriticalSent === 1" :src="fbcgIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isPositive === 1" :src="yangIcon" class="w-4 h-4" alt="" />
-                      <img v-if="row.isPositive === 0" :src="yinIcon" class="w-4 h-4" alt="" />
+                      <el-tooltip v-if="row.alertLevel === '1' || row.alertLevel === '2'" :content="'异常'" placement="top">
+                        <img :src="jgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-else-if="row.alertLevel === '3' || row.alertLevel === '4'" :content="'危急'" placement="top">
+                        <img :src="wjIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-else-if="row.alertLevel === '5' || row.alertLevel === '6'" :content="'警告'" placement="top">
+                        <img :src="yzjgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isCriticalSent === 2" :content="'发送失败'" placement="top">
+                        <img :src="fbsbIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isCriticalSent === 1" :content="'发送成功'" placement="top">
+                        <img :src="fbcgIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isPositive === 1" :content="'阳性'" placement="top">
+                        <img :src="yangIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
+                      <el-tooltip v-if="row.isPositive === 0" :content="'阴性'" placement="top">
+                        <img :src="yinIcon" class="w-4 h-4" alt="" />
+                      </el-tooltip>
                     </div>
                   </template>
                 </el-table-column>
@@ -58,16 +72,7 @@
                 <el-table-column prop="microbeId" label="微生物" min-width="120">
                   <template #default="{ row }">
                     <template v-if="row.__editing">
-                      <el-select
-                        v-model="row.microbeId"
-                        filterable
-                        default-first-option
-                        class="w-full"
-                        placeholder="请选择"
-                        clearable
-                        @visible-change="(v) => v && handleMicrobeDropdownOpen(row)"
-                        @change="(value) => handleMicrobeChange(value, row)"
-                      >
+                      <el-select v-model="row.microbeId" filterable default-first-option class="w-full" placeholder="请选择" clearable @visible-change="(v) => v && handleMicrobeDropdownOpen(row)" @change="(value) => handleMicrobeChange(value, row)">
                         <el-option v-for="opt in row.__microbeOptions || []" :key="opt.microbeId" :value="opt.microbeId" :label="opt.microbeName" />
                       </el-select>
                     </template>
@@ -110,18 +115,18 @@
                   <div class="text-base font-semibold">药敏</div>
                   <el-checkbox v-model="astAutoCalc">自动计算</el-checkbox>
                 </div>
-                <div class="flex items-center gap-1 overflow-auto">
-                  <el-select v-model="defaultAstType" class="w-48 ast-import-select" clearable placeholder="选择默认抗生素" popper-class="ast-import-popper" @change="handleDefaultAstTypeChange" :disabled="props.sampleData?.status == 2">
+                <div class="flex items-center gap-2 overflow-auto">
+                  <el-select v-model="defaultAstType" class="w-48" clearable placeholder="选择默认抗生素" popper-class="ast-import-popper" @change="handleDefaultAstTypeChange" :disabled="isDefaultAstDisabled">
                     <el-option v-for="opt in defaultAstOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
                   </el-select>
-                  <el-button type="primary" @click="openKssDialog" :disabled="props.sampleData?.status == 2">+抗生素</el-button>
-                  <el-button type="primary" @click="handleAstEdit" :disabled="props.sampleData?.status == 2">编辑</el-button>
-                  <el-button type="primary" @click="handleAstSave" :disabled="props.sampleData?.status == 2">保存</el-button>
-                  <el-button type="danger" plain @click="handleAstDelete" :disabled="props.sampleData?.status == 2">删除</el-button>
+                  <el-button type="primary" @click="openKssDialog" :disabled="props.sampleData?.status !== 1">+抗生素</el-button>
+                  <el-button type="primary" @click="handleAstEdit" :disabled="props.sampleData?.status !== 1">编辑</el-button>
+                  <el-button type="primary" @click="handleAstSave" :disabled="props.sampleData?.status !== 1">保存</el-button>
+                  <el-button type="danger" plain @click="handleAstDelete" :disabled="props.sampleData?.status !== 1">删除</el-button>
                 </div>
               </div>
 
-              <el-table class="flex-1" :data="astData" border height="240" highlight-current-row @current-change="(row) => (selected.ast = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'ast')" show-overflow-tooltip>
+              <el-table ref="astTableRef" class="wsw-detail-table flex-1" :data="astData" border height="240" highlight-current-row @current-change="(row) => (selected.ast = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'ast')" show-overflow-tooltip>
                 <el-table-column prop="antibioticName" label="抗生素名称" min-width="140" />
                 <el-table-column prop="experimentalTypeName" label="实验类型" min-width="90" />
                 <el-table-column prop="paperConcentration" label="纸片浓度" min-width="90" />
@@ -129,7 +134,7 @@
                 <el-table-column prop="reportValue" label="报告值" min-width="110">
                   <template #default="{ row }">
                     <template v-if="row.__editing">
-                      <el-input v-model="row.reportValue" class="w-full" />
+                      <el-input v-model="row.reportValue" class="w-full" @blur="handleReportValueBlur(row)" />
                     </template>
                     <template v-else>
                       <span>{{ row.reportValue ?? "" }}</span>
@@ -141,13 +146,11 @@
                   <template #default="{ row }">
                     <template v-if="row.__editing">
                       <el-select v-model="row.sensitivityStatus" class="w-full" placeholder="请选择" clearable>
-                        <el-option label="S" value="S" />
-                        <el-option label="I" value="I" />
-                        <el-option label="R" value="R" />
+                        <el-option v-for="i in row.sensitivityStatusValues" :label="i.name" :value="i.value" />
                       </el-select>
                     </template>
                     <template v-else>
-                      <span>{{ row.sensitivityStatus ?? "" }}</span>
+                      <span>{{ row.sensitivityStatusValues?.find((item) => row.sensitivityStatus == item.value)?.name || "" }}</span>
                     </template>
                   </template>
                 </el-table-column>
@@ -156,19 +159,20 @@
                 <el-table-column prop="unit" label="单位" min-width="80" />
                 <el-table-column prop="referenceRange" label="参考范围" min-width="160" />
 
-                <el-table-column prop="detectionMethod" label="检测方法" min-width="110" />
+                <!-- <el-table-column prop="detectionMethod" label="检测方法" min-width="110" /> -->
 
                 <el-table-column prop="alertLevel" label="警示级别" min-width="110">
                   <template #default="{ row }">
                     <template v-if="row.__editing">
                       <el-select v-model="row.alertLevel" class="w-full" placeholder="请选择" clearable>
-                        <el-option label="S" value="S" />
-                        <el-option label="I" value="I" />
-                        <el-option label="R" value="R" />
+                        <el-option v-for="i in fixedDicts.WarningLevelEnum" :label="i.name" :value="i.value" />
+                        <!--<el-option label="S" value="S" />-->
+                        <!--<el-option label="I" value="I" />-->
+                        <!--<el-option label="R" value="R" />-->
                       </el-select>
                     </template>
                     <template v-else>
-                      <span>{{ row.alertLevel ?? "" }}</span>
+                      <span>{{ fixedDicts?.WarningLevelEnum?.find((item) => row.alertLevel == item.value)?.name || "" }}</span>
                     </template>
                   </template>
                 </el-table-column>
@@ -193,7 +197,7 @@
 
                 <el-table-column prop="isReported" label="是否报告" min-width="90">
                   <template #default="{ row }">
-                    <el-checkbox v-if="row.__editing" v-model="row.isReported" />
+                    <el-checkbox v-if="row.__editing" v-model="row.isReported" :true-value="1" :false-value="0" />
                     <span v-else>{{ row.isReported ? "√" : "" }}</span>
                   </template>
                 </el-table-column>
@@ -205,7 +209,7 @@
                 <el-table-column prop="examineTime" label="检验时间" min-width="170" />
               </el-table>
 
-              <KssAddDialog ref="kssDialogRef" @confirm="handleKssConfirm" :jdSelectedRow="selected.jd" />
+              <KssAddDialog ref="kssDialogRef" @confirm="handleKssConfirm" :jdSelectedRow="selected.jd" :sampleData="props.sampleData" />
             </div>
           </div>
         </div>
@@ -217,9 +221,10 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref, watch } from "vue";
+import { computed, nextTick, onMounted, reactive, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown } from "@element-plus/icons-vue";
+import { useFixedDicts } from "@/hooks/useDicts";
 import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
 import yzjgIcon from "@/assets/image/ybcl_view/icons/警告.svg";
@@ -242,9 +247,11 @@ import {
   ym_defaultAntibiotic_list, // 药敏结果 默认抗生素列表（引用默认抗生素）
   ym_antibiotic_list, // 药敏结果 抗生素列表（+抗生素）
   ym_antibiotic_status, // 药敏结果 查询药敏状态
-  jygc_positive,//检验过程报阳
-  jygc_undoPositive,//检验过程取消报阳
+  jygc_positive, //检验过程报阳
+  jygc_undoPositive //检验过程取消报阳
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
+import _ from "lodash";
+const { fixedDicts } = useFixedDicts(["WarningLevelEnum"]);
 const props = defineProps({
   sampleData: { type: Object, default: null },
   showGraphInfo: {
@@ -255,18 +262,52 @@ const props = defineProps({
     type: [String, Number],
     default: ""
   }, //检验组id
-    wjzclBeforeConfirm: {
+  wjzclBeforeConfirm: {
     type: [String, Number],
     default: ""
-  }, //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
+  } //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
 });
 const dialogJgywjzRef = ref();
 const kssDialogRef = ref();
+const idTableRef = ref(null);
+const astTableRef = ref(null);
 
 const selected = reactive({
   jd: null,
   ast: null
 });
+
+// 表格数据加载完成后统一维护当前行；空数据时同步清空业务选中与表格高亮。
+const setIdCurrentRow = async (row) => {
+  selected.jd = row || null;
+  await nextTick();
+  if (row) idTableRef.value?.setCurrentRow(row);
+  else idTableRef.value?.setCurrentRow();
+};
+
+const setAstCurrentRow = async (row) => {
+  selected.ast = row || null;
+  await nextTick();
+  if (row) astTableRef.value?.setCurrentRow(row);
+  else astTableRef.value?.setCurrentRow();
+};
+
+const selectFirstIdRow = async () => {
+  const firstRow = idData.value?.[0] || null;
+  await setIdCurrentRow(firstRow);
+  return firstRow;
+};
+
+const selectFirstAstRow = async () => {
+  const firstRow = astData.value?.[0] || null;
+  await setAstCurrentRow(firstRow);
+  return firstRow;
+};
+
+const clearAstTable = async () => {
+  astData.value = [];
+  await setAstCurrentRow(null);
+};
 
 const makeRow = (base = {}) => {
   return {
@@ -289,7 +330,8 @@ const defaultAstOptions = [
   { label: "引入默认抗生素(MIC)", value: "1" },
   { label: "引入默认抗生素(K-B)", value: "2" },
   { label: "引入默认抗生素(Etest)", value: "3" },
-  { label: "引入默认抗生素(稀释法)", value: "4" }
+  { label: "引入默认抗生素(稀释法)", value: "4" },
+  { label: "引入指定抗生素", value: "5" }
 ];
 
 const astData = ref([]);
@@ -312,9 +354,14 @@ const getHeaderClass = ({ column }, tableKey) => {
   return "";
 };
 
+// 空值返回不间断空格（\u00A0）而不是空字符串，避免单元格塌陷导致行高不一致；
 const formatCell = (val) => {
-  if (Array.isArray(val)) return val.join(",");
-  return val ?? "";
+  if (Array.isArray(val)) {
+    const joined = val.filter((x) => x !== null && x !== undefined && String(x).trim() !== "").join(",");
+    return joined || "\u00A0";
+  }
+  if (val === null || val === undefined || val === "") return "\u00A0";
+  return val;
 };
 
 const getEditorType = (row, col) => {
@@ -374,19 +421,19 @@ const handleIdAdd = () => {
   selected.jd = newRow;
 };
 
-// 鉴定编辑：选中行激活编辑状态
+// 鉴定编辑：只切换当前鉴定表全部行的编辑态，当前行选择由数据加载流程维护。
 const handleIdEdit = async () => {
-  const row = selected.jd;
-  if (!row) return ElMessage.warning("请先选择一行");
- try {
-    // 先刷新选项
-    await refreshMicrobeOptionsForRow(row);
-    // 然后再设置编辑状态
-    row.__editing = true;
-    normalizeRowForEdit(row);
+  const rows = idData.value || [];
+  if (!rows.length) return ElMessage.warning("暂无可编辑数据");
+  try {
+    await Promise.all(rows.map((row) => refreshMicrobeOptionsForRow(row)));
+    rows.forEach((row) => {
+      row.__editing = true;
+      normalizeRowForEdit(row);
+    });
   } catch (error) {
-    console.error('刷新选项失败:', error);
-    ElMessage.error('初始化编辑失败');
+    console.error("刷新选项失败:", error);
+    ElMessage.error("初始化编辑失败");
   }
 };
 
@@ -475,13 +522,13 @@ const handleIdOpCommand = (cmd) => {
   const handlePositiveAction = async (isPositive) => {
     const action = isPositive ? "报阳" : "取消报阳";
     const api = isPositive ? jygc_positive : jygc_undoPositive;
-    
+
     try {
       const res = await api({
         id: row.id,
-        dateType: "YM"
+        dateType: "JD"
       });
-      
+
       if (res?.code === 0 || res?.code === 200) {
         ElMessage.success(`${action}成功`);
         refreshList();
@@ -496,36 +543,103 @@ const handleIdOpCommand = (cmd) => {
     // 警告与危急值：
     // - dateType: 固定传 YM（药敏）
     // - itemResultId: 传当前选中鉴定结果行 id
-    dialogJgywjzRef.value?.open({ dateType: "YM", itemResultId: row.id });
+    dialogJgywjzRef.value?.open({ dateType: "JD", itemResultId: row.id });
   } else if (cmd === "positive") {
     // 报阳确认
-    ElMessageBox.confirm('确认报阳吗？', '操作确认', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-      draggable: true,
+    ElMessageBox.confirm("确认报阳吗？", "操作确认", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      draggable: true
     })
       .then(() => handlePositiveAction(1))
-      .catch(() => ElMessage.info('已取消操作'));
+      .catch(() => ElMessage.info("已取消操作"));
   } else if (cmd === "cancel_positive") {
     // 取消报阳确认
-    ElMessageBox.confirm('确认取消报阳吗？', '操作确认', {
-      confirmButtonText: '确定',
-      cancelButtonText: '取消',
-      type: 'warning',
-      draggable: true,
+    ElMessageBox.confirm("确认取消报阳吗？", "操作确认", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+      draggable: true
     })
       .then(() => handlePositiveAction(0))
-      .catch(() => ElMessage.info('已取消操作'));
+      .catch(() => ElMessage.info("已取消操作"));
   }
 };
 
-//点击药敏编辑按钮
+// 药敏编辑：只切换当前药敏表全部行的编辑态，当前行选择由数据加载流程维护。
 const handleAstEdit = () => {
-  const row = selected.ast;
-  if (!row) return ElMessage.warning("请先选择一行");
-  row.__editing = true;
-  normalizeAstRowForEdit(row);
+  const rows = astData.value || [];
+  if (!rows.length) return ElMessage.warning("暂无可编辑数据");
+  rows.forEach((row) => {
+    row.__editing = true;
+    normalizeAstRowForEdit(row);
+  });
+};
+
+// 将数字或 a/b 格式分数转换为可识别的数值
+const parseReportValue = (val) => {
+  if (!val && val != 0) return null;
+  const text = String(val).trim();
+  if (!text) return null;
+
+  if (text.includes("/")) {
+    const parts = text.split("/");
+    if (parts.length != 2) return null;
+    const numerator = Number(parts[0].trim());
+    const denominator = Number(parts[1].trim());
+    if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator == 0) {
+      return null;
+    }
+    return numerator / denominator;
+  }
+
+  const num = Number(text);
+  return Number.isFinite(num) ? num : null;
+};
+
+// 判断报告值是否为合法数字或 a/b 格式分数
+const isValidReportValue = (val) => {
+  if (!val && val != 0) return true;
+  return parseReportValue(val) !== null;
+};
+
+// 报告值失焦后，查询接口回填“敏感状态”（S/I/R）
+const handleReportValueBlur = async (row) => {
+  // 只在开启“自动计算”时生效
+  if (!astAutoCalc.value) return;
+
+  if (!row) return;
+  if (!isValidReportValue(row.reportValue)) {
+    ElMessage.warning("报告值请输入数字或 1/2 格式的分数");
+    row.reportValue = "";
+    return;
+  }
+  if (!row.reportValue || !row.antibioticId) return;
+  if (!selected.jd || !selected.jd.microbeId) return;
+
+  // 接口必传：experimentalType（1:MIC 2:k-B 3:Etest 4:稀释法），直接取行数据
+  const experimentalType = row.experimentalType;
+  if (!experimentalType) return;
+
+  try {
+    const res = await ym_antibiotic_status({
+      microbeId: selected.jd.microbeId,
+      antibioticId: row.antibioticId,
+      result: row.reportValue,
+      experimentalType
+    });
+
+    const ok = res?.code == 0 || res?.code == 200;
+    if (!ok) return;
+
+    if (res?.data?.sensitivityStatus) row.sensitivityStatus = res.data.sensitivityStatus;
+    if (res?.data?.alertLevel) row.alertLevel = res.data.alertLevel;
+    if (res?.data?.alertLevelName) row.alertLevelName = res.data.alertLevelName;
+    if (res?.data?.alertNote) row.alertNote = res.data.alertNote;
+  } catch (error) {
+    console.error("查询药敏状态失败:", error);
+  }
 };
 
 // 药敏编辑态标准化
@@ -634,6 +748,10 @@ const openKssDialog = () => {
     ElMessage.warning("请先选择鉴定行");
     return;
   }
+  if (!selected.jd.microbeId) {
+    ElMessage.warning("请先在鉴定行中选择微生物后再添加抗生素");
+    return;
+  }
   kssDialogRef.value?.open(selected.jd.id);
 };
 
@@ -739,7 +857,7 @@ const handleDynamicSelectChange = (row) => {
     const selectedOpts = getSelectedOptionsForCol(row, col);
     selectedOpts.forEach((opt) => {
       maxWarnLevel = Math.max(maxWarnLevel, toNumberOrZero(opt?.warnLevel));
-      
+
       // 如果 warnLevel 为 3，收集列名和结果值
       if (toNumberOrZero(opt?.warnLevel) === 3) {
         alertContent.push({
@@ -792,7 +910,7 @@ const mapApiAstRowToUiRow = (r) => {
 //刷新药敏列表
 const refreshAstList = async () => {
   if (!selected.jd) {
-    astData.value = [];
+    await clearAstTable();
     return;
   }
 
@@ -804,9 +922,11 @@ const refreshAstList = async () => {
     });
     const list = res.data?.length ? res.data : [];
     astData.value = list.map(mapApiAstRowToUiRow);
+    await selectFirstAstRow();
   } catch (error) {
     console.error("获取药敏列表失败:", error);
     astData.value = [].map(mapApiAstRowToUiRow);
+    await selectFirstAstRow();
   }
 };
 
@@ -823,9 +943,13 @@ const refreshList = async () => {
       if (row && row.__microbeOptions === undefined) row.__microbeOptions = [];
       return row;
     });
+    const firstRow = await selectFirstIdRow();
+    if (!firstRow) await clearAstTable();
   } catch (error) {
     console.error("获取鉴定列表失败:", error);
     idData.value = [].map(mapApiRowToUiRow);
+    await selectFirstIdRow();
+    await clearAstTable();
   }
 };
 
@@ -887,6 +1011,8 @@ const handleMicrobeDropdownOpen = async (row) => {
 
 //鉴定表药敏组下拉框改变事件
 const handleDrugSensitiveChange = async (sensitivityId, row) => {
+  // 更换药敏组后清空默认抗生素选择
+  defaultAstType.value = "";
   const opt = (drugSensitiveOptions.value || []).find((x) => String(x?.sensitivityId) === String(sensitivityId));
   row.sensitivityId = sensitivityId || null;
   row.drugSensitivityGroup = opt?.drugSensitivityGroup ?? row.drugSensitivityGroup ?? "";
@@ -925,7 +1051,9 @@ const handleMicrobeChange = (microbeId, row) => {
 
 // 处理默认抗生素类型选择变化
 const handleDefaultAstTypeChange = async (value) => {
-  if (!value || !selected.jd) {
+  // 清空默认抗生素时直接返回，不提示
+  if (!value) return;
+  if (!selected.jd) {
     ElMessage.warning("请先选择鉴定行");
     return;
   }
@@ -939,7 +1067,10 @@ const handleDefaultAstTypeChange = async (value) => {
 
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("获取默认抗生素成功");
-      refreshAstList();
+      const preData = _.cloneDeep((astData.value || []).filter((r) => !r.id));
+      await refreshAstList();
+      // 合并未保存的数据
+      astData.value = astData.value.concat(preData);
     } else {
       ElMessage.error(res?.message || "获取默认抗生素失败");
     }
@@ -950,19 +1081,23 @@ const handleDefaultAstTypeChange = async (value) => {
 
 watch(
   () => selected.jd,
-  (newVal) => {
+  async (newVal) => {
     if (newVal) {
-      refreshAstList();
+      await refreshAstList();
     } else {
-      astData.value = [];
-      selected.ast = null;
+      await clearAstTable();
     }
   }
 );
 //禁用操作处理的条件
 const isDeleteDisabled = computed(() => {
-  return props.wjzclBeforeConfirm !== '1' && props.sampleData?.status === 2
-})
+  return props.wjzclBeforeConfirm !== "1" && props.sampleData?.status !== 1;
+});
+
+// 默认抗生素下拉禁用条件：非可编辑态或未选中鉴定行
+const isDefaultAstDisabled = computed(() => {
+  return props.sampleData?.status !== 1 || !selected.jd || !selected.jd.sensitivityId;
+});
 
 onMounted(async () => {
   try {
@@ -998,6 +1133,28 @@ defineExpose({
   height: 1px;
 }
 
+:deep(.wsw-detail-table) {
+  --el-table-row-hover-bg-color: #f5f7fa;
+  --el-table-current-row-bg-color: #d7e0fb;
+}
+
+:deep(.wsw-detail-table.el-table--enable-row-transition .el-table__body td.el-table__cell) {
+  transition: none;
+}
+
+:deep(.wsw-detail-table.el-table--enable-row-hover .el-table__body tr:hover > td.el-table__cell) {
+  background-color: var(--el-table-row-hover-bg-color);
+}
+
+:deep(.wsw-detail-table .el-table__body tr.current-row > td.el-table__cell) {
+  background-color: var(--el-table-current-row-bg-color);
+}
+
+:deep(.wsw-detail-table.el-table--enable-row-hover .el-table__body tr.current-row:hover > td.el-table__cell),
+:deep(.wsw-detail-table .el-table__body tr.hover-row.current-row > td.el-table__cell) {
+  background-color: var(--el-table-current-row-bg-color);
+}
+
 :deep(.ast-import-select .el-select__wrapper) {
   background-color: var(--el-color-primary);
   border-color: var(--el-color-primary);
@@ -1031,5 +1188,8 @@ defineExpose({
 :deep(.ast-import-popper .el-select-dropdown__item.selected:hover) {
   background-color: var(--el-color-primary);
   color: var(--el-color-white);
+}
+:deep(.el-button + .el-button) {
+  margin-left: 0px;
 }
 </style>

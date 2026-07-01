@@ -1,34 +1,12 @@
-import { createRouter, createWebHashHistory, createWebHistory } from 'vue-router'
-import { useSso } from '@/stores/sso'
-const modules = import.meta.glob(
-  ["./modules/**/*.js", "!./modules/**/remaining.js"],
-  {
-    eager: true
-  }
-);
-/** 原始静态路由 */
-const routes = [];
+import { createRouter, createWebHistory } from "vue-router";
+import { useSso } from "@/stores/sso";
+import { removeToken } from "@/utils/auth";
+import { loginTicket } from "@/api/api.js";
+import { ElMessageBox } from "element-plus";
 
-Object.keys(modules).forEach(key => {
-  routes.push(modules[key].default);
-});
+const moduleLoaders = import.meta.glob(["./modules/**/*.js", "!./modules/**/remaining.js"]);
+const loadedRouteKeys = new Set();
 
-const gettreeList = (arr) => {
-  let lists = []
-  const treefn = (arr) => {
-    arr.map(item => {
-      lists.push({
-        ...item,
-        children: []
-      });
-      if (item.children && item.children.length > 0) {
-        treefn(item.children)
-      }
-    })
-  }
-  treefn(arr)
-  return lists
-}
 const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -40,13 +18,11 @@ const router = createRouter({
       },
       component: () => import("@/views/home/notFound.vue")
     },
-
     {
       path: "/login",
       name: "login",
       component: () => import("../views/login.vue")
     },
-    // ...gettreeList(routes.flat(Infinity)),
     {
       path: "/zk/echarts",
       name: "zk_echarts",
@@ -55,76 +31,151 @@ const router = createRouter({
         title: "质控图表"
       },
       component: () => import("@/views/zk/echarts/index.vue")
-    },
+    }
   ]
 });
-router.beforeEach((to, form) => {
 
+const gettreeList = (arr) => {
+  let lists = [];
 
-  //版本更新监测，自动刷新
-  fetch('/index.html', {
-    method: 'GET',
-    headers: {
-      'Cache-Control': 'no-cache',
-      'Pragma': 'no-cache'
-    }
-  }).then(res => {
-    if (res.ok) {
-      return res.text()
-    }
-  }).then(text => {
-    const pattern = new RegExp('src="/assets/index.' + '(.*?)' + '.js', 's'); // 's' 标志允许 . 匹配换行符
-    const matches = (pattern.exec(text) && pattern.exec(text)[0]) || 'dev';
-    console.log(matches, '版本效验')
-    if (localStorage.getItem('viteTagNum') != matches) {
-      window.location.reload();
-    }
-    localStorage.setItem('viteTagNum', matches || 'dev')
-  })
+  const treefn = (arr) => {
+    arr.map((item) => {
+      lists.push({
+        ...item,
+        children: []
+      });
+      if (item.children && item.children.length > 0) {
+        treefn(item.children);
+      }
+    });
+  };
 
-  const store_sso = useSso();
-  console.log('to-path', to.path)
-  if(to.path==='/ybsh'){
-    return true
+  treefn(arr);
+  return lists;
+};
+
+const moduleRoutesReady = (async () => {
+  const routeModules = [];
+
+  for (const key of Object.keys(moduleLoaders)) {
+    const mod = await moduleLoaders[key]();
+    if (mod && mod.default) {
+      routeModules.push(mod.default);
+    }
   }
-  if(to.path==='/hisDetails'){
-    return true
-  }
-  if (!store_sso.ssoData.accessToken && to.path != '/login') {
-    router.push({ path: '/login' })
-    return
-  }
-})
-const getUpDate = () => {
-  let intv = null
-  const check = () => {
-    //版本更新监测，自动刷新
-    fetch('/index.html', {
-      method: 'GET',
+
+  gettreeList(routeModules.flat(Infinity)).forEach((route) => {
+    if (!route || !route.path || loadedRouteKeys.has(route.path)) {
+      return;
+    }
+
+    router.addRoute(route);
+    loadedRouteKeys.add(route.path);
+  });
+})();
+
+let currentSsoTicketKey = "";
+
+// 只负责拉取当前构建版本号，调用方自己决定是否刷新页面。
+// 这里必须读取服务器上的 /index.html，不能直接读当前 document，否则拿到的还是旧页面版本。
+const checkVersion = async () => {
+  try {
+    const res = await fetch("/index.html", {
+      method: "GET",
       headers: {
-        'Cache-Control': 'no-cache',
-        'Pragma': 'no-cache'
+        "Cache-Control": "no-cache",
+        Pragma: "no-cache"
       }
-    }).then(res => {
-      if (res.ok) {
-        return res.text()
-      }
-    }).then(text => {
-      const pattern = new RegExp('src="/assets/index.' + '(.*?)' + '.js', 's'); // 's' 标志允许 . 匹配换行符
-      const matches = (pattern.exec(text) && pattern.exec(text)[0]) || 'dev';
-      if (localStorage.getItem('viteTagNum') != matches) {
-        intv = clearInterval(intv)
-        if (confirm(`系统有新版本${matches}，是否刷新页面获取最新版本？`)) {
-          window.location.reload();
-        } else {
+    });
 
-        }
+    if (!res.ok) {
+      return "dev";
+    }
 
-      }
-      localStorage.setItem('viteTagNum', matches || 'dev')
-    })
+    const text = await res.text();
+    const html = new DOMParser().parseFromString(text, "text/html");
+    const versionNode = html.querySelector('meta[name="app-build-version"]');
+
+    return (versionNode && versionNode.getAttribute("content")) || "dev";
+  } catch {
+    return "dev";
   }
-  intv = setInterval(check, 5 * 1000 * 60)
-}
-export { getUpDate }
-export default router
+};
+
+// 使用时间戳参数强制浏览器完整刷新页面资源
+const reloadWithTimestamp = () => {
+  const url = new URL(window.location.href);
+  url.searchParams.set("_ts", Date.now());
+  window.location.replace(url.toString());
+};
+
+// 单点登录
+const handleSsoLogin = async (to) => {
+  const queryParams = to.query || {};
+
+  if (!queryParams.appId || !queryParams.signature) {
+    return false;
+  }
+
+  const ticketKey = `${queryParams.appId}_${queryParams.signature}`;
+  if (currentSsoTicketKey == ticketKey) {
+    return false;
+  }
+
+  // 单点登录前先清旧 token，避免接口串用历史登录态。
+  currentSsoTicketKey = ticketKey;
+  removeToken();
+
+  try {
+    await loginTicket(queryParams);
+  } catch (error) {
+    currentSsoTicketKey = "";
+    throw error;
+  }
+
+  return true;
+};
+
+router.beforeEach(async (to) => {
+  // 加载本地路由，正常线上都是动态路由
+  // await moduleRoutesReady;
+
+  // 路由切换时先做一次版本检测，避免用户停留过久后进入旧页面。
+  checkVersion().then((matches) => {
+    const viteTagNum = localStorage.getItem("viteTagNum");
+    // 首次进入没有历史版本号，先写入当前版本，避免误进刷新逻辑。
+    if (viteTagNum && viteTagNum != matches) {
+      console.log("----------------刷新系统---------------", matches);
+      // 版本变更只保留“确定”按钮，用户确认后立即刷新页面
+      ElMessageBox.alert(`系统有新版本，点击确定刷新页面获取最新版本。`, "版本更新提示", {
+        confirmButtonText: "确定",
+        showClose: false,
+        closeOnClickModal: false,
+        closeOnPressEscape: false
+      }).then(() => {
+        reloadWithTimestamp();
+      });
+    }
+    localStorage.setItem("viteTagNum", matches);
+  });
+
+  if (await handleSsoLogin(to)) {
+    return true;
+  }
+
+  const storeSso = useSso();
+
+  if (to.path == "/ybsh") {
+    return true;
+  }
+  if (to.path == "/hisDetails") {
+    return true;
+  }
+  if (!storeSso.ssoData.accessToken && to.path != "/login") {
+    return { path: "/login" };
+  }
+
+  return true;
+});
+
+export default router;

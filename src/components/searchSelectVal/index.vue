@@ -15,6 +15,7 @@
       :multiple-limit="props.multipleLimit"
       :collapse-tags="props.collapseTags"
       :collapse-tags-tooltip="props.collapseTagsTooltip"
+      :max-collapse-tags="props.maxCollapseTags"
       v-model="state.selectValue"
       v-select-loadmore="loadMore"
       :value-key="props.value"
@@ -111,6 +112,10 @@ const props = defineProps({
   collapseTagsTooltip: {
     default: false
   },
+  maxCollapseTags: {
+    default: 1,
+    type: Number
+  },
   clearable: {
     default: true
   },
@@ -155,6 +160,12 @@ const props = defineProps({
 const state = reactive(initState(props.multiple, props.defaultPageSize));
 const getClass = () => {
   return "cs" + state.classname;
+};
+// 过滤 defaults 中 value 为空的项，保留 0
+const getValidDefaults = () => {
+  return (props.defaults || []).filter((item) => {
+    return item?.[props.value] || item?.[props.value] == 0;
+  });
 };
 
 const getList = () => {
@@ -235,10 +246,11 @@ const remoteMethods = (val) => {
 };
 
 onMounted(() => {
-  if (props.defaults?.length > 0) {
+  const validDefaults = getValidDefaults();
+  if (validDefaults.length > 0) {
     state.selectValue = props.modelValue;
-    state.dataList = [...props.defaults];
-    state.activeDatas = [...props.defaults];
+    state.dataList = [...validDefaults];
+    state.activeDatas = [...validDefaults];
   }
 });
 watch(
@@ -246,9 +258,10 @@ watch(
     return props.defaults;
   },
   () => {
-    if (props.defaults?.length > 0) {
+    const validDefaults = getValidDefaults();
+    if (validDefaults.length > 0) {
       //  state.selectValue = props.modelValue;
-      props.defaults.map((item, index) => {
+      validDefaults.map((item, index) => {
         // console.log(state.dataList.some((items=>{
         //   return items[props.value]==item[props.value]
         // })))

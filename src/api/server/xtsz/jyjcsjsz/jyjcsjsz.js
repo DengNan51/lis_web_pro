@@ -258,6 +258,10 @@ export const xmsz_getTableList = (data) => {
     data: data
   });
 };
+// 项目同步
+export const xmsz_syncItemsInfo = () => {
+  return http.request("post", "/esb/dict/syncItemsInfo");
+};
 
 //项目设置-项目参考值维护
 //新增
@@ -654,3 +658,34 @@ export const jgztth_changeStatus = (data) => {
 //     })
 //   );
 // };
+
+// TAT配置----------------
+// 查询默认配置
+export const tat_getDefaultConfig = () => {
+  return http.request("get", "/pubTatConfig/query/default");
+};
+// 分页查询
+export const tat_getTableList = (data) => {
+  return http.request("post", "/pubTatConfig/query/page", {
+    data: data
+  });
+};
+// 保存或更新
+export const tat_save = (data) => {
+  return http.request("post", "/pubTatConfig/save", {
+    data: data
+  });
+};
+// 批量保存或更新
+export const tat_saveBatch = (data) => {
+  return http.request("post", "/pubTatConfig/save/batch", {
+    data: data
+  });
+};
+// 删除
+export const tat_del = (data) => {
+  return http.request("post", "/pubTatConfig/remove/ids", {
+    data: data
+  });
+};
+

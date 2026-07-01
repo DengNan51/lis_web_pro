@@ -2,6 +2,30 @@ import Editor from '@hufe921/canvas-editor';
 import { cloneDeep } from 'lodash-es';
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
+import {
+  getDatasetImageDataState,
+  getAllDataSetRowCount,
+  getEffectiveGroupLine,
+  getRuleRowCount,
+  parseTemplateRuleConfig
+} from './templateRowRules.js';
+import {
+  buildPaginationPlan,
+  createNoPaginationPlan,
+  getColumnOffsetsForPage,
+  getPagedColumnDataSource,
+  MAX_AUTO_RENDER_PAGES,
+  PAGE_BREAK_ELEMENT,
+  splitDataForColumns
+} from './templateColumnPagination.js';
+import { buildDataSetQueryParams } from './dataSetQueryParams.js';
+import {
+  DEFAULT_STYLES,
+  FIELD_TYPE_STYLES,
+  applyCellStyleRules,
+  matchFieldType,
+  parseStyleRulesFromConfig
+} from './dynamicTableConstants.js';
 
 /**
  * Canvas 渲染 Composable
@@ -9,6 +33,368 @@ import { ElMessage } from 'element-plus';
  */
 export function useCanvasRenderer() {
   const canvasInstanceMap = ref({}); // id → { instance, canvas, templateId }
+  const columnConfigCache = new Map();
+
+  const generateCacheKey = (config, dataObj) => {
+    const headerDataSource = config.headerConfig?.dataSourceName || '';
+    const headerData = dataObj[headerDataSource];
+    const dataLength = Array.isArray(headerData) ? headerData.length : 0;
+    return `${config.mode || 'mixed'}_${headerDataSource}_${dataLength}_${JSON.stringify(config.fallbackColumns || [])}`;
+  };
+
+  const getCachedColumnConfig = (cacheKey) => {
+    return columnConfigCache.get(cacheKey) || null;
+  };
+
+  const setCachedColumnConfig = (cacheKey, columns) => {
+    if (columnConfigCache.size > 100) {
+      const firstKey = columnConfigCache.keys().next().value;
+      columnConfigCache.delete(firstKey);
+    }
+
+    columnConfigCache.set(cacheKey, columns);
+  };
+
+  const getValueByPath = (dataObj, path) => {
+    if (!dataObj || !path) return undefined;
+
+    return String(path)
+      .split('.')
+      .reduce((result, key) => {
+        if (result === null || result === undefined) return undefined;
+        return result[key];
+      }, dataObj);
+  };
+
+  const inferStyleFromFieldName = (fieldName) => {
+    const fieldType = matchFieldType(fieldName);
+    return FIELD_TYPE_STYLES[fieldType] || FIELD_TYPE_STYLES.DEFAULT;
+  };
+
+  const isDateString = (value) => {
+    if (!value || typeof value !== 'string') return false;
+
+    const datePatterns = [
+      /^\d{4}-\d{2}-\d{2}$/,
+      /^\d{4}\/\d{2}\/\d{2}$/,
+      /^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/,
+      /^\d{2}:\d{2}(:\d{2})?$/
+    ];
+
+    return datePatterns.some((pattern) => pattern.test(value.trim()));
+  };
+
+  const isStatusValue = (value) => {
+    if (!value || typeof value !== 'string') return false;
+
+    const statusValues = [
+      '正常',
+      '异常',
+      '待处理',
+      '已处理',
+      '进行中',
+      '已完成',
+      '已取消',
+      '启用',
+      '禁用',
+      '通过',
+      '未通过'
+    ];
+
+    return statusValues.some((status) => value.includes(status));
+  };
+
+  const isUrlString = (value) => {
+    if (!value || typeof value !== 'string') return false;
+
+    try {
+      const url = new URL(value);
+      return url.protocol === 'http:' || url.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  };
+
+  const isEmailString = (value) => {
+    return typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+  };
+
+  const isPhoneString = (value) => {
+    if (!value || typeof value !== 'string') return false;
+
+    const cleanValue = value.replace(/[\s\-()]/g, '');
+    return /^1[3-9]\d{9}$/.test(cleanValue) || /^\d{3,4}-?\d{7,8}$/.test(cleanValue);
+  };
+
+  const isIdString = (value) => {
+    return typeof value === 'string' && /^[A-Za-z0-9_-]{1,32}$/.test(value);
+  };
+
+  const inferStyleFromFieldType = (sampleValue, fieldName = '') => {
+    if (sampleValue === null || sampleValue === undefined || sampleValue === '') {
+      return inferStyleFromFieldName(fieldName);
+    }
+
+    if (typeof sampleValue === 'number' || (!Number.isNaN(Number(sampleValue)) && String(sampleValue).trim() !== '')) {
+      return FIELD_TYPE_STYLES.NUMERIC;
+    }
+
+    if (isDateString(String(sampleValue))) {
+      return FIELD_TYPE_STYLES.DATETIME;
+    }
+
+    if (isStatusValue(String(sampleValue))) {
+      return FIELD_TYPE_STYLES.STATUS;
+    }
+
+    if (isUrlString(String(sampleValue)) || isEmailString(String(sampleValue)) || isPhoneString(String(sampleValue))) {
+      return FIELD_TYPE_STYLES.DESCRIPTION;
+    }
+
+    if (isIdString(String(sampleValue))) {
+      return FIELD_TYPE_STYLES.CODE;
+    }
+
+    return inferStyleFromFieldName(fieldName);
+  };
+
+  const inferFieldStyle = (fieldName, sampleValue) => {
+    const typeStyle = inferStyleFromFieldType(sampleValue, fieldName);
+
+    if (
+      typeStyle.width === DEFAULT_STYLES.COLUMN_WIDTH &&
+      typeStyle.align === DEFAULT_STYLES.CELL_ALIGN
+    ) {
+      return inferStyleFromFieldName(fieldName);
+    }
+
+    return typeStyle;
+  };
+
+  const normalizeColumn = (columnConfig = {}, sampleRow = {}) => {
+    const key = columnConfig.columnKey || columnConfig.key || columnConfig.prop || columnConfig.field;
+    const label = columnConfig.columnLabel || columnConfig.label || columnConfig.title || key;
+    const sampleValue = key ? sampleRow[key] : undefined;
+    const inferredStyle = inferFieldStyle(key, sampleValue);
+
+    return {
+      key,
+      label,
+      visible: columnConfig.isVisible !== false && columnConfig.visible !== false,
+      sortOrder: Number(columnConfig.sortOrder ?? columnConfig.order ?? DEFAULT_STYLES.DEFAULT_SORT_ORDER),
+      width: Number(columnConfig.width || inferredStyle.width || DEFAULT_STYLES.COLUMN_WIDTH),
+      align: columnConfig.align || inferredStyle.align || DEFAULT_STYLES.CELL_ALIGN,
+      fontSize: Number(columnConfig.fontSize || inferredStyle.fontSize || DEFAULT_STYLES.FONT_SIZE),
+      bold: columnConfig.bold !== undefined ? columnConfig.bold : inferredStyle.bold,
+      color: columnConfig.color || null,
+      background: columnConfig.background || null,
+      styleRules: parseStyleRulesFromConfig(columnConfig)
+    };
+  };
+
+  const getColumnConfigurations = (config, dataObj) => {
+    const cacheKey = generateCacheKey(config, dataObj);
+    const cachedColumns = getCachedColumnConfig(cacheKey);
+    if (cachedColumns) return cachedColumns;
+
+    const { headerConfig = {}, dataConfig = {}, fallbackColumns = [] } = config;
+    const headerRows = Array.isArray(dataObj?.[headerConfig.dataSourceName])
+      ? dataObj[headerConfig.dataSourceName]
+      : [];
+
+    let columns = [];
+
+    if (headerRows.length > 0) {
+      const labelField = headerConfig.labelField || 'columnLabel';
+      const keyField = headerConfig.keyField || 'columnKey';
+      const visibleField = headerConfig.visibleField || 'isVisible';
+      const orderField = headerConfig.orderField || 'sortOrder';
+      const widthField = headerConfig.widthField || 'width';
+      const alignField = headerConfig.alignField || 'align';
+
+      columns = headerRows
+        .map((row) => normalizeColumn({
+          ...row,
+          columnLabel: row[labelField],
+          columnKey: row[keyField],
+          isVisible: row[visibleField],
+          sortOrder: row[orderField],
+          width: row[widthField],
+          align: row[alignField]
+        }))
+        .filter((column) => column.key && column.visible)
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+    }
+
+    if (columns.length === 0 && Array.isArray(fallbackColumns) && fallbackColumns.length > 0) {
+      columns = fallbackColumns
+        .map((column) => normalizeColumn(column))
+        .filter((column) => column.key && column.visible)
+        .sort((a, b) => a.sortOrder - b.sortOrder);
+    }
+
+    if (columns.length === 0) {
+      const dataRows = getDataRows(config, dataObj);
+      const sampleRow = dataRows[0] || {};
+      columns = Object.keys(sampleRow).map((key, index) => ({
+        ...normalizeColumn({ key, label: key, sortOrder: index }, sampleRow),
+        sortOrder: index
+      }));
+    }
+
+    setCachedColumnConfig(cacheKey, columns);
+    return columns;
+  };
+
+  const getDataRows = (config, dataObj) => {
+    const { dataConfig = {} } = config;
+    let dataSource = dataConfig.dataSourceName ? dataObj?.[dataConfig.dataSourceName] : dataObj;
+
+    if (dataConfig.bindingPath) {
+      dataSource = getValueByPath(dataSource, dataConfig.bindingPath);
+    }
+
+    if (Array.isArray(dataSource)) {
+      return dataSource;
+    }
+
+    if (dataSource && typeof dataSource === 'object') {
+      return [dataSource];
+    }
+
+    return [];
+  };
+
+  const createTextValue = (value, style = {}) => ({
+    value: value === undefined || value === null ? '' : String(value),
+    size: style.size || style.fontSize || DEFAULT_STYLES.FONT_SIZE,
+    bold: style.bold || false,
+    italic: style.italic || false,
+    color: style.color || null
+  });
+
+  const buildTableStructure = (columns, dataRows, config, templateTable = null) => {
+    const totalWidth = columns.reduce((sum, col) => sum + Number(col.width || DEFAULT_STYLES.COLUMN_WIDTH), 0);
+    const { defaultStyle = {} } = config;
+
+    const table = {
+      type: 'table',
+      value: '',
+      width: totalWidth,
+      colgroup: columns.map((col) => ({ width: Number(col.width || DEFAULT_STYLES.COLUMN_WIDTH) })),
+      trList: []
+    };
+
+    let templateHeaderTdStyle = null;
+    let templateDataTdStyle = null;
+
+    if (templateTable?.trList?.length > 0) {
+      const headerTd = templateTable.trList[0]?.tdList?.[0];
+      if (headerTd) {
+        const { value, colspan, rowspan, rowFlex, ...styleProps } = headerTd;
+        templateHeaderTdStyle = styleProps;
+      }
+
+      const dataTd = templateTable.trList[1]?.tdList?.[0] || headerTd;
+      if (dataTd) {
+        const { value, colspan, rowspan, rowFlex, ...styleProps } = dataTd;
+        templateDataTdStyle = styleProps;
+      }
+    }
+
+    table.trList.push({
+      height: 30,
+      tdList: columns.map((col) => {
+        const cell = {
+          colspan: 1,
+          rowspan: 1,
+          rowFlex: defaultStyle.headerAlign || DEFAULT_STYLES.HEADER_ALIGN,
+          value: [createTextValue(col.label, {
+            fontSize: col.fontSize,
+            bold: defaultStyle.headerBold !== undefined ? defaultStyle.headerBold : DEFAULT_STYLES.HEADER_BOLD,
+            color: col.color
+          })]
+        };
+
+        return Object.assign(cell, templateHeaderTdStyle || {}, {
+          rowFlex: defaultStyle.headerAlign || DEFAULT_STYLES.HEADER_ALIGN,
+          value: cell.value
+        });
+      })
+    });
+
+    dataRows.forEach((row) => {
+      table.trList.push({
+        height: 30,
+        tdList: columns.map((col) => {
+          const cellStyle = applyCellStyleRules(row[col.key], col, row);
+          const cell = {
+            colspan: 1,
+            rowspan: 1,
+            rowFlex: col.align || defaultStyle.cellAlign || DEFAULT_STYLES.CELL_ALIGN,
+            value: [createTextValue(row[col.key], {
+              ...cellStyle,
+              fontSize: col.fontSize
+            })]
+          };
+
+          return Object.assign(cell, templateDataTdStyle || {}, {
+            rowFlex: col.align || defaultStyle.cellAlign || DEFAULT_STYLES.CELL_ALIGN,
+            value: cell.value
+          });
+        })
+      });
+    });
+
+    return table;
+  };
+
+  const buildEmptyTable = (config = {}) => ({
+    type: 'table',
+    colgroup: [{
+      width: config.defaultStyle?.columnWidth || DEFAULT_STYLES.COLUMN_WIDTH
+    }],
+    trList: [{
+      height: 30,
+      tdList: [{
+        colspan: 1,
+        rowspan: 1,
+        rowFlex: config.defaultStyle?.cellAlign || DEFAULT_STYLES.CELL_ALIGN,
+        value: [createTextValue('暂无数据', {
+          fontSize: config.defaultStyle?.fontSize || DEFAULT_STYLES.FONT_SIZE
+        })]
+      }]
+    }]
+  });
+
+  const renderDynamicTable = (tableElement, dataObj) => {
+    const dynamicTableConfig = tableElement.extension?.extend?.dynamicTableConfig;
+
+    if (!dynamicTableConfig?.isDynamic) {
+      return tableElement;
+    }
+
+    try {
+      const columns = getColumnConfigurations(dynamicTableConfig.config || {}, dataObj);
+      if (columns.length === 0) {
+        return buildEmptyTable(dynamicTableConfig.config);
+      }
+
+      const dataRows = getDataRows(dynamicTableConfig.config || {}, dataObj);
+      const table = buildTableStructure(columns, dataRows, dynamicTableConfig.config || {}, tableElement);
+      const { trList: _trList, colgroup: _colgroup, ...otherProps } = tableElement;
+      Object.assign(table, otherProps);
+
+      if (tableElement.extension) {
+        table.extension = tableElement.extension;
+      }
+
+      return table;
+    } catch (error) {
+      console.error('[renderDynamicTable] 渲染失败:', error);
+      return buildEmptyTable(dynamicTableConfig?.config);
+    }
+  };
 
   /**
    * 判断表格行是否为动态行
@@ -115,6 +501,14 @@ export function useCanvasRenderer() {
     };
   };
 
+  const getDynamicRowAttrForPagination = (tr) => {
+    if (!isDynamicTr(tr)) {
+      return null;
+    }
+
+    return dynamicTrAttr(tr);
+  };
+
   /**
    * 渲染模板到指定容器
    * @param {Object} editorData - 模板数据
@@ -135,166 +529,218 @@ export function useCanvasRenderer() {
     replaceImage,
     splitConfig = null
   ) => {
-    // 如果有 splitConfig，对数据进行多列裁剪
-    if (splitConfig && splitConfig.groupLine) {
-      // 注意：这里不需要重新赋值，因为 splitDataForColumns 已经在外部调用
+    const tplData = editorData.data;
+    const sourceMainList = cloneDeep(tplData.main || []);
+    const paginationPlan = buildPaginationPlan(
+      sourceMainList,
+      dataObj,
+      splitConfig,
+      getDynamicRowAttrForPagination
+    );
+    const effectivePageCount = Math.min(paginationPlan.pageCount, MAX_AUTO_RENDER_PAGES);
+    const shouldPaginate = paginationPlan.pageCount > 1;
+    console.log('[pagination] 渲染分页计划:', paginationPlan);
+
+    if (paginationPlan.pageCount > MAX_AUTO_RENDER_PAGES) {
+      const message = `数据量过大，当前最多自动展开 ${MAX_AUTO_RENDER_PAGES} 页，已仅展示前 ${MAX_AUTO_RENDER_PAGES} 页。`;
+      console.warn('[renderTemplateToContainer]', message, paginationPlan);
+      ElMessage.warning(message);
+    }
+
+    if (splitConfig?.groupLine) {
       console.log('使用裁剪配置:', splitConfig);
     }
 
-    const tplData = editorData.data;
-    
-    // 处理表格动态行
-    const mainReList = [];
-    for (const item of tplData.main) {
-      if (item.type === 'table') {
-        const colneTable = cloneDeep(item);
-        colneTable.trList = [];
-        
-        for (const tr of item.trList) {
-          const isDynamic = isDynamicTr(tr);
-          
-          if (isDynamic) {
-            const trAttr = dynamicTrAttr(tr);
-            
-            // 根据 columnIndex 选择对应的数据源
-            let actualDataSource = trAttr.dataSource;
-            if (trAttr.columnIndex !== undefined && trAttr.columnIndex !== null) {
-              actualDataSource = `${trAttr.dataSource}_col${trAttr.columnIndex}`;
-              console.log(`列 ${trAttr.columnIndex} 使用数据源: ${actualDataSource}`);
-            }
-            
-            const dataSet = dataObj[actualDataSource];
-            
-            // 根据 isFlatArray 标志决定如何获取数据列表
-            let dataList;
-            if (trAttr.isFlatArray) {
-              // 平铺模式：数据源本身就是要遍历的数组
-              dataList = dataSet || [];
-            } else {
-              // 嵌套模式：从数组第一条记录中获取子数组
-              const mainKey = trAttr.mainKey;
-              dataList = (dataSet && dataSet.length > 0) ? (dataSet[0][mainKey] || []) : [];
-            }
-            
-            const minRows = trAttr.minRows || 0;
-            
-            // ============================
-            // 检查是否为多列模式
-            // ============================
-            const hasMultipleColumns = trAttr.itemColumnIndices.some(idx => idx !== null && idx !== undefined);
-            
-            if (hasMultipleColumns) {
-              // ============================
-              // ========== 多列模式 =========
-              // ============================
-              // 找出所有不同的 columnIndex
-              const uniqueColumnIndices = [...new Set(trAttr.itemColumnIndices.filter(idx => idx !== null && idx !== undefined))];
-              console.log('多列模式，列索引:', uniqueColumnIndices);
-              
-              // 获取每列的数据
-              const columnDataLists = {};
-              for (const colIdx of uniqueColumnIndices) {
-                const colDataSource = `${trAttr.dataSource}_col${colIdx}`;
-                const colDataSet = dataObj[colDataSource];
-                if (trAttr.isFlatArray) {
-                  columnDataLists[colIdx] = colDataSet || [];
-                } else {
-                  const mainKey = trAttr.mainKey;
-                  columnDataLists[colIdx] = (colDataSet && colDataSet.length > 0) ? (colDataSet[0][mainKey] || []) : [];
-                }
-                console.log(`列 ${colIdx} 数据源: ${colDataSource}, 数据量: ${columnDataLists[colIdx].length}`);
+    if (shouldPaginate) {
+      dataObj = splitDataForColumns(dataObj, paginationPlan);
+    }
+
+    const renderMainList = (mainList, columnOffsets = {}) => {
+      const mainReList = [];
+
+      for (const item of mainList) {
+        if (item.type === 'table') {
+          const isDynamicTable = item.extension?.extend?.dynamicTableConfig?.isDynamic;
+          if (isDynamicTable) {
+            mainReList.push(renderDynamicTable(item, dataObj));
+            continue;
+          }
+
+          const colneTable = cloneDeep(item);
+          colneTable.trList = [];
+
+          for (const tr of item.trList) {
+            const isDynamic = isDynamicTr(tr);
+
+            if (isDynamic) {
+              const trAttr = dynamicTrAttr(tr);
+
+              // 根据 columnIndex 选择对应的数据源
+              let actualDataSource = trAttr.dataSource;
+              if (paginationPlan.pageCount > 1) {
+                const pageColumnIndex = trAttr.columnIndex !== undefined && trAttr.columnIndex !== null
+                  ? trAttr.columnIndex
+                  : 0;
+                actualDataSource = getPagedColumnDataSource(
+                  trAttr.dataSource,
+                  pageColumnIndex,
+                  columnOffsets
+                );
+                console.log(`列 ${pageColumnIndex} 使用数据源: ${actualDataSource}`);
+              } else if (trAttr.columnIndex !== undefined && trAttr.columnIndex !== null) {
+                console.log(`列 ${trAttr.columnIndex} 使用原始数据源: ${actualDataSource}`);
               }
-              
-              // 找出最大行数
-              const maxDataLength = Math.max(...Object.values(columnDataLists).map(list => list.length), 0);
-              const effectiveMinRows = Math.max(minRows, maxDataLength);
-              console.log(`多列模式行数计算: minRows=${minRows}, maxDataLength=${maxDataLength}, effectiveMinRows=${effectiveMinRows}`);
-              
-              // 按行遍历生成数据
-              for (let rowIdx = 0; rowIdx < effectiveMinRows; rowIdx++) {
-                const cloneTr = cloneDeep(tr);
-                cloneTr.tdList = [];
-                
-                for (let i = 0; i < trAttr.itemKeys.length; i++) {
-                  const path = trAttr.itemKeys[i];
-                  const key = path.includes('.') ? path.split(".")[1] : path;
-                  const td = trAttr.itemTds[i];
-                  const cloneTd = cloneDeep(td);
-                  const tdColumnIndex = trAttr.itemColumnIndices[i];
-                  
-                  if (td.value[0] && key && tdColumnIndex !== null && tdColumnIndex !== undefined) {
-                    // 根据该单元格的 columnIndex 获取对应数据
-                    const tdDataList = columnDataLists[tdColumnIndex] || [];
-                    const record = tdDataList[rowIdx];
-                    if (record && record[key] !== undefined) {
+
+              const dataSet = dataObj[actualDataSource];
+
+              // 根据 isFlatArray 标志决定如何获取数据列表
+              let dataList;
+              if (trAttr.isFlatArray) {
+                // 平铺模式：数据源本身就是要遍历的数组
+                dataList = dataSet || [];
+              } else {
+                // 嵌套模式：从数组第一条记录中获取子数组
+                const mainKey = trAttr.mainKey;
+                dataList = (dataSet && dataSet.length > 0) ? (dataSet[0][mainKey] || []) : [];
+              }
+
+              const minRows = trAttr.minRows || 0;
+
+              // ============================
+              // 检查是否为多列模式
+              // ============================
+              const hasMultipleColumns = trAttr.itemColumnIndices.some(idx => idx !== null && idx !== undefined);
+
+              if (hasMultipleColumns) {
+                // ============================
+                // ========== 多列模式 =========
+                // ============================
+                // 找出所有不同的 columnIndex
+                const uniqueColumnIndices = [...new Set(trAttr.itemColumnIndices.filter(idx => idx !== null && idx !== undefined))];
+                console.log('多列模式，列索引:', uniqueColumnIndices);
+
+                // 获取每列的数据
+                const columnDataLists = {};
+                for (const colIdx of uniqueColumnIndices) {
+                  const colDataSource = getPagedColumnDataSource(
+                    trAttr.dataSource,
+                    colIdx,
+                    columnOffsets
+                  );
+                  const colDataSet = dataObj[colDataSource];
+                  if (trAttr.isFlatArray) {
+                    columnDataLists[colIdx] = colDataSet || [];
+                  } else {
+                    const mainKey = trAttr.mainKey;
+                    columnDataLists[colIdx] = (colDataSet && colDataSet.length > 0) ? (colDataSet[0][mainKey] || []) : [];
+                  }
+                  console.log(`列 ${colIdx} 数据源: ${colDataSource}, 数据量: ${columnDataLists[colIdx].length}`);
+                }
+
+                // 找出最大行数
+                const maxDataLength = Math.max(...Object.values(columnDataLists).map(list => list.length), 0);
+                const effectiveMinRows = Math.max(minRows, maxDataLength);
+                console.log(`多列模式行数计算: minRows=${minRows}, maxDataLength=${maxDataLength}, effectiveMinRows=${effectiveMinRows}`);
+
+                // 按行遍历生成数据
+                for (let rowIdx = 0; rowIdx < effectiveMinRows; rowIdx++) {
+                  const cloneTr = cloneDeep(tr);
+                  cloneTr.tdList = [];
+
+                  for (let i = 0; i < trAttr.itemKeys.length; i++) {
+                    const path = trAttr.itemKeys[i];
+                    const key = path.includes('.') ? path.split(".")[1] : path;
+                    const td = trAttr.itemTds[i];
+                    const cloneTd = cloneDeep(td);
+                    const tdColumnIndex = trAttr.itemColumnIndices[i];
+
+                    if (td.value[0] && key && tdColumnIndex !== null && tdColumnIndex !== undefined) {
+                      // 根据该单元格的 columnIndex 获取对应数据
+                      const tdDataList = columnDataLists[tdColumnIndex] || [];
+                      const record = tdDataList[rowIdx];
+                      if (record && record[key] !== undefined) {
+                        cloneTd.value[0].control.value.push({
+                          value: record[key] === null ? '' : record[key]
+                        });
+                      }
+                    }
+
+                    cloneTr.tdList.push(cloneTd);
+                  }
+
+                  colneTable.trList.push(cloneTr);
+                }
+              } else {
+                // ============================
+                // ========== 单列模式 =========
+                // ============================
+                // 遍历所有数据生成行
+                for (const record of dataList) {
+                  console.log("record", record);
+
+                  const cloneTr = cloneDeep(tr);
+                  cloneTr.tdList = [];
+
+                  for (let i = 0; i < trAttr.itemKeys.length; i++) {
+                    const path = trAttr.itemKeys[i];
+                    // 根据是否为平铺模式决定如何获取字段名
+                    const key = path.includes('.') ? path.split(".")[1] : path;
+                    const td = trAttr.itemTds[i];
+                    const cloneTd = cloneDeep(td);
+
+                    if (td.value[0] && key) {
                       cloneTd.value[0].control.value.push({
                         value: record[key] === null ? '' : record[key]
                       });
                     }
+
+                    cloneTr.tdList.push(cloneTd);
                   }
-                  
-                  cloneTr.tdList.push(cloneTd);
+
+                  colneTable.trList.push(cloneTr);
                 }
-                
-                colneTable.trList.push(cloneTr);
+
+                // 填充空行
+                if (minRows > 0 && dataList.length < minRows) {
+                  const need = minRows - dataList.length;
+                  for (let i = 0; i < need; i++) {
+                    colneTable.trList.push(cloneDeep(tr));
+                  }
+                }
               }
             } else {
-              // ============================
-              // ========== 单列模式 =========
-              // ============================
-              // 遍历所有数据生成行
-              for (const record of dataList) {
-                console.log("record", record);
-
-                const cloneTr = cloneDeep(tr);
-                cloneTr.tdList = [];
-                
-                for (let i = 0; i < trAttr.itemKeys.length; i++) {
-                  const path = trAttr.itemKeys[i];
-                  // 根据是否为平铺模式决定如何获取字段名
-                  const key = path.includes('.') ? path.split(".")[1] : path;
-                  const td = trAttr.itemTds[i];
-                  const cloneTd = cloneDeep(td);
-                  
-                  if (td.value[0] && key) {
-                    cloneTd.value[0].control.value.push({
-                      value: record[key] === null ? '' : record[key]
-                    });
-                  }
-                  
-                  cloneTr.tdList.push(cloneTd);
-                }
-                
-                colneTable.trList.push(cloneTr);
-              }
-              
-              // 填充空行
-              if (minRows > 0 && dataList.length < minRows) {
-                const need = minRows - dataList.length;
-                for (let i = 0; i < need; i++) {
-                  colneTable.trList.push(cloneDeep(tr));
-                }
-              }
+              // 静态行直接添加
+              colneTable.trList.push(cloneDeep(tr));
             }
-          } else {
-            // 静态行直接添加
-            colneTable.trList.push(tr);
           }
+
+          mainReList.push(colneTable);
+        } else {
+          mainReList.push(cloneDeep(item));
         }
-        
-        mainReList.push(colneTable);
-      } else {
-        mainReList.push(item);
       }
+
+      return mainReList;
+    };
+
+    const mainReList = [];
+    for (let pageIndex = 0; pageIndex < effectivePageCount; pageIndex++) {
+      if (pageIndex > 0) {
+        mainReList.push(cloneDeep(PAGE_BREAK_ELEMENT));
+      }
+
+      const columnOffsets = getColumnOffsetsForPage(paginationPlan.columnUsage, pageIndex);
+      mainReList.push(...renderMainList(sourceMainList, columnOffsets));
     }
-    
+
     tplData.main = mainReList;
-    
+
     // 替换二维码/条码
     traverse(tplData, replaceImage, dataObj, true);
     
     // 创建编辑器实例
-    const instance = new Editor(container, tplData, editorData.option);
+    const editorOptions = editorData.options || editorData.option || {};
+    const instance = new Editor(container, tplData, editorOptions);
     setControlValueList(instance, dataObj);
     instance.command.executeMode('print');
     
@@ -313,12 +759,12 @@ export function useCanvasRenderer() {
     projectCode,
     editorContainer,
     mainId,
+    searchParams = {},
     getTplTemplate,
     getDataSetData,
     setControlValueList,
     traverse,
-    replaceImage,
-    splitDataForColumns
+    replaceImage
   }) => {
     console.log('开始渲染模板分组:', templateGroups, '主记录ID:', mainId);
     
@@ -359,11 +805,13 @@ export function useCanvasRenderer() {
             baseUrl,
             projectCode,
             dataSetId,
-            {
-              tplId: templateId,
-              id: mainId,
-              labId: itemId
-            },
+            buildDataSetQueryParams({
+              dataSetId,
+              templateId,
+              mainId,
+              itemId,
+              searchParams
+            }),
             token
           );
           
@@ -379,51 +827,61 @@ export function useCanvasRenderer() {
           let newTemplateId = null;
           let parsedMaxRowsConfig = null;
           
-          // 计算所有数据集的总行数
-          let totalRows = 0;
-          for (const key in dataObj) {
-            if (dataObj.hasOwnProperty(key) && Array.isArray(dataObj[key])) {
-              totalRows += dataObj[key].length;
-            }
-          }
+          // 总行数仅作为日志和无 datasetId 配置时的兼容兜底。
+          const totalRows = getAllDataSetRowCount(dataObj);
           
           console.log('总数据行数:', totalRows);
           
           // 优先检查 noneRows 配置(数据为空时切换)
-          if (noneRows && totalRows === 0) {
-            try {
-              const noneRowsConfig = typeof noneRows === 'string' ? JSON.parse(noneRows) : noneRows;
-              console.log('noneRows 配置:', noneRowsConfig);
-              
-              if (noneRowsConfig.autoGroup === true && noneRowsConfig.changeId) {
-                shouldSwitchTemplate = true;
-                newTemplateId = noneRowsConfig.changeId;
-                console.log('数据行数为 0,切换到模板:', newTemplateId);
-              }
-            } catch (error) {
-              console.error('解析 noneRows 配置失败:', error);
+          const noneRowsConfig = parseTemplateRuleConfig(noneRows);
+          if (noneRowsConfig) {
+            const noneRowsCount = getRuleRowCount(dataObj, noneRowsConfig);
+            console.log('noneRows 配置:', noneRowsConfig);
+            console.log('noneRows 规则行数:', noneRowsCount);
+
+            if (noneRowsCount === 0 && noneRowsConfig.autoGroup === true && noneRowsConfig.changeId) {
+              shouldSwitchTemplate = true;
+              newTemplateId = noneRowsConfig.changeId;
+              console.log('数据行数为 0,切换到模板:', newTemplateId);
             }
           }
           
           // 解析 maxRows 配置
-          if (maxRows) {
-            try {
-              parsedMaxRowsConfig = typeof maxRows === 'string' ? JSON.parse(maxRows) : maxRows;
-              console.log('maxRows 配置:', parsedMaxRowsConfig);
-            } catch (error) {
-              console.error('解析 maxRows 配置失败:', error);
-            }
+          parsedMaxRowsConfig = parseTemplateRuleConfig(maxRows);
+          if (parsedMaxRowsConfig) {
+            console.log('maxRows 配置:', parsedMaxRowsConfig);
           }
+
+          const imageDataState = getDatasetImageDataState(editorData.data, dataObj);
+          const hasMissingImageData = imageDataState.hasImageBinding && !imageDataState.hasImageData;
+          let effectiveGroupLine = getEffectiveGroupLine(parsedMaxRowsConfig, imageDataState);
+          const initialPaginationPlan = effectiveGroupLine
+            ? buildPaginationPlan(
+                editorData.data?.main || [],
+                dataObj,
+                { groupLine: effectiveGroupLine },
+                getDynamicRowAttrForPagination
+              )
+            : createNoPaginationPlan('none');
+          console.log('maxRows 有效最大行数:', effectiveGroupLine || '未配置');
+          console.log('[pagination] 原模板分页计划:', initialPaginationPlan);
           
           // 检查是否需要切换模板
-          if (!shouldSwitchTemplate && parsedMaxRowsConfig && totalRows > 0) {
-            if (parsedMaxRowsConfig.autoGroup === true && parsedMaxRowsConfig.groupLine && parsedMaxRowsConfig.changeId) {
-              console.log('配置的最大行数:', parsedMaxRowsConfig.groupLine);
+          if (!shouldSwitchTemplate && parsedMaxRowsConfig) {
+            const maxRowsCount = getRuleRowCount(dataObj, parsedMaxRowsConfig);
+            console.log('maxRows 规则行数:', maxRowsCount);
+
+            if (parsedMaxRowsConfig.autoGroup === true && effectiveGroupLine && parsedMaxRowsConfig.changeId) {
+              if (hasMissingImageData && effectiveGroupLine !== Number(parsedMaxRowsConfig.groupLine)) {
+                console.log('动态图片缺值，最大行数从', parsedMaxRowsConfig.groupLine, '调整为', effectiveGroupLine);
+              } else {
+                console.log('配置的最大行数:', effectiveGroupLine);
+              }
               
-              if (totalRows > parsedMaxRowsConfig.groupLine) {
+              if (maxRowsCount > 0 && initialPaginationPlan.pageCount > 1) {
                 shouldSwitchTemplate = true;
                 newTemplateId = parsedMaxRowsConfig.changeId;
-                console.log('数据行数超过限制,切换到模板:', newTemplateId);
+                console.log('分页计划超过一页,切换到模板:', newTemplateId, initialPaginationPlan);
               }
             }
           }
@@ -437,15 +895,48 @@ export function useCanvasRenderer() {
             if (newTemplateResponse && newTemplateResponse.code === 200) {
               const newJsonContent = newTemplateResponse.data.jsonContent;
               finalEditorData = JSON.parse(newJsonContent);
+              let switchTemplateMaxRowsConfig = parsedMaxRowsConfig;
+              if (newTemplateResponse.data.maxRows) {
+                try {
+                  switchTemplateMaxRowsConfig = typeof newTemplateResponse.data.maxRows === 'string'
+                    ? parseTemplateRuleConfig(newTemplateResponse.data.maxRows)
+                    : newTemplateResponse.data.maxRows;
+                  console.log('切换模板 maxRows 配置:', switchTemplateMaxRowsConfig);
+                } catch (error) {
+                  console.error('解析切换模板 maxRows 配置失败:', error);
+                }
+              }
+              const switchImageDataState = getDatasetImageDataState(finalEditorData.data, dataObj);
+              const switchHasMissingImageData = switchImageDataState.hasImageBinding && !switchImageDataState.hasImageData;
+              const switchEffectiveGroupLine = getEffectiveGroupLine(
+                switchTemplateMaxRowsConfig,
+                switchImageDataState
+              ) || effectiveGroupLine;
+              const switchPaginationPlan = switchEffectiveGroupLine
+                ? buildPaginationPlan(
+                    finalEditorData.data?.main || [],
+                    dataObj,
+                    { groupLine: switchEffectiveGroupLine },
+                    getDynamicRowAttrForPagination
+                  )
+                : createNoPaginationPlan('none');
+              if (switchHasMissingImageData && switchEffectiveGroupLine !== Number(switchTemplateMaxRowsConfig?.groupLine)) {
+                console.log('切换模板动态图片缺值，最大行数调整为:', switchEffectiveGroupLine);
+              }
+              if (switchEffectiveGroupLine) {
+                effectiveGroupLine = switchEffectiveGroupLine;
+              }
+              splitConfig = switchEffectiveGroupLine && switchPaginationPlan.pageCount > 1
+                ? { groupLine: switchEffectiveGroupLine }
+                : null;
+              console.log('传递给新模板的裁剪配置:', splitConfig, switchPaginationPlan);
               console.log('已切换到新模板:', newTemplateId);
             }
-          }
-          
-          // 5. 如果有 groupLine 配置，进行数据裁剪
-          if (parsedMaxRowsConfig && parsedMaxRowsConfig.groupLine) {
-            splitConfig = { groupLine: parsedMaxRowsConfig.groupLine };
-            dataObj = splitDataForColumns(dataObj, parsedMaxRowsConfig.groupLine);
-            console.log('裁剪后的数据对象:', Object.keys(dataObj));
+          } else {
+            splitConfig = effectiveGroupLine && initialPaginationPlan.pageCount > 1
+              ? { groupLine: effectiveGroupLine }
+              : null;
+            console.log('原模板裁剪配置:', splitConfig, initialPaginationPlan);
           }
           
           // 6. 为每个 id 创建独立的容器

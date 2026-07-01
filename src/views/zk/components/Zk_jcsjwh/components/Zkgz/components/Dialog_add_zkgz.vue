@@ -6,26 +6,6 @@
 <template>
   <el-dialog v-model="visible" :title="dialogTitle" width="650px" :before-close="handleClose" :close-on-click-modal="false">
     <CustomForm ref="formRef" :form-data="formData" :form-config="formConfig" label-width="140px">
-      <template #ruleIds>
-        <searchSelectVal
-          v-model="formData.ruleIds"
-          placeholder="请选择仪器质控物"
-          clearable
-          class="w-full"
-          :httpFn="zkgz_getTableList"
-          :sendData="{ status: 1 }"
-          label="ruleName"
-          value="id"
-          listName="records"
-          :includeKeyword="false"
-          :disabled="false"
-          :multiple="true"
-          :defaults="[
-            ...formData.rules
-          ]"
-          @change="changeRuleIdsFunc"
-        />
-      </template>
     </CustomForm>
 
     <template #footer>
@@ -69,7 +49,7 @@ const formConfig = computed(() => [
     label: "质控规则组名称",
     span: 24,
     prop: "groupName",
-    rules: [{ required: true, message: "请输入质控规则组名称", trigger: "change" }],
+    rules: [{ required: true, message: "请选择基本质控规则后自动生成", trigger: [] }],
     attrs: { placeholder: "根据选中的基本质控规则自动生成",disabled: true }
   },
   // {
@@ -97,18 +77,29 @@ const formConfig = computed(() => [
     ]
   },
   {
-    type: "slot",
+    type: "search-select-val",
     label: "选择基本质控规则",
     span: 24,
     prop: "ruleIds",
-    rules: [{ required: true, message: "请选择基本质控规则", trigger: "change" }],
+    rules: [{ required: true, type: 'array', message: "请选择基本质控规则", trigger: [] }],
     attrs: {
       placeholder: "请选择基本质控规则",
+      clearable: true,
       multiple: true,
       collapseTags: true,
-      collapseTagsTooltip: true
+      collapseTagsTooltip: true,
+      maxCollapseTags: 5,
+      httpFn: zkgz_getTableList,
+      sendData: { status: 1 },
+      label: "ruleName",
+      value: "id",
+      listName: "records",
+      includeKeyword: false,
+      defaults: formData.rules
     },
-    options: basicRuleOptions.value
+    events: {
+      change: changeRuleIdsFunc
+    }
   },
   {
     type: "input",
@@ -158,7 +149,7 @@ const open = async (row = null) => {
     // 编辑模式，回显数据
     Object.assign(formData, {
       id: row.id,
-      groupName: row.groupName || row.ids.map((i) => i.ruleName)?.join("-"),
+      groupName: row.groupName || row.ids.map((i) => i.ruleName)?.join("/"),
       groupRuleStatus: row.groupRuleStatus,
       isDefault: row.isDefault,
       ruleIds: row.rules ? row.rules.map((r) => r.id) : [],
@@ -173,6 +164,7 @@ const open = async (row = null) => {
       groupRuleStatus: 0,
       isDefault: 1,
       ruleIds: [],
+      rules: [],
       groupDescription: ""
     });
   }
@@ -183,7 +175,7 @@ const open = async (row = null) => {
  */
 const handleSave = async () => {
   try {
-    // 表单验证
+    // 表单验证（trigger: [] 的规则只在调用 validate() 时触发，不会实时报错）
     await formRef.value.validate();
 
     // 调用保存接口
@@ -202,8 +194,9 @@ const handleSave = async () => {
 };
 //改变选择基本质控规则
 const changeRuleIdsFunc = (valu, items) => {
-  console.log("changeRuleIdsFunc", valu, items);
-  formData.groupName = items.map((item) => item.ruleName).join("-");
+  formData.groupName = items.map((item) => item.ruleName).join("/");
+  // 选择后清除验证提示（因为 trigger: [] 不会自动清除）
+  formRef.value?.clearValidate(['ruleIds', 'groupName']);
 };
 /**
  * 关闭弹框

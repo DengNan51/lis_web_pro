@@ -46,7 +46,7 @@
     </div>
     <Pagination class="px-[8px]" :total="dateil.total" :page="dateil.match.pageNum" :size="dateil.match.pageSize" @onChange="onChange" />
 
-    <FormDialog v-model="dateil.dialogVisible" :title="dateil.dialogTitle" :formData="dateil.formData" :regionTreeData="regionTreeData"  @saved="onDialogSaved" />
+    <FormDialog ref="formDialogRef" @saved="onDialogSaved" />
   </div>
 </template>
 
@@ -59,8 +59,7 @@ import {
   getPrganizationPageDetails, //  根据ID查询机构
   deletePrganization, //  删除机构
   getPrganizationEnable, //  批量启用机构
-  getPrganizationDisable, //  批量停用机构
-  getRegionTree,//获取地区树
+  getPrganizationDisable //  批量停用机构
 } from "@/api/server/xtsz/jcsjsz/jggl.js";
 import { basic_baseOrg_getOptionByJobNo } from "@/api/api.js";
 import { querySysRoleListAll } from "@/api/server/xtsz/jsqx.js";
@@ -95,13 +94,11 @@ const FORMDATA = () => {
 };
 
 const tableRef = ref();
+const formDialogRef = ref();
 const dateil = reactive({
   match: MATCH(),
   total: 0,
   tableList: [],
-  dialogVisible: false,
-  dialogTitle: "新增机构",
-  formData: FORMDATA(),
   deptIds: []
 });
 // 分页器
@@ -126,9 +123,10 @@ const seach = (reset = false) => {
 };
 // 新增
 const add = async () => {
-  dateil.formData = FORMDATA()
-  dateil.dialogTitle = "新增机构";
-  dateil.dialogVisible = true;
+  formDialogRef.value?.open({
+    title: "新增机构",
+    formData: FORMDATA()
+  });
 };
 // 编辑
 const edit = async (row) => {
@@ -139,9 +137,10 @@ const edit = async (row) => {
       res.data.orgLevel = res.data.orgLevel + ''
       res.data.status = res.data.status + ''
       let {...obj } = res.data;
-      dateil.formData = obj;
-      dateil.dialogTitle = "编辑机构";
-      dateil.dialogVisible = true;
+      formDialogRef.value?.open({
+        title: "编辑机构",
+        formData: obj
+      });
     }
   } catch (error) {
     console.error(error);
@@ -173,7 +172,6 @@ const del = (row) => {
 // 子组件保存完成回调：刷新列表并重置表单
 const onDialogSaved = async () => {
   await webSysUserPageApi();
-  dateil.formData = FORMDATA();
 };
 
 // 获取table list
@@ -196,18 +194,8 @@ async function webSysUserPageApi() {
   }
 }
 
-//获取地区树
-const regionTreeData = ref([])
-const getRegionTreeData = () => {
-getRegionTree({}).then((res) => {
-if (res.code == 200) {
-  regionTreeData.value = res.data || []
-}
-})
-}
 onMounted(() => {
-    webSysUserPageApi();
-  getRegionTreeData()
+  webSysUserPageApi();
 });
 </script>
 

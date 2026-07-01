@@ -17,6 +17,13 @@ export const ybjy_ty_ybjg_tableList = (data) => {
   });
 };
 
+// 样本检验-通用-一般结果 合并样本列表 post /sampleProcess/item/merge/list
+export const ybjy_ty_ybjg_mergeTableList = (data) => {
+  return http.request("post", "/sampleProcess/item/merge/list", {
+    data: data
+  });
+};
+
 // 样本检验-通用-一般结果 图片 post /sampleProcess/item/picture
 export const ybjy_ty_ybjg_picture = (data) => {
   return http.request("post", "/sampleProcess/item/picture", {
@@ -30,10 +37,23 @@ export const ybjy_ty_ybjg_unsetList = (data) => {
     data: data
   });
 };
+// 样本检验-微生物查询项目 post /sampleProcess/item/batchItemList
+export const ybjy_query_wsw_unsetList = (data) => {
+  return http.request("post", "/sampleProcess/item/batchItemList", {
+    data: data
+  });
+};
 
 // 样本检验-通用-一般结果 新增项目 post /sampleProcess/item/add
 export const ybjy_ty_ybjg_addItem = (data) => {
   return http.request("post", "/sampleProcess/item/add", {
+    data: data
+  });
+};
+
+// 样本检验-通用-一般结果 保存前分析参考值 post /sampleProcess/item/analyzeRef
+export const ybjy_ty_ybjg_analyzeRef = (data) => {
+  return http.request("post", "/sampleProcess/item/analyzeRef", {
     data: data
   });
 };
@@ -48,6 +68,13 @@ export const ybjy_ty_ybjg_deleteItem = (data) => {
 // 样本检验-通用-一般结果 编辑保存 post /sampleProcess/item/save
 export const ybjy_ty_ybjg_save = (data) => {
   return http.request("post", "/sampleProcess/item/save", {
+    data: data
+  });
+};
+
+// 样本检验-通用-一般结果 保存顺序 post /sampleProcess/item/saveSort
+export const ybjy_ty_ybjg_saveSort = (data) => {
+  return http.request("post", "/sampleProcess/item/saveSort", {
     data: data
   });
 };

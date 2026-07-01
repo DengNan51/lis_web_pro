@@ -27,15 +27,15 @@
             pageKey="pageNum"
             :includeKeyword="true"
             style="width: 160px"
+            :defaults="microbeDefaults"
+            @change="leftTbl?.getList({}, true)"
           />
           <span>样本类型:</span>
-          <el-select :empty-values="[null, undefined]" :value-on-clear="null" v-model="sampleType" class="w-[160px]" placeholder="请选择">
+          <el-select :empty-values="[null, undefined]" :value-on-clear="null" v-model="sampleType" class="w-[160px]" placeholder="请选择" @change="leftTbl?.getList({}, true)">
             <el-option v-for="s in dicts.sample_type" :key="s.value" :label="s.name" :value="s.value" />
           </el-select>
           <!-- 重置 -->
           <el-button plain @click="reset">重置</el-button>
-          <!-- 确认 -->
-          <el-button type="primary" @click="confirm">确认</el-button>
         </div>
       </div>
       <div class="flex gap-3 min-w-0 overflow-hidden h-[60vh] overflow-hidden">
@@ -98,6 +98,7 @@ const visible = ref(false);
 // 筛选条件
 const experimentalType = ref("1"); // 实验类型：0-实验类型, 1-MIC, 2-KB, 3-Etest, 4-稀释法
 const microbeType = ref(null); // 微生物类型
+const microbeDefaults = ref([]); // 微生物回显默认值
 const sampleType = ref(null); //样本类型
 const rightKeyword = ref(""); //抗生素名称/抗生素代码/简称
 const selectOptions = reactive({
@@ -209,26 +210,16 @@ const reset = () => {
   rightTbl.value?.getList({}, true);
 };
 
-// 确认
-const confirm = () => {
-  leftTbl.value?.getList(
-    {
-      microbeId: microbeType.value
-    },
-    true
-  );
-  rightTbl.value?.getList(
-    {
-      keyword: rightKeyword.value
-    },
-    true
-  );
-};
-
-const openDialog = () => {
+const openDialog = (selectedMicrobe) => {
   visible.value = true;
   experimentalType.value = "1";
-  microbeType.value = null;
+  if (selectedMicrobe && selectedMicrobe.id) {
+    microbeType.value = selectedMicrobe.id;
+    microbeDefaults.value = [{ id: selectedMicrobe.id, tname: selectedMicrobe.tname }];
+  } else {
+    microbeType.value = null;
+    microbeDefaults.value = [];
+  }
   sampleType.value = null;
   rightKeyword.value = "";
   nextTick(() => {

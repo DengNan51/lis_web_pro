@@ -59,7 +59,7 @@ const getList = async (params) => {
 
 const refresh = (reset = false) => tableRef.value?.getList({ keyword: query.keyword }, reset);
 
-// actions  
+// actions
 const selectedRows = ref([]);
 const onSelectionChange = (rows) => {
   selectedRows.value = rows || [];
@@ -68,7 +68,7 @@ const onSelectionChange = (rows) => {
 const onDelete = async () => {
   if (!selectedRows.value.length) return ElMessage.warning("请勾选需要删除的行");
   try {
-    await ElMessageBox.confirm("确认删除选中的微生物？", "提示", { type: "warning",cancelButtonText:'取消',confirmButtonText:'确定' });
+    await ElMessageBox.confirm("确认删除选中的微生物？", "提示", { type: "warning", cancelButtonText: "取消", confirmButtonText: "确定" });
     const ids = selectedRows.value.map((r) => r.id);
     await yqwswdz_yqwsw_del_gl({ ids });
     ElMessage.success("删除成功");
@@ -100,6 +100,16 @@ const onSave = async () => {
       ElMessage.warning("没有数据可保存");
       return;
     }
+
+    // tsort 校验只能是数字, 要提示第几行的错误, 改成for循环
+    for (let i = 0; i < tableData.length; i++) {
+      const r = tableData[i];
+      if (r.tsort !== null && r.tsort !== undefined && r.tsort !== "" && !/^\d+$/.test(String(r.tsort))) {
+        ElMessage.warning(`第${i + 1}行显示顺序只能是数字`);
+        return;
+      }
+    }
+
     await yqwswdz_yqwsw_update(tableData);
     ElMessage.success("保存成功");
     refresh(true);
@@ -107,7 +117,6 @@ const onSave = async () => {
     console.error("保存失败", e);
   }
 };
-
 
 // refresh when instrument changes
 watch(

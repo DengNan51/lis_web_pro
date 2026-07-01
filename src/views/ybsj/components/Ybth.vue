@@ -29,12 +29,12 @@
         />
 
         <span class="text-sm text-gray-600">科室选择</span>
-        <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable>
+        <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable filterable>
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
 
         <span class="text-sm text-gray-600">病区选择</span>
-        <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px]" clearable>
+        <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px]" clearable filterable>
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
         </el-select>
         <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -48,7 +48,7 @@
       <div class="flex items-center gap-2">
         <el-button type="primary" @click="handleConfig('sjwc')" v-if="businessPermission.qcl_010.paramValue != '0'">送检完成</el-button>
         <el-button @click="handleConfig('pack')">打包</el-button>
-        <el-button @click="handleConfig('ysd')">运送单</el-button>
+        <!-- <el-button @click="handleConfig('ysd')">运送单</el-button> -->
         <el-button @click="handleConfig('print_cdtm')">重打条码</el-button>
         <el-button @click="handleConfig('zf')">作废条码</el-button>
       </div>
@@ -81,8 +81,8 @@
     <!-- 打包弹框 -->
     <Dialog_db ref="dialogDbRef" :type="8" @openDeliveryDialog="handleOpenDeliveryDialog" @refresh="handleRefresh" />
 
-    <!-- 运送单弹框 -->
-    <Dialog_ysd ref="dialogYsdRef" @refresh="handleRefresh" />
+    <!-- 运送单弹框（按需求注释保留代码） -->
+    <!-- <Dialog_ysd ref="dialogYsdRef" @refresh="handleRefresh" /> -->
 
     <!-- 作废条码弹框 -->
     <Dialog_zf ref="dialogZfRef" @success="handleSearch" />
@@ -131,7 +131,8 @@ const query = reactive({
   keyword: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
   deptId: "",
-  inpIdList: ""
+  inpIdList: "",
+  wardCode: ""
 });
 
 const tagCount = ref([]);
@@ -145,13 +146,14 @@ const columns = [
   { prop: "sampleTime", label: "采样时间", width: 160 },
   { prop: "sampleUser", label: "采样人", width: 100 },
   { prop: "packageCode", label: "包装条码", width: 130 },
-  { prop: "visitNo", label: "登记号", width: 120 },
+  { prop: "patientId", label: "登记号", width: 120 },
   { prop: "patientName", label: "患者姓名", width: 100 },
   { prop: "patientSexName", label: "性别", width: 60 },
   { prop: "patientAge", label: "年龄", width: 80 },
   { prop: "sampleGroupName", label: "管型", width: 100 },
   { prop: "barCode", label: "条码号", width: 140 },
-  { prop: "applyItems", label: "申请项目", minWidth: 140, showOverflowTooltip: true },
+  { prop: "applyItems", label: "检测项目", minWidth: 140, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 140, showOverflowTooltip: true },
   { prop: "urgentFlag", label: "急", width: 80 },
   { prop: "wardName", label: "病区", minWidth: 80 },
   { prop: "applyTime", label: "申请时间", width: 160 },
@@ -219,7 +221,7 @@ const getTagCount = async () => {
 
 // 查询
 const handleSearch = () => {
-  tableRef.value?.getList({}, true);
+  tableRef.value?.getList();
   getTagCount();
 };
 
@@ -229,9 +231,11 @@ const handleReset = () => {
     visitType: "",
     keyword: "",
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
-    deptId: ""
+    deptId: "",
+    wardCode: ""
   });
-  handleSearch();
+  tableRef.value?.getList({}, true);
+  getTagCount();
 };
 
 const handleSelectionChange = (selection) => {
@@ -338,9 +342,9 @@ const handleConfig = async (action) => {
 
 // 组件挂载时加载数据
 onMounted(() => {
-  // 检查路由参数中是否有 deptId
-  if (route.query.deptId) {
-    query.wardCode = route.query.deptId;
+  // 检查路由参数中是否有 deptCode
+  if (route.query.deptCode) {
+    query.wardCode = route.query.deptCode;
     query.inpIdList = route.query.inpIdList;
     isDeptDisabled.value = true; // 禁用科室下拉框
   }

@@ -18,6 +18,24 @@
     </div>
     <div class="flex-1 min-h-0">
       <ShowTable ref="tbl" :columns="columns" :get-list-api="getListApi" :is-show-selection="true" :pagination-is-show="false" :page-size="10" @handleSelectionChange="(rows) => (selection = rows || [])">
+        <!-- 检测方法 -->
+        <template #testMethod="{ row }">
+          <el-select
+            v-if="isEditing"
+            v-model="row.testMethod"
+            class="w-full"
+            placeholder="请选择检测方法"
+            filterable
+            @change="
+              () => {
+                row.testMethodName = dicts.test_method.find((item) => item.value == row.testMethod)?.name;
+              }
+            "
+          >
+            <el-option v-for="item in dicts.test_method" :key="item.value" :label="item.name" :value="item.value" />
+          </el-select>
+          <span v-else>{{ row.testMethodName || dicts.test_method.find((item) => item.value == row.testMethod)?.name }}</span>
+        </template>
         <!-- 通道号 -->
         <template #channelNo="{ row }">
           <el-input v-if="isEditing" v-model="row.channelNo" placeholder="请输入通道号" />
@@ -44,7 +62,9 @@ import { ElMessageBox, ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import DialogGlxm from "./Dialog_glxm.vue";
 import { yqsz_yqxm_del, yqsz_yqxm_getTableList, yqsz_yqxm_updateTableItem } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { useDicts } from "@/hooks/useDicts";
 const dlgRef = ref(null);
+const { dicts } = useDicts(["test_method"]);
 const props = defineProps({
   selectedId: { type: [String, Number], default: null },
   selectedRow: { type: Object, default: () => ({}) },
@@ -61,6 +81,7 @@ const columns = [
   { prop: "itemCode", label: "项目编码", width: 120 },
   { prop: "itemName", label: "项目名称", minWidth: 160 },
   { prop: "channelNo", label: "通道号", width: 120 },
+  { prop: "testMethod", label: "检测方法", width: 120 },
   { prop: "standChannelNo", label: "备用通道号", width: 90 },
   { prop: "bothDiluentTimes", label: "双向稀释倍数", width: 140 }
 ];
