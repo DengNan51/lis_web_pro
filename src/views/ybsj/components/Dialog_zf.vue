@@ -208,7 +208,8 @@ const getUserList = async () => {
   try {
     const res = await getUserPage({
       pageSize: 9999,
-      pageNum: 1
+      pageNum: 1,
+      isCheck: 1
     });
     if (res && res.data && res.data.records) {
       userList.value = res.data.records;
