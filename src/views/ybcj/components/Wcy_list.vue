@@ -52,7 +52,7 @@
         <div class="flex items-center">
           <span class="text-sm text-gray-600">病区选择</span>
           <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px] ml-2" clearable filterable :disabled="isDeptDisabled">
-            <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
+            <el-option v-for="(item, index) in dicts.ward" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
 
@@ -92,7 +92,16 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+      <ShowTable
+        ref="tableRef"
+        :columns="columns"
+        :highlight-current-row="false"
+        :pagination-is-show="true"
+        :get-list-api="getListApi"
+        :is-show-selection="true"
+        :row-style="getRowStyle"
+        @handleSelectionChange="handleSelectionChange"
+      >
         <template #sampleTubeName="{ row }">
           <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
@@ -144,6 +153,7 @@ import { useSso } from "@/stores/sso.js";
 const store_sso = useSso();
 const { dicts } = useDicts([
   "dept", //科室
+  "ward", //病区
   "visitType" //就诊类型
 ]);
 const route = useRoute();
