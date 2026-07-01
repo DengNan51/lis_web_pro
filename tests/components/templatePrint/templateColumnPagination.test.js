@@ -83,6 +83,63 @@ test("pagination plan uses nested detail row length and dynamic columns", () => 
   });
 });
 
+test("pagination plan does not auto estimate rows without groupLine", () => {
+  const mainList = [{
+    type: "table",
+    trList: [
+      { id: "header-row", height: 30 },
+      { id: "dynamic-row", height: 30 }
+    ]
+  }];
+  const dataObj = {
+    detailRows: Array.from({ length: 35 }, (_, index) => ({ index }))
+  };
+  const getDynamicRowAttr = (row) => row.id === "dynamic-row"
+    ? {
+        dataSource: "detailRows",
+        itemColumnIndices: [0, 1]
+      }
+    : null;
+
+  const plan = buildPaginationPlan(mainList, dataObj, null, getDynamicRowAttr);
+
+  assert.deepEqual(plan, createNoPaginationPlan("none"));
+});
+
+test("configured single page plan still supports splitting data into dynamic columns", () => {
+  const mainList = [{
+    type: "table",
+    trList: [{ id: "dynamic-row" }]
+  }];
+  const dataObj = {
+    report: [{
+      patientName: "A",
+      rows: Array.from({ length: 12 }, (_, index) => ({ index }))
+    }]
+  };
+  const getDynamicRowAttr = (row) => row.id === "dynamic-row"
+    ? {
+        dataSource: "report",
+        mainKey: "rows",
+        isFlatArray: false,
+        itemColumnIndices: [0, 1]
+      }
+    : null;
+
+  const plan = buildPaginationPlan(mainList, dataObj, { groupLine: 10 }, getDynamicRowAttr);
+  const result = splitDataForColumns(dataObj, plan);
+
+  assert.equal(plan.reason, "none");
+  assert.equal(plan.pageCount, 1);
+  assert.equal(plan.rowsPerColumn, 10);
+  assert.equal(plan.columnsPerPage, 2);
+  assert.deepEqual(plan.columnUsage, {
+    report: 2
+  });
+  assert.deepEqual(result.report_col0[0].rows.map((row) => row.index), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(result.report_col1[0].rows.map((row) => row.index), [10, 11]);
+});
+
 test("split data for columns supports nested detail arrays", () => {
   const dataObj = {
     report: [{

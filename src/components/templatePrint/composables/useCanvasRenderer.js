@@ -538,7 +538,7 @@ export function useCanvasRenderer() {
       getDynamicRowAttrForPagination
     );
     const effectivePageCount = Math.min(paginationPlan.pageCount, MAX_AUTO_RENDER_PAGES);
-    const shouldPaginate = paginationPlan.pageCount > 1;
+    const shouldSplitData = Boolean(paginationPlan.rowsPerColumn) && paginationPlan.columnsPerPage > 1;
     console.log('[pagination] 渲染分页计划:', paginationPlan);
 
     if (paginationPlan.pageCount > MAX_AUTO_RENDER_PAGES) {
@@ -551,7 +551,7 @@ export function useCanvasRenderer() {
       console.log('使用裁剪配置:', splitConfig);
     }
 
-    if (shouldPaginate) {
+    if (shouldSplitData) {
       dataObj = splitDataForColumns(dataObj, paginationPlan);
     }
 
@@ -577,7 +577,7 @@ export function useCanvasRenderer() {
 
               // 根据 columnIndex 选择对应的数据源
               let actualDataSource = trAttr.dataSource;
-              if (paginationPlan.pageCount > 1) {
+              if (shouldSplitData) {
                 const pageColumnIndex = trAttr.columnIndex !== undefined && trAttr.columnIndex !== null
                   ? trAttr.columnIndex
                   : 0;
@@ -926,14 +926,14 @@ export function useCanvasRenderer() {
               if (switchEffectiveGroupLine) {
                 effectiveGroupLine = switchEffectiveGroupLine;
               }
-              splitConfig = switchEffectiveGroupLine && switchPaginationPlan.pageCount > 1
+              splitConfig = switchEffectiveGroupLine
                 ? { groupLine: switchEffectiveGroupLine }
                 : null;
               console.log('传递给新模板的裁剪配置:', splitConfig, switchPaginationPlan);
               console.log('已切换到新模板:', newTemplateId);
             }
           } else {
-            splitConfig = effectiveGroupLine && initialPaginationPlan.pageCount > 1
+            splitConfig = effectiveGroupLine
               ? { groupLine: effectiveGroupLine }
               : null;
             console.log('原模板裁剪配置:', splitConfig, initialPaginationPlan);
