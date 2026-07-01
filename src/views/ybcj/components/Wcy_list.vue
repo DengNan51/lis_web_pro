@@ -44,14 +44,14 @@
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
-          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable filterable>
+          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable filterable :disabled="isDeptDisabled">
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">病区选择</span>
-          <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px] ml-2" clearable filterable>
+          <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px] ml-2" clearable filterable :disabled="isDeptDisabled">
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
@@ -151,7 +151,7 @@ const tableRef = ref();
 const selectedRows = ref([]);
 const activeStatus = ref("all");
 
-// 控制科室下拉框是否禁用
+// 路由携带科室参数时，限制用户手动切换科室和病区
 const isDeptDisabled = ref(false);
 
 const query = reactive({
@@ -483,7 +483,7 @@ onMounted(() => {
     query.wardCode = route.query.deptCode;
     query.inpIdList = route.query.inpIdList;
 
-    isDeptDisabled.value = true; // 禁用科室下拉框
+    isDeptDisabled.value = true;
   }
 
   handleSearch();
