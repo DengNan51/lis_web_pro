@@ -1,12 +1,22 @@
 <template>
-  <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px" :close-on-click-modal="false"
-    @close="handleClose">
+  <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px" :close-on-click-modal="false" @close="handleClose">
     <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
       <!-- 审核人下拉选择 -->
       <el-form-item label="审核人" prop="username" class="relative">
-        <searchSelectVal v-model="form.username" placeholder="请选择" clearable :httpFn="getUserListByGroup"
-          :sendData="{ status: 1 }" label="name" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum"
-          :includeKeyword="true" :defaults="reviewerDefaults" />
+        <searchSelectVal
+          v-model="form.username"
+          placeholder="请选择"
+          clearable
+          :httpFn="getUserListByGroup"
+          :sendData="{ status: 1, isCheck: 1 }"
+          label="name"
+          value="id"
+          listName="records"
+          pageSizeKey="pageSize"
+          pageKey="pageNum"
+          :includeKeyword="true"
+          :defaults="reviewerDefaults"
+        />
       </el-form-item>
 
       <!-- 审核人密码 -->
