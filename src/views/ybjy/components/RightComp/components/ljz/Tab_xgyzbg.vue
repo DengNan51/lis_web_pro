@@ -253,7 +253,7 @@ const getStatusType = (status) => {
     3: "success",
     4: "success"
   };
-  return typeMap[status] || "";
+  return typeMap[status] || null;
 };
 
 // 切换展开/收起
