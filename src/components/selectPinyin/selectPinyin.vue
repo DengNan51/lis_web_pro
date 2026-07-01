@@ -1,6 +1,5 @@
 <script setup>
-import { debounce } from "lodash";
-import { computed, onBeforeUnmount, ref, useAttrs } from "vue";
+import { computed, ref, useAttrs } from "vue";
 import { pinyin } from "pinyin-pro";
 
 defineOptions({
@@ -23,11 +22,11 @@ const props = defineProps({
 });
 
 const attrs = useAttrs();
-const keyword = ref("");
 const modelValue = defineModel({
   type: [String, Number, Array, Object, Boolean],
   default: null
 });
+const keyword = ref("");
 
 // 生成拼音搜索文本，支持中文、全拼、首字母同时匹配
 const getSearchText = (option) => {
@@ -42,46 +41,43 @@ const getSearchText = (option) => {
   return `${text}|${fullPinyin}|${firstLetter}`.toLowerCase();
 };
 
-// 防抖更新关键字，减少频繁筛选带来的卡顿
-const updateKeyword = debounce((value) => {
-  keyword.value = value ? String(value).trim().toLowerCase() : "";
-}, 500);
-
-// 自定义过滤逻辑，支持中文、全拼、首字母搜索
-const filterMethod = (value) => {
-  // 输入防抖，减少频繁筛选带来的卡顿
-  updateKeyword(value);
-};
-
-// 根据关键字返回当前可见选项
-const displayOptions = computed(() => {
-  if (!keyword.value) {
-    return props.options;
-  }
-  return props.options.filter((option) => {
-    return getSearchText(option).includes(keyword.value);
+// 预处理选项搜索字段，避免筛选时重复进行拼音转换
+const searchOptions = computed(() => {
+  return props.options.map((option) => {
+    return {
+      ...option,
+      searchText: getSearchText(option)
+    };
   });
 });
 
-// 组件卸载前清理定时器，避免残留异步更新
-onBeforeUnmount(() => {
-  updateKeyword.cancel();
-});
+// 计算选项是否命中当前搜索关键字
+const getOptionVisible = (option) => {
+  if (!keyword.value) {
+    return true;
+  }
+  return option.searchText.includes(keyword.value);
+};
+
+// 更新当前搜索关键字，交给本地预处理后的字段做匹配
+const filterMethod = (value) => {
+  keyword.value = value ? String(value).toLowerCase() : "";
+};
 </script>
 
 <template>
-  <el-select
-    v-model="modelValue"
-    filterable
-    :filter-method="filterMethod"
-    v-bind="attrs"
-  >
+  <el-select v-model="modelValue" filterable :filter-method="filterMethod" v-bind="attrs">
     <el-option
-      v-for="(item, index) in displayOptions"
+      v-for="(item, index) in searchOptions"
+      v-show="getOptionVisible(item)"
       :key="item?.[valueKey] ?? index"
       :label="item?.[labelKey]"
       :value="item?.[valueKey]"
-    />
+    >
+      <template #default>
+        {{ item?.[labelKey] }}
+      </template>
+    </el-option>
   </el-select>
 </template>
 
