@@ -167,43 +167,6 @@ const getNestedDataLength = (dataset, mainKeys = []) => {
   return lengths.length > 0 ? Math.max(...lengths) : 0;
 };
 
-const estimateAutoRowsPerColumn = (mainList, fallbackRowsPerColumn, getDynamicRowAttr) => {
-  const dynamicRows = [];
-
-  for (const item of mainList || []) {
-    if (item.type !== 'table') {
-      continue;
-    }
-
-    for (const tr of item.trList || []) {
-      const trAttr = typeof getDynamicRowAttr === 'function' ? getDynamicRowAttr(tr) : null;
-      if (trAttr?.dataSource) {
-        dynamicRows.push(tr);
-      }
-    }
-  }
-
-  const dynamicRow = dynamicRows[0];
-  if (!dynamicRow) {
-    return fallbackRowsPerColumn;
-  }
-
-  const rowHeight = toPositiveInteger(dynamicRow.height) || 30;
-  const dynamicTable = (mainList || []).find((item) =>
-    item.type === 'table' && (item.trList || []).some((tr) => tr === dynamicRow)
-  );
-  const fixedRowsHeight = (dynamicTable?.trList || [])
-    .filter((tr) => {
-      const trAttr = typeof getDynamicRowAttr === 'function' ? getDynamicRowAttr(tr) : null;
-      return !trAttr?.dataSource;
-    })
-    .reduce((sum, tr) => sum + (toPositiveInteger(tr.height) || rowHeight), 0);
-  const estimatedContentHeight = 720;
-  const availableHeight = Math.max(rowHeight, estimatedContentHeight - fixedRowsHeight);
-
-  return Math.max(1, Math.floor(availableHeight / rowHeight));
-};
-
 export const buildPaginationPlan = (
   mainList,
   dataObj,
@@ -221,16 +184,12 @@ export const buildPaginationPlan = (
     return createNoPaginationPlan('none');
   }
 
-  const autoRowsPerColumn = configuredRowsPerColumn
-    ? null
-    : estimateAutoRowsPerColumn(mainList, null, getDynamicRowAttr);
-  const rowsPerColumn = configuredRowsPerColumn || autoRowsPerColumn;
-
-  if (!rowsPerColumn) {
+  if (!configuredRowsPerColumn) {
     return createNoPaginationPlan('none');
   }
 
-  const reason = configuredRowsPerColumn ? 'configured' : 'auto-fit';
+  const rowsPerColumn = configuredRowsPerColumn;
+  const reason = 'configured';
   const columnUsage = {};
   const dataSources = {};
   let maxPageCount = 1;
