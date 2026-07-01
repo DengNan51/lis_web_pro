@@ -1,4 +1,5 @@
 import { jsPDF } from "jspdf";
+import { composeTopHalfA4Images, isHorizontalPrint } from "./printBookletLayout.js";
 
 const A4_PAGE_WIDTH_MM = 210;
 const A4_PAGE_HEIGHT_MM = 297;
@@ -106,15 +107,23 @@ export const buildUploadReportParams = async (canvasInstanceMap, options = {}) =
       try {
         const command = instance.command;
         const canvasOptions = command.getOptions();
-        const base64Images = await command.getImage({
-          pixelRatio: canvasOptions.printPixelRatio || 2
+        const printPixelRatio = canvasOptions.printPixelRatio || 3;
+        const imageResult = await command.getImage({
+          pixelRatio: printPixelRatio,
+          mode: "print"
         });
+        const base64Images = Array.isArray(imageResult)
+          ? imageResult.filter(Boolean)
+          : [imageResult].filter(Boolean);
 
-        if (!Array.isArray(base64Images) || base64Images.length === 0) {
+        if (base64Images.length === 0) {
           return null;
         }
 
-        const pdfBase64 = await convertImagesToPDFImpl(base64Images);
+        const reportImages = isHorizontalPrint(canvasOptions)
+          ? await composeTopHalfA4Images(base64Images)
+          : base64Images;
+        const pdfBase64 = await convertImagesToPDFImpl(reportImages);
         return {
           id,
           content: pdfBase64
