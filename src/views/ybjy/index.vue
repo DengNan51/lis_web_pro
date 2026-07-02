@@ -184,7 +184,8 @@ const leftInfoWidth = computed(() => {
 });
 
 // 左侧固定区域宽度，保持外层总宽度 = 固定区域 + 样本信息栏宽度
-const leftFixedWidth = ref(481);
+// const leftFixedWidth = ref(481 + 15);
+const leftFixedWidth = ref(496);
 
 // 左侧面板尺寸，和左侧样本信息栏宽度联动
 const splitterSize = computed(() => {
