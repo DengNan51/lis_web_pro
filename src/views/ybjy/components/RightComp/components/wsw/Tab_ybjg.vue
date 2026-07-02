@@ -13,7 +13,7 @@
           <template #resultValue="{ row }">
             <div @click="handleCellClick(row)">
               <!-- 编辑模式 -->
-              <el-input v-model="row.resultValue" type="textarea" :autosize="{ minRows: 1, maxRows: 10 }" class="w-full" autofocus @keyup.esc="handleCellCancel(row)" @click.stop />
+              <el-input :model-value="getResultValueInputValue(row.resultValue)" type="textarea" :autosize="{ minRows: 1, maxRows: 10 }" class="w-full" autofocus @update:model-value="(value) => handleResultValueInput(row, value)" @keyup.esc="handleCellCancel(row)" @click.stop />
               <!-- v-if="editingCellId === row.id"  -->
               <!-- @blur="handleCellBlur(row)" -->
               <!-- @keyup.enter="handleCellBlur(row)" -->
@@ -282,6 +282,27 @@ const handleAddItemSuccess = async () => {
 };
 
 // ========== 单元格编辑功能 ==========
+/**
+ * 报告值转输入框值，将 \n 字符串转换为真实换行
+ */
+const getResultValueInputValue = (value) => {
+  if (!value) {
+    return value;
+  }
+  return value.replaceAll("\\n", "\n");
+};
+
+/**
+ * 输入框值回写报告值，将真实换行转换为 \n 字符串
+ */
+const handleResultValueInput = (row, value) => {
+  if (!value) {
+    row.resultValue = value;
+    return;
+  }
+  row.resultValue = value.replaceAll("\r\n", "\n").replaceAll("\n", "\\n");
+};
+
 /**
  * 点击单元格进入编辑模式
  */
