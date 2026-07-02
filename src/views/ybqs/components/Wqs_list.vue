@@ -6,7 +6,7 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-input v-model="query.keyword" placeholder="条码号/包裹号" clearable class="w-[240px]" @keyup.enter="handleSearch"></el-input>
+        <el-input ref="keywordInputRef" v-model="query.keyword" placeholder="条码号/包裹号" clearable class="w-[240px]" @keyup.enter="handleSearch"></el-input>
         <span class="text-sm text-gray-600">送检时间</span>
         <el-date-picker v-model="query.deliveryDate" type="datetimerange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]" :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]" />
 
@@ -111,6 +111,7 @@ const { dicts } = useDicts([
 
 const tableRef = ref();
 const selectedRows = ref([]);
+const keywordInputRef = ref();
 const dialogYbqsRef = ref(); //样本签收
 const dialogYsdRef = ref(); //运送单弹窗
 const dialogThbbRef = ref(); //退回标本弹窗
@@ -212,6 +213,10 @@ const handleSearch = () => {
 
 // 扫码枪识别成功后，直接回填查询条件并触发当前页查询
 const handleBarcodeScan = (event) => {
+  // 仅在条码输入框获取焦点时，才回填扫码结果
+  if (document.activeElement != keywordInputRef.value?.input) {
+    return;
+  }
   query.keyword = event.value;
   handleSearch();
 };
