@@ -6,7 +6,7 @@
         <!-- 单选 复选 -->
         <el-checkbox v-model="receiveForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增" class="mr-[25px]" @change="handleAutoIncrementChange" />
         <!-- 样本号 -->
-        <el-input v-model="receiveForm.sampleNo" placeholder="样本号" class="receive-sample-no" :disabled="receiveForm.autoIncrement == 0" @blur="handleSampleNoBlur" />
+        <el-input ref="sampleNoInputRef" v-model="receiveForm.sampleNo" placeholder="样本号" class="receive-sample-no" :disabled="receiveForm.autoIncrement == 0" @blur="handleSampleNoBlur" />
         <el-input v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="receive-barcode" :suffix-icon="Search"></el-input>
         <el-checkbox v-model="receiveForm.downward" :true-value="1" :false-value="0" label="向下" class="mr-[4px]" :disabled="receiveForm.autoIncrement === 1" />
         <el-checkbox v-model="receiveForm.refresh" :true-value="1" :false-value="0" label="刷新" class="mr-[4px]" />
@@ -335,6 +335,7 @@ import { Search, ArrowDown, InfoFilled, Rank } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import { debounce } from "lodash-es";
+import { useKeyboardBarcodeScanner } from "@/hooks/useKeyboardBarcodeScanner";
 
 import {
   getCurrentUserCheckGroup, //获取当前用户检验组
@@ -388,6 +389,7 @@ const props = defineProps({
 const emit = defineEmits(["rowClick", "selectionChange", "contextmenu-action", "filterChange"]);
 const tableRef = ref();
 const ybBaseInfoRef = ref(); // YbBaseInfo 组件引用
+const sampleNoInputRef = ref();
 const skipSampleNoBlurOnce = ref(false); // 回车后阻止紧随其后的重复失焦请求
 const activeCollapse = ref([]);
 const searchTitleRef = ref(null);
@@ -946,6 +948,26 @@ const handleReceive = async () => {
     // ElMessage.error("核收失败: " + (error.message || "未知错误"));
   }
 };
+
+// 扫码枪识别到样本号后，直接回填并触发核收
+const handleSampleNoScan = async (event) => {
+  if (receiveForm.autoIncrement == 0 || !event?.value) {
+    return;
+  }
+
+  const inputEl = sampleNoInputRef.value?.input;
+  if (document.activeElement !== inputEl) {
+    return;
+  }
+
+  receiveForm.sampleNo = event.value;
+  skipSampleNoBlurOnce.value = true;
+  await handleReceive();
+};
+
+useKeyboardBarcodeScanner({
+  onScan: handleSampleNoScan
+});
 // 监听 groupId 变化：清空核收表单输入并重新获取数据
 watch(
   () => props.groupId,
