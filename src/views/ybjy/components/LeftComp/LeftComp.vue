@@ -6,7 +6,7 @@
         <!-- 单选 复选 -->
         <el-checkbox v-model="receiveForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增" class="mr-[25px]" @change="handleAutoIncrementChange" />
         <!-- 样本号 -->
-        <el-input v-model="receiveForm.sampleNo" placeholder="样本号" class="receive-sample-no" :disabled="receiveForm.autoIncrement == 0" />
+        <el-input v-model="receiveForm.sampleNo" placeholder="样本号" class="receive-sample-no" :disabled="receiveForm.autoIncrement == 0" @blur="handleSampleNoBlur" @keyup.enter="handleSampleNoEnter" />
         <el-input v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="receive-barcode" :suffix-icon="Search"></el-input>
         <el-checkbox v-model="receiveForm.downward" :true-value="1" :false-value="0" label="向下" class="mr-[4px]" :disabled="receiveForm.autoIncrement === 1" />
         <el-checkbox v-model="receiveForm.refresh" :true-value="1" :false-value="0" label="刷新" class="mr-[4px]" />
@@ -339,7 +339,7 @@ import { debounce } from "lodash-es";
 import {
   getCurrentUserCheckGroup, //获取当前用户检验组
   acceptSample, // 检验确认
-  ybjy_left_generateSampleNo, // 生成样本号
+  ybjy_left_getMaxGenerateSampleNo, // 获取最大样本号
   ybjy_left_ybxxTableList, // 样本列表表格接口
   ybjy_left_totalNum, //样本总数
   ybjy_left_updateCheckGroupOrder //保存列表显示顺序
@@ -823,11 +823,32 @@ const handleSearch = debounce(() => {
 }, 500);
 
 // 获取并回填自动新增样本号
-const fetchAutoSampleNo = async () => {
-  const res = await ybjy_left_generateSampleNo(props.groupId);
+const fetchAutoSampleNo = async (inputSampleNo) => {
+  const res = await ybjy_left_getMaxGenerateSampleNo({
+    groupId: props.groupId,
+    inputSampleNo
+  });
   if (res.code == 200) {
     receiveForm.sampleNo = res.data;
   }
+};
+
+// 手动输入样本号后，失焦/回车时获取并回填最新样本号
+const syncManualSampleNo = async () => {
+  if (receiveForm.autoIncrement == 0 || !receiveForm.sampleNo || !props.groupId) {
+    return;
+  }
+  await fetchAutoSampleNo(receiveForm.sampleNo);
+};
+
+// 样本号输入框失焦事件
+const handleSampleNoBlur = async () => {
+  await syncManualSampleNo();
+};
+
+// 样本号输入框回车事件
+const handleSampleNoEnter = async () => {
+  await syncManualSampleNo();
 };
 
 // 自动新增状态变化处理
