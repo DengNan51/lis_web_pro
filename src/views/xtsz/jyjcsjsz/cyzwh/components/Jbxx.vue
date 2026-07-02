@@ -90,14 +90,36 @@ const formRef = ref();
 
 const formConfig = computed(() => [
   { type: "input", label: "采样组名称", span: 12, prop: "tname", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入名称" } },
-  { type: "select", label: "样本类型", span: 12, prop: "sampleType", rules: [{ required: true, message: "请选择", trigger: "blur" }], options: dicts.value.sample_type, attrs: { valueKey: "value", labelKey: "name" } },
-  { type: "input", label: "编码", span: 12, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入", disabled: props.selectedId } },
+  {
+    type: "select",
+    label: "样本类型",
+    span: 12,
+    prop: "sampleType",
+    rules: [{ required: true, message: "请选择", trigger: "blur" }],
+    options: dicts.value.sample_type,
+    attrs: { valueKey: "value", labelKey: "name" }
+  },
+  { type: "input", label: "编码", span: 12, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入", disabled: Boolean(props.selectedId) } },
   { type: "input", label: "简码", span: 12, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
   { type: "input", label: "快捷码", span: 12, prop: "shortCode", attrs: { placeholder: "请输入" } },
   { type: "slot", label: "采样管", span: 12, prop: "sampleTubeId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
-  { type: "input-number", label: "显示序号", span: 12, prop: "tsort", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入正整数", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
+  {
+    type: "input-number",
+    label: "显示序号",
+    span: 12,
+    prop: "tsort",
+    rules: [{ required: true, message: "请输入", trigger: "blur" }],
+    attrs: { placeholder: "请输入正整数", min: 0, step: 1, precision: 0, controlsPosition: "right" }
+  },
   { type: "slot", label: "专业", span: 12, prop: "specialtyId", rules: [{ required: true, message: "请选择", trigger: "blur" }] },
-  { type: "input-number", label: "打印份数", span: 12, prop: "printNum", rules: [{ required: false }], attrs: { placeholder: "请输入正整数", min: 0, step: 1, precision: 0, controlsPosition: "right" } },
+  {
+    type: "input-number",
+    label: "打印份数",
+    span: 12,
+    prop: "printNum",
+    rules: [{ required: false }],
+    attrs: { placeholder: "请输入正整数", min: 0, step: 1, precision: 0, controlsPosition: "right" }
+  },
   { type: "input", label: "说明", span: 12, prop: "remark", attrs: { placeholder: "请输入说明" }, rules: [{ required: false }] },
   { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } }
 ]);
@@ -122,11 +144,7 @@ watch(
   () => props.leftTableItem,
   (row) => {
     formRef.value?.clearValidate?.();
-    if (row && row.id) {
-      Object.assign(form, { ...emptyForm, ...row });
-    } else {
-      Object.assign(form, { ...emptyForm });
-    }
+    Object.assign(form, { ...emptyForm, ...row });
   },
   { immediate: true, deep: true }
 );

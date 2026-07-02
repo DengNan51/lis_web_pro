@@ -182,24 +182,7 @@ const leftFormConfig = computed(() => [
     prop: "orgCode",
     span: 24,
     labelPosition: "left",
-    labelWidth: 140,
-    rules: [
-      {
-        required: true,
-        validator: (rule, value, callback) => {
-          if (!leftForm.orgCodeType) {
-            callback(new Error("请选择机构类型"));
-          } else if (!leftForm.orgCode) {
-            callback(new Error("请输入机构编码"));
-          } else if (!leftForm.orgCodeSubLength) {
-            callback(new Error("请输入位数"));
-          } else {
-            callback();
-          }
-        },
-        trigger: "change"
-      }
-    ]
+    labelWidth: 140
   },
   { type: "slot", label: `条码号日期`, prop: "dateFormat", span: 24, labelPosition: "left", labelWidth: 140, rules: [{ required: true, message: "请选择日期格式", trigger: "blur" }] },
   {
@@ -248,24 +231,7 @@ const rightFormConfig = computed(() => [
     prop: "orgCode",
     span: 24,
     labelPosition: "left",
-    labelWidth: 140,
-    rules: [
-      {
-        required: true,
-        validator: (rule, value, callback) => {
-          if (!rightForm.orgCodeType) {
-            callback(new Error("请选择机构类型"));
-          } else if (!rightForm.orgCode) {
-            callback(new Error("请输入机构编码"));
-          } else if (!rightForm.orgCodeSubLength) {
-            callback(new Error("请输入位数"));
-          } else {
-            callback();
-          }
-        },
-        trigger: "change"
-      }
-    ]
+    labelWidth: 140
   },
   {
     type: "input",
@@ -331,21 +297,6 @@ const createFormData = (defaults = {}) => {
   });
 };
 
-// 创建机构自定义校验函数
-const createJgValidator = (formData) => {
-  return (rule, value, callback) => {
-    if (!formData.orgCodeType) {
-      callback(new Error("请选择机构类型"));
-    } else if (!formData.orgCode) {
-      callback(new Error("请输入机构编码"));
-    } else if (!formData.orgCodeSubLength) {
-      callback(new Error("请输入位数"));
-    } else {
-      callback();
-    }
-  };
-};
-
 // 条码号长度校验器（字符长度12-20）
 const barCodeLengthValidator = (rule, value, callback) => {
   if (!value) {
@@ -372,7 +323,7 @@ const createFormConfig = (block) => {
       labelPosition: "left",
       rules: [{ required: true, validator: barCodeLengthValidator, trigger: "blur" }]
     },
-    { type: "slot", label: `条码机构`, prop: "orgCode", span: 24, labelPosition: "left", rules: [{ required: true, validator: createJgValidator(block.formData), trigger: "change" }] },
+    { type: "slot", label: `条码机构`, prop: "orgCode", span: 24, labelPosition: "left" },
     {
       type: "slot",
       label: `就诊类型前缀`,

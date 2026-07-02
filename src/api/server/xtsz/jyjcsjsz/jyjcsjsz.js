@@ -92,6 +92,10 @@ export const cyzwh_changeStatus = (data) => {
     data: data
   });
 };
+// 获取下一个编码
+export const cyzwh_getNextCode = () => {
+  return http.request("get", "/pubSampleGroup/nextCode");
+};
 
 //采样组关联项目
 //新增
