@@ -31,7 +31,7 @@
         <div class="flex items-center">
           <span class="text-sm text-gray-600 flex-shrink-0">姓名</span>
           <searchSelectVal
-            v-model="query.patientName"
+            v-model="query.fuzzyKeyword"
             placeholder="请选择姓名"
             clearable
             class="!w-[200px] ml-2 flex-shrink-0"
@@ -44,8 +44,7 @@
             pageSizeKey="pageSize"
             pageKey="pageNum"
             :includeKeyword="true"
-            :defaults="query.patientName ? [{ patientName: query.patientName }] : []"
-            @change="handlePatientNameChange"
+            :defaults="query.fuzzyKeyword ? [{ patientName: query.fuzzyKeyword }] : []"
           />
         </div>
 
@@ -187,7 +186,7 @@ const isDeptDisabled = ref(false);
 const query = reactive({
   visitType: "",
   keyword: "",
-  patientName: "",
+  fuzzyKeyword: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
   dept: "",
   inpIdList: "",
@@ -299,17 +298,13 @@ const getPatientNameList = async (params) => {
   };
 };
 
-// 姓名切换时同步主查询关键字
-const handlePatientNameChange = (val) => {
-  query.patientName = val || "";
-};
-
 // 获取列表数据
 const getListApi = async (params) => {
   const obj = {
     pageNum: params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
-    keyword: query.patientName || query.keyword,
+    keyword: query.keyword,
+    fuzzyKeyword: query.fuzzyKeyword,
     visitType: query.visitType,
     startTime: query.dateRange?.[0],
     endTime: query.dateRange?.[1],
@@ -333,7 +328,8 @@ const synchronizeData = async () => {
     const obj = {
       // pageNum: params?.currentPage || 1,
       // pageSize: params?.pageSize || 20,
-      keyword: query.patientName || query.keyword,
+      keyword: query.keyword,
+      fuzzyKeyword: query.fuzzyKeyword,
       visitType: query.visitType,
       startTime: query.dateRange?.[0],
       endTime: query.dateRange?.[1],
@@ -380,7 +376,7 @@ const handleReset = () => {
   Object.assign(query, {
     visitType: "",
     keyword: "",
-    patientName: "",
+    fuzzyKeyword: "",
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
     dept: "",
     wardCode: ""
