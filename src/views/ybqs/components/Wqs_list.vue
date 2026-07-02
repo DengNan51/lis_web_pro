@@ -81,8 +81,9 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, onBeforeUnmount } from "vue";
 import { ElMessage } from "element-plus";
+import KeyboardBarcodeScanner from "@point-of-sale/keyboard-barcode-scanner";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import Dialog_ybqs from "./Dialog_ybqs.vue";
@@ -114,6 +115,7 @@ const dialogYbqsRef = ref(); //样本签收
 const dialogYsdRef = ref(); //运送单弹窗
 const dialogThbbRef = ref(); //退回标本弹窗
 const dialogQssbRef = ref(); //签收失败弹窗
+const barcodeScanner = ref();
 const query = reactive({
   keyword: "",
   deliveryDate: [dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')],
@@ -207,6 +209,16 @@ const getTagCountData = async () => {
 const handleSearch = () => {
   tableRef.value?.getList();
   getTagCountData();
+};
+
+// 扫码枪识别成功后，直接回填查询条件并触发当前页查询
+const handleBarcodeScan = (event) => {
+  if (!event?.value) {
+    return;
+  }
+
+  query.keyword = event.value;
+  handleSearch();
 };
 
 const handleSelectionChange = (selection) => {
@@ -349,7 +361,15 @@ const handelConfig = async (action) => {
 
 // 组件挂载时加载数据
 onMounted(() => {
+  barcodeScanner.value = new KeyboardBarcodeScanner();
+  barcodeScanner.value.addEventListener("barcode", handleBarcodeScan);
+  barcodeScanner.value.connect();
   handleSearch();
+});
+
+onBeforeUnmount(() => {
+  barcodeScanner.value?.disconnect();
+  barcodeScanner.value = void 0;
 });
 </script>
 
