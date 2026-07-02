@@ -37,7 +37,7 @@
             class="!w-[200px] ml-2 flex-shrink-0"
             value-key="value"
             :fetch-suggestions="getPatientNameSuggestions"
-            :trigger-on-focus="true"
+            :trigger-on-focus="false"
             @select="handlePatientNameSelect"
             @keyup.enter="handleSearch"
           />
