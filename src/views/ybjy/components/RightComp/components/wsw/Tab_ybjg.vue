@@ -70,12 +70,12 @@ const props = defineProps({
 });
 // 列控制配置
 const columnControls = ref([
-  { prop: "groupItemName", label: "组合项目", visible: true, minWidth: 120 },
+  { prop: "groupItemName", label: "组合项目", visible: true, minWidth: 100 },
   { prop: "itemName", label: "检验项目", visible: true, minWidth: 100 },
   { prop: "itemShortName", label: "简称", visible: true, width: 80 },
-  { prop: "resultValue", label: "报告值", visible: true, minWidth: 100, showOverflowTooltip: false, headerClassName: "ybjg-blue-header" },
+  { prop: "resultValue", label: "报告值", visible: true, minWidth: 200, showOverflowTooltip: false, headerClassName: "ybjg-blue-header" },
   { prop: "instrumentName", label: "检验仪器", visible: true, width: 100 },
-  { prop: "resultDescription", label: "结果说明", visible: false, minWidth: 150, headerClassName: "ybjg-blue-header" }
+  { prop: "resultDescription", label: "结果说明", visible: false, minWidth: 100, headerClassName: "ybjg-blue-header" }
 ]);
 
 const tableRef = ref();
@@ -93,32 +93,32 @@ const btnConfig = ref([
     label: "新增项目",
     type: "primary",
     onClick: () => handleAction("新增项目"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "保存",
     type: "primary",
     onClick: () => handleAction("保存"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "删除项目",
     type: "danger",
     plain: true,
     onClick: () => handleAction("删除项目"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "上移",
     plain: true,
     onClick: () => handleAction("上移"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "下移",
     plain: true,
     onClick: () => handleAction("下移"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   }
 ]);
 
