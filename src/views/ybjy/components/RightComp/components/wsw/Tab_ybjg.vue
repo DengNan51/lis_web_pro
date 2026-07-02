@@ -13,7 +13,7 @@
           <template #resultValue="{ row }">
             <div @click="handleCellClick(row)">
               <!-- 编辑模式 -->
-              <el-input v-model="row.resultValue" class="w-full" autofocus @keyup.esc="handleCellCancel(row)" @click.stop />
+              <el-input v-model="row.resultValue" type="textarea" :autosize="{ minRows: 1, maxRows: 10 }" class="w-full" autofocus @keyup.esc="handleCellCancel(row)" @click.stop />
               <!-- v-if="editingCellId === row.id"  -->
               <!-- @blur="handleCellBlur(row)" -->
               <!-- @keyup.enter="handleCellBlur(row)" -->
