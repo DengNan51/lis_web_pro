@@ -8,7 +8,7 @@
       </div>
       <!-- 中间：表格 -->
       <div class="flex-1 overflow-hidden pb-0">
-        <ShowTable ref="tableRef" :columns="columnControls" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick">
+        <ShowTable ref="tableRef" :columns="columnControls" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick" selectionWidth="30">
           <!-- 报告值列自定义 - 点击编辑 -->
           <template #resultValue="{ row }">
             <div @click="handleCellClick(row)">
