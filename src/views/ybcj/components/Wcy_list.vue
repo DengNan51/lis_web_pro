@@ -32,7 +32,7 @@
           <span class="text-sm text-gray-600 flex-shrink-0">姓名</span>
           <el-autocomplete
             v-model="query.fuzzyKeyword"
-            placeholder="请选择姓名，也可输入"
+            placeholder="请输入姓名"
             clearable
             class="!w-[200px] ml-2 flex-shrink-0"
             value-key="value"
