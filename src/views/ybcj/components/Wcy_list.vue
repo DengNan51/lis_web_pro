@@ -252,8 +252,12 @@ const getListApi = async (params) => {
     wardCode: query.wardCode
   };
 
-  // 每次列表查询前先同步 HIS 采集数据，保证查询结果最新
-  await ybcj_getSampleCollectionInfo(obj);
+  // 每次列表查询前先同步 HIS 采集数据，同步失败时也继续查询列表
+  try {
+    await ybcj_getSampleCollectionInfo(obj);
+  } catch (error) {
+    console.error("同步 HIS 采集数据失败:", error);
+  }
 
   const res = await ybcj_getTableListByStatus(obj);
   return res;
