@@ -28,25 +28,25 @@
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
         <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
-        <div class="flex items-center">
-          <span class="text-sm text-gray-600 flex-shrink-0">姓名</span>
-          <searchSelectVal
-            v-model="query.fuzzyKeyword"
-            placeholder="请选择姓名"
-            clearable
-            class="!w-[200px] ml-2 flex-shrink-0"
-            :httpFn="getPatientNameList"
-            :sendData="getPatientNameSendData()"
-            keywordName="fuzzyKeyword"
-            label="patientName"
-            value="patientName"
-            listName="records"
-            pageSizeKey="pageSize"
-            pageKey="pageNum"
-            :includeKeyword="true"
-            :defaults="query.fuzzyKeyword ? [{ patientName: query.fuzzyKeyword }] : []"
-          />
-        </div>
+        <!--<div class="flex items-center">-->
+        <!--  <span class="text-sm text-gray-600 flex-shrink-0">姓名</span>-->
+        <!--  <searchSelectVal-->
+        <!--    v-model="query.fuzzyKeyword"-->
+        <!--    placeholder="请选择姓名"-->
+        <!--    clearable-->
+        <!--    class="!w-[200px] ml-2 flex-shrink-0"-->
+        <!--    :httpFn="getPatientNameList"-->
+        <!--    :sendData="getPatientNameSendData()"-->
+        <!--    keywordName="fuzzyKeyword"-->
+        <!--    label="patientName"-->
+        <!--    value="patientName"-->
+        <!--    listName="records"-->
+        <!--    pageSizeKey="pageSize"-->
+        <!--    pageKey="pageNum"-->
+        <!--    :includeKeyword="true"-->
+        <!--    :defaults="query.fuzzyKeyword ? [{ patientName: query.fuzzyKeyword }] : []"-->
+        <!--  />-->
+        <!--</div>-->
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker
