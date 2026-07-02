@@ -1,4 +1,4 @@
-import { ref, onMounted, onBeforeUnmount } from "vue";
+import { shallowRef, markRaw, onMounted, onBeforeUnmount } from "vue";
 import KeyboardBarcodeScanner from "@point-of-sale/keyboard-barcode-scanner";
 
 /**
@@ -9,7 +9,8 @@ import KeyboardBarcodeScanner from "@point-of-sale/keyboard-barcode-scanner";
  */
 export const useKeyboardBarcodeScanner = (options = {}) => {
   const { onScan } = options;
-  const scanner = ref();
+  // 第三方类实例禁止交给 Vue 代理，避免私有字段读取报错
+  const scanner = shallowRef();
 
   // 统一处理扫码结果，页面只关心业务回调
   const handleBarcode = (event) => {
@@ -22,7 +23,7 @@ export const useKeyboardBarcodeScanner = (options = {}) => {
 
   // 初始化扫码枪监听
   const connect = () => {
-    scanner.value = new KeyboardBarcodeScanner();
+    scanner.value = markRaw(new KeyboardBarcodeScanner());
     scanner.value.addEventListener("barcode", handleBarcode);
     scanner.value.connect();
   };
