@@ -28,20 +28,6 @@
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
         <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
-        <div class="flex items-center">
-          <span class="text-sm text-gray-600 flex-shrink-0">姓名</span>
-          <el-autocomplete
-            v-model="query.fuzzyKeyword"
-            placeholder="请输入姓名"
-            clearable
-            class="!w-[200px] ml-2 flex-shrink-0"
-            value-key="value"
-            :fetch-suggestions="getPatientNameSuggestions"
-            :trigger-on-focus="true"
-            @select="handlePatientNameSelect"
-            @keyup.enter="handleSearch"
-          />
-        </div>
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker
@@ -68,6 +54,11 @@
           <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px] ml-2" clearable filterable :disabled="isDeptDisabled">
             <el-option v-for="(item, index) in dicts.ward" :key="index" :label="item.name" :value="item.value" />
           </el-select>
+        </div>
+
+        <div class="flex items-center">
+          <span class="text-sm text-gray-600 flex-shrink-0">姓名</span>
+          <el-input v-model="query.fuzzyKeyword" placeholder="模糊检索" clearable class="!w-[200px] ml-2 flex-shrink-0" @keyup.enter="handleSearch" />
         </div>
 
         <!--<el-button type="primary" @click="handleSearch">查询</el-button>-->
@@ -106,16 +97,7 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable
-        ref="tableRef"
-        :columns="columns"
-        :highlight-current-row="false"
-        :pagination-is-show="true"
-        :get-list-api="getListApi"
-        :is-show-selection="true"
-        :row-style="getRowStyle"
-        @handleSelectionChange="handleSelectionChange"
-      >
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
           <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
@@ -140,7 +122,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onBeforeUnmount } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import { useRoute } from "vue-router";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
@@ -174,7 +156,6 @@ const route = useRoute();
 const tableRef = ref();
 const selectedRows = ref([]);
 const activeStatus = ref("all");
-const patientNameSearchTimer = ref();
 
 // 路由携带科室参数时，限制用户手动切换科室和病区
 const isDeptDisabled = ref(false);
@@ -254,72 +235,6 @@ const getRowStyle = ({ row }) => {
   if (row.partialInvalidStatus == 1) return { color: "#E6A23C" }; // 部分作废
   if (row.cancelSampleTime) return { color: "#8B8B8B" }; // 已取消
   if (row.confirmBarTime) return { color: "#2BA471" }; // 条码已确认
-};
-
-// 获取列表数据
-// 姓名查询的固定筛选参数
-const getPatientNameSendData = () => {
-  return {
-    visitType: query.visitType,
-    startTime: query.dateRange?.[0],
-    endTime: query.dateRange?.[1],
-    applyDeptId: query.dept,
-    status: 0,
-    inpIdList: query.inpIdList,
-    wardCode: query.wardCode
-  };
-};
-
-// 姓名下拉远程查询
-const getPatientNameList = async (params) => {
-  const res = await ybcj_getTableListByStatus({
-    ...params,
-    status: 0
-  });
-  const records = res?.data?.records || [];
-  const patientNameMap = new Map();
-  records.forEach((item) => {
-    if (item.patientName && !patientNameMap.has(item.patientName)) {
-      patientNameMap.set(item.patientName, {
-        patientName: item.patientName
-      });
-    }
-  });
-  return {
-    ...res,
-    data: {
-      ...res.data,
-      records: Array.from(patientNameMap.values())
-    }
-  };
-};
-
-// Autocomplete 远程建议，同时保留手动输入能力
-const getPatientNameSuggestions = (keyword, callback) => {
-  if (patientNameSearchTimer.value) {
-    clearTimeout(patientNameSearchTimer.value);
-  }
-  patientNameSearchTimer.value = setTimeout(async () => {
-    const res = await getPatientNameList({
-      ...getPatientNameSendData(),
-      fuzzyKeyword: keyword,
-      pageNum: 1,
-      pageSize: 20
-    }).catch(() => null);
-    const records = res?.data?.records || [];
-    callback(
-      records.map((item) => {
-        return {
-          value: item.patientName
-        };
-      })
-    );
-  }, 300);
-};
-
-// 选中建议项时，同步姓名查询值
-const handlePatientNameSelect = (item) => {
-  query.fuzzyKeyword = item?.value || "";
 };
 
 // 获取列表数据
@@ -584,13 +499,6 @@ onMounted(() => {
   }
 
   handleSearch();
-});
-
-// 组件卸载时清理姓名查询定时器
-onBeforeUnmount(() => {
-  if (patientNameSearchTimer.value) {
-    clearTimeout(patientNameSearchTimer.value);
-  }
 });
 </script>
 
