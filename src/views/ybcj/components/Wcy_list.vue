@@ -29,14 +29,15 @@
         </el-select>
         <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
         <div class="flex items-center">
-          <span class="text-sm text-gray-600">姓名</span>
+          <span class="text-sm text-gray-600 flex-shrink-0">姓名</span>
           <searchSelectVal
             v-model="query.patientName"
             placeholder="请选择姓名"
             clearable
-            class="w-[200px] ml-2"
+            class="!w-[200px] ml-2 flex-shrink-0"
             :httpFn="getPatientNameList"
             :sendData="getPatientNameSendData()"
+            keywordName="fuzzyKeyword"
             label="patientName"
             value="patientName"
             listName="records"
