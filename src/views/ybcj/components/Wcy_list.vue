@@ -58,7 +58,7 @@
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600 flex-shrink-0">姓名</span>
-          <el-input v-model="query.fuzzyKeyword" placeholder="模糊检索" clearable class="!w-[200px] ml-2 flex-shrink-0" @keyup.enter="handleSearch" />
+          <el-input v-model="query.fuzzyKeyword" placeholder="请输入姓名" clearable class="!w-[200px] ml-2 flex-shrink-0" @keyup.enter="handleSearch" />
         </div>
 
         <!--<el-button type="primary" @click="handleSearch">查询</el-button>-->
