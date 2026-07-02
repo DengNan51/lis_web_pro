@@ -28,6 +28,25 @@
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
         <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+        <div class="flex items-center">
+          <span class="text-sm text-gray-600">姓名</span>
+          <searchSelectVal
+            v-model="query.patientName"
+            placeholder="请选择姓名"
+            clearable
+            class="w-[200px] ml-2"
+            :httpFn="getPatientNameList"
+            :sendData="getPatientNameSendData()"
+            label="patientName"
+            value="patientName"
+            listName="records"
+            pageSizeKey="pageSize"
+            pageKey="pageNum"
+            :includeKeyword="true"
+            :defaults="query.patientName ? [{ patientName: query.patientName }] : []"
+            @change="handlePatientNameChange"
+          />
+        </div>
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker
@@ -167,6 +186,7 @@ const isDeptDisabled = ref(false);
 const query = reactive({
   visitType: "",
   keyword: "",
+  patientName: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
   dept: "",
   inpIdList: "",
@@ -241,11 +261,54 @@ const getRowStyle = ({ row }) => {
 };
 
 // 获取列表数据
+// 姓名下拉的固定筛选参数
+const getPatientNameSendData = () => {
+  return {
+    visitType: query.visitType,
+    startTime: query.dateRange?.[0],
+    endTime: query.dateRange?.[1],
+    applyDeptId: query.dept,
+    status: 0,
+    inpIdList: query.inpIdList,
+    wardCode: query.wardCode
+  };
+};
+
+// 姓名下拉远程查询
+const getPatientNameList = async (params) => {
+  const res = await ybcj_getTableListByStatus({
+    ...params,
+    status: 0
+  });
+  const records = res?.data?.records || [];
+  const patientNameMap = new Map();
+  records.forEach((item) => {
+    if (item.patientName && !patientNameMap.has(item.patientName)) {
+      patientNameMap.set(item.patientName, {
+        patientName: item.patientName
+      });
+    }
+  });
+  return {
+    ...res,
+    data: {
+      ...res.data,
+      records: Array.from(patientNameMap.values())
+    }
+  };
+};
+
+// 姓名切换时同步主查询关键字
+const handlePatientNameChange = (val) => {
+  query.patientName = val || "";
+};
+
+// 获取列表数据
 const getListApi = async (params) => {
   const obj = {
     pageNum: params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
-    keyword: query.keyword,
+    keyword: query.patientName || query.keyword,
     visitType: query.visitType,
     startTime: query.dateRange?.[0],
     endTime: query.dateRange?.[1],
@@ -269,7 +332,7 @@ const synchronizeData = async () => {
     const obj = {
       // pageNum: params?.currentPage || 1,
       // pageSize: params?.pageSize || 20,
-      keyword: query.keyword,
+      keyword: query.patientName || query.keyword,
       visitType: query.visitType,
       startTime: query.dateRange?.[0],
       endTime: query.dateRange?.[1],
@@ -316,6 +379,7 @@ const handleReset = () => {
   Object.assign(query, {
     visitType: "",
     keyword: "",
+    patientName: "",
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
     dept: "",
     wardCode: ""
