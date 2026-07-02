@@ -622,7 +622,7 @@ const contextMenuItems = [
 
 // 表格列控制配置（使用后端返回字段名，默认显示前面常用列）
 const columnControls = ref([
-  { prop: "urgentFlag", label: "急", minWidth: 30, visible: true },
+  { prop: "urgentFlag", label: "急", minWidth: 45, visible: true },
   { prop: "sampleNo", label: "样本号", minWidth: 55, visible: true },
   { prop: "statusList", label: "状态", width: 160, showOverflowTooltip: false, visible: true },
   { prop: "visitTypeName", label: "就诊类型", minWidth: 70, visible: true },
