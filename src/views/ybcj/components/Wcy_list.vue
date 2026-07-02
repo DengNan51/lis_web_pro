@@ -28,25 +28,20 @@
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
         <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
-        <!--<div class="flex items-center">-->
-        <!--  <span class="text-sm text-gray-600 flex-shrink-0">姓名</span>-->
-        <!--  <searchSelectVal-->
-        <!--    v-model="query.fuzzyKeyword"-->
-        <!--    placeholder="请选择姓名"-->
-        <!--    clearable-->
-        <!--    class="!w-[200px] ml-2 flex-shrink-0"-->
-        <!--    :httpFn="getPatientNameList"-->
-        <!--    :sendData="getPatientNameSendData()"-->
-        <!--    keywordName="fuzzyKeyword"-->
-        <!--    label="patientName"-->
-        <!--    value="patientName"-->
-        <!--    listName="records"-->
-        <!--    pageSizeKey="pageSize"-->
-        <!--    pageKey="pageNum"-->
-        <!--    :includeKeyword="true"-->
-        <!--    :defaults="query.fuzzyKeyword ? [{ patientName: query.fuzzyKeyword }] : []"-->
-        <!--  />-->
-        <!--</div>-->
+        <div class="flex items-center">
+          <span class="text-sm text-gray-600 flex-shrink-0">姓名</span>
+          <el-autocomplete
+            v-model="query.fuzzyKeyword"
+            placeholder="请选择姓名，也可输入"
+            clearable
+            class="!w-[200px] ml-2 flex-shrink-0"
+            value-key="value"
+            :fetch-suggestions="getPatientNameSuggestions"
+            :trigger-on-focus="true"
+            @select="handlePatientNameSelect"
+            @keyup.enter="handleSearch"
+          />
+        </div>
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker
@@ -145,7 +140,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, onBeforeUnmount } from "vue";
 import { useRoute } from "vue-router";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
@@ -179,6 +174,7 @@ const route = useRoute();
 const tableRef = ref();
 const selectedRows = ref([]);
 const activeStatus = ref("all");
+const patientNameSearchTimer = ref();
 
 // 路由携带科室参数时，限制用户手动切换科室和病区
 const isDeptDisabled = ref(false);
@@ -261,7 +257,7 @@ const getRowStyle = ({ row }) => {
 };
 
 // 获取列表数据
-// 姓名下拉的固定筛选参数
+// 姓名查询的固定筛选参数
 const getPatientNameSendData = () => {
   return {
     visitType: query.visitType,
@@ -296,6 +292,34 @@ const getPatientNameList = async (params) => {
       records: Array.from(patientNameMap.values())
     }
   };
+};
+
+// Autocomplete 远程建议，同时保留手动输入能力
+const getPatientNameSuggestions = (keyword, callback) => {
+  if (patientNameSearchTimer.value) {
+    clearTimeout(patientNameSearchTimer.value);
+  }
+  patientNameSearchTimer.value = setTimeout(async () => {
+    const res = await getPatientNameList({
+      ...getPatientNameSendData(),
+      fuzzyKeyword: keyword,
+      pageNum: 1,
+      pageSize: 20
+    }).catch(() => null);
+    const records = res?.data?.records || [];
+    callback(
+      records.map((item) => {
+        return {
+          value: item.patientName
+        };
+      })
+    );
+  }, 300);
+};
+
+// 选中建议项时，同步姓名查询值
+const handlePatientNameSelect = (item) => {
+  query.fuzzyKeyword = item?.value || "";
 };
 
 // 获取列表数据
@@ -560,6 +584,13 @@ onMounted(() => {
   }
 
   handleSearch();
+});
+
+// 组件卸载时清理姓名查询定时器
+onBeforeUnmount(() => {
+  if (patientNameSearchTimer.value) {
+    clearTimeout(patientNameSearchTimer.value);
+  }
 });
 </script>
 
