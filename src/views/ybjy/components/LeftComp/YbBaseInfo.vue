@@ -4,8 +4,8 @@
     <div class="px-3 py-2 border-b border-[#e5e6eb] bg-gray-50 font-semibold text-sm">样本信息{{ props.isAddStatus ? "【编辑】" : "" }}</div>
 
     <!-- 表单 -->
-    <div class="flex-1 overflow-hidden">
-      <el-scrollbar>
+    <div class="flex-1 overflow-y-auto mr-1">
+      <!--<el-scrollbar>-->
         <div class="yb-base-info__body">
           <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="76px" class="baseInfoStyle_ybxx">
             <template #age>
@@ -22,7 +22,7 @@
             </template>
           </CustomForm>
         </div>
-      </el-scrollbar>
+      <!--</el-scrollbar>-->
     </div>
   </div>
 </template>
