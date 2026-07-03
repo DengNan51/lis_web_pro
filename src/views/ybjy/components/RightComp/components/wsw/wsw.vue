@@ -273,13 +273,13 @@ const refreshTabTypes = async () => {
 
     // 微生物模式下，动态tab加载完成后默认选中第二个tab（涂片/接种/培养）
     // 等待 computed tabList 更新后再切换
-    if (nextEnabled.size > 0) {
-      await nextTick();
-      const names = tabList.value.map((t) => t.name);
-      if (names.length >= 2) {
-        activeTab.value = names[1];
-      }
-    }
+    // if (nextEnabled.size > 0) {
+    //   await nextTick();
+    //   const names = tabList.value.map((t) => t.name);
+    //   if (names.length >= 2) {
+    //     activeTab.value = names[1];
+    //   }
+    // }
   } catch (error) {
     console.error("获取 tab 类型失败:", error);
     // 异常时走 mock，确保页面可用
