@@ -77,7 +77,7 @@
           <el-tag class="w-full" :color="row.color" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag>
+          <el-tag type="danger" effect="dark" v-if="row.urgentFlag === 1">急</el-tag>
           <span v-else></span>
         </template>
       </ShowTable>

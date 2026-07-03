@@ -58,7 +58,7 @@
             <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
                 :get-list-api="getListApi" :is-loading="true">
                      <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag === '急'">急</el-tag>
+          <el-tag type="danger" effect="dark" v-if="row.urgentFlag === '急'">急</el-tag>
           <span v-else></span>
         </template>
             </ShowTable>

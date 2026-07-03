@@ -101,7 +101,7 @@
           <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
+          <el-tag type="danger" effect="dark" v-if="row.urgentFlag">急</el-tag>
           <span v-else></span>
         </template>
       </ShowTable>
