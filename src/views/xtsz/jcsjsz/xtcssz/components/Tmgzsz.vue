@@ -45,55 +45,53 @@
       <!-- 中间根据就诊类型设置规则 -->
       <div class="center flex-1 flex flex-col bg-[#E37318] m-3">
         <div class="flex justify-between items-center">
-        <div class="title m-3">根据就诊类型设置规则</div>
+          <div class="title m-3">根据就诊类型设置规则</div>
           <el-button class="m-3" type="primary" @click="handleAddBlock">新增</el-button>
         </div>
         <!-- 表单内容区域 -->
-        <el-scrollbar class="flex-1">
-          <div class="px-4 pb-4">
-            <!-- 动态循环表单区块 -->
-            <div v-for="(block, index) in formBlocks" :key="block.key" class="mb-6 bg-[#ffffff] p-4 rounded-[16px]">
-              <!-- 区块标题 -->
-              <div class="flex items-center justify-between mb-3">
-                <span class="text-sm text-[#3562EC]">机构+条码号前缀+日期+流水号+后缀</span>
-                <zy-button size="small" @click="previewBarcode(block.key)">条码模板预览</zy-button>
-              </div>
-              <!-- 表单组件 -->
-              <CustomForm :ref="(el) => setFormRef(block.key, el)" :form-data="block.formData" :form-config="block.formConfig" label-position="left" label-width="120px" :gutter="12">
-                <!-- 机构插槽 -->
-                <template #orgCode>
-                  <div class="flex w-full items-center gap-2">
-                    <el-select v-model="block.formData.orgCodeType" placeholder="请选择" class="w-[40%]" @change="handleJgTypeChange(block)">
-                      <el-option label="机构编码" value="1" />
-                      <el-option label="机构简码" value="2" />
-                    </el-select>
-                    <el-input v-model="block.formData.orgCode" placeholder="" class="flex-1" disabled @input="clearValidate(block.key, 'orgCode')" />
-                    <span class="text-sm text-[#666]">前</span>
-                    <el-input v-model="block.formData.orgCodeSubLength" placeholder="" class="w-[60px]" @input="clearValidate(block.key, 'orgCode')" />
-                    <span class="text-sm text-[#666]">位</span>
-                  </div>
-                </template>
-                  <!-- 就诊类型前缀插槽 -->
-                <template #visitType>
-                  <div class="flex w-full items-center gap-2">
-                    <el-select v-model="block.formData.visitType" placeholder="请选择" class="w-[40%]" @change="handleJgTypeChange(block)">
-                      <el-option v-for="(item,index) in visitTypeList" :label="item.name" :value="item.code" :key="index" />
-                    </el-select>
-                    <el-input v-model="block.formData.prefix" placeholder="" class="flex-1"  @input="clearValidate(block.key, 'orgCode')" />
-                  </div>
-                </template>
-                <!-- 日期插槽 -->
-                <template #dateFormat>
-                  <div class="flex w-full items-center gap-2">
-                    <el-select v-model="block.formData.dateFormat" placeholder="请选择" class="w-[40%]">
-                      <el-option label="yyyyMMdd" value="yyyyMMdd" />
-                      <el-option label="yyMMdd" value="yyMMdd" />
-                    </el-select>
-                    <el-input v-model="block.formData.datePreview" placeholder="" class="flex-1" disabled />
-                  </div>
-                </template>
-              </CustomForm>
+        <el-scrollbar class="flex-1 mx-4 mb-4 rounded-[16px] overflow-hidden">
+          <!-- 动态循环表单区块 -->
+          <div v-for="(block, index) in formBlocks" :key="block.key" class="mb-6 bg-[#ffffff] p-4 rounded-[16px]">
+            <!-- 区块标题 -->
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-sm text-[#3562EC]">机构+条码号前缀+日期+流水号+后缀</span>
+              <zy-button size="small" @click="previewBarcode(block.key)">条码模板预览</zy-button>
             </div>
+            <!-- 表单组件 -->
+            <CustomForm :ref="(el) => setFormRef(block.key, el)" :form-data="block.formData" :form-config="block.formConfig" label-position="left" label-width="120px" :gutter="12">
+              <!-- 机构插槽 -->
+              <template #orgCode>
+                <div class="flex w-full items-center gap-2">
+                  <el-select v-model="block.formData.orgCodeType" placeholder="请选择" class="w-[40%]" @change="handleJgTypeChange(block)">
+                    <el-option label="机构编码" value="1" />
+                    <el-option label="机构简码" value="2" />
+                  </el-select>
+                  <el-input v-model="block.formData.orgCode" placeholder="" class="flex-1" disabled @input="clearValidate(block.key, 'orgCode')" />
+                  <span class="text-sm text-[#666]">前</span>
+                  <el-input v-model="block.formData.orgCodeSubLength" placeholder="" class="w-[60px]" @input="clearValidate(block.key, 'orgCode')" />
+                  <span class="text-sm text-[#666]">位</span>
+                </div>
+              </template>
+              <!-- 就诊类型前缀插槽 -->
+              <template #visitType>
+                <div class="flex w-full items-center gap-2">
+                  <el-select v-model="block.formData.visitType" placeholder="请选择" class="w-[40%]" @change="handleJgTypeChange(block)">
+                    <el-option v-for="(item, index) in visitTypeList" :label="item.name" :value="item.code" :key="index" />
+                  </el-select>
+                  <el-input v-model="block.formData.prefix" placeholder="" class="flex-1" @input="clearValidate(block.key, 'orgCode')" />
+                </div>
+              </template>
+              <!-- 日期插槽 -->
+              <template #dateFormat>
+                <div class="flex w-full items-center gap-2">
+                  <el-select v-model="block.formData.dateFormat" placeholder="请选择" class="w-[40%]">
+                    <el-option label="yyyyMMdd" value="yyyyMMdd" />
+                    <el-option label="yyMMdd" value="yyMMdd" />
+                  </el-select>
+                  <el-input v-model="block.formData.datePreview" placeholder="" class="flex-1" disabled />
+                </div>
+              </template>
+            </CustomForm>
           </div>
         </el-scrollbar>
       </div>
@@ -168,20 +166,35 @@ const leftEmptyForm = {
 };
 const leftForm = reactive({ ...leftEmptyForm });
 const leftFormConfig = computed(() => [
-  { type: "input", label: `条码号长度`, prop: "barCodeLength", span: 24, attrs: { placeholder: "请输入12-20个字符" }, labelPosition: "left", labelWidth: 140, rules: [{ required: true, validator: barCodeLengthValidator, trigger: "blur" }] },
-  { type: "slot", label: `条码机构`, prop: "orgCode", span: 24, labelPosition: "left", labelWidth: 140, rules: [{ required: true, validator: (rule, value, callback) => {
-    if (!leftForm.orgCodeType) {
-      callback(new Error("请选择机构类型"));
-    } else if (!leftForm.orgCode) {
-      callback(new Error("请输入机构编码"));
-    } else if (!leftForm.orgCodeSubLength) {
-      callback(new Error("请输入位数"));
-    } else {
-      callback();
-    }
-  }, trigger: "change" }] },
+  {
+    type: "input",
+    label: `条码号长度`,
+    prop: "barCodeLength",
+    span: 24,
+    attrs: { placeholder: "请输入12-20个字符" },
+    labelPosition: "left",
+    labelWidth: 140,
+    rules: [{ required: true, validator: barCodeLengthValidator, trigger: "blur" }]
+  },
+  {
+    type: "slot",
+    label: `条码机构`,
+    prop: "orgCode",
+    span: 24,
+    labelPosition: "left",
+    labelWidth: 140
+  },
   { type: "slot", label: `条码号日期`, prop: "dateFormat", span: 24, labelPosition: "left", labelWidth: 140, rules: [{ required: true, message: "请选择日期格式", trigger: "blur" }] },
-  { type: "input", label: `条码号流水号长度`, prop: "seriaNumberLength", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left", labelWidth: 140, rules: [{ required: true, message: "请输入流水号长度", trigger: "blur" }] },
+  {
+    type: "input",
+    label: `条码号流水号长度`,
+    prop: "seriaNumberLength",
+    span: 24,
+    attrs: { placeholder: "请输入" },
+    labelPosition: "left",
+    labelWidth: 140,
+    rules: [{ required: true, message: "请输入流水号长度", trigger: "blur" }]
+  },
   { type: "input", label: `条码号后缀`, prop: "suffix", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left", labelWidth: 140 },
   { type: "input", label: `模板名称`, prop: "printTemplate", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left", labelWidth: 140 }
 ]);
@@ -190,7 +203,7 @@ const rightFormRef = ref(null);
 const rightEmptyForm = {
   id: "",
   orgCodeType: "",
-  orgCodeSubLength: "", 
+  orgCodeSubLength: "",
   datePreview: "", //日期预览（不传后端）
   prefix: "",
   barCodeLength: "", //包裹号长度
@@ -202,21 +215,45 @@ const rightEmptyForm = {
 };
 const rightForm = reactive({ ...rightEmptyForm });
 const rightFormConfig = computed(() => [
-  { type: "input", label: `包裹号长度`, prop: "barCodeLength", span: 24, attrs: { placeholder: "请输入12-20个字符" }, labelPosition: "left", labelWidth: 140, rules: [{ required: true, validator: barCodeLengthValidator, trigger: "blur" }] },
-  { type: "slot", label: `包裹机构`, prop: "orgCode", span: 24, labelPosition: "left", labelWidth: 140, rules: [{ required: true, validator: (rule, value, callback) => {
-    if (!rightForm.orgCodeType) {
-      callback(new Error("请选择机构类型"));
-    } else if (!rightForm.orgCode) {
-      callback(new Error("请输入机构编码"));
-    } else if (!rightForm.orgCodeSubLength) {
-      callback(new Error("请输入位数"));
-    } else {
-      callback();
-    }
-  }, trigger: "change" }] },
-  { type: "input", label: `包裹号前缀`, prop: "prefix", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left", labelWidth: 140, rules: [{ required: true, message: "请输入包裹号前缀", trigger: "blur" }] },
+  {
+    type: "input",
+    label: `包裹号长度`,
+    prop: "barCodeLength",
+    span: 24,
+    attrs: { placeholder: "请输入12-20个字符" },
+    labelPosition: "left",
+    labelWidth: 140,
+    rules: [{ required: true, validator: barCodeLengthValidator, trigger: "blur" }]
+  },
+  {
+    type: "slot",
+    label: `包裹机构`,
+    prop: "orgCode",
+    span: 24,
+    labelPosition: "left",
+    labelWidth: 140
+  },
+  {
+    type: "input",
+    label: `包裹号前缀`,
+    prop: "prefix",
+    span: 24,
+    attrs: { placeholder: "请输入" },
+    labelPosition: "left",
+    labelWidth: 140,
+    rules: [{ required: true, message: "请输入包裹号前缀", trigger: "blur" }]
+  },
   { type: "slot", label: `包裹号日期`, prop: "dateFormat", span: 24, labelPosition: "left", labelWidth: 140, rules: [{ required: true, message: "请选择日期格式", trigger: "blur" }] },
-  { type: "input", label: `包裹号流水号长度`, prop: "seriaNumberLength", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left", labelWidth: 140, rules: [{ required: true, message: "请输入流水号长度", trigger: "blur" }] },
+  {
+    type: "input",
+    label: `包裹号流水号长度`,
+    prop: "seriaNumberLength",
+    span: 24,
+    attrs: { placeholder: "请输入" },
+    labelPosition: "left",
+    labelWidth: 140,
+    rules: [{ required: true, message: "请输入流水号长度", trigger: "blur" }]
+  },
   { type: "input", label: `包裹号后缀`, prop: "suffix", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left", labelWidth: 140 },
   { type: "input", label: `模板名称`, prop: "printTemplate", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left", labelWidth: 140 }
 ]);
@@ -260,21 +297,6 @@ const createFormData = (defaults = {}) => {
   });
 };
 
-// 创建机构自定义校验函数
-const createJgValidator = (formData) => {
-  return (rule, value, callback) => {
-    if (!formData.orgCodeType) {
-      callback(new Error("请选择机构类型"));
-    } else if (!formData.orgCode) {
-      callback(new Error("请输入机构编码"));
-    } else if (!formData.orgCodeSubLength) {
-      callback(new Error("请输入位数"));
-    } else {
-      callback();
-    }
-  };
-};
-
 // 条码号长度校验器（字符长度12-20）
 const barCodeLengthValidator = (rule, value, callback) => {
   if (!value) {
@@ -292,13 +314,37 @@ const barCodeLengthValidator = (rule, value, callback) => {
 // 创建表单配置的工厂函数
 const createFormConfig = (block) => {
   return [
-    { type: "input", label: `条码号长度`, prop: "barCodeLength", span: 24, attrs: { placeholder: "请输入12-20的字符" }, labelPosition: "left", rules: [{ required: true, validator: barCodeLengthValidator, trigger: "blur" }] },
-    { type: "slot", label: `条码机构`, prop: "orgCode", span: 24, labelPosition: "left", rules: [{ required: true, validator: createJgValidator(block.formData), trigger: "change" }] },
-    { type: "slot", label: `就诊类型前缀`, prop: "visitType", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left", rules: [{ required: true, message: "请选择就诊类型", trigger: "change" }] },
+    {
+      type: "input",
+      label: `条码号长度`,
+      prop: "barCodeLength",
+      span: 24,
+      attrs: { placeholder: "请输入12-20的字符" },
+      labelPosition: "left",
+      rules: [{ required: true, validator: barCodeLengthValidator, trigger: "blur" }]
+    },
+    { type: "slot", label: `条码机构`, prop: "orgCode", span: 24, labelPosition: "left" },
+    {
+      type: "slot",
+      label: `就诊类型前缀`,
+      prop: "visitType",
+      span: 24,
+      attrs: { placeholder: "请输入" },
+      labelPosition: "left",
+      rules: [{ required: true, message: "请选择就诊类型", trigger: "change" }]
+    },
     { type: "slot", label: `条码号日期`, prop: "dateFormat", span: 24, labelPosition: "left", rules: [{ required: true, message: "请选择日期格式", trigger: "blur" }] },
-    { type: "input", label: `条码流水号长度`, prop: "seriaNumberLength", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left", rules: [{ required: true, message: "请输入流水号长度", trigger: "blur" }] },
+    {
+      type: "input",
+      label: `条码流水号长度`,
+      prop: "seriaNumberLength",
+      span: 24,
+      attrs: { placeholder: "请输入" },
+      labelPosition: "left",
+      rules: [{ required: true, message: "请输入流水号长度", trigger: "blur" }]
+    },
     { type: "input", label: `条码号后缀`, prop: "suffix", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left" },
-    { type: "input", label: `模板名称`, prop: "printTemplate", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left" },
+    { type: "input", label: `模板名称`, prop: "printTemplate", span: 24, attrs: { placeholder: "请输入" }, labelPosition: "left" }
   ];
 };
 
@@ -351,7 +397,7 @@ const initFormBlocks = (records) => {
         orgCode: record.orgCode || "",
         orgCodeSubLength: String(record.orgCodeSubLength || "0"),
         prefix: record.prefix || "",
-        visitType:record.visitType || '',
+        visitType: record.visitType || "",
         dateFormat: record.dateFormat || "yyyyMMdd",
         seriaNumberLength: String(record.seriaNumberLength || "5"),
         suffix: record.suffix || "",
@@ -389,12 +435,12 @@ const fetchBarCodeConfig = async () => {
       let leftFormData = null; // 机构统一设置规则数据
       let rightFormData = null; // 包裹号设置规则数据
       let centerFormData = []; // 中间根据就诊类型设置规则数据
-      
-      records.forEach(record => {
+
+      records.forEach((record) => {
         if (!record.visitType) {
           // visitType为空是机构统一设置规则表单的数据
           leftFormData = record;
-        } else if (record.visitType === 'package') {
+        } else if (record.visitType === "package") {
           // visitType为package时是包裹号设置规则的数据
           rightFormData = record;
         } else {
@@ -402,7 +448,7 @@ const fetchBarCodeConfig = async () => {
           centerFormData.push(record);
         }
       });
-      
+
       // 初始化左边表单数据
       if (leftFormData) {
         Object.assign(leftForm, {
@@ -420,7 +466,7 @@ const fetchBarCodeConfig = async () => {
         // 更新日期预览
         leftForm.datePreview = getDatePreview(leftForm.dateFormat);
       }
-      
+
       // 初始化右边表单数据
       if (rightFormData) {
         Object.assign(rightForm, {
@@ -438,7 +484,7 @@ const fetchBarCodeConfig = async () => {
         // 更新日期预览
         rightForm.datePreview = getDatePreview(rightForm.dateFormat);
       }
-      
+
       // 初始化中间动态表单数据
       if (centerFormData.length > 0) {
         initFormBlocks(centerFormData);
@@ -476,7 +522,7 @@ onMounted(() => {
   console.log("orgId:", orgId); // 输出: 1
   getOrganization();
   fetchBarCodeConfig();
-  getFixedDictDataFunc()
+  getFixedDictDataFunc();
   // 监听左边表单日期格式变化，更新预览
   watch(
     () => leftForm.dateFormat,
@@ -485,7 +531,7 @@ onMounted(() => {
     },
     { immediate: true }
   );
-  
+
   // 监听右边表单日期格式变化，更新预览
   watch(
     () => rightForm.dateFormat,
@@ -549,7 +595,7 @@ const handleSave = async () => {
   try {
     // 校验所有表单的必填字段
     const validatePromises = [];
-    
+
     // 校验左边表单（如果有数据）
     if (leftForm.barCodeLength || leftForm.orgCode || leftForm.prefix || leftForm.suffix) {
       if (!leftFormRef.value) {
@@ -563,7 +609,7 @@ const handleSave = async () => {
         })
       );
     }
-    
+
     // 校验右边表单（如果有数据）
     if (rightForm.barCodeLength || rightForm.orgCode || rightForm.prefix || rightForm.suffix) {
       if (!rightFormRef.value) {
@@ -577,7 +623,7 @@ const handleSave = async () => {
         })
       );
     }
-    
+
     // 校验中间动态表单（如果有数据）
     formBlocks.forEach((block) => {
       if (block.formData.barCodeLength || block.formData.orgCode || block.formData.prefix || block.formData.suffix) {
@@ -592,20 +638,20 @@ const handleSave = async () => {
         }
       }
     });
-    
+
     // 等待所有校验完成
     if (validatePromises.length > 0) {
       const results = await Promise.all(validatePromises);
-      const hasError = results.some(result => result === false);
+      const hasError = results.some((result) => result === false);
       if (hasError) {
         ElMessage.error("请完善必填字段后再保存");
         return;
       }
     }
-    
+
     // 组装所有表单数据
     const submitData = [];
-    
+
     // 添加左边表单数据（机构统一设置规则，visitType为空）
     if (leftForm.barCodeLength || leftForm.orgCode || leftForm.prefix || leftForm.suffix) {
       submitData.push({
@@ -622,7 +668,7 @@ const handleSave = async () => {
         printTemplate: leftForm.printTemplate
       });
     }
-    
+
     // 添加右边表单数据（包裹号设置规则，visitType为package）
     if (rightForm.barCodeLength || rightForm.orgCode || rightForm.prefix || rightForm.suffix) {
       submitData.push({
@@ -639,7 +685,7 @@ const handleSave = async () => {
         printTemplate: rightForm.printTemplate
       });
     }
-    
+
     // 添加中间动态表单数据（根据就诊类型设置规则）
     formBlocks.forEach((block) => {
       if (block.formData.barCodeLength || block.formData.orgCode || block.formData.prefix || block.formData.suffix) {
@@ -658,9 +704,9 @@ const handleSave = async () => {
         });
       }
     });
-    
+
     console.log("保存的数据:", submitData);
-    
+
     // 调用保存接口
     const res = await getBarCodeConfigSave(submitData);
     if (res.code === 200) {
@@ -675,7 +721,6 @@ const handleSave = async () => {
     ElMessage.error("保存失败");
   }
 };
-
 </script>
 
 <style scoped lang="scss">
@@ -687,12 +732,15 @@ const handleSave = async () => {
 .right {
   border-radius: 16px;
   border: 1px solid #fff;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.1) 39.03%, rgba(255, 255, 255, 0.2) 60.11%), radial-gradient(99.2% 100.01% at 100% 3.61%, rgba(227, 233, 254, 0.8) 11.64%, rgba(235, 234, 254, 0.8) 31.01%, rgba(228, 243, 255, 0.8) 64.15%);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.1) 39.03%, rgba(255, 255, 255, 0.2) 60.11%),
+    radial-gradient(99.2% 100.01% at 100% 3.61%, rgba(227, 233, 254, 0.8) 11.64%, rgba(235, 234, 254, 0.8) 31.01%, rgba(228, 243, 255, 0.8) 64.15%);
   box-shadow: 0 0 10px 0 rgba(0, 82, 217, 0.2);
   backdrop-filter: blur(5px);
 }
 .center {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.1) 39.03%, rgba(255, 255, 255, 0.2) 60.11%),
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.1) 39.03%, rgba(255, 255, 255, 0.2) 60.11%),
     radial-gradient(291.26% 138.35% at 100% 3.61%, rgba(227, 233, 254, 0.8) 11.64%, rgba(234, 247, 254, 0.8) 42.79%, rgba(231, 239, 255, 0.8) 70.91%, rgba(255, 249, 228, 0.8) 95.67%);
 }
 .title {

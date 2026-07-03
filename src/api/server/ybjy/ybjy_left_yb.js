@@ -17,6 +17,13 @@ export const ybjy_left_generateSampleNo = (testGroupId) => {
   return http.request("get", `/labReport/generateSampleNo/${testGroupId}`, {});
 };
 
+//样本检验-左边-获取最大样本号 post /labReport/getMaxGenerateSampleNo
+export const ybjy_left_getMaxGenerateSampleNo = (data) => {
+  return http.request("post", "/labReport/getMaxGenerateSampleNo", {
+    data: data
+  });
+};
+
 //获取当前检验组下的用户
 export const getUserListByGroup = (data) => {
   return http.request("post", "/system/user/getList", {

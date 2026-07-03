@@ -6,8 +6,8 @@
         <!-- 单选 复选 -->
         <el-checkbox v-model="receiveForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增" class="mr-[25px]" @change="handleAutoIncrementChange" />
         <!-- 样本号 -->
-        <el-input v-model="receiveForm.sampleNo" placeholder="样本号" class="receive-sample-no" :disabled="receiveForm.autoIncrement == 0" />
-        <el-input v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="receive-barcode" :suffix-icon="Search"></el-input>
+        <el-input ref="sampleNoInputRef" v-model="receiveForm.sampleNo" placeholder="样本号" class="receive-sample-no" :disabled="receiveForm.autoIncrement == 0" @blur="handleSampleNoBlur" />
+        <el-input ref="barcodeInputRef" v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="receive-barcode" :suffix-icon="Search" @keydown.enter="handleReceive"></el-input>
         <el-checkbox v-model="receiveForm.downward" :true-value="1" :false-value="0" label="向下" class="mr-[4px]" :disabled="receiveForm.autoIncrement === 1" />
         <el-checkbox v-model="receiveForm.refresh" :true-value="1" :false-value="0" label="刷新" class="mr-[4px]" />
         <el-button type="primary" @click="handleReceive">核收</el-button>
@@ -147,59 +147,29 @@
               <!-- 根据 statusList 数组显示状态 -->
               <template v-if="row.statusList && row.statusList.length > 0">
                 <div v-for="status in row.statusList" :key="status.id" class="downOtherIcons">
-                  <!-- `    // CANCEL_ACCEPT("0", "撤销核收"),
-                            // IN_PROGRESS("1", "检验中"),
-                            // CONFIRM("2", "检验确认"),
-                            // FIRST_CHECK("3", "初审"),
-                            // AUDIT("4", "审核"),
-                            // RE_CHECK("5", "复查"),
-                            // RE_AUDIT("6", "反审"),
-                            // DELETED("7", "删除(作废)"),
-                            // EMERGENCY("8", "急诊"),
-                            // SMART_SUCCESS("9", "智审成功"),
-                            // SMART_FAIL("10", "智审失败"),
-                            // PRINT("11", "打印"),
-                            // BASIC_INFO_EXIST("12", "基本信息存在"),
-                            // PROJECT_COMPLETE("13", "项目检验完成"),` -->
-                  <!-- <el-tooltip class="box-item" effect="dark" :content="status.name" placement="top-start">
-                    <span v-if="status.id === '12'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="w-[20px] h-[20px]" />
-                    </span>
-                    <span v-else-if="status.id === '13'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/绿勾.svg" alt="" class="w-[20px] h-[20px]" />
-                    </span>
-
-                    <span v-else-if="status.id === '9'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/智能审核通过.svg" alt="" class="w-[20px] h-[20px]" />
-                    </span>
-                    <span v-else-if="status.id === '10'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="w-[20px] h-[20px]" />
-                    </span>
-                    <div v-else class="divBox" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
-                  </el-tooltip> -->
                   <el-tooltip class="box-item" effect="dark" :content="getStatusTooltip(status)" raw-content placement="top-start">
                     <!-- <img v-if="status.id === 10" src="@/assets/image/ybcl_view/icons/发送成功.svg" alt="" /> -->
                     <span v-if="status.id === '12'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="w-[20px] h-[20px]" />
+                      <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="w-[17px] h-[17px]" />
                     </span>
                     <span v-else-if="status.id === '13'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/绿勾.svg" alt="" class="w-[20px] h-[20px]" />
+                      <img src="@/assets/image/ybcl_view/icons/绿勾.svg" alt="" class="w-[17px] h-[17px]" />
                     </span>
 
                     <span v-else-if="status.id === '9'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/智能审核通过.svg" alt="" class="w-[20px] h-[20px]" />
+                      <img src="@/assets/image/ybcl_view/icons/智能审核通过.svg" alt="" class="w-[17px] h-[17px]" />
                     </span>
                     <span v-else-if="status.id === '10'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="w-[20px] h-[20px]" />
+                      <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="w-[17px] h-[17px]" />
                     </span>
-                    <div v-else class="divBox" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
+                    <div v-else class="divBox !w-[17px] !h-[17px]" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
                   </el-tooltip>
                 </div>
               </template>
             </div>
           </template>
           <template #urgentFlag="{ row }">
-            <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag>
+            <el-tag type="danger" effect="dark" v-if="row.urgentFlag === 1">急</el-tag>
             <span v-else></span>
           </template>
         </ShowTable>
@@ -369,7 +339,7 @@ import { debounce } from "lodash-es";
 import {
   getCurrentUserCheckGroup, //获取当前用户检验组
   acceptSample, // 检验确认
-  ybjy_left_generateSampleNo, // 生成样本号
+  ybjy_left_getMaxGenerateSampleNo, // 获取最大样本号
   ybjy_left_ybxxTableList, // 样本列表表格接口
   ybjy_left_totalNum, //样本总数
   ybjy_left_updateCheckGroupOrder //保存列表显示顺序
@@ -418,6 +388,9 @@ const props = defineProps({
 const emit = defineEmits(["rowClick", "selectionChange", "contextmenu-action", "filterChange"]);
 const tableRef = ref();
 const ybBaseInfoRef = ref(); // YbBaseInfo 组件引用
+const sampleNoInputRef = ref();
+const barcodeInputRef = ref();
+const skipSampleNoBlurOnce = ref(false); // 回车后阻止紧随其后的重复失焦请求
 const activeCollapse = ref([]);
 const searchTitleRef = ref(null);
 const showTodayInAdvanced = ref(false);
@@ -622,7 +595,7 @@ const contextMenuItems = [
 
 // 表格列控制配置（使用后端返回字段名，默认显示前面常用列）
 const columnControls = ref([
-  { prop: "urgentFlag", label: "急", minWidth: 30, visible: true },
+  { prop: "urgentFlag", label: "急", minWidth: 45, visible: true },
   { prop: "sampleNo", label: "样本号", minWidth: 55, visible: true },
   { prop: "statusList", label: "状态", width: 160, showOverflowTooltip: false, visible: true },
   { prop: "visitTypeName", label: "就诊类型", minWidth: 70, visible: true },
@@ -853,11 +826,31 @@ const handleSearch = debounce(() => {
 }, 500);
 
 // 获取并回填自动新增样本号
-const fetchAutoSampleNo = async () => {
-  const res = await ybjy_left_generateSampleNo(props.groupId);
+const fetchAutoSampleNo = async (inputSampleNo) => {
+  const res = await ybjy_left_getMaxGenerateSampleNo({
+    groupId: props.groupId,
+    inputSampleNo
+  });
   if (res.code == 200) {
     receiveForm.sampleNo = res.data;
   }
+};
+
+// 手动输入样本号后，失焦/回车时获取并回填最新样本号
+const syncManualSampleNo = async () => {
+  if (receiveForm.autoIncrement == 0 || !receiveForm.sampleNo || !props.groupId) {
+    return;
+  }
+  await fetchAutoSampleNo(receiveForm.sampleNo);
+};
+
+// 样本号输入框失焦事件
+const handleSampleNoBlur = async () => {
+  if (skipSampleNoBlurOnce.value) {
+    skipSampleNoBlurOnce.value = false;
+    return;
+  }
+  await syncManualSampleNo();
 };
 
 // 自动新增状态变化处理
@@ -942,7 +935,7 @@ const handleReceive = async () => {
 
       // 自动新增核收成功后，重新获取下一次可用样本号
       if (receiveForm.autoIncrement == 1) {
-        await fetchAutoSampleNo();
+        await fetchAutoSampleNo(receiveForm.sampleNo);
       }
 
       // 3. 清空条码输入，保留当前样本选择
@@ -955,6 +948,7 @@ const handleReceive = async () => {
     // ElMessage.error("核收失败: " + (error.message || "未知错误"));
   }
 };
+
 // 监听 groupId 变化：清空核收表单输入并重新获取数据
 watch(
   () => props.groupId,

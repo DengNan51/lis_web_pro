@@ -23,6 +23,7 @@
     "@pdfme/generator": "^5.5.8",
     "@pdfme/schemas": "^5.5.8",
     "@pdfme/ui": "^5.5.8",
+    "@point-of-sale/keyboard-barcode-scanner": "^1.1.4",
     "@vueuse/core": "^9.13.0",
     "axios": "^1.6.8",
     "big.js": "^7.0.1",

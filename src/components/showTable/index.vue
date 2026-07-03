@@ -121,7 +121,7 @@ const props = defineProps({
       // console.log('设置某行样式', row, rowIndex);
     }
   },
-  isLoading: { type: Boolean, default: false }, //显示加载中
+  isLoading: { type: Boolean, default: true }, //显示加载中
 
   // 分页器 设置
   paginationIsShow: { type: Boolean, default: true }, //是否使用

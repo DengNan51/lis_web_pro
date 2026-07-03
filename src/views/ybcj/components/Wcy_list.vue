@@ -56,8 +56,12 @@
           </el-select>
         </div>
 
-        <!--<el-button type="primary" @click="handleSearch">查询</el-button>-->
-        <el-button type="primary" @click="synchronizeData">查询</el-button>
+        <div class="flex items-center">
+          <span class="text-sm text-gray-600 flex-shrink-0">姓名</span>
+          <el-input v-model="query.fuzzyKeyword" placeholder="请输入姓名" clearable class="!w-[200px] ml-2 flex-shrink-0" @keyup.enter="handleSearch" />
+        </div>
+
+        <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
       </div>
     </div>
@@ -92,16 +96,7 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable
-        ref="tableRef"
-        :columns="columns"
-        :highlight-current-row="false"
-        :pagination-is-show="true"
-        :get-list-api="getListApi"
-        :is-show-selection="true"
-        :row-style="getRowStyle"
-        @handleSelectionChange="handleSelectionChange"
-      >
+      <ShowTable ref="tableRef" :isLoading="true" :columns="columns" :pageSize="100" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
           <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
@@ -167,6 +162,7 @@ const isDeptDisabled = ref(false);
 const query = reactive({
   visitType: "",
   keyword: "",
+  fuzzyKeyword: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
   dept: "",
   inpIdList: "",
@@ -246,6 +242,7 @@ const getListApi = async (params) => {
     pageNum: params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
     keyword: query.keyword,
+    fuzzyKeyword: query.fuzzyKeyword,
     visitType: query.visitType,
     startTime: query.dateRange?.[0],
     endTime: query.dateRange?.[1],
@@ -255,36 +252,15 @@ const getListApi = async (params) => {
     wardCode: query.wardCode
   };
 
-  // await ybcj_getSampleCollectionInfo(obj).catch((e) => {
-  //   // 捕获，不处理，让其能刷新列表
-  //   // console.log(e);
-  // });
+  // 每次列表查询前先同步 HIS 采集数据，同步失败时也继续查询列表
+  try {
+    await ybcj_getSampleCollectionInfo(obj);
+  } catch (error) {
+    console.error("同步 HIS 采集数据失败:", error);
+  }
 
   const res = await ybcj_getTableListByStatus(obj);
   return res;
-};
-//同步数据
-const synchronizeData = async () => {
-  try {
-    const obj = {
-      // pageNum: params?.currentPage || 1,
-      // pageSize: params?.pageSize || 20,
-      keyword: query.keyword,
-      visitType: query.visitType,
-      startTime: query.dateRange?.[0],
-      endTime: query.dateRange?.[1],
-      applyDeptId: query.dept,
-      status: 0, // 0-未采样, 1-条码已打印, 2-条码已确认
-      inpIdList: query.inpIdList,
-      wardCode: query.wardCode
-    };
-    await ybcj_getSampleCollectionInfo(obj);
-    // ElMessage.success("同步成功！");
-    // handleSearch();
-  } catch {
-  } finally {
-    handleSearch();
-  }
 };
 // 获取样本类型统计数据
 const getTagCountData = async () => {
@@ -316,6 +292,7 @@ const handleReset = () => {
   Object.assign(query, {
     visitType: "",
     keyword: "",
+    fuzzyKeyword: "",
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
     dept: "",
     wardCode: ""
