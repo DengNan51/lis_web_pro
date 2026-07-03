@@ -4,6 +4,7 @@
  */
 import axios from 'axios'
 import { ElMessage } from 'element-plus'
+import { ensurePrintServiceSuccess } from '../../../utils/printServiceResult.js'
 
 // 常量
 const PRINT_SERVICE_CACHE_KEY = 'pdf_viewer_print_service_url'
@@ -109,7 +110,7 @@ export function usePrintService(getPdfBase64Fn) {
         headers: { 'Content-Type': 'application/json' },
         timeout: 30000
       })
-      return response.data
+      return ensurePrintServiceSuccess(response.data)
     } catch (error) {
       console.error('执行打印失败:', error)
       throw new Error('执行打印失败: ' + (error.message || '未知错误'))
