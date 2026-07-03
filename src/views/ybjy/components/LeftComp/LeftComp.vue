@@ -7,7 +7,7 @@
         <el-checkbox v-model="receiveForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增" class="mr-[25px]" @change="handleAutoIncrementChange" />
         <!-- 样本号 -->
         <el-input ref="sampleNoInputRef" v-model="receiveForm.sampleNo" placeholder="样本号" class="receive-sample-no" :disabled="receiveForm.autoIncrement == 0" @blur="handleSampleNoBlur" />
-        <el-input ref="barcodeInputRef" v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="receive-barcode" :suffix-icon="Search"></el-input>
+        <el-input ref="barcodeInputRef" v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="receive-barcode" :suffix-icon="Search" @keydown.enter="handleReceive"></el-input>
         <el-checkbox v-model="receiveForm.downward" :true-value="1" :false-value="0" label="向下" class="mr-[4px]" :disabled="receiveForm.autoIncrement === 1" />
         <el-checkbox v-model="receiveForm.refresh" :true-value="1" :false-value="0" label="刷新" class="mr-[4px]" />
         <el-button type="primary" @click="handleReceive">核收</el-button>
@@ -335,7 +335,6 @@ import { Search, ArrowDown, InfoFilled, Rank } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import { debounce } from "lodash-es";
-import { useKeyboardBarcodeScanner } from "@/hooks/useKeyboardBarcodeScanner";
 
 import {
   getCurrentUserCheckGroup, //获取当前用户检验组
@@ -950,25 +949,6 @@ const handleReceive = async () => {
   }
 };
 
-// 扫码枪识别到条码号后，直接回填并触发核收
-const handleSampleNoScan = async (event) => {
-  if (receiveForm.autoIncrement == 0 || !event?.value) {
-    return;
-  }
-
-  // 仅在条码输入框聚焦时处理扫码枪输入，避免误写入样本号
-  const inputEl = barcodeInputRef.value?.input;
-  if (document.activeElement !== inputEl) {
-    return;
-  }
-
-  receiveForm.barcode = event.value;
-  await handleReceive();
-};
-
-useKeyboardBarcodeScanner({
-  onScan: handleSampleNoScan
-});
 // 监听 groupId 变化：清空核收表单输入并重新获取数据
 watch(
   () => props.groupId,
