@@ -936,7 +936,7 @@ const handleReceive = async () => {
 
       // 自动新增核收成功后，重新获取下一次可用样本号
       if (receiveForm.autoIncrement == 1) {
-        await fetchAutoSampleNo();
+        await fetchAutoSampleNo(receiveForm.sampleNo);
       }
 
       // 3. 清空条码输入，保留当前样本选择
