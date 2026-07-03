@@ -49,6 +49,7 @@ import { ElMessage } from "element-plus";
 import { Printer } from "@element-plus/icons-vue";
 import { usePrintRecordUploader } from "@/components/templatePrint/composables/usePrintRecordUploader";
 import { usePrintService } from "@/components/PdfViewer/composables/usePrintService";
+import { fetchPdfAsBase64 } from "./printFilePayload.js";
 
 /* ------------------------------------------------------------------ */
 /*  状态                                                                */
@@ -69,8 +70,10 @@ const PRINT_SERVICE_TYPE = "tpl-print";
 // 引入 PDF 合并工具
 const { mergePDFs } = usePrintRecordUploader();
 
+const getCurrentPdfBase64 = () => fetchPdfAsBase64(mergedPdfUrl.value);
+
 // 引入打印服务
-const { printUrl: printUrlByService } = usePrintService(() => Promise.resolve(""));
+const { printFile: printFileByService } = usePrintService(getCurrentPdfBase64);
 /* ------------------------------------------------------------------ */
 /*  工具函数                                                            */
 /* ------------------------------------------------------------------ */
@@ -266,7 +269,7 @@ const handlePrintFile = async () => {
   isPrintServicePrinting.value = true;
 
   try {
-    const result = await printUrlByService(PRINT_SERVICE_TYPE, mergedPdfUrl.value);
+    const result = await printFileByService(PRINT_SERVICE_TYPE);
     ElMessage.success("打印成功");
     console.log("打印结果:", result);
   } catch (e) {
