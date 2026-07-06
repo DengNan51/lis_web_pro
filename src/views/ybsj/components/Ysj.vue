@@ -67,7 +67,7 @@
           <el-tag class="w-full" :color="row.color" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag>
+          <el-tag type="danger" effect="dark" v-if="row.urgentFlag === 1">急</el-tag>
           <span v-else></span>
         </template>
       </ShowTable>
@@ -129,19 +129,19 @@ const cancelColumns = [
 
 const columns = [
   { prop: "inspectTime", label: "送检时间", width: 160 },
-  { prop: "inspectUser", label: "送检人", width: 100 },
-  { prop: "packageCode", label: "包装条码", width: 130 },
+  { prop: "urgentFlag", label: "急", width: 80 },
   { prop: "patientId", label: "登记号", width: 120 },
   { prop: "patientName", label: "患者姓名", width: 100 },
   { prop: "patientSexName", label: "性别", width: 60 },
   { prop: "patientAge", label: "年龄", width: 80 },
   { prop: "sampleGroupName", label: "分管类型", width: 100 },
   { prop: "barCode", label: "条码号", width: 140 },
-  { prop: "urgentFlag", label: "急", width: 80 },
   { prop: "wardName", label: "病区", minWidth: 80 },
   { prop: "applyItems", label: "检测项目", minWidth: 140, showOverflowTooltip: true },
   { prop: "labApplyItems", label: "医嘱项目", minWidth: 140, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", width: 100 },
+  { prop: "inspectUser", label: "送检人", width: 100 },
+  { prop: "packageCode", label: "包装条码", width: 130 },
   { prop: "sampleTime", label: "采样时间", width: 160 },
   { prop: "sampleUser", label: "采样人", width: 100 },
   { prop: "applyDeptName", label: "申请科室", width: 120 },

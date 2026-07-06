@@ -67,7 +67,7 @@
         <div class="flex-1 min-w-0 h-full">
           <ShowTable ref="tableRef" :indexType="false" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange" @handleCurrentChange="handleCurrentChange">
             <template #urgentFlag="{ row }">
-              <el-tag type="danger" v-if="row.urgentFlag" size="small">急</el-tag>
+              <el-tag type="danger" effect="dark" v-if="row.urgentFlag" size="small">急</el-tag>
               <span v-else></span>
             </template>
           </ShowTable>
