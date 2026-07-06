@@ -6,7 +6,7 @@
     <CustomForm ref="formRef" :form-config="formConfig" :form-data="form" :form-rules="rules" label-width="100px">
       <template #sendUser>
      <el-select v-model="form.sendUser" placeholder="请选择" filterable>
-      <el-option v-for="item in userList" :key="item.id" :label="item.name" :value="item.name" />
+      <el-option v-for="item in userList" :key="item.id" :label="item.name" :value="item.username" />
     </el-select>
       </template>
     </CustomForm>
@@ -42,15 +42,15 @@ const getCurrentUser = () => {
   const userData = userInfo?.data || {};
   return {
     id: userData.user_id ?? userData.userId ?? userData.id ?? "",
-    name: userData.name ?? userData.nickname ?? userData.username ?? ""
+    username: userData.username ?? ""
   };
 };
 const currentUser = ref(getCurrentUser());
 
-// 根据当前登录用户id匹配送检人姓名
-const matchCurrentUserName = () => {
+// 根据当前登录用户id匹配送检人用户名
+const matchCurrentUsername = () => {
   const matchedUser = userList.value.find((item) => `${item.id}` == `${currentUser.value.id}`);
-  return matchedUser?.name || "";
+  return matchedUser?.username || "";
 };
 
 const form = reactive({
@@ -108,8 +108,8 @@ const open = async (ids, rows) => {
   await getUserList();
   selectedIds.value = ids || [];
   selectedRows.value = rows;
-  // 送检人默认取用户列表中与当前登录用户id匹配的姓名
-  form.sendUser = matchCurrentUserName();
+  // 送检人默认取用户列表中与当前登录用户id匹配的用户名
+  form.sendUser = matchCurrentUsername();
   form.sendTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
   visible.value = true;
 };
