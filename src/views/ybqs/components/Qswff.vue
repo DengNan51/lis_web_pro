@@ -6,7 +6,7 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-input v-model="query.keyword" placeholder="条码号/包裹号" clearable class="w-[240px]" @keyup.enter="handleSearch"/>
+        <el-input v-model="query.keyword" placeholder="条码号/包裹号" clearable class="w-[240px]" @keydown.enter="handleSearch"/>
 
         <span class="text-sm text-gray-600">送检时间</span>
         <el-date-picker v-model="query.deliveryDate" type="datetimerange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]" :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]" />
