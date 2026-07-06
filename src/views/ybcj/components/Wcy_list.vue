@@ -170,13 +170,13 @@ const query = reactive({
 });
 const columns = [
   { prop: "patientId", label: "登记号", minWidth: 120 },
+  { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 70 },
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "barCode", label: "条码号", minWidth: 140 },
-  { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "wardName", label: "病区", minWidth: 80 },
   { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true },
