@@ -132,6 +132,7 @@ const query = reactive({
 
 const columns = [
   { prop: "applyTime", label: "申请时间", minWidth: 160 },
+  { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
   { prop: "sampleUserName", label: "采样员", minWidth: 160 },
   { prop: "patientId", label: "登记号", minWidth: 120 },
@@ -140,7 +141,6 @@ const columns = [
   { prop: "age", label: "年龄", minWidth: 70 },
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "barCode", label: "条码号", minWidth: 140 },
-  { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "wardName", label: "病区", minWidth: 80 },
   { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true },
