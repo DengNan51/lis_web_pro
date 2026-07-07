@@ -5,7 +5,7 @@
         <searchSelectVal v-model="formData.username" placeholder="请选择" clearable :httpFn="getUserListByGroup" :sendData="{ status: 1 }" label="name" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="reviewerDefaults" />
       </el-form-item>
       <el-form-item label="审核人密码" prop="password">
-        <el-input v-model="formData.password" type="password" placeholder="请输入审核人密码" show-password clearable />
+        <el-input v-model="formData.password" type="password" placeholder="请输入审核人密码" show-password clearable @keyup.enter="handleEnterConfirm" />
       </el-form-item>
     </el-form>
     <template #footer>
@@ -94,6 +94,16 @@ const handleConfirm = async () => {
   } catch (error) {
     ElMessage.warning("请完善一级报告信息");
   }
+};
+
+/**
+ * 密码框回车确认
+ */
+const handleEnterConfirm = () => {
+  if (loading.value) {
+    return;
+  }
+  handleConfirm();
 };
 
 defineExpose({
