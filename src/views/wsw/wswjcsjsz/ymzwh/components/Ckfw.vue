@@ -2,7 +2,7 @@
   <div class="h-full w-full flex flex-col overflow-hidden min-h-0">
     <!-- 顶部：微生物列表 -->
     <div class="flex items-center justify-between pb-2">
-      <el-input v-model="microbeQuery.keyword" placeholder="请输入你需要搜索的微生物名称" clearable @change="refreshMicrobe(true)" class="w-[360px]" />
+      <el-input v-model="microbeQuery.keyword" placeholder="请输入你需要搜索的微生物名称" clearable @change="refreshMicrobe(true)" @keyup.enter="refreshMicrobe(true)" class="w-[360px]" />
       <div class="flex gap-2">
         <el-button type="primary" @click="relateMicrobe">关联微生物</el-button>
       </div>
@@ -17,7 +17,7 @@
     <!-- 下部：参考范围维护 -->
     <div class="flex items-center justify-between pb-2">
       <div class="flex gap-2 items-center">
-        <el-input v-model="refQuery.keyword" placeholder="请输入你需要搜索微生物、抗生素" clearable class="w-[250px]" />
+        <el-input v-model="refQuery.keyword" placeholder="请输入你需要搜索微生物、抗生素" clearable @keyup.enter="refreshRef(true)" class="w-[250px]" />
         <!-- 是否指定微生物 -->
         <el-select v-model="refQuery.isSpecifyMicrobe" class="w-[120px]" placeholder="请选择" :empty-values="[null, undefined]" :value-on-clear="null" clearable>
           <el-option v-for="s in selectOptions.isSpecifyMicrobeOptions" :key="s.value" :label="s.name" :value="s.value" />

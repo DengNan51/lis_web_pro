@@ -2,7 +2,7 @@
   <div class="h-full w-full flex flex-col overflow-hidden min-h-0">
     <!-- 工具栏 -->
     <div class="flex items-center justify-between pb-2">
-      <el-input v-model="query.keyword" placeholder="请输入你需要搜索的微生物名称" clearable @change="refresh(true)" class="w-[360px]" />
+      <el-input v-model="query.keyword" placeholder="请输入你需要搜索的微生物名称" clearable @change="refresh(true)" @keyup.enter="refresh(true)" class="w-[360px]" />
       <div class="flex gap-2">
         <el-button type="danger" plain @click="onDelete">删除</el-button>
         <!-- <el-button type="primary" @click="onAutoMap">自动对照</el-button> -->

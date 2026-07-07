@@ -26,7 +26,7 @@
                     pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
                     style="width: 230px" />
 
-                <el-input v-model="query.keyword" placeholder="请输入项目名称/简称" class="w-[180px]" clearable>
+                <el-input v-model="query.keyword" placeholder="请输入项目名称/简称" class="w-[180px]" clearable @keyup.enter="handleSearch">
                 </el-input>
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>

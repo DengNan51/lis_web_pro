@@ -6,7 +6,7 @@
         <!-- 单选 复选 -->
         <el-checkbox v-model="receiveForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增" class="mr-[25px]" @change="handleAutoIncrementChange" />
         <!-- 样本号 -->
-        <el-input ref="sampleNoInputRef" v-model="receiveForm.sampleNo" placeholder="样本号" class="receive-sample-no" :disabled="receiveForm.autoIncrement == 0" @blur="handleSampleNoBlur" />
+        <el-input ref="sampleNoInputRef" v-model="receiveForm.sampleNo" placeholder="样本号" class="receive-sample-no" :disabled="receiveForm.autoIncrement == 0" @blur="handleSampleNoBlur" @keyup.enter="handleSampleNoEnter" />
         <el-input ref="barcodeInputRef" v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="receive-barcode" :suffix-icon="Search" @keydown.enter="handleReceive"></el-input>
         <el-checkbox v-model="receiveForm.downward" :true-value="1" :false-value="0" label="向下" class="mr-[4px]" :disabled="receiveForm.autoIncrement === 1" />
         <!--<el-checkbox v-model="receiveForm.refresh" :true-value="1" :false-value="0" label="刷新" class="mr-[4px]" />-->
@@ -45,7 +45,7 @@
               <el-select v-model="searchForm.queryType" clearable class="search-query-type" @change="handleSearch">
                 <el-option v-for="item in selectedOptions.queryTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
-              <el-input v-model="searchForm.keyword" placeholder="请输入" class="search-keyword" :suffix-icon="Search" @input="handleSearch" clearable></el-input>
+              <el-input v-model="searchForm.keyword" placeholder="请输入" class="search-keyword" :suffix-icon="Search" @input="handleSearch" @keyup.enter="handleSearchImmediate" clearable></el-input>
               <el-checkbox v-model="searchForm.fuzzy" :true-value="1" :false-value="0" label="模糊匹配" class="mr-[4px]" @change="handleSearch" />
             </div>
           </el-collapse-item>
@@ -817,13 +817,22 @@ const clearCurrentSelectionState = () => {
 };
 
 // 搜索（防抖处理）
-const handleSearch = debounce(() => {
+const executeSearch = () => {
   clearCurrentSelectionState();
   ybBaseInfoRef.value?.clearForm();
   clearFilters(["sampleNo", "barcode"]);
   emit("filterChange");
   tableRef.value?.getList(searchForm, true);
-}, 500);
+};
+
+// 搜索（防抖处理）
+const handleSearch = debounce(executeSearch, 500);
+
+// 回车或立即触发搜索
+const handleSearchImmediate = () => {
+  handleSearch.cancel(); // 取消等待中的防抖
+  executeSearch();
+};
 
 // 获取并回填自动新增样本号
 const fetchAutoSampleNo = async (inputSampleNo) => {
@@ -842,6 +851,13 @@ const syncManualSampleNo = async () => {
     return;
   }
   await fetchAutoSampleNo(receiveForm.sampleNo);
+};
+
+// 样本号输入框回车事件
+const handleSampleNoEnter = async () => {
+  skipSampleNoBlurOnce.value = true;
+  await syncManualSampleNo();
+  barcodeInputRef.value?.focus();
 };
 
 // 样本号输入框失焦事件
