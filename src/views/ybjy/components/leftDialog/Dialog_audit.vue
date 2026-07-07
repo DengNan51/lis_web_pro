@@ -20,7 +20,7 @@
 
       <!-- 审核人密码 -->
       <el-form-item label="审核人密码" prop="password">
-        <el-input v-model="form.password" type="password" placeholder="请输入审核人密码" show-password clearable />
+        <el-input v-model="form.password" type="password" placeholder="请输入审核人密码" show-password clearable @keyup.enter="handleEnterConfirm" />
       </el-form-item>
     </el-form>
 
@@ -154,6 +154,16 @@ const handleConfirm = async () => {
   } finally {
     loading.value = false;
   }
+};
+
+/**
+ * 密码框回车确认
+ */
+const handleEnterConfirm = () => {
+  if (loading.value) {
+    return;
+  }
+  handleConfirm();
 };
 
 // 暴露方法供父组件调用

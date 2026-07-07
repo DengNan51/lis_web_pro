@@ -15,6 +15,7 @@
           placeholder="请输入"
           clearable
           show-password
+          @keyup.enter="handleEnterConfirm"
         />
       </el-form-item>
     </el-form>
@@ -176,6 +177,16 @@ const handleConfirm = async () => {
   } finally {
     loading.value = false;
   }
+};
+
+/**
+ * 密码框回车确认
+ */
+const handleEnterConfirm = () => {
+  if (loading.value) {
+    return;
+  }
+  handleConfirm();
 };
 
 /**
