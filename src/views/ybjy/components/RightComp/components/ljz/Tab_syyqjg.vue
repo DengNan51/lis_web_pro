@@ -24,7 +24,7 @@
       <el-date-picker v-model="filterDate" type="date" placeholder="请选择日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" class="w-[160px]" @change="handleFilterChange" />
 
       <span class="text-sm text-gray-700">仪器样本号</span>
-      <el-input v-model="filterSampleNo" placeholder="请输入" clearable class="w-[160px]" @change="handleFilterChange" />
+      <el-input v-model="filterSampleNo" placeholder="请输入" clearable class="w-[160px]" @change="handleFilterChange" @keyup.enter="handleQuery" />
 
       <el-button type="primary" @click="handleQuery">查询</el-button>
       <el-button @click="handleReset" class="!ml-0">重置</el-button>

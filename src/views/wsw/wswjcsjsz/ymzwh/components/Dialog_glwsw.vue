@@ -30,7 +30,7 @@
         <div class="flex items-center gap-2 mb-2">
           <div class="flex-1"></div>
           <div class="flex items-center gap-2">
-            <el-input class="w-[280px]" v-model="rightKeyword" placeholder="微生物名称/编码/简称/简码" clearable @change="$refs.rightTbl?.getList({}, true)" />
+            <el-input class="w-[280px]" v-model="rightKeyword" placeholder="微生物名称/编码/简称/简码" clearable @change="$refs.rightTbl?.getList({}, true)" @keyup.enter="$refs.rightTbl?.getList({}, true)" />
             <el-button type="primary" @click="$refs.rightTbl?.getList({}, true)">查询</el-button>
           </div>
         </div>

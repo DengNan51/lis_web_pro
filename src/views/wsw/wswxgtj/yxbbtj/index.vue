@@ -41,7 +41,7 @@
                         :value="item.key" />
                 </el-select>
 
-                <el-input v-model="query.keyword" placeholder="姓名、就诊号、登记号" class="w-[230px]" clearable>
+                <el-input v-model="query.keyword" placeholder="姓名、就诊号、登记号" class="w-[230px]" clearable @keyup.enter="handleSearch">
                 </el-input>
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
