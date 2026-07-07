@@ -223,6 +223,7 @@ const dialogComponents = shallowRef({
   // 单行操作弹框
   cgzhzk: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_cgzhzk.vue")),
   xsybjg: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_xsybjg.vue")),
+  plfz: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_plfz.vue")),
   hbjyd: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_hbjyd.vue")),
   ybjs: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_ybjs.vue")),
   czjl: defineAsyncComponent(() => import("./components/leftDialog/Dialog_ybcl_czjl.vue")),
@@ -323,6 +324,7 @@ const btnConfig = computed(() => {
       items: [
         { label: "常规转质控", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("常规转质控") },
         { label: "稀释样本结果", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("稀释样本结果") },
+        { label: "批量复制", disabled: false, onClick: () => handleAction("批量复制") },
         { label: "合并检验单", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("合并检验单") },
         { label: "样本拒收", disabled: false, onClick: () => handleAction("样本拒收") },
         { label: "样本撤销核收", disabled: false, onClick: () => handleAction("样本撤销核收") },
@@ -1266,6 +1268,17 @@ const handleDilution = () => {
 };
 
 /**
+ * 批量复制
+ */
+const handleBatchCopy = () => {
+  // 先透传当前选中样本和勾选样本，后续弹窗内容补齐时直接使用。
+  openDialog("plfz", {
+    currentSample: leftClickSampleData.value,
+    selectedSamples: leftSelectedSamples.value
+  });
+};
+
+/**
  * 合并检验单
  */
 const handleMerge = () => {
@@ -1438,6 +1451,7 @@ const handleAction = (action) => {
     打印预览: handlePrintPreview,
     常规转质控: handleConvertToQC,
     稀释样本结果: handleDilution,
+    批量复制: handleBatchCopy,
     合并检验单: handleMerge,
     样本拒收: handleReject,
     样本撤销核收: handleRevokeReceipt,
