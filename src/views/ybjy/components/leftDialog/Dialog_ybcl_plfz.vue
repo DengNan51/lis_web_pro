@@ -300,11 +300,94 @@ const getBatchCopyQueryParams = () => {
 };
 
 /**
+ * 计算说明：解析单个样本号范围片段
+ */
+const parseSampleRangeItem = (sampleRangeItem) => {
+  const item = sampleRangeItem.trim();
+  if (!item) {
+    return [];
+  }
+  if (!item.includes("-")) {
+    return [item];
+  }
+  const rangeParts = item.split("-").map((part) => part.trim());
+  if (rangeParts.length != 2) {
+    return [];
+  }
+  const start = Number(rangeParts[0]);
+  const end = Number(rangeParts[1]);
+  if (Number.isNaN(start) || Number.isNaN(end) || start > end) {
+    return [];
+  }
+  const rangeList = [];
+  for (let current = start; current <= end; current += 1) {
+    rangeList.push(String(current));
+  }
+  return rangeList;
+};
+
+/**
+ * 计算说明：解析样本号范围
+ */
+const getSampleRangeList = (sampleRange) => {
+  return sampleRange.split(";").flatMap((item) => parseSampleRangeItem(item));
+};
+
+/**
+ * 校验说明：校验单个样本号范围格式
+ */
+const isValidSampleRange = (sampleRange) => {
+  const sampleRangeList = sampleRange.split(";");
+  if (!sampleRangeList.some((item) => item.trim())) {
+    return false;
+  }
+  const hasSemicolonMode = sampleRangeList.filter((item) => item.trim()).length > 1 || sampleRange.trim().endsWith(";");
+  const hasRangeMode = sampleRangeList.some((item) => item.trim().includes("-"));
+  if (hasSemicolonMode && hasRangeMode) {
+    return false;
+  }
+  return sampleRangeList.every((item) => {
+    if (!item.trim()) {
+      return true;
+    }
+    return parseSampleRangeItem(item).length > 0;
+  });
+};
+
+/**
+ * 校验说明：校验样本号范围格式
+ */
+const validateSampleRange = () => {
+  if (ruleForm.sourceSampleRange.includes("；") || !isValidSampleRange(ruleForm.sourceSampleRange)) {
+    ElMessage.warning("原样本号范围格式不正确，仅支持 1;2;3; 或 1-3，且两种格式不能同时存在");
+    return false;
+  }
+  if (ruleForm.targetSampleRange.includes("；") || !isValidSampleRange(ruleForm.targetSampleRange)) {
+    ElMessage.warning("目标样本号范围格式不正确，仅支持 1;2;3; 或 1-3，且两种格式不能同时存在");
+    return false;
+  }
+  const sourceRangeList = getSampleRangeList(ruleForm.sourceSampleRange);
+  const targetRangeList = getSampleRangeList(ruleForm.targetSampleRange);
+  if (!sourceRangeList.length || !targetRangeList.length) {
+    ElMessage.warning("原样本号范围与目标样本号范围的数量必须一一对应一致");
+    return false;
+  }
+  if (sourceRangeList.length != targetRangeList.length) {
+    ElMessage.warning("原样本号范围与目标样本号范围的数量必须一一对应一致");
+    return false;
+  }
+  return true;
+};
+
+/**
  * 查询并带入
  */
 const handleQuery = async () => {
   if (!ruleForm.sourceDate || !ruleForm.sourceGroup || !ruleForm.sourceSampleRange || !ruleForm.targetDate || !ruleForm.targetGroup || !ruleForm.targetSampleRange) {
     ElMessage.warning("请先填写完整复制规则");
+    return;
+  }
+  if (!validateSampleRange()) {
     return;
   }
   try {
@@ -366,7 +449,7 @@ defineExpose({ open });
                 <el-select v-model="ruleForm.sourceGroup" class="field-group">
                   <el-option v-for="item in groupOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <el-input v-model="ruleForm.sourceSampleRange" placeholder="请输入原样本号范围" class="field-range">
+                <el-input v-model="ruleForm.sourceSampleRange" placeholder="请输入原样本号范围，如 1;2;3; 或 1-3" class="field-range">
                   <template #suffix>
                     <el-icon><Search /></el-icon>
                   </template>
@@ -379,7 +462,7 @@ defineExpose({ open });
                 <el-select v-model="ruleForm.targetGroup" class="field-group">
                   <el-option v-for="item in groupOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <el-input v-model="ruleForm.targetSampleRange" placeholder="请输入目标样本号范围" class="field-range">
+                <el-input v-model="ruleForm.targetSampleRange" placeholder="请输入目标样本号范围，如 1;2;3; 或 1-3" class="field-range">
                   <template #suffix>
                     <el-icon><Search /></el-icon>
                   </template>
