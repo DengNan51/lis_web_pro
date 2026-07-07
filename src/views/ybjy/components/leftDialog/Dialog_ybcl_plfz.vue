@@ -1,23 +1,42 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, reactive, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
+import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
 
 const visible = ref(false);
 const dialogData = ref(null);
-
-const sourceDate = ref("2025/09/09");
-const sourceGroup = ref("临检组");
-const sourceSampleRange = ref("");
-const targetDate = ref("2025/09/09");
-const targetGroup = ref("生化组");
-const targetSampleRange = ref("");
-const selectedProject = ref("");
 const selectedCopyContent = ref("样本信息+检验项目+检验结果");
-const selectedReasonType = ref("");
-const reason = ref("");
-const operator = ref("工号+名字");
-const password = ref("");
+
+/**
+ * 计算说明：复制规则表单默认值
+ */
+const getDefaultRuleForm = () => {
+  return {
+    sourceDate: "2025/09/09",
+    sourceGroup: "临检组",
+    sourceSampleRange: "",
+    targetDate: "2025/09/09",
+    targetGroup: "生化组",
+    targetSampleRange: "",
+    selectedProject: ""
+  };
+};
+
+/**
+ * 计算说明：处理信息表单默认值
+ */
+const getDefaultProcessForm = () => {
+  return {
+    selectedReasonType: "",
+    reason: "",
+    operator: "工号+名字",
+    password: ""
+  };
+};
+
+const ruleForm = reactive(getDefaultRuleForm());
+const processForm = reactive(getDefaultProcessForm());
 
 const copyContentOptions = ref([
   "样本信息",
@@ -56,6 +75,78 @@ const operatorOptions = ref([
   { label: "工号+名字", value: "工号+名字" }
 ]);
 
+/**
+ * 计算说明：复制规则表单配置
+ */
+const ruleFormConfig = computed(() => {
+  return [
+    {
+      type: "slot",
+      prop: "sourceRule",
+      label: "原样本号",
+      span: 24,
+      labelPosition: "left"
+    },
+    {
+      type: "slot",
+      prop: "targetRule",
+      label: "目标样本号",
+      span: 24,
+      labelPosition: "left"
+    },
+    {
+      type: "select",
+      label: "项目选择",
+      span: 24,
+      prop: "selectedProject",
+      labelPosition: "left",
+      options: projectOptions.value,
+      attrs: { placeholder: "请选择" }
+    }
+  ];
+});
+
+/**
+ * 计算说明：处理信息表单配置
+ */
+const processFormConfig = computed(() => {
+  return [
+    {
+      type: "select",
+      label: "原因类型",
+      span: 24,
+      prop: "selectedReasonType",
+      labelPosition: "left",
+      options: reasonTypeOptions.value,
+      attrs: { placeholder: "请选择" }
+    },
+    {
+      type: "input",
+      label: "原因",
+      span: 24,
+      prop: "reason",
+      labelPosition: "left",
+      attrs: { type: "textarea", rows: 4, placeholder: "请输入" }
+    },
+    {
+      type: "select",
+      label: "操作人",
+      span: 24,
+      prop: "operator",
+      labelPosition: "left",
+      options: operatorOptions.value
+    },
+    {
+      type: "input",
+      label: "密码",
+      span: 24,
+      prop: "password",
+      labelPosition: "left",
+      attrs: { showPassword: true }
+    }
+  ];
+});
+
 const tableData = ref([
   { id: 1, status: "", sourceCheckTime: "2026-12-12\n12:12:12", sourceGroup: "临检组", sourceSampleNo: "1", targetCheckTime: "2026-12-12\n12:12:12", targetGroup: "生化组", targetSampleNo: "6", patientName: "李梦", gender: "男", age: "32" },
   { id: 2, status: "", sourceCheckTime: "2026-12-12\n12:12:12", sourceGroup: "临检组", sourceSampleNo: "2", targetCheckTime: "2026-12-12\n12:12:12", targetGroup: "生化组", targetSampleNo: "7", patientName: "张三", gender: "男", age: "12" },
@@ -84,7 +175,7 @@ const tableColumns = [
   },
   { prop: "patientName", label: "姓名", width: 120 },
   { prop: "gender", label: "性别", width: 120 },
-  { prop: "age", label: "年龄", width: 120 }
+  { prop: "age", label: "年龄", width: 80 }
 ];
 
 /**
@@ -108,6 +199,8 @@ const open = (data) => {
 const handleClose = () => {
   visible.value = false;
   dialogData.value = null;
+  Object.assign(ruleForm, getDefaultRuleForm());
+  Object.assign(processForm, getDefaultProcessForm());
 };
 
 defineExpose({ open });
@@ -119,45 +212,35 @@ defineExpose({ open });
       <div class="batch-copy-dialog__main">
         <div class="section-block">
           <div class="section-title">复制规则</div>
-          <div class="rule-form">
-            <div class="rule-row">
+          <CustomForm :form-data="ruleForm" :form-config="ruleFormConfig" label-width="100px" class="rule-form">
+            <template #sourceRule>
               <div class="field-row">
-                <div class="field-label">原样本号</div>
-                <el-date-picker v-model="sourceDate" type="date" value-format="YYYY/MM/DD" format="YYYY/MM/DD" class="field-date" />
-                <el-select v-model="sourceGroup" class="field-group">
+                <el-date-picker v-model="ruleForm.sourceDate" type="date" value-format="YYYY/MM/DD" format="YYYY/MM/DD" class="field-date" />
+                <el-select v-model="ruleForm.sourceGroup" class="field-group">
                   <el-option v-for="item in groupOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <el-input v-model="sourceSampleRange" placeholder="请输入原样本号范围" class="field-range">
+                <el-input v-model="ruleForm.sourceSampleRange" placeholder="请输入原样本号范围" class="field-range">
                   <template #suffix>
                     <el-icon><Search /></el-icon>
                   </template>
                 </el-input>
               </div>
-            </div>
-            <div class="rule-row">
+            </template>
+            <template #targetRule>
               <div class="field-row">
-                <div class="field-label">目标样本号</div>
-                <el-date-picker v-model="targetDate" type="date" value-format="YYYY/MM/DD" format="YYYY/MM/DD" class="field-date" />
-                <el-select v-model="targetGroup" class="field-group">
+                <el-date-picker v-model="ruleForm.targetDate" type="date" value-format="YYYY/MM/DD" format="YYYY/MM/DD" class="field-date" />
+                <el-select v-model="ruleForm.targetGroup" class="field-group">
                   <el-option v-for="item in groupOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <el-input v-model="targetSampleRange" placeholder="请输入目标样本号范围" class="field-range">
+                <el-input v-model="ruleForm.targetSampleRange" placeholder="请输入目标样本号范围" class="field-range">
                   <template #suffix>
                     <el-icon><Search /></el-icon>
                   </template>
                 </el-input>
+                <el-button type="primary" class="query-btn">查询并带入</el-button>
               </div>
-              <el-button type="primary" class="query-btn">查询并带入</el-button>
-            </div>
-            <div class="rule-row">
-              <div class="field-row field-row--single">
-                <div class="field-label">项目选择</div>
-                <el-select v-model="selectedProject" placeholder="请选择" class="field-project">
-                  <el-option v-for="item in projectOptions" :key="item.value" :label="item.label" :value="item.value" />
-                </el-select>
-              </div>
-            </div>
-          </div>
+            </template>
+          </CustomForm>
         </div>
 
         <div class="section-block section-block--table">
@@ -187,28 +270,14 @@ defineExpose({ open });
 
         <div class="side-section side-section--bottom">
           <div class="section-title">处理信息</div>
-          <div class="side-form">
-            <div class="side-form-row">
-              <div class="side-form-label">原因类型</div>
-              <el-select v-model="selectedReasonType" placeholder="请选择" class="side-form-control">
-                <el-option v-for="item in reasonTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
-              </el-select>
-            </div>
-            <div class="side-form-row side-form-row--textarea">
-              <div class="side-form-label">原因</div>
-              <el-input v-model="reason" type="textarea" :rows="4" placeholder="请输入" class="side-form-control" />
-            </div>
-            <div class="side-form-row side-form-row--required">
-              <div class="side-form-label">操作人</div>
-              <el-select v-model="operator" class="side-form-control">
-                <el-option v-for="item in operatorOptions" :key="item.value" :label="item.label" :value="item.value" />
-              </el-select>
-            </div>
-            <div class="side-form-row side-form-row--required">
-              <div class="side-form-label">密码</div>
-              <el-input v-model="password" show-password class="side-form-control" />
-            </div>
-          </div>
+          <CustomForm :form-data="processForm" :form-config="processFormConfig" label-width="72px" class="side-form">
+            <template #label-operator>
+              <span class="required-label">操作人</span>
+            </template>
+            <template #label-password>
+              <span class="required-label">密码</span>
+            </template>
+          </CustomForm>
         </div>
       </div>
     </div>
@@ -227,7 +296,7 @@ defineExpose({ open });
   display: flex;
   height: calc(95vh - 118px);
   min-height: 0;
-  margin: -12px -20px -8px;
+  margin: -8px -16px -6px;
   overflow: hidden;
 }
 
@@ -235,14 +304,14 @@ defineExpose({ open });
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 18px 28px 24px 26px;
+  padding: 14px 20px 18px 18px;
   min-height: 0;
   overflow-y: auto;
 }
 
 .batch-copy-dialog__side {
   width: 520px;
-  padding: 18px 28px 24px;
+  padding: 14px 20px 18px;
   border-left: 1px solid #e5e7eb;
   box-sizing: border-box;
   min-height: 0;
@@ -250,7 +319,7 @@ defineExpose({ open });
 }
 
 .section-block {
-  margin-bottom: 34px;
+  margin-bottom: 20px;
 }
 
 .section-block--table {
@@ -262,10 +331,10 @@ defineExpose({ open });
 }
 
 .section-title {
-  margin-bottom: 28px;
-  font-size: 22px;
+  margin-bottom: 14px;
+  font-size: 16px;
   font-weight: 600;
-  line-height: 1;
+  line-height: 1.2;
   color: #1d4ed8;
 }
 
@@ -273,55 +342,30 @@ defineExpose({ open });
   width: 100%;
 }
 
-.rule-row {
-  display: flex;
-  align-items: center;
-  margin-bottom: 16px;
-}
-
 .field-row {
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
-}
-
-.field-row--single {
+  gap: 8px;
   width: 100%;
 }
 
-.field-label {
-  width: 88px;
-  margin-right: 10px;
-  font-size: 18px;
-  color: #303133;
-  line-height: 32px;
-  text-align: left;
-  flex-shrink: 0;
-}
-
 .field-date {
-  width: 190px;
-  margin-right: 10px;
+  width: 164px;
 }
 
 .field-group {
-  width: 170px;
-  margin-right: 10px;
+  width: 138px;
 }
 
 .field-range {
-  width: 360px;
-}
-
-.field-project {
-  width: 818px;
+  flex: 1;
 }
 
 .query-btn {
-  width: 142px;
-  height: 42px;
-  margin-left: 24px;
-  font-size: 16px;
+  width: 108px;
+  height: 32px;
+  margin-left: 4px;
+  font-size: 14px;
 }
 
 .table-wrapper {
@@ -338,8 +382,8 @@ defineExpose({ open });
 
 .copy-content-radio {
   margin-right: 0;
-  margin-bottom: 18px;
-  font-size: 18px;
+  margin-bottom: 10px;
+  font-size: 14px;
 }
 
 .copy-checkbox-group {
@@ -350,12 +394,12 @@ defineExpose({ open });
 
 .copy-checkbox {
   margin-right: 0;
-  margin-bottom: 18px;
-  font-size: 18px;
+  margin-bottom: 10px;
+  font-size: 14px;
 }
 
 .side-section {
-  margin-bottom: 34px;
+  margin-bottom: 20px;
 }
 
 .side-section--bottom {
@@ -366,77 +410,89 @@ defineExpose({ open });
   width: 100%;
 }
 
-.side-form-row {
+.dialog-footer {
   display: flex;
-  align-items: flex-start;
-  margin-bottom: 14px;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
-.side-form-row--textarea {
-  align-items: stretch;
-}
-
-.side-form-label {
-  width: 92px;
-  padding-top: 8px;
-  margin-right: 10px;
-  font-size: 18px;
-  color: #303133;
-  line-height: 24px;
-  text-align: right;
-  box-sizing: border-box;
-  flex-shrink: 0;
-}
-
-.side-form-row--required .side-form-label::before {
+.required-label::before {
   content: "*";
   margin-right: 4px;
   color: #f56c6c;
 }
 
-.side-form-control {
-  flex: 1;
-}
-
-.dialog-footer {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-}
-
-:deep(.el-dialog) {
+::deep(.el-dialog) {
   border-radius: 4px;
   max-height: 96vh;
   display: flex;
   flex-direction: column;
 }
 
-:deep(.el-dialog__header) {
-  padding: 22px 24px 18px;
+::deep(.el-dialog__header) {
+  padding: 16px 18px 14px;
   margin-right: 0;
   border-bottom: 1px solid #ebeef5;
 }
 
-:deep(.el-dialog__title) {
-  font-size: 22px;
+::deep(.el-dialog__title) {
+  font-size: 16px;
   font-weight: 600;
   color: #303133;
 }
 
-:deep(.el-dialog__body) {
+::deep(.el-dialog__body) {
   padding: 0;
   flex: 1;
   min-height: 0;
   overflow: hidden;
 }
 
-:deep(.el-dialog__footer) {
-  padding: 0 28px 22px;
+::deep(.el-dialog__footer) {
+  padding: 0 20px 16px;
 }
 
-:deep(.el-radio__label),
-:deep(.el-checkbox__label) {
-  font-size: 18px;
+::deep(.el-radio__label),
+::deep(.el-checkbox__label) {
+  font-size: 14px;
   color: #303133;
+}
+
+::deep(.rule-form .el-form-item),
+::deep(.side-form .el-form-item) {
+  margin-bottom: 10px;
+}
+
+::deep(.rule-form .el-form-item__label),
+::deep(.side-form .el-form-item__label) {
+  font-size: 14px;
+  color: #303133;
+  line-height: 32px;
+  padding-right: 8px;
+}
+
+::deep(.rule-form .el-form-item__content),
+::deep(.side-form .el-form-item__content) {
+  line-height: 32px;
+}
+
+::deep(.rule-form .el-input__wrapper),
+::deep(.rule-form .el-select__wrapper),
+::deep(.rule-form .el-textarea__inner),
+::deep(.rule-form .el-date-editor.el-input__wrapper),
+::deep(.side-form .el-input__wrapper),
+::deep(.side-form .el-select__wrapper),
+::deep(.side-form .el-textarea__inner),
+::deep(.side-form .el-date-editor.el-input__wrapper) {
+  font-size: 14px;
+}
+
+::deep(.rule-form .el-input__wrapper),
+::deep(.rule-form .el-select__wrapper),
+::deep(.rule-form .el-date-editor.el-input__wrapper),
+::deep(.side-form .el-input__wrapper),
+::deep(.side-form .el-select__wrapper),
+::deep(.side-form .el-date-editor.el-input__wrapper) {
+  min-height: 32px;
 }
 </style>
