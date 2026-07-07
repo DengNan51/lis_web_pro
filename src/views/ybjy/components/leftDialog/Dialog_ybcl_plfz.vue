@@ -38,15 +38,7 @@ const getDefaultProcessForm = () => {
 const ruleForm = reactive(getDefaultRuleForm());
 const processForm = reactive(getDefaultProcessForm());
 
-const copyContentOptions = ref([
-  "样本信息",
-  "检验项目+检验结果",
-  "样本信息+检验项目+检验结果",
-  "样本信息+检验项目",
-  "检验项目+检验结果+图形结果",
-  "样本信息+检验项目+检验结果+图形结果",
-  "选择项目结果"
-]);
+const copyContentOptions = ref(["样本信息", "检验项目+检验结果", "样本信息+检验项目+检验结果", "样本信息+检验项目", "检验项目+检验结果+图形结果", "样本信息+检验项目+检验结果+图形结果", "选择项目结果"]);
 
 const sampleInfoCopyOptions = ref([
   { label: "不复制检验目的", checked: false },
@@ -63,17 +55,11 @@ const groupOptions = ref([
   { label: "生化组", value: "生化组" }
 ]);
 
-const projectOptions = ref([
-  { label: "请选择", value: "" }
-]);
+const projectOptions = ref([{ label: "请选择", value: "" }]);
 
-const reasonTypeOptions = ref([
-  { label: "请选择", value: "" }
-]);
+const reasonTypeOptions = ref([{ label: "请选择", value: "" }]);
 
-const operatorOptions = ref([
-  { label: "工号+名字", value: "工号+名字" }
-]);
+const operatorOptions = ref([{ label: "工号+名字", value: "工号+名字" }]);
 
 /**
  * 计算说明：复制规则表单配置
@@ -156,26 +142,26 @@ const tableData = ref([
 ]);
 
 const tableColumns = [
-  { prop: "status", label: "状态", width: 110 },
+  { prop: "status", label: "状态", minWidth: 110 },
   {
     label: "原样本号",
     children: [
-      { prop: "sourceCheckTime", label: "检验时间", width: 130 },
-      { prop: "sourceGroup", label: "小组", width: 120 },
-      { prop: "sourceSampleNo", label: "样本号", width: 120 }
+      { prop: "sourceCheckTime", label: "检验时间", minWidth: 130 },
+      { prop: "sourceGroup", label: "小组", minWidth: 120 },
+      { prop: "sourceSampleNo", label: "样本号", minWidth: 120 }
     ]
   },
   {
     label: "新样本号",
     children: [
-      { prop: "targetCheckTime", label: "检验时间", width: 130 },
-      { prop: "targetGroup", label: "小组", width: 120 },
-      { prop: "targetSampleNo", label: "样本号", width: 120 }
+      { prop: "targetCheckTime", label: "检验时间", minWidth: 130 },
+      { prop: "targetGroup", label: "小组", minWidth: 120 },
+      { prop: "targetSampleNo", label: "样本号", minWidth: 120 }
     ]
   },
-  { prop: "patientName", label: "姓名", width: 120 },
-  { prop: "gender", label: "性别", width: 120 },
-  { prop: "age", label: "年龄", width: 80 }
+  { prop: "patientName", label: "姓名", minWidth: 120 },
+  { prop: "gender", label: "性别", minWidth: 120 },
+  { prop: "age", label: "年龄", minWidth: 80 }
 ];
 
 /**
@@ -252,42 +238,42 @@ defineExpose({ open });
       </div>
 
       <div class="batch-copy-dialog__side">
-        <div class="side-section">
-          <div class="section-title">复制内容选择</div>
-          <el-radio-group v-model="selectedCopyContent" class="copy-content-group">
-            <el-radio v-for="item in copyContentOptions" :key="item" :label="item" class="copy-content-radio">{{ item }}</el-radio>
-          </el-radio-group>
-        </div>
+        <div class="batch-copy-dialog__side-content">
+          <div class="side-section">
+            <div class="section-title">复制内容选择</div>
+            <el-radio-group v-model="selectedCopyContent" class="copy-content-group">
+              <el-radio v-for="item in copyContentOptions" :key="item" :label="item" class="copy-content-radio">{{ item }}</el-radio>
+            </el-radio-group>
+          </div>
 
-        <div class="side-section">
-          <div class="section-title">样本信息复制选项</div>
-          <div class="copy-checkbox-group">
-            <el-checkbox v-for="item in sampleInfoOptions" :key="item.label" :model-value="item.checked" class="copy-checkbox">
-              {{ item.label }}
-            </el-checkbox>
+          <div class="side-section">
+            <div class="section-title">样本信息复制选项</div>
+            <div class="copy-checkbox-group">
+              <el-checkbox v-for="item in sampleInfoOptions" :key="item.label" :model-value="item.checked" class="copy-checkbox">
+                {{ item.label }}
+              </el-checkbox>
+            </div>
+          </div>
+
+          <div class="side-section side-section--bottom">
+            <div class="section-title">处理信息</div>
+            <CustomForm :form-data="processForm" :form-config="processFormConfig" label-width="72px" class="side-form">
+              <template #label-operator>
+                <span class="required-label">操作人</span>
+              </template>
+              <template #label-password>
+                <span class="required-label">密码</span>
+              </template>
+            </CustomForm>
           </div>
         </div>
 
-        <div class="side-section side-section--bottom">
-          <div class="section-title">处理信息</div>
-          <CustomForm :form-data="processForm" :form-config="processFormConfig" label-width="72px" class="side-form">
-            <template #label-operator>
-              <span class="required-label">操作人</span>
-            </template>
-            <template #label-password>
-              <span class="required-label">密码</span>
-            </template>
-          </CustomForm>
+        <div class="side-actions">
+          <el-button @click="handleClose">取消</el-button>
+          <el-button type="primary">确定</el-button>
         </div>
       </div>
     </div>
-
-    <template #footer>
-      <div class="dialog-footer">
-        <el-button @click="handleClose">取消</el-button>
-        <el-button type="primary">确定</el-button>
-      </div>
-    </template>
   </el-dialog>
 </template>
 
@@ -311,11 +297,20 @@ defineExpose({ open });
 
 .batch-copy-dialog__side {
   width: 520px;
-  padding: 14px 20px 18px;
+  display: flex;
+  flex-direction: column;
+  padding: 14px 20px 0;
   border-left: 1px solid #e5e7eb;
   box-sizing: border-box;
   min-height: 0;
+  overflow: hidden;
+}
+
+.batch-copy-dialog__side-content {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  padding-bottom: 12px;
 }
 
 .section-block {
@@ -410,10 +405,14 @@ defineExpose({ open });
   width: 100%;
 }
 
-.dialog-footer {
+.side-actions {
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+  flex-shrink: 0;
+  padding: 12px 0 18px;
+  border-top: 1px solid #ebeef5;
+  background: #fff;
 }
 
 .required-label::before {
@@ -449,7 +448,7 @@ defineExpose({ open });
 }
 
 ::deep(.el-dialog__footer) {
-  padding: 0 20px 16px;
+  display: none;
 }
 
 ::deep(.el-radio__label),
