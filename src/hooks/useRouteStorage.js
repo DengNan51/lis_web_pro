@@ -1,6 +1,8 @@
 import { computed, isRef, ref, toRaw, watch } from "vue";
 import { useRoute } from "vue-router";
 
+const routeStorageRegistryKey = "__route_storage_registry__";
+
 /**
  * 深拷贝持久化数据，保证恢复时不污染原始引用
  * @param {any} value
@@ -91,6 +93,47 @@ const setStateValue = (state, value) => {
 };
 
 /**
+ * 记录当前 hook 使用过的缓存前缀，供退出登录统一清理
+ * @param {Storage} storage
+ * @param {string} key
+ * @returns {void}
+ */
+const registerRouteStorageKey = (storage, key) => {
+  const cache = storage.getItem(routeStorageRegistryKey);
+  const keyList = cache ? JSON.parse(cache) : [];
+  if (!keyList.includes(key)) {
+    keyList.push(key);
+    storage.setItem(routeStorageRegistryKey, JSON.stringify(keyList));
+  }
+};
+
+/**
+ * 清理 useRouteStorage 产生的全部持久化数据
+ * @param {Storage} storage
+ * @returns {void}
+ */
+export const clearRouteStoragePersist = (storage = sessionStorage) => {
+  const cache = storage.getItem(routeStorageRegistryKey);
+  const keyList = cache ? JSON.parse(cache) : [];
+  const storageKeys = [];
+
+  for (let index = 0; index < storage.length; index++) {
+    const key = storage.key(index);
+    if (key) {
+      storageKeys.push(key);
+    }
+  }
+
+  storageKeys.forEach((storageKey) => {
+    if (keyList.some((key) => storageKey.startsWith(`${key}:`))) {
+      storage.removeItem(storageKey);
+    }
+  });
+
+  storage.removeItem(routeStorageRegistryKey);
+};
+
+/**
  * 按当前路由区分 key 的数据持久化 hook，支持 ref 和 reactive
  * @param {import("vue").Ref<any> | object} state
  * @param {{ key?: string, routeKey?: "path" | "fullPath" | "name", storage?: Storage, excludeKeys?: string[] }} options
@@ -106,6 +149,8 @@ const useRouteStorage = (state, options = {}) => {
     storage = sessionStorage,
     excludeKeys = []
   } = options;
+
+  registerRouteStorageKey(storage, key);
 
   /**
    * 当前持久化 key，默认按路由 path 区分

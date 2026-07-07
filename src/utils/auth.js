@@ -12,6 +12,7 @@ export const userKey = "user-info";
 import router from "@/router";
 import dayjs from "dayjs";
 import { ElMessage } from "element-plus";
+import { clearRouteStoragePersist } from "@/hooks/useRouteStorage";
 /**
  * 通过`multiple-tabs`是否在`cookie`中，判断用户是否已经登录系统，
  * 从而支持多标签页打开已经登录的系统后无需再登录。
@@ -163,7 +164,10 @@ export function setSsoParamsData(data) {
 export function removeToken() {
   const sso_store = useSso();
   localStorage.removeItem(userKey);
-  sso_store.set_ssoData({ user: {} });
+  localStorage.removeItem("ssoParamsData");
+  // 退出登录时同步清空登录相关持久化和 Pinia 状态
+  clearRouteStoragePersist();
+  sso_store.$reset();
 }
 
 /** 格式化token（jwt格式） */
