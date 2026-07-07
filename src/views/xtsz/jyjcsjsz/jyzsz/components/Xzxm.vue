@@ -9,6 +9,10 @@
 <template>
   <div class="h-full w-full flex flex-col">
     <div class="flex justify-end items-center mb-2">
+      <!-- 勾选后整体上移 -->
+      <el-button plain :disabled="!selectedRows.length" @click="moveSelectedRows('up')">上移</el-button>
+      <!-- 勾选后整体下移 -->
+      <el-button plain :disabled="!selectedRows.length" @click="moveSelectedRows('down')">下移</el-button>
       <!-- 删除 表格勾选的行 二次确认 -->
       <el-button type="danger" plain @click="deleteSelected">删除</el-button>
       <!-- 添加关联项目 -->
@@ -16,18 +20,17 @@
       <!-- 保存 -->
       <zy-button type="primary" @click="triggerSave">保存</zy-button>
     </div>
-    <ShowTable ref="tblRef" class="flex-1" :columns="columns" :pagination-is-show="false" :get-list-api="getListApi" :is-show-selection="true" :index-type="false" row-key="id" :row-style="rowStyle" @handleSelectionChange="onSelectionChange">
+    <ShowTable ref="tblRef" class="flex-1" :columns="columns" :pagination-is-show="false" :data="tableData" :is-show-selection="true" :index-type="false" row-key="id" :reserve-selection="true" @handleSelectionChange="onSelectionChange">
       <template #defaultValue="{ row }">
         <el-input v-model="row.defaultValue" />
       </template>
     </ShowTable>
-    <Dialog_glxm ref="dialogRef" :group-id="props.selectedId" :group-name="props.selectedRow?.tname" @success="tblRef?.getList({}, true)" />
+    <Dialog_glxm ref="dialogRef" :group-id="props.selectedId" :group-name="props.selectedRow?.tname" @success="reset" />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onBeforeUnmount, watch, nextTick } from "vue";
-import Sortable from "sortablejs";
+import { nextTick, ref, watch } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import Dialog_glxm from "./Dialog_glxm.vue";
 import { ElMessage, ElMessageBox } from "element-plus";
@@ -44,17 +47,11 @@ const columns = [
   { prop: "itemCode", label: "项目编码", width: 120 },
   { prop: "itemName", label: "项目名称", minWidth: 160, showOverflowTooltip: true },
   { prop: "itemEnName", label: "英文名称", minWidth: 120, showOverflowTooltip: true },
-  { prop: "defaultValue", label: "默认值", width: 120 },
+  { prop: "defaultValue", label: "默认值", width: 120 }
   // { prop: "printSort", label: "拖拽排序", width: 120 }
 ];
 const selectedRows = ref([]);
 const tableData = ref([]);
-const sortableRef = ref();
-
-// 让整行表现为可拖拽
-const rowStyle = () => ({
-  cursor: "move"
-});
 
 // 按打印顺序整理列表，保证展示顺序与保存顺序一致
 const normalizeTableData = (list = []) => {
@@ -63,59 +60,78 @@ const normalizeTableData = (list = []) => {
     const sortB = Number(b.printSort) || 0;
     return sortA - sortB;
   });
-  tableData.value = sortedList.map((item, index) => ({
-    ...item,
-    printSort: index + 1
-  }));
+  tableData.value = sortedList;
+  syncPrintSort();
 };
 
-// 初始化表格拖拽，拖拽后同步列表顺序和 printSort
-const initSortable = async () => {
+// 查询列表数据，页面内自己维护数据源，保证移动后界面立即刷新
+const fetchTableData = async () => {
+  const res = await jyzgl_getTableList({ pageNum: 1, pageSize: 999, keyword: "", groupId: props.selectedId });
+  if (res?.code === 0 || res?.code === 200) {
+    const records = res?.data?.records || [];
+    normalizeTableData(records);
+    return;
+  }
+  tableData.value = [];
+};
+
+// 同步 printSort，保证保存时顺序和界面一致
+const syncPrintSort = () => {
+  tableData.value.forEach((item, index) => {
+    item.printSort = index + 1;
+  });
+};
+
+// 移动后按 id 恢复勾选，保证用户连续操作
+const restoreSelection = async (selectedIds = []) => {
   await nextTick();
-  sortableRef.value?.destroy();
-  const tbody = tblRef.value?.elTableRef?.$el?.querySelector(".el-table__body-wrapper tbody");
-  if (!tbody) return;
-  sortableRef.value = Sortable.create(tbody, {
-    animation: 150,
-    onEnd: ({ oldIndex, newIndex }) => {
-      if (oldIndex == newIndex || oldIndex < 0 || newIndex < 0) return;
-      const currentRow = tableData.value.splice(oldIndex, 1)[0];
-      tableData.value.splice(newIndex, 0, currentRow);
-      tableData.value = tableData.value.map((item, index) => ({
-        ...item,
-        printSort: index + 1
-      }));
-      tblRef.value.tableData.value = tableData.value;
+  const selectedIdMap = new Set(selectedIds);
+  tblRef.value?.elTableRef?.clearSelection?.();
+  tableData.value.forEach((item) => {
+    if (selectedIdMap.has(item.id)) {
+      tblRef.value?.elTableRef?.toggleRowSelection(item, true);
     }
   });
 };
 
-const getListApi = async (params) => {
-  const pageNum = params?.currentPage || 1;
-  const pageSize = 999;
-  const res = await jyzgl_getTableList({ pageNum, pageSize, keyword: params?.keyword || "", groupId: props.selectedId });
-  if (res?.code === 0 || res?.code === 200) {
-    const records = res?.data?.records || [];
-    normalizeTableData(records);
-    await initSortable();
-    return { code: 200, data: { records: tableData.value, total: res?.data?.total || 0 } };
+// 勾选多行后按块上移或下移，只调整前端顺序，保存时再提交
+const moveSelectedRows = (direction) => {
+  if (!selectedRows.value.length) return ElMessage.error(`请勾选要${direction == "up" ? "上移" : "下移"}的数据！`);
+  const selectedIds = selectedRows.value.map((item) => item.id);
+  const idMap = new Set(selectedRows.value.map((item) => item.id));
+  const list = [...tableData.value];
+  if (direction == "up") {
+    for (let i = 1; i < list.length; i++) {
+      if (idMap.has(list[i].id) && !idMap.has(list[i - 1].id)) {
+        [list[i - 1], list[i]] = [list[i], list[i - 1]];
+      }
+    }
+  } else {
+    for (let i = list.length - 2; i >= 0; i--) {
+      if (idMap.has(list[i].id) && !idMap.has(list[i + 1].id)) {
+        [list[i], list[i + 1]] = [list[i + 1], list[i]];
+      }
+    }
   }
-  tableData.value = [];
-  return { code: 200, data: { records: [], total: 0 } };
+  tableData.value = list;
+  syncPrintSort();
+  restoreSelection(selectedIds);
 };
 
-// 保存当前拖拽后的排序和默认值
+// 保存当前调整后的排序和默认值
 const triggerSave = async () => {
   const payload = (tableData.value || []).map((r) => ({ id: r.id, defaultValue: r.defaultValue, printSort: r.printSort }));
   if (!payload.length) return ElMessage.error("无可保存的数据");
   const res = await jyzgl_update(payload);
   if (res?.code === 0 || res?.code === 200) {
     ElMessage.success("保存成功");
-    tblRef.value?.getList({}, false);
+    reset();
   }
 };
 const reset = () => {
-  tblRef.value?.getList({}, true);
+  selectedRows.value = [];
+  restoreSelection();
+  fetchTableData();
 };
 const onSelectionChange = (rows) => {
   selectedRows.value = rows;
@@ -129,7 +145,7 @@ const deleteSelected = async () => {
     const res = await jyzgl_del({ ids });
     if (res?.code === 0 || res?.code === 200) {
       ElMessage.success("删除成功");
-      tblRef.value?.getList({}, true);
+      reset();
     }
   } catch (e) {}
 };
@@ -143,14 +159,9 @@ watch(
     if (v) {
       reset();
     }
-  }
+  },
+  { immediate: true }
 );
-onMounted(() => {
-  reset();
-});
-onBeforeUnmount(() => {
-  sortableRef.value?.destroy();
-});
 </script>
 
 <style scoped></style>
