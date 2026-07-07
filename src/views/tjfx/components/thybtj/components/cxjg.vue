@@ -29,7 +29,7 @@
         </el-select>
 
         <el-input v-model="query.keyword" placeholder="请输入条码号、项目名称、项目简码、姓名、登记号、就诊号" class="w-[450px]"
-          clearable></el-input>
+          clearable @keyup.enter="handleSearch"></el-input>
 
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button class="!ml-[0]" @click="handleReset">重置</el-button>

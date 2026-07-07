@@ -61,7 +61,7 @@
             <!-- 搜索 -->
             <div class="flex items-center gap-2">
               <div class="flex-1"></div>
-              <el-input class="w-[280px]" v-model="rightKeyword" placeholder="抗生素名称/抗生素代码/简称" clearable @change="$refs.rightTbl?.getList({}, true)" />
+              <el-input class="w-[280px]" v-model="rightKeyword" placeholder="抗生素名称/抗生素代码/简称" clearable @change="$refs.rightTbl?.getList({}, true)" @keyup.enter="$refs.rightTbl?.getList({}, true)" />
               <el-button type="primary" @click="$refs.rightTbl?.getList({}, true)">查询</el-button>
             </div>
           </div>

@@ -5,7 +5,7 @@
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="ml-auto flex gap-2 items-center">
-            <el-input class="w-[260px]" v-model="query.keyword" placeholder="检验过程名称/编码" clearable @change="refreshTable(true)" />
+            <el-input class="w-[260px]" v-model="query.keyword" placeholder="检验过程名称/编码" clearable @change="refreshTable(true)" @keyup.enter="refreshTable(true)" />
           </div>
         </div>
         <div class="flex-1 min-h-0">

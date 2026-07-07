@@ -16,7 +16,7 @@
         </el-select> -->
         <searchSelectVal v-model="filterProject" placeholder="请选择" clearable class="!w-[240px]" :httpFn="ybjy_ty_bdyqjg_itemList" :sendData="{ sampleId: props.sampleData?.id }" label="itemName" value="itemId" listName="data" :includeKeyword="false" @change="handleFilterChange" :defaults="[]" />
         <span class="text-sm text-gray-700">检测序号</span>
-        <el-input v-model="filterSeqNo" placeholder="请输入" clearable class="w-[150px]" @change="handleFilterChange" />
+        <el-input v-model="filterSeqNo" placeholder="请输入" clearable class="w-[150px]" @change="handleFilterChange" @keyup.enter="handleQuery" />
 
         <el-button type="primary" @click="handleQuery">查询</el-button>
         <el-button @click="handleReset" class="!ml-0">重置</el-button>

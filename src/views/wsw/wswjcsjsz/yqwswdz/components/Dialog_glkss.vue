@@ -6,7 +6,7 @@
         <div class="flex items-center gap-2 mb-2">
           <div class="text-[#666] font-medium">仪器已关联抗生素</div>
           <div class="ml-auto flex items-center gap-2">
-            <el-input class="w-[280px]" v-model="leftKeyword" placeholder="抗生素名称/简称/编码" clearable @change="leftTbl?.getList({}, true)" />
+            <el-input class="w-[280px]" v-model="leftKeyword" placeholder="抗生素名称/简称/编码" clearable @change="leftTbl?.getList({}, true)" @keyup.enter="leftTbl?.getList({}, true)" />
             <el-button type="primary" @click="leftTbl?.getList({}, true)">查询</el-button>
           </div>
         </div>
@@ -31,7 +31,7 @@
             <el-option label="B 类" value="B" />
           </el-select>
           <div class="ml-auto flex items-center gap-2">
-            <el-input class="w-[280px]" v-model="rightKeyword" placeholder="抗生素名称/简称/编码" clearable @change="rightTbl?.getList({}, true)" />
+            <el-input class="w-[280px]" v-model="rightKeyword" placeholder="抗生素名称/简称/编码" clearable @change="rightTbl?.getList({}, true)" @keyup.enter="rightTbl?.getList({}, true)" />
             <el-button type="primary" @click="rightTbl?.getList({}, true)">查询</el-button>
           </div>
         </div>

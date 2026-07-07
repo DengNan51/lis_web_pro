@@ -5,7 +5,7 @@
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px] whitespace-nowrap">
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="mr-auto flex gap-2 items-center flex-wrap">
-            <el-input class="w-[180px]" v-model="query.keyword" placeholder="微生物名称/简称/简码" clearable @change="refreshTable(true)" />
+            <el-input class="w-[180px]" v-model="query.keyword" placeholder="微生物名称/简称/简码" clearable @change="refreshTable(true)" @keyup.enter="refreshTable(true)" />
             <span class="text-[rgba(0,0,0,.6)] text-[14px]">药敏组</span>
             <el-select v-model="query.drugSensitiveGroup" placeholder="请选择药敏组" clearable @change="refreshTable(true)" class="w-[180px]">
               <el-option v-for="(item, index) in drugGroupOptions" :key="index" :label="item.tname" :value="item.id" />

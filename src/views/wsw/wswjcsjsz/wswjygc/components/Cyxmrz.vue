@@ -3,7 +3,7 @@
     <!-- 左侧：默认项列表 -->
     <div class="w-[420px] flex-shrink-0 h-full border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-3">
       <div class="flex items-center gap-2 mb-3">
-        <el-input v-model="leftQuery.keyword" placeholder="搜索默认项" clearable @change="refreshLeft(true)" class="flex-1" />
+        <el-input v-model="leftQuery.keyword" placeholder="搜索默认项" clearable @change="refreshLeft(true)" @keyup.enter="refreshLeft(true)" class="flex-1" />
         <el-button type="primary" @click="refreshLeft(true)">查询</el-button>
       </div>
       <div class="flex-1 min-h-0 overflow-hidden">

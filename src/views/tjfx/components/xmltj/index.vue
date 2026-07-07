@@ -27,7 +27,7 @@
                 </el-select>
 
                 <span class="text-sm text-gray-600">项目名称</span>
-                <el-input v-model="query.itemName" placeholder="请输入项目名称" class="w-[450px]" clearable>
+                <el-input v-model="query.itemName" placeholder="请输入项目名称" class="w-[450px]" clearable @keyup.enter="handleSearch">
                 </el-input>
 
                 <el-checkbox label="仅看复查样本" v-model="query.isRecheck" />

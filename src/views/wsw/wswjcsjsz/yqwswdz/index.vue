@@ -13,7 +13,7 @@
       <div class="flex-1 h-full overflow-hidden border border-[#e5e6eb] rounded-md flex flex-col min-h-0 p-[12px]">
         <div class="flex items-center gap-2 mb-[12px]">
           <div class="ml-auto flex gap-2 items-center">
-            <el-input v-model="query.keyword" placeholder="仪器名称/简称/编码" clearable @change="refreshLeft(true)" class="w-[200px]" />
+            <el-input v-model="query.keyword" placeholder="仪器名称/简称/编码" clearable @change="refreshLeft(true)" @keyup.enter="refreshLeft(true)" class="w-[200px]" />
             <!-- <el-button type="primary" @click="refreshLeft(true)">查询</el-button>
             <el-button plain @click="resetQuery">重置</el-button> -->
           </div>
