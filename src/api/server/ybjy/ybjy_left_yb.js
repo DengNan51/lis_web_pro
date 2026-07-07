@@ -177,6 +177,12 @@ export const ybjy_left_batchFirstCheckQuery = (data) => {
     data: data
   });
 };
+//样本检验-左边-批量复制查询 post /sampleCheck/batchCopyQuery
+export const ybjy_left_batchCopyQuery = (data) => {
+  return http.request("post", "/sampleCheck/batchCopyQuery", {
+    data: data
+  });
+};
 //样本检验-左边-批量初审、复审 微生物批量审核查询 post /sampleCheck/batchMicroCheckQuery
 export const ybjy_left_batchMicroCheckQuery = (data) => {
   return http.request("post", "/sampleCheck/batchMicroCheckQuery", {

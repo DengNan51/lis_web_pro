@@ -1,23 +1,41 @@
 <script setup>
 import { computed, reactive, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
+import { ElMessage } from "element-plus";
+import dayjs from "dayjs";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
+import { getCurrentUserCheckGroup, getUserListByGroup, ybjy_left_batchCopyQuery } from "@/api/server/ybjy/ybjy_left_yb.js";
+
+const props = defineProps({
+  groupId: {
+    type: [String, Number],
+    default: ""
+  }
+});
 
 const visible = ref(false);
 const dialogData = ref(null);
-const selectedCopyContent = ref("样本信息+检验项目+检验结果");
+const selectedCopyContent = ref("");
+const tableLoading = ref(false);
+
+/**
+ * 计算说明：获取默认日期
+ */
+const getDefaultDate = () => {
+  return dayjs().format("YYYY-MM-DD");
+};
 
 /**
  * 计算说明：复制规则表单默认值
  */
 const getDefaultRuleForm = () => {
   return {
-    sourceDate: "2025/09/09",
-    sourceGroup: "临检组",
+    sourceDate: getDefaultDate(),
+    sourceGroup: "",
     sourceSampleRange: "",
-    targetDate: "2025/09/09",
-    targetGroup: "生化组",
+    targetDate: getDefaultDate(),
+    targetGroup: "",
     targetSampleRange: "",
     selectedProject: ""
   };
@@ -30,7 +48,7 @@ const getDefaultProcessForm = () => {
   return {
     selectedReasonType: "",
     reason: "",
-    operator: "工号+名字",
+    operator: "",
     password: ""
   };
 };
@@ -38,28 +56,61 @@ const getDefaultProcessForm = () => {
 const ruleForm = reactive(getDefaultRuleForm());
 const processForm = reactive(getDefaultProcessForm());
 
-const copyContentOptions = ref(["样本信息", "检验项目+检验结果", "样本信息+检验项目+检验结果", "样本信息+检验项目", "检验项目+检验结果+图形结果", "样本信息+检验项目+检验结果+图形结果", "选择项目结果"]);
+const copyContentOptions = ref([
+  { label: "样本信息", value: 1 },
+  { label: "检验项目+检验结果", value: 2 },
+  { label: "样本信息+检验项目+检验结果", value: 3 },
+  { label: "样本信息+检验项目", value: 4 },
+  { label: "检验项目+检验结果+图形结果", value: 5 },
+  { label: "样本信息+检验项目+检验结果+图形结果", value: 6 },
+  { label: "选择项目结果", value: 7 }
+]);
 
 const sampleInfoCopyOptions = ref([
-  { label: "不复制检验目的", checked: false },
-  { label: "不复制条码号", checked: true },
-  { label: "不复制就诊号", checked: true },
-  { label: "覆盖目标样本已存在的项目结果", checked: false },
-  { label: "删除原样本", checked: false },
-  { label: "删除原样本结果", checked: false },
-  { label: "不复制样本类型", checked: false }
+  { label: "不复制检验目的", value: 1, checked: false },
+  { label: "不复制条码号", value: 2, checked: false },
+  { label: "不复制就诊号", value: 3, checked: false },
+  { label: "覆盖目标样本已存在的项目结果", value: 4, checked: false },
+  { label: "删除原样本", value: 5, checked: false },
+  { label: "删除原样本结果", value: 6, checked: false },
+  { label: "不复制样本类型", value: 7, checked: false }
 ]);
 
-const groupOptions = ref([
-  { label: "临检组", value: "临检组" },
-  { label: "生化组", value: "生化组" }
-]);
+const groupOptions = ref([]);
 
 const projectOptions = ref([{ label: "请选择", value: "" }]);
 
 const reasonTypeOptions = ref([{ label: "请选择", value: "" }]);
 
-const operatorOptions = ref([{ label: "工号+名字", value: "工号+名字" }]);
+const operatorDefaults = ref([]);
+
+/**
+ * 计算说明：拼接操作人下拉显示文案
+ */
+const getOperatorLabel = (item) => {
+  const userCode = item?.userCode || item?.code || item?.username || "";
+  const userName = item?.name || item?.nickname || "";
+  if (userCode && userName) {
+    return `${userCode} ${userName}`;
+  }
+  return userCode || userName;
+};
+
+/**
+ * 获取操作人下拉数据
+ */
+const getOperatorUserList = async (data) => {
+  const res = await getUserListByGroup(data);
+  const records = Array.isArray(res?.data?.records) ? res.data.records : [];
+  if (!res.data) {
+    res.data = {};
+  }
+  res.data.records = records.map((item) => ({
+    ...item,
+    displayName: getOperatorLabel(item)
+  }));
+  return res;
+};
 
 /**
  * 计算说明：复制规则表单配置
@@ -115,12 +166,33 @@ const processFormConfig = computed(() => {
       attrs: { type: "textarea", rows: 4, placeholder: "请输入" }
     },
     {
-      type: "select",
+      type: "search-select-val",
       label: "操作人",
       span: 24,
       prop: "operator",
       labelPosition: "left",
-      options: operatorOptions.value
+      attrs: {
+        placeholder: "请选择",
+        clearable: true,
+        httpFn: getOperatorUserList,
+        sendData: { status: 1, isAudit: 1 },
+        label: "displayName",
+        value: "id",
+        listName: "records",
+        pageSizeKey: "pageSize",
+        pageKey: "pageNum",
+        includeKeyword: true,
+        defaults: operatorDefaults.value
+      },
+      events: {
+        change: (value, item) => {
+          if (!item) {
+            operatorDefaults.value = [];
+            return;
+          }
+          operatorDefaults.value = [item];
+        }
+      }
     },
     {
       type: "input",
@@ -133,34 +205,28 @@ const processFormConfig = computed(() => {
   ];
 });
 
-const tableData = ref([
-  { id: 1, status: "", sourceCheckTime: "2026-12-12\n12:12:12", sourceGroup: "临检组", sourceSampleNo: "1", targetCheckTime: "2026-12-12\n12:12:12", targetGroup: "生化组", targetSampleNo: "6", patientName: "李梦", gender: "男", age: "32" },
-  { id: 2, status: "", sourceCheckTime: "2026-12-12\n12:12:12", sourceGroup: "临检组", sourceSampleNo: "2", targetCheckTime: "2026-12-12\n12:12:12", targetGroup: "生化组", targetSampleNo: "7", patientName: "张三", gender: "男", age: "12" },
-  { id: 3, status: "", sourceCheckTime: "2026-12-12\n12:12:12", sourceGroup: "临检组", sourceSampleNo: "3", targetCheckTime: "2026-12-12\n12:12:12", targetGroup: "生化组", targetSampleNo: "8", patientName: "迪丽热巴", gender: "男", age: "12" },
-  { id: 4, status: "", sourceCheckTime: "2026-12-12\n12:12:12", sourceGroup: "临检组", sourceSampleNo: "4", targetCheckTime: "2026-12-12\n12:12:12", targetGroup: "生化组", targetSampleNo: "9", patientName: "古力娜扎", gender: "男", age: "12" },
-  { id: 5, status: "", sourceCheckTime: "2026-12-12\n12:12:12", sourceGroup: "临检组", sourceSampleNo: "5", targetCheckTime: "2026-12-12\n12:12:12", targetGroup: "生化组", targetSampleNo: "10", patientName: "李四", gender: "男", age: "12" }
-]);
+const tableData = ref([]);
 
 const tableColumns = [
   { prop: "status", label: "状态", minWidth: 110 },
   {
     label: "原样本号",
     children: [
-      { prop: "sourceCheckTime", label: "检验时间", minWidth: 130 },
-      { prop: "sourceGroup", label: "小组", minWidth: 120 },
-      { prop: "sourceSampleNo", label: "样本号", minWidth: 120 }
+      { prop: "checkTime", label: "检验时间", minWidth: 130 },
+      { prop: "groupName", label: "小组", minWidth: 120 },
+      { prop: "sampleNo", label: "样本号", minWidth: 120 }
     ]
   },
   {
     label: "新样本号",
     children: [
       { prop: "targetCheckTime", label: "检验时间", minWidth: 130 },
-      { prop: "targetGroup", label: "小组", minWidth: 120 },
+      { prop: "targetGroupName", label: "小组", minWidth: 120 },
       { prop: "targetSampleNo", label: "样本号", minWidth: 120 }
     ]
   },
-  { prop: "patientName", label: "姓名", minWidth: 120 },
-  { prop: "gender", label: "性别", minWidth: 120 },
+  { prop: "name", label: "姓名", minWidth: 120 },
+  { prop: "patientSexStr", label: "性别", minWidth: 120 },
   { prop: "age", label: "年龄", minWidth: 80 }
 ];
 
@@ -172,10 +238,104 @@ const sampleInfoOptions = computed(() => {
 });
 
 /**
+ * 计算说明：应用默认检验组
+ */
+const applyDefaultGroups = () => {
+  if (!groupOptions.value.length) {
+    return;
+  }
+  const currentGroup = groupOptions.value.find((item) => item.value == props.groupId);
+  const defaultGroupValue = currentGroup?.value || groupOptions.value[0]?.value || "";
+  if (!ruleForm.sourceGroup) {
+    ruleForm.sourceGroup = defaultGroupValue;
+  }
+  if (!ruleForm.targetGroup) {
+    ruleForm.targetGroup = defaultGroupValue;
+  }
+};
+
+/**
+ * 获取当前用户检验组
+ */
+const loadGroupOptions = async () => {
+  const res = await getCurrentUserCheckGroup();
+  if (res?.code == 200 && Array.isArray(res.data)) {
+    groupOptions.value = res.data.map((item) => ({
+      label: item.tname,
+      value: item.id
+    }));
+    applyDefaultGroups();
+  }
+};
+
+/**
+ * 计算说明：获取复制内容编码
+ */
+const getCopyContents = () => {
+  return selectedCopyContent.value || 3;
+};
+
+/**
+ * 计算说明：获取样本信息复制选项编码
+ */
+const getSampleInfoCopyOptions = () => {
+  return sampleInfoCopyOptions.value.filter((item) => item.checked).map((item) => item.value);
+};
+
+/**
+ * 计算说明：构建批量复制查询参数
+ */
+const getBatchCopyQueryParams = () => {
+  return {
+    originalSampleTime: ruleForm.sourceDate,
+    originalSampleGroup: ruleForm.sourceGroup,
+    originalSampleRange: ruleForm.sourceSampleRange,
+    targetSampleTime: ruleForm.targetDate,
+    targetSampleGroup: ruleForm.targetGroup,
+    targetSampleRange: ruleForm.targetSampleRange,
+    copyProjectId: ruleForm.selectedProject || undefined,
+    copyContents: getCopyContents(),
+    sampleInfoCopyOptions: getSampleInfoCopyOptions()
+  };
+};
+
+/**
+ * 查询并带入
+ */
+const handleQuery = async () => {
+  if (!ruleForm.sourceDate || !ruleForm.sourceGroup || !ruleForm.sourceSampleRange || !ruleForm.targetDate || !ruleForm.targetGroup || !ruleForm.targetSampleRange) {
+    ElMessage.warning("请先填写完整复制规则");
+    return;
+  }
+  try {
+    tableLoading.value = true;
+    const res = await ybjy_left_batchCopyQuery(getBatchCopyQueryParams());
+    if (res?.code == 0 || res?.code == 200) {
+      tableData.value = (res.data || []).map((item) => ({
+        ...item,
+        patientSexStr: item.patientSexStr || item.sex || ""
+      }));
+      return;
+    }
+    tableData.value = [];
+    ElMessage.error(res?.message || "查询失败");
+  } catch (error) {
+    tableData.value = [];
+    ElMessage.error(error?.message || "查询失败");
+  } finally {
+    tableLoading.value = false;
+  }
+};
+
+/**
  * 打开弹窗
  */
-const open = (data) => {
+const open = async (data) => {
   dialogData.value = data;
+  Object.assign(ruleForm, getDefaultRuleForm());
+  Object.assign(processForm, getDefaultProcessForm());
+  tableData.value = [];
+  await loadGroupOptions();
   visible.value = true;
 };
 
@@ -187,6 +347,7 @@ const handleClose = () => {
   dialogData.value = null;
   Object.assign(ruleForm, getDefaultRuleForm());
   Object.assign(processForm, getDefaultProcessForm());
+  tableData.value = [];
 };
 
 defineExpose({ open });
@@ -201,7 +362,7 @@ defineExpose({ open });
           <CustomForm :form-data="ruleForm" :form-config="ruleFormConfig" label-width="100px" class="rule-form">
             <template #sourceRule>
               <div class="field-row">
-                <el-date-picker v-model="ruleForm.sourceDate" type="date" value-format="YYYY/MM/DD" format="YYYY/MM/DD" class="field-date" />
+                <el-date-picker v-model="ruleForm.sourceDate" type="date" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="field-date" />
                 <el-select v-model="ruleForm.sourceGroup" class="field-group">
                   <el-option v-for="item in groupOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
@@ -214,7 +375,7 @@ defineExpose({ open });
             </template>
             <template #targetRule>
               <div class="field-row">
-                <el-date-picker v-model="ruleForm.targetDate" type="date" value-format="YYYY/MM/DD" format="YYYY/MM/DD" class="field-date" />
+                <el-date-picker v-model="ruleForm.targetDate" type="date" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="field-date" />
                 <el-select v-model="ruleForm.targetGroup" class="field-group">
                   <el-option v-for="item in groupOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
@@ -223,7 +384,7 @@ defineExpose({ open });
                     <el-icon><Search /></el-icon>
                   </template>
                 </el-input>
-                <el-button type="primary" class="query-btn">查询并带入</el-button>
+                <el-button type="primary" class="query-btn" @click="handleQuery">查询并带入</el-button>
               </div>
             </template>
           </CustomForm>
@@ -232,7 +393,7 @@ defineExpose({ open });
         <div class="section-block section-block--table">
           <div class="section-title">复制信息列表</div>
           <div class="table-wrapper">
-            <ShowTable :columns="tableColumns" :data="tableData" :pagination-is-show="false" :index-type="true" :highlight-current-row="false" />
+            <ShowTable :columns="tableColumns" :data="tableData" :pagination-is-show="false" :index-type="true" :highlight-current-row="false" :is-loading="tableLoading" />
           </div>
         </div>
       </div>
@@ -242,14 +403,14 @@ defineExpose({ open });
           <div class="side-section">
             <div class="section-title">复制内容选择</div>
             <el-radio-group v-model="selectedCopyContent" class="copy-content-group">
-              <el-radio v-for="item in copyContentOptions" :key="item" :label="item" class="copy-content-radio">{{ item }}</el-radio>
+              <el-radio v-for="item in copyContentOptions" :key="item.value" :label="item.value" class="copy-content-radio">{{ item.label }}</el-radio>
             </el-radio-group>
           </div>
 
           <div class="side-section">
             <div class="section-title">样本信息复制选项</div>
             <div class="copy-checkbox-group">
-              <el-checkbox v-for="item in sampleInfoOptions" :key="item.label" :model-value="item.checked" class="copy-checkbox">
+              <el-checkbox v-for="item in sampleInfoOptions" :key="item.label" v-model="item.checked" class="copy-checkbox">
                 {{ item.label }}
               </el-checkbox>
             </div>
