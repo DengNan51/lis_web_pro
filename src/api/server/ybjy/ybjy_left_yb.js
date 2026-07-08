@@ -183,6 +183,12 @@ export const ybjy_left_batchCopyQuery = (data) => {
     data: data
   });
 };
+//样本检验-左边-批量复制项目查询 post /sampleCheck/batchCopyProjectQuery
+export const ybjy_left_batchCopyProjectQuery = (data) => {
+  return http.request("post", "/sampleCheck/batchCopyProjectQuery", {
+    data: data
+  });
+};
 //样本检验-左边-批量复制保存 post /sampleCheck/batchCopy
 export const ybjy_left_batchCopySave = (data) => {
   return http.request("post", "/sampleCheck/batchCopy", {

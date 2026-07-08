@@ -5,7 +5,7 @@ import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { getCurrentUserCheckGroup, getUserListByGroup, ybjy_left_batchCopyQuery, ybjy_left_batchCopySave } from "@/api/server/ybjy/ybjy_left_yb.js";
+import { getCurrentUserCheckGroup, getUserListByGroup, ybjy_left_batchCopyProjectQuery, ybjy_left_batchCopyQuery, ybjy_left_batchCopySave } from "@/api/server/ybjy/ybjy_left_yb.js";
 
 const props = defineProps({
   groupId: {
@@ -19,6 +19,7 @@ const tableRef = ref();
 const dialogData = ref(null);
 const selectedCopyContent = ref("");
 const saveLoading = ref(false);
+const projectDefaults = ref([]);
 
 /**
  * 计算说明：获取默认日期
@@ -79,8 +80,6 @@ const sampleInfoCopyOptions = ref([
 
 const groupOptions = ref([]);
 
-const projectOptions = ref([{ label: "请选择", value: "" }]);
-
 const reasonTypeOptions = ref([{ label: "请选择", value: "" }]);
 
 const operatorDefaults = ref([]);
@@ -133,13 +132,25 @@ const ruleFormConfig = computed(() => {
       labelPosition: "left"
     },
     {
-      type: "select",
+      type: "search-select-val",
       label: "项目选择",
       span: 24,
       prop: "selectedProject",
       labelPosition: "left",
-      options: projectOptions.value,
-      attrs: { placeholder: "请选择" }
+      attrs: {
+        placeholder: "请选择",
+        clearable: true,
+        httpFn: getProjectList,
+        sendData: getBatchCopyProjectQueryParams(),
+        label: "itemName",
+        value: "itemId",
+        listName: "list",
+        pageSizeKey: "pageSize",
+        pageKey: "pageNum",
+        keywordName: "keyword",
+        includeKeyword: true,
+        defaults: projectDefaults.value
+      }
     }
   ];
 });
@@ -266,6 +277,7 @@ const loadGroupOptions = async () => {
       value: item.id
     }));
     applyDefaultGroups();
+    resetProjectSelect();
   }
 };
 
@@ -298,6 +310,84 @@ const getBatchCopyQueryParams = () => {
     copyContents: getCopyContents(),
     sampleInfoCopyOptions: getSampleInfoCopyOptions()
   };
+};
+
+/**
+ * 计算说明：构建批量复制项目查询参数
+ */
+const getBatchCopyProjectQueryParams = () => {
+  return {
+    originalSampleTime: ruleForm.sourceDate,
+    originalSampleGroup: ruleForm.sourceGroup,
+    originalSampleRange: ruleForm.sourceSampleRange
+  };
+};
+
+/**
+ * 重置项目选择
+ */
+const resetProjectSelect = () => {
+  ruleForm.selectedProject = "";
+  projectDefaults.value = [];
+};
+
+/**
+ * 获取项目下拉
+ */
+const getProjectList = async (params) => {
+  if (!ruleForm.sourceDate || !ruleForm.sourceGroup) {
+    return {
+      data: {
+        list: [],
+        total: 0
+      }
+    };
+  }
+  if (ruleForm.sourceSampleRange && !validateSingleSampleRange(ruleForm.sourceSampleRange, "原样本号范围")) {
+    return {
+      data: {
+        list: [],
+        total: 0
+      }
+    };
+  }
+  const res = await ybjy_left_batchCopyProjectQuery({
+    ...params,
+    ...getBatchCopyProjectQueryParams(),
+    itemKeyword: params.keyword
+  });
+  if ((res?.code == 0 || res?.code == 200) && Array.isArray(res.data)) {
+    projectDefaults.value = res.data;
+    return {
+      data: {
+        list: res.data,
+        total: res.data.length
+      }
+    };
+  }
+  ElMessage.error(res?.message || "项目查询失败");
+  return {
+    data: {
+      list: [],
+      total: 0
+    }
+  };
+};
+
+/**
+ * 源样本条件变更后重置项目选择
+ */
+const handleSourceProjectChange = () => {
+  resetProjectSelect();
+};
+
+/**
+ * 原样本号范围失焦处理
+ */
+const handleSourceSampleRangeBlur = () => {
+  if (validateSingleSampleRange(ruleForm.sourceSampleRange, "原样本号范围")) {
+    handleSourceProjectChange();
+  }
 };
 
 /**
@@ -480,6 +570,7 @@ const open = (data) => {
   Object.assign(ruleForm, getDefaultRuleForm());
   Object.assign(processForm, getDefaultProcessForm());
   tableData.value = [];
+  resetProjectSelect();
   loadGroupOptions();
   visible.value = true;
 };
@@ -493,6 +584,7 @@ const handleClose = () => {
   Object.assign(ruleForm, getDefaultRuleForm());
   Object.assign(processForm, getDefaultProcessForm());
   tableData.value = [];
+  resetProjectSelect();
 };
 
 defineExpose({ open });
@@ -507,11 +599,11 @@ defineExpose({ open });
           <CustomForm :form-data="ruleForm" :form-config="ruleFormConfig" label-width="100px" class="rule-form">
             <template #sourceRule>
               <div class="field-row">
-                <el-date-picker v-model="ruleForm.sourceDate" type="date" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="field-date" />
-                <el-select v-model="ruleForm.sourceGroup" class="field-group">
+                <el-date-picker v-model="ruleForm.sourceDate" type="date" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="field-date" @change="handleSourceProjectChange" />
+                <el-select v-model="ruleForm.sourceGroup" class="field-group" @change="handleSourceProjectChange">
                   <el-option v-for="item in groupOptions" :key="item.value" :label="item.label" :value="item.value" />
                 </el-select>
-                <el-input v-model="ruleForm.sourceSampleRange" placeholder="请输入原样本号范围，如 1;2;3 或 1-3" class="field-range" @blur="validateSingleSampleRange(ruleForm.sourceSampleRange, '原样本号范围')">
+                <el-input v-model="ruleForm.sourceSampleRange" placeholder="请输入原样本号范围，如 1;2;3 或 1-3" class="field-range" @blur="handleSourceSampleRangeBlur">
                   <template #suffix>
                     <el-icon><Search /></el-icon>
                   </template>
