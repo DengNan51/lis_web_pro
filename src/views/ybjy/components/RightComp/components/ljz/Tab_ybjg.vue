@@ -110,8 +110,8 @@
         </ShowTable>
       </div>
 
-      <!-- 底部：评论组件 -->
-      <div class="flex-shrink-0 pt-0">
+      <!-- 底部：评论组件（悬浮，不占用表格空间） -->
+      <div class="comment-info-panel">
         <CommentInfo :sample-data="sampleData" :comment-info="commentInfo" @update:comment-info="handleCommentUpdate" @save="handleCommentSave" />
       </div>
     </div>
@@ -942,6 +942,14 @@ defineExpose({
 
 .tab-ybjg-layout {
   position: relative;
+}
+
+.comment-info-panel {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 20;
 }
 
 .image-drawer {
