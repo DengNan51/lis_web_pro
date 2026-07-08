@@ -6,9 +6,12 @@
     </div>
 
     <!-- Tabs 标签栏 -->
-    <el-tabs v-model="activeTab" class="flex-shrink-0" @tab-change="handleTabChange">
-      <el-tab-pane v-for="tab in visibleTabList" :key="tab.name" :label="tab.label" :name="tab.name" />
-    </el-tabs>
+    <div class="tabs-header flex-shrink-0">
+      <el-tabs v-model="activeTab" class="tabs-header-pane min-w-0 flex-1" @tab-change="handleTabChange">
+        <el-tab-pane v-for="tab in visibleTabList" :key="tab.name" :label="tab.label" :name="tab.name" />
+      </el-tabs>
+      <div id="ljz-tabs-right-slot" class="tabs-header-right"></div>
+    </div>
 
     <!-- 内容区域 - 动态组件 -->
     <div class="flex-1 overflow-hidden">
@@ -211,10 +214,31 @@ defineExpose({
 
 <style scoped lang="scss">
 .ljz-container {
-  :deep(.el-tabs__header) {
-    margin: 0;
+  .tabs-header {
+    display: flex;
+    align-items: center;
     padding: 0 16px;
     border-bottom: 1px solid #e5e6eb;
+    background: #fff;
+  }
+
+  .tabs-header-pane {
+    overflow: hidden;
+  }
+
+  .tabs-header-right {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 40px;
+    margin-left: 16px;
+  }
+
+  :deep(.el-tabs__header) {
+    margin: 0;
+    padding: 0;
+    border-bottom: 0;
   }
 
   :deep(.el-tabs__nav-wrap) {

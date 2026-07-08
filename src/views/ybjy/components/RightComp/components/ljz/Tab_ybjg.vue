@@ -2,42 +2,6 @@
   <div class="tab-ybjg-layout h-full flex overflow-hidden p-[12px] pt-[8px]">
     <!-- 左侧：主内容区域 -->
     <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
-      <!-- 顶部：按钮群 -->
-      <div class="flex-shrink-0 py-[8px] pt-0">
-        <ButtonsComp :btn-config="btnConfig">
-          <template #right>
-            <!-- 列控制按钮和弹窗 -->
-            <el-popover :visible="showColumnPanel" placement="bottom-start" :width="280" trigger="click" :teleported="false" @hide="showColumnPanel = false">
-              <template #reference>
-                <!-- <el-button type="primary" size="small" @click="toggleColumnPanel">显示列</el-button> -->
-                <div class="border border-[#e5e6eb] rounded-md cursor-pointer border-solid w-[32px] h-[32px] flex items-center justify-center" @click="toggleColumnPanel">
-                  <img src="@/assets/image/ybcl_view/icons/列表排序.svg" alt="" class="w-[12px] h-[12px]" />
-                </div>
-              </template>
-
-              <!-- 列控制面板内容 -->
-              <div>
-                <div class="text-xs text-gray-500 mb-2">拖拽排序，勾选显示/隐藏</div>
-
-                <!-- 使用拖拽组件 -->
-                <DragListComp :list="columnControlsLocal" key-field="prop" @change="handleColumnOrderChange">
-                  <template #default="{ item: element }">
-                    <div class="flex items-center gap-2 p-2 bg-white border border-gray-200 rounded">
-                      <div class="cursor-grab active:cursor-grabbing flex items-center">
-                        <el-icon class="text-gray-400">
-                          <Rank />
-                        </el-icon>
-                      </div>
-                      <el-checkbox v-model="element.visible" size="small" @click.stop @change="onColumnVisibilityChange" />
-                      <span class="flex-1 text-sm font-medium">{{ element.label }}</span>
-                    </div>
-                  </template>
-                </DragListComp>
-              </div>
-            </el-popover>
-          </template>
-        </ButtonsComp>
-      </div>
       <!-- 中间：表格 -->
       <div class="flex-1 overflow-hidden pb-0">
         <ShowTable ref="tableRef" :columns="visibleColumns" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick">
@@ -136,6 +100,44 @@
     <!-- 新增项目弹框 -->
     <DialogAddItem ref="dialogAddItemRef" @success="handleAddItemSuccess" />
   </div>
+
+  <!---->
+  <Teleport to="#ljz-tabs-right-slot">
+    <div class="teleport-buttons-wrap">
+      <ButtonsComp :btn-config="btnConfig">
+        <template #right>
+          <!-- 列控制按钮和弹窗 -->
+          <el-popover :visible="showColumnPanel" placement="bottom-start" :width="280" trigger="click" :teleported="false" @hide="showColumnPanel = false">
+            <template #reference>
+              <div class="border border-[#e5e6eb] rounded-md cursor-pointer border-solid w-[32px] h-[32px] flex items-center justify-center" @click="toggleColumnPanel">
+                <img src="@/assets/image/ybcl_view/icons/列表排序.svg" alt="" class="w-[12px] h-[12px]" />
+              </div>
+            </template>
+
+            <!-- 列控制面板内容 -->
+            <div>
+              <div class="text-xs text-gray-500 mb-2">拖拽排序，勾选显示/隐藏</div>
+
+              <!-- 使用拖拽组件 -->
+              <DragListComp :list="columnControlsLocal" key-field="prop" @change="handleColumnOrderChange">
+                <template #default="{ item: element }">
+                  <div class="flex items-center gap-2 p-2 bg-white border border-gray-200 rounded">
+                    <div class="cursor-grab active:cursor-grabbing flex items-center">
+                      <el-icon class="text-gray-400">
+                        <Rank />
+                      </el-icon>
+                    </div>
+                    <el-checkbox v-model="element.visible" size="small" @click.stop @change="onColumnVisibilityChange" />
+                    <span class="flex-1 text-sm font-medium">{{ element.label }}</span>
+                  </div>
+                </template>
+              </DragListComp>
+            </div>
+          </el-popover>
+        </template>
+      </ButtonsComp>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
@@ -950,6 +952,15 @@ defineExpose({
   right: 12px;
   bottom: 12px;
   z-index: 20;
+}
+
+.teleport-buttons-wrap {
+  height: 40px;
+}
+
+.teleport-buttons-wrap :deep(.buttons-comp) {
+  height: 100%;
+  border-bottom: 0;
 }
 
 .image-drawer {
