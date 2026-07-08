@@ -15,9 +15,9 @@ const props = defineProps({
 });
 
 const visible = ref(false);
+const tableRef = ref();
 const dialogData = ref(null);
 const selectedCopyContent = ref("");
-const tableLoading = ref(false);
 const saveLoading = ref(false);
 
 /**
@@ -391,7 +391,7 @@ const validateSampleRange = () => {
 /**
  * 查询并带入
  */
-const handleQuery = async () => {
+const handleQuery = () => {
   if (!ruleForm.sourceDate || !ruleForm.sourceGroup || !ruleForm.sourceSampleRange || !ruleForm.targetDate || !ruleForm.targetGroup || !ruleForm.targetSampleRange) {
     ElMessage.warning("请先填写完整复制规则");
     return;
@@ -399,23 +399,48 @@ const handleQuery = async () => {
   if (!validateSampleRange()) {
     return;
   }
+  tableRef.value?.getList(getBatchCopyQueryParams(), true);
+};
+
+/**
+ * 表格查询说明：供 ShowTable 调用的列表接口
+ */
+const getListApi = async (params) => {
   try {
-    tableLoading.value = true;
-    const res = await ybjy_left_batchCopyQuery(getBatchCopyQueryParams());
+    const res = await ybjy_left_batchCopyQuery(params);
     if (res?.code == 0 || res?.code == 200) {
       tableData.value = (res.data || []).map((item) => ({
         ...item,
         patientSexStr: item.patientSexStr || item.sex || ""
       }));
-      return;
+      return {
+        ...res,
+        data: {
+          records: tableData.value,
+          total: tableData.value.length
+        }
+      };
     }
     tableData.value = [];
     ElMessage.error(res?.message || "查询失败");
+    return {
+      ...res,
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
   } catch (error) {
     tableData.value = [];
     ElMessage.error(error?.message || "查询失败");
-  } finally {
-    tableLoading.value = false;
+    return {
+      code: 200,
+      data: {
+        records: [],
+        total: 0
+      }
+    };
   }
 };
 
@@ -515,7 +540,7 @@ defineExpose({ open });
         <div class="section-block section-block--table">
           <div class="section-title">复制信息列表</div>
           <div class="table-wrapper">
-            <ShowTable :columns="tableColumns" :data="tableData" :pagination-is-show="false" :index-type="true" :highlight-current-row="false" :is-loading="tableLoading" />
+            <ShowTable ref="tableRef" :columns="tableColumns" :get-list-api="getListApi" :pagination-is-show="false" :index-type="true" :highlight-current-row="false" />
           </div>
         </div>
       </div>
