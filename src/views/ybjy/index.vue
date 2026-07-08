@@ -3,7 +3,7 @@
     <!-- 顶部：选择小组 -->
     <HeaderTab v-model:selected-group="selectedGroup" @change="handleGroupChange" />
     <!-- 按钮群 -->
-    <div class="px-[12px] py-[8px] btnDiv">
+    <div class="px-[12px] btnDiv">
       <ButtonsComp :btn-config="btnConfig" styleType="img">
         <template #right>
           <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
@@ -1702,6 +1702,9 @@ onUnmounted(() => {
 .btnDiv {
   position: relative;
   z-index: 10;
+  height: 40px;
+  display: flex;
+  align-items: center;
   border-bottom: 1px solid #e7e7e7;
   background: #fff;
   box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.08);
