@@ -13,7 +13,7 @@
     <!-- 内容区域 -->
     <div class="flex-1 overflow-hidden flex">
       <!-- 左边内容 -->
-      <div class="flex-1 overflow-hidden flex flex-col">
+      <div class="wsw-left-panel flex-1 overflow-hidden flex flex-col">
            <!-- 动态组件内容 -->
       <div class="flex-1 overflow-hidden">
         <component ref="currentTabComponentRef" v-if="currentTabComponent" :is="currentTabComponent" :sample-data="props.sampleData" :show-graph-info="props.showGraphInfo" :group-id="props.groupId" :wjzclBeforeConfirm="wjzclBeforeConfirm"/>
@@ -30,7 +30,7 @@
         :resistance-options="resistanceOptions"
         @save-germComment="handleSaveComment"
         @save-auditComment="handleSaveReview"
-        class="mx-3 mb-3"
+        class="wsw-xjpy-panel"
       />
       </div>
       <!-- 右边图片 -->
@@ -468,6 +468,19 @@ defineExpose({
     padding: 0;
   }
 }
+
+.wsw-left-panel {
+  position: relative;
+}
+
+.wsw-xjpy-panel {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 20;
+}
+
 .right{
   border-left: 1px solid #E7E7E7;
   background: #F9FAFB;
