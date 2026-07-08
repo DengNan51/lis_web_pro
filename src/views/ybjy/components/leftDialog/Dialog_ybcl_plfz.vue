@@ -531,7 +531,7 @@ defineExpose({ open });
   flex: 1;
   display: flex;
   flex-direction: column;
-  padding: 14px 20px 18px 18px;
+  padding: 14px 20px 0px 18px;
   min-height: 0;
   overflow-y: auto;
 }
@@ -542,6 +542,7 @@ defineExpose({ open });
   flex-direction: column;
   padding: 14px 20px 0;
   border-left: 1px solid #e5e7eb;
+  border-bottom: 1px solid #e5e7eb;
   box-sizing: border-box;
   min-height: 0;
   overflow: hidden;
@@ -551,7 +552,6 @@ defineExpose({ open });
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding-bottom: 12px;
 }
 
 .section-block {
@@ -651,7 +651,7 @@ defineExpose({ open });
   justify-content: flex-end;
   gap: 8px;
   flex-shrink: 0;
-  padding: 12px 0 18px;
+  padding: 12px 0 12px;
   border-top: 1px solid #ebeef5;
   background: #fff;
 }
