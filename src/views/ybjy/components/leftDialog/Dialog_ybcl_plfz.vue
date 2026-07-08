@@ -450,12 +450,12 @@ const handleSave = async () => {
 /**
  * 打开弹窗
  */
-const open = async (data) => {
+const open = (data) => {
   dialogData.value = data;
   Object.assign(ruleForm, getDefaultRuleForm());
   Object.assign(processForm, getDefaultProcessForm());
   tableData.value = [];
-  await loadGroupOptions();
+  loadGroupOptions();
   visible.value = true;
 };
 
