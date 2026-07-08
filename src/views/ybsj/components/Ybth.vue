@@ -203,6 +203,7 @@ const getListApi = async (params) => {
 const getTagCount = async () => {
   try {
     const res = await ybsj_statisticsCount({
+      keyword: query.keyword,
       visitType: query.visitType,
       returnTimeStart: query.dateRange?.[0],
       returnTimeEnd: query.dateRange?.[1],
