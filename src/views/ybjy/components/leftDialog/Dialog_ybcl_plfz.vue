@@ -462,10 +462,12 @@ defineExpose({ open });
                     <el-icon><Search /></el-icon>
                   </template>
                 </el-input>
-                <el-button type="primary" class="query-btn" @click="handleQuery">查询并带入</el-button>
               </div>
             </template>
           </CustomForm>
+          <div class="flex justify-end">
+            <el-button type="primary" class="query-btn" @click="handleQuery">查询并带入</el-button>
+          </div>
         </div>
 
         <div class="section-block section-block--table">
