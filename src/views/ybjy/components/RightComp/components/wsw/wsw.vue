@@ -467,6 +467,14 @@ defineExpose({
   :deep(.el-tabs__nav-wrap) {
     padding: 0;
   }
+
+  :deep(.el-tabs__item) {
+    padding: 0;
+  }
+
+  :deep(.el-tabs__item + .el-tabs__item) {
+    margin-left: 20px;
+  }
 }
 
 .wsw-left-panel {
