@@ -8,7 +8,7 @@
 -->
 <template>
   <div class="buttons-comp bg-white border-b border-[#e5e6eb]" :class="{ 'img-style': styleType === 'img' }">
-    <div class="flex items-center justify-between">
+    <div class="flex items-center justify-between gap-[8px]">
       <!-- 左侧：按钮群 -->
       <div class="flex items-center flex-wrap" :style="{ gap: styleType === 'img' ? '0' : '12px' }">
         <template v-for="(btn, index) in visibleBtnConfig" :key="index">

@@ -217,7 +217,7 @@ defineExpose({
   .tabs-header {
     display: flex;
     align-items: center;
-    padding: 0 16px;
+    padding: 0 12px 0 16px;
     border-bottom: 1px solid #e5e6eb;
     background: #fff;
   }
