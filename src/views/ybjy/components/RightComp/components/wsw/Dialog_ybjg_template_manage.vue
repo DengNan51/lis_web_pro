@@ -20,13 +20,26 @@
         </div>
         <div class="template-manage-category-card">
           <div class="template-manage-category-list">
-            <div v-for="category in categoryList" :key="category.id" class="template-manage-category-item" :class="{ 'is-active': currentCategoryId == category.id }" @click="handleCategorySelect(category)">
-              {{ category.label || "未命名分类" }}
+            <div
+              v-for="category in categoryList"
+              :key="category.id"
+              class="template-manage-category-item"
+              :class="{ 'is-active': currentCategoryId == category.id }"
+              @click="handleCategorySelect(category)"
+              @dblclick="handleCategoryEdit(category)"
+            >
+              <el-input
+                v-if="categoryEditId == category.id"
+                :ref="(el) => setCategoryInputRef(el, category.id)"
+                v-model="category.label"
+                placeholder="请输入分类名称"
+                @blur="handleCategoryEditFinish"
+                @keyup.enter="handleCategoryEditFinish"
+                @click.stop
+              />
+              <span v-else class="template-manage-category-text">{{ category.label || "未命名分类" }}</span>
             </div>
             <div v-if="!categoryList.length" class="template-empty-text">暂无数据</div>
-          </div>
-          <div class="template-manage-category-editor">
-            <el-input v-model="currentCategoryLabel" placeholder="请输入分类名称" />
           </div>
         </div>
       </div>
@@ -79,24 +92,8 @@ const categoryList = ref([]);
 const itemList = ref([]);
 const currentCategoryId = ref("");
 const currentItemId = ref("");
-
-// 当前选中分类对象
-const currentCategory = computed(() => {
-  return categoryList.value.find((item) => item.id == currentCategoryId.value);
-});
-
-// 左侧分类名称输入框绑定值
-const currentCategoryLabel = computed({
-  get: () => {
-    return currentCategory.value?.label || "";
-  },
-  set: (value) => {
-    if (!currentCategory.value) {
-      return;
-    }
-    currentCategory.value.label = value;
-  }
-});
+const categoryEditId = ref("");
+const categoryInputRefMap = ref({});
 
 // 右侧结果描述按当前分类和关键字过滤
 const filteredItemList = computed(() => {
@@ -125,6 +122,7 @@ const open = (categoryData = [], itemData = []) => {
   searchKeyword.value = "";
   currentCategoryId.value = categoryList.value[0]?.id || "";
   currentItemId.value = "";
+  categoryEditId.value = "";
   syncCurrentItemId();
   setCurrentItemRow();
 };
@@ -147,8 +145,36 @@ const handleItemCurrentChange = (row) => {
   currentItemId.value = row.id;
 };
 
+// 记录左侧分类输入框引用
+const setCategoryInputRef = (el, id) => {
+  if (!id) {
+    return;
+  }
+  if (!el) {
+    delete categoryInputRefMap.value[id];
+    return;
+  }
+  categoryInputRefMap.value[id] = el;
+};
+
+// 左侧分类进入编辑
+const handleCategoryEdit = async (row) => {
+  if (!row?.id) {
+    return;
+  }
+  currentCategoryId.value = row.id;
+  categoryEditId.value = row.id;
+  await nextTick();
+  categoryInputRefMap.value[row.id]?.focus?.();
+};
+
+// 左侧分类结束编辑
+const handleCategoryEditFinish = () => {
+  categoryEditId.value = "";
+};
+
 // 新增分类
-const handleAddCategory = () => {
+const handleAddCategory = async () => {
   const nextIndex = categoryList.value.length + 1;
   const newId = `category-${Date.now()}`;
   categoryList.value.push({
@@ -159,10 +185,14 @@ const handleAddCategory = () => {
   currentCategoryId.value = newId;
   syncCurrentItemId();
   setCurrentItemRow();
+  categoryEditId.value = newId;
+  await nextTick();
+  categoryInputRefMap.value[newId]?.focus?.();
 };
 
 // 分类保存占位
 const handleSaveCategory = () => {
+  categoryEditId.value = "";
   ElMessage.success("分类保存成功");
 };
 
@@ -176,6 +206,7 @@ const handleDeleteCategory = () => {
   itemList.value = itemList.value.filter((item) => item.categoryId != currentCategoryId.value);
   resetCategoryIndex();
   currentCategoryId.value = categoryList.value[0]?.id || "";
+  categoryEditId.value = "";
   syncCurrentItemId();
   setCurrentItemRow();
 };
@@ -388,6 +419,10 @@ defineExpose({
   transition: all 0.2s;
 }
 
+.template-manage-category-text {
+  width: 100%;
+}
+
 .template-manage-category-item.is-active {
   background: #dce8ff;
   color: #303133;
@@ -395,10 +430,6 @@ defineExpose({
 
 .template-manage-category-item:hover {
   background: #f5f9ff;
-}
-
-.template-manage-category-editor {
-  padding: 8px 0 18px;
 }
 
 .template-manage-search {
