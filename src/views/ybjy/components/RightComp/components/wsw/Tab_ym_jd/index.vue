@@ -5,7 +5,7 @@
         <div class="flex-1 flex flex-col min-h-0 overflow-hidden pr-1 space-y-3">
           <div class="flex-1 flex flex-col overflow-auto">
             <!-- 鉴定 -->
-            <div class="section flex-1 flex flex-col overflow-hidden">
+            <div class="section flex-none flex flex-col overflow-hidden">
               <div class="flex items-center justify-between mb-2">
                 <div class="text-base font-semibold">鉴定</div>
                 <div class="flex items-center gap-2">
@@ -29,7 +29,7 @@
                 </div>
               </div>
 
-              <el-table ref="idTableRef" class="wsw-detail-table flex-1" :data="idData" border height="220" highlight-current-row @current-change="(row) => (selected.jd = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'jd')" show-overflow-tooltip>
+              <el-table ref="idTableRef" class="wsw-detail-table" :data="idData" border height="92" highlight-current-row @current-change="(row) => (selected.jd = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'jd')" show-overflow-tooltip>
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
@@ -126,7 +126,7 @@
                 </div>
               </div>
 
-              <el-table ref="astTableRef" class="wsw-detail-table flex-1" :data="astData" border height="240" highlight-current-row @current-change="(row) => (selected.ast = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'ast')" show-overflow-tooltip>
+              <el-table ref="astTableRef" class="wsw-detail-table flex-1" :data="astData" border height="100%" highlight-current-row @current-change="(row) => (selected.ast = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'ast')" show-overflow-tooltip>
                 <el-table-column prop="antibioticName" label="抗生素名称" min-width="140" />
                 <el-table-column prop="experimentalTypeName" label="实验类型" min-width="90" />
                 <el-table-column prop="paperConcentration" label="纸片浓度" min-width="90" />

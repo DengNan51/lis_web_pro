@@ -553,7 +553,7 @@ const handleAuditDialogSuccess = async () => {
     }
   }
 
-  handleDialogRefresh();
+  await refreshLeftAndKeepCurrentRow();
 };
 
 const handleDialogRefresh = () => {
@@ -573,6 +573,20 @@ const handleDialogRefresh = () => {
   leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
 
   clearLeftTableSelection();
+};
+
+// 操作成功后优先保留当前选中样本，避免刷新后丢失定位
+const refreshLeftAndKeepCurrentRow = async () => {
+  const currentRowId = leftClickSampleData.value?.id;
+
+  if (currentRowId && leftCompRef.value?.refreshListAndKeepSelection) {
+    await leftCompRef.value.refreshListAndKeepSelection(currentRowId);
+    leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
+    isAddStatus.value = false;
+    return;
+  }
+
+  handleDialogRefresh();
 };
 
 /**
@@ -748,22 +762,9 @@ const handleReportHIS = async () => {
 /**
  * 刷新列表
  */
-const handleRefresh = () => {
-  leftClickSampleData.value = null;
-  leftSelectedSamples.value = [];
-
-  if (leftCompRef.value?.refreshList) {
-    leftCompRef.value.refreshList();
-    ElMessage.success("刷新成功");
-  }
-  // 调用 leftComp 的 clearBaseForm 方法清空基本信息表单
-  if (leftCompRef.value?.clearBaseForm) {
-    leftCompRef.value.clearBaseForm();
-  }
-  // 取消leftComp已选
-  clearLeftTableSelection();
-
-  isAddStatus.value = false; // 刷新时退出新增状态
+const handleRefresh = async () => {
+  await refreshLeftAndKeepCurrentRow();
+  ElMessage.success("刷新成功");
 };
 
 /**
@@ -912,7 +913,7 @@ const handleConfirm = async () => {
     const res = await ybjy_left_confirmSample(requestData);
     if (res.code === 200) {
       ElMessage.success("检验确认成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -962,7 +963,7 @@ const handleInitialReview = async () => {
           }
 
           ElMessage.success("初审成功");
-          handleDialogRefresh();
+          await refreshLeftAndKeepCurrentRow();
         }
       }
     }
@@ -1012,7 +1013,7 @@ const handleAudit = async () => {
           ElMessage.success("审核成功");
           await uploadReportIfAllowedAfterAudit(leftClickSampleData.value);
 
-          handleDialogRefresh();
+          await refreshLeftAndKeepCurrentRow();
         }
       }
     }
@@ -1097,7 +1098,7 @@ const handleCancelConfirm = async () => {
     const res = await ybjy_left_cancelConfirm(requestData);
     if (res.code === 200) {
       ElMessage.success("取消确认成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -1133,7 +1134,7 @@ const handleCancelAudit = async () => {
     const res = await ybjy_left_cancelCheck(requestData);
     if (res.code === 200) {
       ElMessage.success("取消审核成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };

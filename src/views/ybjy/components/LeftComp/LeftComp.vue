@@ -1163,7 +1163,12 @@ const refreshListAndKeepSelection = async (rowId) => {
     tableRef.value?.elTableRef?.toggleRowSelection(targetRow, true);
     // 手动调用 handleRowClick 来触发完整的选中逻辑
     await handleRowClick(targetRow);
+    return;
   }
+
+  // 目标行不存在时，主动清理旧选中状态，避免界面残留上一次数据
+  clearCurrentSelectionState();
+  ybBaseInfoRef.value?.clearForm();
 };
 
 const clearFilters = (arr = []) => {
