@@ -23,7 +23,7 @@ const props = defineProps({
   // 页面大小选择框的内容，默认为10, 20, 50,100
   pageSizes: {
     type: Array,
-    default: [1,10, 20, 50, 100],
+    default: [1, 10, 20, 50, 100, 200, 500],
   },
   // 设置最大页码按钮数。
   pagerCount: {
