@@ -5,7 +5,7 @@ import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { getCurrentUserCheckGroup, getUserListByGroup, ybjy_left_batchCopyQuery } from "@/api/server/ybjy/ybjy_left_yb.js";
+import { getCurrentUserCheckGroup, getUserListByGroup, ybjy_left_batchCopyQuery, ybjy_left_batchCopySave } from "@/api/server/ybjy/ybjy_left_yb.js";
 
 const props = defineProps({
   groupId: {
@@ -18,6 +18,7 @@ const visible = ref(false);
 const dialogData = ref(null);
 const selectedCopyContent = ref("");
 const tableLoading = ref(false);
+const saveLoading = ref(false);
 
 /**
  * 计算说明：获取默认日期
@@ -300,6 +301,19 @@ const getBatchCopyQueryParams = () => {
 };
 
 /**
+ * 计算说明：构建批量复制保存参数
+ */
+const getBatchCopySaveParams = () => {
+  return {
+    ...getBatchCopyQueryParams(),
+    reasonType: processForm.selectedReasonType,
+    reason: processForm.reason,
+    operatorId: processForm.operator,
+    password: processForm.password
+  };
+};
+
+/**
  * 计算说明：解析单个样本号范围片段
  */
 const parseSampleRangeItem = (sampleRangeItem) => {
@@ -402,6 +416,34 @@ const handleQuery = async () => {
     ElMessage.error(error?.message || "查询失败");
   } finally {
     tableLoading.value = false;
+  }
+};
+
+/**
+ * 保存批量复制
+ */
+const handleSave = async () => {
+  if (!tableData.value.length) {
+    ElMessage.warning("请先查询并带入复制信息");
+    return;
+  }
+  if (!processForm.operator || !processForm.password) {
+    ElMessage.warning("请选择操作人并输入密码");
+    return;
+  }
+  try {
+    saveLoading.value = true;
+    const res = await ybjy_left_batchCopySave(getBatchCopySaveParams());
+    if ((res?.code == 0 || res?.code == 200) && res?.data) {
+      ElMessage.success(res?.message || "保存成功");
+      handleClose();
+      return;
+    }
+    ElMessage.error(res?.message || "保存失败");
+  } catch (error) {
+    ElMessage.error(error?.message || "保存失败");
+  } finally {
+    saveLoading.value = false;
   }
 };
 
@@ -511,7 +553,7 @@ defineExpose({ open });
 
         <div class="side-actions">
           <el-button @click="handleClose">取消</el-button>
-          <el-button type="primary">确定</el-button>
+          <el-button type="primary" :loading="saveLoading" @click="handleSave">确定</el-button>
         </div>
       </div>
     </div>

@@ -183,6 +183,12 @@ export const ybjy_left_batchCopyQuery = (data) => {
     data: data
   });
 };
+//样本检验-左边-批量复制保存 post /sampleCheck/batchCopy
+export const ybjy_left_batchCopySave = (data) => {
+  return http.request("post", "/sampleCheck/batchCopy", {
+    data: data
+  });
+};
 //样本检验-左边-批量初审、复审 微生物批量审核查询 post /sampleCheck/batchMicroCheckQuery
 export const ybjy_left_batchMicroCheckQuery = (data) => {
   return http.request("post", "/sampleCheck/batchMicroCheckQuery", {
