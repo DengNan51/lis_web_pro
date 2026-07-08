@@ -6,7 +6,7 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-input v-model="query.keyword" placeholder="条码号/包裹号" clearable class="w-[240px]" @keydown.enter="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="就诊号/登记号/条码号/包裹号/姓名" clearable class="w-[240px]" @keydown.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">送检时间</span>
         <el-date-picker
