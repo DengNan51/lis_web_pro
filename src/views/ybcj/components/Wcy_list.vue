@@ -27,7 +27,7 @@
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号/姓名" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker
@@ -54,11 +54,6 @@
           <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px] ml-2" clearable filterable :disabled="isDeptDisabled">
             <el-option v-for="(item, index) in dicts.ward" :key="index" :label="item.name" :value="item.value" />
           </el-select>
-        </div>
-
-        <div class="flex items-center">
-          <span class="text-sm text-gray-600 flex-shrink-0">姓名</span>
-          <el-input v-model="query.fuzzyKeyword" placeholder="请输入姓名" clearable class="!w-[200px] ml-2 flex-shrink-0" @keyup.enter="handleSearch" />
         </div>
 
         <el-button type="primary" @click="handleSearch">查询</el-button>
@@ -162,7 +157,6 @@ const isDeptDisabled = ref(false);
 const query = reactive({
   visitType: "",
   keyword: "",
-  fuzzyKeyword: "",
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
   dept: "",
   inpIdList: "",
@@ -242,7 +236,6 @@ const getListApi = async (params) => {
     pageNum: params?.currentPage || 1,
     pageSize: params?.pageSize || 20,
     keyword: query.keyword,
-    fuzzyKeyword: query.fuzzyKeyword,
     visitType: query.visitType,
     startTime: query.dateRange?.[0],
     endTime: query.dateRange?.[1],
@@ -292,7 +285,6 @@ const handleReset = () => {
   Object.assign(query, {
     visitType: "",
     keyword: "",
-    fuzzyKeyword: "",
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
     dept: "",
     wardCode: ""
