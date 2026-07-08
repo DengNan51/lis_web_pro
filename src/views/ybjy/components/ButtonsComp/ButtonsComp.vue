@@ -128,6 +128,12 @@ const getImageUrl = (url) => {
 
 <style scoped lang="scss">
 .buttons-comp {
+  height: 100%;
+
+  > .flex {
+    height: 100%;
+  }
+
   .btn-item {
     position: relative;
     display: inline-flex;
@@ -274,7 +280,8 @@ const getImageUrl = (url) => {
       line-height: 1.2;
       padding: 0;
       border: none;
-      font-size: 13px;
+      // 顶部工具栏文字统一保持 14px，外层高度继续跟随页面 40px 容器
+      font-size: 14px;
       font-weight: normal;
       color: #333;
       background: transparent !important;
