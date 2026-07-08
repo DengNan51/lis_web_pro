@@ -780,7 +780,7 @@ defineExpose({
   }
   .yb-base-info__body {
     // 收紧左右留白，配合 272px 面板宽度时保持单列表单稳定显示。
-    padding: 12px 8px;
+    padding: 12px 0 8px 12px;
     overflow: hidden;
   }
 
