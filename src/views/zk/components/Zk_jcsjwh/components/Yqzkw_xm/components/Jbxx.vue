@@ -60,6 +60,13 @@
               <template #default="{ row }">{{ row.qcName }} / {{ LOCAL_DICTS.ConcentrationLevelEnum.find((item) => item.value === row.concentrationLevel)?.label }} / {{ row.manufacturer }}</template>
             </searchSelectVal>
           </template>
+          <template #qcFlag>
+            <div class="flex items-center gap-3 w-full">
+              <el-input v-model="form.qcFlag" placeholder="请输入质控标识" />
+              <!-- 同行展示唯一性开关，明确作用于质控标识 -->
+              <el-checkbox v-model="form.qcFlagUniqueFlag" :true-value="1" :false-value="0" class="shrink-0">是否唯一</el-checkbox>
+            </div>
+          </template>
         </CustomForm>
       </div>
     </el-scrollbar>
@@ -99,6 +106,7 @@ const emptyForm = {
   qcGroup: "", // 质控物分组
   instrumentModule: "", // 仪器模块
   qcFlag: "", // 质控标识
+  qcFlagUniqueFlag: 1, // 质控标识是否唯一
   displayOrder: null, // 显示顺序
   status: 1, // 是否启用
   dailyAuditMode: 0, // 日审核模式
@@ -151,11 +159,10 @@ const formConfig = computed(() => [
     attrs: { placeholder: "请输入仪器模块" }
   },
   {
-    type: "input",
+    type: "slot",
     label: "质控标识",
     span: 12,
-    prop: "qcFlag",
-    attrs: { placeholder: "请输入质控标识" }
+    prop: "qcFlag"
   },
   {
     type: "input-number",
