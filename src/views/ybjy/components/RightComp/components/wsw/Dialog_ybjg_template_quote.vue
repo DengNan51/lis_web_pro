@@ -12,7 +12,7 @@
             <el-icon><Search /></el-icon>
           </template>
         </el-input>
-        <el-button type="primary" plain>模板维护</el-button>
+        <el-button type="primary" plain @click="handleOpenTemplateManage">模板维护</el-button>
       </div>
       <div class="template-dialog-content">
         <div class="template-result-panel">
@@ -31,15 +31,18 @@
         </div>
       </div>
     </div>
+    <DialogYbjgTemplateManage ref="dialogTemplateManageRef" />
   </el-dialog>
 </template>
 
 <script setup>
 import { computed, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
+import DialogYbjgTemplateManage from "./Dialog_ybjg_template_manage.vue";
 
 const visible = ref(false);
 const templateTableRef = ref();
+const dialogTemplateManageRef = ref();
 const searchKeyword = ref("");
 const activeCategoryId = ref("jh");
 const currentTemplateId = ref("jh-1");
@@ -105,6 +108,11 @@ const handleTemplateClick = (item) => {
   currentTemplateId.value = item.id;
 };
 
+// 打开模板维护窗口
+const handleOpenTemplateManage = () => {
+  dialogTemplateManageRef.value?.open(templateCategoryList.value, templateItemList.value);
+};
+
 // 同步 el-table 当前选中行
 const setCurrentTemplateRow = () => {
   setTimeout(() => {
@@ -162,53 +170,6 @@ defineExpose({
   flex: 1;
   min-width: 0;
   border-right: 1px solid #ebeef5;
-}
-
-.template-result-header {
-  height: 42px;
-  display: flex;
-  align-items: center;
-  background: #f5f7fa;
-  color: #606266;
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.template-result-index {
-  width: 56px;
-  flex-shrink: 0;
-  padding: 0 16px;
-  box-sizing: border-box;
-}
-
-.template-result-label {
-  flex: 1;
-  min-width: 0;
-  padding-right: 16px;
-  box-sizing: border-box;
-}
-
-.template-result-list {
-  height: calc(100% - 42px);
-  overflow-y: auto;
-}
-
-.template-result-row {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  border-bottom: 1px solid #f0f2f5;
-  color: #606266;
-  cursor: pointer;
-}
-
-.template-result-row.is-active {
-  background: #ecf5ff;
-  color: #409eff;
-}
-
-.template-result-row:hover {
-  background: #f5f7fa;
 }
 
 .template-empty-text {

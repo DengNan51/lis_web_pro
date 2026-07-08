@@ -32,6 +32,8 @@
     <DialogAddItem ref="dialogAddItemRef" @success="handleAddItemSuccess" />
     <!-- 模板引用弹框 -->
     <DialogYbjgTemplateQuote ref="dialogTemplateQuoteRef" />
+    <!-- 模板维护弹框 -->
+    <DialogYbjgTemplateManage ref="dialogTemplateManageRef" />
   </div>
 </template>
 
@@ -44,6 +46,7 @@ import ShowTable from "@/components/showTable/index.vue";
 import ButtonsComp from "../../../ButtonsComp/ButtonsComp.vue";
 import DialogAddItem from "./Dialog_ybjg_addItem.vue";
 import DialogYbjgTemplateQuote from "./Dialog_ybjg_template_quote.vue";
+import DialogYbjgTemplateManage from "./Dialog_ybjg_template_manage.vue";
 import {
   ybjg_list, //一般结果列表
   ybjg_save, //一般结果保存
@@ -84,6 +87,7 @@ const columnControls = ref([
 const tableRef = ref();
 const dialogAddItemRef = ref();
 const dialogTemplateQuoteRef = ref();
+const dialogTemplateManageRef = ref();
 
 // 编辑状态管理
 const editingCellId = ref(null); // 当前正在编辑的行 ID
@@ -129,6 +133,13 @@ const btnConfig = ref([
     type: "primary",
     plain: true,
     onClick: () => handleAction("模板引用"),
+    disabled: props.sampleData?.status !== 1 ? true : false
+  },
+  {
+    label: "模板维护",
+    type: "primary",
+    plain: true,
+    onClick: () => handleAction("模板维护"),
     disabled: props.sampleData?.status !== 1 ? true : false
   }
 ]);
@@ -234,6 +245,9 @@ const handleAction = (action) => {
       break;
     case "模板引用":
       dialogTemplateQuoteRef.value?.open();
+      break;
+    case "模板维护":
+      dialogTemplateManageRef.value?.open();
       break;
     default:
       ElMessage.info(`执行操作: ${action}`);
