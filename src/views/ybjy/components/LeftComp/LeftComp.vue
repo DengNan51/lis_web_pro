@@ -854,7 +854,7 @@ const syncManualSampleNo = async () => {
 };
 
 // 聚焦条码输入框，保证自动新增后可以直接扫码
-const focusBarcodeInput = () => {·
+const focusBarcodeInput = () => {
   nextTick(() => {
     barcodeInputRef.value?.focus();
   });
