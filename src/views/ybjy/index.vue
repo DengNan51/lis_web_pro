@@ -85,7 +85,7 @@ import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch, nex
 import { ElMessage, ElMessageBox } from "element-plus";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
-import { canAccessGeneratedReport, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
+import { canAccessGeneratedReport, getReportPreviewDecision, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
 import { pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
 import { resolvePrintPreviewReportUrl } from "./utils/printPreviewReport.js";
 import WebSocketClient from "@/utils/ws.js";
@@ -1317,32 +1317,52 @@ const handleOperationLog = () => {
 
 /**
  * 打印预览（单选场景）
- * - 已有 reportUrl 时直接预览已生成报告
- * - 无 reportUrl 时生成报告后预览
- * - 生成成功后统一走 PDF 预览
+ * - 预览不再依赖审核状态
+ * - 已审核且允许生成报告时，缺少 reportUrl 才生成报告
+ * - 不满足打印条件时只允许预览，不显示打印入口
  */
+const openReadonlyReportTemplatePreview = async (sampleData) => {
+  await openTemplatePrint({
+    rowData: sampleData,
+    templateField: "printTemplate",
+    idField: "id",
+    model: "preview",
+    title: "报告预览",
+    showPrintBtn: false,
+    silent: false
+  });
+};
+
 const handlePrintPreview = async () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
 
-  if (leftClickSampleData.value.status !== 4) {
-    ElMessage.warning("该样本未审核");
-    return;
-  }
+  const sampleData = leftClickSampleData.value;
+  const previewDecision = getReportPreviewDecision(sampleData);
 
-  if (!canAccessGeneratedReport(leftClickSampleData.value)) {
-    ElMessage.warning("该样本不允许生成报告");
-    return;
-  }
   try {
-    const { reportUrl } = await resolvePrintPreviewReportUrl(leftClickSampleData.value, {
-      openTemplatePrint
-    });
+    if (previewDecision.shouldGenerateReport) {
+      const { reportUrl } = await resolvePrintPreviewReportUrl(sampleData, {
+        openTemplatePrint
+      });
 
-    leftClickSampleData.value.reportUrl = reportUrl;
-    await imagePrintRef.value?.printPdf([reportUrl]);
+      leftClickSampleData.value.reportUrl = reportUrl;
+      await imagePrintRef.value?.printPdf([reportUrl], "报告预览", {
+        showPrintBtn: true
+      });
+      return;
+    }
+
+    if (previewDecision.reportUrl) {
+      await imagePrintRef.value?.printPdf([previewDecision.reportUrl], "报告预览", {
+        showPrintBtn: previewDecision.canPrint
+      });
+      return;
+    }
+
+    await openReadonlyReportTemplatePreview(sampleData);
   } catch (error) {
     console.error("打印预览失败:", error);
     ElMessage.error(error?.message || "打印预览失败");

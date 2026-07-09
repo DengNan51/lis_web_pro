@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  collapseMissingDatasetImages,
   getDatasetImageDataState,
   getEffectiveGroupLine,
   getRuleRowCount,
@@ -103,4 +104,87 @@ test("dataset image state checks all records for image data", () => {
   assert.equal(state.hasImageData, true);
   assert.equal(state.presentBindings.length, 1);
   assert.equal(state.missingBindings.length, 0);
+});
+
+test("collapse missing dataset images removes empty image elements", () => {
+  const templateData = {
+    main: [
+      {
+        type: "image",
+        width: 120,
+        height: 80,
+        extension: {
+          extend: {
+            bindAttr: {
+              dataSourceName: "report",
+              bindingPath: "signatureImage"
+            },
+            imageOption: {
+              imageType: "dataset"
+            }
+          }
+        }
+      },
+      {
+        type: "text",
+        value: "Report title"
+      }
+    ]
+  };
+
+  collapseMissingDatasetImages(templateData, {
+    report: [{ signatureImage: "" }]
+  });
+
+  assert.deepEqual(templateData.main, [{
+    type: "text",
+    value: "Report title"
+  }]);
+});
+
+test("collapse missing dataset images removes image-only table rows", () => {
+  const imageCell = {
+    type: "image",
+    width: 120,
+    height: 80,
+    extension: {
+      extend: {
+        bindAttr: {
+          dataSourceName: "report",
+          bindingPath: "signatureImage"
+        },
+        imageOption: {
+          imageType: "dataset"
+        }
+      }
+    }
+  };
+  const templateData = {
+    main: [{
+      type: "table",
+      trList: [
+        {
+          tdList: [{
+            value: [imageCell]
+          }]
+        },
+        {
+          tdList: [{
+            value: [{
+              type: "text",
+              value: "Keep this row"
+            }]
+          }]
+        }
+      ]
+    }]
+  };
+
+  collapseMissingDatasetImages(templateData, {
+    report: [{ signatureImage: "" }]
+  });
+
+  assert.equal(templateData.main.length, 1);
+  assert.equal(templateData.main[0].trList.length, 1);
+  assert.equal(templateData.main[0].trList[0].tdList[0].value[0].value, "Keep this row");
 });

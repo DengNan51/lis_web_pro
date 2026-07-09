@@ -294,6 +294,147 @@ export const getDatasetImageDataState = (tplData, dataObj) => {
   };
 };
 
+const normalizeTemplateTextValue = (value) => String(value ?? '')
+  .replace(/\u200B/g, '')
+  .replace(/\u00A0/g, ' ')
+  .replace(/\u3000/g, ' ');
+
+const isBlankTemplateTextElement = (element) => {
+  if (!element || typeof element !== 'object') {
+    return true;
+  }
+  if (element.control || element.controlId || element.trList || element.valueList) {
+    return false;
+  }
+  if (element.type && !['text', 'subscript', 'superscript'].includes(element.type)) {
+    return false;
+  }
+  return normalizeTemplateTextValue(element.value).trim() === '';
+};
+
+const isMissingDatasetImageElement = (element, dataObj) => {
+  if (!isDatasetImageElement(element)) {
+    return false;
+  }
+
+  const bindAttr = element.extension?.extend?.bindAttr;
+  const values = getImageBindingValues(dataObj, bindAttr?.dataSourceName, bindAttr?.bindingPath);
+  return !values.some((value) => !isEmptyBindingValue(value));
+};
+
+const isEffectiveTemplateContent = (element) => {
+  if (!element || typeof element !== 'object') {
+    return false;
+  }
+  if (isBlankTemplateTextElement(element)) {
+    return false;
+  }
+  if (element.type === 'table') {
+    return (element.trList || []).some((tr) =>
+      (tr.tdList || []).some((td) => (td.value || []).some(isEffectiveTemplateContent))
+    );
+  }
+  return true;
+};
+
+const collapseMissingDatasetImageTable = (tableElement, dataObj) => {
+  let removedImageCount = 0;
+
+  tableElement.trList = (tableElement.trList || []).filter((tr) => {
+    let rowRemovedImageCount = 0;
+
+    (tr.tdList || []).forEach((td) => {
+      const tdResult = collapseMissingDatasetImageList(td.value, dataObj);
+      rowRemovedImageCount += tdResult.removedImageCount;
+      removedImageCount += tdResult.removedImageCount;
+
+      if (tdResult.removedImageCount > 0 && !tdResult.hasContent) {
+        td.value = [];
+      }
+    });
+
+    const rowHasContent = (tr.tdList || []).some((td) =>
+      (td.value || []).some(isEffectiveTemplateContent)
+    );
+    if (rowRemovedImageCount > 0 && !rowHasContent) {
+      console.log('[imageCollapse] 删除空动态图片表格行:', tr);
+      return false;
+    }
+    return true;
+  });
+
+  return {
+    removedImageCount,
+    hasContent: (tableElement.trList || []).some((tr) =>
+      (tr.tdList || []).some((td) => (td.value || []).some(isEffectiveTemplateContent))
+    )
+  };
+};
+
+const collapseMissingDatasetImageList = (elements, dataObj) => {
+  if (!Array.isArray(elements)) {
+    return { removedImageCount: 0, hasContent: false };
+  }
+
+  let removedImageCount = 0;
+
+  for (let index = elements.length - 1; index >= 0; index--) {
+    const element = elements[index];
+
+    if (isMissingDatasetImageElement(element, dataObj)) {
+      console.log('[imageCollapse] 删除空动态图片元素:', {
+        bindAttr: element.extension?.extend?.bindAttr,
+        width: element.width,
+        height: element.height,
+        imgDisplay: element.imgDisplay
+      });
+      elements.splice(index, 1);
+      removedImageCount++;
+      continue;
+    }
+
+    if (element?.type === 'table' && Array.isArray(element.trList)) {
+      const tableResult = collapseMissingDatasetImageTable(element, dataObj);
+      removedImageCount += tableResult.removedImageCount;
+      if (tableResult.removedImageCount > 0 && !tableResult.hasContent) {
+        console.log('[imageCollapse] 删除空动态图片表格:', element);
+        elements.splice(index, 1);
+      }
+      continue;
+    }
+
+    if (Array.isArray(element?.valueList)) {
+      const nestedResult = collapseMissingDatasetImageList(element.valueList, dataObj);
+      removedImageCount += nestedResult.removedImageCount;
+    }
+  }
+
+  return {
+    removedImageCount,
+    hasContent: elements.some(isEffectiveTemplateContent)
+  };
+};
+
+export const collapseMissingDatasetImages = (tplData, dataObj) => {
+  if (!tplData || !dataObj) {
+    return tplData;
+  }
+
+  const sections = ['header', 'main', 'footer'];
+  let removedImageCount = 0;
+
+  sections.forEach((section) => {
+    if (!Array.isArray(tplData[section])) {
+      return;
+    }
+    const result = collapseMissingDatasetImageList(tplData[section], dataObj);
+    removedImageCount += result.removedImageCount;
+  });
+
+  console.log('[imageCollapse] 空动态图片折叠完成:', { removedImageCount });
+  return tplData;
+};
+
 export const hasMissingDatasetImageData = (
   tplData,
   dataObj,
