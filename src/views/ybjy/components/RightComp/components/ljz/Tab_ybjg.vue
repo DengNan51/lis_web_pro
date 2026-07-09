@@ -224,9 +224,27 @@ const isButtonDisabled = computed(() => {
   return props.sampleData?.status !== 1;
 });
 
+// 项目处理下拉项，禁用时不渲染选项
+const projectHandleItems = computed(() => {
+  if (isButtonDisabled.value) {
+    return [];
+  }
+
+  return [
+    { label: "危急值处理", onClick: () => handleWjzcl() },
+    { label: "选中项目复查", onClick: () => handleAction("选中项目复查") },
+    { label: "选中项目取消复查", onClick: () => handleAction("选中项目取消复查") },
+    { label: "整单复查", onClick: () => handleAction("整单复查") },
+    { label: "整单取消复查", onClick: () => handleAction("整单取消复查") },
+    { label: "整单双向重发", onClick: () => handleAction("整单双向重发") },
+    { label: "空结果双向重发", onClick: () => handleAction("空结果双向重发") },
+    { label: "删除空结果项目", onClick: () => handleAction("删除空结果项目") }
+  ];
+});
+
 // 按钮配置
 const btnConfig = computed(() => {
-  const disabled = props.sampleData?.status !== 1 ? true : false;
+  const disabled = isButtonDisabled.value;
 
   return [
     {
@@ -277,16 +295,7 @@ const btnConfig = computed(() => {
       plain: true,
       type: "default",
       disabled,
-      items: [
-        { label: "危急值处理", onClick: () => handleWjzcl() },
-        { label: "选中项目复查", onClick: () => handleAction("选中项目复查") },
-        { label: "选中项目取消复查", onClick: () => handleAction("选中项目取消复查") },
-        { label: "整单复查", onClick: () => handleAction("整单复查") },
-        { label: "整单取消复查", onClick: () => handleAction("整单取消复查") },
-        { label: "整单双向重发", onClick: () => handleAction("整单双向重发") },
-        { label: "空结果双向重发", onClick: () => handleAction("空结果双向重发") },
-        { label: "删除空结果项目", onClick: () => handleAction("删除空结果项目") }
-      ]
+      items: projectHandleItems.value
     }
   ];
 });
