@@ -75,9 +75,9 @@
       </div>
 
       <!-- 底部：评论组件（悬浮，不占用表格空间） -->
-      <div class="comment-info-panel">
-        <CommentInfo :sample-data="sampleData" :comment-info="commentInfo" @update:comment-info="handleCommentUpdate" @save="handleCommentSave" />
-      </div>
+      <!--<div class="comment-info-panel">-->
+      <!--  <CommentInfo :sample-data="sampleData" :comment-info="commentInfo" @update:comment-info="handleCommentUpdate" @save="handleCommentSave" />-->
+      <!--</div>-->
     </div>
 
     <!-- 右侧：图像信息抽屉 -->
