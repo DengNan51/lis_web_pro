@@ -352,6 +352,51 @@ const currentAstList = computed(() => {
   return astMatrix.value[currentJdIndex.value] || [];
 });
 
+// 报告值格式提示文案
+const reportValueTip = "报告值请输入数字、分数或带><=比较符的数字/分数";
+
+// 将数字或 a/b 格式分数转换为可识别的数值
+const parseReportValue = (val) => {
+  if (!val && val != 0) return null;
+  const text = String(val).trim();
+  if (!text) return null;
+  const match = text.match(/^(>=|<=|>|<)?\s*(.+)$/);
+  if (!match) return null;
+  const content = match[2]?.trim();
+  if (!content) return null;
+
+  if (content.includes("/")) {
+    const parts = content.split("/");
+    if (parts.length != 2) return null;
+    const numerator = Number(parts[0].trim());
+    const denominator = Number(parts[1].trim());
+    if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator == 0) {
+      return null;
+    }
+    return numerator / denominator;
+  }
+
+  const num = Number(content);
+  return Number.isFinite(num) ? num : null;
+};
+
+// 判断报告值是否为合法数字或 a/b 格式分数
+const isValidReportValue = (val) => {
+  if (!val && val != 0) return true;
+  return parseReportValue(val) !== null;
+};
+
+// 新增态保存前统一校验药敏报告值格式
+const validateAstMatrixReportValue = () => {
+  for (const list of astMatrix.value || []) {
+    const invalidRow = (list || []).find((row) => !isValidReportValue(row.reportValue));
+    if (invalidRow) {
+      ElMessage.warning(reportValueTip);
+      throw new Error("reportValue invalid");
+    }
+  }
+};
+
 // 获取当前单元格的编辑器类型（输入框或下拉）
 const getEditorType = (row, col) => {
   if (typeof col.editorType == "function") return col.editorType(row);
@@ -670,6 +715,11 @@ const handleKssConfirm = (rows) => {
 const handleReportValueBlur = async (row) => {
   if (!astAutoCalc.value) return;
   if (!row) return;
+  if (!isValidReportValue(row.reportValue)) {
+    ElMessage.warning(reportValueTip);
+    row.reportValue = "";
+    return;
+  }
   // 自动计算缺少关键参数时，给出明确提示，避免静默不触发
   if (!row.reportValue) {
     ElMessage.warning("请输入报告值后再自动计算");
@@ -922,6 +972,7 @@ const mapMatrixChildrenPayload = (matrix, rowIndex, cols, removeKeys = []) => {
 
 // 组装提交参数
 const getSubmitPayload = () => {
+  validateAstMatrixReportValue();
   return {
     // 通用检验结果：直接复用子组件的提交结果
     microItemList: commonRef.value?.getSubmitPayload?.() || [],

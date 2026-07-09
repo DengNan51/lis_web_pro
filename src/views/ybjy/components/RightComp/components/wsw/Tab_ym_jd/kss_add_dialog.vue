@@ -35,19 +35,9 @@
       </div>
       <el-button type="primary" @click="confirm">添加</el-button>
     </div>
-    <el-table ref="tableRef" :data="sourceData" border height="420" v-loading="loading" @selection-change="handleSelectionChange">
-      <el-table-column type="selection" width="42" />
-      <el-table-column type="index" label="序号" width="60" :index="(index) => index + 1" />
-      <el-table-column prop="antibioticName" label="抗生素名称" min-width="160" />
-      <el-table-column prop="antibioticNameShort" label="抗生素简称" min-width="110" />
-      <el-table-column prop="sampleTypeName" label="样本类型" min-width="120" />
-      <el-table-column prop="microbeName" label="微生物名称" min-width="120" />
-      <el-table-column prop="experimentalTypeName" label="实验类型" min-width="90" />
-      <el-table-column prop="paperConcentration" label="纸片浓度" min-width="100" />
-      <el-table-column prop="unit" label="单位" min-width="80" />
-      <el-table-column prop="referenceRange" label="参考范围" min-width="150" />
-    </el-table>
-    <Pagination :total="paginationInfo.total" :page="paginationInfo.pageNum" :size="paginationInfo.pageSize" @onChange="paginationChange" />
+    <div class="h-[420px]">
+      <ShowTable ref="tableRef" :get-list-api="getAntibioticListApi" :columns="columns" :is-show-selection="true" :index-type="true" :is-loading="true" @handleSelectionChange="handleSelectionChange" />
+    </div>
 
     <!-- <template #footer>
       <div class="flex justify-end gap-2">
@@ -58,11 +48,11 @@
 </template>
 
 <script setup>
-import { reactive, ref, watch } from "vue";
+import { nextTick, reactive, ref, watch } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { ym_antibiotic_list } from "@/api/server/ybjy/ybjy_right_wsw.js";
-import Pagination from "@/components/pagination/index.vue";
+import ShowTable from "@/components/showTable/index.vue";
 
 const props = defineProps({
   jdSelectedRow: {
@@ -78,7 +68,6 @@ const emit = defineEmits(["confirm"]);
 
 const visible = ref(false);
 const tableRef = ref();
-const loading = ref(false);
 
 const filters = reactive({
   antibiotic: "1",
@@ -99,63 +88,54 @@ const expTypeOptions = [
   { label: "稀释法", value: "4" }
 ];
 
-const sourceData = ref([]);
 const selected = ref([]);
+// 表格列配置
+const columns = [
+  { prop: "antibioticName", label: "抗生素名称", minWidth: 160 },
+  { prop: "antibioticNameShort", label: "抗生素简称", minWidth: 110 },
+  { prop: "sampleTypeName", label: "样本类型", minWidth: 120 },
+  { prop: "microbeName", label: "微生物名称", minWidth: 120 },
+  { prop: "experimentalTypeName", label: "实验类型", minWidth: 90 },
+  { prop: "paperConcentration", label: "纸片浓度", minWidth: 100 },
+  { prop: "unit", label: "单位", minWidth: 80 },
+  { prop: "referenceRange", label: "参考范围", minWidth: 150 }
+];
+
+// 查询参数
+const getTableParams = () => ({
+  keyword: filters.keyword || "",
+  sensitivityId: props.jdSelectedRow?.sensitivityId || "",
+  experimentalType: filters.experimentalType || "",
+  antibiotic: filters.antibiotic || "",
+  microbeId: props.jdSelectedRow?.microbeId || ""
+});
+// 表格查询接口
+const getAntibioticListApi = async (params) => {
+  const res = await ym_antibiotic_list(params);
+  if (res?.code == 0 || res?.code == 200) {
+    return res;
+  }
+  ElMessage.error(res?.message || "获取抗生素列表失败");
+  return {
+    code: res?.code,
+    data: {
+      records: [],
+      total: 0
+    }
+  };
+};
 
 const handleSelectionChange = (rows) => {
   selected.value = rows || [];
 };
 
-const paginationInfo = reactive({
-  total: 0,
-  pageNum: 1,
-  pageSize: 20
-});
-const paginationChange = ({ page, size }) => {
-  paginationInfo.pageNum = page;
-  paginationInfo.pageSize = size;
-  fetchAntibioticList();
-};
-
 //查询抗生素表格
-const fetchAntibioticList = async () => {
+const fetchAntibioticList = async (reset = false) => {
   if (!props.jdSelectedRow) {
     ElMessage.warning("请先选择鉴定行");
     return;
   }
-
-  loading.value = true;
-  try {
-    const params = {
-      pageNum: paginationInfo.pageNum,
-      pageSize: paginationInfo.pageSize,
-      keyword: filters.keyword || "",
-      sensitivityId: props.jdSelectedRow?.sensitivityId || "",
-      experimentalType: filters.experimentalType || "",
-      antibiotic: filters.antibiotic || "",
-      microbeId: props.jdSelectedRow?.microbeId || ""
-    };
-
-    const res = await ym_antibiotic_list(params);
-
-    if (res?.code === 0 || res?.code === 200) {
-      const list = res.data?.records || [];
-      sourceData.value = list;
-      paginationInfo.total = res.data?.total || 0;
-      loading.value = false;
-    } else {
-      ElMessage.error(res?.message || "获取抗生素列表失败");
-      sourceData.value = [];
-      loading.value = false;
-    }
-  } catch (error) {
-    console.error("获取抗生素列表失败:", error);
-    ElMessage.error("获取抗生素列表失败");
-    sourceData.value = [];
-    loading.value = false;
-  } finally {
-    loading.value = false;
-  }
+  await tableRef.value?.getList(getTableParams(), reset);
 };
 
 watch([() => filters.keyword, () => filters.experimentalType, () => filters.antibiotic], () => {
@@ -163,16 +143,17 @@ watch([() => filters.keyword, () => filters.experimentalType, () => filters.anti
     filters.experimentalType = "1";
     return;
   }
-  fetchAntibioticList();
+  fetchAntibioticList(true);
 });
 
-const open = () => {
+const open = async () => {
   visible.value = true;
   selected.value = [];
   filters.antibiotic = "1";
   filters.experimentalType = "0";
   // 打开弹框时获取数据
-  fetchAntibioticList();
+  await nextTick();
+  fetchAntibioticList(true);
 };
 
 // 添加确认：先校验必填和样本类型一致性，再把选中项回传给父组件

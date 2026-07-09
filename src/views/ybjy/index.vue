@@ -3,7 +3,7 @@
     <!-- 顶部：选择小组 -->
     <HeaderTab v-model:selected-group="selectedGroup" @change="handleGroupChange" />
     <!-- 按钮群 -->
-    <div class="px-[12px] py-[8px] btnDiv">
+    <div class="px-[12px] btnDiv">
       <ButtonsComp :btn-config="btnConfig" styleType="img">
         <template #right>
           <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
@@ -85,7 +85,7 @@ import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch, nex
 import { ElMessage, ElMessageBox } from "element-plus";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
-import { canAccessGeneratedReport, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
+import { canAccessGeneratedReport, getReportPreviewDecision, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
 import { pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
 import { resolvePrintPreviewReportUrl } from "./utils/printPreviewReport.js";
 import WebSocketClient from "@/utils/ws.js";
@@ -553,25 +553,34 @@ const handleAuditDialogSuccess = async () => {
     }
   }
 
-  handleDialogRefresh();
+  await refreshLeftAndKeepCurrentRow();
 };
 
-const handleDialogRefresh = () => {
-  leftClickSampleData.value = null;
-  leftSelectedSamples.value = [];
+const handleDialogRefresh = async () => {
+  await refreshLeftAndKeepCurrentRow();
+};
 
-  // 刷新左侧列表
+// 操作成功后优先保留左侧原有选中样本，避免刷新后丢失定位
+const refreshLeftAndKeepCurrentRow = async () => {
+  const currentRowId = leftClickSampleData.value?.id;
+  const selectedIds = leftSelectedSamples.value.map((item) => item.id);
+
+  if ((currentRowId || selectedIds.length) && leftCompRef.value?.refreshListAndKeepSelection) {
+    await leftCompRef.value.refreshListAndKeepSelection({
+      rowId: currentRowId,
+      selectedIds
+    });
+    leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
+    isAddStatus.value = false;
+    return;
+  }
+
+  // 无选中时执行普通刷新
   if (leftCompRef.value?.refreshList) {
-    leftCompRef.value.refreshList();
+    await leftCompRef.value.refreshList();
   }
-
-  if (leftCompRef.value?.clearBaseForm) {
-    leftCompRef.value.clearBaseForm();
-  }
-
-  // 操作成功后同步清空左侧接收输入，避免残留上一次样本号和条码号
+  leftCompRef.value?.clearBaseForm?.();
   leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
-
   clearLeftTableSelection();
 };
 
@@ -748,22 +757,9 @@ const handleReportHIS = async () => {
 /**
  * 刷新列表
  */
-const handleRefresh = () => {
-  leftClickSampleData.value = null;
-  leftSelectedSamples.value = [];
-
-  if (leftCompRef.value?.refreshList) {
-    leftCompRef.value.refreshList();
-    ElMessage.success("刷新成功");
-  }
-  // 调用 leftComp 的 clearBaseForm 方法清空基本信息表单
-  if (leftCompRef.value?.clearBaseForm) {
-    leftCompRef.value.clearBaseForm();
-  }
-  // 取消leftComp已选
-  clearLeftTableSelection();
-
-  isAddStatus.value = false; // 刷新时退出新增状态
+const handleRefresh = async () => {
+  await refreshLeftAndKeepCurrentRow();
+  ElMessage.success("刷新成功");
 };
 
 /**
@@ -912,7 +908,7 @@ const handleConfirm = async () => {
     const res = await ybjy_left_confirmSample(requestData);
     if (res.code === 200) {
       ElMessage.success("检验确认成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -962,7 +958,7 @@ const handleInitialReview = async () => {
           }
 
           ElMessage.success("初审成功");
-          handleDialogRefresh();
+          await refreshLeftAndKeepCurrentRow();
         }
       }
     }
@@ -1012,7 +1008,7 @@ const handleAudit = async () => {
           ElMessage.success("审核成功");
           await uploadReportIfAllowedAfterAudit(leftClickSampleData.value);
 
-          handleDialogRefresh();
+          await refreshLeftAndKeepCurrentRow();
         }
       }
     }
@@ -1097,7 +1093,7 @@ const handleCancelConfirm = async () => {
     const res = await ybjy_left_cancelConfirm(requestData);
     if (res.code === 200) {
       ElMessage.success("取消确认成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -1133,7 +1129,7 @@ const handleCancelAudit = async () => {
     const res = await ybjy_left_cancelCheck(requestData);
     if (res.code === 200) {
       ElMessage.success("取消审核成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -1162,9 +1158,7 @@ const handleRevokeReceipt = async () => {
     const res = await ybjy_left_cancelSample(requestData);
     if (res.code === 200) {
       ElMessage.success("撤销核收成功");
-      // handleDialogRefresh();
-      handleRefresh();
-      leftCompRef.value.clearFilters(["sampleNo", "barcode"]);
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -1193,7 +1187,7 @@ const handleDelete = async () => {
     const res = await ybjy_left_invalidSample(requestData);
     if (res.code === 200) {
       ElMessage.success("删除成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -1216,7 +1210,7 @@ const handleRecoverDelete = async () => {
     const res = await ybjy_left_cancelInvalidSample(requestData);
     if (res.code === 200) {
       ElMessage.success("恢复成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -1316,32 +1310,52 @@ const handleOperationLog = () => {
 
 /**
  * 打印预览（单选场景）
- * - 已有 reportUrl 时直接预览已生成报告
- * - 无 reportUrl 时生成报告后预览
- * - 生成成功后统一走 PDF 预览
+ * - 预览不再依赖审核状态
+ * - 已审核且允许生成报告时，缺少 reportUrl 才生成报告
+ * - 不满足打印条件时只允许预览，不显示打印入口
  */
+const openReadonlyReportTemplatePreview = async (sampleData) => {
+  await openTemplatePrint({
+    rowData: sampleData,
+    templateField: "printTemplate",
+    idField: "id",
+    model: "preview",
+    title: "报告预览",
+    showPrintBtn: false,
+    silent: false
+  });
+};
+
 const handlePrintPreview = async () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
 
-  if (leftClickSampleData.value.status !== 4) {
-    ElMessage.warning("该样本未审核");
-    return;
-  }
+  const sampleData = leftClickSampleData.value;
+  const previewDecision = getReportPreviewDecision(sampleData);
 
-  if (!canAccessGeneratedReport(leftClickSampleData.value)) {
-    ElMessage.warning("该样本不允许生成报告");
-    return;
-  }
   try {
-    const { reportUrl } = await resolvePrintPreviewReportUrl(leftClickSampleData.value, {
-      openTemplatePrint
-    });
+    if (previewDecision.shouldGenerateReport) {
+      const { reportUrl } = await resolvePrintPreviewReportUrl(sampleData, {
+        openTemplatePrint
+      });
 
-    leftClickSampleData.value.reportUrl = reportUrl;
-    await imagePrintRef.value?.printPdf([reportUrl]);
+      leftClickSampleData.value.reportUrl = reportUrl;
+      await imagePrintRef.value?.printPdf([reportUrl], "报告预览", {
+        showPrintBtn: true
+      });
+      return;
+    }
+
+    if (previewDecision.reportUrl) {
+      await imagePrintRef.value?.printPdf([previewDecision.reportUrl], "报告预览", {
+        showPrintBtn: previewDecision.canPrint
+      });
+      return;
+    }
+
+    await openReadonlyReportTemplatePreview(sampleData);
   } catch (error) {
     console.error("打印预览失败:", error);
     ElMessage.error(error?.message || "打印预览失败");
@@ -1701,6 +1715,9 @@ onUnmounted(() => {
 .btnDiv {
   position: relative;
   z-index: 10;
+  height: 40px;
+  display: flex;
+  align-items: center;
   border-bottom: 1px solid #e7e7e7;
   background: #fff;
   box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.08);

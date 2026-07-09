@@ -207,7 +207,8 @@ const getTagCountData = async () => {
       applyDeptId: query.dept,
       status: 3, // 3-已采样
       inpIdList: query.inpIdList,
-      wardCode: query.wardCode
+      wardCode: query.wardCode,
+      keyword: query.keyword
     });
     if (res && res.data) {
       tagCount.value = res.data;
