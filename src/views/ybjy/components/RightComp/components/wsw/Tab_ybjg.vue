@@ -26,12 +26,13 @@
     </div>
     <!-- 新增项目弹框 -->
     <DialogAddItem ref="dialogAddItemRef" @success="handleAddItemSuccess" />
+
+    <Teleport to="#wsw-tabs-right-slot">
+      <div class="teleport-buttons-wrap">
+        <ButtonsComp :btn-config="btnConfig"></ButtonsComp>
+      </div>
+    </Teleport>
   </div>
-  <Teleport to="#wsw-tabs-right-slot">
-    <div class="teleport-buttons-wrap">
-      <ButtonsComp :btn-config="btnConfig"></ButtonsComp>
-    </div>
-  </Teleport>
 </template>
 
 <script setup>
