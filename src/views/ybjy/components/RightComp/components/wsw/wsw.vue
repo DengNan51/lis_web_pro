@@ -1,9 +1,9 @@
 <template>
   <div class="wsw-container h-full flex flex-col overflow-hidden">
     <!-- 标题 -->
-    <div class="px-4 pt-1 border-b border-[#e5e6eb] bg-gray-50">
-      <h3 class="text-base font-semibold">检验项目 【{{ sampleData?.itemName }}】</h3>
-    </div>
+    <!--<div class="px-4 pt-1 border-b border-[#e5e6eb] bg-gray-50">-->
+    <!--  <h3 class="text-base font-semibold">检验项目 【{{ sampleData?.itemName }}】</h3>-->
+    <!--</div>-->
 
     <!-- Tabs 标签栏 -->
     <div class="tabs-header flex-shrink-0">
@@ -23,18 +23,18 @@
       </div>
 
       <!-- 统一的细菌评语/审核意见组件 - 除一般结果、历史对比、相关医嘱报告外显示 -->
-      <XjpyAndShyj
-        v-if="shouldShowXjpyAndShyj"
-        v-model:germComment="xjForm.germComment"
-        v-model:resistance="xjForm.resistance"
-        v-model:auditComment="xjForm.auditComment"
-        :operatorUser="xjForm.operatorUser"
-        :operator-time="xjForm.operatorTime"
-        :resistance-options="resistanceOptions"
-        @save-germComment="handleSaveComment"
-        @save-auditComment="handleSaveReview"
-        class="wsw-xjpy-panel"
-      />
+      <!--<XjpyAndShyj-->
+      <!--  v-if="shouldShowXjpyAndShyj"-->
+      <!--  v-model:germComment="xjForm.germComment"-->
+      <!--  v-model:resistance="xjForm.resistance"-->
+      <!--  v-model:auditComment="xjForm.auditComment"-->
+      <!--  :operatorUser="xjForm.operatorUser"-->
+      <!--  :operator-time="xjForm.operatorTime"-->
+      <!--  :resistance-options="resistanceOptions"-->
+      <!--  @save-germComment="handleSaveComment"-->
+      <!--  @save-auditComment="handleSaveReview"-->
+      <!--  class="wsw-xjpy-panel"-->
+      <!--/>-->
       </div>
       <!-- 右边图片 -->
       <div v-if="props.showGraphInfo && shouldShowXjpyAndShyj" class="right w-[300px] ml-2 h-full overflow-hidden">

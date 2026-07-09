@@ -37,7 +37,14 @@
           <!-- 报告值列自定义 - 点击编辑 -->
           <template #resultValue="{ row }">
             <template v-if="isEditMode">
-              <el-input v-model="row.resultValue" :class="['w-full', { 'warning-input': [2, 4, 6].includes(row.alertLevel), 'blue-input': [1, 3, 5].includes(row.alertLevel) }]" />
+              <el-autocomplete
+                v-model="row.resultValue"
+                :fetch-suggestions="(queryString, cb) => getResultPhraseSuggestions(queryString, cb, row)"
+                :trigger-on-focus="true"
+                :class="['w-full', { 'warning-input': [2, 4, 6].includes(row.alertLevel), 'blue-input': [1, 3, 5].includes(row.alertLevel) }]"
+                clearable
+                placeholder="请输入"
+              />
             </template>
             <template v-else>
               <div
@@ -75,9 +82,9 @@
       </div>
 
       <!-- 底部：评论组件（悬浮，不占用表格空间） -->
-      <div class="comment-info-panel">
-        <CommentInfo :sample-data="sampleData" :comment-info="commentInfo" @update:comment-info="handleCommentUpdate" @save="handleCommentSave" />
-      </div>
+      <!--<div class="comment-info-panel">-->
+      <!--  <CommentInfo :sample-data="sampleData" :comment-info="commentInfo" @update:comment-info="handleCommentUpdate" @save="handleCommentSave" />-->
+      <!--</div>-->
     </div>
 
     <!-- 右侧：图像信息抽屉 -->
@@ -99,45 +106,46 @@
 
     <!-- 新增项目弹框 -->
     <DialogAddItem ref="dialogAddItemRef" @success="handleAddItemSuccess" />
+
+    <!---->
+    <Teleport to="#ljz-tabs-right-slot">
+      <div class="teleport-buttons-wrap">
+        <ButtonsComp :btn-config="btnConfig">
+          <template #right>
+            <!-- 列控制按钮和弹窗 -->
+            <el-popover :visible="showColumnPanel" placement="bottom-start" :width="280" trigger="click" :teleported="false" @hide="showColumnPanel = false">
+              <template #reference>
+                <div class="border border-[#e5e6eb] rounded-md cursor-pointer border-solid w-[32px] h-[32px] flex items-center justify-center" @click="toggleColumnPanel">
+                  <img src="@/assets/image/ybcl_view/icons/列表排序.svg" alt="" class="w-[12px] h-[12px]" />
+                </div>
+              </template>
+
+              <!-- 列控制面板内容 -->
+              <div>
+                <div class="text-xs text-gray-500 mb-2">拖拽排序，勾选显示/隐藏</div>
+
+                <!-- 使用拖拽组件 -->
+                <DragListComp :list="columnControlsLocal" key-field="prop" @change="handleColumnOrderChange">
+                  <template #default="{ item: element }">
+                    <div class="flex items-center gap-2 p-2 bg-white border border-gray-200 rounded">
+                      <div class="cursor-grab active:cursor-grabbing flex items-center">
+                        <el-icon class="text-gray-400">
+                          <Rank />
+                        </el-icon>
+                      </div>
+                      <el-checkbox v-model="element.visible" size="small" @click.stop @change="onColumnVisibilityChange" />
+                      <span class="flex-1 text-sm font-medium">{{ element.label }}</span>
+                    </div>
+                  </template>
+                </DragListComp>
+              </div>
+            </el-popover>
+          </template>
+        </ButtonsComp>
+      </div>
+    </Teleport>
   </div>
 
-  <!---->
-  <Teleport to="#ljz-tabs-right-slot">
-    <div class="teleport-buttons-wrap">
-      <ButtonsComp :btn-config="btnConfig">
-        <template #right>
-          <!-- 列控制按钮和弹窗 -->
-          <el-popover :visible="showColumnPanel" placement="bottom-start" :width="280" trigger="click" :teleported="false" @hide="showColumnPanel = false">
-            <template #reference>
-              <div class="border border-[#e5e6eb] rounded-md cursor-pointer border-solid w-[32px] h-[32px] flex items-center justify-center" @click="toggleColumnPanel">
-                <img src="@/assets/image/ybcl_view/icons/列表排序.svg" alt="" class="w-[12px] h-[12px]" />
-              </div>
-            </template>
-
-            <!-- 列控制面板内容 -->
-            <div>
-              <div class="text-xs text-gray-500 mb-2">拖拽排序，勾选显示/隐藏</div>
-
-              <!-- 使用拖拽组件 -->
-              <DragListComp :list="columnControlsLocal" key-field="prop" @change="handleColumnOrderChange">
-                <template #default="{ item: element }">
-                  <div class="flex items-center gap-2 p-2 bg-white border border-gray-200 rounded">
-                    <div class="cursor-grab active:cursor-grabbing flex items-center">
-                      <el-icon class="text-gray-400">
-                        <Rank />
-                      </el-icon>
-                    </div>
-                    <el-checkbox v-model="element.visible" size="small" @click.stop @change="onColumnVisibilityChange" />
-                    <span class="flex-1 text-sm font-medium">{{ element.label }}</span>
-                  </div>
-                </template>
-              </DragListComp>
-            </div>
-          </el-popover>
-        </template>
-      </ButtonsComp>
-    </div>
-  </Teleport>
 </template>
 
 <script setup>
@@ -165,8 +173,7 @@ import {
   ybjy_ty_xmcl_sampleRecheckUndo, //整单取消复查
   ybjy_ty_xmcl_bothRecheck, //整单双向重发
   ybjy_ty_xmcl_emptyItemRecheck, //空结果双向重发
-  ybjy_ty_xmcl_deleteEmptyItem, //删除空结果项目
-  ybjy_ty_ybjg_itemPhrases //查询项目短语（项目 结果说明）
+  ybjy_ty_xmcl_deleteEmptyItem //删除空结果项目
 } from "@/api/server/ybjy/ybjy_right_ljz";
 import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
@@ -217,9 +224,27 @@ const isButtonDisabled = computed(() => {
   return props.sampleData?.status !== 1;
 });
 
+// 项目处理下拉项，禁用时不渲染选项
+const projectHandleItems = computed(() => {
+  if (isButtonDisabled.value) {
+    return [];
+  }
+
+  return [
+    { label: "危急值处理", onClick: () => handleWjzcl() },
+    { label: "选中项目复查", onClick: () => handleAction("选中项目复查") },
+    { label: "选中项目取消复查", onClick: () => handleAction("选中项目取消复查") },
+    { label: "整单复查", onClick: () => handleAction("整单复查") },
+    { label: "整单取消复查", onClick: () => handleAction("整单取消复查") },
+    { label: "整单双向重发", onClick: () => handleAction("整单双向重发") },
+    { label: "空结果双向重发", onClick: () => handleAction("空结果双向重发") },
+    { label: "删除空结果项目", onClick: () => handleAction("删除空结果项目") }
+  ];
+});
+
 // 按钮配置
 const btnConfig = computed(() => {
-  const disabled = props.sampleData?.status !== 1 ? true : false;
+  const disabled = isButtonDisabled.value;
 
   return [
     {
@@ -270,16 +295,7 @@ const btnConfig = computed(() => {
       plain: true,
       type: "default",
       disabled,
-      items: [
-        { label: "危急值处理", onClick: () => handleWjzcl() },
-        { label: "选中项目复查", onClick: () => handleAction("选中项目复查") },
-        { label: "选中项目取消复查", onClick: () => handleAction("选中项目取消复查") },
-        { label: "整单复查", onClick: () => handleAction("整单复查") },
-        { label: "整单取消复查", onClick: () => handleAction("整单取消复查") },
-        { label: "整单双向重发", onClick: () => handleAction("整单双向重发") },
-        { label: "空结果双向重发", onClick: () => handleAction("空结果双向重发") },
-        { label: "删除空结果项目", onClick: () => handleAction("删除空结果项目") }
-      ]
+      items: projectHandleItems.value
     }
   ];
 });
@@ -290,7 +306,7 @@ const columnControls = ref([
   { prop: "groupItemName", label: "组合项目", visible: true, minWidth: 120 },
   { prop: "itemName", label: "检测项目", visible: true, minWidth: 130 },
   { prop: "itemShortName", label: "简称", visible: true, width: 80 },
-  { prop: "resultValue", label: "报告值", visible: true, minWidth: 60, showOverflowTooltip: false },
+  { prop: "resultValue", label: "报告值", visible: true, minWidth: 120, showOverflowTooltip: false },
   { prop: "resultStatus", label: "结果状态", visible: true, width: 80, showOverflowTooltip: false },
   { prop: "resultUnit", label: "结果单位", visible: true, width: 80 },
   { prop: "referenceRange", label: "参考范围", visible: true, minWidth: 80 },
@@ -333,6 +349,16 @@ const getTableListApi = async (params) => {
     ...params
   });
   return res;
+};
+
+// 根据当前行结果短语生成报告值自动补全建议
+const getResultPhraseSuggestions = (queryString, cb, row) => {
+  const phraseList = Array.isArray(row?.resultPhrase) ? row.resultPhrase : [];
+  const keyword = queryString ? queryString.toLowerCase() : "";
+  const list = phraseList
+    .filter((item) => item && (!keyword || item.toLowerCase().includes(keyword)))
+    .map((item) => ({ value: item }));
+  cb(list);
 };
 
 // 加载图片列表
