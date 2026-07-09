@@ -152,7 +152,7 @@ const route = useRoute();
 const tableRef = ref();
 const selectedRows = ref([]);
 const activeStatus = ref("all");
-const confirmSampleSyncPrint = ref(false);
+const confirmSampleSyncPrint = ref(true);
 useRouteStorage(confirmSampleSyncPrint, {
   key: "ybcj-confirm-sample-sync-print"
 });
