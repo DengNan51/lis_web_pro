@@ -435,7 +435,7 @@ const getBusinessPermission = async () => {
     isEditAuditTime.value = res.data?.[paramEditAuditTime]?.paramValue;
     defaultDateRange.value = res.data?.[paramDefaultDateRangeCode]?.paramValue;
     wjzclBeforeConfirm.value = res.data?.[paramBeforeConfirmCode]?.paramValue;
-    hideConfirmBtn.value = res.data?.[paramHideConfirmCode]?.paramValue;
+    hideConfirmBtn.value = res.data?.[paramHideConfirmCode]?.paramValue == 1;
     console.log(wjzclBeforeConfirm.value, "wjzclBeforeConfirm.value");
   } catch (error) {
   } finally {
@@ -889,12 +889,13 @@ const checkCriticalValue = async (ids, actionType, selectedRows = []) => {
 };
 
 /**
- * 检验确认
+ * 执行检验确认流程
+ * @param {Array} selectedRows - 当前要检验确认的样本
+ * @returns {Promise<boolean>} true 继续后续流程 false 终止后续流程
  */
-const handleConfirm = async () => {
-  const selectedRows = getSelectedActionSamples();
+const runConfirmFlow = async (selectedRows) => {
   if (!selectedRows.length) {
-    return;
+    return false;
   }
 
   try {
@@ -902,7 +903,7 @@ const handleConfirm = async () => {
     // 危急值校验
     const hasCriticalValue = await checkCriticalValue(selectedIds, "confirm", selectedRows);
     if (hasCriticalValue) {
-      return; // 有危急值，已打开弹框，停止执行
+      return false; // 有危急值，已打开弹框，停止执行
     }
 
     const requestData = {
@@ -914,8 +915,21 @@ const handleConfirm = async () => {
     if (res.code === 200) {
       ElMessage.success("检验确认成功");
       await refreshLeftAndKeepCurrentRow();
+      return true;
     }
   } catch (error) {}
+  return false;
+};
+
+/**
+ * 检验确认
+ */
+const handleConfirm = async () => {
+  const selectedRows = getSelectedActionSamples();
+  if (!selectedRows.length) {
+    return;
+  }
+  await runConfirmFlow(selectedRows);
 };
 
 /**
@@ -980,6 +994,19 @@ const handleAudit = async () => {
   }
 
   try {
+    // 检验确认按钮隐藏时，审核前先走检验确认流程
+    if (hideConfirmBtn.value) {
+      const selectedRows = leftSelectedSamples.value.length ? leftSelectedSamples.value : [leftClickSampleData.value];
+      const confirmSuccess = await runConfirmFlow(selectedRows);
+      if (!confirmSuccess) {
+        return;
+      }
+      if (!leftClickSampleData.value) {
+        ElMessage.warning("请重新选择样本");
+        return;
+      }
+    }
+
     // 步骤 1：危急值校验
     const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "audit", [leftClickSampleData.value]);
     if (hasCriticalValue) {
