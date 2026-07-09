@@ -150,17 +150,23 @@
                   <el-tooltip class="box-item" effect="dark" :content="getStatusTooltip(status)" raw-content placement="top-start">
                     <!-- <img v-if="status.id === 10" src="@/assets/image/ybcl_view/icons/发送成功.svg" alt="" /> -->
                     <span v-if="status.id === '12'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="w-[17px] h-[17px]" />
+                      <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="table-status-icon" />
                     </span>
                     <span v-else-if="status.id === '13'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/绿勾.svg" alt="" class="w-[17px] h-[17px]" />
+                      <img src="@/assets/image/ybcl_view/icons/绿勾.svg" alt="" class="table-status-icon" />
                     </span>
 
                     <span v-else-if="status.id === '9'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/智能审核通过.svg" alt="" class="w-[17px] h-[17px]" />
+                      <img src="@/assets/image/ybcl_view/icons/智能审核通过.svg" alt="" class="table-status-icon" />
                     </span>
                     <span v-else-if="status.id === '10'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="w-[17px] h-[17px]" />
+                      <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="table-status-icon" />
+                    </span>
+                    <span v-else-if="status.name == '回传失败'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/回传失败.svg" alt="" class="table-status-icon" />
+                    </span>
+                    <span v-else-if="status.name == '报告生成失败'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/报告生成失败.svg" alt="" class="table-status-icon" />
                     </span>
                     <div v-else class="divBox !w-[17px] !h-[17px]" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
                   </el-tooltip>
@@ -305,6 +311,18 @@
                     <div class="downOtherIcons">
                       <div class="divBox yin_statusStyle">阴</div>
                       <span class="titleSpan">阴性</span>
+                    </div>
+                  </el-dropdown-item>
+                  <el-dropdown-item>
+                    <div class="downOtherIcons">
+                      <img src="@/assets/image/ybcl_view/icons/回传失败.svg" alt="" />
+                      <span class="titleSpan">回传失败</span>
+                    </div>
+                  </el-dropdown-item>
+                  <el-dropdown-item>
+                    <div class="downOtherIcons">
+                      <img src="@/assets/image/ybcl_view/icons/报告生成失败.svg" alt="" />
+                      <span class="titleSpan">报告生成失败</span>
                     </div>
                   </el-dropdown-item>
                 </el-dropdown-menu>
@@ -1391,6 +1409,12 @@ defineExpose({
   width: 270px;
 }
 
+.table-status-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
 // 低分辨率时收紧左侧筛选区，避免顶部内容被挤出视口
 @media (max-width: 1680px) {
   .receive-bar {
@@ -1514,8 +1538,8 @@ defineExpose({
 
   //审核
   .shenhe_statusStyle {
-    color: #35a6ec;
-    background: #dbedff;
+    color: #fff;
+    background: #2ba471;
   }
 
   //复查
