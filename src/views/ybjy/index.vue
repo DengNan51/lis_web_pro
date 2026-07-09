@@ -269,6 +269,7 @@ const btnConfig = computed(() => {
       label: "检验确认",
       type: "primary",
       url: jianyanquerenImg,
+      isHidden: hideConfirmBtn.value,
       onClick: () => handleAction("检验确认")
     },
     {
@@ -414,6 +415,8 @@ const isEditAuditTime = ref("");
 const defaultDateRange = ref("");
 //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
 const wjzclBeforeConfirm = ref(null);
+// 检验确认按钮是否隐藏：参数值为 1 时隐藏
+const hideConfirmBtn = ref(false);
 const businessPermission = ref({});
 const getBusinessPermission = async () => {
   let paramChushen = selectedGroup.value?.groupType === "1" ? "cgjy_023" : "wswjy_023";
@@ -421,9 +424,10 @@ const getBusinessPermission = async () => {
   let paramEditAuditTime = selectedGroup.value?.groupType === "1" ? "cgjy_021" : "wswjy_021";
   let paramDefaultDateRangeCode = selectedGroup.value?.groupType === "1" ? "cgjy_032" : "wswjy_032";
   let paramBeforeConfirmCode = selectedGroup.value?.groupType === "1" ? "cgjy_012" : "wswjy_012";
+  let paramHideConfirmCode = selectedGroup.value?.groupType === "1" ? "cgjy_045" : "wswjy_049";
   try {
     const res = await getGroupSystemCodesApi({
-      codes: [paramChushen, paramEditBarCode, paramEditAuditTime, paramDefaultDateRangeCode, paramBeforeConfirmCode], // 参数编码（固定值）
+      codes: [paramChushen, paramEditBarCode, paramEditAuditTime, paramDefaultDateRangeCode, paramBeforeConfirmCode, paramHideConfirmCode], // 参数编码（固定值）
       testGroupId: selectedGroup.value.groupId
     });
     businessPermission.value = res.data?.[paramChushen]?.paramValue;
@@ -431,6 +435,7 @@ const getBusinessPermission = async () => {
     isEditAuditTime.value = res.data?.[paramEditAuditTime]?.paramValue;
     defaultDateRange.value = res.data?.[paramDefaultDateRangeCode]?.paramValue;
     wjzclBeforeConfirm.value = res.data?.[paramBeforeConfirmCode]?.paramValue;
+    hideConfirmBtn.value = res.data?.[paramHideConfirmCode]?.paramValue;
     console.log(wjzclBeforeConfirm.value, "wjzclBeforeConfirm.value");
   } catch (error) {
   } finally {
