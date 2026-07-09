@@ -7,13 +7,14 @@
       </div>
 
       <!-- 中间：大输入框 -->
-      <div class="flex-1 overflow-hidden pb-0">
+      <div class="flex-1 overflow-hidden pb-0 flex">
         <el-input
           v-model="inputValue"
           type="textarea"
-          :rows="20"
+          :autosize="false"
           resize="none"
-          class="h-full ybjg-large-input"
+          placeholder="请输入内容"
+          class="flex-1 ybjg-large-input"
         />
       </div>
     </div>
@@ -465,5 +466,18 @@ defineExpose({
 .teleport-buttons-wrap :deep(.buttons-comp) {
   height: 100%;
   border-bottom: 0;
+}
+
+.ybjg-large-input {
+  height: 100%;
+}
+
+.ybjg-large-input :deep(.el-textarea) {
+  height: 100%;
+}
+
+.ybjg-large-input :deep(.el-textarea__inner) {
+  height: 100%;
+  min-height: 100%;
 }
 </style>
