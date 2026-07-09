@@ -3,6 +3,7 @@ import { cloneDeep } from 'lodash-es';
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import {
+  collapseMissingDatasetImages,
   getDatasetImageDataState,
   getAllDataSetRowCount,
   getEffectiveGroupLine,
@@ -734,6 +735,12 @@ export function useCanvasRenderer() {
     }
 
     tplData.main = mainReList;
+
+    try {
+      collapseMissingDatasetImages(tplData, dataObj);
+    } catch (collapseError) {
+      console.error('[imageCollapse] 空动态图片折叠失败:', collapseError);
+    }
 
     // 替换二维码/条码
     traverse(tplData, replaceImage, dataObj, true);
