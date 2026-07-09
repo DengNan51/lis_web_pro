@@ -132,6 +132,7 @@ import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
+import useRouteStorage from "@/hooks/useRouteStorage";
 import dayjs from "dayjs";
 import { getPrintConfigApi, updatePrintStatusBeforeConfirm } from "@/api/server/print";
 
@@ -152,6 +153,9 @@ const tableRef = ref();
 const selectedRows = ref([]);
 const activeStatus = ref("all");
 const confirmSampleSyncPrint = ref(false);
+useRouteStorage(confirmSampleSyncPrint, {
+  key: "ybcj-confirm-sample-sync-print"
+});
 
 // 路由携带科室参数时，限制用户手动切换科室和病区
 const isDeptDisabled = ref(false);
@@ -336,7 +340,10 @@ const submitConfirmSample = async (extraData = {}) => {
 
   // 勾选“确认采样同步打印”后，确认成功立即按当前勾选记录打印条码。
   if (confirmSampleSyncPrint.value) {
-    await printSelectedBarcodes(confirmRows);
+    const needPrintRows = confirmRows.filter((row) => row.printFlag == 1);
+    if (needPrintRows.length) {
+      await printSelectedBarcodes(needPrintRows);
+    }
   }
 
   // 采样提交成功后再刷新列表，避免弹窗确认前重载导致已选记录丢失
