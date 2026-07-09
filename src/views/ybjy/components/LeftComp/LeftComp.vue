@@ -162,10 +162,10 @@
                     <span v-else-if="status.id === '10'" class="flex items-center gap-[8px]">
                       <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="table-status-icon" />
                     </span>
-                    <span v-else-if="status.name == '回传失败'" class="flex items-center gap-[8px]">
+                    <span v-else-if="status.id === '14'" class="flex items-center gap-[8px]">
                       <img src="@/assets/image/ybcl_view/icons/回传失败.svg" alt="" class="table-status-icon" />
                     </span>
-                    <span v-else-if="status.name == '报告生成失败'" class="flex items-center gap-[8px]">
+                    <span v-else-if="status.id === '15'" class="flex items-center gap-[8px]">
                       <img src="@/assets/image/ybcl_view/icons/报告生成失败.svg" alt="" class="table-status-icon" />
                     </span>
                     <div v-else class="divBox !w-[17px] !h-[17px]" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
@@ -316,13 +316,13 @@
                   <el-dropdown-item>
                     <div class="downOtherIcons">
                       <img src="@/assets/image/ybcl_view/icons/回传失败.svg" alt="" />
-                      <span class="titleSpan">回传失败</span>
+                      <span class="titleSpan">回传报告失败</span>
                     </div>
                   </el-dropdown-item>
                   <el-dropdown-item>
                     <div class="downOtherIcons">
                       <img src="@/assets/image/ybcl_view/icons/报告生成失败.svg" alt="" />
-                      <span class="titleSpan">报告生成失败</span>
+                      <span class="titleSpan">生成报告失败</span>
                     </div>
                   </el-dropdown-item>
                 </el-dropdown-menu>
@@ -455,7 +455,9 @@ const getStatusLabel = (statusId) => {
     10: "败", // 智审失败
     11: "印", // 打印
     12: "存", // 基本信息存在
-    13: "完" // 项目检验完成
+    13: "完", // 项目检验完成
+    14: "传", // 回传报告失败
+    15: "生" // 生成报告失败
   };
   return statusMap[statusId] || "";
 };
@@ -490,7 +492,9 @@ const getStatusClass = (statusId) => {
     10: "fu_statusStyle", // 智审失败
     11: "jyz_statusStyle", // 打印
     12: "jyz_statusStyle", // 基本信息存在
-    13: "chu_statusStyle" // 项目检验完成
+    13: "chu_statusStyle", // 项目检验完成
+    14: "delete_statusStyle", // 回传报告失败
+    15: "delete_statusStyle" // 生成报告失败
   };
   return classMap[statusId] || "jyz_statusStyle";
 };
