@@ -10,7 +10,7 @@
   <div class="h-full w-full flex flex-col">
     <div class="flex justify-start items-center mb-2">
       <el-button type="primary" @click="addBlankRow" :icon="Plus">新增</el-button>
-      <zy-button type="primary" @click="triggerSave">保存</zy-button>
+      <el-button type="primary" @click="triggerSave">保存</el-button>
       <el-button type="danger" plain @click="deleteSelected">删除</el-button>
     </div>
     <div class="flex-1 min-h-0">
