@@ -37,7 +37,14 @@
           <!-- 报告值列自定义 - 点击编辑 -->
           <template #resultValue="{ row }">
             <template v-if="isEditMode">
-              <el-input v-model="row.resultValue" :class="['w-full', { 'warning-input': [2, 4, 6].includes(row.alertLevel), 'blue-input': [1, 3, 5].includes(row.alertLevel) }]" />
+              <el-autocomplete
+                v-model="row.resultValue"
+                :fetch-suggestions="(queryString, cb) => getResultPhraseSuggestions(queryString, cb, row)"
+                :trigger-on-focus="true"
+                :class="['w-full', { 'warning-input': [2, 4, 6].includes(row.alertLevel), 'blue-input': [1, 3, 5].includes(row.alertLevel) }]"
+                clearable
+                placeholder="请输入"
+              />
             </template>
             <template v-else>
               <div
@@ -166,8 +173,7 @@ import {
   ybjy_ty_xmcl_sampleRecheckUndo, //整单取消复查
   ybjy_ty_xmcl_bothRecheck, //整单双向重发
   ybjy_ty_xmcl_emptyItemRecheck, //空结果双向重发
-  ybjy_ty_xmcl_deleteEmptyItem, //删除空结果项目
-  ybjy_ty_ybjg_itemPhrases //查询项目短语（项目 结果说明）
+  ybjy_ty_xmcl_deleteEmptyItem //删除空结果项目
 } from "@/api/server/ybjy/ybjy_right_ljz";
 import jgIcon from "@/assets/image/ybcl_view/icons/异常.svg";
 import wjIcon from "@/assets/image/ybcl_view/icons/危急.svg";
@@ -291,7 +297,7 @@ const columnControls = ref([
   { prop: "groupItemName", label: "组合项目", visible: true, minWidth: 120 },
   { prop: "itemName", label: "检测项目", visible: true, minWidth: 130 },
   { prop: "itemShortName", label: "简称", visible: true, width: 80 },
-  { prop: "resultValue", label: "报告值", visible: true, minWidth: 60, showOverflowTooltip: false },
+  { prop: "resultValue", label: "报告值", visible: true, minWidth: 120, showOverflowTooltip: false },
   { prop: "resultStatus", label: "结果状态", visible: true, width: 80, showOverflowTooltip: false },
   { prop: "resultUnit", label: "结果单位", visible: true, width: 80 },
   { prop: "referenceRange", label: "参考范围", visible: true, minWidth: 80 },
@@ -334,6 +340,16 @@ const getTableListApi = async (params) => {
     ...params
   });
   return res;
+};
+
+// 根据当前行结果短语生成报告值自动补全建议
+const getResultPhraseSuggestions = (queryString, cb, row) => {
+  const phraseList = Array.isArray(row?.resultPhrase) ? row.resultPhrase : [];
+  const keyword = queryString ? queryString.toLowerCase() : "";
+  const list = phraseList
+    .filter((item) => item && (!keyword || item.toLowerCase().includes(keyword)))
+    .map((item) => ({ value: item }));
+  cb(list);
 };
 
 // 加载图片列表

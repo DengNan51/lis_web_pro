@@ -63,7 +63,7 @@
 
     <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
       <!-- 操作按钮组 -->
-      <div class="flex items-center">
+      <div class="flex items-center gap-[12px]">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
         <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
         <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
@@ -72,6 +72,7 @@
         <!-- <el-button @click="handleStatusChange('apply')">申请单</el-button> -->
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
         <!--<el-button type="primary" @click="synchronizeData()">同步</el-button>-->
+        <el-checkbox v-model="confirmSampleSyncPrint" class="!mr-0">确认采样同步打印</el-checkbox>
       </div>
       <!-- 统计信息标识-->
       <div class="flex items-center gap-4">
@@ -150,6 +151,7 @@ const route = useRoute();
 const tableRef = ref();
 const selectedRows = ref([]);
 const activeStatus = ref("all");
+const confirmSampleSyncPrint = ref(false);
 
 // 路由携带科室参数时，限制用户手动切换科室和病区
 const isDeptDisabled = ref(false);
@@ -303,22 +305,40 @@ const shouldOpenSendDialog = () => {
   return selectedRows.value.some((row) => row.showDeliveryDialog == 1);
 };
 
-// 确认采样统一提交函数
-const submitConfirmSample = async (extraData = {}) => {
-  const ids = selectedRows.value.map((row) => row.id);
-  // 暂时注释
-  // const barCodes = Array.from(new Set(selectedRows.value.map((row) => row.barCode ?? row.barcode).filter(Boolean)));
-  // if (!barCodes.length) {
-  //   throw new Error("条码号为空，无法更新打印状态");
-  // }
+// 打印当前勾选条码，供按钮点击和确认采样后复用。
+const printSelectedBarcodes = async (rows = selectedRows.value) => {
+  if (!rows?.length) {
+    ElMessage.warning("请选择要操作的数据");
+    return false;
+  }
 
-  // 确认前先更新条码打印状态
-  // await updatePrintStatusBeforeConfirm({ barCodes });
+  const res = await getPrintConfigApi();
+  const baseConfig = {
+    serverUrl: res.serverUrl,
+    token: res.token,
+    projectCode: res.projectCode
+  };
+
+  const printResult = await printBarcodeByVisitType(rows, baseConfig);
+  return !!printResult;
+};
+
+// 确认采样统一提交函数。
+const submitConfirmSample = async (extraData = {}) => {
+  const confirmRows = [...selectedRows.value];
+  const ids = confirmRows.map((row) => row.id);
+
   await ybcj_confirmSample_qrcy({
     ids,
     ...extraData
   });
   ElMessage.success("确认采样成功");
+
+  // 勾选“确认采样同步打印”后，确认成功立即按当前勾选记录打印条码。
+  if (confirmSampleSyncPrint.value) {
+    await printSelectedBarcodes(confirmRows);
+  }
+
   // 采样提交成功后再刷新列表，避免弹窗确认前重载导致已选记录丢失
   handleSearch();
 };
@@ -381,18 +401,8 @@ const handleStatusChange = async (action) => {
     print_tm: {
       needSelection: true,
       handler: async () => {
-        // 获取打印配置（不包含 templateId）
-        const res = await getPrintConfigApi();
-
-        const baseConfig = {
-          serverUrl: res.serverUrl,
-          token: res.token,
-          projectCode: res.projectCode
-        };
-
-        // 使用 Hook 提供的按 visitType 分类打印方法。
         // 这里等待所有 printNum 批次完成后只刷新一次列表，避免多份打印时重复请求列表。
-        const printResult = await printBarcodeByVisitType(selectedRows.value, baseConfig);
+        const printResult = await printSelectedBarcodes();
         if (printResult) {
           handleSearch();
         }
