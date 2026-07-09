@@ -189,7 +189,7 @@ const baseTabList = [
   {
     name: "ybjg",
     label: "检验结果",
-    component: defineAsyncComponent(() => import("./Tab_ybjg.vue"))
+    component: defineAsyncComponent(() => import("./Tab_ybjg_v2.vue"))
   },
   {
     name: "tp_jz_py",
