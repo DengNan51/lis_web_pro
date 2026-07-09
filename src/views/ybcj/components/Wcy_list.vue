@@ -340,7 +340,7 @@ const submitConfirmSample = async (extraData = {}) => {
 
   // 勾选“确认采样同步打印”后，确认成功立即按当前勾选记录打印条码。
   if (confirmSampleSyncPrint.value) {
-    const needPrintRows = confirmRows.filter((row) => row.printFlag == 1);
+    const needPrintRows = confirmRows.filter((row) => row.printFlag == 0);
     if (needPrintRows.length) {
       await printSelectedBarcodes(needPrintRows);
     }
