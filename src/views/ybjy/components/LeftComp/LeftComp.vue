@@ -853,11 +853,18 @@ const syncManualSampleNo = async () => {
   await fetchAutoSampleNo(receiveForm.sampleNo);
 };
 
+// 聚焦条码输入框，保证自动新增后可以直接扫码
+const focusBarcodeInput = () => {·
+  nextTick(() => {
+    barcodeInputRef.value?.focus();
+  });
+};
+
 // 样本号输入框回车事件
 const handleSampleNoEnter = async () => {
   skipSampleNoBlurOnce.value = true;
   await syncManualSampleNo();
-  barcodeInputRef.value?.focus();
+  focusBarcodeInput();
 };
 
 // 样本号输入框失焦事件
@@ -878,6 +885,7 @@ const handleAutoIncrementChange = async (value) => {
     clearFilters(["barcode", "sampleNo"]);
     // 自动新增时生成样本号并回填
     await fetchAutoSampleNo();
+    focusBarcodeInput();
   } else {
     // 取消勾选：清空样本号框，避免仍显示预生成的号码
     clearFilters(["sampleNo"]);
