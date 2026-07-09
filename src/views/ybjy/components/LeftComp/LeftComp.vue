@@ -1124,16 +1124,26 @@ const getCurrentSearchParams = () => {
   };
 };
 
-// 刷新列表并保持选中状态
-const refreshListAndKeepSelection = async (rowId) => {
-  if (!tableRef.value?.getList || !rowId) {
-    // 如果没有 rowId，直接调用普通刷新
-    await refreshList();
+// 刷新列表并保持左侧原有选中状态
+const refreshListAndKeepSelection = async (selectionState = {}) => {
+  if (!tableRef.value?.getList) {
     return;
   }
 
-  // 保存刷新前的选中行 ID 列表
-  const selectedIds = tableSelectedRows.value.map((row) => row.id);
+  let rowId = "";
+  let selectedIds = [];
+  if (typeof selectionState === "object" && selectionState) {
+    rowId = selectionState.rowId || "";
+    selectedIds = selectionState.selectedIds || [];
+  } else {
+    rowId = selectionState || "";
+    selectedIds = tableSelectedRows.value.map((row) => row.id);
+  }
+
+  if (!rowId && !selectedIds.length) {
+    await refreshList();
+    return;
+  }
 
   // 刷新列表并等待完成
   await refreshList(false);
@@ -1144,30 +1154,41 @@ const refreshListAndKeepSelection = async (rowId) => {
   // 再等待一帧，确保表格完全渲染
   await new Promise((resolve) => requestAnimationFrame(resolve));
 
-  // 恢复之前的多选勾选状态
-  if (selectedIds.length > 0 && tableRef.value?.tableData) {
-    tableRef.value.tableData.forEach((row) => {
-      if (selectedIds.includes(row.id)) {
-        tableRef.value?.elTableRef?.toggleRowSelection(row, true);
-      }
-    });
+  const tableData = tableRef.value?.tableData || [];
+  const existSelectedRows = selectedIds.length ? tableData.filter((row) => selectedIds.includes(row.id)) : [];
+
+  tableSelectedRows.value = existSelectedRows;
+  emit("selectionChange", existSelectedRows);
+
+  tableRef.value?.elTableRef?.clearSelection?.();
+  for (const row of existSelectedRows) {
+    tableRef.value?.elTableRef?.toggleRowSelection(row, true);
   }
 
-  // 从刷新后的数据中找到目标行
-  let targetRow = tableRef.value.tableData.find((row) => row.id === rowId);
+  if (!rowId) {
+    tableClickRow.value = null;
+    tableRef.value?.elTableRef?.setCurrentRow();
+    emit("rowClick", null);
+    ybBaseInfoRef.value?.clearForm();
+    return;
+  }
 
+  const targetRow = tableData.find((row) => row.id === rowId);
   if (targetRow) {
-    // 设置表格高亮
     await tableRef.value?.elTableRef?.setCurrentRow(targetRow);
-    // 确保当前编辑的行也被勾选
-    tableRef.value?.elTableRef?.toggleRowSelection(targetRow, true);
-    // 手动调用 handleRowClick 来触发完整的选中逻辑
+    if (!existSelectedRows.find((row) => row.id == targetRow.id)) {
+      tableRef.value?.elTableRef?.toggleRowSelection(targetRow, true);
+      tableSelectedRows.value = [...tableSelectedRows.value, targetRow];
+      emit("selectionChange", tableSelectedRows.value);
+    }
     await handleRowClick(targetRow);
     return;
   }
 
-  // 目标行不存在时，主动清理旧选中状态，避免界面残留上一次数据
-  clearCurrentSelectionState();
+  // 当前高亮行不存在时，仅清空当前行，保留仍存在的多选勾选
+  tableClickRow.value = null;
+  tableRef.value?.elTableRef?.setCurrentRow();
+  emit("rowClick", null);
   ybBaseInfoRef.value?.clearForm();
 };
 

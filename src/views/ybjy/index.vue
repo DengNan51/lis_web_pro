@@ -556,37 +556,32 @@ const handleAuditDialogSuccess = async () => {
   await refreshLeftAndKeepCurrentRow();
 };
 
-const handleDialogRefresh = () => {
-  leftClickSampleData.value = null;
-  leftSelectedSamples.value = [];
-
-  // 刷新左侧列表
-  if (leftCompRef.value?.refreshList) {
-    leftCompRef.value.refreshList();
-  }
-
-  if (leftCompRef.value?.clearBaseForm) {
-    leftCompRef.value.clearBaseForm();
-  }
-
-  // 操作成功后同步清空左侧接收输入，避免残留上一次样本号和条码号
-  leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
-
-  clearLeftTableSelection();
+const handleDialogRefresh = async () => {
+  await refreshLeftAndKeepCurrentRow();
 };
 
-// 操作成功后优先保留当前选中样本，避免刷新后丢失定位
+// 操作成功后优先保留左侧原有选中样本，避免刷新后丢失定位
 const refreshLeftAndKeepCurrentRow = async () => {
   const currentRowId = leftClickSampleData.value?.id;
+  const selectedIds = leftSelectedSamples.value.map((item) => item.id);
 
-  if (currentRowId && leftCompRef.value?.refreshListAndKeepSelection) {
-    await leftCompRef.value.refreshListAndKeepSelection(currentRowId);
+  if ((currentRowId || selectedIds.length) && leftCompRef.value?.refreshListAndKeepSelection) {
+    await leftCompRef.value.refreshListAndKeepSelection({
+      rowId: currentRowId,
+      selectedIds
+    });
     leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
     isAddStatus.value = false;
     return;
   }
 
-  handleDialogRefresh();
+  // 无选中时执行普通刷新
+  if (leftCompRef.value?.refreshList) {
+    await leftCompRef.value.refreshList();
+  }
+  leftCompRef.value?.clearBaseForm?.();
+  leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
+  clearLeftTableSelection();
 };
 
 /**
@@ -1163,9 +1158,7 @@ const handleRevokeReceipt = async () => {
     const res = await ybjy_left_cancelSample(requestData);
     if (res.code === 200) {
       ElMessage.success("撤销核收成功");
-      // handleDialogRefresh();
-      handleRefresh();
-      leftCompRef.value.clearFilters(["sampleNo", "barcode"]);
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -1194,7 +1187,7 @@ const handleDelete = async () => {
     const res = await ybjy_left_invalidSample(requestData);
     if (res.code === 200) {
       ElMessage.success("删除成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -1217,7 +1210,7 @@ const handleRecoverDelete = async () => {
     const res = await ybjy_left_cancelInvalidSample(requestData);
     if (res.code === 200) {
       ElMessage.success("恢复成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
