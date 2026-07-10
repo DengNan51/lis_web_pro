@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" width="1480px" :close-on-click-modal="false" destroy-on-close draggable class="ybjg-template-manage-dialog">
+  <el-dialog v-model="visible" width="1480px" :close-on-click-modal="false" destroy-on-close class="ybjg-template-manage-dialog" append-to-body>
     <template #header>
       <div class="template-manage-header">
         <span class="template-manage-title">模板维护</span>
