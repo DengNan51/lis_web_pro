@@ -113,6 +113,9 @@ export const toPositiveGroupLine = (value) => {
 };
 
 const getImageGroupLineMode = (imageState = {}) => {
+  if (imageState.usesPaginationImageFields) {
+    return imageState.hasImageData ? 'withImage' : 'withoutImage';
+  }
   return imageState.hasImageBinding && !imageState.hasImageData ? 'withoutImage' : 'withImage';
 };
 
@@ -153,6 +156,18 @@ const isEmptyBindingValue = (value) => {
   }
 
   return false;
+};
+
+const isEmptyImageBindingValue = (value) => {
+  if (isEmptyBindingValue(value)) {
+    return true;
+  }
+  if (typeof value !== 'string') {
+    return false;
+  }
+
+  const normalizedValue = value.trim().toLowerCase();
+  return normalizedValue === 'null' || normalizedValue === 'undefined';
 };
 
 const isDatasetImageElement = (element) => {
@@ -196,6 +211,73 @@ export const collectDatasetImageBindings = (value, bindings = []) => {
   }
 
   return bindings;
+};
+
+const normalizePaginationImageFields = (imageRule = {}) => {
+  const fields = imageRule?.paginationImageFields;
+
+  if (Array.isArray(fields)) {
+    return [...new Set(fields.map((field) => String(field).trim()).filter(Boolean))];
+  }
+
+  if (typeof fields === 'string') {
+    return [...new Set(fields.split(',').map((field) => field.trim()).filter(Boolean))];
+  }
+
+  return [];
+};
+
+const getBindingPathLastField = (bindingPath) => {
+  const path = String(bindingPath || '').trim();
+  const parts = path.split('.').filter(Boolean);
+  return parts.length > 0 ? parts[parts.length - 1] : path;
+};
+
+const matchesPaginationImageField = (binding, fieldSet) => {
+  const bindingPath = String(binding?.bindingPath || '').trim();
+  return fieldSet.has(bindingPath) || fieldSet.has(getBindingPathLastField(bindingPath));
+};
+
+const createPaginationImageFieldSet = (configuredFields) => {
+  const fieldSet = new Set();
+  configuredFields.forEach((field) => {
+    fieldSet.add(field);
+    fieldSet.add(getBindingPathLastField(field));
+  });
+  return fieldSet;
+};
+
+const filterPaginationImageBindings = (imageBindings, imageRule = {}) => {
+  const configuredFields = normalizePaginationImageFields(imageRule);
+  const usesPaginationImageFields = configuredFields.length > 0;
+
+  if (!usesPaginationImageFields) {
+    return {
+      configuredFields,
+      usesPaginationImageFields,
+      includedBindings: imageBindings,
+      ignoredBindings: []
+    };
+  }
+
+  const fieldSet = createPaginationImageFieldSet(configuredFields);
+  const includedBindings = [];
+  const ignoredBindings = [];
+
+  imageBindings.forEach((binding) => {
+    if (matchesPaginationImageField(binding, fieldSet)) {
+      includedBindings.push(binding);
+    } else {
+      ignoredBindings.push(binding);
+    }
+  });
+
+  return {
+    configuredFields,
+    usesPaginationImageFields,
+    includedBindings,
+    ignoredBindings
+  };
 };
 
 const defaultGetBindingValue = (data, dataSourceName, bindingPath) => {
@@ -252,22 +334,42 @@ export const getImageBindingValues = (data, dataSourceName, bindingPath) => {
   return [getValueByPath(targetData, bindingPath)];
 };
 
-export const getDatasetImageDataState = (tplData, dataObj) => {
-  const imageBindings = collectDatasetImageBindings(tplData);
+export const getDatasetImageDataState = (tplData, dataObj, imageRule = {}) => {
+  const allImageBindings = collectDatasetImageBindings(tplData);
+  const {
+    configuredFields,
+    usesPaginationImageFields,
+    includedBindings,
+    ignoredBindings
+  } = filterPaginationImageBindings(allImageBindings, imageRule);
+  const imageBindings = includedBindings;
+
+  if (usesPaginationImageFields) {
+    console.log('[pagination-image] configuredFields:', configuredFields);
+    console.log('[pagination-image] includedBindings:', includedBindings);
+    console.log('[pagination-image] ignoredBindings:', ignoredBindings);
+  }
 
   if (imageBindings.length === 0) {
-    console.log('[imageRule] 未检测到动态图片绑定');
+    console.log(usesPaginationImageFields
+      ? '[imageRule] 未检测到参与分页判定的动态图片绑定'
+      : '[imageRule] 未检测到动态图片绑定');
+    console.log('[pagination-image] hasImageData:', false);
     return {
-      hasImageBinding: false,
+      hasImageBinding: usesPaginationImageFields,
       hasImageData: false,
       presentBindings: [],
-      missingBindings: []
+      missingBindings: [],
+      configuredFields,
+      includedBindings,
+      ignoredBindings,
+      usesPaginationImageFields
     };
   }
 
   const bindingStates = imageBindings.map(({ dataSourceName, bindingPath }) => {
     const values = getImageBindingValues(dataObj, dataSourceName, bindingPath);
-    const hasData = values.some((value) => !isEmptyBindingValue(value));
+    const hasData = values.some((value) => !isEmptyImageBindingValue(value));
 
     return {
       dataSourceName,
@@ -279,18 +381,26 @@ export const getDatasetImageDataState = (tplData, dataObj) => {
   const presentBindings = bindingStates.filter((item) => item.hasData);
   const missingBindings = bindingStates.filter((item) => !item.hasData);
   const hasImageData = presentBindings.length > 0;
+  console.log('[pagination-image] hasImageData:', hasImageData);
 
   console.log('[imageRule] 动态图片数据状态:', {
     hasImageData,
     presentBindings,
-    missingBindings
+    missingBindings,
+    configuredFields,
+    ignoredBindings,
+    usesPaginationImageFields
   });
 
   return {
     hasImageBinding: true,
     hasImageData,
     presentBindings,
-    missingBindings
+    missingBindings,
+    configuredFields,
+    includedBindings,
+    ignoredBindings,
+    usesPaginationImageFields
   };
 };
 
@@ -319,7 +429,7 @@ const isMissingDatasetImageElement = (element, dataObj) => {
 
   const bindAttr = element.extension?.extend?.bindAttr;
   const values = getImageBindingValues(dataObj, bindAttr?.dataSourceName, bindAttr?.bindingPath);
-  return !values.some((value) => !isEmptyBindingValue(value));
+  return !values.some((value) => !isEmptyImageBindingValue(value));
 };
 
 const isEffectiveTemplateContent = (element) => {
@@ -449,7 +559,7 @@ export const hasMissingDatasetImageData = (
 
   const missingBindings = imageBindings.filter(({ dataSourceName, bindingPath }) => {
     const value = getBindingValue(dataObj, dataSourceName, bindingPath);
-    return isEmptyBindingValue(value);
+    return isEmptyImageBindingValue(value);
   });
 
   if (missingBindings.length > 0) {
