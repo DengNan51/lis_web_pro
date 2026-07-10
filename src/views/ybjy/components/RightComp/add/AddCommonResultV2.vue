@@ -1,27 +1,19 @@
 <template>
-  <div class="h-full flex flex-col overflow-hidden bg-white border border-[#e5e6eb] rounded-md">
-    <div class="border-b border-[#e5e6eb] flex items-center justify-between">
-      <div class="font-semibold text-sm">{{ title }}</div>
-      <div class="flex items-center gap-2">
+  <div class="h-full flex flex-col overflow-hidden bg-white border border-[#e5e6eb] rounded-m">
+    <div class="flex-1 flex flex-col gap-2">
+      <div class="border-b border-[#e5e6eb] flex items-center">
         <el-button type="primary" plain @click="handleOpenTemplateQuote">模板引用</el-button>
         <el-button type="primary" plain @click="handleOpenTemplateManage">模板维护</el-button>
         <el-button type="primary" @click="handleOpenDialog">新增项目</el-button>
         <el-button type="danger" plain :disabled="!currentRow" @click="handleDeleteRow(0)">删除</el-button>
       </div>
-    </div>
-    <div class="flex-1 overflow-hidden">
-      <div v-if="currentRow" class="h-full flex flex-col overflow-hidden">
-        <div class="font-semibold mb-[8px]">{{ currentTitle }}</div>
-        <el-input
-          v-model="currentResultValue"
-          type="textarea"
-          :autosize="false"
-          resize="none"
-          placeholder="请输入报告值"
-          class="flex-1 add-common-result-large-input"
-        />
+      <div class="flex-1 overflow-hidden">
+        <div v-if="currentRow" class="h-full flex flex-col overflow-hidden">
+          <div class="font-semibold mb-[8px]">{{ currentTitle }}</div>
+          <el-input v-model="currentResultValue" type="textarea" :autosize="false" resize="none" placeholder="请输入报告值" class="flex-1 add-common-result-large-input" />
+        </div>
+        <el-empty v-else description="暂无数据" />
       </div>
-      <el-empty v-else description="暂无数据" />
     </div>
 
     <DialogGroupItemsV2 ref="dialogRef" :group-id="groupId" :group-type="groupType" @confirm="handleConfirmItems" />
@@ -46,10 +38,6 @@ const props = defineProps({
   groupType: {
     type: [String, Number],
     default: ""
-  },
-  title: {
-    type: String,
-    default: "一般结果"
   },
   sampleDataGetter: {
     type: Function,

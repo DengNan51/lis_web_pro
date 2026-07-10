@@ -11,7 +11,6 @@
       <AddCommonResultV2
         v-show="activeTab == 'ybjg'"
         ref="commonRef"
-        title="检验结果"
         :group-id="groupId"
         :group-type="groupType"
         :sample-data-getter="sampleDataGetter"
