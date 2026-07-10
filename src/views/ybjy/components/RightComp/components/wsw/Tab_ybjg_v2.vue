@@ -22,7 +22,7 @@
     <DialogAddItem ref="dialogAddItemRef" @success="handleAddItemSuccess" />
 
     <!-- 模板引用弹框 -->
-    <DialogYbjgTemplateQuote ref="dialogTemplateQuoteRef" />
+    <DialogYbjgTemplateQuote ref="dialogTemplateQuoteRef" @select="handleTemplateQuoteSelect" />
     <!-- 模板维护弹框 -->
     <DialogYbjgTemplateManage ref="dialogTemplateManageRef" />
 
@@ -304,6 +304,13 @@ const handleAddItemSuccess = async () => {
     await tableRef.value.getList({}, true);
     emitter.emit("onRefreshLeftTable");
   }
+};
+
+/**
+ * 模板引用双击后写入父组件输入框
+ */
+const handleTemplateQuoteSelect = (item) => {
+  inputValue.value = item?.label || "";
 };
 
 // ========== 单元格编辑功能 ==========

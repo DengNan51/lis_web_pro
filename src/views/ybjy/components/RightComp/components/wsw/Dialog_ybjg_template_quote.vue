@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" width="560px" :close-on-click-modal="false" destroy-on-close draggable class="ybjg-template-quote-dialog">
+  <el-dialog v-model="visible" width="560px" :close-on-click-modal="false" destroy-on-close draggable :modal="false" :modal-penetrable="true" class="ybjg-template-quote-dialog">
     <template #header>
       <div class="template-dialog-header">
         <span class="template-dialog-title">模板引用</span>
@@ -16,7 +16,7 @@
       </div>
       <div class="template-dialog-content">
         <div class="template-result-panel">
-          <el-table ref="templateTableRef" :data="filteredTemplateItems" height="100%" border highlight-current-row @current-change="handleTemplateClick">
+          <el-table ref="templateTableRef" :data="filteredTemplateItems" height="100%" border highlight-current-row @current-change="handleTemplateClick" @row-dblclick="handleTemplateDbClick">
             <el-table-column prop="index" label="序号" width="70" />
             <el-table-column prop="label" label="结果描述" min-width="180" show-overflow-tooltip />
             <template #empty>
@@ -44,6 +44,7 @@ import {
   microTemplateList
 } from "@/api/server/ybjy/ybjy_right_wsw";
 
+const emit = defineEmits(["select"]);
 const visible = ref(false);
 const templateTableRef = ref();
 const dialogTemplateManageRef = ref();
@@ -131,6 +132,14 @@ const handleTemplateClick = (item) => {
     return;
   }
   currentTemplateId.value = item.id;
+};
+
+// 双击结果项时将内容带回父组件输入框
+const handleTemplateDbClick = (item) => {
+  if (!item) {
+    return;
+  }
+  emit("select", item);
 };
 
 // 打开模板维护窗口
