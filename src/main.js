@@ -11,7 +11,7 @@ import observer from '@/utils/observer.js'
 window.$ob = observer;
 import { createApp } from 'vue'
 import { createPinia } from 'pinia'
-import ElementPlus from 'element-plus'
+import ElementPlus, { messageDefaults } from 'element-plus'
 import App from './App.vue'
 import router from './router'
 import './style/index.scss';
@@ -23,6 +23,9 @@ import * as ElementPlusIconsVue from '@element-plus/icons-vue';
 import { thort, selectLoadmore, permission,trimAll,draggableFree } from '@/directives'
 
 const app = createApp(App)
+
+// 统一开启消息提示关闭按钮
+messageDefaults.showClose = true
 
 // // 全局配置插件
 app.config.globalProperties.$medicalAssistant = null

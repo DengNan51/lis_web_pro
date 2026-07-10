@@ -8,18 +8,54 @@
 -->
 <script setup>
 import printComp from "@/components/printComp/print.vue";
-import { computed, onBeforeUnmount, onMounted, ref, shallowRef, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from "vue";
 import { useRoute } from "vue-router";
 import { ElConfigProvider } from "element-plus";
 import zhCn from "element-plus/es/locale/lang/zh-cn";
 import headerComp from "@/views/sso/header.vue";
 import { useSso } from "@/stores/sso";
-import { preloadFontResources } from "@/utils/preloadFontResources";
+import { getFontsData } from "@/components/PdfViewer/utils";
 
 const locale = ref(zhCn);
 const storeSso = useSso();
 const route = useRoute();
 const childRef = shallowRef(null);
+let fontPreloadIdleId = null;
+let fontPreloadTimerId = null;
+
+const preloadPdfFont = () => {
+  fontPreloadIdleId = null;
+  fontPreloadTimerId = null;
+
+  getFontsData().catch((error) => {
+    console.warn("PDF打印字体预加载失败:", error);
+  });
+};
+
+const schedulePdfFontPreload = () => {
+  if (typeof window === "undefined") return;
+
+  if (typeof window.requestIdleCallback === "function") {
+    fontPreloadIdleId = window.requestIdleCallback(preloadPdfFont, { timeout: 3000 });
+    return;
+  }
+
+  fontPreloadTimerId = window.setTimeout(preloadPdfFont, 1500);
+};
+
+const cancelPdfFontPreload = () => {
+  if (typeof window === "undefined") return;
+
+  if (fontPreloadIdleId !== null && typeof window.cancelIdleCallback === "function") {
+    window.cancelIdleCallback(fontPreloadIdleId);
+    fontPreloadIdleId = null;
+  }
+
+  if (fontPreloadTimerId !== null) {
+    window.clearTimeout(fontPreloadTimerId);
+    fontPreloadTimerId = null;
+  }
+};
 
 // id打印的模板,data模板渲染需要的参数
 const printfn = ({ page, data, type, css, cssUrl = [] }) => {
@@ -35,10 +71,11 @@ const printfn = ({ page, data, type, css, cssUrl = [] }) => {
 $ob.on("web_print", printfn);
 
 onMounted(() => {
-  preloadFontResources();
+  schedulePdfFontPreload();
 });
 
 onBeforeUnmount(() => {
+  cancelPdfFontPreload();
   $ob.remove("web_print");
 });
 
