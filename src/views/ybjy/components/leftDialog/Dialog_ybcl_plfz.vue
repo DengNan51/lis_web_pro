@@ -241,6 +241,16 @@ const sampleInfoOptions = computed(() => {
 });
 
 /**
+ * 重置复制内容和样本信息复制选项
+ */
+const resetCopyOptions = () => {
+  selectedCopyContent.value = 3;
+  sampleInfoCopyOptions.value.forEach((item) => {
+    item.checked = false;
+  });
+};
+
+/**
  * 计算说明：应用默认检验组
  */
 const applyDefaultGroups = () => {
@@ -539,7 +549,7 @@ const handleSave = async () => {
   try {
     saveLoading.value = true;
     const res = await ybjy_left_batchCopySave(getBatchCopySaveParams());
-    if ((res?.code == 0 || res?.code == 200) && res?.data) {
+    if (res?.code == 0 || res?.code == 200) {
       ElMessage.success(res?.message || "保存成功");
       handleClose();
       return;
@@ -560,6 +570,7 @@ const open = (data) => {
   Object.assign(ruleForm, getDefaultRuleForm());
   Object.assign(processForm, getDefaultProcessForm());
   tableData.value = [];
+  resetCopyOptions();
   resetProjectSelect();
   loadGroupOptions();
   visible.value = true;
@@ -574,6 +585,7 @@ const handleClose = () => {
   Object.assign(ruleForm, getDefaultRuleForm());
   Object.assign(processForm, getDefaultProcessForm());
   tableData.value = [];
+  resetCopyOptions();
   resetProjectSelect();
 };
 
