@@ -76,7 +76,7 @@
     <Dialog_zjsh_wsw ref="zjshWswDialogRef" />
 
     <!-- 危急值处理弹框 -->
-    <Dialog_ybjg_wjzcl ref="wjzclDialogRef" />
+    <Dialog_ybjg_wjzcl ref="wjzclDialogRef" @close="handleCriticalDialogClose" />
   </div>
 </template>
 
@@ -269,6 +269,7 @@ const btnConfig = computed(() => {
       label: "检验确认",
       type: "primary",
       url: jianyanquerenImg,
+      isHidden: hideConfirmBtn.value,
       onClick: () => handleAction("检验确认")
     },
     {
@@ -380,6 +381,7 @@ const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, h
 const zjshLjzDialogRef = ref(null); // 临检/通用弹框
 const zjshWswDialogRef = ref(null); // 微生物弹框
 const wjzclDialogRef = ref(null); // 危急值处理弹框
+const continueAuditAfterCriticalClose = ref(false); // 隐藏检验确认时，危急值弹窗关闭后继续审核
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
@@ -414,6 +416,8 @@ const isEditAuditTime = ref("");
 const defaultDateRange = ref("");
 //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
 const wjzclBeforeConfirm = ref(null);
+// 检验确认按钮是否隐藏：参数值为 1 时隐藏
+const hideConfirmBtn = ref(false);
 const businessPermission = ref({});
 const getBusinessPermission = async () => {
   let paramChushen = selectedGroup.value?.groupType === "1" ? "cgjy_023" : "wswjy_023";
@@ -421,9 +425,10 @@ const getBusinessPermission = async () => {
   let paramEditAuditTime = selectedGroup.value?.groupType === "1" ? "cgjy_021" : "wswjy_021";
   let paramDefaultDateRangeCode = selectedGroup.value?.groupType === "1" ? "cgjy_032" : "wswjy_032";
   let paramBeforeConfirmCode = selectedGroup.value?.groupType === "1" ? "cgjy_012" : "wswjy_012";
+  let paramHideConfirmCode = selectedGroup.value?.groupType === "1" ? "cgjy_045" : "wswjy_049";
   try {
     const res = await getGroupSystemCodesApi({
-      codes: [paramChushen, paramEditBarCode, paramEditAuditTime, paramDefaultDateRangeCode, paramBeforeConfirmCode], // 参数编码（固定值）
+      codes: [paramChushen, paramEditBarCode, paramEditAuditTime, paramDefaultDateRangeCode, paramBeforeConfirmCode, paramHideConfirmCode], // 参数编码（固定值）
       testGroupId: selectedGroup.value.groupId
     });
     businessPermission.value = res.data?.[paramChushen]?.paramValue;
@@ -431,6 +436,7 @@ const getBusinessPermission = async () => {
     isEditAuditTime.value = res.data?.[paramEditAuditTime]?.paramValue;
     defaultDateRange.value = res.data?.[paramDefaultDateRangeCode]?.paramValue;
     wjzclBeforeConfirm.value = res.data?.[paramBeforeConfirmCode]?.paramValue;
+    hideConfirmBtn.value = res.data?.[paramHideConfirmCode]?.paramValue == 1;
     console.log(wjzclBeforeConfirm.value, "wjzclBeforeConfirm.value");
   } catch (error) {
   } finally {
@@ -715,6 +721,15 @@ const handleOpenCriticalDialog = (gType = selectedGroup.value.groupType) => {
 };
 
 /**
+ * 危急值弹窗关闭后，隐藏检验确认场景继续执行剩余审核流程
+ */
+const handleCriticalDialogClose = async () => {
+  if (!continueAuditAfterCriticalClose.value) return;
+  continueAuditAfterCriticalClose.value = false;
+  await runAuditFlow(true);
+};
+
+/**
  * 报告单回传HIS
  */
 const handleReportHIS = async () => {
@@ -834,9 +849,11 @@ const handleSave = async () => {
  * 危急值校验
  * @param {Array} ids - 样本ID数组
  * @param {String} actionType - 操作类型：'confirm'=检验确认, 'audit'=审核（初审/复审）
+ * @param {Array} selectedRows - 当前参与危急值校验的样本行数据
+ * @param {Boolean} forceCheck - 是否强制执行校验
  * @returns {Promise<boolean>} - true: 有危急值需处理, false: 无危急值可继续
  */
-const checkCriticalValue = async (ids, actionType, selectedRows = []) => {
+const checkCriticalValue = async (ids, actionType, selectedRows = [], forceCheck = false) => {
   try {
     // 获取系统参数：判断在哪个环节校验危急值
     const groupType = selectedGroup.value.groupType;
@@ -846,7 +863,7 @@ const checkCriticalValue = async (ids, actionType, selectedRows = []) => {
     // 判断是否需要在当前操作中校验危急值
     // paramValue = "0" 在检验确认前校验
     // paramValue = "1" 在审核前校验（初审/复审）
-    const shouldCheck = (paramValue === "0" && actionType === "confirm") || (paramValue === "1" && actionType === "audit");
+    const shouldCheck = forceCheck || (paramValue === "0" && actionType === "confirm") || (paramValue === "1" && actionType === "audit");
 
     if (!shouldCheck) {
       return false; // 不需要在当前环节校验，直接继续
@@ -884,12 +901,13 @@ const checkCriticalValue = async (ids, actionType, selectedRows = []) => {
 };
 
 /**
- * 检验确认
+ * 执行检验确认流程
+ * @param {Array} selectedRows - 当前要检验确认的样本
+ * @returns {Promise<boolean>} true 继续后续流程 false 终止后续流程
  */
-const handleConfirm = async () => {
-  const selectedRows = getSelectedActionSamples();
+const runConfirmFlow = async (selectedRows) => {
   if (!selectedRows.length) {
-    return;
+    return false;
   }
 
   try {
@@ -897,7 +915,7 @@ const handleConfirm = async () => {
     // 危急值校验
     const hasCriticalValue = await checkCriticalValue(selectedIds, "confirm", selectedRows);
     if (hasCriticalValue) {
-      return; // 有危急值，已打开弹框，停止执行
+      return false; // 有危急值，已打开弹框，停止执行
     }
 
     const requestData = {
@@ -909,8 +927,21 @@ const handleConfirm = async () => {
     if (res.code === 200) {
       ElMessage.success("检验确认成功");
       await refreshLeftAndKeepCurrentRow();
+      return true;
     }
   } catch (error) {}
+  return false;
+};
+
+/**
+ * 检验确认
+ */
+const handleConfirm = async () => {
+  const selectedRows = getSelectedActionSamples();
+  if (!selectedRows.length) {
+    return;
+  }
+  await runConfirmFlow(selectedRows);
 };
 
 /**
@@ -966,19 +997,23 @@ const handleInitialReview = async () => {
 };
 
 /**
- * 审核 - 先校验是否需要密码，再决定是否打开弹框
+ * 审核剩余流程
+ * @param {Boolean} skipCriticalCheck - 是否跳过危急值校验
  */
-const handleAudit = async () => {
+const runAuditFlow = async (skipCriticalCheck = false) => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
 
   try {
-    // 步骤 1：危急值校验
-    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "audit", [leftClickSampleData.value]);
-    if (hasCriticalValue) {
-      return; // 有危急值，已打开弹框，停止执行
+    if (!skipCriticalCheck) {
+      // 检验确认隐藏时，审核阶段无论参数是 0 还是 1，都再校验一次危急值
+      const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "audit", [leftClickSampleData.value], hideConfirmBtn.value);
+      if (hasCriticalValue) {
+        continueAuditAfterCriticalClose.value = hideConfirmBtn.value;
+        return; // 有危急值，已打开弹框，停止执行
+      }
     }
 
     // 步骤 2：检查专家审核规则
@@ -1013,6 +1048,14 @@ const handleAudit = async () => {
       }
     }
   } catch (error) {}
+};
+
+/**
+ * 审核 - 先校验是否需要密码，再决定是否打开弹框
+ */
+const handleAudit = async () => {
+  continueAuditAfterCriticalClose.value = false;
+  await runAuditFlow();
 };
 
 /**
