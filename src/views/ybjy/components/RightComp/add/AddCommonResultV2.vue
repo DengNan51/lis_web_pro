@@ -2,46 +2,40 @@
   <div class="h-full flex flex-col overflow-hidden bg-white border border-[#e5e6eb] rounded-md">
     <div class="border-b border-[#e5e6eb] flex items-center justify-between">
       <div class="font-semibold text-sm">{{ title }}</div>
-      <el-button type="primary" @click="handleOpenDialog">新增项目</el-button>
+      <div class="flex items-center gap-2">
+        <el-button type="primary" plain @click="handleOpenTemplateQuote">模板引用</el-button>
+        <el-button type="primary" plain @click="handleOpenTemplateManage">模板维护</el-button>
+        <el-button type="primary" @click="handleOpenDialog">新增项目</el-button>
+        <el-button type="danger" plain :disabled="!currentRow" @click="handleDeleteRow(0)">删除</el-button>
+      </div>
     </div>
-    <div class="flex-1 overflow-auto mt-2">
-      <div v-if="tableData.length" class="flex flex-col gap-3">
-        <div v-for="(row, index) in tableData" :key="row.outerId || row.id || index" class="result-item border border-[#e5e6eb] rounded-md px-3 py-3 bg-white">
-          <div class="flex items-start justify-between gap-3">
-            <div class="min-w-0 flex-1">
-              <!-- 标题按项目名称展示，内容只保留报告值 -->
-              <div class="result-item__title text-sm font-semibold text-[#303133]">
-                {{ getItemTitle(row) }}
-              </div>
-              <div class="mt-2">
-                <el-autocomplete
-                  v-model="row.resultValue"
-                  :fetch-suggestions="(queryString, cb) => getResultPhraseSuggestions(queryString, cb, row)"
-                  :trigger-on-focus="true"
-                  clearable
-                  placeholder="请输入"
-                />
-              </div>
-            </div>
-            <div class="flex items-center gap-2 flex-shrink-0">
-              <el-button link type="primary" :disabled="index == 0" @click="handleMoveRow(index, 'up')">上移</el-button>
-              <el-button link type="primary" :disabled="index == tableData.length - 1" @click="handleMoveRow(index, 'down')">下移</el-button>
-              <el-button link type="danger" @click="handleDeleteRow(index)">删除</el-button>
-            </div>
-          </div>
-        </div>
+    <div class="flex-1 overflow-hidden">
+      <div v-if="currentRow" class="h-full flex flex-col overflow-hidden">
+        <div class="font-semibold mb-[8px]">{{ currentTitle }}</div>
+        <el-input
+          v-model="currentResultValue"
+          type="textarea"
+          :autosize="false"
+          resize="none"
+          placeholder="请输入报告值"
+          class="flex-1 add-common-result-large-input"
+        />
       </div>
       <el-empty v-else description="暂无数据" />
     </div>
 
     <DialogGroupItemsV2 ref="dialogRef" :group-id="groupId" :group-type="groupType" @confirm="handleConfirmItems" />
+    <DialogYbjgTemplateQuote ref="dialogTemplateQuoteRef" @select="handleTemplateQuoteSelect" />
+    <DialogYbjgTemplateManage ref="dialogTemplateManageRef" />
   </div>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
 import DialogGroupItemsV2 from "./DialogGroupItemsV2.vue";
+import DialogYbjgTemplateQuote from "../components/wsw/Dialog_ybjg_template_quote.vue";
+import DialogYbjgTemplateManage from "../components/wsw/Dialog_ybjg_template_manage.vue";
 import { ybjy_ty_ybjg_analyzeRef } from "@/api/server/ybjy/ybjy_right_ljz";
 
 const props = defineProps({
@@ -64,7 +58,35 @@ const props = defineProps({
 });
 
 const dialogRef = ref();
+const dialogTemplateQuoteRef = ref();
+const dialogTemplateManageRef = ref();
 const tableData = ref([]);
+
+// 当前界面只展示第一条结果，数据提交仍复用原数组结构
+const currentRow = computed(() => {
+  return tableData.value[0] || null;
+});
+
+// 当前结果标题：优先项目名，缺失时回退组合项目名
+const currentTitle = computed(() => {
+  if (!currentRow.value) {
+    return "";
+  }
+  return getItemTitle(currentRow.value);
+});
+
+// 当前结果输入值，直接映射第一条数据的报告值
+const currentResultValue = computed({
+  get: () => {
+    return currentRow.value?.resultValue || "";
+  },
+  set: (value) => {
+    if (!currentRow.value) {
+      return;
+    }
+    currentRow.value.resultValue = value;
+  }
+});
 
 // 结果项标题：优先项目名，缺失时回退组合项目名
 const getItemTitle = (row) => {
@@ -72,19 +94,44 @@ const getItemTitle = (row) => {
   return row?.groupItemName || "";
 };
 
-// 根据当前行结果短语生成报告值自动补全建议
-const getResultPhraseSuggestions = (queryString, cb, row) => {
-  const phraseList = Array.isArray(row?.resultPhrase) ? row.resultPhrase : [];
-  const keyword = queryString ? queryString.toLowerCase() : "";
-  const list = phraseList
-    .filter((item) => item && (!keyword || item.toLowerCase().includes(keyword)))
-    .map((item) => ({ value: item }));
-  cb(list);
-};
-
 // 打开项目选择弹框
 const handleOpenDialog = () => {
   dialogRef.value?.open();
+};
+
+// 查询当前样本表单数据，供模板弹窗复用
+const getTemplateSampleData = async () => {
+  const sampleResult = await props.sampleDataGetter?.();
+  if (sampleResult?.success) {
+    return sampleResult.data || null;
+  }
+  return null;
+};
+
+// 打开模板引用弹框
+const handleOpenTemplateQuote = async () => {
+  const sampleData = await getTemplateSampleData();
+  dialogTemplateQuoteRef.value?.open(sampleData, props.groupId);
+};
+
+// 打开模板维护弹框
+const handleOpenTemplateManage = async () => {
+  const sampleData = await getTemplateSampleData();
+  dialogTemplateManageRef.value?.open(sampleData, props.groupId);
+};
+
+// 模板引用后回填到当前第一条结果
+const handleTemplateQuoteSelect = (item) => {
+  if (!currentRow.value) {
+    ElMessage.warning("请先新增项目");
+    return;
+  }
+  const insertText = item?.label || "";
+  if (!insertText) {
+    return;
+  }
+  const currentValue = currentRow.value.resultValue || "";
+  currentRow.value.resultValue = currentValue ? `${currentValue}\n${insertText}` : insertText;
 };
 
 // 合并前端选择的项目后，直接按左侧样本信息分析参考值并替换表格
@@ -136,18 +183,9 @@ const handleConfirmItems = async (rows = []) => {
   }
 };
 
-// 删除一行
+// 删除当前结果
 const handleDeleteRow = (index) => {
   tableData.value.splice(index, 1);
-};
-
-// 调整行顺序
-const handleMoveRow = (index, direction) => {
-  // 计算目标索引
-  const targetIndex = direction == "up" ? index - 1 : index + 1;
-  const currentRow = tableData.value[index];
-  tableData.value.splice(index, 1);
-  tableData.value.splice(targetIndex, 0, currentRow);
 };
 
 // 导出新增态结果数据
@@ -169,8 +207,16 @@ defineExpose({
 </script>
 
 <style scoped lang="scss">
-.result-item__title {
-  line-height: 20px;
-  word-break: break-all;
+.add-common-result-large-input {
+  height: 100%;
+}
+
+.add-common-result-large-input :deep(.el-textarea) {
+  height: 100%;
+}
+
+.add-common-result-large-input :deep(.el-textarea__inner) {
+  height: 100%;
+  min-height: 100%;
 }
 </style>
