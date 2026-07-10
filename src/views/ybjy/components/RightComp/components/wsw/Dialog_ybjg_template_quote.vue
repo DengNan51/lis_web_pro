@@ -52,6 +52,8 @@ const activeCategoryId = ref("");
 const currentTemplateId = ref("");
 const templateCategoryList = ref([]);
 const templateItemList = ref([]);
+const sampleData = ref(null);
+const testGroupId = ref("");
 
 // 引用弹窗列表同样使用真实接口结果，这里保留表格绑定出口
 const filteredTemplateItems = computed(() => {
@@ -80,8 +82,10 @@ const mapItemFromApi = (item, index) => {
 };
 
 // 打开弹窗时查询模板分类和当前分类详情
-const open = async () => {
+const open = async (sample, groupId) => {
   visible.value = true;
+  sampleData.value = sample;
+  testGroupId.value = groupId;
   activeCategoryId.value = "";
   searchKeyword.value = "";
   currentTemplateId.value = "";
@@ -131,7 +135,7 @@ const handleTemplateClick = (item) => {
 
 // 打开模板维护窗口
 const handleOpenTemplateManage = () => {
-  dialogTemplateManageRef.value?.open();
+  dialogTemplateManageRef.value?.open(sampleData.value, testGroupId.value);
 };
 
 // 同步 el-table 当前选中行

@@ -247,10 +247,10 @@ const handleAction = (action) => {
       handleMoveRow("down");
       break;
     case "模板引用":
-      dialogTemplateQuoteRef.value?.open();
+      dialogTemplateQuoteRef.value?.open(props.sampleData, props.groupId);
       break;
     case "模板维护":
-      dialogTemplateManageRef.value?.open();
+      dialogTemplateManageRef.value?.open(props.sampleData, props.groupId);
       break;
     default:
       ElMessage.info(`执行操作: ${action}`);

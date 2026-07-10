@@ -28,13 +28,16 @@
               @click="handleCategorySelect(category)"
               @dblclick="handleCategoryEdit(category)"
             >
-              <el-input
+              <el-autocomplete
                 v-if="categoryEditId == category.id"
                 :ref="(el) => setCategoryInputRef(el, category.id)"
                 v-model="category.label"
                 placeholder="请输入分类名称"
+                :fetch-suggestions="getCategorySuggestions"
+                :trigger-on-focus="true"
                 @blur="handleCategoryEditFinish"
                 @keyup.enter="handleCategoryEditFinish"
+                @select="(item) => handleCategorySuggestionSelect(category, item)"
                 @click.stop
               />
               <span v-else class="template-manage-category-text">{{ category.label || "未命名分类" }}</span>
@@ -90,7 +93,8 @@ import {
   microTemplateDetailList,
   microTemplateDetailSave,
   microTemplateList,
-  microTemplateSave
+  microTemplateSave,
+  ybjg_unsetList
 } from "@/api/server/ybjy/ybjy_right_wsw";
 
 const visible = ref(false);
@@ -102,6 +106,9 @@ const currentCategoryId = ref("");
 const currentItemId = ref("");
 const categoryEditId = ref("");
 const categoryInputRefMap = ref({});
+const categorySuggestionList = ref([]);
+const sampleData = ref(null);
+const testGroupId = ref("");
 const tempCategorySeed = ref(0);
 const tempItemSeed = ref(0);
 
@@ -156,13 +163,60 @@ const buildItemSaveData = () => {
   });
 };
 
+// 接口项目列表转为自动补全建议项
+const mapCategorySuggestion = (item) => {
+  return {
+    value: item.tname || "",
+    code: item.code || "",
+    nameShort: item.nameShort || "",
+    enName: item.enName || ""
+  };
+};
+
+// 查询新增分类可选项目列表，提示内容与新增项目保持一致
+const loadCategorySuggestionList = async () => {
+  if (!sampleData.value?.id) {
+    categorySuggestionList.value = [];
+    return;
+  }
+  const res = await ybjg_unsetList({
+    sampleId: sampleData.value.id,
+    testGroupId: testGroupId.value
+  });
+  const list = Array.isArray(res.data) ? res.data : [];
+  categorySuggestionList.value = list.map((item) => mapCategorySuggestion(item));
+};
+
+// 按输入关键字过滤自动补全建议
+const getCategorySuggestions = (queryString, cb) => {
+  const keyword = queryString?.toLowerCase?.() || "";
+  const list = categorySuggestionList.value.filter((item) => {
+    if (!keyword) {
+      return true;
+    }
+    return item.value.toLowerCase().includes(keyword) || item.code.toLowerCase().includes(keyword) || item.nameShort.toLowerCase().includes(keyword) || item.enName.toLowerCase().includes(keyword);
+  });
+  cb(list);
+};
+
+// 选中建议项后同步分类名称
+const handleCategorySuggestionSelect = (category, item) => {
+  if (!category) {
+    return;
+  }
+  category.label = item?.value || "";
+};
+
 // 打开窗口时查询左侧模板分类
-const open = async () => {
+const open = async (sample, groupId) => {
   visible.value = true;
+  sampleData.value = sample;
+  testGroupId.value = groupId;
   currentCategoryId.value = "";
   searchKeyword.value = "";
   currentItemId.value = "";
   categoryEditId.value = "";
+  await loadCategorySuggestionList();
   await loadCategoryList();
 };
 
