@@ -36,68 +36,89 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import DialogYbjgTemplateManage from "./Dialog_ybjg_template_manage.vue";
+import {
+  microTemplateDetailList,
+  microTemplateList
+} from "@/api/server/ybjy/ybjy_right_wsw";
 
 const visible = ref(false);
 const templateTableRef = ref();
 const dialogTemplateManageRef = ref();
 const searchKeyword = ref("");
-const activeCategoryId = ref("jh");
-const currentTemplateId = ref("jh-1");
+const activeCategoryId = ref("");
+const currentTemplateId = ref("");
+const templateCategoryList = ref([]);
+const templateItemList = ref([]);
 
-// 模板分类展示数据
-const templateCategoryList = ref([
-  { id: "jh", label: "结核菌涂片检查" },
-  { id: "db", label: "细菌培养（大便）" },
-  { id: "bb", label: "细菌培养（白带）" },
-  { id: "zdy", label: "自定义分类" },
-  { id: "yy", label: "细菌培养（痰液）" },
-  { id: "niao", label: "细菌培养（尿）" },
-  { id: "zjjc", label: "真菌涂片检查" },
-  { id: "tsjc", label: "特殊细菌涂片检查" }
-]);
-
-// 模板结果展示数据
-const templateItemList = ref([
-  { id: "jh-1", categoryId: "jh", index: 1, label: "三度清洁" },
-  { id: "jh-2", categoryId: "jh", index: 2, label: "四度清洁" },
-  { id: "jh-3", categoryId: "jh", index: 3, label: "涂片查到酵母样菌" },
-  { id: "jh-4", categoryId: "jh", index: 4, label: "未见抗酸杆菌" },
-  { id: "db-1", categoryId: "db", index: 1, label: "培养未见致病菌生长" },
-  { id: "db-2", categoryId: "db", index: 2, label: "培养见肠道正常菌群" },
-  { id: "bb-1", categoryId: "bb", index: 1, label: "可见少量革兰阳性杆菌" },
-  { id: "yy-1", categoryId: "yy", index: 1, label: "培养见白色念珠菌生长" },
-  { id: "niao-1", categoryId: "niao", index: 1, label: "培养见大肠埃希菌生长" },
-  { id: "zjjc-1", categoryId: "zjjc", index: 1, label: "镜检可见真菌孢子" },
-  { id: "tsjc-1", categoryId: "tsjc", index: 1, label: "涂片未见特殊细菌" }
-]);
-
-// 当前分类和关键字过滤模板
+// 引用弹窗列表同样使用真实接口结果，这里保留表格绑定出口
 const filteredTemplateItems = computed(() => {
-  let currentList = templateItemList.value.filter((item) => item.categoryId == activeCategoryId.value);
-  if (!searchKeyword.value) {
-    return currentList;
-  }
-  return currentList.filter((item) => item.label.includes(searchKeyword.value));
+  return templateItemList.value;
 });
 
-// 打开弹窗时重置默认展示状态
-const open = () => {
+// 分类接口字段转为界面字段
+const mapCategoryFromApi = (item, index) => {
+  return {
+    id: item.id,
+    index: index + 1,
+    tsort: item.tsort || index + 1,
+    label: item.templateName || ""
+  };
+};
+
+// 结果描述接口字段转为表格字段
+const mapItemFromApi = (item, index) => {
+  return {
+    id: item.id,
+    index: index + 1,
+    tsort: item.tsort || index + 1,
+    templateId: item.templateId,
+    label: item.resultDescription || ""
+  };
+};
+
+// 打开弹窗时查询模板分类和当前分类详情
+const open = async () => {
   visible.value = true;
+  activeCategoryId.value = "";
   searchKeyword.value = "";
-  activeCategoryId.value = "jh";
-  currentTemplateId.value = "jh-1";
-  setCurrentTemplateRow();
+  currentTemplateId.value = "";
+  await loadCategoryList();
+};
+
+// 查询模板分类列表
+const loadCategoryList = async () => {
+  const res = await microTemplateList({});
+  const list = Array.isArray(res.data) ? res.data : [];
+  templateCategoryList.value = list.map((item, index) => mapCategoryFromApi(item, index));
+  activeCategoryId.value = templateCategoryList.value[0]?.id || "";
+  await loadItemList();
+};
+
+// 查询当前模板下的结果描述列表
+const loadItemList = async () => {
+  if (!activeCategoryId.value) {
+    templateItemList.value = [];
+    currentTemplateId.value = "";
+    await setCurrentTemplateRow();
+    return;
+  }
+  const res = await microTemplateDetailList({
+    templateId: activeCategoryId.value,
+    keyword: searchKeyword.value || ""
+  });
+  const list = Array.isArray(res.data) ? res.data : [];
+  templateItemList.value = list.map((item, index) => mapItemFromApi(item, index));
+  currentTemplateId.value = templateItemList.value[0]?.id || "";
+  await setCurrentTemplateRow();
 };
 
 // 分类切换
-const handleCategoryClick = (category) => {
+const handleCategoryClick = async (category) => {
   activeCategoryId.value = category.id;
-  const firstItem = templateItemList.value.find((item) => item.categoryId == category.id);
-  currentTemplateId.value = firstItem ? firstItem.id : "";
-  setCurrentTemplateRow();
+  await loadItemList();
 };
 
 // 结果项选中
@@ -110,16 +131,28 @@ const handleTemplateClick = (item) => {
 
 // 打开模板维护窗口
 const handleOpenTemplateManage = () => {
-  dialogTemplateManageRef.value?.open(templateCategoryList.value, templateItemList.value);
+  dialogTemplateManageRef.value?.open();
 };
 
 // 同步 el-table 当前选中行
-const setCurrentTemplateRow = () => {
+const setCurrentTemplateRow = async () => {
+  await nextTick();
   setTimeout(() => {
     const currentRow = filteredTemplateItems.value.find((item) => item.id == currentTemplateId.value);
     templateTableRef.value?.setCurrentRow(currentRow || null);
   }, 0);
 };
+
+// 关键字变化时重新查询当前模板详情
+watch(
+  () => searchKeyword.value,
+  async () => {
+    if (!visible.value) {
+      return;
+    }
+    await loadItemList();
+  }
+);
 
 defineExpose({
   open

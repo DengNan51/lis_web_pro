@@ -81,9 +81,17 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref } from "vue";
+import { computed, nextTick, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { ArrowDown, ArrowUp, Search } from "@element-plus/icons-vue";
+import {
+  microTemplateDelete,
+  microTemplateDetailDelete,
+  microTemplateDetailList,
+  microTemplateDetailSave,
+  microTemplateList,
+  microTemplateSave
+} from "@/api/server/ybjy/ybjy_right_wsw";
 
 const visible = ref(false);
 const itemTableRef = ref();
@@ -94,47 +102,104 @@ const currentCategoryId = ref("");
 const currentItemId = ref("");
 const categoryEditId = ref("");
 const categoryInputRefMap = ref({});
+const tempCategorySeed = ref(0);
+const tempItemSeed = ref(0);
 
-// 右侧结果描述按当前分类和关键字过滤
+// 右侧列表已经按接口条件查询，这里只保留表格绑定入口
 const filteredItemList = computed(() => {
-  const currentList = itemList.value.filter((item) => item.categoryId == currentCategoryId.value);
-  if (!searchKeyword.value) {
-    return currentList;
-  }
-  return currentList.filter((item) => item.label.includes(searchKeyword.value));
+  return itemList.value;
 });
 
-// 打开窗口时初始化左右两侧数据
-const open = (categoryData = [], itemData = []) => {
-  categoryList.value = categoryData.map((item, index) => {
-    return {
-      ...item,
-      index: index + 1
-    };
-  });
-  itemList.value = itemData.map((item, index) => {
-    return {
-      ...item,
-      index: item.index || index + 1
-    };
-  });
-  visible.value = true;
-  searchKeyword.value = "";
-  currentCategoryId.value = categoryList.value[0]?.id || "";
-  currentItemId.value = "";
-  categoryEditId.value = "";
-  syncCurrentItemId();
-  setCurrentItemRow();
+// 视图字段与接口字段显式转换，避免直接混用接口结构
+const mapCategoryFromApi = (item, index) => {
+  return {
+    id: item.id,
+    tsort: item.tsort || index + 1,
+    index: index + 1,
+    label: item.templateName || "",
+    templateName: item.templateName || ""
+  };
 };
 
-// 分类选中切换
-const handleCategorySelect = (row) => {
+// 结果描述列表统一映射为表格可直接编辑的结构
+const mapItemFromApi = (item, index) => {
+  return {
+    id: item.id,
+    templateId: item.templateId,
+    tsort: item.tsort || index + 1,
+    index: index + 1,
+    label: item.resultDescription || "",
+    resultDescription: item.resultDescription || ""
+  };
+};
+
+// 保存前重建排序字段，保证提交顺序和界面顺序一致
+const buildCategorySaveData = () => {
+  return categoryList.value.map((item, index) => {
+    return {
+      ...(typeof item.id == "number" ? { id: item.id } : {}),
+      tsort: index + 1,
+      templateName: item.label || ""
+    };
+  });
+};
+
+// 保存前重建结果描述与排序字段，保证后端保存后顺序一致
+const buildItemSaveData = () => {
+  return itemList.value.map((item, index) => {
+    return {
+      ...(typeof item.id == "number" ? { id: item.id } : {}),
+      templateId: item.templateId || currentCategoryId.value,
+      tsort: index + 1,
+      resultDescription: item.label || ""
+    };
+  });
+};
+
+// 打开窗口时查询左侧模板分类
+const open = async () => {
+  visible.value = true;
+  currentCategoryId.value = "";
+  searchKeyword.value = "";
+  currentItemId.value = "";
+  categoryEditId.value = "";
+  await loadCategoryList();
+};
+
+// 查询模板分类列表
+const loadCategoryList = async () => {
+  const res = await microTemplateList({});
+  const list = Array.isArray(res.data) ? res.data : [];
+  categoryList.value = list.map((item, index) => mapCategoryFromApi(item, index));
+  currentCategoryId.value = categoryList.value[0]?.id || "";
+  await loadItemList();
+};
+
+// 查询当前模板下的结果描述列表
+const loadItemList = async () => {
+  if (!currentCategoryId.value) {
+    itemList.value = [];
+    currentItemId.value = "";
+    await setCurrentItemRow();
+    return;
+  }
+  const res = await microTemplateDetailList({
+    templateId: currentCategoryId.value,
+    keyword: searchKeyword.value || ""
+  });
+  const list = Array.isArray(res.data) ? res.data : [];
+  itemList.value = list.map((item, index) => mapItemFromApi(item, index));
+  syncCurrentItemId();
+  await setCurrentItemRow();
+};
+
+// 分类选中切换时重查右侧列表
+const handleCategorySelect = async (row) => {
   if (!row) {
     return;
   }
   currentCategoryId.value = row.id;
-  syncCurrentItemId();
-  setCurrentItemRow();
+  await loadItemList();
 };
 
 // 结果描述当前行切换
@@ -176,39 +241,51 @@ const handleCategoryEditFinish = () => {
 // 新增分类
 const handleAddCategory = async () => {
   const nextIndex = categoryList.value.length + 1;
-  const newId = `category-${Date.now()}`;
+  tempCategorySeed.value += 1;
+  const newId = `category-${tempCategorySeed.value}`;
   categoryList.value.push({
     id: newId,
+    tsort: nextIndex,
     index: nextIndex,
-    label: ""
+    label: "",
+    templateName: ""
   });
   currentCategoryId.value = newId;
-  syncCurrentItemId();
-  setCurrentItemRow();
+  itemList.value = [];
+  currentItemId.value = "";
+  await setCurrentItemRow();
   categoryEditId.value = newId;
   await nextTick();
   categoryInputRefMap.value[newId]?.focus?.();
 };
 
-// 分类保存占位
-const handleSaveCategory = () => {
+// 保存左侧分类，成功后重查，保证新 id 和排序以服务端结果为准
+const handleSaveCategory = async () => {
   categoryEditId.value = "";
+  await microTemplateSave(buildCategorySaveData());
   ElMessage.success("分类保存成功");
+  await loadCategoryList();
 };
 
-// 删除当前分类
-const handleDeleteCategory = () => {
+// 删除当前分类后重查，保证左右数据和服务端保持一致
+const handleDeleteCategory = async () => {
   if (!currentCategoryId.value) {
     ElMessage.warning("请先选择分类");
     return;
   }
-  categoryList.value = categoryList.value.filter((item) => item.id != currentCategoryId.value);
-  itemList.value = itemList.value.filter((item) => item.categoryId != currentCategoryId.value);
-  resetCategoryIndex();
-  currentCategoryId.value = categoryList.value[0]?.id || "";
+  if (typeof currentCategoryId.value != "number") {
+    categoryList.value = categoryList.value.filter((item) => item.id != currentCategoryId.value);
+    currentCategoryId.value = categoryList.value[0]?.id || "";
+    categoryEditId.value = "";
+    await loadItemList();
+    return;
+  }
+  await microTemplateDelete({
+    ids: [currentCategoryId.value]
+  });
+  ElMessage.success("删除成功");
   categoryEditId.value = "";
-  syncCurrentItemId();
-  setCurrentItemRow();
+  await loadCategoryList();
 };
 
 // 分类上移下移
@@ -223,35 +300,46 @@ const handleAddItem = () => {
     ElMessage.warning("请先选择分类");
     return;
   }
-  const currentGroup = itemList.value.filter((item) => item.categoryId == currentCategoryId.value);
-  const newId = `item-${Date.now()}`;
+  tempItemSeed.value += 1;
+  const newId = `item-${tempItemSeed.value}`;
   itemList.value.push({
     id: newId,
-    categoryId: currentCategoryId.value,
-    index: currentGroup.length + 1,
-    label: ""
+    templateId: currentCategoryId.value,
+    tsort: itemList.value.length + 1,
+    index: itemList.value.length + 1,
+    label: "",
+    resultDescription: ""
   });
-  resetItemIndex(currentCategoryId.value);
+  resetItemIndex();
   currentItemId.value = newId;
   setCurrentItemRow();
 };
 
-// 结果描述保存占位
-const handleSaveItem = () => {
+// 保存右侧结果描述，成功后重查当前分类数据
+const handleSaveItem = async () => {
+  await microTemplateDetailSave(buildItemSaveData());
   ElMessage.success("结果描述保存成功");
+  await loadItemList();
 };
 
-// 删除结果描述
-const handleDeleteItem = () => {
+// 删除结果描述后重查，避免前端本地顺序与服务端不一致
+const handleDeleteItem = async () => {
   if (!currentItemId.value) {
     ElMessage.warning("请先选择结果描述");
     return;
   }
-  const targetCategoryId = currentCategoryId.value;
-  itemList.value = itemList.value.filter((item) => item.id != currentItemId.value);
-  resetItemIndex(targetCategoryId);
-  syncCurrentItemId();
-  setCurrentItemRow();
+  if (typeof currentItemId.value != "number") {
+    itemList.value = itemList.value.filter((item) => item.id != currentItemId.value);
+    resetItemIndex();
+    syncCurrentItemId();
+    await setCurrentItemRow();
+    return;
+  }
+  await microTemplateDetailDelete({
+    ids: [currentItemId.value]
+  });
+  ElMessage.success("删除成功");
+  await loadItemList();
 };
 
 // 结果描述上移下移
@@ -260,27 +348,14 @@ const handleMoveItem = (direction) => {
     ElMessage.warning("请先选择分类");
     return;
   }
-  const currentGroup = itemList.value.filter((item) => item.categoryId == currentCategoryId.value);
-  moveRow(currentGroup, currentItemId.value, direction);
-  replaceCurrentGroup(currentGroup);
-  resetItemIndex(currentCategoryId.value);
+  moveRow(itemList.value, currentItemId.value, direction);
+  resetItemIndex();
   setCurrentItemRow();
 };
 
 // 同步右侧当前选中结果
 const syncCurrentItemId = () => {
   currentItemId.value = filteredItemList.value[0]?.id || "";
-};
-
-// 按当前分类替换右侧分组顺序
-const replaceCurrentGroup = (currentGroup) => {
-  const currentGroupMap = new Map(currentGroup.map((item) => [item.id, item]));
-  itemList.value = itemList.value.map((item) => {
-    if (item.categoryId != currentCategoryId.value) {
-      return item;
-    }
-    return currentGroupMap.get(item.id);
-  });
 };
 
 // 通用行移动
@@ -304,16 +379,16 @@ const moveRow = (list, currentId, direction) => {
 const resetCategoryIndex = () => {
   categoryList.value.forEach((item, index) => {
     item.index = index + 1;
+    item.tsort = index + 1;
   });
 };
 
 // 重置右侧序号
-const resetItemIndex = (categoryId) => {
-  itemList.value
-    .filter((item) => item.categoryId == categoryId)
-    .forEach((item, index) => {
-      item.index = index + 1;
-    });
+const resetItemIndex = () => {
+  itemList.value.forEach((item, index) => {
+    item.index = index + 1;
+    item.tsort = index + 1;
+  });
 };
 
 // 同步右侧高亮行
@@ -322,6 +397,17 @@ const setCurrentItemRow = async () => {
   const currentRow = filteredItemList.value.find((item) => item.id == currentItemId.value);
   itemTableRef.value?.setCurrentRow(currentRow || null);
 };
+
+// 搜索关键字变化时重新查询当前模板详情列表
+watch(
+  () => searchKeyword.value,
+  async () => {
+    if (!visible.value) {
+      return;
+    }
+    await loadItemList();
+  }
+);
 
 defineExpose({
   open
