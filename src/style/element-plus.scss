@@ -68,7 +68,7 @@
 // Message 关闭按钮固定显示在右上角
 .el-message {
   align-items: flex-start;
-  max-width: min(640px, calc(100vw - 32px));
+  max-width: 90vw;
   padding-right: 40px;
   position: fixed;
 }
