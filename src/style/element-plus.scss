@@ -68,14 +68,19 @@
 // Message 关闭按钮固定显示在右上角
 .el-message {
   align-items: flex-start;
+  max-height: 90vh;
   max-width: 90vw;
+  overflow: auto;
   padding-right: 40px;
   position: fixed;
 }
 
 .el-message .el-message__content {
   line-height: 20px;
+  max-height: calc(90vh - 24px);
+  overflow: auto;
   overflow-wrap: anywhere;
+  white-space: pre-wrap;
 }
 
 .el-message .el-message__closeBtn {
