@@ -3,7 +3,7 @@
     <!-- 顶部：选择小组 -->
     <HeaderTab v-model:selected-group="selectedGroup" @change="handleGroupChange" />
     <!-- 按钮群 -->
-    <div class="px-[12px] py-[8px] btnDiv">
+    <div class="px-[12px] btnDiv">
       <ButtonsComp :btn-config="btnConfig" styleType="img">
         <template #right>
           <el-checkbox class="mr-[8px]" v-model="showSampleInfo">显示样本信息</el-checkbox>
@@ -76,7 +76,7 @@
     <Dialog_zjsh_wsw ref="zjshWswDialogRef" />
 
     <!-- 危急值处理弹框 -->
-    <Dialog_ybjg_wjzcl ref="wjzclDialogRef" />
+    <Dialog_ybjg_wjzcl ref="wjzclDialogRef" @close="handleCriticalDialogClose" />
   </div>
 </template>
 
@@ -85,7 +85,7 @@ import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch, nex
 import { ElMessage, ElMessageBox } from "element-plus";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
-import { canAccessGeneratedReport, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
+import { canAccessGeneratedReport, getReportPreviewDecision, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
 import { pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
 import { resolvePrintPreviewReportUrl } from "./utils/printPreviewReport.js";
 import WebSocketClient from "@/utils/ws.js";
@@ -269,6 +269,7 @@ const btnConfig = computed(() => {
       label: "检验确认",
       type: "primary",
       url: jianyanquerenImg,
+      isHidden: hideConfirmBtn.value,
       onClick: () => handleAction("检验确认")
     },
     {
@@ -380,6 +381,7 @@ const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, h
 const zjshLjzDialogRef = ref(null); // 临检/通用弹框
 const zjshWswDialogRef = ref(null); // 微生物弹框
 const wjzclDialogRef = ref(null); // 危急值处理弹框
+const continueAuditAfterCriticalClose = ref(false); // 隐藏检验确认时，危急值弹窗关闭后继续审核
 
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
@@ -414,6 +416,8 @@ const isEditAuditTime = ref("");
 const defaultDateRange = ref("");
 //危急值处理在检验确认前还是审核前 0检验确认前 1审核前
 const wjzclBeforeConfirm = ref(null);
+// 检验确认按钮是否隐藏：参数值为 1 时隐藏
+const hideConfirmBtn = ref(false);
 const businessPermission = ref({});
 const getBusinessPermission = async () => {
   let paramChushen = selectedGroup.value?.groupType === "1" ? "cgjy_023" : "wswjy_023";
@@ -421,9 +425,10 @@ const getBusinessPermission = async () => {
   let paramEditAuditTime = selectedGroup.value?.groupType === "1" ? "cgjy_021" : "wswjy_021";
   let paramDefaultDateRangeCode = selectedGroup.value?.groupType === "1" ? "cgjy_032" : "wswjy_032";
   let paramBeforeConfirmCode = selectedGroup.value?.groupType === "1" ? "cgjy_012" : "wswjy_012";
+  let paramHideConfirmCode = selectedGroup.value?.groupType === "1" ? "cgjy_045" : "wswjy_049";
   try {
     const res = await getGroupSystemCodesApi({
-      codes: [paramChushen, paramEditBarCode, paramEditAuditTime, paramDefaultDateRangeCode, paramBeforeConfirmCode], // 参数编码（固定值）
+      codes: [paramChushen, paramEditBarCode, paramEditAuditTime, paramDefaultDateRangeCode, paramBeforeConfirmCode, paramHideConfirmCode], // 参数编码（固定值）
       testGroupId: selectedGroup.value.groupId
     });
     businessPermission.value = res.data?.[paramChushen]?.paramValue;
@@ -431,6 +436,7 @@ const getBusinessPermission = async () => {
     isEditAuditTime.value = res.data?.[paramEditAuditTime]?.paramValue;
     defaultDateRange.value = res.data?.[paramDefaultDateRangeCode]?.paramValue;
     wjzclBeforeConfirm.value = res.data?.[paramBeforeConfirmCode]?.paramValue;
+    hideConfirmBtn.value = res.data?.[paramHideConfirmCode]?.paramValue == 1;
     console.log(wjzclBeforeConfirm.value, "wjzclBeforeConfirm.value");
   } catch (error) {
   } finally {
@@ -553,26 +559,57 @@ const handleAuditDialogSuccess = async () => {
     }
   }
 
-  handleDialogRefresh();
+  if (currentAuditType.value == "audit") {
+    await refreshLeftAfterAuditAndSelectNext(sampleData?.id);
+    return;
+  }
+
+  await refreshLeftAndKeepCurrentRow();
 };
 
-const handleDialogRefresh = () => {
-  leftClickSampleData.value = null;
-  leftSelectedSamples.value = [];
+const handleDialogRefresh = async () => {
+  await refreshLeftAndKeepCurrentRow();
+};
 
-  // 刷新左侧列表
+// 操作成功后优先保留左侧原有选中样本，避免刷新后丢失定位
+const refreshLeftAndKeepCurrentRow = async () => {
+  const currentRowId = leftClickSampleData.value?.id;
+  const selectedIds = leftSelectedSamples.value.map((item) => item.id);
+
+  if ((currentRowId || selectedIds.length) && leftCompRef.value?.refreshListAndKeepSelection) {
+    await leftCompRef.value.refreshListAndKeepSelection({
+      rowId: currentRowId,
+      selectedIds
+    });
+    leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
+    isAddStatus.value = false;
+    return;
+  }
+
+  // 无选中时执行普通刷新
   if (leftCompRef.value?.refreshList) {
-    leftCompRef.value.refreshList();
+    await leftCompRef.value.refreshList();
   }
-
-  if (leftCompRef.value?.clearBaseForm) {
-    leftCompRef.value.clearBaseForm();
-  }
-
-  // 操作成功后同步清空左侧接收输入，避免残留上一次样本号和条码号
+  leftCompRef.value?.clearBaseForm?.();
   leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
-
   clearLeftTableSelection();
+};
+
+// 审核成功后自动定位到下一个未审核样本，便于连续审核
+const refreshLeftAfterAuditAndSelectNext = async (currentRowId) => {
+  if (!currentRowId) {
+    await refreshLeftAndKeepCurrentRow();
+    return;
+  }
+
+  if (leftCompRef.value?.refreshListAndSelectNextUnaudited) {
+    await leftCompRef.value.refreshListAndSelectNextUnaudited(currentRowId);
+    leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
+    isAddStatus.value = false;
+    return;
+  }
+
+  await refreshLeftAndKeepCurrentRow();
 };
 
 /**
@@ -706,6 +743,15 @@ const handleOpenCriticalDialog = (gType = selectedGroup.value.groupType) => {
 };
 
 /**
+ * 危急值弹窗关闭后，隐藏检验确认场景继续执行剩余审核流程
+ */
+const handleCriticalDialogClose = async () => {
+  if (!continueAuditAfterCriticalClose.value) return;
+  continueAuditAfterCriticalClose.value = false;
+  await runAuditFlow(true);
+};
+
+/**
  * 报告单回传HIS
  */
 const handleReportHIS = async () => {
@@ -748,22 +794,9 @@ const handleReportHIS = async () => {
 /**
  * 刷新列表
  */
-const handleRefresh = () => {
-  leftClickSampleData.value = null;
-  leftSelectedSamples.value = [];
-
-  if (leftCompRef.value?.refreshList) {
-    leftCompRef.value.refreshList();
-    ElMessage.success("刷新成功");
-  }
-  // 调用 leftComp 的 clearBaseForm 方法清空基本信息表单
-  if (leftCompRef.value?.clearBaseForm) {
-    leftCompRef.value.clearBaseForm();
-  }
-  // 取消leftComp已选
-  clearLeftTableSelection();
-
-  isAddStatus.value = false; // 刷新时退出新增状态
+const handleRefresh = async () => {
+  await refreshLeftAndKeepCurrentRow();
+  ElMessage.success("刷新成功");
 };
 
 /**
@@ -838,9 +871,11 @@ const handleSave = async () => {
  * 危急值校验
  * @param {Array} ids - 样本ID数组
  * @param {String} actionType - 操作类型：'confirm'=检验确认, 'audit'=审核（初审/复审）
+ * @param {Array} selectedRows - 当前参与危急值校验的样本行数据
+ * @param {Boolean} forceCheck - 是否强制执行校验
  * @returns {Promise<boolean>} - true: 有危急值需处理, false: 无危急值可继续
  */
-const checkCriticalValue = async (ids, actionType, selectedRows = []) => {
+const checkCriticalValue = async (ids, actionType, selectedRows = [], forceCheck = false) => {
   try {
     // 获取系统参数：判断在哪个环节校验危急值
     const groupType = selectedGroup.value.groupType;
@@ -850,7 +885,7 @@ const checkCriticalValue = async (ids, actionType, selectedRows = []) => {
     // 判断是否需要在当前操作中校验危急值
     // paramValue = "0" 在检验确认前校验
     // paramValue = "1" 在审核前校验（初审/复审）
-    const shouldCheck = (paramValue === "0" && actionType === "confirm") || (paramValue === "1" && actionType === "audit");
+    const shouldCheck = forceCheck || (paramValue === "0" && actionType === "confirm") || (paramValue === "1" && actionType === "audit");
 
     if (!shouldCheck) {
       return false; // 不需要在当前环节校验，直接继续
@@ -888,12 +923,13 @@ const checkCriticalValue = async (ids, actionType, selectedRows = []) => {
 };
 
 /**
- * 检验确认
+ * 执行检验确认流程
+ * @param {Array} selectedRows - 当前要检验确认的样本
+ * @returns {Promise<boolean>} true 继续后续流程 false 终止后续流程
  */
-const handleConfirm = async () => {
-  const selectedRows = getSelectedActionSamples();
+const runConfirmFlow = async (selectedRows) => {
   if (!selectedRows.length) {
-    return;
+    return false;
   }
 
   try {
@@ -901,7 +937,7 @@ const handleConfirm = async () => {
     // 危急值校验
     const hasCriticalValue = await checkCriticalValue(selectedIds, "confirm", selectedRows);
     if (hasCriticalValue) {
-      return; // 有危急值，已打开弹框，停止执行
+      return false; // 有危急值，已打开弹框，停止执行
     }
 
     const requestData = {
@@ -912,9 +948,22 @@ const handleConfirm = async () => {
     const res = await ybjy_left_confirmSample(requestData);
     if (res.code === 200) {
       ElMessage.success("检验确认成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
+      return true;
     }
   } catch (error) {}
+  return false;
+};
+
+/**
+ * 检验确认
+ */
+const handleConfirm = async () => {
+  const selectedRows = getSelectedActionSamples();
+  if (!selectedRows.length) {
+    return;
+  }
+  await runConfirmFlow(selectedRows);
 };
 
 /**
@@ -962,7 +1011,7 @@ const handleInitialReview = async () => {
           }
 
           ElMessage.success("初审成功");
-          handleDialogRefresh();
+          await refreshLeftAndKeepCurrentRow();
         }
       }
     }
@@ -970,19 +1019,23 @@ const handleInitialReview = async () => {
 };
 
 /**
- * 审核 - 先校验是否需要密码，再决定是否打开弹框
+ * 审核剩余流程
+ * @param {Boolean} skipCriticalCheck - 是否跳过危急值校验
  */
-const handleAudit = async () => {
+const runAuditFlow = async (skipCriticalCheck = false) => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
 
   try {
-    // 步骤 1：危急值校验
-    const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "audit", [leftClickSampleData.value]);
-    if (hasCriticalValue) {
-      return; // 有危急值，已打开弹框，停止执行
+    if (!skipCriticalCheck) {
+      // 检验确认隐藏时，审核阶段无论参数是 0 还是 1，都再校验一次危急值
+      const hasCriticalValue = await checkCriticalValue([leftClickSampleData.value.id], "audit", [leftClickSampleData.value], hideConfirmBtn.value);
+      if (hasCriticalValue) {
+        continueAuditAfterCriticalClose.value = hideConfirmBtn.value;
+        return; // 有危急值，已打开弹框，停止执行
+      }
     }
 
     // 步骤 2：检查专家审核规则
@@ -1011,12 +1064,19 @@ const handleAudit = async () => {
         if (checkRes?.code === 200) {
           ElMessage.success("审核成功");
           await uploadReportIfAllowedAfterAudit(leftClickSampleData.value);
-
-          handleDialogRefresh();
+          await refreshLeftAfterAuditAndSelectNext(leftClickSampleData.value?.id);
         }
       }
     }
   } catch (error) {}
+};
+
+/**
+ * 审核 - 先校验是否需要密码，再决定是否打开弹框
+ */
+const handleAudit = async () => {
+  continueAuditAfterCriticalClose.value = false;
+  await runAuditFlow();
 };
 
 /**
@@ -1097,7 +1157,7 @@ const handleCancelConfirm = async () => {
     const res = await ybjy_left_cancelConfirm(requestData);
     if (res.code === 200) {
       ElMessage.success("取消确认成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -1133,7 +1193,7 @@ const handleCancelAudit = async () => {
     const res = await ybjy_left_cancelCheck(requestData);
     if (res.code === 200) {
       ElMessage.success("取消审核成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -1162,9 +1222,7 @@ const handleRevokeReceipt = async () => {
     const res = await ybjy_left_cancelSample(requestData);
     if (res.code === 200) {
       ElMessage.success("撤销核收成功");
-      // handleDialogRefresh();
-      handleRefresh();
-      leftCompRef.value.clearFilters(["sampleNo", "barcode"]);
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -1193,7 +1251,7 @@ const handleDelete = async () => {
     const res = await ybjy_left_invalidSample(requestData);
     if (res.code === 200) {
       ElMessage.success("删除成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -1216,7 +1274,7 @@ const handleRecoverDelete = async () => {
     const res = await ybjy_left_cancelInvalidSample(requestData);
     if (res.code === 200) {
       ElMessage.success("恢复成功");
-      handleDialogRefresh();
+      await refreshLeftAndKeepCurrentRow();
     }
   } catch (error) {}
 };
@@ -1316,32 +1374,52 @@ const handleOperationLog = () => {
 
 /**
  * 打印预览（单选场景）
- * - 已有 reportUrl 时直接预览已生成报告
- * - 无 reportUrl 时生成报告后预览
- * - 生成成功后统一走 PDF 预览
+ * - 预览不再依赖审核状态
+ * - 已审核且允许生成报告时，缺少 reportUrl 才生成报告
+ * - 不满足打印条件时只允许预览，不显示打印入口
  */
+const openReadonlyReportTemplatePreview = async (sampleData) => {
+  await openTemplatePrint({
+    rowData: sampleData,
+    templateField: "printTemplate",
+    idField: "id",
+    model: "preview",
+    title: "报告预览",
+    showPrintBtn: false,
+    silent: false
+  });
+};
+
 const handlePrintPreview = async () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
     return;
   }
 
-  if (leftClickSampleData.value.status !== 4) {
-    ElMessage.warning("该样本未审核");
-    return;
-  }
+  const sampleData = leftClickSampleData.value;
+  const previewDecision = getReportPreviewDecision(sampleData);
 
-  if (!canAccessGeneratedReport(leftClickSampleData.value)) {
-    ElMessage.warning("该样本不允许生成报告");
-    return;
-  }
   try {
-    const { reportUrl } = await resolvePrintPreviewReportUrl(leftClickSampleData.value, {
-      openTemplatePrint
-    });
+    if (previewDecision.shouldGenerateReport) {
+      const { reportUrl } = await resolvePrintPreviewReportUrl(sampleData, {
+        openTemplatePrint
+      });
 
-    leftClickSampleData.value.reportUrl = reportUrl;
-    await imagePrintRef.value?.printPdf([reportUrl]);
+      leftClickSampleData.value.reportUrl = reportUrl;
+      await imagePrintRef.value?.printPdf([reportUrl], "报告预览", {
+        showPrintBtn: true
+      });
+      return;
+    }
+
+    if (previewDecision.reportUrl) {
+      await imagePrintRef.value?.printPdf([previewDecision.reportUrl], "报告预览", {
+        showPrintBtn: previewDecision.canPrint
+      });
+      return;
+    }
+
+    await openReadonlyReportTemplatePreview(sampleData);
   } catch (error) {
     console.error("打印预览失败:", error);
     ElMessage.error(error?.message || "打印预览失败");
@@ -1701,6 +1779,9 @@ onUnmounted(() => {
 .btnDiv {
   position: relative;
   z-index: 10;
+  height: 40px;
+  display: flex;
+  align-items: center;
   border-bottom: 1px solid #e7e7e7;
   background: #fff;
   box-shadow: 0 2px 6px 0 rgba(0, 0, 0, 0.08);

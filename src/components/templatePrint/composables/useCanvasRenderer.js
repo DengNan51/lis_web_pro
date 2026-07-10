@@ -3,6 +3,7 @@ import { cloneDeep } from 'lodash-es';
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import {
+  collapseMissingDatasetImages,
   getDatasetImageDataState,
   getAllDataSetRowCount,
   getEffectiveGroupLine,
@@ -735,6 +736,12 @@ export function useCanvasRenderer() {
 
     tplData.main = mainReList;
 
+    try {
+      collapseMissingDatasetImages(tplData, dataObj);
+    } catch (collapseError) {
+      console.error('[imageCollapse] 空动态图片折叠失败:', collapseError);
+    }
+
     // 替换二维码/条码
     traverse(tplData, replaceImage, dataObj, true);
     
@@ -852,7 +859,11 @@ export function useCanvasRenderer() {
             console.log('maxRows 配置:', parsedMaxRowsConfig);
           }
 
-          const imageDataState = getDatasetImageDataState(editorData.data, dataObj);
+          const imageDataState = getDatasetImageDataState(
+            editorData.data,
+            dataObj,
+            parsedMaxRowsConfig?.imageRule
+          );
           const hasMissingImageData = imageDataState.hasImageBinding && !imageDataState.hasImageData;
           let effectiveGroupLine = getEffectiveGroupLine(parsedMaxRowsConfig, imageDataState);
           const initialPaginationPlan = effectiveGroupLine
@@ -906,7 +917,11 @@ export function useCanvasRenderer() {
                   console.error('解析切换模板 maxRows 配置失败:', error);
                 }
               }
-              const switchImageDataState = getDatasetImageDataState(finalEditorData.data, dataObj);
+              const switchImageDataState = getDatasetImageDataState(
+                finalEditorData.data,
+                dataObj,
+                switchTemplateMaxRowsConfig?.imageRule
+              );
               const switchHasMissingImageData = switchImageDataState.hasImageBinding && !switchImageDataState.hasImageData;
               const switchEffectiveGroupLine = getEffectiveGroupLine(
                 switchTemplateMaxRowsConfig,

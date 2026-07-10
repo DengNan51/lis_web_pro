@@ -91,6 +91,7 @@ const getTagCountData = async () => {
     const res = await ybqs_statisticsCount({
       status: 4, // 4:未签收
       barCode: searchKeyword.value,
+      keyword: searchKeyword.value,
       date: query.date ? query.date + " 00:00:00" : "" // 如果有日期筛选
     });
     if (res && res.data) {

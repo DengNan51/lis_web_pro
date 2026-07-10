@@ -26,7 +26,7 @@
           <span class="pdf-filename">{{ getPdfFilename() }}</span>
         </div>
         <div class="toolbar-right">
-          <el-tooltip content="打印文件" placement="bottom">
+          <el-tooltip v-if="pdfPreviewShowPrintBtn" content="打印文件" placement="bottom">
             <el-button class="toolbar-btn" :icon="Printer" :loading="isPrintServicePrinting" @click="handlePrintFile" circle />
           </el-tooltip>
         </div>
@@ -34,7 +34,7 @@
 
       <!-- PDF 预览区域 -->
       <div class="pdf-preview-container">
-        <iframe v-if="mergedPdfUrl" :src="mergedPdfUrl" class="pdf-preview-iframe" frameborder="0"></iframe>
+        <iframe v-if="pdfPreviewIframeSrc" :src="pdfPreviewIframeSrc" class="pdf-preview-iframe" frameborder="0"></iframe>
       </div>
     </div>
     <template #footer>
@@ -44,12 +44,13 @@
 </template>
 
 <script setup>
-import { ref, nextTick } from "vue";
+import { computed, ref, nextTick } from "vue";
 import { ElMessage } from "element-plus";
 import { Printer } from "@element-plus/icons-vue";
 import { usePrintRecordUploader } from "@/components/templatePrint/composables/usePrintRecordUploader";
 import { usePrintService } from "@/components/PdfViewer/composables/usePrintService";
 import { fetchPdfAsBase64 } from "./printFilePayload.js";
+import { buildPdfPreviewIframeSrc, normalizePdfPreviewOptions } from "./pdfPreviewOptions.js";
 
 /* ------------------------------------------------------------------ */
 /*  状态                                                                */
@@ -63,6 +64,10 @@ const previewTitle = ref("报告预览");
 const pdfPreviewVisible = ref(false);
 const mergedPdfUrl = ref("");
 const pdfPreviewTitle = ref("报告预览");
+const pdfPreviewShowPrintBtn = ref(true);
+const pdfPreviewIframeSrc = computed(() => buildPdfPreviewIframeSrc(mergedPdfUrl.value, {
+  showPrintBtn: pdfPreviewShowPrintBtn.value
+}));
 
 // 打印服务状态
 const isPrintServicePrinting = ref(false);
@@ -252,6 +257,7 @@ const handlePdfDialogClose = () => {
     URL.revokeObjectURL(mergedPdfUrl.value);
   }
   mergedPdfUrl.value = "";
+  pdfPreviewShowPrintBtn.value = true;
 };
 
 /* ------------------------------------------------------------------ */
@@ -284,21 +290,24 @@ const handlePrintFile = async () => {
  * @param {string} pdfUrl - PDF 文件 URL
  * @param {string} [title] - 弹窗标题
  */
-const previewPdf = async (pdfUrl, title = "报告预览") => {
+const previewPdf = async (pdfUrl, title = "报告预览", options = {}) => {
   if (!pdfUrl) {
     console.warn("没有可预览的 PDF");
     return;
   }
+  const previewOptions = normalizePdfPreviewOptions(title, options);
   try {
     const blobUrl = await mergePDFs([pdfUrl]);
     mergedPdfUrl.value = blobUrl;
-    pdfPreviewTitle.value = title;
+    pdfPreviewTitle.value = previewOptions.title;
+    pdfPreviewShowPrintBtn.value = previewOptions.showPrintBtn;
     pdfPreviewVisible.value = true;
   } catch (e) {
     console.error("加载 PDF 失败:", e);
     // 降级：直接使用原始 URL
     mergedPdfUrl.value = pdfUrl;
-    pdfPreviewTitle.value = title;
+    pdfPreviewTitle.value = previewOptions.title;
+    pdfPreviewShowPrintBtn.value = previewOptions.showPrintBtn;
     pdfPreviewVisible.value = true;
   }
 };
@@ -311,26 +320,29 @@ const previewPdf = async (pdfUrl, title = "报告预览") => {
  * @param {string[]} pdfUrls - PDF 文件 URL 数组
  * @param {string} [title] - 弹窗标题
  */
-const printPdf = async (pdfUrls, title = "报告预览") => {
+const printPdf = async (pdfUrls, title = "报告预览", options = {}) => {
   if (!pdfUrls || pdfUrls.length === 0) {
     console.warn("没有可打印的 PDF");
     return;
   }
 
   console.log("准备打印 PDF 数量:", pdfUrls.length);
+  const previewOptions = normalizePdfPreviewOptions(title, options);
 
   try {
     // 合并所有 PDF 为单个文件
     const mergedUrl = await mergePDFs(pdfUrls);
     mergedPdfUrl.value = mergedUrl;
-    pdfPreviewTitle.value = pdfUrls.length === 1 ? "报告预览" : `${title}（共 ${pdfUrls.length} 份）`;
+    pdfPreviewTitle.value = pdfUrls.length === 1 ? previewOptions.title : `${previewOptions.title}（共 ${pdfUrls.length} 份）`;
+    pdfPreviewShowPrintBtn.value = previewOptions.showPrintBtn;
     pdfPreviewVisible.value = true;
   } catch (e) {
     console.error("合并 PDF 失败:", e);
     // 降级：使用第一个 PDF
     if (pdfUrls.length > 0) {
       mergedPdfUrl.value = pdfUrls[0];
-      pdfPreviewTitle.value = "报告预览";
+      pdfPreviewTitle.value = previewOptions.title;
+      pdfPreviewShowPrintBtn.value = previewOptions.showPrintBtn;
       pdfPreviewVisible.value = true;
     }
   }

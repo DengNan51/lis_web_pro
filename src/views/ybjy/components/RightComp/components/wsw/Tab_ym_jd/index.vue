@@ -5,7 +5,7 @@
         <div class="flex-1 flex flex-col min-h-0 overflow-hidden pr-1 space-y-3">
           <div class="flex-1 flex flex-col overflow-auto">
             <!-- 鉴定 -->
-            <div class="section flex-1 flex flex-col overflow-hidden">
+            <div class="section flex-none flex flex-col overflow-hidden">
               <div class="flex items-center justify-between mb-2">
                 <div class="text-base font-semibold">鉴定</div>
                 <div class="flex items-center gap-2">
@@ -29,7 +29,7 @@
                 </div>
               </div>
 
-              <el-table ref="idTableRef" class="wsw-detail-table flex-1" :data="idData" border height="220" highlight-current-row @current-change="(row) => (selected.jd = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'jd')" show-overflow-tooltip>
+              <el-table ref="idTableRef" class="wsw-detail-table" :data="idData" border height="92" highlight-current-row @current-change="(row) => (selected.jd = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'jd')" show-overflow-tooltip>
                 <el-table-column label="状态" width="120" align="center">
                   <template #default="{ row }">
                     <div class="flex items-center justify-center">
@@ -126,7 +126,7 @@
                 </div>
               </div>
 
-              <el-table ref="astTableRef" class="wsw-detail-table flex-1" :data="astData" border height="240" highlight-current-row @current-change="(row) => (selected.ast = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'ast')" show-overflow-tooltip>
+              <el-table ref="astTableRef" class="wsw-detail-table flex-1" :data="astData" border height="100%" highlight-current-row @current-change="(row) => (selected.ast = row)" :header-cell-class-name="(p) => getHeaderClass(p, 'ast')" show-overflow-tooltip>
                 <el-table-column prop="antibioticName" label="抗生素名称" min-width="140" />
                 <el-table-column prop="experimentalTypeName" label="实验类型" min-width="90" />
                 <el-table-column prop="paperConcentration" label="纸片浓度" min-width="90" />
@@ -577,14 +577,21 @@ const handleAstEdit = () => {
   });
 };
 
+// 报告值格式提示文案
+const reportValueTip = "报告值请输入数字、分数或带><=比较符的数字/分数";
+
 // 将数字或 a/b 格式分数转换为可识别的数值
 const parseReportValue = (val) => {
   if (!val && val != 0) return null;
   const text = String(val).trim();
   if (!text) return null;
+  const match = text.match(/^(>=|<=|>|<)?\s*(.+)$/);
+  if (!match) return null;
+  const content = match[2]?.trim();
+  if (!content) return null;
 
-  if (text.includes("/")) {
-    const parts = text.split("/");
+  if (content.includes("/")) {
+    const parts = content.split("/");
     if (parts.length != 2) return null;
     const numerator = Number(parts[0].trim());
     const denominator = Number(parts[1].trim());
@@ -594,7 +601,7 @@ const parseReportValue = (val) => {
     return numerator / denominator;
   }
 
-  const num = Number(text);
+  const num = Number(content);
   return Number.isFinite(num) ? num : null;
 };
 
@@ -611,7 +618,7 @@ const handleReportValueBlur = async (row) => {
 
   if (!row) return;
   if (!isValidReportValue(row.reportValue)) {
-    ElMessage.warning("报告值请输入数字或 1/2 格式的分数");
+    ElMessage.warning(reportValueTip);
     row.reportValue = "";
     return;
   }
@@ -680,6 +687,11 @@ const buildAstRowPayload = (r) => {
 // 药敏保存
 const handleAstSave = async () => {
   if (!selected.jd) return ElMessage.warning("请先选择鉴定行");
+  const invalidRow = (astData.value || []).find((row) => !isValidReportValue(row.reportValue));
+  if (invalidRow) {
+    ElMessage.warning(reportValueTip);
+    return;
+  }
 
   // 保存前清除所有编辑状态
   (astData.value || []).forEach((r) => (r.__editing = false));

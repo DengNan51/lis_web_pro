@@ -1,37 +1,40 @@
 <template>
   <div class="wsw-container h-full flex flex-col overflow-hidden">
     <!-- 标题 -->
-    <div class="px-4 pt-1 border-b border-[#e5e6eb] bg-gray-50">
-      <h3 class="text-base font-semibold">检验项目 【{{ sampleData?.itemName }}】</h3>
-    </div>
+    <!--<div class="px-4 pt-1 border-b border-[#e5e6eb] bg-gray-50">-->
+    <!--  <h3 class="text-base font-semibold">检验项目 【{{ sampleData?.itemName }}】</h3>-->
+    <!--</div>-->
 
     <!-- Tabs 标签栏 -->
-    <el-tabs v-model="activeTab" class="flex-shrink-0" @tab-change="handleTabChange">
-      <el-tab-pane v-for="tab in tabList" :key="tab.name" :label="tab.label" :name="tab.name" />
-    </el-tabs>
+    <div class="tabs-header flex-shrink-0">
+      <el-tabs v-model="activeTab" class="tabs-header-pane min-w-0 flex-1" @tab-change="handleTabChange">
+        <el-tab-pane v-for="tab in tabList" :key="tab.name" :label="tab.label" :name="tab.name" />
+      </el-tabs>
+      <div id="wsw-tabs-right-slot" class="tabs-header-right"></div>
+    </div>
 
     <!-- 内容区域 -->
     <div class="flex-1 overflow-hidden flex">
       <!-- 左边内容 -->
-      <div class="flex-1 overflow-hidden flex flex-col">
+      <div class="wsw-left-panel flex-1 overflow-hidden flex flex-col">
            <!-- 动态组件内容 -->
       <div class="flex-1 overflow-hidden">
         <component ref="currentTabComponentRef" v-if="currentTabComponent" :is="currentTabComponent" :sample-data="props.sampleData" :show-graph-info="props.showGraphInfo" :group-id="props.groupId" :wjzclBeforeConfirm="wjzclBeforeConfirm"/>
       </div>
 
       <!-- 统一的细菌评语/审核意见组件 - 除一般结果、历史对比、相关医嘱报告外显示 -->
-      <XjpyAndShyj
-        v-if="shouldShowXjpyAndShyj"
-        v-model:germComment="xjForm.germComment"
-        v-model:resistance="xjForm.resistance"
-        v-model:auditComment="xjForm.auditComment"
-        :operatorUser="xjForm.operatorUser"
-        :operator-time="xjForm.operatorTime"
-        :resistance-options="resistanceOptions"
-        @save-germComment="handleSaveComment"
-        @save-auditComment="handleSaveReview"
-        class="mx-3 mb-3"
-      />
+      <!--<XjpyAndShyj-->
+      <!--  v-if="shouldShowXjpyAndShyj"-->
+      <!--  v-model:germComment="xjForm.germComment"-->
+      <!--  v-model:resistance="xjForm.resistance"-->
+      <!--  v-model:auditComment="xjForm.auditComment"-->
+      <!--  :operatorUser="xjForm.operatorUser"-->
+      <!--  :operator-time="xjForm.operatorTime"-->
+      <!--  :resistance-options="resistanceOptions"-->
+      <!--  @save-germComment="handleSaveComment"-->
+      <!--  @save-auditComment="handleSaveReview"-->
+      <!--  class="wsw-xjpy-panel"-->
+      <!--/>-->
       </div>
       <!-- 右边图片 -->
       <div v-if="props.showGraphInfo && shouldShowXjpyAndShyj" class="right w-[300px] ml-2 h-full overflow-hidden">
@@ -458,16 +461,58 @@ defineExpose({
 
 <style scoped lang="scss">
 .wsw-container {
-  :deep(.el-tabs__header) {
-    margin: 0;
+  .tabs-header {
+    display: flex;
+    align-items: center;
     padding: 0 16px;
     border-bottom: 1px solid #e5e6eb;
+    background: #fff;
+  }
+
+  .tabs-header-pane {
+    overflow: hidden;
+  }
+
+  .tabs-header-right {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 40px;
+    margin-left: 16px;
+  }
+
+  :deep(.el-tabs__header) {
+    margin: 0;
+    padding: 0;
+    border-bottom: 0;
   }
 
   :deep(.el-tabs__nav-wrap) {
     padding: 0;
   }
+
+  :deep(.el-tabs__item) {
+    padding: 0;
+  }
+
+  :deep(.el-tabs__item + .el-tabs__item) {
+    margin-left: 20px;
+  }
 }
+
+.wsw-left-panel {
+  position: relative;
+}
+
+.wsw-xjpy-panel {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 12px;
+  z-index: 20;
+}
+
 .right{
   border-left: 1px solid #E7E7E7;
   background: #F9FAFB;

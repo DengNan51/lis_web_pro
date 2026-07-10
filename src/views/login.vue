@@ -155,7 +155,7 @@ const getQrTypeFn = () => {
 };
 
 /**
- * 账号失焦后加载院区，并默认选中第一项
+ * 加载密码登录院区，并默认选中第一项
  */
 const loadPasswordOrgOptions = () => {
   const username = state.loginData.username;
@@ -169,6 +169,14 @@ const loadPasswordOrgOptions = () => {
     passwordOrgOptions.value = list;
     state.loginData.org_id = list[0]?.id || "";
   });
+};
+
+/**
+ * 点击院区下拉时补拉一次数据，兼容默认工号未触发失焦的场景
+ */
+const handlePasswordOrgVisibleChange = (visible) => {
+  if (!visible) return;
+  loadPasswordOrgOptions();
 };
 
 /**
@@ -228,7 +236,7 @@ onBeforeUnmount(() => {
 
         <el-input size="large" placeholder="请输入工号" v-model="state.loginData.username" class="form-input" @blur="loadPasswordOrgOptions" @keyup.enter="handleUsernameEnter" />
         <el-input ref="passwordInputRef" size="large" placeholder="请输入密码" type="password" v-model="state.loginData.password" show-password class="form-input" @keyup.enter="loginFn" />
-        <el-select v-model="state.loginData.org_id" placeholder="请选择院区" clearable size="large" class="form-input">
+        <el-select v-model="state.loginData.org_id" placeholder="请选择院区" clearable size="large" class="form-input" @visible-change="handlePasswordOrgVisibleChange">
           <el-option v-for="item in passwordOrgOptions" :key="item.id" :label="item.orgName" :value="item.id" />
         </el-select>
 

@@ -67,6 +67,10 @@
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+        <template #printFlag="{ row }">
+          <el-tag v-if="row.printFlag == 1" type="success">已打印</el-tag>
+          <span v-else></span>
+        </template>
         <template #sampleTubeName="{ row }">
           <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
@@ -131,6 +135,7 @@ const query = reactive({
 });
 
 const columns = [
+  { prop: "printFlag", label: "打印状态", minWidth: 100 },
   { prop: "applyTime", label: "申请时间", minWidth: 160 },
   { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
@@ -207,7 +212,8 @@ const getTagCountData = async () => {
       applyDeptId: query.dept,
       status: 3, // 3-已采样
       inpIdList: query.inpIdList,
-      wardCode: query.wardCode
+      wardCode: query.wardCode,
+      keyword: query.keyword
     });
     if (res && res.data) {
       tagCount.value = res.data;

@@ -1,5 +1,5 @@
 <template>
-  <div class="header-tab-container bg-white py-[2px]" style="border-bottom: 1px solid #e5e6eb">
+  <div class="header-tab-container bg-white" style="border-bottom: 1px solid #e5e6eb">
     <div class="flex items-center gap-3">
       <!-- 左侧：下拉选择小组 -->
       <div class="flex items-center gap-2 pl-[20px] pr-[8px]" style="border-right: 1px solid #e5e6eb">
@@ -248,6 +248,10 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .header-tab-container {
+  height: 40px;
+  display: flex;
+  align-items: center;
+
   :deep(.el-tabs__header) {
     margin: 0;
     border-bottom: none;

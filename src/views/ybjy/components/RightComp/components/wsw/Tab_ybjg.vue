@@ -2,10 +2,6 @@
   <div class="h-full flex overflow-hidden p-[12px]">
     <!-- 左侧：主内容区域 -->
     <div class="flex-1 flex flex-col overflow-hidden">
-      <!-- 顶部：按钮群 -->
-      <div class="flex-shrink-0 py-[8px] pt-0">
-        <ButtonsComp :btn-config="btnConfig"></ButtonsComp>
-      </div>
       <!-- 中间：表格 -->
       <div class="flex-1 overflow-hidden pb-0">
         <ShowTable ref="tableRef" :columns="columnControls" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick" selectionWidth="30">
@@ -30,6 +26,12 @@
     </div>
     <!-- 新增项目弹框 -->
     <DialogAddItem ref="dialogAddItemRef" @success="handleAddItemSuccess" />
+
+    <Teleport to="#wsw-tabs-right-slot">
+      <div class="teleport-buttons-wrap">
+        <ButtonsComp :btn-config="btnConfig"></ButtonsComp>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -432,5 +434,14 @@ defineExpose({
   // &:active {
   //   background-color: #e8ecf1;
   // }
+}
+
+.teleport-buttons-wrap {
+  height: 40px;
+}
+
+.teleport-buttons-wrap :deep(.buttons-comp) {
+  height: 100%;
+  border-bottom: 0;
 }
 </style>

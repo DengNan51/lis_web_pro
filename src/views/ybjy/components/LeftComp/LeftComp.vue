@@ -52,7 +52,7 @@
         </el-collapse>
       </div>
       <div class="search-status-bar flex justify-between align-center px-[12px] py-[8px] pb-[0]">
-        <div class="search-status-list w-[100%] flex items-center flex-wrap gap-[12px]">
+        <div class="search-status-list w-[100%] flex flex-wrap gap-[12px] items-start">
           <!-- 多选 复选 -->
           <el-checkbox-group class="search-status-group flex-1 min-w-0" v-model="searchForm.status" size="default" @change="handleSearch">
             <el-checkbox :value="1" color="blue"><span class="text-[#3562EC]">检验中</span></el-checkbox>
@@ -150,17 +150,23 @@
                   <el-tooltip class="box-item" effect="dark" :content="getStatusTooltip(status)" raw-content placement="top-start">
                     <!-- <img v-if="status.id === 10" src="@/assets/image/ybcl_view/icons/发送成功.svg" alt="" /> -->
                     <span v-if="status.id === '12'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="w-[17px] h-[17px]" />
+                      <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="table-status-icon" />
                     </span>
                     <span v-else-if="status.id === '13'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/绿勾.svg" alt="" class="w-[17px] h-[17px]" />
+                      <img src="@/assets/image/ybcl_view/icons/绿勾.svg" alt="" class="table-status-icon" />
                     </span>
 
                     <span v-else-if="status.id === '9'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/智能审核通过.svg" alt="" class="w-[17px] h-[17px]" />
+                      <img src="@/assets/image/ybcl_view/icons/智能审核通过.svg" alt="" class="table-status-icon" />
                     </span>
                     <span v-else-if="status.id === '10'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="w-[17px] h-[17px]" />
+                      <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="table-status-icon" />
+                    </span>
+                    <span v-else-if="status.id === '14'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/回传失败.svg" alt="" class="table-status-icon" />
+                    </span>
+                    <span v-else-if="status.id === '15'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/报告生成失败.svg" alt="" class="table-status-icon" />
                     </span>
                     <div v-else class="divBox !w-[17px] !h-[17px]" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
                   </el-tooltip>
@@ -307,6 +313,18 @@
                       <span class="titleSpan">阴性</span>
                     </div>
                   </el-dropdown-item>
+                  <el-dropdown-item>
+                    <div class="downOtherIcons">
+                      <img src="@/assets/image/ybcl_view/icons/回传失败.svg" alt="" />
+                      <span class="titleSpan">回传报告失败</span>
+                    </div>
+                  </el-dropdown-item>
+                  <el-dropdown-item>
+                    <div class="downOtherIcons">
+                      <img src="@/assets/image/ybcl_view/icons/报告生成失败.svg" alt="" />
+                      <span class="titleSpan">生成报告失败</span>
+                    </div>
+                  </el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -437,7 +455,9 @@ const getStatusLabel = (statusId) => {
     10: "败", // 智审失败
     11: "印", // 打印
     12: "存", // 基本信息存在
-    13: "完" // 项目检验完成
+    13: "完", // 项目检验完成
+    14: "传", // 回传报告失败
+    15: "生" // 生成报告失败
   };
   return statusMap[statusId] || "";
 };
@@ -472,7 +492,9 @@ const getStatusClass = (statusId) => {
     10: "fu_statusStyle", // 智审失败
     11: "jyz_statusStyle", // 打印
     12: "jyz_statusStyle", // 基本信息存在
-    13: "chu_statusStyle" // 项目检验完成
+    13: "chu_statusStyle", // 项目检验完成
+    14: "delete_statusStyle", // 回传报告失败
+    15: "delete_statusStyle" // 生成报告失败
   };
   return classMap[statusId] || "jyz_statusStyle";
 };
@@ -853,11 +875,18 @@ const syncManualSampleNo = async () => {
   await fetchAutoSampleNo(receiveForm.sampleNo);
 };
 
+// 聚焦条码输入框，保证自动新增后可以直接扫码
+const focusBarcodeInput = () => {
+  nextTick(() => {
+    barcodeInputRef.value?.focus();
+  });
+};
+
 // 样本号输入框回车事件
 const handleSampleNoEnter = async () => {
   skipSampleNoBlurOnce.value = true;
   await syncManualSampleNo();
-  barcodeInputRef.value?.focus();
+  focusBarcodeInput();
 };
 
 // 样本号输入框失焦事件
@@ -878,6 +907,7 @@ const handleAutoIncrementChange = async (value) => {
     clearFilters(["barcode", "sampleNo"]);
     // 自动新增时生成样本号并回填
     await fetchAutoSampleNo();
+    focusBarcodeInput();
   } else {
     // 取消勾选：清空样本号框，避免仍显示预生成的号码
     clearFilters(["sampleNo"]);
@@ -1124,16 +1154,26 @@ const getCurrentSearchParams = () => {
   };
 };
 
-// 刷新列表并保持选中状态
-const refreshListAndKeepSelection = async (rowId) => {
-  if (!tableRef.value?.getList || !rowId) {
-    // 如果没有 rowId，直接调用普通刷新
-    await refreshList();
+// 刷新列表并保持左侧原有选中状态
+const refreshListAndKeepSelection = async (selectionState = {}) => {
+  if (!tableRef.value?.getList) {
     return;
   }
 
-  // 保存刷新前的选中行 ID 列表
-  const selectedIds = tableSelectedRows.value.map((row) => row.id);
+  let rowId = "";
+  let selectedIds = [];
+  if (typeof selectionState === "object" && selectionState) {
+    rowId = selectionState.rowId || "";
+    selectedIds = selectionState.selectedIds || [];
+  } else {
+    rowId = selectionState || "";
+    selectedIds = tableSelectedRows.value.map((row) => row.id);
+  }
+
+  if (!rowId && !selectedIds.length) {
+    await refreshList();
+    return;
+  }
 
   // 刷新列表并等待完成
   await refreshList(false);
@@ -1144,26 +1184,85 @@ const refreshListAndKeepSelection = async (rowId) => {
   // 再等待一帧，确保表格完全渲染
   await new Promise((resolve) => requestAnimationFrame(resolve));
 
-  // 恢复之前的多选勾选状态
-  if (selectedIds.length > 0 && tableRef.value?.tableData) {
-    tableRef.value.tableData.forEach((row) => {
-      if (selectedIds.includes(row.id)) {
-        tableRef.value?.elTableRef?.toggleRowSelection(row, true);
-      }
-    });
+  const tableData = tableRef.value?.tableData || [];
+  const existSelectedRows = selectedIds.length ? tableData.filter((row) => selectedIds.includes(row.id)) : [];
+
+  tableSelectedRows.value = existSelectedRows;
+  emit("selectionChange", existSelectedRows);
+
+  tableRef.value?.elTableRef?.clearSelection?.();
+  for (const row of existSelectedRows) {
+    tableRef.value?.elTableRef?.toggleRowSelection(row, true);
   }
 
-  // 从刷新后的数据中找到目标行
-  let targetRow = tableRef.value.tableData.find((row) => row.id === rowId);
+  if (!rowId) {
+    tableClickRow.value = null;
+    tableRef.value?.elTableRef?.setCurrentRow();
+    emit("rowClick", null);
+    ybBaseInfoRef.value?.clearForm();
+    return;
+  }
 
+  const targetRow = tableData.find((row) => row.id === rowId);
   if (targetRow) {
-    // 设置表格高亮
     await tableRef.value?.elTableRef?.setCurrentRow(targetRow);
-    // 确保当前编辑的行也被勾选
-    tableRef.value?.elTableRef?.toggleRowSelection(targetRow, true);
-    // 手动调用 handleRowClick 来触发完整的选中逻辑
+    if (!existSelectedRows.find((row) => row.id == targetRow.id)) {
+      tableRef.value?.elTableRef?.toggleRowSelection(targetRow, true);
+      tableSelectedRows.value = [...tableSelectedRows.value, targetRow];
+      emit("selectionChange", tableSelectedRows.value);
+    }
     await handleRowClick(targetRow);
+    return;
   }
+
+  // 当前高亮行不存在时，仅清空当前行，保留仍存在的多选勾选
+  tableClickRow.value = null;
+  tableRef.value?.elTableRef?.setCurrentRow();
+  emit("rowClick", null);
+  ybBaseInfoRef.value?.clearForm();
+};
+
+// 审核成功后自动定位到下一个未审核样本，提升连续审核效率
+const refreshListAndSelectNextUnaudited = async (currentRowId) => {
+  if (!tableRef.value?.getList) {
+    return;
+  }
+
+  const currentData = tableRef.value?.tableData || [];
+  const currentIndex = currentData.findIndex((row) => row.id == currentRowId);
+
+  await refreshList(false);
+  await nextTick();
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+
+  const tableData = tableRef.value?.tableData || [];
+  let targetRow = null;
+
+  if (currentIndex !== -1) {
+    for (let i = currentIndex + 1; i < tableData.length; i++) {
+      if (tableData[i]?.status != 4) {
+        targetRow = tableData[i];
+        break;
+      }
+    }
+  }
+
+  if (!targetRow) {
+    targetRow = tableData.find((row) => row?.status != 4);
+  }
+
+  if (!targetRow) {
+    clearCurrentSelectionState();
+    ybBaseInfoRef.value?.clearForm();
+    return;
+  }
+
+  tableSelectedRows.value = [targetRow];
+  emit("selectionChange", [targetRow]);
+  tableRef.value?.elTableRef?.clearSelection?.();
+  tableRef.value?.elTableRef?.setCurrentRow(targetRow);
+  tableRef.value?.elTableRef?.toggleRowSelection?.(targetRow, true);
+  await handleRowClick(targetRow);
 };
 
 const clearFilters = (arr = []) => {
@@ -1288,6 +1387,7 @@ const handleColumnOrderChange = async (newOrderedList) => {
 defineExpose({
   refreshList,
   refreshListAndKeepSelection,
+  refreshListAndSelectNextUnaudited,
   getCurrentSearchParams,
   clearBaseForm,
   clearFilters,
@@ -1301,7 +1401,7 @@ defineExpose({
 <style scoped lang="scss">
 .left-comp {
   :deep(.el-dropdown) {
-    height: 100%;
+    //height: 100%;
     //padding-top: 8px;
   }
 
@@ -1355,6 +1455,12 @@ defineExpose({
 
 .search-keyword {
   width: 270px;
+}
+
+.table-status-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
 }
 
 // 低分辨率时收紧左侧筛选区，避免顶部内容被挤出视口
@@ -1480,8 +1586,8 @@ defineExpose({
 
   //审核
   .shenhe_statusStyle {
-    color: #35a6ec;
-    background: #dbedff;
+    color: #fff;
+    background: #2ba471;
   }
 
   //复查

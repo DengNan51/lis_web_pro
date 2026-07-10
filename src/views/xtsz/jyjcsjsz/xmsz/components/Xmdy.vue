@@ -10,11 +10,16 @@
   <div class="h-full w-full flex flex-col">
     <div class="flex justify-start items-center mb-2">
       <el-button type="primary" @click="addBlankRow" :icon="Plus">新增</el-button>
-      <zy-button type="primary" @click="triggerSave">保存</zy-button>
+      <el-button type="primary" @click="triggerSave">保存</el-button>
       <el-button type="danger" plain @click="deleteSelected">删除</el-button>
     </div>
     <div class="flex-1 min-h-0">
       <ShowTable ref="tblRef" class="flex-1" :columns="columns" :pagination-is-show="false" :is-show-selection="true" :get-list-api="getListApi" @handleSelectionChange="onSelectionChange">
+        <template #type="{ row }">
+          <el-select v-model="row.type" placeholder="请选择" :disabled="!row._editable" style="width: 100%">
+            <el-option v-for="opt in typeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
+          </el-select>
+        </template>
         <template #content="{ row }">
           <el-input v-model="row.content" :disabled="!row._editable" placeholder="请输入短语内容" />
         </template>
@@ -38,16 +43,23 @@ const emits = defineEmits(["save"]);
 
 const tblRef = ref(null);
 const selectedRows = ref([]);
-const columns = [{ prop: "content", label: "短语内容", minWidth: 320 }];
+const columns = [
+  { prop: "type", label: "类型", minWidth: 120 },
+  { prop: "content", label: "短语内容", minWidth: 320 }
+];
+const typeOptions = [
+  { label: "备注", value: "0" },
+  { label: "结果", value: "1" }
+];
 
+// 查询项目短语列表，并补齐表格编辑态字段
 const getListApi = async (params) => {
   const pageNum = params?.currentPage || 1;
   const pageSize = params?.pageSize || 999;
   const keyword = "";
   const itemId = props.selectedId;
   const res = await xmsz_xmdy_getTableList({ pageNum, pageSize, keyword, itemId });
-  // 标记不可编辑
-  const records = res?.data?.records?.map((r) => ({ ...r, _editable: false })) || [];
+  const records = res?.data?.records?.map((r) => ({ ...r, type: r.type, _editable: false })) || [];
   return { code: res?.code ?? 200, data: { records, total: res?.data?.total ?? records.length } };
 };
 
@@ -55,7 +67,7 @@ const onSelectionChange = (rows) => {
   selectedRows.value = rows;
 };
 const addBlankRow = () => {
-  tblRef.value.tableData.push({ id: "", content: "", _editable: true });
+  tblRef.value.tableData.push({ id: "", type: "0", content: "", _editable: true });
 };
 const reset = () => {
   tblRef.value?.getList({}, true);
@@ -74,7 +86,8 @@ const deleteSelected = async () => {
 };
 const triggerSave = async () => {
   const rows = cloneDeep(tblRef.value.tableData || []);
-  const payload = rows.filter((r) => (r.content ?? "").trim() !== "").map((r) => ({ id: r.id || null, itemId: props.selectedId, content: r.content }));
+  // 仅保存已填写内容的短语，并带上后端新增的类型字段
+  const payload = rows.filter((r) => (r.content ?? "").trim() !== "").map((r) => ({ id: r.id || null, itemId: props.selectedId, type: r.type, content: r.content }));
   if (!payload.length) return ElMessage.warning("无可保存数据");
   try {
     const res = await xmsz_xmdy_save(payload);
