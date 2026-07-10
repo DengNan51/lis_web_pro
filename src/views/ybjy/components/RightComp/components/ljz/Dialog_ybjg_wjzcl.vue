@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="dialogVisible" title="危急值处理" width="90%" :close-on-click-modal="false" @close="handleClose">
+  <el-dialog v-model="dialogVisible" title="危急值处理" width="90%" :close-on-click-modal="false" @closed="handleClosed">
     <!-- 全局筛选条件：检验组和检验日期 -->
     <div class="flex items-center gap-4 mb-4">
       <div class="flex items-center gap-2">
@@ -115,6 +115,7 @@ import {
 import {
   getCurrentUserCheckGroup //获取当前用户检查小组
 } from "@/api/server/ybjy/ybjy_left_yb.js";
+const emit = defineEmits(["close"]);
 defineOptions({
   name: "Dialog_ybjg_wjzcl"
 });
@@ -542,6 +543,13 @@ const handleSubmit = async () => {
 // 关闭弹窗
 const handleClose = () => {
   dialogVisible.value = false;
+};
+
+/**
+ * 弹窗关闭后重置状态，并通知父组件继续处理后续流程
+ */
+const handleClosed = () => {
+  dialogVisible.value = false;
   reportTableRef.value?.elTableRef?.clearSelection?.();
   reportTableRef.value?.elTableRef?.setCurrentRow?.(null);
   phoneTableRef.value?.elTableRef?.clearSelection?.();
@@ -570,6 +578,7 @@ const handleClose = () => {
     telephoneNotificationStatus: "1" // 默认为通知成功
   });
   reportId.value = "";
+  emit("close");
 };
 
 // 打开弹窗
