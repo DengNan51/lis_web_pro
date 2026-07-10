@@ -130,10 +130,13 @@ const diagnosisDefaults = computed(() => {
   return [{ name: form.diagName, displayLabel: form.diagName }];
 });
 
+// 获取当前时间，统一用于新增态默认时间字段
+const getCurrentDateTime = () => dayjs().format("YYYY-MM-DD HH:mm:ss");
+
 // 空表单模板（用于清空或重置表单）- 使用后端返回字段名
 const emptyForm = {
   labApplyId: "", // 样本表id
-  inspectionTime: dayjs().format("YYYY-MM-DD HH:mm:ss"), // 检验日期 默认当日
+  inspectionTime: getCurrentDateTime(), // 检验日期 默认当日
   sampleNo: "", // 样本号
   barCode: "", // 条码号
   sampleType: "", // 样本类型
@@ -638,7 +641,8 @@ const initAddForm = async () => {
   Object.keys(form).forEach((key) => {
     form[key] = emptyForm[key];
   });
-  form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
+  form.inspectionTime = getCurrentDateTime();
+  form.acceptTime = getCurrentDateTime();
   getPyAndRemake();
 
   // 新增时自动赋值最大样本号
@@ -662,7 +666,10 @@ watch(
 
       // 如果是编辑状态且检验日期为空，设置默认值为当日
       if (newVal.newlyData === 1 && !form.inspectionTime) {
-        form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
+        form.inspectionTime = getCurrentDateTime();
+      }
+      if (newVal.newlyData === 1 && !form.acceptTime) {
+        form.acceptTime = getCurrentDateTime();
       }
       await getGroupDictList(["cgjy_025", "wswjy_025"], props.groupId);
       getPyAndRemake()
