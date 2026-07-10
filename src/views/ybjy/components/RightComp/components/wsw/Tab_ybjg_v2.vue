@@ -7,7 +7,8 @@
       </div>
 
       <!-- 中间：大输入框 -->
-      <div class="flex-1 overflow-hidden pb-0 flex">
+      <div class="flex-1 overflow-hidden pb-0 flex flex-col">
+        <div class="font-semibold mb-[8px]">标题</div>
         <el-input
           ref="inputRef"
           v-model="inputValue"
