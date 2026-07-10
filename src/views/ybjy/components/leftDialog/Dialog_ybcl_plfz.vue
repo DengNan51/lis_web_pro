@@ -5,7 +5,7 @@ import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { getCurrentUserCheckGroup, getUserListByGroup, ybjy_left_batchCopyProjectQuery, ybjy_left_batchCopyQuery, ybjy_left_batchCopySave } from "@/api/server/ybjy/ybjy_left_yb.js";
+import { getCurrentUserCheckGroup, ybjy_left_batchCopyProjectQuery, ybjy_left_batchCopyQuery, ybjy_left_batchCopySave } from "@/api/server/ybjy/ybjy_left_yb.js";
 
 const props = defineProps({
   groupId: {
@@ -50,6 +50,7 @@ const getDefaultProcessForm = () => {
   return {
     reason: "",
     operator: "",
+    operatorName: "",
     password: ""
   };
 };
@@ -81,34 +82,24 @@ const groupOptions = ref([]);
 
 const reasonTypeOptions = ref([{ label: "请选择", value: "" }]);
 
-const operatorDefaults = ref([]);
-
 /**
- * 计算说明：拼接操作人下拉显示文案
+ * 计算说明：读取当前登录用户
  */
-const getOperatorLabel = (item) => {
-  const userCode = item?.userCode || item?.code || item?.username || "";
-  const userName = item?.name || item?.nickname || "";
-  if (userCode && userName) {
-    return `${userCode} ${userName}`;
+const getCurrentUser = () => {
+  let userInfo = {};
+  try {
+    userInfo = JSON.parse(localStorage.getItem("user-info") || "{}");
+  } catch (error) {
+    userInfo = {};
   }
-  return userCode || userName;
-};
-
-/**
- * 获取操作人下拉数据
- */
-const getOperatorUserList = async (data) => {
-  const res = await getUserListByGroup(data);
-  const records = Array.isArray(res?.data?.records) ? res.data.records : [];
-  if (!res.data) {
-    res.data = {};
-  }
-  res.data.records = records.map((item) => ({
-    ...item,
-    displayName: getOperatorLabel(item)
-  }));
-  return res;
+  const userData = userInfo?.data || {};
+  const userCode = userData.userCode ?? userData.code ?? userData.username ?? "";
+  const userName = userData.name ?? userData.nickname ?? userData.username ?? "";
+  return {
+    id: userData.user_id ?? userData.userId ?? userData.id ?? "",
+    name: userName,
+    displayName: userCode && userName ? `${userCode} ${userName}` : userCode || userName
+  };
 };
 
 /**
@@ -169,32 +160,14 @@ const processFormConfig = computed(() => {
       attrs: { type: "textarea", rows: 4, placeholder: "请输入" }
     },
     {
-      type: "search-select-val",
+      type: "input",
       label: "操作人",
       span: 24,
-      prop: "operator",
+      prop: "operatorName",
       labelPosition: "left",
       attrs: {
-        placeholder: "请选择",
-        clearable: true,
-        httpFn: getOperatorUserList,
-        sendData: { status: 1, isAudit: 1 },
-        label: "displayName",
-        value: "id",
-        listName: "records",
-        pageSizeKey: "pageSize",
-        pageKey: "pageNum",
-        includeKeyword: true,
-        defaults: operatorDefaults.value
-      },
-      events: {
-        change: (value, item) => {
-          if (!item) {
-            operatorDefaults.value = [];
-            return;
-          }
-          operatorDefaults.value = [item];
-        }
+        readonly: true,
+        placeholder: "当前用户"
       }
     },
     {
@@ -542,8 +515,8 @@ const handleSave = async () => {
     ElMessage.warning("请先查询并带入复制信息");
     return;
   }
-  if (!processForm.operator || !processForm.password) {
-    ElMessage.warning("请选择操作人并输入密码");
+  if (!processForm.operator) {
+    ElMessage.warning("未获取到当前操作人");
     return;
   }
   try {
@@ -566,9 +539,12 @@ const handleSave = async () => {
  * 打开弹窗
  */
 const open = (data) => {
+  const currentUser = getCurrentUser();
   dialogData.value = data;
   Object.assign(ruleForm, getDefaultRuleForm());
   Object.assign(processForm, getDefaultProcessForm());
+  processForm.operator = currentUser.id || "";
+  processForm.operatorName = currentUser.displayName || "";
   tableData.value = [];
   resetCopyOptions();
   resetProjectSelect();
@@ -660,12 +636,6 @@ defineExpose({ open });
           <div class="side-section side-section--bottom">
             <div class="section-title">处理信息</div>
             <CustomForm :form-data="processForm" :form-config="processFormConfig" label-width="72px" class="side-form">
-              <template #label-operator>
-                <span class="required-label">操作人</span>
-              </template>
-              <template #label-password>
-                <span class="required-label">密码</span>
-              </template>
             </CustomForm>
           </div>
         </div>
