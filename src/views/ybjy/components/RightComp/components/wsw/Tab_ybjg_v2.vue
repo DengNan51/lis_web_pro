@@ -9,6 +9,7 @@
       <!-- 中间：大输入框 -->
       <div class="flex-1 overflow-hidden pb-0 flex">
         <el-input
+          ref="inputRef"
           v-model="inputValue"
           type="textarea"
           :autosize="false"
@@ -84,6 +85,7 @@ const tableRef = ref();
 const dialogAddItemRef = ref();
 const dialogTemplateQuoteRef = ref();
 const dialogTemplateManageRef = ref();
+const inputRef = ref();
 const inputValue = ref("");
 
 // 编辑状态管理
@@ -310,7 +312,27 @@ const handleAddItemSuccess = async () => {
  * 模板引用双击后写入父组件输入框
  */
 const handleTemplateQuoteSelect = (item) => {
-  inputValue.value = item?.label || "";
+  const insertText = item?.label || "";
+  if (!insertText) {
+    return;
+  }
+  const textareaRef = inputRef.value?.textarea;
+  if (!textareaRef) {
+    inputValue.value = inputValue.value ? `${inputValue.value}\n${insertText}` : insertText;
+    return;
+  }
+  const start = textareaRef.selectionStart || 0;
+  const end = textareaRef.selectionEnd || start;
+  const beforeText = inputValue.value.slice(0, start);
+  const afterText = inputValue.value.slice(end);
+  const isLineStart = start == 0 || inputValue.value.charAt(start - 1) == "\n";
+  const content = `${isLineStart ? "" : "\n"}${insertText}`;
+  inputValue.value = `${beforeText}${content}${afterText}`;
+  nextTick(() => {
+    const cursor = beforeText.length + content.length;
+    textareaRef.focus();
+    textareaRef.setSelectionRange(cursor, cursor);
+  });
 };
 
 // ========== 单元格编辑功能 ==========
