@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="dialogVisible" title="危急值处理" width="90%" :close-on-click-modal="false" @closed="handleClosed">
+  <el-dialog v-model="dialogVisible" title="危急值处理" width="90%" :close-on-click-modal="false" @closed="handleClose">
     <!-- 全局筛选条件：检验组和检验日期 -->
     <div class="flex items-center gap-4 mb-4">
       <div class="flex items-center gap-2">
@@ -540,15 +540,10 @@ const handleSubmit = async () => {
   }
 };
 
-// 关闭弹窗
-const handleClose = () => {
-  dialogVisible.value = false;
-};
-
 /**
  * 弹窗关闭后重置状态，并通知父组件继续处理后续流程
  */
-const handleClosed = () => {
+const handleClose = () => {
   dialogVisible.value = false;
   reportTableRef.value?.elTableRef?.clearSelection?.();
   reportTableRef.value?.elTableRef?.setCurrentRow?.(null);
