@@ -1222,6 +1222,49 @@ const refreshListAndKeepSelection = async (selectionState = {}) => {
   ybBaseInfoRef.value?.clearForm();
 };
 
+// 审核成功后自动定位到下一个未审核样本，提升连续审核效率
+const refreshListAndSelectNextUnaudited = async (currentRowId) => {
+  if (!tableRef.value?.getList) {
+    return;
+  }
+
+  const currentData = tableRef.value?.tableData || [];
+  const currentIndex = currentData.findIndex((row) => row.id == currentRowId);
+
+  await refreshList(false);
+  await nextTick();
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+
+  const tableData = tableRef.value?.tableData || [];
+  let targetRow = null;
+
+  if (currentIndex !== -1) {
+    for (let i = currentIndex + 1; i < tableData.length; i++) {
+      if (tableData[i]?.status != 4) {
+        targetRow = tableData[i];
+        break;
+      }
+    }
+  }
+
+  if (!targetRow) {
+    targetRow = tableData.find((row) => row?.status != 4);
+  }
+
+  if (!targetRow) {
+    clearCurrentSelectionState();
+    ybBaseInfoRef.value?.clearForm();
+    return;
+  }
+
+  tableSelectedRows.value = [targetRow];
+  emit("selectionChange", [targetRow]);
+  tableRef.value?.elTableRef?.clearSelection?.();
+  tableRef.value?.elTableRef?.setCurrentRow(targetRow);
+  tableRef.value?.elTableRef?.toggleRowSelection?.(targetRow, true);
+  await handleRowClick(targetRow);
+};
+
 const clearFilters = (arr = []) => {
   // 清空指定属性的值
   if (arr.length > 0) {
@@ -1344,6 +1387,7 @@ const handleColumnOrderChange = async (newOrderedList) => {
 defineExpose({
   refreshList,
   refreshListAndKeepSelection,
+  refreshListAndSelectNextUnaudited,
   getCurrentSearchParams,
   clearBaseForm,
   clearFilters,
