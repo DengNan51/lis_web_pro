@@ -61,7 +61,7 @@
       </div>
     </div>
 
-    <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
+    <div class="flex items-center justify-between flex-wrap gap-2 p-[12px] pb-[0]">
       <!-- 操作按钮组 -->
       <div class="flex items-center gap-[12px]">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
@@ -213,10 +213,10 @@ const pdfPrintMethods = {
 
 const colorTag = ref([
   // { color: "#E37318", text: "打印失败" },
-  { color: "#2BA471", text: "条码已确认" },
+  // { color: "#2BA471", text: "条码已确认" },
   { color: "#8B8B8B", text: "已取消" },
   { color: "#E6A23C", text: "部分作废" },
-  { color: "#D54941", text: "条码作废" }
+  { color: "#D54941", text: "条码作废" },
 ]);
 
 // 行样式函数 - 根据状态设置文字颜色，优先级：作废 > 部分作废 > 取消 > 确认
