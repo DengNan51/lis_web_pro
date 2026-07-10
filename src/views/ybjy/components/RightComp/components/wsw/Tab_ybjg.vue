@@ -26,18 +26,12 @@
     </div>
     <!-- 新增项目弹框 -->
     <DialogAddItem ref="dialogAddItemRef" @success="handleAddItemSuccess" />
-
-    <!-- 模板引用弹框 -->
-    <DialogYbjgTemplateQuote ref="dialogTemplateQuoteRef" />
-    <!-- 模板维护弹框 -->
-    <DialogYbjgTemplateManage ref="dialogTemplateManageRef" />
-
-    <Teleport to="#wsw-tabs-right-slot">
-      <div class="teleport-buttons-wrap">
-        <ButtonsComp :btn-config="btnConfig"></ButtonsComp>
-      </div>
-    </Teleport>
   </div>
+  <Teleport to="#wsw-tabs-right-slot">
+    <div class="teleport-buttons-wrap">
+      <ButtonsComp :btn-config="btnConfig"></ButtonsComp>
+    </div>
+  </Teleport>
 </template>
 
 <script setup>
@@ -48,8 +42,6 @@ import { ArrowDown, ArrowUp, Minus, Rank } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import ButtonsComp from "../../../ButtonsComp/ButtonsComp.vue";
 import DialogAddItem from "./Dialog_ybjg_addItem.vue";
-import DialogYbjgTemplateQuote from "./Dialog_ybjg_template_quote.vue";
-import DialogYbjgTemplateManage from "./Dialog_ybjg_template_manage.vue";
 import {
   ybjg_list, //一般结果列表
   ybjg_save, //一般结果保存
@@ -89,8 +81,6 @@ const columnControls = ref([
 
 const tableRef = ref();
 const dialogAddItemRef = ref();
-const dialogTemplateQuoteRef = ref();
-const dialogTemplateManageRef = ref();
 
 // 编辑状态管理
 const editingCellId = ref(null); // 当前正在编辑的行 ID
@@ -129,20 +119,6 @@ const btnConfig = ref([
     label: "下移",
     plain: true,
     onClick: () => handleAction("下移"),
-    disabled: props.sampleData?.status !== 1 ? true : false
-  },
-  {
-    label: "模板引用",
-    type: "primary",
-    plain: true,
-    onClick: () => handleAction("模板引用"),
-    disabled: props.sampleData?.status !== 1 ? true : false
-  },
-  {
-    label: "模板维护",
-    type: "primary",
-    plain: true,
-    onClick: () => handleAction("模板维护"),
     disabled: props.sampleData?.status !== 1 ? true : false
   }
 ]);
@@ -245,12 +221,6 @@ const handleAction = (action) => {
       break;
     case "下移":
       handleMoveRow("down");
-      break;
-    case "模板引用":
-      dialogTemplateQuoteRef.value?.open(props.sampleData, props.groupId);
-      break;
-    case "模板维护":
-      dialogTemplateManageRef.value?.open(props.sampleData, props.groupId);
       break;
     default:
       ElMessage.info(`执行操作: ${action}`);
