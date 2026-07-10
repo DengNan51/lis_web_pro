@@ -93,6 +93,10 @@
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :isLoading="true" :columns="columns" :pageSize="100" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+        <template #printFlag="{ row }">
+          <el-tag v-if="row.printFlag == 1" type="success">已打印</el-tag>
+          <span v-else></span>
+        </template>
         <template #sampleTubeName="{ row }">
           <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
@@ -169,6 +173,7 @@ const query = reactive({
   wardCode: ""
 });
 const columns = [
+  { prop: "printFlag", label: "打印状态", minWidth: 100 },
   { prop: "patientId", label: "登记号", minWidth: 120 },
   { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
