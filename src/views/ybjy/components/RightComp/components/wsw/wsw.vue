@@ -17,29 +17,29 @@
     <div class="flex-1 overflow-hidden flex">
       <!-- 左边内容 -->
       <div class="wsw-left-panel flex-1 overflow-hidden flex flex-col">
-           <!-- 动态组件内容 -->
-      <div class="flex-1 overflow-hidden">
-        <component ref="currentTabComponentRef" v-if="currentTabComponent" :is="currentTabComponent" :sample-data="props.sampleData" :show-graph-info="props.showGraphInfo" :group-id="props.groupId" :wjzclBeforeConfirm="wjzclBeforeConfirm"/>
-      </div>
+        <!-- 动态组件内容 -->
+        <div class="flex-1 overflow-hidden">
+          <component ref="currentTabComponentRef" v-if="currentTabComponent" :is="currentTabComponent" :sample-data="props.sampleData" :show-graph-info="props.showGraphInfo" :group-id="props.groupId" :wjzclBeforeConfirm="wjzclBeforeConfirm" />
+        </div>
 
-      <!-- 统一的细菌评语/审核意见组件 - 除一般结果、历史对比、相关医嘱报告外显示 -->
-      <!--<XjpyAndShyj-->
-      <!--  v-if="shouldShowXjpyAndShyj"-->
-      <!--  v-model:germComment="xjForm.germComment"-->
-      <!--  v-model:resistance="xjForm.resistance"-->
-      <!--  v-model:auditComment="xjForm.auditComment"-->
-      <!--  :operatorUser="xjForm.operatorUser"-->
-      <!--  :operator-time="xjForm.operatorTime"-->
-      <!--  :resistance-options="resistanceOptions"-->
-      <!--  @save-germComment="handleSaveComment"-->
-      <!--  @save-auditComment="handleSaveReview"-->
-      <!--  class="wsw-xjpy-panel"-->
-      <!--/>-->
+        <!-- 统一的细菌评语/审核意见组件 - 除一般结果、历史对比、相关医嘱报告外显示 -->
+        <!--<XjpyAndShyj-->
+        <!--  v-if="shouldShowXjpyAndShyj"-->
+        <!--  v-model:germComment="xjForm.germComment"-->
+        <!--  v-model:resistance="xjForm.resistance"-->
+        <!--  v-model:auditComment="xjForm.auditComment"-->
+        <!--  :operatorUser="xjForm.operatorUser"-->
+        <!--  :operator-time="xjForm.operatorTime"-->
+        <!--  :resistance-options="resistanceOptions"-->
+        <!--  @save-germComment="handleSaveComment"-->
+        <!--  @save-auditComment="handleSaveReview"-->
+        <!--  class="wsw-xjpy-panel"-->
+        <!--/>-->
       </div>
       <!-- 右边图片 -->
       <div v-if="props.showGraphInfo && shouldShowXjpyAndShyj" class="right w-[300px] ml-2 h-full overflow-hidden">
-      <ImageComp :image-list="imageList" />
-    </div>
+        <ImageComp :image-list="imageList" />
+      </div>
     </div>
   </div>
 </template>
@@ -58,7 +58,7 @@ import {
   shyj_resistanceList //审核意见 耐药表型 下拉框列表
 } from "@/api/server/ybjy/ybjy_right_wsw.js";
 import {
-  ybjy_ty_ybjg_picture,//图片
+  ybjy_ty_ybjg_picture, //图片
   getGroupSystemCodesApi //获取历史对比显示配置
 } from "@/api/server/ybjy/ybjy_right_ljz.js";
 import XjpyAndShyj from "./xjpy_and_shyj.vue";
@@ -104,7 +104,7 @@ const imageList = ref([
   {
     id: "4",
     name: "WNB",
-    url:sampleImg
+    url: sampleImg
   }
 ]);
 // 加载图片列表
@@ -160,9 +160,7 @@ const refreshResistanceOptions = async () => {
       return;
     }
     const list = Array.isArray(res?.data) ? res.data : [];
-    resistanceOptions.value = list
-      .map((it) => ({ code: it?.code ?? "", name: it?.name ?? "" }))
-      .filter((it) => it.code || it.name);
+    resistanceOptions.value = list.map((it) => ({ code: it?.code ?? "", name: it?.name ?? "" })).filter((it) => it.code || it.name);
   } catch (e) {
     console.error("获取耐药表型下拉失败:", e);
     resistanceOptions.value = [];
@@ -186,9 +184,14 @@ const dynamicTabsLoaded = ref(false);
 
 // 标签页配置（基础tab固定；4个动态tab由接口返回控制显示）
 const baseTabList = [
+  // {
+  //   name: "ybjg",
+  //   label: "检验结果",
+  //   component: defineAsyncComponent(() => import("./Tab_ybjg.vue"))
+  // },
   {
     name: "ybjg",
-    label: "检验结果",
+    label: "一般结果",
     component: defineAsyncComponent(() => import("./Tab_ybjg_v2.vue"))
   },
   {
@@ -227,7 +230,7 @@ const tabList = computed(() => {
   return baseTabList.filter((t) => {
     if (!t || !t.component) return false;
     // 历史对比根据接口返回值控制显隐
-    if (t.name === 'lsdb') {
+    if (t.name === "lsdb") {
       return isShow_lsdb.value;
     }
     // 动态标签页根据接口返回的类型显示
@@ -249,13 +252,13 @@ const currentTabComponent = computed(() => {
 const getXtcsDicts = async () => {
   try {
     const res = await getGroupSystemCodesApi({
-      codes: ['wswjy_017'], // 参数编码（固定值）微生物使用相同编码
+      codes: ["wswjy_017"], // 参数编码（固定值）微生物使用相同编码
       testGroupId: props.groupId
     });
     // '0' 隐藏, '1' 显示
-    isShow_lsdb.value = res?.data.wswjy_017.paramValue === '1';
+    isShow_lsdb.value = res?.data.wswjy_017.paramValue === "1";
   } catch (error) {
-    console.error('获取历史对比配置失败:', error);
+    console.error("获取历史对比配置失败:", error);
     isShow_lsdb.value = false; // 默认隐藏
   }
 };
@@ -370,10 +373,8 @@ const handleSaveComment = async (payloadFromChild) => {
     const payload = {
       id: xjForm.id ?? null,
       germComment: payloadFromChild.germComment,
-      sampleId : props.sampleData?.id ?? null,
-      resistance: Array.isArray(payloadFromChild.resistance)
-        ? payloadFromChild.resistance.map((r) => ({ code: r?.code ?? "", name: r?.name ?? "" })).filter((r) => r.code || r.name)
-        : []
+      sampleId: props.sampleData?.id ?? null,
+      resistance: Array.isArray(payloadFromChild.resistance) ? payloadFromChild.resistance.map((r) => ({ code: r?.code ?? "", name: r?.name ?? "" })).filter((r) => r.code || r.name) : []
     };
 
     const res = await xjpy_save(payload);
@@ -395,7 +396,7 @@ const handleSaveReview = async (payloadFromChild) => {
     const payload = {
       id: xjForm.auditId ?? null,
       auditComment: payloadFromChild.auditComment,
-      sampleId : props.sampleData?.id ?? null,
+      sampleId: props.sampleData?.id ?? null
     };
 
     const res = await shyj_save(payload);
@@ -416,10 +417,9 @@ const handleTabChange = (tabName) => {
   // 切换到需要显示XjpyAndShyj的标签页时，刷新数据
   if (!HIDE_XJPY_TABS.includes(tabName)) {
     refreshXjpyAndShyj();
-    loadImageList()
+    loadImageList();
   }
 };
-
 
 // 添加数据刷新的watch
 watch(
@@ -429,7 +429,7 @@ watch(
     if (props.sampleData?.id) {
       refreshResistanceOptions();
       refreshXjpyAndShyj();
-      loadImageList()
+      loadImageList();
     }
   }
 );
@@ -441,7 +441,7 @@ onMounted(async () => {
   refreshResistanceOptions();
   refreshTabTypes();
   refreshXjpyAndShyj();
-  loadImageList()
+  loadImageList();
 });
 
 // 暴露引用和方法（供 WebSocket 使用）
@@ -449,7 +449,7 @@ const currentTabComponentRef = ref();
 const tabYbjgRef = computed(() => currentTabComponentRef.value);
 const tabYmJdRef = computed(() => {
   // 当前激活的 tab 是 ym_jd 时，返回其组件引用
-  return activeTab.value === 'ym_jd' ? currentTabComponentRef.value : null;
+  return activeTab.value === "ym_jd" ? currentTabComponentRef.value : null;
 });
 
 defineExpose({
@@ -513,8 +513,8 @@ defineExpose({
   z-index: 20;
 }
 
-.right{
-  border-left: 1px solid #E7E7E7;
-  background: #F9FAFB;
+.right {
+  border-left: 1px solid #e7e7e7;
+  background: #f9fafb;
 }
 </style>
