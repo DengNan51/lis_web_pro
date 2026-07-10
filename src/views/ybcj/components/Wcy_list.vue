@@ -63,12 +63,12 @@
 
     <div class="flex items-center justify-between flex-wrap gap-2 p-[12px] pb-[0]">
       <!-- 操作按钮组 -->
-      <div class="flex items-center gap-[12px]">
-        <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
-        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
-        <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
+      <div class="flex items-center gap-[8px]">
+        <el-button class="!m-0" type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
+        <el-button class="!m-0" type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
+        <el-button class="!m-0" type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
+        <!--<el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>-->
+        <!--<el-button @click="handleStatusChange('print_tm')">打印条码</el-button>-->
         <!-- <el-button @click="handleStatusChange('apply')">申请单</el-button> -->
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
         <!--<el-button type="primary" @click="synchronizeData()">同步</el-button>-->
