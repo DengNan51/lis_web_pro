@@ -61,14 +61,14 @@
       </div>
     </div>
 
-    <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
+    <div class="flex items-center justify-between flex-wrap gap-2 p-[12px] pb-[0]">
       <!-- 操作按钮组 -->
-      <div class="flex items-center gap-[12px]">
-        <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
-        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
-        <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
+      <div class="flex items-center gap-[8px]">
+        <el-button class="!m-0" type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
+        <el-button class="!m-0" type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
+        <el-button class="!m-0" type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
+        <!--<el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>-->
+        <!--<el-button @click="handleStatusChange('print_tm')">打印条码</el-button>-->
         <!-- <el-button @click="handleStatusChange('apply')">申请单</el-button> -->
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
         <!--<el-button type="primary" @click="synchronizeData()">同步</el-button>-->
@@ -93,6 +93,10 @@
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
       <ShowTable ref="tableRef" :isLoading="true" :columns="columns" :pageSize="100" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+        <template #printFlag="{ row }">
+          <el-tag v-if="row.printFlag == 1" type="success">已打印</el-tag>
+          <span v-else></span>
+        </template>
         <template #sampleTubeName="{ row }">
           <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
@@ -169,6 +173,7 @@ const query = reactive({
   wardCode: ""
 });
 const columns = [
+  { prop: "printFlag", label: "打印状态", minWidth: 100 },
   { prop: "patientId", label: "登记号", minWidth: 120 },
   { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
@@ -213,10 +218,10 @@ const pdfPrintMethods = {
 
 const colorTag = ref([
   // { color: "#E37318", text: "打印失败" },
-  { color: "#2BA471", text: "条码已确认" },
+  // { color: "#2BA471", text: "条码已确认" },
   { color: "#8B8B8B", text: "已取消" },
   { color: "#E6A23C", text: "部分作废" },
-  { color: "#D54941", text: "条码作废" }
+  { color: "#D54941", text: "条码作废" },
 ]);
 
 // 行样式函数 - 根据状态设置文字颜色，优先级：作废 > 部分作废 > 取消 > 确认
