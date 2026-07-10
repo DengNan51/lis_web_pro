@@ -82,7 +82,7 @@
 
 <script setup>
 import { computed, nextTick, ref, watch } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown, ArrowUp, Search } from "@element-plus/icons-vue";
 import {
   microTemplateDelete,
@@ -273,19 +273,30 @@ const handleDeleteCategory = async () => {
     ElMessage.warning("请先选择分类");
     return;
   }
-  if (typeof currentCategoryId.value != "number") {
-    categoryList.value = categoryList.value.filter((item) => item.id != currentCategoryId.value);
-    currentCategoryId.value = categoryList.value[0]?.id || "";
+  try {
+    await ElMessageBox.confirm("删除分类后，该分类下的所有结果描述也会一并删除，确定删除吗？", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
+    if (typeof currentCategoryId.value != "number") {
+      categoryList.value = categoryList.value.filter((item) => item.id != currentCategoryId.value);
+      currentCategoryId.value = categoryList.value[0]?.id || "";
+      categoryEditId.value = "";
+      itemList.value = [];
+      currentItemId.value = "";
+      await loadItemList();
+      return;
+    }
+    await microTemplateDelete({
+      ids: [currentCategoryId.value]
+    });
+    ElMessage.success("删除成功");
     categoryEditId.value = "";
-    await loadItemList();
-    return;
+    await loadCategoryList();
+  } catch {
+    ElMessage.info("已取消删除");
   }
-  await microTemplateDelete({
-    ids: [currentCategoryId.value]
-  });
-  ElMessage.success("删除成功");
-  categoryEditId.value = "";
-  await loadCategoryList();
 };
 
 // 分类上移下移
