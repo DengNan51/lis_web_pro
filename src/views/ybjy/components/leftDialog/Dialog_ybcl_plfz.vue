@@ -48,7 +48,6 @@ const getDefaultRuleForm = () => {
  */
 const getDefaultProcessForm = () => {
   return {
-    selectedReasonType: "",
     reason: "",
     operator: "",
     password: ""
@@ -160,15 +159,7 @@ const ruleFormConfig = computed(() => {
  */
 const processFormConfig = computed(() => {
   return [
-    {
-      type: "select",
-      label: "原因类型",
-      span: 24,
-      prop: "selectedReasonType",
-      labelPosition: "left",
-      options: reasonTypeOptions.value,
-      attrs: { placeholder: "请选择" }
-    },
+
     {
       type: "input",
       label: "原因",
@@ -396,7 +387,6 @@ const handleSourceSampleRangeBlur = () => {
 const getBatchCopySaveParams = () => {
   return {
     ...getBatchCopyQueryParams(),
-    reasonType: processForm.selectedReasonType,
     reason: processForm.reason,
     operatorId: processForm.operator,
     password: processForm.password
