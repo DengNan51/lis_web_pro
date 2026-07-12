@@ -242,9 +242,9 @@ defineExpose({
 }
 
 .template-category-item.is-active {
-  border-left-color: #409eff;
-  color: #409eff;
-  background: #f5f9ff;
+  border-left-color: var(--el-color-primary);
+  color: var(--el-color-primary);
+  background: var(--el-color-primary-light-9);
   font-weight: 600;
 }
 
