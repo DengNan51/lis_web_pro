@@ -13,15 +13,31 @@
           </div>
         </template>
         <template #photoFile>
-          <el-upload class="avatar-uploader" action="" :auto-upload="false" :show-file-list="false" accept="image/*" @change="onAvatarChange">
-            <img v-if="formData.photoFileUrl" :src="formData.photoFileUrl" class="w-[120px] h-[120px] object-cover rounded" />
-            <div v-else class="w-[120px] h-[120px] border border-dashed border-[#e5e6eb] rounded flex items-center justify-center text-[#999]">点击上传图片</div>
+          <div v-if="formData.photoFileUrl" class="flex items-start gap-2">
+            <el-image
+              :src="formData.photoFileUrl"
+              :preview-src-list="[formData.photoFileUrl]"
+              fit="cover"
+              class="w-[120px] h-[120px] rounded cursor-pointer"
+            />
+            <el-button type="danger" link @click="removePhoto">删除</el-button>
+          </div>
+          <el-upload v-else class="avatar-uploader" action="" :auto-upload="false" :show-file-list="false" accept="image/*" @change="onAvatarChange">
+            <div class="w-[120px] h-[120px] border border-dashed border-[#e5e6eb] rounded flex items-center justify-center text-[#999]">点击上传图片</div>
           </el-upload>
         </template>
         <template #signatureFile>
-          <el-upload class="avatar-uploader" action="" :auto-upload="false" :show-file-list="false" accept="image/*" @change="onSignChange">
-            <img v-if="formData.signatureFile" :src="formData.signatureFile" class="w-[120px] h-[120px] object-cover rounded" />
-            <div v-else class="w-[120px] h-[120px] border border-dashed border-[#e5e6eb] rounded flex items-center justify-center text-[#999]">点击上传图片</div>
+          <div v-if="formData.signatureFile" class="flex items-start gap-2">
+            <el-image
+              :src="formData.signatureFile"
+              :preview-src-list="[formData.signatureFile]"
+              fit="cover"
+              class="w-[120px] h-[120px] rounded cursor-pointer"
+            />
+            <el-button type="danger" link @click="removeSignature">删除</el-button>
+          </div>
+          <el-upload v-else class="avatar-uploader" action="" :auto-upload="false" :show-file-list="false" accept="image/*" @change="onSignChange">
+            <div class="w-[120px] h-[120px] border border-dashed border-[#e5e6eb] rounded flex items-center justify-center text-[#999]">点击上传图片</div>
           </el-upload>
         </template>
       </CustomForm>
@@ -464,6 +480,12 @@ const onAvatarChange = async (file) => {
   }
 };
 
+// 删除个人照片，清空预览与提交值
+const removePhoto = () => {
+  formData.photoFileUrl = "";
+  formData.photoFile = "";
+};
+
 const onSignChange = async (file) => {
   try {
     // 电子签名直接保存 base64 并用于预览
@@ -473,6 +495,11 @@ const onSignChange = async (file) => {
     ElMessage.error("电子签名处理失败");
     formData.signatureFile = "";
   }
+};
+
+// 删除电子签名，清空预览与提交值
+const removeSignature = () => {
+  formData.signatureFile = "";
 };
 
 // 表单初始值，用于重置
