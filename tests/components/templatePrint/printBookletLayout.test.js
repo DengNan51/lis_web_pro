@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { ElMessage } from "element-plus";
 
 import {
   getTopHalfA4ImagePlacement
@@ -38,35 +39,145 @@ test("top-half A4 booklet layout centers narrower images horizontally", () => {
   assert.equal(placement.drawY, 0);
 });
 
-test("printer keeps native print for non-horizontal templates", async () => {
+test("printer sends non-horizontal template pages through a native image iframe", async () => {
+  const previousDocument = globalThis.document;
+  const previousWindow = globalThis.window;
   const previousSetTimeout = globalThis.setTimeout;
-  let afterPrintScheduled = false;
-  const { executePrint } = usePrinter();
+  const writtenHtml = [];
+  const pageScaleCalls = [];
+  let currentScale = 2;
+  let afterPrintCount = 0;
   let nativePrintCount = 0;
+  let printed = false;
 
-  globalThis.setTimeout = (callback) => {
-    afterPrintScheduled = true;
-    callback();
+  globalThis.setTimeout = (callback, delay) => {
+    if (delay === 1000) {
+      callback();
+    }
     return 1;
+  };
+  globalThis.window = {
+    addEventListener: () => {}
+  };
+  globalThis.document = {
+    createElement: (tagName) => {
+      assert.equal(tagName, "iframe");
+      return {
+        style: {},
+        remove: () => {},
+        contentWindow: {
+          document: {
+            images: [{ complete: true }, { complete: true }],
+            open: () => {},
+            write: (html) => writtenHtml.push(html),
+            close: () => {}
+          },
+          addEventListener: () => {},
+          focus: () => {},
+          print: () => {
+            printed = true;
+          }
+        }
+      };
+    },
+    body: {
+      append: () => {}
+    }
   };
 
   try {
+    const { executePrint } = usePrinter();
+
     await executePrint({
       sampleA: {
         instance: {
           command: {
-            getOptions: () => ({ paperDirection: "vertical" }),
+            getOptions: () => ({
+              paperDirection: "vertical",
+              scale: currentScale,
+              printPixelRatio: 4
+            }),
+            executePageScale: (scale) => {
+              pageScaleCalls.push(scale);
+              currentScale = scale;
+            },
+            getImage: async (options) => {
+              assert.deepEqual(options, {
+                pixelRatio: 4,
+                mode: "print"
+              });
+              return ["native-page-1", "", "native-page-2"];
+            },
             executePrint: () => {
               nativePrintCount += 1;
             }
           }
         }
       }
+    }, () => {
+      afterPrintCount += 1;
     });
 
-    assert.equal(nativePrintCount, 1);
-    assert.equal(afterPrintScheduled, true);
+    assert.equal(nativePrintCount, 0);
+    assert.deepEqual(pageScaleCalls, [1, 2]);
+    assert.equal(writtenHtml.length, 1);
+    assert.equal(writtenHtml[0].includes("@page { size: portrait; margin: 0; }"), true);
+    assert.equal(writtenHtml[0].includes('src="native-page-1"'), true);
+    assert.equal(writtenHtml[0].includes('src="native-page-2"'), true);
+    assert.equal(writtenHtml[0].includes("object-fit: contain"), true);
+    assert.equal(printed, true);
+    assert.equal(afterPrintCount, 1);
   } finally {
+    globalThis.document = previousDocument;
+    globalThis.window = previousWindow;
+    globalThis.setTimeout = previousSetTimeout;
+  }
+});
+
+test("printer restores scale and skips the upload callback when native image export fails", async () => {
+  const previousSetTimeout = globalThis.setTimeout;
+  const previousMessageError = ElMessage.error;
+  const previousConsoleError = console.error;
+  const pageScaleCalls = [];
+  let currentScale = 2;
+  let afterPrintScheduled = false;
+
+  globalThis.setTimeout = () => {
+    afterPrintScheduled = true;
+    return 1;
+  };
+  ElMessage.error = () => {};
+  console.error = () => {};
+
+  try {
+    const { executePrint } = usePrinter();
+
+    await executePrint({
+      sampleA: {
+        instance: {
+          command: {
+            getOptions: () => ({
+              paperDirection: "vertical",
+              scale: currentScale,
+              printPixelRatio: 3
+            }),
+            executePageScale: (scale) => {
+              pageScaleCalls.push(scale);
+              currentScale = scale;
+            },
+            getImage: async () => {
+              throw new Error("native image export failed");
+            }
+          }
+        }
+      }
+    }, () => {});
+
+    assert.deepEqual(pageScaleCalls, [1, 2]);
+    assert.equal(afterPrintScheduled, false);
+  } finally {
+    console.error = previousConsoleError;
+    ElMessage.error = previousMessageError;
     globalThis.setTimeout = previousSetTimeout;
   }
 });
