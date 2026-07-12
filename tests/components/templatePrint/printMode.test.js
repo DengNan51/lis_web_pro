@@ -63,6 +63,13 @@ test("canvas print mode is used when template print options do not configure one
   }), PRINT_MODE.NATIVE);
 });
 
+test("explicit image mode is preserved for vertical templates", () => {
+  assert.equal(resolveTemplatePrintMode(
+    { paperDirection: "vertical" },
+    { mode: "image" }
+  ), PRINT_MODE.IMAGE);
+});
+
 test("invalid modes use the legacy direction fallback", () => {
   assert.equal(resolveTemplatePrintMode(
     { paperDirection: "horizontal" },
