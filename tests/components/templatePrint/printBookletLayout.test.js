@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { ElMessage } from "element-plus";
 
 import {
   getTopHalfA4ImagePlacement
@@ -38,37 +39,281 @@ test("top-half A4 booklet layout centers narrower images horizontally", () => {
   assert.equal(placement.drawY, 0);
 });
 
-test("printer keeps native print for non-horizontal templates", async () => {
+test("printer renders non-horizontal native templates through the browser image iframe", async () => {
+  const previousDocument = globalThis.document;
+  const previousWindow = globalThis.window;
   const previousSetTimeout = globalThis.setTimeout;
-  let afterPrintScheduled = false;
-  const { executePrint } = usePrinter();
-  let nativePrintCount = 0;
+  const getImageCalls = [];
+  const pageScaleCalls = [];
+  const writtenHtml = [];
+  let commandPrintCount = 0;
+  let iframePrintCount = 0;
+  let afterPrintCount = 0;
+  const options = {
+    paperDirection: "vertical",
+    scale: 2,
+    printPixelRatio: 4
+  };
 
-  globalThis.setTimeout = (callback) => {
-    afterPrintScheduled = true;
-    callback();
-    return 1;
+  globalThis.setTimeout = (callback, delay) => {
+    if (delay === 1000) callback();
+    return delay;
+  };
+  globalThis.window = {
+    addEventListener: () => {}
+  };
+  globalThis.document = {
+    createElement: (tagName) => {
+      assert.equal(tagName, "iframe");
+      return {
+        style: {},
+        remove: () => {},
+        contentWindow: {
+          document: {
+            images: [{ complete: true }],
+            open: () => {},
+            write: (html) => writtenHtml.push(html),
+            close: () => {}
+          },
+          addEventListener: () => {},
+          focus: () => {},
+          print: () => {
+            iframePrintCount += 1;
+          }
+        }
+      };
+    },
+    body: {
+      append: () => {}
+    }
   };
 
   try {
+    const { executePrint } = usePrinter();
+
     await executePrint({
       sampleA: {
         instance: {
           command: {
-            getOptions: () => ({ paperDirection: "vertical" }),
+            getOptions: () => options,
             executePrint: () => {
-              nativePrintCount += 1;
+              commandPrintCount += 1;
+            },
+            executePageScale: (scale) => {
+              pageScaleCalls.push(scale);
+              options.scale = scale;
+            },
+            getImage: async (imageOptions) => {
+              getImageCalls.push(imageOptions);
+              return "raw-page";
             }
+          }
+        }
+      }
+    }, () => {
+      afterPrintCount += 1;
+    });
+
+    assert.equal(commandPrintCount, 0);
+    assert.deepEqual(pageScaleCalls, [1, 2]);
+    assert.deepEqual(getImageCalls, [{
+      pixelRatio: 4,
+      mode: "print"
+    }]);
+    assert.equal(writtenHtml[0].includes("@page { size: portrait; margin: 0; }"), true);
+    assert.equal(writtenHtml[0].includes('src="raw-page"'), true);
+    assert.equal(writtenHtml[0].includes("width: 100vw;"), true);
+    assert.equal(writtenHtml[0].includes("height: 100vh;"), true);
+    assert.equal(writtenHtml[0].includes("object-fit: contain;"), true);
+    assert.equal(iframePrintCount, 1);
+    assert.equal(afterPrintCount, 1);
+  } finally {
+    globalThis.document = previousDocument;
+    globalThis.window = previousWindow;
+    globalThis.setTimeout = previousSetTimeout;
+  }
+});
+
+test("printer keeps explicit native horizontal pages in a landscape image iframe", async () => {
+  const previousDocument = globalThis.document;
+  const previousWindow = globalThis.window;
+  const previousImage = globalThis.Image;
+  const previousSetTimeout = globalThis.setTimeout;
+  const pageScaleCalls = [];
+  const writtenHtml = [];
+  let canvasCreationCount = 0;
+  let iframePrintCount = 0;
+  const options = {
+    paperDirection: "horizontal",
+    scale: 2,
+    printPixelRatio: 4
+  };
+
+  globalThis.setTimeout = () => 1;
+  globalThis.window = {
+    addEventListener: () => {}
+  };
+  globalThis.Image = class {
+    set src(value) {
+      this._src = value;
+      this.naturalWidth = 2970;
+      this.naturalHeight = 2100;
+      this.width = 2970;
+      this.height = 2100;
+      this.onload?.();
+    }
+  };
+  globalThis.document = {
+    createElement: (tagName) => {
+      if (tagName === "canvas") {
+        canvasCreationCount += 1;
+        return {
+          width: 0,
+          height: 0,
+          getContext: () => ({
+            set fillStyle(value) {
+              this._fillStyle = value;
+            },
+            fillRect: () => {},
+            drawImage: () => {}
+          }),
+          toDataURL: () => "composed-page"
+        };
+      }
+
+      if (tagName === "iframe") {
+        return {
+          style: {},
+          remove: () => {},
+          contentWindow: {
+            document: {
+              images: [{ complete: true }],
+              open: () => {},
+              write: (html) => writtenHtml.push(html),
+              close: () => {}
+            },
+            addEventListener: () => {},
+            focus: () => {},
+            print: () => {
+              iframePrintCount += 1;
+            }
+          }
+        };
+      }
+
+      throw new Error(`unexpected element: ${tagName}`);
+    },
+    body: {
+      append: () => {}
+    }
+  };
+
+  try {
+    const { executePrint } = usePrinter();
+
+    await executePrint({
+      sampleA: {
+        printOption: {
+          mode: "native"
+        },
+        instance: {
+          command: {
+            getOptions: () => options,
+            executePageScale: (scale) => {
+              pageScaleCalls.push(scale);
+              options.scale = scale;
+            },
+            getImage: async () => ["raw-page"]
           }
         }
       }
     });
 
-    assert.equal(nativePrintCount, 1);
-    assert.equal(afterPrintScheduled, true);
+    assert.equal(canvasCreationCount, 0);
+    assert.deepEqual(pageScaleCalls, [1, 2]);
+    assert.equal(writtenHtml[0].includes("@page { size: landscape; margin: 0; }"), true);
+    assert.equal(writtenHtml[0].includes('src="raw-page"'), true);
+    assert.equal(writtenHtml[0].includes("composed-page"), false);
+    assert.equal(iframePrintCount, 1);
   } finally {
+    globalThis.document = previousDocument;
+    globalThis.window = previousWindow;
+    globalThis.Image = previousImage;
     globalThis.setTimeout = previousSetTimeout;
   }
+});
+
+const runNativeCaptureFailure = async (getImage) => {
+  const previousSetTimeout = globalThis.setTimeout;
+  const previousMessageError = ElMessage.error;
+  const errorMessages = [];
+  const pageScaleCalls = [];
+  const timeoutCalls = [];
+  let afterPrintCount = 0;
+  const options = {
+    paperDirection: "vertical",
+    scale: 2,
+    printPixelRatio: 4
+  };
+
+  globalThis.setTimeout = (callback, delay) => {
+    timeoutCalls.push({ callback, delay });
+    return timeoutCalls.length;
+  };
+  ElMessage.error = (message) => {
+    errorMessages.push(message);
+  };
+
+  try {
+    const { executePrint } = usePrinter();
+    await executePrint({
+      sampleA: {
+        instance: {
+          command: {
+            getOptions: () => options,
+            executePrint: () => {},
+            executePageScale: (scale) => {
+              pageScaleCalls.push(scale);
+              options.scale = scale;
+            },
+            getImage
+          }
+        }
+      }
+    }, () => {
+      afterPrintCount += 1;
+    });
+
+    return {
+      afterPrintCount,
+      errorMessages,
+      pageScaleCalls,
+      timeoutCalls
+    };
+  } finally {
+    ElMessage.error = previousMessageError;
+    globalThis.setTimeout = previousSetTimeout;
+  }
+};
+
+test("printer restores scale and skips the callback when native image capture throws", async () => {
+  const result = await runNativeCaptureFailure(async () => {
+    throw new Error("capture failed");
+  });
+
+  assert.deepEqual(result.pageScaleCalls, [1, 2]);
+  assert.equal(result.afterPrintCount, 0);
+  assert.equal(result.timeoutCalls.length, 0);
+  assert.deepEqual(result.errorMessages, ["原生打印失败，请重试"]);
+});
+
+test("printer restores scale and skips the callback when native image capture is empty", async () => {
+  const result = await runNativeCaptureFailure(async () => [null, ""]);
+
+  assert.deepEqual(result.pageScaleCalls, [1, 2]);
+  assert.equal(result.afterPrintCount, 0);
+  assert.equal(result.timeoutCalls.length, 0);
+  assert.deepEqual(result.errorMessages, ["原生打印失败，请重试"]);
 });
 
 test("printer composes horizontal template pages into portrait booklet images", async () => {
