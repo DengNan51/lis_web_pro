@@ -8,7 +8,11 @@ import {
 const waitForPrintImages = (doc) => {
   const images = Array.from(doc.images || []);
   return Promise.all(images.map((image) => {
-    if (image.complete) return Promise.resolve();
+    if (image.complete) {
+      return image.naturalWidth > 0 && image.naturalHeight > 0
+        ? Promise.resolve()
+        : Promise.reject(new Error('print image failed to load'));
+    }
 
     return new Promise((resolve, reject) => {
       image.onload = resolve;

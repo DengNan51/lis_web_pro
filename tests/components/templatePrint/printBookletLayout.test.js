@@ -70,7 +70,11 @@ test("printer renders non-horizontal native templates through the browser image 
         remove: () => {},
         contentWindow: {
           document: {
-            images: [{ complete: true }],
+            images: [{
+              complete: true,
+              naturalWidth: 2100,
+              naturalHeight: 2970
+            }],
             open: () => {},
             write: (html) => writtenHtml.push(html),
             close: () => {}
@@ -187,7 +191,11 @@ test("printer keeps explicit native horizontal pages in a landscape image iframe
           remove: () => {},
           contentWindow: {
             document: {
-              images: [{ complete: true }],
+              images: [{
+                complete: true,
+                naturalWidth: 2970,
+                naturalHeight: 2100
+              }],
               open: () => {},
               write: (html) => writtenHtml.push(html),
               close: () => {}
@@ -316,6 +324,174 @@ test("printer restores scale and skips the callback when native image capture is
   assert.deepEqual(result.errorMessages, ["原生打印失败，请重试"]);
 });
 
+test("printer rejects a cached broken native iframe image before printing", async () => {
+  const previousDocument = globalThis.document;
+  const previousWindow = globalThis.window;
+  const previousSetTimeout = globalThis.setTimeout;
+  const previousMessageError = ElMessage.error;
+  const errorMessages = [];
+  const pageScaleCalls = [];
+  let afterPrintCount = 0;
+  let iframePrintCount = 0;
+  let iframeRemoveCount = 0;
+  const options = {
+    paperDirection: "vertical",
+    scale: 2,
+    printPixelRatio: 4
+  };
+
+  globalThis.setTimeout = (callback, delay) => {
+    if (delay === 1000) callback();
+    return delay;
+  };
+  globalThis.window = {
+    addEventListener: () => {}
+  };
+  globalThis.document = {
+    createElement: (tagName) => {
+      assert.equal(tagName, "iframe");
+      return {
+        style: {},
+        remove: () => {
+          iframeRemoveCount += 1;
+        },
+        contentWindow: {
+          document: {
+            images: [{
+              complete: true,
+              naturalWidth: 0,
+              naturalHeight: 0
+            }],
+            open: () => {},
+            write: () => {},
+            close: () => {}
+          },
+          addEventListener: () => {},
+          focus: () => {},
+          print: () => {
+            iframePrintCount += 1;
+          }
+        }
+      };
+    },
+    body: {
+      append: () => {}
+    }
+  };
+  ElMessage.error = (message) => {
+    errorMessages.push(message);
+  };
+
+  try {
+    const { executePrint } = usePrinter();
+    await executePrint({
+      sampleA: {
+        instance: {
+          command: {
+            getOptions: () => options,
+            executePageScale: (scale) => {
+              pageScaleCalls.push(scale);
+              options.scale = scale;
+            },
+            getImage: async () => ["raw-page"]
+          }
+        }
+      }
+    }, () => {
+      afterPrintCount += 1;
+    });
+
+    assert.deepEqual(pageScaleCalls, [1, 2]);
+    assert.equal(iframePrintCount, 0);
+    assert.equal(afterPrintCount, 0);
+    assert.equal(iframeRemoveCount, 1);
+    assert.deepEqual(errorMessages, ["原生打印失败，请重试"]);
+  } finally {
+    globalThis.document = previousDocument;
+    globalThis.window = previousWindow;
+    globalThis.setTimeout = previousSetTimeout;
+    ElMessage.error = previousMessageError;
+  }
+});
+
+test("printer waits for a pending native iframe image before printing", async () => {
+  const previousDocument = globalThis.document;
+  const previousWindow = globalThis.window;
+  const previousSetTimeout = globalThis.setTimeout;
+  const pendingImage = {
+    complete: false,
+    naturalWidth: 0,
+    naturalHeight: 0
+  };
+  let iframePrintCount = 0;
+
+  globalThis.setTimeout = () => 1;
+  globalThis.window = {
+    addEventListener: () => {}
+  };
+  globalThis.document = {
+    createElement: (tagName) => {
+      assert.equal(tagName, "iframe");
+      return {
+        style: {},
+        remove: () => {},
+        contentWindow: {
+          document: {
+            images: [pendingImage],
+            open: () => {},
+            write: () => {},
+            close: () => {}
+          },
+          addEventListener: () => {},
+          focus: () => {},
+          print: () => {
+            iframePrintCount += 1;
+          }
+        }
+      };
+    },
+    body: {
+      append: () => {}
+    }
+  };
+
+  try {
+    const { executePrint } = usePrinter();
+    const printPromise = executePrint({
+      sampleA: {
+        instance: {
+          command: {
+            getOptions: () => ({
+              paperDirection: "vertical",
+              scale: 1,
+              printPixelRatio: 4
+            }),
+            getImage: async () => ["raw-page"]
+          }
+        }
+      }
+    });
+
+    for (let turn = 0; turn < 5 && !pendingImage.onload; turn += 1) {
+      await Promise.resolve();
+    }
+
+    assert.equal(typeof pendingImage.onload, "function");
+    assert.equal(iframePrintCount, 0);
+
+    pendingImage.naturalWidth = 2100;
+    pendingImage.naturalHeight = 2970;
+    pendingImage.onload();
+    await printPromise;
+
+    assert.equal(iframePrintCount, 1);
+  } finally {
+    globalThis.document = previousDocument;
+    globalThis.window = previousWindow;
+    globalThis.setTimeout = previousSetTimeout;
+  }
+});
+
 test("printer composes horizontal template pages into portrait booklet images", async () => {
   const previousDocument = globalThis.document;
   const previousWindow = globalThis.window;
@@ -372,7 +548,11 @@ test("printer composes horizontal template pages into portrait booklet images", 
           remove: () => {},
           contentWindow: {
             document: {
-              images: [{ complete: true }],
+              images: [{
+                complete: true,
+                naturalWidth: 2100,
+                naturalHeight: 2970
+              }],
               open: () => {},
               write: (html) => writtenHtml.push(html),
               close: () => {}
