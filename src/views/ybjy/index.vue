@@ -299,6 +299,7 @@ const btnConfig = computed(() => {
       type: "danger",
       plain: true,
       url: qxcquerenImg,
+      isHidden: hideConfirmBtn.value,
       onClick: () => handleAction("取消确认")
     },
     {
@@ -559,6 +560,11 @@ const handleAuditDialogSuccess = async () => {
     }
   }
 
+  if (currentAuditType.value == "audit") {
+    await refreshLeftAfterAuditAndSelectNext(sampleData?.id);
+    return;
+  }
+
   await refreshLeftAndKeepCurrentRow();
 };
 
@@ -588,6 +594,23 @@ const refreshLeftAndKeepCurrentRow = async () => {
   leftCompRef.value?.clearBaseForm?.();
   leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
   clearLeftTableSelection();
+};
+
+// 审核成功后自动定位到下一个未审核样本，便于连续审核
+const refreshLeftAfterAuditAndSelectNext = async (currentRowId) => {
+  if (!currentRowId) {
+    await refreshLeftAndKeepCurrentRow();
+    return;
+  }
+
+  if (leftCompRef.value?.refreshListAndSelectNextUnaudited) {
+    await leftCompRef.value.refreshListAndSelectNextUnaudited(currentRowId);
+    leftCompRef.value?.clearFilters?.(["sampleNo", "barcode"]);
+    isAddStatus.value = false;
+    return;
+  }
+
+  await refreshLeftAndKeepCurrentRow();
 };
 
 /**
@@ -1042,8 +1065,7 @@ const runAuditFlow = async (skipCriticalCheck = false) => {
         if (checkRes?.code === 200) {
           ElMessage.success("审核成功");
           await uploadReportIfAllowedAfterAudit(leftClickSampleData.value);
-
-          await refreshLeftAndKeepCurrentRow();
+          await refreshLeftAfterAuditAndSelectNext(leftClickSampleData.value?.id);
         }
       }
     }
