@@ -495,7 +495,6 @@ const getListApi = async (params) => {
     };
   } catch (error) {
     tableData.value = [];
-    ElMessage.error(error?.message || "查询失败");
     return {
       code: 200,
       data: {
