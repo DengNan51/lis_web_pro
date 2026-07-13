@@ -56,6 +56,79 @@ test("buildUploadReportParams skips instances without rendered pages", async () 
   assert.deepEqual(params, []);
 });
 
+test("buildUploadReportParams preserves native horizontal pages without booklet canvas composition", async () => {
+  const previousDocument = globalThis.document;
+  const previousImage = globalThis.Image;
+  const converterCalls = [];
+  let canvasCreationCount = 0;
+
+  globalThis.Image = class {
+    set src(value) {
+      this._src = value;
+      this.naturalWidth = 2970;
+      this.naturalHeight = 2100;
+      this.width = 2970;
+      this.height = 2100;
+      this.onload?.();
+    }
+  };
+  globalThis.document = {
+    createElement: (tagName) => {
+      if (tagName !== "canvas") {
+        throw new Error(`unexpected element: ${tagName}`);
+      }
+
+      canvasCreationCount += 1;
+      return {
+        width: 0,
+        height: 0,
+        getContext: () => ({
+          set fillStyle(value) {
+            this._fillStyle = value;
+          },
+          fillRect: () => {},
+          drawImage: () => {}
+        }),
+        toDataURL: () => "booklet-page"
+      };
+    }
+  };
+
+  try {
+    const params = await buildUploadReportParams({
+      sampleA: {
+        printOption: {
+          mode: "native"
+        },
+        instance: {
+          command: {
+            getOptions: () => ({
+              paperDirection: "horizontal",
+              printPixelRatio: 3
+            }),
+            getImage: async () => ["raw-page"]
+          }
+        }
+      }
+    }, {
+      convertImagesToPDF: async (images) => {
+        converterCalls.push(images);
+        return "pdf-base64-content";
+      }
+    });
+
+    assert.equal(canvasCreationCount, 0);
+    assert.deepEqual(converterCalls, [["raw-page"]]);
+    assert.deepEqual(params, [{
+      id: "sampleA",
+      content: "pdf-base64-content"
+    }]);
+  } finally {
+    globalThis.document = previousDocument;
+    globalThis.Image = previousImage;
+  }
+});
+
 test("buildUploadReportParams composes horizontal template pages before converting to PDF", async () => {
   const previousDocument = globalThis.document;
   const previousImage = globalThis.Image;

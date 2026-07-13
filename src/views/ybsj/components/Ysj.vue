@@ -13,7 +13,7 @@
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
 
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="就诊号/登记号/条码号/姓名" clearable class="w-[240px]" @keydown.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker
@@ -62,12 +62,12 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :page-size="200" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
         <template #sampleGroupName="{ row }">
           <el-tag class="w-full" :color="row.color" style="color: #fff" :hit="false">{{ row.sampleGroupName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag>
+          <el-tag type="danger" effect="dark" v-if="row.urgentFlag === 1">急</el-tag>
           <span v-else></span>
         </template>
       </ShowTable>
@@ -108,7 +108,7 @@ const cancelDialogData = ref([]); // 取消签收弹窗的数据
 const query = reactive({
   visitType: "",
   keyword: "",
-  dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
+  dateRange: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
   deptId: "",
   inpIdList: "",
   wardCode: ""
@@ -129,19 +129,19 @@ const cancelColumns = [
 
 const columns = [
   { prop: "inspectTime", label: "送检时间", width: 160 },
-  { prop: "inspectUser", label: "送检人", width: 100 },
-  { prop: "packageCode", label: "包装条码", width: 130 },
+  { prop: "urgentFlag", label: "急", width: 80 },
   { prop: "patientId", label: "登记号", width: 120 },
   { prop: "patientName", label: "患者姓名", width: 100 },
   { prop: "patientSexName", label: "性别", width: 60 },
   { prop: "patientAge", label: "年龄", width: 80 },
   { prop: "sampleGroupName", label: "分管类型", width: 100 },
   { prop: "barCode", label: "条码号", width: 140 },
-  { prop: "urgentFlag", label: "急", width: 80 },
   { prop: "wardName", label: "病区", minWidth: 80 },
   { prop: "applyItems", label: "检测项目", minWidth: 140, showOverflowTooltip: true },
   { prop: "labApplyItems", label: "医嘱项目", minWidth: 140, showOverflowTooltip: true },
   { prop: "statusName", label: "样本状态", width: 100 },
+  { prop: "inspectUser", label: "送检人", width: 100 },
+  { prop: "packageCode", label: "包装条码", width: 130 },
   { prop: "sampleTime", label: "采样时间", width: 160 },
   { prop: "sampleUser", label: "采样人", width: 100 },
   { prop: "applyDeptName", label: "申请科室", width: 120 },
@@ -189,6 +189,7 @@ const getListApi = async (params) => {
 const getTagCount = async () => {
   try {
     const res = await ybsj_statisticsCount({
+      keyword: query.keyword,
       visitType: query.visitType,
       sampleTimeStart: query.dateRange?.[0],
       sampleTimeEnd: query.dateRange?.[1],
@@ -216,7 +217,7 @@ const handleReset = () => {
   Object.assign(query, {
     visitType: "",
     keyword: "",
-    dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
+    dateRange: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
     deptId: "",
     wardCode: ""
   });

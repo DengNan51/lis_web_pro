@@ -37,7 +37,7 @@
         </div>
         <div class="flex-1 min-h-0">
           <template v-if="isAdding || (selectedRow && selectedRow.id)">
-            <component ref="rightComp" :is="compMap[activeTab]" :selected-id="selectedRow?.id" :disabled-delete="isAdding || !selectedRow || !selectedRow.id" :leftTableItem="selectedRow" @save="handleSave" @delete="handleDeleteCurrent" />
+            <component ref="rightComp" :is="compMap[activeTab]" :selected-id="selectedRow?.id" :disabled-delete="isAdding || !selectedRow || !selectedRow.id" :leftTableItem="currentFormRow" @save="handleSave" @delete="handleDeleteCurrent" />
           </template>
           <template v-else>
             <el-empty description="请选择左侧记录" />
@@ -52,7 +52,7 @@
 import { ref, reactive, onMounted, watch, shallowRef, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
-import { cyzwh_getTableList, cyzwh_save, cyzwh_changeStatus, cyzwh_del } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { cyzwh_getTableList, cyzwh_save, cyzwh_changeStatus, cyzwh_del, cyzwh_getNextCode } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import ShowTable from "@/components/showTable/index.vue";
 import Jbxx from "./components/Jbxx.vue";
 import Cyzxm from "./components/Cyzxm.vue";
@@ -65,6 +65,7 @@ const query = reactive({ keyword: "" });
 const tableRef = ref();
 const selectedRow = ref(null);
 const isAdding = ref(false);
+const addFormRow = ref(null);
 
 const tabs = ref([
   { label: "基本信息", name: "Jbxx" },
@@ -78,6 +79,12 @@ const compMap = {
 };
 
 const activeTab = ref("Jbxx");
+
+// 右侧表单回填数据，新增时优先使用新增草稿
+const currentFormRow = computed(() => {
+  if (isAdding.value) return addFormRow.value;
+  return selectedRow.value;
+});
 
 // 判断 tab 是否禁用
 const isTabDisabled = (tabName) => {
@@ -111,20 +118,31 @@ const refreshTable = async (reset = false, keepCurrentRow = false, targetId = ""
 const onRowClick = async (row) => {
   selectedRow.value = row;
   isAdding.value = false;
+  addFormRow.value = null;
   // 如果当前 tab 被禁用，切换到基本信息
   if (isTabDisabled(activeTab.value)) {
     activeTab.value = "Jbxx";
   }
 };
 
-const handleAdd = () => {
-  rightComp.value?.formRef?.clearValidate?.();
-  // 取消表格高亮
-  tableRef.value?.elTableRef?.setCurrentRow();
-  selectedRow.value = null;
-  isAdding.value = true;
-  // 切换到基本信息 tab
-  activeTab.value = "Jbxx";
+// 新增时预置编码和显示序号
+const handleAdd = async () => {
+  try {
+    const res = await cyzwh_getNextCode();
+    const nextCode = res?.data?.code || "";
+    const nextSort = res?.data?.tsort;
+    rightComp.value?.formRef?.clearValidate?.();
+    // 取消表格高亮
+    tableRef.value?.elTableRef?.setCurrentRow();
+    selectedRow.value = null;
+    addFormRow.value = {
+      code: nextCode,
+      tsort: nextSort
+    };
+    isAdding.value = true;
+    // 切换到基本信息 tab
+    activeTab.value = "Jbxx";
+  } catch (e) {}
 };
 
 const handleSave = async (data) => {
@@ -137,6 +155,7 @@ const handleSave = async (data) => {
       // 如果是新增，保存后切换为非新增状态
       if (isAdding.value) {
         isAdding.value = false;
+        addFormRow.value = null;
       }
       await refreshTable(false, true, targetId || res?.data?.id);
     }
@@ -153,6 +172,7 @@ const handleDeleteCurrent = async () => {
       refreshTable();
       selectedRow.value = null;
       isAdding.value = false;
+      addFormRow.value = null;
     }
   } catch (e) {}
 };
@@ -177,6 +197,7 @@ watch(
     refreshTable(true);
     selectedRow.value = null;
     isAdding.value = false;
+    addFormRow.value = null;
     // 切换到基本信息 tab
     activeTab.value = "Jbxx";
   }

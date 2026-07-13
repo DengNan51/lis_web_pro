@@ -59,13 +59,17 @@ body,
   background: #f1f5fe !important;
   border-right-color: #0000001a !important;
   border-bottom-color: #0000001a !important;
+  height: 28px !important;
 }
 
 .el-table .cell {
   padding: 0 6px !important;
+  line-height: 28px !important;
 }
 .el-table .el-table__cell {
-  padding: 4px 0 !important;
+  // 统一表头和表体单元格高度
+  height: 28px !important;
+  padding: 0 !important;
 }
 
 // 分页器 文本放左边 其它放右边

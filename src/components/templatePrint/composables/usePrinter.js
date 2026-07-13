@@ -1,10 +1,18 @@
 import { ElMessage } from 'element-plus';
-import { composeTopHalfA4Images, isHorizontalPrint } from './printBookletLayout.js';
+import { composeTopHalfA4Images } from './printBookletLayout.js';
+import {
+  resolveNativePrintOrientation,
+  shouldUseBookletLayout
+} from './printMode.js';
 
 const waitForPrintImages = (doc) => {
   const images = Array.from(doc.images || []);
   return Promise.all(images.map((image) => {
-    if (image.complete) return Promise.resolve();
+    if (image.complete) {
+      return image.naturalWidth > 0 && image.naturalHeight > 0
+        ? Promise.resolve()
+        : Promise.reject(new Error('print image failed to load'));
+    }
 
     return new Promise((resolve, reject) => {
       image.onload = resolve;
@@ -13,66 +21,103 @@ const waitForPrintImages = (doc) => {
   }));
 };
 
-const printPortraitImages = async (base64List) => {
+const printImagesInIframe = async (base64List, printStyles) => {
   const iframe = document.createElement('iframe');
-  iframe.style.visibility = 'hidden';
-  iframe.style.position = 'absolute';
-  iframe.style.left = '0';
-  iframe.style.top = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = 'none';
-  document.body.append(iframe);
-
-  const contentWindow = iframe.contentWindow;
-  if (!contentWindow) {
-    iframe.remove();
-    throw new Error('print iframe window unavailable');
-  }
-
-  const doc = contentWindow.document;
-  const imageHtml = base64List
-    .map((base64, index) => `<img src="${base64}" alt="print-page-${index + 1}" />`)
-    .join('');
-
-  doc.open();
-  doc.write(`
-    <!DOCTYPE html>
-    <html>
-      <head>
-        <title>print</title>
-        <style>
-          * { margin: 0; padding: 0; box-sizing: border-box; }
-          html, body { margin: 0; padding: 0; width: 210mm; }
-          @page { size: A4 portrait; margin: 0; }
-          img {
-            width: 210mm;
-            height: 297mm;
-            display: block;
-            page-break-after: always;
-          }
-          img:last-child { page-break-after: auto; }
-        </style>
-      </head>
-      <body>${imageHtml}</body>
-    </html>
-  `);
-  doc.close();
-
-  await waitForPrintImages(doc);
-
+  let cleanedUp = false;
   const cleanup = () => {
-    iframe.remove();
+    if (cleanedUp) return;
+    cleanedUp = true;
+
+    try {
+      iframe.remove?.();
+    } catch (error) {
+      console.error('[print-iframe] cleanup error', error);
+    }
   };
 
-  contentWindow.addEventListener('afterprint', cleanup, { once: true });
-  window.addEventListener('focus', () => {
-    setTimeout(cleanup, 1000);
-  }, { once: true });
-  setTimeout(cleanup, 60000);
+  try {
+    iframe.style.visibility = 'hidden';
+    iframe.style.position = 'absolute';
+    iframe.style.left = '0';
+    iframe.style.top = '0';
+    iframe.style.width = '0';
+    iframe.style.height = '0';
+    iframe.style.border = 'none';
+    document.body.append(iframe);
 
-  contentWindow.focus();
-  contentWindow.print();
+    const contentWindow = iframe.contentWindow;
+    if (!contentWindow) {
+      throw new Error('print iframe window unavailable');
+    }
+
+    const doc = contentWindow.document;
+    const imageHtml = base64List
+      .map((base64, index) => `<img src="${base64}" alt="print-page-${index + 1}" />`)
+      .join('');
+
+    doc.open();
+    doc.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>print</title>
+          <style>${printStyles}</style>
+        </head>
+        <body>${imageHtml}</body>
+      </html>
+    `);
+    doc.close();
+
+    await waitForPrintImages(doc);
+
+    contentWindow.addEventListener('afterprint', cleanup, { once: true });
+    window.addEventListener('focus', () => {
+      setTimeout(cleanup, 1000);
+    }, { once: true });
+    setTimeout(cleanup, 60000);
+
+    contentWindow.focus();
+    contentWindow.print();
+  } catch (error) {
+    cleanup();
+    throw error;
+  }
+};
+
+const printPortraitImages = (base64List) => printImagesInIframe(base64List, `
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 210mm; }
+  @page { size: A4 portrait; margin: 0; }
+  img {
+    width: 210mm;
+    height: 297mm;
+    display: block;
+    page-break-after: always;
+  }
+  img:last-child { page-break-after: auto; }
+`);
+
+const printNativeImages = (base64List, orientation) => printImagesInIframe(base64List, `
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; }
+  @page { size: ${orientation}; margin: 0; }
+  img {
+    width: 100vw;
+    height: 100vh;
+    object-fit: contain;
+    display: block;
+    page-break-after: always;
+    break-after: page;
+  }
+  img:last-child { page-break-after: auto; break-after: auto; }
+`);
+
+const addPrintUserMessage = (error, printUserMessage) => {
+  const printError = error instanceof Error
+    ? error
+    : new Error(String(error || printUserMessage));
+  printError.printUserMessage = printUserMessage;
+  return printError;
 };
 
 /**
@@ -80,6 +125,36 @@ const printPortraitImages = async (base64List) => {
  * 负责触发浏览器原生打印
  */
 export function usePrinter() {
+  const executeWithPrintImages = async (instance, options, printImages) => {
+    const originalScale = options.scale;
+    let scaleChanged = false;
+
+    try {
+      if (originalScale !== 1) {
+        instance.command.executePageScale(1);
+        scaleChanged = true;
+      }
+
+      const imageResult = await instance.command.getImage({
+        pixelRatio: options.printPixelRatio || 3,
+        mode: 'print'
+      });
+      const base64List = Array.isArray(imageResult)
+        ? imageResult.filter(Boolean)
+        : [imageResult].filter(Boolean);
+
+      if (base64List.length === 0) {
+        throw new Error('print image list is empty');
+      }
+
+      return await printImages(base64List);
+    } finally {
+      if (scaleChanged) {
+        instance.command.executePageScale(originalScale);
+      }
+    }
+  };
+
   /**
    * 执行打印
    * @param {Object} canvasInstanceMap - Canvas 实例映射
@@ -99,53 +174,50 @@ export function usePrinter() {
     try {
       // 遍历所有实例执行打印
       for (const id in canvasInstanceMap) {
-        const { instance } = canvasInstanceMap[id];
+        const { instance, printOption } = canvasInstanceMap[id];
         if (instance) {
           console.log(`执行打印 id: ${id}`);
           const options = instance.command.getOptions();
-          if (!isHorizontalPrint(options)) {
-            instance.command.executePrint();
+          if (shouldUseBookletLayout(options, printOption)) {
+            console.log('[print-compose] start', {
+              paperDirection: options.paperDirection,
+              width: options.width,
+              height: options.height,
+              printPixelRatio: options.printPixelRatio
+            });
+
+            try {
+              await executeWithPrintImages(instance, options, async (base64List) => {
+                const composedBase64List = await composeTopHalfA4Images(base64List);
+                await printPortraitImages(composedBase64List);
+                console.log('[print-compose] done', {
+                  pageCount: composedBase64List.length
+                });
+              });
+            } catch (error) {
+              console.error('[print-compose] error', error);
+              throw addPrintUserMessage(
+                error,
+                '横向模板小册子打印失败，请重试'
+              );
+            }
             continue;
           }
 
-          console.log('[print-compose] start', {
-            paperDirection: options.paperDirection,
-            width: options.width,
-            height: options.height,
+          const orientation = resolveNativePrintOrientation(options);
+          console.log('[print-native] start', {
+            orientation,
             printPixelRatio: options.printPixelRatio
           });
 
-          const { scale, printPixelRatio = 3 } = options;
           try {
-            if (scale !== 1) {
-              instance.command.executePageScale(1);
-            }
-
-            const imageResult = await instance.command.getImage({
-              pixelRatio: printPixelRatio,
-              mode: 'print'
-            });
-            const base64List = Array.isArray(imageResult)
-              ? imageResult.filter(Boolean)
-              : [imageResult].filter(Boolean);
-
-            if (base64List.length === 0) {
-              throw new Error('print image list is empty');
-            }
-
-            const composedBase64List = await composeTopHalfA4Images(base64List);
-
-            await printPortraitImages(composedBase64List);
-            console.log('[print-compose] done', { pageCount: composedBase64List.length });
+            await executeWithPrintImages(instance, options, (base64List) =>
+              printNativeImages(base64List, orientation)
+            );
+            console.log('[print-native] done');
           } catch (error) {
-            console.error('[print-compose] error', error);
-            error.printUserMessage = '横向模板小册子打印失败，请重试';
-            throw error;
-          } finally {
-            const latestOptions = instance.command.getOptions();
-            if (latestOptions.scale !== options.scale) {
-              instance.command.executePageScale(options.scale);
-            }
+            console.error('[print-native] error', error);
+            throw addPrintUserMessage(error, '原生打印失败，请重试');
           }
         }
       }

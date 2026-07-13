@@ -21,7 +21,14 @@
           @check-change="handleTreeNodeCheck" 
           :filter-node-method="filterNode" 
           :empty-text="emptyText" 
-        />
+        >
+          <template #default="{ data }">
+            <div class="menu-tree-node">
+              <span>{{ data.menuName }}</span>
+              <span v-if="isDevelopment && data.perms" class="menu-tree-node__perms" @click.stop="handleCopyPerms(data.perms)">{{ data.perms }}</span>
+            </div>
+          </template>
+        </el-tree>
       </el-scrollbar>
     </div>
   </div>
@@ -37,6 +44,8 @@ import {
   getMenuTree //查询菜单树
 } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { ElMessage } from "element-plus";
+
+const isDevelopment = import.meta.env.MODE == "development";
 const searchValue = ref("");
 // 树组件实例
 const menuTree = ref(null);
@@ -72,6 +81,12 @@ const emit = defineEmits(["refreshRoleList"]);
 watch(() => searchValue.value, (val) => {
   menuTree.value.filter(val)
 })
+
+// 复制权限标识
+const handleCopyPerms = async (perms) => {
+  await navigator.clipboard.writeText(perms);
+  ElMessage.success("复制成功");
+}
 
 // El Tree内置过滤方法
 const filterNode = (value, data) => {
@@ -252,6 +267,17 @@ defineExpose({ setTreeCheckedKeys });
 </script>
 
 <style scoped>
+.menu-tree-node {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.menu-tree-node__perms {
+  color: #909399;
+}
+
 .scrollbar-demo-item {
   display: flex;
   align-items: center;

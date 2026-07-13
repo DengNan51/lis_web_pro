@@ -1,14 +1,17 @@
 <template>
   <div class="ljz-container h-full flex flex-col overflow-hidden">
     <!-- 标题 -->
-    <div class="px-4 pt-1 border-b border-[#e5e6eb] bg-gray-50">
-      <h3 class="text-base font-semibold">检验项目 【{{ sampleData?.itemName }}】</h3>
-    </div>
+    <!--<div class="px-4 pt-1 border-b border-[#e5e6eb] bg-gray-50">-->
+    <!--  <h3 class="text-base font-semibold">检验项目 【{{ sampleData?.itemName }}】</h3>-->
+    <!--</div>-->
 
     <!-- Tabs 标签栏 -->
-    <el-tabs v-model="activeTab" class="flex-shrink-0" @tab-change="handleTabChange">
-      <el-tab-pane v-for="tab in visibleTabList" :key="tab.name" :label="tab.label" :name="tab.name" />
-    </el-tabs>
+    <div class="tabs-header flex-shrink-0">
+      <el-tabs v-model="activeTab" class="tabs-header-pane min-w-0 flex-1" @tab-change="handleTabChange">
+        <el-tab-pane v-for="tab in visibleTabList" :key="tab.name" :label="tab.label" :name="tab.name" />
+      </el-tabs>
+      <div id="ljz-tabs-right-slot" class="tabs-header-right"></div>
+    </div>
 
     <!-- 内容区域 - 动态组件 -->
     <div class="flex-1 overflow-hidden">
@@ -211,14 +214,43 @@ defineExpose({
 
 <style scoped lang="scss">
 .ljz-container {
+  .tabs-header {
+    display: flex;
+    align-items: center;
+    padding: 0 12px 0 16px;
+    border-bottom: 1px solid #e5e6eb;
+    background: #fff;
+  }
+
+  .tabs-header-pane {
+    overflow: hidden;
+  }
+
+  .tabs-header-right {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 40px;
+    margin-left: 16px;
+  }
+
   :deep(.el-tabs__header) {
     margin: 0;
-    padding: 0 16px;
-    border-bottom: 1px solid #e5e6eb;
+    padding: 0;
+    border-bottom: 0;
   }
 
   :deep(.el-tabs__nav-wrap) {
     padding: 0;
+  }
+
+  :deep(.el-tabs__item) {
+    padding: 0;
+  }
+
+  :deep(.el-tabs__item + .el-tabs__item) {
+    margin-left: 20px;
   }
 }
 </style>

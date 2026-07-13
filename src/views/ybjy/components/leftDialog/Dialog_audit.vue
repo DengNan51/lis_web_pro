@@ -1,17 +1,26 @@
 <template>
-  <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px" :close-on-click-modal="false"
-    @close="handleClose">
+  <el-dialog v-model="dialogVisible" :title="dialogTitle" width="500px" :close-on-click-modal="false" @close="handleClose">
     <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
       <!-- 审核人下拉选择 -->
       <el-form-item label="审核人" prop="username" class="relative">
-        <searchSelectVal v-model="form.username" placeholder="请选择" clearable :httpFn="getUserListByGroup"
-          :sendData="{ status: 1 }" label="name" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum"
-          :includeKeyword="true" :defaults="reviewerDefaults" />
+        <searchSelectVal
+          v-model="form.username"
+          placeholder="请选择"
+          clearable
+          :httpFn="getUserListByGroup"
+          :sendData="{ status: 1, isAudit: 1 }"
+          label="name"
+          value="id"
+          listName="records"
+          pageSizeKey="pageSize"
+          pageKey="pageNum"
+          :includeKeyword="true"
+        />
       </el-form-item>
 
       <!-- 审核人密码 -->
       <el-form-item label="审核人密码" prop="password">
-        <el-input v-model="form.password" type="password" placeholder="请输入审核人密码" show-password clearable />
+        <el-input v-model="form.password" type="password" placeholder="请输入审核人密码" show-password clearable @keyup.enter="handleEnterConfirm" />
       </el-form-item>
     </el-form>
 
@@ -65,24 +74,6 @@ const auditTypeText = computed(() => {
   return props.auditType === "firstCheck" ? "初审" : "审核";
 });
 
-// 读取当前登录用户，默认带出审核人
-const getCurrentUser = () => {
-  let userInfo = {};
-
-  try {
-    userInfo = JSON.parse(localStorage.getItem("user-info") || "{}");
-  } catch (error) {
-    userInfo = {};
-  }
-
-  const userData = userInfo?.data || {};
-
-  return {
-    id: userData.user_id ?? userData.userId ?? userData.id ?? "",
-    name: userData.name ?? userData.nickname ?? userData.username ?? ""
-  };
-};
-
 // 表单数据
 const form = reactive({
   username: "",
@@ -94,21 +85,6 @@ const rules = {
   username: [{ required: true, message: "请选择审核人", trigger: "change" }],
   password: [{ required: true, message: "请输入审核人密码", trigger: "blur" }]
 };
-
-// 给下拉补默认项，避免初始化后只选中 id 不显示姓名
-const reviewerDefaults = computed(() => {
-  const currentUser = getCurrentUser();
-
-  if (!currentUser.id || !currentUser.name) {
-    return [];
-  }
-
-  if (`${form.username}` !== `${currentUser.id}`) {
-    return [];
-  }
-
-  return [{ id: currentUser.id, name: currentUser.name }];
-});
 
 /**
  * 打开弹框
@@ -122,7 +98,7 @@ const open = (sampleData) => {
   currentSampleData.value = sampleData;
   dialogVisible.value = true;
 
-  // 重置表单，并默认选中当前登录用户
+  // 重置表单，审核人由用户手动选择
   resetForm();
 };
 
@@ -138,9 +114,7 @@ const handleClose = () => {
  * 重置表单
  */
 const resetForm = () => {
-  const currentUser = getCurrentUser();
-
-  form.username = currentUser.id || "";
+  form.username = "";
   form.password = "";
   formRef.value?.clearValidate();
 };
@@ -180,6 +154,16 @@ const handleConfirm = async () => {
   } finally {
     loading.value = false;
   }
+};
+
+/**
+ * 密码框回车确认
+ */
+const handleEnterConfirm = () => {
+  if (loading.value) {
+    return;
+  }
+  handleConfirm();
 };
 
 // 暴露方法供父组件调用

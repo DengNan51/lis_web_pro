@@ -17,6 +17,13 @@ export const ybjy_left_generateSampleNo = (testGroupId) => {
   return http.request("get", `/labReport/generateSampleNo/${testGroupId}`, {});
 };
 
+//样本检验-左边-获取最大样本号 post /labReport/getMaxGenerateSampleNo
+export const ybjy_left_getMaxGenerateSampleNo = (data) => {
+  return http.request("post", "/labReport/getMaxGenerateSampleNo", {
+    data: data
+  });
+};
+
 //获取当前检验组下的用户
 export const getUserListByGroup = (data) => {
   return http.request("post", "/system/user/getList", {
@@ -167,6 +174,24 @@ export const ybjy_left_batchAddSample = (data) => {
 //样本检验-左边-批量初审、复审 查询 post /sampleCheck/batchFirstCheckQuery
 export const ybjy_left_batchFirstCheckQuery = (data) => {
   return http.request("post", "/sampleCheck/batchFirstCheckQuery", {
+    data: data
+  });
+};
+//样本检验-左边-批量复制查询 post /sampleCheck/batchCopyQuery
+export const ybjy_left_batchCopyQuery = (data) => {
+  return http.request("post", "/sampleCheck/batchCopyQuery", {
+    data: data
+  });
+};
+//样本检验-左边-批量复制项目查询 post /sampleCheck/batchCopyProjectQuery
+export const ybjy_left_batchCopyProjectQuery = (data) => {
+  return http.request("post", "/sampleCheck/batchCopyProjectQuery", {
+    data: data
+  });
+};
+//样本检验-左边-批量复制保存 post /sampleCheck/batchCopy
+export const ybjy_left_batchCopySave = (data) => {
+  return http.request("post", "/sampleCheck/batchCopy", {
     data: data
   });
 };

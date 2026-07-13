@@ -5,13 +5,14 @@ import ShowTable from "@/components/showTable/index.vue";
 import dayjs from "dayjs";
 import { useDicts } from "@/hooks/useDicts.js";
 import { debounce } from "lodash";
-import { yblr_getDetail, yblr_getItems, yblr_getList, yblr_getSpecialty, yblr_save } from "@/api/server/yblr/yblr.js";
+import { yblr_getDetail, yblr_getItems, yblr_getList, yblr_save } from "@/api/server/yblr/yblr.js";
 import { ElMessage } from "element-plus";
 import SearchSelectVal from "@/components/searchSelectVal/index.vue";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { getPrintConfigApi } from "@/api/server/print";
+import { getCurrentUserCheckGroup } from "@/api/server/ybjy/ybjy_left_yb.js";
 
 const { dicts } = useDicts(["visitType", "gender", "sample_type", "reject_type"], true);
 
@@ -130,41 +131,29 @@ const columns2 = ref([
   { prop: "nameShort", label: "项目简称", minWidth: 120 },
   { prop: "code", label: "项目编码", minWidth: 120 }
 ]);
+// 项目列表按当前选中的检验组查询
 const getTableListApi2 = (params) => {
   return yblr_getItems({
     ...params,
     ...table2Filter.value,
-    specialtyId: table2Filter.value?.specialtyId == "-99" ? null : table2Filter.value?.specialtyId
+    testGroupId: table2Filter.value.testGroupId
   });
 };
-// 查询专业组
-const getYblrGetSpecialty = async () => {
-  await yblr_getSpecialty().then((res) => {
-    if (res.code == 200) {
-      const arr = [
-        {
-          label: "全部",
-          value: "-99"
-        },
-        {
-          label: "其他",
-          value: "-1"
-        }
-      ];
-      for (const key in res.data) {
-        // 插入到倒数第二个位置
-        arr.splice(-1, 0, {
-          label: res.data[key],
-          value: key
-        });
-      }
-      table2Tabs.value = arr;
-      // 没有专业组时，默认选择第一个
-      if (!table2Filter.value.specialtyId) {
-        table2Filter.value.specialtyId = arr?.[0]?.value;
-      }
-    }
+// 查询当前用户检验组
+const getCurrentUserCheckGroupList = async () => {
+  const res = await getCurrentUserCheckGroup({
+    spcialtyType: 1
   });
+  if (res.code == 200) {
+    table2Tabs.value = (res.data || []).map((item) => ({
+      label: item.tname,
+      value: item.id
+    }));
+    // 没有默认检验组时，默认选中第一个
+    if (!table2Filter.value.testGroupId) {
+      table2Filter.value.testGroupId = table2Tabs.value?.[0]?.value;
+    }
+  }
 };
 
 /**
@@ -295,8 +284,8 @@ const handlePrintBarcode = async () => {
 };
 
 onMounted(async () => {
-  // 查询专业组
-  await getYblrGetSpecialty();
+  // 查询当前用户检验组
+  await getCurrentUserCheckGroupList();
   // 查询项目列表
   table2Ref.value?.getList();
   // 查询样本列表
@@ -363,7 +352,7 @@ onMounted(async () => {
           </div>
 
           <el-tabs
-            v-model="table2Filter.specialtyId"
+            v-model="table2Filter.testGroupId"
             class=""
             @tab-change="
               () => {

@@ -67,3 +67,10 @@ export const syncDeptTableInfo = (data) => {
     data
   });
 };
+
+// 同步指定类型字典数据
+export const syncDictInfo = (data) => {
+  return http.request("post", "/esb/dict/syncDictInfo", {
+    data
+  });
+};

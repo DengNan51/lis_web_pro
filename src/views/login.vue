@@ -1,11 +1,10 @@
 <script setup>
-import { reactive, onMounted, computed, onBeforeUnmount, watch } from "vue";
+import { reactive, ref, onMounted, computed, onBeforeUnmount, watch } from "vue";
 import { login, basic_baseOrg_getOptionByJobNo, getQrCode, getQrType, caLogin } from "@/api/api";
 import { ElMessage } from "element-plus";
 import JSEncrypt from "jsencrypt";
 import { useSso } from "@/stores/sso";
 import router from "@/router";
-import searchSelectVal from "@/components/searchSelectVal/index.vue";
 
 const hospitalName = import.meta.env.VITE_PUBLIC_NAME;
 const qrPlaceholder = "/assets/image/scanCode.jpg";
@@ -16,6 +15,9 @@ const PUBLIC_KEY = "MIGJAoGBAJ6+M8xt58isp+AbpvRLxZ8AnhI3LeLL6kw1mCVE7P1+U+Dp7IX0
 sign.setPublicKey(PUBLIC_KEY);
 
 const store_sso = useSso();
+const passwordOrgOptions = ref([]);
+const caOrgOptions = ref([]);
+const passwordInputRef = ref(null);
 const isLogin = computed(() => {
   return !!store_sso.ssoData.accessToken;
 });
@@ -61,6 +63,10 @@ const stopQrPoll = () => {
     state.getQrTypeInterval = null;
   }
 };
+
+/**
+ * 切换登录方式时重置对应数据
+ */
 const handleChangeLoginType = (type) => {
   if (type == 1) {
     stopQrPoll();
@@ -68,18 +74,22 @@ const handleChangeLoginType = (type) => {
     state.caData.hospitalId = "";
     state.caData.objectId = "";
     state.caData.base64 = "";
+    caOrgOptions.value = [];
     state.loginData.org_id = "";
   }
   if (type == 2) {
     state.loginType = type;
+    loadCaOrgOptions();
   }
 };
+
 // 格式化二维码 base64 地址
 const formatQrImg = (qrCode) => {
   if (!qrCode) return "";
   if (qrCode.indexOf("data:") == 0) return qrCode;
   return `data:image/png;base64,${qrCode}`;
 };
+
 // 二维码加载失败时回退占位图
 const onQrImgError = (e) => {
   if (e.target.src.indexOf(qrPlaceholder) == -1) {
@@ -87,8 +97,13 @@ const onQrImgError = (e) => {
     e.target.src = qrPlaceholder;
   }
 };
-const handleSelectYq = async (orgItem) => {
+
+/**
+ * 根据当前选中的院区生成二维码
+ */
+const handleSelectYq = async () => {
   if (!state.caData.hospitalId) return ElMessage.warning("请选择院区");
+  const orgItem = caOrgOptions.value.find((item) => item.id == state.caData.hospitalId);
   const orgName = orgItem?.orgName || "";
   if (!orgName) return;
 
@@ -138,27 +153,64 @@ const getQrTypeFn = () => {
       console.error("二维码验证失败:", err);
     });
 };
-// 密码登录：院区下拉接口（searchSelectVal）
-const getPasswordOrgListApi = () => {
+
+/**
+ * 加载密码登录院区，并默认选中第一项
+ */
+const loadPasswordOrgOptions = () => {
   const username = state.loginData.username;
   if (!username) {
-    ElMessage({ type: "warning", message: "请输入工号" });
-    return Promise.resolve({ data: [] });
+    passwordOrgOptions.value = [];
+    state.loginData.org_id = "";
+    return;
   }
-  return basic_baseOrg_getOptionByJobNo({ username });
+  basic_baseOrg_getOptionByJobNo({ username }).then((res) => {
+    const list = res.data || [];
+    passwordOrgOptions.value = list;
+    state.loginData.org_id = list[0]?.id || "";
+  });
 };
-// 扫码登录：院区下拉接口（searchSelectVal）
-const getCaOrgListApi = () => {
-  return basic_baseOrg_getOptionByJobNo({});
+
+/**
+ * 点击院区下拉时补拉一次数据，兼容默认工号未触发失焦的场景
+ */
+const handlePasswordOrgVisibleChange = (visible) => {
+  if (!visible) return;
+  loadPasswordOrgOptions();
 };
+
+/**
+ * 账号回车后切换到密码输入框
+ */
+const handleUsernameEnter = () => {
+  passwordInputRef.value?.focus();
+};
+
+/**
+ * 扫码登录加载院区，并默认选中第一项
+ */
+const loadCaOrgOptions = () => {
+  basic_baseOrg_getOptionByJobNo({}).then((res) => {
+    const list = res.data || [];
+    caOrgOptions.value = list;
+    state.caData.hospitalId = list[0]?.id || "";
+    if (state.caData.hospitalId) {
+      handleSelectYq();
+    }
+  });
+};
+
 watch(() => state.loginData.username, () => {
   state.loginData.org_id = "";
+  passwordOrgOptions.value = [];
 });
+
 onMounted(() => {
-  if (isLogin) {
+  if (isLogin.value) {
     router.push({ path: "/" });
   }
 });
+
 onBeforeUnmount(() => {
   stopQrPoll();
 });
@@ -182,21 +234,11 @@ onBeforeUnmount(() => {
           区域检验系统
         </div>
 
-        <el-input size="large" placeholder="请输入工号" v-model="state.loginData.username" class="form-input" />
-        <el-input size="large" placeholder="请输入密码" type="password" v-model="state.loginData.password" show-password class="form-input" />
-        <searchSelectVal
-          :key="state.loginData.username"
-          v-model="state.loginData.org_id"
-          placeholder="请选择院区"
-          clearable
-          size="large"
-          class="form-input"
-          :httpFn="getPasswordOrgListApi"
-          :includeKeyword="false"
-          label="orgName"
-          value="id"
-          :defaults="[]"
-        />
+        <el-input size="large" placeholder="请输入工号" v-model="state.loginData.username" class="form-input" @blur="loadPasswordOrgOptions" @keyup.enter="handleUsernameEnter" />
+        <el-input ref="passwordInputRef" size="large" placeholder="请输入密码" type="password" v-model="state.loginData.password" show-password class="form-input" @keyup.enter="loginFn" />
+        <el-select v-model="state.loginData.org_id" placeholder="请选择院区" clearable size="large" class="form-input" @visible-change="handlePasswordOrgVisibleChange">
+          <el-option v-for="item in passwordOrgOptions" :key="item.id" :label="item.orgName" :value="item.id" />
+        </el-select>
 
         <div class="login-button-wrapper">
           <el-button size="large" type="primary" @click="loginFn" class="login-button">
@@ -208,17 +250,9 @@ onBeforeUnmount(() => {
 
       <!-- 二维码登录 -->
       <div v-if="state.loginType == 2" class="login-form qrcode-login">
-        <searchSelectVal
-          v-model="state.caData.hospitalId"
-          placeholder="请选择院区"
-          class="mb-5"
-          :httpFn="getCaOrgListApi"
-          :includeKeyword="false"
-          label="orgName"
-          value="id"
-          :defaults="[]"
-          @change="(val, item) => handleSelectYq(item)"
-        />
+        <el-select v-model="state.caData.hospitalId" placeholder="请选择院区" class="mb-5" @change="handleSelectYq">
+          <el-option v-for="item in caOrgOptions" :key="item.id" :label="item.orgName" :value="item.id" />
+        </el-select>
         <img class="qrcode-image" :src="state.caData.base64 || qrPlaceholder" alt="二维码" @error="onQrImgError" />
         <el-button @click="handleChangeLoginType(1)" type="primary" class="back-button">返回密码登录</el-button>
       </div>

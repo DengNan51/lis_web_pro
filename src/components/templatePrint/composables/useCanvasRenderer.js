@@ -3,6 +3,7 @@ import { cloneDeep } from 'lodash-es';
 import { ref } from 'vue';
 import { ElMessage } from 'element-plus';
 import {
+  collapseMissingDatasetImages,
   getDatasetImageDataState,
   getAllDataSetRowCount,
   getEffectiveGroupLine,
@@ -19,6 +20,7 @@ import {
   splitDataForColumns
 } from './templateColumnPagination.js';
 import { buildDataSetQueryParams } from './dataSetQueryParams.js';
+import { getTemplatePrintOption } from './printMode.js';
 import {
   DEFAULT_STYLES,
   FIELD_TYPE_STYLES,
@@ -538,7 +540,7 @@ export function useCanvasRenderer() {
       getDynamicRowAttrForPagination
     );
     const effectivePageCount = Math.min(paginationPlan.pageCount, MAX_AUTO_RENDER_PAGES);
-    const shouldPaginate = paginationPlan.pageCount > 1;
+    const shouldSplitData = Boolean(paginationPlan.rowsPerColumn) && paginationPlan.columnsPerPage > 1;
     console.log('[pagination] 渲染分页计划:', paginationPlan);
 
     if (paginationPlan.pageCount > MAX_AUTO_RENDER_PAGES) {
@@ -551,7 +553,7 @@ export function useCanvasRenderer() {
       console.log('使用裁剪配置:', splitConfig);
     }
 
-    if (shouldPaginate) {
+    if (shouldSplitData) {
       dataObj = splitDataForColumns(dataObj, paginationPlan);
     }
 
@@ -577,7 +579,7 @@ export function useCanvasRenderer() {
 
               // 根据 columnIndex 选择对应的数据源
               let actualDataSource = trAttr.dataSource;
-              if (paginationPlan.pageCount > 1) {
+              if (shouldSplitData) {
                 const pageColumnIndex = trAttr.columnIndex !== undefined && trAttr.columnIndex !== null
                   ? trAttr.columnIndex
                   : 0;
@@ -735,6 +737,12 @@ export function useCanvasRenderer() {
 
     tplData.main = mainReList;
 
+    try {
+      collapseMissingDatasetImages(tplData, dataObj);
+    } catch (collapseError) {
+      console.error('[imageCollapse] 空动态图片折叠失败:', collapseError);
+    }
+
     // 替换二维码/条码
     traverse(tplData, replaceImage, dataObj, true);
     
@@ -852,7 +860,11 @@ export function useCanvasRenderer() {
             console.log('maxRows 配置:', parsedMaxRowsConfig);
           }
 
-          const imageDataState = getDatasetImageDataState(editorData.data, dataObj);
+          const imageDataState = getDatasetImageDataState(
+            editorData.data,
+            dataObj,
+            parsedMaxRowsConfig?.imageRule
+          );
           const hasMissingImageData = imageDataState.hasImageBinding && !imageDataState.hasImageData;
           let effectiveGroupLine = getEffectiveGroupLine(parsedMaxRowsConfig, imageDataState);
           const initialPaginationPlan = effectiveGroupLine
@@ -906,7 +918,11 @@ export function useCanvasRenderer() {
                   console.error('解析切换模板 maxRows 配置失败:', error);
                 }
               }
-              const switchImageDataState = getDatasetImageDataState(finalEditorData.data, dataObj);
+              const switchImageDataState = getDatasetImageDataState(
+                finalEditorData.data,
+                dataObj,
+                switchTemplateMaxRowsConfig?.imageRule
+              );
               const switchHasMissingImageData = switchImageDataState.hasImageBinding && !switchImageDataState.hasImageData;
               const switchEffectiveGroupLine = getEffectiveGroupLine(
                 switchTemplateMaxRowsConfig,
@@ -926,14 +942,14 @@ export function useCanvasRenderer() {
               if (switchEffectiveGroupLine) {
                 effectiveGroupLine = switchEffectiveGroupLine;
               }
-              splitConfig = switchEffectiveGroupLine && switchPaginationPlan.pageCount > 1
+              splitConfig = switchEffectiveGroupLine
                 ? { groupLine: switchEffectiveGroupLine }
                 : null;
               console.log('传递给新模板的裁剪配置:', splitConfig, switchPaginationPlan);
               console.log('已切换到新模板:', newTemplateId);
             }
           } else {
-            splitConfig = effectiveGroupLine && initialPaginationPlan.pageCount > 1
+            splitConfig = effectiveGroupLine
               ? { groupLine: effectiveGroupLine }
               : null;
             console.log('原模板裁剪配置:', splitConfig, initialPaginationPlan);
@@ -961,7 +977,8 @@ export function useCanvasRenderer() {
             canvasInstanceMap.value[itemId] = {
               instance,
               canvas: canvasDiv.querySelector('canvas'),
-              templateId: shouldSwitchTemplate && newTemplateId ? newTemplateId : templateId
+              templateId: shouldSwitchTemplate && newTemplateId ? newTemplateId : templateId,
+              printOption: getTemplatePrintOption(finalEditorData)
             };
             console.log(`已保存 id ${itemId} 的 canvas 实例`);
           }

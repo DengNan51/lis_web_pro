@@ -16,7 +16,7 @@
             <el-option v-for="(item, index) in dicts.visitType" :label="item.name" :value="item.value" />
           </el-select>
         </div>
-        <el-input v-model="searchForm.sampleNos" placeholder="输入样本号范围如1;3;或1-10" clearable class="w-[300px]" />
+        <el-input v-model="searchForm.sampleNos" placeholder="输入样本号范围如1;3;或1-10" clearable class="w-[300px]" @keyup.enter="handleSearch" />
 
         <el-checkbox class="mr-[4px]" v-model="searchForm.isIntelligentSuccess" true-value="1" false-value="0">智能审核成功</el-checkbox>
         <el-checkbox v-if="props.groupType != '2'" class="mr-[4px]" v-model="searchForm.isNoPositive" true-value="1" false-value="0">无阳</el-checkbox>

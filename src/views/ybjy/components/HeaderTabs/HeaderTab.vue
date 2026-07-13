@@ -1,5 +1,5 @@
 <template>
-  <div class="header-tab-container bg-white py-[2px]" style="border-bottom: 1px solid #e5e6eb">
+  <div class="header-tab-container bg-white" style="border-bottom: 1px solid #e5e6eb">
     <div class="flex items-center gap-3">
       <!-- 左侧：下拉选择小组 -->
       <div class="flex items-center gap-2 pl-[20px] pr-[8px]" style="border-right: 1px solid #e5e6eb">
@@ -34,20 +34,25 @@ import { onMounted, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
 import { Plus } from "@element-plus/icons-vue";
 import { getCurrentUserCheckGroup } from "@/api/server/ybjy/ybjy_left_yb.js";
-const props = defineProps({
-  selectedGroup: {
-    type: Object,
-    default: () => ({ groupId: "", groupType: "", printTemplate: "", groupName: "", graphicType: "" })
-  }
+import useRouteStorage from "@/hooks/useRouteStorage";
+
+const selectedGroup = defineModel("selectedGroup", {
+  default: () => ({ groupId: "", groupType: "", printTemplate: "", groupName: "", graphicType: "" })
+});
+useRouteStorage(selectedGroup, {
+  key: "ybjy-selected-group"
 });
 
-const emit = defineEmits(["update:selectedGroup", "change"]);
+const emit = defineEmits(["change"]);
 
 // 小组选项（从接口获取）
 const groupOptions = ref([]);
 
 // 动态 Tabs
 const tabs = ref([]);
+useRouteStorage(tabs, {
+  key: "ybjy-header-tabs"
+});
 
 // 当前激活的 Tab
 const activeTab = ref("1");
@@ -57,7 +62,7 @@ const tempSelectedGroup = ref("");
 
 // 监听外部传入的 selectedGroup
 watch(
-  () => props.selectedGroup,
+  () => selectedGroup.value,
   (val) => {
     if (val && val.groupId) {
       tempSelectedGroup.value = groupOptions.value.find((g) => g.id === val.groupId)?.tname;
@@ -105,7 +110,7 @@ const handleSelectGroup = (groupId) => {
     graphicType: group?.graphicType || "",
     groupName: group?.tname || "",
   };
-  emit("update:selectedGroup", selectedData);
+  selectedGroup.value = selectedData;
   emit("change", selectedData);
 };
 
@@ -134,7 +139,7 @@ const handleTabRemove = (targetId) => {
         graphicType: nextTab.graphicType || "",
         groupName: nextTab.tname || ""
       };
-      emit("update:selectedGroup", selectedData);
+      selectedGroup.value = selectedData;
       emit("change", selectedData);
     }
   }
@@ -156,40 +161,77 @@ const handleTabChange = (tabId) => {
       graphicType: tab.graphicType || "",
       groupName: tab.tname || ""
     };
-    emit("update:selectedGroup", selectedData);
+    selectedGroup.value = selectedData;
     emit("change", selectedData);
   }
 };
+
+/**
+ * 根据检验组数据构造选中结果
+ * @param {object} group
+ * @returns {{ groupId: string, groupType: string, printTemplate: string, graphicFlag: string, graphicType: string, groupName: string }}
+ */
+const getSelectedData = (group) => {
+  return {
+    groupId: group?.id || "",
+    groupType: group?.spcialtyType || "",
+    printTemplate: group?.printTemplate || "",
+    graphicFlag: group?.graphicFlag || "",
+    graphicType: group?.graphicType || "",
+    groupName: group?.tname || ""
+  };
+};
+
+/**
+ * 根据接口分组生成 tab 数据
+ * @param {object} group
+ * @returns {{ id: string, tname: string, spcialtyType: string, printTemplate: string, graphicFlag: string, graphicType: string }}
+ */
+const getTabData = (group) => {
+  return {
+    id: group?.id || "",
+    tname: group?.tname || "",
+    spcialtyType: group?.spcialtyType || "",
+    printTemplate: group?.printTemplate || "",
+    graphicFlag: group?.graphicFlag || "",
+    graphicType: group?.graphicType || ""
+  };
+};
+
 // 获取检验组列表
 const getCheckGroupList = async () => {
   try {
     const res = await getCurrentUserCheckGroup();
     if (res.code === 200 && res.data && res.data.length > 0) {
       groupOptions.value = res.data;
-      // 初始化第一个 tab
+      // 初始化时优先使用外部已恢复的小组
       const firstGroup = res.data[0];
-      tabs.value = [
-        {
-          id: firstGroup.id,
-          tname: firstGroup.tname,
-          spcialtyType: firstGroup.spcialtyType,
-          printTemplate: firstGroup.printTemplate || "",
-          graphicFlag: firstGroup.graphicFlag || "",
-          graphicType: firstGroup.graphicType || ""
-        }
-      ];
-      activeTab.value = firstGroup.id;
-      tempSelectedGroup.value = firstGroup.tname;
+      const selectedGroupData = res.data.find((item) => item.id == selectedGroup.value?.groupId) || firstGroup;
+      const cacheTabs = Array.isArray(tabs.value) ? tabs.value : [];
+      const nextTabs = cacheTabs
+        .map((tab) => {
+          const group = res.data.find((item) => item.id == tab.id);
+          if (!group) {
+            return null;
+          }
+          return getTabData(group);
+        })
+        .filter((item) => item);
 
-      const selectedData = {
-        groupId: firstGroup.id,
-        groupType: firstGroup.spcialtyType,
-        printTemplate: firstGroup.printTemplate || "",
-        graphicFlag: firstGroup.graphicFlag || "",
-        graphicType: firstGroup.graphicType || "",
-        groupName: firstGroup.tname || ""
-      };
-      emit("update:selectedGroup", selectedData);
+      if (!nextTabs.length) {
+        nextTabs.push(getTabData(selectedGroupData));
+      }
+
+      if (!nextTabs.find((item) => item.id == selectedGroupData.id)) {
+        nextTabs.push(getTabData(selectedGroupData));
+      }
+
+      tabs.value = nextTabs;
+      activeTab.value = selectedGroupData.id;
+      tempSelectedGroup.value = selectedGroupData.tname;
+
+      const selectedData = getSelectedData(selectedGroupData);
+      selectedGroup.value = selectedData;
       emit("change", selectedData);
     }
   } catch (error) {
@@ -206,6 +248,10 @@ onMounted(() => {
 
 <style scoped lang="scss">
 .header-tab-container {
+  height: 40px;
+  display: flex;
+  align-items: center;
+
   :deep(.el-tabs__header) {
     margin: 0;
     border-bottom: none;

@@ -27,10 +27,10 @@
                 </el-select>
 
                 <span class="text-sm text-gray-600">条形包裹</span>
-                <el-input v-model="query.keyword" placeholder="请输入包裹号/条码号" clearable class="w-[230px]" />
+                <el-input v-model="query.keyword" placeholder="请输入包裹号/条码号" clearable class="w-[230px]" @keyup.enter="handleSearch" />
 
                 <span class="text-sm text-gray-600">项目名称</span>
-                <el-input v-model="query.keyword" placeholder="请输入项目名称" clearable class="w-[230px]" />
+                <el-input v-model="query.keyword" placeholder="请输入项目名称" clearable class="w-[230px]" @keyup.enter="handleSearch" />
 
                 <el-button type="primary" @click="handleSearch">查询</el-button>
                 <el-button class="!ml-[0]" @click="handleReset">重置</el-button>

@@ -390,7 +390,6 @@ onMounted(() => {
 
 .toolbar-left {
   display: flex;
-  //gap: 12px;
   flex-wrap: wrap;
 }
 

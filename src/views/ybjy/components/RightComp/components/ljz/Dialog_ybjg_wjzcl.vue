@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="dialogVisible" title="危急值处理" width="90%" :close-on-click-modal="false" @close="handleClose">
+  <el-dialog v-model="dialogVisible" title="危急值处理" width="90%" :close-on-click-modal="false" @closed="handleClose">
     <!-- 全局筛选条件：检验组和检验日期 -->
     <div class="flex items-center gap-4 mb-4">
       <div class="flex items-center gap-2">
@@ -90,7 +90,7 @@
         <template v-else>
           <el-button type="primary" @click="handleSubmit">电话通知登记</el-button>
         </template>
-        <el-button @click="handleClose">关闭</el-button>
+        <el-button @click="handleClose()">关闭</el-button>
       </div>
     </template>
   </el-dialog>
@@ -115,6 +115,7 @@ import {
 import {
   getCurrentUserCheckGroup //获取当前用户检查小组
 } from "@/api/server/ybjy/ybjy_left_yb.js";
+const emit = defineEmits(["close"]);
 defineOptions({
   name: "Dialog_ybjg_wjzcl"
 });
@@ -131,6 +132,7 @@ const selectedReportRows = ref([]);
 const selectedPhoneRow = ref(null);
 const selectedRowIds = ref([]);
 const syncingSelection = ref(false);
+const hasHandledCritical = ref(false);
 
 // 统一提取勾选联动使用的共享主键，优先使用申请单 id，取不到时回退当前行 id
 const getSelectionLinkId = (row = {}) => row?.applyReportId || row?.id;
@@ -490,19 +492,9 @@ const handleSubmit = async () => {
       }
       const res = await api(submitData);
       if (res.code == 200) {
+        hasHandledCritical.value = true;
         ElMessage.success("电话通知登记成功");
-        // 刷新列表
-        phoneTableRef.value?.getList({}, false);
-        // 清空表单
-        Object.assign(phoneDetailForm, {
-          telephoneCaller: "",
-          telephoneNotificationTime: "",
-          telephoneRecipient: "",
-          telephoneNumber: "",
-          remark: "",
-          telephoneNotificationStatus: "1"
-        });
-        selectedPhoneRow.value = null;
+        handleClose(true);
       } else {
         ElMessage.error(res.message || "登记失败");
       }
@@ -529,9 +521,9 @@ const handleSubmit = async () => {
       }
       const res = await api({ ids });
       if (res.code == 200) {
+        hasHandledCritical.value = true;
         ElMessage.success("危急值发送成功");
-        // 刷新列表
-        reportTableRef.value?.getList({}, false);
+        handleClose(true);
       }
     } catch (error) {
       console.error("危急值发送失败:", error);
@@ -539,8 +531,11 @@ const handleSubmit = async () => {
   }
 };
 
-// 关闭弹窗
-const handleClose = () => {
+/**
+ * 弹窗关闭后重置状态，并通知父组件继续处理后续流程
+ * @param {Boolean} isHandled - 本次关闭前是否已完成危急值处理
+ */
+const handleClose = (isHandled = hasHandledCritical.value) => {
   dialogVisible.value = false;
   reportTableRef.value?.elTableRef?.clearSelection?.();
   reportTableRef.value?.elTableRef?.setCurrentRow?.(null);
@@ -570,6 +565,8 @@ const handleClose = () => {
     telephoneNotificationStatus: "1" // 默认为通知成功
   });
   reportId.value = "";
+  hasHandledCritical.value = false;
+  emit("close", isHandled);
 };
 
 // 打开弹窗
@@ -578,6 +575,7 @@ const open = async (gId, gType, sampleRows = [], reportIdValue = "") => {
   groupType.value = gType;
   selectedRowIds.value = getSelectedRowIds(Array.isArray(sampleRows) ? sampleRows : []);
   reportId.value = reportIdValue;
+  hasHandledCritical.value = false;
   dialogVisible.value = true;
   activeTab.value = "report";
   await getGroupList();

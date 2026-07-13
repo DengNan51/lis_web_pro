@@ -13,7 +13,13 @@
           <el-table-column prop="nameShort" label="简称" width="80" show-overflow-tooltip />
           <el-table-column prop="resultValue" label="报告值" min-width="100">
             <template #default="{ row }">
-              <el-input v-model="row.resultValue" placeholder="请输入" />
+              <el-autocomplete
+                v-model="row.resultValue"
+                :fetch-suggestions="(queryString, cb) => getResultPhraseSuggestions(queryString, cb, row)"
+                :trigger-on-focus="true"
+                clearable
+                placeholder="请输入"
+              />
             </template>
           </el-table-column>
           <el-table-column prop="resultStatus" label="结果状态" width="80">
@@ -65,7 +71,13 @@
           <el-table-column prop="nameShort" label="简称" width="80" show-overflow-tooltip />
           <el-table-column prop="resultValue" label="报告值" min-width="100">
             <template #default="{ row }">
-              <el-input v-model="row.resultValue" placeholder="请输入" />
+              <el-autocomplete
+                v-model="row.resultValue"
+                :fetch-suggestions="(queryString, cb) => getResultPhraseSuggestions(queryString, cb, row)"
+                :trigger-on-focus="true"
+                clearable
+                placeholder="请输入"
+              />
             </template>
           </el-table-column>
           <el-table-column prop="instrumentName" label="检验仪器" width="100">
@@ -120,6 +132,16 @@ const props = defineProps({
 
 const dialogRef = ref();
 const tableData = ref([]);
+
+// 根据当前行结果短语生成报告值自动补全建议
+const getResultPhraseSuggestions = (queryString, cb, row) => {
+  const phraseList = Array.isArray(row?.resultPhrase) ? row.resultPhrase : [];
+  const keyword = queryString ? queryString.toLowerCase() : "";
+  const list = phraseList
+    .filter((item) => item && (!keyword || item.toLowerCase().includes(keyword)))
+    .map((item) => ({ value: item }));
+  cb(list);
+};
 
 // 打开项目选择弹框
 const handleOpenDialog = () => {

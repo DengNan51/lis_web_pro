@@ -5,7 +5,7 @@
   <el-dialog v-model="visible" title="新增项目" width="900px" :close-on-click-modal="false" @close="handleClose">
     <!-- 搜索框 -->
     <div class="mb-4">
-      <el-input v-model="searchKeyword" placeholder="项目名称/编码/简码/英文名称" clearable class="w-full" @input="handleSearch">
+      <el-input v-model="searchKeyword" placeholder="项目名称/编码/简码/英文名称" clearable class="w-full" @input="handleSearch" @keyup.enter="handleSearchImmediate">
         <template #prefix>
           <el-icon><Search /></el-icon>
         </template>
@@ -123,6 +123,14 @@ const handleSearch = () => {
   searchTimer = setTimeout(() => {
     loadItemList(searchKeyword.value);
   }, 500);
+};
+
+// 回车立即搜索
+const handleSearchImmediate = () => {
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+  }
+  loadItemList(searchKeyword.value);
 };
 
 /**

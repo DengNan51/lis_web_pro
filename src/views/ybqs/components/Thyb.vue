@@ -6,7 +6,7 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-input v-model="query.keyword" placeholder="条码号/姓名" clearable class="w-[180px]" @change="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="就诊号/登记号/条码号/包裹号/姓名" clearable class="w-[180px]" @change="handleSearch" />
 
         <span class="text-sm text-gray-600">送检时间</span>
         <el-date-picker v-model="query.deliveryDate" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" class="!w-[240px]" />
@@ -50,7 +50,7 @@
           <el-tag class="w-full" :color="row.tubeTypeColor" style="color: #fff" :hit="false">{{ row.tubeTypeName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
+          <el-tag type="danger" effect="dark" v-if="row.urgentFlag">急</el-tag>
           <span v-else></span>
         </template>
       </ShowTable>

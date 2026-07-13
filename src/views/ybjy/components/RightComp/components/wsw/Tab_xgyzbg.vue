@@ -16,8 +16,8 @@
         </template>
         <!-- 加急 -->
         <template #urgentFlag="{ row }">
-          <el-tag type="danger" size="small" v-if="row.urgentFlag === 1">急</el-tag>
-          <span v-else>-</span>
+          <el-tag type="danger" size="small" effect="dark" v-if="row.urgentFlag === 1">急</el-tag>
+          <span v-else></span>
         </template>
         <!-- 分管类型 -->
         <template #sampleTubeName="{ row }">

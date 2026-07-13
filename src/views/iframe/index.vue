@@ -55,11 +55,86 @@ const queryParams = computed(() => ({
  * @returns {string} - 完整的 URL（带协议），例如 "http://10.0.15.33:32660"
  */
 function getFullHostUrl(host) {
-  if (host.startsWith('http://') || host.startsWith('https://')) {
-    return host;
+  if (!host) {
+    return "";
   }
-  return `http://${host}`;
+
+  const normalizedHost = String(host).trim().replace(/\/+$/, "");
+
+  if (normalizedHost.startsWith('http://') || normalizedHost.startsWith('https://')) {
+    return normalizedHost;
+  }
+
+  return `http://${normalizedHost}`;
 }
+
+const BI_BACKEND_FRONTEND_PORT_MAP = {
+  "32008": "32006"
+};
+
+function getBiFrontendUrl(serverUrl) {
+  const normalizedUrl = getFullHostUrl(serverUrl);
+
+  if (!normalizedUrl) {
+    return "";
+  }
+
+  try {
+    const url = new URL(normalizedUrl);
+    const frontendPort = BI_BACKEND_FRONTEND_PORT_MAP[url.port];
+
+    if (frontendPort) {
+      url.port = frontendPort;
+    }
+
+    return url.origin;
+  } catch {
+    return normalizedUrl;
+  }
+}
+
+const getPreviewPath = ({ layout, waterfallMode, pageId }) => {
+  if ((layout === "waterfall" && waterfallMode === "form") || layout === "form") {
+    console.log('使用报表PC模式');
+    return `/report/preview/${pageId}`;
+  }
+
+  if (layout === "waterfall") {
+    console.log('使用新BI预览模式');
+    return `/bi/preview/new/${pageId}`;
+  }
+
+  if (layout === "mobile") {
+    console.log('使用移动端预览模式');
+    return `/mobile/preview/${pageId}`;
+  }
+
+  console.log('使用老BI预览模式');
+  return `/bi/preview/${pageId}`;
+};
+
+const buildBiIframeUrl = ({ originUrl, serverUrl, pageId, layout, waterfallMode, token, width, height, orgId, projectCode }) => {
+  const iframeParams = {
+    authToken: token,
+    serverUrl
+  };
+
+  if (projectCode) {
+    iframeParams.projectCode = projectCode;
+  }
+
+  const params = new URLSearchParams({
+    iframeParams: JSON.stringify(iframeParams),
+    width: String(width),
+    height: String(height)
+  });
+
+  if (orgId !== undefined && orgId !== null && orgId !== "") {
+    params.set("orgId", String(orgId));
+  }
+
+  return `${originUrl}${getPreviewPath({ layout, waterfallMode, pageId })}?${params.toString()}`;
+};
 
 /**
  * 更新容器尺寸
@@ -89,56 +164,43 @@ const getAuthCode = async () => {
 
   // 测试：使用本地测试页面
   // url.value = '/test-iframe.html';
-  loading.value = false;
   console.log('使用测试页面:', url.value);
   try {
     const res = await getBiAuth();
 
-    const environment = import.meta.env.VITE_APP_ENV;
-    console.log('环境变量 VITE_APP_ENV:', environment);
     console.log('queryParams:', queryParams.value);
 
-    let originUrl;
+    const serverUrl = getFullHostUrl(res.serverUrl);
+    const originUrl = getBiFrontendUrl(serverUrl);
 
-    if (environment === "development") {
-      // 开发环境：使用固定地址
-      originUrl = "http://10.0.15.33:32006";
-      // originUrl = "http://localhost";
-      // originUrl = "http://192.168.3.227:80";
-      console.log('开发环境，使用固定地址:', originUrl);
-    } else {
-      // 生产环境
-      if (queryParams.value.host) {
-        // 使用配置的 host
-        originUrl = getFullHostUrl(queryParams.value.host);
-        console.log('生产环境，使用配置的 host:', originUrl);
-      }
+    if (!serverUrl || !originUrl) {
+      ElMessage.error('BI服务地址为空，请检查authBI接口返回的serverUrl');
+      return;
     }
 
+    console.log('BI serverUrl:', serverUrl);
     console.log('最终 originUrl:', originUrl);
 
-    if (queryParams.value.layout === "waterfall" && queryParams.value.waterfallMode === "form" || queryParams.value.layout === "form") {
-      // 报表PC模式
-      url.value = `${originUrl}/report/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}&orgId=${res.orgId}`;
-      console.log('使用报表PC模式');
-    } else if (queryParams.value.layout === "waterfall") {
-      url.value = `${originUrl}/bi/preview/new/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}&orgId=${res.orgId}`;
-      console.log('使用新BI预览模式');
-    } else if (queryParams.value.layout === "mobile") {
-      url.value = `${originUrl}/mobile/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}&orgId=${res.orgId}`;
-      console.log('使用移动端预览模式');
-    } else {
-      url.value = `${originUrl}/bi/preview/${queryParams.value.pageId}?iframeParams={"authToken":"${res.token}"}&width=${width}&height=${height}&orgId=${res.orgId}`;
-      console.log('使用老BI预览模式');
-    }
+    url.value = buildBiIframeUrl({
+      originUrl,
+      serverUrl,
+      pageId: queryParams.value.pageId,
+      layout: queryParams.value.layout,
+      waterfallMode: queryParams.value.waterfallMode,
+      token: res.token,
+      width,
+      height,
+      orgId: res.orgId,
+      projectCode: res.projectCode
+    });
 
     console.log('=== 最终生成的 iframe URL ===');
     console.log(url.value);
     console.log('=== URL 长度:', url.value.length, '字符 ===');
-
-    loading.value = false;
-  } catch {
-    console.error('=== getAuthCode 执行失败 ===');
+  } catch (error) {
+    console.error('=== getAuthCode 执行失败 ===', error);
+    ElMessage.error('获取BI授权失败');
+  } finally {
     loading.value = false;
   }
 };

@@ -6,10 +6,10 @@
         <!-- 单选 复选 -->
         <el-checkbox v-model="receiveForm.autoIncrement" :true-value="1" :false-value="0" label="自动新增" class="mr-[25px]" @change="handleAutoIncrementChange" />
         <!-- 样本号 -->
-        <el-input v-model="receiveForm.sampleNo" placeholder="样本号" class="receive-sample-no" :disabled="receiveForm.autoIncrement == 0" />
-        <el-input v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="receive-barcode" :suffix-icon="Search"></el-input>
+        <el-input ref="sampleNoInputRef" v-model="receiveForm.sampleNo" placeholder="样本号" class="receive-sample-no" :disabled="receiveForm.autoIncrement == 0" @blur="handleSampleNoBlur" @keyup.enter="handleSampleNoEnter" />
+        <el-input ref="barcodeInputRef" v-model="receiveForm.barcode" placeholder="输入条码号/扫码" class="receive-barcode" :suffix-icon="Search" @keydown.enter="handleReceive"></el-input>
         <el-checkbox v-model="receiveForm.downward" :true-value="1" :false-value="0" label="向下" class="mr-[4px]" :disabled="receiveForm.autoIncrement === 1" />
-        <el-checkbox v-model="receiveForm.refresh" :true-value="1" :false-value="0" label="刷新" class="mr-[4px]" />
+        <!--<el-checkbox v-model="receiveForm.refresh" :true-value="1" :false-value="0" label="刷新" class="mr-[4px]" />-->
         <el-button type="primary" @click="handleReceive">核收</el-button>
       </div>
       <!-- 搜索栏 -->
@@ -45,14 +45,14 @@
               <el-select v-model="searchForm.queryType" clearable class="search-query-type" @change="handleSearch">
                 <el-option v-for="item in selectedOptions.queryTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
               </el-select>
-              <el-input v-model="searchForm.keyword" placeholder="请输入" class="search-keyword" :suffix-icon="Search" @input="handleSearch" clearable></el-input>
+              <el-input v-model="searchForm.keyword" placeholder="请输入" class="search-keyword" :suffix-icon="Search" @input="handleSearch" @keyup.enter="handleSearchImmediate" clearable></el-input>
               <el-checkbox v-model="searchForm.fuzzy" :true-value="1" :false-value="0" label="模糊匹配" class="mr-[4px]" @change="handleSearch" />
             </div>
           </el-collapse-item>
         </el-collapse>
       </div>
       <div class="search-status-bar flex justify-between align-center px-[12px] py-[8px] pb-[0]">
-        <div class="search-status-list w-[100%] flex items-center flex-wrap gap-[12px]">
+        <div class="search-status-list w-[100%] flex flex-wrap gap-[12px] items-start">
           <!-- 多选 复选 -->
           <el-checkbox-group class="search-status-group flex-1 min-w-0" v-model="searchForm.status" size="default" @change="handleSearch">
             <el-checkbox :value="1" color="blue"><span class="text-[#3562EC]">检验中</span></el-checkbox>
@@ -147,59 +147,35 @@
               <!-- 根据 statusList 数组显示状态 -->
               <template v-if="row.statusList && row.statusList.length > 0">
                 <div v-for="status in row.statusList" :key="status.id" class="downOtherIcons">
-                  <!-- `    // CANCEL_ACCEPT("0", "撤销核收"),
-                            // IN_PROGRESS("1", "检验中"),
-                            // CONFIRM("2", "检验确认"),
-                            // FIRST_CHECK("3", "初审"),
-                            // AUDIT("4", "审核"),
-                            // RE_CHECK("5", "复查"),
-                            // RE_AUDIT("6", "反审"),
-                            // DELETED("7", "删除(作废)"),
-                            // EMERGENCY("8", "急诊"),
-                            // SMART_SUCCESS("9", "智审成功"),
-                            // SMART_FAIL("10", "智审失败"),
-                            // PRINT("11", "打印"),
-                            // BASIC_INFO_EXIST("12", "基本信息存在"),
-                            // PROJECT_COMPLETE("13", "项目检验完成"),` -->
-                  <!-- <el-tooltip class="box-item" effect="dark" :content="status.name" placement="top-start">
-                    <span v-if="status.id === '12'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="w-[20px] h-[20px]" />
-                    </span>
-                    <span v-else-if="status.id === '13'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/绿勾.svg" alt="" class="w-[20px] h-[20px]" />
-                    </span>
-
-                    <span v-else-if="status.id === '9'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/智能审核通过.svg" alt="" class="w-[20px] h-[20px]" />
-                    </span>
-                    <span v-else-if="status.id === '10'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="w-[20px] h-[20px]" />
-                    </span>
-                    <div v-else class="divBox" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
-                  </el-tooltip> -->
                   <el-tooltip class="box-item" effect="dark" :content="getStatusTooltip(status)" raw-content placement="top-start">
                     <!-- <img v-if="status.id === 10" src="@/assets/image/ybcl_view/icons/发送成功.svg" alt="" /> -->
                     <span v-if="status.id === '12'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="w-[20px] h-[20px]" />
+                      <img src="@/assets/image/ybcl_view/icons/蓝色感叹号.svg" alt="" class="table-status-icon" />
                     </span>
                     <span v-else-if="status.id === '13'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/绿勾.svg" alt="" class="w-[20px] h-[20px]" />
+                      <img src="@/assets/image/ybcl_view/icons/绿勾.svg" alt="" class="table-status-icon" />
                     </span>
 
                     <span v-else-if="status.id === '9'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/智能审核通过.svg" alt="" class="w-[20px] h-[20px]" />
+                      <img src="@/assets/image/ybcl_view/icons/智能审核通过.svg" alt="" class="table-status-icon" />
                     </span>
                     <span v-else-if="status.id === '10'" class="flex items-center gap-[8px]">
-                      <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="w-[20px] h-[20px]" />
+                      <img src="@/assets/image/ybcl_view/icons/智能审核失败.svg" alt="" class="table-status-icon" />
                     </span>
-                    <div v-else class="divBox" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
+                    <span v-else-if="status.id === '14'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/回传失败.svg" alt="" class="table-status-icon" />
+                    </span>
+                    <span v-else-if="status.id === '15'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/报告生成失败.svg" alt="" class="table-status-icon" />
+                    </span>
+                    <div v-else class="divBox !w-[17px] !h-[17px]" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
                   </el-tooltip>
                 </div>
               </template>
             </div>
           </template>
           <template #urgentFlag="{ row }">
-            <el-tag type="danger" v-if="row.urgentFlag === 1">急</el-tag>
+            <el-tag type="danger" effect="dark" v-if="row.urgentFlag === 1">急</el-tag>
             <span v-else></span>
           </template>
         </ShowTable>
@@ -337,6 +313,18 @@
                       <span class="titleSpan">阴性</span>
                     </div>
                   </el-dropdown-item>
+                  <el-dropdown-item>
+                    <div class="downOtherIcons">
+                      <img src="@/assets/image/ybcl_view/icons/回传失败.svg" alt="" />
+                      <span class="titleSpan">回传报告失败</span>
+                    </div>
+                  </el-dropdown-item>
+                  <el-dropdown-item>
+                    <div class="downOtherIcons">
+                      <img src="@/assets/image/ybcl_view/icons/报告生成失败.svg" alt="" />
+                      <span class="titleSpan">生成报告失败</span>
+                    </div>
+                  </el-dropdown-item>
                 </el-dropdown-menu>
               </template>
             </el-dropdown>
@@ -369,7 +357,7 @@ import { debounce } from "lodash-es";
 import {
   getCurrentUserCheckGroup, //获取当前用户检验组
   acceptSample, // 检验确认
-  ybjy_left_generateSampleNo, // 生成样本号
+  ybjy_left_getMaxGenerateSampleNo, // 获取最大样本号
   ybjy_left_ybxxTableList, // 样本列表表格接口
   ybjy_left_totalNum, //样本总数
   ybjy_left_updateCheckGroupOrder //保存列表显示顺序
@@ -418,6 +406,9 @@ const props = defineProps({
 const emit = defineEmits(["rowClick", "selectionChange", "contextmenu-action", "filterChange"]);
 const tableRef = ref();
 const ybBaseInfoRef = ref(); // YbBaseInfo 组件引用
+const sampleNoInputRef = ref();
+const barcodeInputRef = ref();
+const skipSampleNoBlurOnce = ref(false); // 回车后阻止紧随其后的重复失焦请求
 const activeCollapse = ref([]);
 const searchTitleRef = ref(null);
 const showTodayInAdvanced = ref(false);
@@ -464,7 +455,9 @@ const getStatusLabel = (statusId) => {
     10: "败", // 智审失败
     11: "印", // 打印
     12: "存", // 基本信息存在
-    13: "完" // 项目检验完成
+    13: "完", // 项目检验完成
+    14: "传", // 回传报告失败
+    15: "生" // 生成报告失败
   };
   return statusMap[statusId] || "";
 };
@@ -499,7 +492,9 @@ const getStatusClass = (statusId) => {
     10: "fu_statusStyle", // 智审失败
     11: "jyz_statusStyle", // 打印
     12: "jyz_statusStyle", // 基本信息存在
-    13: "chu_statusStyle" // 项目检验完成
+    13: "chu_statusStyle", // 项目检验完成
+    14: "delete_statusStyle", // 回传报告失败
+    15: "delete_statusStyle" // 生成报告失败
   };
   return classMap[statusId] || "jyz_statusStyle";
 };
@@ -622,7 +617,7 @@ const contextMenuItems = [
 
 // 表格列控制配置（使用后端返回字段名，默认显示前面常用列）
 const columnControls = ref([
-  { prop: "urgentFlag", label: "急", minWidth: 30, visible: true },
+  { prop: "urgentFlag", label: "急", minWidth: 45, visible: true },
   { prop: "sampleNo", label: "样本号", minWidth: 55, visible: true },
   { prop: "statusList", label: "状态", width: 160, showOverflowTooltip: false, visible: true },
   { prop: "visitTypeName", label: "就诊类型", minWidth: 70, visible: true },
@@ -844,20 +839,63 @@ const clearCurrentSelectionState = () => {
 };
 
 // 搜索（防抖处理）
-const handleSearch = debounce(() => {
+const executeSearch = () => {
   clearCurrentSelectionState();
   ybBaseInfoRef.value?.clearForm();
   clearFilters(["sampleNo", "barcode"]);
   emit("filterChange");
   tableRef.value?.getList(searchForm, true);
-}, 500);
+};
+
+// 搜索（防抖处理）
+const handleSearch = debounce(executeSearch, 500);
+
+// 回车或立即触发搜索
+const handleSearchImmediate = () => {
+  handleSearch.cancel(); // 取消等待中的防抖
+  executeSearch();
+};
 
 // 获取并回填自动新增样本号
-const fetchAutoSampleNo = async () => {
-  const res = await ybjy_left_generateSampleNo(props.groupId);
+const fetchAutoSampleNo = async (inputSampleNo) => {
+  const res = await ybjy_left_getMaxGenerateSampleNo({
+    groupId: props.groupId,
+    inputSampleNo
+  });
   if (res.code == 200) {
     receiveForm.sampleNo = res.data;
   }
+};
+
+// 手动输入样本号后，失焦/回车时获取并回填最新样本号
+const syncManualSampleNo = async () => {
+  if (receiveForm.autoIncrement == 0 || !receiveForm.sampleNo || !props.groupId) {
+    return;
+  }
+  await fetchAutoSampleNo(receiveForm.sampleNo);
+};
+
+// 聚焦条码输入框，保证自动新增后可以直接扫码
+const focusBarcodeInput = () => {
+  nextTick(() => {
+    barcodeInputRef.value?.focus();
+  });
+};
+
+// 样本号输入框回车事件
+const handleSampleNoEnter = async () => {
+  skipSampleNoBlurOnce.value = true;
+  await syncManualSampleNo();
+  focusBarcodeInput();
+};
+
+// 样本号输入框失焦事件
+const handleSampleNoBlur = async () => {
+  if (skipSampleNoBlurOnce.value) {
+    skipSampleNoBlurOnce.value = false;
+    return;
+  }
+  await syncManualSampleNo();
 };
 
 // 自动新增状态变化处理
@@ -869,6 +907,7 @@ const handleAutoIncrementChange = async (value) => {
     clearFilters(["barcode", "sampleNo"]);
     // 自动新增时生成样本号并回填
     await fetchAutoSampleNo();
+    focusBarcodeInput();
   } else {
     // 取消勾选：清空样本号框，避免仍显示预生成的号码
     clearFilters(["sampleNo"]);
@@ -942,7 +981,7 @@ const handleReceive = async () => {
 
       // 自动新增核收成功后，重新获取下一次可用样本号
       if (receiveForm.autoIncrement == 1) {
-        await fetchAutoSampleNo();
+        await fetchAutoSampleNo(receiveForm.sampleNo);
       }
 
       // 3. 清空条码输入，保留当前样本选择
@@ -955,6 +994,7 @@ const handleReceive = async () => {
     // ElMessage.error("核收失败: " + (error.message || "未知错误"));
   }
 };
+
 // 监听 groupId 变化：清空核收表单输入并重新获取数据
 watch(
   () => props.groupId,
@@ -1114,16 +1154,26 @@ const getCurrentSearchParams = () => {
   };
 };
 
-// 刷新列表并保持选中状态
-const refreshListAndKeepSelection = async (rowId) => {
-  if (!tableRef.value?.getList || !rowId) {
-    // 如果没有 rowId，直接调用普通刷新
-    await refreshList();
+// 刷新列表并保持左侧原有选中状态
+const refreshListAndKeepSelection = async (selectionState = {}) => {
+  if (!tableRef.value?.getList) {
     return;
   }
 
-  // 保存刷新前的选中行 ID 列表
-  const selectedIds = tableSelectedRows.value.map((row) => row.id);
+  let rowId = "";
+  let selectedIds = [];
+  if (typeof selectionState === "object" && selectionState) {
+    rowId = selectionState.rowId || "";
+    selectedIds = selectionState.selectedIds || [];
+  } else {
+    rowId = selectionState || "";
+    selectedIds = tableSelectedRows.value.map((row) => row.id);
+  }
+
+  if (!rowId && !selectedIds.length) {
+    await refreshList();
+    return;
+  }
 
   // 刷新列表并等待完成
   await refreshList(false);
@@ -1134,26 +1184,85 @@ const refreshListAndKeepSelection = async (rowId) => {
   // 再等待一帧，确保表格完全渲染
   await new Promise((resolve) => requestAnimationFrame(resolve));
 
-  // 恢复之前的多选勾选状态
-  if (selectedIds.length > 0 && tableRef.value?.tableData) {
-    tableRef.value.tableData.forEach((row) => {
-      if (selectedIds.includes(row.id)) {
-        tableRef.value?.elTableRef?.toggleRowSelection(row, true);
-      }
-    });
+  const tableData = tableRef.value?.tableData || [];
+  const existSelectedRows = selectedIds.length ? tableData.filter((row) => selectedIds.includes(row.id)) : [];
+
+  tableSelectedRows.value = existSelectedRows;
+  emit("selectionChange", existSelectedRows);
+
+  tableRef.value?.elTableRef?.clearSelection?.();
+  for (const row of existSelectedRows) {
+    tableRef.value?.elTableRef?.toggleRowSelection(row, true);
   }
 
-  // 从刷新后的数据中找到目标行
-  let targetRow = tableRef.value.tableData.find((row) => row.id === rowId);
+  if (!rowId) {
+    tableClickRow.value = null;
+    tableRef.value?.elTableRef?.setCurrentRow();
+    emit("rowClick", null);
+    ybBaseInfoRef.value?.clearForm();
+    return;
+  }
 
+  const targetRow = tableData.find((row) => row.id === rowId);
   if (targetRow) {
-    // 设置表格高亮
     await tableRef.value?.elTableRef?.setCurrentRow(targetRow);
-    // 确保当前编辑的行也被勾选
-    tableRef.value?.elTableRef?.toggleRowSelection(targetRow, true);
-    // 手动调用 handleRowClick 来触发完整的选中逻辑
+    if (!existSelectedRows.find((row) => row.id == targetRow.id)) {
+      tableRef.value?.elTableRef?.toggleRowSelection(targetRow, true);
+      tableSelectedRows.value = [...tableSelectedRows.value, targetRow];
+      emit("selectionChange", tableSelectedRows.value);
+    }
     await handleRowClick(targetRow);
+    return;
   }
+
+  // 当前高亮行不存在时，仅清空当前行，保留仍存在的多选勾选
+  tableClickRow.value = null;
+  tableRef.value?.elTableRef?.setCurrentRow();
+  emit("rowClick", null);
+  ybBaseInfoRef.value?.clearForm();
+};
+
+// 审核成功后自动定位到下一个未审核样本，提升连续审核效率
+const refreshListAndSelectNextUnaudited = async (currentRowId) => {
+  if (!tableRef.value?.getList) {
+    return;
+  }
+
+  const currentData = tableRef.value?.tableData || [];
+  const currentIndex = currentData.findIndex((row) => row.id == currentRowId);
+
+  await refreshList(false);
+  await nextTick();
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+
+  const tableData = tableRef.value?.tableData || [];
+  let targetRow = null;
+
+  if (currentIndex !== -1) {
+    for (let i = currentIndex + 1; i < tableData.length; i++) {
+      if (tableData[i]?.status != 4) {
+        targetRow = tableData[i];
+        break;
+      }
+    }
+  }
+
+  if (!targetRow) {
+    targetRow = tableData.find((row) => row?.status != 4);
+  }
+
+  if (!targetRow) {
+    clearCurrentSelectionState();
+    ybBaseInfoRef.value?.clearForm();
+    return;
+  }
+
+  tableSelectedRows.value = [targetRow];
+  emit("selectionChange", [targetRow]);
+  tableRef.value?.elTableRef?.clearSelection?.();
+  tableRef.value?.elTableRef?.setCurrentRow(targetRow);
+  tableRef.value?.elTableRef?.toggleRowSelection?.(targetRow, true);
+  await handleRowClick(targetRow);
 };
 
 const clearFilters = (arr = []) => {
@@ -1278,6 +1387,7 @@ const handleColumnOrderChange = async (newOrderedList) => {
 defineExpose({
   refreshList,
   refreshListAndKeepSelection,
+  refreshListAndSelectNextUnaudited,
   getCurrentSearchParams,
   clearBaseForm,
   clearFilters,
@@ -1291,7 +1401,7 @@ defineExpose({
 <style scoped lang="scss">
 .left-comp {
   :deep(.el-dropdown) {
-    height: 100%;
+    //height: 100%;
     //padding-top: 8px;
   }
 
@@ -1345,6 +1455,12 @@ defineExpose({
 
 .search-keyword {
   width: 270px;
+}
+
+.table-status-icon {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
 }
 
 // 低分辨率时收紧左侧筛选区，避免顶部内容被挤出视口
@@ -1470,8 +1586,8 @@ defineExpose({
 
   //审核
   .shenhe_statusStyle {
-    color: #35a6ec;
-    background: #dbedff;
+    color: #fff;
+    background: #2ba471;
   }
 
   //复查

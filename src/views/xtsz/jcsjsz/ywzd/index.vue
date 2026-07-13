@@ -20,7 +20,7 @@
           <div class="flex">
             <!-- 新增：依赖当前左侧选中的类型（currentTypeId） -->
             <el-button type="primary" :icon="Plus" @click="handleAdd" :disabled="!currentTypeId || currentTypeReadonly">新增</el-button>
-            <el-button v-if="currentTypeId == 'dept'" :icon="Refresh" :loading="syncLoading" @click="handleSync">同步</el-button>
+            <el-button v-if="currentTypeId == 'dept' || currentTypeId == 'ward'" :icon="Refresh" :loading="syncLoading" @click="handleSync">同步</el-button>
           </div>
           <div class="ml-auto flex gap-2 items-center">
             <!-- 右侧列表的关键词过滤，仅作用于右侧数据 -->
@@ -76,7 +76,8 @@ import {
   deleteUser, //删除字典
   getDictBatchEnable, //批量启用字典
   getUserBatchDisable, //批量停用字典
-  syncDeptTableInfo //同步科室表（ESB）
+  syncDeptTableInfo, //同步科室表（ESB）
+  syncDictInfo //同步指定类型字典（ESB）
 } from "@/api/server/xtsz/jcsjsz/ywzd.js";
 import ShowTable from "@/components/showTable/index.vue";
 import CustomForm from "@/components/CustomForm/index.vue";
@@ -248,18 +249,19 @@ const handleSave = async () => {
   } catch (e) {}
 };
 
-// 同步：从 ESB 拉取科室数据并写入字典
+// 同步：从 ESB 拉取科室/病区数据并写入字典
 const handleSync = async () => {
-  if (currentTypeId.value != "dept") return;
+  if (currentTypeId.value != "dept" && currentTypeId.value != "ward") return;
   try {
-    await ElMessageBox.confirm("确认从外部系统同步科室数据？", "提示", {
+    const syncName = currentTypeId.value == "ward" ? "病区" : "科室";
+    await ElMessageBox.confirm(`确认从外部系统同步${syncName}数据？`, "提示", {
       type: "warning",
       confirmButtonText: "确定",
       cancelButtonText: "取消"
     });
     syncLoading.value = true;
-    const res = await syncDeptTableInfo();
-    if (res.code == "200" || res.code === 200) {
+    const res = currentTypeId.value == "ward" ? await syncDictInfo({ type: "ward" }) : await syncDeptTableInfo();
+    if (res.code == "200" || res.code == 200) {
       ElMessage.success(res.message || "同步成功");
       refreshTable(true);
     }

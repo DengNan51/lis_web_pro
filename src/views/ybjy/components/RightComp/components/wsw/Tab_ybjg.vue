@@ -2,18 +2,14 @@
   <div class="h-full flex overflow-hidden p-[12px]">
     <!-- 左侧：主内容区域 -->
     <div class="flex-1 flex flex-col overflow-hidden">
-      <!-- 顶部：按钮群 -->
-      <div class="flex-shrink-0 py-[8px] pt-0">
-        <ButtonsComp :btn-config="btnConfig"></ButtonsComp>
-      </div>
       <!-- 中间：表格 -->
       <div class="flex-1 overflow-hidden pb-0">
-        <ShowTable ref="tableRef" :columns="columnControls" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick">
+        <ShowTable ref="tableRef" :columns="columnControls" :get-list-api="getTableListApi" :highlight-current-row="true" :pagination-is-show="false" :is-show-selection="true" @handleCurrentChange="tableRowClick" selectionWidth="30">
           <!-- 报告值列自定义 - 点击编辑 -->
           <template #resultValue="{ row }">
             <div @click="handleCellClick(row)">
               <!-- 编辑模式 -->
-              <el-input v-model="row.resultValue" class="w-full" autofocus @keyup.esc="handleCellCancel(row)" @click.stop />
+              <el-input :model-value="getResultValueInputValue(row.resultValue)" type="textarea" :autosize="{ minRows: 1, maxRows: 10 }" class="w-full" autofocus @update:model-value="(value) => handleResultValueInput(row, value)" @keyup.esc="handleCellCancel(row)" @click.stop />
               <!-- v-if="editingCellId === row.id"  -->
               <!-- @blur="handleCellBlur(row)" -->
               <!-- @keyup.enter="handleCellBlur(row)" -->
@@ -30,6 +26,12 @@
     </div>
     <!-- 新增项目弹框 -->
     <DialogAddItem ref="dialogAddItemRef" @success="handleAddItemSuccess" />
+
+    <Teleport to="#wsw-tabs-right-slot">
+      <div class="teleport-buttons-wrap">
+        <ButtonsComp :btn-config="btnConfig"></ButtonsComp>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -70,12 +72,12 @@ const props = defineProps({
 });
 // 列控制配置
 const columnControls = ref([
-  { prop: "groupItemName", label: "组合项目", visible: true, minWidth: 120 },
+  { prop: "groupItemName", label: "组合项目", visible: true, minWidth: 100 },
   { prop: "itemName", label: "检验项目", visible: true, minWidth: 100 },
   { prop: "itemShortName", label: "简称", visible: true, width: 80 },
-  { prop: "resultValue", label: "报告值", visible: true, minWidth: 100, showOverflowTooltip: false, headerClassName: "ybjg-blue-header" },
+  { prop: "resultValue", label: "报告值", visible: true, minWidth: 200, showOverflowTooltip: false, headerClassName: "ybjg-blue-header" },
   { prop: "instrumentName", label: "检验仪器", visible: true, width: 100 },
-  { prop: "resultDescription", label: "结果说明", visible: false, minWidth: 150, headerClassName: "ybjg-blue-header" }
+  { prop: "resultDescription", label: "结果说明", visible: false, minWidth: 100, headerClassName: "ybjg-blue-header" }
 ]);
 
 const tableRef = ref();
@@ -93,32 +95,32 @@ const btnConfig = ref([
     label: "新增项目",
     type: "primary",
     onClick: () => handleAction("新增项目"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "保存",
     type: "primary",
     onClick: () => handleAction("保存"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "删除项目",
     type: "danger",
     plain: true,
     onClick: () => handleAction("删除项目"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "上移",
     plain: true,
     onClick: () => handleAction("上移"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   },
   {
     label: "下移",
     plain: true,
     onClick: () => handleAction("下移"),
-    disabled:props.sampleData?.status !== 1 ? true : false
+    disabled: props.sampleData?.status !== 1 ? true : false
   }
 ]);
 
@@ -283,6 +285,27 @@ const handleAddItemSuccess = async () => {
 
 // ========== 单元格编辑功能 ==========
 /**
+ * 报告值转输入框值，将 \n 字符串转换为真实换行
+ */
+const getResultValueInputValue = (value) => {
+  if (!value) {
+    return value;
+  }
+  return value.replaceAll("\\n", "\n");
+};
+
+/**
+ * 输入框值回写报告值，将真实换行转换为 \n 字符串
+ */
+const handleResultValueInput = (row, value) => {
+  if (!value) {
+    row.resultValue = value;
+    return;
+  }
+  row.resultValue = value.replaceAll("\r\n", "\n").replaceAll("\n", "\\n");
+};
+
+/**
  * 点击单元格进入编辑模式
  */
 const handleCellClick = (row) => {
@@ -411,5 +434,14 @@ defineExpose({
   // &:active {
   //   background-color: #e8ecf1;
   // }
+}
+
+.teleport-buttons-wrap {
+  height: 40px;
+}
+
+.teleport-buttons-wrap :deep(.buttons-comp) {
+  height: 100%;
+  border-bottom: 0;
 }
 </style>

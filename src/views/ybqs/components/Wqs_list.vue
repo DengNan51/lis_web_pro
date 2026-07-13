@@ -6,9 +6,19 @@
     <!-- 顶部筛选区域 -->
     <div class="flex items-center gap-[12px] flex-wrap bg-[#F3F4F6] px-[12px] py-[8px]">
       <div class="flex items-center gap-[12px] flex-wrap">
-        <el-input v-model="query.keyword" placeholder="条码号/包裹号" clearable class="w-[240px]" @keyup.enter="handleSearch"></el-input>
+        <el-input ref="keywordInputRef" v-model="query.keyword" placeholder="就诊号/登记号/条码号/包裹号/姓名" clearable class="w-[240px]" @keydown.enter="handleSearch"></el-input>
         <span class="text-sm text-gray-600">送检时间</span>
-        <el-date-picker v-model="query.deliveryDate" type="datetimerange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD HH:mm:ss" format="YYYY-MM-DD HH:mm:ss" class="!w-[360px]" :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]" />
+        <el-date-picker
+          v-model="query.deliveryDate"
+          type="datetimerange"
+          range-separator="-"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          value-format="YYYY-MM-DD HH:mm:ss"
+          format="YYYY-MM-DD HH:mm:ss"
+          class="!w-[360px]"
+          :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
+        />
 
         <span class="text-sm text-gray-600">送检机构</span>
         <searchSelectVal v-model="query.receiveType" placeholder="请选择" clearable class="!w-[240px]" :httpFn="getPrganizationPage" :sendData="{}" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
@@ -46,12 +56,12 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :page-size="200" :get-list-api="getListApi" :is-show-selection="true" @handleSelectionChange="handleSelectionChange">
         <template #sampleTubeName="{ row }">
-          <el-tag class='w-full' :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
+          <el-tag class="w-full" :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
+          <el-tag type="danger" effect="dark" v-if="row.urgentFlag">急</el-tag>
           <span v-else></span>
         </template>
       </ShowTable>
@@ -90,15 +100,11 @@ import Dialog_sqd from "../../ybcj/components/Dialog_sqd.vue";
 import Dialog_ysd from "./Dialog_ysd.vue";
 import Dialog_thbb from "./Dialog_thbb.vue";
 import Dialog_qssb from "./Dialog_qssb.vue";
-import {
-  ybqs_getTableListByStatus,
-  ybqs_batchSignSample_plqs,
-  ybqs_statisticsCount
-} from "@/api/server/ybqs/ybqs.js";
+import { ybqs_getTableListByStatus, ybqs_batchSignSample_plqs, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 import { useDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
-import { getPrintConfigApi, updatePrintStatusBeforeConfirm } from "@/api/server/print"
+import { getPrintConfigApi, updatePrintStatusBeforeConfirm } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
@@ -110,13 +116,14 @@ const { dicts } = useDicts([
 
 const tableRef = ref();
 const selectedRows = ref([]);
+const keywordInputRef = ref();
 const dialogYbqsRef = ref(); //样本签收
 const dialogYsdRef = ref(); //运送单弹窗
 const dialogThbbRef = ref(); //退回标本弹窗
 const dialogQssbRef = ref(); //签收失败弹窗
 const query = reactive({
   keyword: "",
-  deliveryDate: [dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')],
+  deliveryDate: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
   receiveType: "",
   dept: ""
 });
@@ -130,7 +137,7 @@ const columns = [
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "genderName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 70 },
-  { prop: "sampleTubeName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true },
@@ -148,13 +155,7 @@ const columns = [
 ];
 
 // 使用通用的 PDF 打印 Hook
-const {
-  pdfViewerRef: printViewerRef,
-  pdfPrintConfig,
-  printBarcodeByVisitType,
-  handlePdfReady,
-  handlePdfError
-} = usePdfPrint();
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 
 // 使用模板打印 Hook
 const { templatePrintRef, openTemplatePrint } = useTemplatePrint();
@@ -200,7 +201,7 @@ const getTagCountData = async () => {
       tagCount.value = res.data;
     }
   } catch (error) {
-    console.error('获取统计数据失败:', error);
+    console.error("获取统计数据失败:", error);
   }
 };
 
@@ -217,7 +218,7 @@ const handleSelectionChange = (selection) => {
 const handleReset = () => {
   Object.assign(query, {
     keyword: "",
-    deliveryDate: [dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')],
+    deliveryDate: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")],
     receiveType: "",
     dept: ""
   });
@@ -267,22 +268,22 @@ const handelConfig = async (action) => {
       needSelection: true,
       handler: async () => {
         if (!selectedRows.value?.length) {
-          ElMessage.warning('请选择要查看申请单的数据');
+          ElMessage.warning("请选择要查看申请单的数据");
           return;
         }
 
         if (selectedRows.value.length >= 2) {
-          ElMessage.warning('不支持批量查看申请单');
+          ElMessage.warning("不支持批量查看申请单");
           return;
         }
 
         // 打开申请单查看弹窗
         await openTemplatePrint({
           rowData: selectedRows.value,
-          templateField: 'printTemplate',
-          idField: 'microbeIds',
-          model: 'preview',
-          title: '查看申请单', // 自定义标题
+          templateField: "printTemplate",
+          idField: "microbeIds",
+          model: "preview",
+          title: "查看申请单", // 自定义标题
           showPrintBtn: false // 隐藏打印按钮
         });
       }

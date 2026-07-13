@@ -46,6 +46,14 @@
               </el-tooltip>
             </template>
 
+            <template v-else-if="item.type === 'select-pinyin'">
+              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!formData[item.prop]">
+                <div class="w-full">
+                  <select-pinyin v-model="formData[item.prop]" :options="item.options" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" />
+                </div>
+              </el-tooltip>
+            </template>
+
             <template v-else-if="item.type === 'search-select-val'">
               <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!formData[item.prop]">
                 <div class="w-full">
@@ -98,6 +106,7 @@
 <script setup>
 import { computed, ref, useAttrs } from "vue";
 import SearchSelectval from "@/components/searchSelectVal/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 
 const formAttrs = useAttrs();
 
@@ -175,7 +184,7 @@ const getEvents = (formData, item) => {
 
 const getTooltipContent = (item, val) => {
   if (val === null || val === undefined || val === "") return "";
-  if (item.type === "select" || item.type === "tree-select") {
+  if (item.type === "select" || item.type === "select-pinyin" || item.type === "tree-select") {
     const attrs = getAttrs(props.formData, item);
     const labelKey = attrs.labelKey || "label";
     const valueKey = attrs.valueKey || "value";

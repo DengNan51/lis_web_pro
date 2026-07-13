@@ -4,8 +4,8 @@
     <div class="px-3 py-2 border-b border-[#e5e6eb] bg-gray-50 font-semibold text-sm">样本信息{{ props.isAddStatus ? "【编辑】" : "" }}</div>
 
     <!-- 表单 -->
-    <div class="flex-1 overflow-hidden">
-      <el-scrollbar>
+    <div class="flex-1 overflow-y-auto mr-1">
+      <!--<el-scrollbar>-->
         <div class="yb-base-info__body">
           <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="76px" class="baseInfoStyle_ybxx">
             <template #age>
@@ -22,7 +22,7 @@
             </template>
           </CustomForm>
         </div>
-      </el-scrollbar>
+      <!--</el-scrollbar>-->
     </div>
   </div>
 </template>
@@ -130,10 +130,13 @@ const diagnosisDefaults = computed(() => {
   return [{ name: form.diagName, displayLabel: form.diagName }];
 });
 
+// 获取当前时间，统一用于新增态默认时间字段
+const getCurrentDateTime = () => dayjs().format("YYYY-MM-DD HH:mm:ss");
+
 // 空表单模板（用于清空或重置表单）- 使用后端返回字段名
 const emptyForm = {
   labApplyId: "", // 样本表id
-  inspectionTime: dayjs().format("YYYY-MM-DD HH:mm:ss"), // 检验日期 默认当日
+  inspectionTime: getCurrentDateTime(), // 检验日期 默认当日
   sampleNo: "", // 样本号
   barCode: "", // 条码号
   sampleType: "", // 样本类型
@@ -638,7 +641,7 @@ const initAddForm = async () => {
   Object.keys(form).forEach((key) => {
     form[key] = emptyForm[key];
   });
-  form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
+  form.inspectionTime = getCurrentDateTime();
   getPyAndRemake();
 
   // 新增时自动赋值最大样本号
@@ -662,7 +665,7 @@ watch(
 
       // 如果是编辑状态且检验日期为空，设置默认值为当日
       if (newVal.newlyData === 1 && !form.inspectionTime) {
-        form.inspectionTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
+        form.inspectionTime = getCurrentDateTime();
       }
       await getGroupDictList(["cgjy_025", "wswjy_025"], props.groupId);
       getPyAndRemake()
@@ -780,7 +783,7 @@ defineExpose({
   }
   .yb-base-info__body {
     // 收紧左右留白，配合 272px 面板宽度时保持单列表单稳定显示。
-    padding: 12px 8px;
+    padding: 12px 0 8px 12px;
     overflow: hidden;
   }
 

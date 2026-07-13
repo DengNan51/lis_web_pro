@@ -66,12 +66,16 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :page-size="200" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+        <template #printFlag="{ row }">
+          <el-tag v-if="row.printFlag == 1" type="success">已打印</el-tag>
+          <span v-else></span>
+        </template>
         <template #sampleTubeName="{ row }">
           <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
+          <el-tag type="danger" effect="dark" v-if="row.urgentFlag">急</el-tag>
           <span v-else></span>
         </template>
       </ShowTable>
@@ -124,14 +128,16 @@ const isDeptDisabled = ref(false);
 const query = reactive({
   visitType: "",
   keyword: "",
-  dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
+  dateRange: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认最近3天
   dept: "",
   inpIdList: "",
   wardCode: ""
 });
 
 const columns = [
+  { prop: "printFlag", label: "打印状态", minWidth: 100 },
   { prop: "applyTime", label: "申请时间", minWidth: 160 },
+  { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "sampleTime", label: "采样时间", minWidth: 160 },
   { prop: "sampleUserName", label: "采样员", minWidth: 160 },
   { prop: "patientId", label: "登记号", minWidth: 120 },
@@ -140,7 +146,6 @@ const columns = [
   { prop: "age", label: "年龄", minWidth: 70 },
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "barCode", label: "条码号", minWidth: 140 },
-  { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "wardName", label: "病区", minWidth: 80 },
   { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true },
@@ -184,7 +189,7 @@ const getRowStyle = ({ row }) => {
 const getListApi = async (params) => {
   const res = await ybcj_getTableListByStatus({
     pageNum: params?.currentPage || 1,
-    pageSize: params?.pageSize || 20,
+    pageSize: params?.pageSize || 200,
     keyword: query.keyword,
     visitType: query.visitType,
     startTime: query.dateRange?.[0],
@@ -207,7 +212,8 @@ const getTagCountData = async () => {
       applyDeptId: query.dept,
       status: 3, // 3-已采样
       inpIdList: query.inpIdList,
-      wardCode: query.wardCode
+      wardCode: query.wardCode,
+      keyword: query.keyword
     });
     if (res && res.data) {
       tagCount.value = res.data;
@@ -226,7 +232,7 @@ const handleReset = () => {
   Object.assign(query, {
     visitType: "",
     keyword: "",
-    dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
+    dateRange: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认最近3天
     dept: "",
     wardCode: ""
   });

@@ -27,7 +27,7 @@
           <el-option label="全部" value="" />
           <el-option v-for="item in dicts.visitType" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" placeholder="登记号/申请单号/就诊号" clearable class="w-[240px]" @keyup.enter="handleSearch" />
+        <el-input v-model="query.keyword" placeholder="登记号/条码号/就诊号/姓名" clearable class="w-[240px]" @keyup.enter="handleSearch" />
 
         <span class="text-sm text-gray-600">日期</span>
         <el-date-picker
@@ -44,35 +44,35 @@
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
-          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable filterable>
+          <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable filterable :disabled="isDeptDisabled">
             <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">病区选择</span>
-          <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px] ml-2" clearable filterable>
-            <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
+          <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px] ml-2" clearable filterable :disabled="isDeptDisabled">
+            <el-option v-for="(item, index) in dicts.ward" :key="index" :label="item.name" :value="item.value" />
           </el-select>
         </div>
 
-        <!--<el-button type="primary" @click="handleSearch">查询</el-button>-->
-        <el-button type="primary" @click="synchronizeData">查询</el-button>
+        <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
       </div>
     </div>
 
-    <div class="flex items-center justify-between gap-2 p-[12px] pb-[0]">
+    <div class="flex items-center justify-between flex-wrap gap-2 p-[12px] pb-[0]">
       <!-- 操作按钮组 -->
-      <div class="flex items-center">
+      <div class="flex items-center gap-[8px]">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
         <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue != '0'">确认条码</el-button>
         <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
-        <el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>
-        <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
+        <!--<el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>-->
+        <!--<el-button @click="handleStatusChange('print_tm')">打印条码</el-button>-->
         <!-- <el-button @click="handleStatusChange('apply')">申请单</el-button> -->
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
         <!--<el-button type="primary" @click="synchronizeData()">同步</el-button>-->
+        <el-checkbox v-model="confirmSampleSyncPrint" class="!mr-0">确认采样同步打印</el-checkbox>
       </div>
       <!-- 统计信息标识-->
       <div class="flex items-center gap-4">
@@ -92,12 +92,16 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :isLoading="true" :columns="columns" :pageSize="200" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+        <template #printFlag="{ row }">
+          <el-tag v-if="row.printFlag == 1" type="success">已打印</el-tag>
+          <span v-else></span>
+        </template>
         <template #sampleTubeName="{ row }">
           <el-tag class="w-full" :color="row.sampleTubeColor" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
         </template>
         <template #urgentFlag="{ row }">
-          <el-tag type="danger" v-if="row.urgentFlag">急</el-tag>
+          <el-tag type="danger" effect="dark" v-if="row.urgentFlag">急</el-tag>
           <span v-else></span>
         </template>
       </ShowTable>
@@ -132,6 +136,7 @@ import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
+import useRouteStorage from "@/hooks/useRouteStorage";
 import dayjs from "dayjs";
 import { getPrintConfigApi, updatePrintStatusBeforeConfirm } from "@/api/server/print";
 
@@ -144,14 +149,19 @@ import { useSso } from "@/stores/sso.js";
 const store_sso = useSso();
 const { dicts } = useDicts([
   "dept", //科室
+  "ward", //病区
   "visitType" //就诊类型
 ]);
 const route = useRoute();
 const tableRef = ref();
 const selectedRows = ref([]);
 const activeStatus = ref("all");
+const confirmSampleSyncPrint = ref(true);
+useRouteStorage(confirmSampleSyncPrint, {
+  key: "ybcj-confirm-sample-sync-print"
+});
 
-// 控制科室下拉框是否禁用
+// 路由携带科室参数时，限制用户手动切换科室和病区
 const isDeptDisabled = ref(false);
 
 const query = reactive({
@@ -163,14 +173,15 @@ const query = reactive({
   wardCode: ""
 });
 const columns = [
+  { prop: "printFlag", label: "打印状态", minWidth: 100 },
   { prop: "patientId", label: "登记号", minWidth: 120 },
+  { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "patientName", label: "姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别", minWidth: 60 },
   { prop: "age", label: "年龄", minWidth: 70 },
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "barCode", label: "条码号", minWidth: 140 },
-  { prop: "urgentFlag", label: "急", minWidth: 50 },
   { prop: "wardName", label: "病区", minWidth: 80 },
   { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true },
@@ -207,10 +218,10 @@ const pdfPrintMethods = {
 
 const colorTag = ref([
   // { color: "#E37318", text: "打印失败" },
-  { color: "#2BA471", text: "条码已确认" },
+  // { color: "#2BA471", text: "条码已确认" },
   { color: "#8B8B8B", text: "已取消" },
   { color: "#E6A23C", text: "部分作废" },
-  { color: "#D54941", text: "条码作废" }
+  { color: "#D54941", text: "条码作废" },
 ]);
 
 // 行样式函数 - 根据状态设置文字颜色，优先级：作废 > 部分作废 > 取消 > 确认
@@ -234,7 +245,7 @@ const getRowStyle = ({ row }) => {
 const getListApi = async (params) => {
   const obj = {
     pageNum: params?.currentPage || 1,
-    pageSize: params?.pageSize || 20,
+    pageSize: params?.pageSize || 200,
     keyword: query.keyword,
     visitType: query.visitType,
     startTime: query.dateRange?.[0],
@@ -245,34 +256,15 @@ const getListApi = async (params) => {
     wardCode: query.wardCode
   };
 
-  // await ybcj_getSampleCollectionInfo(obj).catch((e) => {
-  //   // 捕获，不处理，让其能刷新列表
-  //   // console.log(e);
-  // });
+  // 每次列表查询前先同步 HIS 采集数据，同步失败时也继续查询列表
+  try {
+    await ybcj_getSampleCollectionInfo(obj);
+  } catch (error) {
+    console.error("同步 HIS 采集数据失败:", error);
+  }
 
   const res = await ybcj_getTableListByStatus(obj);
   return res;
-};
-//同步数据
-const synchronizeData = async () => {
-  try {
-    const obj = {
-      // pageNum: params?.currentPage || 1,
-      // pageSize: params?.pageSize || 20,
-      keyword: query.keyword,
-      visitType: query.visitType,
-      startTime: query.dateRange?.[0],
-      endTime: query.dateRange?.[1],
-      applyDeptId: query.dept,
-      status: 0 // 0-未采样, 1-条码已打印, 2-条码已确认
-    };
-    await ybcj_getSampleCollectionInfo(obj);
-    // ElMessage.success("同步成功！");
-    // handleSearch();
-  } catch {
-  } finally {
-    handleSearch();
-  }
 };
 // 获取样本类型统计数据
 const getTagCountData = async () => {
@@ -322,24 +314,47 @@ const shouldOpenSendDialog = () => {
   return selectedRows.value.some((row) => row.showDeliveryDialog == 1);
 };
 
-// 确认采样统一提交函数
-const submitConfirmSample = async (extraData = {}) => {
-  const ids = selectedRows.value.map((row) => row.id);
-  // 暂时注释
-  // const barCodes = Array.from(new Set(selectedRows.value.map((row) => row.barCode ?? row.barcode).filter(Boolean)));
-  // if (!barCodes.length) {
-  //   throw new Error("条码号为空，无法更新打印状态");
-  // }
+// 打印当前勾选条码，供按钮点击和确认采样后复用。
+const printSelectedBarcodes = async (rows = selectedRows.value) => {
+  if (!rows?.length) {
+    ElMessage.warning("请选择要操作的数据");
+    return false;
+  }
 
-  // 确认前先更新条码打印状态
-  // await updatePrintStatusBeforeConfirm({ barCodes });
+  const res = await getPrintConfigApi();
+  const baseConfig = {
+    serverUrl: res.serverUrl,
+    token: res.token,
+    projectCode: res.projectCode
+  };
+
+  const printResult = await printBarcodeByVisitType(rows, baseConfig);
+  return !!printResult;
+};
+
+// 确认采样统一提交函数。
+const submitConfirmSample = async (extraData = {}) => {
+  const confirmRows = [...selectedRows.value];
+  const ids = confirmRows.map((row) => row.id);
+
   await ybcj_confirmSample_qrcy({
     ids,
     ...extraData
   });
   ElMessage.success("确认采样成功");
-  // 采样提交成功后再刷新列表，避免弹窗确认前重载导致已选记录丢失
-  handleSearch();
+
+  try {
+    // 勾选“确认采样同步打印”后，确认成功立即按当前勾选记录打印条码。
+    if (confirmSampleSyncPrint.value) {
+      const needPrintRows = confirmRows.filter((row) => row.printFlag == 0);
+      if (needPrintRows.length) {
+        await printSelectedBarcodes(needPrintRows);
+      }
+    }
+  } finally {
+    // 采样提交成功后统一刷新列表，避免打印失败时页面仍停留在旧状态
+    handleSearch();
+  }
 };
 
 // 送检弹窗确认后统一回到确认采样提交流程
@@ -400,19 +415,11 @@ const handleStatusChange = async (action) => {
     print_tm: {
       needSelection: true,
       handler: async () => {
-        // 获取打印配置（不包含 templateId）
-        const res = await getPrintConfigApi();
-
-        const baseConfig = {
-          serverUrl: res.serverUrl,
-          token: res.token,
-          projectCode: res.projectCode
-        };
-
-        // 使用 Hook 提供的按 visitType 分类打印方法。
-        // 这里等待所有 printNum 批次完成后只刷新一次列表，避免多份打印时重复请求列表。
-        const printResult = await printBarcodeByVisitType(selectedRows.value, baseConfig);
-        if (printResult) {
+        try {
+          // 这里等待所有 printNum 批次完成后只刷新一次列表，避免多份打印时重复请求列表。
+          await printSelectedBarcodes();
+        } finally {
+          // 打印流程结束后统一刷新，确保失败状态能及时回显
           handleSearch();
         }
       }
@@ -483,7 +490,7 @@ onMounted(() => {
     query.wardCode = route.query.deptCode;
     query.inpIdList = route.query.inpIdList;
 
-    isDeptDisabled.value = true; // 禁用科室下拉框
+    isDeptDisabled.value = true;
   }
 
   handleSearch();
