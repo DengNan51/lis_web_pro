@@ -6,22 +6,22 @@
     <!-- 表单 -->
     <div class="flex-1 overflow-y-auto mr-1">
       <!--<el-scrollbar>-->
-        <div class="yb-base-info__body">
-          <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="76px" class="baseInfoStyle_ybxx">
-            <template #age>
-              <div class="flex align-center gap-[2px]">
-                <!--<el-input v-model="form.age" placeholder="请输入" maxlength="3" :readonly="!isEditable" />-->
-                <!--<el-select v-model="form.ageUnit" placeholder="请选择" :disabled="!isEditable">-->
-                <!--  <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />-->
-                <!--</el-select> -->
-                <el-input v-model="form.age" placeholder="请输入" maxlength="3" />
-                <el-select v-model="form.ageUnit" placeholder="请选择" >
-                  <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />
-                </el-select>
-              </div>
-            </template>
-          </CustomForm>
-        </div>
+      <div class="yb-base-info__body">
+        <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" label-width="76px" class="baseInfoStyle_ybxx">
+          <template #age>
+            <div class="flex align-center gap-[2px]">
+              <!--<el-input v-model="form.age" placeholder="请输入" maxlength="3" :readonly="!isEditable" />-->
+              <!--<el-select v-model="form.ageUnit" placeholder="请选择" :disabled="!isEditable">-->
+              <!--  <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />-->
+              <!--</el-select> -->
+              <el-input v-model="form.age" placeholder="请输入" maxlength="3" />
+              <el-select v-model="form.ageUnit" placeholder="请选择">
+                <el-option v-for="item in dicts?.age_unit || []" :key="item.value" :label="item.name" :value="item.value" />
+              </el-select>
+            </div>
+          </template>
+        </CustomForm>
+      </div>
       <!--</el-scrollbar>-->
     </div>
   </div>
@@ -78,7 +78,7 @@ const props = defineProps({
     default: ""
   },
   // 是否能编辑条码号
-     isEditBarCode: {
+  isEditBarCode: {
     type: [String, Number],
     default: ""
   },
@@ -86,7 +86,7 @@ const props = defineProps({
   isEditAuditTime: {
     type: [String, Number],
     default: ""
-  },
+  }
 });
 
 // 计算是否可编辑（isAddStatus 为 true 或 newlyData 为 1 时可编辑）
@@ -97,7 +97,7 @@ const isEditable = computed(() => {
 // 计算条码号是否禁用
 const isBarCodeDisabled = computed(() => {
   // 如果 isEditBarCode 值为 1 且选中了表格数据（有 sampleData 且不是新增状态），则禁用条码号
-  return props.isEditBarCode === '1' && props.sampleData && !props.isAddStatus;
+  return props.isEditBarCode === "1" && props.sampleData && !props.isAddStatus;
 });
 
 // 根据权限计算审核时间是否可编辑
@@ -168,7 +168,7 @@ const emptyForm = {
   applyUserCode: "", // 申请人编码
   applyUserName: "", // 申请人名称
   inspectionComment: "", // 检验评语
-  remark:'',//样本备注
+  remark: "", //样本备注
   visitNo: "", //就诊号
   inHospitalNo: "", //住院号
   patientOrgName: "" //医疗机构
@@ -202,7 +202,7 @@ const formConfig = computed(() => {
         type: "datetime",
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
-        placeholder: "检验日期",
+        placeholder: "检验日期"
         // readonly: disabled
       }
     },
@@ -236,7 +236,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: false,
+        showWordLimit: false
         // readonly: disabled || isBarCodeDisabled.value
       }
     },
@@ -250,7 +250,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: false,
+        showWordLimit: false
         // readonly: disabled
       }
     },
@@ -266,7 +266,7 @@ const formConfig = computed(() => {
         placeholder: "",
         clearable: true,
         labelKey: "name",
-        valueKey: "value",
+        valueKey: "value"
         // disabled: disabled
       }
     },
@@ -282,7 +282,7 @@ const formConfig = computed(() => {
         placeholder: "",
         clearable: true,
         labelKey: "name",
-        valueKey: "value",
+        valueKey: "value"
         // disabled: disabled
       }
     },
@@ -298,7 +298,7 @@ const formConfig = computed(() => {
         { label: "否", value: 0 }
       ],
       attrs: {
-        placeholder: "",
+        placeholder: ""
         // disabled: disabled
       }
     },
@@ -313,7 +313,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: false,
+        showWordLimit: false
         // readonly: disabled
       }
     },
@@ -329,7 +329,7 @@ const formConfig = computed(() => {
         placeholder: "",
         clearable: true,
         labelKey: "name",
-        valueKey: "value",
+        valueKey: "value"
         // disabled: disabled
       },
       events: {
@@ -347,7 +347,7 @@ const formConfig = computed(() => {
       span: 24,
       attrs: {
         type: "number",
-        placeholder: "",
+        placeholder: ""
         // readonly: disabled
       }
     },
@@ -361,7 +361,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: false,
+        showWordLimit: false
         // readonly: disabled
       }
     },
@@ -390,7 +390,7 @@ const formConfig = computed(() => {
         type: "datetime",
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
-        placeholder: "采样时间",
+        placeholder: "采样时间"
         // readonly: disabled
       }
     },
@@ -405,7 +405,7 @@ const formConfig = computed(() => {
         type: "datetime",
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
-        placeholder: "签收时间",
+        placeholder: "签收时间"
         // readonly: disabled
       }
     },
@@ -420,7 +420,7 @@ const formConfig = computed(() => {
         type: "datetime",
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
-        placeholder: "核收时间",
+        placeholder: "核收时间"
         // readonly: disabled
       }
     },
@@ -432,7 +432,7 @@ const formConfig = computed(() => {
       prop: "checkUserName",
       span: 24,
       attrs: {
-        placeholder: "",
+        placeholder: ""
         // readonly: true
       }
     },
@@ -487,7 +487,7 @@ const formConfig = computed(() => {
         valueFormat: "YYYY-MM-DD HH:mm:ss",
         format: "YYYY-MM-DD HH:mm:ss",
         placeholder: "审核时间",
-        readonly: disabled || !isAuditTimeEditable.value
+        readonly: !isAuditTimeEditable.value
       }
     },
     //样本备注
@@ -504,7 +504,7 @@ const formConfig = computed(() => {
         filterable: true,
         allowCreate: true,
         defaultFirstOption: true,
-        reserveKeyword: false,
+        reserveKeyword: false
         // readonly: disabled
       }
     },
@@ -525,7 +525,7 @@ const formConfig = computed(() => {
         value: "name",
         sendData: { type: "icd" },
         httpFn: getDiagnosisDictList,
-        defaults: diagnosisDefaults.value,
+        defaults: diagnosisDefaults.value
         // disabled: disabled
       }
     },
@@ -541,7 +541,7 @@ const formConfig = computed(() => {
         placeholder: "",
         clearable: true,
         labelKey: "label",
-        valueKey: "value",
+        valueKey: "value"
         // disabled: disabled
       }
     },
@@ -555,7 +555,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: false,
+        showWordLimit: false
         // readonly: disabled
       }
     },
@@ -569,7 +569,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: false,
+        showWordLimit: false
         // readonly: disabled
       }
     },
@@ -600,7 +600,7 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: false,
+        showWordLimit: false
         // readonly: disabled
       }
     },
@@ -614,11 +614,11 @@ const formConfig = computed(() => {
       attrs: {
         placeholder: "",
         maxlength: 50,
-        showWordLimit: false,
+        showWordLimit: false
         // readonly: disabled
       }
     },
-    //检验评语 
+    //检验评语
     {
       type: "select",
       label: "检验评语",
@@ -668,31 +668,31 @@ watch(
         form.inspectionTime = getCurrentDateTime();
       }
       await getGroupDictList(["cgjy_025", "wswjy_025"], props.groupId);
-      getPyAndRemake()
+      getPyAndRemake();
     }
   },
   { immediate: true, deep: true }
 );
 // 检验评语下拉框
-const examCommentContent = ref([])
+const examCommentContent = ref([]);
 // 样本备注下拉框
-const sampleRemarkContent = ref([])
+const sampleRemarkContent = ref([]);
 const getPyAndRemake = async () => {
   let res = await ybjy_left_getPyAndRemake({ groupId: props.groupId });
   //检验评语
   examCommentContent.value = res.data.examCommentContent.map((item) => {
-    return{
-      label:item,
-      value:item
-    }
-  }); 
+    return {
+      label: item,
+      value: item
+    };
+  });
   //样本备注
   sampleRemarkContent.value = res.data.sampleRemarkContent.map((item) => {
-    return{
-      label:item,
-      value:item
-    }
-  }); 
+    return {
+      label: item,
+      value: item
+    };
+  });
 };
 
 // 保存时统一校验字符串字段长度，避免超长数据提交

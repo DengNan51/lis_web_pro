@@ -150,7 +150,6 @@ const ruleFormConfig = computed(() => {
  */
 const processFormConfig = computed(() => {
   return [
-
     {
       type: "input",
       label: "原因",
@@ -184,7 +183,7 @@ const processFormConfig = computed(() => {
 const tableData = ref([]);
 
 const tableColumns = [
-  { prop: "status", label: "状态", minWidth: 110 },
+  { prop: "statusName", label: "状态", minWidth: 110 },
   {
     label: "原样本号",
     children: [
@@ -219,7 +218,7 @@ const sampleInfoOptions = computed(() => {
 const resetCopyOptions = () => {
   selectedCopyContent.value = 3;
   sampleInfoCopyOptions.value.forEach((item) => {
-    item.checked = false;
+    item.checked = item.value == 2 || item.value == 3;
   });
 };
 
@@ -635,8 +634,7 @@ defineExpose({ open });
 
           <div class="side-section side-section--bottom">
             <div class="section-title">处理信息</div>
-            <CustomForm :form-data="processForm" :form-config="processFormConfig" label-width="72px" class="side-form">
-            </CustomForm>
+            <CustomForm :form-data="processForm" :form-config="processFormConfig" label-width="72px" class="side-form"></CustomForm>
           </div>
         </div>
 
