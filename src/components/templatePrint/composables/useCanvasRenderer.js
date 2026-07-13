@@ -20,6 +20,7 @@ import {
   splitDataForColumns
 } from './templateColumnPagination.js';
 import { buildDataSetQueryParams } from './dataSetQueryParams.js';
+import { getTemplatePrintOption } from './printMode.js';
 import {
   DEFAULT_STYLES,
   FIELD_TYPE_STYLES,
@@ -976,7 +977,8 @@ export function useCanvasRenderer() {
             canvasInstanceMap.value[itemId] = {
               instance,
               canvas: canvasDiv.querySelector('canvas'),
-              templateId: shouldSwitchTemplate && newTemplateId ? newTemplateId : templateId
+              templateId: shouldSwitchTemplate && newTemplateId ? newTemplateId : templateId,
+              printOption: getTemplatePrintOption(finalEditorData)
             };
             console.log(`已保存 id ${itemId} 的 canvas 实例`);
           }

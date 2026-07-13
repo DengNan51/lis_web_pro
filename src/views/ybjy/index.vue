@@ -299,6 +299,7 @@ const btnConfig = computed(() => {
       type: "danger",
       plain: true,
       url: qxcquerenImg,
+      isHidden: hideConfirmBtn.value,
       onClick: () => handleAction("取消确认")
     },
     {
