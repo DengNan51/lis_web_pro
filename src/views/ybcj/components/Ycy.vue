@@ -189,7 +189,7 @@ const getRowStyle = ({ row }) => {
 const getListApi = async (params) => {
   const res = await ybcj_getTableListByStatus({
     pageNum: params?.currentPage || 1,
-    pageSize: params?.pageSize || 20,
+    pageSize: params?.pageSize || 200,
     keyword: query.keyword,
     visitType: query.visitType,
     startTime: query.dateRange?.[0],
