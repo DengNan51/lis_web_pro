@@ -92,7 +92,7 @@
 
     <!-- 表格区域 -->
     <div class="flex-1 overflow-hidden p-[12px]">
-      <ShowTable ref="tableRef" :isLoading="true" :columns="columns" :pageSize="100" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
+      <ShowTable ref="tableRef" :isLoading="true" :columns="columns" :pageSize="200" :highlight-current-row="false" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange">
         <template #printFlag="{ row }">
           <el-tag v-if="row.printFlag == 1" type="success">已打印</el-tag>
           <span v-else></span>
@@ -245,7 +245,7 @@ const getRowStyle = ({ row }) => {
 const getListApi = async (params) => {
   const obj = {
     pageNum: params?.currentPage || 1,
-    pageSize: params?.pageSize || 20,
+    pageSize: params?.pageSize || 200,
     keyword: query.keyword,
     visitType: query.visitType,
     startTime: query.dateRange?.[0],
@@ -343,16 +343,18 @@ const submitConfirmSample = async (extraData = {}) => {
   });
   ElMessage.success("确认采样成功");
 
-  // 勾选“确认采样同步打印”后，确认成功立即按当前勾选记录打印条码。
-  if (confirmSampleSyncPrint.value) {
-    const needPrintRows = confirmRows.filter((row) => row.printFlag == 0);
-    if (needPrintRows.length) {
-      await printSelectedBarcodes(needPrintRows);
+  try {
+    // 勾选“确认采样同步打印”后，确认成功立即按当前勾选记录打印条码。
+    if (confirmSampleSyncPrint.value) {
+      const needPrintRows = confirmRows.filter((row) => row.printFlag == 0);
+      if (needPrintRows.length) {
+        await printSelectedBarcodes(needPrintRows);
+      }
     }
+  } finally {
+    // 采样提交成功后统一刷新列表，避免打印失败时页面仍停留在旧状态
+    handleSearch();
   }
-
-  // 采样提交成功后再刷新列表，避免弹窗确认前重载导致已选记录丢失
-  handleSearch();
 };
 
 // 送检弹窗确认后统一回到确认采样提交流程
@@ -413,9 +415,11 @@ const handleStatusChange = async (action) => {
     print_tm: {
       needSelection: true,
       handler: async () => {
-        // 这里等待所有 printNum 批次完成后只刷新一次列表，避免多份打印时重复请求列表。
-        const printResult = await printSelectedBarcodes();
-        if (printResult) {
+        try {
+          // 这里等待所有 printNum 批次完成后只刷新一次列表，避免多份打印时重复请求列表。
+          await printSelectedBarcodes();
+        } finally {
+          // 打印流程结束后统一刷新，确保失败状态能及时回显
           handleSearch();
         }
       }
