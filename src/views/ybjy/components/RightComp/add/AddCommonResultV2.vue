@@ -12,7 +12,7 @@
           <div class="font-semibold mb-[8px]">{{ currentTitle }}</div>
           <el-input v-model="currentResultValue" type="textarea" :autosize="false" resize="none" placeholder="请输入报告值" class="flex-1 add-common-result-large-input" />
         </div>
-        <el-empty v-else description="暂无数据" />
+        <el-empty v-else description="请新增项目" />
       </div>
     </div>
 

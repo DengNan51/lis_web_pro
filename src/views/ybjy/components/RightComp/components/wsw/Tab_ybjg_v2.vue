@@ -7,9 +7,12 @@
       </div>
 
       <!-- 中间：大输入框 -->
-      <div class="flex-1 overflow-hidden pb-0 flex flex-col">
-        <div class="font-semibold mb-[8px]">{{ generalResultInfo.itemName }}</div>
-        <el-input ref="inputRef" v-model="inputValue" type="textarea" :autosize="false" resize="none" placeholder="请输入报告值" class="flex-1 ybjg-large-input" />
+      <div class="flex-1 overflow-hidden pb-0">
+        <div v-if="generalResultInfo.itemName" class="h-full flex flex-col overflow-hidden">
+          <div class="font-semibold mb-[8px]">{{ generalResultInfo.itemName }}</div>
+          <el-input ref="inputRef" v-model="inputValue" type="textarea" :autosize="false" resize="none" placeholder="请输入报告值" class="flex-1 ybjg-large-input" />
+        </div>
+        <el-empty v-else description="请新增项目" />
       </div>
     </div>
     <!-- 模板引用弹框 -->
@@ -96,7 +99,8 @@ const btnConfig = computed(() => {
       type: "primary",
       plain: true,
       onClick: () => handleAction("新增项目"),
-      disabled
+      disabled,
+      isHidden: !!generalResultInfo.value.itemName
     },
     {
       label: "删除",
