@@ -100,9 +100,9 @@ const isBarCodeDisabled = computed(() => {
   return props.isEditBarCode === "1" && props.sampleData && !props.isAddStatus;
 });
 
-// 根据权限计算审核时间是否可编辑
+// 根据权限及样本状态计算审核时间是否可编辑，仅新增或审核前可编辑
 const isAuditTimeEditable = computed(() => {
-  return props.isEditAuditTime == "1";
+  return props.isEditAuditTime == "1" && (props.isAddStatus || props.sampleData?.status < 4);
 });
 
 const formRef = ref();

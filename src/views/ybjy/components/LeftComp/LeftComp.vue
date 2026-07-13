@@ -129,6 +129,7 @@
           :columns="visibleColumns"
           :get-list-api="getTableListApi"
           :highlight-current-row="true"
+          :row-style="getRowStyle"
           row-key="id"
           :reserve-selection="true"
           :pagination-is-show="false"
@@ -497,6 +498,14 @@ const getStatusClass = (statusId) => {
     15: "delete_statusStyle" // 生成报告失败
   };
   return classMap[statusId] || "jyz_statusStyle";
+};
+
+// 已审核样本行使用绿色背景区分
+const getRowStyle = ({ row }) => {
+  if (row.status == 4) {
+    return { backgroundColor: "#D1FAE5" };
+  }
+  return {};
 };
 
 // 核收表单初值
