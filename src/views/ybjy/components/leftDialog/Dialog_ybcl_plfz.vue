@@ -527,8 +527,6 @@ const handleSave = async () => {
       return;
     }
     ElMessage.error(res?.message || "保存失败");
-  } catch (error) {
-    ElMessage.error(error?.message || "保存失败");
   } finally {
     saveLoading.value = false;
   }
