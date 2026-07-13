@@ -16,6 +16,8 @@
     <DialogYbjgTemplateQuote ref="dialogTemplateQuoteRef" @select="handleTemplateQuoteSelect" />
     <!-- 模板维护弹框 -->
     <DialogYbjgTemplateManage ref="dialogTemplateManageRef" />
+    <!-- 新增项目弹框 -->
+    <DialogAddItemV2 ref="dialogAddItemRef" @success="handleAddItemSuccess" />
 
     <!--<Teleport to="#wsw-tabs-right-slot">-->
     <!--  <div class="teleport-buttons-wrap">-->
@@ -32,9 +34,11 @@ import { ElMessage } from "element-plus";
 import ButtonsComp from "../../../ButtonsComp/ButtonsComp.vue";
 import DialogYbjgTemplateQuote from "./Dialog_ybjg_template_quote.vue";
 import DialogYbjgTemplateManage from "./Dialog_ybjg_template_manage.vue";
+import DialogAddItemV2 from "./Dialog_ybjg_addItem_v2.vue";
 import {
   ybjg_generalResult, //一般结果文本查询
-  ybjg_generalResult_save //一般结果文本保存
+  ybjg_generalResult_save, //一般结果文本保存
+  ybjg_delete //一般结果项目删除
 } from "@/api/server/ybjy/ybjy_right_wsw";
 import { emitter } from "@/utils/eventEmitter.js";
 // 组件选项
@@ -58,6 +62,7 @@ const props = defineProps({
 });
 const dialogTemplateQuoteRef = ref();
 const dialogTemplateManageRef = ref();
+const dialogAddItemRef = ref();
 const inputRef = ref();
 const inputValue = ref("");
 const generalResultInfo = ref({});
@@ -85,6 +90,20 @@ const btnConfig = computed(() => {
       plain: true,
       onClick: () => handleAction("模板维护"),
       disabled
+    },
+    {
+      label: "新增项目",
+      type: "primary",
+      plain: true,
+      onClick: () => handleAction("新增项目"),
+      disabled
+    },
+    {
+      label: "删除",
+      type: "danger",
+      plain: true,
+      onClick: () => handleAction("删除"),
+      disabled: disabled || !generalResultInfo.value?.id
     }
   ];
 });
@@ -104,6 +123,12 @@ const handleAction = (action) => {
       break;
     case "模板维护":
       dialogTemplateManageRef.value?.open(props.sampleData, props.groupId);
+      break;
+    case "新增项目":
+      dialogAddItemRef.value?.open(props.sampleData, props.groupId);
+      break;
+    case "删除":
+      handleDeleteItem();
       break;
     default:
       ElMessage.info(`执行操作: ${action}`);
@@ -188,6 +213,39 @@ const handleSave = async () => {
     console.error("保存失败:", error);
     ElMessage.error("保存失败");
   }
+};
+
+/**
+ * 删除当前一般结果项目
+ */
+const handleDeleteItem = async () => {
+  if (!generalResultInfo.value?.id) {
+    ElMessage.warning("暂无可删除项目");
+    return;
+  }
+  try {
+    const res = await ybjg_delete({
+      ids: [generalResultInfo.value.id]
+    });
+    if (res.code == 200 || res.code == 0) {
+      ElMessage.success("删除成功");
+      await loadGeneralResult();
+      emitter.emit("onRefreshLeftTable");
+      return;
+    }
+    ElMessage.error(res.message || "删除失败");
+  } catch (error) {
+    console.error("删除失败:", error);
+    ElMessage.error("删除失败");
+  }
+};
+
+/**
+ * 新增项目成功后刷新当前一般结果
+ */
+const handleAddItemSuccess = async () => {
+  await loadGeneralResult();
+  emitter.emit("onRefreshLeftTable");
 };
 
 /**
