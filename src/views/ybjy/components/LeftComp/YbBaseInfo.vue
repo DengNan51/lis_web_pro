@@ -642,7 +642,6 @@ const initAddForm = async () => {
     form[key] = emptyForm[key];
   });
   form.inspectionTime = getCurrentDateTime();
-  form.acceptTime = getCurrentDateTime();
   getPyAndRemake();
 
   // 新增时自动赋值最大样本号
@@ -667,9 +666,6 @@ watch(
       // 如果是编辑状态且检验日期为空，设置默认值为当日
       if (newVal.newlyData === 1 && !form.inspectionTime) {
         form.inspectionTime = getCurrentDateTime();
-      }
-      if (newVal.newlyData === 1 && !form.acceptTime) {
-        form.acceptTime = getCurrentDateTime();
       }
       await getGroupDictList(["cgjy_025", "wswjy_025"], props.groupId);
       getPyAndRemake()
