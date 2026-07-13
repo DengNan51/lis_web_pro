@@ -90,7 +90,7 @@ const props = defineProps({
 
 // 审核后的样本不可编辑，其他状态沿用新增或 newlyData 为 1 的编辑规则
 const isEditable = computed(() => {
-  return props.isAddStatus || (props.sampleData?.newlyData == 1 && props.sampleData?.status < 4);
+  return props.isAddStatus || props.sampleData?.status < 4;
 });
 
 // 计算条码号是否禁用
