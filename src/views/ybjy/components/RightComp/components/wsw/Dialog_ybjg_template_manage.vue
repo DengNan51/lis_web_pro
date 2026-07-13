@@ -78,6 +78,7 @@
 
 <script setup>
 import { computed, nextTick, ref, watch } from "vue";
+import { debounce } from "lodash-es";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown, ArrowUp, Search } from "@element-plus/icons-vue";
 import { microTemplateDelete, microTemplateDetailDelete, microTemplateDetailList, microTemplateDetailSave, microTemplateList, microTemplateSave, ybjg_unsetList } from "@/api/server/ybjy/ybjy_right_wsw";
@@ -448,14 +449,19 @@ const setCurrentItemRow = async () => {
   itemTableRef.value?.setCurrentRow(currentRow || null);
 };
 
+// 关键字变化停止 300ms 后再查询，避免输入过程中重复请求
+const loadItemListDebounced = debounce(async () => {
+  if (!visible.value) {
+    return;
+  }
+  await loadItemList();
+}, 100);
+
 // 搜索关键字变化时重新查询当前模板详情列表
 watch(
   () => searchKeyword.value,
-  async () => {
-    if (!visible.value) {
-      return;
-    }
-    await loadItemList();
+  () => {
+    loadItemListDebounced();
   }
 );
 
