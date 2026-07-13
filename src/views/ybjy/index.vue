@@ -745,10 +745,12 @@ const handleOpenCriticalDialog = (gType = selectedGroup.value.groupType) => {
 
 /**
  * 危急值弹窗关闭后，隐藏检验确认场景继续执行剩余审核流程
+ * @param {Boolean} isHandled - 本次关闭前是否已完成危急值处理
  */
-const handleCriticalDialogClose = async () => {
+const handleCriticalDialogClose = async (isHandled) => {
   if (!continueAuditAfterCriticalClose.value) return;
   continueAuditAfterCriticalClose.value = false;
+  if (!isHandled) return;
   await runAuditFlow(true);
 };
 
