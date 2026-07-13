@@ -1,10 +1,10 @@
 <template>
-  <el-dialog v-model="visible" width="560px" :close-on-click-modal="false" destroy-on-close draggable :modal="false" :modal-penetrable="true" class="ybjg-template-quote-dialog">
-    <template #header>
-      <div class="template-dialog-header">
-        <span class="template-dialog-title">模板引用</span>
-      </div>
-    </template>
+  <el-dialog v-model="visible" title="模板引用" width="560px" :close-on-click-modal="false" destroy-on-close draggable :modal="false" :modal-penetrable="true" class="ybjg-template-quote-dialog">
+    <!--<template #header>-->
+    <!--  <div class="template-dialog-header">-->
+    <!--    <span class="template-dialog-title">模板引用</span>-->
+    <!--  </div>-->
+    <!--</template>-->
     <div class="template-dialog-body">
       <div class="template-dialog-toolbar">
         <el-input v-model="searchKeyword" placeholder="关键字查询" clearable class="template-search-input">
@@ -39,10 +39,7 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import DialogYbjgTemplateManage from "./Dialog_ybjg_template_manage.vue";
-import {
-  microTemplateDetailList,
-  microTemplateList
-} from "@/api/server/ybjy/ybjy_right_wsw";
+import { microTemplateDetailList, microTemplateList } from "@/api/server/ybjy/ybjy_right_wsw";
 
 const emit = defineEmits(["select"]);
 const visible = ref(false);

@@ -1,10 +1,10 @@
 <template>
-  <el-dialog v-model="visible" width="1480px" :close-on-click-modal="false" destroy-on-close class="ybjg-template-manage-dialog" append-to-body>
-    <template #header>
-      <div class="template-manage-header">
-        <span class="template-manage-title">模板维护</span>
-      </div>
-    </template>
+  <el-dialog v-model="visible" title="模板维护" width="1480px" :close-on-click-modal="false" destroy-on-close class="ybjg-template-manage-dialog" append-to-body>
+    <!--<template #header>-->
+    <!--  <div class="template-manage-header">-->
+    <!--    <span class="template-manage-title">模板维护</span>-->
+    <!--  </div>-->
+    <!--</template>-->
     <div class="template-manage-body">
       <div class="template-manage-panel template-manage-left">
         <div class="template-manage-toolbar">
@@ -20,14 +20,7 @@
         </div>
         <div class="template-manage-category-card">
           <div class="template-manage-category-list">
-            <div
-              v-for="category in categoryList"
-              :key="category.id"
-              class="template-manage-category-item"
-              :class="{ 'is-active': currentCategoryId == category.id }"
-              @click="handleCategorySelect(category)"
-              @dblclick="handleCategoryEdit(category)"
-            >
+            <div v-for="category in categoryList" :key="category.id" class="template-manage-category-item" :class="{ 'is-active': currentCategoryId == category.id }" @click="handleCategorySelect(category)" @dblclick="handleCategoryEdit(category)">
               <el-autocomplete
                 v-if="categoryEditId == category.id"
                 :ref="(el) => setCategoryInputRef(el, category.id)"
@@ -63,7 +56,7 @@
             <template #prefix>
               <el-icon><Search /></el-icon>
             </template>
-          </el-input> 
+          </el-input>
         </div>
         <div class="template-manage-table-wrap">
           <el-table ref="itemTableRef" row-key="id" :data="filteredItemList" height="100%" border highlight-current-row @current-change="handleItemCurrentChange">
@@ -87,15 +80,7 @@
 import { computed, nextTick, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { ArrowDown, ArrowUp, Search } from "@element-plus/icons-vue";
-import {
-  microTemplateDelete,
-  microTemplateDetailDelete,
-  microTemplateDetailList,
-  microTemplateDetailSave,
-  microTemplateList,
-  microTemplateSave,
-  ybjg_unsetList
-} from "@/api/server/ybjy/ybjy_right_wsw";
+import { microTemplateDelete, microTemplateDetailDelete, microTemplateDetailList, microTemplateDetailSave, microTemplateList, microTemplateSave, ybjg_unsetList } from "@/api/server/ybjy/ybjy_right_wsw";
 
 const visible = ref(false);
 const itemTableRef = ref();
