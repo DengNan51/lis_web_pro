@@ -1,43 +1,51 @@
 <template>
-  <el-dialog v-model="visible" title="模板引用" width="560px" :close-on-click-modal="false" destroy-on-close draggable :modal="false" :modal-penetrable="true" class="ybjg-template-quote-dialog">
-    <!--<template #header>-->
-    <!--  <div class="template-dialog-header">-->
-    <!--    <span class="template-dialog-title">模板引用</span>-->
-    <!--  </div>-->
-    <!--</template>-->
-    <div class="template-dialog-body">
-      <div class="template-dialog-toolbar">
-        <el-input v-model="searchKeyword" placeholder="关键字查询" clearable class="template-search-input">
-          <template #prefix>
-            <el-icon><Search /></el-icon>
-          </template>
-        </el-input>
-        <el-button type="primary" plain @click="handleOpenTemplateManage">模板维护</el-button>
-      </div>
-      <div class="template-dialog-content">
-        <div class="template-result-panel">
-          <el-table ref="templateTableRef" :data="filteredTemplateItems" height="100%" border highlight-current-row @current-change="handleTemplateClick" @row-dblclick="handleTemplateDbClick">
-            <el-table-column prop="index" label="序号" width="70" />
-            <el-table-column prop="label" label="结果描述" min-width="180" show-overflow-tooltip />
-            <template #empty>
-              <div class="template-empty-text">暂无数据</div>
-            </template>
-          </el-table>
+  <el-dialog v-model="visible" width="560px" :close-on-click-modal="false" destroy-on-close draggable :modal="false" :modal-penetrable="true" class="ybjg-template-quote-dialog">
+    <template #header="{ titleId, titleClass }">
+      <div class="template-dialog-header">
+        <div class="template-dialog-title-wrap" @click="handleToggleBody">
+          <span :id="titleId" :class="titleClass">模板引用</span>
+          <el-icon class="template-dialog-arrow">
+            <ArrowDown v-if="bodyExpanded" />
+            <ArrowUp v-else />
+          </el-icon>
         </div>
-        <div class="template-category-panel">
-          <div v-for="category in templateCategoryList" :key="category.id" class="template-category-item" :class="{ 'is-active': activeCategoryId == category.id }" @click="handleCategoryClick(category)">
-            {{ category.label }}
+      </div>
+    </template>
+    <transition name="template-dialog-body">
+      <div v-show="bodyExpanded" class="template-dialog-body p-[16px] pt-0">
+        <div class="template-dialog-toolbar">
+          <el-input v-model="searchKeyword" placeholder="关键字查询" clearable class="template-search-input">
+            <template #prefix>
+              <el-icon><Search /></el-icon>
+            </template>
+          </el-input>
+          <el-button type="primary" plain @click="handleOpenTemplateManage">模板维护</el-button>
+        </div>
+        <div class="template-dialog-content">
+          <div class="template-result-panel">
+            <el-table ref="templateTableRef" :data="filteredTemplateItems" height="100%" border highlight-current-row @current-change="handleTemplateClick" @row-dblclick="handleTemplateDbClick">
+              <el-table-column prop="index" label="序号" width="70" />
+              <el-table-column prop="label" label="结果描述" min-width="180" show-overflow-tooltip />
+              <template #empty>
+                <div class="template-empty-text">暂无数据</div>
+              </template>
+            </el-table>
+          </div>
+          <div class="template-category-panel">
+            <div v-for="category in templateCategoryList" :key="category.id" class="template-category-item" :class="{ 'is-active': activeCategoryId == category.id }" @click="handleCategoryClick(category)">
+              {{ category.label }}
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </transition>
     <DialogYbjgTemplateManage ref="dialogTemplateManageRef" />
   </el-dialog>
 </template>
 
 <script setup>
 import { computed, nextTick, ref, watch } from "vue";
-import { Search } from "@element-plus/icons-vue";
+import { ArrowDown, ArrowUp, Search } from "@element-plus/icons-vue";
 import DialogYbjgTemplateManage from "./Dialog_ybjg_template_manage.vue";
 import { microTemplateDetailList, microTemplateList } from "@/api/server/ybjy/ybjy_right_wsw";
 
@@ -46,6 +54,7 @@ const visible = ref(false);
 const templateTableRef = ref();
 const dialogTemplateManageRef = ref();
 const searchKeyword = ref("");
+const bodyExpanded = ref(true);
 const activeCategoryId = ref("");
 const currentTemplateId = ref("");
 const templateCategoryList = ref([]);
@@ -81,7 +90,8 @@ const mapItemFromApi = (item, index) => {
 
 // 打开弹窗时查询模板分类和当前分类详情
 const open = async (sample, groupId) => {
-  visible.value = true;
+  visible.value = !visible.value;
+  bodyExpanded.value = true;
   sampleData.value = sample;
   testGroupId.value = groupId;
   activeCategoryId.value = "";
@@ -144,6 +154,11 @@ const handleOpenTemplateManage = () => {
   dialogTemplateManageRef.value?.open(sampleData.value, testGroupId.value);
 };
 
+// 切换模板引用内容区展开收起
+const handleToggleBody = () => {
+  bodyExpanded.value = !bodyExpanded.value;
+};
+
 // 同步 el-table 当前选中行
 const setCurrentTemplateRow = async () => {
   await nextTick();
@@ -176,16 +191,42 @@ defineExpose({
   min-height: 24px;
 }
 
-.template-dialog-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #303133;
+.template-dialog-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.template-dialog-arrow {
+  color: #909399;
+  transition: transform 0.24s ease;
 }
 
 .template-dialog-body {
   height: 640px;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+}
+
+.template-dialog-body-enter-active,
+.template-dialog-body-leave-active {
+  transition: max-height 0.24s ease, opacity 0.24s ease;
+  overflow: hidden;
+}
+
+.template-dialog-body-enter-from,
+.template-dialog-body-leave-to {
+  max-height: 0;
+  opacity: 0;
+}
+
+.template-dialog-body-enter-to,
+.template-dialog-body-leave-from {
+  max-height: 640px;
+  opacity: 1;
 }
 
 .template-dialog-toolbar {
@@ -251,5 +292,22 @@ defineExpose({
 
 :deep(.ybjg-template-quote-dialog .el-dialog__body) {
   padding-top: 10px;
+}
+</style>
+
+<style lang="scss">
+.ybjg-template-quote-dialog {
+  &.el-dialog {
+    margin-left: auto;
+    margin-right: 50px;
+    padding: 0;
+  }
+
+  .el-dialog__header {
+    padding: 16px;
+  }
+  .el-dialog__body {
+    //padding: 0 16px 16px 16px;
+  }
 }
 </style>

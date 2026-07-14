@@ -24,8 +24,6 @@ const tableRef = ref();
 const dialogData = ref(null);
 const selectedCopyContent = ref("");
 const saveLoading = ref(false);
-const projectDefaults = ref([]);
-
 /**
  * 计算说明：获取默认日期
  */
@@ -143,8 +141,7 @@ const ruleFormConfig = computed(() => {
         pageSizeKey: "pageSize",
         pageKey: "pageNum",
         keywordName: "keyword",
-        includeKeyword: true,
-        defaults: projectDefaults.value
+        includeKeyword: true
       }
     }
   ];
@@ -306,7 +303,6 @@ const getBatchCopyProjectQueryParams = () => {
  */
 const resetProjectSelect = () => {
   ruleForm.selectedProject = "";
-  projectDefaults.value = [];
 };
 
 /**
@@ -335,7 +331,6 @@ const getProjectList = async (params) => {
     itemKeyword: params.keyword
   });
   if ((res?.code == 0 || res?.code == 200) && Array.isArray(res.data)) {
-    projectDefaults.value = res.data;
     return {
       data: {
         list: res.data,
