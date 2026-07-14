@@ -11,6 +11,10 @@ const props = defineProps({
   groupId: {
     type: [String, Number],
     default: ""
+  },
+  groupType: {
+    type: [String, Number],
+    default: ""
   }
 });
 const emit = defineEmits(["refresh"]);
@@ -244,7 +248,7 @@ const applyDefaultGroups = () => {
  * 获取当前用户检验组
  */
 const loadGroupOptions = async () => {
-  const res = await getCurrentUserCheckGroup({ spcialtyType: 1 });
+  const res = await getCurrentUserCheckGroup({ spcialtyType: props.groupType });
   if (res?.code == 200 && Array.isArray(res.data)) {
     groupOptions.value = res.data.map((item) => ({
       label: item.tname,

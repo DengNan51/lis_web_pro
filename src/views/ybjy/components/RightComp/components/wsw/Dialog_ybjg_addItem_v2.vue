@@ -100,7 +100,7 @@ const loadItemList = async () => {
   try {
     loading.value = true;
     const res = await ybjg_unsetList({
-      // sampleId: sampleData.value.id,
+      sampleId: sampleData.value.id,
       testGroupId: testGroupId.value
     });
     if (res.code == 200 && res.data) {
