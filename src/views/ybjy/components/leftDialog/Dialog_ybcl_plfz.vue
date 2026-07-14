@@ -13,6 +13,7 @@ const props = defineProps({
     default: ""
   }
 });
+const emit = defineEmits(["refresh"]);
 
 const visible = ref(false);
 const tableRef = ref();
@@ -522,6 +523,8 @@ const handleSave = async () => {
     const res = await ybjy_left_batchCopySave(getBatchCopySaveParams());
     if (res?.code == 0 || res?.code == 200) {
       ElMessage.success(res?.message || "保存成功");
+      // 保存成功后通知首页刷新左侧样本列表
+      emit("refresh");
       handleClose();
       return;
     }
