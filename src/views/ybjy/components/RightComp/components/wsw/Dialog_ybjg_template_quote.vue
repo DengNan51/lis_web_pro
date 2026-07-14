@@ -1,11 +1,17 @@
 <template>
-  <el-dialog v-model="visible" title="模板引用" width="560px" :close-on-click-modal="false" destroy-on-close draggable :modal="false" :modal-penetrable="true" class="ybjg-template-quote-dialog">
-    <!--<template #header>-->
-    <!--  <div class="template-dialog-header">-->
-    <!--    <span class="template-dialog-title">模板引用</span>-->
-    <!--  </div>-->
-    <!--</template>-->
-    <div class="template-dialog-body">
+  <el-dialog v-model="visible" width="560px" :close-on-click-modal="false" destroy-on-close draggable :modal="false" :modal-penetrable="true" class="ybjg-template-quote-dialog">
+    <template #header="{ titleId, titleClass }">
+      <div class="template-dialog-header">
+        <div class="template-dialog-title-wrap" @click="handleToggleBody">
+          <span :id="titleId" :class="titleClass">模板引用</span>
+          <el-icon class="template-dialog-arrow">
+            <ArrowDown v-if="bodyExpanded" />
+            <ArrowUp v-else />
+          </el-icon>
+        </div>
+      </div>
+    </template>
+    <div v-show="bodyExpanded" class="template-dialog-body p-[16px] pt-0">
       <div class="template-dialog-toolbar">
         <el-input v-model="searchKeyword" placeholder="关键字查询" clearable class="template-search-input">
           <template #prefix>
@@ -37,7 +43,7 @@
 
 <script setup>
 import { computed, nextTick, ref, watch } from "vue";
-import { Search } from "@element-plus/icons-vue";
+import { ArrowDown, ArrowUp, Search } from "@element-plus/icons-vue";
 import DialogYbjgTemplateManage from "./Dialog_ybjg_template_manage.vue";
 import { microTemplateDetailList, microTemplateList } from "@/api/server/ybjy/ybjy_right_wsw";
 
@@ -46,6 +52,7 @@ const visible = ref(false);
 const templateTableRef = ref();
 const dialogTemplateManageRef = ref();
 const searchKeyword = ref("");
+const bodyExpanded = ref(true);
 const activeCategoryId = ref("");
 const currentTemplateId = ref("");
 const templateCategoryList = ref([]);
@@ -82,6 +89,7 @@ const mapItemFromApi = (item, index) => {
 // 打开弹窗时查询模板分类和当前分类详情
 const open = async (sample, groupId) => {
   visible.value = !visible.value;
+  bodyExpanded.value = true;
   sampleData.value = sample;
   testGroupId.value = groupId;
   activeCategoryId.value = "";
@@ -144,6 +152,11 @@ const handleOpenTemplateManage = () => {
   dialogTemplateManageRef.value?.open(sampleData.value, testGroupId.value);
 };
 
+// 切换模板引用内容区展开收起
+const handleToggleBody = () => {
+  bodyExpanded.value = !bodyExpanded.value;
+};
+
 // 同步 el-table 当前选中行
 const setCurrentTemplateRow = async () => {
   await nextTick();
@@ -176,10 +189,16 @@ defineExpose({
   min-height: 24px;
 }
 
-.template-dialog-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: #303133;
+.template-dialog-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.template-dialog-arrow {
+  color: #909399;
 }
 
 .template-dialog-body {
@@ -252,9 +271,21 @@ defineExpose({
 :deep(.ybjg-template-quote-dialog .el-dialog__body) {
   padding-top: 10px;
 }
+</style>
 
-:global(.el-dialog.ybjg-template-quote-dialog) {
-  margin-left: auto !important;
-  margin-right: 50px !important;
+<style lang="scss">
+.ybjg-template-quote-dialog {
+  &.el-dialog {
+    margin-left: auto;
+    margin-right: 50px;
+    padding: 0;
+  }
+
+  .el-dialog__header {
+    padding: 16px;
+  }
+  .el-dialog__body {
+    //padding: 0 16px 16px 16px;
+  }
 }
 </style>
