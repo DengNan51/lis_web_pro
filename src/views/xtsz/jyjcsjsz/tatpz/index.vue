@@ -2,7 +2,6 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-white p-[16px]">
     <el-scrollbar class="flex-1 pr-[4px]">
       <div class="flex flex-col gap-[24px] pb-[24px]">
-        
         <!-- 1. 全科默认配置 -->
         <div class="border border-[#e5e6eb] rounded-md p-[16px] bg-[#fafafa]">
           <div class="flex items-center justify-between mb-[16px]">
@@ -15,7 +14,7 @@
               <el-button type="primary" @click="startEditDefault">编辑</el-button>
             </div>
           </div>
-          
+
           <el-table :data="[defaultTat]" border style="width: 100%" class="custom-tat-table">
             <el-table-column label="开单" align="center" min-width="90">
               <template #default="{ row }">
@@ -98,14 +97,7 @@
           </div>
 
           <div class="h-[320px]">
-            <ShowTable
-              ref="visitTypeTableRef"
-              :columns="visitTypeColumns"
-              :is-show-selection="false"
-              :pagination-is-show="false"
-              :data="visitTypeTatList"
-              class="custom-tat-show-table"
-            >
+            <ShowTable ref="visitTypeTableRef" :columns="visitTypeColumns" :is-show-selection="false" :pagination-is-show="false" :data="visitTypeTatList" class="custom-tat-show-table">
               <!-- 就诊类型插槽 -->
               <template #visitType="{ row }">
                 <div class="w-full flex justify-center">
@@ -123,13 +115,15 @@
                     pageSizeKey="pageSize"
                     pageKey="pageNum"
                     :includeKeyword="true"
-                    @change="(val, data) => {
-                      if (val && data) {
-                        row.visitTypeName = data.name;
-                      } else {
-                        row.visitTypeName = '';
+                    @change="
+                      (val, data) => {
+                        if (val && data) {
+                          row.visitTypeName = data.name;
+                        } else {
+                          row.visitTypeName = '';
+                        }
                       }
-                    }"
+                    "
                     :defaults="row.visitType && row.visitTypeName ? [{ code: row.visitType, name: row.visitTypeName }] : []"
                   />
                 </div>
@@ -151,13 +145,15 @@
                     pageSizeKey="pageSize"
                     pageKey="pageNum"
                     :includeKeyword="true"
-                    @change="(val, data) => {
-                      if (val && data) {
-                        row.specialtyTypeName = data.tname;
-                      } else {
-                        row.specialtyTypeName = '';
+                    @change="
+                      (val, data) => {
+                        if (val && data) {
+                          row.specialtyTypeName = data.tname;
+                        } else {
+                          row.specialtyTypeName = '';
+                        }
                       }
-                    }"
+                    "
                     :defaults="row.specialtyTypeId && row.specialtyTypeName ? [{ id: row.specialtyTypeId, tname: row.specialtyTypeName }] : []"
                   />
                 </div>
@@ -180,13 +176,15 @@
                     pageSizeKey="pageSize"
                     pageKey="pageNum"
                     :includeKeyword="true"
-                    @change="(val, data) => {
-                      if (val && data) {
-                        row.itemName = data.tname;
-                      } else {
-                        row.itemName = '所有项目';
+                    @change="
+                      (val, data) => {
+                        if (val && data) {
+                          row.itemName = data.tname;
+                        } else {
+                          row.itemName = '所有项目';
+                        }
                       }
-                    }"
+                    "
                     :defaults="row.itemId && row.itemName ? [{ id: row.itemId, tname: row.itemName }] : []"
                   />
                 </div>
@@ -214,7 +212,7 @@
               <template #auditReportTime="{ row }">
                 <el-input v-model.number="row.auditReportTime" size="small" type="number" min="0" max="99999" :disabled="!isEditingVisitType" />
               </template>
-              
+
               <template #totalWarnTime="{ row }">
                 <el-input v-model.number="row.totalWarnTime" size="small" type="number" min="0" max="99999" disabled />
               </template>
@@ -255,14 +253,7 @@
           </div>
 
           <div class="h-[260px]">
-            <ShowTable
-              ref="wswTableRef"
-              :columns="wswColumns"
-              :is-show-selection="false"
-              :pagination-is-show="false"
-              :data="wswTatList"
-              class="custom-tat-show-table"
-            >
+            <ShowTable ref="wswTableRef" :columns="wswColumns" :is-show-selection="false" :pagination-is-show="false" :data="wswTatList" class="custom-tat-show-table">
               <!-- 就诊类型插槽 -->
               <template #visitType="{ row }">
                 <div class="w-full flex justify-center">
@@ -280,13 +271,15 @@
                     pageSizeKey="pageSize"
                     pageKey="pageNum"
                     :includeKeyword="true"
-                    @change="(val, data) => {
-                      if (val && data) {
-                        row.visitTypeName = data.name;
-                      } else {
-                        row.visitTypeName = '';
+                    @change="
+                      (val, data) => {
+                        if (val && data) {
+                          row.visitTypeName = data.name;
+                        } else {
+                          row.visitTypeName = '';
+                        }
                       }
-                    }"
+                    "
                     :defaults="row.visitType && row.visitTypeName ? [{ code: row.visitType, name: row.visitTypeName }] : []"
                   />
                 </div>
@@ -309,13 +302,15 @@
                     pageSizeKey="pageSize"
                     pageKey="pageNum"
                     :includeKeyword="true"
-                    @change="(val, data) => {
-                      if (val && data) {
-                        row.sampleTypeName = data.name;
-                      } else {
-                        row.sampleTypeName = '';
+                    @change="
+                      (val, data) => {
+                        if (val && data) {
+                          row.sampleTypeName = data.name;
+                        } else {
+                          row.sampleTypeName = '';
+                        }
                       }
-                    }"
+                    "
                     :defaults="row.sampleType && row.sampleTypeName ? [{ code: row.sampleType, name: row.sampleTypeName }] : []"
                   />
                 </div>
@@ -338,13 +333,15 @@
                     pageSizeKey="pageSize"
                     pageKey="pageNum"
                     :includeKeyword="true"
-                    @change="(val, data) => {
-                      if (val && data) {
-                        row.itemName = data.tname;
-                      } else {
-                        row.itemName = '所有项目';
+                    @change="
+                      (val, data) => {
+                        if (val && data) {
+                          row.itemName = data.tname;
+                        } else {
+                          row.itemName = '所有项目';
+                        }
                       }
-                    }"
+                    "
                     :defaults="row.itemId && row.itemName ? [{ id: row.itemId, tname: row.itemName }] : []"
                   />
                 </div>
@@ -375,7 +372,7 @@
               <template #auditReportTime="{ row }">
                 <el-input v-model.number="row.auditReportTime" size="small" type="number" min="0" max="99999" :disabled="!isEditingWsw" />
               </template>
-              
+
               <template #totalWarnTime="{ row }">
                 <el-input v-model.number="row.totalWarnTime" size="small" type="number" min="0" max="99999" disabled />
               </template>
@@ -401,7 +398,6 @@
             </ShowTable>
           </div>
         </div>
-
       </div>
     </el-scrollbar>
   </div>
@@ -414,15 +410,7 @@ import { Plus, Edit, Check, Close } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
-import {
-  zylxwh_getTableList,
-  xmsz_getTableList,
-  tat_getDefaultConfig,
-  tat_getTableList,
-  tat_save,
-  tat_saveBatch,
-  tat_del
-} from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
+import { zylxwh_getTableList, xmsz_getTableList, tat_getDefaultConfig, tat_getTableList, tat_save, tat_saveBatch, tat_del } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
 
 // ==================== 专业类型与接口数据加载 ====================
 const wswSpecialty = ref({ id: null, tname: "微生物" });
@@ -432,7 +420,7 @@ const initSpecialty = async () => {
   try {
     const res = await zylxwh_getTableList({ pageSize: 1000 });
     if (res?.data?.records) {
-      const found = res.data.records.find(item => item.tname === "微生物");
+      const found = res.data.records.find((item) => item.tname === "微生物");
       if (found) {
         wswSpecialty.value = { id: found.id, tname: found.tname };
       }
@@ -446,9 +434,7 @@ const initSpecialty = async () => {
 const zylxwh_getTableListWithoutWsw = async (params) => {
   const res = await zylxwh_getTableList(params);
   if (res?.data?.records) {
-    res.data.records = res.data.records.filter(
-      item => item.tname !== "微生物" && item.id !== wswSpecialty.value.id
-    );
+    res.data.records = res.data.records.filter((item) => item.tname !== "微生物" && item.id !== wswSpecialty.value.id);
   }
   return res;
 };
@@ -557,8 +543,8 @@ const visitTypeColumns = [
   { prop: "totalWarnTime", label: "总预警时间", width: 120, slot: true, align: "center" },
   { prop: "nodeWarnPercent", label: "各节点范围预警百分比", width: 180, slot: true, align: "center" },
   { prop: "totalTatTime", label: "总TAT", width: 100, slot: true, align: "center" },
-  { prop: "isOpen", label: "是否开启", width: 100, slot: true, align: "center" },
-  { prop: "action", label: "操作", width: 100, slot: true, align: "center" }
+  { prop: "isOpen", label: "是否开启", width: 100, slot: true, align: "center", fixed: "right" },
+  { prop: "action", label: "操作", width: 100, slot: true, align: "center", fixed: "right" }
 ];
 
 const visitTypeTatList = ref([]);
@@ -587,7 +573,7 @@ const saveVisitType = async () => {
       if (!validateTimeFields(row)) return;
     }
 
-    const payload = visitTypeTatList.value.map(item => {
+    const payload = visitTypeTatList.value.map((item) => {
       const row = { ...item };
       if (row.id && String(row.id).startsWith("new_")) {
         delete row.id;
@@ -637,25 +623,27 @@ const deleteVisitTypeRow = (index, row) => {
     type: "warning",
     confirmButtonText: "确认",
     cancelButtonText: "取消"
-  }).then(async () => {
-    if (row.id && !String(row.id).startsWith("new_")) {
-      try {
-        await tat_del({ ids: [row.id] });
-        ElMessage.success("删除成功");
-        // 从备份列表中移除，防止取消编辑时又还原出来
-        const origIndex = originalVisitTypeTatList.findIndex(item => item.id === row.id);
-        if (origIndex !== -1) {
-          originalVisitTypeTatList.splice(origIndex, 1);
+  })
+    .then(async () => {
+      if (row.id && !String(row.id).startsWith("new_")) {
+        try {
+          await tat_del({ ids: [row.id] });
+          ElMessage.success("删除成功");
+          // 从备份列表中移除，防止取消编辑时又还原出来
+          const origIndex = originalVisitTypeTatList.findIndex((item) => item.id === row.id);
+          if (origIndex !== -1) {
+            originalVisitTypeTatList.splice(origIndex, 1);
+          }
+        } catch (error) {
+          console.error("删除配置失败:", error);
+          return;
         }
-      } catch (error) {
-        console.error("删除配置失败:", error);
-        return;
+      } else {
+        ElMessage.success("删除成功");
       }
-    } else {
-      ElMessage.success("删除成功");
-    }
-    visitTypeTatList.value.splice(index, 1);
-  }).catch(() => {});
+      visitTypeTatList.value.splice(index, 1);
+    })
+    .catch(() => {});
 };
 
 // ==================== 3. 微生物TAT数据与逻辑 ====================
@@ -677,8 +665,8 @@ const wswColumns = [
   { prop: "totalWarnTime", label: "总预警时间", width: 120, slot: true, align: "center" },
   { prop: "nodeWarnPercent", label: "各节点范围预警百分比", width: 180, slot: true, align: "center" },
   { prop: "totalTatTime", label: "总TAT", width: 100, slot: true, align: "center" },
-  { prop: "isOpen", label: "是否开启", width: 100, slot: true, align: "center" },
-  { prop: "action", label: "操作", width: 100, slot: true, align: "center" }
+  { prop: "isOpen", label: "是否开启", width: 100, slot: true, align: "center", fixed: "right" },
+  { prop: "action", label: "操作", width: 100, slot: true, align: "center", fixed: "right" }
 ];
 
 const wswTatList = ref([]);
@@ -696,14 +684,6 @@ const cancelEditWsw = () => {
 const saveWsw = async () => {
   try {
     for (const row of wswTatList.value) {
-      if (!row.visitType) {
-        ElMessage.warning("请选择就诊类型");
-        return;
-      }
-      if (!row.sampleType) {
-        ElMessage.warning("请选择样本类型");
-        return;
-      }
       if (!row.specialtyTypeId) {
         ElMessage.warning("请选择项目专业类型");
         return;
@@ -711,7 +691,7 @@ const saveWsw = async () => {
       if (!validateTimeFields(row)) return;
     }
 
-    const payload = wswTatList.value.map(item => {
+    const payload = wswTatList.value.map((item) => {
       const row = { ...item };
       if (row.id && String(row.id).startsWith("new_")) {
         delete row.id;
@@ -764,35 +744,34 @@ const deleteWswRow = (index, row) => {
     type: "warning",
     confirmButtonText: "确认",
     cancelButtonText: "取消"
-  }).then(async () => {
-    if (row.id && !String(row.id).startsWith("new_")) {
-      try {
-        await tat_del({ ids: [row.id] });
-        ElMessage.success("删除成功");
-        // 从备份列表中移除，防止取消编辑时又还原出来
-        const origIndex = originalWswTatList.findIndex(item => item.id === row.id);
-        if (origIndex !== -1) {
-          originalWswTatList.splice(origIndex, 1);
+  })
+    .then(async () => {
+      if (row.id && !String(row.id).startsWith("new_")) {
+        try {
+          await tat_del({ ids: [row.id] });
+          ElMessage.success("删除成功");
+          // 从备份列表中移除，防止取消编辑时又还原出来
+          const origIndex = originalWswTatList.findIndex((item) => item.id === row.id);
+          if (origIndex !== -1) {
+            originalWswTatList.splice(origIndex, 1);
+          }
+        } catch (error) {
+          console.error("删除配置失败:", error);
+          return;
         }
-      } catch (error) {
-        console.error("删除配置失败:", error);
-        return;
+      } else {
+        ElMessage.success("删除成功");
       }
-    } else {
-      ElMessage.success("删除成功");
-    }
-    wswTatList.value.splice(index, 1);
-  }).catch(() => {});
+      wswTatList.value.splice(index, 1);
+    })
+    .catch(() => {});
 };
 
 // ==================== 4. 数据查询 ====================
 const queryData = async () => {
   try {
     // 同时查询常规明细配置(1)与微生物明细配置(2)
-    const [res1, res2] = await Promise.all([
-      tat_getTableList({ configType: 1, pageNum: 1, pageSize: 1000 }),
-      tat_getTableList({ configType: 2, pageNum: 1, pageSize: 1000 })
-    ]);
+    const [res1, res2] = await Promise.all([tat_getTableList({ configType: 1, pageNum: 1, pageSize: 1000 }), tat_getTableList({ configType: 2, pageNum: 1, pageSize: 1000 })]);
 
     const list1 = res1?.data?.records || [];
     const list2 = res2?.data?.records || [];
@@ -803,18 +782,10 @@ const queryData = async () => {
 
     if (allList.length) {
       // 过滤微生物配置（新微生物记录使用 configType == 2，向前兼容旧记录使用专业类型判定）
-      newWswList = allList.filter(item => 
-        item.configType === 2 ||
-        (wswSpecialty.value.id && item.specialtyTypeId === wswSpecialty.value.id) || 
-        item.specialtyTypeName === "微生物"
-      );
-      
+      newWswList = allList.filter((item) => item.configType === 2 || (wswSpecialty.value.id && item.specialtyTypeId === wswSpecialty.value.id) || item.specialtyTypeName === "微生物");
+
       // 过滤普通就诊类型配置（需要排除微生物相关的配置）
-      newVisitTypeList = allList.filter(item => 
-        item.configType === 1 &&
-        !((wswSpecialty.value.id && item.specialtyTypeId === wswSpecialty.value.id) || 
-        item.specialtyTypeName === "微生物")
-      );
+      newVisitTypeList = allList.filter((item) => item.configType === 1 && !((wswSpecialty.value.id && item.specialtyTypeId === wswSpecialty.value.id) || item.specialtyTypeName === "微生物"));
     }
 
     // 只有在非编辑状态下，才更新前端列表，以防冲掉正在编辑的临时数据（如新增空行或已修改的字段）
@@ -840,16 +811,34 @@ const calcTatForRow = (row, fields) => {
   const total = fields.reduce((sum, key) => sum + (row[key] || 0), 0);
   if (row.totalTatTime !== total) row.totalTatTime = total;
 
-  const warnTime = Number((total * (row.nodeWarnPercent || 0) / 100).toFixed(2));
+  const warnTime = Number(((total * (row.nodeWarnPercent || 0)) / 100).toFixed(2));
   if (row.totalWarnTime !== warnTime) row.totalWarnTime = warnTime;
 };
 
 // 全科默认配置
-watch(() => defaultTat.value, (val) => { if (val) calcTatForRow(val, regularTimeFields); }, { deep: true });
+watch(
+  () => defaultTat.value,
+  (val) => {
+    if (val) calcTatForRow(val, regularTimeFields);
+  },
+  { deep: true }
+);
 // 就诊类型配置
-watch(() => visitTypeTatList.value, (list) => { list?.forEach(row => calcTatForRow(row, regularTimeFields)); }, { deep: true });
+watch(
+  () => visitTypeTatList.value,
+  (list) => {
+    list?.forEach((row) => calcTatForRow(row, regularTimeFields));
+  },
+  { deep: true }
+);
 // 微生物TAT配置
-watch(() => wswTatList.value, (list) => { list?.forEach(row => calcTatForRow(row, wswTimeFields)); }, { deep: true });
+watch(
+  () => wswTatList.value,
+  (list) => {
+    list?.forEach((row) => calcTatForRow(row, wswTimeFields));
+  },
+  { deep: true }
+);
 
 // 初始化
 onMounted(async () => {

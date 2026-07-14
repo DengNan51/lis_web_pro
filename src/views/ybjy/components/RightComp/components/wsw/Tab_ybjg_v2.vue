@@ -256,6 +256,10 @@ const handleAddItemSuccess = async () => {
  * 模板引用双击后写入父组件输入框
  */
 const handleTemplateQuoteSelect = (item) => {
+  if (!generalResultInfo.value.itemName) {
+    ElMessage.warning("请先新增项目");
+    return;
+  }
   const insertText = item?.label || "";
   if (!insertText) {
     return;
