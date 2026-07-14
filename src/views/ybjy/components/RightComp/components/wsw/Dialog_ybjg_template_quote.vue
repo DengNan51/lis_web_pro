@@ -252,4 +252,9 @@ defineExpose({
 :deep(.ybjg-template-quote-dialog .el-dialog__body) {
   padding-top: 10px;
 }
+
+:deep(.el-overlay-dialog) {
+  left: unset;
+  right: 50px;
+}
 </style>
