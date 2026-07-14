@@ -136,6 +136,7 @@
           :isShowSelection="true"
           :row-click-to-select="true"
           :row-click-single-select="true"
+          :keyboard-arrow-select="true"
           selection-width="30px"
           :indexType="false"
           @handleRowClick="handleRowClick"
