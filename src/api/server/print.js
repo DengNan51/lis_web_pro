@@ -21,6 +21,11 @@ export const updateTemplatePrintStatus = (data) => {
     return http.request("post", "/labReport/uploadReport", { data });
 };
 
+// 清除已有报告URL，供前端重新生成报告
+export const regenerateReport = (data) => {
+    return http.request("post", "/labReport/regenerateReport", { data });
+};
+
 // 报告传his
 export const reportPassInHIS = (data) => {
     return http.request("post", '/labReport/batchPushReport', { data })
