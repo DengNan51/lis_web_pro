@@ -81,7 +81,7 @@ const mapItemFromApi = (item, index) => {
 
 // 打开弹窗时查询模板分类和当前分类详情
 const open = async (sample, groupId) => {
-  visible.value = true;
+  visible.value = !visible.value;
   sampleData.value = sample;
   testGroupId.value = groupId;
   activeCategoryId.value = "";
@@ -253,8 +253,8 @@ defineExpose({
   padding-top: 10px;
 }
 
-:deep(.el-overlay-dialog) {
-  left: unset;
-  right: 50px;
+:global(.el-dialog.ybjg-template-quote-dialog) {
+  margin-left: auto !important;
+  margin-right: 50px !important;
 }
 </style>
