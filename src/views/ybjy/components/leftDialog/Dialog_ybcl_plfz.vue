@@ -71,7 +71,7 @@ const copyContentOptions = ref([
 
 const sampleInfoCopyOptions = ref([
   { label: "不复制临床诊断", value: 1, checked: false },
-  { label: "不复制条码号", value: 2, checked: false },
+  { label: "不复制条码号", value: 2, checked: false, disabled: true },
   { label: "不复制就诊号", value: 3, checked: false },
   { label: "覆盖目标样本已存在的项目结果", value: 4, checked: false },
   { label: "删除原样本", value: 5, checked: false },
@@ -626,7 +626,7 @@ defineExpose({ open });
           <div class="side-section">
             <div class="section-title">样本信息复制选项</div>
             <div class="copy-checkbox-group">
-              <el-checkbox v-for="item in sampleInfoOptions" :key="item.label" v-model="item.checked" class="copy-checkbox">
+              <el-checkbox v-for="item in sampleInfoOptions" :key="item.label" v-model="item.checked" :disabled="item.disabled" class="copy-checkbox">
                 {{ item.label }}
               </el-checkbox>
             </div>
