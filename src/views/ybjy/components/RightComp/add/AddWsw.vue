@@ -8,10 +8,9 @@
 
     <div class="flex-1 overflow-hidden p-3">
       <!-- 检验结果切换页签时保留组件实例，避免未提交数据被卸载清空 -->
-      <AddCommonResult
+      <AddCommonResultV2
         v-show="activeTab == 'ybjg'"
         ref="commonRef"
-        title="检验结果"
         :group-id="groupId"
         :group-type="groupType"
         :sample-data-getter="sampleDataGetter"
@@ -274,7 +273,7 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from "vue";
-import AddCommonResult from "./AddCommonResult.vue";
+import AddCommonResultV2 from "./AddCommonResultV2.vue";
 import KssAddDialog from "../components/wsw/Tab_ym_jd/kss_add_dialog.vue";
 import { jd_drugSensitive_list, jd_microListt, jz_pubCulture_list, tab_column_property, ym_defaultAntibiotic_list, ym_antibiotic_status } from "@/api/server/ybjy/ybjy_right_wsw.js";
 import { ElMessage } from "element-plus";

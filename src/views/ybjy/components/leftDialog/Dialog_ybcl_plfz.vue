@@ -11,8 +11,13 @@ const props = defineProps({
   groupId: {
     type: [String, Number],
     default: ""
+  },
+  groupType: {
+    type: [String, Number],
+    default: ""
   }
 });
+const emit = defineEmits(["refresh"]);
 
 const visible = ref(false);
 const tableRef = ref();
@@ -70,7 +75,7 @@ const copyContentOptions = ref([
 
 const sampleInfoCopyOptions = ref([
   { label: "不复制临床诊断", value: 1, checked: false },
-  { label: "不复制条码号", value: 2, checked: false },
+  { label: "不复制条码号", value: 2, checked: false, disabled: true },
   { label: "不复制就诊号", value: 3, checked: false },
   { label: "覆盖目标样本已存在的项目结果", value: 4, checked: false },
   { label: "删除原样本", value: 5, checked: false },
@@ -150,7 +155,6 @@ const ruleFormConfig = computed(() => {
  */
 const processFormConfig = computed(() => {
   return [
-
     {
       type: "input",
       label: "原因",
@@ -184,7 +188,7 @@ const processFormConfig = computed(() => {
 const tableData = ref([]);
 
 const tableColumns = [
-  { prop: "status", label: "状态", minWidth: 110 },
+  { prop: "statusName", label: "状态", minWidth: 110 },
   {
     label: "原样本号",
     children: [
@@ -219,7 +223,7 @@ const sampleInfoOptions = computed(() => {
 const resetCopyOptions = () => {
   selectedCopyContent.value = 3;
   sampleInfoCopyOptions.value.forEach((item) => {
-    item.checked = false;
+    item.checked = item.value == 2 || item.value == 3;
   });
 };
 
@@ -244,7 +248,7 @@ const applyDefaultGroups = () => {
  * 获取当前用户检验组
  */
 const loadGroupOptions = async () => {
-  const res = await getCurrentUserCheckGroup();
+  const res = await getCurrentUserCheckGroup({ spcialtyType: props.groupType });
   if (res?.code == 200 && Array.isArray(res.data)) {
     groupOptions.value = res.data.map((item) => ({
       label: item.tname,
@@ -496,7 +500,6 @@ const getListApi = async (params) => {
     };
   } catch (error) {
     tableData.value = [];
-    ElMessage.error(error?.message || "查询失败");
     return {
       code: 200,
       data: {
@@ -524,12 +527,12 @@ const handleSave = async () => {
     const res = await ybjy_left_batchCopySave(getBatchCopySaveParams());
     if (res?.code == 0 || res?.code == 200) {
       ElMessage.success(res?.message || "保存成功");
+      // 保存成功后通知首页刷新左侧样本列表
+      emit("refresh");
       handleClose();
       return;
     }
     ElMessage.error(res?.message || "保存失败");
-  } catch (error) {
-    ElMessage.error(error?.message || "保存失败");
   } finally {
     saveLoading.value = false;
   }
@@ -627,7 +630,7 @@ defineExpose({ open });
           <div class="side-section">
             <div class="section-title">样本信息复制选项</div>
             <div class="copy-checkbox-group">
-              <el-checkbox v-for="item in sampleInfoOptions" :key="item.label" v-model="item.checked" class="copy-checkbox">
+              <el-checkbox v-for="item in sampleInfoOptions" :key="item.label" v-model="item.checked" :disabled="item.disabled" class="copy-checkbox">
                 {{ item.label }}
               </el-checkbox>
             </div>
@@ -635,8 +638,7 @@ defineExpose({ open });
 
           <div class="side-section side-section--bottom">
             <div class="section-title">处理信息</div>
-            <CustomForm :form-data="processForm" :form-config="processFormConfig" label-width="72px" class="side-form">
-            </CustomForm>
+            <CustomForm :form-data="processForm" :form-config="processFormConfig" label-width="72px" class="side-form"></CustomForm>
           </div>
         </div>
 

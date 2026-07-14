@@ -152,6 +152,56 @@ export const ybjg_add= (data) => {
     data
   });
 }
+// 一般结果-文本查询
+export const ybjg_generalResult = (data) => {
+  return http.request("post", "/sampleProcess/microItem/generalResult", {
+    data
+  });
+}
+// 一般结果-文本保存
+export const ybjg_generalResult_save = (data) => {
+  return http.request("post", "/sampleProcess/microItem/generalResult/save", {
+    data
+  });
+}
+
+// 微生物结果模板--------------------------------------------------------------
+// 查询微生物结果模板列表
+export const microTemplateList = (data) => {
+  return http.request("post", "/pubMicroTemplate/template/list", {
+    data
+  });
+}
+// 保存微生物结果模板列表
+export const microTemplateSave = (data) => {
+  return http.request("post", "/pubMicroTemplate/template/save", {
+    data
+  });
+}
+// 删除微生物结果模板
+export const microTemplateDelete = (data) => {
+  return http.request("post", "/pubMicroTemplate/template/delete", {
+    data
+  });
+}
+// 查询微生物结果模板详情列表
+export const microTemplateDetailList = (data) => {
+  return http.request("post", "/pubMicroTemplate/templateDetailList/list", {
+    data
+  });
+}
+// 保存微生物结果模板详情列表
+export const microTemplateDetailSave = (data) => {
+  return http.request("post", "/pubMicroTemplate/templateDetailList/save", {
+    data
+  });
+}
+// 删除微生物结果模板详情列表
+export const microTemplateDetailDelete = (data) => {
+  return http.request("post", "/pubMicroTemplate/templateDetailList/delete", {
+    data
+  });
+}
 
 
 

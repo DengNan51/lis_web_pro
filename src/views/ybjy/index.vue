@@ -35,14 +35,7 @@
         </el-splitter-panel>
         <el-splitter-panel>
           <!--新增-->
-          <AddRightComp
-            v-if="isAddStatus"
-            ref="rightCompRef"
-            :key="`add-${selectedGroup.groupId}-${selectedGroup.groupType}`"
-            :group-type="selectedGroup.groupType"
-            :group-id="selectedGroup.groupId"
-            :sample-data-getter="leftCompRef?.getBaseFormData"
-          />
+          <AddRightComp v-if="isAddStatus" ref="rightCompRef" :key="`add-${selectedGroup.groupId}-${selectedGroup.groupType}`" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId" :sample-data-getter="leftCompRef?.getBaseFormData" />
           <!--编辑时-->
           <RightCopm v-else ref="rightCompRef" :group-type="selectedGroup.groupType" :group-id="selectedGroup.groupId" :sample-data="leftClickSampleData" :show-graph-info="showGraphInfo" :wjzclBeforeConfirm="wjzclBeforeConfirm" />
         </el-splitter-panel>
@@ -326,7 +319,7 @@ const btnConfig = computed(() => {
       items: [
         { label: "常规转质控", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("常规转质控") },
         { label: "稀释样本结果", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("稀释样本结果") },
-        { label: "批量复制", disabled: false, onClick: () => handleAction("批量复制") },
+        { label: "批量复制", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("批量复制") },
         { label: "合并检验单", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("合并检验单") },
         { label: "样本拒收", disabled: false, onClick: () => handleAction("样本拒收") },
         { label: "样本撤销核收", disabled: false, onClick: () => handleAction("样本撤销核收") },

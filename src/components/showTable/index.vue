@@ -109,6 +109,7 @@ const props = defineProps({
   rowClickToSelect: { type: Boolean, default: false }, //点击行是否自动勾选（需配合isShowSelection使用）
   rowClickSelectOnly: { type: Boolean, default: false }, //点击行只勾选当前行，不反向取消已勾选行
   rowClickSingleSelect: { type: Boolean, default: false }, //点击行时清空已有勾选，只保留当前行
+  keyboardArrowSelect: { type: Boolean, default: false }, //是否支持上下方向键切换当前选中行
   isShowOperate: { type: Boolean, default: false }, //是否展示table操作列
   indexType: { type: Boolean, default: true }, //是否展示序号
   pageOrgin: { type: String, default: "" }, //来自哪个页面
@@ -157,8 +158,10 @@ const emits = defineEmits(["handleCurrentChange", "handleSelectionChange", "hand
  */
 const { tableData, currentPage, pageSize, total, loading, getList, PaginationChange } = useTable(props.getListApi, props.paginationIsShow, props.pageOrgin, props.data, props.pageSize);
 const tableColumns = computed(() => props.columns);
+const currentRow = ref();
 // 单选
 const handleCurrentChange = (row, oldrow) => {
+  currentRow.value = row;
   // 没设置单行高亮，不能执行方法
   if (!props.highlightCurrentRow) return;
   emits("handleCurrentChange", row, oldrow);
@@ -237,6 +240,32 @@ const elTableRef = ref();
 // 维护当前选中的行列表（用于判断行是否已勾选）
 const selectedRows = ref([]);
 
+// 上下方向键切换当前选中行，复用行点击事件保持外部联动逻辑一致
+const handleKeyboardArrowSelect = (event) => {
+  if (!props.keyboardArrowSelect || (event.key != "ArrowUp" && event.key != "ArrowDown")) {
+    return;
+  }
+
+  if (!currentRow.value || event.target?.closest("input, textarea, [contenteditable='true'], .el-select")) {
+    return;
+  }
+
+  const currentIndex = tableData.value.findIndex((row) => row == currentRow.value);
+  if (currentIndex == -1) {
+    return;
+  }
+
+  event.preventDefault();
+  const targetIndex = currentIndex + (event.key == "ArrowUp" ? -1 : 1);
+  if (targetIndex < 0 || targetIndex >= tableData.value.length) {
+    return;
+  }
+
+  const targetRow = tableData.value[targetIndex];
+  elTableRef.value?.setCurrentRow(targetRow);
+  handleRowClick(targetRow);
+};
+
 /**
  * 监听 props.data 变化，实现响应式数据同步
  *
@@ -268,6 +297,9 @@ const updateTableHeight = () => {
 };
 
 onMounted(() => {
+  if (props.keyboardArrowSelect) {
+    document.addEventListener("keydown", handleKeyboardArrowSelect);
+  }
   nextTick(() => {
     updateTableHeight();
     resizeObserver = new ResizeObserver(() => {
@@ -280,6 +312,7 @@ onMounted(() => {
 });
 
 onBeforeUnmount(() => {
+  document.removeEventListener("keydown", handleKeyboardArrowSelect);
   if (resizeObserver) {
     resizeObserver.disconnect();
     resizeObserver = null;
