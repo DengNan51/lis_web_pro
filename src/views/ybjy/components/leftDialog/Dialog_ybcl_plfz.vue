@@ -23,6 +23,7 @@ const visible = ref(false);
 const tableRef = ref();
 const dialogData = ref(null);
 const selectedCopyContent = ref("");
+const selectedProjectOptions = ref([]);
 const saveLoading = ref(false);
 /**
  * 计算说明：获取默认日期
@@ -42,7 +43,7 @@ const getDefaultRuleForm = () => {
     targetDate: getDefaultDate(),
     targetGroup: "",
     targetSampleRange: "",
-    selectedProject: ""
+    copyProjectIds: []
   };
 };
 
@@ -128,20 +129,30 @@ const ruleFormConfig = computed(() => {
       type: "search-select-val",
       label: "项目选择",
       span: 24,
-      prop: "selectedProject",
+      prop: "copyProjectIds",
       labelPosition: "left",
       attrs: {
         placeholder: "请选择",
         clearable: true,
+        multiple: true,
+        collapseTags: true,
+        collapseTagsTooltip: true,
+        maxCollapseTags: 8,
         httpFn: getProjectList,
         sendData: getBatchCopyProjectQueryParams(),
         label: "itemName",
         value: "itemId",
+        defaults: selectedProjectOptions.value,
         listName: "list",
         pageSizeKey: "pageSize",
         pageKey: "pageNum",
         keywordName: "keyword",
         includeKeyword: true
+      },
+      events: {
+        change: (val, items) => {
+          selectedProjectOptions.value = items || [];
+        }
       }
     }
   ];
@@ -281,7 +292,7 @@ const getBatchCopyQueryParams = () => {
     targetSampleTime: ruleForm.targetDate,
     targetSampleGroup: ruleForm.targetGroup,
     targetSampleRange: ruleForm.targetSampleRange,
-    copyProjectId: ruleForm.selectedProject || undefined,
+    copyProjectIds: ruleForm.copyProjectIds.length ? ruleForm.copyProjectIds : undefined,
     copyContents: getCopyContents(),
     sampleInfoCopyOptions: getSampleInfoCopyOptions()
   };
@@ -302,7 +313,8 @@ const getBatchCopyProjectQueryParams = () => {
  * 重置项目选择
  */
 const resetProjectSelect = () => {
-  ruleForm.selectedProject = "";
+  ruleForm.copyProjectIds = [];
+  selectedProjectOptions.value = [];
 };
 
 /**
