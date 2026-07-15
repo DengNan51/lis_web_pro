@@ -167,15 +167,15 @@ router.afterEach(() => {
     if (viteTagNum && viteTagNum != matches) {
       console.log("----------------刷新系统---------------", matches);
       // 版本变更只保留“确定”按钮，用户确认后立即刷新页面
-      // reloadWithTimestamp();
-      ElMessageBox.alert(`系统有新版本，点击确定刷新页面获取最新版本。`, "版本更新提示", {
-        confirmButtonText: "确定",
-        showClose: false,
-        closeOnClickModal: false,
-        closeOnPressEscape: false
-      }).then(() => {
-        reloadWithTimestamp();
-      });
+      reloadWithTimestamp();
+      // ElMessageBox.alert(`系统有新版本，点击确定刷新页面获取最新版本。`, "版本更新提示", {
+      //   confirmButtonText: "确定",
+      //   showClose: false,
+      //   closeOnClickModal: false,
+      //   closeOnPressEscape: false
+      // }).then(() => {
+      //   reloadWithTimestamp();
+      // });
     }
     localStorage.setItem("viteTagNum", matches);
   });
