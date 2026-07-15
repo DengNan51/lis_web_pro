@@ -82,6 +82,10 @@ import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import { canAccessGeneratedReport, getReportPreviewDecision, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
 import { pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
 import { resolvePrintPreviewReportUrl } from "./utils/printPreviewReport.js";
+import {
+  createRegenerationSampleSearchParams,
+  regenerateReports
+} from "./utils/regenerateReportFlow.js";
 import WebSocketClient from "@/utils/ws.js";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
@@ -114,7 +118,7 @@ import {
 import {
   getGroupSystemCodesApi //获取参数
 } from "@/api/server/ybjy/ybjy_right_ljz";
-import { getPrintConfigApi } from "@/api/server/print";
+import { getPrintConfigApi, regenerateReport, reportPassInHIS } from "@/api/server/print";
 import {
   getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
 } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
@@ -144,8 +148,6 @@ import plclImg from "@/assets/image/ybcl_view/topIcons/批量处理.svg";
 import szImg from "@/assets/image/ybcl_view/topIcons/设置.svg";
 //图片TAT监控
 import tatMonitorImg from "@/assets/image/ybjy_view/tat_monitor.svg";
-
-import { reportPassInHIS } from "@/api/server/print";
 
 import { ybjy_left_checkSettingQuery } from "@/api/server/ybjy/ybjy_left_yb.js";
 
@@ -237,6 +239,7 @@ const currentDialogName = shallowRef(null);
 const currentDialogData = ref(null);
 const currentDialogKeyName = ref("");
 const tatMonitorCount = ref(0);
+const isRegeneratingReport = shallowRef(false);
 
 // 按钮配置
 const btnConfig = computed(() => {
@@ -330,7 +333,8 @@ const btnConfig = computed(() => {
         { label: "操作记录", disabled: false, onClick: () => handleAction("操作记录") },
         // { label: "危急值处理", isHidden: selectedGroup.value.groupType != "2", disabled: false, onClick: () => handleAction("危急值处理") }
         { label: "危急值处理", disabled: false, onClick: () => handleAction("危急值处理") },
-        { label: "回传HIS", disabled: false, onClick: () => handleAction("回传HIS") }
+        { label: "回传HIS", disabled: isRegeneratingReport.value, onClick: () => handleAction("回传HIS") },
+        { label: "重新生成报告", disabled: isRegeneratingReport.value, onClick: () => handleAction("重新生成报告") }
       ]
     },
     {
@@ -690,6 +694,35 @@ const getLatestSampleAfterAudit = async (sampleData) => {
   }
 };
 
+const getLatestSampleForRegeneration = async (sampleData) => {
+  const currentSearchParams = leftCompRef.value?.getCurrentSearchParams?.() || {};
+  const res = await ybjy_left_ybxxTableList(
+    createRegenerationSampleSearchParams(
+      sampleData,
+      currentSearchParams,
+      selectedGroup.value.groupId
+    )
+  );
+
+  if (Number(res?.code) !== 0 && Number(res?.code) !== 200) {
+    throw new Error(res?.message || "查询样本最新状态失败");
+  }
+
+  const rows = getSampleRowsFromSearchResult(res.data);
+  const latestSample = rows.find((row) => {
+    return `${row.id}` === `${sampleData.id}` && row.barCode === sampleData.barCode;
+  });
+
+  if (!latestSample) {
+    throw new Error("未查询到与所选报告匹配的最新样本数据");
+  }
+
+  return {
+    ...sampleData,
+    ...latestSample
+  };
+};
+
 const shouldPushReportAfterAuditType = async (auditType) => {
   if (auditType !== "firstCheck") {
     return true;
@@ -783,6 +816,57 @@ const handleReportHIS = async () => {
   } catch (error) {
     console.error("报告回传HIS失败：", error);
     ElMessage.error("报告回传HIS失败");
+  }
+};
+
+const handleRegenerateReport = async () => {
+  if (isRegeneratingReport.value) {
+    return;
+  }
+
+  const selectedRows = getSelectedActionSamples();
+  if (!selectedRows.length) {
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm(
+      `将清除选中的 ${selectedRows.length} 份现有报告，重新生成并回传HIS，是否继续？`,
+      "重新生成报告",
+      {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning"
+      }
+    );
+  } catch (error) {
+    return;
+  }
+
+  isRegeneratingReport.value = true;
+
+  try {
+    const results = await regenerateReports(selectedRows, {
+      fetchLatestSample: getLatestSampleForRegeneration,
+      clearReport: regenerateReport,
+      generateReport: (sampleData) => resolvePrintPreviewReportUrl(sampleData, {
+        openTemplatePrint
+      }),
+      pushReportToHis: reportPassInHIS
+    });
+
+    ElMessage.success(`已重新生成并回传 ${results.length} 份报告`);
+    await handleDialogRefresh();
+  } catch (error) {
+    const completedCount = Array.isArray(error?.completed) ? error.completed.length : 0;
+    const completedText = completedCount > 0
+      ? `（已完成 ${completedCount} 份，后续样本未处理）`
+      : "";
+
+    console.error("重新生成报告失败：", error);
+    ElMessage.error(`${error?.message || "重新生成报告失败"}${completedText}`);
+  } finally {
+    isRegeneratingReport.value = false;
   }
 };
 
@@ -1544,7 +1628,8 @@ const handleAction = (action) => {
     TAT监控: handleTatMonitor,
     补打条码模板设计: handleBarcodeTemplateDesign,
     危急值处理: handleOpenCriticalDialog,
-    回传HIS: handleReportHIS
+    回传HIS: handleReportHIS,
+    重新生成报告: handleRegenerateReport
   };
 
   const handler = actionMap[action];

@@ -1,4 +1,5 @@
 const ROUTINE_INSPECTION_DATA_SET_IDS = new Set(['cgjyhz', 'cgjyxm']);
+const ROUTINE_INSPECTION_LAB_ID_DATA_SET_ID = 'cgjyhzcs';
 
 const splitDataSetIds = (dataSetId) => {
   if (!dataSetId) {
@@ -16,6 +17,15 @@ export const isRoutineInspectionDataSet = (dataSetId) => {
   return ids.length > 0 && ids.every((id) => ROUTINE_INSPECTION_DATA_SET_IDS.has(id));
 };
 
+const isRoutineInspectionWithLabIdDataSet = (dataSetId) => {
+  const ids = splitDataSetIds(dataSetId);
+  return ids.includes(ROUTINE_INSPECTION_LAB_ID_DATA_SET_ID)
+    && ids.every((id) => (
+      id === ROUTINE_INSPECTION_LAB_ID_DATA_SET_ID
+      || ROUTINE_INSPECTION_DATA_SET_IDS.has(id)
+    ));
+};
+
 export const buildDataSetQueryParams = ({
   dataSetId,
   templateId,
@@ -23,6 +33,17 @@ export const buildDataSetQueryParams = ({
   itemId,
   searchParams = {}
 }) => {
+  if (isRoutineInspectionWithLabIdDataSet(dataSetId)) {
+    const { barCode, ...restSearchParams } = searchParams;
+
+    return {
+      tplId: templateId,
+      id: mainId,
+      labId: itemId,
+      ...restSearchParams
+    };
+  }
+
   if (isRoutineInspectionDataSet(dataSetId)) {
     const { barCode, labId, ...restSearchParams } = searchParams;
 
