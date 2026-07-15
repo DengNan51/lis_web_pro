@@ -56,7 +56,7 @@
           <!-- 多选 复选 -->
           <el-checkbox-group class="search-status-group flex-1 min-w-0" v-model="searchForm.status" size="default" @change="handleSearch">
             <el-checkbox :value="1" color="blue"><span class="text-[#3562EC]">检验中</span></el-checkbox>
-            <el-checkbox :value="2" color="green"><span class="text-[#3562EC]">检验确认</span></el-checkbox>
+            <el-checkbox v-if="!props.hideConfirmBtn" :value="2" color="green"><span class="text-[#3562EC]">检验确认</span></el-checkbox>
             <el-checkbox :value="3" color="red"><span class="text-[#3562EC]">初审</span></el-checkbox>
             <el-checkbox :value="4" color="yellow"><span class="text-[#3562EC]">审核</span></el-checkbox>
             <el-checkbox :value="5" color="blue"><span class="text-[#E37318]">反审</span></el-checkbox>
@@ -374,6 +374,10 @@ const props = defineProps({
   leftInfoWidth: {
     type: String,
     default: "272px"
+  },
+  hideConfirmBtn: {
+    type: Boolean,
+    default: false
   },
   groupId: {
     type: [String, Number],
