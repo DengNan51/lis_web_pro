@@ -1,5 +1,5 @@
 ﻿<template>
-  <el-dialog v-model="visible" width="1150px" :close-on-click-modal="false" :destroy-on-close="true" title="新增/编辑定性参考值">
+  <el-dialog v-model="visible" width="1150px" :close-on-click-modal="false" :destroy-on-close="true" title="新增/编辑定性参考值" @close="handleClose">
     <el-scrollbar>
       <div class="max-h-[65vh] pr-1">
         <CustomForm ref="formRef" :form-data="form" :form-config="formConfig">
@@ -118,7 +118,8 @@ const { dicts } = useDicts([
 const visible = ref(false);
 const formRef = ref();
 
-const emptyForm = {
+// 返回全新的初始表单，避免关闭后数组字段残留上次输入
+const getEmptyForm = () => ({
   id: null,
   groupId: null,
   groupName: "",
@@ -158,8 +159,8 @@ const emptyForm = {
   qualitativeResultLl: "",
   // refQualitative: null,
   qualitativeAlertList: [{ alertValue: "", alertStatus: "" }]
-};
-const form = reactive({ ...emptyForm });
+});
+const form = reactive(getEmptyForm());
 
 const qualitativeOptions = ref([]);
 
@@ -239,8 +240,9 @@ const formConfig = computed(() => [
   { type: "slot", label: "", span: 24, prop: "qualitativeResultIsOverride", attrs: {} }
 ]);
 
+// 打开弹窗时重置表单，再回填编辑数据
 const open = async (row) => {
-  Object.assign(form, emptyForm, row);
+  Object.assign(form, getEmptyForm(), row);
   visible.value = true;
   let res = await xmsz_xmckzwh_getQualitative();
   qualitativeOptions.value = res.data || [];
@@ -281,6 +283,13 @@ const handleSave = async () => {
     visible.value = false;
     emits("success");
   }
+};
+
+// 关闭弹窗时清空输入和校验状态
+const handleClose = () => {
+  formRef.value?.clearValidate?.();
+  Object.assign(form, getEmptyForm());
+  visible.value = false;
 };
 
 defineExpose({ open });
