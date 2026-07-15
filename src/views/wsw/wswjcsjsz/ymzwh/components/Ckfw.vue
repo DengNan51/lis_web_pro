@@ -516,11 +516,9 @@ watch(
 // 切换左侧记录时刷新，初始化所有筛选条件
 watch(
   () => props.selectedId,
-  (newId) => {
-    if (newId) {
-      // 初始化所有筛选条件
-      initFunc();
-    }
+  () => {
+    // selectedId 变化后统一清空当前页并刷新列表
+    initFunc();
   }
 );
 const initFunc = () => {
