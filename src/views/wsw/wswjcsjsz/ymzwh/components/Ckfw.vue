@@ -37,7 +37,7 @@
       </div>
     </div>
     <div class="flex gap-2 items-center mb-[12px]">
-      <zy-button type="primary" @click="saveRef">保存</zy-button>
+      <el-button type="primary" @click="saveRef">保存</el-button>
       <el-button type="primary" @click="relateAtb">关联抗生素</el-button>
     </div>
     <div class="flex-[2] min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
@@ -516,11 +516,9 @@ watch(
 // 切换左侧记录时刷新，初始化所有筛选条件
 watch(
   () => props.selectedId,
-  (newId) => {
-    if (newId) {
-      // 初始化所有筛选条件
-      initFunc();
-    }
+  () => {
+    // selectedId 变化后统一清空当前页并刷新列表
+    initFunc();
   }
 );
 const initFunc = () => {

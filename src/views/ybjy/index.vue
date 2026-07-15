@@ -23,6 +23,7 @@
             :group-type="selectedGroup.groupType"
             :show-sample-info="showSampleInfo"
             :left-info-width="leftInfoWidth"
+            :hide-confirm-btn="hideConfirmBtn"
             :is-add-status="isAddStatus"
             :is-edit-bar-code="isEditBarCode"
             :is-edit-audit-time="isEditAuditTime"

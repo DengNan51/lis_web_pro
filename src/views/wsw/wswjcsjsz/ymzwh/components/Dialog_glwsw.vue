@@ -5,6 +5,9 @@
       <div class="flex-1 h-full border border-[#e5e6eb] rounded-md p-3 min-h-0 min-w-0 flex flex-col">
         <div class="flex items-center gap-2 mb-2">
           <div class="text-[#666]">{{ props.selectedName }}已关联微生物</div>
+          <div class="flex-1"></div>
+          <el-input class="w-[280px]" v-model="leftKeyword" placeholder="微生物名称/编码/简称/简码" clearable @change="$refs.leftTbl?.getList({}, true)" @keyup.enter="$refs.leftTbl?.getList({}, true)" />
+          <el-button type="primary" @click="$refs.leftTbl?.getList({}, true)">查询</el-button>
         </div>
         <div class="flex-1 min-h-0 overflow-auto">
           <ShowTable 

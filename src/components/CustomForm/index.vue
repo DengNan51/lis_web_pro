@@ -10,7 +10,7 @@
 
             <!-- 根据不同类型生成对应控件 -->
             <template v-if="item.type === 'input'">
-              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!formData[item.prop]">
+              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!hasTooltipValue(formData[item.prop])">
                 <div class="w-full">
                   <el-input v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" />
                 </div>
@@ -21,7 +21,7 @@
             </template>
 
             <template v-if="item.type === 'input-number'">
-              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!formData[item.prop]">
+              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!hasTooltipValue(formData[item.prop])">
                 <div class="w-full">
                   <el-input-number v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" />
                 </div>
@@ -29,7 +29,7 @@
             </template>
 
             <template v-else-if="item.type === 'tree-select'">
-              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!formData[item.prop]">
+              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!hasTooltipValue(formData[item.prop])">
                 <div class="w-full">
                   <el-tree-select v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" :data="item.options" />
                 </div>
@@ -37,7 +37,7 @@
             </template>
 
             <template v-else-if="item.type === 'select'">
-              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!formData[item.prop]">
+              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!hasTooltipValue(formData[item.prop])">
                 <div class="w-full">
                   <el-select v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)">
                     <el-option v-for="(option, index) in item.options" :key="option?.[getAttrs(formData, item)?.valueKey] ?? option.value" :label="option?.[getAttrs(formData, item)?.labelKey] ?? option.label" :value="option?.[getAttrs(formData, item)?.valueKey] ?? option.value" />
@@ -47,7 +47,7 @@
             </template>
 
             <template v-else-if="item.type === 'select-pinyin'">
-              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!formData[item.prop]">
+              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!hasTooltipValue(formData[item.prop])">
                 <div class="w-full">
                   <select-pinyin v-model="formData[item.prop]" :options="item.options" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" />
                 </div>
@@ -55,7 +55,7 @@
             </template>
 
             <template v-else-if="item.type === 'search-select-val'">
-              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!formData[item.prop]">
+              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!hasTooltipValue(formData[item.prop])">
                 <div class="w-full">
                   <search-selectval v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)">
                     <el-option v-for="(option, index) in item.options" :key="option.label" :label="option.label" :value="option.value" />
@@ -85,7 +85,7 @@
             </template>
 
             <template v-else-if="item.type === 'date'">
-              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!formData[item.prop]">
+              <el-tooltip :content="getTooltipContent(item, formData[item.prop])" placement="top" :disabled="!hasTooltipValue(formData[item.prop])">
                 <div class="w-full">
                   <el-date-picker v-model="formData[item.prop]" v-bind="getAttrs(formData, item)" v-on="getEvents(formData, item)" style="width: 100%" />
                 </div>
@@ -182,8 +182,21 @@ const getEvents = (formData, item) => {
   return {};
 };
 
+/**
+ * 判断 tooltip 是否需要展示，空数组按空值处理
+ */
+const hasTooltipValue = (val) => {
+  if (Array.isArray(val)) {
+    return val.length > 0;
+  }
+  return !!val || val == 0;
+};
+
+/**
+ * 生成表单项 tooltip 文案
+ */
 const getTooltipContent = (item, val) => {
-  if (val === null || val === undefined || val === "") return "";
+  if (!hasTooltipValue(val)) return "";
   if (item.type === "select" || item.type === "select-pinyin" || item.type === "tree-select") {
     const attrs = getAttrs(props.formData, item);
     const labelKey = attrs.labelKey || "label";
