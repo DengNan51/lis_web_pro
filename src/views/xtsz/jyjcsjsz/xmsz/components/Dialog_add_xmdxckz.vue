@@ -69,7 +69,8 @@
           </template>
           <template #qualitativeAlertList>
             <div class="flex flex-col gap-[8px]">
-              <div v-for="(i, index) in form.qualitativeAlertList" :key="JSON.stringify(i)" class="flex gap-[12px] items-center">
+              <!-- 使用稳定 key，避免输入时整行重建导致光标丢失 -->
+              <div v-for="(i, index) in form.qualitativeAlertList" :key="index" class="flex gap-[12px] items-center">
                 <div class="flex-shrink-0">报警值</div>
                 <el-input v-model="i.alertValue"></el-input>
                 <div class="flex-shrink-0">报警状态</div>
