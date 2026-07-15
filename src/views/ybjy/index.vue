@@ -320,7 +320,7 @@ const btnConfig = computed(() => {
       items: [
         { label: "常规转质控", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("常规转质控") },
         { label: "稀释样本结果", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("稀释样本结果") },
-        { label: "批量复制", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("批量复制") },
+        // { label: "批量复制", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("批量复制") },
         { label: "合并检验单", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("合并检验单") },
         { label: "样本拒收", disabled: false, onClick: () => handleAction("样本拒收") },
         { label: "样本撤销核收", disabled: false, onClick: () => handleAction("样本撤销核收") },
@@ -1060,7 +1060,7 @@ const runAuditFlow = async (skipCriticalCheck = false) => {
 
         if (checkRes?.code === 200) {
           ElMessage.success("审核成功");
-          await uploadReportIfAllowedAfterAudit(leftClickSampleData.value);
+          uploadReportIfAllowedAfterAudit(leftClickSampleData.value);
           await refreshLeftAfterAuditAndSelectNext(leftClickSampleData.value?.id);
         }
       }
