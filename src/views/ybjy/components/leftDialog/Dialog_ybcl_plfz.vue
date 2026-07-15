@@ -215,7 +215,7 @@ const tableColumns = [
   },
   { prop: "name", label: "姓名", minWidth: 120 },
   { prop: "patientSexStr", label: "性别", minWidth: 120 },
-  { prop: "age", label: "年龄", minWidth: 80 }
+  { prop: "ageStr", label: "年龄", minWidth: 80 }
 ];
 
 /**
