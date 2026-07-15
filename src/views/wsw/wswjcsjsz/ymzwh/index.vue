@@ -32,7 +32,7 @@
         </el-tabs>
         <div class="flex-1 min-h-0">
           <template v-if="isAdding || (selectedRow && selectedRow.id)">
-            <component :is="compMap[activeTab]" :selectedId="selectedRow.id" :left-table-item="selectedRow" @save="refreshTable" />
+            <component :is="compMap[activeTab]" :key="rightCompKey" :selectedId="selectedRow.id" :left-table-item="selectedRow" @save="refreshTable" />
           </template>
           <template v-else>
             <el-empty description="请选择左侧记录" />
@@ -44,7 +44,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, defineAsyncComponent, onMounted } from "vue";
+import { ref, reactive, defineAsyncComponent, onMounted, computed } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import { Plus } from "@element-plus/icons-vue";
@@ -66,6 +66,11 @@ const tabs = ref([
 ]);
 
 const activeTab = ref("Jbxx");
+
+// 记录切换时强制重建右侧组件，避免 Ckfw 复用旧实例后界面串线
+const rightCompKey = computed(() => {
+  return `${activeTab.value}-${isAdding.value ? "add" : selectedRow.value?.id || "empty"}`;
+});
 
 // 判断 tab 是否禁用
 const isTabDisabled = (tabName) => {
