@@ -37,7 +37,7 @@
       </div>
     </div>
     <div class="flex gap-2 items-center mb-[12px]">
-      <zy-button type="primary" @click="saveRef">保存</zy-button>
+      <el-button type="primary" @click="saveRef">保存</el-button>
       <el-button type="primary" @click="relateAtb">关联抗生素</el-button>
     </div>
     <div class="flex-[2] min-h-0 border border-[#e5e6eb] rounded-md overflow-hidden">
