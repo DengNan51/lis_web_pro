@@ -579,7 +579,7 @@ defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="批量复制" width="1800px" top="2vh" :close-on-click-modal="false" destroy-on-close @close="handleClose">
+  <el-dialog v-model="visible" title="批量复制" width="90%" top="2vh" :close-on-click-modal="false" destroy-on-close @close="handleClose">
     <div class="batch-copy-dialog">
       <div class="batch-copy-dialog__main">
         <div class="section-block">
