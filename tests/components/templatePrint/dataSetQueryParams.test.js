@@ -35,6 +35,26 @@ test("buildDataSetQueryParams omits barCode and labId for routine inspection dat
   });
 });
 
+test("buildDataSetQueryParams omits barCode but preserves labId when routine inspection includes cgjyhzcs", () => {
+  const params = buildDataSetQueryParams({
+    dataSetId: "cgjyhz,cgjyhzcs,cgjyxm",
+    templateId: "2018558843444948992",
+    mainId: "first-sample",
+    itemId: "current-sample",
+    searchParams: {
+      barCode: null,
+      reportType: "preview"
+    }
+  });
+
+  assert.deepEqual(params, {
+    tplId: "2018558843444948992",
+    id: "first-sample",
+    labId: "current-sample",
+    reportType: "preview"
+  });
+});
+
 test("buildDataSetQueryParams preserves existing params for other datasets", () => {
   const params = buildDataSetQueryParams({
     dataSetId: "otherDataset",
