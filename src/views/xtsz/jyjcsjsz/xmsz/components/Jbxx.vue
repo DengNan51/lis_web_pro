@@ -69,11 +69,7 @@
     </el-scrollbar>
     <Dialog_jsgs_jbxx
       ref="dialog_jsgs_jbxx"
-      @save="
-        (val) => {
-          form.realCalMath = val;
-        }
-      "
+      @save="handleDialogSave"
     />
   </div>
 </template>
@@ -295,6 +291,11 @@ const handleSave = async () => {
   await xmsz_save(payload);
   ElMessage.success("保存成功");
   emits("save");
+};
+// 计算公式弹窗确认后，同步触发外层保存
+const handleDialogSave = async (val) => {
+  form.realCalMath = val;
+  await handleSave();
 };
 const openDialog_jsgs = () => {
   console.log("123", form.realCalMath);
