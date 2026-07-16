@@ -97,7 +97,7 @@
           </div>
 
           <div class="h-[320px]">
-            <ShowTable v-loading="detailTableLoading" ref="visitTypeTableRef" :columns="visitTypeColumns" :is-show-selection="false" :pagination-is-show="false" :data="visitTypeTatList" class="custom-tat-show-table">
+            <ShowTable v-loading="visitTypeTableLoading" ref="visitTypeTableRef" :columns="visitTypeColumns" :is-show-selection="false" :pagination-is-show="false" :data="visitTypeTatList" class="custom-tat-show-table">
               <!-- 就诊类型插槽 -->
               <template #visitType="{ row }">
                 <div class="w-full flex justify-center">
@@ -253,7 +253,7 @@
           </div>
 
           <div class="h-[260px]">
-            <ShowTable v-loading="detailTableLoading" ref="wswTableRef" :columns="wswColumns" :is-show-selection="false" :pagination-is-show="false" :data="wswTatList" class="custom-tat-show-table">
+            <ShowTable v-loading="wswTableLoading" ref="wswTableRef" :columns="wswColumns" :is-show-selection="false" :pagination-is-show="false" :data="wswTatList" class="custom-tat-show-table">
               <!-- 就诊类型插槽 -->
               <template #visitType="{ row }">
                 <div class="w-full flex justify-center">
@@ -532,7 +532,8 @@ const saveDefault = async () => {
 
 // ==================== 2. 就诊类型+项目专业类型配置数据与逻辑 ====================
 // 明细配置表加载态
-const detailTableLoading = ref(false);
+const visitTypeTableLoading = ref(false);
+const wswTableLoading = ref(false);
 const isEditingVisitType = ref(false);
 let originalVisitTypeTatList = [];
 
@@ -589,7 +590,7 @@ const saveVisitType = async () => {
     await tat_saveBatch(payload);
     ElMessage.success("就诊类型+项目专业类型配置保存成功");
     isEditingVisitType.value = false;
-    await queryData();
+    await loadVisitTypeTatList();
   } catch (error) {
     console.error("保存就诊类型配置失败:", error);
   }
@@ -707,7 +708,7 @@ const saveWsw = async () => {
     await tat_saveBatch(payload);
     ElMessage.success("微生物TAT配置保存成功");
     isEditingWsw.value = false;
-    await queryData();
+    await loadWswTatList();
   } catch (error) {
     console.error("保存微生物配置失败:", error);
   }
@@ -772,39 +773,54 @@ const deleteWswRow = (index, row) => {
 };
 
 // ==================== 4. 数据查询 ====================
-const queryData = async () => {
-  detailTableLoading.value = true;
+const loadVisitTypeTatList = async () => {
+  visitTypeTableLoading.value = true;
   try {
-    // 同时查询常规明细配置(1)与微生物明细配置(2)
-    const [res1, res2] = await Promise.all([tat_getTableList({ configType: 1, pageNum: 1, pageSize: 1000 }), tat_getTableList({ configType: 2, pageNum: 1, pageSize: 1000 })]);
-
-    const list1 = res1?.data?.records || [];
-    const list2 = res2?.data?.records || [];
-    const allList = [...list1, ...list2];
-
-    let newWswList = [];
+    const res = await tat_getTableList({ configType: 1, pageNum: 1, pageSize: 1000 });
+    const list = res?.data?.records || [];
     let newVisitTypeList = [];
 
-    if (allList.length) {
-      // 过滤微生物配置（新微生物记录使用 configType == 2，向前兼容旧记录使用专业类型判定）
-      newWswList = allList.filter((item) => item.configType === 2 || (wswSpecialty.value.id && item.specialtyTypeId === wswSpecialty.value.id) || item.specialtyTypeName === "微生物");
-
+    if (list.length) {
       // 过滤普通就诊类型配置（需要排除微生物相关的配置）
-      newVisitTypeList = allList.filter((item) => item.configType === 1 && !((wswSpecialty.value.id && item.specialtyTypeId === wswSpecialty.value.id) || item.specialtyTypeName === "微生物"));
+      newVisitTypeList = list.filter((item) => !((wswSpecialty.value.id && item.specialtyTypeId == wswSpecialty.value.id) || item.specialtyTypeName == "微生物"));
     }
 
-    // 只有在非编辑状态下，才更新前端列表，以防冲掉正在编辑的临时数据（如新增空行或已修改的字段）
-    if (!isEditingWsw.value) {
-      wswTatList.value = newWswList;
-    }
+    // 只有在非编辑状态下，才更新前端列表，以防冲掉正在编辑的临时数据
     if (!isEditingVisitType.value) {
       visitTypeTatList.value = newVisitTypeList;
     }
   } catch (error) {
-    console.error("加载TAT配置失败:", error);
+    console.error("加载就诊类型TAT配置失败:", error);
   } finally {
-    detailTableLoading.value = false;
+    visitTypeTableLoading.value = false;
   }
+};
+
+const loadWswTatList = async () => {
+  wswTableLoading.value = true;
+  try {
+    const res = await tat_getTableList({ configType: 2, pageNum: 1, pageSize: 1000 });
+    const list = res?.data?.records || [];
+    let newWswList = [];
+
+    if (list.length) {
+      // 过滤微生物配置（新微生物记录使用 configType == 2，向前兼容旧记录使用专业类型判定）
+      newWswList = list.filter((item) => item.configType == 2 || (wswSpecialty.value.id && item.specialtyTypeId == wswSpecialty.value.id) || item.specialtyTypeName == "微生物");
+    }
+
+    // 只有在非编辑状态下，才更新前端列表，以防冲掉正在编辑的临时数据
+    if (!isEditingWsw.value) {
+      wswTatList.value = newWswList;
+    }
+  } catch (error) {
+    console.error("加载微生物TAT配置失败:", error);
+  } finally {
+    wswTableLoading.value = false;
+  }
+};
+
+const queryData = async () => {
+  await Promise.all([loadVisitTypeTatList(), loadWswTatList()]);
 };
 
 // ==================== 5. 自动计算总TAT与总预警时间 ====================
@@ -848,11 +864,11 @@ watch(
 );
 
 // 初始化
-onMounted(async () => {
-  await initSpecialty();
-  await loadDefaultConfig();
-  await queryData();
-});
+onMounted( () => {
+  initSpecialty();
+  loadDefaultConfig();
+  queryData();
+})
 </script>
 
 <style scoped lang="scss">
