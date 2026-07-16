@@ -5,7 +5,8 @@ import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { useDicts } from "@/hooks/useDicts";
 import { tat_monitor_time_node_api } from "@/api/server/tjfx";
-import { jyzsz_getTableList, xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { getCurrentUserCheckGroup } from "@/api/server/ybjy/ybjy_left_yb";
+import { xmsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 
 const timeFieldOptions = [
   { label: "开单时间", value: 0 },
@@ -94,6 +95,14 @@ const validateThresholdRanges = () => {
     }
   }
   return true;
+};
+
+// 组件职责：复用批量复制的小组接口，统一检验小组下拉数据源
+const getTatGroupOptions = (params) => {
+  return getCurrentUserCheckGroup({
+    ...params,
+    // spcialtyType: 1
+  });
 };
 
 // 组件职责：将查询条件转换为接口 DTO，并渲染时效分析结果
@@ -250,11 +259,10 @@ onMounted(() => {
             placeholder="请选择"
             clearable
             class="tat-select"
-            :httpFn="jyzsz_getTableList"
-            :sendData="{ status: 1 }"
+            :httpFn="getTatGroupOptions"
+            :sendData="{}"
             label="tname"
             value="id"
-            listName="records"
             pageSizeKey="pageSize"
             pageKey="pageNum"
             :includeKeyword="true"
