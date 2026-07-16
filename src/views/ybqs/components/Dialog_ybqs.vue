@@ -37,7 +37,7 @@
 
       <!-- 表格区域 -->
       <div class="flex-1 overflow-hidden">
-        <ShowTable ref="tableRef" :columns="columns" :highlight-current-row="false" :pagination-is-show="false" :get-list-api="getListApi" :is-show-selection="true" :index-type="true" @handleSelectionChange="handleSelectionChange">
+        <ShowTable ref="tableRef" :columns="columns" :data="tableData" :highlight-current-row="false" :pagination-is-show="false" :is-show-selection="true" :index-type="true" @handleSelectionChange="handleSelectionChange">
           <template #sampleTubeName="{ row }">
             <el-tag class='w-full' :color="row.color" style="color: #fff" :hit="false">{{ row.sampleTubeName }}</el-tag>
           </template>
@@ -62,6 +62,7 @@ const loading = ref(false);
 const tableRef = ref();
 const selectedRows = ref([]);
 const searchKeyword = ref("");
+const tableData = ref([]);
 
 const query = reactive({
   date: dayjs().format("YYYY-MM-DD"),
@@ -117,19 +118,39 @@ const getListApi = async (params) => {
   return res;
 };
 
-const handleSearch = async () => {
-  //清空勾选数据
-  selectedRows.value = [];
-  // 等待数据加载完成
-  await tableRef.value?.getList({}, true);
-  // 等待 DOM 更新完成后再执行全选
+// 合并表格数据，避免重复记录重复追加
+const mergeTableData = (list = []) => {
+  const dataMap = new Map();
+  tableData.value.forEach((item) => {
+    dataMap.set(item.labApplyId, item);
+  });
+  list.forEach((item) => {
+    dataMap.set(item.labApplyId, item);
+  });
+  tableData.value = Array.from(dataMap.values());
+};
+
+// 勾选表格全部数据，保证累加后默认全选
+const selectAllTableData = async () => {
   await nextTick();
-  // 此时数据已加载且 DOM 已更新，可以安全地执行全选
-  tableRef.value?.elTableRef?.toggleAllSelection();
-  //获取表格勾选数据
-  selectedRows.value = tableRef.value?.elTableRef?.getSelectionRows();
+  tableRef.value?.elTableRef?.clearSelection();
+  tableData.value.forEach((row) => {
+    tableRef.value?.elTableRef?.toggleRowSelection(row, true);
+  });
+  selectedRows.value = tableRef.value?.elTableRef?.getSelectionRows() || [];
+};
+
+const handleSearch = async () => {
+  const keyword = searchKeyword.value;
+  if (!keyword) {
+    return;
+  }
+  const res = await getListApi();
+  const list = res?.data?.records || res?.data?.result || (Array.isArray(res?.data) ? res.data : []);
+  mergeTableData(list);
+  await selectAllTableData();
   getTagCountData();
-  searchKeyword.value="";
+  searchKeyword.value = "";
 };
 
 const handleSelectionChange = (selection) => {
@@ -137,18 +158,13 @@ const handleSelectionChange = (selection) => {
 };
 
 // 打开弹窗
-const open = (data = []) => {
+const open = async (data = []) => {
   visible.value = true;
   searchKeyword.value = "";
   query.date = dayjs().format("YYYY-MM-DD");
-  selectedRows.value = [];
-  nextTick(() => {
-    tableRef.value.tableData = [];
-  })
-  // // 延迟加载数据，确保表格已渲染
-  // setTimeout(() => {
-  //   handleSearch();
-  // }, 100);
+  tagCount.value = [];
+  tableData.value = Array.isArray(data) ? [...data] : [];
+  await selectAllTableData();
 };
 
 // 确认签收
@@ -187,7 +203,9 @@ const handleConfirm = async () => {
 const handleClose = () => {
   selectedRows.value = [];
   searchKeyword.value = "";
+  tagCount.value = [];
   query.date = dayjs().format("YYYY-MM-DD");
+  tableData.value = [];
   visible.value = false;
 };
 
