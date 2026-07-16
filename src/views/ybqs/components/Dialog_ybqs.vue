@@ -181,7 +181,11 @@ const handleConfirmReceive = async () => {
     await ybqs_batchSignSample_plqs(ids);
 
     ElMessage.success("签收成功");
-    visible.value = false;
+    // 签收成功后保留弹窗，仅移除已签收数据，避免重复签收
+    tableData.value = tableData.value.filter((row) => !ids.includes(row.labApplyId));
+    tableRef.value?.elTableRef?.clearSelection();
+    selectedRows.value = [];
+    getTagCountData();
 
     // 触发父组件刷新
     // emits("confirm", selectedRows.value);
