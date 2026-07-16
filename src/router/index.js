@@ -140,6 +140,25 @@ router.beforeEach(async (to) => {
   // 加载本地路由，正常线上都是动态路由
   // await moduleRoutesReady;
 
+  checkVersion().then((matches) => {
+    const viteTagNum = localStorage.getItem("viteTagNum");
+    // 首次进入没有历史版本号，先写入当前版本，避免误进刷新逻辑。
+    if (viteTagNum && viteTagNum != matches) {
+      console.log("----------------刷新系统---------------", matches);
+      // 版本变更只保留“确定”按钮，用户确认后立即刷新页面
+      // reloadWithTimestamp();
+      ElMessageBox.alert(`系统有新版本，点击确定刷新页面获取最新版本。`, "版本更新提示", {
+        confirmButtonText: "确定",
+        showClose: false,
+        closeOnClickModal: false,
+        closeOnPressEscape: false
+      }).then(() => {
+        reloadWithTimestamp();
+      });
+    }
+    localStorage.setItem("viteTagNum", matches);
+  });
+
   if (await handleSsoLogin(to)) {
     return true;
   }
@@ -159,26 +178,26 @@ router.beforeEach(async (to) => {
   return true;
 });
 
-router.afterEach(() => {
-  // 路由完成后再检测版本，确保刷新后仍停留在目标页。
-  checkVersion().then((matches) => {
-    const viteTagNum = localStorage.getItem("viteTagNum");
-    // 首次进入没有历史版本号，先写入当前版本，避免误进刷新逻辑。
-    if (viteTagNum && viteTagNum != matches) {
-      console.log("----------------刷新系统---------------", matches);
-      // 版本变更只保留“确定”按钮，用户确认后立即刷新页面
-      reloadWithTimestamp();
-      // ElMessageBox.alert(`系统有新版本，点击确定刷新页面获取最新版本。`, "版本更新提示", {
-      //   confirmButtonText: "确定",
-      //   showClose: false,
-      //   closeOnClickModal: false,
-      //   closeOnPressEscape: false
-      // }).then(() => {
-      //   reloadWithTimestamp();
-      // });
-    }
-    localStorage.setItem("viteTagNum", matches);
-  });
-});
+// router.afterEach(() => {
+//   // 路由完成后再检测版本，确保刷新后仍停留在目标页。
+//   checkVersion().then((matches) => {
+//     const viteTagNum = localStorage.getItem("viteTagNum");
+//     // 首次进入没有历史版本号，先写入当前版本，避免误进刷新逻辑。
+//     if (viteTagNum && viteTagNum != matches) {
+//       console.log("----------------刷新系统---------------", matches);
+//       // 版本变更只保留“确定”按钮，用户确认后立即刷新页面
+//       reloadWithTimestamp();
+//       // ElMessageBox.alert(`系统有新版本，点击确定刷新页面获取最新版本。`, "版本更新提示", {
+//       //   confirmButtonText: "确定",
+//       //   showClose: false,
+//       //   closeOnClickModal: false,
+//       //   closeOnPressEscape: false
+//       // }).then(() => {
+//       //   reloadWithTimestamp();
+//       // });
+//     }
+//     localStorage.setItem("viteTagNum", matches);
+//   });
+// });
 
 export default router;
