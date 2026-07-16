@@ -26,7 +26,7 @@ const app = createApp(App)
 
 // 统一开启消息提示关闭按钮
 messageDefaults.showClose = true
-messageDefaults.duration = 1000
+messageDefaults.duration = 2000
 
 // // 全局配置插件
 app.config.globalProperties.$medicalAssistant = null

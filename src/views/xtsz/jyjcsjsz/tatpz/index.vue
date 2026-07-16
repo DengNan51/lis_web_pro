@@ -15,7 +15,7 @@
             </div>
           </div>
 
-          <el-table :data="[defaultTat]" border style="width: 100%" class="custom-tat-table">
+          <el-table v-loading="defaultTableLoading" :data="[defaultTat]" border style="width: 100%" class="custom-tat-table">
             <el-table-column label="开单" align="center" min-width="90">
               <template #default="{ row }">
                 <el-input v-if="isEditingDefault" v-model.number="row.openOrderTime" size="small" type="number" min="0" max="99999" />
@@ -97,7 +97,7 @@
           </div>
 
           <div class="h-[320px]">
-            <ShowTable ref="visitTypeTableRef" :columns="visitTypeColumns" :is-show-selection="false" :pagination-is-show="false" :data="visitTypeTatList" class="custom-tat-show-table">
+            <ShowTable v-loading="detailTableLoading" ref="visitTypeTableRef" :columns="visitTypeColumns" :is-show-selection="false" :pagination-is-show="false" :data="visitTypeTatList" class="custom-tat-show-table">
               <!-- 就诊类型插槽 -->
               <template #visitType="{ row }">
                 <div class="w-full flex justify-center">
@@ -253,7 +253,7 @@
           </div>
 
           <div class="h-[260px]">
-            <ShowTable ref="wswTableRef" :columns="wswColumns" :is-show-selection="false" :pagination-is-show="false" :data="wswTatList" class="custom-tat-show-table">
+            <ShowTable v-loading="detailTableLoading" ref="wswTableRef" :columns="wswColumns" :is-show-selection="false" :pagination-is-show="false" :data="wswTatList" class="custom-tat-show-table">
               <!-- 就诊类型插槽 -->
               <template #visitType="{ row }">
                 <div class="w-full flex justify-center">
@@ -454,10 +454,13 @@ const defaultTat = ref({
   totalTatTime: null,
   isOpen: 1
 });
+// 全科默认配置表加载态
+const defaultTableLoading = ref(false);
 const isEditingDefault = ref(false);
 let originalDefaultTat = {};
 
 const loadDefaultConfig = async () => {
+  defaultTableLoading.value = true;
   try {
     const res = await tat_getDefaultConfig();
     if (res?.data) {
@@ -465,6 +468,8 @@ const loadDefaultConfig = async () => {
     }
   } catch (error) {
     console.error("加载全科默认配置失败:", error);
+  } finally {
+    defaultTableLoading.value = false;
   }
 };
 
@@ -526,6 +531,8 @@ const saveDefault = async () => {
 };
 
 // ==================== 2. 就诊类型+项目专业类型配置数据与逻辑 ====================
+// 明细配置表加载态
+const detailTableLoading = ref(false);
 const isEditingVisitType = ref(false);
 let originalVisitTypeTatList = [];
 
@@ -562,12 +569,9 @@ const cancelEditVisitType = () => {
 const saveVisitType = async () => {
   try {
     for (const row of visitTypeTatList.value) {
-      if (!row.visitType) {
-        ElMessage.warning("请选择就诊类型");
-        return;
-      }
-      if (!row.specialtyTypeId) {
-        ElMessage.warning("请选择项目专业类型");
+      // 就诊类型、项目专业类型、项目三者至少选择一项
+      if (!row.visitType && !row.specialtyTypeId && !row.itemId) {
+        ElMessage.warning("请至少选择就诊类型、项目专业类型、项目中的一项");
         return;
       }
       if (!validateTimeFields(row)) return;
@@ -769,6 +773,7 @@ const deleteWswRow = (index, row) => {
 
 // ==================== 4. 数据查询 ====================
 const queryData = async () => {
+  detailTableLoading.value = true;
   try {
     // 同时查询常规明细配置(1)与微生物明细配置(2)
     const [res1, res2] = await Promise.all([tat_getTableList({ configType: 1, pageNum: 1, pageSize: 1000 }), tat_getTableList({ configType: 2, pageNum: 1, pageSize: 1000 })]);
@@ -797,6 +802,8 @@ const queryData = async () => {
     }
   } catch (error) {
     console.error("加载TAT配置失败:", error);
+  } finally {
+    detailTableLoading.value = false;
   }
 };
 
