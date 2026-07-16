@@ -81,6 +81,7 @@ const emptyForm = {
   specialtyName: "",
   printNum: 1,
   tsort: null,
+  emerFlag: 0,
   status: 1,
   remark: ""
 };
@@ -121,7 +122,8 @@ const formConfig = computed(() => [
     attrs: { placeholder: "请输入正整数", min: 0, step: 1, precision: 0, controlsPosition: "right" }
   },
   { type: "input", label: "说明", span: 12, prop: "remark", attrs: { placeholder: "请输入说明" }, rules: [{ required: false }] },
-  { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } }
+  { type: "switch", label: "启用", span: 12, prop: "status", attrs: { activeValue: 1, inactiveValue: 0 } },
+  { type: "switch", label: "急查标识", span: 12, prop: "emerFlag", attrs: { activeValue: 1, inactiveValue: 0 } },
 ]);
 
 const onSave = async () => {
