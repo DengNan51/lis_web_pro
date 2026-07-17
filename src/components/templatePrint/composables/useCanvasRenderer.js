@@ -6,8 +6,9 @@ import {
   collapseMissingDatasetImages,
   getDatasetImageDataState,
   getAllDataSetRowCount,
-  getEffectiveGroupLine,
+  getRenderGroupLine,
   getRuleRowCount,
+  getSwitchGroupLine,
   parseTemplateRuleConfig
 } from './templateRowRules.js';
 import {
@@ -866,28 +867,31 @@ export function useCanvasRenderer() {
             parsedMaxRowsConfig?.imageRule
           );
           const hasMissingImageData = imageDataState.hasImageBinding && !imageDataState.hasImageData;
-          let effectiveGroupLine = getEffectiveGroupLine(parsedMaxRowsConfig, imageDataState);
-          const initialPaginationPlan = effectiveGroupLine
+          const switchGroupLine = getSwitchGroupLine(parsedMaxRowsConfig);
+          const renderGroupLine = getRenderGroupLine(parsedMaxRowsConfig, imageDataState);
+          const initialPaginationPlan = switchGroupLine
             ? buildPaginationPlan(
                 editorData.data?.main || [],
                 dataObj,
-                { groupLine: effectiveGroupLine },
+                { groupLine: switchGroupLine },
                 getDynamicRowAttrForPagination
               )
             : createNoPaginationPlan('none');
-          console.log('maxRows 有效最大行数:', effectiveGroupLine || '未配置');
-          console.log('[pagination] 原模板分页计划:', initialPaginationPlan);
+          console.log('maxRows 切换最大行数:', switchGroupLine || '未配置');
+          console.log('maxRows 渲染最大行数:', renderGroupLine || '未配置');
+          console.log('[pagination] 原模板切换分页计划:', initialPaginationPlan);
           
           // 检查是否需要切换模板
           if (!shouldSwitchTemplate && parsedMaxRowsConfig) {
             const maxRowsCount = getRuleRowCount(dataObj, parsedMaxRowsConfig);
             console.log('maxRows 规则行数:', maxRowsCount);
 
-            if (parsedMaxRowsConfig.autoGroup === true && effectiveGroupLine && parsedMaxRowsConfig.changeId) {
-              if (hasMissingImageData && effectiveGroupLine !== Number(parsedMaxRowsConfig.groupLine)) {
-                console.log('动态图片缺值，最大行数从', parsedMaxRowsConfig.groupLine, '调整为', effectiveGroupLine);
+            if (parsedMaxRowsConfig.autoGroup === true && switchGroupLine && parsedMaxRowsConfig.changeId) {
+              console.log('配置的切换最大行数:', switchGroupLine);
+              if (hasMissingImageData) {
+                console.log('动态图片缺值，使用无图片渲染最大行数:', renderGroupLine);
               } else {
-                console.log('配置的最大行数:', effectiveGroupLine);
+                console.log('使用有图片渲染最大行数:', renderGroupLine);
               }
               
               if (maxRowsCount > 0 && initialPaginationPlan.pageCount > 1) {
@@ -923,34 +927,27 @@ export function useCanvasRenderer() {
                 dataObj,
                 switchTemplateMaxRowsConfig?.imageRule
               );
-              const switchHasMissingImageData = switchImageDataState.hasImageBinding && !switchImageDataState.hasImageData;
-              const switchEffectiveGroupLine = getEffectiveGroupLine(
+              const switchRenderGroupLine = getRenderGroupLine(
                 switchTemplateMaxRowsConfig,
                 switchImageDataState
-              ) || effectiveGroupLine;
-              const switchPaginationPlan = switchEffectiveGroupLine
+              ) || renderGroupLine;
+              const switchPaginationPlan = switchRenderGroupLine
                 ? buildPaginationPlan(
                     finalEditorData.data?.main || [],
                     dataObj,
-                    { groupLine: switchEffectiveGroupLine },
+                    { groupLine: switchRenderGroupLine },
                     getDynamicRowAttrForPagination
                   )
                 : createNoPaginationPlan('none');
-              if (switchHasMissingImageData && switchEffectiveGroupLine !== Number(switchTemplateMaxRowsConfig?.groupLine)) {
-                console.log('切换模板动态图片缺值，最大行数调整为:', switchEffectiveGroupLine);
-              }
-              if (switchEffectiveGroupLine) {
-                effectiveGroupLine = switchEffectiveGroupLine;
-              }
-              splitConfig = switchEffectiveGroupLine
-                ? { groupLine: switchEffectiveGroupLine }
+              splitConfig = switchRenderGroupLine
+                ? { groupLine: switchRenderGroupLine }
                 : null;
               console.log('传递给新模板的裁剪配置:', splitConfig, switchPaginationPlan);
               console.log('已切换到新模板:', newTemplateId);
             }
           } else {
-            splitConfig = effectiveGroupLine
-              ? { groupLine: effectiveGroupLine }
+            splitConfig = renderGroupLine
+              ? { groupLine: renderGroupLine }
               : null;
             console.log('原模板裁剪配置:', splitConfig, initialPaginationPlan);
           }

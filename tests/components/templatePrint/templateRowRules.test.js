@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import {
   collapseMissingDatasetImages,
   getDatasetImageDataState,
-  getEffectiveGroupLine,
+  getRenderGroupLine,
   getRuleRowCount,
+  getSwitchGroupLine,
   hasMissingDatasetImageData
 } from "../../../src/components/templatePrint/composables/templateRowRules.js";
 
@@ -29,7 +30,7 @@ const createDatasetImage = (bindingPath, dataSourceName = "report") => ({
   }
 });
 
-test("effective group line uses fixed row count when dataset image value is missing", () => {
+test("render group line uses imageRule row count when dataset image value is missing", () => {
   const templateData = {
     main: [{
       type: "image",
@@ -52,7 +53,7 @@ test("effective group line uses fixed row count when dataset image value is miss
   };
 
   assert.equal(hasMissingDatasetImageData(templateData, dataObj, getBindingValue), true);
-  assert.equal(getEffectiveGroupLine({
+  assert.equal(getRenderGroupLine({
     groupLine: 10,
     imageRule: {
       enabled: true,
@@ -61,11 +62,11 @@ test("effective group line uses fixed row count when dataset image value is miss
   }, {
     hasImageBinding: true,
     hasImageData: false
-  }), 18);
+  }), 15);
 });
 
-test("effective group line uses fixed image row count when image data exists", () => {
-  assert.equal(getEffectiveGroupLine({
+test("render group line uses default with-image row count when image data exists", () => {
+  assert.equal(getRenderGroupLine({
     groupLine: 10,
     imageRule: {
       enabled: false,
@@ -74,7 +75,17 @@ test("effective group line uses fixed image row count when image data exists", (
   }, {
     hasImageBinding: true,
     hasImageData: true
-  }), 12);
+  }), 18);
+});
+
+test("switch group line only uses maxRows groupLine", () => {
+  assert.equal(getSwitchGroupLine({
+    groupLine: 10,
+    imageRule: {
+      groupLine: 12,
+      withImageGroupLine: 18
+    }
+  }), 10);
 });
 
 test("rule row count uses nested array length for single-record datasets", () => {
@@ -227,7 +238,7 @@ test("dataset image state only uses configured pagination image fields", () => {
   assert.equal(state.hasImageData, false);
   assert.deepEqual(state.includedBindings.map((item) => item.bindingPath), ["nested.primaryImage"]);
   assert.deepEqual(state.ignoredBindings.map((item) => item.bindingPath), ["secondaryImage"]);
-  assert.equal(getEffectiveGroupLine({ groupLine: 10 }, state), 18);
+  assert.equal(getRenderGroupLine({ groupLine: 10 }, state), 12);
 });
 
 test("pagination image field string matches a full binding path", () => {
@@ -251,7 +262,7 @@ test("pagination image field string matches a full binding path", () => {
   assert.deepEqual(state.configuredFields, ["nested.primaryImage"]);
   assert.equal(state.hasImageData, true);
   assert.deepEqual(state.presentBindings.map((item) => item.bindingPath), ["nested.primaryImage"]);
-  assert.equal(getEffectiveGroupLine({ groupLine: 10 }, state), 12);
+  assert.equal(getRenderGroupLine({ groupLine: 10 }, state), 18);
 });
 
 test("configured pagination image fields without a matching binding use no-image mode", () => {
@@ -270,11 +281,11 @@ test("configured pagination image fields without a matching binding use no-image
   assert.equal(state.hasImageData, false);
   assert.deepEqual(state.includedBindings, []);
   assert.deepEqual(state.ignoredBindings.map((item) => item.bindingPath), ["otherImage"]);
-  assert.equal(getEffectiveGroupLine({ groupLine: 10 }, state), 18);
+  assert.equal(getRenderGroupLine({ groupLine: 10 }, state), 12);
 });
 
 test("explicit pagination image mode uses no-image rows without a matched binding", () => {
-  assert.equal(getEffectiveGroupLine({ groupLine: 10 }, {
+  assert.equal(getRenderGroupLine({ groupLine: 10 }, {
     usesPaginationImageFields: true,
     hasImageBinding: false,
     hasImageData: false

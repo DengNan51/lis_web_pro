@@ -95,10 +95,11 @@ export const getRuleRowCount = (dataObj, ruleConfig) => {
   return getDataSetRowCount(dataObj, getConfiguredDataSetCode(ruleConfig));
 };
 
-export const DEFAULT_MISSING_IMAGE_GROUP_LINE = 15;
+export const DEFAULT_MISSING_IMAGE_GROUP_LINE = 12;
+export const DEFAULT_WITH_IMAGE_GROUP_LINE = 18;
 export const FIXED_GROUP_LINE_CONFIG = {
-  withImage: "12",
-  withoutImage: "16"
+  withImage: "",
+  withoutImage: ""
 };
 
 export const toPositiveGroupLine = (value) => {
@@ -131,7 +132,8 @@ export const getMissingImageGroupLine = (config) => {
 
   return {
     enabled,
-    groupLine: toPositiveGroupLine(imageRule.groupLine) || DEFAULT_MISSING_IMAGE_GROUP_LINE
+    groupLine: toPositiveGroupLine(imageRule.groupLine) || DEFAULT_MISSING_IMAGE_GROUP_LINE,
+    withImageGroupLine: toPositiveGroupLine(imageRule.withImageGroupLine)
   };
 };
 
@@ -552,21 +554,34 @@ export const hasMissingDatasetImageData = (tplData, dataObj, getBindingValue = d
   return false;
 };
 
-export const getEffectiveGroupLine = (config, imageState = {}) => {
+const normalizeImageState = (imageState = {}) => {
+  return typeof imageState === "boolean" ? { hasImageBinding: true, hasImageData: !imageState } : imageState || {};
+};
+
+export const getSwitchGroupLine = (config) => {
   const normalizedConfig = parseTemplateRuleConfig(config);
-  const normalizedImageState = typeof imageState === "boolean" ? { hasImageBinding: true, hasImageData: !imageState } : imageState || {};
+  return toPositiveGroupLine(normalizedConfig?.groupLine);
+};
+
+export const getRenderGroupLine = (config, imageState = {}) => {
+  const normalizedConfig = parseTemplateRuleConfig(config);
+  const normalizedImageState = normalizeImageState(imageState);
 
   const fixedGroupLine = getFixedGroupLine(normalizedImageState);
   if (fixedGroupLine) {
     return fixedGroupLine;
   }
+  if (!normalizedConfig) {
+    return null;
+  }
 
-  const configuredGroupLine = toPositiveGroupLine(normalizedConfig?.groupLine);
   const shouldUseMissingImageLine = normalizedImageState.hasImageBinding && !normalizedImageState.hasImageData;
   const imageRule = getMissingImageGroupLine(normalizedConfig);
   if (shouldUseMissingImageLine && imageRule.enabled) {
     return imageRule.groupLine;
   }
 
-  return configuredGroupLine;
+  return imageRule.withImageGroupLine || DEFAULT_WITH_IMAGE_GROUP_LINE;
 };
+
+export const getEffectiveGroupLine = getRenderGroupLine;
