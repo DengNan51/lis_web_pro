@@ -6,9 +6,16 @@
           <el-input class="w-[220px] mr-3" placeholder="请输入姓名/拼音码/员工编码" suffix-icon="Search" v-model="state.keyword" @change="getUserList" clearable />
           <div class="flex items-center mr-3">
             <span class="text-[rgba(0,0,0,.6)] text-[14px]">所属科室</span>
-            <el-select v-model="defineData.deptId" placeholder="请选择所属科室 " class="w-[200px] ml-2" @change="getUserList" clearable>
-              <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
-            </el-select>
+            <SelectPinyin
+              v-model="defineData.deptId"
+              :options="dicts.dept"
+              labelKey="name"
+              valueKey="value"
+              placeholder="请选择所属科室 "
+              class="w-[200px] ml-2"
+              @change="getUserList"
+              clearable
+            />
           </div>
           <el-button type="primary" @click="getUserList">查询</el-button>
           <el-button type="primary" @click="handleReset">重置</el-button>
@@ -93,6 +100,7 @@ import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 const { dicts } = useDicts([
   "dept" //科室下拉框
 ]);
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 import JBXX from "@/views/xtsz/jcsjsz/yhgl/components/jbxx.vue";
 import CDQX from "@/views/xtsz/jcsjsz/yhgl/components/cdqx.vue";
 import { useSso } from "@/stores/sso.js";
