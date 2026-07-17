@@ -36,6 +36,11 @@ export const getLabReportSimpleList = (data) => {
     return http.request("post", "/labReport/simple/list", { data });
 };
 
+// 根据报告ID生成打印版报告
+export const generateLandscapePrint = (data) => {
+    return http.request("post", "/labReport/generateLandscapePrint", { data });
+};
+
 // 保存质控charts图
 export const saveZkCharts = (data) => {
     return http.request('post', '/qcComparison/saveChart', { data })
