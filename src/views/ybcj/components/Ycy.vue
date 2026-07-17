@@ -30,16 +30,12 @@
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">科室选择</span>
-         <el-select v-model="query.dept" placeholder="请选择科室" class="w-[200px] ml-2" clearable filterable>
-            <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
-          </el-select>
+          <SelectPinyin v-model="query.dept" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择科室" class="w-[200px] ml-2" clearable />
         </div>
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">病区选择</span>
-          <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px] ml-2" clearable filterable>
-            <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
-          </el-select>
+          <SelectPinyin v-model="query.wardCode" :options="dicts.ward" labelKey="name" valueKey="value" placeholder="请选择病区" class="w-[200px] ml-2" clearable />
         </div>
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
@@ -108,6 +104,7 @@ import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import DialogTemplatePrint from "@/components/templatePrint/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 
 import { useBusinessPermission } from "@/hooks/useDicts";
 const { businessPermission } = useBusinessPermission([
@@ -115,6 +112,7 @@ const { businessPermission } = useBusinessPermission([
 ]);
 const { dicts } = useDicts([
   "dept", //科室
+  "ward", //病区
   "visitType" //就诊类型
 ]);
 const route = useRoute();

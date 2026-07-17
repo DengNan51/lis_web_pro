@@ -29,9 +29,7 @@
 
         <div class="flex items-center">
           <span class="text-sm text-gray-600">送检科室</span>
-          <el-select v-model="query.dept" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable filterable>
-            <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
-          </el-select>
+          <SelectPinyin v-model="query.dept" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable />
         </div>
 
         <span class="text-sm text-gray-600">检验组</span>
@@ -91,6 +89,7 @@ import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 import Dialog_cdtm from "@/views/ybcj/components/Dialog_print_hd.vue";
 import Dialog_thbb from "./Dialog_thbb.vue";
 import Dialog_qssb from "./Dialog_qssb.vue";
