@@ -128,7 +128,7 @@ const applyQuick = (expr) => {
 const handleConfirm = () => {
   console.log("123", form.calcExpr);
   emits("save", form.calcExpr);
-  ElMessage.success("已填入计算公式");
+  // ElMessage.success("已填入计算公式");
   visible.value = false;
 };
 

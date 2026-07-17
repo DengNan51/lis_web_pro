@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
@@ -23,6 +23,7 @@ const visible = ref(false);
 const tableRef = ref();
 const dialogData = ref(null);
 const selectedCopyContent = ref("");
+const selectedProjectOptions = ref([]);
 const saveLoading = ref(false);
 /**
  * 计算说明：获取默认日期
@@ -42,7 +43,7 @@ const getDefaultRuleForm = () => {
     targetDate: getDefaultDate(),
     targetGroup: "",
     targetSampleRange: "",
-    selectedProject: ""
+    copyProjectIds: []
   };
 };
 
@@ -128,20 +129,31 @@ const ruleFormConfig = computed(() => {
       type: "search-select-val",
       label: "项目选择",
       span: 24,
-      prop: "selectedProject",
+      prop: "copyProjectIds",
       labelPosition: "left",
-      attrs: {
+      attrs: () => ({
         placeholder: "请选择",
         clearable: true,
+        multiple: true,
+        collapseTags: true,
+        collapseTagsTooltip: true,
+        maxCollapseTags: 8,
         httpFn: getProjectList,
         sendData: getBatchCopyProjectQueryParams(),
         label: "itemName",
         value: "itemId",
+        defaults: selectedProjectOptions.value,
         listName: "list",
         pageSizeKey: "pageSize",
         pageKey: "pageNum",
         keywordName: "keyword",
-        includeKeyword: true
+        includeKeyword: true,
+        disabled: isMultipleSourceSampleRange.value
+      }),
+      events: {
+        change: (val, items) => {
+          selectedProjectOptions.value = items || [];
+        }
       }
     }
   ];
@@ -204,7 +216,7 @@ const tableColumns = [
   },
   { prop: "name", label: "姓名", minWidth: 120 },
   { prop: "patientSexStr", label: "性别", minWidth: 120 },
-  { prop: "age", label: "年龄", minWidth: 80 }
+  { prop: "ageStr", label: "年龄", minWidth: 80 }
 ];
 
 /**
@@ -212,6 +224,16 @@ const tableColumns = [
  */
 const sampleInfoOptions = computed(() => {
   return sampleInfoCopyOptions.value;
+});
+
+/**
+ * 计算说明：判断原样本号范围是否为多个样本
+ */
+const isMultipleSourceSampleRange = computed(() => {
+  if (!ruleForm.sourceSampleRange || !isValidSampleRange(ruleForm.sourceSampleRange)) {
+    return false;
+  }
+  return getSampleRangeList(ruleForm.sourceSampleRange).length > 1;
 });
 
 /**
@@ -281,7 +303,7 @@ const getBatchCopyQueryParams = () => {
     targetSampleTime: ruleForm.targetDate,
     targetSampleGroup: ruleForm.targetGroup,
     targetSampleRange: ruleForm.targetSampleRange,
-    copyProjectId: ruleForm.selectedProject || undefined,
+    copyProjectIds: ruleForm.copyProjectIds.length ? ruleForm.copyProjectIds : undefined,
     copyContents: getCopyContents(),
     sampleInfoCopyOptions: getSampleInfoCopyOptions()
   };
@@ -302,7 +324,8 @@ const getBatchCopyProjectQueryParams = () => {
  * 重置项目选择
  */
 const resetProjectSelect = () => {
-  ruleForm.selectedProject = "";
+  ruleForm.copyProjectIds = [];
+  selectedProjectOptions.value = [];
 };
 
 /**
@@ -362,6 +385,19 @@ const handleSourceSampleRangeBlur = () => {
     handleSourceProjectChange();
   }
 };
+
+/**
+ * 监听说明：多个原样本号时禁用项目复制并清空已选项目
+ */
+watch(isMultipleSourceSampleRange, (val) => {
+  if (!val) {
+    return;
+  }
+  resetProjectSelect();
+  if (selectedCopyContent.value == 7) {
+    selectedCopyContent.value = 3;
+  }
+});
 
 /**
  * 计算说明：构建批量复制保存参数
@@ -444,7 +480,7 @@ const validateSampleRange = () => {
   const sourceRangeList = getSampleRangeList(ruleForm.sourceSampleRange);
   const targetRangeList = getSampleRangeList(ruleForm.targetSampleRange);
   if (sourceRangeList.length != targetRangeList.length) {
-    ElMessage.warning("原样本号范围与目标样本号范围的数量必须一一对应一致");
+    ElMessage.warning("样本号匹配数量有误,请检查");
     return false;
   }
   return true;
@@ -567,7 +603,7 @@ defineExpose({ open });
 </script>
 
 <template>
-  <el-dialog v-model="visible" title="批量复制" width="1800px" top="2vh" :close-on-click-modal="false" destroy-on-close @close="handleClose">
+  <el-dialog v-model="visible" title="批量复制" width="90%" top="2vh" :close-on-click-modal="false" destroy-on-close @close="handleClose">
     <div class="batch-copy-dialog">
       <div class="batch-copy-dialog__main">
         <div class="section-block">
@@ -618,7 +654,7 @@ defineExpose({ open });
           <div class="side-section">
             <div class="section-title">复制内容选择</div>
             <el-radio-group v-model="selectedCopyContent" class="copy-content-group">
-              <el-radio v-for="item in copyContentOptions" :key="item.value" :label="item.value" class="copy-content-radio">{{ item.label }}</el-radio>
+              <el-radio v-for="item in copyContentOptions" :key="item.value" :label="item.value" :disabled="item.value == 7 && isMultipleSourceSampleRange" class="copy-content-radio">{{ item.label }}</el-radio>
             </el-radio-group>
           </div>
 

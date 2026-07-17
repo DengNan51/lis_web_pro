@@ -62,7 +62,7 @@
 
         <div class="flex-1 min-h-0">
           <template v-if="isAdding || (selectedRow && selectedRow.id)">
-            <component :is="compMap[activeTab]" ref="rightComp" :selected-id="selectedRow?.id" :selected-row="selectedRow" @save="onChildSave" />
+            <component :is="compMap[activeTab]" ref="rightComp" :key="selectedRow?.id" :selected-id="selectedRow?.id" :selected-row="selectedRow" @save="onChildSave" />
           </template>
           <template v-else>
             <el-empty description="请选择左侧记录" />
@@ -113,7 +113,7 @@ const tabs = computed(() => {
     { label: "基本信息", name: "Jbxx" },
 
     { label: "组合项目", name: "Zhxm" },
-    { label: "小组仪器分配", name: "Xzyqfp" },
+    { label: "小组仪器分配", name: "Xzyqfp" }
     // { label: "TAT超时警告", name: "TATcsjg" }
   ];
   if (isSingleItem.value) {
@@ -193,7 +193,7 @@ const onRowClick = (row) => {
   if (isTabDisabled(activeTab.value)) {
     activeTab.value = "Jbxx";
   }
-  if (tabs.value?.findIndex(item => item.name == activeTab.value) == -1) {
+  if (tabs.value?.findIndex((item) => item.name == activeTab.value) == -1) {
     activeTab.value = "Jbxx";
   }
 };
