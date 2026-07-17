@@ -480,7 +480,7 @@ const validateSampleRange = () => {
   const sourceRangeList = getSampleRangeList(ruleForm.sourceSampleRange);
   const targetRangeList = getSampleRangeList(ruleForm.targetSampleRange);
   if (sourceRangeList.length != targetRangeList.length) {
-    ElMessage.warning("原样本号范围与目标样本号范围的数量必须一一对应一致");
+    ElMessage.warning("样本号匹配数量有误,请检查");
     return false;
   }
   return true;
