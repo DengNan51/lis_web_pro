@@ -307,7 +307,9 @@ const initChart = () => {
     // 提示框配置
     tooltip: {
       trigger: "axis", // 触发类型：坐标轴触发（鼠标移到X轴任意位置都会显示）
-      confine: true, // 限制提示框在图表区域内
+      enterable: true, // 允许鼠标移入 tooltip 内部进行滚动和交互
+      confine: false, // 不限制在图表区域内，避免高 tooltip 在 canvas 内出现滚动条
+      appendToBody: true, // 挂载到 body，避免父容器 overflow 裁剪 tooltip
       axisPointer: {
         type: "cross" // 十字准星指示器
       },
