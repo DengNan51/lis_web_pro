@@ -82,7 +82,9 @@ const initChart = () => {
           color: "#999"
         }
       } : undefined,
-      confine: true
+      enterable: true, // 允许鼠标移入 tooltip 内部进行滚动和交互
+      confine: false, // 不限制在图表区域内，避免高 tooltip 在 canvas 内出现滚动条
+      appendToBody: true // 挂载到 body，避免父容器 overflow 裁剪 tooltip
     },
     legend: {
       show: showLegend,

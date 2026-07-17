@@ -29,14 +29,10 @@
         />
 
         <span class="text-sm text-gray-600">科室选择</span>
-        <el-select v-model="query.deptId" placeholder="请选择科室" class="w-[200px]" clearable filterable>
-          <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
-        </el-select>
+        <SelectPinyin v-model="query.deptId" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择科室" class="w-[200px]" clearable />
 
         <span class="text-sm text-gray-600">病区选择</span>
-        <el-select v-model="query.wardCode" placeholder="请选择病区" class="w-[200px]" clearable filterable>
-          <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
-        </el-select>
+        <SelectPinyin v-model="query.wardCode" :options="dicts.ward" labelKey="name" valueKey="value" placeholder="请选择病区" class="w-[200px]" clearable />
 
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset" class="!ml-[0]">重置</el-button>
@@ -86,6 +82,7 @@ import { ref, reactive, onMounted } from "vue";
 import { ElMessage } from "element-plus";
 import { useRoute } from "vue-router";
 import ShowTable from "@/components/showTable/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 import Dialog_ysd from "./Dialog_ysd.vue";
 import Dialog_cancel from "./Dialog_cancel.vue";
 import { ybsj_getTableListByStatus, ybcj_batchCancelSend, ybsj_statisticsCount } from "@/api/server/ybsj/ybsj.js";
@@ -94,6 +91,7 @@ import dayjs from "dayjs";
 
 const { dicts } = useDicts([
   "dept", //科室
+  "ward", //病区
   "visitType" //就诊类型
 ]);
 

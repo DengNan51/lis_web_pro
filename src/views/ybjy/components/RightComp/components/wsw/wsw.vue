@@ -517,4 +517,10 @@ defineExpose({
   border-left: 1px solid #e7e7e7;
   background: #f9fafb;
 }
+:deep(.el-tabs__nav-wrap:after) {
+  display: none;
+}
+:deep(.el-tabs__active-bar) {
+  height: 3px;
+}
 </style>

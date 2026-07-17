@@ -82,10 +82,7 @@ import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import { canAccessGeneratedReport, getReportPreviewDecision, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
 import { pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
 import { resolvePrintPreviewReportUrl } from "./utils/printPreviewReport.js";
-import {
-  createRegenerationSampleSearchParams,
-  regenerateReports
-} from "./utils/regenerateReportFlow.js";
+import { createRegenerationSampleSearchParams, regenerateReports } from "./utils/regenerateReportFlow.js";
 import WebSocketClient from "@/utils/ws.js";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
 import ButtonsComp from "./components/ButtonsComp/ButtonsComp.vue";
@@ -696,13 +693,7 @@ const getLatestSampleAfterAudit = async (sampleData) => {
 
 const getLatestSampleForRegeneration = async (sampleData) => {
   const currentSearchParams = leftCompRef.value?.getCurrentSearchParams?.() || {};
-  const res = await ybjy_left_ybxxTableList(
-    createRegenerationSampleSearchParams(
-      sampleData,
-      currentSearchParams,
-      selectedGroup.value.groupId
-    )
-  );
+  const res = await ybjy_left_ybxxTableList(createRegenerationSampleSearchParams(sampleData, currentSearchParams, selectedGroup.value.groupId));
 
   if (Number(res?.code) !== 0 && Number(res?.code) !== 200) {
     throw new Error(res?.message || "查询样本最新状态失败");
@@ -830,15 +821,11 @@ const handleRegenerateReport = async () => {
   }
 
   try {
-    await ElMessageBox.confirm(
-      `将清除选中的 ${selectedRows.length} 份现有报告，重新生成并回传HIS，是否继续？`,
-      "重新生成报告",
-      {
-        confirmButtonText: "确定",
-        cancelButtonText: "取消",
-        type: "warning"
-      }
-    );
+    await ElMessageBox.confirm(`将清除选中的 ${selectedRows.length} 份现有报告，重新生成并回传HIS，是否继续？`, "重新生成报告", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
   } catch (error) {
     return;
   }
@@ -849,9 +836,10 @@ const handleRegenerateReport = async () => {
     const results = await regenerateReports(selectedRows, {
       fetchLatestSample: getLatestSampleForRegeneration,
       clearReport: regenerateReport,
-      generateReport: (sampleData) => resolvePrintPreviewReportUrl(sampleData, {
-        openTemplatePrint
-      }),
+      generateReport: (sampleData) =>
+        resolvePrintPreviewReportUrl(sampleData, {
+          openTemplatePrint
+        }),
       pushReportToHis: reportPassInHIS
     });
 
@@ -859,9 +847,7 @@ const handleRegenerateReport = async () => {
     await handleDialogRefresh();
   } catch (error) {
     const completedCount = Array.isArray(error?.completed) ? error.completed.length : 0;
-    const completedText = completedCount > 0
-      ? `（已完成 ${completedCount} 份，后续样本未处理）`
-      : "";
+    const completedText = completedCount > 0 ? `（已完成 ${completedCount} 份，后续样本未处理）` : "";
 
     console.error("重新生成报告失败：", error);
     ElMessage.error(`${error?.message || "重新生成报告失败"}${completedText}`);
@@ -973,7 +959,7 @@ const checkCriticalValue = async (ids, actionType, selectedRows = [], forceCheck
     }
 
     // 过滤掉“样本录入新增的样本”（newlyData === 1）与“未核收的样本”（status == 0 或 状态为空）
-    const targetRows = selectedRows.filter(row => {
+    const targetRows = selectedRows.filter((row) => {
       const isNewly = row.newlyData === 1;
       const isUncollected = row.status == 0 || row.status === null || row.status === undefined;
       return !isNewly && !isUncollected;
@@ -983,7 +969,7 @@ const checkCriticalValue = async (ids, actionType, selectedRows = [], forceCheck
       return false; // 如果全部被绕过，则不需要校验，直接继续后续操作
     }
 
-    const targetIds = targetRows.map(row => row.id);
+    const targetIds = targetRows.map((row) => row.id);
 
     // 调用危急值校验接口
     const res = await ybjy_left_checkWjzStatus({ ids: targetIds, groupId: selectedGroup.value.groupId });

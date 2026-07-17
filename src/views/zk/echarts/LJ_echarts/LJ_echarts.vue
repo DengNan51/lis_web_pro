@@ -795,7 +795,9 @@ const initOrUpdateChart = () => {
     // ========== 提示框配置 ==========
     tooltip: {
       trigger: echartsConfig.showCrossLine ? "axis" : "item", // 触发类型：axis-坐标轴触发（十字线），item-数据项触发
-      confine: true, // 是否将 tooltip 限制在图表区域内
+      enterable: true, // 允许鼠标移入 tooltip 内部进行滚动和交互
+      confine: false, // 不限制在图表区域内，避免高 tooltip 在 canvas 内出现滚动条
+      appendToBody: true, // 挂载到 body，避免父容器 overflow 裁剪 tooltip
       axisPointer: echartsConfig.showCrossLine
         ? {
             // 坐标轴指示器配置（十字辅助线）

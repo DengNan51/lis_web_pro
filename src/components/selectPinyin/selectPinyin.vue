@@ -51,13 +51,15 @@ const searchOptions = computed(() => {
   });
 });
 
-// 计算选项是否命中当前搜索关键字
-const getOptionVisible = (option) => {
+// 计算筛选后的选项，保证键盘选择顺序和下拉渲染顺序一致
+const filterOptions = computed(() => {
   if (!keyword.value) {
-    return true;
+    return searchOptions.value;
   }
-  return option.searchText.includes(keyword.value);
-};
+  return searchOptions.value.filter((option) => {
+    return option.searchText.includes(keyword.value);
+  });
+});
 
 // 更新当前搜索关键字，交给本地预处理后的字段做匹配
 const filterMethod = (value) => {
@@ -68,8 +70,7 @@ const filterMethod = (value) => {
 <template>
   <el-select v-model="modelValue" filterable :filter-method="filterMethod" v-bind="attrs">
     <el-option
-      v-for="(item, index) in searchOptions"
-      v-show="getOptionVisible(item)"
+      v-for="(item, index) in filterOptions"
       :key="item?.[valueKey] ?? index"
       :label="item?.[labelKey]"
       :value="item?.[valueKey]"
