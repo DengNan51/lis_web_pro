@@ -252,5 +252,11 @@ defineExpose({
   :deep(.el-tabs__item + .el-tabs__item) {
     margin-left: 20px;
   }
+  :deep(.el-tabs__nav-wrap:after) {
+    display: none;
+  }
+  :deep(.el-tabs__active-bar) {
+    height: 3px;
+  }
 }
 </style>
