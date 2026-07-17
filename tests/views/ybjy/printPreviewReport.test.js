@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 
 import {
   createPrintPreviewUploadOptions,
-  resolvePrintPreviewReportUrl
+  resolvePrintPreviewReportUrl,
+  resolvePrintableReportUrl
 } from "../../../src/views/ybjy/utils/printPreviewReport.js";
 
 test("createPrintPreviewUploadOptions keeps preview generation in upload mode without HIS push", () => {
@@ -68,4 +69,52 @@ test("resolvePrintPreviewReportUrl generates report when reportUrl is empty", as
   assert.equal(calls.length, 1);
   assert.equal(result.reportUrl, "http://example.test/new.pdf");
   assert.equal(result.source, "generated");
+});
+
+test("resolvePrintableReportUrl uses row id to generate printReportUrl", async () => {
+  const calls = [];
+
+  const result = await resolvePrintableReportUrl(
+    { id: 1218 },
+    {
+      generateLandscapePrint: async (payload) => {
+        calls.push(payload);
+        return {
+          code: 0,
+          data: {
+            reportId: 1218,
+            reportUrl: "http://example.test/original.pdf",
+            printReportUrl: "http://example.test/print.pdf"
+          }
+        };
+      }
+    }
+  );
+
+  assert.deepEqual(calls, [{ reportId: 1218 }]);
+  assert.deepEqual(result, {
+    reportId: 1218,
+    reportUrl: "http://example.test/original.pdf",
+    printReportUrl: "http://example.test/print.pdf",
+    source: "generated-print"
+  });
+});
+
+test("resolvePrintableReportUrl fails when printReportUrl is missing", async () => {
+  await assert.rejects(
+    () => resolvePrintableReportUrl(
+      { id: 1218 },
+      {
+        generateLandscapePrint: async () => ({
+          code: 200,
+          data: {
+            reportId: 1218,
+            reportUrl: "http://example.test/original.pdf",
+            printReportUrl: ""
+          }
+        })
+      }
+    ),
+    /未获取到打印版 PDF 地址/
+  );
 });
