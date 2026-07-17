@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from "vue";
+import { computed, reactive, ref, watch } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
@@ -131,7 +131,7 @@ const ruleFormConfig = computed(() => {
       span: 24,
       prop: "copyProjectIds",
       labelPosition: "left",
-      attrs: {
+      attrs: () => ({
         placeholder: "请选择",
         clearable: true,
         multiple: true,
@@ -147,8 +147,9 @@ const ruleFormConfig = computed(() => {
         pageSizeKey: "pageSize",
         pageKey: "pageNum",
         keywordName: "keyword",
-        includeKeyword: true
-      },
+        includeKeyword: true,
+        disabled: isMultipleSourceSampleRange.value
+      }),
       events: {
         change: (val, items) => {
           selectedProjectOptions.value = items || [];
@@ -223,6 +224,16 @@ const tableColumns = [
  */
 const sampleInfoOptions = computed(() => {
   return sampleInfoCopyOptions.value;
+});
+
+/**
+ * 计算说明：判断原样本号范围是否为多个样本
+ */
+const isMultipleSourceSampleRange = computed(() => {
+  if (!ruleForm.sourceSampleRange || !isValidSampleRange(ruleForm.sourceSampleRange)) {
+    return false;
+  }
+  return getSampleRangeList(ruleForm.sourceSampleRange).length > 1;
 });
 
 /**
@@ -374,6 +385,19 @@ const handleSourceSampleRangeBlur = () => {
     handleSourceProjectChange();
   }
 };
+
+/**
+ * 监听说明：多个原样本号时禁用项目复制并清空已选项目
+ */
+watch(isMultipleSourceSampleRange, (val) => {
+  if (!val) {
+    return;
+  }
+  resetProjectSelect();
+  if (selectedCopyContent.value == 7) {
+    selectedCopyContent.value = 3;
+  }
+});
 
 /**
  * 计算说明：构建批量复制保存参数
@@ -630,7 +654,7 @@ defineExpose({ open });
           <div class="side-section">
             <div class="section-title">复制内容选择</div>
             <el-radio-group v-model="selectedCopyContent" class="copy-content-group">
-              <el-radio v-for="item in copyContentOptions" :key="item.value" :label="item.value" class="copy-content-radio">{{ item.label }}</el-radio>
+              <el-radio v-for="item in copyContentOptions" :key="item.value" :label="item.value" :disabled="item.value == 7 && isMultipleSourceSampleRange" class="copy-content-radio">{{ item.label }}</el-radio>
             </el-radio-group>
           </div>
 
