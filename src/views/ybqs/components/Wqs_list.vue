@@ -24,7 +24,7 @@
         <searchSelectVal v-model="query.receiveType" placeholder="请选择" clearable class="!w-[240px]" :httpFn="getPrganizationPage" :sendData="{}" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" />
         <div class="flex items-center">
           <span class="text-sm text-gray-600">送检科室</span>
-          <SelectPinyin v-model="query.dept" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable />
+          <SelectPinyin v-model="query.dept" :options="dicts.dept" labelKey="name" valueKey="code" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable />
         </div>
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset">重置</el-button>

@@ -18,7 +18,7 @@
         </el-select>
         <div class="flex items-center">
           <span class="text-sm text-gray-600">送检科室</span>
-          <SelectPinyin v-model="query.dept" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable />
+          <SelectPinyin v-model="query.dept" :options="dicts.dept" labelKey="name" valueKey="code" placeholder="请选择所属科室" class="w-[200px] ml-2" clearable />
         </div>
 
         <el-button type="primary" @click="handleSearch">查询</el-button>
