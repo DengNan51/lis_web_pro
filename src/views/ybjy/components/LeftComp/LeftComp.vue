@@ -170,6 +170,9 @@
                     <span v-else-if="status.id === '15'" class="flex items-center gap-[8px]">
                       <img src="@/assets/image/ybcl_view/icons/报告生成失败.svg" alt="" class="table-status-icon" />
                     </span>
+                    <span v-else-if="status.id === '16'" class="flex items-center gap-[8px]">
+                      <img src="@/assets/image/ybcl_view/icons/危急.svg" alt="" class="table-status-icon" />
+                    </span>
                     <div v-else class="divBox !w-[17px] !h-[17px]" :class="getStatusClass(status.id)">{{ getStatusLabel(status.id) }}</div>
                   </el-tooltip>
                 </div>
