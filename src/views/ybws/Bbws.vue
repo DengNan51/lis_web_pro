@@ -2,14 +2,14 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="h-[56px] bg-[#f9fafb] px-[12px] flex items-center gap-[12px] border-b border-[#e7e7e7]">
       <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入患者条码号,门诊号,住院号" clearable class="w-[273px]" />
-      <div class="flex items-center gap-[8px] w-[323px]">
-        <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.6)]">日期范围</span>
-        <el-date-picker v-model="queryForm.dateRange" type="daterange" range-separator="~" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY/MM/DD" class="w-[260px]" />
-      </div>
       <el-radio-group v-model="queryForm.deliveryStatus">
         <el-radio :value="0">未外送</el-radio>
         <el-radio :value="1">已外送</el-radio>
       </el-radio-group>
+      <div class="flex items-center gap-[8px] w-[323px]">
+        <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.6)]">{{ dateRangeLabel }}</span>
+        <el-date-picker v-model="queryForm.dateRange" type="daterange" range-separator="~" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY/MM/DD" class="w-[260px]" />
+      </div>
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
     </div>
@@ -166,6 +166,11 @@ const sampleColumns = ref([
   { prop: "sampleGroup", label: "采样组" },
   { prop: "sendItem", label: "外送项目" }
 ]);
+
+// 根据外送状态展示对应的日期查询字段
+const dateRangeLabel = computed(() => {
+  return queryForm.value.deliveryStatus == 1 ? "外送时间" : "采样时间";
+});
 
 const sampleTableData = computed(() => {
   return packageList.value.flatMap((packageItem) => {
