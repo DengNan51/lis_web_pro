@@ -21,6 +21,7 @@
             ref="leftCompRef"
             :group-id="selectedGroup.groupId"
             :group-type="selectedGroup.groupType"
+            :delivery-flag="selectedGroup.deliveryFlag"
             :show-sample-info="showSampleInfo"
             :left-info-width="leftInfoWidth"
             :hide-confirm-btn="hideConfirmBtn"
@@ -152,7 +153,12 @@ import { ybjy_left_checkSettingQuery } from "@/api/server/ybjy/ybjy_left_yb.js";
 const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
 
 // 当前选中的小组（包含 groupId 和 groupType）
-const selectedGroup = ref({ groupId: "", groupType: "", groupName: "", graphicType: "" });
+const selectedGroup = ref({ groupId: "", groupType: "", groupName: "", graphicType: "", deliveryFlag: 0 });
+
+// 外送组样本保留原状态，但报告相关操作按已审核权限处理
+const hasAuditedPermission = computed(() => {
+  return selectedGroup.value.deliveryFlag == 1;
+});
 
 // 小组系统参数字典（不自动加载，在 watch 中根据 groupId 手动加载）
 import { useDicts, useFixedDicts, useGroupSystemCodesDicts } from "@/hooks/useDicts";
@@ -251,33 +257,35 @@ const btnConfig = computed(() => {
       label: "新增",
       type: "primary",
       url: xinzengImg,
+      isHidden: hasAuditedPermission.value,
       onClick: () => handleAction("新增")
     },
     {
       label: "保存",
       type: "primary",
       url: baochunImg,
+      isHidden: hasAuditedPermission.value,
       onClick: () => handleAction("保存")
     },
     {
       label: "检验确认",
       type: "primary",
       url: jianyanquerenImg,
-      isHidden: hideConfirmBtn.value,
+      isHidden: hideConfirmBtn.value || hasAuditedPermission.value,
       onClick: () => handleAction("检验确认")
     },
     {
       label: "初审",
       type: "primary",
       url: chushenImg,
-      isHidden: businessPermission.value === "0",
+      isHidden: businessPermission.value == "0" || hasAuditedPermission.value,
       onClick: () => handleAction("初审")
     },
     {
       label: "审核",
       type: "primary",
       url: shenheImg,
-
+      isHidden: hasAuditedPermission.value,
       onClick: () => handleAction("审核")
     },
     {
@@ -293,7 +301,7 @@ const btnConfig = computed(() => {
       type: "danger",
       plain: true,
       url: qxcquerenImg,
-      isHidden: hideConfirmBtn.value,
+      isHidden: hideConfirmBtn.value || hasAuditedPermission.value,
       onClick: () => handleAction("取消确认")
     },
     {
@@ -301,6 +309,7 @@ const btnConfig = computed(() => {
       type: "danger",
       plain: true,
       url: qxcshenheImg,
+      isHidden: hasAuditedPermission.value,
       onClick: () => handleAction("取消审核")
     },
     {
@@ -318,18 +327,18 @@ const btnConfig = computed(() => {
       dropdownProps: { placement: "bottom-start", trigger: "click" },
       buttonProps: { text: false },
       items: [
-        { label: "常规转质控", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("常规转质控") },
-        { label: "稀释样本结果", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("稀释样本结果") },
-        { label: "批量复制", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("批量复制") },
-        { label: "合并检验单", isHidden: selectedGroup.value.groupType === "2", disabled: false, onClick: () => handleAction("合并检验单") },
-        { label: "样本拒收", disabled: false, onClick: () => handleAction("样本拒收") },
-        { label: "样本撤销核收", disabled: false, onClick: () => handleAction("样本撤销核收") },
-        { label: "删除", disabled: false, onClick: () => handleAction("删除") },
-        { label: "删除检验单恢复", disabled: false, onClick: () => handleAction("删除检验单恢复") },
+        { label: "常规转质控", isHidden: selectedGroup.value.groupType === "2" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("常规转质控") },
+        { label: "稀释样本结果", isHidden: selectedGroup.value.groupType === "2" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("稀释样本结果") },
+        { label: "批量复制", isHidden: selectedGroup.value.groupType === "2" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("批量复制") },
+        { label: "合并检验单", isHidden: selectedGroup.value.groupType === "2" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("合并检验单") },
+        { label: "样本拒收", isHidden: hasAuditedPermission.value, disabled: false, onClick: () => handleAction("样本拒收") },
+        { label: "样本撤销核收", isHidden: hasAuditedPermission.value, disabled: false, onClick: () => handleAction("样本撤销核收") },
+        { label: "删除", isHidden: hasAuditedPermission.value, disabled: false, onClick: () => handleAction("删除") },
+        { label: "删除检验单恢复", isHidden: hasAuditedPermission.value, disabled: false, onClick: () => handleAction("删除检验单恢复") },
         { label: "补打条码", disabled: false, onClick: () => handleAction("补打条码") },
         { label: "操作记录", disabled: false, onClick: () => handleAction("操作记录") },
         // { label: "危急值处理", isHidden: selectedGroup.value.groupType != "2", disabled: false, onClick: () => handleAction("危急值处理") }
-        { label: "危急值处理", disabled: false, onClick: () => handleAction("危急值处理") },
+        { label: "危急值处理", isHidden: hasAuditedPermission.value, disabled: false, onClick: () => handleAction("危急值处理") },
         { label: "回传HIS", disabled: isRegeneratingReport.value, onClick: () => handleAction("回传HIS") },
         { label: "重新生成报告", disabled: isRegeneratingReport.value, onClick: () => handleAction("重新生成报告") }
       ]
@@ -342,10 +351,10 @@ const btnConfig = computed(() => {
       dropdownProps: { placement: "bottom-start", trigger: "click" },
       buttonProps: { text: false },
       items: [
-        { label: "批量新增申请单", disabled: false, onClick: () => handleAction("批量新增申请单") },
-        { label: "批量微生物结果", isHidden: selectedGroup.value.groupType != "2", disabled: false, onClick: () => handleAction("批量微生物结果") },
-        { label: "批量初审", isHidden: businessPermission.value === "0", disabled: false, onClick: () => handleAction("批量初审") },
-        { label: "批量审核", disabled: false, onClick: () => handleAction("批量审核") }
+        { label: "批量新增申请单", isHidden: hasAuditedPermission.value, disabled: false, onClick: () => handleAction("批量新增申请单") },
+        { label: "批量微生物结果", isHidden: selectedGroup.value.groupType != "2" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("批量微生物结果") },
+        { label: "批量初审", isHidden: businessPermission.value == "0" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("批量初审") },
+        { label: "批量审核", isHidden: hasAuditedPermission.value, disabled: false, onClick: () => handleAction("批量审核") }
       ]
     },
     {
@@ -781,7 +790,7 @@ const handleReportHIS = async () => {
     return;
   }
 
-  if (selectedRows.find((e) => e.status !== 4)) {
+  if (!hasAuditedPermission.value && selectedRows.find((e) => e.status != 4)) {
     ElMessage.warning("当前勾选数据中有未审核的数据！");
     return;
   }
@@ -836,6 +845,7 @@ const handleRegenerateReport = async () => {
     const results = await regenerateReports(selectedRows, {
       fetchLatestSample: getLatestSampleForRegeneration,
       clearReport: regenerateReport,
+      hasAuditedPermission: hasAuditedPermission.value,
       generateReport: (sampleData) =>
         resolvePrintPreviewReportUrl(sampleData, {
           openTemplatePrint
@@ -1486,7 +1496,7 @@ const handlePrintPreview = async () => {
   }
 
   const sampleData = leftClickSampleData.value;
-  const previewDecision = getReportPreviewDecision(sampleData);
+  const previewDecision = getReportPreviewDecision(sampleData, hasAuditedPermission.value);
 
   try {
     if (previewDecision.shouldGenerateReport) {
@@ -1521,7 +1531,7 @@ const handleBatchPrintPreview = async () => {
     return;
   }
 
-  if (leftSelectedSamples.value.some((row) => !canAccessGeneratedReport(row))) {
+  if (leftSelectedSamples.value.some((row) => !canAccessGeneratedReport(row, hasAuditedPermission.value))) {
     ElMessage.warning("当前勾选数据中有未审核或不允许生成报告的数据！");
     return;
   }
