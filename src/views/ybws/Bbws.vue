@@ -1,14 +1,14 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="h-[56px] bg-[#f9fafb] px-[12px] flex items-center gap-[12px] border-b border-[#e7e7e7]">
-      <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入患者条码号,门诊号,住院号" clearable class="w-[273px]" />
+      <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入患者条码号,门诊号,包裹号，姓名" clearable class="w-[273px]" @keyup.enter="handleSearch" />
       <el-radio-group v-model="queryForm.deliveryStatus">
         <el-radio :value="0">未外送</el-radio>
         <el-radio :value="1">已外送</el-radio>
       </el-radio-group>
-      <div class="flex items-center gap-[8px] w-[323px]">
+      <div class="flex items-center gap-[8px] w-[423px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.6)]">{{ dateRangeLabel }}</span>
-        <el-date-picker v-model="queryForm.dateRange" type="daterange" range-separator="~" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY/MM/DD" class="w-[260px]" />
+        <el-date-picker v-model="queryForm.dateRange" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="w-[300px]" />
       </div>
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
@@ -22,9 +22,11 @@
       </div>
       <div class="pt-[12px] pb-[12px] flex items-center justify-between">
         <div class="flex items-center gap-[12px]">
+          <el-button @click="handleOutboundPack">打包</el-button>
           <el-button type="primary" @click="handleOutbound">外送</el-button>
-          <el-button type="primary" @click="handleOutboundPack">外送打包</el-button>
+          <el-button>取消外送</el-button>
           <el-button @click="handlePrintBarcode">重打条码</el-button>
+          <el-button>查看运送单</el-button>
           <el-button class="danger-outline-btn" @click="handleReturnSample">退回样本</el-button>
         </div>
         <div class="px-[8px] py-[4px] rounded-[4px] text-[14px] text-[rgba(0,0,0,0.9)] leading-[22px]">
@@ -68,7 +70,7 @@
               <el-checkbox v-model="packageItem.checked">{{ packageItem.packageNo }}</el-checkbox>
               <el-tag :type="packageItem.statusText == '已外送' ? 'success' : 'warning'">{{ packageItem.statusText }}</el-tag>
             </div>
-            <div class="text-[14px] text-[rgba(0,0,0,0.6)] mt-[20px]">总数 {{ packageItem.samples.length }}</div>
+            <div class="text-[14px] text-[rgba(0,0,0,0.6)] mt-[20px]">总数 {{ packageItem.totalCount }}</div>
             <div class="flex items-center gap-[36px] mt-[20px] w-full">
               <template v-if="packageItem.statusText == '已外送'">
                 <el-button @click="handleCancelPack(packageItem.packageNo)">
@@ -124,33 +126,22 @@ import PackDialog from "./components/packDialog.vue";
 import packageActionIcon from "@/assets/svgicon/package_action.svg";
 import outboundPackageIcon from "@/assets/svgicon/outbound_package.svg";
 import { Search } from "@element-plus/icons-vue";
+import dayjs from "dayjs";
+import { ybws_getDeliveryList, ybws_getDeliveryPackageList } from "@/api/server/ybws/ybws";
+
+// 获取当天查询时间范围
+const getDefaultDateRange = () => {
+  return [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")];
+};
 
 const queryForm = ref({
   keyword: "",
-  dateRange: ["2022/10/24", "2022/11/15"],
+  dateRange: getDefaultDateRange(),
   deliveryStatus: 0
 });
-const packageList = ref([
-  {
-    packageNo: "PKG-001",
-    checked: false,
-    statusText: "已外送",
-    samples: [
-      { statusText: "已外送", barcode: "10001", deptName: "内科", sendOrg: "XX检测中心", patientName: "张三", gender: "男", registerNo: "DJ1001", sampleType: "血液", visitType: "门诊", sampleGroup: "生化组", sendItem: "血常规" },
-      { statusText: "已外送", barcode: "10003", deptName: "内科", sendOrg: "XX检测中心", patientName: "王五", gender: "男", registerNo: "DJ1003", sampleType: "血液", visitType: "住院", sampleGroup: "免疫组", sendItem: "肝功" }
-    ]
-  },
-  {
-    packageNo: "PKG-002",
-    checked: false,
-    statusText: "未外送",
-    samples: [
-      { statusText: "未外送", barcode: "10002", deptName: "外科", sendOrg: "XX检测中心", patientName: "李四", gender: "女", registerNo: "DJ1002", sampleType: "尿液", visitType: "住院", sampleGroup: "免疫组", sendItem: "尿沉渣" },
-      { statusText: "未外送", barcode: "10011", deptName: "急诊", sendOrg: "XX检测中心", patientName: "赵六", gender: "女", registerNo: "DJ1011", sampleType: "大便", visitType: "门诊", sampleGroup: "生化组", sendItem: "便常规" }
-    ]
-  }
-]);
-const currentPackageCode = ref("PKG-001");
+const packageList = ref([]);
+const sampleTableData = ref([]);
+const currentPackageCode = ref("");
 const tableRef = ref();
 const packDialogRef = ref();
 const sampleColumns = ref([
@@ -163,7 +154,7 @@ const sampleColumns = ref([
   { prop: "registerNo", label: "登记号" },
   { prop: "sampleType", label: "样本类型" },
   { prop: "visitType", label: "就诊类型" },
-  { prop: "sampleGroup", label: "采样组" },
+  { prop: "sampleGroup", label: "分管类型" },
   { prop: "sendItem", label: "外送项目" }
 ]);
 
@@ -172,23 +163,55 @@ const dateRangeLabel = computed(() => {
   return queryForm.value.deliveryStatus == 1 ? "外送时间" : "采样时间";
 });
 
-const sampleTableData = computed(() => {
-  return packageList.value.flatMap((packageItem) => {
-    return packageItem.samples.map((sampleItem) => {
-      return {
-        ...sampleItem,
-        packageNo: packageItem.packageNo
-      };
-    });
+// 转换接口样本明细字段，供页面表格和包裹条码区域共用
+const formatSampleList = (list) => {
+  return list.map((item) => {
+    return {
+      ...item,
+      statusText: item.sendStatusName,
+      barcode: item.barCode,
+      deptName: item.applyDeptName,
+      sendOrg: item.sendOrgName,
+      gender: item.patientSexName,
+      registerNo: item.patientId,
+      sampleType: item.sampleTypeName,
+      visitType: item.visitTypeName,
+      sampleGroup: item.sampleTubeName,
+      sendItem: item.appliedItems
+    };
   });
-});
-// 表格查询接口
-// 先使用本地写死数据模拟接口返回
-const getListApi = () => {
-  return Promise.resolve({
-    code: 0,
-    data: sampleTableData.value
+};
+
+// 样本明细和包裹列表共用同一组查询条件
+const getListApi = async () => {
+  const params = {
+    barCode: queryForm.value.keyword,
+    startTime: queryForm.value.dateRange[0],
+    endTime: queryForm.value.dateRange[1],
+    isSend: queryForm.value.deliveryStatus
+  };
+  const [sampleResponse, packageResponse] = await Promise.all([ybws_getDeliveryList(params), ybws_getDeliveryPackageList(params)]);
+  const samples = formatSampleList(sampleResponse.data.vos);
+
+  sampleTableData.value = samples;
+  packageList.value = packageResponse.data.map((item) => {
+    return {
+      ...item,
+      checked: false,
+      statusText: item.sendStatusName,
+      samples: samples.filter((sampleItem) => item.labApplyIds.includes(sampleItem.labApplyId))
+    };
   });
+  if (packageList.value.length) {
+    currentPackageCode.value = packageList.value[0].packageNo;
+  } else {
+    currentPackageCode.value = "";
+  }
+
+  return {
+    ...sampleResponse,
+    data: samples
+  };
 };
 
 const currentPackage = computed(() => {
@@ -220,7 +243,7 @@ const sampleStats = computed(() => {
 // 查询按钮事件
 // 按筛选条件查询外送样本
 const handleSearch = () => {
-  console.log("查询外送样本", queryForm.value);
+  tableRef.value.getList();
 };
 
 // 重置按钮事件
@@ -228,9 +251,10 @@ const handleSearch = () => {
 const handleReset = () => {
   queryForm.value = {
     keyword: "",
-    dateRange: ["2022/10/24", "2022/11/15"],
+    dateRange: getDefaultDateRange(),
     deliveryStatus: 0
   };
+  tableRef.value.getList();
 };
 
 // 外送按钮事件
