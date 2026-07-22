@@ -1745,7 +1745,7 @@ const initWebSocket = () => {
       const { type } = message;
       const refreshTypes = ["MICROBE_DATA_UPDATE", "SAMPLE_IMAGE_UPDATE", "GENERAL_DATA_UPDATE"];
       if (refreshTypes.includes(type)) {
-        await refreshLeftFromSocket();
+        // await refreshLeftFromSocket();
       }
 
       // // 刷新常规页面表格（ljz/Tab_ybjg.vue）
