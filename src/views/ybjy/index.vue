@@ -24,6 +24,7 @@
             :show-sample-info="showSampleInfo"
             :left-info-width="leftInfoWidth"
             :hide-confirm-btn="hideConfirmBtn"
+            :business-permission="businessPermission"
             :is-add-status="isAddStatus"
             :is-edit-bar-code="isEditBarCode"
             :is-edit-audit-time="isEditAuditTime"
@@ -414,7 +415,7 @@ const defaultDateRange = ref("");
 const wjzclBeforeConfirm = ref(null);
 // 检验确认按钮是否隐藏：参数值为 1 时隐藏
 const hideConfirmBtn = ref(false);
-const businessPermission = ref({});
+const businessPermission = ref("");
 const getBusinessPermission = async () => {
   let paramChushen = selectedGroup.value?.groupType === "1" ? "cgjy_023" : "wswjy_023";
   let paramEditBarCode = selectedGroup.value?.groupType === "1" ? "cgjy_025" : "wswjy_025";
