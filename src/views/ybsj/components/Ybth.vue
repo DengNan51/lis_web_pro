@@ -29,7 +29,7 @@
         />
 
         <span class="text-sm text-gray-600">科室选择</span>
-        <SelectPinyin v-model="query.deptId" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择科室" class="w-[200px]" clearable />
+        <SelectPinyin v-model="query.deptId" :options="dicts.dept" labelKey="name" valueKey="code" placeholder="请选择科室" class="w-[200px]" clearable />
 
         <span class="text-sm text-gray-600">病区选择</span>
         <SelectPinyin v-model="query.wardCode" :options="dicts.ward" labelKey="name" valueKey="value" placeholder="请选择病区" class="w-[200px]" clearable />

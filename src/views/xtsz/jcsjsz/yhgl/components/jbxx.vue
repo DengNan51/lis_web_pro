@@ -183,7 +183,7 @@ const options = reactive({
 const baseFormRef = ref();
 const jobFormRef = ref();
 
-// 存储已加载或已选中的科室名称映射表，以 ID 为 Key，规避按 index 匹配时发生错乱
+// 存储已加载或已选中的科室名称映射表，以科室编码为 Key，规避按 index 匹配时发生错乱
 const initDeptMap = ref({});
 
 // 科室下拉默认回显数据（编辑态）
@@ -194,31 +194,31 @@ const deptDefaults = computed(() => {
       let name = initDeptMap.value[item];
       // 如果没有取到，从科室字典中进行匹配
       if (!name) {
-        const found = dicts.value.dept?.find((d) => String(d.value) === String(item));
+        const found = dicts.value.dept?.find((d) => String(d.code) === String(item));
         if (found) {
           name = found.name;
         }
       }
       return {
-        id: item,
-        name: name || item // 如果依然没有名字，则用 id 占位
+        code: item,
+        name: name || item // 如果依然没有名字，则用科室编码占位
       };
-    }).filter((item) => item.id && item.name);
+    }).filter((item) => item.code && item.name);
   }
   if (!Array.isArray(formData.deptId) && formData.deptId) {
     let name = initDeptMap.value[formData.deptId];
     if (!name) {
-      const found = dicts.value.dept?.find((d) => String(d.value) === String(formData.deptId));
+      const found = dicts.value.dept?.find((d) => String(d.code) === String(formData.deptId));
       if (found) {
         name = found.name;
       }
     }
-    return [{ id: formData.deptId, name: name || formData.deptId }];
+    return [{ code: formData.deptId, name: name || formData.deptId }];
   }
   return [];
 });
 
-// 科室值转换：后端逗号字符串 <-> 前端多选数组，将可以转换为数字的科室ID统一转换为数字类型，解决与字典数据源类型不一致的问题
+// 科室值转换：后端逗号字符串 <-> 前端多选数组，将可以转换为数字的科室编码统一转换为数字类型，解决与字典数据源类型不一致的问题
 const deptStringToArray = (value) => {
   if (!value) return [];
   if (Array.isArray(value)) {
@@ -357,7 +357,7 @@ const jobFormConfig = computed(() => [
       pageKey: "pageNum",
       listName: "records",
       label: "name",
-      value: "id",
+      value: "code",
       multiple: true,
       collapseTags: true,
       collapseTagsTooltip: true,
@@ -369,10 +369,10 @@ const jobFormConfig = computed(() => [
       change: (val, datas) => {
         if (Array.isArray(datas)) {
           datas.forEach((item) => {
-            if (item && item.id && item.name) {
-              initDeptMap.value[item.id] = item.name;
-              if (!isNaN(item.id) && item.id !== "") {
-                initDeptMap.value[Number(item.id)] = item.name;
+            if (item && item.code && item.name) {
+              initDeptMap.value[item.code] = item.name;
+              if (!isNaN(item.code) && item.code !== "") {
+                initDeptMap.value[Number(item.code)] = item.name;
               }
             }
           });
@@ -597,13 +597,13 @@ watch(
       }
       // 解析回显的科室初始映射关系存入 initDeptMap
       if (newRow.deptId && newRow.deptName) {
-        const ids = String(newRow.deptId).split(",").filter(Boolean);
+        const codes = String(newRow.deptId).split(",").filter(Boolean);
         const names = String(newRow.deptName).split(",").filter(Boolean);
-        ids.forEach((id, index) => {
+        codes.forEach((code, index) => {
           if (names[index]) {
-            initDeptMap.value[id] = names[index];
-            if (!isNaN(id) && id !== "") {
-              initDeptMap.value[Number(id)] = names[index];
+            initDeptMap.value[code] = names[index];
+            if (!isNaN(code) && code !== "") {
+              initDeptMap.value[Number(code)] = names[index];
             }
           }
         });

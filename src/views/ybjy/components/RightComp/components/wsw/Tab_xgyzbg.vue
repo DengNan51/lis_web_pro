@@ -192,16 +192,17 @@ const generalColumns = [
 
 // 左侧表格列配置（只修改prop映射，保留原有label）
 const leftColumns = [
+  { prop: "urgentFlag", label: "急", minWidth: 45 },
+  { prop: "labApplyItem", label: "申请项目", minWidth: 180 },
+  { prop: "testGroupName", label: "检验组", minWidth: 80 },
+  { prop: "simpleNo", label: "样本号", minWidth: 120 },
+  { prop: "patientName", label: "病人姓名", minWidth: 120 },
+  { prop: "barCode", label: "条码号", minWidth: 180 },
   { prop: "status", label: "检验状态", minWidth: 120, showOverflowTooltip: true },
   { prop: "finalReviewTime", label: "审核时间", minWidth: 100 },
   { prop: "finalReviewUserName", label: "审核者", minWidth: 120 },
   { prop: "sampleTubeName", label: "分管类型", minWidth: 120 },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 120 },
-  { prop: "simpleNo", label: "样本号", minWidth: 120 },
-  { prop: "barCode", label: "条码号", minWidth: 180 },
-  { prop: "urgentFlag", label: "急", minWidth: 180 },
-  { prop: "labApplyItem", label: "申请项目", minWidth: 180 },
-  { prop: "testGroupName", label: "检验组", minWidth: 180 },
   // { prop: "amount", label: "金额", minWidth: 180 },
   { prop: "sampleTime", label: "采样时间", minWidth: 180 },
   { prop: "inspectTime", label: "送检时间", minWidth: 180 },

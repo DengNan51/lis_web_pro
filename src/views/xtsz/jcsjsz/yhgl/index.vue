@@ -10,7 +10,7 @@
               v-model="defineData.deptId"
               :options="dicts.dept"
               labelKey="name"
-              valueKey="value"
+              valueKey="code"
               placeholder="请选择所属科室 "
               class="w-[200px] ml-2"
               @change="getUserList"

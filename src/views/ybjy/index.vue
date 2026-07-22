@@ -81,7 +81,7 @@ import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import { canAccessGeneratedReport, getReportPreviewDecision, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
 import { pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
-import { resolvePrintPreviewReportUrl } from "./utils/printPreviewReport.js";
+import { resolvePrintableReportUrl, resolvePrintPreviewReportUrl } from "./utils/printPreviewReport.js";
 import { createRegenerationSampleSearchParams, regenerateReports } from "./utils/regenerateReportFlow.js";
 import WebSocketClient from "@/utils/ws.js";
 import HeaderTab from "./components/HeaderTabs/HeaderTab.vue";
@@ -115,7 +115,7 @@ import {
 import {
   getGroupSystemCodesApi //获取参数
 } from "@/api/server/ybjy/ybjy_right_ljz";
-import { getPrintConfigApi, regenerateReport, reportPassInHIS } from "@/api/server/print";
+import { generateLandscapePrint, getPrintConfigApi, regenerateReport, reportPassInHIS } from "@/api/server/print";
 import {
   getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
 } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
@@ -1457,6 +1457,28 @@ const openReadonlyReportTemplatePreview = async (sampleData) => {
   });
 };
 
+const openReportPdfPreview = async (sampleData, reportUrl, showPrintBtn) => {
+  let previewUrl = reportUrl;
+
+  if (showPrintBtn) {
+    const printReport = await resolvePrintableReportUrl(sampleData, {
+      generateLandscapePrint
+    });
+    previewUrl = printReport.printReportUrl;
+
+    if (leftClickSampleData.value?.id == sampleData?.id) {
+      leftClickSampleData.value.printReportUrl = printReport.printReportUrl;
+      if (printReport.reportUrl) {
+        leftClickSampleData.value.reportUrl = printReport.reportUrl;
+      }
+    }
+  }
+
+  await imagePrintRef.value?.printPdf([previewUrl], "报告预览", {
+    showPrintBtn
+  });
+};
+
 const handlePrintPreview = async () => {
   if (!leftClickSampleData.value) {
     ElMessage.warning("请先选择样本");
@@ -1473,16 +1495,12 @@ const handlePrintPreview = async () => {
       });
 
       leftClickSampleData.value.reportUrl = reportUrl;
-      await imagePrintRef.value?.printPdf([reportUrl], "报告预览", {
-        showPrintBtn: true
-      });
+      await openReportPdfPreview(sampleData, reportUrl, true);
       return;
     }
 
     if (previewDecision.reportUrl) {
-      await imagePrintRef.value?.printPdf([previewDecision.reportUrl], "报告预览", {
-        showPrintBtn: previewDecision.canPrint
-      });
+      await openReportPdfPreview(sampleData, previewDecision.reportUrl, previewDecision.canPrint);
       return;
     }
 
