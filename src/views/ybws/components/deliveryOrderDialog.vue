@@ -40,7 +40,7 @@
     <template #footer>
       <div class="flex gap-2 items-center justify-center">
         <el-button @click="handleSkip">暂不填写</el-button>
-        <el-button type="primary">预约取件</el-button>
+        <!--<el-button type="primary">预约取件</el-button>-->
         <el-button type="primary">保存并外送</el-button>
         <el-button type="primary">保存</el-button>
       </div>
