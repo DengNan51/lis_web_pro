@@ -127,7 +127,7 @@ import packageActionIcon from "@/assets/svgicon/package_action.svg";
 import outboundPackageIcon from "@/assets/svgicon/outbound_package.svg";
 import { Search } from "@element-plus/icons-vue";
 import dayjs from "dayjs";
-import { ybws_getDeliveryList, ybws_getDeliveryPackageList, ybws_getDeliveryPackageQuery } from "@/api/server/ybws/ybws";
+import { ybws_getDeliveryList, ybws_getDeliveryPackageList } from "@/api/server/ybws/ybws";
 
 // 获取当天查询时间范围
 const getDefaultDateRange = () => {
@@ -251,16 +251,15 @@ const handleSelectionChange = (rows) => {
   selectedSampleRows.value = rows;
 };
 
-// 外送打包按钮事件，查询待打包样本明细并打开弹窗
-const handleOutboundPack = async () => {
+// 外送打包按钮事件，传入待打包样本参数并立即打开弹窗
+const handleOutboundPack = () => {
   const params = selectedSampleRows.value.map((row) => {
     return {
       applyId: row.labApplyId,
       deliveryId: row.deliveryId
     };
   });
-  const response = await ybws_getDeliveryPackageQuery(params);
-  packDialogRef.value.open({ samples: response.data });
+  packDialogRef.value.open({ params });
 };
 
 // 重打条码按钮事件

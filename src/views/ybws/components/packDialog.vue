@@ -6,22 +6,22 @@
         <el-button type="primary" @click="handleSearch">查询</el-button>
       </div>
       <div class="pack-dialog-table">
-        <el-table :data="displayTableData" border height="560" class="pack-table">
+        <el-table v-loading="loading" :data="displayTableData" border height="560" class="pack-table">
           <el-table-column label="序号" width="62" align="center">
             <template #default="{ $index }">
               {{ $index + 1 }}
             </template>
           </el-table-column>
-          <el-table-column prop="sampleTypeName" label="样本类型" min-width="100" />
-          <el-table-column prop="appliedItems" label="检验项目" min-width="100" />
-          <el-table-column prop="patientName" label="姓名" min-width="100" />
-          <el-table-column prop="patientSexName" label="性别" width="65" />
-          <el-table-column prop="age" label="年龄" width="68" />
-          <el-table-column prop="externalOrgName" label="所属机构" width="160" />
-          <el-table-column prop="sendOrgName" label="外送机构" width="180" />
-          <el-table-column prop="packageNo" label="包裹号" min-width="100" />
-          <el-table-column prop="barCode" label="条码号" min-width="100" />
-          <el-table-column label="操作" width="91" fixed="right">
+          <el-table-column show-overflow-tooltip prop="sampleTypeName" label="样本类型" min-width="100" />
+          <el-table-column show-overflow-tooltip prop="appliedItems" label="检验项目" min-width="200" />
+          <el-table-column show-overflow-tooltip prop="patientName" label="姓名" min-width="100" />
+          <el-table-column show-overflow-tooltip prop="patientSexName" label="性别" width="65" />
+          <el-table-column show-overflow-tooltip prop="age" label="年龄" width="68" />
+          <el-table-column show-overflow-tooltip prop="externalOrgName" label="所属机构" width="160" />
+          <el-table-column show-overflow-tooltip prop="sendOrgName" label="外送机构" width="180" />
+          <el-table-column show-overflow-tooltip prop="packageNo" label="包裹号" min-width="100" />
+          <el-table-column show-overflow-tooltip prop="barCode" label="条码号" min-width="100" />
+          <el-table-column show-overflow-tooltip label="操作" width="91" fixed="right">
             <template #default="{ row }">
               <el-button type="primary" link @click="handleRemove(row)">移除</el-button>
             </template>
@@ -42,19 +42,31 @@
 
 <script setup>
 import { computed, ref } from "vue";
+import { ybws_getDeliveryPackageQuery } from "@/api/server/ybws/ybws";
 
 const visible = ref(false);
+const loading = ref(false);
 const barcodeKeyword = ref("");
 const printAfterPack = ref(false);
 const originalTableData = ref([]);
 const workingTableData = ref([]);
 
-// 打开弹窗并保存接口返回的样本明细
+// 查询打包样本明细并更新弹窗表格
+const getPackageSamples = async (params) => {
+  loading.value = true;
+  try {
+    const response = await ybws_getDeliveryPackageQuery(params);
+    originalTableData.value = response.data;
+    workingTableData.value = [...originalTableData.value];
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 打开弹窗后加载打包样本明细
 const open = (payload = {}) => {
-  const sourceSamples = payload.samples || [];
-  originalTableData.value = sourceSamples;
-  workingTableData.value = [...originalTableData.value];
   visible.value = true;
+  getPackageSamples(payload.params);
 };
 
 // 弹窗展示数据，支持按条码过滤
@@ -98,6 +110,7 @@ const handleConfirm = () => {
 // 重置弹窗内部状态
 const resetData = () => {
   visible.value = false;
+  loading.value = false;
   barcodeKeyword.value = "";
   printAfterPack.value = false;
   originalTableData.value = [];
