@@ -25,6 +25,7 @@ import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
+import { ybsj_getServerTime } from "@/api/server/ybsj/ybsj.js";
 const visible = ref(false);
 const formRef = ref();
 const loading = ref(false);
@@ -56,7 +57,7 @@ const matchCurrentUsername = () => {
 
 const form = reactive({
   sendUser: "",
-  sendTime: dayjs().format("YYYY-MM-DD HH:mm:ss") //默认当前时间
+  sendTime: ""
 });
 
 const rules = {
@@ -126,13 +127,18 @@ const emit = defineEmits(["confirm", "success"]);
 // 打开弹窗
 const open = async (ids, rows) => {
   currentUser.value = getCurrentUser();
-  await getUserList();
+  await Promise.all([getUserList(), getServerTime()]);
   selectedIds.value = ids || [];
   selectedRows.value = rows;
   // 送检人默认取用户列表中与当前登录用户id匹配的用户名
   form.sendUser = matchCurrentUsername();
-  form.sendTime = dayjs().format("YYYY-MM-DD HH:mm:ss");
   visible.value = true;
+};
+
+// 获取服务器时间作为送检时间默认值
+const getServerTime = async () => {
+  const res = await ybsj_getServerTime();
+  form.sendTime = res.data;
 };
 
 // 获取用户列表
