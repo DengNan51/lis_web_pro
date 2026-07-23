@@ -117,6 +117,7 @@
     </div>
     <PackDialog ref="packDialogRef" @saved="() => tableRef.getList()" />
     <DeliveryOrderDialog ref="deliveryOrderDialogRef" />
+    <DialogThbb ref="dialogThbbRef" @refresh="handleSearch" />
   </div>
 </template>
 
@@ -125,6 +126,7 @@ import { ref, computed, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import PackDialog from "./components/packDialog.vue";
 import DeliveryOrderDialog from "./components/deliveryOrderDialog.vue";
+import DialogThbb from "../ybqs/components/Dialog_thbb.vue";
 import packageActionIcon from "@/assets/svgicon/package_action.svg";
 import outboundPackageIcon from "@/assets/svgicon/outbound_package.svg";
 import { Search } from "@element-plus/icons-vue";
@@ -148,6 +150,7 @@ const currentPackageCode = ref("");
 const tableRef = ref();
 const packDialogRef = ref();
 const deliveryOrderDialogRef = ref();
+const dialogThbbRef = ref();
 const sampleColumns = ref([
   { prop: "sendStatusName", label: "状态", width: 95, align: "center" },
   { prop: "barCode", label: "条码号", width: 126 },
@@ -279,9 +282,9 @@ const handlePrintBarcode = () => {
 };
 
 // 退回样本按钮事件
-// 退回样本操作入口
+// 复用样本签收的退回标本弹窗，并带入当前勾选样本
 const handleReturnSample = () => {
-  console.log("退回样本");
+  dialogThbbRef.value.open(selectedSampleRows.value);
 };
 
 // 外送所选包裹按钮事件
