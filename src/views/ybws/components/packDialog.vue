@@ -32,8 +32,8 @@
         <el-checkbox v-model="printAfterPack">默认打包后打印包裹条码</el-checkbox>
         <div class="flex items-center gap-[12px]">
           <el-button @click="handleClear">清屏</el-button>
-          <el-button @click="handleCancel">取消打包</el-button>
-          <el-button type="primary" @click="handleConfirm">确认打包</el-button>
+          <!--<el-button @click="handleCancel">取消打包</el-button>-->
+          <el-button type="primary" :loading="confirmLoading" @click="handleConfirm">确认打包</el-button>
         </div>
       </div>
     </div>
@@ -42,10 +42,12 @@
 
 <script setup>
 import { computed, ref } from "vue";
-import { ybws_getDeliveryPackageQuery } from "@/api/server/ybws/ybws";
+import { ybws_getDeliveryPackageQuery, ybws_saveDeliveryPackage } from "@/api/server/ybws/ybws";
 
+const emit = defineEmits(["saved"]);
 const visible = ref(false);
 const loading = ref(false);
+const confirmLoading = ref(false);
 const barcodeKeyword = ref("");
 const printAfterPack = ref(false);
 const originalTableData = ref([]);
@@ -102,15 +104,27 @@ const handleCancel = () => {
   visible.value = false;
 };
 
-// 确认打包事件，当前仅关闭弹窗
-const handleConfirm = () => {
-  visible.value = false;
+// 确认打包，提交弹窗中未移除的样本
+const handleConfirm = async () => {
+  const params = {
+    applyIds: workingTableData.value.map((item) => item.labApplyId),
+    deliveryIds: workingTableData.value.filter((item) => item.deliveryId).map((item) => item.deliveryId)
+  };
+  confirmLoading.value = true;
+  try {
+    await ybws_saveDeliveryPackage(params);
+    emit("saved");
+    visible.value = false;
+  } finally {
+    confirmLoading.value = false;
+  }
 };
 
 // 重置弹窗内部状态
 const resetData = () => {
   visible.value = false;
   loading.value = false;
+  confirmLoading.value = false;
   barcodeKeyword.value = "";
   printAfterPack.value = false;
   originalTableData.value = [];

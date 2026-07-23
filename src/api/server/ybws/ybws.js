@@ -20,3 +20,10 @@ export const ybws_getDeliveryPackageQuery = (data) => {
     data: data
   });
 };
+
+// 确认样本打包
+export const ybws_saveDeliveryPackage = (data) => {
+  return http.request("post", "/delivery/packageSave", {
+    data: data
+  });
+};

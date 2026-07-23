@@ -115,7 +115,7 @@
         </div>
       </div>
     </div>
-    <PackDialog ref="packDialogRef" />
+    <PackDialog ref="packDialogRef" @saved="tableRef.getList" />
   </div>
 </template>
 
