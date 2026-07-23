@@ -27,3 +27,10 @@ export const ybws_saveDeliveryPackage = (data) => {
     data: data
   });
 };
+
+// 查询运送单详情
+export const ybws_getDeliveryDeliveryList = (data) => {
+  return http.request("post", "/delivery/deliveryList", {
+    data: data
+  });
+};

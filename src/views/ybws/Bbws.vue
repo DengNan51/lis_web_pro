@@ -26,7 +26,7 @@
           <el-button type="primary" @click="handleOutbound">外送</el-button>
           <el-button>取消外送</el-button>
           <el-button @click="handlePrintBarcode">重打条码</el-button>
-          <el-button>查看运送单</el-button>
+          <el-button @click="handleViewDeliveryOrder">查看运送单</el-button>
           <el-button class="danger-outline-btn" @click="handleReturnSample">退回样本</el-button>
         </div>
         <div class="px-[8px] py-[4px] rounded-[4px] text-[14px] text-[rgba(0,0,0,0.9)] leading-[22px]">
@@ -115,7 +115,8 @@
         </div>
       </div>
     </div>
-    <PackDialog ref="packDialogRef" @saved="tableRef.getList" />
+    <PackDialog ref="packDialogRef" @saved="() => tableRef.getList()" />
+    <DeliveryOrderDialog ref="deliveryOrderDialogRef" />
   </div>
 </template>
 
@@ -123,6 +124,7 @@
 import { ref, computed, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import PackDialog from "./components/packDialog.vue";
+import DeliveryOrderDialog from "./components/deliveryOrderDialog.vue";
 import packageActionIcon from "@/assets/svgicon/package_action.svg";
 import outboundPackageIcon from "@/assets/svgicon/outbound_package.svg";
 import { Search } from "@element-plus/icons-vue";
@@ -145,6 +147,7 @@ const selectedSampleRows = ref([]);
 const currentPackageCode = ref("");
 const tableRef = ref();
 const packDialogRef = ref();
+const deliveryOrderDialogRef = ref();
 const sampleColumns = ref([
   { prop: "sendStatusName", label: "状态", width: 95, align: "center" },
   { prop: "barCode", label: "条码号", width: 126 },
@@ -260,6 +263,13 @@ const handleOutboundPack = () => {
     };
   });
   packDialogRef.value.open({ params });
+};
+
+// 查看运送单，使用勾选样本的申请单与外送单标识查询详情
+const handleViewDeliveryOrder = () => {
+  const applyIds = selectedSampleRows.value.map((row) => row.labApplyId);
+  const deliveryIds = selectedSampleRows.value.filter((row) => row.deliveryId).map((row) => row.deliveryId);
+  deliveryOrderDialogRef.value.open({ applyIds, deliveryIds });
 };
 
 // 重打条码按钮事件
