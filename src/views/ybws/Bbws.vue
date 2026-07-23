@@ -50,8 +50,8 @@
 
       <div class="flex-1 overflow-hidden">
         <ShowTable ref="tableRef" class="ybws-table h-full" :columns="sampleColumns" :pagination-is-show="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" :is-loading="true" :get-list-api="getListApi" @handleSelectionChange="handleSelectionChange" @handleRowClick="handleRowClick">
-          <template #statusText="{ row }">
-            <span :class="row.statusText == '已外送' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ row.statusText }}</span>
+          <template #sendStatusName="{ row }">
+            <span :class="row.sendStatusName == '已外送' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ row.sendStatusName }}</span>
           </template>
         </ShowTable>
       </div>
@@ -65,14 +65,14 @@
           <el-button type="primary" @click="handleCancelPack()">取消打包</el-button>
         </div>
         <div class="flex items-center gap-[12px]">
-          <div class="package-card p-[16px]" :class="packageItem.statusText == '已外送' ? 'w-[412px]' : 'w-[298px]'" v-for="packageItem in packageList" :key="packageItem.packageNo">
+          <div class="package-card p-[16px]" :class="packageItem.sendStatusName == '已外送' ? 'w-[412px]' : 'w-[298px]'" v-for="packageItem in packageList" :key="packageItem.packageNo">
             <div class="flex items-center justify-between">
               <el-checkbox v-model="packageItem.checked">{{ packageItem.packageNo }}</el-checkbox>
-              <el-tag :type="packageItem.statusText == '已外送' ? 'success' : 'warning'">{{ packageItem.statusText }}</el-tag>
+              <el-tag :type="packageItem.sendStatusName == '已外送' ? 'success' : 'warning'">{{ packageItem.sendStatusName }}</el-tag>
             </div>
             <div class="text-[14px] text-[rgba(0,0,0,0.6)] mt-[20px]">总数 {{ packageItem.totalCount }}</div>
             <div class="flex items-center gap-[36px] mt-[20px] w-full">
-              <template v-if="packageItem.statusText == '已外送'">
+              <template v-if="packageItem.sendStatusName == '已外送'">
                 <el-button @click="handleCancelPack(packageItem.packageNo)">
                   <img :src="packageActionIcon" alt="" class="package-action-icon" />
                   取消打包
@@ -110,7 +110,7 @@
           <div class="text-[14px] leading-[22px] text-[#3562ec]">未外送{{ currentPackageUndeliveredCount }}个条码</div>
         </div>
         <div class="flex gap-[12px] flex-wrap">
-          <div class="barcode-pill" v-for="sampleItem in currentPackageSamples" :key="sampleItem.barcode">{{ sampleItem.barcode }}&nbsp;&nbsp;{{ sampleItem.patientName }}</div>
+          <div class="barcode-pill" v-for="sampleItem in currentPackageSamples" :key="sampleItem.barCode">{{ sampleItem.barCode }}&nbsp;&nbsp;{{ sampleItem.patientName }}</div>
           <div class="text-[14px] leading-[22px] text-[rgba(0,0,0,0.4)]" v-if="!currentPackageSamples.length">当前包裹暂无样本条码</div>
         </div>
       </div>
@@ -146,17 +146,17 @@ const currentPackageCode = ref("");
 const tableRef = ref();
 const packDialogRef = ref();
 const sampleColumns = ref([
-  { prop: "statusText", label: "状态", width: 95, align: "center" },
-  { prop: "barcode", label: "条码号", width: 126 },
-  { prop: "deptName", label: "所属科室", width: 154 },
-  { prop: "sendOrg", label: "外送机构" },
+  { prop: "sendStatusName", label: "状态", width: 95, align: "center" },
+  { prop: "barCode", label: "条码号", width: 126 },
+  { prop: "applyDeptName", label: "所属科室", width: 154 },
+  { prop: "sendOrgName", label: "外送机构" },
   { prop: "patientName", label: "姓名" },
-  { prop: "gender", label: "性别" },
-  { prop: "registerNo", label: "登记号" },
-  { prop: "sampleType", label: "样本类型" },
-  { prop: "visitType", label: "就诊类型" },
-  { prop: "sampleGroup", label: "分管类型" },
-  { prop: "sendItem", label: "外送项目" }
+  { prop: "patientSexName", label: "性别" },
+  { prop: "patientId", label: "登记号" },
+  { prop: "sampleTypeName", label: "样本类型" },
+  { prop: "visitTypeName", label: "就诊类型" },
+  { prop: "sampleTubeName", label: "分管类型" },
+  { prop: "appliedItems", label: "外送项目" }
 ]);
 
 // 根据外送状态展示对应的日期查询字段
@@ -164,28 +164,7 @@ const dateRangeLabel = computed(() => {
   return queryForm.value.deliveryStatus == 1 ? "外送时间" : "采样时间";
 });
 
-// 转换接口样本明细字段，供页面表格和包裹条码区域共用
-const formatSampleList = (list) => {
-  return list.map((item) => {
-    return {
-      ...item,
-      statusText: item.sendStatusName,
-      barcode: item.barCode,
-      deptName: item.applyDeptName,
-      sendOrg: item.sendOrgName,
-      gender: item.patientSexName,
-      age: item.age,
-      orgName: item.externalOrgName,
-      registerNo: item.patientId,
-      sampleType: item.sampleTypeName,
-      visitType: item.visitTypeName,
-      sampleGroup: item.sampleTubeName,
-      sendItem: item.appliedItems
-    };
-  });
-};
-
-// 样本明细和包裹列表共用同一组查询条件
+// 分别请求样本明细和包裹列表，包裹接口异常不影响样本表格
 const getListApi = async () => {
   const params = {
     barCode: queryForm.value.keyword,
@@ -193,23 +172,24 @@ const getListApi = async () => {
     endTime: queryForm.value.dateRange[1],
     isSend: queryForm.value.deliveryStatus
   };
-  const [sampleResponse, packageResponse] = await Promise.all([ybws_getDeliveryList(params), ybws_getDeliveryPackageList(params)]);
-  const samples = formatSampleList(sampleResponse.data.vos);
+  const sampleResponse = await ybws_getDeliveryList(params);
+  const samples = sampleResponse.data.vos;
 
   sampleTableData.value = samples;
-  packageList.value = packageResponse.data.map((item) => {
-    return {
-      ...item,
-      checked: false,
-      statusText: item.sendStatusName,
-      samples: samples.filter((sampleItem) => item.labApplyIds.includes(sampleItem.labApplyId))
-    };
+  ybws_getDeliveryPackageList(params).then((packageResponse) => {
+    packageList.value = packageResponse.data.map((item) => {
+      return {
+        ...item,
+        checked: false,
+        samples: samples.filter((sampleItem) => item.labApplyIds.includes(sampleItem.labApplyId))
+      };
+    });
+    if (packageList.value.length) {
+      currentPackageCode.value = packageList.value[0].packageNo;
+    } else {
+      currentPackageCode.value = "";
+    }
   });
-  if (packageList.value.length) {
-    currentPackageCode.value = packageList.value[0].packageNo;
-  } else {
-    currentPackageCode.value = "";
-  }
 
   return {
     ...sampleResponse,
@@ -229,13 +209,13 @@ const currentPackageSamples = computed(() => {
 });
 
 const currentPackageUndeliveredCount = computed(() => {
-  return currentPackageSamples.value.filter((sampleItem) => sampleItem.statusText != "已外送").length;
+  return currentPackageSamples.value.filter((sampleItem) => sampleItem.sendStatusName != "已外送").length;
 });
 
 const sampleStats = computed(() => {
-  const blood = sampleTableData.value.filter((item) => item.sampleType == "血液").length;
-  const urine = sampleTableData.value.filter((item) => item.sampleType == "尿液").length;
-  const stool = sampleTableData.value.filter((item) => item.sampleType == "大便").length;
+  const blood = sampleTableData.value.filter((item) => item.sampleTypeName == "血液").length;
+  const urine = sampleTableData.value.filter((item) => item.sampleTypeName == "尿液").length;
+  const stool = sampleTableData.value.filter((item) => item.sampleTypeName == "大便").length;
   return {
     blood,
     urine,
@@ -280,7 +260,7 @@ const handleOutboundPack = async () => {
     };
   });
   const response = await ybws_getDeliveryPackageQuery(params);
-  packDialogRef.value.open({ samples: formatSampleList(response.data) });
+  packDialogRef.value.open({ samples: response.data });
 };
 
 // 重打条码按钮事件
@@ -301,9 +281,9 @@ const handleOutboundSelectedPackages = () => {
   packageList.value.forEach((packageItem) => {
     if (packageItem.checked) {
       packageItem.samples.forEach((sampleItem) => {
-        sampleItem.statusText = "已外送";
+        sampleItem.sendStatusName = "已外送";
       });
-      packageItem.statusText = "已外送";
+      packageItem.sendStatusName = "已外送";
     }
   });
 };
@@ -315,9 +295,9 @@ const handleCancelPack = (packageNo) => {
     const needCancel = packageNo ? packageItem.packageNo == packageNo : packageItem.checked;
     if (needCancel) {
       packageItem.samples.forEach((sampleItem) => {
-        sampleItem.statusText = "未外送";
+        sampleItem.sendStatusName = "未外送";
       });
-      packageItem.statusText = "未外送";
+      packageItem.sendStatusName = "未外送";
     }
   });
 };
@@ -342,9 +322,9 @@ const handleOutboundOnePackage = (packageNo) => {
     return;
   }
   targetPackage.samples.forEach((sampleItem) => {
-    sampleItem.statusText = "已外送";
+    sampleItem.sendStatusName = "已外送";
   });
-  targetPackage.statusText = "已外送";
+  targetPackage.sendStatusName = "已外送";
   currentPackageCode.value = packageNo;
 };
 

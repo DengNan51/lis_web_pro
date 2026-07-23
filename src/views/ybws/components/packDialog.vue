@@ -12,15 +12,15 @@
               {{ $index + 1 }}
             </template>
           </el-table-column>
-          <el-table-column prop="sampleType" label="样本类型" min-width="100" />
-          <el-table-column prop="sendItem" label="检验项目" min-width="100" />
+          <el-table-column prop="sampleTypeName" label="样本类型" min-width="100" />
+          <el-table-column prop="appliedItems" label="检验项目" min-width="100" />
           <el-table-column prop="patientName" label="姓名" min-width="100" />
-          <el-table-column prop="gender" label="性别" width="65" />
+          <el-table-column prop="patientSexName" label="性别" width="65" />
           <el-table-column prop="age" label="年龄" width="68" />
-          <el-table-column prop="orgName" label="所属机构" width="160" />
-          <el-table-column prop="sendOrg" label="外送机构" width="180" />
+          <el-table-column prop="externalOrgName" label="所属机构" width="160" />
+          <el-table-column prop="sendOrgName" label="外送机构" width="180" />
           <el-table-column prop="packageNo" label="包裹号" min-width="100" />
-          <el-table-column prop="barcode" label="条码号" min-width="100" />
+          <el-table-column prop="barCode" label="条码号" min-width="100" />
           <el-table-column label="操作" width="91" fixed="right">
             <template #default="{ row }">
               <el-button type="primary" link @click="handleRemove(row)">移除</el-button>
@@ -49,15 +49,10 @@ const printAfterPack = ref(false);
 const originalTableData = ref([]);
 const workingTableData = ref([]);
 
-// 打开弹窗并初始化数据
+// 打开弹窗并保存接口返回的样本明细
 const open = (payload = {}) => {
   const sourceSamples = payload.samples || [];
-  originalTableData.value = sourceSamples.map((sampleItem) => {
-    return {
-      ...sampleItem,
-      packageNo: sampleItem.packageNo
-    };
-  });
+  originalTableData.value = sourceSamples;
   workingTableData.value = [...originalTableData.value];
   visible.value = true;
 };
@@ -68,7 +63,7 @@ const displayTableData = computed(() => {
     return workingTableData.value;
   }
   return workingTableData.value.filter((item) => {
-    return item.barcode && item.barcode.includes(barcodeKeyword.value);
+    return item.barCode && item.barCode.includes(barcodeKeyword.value);
   });
 });
 
@@ -80,7 +75,7 @@ const handleSearch = () => {
 // 移除行事件，只影响弹窗内部数据
 const handleRemove = (row) => {
   workingTableData.value = workingTableData.value.filter((item) => {
-    return item.barcode != row.barcode;
+    return item.barCode != row.barCode;
   });
 };
 
