@@ -35,7 +35,7 @@
           </el-descriptions>
         </div>
       </div>
-      <el-empty v-if="displayPackageList.length == 0" v-loading="loading" description="暂无运送单数据" />
+      <el-empty v-if="displayPackageList.length === 0" v-loading="loading" description="暂无运送单数据" />
     </el-scrollbar>
     <template #footer>
       <el-button @click="visible = false">关闭</el-button>
