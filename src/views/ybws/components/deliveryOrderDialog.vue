@@ -38,7 +38,12 @@
       <el-empty v-if="displayPackageList.length === 0" v-loading="loading" description="暂无运送单数据" />
     </el-scrollbar>
     <template #footer>
-      <el-button @click="visible = false">关闭</el-button>
+      <div class="flex gap-2 items-center justify-center">
+        <el-button @click="handleSkip">暂不填写</el-button>
+        <el-button type="primary">预约取件</el-button>
+        <el-button type="primary">保存并外送</el-button>
+        <el-button type="primary">保存</el-button>
+      </div>
     </template>
   </el-dialog>
 </template>
@@ -100,6 +105,11 @@ const open = (params) => {
 // 查询按钮事件，筛选由计算属性自动完成
 const handleSearch = () => {
   packageKeyword.value = packageKeyword.value.trim();
+};
+
+// 暂不填写，直接关闭运送单弹窗
+const handleSkip = () => {
+  visible.value = false;
 };
 
 // 弹窗关闭后清理内部查询状态
