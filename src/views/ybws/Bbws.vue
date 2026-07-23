@@ -49,7 +49,7 @@
       </div>
 
       <div class="flex-1 overflow-hidden">
-        <ShowTable ref="tableRef" class="ybws-table h-full" :columns="sampleColumns" :pagination-is-show="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" :is-loading="true" :get-list-api="getListApi" @handleRowClick="handleRowClick">
+        <ShowTable ref="tableRef" class="ybws-table h-full" :columns="sampleColumns" :pagination-is-show="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" :is-loading="true" :get-list-api="getListApi" @handleSelectionChange="handleSelectionChange" @handleRowClick="handleRowClick">
           <template #statusText="{ row }">
             <span :class="row.statusText == '已外送' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ row.statusText }}</span>
           </template>
@@ -127,7 +127,7 @@ import packageActionIcon from "@/assets/svgicon/package_action.svg";
 import outboundPackageIcon from "@/assets/svgicon/outbound_package.svg";
 import { Search } from "@element-plus/icons-vue";
 import dayjs from "dayjs";
-import { ybws_getDeliveryList, ybws_getDeliveryPackageList } from "@/api/server/ybws/ybws";
+import { ybws_getDeliveryList, ybws_getDeliveryPackageList, ybws_getDeliveryPackageQuery } from "@/api/server/ybws/ybws";
 
 // 获取当天查询时间范围
 const getDefaultDateRange = () => {
@@ -141,6 +141,7 @@ const queryForm = ref({
 });
 const packageList = ref([]);
 const sampleTableData = ref([]);
+const selectedSampleRows = ref([]);
 const currentPackageCode = ref("");
 const tableRef = ref();
 const packDialogRef = ref();
@@ -173,6 +174,8 @@ const formatSampleList = (list) => {
       deptName: item.applyDeptName,
       sendOrg: item.sendOrgName,
       gender: item.patientSexName,
+      age: item.age,
+      orgName: item.externalOrgName,
       registerNo: item.patientId,
       sampleType: item.sampleTypeName,
       visitType: item.visitTypeName,
@@ -263,13 +266,21 @@ const handleOutbound = () => {
   console.log("外送");
 };
 
-// 外送打包按钮事件
-// 外送打包操作入口
-const handleOutboundPack = () => {
-  packDialogRef.value.open({
-    samples: currentPackageSamples.value,
-    packageNo: currentPackageCode.value
+// 表格多选事件，记录待打包样本
+const handleSelectionChange = (rows) => {
+  selectedSampleRows.value = rows;
+};
+
+// 外送打包按钮事件，查询待打包样本明细并打开弹窗
+const handleOutboundPack = async () => {
+  const params = selectedSampleRows.value.map((row) => {
+    return {
+      applyId: row.labApplyId,
+      deliveryId: row.deliveryId
+    };
   });
+  const response = await ybws_getDeliveryPackageQuery(params);
+  packDialogRef.value.open({ samples: formatSampleList(response.data) });
 };
 
 // 重打条码按钮事件

@@ -13,3 +13,10 @@ export const ybws_getDeliveryPackageList = (data) => {
     data: data
   });
 };
+
+// 查询打包弹窗样本明细
+export const ybws_getDeliveryPackageQuery = (data) => {
+  return http.request("post", "/delivery/packageQuery", {
+    data: data
+  });
+};

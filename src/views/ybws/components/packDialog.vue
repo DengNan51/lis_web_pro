@@ -52,13 +52,10 @@ const workingTableData = ref([]);
 // 打开弹窗并初始化数据
 const open = (payload = {}) => {
   const sourceSamples = payload.samples || [];
-  const packageNo = payload.packageNo || "";
   originalTableData.value = sourceSamples.map((sampleItem) => {
     return {
       ...sampleItem,
-      packageNo,
-      age: "",
-      orgName: ""
+      packageNo: sampleItem.packageNo
     };
   });
   workingTableData.value = [...originalTableData.value];
