@@ -4,7 +4,7 @@
       <el-input v-model="packageKeyword" placeholder="扫描包裹码查询运送信息" clearable class="w-[321px]" @keyup.enter="handleSearch" />
       <el-button type="primary" @click="handleSearch">查询</el-button>
     </div>
-    <el-scrollbar max-height="650px" v-loading="loading">
+    <el-scrollbar max-height="650px">
       <div v-for="(packageItem, packageIndex) in displayPackageList" :key="packageItem.packageNo" class="delivery-package">
         <div class="delivery-package-title">
           <span>包裹{{ packageIndex + 1 }}·总计{{ packageItem.samples.length }}</span>
@@ -35,7 +35,7 @@
           </el-descriptions>
         </div>
       </div>
-      <el-empty v-if="!loading && !displayPackageList.length" description="暂无运送单数据" />
+      <el-empty v-if="displayPackageList.length == 0" v-loading="loading" description="暂无运送单数据" />
     </el-scrollbar>
     <template #footer>
       <el-button @click="visible = false">关闭</el-button>
