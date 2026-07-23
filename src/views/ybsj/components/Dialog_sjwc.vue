@@ -21,6 +21,7 @@
 
 <script setup>
 import { ref, reactive, computed } from "vue";
+import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
@@ -63,6 +64,17 @@ const rules = {
   sendTime: [{ required: true, message: "请选择送检时间", trigger: "change" }]
 };
 
+// 获取送检时间允许选择的最小时间
+const getMinSendTime = () => {
+  let minSendTime;
+  selectedRows.value.forEach((item) => {
+    if (item.sampleTime && (!minSendTime || dayjs(item.sampleTime).valueOf() > minSendTime.valueOf())) {
+      minSendTime = dayjs(item.sampleTime);
+    }
+  });
+  return minSendTime;
+};
+
 // 表单配置
 const formConfig = computed(() => [
   {
@@ -85,16 +97,25 @@ const formConfig = computed(() => [
       placeholder: "选择送检时间",
       valueFormat: "YYYY-MM-DD HH:mm:ss",
       format: "YYYY-MM-DD HH:mm:ss",
-      // 设置时间可选范围 时间不能早于采样时间sampleTime 如果sampleTime没值就不限制范围
+      // 送检时间不能早于最大采样时间
       disabledDate: (time) => {
-        //selectedRows为list，需要遍历查出时间最大的sampleTime 然后可选范围必须大于这个最大时间
-        let maxSampleTime = dayjs().valueOf();// 最大采样时间
-        selectedRows.value.forEach((item) => {
-          if (item.sampleTime && dayjs(item.sampleTime).valueOf() > maxSampleTime) {
-            maxSampleTime = dayjs(item.sampleTime).valueOf();
-          }
-        });
-        return time.getTime() < maxSampleTime;
+        const minSendTime = getMinSendTime();
+        return minSendTime && time.getTime() < minSendTime.startOf("day").valueOf();
+      },
+      disabledHours: () => {
+        const minSendTime = getMinSendTime();
+        if (!minSendTime || !dayjs(form.sendTime).isSame(minSendTime, "day")) return [];
+        return Array.from({ length: minSendTime.hour() }, (_, index) => index);
+      },
+      disabledMinutes: (hour) => {
+        const minSendTime = getMinSendTime();
+        if (!minSendTime || !dayjs(form.sendTime).isSame(minSendTime, "day") || hour != minSendTime.hour()) return [];
+        return Array.from({ length: minSendTime.minute() }, (_, index) => index);
+      },
+      disabledSeconds: (hour, minute) => {
+        const minSendTime = getMinSendTime();
+        if (!minSendTime || !dayjs(form.sendTime).isSame(minSendTime, "day") || hour != minSendTime.hour() || minute != minSendTime.minute()) return [];
+        return Array.from({ length: minSendTime.second() }, (_, index) => index);
       }
     }
   }
@@ -138,6 +159,11 @@ const handleClose = () => {
 const handleConfirm = async () => {
   try {
     await formRef.value?.validate?.();
+    // 确认送检时间不早于任一采样时间
+    if (selectedRows.value.some((item) => item.sampleTime && dayjs(form.sendTime).valueOf() < dayjs(item.sampleTime).valueOf())) {
+      ElMessage.warning("送检时间不能小于采样时间");
+      return;
+    }
     loading.value = true;
 
     // 触发父组件的确认事件
