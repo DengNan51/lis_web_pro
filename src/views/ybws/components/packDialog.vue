@@ -19,7 +19,7 @@
           <el-table-column show-overflow-tooltip prop="age" label="年龄" width="68" />
           <el-table-column show-overflow-tooltip prop="externalOrgName" label="所属机构" width="160" />
           <el-table-column show-overflow-tooltip prop="sendOrgName" label="外送机构" width="180" />
-          <el-table-column show-overflow-tooltip prop="packageNo" label="包裹号" min-width="100" />
+          <el-table-column show-overflow-tooltip prop="packageNo" label="包裹号" min-width="150" />
           <el-table-column show-overflow-tooltip prop="barCode" label="条码号" min-width="100" />
           <el-table-column show-overflow-tooltip label="操作" width="91" fixed="right">
             <template #default="{ row }">
