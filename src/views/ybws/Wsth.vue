@@ -30,34 +30,29 @@
 import { ref, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
 import { Search } from "@element-plus/icons-vue";
+import { ybws_getDeliveryList } from "@/api/server/ybws/ybws";
 
 const queryForm = ref({
   keyword: "",
   dateRange: ["2022/10/24", "2022/11/15"]
 });
 const tableRef = ref();
-const returnTableData = ref([
-  { statusText: "退回", barcode: "10001", packageNo: "PKG-001", returnTime: "2022-11-11 09:20", returnReason: "标本异常", outboundTime: "2022-11-10 10:20", outboundOrg: "XX检测中心", patientName: "张三", gender: "男", registerNo: "DJ1001", sampleType: "血液", visitType: "门诊" },
-  { statusText: "退回", barcode: "10002", packageNo: "PKG-002", returnTime: "2022-11-11 10:00", returnReason: "信息不完整", outboundTime: "2022-11-10 11:20", outboundOrg: "XX检测中心", patientName: "李四", gender: "女", registerNo: "DJ1002", sampleType: "尿液", visitType: "住院" }
-]);
 const returnColumns = ref([
-  { prop: "statusText", label: "状态", width: 95 },
-  { prop: "barcode", label: "条码号", width: 126 },
+  { prop: "sendStatusName", label: "状态", width: 95 },
+  { prop: "barCode", label: "条码号", width: 126 },
   { prop: "packageNo", label: "包裹号" },
-  { prop: "returnTime", label: "退回时间" },
-  { prop: "returnReason", label: "退回原因" },
-  { prop: "outboundTime", label: "外送时间", width: 154 },
-  { prop: "outboundOrg", label: "外送机构", width: 154 },
+  { prop: "deliveryTime", label: "外送时间", width: 154 },
+  { prop: "sendOrgName", label: "外送机构", width: 154 },
   { prop: "patientName", label: "姓名" },
-  { prop: "gender", label: "性别" },
-  { prop: "registerNo", label: "登记号" },
-  { prop: "sampleType", label: "样本类型" },
-  { prop: "visitType", label: "就诊类型" }
+  { prop: "patientSexName", label: "性别" },
+  { prop: "patientId", label: "登记号" },
+  { prop: "sampleTypeName", label: "样本类型" },
+  { prop: "visitTypeName", label: "就诊类型" }
 ]);
 // 表体单元格样式
 // 仅对状态列设置整格背景色和文字色
 const getCellStyle = ({ column }) => {
-  if (column.property == "statusText") {
+  if (column.property == "sendStatusName") {
     return {
       background: "#fff0ed",
       color: "#d54941"
@@ -65,18 +60,26 @@ const getCellStyle = ({ column }) => {
   }
   return {};
 };
-// 表格查询接口
-// 先使用本地写死数据模拟接口返回
-const getListApi = () => {
-  return Promise.resolve({
-    code: 0,
-    data: returnTableData.value
+// 表格查询接口，退回样本使用 isSend=2 查询
+const getListApi = async () => {
+  const response = await ybws_getDeliveryList({
+    barCode: queryForm.value.keyword,
+    startTime: queryForm.value.dateRange[0],
+    endTime: queryForm.value.dateRange[1],
+    isSend: 2
   });
+  return {
+    ...response,
+    data: {
+      records: response.data.vos,
+      total: response.data.totalSampleNum
+    }
+  };
 };
 
 // 查询按钮事件
 const handleSearch = () => {
-  console.log("查询外送退回", queryForm.value);
+  tableRef.value.getList();
 };
 
 // 重置按钮事件
@@ -85,6 +88,7 @@ const handleReset = () => {
     keyword: "",
     dateRange: ["2022/10/24", "2022/11/15"]
   };
+  tableRef.value.getList();
 };
 
 // 重打条码按钮事件

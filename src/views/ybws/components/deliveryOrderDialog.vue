@@ -51,7 +51,7 @@ const loading = ref(false);
 const packageKeyword = ref("");
 const deliveryList = ref([]);
 const deliveryRequiredForm = ref({
-  deliveryUser: "",
+  inspectUserName: "",
   deliveryTime: ""
 });
 
@@ -67,7 +67,7 @@ const deliveryInfoFormConfig = [
 
 // 运送单必填信息表单配置，仅用于界面展示
 const deliveryRequiredFormConfig = [
-  { type: "input", label: "送检人", prop: "deliveryUser", span: 12, rules: [{ required: true, message: "请选择送检人", trigger: "blur" }], attrs: { placeholder: "请选择送检人" } },
+  { type: "input", label: "送检人", prop: "inspectUserName", span: 12, rules: [{ required: true, message: "请选择送检人", trigger: "blur" }], attrs: { placeholder: "请选择送检人" } },
   { type: "date", label: "送检时间", prop: "deliveryTime", span: 12, rules: [{ required: true, message: "请选择送检时间", trigger: "change" }], attrs: { type: "datetime", placeholder: "请选择送检时间" } }
 ];
 
@@ -131,7 +131,7 @@ const handleClose = () => {
   packageKeyword.value = "";
   deliveryList.value = [];
   deliveryRequiredForm.value = {
-    deliveryUser: "",
+    inspectUserName: "",
     deliveryTime: ""
   };
 };

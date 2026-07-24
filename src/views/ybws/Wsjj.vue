@@ -27,7 +27,7 @@
               <el-checkbox v-model="packageItem.checked" class="handover-package-checkbox" />
               <span class="text-[14px] font-[600] leading-[22px] text-[rgba(0,0,0,0.9)]">{{ packageItem.packageNo }}</span>
             </div>
-            <span :class="packageItem.statusText == '已签收' ? 'package-status-tag package-status-tag-success' : 'package-status-tag package-status-tag-warning'">{{ packageItem.statusText }}</span>
+            <span :class="packageItem.statusName == '已签收' ? 'package-status-tag package-status-tag-success' : 'package-status-tag package-status-tag-warning'">{{ packageItem.statusName }}</span>
           </div>
           <div class="flex items-center gap-[20px] text-[14px] leading-[22px] text-[rgba(0,0,0,0.6)] mt-[20px]">
             <div class="flex items-center gap-[4px]">
@@ -69,7 +69,7 @@
           <div class="text-[14px] leading-[22px] text-[#3562ec]">未签收{{ currentPackageUnsignedCount }}个条码</div>
         </div>
         <div class="flex gap-[12px] flex-wrap">
-          <div class="barcode-pill" v-for="sampleItem in currentPackageSamples" :key="sampleItem.barcode">{{ sampleItem.barcode }}&nbsp;&nbsp;{{ sampleItem.patientName }}</div>
+          <div class="barcode-pill" v-for="sampleItem in currentPackageSamples" :key="sampleItem.barCode">{{ sampleItem.barCode }}&nbsp;&nbsp;{{ sampleItem.patientName }}</div>
           <div class="text-[14px] leading-[22px] text-[rgba(0,0,0,0.4)]" v-if="!currentPackageSamples.length">当前包裹暂无样本条码</div>
         </div>
       </div>
@@ -92,44 +92,44 @@ const packageList = ref([
   {
     packageNo: "PKG-001",
     checked: false,
-    statusText: "待签收",
+    statusName: "待签收",
     samples: [
-      { statusText: "待签收", barcode: "10001", outboundTime: "2022-11-10 10:20", outboundOrg: "XX检测中心", patientName: "张三", gender: "男", registerNo: "DJ1001", sampleType: "血液", visitType: "门诊", sampleGroup: "生化组", sendItem: "血常规" },
-      { statusText: "已签收", barcode: "10002", outboundTime: "2022-11-10 10:20", outboundOrg: "XX检测中心", patientName: "李四", gender: "女", registerNo: "DJ1002", sampleType: "尿液", visitType: "住院", sampleGroup: "免疫组", sendItem: "尿沉渣" },
-      { statusText: "待签收", barcode: "10003", outboundTime: "2022-11-10 10:20", outboundOrg: "XX检测中心", patientName: "王五", gender: "男", registerNo: "DJ1003", sampleType: "血液", visitType: "住院", sampleGroup: "免疫组", sendItem: "肝功" }
+      { statusName: "待签收", barCode: "10001", deliveryTime: "2022-11-10 10:20", sendOrgName: "XX检测中心", patientName: "张三", patientSexName: "男", patientId: "DJ1001", sampleTypeName: "血液", visitTypeName: "门诊", sampleTubeName: "生化组", appliedItems: "血常规" },
+      { statusName: "已签收", barCode: "10002", deliveryTime: "2022-11-10 10:20", sendOrgName: "XX检测中心", patientName: "李四", patientSexName: "女", patientId: "DJ1002", sampleTypeName: "尿液", visitTypeName: "住院", sampleTubeName: "免疫组", appliedItems: "尿沉渣" },
+      { statusName: "待签收", barCode: "10003", deliveryTime: "2022-11-10 10:20", sendOrgName: "XX检测中心", patientName: "王五", patientSexName: "男", patientId: "DJ1003", sampleTypeName: "血液", visitTypeName: "住院", sampleTubeName: "免疫组", appliedItems: "肝功" }
     ]
   },
   {
     packageNo: "PKG-002",
     checked: false,
-    statusText: "已签收",
+    statusName: "已签收",
     samples: [
-      { statusText: "已签收", barcode: "10011", outboundTime: "2022-11-10 11:20", outboundOrg: "XX检测中心", patientName: "赵六", gender: "女", registerNo: "DJ1011", sampleType: "大便", visitType: "门诊", sampleGroup: "生化组", sendItem: "便常规" },
-      { statusText: "已签收", barcode: "10012", outboundTime: "2022-11-10 11:20", outboundOrg: "XX检测中心", patientName: "周七", gender: "男", registerNo: "DJ1012", sampleType: "尿液", visitType: "住院", sampleGroup: "免疫组", sendItem: "尿蛋白" }
+      { statusName: "已签收", barCode: "10011", deliveryTime: "2022-11-10 11:20", sendOrgName: "XX检测中心", patientName: "赵六", patientSexName: "女", patientId: "DJ1011", sampleTypeName: "大便", visitTypeName: "门诊", sampleTubeName: "生化组", appliedItems: "便常规" },
+      { statusName: "已签收", barCode: "10012", deliveryTime: "2022-11-10 11:20", sendOrgName: "XX检测中心", patientName: "周七", patientSexName: "男", patientId: "DJ1012", sampleTypeName: "尿液", visitTypeName: "住院", sampleTubeName: "免疫组", appliedItems: "尿蛋白" }
     ]
   }
 ]);
 const currentPackageCode = ref("PKG-001");
 const tableRef = ref();
 const handoverColumns = ref([
-  { prop: "statusText", label: "状态", width: 95 },
-  { prop: "barcode", label: "条码号", width: 126 },
+  { prop: "statusName", label: "状态", width: 95 },
+  { prop: "barCode", label: "条码号", width: 126 },
   { prop: "packageNo", label: "包裹号" },
-  { prop: "outboundTime", label: "外送时间", width: 154 },
-  { prop: "outboundOrg", label: "外送机构", width: 154 },
+  { prop: "deliveryTime", label: "外送时间", width: 154 },
+  { prop: "sendOrgName", label: "外送机构", width: 154 },
   { prop: "patientName", label: "姓名" },
-  { prop: "gender", label: "性别" },
-  { prop: "registerNo", label: "登记号" },
-  { prop: "sampleType", label: "样本类型" },
-  { prop: "visitType", label: "就诊类型" },
-  { prop: "sampleGroup", label: "采样组" },
-  { prop: "sendItem", label: "外送项目" }
+  { prop: "patientSexName", label: "性别" },
+  { prop: "patientId", label: "登记号" },
+  { prop: "sampleTypeName", label: "样本类型" },
+  { prop: "visitTypeName", label: "就诊类型" },
+  { prop: "sampleTubeName", label: "分管类型" },
+  { prop: "appliedItems", label: "检测项目" }
 ]);
 // 表体单元格样式
 // 仅对状态列设置整格背景色和文字色
 const getCellStyle = ({ row, column }) => {
-  if (column.property == "statusText") {
-    if (row.statusText == "已签收") {
+  if (column.property == "statusName") {
+    if (row.statusName == "已签收") {
       return {
         background: "#e3f9e9",
         color: "#2ba471"
@@ -174,7 +174,7 @@ const currentPackageSamples = computed(() => {
 });
 
 const currentPackageUnsignedCount = computed(() => {
-  return currentPackageSamples.value.filter((sampleItem) => sampleItem.statusText != "已签收").length;
+  return currentPackageSamples.value.filter((sampleItem) => sampleItem.statusName != "已签收").length;
 });
 
 // 查询按钮事件
@@ -198,9 +198,9 @@ const handleConfirmSign = () => {
   packageList.value.forEach((packageItem) => {
     if (packageItem.checked) {
       packageItem.samples.forEach((sampleItem) => {
-        sampleItem.statusText = "已签收";
+        sampleItem.statusName = "已签收";
       });
-      packageItem.statusText = "已签收";
+      packageItem.statusName = "已签收";
     }
   });
 };
@@ -237,15 +237,15 @@ const handleSignPackage = (packageNo) => {
     return;
   }
   targetPackage.samples.forEach((sampleItem) => {
-    sampleItem.statusText = "已签收";
+    sampleItem.statusName = "已签收";
   });
-  targetPackage.statusText = "已签收";
+  targetPackage.statusName = "已签收";
   currentPackageCode.value = packageNo;
 };
 
 // 计算包裹中未签收样本数量
 const getPackageUnsignedCount = (packageItem) => {
-  return packageItem.samples.filter((sampleItem) => sampleItem.statusText != "已签收").length;
+  return packageItem.samples.filter((sampleItem) => sampleItem.statusName != "已签收").length;
 };
 // 组件初始化
 // 首次进入页面主动触发表格查询

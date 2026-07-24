@@ -133,7 +133,6 @@ const sampleColumns = ref([
   { prop: "barCode", label: "条码号", width: 120 },
   { prop: "visitNo", label: "就诊号", width: 98 },
   { prop: "appliedItems", label: "检测项目", width: 98 },
-  // 接口暂未提供医嘱项目字段，表格保留空列
   { prop: "labApplyItems", label: "医嘱项目", width: 98 },
   { prop: "sampleTubeName", label: "分管类型", width: 98 },
   { prop: "urgentFlag", label: "急", width: 46, align: "center" },
