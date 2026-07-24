@@ -45,6 +45,9 @@
           <template #sendStatusName="{ row }">
             <span :class="row.sendStatusName == '已外送' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ row.sendStatusName }}</span>
           </template>
+          <template #urgentFlag="{ row }">
+            <el-tag v-if="row.urgentFlag == 1" type="danger" effect="dark" size="small">急</el-tag>
+          </template>
         </ShowTable>
       </div>
 
@@ -146,16 +149,22 @@ const deliveryOrderDialogRef = ref();
 const dialogThbbRef = ref();
 const sampleColumns = ref([
   { prop: "sendStatusName", label: "状态", width: 95, align: "center" },
-  { prop: "barCode", label: "条码号", width: 126 },
-  { prop: "applyDeptName", label: "所属科室", width: 154 },
-  { prop: "sendOrgName", label: "外送机构" },
-  { prop: "patientName", label: "姓名" },
+  { prop: "packageNo", label: "包裹号", minWidth: 150 },
+  { prop: "patientName", label: "患者姓名", minWidth: 100 },
   { prop: "patientSexName", label: "性别" },
-  { prop: "patientId", label: "登记号" },
-  { prop: "sampleTypeName", label: "样本类型" },
-  { prop: "visitTypeName", label: "就诊类型" },
-  { prop: "sampleTubeName", label: "分管类型" },
-  { prop: "appliedItems", label: "外送项目" }
+  { prop: "age", label: "年龄" },
+  { prop: "barCode", label: "条码号", minWidth: 126 },
+  { prop: "visitNo", label: "就诊号", minWidth: 126 },
+  { prop: "appliedItems", label: "检测项目", minWidth: 150 },
+  // 接口暂未提供医嘱项目字段，表格保留空列
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 150 },
+  { prop: "sampleTubeName", label: "分管类型", minWidth: 100 },
+  { prop: "urgentFlag", label: "急", width: 60, align: "center" },
+  { prop: "deliveryCode", label: "外送单号", minWidth: 140 },
+  { prop: "deliveryWayName", label: "配送方式", minWidth: 100 },
+  { prop: "deliveryCompany", label: "快递公司", minWidth: 120 },
+  { prop: "externalOrgName", label: "送检机构", minWidth: 140 },
+  { prop: "inspectUserName", label: "送检人", minWidth: 100 }
 ]);
 
 // 根据外送状态展示对应的日期查询字段
