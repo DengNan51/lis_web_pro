@@ -49,7 +49,7 @@
       </div>
 
       <div class="flex-1 overflow-hidden">
-        <ShowTable ref="tableRef" class="ybws-table h-full" :columns="sampleColumns" :pagination-is-show="false" :indexType="false" :isShowSelection="true" :selectionWidth="44" :is-loading="true" :get-list-api="getListApi" @handleSelectionChange="handleSelectionChange" @handleRowClick="handleRowClick">
+        <ShowTable ref="tableRef" class="ybws-table h-full" :columns="sampleColumns" :pagination-is-show="true" :indexType="false" :isShowSelection="true" :selectionWidth="44" :is-loading="true" :get-list-api="getListApi" @handleSelectionChange="handleSelectionChange" @handleRowClick="handleRowClick">
           <template #sendStatusName="{ row }">
             <span :class="row.sendStatusName == '已外送' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ row.sendStatusName }}</span>
           </template>
