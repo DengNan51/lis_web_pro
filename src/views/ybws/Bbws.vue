@@ -23,7 +23,7 @@
         <div class="flex items-center gap-[12px]">
           <el-button type="primary" @click="handleOutboundPack">打包</el-button>
           <el-button type="primary" @click="handleOutbound">外送</el-button>
-          <el-button class="danger-outline-btn">取消外送</el-button>
+          <el-button class="danger-outline-btn" @click="handleCancelDelivery">取消外送</el-button>
           <el-button class="danger-outline-btn" @click="handleReturnSample">退回样本</el-button>
           <el-button @click="handlePrintBarcode">重打条码</el-button>
           <el-button @click="handleViewDeliveryOrder">查看运送单</el-button>
@@ -43,6 +43,7 @@
           </template>
           <template #urgentFlag="{ row }">
             <el-tag v-if="row.urgentFlag == 1" type="danger" effect="dark" size="small">急</el-tag>
+            <div v-else></div>
           </template>
         </ShowTable>
       </div>
@@ -63,7 +64,7 @@
             </div>
             <div class="package-card-actions">
               <el-button class="w-[88px]" @click="handleCancelPack(packageItem.packageNo)">取消打包</el-button>
-              <el-button type="primary" class="w-[102px]" :disabled="packageItem.sendStatusName == '已外送'" @click="handleOutboundOnePackage(packageItem.packageNo)">外送此包裹</el-button>
+              <el-button type="primary" class="w-[102px]" :disabled="packageItem.sendStatusName == '已外送'" @click="handleOutboundOnePackage(packageItem.packageNo)">外送</el-button>
             </div>
           </div>
           <div v-if="!packageList.length" class="h-[150px] w-full flex items-center justify-center text-[14px] text-[rgba(0,0,0,0.4)]">暂无包裹</div>
@@ -102,7 +103,7 @@ import DialogThbb from "../ybqs/components/Dialog_thbb.vue";
 import { Search } from "@element-plus/icons-vue";
 import { ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
-import { ybws_cancelDeliveryPackage, ybws_getDeliveryList, ybws_getDeliveryPackageList } from "@/api/server/ybws/ybws";
+import { ybws_cancelDelivery, ybws_cancelDeliveryPackage, ybws_getDeliveryList, ybws_getDeliveryPackageList } from "@/api/server/ybws/ybws";
 
 // 获取当天查询时间范围
 const getDefaultDateRange = () => {
@@ -232,6 +233,32 @@ const handleReset = () => {
 // 外送操作入口
 const handleOutbound = () => {
   console.log("外送");
+};
+
+// 二次确认后取消已选样本的外送状态
+const handleCancelDelivery = async () => {
+  const deliveryRows = selectedSampleRows.value.filter((row) => row.deliveryId);
+  if (!deliveryRows.length) {
+    return;
+  }
+  try {
+    await ElMessageBox.confirm("确认取消选中样本的外送？", "提示", {
+      type: "warning",
+      confirmButtonText: "确定",
+      cancelButtonText: "取消"
+    });
+  } catch {
+    return;
+  }
+  await Promise.all(
+    deliveryRows.map((row) => {
+      return ybws_cancelDelivery({
+        applyId: row.labApplyId,
+        deliveryId: row.deliveryId
+      });
+    })
+  );
+  tableRef.value.getList();
 };
 
 // 表格多选事件，记录待打包样本

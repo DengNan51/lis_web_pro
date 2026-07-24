@@ -42,6 +42,13 @@ export const ybws_cancelDeliveryPackage = (data) => {
   });
 };
 
+// 取消样本外送
+export const ybws_cancelDelivery = (data) => {
+  return http.request("post", "/delivery/deliveryCancel", {
+    data: data
+  });
+};
+
 // 查询运送单详情
 export const ybws_getDeliveryDeliveryList = (data) => {
   return http.request("post", "/delivery/deliveryList", {
