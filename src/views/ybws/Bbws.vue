@@ -135,7 +135,7 @@ import { ybws_getDeliveryList, ybws_getDeliveryPackageList } from "@/api/server/
 
 // 获取当天查询时间范围
 const getDefaultDateRange = () => {
-  return [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")];
+  return [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")];
 };
 
 const queryForm = ref({
