@@ -5,7 +5,7 @@
         <el-col :span="item.span || 24" v-for="(item, index) in normalizedFormConfig" :key="item.prop">
           <el-form-item v-if="!item.hidden" :label="item.label" :prop="item.prop" :rules="item.rules" :label-width="item.labelWidth" :label-position="item.labelPosition || 'top'">
             <template #label>
-              <slot :name="`label-${item.prop}`"></slot>
+              <slot :name="`label-${item.prop}`">{{ item.label }}</slot>
             </template>
 
             <!-- 根据不同类型生成对应控件 -->

@@ -28,9 +28,9 @@
       </div>
       <el-empty v-if="displayPackageList.length === 0" v-loading="loading" description="暂无运送单数据" />
     </el-scrollbar>
+    <CustomForm class="delivery-order-required-form" :form-data="deliveryRequiredForm" :form-config="deliveryRequiredFormConfig" label-position="top" :gutter="12" />
     <template #footer>
       <div class="delivery-order-footer">
-        <CustomForm class="delivery-order-required-form" :form-data="deliveryRequiredForm" :form-config="deliveryRequiredFormConfig" label-position="top" :gutter="12" />
         <div class="delivery-order-actions">
           <el-button @click="handleSkip">取消</el-button>
           <el-button type="primary">保存</el-button>
@@ -192,7 +192,7 @@ defineExpose({ open });
 .delivery-order-footer {
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
+  justify-content: flex-end;
 }
 .delivery-order-required-form {
   width: 488px;
