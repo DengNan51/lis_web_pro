@@ -4,7 +4,7 @@
       <el-input v-model="packageKeyword" placeholder="扫包裹号/条码号" clearable class="w-[195px]" @keyup.enter="handleSearch" />
       <el-button type="primary" @click="handleSearch">查询</el-button>
     </div>
-    <el-scrollbar max-height="650px" class="delivery-order-content">
+    <el-scrollbar max-height="80vh" class="delivery-order-content">
       <div v-for="packageItem in displayPackageList" :key="packageItem.packageNo" class="delivery-package">
         <div class="delivery-package-title">
           <el-tag :type="packageItem.deliveryInfo.sendStatusName == '已外送' ? 'success' : 'primary'" effect="dark" size="small">{{ packageItem.deliveryInfo.sendStatusName }}</el-tag>

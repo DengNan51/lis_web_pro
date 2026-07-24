@@ -52,7 +52,7 @@
         <div class="h-[30px] flex items-center mb-[12px]">
           <span class="text-[16px] font-[600] leading-[24px] text-[rgba(0,0,0,0.9)]">包裹列表 ({{ packageList.length }})</span>
         </div>
-        <div v-loading="packageLoading" element-loading-text="加载中..." class="package-list">
+        <div v-loading="packageLoading" class="package-list">
           <div class="package-card" v-for="packageItem in packageList" :key="packageItem.packageNo">
             <div class="package-card-header">
               <el-checkbox v-model="packageItem.checked" @change="handlePackageSelection(packageItem, $event)">{{ packageItem.packageNo }}</el-checkbox>
