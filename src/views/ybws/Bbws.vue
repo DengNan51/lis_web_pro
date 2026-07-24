@@ -101,7 +101,7 @@ import PackDialog from "./components/packDialog.vue";
 import DeliveryOrderDialog from "./components/deliveryOrderDialog.vue";
 import DialogThbb from "../ybqs/components/Dialog_thbb.vue";
 import { Search } from "@element-plus/icons-vue";
-import { ElMessageBox } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
 import { ybws_cancelDelivery, ybws_cancelDeliveryPackage, ybws_getDeliveryList, ybws_getDeliveryPackageList } from "@/api/server/ybws/ybws";
 
@@ -260,11 +260,25 @@ const handleReset = () => {
 // 外送按钮事件
 // 外送操作入口
 const handleOutbound = () => {
-  console.log("外送");
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要外送的样本");
+    return;
+  }
+  const params = selectedSampleRows.value.map((row) => {
+    return {
+      applyId: row.labApplyId,
+      deliveryId: row.deliveryId
+    };
+  });
+  deliveryOrderDialogRef.value.open(params);
 };
 
 // 二次确认后取消已选样本的外送状态
 const handleCancelDelivery = async () => {
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要取消外送的样本");
+    return;
+  }
   const deliveryRows = selectedSampleRows.value.filter((row) => row.deliveryId);
   if (!deliveryRows.length) {
     return;
@@ -303,6 +317,10 @@ const handlePackageSelection = (packageItem, checked) => {
 
 // 外送打包按钮事件，传入待打包样本参数并立即打开弹窗
 const handleOutboundPack = () => {
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要打包的样本");
+    return;
+  }
   const params = selectedSampleRows.value.map((row) => {
     return {
       applyId: row.labApplyId,
@@ -314,6 +332,18 @@ const handleOutboundPack = () => {
 
 // 查看运送单，按接口要求传入勾选样本的申请单与外送单标识
 const handleViewDeliveryOrder = () => {
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要查看运送单的样本");
+    return;
+  }
+  if (selectedSampleRows.value.length > 1) {
+    ElMessage.warning("查看运送单只能选择一条样本");
+    return;
+  }
+  if (selectedSampleRows.value[0].sendStatusName != "已外送") {
+    ElMessage.warning("只有已外送的样本才能查看运送单");
+    return;
+  }
   const params = selectedSampleRows.value.map((row) => {
     return {
       applyId: row.labApplyId,
@@ -326,12 +356,20 @@ const handleViewDeliveryOrder = () => {
 // 重打条码按钮事件
 // 重打条码操作入口
 const handlePrintBarcode = () => {
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要重打条码的样本");
+    return;
+  }
   console.log("重打条码");
 };
 
 // 退回样本按钮事件
 // 复用样本签收的退回标本弹窗，并带入当前勾选样本
 const handleReturnSample = () => {
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要退回的样本");
+    return;
+  }
   dialogThbbRef.value.open(selectedSampleRows.value);
 };
 
@@ -356,16 +394,19 @@ const handleCancelPack = async (packageNo) => {
 };
 
 // 外送单个包裹按钮事件
-// 对单个包裹执行外送
+// 打开指定包裹的运送单弹窗
 const handleOutboundOnePackage = (packageNo) => {
   const targetPackage = packageList.value.find((packageItem) => packageItem.packageNo == packageNo);
   if (!targetPackage) {
     return;
   }
-  targetPackage.samples.forEach((sampleItem) => {
-    sampleItem.sendStatusName = "已外送";
+  const params = targetPackage.samples.map((sampleItem) => {
+    return {
+      applyId: sampleItem.labApplyId,
+      deliveryId: sampleItem.deliveryId
+    };
   });
-  targetPackage.sendStatusName = "已外送";
+  deliveryOrderDialogRef.value.open(params);
 };
 // 组件初始化
 // 首次进入页面主动触发表格查询
