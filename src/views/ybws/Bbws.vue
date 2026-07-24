@@ -284,11 +284,15 @@ const handleOutboundPack = () => {
   packDialogRef.value.open({ params });
 };
 
-// 查看运送单，使用勾选样本的申请单与外送单标识查询详情
+// 查看运送单，按接口要求传入勾选样本的申请单与外送单标识
 const handleViewDeliveryOrder = () => {
-  const applyIds = selectedSampleRows.value.map((row) => row.labApplyId);
-  const deliveryIds = selectedSampleRows.value.filter((row) => row.deliveryId).map((row) => row.deliveryId);
-  deliveryOrderDialogRef.value.open({ applyIds, deliveryIds });
+  const params = selectedSampleRows.value.map((row) => {
+    return {
+      applyId: row.labApplyId,
+      deliveryId: row.deliveryId
+    };
+  });
+  deliveryOrderDialogRef.value.open(params);
 };
 
 // 重打条码按钮事件

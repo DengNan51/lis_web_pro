@@ -99,21 +99,21 @@ const displayPackageList = computed(() => {
   return packageList.value.filter((item) => item.packageNo && item.packageNo.includes(packageKeyword.value));
 });
 
-// 查询勾选样本对应的运送单
-const getDeliveryList = async (params) => {
+// 使用外送查询参数数组查询勾选样本对应的运送单
+const getDeliveryList = async (queryItems) => {
   loading.value = true;
   try {
-    const response = await ybws_getDeliveryDeliveryList(params);
+    const response = await ybws_getDeliveryDeliveryList(queryItems);
     deliveryList.value = response.data;
   } finally {
     loading.value = false;
   }
 };
 
-// 打开弹窗并请求运送单数据
-const open = (params) => {
+// 打开弹窗并传入外送查询参数数组
+const open = (queryItems) => {
   visible.value = true;
-  getDeliveryList(params);
+  getDeliveryList(queryItems);
 };
 
 // 查询按钮事件，筛选由计算属性自动完成
