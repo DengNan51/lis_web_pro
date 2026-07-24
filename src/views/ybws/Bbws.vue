@@ -52,7 +52,7 @@
         <div class="h-[30px] flex items-center mb-[12px]">
           <span class="text-[16px] font-[600] leading-[24px] text-[rgba(0,0,0,0.9)]">包裹列表 ({{ packageList.length }})</span>
         </div>
-        <div class="package-list">
+        <div v-loading="packageLoading" element-loading-text="加载中..." class="package-list">
           <div class="package-card" v-for="packageItem in packageList" :key="packageItem.packageNo">
             <div class="package-card-header">
               <el-checkbox v-model="packageItem.checked" @change="handlePackageSelection(packageItem, $event)">{{ packageItem.packageNo }}</el-checkbox>
@@ -117,6 +117,7 @@ const queryForm = ref({
   inspectOrgCode: ""
 });
 const packageList = ref([]);
+const packageLoading = ref(false);
 const totalSampleNum = ref(0);
 const sampleNumMap = ref({});
 const selectedSampleRows = ref([]);
@@ -185,6 +186,7 @@ const getListApi = async () => {
 
   totalSampleNum.value = sampleResponse.data.totalSampleNum;
   sampleNumMap.value = sampleResponse.data.sampleNumMap;
+  packageLoading.value = true;
   ybws_getDeliveryPackageList(params).then((packageResponse) => {
     packageList.value = packageResponse.data.map((item) => {
       return {
@@ -194,6 +196,8 @@ const getListApi = async () => {
         samples: samples.filter((sampleItem) => item.ids.some((idItem) => idItem.applyId == sampleItem.labApplyId && idItem.deliveryId == sampleItem.deliveryId))
       };
     });
+  }).finally(() => {
+    packageLoading.value = false;
   });
 
   return {
@@ -390,6 +394,7 @@ onMounted(() => {
 .package-list {
   display: flex;
   gap: 12px;
+  min-height: 150px;
   overflow-x: auto;
 }
 .sample-pill-list {
