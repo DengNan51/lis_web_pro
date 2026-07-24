@@ -42,7 +42,7 @@
 
 <script setup>
 import { computed, ref } from "vue";
-import { ybws_getDeliveryPackageQuery, ybws_saveDeliveryPackage } from "@/api/server/ybws/ybws";
+import { ybws_getDeliveryPackageQuery, ybws_getDeliveryPackageQueryByBar, ybws_saveDeliveryPackage } from "@/api/server/ybws/ybws";
 
 const emit = defineEmits(["saved"]);
 const visible = ref(false);
@@ -81,9 +81,23 @@ const displayTableData = computed(() => {
   });
 });
 
-// 查询按钮事件，触发计算属性刷新
-const handleSearch = () => {
-  barcodeKeyword.value = barcodeKeyword.value.trim();
+// 按打包检索条码号查询样本
+const handleSearch = async () => {
+  const packBarCode = barcodeKeyword.value.trim();
+  barcodeKeyword.value = packBarCode;
+  if (!packBarCode) {
+    workingTableData.value = [...originalTableData.value];
+    return;
+  }
+
+  loading.value = true;
+  try {
+    const response = await ybws_getDeliveryPackageQueryByBar({ packBarCode });
+    workingTableData.value = [...workingTableData.value, ...response.data];
+    barcodeKeyword.value = "";
+  } finally {
+    loading.value = false;
+  }
 };
 
 // 移除行事件，只影响弹窗内部数据

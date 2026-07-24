@@ -21,6 +21,13 @@ export const ybws_getDeliveryPackageQuery = (data) => {
   });
 };
 
+// 根据打包检索条码号查询样本
+export const ybws_getDeliveryPackageQueryByBar = (data) => {
+  return http.request("post", "/delivery/packageQueryByBar", {
+    data: data
+  });
+};
+
 // 确认样本打包
 export const ybws_saveDeliveryPackage = (data) => {
   return http.request("post", "/delivery/packageSave", {
