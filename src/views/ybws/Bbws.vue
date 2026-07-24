@@ -56,38 +56,20 @@
           <div class="h-[24px] w-[110px] px-[8px] py-[3px] bg-gradient-to-l from-[rgba(228,235,255,0)] to-[#e4ebff] flex items-center">
             <span class="text-[14px] font-[600] leading-[22px] text-[rgba(0,0,0,0.9)]">包裹列表</span>
           </div>
-          <el-button type="primary" @click="handleOutboundSelectedPackages">外送所选包裹</el-button>
-          <el-button type="primary" @click="handleCancelPack()">取消打包</el-button>
         </div>
-        <div class="flex items-center gap-[12px]">
-          <div class="package-card p-[16px]" :class="packageItem.sendStatusName == '已外送' ? 'w-[412px]' : 'w-[298px]'" v-for="packageItem in packageList" :key="packageItem.packageNo">
-            <div class="flex items-center justify-between">
+        <div class="flex flex-wrap gap-[12px]">
+          <div class="package-card w-[412px] p-[16px]" v-for="packageItem in packageList" :key="packageItem.packageNo">
+            <div class="package-card-header">
               <el-checkbox v-model="packageItem.checked" @change="handlePackageSelection(packageItem, $event)">{{ packageItem.packageNo }}</el-checkbox>
               <el-tag :type="packageItem.sendStatusName == '已外送' ? 'success' : 'warning'">{{ packageItem.sendStatusName }}</el-tag>
             </div>
-            <div class="text-[14px] text-[rgba(0,0,0,0.6)] mt-[20px]">总数 {{ packageItem.totalCount }}</div>
-            <div class="flex items-center gap-[36px] mt-[20px] w-full">
-              <template v-if="packageItem.sendStatusName == '已外送'">
-                <el-button @click="handleCancelPack(packageItem.packageNo)">
-                  <img :src="packageActionIcon" alt="" class="package-action-icon" />
-                  取消打包
-                </el-button>
-                <el-button @click="handleViewPackage(packageItem.packageNo)">
-                  <img :src="packageActionIcon" alt="" class="package-action-icon" />
-                  查看
-                </el-button>
-                <el-button type="primary" disabled class="!bg-[#b5c7ff] !border-[#b5c7ff] !text-[rgba(255,255,255,0.9)] !cursor-not-allowed">
-                  <img :src="outboundPackageIcon" alt="" class="package-action-icon" />
-                  外送此包裹
-                </el-button>
-              </template>
-              <template v-else>
-                <el-button @click="handleViewBarcode(packageItem.packageNo)">查看条码</el-button>
-                <el-button type="primary" @click="handleOutboundOnePackage(packageItem.packageNo)">
-                  <img :src="outboundPackageIcon" alt="" class="package-action-icon" />
-                  外送此包裹
-                </el-button>
-              </template>
+            <div class="package-count">总数 {{ packageItem.totalCount }}&nbsp;&nbsp;未外送 {{ getPackageUndeliveredCount(packageItem) }}</div>
+            <div class="package-card-actions">
+              <el-button @click="handleCancelPack(packageItem.packageNo)">取消打包</el-button>
+              <el-button type="primary" :disabled="packageItem.sendStatusName == '已外送'" :class="packageItem.sendStatusName == '已外送' ? '!bg-[#b5c7ff] !border-[#b5c7ff] !text-[rgba(255,255,255,0.9)] !cursor-not-allowed' : ''" @click="handleOutboundOnePackage(packageItem.packageNo)">
+                <img :src="outboundPackageIcon" alt="" class="package-action-icon" />
+                外送此包裹
+              </el-button>
             </div>
           </div>
         </div>
@@ -122,7 +104,6 @@ import ShowTable from "@/components/showTable/index.vue";
 import PackDialog from "./components/packDialog.vue";
 import DeliveryOrderDialog from "./components/deliveryOrderDialog.vue";
 import DialogThbb from "../ybqs/components/Dialog_thbb.vue";
-import packageActionIcon from "@/assets/svgicon/package_action.svg";
 import outboundPackageIcon from "@/assets/svgicon/outbound_package.svg";
 import { Search } from "@element-plus/icons-vue";
 import dayjs from "dayjs";
@@ -224,6 +205,11 @@ const currentPackageSamples = computed(() => {
 const currentPackageUndeliveredCount = computed(() => {
   return currentPackageSamples.value.filter((sampleItem) => sampleItem.sendStatusName != "已外送").length;
 });
+
+// 统计指定包裹中尚未外送的样本数量
+const getPackageUndeliveredCount = (packageItem) => {
+  return packageItem.samples.filter((sampleItem) => sampleItem.sendStatusName != "已外送").length;
+};
 
 // 查询按钮事件
 // 按筛选条件查询外送样本
@@ -392,6 +378,52 @@ onMounted(() => {
   border-radius: 12px;
   border: 1px solid #e7e7e7;
   background: #fff;
+}
+.package-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.package-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 14px;
+  line-height: 22px;
+}
+.package-status-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  color: #fff;
+  font-size: 14px;
+  line-height: 16px;
+}
+.package-status-sent {
+  background: #4bc89b;
+}
+.package-status-unsent {
+  background: #f59e0b;
+}
+.package-count {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  margin-top: 20px;
+  padding: 0 8px;
+  border: 1px solid #dcdfe6;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 14px;
+  line-height: 22px;
+}
+.package-card-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20px;
 }
 .ybws-table :deep(.el-table__header th.el-table__cell) {
   background: #f3f3f3;
