@@ -84,6 +84,7 @@
               </el-button>
             </div>
           </div>
+          <div v-if="!packageList.length" class="h-[120px] w-full flex items-center justify-center text-[14px] text-[rgba(0,0,0,0.4)]">暂无包裹</div>
         </div>
       </div>
       <div class="mt-[12px]">
@@ -118,8 +119,9 @@ import DeliveryOrderDialog from "./components/deliveryOrderDialog.vue";
 import DialogThbb from "../ybqs/components/Dialog_thbb.vue";
 import outboundPackageIcon from "@/assets/svgicon/outbound_package.svg";
 import { Search } from "@element-plus/icons-vue";
+import { ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
-import { ybws_getDeliveryList, ybws_getDeliveryPackageList } from "@/api/server/ybws/ybws";
+import { ybws_cancelDeliveryPackage, ybws_getDeliveryList, ybws_getDeliveryPackageList } from "@/api/server/ybws/ybws";
 
 // 获取当天查询时间范围
 const getDefaultDateRange = () => {
@@ -301,18 +303,24 @@ const handleOutboundSelectedPackages = () => {
   });
 };
 
-// 取消打包按钮事件
-// 取消单个包裹或勾选包裹的外送状态
-const handleCancelPack = (packageNo) => {
-  packageList.value.forEach((packageItem) => {
-    const needCancel = packageNo ? packageItem.packageNo == packageNo : packageItem.checked;
-    if (needCancel) {
-      packageItem.samples.forEach((sampleItem) => {
-        sampleItem.sendStatusName = "未外送";
-      });
-      packageItem.sendStatusName = "未外送";
-    }
-  });
+// 确认后取消指定包裹的打包状态
+const handleCancelPack = async (packageNo) => {
+  try {
+    await ElMessageBox.confirm("确认取消该包裹打包？", "提示", {
+      type: "warning",
+      confirmButtonText: "确定",
+      cancelButtonText: "取消"
+    });
+  } catch {
+    return;
+  }
+  const packageItem = packageList.value.find((item) => item.packageNo == packageNo);
+  const params = {
+    applyIds: packageItem.ids.map((item) => item.applyId),
+    deliveryIds: packageItem.ids.filter((item) => item.deliveryId).map((item) => item.deliveryId)
+  };
+  await ybws_cancelDeliveryPackage(params);
+  tableRef.value.getList();
 };
 
 // 查看包裹按钮事件

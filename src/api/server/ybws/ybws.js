@@ -28,6 +28,13 @@ export const ybws_saveDeliveryPackage = (data) => {
   });
 };
 
+// 取消包裹打包
+export const ybws_cancelDeliveryPackage = (data) => {
+  return http.request("post", "/delivery/packageCancel", {
+    data: data
+  });
+};
+
 // 查询运送单详情
 export const ybws_getDeliveryDeliveryList = (data) => {
   return http.request("post", "/delivery/deliveryList", {
