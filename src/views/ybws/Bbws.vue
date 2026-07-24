@@ -87,7 +87,7 @@
         </div>
       </div>
     </div>
-    <PackDialog ref="packDialogRef" @saved="() => tableRef.getList()" />
+    <PackDialog ref="packDialogRef" @saved="refreshLists" />
     <DeliveryOrderDialog ref="deliveryOrderDialogRef" />
     <DialogThbb ref="dialogThbbRef" @refresh="handleSearch" />
   </div>
@@ -118,6 +118,8 @@ const queryForm = ref({
 });
 const packageList = ref([]);
 const packageLoading = ref(false);
+const packageData = ref([]);
+const sampleRows = ref([]);
 const totalSampleNum = ref(0);
 const sampleNumMap = ref({});
 const selectedSampleRows = ref([]);
@@ -173,40 +175,63 @@ const packageSamples = computed(() => {
   return packageList.value.flatMap((packageItem) => packageItem.samples);
 });
 
-// 分别请求样本明细和包裹列表，包裹接口异常不影响样本表格
-const getListApi = async () => {
-  const params = {
+// 根据当前筛选条件生成样本和包裹接口共用的查询参数
+const getQueryParams = () => {
+  return {
     barCode: queryForm.value.keyword,
     startTime: queryForm.value.dateRange?.[0],
     endTime: queryForm.value.dateRange?.[1],
     isSend: queryForm.value.deliveryStatus
   };
+};
+
+// 将包裹接口返回的申请单与样本明细关联
+const syncPackageSamples = () => {
+  packageList.value = packageData.value.map((item) => {
+    return {
+      ...item,
+      checked: false,
+      samples: sampleRows.value.filter((sampleItem) => item.ids.some((idItem) => idItem.applyId == sampleItem.labApplyId && idItem.deliveryId == sampleItem.deliveryId))
+    };
+  });
+};
+
+// 单独请求包裹列表，包裹 loading 不阻塞样本表格
+const getPackageList = async (params) => {
+  packageLoading.value = true;
+  try {
+    const packageResponse = await ybws_getDeliveryPackageList(params);
+    packageData.value = packageResponse.data;
+    syncPackageSamples();
+  } finally {
+    packageLoading.value = false;
+  }
+};
+
+// 请求样本明细，供 ShowTable 使用
+const getListApi = async () => {
+  const params = getQueryParams();
   const sampleResponse = await ybws_getDeliveryList(params);
-  const samples = sampleResponse.data.vos;
+  sampleRows.value = sampleResponse.data.vos;
+  syncPackageSamples();
 
   totalSampleNum.value = sampleResponse.data.totalSampleNum;
   sampleNumMap.value = sampleResponse.data.sampleNumMap;
-  packageLoading.value = true;
-  ybws_getDeliveryPackageList(params).then((packageResponse) => {
-    packageList.value = packageResponse.data.map((item) => {
-      return {
-        ...item,
-        checked: false,
-        // 根据包裹返回的申请单与外送单标识，关联当前查询到的样本明细
-        samples: samples.filter((sampleItem) => item.ids.some((idItem) => idItem.applyId == sampleItem.labApplyId && idItem.deliveryId == sampleItem.deliveryId))
-      };
-    });
-  }).finally(() => {
-    packageLoading.value = false;
-  });
 
   return {
     ...sampleResponse,
     data: {
-      records: samples,
+      records: sampleRows.value,
       total: totalSampleNum.value
     }
   };
+};
+
+// 同时刷新样本表格和包裹卡片
+const refreshLists = () => {
+  const params = getQueryParams();
+  getPackageList(params);
+  tableRef.value.getList();
 };
 
 // 统计指定包裹中尚未外送的样本数量
@@ -217,7 +242,7 @@ const getPackageUndeliveredCount = (packageItem) => {
 // 查询按钮事件
 // 按筛选条件查询外送样本
 const handleSearch = () => {
-  tableRef.value.getList();
+  refreshLists();
 };
 
 // 重置按钮事件
@@ -229,7 +254,7 @@ const handleReset = () => {
     deliveryStatus: 0,
     inspectOrgCode: ""
   };
-  tableRef.value.getList();
+  refreshLists();
 };
 
 // 外送按钮事件
@@ -261,7 +286,7 @@ const handleCancelDelivery = async () => {
       });
     })
   );
-  tableRef.value.getList();
+  refreshLists();
 };
 
 // 表格多选事件，记录待打包样本
@@ -327,7 +352,7 @@ const handleCancelPack = async (packageNo) => {
     deliveryIds: packageItem.ids.filter((item) => item.deliveryId).map((item) => item.deliveryId)
   };
   await ybws_cancelDeliveryPackage(params);
-  tableRef.value.getList();
+  refreshLists();
 };
 
 // 外送单个包裹按钮事件
@@ -345,7 +370,7 @@ const handleOutboundOnePackage = (packageNo) => {
 // 组件初始化
 // 首次进入页面主动触发表格查询
 onMounted(() => {
-  tableRef.value.getList();
+  refreshLists();
 });
 </script>
 
