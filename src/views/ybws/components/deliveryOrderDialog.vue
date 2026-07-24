@@ -28,7 +28,7 @@
       </div>
       <el-empty v-if="displayPackageList.length === 0" v-loading="loading" description="暂无运送单数据" />
     </el-scrollbar>
-    <CustomForm class="delivery-order-required-form" :form-data="deliveryRequiredForm" :form-config="deliveryRequiredFormConfig" label-position="top" :gutter="12" />
+    <CustomForm ref="deliveryRequiredFormRef" class="delivery-order-required-form" :form-data="deliveryRequiredForm" :form-config="deliveryRequiredFormConfig" label-position="top" :gutter="12" />
     <template #footer>
       <div class="delivery-order-footer">
         <div class="delivery-order-actions">
@@ -53,6 +53,7 @@ const saveLoading = ref(false);
 const saveSendLoading = ref(false);
 const packageKeyword = ref("");
 const deliveryList = ref([]);
+const deliveryRequiredFormRef = ref();
 const deliveryRequiredForm = ref({
   inspectUserName: "",
   deliveryTime: ""
@@ -137,8 +138,14 @@ const getSaveParams = () => {
   });
 };
 
+// 校验送检人和送检时间后才允许提交运送单
+const validateDeliveryRequiredForm = async () => {
+  await deliveryRequiredFormRef.value.validate();
+};
+
 // 保存当前运送单，不变更外送状态
 const handleSave = async () => {
+  await validateDeliveryRequiredForm();
   saveLoading.value = true;
   try {
     await ybws_saveDelivery(getSaveParams());
@@ -151,6 +158,7 @@ const handleSave = async () => {
 
 // 保存当前运送单并确认外送
 const handleSaveSend = async () => {
+  await validateDeliveryRequiredForm();
   saveSendLoading.value = true;
   try {
     await ybws_saveDeliverySend(getSaveParams());
