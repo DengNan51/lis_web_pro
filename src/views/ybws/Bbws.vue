@@ -31,19 +31,11 @@
         </div>
         <div class="px-[8px] py-[4px] rounded-[4px] text-[14px] text-[rgba(0,0,0,0.9)] leading-[22px]">
           共计样本
-          <span class="text-[#3562ec]">{{ sampleTableData.length }}</span>
+          <span class="text-[#3562ec]">{{ totalSampleNum }}</span>
           例
-          <span class="ml-[12px]">
-            血液:
-            <span class="text-[#3562ec]">{{ sampleStats.blood }}</span>
-          </span>
-          <span class="ml-[12px]">
-            尿液:
-            <span class="text-[#3562ec]">{{ sampleStats.urine }}</span>
-          </span>
-          <span class="ml-[12px]">
-            大便:
-            <span class="text-[#3562ec]">{{ sampleStats.stool }}</span>
+          <span v-for="(sampleNum, sampleTypeName) in sampleNumMap" :key="sampleTypeName" class="ml-[12px]">
+            {{ sampleTypeName }}:
+            <span class="text-[#3562ec]">{{ sampleNum }}</span>
           </span>
         </div>
       </div>
@@ -144,7 +136,8 @@ const queryForm = ref({
   deliveryStatus: 0
 });
 const packageList = ref([]);
-const sampleTableData = ref([]);
+const totalSampleNum = ref(0);
+const sampleNumMap = ref({});
 const selectedSampleRows = ref([]);
 const currentPackageCode = ref("");
 const tableRef = ref();
@@ -181,7 +174,8 @@ const getListApi = async () => {
   const sampleResponse = await ybws_getDeliveryList(params);
   const samples = sampleResponse.data.vos;
 
-  sampleTableData.value = samples;
+  totalSampleNum.value = sampleResponse.data.totalSampleNum;
+  sampleNumMap.value = sampleResponse.data.sampleNumMap;
   ybws_getDeliveryPackageList(params).then((packageResponse) => {
     packageList.value = packageResponse.data.map((item) => {
       return {
@@ -199,7 +193,10 @@ const getListApi = async () => {
 
   return {
     ...sampleResponse,
-    data: samples
+    data: {
+      records: samples,
+      total: totalSampleNum.value
+    }
   };
 };
 
@@ -216,17 +213,6 @@ const currentPackageSamples = computed(() => {
 
 const currentPackageUndeliveredCount = computed(() => {
   return currentPackageSamples.value.filter((sampleItem) => sampleItem.sendStatusName != "已外送").length;
-});
-
-const sampleStats = computed(() => {
-  const blood = sampleTableData.value.filter((item) => item.sampleTypeName == "血液").length;
-  const urine = sampleTableData.value.filter((item) => item.sampleTypeName == "尿液").length;
-  const stool = sampleTableData.value.filter((item) => item.sampleTypeName == "大便").length;
-  return {
-    blood,
-    urine,
-    stool
-  };
 });
 
 // 查询按钮事件
