@@ -10,6 +10,10 @@
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">{{ dateRangeLabel }}</span>
         <el-date-picker v-model="queryForm.dateRange" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" />
       </div>
+      <div class="flex items-center gap-[8px] w-[200px]">
+        <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">检测机构</span>
+        <searchSelectVal v-model="queryForm.inspectOrgCode" placeholder="请选择" :httpFn="getInspectOrgSelectApi" class="flex-1" />
+      </div>
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
     </div>
@@ -86,6 +90,7 @@
 <script setup>
 import { ref, computed, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import PackDialog from "./components/packDialog.vue";
 import DeliveryOrderDialog from "./components/deliveryOrderDialog.vue";
 import DialogThbb from "../ybqs/components/Dialog_thbb.vue";
@@ -102,7 +107,8 @@ const getDefaultDateRange = () => {
 const queryForm = ref({
   keyword: "",
   dateRange: getDefaultDateRange(),
-  deliveryStatus: 0
+  deliveryStatus: 0,
+  inspectOrgCode: ""
 });
 const packageList = ref([]);
 const totalSampleNum = ref(0);
@@ -150,6 +156,11 @@ const sampleColumns = ref([
 const dateRangeLabel = computed(() => {
   return queryForm.value.deliveryStatus == 1 ? "外送时间" : "采样时间";
 });
+
+// 获取检测机构下拉选项，接口待接入
+const getInspectOrgSelectApi = async () => {
+  return { code: 0, data: [] };
+};
 
 // 分别请求样本明细和包裹列表，包裹接口异常不影响样本表格
 const getListApi = async () => {
@@ -201,7 +212,8 @@ const handleReset = () => {
   queryForm.value = {
     keyword: "",
     dateRange: getDefaultDateRange(),
-    deliveryStatus: 0
+    deliveryStatus: 0,
+    inspectOrgCode: ""
   };
   tableRef.value.getList();
 };
