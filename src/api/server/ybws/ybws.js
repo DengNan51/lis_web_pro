@@ -55,3 +55,17 @@ export const ybws_getDeliveryDeliveryList = (data) => {
     data: data
   });
 };
+
+// 保存外送单
+export const ybws_saveDelivery = (data) => {
+  return http.request("post", "/delivery/deliverySave", {
+    data: data
+  });
+};
+
+// 保存并确认外送
+export const ybws_saveDeliverySend = (data) => {
+  return http.request("post", "/delivery/deliverySaveSend", {
+    data: data
+  });
+};

@@ -88,7 +88,7 @@
       </div>
     </div>
     <PackDialog ref="packDialogRef" @saved="refreshLists" />
-    <DeliveryOrderDialog ref="deliveryOrderDialogRef" />
+    <DeliveryOrderDialog ref="deliveryOrderDialogRef" @saved="refreshLists" />
     <DialogThbb ref="dialogThbbRef" @refresh="handleSearch" />
   </div>
 </template>

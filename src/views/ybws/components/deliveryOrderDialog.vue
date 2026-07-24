@@ -33,8 +33,8 @@
       <div class="delivery-order-footer">
         <div class="delivery-order-actions">
           <el-button @click="handleSkip">取消</el-button>
-          <el-button type="primary">保存</el-button>
-          <el-button type="primary">保存并外送</el-button>
+          <el-button type="primary" :loading="saveLoading" @click="handleSave">保存</el-button>
+          <el-button type="primary" :loading="saveSendLoading" @click="handleSaveSend">保存并外送</el-button>
         </div>
       </div>
     </template>
@@ -43,11 +43,14 @@
 
 <script setup>
 import { computed, ref } from "vue";
-import { ybws_getDeliveryDeliveryList } from "@/api/server/ybws/ybws";
+import { ybws_getDeliveryDeliveryList, ybws_saveDelivery, ybws_saveDeliverySend } from "@/api/server/ybws/ybws";
 import CustomForm from "@/components/CustomForm/index.vue";
 
+const emit = defineEmits(["saved"]);
 const visible = ref(false);
 const loading = ref(false);
+const saveLoading = ref(false);
+const saveSendLoading = ref(false);
 const packageKeyword = ref("");
 const deliveryList = ref([]);
 const deliveryRequiredForm = ref({
@@ -121,6 +124,43 @@ const handleSearch = () => {
   packageKeyword.value = packageKeyword.value.trim();
 };
 
+// 按接口 DTO 组装当前运送单内每个包裹的外送信息
+const getSaveParams = () => {
+  return packageList.value.map((packageItem) => {
+    return {
+      packageNo: packageItem.packageNo,
+      sendOrgId: packageItem.deliveryInfo.sendOrgId,
+      deliveryWay: packageItem.deliveryInfo.deliveryWay,
+      deliveryCompany: packageItem.deliveryInfo.deliveryCompany,
+      deliveryCode: packageItem.deliveryInfo.deliveryCode
+    };
+  });
+};
+
+// 保存当前运送单，不变更外送状态
+const handleSave = async () => {
+  saveLoading.value = true;
+  try {
+    await ybws_saveDelivery(getSaveParams());
+    emit("saved");
+    visible.value = false;
+  } finally {
+    saveLoading.value = false;
+  }
+};
+
+// 保存当前运送单并确认外送
+const handleSaveSend = async () => {
+  saveSendLoading.value = true;
+  try {
+    await ybws_saveDeliverySend(getSaveParams());
+    emit("saved");
+    visible.value = false;
+  } finally {
+    saveSendLoading.value = false;
+  }
+};
+
 // 暂不填写，直接关闭运送单弹窗
 const handleSkip = () => {
   visible.value = false;
@@ -130,6 +170,8 @@ const handleSkip = () => {
 const handleClose = () => {
   packageKeyword.value = "";
   deliveryList.value = [];
+  saveLoading.value = false;
+  saveSendLoading.value = false;
   deliveryRequiredForm.value = {
     inspectUserName: "",
     deliveryTime: ""
