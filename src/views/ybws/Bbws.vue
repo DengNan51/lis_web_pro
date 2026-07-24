@@ -8,7 +8,7 @@
       </el-radio-group>
       <div class="flex items-center gap-[8px] w-[323px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">{{ dateRangeLabel }}</span>
-        <el-date-picker v-model="queryForm.dateRange" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" />
+        <el-date-picker v-model="queryForm.dateRange" :clearable="false" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" />
       </div>
       <div class="flex items-center gap-[8px] w-[200px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">检测机构</span>
@@ -176,8 +176,8 @@ const packageSamples = computed(() => {
 const getListApi = async () => {
   const params = {
     barCode: queryForm.value.keyword,
-    startTime: queryForm.value.dateRange[0],
-    endTime: queryForm.value.dateRange[1],
+    startTime: queryForm.value.dateRange?.[0],
+    endTime: queryForm.value.dateRange?.[1],
     isSend: queryForm.value.deliveryStatus
   };
   const sampleResponse = await ybws_getDeliveryList(params);
