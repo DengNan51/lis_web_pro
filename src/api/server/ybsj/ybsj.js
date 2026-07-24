@@ -83,6 +83,11 @@ export const ybsj_getPackageByBarcode = (data) => {
     params: data
   });
 };
+
+// 获取服务器时间
+export const ybsj_getServerTime = () => {
+  return http.request("get", "/system/dict/serverTime");
+};
 //样本送检-打包-查询已达包列表
 export const ybsj_getPackageList = (data) => {
   return http.request("post", "/labApply/packedList", {
