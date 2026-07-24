@@ -62,7 +62,7 @@
         <div class="flex items-center gap-[12px]">
           <div class="package-card p-[16px]" :class="packageItem.sendStatusName == '已外送' ? 'w-[412px]' : 'w-[298px]'" v-for="packageItem in packageList" :key="packageItem.packageNo">
             <div class="flex items-center justify-between">
-              <el-checkbox v-model="packageItem.checked">{{ packageItem.packageNo }}</el-checkbox>
+              <el-checkbox v-model="packageItem.checked" @change="handlePackageSelection(packageItem, $event)">{{ packageItem.packageNo }}</el-checkbox>
               <el-tag :type="packageItem.sendStatusName == '已外送' ? 'success' : 'warning'">{{ packageItem.sendStatusName }}</el-tag>
             </div>
             <div class="text-[14px] text-[rgba(0,0,0,0.6)] mt-[20px]">总数 {{ packageItem.totalCount }}</div>
@@ -190,7 +190,8 @@ const getListApi = async () => {
       return {
         ...item,
         checked: false,
-        samples: samples.filter((sampleItem) => item.labApplyIds.includes(sampleItem.labApplyId))
+        // 根据包裹返回的申请单与外送单标识，关联当前查询到的样本明细
+        samples: samples.filter((sampleItem) => item.ids.some((idItem) => idItem.applyId == sampleItem.labApplyId && idItem.deliveryId == sampleItem.deliveryId))
       };
     });
     if (packageList.value.length) {
@@ -250,6 +251,13 @@ const handleOutbound = () => {
 // 表格多选事件，记录待打包样本
 const handleSelectionChange = (rows) => {
   selectedSampleRows.value = rows;
+};
+
+// 包裹勾选状态同步到其包含的样本明细
+const handlePackageSelection = (packageItem, checked) => {
+  packageItem.samples.forEach((sampleItem) => {
+    tableRef.value.elTableRef.toggleRowSelection(sampleItem, checked);
+  });
 };
 
 // 外送打包按钮事件，传入待打包样本参数并立即打开弹窗
