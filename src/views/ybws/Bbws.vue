@@ -12,7 +12,7 @@
       </div>
       <div class="flex items-center gap-[8px] w-[200px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">检测机构</span>
-        <searchSelectVal v-model="queryForm.inspectOrgCode" placeholder="请选择" :httpFn="getInspectOrgSelectApi" class="flex-1" />
+        <searchSelectVal v-model="queryForm.inspectOrgCode" placeholder="请选择" :httpFn="getPrganizationPage" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="flex-1" />
       </div>
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
@@ -103,6 +103,7 @@ import { Search } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
 import { ybws_cancelDelivery, ybws_cancelDeliveryPackage, ybws_getDeliveryList, ybws_getDeliveryPackageList } from "@/api/server/ybws/ybws";
+import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 
 // 获取当天查询时间范围
 const getDefaultDateRange = () => {
@@ -164,11 +165,6 @@ const dateRangeLabel = computed(() => {
   return queryForm.value.deliveryStatus == 1 ? "外送时间" : "采样时间";
 });
 
-// 获取检测机构下拉选项，接口待接入
-const getInspectOrgSelectApi = async () => {
-  return { code: 0, data: [] };
-};
-
 // 将已勾选包裹的 ids 合并为底部横向条目
 const packageSamples = computed(() => {
   return packageList.value.filter((packageItem) => packageItem.checked).flatMap((packageItem) => packageItem.ids);
@@ -180,7 +176,8 @@ const getQueryParams = () => {
     barCode: queryForm.value.keyword,
     startTime: queryForm.value.dateRange?.[0],
     endTime: queryForm.value.dateRange?.[1],
-    isSend: queryForm.value.deliveryStatus
+    isSend: queryForm.value.deliveryStatus,
+    sendOrgId: queryForm.value.inspectOrgCode
   };
 };
 
