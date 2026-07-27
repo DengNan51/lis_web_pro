@@ -6,7 +6,7 @@
         <el-button type="primary" @click="handleSearch">查询</el-button>
       </div>
       <div class="pack-dialog-table">
-        <el-table v-loading="loading" :data="displayTableData" border height="560" class="pack-table">
+        <el-table v-loading="loading" :data="workingTableData" border height="560" class="pack-table">
           <el-table-column label="序号" width="62" align="center">
             <template #default="{ $index }">
               {{ $index + 1 }}
@@ -41,7 +41,8 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { ref } from "vue";
+import { ElMessage } from "element-plus";
 import { ybws_getDeliveryPackageQuery, ybws_getDeliveryPackageQueryByBar, ybws_saveDeliveryPackage } from "@/api/server/ybws/ybws";
 
 const emit = defineEmits(["saved"]);
@@ -71,16 +72,6 @@ const open = (payload = {}) => {
   getPackageSamples(payload.params);
 };
 
-// 弹窗展示数据，支持按条码过滤
-const displayTableData = computed(() => {
-  if (!barcodeKeyword.value) {
-    return workingTableData.value;
-  }
-  return workingTableData.value.filter((item) => {
-    return item.barCode && item.barCode.includes(barcodeKeyword.value);
-  });
-});
-
 // 按打包检索条码号查询样本
 const handleSearch = async () => {
   const packBarCode = barcodeKeyword.value.trim();
@@ -93,6 +84,17 @@ const handleSearch = async () => {
   loading.value = true;
   try {
     const response = await ybws_getDeliveryPackageQueryByBar({ packBarCode });
+    if (!response.data.length) {
+      ElMessage.warning("未查询到样本");
+      return;
+    }
+    const duplicateSample = response.data.find((sample) => {
+      return workingTableData.value.some((item) => item.barCode == sample.barCode);
+    });
+    if (duplicateSample) {
+      ElMessage.warning("该条码号样本已在列表中");
+      return;
+    }
     workingTableData.value = [...workingTableData.value, ...response.data];
     barcodeKeyword.value = "";
   } finally {
