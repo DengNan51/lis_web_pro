@@ -1,6 +1,6 @@
 <template>
   <el-dialog v-model="visible" title="运送单" width="1348px" class="delivery-order-dialog" @close="handleClose" destroy-on-close>
-    <div class="delivery-order-toolbar">
+    <div v-if="isOutbound" class="delivery-order-toolbar">
       <el-input v-model="packageKeyword" placeholder="扫包裹号/条码号" clearable class="w-[195px]" />
       <el-button type="primary">查询</el-button>
     </div>
@@ -55,6 +55,7 @@ const loading = ref(false);
 const saveLoading = ref(false);
 const saveSendLoading = ref(false);
 const packageKeyword = ref("");
+const isOutbound = ref(false);
 const deliveryList = ref([]);
 const deliveryRequiredFormRef = ref();
 const deliveryRequiredForm = ref({
@@ -132,9 +133,10 @@ const getServerTime = async () => {
   deliveryRequiredForm.value.deliveryTime = formatDeliveryTime(response.data);
 };
 
-// 打开弹窗并设置送检人和送检时间默认值
-const open = async (queryItems) => {
+// 打开弹窗并设置送检人、送检时间和外送操作标记
+const open = async (queryItems, outbound = false) => {
   deliveryRequiredForm.value.inspectUserName = ssoStore.ssoData?.data?.name;
+  isOutbound.value = outbound;
   await getServerTime();
   visible.value = true;
   getDeliveryList(queryItems);
@@ -196,6 +198,7 @@ const handleSkip = () => {
 // 弹窗关闭后清理内部查询状态
 const handleClose = () => {
   packageKeyword.value = "";
+  isOutbound.value = false;
   deliveryList.value = [];
   saveLoading.value = false;
   saveSendLoading.value = false;

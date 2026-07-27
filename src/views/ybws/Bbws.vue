@@ -272,7 +272,7 @@ const handleOutbound = () => {
       deliveryId: row.deliveryId
     };
   });
-  deliveryOrderDialogRef.value.open(params);
+  deliveryOrderDialogRef.value.open(params, true);
 };
 
 // 二次确认后取消已选样本的外送状态
