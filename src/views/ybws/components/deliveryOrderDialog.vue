@@ -1,11 +1,11 @@
 <template>
   <el-dialog v-model="visible" title="运送单" width="1348px" class="delivery-order-dialog" @close="handleClose" destroy-on-close>
     <div class="delivery-order-toolbar">
-      <el-input v-model="packageKeyword" placeholder="扫包裹号/条码号" clearable class="w-[195px]" @keyup.enter="handleSearch" />
-      <el-button type="primary" @click="handleSearch">查询</el-button>
+      <el-input v-model="packageKeyword" placeholder="扫包裹号/条码号" clearable class="w-[195px]" />
+      <el-button type="primary">查询</el-button>
     </div>
     <el-scrollbar max-height="80vh" class="delivery-order-content">
-      <div v-for="packageItem in displayPackageList" :key="packageItem.packageNo" class="delivery-package">
+      <div v-for="packageItem in packageList" :key="packageItem.packageNo" class="delivery-package">
         <div class="delivery-package-title">
           <el-tag :type="getSendStatusTagType(packageItem.deliveryInfo.sendStatus)" effect="dark" size="small">{{ getSendStatusLabel(packageItem.deliveryInfo.sendStatus) }}</el-tag>
           <span>包裹号:{{ packageItem.packageNo }}</span>
@@ -26,7 +26,7 @@
         </el-table>
         <CustomForm class="delivery-info-form" :form-data="packageItem.deliveryInfo" :form-config="deliveryInfoFormConfig" label-position="top" :gutter="16" />
       </div>
-      <el-empty v-if="displayPackageList.length === 0" v-loading="loading" description="暂无运送单数据" />
+      <el-empty v-if="packageList.length === 0" v-loading="loading" description="暂无运送单数据" />
     </el-scrollbar>
     <CustomForm ref="deliveryRequiredFormRef" class="delivery-order-required-form" :form-data="deliveryRequiredForm" :form-config="deliveryRequiredFormConfig" label-position="top" :gutter="12" />
     <template #footer>
@@ -111,14 +111,6 @@ const packageList = computed(() => {
   });
 });
 
-// 根据包裹号筛选已查询到的运送单
-const displayPackageList = computed(() => {
-  if (!packageKeyword.value) {
-    return packageList.value;
-  }
-  return packageList.value.filter((item) => item.packageNo && item.packageNo.includes(packageKeyword.value));
-});
-
 // 使用外送查询参数数组查询勾选样本对应的运送单
 const getDeliveryList = async (queryItems) => {
   loading.value = true;
@@ -146,11 +138,6 @@ const open = async (queryItems) => {
   await getServerTime();
   visible.value = true;
   getDeliveryList(queryItems);
-};
-
-// 查询按钮事件，筛选由计算属性自动完成
-const handleSearch = () => {
-  packageKeyword.value = packageKeyword.value.trim();
 };
 
 // 按接口 DTO 组装外送保存参数
