@@ -56,6 +56,13 @@ export const ybws_getDeliveryDeliveryList = (data) => {
   });
 };
 
+// 根据条码号查询并添加运送单
+export const ybws_getDeliveryDeliveryListAdd = (data) => {
+  return http.request("post", "/delivery/deliveryListAdd", {
+    data: data
+  });
+};
+
 // 保存外送单
 export const ybws_saveDelivery = (data) => {
   return http.request("post", "/delivery/deliverySave", {

@@ -1,8 +1,8 @@
 <template>
   <el-dialog v-model="visible" title="运送单" width="1348px" class="delivery-order-dialog" @close="handleClose" destroy-on-close>
     <div v-if="isOutbound" class="delivery-order-toolbar">
-      <el-input v-model="packageKeyword" placeholder="扫包裹号/条码号" clearable class="w-[195px]" />
-      <el-button type="primary">查询</el-button>
+      <el-input v-model="packageKeyword" placeholder="扫包裹号/条码号" clearable class="w-[195px]" @keyup.enter="handlePackageQuery" />
+      <el-button type="primary" @click="handlePackageQuery">查询</el-button>
     </div>
     <el-scrollbar max-height="80vh" class="delivery-order-content">
       <div v-for="packageItem in packageList" :key="packageItem.packageNo" class="delivery-package">
@@ -44,7 +44,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import dayjs from "dayjs";
-import { ybws_getDeliveryDeliveryList, ybws_saveDelivery, ybws_saveDeliverySend } from "@/api/server/ybws/ybws";
+import { ybws_getDeliveryDeliveryList, ybws_getDeliveryDeliveryListAdd, ybws_saveDelivery, ybws_saveDeliverySend } from "@/api/server/ybws/ybws";
 import { ybsj_getServerTime } from "@/api/server/ybsj/ybsj.js";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { useSso } from "@/stores/sso.js";
@@ -122,6 +122,19 @@ const getDeliveryList = async (queryItems) => {
         ...deliveryItem
       };
     });
+  } finally {
+    loading.value = false;
+  }
+};
+
+// 根据输入条码查询并追加运送单数据
+const handlePackageQuery = async () => {
+  loading.value = true;
+  try {
+    const response = await ybws_getDeliveryDeliveryListAdd({
+      barCode: packageKeyword.value
+    });
+    deliveryList.value.push(...response.data);
   } finally {
     loading.value = false;
   }
