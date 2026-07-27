@@ -30,7 +30,7 @@
         </div>
         <div class="sample-statistics">
           <span v-for="(sampleNum, sampleTypeName) in sampleNumMap" :key="sampleTypeName" class="sample-stat-item">
-            <i class="sample-stat-mark"></i>
+            <!--<i class="sample-stat-mark"></i>-->
             {{ sampleTypeName }} {{ sampleNum }}
           </span>
         </div>
