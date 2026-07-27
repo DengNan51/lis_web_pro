@@ -7,7 +7,7 @@
         <el-radio :value="1">已签收</el-radio>
       </el-radio-group>
       <div class="flex items-center gap-[8px] w-[323px]">
-        <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">签收时间</span>
+        <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">{{ dateRangeLabel }}</span>
         <el-date-picker v-model="queryForm.dateRange" :clearable="false" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" />
       </div>
       <div class="flex items-center gap-[8px] w-[200px]">
@@ -43,6 +43,7 @@
           </template>
           <template #urgentFlag="{ row }">
             <el-tag v-if="row.urgentFlag == 1" type="danger" effect="dark" size="small">急</el-tag>
+            <span v-else></span>
           </template>
         </ShowTable>
       </div>
@@ -81,10 +82,12 @@
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
+import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
 
 const getDefaultDateRange = () => {
-  return ["2022-10-24", "2022-11-15"];
+  const today = dayjs().format("YYYY-MM-DD");
+  return [today, today];
 };
 
 const queryForm = ref({
@@ -158,9 +161,25 @@ const handoverTableData = computed(() => {
   });
 });
 
+// 根据签收状态切换日期筛选字段
+const dateRangeLabel = computed(() => {
+  return queryForm.value.receiveStatus == 0 ? "外送时间" : "签收时间";
+});
+
+// 根据签收状态及对应日期范围筛选样本
+const visibleTableData = computed(() => {
+  const timeProp = queryForm.value.receiveStatus == 0 ? "deliveryTime" : "deliverySignTime";
+  const [startDate, endDate] = queryForm.value.dateRange;
+  return handoverTableData.value.filter((sampleItem) => {
+    const isReceived = sampleItem.statusName == "已签收";
+    const sampleDate = sampleItem[timeProp].slice(0, 10);
+    return isReceived == Boolean(queryForm.value.receiveStatus) && sampleDate >= startDate && sampleDate <= endDate;
+  });
+});
+
 // 按样本类型汇总顶部统计数据
 const sampleNumMap = computed(() => {
-  return handoverTableData.value.reduce((result, sampleItem) => {
+  return visibleTableData.value.reduce((result, sampleItem) => {
     const sampleTypeName = sampleItem.sampleTypeName || "其他";
     result[sampleTypeName] = (result[sampleTypeName] || 0) + 1;
     return result;
@@ -177,8 +196,8 @@ const getListApi = () => {
   return Promise.resolve({
     code: 0,
     data: {
-      records: handoverTableData.value,
-      total: handoverTableData.value.length
+      records: visibleTableData.value,
+      total: visibleTableData.value.length
     }
   });
 };
