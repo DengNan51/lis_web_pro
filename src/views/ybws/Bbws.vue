@@ -282,12 +282,22 @@ const handleCancelDelivery = async () => {
   if (!deliveryRows.length) {
     return;
   }
+  let cancelReason = "";
   try {
-    await ElMessageBox.confirm("确认取消选中样本的外送？", "提示", {
+    const { value } = await ElMessageBox.prompt("确认取消选中样本的外送？", "提示", {
       type: "warning",
       confirmButtonText: "确定",
-      cancelButtonText: "取消"
+      cancelButtonText: "取消",
+      inputType: "textarea",
+      inputPlaceholder: "请输入取消原因",
+      inputValidator: (value) => {
+        if (!value.trim()) {
+          return "请输入取消原因";
+        }
+        return true;
+      }
     });
+    cancelReason = value.trim();
   } catch {
     return;
   }
@@ -295,7 +305,8 @@ const handleCancelDelivery = async () => {
     deliveryRows.map((row) => {
       return ybws_cancelDelivery({
         applyId: row.labApplyId,
-        deliveryId: row.deliveryId
+        deliveryId: row.deliveryId,
+        cancelReason: cancelReason
       });
     })
   );
