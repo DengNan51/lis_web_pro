@@ -136,7 +136,9 @@ import shenheImg from "@/assets/image/ybcl_view/topIcons/审核.svg";
 import qxcquerenImg from "@/assets/image/ybcl_view/topIcons/取消确认.svg";
 //图片取消审核
 import qxcshenheImg from "@/assets/image/ybcl_view/topIcons/取消确认.svg";
-//图片打印预览
+//图片预览
+import yulanImg from "@/assets/image/ybcl_view/topIcons/预览.svg";
+//图片打印
 import yuanyinImg from "@/assets/image/ybcl_view/topIcons/预览打印.svg";
 //图片样本处理
 import ybclImg from "@/assets/image/ybcl_view/topIcons/样本处理.svg";
@@ -305,10 +307,16 @@ const btnConfig = computed(() => {
       onClick: () => handleAction("取消审核")
     },
     {
-      label: "打印预览",
+      label: "预览",
+      plain: true,
+      url: yulanImg,
+      onClick: () => handleAction("预览")
+    },
+    {
+      label: "打印",
       plain: true,
       url: yuanyinImg,
-      onClick: () => handleAction("打印预览")
+      onClick: () => handleAction("打印")
     },
     {
       label: "样本处理",
@@ -1512,6 +1520,50 @@ const handlePrintPreview = async () => {
   }
 };
 
+const handleReportPrint = async () => {
+  if (!leftClickSampleData.value) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  const sampleData = leftClickSampleData.value;
+  const previewDecision = getReportPreviewDecision(sampleData);
+
+  if (!previewDecision.canPrint) {
+    ElMessage.warning("当前样本未审核或不允许生成报告，不能打印");
+    return;
+  }
+
+  try {
+    if (previewDecision.shouldGenerateReport) {
+      const { reportUrl } = await resolvePrintPreviewReportUrl(sampleData, {
+        openTemplatePrint
+      });
+      leftClickSampleData.value.reportUrl = reportUrl;
+    }
+
+    const printReport = await resolvePrintableReportUrl(sampleData, {
+      generateLandscapePrint
+    });
+
+    if (leftClickSampleData.value?.id == sampleData?.id) {
+      leftClickSampleData.value.printReportUrl = printReport.printReportUrl;
+      if (printReport.reportUrl) {
+        leftClickSampleData.value.reportUrl = printReport.reportUrl;
+      }
+    }
+
+    if (typeof imagePrintRef.value?.printPdfByService !== "function") {
+      throw new Error("打印组件未初始化");
+    }
+
+    await imagePrintRef.value.printPdfByService([printReport.printReportUrl]);
+  } catch (error) {
+    console.error("报告打印失败:", error);
+    ElMessage.error(error?.message || "报告打印失败");
+  }
+};
+
 /**
  * 批量打印预览（多选场景示例）
  * 可以在需要的地方调用此方法
@@ -1612,6 +1664,8 @@ const handleAction = (action) => {
     审核: handleAudit,
     取消确认: handleCancelConfirm,
     取消审核: handleCancelAudit,
+    预览: handlePrintPreview,
+    打印: handleReportPrint,
     打印预览: handlePrintPreview,
     常规转质控: handleConvertToQC,
     稀释样本结果: handleDilution,
