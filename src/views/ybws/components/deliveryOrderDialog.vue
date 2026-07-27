@@ -126,8 +126,7 @@ const getDeliveryList = async (queryItems) => {
     const response = await ybws_getDeliveryDeliveryList(queryItems);
     deliveryList.value = response.data.map((deliveryItem) => {
       return {
-        ...deliveryItem,
-        deliveryWay: Number(deliveryItem.deliveryWay)
+        ...deliveryItem
       };
     });
   } finally {
