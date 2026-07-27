@@ -525,16 +525,17 @@ const formConfig = computed(() => {
     },
     // 民族
     {
-      type: "select",
+      type: "select-pinyin",
       label: "民族",
       labelPosition: "left",
       prop: "nation",
       span: 24,
-      options: LOCAL_DICTS.NATION_LIST || [],
+      options: dicts.value.nation || [],
       attrs: {
+        filterable: true,
         placeholder: "",
         clearable: true,
-        labelKey: "label",
+        labelKey: "name",
         valueKey: "value",
         disabled: disabled
       }
