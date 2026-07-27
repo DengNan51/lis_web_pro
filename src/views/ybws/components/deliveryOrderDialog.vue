@@ -73,9 +73,9 @@ const deliveryWayOptions = [
   { label: "自行配送", value: 2 }
 ];
 
-// 送检时间统一精确到分钟，保证显示值和提交值一致
+// 送检时间统一精确到秒，保证显示值和提交值一致
 const formatDeliveryTime = (deliveryTime) => {
-  return deliveryTime ? dayjs(deliveryTime).format("YYYY-MM-DD HH:mm") : "";
+  return deliveryTime ? dayjs(deliveryTime).format("YYYY-MM-DD HH:mm:ss") : "";
 };
 
 // 外送状态按接口状态值转换为页面展示文案
@@ -101,7 +101,7 @@ const deliveryInfoFormConfig = [
 // 运送单必填信息表单配置，仅用于界面展示
 const deliveryRequiredFormConfig = [
   { type: "input", label: "送检人", prop: "inspectUserName", span: 12, rules: [{ required: true, message: "请选择送检人", trigger: "blur" }], attrs: { placeholder: "请选择送检人" } },
-  { type: "date", label: "送检时间", prop: "deliveryTime", span: 12, rules: [{ required: true, message: "请选择送检时间", trigger: "change" }], attrs: { type: "datetime", placeholder: "请选择送检时间", format: "YYYY-MM-DD HH:mm", valueFormat: "YYYY-MM-DD HH:mm" } }
+  { type: "date", label: "送检时间", prop: "deliveryTime", span: 12, rules: [{ required: true, message: "请选择送检时间", trigger: "change" }], attrs: { type: "datetime", placeholder: "请选择送检时间", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss" } }
 ];
 
 // 将接口中的外送单条码明细按包裹号分组，供弹窗逐包裹展示
