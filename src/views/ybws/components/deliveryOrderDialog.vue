@@ -50,7 +50,7 @@ import CustomForm from "@/components/CustomForm/index.vue";
 import { useSso } from "@/stores/sso.js";
 import { ElMessage } from "element-plus";
 
-const emit = defineEmits(["saved"]);
+const emit = defineEmits(["saved", "refresh"]);
 const visible = ref(false);
 const loading = ref(false);
 const queryLoading = ref(false);
@@ -58,6 +58,7 @@ const saveLoading = ref(false);
 const saveSendLoading = ref(false);
 const packageKeyword = ref("");
 const isOutbound = ref(false);
+const needRefreshOnClose = ref(false);
 const deliveryList = ref([]);
 const deliveryRequiredFormRef = ref();
 const deliveryRequiredForm = ref({
@@ -176,6 +177,7 @@ const handlePackageQuery = async () => {
     const response = await ybws_getDeliveryDeliveryListAdd({
       barCode: packageKeyword.value
     });
+    needRefreshOnClose.value = true;
     const mergeResult = mergeDeliveryList(response.data);
     if (mergeResult.hasDuplicate) {
       ElMessage.warning("存在重复数据，已自动去重");
@@ -228,6 +230,7 @@ const handleSave = async () => {
   saveLoading.value = true;
   try {
     await ybws_saveDelivery(getSaveParams());
+    needRefreshOnClose.value = false;
     emit("saved");
     visible.value = false;
   } finally {
@@ -241,6 +244,7 @@ const handleSaveSend = async () => {
   saveSendLoading.value = true;
   try {
     await ybws_saveDeliverySend(getSaveParams());
+    needRefreshOnClose.value = false;
     emit("saved");
     visible.value = false;
   } finally {
@@ -255,8 +259,12 @@ const handleSkip = () => {
 
 // 弹窗关闭后清理内部查询状态
 const handleClose = () => {
+  if (needRefreshOnClose.value) {
+    emit("refresh");
+  }
   packageKeyword.value = "";
   isOutbound.value = false;
+  needRefreshOnClose.value = false;
   deliveryList.value = [];
   queryLoading.value = false;
   saveLoading.value = false;
