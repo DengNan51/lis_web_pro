@@ -122,7 +122,7 @@ const packageList = ref([
 ]);
 const receiveColumns = ref([
   { prop: "statusName", label: "状态", width: 95, align: "center" },
-  { prop: "packageNo", label: "包裹号", width: 126 },
+  { prop: "packageNo", label: "包裹号", width: 150 },
   { prop: "patientName", label: "患者姓名", width: 172 },
   { prop: "patientSexName", label: "性别", width: 88 },
   { prop: "age", label: "年龄", width: 81 },
