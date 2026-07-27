@@ -76,6 +76,7 @@
         </div>
       </div>
     </div>
+    <ManualDistributionDialog ref="manualDistributionDialogRef" />
   </div>
 </template>
 
@@ -84,6 +85,7 @@ import { computed, onMounted, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
+import ManualDistributionDialog from "./components/manualDistributionDialog.vue";
 
 const getDefaultDateRange = () => {
   const today = dayjs().format("YYYY-MM-DD");
@@ -98,6 +100,7 @@ const queryForm = ref({
 });
 const tableRef = ref();
 const selectedSampleRows = ref([]);
+const manualDistributionDialogRef = ref();
 const packageList = ref([
   {
     packageNo: "PKG-001",
@@ -242,7 +245,7 @@ const handleConfirmSign = () => {
 
 // 分发操作入口
 const handleDistribution = () => {
-  console.log("分发", selectedSampleRows.value);
+  manualDistributionDialogRef.value.open(selectedSampleRows.value);
 };
 
 // 重打条码操作入口
