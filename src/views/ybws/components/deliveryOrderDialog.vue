@@ -2,7 +2,7 @@
   <el-dialog v-model="visible" title="运送单" width="1348px" class="delivery-order-dialog" @close="handleClose" destroy-on-close>
     <div v-if="isOutbound" class="delivery-order-toolbar">
       <el-input v-model="packageKeyword" placeholder="扫包裹号/条码号" clearable class="w-[195px]" @keyup.enter="handlePackageQuery" />
-      <el-button type="primary" @click="handlePackageQuery">查询</el-button>
+      <el-button type="primary" :loading="queryLoading" @click="handlePackageQuery">查询</el-button>
     </div>
     <el-scrollbar max-height="500px" class="delivery-order-content">
       <div v-for="packageItem in packageList" :key="packageItem.packageNo" class="delivery-package">
@@ -48,10 +48,12 @@ import { ybws_getDeliveryDeliveryList, ybws_getDeliveryDeliveryListAdd, ybws_sav
 import { ybsj_getServerTime } from "@/api/server/ybsj/ybsj.js";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { useSso } from "@/stores/sso.js";
+import { ElMessage } from "element-plus";
 
 const emit = defineEmits(["saved"]);
 const visible = ref(false);
 const loading = ref(false);
+const queryLoading = ref(false);
 const saveLoading = ref(false);
 const saveSendLoading = ref(false);
 const packageKeyword = ref("");
@@ -127,16 +129,59 @@ const getDeliveryList = async (queryItems) => {
   }
 };
 
+// 追加运送单数据时，按包裹号和条码号去重，避免重复扫描后出现重复数据
+const mergeDeliveryList = (appendList) => {
+  let hasDuplicate = false;
+  const packageMap = new Map(
+    deliveryList.value.map((deliveryItem) => {
+      return [
+        deliveryItem.packageNo,
+        {
+          ...deliveryItem,
+          barCodeDetails: [...deliveryItem.barCodeDetails]
+        }
+      ];
+    })
+  );
+  appendList.forEach((deliveryItem) => {
+    const currentDeliveryItem = packageMap.get(deliveryItem.packageNo);
+    if (!currentDeliveryItem) {
+      packageMap.set(deliveryItem.packageNo, {
+        ...deliveryItem,
+        barCodeDetails: [...deliveryItem.barCodeDetails]
+      });
+      return;
+    }
+    const sampleBarCodeList = currentDeliveryItem.barCodeDetails.map((sampleItem) => sampleItem.barCode);
+    const appendSampleList = deliveryItem.barCodeDetails.filter((sampleItem) => {
+      return !sampleBarCodeList.includes(sampleItem.barCode);
+    });
+    hasDuplicate = hasDuplicate || appendSampleList.length != deliveryItem.barCodeDetails.length;
+    packageMap.set(deliveryItem.packageNo, {
+      ...currentDeliveryItem,
+      ...deliveryItem,
+      barCodeDetails: [...currentDeliveryItem.barCodeDetails, ...appendSampleList]
+    });
+  });
+  deliveryList.value = Array.from(packageMap.values());
+  return {
+    hasDuplicate
+  };
+};
+
 // 根据输入条码查询并追加运送单数据
 const handlePackageQuery = async () => {
-  loading.value = true;
+  queryLoading.value = true;
   try {
     const response = await ybws_getDeliveryDeliveryListAdd({
       barCode: packageKeyword.value
     });
-    deliveryList.value.push(...response.data);
+    const mergeResult = mergeDeliveryList(response.data);
+    if (mergeResult.hasDuplicate) {
+      ElMessage.warning("存在重复数据，已自动去重");
+    }
   } finally {
-    loading.value = false;
+    queryLoading.value = false;
   }
 };
 
@@ -213,6 +258,7 @@ const handleClose = () => {
   packageKeyword.value = "";
   isOutbound.value = false;
   deliveryList.value = [];
+  queryLoading.value = false;
   saveLoading.value = false;
   saveSendLoading.value = false;
   deliveryRequiredForm.value = {
