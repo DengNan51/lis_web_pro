@@ -58,7 +58,7 @@ const returnColumns = ref([
   { prop: "returnTypeName", label: "退回类型", width: 120 },
   { prop: "returnReason", label: "退回原因", minWidth: 140, showOverflowTooltip: true },
   { prop: "returnOpinion", label: "处理意见", minWidth: 140, showOverflowTooltip: true },
-  { prop: "packageNo", label: "包裹号", width: 126 },
+  { prop: "packageNo", label: "包裹号", width: 150 },
   { prop: "patientName", label: "患者姓名", width: 172 },
   { prop: "patientSexName", label: "性别", width: 88 },
   { prop: "age", label: "年龄", width: 81 },

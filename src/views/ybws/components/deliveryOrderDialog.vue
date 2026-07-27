@@ -7,7 +7,7 @@
     <el-scrollbar max-height="80vh" class="delivery-order-content">
       <div v-for="packageItem in displayPackageList" :key="packageItem.packageNo" class="delivery-package">
         <div class="delivery-package-title">
-          <el-tag :type="packageItem.deliveryInfo.sendStatusName == '已外送' ? 'success' : 'primary'" effect="dark" size="small">{{ packageItem.deliveryInfo.sendStatusName }}</el-tag>
+          <el-tag :type="getSendStatusTagType(packageItem.deliveryInfo.sendStatus)" effect="dark" size="small">{{ getSendStatusLabel(packageItem.deliveryInfo.sendStatus) }}</el-tag>
           <span>包裹号:{{ packageItem.packageNo }}</span>
           <span>样本数:{{ packageItem.samples.length }}</span>
         </div>
@@ -43,8 +43,11 @@
 
 <script setup>
 import { computed, ref } from "vue";
+import dayjs from "dayjs";
 import { ybws_getDeliveryDeliveryList, ybws_saveDelivery, ybws_saveDeliverySend } from "@/api/server/ybws/ybws";
+import { ybsj_getServerTime } from "@/api/server/ybsj/ybsj.js";
 import CustomForm from "@/components/CustomForm/index.vue";
+import { useSso } from "@/stores/sso.js";
 
 const emit = defineEmits(["saved"]);
 const visible = ref(false);
@@ -58,41 +61,54 @@ const deliveryRequiredForm = ref({
   inspectUserName: "",
   deliveryTime: ""
 });
+const ssoStore = useSso();
+
+// 运送方式固定选项，按接口要求提交编码值
+const deliveryWayOptions = [
+  { label: "快递配送", value: 1 },
+  { label: "自行配送", value: 2 }
+];
+
+// 送检时间统一精确到分钟，保证显示值和提交值一致
+const formatDeliveryTime = (deliveryTime) => {
+  return deliveryTime ? dayjs(deliveryTime).format("YYYY-MM-DD HH:mm") : "";
+};
+
+// 外送状态按接口状态值转换为页面展示文案
+const getSendStatusLabel = (sendStatus) => {
+  return sendStatus == 1 ? "已外送" : "未外送";
+};
+
+// 外送状态标签颜色与接口状态值保持一致
+const getSendStatusTagType = (sendStatus) => {
+  return sendStatus == 1 ? "success" : "primary";
+};
 
 // 运送信息表单配置，仅用于只读展示接口数据
 const deliveryInfoFormConfig = [
   { type: "input", label: "外送机构", prop: "sendOrgName", span: 8, attrs: { disabled: true } },
-  { type: "input", label: "运送方式", prop: "deliveryWayName", span: 8, attrs: {} },
+  { type: "select", label: "运送方式", prop: "deliveryWay", span: 8, options: deliveryWayOptions, attrs: { placeholder: "请选择运送方式" } },
   { type: "input", label: "快递单号", prop: "deliveryCode", span: 8, attrs: {} },
   { type: "input", label: "快递公司", prop: "deliveryCompany", span: 8, attrs: { disabled: true } },
   { type: "input", label: "签收时间", prop: "deliverySignTime", span: 8, attrs: { disabled: true } },
-  { type: "input", label: "签收人", prop: "deliverySignUserId", span: 8, attrs: { disabled: true } }
+  { type: "input", label: "签收人", prop: "deliverySignUserName", span: 8, attrs: { disabled: true } }
 ];
 
 // 运送单必填信息表单配置，仅用于界面展示
 const deliveryRequiredFormConfig = [
   { type: "input", label: "送检人", prop: "inspectUserName", span: 12, rules: [{ required: true, message: "请选择送检人", trigger: "blur" }], attrs: { placeholder: "请选择送检人" } },
-  { type: "date", label: "送检时间", prop: "deliveryTime", span: 12, rules: [{ required: true, message: "请选择送检时间", trigger: "change" }], attrs: { type: "datetime", placeholder: "请选择送检时间" } }
+  { type: "date", label: "送检时间", prop: "deliveryTime", span: 12, rules: [{ required: true, message: "请选择送检时间", trigger: "change" }], attrs: { type: "datetime", placeholder: "请选择送检时间", format: "YYYY-MM-DD HH:mm", valueFormat: "YYYY-MM-DD HH:mm" } }
 ];
 
 // 将接口中的外送单条码明细按包裹号分组，供弹窗逐包裹展示
 const packageList = computed(() => {
-  const packages = [];
-  deliveryList.value?.forEach((deliveryItem) => {
-    deliveryItem.barCodeDetails.forEach((sampleItem) => {
-      let packageItem = packages.find((item) => item.packageNo == sampleItem.packageNo);
-      if (!packageItem) {
-        packageItem = {
-          packageNo: sampleItem.packageNo,
-          samples: [],
-          deliveryInfo: deliveryItem
-        };
-        packages.push(packageItem);
-      }
-      packageItem.samples.push(sampleItem);
-    });
+  return deliveryList.value.map((deliveryItem) => {
+    return {
+      packageNo: deliveryItem.packageNo,
+      samples: deliveryItem.barCodeDetails,
+      deliveryInfo: deliveryItem
+    };
   });
-  return packages;
 });
 
 // 根据包裹号筛选已查询到的运送单
@@ -108,14 +124,27 @@ const getDeliveryList = async (queryItems) => {
   loading.value = true;
   try {
     const response = await ybws_getDeliveryDeliveryList(queryItems);
-    deliveryList.value = response.data;
+    deliveryList.value = response.data.map((deliveryItem) => {
+      return {
+        ...deliveryItem,
+        deliveryWay: Number(deliveryItem.deliveryWay)
+      };
+    });
   } finally {
     loading.value = false;
   }
 };
 
-// 打开弹窗并传入外送查询参数数组
-const open = (queryItems) => {
+// 获取服务器时间作为送检时间默认值
+const getServerTime = async () => {
+  const response = await ybsj_getServerTime();
+  deliveryRequiredForm.value.deliveryTime = formatDeliveryTime(response.data);
+};
+
+// 打开弹窗并设置送检人和送检时间默认值
+const open = async (queryItems) => {
+  deliveryRequiredForm.value.inspectUserName = ssoStore.ssoData?.data?.name;
+  await getServerTime();
   visible.value = true;
   getDeliveryList(queryItems);
 };
@@ -125,17 +154,21 @@ const handleSearch = () => {
   packageKeyword.value = packageKeyword.value.trim();
 };
 
-// 按接口 DTO 组装当前运送单内每个包裹的外送信息
+// 按接口 DTO 组装外送保存参数
 const getSaveParams = () => {
-  return packageList.value.map((packageItem) => {
-    return {
-      packageNo: packageItem.packageNo,
-      sendOrgId: packageItem.deliveryInfo.sendOrgId,
-      deliveryWay: packageItem.deliveryInfo.deliveryWay,
-      deliveryCompany: packageItem.deliveryInfo.deliveryCompany,
-      deliveryCode: packageItem.deliveryInfo.deliveryCode
-    };
-  });
+  return {
+    dtos: packageList.value.map((packageItem) => {
+      return {
+        packageNo: packageItem.packageNo,
+        sendOrgId: packageItem.deliveryInfo.sendOrgId,
+        deliveryWay: packageItem.deliveryInfo.deliveryWay,
+        deliveryCompany: packageItem.deliveryInfo.deliveryCompany,
+        deliveryCode: packageItem.deliveryInfo.deliveryCode
+      };
+    }),
+    deliveryUser: deliveryRequiredForm.value.inspectUserName,
+    deliveryTime: formatDeliveryTime(deliveryRequiredForm.value.deliveryTime)
+  };
 };
 
 // 校验送检人和送检时间后才允许提交运送单

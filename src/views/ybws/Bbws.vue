@@ -208,10 +208,13 @@ const getPackageList = async (params) => {
 };
 
 // 请求样本明细，供 ShowTable 使用
-const getListApi = async () => {
-  const params = getQueryParams();
+const getListApi = async (pagination) => {
+  const params = {
+    ...getQueryParams(),
+    ...pagination
+  };
   const sampleResponse = await ybws_getDeliveryList(params);
-  sampleRows.value = sampleResponse.data.vos;
+  sampleRows.value = sampleResponse.data.vos.records;
   syncPackageSamples();
 
   totalSampleNum.value = sampleResponse.data.totalSampleNum;
@@ -221,7 +224,7 @@ const getListApi = async () => {
     ...sampleResponse,
     data: {
       records: sampleRows.value,
-      total: totalSampleNum.value
+      total: sampleResponse.data.vos.total
     }
   };
 };
