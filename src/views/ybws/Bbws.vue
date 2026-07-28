@@ -64,7 +64,7 @@
             </div>
             <div class="package-card-actions">
               <el-button class="w-[88px]" @click="handleCancelPack(packageItem.packageNo)">取消打包</el-button>
-              <el-button type="primary" class="w-[102px]" :disabled="packageItem.sendStatusName == '已外送'" @click="handleOutboundOnePackage(packageItem.packageNo)">外送</el-button>
+              <el-button type="primary" class="w-[102px]" @click="handleOutboundOnePackage(packageItem.packageNo)">外送</el-button>
             </div>
           </div>
           <div v-if="!packageList.length" class="h-[150px] w-full flex items-center justify-center text-[14px] text-[rgba(0,0,0,0.4)]">暂无包裹</div>
@@ -432,6 +432,11 @@ const handleReturnSample = () => {
 
 // 确认后取消指定包裹的打包状态
 const handleCancelPack = async (packageNo) => {
+  const packageItem = packageList.value.find((item) => item.packageNo == packageNo);
+  if (packageItem.sendStatusName == "已外送") {
+    ElMessage.warning("已外送的包裹不能取消打包");
+    return;
+  }
   try {
     await ElMessageBox.confirm("确认取消该包裹打包？", "提示", {
       type: "warning",
@@ -441,7 +446,6 @@ const handleCancelPack = async (packageNo) => {
   } catch {
     return;
   }
-  const packageItem = packageList.value.find((item) => item.packageNo == packageNo);
   const params = {
     applyIds: packageItem.ids.map((item) => item.applyId),
     deliveryIds: packageItem.ids.filter((item) => item.deliveryId).map((item) => item.deliveryId)
@@ -455,6 +459,10 @@ const handleCancelPack = async (packageNo) => {
 const handleOutboundOnePackage = (packageNo) => {
   const targetPackage = packageList.value.find((packageItem) => packageItem.packageNo == packageNo);
   if (!targetPackage) {
+    return;
+  }
+  if (targetPackage.sendStatusName == "已外送") {
+    ElMessage.warning("已外送的包裹不能重复外送");
     return;
   }
   const params = targetPackage.samples.map((sampleItem) => {
