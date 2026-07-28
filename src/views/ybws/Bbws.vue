@@ -22,8 +22,8 @@
       <div class="h-[44px] flex-shrink-0 flex items-start justify-between">
         <div class="flex items-center gap-[12px]">
           <el-button type="primary" @click="handleOutboundPack">打包</el-button>
-          <el-button type="primary" @click="handleOutbound">外送</el-button>
-          <el-button class="danger-outline-btn" @click="handleCancelDelivery">取消外送</el-button>
+          <el-button v-if="queryForm.deliveryStatus == 0" type="primary" @click="handleOutbound">外送</el-button>
+          <el-button v-if="queryForm.deliveryStatus == 1" class="danger-outline-btn" @click="handleCancelDelivery">取消外送</el-button>
           <el-button class="danger-outline-btn" @click="handleReturnSample">退回样本</el-button>
           <el-button @click="handlePrintBarcode">打印包裹条码</el-button>
           <el-button @click="handleViewDeliveryOrder">查看运送单</el-button>
@@ -63,8 +63,8 @@
               <span>未外送 {{ getPackageUndeliveredCount(packageItem) }}</span>
             </div>
             <div class="package-card-actions">
-              <el-button class="w-[88px]" @click="handleCancelPack(packageItem.packageNo)">取消打包</el-button>
-              <el-button type="primary" class="w-[102px]" @click="handleOutboundOnePackage(packageItem.packageNo)">外送</el-button>
+              <el-button v-if="packageItem.sendStatusName != '已外送'" class="w-[88px]" @click="handleCancelPack(packageItem.packageNo)">取消打包</el-button>
+              <el-button v-if="packageItem.sendStatusName != '已外送'" type="primary" class="w-[102px]" @click="handleOutboundOnePackage(packageItem.packageNo)">外送</el-button>
             </div>
           </div>
           <div v-if="!packageList.length" class="h-[150px] w-full flex items-center justify-center text-[14px] text-[rgba(0,0,0,0.4)]">暂无包裹</div>
