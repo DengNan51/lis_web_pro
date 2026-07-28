@@ -39,6 +39,32 @@ test("createRegenerationSampleSearchParams includes the required sampleStatus", 
   });
 });
 
+test("createRegenerationSampleSearchParams falls back to an exact sample number search without a barcode", () => {
+  const params = createRegenerationSampleSearchParams(
+    { barCode: null, sampleNo: "2" },
+    {
+      status: [1, 2, 3, 4],
+      timeType: 1,
+      startTime: "2026-07-15",
+      endTime: "2026-07-15",
+      sort: 1
+    },
+    1
+  );
+
+  assert.deepEqual(params, {
+    keyword: "2",
+    queryType: 1,
+    fuzzy: 0,
+    sampleStatus: [1, 2, 3, 4],
+    timeType: 1,
+    startTime: "2026-07-15",
+    endTime: "2026-07-15",
+    groupId: 1,
+    sort: 1
+  });
+});
+
 test("regenerateReports clears each report before querying, generating, and pushing it", async () => {
   const events = [];
   const selectedSamples = [
@@ -97,26 +123,41 @@ test("regenerateReports clears each report before querying, generating, and push
   ]);
 });
 
-test("regenerateReports rejects a selected sample without a barcode before querying", async () => {
-  let queryCount = 0;
+test("regenerateReports supports a selected sample without a barcode", async () => {
+  const events = [];
+  const selectedSample = { id: 101, sampleNo: "2", barCode: null };
 
-  await assert.rejects(
-    () => regenerateReports(
-      [{ id: 101, barCode: "" }],
-      {
-        fetchLatestSample: async () => {
-          queryCount += 1;
-        }
-      }
-    ),
-    (error) => {
-      assert.equal(error.stage, "query");
-      assert.match(error.message, /条码/);
-      return true;
+  const result = await regenerateReports([selectedSample], {
+    fetchLatestSample: async (sample) => {
+      events.push(`query:${sample.id}`);
+      return {
+        ...sample,
+        status: 4,
+        canGenerateReport: 1
+      };
+    },
+    clearReport: async (ids) => {
+      events.push(`clear:${ids.join(",")}`);
+      return successResponse();
+    },
+    generateReport: async (sample) => {
+      events.push(`generate:${sample.id}`);
+      return { reportUrl: "https://example.test/new-101.pdf" };
+    },
+    pushReportToHis: async (ids) => {
+      events.push(`his:${ids.join(",")}`);
+      return successResponse();
     }
-  );
+  });
 
-  assert.equal(queryCount, 0);
+  assert.deepEqual(events, ["clear:101", "query:101", "generate:101", "his:101"]);
+  assert.deepEqual(result, [
+    {
+      id: 101,
+      barCode: null,
+      reportUrl: "https://example.test/new-101.pdf"
+    }
+  ]);
 });
 
 test("regenerateReports rejects a latest row whose id differs from the selected report", async () => {

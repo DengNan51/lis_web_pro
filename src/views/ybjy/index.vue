@@ -710,7 +710,7 @@ const getLatestSampleForRegeneration = async (sampleData) => {
 
   const rows = getSampleRowsFromSearchResult(res.data);
   const latestSample = rows.find((row) => {
-    return `${row.id}` === `${sampleData.id}` && row.barCode === sampleData.barCode;
+    return `${row.id}` === `${sampleData.id}`;
   });
 
   if (!latestSample) {

@@ -30,24 +30,27 @@ export const createRegenerationSampleSearchParams = (
   sampleData,
   currentSearchParams = {},
   groupId
-) => ({
-  keyword: sampleData?.barCode,
-  queryType: 3,
-  fuzzy: 0,
-  sampleStatus: currentSearchParams.status,
-  timeType: currentSearchParams.timeType,
-  startTime: currentSearchParams.startTime,
-  endTime: currentSearchParams.endTime,
-  groupId,
-  sort: currentSearchParams.sort
-});
+) => {
+  const barCode = typeof sampleData?.barCode === "string"
+    ? sampleData.barCode.trim()
+    : sampleData?.barCode;
+  const hasBarCode = barCode !== null && barCode !== undefined && barCode !== "";
+
+  return {
+    keyword: hasBarCode ? barCode : sampleData?.sampleNo,
+    queryType: hasBarCode ? 3 : 1,
+    fuzzy: 0,
+    sampleStatus: currentSearchParams.status,
+    timeType: currentSearchParams.timeType,
+    startTime: currentSearchParams.startTime,
+    endTime: currentSearchParams.endTime,
+    groupId,
+    sort: currentSearchParams.sort
+  };
+};
 
 export const regenerateReports = async (selectedSamples, deps = {}) => {
   for (const selectedSample of selectedSamples) {
-    if (!selectedSample?.barCode) {
-      throw createFlowError("query", selectedSample, "样本条码不能为空");
-    }
-
     if (selectedSample.id === "" || selectedSample.id === null || selectedSample.id === undefined || !Number.isInteger(Number(selectedSample.id))) {
       throw createFlowError("preflight", selectedSample, "报告ID必须为整数");
     }
