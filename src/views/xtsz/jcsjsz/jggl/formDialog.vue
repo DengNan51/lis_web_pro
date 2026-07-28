@@ -54,7 +54,7 @@ const EMPTY_FORM = () => ({
   orgLevel: "",
   orgLeader: "",
   contactPhone: "",
-  org_hierarchy: "",
+  orgHierarchy: "",
   regionalLabCategory: null,
   province: "",
   city: "",
@@ -93,7 +93,7 @@ const formRules = computed(() => ({
   orgLevel: rules.notNull_Change_blur,
   orgLeader: rules.notNull_Change_blur,
   contactPhone: rules.notNull_Change_blur,
-  org_hierarchy: rules.notNull_Change_blur,
+  orgHierarchy: rules.notNull_Change_blur,
   regionalLabCategory: regionalLabCategoryRule,
   address: rules.notNull_Change_blur
 }));
@@ -108,7 +108,7 @@ const formConfig = computed(() => [
   { type: "select", label: "机构等级", span: 24, prop: "orgLevel", options: LOCAL_DICTS.DEPT_LEVEL, attrs: { placeholder: "请选择", clearable: true }, rules: rules.notNull_Change_blur },
   { type: "input", label: "机构负责人", span: 24, prop: "orgLeader", attrs: { placeholder: "请输入", clearable: true }, rules: rules.notNull_Change_blur },
   { type: "input", label: "联系电话", span: 24, prop: "contactPhone", attrs: { placeholder: "请输入", clearable: true }, rules: rules.notNull_Change_blur },
-  { type: "select", label: "机构层级", span: 24, prop: "org_hierarchy", options: dicts.value.org_hierarchy, attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value", clearable: true }, rules: rules.notNull_Change_blur },
+  { type: "select", label: "机构层级", span: 24, prop: "orgHierarchy", options: dicts.value.org_hierarchy, attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value", clearable: true }, rules: rules.notNull_Change_blur },
   { type: "slot", label: "区域检验机构类别", span: 24, prop: "regionalLabCategory", rules: regionalLabCategoryRule },
   { type: "slot", label: "行政区划", span: 24, prop: "regionValue" },
   { type: "input", label: "详细地址", span: 24, prop: "address", attrs: { placeholder: "请输入", clearable: true }, rules: rules.notNull_Change_blur },
@@ -235,6 +235,8 @@ const initRegionValue = () => {
 // 函数说明：统一打开弹窗（新增/编辑），避免依赖 watch
 const open = async (payload = {}) => {
   Object.assign(form, EMPTY_FORM(), payload.formData || {});
+  // 机构层级字典值为字符串，统一接口返回类型，保证编辑回显匹配
+  form.orgHierarchy = String(form.orgHierarchy);
   dialogTitle.value = payload.title || "新增机构";
   visible.value = true;
   if (!regionTreeData.value.length) {
