@@ -6,22 +6,22 @@
         <el-button type="primary" @click="handleSearch">查询</el-button>
       </div>
       <div class="pack-dialog-table">
-        <el-table :data="displayTableData" border height="560" class="pack-table">
+        <el-table v-loading="loading" :data="workingTableData" border height="560" class="pack-table">
           <el-table-column label="序号" width="62" align="center">
             <template #default="{ $index }">
               {{ $index + 1 }}
             </template>
           </el-table-column>
-          <el-table-column prop="sampleType" label="样本类型" min-width="100" />
-          <el-table-column prop="sendItem" label="检验项目" min-width="100" />
-          <el-table-column prop="patientName" label="姓名" min-width="100" />
-          <el-table-column prop="gender" label="性别" width="65" />
-          <el-table-column prop="age" label="年龄" width="68" />
-          <el-table-column prop="orgName" label="所属机构" width="160" />
-          <el-table-column prop="sendOrg" label="外送机构" width="180" />
-          <el-table-column prop="packageNo" label="包裹号" min-width="100" />
-          <el-table-column prop="barcode" label="条码号" min-width="100" />
-          <el-table-column label="操作" width="91" fixed="right">
+          <el-table-column show-overflow-tooltip prop="sampleTypeName" label="样本类型" min-width="100" />
+          <el-table-column show-overflow-tooltip prop="appliedItems" label="检验项目" min-width="200" />
+          <el-table-column show-overflow-tooltip prop="patientName" label="姓名" min-width="100" />
+          <el-table-column show-overflow-tooltip prop="patientSexName" label="性别" width="65" />
+          <el-table-column show-overflow-tooltip prop="age" label="年龄" width="68" />
+          <el-table-column show-overflow-tooltip prop="externalOrgName" label="所属机构" width="160" />
+          <el-table-column show-overflow-tooltip prop="sendOrgName" label="外送机构" width="180" />
+          <el-table-column show-overflow-tooltip prop="packageNo" label="包裹号" min-width="150" />
+          <el-table-column show-overflow-tooltip prop="barCode" label="条码号" min-width="100" />
+          <el-table-column show-overflow-tooltip label="操作" width="91" fixed="right">
             <template #default="{ row }">
               <el-button type="primary" link @click="handleRemove(row)">移除</el-button>
             </template>
@@ -32,8 +32,8 @@
         <el-checkbox v-model="printAfterPack">默认打包后打印包裹条码</el-checkbox>
         <div class="flex items-center gap-[12px]">
           <el-button @click="handleClear">清屏</el-button>
-          <el-button @click="handleCancel">取消打包</el-button>
-          <el-button type="primary" @click="handleConfirm">确认打包</el-button>
+          <!--<el-button @click="handleCancel">取消打包</el-button>-->
+          <el-button type="primary" :loading="confirmLoading" @click="handleConfirm">确认打包</el-button>
         </div>
       </div>
     </div>
@@ -41,49 +41,71 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { ref } from "vue";
+import { ElMessage } from "element-plus";
+import { ybws_getDeliveryPackageQuery, ybws_getDeliveryPackageQueryByBar, ybws_saveDeliveryPackage } from "@/api/server/ybws/ybws";
 
+const emit = defineEmits(["saved"]);
 const visible = ref(false);
+const loading = ref(false);
+const confirmLoading = ref(false);
 const barcodeKeyword = ref("");
 const printAfterPack = ref(false);
 const originalTableData = ref([]);
 const workingTableData = ref([]);
 
-// 打开弹窗并初始化数据
-const open = (payload = {}) => {
-  const sourceSamples = payload.samples || [];
-  const packageNo = payload.packageNo || "";
-  originalTableData.value = sourceSamples.map((sampleItem) => {
-    return {
-      ...sampleItem,
-      packageNo,
-      age: "",
-      orgName: ""
-    };
-  });
-  workingTableData.value = [...originalTableData.value];
-  visible.value = true;
+// 查询打包样本明细并更新弹窗表格
+const getPackageSamples = async (params) => {
+  loading.value = true;
+  try {
+    const response = await ybws_getDeliveryPackageQuery(params);
+    originalTableData.value = response.data;
+    workingTableData.value = [...originalTableData.value];
+  } finally {
+    loading.value = false;
+  }
 };
 
-// 弹窗展示数据，支持按条码过滤
-const displayTableData = computed(() => {
-  if (!barcodeKeyword.value) {
-    return workingTableData.value;
-  }
-  return workingTableData.value.filter((item) => {
-    return item.barcode && item.barcode.includes(barcodeKeyword.value);
-  });
-});
+// 打开弹窗后加载打包样本明细
+const open = (payload = {}) => {
+  visible.value = true;
+  getPackageSamples(payload.params);
+};
 
-// 查询按钮事件，触发计算属性刷新
-const handleSearch = () => {
-  barcodeKeyword.value = barcodeKeyword.value.trim();
+// 按打包检索条码号查询样本
+const handleSearch = async () => {
+  const packBarCode = barcodeKeyword.value.trim();
+  barcodeKeyword.value = packBarCode;
+  if (!packBarCode) {
+    workingTableData.value = [...originalTableData.value];
+    return;
+  }
+
+  loading.value = true;
+  try {
+    const response = await ybws_getDeliveryPackageQueryByBar({ packBarCode });
+    if (!response.data.length) {
+      ElMessage.warning("未查询到样本");
+      return;
+    }
+    const duplicateSample = response.data.find((sample) => {
+      return workingTableData.value.some((item) => item.barCode == sample.barCode);
+    });
+    if (duplicateSample) {
+      ElMessage.warning("该条码号样本已在列表中");
+      return;
+    }
+    workingTableData.value = [...workingTableData.value, ...response.data];
+    barcodeKeyword.value = "";
+  } finally {
+    loading.value = false;
+  }
 };
 
 // 移除行事件，只影响弹窗内部数据
 const handleRemove = (row) => {
   workingTableData.value = workingTableData.value.filter((item) => {
-    return item.barcode != row.barcode;
+    return item.barCode != row.barCode;
   });
 };
 
@@ -98,14 +120,27 @@ const handleCancel = () => {
   visible.value = false;
 };
 
-// 确认打包事件，当前仅关闭弹窗
-const handleConfirm = () => {
-  visible.value = false;
+// 确认打包，提交弹窗中未移除的样本
+const handleConfirm = async () => {
+  const params = {
+    applyIds: workingTableData.value.map((item) => item.labApplyId),
+    deliveryIds: workingTableData.value.filter((item) => item.deliveryId).map((item) => item.deliveryId)
+  };
+  confirmLoading.value = true;
+  try {
+    await ybws_saveDeliveryPackage(params);
+    emit("saved");
+    visible.value = false;
+  } finally {
+    confirmLoading.value = false;
+  }
 };
 
 // 重置弹窗内部状态
 const resetData = () => {
   visible.value = false;
+  loading.value = false;
+  confirmLoading.value = false;
   barcodeKeyword.value = "";
   printAfterPack.value = false;
   originalTableData.value = [];
