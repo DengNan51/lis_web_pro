@@ -263,6 +263,10 @@ const handleOutbound = () => {
     ElMessage.warning("请选择要外送的样本");
     return;
   }
+  if (selectedSampleRows.value.some((row) => row.sendStatusName == "已外送")) {
+    ElMessage.warning("请选择未外送的样本");
+    return;
+  }
   const params = selectedSampleRows.value.map((row) => {
     return {
       applyId: row.labApplyId,
@@ -278,8 +282,13 @@ const handleCancelDelivery = async () => {
     ElMessage.warning("请选择要取消外送的样本");
     return;
   }
+  if (selectedSampleRows.value.some((row) => row.sendStatusName != "已外送")) {
+    ElMessage.warning("请选择已外送的样本");
+    return;
+  }
   const deliveryRows = selectedSampleRows.value.filter((row) => row.deliveryId);
   if (!deliveryRows.length) {
+    ElMessage.warning("所选样本没有可取消的外送记录");
     return;
   }
   let cancelReason = "";
