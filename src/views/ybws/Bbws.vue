@@ -2,17 +2,17 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="h-[48px] flex-shrink-0 bg-[#f9fafb] px-[12px] flex items-center gap-[12px] border-b border-[#e7e7e7]">
       <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入条码号/就诊号/包裹号/姓名" clearable class="w-[273px]" @keyup.enter="handleSearch" />
-      <el-radio-group v-model="queryForm.deliveryStatus">
+      <el-radio-group v-model="queryForm.deliveryStatus" @change="handleSearch">
         <el-radio :value="0">未外送</el-radio>
         <el-radio :value="1">已外送</el-radio>
       </el-radio-group>
       <div class="flex items-center gap-[8px] w-[323px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">{{ dateRangeLabel }}</span>
-        <el-date-picker v-model="queryForm.dateRange" :clearable="false" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" />
+        <el-date-picker v-model="queryForm.dateRange" :clearable="false" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" @change="handleSearch" />
       </div>
       <div class="flex items-center gap-[8px] w-[200px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">检测机构</span>
-        <searchSelectVal v-model="queryForm.inspectOrgCode" placeholder="请选择" :httpFn="getPrganizationPage" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="flex-1" />
+        <searchSelectVal v-model="queryForm.inspectOrgCode" placeholder="请选择" :httpFn="getPrganizationPage" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="flex-1" @change="handleSearch" />
       </div>
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
@@ -263,6 +263,10 @@ const handleOutbound = () => {
     ElMessage.warning("请选择要外送的样本");
     return;
   }
+  if (selectedSampleRows.value.some((row) => row.sendStatusName == "已外送")) {
+    ElMessage.warning("请选择未外送的样本");
+    return;
+  }
   const params = selectedSampleRows.value.map((row) => {
     return {
       applyId: row.labApplyId,
@@ -278,8 +282,13 @@ const handleCancelDelivery = async () => {
     ElMessage.warning("请选择要取消外送的样本");
     return;
   }
+  if (selectedSampleRows.value.some((row) => row.sendStatusName != "已外送")) {
+    ElMessage.warning("请选择已外送的样本");
+    return;
+  }
   const deliveryRows = selectedSampleRows.value.filter((row) => row.deliveryId);
   if (!deliveryRows.length) {
+    ElMessage.warning("所选样本没有可取消的外送记录");
     return;
   }
   let cancelReason = "";
