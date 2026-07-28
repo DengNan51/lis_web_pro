@@ -69,8 +69,8 @@ const ssoStore = useSso();
 
 // 运送方式固定选项，按接口要求提交编码值
 const deliveryWayOptions = [
-  { label: "快递配送", value: 1 },
-  { label: "自行配送", value: 2 }
+  { label: "快递配送", value: "1" },
+  { label: "自行配送", value: "2" }
 ];
 
 // 送检时间统一精确到秒，保证显示值和提交值一致
