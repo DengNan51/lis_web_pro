@@ -4,7 +4,7 @@
       <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入条码号/就诊号/包裹号/姓名" clearable class="w-[273px]" />
       <div class="flex items-center gap-[8px] w-[323px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">退回时间</span>
-        <el-date-picker v-model="queryForm.dateRange" :clearable="false" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY/MM/DD" class="flex-1 !w-full" @change="handleSearch" />
+        <el-date-picker v-model="queryForm.dateRange" :clearable="false" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" @change="handleSearch" />
       </div>
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
@@ -44,7 +44,7 @@ import { ybws_getDeliveryList } from "@/api/server/ybws/ybws";
 
 // 获取当天查询时间范围
 const getDefaultDateRange = () => {
-  const today = dayjs().format("YYYY/MM/DD");
+  const today = dayjs().format("YYYY-MM-DD");
   return [today, today];
 };
 

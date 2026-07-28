@@ -247,9 +247,9 @@ const refreshLists = () => {
   tableRef.value.getList();
 };
 
-// 统计指定包裹中尚未外送的样本数量
+// 使用接口返回的未外送样本数量
 const getPackageUndeliveredCount = (packageItem) => {
-  return packageItem.samples.filter((sampleItem) => sampleItem.sendStatusName != "已外送").length;
+  return packageItem.notSendCount;
 };
 
 // 查询按钮事件
