@@ -37,7 +37,7 @@ import { getCurrentUserCheckGroup } from "@/api/server/ybjy/ybjy_left_yb.js";
 import useRouteStorage from "@/hooks/useRouteStorage";
 
 const selectedGroup = defineModel("selectedGroup", {
-  default: () => ({ groupId: "", groupType: "", printTemplate: "", groupName: "", graphicType: "" })
+  default: () => ({ groupId: "", groupType: "", printTemplate: "", groupName: "", graphicType: "", deliveryFlag: 0 })
 });
 useRouteStorage(selectedGroup, {
   key: "ybjy-selected-group"
@@ -92,7 +92,8 @@ const handleSelectGroup = (groupId) => {
         spcialtyType: group.spcialtyType,
         printTemplate: group.printTemplate || "",
         graphicFlag: group.graphicFlag || "",
-        graphicType: group.graphicType || ""
+        graphicType: group.graphicType || "",
+        deliveryFlag: group.deliveryFlag || 0
       });
       activeTab.value = groupId;
       tempSelectedGroup.value = group.tname;
@@ -108,6 +109,7 @@ const handleSelectGroup = (groupId) => {
     printTemplate: group?.printTemplate || "",
     graphicFlag: group?.graphicFlag || "",
     graphicType: group?.graphicType || "",
+    deliveryFlag: group?.deliveryFlag || 0,
     groupName: group?.tname || "",
   };
   selectedGroup.value = selectedData;
@@ -137,6 +139,7 @@ const handleTabRemove = (targetId) => {
         printTemplate: nextTab.printTemplate || "",
         graphicFlag: nextTab.graphicFlag || "",
         graphicType: nextTab.graphicType || "",
+        deliveryFlag: nextTab.deliveryFlag || 0,
         groupName: nextTab.tname || ""
       };
       selectedGroup.value = selectedData;
@@ -159,6 +162,7 @@ const handleTabChange = (tabId) => {
       printTemplate: tab.printTemplate || "",
       graphicFlag: tab.graphicFlag || "",
       graphicType: tab.graphicType || "",
+      deliveryFlag: tab.deliveryFlag || 0,
       groupName: tab.tname || ""
     };
     selectedGroup.value = selectedData;
@@ -178,6 +182,7 @@ const getSelectedData = (group) => {
     printTemplate: group?.printTemplate || "",
     graphicFlag: group?.graphicFlag || "",
     graphicType: group?.graphicType || "",
+    deliveryFlag: group?.deliveryFlag || 0,
     groupName: group?.tname || ""
   };
 };
@@ -194,7 +199,8 @@ const getTabData = (group) => {
     spcialtyType: group?.spcialtyType || "",
     printTemplate: group?.printTemplate || "",
     graphicFlag: group?.graphicFlag || "",
-    graphicType: group?.graphicType || ""
+    graphicType: group?.graphicType || "",
+    deliveryFlag: group?.deliveryFlag || 0
   };
 };
 

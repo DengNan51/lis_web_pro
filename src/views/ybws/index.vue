@@ -25,7 +25,7 @@ const tabsConfig = ref([
   },
   {
     name: "Wsjj",
-    label: "外送交接"
+    label: "外送接收"
   },
   {
     name: "Wsth",
@@ -79,7 +79,7 @@ const handleTabChange = (name) => {
   height: 3px;
   background: #3562ec;
 }
-:deep(.el-button+.el-button) {
+:deep(.el-button + .el-button) {
   margin-left: 0px;
-};
+}
 </style>

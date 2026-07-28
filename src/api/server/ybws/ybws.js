@@ -1,0 +1,78 @@
+import { http } from "@/api/index";
+
+// 查询外送样本明细
+export const ybws_getDeliveryList = (data) => {
+  return http.request("post", "/delivery/list", {
+    data: data
+  });
+};
+
+// 查询外送包裹列表
+export const ybws_getDeliveryPackageList = (data) => {
+  return http.request("post", "/delivery/packageList", {
+    data: data
+  });
+};
+
+// 查询打包弹窗样本明细
+export const ybws_getDeliveryPackageQuery = (data) => {
+  return http.request("post", "/delivery/packageQuery", {
+    data: data
+  });
+};
+
+// 根据打包检索条码号查询样本
+export const ybws_getDeliveryPackageQueryByBar = (data) => {
+  return http.request("post", "/delivery/packageQueryByBar", {
+    data: data
+  });
+};
+
+// 确认样本打包
+export const ybws_saveDeliveryPackage = (data) => {
+  return http.request("post", "/delivery/packageSave", {
+    data: data
+  });
+};
+
+// 取消包裹打包
+export const ybws_cancelDeliveryPackage = (data) => {
+  return http.request("post", "/delivery/packageCancel", {
+    data: data
+  });
+};
+
+// 取消样本外送
+export const ybws_cancelDelivery = (data) => {
+  return http.request("post", "/delivery/deliveryCancel", {
+    data: data
+  });
+};
+
+// 查询运送单详情
+export const ybws_getDeliveryDeliveryList = (data) => {
+  return http.request("post", "/delivery/deliveryList", {
+    data: data
+  });
+};
+
+// 根据条码号查询并添加运送单
+export const ybws_getDeliveryDeliveryListAdd = (data) => {
+  return http.request("post", "/delivery/deliveryListAdd", {
+    data: data
+  });
+};
+
+// 保存外送单
+export const ybws_saveDelivery = (data) => {
+  return http.request("post", "/delivery/deliverySave", {
+    data: data
+  });
+};
+
+// 保存并确认外送
+export const ybws_saveDeliverySend = (data) => {
+  return http.request("post", "/delivery/deliverySaveSend", {
+    data: data
+  });
+};
