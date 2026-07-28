@@ -1,6 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, watch } from "vue";
 import { ElMessage } from "element-plus";
+import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { useDicts } from "@/hooks/useDicts";
@@ -61,10 +62,16 @@ const syncThresholdRangeStarts = () => {
   });
 };
 
+// 计算默认时间范围：当月1号至当天
+const createDefaultDateRange = () => {
+  const today = dayjs();
+  return [today.startOf("month").format("YYYY-MM-DD"), today.format("YYYY-MM-DD")];
+};
+
 const createEmptyForm = () => ({
   timeTypeOne: 0,
   timeTypeTwo: 2,
-  date: [],
+  date: createDefaultDateRange(),
   groupId: "",
   sampleType: "",
   applyDeptCode: "",
