@@ -394,6 +394,10 @@ const props = defineProps({
     type: [String, Number],
     default: ""
   },
+  deliveryFlag: {
+    type: [String, Number],
+    default: 0
+  },
   // 是否能编辑条码号
   isEditBarCode: {
     type: [String, Number],
@@ -624,17 +628,20 @@ const updateSearchTitleLayout = () => {
   showTodayInAdvanced.value = !!searchTitleRef.value && searchTitleRef.value.offsetWidth < 556;
 };
 // 右键菜单配置
-const contextMenuItems = [
-  { key: "refresh", label: "刷新", disabled: false },
-  { key: "initialReview", label: "初审", disabled: false },
-  { key: "audit", label: "审核", disabled: false },
-  { key: "printReport", label: "打印报告", disabled: false },
-  { key: "viewApplication", label: "查看申请单", disabled: false },
-  { key: "cancelAudit", label: "取消审核", disabled: false },
-  { key: "convertToQC", label: "常规转质控", disabled: false },
-  { key: "reprintBarcode", label: "补打条码", disabled: false },
-  { key: "revokeReceipt", label: "撤销核收", disabled: false }
-];
+const contextMenuItems = computed(() => {
+  const isDeliveryGroup = props.deliveryFlag == 1;
+  return [
+    { key: "refresh", label: "刷新", disabled: false },
+    { key: "initialReview", label: "初审", isHidden: isDeliveryGroup, disabled: false },
+    { key: "audit", label: "审核", isHidden: isDeliveryGroup, disabled: false },
+    { key: "printReport", label: "打印报告", disabled: false },
+    { key: "viewApplication", label: "查看申请单", disabled: false },
+    { key: "cancelAudit", label: "取消审核", isHidden: isDeliveryGroup, disabled: false },
+    { key: "convertToQC", label: "常规转质控", isHidden: isDeliveryGroup, disabled: false },
+    { key: "reprintBarcode", label: "补打条码", disabled: false },
+    { key: "revokeReceipt", label: "撤销核收", isHidden: isDeliveryGroup, disabled: false }
+  ].filter((item) => !item.isHidden);
+});
 
 // 表格列控制配置（使用后端返回字段名，默认显示前面常用列）
 const columnControls = ref([

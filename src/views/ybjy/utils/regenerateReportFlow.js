@@ -109,7 +109,7 @@ export const regenerateReports = async (selectedSamples, deps = {}) => {
       ...latestSample
     };
 
-    if (!isAuditedReport(sample)) {
+    if (!isAuditedReport(sample, deps.hasAuditedPermission)) {
       throw createFlowError(
         "preflight",
         sample,
