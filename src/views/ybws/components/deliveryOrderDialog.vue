@@ -33,8 +33,8 @@
       <div class="delivery-order-footer">
         <div class="delivery-order-actions">
           <el-button @click="handleSkip">取消</el-button>
-          <el-button type="primary" :loading="saveLoading" @click="handleSave">保存</el-button>
-          <el-button type="primary" :loading="saveSendLoading" @click="handleSaveSend">保存并外送</el-button>
+          <el-button v-if="isOutbound" type="primary" :loading="saveLoading" @click="handleSave">保存</el-button>
+          <el-button v-if="isOutbound" type="primary" :loading="saveSendLoading" @click="handleSaveSend">保存并外送</el-button>
         </div>
       </div>
     </template>
@@ -88,15 +88,15 @@ const getSendStatusTagType = (sendStatus) => {
   return sendStatus == 1 ? "success" : "primary";
 };
 
-// 运送信息表单配置，仅用于只读展示接口数据
-const deliveryInfoFormConfig = [
+// 根据当前操作模式控制运送方式和快递单号是否可编辑
+const deliveryInfoFormConfig = computed(() => [
   { type: "input", label: "外送机构", prop: "sendOrgName", span: 8, attrs: { disabled: true } },
-  { type: "select", label: "运送方式", prop: "deliveryWay", span: 8, options: deliveryWayOptions, attrs: { placeholder: "请选择运送方式" } },
-  { type: "input", label: "快递单号", prop: "deliveryCode", span: 8, attrs: {} },
+  { type: "select", label: "运送方式", prop: "deliveryWay", span: 8, options: deliveryWayOptions, attrs: { placeholder: "请选择运送方式", disabled: !isOutbound.value } },
+  { type: "input", label: "快递单号", prop: "deliveryCode", span: 8, attrs: { disabled: !isOutbound.value } },
   { type: "input", label: "快递公司", prop: "deliveryCompany", span: 8, attrs: { disabled: true } },
   { type: "input", label: "签收时间", prop: "deliverySignTime", span: 8, attrs: { disabled: true } },
   { type: "input", label: "签收人", prop: "deliverySignUserName", span: 8, attrs: { disabled: true } }
-];
+]);
 
 // 运送单必填信息表单配置，仅用于界面展示
 const deliveryRequiredFormConfig = [
