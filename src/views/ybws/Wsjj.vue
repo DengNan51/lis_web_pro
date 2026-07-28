@@ -2,17 +2,17 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="h-[48px] flex-shrink-0 bg-[#f9fafb] px-[12px] flex items-center gap-[12px] border-b border-[#e7e7e7]">
       <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入条码号/就诊号/包裹号/姓名" clearable class="w-[273px]" @keyup.enter="handleSearch" />
-      <el-radio-group v-model="queryForm.receiveStatus">
+      <el-radio-group v-model="queryForm.receiveStatus" @change="handleSearch">
         <el-radio :value="0">未签收</el-radio>
         <el-radio :value="1">已签收</el-radio>
       </el-radio-group>
       <div class="flex items-center gap-[8px] w-[323px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">{{ dateRangeLabel }}</span>
-        <el-date-picker v-model="queryForm.dateRange" :clearable="false" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" />
+        <el-date-picker v-model="queryForm.dateRange" :clearable="false" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" @change="handleSearch" />
       </div>
       <div class="flex items-center gap-[8px] w-[200px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">送检机构</span>
-        <el-select v-model="queryForm.sendOrgName" placeholder="全部" class="flex-1">
+        <el-select v-model="queryForm.sendOrgName" placeholder="全部" class="flex-1" @change="handleSearch">
           <el-option label="全部" value="" />
         </el-select>
       </div>

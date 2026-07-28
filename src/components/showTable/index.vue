@@ -57,7 +57,7 @@ const columns = [
         @row-contextmenu="handleRowContextMenu"
       >
         <!-- 多选 -->
-        <el-table-column v-if="props.isShowSelection" type="selection" :width="props.selectionWidth" :selectable="props.selectable" :reserve-selection="props.reserveSelection" />
+        <el-table-column v-if="props.isShowSelection" fixed type="selection" :width="props.selectionWidth" :selectable="props.selectable" :reserve-selection="props.reserveSelection" />
         <!-- 序号 -->
         <el-table-column v-if="props.indexType" type="index" label="序号" width="55" align="center">
           <template #default="{ $index }">
