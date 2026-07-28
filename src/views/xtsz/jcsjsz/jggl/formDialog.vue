@@ -31,7 +31,7 @@ import { LOCAL_DICTS } from "@/stores/localDicts";
 import { useDicts } from "@/hooks/useDicts";
 
 const emit = defineEmits(["saved"]);
-const { dicts } = useDicts(["orgHierarchy"]);
+const { dicts } = useDicts(["org_hierarchy"]);
 
 const visible = ref(false);
 const dialogTitle = ref("新增机构");
@@ -108,7 +108,7 @@ const formConfig = computed(() => [
   { type: "select", label: "机构等级", span: 24, prop: "orgLevel", options: LOCAL_DICTS.DEPT_LEVEL, attrs: { placeholder: "请选择", clearable: true }, rules: rules.notNull_Change_blur },
   { type: "input", label: "机构负责人", span: 24, prop: "orgLeader", attrs: { placeholder: "请输入", clearable: true }, rules: rules.notNull_Change_blur },
   { type: "input", label: "联系电话", span: 24, prop: "contactPhone", attrs: { placeholder: "请输入", clearable: true }, rules: rules.notNull_Change_blur },
-  { type: "select", label: "机构层级", span: 24, prop: "org_hierarchy", options: dicts.value.orgHierarchy, attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value", clearable: true }, rules: rules.notNull_Change_blur },
+  { type: "select", label: "机构层级", span: 24, prop: "org_hierarchy", options: dicts.value.org_hierarchy, attrs: { placeholder: "请选择", labelKey: "name", valueKey: "value", clearable: true }, rules: rules.notNull_Change_blur },
   { type: "slot", label: "区域检验机构类别", span: 24, prop: "regionalLabCategory", rules: regionalLabCategoryRule },
   { type: "slot", label: "行政区划", span: 24, prop: "regionValue" },
   { type: "input", label: "详细地址", span: 24, prop: "address", attrs: { placeholder: "请输入", clearable: true }, rules: rules.notNull_Change_blur },
