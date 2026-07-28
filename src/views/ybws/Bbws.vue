@@ -86,6 +86,8 @@
         </div>
       </div>
     </div>
+    <!-- 条码打印 -->
+    <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
     <PackDialog ref="packDialogRef" @saved="refreshLists" />
     <DeliveryOrderDialog ref="deliveryOrderDialogRef" @saved="refreshLists" @refresh="refreshLists" />
     <DialogThbb ref="dialogThbbRef" @refresh="handleSearch" />
@@ -104,6 +106,9 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
 import { ybws_cancelDelivery, ybws_cancelDeliveryPackage, ybws_getDeliveryList, ybws_getDeliveryPackageList } from "@/api/server/ybws/ybws";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
+import { getPrintConfigApi } from "@/api/server/print";
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
 
 // 获取当天查询时间范围
 const getDefaultDateRange = () => {
@@ -159,6 +164,15 @@ const sampleColumns = ref([
   { prop: "phone", label: "联系电话", width: 98 },
   { prop: "diags", label: "诊断", width: 98 }
 ]);
+
+// 使用通用的 PDF 打印 Hook
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
+
+const pdfPrintMethods = {
+  setRef: (el) => (printViewerRef.value = el),
+  onReady: handlePdfReady,
+  onError: handlePdfError
+};
 
 // 根据外送状态展示对应的日期查询字段
 const dateRangeLabel = computed(() => {
@@ -372,14 +386,38 @@ const handleViewDeliveryOrder = () => {
   deliveryOrderDialogRef.value.open(params);
 };
 
+// 打印当前勾选条码，供包裹条码打印按钮复用
+const printSelectedBarcodes = async (rows = selectedSampleRows.value) => {
+  if (!rows?.length) {
+    ElMessage.warning("请选择要操作的数据");
+    return false;
+  }
+
+  const res = await getPrintConfigApi();
+  const baseConfig = {
+    serverUrl: res.serverUrl,
+    token: res.token,
+    projectCode: res.projectCode
+  };
+
+  const printResult = await printBarcodeByVisitType(rows, baseConfig);
+  return !!printResult;
+};
+
 // 重打条码按钮事件
-// 重打条码操作入口
-const handlePrintBarcode = () => {
+const handlePrintBarcode = async () => {
   if (!selectedSampleRows.value.length) {
     ElMessage.warning("请选择要重打条码的样本");
     return;
   }
-  console.log("重打条码");
+
+  try {
+    await printSelectedBarcodes();
+  } catch (error) {
+    console.error("打印包裹条码失败:", error);
+  } finally {
+    refreshLists();
+  }
 };
 
 // 退回样本按钮事件
