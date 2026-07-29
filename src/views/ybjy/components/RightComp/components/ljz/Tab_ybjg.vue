@@ -307,6 +307,7 @@ const columnControls = ref([
   { prop: "itemName", label: "检测项目", visible: true, minWidth: 130 },
   { prop: "itemShortName", label: "简称", visible: true, width: 80 },
   { prop: "resultValue", label: "报告值", visible: true, minWidth: 120, showOverflowTooltip: false },
+  { prop: "odValue", label: "od值", visible: true, minWidth: 80, showOverflowTooltip: false },
   { prop: "resultStatus", label: "结果状态", visible: true, width: 80, showOverflowTooltip: false },
   { prop: "resultUnit", label: "结果单位", visible: true, width: 80 },
   { prop: "referenceRange", label: "参考范围", visible: true, minWidth: 80 },
@@ -317,10 +318,12 @@ const columnControls = ref([
   { prop: "resultDescription", label: "结果说明", visible: true, minWidth: 150 }
 ]);
 const xmdyList = ref([]); //项目短语下拉list
+// 当前是否为免疫组，控制 OD 值列显示
+const isImmuneGroup = computed(() => props.groupId == 5);
 // 根据显示配置生成可见列
 const visibleColumns = computed(() => {
   return columnControlsLocal.value
-    .filter((col) => col.visible)
+    .filter((col) => col.visible && (col.prop != "odValue" || isImmuneGroup.value))
     .map((col) => ({
       prop: col.prop,
       label: col.label,
@@ -880,9 +883,20 @@ const handleCellBlur = async (row) => {
 // 立即初始化列控制数据
 const initColumnControls = () => {
   columnControlsLocal.value = columnControls.value.map((item) => ({
-    ...item
+    ...item,
+    visible: item.prop == "odValue" ? isImmuneGroup.value : item.visible
   }));
 };
+
+watch(
+  () => props.groupId,
+  () => {
+    const odValueColumn = columnControlsLocal.value.find((item) => item.prop == "odValue");
+    if (odValueColumn) {
+      odValueColumn.visible = isImmuneGroup.value;
+    }
+  }
+);
 
 // 监听 sampleData 变化，刷新数据
 watch(
