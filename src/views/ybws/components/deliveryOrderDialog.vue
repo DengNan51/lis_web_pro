@@ -91,11 +91,11 @@ const getSendStatusTagType = (sendStatus) => {
 // 根据当前操作模式和配送方式控制运送方式、快递单号及快递公司是否可编辑
 const deliveryInfoFormConfig = computed(() => [
   { type: "input", label: "外送机构", prop: "sendOrgName", span: 8, attrs: { disabled: true } },
-  { type: "select", label: "运送方式", prop: "deliveryWay", span: 8, options: deliveryWayOptions, attrs: { placeholder: "请选择运送方式", disabled: !isOutbound.value } },
-  { type: "input", label: "快递单号", prop: "deliveryCode", span: 8, attrs: (formData) => ({ disabled: !isOutbound.value || formData.deliveryWay != "1" }) },
-  { type: "input", label: "快递公司", prop: "deliveryCompany", span: 8, attrs: (formData) => ({ disabled: !isOutbound.value || formData.deliveryWay != "1" }) },
-  { type: "input", label: "签收时间", prop: "deliverySignTime", span: 8, attrs: (formData) => ({ disabled: !isOutbound.value || formData.deliveryWay != "1" }) },
-  { type: "input", label: "签收人", prop: "deliverySignUserName", span: 8, attrs: (formData) => ({ disabled: !isOutbound.value || formData.deliveryWay != "1" }) }
+  { type: "select", label: "运送方式", prop: "deliveryWay", span: 8, options: deliveryWayOptions, attrs: { clearable: true, placeholder: "请选择运送方式", disabled: !isOutbound.value } },
+  { type: "input", label: "快递单号", prop: "deliveryCode", span: 8, attrs: (formData) => ({ disabled: !isOutbound.value || !formData.deliveryWay }) },
+  { type: "input", label: "快递公司", prop: "deliveryCompany", span: 8, attrs: (formData) => ({ disabled: !isOutbound.value || !formData.deliveryWay }) },
+  { type: "input", label: "签收时间", prop: "deliverySignTime", span: 8, attrs: (formData) => ({ disabled: !isOutbound.value || !formData.deliveryWay }) },
+  { type: "input", label: "签收人", prop: "deliverySignUserName", span: 8, attrs: (formData) => ({ disabled: !isOutbound.value || !formData.deliveryWay }) }
 ]);
 
 // 运送单必填信息表单配置，仅用于界面展示
