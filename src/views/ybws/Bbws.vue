@@ -471,7 +471,7 @@ const handleOutboundOnePackage = (packageNo) => {
       deliveryId: sampleItem.deliveryId
     };
   });
-  deliveryOrderDialogRef.value.open(params);
+  deliveryOrderDialogRef.value.open(params, true);
 };
 // 组件初始化
 // 首次进入页面主动触发表格查询
