@@ -59,7 +59,7 @@
             <div class="flex w-[300px] shrink-0 items-center gap-2 justify-end">
               <!--前面-->
               <template v-if="item.inputPosition == 'before'">
-                <div class="flex-1" v-if="item.inputDescription || item.inputDescriptionType">
+                <div v-if="item.inputDescription || item.inputDescriptionType" :class="item.inputDescriptionType ? 'flex-1' : ''">
                   <el-checkbox v-if="item.inputDescriptionType == 'check'" v-model="item.inputDescription" true-value="1" false-value="0" />
                   <el-input v-else-if="item.inputDescriptionType == 'input'" v-model="item.inputDescription" class="w-full" placeholder="请输入" clearable />
                   <el-select v-else-if="item.inputDescriptionType == 'select'" v-model="item.inputDescription" class="w-full" placeholder="请选择">
@@ -80,7 +80,7 @@
 
               <!--后面-->
               <template v-if="item.inputPosition == 'after'">
-                <div class="flex-1" v-if="item.inputDescription || item.inputDescriptionType">
+                <div v-if="item.inputDescription || item.inputDescriptionType" :class="item.inputDescriptionType ? 'flex-1' : ''">
                   <el-checkbox v-if="item.inputDescriptionType == 'check'" v-model="item.inputDescription" true-value="1" false-value="0" />
                   <el-input v-else-if="item.inputDescriptionType == 'input'" v-model="item.inputDescription" class="w-full" placeholder="请输入" clearable />
                   <el-select v-else-if="item.inputDescriptionType == 'select'" v-model="item.inputDescription" class="w-full" placeholder="请选择">
