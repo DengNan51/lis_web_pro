@@ -76,3 +76,24 @@ export const ybws_saveDeliverySend = (data) => {
     data: data
   });
 };
+
+// 查询样本接收列表
+export const ybws_getReceiveList = (data) => {
+  return http.request("post", "/delivery/receiveList", {
+    data: data
+  });
+};
+
+// 确认签收
+export const ybws_receiveSave = (data) => {
+  return http.request("post", "/delivery/receiveSave", {
+    data: data
+  });
+};
+
+// 分发
+export const ybws_dispatch = (data) => {
+  return http.request("post", "/delivery/dispatch", {
+    data: data
+  });
+};
