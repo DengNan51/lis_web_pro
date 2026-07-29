@@ -61,7 +61,7 @@
       <!-- 操作按钮组 -->
       <div class="flex items-center gap-[8px]">
         <el-button type="primary" @click="handleStatusChange('cyck')">采样窗口</el-button>
-        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="businessPermission.qcl_001.paramValue == '1'">确认条码</el-button>
+        <el-button type="primary" @click="handleStatusChange('qrtm')" v-if="['1', '2'].includes(businessPermission?.qcl_001?.paramValue)">确认条码</el-button>
         <el-button type="primary" @click="handleStatusChange('qrcy')">确认采样</el-button>
         <!--<el-button @click="handleStatusChange('print_hd')" v-if="businessPermission.qcl_006.paramValue != '0'">打印回单</el-button>-->
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
@@ -218,7 +218,7 @@ const colorTag = ref([
   // { color: "#2BA471", text: "条码已确认" },
   { color: "#8B8B8B", text: "已取消" },
   { color: "#E6A23C", text: "部分作废" },
-  { color: "#D54941", text: "条码作废" },
+  { color: "#D54941", text: "条码作废" }
 ]);
 
 // 行样式函数 - 根据状态设置文字颜色，优先级：作废 > 部分作废 > 取消 > 确认
