@@ -390,10 +390,11 @@ const handleSaveSettings = async () => {
     return ElMessage.warning("暂无可保存的设置");
   }
   try {
-    // 组装保存参数：[{ id, paramValue }]
+    // 组装保存参数：提交参数值和前后附加输入内容
     const params = settingsList.value.map((item) => ({
       id: item.id,
-      paramValue: String(item.paramValue || "")
+      paramValue: String(item.paramValue || ""),
+      inputDescription: String(item.inputDescription || "")
     }));
     const res = await getParamsValue(params);
     if (res?.code === 200 || res?.code === 0) {
