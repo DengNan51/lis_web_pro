@@ -56,21 +56,29 @@
           <!-- 根据 valueType 渲染不同的控件：check=复选框, select=下拉框, input=输入框 -->
           <div v-for="item in settingsList" :key="item.id" class="w-[70%] flex items-center justify-between py-2 border-b border-[#000000] last:border-b-0">
             <span class="text-sm">{{ item.paramName }}</span>
-            <!-- 复选框类型 -->
-            <el-checkbox v-if="item.valueType === 'check'" v-model="item.paramValue" true-value="1" false-value="0" />
-            <!-- 输入框类型-->
-            <div v-if="item.valueType == 'input'" class="flex items-center gap-2">
-              <span v-if="item.inputPosition == 'before'" class="flex-shrink-0">{{ item.inputDescription }}</span>
-              <el-input v-model="item.paramValue" class="w-[100px]" placeholder="请输入" clearable />
-              <span v-if="item.inputPosition == 'after'" class="flex-shrink-0">{{ item.inputDescription }}</span>
-            </div>
-            <!-- 下拉框类型 -->
-            <div v-else-if="item.valueType === 'select'" class="flex items-center w-[300px] gap-2">
-              <span v-if="item.inputPosition == 'before'" class="flex-shrink-0">{{ item.inputDescription }}</span>
-              <el-select v-model="item.paramValue" placeholder="请选择">
-                <el-option v-for="(item, index) in parseValueDescription(item.valueDescription)" :key="index" :label="item.tname" :value="item.id" />
+            <div class="flex items-center gap-2">
+              <template v-if="item.inputPosition == 'before'">
+                <el-checkbox v-if="item.inputDescriptionType == 'check'" v-model="item.inputDescription" true-value="1" false-value="0" />
+                <el-input v-else-if="item.inputDescriptionType == 'input'" v-model="item.inputDescription" class="w-[100px]" placeholder="请输入" clearable />
+                <el-select v-else-if="item.inputDescriptionType == 'select'" v-model="item.inputDescription" class="w-[300px]" placeholder="请选择">
+                  <el-option v-for="(option, index) in parseValueDescription(item.valueDescription)" :key="index" :label="option.tname" :value="option.id" />
+                </el-select>
+                <span v-else class="flex-shrink-0">{{ item.inputDescription }}</span>
+              </template>
+              <!-- 主控件：按 valueType 渲染参数值 -->
+              <el-checkbox v-if="item.valueType == 'check'" v-model="item.paramValue" true-value="1" false-value="0" />
+              <el-input v-else-if="item.valueType == 'input'" v-model="item.paramValue" class="w-[100px]" placeholder="请输入" clearable />
+              <el-select v-else-if="item.valueType == 'select'" v-model="item.paramValue" class="w-[300px]" placeholder="请选择">
+                <el-option v-for="(option, index) in parseValueDescription(item.valueDescription)" :key="index" :label="option.tname" :value="option.id" />
               </el-select>
-              <span v-if="item.inputPosition == 'after'" class="flex-shrink-0">{{ item.inputDescription }}</span>
+              <template v-if="item.inputPosition == 'after'">
+                <el-checkbox v-if="item.inputDescriptionType == 'check'" v-model="item.inputDescription" true-value="1" false-value="0" />
+                <el-input v-else-if="item.inputDescriptionType == 'input'" v-model="item.inputDescription" class="w-[100px]" placeholder="请输入" clearable />
+                <el-select v-else-if="item.inputDescriptionType == 'select'" v-model="item.inputDescription" class="w-[300px]" placeholder="请选择">
+                  <el-option v-for="(option, index) in parseValueDescription(item.valueDescription)" :key="index" :label="option.tname" :value="option.id" />
+                </el-select>
+                <span v-else class="flex-shrink-0">{{ item.inputDescription }}</span>
+              </template>
             </div>
           </div>
         </div>
