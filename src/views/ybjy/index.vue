@@ -1,5 +1,5 @@
 <template>
-  <div class="h-full w-full flex flex-col overflow-hidden bg-[#f5f7fa]" v-if="VITE_SHOW_SAMPLE">
+  <div class="h-full w-full flex flex-col overflow-hidden bg-[#f5f7fa]">
     <!-- 顶部：选择小组 -->
     <HeaderTab v-model:selected-group="selectedGroup" @change="handleGroupChange" />
     <!-- 按钮群 -->
@@ -151,9 +151,6 @@ import szImg from "@/assets/image/ybcl_view/topIcons/设置.svg";
 import tatMonitorImg from "@/assets/image/ybjy_view/tat_monitor.svg";
 
 import { ybjy_left_checkSettingQuery } from "@/api/server/ybjy/ybjy_left_yb.js";
-
-// VITE_HIDE_SAMPLE 全局变量 是否隐藏样本处理
-const VITE_SHOW_SAMPLE = import.meta.env.VITE_SHOW_SAMPLE == "true";
 
 // 当前选中的小组（包含 groupId 和 groupType）
 const selectedGroup = ref({ groupId: "", groupType: "", groupName: "", graphicType: "", deliveryFlag: 0 });
@@ -1900,8 +1897,6 @@ watch(
 );
 
 onMounted(async () => {
-  // console.log("VITE_SHOW_SAMPLE", import.meta.env.VITE_SHOW_SAMPLE);
-
   window.addEventListener("resize", handleWindowResize);
 
   // 如果已经有选中的检验组，初始化 WebSocket
