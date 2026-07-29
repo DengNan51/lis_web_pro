@@ -132,6 +132,11 @@ const tableRef = ref();
 const packDialogRef = ref();
 const deliveryOrderDialogRef = ref();
 const dialogThbbRef = ref();
+// 配送方式显示值与运送单弹窗的选项保持一致
+const deliveryWayOptions = [
+  { label: "快递配送", value: "1" },
+  { label: "自行配送", value: "2" }
+];
 const sampleColumns = ref([
   { prop: "sendStatusName", label: "状态", width: 95, align: "center" },
   { prop: "packageNo", label: "包裹号", width: 150 },
@@ -145,7 +150,7 @@ const sampleColumns = ref([
   { prop: "sampleTubeName", label: "分管类型", width: 98 },
   { prop: "urgentFlag", label: "急", width: 46, align: "center" },
   { prop: "deliveryCode", label: "外送单号", width: 98 },
-  { prop: "deliveryWayName", label: "配送方式", width: 98 },
+  { prop: "deliveryWayName", label: "配送方式", width: 98, format: (row) => deliveryWayOptions.find((option) => option.value == row.deliveryWay)?.label },
   { prop: "deliveryCompany", label: "快递公司", width: 98 },
   { prop: "externalOrgName", label: "送检机构", width: 98 },
   { prop: "inspectUserName", label: "送检人", width: 98 },
