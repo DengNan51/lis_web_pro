@@ -67,6 +67,16 @@
               </div>
             </div>
           </template>
+          <template #commonAlertTable>
+            <table class="common-alert-table">
+              <!-- 优先展示 query/page 返回的默认结果提示字段，新增态缺失时再回退 cgjy_046 -->
+              <tr>
+                <td>默认通用报警状态</td>
+                <td>{{ defaultPositivePromptDescription }}</td>
+                <td>{{ defaultPositivePromptStatus }}</td>
+              </tr>
+            </table>
+          </template>
           <template #qualitativeAlertList>
             <div class="flex flex-col gap-[8px]">
               <!-- 使用稳定 key，避免输入时整行重建导致光标丢失 -->
@@ -100,6 +110,7 @@ import { ref, reactive, computed } from "vue";
 import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
 import { xmsz_xmckzwh_save, jyzsz_getTableList, yqsz_getTableList, xmsz_xmckzwh_getTableList, xmsz_xmckzwh_getQualitative } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { getGroupSystemCodesApi } from "@/api/server/ybjy/ybjy_right_ljz";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 import DxjgTable from "@/views/xtsz/jyjcsjsz/xmsz/components/dxjgTable.vue";
 const props = defineProps({
@@ -158,11 +169,16 @@ const getEmptyForm = () => ({
   qualitativeResultHhOverride: "",
   qualitativeResultLl: "",
   // refQualitative: null,
-  qualitativeAlertList: [{ alertValue: "", alertStatus: "" }]
+  qualitativeAlertList: [{ alertValue: "", alertStatus: "" }],
+  defaultPositivePromptInputDescription: "",
+  defaultPositivePromptInputDescriptionType: "",
+  defaultPositivePromptInputPosition: "",
+  defaultPositivePromptValue: ""
 });
 const form = reactive(getEmptyForm());
 
 const qualitativeOptions = ref([]);
+const commonAlertStatus = ref("");
 
 const alertStatusOptions = ref([
   {
@@ -191,6 +207,26 @@ const alertStatusOptions = ref([
   }
 ]);
 
+// 默认结果提示展示内容，列表回显优先使用 query/page 返回字段
+const defaultPositivePromptDescription = computed(() => {
+  return form.defaultPositivePromptInputDescription || "默认通用";
+});
+
+// 默认结果提示状态，新增态缺失时回退系统参数 cgjy_046
+const defaultPositivePromptStatus = computed(() => {
+  return form.defaultPositivePromptValue || commonAlertStatus.value;
+});
+
+/**
+ * 查询 cgjy_046 默认通用配置，新增时展示给用户参考
+ */
+const fetchCommonAlertSettings = async () => {
+  const res = await getGroupSystemCodesApi({
+    codes: ["cgjy_046"]
+  });
+  commonAlertStatus.value = res.data?.cgjy_046?.paramValue || "";
+};
+
 const formConfig = computed(() => [
   { type: "slot", label: "小组", span: 8, prop: "groupId", rules: [{ required: false, message: "请选择", trigger: "blur" }] },
   { type: "select", label: "科室", span: 8, prop: "deptId", options: dicts.value.dept, attrs: { labelKey: "name", valueKey: "value", clearable: true } },
@@ -200,6 +236,7 @@ const formConfig = computed(() => [
   { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value", clearable: true }, rules: [{ required: false, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "判定次序", span: 24, prop: "tsort", attrs: { type: "number", placeholder: "请输入", disabled: form.isDefault } },
   { type: "input", label: "项目参考值", span: 8, prop: "qualitativeRefValue", attrs: { placeholder: "请输入" } },
+  { type: "slot", label: "", span: 24, prop: "commonAlertTable", hidden: !defaultPositivePromptStatus.value, attrs: { labelWidth: "0px" } },
   { type: "slot", label: "", span: 24, prop: "qualitativeAlertList", attrs: { labelWidth: "0px" } },
   // { type: "input", label: "报警值", span: 8, prop: "qualitativeAlertLimit", attrs: { placeholder: "请输入" } },
   // {
@@ -244,6 +281,11 @@ const formConfig = computed(() => [
 const open = async (row) => {
   Object.assign(form, getEmptyForm(), row);
   visible.value = true;
+  if (row?.id) {
+    commonAlertStatus.value = "";
+  } else if (!form.defaultPositivePromptValue) {
+    await fetchCommonAlertSettings();
+  }
   let res = await xmsz_xmckzwh_getQualitative();
   qualitativeOptions.value = res.data || [];
   console.log("1231");
@@ -289,6 +331,7 @@ const handleSave = async () => {
 const handleClose = () => {
   formRef.value?.clearValidate?.();
   Object.assign(form, getEmptyForm());
+  commonAlertStatus.value = "";
   visible.value = false;
 };
 
@@ -313,5 +356,27 @@ defineExpose({ open });
   font-style: normal;
   font-weight: 400;
   line-height: 22px;
+}
+.common-alert-table {
+  width: 520px;
+  border-collapse: collapse;
+  border-spacing: 0;
+  border: 1px solid #e7e7e7;
+
+  tr {
+    display: flex;
+  }
+
+  td {
+    border: 1px solid #e7e7e7;
+    text-align: center;
+    flex: 1;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+    height: 40px;
+  }
 }
 </style>
