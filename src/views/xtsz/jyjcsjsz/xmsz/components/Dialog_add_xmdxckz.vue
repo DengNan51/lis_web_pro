@@ -67,7 +67,13 @@
               </div>
             </div>
           </template>
+          <template #enableDefaultPositivePrompt>
+            <!-- 控制是否启用默认通用报警状态 -->
+            <el-checkbox v-model="form.enableDefaultPositivePrompt" label="是否启用默认通用报警状态" :true-value="1" :false-value="0" />
+          </template>
           <template #commonAlertTable>
+            <div class="flex items-center gap-3">
+
             <table class="common-alert-table">
               <!-- 优先展示 query/page 返回的默认结果提示字段，新增态缺失时再回退 cgjy_046 -->
               <tr>
@@ -76,6 +82,8 @@
                 <td>{{ defaultPositivePromptStatus }}</td>
               </tr>
             </table>
+            <el-checkbox v-model="form.enableDefaultPositivePrompt" label="是否启用默认通用报警状态" :true-value="1" :false-value="0" />
+            </div>
           </template>
           <template #qualitativeAlertList>
             <div class="flex flex-col gap-[8px]">
@@ -170,6 +178,7 @@ const getEmptyForm = () => ({
   qualitativeResultLl: "",
   // refQualitative: null,
   qualitativeAlertList: [{ alertValue: "", alertStatus: "" }],
+  enableDefaultPositivePrompt: 1,
   defaultPositivePromptInputDescription: "",
   defaultPositivePromptInputDescriptionType: "",
   defaultPositivePromptInputPosition: "",
@@ -236,6 +245,7 @@ const formConfig = computed(() => [
   { type: "select", label: "样本类型", span: 8, prop: "sampleType", options: dicts.value.sample_type, attrs: { labelKey: "name", valueKey: "value", clearable: true }, rules: [{ required: false, message: "请选择", trigger: "blur" }] },
   { type: "slot", label: "判定次序", span: 24, prop: "tsort", attrs: { type: "number", placeholder: "请输入", disabled: form.isDefault } },
   { type: "input", label: "项目参考值", span: 8, prop: "qualitativeRefValue", attrs: { placeholder: "请输入" } },
+  // { type: "slot", label: "", span: 24, prop: "enableDefaultPositivePrompt", attrs: { labelWidth: "0px" } },
   { type: "slot", label: "", span: 24, prop: "commonAlertTable", hidden: !defaultPositivePromptStatus.value, attrs: { labelWidth: "0px" } },
   { type: "slot", label: "", span: 24, prop: "qualitativeAlertList", attrs: { labelWidth: "0px" } },
   // { type: "input", label: "报警值", span: 8, prop: "qualitativeAlertLimit", attrs: { placeholder: "请输入" } },
