@@ -137,6 +137,7 @@ const deliveryWayOptions = [
   { label: "快递配送", value: "1" },
   { label: "自行配送", value: "2" }
 ];
+// 按页面实际显示放宽易截断的文本列，保证关键信息完整展示
 const sampleColumns = ref([
   { prop: "sendStatusName", label: "状态", width: 95, align: "center" },
   { prop: "packageNo", label: "包裹号", width: 150 },
@@ -144,9 +145,9 @@ const sampleColumns = ref([
   { prop: "patientSexName", label: "性别", width: 88 },
   { prop: "age", label: "年龄", width: 81 },
   { prop: "barCode", label: "条码号", width: 120 },
-  { prop: "visitNo", label: "就诊号", width: 98 },
-  { prop: "appliedItems", label: "检测项目", width: 98 },
-  { prop: "labApplyItems", label: "医嘱项目", width: 98 },
+  { prop: "visitNo", label: "就诊号", width: 150 },
+  { prop: "appliedItems", label: "检测项目", width: 220 },
+  { prop: "labApplyItems", label: "医嘱项目", width: 220 },
   { prop: "sampleTubeName", label: "分管类型", width: 98 },
   { prop: "urgentFlag", label: "急", width: 46, align: "center" },
   { prop: "deliveryCode", label: "外送单号", width: 98 },
@@ -154,17 +155,17 @@ const sampleColumns = ref([
   { prop: "deliveryCompany", label: "快递公司", width: 98 },
   { prop: "externalOrgName", label: "送检机构", width: 98 },
   { prop: "inspectUserName", label: "送检人", width: 98 },
-  { prop: "deliveryTime", label: "外送时间", width: 151 },
+  { prop: "deliveryTime", label: "外送时间", width: 150 },
   { prop: "sendOrgName", label: "检测机构", width: 98 },
   { prop: "deliverySignUserId", label: "外送签收人", width: 98 },
-  { prop: "deliverySignTime", label: "外送签收时间", width: 110 },
+  { prop: "deliverySignTime", label: "外送签收时间", width: 150 },
   { prop: "sampleTime", label: "采样时间", width: 150 },
   { prop: "sampleUserName", label: "采样员", width: 98 },
   { prop: "patientId", label: "登记号", width: 98 },
   { prop: "applyDeptName", label: "开单科室", width: 98 },
   { prop: "applyUserName", label: "开单医生", width: 98 },
   { prop: "applyCode", label: "申请单号", width: 98 },
-  { prop: "applyTime", label: "申请时间", width: 98 },
+  { prop: "applyTime", label: "申请时间", width: 150 },
   { prop: "visitTypeName", label: "病人来源", width: 98 },
   { prop: "phone", label: "联系电话", width: 98 },
   { prop: "diags", label: "诊断", width: 98 }
