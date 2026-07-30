@@ -79,6 +79,7 @@
 <script setup>
 import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch, nextTick, shallowRef } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { debounce } from "lodash";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import { canAccessGeneratedReport, getReportPreviewDecision, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
@@ -1549,6 +1550,20 @@ const handleReportPrint = async () => {
 };
 
 /**
+ * 预览按钮防抖处理
+ */
+const handlePrintPreviewDebounce = debounce(() => {
+  handlePrintPreview();
+}, 1000);
+
+/**
+ * 打印按钮防抖处理
+ */
+const handleReportPrintDebounce = debounce(() => {
+  handleReportPrint();
+}, 1000);
+
+/**
  * 批量打印预览（多选场景示例）
  * 可以在需要的地方调用此方法
  */
@@ -1648,9 +1663,9 @@ const handleAction = (action) => {
     审核: handleAudit,
     取消确认: handleCancelConfirm,
     取消审核: handleCancelAudit,
-    预览: handlePrintPreview,
-    打印: handleReportPrint,
-    打印预览: handlePrintPreview,
+    预览: handlePrintPreviewDebounce,
+    打印: handleReportPrintDebounce,
+    打印预览: handlePrintPreviewDebounce,
     常规转质控: handleConvertToQC,
     稀释样本结果: handleDilution,
     批量复制: handleBatchCopy,
