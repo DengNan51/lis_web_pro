@@ -1,10 +1,14 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="h-[48px] flex-shrink-0 bg-[#f9fafb] px-[12px] flex items-center gap-[12px] border-b border-[#e7e7e7]">
-      <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入条码号/就诊号/包裹号/姓名" clearable class="w-[273px]" />
+      <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入条码号/就诊号/包裹号/姓名" clearable class="w-[273px]" @keyup.enter="handleSearch" />
       <div class="flex items-center gap-[8px] w-[323px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">退回时间</span>
         <el-date-picker v-model="queryForm.dateRange" :clearable="false" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" @change="handleSearch" />
+      </div>
+      <div class="flex items-center gap-[8px] w-[200px]">
+        <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">检测机构</span>
+        <searchSelectVal v-model="queryForm.inspectOrgCode" placeholder="请选择" :httpFn="getPrganizationPage" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="flex-1" @change="handleSearch" />
       </div>
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
@@ -38,8 +42,10 @@
 <script setup>
 import { ref, onMounted } from "vue";
 import ShowTable from "@/components/showTable/index.vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { Search } from "@element-plus/icons-vue";
 import dayjs from "dayjs";
+import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 import { ybws_getDeliveryList } from "@/api/server/ybws/ybws";
 
 // 获取当天查询时间范围
@@ -50,7 +56,8 @@ const getDefaultDateRange = () => {
 
 const queryForm = ref({
   keyword: "",
-  dateRange: getDefaultDateRange()
+  dateRange: getDefaultDateRange(),
+  inspectOrgCode: ""
 });
 const tableRef = ref();
 const returnColumns = ref([
@@ -96,6 +103,7 @@ const getListApi = async () => {
     barCode: queryForm.value.keyword,
     startTime: queryForm.value.dateRange[0],
     endTime: queryForm.value.dateRange[1],
+    sendOrgId: queryForm.value.inspectOrgCode,
     isSend: 2
   });
   return {
@@ -116,7 +124,8 @@ const handleSearch = () => {
 const handleReset = () => {
   queryForm.value = {
     keyword: "",
-    dateRange: getDefaultDateRange()
+    dateRange: getDefaultDateRange(),
+    inspectOrgCode: ""
   };
   tableRef.value.getList();
 };
