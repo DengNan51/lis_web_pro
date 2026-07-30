@@ -188,6 +188,7 @@ const form = reactive(getEmptyForm());
 
 const qualitativeOptions = ref([]);
 const commonAlertStatus = ref("");
+const commonAlertDescription = ref("");
 
 const alertStatusOptions = ref([
   {
@@ -218,7 +219,7 @@ const alertStatusOptions = ref([
 
 // 默认结果提示展示内容，列表回显优先使用 query/page 返回字段
 const defaultPositivePromptDescription = computed(() => {
-  return form.defaultPositivePromptInputDescription || "默认通用";
+  return form.defaultPositivePromptInputDescription || commonAlertDescription.value;
 });
 
 // 默认结果提示状态，新增态缺失时回退系统参数 cgjy_046
@@ -227,12 +228,13 @@ const defaultPositivePromptStatus = computed(() => {
 });
 
 /**
- * 查询 cgjy_046 默认通用配置，新增时展示给用户参考
+ * 查询 cgjy_046 配置，新增时展示给用户参考
  */
 const fetchCommonAlertSettings = async () => {
   const res = await getGroupSystemCodesApi({
     codes: ["cgjy_046"]
   });
+  commonAlertDescription.value = res.data?.cgjy_046?.inputDescription || "";
   commonAlertStatus.value = res.data?.cgjy_046?.paramValue || "";
 };
 
@@ -292,6 +294,7 @@ const open = async (row) => {
   Object.assign(form, getEmptyForm(), row);
   visible.value = true;
   if (row?.id) {
+    commonAlertDescription.value = "";
     commonAlertStatus.value = "";
   } else if (!form.defaultPositivePromptValue) {
     await fetchCommonAlertSettings();
@@ -341,6 +344,7 @@ const handleSave = async () => {
 const handleClose = () => {
   formRef.value?.clearValidate?.();
   Object.assign(form, getEmptyForm());
+  commonAlertDescription.value = "";
   commonAlertStatus.value = "";
   visible.value = false;
 };
