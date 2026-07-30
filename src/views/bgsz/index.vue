@@ -95,7 +95,10 @@
                 </div>
 
                 <div class="trace-timeline">
-                  <div class="trace-timeline__title">标本流转时间轴</div>
+                  <div class="trace-timeline__header">
+                    <div class="trace-timeline__title">标本流转时间轴</div>
+                    <div class="trace-timeline__sample-info">{{ currentRow.patientName }}-{{ currentRow.labApplyItem }}-{{ currentRow.barCode }}</div>
+                  </div>
                   <template v-if="timelineList.length">
                     <div class="trace-timeline__list">
                       <div v-for="(item, index) in timelineList" :key="`${item.type}-${index}`" class="trace-timeline__item">
@@ -495,13 +498,31 @@ onMounted(() => {
   padding: 20px 12px 12px;
 }
 
-.trace-timeline__title {
+.trace-timeline__header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
   margin-bottom: 24px;
+}
+
+.trace-timeline__title {
   color: #333;
   font-family: "PingFang SC";
   font-size: 18px;
   font-weight: 600;
   line-height: 20px;
+}
+
+.trace-timeline__sample-info {
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(0, 0, 0, 0.9);
+  font-family: "PingFang SC";
+  font-size: 14px;
+  line-height: 22px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .trace-timeline__list {
