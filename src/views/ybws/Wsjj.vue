@@ -75,6 +75,7 @@
         </div>
       </div>
     </div>
+    <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
     <ManualDistributionDialog ref="manualDistributionDialogRef" @saved="handleSearch" />
   </div>
 </template>
@@ -85,8 +86,11 @@ import { Search } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import ManualDistributionDialog from "./components/manualDistributionDialog.vue";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { getPrintConfigApi } from "@/api/server/print";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 import { ybws_getReceiveList, ybws_receiveSave } from "@/api/server/ybws/ybws";
 
@@ -106,6 +110,7 @@ const selectedSampleRows = ref([]);
 const manualDistributionDialogRef = ref();
 const sampleRows = ref([]);
 const sampleNumMap = ref({});
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 const receiveColumns = ref([
   { prop: "statusName", label: "状态", width: 95, align: "center" },
   { prop: "packageNo", label: "包裹号", width: 150 },
@@ -142,6 +147,13 @@ const receiveColumns = ref([
 ]);
 
 // 组件职责说明：当前视图负责查询、签收、分发编排；分发弹窗只负责展示与提交
+// 绑定隐藏打印组件，复用通用条码打印能力
+const pdfPrintMethods = {
+  setRef: (el) => (printViewerRef.value = el),
+  onReady: handlePdfReady,
+  onError: handlePdfError
+};
+
 const packageList = computed(() => {
   const packageMap = new Map();
   sampleRows.value.forEach((sampleItem) => {
@@ -281,9 +293,35 @@ const handleDistribution = () => {
   manualDistributionDialogRef.value.open(selectedSampleRows.value);
 };
 
+// 按当前勾选样本调用通用条码打印
+const printSelectedBarcodes = async (rows = selectedSampleRows.value) => {
+  if (!rows?.length) {
+    ElMessage.warning("请选择要操作的数据");
+    return false;
+  }
+  const res = await getPrintConfigApi();
+  const baseConfig = {
+    serverUrl: res.serverUrl,
+    token: res.token,
+    projectCode: res.projectCode
+  };
+  const printResult = await printBarcodeByVisitType(rows, baseConfig);
+  return !!printResult;
+};
+
 // 重打条码操作入口
-const handlePrintBarcode = () => {
-  ElMessage.warning("重打条码暂未实现");
+const handlePrintBarcode = async () => {
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要重打条码的样本");
+    return;
+  }
+  try {
+    await printSelectedBarcodes();
+  } catch (error) {
+    console.error("打印条码失败:", error);
+  } finally {
+    handleSearch();
+  }
 };
 
 // 拒收样本操作入口
