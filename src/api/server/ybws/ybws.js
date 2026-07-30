@@ -91,9 +91,23 @@ export const ybws_receiveSave = (data) => {
   });
 };
 
+// 拒收样本查询
+export const ybws_rejectList = (data) => {
+  return http.request("post", "/delivery/rejectList", {
+    data: data
+  });
+};
+
 // 分发
 export const ybws_dispatch = (data) => {
   return http.request("post", "/delivery/dispatch", {
+    data: data
+  });
+};
+
+// 拒收样本
+export const ybws_reject = (data) => {
+  return http.request("post", "/delivery/reject", {
     data: data
   });
 };

@@ -57,7 +57,7 @@
               <span :class="packageItem.statusName == '已签收' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ packageItem.statusName }}</span>
             </div>
             <div class="package-count">
-              <span>总数 {{ packageItem.samples.length }}</span>
+              <span>总数 {{ packageItem.totalCount }}</span>
               <span>未签收 {{ getPackageUnsignedCount(packageItem) }}</span>
             </div>
             <div class="package-card-actions">
@@ -77,6 +77,7 @@
     </div>
     <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
     <ManualDistributionDialog ref="manualDistributionDialogRef" @saved="handleSearch" />
+    <RejectSampleDialog ref="rejectSampleDialogRef" @saved="handleSearch" />
   </div>
 </template>
 
@@ -89,10 +90,11 @@ import ShowTable from "@/components/showTable/index.vue";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import ManualDistributionDialog from "./components/manualDistributionDialog.vue";
+import RejectSampleDialog from "./components/rejectSampleDialog.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { getPrintConfigApi } from "@/api/server/print";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
-import { ybws_getReceiveList, ybws_receiveSave } from "@/api/server/ybws/ybws";
+import { ybws_getDeliveryPackageList, ybws_getReceiveList, ybws_receiveSave } from "@/api/server/ybws/ybws";
 
 const getDefaultDateRange = () => {
   const today = dayjs().format("YYYY-MM-DD");
@@ -108,7 +110,10 @@ const queryForm = ref({
 const tableRef = ref();
 const selectedSampleRows = ref([]);
 const manualDistributionDialogRef = ref();
+const rejectSampleDialogRef = ref();
 const sampleRows = ref([]);
+const packageList = ref([]);
+const packageData = ref([]);
 const sampleNumMap = ref({});
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 const receiveColumns = ref([
@@ -146,31 +151,12 @@ const receiveColumns = ref([
   { prop: "diags", label: "诊断", width: 98 }
 ]);
 
-// 组件职责说明：当前视图负责查询、签收、分发编排；分发弹窗只负责展示与提交
 // 绑定隐藏打印组件，复用通用条码打印能力
 const pdfPrintMethods = {
   setRef: (el) => (printViewerRef.value = el),
   onReady: handlePdfReady,
   onError: handlePdfError
 };
-
-const packageList = computed(() => {
-  const packageMap = new Map();
-  sampleRows.value.forEach((sampleItem) => {
-    if (!sampleItem.packageNo) {
-      return;
-    }
-    if (!packageMap.has(sampleItem.packageNo)) {
-      packageMap.set(sampleItem.packageNo, {
-        packageNo: sampleItem.packageNo,
-        statusName: sampleItem.statusName,
-        samples: []
-      });
-    }
-    packageMap.get(sampleItem.packageNo).samples.push(sampleItem);
-  });
-  return Array.from(packageMap.values());
-});
 
 // 根据签收状态切换日期筛选字段
 const dateRangeLabel = computed(() => {
@@ -203,15 +189,35 @@ const getQueryParams = () => {
   };
 };
 
+// 用包裹接口结果和样本明细关联包裹下的样本
+const syncPackageSamples = () => {
+  packageList.value = packageData.value.map((item) => {
+    return {
+      ...item,
+      statusName: item.sendStatusName,
+      samples: sampleRows.value.filter((sampleItem) => item.ids.some((idItem) => idItem.applyId == sampleItem.labApplyId && idItem.deliveryId == sampleItem.deliveryId))
+    };
+  });
+};
+
+// 单独查询包裹列表
+const getPackageList = async (params) => {
+  const response = await ybws_getDeliveryPackageList(params);
+  packageData.value = response.data || [];
+  syncPackageSamples();
+};
+
 // 表格查询接口
 const getListApi = async (pagination) => {
-  const response = await ybws_getReceiveList({
+  const params = {
     ...getQueryParams(),
     ...pagination
-  });
+  };
+  const response = await ybws_getReceiveList(params);
   sampleRows.value = response.data.vos.records || [];
   sampleNumMap.value = response.data.sampleNumMap || {};
   selectedSampleRows.value = [];
+  syncPackageSamples();
   return {
     ...response,
     data: {
@@ -222,8 +228,14 @@ const getListApi = async (pagination) => {
 };
 
 // 查询外送接收样本
-const handleSearch = () => {
+const refreshLists = () => {
+  getPackageList(getQueryParams());
   tableRef.value.getList({}, true);
+};
+
+// 查询外送接收样本
+const handleSearch = () => {
+  refreshLists();
 };
 
 // 重置外送接收筛选项
@@ -234,7 +246,7 @@ const handleReset = () => {
     dateRange: getDefaultDateRange(),
     orgId: ""
   };
-  tableRef.value.getList({}, true);
+  refreshLists();
 };
 
 // 记录当前勾选的样本明细
@@ -326,7 +338,11 @@ const handlePrintBarcode = async () => {
 
 // 拒收样本操作入口
 const handleRejectSample = () => {
-  ElMessage.warning("拒收样本暂不实现");
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要拒收的样本");
+    return;
+  }
+  rejectSampleDialogRef.value.open(selectedSampleRows.value);
 };
 
 // 签收指定包裹内的全部样本
@@ -341,11 +357,12 @@ const handleSignPackage = async (packageNo) => {
 
 // 计算包裹中尚未签收的样本数量
 const getPackageUnsignedCount = (packageItem) => {
-  return packageItem.samples.filter((sampleItem) => sampleItem.statusName != "已签收").length;
+  return packageItem.notSendCount;
 };
 
 // 首次进入页面加载样本明细
 onMounted(() => {
+  getPackageList(getQueryParams());
   tableRef.value.getList();
 });
 </script>
