@@ -1,7 +1,63 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { pushReportToHisAfterAudit } from "../../../src/views/ybjy/utils/auditReportPush.js";
+import {
+  fetchLatestSampleAfterAudit,
+  pushReportToHisAfterAudit
+} from "../../../src/views/ybjy/utils/auditReportPush.js";
+
+test("fetchLatestSampleAfterAudit queries a barcode-less sample by sample number and matches by report id", async () => {
+  const searchCalls = [];
+  const sample = {
+    id: 1861,
+    sampleNo: "3",
+    barCode: null,
+    status: 3,
+    canGenerateReport: 0,
+    printTemplate: ""
+  };
+
+  const result = await fetchLatestSampleAfterAudit(sample, {
+    currentSearchParams: {
+      status: [1, 2, 3, 4],
+      timeType: 1,
+      startTime: "2026-07-30",
+      endTime: "2026-07-30",
+      sort: 1
+    },
+    groupId: 1,
+    searchSamples: async (params) => {
+      searchCalls.push(params);
+      return {
+        code: 200,
+        data: {
+          records: [
+            { id: 9999, sampleNo: "3", status: 4, canGenerateReport: 1, printTemplate: "wrong-template" },
+            { id: 1861, sampleNo: "3", status: 4, canGenerateReport: 1, printTemplate: "tpl-1" }
+          ]
+        }
+      };
+    }
+  });
+
+  assert.deepEqual(searchCalls, [{
+    keyword: "3",
+    queryType: 1,
+    fuzzy: 0,
+    sampleStatus: [1, 2, 3, 4],
+    timeType: 1,
+    startTime: "2026-07-30",
+    endTime: "2026-07-30",
+    groupId: 1,
+    sort: 1
+  }]);
+  assert.deepEqual(result, {
+    ...sample,
+    status: 4,
+    canGenerateReport: 1,
+    printTemplate: "tpl-1"
+  });
+});
 
 test("pushReportToHisAfterAudit pushes directly when reportUrl already exists", async () => {
   const calls = [];
