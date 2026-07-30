@@ -26,6 +26,9 @@
                         :value="item.value" />
                 </el-select>
 
+                <span class="text-sm text-gray-600">申请科室</span>
+                <SelectPinyin v-model="query.applyDeptCode" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择申请科室" class="w-[230px]" clearable />
+
                 <el-button type="primary" @click="handleSearch">查询</el-button>
                 <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
                 <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
@@ -51,11 +54,13 @@ import { cygwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 import { saveAs } from "file-saver";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 
 
 
 // 表格列配置
 const { dicts } = useDicts([
+    "dept", // 科室
     "sample_type", // 样本类型
 ]);
 
@@ -110,12 +115,13 @@ const emptyForm = {
     testGroupId: '',
     sampleGroupId: '',
     sampleType: '',
+    applyDeptCode: '',
 };
 const query = reactive({ ...emptyForm });
 
 const getListApi = async (params) => {
     try {
-        const { date, testGroupId, sampleGroupId, sampleType } = query;
+        const { date, testGroupId, sampleGroupId, sampleType, applyDeptCode } = query;
         const [startTime, stopTime] = date || [];
 
         // 调用列表查询接口
@@ -128,6 +134,7 @@ const getListApi = async (params) => {
             testGroupId,
             sampleGroupId,
             sampleType,
+            applyDeptCode,
         });
         if (res.code === 200) {
             const records = res.data || [];
@@ -258,7 +265,7 @@ const handleReset = () => {
 
 const handleExport = async () => {
     try {
-        const { date, testGroupId, sampleGroupId, sampleType } = query;
+        const { date, testGroupId, sampleGroupId, sampleType, applyDeptCode } = query;
         const [startTime, stopTime] = date || [];
 
         // 获取当前分页参数
@@ -274,7 +281,8 @@ const handleExport = async () => {
             stopTime: stopTime || '',
             testGroupId,
             sampleGroupId,
-            sampleType
+            sampleType,
+            applyDeptCode
         });
 
         // 处理返回的blob数据

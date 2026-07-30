@@ -15,10 +15,7 @@
                     style="width: 230px" />
 
                 <span class="text-sm text-gray-600">申请科室</span>
-                <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[200px]" clearable>
-                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
+                <SelectPinyin v-model="query.applyDeptCode" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择申请科室" class="w-[200px]" clearable />
 
                 <span class="text-sm text-gray-600">检验组</span>
                 <searchSelectVal v-model="query.testGroupId" placeholder="请选择" clearable class="!w-[200px]"
@@ -54,6 +51,7 @@ import { project_result_stat_api, constant_api, project_result_stat_export_api }
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl"
 import { saveAs } from "file-saver";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 
 
 // 表格列配置

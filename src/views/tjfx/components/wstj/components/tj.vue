@@ -14,11 +14,8 @@
                     listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]"
                     style="width: 230px" />
 
-                <!-- <span class="text-sm text-gray-600">接收机构</span>
-                <el-select v-model="query.receiveOrg" placeholder="请选择接收机构" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select> -->
+                <span class="text-sm text-gray-600">科室</span>
+                <SelectPinyin v-model="query.receiveOrg" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择科室" class="w-[230px]" clearable />
 
                 <span class="text-sm text-gray-600">样本类型</span>
                 <el-select v-model="query.sampleType" placeholder="请选择样本类型" class="w-[230px]" clearable>
@@ -51,6 +48,7 @@ import { outside_stat_api, constant_api, outside_stat_export_api } from "@/api/s
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl"
 import { saveAs } from "file-saver";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 
 const { dicts } = useDicts([
     "dept", //科室/机构
@@ -108,7 +106,7 @@ const getListApi = async (params) => {
             startTime: startTime || '',
             stopTime: stopTime || '',
             patientOrgId,
-            // receiveOrg,
+            receiveOrg,
             sampleType,
         });
 
@@ -245,7 +243,7 @@ const handleReset = () => {
 
 const handleExport = async () => {
     try {
-        const { date, patientOrgId, sampleType } = query;
+        const { date, patientOrgId, receiveOrg, sampleType } = query;
         const [startTime, stopTime] = date || [];
 
         // 获取当前分页参数
@@ -260,6 +258,7 @@ const handleExport = async () => {
             startTime: startTime || '',
             stopTime: stopTime || '',
             patientOrgId,
+            receiveOrg,
             sampleType
         });
 

@@ -32,6 +32,9 @@
                         :value="item.value" />
                 </el-select>
 
+                <span class="text-sm text-gray-600">申请科室</span>
+                <SelectPinyin v-model="query.applyDeptCode" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择申请科室" class="w-[200px]" clearable />
+
                 <el-button type="primary" @click="handleSearch">查询</el-button>
                 <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
                 <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
@@ -57,6 +60,7 @@ import { cygwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl"
 import { saveAs } from "file-saver";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 
 const { dicts } = useDicts([
     "dept", //科室/机构
@@ -119,12 +123,13 @@ const emptyForm = {
     patientOrgId: '',
     sampleGroupId: '',
     sampleType: '',
+    applyDeptCode: '',
 };
 const query = reactive({ ...emptyForm });
 
 const getListApi = async (params) => {
     try {
-        const { date, returnType, patientOrgId, sampleGroupId, sampleType } = query;
+        const { date, returnType, patientOrgId, sampleGroupId, sampleType, applyDeptCode } = query;
         const [startTime, stopTime] = date || [];
 
         // 调用列表查询接口
@@ -138,6 +143,7 @@ const getListApi = async (params) => {
             patientOrgId,
             sampleGroupId,
             sampleType,
+            applyDeptCode,
         });
 
         if (res.code === 200) {
@@ -341,7 +347,7 @@ const handleReset = () => {
 
 const handleExport = async () => {
     try {
-        const { date, returnType, patientOrgId, sampleGroupId, sampleType } = query;
+        const { date, returnType, patientOrgId, sampleGroupId, sampleType, applyDeptCode } = query;
         const [startTime, stopTime] = date || [];
 
         // 获取当前分页参数
@@ -358,7 +364,8 @@ const handleExport = async () => {
             returnType,
             patientOrgId,
             sampleGroupId,
-            sampleType
+            sampleType,
+            applyDeptCode
         });
 
         // 处理返回的blob数据
