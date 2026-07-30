@@ -21,11 +21,11 @@ import Wsth from "./Wsth.vue";
 const tabsConfig = ref([
   {
     name: "Bbws",
-    label: "标本外送"
+    label: "样本外送"
   },
   {
     name: "Wsjj",
-    label: "外送接收"
+    label: "样本接收"
   },
   {
     name: "Wsth",

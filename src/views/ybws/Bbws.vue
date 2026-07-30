@@ -2,17 +2,17 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="h-[48px] flex-shrink-0 bg-[#f9fafb] px-[12px] flex items-center gap-[12px] border-b border-[#e7e7e7]">
       <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入条码号/就诊号/包裹号/姓名" clearable class="w-[273px]" @keyup.enter="handleSearch" />
-      <el-radio-group v-model="queryForm.deliveryStatus">
+      <el-radio-group v-model="queryForm.deliveryStatus" @change="handleSearch">
         <el-radio :value="0">未外送</el-radio>
         <el-radio :value="1">已外送</el-radio>
       </el-radio-group>
       <div class="flex items-center gap-[8px] w-[323px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">{{ dateRangeLabel }}</span>
-        <el-date-picker v-model="queryForm.dateRange" :clearable="false" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" />
+        <el-date-picker v-model="queryForm.dateRange" :clearable="false" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" @change="handleSearch" />
       </div>
       <div class="flex items-center gap-[8px] w-[200px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">检测机构</span>
-        <searchSelectVal v-model="queryForm.inspectOrgCode" placeholder="请选择" :httpFn="getPrganizationPage" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="flex-1" />
+        <searchSelectVal v-model="queryForm.inspectOrgCode" placeholder="请选择" :httpFn="getPrganizationPage" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="flex-1" @change="handleSearch" />
       </div>
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
@@ -22,10 +22,10 @@
       <div class="h-[44px] flex-shrink-0 flex items-start justify-between">
         <div class="flex items-center gap-[12px]">
           <el-button type="primary" @click="handleOutboundPack">打包</el-button>
-          <el-button type="primary" @click="handleOutbound">外送</el-button>
-          <el-button class="danger-outline-btn" @click="handleCancelDelivery">取消外送</el-button>
+          <el-button v-if="queryForm.deliveryStatus == 0" type="primary" @click="handleOutbound">外送</el-button>
+          <el-button v-if="queryForm.deliveryStatus == 1" class="danger-outline-btn" @click="handleCancelDelivery">取消外送</el-button>
           <el-button class="danger-outline-btn" @click="handleReturnSample">退回样本</el-button>
-          <el-button @click="handlePrintBarcode">重打条码</el-button>
+          <el-button @click="handlePrintBarcode">打印包裹条码</el-button>
           <el-button @click="handleViewDeliveryOrder">查看运送单</el-button>
         </div>
         <div class="sample-statistics">
@@ -63,8 +63,8 @@
               <span>未外送 {{ getPackageUndeliveredCount(packageItem) }}</span>
             </div>
             <div class="package-card-actions">
-              <el-button class="w-[88px]" @click="handleCancelPack(packageItem.packageNo)">取消打包</el-button>
-              <el-button type="primary" class="w-[102px]" :disabled="packageItem.sendStatusName == '已外送'" @click="handleOutboundOnePackage(packageItem.packageNo)">外送</el-button>
+              <el-button v-if="packageItem.sendStatusName != '已外送'" class="w-[88px]" @click="handleCancelPack(packageItem.packageNo)">取消打包</el-button>
+              <el-button v-if="packageItem.sendStatusName != '已外送'" type="primary" class="w-[102px]" @click="handleOutboundOnePackage(packageItem.packageNo)">外送</el-button>
             </div>
           </div>
           <div v-if="!packageList.length" class="h-[150px] w-full flex items-center justify-center text-[14px] text-[rgba(0,0,0,0.4)]">暂无包裹</div>
@@ -86,6 +86,8 @@
         </div>
       </div>
     </div>
+    <!-- 条码打印 -->
+    <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
     <PackDialog ref="packDialogRef" @saved="refreshLists" />
     <DeliveryOrderDialog ref="deliveryOrderDialogRef" @saved="refreshLists" @refresh="refreshLists" />
     <DialogThbb ref="dialogThbbRef" @refresh="handleSearch" />
@@ -104,6 +106,9 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
 import { ybws_cancelDelivery, ybws_cancelDeliveryPackage, ybws_getDeliveryList, ybws_getDeliveryPackageList } from "@/api/server/ybws/ybws";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
+import { getPrintConfigApi } from "@/api/server/print";
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
 
 // 获取当天查询时间范围
 const getDefaultDateRange = () => {
@@ -127,6 +132,11 @@ const tableRef = ref();
 const packDialogRef = ref();
 const deliveryOrderDialogRef = ref();
 const dialogThbbRef = ref();
+// 配送方式显示值与运送单弹窗的选项保持一致
+const deliveryWayOptions = [
+  { label: "快递配送", value: "1" },
+  { label: "自行配送", value: "2" }
+];
 const sampleColumns = ref([
   { prop: "sendStatusName", label: "状态", width: 95, align: "center" },
   { prop: "packageNo", label: "包裹号", width: 150 },
@@ -140,7 +150,7 @@ const sampleColumns = ref([
   { prop: "sampleTubeName", label: "分管类型", width: 98 },
   { prop: "urgentFlag", label: "急", width: 46, align: "center" },
   { prop: "deliveryCode", label: "外送单号", width: 98 },
-  { prop: "deliveryWayName", label: "配送方式", width: 98 },
+  { prop: "deliveryWayName", label: "配送方式", width: 98, format: (row) => deliveryWayOptions.find((option) => option.value == row.deliveryWay)?.label },
   { prop: "deliveryCompany", label: "快递公司", width: 98 },
   { prop: "externalOrgName", label: "送检机构", width: 98 },
   { prop: "inspectUserName", label: "送检人", width: 98 },
@@ -159,6 +169,15 @@ const sampleColumns = ref([
   { prop: "phone", label: "联系电话", width: 98 },
   { prop: "diags", label: "诊断", width: 98 }
 ]);
+
+// 使用通用的 PDF 打印 Hook
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
+
+const pdfPrintMethods = {
+  setRef: (el) => (printViewerRef.value = el),
+  onReady: handlePdfReady,
+  onError: handlePdfError
+};
 
 // 根据外送状态展示对应的日期查询字段
 const dateRangeLabel = computed(() => {
@@ -233,9 +252,9 @@ const refreshLists = () => {
   tableRef.value.getList();
 };
 
-// 统计指定包裹中尚未外送的样本数量
+// 使用接口返回的未外送样本数量
 const getPackageUndeliveredCount = (packageItem) => {
-  return packageItem.samples.filter((sampleItem) => sampleItem.sendStatusName != "已外送").length;
+  return packageItem.notSendCount;
 };
 
 // 查询按钮事件
@@ -263,6 +282,10 @@ const handleOutbound = () => {
     ElMessage.warning("请选择要外送的样本");
     return;
   }
+  if (selectedSampleRows.value.some((row) => row.sendStatusName == "已外送")) {
+    ElMessage.warning("请选择未外送的样本");
+    return;
+  }
   const params = selectedSampleRows.value.map((row) => {
     return {
       applyId: row.labApplyId,
@@ -278,8 +301,13 @@ const handleCancelDelivery = async () => {
     ElMessage.warning("请选择要取消外送的样本");
     return;
   }
+  if (selectedSampleRows.value.some((row) => row.sendStatusName != "已外送")) {
+    ElMessage.warning("请选择已外送的样本");
+    return;
+  }
   const deliveryRows = selectedSampleRows.value.filter((row) => row.deliveryId);
   if (!deliveryRows.length) {
+    ElMessage.warning("所选样本没有可取消的外送记录");
     return;
   }
   let cancelReason = "";
@@ -363,14 +391,38 @@ const handleViewDeliveryOrder = () => {
   deliveryOrderDialogRef.value.open(params);
 };
 
+// 打印当前勾选条码，供包裹条码打印按钮复用
+const printSelectedBarcodes = async (rows = selectedSampleRows.value) => {
+  if (!rows?.length) {
+    ElMessage.warning("请选择要操作的数据");
+    return false;
+  }
+
+  const res = await getPrintConfigApi();
+  const baseConfig = {
+    serverUrl: res.serverUrl,
+    token: res.token,
+    projectCode: res.projectCode
+  };
+
+  const printResult = await printBarcodeByVisitType(rows, baseConfig);
+  return !!printResult;
+};
+
 // 重打条码按钮事件
-// 重打条码操作入口
-const handlePrintBarcode = () => {
+const handlePrintBarcode = async () => {
   if (!selectedSampleRows.value.length) {
     ElMessage.warning("请选择要重打条码的样本");
     return;
   }
-  console.log("重打条码");
+
+  try {
+    await printSelectedBarcodes();
+  } catch (error) {
+    console.error("打印包裹条码失败:", error);
+  } finally {
+    refreshLists();
+  }
 };
 
 // 退回样本按钮事件
@@ -385,6 +437,11 @@ const handleReturnSample = () => {
 
 // 确认后取消指定包裹的打包状态
 const handleCancelPack = async (packageNo) => {
+  const packageItem = packageList.value.find((item) => item.packageNo == packageNo);
+  if (packageItem.sendStatusName == "已外送") {
+    ElMessage.warning("已外送的包裹不能取消打包");
+    return;
+  }
   try {
     await ElMessageBox.confirm("确认取消该包裹打包？", "提示", {
       type: "warning",
@@ -394,7 +451,6 @@ const handleCancelPack = async (packageNo) => {
   } catch {
     return;
   }
-  const packageItem = packageList.value.find((item) => item.packageNo == packageNo);
   const params = {
     applyIds: packageItem.ids.map((item) => item.applyId),
     deliveryIds: packageItem.ids.filter((item) => item.deliveryId).map((item) => item.deliveryId)
@@ -410,13 +466,17 @@ const handleOutboundOnePackage = (packageNo) => {
   if (!targetPackage) {
     return;
   }
+  if (targetPackage.sendStatusName == "已外送") {
+    ElMessage.warning("已外送的包裹不能重复外送");
+    return;
+  }
   const params = targetPackage.samples.map((sampleItem) => {
     return {
       applyId: sampleItem.labApplyId,
       deliveryId: sampleItem.deliveryId
     };
   });
-  deliveryOrderDialogRef.value.open(params);
+  deliveryOrderDialogRef.value.open(params, true);
 };
 // 组件初始化
 // 首次进入页面主动触发表格查询

@@ -48,11 +48,11 @@
 </template>
 
 <script setup>
-import { ref, reactive, nextTick } from "vue";
+import { ref, reactive, nextTick, computed } from "vue";
 import { ElMessage } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
-import { ybqs_getSampleInfoByBarcode, ybqs_batchSignSample_plqs, ybqs_statisticsCount } from "@/api/server/ybqs/ybqs.js";
+import { ybqs_getSampleInfoByBarcode, ybqs_batchSignSample_plqs } from "@/api/server/ybqs/ybqs.js";
 import dayjs from "dayjs";
 
 const emits = defineEmits(["confirm", "refresh"]);
@@ -69,7 +69,26 @@ const query = reactive({
   keyword: ""
 });
 
-const tagCount = ref([]);
+// 根据表格中的分管类型统计数量，颜色取对应数据的颜色
+const tagCount = computed(() => {
+  const countMap = new Map();
+  tableData.value.forEach((item) => {
+    if (!item.sampleTubeName) {
+      return;
+    }
+    const countItem = countMap.get(item.sampleTubeName);
+    if (countItem) {
+      countItem.count += 1;
+      return;
+    }
+    countMap.set(item.sampleTubeName, {
+      sampleTubeName: item.sampleTubeName,
+      color: item.color,
+      count: 1
+    });
+  });
+  return Array.from(countMap.values());
+});
 
 // 表格列定义（与 Wqs.vue 保持一致）
 const columns = [
@@ -85,23 +104,6 @@ const columns = [
   { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true }
 ];
-
-// 获取样本类型统计数据
-const getTagCountData = async () => {
-  try {
-    const res = await ybqs_statisticsCount({
-      status: 4, // 4:未签收
-      barCode: searchKeyword.value,
-      keyword: searchKeyword.value,
-      date: query.date ? query.date + " 00:00:00" : "" // 如果有日期筛选
-    });
-    if (res && res.data) {
-      tagCount.value = res.data;
-    }
-  } catch (error) {
-    console.error("获取统计数据失败:", error);
-  }
-};
 
 // 获取列表数据
 const getListApi = async (params) => {
@@ -149,7 +151,6 @@ const handleSearch = async () => {
   const list = res?.data?.records || res?.data?.result || (Array.isArray(res?.data) ? res.data : []);
   mergeTableData(list);
   await selectAllTableData();
-  getTagCountData();
   searchKeyword.value = "";
 };
 
@@ -162,7 +163,6 @@ const open = async (data = []) => {
   visible.value = true;
   searchKeyword.value = "";
   query.date = dayjs().format("YYYY-MM-DD");
-  tagCount.value = [];
   tableData.value = Array.isArray(data) ? [...data] : [];
   await selectAllTableData();
 };
@@ -185,7 +185,6 @@ const handleConfirmReceive = async () => {
     tableData.value = tableData.value.filter((row) => !ids.includes(row.labApplyId));
     tableRef.value?.elTableRef?.clearSelection();
     selectedRows.value = [];
-    getTagCountData();
 
     // 触发父组件刷新
     // emits("confirm", selectedRows.value);
@@ -207,7 +206,6 @@ const handleConfirm = async () => {
 const handleClose = () => {
   selectedRows.value = [];
   searchKeyword.value = "";
-  tagCount.value = [];
   query.date = dayjs().format("YYYY-MM-DD");
   tableData.value = [];
   visible.value = false;

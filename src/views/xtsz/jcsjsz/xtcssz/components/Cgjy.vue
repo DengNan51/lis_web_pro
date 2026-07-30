@@ -56,18 +56,39 @@
           <!-- 根据 valueType 渲染不同的控件：check=复选框, select=下拉框, input=输入框 -->
           <div v-for="item in settingsList" :key="item.id" class="w-[70%] flex items-center justify-between py-2 border-b border-[#000000] last:border-b-0">
             <span class="text-sm">{{ item.paramName }}</span>
-            <!-- 复选框类型 -->
-            <el-checkbox v-if="item.valueType === 'check'" v-model="item.paramValue" true-value="1" false-value="0" />
-            <!-- 输入框类型-->
-            <div v-if="item.valueType == 'input'" class="flex items-center">
-              <el-input v-model="item.paramValue" class="w-[100px] mr-2" placeholder="请输入" clearable />
-              <span class="">{{ item.inputDescription }}</span>
-            </div>
-            <!-- 下拉框类型 -->
-            <div v-else-if="item.valueType === 'select'" class="flex items-center w-[300px]">
-              <el-select v-model="item.paramValue" placeholder="请选择">
-                <el-option v-for="(item, index) in parseValueDescription(item.valueDescription)" :key="index" :label="item.tname" :value="item.id" />
-              </el-select>
+            <div class="flex w-[300px] shrink-0 items-center gap-2 justify-end">
+              <!--前面-->
+              <template v-if="item.inputPosition == 'before'">
+                <div v-if="item.inputDescription || item.inputDescriptionType" :class="item.inputDescriptionType ? 'flex-1' : ''">
+                  <el-checkbox v-if="item.inputDescriptionType == 'check'" v-model="item.inputDescription" true-value="1" false-value="0" />
+                  <el-input v-else-if="item.inputDescriptionType == 'input'" v-model="item.inputDescription" class="w-full" placeholder="请输入" clearable />
+                  <el-select v-else-if="item.inputDescriptionType == 'select'" v-model="item.inputDescription" class="w-full" placeholder="请选择">
+                    <el-option v-for="(option, index) in parseValueDescription(item.valueDescription)" :key="index" :label="option.tname" :value="option.id" />
+                  </el-select>
+                  <span v-else class="flex-shrink-0">{{ item.inputDescription }}</span>
+                </div>
+              </template>
+
+              <!-- 主控件：按 valueType 渲染参数值 -->
+              <div class="flex-1 flex justify-end">
+                <el-checkbox v-if="item.valueType == 'check'" v-model="item.paramValue" true-value="1" false-value="0" />
+                <el-input v-else-if="item.valueType == 'input'" v-model="item.paramValue" class="w-full" placeholder="请输入" clearable />
+                <el-select v-else-if="item.valueType == 'select'" v-model="item.paramValue" class="w-full" placeholder="请选择">
+                  <el-option v-for="(option, index) in parseValueDescription(item.valueDescription)" :key="index" :label="option.tname" :value="option.id" />
+                </el-select>
+              </div>
+
+              <!--后面-->
+              <template v-if="item.inputPosition == 'after'">
+                <div v-if="item.inputDescription || item.inputDescriptionType" :class="item.inputDescriptionType ? 'flex-1' : ''">
+                  <el-checkbox v-if="item.inputDescriptionType == 'check'" v-model="item.inputDescription" true-value="1" false-value="0" />
+                  <el-input v-else-if="item.inputDescriptionType == 'input'" v-model="item.inputDescription" class="w-full" placeholder="请输入" clearable />
+                  <el-select v-else-if="item.inputDescriptionType == 'select'" v-model="item.inputDescription" class="w-full" placeholder="请选择">
+                    <el-option v-for="(option, index) in parseValueDescription(item.valueDescription)" :key="index" :label="option.tname" :value="option.id" />
+                  </el-select>
+                  <span v-else class="flex-shrink-0">{{ item.inputDescription }}</span>
+                </div>
+              </template>
             </div>
           </div>
         </div>
@@ -369,10 +390,11 @@ const handleSaveSettings = async () => {
     return ElMessage.warning("暂无可保存的设置");
   }
   try {
-    // 组装保存参数：[{ id, paramValue }]
+    // 组装保存参数：提交参数值和前后附加输入内容
     const params = settingsList.value.map((item) => ({
       id: item.id,
-      paramValue: String(item.paramValue || "")
+      paramValue: String(item.paramValue || ""),
+      inputDescription: String(item.inputDescription || "")
     }));
     const res = await getParamsValue(params);
     if (res?.code === 200 || res?.code === 0) {
