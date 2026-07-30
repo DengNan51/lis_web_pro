@@ -1,5 +1,6 @@
 <script setup>
 import { nextTick, onMounted, ref } from "vue";
+import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { useDicts } from "@/hooks/useDicts";
@@ -45,7 +46,7 @@ const createEmptyForm = () => ({
   sampleType: "",
   applyDeptCode: "",
   itemId: "",
-  date: [],
+  date: [dayjs().startOf("month").format("YYYY-MM-DD"), dayjs().endOf("month").format("YYYY-MM-DD")],
   urgentFlag: ""
 });
 
