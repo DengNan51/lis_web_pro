@@ -82,7 +82,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import { canAccessGeneratedReport, getReportPreviewDecision, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
-import { pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
+import { fetchLatestSampleAfterAudit, pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
 import { resolvePrintableReportUrl, resolvePrintPreviewReportUrl } from "./utils/printPreviewReport.js";
 import { createRegenerationSampleSearchParams, regenerateReports } from "./utils/regenerateReportFlow.js";
 import WebSocketClient from "@/utils/ws.js";
@@ -673,37 +673,14 @@ const getSampleRowsFromSearchResult = (data) => {
 };
 
 const getLatestSampleAfterAudit = async (sampleData) => {
-  if (!sampleData?.barCode) {
-    return sampleData;
-  }
-
-  try {
-    // 复用左侧当前筛选日期，保证审核后刷新查询口径一致
-    const currentSearchParams = leftCompRef.value?.getCurrentSearchParams?.() || {};
-    const res = await ybjy_left_ybxxTableList({
-      keyword: sampleData.barCode,
-      queryType: 3,
-      fuzzy: 0,
-      sampleStatus: currentSearchParams.status,
-      timeType: currentSearchParams.timeType,
-      startTime: currentSearchParams.startTime,
-      endTime: currentSearchParams.endTime,
-      groupId: selectedGroup.value.groupId,
-      sort: currentSearchParams.sort
-    });
-
-    if (res?.code != 0 && res?.code != 200) {
-      return sampleData;
-    }
-
-    const rows = getSampleRowsFromSearchResult(res.data);
-    const latestSample = rows.find((row) => `${row.id}` === `${sampleData.id}`) || rows.find((row) => row.barCode === sampleData.barCode);
-
-    return latestSample ? { ...sampleData, ...latestSample } : sampleData;
-  } catch (error) {
-    console.error("审核后查询最新样本失败:", error);
-    return sampleData;
-  }
+  // 复用左侧当前筛选日期；无条码时按样本号查询，最终只按报告 ID 匹配。
+  const currentSearchParams = leftCompRef.value?.getCurrentSearchParams?.() || {};
+  return fetchLatestSampleAfterAudit(sampleData, {
+    currentSearchParams,
+    groupId: selectedGroup.value.groupId,
+    searchSamples: ybjy_left_ybxxTableList,
+    onError: (error) => console.error("审核后查询最新样本失败:", error)
+  });
 };
 
 const getLatestSampleForRegeneration = async (sampleData) => {
