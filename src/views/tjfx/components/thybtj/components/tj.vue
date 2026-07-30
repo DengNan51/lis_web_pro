@@ -39,7 +39,7 @@
         </div>
 
         <div class="flex-1 mt-2">
-            <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
+            <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="false"
                 :indexType="false" :get-list-api="getListApi" :is-loading="true" :spanMethod="spanMethod" />
         </div>
     </div>
@@ -130,7 +130,7 @@ const getListApi = async (params) => {
         // 调用列表查询接口
         const res = await return_stat_api({
             pageNum: params?.pageNum || params?.currentPage || 1,
-            pageSize: params?.pageSize || 20,
+            pageSize: params?.pageSize || 999,
             offset: 0,
             startTime: startTime || '',
             stopTime: stopTime || '',
@@ -347,7 +347,7 @@ const handleExport = async () => {
         // 获取当前分页参数
         const pagination = tableRef.value?.pagination || {};
         const pageNum = pagination.currentPage || 1;
-        const pageSize = pagination.pageSize || 20;
+        const pageSize = pagination.pageSize || 999;
 
         const res = await return_stat_export_api({
             pageNum,
