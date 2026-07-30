@@ -79,6 +79,7 @@
 <script setup>
 import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch, nextTick, shallowRef } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { debounce } from "lodash-es";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import { canAccessGeneratedReport, getReportPreviewDecision, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
@@ -1519,6 +1520,9 @@ const handlePrintPreview = async () => {
   }
 };
 
+// 打印预览防抖，避免连续点击重复生成或打开报告
+const handlePrintPreviewDebounced = debounce(handlePrintPreview, 500);
+
 /**
  * 批量打印预览（多选场景示例）
  * 可以在需要的地方调用此方法
@@ -1619,7 +1623,7 @@ const handleAction = (action) => {
     审核: handleAudit,
     取消确认: handleCancelConfirm,
     取消审核: handleCancelAudit,
-    打印预览: handlePrintPreview,
+    打印预览: handlePrintPreviewDebounced,
     常规转质控: handleConvertToQC,
     稀释样本结果: handleDilution,
     批量复制: handleBatchCopy,
@@ -1857,6 +1861,7 @@ onMounted(async () => {
  */
 onUnmounted(() => {
   window.removeEventListener("resize", handleWindowResize);
+  handlePrintPreviewDebounced.cancel();
 
   if (ws) {
     // console.log("🔌 关闭 WebSocket 连接");
