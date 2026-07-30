@@ -25,7 +25,7 @@
           <el-button v-if="queryForm.deliveryStatus == 0" type="primary" @click="handleOutbound">外送</el-button>
           <el-button v-if="queryForm.deliveryStatus == 1" class="danger-outline-btn" @click="handleCancelDelivery">取消外送</el-button>
           <el-button class="danger-outline-btn" @click="handleReturnSample">退回样本</el-button>
-          <el-button @click="handlePrintBarcode">打印包裹条码</el-button>
+          <el-button @click="handlePrintBarcode">重打条码</el-button>
           <el-button @click="handleViewDeliveryOrder">查看运送单</el-button>
         </div>
         <div class="sample-statistics">
