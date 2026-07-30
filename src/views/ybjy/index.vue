@@ -1554,14 +1554,14 @@ const handleReportPrint = async () => {
  */
 const handlePrintPreviewDebounce = debounce(() => {
   handlePrintPreview();
-}, 1000);
+}, 500);
 
 /**
  * 打印按钮防抖处理
  */
 const handleReportPrintDebounce = debounce(() => {
   handleReportPrint();
-}, 1000);
+}, 500);
 
 /**
  * 批量打印预览（多选场景示例）
