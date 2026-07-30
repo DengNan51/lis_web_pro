@@ -295,10 +295,11 @@ const open = async (row) => {
     form.qualitativeAlertList = [{ alertValue: "", alertStatus: "" }];
   }
   visible.value = true;
-  await fetchCommonAlertSettings();
+  if (!row?.id) {
+    await fetchCommonAlertSettings();
+  }
   let res = await xmsz_xmckzwh_getQualitative();
   qualitativeOptions.value = res.data || [];
-  console.log("1231");
 };
 
 const handleSave = async () => {
