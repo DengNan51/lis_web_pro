@@ -123,7 +123,7 @@ const handleSearch = async () => {
     // 更新统计数据
     getTagCountData();
     searchKeyword.value = "";
-  } 
+  }
 };
 
 const handleSelectionChange = (selection) => {
@@ -141,8 +141,11 @@ const handleConfirmReceive = async () => {
     const ids = selectedRows.value.map((row) => row.labApplyId);
     await ybqs_batchSignSample_plqs(ids);
     ElMessage.success("确认签收成功");
+    // 签收成功后清空查询条件、勾选状态和表格数据
     searchKeyword.value = "";
-    handleSearch();
+    selectedRows.value = [];
+    tableRef.value?.elTableRef?.clearSelection();
+    tableRef.value.tableData = [];
   } catch (error) {
     console.error("操作失败:", error);
     // ElMessage.error(error?.message || "操作失败");
