@@ -638,6 +638,7 @@ const initAddForm = async () => {
     form[key] = emptyForm[key];
   });
   form.inspectionTime = getCurrentDateTime();
+  form.ageUnit = "1";
   getPyAndRemake();
 
   // 新增时自动赋值最大样本号
@@ -724,6 +725,7 @@ const clearForm = () => {
   Object.keys(emptyForm).forEach((key) => {
     form[key] = emptyForm[key];
   });
+  form.ageUnit = "1";
 
   // 清除表单验证
   if (formRef.value?.clearValidate) {

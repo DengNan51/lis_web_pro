@@ -145,7 +145,6 @@
       </div>
     </Teleport>
   </div>
-
 </template>
 
 <script setup>
@@ -307,7 +306,7 @@ const columnControls = ref([
   { prop: "itemName", label: "检测项目", visible: true, minWidth: 130 },
   { prop: "itemShortName", label: "简称", visible: true, width: 80 },
   { prop: "resultValue", label: "报告值", visible: true, minWidth: 120, showOverflowTooltip: false },
-  { prop: "odValue", label: "od值", visible: true, minWidth: 80, showOverflowTooltip: false },
+  { prop: "odValue", label: "OD值", visible: true, minWidth: 80, showOverflowTooltip: false },
   { prop: "resultStatus", label: "结果状态", visible: true, width: 80, showOverflowTooltip: false },
   { prop: "resultUnit", label: "结果单位", visible: true, width: 80 },
   { prop: "referenceRange", label: "参考范围", visible: true, minWidth: 80 },
@@ -358,9 +357,7 @@ const getTableListApi = async (params) => {
 const getResultPhraseSuggestions = (queryString, cb, row) => {
   const phraseList = Array.isArray(row?.resultPhrase) ? row.resultPhrase : [];
   const keyword = queryString ? queryString.toLowerCase() : "";
-  const list = phraseList
-    .filter((item) => item && (!keyword || item.toLowerCase().includes(keyword)))
-    .map((item) => ({ value: item }));
+  const list = phraseList.filter((item) => item && (!keyword || item.toLowerCase().includes(keyword))).map((item) => ({ value: item }));
   cb(list);
 };
 

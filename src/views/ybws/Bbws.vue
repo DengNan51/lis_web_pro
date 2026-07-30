@@ -25,7 +25,7 @@
           <el-button v-if="queryForm.deliveryStatus == 0" type="primary" @click="handleOutbound">外送</el-button>
           <el-button v-if="queryForm.deliveryStatus == 1" class="danger-outline-btn" @click="handleCancelDelivery">取消外送</el-button>
           <el-button class="danger-outline-btn" @click="handleReturnSample">退回样本</el-button>
-          <el-button @click="handlePrintBarcode">打印包裹条码</el-button>
+          <el-button @click="handlePrintBarcode">重打条码</el-button>
           <el-button @click="handleViewDeliveryOrder">查看运送单</el-button>
         </div>
         <div class="sample-statistics">
@@ -53,9 +53,14 @@
           <span class="text-[16px] font-[600] leading-[24px] text-[rgba(0,0,0,0.9)]">包裹列表 ({{ packageList.length }})</span>
         </div>
         <div v-loading="packageLoading" class="package-list">
-          <div class="package-card" v-for="packageItem in packageList" :key="packageItem.packageNo">
+          <div
+            v-for="packageItem in packageList"
+            :key="packageItem.packageNo"
+            :class="['package-card', { 'package-card-selected': selectedPackageNo == packageItem.packageNo }]"
+            @click="handlePackageClick(packageItem)"
+          >
             <div class="package-card-header">
-              <el-checkbox v-model="packageItem.checked" @change="handlePackageSelection(packageItem, $event)">{{ packageItem.packageNo }}</el-checkbox>
+              <el-checkbox v-model="packageItem.checked" @click.stop @change="handlePackageSelection(packageItem, $event)">{{ packageItem.packageNo }}</el-checkbox>
               <span :class="packageItem.sendStatusName == '已外送' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ packageItem.sendStatusName }}</span>
             </div>
             <div class="package-count">
@@ -63,8 +68,8 @@
               <span>未外送 {{ getPackageUndeliveredCount(packageItem) }}</span>
             </div>
             <div class="package-card-actions">
-              <el-button v-if="packageItem.sendStatusName != '已外送'" class="w-[88px]" @click="handleCancelPack(packageItem.packageNo)">取消打包</el-button>
-              <el-button v-if="packageItem.sendStatusName != '已外送'" type="primary" class="w-[102px]" @click="handleOutboundOnePackage(packageItem.packageNo)">外送</el-button>
+              <el-button v-if="packageItem.sendStatusName != '已外送'" class="w-[88px]" @click.stop="handleCancelPack(packageItem.packageNo)">取消打包</el-button>
+              <el-button v-if="packageItem.sendStatusName != '已外送'" type="primary" class="w-[102px]" @click.stop="handleOutboundOnePackage(packageItem.packageNo)">外送</el-button>
             </div>
           </div>
           <div v-if="!packageList.length" class="h-[150px] w-full flex items-center justify-center text-[14px] text-[rgba(0,0,0,0.4)]">暂无包裹</div>
@@ -128,6 +133,7 @@ const sampleRows = ref([]);
 const totalSampleNum = ref(0);
 const sampleNumMap = ref({});
 const selectedSampleRows = ref([]);
+const selectedPackageNo = ref("");
 const tableRef = ref();
 const packDialogRef = ref();
 const deliveryOrderDialogRef = ref();
@@ -137,6 +143,7 @@ const deliveryWayOptions = [
   { label: "快递配送", value: "1" },
   { label: "自行配送", value: "2" }
 ];
+// 按页面实际显示放宽易截断的文本列，保证关键信息完整展示
 const sampleColumns = ref([
   { prop: "sendStatusName", label: "状态", width: 95, align: "center" },
   { prop: "packageNo", label: "包裹号", width: 150 },
@@ -144,9 +151,9 @@ const sampleColumns = ref([
   { prop: "patientSexName", label: "性别", width: 88 },
   { prop: "age", label: "年龄", width: 81 },
   { prop: "barCode", label: "条码号", width: 120 },
-  { prop: "visitNo", label: "就诊号", width: 98 },
-  { prop: "appliedItems", label: "检测项目", width: 98 },
-  { prop: "labApplyItems", label: "医嘱项目", width: 98 },
+  { prop: "visitNo", label: "就诊号", width: 150 },
+  { prop: "appliedItems", label: "检测项目", width: 220 },
+  { prop: "labApplyItems", label: "医嘱项目", width: 220 },
   { prop: "sampleTubeName", label: "分管类型", width: 98 },
   { prop: "urgentFlag", label: "急", width: 46, align: "center" },
   { prop: "deliveryCode", label: "外送单号", width: 98 },
@@ -154,17 +161,17 @@ const sampleColumns = ref([
   { prop: "deliveryCompany", label: "快递公司", width: 98 },
   { prop: "externalOrgName", label: "送检机构", width: 98 },
   { prop: "inspectUserName", label: "送检人", width: 98 },
-  { prop: "deliveryTime", label: "外送时间", width: 151 },
+  { prop: "deliveryTime", label: "外送时间", width: 150 },
   { prop: "sendOrgName", label: "检测机构", width: 98 },
   { prop: "deliverySignUserId", label: "外送签收人", width: 98 },
-  { prop: "deliverySignTime", label: "外送签收时间", width: 110 },
+  { prop: "deliverySignTime", label: "外送签收时间", width: 150 },
   { prop: "sampleTime", label: "采样时间", width: 150 },
   { prop: "sampleUserName", label: "采样员", width: 98 },
   { prop: "patientId", label: "登记号", width: 98 },
   { prop: "applyDeptName", label: "开单科室", width: 98 },
   { prop: "applyUserName", label: "开单医生", width: 98 },
   { prop: "applyCode", label: "申请单号", width: 98 },
-  { prop: "applyTime", label: "申请时间", width: 98 },
+  { prop: "applyTime", label: "申请时间", width: 150 },
   { prop: "visitTypeName", label: "病人来源", width: 98 },
   { prop: "phone", label: "联系电话", width: 98 },
   { prop: "diags", label: "诊断", width: 98 }
@@ -184,9 +191,10 @@ const dateRangeLabel = computed(() => {
   return queryForm.value.deliveryStatus == 1 ? "外送时间" : "采样时间";
 });
 
-// 将已勾选包裹的 ids 合并为底部横向条目
+// 展示当前点击包裹内的样本条目
 const packageSamples = computed(() => {
-  return packageList.value.filter((packageItem) => packageItem.checked).flatMap((packageItem) => packageItem.ids);
+  const selectedPackage = packageList.value.find((packageItem) => packageItem.packageNo == selectedPackageNo.value);
+  return selectedPackage ? selectedPackage.ids : [];
 });
 
 // 根据当前筛选条件生成样本和包裹接口共用的查询参数
@@ -209,6 +217,7 @@ const syncPackageSamples = () => {
       samples: sampleRows.value.filter((sampleItem) => item.ids.some((idItem) => idItem.applyId == sampleItem.labApplyId && idItem.deliveryId == sampleItem.deliveryId))
     };
   });
+  selectedPackageNo.value = packageList.value[0]?.packageNo || "";
 };
 
 // 单独请求包裹列表，包裹 loading 不阻塞样本表格
@@ -344,6 +353,11 @@ const handleCancelDelivery = async () => {
 // 表格多选事件，记录待打包样本
 const handleSelectionChange = (rows) => {
   selectedSampleRows.value = rows;
+};
+
+// 卡片单选只控制下方样本条目展示，不影响表格勾选
+const handlePackageClick = (packageItem) => {
+  selectedPackageNo.value = packageItem.packageNo;
 };
 
 // 包裹勾选状态同步到其包含的样本明细
@@ -526,6 +540,13 @@ onMounted(() => {
   border-radius: 8px;
   border: 1px solid #e7e7e7;
   background: #fff;
+  cursor: pointer;
+}
+.package-card-selected {
+  border-radius: 12px;
+  border: 1px solid #3562ec;
+  background: linear-gradient(180deg, #d3deff 0%, #fff 26.67%);
+  box-shadow: 0 0 8px 0 rgba(40, 83, 213, 0.25);
 }
 .package-list {
   display: flex;

@@ -3,8 +3,8 @@
     <div class="h-[48px] flex-shrink-0 bg-[#f9fafb] px-[12px] flex items-center gap-[12px] border-b border-[#e7e7e7]">
       <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入条码号/就诊号/包裹号/姓名" clearable class="w-[273px]" @keyup.enter="handleSearch" />
       <el-radio-group v-model="queryForm.receiveStatus" @change="handleSearch">
-        <el-radio :value="0">未签收</el-radio>
-        <el-radio :value="1">已签收</el-radio>
+        <el-radio :value="1">未签收</el-radio>
+        <el-radio :value="3">已签收</el-radio>
       </el-radio-group>
       <div class="flex items-center gap-[8px] w-[323px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">{{ dateRangeLabel }}</span>
@@ -12,9 +12,7 @@
       </div>
       <div class="flex items-center gap-[8px] w-[200px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">送检机构</span>
-        <el-select v-model="queryForm.sendOrgName" placeholder="全部" class="flex-1" @change="handleSearch">
-          <el-option label="全部" value="" />
-        </el-select>
+        <searchSelectVal v-model="queryForm.orgId" placeholder="请选择" :httpFn="getPrganizationPage" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="flex-1" @change="handleSearch" />
       </div>
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
@@ -55,17 +53,18 @@
         <div class="package-list">
           <div class="package-card" v-for="packageItem in packageList" :key="packageItem.packageNo">
             <div class="package-card-header">
-              <el-checkbox v-model="packageItem.checked" @change="handlePackageSelection(packageItem, $event)">{{ packageItem.packageNo }}</el-checkbox>
+              <el-checkbox :model-value="packageCheckedMap[packageItem.packageNo]" @change="handlePackageSelection(packageItem, $event)">{{ packageItem.packageNo }}</el-checkbox>
               <span :class="packageItem.statusName == '已签收' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ packageItem.statusName }}</span>
             </div>
             <div class="package-count">
-              <span>总数 {{ packageItem.samples.length }}</span>
+              <span>总数 {{ packageItem.totalCount }}</span>
               <span>未签收 {{ getPackageUnsignedCount(packageItem) }}</span>
             </div>
             <div class="package-card-actions">
               <el-button type="primary" class="w-[102px]" :disabled="packageItem.statusName == '已签收'" @click="handleSignPackage(packageItem.packageNo)">签收</el-button>
             </div>
           </div>
+          <div v-if="!packageList.length" class="h-[150px] w-full flex items-center justify-center text-[14px] text-[rgba(0,0,0,0.4)]">暂无包裹</div>
         </div>
       </div>
 
@@ -76,16 +75,26 @@
         </div>
       </div>
     </div>
-    <ManualDistributionDialog ref="manualDistributionDialogRef" />
+    <PdfPrintProvider :config="pdfPrintConfig" :methods="pdfPrintMethods" />
+    <ManualDistributionDialog ref="manualDistributionDialogRef" @saved="handleSearch" />
+    <RejectSampleDialog ref="rejectSampleDialogRef" @saved="handleSearch" />
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
+import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
+import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import ManualDistributionDialog from "./components/manualDistributionDialog.vue";
+import RejectSampleDialog from "./components/rejectSampleDialog.vue";
+import { usePdfPrint } from "@/hooks/usePdfPrint";
+import { getPrintConfigApi } from "@/api/server/print";
+import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
+import { ybws_getDeliveryPackageList, ybws_getReceiveList, ybws_receiveSave } from "@/api/server/ybws/ybws";
 
 const getDefaultDateRange = () => {
   const today = dayjs().format("YYYY-MM-DD");
@@ -94,32 +103,19 @@ const getDefaultDateRange = () => {
 
 const queryForm = ref({
   keyword: "",
-  receiveStatus: 0,
+  receiveStatus: 1,
   dateRange: getDefaultDateRange(),
-  sendOrgName: ""
+  orgId: ""
 });
 const tableRef = ref();
 const selectedSampleRows = ref([]);
 const manualDistributionDialogRef = ref();
-const packageList = ref([
-  {
-    packageNo: "PKG-001",
-    checked: false,
-    statusName: "未签收",
-    samples: [
-      { statusName: "未签收", patientName: "张三", patientSexName: "男", age: 32, barCode: "10001", visitNo: "MZ20251101", appliedItems: "血常规", labApplyItems: "血细胞分析", sampleTubeName: "EDTA抗凝管", sampleTypeName: "静脉血", testGroupName: "临检组", urgentFlag: 1, deliveryCode: "WS20251101001", deliveryWayName: "自配", deliveryCompany: "", externalOrgName: "市人民医院", inspectUserName: "王医生", deliveryTime: "2025-11-01 10:20", sendOrgName: "XX检测中心", deliverySignUserId: "", deliverySignTime: "", sampleTime: "2025-11-01 09:50", sampleUserName: "李护士", patientId: "DJ1001", applyDeptName: "门诊内科", applyUserName: "赵医生", applyCode: "SQ20251101001", applyTime: "2025-11-01 09:40", visitTypeName: "门诊", phone: "13800000001", diags: "贫血" },
-      { statusName: "未签收", patientName: "李四", patientSexName: "女", age: 28, barCode: "10002", visitNo: "ZY20251102", appliedItems: "尿常规", labApplyItems: "尿液分析", sampleTubeName: "尿液管", sampleTypeName: "尿液", testGroupName: "临检组", urgentFlag: 0, deliveryCode: "WS20251101001", deliveryWayName: "自配", deliveryCompany: "", externalOrgName: "市人民医院", inspectUserName: "王医生", deliveryTime: "2025-11-01 10:20", sendOrgName: "XX检测中心", deliverySignUserId: "", deliverySignTime: "", sampleTime: "2025-11-01 09:55", sampleUserName: "李护士", patientId: "DJ1002", applyDeptName: "住院内科", applyUserName: "孙医生", applyCode: "SQ20251101002", applyTime: "2025-11-01 09:45", visitTypeName: "住院", phone: "13800000002", diags: "泌尿系统感染" }
-    ]
-  },
-  {
-    packageNo: "PKG-002",
-    checked: false,
-    statusName: "已签收",
-    samples: [
-      { statusName: "已签收", patientName: "王五", patientSexName: "男", age: 45, barCode: "10003", visitNo: "MZ20251103", appliedItems: "肝功能", labApplyItems: "肝功组合", sampleTubeName: "促凝管", sampleTypeName: "血清", testGroupName: "生化组", urgentFlag: 0, deliveryCode: "WS20251101002", deliveryWayName: "快递", deliveryCompany: "顺丰", externalOrgName: "市人民医院", inspectUserName: "刘医生", deliveryTime: "2025-11-01 11:20", sendOrgName: "XX检测中心", deliverySignUserId: "张检验", deliverySignTime: "2025-11-01 12:00", sampleTime: "2025-11-01 10:30", sampleUserName: "周护士", patientId: "DJ1003", applyDeptName: "消化内科", applyUserName: "陈医生", applyCode: "SQ20251101003", applyTime: "2025-11-01 10:20", visitTypeName: "门诊", phone: "13800000003", diags: "肝功能异常" }
-    ]
-  }
-]);
+const rejectSampleDialogRef = ref();
+const sampleRows = ref([]);
+const packageList = ref([]);
+const packageData = ref([]);
+const sampleNumMap = ref({});
+const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 const receiveColumns = ref([
   { prop: "statusName", label: "状态", width: 95, align: "center" },
   { prop: "packageNo", label: "包裹号", width: 150 },
@@ -155,70 +151,102 @@ const receiveColumns = ref([
   { prop: "diags", label: "诊断", width: 98 }
 ]);
 
-// 汇总所有包裹样本作为表格数据源
-const handoverTableData = computed(() => {
-  return packageList.value.flatMap((packageItem) => {
-    return packageItem.samples.map((sampleItem) => {
-      return { ...sampleItem, packageNo: packageItem.packageNo };
-    });
-  });
-});
+// 绑定隐藏打印组件，复用通用条码打印能力
+const pdfPrintMethods = {
+  setRef: (el) => (printViewerRef.value = el),
+  onReady: handlePdfReady,
+  onError: handlePdfError
+};
 
 // 根据签收状态切换日期筛选字段
 const dateRangeLabel = computed(() => {
-  return queryForm.value.receiveStatus == 0 ? "外送时间" : "签收时间";
+  return queryForm.value.receiveStatus == 1 ? "外送时间" : "签收时间";
 });
 
-// 根据签收状态及对应日期范围筛选样本
-const visibleTableData = computed(() => {
-  const timeProp = queryForm.value.receiveStatus == 0 ? "deliveryTime" : "deliverySignTime";
-  const [startDate, endDate] = queryForm.value.dateRange;
-  return handoverTableData.value.filter((sampleItem) => {
-    const isReceived = sampleItem.statusName == "已签收";
-    const sampleDate = sampleItem[timeProp].slice(0, 10);
-    return isReceived == Boolean(queryForm.value.receiveStatus) && sampleDate >= startDate && sampleDate <= endDate;
+// 根据勾选样本同步包裹勾选状态
+const packageCheckedMap = computed(() => {
+  const selectedKeys = new Set(selectedSampleRows.value.map((item) => `${item.labApplyId}-${item.deliveryId}`));
+  const result = {};
+  packageList.value.forEach((packageItem) => {
+    result[packageItem.packageNo] = packageItem.samples.length > 0 && packageItem.samples.every((sampleItem) => selectedKeys.has(`${sampleItem.labApplyId}-${sampleItem.deliveryId}`));
   });
+  return result;
 });
 
-// 按样本类型汇总顶部统计数据
-const sampleNumMap = computed(() => {
-  return visibleTableData.value.reduce((result, sampleItem) => {
-    const sampleTypeName = sampleItem.sampleTypeName || "其他";
-    result[sampleTypeName] = (result[sampleTypeName] || 0) + 1;
-    return result;
-  }, {});
-});
-
-// 展示所有包裹内样本条码
+// 展示当前勾选包裹内的样本条码
 const packageSamples = computed(() => {
-  return handoverTableData.value;
+  return packageList.value.filter((packageItem) => packageCheckedMap.value[packageItem.packageNo]).flatMap((packageItem) => packageItem.samples);
 });
 
-// 表格查询接口，当前使用本地绘制数据
-const getListApi = () => {
-  return Promise.resolve({
-    code: 0,
-    data: {
-      records: visibleTableData.value,
-      total: visibleTableData.value.length
-    }
+// 生成样本接收查询参数
+const getQueryParams = () => {
+  return {
+    barCode: queryForm.value.keyword,
+    startTime: queryForm.value.dateRange?.[0],
+    endTime: queryForm.value.dateRange?.[1],
+    receiveStatus: queryForm.value.receiveStatus,
+    orgId: queryForm.value.orgId
+  };
+};
+
+// 用包裹接口结果和样本明细关联包裹下的样本
+const syncPackageSamples = () => {
+  packageList.value = packageData.value.map((item) => {
+    return {
+      ...item,
+      statusName: item.sendStatusName,
+      samples: sampleRows.value.filter((sampleItem) => item.ids.some((idItem) => idItem.applyId == sampleItem.labApplyId && idItem.deliveryId == sampleItem.deliveryId))
+    };
   });
+};
+
+// 单独查询包裹列表
+const getPackageList = async (params) => {
+  const response = await ybws_getDeliveryPackageList(params);
+  packageData.value = response.data || [];
+  syncPackageSamples();
+};
+
+// 表格查询接口
+const getListApi = async (pagination) => {
+  const params = {
+    ...getQueryParams(),
+    ...pagination
+  };
+  const response = await ybws_getReceiveList(params);
+  sampleRows.value = response.data.vos.records || [];
+  sampleNumMap.value = response.data.sampleNumMap || {};
+  selectedSampleRows.value = [];
+  syncPackageSamples();
+  return {
+    ...response,
+    data: {
+      records: response.data.vos.records || [],
+      total: response.data.vos.total || 0
+    }
+  };
+};
+
+// 查询外送接收样本
+const refreshLists = () => {
+  getPackageList(getQueryParams());
+  tableRef.value.getList({}, true);
 };
 
 // 查询外送接收样本
 const handleSearch = () => {
-  tableRef.value.getList();
+  refreshLists();
 };
 
 // 重置外送接收筛选项
 const handleReset = () => {
   queryForm.value = {
     keyword: "",
-    receiveStatus: 0,
+    receiveStatus: 1,
     dateRange: getDefaultDateRange(),
-    sendOrgName: ""
+    orgId: ""
   };
-  tableRef.value.getList();
+  refreshLists();
 };
 
 // 记录当前勾选的样本明细
@@ -229,55 +257,112 @@ const handleSelectionChange = (rows) => {
 // 同步包裹勾选状态至明细表格
 const handlePackageSelection = (packageItem, checked) => {
   packageItem.samples.forEach((sampleItem) => {
-    const tableRow = handoverTableData.value.find((row) => row.barCode == sampleItem.barCode);
-    tableRef.value.elTableRef.toggleRowSelection(tableRow, checked);
+    tableRef.value.elTableRef.toggleRowSelection(sampleItem, checked);
   });
 };
 
-// 签收已勾选包裹内的全部样本
-const handleConfirmSign = () => {
-  packageList.value.forEach((packageItem) => {
-    if (packageItem.checked) {
-      handleSignPackage(packageItem.packageNo);
+// 根据所选样本生成签收或分发参数
+const getActionParams = (rows) => {
+  const targetMap = new Map();
+  rows.forEach((row) => {
+    if (row.packageNo) {
+      targetMap.set(`packageNo-${row.packageNo}`, { packageNo: row.packageNo });
+      return;
+    }
+    if (row.deliveryId) {
+      targetMap.set(`deliveryId-${row.deliveryId}`, { deliveryId: row.deliveryId });
     }
   });
+  return Array.from(targetMap.values());
+};
+
+// 确认签收当前勾选样本
+const handleConfirmSign = async () => {
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要签收的样本");
+    return;
+  }
+  const params = getActionParams(selectedSampleRows.value);
+  if (!params.length) {
+    ElMessage.warning("所选样本缺少可签收标识");
+    return;
+  }
+  await Promise.all(
+    params.map((item) => {
+      return ybws_receiveSave(item);
+    })
+  );
+  ElMessage.success("签收成功");
+  handleSearch();
 };
 
 // 分发操作入口
 const handleDistribution = () => {
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要分发的样本");
+    return;
+  }
   manualDistributionDialogRef.value.open(selectedSampleRows.value);
 };
 
+// 按当前勾选样本调用通用条码打印
+const printSelectedBarcodes = async (rows = selectedSampleRows.value) => {
+  if (!rows?.length) {
+    ElMessage.warning("请选择要操作的数据");
+    return false;
+  }
+  const res = await getPrintConfigApi();
+  const baseConfig = {
+    serverUrl: res.serverUrl,
+    token: res.token,
+    projectCode: res.projectCode
+  };
+  const printResult = await printBarcodeByVisitType(rows, baseConfig);
+  return !!printResult;
+};
+
 // 重打条码操作入口
-const handlePrintBarcode = () => {
-  console.log("重打条码", selectedSampleRows.value);
+const handlePrintBarcode = async () => {
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要重打条码的样本");
+    return;
+  }
+  try {
+    await printSelectedBarcodes();
+  } catch (error) {
+    console.error("打印条码失败:", error);
+  } finally {
+    handleSearch();
+  }
 };
 
 // 拒收样本操作入口
 const handleRejectSample = () => {
-  console.log("拒收样本", selectedSampleRows.value);
+  if (!selectedSampleRows.value.length) {
+    ElMessage.warning("请选择要拒收的样本");
+    return;
+  }
+  rejectSampleDialogRef.value.open(selectedSampleRows.value);
 };
 
 // 签收指定包裹内的全部样本
-const handleSignPackage = (packageNo) => {
-  const targetPackage = packageList.value.find((packageItem) => packageItem.packageNo == packageNo);
-  if (!targetPackage) {
+const handleSignPackage = async (packageNo) => {
+  if (!packageNo) {
     return;
   }
-  targetPackage.samples.forEach((sampleItem) => {
-    sampleItem.statusName = "已签收";
-  });
-  targetPackage.statusName = "已签收";
-  tableRef.value.getList();
+  await ybws_receiveSave({ packageNo: packageNo });
+  ElMessage.success("签收成功");
+  handleSearch();
 };
 
 // 计算包裹中尚未签收的样本数量
 const getPackageUnsignedCount = (packageItem) => {
-  return packageItem.samples.filter((sampleItem) => sampleItem.statusName != "已签收").length;
+  return packageItem.notSendCount;
 };
 
 // 首次进入页面加载样本明细
 onMounted(() => {
+  getPackageList(getQueryParams());
   tableRef.value.getList();
 });
 </script>
