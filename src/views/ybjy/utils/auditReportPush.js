@@ -1,5 +1,6 @@
 import { getFirstUploadReportUrl } from "../../../components/templatePrint/composables/reportUploadResult.js";
 import { canGenerateReportAfterAudit } from "./reportGeneration.js";
+import { createRegenerationSampleSearchParams } from "./regenerateReportFlow.js";
 
 const isSuccessResponse = (response) => {
   const code = Number(response?.code);
@@ -14,6 +15,50 @@ const getReportId = (sampleData) => {
   }
 
   return String(id);
+};
+
+const getSampleRowsFromSearchResult = (data) => {
+  if (Array.isArray(data?.records)) {
+    return data.records;
+  }
+
+  if (Array.isArray(data)) {
+    return data;
+  }
+
+  return data ? [data] : [];
+};
+
+export const fetchLatestSampleAfterAudit = async (sampleData, deps = {}) => {
+  const {
+    currentSearchParams = {},
+    groupId,
+    onError,
+    searchSamples
+  } = deps;
+
+  if (typeof searchSamples !== "function") {
+    return sampleData;
+  }
+
+  try {
+    const response = await searchSamples(
+      createRegenerationSampleSearchParams(sampleData, currentSearchParams, groupId)
+    );
+
+    if (!isSuccessResponse(response)) {
+      return sampleData;
+    }
+
+    const latestSample = getSampleRowsFromSearchResult(response.data).find(
+      (row) => `${row.id}` === `${sampleData?.id}`
+    );
+
+    return latestSample ? { ...sampleData, ...latestSample } : sampleData;
+  } catch (error) {
+    onError?.(error);
+    return sampleData;
+  }
 };
 
 const pushHisById = async (id, reportPassInHIS) => {
