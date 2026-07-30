@@ -33,10 +33,7 @@
                     style="width: 230px" />
 
                 <span class="text-sm text-gray-600">申请科室</span>
-                <el-select v-model="query.applyDeptId" placeholder="请选择申请科室" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
+                <SelectPinyin v-model="query.applyDeptId" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择申请科室" class="w-[230px]" clearable />
 
                 <span class="text-sm text-gray-600">样本状态</span>
                 <el-checkbox-group v-model="query.sampleStatus">
@@ -78,6 +75,7 @@ import { ElMessage } from "element-plus";
 import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl"
 import { saveAs } from "file-saver";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 // 表格列配置
 const columns = [
     { prop: "sampleTime", label: "采样时间", minWidth: 120, showOverflowTooltip: true },
