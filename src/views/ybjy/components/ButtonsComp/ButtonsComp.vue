@@ -67,9 +67,13 @@ const props = defineProps({
   }
 });
 
-// 过滤掉 isHidden 为 true 的按钮
+// 过滤按钮：父级隐藏时不显示；下拉按钮没有可见子项时也不显示
 const visibleBtnConfig = computed(() => {
-  return props.btnConfig.filter((btn) => !btn.isHidden);
+  return props.btnConfig.filter((btn) => {
+    if (btn.isHidden) return false;
+    if (!btn.isDropdown) return true;
+    return getVisibleDropdownItems(btn.items).length;
+  });
 });
 
 // 不再需要emit，因为右侧内容通过插槽传入
