@@ -73,16 +73,15 @@
           </template>
           <template #commonAlertTable>
             <div class="flex items-center gap-3">
-
-            <table class="common-alert-table">
-              <!-- 优先展示 query/page 返回的默认结果提示字段，新增态缺失时再回退 cgjy_046 -->
-              <tr>
-                <td>默认通用报警状态</td>
-                <td>{{ defaultPositivePromptDescription }}</td>
-                <td>{{ defaultPositivePromptStatus }}</td>
-              </tr>
-            </table>
-            <el-checkbox v-model="form.enableDefaultPositivePrompt" label="是否启用默认通用报警状态" :true-value="1" :false-value="0" />
+              <table class="common-alert-table">
+                <!-- 优先展示 query/page 返回的默认结果提示字段，新增态缺失时再回退 cgjy_046 -->
+                <tr>
+                  <td>默认通用报警状态</td>
+                  <td>{{ defaultPositivePromptDescription }}</td>
+                  <td>{{ defaultPositivePromptStatus }}</td>
+                </tr>
+              </table>
+              <el-checkbox v-model="form.enableDefaultPositivePrompt" label="是否启用默认通用报警状态" :true-value="1" :false-value="0" />
             </div>
           </template>
           <template #qualitativeAlertList>
@@ -248,7 +247,7 @@ const formConfig = computed(() => [
   { type: "slot", label: "判定次序", span: 24, prop: "tsort", attrs: { type: "number", placeholder: "请输入", disabled: form.isDefault } },
   { type: "input", label: "项目参考值", span: 8, prop: "qualitativeRefValue", attrs: { placeholder: "请输入" } },
   // { type: "slot", label: "", span: 24, prop: "enableDefaultPositivePrompt", attrs: { labelWidth: "0px" } },
-  { type: "slot", label: "", span: 24, prop: "commonAlertTable", hidden: !defaultPositivePromptStatus.value, attrs: { labelWidth: "0px" } },
+  { type: "slot", label: "", span: 24, prop: "commonAlertTable", attrs: { labelWidth: "0px" } },
   { type: "slot", label: "", span: 24, prop: "qualitativeAlertList", attrs: { labelWidth: "0px" } },
   // { type: "input", label: "报警值", span: 8, prop: "qualitativeAlertLimit", attrs: { placeholder: "请输入" } },
   // {
@@ -292,13 +291,16 @@ const formConfig = computed(() => [
 // 打开弹窗时重置表单，再回填编辑数据
 const open = async (row) => {
   Object.assign(form, getEmptyForm(), row);
+  if (!form.qualitativeAlertList) {
+    form.qualitativeAlertList = [{ alertValue: "", alertStatus: "" }];
+  }
   visible.value = true;
   if (row?.id) {
     commonAlertDescription.value = "";
     commonAlertStatus.value = "";
-  } else if (!form.defaultPositivePromptValue) {
-    await fetchCommonAlertSettings();
   }
+
+  await fetchCommonAlertSettings();
   let res = await xmsz_xmckzwh_getQualitative();
   qualitativeOptions.value = res.data || [];
   console.log("1231");
