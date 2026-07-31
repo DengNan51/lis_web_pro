@@ -5,7 +5,7 @@
     </div>
 
     <div class="flex-1 h-full overflow-hidden bg-white">
-      <EmptyModule v-if="activeTitle" :title="activeTitle" />
+      <component :is="activeComp" v-if="activeComp" />
     </div>
   </div>
 </template>
@@ -14,15 +14,60 @@
 import { ref, onMounted, nextTick } from "vue";
 import { Box, DataAnalysis, SetUp } from "@element-plus/icons-vue";
 import Tree from "@/views/xtsz/components/tree.vue";
-import EmptyModule from "@/views/xkgl/components/EmptyModule.vue";
+import Yxzy from "@/views/xkgl/components/Yxzy.vue";
+import Sqsh from "@/views/xkgl/components/Sqsh.vue";
+import Jzpx from "@/views/xkgl/components/Jzpx.vue";
+import Xyrk from "@/views/xkgl/components/Xyrk.vue";
+import Kcxx from "@/views/xkgl/components/Kcxx.vue";
+import Xydb from "@/views/xkgl/components/Xydb.vue";
+import Xyth from "@/views/xkgl/components/Xyth.vue";
+import Xdhhsxd from "@/views/xkgl/components/Xdhhsxd.vue";
+import Xyrktj from "@/views/xkgl/components/Xyrktj.vue";
+import Xycktj from "@/views/xkgl/components/Xycktj.vue";
+import Xykctj from "@/views/xkgl/components/Xykctj.vue";
+import Hzyxmx from "@/views/xkgl/components/Hzyxmx.vue";
+import Kssqmx from "@/views/xkgl/components/Kssqmx.vue";
+import Gqyjmx from "@/views/xkgl/components/Gqyjmx.vue";
+import Kcyjmx from "@/views/xkgl/components/Kcyjmx.vue";
+import Xydbtj from "@/views/xkgl/components/Xydbtj.vue";
+import Xypzwh from "@/views/xkgl/components/Xypzwh.vue";
+import Kcyjwh from "@/views/xkgl/components/Kcyjwh.vue";
+import Fxmjpz from "@/views/xkgl/components/Fxmjpz.vue";
+import Xkzd from "@/views/xkgl/components/Xkzd.vue";
+import Xtcs from "@/views/xkgl/components/Xtcs.vue";
 
 const treeRef = ref();
 const activeKey = ref("");
-const activeTitle = ref("");
+const activeComp = ref();
 
 const defaultProps = {
   children: "children",
   label: "menuName"
+};
+
+// 叶子节点和右侧组件映射
+const compMap = {
+  yxzy: Yxzy,
+  sqsh: Sqsh,
+  jzpx: Jzpx,
+  xyrk: Xyrk,
+  kcxx: Kcxx,
+  xydb: Xydb,
+  xyth: Xyth,
+  xdhhsxd: Xdhhsxd,
+  xyrktj: Xyrktj,
+  xycktj: Xycktj,
+  xykctj: Xykctj,
+  hzyxmx: Hzyxmx,
+  kssqmx: Kssqmx,
+  gqyjmx: Gqyjmx,
+  kcyjmx: Kcyjmx,
+  xydbtj: Xydbtj,
+  xypzwh: Xypzwh,
+  kcyjwh: Kcyjwh,
+  fxmjpz: Fxmjpz,
+  xkzd: Xkzd,
+  xtcs: Xtcs
 };
 
 // 左侧目录树
@@ -82,25 +127,11 @@ const treeData = ref([
   }
 ]);
 
-// 叶子节点标题映射
-const titleMap = {};
-
-// 递归收集叶子节点标题
-const collectLeafTitle = (list = []) => {
-  list.forEach((item) => {
-    if (item.children && item.children.length > 0) {
-      collectLeafTitle(item.children);
-      return;
-    }
-    titleMap[item.path] = item.menuName;
-  });
-};
-
-// 切换右侧空壳内容
+// 切换右侧组件
 const switchComp = (path) => {
   if (!path) return;
   activeKey.value = path;
-  activeTitle.value = titleMap[path] || "";
+  activeComp.value = compMap[path];
 };
 
 const onTreeClick = ({ data } = {}) => {
@@ -124,7 +155,6 @@ const getFirstLeaf = (list = []) => {
 };
 
 onMounted(async () => {
-  collectLeafTitle(treeData.value);
   await nextTick();
   const firstLeaf = getFirstLeaf(treeData.value);
   if (!firstLeaf) return;
