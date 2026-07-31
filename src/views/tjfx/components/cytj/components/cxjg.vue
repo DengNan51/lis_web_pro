@@ -35,10 +35,10 @@
                 <span class="text-sm text-gray-600">申请科室</span>
                 <SelectPinyin v-model="query.applyDeptId" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择申请科室" class="w-[230px]" clearable />
 
-                <span class="text-sm text-gray-600">样本状态</span>
-                <el-checkbox-group v-model="query.sampleStatus">
-                    <el-checkbox v-for="e in sampleStatusList" :key="e.value" :label="e.label" :value="e.value" />
-                </el-checkbox-group>
+                <!--<span class="text-sm text-gray-600">样本状态</span>-->
+                <!--<el-checkbox-group v-model="query.sampleStatus">-->
+                <!--    <el-checkbox v-for="e in sampleStatusList" :key="e.value" :label="e.label" :value="e.value" />-->
+                <!--</el-checkbox-group>-->
 
                 <el-checkbox label="急样本" v-model="query.urgentFlag" />
 
