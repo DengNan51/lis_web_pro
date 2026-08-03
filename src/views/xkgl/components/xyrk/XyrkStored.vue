@@ -25,7 +25,7 @@
     </div>
 
     <div class="stored-table-wrap">
-      <ShowTable class="stored-table" :columns="columns" :data="props.rows" :is-loading="false" :is-show-selection="true" :selection-width="40" :index-type="false" :pagination-is-show="true" row-key="key">
+      <ShowTable class="stored-table" :columns="columns" :data="rows" :is-loading="false" :is-show-selection="true" :selection-width="40" :index-type="false" :pagination-is-show="true" row-key="key">
         <template #rhd="{ row }">
           <span :class="{ 'is-negative': row.rhd == '阴性' }">{{ row.rhd }}</span>
         </template>
@@ -39,17 +39,12 @@ import { ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 
-const props = defineProps({
-  rows: {
-    type: Array,
-    default: () => []
-  }
-});
-
 // 筛选控件保留当前原型默认值，后续查询逻辑可直接复用这些状态。
 const bloodType = ref("all");
-const dateRange = ref(["2025-09-09", "2025-09-09"]);
+const dateRange = ref([]);
 const keyword = ref("");
+// 已入库数据待接口接入，当前不使用静态假数据。
+const rows = ref([]);
 
 // 已入库页按当前页面紧凑风格收敛列宽，同时保留原字段顺序。
 const columns = [

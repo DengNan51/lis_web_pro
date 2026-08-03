@@ -20,7 +20,7 @@
     <div class="unstored-table-wrap">
       <ShowTable
         :columns="columns"
-        :data="props.rows"
+        :data="rows"
         :is-loading="false"
         :is-show-selection="true"
         :selection-width="40"
@@ -41,14 +41,9 @@ import { ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 
-const props = defineProps({
-  rows: {
-    type: Array,
-    default: () => []
-  }
-});
-
 const keyword = ref("");
+// 未入库数据待接口接入，当前不使用静态假数据。
+const rows = ref([]);
 
 // Keep the Figma column order and widths so the existing table wrapper owns horizontal scrolling.
 const columns = [

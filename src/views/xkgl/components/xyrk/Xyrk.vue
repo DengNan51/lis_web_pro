@@ -6,8 +6,8 @@
         <el-tab-pane label="已入库" name="stored" />
       </el-tabs>
 
-      <XyrkUnstored v-if="activeTab == 'notStored'" :rows="bloodRows" />
-      <XyrkStored v-else :rows="storedRows" />
+      <XyrkUnstored v-if="activeTab == 'notStored'" />
+      <XyrkStored v-if="activeTab == 'stored'" />
     </section>
 
     <aside class="product-spec">
@@ -23,7 +23,7 @@
           </svg>
           <!--<span class="spec-title-icon" aria-hidden="true"></span>-->
         </div>
-        <strong class="spec-total">共300条</strong>
+        <strong class="spec-total">共{{ detailTableRows.length }}条</strong>
       </div>
 
       <div class="spec-table-wrap">
@@ -53,75 +53,8 @@ import XyrkUnstored from "@/views/xkgl/components/xyrk/XyrkUnstored.vue";
 
 const activeTab = ref("notStored");
 
-// Static rows keep the prototype dense while the page is not connected to an API.
-const bloodRows = ref(
-  Array.from({ length: 20 }, (_, index) => {
-    const aboList = ["AB型", "A型", "B型", "O型"];
-    const rhdList = ["阳性", "阳性", "阳性", "阳性", "阳性", "阳性", "阴性", "阴性", "阴性", "阴性", "阴性", "阴性", "阴性", "阴性", "阳性", "阳性", "阳性", "阳性", "阳性", "阳性"];
-
-    return {
-      key: index + 1,
-      id: 1,
-      donationCode: "0291126012606",
-      componentCode: "P0065V00",
-      bloodType: "去白细胞悬浮红细胞",
-      volume: "2",
-      unit: "U",
-      abo: aboList[index % aboList.length],
-      rhd: rhdList[index],
-      price: "460.00",
-      bloodTypeCode: "",
-      expiryCode: "",
-      expiryTime: "2026-04-03 13:01",
-      preparationTime: "2026-04-03 13:01",
-      temperature: "",
-      source: "",
-      remark: ""
-    };
-  })
-);
-
-// The stored list follows the provided prototype and keeps the existing local data shape.
-const storedRows = ref([
-  { key: 1, id: 1, entryNumber: "XY260101002", donationCode: "0291126012606", componentCode: "P0065V00", bloodType: "去白细胞悬浮红细胞", volume: "2", unit: "U", abo: "AB型", rhd: "阳性", price: "460.00", bloodTypeCode: "", expiryCode: "" },
-  { key: 2, id: 1, entryNumber: "XY260101002", donationCode: "0291126012606", componentCode: "P0065V00", bloodType: "去白细胞悬浮红细胞", volume: "2", unit: "U", abo: "A型", rhd: "阳性", price: "460.00", bloodTypeCode: "", expiryCode: "" },
-  { key: 3, id: 1, entryNumber: "XY260101002", donationCode: "0291126012606", componentCode: "P0065V00", bloodType: "去白细胞悬浮红细胞", volume: "2", unit: "U", abo: "B型", rhd: "阳性", price: "460.00", bloodTypeCode: "", expiryCode: "" },
-  { key: 4, id: 1, entryNumber: "XY260101002", donationCode: "0291126012606", componentCode: "P0065V00", bloodType: "去白细胞悬浮红细胞", volume: "2", unit: "U", abo: "O型", rhd: "阳性", price: "460.00", bloodTypeCode: "", expiryCode: "" },
-  { key: 5, id: 1, entryNumber: "XY260101002", donationCode: "0291126012606", componentCode: "P0065V00", bloodType: "去白细胞悬浮红细胞", volume: "2", unit: "U", abo: "O型", rhd: "阳性", price: "460.00", bloodTypeCode: "", expiryCode: "" },
-  { key: 6, id: 1, entryNumber: "XY260101002", donationCode: "0291126012606", componentCode: "P0065V00", bloodType: "去白细胞悬浮红细胞", volume: "2", unit: "U", abo: "O型", rhd: "阳性", price: "460.00", bloodTypeCode: "", expiryCode: "" },
-  { key: 7, id: 1, entryNumber: "XY260101002", donationCode: "0291126012606", componentCode: "P0065V00", bloodType: "去白细胞悬浮红细胞", volume: "2", unit: "U", abo: "O型", rhd: "阳性", price: "460.00", bloodTypeCode: "", expiryCode: "" },
-  { key: 8, id: 1, entryNumber: "XY260101002", donationCode: "0291126012606", componentCode: "P0065V00", bloodType: "去白细胞悬浮红细胞", volume: "2", unit: "U", abo: "O型", rhd: "阴性", price: "460.00", bloodTypeCode: "", expiryCode: "" },
-  { key: 9, id: 1, entryNumber: "XY260101001", donationCode: "0291126012606", componentCode: "P0065V00", bloodType: "去白细胞悬浮红细胞", volume: "2", unit: "U", abo: "O型", rhd: "阴性", price: "460.00", bloodTypeCode: "", expiryCode: "" },
-  { key: 10, id: 1, entryNumber: "XY260101001", donationCode: "0291126012606", componentCode: "P0065V00", bloodType: "去白细胞悬浮红细胞", volume: "2", unit: "U", abo: "O型", rhd: "阴性", price: "460.00", bloodTypeCode: "", expiryCode: "" }
-]);
-
-// The right panel uses three expanded product groups from the Figma prototype.
-const detailGroups = ref([
-  {
-    id: 1,
-    componentCode: "P0160V00",
-    items: [
-      { id: 11, bloodName: "冷沉淀凝血因子0.75U", abo: "AB型", rhd: "阴性", price: "210.00" },
-      { id: 12, bloodName: "冷沉淀凝血因子0.75U", abo: "AB型", rhd: "阳性", price: "210.00" }
-    ]
-  },
-  {
-    id: 2,
-    componentCode: "P0160V00",
-    items: [
-      { id: 21, bloodName: "冷沉淀凝血因子0.75U", abo: "AB型", rhd: "阴性", price: "210.00" },
-      { id: 22, bloodName: "冷沉淀凝血因子0.75U", abo: "AB型", rhd: "阳性", price: "210.00" }
-    ]
-  },
-  {
-    id: 3,
-    componentCode: "P0160V00",
-    items: [
-      { id: 31, bloodName: "冷沉淀凝血因子0.75U", abo: "AB型", rhd: "阴性", price: "210.00" },
-      { id: 32, bloodName: "冷沉淀凝血因子0.75U", abo: "AB型", rhd: "阳性", price: "210.00" }
-    ]
-  }
-]);
+// 规格数据待接口接入，当前不使用静态假数据。
+const detailGroups = ref([]);
 
 // 右侧规格表格按树表结构展开成分码与明细行。
 const detailTableRows = computed(() =>
