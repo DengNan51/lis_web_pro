@@ -14,22 +14,20 @@
       <div class="spec-header">
         <div class="spec-title">
           <strong>血液产品规格</strong>
-          <span class="spec-title-icon" aria-hidden="true"></span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <path
+              d="M1.99998 2.66675H1.33332V4.00008H1.99998H14H14.6666V2.66675H14H1.99998ZM5.99998 7.33342H5.33332V8.66675H5.99998H14H14.6666V7.33342H14H5.99998ZM1.33332 12.0001H1.99998H14H14.6666V13.3334H14H1.99998H1.33332V12.0001ZM3.86982 8.47161L4.34123 8.00021L3.86982 7.5288L2.69131 6.35029L2.21991 5.87889L1.2771 6.8217L1.7485 7.2931L2.45561 8.00021L1.7485 8.70731L1.2771 9.17872L2.21991 10.1215L2.69131 9.65012L3.86982 8.47161Z"
+              fill="black"
+              fill-opacity="0.6"
+            />
+          </svg>
+          <!--<span class="spec-title-icon" aria-hidden="true"></span>-->
         </div>
         <strong class="spec-total">共300条</strong>
       </div>
 
       <div class="spec-table-wrap">
-        <el-table
-          class="spec-table"
-          :data="detailTableRows"
-          :default-expand-all="true"
-          :row-class-name="detailRowClassName"
-          :row-key="detailRowKey"
-          :tree-props="{ children: 'children' }"
-          border
-          height="100%"
-        >
+        <el-table class="spec-table" :data="detailTableRows" :default-expand-all="true" :row-class-name="detailRowClassName" :row-key="detailRowKey" :tree-props="{ children: 'children' }" border height="100%">
           <el-table-column prop="bloodName" label="血液名称" width="197">
             <template #default="{ row }">
               <span :class="{ 'spec-group-text': row.isGroup }">{{ row.bloodName }}</span>
@@ -59,28 +57,7 @@ const activeTab = ref("notStored");
 const bloodRows = ref(
   Array.from({ length: 20 }, (_, index) => {
     const aboList = ["AB型", "A型", "B型", "O型"];
-    const rhdList = [
-      "阳性",
-      "阳性",
-      "阳性",
-      "阳性",
-      "阳性",
-      "阳性",
-      "阴性",
-      "阴性",
-      "阴性",
-      "阴性",
-      "阴性",
-      "阴性",
-      "阴性",
-      "阴性",
-      "阳性",
-      "阳性",
-      "阳性",
-      "阳性",
-      "阳性",
-      "阳性"
-    ];
+    const rhdList = ["阳性", "阳性", "阳性", "阳性", "阳性", "阳性", "阴性", "阴性", "阴性", "阴性", "阴性", "阴性", "阴性", "阴性", "阳性", "阳性", "阳性", "阳性", "阳性", "阳性"];
 
     return {
       key: index + 1,
