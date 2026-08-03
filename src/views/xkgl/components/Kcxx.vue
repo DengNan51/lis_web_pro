@@ -59,7 +59,7 @@
       <el-button type="primary">血袋信息修改</el-button>
       <el-button type="primary">血型复检</el-button>
       <el-button class="danger-button">删除</el-button>
-      <el-button class="plain-button">血袋跟踪</el-button>
+      <el-button class="plain-button" @click="openBloodTracking">血袋跟踪</el-button>
       <el-button class="plain-button">导出</el-button>
     </div>
 
@@ -82,6 +82,8 @@
       </ShowTable>
     </div>
 
+    <BloodBagTrackingDialog ref="bloodTrackingDialogRef" />
+
   </div>
 </template>
 
@@ -89,6 +91,7 @@
 import { ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
+import BloodBagTrackingDialog from "./BloodBagTrackingDialog.vue";
 
 const statusOptions = ["库存", "已出库", "已报废"];
 const crossTypeOptions = ["常规交叉配血", "复检交叉配血"];
@@ -132,6 +135,8 @@ const query = ref({
   keyword: "",
   checked: ["已复检"]
 });
+
+const bloodTrackingDialogRef = ref();
 
 const tableData = ref([
   {
@@ -232,6 +237,11 @@ const handleReset = () => {
     keyword: "",
     checked: ["已复检"]
   };
+};
+
+// 打开血袋跟踪弹窗，时间线数据由弹窗组件统一维护。
+const openBloodTracking = () => {
+  bloodTrackingDialogRef.value.open();
 };
 </script>
 
