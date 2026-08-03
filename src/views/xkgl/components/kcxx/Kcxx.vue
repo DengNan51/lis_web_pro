@@ -108,11 +108,12 @@ const columns = [
   { prop: "bloodName", label: "血液名称", width: 355, showOverflowTooltip: false },
   { prop: "status", label: "血袋状态", width: 100 },
   { prop: "donationCode", label: "献血码", width: 153 },
-  { prop: "componentCode", label: "成分码", width: 93 },
+  { prop: "componentCode", label: "产品码", width: 93 },
   { prop: "volume", label: "血量", width: 69 },
   { prop: "unit", label: "单位", width: 68 },
   { prop: "abo", label: "ABO", width: 69 },
   { prop: "rhd", label: "RhD", width: 65 },
+  { prop: "price", label: "价格", width: 100 },
   { prop: "preparedAt", label: "制备时间", width: 150 },
   { prop: "expiredAt", label: "失效时间", width: 154 },
   { prop: "storagePerson", label: "入库人", width: 71 },
@@ -122,12 +123,13 @@ const columns = [
   { prop: "temperature", label: "血袋温度", width: 143 },
   { prop: "aboReview", label: "ABO血型复检", width: 143 },
   { prop: "rhdReview", label: "RhD血型复检", width: 143 },
+  { prop: "rhPhenotype", label: "Rh表型", width: 100 },
   { prop: "antibody", label: "抗红细胞抗体", width: 143 },
   { prop: "reviewPerson", label: "复检人", width: 143 },
   { prop: "reviewAt", label: "复检时间", width: 74 },
-  { prop: "outboundStatus", label: "血袋状态", width: 74 },
   { prop: "outboundPerson", label: "出库人", width: 74 },
-  { prop: "outboundAt", label: "出库时间", width: 74 }
+  { prop: "outboundAt", label: "出库时间", width: 74 },
+  { prop: "remark", label: "备注", width: 100 }
 ];
 
 const query = ref({
@@ -156,6 +158,7 @@ const tableData = ref([
     unit: "U",
     abo: "AB型",
     rhd: "阳性",
+    price: "",
     preparedAt: "2026-04-03 13:01",
     expiredAt: "2026-04-03 13:01",
     storagePerson: "张艳",
@@ -165,12 +168,14 @@ const tableData = ref([
     temperature: "",
     aboReview: "",
     rhdReview: "",
+    rhPhenotype: "",
     antibody: "",
     reviewPerson: "",
     reviewAt: "",
     outboundStatus: "",
     outboundPerson: "",
-    outboundAt: ""
+    outboundAt: "",
+    remark: ""
   },
   {
     index: 2,
@@ -183,6 +188,7 @@ const tableData = ref([
     unit: "U",
     abo: "AB型",
     rhd: "阳性",
+    price: "",
     preparedAt: "2026-04-03 13:01",
     expiredAt: "2026-04-03 13:01",
     storagePerson: "张艳",
@@ -192,12 +198,14 @@ const tableData = ref([
     temperature: "",
     aboReview: "",
     rhdReview: "",
+    rhPhenotype: "",
     antibody: "",
     reviewPerson: "",
     reviewAt: "",
     outboundStatus: "",
     outboundPerson: "",
-    outboundAt: ""
+    outboundAt: "",
+    remark: ""
   },
   {
     index: 3,
@@ -214,6 +222,7 @@ const tableData = ref([
     unit: "U",
     abo: "AB型",
     rhd: "阳性",
+    price: "",
     preparedAt: "2026-04-03 13:01",
     expiredAt: "2026-04-03 13:01",
     storagePerson: "张艳",
@@ -223,12 +232,14 @@ const tableData = ref([
     temperature: "",
     aboReview: "",
     rhdReview: "",
+    rhPhenotype: "",
     antibody: "",
     reviewPerson: "",
     reviewAt: "",
     outboundStatus: "",
     outboundPerson: "",
-    outboundAt: ""
+    outboundAt: "",
+    remark: ""
   }
 ]);
 

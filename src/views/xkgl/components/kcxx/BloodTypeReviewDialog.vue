@@ -52,40 +52,7 @@
             </div>
           </div>
 
-          <div class="review-form-grid">
-            <div class="review-form-item">
-              <span class="review-form-label">ABO血型复检</span>
-              <el-select v-model="reviewForm.aboReview" placeholder="请选择">
-                <el-option v-for="item in aboReviewOptions" :key="item" :label="item" :value="item" />
-              </el-select>
-            </div>
-            <div class="review-form-item">
-              <span class="review-form-label">RhD血型复检</span>
-              <el-select v-model="reviewForm.rhdReview" placeholder="请选择">
-                <el-option v-for="item in rhdReviewOptions" :key="item" :label="item" :value="item" />
-              </el-select>
-            </div>
-            <div class="review-form-item">
-              <span class="review-form-label">抗红细胞抗体</span>
-              <el-select v-model="reviewForm.antibody" placeholder="请选择">
-                <el-option v-for="item in antibodyOptions" :key="item" :label="item" :value="item" />
-              </el-select>
-            </div>
-            <div class="review-form-item">
-              <span class="review-form-label">Rh表型</span>
-              <el-select v-model="reviewForm.rhPhenotype" clearable placeholder="请选择">
-                <el-option v-for="item in rhPhenotypeOptions" :key="item" :label="item" :value="item" />
-              </el-select>
-            </div>
-            <div class="review-form-item">
-              <span class="review-form-label">复检人</span>
-              <el-input v-model="reviewForm.reviewPerson" disabled />
-            </div>
-            <div class="review-form-item">
-              <span class="review-form-label">复检时间</span>
-              <el-date-picker v-model="reviewForm.reviewAt" class="review-date-picker" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" placeholder="请选择" />
-            </div>
-          </div>
+          <CustomForm class="mt-[48px]" :form-config="reviewFormConfig" :form-data="reviewForm" label-width="116px" :gutter="20" />
         </div>
       </div>
     </div>
@@ -101,6 +68,7 @@
 <script setup>
 import { computed, nextTick, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
+import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
 
 const props = defineProps({
@@ -137,6 +105,16 @@ const reviewColumns = [
   { prop: "antibody", label: "抗红细胞抗体", width: 128 },
   { prop: "reviewPerson", label: "复检人", width: 100 },
   { prop: "reviewAt", label: "复检时间", width: 160 }
+];
+
+// CustomForm 下拉选项需要使用 label/value 对象，字段配置保持与复检表单数据一致。
+const reviewFormConfig = [
+  { type: "select", label: "ABO血型复检", prop: "aboReview", span: 12, labelPosition: "left", labelWidth: "116px", options: aboReviewOptions.map((item) => ({ label: item, value: item })), attrs: { placeholder: "请选择" } },
+  { type: "select", label: "RhD血型复检", prop: "rhdReview", span: 12, labelPosition: "left", labelWidth: "116px", options: rhdReviewOptions.map((item) => ({ label: item, value: item })), attrs: { placeholder: "请选择" } },
+  { type: "select", label: "抗红细胞抗体", prop: "antibody", span: 12, labelPosition: "left", labelWidth: "116px", options: antibodyOptions.map((item) => ({ label: item, value: item })), attrs: { placeholder: "请选择" } },
+  { type: "select", label: "Rh表型", prop: "rhPhenotype", span: 12, labelPosition: "left", labelWidth: "116px", options: rhPhenotypeOptions.map((item) => ({ label: item, value: item })), attrs: { placeholder: "请选择", clearable: true } },
+  { type: "input", label: "复检人", prop: "reviewPerson", span: 12, labelPosition: "left", labelWidth: "116px", attrs: { disabled: true } },
+  { type: "date", label: "复检时间", prop: "reviewAt", span: 12, labelPosition: "left", labelWidth: "116px", attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择" } }
 ];
 
 const createReviewForm = (row = {}) => ({
@@ -422,38 +400,36 @@ defineExpose({ open });
 }
 
 .review-form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 18px 20px;
   padding: 48px 0 0;
 }
 
-.review-form-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
+.review-form-grid :deep(.el-form-item) {
+  margin-bottom: 18px;
 }
 
-.review-form-label {
-  flex: 0 0 116px;
+.review-form-grid :deep(.el-form-item__label) {
+  padding-right: 12px;
   color: rgba(0, 0, 0, 0.9);
   font-size: 16px;
   line-height: 24px;
   text-align: right;
-  white-space: nowrap;
 }
 
-.review-form-item :deep(.el-select),
-.review-form-item :deep(.el-input),
-.review-date-picker {
+.review-form-grid :deep(.el-form-item__content),
+.review-form-grid :deep(.el-select),
+.review-form-grid :deep(.el-input),
+.review-form-grid :deep(.el-date-editor.el-input) {
   flex: 1;
   min-width: 0;
   width: auto;
 }
 
-.review-form-item :deep(.el-input__wrapper),
-.review-form-item :deep(.el-select__wrapper) {
+.review-form-grid :deep(.el-form-item__content) {
+  flex: 1;
+}
+
+.review-form-grid :deep(.el-input__wrapper),
+.review-form-grid :deep(.el-select__wrapper) {
   min-height: 32px;
   border-radius: 4px;
 }
@@ -479,8 +455,8 @@ defineExpose({ open });
     min-width: 460px;
   }
 
-  .review-form-label {
-    flex-basis: 106px;
+  .review-form-grid :deep(.el-form-item__label) {
+    width: 106px !important;
   }
 }
 </style>
