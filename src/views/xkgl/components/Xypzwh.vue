@@ -145,7 +145,7 @@ const bloodCategoryOptions = ["红细胞", "血浆", "血小板", "冷沉淀", "
 const bloodProductOptions = ["悬浮红细胞", "洗涤红细胞", "冰冻血浆", "血小板"];
 const unitOptions = ["U", "ML", "治疗量"];
 const EMPTY_FORM = () => ({ bloodProduct: "", unit: "", bloodCategory: "", conversionFactor: "", warningDays: "", crossmatchMethod: "", majorResult: "", minorResult: "", comprehensiveResult: "", crossmatchType: "crossmatch", defaultItems: ["配血方法"], enabled: false });
-const dialog = reactive({ visible: false, title: "新增", form: EMPTY_FORM() });
+const dialog = reactive({ visible: false, title: "新增", editId: "", form: EMPTY_FORM() });
 const tableList = ref([
   { id: 1, code: "10001", bloodProduct: "辐照悬浮去白细胞红细胞", bloodCategory: "红细胞", crossmatchTypeName: "交叉类", unit: "U", conversionFactor: "200", warningDays: "7", crossmatchMethod: "", majorResult: "", minorResult: "", comprehensiveResult: "", enabled: true },
   { id: 2, code: "10002", bloodProduct: "去白细胞悬浮红细胞", bloodCategory: "红细胞", crossmatchTypeName: "交叉类", unit: "U", conversionFactor: "200", warningDays: "7", crossmatchMethod: "", majorResult: "", minorResult: "", comprehensiveResult: "", enabled: false },
@@ -167,25 +167,59 @@ const filteredTableList = computed(() => {
 const handleSelectionChange = (rows) => (selectedRows.value = rows);
 const openAdd = () => {
   dialog.title = "新增";
+  dialog.editId = "";
   Object.assign(dialog.form, EMPTY_FORM());
   dialog.visible = true;
 };
 const openEdit = (row) => {
   dialog.title = "编辑";
+  dialog.editId = row.id;
   Object.assign(dialog.form, EMPTY_FORM(), {
     bloodProduct: row.bloodProduct,
     unit: row.unit,
     bloodCategory: row.bloodCategory,
     conversionFactor: row.conversionFactor,
     warningDays: row.warningDays,
+    crossmatchMethod: row.crossmatchMethod,
+    majorResult: row.majorResult,
+    minorResult: row.minorResult,
+    comprehensiveResult: row.comprehensiveResult,
     crossmatchType: row.crossmatchTypeName === "交叉类" ? "crossmatch" : "nonCrossmatch",
     enabled: row.enabled
   });
   dialog.visible = true;
 };
 const handleDialogConfirm = () => {
+  if (!dialog.form.bloodProduct || !dialog.form.unit || !dialog.form.bloodCategory) {
+    ElMessage.warning("请完善必填信息");
+    return;
+  }
+
+  const rowData = {
+    bloodProduct: dialog.form.bloodProduct,
+    bloodCategory: dialog.form.bloodCategory,
+    crossmatchTypeName: dialog.form.crossmatchType === "crossmatch" ? "交叉类" : "非交叉类",
+    unit: dialog.form.unit,
+    conversionFactor: dialog.form.conversionFactor,
+    warningDays: dialog.form.warningDays,
+    crossmatchMethod: dialog.form.crossmatchMethod,
+    majorResult: dialog.form.majorResult,
+    minorResult: dialog.form.minorResult,
+    comprehensiveResult: dialog.form.comprehensiveResult,
+    enabled: dialog.form.enabled
+  };
+  const isEdit = Boolean(dialog.editId);
+  if (isEdit) {
+    Object.assign(
+      tableList.value.find((item) => item.id === dialog.editId),
+      rowData
+    );
+  } else {
+    const maxCode = Math.max(...tableList.value.map((item) => Number(item.code) || 0));
+    tableList.value.push({ id: Date.now(), code: String(maxCode + 1), ...rowData });
+  }
   dialog.visible = false;
-  ElMessage.success("页面设计已保存，接口接入后可提交数据");
+  ElMessage.success(isEdit ? "修改成功" : "新增成功");
 };
 const changeStatus = (enabled) => {
   if (!selectedRows.value.length) return ElMessage.warning("请先选择血液品种");

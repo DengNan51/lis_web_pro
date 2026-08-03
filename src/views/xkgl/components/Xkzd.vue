@@ -169,14 +169,15 @@ const openEdit = (row) => {
 };
 const saveDialog = () => {
   if (!dialog.form.code || !dialog.form.name) return ElMessage.warning("请填写编码和名称");
-  if (dialog.editId)
+  const isEdit = Boolean(dialog.editId);
+  if (isEdit)
     Object.assign(
       activeList.value.find((item) => item.id === dialog.editId),
       dialog.form
     );
   else activeList.value.push({ id: `${activeType.value}-${Date.now()}`, ...dialog.form });
   dialog.visible = false;
-  ElMessage.success("页面设计已保存，接口接入后可提交数据");
+  ElMessage.success(isEdit ? "修改成功" : "新增成功");
 };
 const changeStatus = (enabled) => {
   if (!currentRow.value) return;

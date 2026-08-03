@@ -82,8 +82,12 @@ const editCurrentRow = () => {
   currentRow.value.editing = true;
 };
 const saveRows = () => {
+  if (tableList.value.some((row) => !row.projectName)) {
+    ElMessage.warning("请完善复检项目名称");
+    return;
+  }
   tableList.value.forEach((row) => (row.editing = false));
-  ElMessage.success("页面设计已保存，接口接入后可提交数据");
+  ElMessage.success("保存成功");
 };
 const changeStatus = (enabled) => {
   if (!currentRow.value) return;

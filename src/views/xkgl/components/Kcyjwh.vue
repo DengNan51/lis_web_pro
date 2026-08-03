@@ -97,7 +97,7 @@ const unitOptions = ["U", "ML", "治疗量"];
 const aboOptions = ["A型", "B型", "AB型", "O型"];
 const rhdOptions = ["阳性", "阴性"];
 const EMPTY_FORM = () => ({ bloodProduct: "", unit: "", aboType: "", rhdType: "", warningValue: "", remindValue: "", enabled: false });
-const dialog = reactive({ visible: false, title: "新增", form: EMPTY_FORM() });
+const dialog = reactive({ visible: false, title: "新增", editId: "", form: EMPTY_FORM() });
 const tableList = ref([
   { id: 1, bloodProduct: "辐照悬浮去白细胞红细胞", bloodCategory: "红细胞", aboType: "AB型", rhdType: "阳性", warningValue: "2", remindValue: "10", unit: "U", enabled: true },
   { id: 2, bloodProduct: "去白细胞悬浮红细胞", bloodCategory: "红细胞", aboType: "A型", rhdType: "阳性", warningValue: "2", remindValue: "", unit: "U", enabled: false },
@@ -113,17 +113,43 @@ const filteredTableList = computed(() => {
 const handleSelectionChange = (rows) => (selectedRows.value = rows);
 const openAdd = () => {
   dialog.title = "新增";
+  dialog.editId = "";
   Object.assign(dialog.form, EMPTY_FORM());
   dialog.visible = true;
 };
 const openEdit = (row) => {
   dialog.title = "编辑";
+  dialog.editId = row.id;
   Object.assign(dialog.form, EMPTY_FORM(), row);
   dialog.visible = true;
 };
 const handleDialogConfirm = () => {
+  if (!dialog.form.bloodProduct || !dialog.form.unit || !dialog.form.aboType || !dialog.form.rhdType) {
+    ElMessage.warning("请完善必填信息");
+    return;
+  }
+
+  const rowData = {
+    bloodProduct: dialog.form.bloodProduct,
+    bloodCategory: "红细胞",
+    aboType: dialog.form.aboType,
+    rhdType: dialog.form.rhdType,
+    warningValue: dialog.form.warningValue,
+    remindValue: dialog.form.remindValue,
+    unit: dialog.form.unit,
+    enabled: dialog.form.enabled
+  };
+  const isEdit = Boolean(dialog.editId);
+  if (isEdit) {
+    Object.assign(
+      tableList.value.find((item) => item.id === dialog.editId),
+      rowData
+    );
+  } else {
+    tableList.value.push({ id: Date.now(), ...rowData });
+  }
   dialog.visible = false;
-  ElMessage.success("页面设计已保存，接口接入后可提交数据");
+  ElMessage.success(isEdit ? "修改成功" : "新增成功");
 };
 const changeStatus = (enabled) => {
   if (!selectedRows.value.length) return ElMessage.warning("请先选择库存预警记录");
