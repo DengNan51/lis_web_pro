@@ -56,7 +56,7 @@
     </div>
 
     <div class="toolbar">
-      <el-button type="primary">血袋信息修改</el-button>
+      <el-button type="primary" @click="openBloodInfoEdit">血袋信息修改</el-button>
       <el-button type="primary">血型复检</el-button>
       <el-button class="danger-button">删除</el-button>
       <el-button class="plain-button" @click="openBloodTracking">血袋跟踪</el-button>
@@ -83,6 +83,7 @@
     </div>
 
     <BloodBagTrackingDialog ref="bloodTrackingDialogRef" />
+    <BloodBagInfoEditDialog ref="bloodInfoEditDialogRef" :blood-data="tableData[0]" />
 
   </div>
 </template>
@@ -91,6 +92,7 @@
 import { ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
+import BloodBagInfoEditDialog from "./BloodBagInfoEditDialog.vue";
 import BloodBagTrackingDialog from "./BloodBagTrackingDialog.vue";
 
 const statusOptions = ["库存", "已出库", "已报废"];
@@ -137,6 +139,7 @@ const query = ref({
 });
 
 const bloodTrackingDialogRef = ref();
+const bloodInfoEditDialogRef = ref();
 
 const tableData = ref([
   {
@@ -242,6 +245,11 @@ const handleReset = () => {
 // 打开血袋跟踪弹窗，时间线数据由弹窗组件统一维护。
 const openBloodTracking = () => {
   bloodTrackingDialogRef.value.open();
+};
+
+// 打开血袋信息修改弹窗，当前页面使用表格第一行作为示例编辑数据。
+const openBloodInfoEdit = () => {
+  bloodInfoEditDialogRef.value.open();
 };
 </script>
 
