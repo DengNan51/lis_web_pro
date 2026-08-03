@@ -2,7 +2,7 @@
   <div class="unstored-content">
     <div class="unstored-toolbar">
       <div class="unstored-actions">
-        <el-button type="primary">入库登记</el-button>
+        <el-button type="primary" @click="handleOpenEntryDialog">入库登记</el-button>
         <el-button type="success">确认入库</el-button>
         <el-button type="danger" plain>删除</el-button>
         <el-button plain>导入</el-button>
@@ -33,6 +33,8 @@
         </template>
       </ShowTable>
     </div>
+
+    <DialogXyrkRk ref="entryDialogRef" />
   </div>
 </template>
 
@@ -40,10 +42,15 @@
 import { ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
+import DialogXyrkRk from "@/views/xkgl/components/xyrk/Dialog_xyrk_rk.vue";
 
+const entryDialogRef = ref(null);
 const keyword = ref("");
 // 未入库数据待接口接入，当前不使用静态假数据。
 const rows = ref([]);
+
+// 调用入库登记弹窗暴露的 open 方法。
+const handleOpenEntryDialog = () => entryDialogRef.value?.open?.();
 
 // Keep the Figma column order and widths so the existing table wrapper owns horizontal scrolling.
 const columns = [

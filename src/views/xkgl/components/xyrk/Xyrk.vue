@@ -284,4 +284,5 @@ const detailRowClassName = ({ row }) => (row.isGroup ? "spec-group-row" : "");
 .is-negative {
   color: #d54941;
 }
+
 </style>
