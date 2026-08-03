@@ -100,11 +100,13 @@ const reviewColumns = [
   { prop: "unit", label: "单位", width: 68 },
   { prop: "abo", label: "ABO", width: 80 },
   { prop: "rhd", label: "RhD", width: 80 },
-  { prop: "aboReview", label: "ABO血型复检", width: 128 },
-  { prop: "rhdReview", label: "RhD血型复检", width: 128 },
-  { prop: "antibody", label: "抗红细胞抗体", width: 128 },
-  { prop: "reviewPerson", label: "复检人", width: 100 },
-  { prop: "reviewAt", label: "复检时间", width: 160 }
+  { prop: "preparedAt", label: "制备时间", width: 150 },
+  { prop: "expiredAt", label: "失效时间", width: 154 },
+  { prop: "storagePerson", label: "入库人", width: 100 },
+  { prop: "storedAt", label: "入库时间", width: 160 },
+  { prop: "storageOrder", label: "入库单号", width: 108 },
+  { prop: "source", label: "血液来源", width: 132 },
+  { prop: "temperature", label: "血袋温度", width: 143 }
 ];
 
 // CustomForm 下拉选项需要使用 label/value 对象，字段配置保持与复检表单数据一致。
@@ -223,36 +225,36 @@ defineExpose({ open });
   box-sizing: border-box;
 }
 
-.blood-type-review-dialog :deep(.el-dialog__footer) {
-  height: 56px;
-  padding: 12px 24px 12px;
-  box-sizing: border-box;
-}
-
-:global(.blood-type-review-dialog .el-dialog__footer) {
-  flex: 0 0 56px;
-  height: 56px;
-  padding: 12px 24px 12px;
-  box-sizing: border-box;
-}
-
-.blood-type-review-dialog :deep(.el-dialog__footer .el-button) {
-  height: 32px;
-  margin-left: 8px;
-  padding: 5px 16px;
-  border-radius: 4px;
-  font-size: 14px;
-  line-height: 22px;
-}
-
-.blood-type-review-dialog :deep(.el-dialog__footer .el-button--primary) {
-  --el-button-bg-color: #3562ec;
-  --el-button-border-color: #3562ec;
-  --el-button-hover-bg-color: #3562ec;
-  --el-button-hover-border-color: #3562ec;
-  --el-button-active-bg-color: #3562ec;
-  --el-button-active-border-color: #3562ec;
-}
+//.blood-type-review-dialog :deep(.el-dialog__footer) {
+//  height: 56px;
+//  //padding: 12px 24px 12px;
+//  box-sizing: border-box;
+//}
+//
+//:global(.blood-type-review-dialog .el-dialog__footer) {
+//  flex: 0 0 56px;
+//  height: 56px;
+//  padding: 12px 24px 12px;
+//  box-sizing: border-box;
+//}
+//
+//.blood-type-review-dialog :deep(.el-dialog__footer .el-button) {
+//  height: 32px;
+//  margin-left: 8px;
+//  padding: 5px 16px;
+//  border-radius: 4px;
+//  font-size: 14px;
+//  line-height: 22px;
+//}
+//
+//.blood-type-review-dialog :deep(.el-dialog__footer .el-button--primary) {
+//  --el-button-bg-color: #3562ec;
+//  --el-button-border-color: #3562ec;
+//  --el-button-hover-bg-color: #3562ec;
+//  --el-button-hover-border-color: #3562ec;
+//  --el-button-active-bg-color: #3562ec;
+//  --el-button-active-border-color: #3562ec;
+//}
 
 .review-dialog-content {
   flex: 1;
