@@ -30,6 +30,7 @@ const treeData = ref([
   // { path: "/yczbgtj", menuName: "异常值报告统计", slot: true, icon: Memo },
   { path: "/wjzbgtj", menuName: "危急值报告统计", slot: true, icon: memoIcon },
   { path: "/xmjgtj", menuName: "项目结果统计", slot: true, icon: memoIcon },
+  { path: "/jyxmtj", menuName: "检验项目统计表", slot: true, icon: memoIcon },
   { path: "/xmltj", menuName: "项目量统计", slot: true, icon: memoIcon },
   { path: "/ybtj", menuName: "样本统计", slot: true, icon: memoIcon },
   { path: "/tattj", menuName: "TAT统计分析", slot: true, icon: memoIcon },
@@ -44,6 +45,7 @@ const compMap = {
   // yczbgtj: defineAsyncComponent(() => import("@/views/tjfx/components/yczbgtj/index.vue")), // 异常值报告统计
   wjzbgtj: defineAsyncComponent(() => import("@/views/tjfx/components/wjzbgtj/index.vue")), // 危急值报告统计
   xmjgtj: defineAsyncComponent(() => import("@/views/tjfx/components/xmjgtj/index.vue")), // 项目结果统计
+  jyxmtj: defineAsyncComponent(() => import("@/views/tjfx/components/jyxmtj/index.vue")), // 检验项目统计表
   xmltj: defineAsyncComponent(() => import("@/views/tjfx/components/xmltj/index.vue")), // 项目量统计
   ybtj: defineAsyncComponent(() => import("@/views/tjfx/components/ybtj/index.vue")), // 样本统计
   tattj: defineAsyncComponent(() => import("@/views/tjfx/components/tattj/index.vue")), // TAT统计分析
