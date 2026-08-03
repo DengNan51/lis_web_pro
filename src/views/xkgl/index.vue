@@ -19,7 +19,7 @@ import Sqsh from "@/views/xkgl/components/Sqsh.vue";
 import Jzpx from "@/views/xkgl/components/Jzpx.vue";
 import Xyrk from "@/views/xkgl/components/xyrk/Xyrk.vue";
 import Kcxx from "@/views/xkgl/components/kcxx/Kcxx.vue";
-import Xydb from "@/views/xkgl/components/Xydb.vue";
+import Xydb from "@/views/xkgl/components/xydb/Xydb.vue";
 import Xyth from "@/views/xkgl/components/Xyth.vue";
 import Xdhhsxd from "@/views/xkgl/components/Xdhhsxd.vue";
 import Xyrktj from "@/views/xkgl/components/Xyrktj.vue";
