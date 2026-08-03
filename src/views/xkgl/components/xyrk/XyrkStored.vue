@@ -59,7 +59,14 @@ const columns = [
   { prop: "rhd", label: "RhD", width: 100 },
   { prop: "price", label: "价格", width: 100 },
   { prop: "bloodTypeCode", label: "血型码", width: 100 },
-  { prop: "expiryCode", label: "失效码", width: 100 }
+  { prop: "expiryCode", label: "失效码", width: 100 },
+  { prop: "expiryTime", label: "失效时间", width: 157 },
+  { prop: "preparationTime", label: "制备时间", width: 157 },
+  { prop: "temperature", label: "血袋温度", width: 100 },
+  { prop: "source", label: "血液来源", width: 100 },
+  { prop: "entryPerson", label: "入库人", width: 100 },
+  { prop: "entryTime", label: "入库时间", width: 157 },
+  { prop: "remark", label: "备注", width: 100 }
 ];
 </script>
 
