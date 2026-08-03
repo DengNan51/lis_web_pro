@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { ElMessage, ElLoading } from 'element-plus'
 import { getPrintConfigApi } from "@/api/server/print"
+import { buildDataSetSearchParams } from '@/components/templatePrint/composables/dataSetQueryParams.js'
 
 /**
  * 模板打印 Hook
@@ -238,6 +239,8 @@ export function useTemplatePrint() {
             }
 
             // 3. 打开模板打印弹窗，静默上传场景会返回上传接口响应。
+            const rowBarCode = Array.isArray(rowData) ? rowData[0]?.barCode : rowData?.barCode
+            const requestSearchParams = buildDataSetSearchParams(searchParams, rowBarCode)
             const openResult = await templatePrintRef.value.open({
                 projectCode: config.projectCode,
                 token: config.token,
@@ -252,10 +255,7 @@ export function useTemplatePrint() {
                 templateGroups,  // 传入按模板分组的数据
                 // 保留原始行数据的第一个 id（用于兼容旧逻辑）
                 id: Array.isArray(rowData) ? rowData[0]?.id : rowData?.id,
-                searchParams: {
-                    ...searchParams,
-                    barCode: Array.isArray(rowData) ? rowData[0]?.barCode : rowData?.barCode,
-                }   // 透传额外的查询参数
+                searchParams: requestSearchParams
             })
 
             if (silent) {
