@@ -89,21 +89,8 @@
       </el-table>
     </section>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="560px" destroy-on-close :close-on-click-modal="false">
-      <el-form ref="formRef" :model="dialogForm" label-width="96px">
-        <el-form-item label="接收人" required>
-          <el-input v-model="dialogForm.receiver" placeholder="请输入接收人" />
-        </el-form-item>
-        <el-form-item label="接收时间">
-          <el-date-picker v-model="dialogForm.receiveTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" placeholder="请选择接收时间" class="form-control" />
-        </el-form-item>
-        <el-form-item label="调入来源" required>
-          <el-input v-model="dialogForm.source" placeholder="请输入调入来源" />
-        </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="dialogForm.remark" type="textarea" :rows="3" placeholder="请输入备注" />
-        </el-form-item>
-      </el-form>
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="720px" destroy-on-close :close-on-click-modal="false">
+      <CustomForm ref="formRef" :form-data="dialogForm" :form-config="formConfig" label-position="left" label-width="88px" :gutter="16" />
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" @click="handleDialogConfirm">确定</el-button>
@@ -116,6 +103,7 @@
 import { computed, ref } from "vue";
 import { CircleCheck, Delete, Download, Edit, Plus, Refresh, Search } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import CustomForm from "@/components/CustomForm/index.vue";
 
 // 创建调拨入库页面使用的血袋演示数据。
 const createBag = (index, orderId, status, abo, rhd) => ({
@@ -196,6 +184,14 @@ const dialogTitle = computed(() => (editingOrderId.value ? "编辑调拨入库" 
 // 创建新增和编辑调拨入库单共用的表单初始值。
 const createDialogForm = () => ({ receiver: "", receiveTime: "", source: "", remark: "" });
 
+// 配置调拨入库新增/编辑弹窗的表单字段、来源选项和校验规则。
+const formConfig = [
+  { type: "input", label: "接收人", labelPosition: "left", prop: "receiver", span: 12, rules: [{ required: true, message: "请输入接收人", trigger: "blur" }], attrs: { placeholder: "请输入", clearable: true } },
+  { type: "date", label: "接收时间", labelPosition: "left", prop: "receiveTime", span: 12, rules: [{ required: true, message: "请选择接收时间", trigger: "change" }], attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择", clearable: true } },
+  { type: "select", label: "调入来源", labelPosition: "left", prop: "source", span: 12, rules: [{ required: true, message: "请选择调入来源", trigger: "change" }], options: [{ label: "和硕县妇幼保健院", value: "和硕县妇幼保健院" }], attrs: { placeholder: "请选择", clearable: true } },
+  { type: "input", label: "备注", labelPosition: "left", prop: "remark", span: 24, attrs: { type: "textarea", rows: 4, placeholder: "请输入备注", maxlength: 200, showWordLimit: true } }
+];
+
 // 提交筛选条件并刷新当前单据和血袋明细。
 const handleSearch = () => {
   appliedQuery.value = {
@@ -257,8 +253,9 @@ const openEdit = () => {
 };
 
 // 校验并保存新增或编辑的调拨入库单。
-const handleDialogConfirm = () => {
-  if (!dialogForm.value.receiver || !dialogForm.value.source) return ElMessage.warning("请完善接收人和调入来源");
+const handleDialogConfirm = async () => {
+  const valid = await formRef.value?.validate?.((isValid) => isValid);
+  if (!valid) return;
   if (editingOrderId.value) {
     const target = orderList.value.find((item) => item.id == editingOrderId.value);
     Object.assign(target, dialogForm.value);

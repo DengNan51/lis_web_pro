@@ -91,24 +91,14 @@
       </el-table>
     </section>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="560px" destroy-on-close :close-on-click-modal="false">
-      <el-form ref="formRef" :model="dialogForm" label-width="96px">
-        <el-form-item label="接收人" required>
-          <el-input v-model="dialogForm.receiver" placeholder="请输入接收人" />
-        </el-form-item>
-        <el-form-item label="接收时间">
-          <el-date-picker v-model="dialogForm.receiveTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" placeholder="请选择接收时间" class="form-control" />
-        </el-form-item>
-        <el-form-item label="患者姓名">
-          <el-input v-model="dialogForm.patientName" placeholder="请输入患者姓名" />
-        </el-form-item>
-        <el-form-item label="患者住院号">
-          <el-input v-model="dialogForm.patientHospitalNo" placeholder="请输入患者住院号" />
-        </el-form-item>
-        <el-form-item label="备注">
-          <el-input v-model="dialogForm.remark" type="textarea" :rows="3" placeholder="请输入备注" />
-        </el-form-item>
-      </el-form>
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="720px" destroy-on-close :close-on-click-modal="false">
+      <CustomForm ref="formRef" class="transfer-dialog-form" :form-data="dialogForm" :form-config="formConfig" label-position="left" label-width="88px" :gutter="16">
+        <template #temperature>
+          <el-input v-model="dialogForm.temperature" placeholder="请输入">
+            <template #append>°C</template>
+          </el-input>
+        </template>
+      </CustomForm>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" @click="handleDialogConfirm">确定</el-button>
@@ -121,6 +111,7 @@
 import { computed, ref } from "vue";
 import { CircleCheck, Delete, Download, Edit, Plus, Refresh, RefreshLeft, Search } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import CustomForm from "@/components/CustomForm/index.vue";
 
 // 创建调拨出库页面使用的血袋演示数据。
 const createBag = (index, orderId, status, abo, rhd) => ({
@@ -151,9 +142,11 @@ const createOrder = (index) => {
     operator: "当前用户",
     createdAt: "2026-04-03 13:01:00",
     receiver: "临床用血科室",
+    destinationHospital: "和硕县人民医院",
     receiveTime: "2026-04-03 13:01:00",
     patientName: index == 3 ? "李某某" : "",
     patientHospitalNo: index == 3 ? "住院20260403001" : "",
+    temperature: "",
     remark: index == 3 ? "急诊用血" : "",
     bags: [createBag(1, id, "已出库", "AB型", "阳性"), createBag(2, id, index == 3 ? "未出库" : "已出库", "A型", "阳性"), createBag(3, id, index == 3 ? "未出库" : "已出库", "B型", "阳性"), createBag(4, id, "未出库", "O型", "阴性")]
   };
@@ -198,10 +191,24 @@ const filteredBags = computed(() => {
 });
 
 // 计算弹窗标题，区分新增和编辑状态。
-const dialogTitle = computed(() => (editingOrderId.value ? "编辑调拨出库" : "新增调拨出库"));
+const dialogTitle = computed(() => (editingOrderId.value ? "编辑调拨记录" : "新增调拨记录"));
 
 // 创建新增和编辑调拨出库单共用的表单初始值。
-const createDialogForm = () => ({ receiver: "", receiveTime: "", patientName: "", patientHospitalNo: "", remark: "" });
+const createDialogForm = () => ({ receiver: "", destinationHospital: "", receiveTime: "", patientHospitalNo: "", patientName: "", temperature: "", remark: "" });
+
+// 调拨出库弹窗中的医院选项沿用参考图展示的现有数据。
+const hospitalOptions = [{ label: "和硕县人民医院", value: "和硕县人民医院" }];
+
+// 配置调拨出库新增/编辑弹窗的表单字段和校验规则，每行安排两个字段。
+const formConfig = [
+  { type: "input", label: "接收人", labelPosition: "left", prop: "receiver", span: 12, rules: [{ required: true, message: "请输入接收人", trigger: "blur" }], attrs: { placeholder: "请输入", clearable: true } },
+  { type: "select", label: "调往医院", labelPosition: "left", prop: "destinationHospital", span: 12, rules: [{ required: true, message: "请选择调往医院", trigger: "change" }], options: hospitalOptions, attrs: { placeholder: "请选择", clearable: true } },
+  { type: "date", label: "接收时间", labelPosition: "left", prop: "receiveTime", span: 12, rules: [{ required: true, message: "请选择接收时间", trigger: "change" }], attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择", clearable: true } },
+  { type: "input", label: "患者住院号", labelPosition: "left", prop: "patientHospitalNo", span: 12, attrs: { placeholder: "请输入", clearable: true } },
+  { type: "input", label: "患者姓名", labelPosition: "left", prop: "patientName", span: 12, attrs: { placeholder: "请输入", clearable: true } },
+  { type: "slot", label: "血袋温度", labelPosition: "left", prop: "temperature", span: 12, rules: [{ required: true, message: "请输入血袋温度", trigger: "blur" }] },
+  { type: "input", label: "备注", labelPosition: "left", prop: "remark", span: 24, attrs: { type: "textarea", rows: 4, placeholder: "请输入备注", maxlength: 200, showWordLimit: true } }
+];
 
 // 提交筛选条件并刷新当前单据和血袋明细。
 const handleSearch = () => {
@@ -256,17 +263,20 @@ const openEdit = () => {
   editingOrderId.value = selectedOrder.value.id;
   dialogForm.value = {
     receiver: selectedOrder.value.receiver,
+    destinationHospital: selectedOrder.value.destinationHospital,
     receiveTime: selectedOrder.value.receiveTime,
-    patientName: selectedOrder.value.patientName,
     patientHospitalNo: selectedOrder.value.patientHospitalNo,
+    patientName: selectedOrder.value.patientName,
+    temperature: selectedOrder.value.temperature,
     remark: selectedOrder.value.remark
   };
   dialogVisible.value = true;
 };
 
 // 校验并保存新增或编辑的调拨出库单。
-const handleDialogConfirm = () => {
-  if (!dialogForm.value.receiver) return ElMessage.warning("请输入接收人");
+const handleDialogConfirm = async () => {
+  const valid = await formRef.value?.validate?.((isValid) => isValid);
+  if (!valid) return;
   if (editingOrderId.value) {
     const target = orderList.value.find((item) => item.id == editingOrderId.value);
     Object.assign(target, dialogForm.value);
@@ -279,9 +289,11 @@ const handleDialogConfirm = () => {
       operator: "当前用户",
       createdAt: "2026-04-03 13:01:00",
       receiveTime: dialogForm.value.receiveTime,
+      destinationHospital: dialogForm.value.destinationHospital,
       patientName: dialogForm.value.patientName,
       patientHospitalNo: dialogForm.value.patientHospitalNo,
       receiver: dialogForm.value.receiver,
+      temperature: dialogForm.value.temperature,
       remark: dialogForm.value.remark,
       bags: []
     };
@@ -506,6 +518,10 @@ handleSearch();
 
 .form-control {
   width: 100%;
+}
+
+.transfer-dialog-form :deep(.el-input-group__append) {
+  padding: 0 12px;
 }
 
 .is-negative {
