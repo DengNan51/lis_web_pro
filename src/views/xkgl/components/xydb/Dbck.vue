@@ -3,16 +3,7 @@
     <div class="query-panel">
       <el-form :model="query" inline @submit.prevent>
         <el-form-item label="创建时间">
-          <el-date-picker
-            v-model="query.dateRange"
-            type="daterange"
-            value-format="YYYY-MM-DD"
-            format="YYYY-MM-DD"
-            range-separator="至"
-            start-placeholder="开始日期"
-            end-placeholder="结束日期"
-            clearable
-          />
+          <el-date-picker v-model="query.dateRange" type="daterange" value-format="YYYY-MM-DD" format="YYYY-MM-DD" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" clearable />
         </el-form-item>
         <el-form-item label="出库单号">
           <el-input v-model="query.orderNo" placeholder="请输入调拨出库单号" clearable :prefix-icon="Search" @keyup.enter="handleSearch" />
@@ -38,17 +29,7 @@
         </div>
       </div>
 
-      <el-table
-        ref="orderTableRef"
-        class="data-table"
-        :data="visibleOrders"
-        row-key="id"
-        height="100%"
-        border
-        highlight-current-row
-        empty-text="暂无调拨出库单"
-        @current-change="handleOrderChange"
-      >
+      <el-table ref="orderTableRef" class="data-table" :data="visibleOrders" row-key="id" height="100%" border highlight-current-row empty-text="暂无调拨出库单" @current-change="handleOrderChange">
         <el-table-column type="index" label="序号" width="64" align="center" />
         <el-table-column prop="orderNo" label="调拨出库单号" min-width="150" show-overflow-tooltip />
         <el-table-column prop="operator" label="操作人" min-width="120" show-overflow-tooltip />
@@ -62,16 +43,7 @@
 
       <div class="pagination-row">
         <span>共 {{ filteredOrders.length }} 条</span>
-        <el-pagination
-          v-model:current-page="orderPage"
-          v-model:page-size="orderPageSize"
-          :page-sizes="[10, 20, 50]"
-          layout="sizes, prev, pager, next, jumper"
-          :total="filteredOrders.length"
-          background
-          @size-change="handleOrderPageSizeChange"
-          @current-change="handleOrderPageChange"
-        />
+        <el-pagination v-model:current-page="orderPage" v-model:page-size="orderPageSize" :page-sizes="[10, 20, 50]" layout="sizes, prev, pager, next, jumper" :total="filteredOrders.length" background @size-change="handleOrderPageSizeChange" @current-change="handleOrderPageChange" />
       </div>
     </section>
 
@@ -89,15 +61,7 @@
         </div>
       </div>
 
-      <el-table
-        class="data-table"
-        :data="filteredBags"
-        row-key="id"
-        height="100%"
-        border
-        empty-text="请选择出库单查看血袋"
-        @selection-change="handleBagSelectionChange"
-      >
+      <el-table class="data-table" :data="filteredBags" row-key="id" height="100%" border empty-text="请选择出库单查看血袋" @selection-change="handleBagSelectionChange">
         <el-table-column type="selection" width="48" align="center" />
         <el-table-column type="index" label="序号" width="64" align="center" />
         <el-table-column prop="status" label="出库状态" width="100">
@@ -122,6 +86,8 @@
         <el-table-column prop="preparationTime" label="制备时间" min-width="160" />
         <el-table-column prop="temperature" label="血袋温度" width="100" />
         <el-table-column prop="operator" label="出库人" width="100" />
+        <el-table-column prop="" label="出库时间" width="100" />
+        <el-table-column prop="" label="备注" width="100" />
       </el-table>
     </section>
 
@@ -189,12 +155,7 @@ const createOrder = (index) => {
     patientName: index == 3 ? "李某某" : "",
     patientHospitalNo: index == 3 ? "住院20260403001" : "",
     remark: index == 3 ? "急诊用血" : "",
-    bags: [
-      createBag(1, id, "已出库", "AB型", "阳性"),
-      createBag(2, id, index == 3 ? "未出库" : "已出库", "A型", "阳性"),
-      createBag(3, id, index == 3 ? "未出库" : "已出库", "B型", "阳性"),
-      createBag(4, id, "未出库", "O型", "阴性")
-    ]
+    bags: [createBag(1, id, "已出库", "AB型", "阳性"), createBag(2, id, index == 3 ? "未出库" : "已出库", "A型", "阳性"), createBag(3, id, index == 3 ? "未出库" : "已出库", "B型", "阳性"), createBag(4, id, "未出库", "O型", "阴性")]
   };
 };
 
@@ -213,12 +174,14 @@ const editingOrderId = ref("");
 const dialogForm = ref({});
 
 // 按已提交的查询条件过滤单据，避免输入时频繁改变当前选中结果。
-const filteredOrders = computed(() => orderList.value.filter((item) => {
-  const orderNoMatched = !appliedQuery.value.orderNo || item.orderNo.includes(appliedQuery.value.orderNo);
-  const range = appliedQuery.value.dateRange;
-  const dateMatched = !range.length || item.createdAt.slice(0, 10) >= range[0] && item.createdAt.slice(0, 10) <= range[1];
-  return orderNoMatched && dateMatched;
-}));
+const filteredOrders = computed(() =>
+  orderList.value.filter((item) => {
+    const orderNoMatched = !appliedQuery.value.orderNo || item.orderNo.includes(appliedQuery.value.orderNo);
+    const range = appliedQuery.value.dateRange;
+    const dateMatched = !range.length || (item.createdAt.slice(0, 10) >= range[0] && item.createdAt.slice(0, 10) <= range[1]);
+    return orderNoMatched && dateMatched;
+  })
+);
 
 // 根据分页状态计算当前单据页的数据。
 const visibleOrders = computed(() => {
@@ -235,7 +198,7 @@ const filteredBags = computed(() => {
 });
 
 // 计算弹窗标题，区分新增和编辑状态。
-const dialogTitle = computed(() => editingOrderId.value ? "编辑调拨出库" : "新增调拨出库");
+const dialogTitle = computed(() => (editingOrderId.value ? "编辑调拨出库" : "新增调拨出库"));
 
 // 创建新增和编辑调拨出库单共用的表单初始值。
 const createDialogForm = () => ({ receiver: "", receiveTime: "", patientName: "", patientHospitalNo: "", remark: "" });
