@@ -30,7 +30,7 @@ const treeData = ref([
   // { path: "/yczbgtj", menuName: "异常值报告统计", slot: true, icon: Memo },
   { path: "/wjzbgtj", menuName: "危急值报告统计", slot: true, icon: memoIcon },
   { path: "/xmjgtj", menuName: "项目结果统计", slot: true, icon: memoIcon },
-  { path: "/jyxmtj", menuName: "检验项目统计表", slot: true, icon: memoIcon },
+  { path: "/jyxmtj", menuName: "检验项目统计", slot: true, icon: memoIcon },
   { path: "/xmltj", menuName: "项目量统计", slot: true, icon: memoIcon },
   { path: "/ybtj", menuName: "样本统计", slot: true, icon: memoIcon },
   { path: "/tattj", menuName: "TAT统计分析", slot: true, icon: memoIcon },
