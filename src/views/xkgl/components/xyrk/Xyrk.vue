@@ -48,8 +48,8 @@
 
 <script setup>
 import { computed, ref } from "vue";
-import XyrkStored from "@/views/xkgl/components/XyrkStored.vue";
-import XyrkUnstored from "@/views/xkgl/components/XyrkUnstored.vue";
+import XyrkStored from "@/views/xkgl/components/xyrk/XyrkStored.vue";
+import XyrkUnstored from "@/views/xkgl/components/xyrk/XyrkUnstored.vue";
 
 const activeTab = ref("notStored");
 

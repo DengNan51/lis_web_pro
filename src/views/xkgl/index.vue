@@ -17,7 +17,7 @@ import Tree from "@/views/xtsz/components/tree.vue";
 import Yxzy from "@/views/xkgl/components/Yxzy.vue";
 import Sqsh from "@/views/xkgl/components/Sqsh.vue";
 import Jzpx from "@/views/xkgl/components/Jzpx.vue";
-import Xyrk from "@/views/xkgl/components/Xyrk.vue";
+import Xyrk from "@/views/xkgl/components/xyrk/Xyrk.vue";
 import Kcxx from "@/views/xkgl/components/Kcxx.vue";
 import Xydb from "@/views/xkgl/components/Xydb.vue";
 import Xyth from "@/views/xkgl/components/Xyth.vue";
