@@ -57,7 +57,7 @@
 
     <div class="toolbar">
       <el-button type="primary" @click="openBloodInfoEdit">血袋信息修改</el-button>
-      <el-button type="primary">血型复检</el-button>
+      <el-button type="primary" @click="openBloodTypeReview">血型复检</el-button>
       <el-button class="danger-button">删除</el-button>
       <el-button class="plain-button" @click="openBloodTracking">血袋跟踪</el-button>
       <el-button class="plain-button">导出</el-button>
@@ -84,6 +84,7 @@
 
     <BloodBagTrackingDialog ref="bloodTrackingDialogRef" />
     <BloodBagInfoEditDialog ref="bloodInfoEditDialogRef" :blood-data="tableData[0]" />
+    <BloodTypeReviewDialog ref="bloodTypeReviewDialogRef" :blood-data="tableData" />
 
   </div>
 </template>
@@ -94,6 +95,7 @@ import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import BloodBagInfoEditDialog from "./BloodBagInfoEditDialog.vue";
 import BloodBagTrackingDialog from "./BloodBagTrackingDialog.vue";
+import BloodTypeReviewDialog from "./BloodTypeReviewDialog.vue";
 
 const statusOptions = ["库存", "已出库", "已报废"];
 const crossTypeOptions = ["常规交叉配血", "复检交叉配血"];
@@ -140,6 +142,7 @@ const query = ref({
 
 const bloodTrackingDialogRef = ref();
 const bloodInfoEditDialogRef = ref();
+const bloodTypeReviewDialogRef = ref();
 
 const tableData = ref([
   {
@@ -250,6 +253,11 @@ const openBloodTracking = () => {
 // 打开血袋信息修改弹窗，当前页面使用表格第一行作为示例编辑数据。
 const openBloodInfoEdit = () => {
   bloodInfoEditDialogRef.value.open();
+};
+
+// 打开血型复检静态弹窗。
+const openBloodTypeReview = () => {
+  bloodTypeReviewDialogRef.value.open();
 };
 </script>
 
