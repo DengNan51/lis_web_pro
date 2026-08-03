@@ -744,10 +744,10 @@ const saveForm = async () => {
     }
 
     // 必填通过后，再拦截超长字段
-    const lengthCheckResult = validateFieldLength();
-    if (!lengthCheckResult.valid) {
-      return { success: false, error: lengthCheckResult.message };
-    }
+    // const lengthCheckResult = validateFieldLength();
+    // if (!lengthCheckResult.valid) {
+    //   return { success: false, error: lengthCheckResult.message };
+    // }
 
     // 返回完整的表单数据
     return { success: true, data: { ...form } };
