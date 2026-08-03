@@ -161,6 +161,20 @@ export const project_count_stat_export_api = (data) => {
     });
 };
 
+// 检验项目统计
+export const inspection_item_stat_api = (data) => {
+    return http.request("get", "/statistics/inspection-item-stat", { params: data });
+};
+
+// 检验项目统计导出
+export const inspection_item_stat_export_api = (data) => {
+    return http.request("get", "/statistics/inspection-item-stat/export", {
+        params: data,
+        responseType: 'blob',
+        skipAutoDownload: true  // 跳过拦截器自动下载
+    });
+};
+
 // 样本列表
 export const specimen_page_api = (data) => {
     return http.request("get", "/statistics/specimen-page", { params: data });
