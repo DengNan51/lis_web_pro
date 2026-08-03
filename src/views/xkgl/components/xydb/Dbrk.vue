@@ -96,6 +96,8 @@
         <el-button type="primary" @click="handleDialogConfirm">确定</el-button>
       </template>
     </el-dialog>
+
+    <BloodBagReceiveDialog ref="bloodBagReceiveDialogRef" @confirm="handleBloodBagReceiveConfirm" />
   </div>
 </template>
 
@@ -104,6 +106,7 @@ import { computed, ref } from "vue";
 import { CircleCheck, Delete, Download, Edit, Plus, Refresh, Search } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
+import BloodBagReceiveDialog from "./BloodBagReceiveDialog.vue";
 
 // 创建调拨入库页面使用的血袋演示数据。
 const createBag = (index, orderId, status, abo, rhd) => ({
@@ -150,6 +153,7 @@ const selectedBags = ref([]);
 const bagKeyword = ref("");
 const orderTableRef = ref();
 const formRef = ref();
+const bloodBagReceiveDialogRef = ref();
 const dialogVisible = ref(false);
 const editingOrderId = ref("");
 const dialogForm = ref({});
@@ -298,14 +302,35 @@ const handleBagSelectionChange = (rows) => {
   selectedBags.value = rows;
 };
 
-// 将选中的血袋标记为已接收。
+// 打开独立的血袋接收弹窗，单袋表单默认加载当前选中的血液。
 const handleReceiveBags = () => {
-  selectedBags.value.forEach((item) => {
-    item.status = "已接收";
-    item.operator = "当前用户";
+  if (selectedBags.value.length > 1) return ElMessage.warning("血袋接收请一次选择一袋血液");
+  bloodBagReceiveDialogRef.value?.open(selectedBags.value[0]);
+};
+
+// 接收弹窗保存后回写当前血袋明细，并更新入库状态。
+const handleBloodBagReceiveConfirm = (formData) => {
+  const target = selectedOrder.value?.bags.find((item) => item.id == formData.id);
+  if (!target) return;
+  Object.assign(target, {
+    status: "已接收",
+    bloodCode: formData.donationCode,
+    productCode: formData.componentCode,
+    volume: formData.volume,
+    unit: formData.unit,
+    abo: formData.abo,
+    rhd: formData.rhd,
+    bloodName: formData.bloodComponent,
+    price: formData.price,
+    expiryTime: formData.expiryTime,
+    preparationTime: formData.preparationTime,
+    temperature: formData.temperature ? `${formData.temperature}°C` : "",
+    source: formData.source,
+    remark: formData.remark,
+    operator: "当前用户"
   });
-  ElMessage.success(`已接收 ${selectedBags.value.length} 袋血液`);
   selectedBags.value = [];
+  ElMessage.success("血袋接收成功");
 };
 
 // 将选中的血袋标记为已入库。
