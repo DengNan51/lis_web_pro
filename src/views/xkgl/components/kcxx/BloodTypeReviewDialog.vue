@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" class="blood-type-review-dialog" title="血型复检" width="80vw" append-to-body destroy-on-close :close-on-click-modal="false">
+  <el-dialog v-model="visible" class="" title="血型复检" width="80vw" append-to-body destroy-on-close :close-on-click-modal="false">
     <div class="review-dialog-content">
       <div class="review-toolbar">
         <el-select v-model="query.status" class="review-status" placeholder="请选择">
@@ -12,7 +12,7 @@
 
       <div class="review-main">
         <div class="review-table-panel">
-          <ShowTable ref="reviewTableRef" class="review-table" :columns="reviewColumns" :data="filteredRows" :pagination-is-show="true" :index-type="false" :page-size="20" :highlight-current-row="true" @handleCurrentChange="handleRowChange">
+          <ShowTable ref="reviewTableRef" class="review-table !h-[600px]" :columns="reviewColumns" :data="reviewRows" :pagination-is-show="true" :index-type="false" :page-size="20" :highlight-current-row="true" @handleCurrentChange="handleRowChange">
             <template #bloodName="{ row }">
               <div class="blood-name-cell">
                 <el-tag v-for="tag in row.tags" :key="tag.label" class="blood-tag" effect="dark" :style="{ backgroundColor: tag.color, borderColor: tag.color }">
@@ -66,7 +66,7 @@
 </template>
 
 <script setup>
-import { computed, nextTick, ref } from "vue";
+import { nextTick, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -130,9 +130,6 @@ const createReviewForm = (row = {}) => ({
 
 const getAboReview = (abo) => (abo ? abo.replace("型", "") : "");
 
-// 弹窗只展示库存页传入的静态模拟数据，不在此处接入查询或保存业务。
-const filteredRows = computed(() => reviewRows.value);
-
 const selectRow = (row) => {
   if (!row) return;
   selectedRow.value = row;
@@ -140,7 +137,7 @@ const selectRow = (row) => {
 };
 
 const selectFirstRow = () => {
-  const row = filteredRows.value[0] || {};
+  const row = reviewRows.value[0] || {};
   selectRow(row);
   nextTick(() => reviewTableRef.value?.elTableRef?.setCurrentRow(row));
 };
@@ -204,57 +201,6 @@ defineExpose({ open });
   width: 16px;
   height: 16px;
 }
-
-.blood-type-review-dialog :deep(.el-dialog__body) {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 16px 24px 0;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-:global(.blood-type-review-dialog .el-dialog__body) {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  padding: 16px 24px 0;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-//.blood-type-review-dialog :deep(.el-dialog__footer) {
-//  height: 56px;
-//  //padding: 12px 24px 12px;
-//  box-sizing: border-box;
-//}
-//
-//:global(.blood-type-review-dialog .el-dialog__footer) {
-//  flex: 0 0 56px;
-//  height: 56px;
-//  padding: 12px 24px 12px;
-//  box-sizing: border-box;
-//}
-//
-//.blood-type-review-dialog :deep(.el-dialog__footer .el-button) {
-//  height: 32px;
-//  margin-left: 8px;
-//  padding: 5px 16px;
-//  border-radius: 4px;
-//  font-size: 14px;
-//  line-height: 22px;
-//}
-//
-//.blood-type-review-dialog :deep(.el-dialog__footer .el-button--primary) {
-//  --el-button-bg-color: #3562ec;
-//  --el-button-border-color: #3562ec;
-//  --el-button-hover-bg-color: #3562ec;
-//  --el-button-hover-border-color: #3562ec;
-//  --el-button-active-bg-color: #3562ec;
-//  --el-button-active-border-color: #3562ec;
-//}
 
 .review-dialog-content {
   flex: 1;
@@ -401,53 +347,6 @@ defineExpose({ open });
   white-space: nowrap;
 }
 
-.review-form-grid {
-  padding: 48px 0 0;
-}
-
-.review-form-grid :deep(.el-form-item) {
-  margin-bottom: 18px;
-}
-
-.review-form-grid :deep(.el-form-item__label) {
-  padding-right: 12px;
-  color: rgba(0, 0, 0, 0.9);
-  font-size: 16px;
-  line-height: 24px;
-  text-align: right;
-}
-
-.review-form-grid :deep(.el-form-item__content),
-.review-form-grid :deep(.el-select),
-.review-form-grid :deep(.el-input),
-.review-form-grid :deep(.el-date-editor.el-input) {
-  flex: 1;
-  min-width: 0;
-  width: auto;
-}
-
-.review-form-grid :deep(.el-form-item__content) {
-  flex: 1;
-}
-
-.review-form-grid :deep(.el-input__wrapper),
-.review-form-grid :deep(.el-select__wrapper) {
-  min-height: 32px;
-  border-radius: 4px;
-}
-
-.review-notice {
-  width: fit-content;
-  max-width: 100%;
-  margin: 164px 0 20px 44px;
-  padding: 14px 16px;
-  color: rgba(0, 0, 0, 0.9);
-  background: #ffdc29;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
-  font-size: 15px;
-  line-height: 26px;
-}
-
 @media (max-width: 1280px) {
   .review-main {
     gap: 16px;
@@ -457,8 +356,5 @@ defineExpose({ open });
     min-width: 460px;
   }
 
-  .review-form-grid :deep(.el-form-item__label) {
-    width: 106px !important;
-  }
 }
 </style>
