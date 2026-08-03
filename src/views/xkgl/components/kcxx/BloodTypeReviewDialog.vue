@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" class="blood-type-review-dialog" title="血型复检" width="96vw" style="height: calc(100vh - 12px); margin: 6px auto" append-to-body destroy-on-close :close-on-click-modal="false">
+  <el-dialog v-model="visible" class="blood-type-review-dialog" title="血型复检" width="80vw" append-to-body destroy-on-close :close-on-click-modal="false">
     <div class="review-dialog-content">
       <div class="review-toolbar">
         <el-select v-model="query.status" class="review-status" placeholder="请选择">
@@ -85,12 +85,6 @@
               <span class="review-form-label">复检时间</span>
               <el-date-picker v-model="reviewForm.reviewAt" class="review-date-picker" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" placeholder="请选择" />
             </div>
-          </div>
-
-          <div class="review-notice">
-            <div>1、已复检的可以修改复检结果，修改后血袋跟踪需要记录修改了什么</div>
-            <div>2、已出库和已作废不能修改复检结果</div>
-            <div>3、Rh表型不必填，其他都必填</div>
           </div>
         </div>
       </div>
@@ -190,8 +184,7 @@ defineExpose({ open });
 
 <style scoped lang="scss">
 :global(.blood-type-review-dialog) {
-  height: calc(100vh - 12px);
-  margin: 6px auto;
+  height: calc(100vh - 300px);
   border-radius: 8px;
   overflow: hidden;
   display: flex;
