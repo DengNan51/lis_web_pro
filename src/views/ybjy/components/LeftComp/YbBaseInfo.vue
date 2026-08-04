@@ -568,12 +568,12 @@ const formConfig = computed(() => {
         readonly: disabled
       }
     },
-    // 申请科室名称
+    // 申请科室
     {
-      type: "select",
+      type: "select-pinyin",
       label: "科室",
       labelPosition: "left",
-      prop: "applyDeptName",
+      prop: "applyDeptCode",
       span: 24,
       options: dicts.value.dept || [],
       attrs: {
@@ -583,6 +583,13 @@ const formConfig = computed(() => {
         valueKey: "value",
         disabled: disabled,
         filterable: true
+      },
+      events: {
+        // 选中科室后同步保存科室名称和编码
+        change: (val) => {
+          const deptItem = dicts.value.dept.find((item) => item.value == val);
+          form.applyDeptName = deptItem ? deptItem.name : "";
+        }
       }
     },
     // 申请人名称
