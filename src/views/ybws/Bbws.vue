@@ -338,15 +338,11 @@ const handleCancelDelivery = async () => {
   } catch {
     return;
   }
-  await Promise.all(
-    deliveryRows.map((row) => {
-      return ybws_cancelDelivery({
-        applyId: row.labApplyId,
-        deliveryId: row.deliveryId,
-        cancelReason: cancelReason
-      });
-    })
-  );
+  // 按最新接口文档批量提交外送单ID
+  await ybws_cancelDelivery({
+    deliveryIds: deliveryRows.map((row) => row.deliveryId),
+    cancelReason: cancelReason
+  });
   refreshLists();
 };
 
