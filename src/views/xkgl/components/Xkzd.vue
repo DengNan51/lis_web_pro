@@ -8,7 +8,7 @@
 
     <main class="min-w-0 flex-1 flex flex-col gap-[8px]">
       <div class="flex items-center justify-between px-[16px] pt-[8px]">
-        <div class="flex gap-[8px]">
+        <div class="button-actions flex gap-2">
           <el-button type="primary" @click="openAdd">新增</el-button>
           <el-button type="success" plain :disabled="!currentRow" @click="changeStatus(true)">启用</el-button>
           <el-button type="danger" plain :disabled="!currentRow" @click="changeStatus(false)">停用</el-button>
@@ -28,8 +28,10 @@
           </el-table-column>
           <el-table-column label="操作" width="218" align="left" fixed="right">
             <template #default="{ row }">
-              <el-button link type="primary" size="small" @click.stop="openEdit(row)">编辑</el-button>
-              <el-button link type="danger" size="small" @click.stop="removeRow(row)">删除</el-button>
+              <div class="operation-actions flex gap-2">
+                <el-button link type="primary" size="small" @click.stop="openEdit(row)">编辑</el-button>
+                <el-button link type="danger" size="small" @click.stop="removeRow(row)">删除</el-button>
+              </div>
             </template>
           </el-table-column>
         </el-table>
@@ -49,8 +51,10 @@
         <el-form-item label="是否启用" class="mb-0"><el-switch v-model="dialog.form.enabled" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialog.visible = false">取消</el-button>
-        <el-button type="primary" @click="saveDialog">确认</el-button>
+        <div class="dialog-actions flex justify-end gap-2">
+          <el-button @click="dialog.visible = false">取消</el-button>
+          <el-button type="primary" @click="saveDialog">确认</el-button>
+        </div>
       </template>
     </el-dialog>
   </div>
@@ -195,6 +199,12 @@ const removeRow = (row) =>
 </script>
 
 <style scoped lang="scss">
+.button-actions :deep(.el-button),
+.operation-actions :deep(.el-button),
+.dialog-actions :deep(.el-button) {
+  margin-left: 0;
+}
+
 .dictionary-menu {
   width: 176px;
   flex-shrink: 0;

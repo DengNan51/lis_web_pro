@@ -38,8 +38,10 @@
     </CustomForm>
 
     <template #footer>
-      <el-button @click="visible = false">取消</el-button>
-      <el-button type="primary" @click="handleConfirm">确定</el-button>
+      <div class="dialog-actions flex justify-end gap-2">
+        <el-button @click="visible = false">取消</el-button>
+        <el-button type="primary" @click="handleConfirm">确定</el-button>
+      </div>
     </template>
   </el-dialog>
 </template>
@@ -258,7 +260,7 @@ defineExpose({ open });
 
 .blood-info-edit-dialog :deep(.el-dialog__footer .el-button) {
   height: 32px;
-  margin-left: 8px;
+  margin-left: 0;
   padding: 5px 16px;
   border-radius: 4px;
   font-size: 14px;

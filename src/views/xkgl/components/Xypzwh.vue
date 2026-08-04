@@ -1,7 +1,7 @@
 <template>
   <div class="h-full box-border flex flex-col gap-[8px] bg-white">
     <div class="flex items-center justify-between px-[16px] pt-[8px]">
-      <div class="flex gap-[8px]">
+      <div class="button-actions flex gap-2">
         <el-button type="primary" @click="openAdd">新增</el-button>
         <el-button type="success" plain @click="changeStatus(true)">启用</el-button>
         <el-button type="danger" plain @click="changeStatus(false)">停用</el-button>
@@ -37,8 +37,10 @@
         </el-table-column>
         <el-table-column label="操作" width="112" align="center" fixed="right">
           <template #default="{ row }">
-            <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="danger" size="small" @click="removeRow(row)">删除</el-button>
+            <div class="operation-actions flex justify-center gap-2">
+              <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
+              <el-button link type="danger" size="small" @click="removeRow(row)">删除</el-button>
+            </div>
           </template>
         </el-table-column>
       </el-table>
@@ -127,8 +129,10 @@
         <el-form-item label="是否启用" class="mb-0"><el-switch v-model="dialog.form.enabled" /></el-form-item>
       </el-form>
       <template #footer>
-        <el-button @click="dialog.visible = false">取消</el-button>
-        <el-button type="primary" @click="handleDialogConfirm">确定</el-button>
+        <div class="dialog-actions flex justify-end gap-2">
+          <el-button @click="dialog.visible = false">取消</el-button>
+          <el-button type="primary" @click="handleDialogConfirm">确定</el-button>
+        </div>
       </template>
     </el-dialog>
   </div>
@@ -237,6 +241,12 @@ const removeRow = (row) =>
 </script>
 
 <style scoped lang="scss">
+.button-actions :deep(.el-button),
+.operation-actions :deep(.el-button),
+.dialog-actions :deep(.el-button) {
+  margin-left: 0;
+}
+
 .blood-form {
   padding: 6px 10px 0;
   .el-select,

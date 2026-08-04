@@ -21,10 +21,10 @@
           <h3>入库单</h3>
           <span>选择单据后查看下方血袋明细</span>
         </div>
-        <div class="section-actions">
+        <div class="section-actions flex gap-2">
           <el-button type="primary" :icon="Plus" @click="openCreate">新增调拨入库</el-button>
           <el-button :icon="Edit" :disabled="!selectedOrder" @click="openEdit">编辑</el-button>
-          <el-button type="danger" plain :icon="Delete" :disabled="!selectedOrder" @click="handleDeleteOrder">删除</el-button>
+          <el-button type="danger" plain :disabled="!selectedOrder" @click="handleDeleteOrder">删除</el-button>
           <el-button plain :icon="Download" @click="handleExport">导出</el-button>
         </div>
       </div>
@@ -52,10 +52,10 @@
           <h3>血袋明细</h3>
           <span>{{ selectedOrder ? selectedOrder.orderNo : "请选择一张入库单" }}</span>
         </div>
-        <div class="section-actions">
+        <div class="section-actions flex gap-2">
           <el-button :icon="CircleCheck" :disabled="!selectedBags.length" @click="handleReceiveBags">血袋接收</el-button>
           <el-button type="primary" :icon="Download" :disabled="!selectedBags.length" @click="handleConfirmInbound">确认入库</el-button>
-          <el-button type="danger" plain :icon="Delete" :disabled="!selectedBags.length" @click="handleDeleteBags">删除</el-button>
+          <el-button type="danger" plain :disabled="!selectedBags.length" @click="handleDeleteBags">删除</el-button>
           <el-input v-model="bagKeyword" class="bag-search" placeholder="扫描或输入血袋号/产品码" clearable :prefix-icon="Search" />
         </div>
       </div>
@@ -92,8 +92,10 @@
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="720px" destroy-on-close>
       <CustomForm ref="formRef" :form-data="dialogForm" :form-config="formConfig" label-position="left" label-width="88px" :gutter="16" />
       <template #footer>
-        <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleDialogConfirm">确定</el-button>
+        <div class="dialog-actions flex justify-end gap-2">
+          <el-button @click="dialogVisible = false">取消</el-button>
+          <el-button type="primary" @click="handleDialogConfirm">确定</el-button>
+        </div>
       </template>
     </el-dialog>
 
@@ -103,7 +105,7 @@
 
 <script setup>
 import { computed, ref } from "vue";
-import { CircleCheck, Delete, Download, Edit, Plus, Refresh, Search } from "@element-plus/icons-vue";
+import { CircleCheck, Download, Edit, Plus, Refresh, Search } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
 import BloodBagReceiveDialog from "./BloodBagReceiveDialog.vue";
@@ -445,6 +447,10 @@ handleSearch();
   gap: 8px;
 }
 
+.query-actions :deep(.el-button) {
+  margin-left: 0;
+}
+
 .data-section {
   display: flex;
   min-height: 0;
@@ -470,14 +476,13 @@ handleSearch();
 }
 
 .section-actions {
-  display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 8px;
   flex-wrap: wrap;
 }
 
-.section-actions :deep(.el-button + .el-button) {
+.section-actions :deep(.el-button),
+.dialog-actions :deep(.el-button) {
   margin-left: 0;
 }
 

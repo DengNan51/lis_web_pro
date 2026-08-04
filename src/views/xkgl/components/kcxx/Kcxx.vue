@@ -49,13 +49,13 @@
         <el-checkbox label="已过期" value="已过期" />
         <el-checkbox label="RhD阴性" value="RhD阴性" />
       </el-checkbox-group>
-      <div class="filter-actions">
+      <div class="filter-actions flex gap-2">
         <el-button type="primary">查询</el-button>
         <el-button @click="handleReset">重置</el-button>
       </div>
     </div>
 
-    <div class="toolbar">
+    <div class="toolbar flex gap-2">
       <el-button type="primary" @click="openBloodInfoEdit">血袋信息修改</el-button>
       <el-button type="primary" @click="openBloodTypeReview">血型复检</el-button>
       <el-button class="danger-button">删除</el-button>
@@ -343,13 +343,11 @@ const openBloodTypeReview = () => {
 .filter-actions {
   display: flex;
   flex: 0 0 129px;
-  gap: 8px;
 }
 
 .toolbar {
   display: flex;
   flex: 0 0 32px;
-  gap: 8px;
   margin: 8px 12px 0;
 }
 

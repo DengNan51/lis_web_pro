@@ -1,7 +1,7 @@
 <template>
   <el-dialog v-model="visible" class="" title="血型复检" width="80vw" append-to-body destroy-on-close>
     <div class="review-dialog-content">
-      <div class="review-toolbar">
+      <div class="review-toolbar flex gap-2">
         <el-select v-model="query.status" class="review-status" placeholder="请选择">
           <el-option v-for="item in reviewStatusOptions" :key="item" :label="item" :value="item" />
         </el-select>
@@ -58,9 +58,11 @@
     </div>
 
     <template #footer>
-      <el-button @click="visible = false">取消</el-button>
-      <el-button type="primary">复检修改</el-button>
-      <el-button type="primary" @click="handleConfirm">确定</el-button>
+      <div class="dialog-actions flex justify-end gap-2">
+        <el-button @click="visible = false">取消</el-button>
+        <el-button type="primary">复检修改</el-button>
+        <el-button type="primary" @click="handleConfirm">确定</el-button>
+      </div>
     </template>
   </el-dialog>
 </template>
@@ -214,7 +216,6 @@ defineExpose({ open });
 .review-toolbar {
   display: flex;
   align-items: center;
-  gap: 12px;
   flex: 0 0 44px;
 }
 
@@ -232,7 +233,8 @@ defineExpose({ open });
   border-radius: 4px;
 }
 
-.review-toolbar :deep(.el-button) {
+.review-toolbar :deep(.el-button),
+.dialog-actions :deep(.el-button) {
   height: 32px;
   margin: 0;
   padding: 5px 20px;

@@ -1,7 +1,7 @@
 <template>
   <div class="unstored-content">
     <div class="unstored-toolbar">
-      <div class="unstored-actions">
+      <div class="unstored-actions flex gap-2">
         <el-button type="primary" @click="handleOpenEntryDialog">入库登记</el-button>
         <el-button type="success">确认入库</el-button>
         <el-button type="danger" plain>删除</el-button>
@@ -97,11 +97,7 @@ const columns = [
   align-items: center;
 }
 
-.unstored-actions {
-  gap: 8px;
-}
-
-.unstored-actions :deep(.el-button + .el-button) {
+.unstored-actions :deep(.el-button) {
   margin-left: 0;
 }
 

@@ -1,6 +1,6 @@
 <template>
   <el-dialog v-model="visible" title="入库登记" width="1200px" destroy-on-close>
-    <div class="entry-dialog-toolbar">
+    <div class="entry-dialog-toolbar flex gap-2">
       <el-input v-model="form.scanCode" class="entry-scan-input" placeholder="扫描血码入库" :suffix-icon="Search" clearable />
       <el-button type="primary" @click="handleSave">保存</el-button>
       <el-button @click="handleRefresh">刷新</el-button>
@@ -104,9 +104,12 @@ defineExpose({ open });
 .entry-dialog-toolbar {
   display: flex;
   align-items: center;
-  gap: 8px;
   padding-bottom: 16px;
   border-bottom: 1px solid #e7e7e7;
+}
+
+.entry-dialog-toolbar :deep(.el-button) {
+  margin-left: 0;
 }
 
 .entry-scan-input {

@@ -1,7 +1,7 @@
 <template>
   <div class="stored-content">
     <div class="stored-toolbar">
-      <div class="stored-toolbar-left">
+      <div class="stored-toolbar-left flex gap-2">
         <label class="stored-filter">
           <span class="stored-filter-label">血液品种</span>
           <el-select v-model="bloodType" class="stored-select" aria-label="血液品种">
@@ -17,9 +17,9 @@
 
         <el-input v-model="keyword" class="w-[200px]" placeholder="请输入入库单号/献血码/成分码" :suffix-icon="Search" aria-label="入库单号/献血码/成分码" />
 
-        <el-button class="!ml-0" type="primary">查询</el-button>
-        <el-button class="!ml-0">重置</el-button>
-        <el-button class="!ml-0" type="primary" plain>导出</el-button>
+        <el-button type="primary">查询</el-button>
+        <el-button>重置</el-button>
+        <el-button type="primary" plain>导出</el-button>
       </div>
 
     </div>
@@ -100,7 +100,6 @@ const columns = [
   min-width: 0;
   flex: 1 1 auto;
   align-content: flex-start;
-  gap: 8px;
   flex-wrap: wrap;
   overflow: visible;
 }
@@ -139,7 +138,7 @@ const columns = [
   flex: 0 0 251px;
 }
 
-.stored-toolbar-left :deep(.el-button + .el-button) {
+.stored-toolbar-left :deep(.el-button) {
   margin-left: 0;
 }
 

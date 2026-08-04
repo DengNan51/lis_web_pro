@@ -7,7 +7,7 @@
     append-to-body
     destroy-on-close
   >
-    <div class="receive-toolbar">
+    <div class="receive-toolbar flex gap-2">
       <el-input v-model="searchCode" class="receive-search" placeholder="献血码入库" clearable :suffix-icon="Search" @keyup.enter="handleSearch" />
       <el-button type="primary" :icon="Check" @click="handleConfirm">保存</el-button>
       <el-button :icon="Refresh" @click="handleRefresh">刷新</el-button>
@@ -136,7 +136,6 @@ defineExpose({ open });
 .receive-toolbar {
   display: flex;
   align-items: center;
-  gap: 12px;
   //padding: 8px 12px;
   //background: #f5f7fa;
 }

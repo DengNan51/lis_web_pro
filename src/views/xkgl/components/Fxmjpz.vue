@@ -1,6 +1,6 @@
 <template>
   <div class="h-full box-border flex flex-col gap-[8px] bg-white">
-    <div class="flex gap-[8px] px-[16px] pt-[8px]">
+    <div class="button-actions flex gap-2 px-[16px] pt-[8px]">
       <el-button type="primary" @click="addRow">新增</el-button>
       <el-button type="primary" plain :disabled="!currentRow" @click="editCurrentRow">编辑</el-button>
       <el-button type="primary" :disabled="!hasEditingRow" @click="saveRows">保存</el-button>
@@ -35,7 +35,11 @@
           </template>
         </el-table-column>
         <el-table-column label="操作" width="120" align="center" fixed="right">
-          <template #default="{ row }"><el-button link type="danger" size="small" @click.stop="removeRow(row)">删除</el-button></template>
+          <template #default="{ row }">
+            <div class="operation-actions flex justify-center gap-2">
+              <el-button link type="danger" size="small" @click.stop="removeRow(row)">删除</el-button>
+            </div>
+          </template>
         </el-table-column>
       </el-table>
     </div>
@@ -103,3 +107,10 @@ const removeRow = (row) =>
     })
     .catch(() => {});
 </script>
+
+<style scoped lang="scss">
+.button-actions :deep(.el-button),
+.operation-actions :deep(.el-button) {
+  margin-left: 0;
+}
+</style>
