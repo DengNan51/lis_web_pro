@@ -44,7 +44,7 @@
       <el-pagination background layout="prev, pager, next" :total="filteredTableList.length" :page-size="20" />
     </div>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="560px" append-to-body destroy-on-close :close-on-click-modal="false">
+    <el-dialog v-model="dialog.visible" :title="dialog.title" width="560px" append-to-body destroy-on-close>
       <el-form label-width="88px" class="warning-form">
         <el-row :gutter="28">
           <el-col :span="12">

@@ -6,7 +6,6 @@
     width="80vw"
     append-to-body
     destroy-on-close
-    :close-on-click-modal="false"
   >
     <div class="receive-toolbar">
       <el-input v-model="searchCode" class="receive-search" placeholder="献血码入库" clearable :suffix-icon="Search" @keyup.enter="handleSearch" />

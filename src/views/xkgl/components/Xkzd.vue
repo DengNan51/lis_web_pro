@@ -41,7 +41,7 @@
       </div>
     </main>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="520px" append-to-body destroy-on-close :close-on-click-modal="false">
+    <el-dialog v-model="dialog.visible" :title="dialog.title" width="520px" append-to-body destroy-on-close>
       <el-form label-width="102px" class="dictionary-form">
         <el-form-item :label="`${activeConfig.name}编码`" required><el-input v-model="dialog.form.code" placeholder="请输入" /></el-form-item>
         <el-form-item :label="`${activeConfig.name}名称`" required><el-input v-model="dialog.form.name" placeholder="请输入" /></el-form-item>

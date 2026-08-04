@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" class="" title="血型复检" width="80vw" append-to-body destroy-on-close :close-on-click-modal="false">
+  <el-dialog v-model="visible" class="" title="血型复检" width="80vw" append-to-body destroy-on-close>
     <div class="review-dialog-content">
       <div class="review-toolbar">
         <el-select v-model="query.status" class="review-status" placeholder="请选择">

@@ -91,7 +91,7 @@
       </el-table>
     </section>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="720px" destroy-on-close :close-on-click-modal="false">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="720px" destroy-on-close>
       <CustomForm ref="formRef" class="transfer-dialog-form" :form-data="dialogForm" :form-config="formConfig" label-position="left" label-width="88px" :gutter="16">
         <template #temperature>
           <el-input v-model="dialogForm.temperature" placeholder="请输入">

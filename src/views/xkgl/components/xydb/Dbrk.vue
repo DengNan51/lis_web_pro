@@ -89,7 +89,7 @@
       </el-table>
     </section>
 
-    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="720px" destroy-on-close :close-on-click-modal="false">
+    <el-dialog v-model="dialogVisible" :title="dialogTitle" width="720px" destroy-on-close>
       <CustomForm ref="formRef" :form-data="dialogForm" :form-config="formConfig" label-position="left" label-width="88px" :gutter="16" />
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>

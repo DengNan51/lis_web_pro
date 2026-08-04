@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" title="入库登记" width="1200px" :close-on-click-modal="false" destroy-on-close>
+  <el-dialog v-model="visible" title="入库登记" width="1200px" destroy-on-close>
     <div class="entry-dialog-toolbar">
       <el-input v-model="form.scanCode" class="entry-scan-input" placeholder="扫描血码入库" :suffix-icon="Search" clearable />
       <el-button type="primary" @click="handleSave">保存</el-button>

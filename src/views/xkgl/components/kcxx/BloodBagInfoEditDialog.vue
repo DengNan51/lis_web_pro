@@ -6,7 +6,6 @@
     width="1200px"
     append-to-body
     destroy-on-close
-    :close-on-click-modal="false"
   >
     <div class="blood-info-summary">
       <span>入库单号：{{ props.bloodData.storageOrder }}</span>

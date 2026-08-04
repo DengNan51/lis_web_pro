@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" class="blood-tracking-dialog" title="血袋跟踪" width="80vw" append-to-body destroy-on-close :close-on-click-modal="false">
+  <el-dialog v-model="visible" class="blood-tracking-dialog" title="血袋跟踪" width="80vw" append-to-body destroy-on-close>
     <div class="tracking-dialog-content">
       <div class="tracking-summary">
         <div v-for="item in summaryItems" :key="item.label" class="summary-item">
