@@ -86,19 +86,83 @@ const form = ref(createForm());
 
 // 表单控件配置，按参考图的三行字段组织并复用项目 CustomForm。
 const formConfig = [
-  { type: "input", label: "血袋号", prop: "donationCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true } },
-  { type: "input", label: "产品码", prop: "componentCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true } },
+  {
+    type: "input",
+    label: "血袋号",
+    prop: "donationCode",
+    span: 5,
+    attrs: { placeholder: "请扫码/输入", clearable: true }
+  },
+  {
+    type: "input",
+    label: "产品码",
+    prop: "componentCode",
+    span: 5,
+    attrs: { placeholder: "请扫码/输入", clearable: true }
+  },
   { type: "slot", label: "血量", prop: "volume", span: 5 },
-  { type: "select", label: "ABO血型", prop: "abo", span: 5, options: aboOptions, attrs: { placeholder: "请选择", clearable: true } },
-  { type: "select", label: "RhD血型", prop: "rhd", span: 4, options: rhdOptions, attrs: { placeholder: "请选择", clearable: true } },
-  { type: "input", label: "血型码", prop: "bloodTypeCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true } },
-  { type: "input", label: "失效码", prop: "expiryCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true } },
-  { type: "select", label: "血液品种", prop: "bloodName", span: 5, options: bloodProductOptions, attrs: { placeholder: "请选择", clearable: true } },
-  { type: "date", label: "失效时间", prop: "expiredAt", span: 5, attrs: { type: "datetime", placeholder: "请选择", valueFormat: "YYYY-MM-DD HH:mm:ss" } },
-  { type: "date", label: "制备时间", prop: "preparedAt", span: 4, attrs: { type: "datetime", placeholder: "请选择", valueFormat: "YYYY-MM-DD HH:mm:ss" } },
+  {
+    type: "select",
+    label: "ABO血型",
+    prop: "abo",
+    span: 5,
+    options: aboOptions,
+    attrs: { placeholder: "请选择", clearable: true }
+  },
+  {
+    type: "select",
+    label: "RhD血型",
+    prop: "rhd",
+    span: 4,
+    options: rhdOptions,
+    attrs: { placeholder: "请选择", clearable: true }
+  },
+  {
+    type: "input",
+    label: "血型码",
+    prop: "bloodTypeCode",
+    span: 5,
+    attrs: { placeholder: "请扫码/输入", clearable: true }
+  },
+  {
+    type: "input",
+    label: "失效码",
+    prop: "expiryCode",
+    span: 5,
+    attrs: { placeholder: "请扫码/输入", clearable: true }
+  },
+  {
+    type: "select",
+    label: "血液品种",
+    prop: "bloodName",
+    span: 5,
+    options: bloodProductOptions,
+    attrs: { placeholder: "请选择", clearable: true }
+  },
+  {
+    type: "date",
+    label: "失效时间",
+    prop: "expiredAt",
+    span: 5,
+    attrs: { type: "datetime", placeholder: "请选择", valueFormat: "YYYY-MM-DD HH:mm:ss" }
+  },
+  {
+    type: "date",
+    label: "制备时间",
+    prop: "preparedAt",
+    span: 4,
+    attrs: { type: "datetime", placeholder: "请选择", valueFormat: "YYYY-MM-DD HH:mm:ss" }
+  },
   { type: "slot", label: "血袋温度", prop: "temperature", span: 5 },
   { type: "input", label: "价格", prop: "price", span: 5, attrs: { placeholder: "请输入", clearable: true } },
-  { type: "select", label: "血液来源", prop: "source", span: 5, options: sourceOptions, attrs: { placeholder: "请选择", clearable: true } },
+  {
+    type: "select",
+    label: "血液来源",
+    prop: "source",
+    span: 5,
+    options: sourceOptions,
+    attrs: { placeholder: "请选择", clearable: true }
+  },
   { type: "input", label: "备注", prop: "remark", span: 9, attrs: { placeholder: "请输入", clearable: true } }
 ];
 
