@@ -248,7 +248,7 @@ const handlePrint = async () => {
       batchIds: selectedLeftRows.map(row => row.batchId).filter(id => id),
       instrumentId: selectedItem.value.instrumentId,
       itemId: selectedItem.value.itemId,
-      chartImage: images[0]
+      chartImages: images
     })
 
     if (res.code === 200) {
