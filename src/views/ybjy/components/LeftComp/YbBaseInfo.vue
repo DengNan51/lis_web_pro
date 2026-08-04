@@ -37,6 +37,7 @@ import {
   ybjy_left_generateSampleNo //获取最大样本号
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
+import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import dayjs from "dayjs";
 // const { fixedDicts } = useFixedDicts([
 //   "ItemResultFormatEnum " //结果格式
@@ -592,18 +593,31 @@ const formConfig = computed(() => {
         }
       }
     },
-    // 申请人名称
+    // 申请医生
     {
-      type: "input",
+      type: "search-select-val",
       label: "医生",
       labelPosition: "left",
-      prop: "applyUserName",
+      prop: "applyUserCode",
       span: 24,
-      attrs: {
+      attrs: (form) => ({
         placeholder: "",
-        maxlength: 50,
-        showWordLimit: false,
-        readonly: disabled
+        clearable: true,
+        pageSizeKey: "pageSize",
+        pageKey: "pageNum",
+        listName: "records",
+        label: "name",
+        value: "employeeCode",
+        sendData: { status: 1 },
+        httpFn: getUserPage,
+        defaults: form.applyUserCode ? [{ name: form.applyUserName, employeeCode: form.applyUserCode }] : [],
+        disabled: disabled
+      }),
+      events: {
+        // 选中医生后同步保存医生名称和编码
+        change: (val, data) => {
+          form.applyUserName = data ? data.name : "";
+        }
       }
     },
     // 115 医疗机构（50字符）
