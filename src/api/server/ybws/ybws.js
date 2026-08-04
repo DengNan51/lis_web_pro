@@ -42,7 +42,7 @@ export const ybws_cancelDeliveryPackage = (data) => {
   });
 };
 
-// 取消样本外送
+// 批量取消样本外送
 export const ybws_cancelDelivery = (data) => {
   return http.request("post", "/delivery/deliveryCancel", {
     data: data

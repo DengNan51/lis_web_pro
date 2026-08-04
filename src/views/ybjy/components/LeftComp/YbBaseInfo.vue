@@ -37,6 +37,7 @@ import {
   ybjy_left_generateSampleNo //获取最大样本号
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
+import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import dayjs from "dayjs";
 // const { fixedDicts } = useFixedDicts([
 //   "ItemResultFormatEnum " //结果格式
@@ -568,12 +569,12 @@ const formConfig = computed(() => {
         readonly: disabled
       }
     },
-    // 申请科室名称
+    // 申请科室
     {
-      type: "select",
+      type: "select-pinyin",
       label: "科室",
       labelPosition: "left",
-      prop: "applyDeptName",
+      prop: "applyDeptCode",
       span: 24,
       options: dicts.value.dept || [],
       attrs: {
@@ -583,20 +584,40 @@ const formConfig = computed(() => {
         valueKey: "value",
         disabled: disabled,
         filterable: true
+      },
+      events: {
+        // 选中科室后同步保存科室名称和编码
+        change: (val) => {
+          const deptItem = dicts.value.dept.find((item) => item.value == val);
+          form.applyDeptName = deptItem ? deptItem.name : "";
+        }
       }
     },
-    // 申请人名称
+    // 申请医生
     {
-      type: "input",
+      type: "search-select-val",
       label: "医生",
       labelPosition: "left",
-      prop: "applyUserName",
+      prop: "applyUserCode",
       span: 24,
-      attrs: {
+      attrs: (form) => ({
         placeholder: "",
-        maxlength: 50,
-        showWordLimit: false,
-        readonly: disabled
+        clearable: true,
+        pageSizeKey: "pageSize",
+        pageKey: "pageNum",
+        listName: "records",
+        label: "name",
+        value: "employeeCode",
+        sendData: { status: 1 },
+        httpFn: getUserPage,
+        defaults: form.applyUserCode ? [{ name: form.applyUserName, employeeCode: form.applyUserCode }] : [],
+        disabled: disabled
+      }),
+      events: {
+        // 选中医生后同步保存医生名称和编码
+        change: (val, data) => {
+          form.applyUserName = data ? data.name : "";
+        }
       }
     },
     // 115 医疗机构（50字符）
