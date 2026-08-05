@@ -193,6 +193,7 @@ const query = ref({
 });
 
 const columns = [
+  { prop: "status", label: "样本状态", minWidth: 100 }, // 对应 status5
   { prop: "visitNo", label: "就诊号", minWidth: 120 }, // 对应 visitNo
   { prop: "bedNo", label: "床号", minWidth: 100 }, // 对应 bedNo
   { prop: "patientName", label: "姓名", minWidth: 100 }, // 对应 patientName
@@ -203,7 +204,6 @@ const columns = [
   { prop: "barCode", label: "条码号", minWidth: 140 }, // 对应 barCode
   { prop: "urgentFlag", label: "急", minWidth: 90 }, // 对应 urgentFlag（加急标识）
   { prop: "labApplyItem", label: "申请项目", minWidth: 150, showOverflowTooltip: true }, // 对应 labApplyItem
-  { prop: "status", label: "样本状态", minWidth: 100 }, // 对应 status5
   { prop: "testGroupName", label: "检验组", minWidth: 100 }, //
   { prop: "finalReviewTime", label: "报告时间", minWidth: 160 }, // 对应 finalReviewTime
   { prop: "acceptTime", label: "核收时间", minWidth: 160 }, // 对应 acceptTime
