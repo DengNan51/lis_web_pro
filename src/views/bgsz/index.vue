@@ -52,6 +52,13 @@
         </el-select>
       </div>
 
+      <div class="flex items-center">
+        <span class="text-sm text-gray-600">样本状态</span>
+        <el-select v-model="query.status" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="">
+          <el-option v-for="item in fixedDicts.LabApplyStatus" :key="item.value" :label="item.name" :value="item.value" />
+        </el-select>
+      </div>
+
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset" class="!m-0">重置</el-button>
       <el-button @click="handleOpenLzrz" class="!m-0">流转日志</el-button>
@@ -154,7 +161,7 @@
 import { ref, onMounted, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import { useDicts } from "@/hooks/useDicts";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 import { useBusinessPermission } from "@/hooks/useDicts";
 import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
@@ -179,6 +186,10 @@ const { dicts } = useDicts([
   "gender"
 ]);
 
+const { fixedDicts } = useFixedDicts([
+  "LabApplyStatus" //样本状态枚举
+]);
+
 const tableRef = ref();
 const selectedRows = ref([]);
 const imagePrintRef = ref(); // 图片打印组件引用
@@ -189,7 +200,8 @@ const query = ref({
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
   applyDeptId: "",
   keyword: "",
-  isPrinted: ""
+  isPrinted: "",
+  status: ""
 });
 
 const columns = [
@@ -374,7 +386,8 @@ const handleReset = () => {
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
     applyDeptId: "",
     keyword: "",
-    isPrinted: ""
+    isPrinted: "",
+    status: ""
   });
   handleSearch();
 };
