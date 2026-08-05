@@ -55,6 +55,7 @@ const queryParams = ref({});
 const isLoading = ref(false);
 const isSilentMode = ref(false);   // 是否静默模式（不显示弹窗）
 const silentAction = ref('print'); // 静默行为：'print' 调起浏览器打印 | 'upload' 只截图上传
+const uploadPrintRecord = ref(true); // 是否上传打印记录
 const uploadPushHis = ref(true);   // 上传成功后是否回传 HIS
 let resolveOpenPromise = null;
 
@@ -83,6 +84,7 @@ const { uploadPrintRecords } = usePrintRecordUploader();
  *   - showPrintBtn {Boolean} 是否显示打印按钮（弹窗模式有效）
  *   - silent      {Boolean} 是否静默模式，默认 false
  *   - silentAction {String} 静默行为 'print'（调起浏览器打印）| 'upload'（只截图上传），默认 'print'
+ *   - uploadPrintRecord {Boolean} 是否上传打印记录，默认 true
  *   - uploadPushHis {Boolean} 上传成功后是否回传 HIS，默认 true
  * @param {Object} params - 业务参数 { templateGroups, id }
  */
@@ -97,6 +99,7 @@ const open = (config = {}, params = {}) => {
   // 静默模式设置
   isSilentMode.value = config.silent === true;
   silentAction.value = config.silentAction || 'print';
+  uploadPrintRecord.value = config.uploadPrintRecord !== false;
   uploadPushHis.value = config.uploadPushHis !== false;
 
   printConfig.value = {
@@ -185,7 +188,7 @@ const initEditor = async () => {
         // 默认：调起浏览器打印
         console.log('🖨️ 静默模式 [print]：渲染完成，自动触发浏览器打印');
         await handlePrint();
-        // handlePrint 内的 setTimeout 会执行 handleAfterPrint（上传）
+        // 启用打印记录上传时，handlePrint 会等待 handleAfterPrint 完成
         // 打印对话框弹出后延迟关闭容器
         setTimeout(() => {
           handleClose();
@@ -216,13 +219,16 @@ const initEditor = async () => {
  * 打印（使用浏览器原生打印）
  */
 const handlePrint = async () => {
-  await executePrint(canvasInstanceMap.value, handleAfterPrint);
+  const afterPrint = uploadPrintRecord.value ? handleAfterPrint : null;
+  await executePrint(canvasInstanceMap.value, afterPrint);
 };
 
 /**
  * 打印完成后的回调（批量上传）
  */
 const handleAfterPrint = async () => {
+  if (!uploadPrintRecord.value) return null;
+
   return await uploadPrintRecords(canvasInstanceMap.value, {
     pushHis: uploadPushHis.value
   });
@@ -251,6 +257,7 @@ const handleClose = () => {
   isLoading.value = false;
   isSilentMode.value = false;   // 重置静默模式
   silentAction.value = 'print'; // 重置静默行为
+  uploadPrintRecord.value = true; // 重置打印记录上传设置
   uploadPushHis.value = true;   // 重置上传后回传 HIS 设置
   printConfig.value = {};
   queryParams.value = {};

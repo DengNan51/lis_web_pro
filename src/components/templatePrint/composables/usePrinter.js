@@ -222,11 +222,12 @@ export function usePrinter() {
         }
       }
       
-      // 延迟执行上传
-      setTimeout(() => {
+      // 等待上传完成后再结束打印流程，避免调用方提前清理 Canvas 实例
+      if (onAfterPrint) {
+        await new Promise((resolve) => setTimeout(resolve, 1000));
         console.log('批量打印操作已触发，延迟执行 handleAfterPrint');
-        onAfterPrint?.();
-      }, 1000);
+        await onAfterPrint();
+      }
       
     } catch (error) {
       console.error('打印失败:', error);

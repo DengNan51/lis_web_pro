@@ -611,10 +611,10 @@ const refreshLeftTable = async (reset = false) => {
  * @param {String} options.type - 图片类型：'png' | 'jpeg'，默认 'png'
  * @param {Number} options.pixelRatio - 图片分辨率倍数，默认 2
  * @param {String} options.backgroundColor - 背景色，默认 '#fff'
- * @returns {Array<String>} 返回图片 base64 数组（可能有多个图表）
+ * @returns {Array<{chartImage: String, batchId: String|Number}>} 返回当前显示图表的打印数据
  */
 const getCurrentChartImages = (options = {}) => {
-  const images = [];
+  const chartItems = [];
   const defaultOptions = {
     type: "png",
     pixelRatio: 2,
@@ -622,42 +622,34 @@ const getCurrentChartImages = (options = {}) => {
     ...options
   };
 
+  const appendChartItems = (chartRefs, chartDataList) => {
+    chartDataList.forEach((chartData, index) => {
+      const chartRef = chartRefs[index];
+      if (chartRef && typeof chartRef.getChartImage === "function") {
+        const chartImage = chartRef.getChartImage(defaultOptions);
+        if (chartImage) {
+          chartItems.push({
+            chartImage,
+            batchId: chartData.batchId
+          });
+        }
+      }
+    });
+  };
+
   // 根据当前激活的 tab 获取对应的图表
   if (activeChartTab.value === "LJ" && ljChartRefs.value?.length) {
-    // LJ 图
-    ljChartRefs.value.forEach((chartRef) => {
-      if (chartRef && typeof chartRef.getChartImage === "function") {
-        const imageUrl = chartRef.getChartImage(defaultOptions);
-        if (imageUrl) {
-          images.push(imageUrl);
-        }
-      }
-    });
+    appendChartItems(ljChartRefs.value, ljChartDataList.value);
   } else if (activeChartTab.value === "Z" && zChartRefs.value?.length) {
-    // Z 图
-    zChartRefs.value.forEach((chartRef) => {
-      if (chartRef && typeof chartRef.getChartImage === "function") {
-        const imageUrl = chartRef.getChartImage(defaultOptions);
-        if (imageUrl) {
-          images.push(imageUrl);
-        }
-      }
-    });
+    appendChartItems(zChartRefs.value, zChartDataList.value);
   }
 
   // 定性图（如果有）
   if (qualitativeChartRefs.value?.length) {
-    qualitativeChartRefs.value.forEach((chartRef) => {
-      if (chartRef && typeof chartRef.getChartImage === "function") {
-        const imageUrl = chartRef.getChartImage(defaultOptions);
-        if (imageUrl) {
-          images.push(imageUrl);
-        }
-      }
-    });
+    appendChartItems(qualitativeChartRefs.value, qualitativeChartDataList.value);
   }
 
-  return images;
+  return chartItems;
 };
 
 /**
@@ -688,7 +680,8 @@ const selectAllRows = (tableData) => {
 defineExpose({
   refreshLeftTable,
   getCurrentChartImages,
-  selectedLeftRows
+  selectedLeftRows,
+  dateRange
 });
 
 // 监听selectedItem变化，重新查询左侧表格
