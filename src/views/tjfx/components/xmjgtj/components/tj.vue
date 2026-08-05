@@ -15,10 +15,7 @@
                     style="width: 230px" />
 
                 <span class="text-sm text-gray-600">申请科室</span>
-                <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[200px]" clearable>
-                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
+                <SelectPinyin v-model="query.applyDeptCode" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择申请科室" class="w-[200px]" clearable />
 
                 <span class="text-sm text-gray-600">检验组</span>
                 <searchSelectVal v-model="query.testGroupId" placeholder="请选择" clearable class="!w-[200px]"
@@ -36,7 +33,7 @@
         </div>
 
         <div class="flex-1 mt-2">
-            <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
+            <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="false"
                 :indexType="false" :spanMethod="spanMethod" :get-list-api="getListApi" :is-loading="true" />
         </div>
     </div>
@@ -54,6 +51,7 @@ import { project_result_stat_api, constant_api, project_result_stat_export_api }
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl"
 import { saveAs } from "file-saver";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 
 
 // 表格列配置
@@ -189,7 +187,7 @@ const getListApi = async (params) => {
         // 调用列表查询接口
         const res = await project_result_stat_api({
             pageNum: params?.pageNum || params?.currentPage || 1,
-            pageSize: params?.pageSize || 20,
+            pageSize: params?.pageSize || 999,
             offset: 0,
             startTime: startTime || '',
             stopTime: stopTime || '',
@@ -264,7 +262,7 @@ const handleExport = async () => {
         // 获取当前分页参数
         const pagination = tableRef.value?.pagination || {};
         const pageNum = pagination.currentPage || 1;
-        const pageSize = pagination.pageSize || 20;
+        const pageSize = pagination.pageSize || 999;
 
         const res = await project_result_stat_export_api({
             pageNum,

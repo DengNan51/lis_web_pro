@@ -14,6 +14,13 @@ export const ybws_getDeliveryPackageList = (data) => {
   });
 };
 
+// 查询接收包裹列表
+export const ybws_getReceivePackageList = (data) => {
+  return http.request("post", "/delivery/receivePackageList", {
+    data: data
+  });
+};
+
 // 查询打包弹窗样本明细
 export const ybws_getDeliveryPackageQuery = (data) => {
   return http.request("post", "/delivery/packageQuery", {
@@ -42,7 +49,7 @@ export const ybws_cancelDeliveryPackage = (data) => {
   });
 };
 
-// 取消样本外送
+// 批量取消样本外送
 export const ybws_cancelDelivery = (data) => {
   return http.request("post", "/delivery/deliveryCancel", {
     data: data

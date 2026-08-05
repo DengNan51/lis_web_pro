@@ -1,7 +1,9 @@
 <script setup>
 import { nextTick, onMounted, ref } from "vue";
+import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 import { useDicts } from "@/hooks/useDicts";
 import { tat_monitor_detail_api } from "@/api/server/tjfx";
 import { getCurrentUserCheckGroup } from "@/api/server/ybjy/ybjy_left_yb";
@@ -45,7 +47,7 @@ const createEmptyForm = () => ({
   sampleType: "",
   applyDeptCode: "",
   itemId: "",
-  date: [],
+  date: [dayjs().startOf("month").format("YYYY-MM-DD"), dayjs().endOf("month").format("YYYY-MM-DD")],
   urgentFlag: ""
 });
 
@@ -144,9 +146,7 @@ onMounted(() => {
 
         <div class="tat-field">
           <span class="tat-label">科室</span>
-          <el-select v-model="query.applyDeptCode" placeholder="全部" class="tat-select" clearable>
-            <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.code" />
-          </el-select>
+          <SelectPinyin v-model="query.applyDeptCode" :options="dicts.dept" labelKey="name" valueKey="code" placeholder="全部" class="tat-select" clearable />
         </div>
 
         <div class="tat-field">

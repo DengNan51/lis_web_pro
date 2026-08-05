@@ -48,7 +48,7 @@
         </ShowTable>
       </div>
 
-      <div class="h-[192px] flex-shrink-0 mt-[12px] overflow-hidden">
+      <div class=" flex-shrink-0 mt-[12px] overflow-hidden">
         <div class="h-[30px] flex items-center mb-[12px]">
           <span class="text-[16px] font-[600] leading-[24px] text-[rgba(0,0,0,0.9)]">包裹列表 ({{ packageList.length }})</span>
         </div>
@@ -338,15 +338,11 @@ const handleCancelDelivery = async () => {
   } catch {
     return;
   }
-  await Promise.all(
-    deliveryRows.map((row) => {
-      return ybws_cancelDelivery({
-        applyId: row.labApplyId,
-        deliveryId: row.deliveryId,
-        cancelReason: cancelReason
-      });
-    })
-  );
+  // 按最新接口文档批量提交外送单ID
+  await ybws_cancelDelivery({
+    deliveryIds: deliveryRows.map((row) => row.deliveryId),
+    cancelReason: cancelReason
+  });
   refreshLists();
 };
 
@@ -558,7 +554,6 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 38px;
   flex-shrink: 0;
   margin-top: 12px;
   overflow-x: auto;

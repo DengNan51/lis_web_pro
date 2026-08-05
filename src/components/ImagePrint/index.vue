@@ -51,6 +51,7 @@ import { usePrintRecordUploader } from "@/components/templatePrint/composables/u
 import { usePrintService } from "@/components/PdfViewer/composables/usePrintService";
 import { fetchPdfAsBase64 } from "./printFilePayload.js";
 import { buildPdfPreviewIframeSrc, normalizePdfPreviewOptions } from "./pdfPreviewOptions.js";
+import { printPdfUrlsByService } from "./printPdfService.js";
 
 /* ------------------------------------------------------------------ */
 /*  状态                                                                */
@@ -348,6 +349,36 @@ const printPdf = async (pdfUrls, title = "报告预览", options = {}) => {
   }
 };
 
+const printPdfByService = async (pdfUrls) => {
+  if (isPrintServicePrinting.value) return;
+
+  if (!pdfUrls || pdfUrls.length === 0) {
+    ElMessage.warning("没有可打印的 PDF");
+    return;
+  }
+
+  isPrintServicePrinting.value = true;
+
+  try {
+    const result = await printPdfUrlsByService(pdfUrls, {
+      mergePDFs,
+      setPrintablePdfUrl: (url) => {
+        mergedPdfUrl.value = url;
+      },
+      printFileByService,
+      serviceType: PRINT_SERVICE_TYPE
+    });
+    ElMessage.success("打印成功");
+    console.log("打印结果:", result.printResult);
+    return result;
+  } catch (e) {
+    console.error("打印文件失败:", e);
+    ElMessage.error("打印文件失败: " + (e.message || "未知错误"));
+  } finally {
+    isPrintServicePrinting.value = false;
+  }
+};
+
 /* ------------------------------------------------------------------ */
 /*  暴露方法                                                            */
 /* ------------------------------------------------------------------ */
@@ -355,7 +386,8 @@ defineExpose({
   print, // 打印图片
   preview, // 预览图片
   printPdf, // 打印 PDF（支持批量，自动合并）
-  previewPdf // 预览 PDF（单个）
+  previewPdf, // 预览 PDF（单个）
+  printPdfByService // 通过 LIS 打印程序直接打印 PDF
 });
 </script>
 

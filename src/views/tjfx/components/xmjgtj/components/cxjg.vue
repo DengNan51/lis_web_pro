@@ -25,9 +25,7 @@
         />
 
         <span class="text-sm text-gray-600">申请科室</span>
-        <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[230px]" clearable>
-          <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
-        </el-select>
+        <SelectPinyin v-model="query.applyDeptCode" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择申请科室" class="w-[230px]" clearable />
 
         <span class="text-sm text-gray-600">检验组</span>
         <searchSelectVal
@@ -93,6 +91,7 @@ import { project_result_page_api, constant_api, project_result_page_export_api }
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl";
 import { saveAs } from "file-saver";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 
 // 表格列配置
 const columns = [

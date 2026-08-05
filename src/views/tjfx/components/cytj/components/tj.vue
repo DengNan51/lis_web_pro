@@ -9,10 +9,7 @@
                     :default-time="[new Date(2000, 1, 1, 0, 0, 0), new Date(2000, 1, 1, 23, 59, 59)]" />
 
                 <span class="text-sm text-gray-600">申请科室</span>
-                <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[230px]" clearable>
-                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
+                <SelectPinyin v-model="query.applyDeptCode" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择申请科室" class="w-[230px]" clearable />
 
                 <span class="text-sm text-gray-600">分管类型</span>
                 <searchSelectVal v-model="query.sampleGroupId" placeholder="请选择" clearable class="!w-[230px]"
@@ -33,7 +30,7 @@
         </div>
 
         <div class="flex-1 mt-2">
-            <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="true"
+            <ShowTable ref="tableRef" class="w-full h-full" :columns="columns" :pagination-is-show="false"
                 :indexType="false" :get-list-api="getListApi" :is-loading="true" />
         </div>
     </div>
@@ -50,6 +47,7 @@ import { sample_stat_api, constant_api, sample_stat_export_api } from "@/api/ser
 import { cygwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz"
 import { saveAs } from "file-saver";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 
 
 // 表格列配置
@@ -119,7 +117,7 @@ const getListApi = async (params) => {
         // 调用列表查询接口
         const res = await sample_stat_api({
             pageNum: params?.pageNum || params?.currentPage || 1,
-            pageSize: params?.pageSize || 20,
+            pageSize: params?.pageSize || 999,
             offset: 0,
             startTime: startTime || '',
             stopTime: stopTime || '',
@@ -236,7 +234,7 @@ const handleExport = async () => {
         // 获取当前分页参数
         const pagination = tableRef.value?.pagination || {};
         const pageNum = pagination.currentPage || 1;
-        const pageSize = pagination.pageSize || 20;
+        const pageSize = pagination.pageSize || 999;
 
         const res = await sample_stat_export_api({
             pageNum,

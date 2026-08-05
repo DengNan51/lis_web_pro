@@ -7,7 +7,7 @@
     <div class="flex-1 flex flex-col overflow-y-auto px-2">
       <CustomForm ref="baseFormRef" :form-data="formData" :form-config="baseFormConfig" :form-rules="formRules" label-position="top" label-width="auto" :gutter="12">
         <template #homeAddress>
-          <div class="w-full flex jtzz">
+          <div class="w-full flex jtzz gap-2">
             <el-cascader v-model="formData.homeAddress" :options="regionTreeData" :props="cascaderProps" placeholder="请选择省市区" clearable class="w-full" @change="handleAddressChange" />
             <el-input v-model="formData.address" placeholder="请输入详细地址" clearable />
           </div>
@@ -336,9 +336,9 @@ const baseFormConfig = computed(() => [
   { type: "select", label: "婚姻状况", prop: "maritalStatus", span: 8, options: LOCAL_DICTS.MARITAL_STATUS, attrs: { placeholder: "请选择" } },
   { type: "input", label: "国家医保编码", prop: "medicalInsuranceCode", span: 8, attrs: { placeholder: "请输入" } },
   { type: "slot", label: "家庭住址", prop: "homeAddress", span: 24 },
-  { type: "slot", label: "个人照片", prop: "photoFile", span: 6 },
-  { type: "slot", label: "电子签名", prop: "signatureFile", span: 6 },
-  { type: "input", label: "审核人密码", prop: "auditorPassword", span: 6, attrs: { placeholder: "请输入", type: "password", showPassword: true } }
+  { type: "slot", label: "个人照片", prop: "photoFile", span: 8 },
+  { type: "slot", label: "电子签名", prop: "signatureFile", span: 8 },
+  { type: "input", label: "审核人密码", prop: "auditorPassword", span: 8, attrs: { placeholder: "请输入", type: "password", showPassword: true } }
 ]);
 
 const jobFormConfig = computed(() => [
