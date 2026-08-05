@@ -94,7 +94,7 @@ import RejectSampleDialog from "./components/rejectSampleDialog.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { getPrintConfigApi } from "@/api/server/print";
 import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
-import { ybws_getDeliveryPackageList, ybws_getReceiveList, ybws_receiveSave } from "@/api/server/ybws/ybws";
+import { ybws_getReceivePackageList, ybws_getReceiveList, ybws_receiveSave } from "@/api/server/ybws/ybws";
 
 const getDefaultDateRange = () => {
   const today = dayjs().format("YYYY-MM-DD");
@@ -202,7 +202,7 @@ const syncPackageSamples = () => {
 
 // 单独查询包裹列表
 const getPackageList = async (params) => {
-  const response = await ybws_getDeliveryPackageList(params);
+  const response = await ybws_getReceivePackageList(params);
   packageData.value = response.data || [];
   syncPackageSamples();
 };
