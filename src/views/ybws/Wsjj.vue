@@ -474,7 +474,6 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 38px;
   flex-shrink: 0;
   margin-top: 12px;
   overflow-x: auto;
