@@ -17,17 +17,19 @@
         <el-option label="审核日期" value="4"></el-option>
       </el-select>
 
-      <el-date-picker
-        v-model="query.dateRange"
-        type="datetimerange"
-        range-separator="-"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        value-format="YYYY-MM-DD HH:mm:ss"
-        format="YYYY-MM-DD HH:mm:ss"
-        class="!w-[250px]"
-        :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
-      />
+      <div class="w-[250px]">
+        <el-date-picker
+          v-model="query.dateRange"
+          type="datetimerange"
+          range-separator="-"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          value-format="YYYY-MM-DD HH:mm:ss"
+          format="YYYY-MM-DD HH:mm:ss"
+          class="!w-[250px]"
+          :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
+        />
+      </div>
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">科室</span>
@@ -47,6 +49,13 @@
           <el-option label="全部" value=""></el-option>
           <el-option label="未打印" value="0"></el-option>
           <el-option label="已打印" value="1"></el-option>
+        </el-select>
+      </div>
+
+      <div class="flex items-center">
+        <span class="text-sm text-gray-600">样本状态</span>
+        <el-select v-model="query.status" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="">
+          <el-option v-for="item in fixedDicts.LabApplyStatus" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
       </div>
 
@@ -152,7 +161,7 @@
 import { ref, onMounted, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import { useDicts } from "@/hooks/useDicts";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 import { useBusinessPermission } from "@/hooks/useDicts";
 import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
@@ -177,6 +186,10 @@ const { dicts } = useDicts([
   "gender"
 ]);
 
+const { fixedDicts } = useFixedDicts([
+  "LabApplyStatus" //样本状态枚举
+]);
+
 const tableRef = ref();
 const selectedRows = ref([]);
 const imagePrintRef = ref(); // 图片打印组件引用
@@ -187,10 +200,12 @@ const query = ref({
   dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
   applyDeptId: "",
   keyword: "",
-  isPrinted: ""
+  isPrinted: "",
+  status: ""
 });
 
 const columns = [
+  { prop: "status", label: "样本状态", minWidth: 100 }, // 对应 status5
   { prop: "visitNo", label: "就诊号", minWidth: 120 }, // 对应 visitNo
   { prop: "bedNo", label: "床号", minWidth: 100 }, // 对应 bedNo
   { prop: "patientName", label: "姓名", minWidth: 100 }, // 对应 patientName
@@ -201,7 +216,6 @@ const columns = [
   { prop: "barCode", label: "条码号", minWidth: 140 }, // 对应 barCode
   { prop: "urgentFlag", label: "急", minWidth: 90 }, // 对应 urgentFlag（加急标识）
   { prop: "labApplyItem", label: "申请项目", minWidth: 150, showOverflowTooltip: true }, // 对应 labApplyItem
-  { prop: "status", label: "样本状态", minWidth: 100 }, // 对应 status5
   { prop: "testGroupName", label: "检验组", minWidth: 100 }, //
   { prop: "finalReviewTime", label: "报告时间", minWidth: 160 }, // 对应 finalReviewTime
   { prop: "acceptTime", label: "核收时间", minWidth: 160 }, // 对应 acceptTime
@@ -372,7 +386,8 @@ const handleReset = () => {
     dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
     applyDeptId: "",
     keyword: "",
-    isPrinted: ""
+    isPrinted: "",
+    status: ""
   });
   handleSearch();
 };
