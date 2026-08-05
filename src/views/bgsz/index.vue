@@ -75,6 +75,9 @@
       <div class="h-full w-full flex gap-[12px]">
         <div class="flex-1 min-w-0 h-full">
           <ShowTable ref="tableRef" :indexType="false" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange" @handleCurrentChange="handleCurrentChange">
+            <template #status="{ row }">
+              <el-tag effect="plain" :type="statusTypeMap[row.status]">{{ row.status }}</el-tag>
+            </template>
             <template #urgentFlag="{ row }">
               <el-tag type="danger" effect="dark" v-if="row.urgentFlag" size="small">急</el-tag>
               <span v-else></span>
@@ -203,6 +206,14 @@ const query = ref({
   isPrinted: "",
   status: ""
 });
+
+// 报告示踪页面状态标签颜色映射
+const statusTypeMap = {
+  已内送: "warning",
+  审核: "success",
+  检验中: "warning",
+  未采样: "primary"
+};
 
 const columns = [
   { prop: "status", label: "样本状态", minWidth: 100 }, // 对应 status5
