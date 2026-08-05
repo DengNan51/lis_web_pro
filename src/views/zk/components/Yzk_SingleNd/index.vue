@@ -244,7 +244,7 @@ const handlePrint = async () => {
       batchIds: [selectedLeftRow.batchId],
       instrumentId: selectedItem.value.instrumentId,
       itemId: selectedItem.value.itemId,
-      chartImage: images[0]
+      chartImages: images
     })
 
     if (res.code === 200) {
