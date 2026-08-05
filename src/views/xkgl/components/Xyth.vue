@@ -42,7 +42,7 @@
         <el-table-column prop="serialNumber" label="序号" width="64" align="center" />
         <el-table-column prop="status" label="状态" width="90">
           <template #default="{ row }">
-            <span class="status-text" :class="{ 'is-pending': row.status == '待审核', 'is-reviewed': row.status == '已审核' }">{{ row.status }}</span>
+            <el-tag :type="row.status == '已审核' ? 'success' : 'warning'" effect="light" size="small">{{ row.status }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="bloodBagNo" label="血袋号" width="150" />
@@ -309,23 +309,6 @@ const rows = [
   padding: 0;
   line-height: 22px;
   white-space: nowrap;
-}
-
-.return-table :deep(.el-table__body tr:nth-child(2) > td.el-table__cell),
-.return-table :deep(.el-table__body tr:nth-child(2):hover > td.el-table__cell) {
-  background: #b8cff4;
-}
-
-.status-text {
-  font-weight: 600;
-}
-
-.status-text.is-pending {
-  color: #e37318;
-}
-
-.status-text.is-reviewed {
-  color: #0f9d68;
 }
 
 .pagination-bar {
