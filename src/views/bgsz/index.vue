@@ -216,7 +216,7 @@ const statusTypeMap = {
 };
 
 const columns = [
-  { prop: "status", label: "样本状态", minWidth: 100 }, // 对应 status5
+  { prop: "status", label: "样本状态", minWidth: 150 }, // 对应 status5
   { prop: "visitNo", label: "就诊号", minWidth: 120 }, // 对应 visitNo
   { prop: "bedNo", label: "床号", minWidth: 100 }, // 对应 bedNo
   { prop: "patientName", label: "姓名", minWidth: 100 }, // 对应 patientName
