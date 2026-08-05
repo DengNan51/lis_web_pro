@@ -48,7 +48,7 @@
         </ShowTable>
       </div>
 
-      <div class="h-[192px] flex-shrink-0 mt-[12px] overflow-hidden">
+      <div class=" flex-shrink-0 mt-[12px] overflow-hidden">
         <div class="h-[30px] flex items-center mb-[12px]">
           <span class="text-[16px] font-[600] leading-[24px] text-[rgba(0,0,0,0.9)]">包裹列表 ({{ packageList.length }})</span>
         </div>
