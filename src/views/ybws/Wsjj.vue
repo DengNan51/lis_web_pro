@@ -2,9 +2,13 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="h-[48px] flex-shrink-0 bg-[#f9fafb] px-[12px] flex items-center gap-[12px] border-b border-[#e7e7e7]">
       <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入条码号/就诊号/包裹号/姓名" clearable class="w-[273px]" @keyup.enter="handleSearch" />
+      <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">状态</span>
       <el-radio-group v-model="queryForm.receiveStatus" @change="handleSearch">
+        <el-radio :value="0">全部</el-radio>
         <el-radio :value="1">未签收</el-radio>
         <el-radio :value="3">已签收</el-radio>
+        <el-radio :value="4">已拒收</el-radio>
+        <el-radio :value="5">已分发</el-radio>
       </el-radio-group>
       <div class="flex items-center gap-[8px] w-[323px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">{{ dateRangeLabel }}</span>
