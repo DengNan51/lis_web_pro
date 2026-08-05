@@ -18,7 +18,7 @@
           <!-- 重置 -->
           <!-- <el-button plain @click="resetQuery">重置</el-button> -->
           <!-- 打印 -->
-          <el-button @click="handlePrint">
+          <el-button :loading="isPrinting" :disabled="isPrinting" @click="handlePrint">
             <img :src="dayinIcon" class="w-4 h-4 mr-1" alt="" />
             打印
           </el-button>
@@ -225,54 +225,74 @@ const resetQuery = () => {
   groupId.value = '';
 }
 
-//打印 - 后台渲染后直接调用浏览器打印
+const isPrinting = ref(false);
+
+// 打印 - 每张图单独保存并依次调用浏览器打印
 const handlePrint = async () => {
-  if (activeTab.value === 'Zkxx' && comRef.value) {
-    const images = comRef.value.getCurrentChartImages?.();
-
-    if (!images || images.length === 0) {
-      ElMessage.warning('当前没有可打印的图表');
-      return;
-    }
-
-    // 获取子组件的 selectedLeftRow
-    const selectedLeftRow = comRef.value.selectedLeftRow;
-    console.log('selectedLeftRow:', selectedLeftRow);
-    console.log('selectedItem:', selectedItem.value);
-
-    const res = await saveZkCharts({
-      batchIds: [selectedLeftRow.batchId],
-      instrumentId: selectedItem.value.instrumentId,
-      itemId: selectedItem.value.itemId,
-      chartImages: images
-    })
-
-    if (res.code === 200) {
-      try {
-        await openTemplatePrint({
-          rowData: { id: selectedItem.value?.itemId || 'chart_print' },
-          templateId: '2033808806496104448', // 写死的模板ID
-          model: 'print',
-          silent: true,
-          silentAction: 'print',
-          // 预览弹窗模式保留：如需恢复预览，将上面三项替换为以下配置
-          // model: 'preview',
-          // title: '质控图表预览',
-          // showPrintBtn: true,
-          // silent: false,
-          searchParams: {
-            instrumentId: selectedItem.value.instrumentId,
-            itemId: selectedItem.value.itemId,
-            batchId: selectedLeftRow.batchId
-          }
-        });
-      } catch (error) {
-        console.error('打印失败:', error);
-        ElMessage.error('打印失败，请重试');
-      }
-    }
-  } else {
+  if (activeTab.value !== 'Zkxx' || !comRef.value) {
     ElMessage.warning('请先选择质控信息查看图表');
+    return;
+  }
+
+  const chartItems = comRef.value.getCurrentChartImages?.();
+  if (!chartItems?.length) {
+    ElMessage.warning('当前没有可打印的图表');
+    return;
+  }
+
+  const invalidIndex = chartItems.findIndex(({ batchId }) => batchId === undefined || batchId === null || batchId === '');
+  if (invalidIndex !== -1) {
+    ElMessage.warning(`第 ${invalidIndex + 1} 张图表缺少对应批号，无法打印`);
+    return;
+  }
+
+  const [startTime = '', endTime = ''] = comRef.value.dateRange || [];
+  let completedCount = 0;
+  isPrinting.value = true;
+
+  try {
+    for (const { chartImage, batchId } of chartItems) {
+      const batchIds = [batchId];
+      const res = await saveZkCharts({
+        startTime,
+        endTime,
+        batchId,
+        batchIds,
+        instrumentId: selectedItem.value.instrumentId,
+        itemId: selectedItem.value.itemId,
+        chartImage
+      });
+
+      if (res?.code !== 200) {
+        throw new Error(res?.msg || res?.message || `第 ${completedCount + 1} 张图表保存失败`);
+      }
+
+      await openTemplatePrint({
+        rowData: { id: selectedItem.value?.itemId || 'chart_print' },
+        templateId: '2033808806496104448', // 写死的模板ID
+        model: 'print',
+        silent: true,
+        silentAction: 'print',
+        uploadPrintRecord: false,
+        searchParams: {
+          startTime,
+          endTime,
+          batchId,
+          batchIds: batchIds.join(','),
+          instrumentId: selectedItem.value.instrumentId,
+          itemId: selectedItem.value.itemId
+        }
+      });
+
+      completedCount += 1;
+    }
+
+    ElMessage.success(`已完成 ${completedCount} 张图表打印`);
+  } catch (error) {
+    console.error('逐图打印失败:', error);
+    ElMessage.error(`打印中断，已完成 ${completedCount}/${chartItems.length} 张：${error?.message || '请重试'}`);
+  } finally {
+    isPrinting.value = false;
   }
 }
 
