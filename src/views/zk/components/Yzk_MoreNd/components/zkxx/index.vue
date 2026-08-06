@@ -138,6 +138,7 @@ import {
   cjs_getTableList //查询参数设置（设置图的）
 } from "@/api/server/zk/Zkjcsjwh";
 import { useSso } from "@/stores/sso.js";
+import { QC_CHART_TYPES } from "@/views/zk/chartPrintConfig.js";
 // 接收父组件传递的数据
 const props = defineProps({
   selectedItem: {
@@ -611,7 +612,7 @@ const refreshLeftTable = async (reset = false) => {
  * @param {String} options.type - 图片类型：'png' | 'jpeg'，默认 'png'
  * @param {Number} options.pixelRatio - 图片分辨率倍数，默认 2
  * @param {String} options.backgroundColor - 背景色，默认 '#fff'
- * @returns {Array<{chartImage: String, batchId: String|Number}>} 返回当前显示图表的打印数据
+ * @returns {Array<{chartImage: String, batchId: String|Number, chartType: String}>} 返回当前显示图表的打印数据
  */
 const getCurrentChartImages = (options = {}) => {
   const chartItems = [];
@@ -622,7 +623,7 @@ const getCurrentChartImages = (options = {}) => {
     ...options
   };
 
-  const appendChartItems = (chartRefs, chartDataList) => {
+  const appendChartItems = (chartRefs, chartDataList, chartType) => {
     chartDataList.forEach((chartData, index) => {
       const chartRef = chartRefs[index];
       if (chartRef && typeof chartRef.getChartImage === "function") {
@@ -630,7 +631,8 @@ const getCurrentChartImages = (options = {}) => {
         if (chartImage) {
           chartItems.push({
             chartImage,
-            batchId: chartData.batchId
+            batchId: chartData.batchId,
+            chartType
           });
         }
       }
@@ -639,14 +641,14 @@ const getCurrentChartImages = (options = {}) => {
 
   // 根据当前激活的 tab 获取对应的图表
   if (activeChartTab.value === "LJ" && ljChartRefs.value?.length) {
-    appendChartItems(ljChartRefs.value, ljChartDataList.value);
+    appendChartItems(ljChartRefs.value, ljChartDataList.value, QC_CHART_TYPES.LJ);
   } else if (activeChartTab.value === "Z" && zChartRefs.value?.length) {
-    appendChartItems(zChartRefs.value, zChartDataList.value);
+    appendChartItems(zChartRefs.value, zChartDataList.value, QC_CHART_TYPES.Z);
   }
 
   // 定性图（如果有）
   if (qualitativeChartRefs.value?.length) {
-    appendChartItems(qualitativeChartRefs.value, qualitativeChartDataList.value);
+    appendChartItems(qualitativeChartRefs.value, qualitativeChartDataList.value, QC_CHART_TYPES.QUALITATIVE);
   }
 
   return chartItems;
