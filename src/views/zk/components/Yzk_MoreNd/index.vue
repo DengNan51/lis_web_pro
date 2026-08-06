@@ -68,6 +68,7 @@ import {
 import { useTemplatePrint } from '@/hooks/useTemplatePrint';
 import DialogTemplatePrint from '@/components/templatePrint/index.vue';
 import { saveZkCharts } from "@/api/server/print"
+import { QC_CHART_TEMPLATE_IDS, isQcChartBatchIdRequired } from "@/views/zk/chartPrintConfig.js";
 // 获取当月第一天和最后一天
 const getMonthRange = (date = new Date()) => {
   const year = date.getFullYear();
@@ -230,6 +231,7 @@ const resetQuery = () => {
 }
 
 const isPrinting = ref(false);
+const isEmptyBatchId = (batchId) => batchId === undefined || batchId === null || batchId === '';
 
 // 打印功能 - 每张图单独保存并依次调用浏览器打印
 const handlePrint = async () => {
@@ -244,9 +246,17 @@ const handlePrint = async () => {
     return;
   }
 
-  const invalidIndex = chartItems.findIndex(({ batchId }) => batchId === undefined || batchId === null || batchId === '');
-  if (invalidIndex !== -1) {
-    ElMessage.warning(`第 ${invalidIndex + 1} 张图表缺少对应批号，无法打印`);
+  const missingTemplateIndex = chartItems.findIndex(({ chartType }) => !QC_CHART_TEMPLATE_IDS[chartType]);
+  if (missingTemplateIndex !== -1) {
+    ElMessage.warning(`第 ${missingTemplateIndex + 1} 张图表未配置打印模板，无法打印`);
+    return;
+  }
+
+  const missingBatchIdIndex = chartItems.findIndex(({ chartType, batchId }) => (
+    isQcChartBatchIdRequired(chartType) && isEmptyBatchId(batchId)
+  ));
+  if (missingBatchIdIndex !== -1) {
+    ElMessage.warning(`第 ${missingBatchIdIndex + 1} 张图表缺少对应批号，无法打印`);
     return;
   }
 
@@ -262,11 +272,12 @@ const handlePrint = async () => {
   isPrinting.value = true;
 
   try {
-    for (const { chartImage, batchId } of chartItems) {
+    for (const { chartImage, batchId, chartType } of chartItems) {
+      const requestBatchId = isEmptyBatchId(batchId) ? null : batchId;
       const res = await saveZkCharts({
         startTime,
         endTime,
-        batchId,
+        batchId: requestBatchId,
         batchIds,
         instrumentId: selectedItem.value.instrumentId,
         itemId: selectedItem.value.itemId,
@@ -282,12 +293,12 @@ const handlePrint = async () => {
         searchParams: {
           startTime,
           endTime,
-          batchId,
+          batchId: requestBatchId,
           batchIds: batchIds.join(','),
           instrumentId: selectedItem.value.instrumentId,
           itemId: selectedItem.value.itemId
         },
-        templateId: '2033808806496104448', // 写死的模板ID
+        templateId: QC_CHART_TEMPLATE_IDS[chartType],
         model: 'print',
         silent: true,
         silentAction: 'print',
