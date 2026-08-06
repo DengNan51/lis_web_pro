@@ -200,7 +200,7 @@ const imagePrintRef = ref(); // 图片打印组件引用
 const query = ref({
   barCode: "",
   dateType: "",
-  dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
+  dateRange: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认最近3天
   applyDeptId: "",
   keyword: "",
   isPrinted: "",
@@ -394,7 +394,7 @@ const handleReset = () => {
   Object.assign(query.value, {
     barCode: "",
     dateType: "",
-    dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
+    dateRange: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认最近3天
     applyDeptId: "",
     keyword: "",
     isPrinted: "",

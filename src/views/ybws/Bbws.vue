@@ -115,9 +115,10 @@ import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 
-// 获取当天查询时间范围
+// 获取最近一周查询时间范围
 const getDefaultDateRange = () => {
-  return [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")];
+  const today = dayjs();
+  return [today.subtract(6, "day").format("YYYY-MM-DD"), today.format("YYYY-MM-DD")];
 };
 
 const queryForm = ref({
