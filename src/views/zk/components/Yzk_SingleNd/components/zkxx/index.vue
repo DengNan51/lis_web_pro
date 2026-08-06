@@ -752,10 +752,10 @@ const handleSave = async () => {
 
   try {
     isSaving.value = true;
-    // 只提交有变化的数据，报告值统一转成字符串型
+    // 只提交有变化的数据，报告值统一转成字符串型并去掉前后空格
     const normalizeRow = (item) => ({
       ...item,
-      emptyValue: item.emptyValue?.toString() || ""
+      emptyValue: item.emptyValue?.toString().trim() || ""
     });
     const isSameRow = (current, original) => {
       if (!original) return false;
