@@ -300,12 +300,13 @@ const handleSave = async () => {
   try {
     isSaving.value = true;
 
+    // 提交时去掉报告值前后空格
     const saveData = tableData
       .map((item) => {
         if (item._isNew) {
           return {
             ...item,
-            emptyValue: item.emptyValue?.toString()
+            emptyValue: item.emptyValue?.toString().trim()
           };
         }
 
@@ -318,7 +319,7 @@ const handleSave = async () => {
         return hasChange
           ? {
               ...item,
-              emptyValue: item.emptyValue?.toString()
+              emptyValue: item.emptyValue?.toString().trim()
             }
           : null;
       })
