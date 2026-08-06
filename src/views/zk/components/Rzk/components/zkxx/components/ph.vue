@@ -173,10 +173,11 @@ const buildRzkPhListRequestParams = () => ({
 });
 
 /**
- * 保存时补齐后端需要的字段名
+ * 保存时补齐后端需要的字段名，并去掉报告值前后空格
  */
 const buildSaveItem = (item) => ({
   ...item,
+  emptyValue: item.emptyValue?.toString().trim() || "",
   itemName: item.itemName,
   targetValue: item.targetValue,
   sdValue: item.stdDev,
