@@ -1420,6 +1420,7 @@ defineExpose({
   refreshListAndKeepSelection,
   refreshListAndSelectNextUnaudited,
   getCurrentSearchParams,
+  clearCurrentSelectionState,
   clearBaseForm,
   clearFilters,
   cancelAutoIncrement,
