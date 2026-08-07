@@ -5,6 +5,9 @@
         <span class="text-sm text-gray-600">报告审核时间</span>
         <el-date-picker v-model="query.date" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" class="!w-[250px]" :default-time="defaultTime" />
 
+        <span class="text-sm text-gray-600">检验组</span>
+        <searchSelectVal v-model="query.testGroupId" placeholder="请选择" clearable class="!w-[150px]" :httpFn="jyzsz_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" />
+
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button class="!ml-[0]" @click="handleReset">重置</el-button>
         <el-button class="!ml-[0]" @click="handleExport">导出</el-button>
@@ -23,6 +26,8 @@ import { ElMessage } from "element-plus";
 import { nextTick, onMounted, ref } from "vue";
 import { saveAs } from "file-saver";
 import ShowTable from "@/components/showTable/index.vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import { jyzsz_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
 import { patient_category_stat_api, patient_category_stat_export_api } from "@/api/server/tjfx";
 
 const columns = [
@@ -37,14 +42,15 @@ const defaultTime = [dayjs("2000-02-01 00:00:00").toDate(), dayjs("2000-02-01 23
 
 // 创建页面默认查询条件
 const createQuery = () => ({
-  date: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")]
+  date: [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")],
+  testGroupId: ""
 });
 
 const query = ref(createQuery());
 
 // 查询病人类别统计数据
 const getListApi = async () => {
-  const res = await patient_category_stat_api({ startTime: query.value.date?.[0], stopTime: query.value.date?.[1] });
+  const res = await patient_category_stat_api({ startTime: query.value.date?.[0], stopTime: query.value.date?.[1], testGroupId: query.value.testGroupId });
 
   if (res.code == 200) {
     return {
@@ -78,7 +84,7 @@ const handleReset = () => {
 // 导出当前筛选条件下的统计结果
 const handleExport = async () => {
   const [startTime, stopTime] = query.value.date;
-  const res = await patient_category_stat_export_api({ startTime, stopTime });
+  const res = await patient_category_stat_export_api({ startTime, stopTime, testGroupId: query.value.testGroupId });
 
   if (res instanceof Blob) {
     saveAs(res, `病人类别统计_${dayjs().format("YYYYMMDDHHmmss")}.xlsx`);
