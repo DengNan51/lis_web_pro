@@ -2,11 +2,12 @@
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="flex items-center gap-2 p-3 pb-0">
       <el-input class="w-[300px]" v-model="query.keyword" placeholder="项目名称/简码/简称/培养基名称" clearable @change="refreshTable(true)" @keyup.enter="refreshTable(true)" />
-      <el-button type="primary" class="ml-auto" @click="openRelationDlg">设置项目与培养基关系</el-button>
+      <el-button type="primary" class="!ml-0" @click="openRelationDlg">设置项目与培养基关系</el-button>
+      <el-button type="danger" class="!ml-0" :disabled="!selectedRows.length" @click="onBatchDelete">删除</el-button>
     </div>
     <div class="flex-1 min-h-0 p-3">
       <div class="h-full border border-[#e5e6eb] rounded-md overflow-hidden">
-        <ShowTable ref="tableRef" class="h-full" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi">
+        <ShowTable ref="tableRef" class="h-full" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :is-show-selection="true" :get-list-api="getListApi" @handleSelectionChange="onSelectionChange">
           <template #actions="{ row }">
             <el-button type="primary" link @click="onEdit(row)">编辑</el-button>
             <el-button type="danger" link @click="onDelete(row)">删除</el-button>
@@ -29,6 +30,7 @@ import Dialog_config from "./components/Dialog_config.vue";
 const query = reactive({ keyword: "" });
 const tableRef = ref();
 const relationDlgRef = ref();
+const selectedRows = ref([]);
 
 const columns = [
   { prop: "itemName", label: "项目名称", minWidth: 140, showOverflowTooltip: true },
@@ -70,8 +72,32 @@ const onDelete = async (row) => {
   try {
     await ElMessageBox.confirm("确认删除该关系？", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
     const res = await xmypyj_del({ ids: [row.id] });
-    if (res?.code === 0 || res?.code === 200) {
+    if (res?.code == 0 || res?.code == 200) {
       ElMessage.success("删除成功");
+      selectedRows.value = [];
+      refreshTable(true);
+    }
+  } catch (e) {}
+};
+
+// 记录表格当前选中的关系
+const onSelectionChange = (rows) => {
+  selectedRows.value = rows;
+};
+
+// 批量删除选中的项目与培养基关系
+const onBatchDelete = async () => {
+  if (!selectedRows.value.length) {
+    ElMessage.warning("请选择要删除的数据");
+    return;
+  }
+
+  try {
+    await ElMessageBox.confirm("确认删除选中的关系？", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
+    const res = await xmypyj_del({ ids: selectedRows.value.map((row) => row.id) });
+    if (res?.code == 0 || res?.code == 200) {
+      ElMessage.success("删除成功");
+      selectedRows.value = [];
       refreshTable(true);
     }
   } catch (e) {}
