@@ -1,59 +1,42 @@
 <template>
   <div class="h-full w-full flex overflow-hidden bg-white">
     <aside class="dictionary-menu">
-      <button v-for="item in dictionaryTypes" :key="item.key" class="dictionary-menu__item" :class="{ 'is-active': activeType === item.key }" @click="switchType(item.key)">
+      <button v-for="item in dictionaryTypes" :key="item.key" class="dictionary-menu__item" :class="{ 'is-active': activeType == item.key }" @click="switchType(item.key)">
         {{ item.name }}
       </button>
     </aside>
 
-    <main class="min-w-0 flex-1 flex flex-col gap-[8px]">
+    <main v-if="activeConfig" class="min-w-0 flex-1 flex flex-col gap-[8px]">
       <div class="flex items-center justify-between px-[16px] pt-[8px]">
         <div class="button-actions flex gap-2">
-          <el-button type="primary" @click="openAdd">新增</el-button>
-          <el-button type="success" plain :disabled="!currentRow" @click="changeStatus(true)">启用</el-button>
-          <el-button type="danger" plain :disabled="!currentRow" @click="changeStatus(false)">停用</el-button>
+          <el-button type="primary" :disabled="currentTypeReadonly" @click="openAdd">新增</el-button>
+          <el-button type="success" plain :disabled="!currentRow || currentTypeReadonly" @click="changeStatus(true)">启用</el-button>
+          <el-button type="danger" plain :disabled="!currentRow || currentTypeReadonly" @click="changeStatus(false)">停用</el-button>
         </div>
-        <el-input v-model="keyword" placeholder="请输入血液名称/简称/编码" clearable class="!w-[220px]" />
+        <el-input v-model="keyword" placeholder="请输入名称/拼音码" clearable class="!w-[220px]" @change="refreshTable(true)" />
       </div>
 
-      <div class="min-h-0 flex-1 px-[16px]">
-        <el-table :data="filteredTableList" height="100%" border highlight-current-row @current-change="handleCurrentChange" @row-click="handleRowClick">
-          <el-table-column type="index" label="序号" width="100" align="center" />
-          <el-table-column prop="code" :label="`${activeConfig.name}编码`" min-width="170" show-overflow-tooltip />
-          <el-table-column prop="name" :label="`${activeConfig.name}名称`" min-width="420" show-overflow-tooltip />
-          <el-table-column label="状态" width="164" align="center">
-            <template #default="{ row }">
-              <el-tag :type="row.enabled ? 'success' : 'danger'" effect="light" size="small">{{ row.enabled ? "启用" : "停用" }}</el-tag>
-            </template>
-          </el-table-column>
-          <el-table-column label="操作" width="218" align="left" fixed="right">
-            <template #default="{ row }">
-              <div class="operation-actions flex gap-2">
-                <el-button link type="primary" size="small" @click.stop="openEdit(row)">编辑</el-button>
-                <el-button link type="danger" size="small" @click.stop="removeRow(row)">删除</el-button>
-              </div>
-            </template>
-          </el-table-column>
-        </el-table>
-      </div>
-
-      <div class="flex items-center justify-between px-[16px] pb-[8px] text-[13px] text-[#606266]">
-        <span>共 {{ filteredTableList.length }} 条记录</span>
-        <el-pagination background layout="prev, pager, next" :total="filteredTableList.length" :page-size="20" />
+      <div class="min-h-0 flex-1">
+        <ShowTable ref="tableRef" class="flex-1" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" @handleCurrentChange="handleCurrentChange">
+          <template #status="{ row }">
+            <el-tag :type="row.status ? 'success' : 'info'" size="small">{{ row.status ? "启用" : "停用" }}</el-tag>
+          </template>
+          <template #operation="{ row }">
+            <div class="operation-actions flex gap-2">
+              <el-button link type="primary" size="small" :disabled="currentTypeReadonly" @click.stop="openEdit(row)">编辑</el-button>
+              <el-button link type="danger" size="small" :disabled="currentTypeReadonly" @click.stop="removeRow(row)">删除</el-button>
+            </div>
+          </template>
+        </ShowTable>
       </div>
     </main>
 
-    <el-dialog v-model="dialog.visible" :title="dialog.title" width="520px" append-to-body destroy-on-close>
-      <el-form label-width="102px" class="dictionary-form">
-        <el-form-item :label="`${activeConfig.name}编码`" required><el-input v-model="dialog.form.code" placeholder="请输入" /></el-form-item>
-        <el-form-item :label="`${activeConfig.name}名称`" required><el-input v-model="dialog.form.name" placeholder="请输入" /></el-form-item>
-        <el-form-item label="简称"><el-input v-model="dialog.form.shortName" placeholder="自动生成" disabled /></el-form-item>
-        <el-form-item label="是否启用" class="mb-0"><el-switch v-model="dialog.form.enabled" /></el-form-item>
-      </el-form>
+    <el-dialog v-if="activeConfig" v-model="dialog.visible" :title="dialog.title" width="560px" append-to-body destroy-on-close :close-on-click-modal="false">
+      <CustomForm ref="formRef" :form-data="form" :form-config="formConfig" />
       <template #footer>
         <div class="dialog-actions flex justify-end gap-2">
           <el-button @click="dialog.visible = false">取消</el-button>
-          <el-button type="primary" @click="saveDialog">确认</el-button>
+          <el-button type="primary" :disabled="currentTypeReadonly" @click="saveDialog">保存</el-button>
         </div>
       </template>
     </el-dialog>
@@ -61,141 +44,152 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from "vue";
+import { computed, nextTick, onMounted, reactive, ref } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import {
+  addDict,
+  deleteUser,
+  getBloodDictTypes,
+  getDictList,
+  updateUser
+} from "@/api/server/xtsz/jcsjsz/ywzd.js";
+import ShowTable from "@/components/showTable/index.vue";
+import CustomForm from "@/components/CustomForm/index.vue";
 
-const dictionaryTypes = [
-  { key: "bloodCategory", name: "血液大类" },
-  { key: "bloodProduct", name: "血液品种" },
-  { key: "abo", name: "ABO血型" },
-  { key: "rhd", name: "RhD血型" },
-  { key: "crossmatchMethod", name: "配血方法" },
-  { key: "crossmatchResult", name: "配血结果" },
-  { key: "discardType", name: "报废类型" },
-  { key: "rejectReason", name: "申请驳回原因" },
-  { key: "bloodSource", name: "血液来源" },
-  { key: "antibodyResult", name: "抗红细胞抗体结果" },
-  { key: "bloodUnit", name: "血液品种单位" },
-  { key: "rhPhenotype", name: "Rh表型" }
-];
-const sourceData = {
-  bloodCategory: [
-    ["1", "红细胞"],
-    ["2", "血浆"],
-    ["3", "血小板"],
-    ["4", "冷沉淀"],
-    ["5", "自体血"]
-  ],
-  bloodProduct: [
-    ["1", "悬浮红细胞"],
-    ["2", "洗涤红细胞"],
-    ["3", "新鲜冰冻血浆"]
-  ],
-  abo: [
-    ["1", "A型"],
-    ["2", "B型"],
-    ["3", "AB型"],
-    ["4", "O型"],
-    ["5", "B亚型"],
-    ["6", "待查"]
-  ],
-  rhd: [
-    ["1", "阳性"],
-    ["2", "阴性"]
-  ],
-  crossmatchMethod: [
-    ["1", "盐水法"],
-    ["2", "凝聚胺法"]
-  ],
-  crossmatchResult: [
-    ["1", "相合"],
-    ["2", "不相合"]
-  ],
-  discardType: [
-    ["1", "过期报废"],
-    ["2", "破损报废"]
-  ],
-  rejectReason: [
-    ["1", "血液信息不完整"],
-    ["2", "库存不足"]
-  ],
-  bloodSource: [
-    ["1", "巴州中心血站"],
-    ["2", "本院采血"],
-    ["3", "其他血站"],
-    ["4", "患者自体血"],
-    ["5", "应急调拨"]
-  ],
-  antibodyResult: [
-    ["1", "阴性"],
-    ["2", "阳性"]
-  ],
-  bloodUnit: [
-    ["1", "U"],
-    ["2", "ML"],
-    ["3", "治疗量"]
-  ],
-  rhPhenotype: [
-    ["1", "CCDee"],
-    ["2", "ccDEE"]
-  ]
-};
-const dictionaryData = reactive(Object.fromEntries(Object.entries(sourceData).map(([key, list]) => [key, list.map(([code, name], index) => ({ id: `${key}-${index + 1}`, code, name, shortName: "", enabled: index !== 1 }))])));
-const activeType = ref("bloodCategory");
+const tableRef = ref();
+const formRef = ref();
+const dictionaryTypes = ref([]);
+const activeType = ref("");
 const keyword = ref("");
 const currentRow = ref(null);
-const dialog = reactive({ visible: false, title: "新增", editId: "", form: { code: "", name: "", shortName: "", enabled: false } });
-const activeConfig = computed(() => dictionaryTypes.find((item) => item.key === activeType.value));
-const activeList = computed(() => dictionaryData[activeType.value]);
-const filteredTableList = computed(() => {
-  const value = keyword.value.trim().toLowerCase();
-  return !value ? activeList.value : activeList.value.filter((item) => [item.code, item.name, item.shortName].some((field) => field.toLowerCase().includes(value)));
-});
-const resetDialog = () => Object.assign(dialog.form, { code: "", name: "", shortName: "", enabled: false });
+const dialog = reactive({ visible: false, title: "新增" });
+const emptyForm = {
+  id: "",
+  code: "",
+  nameShort: "",
+  shortCode: "",
+  name: "",
+  status: 1
+};
+const form = reactive({ ...emptyForm });
+// 当前选中的血库字典类型
+const activeConfig = computed(() => dictionaryTypes.value.find((item) => item.key == activeType.value));
+// 当前字典类型是否只读
+const currentTypeReadonly = computed(() => !!activeConfig.value?.readonly);
+// 新增和编辑字典项的表单配置
+const formConfig = computed(() => [
+  { type: "input", label: "编码", span: 24, prop: "code", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入", disabled: !!form.id } },
+  { type: "input", label: "简码", span: 24, prop: "nameShort", attrs: { placeholder: "自动生成", disabled: true } },
+  { type: "input", label: "快捷码", span: 24, prop: "shortCode", attrs: { placeholder: "请输入" } },
+  { type: "input", label: "名称", span: 24, prop: "name", rules: [{ required: true, message: "请输入", trigger: "blur" }], attrs: { placeholder: "请输入内容" } },
+  { type: "switch", label: "是否启用", span: 24, prop: "status", attrs: { "active-value": 1, "inactive-value": 0 } }
+]);
+const columns = [
+  { prop: "code", label: "编码", minWidth: 170 },
+  { prop: "name", label: "名称", minWidth: 420, showOverflowTooltip: true },
+  { prop: "status", label: "状态", width: 164 },
+  { prop: "operation", label: "操作", width: 218 }
+];
+
+// 查询血库字典类型并更新左侧列表，响应结构与通用字典类型接口一致
+const getDictionaryTypes = async () => {
+  const res = await getBloodDictTypes({ type: "", keyword: "" });
+  if (res.code == "200") {
+    dictionaryTypes.value = res.data.typeList.map((item) => ({ key: item.type, name: item.name, readonly: !!item.readonly }));
+    if (dictionaryTypes.value.length) {
+      activeType.value = dictionaryTypes.value[0].key;
+      await nextTick();
+      refreshTable(true);
+    }
+  }
+};
+
+// 查询当前字典类型下的分页数据
+const getListApi = async (params) => {
+  return getDictList({
+    pageNum: params?.currentPage || params?.pageIndex || 1,
+    pageSize: params?.pageSize || 20,
+    type: activeType.value,
+    name: "",
+    keyword: keyword.value
+  });
+};
+
+// 刷新右侧表格并按需重置分页
+const refreshTable = (reset = false) => {
+  if (activeType.value) tableRef.value?.getList({ keyword: keyword.value, type: activeType.value }, reset);
+};
+
+// 只读类型禁止新增、编辑、删除和状态修改
+const validateReadonly = () => {
+  if (!currentTypeReadonly.value) return false;
+  ElMessage.warning("当前字典类型为只读，不可新增、修改、删除");
+  return true;
+};
+
+// 切换左侧字典类型
 const switchType = (key) => {
   activeType.value = key;
   keyword.value = "";
   currentRow.value = null;
+  refreshTable(true);
 };
+// 更新右侧表格当前行
 const handleCurrentChange = (row) => (currentRow.value = row || null);
-const handleRowClick = (row) => (currentRow.value = row);
+// 打开新增弹窗
 const openAdd = () => {
+  if (validateReadonly()) return;
   dialog.title = "新增";
-  dialog.editId = "";
-  resetDialog();
+  Object.assign(form, emptyForm);
   dialog.visible = true;
 };
+// 打开编辑弹窗
 const openEdit = (row) => {
+  if (validateReadonly()) return;
+  currentRow.value = row;
   dialog.title = "编辑";
-  dialog.editId = row.id;
-  Object.assign(dialog.form, row);
+  Object.assign(form, row);
   dialog.visible = true;
 };
-const saveDialog = () => {
-  if (!dialog.form.code || !dialog.form.name) return ElMessage.warning("请填写编码和名称");
-  const isEdit = Boolean(dialog.editId);
-  if (isEdit)
-    Object.assign(
-      activeList.value.find((item) => item.id === dialog.editId),
-      dialog.form
-    );
-  else activeList.value.push({ id: `${activeType.value}-${Date.now()}`, ...dialog.form });
-  dialog.visible = false;
-  ElMessage.success(isEdit ? "修改成功" : "新增成功");
+// 校验并保存字典项
+const saveDialog = async () => {
+  if (validateReadonly()) return;
+  try {
+    await formRef.value?.validate?.();
+    const payload = { ...form, type: activeType.value, typeName: activeConfig.value.name };
+    const res = form.id ? await updateUser(payload) : await addDict(payload);
+    if (res.code == "200") {
+      dialog.visible = false;
+      ElMessage.success(form.id ? "编辑成功" : "新增成功");
+      refreshTable();
+    }
+  } catch (e) {}
 };
-const changeStatus = (enabled) => {
-  if (!currentRow.value) return;
-  currentRow.value.enabled = enabled;
-  ElMessage.success(`${enabled ? "启用" : "停用"}成功`);
+// 使用字典编辑接口更新当前行状态
+const changeStatus = async (enabled) => {
+  if (!currentRow.value || validateReadonly()) return;
+  const res = await updateUser({ ...currentRow.value, status: enabled ? 1 : 0 });
+  if (res.code == "200") {
+    currentRow.value = null;
+    ElMessage.success(`${enabled ? "启用" : "停用"}成功`);
+    refreshTable();
+  }
 };
-const removeRow = (row) =>
-  ElMessageBox.confirm(`确认删除“${row.name}”吗？`, "提示", { type: "warning", confirmButtonText: "确认", cancelButtonText: "取消" })
-    .then(() => {
-      dictionaryData[activeType.value] = activeList.value.filter((item) => item.id !== row.id);
-      if (currentRow.value?.id === row.id) currentRow.value = null;
+// 删除当前字典项
+const removeRow = async (row) => {
+  if (validateReadonly()) return;
+  try {
+    await ElMessageBox.confirm(`确认删除“${row.name}”吗？`, "提示", { type: "warning", confirmButtonText: "确认", cancelButtonText: "取消" });
+    const res = await deleteUser({ id: row.id });
+    if (res.code == "200") {
+      currentRow.value = null;
       ElMessage.success("删除成功");
-    })
-    .catch(() => {});
+      refreshTable(true);
+    }
+  } catch (e) {}
+};
+
+onMounted(getDictionaryTypes);
 </script>
 
 <style scoped lang="scss">
@@ -238,8 +232,5 @@ const removeRow = (row) =>
 .dictionary-menu__item.is-active {
   background: #b5c7ff;
   color: #1f4c82;
-}
-.dictionary-form {
-  padding: 22px 48px 16px;
 }
 </style>
