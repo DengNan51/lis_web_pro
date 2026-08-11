@@ -68,8 +68,8 @@
               <span>未外送 {{ getPackageUndeliveredCount(packageItem) }}</span>
             </div>
             <div class="package-card-actions">
-              <el-button v-if="packageItem.sendStatusName != '已外送'" class="w-[88px]" @click.stop="handleCancelPack(packageItem.packageNo)">取消打包</el-button>
-              <el-button v-if="packageItem.sendStatusName != '已外送'" type="primary" class="w-[102px]" @click.stop="handleOutboundOnePackage(packageItem.packageNo)">外送</el-button>
+              <el-button v-if="packageItem.sendStatus == 0" class="w-[88px]" @click.stop="handleCancelPack(packageItem.packageNo)">取消打包</el-button>
+              <el-button v-if="packageItem.sendStatus == 0" type="primary" class="w-[102px]" @click.stop="handleOutboundOnePackage(packageItem.packageNo)">外送</el-button>
             </div>
           </div>
           <div v-if="!packageList.length" class="h-[150px] w-full flex items-center justify-center text-[14px] text-[rgba(0,0,0,0.4)]">暂无包裹</div>
