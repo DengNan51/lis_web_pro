@@ -281,19 +281,10 @@ const handlePackageSelection = (packageItem, checked) => {
   });
 };
 
-// 根据所选样本生成签收或分发参数
+// 根据所选样本生成签收参数
 const getActionParams = (rows) => {
-  const targetMap = new Map();
-  rows.forEach((row) => {
-    if (row.packageNo) {
-      targetMap.set(`packageNo-${row.packageNo}`, { packageNo: row.packageNo });
-      return;
-    }
-    if (row.deliveryId) {
-      targetMap.set(`deliveryId-${row.deliveryId}`, { deliveryId: row.deliveryId });
-    }
-  });
-  return Array.from(targetMap.values());
+  const deliveryIds = Array.from(new Set(rows.map((row) => row.deliveryId).filter((deliveryId) => deliveryId)));
+  return { deliveryIds: deliveryIds };
 };
 
 // 确认签收当前勾选样本
@@ -303,15 +294,11 @@ const handleConfirmSign = async () => {
     return;
   }
   const params = getActionParams(selectedSampleRows.value);
-  if (!params.length) {
+  if (!params.deliveryIds.length) {
     ElMessage.warning("所选样本缺少可签收标识");
     return;
   }
-  await Promise.all(
-    params.map((item) => {
-      return ybws_receiveSave(item);
-    })
-  );
+  await ybws_receiveSave(params);
   ElMessage.success("签收成功");
   handleSearch();
 };
@@ -370,7 +357,13 @@ const handleSignPackage = async (packageNo) => {
   if (!packageNo) {
     return;
   }
-  await ybws_receiveSave({ packageNo: packageNo });
+  const packageItem = packageList.value.find((item) => item.packageNo == packageNo);
+  const deliveryIds = Array.from(new Set(packageItem?.ids.map((item) => item.deliveryId).filter((deliveryId) => deliveryId)));
+  if (!deliveryIds.length) {
+    ElMessage.warning("包裹缺少可签收标识");
+    return;
+  }
+  await ybws_receiveSave({ deliveryIds: deliveryIds });
   ElMessage.success("签收成功");
   handleSearch();
 };

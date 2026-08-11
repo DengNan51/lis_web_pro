@@ -18,19 +18,10 @@ const columns = [
   { prop: "packageNo", label: "包裹号", minWidth: 140 }
 ];
 
-// 根据接口 DTO 生成分发提交参数
+// 根据所选样本生成分发参数
 const dispatchParams = computed(() => {
-  const targetMap = new Map();
-  distributionData.value.forEach((item) => {
-    if (item.packageNo) {
-      targetMap.set(`packageNo-${item.packageNo}`, { packageNo: item.packageNo });
-      return;
-    }
-    if (item.deliveryId) {
-      targetMap.set(`deliveryId-${item.deliveryId}`, { deliveryId: item.deliveryId });
-    }
-  });
-  return Array.from(targetMap.values());
+  const deliveryIds = Array.from(new Set(distributionData.value.map((item) => item.deliveryId).filter((deliveryId) => deliveryId)));
+  return { deliveryIds: deliveryIds };
 });
 
 // 打开手动分发弹窗并展示当前选中的样本
@@ -47,17 +38,13 @@ const handleClose = () => {
 
 // 确认分发
 const handleConfirm = async () => {
-  if (!dispatchParams.value.length) {
+  if (!dispatchParams.value.deliveryIds.length) {
     ElMessage.warning("所选样本缺少可分发标识");
     return;
   }
   loading.value = true;
   try {
-    await Promise.all(
-      dispatchParams.value.map((item) => {
-        return ybws_dispatch(item);
-      })
-    );
+    await ybws_dispatch(dispatchParams.value);
     ElMessage.success("分发成功");
     visible.value = false;
     emits("saved");
@@ -72,7 +59,7 @@ defineExpose({ open });
 
 <template>
   <el-dialog v-model="visible" title="手动分发" width="1000px" :close-on-click-modal="false" @close="handleClose">
-    <div class="mb-4 text-[14px] text-[rgba(0,0,0,0.6)]">本次将按包裹号分发；缺少包裹号时按外送单ID分发。</div>
+    <div class="mb-4 text-[14px] text-[rgba(0,0,0,0.6)]">本次将按所选样本分发。</div>
     <div class="h-[400px]">
       <ShowTable :columns="columns" :data="distributionData" :is-loading="true" :highlight-current-row="false" :pagination-is-show="false" :index-type="true" />
     </div>
