@@ -41,7 +41,7 @@
       <div class="flex-1 overflow-hidden">
         <ShowTable ref="tableRef" class="ybws-table h-full" :columns="receiveColumns" :pagination-is-show="true" :indexType="false" :isShowSelection="true" :selectionWidth="50" :is-loading="true" :get-list-api="getListApi" @handleSelectionChange="handleSelectionChange">
           <template #sendStatusName="{ row }">
-            <span :class="row.sendStatusName == '已签收' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ row.sendStatusName }}</span>
+            <span :class="row.sendStatus == 3 ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ row.sendStatusName }}</span>
           </template>
           <template #urgentFlag="{ row }">
             <el-tag v-if="row.urgentFlag == 1" type="danger" effect="dark" size="small">急</el-tag>
@@ -55,22 +55,17 @@
           <span class="text-[16px] font-[600] leading-[24px] text-[rgba(0,0,0,0.9)]">包裹列表 ({{ packageList.length }})</span>
         </div>
         <div class="package-list">
-          <div
-            v-for="packageItem in packageList"
-            :key="packageItem.packageNo"
-            :class="['package-card', { 'package-card-selected': selectedPackageNo == packageItem.packageNo }]"
-            @click="handlePackageClick(packageItem)"
-          >
+          <div v-for="packageItem in packageList" :key="packageItem.packageNo" :class="['package-card', { 'package-card-selected': selectedPackageNo == packageItem.packageNo }]" @click="handlePackageClick(packageItem)">
             <div class="package-card-header">
               <el-checkbox :model-value="packageCheckedMap[packageItem.packageNo]" @click.stop @change="handlePackageSelection(packageItem, $event)">{{ packageItem.packageNo }}</el-checkbox>
-              <span :class="packageItem.statusName == '已签收' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ packageItem.statusName }}</span>
+              <span :class="packageItem.sendStatus == 3 ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ packageItem.sendStatusName }}</span>
             </div>
             <div class="package-count">
               <span>总数 {{ packageItem.totalCount }}</span>
               <span>未签收 {{ getPackageUnsignedCount(packageItem) }}</span>
             </div>
             <div class="package-card-actions">
-              <el-button type="primary" class="w-[102px]" :disabled="packageItem.statusName == '已签收'" @click="handleSignPackage(packageItem.packageNo)">签收</el-button>
+              <el-button type="primary" class="w-[102px]" :disabled="packageItem.sendStatus == 3" @click="handleSignPackage(packageItem.packageNo)">签收</el-button>
             </div>
           </div>
           <div v-if="!packageList.length" class="h-[150px] w-full flex items-center justify-center text-[14px] text-[rgba(0,0,0,0.4)]">暂无包裹</div>
@@ -205,7 +200,6 @@ const syncPackageSamples = () => {
   packageList.value = packageData.value.map((item) => {
     return {
       ...item,
-      statusName: item.sendStatusName,
       samples: sampleRows.value.filter((sampleItem) => item.ids.some((idItem) => idItem.applyId == sampleItem.labApplyId && idItem.deliveryId == sampleItem.deliveryId))
     };
   });

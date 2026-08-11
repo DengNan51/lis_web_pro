@@ -39,7 +39,7 @@
       <div class="flex-1 overflow-hidden">
         <ShowTable ref="tableRef" class="ybws-table h-full" :columns="sampleColumns" :pagination-is-show="true" :indexType="false" :isShowSelection="true" :selectionWidth="50" :is-loading="true" :get-list-api="getListApi" @handleSelectionChange="handleSelectionChange">
           <template #sendStatusName="{ row }">
-            <span :class="row.sendStatusName == '已外送' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ row.sendStatusName }}</span>
+            <span :class="row.sendStatus == 1 ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ row.sendStatusName }}</span>
           </template>
           <template #urgentFlag="{ row }">
             <el-tag v-if="row.urgentFlag == 1" type="danger" effect="dark" size="small">急</el-tag>
@@ -61,7 +61,8 @@
           >
             <div class="package-card-header">
               <el-checkbox v-model="packageItem.checked" @click.stop @change="handlePackageSelection(packageItem, $event)">{{ packageItem.packageNo }}</el-checkbox>
-              <span :class="packageItem.sendStatusName == '已外送' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ packageItem.sendStatusName }}</span>
+              <!-- 包裹所有状态的显示 -->
+              <span :class="packageItem.sendStatus == 1 ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ packageItem.sendStatusName }}</span>
             </div>
             <div class="package-count">
               <span>总数 {{ packageItem.totalCount }}</span>
@@ -292,7 +293,7 @@ const handleOutbound = () => {
     ElMessage.warning("请选择要外送的样本");
     return;
   }
-  if (selectedSampleRows.value.some((row) => row.sendStatusName == "已外送")) {
+  if (selectedSampleRows.value.some((row) => row.sendStatus == 1)) {
     ElMessage.warning("请选择未外送的样本");
     return;
   }
@@ -311,7 +312,7 @@ const handleCancelDelivery = async () => {
     ElMessage.warning("请选择要取消外送的样本");
     return;
   }
-  if (selectedSampleRows.value.some((row) => row.sendStatusName != "已外送")) {
+  if (selectedSampleRows.value.some((row) => row.sendStatus != 1)) {
     ElMessage.warning("请选择已外送的样本");
     return;
   }
@@ -389,7 +390,7 @@ const handleViewDeliveryOrder = () => {
     ElMessage.warning("查看运送单只能选择一条样本");
     return;
   }
-  if (selectedSampleRows.value[0].sendStatusName != "已外送") {
+  if (selectedSampleRows.value[0].sendStatus != 1) {
     ElMessage.warning("只有已外送的样本才能查看运送单");
     return;
   }
@@ -449,7 +450,7 @@ const handleReturnSample = () => {
 // 确认后取消指定包裹的打包状态
 const handleCancelPack = async (packageNo) => {
   const packageItem = packageList.value.find((item) => item.packageNo == packageNo);
-  if (packageItem.sendStatusName == "已外送") {
+  if (packageItem.sendStatus == 1) {
     ElMessage.warning("已外送的包裹不能取消打包");
     return;
   }
@@ -477,7 +478,7 @@ const handleOutboundOnePackage = (packageNo) => {
   if (!targetPackage) {
     return;
   }
-  if (targetPackage.sendStatusName == "已外送") {
+  if (targetPackage.sendStatus == 1) {
     ElMessage.warning("已外送的包裹不能重复外送");
     return;
   }
