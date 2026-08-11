@@ -32,6 +32,16 @@
       </div>
 
       <div class="flex items-center">
+        <span class="text-sm text-gray-600 flex-shrink-0">送检机构</span>
+        <searchSelectVal v-model="query.externalOrgId" placeholder="请选择送检机构" :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="!w-[150px] ml-2" />
+      </div>
+
+      <div class="flex items-center">
+        <span class="text-sm text-gray-600 flex-shrink-0">检测机构</span>
+        <searchSelectVal v-model="query.inspectionOrgId" placeholder="请选择检测机构" :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="!w-[150px] ml-2" />
+      </div>
+
+      <div class="flex items-center">
         <span class="text-sm text-gray-600">科室</span>
         <el-select v-model="query.applyDeptId" placeholder="请选择科室" class="w-[150px] ml-2" clearable>
           <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
@@ -167,9 +177,11 @@ import ShowTable from "@/components/showTable/index.vue";
 import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 import { useBusinessPermission } from "@/hooks/useDicts";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
 import LzrzDialog from "./components/lzrz_dialog.vue";
 import { getLabApplyItemDetail, getSampleList, getTatMonitorNode } from "@/api/server/bgsz/bgsz.js";
+import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 import ImagePrint from "@/components/ImagePrint/index.vue";
 
 const labApplyId = ref();
@@ -201,6 +213,8 @@ const query = ref({
   barCode: "",
   dateType: "",
   dateRange: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认最近3天
+  externalOrgId: "",
+  inspectionOrgId: "",
   applyDeptId: "",
   keyword: "",
   isPrinted: "",
@@ -232,6 +246,8 @@ const columns = [
   { prop: "acceptTime", label: "核收时间", minWidth: 160 }, // 对应 acceptTime
   { prop: "inspectionTime", label: "检验时间", minWidth: 160 }, // 对应 inspectionTime
   { prop: "inspectTime", label: "送检时间", minWidth: 160 }, // 对应 inspectTime
+  { prop: "externalOrgName", label: "送检机构", minWidth: 160 }, // 对应 externalOrgName
+  { prop: "inspectionOrgName", label: "检测机构", minWidth: 160 }, // 对应 inspectionOrgName
   { prop: "orderTime", label: "申请时间", minWidth: 160 }, // 申请时间 对应 orderTime
   { prop: "applyDeptName", label: "申请科室", minWidth: 160 }, // 对应 applyDeptName
   { prop: "applyUserName", label: "申请医生", minWidth: 160 }, // 对应 applyUserName
@@ -395,6 +411,8 @@ const handleReset = () => {
     barCode: "",
     dateType: "",
     dateRange: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认最近3天
+    externalOrgId: "",
+    inspectionOrgId: "",
     applyDeptId: "",
     keyword: "",
     isPrinted: "",
