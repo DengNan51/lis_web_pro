@@ -216,7 +216,7 @@ const getSaveParams = () => {
     dtos: packageList.value.map((packageItem) => {
       return {
         packageNo: packageItem.packageNo,
-        sendOrgId: packageItem.deliveryInfo.sendOrgId,
+        receiveOrgId: packageItem.deliveryInfo.receiveOrgId,
         deliveryWay: packageItem.deliveryInfo.deliveryWay,
         deliveryCompany: packageItem.deliveryInfo.deliveryCompany,
         deliveryCode: packageItem.deliveryInfo.deliveryCode

@@ -104,7 +104,7 @@ const getListApi = async () => {
     barCode: queryForm.value.keyword,
     startTime: queryForm.value.dateRange[0],
     endTime: queryForm.value.dateRange[1],
-    sendOrgId: queryForm.value.inspectOrgCode,
+    receiveOrgId: queryForm.value.inspectOrgCode,
     isSend: 2
   });
   sampleNumMap.value = response.data.sampleNumMap;

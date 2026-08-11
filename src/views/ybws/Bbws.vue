@@ -206,7 +206,7 @@ const getQueryParams = () => {
     startTime: queryForm.value.dateRange?.[0],
     endTime: queryForm.value.dateRange?.[1],
     isSend: queryForm.value.deliveryStatus,
-    sendOrgId: queryForm.value.inspectOrgCode
+    receiveOrgId: queryForm.value.inspectOrgCode
   };
 };
 
