@@ -165,7 +165,7 @@ const sampleColumns = ref([
   { prop: "inspectUserName", label: "送检人", width: 98 },
   { prop: "deliveryTime", label: "外送时间", width: 150 },
   { prop: "sendOrgName", label: "检测机构", width: 98 },
-  { prop: "deliverySignUserId", label: "外送签收人", width: 98 },
+  { prop: "deliverySignUserName", label: "外送签收人", width: 98 },
   { prop: "deliverySignTime", label: "外送签收时间", width: 150 },
   { prop: "sampleTime", label: "采样时间", width: 150 },
   { prop: "sampleUserName", label: "采样员", width: 98 },
