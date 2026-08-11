@@ -358,12 +358,8 @@ const handleSignPackage = async (packageNo) => {
     return;
   }
   const packageItem = packageList.value.find((item) => item.packageNo == packageNo);
-  const deliveryIds = Array.from(new Set(packageItem?.ids.map((item) => item.deliveryId).filter((deliveryId) => deliveryId)));
-  if (!deliveryIds.length) {
-    ElMessage.warning("包裹缺少可签收标识");
-    return;
-  }
-  await ybws_receiveSave({ deliveryIds: deliveryIds });
+  const deliveryIds = Array.from(new Set(packageItem.ids.map((item) => item.deliveryId).filter((deliveryId) => deliveryId)));
+  await ybws_receiveSave({ packageNo: packageNo, deliveryIds: deliveryIds });
   ElMessage.success("签收成功");
   handleSearch();
 };
