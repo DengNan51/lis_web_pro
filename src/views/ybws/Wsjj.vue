@@ -36,8 +36,8 @@
 
       <div class="flex-1 overflow-hidden">
         <ShowTable ref="tableRef" class="ybws-table h-full" :columns="receiveColumns" :pagination-is-show="true" :indexType="false" :isShowSelection="true" :selectionWidth="50" :is-loading="true" :get-list-api="getListApi" @handleSelectionChange="handleSelectionChange">
-          <template #statusName="{ row }">
-            <span :class="row.statusName == '已签收' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ row.statusName }}</span>
+          <template #sendStatusName="{ row }">
+            <span :class="row.sendStatusName == '已签收' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ row.sendStatusName }}</span>
           </template>
           <template #urgentFlag="{ row }">
             <el-tag v-if="row.urgentFlag == 1" type="danger" effect="dark" size="small">急</el-tag>
@@ -117,7 +117,7 @@ const packageData = ref([]);
 const sampleNumMap = ref({});
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 const receiveColumns = ref([
-  { prop: "statusName", label: "状态", width: 95, align: "center" },
+  { prop: "sendStatusName", label: "状态", width: 95, align: "center" },
   { prop: "packageNo", label: "包裹号", width: 150 },
   { prop: "patientName", label: "患者姓名", width: 172 },
   { prop: "patientSexName", label: "性别", width: 88 },
