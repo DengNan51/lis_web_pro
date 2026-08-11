@@ -48,7 +48,7 @@
         </ShowTable>
       </div>
 
-      <div class="h-[192px] flex-shrink-0 mt-[12px] overflow-hidden">
+      <div class=" flex-shrink-0 mt-[12px] overflow-hidden">
         <div class="h-[30px] flex items-center mb-[12px]">
           <span class="text-[16px] font-[600] leading-[24px] text-[rgba(0,0,0,0.9)]">包裹列表 ({{ packageList.length }})</span>
         </div>
@@ -115,9 +115,10 @@ import { getPrintConfigApi } from "@/api/server/print";
 import PdfPrintProvider from "@/components/PdfPrintProvider/index.vue";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 
-// 获取当天查询时间范围
+// 获取最近一周查询时间范围
 const getDefaultDateRange = () => {
-  return [dayjs().format("YYYY-MM-DD"), dayjs().format("YYYY-MM-DD")];
+  const today = dayjs();
+  return [today.subtract(6, "day").format("YYYY-MM-DD"), today.format("YYYY-MM-DD")];
 };
 
 const queryForm = ref({
@@ -338,15 +339,11 @@ const handleCancelDelivery = async () => {
   } catch {
     return;
   }
-  await Promise.all(
-    deliveryRows.map((row) => {
-      return ybws_cancelDelivery({
-        applyId: row.labApplyId,
-        deliveryId: row.deliveryId,
-        cancelReason: cancelReason
-      });
-    })
-  );
+  // 按最新接口文档批量提交外送单ID
+  await ybws_cancelDelivery({
+    deliveryIds: deliveryRows.map((row) => row.deliveryId),
+    cancelReason: cancelReason
+  });
   refreshLists();
 };
 
@@ -558,7 +555,6 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 38px;
   flex-shrink: 0;
   margin-top: 12px;
   overflow-x: auto;

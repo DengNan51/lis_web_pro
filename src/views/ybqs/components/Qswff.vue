@@ -55,6 +55,19 @@
           <el-tag type="danger" effect="dark" v-if="row.urgentFlag">急</el-tag>
           <span v-else></span>
         </template>
+        <template #labApplyItems="{ row }">
+          <el-tooltip placement="top-start" trigger="hover" :popper-style="{ width: '300px' }" popper-class="ybqs-lab-apply-items-popover">
+            <span class="block truncate">{{ row.labApplyItems }}</span>
+            <template #content>
+              <div class="flex flex-col gap-[4px]">
+                <div v-for="(item, index) in row.labApplyItemPrices" :key="`${item.itemHisName}-${index}`" class="w-full flex items-center justify-between gap-[16px]">
+                  <div>医嘱项目：{{ item.itemHisName }}</div>
+                  <div class="shrink-0 ml-3">金额：{{ item.amount }}</div>
+                </div>
+              </div>
+            </template>
+          </el-tooltip>
+        </template>
       </ShowTable>
     </div>
 
@@ -142,7 +155,7 @@ const columns = [
   { prop: "sampleTubeName", label: "分管类型", minWidth: 100,showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
   { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
-  { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: false },
   { prop: "statusName", label: "样本状态", minWidth: 100 },
   { prop: "inspectTime", label: "送检时间", minWidth: 160 },
   { prop: "externalOrgName", label: "送检机构", minWidth: 120 },
@@ -327,6 +340,11 @@ onMounted(() => {
 </script>
 
 <style scoped lang="scss">
+/* 医嘱项目内容未超出时不显示多余滚动条 */
+:deep(.ybqs-lab-apply-items-popover) {
+  overflow: visible;
+}
+
 /* 签收失败标签点击效果 */
 .cursor-pointer {
   cursor: pointer;

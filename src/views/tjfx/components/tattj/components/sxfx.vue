@@ -4,6 +4,7 @@ import { ElMessage } from "element-plus";
 import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 import { useDicts } from "@/hooks/useDicts";
 import { tat_monitor_time_node_api } from "@/api/server/tjfx";
 import { getCurrentUserCheckGroup } from "@/api/server/ybjy/ybjy_left_yb";
@@ -286,9 +287,7 @@ onMounted(() => {
 
         <div class="tat-field tat-field-fluid">
           <span class="tat-label">科室</span>
-          <el-select v-model="query.applyDeptCode" placeholder="全部" class="tat-select" clearable>
-            <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name" :value="item.value" />
-          </el-select>
+          <SelectPinyin v-model="query.applyDeptCode" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="全部" class="tat-select" clearable />
         </div>
       </div>
 

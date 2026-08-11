@@ -26,6 +26,7 @@
               pageKey="pageNum"
               :includeKeyword="true"
               :defaults="[{ id: form.groupId || '', tname: form.groupName || '' }]"
+              @change="handleGroupChange"
             />
           </template>
           <!-- 仪器 -->
@@ -77,8 +78,8 @@
                 <!-- 优先展示 query/page 返回的默认结果提示字段，新增态缺失时再回退 cgjy_046 -->
                 <tr>
                   <td>默认通用报警状态</td>
-                  <td>{{ defaultPositivePromptDescription }}</td>
-                  <td>{{ defaultPositivePromptStatus }}</td>
+                  <td>{{ form.defaultPositivePromptInputDescription }}</td>
+                  <td>{{ form.defaultPositivePromptValue }}</td>
                 </tr>
               </table>
               <el-checkbox v-model="form.enableDefaultPositivePrompt" label="是否启用默认通用报警状态" :true-value="1" :false-value="0" />
@@ -186,9 +187,6 @@ const getEmptyForm = () => ({
 const form = reactive(getEmptyForm());
 
 const qualitativeOptions = ref([]);
-const commonAlertStatus = ref("");
-const commonAlertDescription = ref("");
-
 const alertStatusOptions = ref([
   {
     label: "H",
@@ -216,25 +214,27 @@ const alertStatusOptions = ref([
   }
 ]);
 
-// 默认结果提示展示内容，列表回显优先使用 query/page 返回字段
-const defaultPositivePromptDescription = computed(() => {
-  return form.defaultPositivePromptInputDescription || commonAlertDescription.value;
-});
-
-// 默认结果提示状态，新增态缺失时回退系统参数 cgjy_046
-const defaultPositivePromptStatus = computed(() => {
-  return form.defaultPositivePromptValue || commonAlertStatus.value;
-});
-
 /**
  * 查询 cgjy_046 配置，新增时展示给用户参考
  */
 const fetchCommonAlertSettings = async () => {
+  form.defaultPositivePromptInputDescription = "";
+  form.defaultPositivePromptValue = "";
   const res = await getGroupSystemCodesApi({
-    codes: ["cgjy_046"]
+    codes: ["cgjy_046"],
+    testGroupId: form.groupId
   });
-  commonAlertDescription.value = res.data?.cgjy_046?.inputDescription || "";
-  commonAlertStatus.value = res.data?.cgjy_046?.paramValue || "";
+  form.defaultPositivePromptInputDescription = res.data?.cgjy_046?.inputDescription || "";
+  form.defaultPositivePromptValue = res.data?.cgjy_046?.paramValue || "";
+};
+
+/**
+ * 小组切换后同步名称，并重新获取默认通用报警状态
+ */
+const handleGroupChange = async (val, data) => {
+  form.groupId = val;
+  form.groupName = data?.tname || "";
+  await fetchCommonAlertSettings();
 };
 
 const formConfig = computed(() => [
@@ -295,15 +295,11 @@ const open = async (row) => {
     form.qualitativeAlertList = [{ alertValue: "", alertStatus: "" }];
   }
   visible.value = true;
-  if (row?.id) {
-    commonAlertDescription.value = "";
-    commonAlertStatus.value = "";
+  if (!row?.id) {
+    await fetchCommonAlertSettings();
   }
-
-  await fetchCommonAlertSettings();
   let res = await xmsz_xmckzwh_getQualitative();
   qualitativeOptions.value = res.data || [];
-  console.log("1231");
 };
 
 const handleSave = async () => {
@@ -346,8 +342,6 @@ const handleSave = async () => {
 const handleClose = () => {
   formRef.value?.clearValidate?.();
   Object.assign(form, getEmptyForm());
-  commonAlertDescription.value = "";
-  commonAlertStatus.value = "";
   visible.value = false;
 };
 

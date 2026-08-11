@@ -40,7 +40,7 @@
               clearable
               class="w-[240px]"
               :httpFn="getPrganizationPage"
-              :sendData="{ regionalLabCategory: 1, status: 1 }"
+              :sendData="{ regionalLabCategory: 1, status: 1, excludeCurrent: 1 }"
               label="orgName"
               value="id"
               listName="records"

@@ -17,17 +17,29 @@
         <el-option label="审核日期" value="4"></el-option>
       </el-select>
 
-      <el-date-picker
-        v-model="query.dateRange"
-        type="datetimerange"
-        range-separator="-"
-        start-placeholder="开始日期"
-        end-placeholder="结束日期"
-        value-format="YYYY-MM-DD HH:mm:ss"
-        format="YYYY-MM-DD HH:mm:ss"
-        class="!w-[250px]"
-        :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
-      />
+      <div class="w-[250px]">
+        <el-date-picker
+          v-model="query.dateRange"
+          type="datetimerange"
+          range-separator="-"
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          value-format="YYYY-MM-DD HH:mm:ss"
+          format="YYYY-MM-DD HH:mm:ss"
+          class="!w-[250px]"
+          :default-time="[dayjs().format('YYYY-MM-DD 00:00:00'), dayjs().format('YYYY-MM-DD 23:59:59')]"
+        />
+      </div>
+
+      <div class="flex items-center">
+        <span class="text-sm text-gray-600 flex-shrink-0">送检机构</span>
+        <searchSelectVal v-model="query.externalOrgId" placeholder="请选择送检机构" :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="!w-[150px] ml-2" />
+      </div>
+
+      <div class="flex items-center">
+        <span class="text-sm text-gray-600 flex-shrink-0">检测机构</span>
+        <searchSelectVal v-model="query.inspectionOrgId" placeholder="请选择检测机构" :httpFn="getPrganizationPage" :sendData="{ status: 1 }" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="!w-[150px] ml-2" />
+      </div>
 
       <div class="flex items-center">
         <span class="text-sm text-gray-600">科室</span>
@@ -50,6 +62,13 @@
         </el-select>
       </div>
 
+      <div class="flex items-center">
+        <span class="text-sm text-gray-600">样本状态</span>
+        <el-select v-model="query.status" placeholder="请选择" class="w-[150px] ml-2" clearable value-on-clear="">
+          <el-option v-for="item in fixedDicts.LabApplyStatus" :key="item.value" :label="item.name" :value="item.value" />
+        </el-select>
+      </div>
+
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset" class="!m-0">重置</el-button>
       <el-button @click="handleOpenLzrz" class="!m-0">流转日志</el-button>
@@ -66,6 +85,9 @@
       <div class="h-full w-full flex gap-[12px]">
         <div class="flex-1 min-w-0 h-full">
           <ShowTable ref="tableRef" :indexType="false" :columns="columns" :highlight-current-row="true" :pagination-is-show="true" :get-list-api="getListApi" :is-show-selection="true" :row-style="getRowStyle" @handleSelectionChange="handleSelectionChange" @handleCurrentChange="handleCurrentChange">
+            <template #status="{ row }">
+              <el-tag effect="plain" :type="statusTypeMap[row.status]">{{ row.status }}</el-tag>
+            </template>
             <template #urgentFlag="{ row }">
               <el-tag type="danger" effect="dark" v-if="row.urgentFlag" size="small">急</el-tag>
               <span v-else></span>
@@ -152,12 +174,14 @@
 import { ref, onMounted, computed } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import { useDicts } from "@/hooks/useDicts";
+import { useDicts, useFixedDicts } from "@/hooks/useDicts";
 import dayjs from "dayjs";
 import { useBusinessPermission } from "@/hooks/useDicts";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import LzrzSteps from "@/views/bgsz/components/lzrz-steps.vue";
 import LzrzDialog from "./components/lzrz_dialog.vue";
 import { getLabApplyItemDetail, getSampleList, getTatMonitorNode } from "@/api/server/bgsz/bgsz.js";
+import { getPrganizationPage } from "@/api/server/xtsz/jcsjsz/jggl.js";
 import ImagePrint from "@/components/ImagePrint/index.vue";
 
 const labApplyId = ref();
@@ -177,6 +201,10 @@ const { dicts } = useDicts([
   "gender"
 ]);
 
+const { fixedDicts } = useFixedDicts([
+  "LabApplyStatus" //样本状态枚举
+]);
+
 const tableRef = ref();
 const selectedRows = ref([]);
 const imagePrintRef = ref(); // 图片打印组件引用
@@ -184,13 +212,25 @@ const imagePrintRef = ref(); // 图片打印组件引用
 const query = ref({
   barCode: "",
   dateType: "",
-  dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
+  dateRange: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认最近3天
+  externalOrgId: "",
+  inspectionOrgId: "",
   applyDeptId: "",
   keyword: "",
-  isPrinted: ""
+  isPrinted: "",
+  status: ""
 });
 
+// 报告示踪页面状态标签颜色映射
+const statusTypeMap = {
+  已内送: "warning",
+  审核: "success",
+  检验中: "warning",
+  未采样: "primary"
+};
+
 const columns = [
+  { prop: "status", label: "样本状态", minWidth: 150 }, // 对应 status5
   { prop: "visitNo", label: "就诊号", minWidth: 120 }, // 对应 visitNo
   { prop: "bedNo", label: "床号", minWidth: 100 }, // 对应 bedNo
   { prop: "patientName", label: "姓名", minWidth: 100 }, // 对应 patientName
@@ -201,12 +241,13 @@ const columns = [
   { prop: "barCode", label: "条码号", minWidth: 140 }, // 对应 barCode
   { prop: "urgentFlag", label: "急", minWidth: 90 }, // 对应 urgentFlag（加急标识）
   { prop: "labApplyItem", label: "申请项目", minWidth: 150, showOverflowTooltip: true }, // 对应 labApplyItem
-  { prop: "status", label: "样本状态", minWidth: 100 }, // 对应 status5
   { prop: "testGroupName", label: "检验组", minWidth: 100 }, //
   { prop: "finalReviewTime", label: "报告时间", minWidth: 160 }, // 对应 finalReviewTime
   { prop: "acceptTime", label: "核收时间", minWidth: 160 }, // 对应 acceptTime
   { prop: "inspectionTime", label: "检验时间", minWidth: 160 }, // 对应 inspectionTime
   { prop: "inspectTime", label: "送检时间", minWidth: 160 }, // 对应 inspectTime
+  { prop: "externalOrgName", label: "送检机构", minWidth: 160 }, // 对应 externalOrgName
+  { prop: "inspectionOrgName", label: "检测机构", minWidth: 160 }, // 对应 inspectionOrgName
   { prop: "orderTime", label: "申请时间", minWidth: 160 }, // 申请时间 对应 orderTime
   { prop: "applyDeptName", label: "申请科室", minWidth: 160 }, // 对应 applyDeptName
   { prop: "applyUserName", label: "申请医生", minWidth: 160 }, // 对应 applyUserName
@@ -369,10 +410,13 @@ const handleReset = () => {
   Object.assign(query.value, {
     barCode: "",
     dateType: "",
-    dateRange: [dayjs().format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认当天
+    dateRange: [dayjs().subtract(2, "day").format("YYYY-MM-DD 00:00:00"), dayjs().format("YYYY-MM-DD 23:59:59")], //默认最近3天
+    externalOrgId: "",
+    inspectionOrgId: "",
     applyDeptId: "",
     keyword: "",
-    isPrinted: ""
+    isPrinted: "",
+    status: ""
   });
   handleSearch();
 };

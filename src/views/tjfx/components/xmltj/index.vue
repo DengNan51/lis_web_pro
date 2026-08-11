@@ -21,10 +21,7 @@
                 </el-select>
 
                 <span class="text-sm text-gray-600">申请科室</span>
-                <el-select v-model="query.applyDeptCode" placeholder="请选择申请科室" class="w-[350px]" clearable>
-                    <el-option v-for="(item, index) in dicts.dept" :key="index" :label="item.name"
-                        :value="item.value" />
-                </el-select>
+                <SelectPinyin v-model="query.applyDeptCode" :options="dicts.dept" labelKey="name" valueKey="value" placeholder="请选择申请科室" class="w-[350px]" clearable />
 
                 <span class="text-sm text-gray-600">项目名称</span>
                 <el-input v-model="query.itemName" placeholder="请输入项目名称" class="w-[450px]" clearable @keyup.enter="handleSearch">
@@ -57,6 +54,7 @@ import { reactive, ref, nextTick, onMounted, computed } from "vue";
 import { project_count_stat_api, constant_api, project_count_stat_export_api } from "@/api/server/tjfx"
 import { saveAs } from "file-saver";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import SelectPinyin from "@/components/selectPinyin/selectPinyin.vue";
 
 const { dicts } = useDicts([
     "visitType", //就诊类型

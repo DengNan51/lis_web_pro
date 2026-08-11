@@ -411,6 +411,8 @@ const handleGroupChange = (groupData) => {
 
   showGraphInfo.value = groupData.graphicFlag == 1;
 
+  // 清空表格内部保留的勾选状态，避免旧分组的选中数据带入新分组
+  leftCompRef.value?.clearCurrentSelectionState?.();
   leftCompRef.value?.clearBaseForm();
 };
 

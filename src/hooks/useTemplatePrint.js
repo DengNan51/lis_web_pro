@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { ElMessage, ElLoading } from 'element-plus'
 import { getPrintConfigApi } from "@/api/server/print"
+import { buildDataSetSearchParams } from '@/components/templatePrint/composables/dataSetQueryParams.js'
 
 /**
  * 模板打印 Hook
@@ -149,6 +150,7 @@ export function useTemplatePrint() {
      * @param {Boolean} options.showPrintBtn        - 是否显示打印按钮，默认 true
      * @param {Boolean} options.silent              - 是否静默模式（不显示弹窗），默认 false
      * @param {String}  options.silentAction        - 静默行为：'print' 自动调起浏览器打印 | 'upload' 只截图上传，默认 'print'
+     * @param {Boolean} options.uploadPrintRecord   - 是否上传打印记录，默认 true
      * @param {Boolean} options.uploadPushHis       - 上传成功后是否回传 HIS，默认 true
      * @param {Object}  options.searchParams        - 额外的查询参数，会传递给 getDataSetData
      */
@@ -166,6 +168,7 @@ export function useTemplatePrint() {
             showPrintBtn = true,
             silent = false,         // 是否静默模式
             silentAction = 'print', // 静默行为：'print' | 'upload'
+            uploadPrintRecord = true, // 是否上传打印记录
             uploadPushHis = true,   // 上传成功后是否回传 HIS
             searchParams = {}       // 额外的查询参数
         } = options
@@ -238,6 +241,8 @@ export function useTemplatePrint() {
             }
 
             // 3. 打开模板打印弹窗，静默上传场景会返回上传接口响应。
+            const rowBarCode = Array.isArray(rowData) ? rowData[0]?.barCode : rowData?.barCode
+            const requestSearchParams = buildDataSetSearchParams(searchParams, rowBarCode)
             const openResult = await templatePrintRef.value.open({
                 projectCode: config.projectCode,
                 token: config.token,
@@ -247,15 +252,13 @@ export function useTemplatePrint() {
                 showPrintBtn,
                 silent,        // 透传静默模式
                 silentAction,  // 透传静默行为
+                uploadPrintRecord, // 透传打印记录上传设置
                 uploadPushHis  // 透传上传后回传 HIS 设置
             }, {
                 templateGroups,  // 传入按模板分组的数据
                 // 保留原始行数据的第一个 id（用于兼容旧逻辑）
                 id: Array.isArray(rowData) ? rowData[0]?.id : rowData?.id,
-                searchParams: {
-                    ...searchParams,
-                    barCode: Array.isArray(rowData) ? rowData[0]?.barCode : rowData?.barCode,
-                }   // 透传额外的查询参数
+                searchParams: requestSearchParams
             })
 
             if (silent) {
