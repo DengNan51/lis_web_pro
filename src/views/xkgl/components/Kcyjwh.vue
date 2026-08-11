@@ -9,7 +9,7 @@
       <div class="flex items-center gap-[12px]">
         <span class="text-[14px] text-[#303133]">血液大类</span>
         <el-select v-model="query.bloodCategory" placeholder="请选择" clearable class="!w-[150px]">
-          <el-option v-for="item in bloodCategoryOptions" :key="item" :label="item" :value="item" />
+          <el-option v-for="item in dicts.blood_category" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
         <el-input v-model="query.keyword" placeholder="请输入血液品种/简称/编码" clearable class="!w-[220px]" />
       </div>
@@ -51,22 +51,30 @@
         <el-row :gutter="28">
           <el-col :span="12">
             <el-form-item label="血液品种" required>
-              <el-select v-model="dialog.form.bloodProduct" placeholder="请选择"><el-option v-for="item in bloodProductOptions" :key="item" :label="item" :value="item" /></el-select>
+              <el-select v-model="dialog.form.bloodProductId" placeholder="请选择">
+                <el-option v-for="item in dicts.blood_product" :key="item.value" :label="item.name" :value="item.value" />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="单位" required>
-              <el-select v-model="dialog.form.unit" placeholder="请选择"><el-option v-for="item in unitOptions" :key="item" :label="item" :value="item" /></el-select>
+              <el-select v-model="dialog.form.unit" placeholder="请选择">
+                <el-option v-for="item in dicts.blood_product_unit" :key="item.value" :label="item.name" :value="item.value" />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="ABO血型" required>
-              <el-select v-model="dialog.form.aboType" placeholder="请选择"><el-option v-for="item in aboOptions" :key="item" :label="item" :value="item" /></el-select>
+              <el-select v-model="dialog.form.aboType" placeholder="请选择">
+                <el-option v-for="item in dicts.blood_abo_type" :key="item.value" :label="item.name" :value="item.value" />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
             <el-form-item label="RhD血型" required>
-              <el-select v-model="dialog.form.rhdType" placeholder="请选择"><el-option v-for="item in rhdOptions" :key="item" :label="item" :value="item" /></el-select>
+              <el-select v-model="dialog.form.rhdType" placeholder="请选择">
+                <el-option v-for="item in dicts.blood_rhd_type" :key="item.value" :label="item.name" :value="item.value" />
+              </el-select>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -89,31 +97,46 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from "vue";
+import { onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { useDicts } from "@/hooks/useDicts";
+import {
+  deleteInventoryAlert,
+  disableInventoryAlerts,
+  enableInventoryAlerts,
+  getInventoryAlertPage,
+  saveOrUpdateInventoryAlert
+} from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 
 const tableRef = ref();
 const selectedRows = ref([]);
 const query = reactive({ bloodCategory: "", keyword: "" });
-const bloodCategoryOptions = ["红细胞", "血浆", "血小板", "冷沉淀", "自体血"];
-const bloodProductOptions = ["辐照悬浮去白细胞红细胞", "去白细胞悬浮红细胞", "滤白悬浮红细胞", "洗涤红细胞", "冰冻解冻去甘油红细胞", "解冻红细胞"];
-const unitOptions = ["U", "ML", "治疗量"];
-const aboOptions = ["A型", "B型", "AB型", "O型"];
-const rhdOptions = ["阳性", "阴性"];
-const EMPTY_FORM = () => ({ bloodProduct: "", unit: "", aboType: "", rhdType: "", warningValue: "", remindValue: "", enabled: false });
+const { dicts } = useDicts(["blood_category", "blood_product", "blood_abo_type", "blood_rhd_type", "blood_product_unit"]);
+const EMPTY_FORM = () => ({ bloodProductId: "", unit: "", aboType: "", rhdType: "", warningValue: "", remindValue: "", enabled: false });
 const dialog = reactive({ visible: false, title: "新增", editId: "", form: EMPTY_FORM() });
-const tableList = ref([
-  { id: 1, bloodProduct: "辐照悬浮去白细胞红细胞", bloodCategory: "红细胞", aboType: "AB型", rhdType: "阳性", warningValue: "2", remindValue: "10", unit: "U", enabled: true },
-  { id: 2, bloodProduct: "去白细胞悬浮红细胞", bloodCategory: "红细胞", aboType: "A型", rhdType: "阳性", warningValue: "2", remindValue: "", unit: "U", enabled: false },
-  { id: 3, bloodProduct: "滤白悬浮红细胞", bloodCategory: "红细胞", aboType: "B型", rhdType: "阳性", warningValue: "2", remindValue: "", unit: "U", enabled: true },
-  { id: 4, bloodProduct: "洗涤红细胞", bloodCategory: "红细胞", aboType: "O型", rhdType: "阳性", warningValue: "2", remindValue: "", unit: "U", enabled: true },
-  { id: 5, bloodProduct: "冰冻解冻去甘油红细胞", bloodCategory: "红细胞", aboType: "O型", rhdType: "阴性", warningValue: "2", remindValue: "", unit: "U", enabled: true },
-  { id: 6, bloodProduct: "解冻红细胞", bloodCategory: "红细胞", aboType: "O型", rhdType: "阴性", warningValue: "2", remindValue: "", unit: "U", enabled: true }
-]);
-const filteredTableList = computed(() => {
-  const keyword = query.keyword.trim().toLowerCase();
-  return tableList.value.filter((item) => (!query.bloodCategory || item.bloodCategory === query.bloodCategory) && (!keyword || [item.bloodProduct, item.aboType, item.rhdType].some((value) => value.toLowerCase().includes(keyword))));
+const tableList = ref([]);
+const total = ref(0);
+const filteredTableList = tableList;
+const normalizeRow = (row) => ({
+  ...row,
+  bloodProduct: row.bloodProduct || row.bloodProductName || row.productName || "",
+  warningValue: row.alertValue,
+  remindValue: row.reminderValue,
+  enabled: Number(row.status) === 1
 });
+const loadTable = async () => {
+  const res = await getInventoryAlertPage({ pageNum: 1, pageSize: 20, ...query });
+  tableList.value = (res.data?.records || []).map(normalizeRow);
+  total.value = res.data?.total || 0;
+};
+let queryTimer;
+watch(
+  () => [query.bloodCategory, query.keyword],
+  () => {
+    clearTimeout(queryTimer);
+    queryTimer = setTimeout(loadTable, 300);
+  }
+);
 const handleSelectionChange = (rows) => (selectedRows.value = rows);
 const openAdd = () => {
   dialog.title = "新增";
@@ -124,50 +147,58 @@ const openAdd = () => {
 const openEdit = (row) => {
   dialog.title = "编辑";
   dialog.editId = row.id;
-  Object.assign(dialog.form, EMPTY_FORM(), row);
+  Object.assign(dialog.form, EMPTY_FORM(), {
+    bloodProductId: row.bloodProductId,
+    unit: row.unit,
+    aboType: row.aboType,
+    rhdType: row.rhdType,
+    warningValue: row.warningValue,
+    remindValue: row.remindValue,
+    enabled: row.enabled
+  });
   dialog.visible = true;
 };
-const handleDialogConfirm = () => {
-  if (!dialog.form.bloodProduct || !dialog.form.unit || !dialog.form.aboType || !dialog.form.rhdType) {
+const handleDialogConfirm = async () => {
+  if (!dialog.form.bloodProductId || !dialog.form.unit || !dialog.form.aboType || !dialog.form.rhdType) {
     ElMessage.warning("请完善必填信息");
     return;
   }
 
   const rowData = {
-    bloodProduct: dialog.form.bloodProduct,
-    bloodCategory: "红细胞",
+    ...(dialog.editId ? { id: dialog.editId } : {}),
+    bloodProductId: dialog.form.bloodProductId,
     aboType: dialog.form.aboType,
     rhdType: dialog.form.rhdType,
-    warningValue: dialog.form.warningValue,
-    remindValue: dialog.form.remindValue,
+    alertValue: Number(dialog.form.warningValue),
+    reminderValue: Number(dialog.form.remindValue),
     unit: dialog.form.unit,
-    enabled: dialog.form.enabled
+    status: dialog.form.enabled ? 1 : 0
   };
-  const isEdit = Boolean(dialog.editId);
-  if (isEdit) {
-    Object.assign(
-      tableList.value.find((item) => item.id === dialog.editId),
-      rowData
-    );
-  } else {
-    tableList.value.push({ id: Date.now(), ...rowData });
-  }
+  await saveOrUpdateInventoryAlert(rowData);
   dialog.visible = false;
-  ElMessage.success(isEdit ? "修改成功" : "新增成功");
+  ElMessage.success(dialog.editId ? "修改成功" : "新增成功");
+  await loadTable();
 };
-const changeStatus = (enabled) => {
+const changeStatus = async (enabled) => {
   if (!selectedRows.value.length) return ElMessage.warning("请先选择库存预警记录");
-  selectedRows.value.forEach((row) => (row.enabled = enabled));
+  const ids = selectedRows.value.map((row) => row.id);
+  await (enabled ? enableInventoryAlerts({ ids }) : disableInventoryAlerts({ ids }));
   ElMessage.success(`${enabled ? "启用" : "停用"}成功`);
   tableRef.value?.clearSelection();
+  await loadTable();
 };
 const removeRow = (row) =>
   ElMessageBox.confirm(`确认删除“${row.bloodProduct}”吗？`, "提示", { type: "warning", confirmButtonText: "确认", cancelButtonText: "取消" })
-    .then(() => {
-      tableList.value = tableList.value.filter((item) => item.id !== row.id);
+    .then(async () => {
+      await deleteInventoryAlert(row.id);
       ElMessage.success("删除成功");
+      await loadTable();
     })
     .catch(() => {});
+onMounted(async () => {
+  await loadTable();
+});
+onBeforeUnmount(() => clearTimeout(queryTimer));
 </script>
 
 <style scoped lang="scss">
