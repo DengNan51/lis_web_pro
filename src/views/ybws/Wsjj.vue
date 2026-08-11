@@ -55,9 +55,14 @@
           <span class="text-[16px] font-[600] leading-[24px] text-[rgba(0,0,0,0.9)]">包裹列表 ({{ packageList.length }})</span>
         </div>
         <div class="package-list">
-          <div class="package-card" v-for="packageItem in packageList" :key="packageItem.packageNo">
+          <div
+            v-for="packageItem in packageList"
+            :key="packageItem.packageNo"
+            :class="['package-card', { 'package-card-selected': selectedPackageNo == packageItem.packageNo }]"
+            @click="handlePackageClick(packageItem)"
+          >
             <div class="package-card-header">
-              <el-checkbox :model-value="packageCheckedMap[packageItem.packageNo]" @change="handlePackageSelection(packageItem, $event)">{{ packageItem.packageNo }}</el-checkbox>
+              <el-checkbox :model-value="packageCheckedMap[packageItem.packageNo]" @click.stop @change="handlePackageSelection(packageItem, $event)">{{ packageItem.packageNo }}</el-checkbox>
               <span :class="packageItem.statusName == '已签收' ? 'status-tag status-tag-success' : 'status-tag status-tag-warning'">{{ packageItem.statusName }}</span>
             </div>
             <div class="package-count">
@@ -119,6 +124,7 @@ const sampleRows = ref([]);
 const packageList = ref([]);
 const packageData = ref([]);
 const sampleNumMap = ref({});
+const selectedPackageNo = ref("");
 const { pdfViewerRef: printViewerRef, pdfPrintConfig, printBarcodeByVisitType, handlePdfReady, handlePdfError } = usePdfPrint();
 const receiveColumns = ref([
   { prop: "sendStatusName", label: "状态", width: 95, align: "center" },
@@ -179,7 +185,8 @@ const packageCheckedMap = computed(() => {
 
 // 展示当前勾选包裹内的样本条码
 const packageSamples = computed(() => {
-  return packageList.value.filter((packageItem) => packageCheckedMap.value[packageItem.packageNo]).flatMap((packageItem) => packageItem.samples);
+  const selectedPackage = packageList.value.find((packageItem) => packageItem.packageNo == selectedPackageNo.value);
+  return selectedPackage ? selectedPackage.samples : [];
 });
 
 // 生成样本接收查询参数
@@ -202,6 +209,7 @@ const syncPackageSamples = () => {
       samples: sampleRows.value.filter((sampleItem) => item.ids.some((idItem) => idItem.applyId == sampleItem.labApplyId && idItem.deliveryId == sampleItem.deliveryId))
     };
   });
+  selectedPackageNo.value = packageList.value[0]?.packageNo || "";
 };
 
 // 单独查询包裹列表
@@ -256,6 +264,11 @@ const handleReset = () => {
 // 记录当前勾选的样本明细
 const handleSelectionChange = (rows) => {
   selectedSampleRows.value = rows;
+};
+
+// 卡片单选只控制下方样本条目展示，不影响表格勾选
+const handlePackageClick = (packageItem) => {
+  selectedPackageNo.value = packageItem.packageNo;
 };
 
 // 同步包裹勾选状态至明细表格
@@ -412,6 +425,13 @@ onMounted(() => {
   border-radius: 8px;
   border: 1px solid #e7e7e7;
   background: #fff;
+  cursor: pointer;
+}
+.package-card-selected {
+  border-radius: 12px;
+  border: 1px solid #3562ec;
+  background: linear-gradient(180deg, #d3deff 0%, #fff 26.67%);
+  box-shadow: 0 0 8px 0 rgba(40, 83, 213, 0.25);
 }
 .package-list {
   display: flex;
