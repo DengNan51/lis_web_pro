@@ -21,9 +21,9 @@
           <el-button class="danger-outline-btn" @click="handleReturnSample">退回样本</el-button>
         </div>
         <div class="sample-statistics">
-          <span class="sample-stat-item sample-stat-item-danger">
-            <i class="sample-stat-mark"></i>
-            外送退回样本 50
+          <span v-for="(sampleNum, sampleTypeName) in sampleNumMap" :key="sampleTypeName" class="sample-stat-item">
+            <!--<i class="sample-stat-mark"></i>-->
+            {{ sampleTypeName }} {{ sampleNum }}
           </span>
         </div>
       </div>
@@ -60,6 +60,7 @@ const queryForm = ref({
   inspectOrgCode: ""
 });
 const tableRef = ref();
+const sampleNumMap = ref({});
 const returnColumns = ref([
   { prop: "returnTime", label: "退回时间", width: 160 },
   { prop: "returnTypeName", label: "退回类型", width: 120 },
@@ -106,6 +107,7 @@ const getListApi = async () => {
     sendOrgId: queryForm.value.inspectOrgCode,
     isSend: 2
   });
+  sampleNumMap.value = response.data.sampleNumMap;
   return {
     ...response,
     data: {
