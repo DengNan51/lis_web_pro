@@ -67,7 +67,7 @@
         <el-button @click="handleStatusChange('print_tm')">打印条码</el-button>
         <!-- <el-button @click="handleStatusChange('apply')">申请单</el-button> -->
         <el-button @click="handleStatusChange('fail')">作废条码</el-button>
-        <!--<el-button type="primary" @click="synchronizeData()">同步</el-button>-->
+        <el-button type="primary" :loading="syncing" @click="synchronizeData">同步</el-button>
         <el-checkbox v-model="confirmSampleSyncPrint" class="!mr-0">确认采样同步打印</el-checkbox>
       </div>
       <!-- 统计信息标识-->
@@ -152,6 +152,7 @@ const { dicts } = useDicts([
 const route = useRoute();
 const tableRef = ref();
 const selectedRows = ref([]);
+const syncing = ref(false);
 const activeStatus = ref("all");
 const confirmSampleSyncPrint = ref(true);
 useRouteStorage(confirmSampleSyncPrint, {
@@ -253,15 +254,33 @@ const getListApi = async (params) => {
     wardCode: query.wardCode
   };
 
-  // 每次列表查询前先同步 HIS 采集数据，同步失败时也继续查询列表
-  try {
-    await ybcj_getSampleCollectionInfo(obj);
-  } catch (error) {
-    console.error("同步 HIS 采集数据失败:", error);
-  }
-
   const res = await ybcj_getTableListByStatus(obj);
   return res;
+};
+
+// 手动同步 HIS 采集数据，成功后刷新当前列表
+const synchronizeData = async () => {
+  const obj = {
+    keyword: query.keyword,
+    visitType: query.visitType,
+    startTime: query.dateRange?.[0],
+    endTime: query.dateRange?.[1],
+    applyDeptId: query.dept,
+    status: 0,
+    inpIdList: query.inpIdList,
+    wardCode: query.wardCode
+  };
+
+  syncing.value = true;
+  try {
+    await ybcj_getSampleCollectionInfo(obj);
+    ElMessage.success("同步成功");
+    handleSearch();
+  } catch (error) {
+    console.error("同步 HIS 采集数据失败:", error);
+  } finally {
+    syncing.value = false;
+  }
 };
 // 获取样本类型统计数据
 const getTagCountData = async () => {
