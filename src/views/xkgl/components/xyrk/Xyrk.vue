@@ -23,7 +23,7 @@
           </svg>
           <!--<span class="spec-title-icon" aria-hidden="true"></span>-->
         </div>
-        <strong class="spec-total">共{{ detailTableRows.length }}条</strong>
+        <strong class="spec-total">共{{ detailTotal }}条</strong>
       </div>
 
       <div class="spec-table-wrap">
@@ -47,36 +47,47 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, onMounted, ref } from "vue";
 import XyrkStored from "@/views/xkgl/components/xyrk/XyrkStored.vue";
 import XyrkUnstored from "@/views/xkgl/components/xyrk/XyrkUnstored.vue";
+import { getBloodProductSpecGroups } from "@/api/server/xkgl/xyrk/bloodInbound";
 
 const activeTab = ref("notStored");
 
-// 规格数据待接口接入，当前不使用静态假数据。
+// 规格分组接口返回的数据。
 const detailGroups = ref([]);
+const detailTotal = ref(0);
 
 // 右侧规格表格按树表结构展开成分码与明细行。
 const detailTableRows = computed(() =>
-  detailGroups.value.map((group) => ({
-    id: `group-${group.id}`,
+  detailGroups.value.map((group, groupIndex) => ({
+    id: `group-${groupIndex}-${group.componentCode}`,
     bloodName: `成分码：${group.componentCode}`,
     isGroup: true,
-    children: group.items.map((item) => ({
+    children: group.specList.map((item) => ({
       id: `item-${item.id}`,
       bloodName: item.bloodName,
-      abo: item.abo,
-      rhd: item.rhd,
+      abo: item.aboBloodType,
+      rhd: item.rhdBloodType,
       price: item.price
     }))
   }))
 );
+
+// 加载按成分码分组的血液产品规格。
+const getDetailGroups = async () => {
+  const res = await getBloodProductSpecGroups();
+  detailGroups.value = res.data.groups;
+  detailTotal.value = res.data.totalCount;
+};
 
 // 规格表使用稳定主键，保证树节点展开状态稳定。
 const detailRowKey = (row) => row.id;
 
 // 成分码分组行单独添加高亮样式。
 const detailRowClassName = ({ row }) => (row.isGroup ? "spec-group-row" : "");
+
+onMounted(getDetailGroups);
 </script>
 
 <style scoped lang="scss">

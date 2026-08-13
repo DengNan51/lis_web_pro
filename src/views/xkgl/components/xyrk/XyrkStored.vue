@@ -4,30 +4,30 @@
       <div class="stored-toolbar-left flex gap-2">
         <label class="stored-filter">
           <span class="stored-filter-label">血液品种</span>
-          <el-select v-model="bloodType" class="stored-select" aria-label="血液品种">
+          <el-select v-model="bloodType" class="stored-select" clearable aria-label="血液品种">
             <el-option label="全部" value="all" />
-            <el-option label="去白细胞悬浮红细胞" value="去白细胞悬浮红细胞" />
+            <el-option v-for="item in bloodProductOptions" :key="item.id" :label="item.bloodProduct" :value="item.bloodProduct" />
           </el-select>
         </label>
 
         <label class="stored-filter">
           <span class="stored-filter-label">入库日期</span>
-          <el-date-picker v-model="dateRange" class="stored-date-input" style="" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" :clearable="false" aria-label="入库日期" />
+          <el-date-picker v-model="dateRange" class="stored-date-input" style="" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" clearable aria-label="入库日期" />
         </label>
 
-        <el-input v-model="keyword" class="w-[200px]" placeholder="请输入入库单号/献血码/成分码" :suffix-icon="Search" aria-label="入库单号/献血码/成分码" />
+        <el-input v-model="keyword" class="w-[200px]" placeholder="请输入入库单号/献血码/成分码" :suffix-icon="Search" clearable aria-label="入库单号/献血码/成分码" @keyup.enter="handleSearch" />
 
-        <el-button type="primary">查询</el-button>
-        <el-button>重置</el-button>
-        <el-button type="primary" plain>导出</el-button>
+        <el-button type="primary" @click="handleSearch">查询</el-button>
+        <el-button @click="handleReset">重置</el-button>
+        <el-button type="primary" plain @click="handleExport">导出</el-button>
       </div>
 
     </div>
 
     <div class="stored-table-wrap">
-      <ShowTable class="stored-table" :columns="columns" :data="rows" :is-loading="false" :is-show-selection="true" :selection-width="40" :index-type="false" :pagination-is-show="true" row-key="key">
-        <template #rhd="{ row }">
-          <span :class="{ 'is-negative': row.rhd == '阴性' }">{{ row.rhd }}</span>
+      <ShowTable ref="tableRef" class="stored-table" :columns="columns" :get-list-api="getListApi" :is-loading="true" :is-show-selection="true" :selection-width="40" :index-type="true" :pagination-is-show="true" row-key="id">
+        <template #rhdBloodType="{ row }">
+          <span :class="{ 'is-negative': row.rhdBloodType == '阴性' }">{{ row.rhdBloodType }}</span>
         </template>
       </ShowTable>
     </div>
@@ -35,37 +35,86 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
+import { exportBloodInboundConfirmed, getBloodInboundConfirmedPage } from "@/api/server/xkgl/xyrk/bloodInbound";
+import { getEnabledBloodProductList } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 
-// 筛选控件保留当前原型默认值，后续查询逻辑可直接复用这些状态。
+const tableRef = ref(null);
+// 已入库查询条件。
 const bloodType = ref("all");
 const dateRange = ref([]);
 const keyword = ref("");
-// 已入库数据待接口接入，当前不使用静态假数据。
-const rows = ref([]);
+const bloodProductOptions = ref([]);
+
+// 请求已启用的血液品种，供查询条件下拉选择。
+const getBloodProductOptions = async () => {
+  const res = await getEnabledBloodProductList();
+  bloodProductOptions.value = res.data;
+};
+
+// 根据 ShowTable 传入的分页参数查询已入库数据。
+const getListApi = (params = {}) => {
+  return getBloodInboundConfirmedPage({
+    pageNum: params.pageNum,
+    pageSize: params.pageSize,
+    startDate: dateRange.value[0],
+    endDate: dateRange.value[1],
+    bloodProduct: bloodType.value == "all" ? "" : bloodType.value,
+    keyword: keyword.value
+  });
+};
+
+// 按当前筛选条件刷新已入库列表。
+const handleSearch = () => {
+  tableRef.value?.getList?.({}, true);
+};
+
+// 清空筛选条件并刷新列表。
+const handleReset = () => {
+  bloodType.value = "all";
+  dateRange.value = [];
+  keyword.value = "";
+  handleSearch();
+};
+
+// 导出当前筛选条件下的已入库数据。
+const handleExport = () => {
+  exportBloodInboundConfirmed({
+    pageNum: 1,
+    pageSize: 20,
+    startDate: dateRange.value[0],
+    endDate: dateRange.value[1],
+    bloodProduct: bloodType.value == "all" ? "" : bloodType.value,
+    keyword: keyword.value
+  });
+};
+
+onMounted(() => {
+  getBloodProductOptions();
+  tableRef.value?.getList?.();
+});
 
 // 已入库页按当前页面紧凑风格收敛列宽，同时保留原字段顺序。
 const columns = [
-  { prop: "id", label: "序号", width: 60 },
-  { prop: "entryNumber", label: "入库单号", width: 138 },
+  { prop: "inboundNo", label: "入库单号", width: 138 },
   { prop: "donationCode", label: "献血码", width: 136 },
   { prop: "componentCode", label: "成分码", width: 100 },
-  { prop: "bloodType", label: "血液成分", width: 153 },
-  { prop: "volume", label: "血量", width: 63 },
-  { prop: "unit", label: "单位", width: 69 },
-  { prop: "abo", label: "ABO", width: 100 },
-  { prop: "rhd", label: "RhD", width: 100 },
+  { prop: "bloodProduct", label: "血液成分", width: 153 },
+  { prop: "bloodVolume", label: "血量", width: 63 },
+  { prop: "bloodUnit", label: "单位", width: 69 },
+  { prop: "aboBloodType", label: "ABO", width: 100 },
+  { prop: "rhdBloodType", label: "RhD", width: 100 },
   { prop: "price", label: "价格", width: 100 },
   { prop: "bloodTypeCode", label: "血型码", width: 100 },
   { prop: "expiryCode", label: "失效码", width: 100 },
   { prop: "expiryTime", label: "失效时间", width: 157 },
   { prop: "preparationTime", label: "制备时间", width: 157 },
-  { prop: "temperature", label: "血袋温度", width: 100 },
-  { prop: "source", label: "血液来源", width: 100 },
-  { prop: "entryPerson", label: "入库人", width: 100 },
-  { prop: "entryTime", label: "入库时间", width: 157 },
+  { prop: "bagTemperature", label: "血袋温度", width: 100 },
+  { prop: "bloodSource", label: "血液来源", width: 100 },
+  { prop: "inboundOperatorName", label: "入库人", width: 100 },
+  { prop: "inboundTime", label: "入库时间", width: 157 },
   { prop: "remark", label: "备注", width: 100 }
 ];
 </script>
