@@ -6,7 +6,7 @@
           <el-date-picker v-model="query.dateRange" type="daterange" value-format="YYYY-MM-DD" format="YYYY-MM-DD" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" clearable />
         </el-form-item>
         <el-form-item label="入库单号">
-          <el-input v-model="query.orderNo" placeholder="请输入调拨入库单号" clearable :prefix-icon="Search" @keyup.enter="handleSearch" />
+      <el-input v-model="query.transferInNo" placeholder="请输入调拨入库单号" clearable :prefix-icon="Search" @keyup.enter="handleSearch" />
         </el-form-item>
         <el-form-item class="query-actions">
           <el-button type="primary" :icon="Search" @click="handleSearch">查询</el-button>
@@ -25,24 +25,24 @@
           <el-button type="primary" :icon="Plus" @click="openCreate">新增调拨入库</el-button>
           <el-button :icon="Edit" :disabled="!selectedOrder" @click="openEdit">编辑</el-button>
           <el-button type="danger" plain :disabled="!selectedOrder" @click="handleDeleteOrder">删除</el-button>
-          <el-button plain :icon="Download" @click="handleExport">导出</el-button>
+          <el-button plain @click="handleExport">导出</el-button>
         </div>
       </div>
 
-      <el-table ref="orderTableRef" class="data-table" :data="visibleOrders" row-key="id" height="100%" border highlight-current-row empty-text="暂无调拨入库单" @current-change="handleOrderChange">
+      <el-table ref="orderTableRef" class="data-table" :data="orderList" row-key="id" height="100%" border highlight-current-row empty-text="暂无调拨入库单" @current-change="handleOrderChange">
         <el-table-column type="index" label="序号" width="64" align="center" />
-        <el-table-column prop="orderNo" label="调拨入库单号" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="operator" label="操作人" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="createdAt" label="创建时间" min-width="170" />
-        <el-table-column prop="receiver" label="接收人" min-width="120" show-overflow-tooltip />
+        <el-table-column prop="transferInNo" label="调拨入库单号" min-width="150" show-overflow-tooltip />
+        <el-table-column prop="operatorName" label="操作人" min-width="120" show-overflow-tooltip />
+        <el-table-column prop="createTime" label="创建时间" min-width="170" />
+        <el-table-column prop="receiverName" label="接收人" min-width="120" show-overflow-tooltip />
         <el-table-column prop="receiveTime" label="接收时间" min-width="170" />
-        <el-table-column prop="source" label="调入来源" min-width="160" show-overflow-tooltip />
+        <el-table-column prop="transferSource" label="调入来源" min-width="160" show-overflow-tooltip />
         <el-table-column prop="remark" label="备注" min-width="150" show-overflow-tooltip />
       </el-table>
 
       <div class="pagination-row">
-        <span>共 {{ filteredOrders.length }} 条</span>
-        <el-pagination v-model:current-page="orderPage" v-model:page-size="orderPageSize" :page-sizes="[10, 20, 50]" layout="sizes, prev, pager, next, jumper" :total="filteredOrders.length" background @size-change="handleOrderPageSizeChange" @current-change="handleOrderPageChange" />
+        <span>共 {{ orderTotal }} 条</span>
+        <el-pagination v-model:current-page="orderPage" v-model:page-size="orderPageSize" :page-sizes="[10, 20, 50]" layout="sizes, prev, pager, next, jumper" :total="orderTotal" background @size-change="handleOrderPageSizeChange" @current-change="handleOrderPageChange" />
       </div>
     </section>
 
@@ -50,11 +50,11 @@
       <div class="section-heading">
         <div>
           <h3>血袋明细</h3>
-          <span>{{ selectedOrder ? selectedOrder.orderNo : "请选择一张入库单" }}</span>
+          <span>{{ selectedOrder ? selectedOrder.transferInNo : "请选择一张入库单" }}</span>
         </div>
         <div class="section-actions flex gap-2">
-          <el-button :icon="CircleCheck" :disabled="!selectedBags.length" @click="handleReceiveBags">血袋接收</el-button>
-          <el-button type="primary" :icon="Download" :disabled="!selectedBags.length" @click="handleConfirmInbound">确认入库</el-button>
+          <el-button  :disabled="!selectedBags.length" @click="handleReceiveBags">血袋接收</el-button>
+          <el-button type="primary"  :disabled="!selectedBags.length" @click="handleConfirmInbound">确认入库</el-button>
           <el-button type="danger" plain :disabled="!selectedBags.length" @click="handleDeleteBags">删除</el-button>
           <el-input v-model="bagKeyword" class="bag-search" placeholder="扫描或输入血袋号/产品码" clearable :prefix-icon="Search" />
         </div>
@@ -63,29 +63,28 @@
       <el-table class="data-table" :data="filteredBags" row-key="id" height="100%" border empty-text="请选择入库单查看血袋" @selection-change="handleBagSelectionChange">
         <el-table-column type="selection" width="48" align="center" />
         <el-table-column type="index" label="序号" width="64" align="center" />
-        <el-table-column prop="status" label="入库状态" width="100">
+        <el-table-column prop="inStatus" label="入库状态" width="100">
           <template #default="{ row }">
-            <el-tag :type="row.status == '已入库' ? 'success' : row.status == '已接收' ? 'primary' : 'warning'" effect="light">{{ row.status }}</el-tag>
+            <el-tag :type="row.inStatus == 1 ? 'success' : 'warning'" effect="light">{{ row.inStatus == 1 ? "已入库" : "未入库" }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="bloodCode" label="血袋号" min-width="145" />
-        <el-table-column prop="productCode" label="产品码" min-width="110" />
-        <el-table-column prop="bloodName" label="血袋名称" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="volume" label="血量" width="72" align="center" />
-        <el-table-column prop="unit" label="单位" width="72" align="center" />
-        <el-table-column prop="abo" label="ABO" width="80" align="center" />
-        <el-table-column prop="rhd" label="RhD" width="80" align="center">
+        <el-table-column prop="donationCode" label="血袋号" min-width="145" />
+        <el-table-column prop="componentCode" label="产品码" min-width="110" />
+        <el-table-column prop="bloodProduct" label="血袋名称" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="bloodVolume" label="血量" width="72" align="center" />
+        <el-table-column prop="bloodUnit" label="单位" width="72" align="center" />
+        <el-table-column prop="aboBloodType" label="ABO" width="80" align="center" />
+        <el-table-column prop="rhdBloodType" label="RhD" width="80" align="center">
           <template #default="{ row }">
-            <span :class="{ 'is-negative': row.rhd == '阴性' }">{{ row.rhd }}</span>
+            <span :class="{ 'is-negative': row.rhdBloodType == '阴性' }">{{ row.rhdBloodType }}</span>
           </template>
         </el-table-column>
         <el-table-column prop="price" label="价格" width="90" align="right" />
         <el-table-column prop="expiryTime" label="失效时间" min-width="160" />
         <el-table-column prop="preparationTime" label="制备时间" min-width="160" />
-        <el-table-column prop="temperature" label="血袋温度" width="100" />
-        <el-table-column prop="operator" label="入库人" width="100" />
-        <el-table-column prop="" label="入库时间" width="100" />
-        <el-table-column prop="" label="备注" width="100" />
+        <el-table-column prop="bagTemperature" label="血袋温度" width="100" />
+        <el-table-column prop="inOperatorName" label="入库人" width="100" />
+        <el-table-column prop="inTime" label="入库时间" min-width="160" />
       </el-table>
     </section>
 
@@ -104,138 +103,132 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { computed, nextTick, onMounted, ref } from "vue";
 import { CircleCheck, Download, Edit, Plus, Refresh, Search } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import dayjs from "dayjs";
 import CustomForm from "@/components/CustomForm/index.vue";
+import { useDicts } from "@/hooks/useDicts";
+import {
+  confirmBloodTransferIn,
+  exportBloodTransferIn,
+  getBloodTransferInDetail,
+  getBloodTransferInPage,
+  receiveBloodTransferInBag,
+  removeBloodTransferIn,
+  removeBloodTransferInDetail,
+  saveBloodTransferIn
+} from "@/api/server/xkgl/xydb/bloodTransferIn";
 import BloodBagReceiveDialog from "./BloodBagReceiveDialog.vue";
 
-// 创建调拨入库页面使用的血袋演示数据。
-const createBag = (index, orderId, status, abo, rhd) => ({
-  id: `${orderId}-bag-${index}`,
-  orderId,
-  status,
-  bloodCode: `0291126012${String(index).padStart(2, "0")}`,
-  productCode: "P0065V00",
-  bloodName: "去白细胞悬浮红细胞",
-  volume: "2",
-  unit: "U",
-  abo,
-  rhd,
-  price: "122.00",
-  expiryTime: "2026-04-10 13:01",
-  preparationTime: "2026-04-03 13:01",
-  temperature: "4.2°C",
-  operator: status == "已入库" ? "当前用户" : ""
-});
-
-// 创建调拨入库页面使用的单据演示数据。
-const createOrder = (index) => {
-  const id = `in-${index}`;
-  return {
-    id,
-    orderNo: `B261212${String(index).padStart(4, "0")}`,
-    operator: "当前用户",
-    createdAt: "2026-04-03 13:01:00",
-    receiver: "库房值班员",
-    receiveTime: "2026-04-03 13:01:00",
-    source: "和硕县妇幼保健院",
-    remark: index == 3 ? "常规调拨" : "",
-    bags: [createBag(1, id, "未入库", "AB型", "阳性"), createBag(2, id, index == 3 ? "已入库" : "未入库", "A型", "阳性"), createBag(3, id, index == 3 ? "已入库" : "未入库", "B型", "阳性"), createBag(4, id, "未入库", "O型", "阴性")]
-  };
-};
-
-const orderList = ref(Array.from({ length: 8 }, (_, index) => createOrder(index + 1)));
-const query = ref({ dateRange: [], orderNo: "" });
-const appliedQuery = ref({ dateRange: [], orderNo: "" });
+const { dicts } = useDicts(["blood_source"]);
+const orderList = ref([]);
+const orderTotal = ref(0);
+const query = ref({ dateRange: [], transferInNo: "" });
 const orderPage = ref(1);
 const orderPageSize = ref(10);
 const selectedOrder = ref();
+const orderTableRef = ref();
+const bagList = ref([]);
 const selectedBags = ref([]);
 const bagKeyword = ref("");
-const orderTableRef = ref();
 const formRef = ref();
 const bloodBagReceiveDialogRef = ref();
 const dialogVisible = ref(false);
 const editingOrderId = ref("");
 const dialogForm = ref({});
 
-// 按已提交的查询条件过滤单据，避免输入时频繁改变当前选中结果。
-const filteredOrders = computed(() =>
-  orderList.value.filter((item) => {
-    const orderNoMatched = !appliedQuery.value.orderNo || item.orderNo.includes(appliedQuery.value.orderNo);
-    const range = appliedQuery.value.dateRange;
-    const dateMatched = !range.length || (item.createdAt.slice(0, 10) >= range[0] && item.createdAt.slice(0, 10) <= range[1]);
-    return orderNoMatched && dateMatched;
-  })
-);
-
-// 根据分页状态计算当前单据页的数据。
-const visibleOrders = computed(() => {
-  const start = (orderPage.value - 1) * orderPageSize.value;
-  return filteredOrders.value.slice(start, start + orderPageSize.value);
+// 将日期筛选转换为接口要求的完整时间范围。
+const getDateRangeParams = () => ({
+  startDate: query.value.dateRange[0] ? dayjs(query.value.dateRange[0]).startOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined,
+  endDate: query.value.dateRange[1] ? dayjs(query.value.dateRange[1]).endOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined
 });
 
 // 根据选中单据和血袋号过滤明细。
 const filteredBags = computed(() => {
-  const bags = selectedOrder.value ? selectedOrder.value.bags : [];
   const keyword = bagKeyword.value.trim();
-  if (!keyword) return bags;
-  return bags.filter((item) => item.bloodCode.includes(keyword) || item.productCode.includes(keyword));
+  if (!keyword) return bagList.value;
+  return bagList.value.filter((item) => item.donationCode.includes(keyword) || item.componentCode.includes(keyword));
 });
 
 // 计算弹窗标题，区分新增和编辑状态。
 const dialogTitle = computed(() => (editingOrderId.value ? "编辑调拨入库" : "新增调拨入库"));
 
 // 创建新增和编辑调拨入库单共用的表单初始值。
-const createDialogForm = () => ({ receiver: "", receiveTime: "", source: "", remark: "" });
+const createDialogForm = () => ({ receiverName: "", receiveTime: "", transferSource: "", remark: "" });
 
-// 配置调拨入库新增/编辑弹窗的表单字段、来源选项和校验规则。
-const formConfig = [
-  { type: "input", label: "接收人", labelPosition: "left", prop: "receiver", span: 12, rules: [{ required: true, message: "请输入接收人", trigger: "blur" }], attrs: { placeholder: "请输入", clearable: true } },
+// 配置调拨入库新增/编辑弹窗的表单字段和校验规则。
+const formConfig = computed(() => [
+  { type: "input", label: "接收人", labelPosition: "left", prop: "receiverName", span: 12, rules: [{ required: true, message: "请输入接收人", trigger: "blur" }], attrs: { placeholder: "请输入", clearable: true } },
   { type: "date", label: "接收时间", labelPosition: "left", prop: "receiveTime", span: 12, rules: [{ required: true, message: "请选择接收时间", trigger: "change" }], attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择", clearable: true } },
-  { type: "select", label: "调入来源", labelPosition: "left", prop: "source", span: 12, rules: [{ required: true, message: "请选择调入来源", trigger: "change" }], options: [{ label: "和硕县妇幼保健院", value: "和硕县妇幼保健院" }], attrs: { placeholder: "请选择", clearable: true } },
+  { type: "select", label: "调入来源", labelPosition: "left", prop: "transferSource", span: 12, rules: [{ required: true, message: "请选择调入来源", trigger: "change" }], options: dicts.value.blood_source, attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "name" } },
   { type: "input", label: "备注", labelPosition: "left", prop: "remark", span: 24, attrs: { type: "textarea", rows: 4, placeholder: "请输入备注", maxlength: 200, showWordLimit: true } }
-];
+]);
 
-// 提交筛选条件并刷新当前单据和血袋明细。
-const handleSearch = () => {
-  appliedQuery.value = {
-    dateRange: query.value.dateRange ? [...query.value.dateRange] : [],
-    orderNo: query.value.orderNo.trim()
-  };
-  orderPage.value = 1;
-  selectedOrder.value = filteredOrders.value[0];
+// 请求当前调拨入库单的血袋明细。
+const loadBagList = async (transferInId) => {
+  const res = await getBloodTransferInDetail(transferInId);
+  bagList.value = res.data;
+};
+
+// 请求调拨入库单分页列表，并同步当前单据和明细。
+const loadOrderList = async () => {
+  const dateRangeParams = getDateRangeParams();
+  const res = await getBloodTransferInPage({
+    pageNum: orderPage.value,
+    pageSize: orderPageSize.value,
+    ...dateRangeParams,
+    transferInNo: query.value.transferInNo.trim()
+  });
+  orderList.value = res.data.records;
+  orderTotal.value = res.data.total;
+  selectedOrder.value = orderList.value[0];
   selectedBags.value = [];
+  bagKeyword.value = "";
+  await nextTick();
   orderTableRef.value?.setCurrentRow?.(selectedOrder.value);
+  if (selectedOrder.value) {
+    await loadBagList(selectedOrder.value.id);
+  } else {
+    bagList.value = [];
+  }
 };
 
-// 清空筛选条件并恢复默认单据列表。
-const handleReset = () => {
-  query.value = { dateRange: [], orderNo: "" };
-  handleSearch();
+// 提交筛选条件并刷新服务端分页列表。
+const handleSearch = async () => {
+  orderPage.value = 1;
+  await loadOrderList();
 };
 
-// 切换当前单据并同步清空血袋选择状态。
-const handleOrderChange = (row) => {
+// 清空筛选条件并刷新服务端分页列表。
+const handleReset = async () => {
+  query.value = { dateRange: [], transferInNo: "" };
+  await handleSearch();
+};
+
+// 切换当前单据并请求对应血袋明细。
+const handleOrderChange = async (row) => {
   selectedOrder.value = row;
   selectedBags.value = [];
   bagKeyword.value = "";
+  if (selectedOrder.value) {
+    await loadBagList(selectedOrder.value.id);
+  } else {
+    bagList.value = [];
+  }
 };
 
-// 切换单据分页并默认选中当前页第一条单据。
-const handleOrderPageChange = (page) => {
+// 切换单据分页并请求当前页数据。
+const handleOrderPageChange = async (page) => {
   orderPage.value = page;
-  selectedOrder.value = visibleOrders.value[0];
-  selectedBags.value = [];
+  await loadOrderList();
 };
 
 // 修改单据分页大小并回到第一页。
-const handleOrderPageSizeChange = (size) => {
+const handleOrderPageSizeChange = async (size) => {
   orderPageSize.value = size;
   orderPage.value = 1;
-  selectedOrder.value = visibleOrders.value[0];
-  selectedBags.value = [];
+  await loadOrderList();
 };
 
 // 打开新增调拨入库单弹窗。
@@ -250,9 +243,9 @@ const openEdit = () => {
   if (!selectedOrder.value) return ElMessage.warning("请先选择调拨入库单");
   editingOrderId.value = selectedOrder.value.id;
   dialogForm.value = {
-    receiver: selectedOrder.value.receiver,
+    receiverName: selectedOrder.value.receiverName,
     receiveTime: selectedOrder.value.receiveTime,
-    source: selectedOrder.value.source,
+    transferSource: selectedOrder.value.transferSource,
     remark: selectedOrder.value.remark
   };
   dialogVisible.value = true;
@@ -260,43 +253,29 @@ const openEdit = () => {
 
 // 校验并保存新增或编辑的调拨入库单。
 const handleDialogConfirm = async () => {
-  const valid = await formRef.value?.validate?.((isValid) => isValid);
+  const valid = await formRef.value?.validate?.();
   if (!valid) return;
-  if (editingOrderId.value) {
-    const target = orderList.value.find((item) => item.id == editingOrderId.value);
-    Object.assign(target, dialogForm.value);
-    ElMessage.success("调拨入库单已更新");
-  } else {
-    const id = `in-${Date.now()}`;
-    const newOrder = {
-      id,
-      orderNo: `B${Date.now()}`,
-      operator: "当前用户",
-      createdAt: "2026-04-03 13:01:00",
-      receiveTime: dialogForm.value.receiveTime,
-      receiver: dialogForm.value.receiver,
-      source: dialogForm.value.source,
-      remark: dialogForm.value.remark,
-      bags: []
-    };
-    orderList.value.unshift(newOrder);
-    ElMessage.success("调拨入库单已创建");
-  }
+  const data = {
+    receiverName: dialogForm.value.receiverName,
+    receiveTime: dialogForm.value.receiveTime,
+    transferSource: dialogForm.value.transferSource,
+    remark: dialogForm.value.remark
+  };
+  if (editingOrderId.value) data.id = editingOrderId.value;
+  await saveBloodTransferIn(data);
   dialogVisible.value = false;
-  handleSearch();
+  ElMessage.success(editingOrderId.value ? "调拨入库单已更新" : "调拨入库单已创建");
+  await loadOrderList();
 };
 
 // 删除当前选中的调拨入库单。
-const handleDeleteOrder = () => {
+const handleDeleteOrder = async () => {
   if (!selectedOrder.value) return ElMessage.warning("请先选择调拨入库单");
-  ElMessageBox.confirm(`确认删除调拨入库单“${selectedOrder.value.orderNo}”吗？`, "删除确认", { type: "warning", confirmButtonText: "删除", cancelButtonText: "取消" })
-    .then(() => {
-      orderList.value = orderList.value.filter((item) => item.id != selectedOrder.value.id);
-      selectedOrder.value = filteredOrders.value[0];
-      selectedBags.value = [];
-      ElMessage.success("调拨入库单已删除");
-    })
-    .catch(() => {});
+  const confirmed = await ElMessageBox.confirm(`确认删除调拨入库单“${selectedOrder.value.transferInNo}”吗？`, "删除确认", { type: "warning", confirmButtonText: "删除", cancelButtonText: "取消" }).catch(() => false);
+  if (!confirmed) return;
+  await removeBloodTransferIn({ ids: [selectedOrder.value.id] });
+  ElMessage.success("调拨入库单已删除");
+  await loadOrderList();
 };
 
 // 保存血袋多选结果，供批量操作使用。
@@ -306,72 +285,54 @@ const handleBagSelectionChange = (rows) => {
 
 // 打开独立的血袋接收弹窗，单袋表单默认加载当前选中的血液。
 const handleReceiveBags = () => {
+  if (!selectedBags.value.length) return ElMessage.warning("请选择要接收的血袋");
   if (selectedBags.value.length > 1) return ElMessage.warning("血袋接收请一次选择一袋血液");
-  bloodBagReceiveDialogRef.value?.open(selectedBags.value[0]);
+  if (!selectedOrder.value) return ElMessage.warning("请先选择调拨入库单");
+  bloodBagReceiveDialogRef.value?.open(selectedBags.value[0], selectedOrder.value.id);
 };
 
-// 接收弹窗保存后回写当前血袋明细，并更新入库状态。
-const handleBloodBagReceiveConfirm = (formData) => {
-  const target = selectedOrder.value?.bags.find((item) => item.id == formData.id);
-  if (!target) return;
-  Object.assign(target, {
-    status: "已接收",
-    bloodCode: formData.donationCode,
-    productCode: formData.componentCode,
-    volume: formData.volume,
-    unit: formData.unit,
-    abo: formData.abo,
-    rhd: formData.rhd,
-    bloodName: formData.bloodComponent,
-    price: formData.price,
-    expiryTime: formData.expiryTime,
-    preparationTime: formData.preparationTime,
-    temperature: formData.temperature ? `${formData.temperature}°C` : "",
-    source: formData.source,
-    remark: formData.remark,
-    operator: "当前用户"
-  });
+// 接收弹窗保存后提交血袋接收接口并刷新明细。
+const handleBloodBagReceiveConfirm = async (formData) => {
+  await receiveBloodTransferInBag(formData);
   selectedBags.value = [];
   ElMessage.success("血袋接收成功");
+  await loadBagList(selectedOrder.value.id);
 };
 
-// 将选中的血袋标记为已入库。
-const handleConfirmInbound = () => {
-  selectedBags.value.forEach((item) => {
-    item.status = "已入库";
-    item.operator = "当前用户";
-  });
-  ElMessage.success(`已确认 ${selectedBags.value.length} 袋血液入库`);
+// 将选中的血袋提交为已入库。
+const handleConfirmInbound = async () => {
+  if (!selectedBags.value.length) return ElMessage.warning("请选择要确认入库的血袋");
+  await confirmBloodTransferIn({ ids: selectedBags.value.map((item) => item.id) });
   selectedBags.value = [];
+  ElMessage.success("确认入库成功");
+  await loadBagList(selectedOrder.value.id);
 };
 
 // 删除当前单据中选中的血袋。
-const handleDeleteBags = () => {
-  if (!selectedOrder.value) return;
-  ElMessageBox.confirm(`确认删除选中的 ${selectedBags.value.length} 袋血液吗？`, "删除确认", { type: "warning", confirmButtonText: "删除", cancelButtonText: "取消" })
-    .then(() => {
-      const selectedIds = selectedBags.value.map((item) => item.id);
-      selectedOrder.value.bags = selectedOrder.value.bags.filter((item) => !selectedIds.includes(item.id));
-      selectedBags.value = [];
-      ElMessage.success("血袋已删除");
-    })
-    .catch(() => {});
+const handleDeleteBags = async () => {
+  if (!selectedBags.value.length) return ElMessage.warning("请选择要删除的血袋");
+  const confirmed = await ElMessageBox.confirm(`确认删除选中的 ${selectedBags.value.length} 袋血液吗？`, "删除确认", { type: "warning", confirmButtonText: "删除", cancelButtonText: "取消" }).catch(() => false);
+  if (!confirmed) return;
+  await removeBloodTransferInDetail({ ids: selectedBags.value.map((item) => item.id) });
+  selectedBags.value = [];
+  ElMessage.success("血袋已删除");
+  await loadBagList(selectedOrder.value.id);
 };
 
-// 将筛选后的调拨入库单导出为 CSV 文件。
+// 导出当前筛选条件下的全部调拨入库单。
 const handleExport = () => {
-  const header = ["序号", "调拨入库单号", "操作人", "创建时间", "接收人", "接收时间", "调入来源", "备注"];
-  const rows = filteredOrders.value.map((item, index) => [index + 1, item.orderNo, item.operator, item.createdAt, item.receiver, item.receiveTime, item.source, item.remark]);
-  const csv = [header, ...rows].map((row) => row.map((cell) => `"${String(cell).replaceAll('"', '""')}"`).join(",")).join("\n");
-  const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = "调拨入库单.csv";
-  link.click();
-  URL.revokeObjectURL(url);
+  const dateRangeParams = getDateRangeParams();
+  exportBloodTransferIn({
+    pageNum: 1,
+    pageSize: 999999,
+    ...dateRangeParams,
+    transferInNo: query.value.transferInNo.trim()
+  });
 };
 
-handleSearch();
+onMounted(() => {
+  loadOrderList();
+});
 </script>
 
 <style scoped lang="scss">

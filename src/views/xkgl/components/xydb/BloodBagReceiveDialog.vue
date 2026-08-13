@@ -13,18 +13,18 @@
       <el-button :icon="Refresh" @click="handleRefresh">刷新</el-button>
     </div>
 
-    <CustomForm ref="formRef" class="mt-[12px]" :form-data="form" :form-config="formConfig" label-position="top" :gutter="18">
-      <template #volume>
+    <CustomForm ref="formRef" class="mt-[12px]" :form-data="form" :form-config="formConfig" :form-rules="formRules" label-position="top" :gutter="18">
+      <template #bloodVolume>
         <div class="volume-control">
-          <el-input v-model="form.volume" placeholder="请输入" clearable />
-          <el-select v-model="form.unit" class="volume-unit" aria-label="血量单位">
-            <el-option v-for="item in volumeUnitOptions" :key="item.value" :label="item.label" :value="item.value" />
+          <el-input v-model="form.bloodVolume" placeholder="请输入" clearable />
+          <el-select v-model="form.bloodUnit" class="volume-unit" aria-label="血量单位">
+            <el-option v-for="item in dicts.blood_product_unit" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
         </div>
       </template>
 
-      <template #temperature>
-        <el-input v-model="form.temperature" placeholder="请输入" clearable>
+      <template #bagTemperature>
+        <el-input v-model="form.bagTemperature" placeholder="请输入" clearable>
           <template #append>°C</template>
         </el-input>
       </template>
@@ -33,9 +33,10 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { Check, Refresh, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
+import { useDicts } from "@/hooks/useDicts";
 
 const emit = defineEmits(["confirm"]);
 
@@ -44,57 +45,68 @@ const formRef = ref();
 const searchCode = ref("");
 const currentBloodData = ref({});
 const form = ref({});
-
-const volumeUnitOptions = [
-  { label: "U", value: "U" },
-  { label: "mL", value: "mL" }
-];
-const aboOptions = ["A型", "B型", "AB型", "O型"].map((item) => ({ label: item, value: item }));
-const rhdOptions = ["阳性", "阴性"].map((item) => ({ label: item, value: item }));
+const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_unit", "blood_source"]);
 const bloodComponentOptions = [
   "去白细胞悬浮红细胞 100ml",
   "辐照悬浮去白细胞红细胞",
   "洗涤红细胞"
 ].map((item) => ({ label: item, value: item }));
-const sourceOptions = [{ label: "巴州中心血站", value: "巴州中心血站" }];
 
-// 按当前选中的血袋生成接收表单，保留血袋 id 用于保存后回写父页面。
-const createForm = (bloodData) => ({
-  id: bloodData.id,
-  donationCode: bloodData.bloodCode,
-  componentCode: bloodData.productCode,
-  volume: bloodData.volume,
-  unit: bloodData.unit,
-  abo: bloodData.abo,
-  rhd: bloodData.rhd,
+// 按当前选中的血袋生成接口接收表单。
+const createForm = (bloodData, transferInId) => ({
+  transferInId,
+  donationCode: bloodData.donationCode,
+  componentCode: bloodData.componentCode,
+  bloodVolume: bloodData.bloodVolume,
+  bloodUnit: bloodData.bloodUnit,
+  aboBloodType: bloodData.aboBloodType,
+  rhdBloodType: bloodData.rhdBloodType,
   bloodTypeCode: bloodData.bloodTypeCode,
   expiryCode: bloodData.expiryCode,
-  bloodComponent: bloodData.bloodName,
+  bloodProduct: bloodData.bloodProduct,
   expiryTime: bloodData.expiryTime,
   preparationTime: bloodData.preparationTime,
-  temperature: bloodData.temperature ? bloodData.temperature.replace("°C", "") : "",
+  bagTemperature: bloodData.bagTemperature,
   price: bloodData.price,
-  source: bloodData.source || sourceOptions[0].value,
+  bloodSource: bloodData.bloodSource,
   remark: bloodData.remark
 });
 
-// 接收弹窗表单按业务字段配置，CustomForm 会根据 span 组织每行布局。
-const formConfig = [
+// 接收弹窗表单按接口字段和血库字典配置。
+const formConfig = computed(() => [
   { type: "input", label: "献血码", prop: "donationCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true } },
   { type: "input", label: "成分码", prop: "componentCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true } },
-  { type: "slot", label: "血量", prop: "volume", span: 5 },
-  { type: "select", label: "ABO血型", prop: "abo", span: 5, options: aboOptions, attrs: { placeholder: "请选择", clearable: true } },
-  { type: "select", label: "RhD血型", prop: "rhd", span: 4, options: rhdOptions, attrs: { placeholder: "请选择", clearable: true } },
+  { type: "slot", label: "血量", prop: "bloodVolume", span: 5 },
+  { type: "select", label: "ABO血型", prop: "aboBloodType", span: 5, options: dicts.value.blood_abo_type, attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "name" } },
+  { type: "select", label: "RhD血型", prop: "rhdBloodType", span: 4, options: dicts.value.blood_rhd_type, attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "name" } },
   { type: "input", label: "血型码", prop: "bloodTypeCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true } },
   { type: "input", label: "失效码", prop: "expiryCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true } },
-  { type: "select", label: "血液成分", prop: "bloodComponent", span: 5, options: bloodComponentOptions, attrs: { placeholder: "请选择", clearable: true } },
+  { type: "select", label: "血液成分", prop: "bloodProduct", span: 5, options: bloodComponentOptions, attrs: { placeholder: "请选择", clearable: true } },
   { type: "date", label: "失效时间", prop: "expiryTime", span: 5, attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择", clearable: true } },
   { type: "date", label: "制备时间", prop: "preparationTime", span: 4, attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择", clearable: true } },
-  { type: "slot", label: "血袋温度", prop: "temperature", span: 5 },
+  { type: "slot", label: "血袋温度", prop: "bagTemperature", span: 5 },
   { type: "input", label: "价格", prop: "price", span: 5, attrs: { placeholder: "请输入", clearable: true } },
-  { type: "select", label: "血液来源", prop: "source", span: 5, options: sourceOptions, attrs: { placeholder: "请选择", clearable: true } },
+  { type: "select", label: "血液来源", prop: "bloodSource", span: 5, options: dicts.value.blood_source, attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "name" } },
   { type: "input", label: "备注", prop: "remark", span: 9, attrs: { placeholder: "请输入", clearable: true, maxlength: 200, showWordLimit: true } }
-];
+]);
+
+// 为接口必填字段生成统一校验规则。
+const formRules = {
+  donationCode: [{ required: true, message: "请输入献血码", trigger: "blur" }],
+  componentCode: [{ required: true, message: "请输入成分码", trigger: "blur" }],
+  bloodVolume: [{ required: true, message: "请输入血量", trigger: "blur" }],
+  bloodUnit: [{ required: true, message: "请选择单位", trigger: "change" }],
+  aboBloodType: [{ required: true, message: "请选择ABO血型", trigger: "change" }],
+  rhdBloodType: [{ required: true, message: "请选择RhD血型", trigger: "change" }],
+  bloodTypeCode: [{ required: true, message: "请输入血型码", trigger: "blur" }],
+  expiryCode: [{ required: true, message: "请输入失效码", trigger: "blur" }],
+  bloodProduct: [{ required: true, message: "请选择血液成分", trigger: "change" }],
+  expiryTime: [{ required: true, message: "请选择失效时间", trigger: "change" }],
+  preparationTime: [{ required: true, message: "请选择制备时间", trigger: "change" }],
+  bagTemperature: [{ required: true, message: "请输入血袋温度", trigger: "blur" }],
+  price: [{ required: true, message: "请输入价格", trigger: "blur" }],
+  bloodSource: [{ required: true, message: "请选择血液来源", trigger: "change" }]
+};
 
 // 将扫码输入的献血码写入当前表单，后续可替换为接口查询血袋详情。
 const handleSearch = () => {
@@ -104,23 +116,26 @@ const handleSearch = () => {
 
 // 恢复打开弹窗时的血袋数据，避免刷新影响父页面原始记录。
 const handleRefresh = () => {
-  form.value = createForm(currentBloodData.value);
+  form.value = createForm(currentBloodData.value, form.value.transferInId);
   searchCode.value = "";
 };
 
-// 校验接收信息并把表单副本交给父页面保存。
-const handleConfirm = () => {
-  formRef.value?.validate?.((valid) => {
-    if (!valid) return;
-    visible.value = false;
-    emit("confirm", { ...form.value });
+// 校验接收信息并把接口表单交给父页面保存。
+const handleConfirm = async () => {
+  const valid = await formRef.value?.validate?.();
+  if (!valid) return;
+  visible.value = false;
+  emit("confirm", {
+    ...form.value,
+    bagTemperature: Number(form.value.bagTemperature),
+    price: Number(form.value.price)
   });
 };
 
 // 由父组件通过 ref 调用，打开弹窗并加载当前选中的血袋。
-const open = (bloodData) => {
+const open = (bloodData, transferInId) => {
   currentBloodData.value = { ...bloodData };
-  form.value = createForm(currentBloodData.value);
+  form.value = createForm(currentBloodData.value, transferInId);
   searchCode.value = "";
   visible.value = true;
 };
