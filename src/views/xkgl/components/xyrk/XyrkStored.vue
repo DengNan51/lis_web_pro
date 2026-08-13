@@ -4,10 +4,21 @@
       <div class="stored-toolbar-left flex gap-2">
         <label class="stored-filter">
           <span class="stored-filter-label">血液品种</span>
-          <el-select v-model="bloodType" class="stored-select" clearable aria-label="血液品种">
-            <el-option label="全部" value="all" />
-            <el-option v-for="item in bloodProductOptions" :key="item.id" :label="item.bloodProduct" :value="item.bloodProduct" />
-          </el-select>
+          <searchSelectVal
+            v-model="bloodType"
+            class="stored-select"
+            placeholder="全部"
+            clearable
+            :httpFn="getBloodProductPage"
+            :sendData="{ status: 1 }"
+            label="bloodProduct"
+            value="code"
+            listName="records"
+            pageSizeKey="pageSize"
+            pageKey="pageNum"
+            :includeKeyword="true"
+            aria-label="血液品种"
+          />
         </label>
 
         <label class="stored-filter">
@@ -38,21 +49,15 @@
 import { onMounted, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { exportBloodInboundConfirmed, getBloodInboundConfirmedPage } from "@/api/server/xkgl/xyrk/bloodInbound";
-import { getEnabledBloodProductList } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
+import { getBloodProductPage } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 
 const tableRef = ref(null);
 // 已入库查询条件。
-const bloodType = ref("all");
+const bloodType = ref("");
 const dateRange = ref([]);
 const keyword = ref("");
-const bloodProductOptions = ref([]);
-
-// 请求已启用的血液品种，供查询条件下拉选择。
-const getBloodProductOptions = async () => {
-  const res = await getEnabledBloodProductList();
-  bloodProductOptions.value = res.data;
-};
 
 // 根据 ShowTable 传入的分页参数查询已入库数据。
 const getListApi = (params = {}) => {
@@ -61,7 +66,7 @@ const getListApi = (params = {}) => {
     pageSize: params.pageSize,
     startDate: dateRange.value[0],
     endDate: dateRange.value[1],
-    bloodProduct: bloodType.value == "all" ? "" : bloodType.value,
+    bloodProduct: bloodType.value,
     keyword: keyword.value
   });
 };
@@ -73,7 +78,7 @@ const handleSearch = () => {
 
 // 清空筛选条件并刷新列表。
 const handleReset = () => {
-  bloodType.value = "all";
+  bloodType.value = "";
   dateRange.value = [];
   keyword.value = "";
   handleSearch();
@@ -86,13 +91,12 @@ const handleExport = () => {
     pageSize: 20,
     startDate: dateRange.value[0],
     endDate: dateRange.value[1],
-    bloodProduct: bloodType.value == "all" ? "" : bloodType.value,
+    bloodProduct: bloodType.value,
     keyword: keyword.value
   });
 };
 
 onMounted(() => {
-  getBloodProductOptions();
   tableRef.value?.getList?.();
 });
 
