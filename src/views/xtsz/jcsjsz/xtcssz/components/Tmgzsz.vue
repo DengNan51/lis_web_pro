@@ -22,11 +22,14 @@
                 <el-select v-model="leftForm.orgCodeType" placeholder="请选择" class="w-[40%]" @change="handleLeftJgTypeChange">
                   <el-option label="机构编码" value="1" />
                   <el-option label="机构简码" value="2" />
+                  <el-option label="自定义" value="3" />
                 </el-select>
-                <el-input v-model="leftForm.orgCode" placeholder="" class="flex-1" disabled />
-                <span class="text-sm text-[#666]">前</span>
-                <el-input v-model="leftForm.orgCodeSubLength" placeholder="" class="w-[60px]" />
-                <span class="text-sm text-[#666]">位</span>
+                <el-input v-model="leftForm.orgCode" placeholder="" class="flex-1" :disabled="!leftForm.orgCodeType || leftForm.orgCodeType == '1' || leftForm.orgCodeType == '2'" />
+                <template v-if="!leftForm.orgCodeType || leftForm.orgCodeType == '1' || leftForm.orgCodeType == '2'">
+                  <span class="text-sm text-[#666]">前</span>
+                  <el-input v-model="leftForm.orgCodeSubLength" placeholder="" class="w-[60px]" />
+                  <span class="text-sm text-[#666]">位</span>
+                </template>
               </div>
             </template>
             <!-- 日期插槽 -->
@@ -65,11 +68,14 @@
                   <el-select v-model="block.formData.orgCodeType" placeholder="请选择" class="w-[40%]" @change="handleJgTypeChange(block)">
                     <el-option label="机构编码" value="1" />
                     <el-option label="机构简码" value="2" />
+                    <el-option label="自定义" value="3" />
                   </el-select>
-                  <el-input v-model="block.formData.orgCode" placeholder="" class="flex-1" disabled @input="clearValidate(block.key, 'orgCode')" />
-                  <span class="text-sm text-[#666]">前</span>
-                  <el-input v-model="block.formData.orgCodeSubLength" placeholder="" class="w-[60px]" @input="clearValidate(block.key, 'orgCode')" />
-                  <span class="text-sm text-[#666]">位</span>
+                  <el-input v-model="block.formData.orgCode" placeholder="" class="flex-1" :disabled="!block.formData.orgCodeType || block.formData.orgCodeType == '1' || block.formData.orgCodeType == '2'" @input="clearValidate(block.key, 'orgCode')" />
+                  <template v-if="!block.formData.orgCodeType || block.formData.orgCodeType == '1' || block.formData.orgCodeType == '2'">
+                    <span class="text-sm text-[#666]">前</span>
+                    <el-input v-model="block.formData.orgCodeSubLength" placeholder="" class="w-[60px]" @input="clearValidate(block.key, 'orgCode')" />
+                    <span class="text-sm text-[#666]">位</span>
+                  </template>
                 </div>
               </template>
               <!-- 就诊类型前缀插槽 -->
@@ -112,11 +118,14 @@
                 <el-select v-model="rightForm.orgCodeType" placeholder="请选择" class="w-[40%]" @change="handleRightJgTypeChange">
                   <el-option label="机构编码" value="1" />
                   <el-option label="机构简码" value="2" />
+                  <el-option label="自定义" value="3" />
                 </el-select>
-                <el-input v-model="rightForm.orgCode" placeholder="" class="flex-1" disabled />
-                <span class="text-sm text-[#666]">前</span>
-                <el-input v-model="rightForm.orgCodeSubLength" placeholder="" class="w-[60px]" />
-                <span class="text-sm text-[#666]">位</span>
+                <el-input v-model="rightForm.orgCode" placeholder="" class="flex-1" :disabled="!rightForm.orgCodeType || rightForm.orgCodeType == '1' || rightForm.orgCodeType == '2'" />
+                <template v-if="!rightForm.orgCodeType || rightForm.orgCodeType == '1' || rightForm.orgCodeType == '2'">
+                  <span class="text-sm text-[#666]">前</span>
+                  <el-input v-model="rightForm.orgCodeSubLength" placeholder="" class="w-[60px]" />
+                  <span class="text-sm text-[#666]">位</span>
+                </template>
               </div>
             </template>
             <!-- 日期插槽 -->
@@ -551,13 +560,14 @@ const clearValidate = (blockKey, prop) => {
  * 机构类型下拉框变化时，填充对应的编码值
  * 2 - 机构简码：填充 organizationData.nameShort
  * 1 - 机构编码：填充 organizationData.orgCode
+ * 3 - 自定义：由用户填写 orgCode
  */
 const handleJgTypeChange = (block) => {
   clearValidate(block.key, "orgCode");
-  if (block.formData.orgCodeType === "2") {
+  if (block.formData.orgCodeType == "2") {
     // 机构简码
     block.formData.orgCode = organizationData.value?.nameShort || "";
-  } else if (block.formData.orgCodeType === "1") {
+  } else if (block.formData.orgCodeType == "1") {
     // 机构编码
     block.formData.orgCode = organizationData.value?.orgCode || "";
   }
@@ -565,10 +575,10 @@ const handleJgTypeChange = (block) => {
 
 // 左边机构类型下拉框变化时，填充对应的编码值
 const handleLeftJgTypeChange = () => {
-  if (leftForm.orgCodeType === "2") {
+  if (leftForm.orgCodeType == "2") {
     // 机构简码
     leftForm.orgCode = organizationData.value?.nameShort || "";
-  } else if (leftForm.orgCodeType === "1") {
+  } else if (leftForm.orgCodeType == "1") {
     // 机构编码
     leftForm.orgCode = organizationData.value?.orgCode || "";
   }
@@ -576,10 +586,10 @@ const handleLeftJgTypeChange = () => {
 
 // 右边机构类型下拉框变化时，填充对应的编码值
 const handleRightJgTypeChange = () => {
-  if (rightForm.orgCodeType === "2") {
+  if (rightForm.orgCodeType == "2") {
     // 机构简码
     rightForm.orgCode = organizationData.value?.nameShort || "";
-  } else if (rightForm.orgCodeType === "1") {
+  } else if (rightForm.orgCodeType == "1") {
     // 机构编码
     rightForm.orgCode = organizationData.value?.orgCode || "";
   }
