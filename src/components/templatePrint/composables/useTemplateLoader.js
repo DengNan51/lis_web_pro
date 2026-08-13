@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { ElMessage } from 'element-plus';
+import { createDataSetQueryString } from './dataSetQueryParams.js';
 
 /**
  * 模板加载 Composable
@@ -44,7 +45,7 @@ export function useTemplateLoader() {
   const getDataSetData = async (baseUrl, projectCode, dataSetId, params, token) => {
     try {
       // 将 params 转换为 URL 查询参数
-      const queryString = new URLSearchParams(params).toString();
+      const queryString = createDataSetQueryString(params);
       const url = `${baseUrl}/${projectCode}/dataSetMap/${dataSetId}?${queryString}`;
       const response = await axios.post(
         url,

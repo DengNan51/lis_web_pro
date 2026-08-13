@@ -12,6 +12,29 @@ const splitDataSetIds = (dataSetId) => {
     .filter(Boolean);
 };
 
+export const createDataSetQueryString = (params = {}) => {
+  const entries = Object.entries(params).filter(([, value]) => {
+    return value !== null && value !== undefined;
+  });
+
+  return new URLSearchParams(entries).toString();
+};
+
+export const buildDataSetSearchParams = (searchParams = {}, barCode) => {
+  const requestSearchParams = { ...searchParams };
+  delete requestSearchParams.barCode;
+
+  const normalizedBarCode = barCode === null || barCode === undefined
+    ? ''
+    : String(barCode).trim();
+
+  if (normalizedBarCode) {
+    requestSearchParams.barCode = normalizedBarCode;
+  }
+
+  return requestSearchParams;
+};
+
 export const isRoutineInspectionDataSet = (dataSetId) => {
   const ids = splitDataSetIds(dataSetId);
   return ids.length > 0 && ids.every((id) => ROUTINE_INSPECTION_DATA_SET_IDS.has(id));

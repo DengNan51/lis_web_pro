@@ -7,7 +7,9 @@ import {
 } from "../../../src/components/templatePrint/composables/templateRowRules.js";
 
 import {
+  buildDataSetSearchParams,
   buildDataSetQueryParams,
+  createDataSetQueryString,
   isRoutineInspectionDataSet
 } from "../../../src/components/templatePrint/composables/dataSetQueryParams.js";
 
@@ -74,6 +76,38 @@ test("buildDataSetQueryParams preserves existing params for other datasets", () 
     barCode: "B001",
     reportType: "preview"
   });
+});
+
+test("createDataSetQueryString omits nullish values from dataset requests", () => {
+  const params = buildDataSetQueryParams({
+    dataSetId: "wswjyhz,wswjyxm",
+    templateId: "2018558843444948992",
+    mainId: 10302,
+    itemId: 10302,
+    searchParams: {
+      barCode: null,
+      optionalValue: undefined,
+      count: 0,
+      enabled: false,
+      keyword: ""
+    }
+  });
+
+  assert.equal(
+    createDataSetQueryString(params),
+    "tplId=2018558843444948992&id=10302&labId=10302&count=0&enabled=false&keyword="
+  );
+});
+
+test("buildDataSetSearchParams includes only a non-empty row barcode", () => {
+  assert.deepEqual(
+    buildDataSetSearchParams({ barCode: "stale", reportType: "preview" }, null),
+    { reportType: "preview" }
+  );
+  assert.deepEqual(
+    buildDataSetSearchParams({ reportType: "preview" }, " B001 "),
+    { reportType: "preview", barCode: "B001" }
+  );
 });
 
 test("template row rules accept develop print.vue dataSetCode aliases", () => {

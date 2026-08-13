@@ -1,6 +1,7 @@
 import { ref, reactive, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
 import { updatePrintStatus } from "@/api/server/print"
+import { useSso } from '@/stores/sso.js'
 import { createPrintBatchesByPrintNum, expandRowsByPrintNum } from './pdfPrintUtils'
 
 /**
@@ -8,6 +9,7 @@ import { createPrintBatchesByPrintNum, expandRowsByPrintNum } from './pdfPrintUt
  * @returns {Object} 包含打印配置、打印方法和事件处理
  */
 export function usePdfPrint() {
+    const ssoStore = useSso()
     const pdfViewerRef = ref(null)
     const isPrinting = ref(false) // 添加打印状态标志
     const currentBarCodes = ref('') // 保存当前条码
@@ -58,6 +60,19 @@ export function usePdfPrint() {
 
     const printPdf = async (options = {}) => {
         const { forceRemount = false, waitForReady = false, timeout = 30000, ...printOptions } = options
+
+        if (printOptions.queryParams?.barcode) {
+            const orgId = ssoStore.ssoData?.data?.orgId
+            if (orgId === undefined || orgId === null || orgId === '') {
+                ElMessage.error('当前登录用户机构信息为空，无法打印条码')
+                return null
+            }
+
+            printOptions.queryParams = {
+                ...printOptions.queryParams,
+                orgId
+            }
+        }
 
         if (forceRemount) {
             pdfPrintConfig.show = false
@@ -242,7 +257,7 @@ export function usePdfPrint() {
                     // 执行打印
                     // ElMessage.info(`正在打印 visitType ${visitType} 的条码...`)
 
-                    await printPdf({
+                    const printResult = await printPdf({
                         ...baseConfig,
                         templateId: group.printTemplate, // 使用该 visitType 对应的 printTemplate
                         mode: 'realtime',
@@ -252,6 +267,7 @@ export function usePdfPrint() {
                             barcode: barCodesStr
                         }
                     })
+                    if (!printResult) return null
 
                     const hasNextVisitType = i < batchVisitTypes.length - 1
                     const hasNextBatch = batchIndex < printBatches.length - 1

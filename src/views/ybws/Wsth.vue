@@ -21,9 +21,9 @@
           <el-button class="danger-outline-btn" @click="handleReturnSample">退回样本</el-button>
         </div>
         <div class="sample-statistics">
-          <span class="sample-stat-item sample-stat-item-danger">
-            <i class="sample-stat-mark"></i>
-            外送退回样本 50
+          <span v-for="(sampleNum, sampleTypeName) in sampleNumMap" :key="sampleTypeName" class="sample-stat-item">
+            <!--<i class="sample-stat-mark"></i>-->
+            {{ sampleTypeName }} {{ sampleNum }}
           </span>
         </div>
       </div>
@@ -60,6 +60,7 @@ const queryForm = ref({
   inspectOrgCode: ""
 });
 const tableRef = ref();
+const sampleNumMap = ref({});
 const returnColumns = ref([
   { prop: "returnTime", label: "退回时间", width: 160 },
   { prop: "returnTypeName", label: "退回类型", width: 120 },
@@ -83,7 +84,7 @@ const returnColumns = ref([
   { prop: "inspectUserName", label: "送检人", width: 98 },
   { prop: "deliveryTime", label: "外送时间", width: 151 },
   { prop: "sendOrgName", label: "检测机构", width: 98 },
-  { prop: "deliverySignUserId", label: "外送签收人", width: 98 },
+  { prop: "deliverySignUserName", label: "外送签收人", width: 98 },
   { prop: "deliverySignTime", label: "外送签收时间", width: 151 },
   { prop: "sampleTime", label: "采样时间", width: 151 },
   { prop: "sampleUserName", label: "采样员", width: 98 },
@@ -103,9 +104,10 @@ const getListApi = async () => {
     barCode: queryForm.value.keyword,
     startTime: queryForm.value.dateRange[0],
     endTime: queryForm.value.dateRange[1],
-    sendOrgId: queryForm.value.inspectOrgCode,
+    receiveOrgId: queryForm.value.inspectOrgCode,
     isSend: 2
   });
+  sampleNumMap.value = response.data.sampleNumMap;
   return {
     ...response,
     data: {

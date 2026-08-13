@@ -37,7 +37,7 @@ const columns = computed(() => [
     width: "180"
   },
   {
-    prop: "id",
+    prop: "ip",
     label: "IP",
     width: "120"
   }

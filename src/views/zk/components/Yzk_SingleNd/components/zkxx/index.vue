@@ -161,6 +161,7 @@ import { ref, reactive, computed, onMounted, nextTick, watch, inject } from "vue
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useSso } from "@/stores/sso.js";
 import LOCAL_DICTS from "@/stores/localDicts.js";
+import { QC_CHART_TYPES } from "@/views/zk/chartPrintConfig.js";
 import ShowTable from "@/components/showTable/index.vue";
 import LJ_echarts from "@/views/zk/echarts/LJ_echarts/LJ_echarts.vue";
 import Z_echarts from "@/views/zk/echarts/Z_echarts/Z_echarts.vue";
@@ -752,10 +753,10 @@ const handleSave = async () => {
 
   try {
     isSaving.value = true;
-    // 只提交有变化的数据，报告值统一转成字符串型
+    // 只提交有变化的数据，报告值统一转成字符串型并去掉前后空格
     const normalizeRow = (item) => ({
       ...item,
-      emptyValue: item.emptyValue?.toString() || ""
+      emptyValue: item.emptyValue?.toString().trim() || ""
     });
     const isSameRow = (current, original) => {
       if (!original) return false;
@@ -990,10 +991,10 @@ const clearData = () => {
  * @param {String} options.type - 图片类型：'png' | 'jpeg'，默认 'png'
  * @param {Number} options.pixelRatio - 图片分辨率倍数，默认 2
  * @param {String} options.backgroundColor - 背景色，默认 '#fff'
- * @returns {Array<String>} 返回图片 base64 数组（可能有多个图表）
+ * @returns {Array<{chartImage: String, batchId: String|Number, chartType: String}>} 返回当前显示图表的打印数据
  */
 const getCurrentChartImages = (options = {}) => {
-  const images = [];
+  const chartItems = [];
   const defaultOptions = {
     type: "png",
     pixelRatio: 2,
@@ -1001,45 +1002,38 @@ const getCurrentChartImages = (options = {}) => {
     ...options
   };
 
+  const appendChartItems = (chartRefs, chartDataList, chartType) => {
+    chartDataList.forEach((chartData, index) => {
+      const chartRef = chartRefs[index];
+      if (chartRef && typeof chartRef.getChartImage === "function") {
+        const chartImage = chartRef.getChartImage(defaultOptions);
+        if (chartImage) {
+          chartItems.push({
+            chartImage,
+            batchId: selectedLeftRow.value?.batchId,
+            chartType
+          });
+        }
+      }
+    });
+  };
+
   // 根据当前激活的 tab 获取对应的图表
   if (selectedLeftRow.value?.qcType == "0") {
     // 定量图表
     if (activeChartTab.value === "LJ" && ljChartRefs.value?.length) {
-      // LJ 图
-      ljChartRefs.value.forEach((chartRef) => {
-        if (chartRef && typeof chartRef.getChartImage === "function") {
-          const imageUrl = chartRef.getChartImage(defaultOptions);
-          if (imageUrl) {
-            images.push(imageUrl);
-          }
-        }
-      });
+      appendChartItems(ljChartRefs.value, ljChartDataList.value, QC_CHART_TYPES.LJ);
     } else if (activeChartTab.value === "Z" && zChartRefs.value?.length) {
-      // Z 图
-      zChartRefs.value.forEach((chartRef) => {
-        if (chartRef && typeof chartRef.getChartImage === "function") {
-          const imageUrl = chartRef.getChartImage(defaultOptions);
-          if (imageUrl) {
-            images.push(imageUrl);
-          }
-        }
-      });
+      appendChartItems(zChartRefs.value, zChartDataList.value, QC_CHART_TYPES.Z);
     }
   } else if (selectedLeftRow.value?.qcType == "1") {
     // 定性图
     if (qualitativeChartRefs.value?.length) {
-      qualitativeChartRefs.value.forEach((chartRef) => {
-        if (chartRef && typeof chartRef.getChartImage === "function") {
-          const imageUrl = chartRef.getChartImage(defaultOptions);
-          if (imageUrl) {
-            images.push(imageUrl);
-          }
-        }
-      });
+      appendChartItems(qualitativeChartRefs.value, qualitativeChartDataList.value, QC_CHART_TYPES.QUALITATIVE);
     }
   }
 
-  return images;
+  return chartItems;
 };
 
 // 默认选中左侧表格第一行
@@ -1066,7 +1060,8 @@ defineExpose({
   refreshRightTable,
   clearData,
   getCurrentChartImages,
-  selectedLeftRow
+  selectedLeftRow,
+  dateRange
 });
 
 // 监听父组件传递的selectedItem变化

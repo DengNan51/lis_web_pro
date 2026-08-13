@@ -98,7 +98,7 @@ const getSendStatusTagType = (sendStatus) => {
 
 // 根据当前操作模式和配送方式控制运送方式、快递单号及快递公司是否可编辑
 const deliveryInfoFormConfig = computed(() => [
-  { type: "input", label: "外送机构", prop: "sendOrgName", span: 8, attrs: { disabled: true } },
+  { type: "input", label: "外送机构", prop: "receiveOrgName", span: 8, attrs: { disabled: true } },
   { type: "select", label: "运送方式", prop: "deliveryWay", span: 8, options: deliveryWayOptions, attrs: { clearable: true, placeholder: "请选择运送方式", disabled: !isOutbound.value }, events: (formData) => ({ change: (deliveryWay) => handleDeliveryWayChange(deliveryWay, formData) }) },
   { type: "input", label: "快递单号", prop: "deliveryCode", span: 8, attrs: (formData) => ({ disabled: !isOutbound.value || !formData.deliveryWay }) },
   { type: "input", label: "快递公司", prop: "deliveryCompany", span: 8, attrs: (formData) => ({ disabled: !isOutbound.value || !formData.deliveryWay }) },
@@ -216,7 +216,7 @@ const getSaveParams = () => {
     dtos: packageList.value.map((packageItem) => {
       return {
         packageNo: packageItem.packageNo,
-        sendOrgId: packageItem.deliveryInfo.sendOrgId,
+        receiveOrgId: packageItem.deliveryInfo.receiveOrgId,
         deliveryWay: packageItem.deliveryInfo.deliveryWay,
         deliveryCompany: packageItem.deliveryInfo.deliveryCompany,
         deliveryCode: packageItem.deliveryInfo.deliveryCode
