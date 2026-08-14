@@ -201,6 +201,7 @@ const handleAddRole = () => {
     politicalStatus: "",
     maritalStatus: "",
     medicalInsuranceCode: "",
+    isAuditor: 0, // 是否为审核人
     homeAddress: [],
     province: "",
     city: "",
@@ -300,7 +301,7 @@ const getUserList = async (keepCurrentRow = false) => {
     pageNum: paginationInfo.pageNum,
     pageSize: paginationInfo.pageSize,
     keyword: state.keyword,
-    deptId: defineData.deptId?Number(defineData.deptId) : null
+    deptId: defineData.deptId
   };
   await getUserPage(params)
     .then((res) => {
