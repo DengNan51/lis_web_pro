@@ -81,7 +81,7 @@
           <span>{{ selectedOrder ? selectedOrder.transferInNo : "请选择一张入库单" }}</span>
         </div>
         <div class="section-actions flex gap-2">
-          <el-button :disabled="!selectedBags.length" @click="handleReceiveBags">血袋接收</el-button>
+          <el-button @click="handleReceiveBags">血袋接收</el-button>
           <el-button type="primary" :disabled="!selectedBags.length" @click="handleConfirmInbound">确认入库</el-button>
           <el-button type="danger" plain :disabled="!selectedBags.length" @click="handleDeleteBags">删除</el-button>
           <el-input v-model="bagKeyword" class="bag-search" placeholder="扫描或输入血袋号/产品码" clearable :prefix-icon="Search" />
@@ -359,12 +359,10 @@ const handleBagSelectionChange = (rows) => {
   selectedBags.value = rows;
 };
 
-// 打开独立的血袋接收弹窗，单袋表单默认加载当前选中的血液。
+// 打开新增血袋接收弹窗，并关联当前入库单。
 const handleReceiveBags = () => {
-  if (!selectedBags.value.length) return ElMessage.warning("请选择要接收的血袋");
-  if (selectedBags.value.length > 1) return ElMessage.warning("血袋接收请一次选择一袋血液");
   if (!selectedOrder.value) return ElMessage.warning("请先选择调拨入库单");
-  bloodBagReceiveDialogRef.value?.open(selectedBags.value[0], selectedOrder.value.id);
+  bloodBagReceiveDialogRef.value?.open({}, selectedOrder.value.id);
 };
 
 // 接收弹窗保存后提交血袋接收接口并刷新明细。
