@@ -22,10 +22,10 @@
           <span>选择单据后查看下方血袋明细</span>
         </div>
         <div class="section-actions flex gap-2">
-          <el-button type="primary" :icon="Plus" @click="openCreate">新增调拨出库</el-button>
-          <el-button :icon="Edit" :disabled="!selectedOrder" @click="openEdit">编辑</el-button>
+          <el-button type="primary" @click="openCreate">新增调拨出库</el-button>
+          <el-button :disabled="!selectedOrder" @click="openEdit">编辑</el-button>
           <el-button type="danger" plain :disabled="!selectedOrder" @click="handleDeleteOrder">删除</el-button>
-          <el-button plain :icon="Download" @click="handleExport">导出</el-button>
+          <el-button plain @click="handleExport">导出</el-button>
         </div>
       </div>
 
@@ -55,8 +55,8 @@
           <span>{{ selectedOrder ? selectedOrder.transferOutNo : "请选择一张出库单" }}</span>
         </div>
         <div class="section-actions flex gap-2">
-          <el-button type="primary" :icon="CircleCheck" :disabled="!selectedBags.length" @click="handleConfirmOutbound">确认出库</el-button>
-          <el-button plain :icon="RefreshLeft" :disabled="!selectedBags.length" @click="handleReturnInventory">退回库存</el-button>
+          <el-button type="primary" :disabled="!selectedBags.length" @click="handleConfirmOutbound">确认出库</el-button>
+          <el-button plain :disabled="!selectedBags.length" @click="handleReturnInventory">退回库存</el-button>
           <el-button type="danger" plain :disabled="!selectedBags.length" @click="handleDeleteBags">删除</el-button>
           <el-input v-model="bagKeyword" class="bag-search" placeholder="扫描血袋号出库" clearable :prefix-icon="Search" @keyup.enter="handleScanBag" />
         </div>
@@ -111,7 +111,7 @@
 
 <script setup>
 import { computed, nextTick, onMounted, ref } from "vue";
-import { CircleCheck, Download, Edit, Plus, Refresh, RefreshLeft, Search } from "@element-plus/icons-vue";
+import { Refresh, Search } from "@element-plus/icons-vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
 import { basic_baseOrg_getOptionByJobNo } from "@/api/api";
