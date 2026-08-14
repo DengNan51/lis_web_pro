@@ -153,10 +153,10 @@ const receiveColumns = ref([
   { prop: "deliveryCode", label: "外送单号", width: 98 },
   { prop: "deliveryWayName", label: "配送方式", width: 98 },
   { prop: "deliveryCompany", label: "快递公司", width: 98 },
-  { prop: "externalOrgName", label: "送检机构", width: 98 },
+  { prop: "sendOrgName", label: "送检机构", width: 98 },
   { prop: "inspectUserName", label: "送检人", width: 98 },
   { prop: "deliveryTime", label: "外送时间", width: 151 },
-  { prop: "sendOrgName", label: "检测机构", width: 98 },
+  { prop: "receiveOrgName", label: "检测机构", width: 98 },
   { prop: "deliverySignUserName", label: "外送签收人", width: 98 },
   { prop: "deliverySignTime", label: "外送签收时间", width: 151 },
   { prop: "sampleTime", label: "采样时间", width: 151 },
@@ -224,7 +224,7 @@ const syncPackageSamples = () => {
 // 单独查询包裹列表
 const getPackageList = async (params) => {
   const response = await ybws_getReceivePackageList(params);
-  packageList.value = response.data || [];
+  packageList.value = response.data;
   syncPackageSamples();
 };
 
@@ -235,15 +235,15 @@ const getListApi = async (pagination) => {
     ...pagination
   };
   const response = await ybws_getReceiveList(params);
-  sampleList.value = response.data.vos.records || [];
-  sampleNumMap.value = response.data.sampleNumMap || {};
+  sampleList.value = response.data.vos.records;
+  sampleNumMap.value = response.data.sampleNumMap;
   selectedSampleRows.value = [];
   syncPackageSamples();
   return {
     ...response,
     data: {
       records: sampleList.value,
-      total: response.data.vos.total || 0
+      total: response.data.vos.total
     }
   };
 };
