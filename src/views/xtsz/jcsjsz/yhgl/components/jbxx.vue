@@ -222,23 +222,6 @@ const deptDefaults = computed(() => {
   return [];
 });
 
-// 科室值转换：后端逗号字符串 <-> 前端多选数组，将可以转换为数字的科室编码统一转换为数字类型，解决与字典数据源类型不一致的问题
-const deptStringToArray = (value) => {
-  if (!value) return [];
-  if (Array.isArray(value)) {
-    return value.map((item) => (!isNaN(item) && item !== "" ? Number(item) : item));
-  }
-  return String(value)
-    .split(",")
-    .filter((item) => item)
-    .map((item) => (!isNaN(item) && item !== "" ? Number(item) : item));
-};
-const deptArrayToString = (value) => {
-  if (!value) return "";
-  if (Array.isArray(value)) return value.join(",");
-  return String(value);
-};
-
 // 级联选择器配置
 const cascaderProps = {
   value: "code",
@@ -376,9 +359,6 @@ const jobFormConfig = computed(() => [
           datas.forEach((item) => {
             if (item && item.code && item.name) {
               initDeptMap.value[item.code] = item.name;
-              if (!isNaN(item.code) && item.code !== "") {
-                initDeptMap.value[Number(item.code)] = item.name;
-              }
             }
           });
         }
@@ -414,7 +394,7 @@ const handleAddRole = async () => {
       // 准备提交数据，电子签名直接提交 base64
       const submitData = { ...formData };
       // 所属科室多选值按后端约定转换为逗号字符串
-      submitData.deptId = deptArrayToString(submitData.deptId);
+      submitData.deptId = submitData.deptId.join(",");
       // 移除临时字段
       delete submitData.photoFileUrl;
       // delete submitData.signatureFile;
@@ -608,15 +588,12 @@ watch(
         codes.forEach((code, index) => {
           if (names[index]) {
             initDeptMap.value[code] = names[index];
-            if (!isNaN(code) && code !== "") {
-              initDeptMap.value[Number(code)] = names[index];
-            }
           }
         });
       }
       //处理岗位角色和检验小组回显（过滤掉id为null的项）
       // 所属科室改为多选后，兼容后端返回逗号字符串场景
-      formData.deptId = deptStringToArray(formData.deptId);
+      formData.deptId = String(formData.deptId || "").split(",").filter((item) => item);
       formData.roleList = newRow?.roleList?.filter((item) => item.id != null) || [];
       formData.pubTestGroupVOList = newRow?.pubTestGroupVOList?.filter((item) => item.id != null) || [];
       formData.roleIdList = formData.roleList.map((item) => item.id);
