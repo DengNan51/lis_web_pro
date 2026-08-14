@@ -163,6 +163,7 @@ const sampleColumns = ref([
   { prop: "appliedItems", label: "检测项目", width: 220 },
   { prop: "labApplyItems", label: "医嘱项目", width: 220 },
   { prop: "sampleTubeName", label: "分管类型", width: 98 },
+  { prop: "sampleTypeName", label: "样本类型", width: 98 },
   { prop: "urgentFlag", label: "急", width: 46, align: "center" },
   { prop: "deliveryCode", label: "外送单号", width: 98 },
   { prop: "deliveryWayName", label: "配送方式", width: 98, format: (row) => deliveryWayOptions.find((option) => option.value == row.deliveryWay)?.label },
