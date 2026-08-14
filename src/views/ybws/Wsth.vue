@@ -8,7 +8,7 @@
       </div>
       <div class="flex items-center gap-[8px] w-[200px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">检测机构</span>
-        <searchSelectVal v-model="queryForm.receiveOrgId" placeholder="请选择" :httpFn="getPrganizationPage" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="flex-1" @change="handleSearch" />
+        <searchSelectVal v-model="queryForm.orgId" placeholder="请选择" :httpFn="getPrganizationPage" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="flex-1" @change="handleSearch" />
       </div>
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
@@ -61,7 +61,7 @@ const getDefaultQueryForm = () => {
     barCode: "",
     startTime: dateRange[0],
     endTime: dateRange[1],
-    receiveOrgId: "",
+    orgId: "",
     isSend: 2
   };
 };
@@ -70,10 +70,9 @@ const queryForm = ref(getDefaultQueryForm());
 const tableRef = ref();
 const sampleNumMap = ref({});
 const returnColumns = ref([
-  { prop: "returnTime", label: "退回时间", width: 160 },
-  { prop: "returnTypeName", label: "退回类型", width: 120 },
-  { prop: "returnReason", label: "退回原因", minWidth: 140, showOverflowTooltip: true },
-  { prop: "returnOpinion", label: "处理意见", minWidth: 140, showOverflowTooltip: true },
+  { prop: "deliveryReturnTime", label: "退回时间", width: 160 },
+  { prop: "deliveryReturnType", label: "退回类型", width: 120 },
+  { prop: "deliveryReturnReason", label: "退回原因", minWidth: 140, showOverflowTooltip: true },
   { prop: "packageNo", label: "包裹号", width: 150 },
   { prop: "patientName", label: "患者姓名", width: 172 },
   { prop: "patientSexName", label: "性别", width: 88 },
@@ -88,10 +87,10 @@ const returnColumns = ref([
   { prop: "deliveryCode", label: "外送单号", width: 98 },
   { prop: "deliveryWayName", label: "配送方式", width: 98 },
   { prop: "deliveryCompany", label: "快递公司", width: 98 },
-  { prop: "externalOrgName", label: "送检机构", width: 98 },
+  { prop: "sendOrgName", label: "送检机构", width: 98 },
   { prop: "inspectUserName", label: "送检人", width: 98 },
   { prop: "deliveryTime", label: "外送时间", width: 151 },
-  { prop: "sendOrgName", label: "检测机构", width: 98 },
+  { prop: "receiveOrgName", label: "检测机构", width: 98 },
   { prop: "deliverySignUserName", label: "外送签收人", width: 98 },
   { prop: "deliverySignTime", label: "外送签收时间", width: 151 },
   { prop: "sampleTime", label: "采样时间", width: 151 },
@@ -119,8 +118,8 @@ const getListApi = async () => {
   return {
     ...response,
     data: {
-      records: response.data.vos,
-      total: response.data.totalSampleNum
+      records: response.data.vos.records,
+      total: response.data.vos.total
     }
   };
 };

@@ -109,7 +109,7 @@ const resetData = (clearTable = false) => {
 // 打开拒收弹窗并带入当前勾选样本
 const open = (rows) => {
   visible.value = true;
-  tableData.value = (rows || []).map((item) => {
+  tableData.value = rows.map((item) => {
     return {
       ...item,
       deliveryId: item.deliveryId,
@@ -134,7 +134,7 @@ const handleSearch = async () => {
   loading.value = true;
   try {
     const res = await ybws_rejectList({ barCode: barCode.value });
-    const rows = Array.isArray(res?.data) ? res.data : [];
+    const rows = res.data;
     if (!rows.length) {
       return;
     }

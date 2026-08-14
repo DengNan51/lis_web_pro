@@ -88,12 +88,24 @@ const formatDeliveryTime = (deliveryTime) => {
 
 // 外送状态按接口状态值转换为页面展示文案
 const getSendStatusLabel = (sendStatus) => {
-  return sendStatus == 1 ? "已外送" : "未外送";
+  if (sendStatus == 1) {
+    return "已外送";
+  }
+  if (sendStatus == 2) {
+    return "已取消";
+  }
+  return "未外送";
 };
 
 // 外送状态标签颜色与接口状态值保持一致
 const getSendStatusTagType = (sendStatus) => {
-  return sendStatus == 1 ? "success" : "primary";
+  if (sendStatus == 1) {
+    return "success";
+  }
+  if (sendStatus == 2) {
+    return "info";
+  }
+  return "primary";
 };
 
 // 根据当前操作模式和配送方式控制运送方式、快递单号及快递公司是否可编辑
