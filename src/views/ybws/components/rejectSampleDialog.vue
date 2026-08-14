@@ -39,8 +39,8 @@ const searchKeyword = ref("");
 const tableData = ref([]);
 const formData = reactive({
   rejectType: "",
-  returnReason: "",
-  returnOpinion: ""
+  rejectReason: "",
+  rejectOpinion: ""
 });
 const emits = defineEmits(["saved"]);
 const { dicts } = useDicts(["reject_type"]);
@@ -69,41 +69,27 @@ const formConfig = computed(() => [
     type: "input",
     label: "拒收原因",
     span: 8,
-    prop: "returnReason",
+    prop: "rejectReason",
     attrs: { placeholder: "请输入拒收原因", clearable: true }
   },
   {
     type: "input",
     label: "处理意见",
     span: 8,
-    prop: "returnOpinion",
+    prop: "rejectOpinion",
     attrs: { placeholder: "请输入处理意见", clearable: true }
   }
 ]);
 
-// 生成拒收提交参数，优先按包裹号提交，缺少包裹号时按外送单ID提交
+// 生成批量拒收提交参数
 const rejectParams = computed(() => {
-  const targetMap = new Map();
-  tableData.value.forEach((item) => {
-    if (item.packageNo) {
-      targetMap.set(`packageNo-${item.packageNo}`, {
-        packageNo: item.packageNo,
-        rejectType: formData.rejectType,
-        returnReason: formData.returnReason,
-        returnOpinion: formData.returnOpinion
-      });
-      return;
-    }
-    if (item.deliveryId) {
-      targetMap.set(`deliveryId-${item.deliveryId}`, {
-        deliveryId: item.deliveryId,
-        rejectType: formData.rejectType,
-        returnReason: formData.returnReason,
-        returnOpinion: formData.returnOpinion
-      });
-    }
-  });
-  return Array.from(targetMap.values());
+  const deliveryIds = Array.from(new Set(tableData.value.map((item) => item.deliveryId).filter((deliveryId) => deliveryId)));
+  return {
+    deliveryIds: deliveryIds,
+    rejectType: formData.rejectType,
+    rejectReason: formData.rejectReason,
+    rejectOpinion: formData.rejectOpinion
+  };
 });
 
 // 重置弹窗数据
@@ -114,8 +100,8 @@ const resetData = (clearTable = false) => {
   }
   Object.assign(formData, {
     rejectType: "",
-    returnReason: "",
-    returnOpinion: ""
+    rejectReason: "",
+    rejectOpinion: ""
   });
   formRef.value?.resetFields();
 };
@@ -180,18 +166,14 @@ const handleConfirmReject = async () => {
     ElMessage.warning("请添加样本");
     return;
   }
-  if (!rejectParams.value.length) {
+  if (!rejectParams.value.deliveryIds.length) {
     ElMessage.warning("所选样本缺少可拒收标识");
     return;
   }
   await formRef.value.validate();
   loading.value = true;
   try {
-    await Promise.all(
-      rejectParams.value.map((item) => {
-        return ybws_reject(item);
-      })
-    );
+    await ybws_reject(rejectParams.value);
     ElMessage.success("拒收成功");
     emits("saved");
     handleClose();
