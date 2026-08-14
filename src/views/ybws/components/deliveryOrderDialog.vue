@@ -1,7 +1,7 @@
 <template>
   <el-dialog v-model="visible" title="运送单" width="1348px" class="delivery-order-dialog" @close="handleClose" destroy-on-close>
     <div v-if="isOutbound" class="delivery-order-toolbar">
-      <el-input v-model="packageKeyword" placeholder="扫包裹号/条码号" clearable class="w-[195px]" @keyup.enter="handlePackageQuery" />
+      <el-input v-model="barCode" placeholder="扫包裹号/条码号" clearable class="w-[195px]" @keyup.enter="handlePackageQuery" />
       <el-button type="primary" :loading="queryLoading" @click="handlePackageQuery">查询</el-button>
     </div>
     <el-scrollbar max-height="500px" class="delivery-order-content">
@@ -56,13 +56,13 @@ const loading = ref(false);
 const queryLoading = ref(false);
 const saveLoading = ref(false);
 const saveSendLoading = ref(false);
-const packageKeyword = ref("");
+const barCode = ref("");
 const isOutbound = ref(false);
 const needRefreshOnClose = ref(false);
 const deliveryList = ref([]);
 const deliveryRequiredFormRef = ref();
 const deliveryRequiredForm = ref({
-  inspectUserName: "",
+  deliveryUser: "",
   deliveryTime: ""
 });
 const ssoStore = useSso();
@@ -108,7 +108,7 @@ const deliveryInfoFormConfig = computed(() => [
 
 // 运送单必填信息表单配置，仅用于界面展示
 const deliveryRequiredFormConfig = [
-  { type: "input", label: "送检人", prop: "inspectUserName", span: 12, rules: [{ required: true, message: "请选择送检人", trigger: "blur" }], attrs: { placeholder: "请选择送检人" } },
+  { type: "input", label: "送检人", prop: "deliveryUser", span: 12, rules: [{ required: true, message: "请选择送检人", trigger: "blur" }], attrs: { placeholder: "请选择送检人" } },
   { type: "date", label: "送检时间", prop: "deliveryTime", span: 12, rules: [{ required: true, message: "请选择送检时间", trigger: "change" }], attrs: { type: "datetime", placeholder: "请选择送检时间", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss" } }
 ];
 
@@ -128,11 +128,7 @@ const getDeliveryList = async (queryItems) => {
   loading.value = true;
   try {
     const response = await ybws_getDeliveryDeliveryList(queryItems);
-    deliveryList.value = response.data.map((deliveryItem) => {
-      return {
-        ...deliveryItem
-      };
-    });
+    deliveryList.value = response.data;
   } finally {
     loading.value = false;
   }
@@ -183,7 +179,7 @@ const handlePackageQuery = async () => {
   queryLoading.value = true;
   try {
     const response = await ybws_getDeliveryDeliveryListAdd({
-      barCode: packageKeyword.value
+      barCode: barCode.value
     });
     needRefreshOnClose.value = true;
     const mergeResult = mergeDeliveryList(response.data);
@@ -203,7 +199,7 @@ const getServerTime = async () => {
 
 // 打开弹窗并设置送检人、送检时间和外送操作标记
 const open = async (queryItems, outbound = false) => {
-  deliveryRequiredForm.value.inspectUserName = ssoStore.ssoData?.data?.name;
+  deliveryRequiredForm.value.deliveryUser = ssoStore.ssoData?.data?.name;
   isOutbound.value = outbound;
   await getServerTime();
   visible.value = true;
@@ -222,7 +218,7 @@ const getSaveParams = () => {
         deliveryCode: packageItem.deliveryInfo.deliveryCode
       };
     }),
-    deliveryUser: deliveryRequiredForm.value.inspectUserName,
+    deliveryUser: deliveryRequiredForm.value.deliveryUser,
     deliveryTime: formatDeliveryTime(deliveryRequiredForm.value.deliveryTime)
   };
 };
@@ -270,7 +266,7 @@ const handleClose = () => {
   if (needRefreshOnClose.value) {
     emit("refresh");
   }
-  packageKeyword.value = "";
+  barCode.value = "";
   isOutbound.value = false;
   needRefreshOnClose.value = false;
   deliveryList.value = [];
@@ -278,7 +274,7 @@ const handleClose = () => {
   saveLoading.value = false;
   saveSendLoading.value = false;
   deliveryRequiredForm.value = {
-    inspectUserName: "",
+    deliveryUser: "",
     deliveryTime: ""
   };
 };

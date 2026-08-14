@@ -1,7 +1,7 @@
 <template>
   <el-dialog v-model="visible" title="拒收退回" width="1000px" :close-on-click-modal="false" @close="handleClose">
     <div class="flex items-center gap-3 mb-4">
-      <el-input v-model="searchKeyword" placeholder="请输入样本条码" clearable class="w-[300px]" :loading="loading" @keyup.enter="handleSearch" />
+      <el-input v-model="barCode" placeholder="请输入样本条码" clearable class="w-[300px]" :loading="loading" @keyup.enter="handleSearch" />
       <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
     </div>
 
@@ -35,7 +35,7 @@ const visible = ref(false);
 const loading = ref(false);
 const tableRef = ref();
 const formRef = ref();
-const searchKeyword = ref("");
+const barCode = ref("");
 const tableData = ref([]);
 const formData = reactive({
   rejectType: "",
@@ -94,7 +94,7 @@ const rejectParams = computed(() => {
 
 // 重置弹窗数据
 const resetData = (clearTable = false) => {
-  searchKeyword.value = "";
+  barCode.value = "";
   if (clearTable) {
     tableData.value = [];
   }
@@ -121,33 +121,29 @@ const open = (rows) => {
 
 // 按条码查询可拒收样本并追加到列表
 const handleSearch = async () => {
-  if (!searchKeyword.value?.trim()) {
+  barCode.value = barCode.value.trim();
+  if (!barCode.value) {
     ElMessage.warning("请输入样本条码");
     return;
   }
-  const barCode = searchKeyword.value.trim();
-  if (tableData.value.some((item) => item.barCode == barCode)) {
+  if (tableData.value.some((item) => item.barCode == barCode.value)) {
     ElMessage.warning("该条码已存在列表中");
-    searchKeyword.value = "";
+    barCode.value = "";
     return;
   }
   loading.value = true;
   try {
-    const res = await ybws_rejectList({ barCode: barCode });
+    const res = await ybws_rejectList({ barCode: barCode.value });
     const rows = Array.isArray(res?.data) ? res.data : [];
     if (!rows.length) {
       return;
     }
     rows.forEach((item) => {
       if (!tableData.value.some((row) => row.barCode == item.barCode)) {
-        tableData.value.push({
-          ...item,
-          deliveryId: item.deliveryId,
-          packageNo: item.packageNo
-        });
+        tableData.value.push(item);
       }
     });
-    searchKeyword.value = "";
+    barCode.value = "";
     ElMessage.success("添加成功");
   } finally {
     loading.value = false;

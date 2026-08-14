@@ -1,14 +1,14 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="h-[48px] flex-shrink-0 bg-[#f9fafb] px-[12px] flex items-center gap-[12px] border-b border-[#e7e7e7]">
-      <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入条码号/就诊号/包裹号/姓名" clearable class="w-[273px]" @keyup.enter="handleSearch" />
+      <el-input v-model="queryForm.barCode" :suffixIcon="Search" placeholder="请输入条码号/就诊号/包裹号/姓名" clearable class="w-[273px]" @keyup.enter="handleSearch" />
       <div class="flex items-center gap-[8px] w-[323px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">退回时间</span>
-        <el-date-picker v-model="queryForm.dateRange" :clearable="false" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" @change="handleSearch" />
+        <el-date-picker :model-value="[queryForm.startTime, queryForm.endTime]" :clearable="false" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" @update:model-value="handleDateRangeChange" @change="handleSearch" />
       </div>
       <div class="flex items-center gap-[8px] w-[200px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">检测机构</span>
-        <searchSelectVal v-model="queryForm.inspectOrgCode" placeholder="请选择" :httpFn="getPrganizationPage" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="flex-1" @change="handleSearch" />
+        <searchSelectVal v-model="queryForm.receiveOrgId" placeholder="请选择" :httpFn="getPrganizationPage" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="flex-1" @change="handleSearch" />
       </div>
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
@@ -54,11 +54,19 @@ const getDefaultDateRange = () => {
   return [today, today];
 };
 
-const queryForm = ref({
-  keyword: "",
-  dateRange: getDefaultDateRange(),
-  inspectOrgCode: ""
-});
+// 获取退回列表接口使用的查询字段
+const getDefaultQueryForm = () => {
+  const dateRange = getDefaultDateRange();
+  return {
+    barCode: "",
+    startTime: dateRange[0],
+    endTime: dateRange[1],
+    receiveOrgId: "",
+    isSend: 2
+  };
+};
+
+const queryForm = ref(getDefaultQueryForm());
 const tableRef = ref();
 const sampleNumMap = ref({});
 const returnColumns = ref([
@@ -98,15 +106,15 @@ const returnColumns = ref([
   { prop: "phone", label: "联系电话", width: 110 },
   { prop: "diags", label: "诊断", width: 98 }
 ]);
-// 表格查询接口，退回样本使用 isSend=2 查询
+// 将日期范围控件的值写入接口字段
+const handleDateRangeChange = (dateRange) => {
+  queryForm.value.startTime = dateRange[0];
+  queryForm.value.endTime = dateRange[1];
+};
+
+// 表格查询接口
 const getListApi = async () => {
-  const response = await ybws_getDeliveryList({
-    barCode: queryForm.value.keyword,
-    startTime: queryForm.value.dateRange[0],
-    endTime: queryForm.value.dateRange[1],
-    receiveOrgId: queryForm.value.inspectOrgCode,
-    isSend: 2
-  });
+  const response = await ybws_getDeliveryList({ ...queryForm.value });
   sampleNumMap.value = response.data.sampleNumMap;
   return {
     ...response,
@@ -124,11 +132,7 @@ const handleSearch = () => {
 
 // 重置按钮事件
 const handleReset = () => {
-  queryForm.value = {
-    keyword: "",
-    dateRange: getDefaultDateRange(),
-    inspectOrgCode: ""
-  };
+  queryForm.value = getDefaultQueryForm();
   tableRef.value.getList();
 };
 
