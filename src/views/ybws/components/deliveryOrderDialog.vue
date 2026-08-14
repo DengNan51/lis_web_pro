@@ -91,8 +91,20 @@ const getSendStatusLabel = (sendStatus) => {
   if (sendStatus == 1) {
     return "已外送";
   }
+  if (sendStatus == 3) {
+    return "已签收";
+  }
   if (sendStatus == 2) {
     return "已取消";
+  }
+  if (sendStatus == 4) {
+    return "已拒绝";
+  }
+  if (sendStatus == 5) {
+    return "已分发";
+  }
+  if (sendStatus == 6) {
+    return "已报告";
   }
   return "未外送";
 };
@@ -102,8 +114,20 @@ const getSendStatusTagType = (sendStatus) => {
   if (sendStatus == 1) {
     return "success";
   }
+  if (sendStatus == 3) {
+    return "success";
+  }
   if (sendStatus == 2) {
     return "info";
+  }
+  if (sendStatus == 4) {
+    return "danger";
+  }
+  if (sendStatus == 5) {
+    return "primary";
+  }
+  if (sendStatus == 6) {
+    return "success";
   }
   return "primary";
 };
