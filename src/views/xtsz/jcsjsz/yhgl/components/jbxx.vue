@@ -40,6 +40,9 @@
             <div class="w-[120px] h-[120px] border border-dashed border-[#e5e6eb] rounded flex items-center justify-center text-[#999]">点击上传图片</div>
           </el-upload>
         </template>
+        <template #isAuditor>
+          <el-checkbox v-model="formData.isAuditor" :true-value="1" :false-value="0">是</el-checkbox>
+        </template>
       </CustomForm>
       <div class="flex justify-between items-center my-3">
         <div class="text-sm font-semibold leading-[22px]">职位信息</div>
@@ -139,6 +142,7 @@ const formData = reactive({
   politicalStatus: "",
   maritalStatus: "",
   medicalInsuranceCode: "",
+  isAuditor: 0, // 是否为审核人
   homeAddress: [],
   province: "",
   city: "",
@@ -335,6 +339,7 @@ const baseFormConfig = computed(() => [
   { type: "select", label: "政治面貌", prop: "politicalStatus", span: 8, options: LOCAL_DICTS.POLITICAL_AFFILIATION, attrs: { placeholder: "请选择" } },
   { type: "select", label: "婚姻状况", prop: "maritalStatus", span: 8, options: LOCAL_DICTS.MARITAL_STATUS, attrs: { placeholder: "请选择" } },
   { type: "input", label: "国家医保编码", prop: "medicalInsuranceCode", span: 8, attrs: { placeholder: "请输入" } },
+  { type: "slot", label: "是否为审核人", prop: "isAuditor", span: 8 },
   { type: "slot", label: "家庭住址", prop: "homeAddress", span: 24 },
   { type: "slot", label: "个人照片", prop: "photoFile", span: 8 },
   { type: "slot", label: "电子签名", prop: "signatureFile", span: 8 },
@@ -522,6 +527,7 @@ const initialFormData = {
   politicalStatus: "",
   maritalStatus: "",
   medicalInsuranceCode: "",
+  isAuditor: 0, // 是否为审核人
   homeAddress: [],
   province: "",
   city: "",
