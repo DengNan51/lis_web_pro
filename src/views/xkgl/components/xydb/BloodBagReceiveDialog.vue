@@ -9,8 +9,8 @@
   >
     <div class="receive-toolbar flex gap-2">
       <el-input v-model="searchCode" class="receive-search" placeholder="献血码入库" clearable :suffix-icon="Search" @keyup.enter="handleSearch" />
-      <el-button type="primary" :icon="Check" @click="handleConfirm">保存</el-button>
-      <el-button :icon="Refresh" @click="handleRefresh">刷新</el-button>
+      <el-button type="primary" @click="handleConfirm">保存</el-button>
+      <el-button @click="handleRefresh">刷新</el-button>
     </div>
 
     <CustomForm ref="formRef" class="mt-[12px]" :form-data="form" :form-config="formConfig" :form-rules="formRules" label-position="top" :gutter="18">
