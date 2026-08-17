@@ -35,7 +35,7 @@
         </el-table-column>
         <el-table-column label="简称" min-width="180">
           <template #default="{ row }">
-            <el-input v-if="row.editing" v-model="row.shortName" placeholder="请输入" />
+            <el-input v-if="row.editing" :model-value="row.shortName" placeholder="自动生成" disabled />
             <span v-else>{{ row.shortName }}</span>
           </template>
         </el-table-column>
@@ -109,7 +109,7 @@ const loadTable = async () => {
   total.value = res.data?.total || 0;
 };
 const addRow = () => {
-  const row = { id: null, itemId: "", projectCode: "", projectName: "", shortName: "", enabled: false, editing: true };
+  const row = { id: null, itemId: "", projectCode: "", projectName: "", shortName: "", enabled: true, editing: true };
   tableList.value.push(row);
   currentRow.value = row;
   searchProjects();
@@ -124,7 +124,7 @@ const saveRows = async () => {
     ElMessage.warning("请完善复检项目名称");
     return;
   }
-  await Promise.all(editingRows.map((row) => saveOrUpdateRecheckItem({ id: row.id || undefined, itemId: row.itemId })));
+  await Promise.all(editingRows.map((row) => saveOrUpdateRecheckItem({ id: row.id || undefined, itemId: row.itemId, status: row.enabled ? 1 : 0 })));
   ElMessage.success("保存成功");
   await loadTable();
 };
