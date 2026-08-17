@@ -17,25 +17,25 @@
 
     <div class="min-h-0 flex-1 px-[16px]">
       <el-table ref="tableRef" :data="filteredTableList" height="100%" border @selection-change="handleSelectionChange">
-        <el-table-column type="selection" width="42" align="center" />
-        <el-table-column type="index" label="序号" width="56" align="center" />
+        <el-table-column type="selection" width="42" align="center" show-overflow-tooltip />
+        <el-table-column type="index" label="序号" width="56" align="center" show-overflow-tooltip />
         <el-table-column prop="code" label="编码" min-width="92" show-overflow-tooltip />
         <el-table-column prop="bloodProduct" label="血液品种" min-width="180" show-overflow-tooltip />
         <el-table-column prop="bloodCategoryName" label="血液大类" min-width="90" show-overflow-tooltip />
-        <el-table-column prop="crossmatchTypeName" label="交叉类型" min-width="88" />
-        <el-table-column prop="unitName" label="单位" min-width="76" />
-        <el-table-column prop="conversionFactor" label="转换系数" min-width="86" align="center" />
-        <el-table-column prop="warningDays" label="过期预警(天)" min-width="100" align="center" />
-        <el-table-column prop="crossmatchMethodName" label="配血方法" min-width="96" />
-        <el-table-column prop="majorResultName" label="主侧结果" min-width="90" />
-        <el-table-column prop="minorResultName" label="次侧结果" min-width="90" />
-        <el-table-column prop="comprehensiveResultName" label="综合结果" min-width="90" />
-        <el-table-column label="状态" width="76" align="center">
+        <el-table-column prop="crossmatchTypeName" label="交叉类型" min-width="88" show-overflow-tooltip />
+        <el-table-column prop="unitName" label="单位" min-width="76" show-overflow-tooltip />
+        <el-table-column prop="conversionFactor" label="转换系数" min-width="86" align="center" show-overflow-tooltip />
+        <el-table-column prop="warningDays" label="过期预警(天)" min-width="100" align="center" show-overflow-tooltip />
+        <el-table-column prop="crossmatchMethodName" label="配血方法" min-width="96" show-overflow-tooltip />
+        <el-table-column prop="majorResultName" label="主侧结果" min-width="90" show-overflow-tooltip />
+        <el-table-column prop="minorResultName" label="次侧结果" min-width="90" show-overflow-tooltip />
+        <el-table-column prop="comprehensiveResultName" label="综合结果" min-width="90" show-overflow-tooltip />
+        <el-table-column label="状态" width="76" align="center" show-overflow-tooltip>
           <template #default="{ row }">
             <el-tag :type="row.enabled ? 'success' : 'danger'" effect="light" size="small">{{ row.enabled ? "启用" : "停用" }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="112" align="center" fixed="right">
+        <el-table-column label="操作" width="112" align="center" fixed="right" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="operation-actions flex justify-center gap-2">
               <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
