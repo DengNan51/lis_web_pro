@@ -82,7 +82,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { debounce } from "lodash";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
-import { canAccessGeneratedReport, getReportPreviewDecision, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
+import { canAccessGeneratedReport, getReportPreviewDecision, hasCanGenerateReportFlag, validateReportPrintRows } from "./utils/reportGeneration.js";
 import { fetchLatestSampleAfterAudit, pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
 import { resolvePrintableReportUrl, resolvePrintPreviewReportUrl } from "./utils/printPreviewReport.js";
 import { createRegenerationSampleSearchParams, regenerateReports } from "./utils/regenerateReportFlow.js";
@@ -1508,43 +1508,24 @@ const handlePrintPreview = async () => {
 };
 
 const handleReportPrint = async () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
+  const selectedRows = getSelectedActionSamples();
+  if (!selectedRows.length) {
     return;
   }
 
-  const sampleData = leftClickSampleData.value;
-  const previewDecision = getReportPreviewDecision(sampleData);
+  const printValidation = validateReportPrintRows(selectedRows);
 
-  if (!previewDecision.canPrint) {
-    ElMessage.warning("当前样本未审核或不允许生成报告，不能打印");
+  if (!printValidation.isValid) {
+    ElMessage.warning(printValidation.message);
     return;
   }
 
   try {
-    if (previewDecision.shouldGenerateReport) {
-      const { reportUrl } = await resolvePrintPreviewReportUrl(sampleData, {
-        openTemplatePrint
-      });
-      leftClickSampleData.value.reportUrl = reportUrl;
-    }
-
-    const printReport = await resolvePrintableReportUrl(sampleData, {
-      generateLandscapePrint
-    });
-
-    if (leftClickSampleData.value?.id == sampleData?.id) {
-      leftClickSampleData.value.printReportUrl = printReport.printReportUrl;
-      if (printReport.reportUrl) {
-        leftClickSampleData.value.reportUrl = printReport.reportUrl;
-      }
-    }
-
     if (typeof imagePrintRef.value?.printPdfByService !== "function") {
       throw new Error("打印组件未初始化");
     }
 
-    await imagePrintRef.value.printPdfByService([printReport.printReportUrl]);
+    await imagePrintRef.value.printPdfByService(printValidation.printReportUrls);
   } catch (error) {
     console.error("报告打印失败:", error);
     ElMessage.error(error?.message || "报告打印失败");
