@@ -2,7 +2,7 @@
 import { computed, ref } from "vue";
 import { ElMessage } from "element-plus";
 import ShowTable from "@/components/showTable/index.vue";
-import { ybws_dispatch } from "@/api/server/ybws/ybws";
+import { ybws_dispatch, ybws_listDistribution } from "@/api/server/ybws/ybws";
 
 const visible = ref(false);
 const distributionData = ref([]);
@@ -11,10 +11,10 @@ const emits = defineEmits(["saved"]);
 
 const columns = [
   { prop: "barCode", label: "条码号", minWidth: 140 },
-  { prop: "appliedItems", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
+  { prop: "itemName", label: "检测项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "labApplyItems", label: "医嘱项目", minWidth: 150, showOverflowTooltip: true },
   { prop: "sampleTypeName", label: "样本类型", minWidth: 100 },
-  { prop: "testGroupName", label: "分发小组", minWidth: 200 },
+  { prop: "groupName", label: "分发小组", minWidth: 200 },
   { prop: "packageNo", label: "包裹号", minWidth: 140 }
 ];
 
@@ -24,10 +24,27 @@ const dispatchParams = computed(() => {
   return { deliveryIds: deliveryIds };
 });
 
-// 打开手动分发弹窗并展示当前选中的样本
-const open = (samples) => {
-  distributionData.value = samples;
-  visible.value = true;
+// 打开手动分发弹窗前查询接口，展示接口返回的分发数据
+const open = async (samples) => {
+  const labApplyIds = samples.map((item) => item.labApplyId).filter((labApplyId) => labApplyId);
+  if (!labApplyIds.length) {
+    ElMessage.warning("所选样本缺少申请单标识");
+    return;
+  }
+
+  loading.value = true;
+  try {
+    const response = await ybws_listDistribution({
+      labApplyIds: labApplyIds,
+      groupId: []
+    });
+    distributionData.value = response.data;
+    visible.value = true;
+  } catch (error) {
+    console.error("获取分发列表失败:", error);
+  } finally {
+    loading.value = false;
+  }
 };
 
 // 关闭手动分发弹窗

@@ -112,6 +112,13 @@ export const ybws_dispatch = (data) => {
   });
 };
 
+// 查询样本分发列表
+export const ybws_listDistribution = (data) => {
+  return http.request("post", "/sampleSign/listDistribution", {
+    data: data
+  });
+};
+
 // 拒收样本
 export const ybws_reject = (data) => {
   return http.request("post", "/delivery/reject", {
