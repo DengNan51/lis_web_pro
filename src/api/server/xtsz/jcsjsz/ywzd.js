@@ -18,6 +18,13 @@ export const getDictTypes = (data) => {
   });
 };
 
+// 查询血库字典类型列表
+export const getBloodDictTypes = (data) => {
+  return http.request("post", "/system/dict/types/blood", {
+    data: data
+  });
+};
+
 //  根据ID查询字典
 export const getDictPageDetails = (data) => {
   return http.request("get", `/system/dict/${data.id}`, {

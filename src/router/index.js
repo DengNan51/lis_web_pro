@@ -31,6 +31,16 @@ const router = createRouter({
         title: "质控图表"
       },
       component: () => import("@/views/zk/echarts/index.vue")
+    },
+    // todo 仅测试用
+    {
+      path: "/xkgl",
+      name: "xkgl",
+      sort: 13,
+      meta: {
+        title: "血库管理"
+      },
+      component: () => import("@/views/xkgl/index.vue")
     }
   ]
 });
