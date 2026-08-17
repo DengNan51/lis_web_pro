@@ -17,25 +17,25 @@
 
     <div class="min-h-0 flex-1 px-[16px]">
       <el-table ref="tableRef" :data="filteredTableList" height="100%" border @selection-change="handleSelectionChange">
-        <el-table-column type="selection" width="42" align="center" />
-        <el-table-column type="index" label="序号" width="56" align="center" />
+        <el-table-column type="selection" width="42" align="center" show-overflow-tooltip />
+        <el-table-column type="index" label="序号" width="56" align="center" show-overflow-tooltip />
         <el-table-column prop="code" label="编码" min-width="92" show-overflow-tooltip />
         <el-table-column prop="bloodProduct" label="血液品种" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="bloodCategory" label="血液大类" min-width="90" show-overflow-tooltip />
-        <el-table-column prop="crossmatchTypeName" label="交叉类型" min-width="88" />
-        <el-table-column prop="unit" label="单位" min-width="76" />
-        <el-table-column prop="conversionFactor" label="转换系数" min-width="86" align="center" />
-        <el-table-column prop="warningDays" label="过期预警(天)" min-width="100" align="center" />
-        <el-table-column prop="crossmatchMethod" label="配血方法" min-width="96" />
-        <el-table-column prop="majorResult" label="主侧结果" min-width="90" />
-        <el-table-column prop="minorResult" label="次侧结果" min-width="90" />
-        <el-table-column prop="comprehensiveResult" label="综合结果" min-width="90" />
-        <el-table-column label="状态" width="76" align="center">
+        <el-table-column prop="bloodCategoryName" label="血液大类" min-width="90" show-overflow-tooltip />
+        <el-table-column prop="crossmatchTypeName" label="交叉类型" min-width="88" show-overflow-tooltip />
+        <el-table-column prop="unitName" label="单位" min-width="76" show-overflow-tooltip />
+        <el-table-column prop="conversionFactor" label="转换系数" min-width="86" align="center" show-overflow-tooltip />
+        <el-table-column prop="warningDays" label="过期预警(天)" min-width="100" align="center" show-overflow-tooltip />
+        <el-table-column prop="crossmatchMethodName" label="配血方法" min-width="96" show-overflow-tooltip />
+        <el-table-column prop="majorResultName" label="主侧结果" min-width="90" show-overflow-tooltip />
+        <el-table-column prop="minorResultName" label="次侧结果" min-width="90" show-overflow-tooltip />
+        <el-table-column prop="comprehensiveResultName" label="综合结果" min-width="90" show-overflow-tooltip />
+        <el-table-column label="状态" width="76" align="center" show-overflow-tooltip>
           <template #default="{ row }">
             <el-tag :type="row.enabled ? 'success' : 'danger'" effect="light" size="small">{{ row.enabled ? "启用" : "停用" }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="112" align="center" fixed="right">
+        <el-table-column label="操作" width="112" align="center" fixed="right" show-overflow-tooltip>
           <template #default="{ row }">
             <div class="operation-actions flex justify-center gap-2">
               <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>
@@ -56,9 +56,7 @@
         <el-row :gutter="28">
           <el-col :span="12">
             <el-form-item label="血液品种" required>
-              <el-select v-model="dialog.form.bloodProduct" placeholder="请选择" filterable>
-                <el-option v-for="item in dicts.blood_product" :key="item.value" :label="item.name" :value="item.value" />
-              </el-select>
+              <el-input v-model="dialog.form.bloodProduct" placeholder="请输入" />
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -141,7 +139,7 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
+import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { useDicts } from "@/hooks/useDicts";
 import {
@@ -155,7 +153,7 @@ import {
 const tableRef = ref();
 const selectedRows = ref([]);
 const query = reactive({ bloodCategory: "", keyword: "" });
-const { dicts } = useDicts(["blood_category", "blood_product", "blood_product_unit", "blood_cross_match_method", "blood_cross_match_result"]);
+const { dicts } = useDicts(["blood_category", "blood_product_unit", "blood_cross_match_method", "blood_cross_match_result"]);
 const EMPTY_FORM = () => ({
   bloodProduct: "",
   unit: "",
@@ -168,18 +166,31 @@ const EMPTY_FORM = () => ({
   comprehensiveResult: "",
   crossmatchType: "crossmatch",
   defaultItems: ["配血方法"],
-  enabled: false
+  enabled: true
 });
 const dialog = reactive({ visible: false, title: "新增", editId: "", form: EMPTY_FORM() });
 const tableList = ref([]);
 const total = ref(0);
-const filteredTableList = tableList;
 const normalizeRow = (row) => ({
   ...row,
   bloodProduct: row.bloodProduct || row.productName || row.name || "",
   crossmatchTypeName: String(row.crossType) === "1" ? "交叉类" : "非交叉类",
   enabled: Number(row.status) === 1
 });
+// 根据字典编码获取表格展示名称，保留原始编码供编辑和提交使用。
+const getDictName = (dict, value) => dict?.find((item) => item.value == value)?.name;
+// 将接口返回的编码转换为表格展示名称，并在字典异步加载完成后自动更新。
+const filteredTableList = computed(() =>
+  tableList.value.map((row) => ({
+    ...row,
+    bloodCategoryName: getDictName(dicts.value.blood_category, row.bloodCategory),
+    unitName: getDictName(dicts.value.blood_product_unit, row.unit),
+    crossmatchMethodName: getDictName(dicts.value.blood_cross_match_method, row.crossmatchMethod),
+    majorResultName: getDictName(dicts.value.blood_cross_match_result, row.majorResult),
+    minorResultName: getDictName(dicts.value.blood_cross_match_result, row.minorResult),
+    comprehensiveResultName: getDictName(dicts.value.blood_cross_match_result, row.comprehensiveResult)
+  }))
+);
 const loadTable = async () => {
   const res = await getBloodProductPage({ pageNum: 1, pageSize: 20, ...query });
   tableList.value = (res.data?.records || []).map(normalizeRow);

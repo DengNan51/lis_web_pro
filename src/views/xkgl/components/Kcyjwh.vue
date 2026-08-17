@@ -112,7 +112,7 @@ const tableRef = ref();
 const selectedRows = ref([]);
 const query = reactive({ bloodCategory: "", keyword: "" });
 const { dicts } = useDicts(["blood_category", "blood_product", "blood_abo_type", "blood_rhd_type", "blood_product_unit"]);
-const EMPTY_FORM = () => ({ bloodProductId: "", unit: "", aboType: "", rhdType: "", warningValue: "", remindValue: "", enabled: false });
+const EMPTY_FORM = () => ({ bloodProductId: "", unit: "", aboType: "", rhdType: "", warningValue: "", remindValue: "", enabled: true });
 const dialog = reactive({ visible: false, title: "新增", editId: "", form: EMPTY_FORM() });
 const tableList = ref([]);
 const total = ref(0);

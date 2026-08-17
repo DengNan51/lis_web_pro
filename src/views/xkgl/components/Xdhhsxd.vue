@@ -1,142 +1,169 @@
 <script setup>
-import { ref } from "vue";
+import dayjs from "dayjs";
+import { onMounted, ref } from "vue";
 import { Search } from "@element-plus/icons-vue";
+import { ElMessage, ElMessageBox } from "element-plus";
+import { destroyBloodBags, getBloodRecyclePage, recycleBloodBags } from "@/api/server/xkgl/bloodRecycle";
+import ShowTable from "@/components/showTable/index.vue";
 
-const status = ref("");
-const dateRange = ref(["2025-08-09", "2025-09-09"]);
+const status = ref(0);
+const dateRange = ref([]);
 const keyword = ref("");
-const currentPage = ref(52);
+const currentPage = ref(1);
 const pageSize = ref(20);
+const tableData = ref([]);
+const total = ref(0);
+const selectedRows = ref([]);
+const tableRef = ref();
 
-const tableData = ref([
-  {
-    id: 1,
-    status: "已回收",
-    bloodBagNo: "0291126012606",
-    productCode: "0291126012606",
-    bloodType: "去白细胞悬浮红细胞",
-    amount: 2,
-    unit: "U",
-    abo: "AB型",
-    rh: "阳性",
-    patientName: "",
-    department: "",
-    ward: "",
-    bedNo: "",
-    issueTime: "",
-    recycler: "",
-    recycleTime: ""
-  },
-  {
-    id: 2,
-    status: "已销毁",
-    bloodBagNo: "0291126012606",
-    productCode: "0291126012606",
-    bloodType: "去白细胞悬浮红细胞",
-    amount: 2,
-    unit: "U",
-    abo: "AB型",
-    rh: "阳性",
-    patientName: "",
-    department: "",
-    ward: "",
-    bedNo: "",
-    issueTime: "",
-    recycler: "",
-    recycleTime: ""
-  },
-  {
-    id: 3,
-    status: "已销毁",
-    bloodBagNo: "0291126012606",
-    productCode: "0291126012606",
-    bloodType: "去白细胞悬浮红细胞",
-    amount: 2,
-    unit: "U",
-    abo: "AB型",
-    rh: "阳性",
-    patientName: "",
-    department: "",
-    ward: "",
-    bedNo: "",
-    issueTime: "",
-    recycler: "",
-    recycleTime: ""
-  },
-  {
-    id: 4,
-    status: "已销毁",
-    bloodBagNo: "0291126012606",
-    productCode: "0291126012606",
-    bloodType: "去白细胞悬浮红细胞",
-    amount: 2,
-    unit: "U",
-    abo: "AB型",
-    rh: "阳性",
-    patientName: "",
-    department: "",
-    ward: "",
-    bedNo: "",
-    issueTime: "",
-    recycler: "",
-    recycleTime: ""
-  },
-  {
-    id: 5,
-    status: "已销毁",
-    bloodBagNo: "0291126012606",
-    productCode: "0291126012606",
-    bloodType: "去白细胞悬浮红细胞",
-    amount: 2,
-    unit: "U",
-    abo: "AB型",
-    rh: "阳性",
-    patientName: "",
-    department: "",
-    ward: "",
-    bedNo: "",
-    issueTime: "",
-    recycler: "",
-    recycleTime: ""
-  },
-  {
-    id: 6,
-    status: "待回收",
-    bloodBagNo: "0291126012606",
-    productCode: "0291126012606",
-    bloodType: "去白细胞悬浮红细胞",
-    amount: 2,
-    unit: "U",
-    abo: "AB型",
-    rh: "阳性",
-    patientName: "",
-    department: "",
-    ward: "",
-    bedNo: "",
-    issueTime: "",
-    recycler: "",
-    recycleTime: ""
-  }
-]);
+const columns = [
+  { prop: "bagStatusName", label: "状态", width: 150 },
+  { prop: "bagCode", label: "血袋号", width: 160 },
+  { prop: "componentCode", label: "产品码", width: 160 },
+  { prop: "bloodName", label: "血液名称", width: 180 },
+  { prop: "bloodCategory", label: "血液品种", width: 180 },
+  { prop: "bloodVolume", label: "血量", width: 80 },
+  { prop: "bloodUnit", label: "单位", width: 80 },
+  { prop: "aboBloodType", label: "ABO", width: 90 },
+  { prop: "rhdBloodType", label: "RhD", width: 90 },
+  { prop: "patientName", label: "患者姓名", width: 140 },
+  { prop: "patientDept", label: "科室", width: 140 },
+  { prop: "patientWard", label: "病区", width: 140 },
+  { prop: "patientBed", label: "床号", width: 120 },
+  { prop: "outTime", label: "发血时间", width: 140 },
+  { prop: "recycleOperatorName", label: "回收人", width: 140 },
+  { prop: "recycleTime", label: "回收时间", width: 140 }
+];
+
+// 将页面日期范围转换为接口要求的完整时间范围。
+const getDateRangeParams = () => ({
+  startDate: dateRange.value[0] ? dayjs(dateRange.value[0]).startOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined,
+  endDate: dateRange.value[1] ? dayjs(dateRange.value[1]).endOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined
+});
+
+// 清空表格选中行，避免分页或操作后继续使用旧数据。
+const clearSelection = () => {
+  selectedRows.value = [];
+  if (tableRef.value && tableRef.value.elTableRef) tableRef.value.elTableRef.clearSelection();
+};
+
+// 按当前筛选条件加载血袋回收与销毁列表。
+const loadList = async () => {
+  const res = await getBloodRecyclePage({
+    pageNum: currentPage.value,
+    pageSize: pageSize.value,
+    keyword: keyword.value.trim(),
+    bagStatus: status.value,
+    ...getDateRangeParams()
+  });
+  tableData.value = res.data.records;
+  total.value = res.data.total;
+  clearSelection();
+};
+
+// 执行查询并回到第一页。
+const handleSearch = async () => {
+  currentPage.value = 1;
+  await loadList();
+};
+
+// 恢复默认筛选条件并重新查询。
+const handleReset = async () => {
+  status.value = 0;
+  dateRange.value = [];
+  keyword.value = "";
+  currentPage.value = 1;
+  await loadList();
+};
+
+// 保存当前页的选中血袋。
+const handleSelectionChange = (rows) => {
+  selectedRows.value = rows;
+};
+
+// 校验回收操作的选中状态并调用批量回收接口。
+const handleRecycle = async () => {
+  if (!selectedRows.value.length) return ElMessage.warning("请选择要回收的血袋");
+  if (!selectedRows.value.every((item) => item.bagStatus == 2)) return ElMessage.warning("仅可回收已发血的血袋");
+  const confirmed = await ElMessageBox.confirm(`确认回收选中的 ${selectedRows.value.length} 个血袋吗？`, "回收确认", {
+    type: "warning",
+    confirmButtonText: "确认回收",
+    cancelButtonText: "取消"
+  }).catch(() => false);
+  if (!confirmed) return;
+  await recycleBloodBags({ ids: selectedRows.value.map((item) => item.id) });
+  ElMessage.success("血袋回收成功");
+  await loadList();
+};
+
+// 校验销毁操作的选中状态并调用批量销毁接口。
+const handleDestroy = async () => {
+  if (!selectedRows.value.length) return ElMessage.warning("请选择要销毁的血袋");
+  if (!selectedRows.value.every((item) => item.bagStatus == 3)) return ElMessage.warning("仅可销毁已回收的血袋");
+  const confirmed = await ElMessageBox.confirm(`确认销毁选中的 ${selectedRows.value.length} 个血袋吗？销毁后不可恢复。`, "销毁确认", {
+    type: "warning",
+    confirmButtonText: "确认销毁",
+    cancelButtonText: "取消"
+  }).catch(() => false);
+  if (!confirmed) return;
+  await destroyBloodBags({ ids: selectedRows.value.map((item) => item.id) });
+  ElMessage.success("血袋销毁成功");
+  await loadList();
+};
+
+// 校验回收并销毁操作的选中状态，直接调用销毁接口。
+const handleRecycleAndDestroy = async () => {
+  if (!selectedRows.value.length) return ElMessage.warning("请选择要回收并销毁的血袋");
+  if (!selectedRows.value.every((item) => item.bagStatus == 2)) return ElMessage.warning("仅可回收并销毁待回收的血袋");
+  const confirmed = await ElMessageBox.confirm(`确认回收并销毁选中的 ${selectedRows.value.length} 个血袋吗？销毁后不可恢复。`, "回收并销毁确认", {
+    type: "warning",
+    confirmButtonText: "确认销毁",
+    cancelButtonText: "取消"
+  }).catch(() => false);
+  if (!confirmed) return;
+  await destroyBloodBags({ ids: selectedRows.value.map((item) => item.id) });
+  ElMessage.success("血袋回收并销毁成功");
+  await loadList();
+};
+
+// 处理分页页码变化。
+const handlePageChange = async (page) => {
+  currentPage.value = page;
+  await loadList();
+};
+
+// 处理分页条数变化并回到第一页。
+const handlePageSizeChange = async (size) => {
+  pageSize.value = size;
+  currentPage.value = 1;
+  await loadList();
+};
+
+// 根据接口状态值计算状态标签样式。
+const getStatusTagType = (row) => (row.bagStatus == 3 ? "warning" : row.bagStatus == 4 ? "success" : "info");
+
+onMounted(() => {
+  loadList();
+});
 </script>
 
 <template>
   <div class="blood-bag-page">
     <div class="toolbar">
       <div class="toolbar-actions">
-        <el-button type="primary">回收</el-button>
-        <el-button type="primary">销毁</el-button>
-        <el-button type="primary">回收并销毁</el-button>
+        <el-button type="primary" :disabled="!selectedRows.length" @click="handleRecycle">回收</el-button>
+        <el-button type="primary" :disabled="!selectedRows.length" @click="handleDestroy">销毁</el-button>
+        <el-button type="primary" :disabled="!selectedRows.length" @click="handleRecycleAndDestroy">回收并销毁</el-button>
       </div>
 
       <div class="toolbar-filters">
         <div class="filter-item status-filter">
           <span class="filter-label">状态</span>
           <el-select v-model="status" class="status-select" placeholder="全部">
-            <el-option label="全部" value="" />
-            <el-option label="待回收" value="待回收" />
-            <el-option label="已回收" value="已回收" />
-            <el-option label="已销毁" value="已销毁" />
+            <el-option label="全部" :value="0" />
+            <el-option label="待回收" :value="2" />
+            <el-option label="已回收" :value="3" />
+            <el-option label="已销毁" :value="4" />
           </el-select>
         </div>
 
@@ -146,7 +173,7 @@ const tableData = ref([
             v-model="dateRange"
             type="daterange"
             value-format="YYYY-MM-DD"
-            format="YYYY/MM/DD"
+            format="YYYY-MM-DD"
             range-separator="-"
             start-placeholder="开始日期"
             end-placeholder="结束日期"
@@ -154,61 +181,50 @@ const tableData = ref([
           />
         </div>
 
-        <el-input v-model="keyword" class="bag-search" placeholder="请输入/扫描血袋号">
+        <el-input v-model="keyword" class="bag-search" placeholder="请输入/扫描血袋号" @keyup.enter="handleSearch">
           <template #suffix>
             <el-icon><Search /></el-icon>
           </template>
         </el-input>
-        <el-button type="primary" class="query-button">查询</el-button>
-        <el-button class="reset-button">重置</el-button>
+        <el-button type="primary" class="query-button" @click="handleSearch">查询</el-button>
+        <el-button class="reset-button" @click="handleReset">重置</el-button>
       </div>
     </div>
 
     <div class="table-wrapper">
-      <el-table
+      <ShowTable
+        ref="tableRef"
+        :columns="columns"
         :data="tableData"
-        row-key="id"
-        current-row-key="2"
-        highlight-current-row
-        height="100%"
         class="blood-bag-table"
+        row-key="id"
+        :index-type="true"
+        :is-show-selection="true"
+        :selection-width="48"
+        :pagination-is-show="false"
+        :highlight-current-row="false"
+        @handleSelectionChange="handleSelectionChange"
       >
-        <el-table-column type="selection" width="48" align="center" />
-        <el-table-column prop="id" label="序号" width="76" />
-        <el-table-column label="状态" width="150">
-          <template #default="scope">
-            <el-tag :type="scope.row.status == '已回收' ? 'warning' : scope.row.status == '已销毁' ? 'success' : 'info'" effect="light" size="small">
-              {{ scope.row.status }}
-            </el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="bloodBagNo" label="血袋号" width="160" show-overflow-tooltip />
-        <el-table-column prop="productCode" label="产品码" width="160" show-overflow-tooltip />
-        <el-table-column prop="bloodType" label="血液品种" width="180" show-overflow-tooltip />
-        <el-table-column prop="amount" label="血量" width="80" />
-        <el-table-column prop="unit" label="单位" width="80" />
-        <el-table-column prop="abo" label="ABO" width="90" />
-        <el-table-column prop="rh" label="Rh" width="90" />
-        <el-table-column prop="patientName" label="患者姓名" width="140" />
-        <el-table-column prop="department" label="科室" width="140" />
-        <el-table-column prop="ward" label="病区" width="140" />
-        <el-table-column prop="bedNo" label="床号" width="120" />
-        <el-table-column prop="issueTime" label="发血时间" width="140" />
-        <el-table-column prop="recycler" label="回收人" width="140" />
-        <el-table-column prop="recycleTime" label="回收时间" width="140" />
-      </el-table>
+        <template #bagStatusName="{ row }">
+          <el-tag :type="getStatusTagType(row)" effect="light" size="small">
+            {{ row.bagStatusName }}
+          </el-tag>
+        </template>
+      </ShowTable>
     </div>
 
     <div class="pagination-wrapper">
-      <span class="total-count">共 658 项数据</span>
+      <span class="total-count">共 {{ total }} 项数据</span>
       <el-pagination
         v-model:current-page="currentPage"
         v-model:page-size="pageSize"
         :page-sizes="[20, 50, 100]"
-        :total="1800"
+        :total="total"
         :pager-count="7"
         layout="sizes, prev, pager, next, jumper"
         background
+        @size-change="handlePageSizeChange"
+        @current-change="handlePageChange"
       />
     </div>
   </div>
@@ -334,10 +350,6 @@ const tableData = ref([
 .blood-bag-table :deep(.el-table__header-wrapper th) {
   color: #333;
   font-weight: 600;
-}
-
-.blood-bag-table :deep(.el-table__body tr.current-row > td.el-table__cell) {
-  background-color: #b8cff7;
 }
 
 .blood-bag-table :deep(.el-table__body tr:hover > td.el-table__cell) {

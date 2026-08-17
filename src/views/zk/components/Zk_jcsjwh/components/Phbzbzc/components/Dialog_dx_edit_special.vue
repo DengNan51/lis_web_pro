@@ -246,7 +246,9 @@ const handleSubmit = () => {
   ElMessage.success("新增成功");
 
   sortSpecialList();
-  resetCurrentForm();
+  // 保留当前类型，方便连续新增相同类型的定性结果
+  selectedIndex.value = null;
+  currentResult.value = "";
 };
 
 /**
