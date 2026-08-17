@@ -105,7 +105,7 @@ const typeOptions = Object.keys(TYPE_CONFIG_MAP).map((value) => {
 });
 // 从上到下展示顺序：失控、警告、在控、靶值（对应从下到上：靶值、在控、警告、失控）
 const TYPE_ORDER = ["2", "3", "4", "1"];
-// 失控类型允许重复，其他类型保持唯一
+// 原规则：失控类型允许重复，其他类型保持唯一
 const MULTIPLE_TYPE = "2";
 
 // 统一补齐动态面板项结构，确保颜色会被保存
@@ -148,6 +148,27 @@ const splitResultList = (resultText) => {
     .split(";")
     .map((item) => item.trim())
     .filter((item) => item);
+};
+
+/**
+ * 校验定性结果之间不能存在包含关系
+ */
+const hasResultContainment = (list) => {
+  const resultList = [];
+  list.forEach((item) => {
+    splitResultList(item.result).forEach((result) => {
+      resultList.push(result);
+    });
+  });
+
+  for (let i = 0; i < resultList.length; i++) {
+    for (let j = i + 1; j < resultList.length; j++) {
+      if (resultList[i].includes(resultList[j]) || resultList[j].includes(resultList[i])) {
+        return true;
+      }
+    }
+  }
+  return false;
 };
 
 /**
@@ -216,22 +237,15 @@ const handleSubmit = () => {
     ElMessage.warning(validateMessage);
     return;
   }
-  const currentResultList = splitResultList(trimmedResult);
+  // 原规则：失控可以多个，其他类型只能存在一个
+  // if (currentType.value != MULTIPLE_TYPE && specialList.value.some((item) => item.type == currentType.value)) {
+  //   ElMessage.warning(`${TYPE_CONFIG_MAP[currentType.value]?.label || "该类型"}只能存在一个`);
+  //   return;
+  // }
 
-  // 失控可以多个，其他类型只能存在一个
-  if (currentType.value != MULTIPLE_TYPE && specialList.value.some((item) => item.type == currentType.value)) {
-    ElMessage.warning(`${TYPE_CONFIG_MAP[currentType.value]?.label || "该类型"}只能存在一个`);
-    return;
-  }
-
-  // 分号拆分后的任一结果都不能重复（不限制类型）
-  if (
-    specialList.value.some((item, index) => {
-      const existResultList = splitResultList(item.result);
-      return currentResultList.some((result) => existResultList.includes(result));
-    })
-  ) {
-    ElMessage.warning("该定性结果已存在，不能重复添加");
+  // 新增时校验定性结果之间不能存在包含关系
+  if (hasResultContainment([...specialList.value, { result: trimmedResult }])) {
+    ElMessage.warning("定性结果之间不能存在包含关系");
     return;
   }
 
@@ -334,31 +348,23 @@ const handleSave = async () => {
       return;
     }
   }
-  // 保存前校验：失控可以多个，其他类型只能有一个
-  const typeSet = new Set();
-  for (let i = 0; i < specialList.value.length; i++) {
-    const item = specialList.value[i];
-    if (item.type != MULTIPLE_TYPE && typeSet.has(item.type)) {
-      ElMessage.warning(`${TYPE_CONFIG_MAP[item.type]?.label || "该类型"}只能存在一个`);
-      return;
-    }
-    if (item.type != MULTIPLE_TYPE) {
-      typeSet.add(item.type);
-    }
-  }
-  // 保存前校验：所有结果项不能重复（不限制类型）
-  const resultSet = new Set();
-  for (let i = 0; i < specialList.value.length; i++) {
-    const item = specialList.value[i];
-    const resultList = splitResultList(item.result);
-    for (let j = 0; j < resultList.length; j++) {
-      const result = resultList[j];
-      if (resultSet.has(result)) {
-        ElMessage.warning("该定性结果已存在，不能重复添加");
-        return;
-      }
-      resultSet.add(result);
-    }
+  // 原规则：失控可以多个，其他类型只能有一个
+  // const typeSet = new Set();
+  // for (let i = 0; i < specialList.value.length; i++) {
+  //   const item = specialList.value[i];
+  //   if (item.type != MULTIPLE_TYPE && typeSet.has(item.type)) {
+  //     ElMessage.warning(`${TYPE_CONFIG_MAP[item.type]?.label || "该类型"}只能存在一个`);
+  //     return;
+  //   }
+  //   if (item.type != MULTIPLE_TYPE) {
+  //     typeSet.add(item.type);
+  //   }
+  // }
+
+  // 保存时校验定性结果之间不能存在包含关系
+  if (hasResultContainment(specialList.value)) {
+    ElMessage.warning("定性结果之间不能存在包含关系");
+    return;
   }
 
   try {
