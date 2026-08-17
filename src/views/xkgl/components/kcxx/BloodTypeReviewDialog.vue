@@ -1,0 +1,362 @@
+<template>
+  <el-dialog v-model="visible" class="" title="血型复检" width="80vw" append-to-body destroy-on-close>
+    <div class="review-dialog-content">
+      <div class="review-toolbar flex gap-2">
+        <el-select v-model="query.status" class="review-status" placeholder="请选择">
+          <el-option v-for="item in reviewStatusOptions" :key="item" :label="item" :value="item" />
+        </el-select>
+        <el-input v-model="query.keyword" class="review-keyword" placeholder="请输入血液名称/入库单号/献血码/成分码" :suffix-icon="Search" />
+        <el-button type="primary">查询</el-button>
+        <el-button>重置</el-button>
+      </div>
+
+      <div class="review-main">
+        <div class="review-table-panel">
+          <ShowTable ref="reviewTableRef" class="review-table !h-[600px]" :columns="reviewColumns" :data="reviewRows" :pagination-is-show="true" :index-type="false" :page-size="20" :highlight-current-row="true" @handleCurrentChange="handleRowChange">
+            <template #bloodName="{ row }">
+              <div class="blood-name-cell">
+                <el-tag v-for="tag in row.tags" :key="tag.label" class="blood-tag" effect="dark" :style="{ backgroundColor: tag.color, borderColor: tag.color }">
+                  {{ tag.label }}
+                </el-tag>
+                <span>{{ row.bloodName }}</span>
+              </div>
+            </template>
+          </ShowTable>
+        </div>
+
+        <div class="review-form-panel">
+          <div class="review-summary">
+            <div class="summary-item">
+              <span>血液名称：</span>
+              <span class="summary-value">{{ selectedRow.bloodName }}</span>
+            </div>
+            <div class="summary-item">
+              <span>献血码：</span>
+              <span class="summary-value">{{ selectedRow.donationCode }}</span>
+            </div>
+            <div class="summary-item">
+              <span>ABO血型：</span>
+              <span class="summary-value">{{ selectedRow.abo }}</span>
+            </div>
+            <div class="summary-item">
+              <span>成分码：</span>
+              <span class="summary-value">{{ selectedRow.componentCode }}</span>
+            </div>
+            <div class="summary-item">
+              <span>RhD血型：</span>
+              <span class="summary-value">{{ selectedRow.rhd }}</span>
+            </div>
+            <div class="summary-item">
+              <span>入库单号：</span>
+              <span class="summary-value">{{ selectedRow.storageOrder }}</span>
+            </div>
+          </div>
+
+          <CustomForm class="mt-[48px]" :form-config="reviewFormConfig" :form-data="reviewForm" label-width="116px" :gutter="20" />
+        </div>
+      </div>
+    </div>
+
+    <template #footer>
+      <div class="dialog-actions flex justify-end gap-2">
+        <el-button @click="visible = false">取消</el-button>
+        <el-button type="primary">复检修改</el-button>
+        <el-button type="primary" @click="handleConfirm">确定</el-button>
+      </div>
+    </template>
+  </el-dialog>
+</template>
+
+<script setup>
+import { nextTick, ref } from "vue";
+import { Search } from "@element-plus/icons-vue";
+import CustomForm from "@/components/CustomForm/index.vue";
+import ShowTable from "@/components/showTable/index.vue";
+
+const props = defineProps({
+  bloodData: {
+    type: Array,
+    default: () => []
+  }
+});
+
+const visible = ref(false);
+const reviewTableRef = ref();
+const reviewRows = ref([]);
+const selectedRow = ref({});
+const reviewForm = ref({});
+const query = ref({ status: "未复检", keyword: "" });
+
+const reviewStatusOptions = ["未复检", "已复检"];
+const aboReviewOptions = ["A", "B", "AB", "O"];
+const rhdReviewOptions = ["阳性", "阴性"];
+const antibodyOptions = ["阳性", "阴性"];
+const rhPhenotypeOptions = ["CCDee", "CcDEe", "ccDEE", "ccDee"];
+
+const reviewColumns = [
+  { prop: "index", label: "序号", width: 64 },
+  { prop: "bloodName", label: "血液名称", width: 280, showOverflowTooltip: false },
+  { prop: "donationCode", label: "献血码", width: 150 },
+  { prop: "componentCode", label: "产品码", width: 110 },
+  { prop: "volume", label: "血量", width: 72 },
+  { prop: "unit", label: "单位", width: 68 },
+  { prop: "abo", label: "ABO", width: 80 },
+  { prop: "rhd", label: "RhD", width: 80 },
+  { prop: "preparedAt", label: "制备时间", width: 150 },
+  { prop: "expiredAt", label: "失效时间", width: 154 },
+  { prop: "storagePerson", label: "入库人", width: 100 },
+  { prop: "storedAt", label: "入库时间", width: 160 },
+  { prop: "storageOrder", label: "入库单号", width: 108 },
+  { prop: "source", label: "血液来源", width: 132 },
+  { prop: "temperature", label: "血袋温度", width: 143 }
+];
+
+// CustomForm 下拉选项需要使用 label/value 对象，字段配置保持与复检表单数据一致。
+const reviewFormConfig = [
+  { type: "select", label: "ABO血型复检", prop: "aboReview", span: 12, labelPosition: "left", labelWidth: "116px", options: aboReviewOptions.map((item) => ({ label: item, value: item })), attrs: { placeholder: "请选择" } },
+  { type: "select", label: "RhD血型复检", prop: "rhdReview", span: 12, labelPosition: "left", labelWidth: "116px", options: rhdReviewOptions.map((item) => ({ label: item, value: item })), attrs: { placeholder: "请选择" } },
+  { type: "select", label: "抗红细胞抗体", prop: "antibody", span: 12, labelPosition: "left", labelWidth: "116px", options: antibodyOptions.map((item) => ({ label: item, value: item })), attrs: { placeholder: "请选择" } },
+  { type: "select", label: "Rh表型", prop: "rhPhenotype", span: 12, labelPosition: "left", labelWidth: "116px", options: rhPhenotypeOptions.map((item) => ({ label: item, value: item })), attrs: { placeholder: "请选择", clearable: true } },
+  { type: "input", label: "复检人", prop: "reviewPerson", span: 12, labelPosition: "left", labelWidth: "116px", attrs: { disabled: true } },
+  { type: "date", label: "复检时间", prop: "reviewAt", span: 12, labelPosition: "left", labelWidth: "116px", attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择" } }
+];
+
+const createReviewForm = (row = {}) => ({
+  aboReview: row.aboReview || getAboReview(row.abo),
+  rhdReview: row.rhdReview || row.rhd,
+  antibody: row.antibody,
+  rhPhenotype: row.rhPhenotype,
+  reviewPerson: row.reviewPerson || "张楼",
+  reviewAt: row.reviewAt || "2026-12-12 12:12:00"
+});
+
+const getAboReview = (abo) => (abo ? abo.replace("型", "") : "");
+
+const selectRow = (row) => {
+  if (!row) return;
+  selectedRow.value = row;
+  reviewForm.value = createReviewForm(row);
+};
+
+const selectFirstRow = () => {
+  const row = reviewRows.value[0] || {};
+  selectRow(row);
+  nextTick(() => reviewTableRef.value?.elTableRef?.setCurrentRow(row));
+};
+
+const handleRowChange = (row) => selectRow(row);
+
+const handleConfirm = () => {
+  visible.value = false;
+};
+
+// 每次打开都从父组件数据创建副本，取消时不会污染库存列表。
+const open = () => {
+  reviewRows.value = props.bloodData.map((row) => ({ ...row, tags: row.tags ? [...row.tags] : [] }));
+  query.value = { status: "未复检", keyword: "" };
+  selectFirstRow();
+  visible.value = true;
+};
+
+defineExpose({ open });
+</script>
+
+<style scoped lang="scss">
+:global(.blood-type-review-dialog) {
+  height: calc(100vh - 300px);
+  border-radius: 8px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.blood-type-review-dialog :deep(.el-dialog),
+:deep(.el-dialog.blood-type-review-dialog) {
+  height: calc(100vh - 12px);
+  margin: 6px auto;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.blood-type-review-dialog :deep(.el-dialog__header) {
+  height: 52px;
+  margin-right: 0;
+  padding: 0 24px;
+  border-bottom: 1px solid #e6e6e6;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+}
+
+.blood-type-review-dialog :deep(.el-dialog__title) {
+  color: #333;
+  font-family: "PingFang SC", sans-serif;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 26px;
+}
+
+.blood-type-review-dialog :deep(.el-dialog__headerbtn) {
+  top: 18px;
+  right: 24px;
+  width: 16px;
+  height: 16px;
+}
+
+.review-dialog-content {
+  flex: 1;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  font-family: "PingFang SC", sans-serif;
+}
+
+.review-toolbar {
+  display: flex;
+  align-items: center;
+  flex: 0 0 44px;
+}
+
+.review-status {
+  width: 138px;
+}
+
+.review-keyword {
+  width: 400px;
+}
+
+.review-toolbar :deep(.el-input__wrapper),
+.review-toolbar :deep(.el-select__wrapper) {
+  min-height: 32px;
+  border-radius: 4px;
+}
+
+.review-toolbar :deep(.el-button),
+.dialog-actions :deep(.el-button) {
+  height: 32px;
+  margin: 0;
+  padding: 5px 20px;
+  border-radius: 4px;
+}
+
+.review-toolbar :deep(.el-button--primary) {
+  --el-button-bg-color: #3562ec;
+  --el-button-border-color: #3562ec;
+  --el-button-hover-bg-color: #3562ec;
+  --el-button-hover-border-color: #3562ec;
+  --el-button-active-bg-color: #3562ec;
+  --el-button-active-border-color: #3562ec;
+}
+
+.review-main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  gap: 24px;
+}
+
+.review-table-panel {
+  flex: 1 1 58%;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.review-table {
+  width: 100%;
+  height: 100%;
+  font-size: 14px;
+}
+
+.review-table :deep(.el-table__header-wrapper th.el-table__cell) {
+  height: 40px;
+  padding: 0 12px;
+  color: rgba(0, 0, 0, 0.9);
+  font-weight: 400;
+  line-height: 22px;
+  background: #f3f6fc;
+}
+
+.review-table :deep(.el-table__body-wrapper td.el-table__cell) {
+  height: 40px;
+  padding: 0 12px;
+  color: rgba(0, 0, 0, 0.9);
+  line-height: 22px;
+}
+
+.review-table :deep(.cell) {
+  padding: 0;
+  overflow: hidden;
+  line-height: 22px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.blood-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.blood-tag {
+  flex: 0 0 auto;
+  height: 22px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  color: #fff;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.review-form-panel {
+  flex: 0 0 42%;
+  min-width: 500px;
+  min-height: 0;
+  padding-top: 0;
+  overflow: auto;
+}
+
+.review-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 28px;
+  padding: 22px 28px;
+  border-radius: 8px;
+  background: #e8f0ff;
+  color: rgba(0, 0, 0, 0.9);
+  font-size: 16px;
+  line-height: 24px;
+}
+
+.summary-item {
+  display: flex;
+  min-width: 0;
+}
+
+.summary-item > span:first-child {
+  flex: 0 0 auto;
+}
+
+.summary-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1280px) {
+  .review-main {
+    gap: 16px;
+  }
+
+  .review-form-panel {
+    min-width: 460px;
+  }
+
+}
+</style>

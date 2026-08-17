@@ -1,7 +1,7 @@
 <template>
   <el-dialog v-model="visible" title="运送单" width="1348px" class="delivery-order-dialog" @close="handleClose" destroy-on-close>
     <div v-if="isOutbound" class="delivery-order-toolbar">
-      <el-input v-model="packageKeyword" placeholder="扫包裹号/条码号" clearable class="w-[195px]" @keyup.enter="handlePackageQuery" />
+      <el-input v-model="barCode" placeholder="扫包裹号/条码号" clearable class="w-[195px]" @keyup.enter="handlePackageQuery" />
       <el-button type="primary" :loading="queryLoading" @click="handlePackageQuery">查询</el-button>
     </div>
     <el-scrollbar max-height="500px" class="delivery-order-content">
@@ -56,13 +56,13 @@ const loading = ref(false);
 const queryLoading = ref(false);
 const saveLoading = ref(false);
 const saveSendLoading = ref(false);
-const packageKeyword = ref("");
+const barCode = ref("");
 const isOutbound = ref(false);
 const needRefreshOnClose = ref(false);
 const deliveryList = ref([]);
 const deliveryRequiredFormRef = ref();
 const deliveryRequiredForm = ref({
-  inspectUserName: "",
+  deliveryUser: "",
   deliveryTime: ""
 });
 const ssoStore = useSso();
@@ -88,17 +88,53 @@ const formatDeliveryTime = (deliveryTime) => {
 
 // 外送状态按接口状态值转换为页面展示文案
 const getSendStatusLabel = (sendStatus) => {
-  return sendStatus == 1 ? "已外送" : "未外送";
+  if (sendStatus == 1) {
+    return "已外送";
+  }
+  if (sendStatus == 3) {
+    return "已签收";
+  }
+  if (sendStatus == 2) {
+    return "已取消";
+  }
+  if (sendStatus == 4) {
+    return "已拒绝";
+  }
+  if (sendStatus == 5) {
+    return "已分发";
+  }
+  if (sendStatus == 6) {
+    return "已报告";
+  }
+  return "未外送";
 };
 
 // 外送状态标签颜色与接口状态值保持一致
 const getSendStatusTagType = (sendStatus) => {
-  return sendStatus == 1 ? "success" : "primary";
+  if (sendStatus == 1) {
+    return "success";
+  }
+  if (sendStatus == 3) {
+    return "success";
+  }
+  if (sendStatus == 2) {
+    return "info";
+  }
+  if (sendStatus == 4) {
+    return "danger";
+  }
+  if (sendStatus == 5) {
+    return "primary";
+  }
+  if (sendStatus == 6) {
+    return "success";
+  }
+  return "primary";
 };
 
 // 根据当前操作模式和配送方式控制运送方式、快递单号及快递公司是否可编辑
 const deliveryInfoFormConfig = computed(() => [
-  { type: "input", label: "外送机构", prop: "sendOrgName", span: 8, attrs: { disabled: true } },
+  { type: "input", label: "外送机构", prop: "receiveOrgName", span: 8, attrs: { disabled: true } },
   { type: "select", label: "运送方式", prop: "deliveryWay", span: 8, options: deliveryWayOptions, attrs: { clearable: true, placeholder: "请选择运送方式", disabled: !isOutbound.value }, events: (formData) => ({ change: (deliveryWay) => handleDeliveryWayChange(deliveryWay, formData) }) },
   { type: "input", label: "快递单号", prop: "deliveryCode", span: 8, attrs: (formData) => ({ disabled: !isOutbound.value || !formData.deliveryWay }) },
   { type: "input", label: "快递公司", prop: "deliveryCompany", span: 8, attrs: (formData) => ({ disabled: !isOutbound.value || !formData.deliveryWay }) },
@@ -108,7 +144,7 @@ const deliveryInfoFormConfig = computed(() => [
 
 // 运送单必填信息表单配置，仅用于界面展示
 const deliveryRequiredFormConfig = [
-  { type: "input", label: "送检人", prop: "inspectUserName", span: 12, rules: [{ required: true, message: "请选择送检人", trigger: "blur" }], attrs: { placeholder: "请选择送检人" } },
+  { type: "input", label: "送检人", prop: "deliveryUser", span: 12, rules: [{ required: true, message: "请选择送检人", trigger: "blur" }], attrs: { placeholder: "请选择送检人" } },
   { type: "date", label: "送检时间", prop: "deliveryTime", span: 12, rules: [{ required: true, message: "请选择送检时间", trigger: "change" }], attrs: { type: "datetime", placeholder: "请选择送检时间", format: "YYYY-MM-DD HH:mm:ss", valueFormat: "YYYY-MM-DD HH:mm:ss" } }
 ];
 
@@ -128,11 +164,7 @@ const getDeliveryList = async (queryItems) => {
   loading.value = true;
   try {
     const response = await ybws_getDeliveryDeliveryList(queryItems);
-    deliveryList.value = response.data.map((deliveryItem) => {
-      return {
-        ...deliveryItem
-      };
-    });
+    deliveryList.value = response.data;
   } finally {
     loading.value = false;
   }
@@ -183,7 +215,7 @@ const handlePackageQuery = async () => {
   queryLoading.value = true;
   try {
     const response = await ybws_getDeliveryDeliveryListAdd({
-      barCode: packageKeyword.value
+      barCode: barCode.value
     });
     needRefreshOnClose.value = true;
     const mergeResult = mergeDeliveryList(response.data);
@@ -203,7 +235,7 @@ const getServerTime = async () => {
 
 // 打开弹窗并设置送检人、送检时间和外送操作标记
 const open = async (queryItems, outbound = false) => {
-  deliveryRequiredForm.value.inspectUserName = ssoStore.ssoData?.data?.name;
+  deliveryRequiredForm.value.deliveryUser = ssoStore.ssoData?.data?.name;
   isOutbound.value = outbound;
   await getServerTime();
   visible.value = true;
@@ -222,7 +254,7 @@ const getSaveParams = () => {
         deliveryCode: packageItem.deliveryInfo.deliveryCode
       };
     }),
-    deliveryUser: deliveryRequiredForm.value.inspectUserName,
+    deliveryUser: deliveryRequiredForm.value.deliveryUser,
     deliveryTime: formatDeliveryTime(deliveryRequiredForm.value.deliveryTime)
   };
 };
@@ -270,7 +302,7 @@ const handleClose = () => {
   if (needRefreshOnClose.value) {
     emit("refresh");
   }
-  packageKeyword.value = "";
+  barCode.value = "";
   isOutbound.value = false;
   needRefreshOnClose.value = false;
   deliveryList.value = [];
@@ -278,7 +310,7 @@ const handleClose = () => {
   saveLoading.value = false;
   saveSendLoading.value = false;
   deliveryRequiredForm.value = {
-    inspectUserName: "",
+    deliveryUser: "",
     deliveryTime: ""
   };
 };

@@ -2,7 +2,7 @@
   <el-dialog v-model="visible" title="打包" width="1348px"  @close="handleClose" destroy-on-close>
     <div class="pack-dialog-wrap">
       <div class="pack-dialog-toolbar">
-        <el-input v-model="barcodeKeyword" placeholder="请输入条码" clearable class="w-[321px]" />
+        <el-input v-model="packBarCode" placeholder="请输入条码" clearable class="w-[321px]" />
         <el-button type="primary" @click="handleSearch">查询</el-button>
       </div>
       <div class="pack-dialog-table">
@@ -18,7 +18,7 @@
           <el-table-column show-overflow-tooltip prop="patientSexName" label="性别" width="65" />
           <el-table-column show-overflow-tooltip prop="age" label="年龄" width="68" />
           <el-table-column show-overflow-tooltip prop="externalOrgName" label="所属机构" width="160" />
-          <el-table-column show-overflow-tooltip prop="sendOrgName" label="外送机构" width="180" />
+          <el-table-column show-overflow-tooltip prop="receiveOrgName" label="检测机构" width="180" />
           <el-table-column show-overflow-tooltip prop="packageNo" label="包裹号" min-width="150" />
           <el-table-column show-overflow-tooltip prop="barCode" label="条码号" min-width="100" />
           <el-table-column show-overflow-tooltip label="操作" width="91" fixed="right">
@@ -49,7 +49,7 @@ const emit = defineEmits(["saved"]);
 const visible = ref(false);
 const loading = ref(false);
 const confirmLoading = ref(false);
-const barcodeKeyword = ref("");
+const packBarCode = ref("");
 const printAfterPack = ref(false);
 const originalTableData = ref([]);
 const workingTableData = ref([]);
@@ -74,16 +74,15 @@ const open = (payload = {}) => {
 
 // 按打包检索条码号查询样本
 const handleSearch = async () => {
-  const packBarCode = barcodeKeyword.value.trim();
-  barcodeKeyword.value = packBarCode;
-  if (!packBarCode) {
+  packBarCode.value = packBarCode.value.trim();
+  if (!packBarCode.value) {
     workingTableData.value = [...originalTableData.value];
     return;
   }
 
   loading.value = true;
   try {
-    const response = await ybws_getDeliveryPackageQueryByBar({ packBarCode });
+    const response = await ybws_getDeliveryPackageQueryByBar({ packBarCode: packBarCode.value });
     if (!response.data.length) {
       ElMessage.warning("未查询到样本");
       return;
@@ -96,7 +95,7 @@ const handleSearch = async () => {
       return;
     }
     workingTableData.value = [...workingTableData.value, ...response.data];
-    barcodeKeyword.value = "";
+    packBarCode.value = "";
   } finally {
     loading.value = false;
   }
@@ -111,7 +110,7 @@ const handleRemove = (row) => {
 
 // 清屏事件，清空查询和当前展示数据
 const handleClear = () => {
-  barcodeKeyword.value = "";
+  packBarCode.value = "";
   workingTableData.value = [];
 };
 
@@ -141,7 +140,7 @@ const resetData = () => {
   visible.value = false;
   loading.value = false;
   confirmLoading.value = false;
-  barcodeKeyword.value = "";
+  packBarCode.value = "";
   printAfterPack.value = false;
   originalTableData.value = [];
   workingTableData.value = [];

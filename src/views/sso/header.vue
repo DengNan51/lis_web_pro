@@ -2,7 +2,7 @@
 import { ref, reactive, onBeforeUnmount, onMounted, nextTick } from "vue";
 import { removeToken } from "@/utils/auth";
 import router from "@/router";
-import { loginOut } from "@/api/api";
+import { basic_baseOrg_getOptionByJobNo, loginOut } from "@/api/api";
 import menuComp from "./menu.vue";
 import { watch } from "vue";
 import { ElMessage } from "element-plus";
@@ -10,6 +10,15 @@ import { webSysUserUpdatePassword } from "@/api/server/xtsz/yhgl";
 import { useSso } from "@/stores/sso.js";
 import { DialogMessage, ToastMessage } from "./components";
 const store_sso = useSso();
+const orgName = ref("");
+
+// 根据当前登录用户的院区ID查询并展示院区名称
+const loadOrgName = () => {
+  basic_baseOrg_getOptionByJobNo({}).then((res) => {
+    const orgData = res.data.find((item) => item.id == store_sso.ssoData.data.orgId);
+    orgName.value = orgData.orgName;
+  });
+};
 
 const state = reactive({
   xgmm_visible: false,
@@ -111,6 +120,7 @@ const handleBellClick = () => {
 onMounted(() => {
   // 拿到患者数据
   state.userInfo = JSON.parse(localStorage.getItem("user-info"))
+  loadOrgName();
   
   // Mock 数据：测试 ToastMessage 多消息展示
   // setTimeout(() => {
@@ -162,6 +172,7 @@ onBeforeUnmount(() => {
           <!--    <circle cx="15.8333" cy="2.5" r="2.5" fill="#E57470" />-->
           <!--  </svg>-->
           <!--</div>-->
+          <span class="mr-2 text-white">{{ orgName }}</span>
           <el-avatar :size="28" src="https://cube.elemecdn.com/3/7c/3ea6beec64369c2642b92c6726f1epng.png" />
           <el-dropdown trigger="click" class="ml-2 cursor-pointer">
             <span class="flex ui-cont-center">

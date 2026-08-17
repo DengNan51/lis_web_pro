@@ -1,7 +1,7 @@
 <template>
   <el-dialog v-model="visible" title="拒收退回" width="1000px" :close-on-click-modal="false" @close="handleClose">
     <div class="flex items-center gap-3 mb-4">
-      <el-input v-model="searchKeyword" placeholder="请输入样本条码" clearable class="w-[300px]" :loading="loading" @keyup.enter="handleSearch" />
+      <el-input v-model="barCode" placeholder="请输入样本条码" clearable class="w-[300px]" :loading="loading" @keyup.enter="handleSearch" />
       <el-button type="primary" :loading="loading" @click="handleSearch">查询</el-button>
     </div>
 
@@ -35,12 +35,12 @@ const visible = ref(false);
 const loading = ref(false);
 const tableRef = ref();
 const formRef = ref();
-const searchKeyword = ref("");
+const barCode = ref("");
 const tableData = ref([]);
 const formData = reactive({
   rejectType: "",
-  returnReason: "",
-  returnOpinion: ""
+  rejectReason: "",
+  rejectOpinion: ""
 });
 const emits = defineEmits(["saved"]);
 const { dicts } = useDicts(["reject_type"]);
@@ -69,53 +69,39 @@ const formConfig = computed(() => [
     type: "input",
     label: "拒收原因",
     span: 8,
-    prop: "returnReason",
+    prop: "rejectReason",
     attrs: { placeholder: "请输入拒收原因", clearable: true }
   },
   {
     type: "input",
     label: "处理意见",
     span: 8,
-    prop: "returnOpinion",
+    prop: "rejectOpinion",
     attrs: { placeholder: "请输入处理意见", clearable: true }
   }
 ]);
 
-// 生成拒收提交参数，优先按包裹号提交，缺少包裹号时按外送单ID提交
+// 生成批量拒收提交参数
 const rejectParams = computed(() => {
-  const targetMap = new Map();
-  tableData.value.forEach((item) => {
-    if (item.packageNo) {
-      targetMap.set(`packageNo-${item.packageNo}`, {
-        packageNo: item.packageNo,
-        rejectType: formData.rejectType,
-        returnReason: formData.returnReason,
-        returnOpinion: formData.returnOpinion
-      });
-      return;
-    }
-    if (item.deliveryId) {
-      targetMap.set(`deliveryId-${item.deliveryId}`, {
-        deliveryId: item.deliveryId,
-        rejectType: formData.rejectType,
-        returnReason: formData.returnReason,
-        returnOpinion: formData.returnOpinion
-      });
-    }
-  });
-  return Array.from(targetMap.values());
+  const deliveryIds = Array.from(new Set(tableData.value.map((item) => item.deliveryId).filter((deliveryId) => deliveryId)));
+  return {
+    deliveryIds: deliveryIds,
+    rejectType: formData.rejectType,
+    rejectReason: formData.rejectReason,
+    rejectOpinion: formData.rejectOpinion
+  };
 });
 
 // 重置弹窗数据
 const resetData = (clearTable = false) => {
-  searchKeyword.value = "";
+  barCode.value = "";
   if (clearTable) {
     tableData.value = [];
   }
   Object.assign(formData, {
     rejectType: "",
-    returnReason: "",
-    returnOpinion: ""
+    rejectReason: "",
+    rejectOpinion: ""
   });
   formRef.value?.resetFields();
 };
@@ -123,7 +109,7 @@ const resetData = (clearTable = false) => {
 // 打开拒收弹窗并带入当前勾选样本
 const open = (rows) => {
   visible.value = true;
-  tableData.value = (rows || []).map((item) => {
+  tableData.value = rows.map((item) => {
     return {
       ...item,
       deliveryId: item.deliveryId,
@@ -135,33 +121,29 @@ const open = (rows) => {
 
 // 按条码查询可拒收样本并追加到列表
 const handleSearch = async () => {
-  if (!searchKeyword.value?.trim()) {
+  barCode.value = barCode.value.trim();
+  if (!barCode.value) {
     ElMessage.warning("请输入样本条码");
     return;
   }
-  const barCode = searchKeyword.value.trim();
-  if (tableData.value.some((item) => item.barCode == barCode)) {
+  if (tableData.value.some((item) => item.barCode == barCode.value)) {
     ElMessage.warning("该条码已存在列表中");
-    searchKeyword.value = "";
+    barCode.value = "";
     return;
   }
   loading.value = true;
   try {
-    const res = await ybws_rejectList({ barCode: barCode });
-    const rows = Array.isArray(res?.data) ? res.data : [];
+    const res = await ybws_rejectList({ barCode: barCode.value });
+    const rows = res.data;
     if (!rows.length) {
       return;
     }
     rows.forEach((item) => {
       if (!tableData.value.some((row) => row.barCode == item.barCode)) {
-        tableData.value.push({
-          ...item,
-          deliveryId: item.deliveryId,
-          packageNo: item.packageNo
-        });
+        tableData.value.push(item);
       }
     });
-    searchKeyword.value = "";
+    barCode.value = "";
     ElMessage.success("添加成功");
   } finally {
     loading.value = false;
@@ -180,18 +162,14 @@ const handleConfirmReject = async () => {
     ElMessage.warning("请添加样本");
     return;
   }
-  if (!rejectParams.value.length) {
+  if (!rejectParams.value.deliveryIds.length) {
     ElMessage.warning("所选样本缺少可拒收标识");
     return;
   }
   await formRef.value.validate();
   loading.value = true;
   try {
-    await Promise.all(
-      rejectParams.value.map((item) => {
-        return ybws_reject(item);
-      })
-    );
+    await ybws_reject(rejectParams.value);
     ElMessage.success("拒收成功");
     emits("saved");
     handleClose();

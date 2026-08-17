@@ -1,0 +1,269 @@
+<template>
+  <div class="stored-content">
+    <div class="stored-toolbar">
+      <div class="stored-toolbar-left flex gap-2">
+        <label class="stored-filter">
+          <span class="stored-filter-label">血液品种</span>
+          <searchSelectVal
+            v-model="bloodType"
+            class="stored-select"
+            placeholder="全部"
+            clearable
+            :httpFn="getBloodProductPage"
+            :sendData="{ status: 1 }"
+            label="bloodProduct"
+            value="code"
+            listName="records"
+            pageSizeKey="pageSize"
+            pageKey="pageNum"
+            :includeKeyword="true"
+            aria-label="血液品种"
+          />
+        </label>
+
+        <label class="stored-filter">
+          <span class="stored-filter-label">入库日期</span>
+          <el-date-picker v-model="dateRange" class="stored-date-input" style="" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" clearable aria-label="入库日期" />
+        </label>
+
+        <el-input v-model="keyword" class="w-[200px]" placeholder="请输入入库单号/献血码/成分码" :suffix-icon="Search" clearable aria-label="入库单号/献血码/成分码" @keyup.enter="handleSearch" />
+
+        <el-button type="primary" @click="handleSearch">查询</el-button>
+        <el-button @click="handleReset">重置</el-button>
+        <el-button type="primary" plain @click="handleExport">导出</el-button>
+      </div>
+
+    </div>
+
+    <div class="stored-table-wrap">
+      <ShowTable ref="tableRef" class="stored-table" :columns="columns" :get-list-api="getListApi" :is-loading="true" :is-show-selection="true" :selection-width="40" :index-type="true" :pagination-is-show="true" row-key="id">
+        <template #rhdBloodType="{ row }">
+          <span :class="{ 'is-negative': row.rhdBloodType == '阴性' }">{{ row.rhdBloodType }}</span>
+        </template>
+      </ShowTable>
+    </div>
+  </div>
+</template>
+
+<script setup>
+import { onMounted, ref } from "vue";
+import { Search } from "@element-plus/icons-vue";
+import ShowTable from "@/components/showTable/index.vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
+import { exportBloodInboundConfirmed, getBloodInboundConfirmedPage } from "@/api/server/xkgl/xyrk/bloodInbound";
+import { getBloodProductPage } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
+
+const tableRef = ref(null);
+// 已入库查询条件。
+const bloodType = ref("");
+const dateRange = ref([]);
+const keyword = ref("");
+
+// 根据 ShowTable 传入的分页参数查询已入库数据。
+const getListApi = (params = {}) => {
+  return getBloodInboundConfirmedPage({
+    pageNum: params.pageNum,
+    pageSize: params.pageSize,
+    startDate: dateRange.value[0],
+    endDate: dateRange.value[1],
+    bloodProduct: bloodType.value,
+    keyword: keyword.value
+  });
+};
+
+// 按当前筛选条件刷新已入库列表。
+const handleSearch = () => {
+  tableRef.value?.getList?.({}, true);
+};
+
+// 清空筛选条件并刷新列表。
+const handleReset = () => {
+  bloodType.value = "";
+  dateRange.value = [];
+  keyword.value = "";
+  handleSearch();
+};
+
+// 导出当前筛选条件下的已入库数据。
+const handleExport = () => {
+  exportBloodInboundConfirmed({
+    pageNum: 1,
+    pageSize: 20,
+    startDate: dateRange.value[0],
+    endDate: dateRange.value[1],
+    bloodProduct: bloodType.value,
+    keyword: keyword.value
+  });
+};
+
+onMounted(() => {
+  tableRef.value?.getList?.();
+});
+
+// 已入库页按当前页面紧凑风格收敛列宽，同时保留原字段顺序。
+const columns = [
+  { prop: "inboundNo", label: "入库单号", width: 138 },
+  { prop: "donationCode", label: "献血码", width: 136 },
+  { prop: "componentCode", label: "成分码", width: 100 },
+  { prop: "bloodProduct", label: "血液成分", width: 153 },
+  { prop: "bloodVolume", label: "血量", width: 63 },
+  { prop: "bloodUnit", label: "单位", width: 69 },
+  { prop: "aboBloodType", label: "ABO", width: 100 },
+  { prop: "rhdBloodType", label: "RhD", width: 100 },
+  { prop: "price", label: "价格", width: 100 },
+  { prop: "bloodTypeCode", label: "血型码", width: 100 },
+  { prop: "expiryCode", label: "失效码", width: 100 },
+  { prop: "expiryTime", label: "失效时间", width: 157 },
+  { prop: "preparationTime", label: "制备时间", width: 157 },
+  { prop: "bagTemperature", label: "血袋温度", width: 100 },
+  { prop: "bloodSource", label: "血液来源", width: 100 },
+  { prop: "inboundOperatorName", label: "入库人", width: 100 },
+  { prop: "inboundTime", label: "入库时间", width: 157 },
+  { prop: "remark", label: "备注", width: 100 }
+];
+</script>
+
+<style scoped lang="scss">
+.stored-content {
+  display: flex;
+  min-height: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  padding: 8px 12px 0;
+  overflow: hidden;
+}
+
+.stored-toolbar {
+  display: flex;
+  min-width: 0;
+  min-height: 32px;
+  flex-shrink: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.stored-toolbar-left {
+  display: flex;
+  align-items: center;
+}
+
+.stored-toolbar-left {
+  min-width: 0;
+  flex: 1 1 auto;
+  align-content: flex-start;
+  flex-wrap: wrap;
+  overflow: visible;
+}
+
+.stored-filter {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.stored-filter-label {
+  color: rgba(0, 0, 0, 0.9);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.stored-select,
+.stored-date-input,
+.stored-search {
+  position: relative;
+  display: block;
+  height: 32px;
+}
+
+.stored-select {
+  width: 132px;
+}
+
+.stored-date-input {
+  flex: 0 0 180px;
+}
+
+.stored-search {
+  width: 251px;
+  flex: 0 0 251px;
+}
+
+.stored-toolbar-left :deep(.el-button) {
+  margin-left: 0;
+}
+
+.stored-table-wrap {
+  min-height: 0;
+  flex: 1 1 auto;
+  margin-top: 8px;
+  overflow: hidden;
+}
+
+.stored-table {
+  width: 100%;
+  height: 100%;
+}
+
+.stored-table :deep(.el-table) {
+  width: 100%;
+  height: 100%;
+  color: rgba(0, 0, 0, 0.9);
+  font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 14px;
+}
+
+.stored-table :deep(.el-table__inner-wrapper::before) {
+  background: #e7e7e7;
+}
+
+.stored-table :deep(.el-table th.el-table__cell),
+.stored-table :deep(.el-table td.el-table__cell) {
+  height: 40px;
+  padding: 0;
+  border-right-color: #e7e7e7;
+  border-bottom-color: #e7e7e7;
+}
+
+.stored-table :deep(.el-table th.el-table__cell) {
+  background: #f3f3f3;
+  font-weight: 600;
+}
+
+.stored-table :deep(.el-table th.el-table__cell .cell),
+.stored-table :deep(.el-table td.el-table__cell .cell) {
+  box-sizing: border-box;
+  padding: 0 12px;
+  overflow: hidden;
+  line-height: 22px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.stored-table :deep(.el-table-column--selection .cell) {
+  padding: 0;
+  text-align: center;
+}
+
+.stored-table :deep(.el-table__body tr) {
+  height: 40px;
+}
+
+.stored-table :deep(.el-table__body-wrapper .el-scrollbar__wrap) {
+  overflow-x: auto;
+}
+
+.stored-table :deep(.el-table__body-wrapper .el-scrollbar__bar.is-horizontal) {
+  height: 6px;
+}
+
+.stored-table :deep(.el-table__body-wrapper .el-scrollbar__thumb) {
+  background: #bfc4cd;
+}
+
+.is-negative {
+  color: #d54941;
+}
+</style>

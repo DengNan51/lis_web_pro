@@ -1,7 +1,7 @@
 <template>
   <div class="ybws-page h-full w-full flex flex-col overflow-hidden bg-white border-l border-[#ffb98c]">
     <!-- 顶部Tabs导航 -->
-    <el-tabs v-model="activeTab" class="ybws-tabs px-[12px]" @tab-change="handleTabChange">
+    <el-tabs v-model="activeTab" class="ybws-tabs px-[12px]">
       <el-tab-pane :label="tab.label" :name="tab.name" v-for="tab in tabsConfig" :key="tab.name" />
     </el-tabs>
     <!-- 动态组件区域 -->
@@ -18,38 +18,29 @@ import Wsjj from "./Wsjj.vue";
 import Wsth from "./Wsth.vue";
 
 // 顶部Tab配置
-const tabsConfig = ref([
+const tabsConfig = [
   {
     name: "Bbws",
-    label: "样本外送"
+    label: "样本外送",
+    component: Bbws
   },
   {
     name: "Wsjj",
-    label: "样本接收"
+    label: "样本接收",
+    component: Wsjj
   },
   {
     name: "Wsth",
-    label: "外送退回"
+    label: "外送退回",
+    component: Wsth
   }
-]);
+];
 
 // 当前激活Tab
 const activeTab = ref("Bbws");
 
-// Tab对应组件映射
-const componentMap = {
-  Bbws,
-  Wsjj,
-  Wsth
-};
-
 // 计算当前显示组件
-const currentComponent = computed(() => componentMap[activeTab.value]);
-
-// 处理Tab切换
-const handleTabChange = (name) => {
-  console.log("切换到标签页:", name);
-};
+const currentComponent = computed(() => tabsConfig.find((tab) => tab.name == activeTab.value).component);
 </script>
 
 <style scoped lang="scss">

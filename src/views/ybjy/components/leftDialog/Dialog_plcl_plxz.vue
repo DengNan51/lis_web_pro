@@ -36,10 +36,6 @@
                 </el-select>
               </div>
             </template>
-            <!-- 医生 -->
-            <!-- <template #applyUserCode>
-              <searchSelectVal v-model="formData.applyUserCode" placeholder="请选择" clearable class="w-[240px]" :httpFn="zylxwh_getTableList" :sendData="{ status: 1 }" label="tname" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" :defaults="[]" />
-            </template> -->
           </CustomForm>
         </el-scrollbar>
       </div>
@@ -83,7 +79,7 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
 import ShowTable from "@/components/showTable/index.vue";
 import DialogAddItems from "./Dialog_plcl_plxz_addItems.vue";
-import { zylxwh_getTableList } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz";
+import { getUserPage } from "@/api/server/xtsz/jcsjsz/yhgl.js";
 import { ybjy_left_batchAddSample, ybjy_left_getPyAndRemake } from "@/api/server/ybjy/ybjy_left_yb.js";
 import { useDicts } from "@/hooks/useDicts";
 import { getDictList } from "@/api/server/xtsz/jcsjsz/ywzd.js";
@@ -247,11 +243,29 @@ const formConfig = computed(() => [
   },
   {
     labelPosition: "left",
-    type: "input",
+    type: "search-select-val",
     label: "医生",
     span: 24,
-    prop: "applyUserName",
-    attrs: { placeholder: "请输入", clearable: true }
+    prop: "applyUserCode",
+    // 医生下拉配置：按编码保存，名称用于显示和回显
+    attrs: (form) => ({
+      placeholder: "请选择",
+      clearable: true,
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum",
+      listName: "records",
+      label: "name",
+      value: "employeeCode",
+      sendData: { status: 1 },
+      httpFn: getUserPage,
+      defaults: form.applyUserCode ? [{ name: form.applyUserName, employeeCode: form.applyUserCode }] : []
+    }),
+    events: {
+      // 选中医生后同步保存医生名称和编码
+      change: (val, data) => {
+        formData.applyUserName = data ? data.name : "";
+      }
+    }
   },
   {
     labelPosition: "left",

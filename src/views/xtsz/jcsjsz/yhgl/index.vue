@@ -160,7 +160,7 @@ const jbxxParams = computed(() => ({
 
 const defineData = reactive({
   orgOptions: "",
-  deptId: ""
+  deptId: undefined
 });
 
 // 当前选中角色roleId
@@ -201,6 +201,7 @@ const handleAddRole = () => {
     politicalStatus: "",
     maritalStatus: "",
     medicalInsuranceCode: "",
+    isAuditor: 0, // 是否为审核人
     homeAddress: [],
     province: "",
     city: "",
@@ -300,12 +301,11 @@ const getUserList = async (keepCurrentRow = false) => {
     pageNum: paginationInfo.pageNum,
     pageSize: paginationInfo.pageSize,
     keyword: state.keyword,
-    deptId: defineData.deptId?Number(defineData.deptId) : null
+    deptId: defineData.deptId
   };
   await getUserPage(params)
     .then((res) => {
       res.data.records.forEach((item) => {
-        item.deptId = item.deptId?.toString();
         // gender可能是0，需要用!= null判断而不是直接用if(item.gender)
         if (item.gender != null) {
           item.gender = item.gender.toString();

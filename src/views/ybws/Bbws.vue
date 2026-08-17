@@ -1,18 +1,18 @@
 <template>
   <div class="h-full w-full flex flex-col overflow-hidden bg-white">
     <div class="h-[48px] flex-shrink-0 bg-[#f9fafb] px-[12px] flex items-center gap-[12px] border-b border-[#e7e7e7]">
-      <el-input v-model="queryForm.keyword" :suffixIcon="Search" placeholder="请输入条码号/就诊号/包裹号/姓名" clearable class="w-[273px]" @keyup.enter="handleSearch" />
-      <el-radio-group v-model="queryForm.deliveryStatus" @change="handleSearch">
+      <el-input v-model="queryForm.barCode" :suffixIcon="Search" placeholder="请输入条码号/就诊号/包裹号/姓名" clearable class="w-[273px]" @keyup.enter="handleSearch" />
+      <el-radio-group v-model="queryForm.isSend" @change="handleSearch">
         <el-radio :value="0">未外送</el-radio>
         <el-radio :value="1">已外送</el-radio>
       </el-radio-group>
       <div class="flex items-center gap-[8px] w-[323px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">{{ dateRangeLabel }}</span>
-        <el-date-picker v-model="queryForm.dateRange" :clearable="false" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" @change="handleSearch" />
+        <el-date-picker :model-value="[queryForm.startTime, queryForm.endTime]" :clearable="false" type="datetimerange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="YYYY-MM-DD" format="YYYY-MM-DD" class="flex-1 !w-full" @update:model-value="handleDateRangeChange" @change="handleSearch" />
       </div>
       <div class="flex items-center gap-[8px] w-[200px]">
         <span class="flex-shrink-0 text-[14px] text-[rgba(0,0,0,0.9)]">检测机构</span>
-        <searchSelectVal v-model="queryForm.inspectOrgCode" placeholder="请选择" :httpFn="getPrganizationPage" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="flex-1" @change="handleSearch" />
+        <searchSelectVal v-model="queryForm.orgId" placeholder="请选择" :httpFn="getPrganizationPage" label="orgName" value="id" listName="records" pageSizeKey="pageSize" pageKey="pageNum" :includeKeyword="true" class="flex-1" @change="handleSearch" />
       </div>
       <el-button type="primary" @click="handleSearch">查询</el-button>
       <el-button @click="handleReset">重置</el-button>
@@ -22,8 +22,8 @@
       <div class="h-[44px] flex-shrink-0 flex items-start justify-between">
         <div class="flex items-center gap-[12px]">
           <el-button type="primary" @click="handleOutboundPack">打包</el-button>
-          <el-button v-if="queryForm.deliveryStatus == 0" type="primary" @click="handleOutbound">外送</el-button>
-          <el-button v-if="queryForm.deliveryStatus == 1" class="danger-outline-btn" @click="handleCancelDelivery">取消外送</el-button>
+          <el-button v-if="queryForm.isSend == 0" type="primary" @click="handleOutbound">外送</el-button>
+          <el-button v-if="queryForm.isSend == 1" class="danger-outline-btn" @click="handleCancelDelivery">取消外送</el-button>
           <el-button class="danger-outline-btn" @click="handleReturnSample">退回样本</el-button>
           <el-button @click="handlePrintBarcode">重打条码</el-button>
           <el-button @click="handleViewDeliveryOrder">查看运送单</el-button>
@@ -122,16 +122,22 @@ const getDefaultDateRange = () => {
   return [today.subtract(6, "day").format("YYYY-MM-DD"), today.format("YYYY-MM-DD")];
 };
 
-const queryForm = ref({
-  keyword: "",
-  dateRange: getDefaultDateRange(),
-  deliveryStatus: 0,
-  inspectOrgCode: ""
-});
+// 获取外送列表接口使用的查询字段
+const getDefaultQueryForm = () => {
+  const dateRange = getDefaultDateRange();
+  return {
+    barCode: "",
+    startTime: dateRange[0],
+    endTime: dateRange[1],
+    isSend: 0,
+    orgId: ""
+  };
+};
+
+const queryForm = ref(getDefaultQueryForm());
 const packageList = ref([]);
 const packageLoading = ref(false);
-const packageData = ref([]);
-const sampleRows = ref([]);
+const sampleList = ref([]);
 const totalSampleNum = ref(0);
 const sampleNumMap = ref({});
 const selectedSampleRows = ref([]);
@@ -157,14 +163,15 @@ const sampleColumns = ref([
   { prop: "appliedItems", label: "检测项目", width: 220 },
   { prop: "labApplyItems", label: "医嘱项目", width: 220 },
   { prop: "sampleTubeName", label: "分管类型", width: 98 },
+  { prop: "sampleTypeName", label: "样本类型", width: 98 },
   { prop: "urgentFlag", label: "急", width: 46, align: "center" },
   { prop: "deliveryCode", label: "外送单号", width: 98 },
   { prop: "deliveryWayName", label: "配送方式", width: 98, format: (row) => deliveryWayOptions.find((option) => option.value == row.deliveryWay)?.label },
   { prop: "deliveryCompany", label: "快递公司", width: 98 },
-  { prop: "externalOrgName", label: "送检机构", width: 98 },
+  { prop: "sendOrgName", label: "送检机构", width: 98 },
   { prop: "inspectUserName", label: "送检人", width: 98 },
   { prop: "deliveryTime", label: "外送时间", width: 150 },
-  { prop: "sendOrgName", label: "检测机构", width: 98 },
+  { prop: "receiveOrgName", label: "检测机构", width: 98 },
   { prop: "deliverySignUserName", label: "外送签收人", width: 98 },
   { prop: "deliverySignTime", label: "外送签收时间", width: 150 },
   { prop: "sampleTime", label: "采样时间", width: 150 },
@@ -190,8 +197,14 @@ const pdfPrintMethods = {
 
 // 根据外送状态展示对应的日期查询字段
 const dateRangeLabel = computed(() => {
-  return queryForm.value.deliveryStatus == 1 ? "外送时间" : "采样时间";
+  return queryForm.value.isSend == 1 ? "外送时间" : "采样时间";
 });
+
+// 将日期范围控件的值写入接口字段
+const handleDateRangeChange = (dateRange) => {
+  queryForm.value.startTime = dateRange[0];
+  queryForm.value.endTime = dateRange[1];
+};
 
 // 展示当前点击包裹内的样本条目
 const packageSamples = computed(() => {
@@ -201,22 +214,16 @@ const packageSamples = computed(() => {
 
 // 根据当前筛选条件生成样本和包裹接口共用的查询参数
 const getQueryParams = () => {
-  return {
-    barCode: queryForm.value.keyword,
-    startTime: queryForm.value.dateRange?.[0],
-    endTime: queryForm.value.dateRange?.[1],
-    isSend: queryForm.value.deliveryStatus,
-    receiveOrgId: queryForm.value.inspectOrgCode
-  };
+  return { ...queryForm.value };
 };
 
 // 将包裹接口返回的申请单与样本明细关联
 const syncPackageSamples = () => {
-  packageList.value = packageData.value.map((item) => {
+  packageList.value = packageList.value.map((item) => {
     return {
       ...item,
       checked: false,
-      samples: sampleRows.value.filter((sampleItem) => item.ids.some((idItem) => idItem.applyId == sampleItem.labApplyId && idItem.deliveryId == sampleItem.deliveryId))
+      samples: sampleList.value.filter((sampleItem) => item.ids.some((idItem) => idItem.applyId == sampleItem.labApplyId && idItem.deliveryId == sampleItem.deliveryId))
     };
   });
   selectedPackageNo.value = packageList.value[0]?.packageNo || "";
@@ -227,7 +234,7 @@ const getPackageList = async (params) => {
   packageLoading.value = true;
   try {
     const packageResponse = await ybws_getDeliveryPackageList(params);
-    packageData.value = packageResponse.data;
+    packageList.value = packageResponse.data;
     syncPackageSamples();
   } finally {
     packageLoading.value = false;
@@ -241,7 +248,7 @@ const getListApi = async (pagination) => {
     ...pagination
   };
   const sampleResponse = await ybws_getDeliveryList(params);
-  sampleRows.value = sampleResponse.data.vos.records;
+  sampleList.value = sampleResponse.data.vos.records;
   syncPackageSamples();
 
   totalSampleNum.value = sampleResponse.data.totalSampleNum;
@@ -250,7 +257,7 @@ const getListApi = async (pagination) => {
   return {
     ...sampleResponse,
     data: {
-      records: sampleRows.value,
+      records: sampleList.value,
       total: sampleResponse.data.vos.total
     }
   };
@@ -277,12 +284,7 @@ const handleSearch = () => {
 // 重置按钮事件
 // 重置筛选条件
 const handleReset = () => {
-  queryForm.value = {
-    keyword: "",
-    dateRange: getDefaultDateRange(),
-    deliveryStatus: 0,
-    inspectOrgCode: ""
-  };
+  queryForm.value = getDefaultQueryForm();
   refreshLists();
 };
 
@@ -380,7 +382,7 @@ const handleOutboundPack = () => {
   packDialogRef.value.open({ params });
 };
 
-// 查看运送单，按接口要求传入勾选样本的申请单与外送单标识
+// 查看运送单，已外送或已签收的样本均可查看
 const handleViewDeliveryOrder = () => {
   if (!selectedSampleRows.value.length) {
     ElMessage.warning("请选择要查看运送单的样本");
@@ -390,8 +392,8 @@ const handleViewDeliveryOrder = () => {
     ElMessage.warning("查看运送单只能选择一条样本");
     return;
   }
-  if (selectedSampleRows.value[0].sendStatus != 1) {
-    ElMessage.warning("只有已外送的样本才能查看运送单");
+  if (selectedSampleRows.value[0].sendStatus != 1 && selectedSampleRows.value[0].sendStatus != 3) {
+    ElMessage.warning("只有已外送或已签收的样本才能查看运送单");
     return;
   }
   const params = selectedSampleRows.value.map((row) => {

@@ -40,6 +40,9 @@
             <div class="w-[120px] h-[120px] border border-dashed border-[#e5e6eb] rounded flex items-center justify-center text-[#999]">点击上传图片</div>
           </el-upload>
         </template>
+        <template #isAuditor>
+          <el-checkbox v-model="formData.isAuditor" :true-value="1" :false-value="0">是</el-checkbox>
+        </template>
       </CustomForm>
       <div class="flex justify-between items-center my-3">
         <div class="text-sm font-semibold leading-[22px]">职位信息</div>
@@ -139,6 +142,7 @@ const formData = reactive({
   politicalStatus: "",
   maritalStatus: "",
   medicalInsuranceCode: "",
+  isAuditor: 0, // 是否为审核人
   homeAddress: [],
   province: "",
   city: "",
@@ -217,23 +221,6 @@ const deptDefaults = computed(() => {
   }
   return [];
 });
-
-// 科室值转换：后端逗号字符串 <-> 前端多选数组，将可以转换为数字的科室编码统一转换为数字类型，解决与字典数据源类型不一致的问题
-const deptStringToArray = (value) => {
-  if (!value) return [];
-  if (Array.isArray(value)) {
-    return value.map((item) => (!isNaN(item) && item !== "" ? Number(item) : item));
-  }
-  return String(value)
-    .split(",")
-    .filter((item) => item)
-    .map((item) => (!isNaN(item) && item !== "" ? Number(item) : item));
-};
-const deptArrayToString = (value) => {
-  if (!value) return "";
-  if (Array.isArray(value)) return value.join(",");
-  return String(value);
-};
 
 // 级联选择器配置
 const cascaderProps = {
@@ -335,6 +322,7 @@ const baseFormConfig = computed(() => [
   { type: "select", label: "政治面貌", prop: "politicalStatus", span: 8, options: LOCAL_DICTS.POLITICAL_AFFILIATION, attrs: { placeholder: "请选择" } },
   { type: "select", label: "婚姻状况", prop: "maritalStatus", span: 8, options: LOCAL_DICTS.MARITAL_STATUS, attrs: { placeholder: "请选择" } },
   { type: "input", label: "国家医保编码", prop: "medicalInsuranceCode", span: 8, attrs: { placeholder: "请输入" } },
+  { type: "slot", label: "是否为审核人", prop: "isAuditor", span: 8 },
   { type: "slot", label: "家庭住址", prop: "homeAddress", span: 24 },
   { type: "slot", label: "个人照片", prop: "photoFile", span: 8 },
   { type: "slot", label: "电子签名", prop: "signatureFile", span: 8 },
@@ -371,9 +359,6 @@ const jobFormConfig = computed(() => [
           datas.forEach((item) => {
             if (item && item.code && item.name) {
               initDeptMap.value[item.code] = item.name;
-              if (!isNaN(item.code) && item.code !== "") {
-                initDeptMap.value[Number(item.code)] = item.name;
-              }
             }
           });
         }
@@ -409,7 +394,7 @@ const handleAddRole = async () => {
       // 准备提交数据，电子签名直接提交 base64
       const submitData = { ...formData };
       // 所属科室多选值按后端约定转换为逗号字符串
-      submitData.deptId = deptArrayToString(submitData.deptId);
+      submitData.deptId = submitData.deptId.join(",");
       // 移除临时字段
       delete submitData.photoFileUrl;
       // delete submitData.signatureFile;
@@ -522,6 +507,7 @@ const initialFormData = {
   politicalStatus: "",
   maritalStatus: "",
   medicalInsuranceCode: "",
+  isAuditor: 0, // 是否为审核人
   homeAddress: [],
   province: "",
   city: "",
@@ -602,15 +588,12 @@ watch(
         codes.forEach((code, index) => {
           if (names[index]) {
             initDeptMap.value[code] = names[index];
-            if (!isNaN(code) && code !== "") {
-              initDeptMap.value[Number(code)] = names[index];
-            }
           }
         });
       }
       //处理岗位角色和检验小组回显（过滤掉id为null的项）
       // 所属科室改为多选后，兼容后端返回逗号字符串场景
-      formData.deptId = deptStringToArray(formData.deptId);
+      formData.deptId = String(formData.deptId || "").split(",").filter((item) => item);
       formData.roleList = newRow?.roleList?.filter((item) => item.id != null) || [];
       formData.pubTestGroupVOList = newRow?.pubTestGroupVOList?.filter((item) => item.id != null) || [];
       formData.roleIdList = formData.roleList.map((item) => item.id);
