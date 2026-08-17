@@ -34,7 +34,7 @@ specialList
         <div class="mb-4">
           <div class="text-sm text-gray-600 mb-2">定性结果</div>
           <el-input v-model="currentResult" placeholder="请输入定性结果" />
-          <div class="text-xs text-gray-400 mt-1">提示：多个结果可使用分号(;)间隔，范围使用(~)</div>
+          <div class="text-xs text-gray-400 mt-1">提示：多个结果使用分号(;)间隔，范围支持1~3、1+~3+或+1~+3</div>
         </div>
 
         <div class="flex-1"></div>
@@ -123,6 +123,96 @@ const sortSpecialList = () => {
 };
 
 /**
+ * 解析并校验定性结果范围
+ */
+const parseResultRange = (resultText) => {
+  if (!resultText.includes("~")) {
+    return {
+      isRange: false,
+      valid: true
+    };
+  }
+
+  const rangeList = resultText.split("~");
+  if (rangeList.length != 2) {
+    return {
+      isRange: true,
+      valid: false,
+      message: "范围格式不正确，请使用1~3、1+~3+或+1~+3"
+    };
+  }
+
+  const startText = rangeList[0].trim();
+  const endText = rangeList[1].trim();
+  const startNumberFirstMatch = startText.match(/^(\d+)([^\d\s]*)$/);
+  const endNumberFirstMatch = endText.match(/^(\d+)([^\d\s]*)$/);
+  const startNumberLastMatch = startText.match(/^([^\d\s]+)(\d+)$/);
+  const endNumberLastMatch = endText.match(/^([^\d\s]+)(\d+)$/);
+  if ((!startNumberFirstMatch && !startNumberLastMatch) || (!endNumberFirstMatch && !endNumberLastMatch)) {
+    return {
+      isRange: true,
+      valid: false,
+      message: "范围两端必须是数字、数字+后缀或后缀+数字，例如1~3、1+~3+或+1~+3"
+    };
+  }
+
+  if ((startNumberFirstMatch && endNumberLastMatch) || (startNumberLastMatch && endNumberFirstMatch)) {
+    return {
+      isRange: true,
+      valid: false,
+      message: "范围两端的数字位置必须一致"
+    };
+  }
+
+  let startValue;
+  let endValue;
+  let suffix;
+  let position;
+  if (startNumberFirstMatch && endNumberFirstMatch) {
+    startValue = Number(startNumberFirstMatch[1]);
+    endValue = Number(endNumberFirstMatch[1]);
+    suffix = startNumberFirstMatch[2];
+    position = "after";
+    if (suffix != endNumberFirstMatch[2]) {
+      return {
+        isRange: true,
+        valid: false,
+        message: "范围两端的后缀必须相同"
+      };
+    }
+  } else {
+    startValue = Number(startNumberLastMatch[2]);
+    endValue = Number(endNumberLastMatch[2]);
+    suffix = startNumberLastMatch[1];
+    position = "before";
+    if (suffix != endNumberLastMatch[1]) {
+      return {
+        isRange: true,
+        valid: false,
+        message: "范围两端的前缀必须相同"
+      };
+    }
+  }
+
+  if (startValue > endValue) {
+    return {
+      isRange: true,
+      valid: false,
+      message: "范围起始值不能大于结束值"
+    };
+  }
+
+  return {
+    isRange: true,
+    valid: true,
+    startValue,
+    endValue,
+    suffix,
+    position
+  };
+};
+
+/**
  * 校验定性结果输入格式
  */
 const validateResultInput = (resultText) => {
@@ -130,11 +220,17 @@ const validateResultInput = (resultText) => {
   if (/[，,、]/.test(resultText)) {
     return "输入多个定性结果时，请使用分号(;)间隔";
   }
+
+  const resultList = resultText.split(";").map((item) => item.trim());
   // 使用分号时，不允许出现空结果
-  if (resultText.includes(";")) {
-    const resultList = resultText.split(";").map((item) => item.trim());
-    if (resultList.some((item) => !item)) {
-      return "定性结果格式不正确，请检查分号间隔是否存在空项";
+  if (resultText.includes(";") && resultList.some((item) => !item)) {
+    return "定性结果格式不正确，请检查分号间隔是否存在空项";
+  }
+
+  for (let i = 0; i < resultList.length; i++) {
+    const rangeInfo = parseResultRange(resultList[i]);
+    if (!rangeInfo.valid) {
+      return rangeInfo.message;
     }
   }
   return "";
@@ -151,18 +247,73 @@ const splitResultList = (resultText) => {
 };
 
 /**
+ * 将范围结果展开为实际定性结果值
+ */
+const expandResultList = (resultText) => {
+  const resultList = splitResultList(resultText);
+  const expandedList = [];
+  resultList.forEach((result) => {
+    const rangeInfo = parseResultRange(result);
+    if (!rangeInfo.isRange) {
+      expandedList.push(result);
+      return;
+    }
+
+    for (let value = rangeInfo.startValue; value <= rangeInfo.endValue; value++) {
+      expandedList.push(rangeInfo.position == "before" ? `${rangeInfo.suffix}${value}` : `${value}${rangeInfo.suffix}`);
+    }
+  });
+  return expandedList;
+};
+
+/**
+ * 解析数字结果，按实际数值校验，避免字符串包含关系误判
+ */
+const parseNumericResult = (resultText) => {
+  const numberFirstMatch = resultText.match(/^(\d+)([^\d\s]*)$/);
+  if (numberFirstMatch) {
+    return {
+      isNumeric: true,
+      value: Number(numberFirstMatch[1]),
+      mark: numberFirstMatch[2]
+    };
+  }
+
+  const numberLastMatch = resultText.match(/^([^\d\s]+)(\d+)$/);
+  if (numberLastMatch) {
+    return {
+      isNumeric: true,
+      value: Number(numberLastMatch[2]),
+      mark: numberLastMatch[1]
+    };
+  }
+
+  return {
+    isNumeric: false
+  };
+};
+
+/**
  * 校验定性结果之间不能存在包含关系
  */
 const hasResultContainment = (list) => {
   const resultList = [];
   list.forEach((item) => {
-    splitResultList(item.result).forEach((result) => {
+    expandResultList(item.result).forEach((result) => {
       resultList.push(result);
     });
   });
 
   for (let i = 0; i < resultList.length; i++) {
     for (let j = i + 1; j < resultList.length; j++) {
+      const currentNumericResult = parseNumericResult(resultList[i]);
+      const nextNumericResult = parseNumericResult(resultList[j]);
+      if (currentNumericResult.isNumeric && nextNumericResult.isNumeric) {
+        if (currentNumericResult.value == nextNumericResult.value && currentNumericResult.mark == nextNumericResult.mark) {
+          return true;
+        }
+        continue;
+      }
       if (resultList[i].includes(resultList[j]) || resultList[j].includes(resultList[i])) {
         return true;
       }
