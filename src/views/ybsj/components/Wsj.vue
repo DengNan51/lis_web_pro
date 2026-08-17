@@ -51,7 +51,7 @@
       <!-- 操作按钮组 -->
       <div class="flex items-center gap-2">
         <el-button type="primary" @click="handleConfirm('sjwc')">送检完成</el-button>
-        <el-button @click="handleConfirm('pack')">打包</el-button>
+        <!--<el-button @click="handleConfirm('pack')">打包</el-button>-->
         <!-- <el-button @click="handleConfirm('ysd')">运送单</el-button> -->
         <el-button @click="handleConfirm('print_cdtm')">重打条码</el-button>
         <el-button @click="handleConfirm('cancel')">取消采样</el-button>
