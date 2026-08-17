@@ -1,7 +1,7 @@
 <template>
   <el-dialog v-model="visible" title="入库登记" width="1200px" destroy-on-close>
     <div class="entry-dialog-toolbar flex gap-2">
-      <el-input v-model="form.scanCode" class="entry-scan-input w-[250px]" placeholder="扫描血码入库" :suffix-icon="Search" clearable />
+      <el-input v-model="form.scanCode" class="entry-scan-input w-[250px]" placeholder="扫描血码入库" :suffix-icon="Search" clearable maxlength="100" />
       <el-button type="primary" @click="handleSave">保存</el-button>
       <el-button @click="handleRefresh">刷新</el-button>
     </div>
@@ -17,14 +17,14 @@
     >
       <template #bloodVolume>
         <div class="entry-volume-control">
-          <el-input v-model="form.bloodVolume" placeholder="请输入" />
+          <el-input v-model="form.bloodVolume" placeholder="请输入" maxlength="100" />
           <el-select v-model="form.bloodUnit" class="entry-volume-unit" aria-label="血量单位">
             <el-option v-for="item in dicts.blood_product_unit" :key="item.value" :label="item.name" :value="item.value" />
           </el-select>
         </div>
       </template>
       <template #bagTemperature>
-        <el-input v-model="form.bagTemperature" placeholder="请输入">
+        <el-input v-model="form.bagTemperature" placeholder="请输入" maxlength="100">
           <template #append>°C</template>
         </el-input>
       </template>
@@ -67,8 +67,8 @@ const form = ref(createForm());
 
 // 入库登记表单控件配置，按接口字段和血库字典生成。
 const formConfig = computed(() => [
-  { type: "input", label: "献血码", prop: "donationCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true } },
-  { type: "input", label: "成分码", prop: "componentCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true } },
+  { type: "input", label: "献血码", prop: "donationCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true, maxlength: 100 } },
+  { type: "input", label: "成分码", prop: "componentCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true, maxlength: 100 } },
   { type: "slot", label: "血量", prop: "bloodVolume", span: 5 },
   {
     type: "select",
@@ -86,8 +86,8 @@ const formConfig = computed(() => [
     options: dicts.value.blood_rhd_type,
     attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "name" }
   },
-  { type: "input", label: "血型码", prop: "bloodTypeCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true } },
-  { type: "input", label: "失效码", prop: "expiryCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true } },
+  { type: "input", label: "血型码", prop: "bloodTypeCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true, maxlength: 100 } },
+  { type: "input", label: "失效码", prop: "expiryCode", span: 5, attrs: { placeholder: "请扫码/输入", clearable: true, maxlength: 100 } },
   {
     type: "search-select-val",
     label: "血液品种",
@@ -120,7 +120,7 @@ const formConfig = computed(() => [
     attrs: { type: "datetime", placeholder: "请选择", valueFormat: "YYYY-MM-DD HH:mm:ss" }
   },
   { type: "slot", label: "血袋温度", prop: "bagTemperature", span: 5 },
-  { type: "input", label: "价格", prop: "price", span: 5, attrs: { placeholder: "请输入", clearable: true } },
+  { type: "input", label: "价格", prop: "price", span: 5, attrs: { placeholder: "请输入", clearable: true, maxlength: 100 } },
   {
     type: "select",
     label: "血液来源",
@@ -129,7 +129,7 @@ const formConfig = computed(() => [
     options: dicts.value.blood_source,
     attrs: { placeholder: "请选择", clearable: true, valueKey: "value", labelKey: "name" }
   },
-  { type: "input", label: "备注", prop: "remark", span: 9, attrs: { placeholder: "请输入", clearable: true } }
+  { type: "input", label: "备注", prop: "remark", span: 9, attrs: { placeholder: "请输入", clearable: true, maxlength: 500 } }
 ]);
 
 // 为入库登记必填字段生成统一校验规则。
@@ -148,8 +148,7 @@ const formRules = {
   expiryTime: requiredRule("失效时间"),
   preparationTime: requiredRule("制备时间"),
   bagTemperature: requiredRule("血袋温度"),
-  bloodSource: requiredRule("血液来源"),
-  remark: requiredRule("备注")
+  bloodSource: requiredRule("血液来源")
 };
 
 // 打开弹窗并恢复默认表单。

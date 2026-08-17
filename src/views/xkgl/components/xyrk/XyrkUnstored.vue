@@ -46,7 +46,7 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
-import { ElMessage } from "element-plus";
+import { ElMessage, ElMessageBox } from "element-plus";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import DictImport from "@/components/DictImport/index.vue";
@@ -105,6 +105,12 @@ const handleRemove = async () => {
     ElMessage.warning("请选择要删除的数据");
     return;
   }
+  const confirmed = await ElMessageBox.confirm(`确认删除选中的 ${selectedRows.value.length} 条血液入库数据吗？`, "删除确认", {
+    type: "warning",
+    confirmButtonText: "删除",
+    cancelButtonText: "取消"
+  }).catch(() => false);
+  if (!confirmed) return;
   await removeBloodInbound({ ids: selectedRows.value.map((row) => row.id) });
   ElMessage.success("删除成功");
   tableRef.value?.elTableRef?.clearSelection?.();
