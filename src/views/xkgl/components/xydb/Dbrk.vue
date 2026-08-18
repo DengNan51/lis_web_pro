@@ -192,7 +192,7 @@ const filteredBags = computed(() => {
 const dialogTitle = computed(() => (editingOrderId.value ? "编辑调拨入库" : "新增调拨入库"));
 
 // 创建新增和编辑调拨入库单共用的表单初始值。
-const createDialogForm = () => ({ receiverName: "", receiveTime: "", transferSource: "", remark: "" });
+const createDialogForm = () => ({ receiverName: "", receiveTime: dayjs().format("YYYY-MM-DD HH:mm:ss"), transferSource: "", remark: "" });
 
 // 配置调拨入库新增/编辑弹窗的表单字段和校验规则。
 const formConfig = computed(() => [
