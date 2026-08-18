@@ -394,7 +394,7 @@ const relateAtb = () => {
 
 // 将数字或 a/b 格式分数转换为可比较的数值
 const parseMaybeNumber = (val) => {
-  if (!val && val != 0) return null;
+  if (!val && typeof val != "number") return null;
   const text = String(val).trim();
   if (!text) return null;
 
@@ -415,8 +415,8 @@ const parseMaybeNumber = (val) => {
 
 // 判断输入值是否为合法数字或 a/b 格式分数
 const isValidRefValue = (val) => {
-  if (!val && val != 0) return true;
-  return parseMaybeNumber(val) !== null;
+  if (!val && typeof val != "number") return true;
+  return parseMaybeNumber(val) != null;
 };
 
 // 判断当前行是否为 K-B 法，K-B 法要求敏感值S大于耐药值R
@@ -426,7 +426,9 @@ const isKbType = (row) => row?.experimentalType == 2;
 const buildRefRange = (row) => {
   const lowNum = parseMaybeNumber(row?.refLow);
   const highNum = parseMaybeNumber(row?.refHigh);
-  if (lowNum === null || highNum === null) return row?.refRange || "";
+  if (lowNum == null && highNum == null) return "";
+  if (lowNum == null) return isKbType(row) ? `R<=${row.refHigh}` : `R>=${row.refHigh}`;
+  if (highNum == null) return isKbType(row) ? `S>=${row.refLow}` : `S<=${row.refLow}`;
   return isKbType(row) ? `S>=${row.refLow};R<=${row.refHigh}` : `S<=${row.refLow};R>=${row.refHigh}`;
 };
 
@@ -440,7 +442,11 @@ const validateRefLowHigh = (row, changed) => {
 
   const lowNum = parseMaybeNumber(row?.refLow);
   const highNum = parseMaybeNumber(row?.refHigh);
-  if (lowNum === null || highNum === null) return true;
+  // S/R 任意一个值合法时即可回显单侧参考范围，两项都有值时再校验大小关系
+  if (lowNum == null || highNum == null) {
+    row.refRange = buildRefRange(row);
+    return true;
+  }
   const isKb = isKbType(row);
   if ((isKb && lowNum > highNum) || (!isKb && highNum > lowNum)) {
     // 输入完成且校验通过时，立刻回显 S/R 范围
