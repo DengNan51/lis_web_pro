@@ -35,7 +35,7 @@
         </el-table-column>
         <el-table-column label="简称" min-width="180">
           <template #default="{ row }">
-            <el-input v-if="row.editing" :model-value="row.shortName" placeholder="自动生成" disabled />
+            <el-input v-if="row.editing" :model-value="row.shortName" placeholder="" disabled />
             <span v-else>{{ row.shortName }}</span>
           </template>
         </el-table-column>
