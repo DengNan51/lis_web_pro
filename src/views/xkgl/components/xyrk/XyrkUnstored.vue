@@ -142,7 +142,8 @@ const columns = [
   { prop: "expiryCode", label: "失效码", width: 100 },
   { prop: "expiryTime", label: "失效时间", width: 157 },
   { prop: "preparationTime", label: "制备时间", width: 157 },
-  { prop: "bagTemperature", label: "血袋温度", width: 100 },
+  // 表格展示时给血袋温度补充摄氏度单位。
+  { prop: "bagTemperature", label: "血袋温度", width: 100, format: (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "") },
   { prop: "bloodSource", label: "血液来源", width: 100 },
   { prop: "remark", label: "备注", width: 100 }
 ];

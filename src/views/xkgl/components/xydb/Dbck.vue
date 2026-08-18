@@ -73,7 +73,7 @@
         <el-table-column prop="inboundNo" label="入库单号" min-width="130" />
         <el-table-column prop="donationCode" label="血袋号" min-width="145" />
         <el-table-column prop="componentCode" label="产品码" min-width="110" />
-        <el-table-column prop="bloodProduct" label="血袋名称" min-width="180" show-overflow-tooltip />
+        <el-table-column prop="bloodProduct" label="血液名称" min-width="180" show-overflow-tooltip />
         <el-table-column prop="bloodVolume" label="血量" width="72" align="center" />
         <el-table-column prop="bloodUnit" label="单位" width="72" align="center" />
         <el-table-column prop="aboBloodType" label="ABO" width="80" align="center" />
@@ -164,7 +164,7 @@ const dialogTitle = computed(() => (editingOrderId.value ? "编辑调拨出库" 
 const createDialogForm = () => ({
   receiverName: "",
   transferHospital: "",
-  receiveTime: "",
+  receiveTime: dayjs().format("YYYY-MM-DD HH:mm:ss"),
   patientHospitalNo: "",
   patientName: "",
   bagTemperature: "",
