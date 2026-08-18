@@ -111,7 +111,8 @@ const getTableParams = () => ({
 });
 // 表格查询接口
 const getAntibioticListApi = async (params) => {
-  const res = await ym_antibiotic_list(params);
+  // 分页查询时重新合并筛选条件，避免分页请求只携带分页参数
+  const res = await ym_antibiotic_list({ ...getTableParams(), ...params });
   if (res?.code == 0 || res?.code == 200) {
     return res;
   }
