@@ -94,11 +94,11 @@
         </template>
         <!-- 药敏实验类型 -->
         <template #experimentalTypeName="{ row }">
-          <el-input v-model="row.experimentalTypeName" size="small" disabled />
+          <el-input v-model="row.experimentalTypeName" size="small" readonly />
         </template>
         <!-- 抗生素名称 -->
         <template #antibioticName="{ row }">
-          <el-input v-model="row.antibioticName" size="small" disabled />
+          <el-input v-model="row.antibioticName" size="small" readonly />
         </template>
         <!-- 样本类型 -->
         <template #sampleType="{ row }">
