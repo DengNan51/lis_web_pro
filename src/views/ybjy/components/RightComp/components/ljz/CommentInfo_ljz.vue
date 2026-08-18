@@ -150,7 +150,7 @@ watch(
 const handleSave = async () => {
   const currentComment = activeTab.value == "bacteria" ? commentData.value.resultDescription : commentData.value.auditComment;
 
-  if (!currentComment.trim()) {
+  if (!currentComment?.trim()) {
     ElMessage.warning(`请输入${activeTab.value == "bacteria" ? "描述结果" : "审核意见"}`);
     return;
   }

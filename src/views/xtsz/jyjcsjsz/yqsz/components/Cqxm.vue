@@ -118,7 +118,7 @@ const handleBatchSave = async () => {
     // 构建保存数据
     const saveData = tableData.map((row) => ({
       ...row,
-      channelNo: row.channelNo.trim(),
+      channelNo: row.channelNo?.trim(),
       instrumentId: props.selectedId
     }));
 
