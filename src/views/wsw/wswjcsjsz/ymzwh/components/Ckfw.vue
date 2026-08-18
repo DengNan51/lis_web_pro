@@ -419,7 +419,7 @@ const isValidRefValue = (val) => {
   return parseMaybeNumber(val) != null;
 };
 
-// 判断当前行是否为 K-B 法，K-B 法要求敏感值S大于耐药值R
+// 判断当前行是否为 K-B 法
 const isKbType = (row) => row?.experimentalType == 2;
 
 // 按实验类型生成参考范围显示文本
@@ -442,25 +442,14 @@ const validateRefLowHigh = (row, changed) => {
 
   const lowNum = parseMaybeNumber(row?.refLow);
   const highNum = parseMaybeNumber(row?.refHigh);
-  // S/R 任意一个值合法时即可回显单侧参考范围，两项都有值时再校验大小关系
+  // S/R 任意一个值合法时即可回显单侧参考范围
   if (lowNum == null || highNum == null) {
     row.refRange = buildRefRange(row);
     return true;
   }
-  const isKb = isKbType(row);
-  if ((isKb && lowNum > highNum) || (!isKb && highNum > lowNum)) {
-    // 输入完成且校验通过时，立刻回显 S/R 范围
-    row.refRange = buildRefRange(row);
-    return true;
-  }
-
-  ElMessage.warning(isKb ? "K-B法：敏感值S必须大于耐药值R" : "MIC、ETest、稀释法：耐药值R必须大于敏感值S");
-  if (changed === "high") {
-    row.refHigh = "";
-  } else {
-    row.refLow = "";
-  }
-  return false;
+  // 输入完成后立刻回显 S/R 范围
+  row.refRange = buildRefRange(row);
+  return true;
 };
 
 const saveRef = async () => {
@@ -469,18 +458,7 @@ const saveRef = async () => {
     return;
   }
 
-  const invalidRow = (refRef.value.tableData || []).find((r) => {
-    const lowNum = parseMaybeNumber(r?.refLow);
-    const highNum = parseMaybeNumber(r?.refHigh);
-    if (lowNum === null || highNum === null) return false;
-    return isKbType(r) ? !(lowNum > highNum) : !(highNum > lowNum);
-  });
-  if (invalidRow) {
-    ElMessage.warning(isKbType(invalidRow) ? "K-B法：敏感值S必须大于耐药值R" : "MIC、ETest、稀释法：耐药值R必须大于敏感值S");
-    return;
-  }
-
-  // 当敏感值S(refLow)和耐药值R(refHigh)都存在，并且满足当前实验类型对应的大小关系时：
+  // 当敏感值S(refLow)和耐药值R(refHigh)都存在时：
   // 参考范围(refRange)保存时自动拼为图片要求的 S/R 显示格式
   // (refRef.value.tableData || []).forEach((r) => {
   //   const lowNum = parseMaybeNumber(r?.refLow);
