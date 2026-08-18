@@ -22,15 +22,6 @@ const router = createRouter({
       path: "/login",
       name: "login",
       component: () => import("../views/login.vue")
-    },
-    {
-      path: "/zk/echarts",
-      name: "zk_echarts",
-      sort: 10,
-      meta: {
-        title: "质控图表"
-      },
-      component: () => import("@/views/zk/echarts/index.vue")
     }
   ]
 });
