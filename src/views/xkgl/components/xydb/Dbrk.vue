@@ -84,13 +84,12 @@
           <el-button @click="handleReceiveBags">血袋接收</el-button>
           <el-button type="primary" :disabled="!selectedBags.length" @click="handleConfirmInbound">确认入库</el-button>
           <el-button type="danger" plain :disabled="!selectedBags.length" @click="handleDeleteBags">删除</el-button>
-          <el-input v-model="bagKeyword" class="bag-search" placeholder="扫描或输入血袋号/产品码" clearable :prefix-icon="Search" />
         </div>
       </div>
 
       <el-table
         class="data-table"
-        :data="filteredBags"
+        :data="bagList"
         row-key="id"
         height="100%"
         border
@@ -168,7 +167,6 @@ const orderTableRef = ref();
 const selectingDefaultOrder = ref(false);
 const bagList = ref([]);
 const selectedBags = ref([]);
-const bagKeyword = ref("");
 const formRef = ref();
 const bloodBagReceiveDialogRef = ref();
 const dialogVisible = ref(false);
@@ -179,13 +177,6 @@ const dialogForm = ref({});
 const getDateRangeParams = () => ({
   startDate: query.value.dateRange[0] ? dayjs(query.value.dateRange[0]).startOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined,
   endDate: query.value.dateRange[1] ? dayjs(query.value.dateRange[1]).endOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined
-});
-
-// 根据选中单据和血袋号过滤明细。
-const filteredBags = computed(() => {
-  const keyword = bagKeyword.value.trim();
-  if (!keyword) return bagList.value;
-  return bagList.value.filter((item) => item.donationCode.includes(keyword) || item.componentCode.includes(keyword));
 });
 
 // 计算弹窗标题，区分新增和编辑状态。
@@ -253,7 +244,6 @@ const loadOrderList = async () => {
   orderTotal.value = res.data.total;
   selectedOrder.value = orderList.value[0];
   selectedBags.value = [];
-  bagKeyword.value = "";
   await nextTick();
   selectingDefaultOrder.value = true;
   orderTableRef.value?.setCurrentRow?.(selectedOrder.value);
@@ -281,7 +271,6 @@ const handleReset = async () => {
 const handleOrderChange = async (row) => {
   selectedOrder.value = row;
   selectedBags.value = [];
-  bagKeyword.value = "";
   if (selectingDefaultOrder.value) return;
   if (selectedOrder.value) {
     await loadBagList(selectedOrder.value.id);
@@ -523,10 +512,6 @@ onMounted(() => {
 .section-actions :deep(.el-button),
 .dialog-actions :deep(.el-button) {
   margin-left: 0;
-}
-
-.bag-search {
-  width: 240px;
 }
 
 .data-table {
