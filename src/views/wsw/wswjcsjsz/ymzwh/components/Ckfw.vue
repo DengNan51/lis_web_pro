@@ -183,7 +183,7 @@
       </ShowTable>
     </div>
     <!-- 关联微生物 -->
-    <Dialog_glwsw ref="dialog_glwswRef" :selectedId="selectedId" :selectedName="props.leftTableItem?.tname" @save="refreshMicrobe(true)" />
+    <Dialog_glwsw ref="dialog_glwswRef" :selectedId="selectedId" :selectedName="props.leftTableItem?.tname" @save="handleMicrobeSave" />
     <!-- 关联抗生素 -->
     <Dialog_glkss ref="dialog_glkssRef" :selectedId="selectedId" :selectedName="props.leftTableItem?.tname" @save="refreshRef(true)" />
   </div>
@@ -385,6 +385,12 @@ const refreshRef = (reset = false) => {
 };
 
 // actions
+// 关联微生物后同步刷新上下两个表格
+const handleMicrobeSave = () => {
+  refreshMicrobe(true);
+  refreshRef(true);
+};
+
 const relateMicrobe = () => {
   dialog_glwswRef.value.openDialog();
 };
