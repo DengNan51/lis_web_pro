@@ -136,7 +136,7 @@ const fetchAntibioticList = async (reset = false) => {
     ElMessage.warning("请先选择鉴定行");
     return;
   }
-  await tableRef.value?.getList(getTableParams(), reset);
+  await tableRef.value?.getList({}, reset);
 };
 
 watch([() => filters.keyword, () => filters.experimentalType, () => filters.antibiotic], () => {
