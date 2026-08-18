@@ -23,7 +23,7 @@
 
         <label class="stored-filter">
           <span class="stored-filter-label">入库日期</span>
-          <el-date-picker v-model="dateRange" class="stored-date-input" style="" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY/MM/DD" value-format="YYYY-MM-DD" clearable aria-label="入库日期" />
+          <el-date-picker v-model="dateRange" class="stored-date-input" style="" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" clearable aria-label="入库日期" />
         </label>
 
         <el-input v-model="keyword" class="w-[200px]" placeholder="请输入入库单号/献血码/成分码" :suffix-icon="Search" clearable aria-label="入库单号/献血码/成分码" @keyup.enter="handleSearch" />
@@ -36,7 +36,7 @@
     </div>
 
     <div class="stored-table-wrap">
-      <ShowTable ref="tableRef" class="stored-table" :columns="columns" :get-list-api="getListApi" :is-loading="true" :is-show-selection="true" :selection-width="40" :index-type="true" :pagination-is-show="true" row-key="id">
+      <ShowTable ref="tableRef" class="" :columns="columns" :get-list-api="getListApi" :is-loading="true" :index-type="true" :pagination-is-show="true" row-key="id">
         <template #rhdBloodType="{ row }">
           <span :class="{ 'is-negative': row.rhdBloodType == '阴性' }">{{ row.rhdBloodType }}</span>
         </template>
@@ -47,6 +47,7 @@
 
 <script setup>
 import { onMounted, ref } from "vue";
+import dayjs from "dayjs";
 import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
@@ -56,16 +57,29 @@ import { getBloodProductPage } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 const tableRef = ref(null);
 // 已入库查询条件。
 const bloodType = ref("");
-const dateRange = ref([]);
+// 获取入库日期默认值，按当天范围查询。
+const getTodayDate = () => dayjs().format("YYYY-MM-DD");
+const dateRange = ref([getTodayDate(), getTodayDate()]);
 const keyword = ref("");
+
+// 请求接口时将入库日期转换为完整的时分秒格式。
+const getDateRangeParams = () => {
+  if (!dateRange.value?.length) {
+    return {};
+  }
+
+  return {
+    startDate: dayjs(dateRange.value[0]).startOf("day").format("YYYY-MM-DD HH:mm:ss"),
+    endDate: dayjs(dateRange.value[1]).endOf("day").format("YYYY-MM-DD HH:mm:ss")
+  };
+};
 
 // 根据 ShowTable 传入的分页参数查询已入库数据。
 const getListApi = (params = {}) => {
   return getBloodInboundConfirmedPage({
     pageNum: params.pageNum,
     pageSize: params.pageSize,
-    startDate: dateRange.value[0],
-    endDate: dateRange.value[1],
+    ...getDateRangeParams(),
     bloodProduct: bloodType.value,
     keyword: keyword.value
   });
@@ -79,7 +93,7 @@ const handleSearch = () => {
 // 清空筛选条件并刷新列表。
 const handleReset = () => {
   bloodType.value = "";
-  dateRange.value = [];
+  dateRange.value = [getTodayDate(), getTodayDate()];
   keyword.value = "";
   handleSearch();
 };
@@ -89,8 +103,7 @@ const handleExport = () => {
   exportBloodInboundConfirmed({
     pageNum: 1,
     pageSize: 20,
-    startDate: dateRange.value[0],
-    endDate: dateRange.value[1],
+    ...getDateRangeParams(),
     bloodProduct: bloodType.value,
     keyword: keyword.value
   });
@@ -241,11 +254,6 @@ const columns = [
   line-height: 22px;
   white-space: nowrap;
   text-overflow: ellipsis;
-}
-
-.stored-table :deep(.el-table-column--selection .cell) {
-  padding: 0;
-  text-align: center;
 }
 
 .stored-table :deep(.el-table__body tr) {

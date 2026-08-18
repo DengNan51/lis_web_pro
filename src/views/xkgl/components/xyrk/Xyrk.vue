@@ -10,17 +10,19 @@
       <XyrkStored v-if="activeTab == 'stored'" />
     </section>
 
-    <aside class="product-spec">
+    <aside class="product-spec" :class="{ 'product-spec-collapsed': isSpecCollapsed }">
       <div class="spec-header">
         <div class="spec-title">
           <strong>血液产品规格</strong>
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <button class="spec-collapse-button" type="button" aria-label="收起血液产品规格" @click="collapseSpec">
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" fill="none">
             <path
               d="M1.99998 2.66675H1.33332V4.00008H1.99998H14H14.6666V2.66675H14H1.99998ZM5.99998 7.33342H5.33332V8.66675H5.99998H14H14.6666V7.33342H14H5.99998ZM1.33332 12.0001H1.99998H14H14.6666V13.3334H14H1.99998H1.33332V12.0001ZM3.86982 8.47161L4.34123 8.00021L3.86982 7.5288L2.69131 6.35029L2.21991 5.87889L1.2771 6.8217L1.7485 7.2931L2.45561 8.00021L1.7485 8.70731L1.2771 9.17872L2.21991 10.1215L2.69131 9.65012L3.86982 8.47161Z"
               fill="black"
               fill-opacity="0.6"
             />
-          </svg>
+            </svg>
+          </button>
           <!--<span class="spec-title-icon" aria-hidden="true"></span>-->
         </div>
         <strong class="spec-total">共{{ detailTotal }}条</strong>
@@ -43,16 +45,31 @@
         </el-table>
       </div>
     </aside>
+    <button v-if="isSpecCollapsed" class="spec-expand-button" type="button" aria-label="展开血液产品规格" @click="expandSpec">
+      <el-icon><ArrowLeft /></el-icon>
+    </button>
   </div>
 </template>
 
 <script setup>
 import { computed, onMounted, ref } from "vue";
+import { ArrowLeft } from "@element-plus/icons-vue";
 import XyrkStored from "@/views/xkgl/components/xyrk/XyrkStored.vue";
 import XyrkUnstored from "@/views/xkgl/components/xyrk/XyrkUnstored.vue";
 import { getBloodProductSpecGroups } from "@/api/server/xkgl/xyrk/bloodInbound";
 
 const activeTab = ref("notStored");
+const isSpecCollapsed = ref(false);
+
+// 收起右侧血液产品规格面板。
+const collapseSpec = () => {
+  isSpecCollapsed.value = true;
+};
+
+// 展开右侧血液产品规格面板。
+const expandSpec = () => {
+  isSpecCollapsed.value = false;
+};
 
 // 规格分组接口返回的数据。
 const detailGroups = ref([]);
@@ -92,6 +109,7 @@ onMounted(getDetailGroups);
 
 <style scoped lang="scss">
 .blood-entry {
+  position: relative;
   display: flex;
   width: 100%;
   height: 100%;
@@ -176,6 +194,21 @@ onMounted(getDetailGroups);
   flex-direction: column;
   overflow: hidden;
   border-left: 1px solid #e7e7e7;
+  transition:
+    width 0.24s ease,
+    min-width 0.24s ease,
+    flex-basis 0.24s ease;
+}
+
+.product-spec-collapsed {
+  width: 0;
+  min-width: 0;
+  flex-basis: 0;
+  border-left: 0;
+}
+
+.product-spec-collapsed > * {
+  visibility: hidden;
 }
 
 .spec-header {
@@ -225,6 +258,44 @@ onMounted(getDetailGroups);
   border-right: 1px solid rgba(0, 0, 0, 0.6);
   content: "";
   transform: rotate(45deg);
+}
+
+.spec-collapse-button {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.spec-expand-button {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  z-index: 9;
+  display: flex;
+  width: 28px;
+  height: 56px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid #e7e7e7;
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+  color: rgba(0, 0, 0, 0.6);
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.spec-expand-button:hover,
+.spec-collapse-button:hover {
+  color: #3562ec;
 }
 
 .spec-total {
