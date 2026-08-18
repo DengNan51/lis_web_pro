@@ -130,7 +130,9 @@ import {
 
 const orderList = ref([]);
 const orderTotal = ref(0);
-const query = ref({ dateRange: [], transferOutNo: "" });
+// 获取创建时间默认值，按当天范围查询。
+const getTodayDate = () => dayjs().format("YYYY-MM-DD");
+const query = ref({ dateRange: [getTodayDate(), getTodayDate()], transferOutNo: "" });
 const orderPage = ref(1);
 const orderPageSize = ref(10);
 const selectedOrder = ref();
@@ -237,7 +239,7 @@ const handleSearch = async () => {
 
 // 清空筛选条件并刷新服务端分页列表。
 const handleReset = async () => {
-  query.value = { dateRange: [], transferOutNo: "" };
+  query.value = { dateRange: [getTodayDate(), getTodayDate()], transferOutNo: "" };
   await handleSearch();
 };
 

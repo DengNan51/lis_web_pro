@@ -38,26 +38,17 @@
         </div>
       </div>
 
-      <el-table
+      <ShowTable
         ref="orderTableRef"
         class="data-table"
         :data="orderList"
+        :columns="orderColumns"
         row-key="id"
-        height="100%"
-        border
-        highlight-current-row
-        empty-text="暂无调拨入库单"
-        @current-change="handleOrderChange"
-      >
-        <el-table-column type="index" label="序号" width="64" align="center" />
-        <el-table-column prop="transferInNo" label="调拨入库单号" min-width="150" show-overflow-tooltip />
-        <el-table-column prop="operatorName" label="操作人" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="createTime" label="创建时间" min-width="170" />
-        <el-table-column prop="receiverName" label="接收人" min-width="120" show-overflow-tooltip />
-        <el-table-column prop="receiveTime" label="接收时间" min-width="170" />
-        <el-table-column prop="transferSource" label="调入来源" min-width="160" show-overflow-tooltip />
-        <el-table-column prop="remark" label="备注" min-width="150" show-overflow-tooltip />
-      </el-table>
+        :pagination-is-show="false"
+        :highlight-current-row="true"
+        empty-description="暂无调拨入库单"
+        @handleCurrentChange="handleOrderChange"
+      />
 
       <div class="pagination-row">
         <span>共 {{ orderTotal }} 条</span>
@@ -84,44 +75,26 @@
           <el-button @click="handleReceiveBags">血袋接收</el-button>
           <el-button type="primary" :disabled="!selectedBags.length" @click="handleConfirmInbound">确认入库</el-button>
           <el-button type="danger" plain :disabled="!selectedBags.length" @click="handleDeleteBags">删除</el-button>
-          <el-input v-model="bagKeyword" class="bag-search" placeholder="扫描或输入血袋号/产品码" clearable :prefix-icon="Search" />
         </div>
       </div>
 
-      <el-table
+      <ShowTable
         class="data-table"
-        :data="filteredBags"
+        :data="bagList"
+        :columns="bagColumns"
         row-key="id"
-        height="100%"
-        border
-        empty-text="请选择入库单查看血袋"
-        @selection-change="handleBagSelectionChange"
+        :pagination-is-show="false"
+        :is-show-selection="true"
+        empty-description="请选择入库单查看血袋"
+        @handleSelectionChange="handleBagSelectionChange"
       >
-        <el-table-column type="selection" width="48" align="center" />
-        <el-table-column type="index" label="序号" width="64" align="center" />
-        <el-table-column prop="inStatus" label="入库状态" width="100">
-          <template #default="{ row }">
-            <el-tag :type="row.inStatus == 1 ? 'success' : 'warning'" effect="light">{{ row.inStatus == 1 ? "已入库" : "未入库" }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="donationCode" label="血袋号" min-width="145" />
-        <el-table-column prop="componentCode" label="产品码" min-width="110" />
-        <el-table-column prop="bloodProduct" label="血液名称" min-width="180" show-overflow-tooltip />
-        <el-table-column prop="bloodVolume" label="血量" width="72" align="center" />
-        <el-table-column prop="bloodUnit" label="单位" width="72" align="center" />
-        <el-table-column prop="aboBloodType" label="ABO" width="80" align="center" />
-        <el-table-column prop="rhdBloodType" label="RhD" width="80" align="center">
-          <template #default="{ row }">
-            <span :class="{ 'is-negative': row.rhdBloodType == '阴性' }">{{ row.rhdBloodType }}</span>
-          </template>
-        </el-table-column>
-        <el-table-column prop="price" label="价格" width="90" align="right" />
-        <el-table-column prop="expiryTime" label="失效时间" min-width="160" />
-        <el-table-column prop="preparationTime" label="制备时间" min-width="160" />
-        <el-table-column prop="bagTemperature" label="血袋温度" width="100" />
-        <el-table-column prop="inOperatorName" label="入库人" width="100" />
-        <el-table-column prop="inTime" label="入库时间" min-width="160" />
-      </el-table>
+        <template #inStatus="{ row }">
+          <el-tag :type="row.inStatus == 1 ? 'success' : 'warning'" effect="light">{{ row.inStatus == 1 ? "已入库" : "未入库" }}</el-tag>
+        </template>
+        <template #rhdBloodType="{ row }">
+          <span :class="{ 'is-negative': getRhdBloodTypeName(row) == '阴性' }">{{ getRhdBloodTypeName(row) }}</span>
+        </template>
+      </ShowTable>
     </section>
 
     <el-dialog v-model="dialogVisible" :title="dialogTitle" width="720px" destroy-on-close>
@@ -144,6 +117,7 @@ import { CircleCheck, Download, Edit, Plus, Refresh, Search } from "@element-plu
 import { ElMessage, ElMessageBox } from "element-plus";
 import dayjs from "dayjs";
 import CustomForm from "@/components/CustomForm/index.vue";
+import ShowTable from "@/components/showTable/index.vue";
 import { useDicts } from "@/hooks/useDicts";
 import {
   confirmBloodTransferIn,
@@ -157,10 +131,17 @@ import {
 } from "@/api/server/xkgl/xydb/bloodTransferIn";
 import BloodBagReceiveDialog from "./BloodBagReceiveDialog.vue";
 
-const { dicts } = useDicts(["blood_source"]);
+const { dicts } = useDicts(["blood_source", "blood_abo_type", "blood_rhd_type", "blood_product_unit"]);
 const orderList = ref([]);
 const orderTotal = ref(0);
-const query = ref({ dateRange: [], transferInNo: "" });
+
+// 获取当天日期范围，作为查询默认值。
+const getDefaultDateRange = () => {
+  const today = dayjs().format("YYYY-MM-DD");
+  return [today, today];
+};
+
+const query = ref({ dateRange: getDefaultDateRange(), transferInNo: "" });
 const orderPage = ref(1);
 const orderPageSize = ref(10);
 const selectedOrder = ref();
@@ -168,24 +149,54 @@ const orderTableRef = ref();
 const selectingDefaultOrder = ref(false);
 const bagList = ref([]);
 const selectedBags = ref([]);
-const bagKeyword = ref("");
 const formRef = ref();
 const bloodBagReceiveDialogRef = ref();
 const dialogVisible = ref(false);
 const editingOrderId = ref("");
 const dialogForm = ref({});
 
+// 根据字典编码获取血袋列表展示名称。
+const getDictName = (dict, value) => dict?.find((item) => item.value == value)?.name;
+// 转换血量单位编码为列表展示名称。
+const getBloodUnitName = (row) => getDictName(dicts.value.blood_product_unit, row.bloodUnit);
+// 转换 ABO 血型编码为列表展示名称。
+const getAboBloodTypeName = (row) => getDictName(dicts.value.blood_abo_type, row.aboBloodType);
+// 转换 RhD 血型编码为列表展示名称。
+const getRhdBloodTypeName = (row) => getDictName(dicts.value.blood_rhd_type, row.rhdBloodType);
+// 转换调入来源编码为列表展示名称。
+const getTransferSourceName = (row) => getDictName(dicts.value.blood_source, row.transferSource);
+
+// 配置调拨入库单和血袋明细表格列。
+const orderColumns = [
+  { prop: "transferInNo", label: "调拨入库单号", minWidth: 150 },
+  { prop: "operatorName", label: "操作人", minWidth: 120 },
+  { prop: "createTime", label: "创建时间", minWidth: 170 },
+  { prop: "receiverName", label: "接收人", minWidth: 120 },
+  { prop: "receiveTime", label: "接收时间", minWidth: 170 },
+  { prop: "transferSource", label: "调入来源", minWidth: 160, format: getTransferSourceName },
+  { prop: "remark", label: "备注", minWidth: 150 }
+];
+const bagColumns = [
+  { prop: "inStatus", label: "入库状态", width: 100, align: "center" },
+  { prop: "donationCode", label: "血袋号", minWidth: 145 },
+  { prop: "componentCode", label: "产品码", minWidth: 110 },
+  { prop: "bloodProduct", label: "血液名称", minWidth: 180 },
+  { prop: "bloodVolume", label: "血量", width: 72, align: "center" },
+  { prop: "bloodUnit", label: "单位", width: 72, align: "center", format: getBloodUnitName },
+  { prop: "aboBloodType", label: "ABO", width: 80, align: "center", format: getAboBloodTypeName },
+  { prop: "rhdBloodType", label: "RhD", width: 80, align: "center" },
+  { prop: "price", label: "价格", width: 90, align: "right" },
+  { prop: "expiryTime", label: "失效时间", minWidth: 160 },
+  { prop: "preparationTime", label: "制备时间", minWidth: 160 },
+  { prop: "bagTemperature", label: "血袋温度", width: 100 },
+  { prop: "inOperatorName", label: "入库人", width: 100 },
+  { prop: "inTime", label: "入库时间", minWidth: 160 }
+];
+
 // 将日期筛选转换为接口要求的完整时间范围。
 const getDateRangeParams = () => ({
   startDate: query.value.dateRange[0] ? dayjs(query.value.dateRange[0]).startOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined,
   endDate: query.value.dateRange[1] ? dayjs(query.value.dateRange[1]).endOf("day").format("YYYY-MM-DD HH:mm:ss") : undefined
-});
-
-// 根据选中单据和血袋号过滤明细。
-const filteredBags = computed(() => {
-  const keyword = bagKeyword.value.trim();
-  if (!keyword) return bagList.value;
-  return bagList.value.filter((item) => item.donationCode.includes(keyword) || item.componentCode.includes(keyword));
 });
 
 // 计算弹窗标题，区分新增和编辑状态。
@@ -253,10 +264,9 @@ const loadOrderList = async () => {
   orderTotal.value = res.data.total;
   selectedOrder.value = orderList.value[0];
   selectedBags.value = [];
-  bagKeyword.value = "";
   await nextTick();
   selectingDefaultOrder.value = true;
-  orderTableRef.value?.setCurrentRow?.(selectedOrder.value);
+  orderTableRef.value?.elTableRef?.setCurrentRow?.(selectedOrder.value);
   selectingDefaultOrder.value = false;
   if (selectedOrder.value) {
     await loadBagList(selectedOrder.value.id);
@@ -273,7 +283,7 @@ const handleSearch = async () => {
 
 // 清空筛选条件并刷新服务端分页列表。
 const handleReset = async () => {
-  query.value = { dateRange: [], transferInNo: "" };
+  query.value = { dateRange: getDefaultDateRange(), transferInNo: "" };
   await handleSearch();
 };
 
@@ -281,7 +291,6 @@ const handleReset = async () => {
 const handleOrderChange = async (row) => {
   selectedOrder.value = row;
   selectedBags.value = [];
-  bagKeyword.value = "";
   if (selectingDefaultOrder.value) return;
   if (selectedOrder.value) {
     await loadBagList(selectedOrder.value.id);
@@ -523,10 +532,6 @@ onMounted(() => {
 .section-actions :deep(.el-button),
 .dialog-actions :deep(.el-button) {
   margin-left: 0;
-}
-
-.bag-search {
-  width: 240px;
 }
 
 .data-table {
