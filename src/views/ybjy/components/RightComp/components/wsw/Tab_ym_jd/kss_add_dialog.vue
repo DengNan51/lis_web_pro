@@ -14,7 +14,7 @@
 
       <div v-if="filters.antibiotic !== '4'" class="flex items-center gap-2">
         <div class="text-[#606266] w-[84px]">药敏实验类型</div>
-        <el-select v-model="filters.experimentalType" class="w-[160px]" placeholder="请选择" clearable>
+        <el-select v-model="filters.experimentalType" class="w-[160px]" placeholder="请选择">
           <el-option label="全部" value="0" />
           <el-option v-for="opt in expTypeOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
         </el-select>
