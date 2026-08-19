@@ -13,7 +13,9 @@ export const normalizePdfPreviewOptions = (titleOrOptions = "报告预览", mayb
 };
 
 export const buildPdfPreviewIframeSrc = (pdfUrl, options = {}) => {
-  if (!pdfUrl || options.showPrintBtn !== false) {
+  const shouldHideNativeToolbar = options.showPrintBtn === false || options.hideNativeToolbar === true;
+
+  if (!pdfUrl || !shouldHideNativeToolbar) {
     return pdfUrl;
   }
 

@@ -41,6 +41,11 @@ export const generateLandscapePrint = (data) => {
     return http.request("post", "/labReport/generateLandscapePrint", { data });
 };
 
+// 记录报告正式打印
+export const recordReportPrint = (data) => {
+    return http.request("post", "/labReport/recordPrint", { data });
+};
+
 // 保存质控charts图
 export const saveZkCharts = (data) => {
     return http.request('post', '/qcComparison/saveChart', { data })
