@@ -165,6 +165,8 @@ const getAboBloodTypeName = (row) => getDictName(dicts.value.blood_abo_type, row
 const getRhdBloodTypeName = (row) => getDictName(dicts.value.blood_rhd_type, row.rhdBloodType);
 // 转换调入来源编码为列表展示名称。
 const getTransferSourceName = (row) => getDictName(dicts.value.blood_source, row.transferSource);
+// 表格展示时给血袋温度补充摄氏度单位。
+const formatBagTemperature = (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "");
 
 // 配置调拨入库单和血袋明细表格列。
 const orderColumns = [
@@ -188,7 +190,7 @@ const bagColumns = [
   { prop: "price", label: "价格", width: 90, align: "right" },
   { prop: "expiryTime", label: "失效时间", minWidth: 160 },
   { prop: "preparationTime", label: "制备时间", minWidth: 160 },
-  { prop: "bagTemperature", label: "血袋温度", width: 100 },
+  { prop: "bagTemperature", label: "血袋温度", width: 100, format: formatBagTemperature },
   { prop: "inOperatorName", label: "入库人", width: 100 },
   { prop: "inTime", label: "入库时间", minWidth: 160 }
 ];
