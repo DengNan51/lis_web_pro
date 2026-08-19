@@ -38,7 +38,9 @@
         <el-table-column prop="receiveTime" label="接收时间" min-width="170" />
         <el-table-column prop="patientName" label="患者姓名" min-width="100" />
         <el-table-column prop="patientHospitalNo" label="患者住院号" min-width="120" />
-        <el-table-column prop="bagTemperature" label="血袋温度" width="100" />
+        <el-table-column prop="bagTemperature" label="血袋温度" width="100">
+          <template #default="{ row }">{{ formatBagTemperature(row) }}</template>
+        </el-table-column>
         <el-table-column prop="remark" label="备注" min-width="150" show-overflow-tooltip />
       </el-table>
 
@@ -85,7 +87,9 @@
         <el-table-column prop="price" label="价格" width="90" align="right" />
         <el-table-column prop="expiryTime" label="失效时间" min-width="160" />
         <el-table-column prop="preparationTime" label="制备时间" min-width="160" />
-        <el-table-column prop="bagTemperature" label="血袋温度" width="100" />
+        <el-table-column prop="bagTemperature" label="血袋温度" width="100">
+          <template #default="{ row }">{{ formatBagTemperature(row) }}</template>
+        </el-table-column>
         <el-table-column prop="outOperatorName" label="出库人" width="100" />
         <el-table-column prop="outTime" label="出库时间" min-width="160" />
       </el-table>
@@ -158,6 +162,9 @@ const filteredBags = computed(() => {
   if (!keyword) return bagList.value;
   return bagList.value.filter((item) => item.donationCode.includes(keyword) || item.componentCode.includes(keyword));
 });
+
+// 表格展示时给血袋温度补充摄氏度单位。
+const formatBagTemperature = (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "");
 
 // 计算弹窗标题，区分新增和编辑状态。
 const dialogTitle = computed(() => (editingOrderId.value ? "编辑调拨出库" : "新增调拨出库"));
