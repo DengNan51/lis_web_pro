@@ -2,9 +2,9 @@
   <div class="return-page">
     <section class="page-toolbar">
       <div class="toolbar-actions flex gap-2">
-        <el-button type="primary" :icon="Plus">新增退回</el-button>
-        <el-button type="primary" plain :icon="DocumentChecked">审核</el-button>
-        <el-button type="primary" plain :icon="EditPen">修改</el-button>
+        <el-button type="primary" :icon="Plus" @click="handleOpenAddDialog">新增退回</el-button>
+        <el-button type="primary" plain :icon="DocumentChecked" @click="handleOpenAuditDialog">审核</el-button>
+        <el-button type="primary" plain :icon="EditPen" @click="handleOpenEditDialog">修改</el-button>
         <el-button type="danger" plain :icon="RefreshLeft">撤销出库</el-button>
       </div>
     </section>
@@ -38,7 +38,15 @@
     </section>
 
     <section class="table-panel">
-      <el-table class="return-table" :data="rows" height="100%" border highlight-current-row>
+      <el-table
+        class="return-table"
+        :data="rows"
+        height="100%"
+        border
+        highlight-current-row
+        @current-change="handleCurrentChange"
+        @row-click="handleRowClick"
+      >
         <el-table-column prop="serialNumber" label="序号" width="64" align="center" />
         <el-table-column prop="status" label="状态" width="90">
           <template #default="{ row }">
@@ -72,18 +80,26 @@
         layout="total, sizes, prev, pager, next, jumper"
       />
     </footer>
+
+    <XythAddDialog ref="addDialogRef" @saved="handleSaved" />
+    <XythAuditDialog ref="auditDialogRef" @audited="handleAudited" />
+    <XythEditDialog ref="editDialogRef" @saved="handleEditSaved" />
   </div>
 </template>
 
 <script setup>
 import { ref } from "vue";
+import { ElMessage } from "element-plus";
 import { DocumentChecked, EditPen, Plus, Refresh, RefreshLeft, Search } from "@element-plus/icons-vue";
+import XythAuditDialog from "./XythAuditDialog.vue";
+import XythAddDialog from "./XythAddDialog.vue";
+import XythEditDialog from "./XythEditDialog.vue";
 
 const bloodTypeOptions = ["去白细胞悬浮红细胞", "冰冻血浆", "单采血小板", "冷沉淀凝血因子"];
 const dateRange = ref(["2025-08-09", "2025-09-09"]);
 
 // 静态页面使用原型中的示例记录展示表格结构。
-const rows = [
+const rows = ref([
   {
     serialNumber: 1,
     status: "待审核",
@@ -186,7 +202,91 @@ const rows = [
     reportDate: "2025-09-09 13:01",
     auditOpinion: "信息完整，审核通过"
   }
-];
+]);
+
+const addDialogRef = ref();
+const auditDialogRef = ref();
+const editDialogRef = ref();
+const currentRow = ref();
+
+// 通过子组件暴露的方法打开新增退回弹窗。
+const handleOpenAddDialog = () => {
+  addDialogRef.value?.open?.();
+};
+
+// 同步表格当前行，供审核和修改按钮使用。
+const handleCurrentChange = (row) => {
+  currentRow.value = row || null;
+};
+
+const handleRowClick = (row) => {
+  currentRow.value = row;
+};
+
+// 校验当前是否已选中记录。
+const getCurrentRow = () => {
+  if (!currentRow.value) {
+    ElMessage.warning("请选择一条记录");
+    return null;
+  }
+  return currentRow.value;
+};
+
+// 打开审核弹窗并回填当前行。
+const handleOpenAuditDialog = () => {
+  const row = getCurrentRow();
+  if (!row) return;
+  auditDialogRef.value?.open?.(row);
+};
+
+// 打开修改弹窗并回填当前行。
+const handleOpenEditDialog = () => {
+  const row = getCurrentRow();
+  if (!row) return;
+  editDialogRef.value?.open?.(row);
+};
+
+// 按当前对象回写审核或修改后的静态列表数据。
+const updateCurrentRow = (data) => {
+  const index = rows.value.findIndex((item) => item == currentRow.value);
+  if (index < 0) return;
+  rows.value[index] = { ...rows.value[index], ...data };
+  currentRow.value = rows.value[index];
+};
+
+// 审核通过后更新状态和审核意见。
+const handleAudited = (auditForm) => {
+  updateCurrentRow({ status: "已审核", auditOpinion: auditForm.auditOpinion });
+  ElMessage.success("审核成功");
+};
+
+// 修改确认后回写当前记录。
+const handleEditSaved = (editForm) => {
+  updateCurrentRow(editForm);
+  ElMessage.success("修改成功");
+};
+
+// 当前没有血液退回保存接口，先把确认数据回填到原型列表中。
+const handleSaved = (returnForm) => {
+  rows.value.unshift({
+    serialNumber: 0,
+    status: "待审核",
+    bloodBagNo: returnForm.bloodBagNo,
+    productCode: returnForm.productCode,
+    bloodType: returnForm.bloodType,
+    volume: returnForm.volume,
+    unit: returnForm.unit,
+    abo: returnForm.abo,
+    rh: returnForm.rh,
+    expiryTime: returnForm.expiryTime,
+    returnReason: returnForm.returnReason,
+    returnDescription: returnForm.returnDescription,
+    reporter: returnForm.reporter,
+    reportDate: returnForm.reportDate,
+    auditOpinion: ""
+  });
+  rows.value = rows.value.map((item, index) => ({ ...item, serialNumber: index + 1 }));
+};
 </script>
 
 <style scoped lang="scss">
