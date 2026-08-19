@@ -2,10 +2,10 @@
   <div class="return-page">
     <section class="page-toolbar">
       <div class="toolbar-actions flex gap-2">
-        <el-button type="primary" :icon="Plus" @click="handleOpenAddDialog">新增退回</el-button>
-        <el-button type="primary" plain :icon="DocumentChecked" @click="handleOpenAuditDialog">审批</el-button>
-        <el-button type="primary" plain :icon="EditPen" @click="handleOpenEditDialog">修改</el-button>
-        <el-button type="danger" plain :icon="Delete" @click="handleVoid">作废</el-button>
+        <el-button type="primary" @click="handleOpenAddDialog">新增退回</el-button>
+        <el-button type="primary" plain @click="handleOpenAuditDialog">审批</el-button>
+        <el-button type="primary" plain @click="handleOpenEditDialog">修改</el-button>
+        <el-button type="danger" plain @click="handleVoid">作废</el-button>
       </div>
     </section>
 
@@ -19,9 +19,15 @@
 
       <div class="query-item blood-type-query">
         <span class="query-label">血液成分</span>
-        <el-select v-model="queryForm.componentCode" placeholder="请选择" clearable>
-          <el-option v-for="item in bloodProducts" :key="item.code" :label="item.bloodProduct" :value="item.code" />
-        </el-select>
+        <searchSelectVal
+          v-model="queryForm.componentCode"
+          placeholder="请选择"
+          clearable
+          :httpFn="getEnabledBloodProductList"
+          label="bloodProduct"
+          value="code"
+          :includeKeyword="false"
+        />
       </div>
 
       <div class="query-item report-date-query">
@@ -75,10 +81,11 @@
 </template>
 
 <script setup>
-import { onMounted, ref } from "vue";
+import { ref } from "vue";
 import { ElMessage } from "element-plus";
-import { Delete, DocumentChecked, EditPen, Plus, Refresh, Search } from "@element-plus/icons-vue";
+import { Refresh, Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
+import searchSelectVal from "@/components/searchSelectVal/index.vue";
 import { getBloodReturnPage } from "@/api/server/xkgl/bloodReturn";
 import { getEnabledBloodProductList } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 import { useDicts } from "@/hooks/useDicts";
@@ -89,7 +96,6 @@ import XythEditDialog from "./XythEditDialog.vue";
 
 const tableRef = ref();
 const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_unit"]);
-const bloodProducts = ref([]);
 const statusOptions = [
   { label: "待审批", value: 0 },
   { label: "已驳回", value: 2 },
@@ -131,12 +137,6 @@ const getPageParams = (params = {}) => {
 
 // ShowTable 的分页查询函数，直接返回接口字段和分页结构。
 const getListApi = (params = {}) => getBloodReturnPage(getPageParams(params));
-
-// 加载启用的血液品种，编码用于接口筛选，名称用于页面展示。
-const getBloodProducts = async () => {
-  const res = await getEnabledBloodProductList();
-  bloodProducts.value = res.data;
-};
 
 // 将血量单位编码转换为列表展示名称。
 const getBloodUnitName = (row) => getDictName(dicts.value.blood_product_unit, row.bloodUnit);
@@ -284,9 +284,6 @@ const handleSaved = () => {
   tableRef.value?.getList?.({}, true);
 };
 
-onMounted(() => {
-  getBloodProducts();
-});
 </script>
 
 <style scoped lang="scss">
