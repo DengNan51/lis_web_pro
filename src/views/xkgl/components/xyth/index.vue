@@ -12,15 +12,15 @@
     <section class="query-panel">
       <div class="query-item status-query">
         <span class="query-label">状态</span>
-        <el-select v-model="queryForm.status" placeholder="请选择" clearable>
-          <el-option v-for="item in statusOptions" :key="item" :label="item" :value="item" />
+        <el-select v-model="queryForm.returnStatus" placeholder="请选择" clearable>
+          <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </div>
 
       <div class="query-item blood-type-query">
         <span class="query-label">血液成分</span>
-        <el-select v-model="queryForm.bloodType" placeholder="请选择" clearable>
-          <el-option v-for="item in bloodTypeOptions" :key="item" :label="item" :value="item" />
+        <el-select v-model="queryForm.componentCode" placeholder="请选择" clearable>
+          <el-option v-for="item in bloodProducts" :key="item.code" :label="item.bloodProduct" :value="item.code" />
         </el-select>
       </div>
 
@@ -30,7 +30,7 @@
           v-model="queryForm.dateRange"
           type="daterange"
           value-format="YYYY-MM-DD"
-          format="YYYY/MM/DD"
+          format="YYYY-MM-DD"
           range-separator="至"
           start-placeholder="开始日期"
           end-placeholder="结束日期"
@@ -45,57 +45,27 @@
     </section>
 
     <section class="table-panel">
-      <el-table
+      <ShowTable
+        ref="tableRef"
         class="return-table"
-        :data="pagedRows"
-        height="100%"
-        border
-        highlight-current-row
-        @current-change="handleCurrentChange"
-        @row-click="handleRowClick"
+        :columns="columns"
+        :get-list-api="getListApi"
+        :highlight-current-row="true"
+        :index-type="true"
+        :pagination-is-show="true"
+        :page-size="20"
+        row-key="id"
+        @handle-current-change="handleCurrentChange"
+        @handle-row-click="handleRowClick"
       >
-        <el-table-column prop="serialNumber" label="序号" width="64" align="center" />
-        <el-table-column label="操作" width="110" align="center">
-          <template #default="{ row }">
-            <el-button type="primary" link @click.stop="handleOpenDetailDialog(row)">查看详情</el-button>
-          </template>
-        </el-table-column>
-        <el-table-column prop="status" label="状态" width="90">
-          <template #default="{ row }">
-            <el-tag :type="getStatusTagType(row.status)" effect="light" size="small">{{ row.status }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column prop="bloodBagNo" label="血袋号" width="150" />
-        <el-table-column prop="productCode" label="产品码" width="150" />
-        <el-table-column prop="bloodType" label="血液品种" width="190" />
-        <el-table-column prop="volume" label="血量" width="70" align="center" />
-        <el-table-column prop="unit" label="单位" width="70" align="center" />
-        <el-table-column prop="abo" label="ABO" width="78" align="center" />
-        <el-table-column prop="rh" label="Rh" width="78" align="center" />
-        <el-table-column prop="expiryTime" label="失效时间" width="160" />
-        <el-table-column prop="returnReason" label="退回原因" width="140" />
-        <el-table-column prop="returnDescription" label="退回说明" width="220" />
-        <el-table-column prop="reporter" label="上报人" width="100" />
-        <el-table-column prop="reportDate" label="上报时间" width="160" />
-        <el-table-column prop="auditOpinion" label="审核意见" width="180" />
-        <el-table-column prop="auditor" label="审核人" width="100" />
-        <el-table-column prop="auditTime" label="审核时间" width="160" />
-      </el-table>
+        <template #operation="{ row }">
+          <el-button type="primary" link @click.stop="handleOpenDetailDialog(row)">查看详情</el-button>
+        </template>
+        <template #returnStatus="{ row }">
+          <el-tag :type="getStatusTagType(row.returnStatus)" effect="light" size="small">{{ getStatusName(row) }}</el-tag>
+        </template>
+      </ShowTable>
     </section>
-
-    <footer class="pagination-bar">
-      <el-pagination
-        background
-        :current-page="currentPage"
-        :page-size="pageSize"
-        :page-sizes="[20, 50, 100]"
-        :pager-count="7"
-        :total="filteredRows.length"
-        layout="total, sizes, prev, pager, next, jumper"
-        @current-change="handlePageChange"
-        @size-change="handlePageSizeChange"
-      />
-    </footer>
 
     <XythAddDialog ref="addDialogRef" @saved="handleSaved" />
     <XythAuditDialog ref="auditDialogRef" @audited="handleAudited" />
@@ -105,159 +75,102 @@
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import { onMounted, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { Delete, DocumentChecked, EditPen, Plus, Refresh, Search } from "@element-plus/icons-vue";
+import ShowTable from "@/components/showTable/index.vue";
+import { getBloodReturnPage } from "@/api/server/xkgl/bloodReturn";
+import { getEnabledBloodProductList } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
+import { useDicts } from "@/hooks/useDicts";
 import XythAuditDialog from "./XythAuditDialog.vue";
 import XythAddDialog from "./XythAddDialog.vue";
 import XythDetailDialog from "./XythDetailDialog.vue";
 import XythEditDialog from "./XythEditDialog.vue";
 
-const statusOptions = ["待审批", "已驳回", "已作废", "已审批"];
-const bloodTypeOptions = ["去白细胞悬浮红细胞", "冰冻血浆", "单采血小板", "冷沉淀凝血因子"];
+const tableRef = ref();
+const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_unit"]);
+const bloodProducts = ref([]);
+const statusOptions = [
+  { label: "待审批", value: 0 },
+  { label: "已驳回", value: 2 },
+  { label: "已审批", value: 1 }
+];
 const queryForm = ref({
-  status: "",
-  bloodType: "",
-  dateRange: ["2025-08-09", "2025-09-09"],
+  returnStatus: "",
+  componentCode: "",
+  dateRange: [],
   keyword: ""
 });
-const currentPage = ref(1);
-const pageSize = ref(20);
 
-// 静态页面使用原型中的示例记录展示表格结构。
-const rows = ref([
-  {
-    serialNumber: 1,
-    status: "待审批",
-    bloodBagNo: "0291126012606",
-    productCode: "0291126012606",
-    bloodType: "去白细胞悬浮红细胞",
-    volume: "2",
-    unit: "U",
-    abo: "AB型",
-    rh: "阳性",
-    expiryTime: "2026-04-03 13:01",
-    returnReason: "临床未使用",
-    returnDescription: "患者用血计划调整",
-    reporter: "张艳",
-    reportDate: "2025-09-09 13:01",
-    auditOpinion: ""
-  },
-  {
-    serialNumber: 2,
-    status: "待审批",
-    bloodBagNo: "0291126012606",
-    productCode: "0291126012606",
-    bloodType: "去白细胞悬浮红细胞",
-    volume: "2",
-    unit: "U",
-    abo: "AB型",
-    rh: "阳性",
-    expiryTime: "2026-04-03 13:01",
-    returnReason: "临床未使用",
-    returnDescription: "患者用血计划调整",
-    reporter: "张艳",
-    reportDate: "2025-09-09 13:01",
-    auditOpinion: ""
-  },
-  {
-    serialNumber: 3,
-    status: "已驳回",
-    bloodBagNo: "0291126012606",
-    productCode: "0291126012606",
-    bloodType: "去白细胞悬浮红细胞",
-    volume: "2",
-    unit: "U",
-    abo: "AB型",
-    rh: "阳性",
-    expiryTime: "2026-04-03 13:01",
-    returnReason: "临床未使用",
-    returnDescription: "患者用血计划调整",
-    reporter: "张艳",
-    reportDate: "2025-08-12 08:30",
-    auditOpinion: "信息完整，审核通过"
-  },
-  {
-    serialNumber: 4,
-    status: "已作废",
-    bloodBagNo: "0291126012606",
-    productCode: "0291126012606",
-    bloodType: "去白细胞悬浮红细胞",
-    volume: "2",
-    unit: "U",
-    abo: "AB型",
-    rh: "阳性",
-    expiryTime: "2026-04-03 13:01",
-    returnReason: "临床未使用",
-    returnDescription: "患者用血计划调整",
-    reporter: "张艳",
-    reportDate: "2025-09-09 13:01",
-    auditOpinion: "信息完整，审核通过"
-  },
-  {
-    serialNumber: 5,
-    status: "已审批",
-    bloodBagNo: "0291126012606",
-    productCode: "0291126012606",
-    bloodType: "去白细胞悬浮红细胞",
-    volume: "2",
-    unit: "U",
-    abo: "AB型",
-    rh: "阳性",
-    expiryTime: "2026-04-03 13:01",
-    returnReason: "临床未使用",
-    returnDescription: "患者用血计划调整",
-    reporter: "张艳",
-    reportDate: "2025-09-09 13:01",
-    auditOpinion: "信息完整，审核通过"
-  },
-  {
-    serialNumber: 6,
-    status: "已审批",
-    bloodBagNo: "0291126012606",
-    productCode: "0291126012606",
-    bloodType: "去白细胞悬浮红细胞",
-    volume: "2",
-    unit: "U",
-    abo: "AB型",
-    rh: "阳性",
-    expiryTime: "2026-04-03 13:01",
-    returnReason: "临床未使用",
-    returnDescription: "患者用血计划调整",
-    reporter: "张艳",
-    reportDate: "2025-09-09 13:01",
-    auditOpinion: "信息完整，审核通过"
-  }
-]);
+// 根据接口状态码展示状态名称。
+const getStatusName = (item) => {
+  const statusNameMap = {
+    0: "待审批",
+    1: "已审批",
+    2: "已驳回"
+  };
+  return item.returnStatusName || statusNameMap[item.returnStatus];
+};
 
-// 根据查询条件筛选静态列表数据。
-const filteredRows = computed(() => {
-  const { status, bloodType, dateRange, keyword } = queryForm.value;
-  return rows.value.filter((row) => {
-    if (status && row.status != status) return false;
-    if (bloodType && row.bloodType != bloodType) return false;
-    if (keyword && ![row.bloodBagNo, row.productCode].some((item) => item && String(item).includes(keyword))) return false;
-    if (dateRange && dateRange.length == 2 && dateRange[0] && dateRange[1] && row.reportDate) {
-      const reportDate = row.reportDate.slice(0, 10);
-      if (reportDate < dateRange[0] || reportDate > dateRange[1]) return false;
-    }
-    return true;
-  });
-});
+// 根据血库字典编码展示字典名称。
+const getDictName = (dict, value) => dict?.find((item) => item.value == value)?.name || value;
 
-// 根据当前页和分页大小生成表格数据。
-const pagedRows = computed(() => {
-  const start = (currentPage.value - 1) * pageSize.value;
-  return filteredRows.value.slice(start, start + pageSize.value);
-});
+// 组装分页接口请求参数，字段与 BloodReturnPageDTO 保持一致。
+const getPageParams = (params = {}) => {
+  const dateRange = queryForm.value.dateRange || [];
+  return {
+    pageNum: params.pageNum || 1,
+    pageSize: params.pageSize || 20,
+    keyword: queryForm.value.keyword,
+    returnStatus: queryForm.value.returnStatus,
+    componentCode: queryForm.value.componentCode,
+    startDate: dateRange[0],
+    endDate: dateRange[1]
+  };
+};
 
-// 根据原型状态展示对应颜色。
+// ShowTable 的分页查询函数，直接返回接口字段和分页结构。
+const getListApi = (params = {}) => getBloodReturnPage(getPageParams(params));
+
+// 加载启用的血液品种，编码用于接口筛选，名称用于页面展示。
+const getBloodProducts = async () => {
+  const res = await getEnabledBloodProductList();
+  bloodProducts.value = res.data;
+};
+
+// 将血量单位编码转换为列表展示名称。
+const getBloodUnitName = (row) => getDictName(dicts.value.blood_product_unit, row.bloodUnit);
+
+// 将 ABO 编码转换为列表展示名称。
+const getAboBloodTypeName = (row) => getDictName(dicts.value.blood_abo_type, row.aboBloodType);
+
+// 将 RhD 编码转换为列表展示名称。
+const getRhdBloodTypeName = (row) => getDictName(dicts.value.blood_rhd_type, row.rhdBloodType);
+
+// 根据接口状态展示对应标签颜色。
 const getStatusTagType = (status) => {
-  if (status == "已审批" || status == "已审核") return "success";
-  if (status == "已驳回") return "danger";
-  if (status == "已作废") return "info";
+  if (status == 1 || status == "已审批" || status == "已审核") return "success";
+  if (status == 2 || status == "已驳回") return "danger";
   return "warning";
 };
+
+const columns = [
+  { prop: "operation", label: "操作", width: 110, align: "center", showOverflowTooltip: false },
+  { prop: "returnStatus", label: "状态", width: 90, align: "center", showOverflowTooltip: false },
+  { prop: "bagCode", label: "血袋号", width: 150 },
+  { prop: "componentCode", label: "产品码", width: 150 },
+  { prop: "bloodName", label: "血液品种", width: 190 },
+  { prop: "bloodVolume", label: "血量", width: 70, align: "center" },
+  { prop: "bloodUnit", label: "单位", width: 70, align: "center", format: getBloodUnitName },
+  { prop: "aboBloodType", label: "ABO", width: 78, align: "center", format: getAboBloodTypeName },
+  { prop: "rhdBloodType", label: "Rh", width: 78, align: "center", format: getRhdBloodTypeName },
+  { prop: "expiryTime", label: "失效时间", width: 160 },
+  { prop: "returnReasonName", label: "退回原因", width: 140 },
+  { prop: "returnRemark", label: "退回说明", width: 220 },
+  { prop: "reportOperatorName", label: "上报人", width: 100 },
+  { prop: "reportTime", label: "上报时间", width: 160 },
+  { prop: "auditOpinion", label: "审核意见", width: 180 }
+];
 
 const addDialogRef = ref();
 const auditDialogRef = ref();
@@ -270,32 +183,20 @@ const handleOpenAddDialog = () => {
   addDialogRef.value?.open?.();
 };
 
-// 查询按钮将当前页恢复到第一页。
+// 查询按钮将 ShowTable 当前页恢复到第一页。
 const handleSearch = () => {
-  currentPage.value = 1;
+  tableRef.value?.getList?.({}, true);
 };
 
 // 重置筛选条件并恢复默认分页。
 const handleReset = () => {
   queryForm.value = {
-    status: "",
-    bloodType: "",
-    dateRange: ["2025-08-09", "2025-09-09"],
+    returnStatus: "",
+    componentCode: "",
+    dateRange: [],
     keyword: ""
   };
-  currentPage.value = 1;
-  pageSize.value = 20;
-};
-
-// 切换当前页。
-const handlePageChange = (page) => {
-  currentPage.value = page;
-};
-
-// 切换每页数量并回到第一页。
-const handlePageSizeChange = (size) => {
-  pageSize.value = size;
-  currentPage.value = 1;
+  tableRef.value?.getList?.({}, true);
 };
 
 // 同步表格当前行，供审核和修改按钮使用。
@@ -320,12 +221,12 @@ const getCurrentRow = () => {
 const handleOpenAuditDialog = () => {
   const row = getCurrentRow();
   if (!row) return;
-  auditDialogRef.value?.open?.(row);
+  auditDialogRef.value?.open?.(getDialogRow(row));
 };
 
 // 打开当前行详情弹窗。
 const handleOpenDetailDialog = (row) => {
-  detailDialogRef.value?.open?.(row);
+  detailDialogRef.value?.open?.(getDialogRow(row));
 };
 
 // 将当前选中记录标记为作废。
@@ -340,20 +241,35 @@ const handleVoid = () => {
 const handleOpenEditDialog = () => {
   const row = getCurrentRow();
   if (!row) return;
-  editDialogRef.value?.open?.(row);
+  editDialogRef.value?.open?.(getDialogRow(row));
 };
 
-// 按当前对象回写审核或修改后的静态列表数据。
+// 将接口列表字段转换为原型弹窗字段，弹窗暂不接入保存类接口。
+const getDialogRow = (row) => ({
+  ...row,
+  bloodBagNo: row.bagCode,
+  productCode: row.componentCode,
+  bloodType: row.bloodName,
+  volume: row.bloodVolume,
+  unit: getBloodUnitName(row),
+  abo: getAboBloodTypeName(row),
+  rh: getRhdBloodTypeName(row),
+  returnReason: row.returnReasonName,
+  returnDescription: row.returnRemark,
+  reporter: row.reportOperatorName,
+  reportDate: row.reportTime,
+  status: getStatusName(row)
+});
+
+// 按当前对象回写原型交互后的当前行数据。
 const updateCurrentRow = (data) => {
-  const index = rows.value.findIndex((item) => item == currentRow.value);
-  if (index < 0) return;
-  rows.value[index] = { ...rows.value[index], ...data };
-  currentRow.value = rows.value[index];
+  if (!currentRow.value) return;
+  Object.assign(currentRow.value, data);
 };
 
 // 审核通过后更新状态和审核意见。
 const handleAudited = (auditForm) => {
-  updateCurrentRow({ status: "已审批", auditOpinion: auditForm.auditOpinion });
+  updateCurrentRow({ returnStatus: 1, returnStatusName: "已审批", auditOpinion: auditForm.auditOpinion });
   ElMessage.success("审批成功");
 };
 
@@ -363,31 +279,14 @@ const handleEditSaved = (editForm) => {
   ElMessage.success("修改成功");
 };
 
-// 当前没有血液退回保存接口，先把确认数据回填到原型列表中。
-const handleSaved = (returnForm) => {
-  rows.value.unshift({
-    serialNumber: 0,
-    status: "待审批",
-    bloodBagNo: returnForm.bloodBagNo,
-    productCode: returnForm.productCode,
-    bloodType: returnForm.bloodType,
-    volume: returnForm.volume,
-    unit: returnForm.unit,
-    abo: returnForm.abo,
-    rh: returnForm.rh,
-    expiryTime: returnForm.expiryTime,
-    inboundTime: returnForm.inboundTime,
-    bloodSource: returnForm.bloodSource,
-    returnReason: returnForm.returnReason,
-    returnDescription: returnForm.returnDescription,
-    reporter: returnForm.reporter,
-    reportDate: returnForm.reportDate,
-    auditOpinion: "",
-    auditor: "",
-    auditTime: ""
-  });
-  rows.value = rows.value.map((item, index) => ({ ...item, serialNumber: index + 1 }));
+// 新增弹窗保存后重新查询接口列表。
+const handleSaved = () => {
+  tableRef.value?.getList?.({}, true);
 };
+
+onMounted(() => {
+  getBloodProducts();
+});
 </script>
 
 <style scoped lang="scss">
@@ -514,22 +413,6 @@ const handleSaved = (returnForm) => {
   padding: 0;
   line-height: 22px;
   white-space: nowrap;
-}
-
-.pagination-bar {
-  display: flex;
-  flex-shrink: 0;
-  justify-content: flex-end;
-  padding: 12px 16px 16px;
-}
-
-.pagination-bar :deep(.el-pagination) {
-  width: 100%;
-}
-
-.pagination-bar :deep(.el-pagination .el-pagination__total) {
-  margin-right: auto;
-  color: rgba(0, 0, 0, 0.55);
 }
 
 @media (max-width: 1380px) {
