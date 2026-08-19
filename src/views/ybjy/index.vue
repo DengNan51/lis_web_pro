@@ -65,7 +65,7 @@
     <DialogTemplatePrint ref="templatePrintRef" />
 
     <!-- 图片打印组件 -->
-    <ImagePrint ref="imagePrintRef" />
+    <ImagePrint ref="imagePrintRef" @pdf-print-success="handlePreviewReportPrintSuccess" />
 
     <!-- 专家审核规则提醒弹框 -->
     <Dialog_zjsh_ljz ref="zjshLjzDialogRef" />
@@ -118,7 +118,7 @@ import {
 import {
   getGroupSystemCodesApi //获取参数
 } from "@/api/server/ybjy/ybjy_right_ljz";
-import { generateLandscapePrint, getPrintConfigApi, regenerateReport, reportPassInHIS } from "@/api/server/print";
+import { generateLandscapePrint, getPrintConfigApi, recordReportPrint, regenerateReport, reportPassInHIS } from "@/api/server/print";
 import {
   getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
 } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
@@ -1453,6 +1453,39 @@ const openReadonlyReportTemplatePreview = async (sampleData) => {
   });
 };
 
+const getUniqueReportIds = (rows = []) => {
+  return [...new Set(
+    rows
+      .map((row) => row?.id)
+      .filter((id) => id !== undefined && id !== null && id !== "")
+  )];
+};
+
+const recordReportPrintStatus = async (reportIds) => {
+  const uniqueReportIds = [...new Set(
+    (Array.isArray(reportIds) ? reportIds : [])
+      .filter((id) => id !== undefined && id !== null && id !== "")
+  )];
+
+  if (!uniqueReportIds.length) {
+    ElMessage.error("报告已打印，但缺少报告ID，无法更新打印状态");
+    return false;
+  }
+
+  try {
+    await recordReportPrint(uniqueReportIds);
+    return true;
+  } catch (error) {
+    console.error("报告已打印，但更新打印状态失败:", error);
+    ElMessage.error(error?.message || "报告已打印，但打印状态更新失败");
+    return false;
+  }
+};
+
+const handlePreviewReportPrintSuccess = async ({ context } = {}) => {
+  await recordReportPrintStatus(context?.reportIds);
+};
+
 const openReportPdfPreview = async (sampleData, reportUrl, showPrintBtn) => {
   let previewUrl = reportUrl;
 
@@ -1471,7 +1504,9 @@ const openReportPdfPreview = async (sampleData, reportUrl, showPrintBtn) => {
   }
 
   await imagePrintRef.value?.printPdf([previewUrl], "报告预览", {
-    showPrintBtn
+    showPrintBtn,
+    hideNativeToolbar: true,
+    printContext: showPrintBtn ? { reportIds: [sampleData.id] } : null
   });
 };
 
@@ -1525,7 +1560,12 @@ const handleReportPrint = async () => {
       throw new Error("打印组件未初始化");
     }
 
-    await imagePrintRef.value.printPdfByService(printValidation.printReportUrls);
+    const printResult = await imagePrintRef.value.printPdfByService(printValidation.printReportUrls);
+    if (!printResult) {
+      return;
+    }
+
+    await recordReportPrintStatus(getUniqueReportIds(selectedRows));
   } catch (error) {
     console.error("报告打印失败:", error);
     ElMessage.error(error?.message || "报告打印失败");
