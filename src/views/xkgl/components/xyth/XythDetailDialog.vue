@@ -46,7 +46,10 @@
       </div>
     </div>
 
-    <div class="detail-status">当前状态：{{ form.status }}</div>
+    <div class="detail-status">
+      <span>当前状态：</span>
+      <el-tag :type="getStatusTagType(form.status)" effect="light" size="small">{{ form.status }}</el-tag>
+    </div>
   </el-dialog>
 </template>
 
@@ -95,6 +98,14 @@ const createForm = (row = {}) => ({
 
 const form = ref(createForm());
 
+// 根据详情状态展示对应标签颜色。
+const getStatusTagType = (status) => {
+  if (status == "已审批" || status == "已审核") return "success";
+  if (status == "已驳回") return "danger";
+  if (status == "已作废") return "info";
+  return "warning";
+};
+
 const bloodFormConfig = [
   { type: "input", label: "血袋号", prop: "bloodBagNo", span: 12, labelPosition: "right", attrs: disabledAttrs },
   { type: "input", label: "产品码", prop: "productCode", span: 12, labelPosition: "right", attrs: disabledAttrs },
@@ -131,7 +142,7 @@ defineExpose({ open });
 }
 
 .xyth-detail-dialog :deep(.el-dialog__body) {
-  padding: 16px 20px 28px;
+  padding: 16px 20px 16px;
 }
 
 .detail-form :deep(.el-form-item) {
@@ -141,24 +152,13 @@ defineExpose({ open });
 .detail-form :deep(.el-form-item__label),
 .opinion-label {
   color: rgba(0, 0, 0, 0.72);
-  font-size: 14px;
+  font-size: 13px;
 }
 
 .detail-form :deep(.el-input__wrapper),
 .detail-form :deep(.el-select__wrapper),
-.detail-form :deep(.el-date-editor.el-input),
-.opinion-control :deep(.el-textarea__inner) {
+.detail-form :deep(.el-date-editor.el-input) {
   min-height: 32px;
-  background: #f5f5f5;
-  box-shadow: 0 0 0 1px #d9dce3 inset;
-}
-
-.detail-form :deep(.el-input.is-disabled .el-input__inner),
-.detail-form :deep(.el-select__wrapper.is-disabled .el-select__selected-item),
-.detail-form :deep(.el-date-editor.is-disabled .el-input__inner),
-.opinion-control :deep(.el-textarea.is-disabled .el-textarea__inner) {
-  color: rgba(0, 0, 0, 0.9);
-  -webkit-text-fill-color: rgba(0, 0, 0, 0.9);
 }
 
 .detail-form :deep(.el-select),
@@ -171,7 +171,7 @@ defineExpose({ open });
   padding-bottom: 9px;
   border-bottom: 1px solid #e7e7e7;
   color: #1677ff;
-  font-size: 16px;
+  font-size: 13px;
   line-height: 20px;
 }
 
@@ -213,10 +213,17 @@ defineExpose({ open });
   flex: 1;
 }
 
+.opinion-control :deep(.el-textarea__inner) {
+  min-height: 32px;
+}
+
 .detail-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-top: 24px;
   color: #1677ff;
-  font-size: 16px;
+  font-size: 13px;
   line-height: 24px;
 }
 </style>
