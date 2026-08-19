@@ -135,7 +135,7 @@ const handleDeleteCurrent = async () => {
   try {
     await ElMessageBox.confirm("确认删除当前药敏组？", "提示", { type: "warning", confirmButtonText: "确定", cancelButtonText: "取消" });
     const res = await ymgzwh_del({ ids: [selectedRow.value.id] });
-    if (res.code === 0) {
+    if (res?.code == 0 || res?.code == 200) {
       ElMessage.success("删除成功");
       selectedRow.value = null;
       isAdding.value = false;
