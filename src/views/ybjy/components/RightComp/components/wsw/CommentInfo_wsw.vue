@@ -104,7 +104,7 @@ watch(commentData, (newVal) => {
 
 // 保存评语
 const handleSave = () => {
-  if (!commentData.detailComment.trim()) {
+  if (!commentData.detailComment?.trim()) {
     ElMessage.warning('请输入详细评语');
     return;
   }
