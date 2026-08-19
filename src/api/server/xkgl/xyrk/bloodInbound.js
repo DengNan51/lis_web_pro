@@ -10,6 +10,11 @@ export const getBloodInboundConfirmedPage = (data) => {
   return http.request("post", "/blood/inbound/confirmed/page", { data });
 };
 
+// 根据献血码查询库存血袋详情。
+export const getBloodInboundDetailByCode = (donationCode) => {
+  return http.request("get", `/blood/inbound/detail/code/${donationCode}`);
+};
+
 // 入库登记。
 export const saveBloodInbound = (data) => {
   return http.request("post", "/blood/inbound/save", { data });

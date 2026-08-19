@@ -19,8 +19,8 @@
       >
         <template #volume>
           <div class="volume-control">
-            <el-input v-model="form.volume" placeholder="请输入" clearable />
-            <el-select v-model="form.unit" class="volume-unit" aria-label="血量单位">
+            <el-input v-model="form.volume" placeholder="请输入" clearable disabled />
+            <el-select v-model="form.unit" class="volume-unit" aria-label="血量单位" disabled>
               <el-option v-for="item in unitOptions" :key="item.value" :label="item.label" :value="item.value" />
             </el-select>
           </div>
@@ -50,30 +50,55 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, onBeforeMount, ref } from "vue";
+import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
+import { getBloodInboundDetailByCode } from "@/api/server/xkgl/xyrk/bloodInbound";
+import { submitBloodReturn } from "@/api/server/xkgl/bloodReturn";
+import { getEnabledBloodProductList } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
+import { useDicts } from "@/hooks/useDicts";
 
 const emit = defineEmits(["saved"]);
 
 const visible = ref(false);
 const bloodFormRef = ref();
 const returnFormRef = ref();
+const querying = ref(false);
+const bloodProducts = ref([]);
+const { dicts } = useDicts(["blood_rhd_type", "blood_product_unit", "blood_abo_type", "blood_scrap_type", "blood_source"]);
 
-const bloodProductOptions = [
-  { label: "去白细胞悬浮红细胞", value: "去白细胞悬浮红细胞" },
-  { label: "冰冻血浆", value: "冰冻血浆" },
-  { label: "单采血小板", value: "单采血小板" },
-  { label: "冷沉淀凝血因子", value: "冷沉淀凝血因子" }
-];
-const unitOptions = [
-  { label: "U", value: "U" },
-  { label: "ml", value: "ml" }
-];
-const aboOptions = ["A型", "B型", "O型", "AB型"].map((item) => ({ label: item, value: item }));
-const rhOptions = ["阳性", "阴性"].map((item) => ({ label: item, value: item }));
-const bloodSourceOptions = ["巴州中心血站", "其他"].map((item) => ({ label: item, value: item }));
-const returnReasonOptions = ["临床未使用", "患者病情变化", "其他"].map((item) => ({ label: item, value: item }));
 const reporterOptions = [{ label: "张艳", value: "张艳" }];
+
+// 加载血液品种编码，用于把详情接口返回的血液品种编码转换为名称。
+const getBloodProducts = async () => {
+  const res = await getEnabledBloodProductList();
+  bloodProducts.value = res.data;
+};
+
+onBeforeMount(() => {
+  getBloodProducts();
+});
+
+// 将字典数据转换为 CustomForm 使用的下拉选项结构。
+const getDictOptions = (dict) => dict.map((item) => ({ label: item.name, value: item.value }));
+
+// 将血液品种接口数据转换为 CustomForm 使用的下拉选项结构。
+const bloodProductOptions = computed(() => bloodProducts.value.map((item) => ({ label: item.bloodProduct, value: item.code })));
+
+// 根据接口字典生成血量单位选项。
+const unitOptions = computed(() => getDictOptions(dicts.value.blood_product_unit));
+
+// 根据接口字典生成 ABO 血型选项。
+const aboOptions = computed(() => getDictOptions(dicts.value.blood_abo_type));
+
+// 根据接口字典生成 RhD 血型选项。
+const rhOptions = computed(() => getDictOptions(dicts.value.blood_rhd_type));
+
+// 根据接口字典生成血液来源选项。
+const bloodSourceOptions = computed(() => getDictOptions(dicts.value.blood_source));
+
+// 根据接口字典生成退回原因选项。
+const returnReasonOptions = computed(() => getDictOptions(dicts.value.blood_scrap_type));
 
 // 将当前时间格式化为日期选择器使用的值。
 const getCurrentDateTime = () => {
@@ -84,16 +109,17 @@ const getCurrentDateTime = () => {
 
 // 生成弹窗打开时的默认表单，避免上一次输入残留。
 const createForm = () => ({
+  inventoryIds: [],
   bloodBagNo: "",
   productCode: "",
   bloodType: "",
   volume: "",
-  unit: "U",
+  unit: "",
   abo: "",
-  rh: "阳性",
+  rh: "",
   expiryTime: "",
   inboundTime: "",
-  bloodSource: "巴州中心血站",
+  bloodSource: "",
   returnReason: "",
   returnDescription: "",
   reporter: "张艳",
@@ -102,13 +128,14 @@ const createForm = () => ({
 
 const form = ref(createForm());
 
-const createInputConfig = (label, prop, placeholder = "请输入") => ({
+const createInputConfig = (label, prop, placeholder = "请输入", events = {}) => ({
   type: "input",
   label,
   prop,
   span: 12,
   labelPosition: "right",
-  attrs: { placeholder, clearable: true }
+  attrs: { placeholder, clearable: true },
+  events
 });
 
 const createSelectConfig = (label, prop, options) => ({
@@ -130,46 +157,109 @@ const createDateConfig = (label, prop) => ({
   attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择" }
 });
 
+// 清除旧血袋详情，避免修改血袋号后仍提交上一次查询的库存 ID。
+const clearBloodInfo = () => {
+  form.value = {
+    ...form.value,
+    inventoryIds: [],
+    productCode: "",
+    bloodType: "",
+    volume: "",
+    unit: "",
+    abo: "",
+    rh: "",
+    expiryTime: "",
+    inboundTime: "",
+    bloodSource: ""
+  };
+};
+
+// 将血袋详情接口返回的数据回填到血袋信息表单。
+const fillBloodInfo = (data) => {
+  form.value = {
+    ...form.value,
+    inventoryIds: [data.id],
+    bloodBagNo: data.donationCode,
+    productCode: data.componentCode,
+    bloodType: data.bloodProduct,
+    volume: data.bloodVolume,
+    unit: data.bloodUnit,
+    abo: data.aboBloodType,
+    rh: data.rhdBloodType,
+    expiryTime: data.expiryTime,
+    inboundTime: data.inboundTime,
+    bloodSource: data.bloodSource
+  };
+};
+
+// 血袋号变化后清除旧库存 ID，要求用户重新回车查询。
+const handleBloodBagInput = () => {
+  form.value.inventoryIds = [];
+};
+
+// 回车查询血袋详情并回填血袋信息。
+const queryBloodBag = async () => {
+  const donationCode = form.value.bloodBagNo.trim();
+  if (!donationCode) {
+    ElMessage.warning("请输入血袋号");
+    return;
+  }
+
+  querying.value = true;
+  try {
+    const res = await getBloodInboundDetailByCode(donationCode);
+    if (!res.data) {
+      clearBloodInfo();
+      ElMessage.warning("未查询到血袋信息");
+      return;
+    }
+    fillBloodInfo(res.data);
+    ElMessage.success("血袋信息查询成功");
+  } catch (error) {
+    clearBloodInfo();
+  } finally {
+    querying.value = false;
+  }
+};
+
+// 仅响应回车，避免输入过程中的每次按键都触发查询。
+const handleBloodBagInputKeyup = async (event) => {
+  if (event.key != "Enter" || querying.value) return;
+  await queryBloodBag();
+};
+
 // 血袋信息表单配置，控件交给 CustomForm 统一渲染。
-const bloodFormConfig = [
-  createInputConfig("血袋号", "bloodBagNo", "请扫码/输入"),
-  createInputConfig("产品码", "productCode"),
-  createSelectConfig("血液成分", "bloodType", bloodProductOptions),
+const bloodFormConfig = computed(() => [
+  createInputConfig("血袋号", "bloodBagNo", "请扫码/输入", { input: handleBloodBagInput, keyup: handleBloodBagInputKeyup }),
+  { ...createInputConfig("产品码", "productCode"), attrs: { disabled: true, clearable: false } },
+  { ...createSelectConfig("血液成分", "bloodType", bloodProductOptions.value), attrs: { disabled: true, clearable: false, placeholder: "请选择" } },
   { type: "slot", label: "血量", prop: "volume", span: 12, labelPosition: "right" },
-  createSelectConfig("ABO血型", "abo", aboOptions),
-  createSelectConfig("RhD血型", "rh", rhOptions),
-  createDateConfig("失效时间", "expiryTime"),
-  createDateConfig("入库时间", "inboundTime"),
-  createSelectConfig("血液来源", "bloodSource", bloodSourceOptions)
-];
+  { ...createSelectConfig("ABO血型", "abo", aboOptions.value), attrs: { disabled: true, clearable: false, placeholder: "请选择" } },
+  { ...createSelectConfig("RhD血型", "rh", rhOptions.value), attrs: { disabled: true, clearable: false, placeholder: "请选择" } },
+  { ...createDateConfig("失效时间", "expiryTime"), attrs: { disabled: true, type: "datetime", placeholder: "请选择" } },
+  { ...createDateConfig("入库时间", "inboundTime"), attrs: { disabled: true, type: "datetime", placeholder: "请选择" } },
+  { ...createSelectConfig("血液来源", "bloodSource", bloodSourceOptions.value), attrs: { disabled: true, clearable: false, placeholder: "请选择" } }
+]);
 
 // 退回信息表单配置，和血袋信息分开校验以保持原型分组。
-const returnFormConfig = [
-  createSelectConfig("退回原因", "returnReason", returnReasonOptions),
-  createInputConfig("退回说明", "returnDescription"),
+const returnFormConfig = computed(() => [
+  createSelectConfig("退回原因", "returnReason", returnReasonOptions.value),
+  { ...createInputConfig("退回说明", "returnDescription"), attrs: { placeholder: "请输入", clearable: true, maxlength: 500, showWordLimit: true } },
   createSelectConfig("上报人", "reporter", reporterOptions),
   createDateConfig("上报时间", "reportDate")
-];
+]);
 
 const requiredRule = (message, trigger = "change") => [{ required: true, message, trigger }];
 const rules = {
   bloodBagNo: requiredRule("请输入血袋号", "blur"),
-  productCode: requiredRule("请输入产品码", "blur"),
-  bloodType: requiredRule("请选择血液成分"),
-  volume: requiredRule("请输入血量", "blur"),
-  abo: requiredRule("请选择ABO血型"),
-  rh: requiredRule("请选择RhD血型"),
-  expiryTime: requiredRule("请选择失效时间"),
-  inboundTime: requiredRule("请选择入库时间"),
-  bloodSource: requiredRule("请选择血液来源"),
   returnReason: requiredRule("请选择退回原因"),
-  reporter: requiredRule("请选择上报人"),
-  reportDate: requiredRule("请选择上报时间")
+  returnDescription: requiredRule("请输入退回说明", "blur")
 };
 
 // 打开弹窗并恢复原型中的默认值。
 const open = () => {
   form.value = createForm();
+  querying.value = false;
   visible.value = true;
 };
 
@@ -180,6 +270,11 @@ const handleCancel = () => {
 
 // 校验表单后把新增退回记录交给父页面。
 const handleConfirm = async () => {
+  if (!form.value.inventoryIds.length) {
+    ElMessage.warning("请输入血袋号并按回车查询");
+    return;
+  }
+
   try {
     const bloodValid = await bloodFormRef.value?.validate?.();
     const returnValid = await returnFormRef.value?.validate?.();
@@ -187,8 +282,15 @@ const handleConfirm = async () => {
   } catch (error) {
     return;
   }
+
+  await submitBloodReturn({
+    inventoryIds: form.value.inventoryIds,
+    returnReason: Number(form.value.returnReason),
+    returnRemark: form.value.returnDescription
+  });
   visible.value = false;
-  emit("saved", { ...form.value });
+  emit("saved");
+  ElMessage.success("新增退回成功");
 };
 
 defineExpose({ open });
