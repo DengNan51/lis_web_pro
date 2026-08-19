@@ -81,7 +81,7 @@
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
 import { ElMessage } from "element-plus";
 import { Refresh, Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
@@ -137,6 +137,11 @@ const getPageParams = (params = {}) => {
 
 // ShowTable 的分页查询函数，直接返回接口字段和分页结构。
 const getListApi = (params = {}) => getBloodReturnPage(getPageParams(params));
+
+// 页面首次进入时加载退回申请列表。
+onMounted(() => {
+  tableRef.value?.getList?.();
+});
 
 // 将血量单位编码转换为列表展示名称。
 const getBloodUnitName = (row) => getDictName(dicts.value.blood_product_unit, row.bloodUnit);
