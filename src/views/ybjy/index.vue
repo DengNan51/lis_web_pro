@@ -83,7 +83,7 @@ import { debounce } from "lodash";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
 import { canAccessGeneratedReport, getReportPreviewDecision, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
-import { fetchLatestSampleAfterAudit, pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
+import { pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
 import { resolvePrintableReportUrl, resolvePrintPreviewReportUrl } from "./utils/printPreviewReport.js";
 import { createRegenerationSampleSearchParams, regenerateReports } from "./utils/regenerateReportFlow.js";
 import WebSocketClient from "@/utils/ws.js";
@@ -118,7 +118,7 @@ import {
 import {
   getGroupSystemCodesApi //获取参数
 } from "@/api/server/ybjy/ybjy_right_ljz";
-import { generateLandscapePrint, getPrintConfigApi, regenerateReport, reportPassInHIS } from "@/api/server/print";
+import { generateLandscapePrint, getLabReportSimpleList, getPrintConfigApi, regenerateReport, reportPassInHIS } from "@/api/server/print";
 import {
   getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
 } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
@@ -676,14 +676,26 @@ const getSampleRowsFromSearchResult = (data) => {
 };
 
 const getLatestSampleAfterAudit = async (sampleData) => {
-  // 复用左侧当前筛选日期；无条码时按样本号查询，最终只按报告 ID 匹配。
-  const currentSearchParams = leftCompRef.value?.getCurrentSearchParams?.() || {};
-  return fetchLatestSampleAfterAudit(sampleData, {
-    currentSearchParams,
-    groupId: selectedGroup.value.groupId,
-    searchSamples: ybjy_left_ybxxTableList,
-    onError: (error) => console.error("审核后查询最新样本失败:", error)
+  // 审核后按报告 ID 查询最新数据，避免受左侧状态筛选条件影响。
+  const res = await getLabReportSimpleList([Number(sampleData.id)]);
+
+  if (Number(res?.code) != 0 && Number(res?.code) != 200) {
+    throw new Error(res?.message || "审核后查询最新样本失败");
+  }
+
+  const rows = getSampleRowsFromSearchResult(res.data);
+  const latestSample = rows.find((row) => {
+    return `${row.id}` == `${sampleData.id}`;
   });
+
+  if (!latestSample) {
+    throw new Error("未查询到审核后的最新样本数据");
+  }
+
+  return {
+    ...sampleData,
+    ...latestSample
+  };
 };
 
 const getLatestSampleForRegeneration = async (sampleData) => {
