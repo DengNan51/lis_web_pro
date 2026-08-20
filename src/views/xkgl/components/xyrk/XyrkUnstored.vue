@@ -4,6 +4,7 @@
       <div class="unstored-actions flex gap-2">
         <el-button type="primary" @click="handleOpenEntryDialog">入库登记</el-button>
         <el-button type="success" @click="handleConfirmInbound">确认入库</el-button>
+        <el-button type="primary" plain @click="handleEdit">编辑</el-button>
         <el-button type="danger" plain @click="handleRemove">删除</el-button>
         <el-button plain @click="showImportDialog = true">导入</el-button>
       </div>
@@ -40,6 +41,7 @@
     </div>
 
     <DialogXyrkRk ref="entryDialogRef" @saved="refreshTable" />
+    <DialogXyrkEdit ref="editDialogRef" @saved="refreshTable" />
     <DictImport v-model="showImportDialog" model-name="导入" @import="handleImport" />
   </div>
 </template>
@@ -51,6 +53,7 @@ import { Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import DictImport from "@/components/DictImport/index.vue";
 import DialogXyrkRk from "@/views/xkgl/components/xyrk/Dialog_xyrk_rk.vue";
+import DialogXyrkEdit from "@/views/xkgl/components/xyrk/Dialog_xyrk_edit.vue";
 import {
   confirmBloodInbound,
   getBloodInboundPendingPage,
@@ -71,6 +74,7 @@ const props = defineProps({
 
 const tableRef = ref(null);
 const entryDialogRef = ref(null);
+const editDialogRef = ref(null);
 const keyword = ref("");
 const selectedRows = ref([]);
 const showImportDialog = ref(false);
@@ -109,6 +113,19 @@ const refreshTable = (reset = false) => {
 // 保存当前选中的未入库记录。
 const handleSelectionChange = (rows) => {
   selectedRows.value = rows || [];
+};
+
+// 编辑选中的未入库数据，只允许单条记录进入编辑弹窗。
+const handleEdit = () => {
+  if (!selectedRows.value.length) {
+    ElMessage.warning("请选择要编辑的数据");
+    return;
+  }
+  if (selectedRows.value.length > 1) {
+    ElMessage.warning("编辑时只能选择一条数据");
+    return;
+  }
+  editDialogRef.value?.open?.(selectedRows.value[0]);
 };
 
 // 批量确认选中的未入库数据。
