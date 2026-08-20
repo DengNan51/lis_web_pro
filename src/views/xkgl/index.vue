@@ -11,7 +11,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, nextTick } from "vue";
+import { markRaw, ref, onMounted, nextTick, shallowRef } from "vue";
 import { Box, DataAnalysis, SetUp } from "@element-plus/icons-vue";
 import Tree from "@/views/xtsz/components/tree.vue";
 import Yxzy from "@/views/xkgl/components/Yxzy.vue";
@@ -38,7 +38,7 @@ import Xtcs from "@/views/xkgl/components/Xtcs.vue";
 
 const treeRef = ref();
 const activeKey = ref("");
-const activeComp = ref();
+const activeComp = shallowRef();
 
 const defaultProps = {
   children: "children",
@@ -75,7 +75,7 @@ const treeData = ref([
   {
     path: "yygl",
     menuName: "用血管理",
-    icon: Box,
+    icon: markRaw(Box),
     slot: true,
     children: [
       { path: "yxzy", menuName: "用血总览" },
@@ -86,7 +86,7 @@ const treeData = ref([
   {
     path: "kcgl",
     menuName: "库存管理",
-    icon: Box,
+    icon: markRaw(Box),
     slot: true,
     children: [
       { path: "xyrk", menuName: "血液入库" },
@@ -99,7 +99,7 @@ const treeData = ref([
   {
     path: "tjfx",
     menuName: "统计分析",
-    icon: DataAnalysis,
+    icon: markRaw(DataAnalysis),
     slot: true,
     children: [
       { path: "xyrktj", menuName: "血液入库统计" },
@@ -115,7 +115,7 @@ const treeData = ref([
   {
     path: "xjcsjsz",
     menuName: "血液基础数据设置",
-    icon: SetUp,
+    icon: markRaw(SetUp),
     slot: true,
     children: [
       { path: "xypzwh", menuName: "血液品种维护" },
