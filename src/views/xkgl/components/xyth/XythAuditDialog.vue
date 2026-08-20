@@ -51,7 +51,8 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="handleCancel">取消</el-button>
-        <el-button type="primary" @click="handleConfirm">审批</el-button>
+        <el-button >驳回</el-button>
+        <el-button type="primary" @click="handleConfirm">审批通过</el-button>
       </div>
     </template>
   </el-dialog>

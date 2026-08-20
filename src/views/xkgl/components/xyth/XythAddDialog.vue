@@ -67,7 +67,17 @@ const querying = ref(false);
 const bloodProducts = ref([]);
 const { dicts } = useDicts(["blood_rhd_type", "blood_product_unit", "blood_abo_type", "blood_scrap_type", "blood_source"]);
 
-const reporterOptions = [{ label: "张艳", value: "张艳" }];
+// 读取当前登录用户，提交退回申请时作为上报人。
+const getCurrentUser = () => {
+  const userInfo = JSON.parse(localStorage.getItem("user-info"));
+  return {
+    id: userInfo.data.userId,
+    name: userInfo.data.name
+  };
+};
+
+const currentUser = ref(getCurrentUser());
+const reporterOptions = computed(() => [{ label: currentUser.value.name, value: currentUser.value.id }]);
 
 // 加载血液品种编码，用于把详情接口返回的血液品种编码转换为名称。
 const getBloodProducts = async () => {
@@ -122,8 +132,8 @@ const createForm = () => ({
   bloodSource: "",
   returnReason: "",
   returnDescription: "",
-  reporter: "张艳",
-  reportDate: getCurrentDateTime()
+  reportOperatorId: currentUser.value.id,
+  reportTime: getCurrentDateTime()
 });
 
 const form = ref(createForm());
@@ -211,19 +221,22 @@ const bloodFormConfig = computed(() => [
 const returnFormConfig = computed(() => [
   { type: "select", label: "退回原因", prop: "returnReason", span: 12, labelPosition: "right", options: returnReasonOptions.value, attrs: { placeholder: "请选择", clearable: true } },
   { type: "input", label: "退回说明", prop: "returnDescription", span: 12, labelPosition: "right", attrs: { placeholder: "请输入", clearable: true, maxlength: 500, showWordLimit: true } },
-  { type: "select", label: "上报人", prop: "reporter", span: 12, labelPosition: "right", options: reporterOptions, attrs: { placeholder: "请选择", clearable: true } },
-  { type: "date", label: "上报时间", prop: "reportDate", span: 12, labelPosition: "right", attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择" } }
+  { type: "select", label: "上报人", prop: "reportOperatorId", span: 12, labelPosition: "right", options: reporterOptions.value, attrs: { placeholder: "请选择", clearable: true } },
+  { type: "date", label: "上报时间", prop: "reportTime", span: 12, labelPosition: "right", attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择" } }
 ]);
 
 const requiredRule = (message, trigger = "change") => [{ required: true, message, trigger }];
 const rules = {
   bloodBagNo: requiredRule("请输入血袋号", "blur"),
   returnReason: requiredRule("请选择退回原因"),
-  returnDescription: requiredRule("请输入退回说明", "blur")
+  returnDescription: requiredRule("请输入退回说明", "blur"),
+  reportOperatorId: requiredRule("请选择上报人"),
+  reportTime: requiredRule("请选择上报时间")
 };
 
 // 打开弹窗并恢复原型中的默认值。
 const open = () => {
+  currentUser.value = getCurrentUser();
   form.value = createForm();
   querying.value = false;
   visible.value = true;
@@ -252,7 +265,10 @@ const handleConfirm = async () => {
   await submitBloodReturn({
     inventoryIds: form.value.inventoryIds,
     returnReason: Number(form.value.returnReason),
-    returnRemark: form.value.returnDescription
+    returnRemark: form.value.returnDescription,
+    reportOperatorId: form.value.reportOperatorId,
+    reportOperatorName: currentUser.value.name,
+    reportTime: form.value.reportTime
   });
   visible.value = false;
   emit("saved");
