@@ -9,3 +9,13 @@ export const getBloodReturnPage = (data) => {
 export const submitBloodReturn = (data) => {
   return http.request("post", "/blood/return/submit", { data });
 };
+
+// 审核血液退回申请。
+export const auditBloodReturn = (data) => {
+  return http.request("post", "/blood/return/audit", { data });
+};
+
+// 修改待审批或已驳回的血液退回申请。
+export const updateBloodReturn = (data) => {
+  return http.request("post", "/blood/return/update", { data });
+};
