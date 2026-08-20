@@ -10,19 +10,16 @@
     <div class="form-section">
       <div class="section-title">血袋信息</div>
       <CustomForm
-        ref="bloodFormRef"
         class="edit-form"
         :form-data="form"
         :form-config="bloodFormConfig"
         :form-rules="rules"
         :gutter="20"
       >
-        <template #volume>
+        <template #bloodVolume>
           <div class="volume-control">
-            <el-input v-model="form.volume" placeholder="请输入" disabled />
-            <el-select v-model="form.unit" class="volume-unit" aria-label="血量单位" disabled>
-              <el-option v-for="item in unitOptions" :key="item.value" :label="item.label" :value="item.value" />
-            </el-select>
+            <el-input v-model="form.bloodVolume" placeholder="请输入" disabled />
+            <el-input v-model="form.bloodUnit" class="volume-unit" aria-label="血量单位" disabled />
           </div>
         </template>
       </CustomForm>
@@ -43,61 +40,48 @@
     <template #footer>
       <div class="dialog-footer">
         <el-button @click="handleCancel">取消</el-button>
-        <el-button type="primary" @click="handleConfirm">重新提交</el-button>
+        <el-button type="primary" :loading="loading" @click="handleConfirm">重新提交</el-button>
       </div>
     </template>
   </el-dialog>
 </template>
 
 <script setup>
-import { ref } from "vue";
+import { computed, ref } from "vue";
+import { ElMessage } from "element-plus";
 import CustomForm from "@/components/CustomForm/index.vue";
+import { updateBloodReturn } from "@/api/server/xkgl/bloodReturn";
+import { useDicts } from "@/hooks/useDicts";
 
 const emit = defineEmits(["saved"]);
 
 const visible = ref(false);
-const bloodFormRef = ref();
 const returnFormRef = ref();
+const loading = ref(false);
+const { dicts } = useDicts(["blood_scrap_type"]);
 
-const bloodProductOptions = [
-  { label: "去白细胞悬浮红细胞", value: "去白细胞悬浮红细胞" },
-  { label: "冰冻血浆", value: "冰冻血浆" },
-  { label: "单采血小板", value: "单采血小板" },
-  { label: "冷沉淀凝血因子", value: "冷沉淀凝血因子" }
-];
-const unitOptions = [
-  { label: "U", value: "U" },
-  { label: "ml", value: "ml" }
-];
-const aboOptions = ["A型", "B型", "O型", "AB型"].map((item) => ({ label: item, value: item }));
-const rhOptions = ["阳性", "阴性"].map((item) => ({ label: item, value: item }));
-const bloodSourceOptions = ["巴州中心血站", "其他"].map((item) => ({ label: item, value: item }));
-const returnReasonOptions = ["退库", "临床未使用", "患者病情变化", "其他"].map((item) => ({ label: item, value: item }));
-const reporterOptions = [{ label: "张艳", value: "张艳" }];
-
-// 将当前时间格式化为日期选择器使用的值。
-const getCurrentDateTime = () => {
-  const date = new Date();
-  const pad = (value) => String(value).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
-};
+// 将接口字典转换为退回原因选项。
+const getDictOptions = (dict) => dict.map((item) => ({ label: item.name, value: item.value }));
+const returnReasonOptions = computed(() => getDictOptions(dicts.value.blood_scrap_type));
 
 // 生成修改弹窗表单，打开时复制当前行避免直接修改表格数据。
 const createForm = (row = {}) => ({
-  bloodBagNo: row.bloodBagNo || "",
-  productCode: row.productCode || "",
-  bloodType: row.bloodType || "",
-  volume: row.volume || "",
-  unit: row.unit || "U",
-  abo: row.abo || "",
-  rh: row.rh || "阳性",
+  id: row.id,
+  bagCode: row.bagCode || "",
+  componentCode: row.componentCode || "",
+  bloodName: row.bloodName || "",
+  bloodVolume: row.bloodVolume || "",
+  bloodUnit: row.bloodUnit || "",
+  aboBloodType: row.aboBloodType || "",
+  rhdBloodType: row.rhdBloodType || "",
   expiryTime: row.expiryTime || "",
   inboundTime: row.inboundTime || "",
-  bloodSource: row.bloodSource || "巴州中心血站",
-  returnReason: row.returnReason || "",
-  returnDescription: row.returnDescription || "",
-  reporter: row.reporter || "",
-  reportDate: row.reportDate || getCurrentDateTime(),
+  bloodSource: row.bloodSource || "",
+  returnReason: row.returnReason,
+  returnRemark: row.returnRemark,
+  reportOperatorId: row.reportOperatorId,
+  reportOperatorName: row.reportOperatorName,
+  reportTime: row.reportTime,
   auditOpinion: row.auditOpinion || ""
 });
 
@@ -105,27 +89,28 @@ const form = ref(createForm());
 const disabledAttrs = { disabled: true, clearable: false };
 
 const bloodFormConfig = [
-  { type: "input", label: "血袋号", prop: "bloodBagNo", span: 12, labelPosition: "right", attrs: { placeholder: "请输入", clearable: true } },
-  { type: "input", label: "产品码", prop: "productCode", span: 12, labelPosition: "right", attrs: { placeholder: "请输入", clearable: true } },
-  { type: "select", label: "血液成分", prop: "bloodType", span: 12, labelPosition: "right", options: bloodProductOptions, attrs: { ...disabledAttrs, placeholder: "请选择" } },
-  { type: "slot", label: "血量", prop: "volume", span: 12, labelPosition: "right" },
-  { type: "select", label: "ABO血型", prop: "abo", span: 12, labelPosition: "right", options: aboOptions, attrs: { ...disabledAttrs, placeholder: "请选择" } },
-  { type: "select", label: "RhD血型", prop: "rh", span: 12, labelPosition: "right", options: rhOptions, attrs: { placeholder: "请选择", clearable: true } },
+  { type: "input", label: "血袋号", prop: "bagCode", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } },
+  { type: "input", label: "产品码", prop: "componentCode", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } },
+  { type: "input", label: "血液成分", prop: "bloodName", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } },
+  { type: "slot", label: "血量", prop: "bloodVolume", span: 12, labelPosition: "right" },
+  { type: "input", label: "ABO血型", prop: "aboBloodType", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } },
+  { type: "input", label: "RhD血型", prop: "rhdBloodType", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } },
   { type: "date", label: "失效时间", prop: "expiryTime", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, type: "datetime", placeholder: "请选择" } },
   { type: "date", label: "入库时间", prop: "inboundTime", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, type: "datetime", placeholder: "请选择" } },
-  { type: "select", label: "血液来源", prop: "bloodSource", span: 12, labelPosition: "right", options: bloodSourceOptions, attrs: { placeholder: "请选择", clearable: true } }
+  { type: "input", label: "血液来源", prop: "bloodSource", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } }
 ];
 
-const returnFormConfig = [
-  { type: "select", label: "退回原因", prop: "returnReason", span: 12, labelPosition: "right", options: returnReasonOptions, attrs: { ...disabledAttrs, placeholder: "请选择" } },
-  { type: "input", label: "退回说明", prop: "returnDescription", span: 12, labelPosition: "right", attrs: { placeholder: "请输入", clearable: true, maxlength: 200 } },
-  { type: "select", label: "上报人", prop: "reporter", span: 12, labelPosition: "right", options: reporterOptions, attrs: { placeholder: "请选择", clearable: true } },
-  { type: "date", label: "上报时间", prop: "reportDate", span: 12, labelPosition: "right", attrs: { type: "datetime", placeholder: "请选择" } }
-];
+const returnFormConfig = computed(() => [
+  { type: "select", label: "退回原因", prop: "returnReason", span: 12, labelPosition: "right", options: returnReasonOptions.value, attrs: { placeholder: "请选择", clearable: true } },
+  { type: "input", label: "退回说明", prop: "returnRemark", span: 12, labelPosition: "right", attrs: { placeholder: "请输入", clearable: true, maxlength: 500 } },
+  { type: "input", label: "上报人", prop: "reportOperatorName", span: 12, labelPosition: "right", attrs: { ...disabledAttrs, placeholder: "请输入" } },
+  { type: "date", label: "上报时间", prop: "reportTime", span: 12, labelPosition: "right", attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择" } }
+]);
 
 const rules = {
-  bloodBagNo: [{ required: true, message: "请输入血袋号", trigger: "blur" }],
-  reportDate: [{ required: true, message: "请选择上报时间", trigger: "change" }]
+  returnReason: [{ required: true, message: "请选择退回原因", trigger: "change" }],
+  reportOperatorName: [{ required: true, message: "请输入上报人", trigger: "blur" }],
+  reportTime: [{ required: true, message: "请选择上报时间", trigger: "change" }]
 };
 
 // 打开修改弹窗并回填当前行数据。
@@ -136,19 +121,41 @@ const open = (row) => {
 
 const handleCancel = () => {
   visible.value = false;
+  loading.value = false;
 };
 
-// 校验修改信息并把结果交给父页面回写列表。
+// 校验修改信息并提交血液退回申请修改。
 const handleConfirm = async () => {
+  if (loading.value) return;
+
   try {
-    const bloodValid = await bloodFormRef.value?.validate?.();
     const returnValid = await returnFormRef.value?.validate?.();
-    if (!bloodValid || !returnValid) return;
+    if (!returnValid) return;
   } catch (error) {
     return;
   }
-  visible.value = false;
-  emit("saved", { ...form.value });
+
+  if (!form.value.reportOperatorId) {
+    ElMessage.warning("接口未返回上报人ID，无法重新提交");
+    return;
+  }
+
+  loading.value = true;
+  try {
+    await updateBloodReturn({
+      id: form.value.id,
+      returnReason: Number(form.value.returnReason),
+      returnRemark: form.value.returnRemark,
+      reportOperatorId: form.value.reportOperatorId,
+      reportOperatorName: form.value.reportOperatorName,
+      reportTime: form.value.reportTime
+    });
+    visible.value = false;
+    emit("saved", { ...form.value });
+    ElMessage.success("重新提交成功");
+  } finally {
+    loading.value = false;
+  }
 };
 
 defineExpose({ open });
@@ -217,7 +224,7 @@ defineExpose({ open });
   flex: 0 0 64px;
 }
 
-.volume-unit :deep(.el-select__wrapper) {
+.volume-unit :deep(.el-input__wrapper) {
   border-left: 0;
   border-radius: 0 4px 4px 0;
 }
