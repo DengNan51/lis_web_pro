@@ -80,13 +80,17 @@ const columns = [
   { prop: "barCode", label: "条码号", minWidth: 120 }
 ];
 
-const open = (data) => {
+const open = async (data) => {
   console.log("常规转质控 - 选中的样本:", data);
   visible.value = true;
   // 重置状态
-  sampleNo.value = emptyForm.sampleNo;
+  // 打开弹窗时优先带入外部选中样本号，便于直接查询
+  sampleNo.value = data?.sampleNo || emptyForm.sampleNo;
   deleteOriginalSample.value = emptyForm.deleteOriginalSample;
   tableData.value = [];
+  if (sampleNo.value) {
+    await handleQuery();
+  }
   console.log("常规转质控 - 选中的样本:", data);
 };
 
