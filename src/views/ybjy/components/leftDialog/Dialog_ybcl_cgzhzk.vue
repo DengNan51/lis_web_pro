@@ -68,6 +68,7 @@ const emptyForm = {
 const visible = ref(false);
 const loading = ref(false);
 const sampleNo = ref("");
+const inspectionTime = ref("");
 const deleteOriginalSample = ref(1); // 默认勾选
 const tableData = ref([]);
 const tableRef = ref(null);
@@ -80,13 +81,19 @@ const columns = [
   { prop: "barCode", label: "条码号", minWidth: 120 }
 ];
 
-const open = (data) => {
+const open = async (data) => {
   console.log("常规转质控 - 选中的样本:", data);
   visible.value = true;
+  // 记录外部传入的检验日期，查询样本信息时原样透传给接口
+  inspectionTime.value = data?.inspectionTime || "";
   // 重置状态
-  sampleNo.value = emptyForm.sampleNo;
+  // 打开弹窗时优先带入外部选中样本号，便于直接查询
+  sampleNo.value = data?.sampleNo || emptyForm.sampleNo;
   deleteOriginalSample.value = emptyForm.deleteOriginalSample;
   tableData.value = [];
+  if (sampleNo.value) {
+    await handleQuery();
+  }
   console.log("常规转质控 - 选中的样本:", data);
 };
 
@@ -102,7 +109,8 @@ const handleQuery = async () => {
     // 调用真实接口：通过样本号获取样本信息
     const requestData = {
       sampleNo: sampleNo.value.trim(),
-      groupId: props.groupId
+      groupId: props.groupId,
+      inspectionTime: inspectionTime.value
     };
 
     const res = await ybjy_left_getSampleInfo(requestData);
@@ -152,6 +160,7 @@ const handleConfirm = async () => {
 
 const handleClose = () => {
   visible.value = false;
+  inspectionTime.value = "";
   sampleNo.value = emptyForm.sampleNo;
   deleteOriginalSample.value = emptyForm.deleteOriginalSample;
   tableData.value = [];

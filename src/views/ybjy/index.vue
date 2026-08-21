@@ -82,8 +82,8 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import { debounce } from "lodash";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
-import { canAccessGeneratedReport, getReportPreviewDecision, hasCanGenerateReportFlag } from "./utils/reportGeneration.js";
-import { fetchLatestSampleAfterAudit, pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
+import { canAccessGeneratedReport, getReportPreviewDecision, hasCanGenerateReportFlag, validateReportPrintRows } from "./utils/reportGeneration.js";
+import { pushReportToHisAfterAudit } from "./utils/auditReportPush.js";
 import { resolvePrintableReportUrl, resolvePrintPreviewReportUrl } from "./utils/printPreviewReport.js";
 import { createRegenerationSampleSearchParams, regenerateReports } from "./utils/regenerateReportFlow.js";
 import WebSocketClient from "@/utils/ws.js";
@@ -118,7 +118,7 @@ import {
 import {
   getGroupSystemCodesApi //获取参数
 } from "@/api/server/ybjy/ybjy_right_ljz";
-import { generateLandscapePrint, getPrintConfigApi, regenerateReport, reportPassInHIS } from "@/api/server/print";
+import { generateLandscapePrint, getLabReportSimpleList, getPrintConfigApi, regenerateReport, reportPassInHIS } from "@/api/server/print";
 import {
   getBusinessPermissionByCode //通过编码查询参数----用于业务控制按钮权限
 } from "@/api/server/xtsz/jyjcsjsz/jyjcsjsz.js";
@@ -189,7 +189,8 @@ const leftFixedWidth = ref(496);
 
 // 左侧面板尺寸，和左侧样本信息栏宽度联动
 const splitterSize = computed(() => {
-  return `${leftFixedWidth.value + (showSampleInfo.value ? Number.parseInt(leftInfoWidth.value) : 0)}px`;
+  // return `${leftFixedWidth.value + (showSampleInfo.value ? Number.parseInt(leftInfoWidth.value) : 0)}px`;
+  return `${(showSampleInfo.value ? 496 : 596) + (showSampleInfo.value ? Number.parseInt(leftInfoWidth.value) : 0)}px`;
 });
 
 // 显示图形信息
@@ -676,14 +677,26 @@ const getSampleRowsFromSearchResult = (data) => {
 };
 
 const getLatestSampleAfterAudit = async (sampleData) => {
-  // 复用左侧当前筛选日期；无条码时按样本号查询，最终只按报告 ID 匹配。
-  const currentSearchParams = leftCompRef.value?.getCurrentSearchParams?.() || {};
-  return fetchLatestSampleAfterAudit(sampleData, {
-    currentSearchParams,
-    groupId: selectedGroup.value.groupId,
-    searchSamples: ybjy_left_ybxxTableList,
-    onError: (error) => console.error("审核后查询最新样本失败:", error)
+  // 审核后按报告 ID 查询最新数据，避免受左侧状态筛选条件影响。
+  const res = await getLabReportSimpleList([Number(sampleData.id)]);
+
+  if (Number(res?.code) != 0 && Number(res?.code) != 200) {
+    throw new Error(res?.message || "审核后查询最新样本失败");
+  }
+
+  const rows = getSampleRowsFromSearchResult(res.data);
+  const latestSample = rows.find((row) => {
+    return `${row.id}` == `${sampleData.id}`;
   });
+
+  if (!latestSample) {
+    throw new Error("未查询到审核后的最新样本数据");
+  }
+
+  return {
+    ...sampleData,
+    ...latestSample
+  };
 };
 
 const getLatestSampleForRegeneration = async (sampleData) => {
@@ -1508,43 +1521,24 @@ const handlePrintPreview = async () => {
 };
 
 const handleReportPrint = async () => {
-  if (!leftClickSampleData.value) {
-    ElMessage.warning("请先选择样本");
+  const selectedRows = getSelectedActionSamples();
+  if (!selectedRows.length) {
     return;
   }
 
-  const sampleData = leftClickSampleData.value;
-  const previewDecision = getReportPreviewDecision(sampleData);
+  const printValidation = validateReportPrintRows(selectedRows);
 
-  if (!previewDecision.canPrint) {
-    ElMessage.warning("当前样本未审核或不允许生成报告，不能打印");
+  if (!printValidation.isValid) {
+    ElMessage.warning(printValidation.message);
     return;
   }
 
   try {
-    if (previewDecision.shouldGenerateReport) {
-      const { reportUrl } = await resolvePrintPreviewReportUrl(sampleData, {
-        openTemplatePrint
-      });
-      leftClickSampleData.value.reportUrl = reportUrl;
-    }
-
-    const printReport = await resolvePrintableReportUrl(sampleData, {
-      generateLandscapePrint
-    });
-
-    if (leftClickSampleData.value?.id == sampleData?.id) {
-      leftClickSampleData.value.printReportUrl = printReport.printReportUrl;
-      if (printReport.reportUrl) {
-        leftClickSampleData.value.reportUrl = printReport.reportUrl;
-      }
-    }
-
     if (typeof imagePrintRef.value?.printPdfByService !== "function") {
       throw new Error("打印组件未初始化");
     }
 
-    await imagePrintRef.value.printPdfByService([printReport.printReportUrl]);
+    await imagePrintRef.value.printPdfByService(printValidation.printReportUrls);
   } catch (error) {
     console.error("报告打印失败:", error);
     ElMessage.error(error?.message || "报告打印失败");
