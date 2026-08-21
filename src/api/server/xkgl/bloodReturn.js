@@ -9,3 +9,28 @@ export const getBloodReturnPage = (data) => {
 export const submitBloodReturn = (data) => {
   return http.request("post", "/blood/return/submit", { data });
 };
+
+// 审核血液退回申请。
+export const auditBloodReturn = (data) => {
+  return http.request("post", "/blood/return/audit", { data });
+};
+
+// 查询血液退回申请详情。
+export const getBloodReturnDetail = (id) => {
+  return http.request("get", "/blood/return/detail", { params: { id } });
+};
+
+// 撤销待审批的血液退回申请并恢复库存。
+export const cancelBloodReturnOut = (data) => {
+  return http.request("post", "/blood/return/cancelOut", { data });
+};
+
+// 作废已驳回的血液退回申请。
+export const voidBloodReturn = (data) => {
+  return http.request("post", "/blood/return/void", { data });
+};
+
+// 修改待审批或已驳回的血液退回申请。
+export const updateBloodReturn = (data) => {
+  return http.request("post", "/blood/return/update", { data });
+};

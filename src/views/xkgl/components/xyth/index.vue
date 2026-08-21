@@ -86,7 +86,7 @@ import { ElMessage } from "element-plus";
 import { Refresh, Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
-import { getBloodReturnPage } from "@/api/server/xkgl/bloodReturn";
+import { cancelBloodReturnOut, getBloodReturnDetail, getBloodReturnPage, voidBloodReturn } from "@/api/server/xkgl/bloodReturn";
 import { getEnabledBloodProductList } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 import { useDicts } from "@/hooks/useDicts";
 import XythAuditDialog from "./XythAuditDialog.vue";
@@ -222,66 +222,62 @@ const getCurrentRow = () => {
   return currentRow.value;
 };
 
+// 查询当前记录详情，供审批、详情、修改弹窗使用。
+const getDetailRow = async (row) => {
+  const res = await getBloodReturnDetail(row.id);
+  return res.data;
+};
+
 // 打开审核弹窗并回填当前行。
-const handleOpenAuditDialog = () => {
+const handleOpenAuditDialog = async () => {
   const row = getCurrentRow();
   if (!row) return;
-  auditDialogRef.value?.open?.(getDialogRow(row));
+  auditDialogRef.value?.open?.(await getDetailRow(row));
 };
 
 // 打开当前行详情弹窗。
-const handleOpenDetailDialog = (row) => {
-  detailDialogRef.value?.open?.(getDialogRow(row));
+const handleOpenDetailDialog = async (row) => {
+  detailDialogRef.value?.open?.(await getDetailRow(row));
 };
 
 // 将当前选中记录标记为作废。
-const handleVoid = () => {
+const handleVoid = async () => {
   const row = getCurrentRow();
   if (!row) return;
-  updateCurrentRow({ status: "已作废" });
-  ElMessage.success("作废成功");
+  if (row.returnStatus == 1) {
+    ElMessage.warning("已审批记录不可作废");
+    return;
+  }
+  if (row.returnStatus == 0) {
+    await cancelBloodReturnOut({ ids: [row.id] });
+    ElMessage.success("撤销成功");
+  } else if (row.returnStatus == 2) {
+    await voidBloodReturn({ ids: [row.id] });
+    ElMessage.success("作废成功");
+  } else {
+    ElMessage.warning("当前状态不可操作");
+    return;
+  }
+  tableRef.value?.getList?.();
 };
 
 // 打开修改弹窗并回填当前行。
-const handleOpenEditDialog = () => {
+const handleOpenEditDialog = async () => {
   const row = getCurrentRow();
   if (!row) return;
-  editDialogRef.value?.open?.(getDialogRow(row));
-};
-
-// 将接口列表字段转换为原型弹窗字段，弹窗暂不接入保存类接口。
-const getDialogRow = (row) => ({
-  ...row,
-  bloodBagNo: row.bagCode,
-  productCode: row.componentCode,
-  bloodType: row.bloodName,
-  volume: row.bloodVolume,
-  unit: getBloodUnitName(row),
-  abo: getAboBloodTypeName(row),
-  rh: getRhdBloodTypeName(row),
-  returnReason: row.returnReasonName,
-  returnDescription: row.returnRemark,
-  reporter: row.reportOperatorName,
-  reportDate: row.reportTime,
-  status: getStatusName(row)
-});
-
-// 按当前对象回写原型交互后的当前行数据。
-const updateCurrentRow = (data) => {
-  if (!currentRow.value) return;
-  Object.assign(currentRow.value, data);
+  const res = await getDetailRow(row);
+  // 修改时优先使用详情接口数据，保留列表中已有但详情未返回的字段。
+  editDialogRef.value?.open?.({ ...row, ...res });
 };
 
 // 审核通过后更新状态和审核意见。
-const handleAudited = (auditForm) => {
-  updateCurrentRow({ returnStatus: 1, returnStatusName: "已审批", auditOpinion: auditForm.auditOpinion });
-  ElMessage.success("审批成功");
+const handleAudited = () => {
+  tableRef.value?.getList?.();
 };
 
 // 修改确认后回写当前记录。
-const handleEditSaved = (editForm) => {
-  updateCurrentRow(editForm);
-  ElMessage.success("修改成功");
+const handleEditSaved = () => {
+  tableRef.value?.getList?.();
 };
 
 // 新增弹窗保存后重新查询接口列表。
