@@ -189,7 +189,8 @@ const leftFixedWidth = ref(496);
 
 // 左侧面板尺寸，和左侧样本信息栏宽度联动
 const splitterSize = computed(() => {
-  return `${leftFixedWidth.value + (showSampleInfo.value ? Number.parseInt(leftInfoWidth.value) : 0)}px`;
+  // return `${leftFixedWidth.value + (showSampleInfo.value ? Number.parseInt(leftInfoWidth.value) : 0)}px`;
+  return `${(showSampleInfo.value ? 496 : 596) + (showSampleInfo.value ? Number.parseInt(leftInfoWidth.value) : 0)}px`;
 });
 
 // 显示图形信息
