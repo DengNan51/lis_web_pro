@@ -77,7 +77,8 @@ const createForm = (row = {}) => ({
   expiryTime: row.expiryTime || "",
   inboundTime: row.inboundTime || "",
   bloodSource: row.bloodSource || "",
-  returnReason: row.returnReason,
+  // 退回原因在表单中使用字符串回显，下发接口时再转回数字。
+  returnReason: row.returnReason || row.returnReason == 0 ? String(row.returnReason) : "",
   returnRemark: row.returnRemark,
   reportOperatorId: row.reportOperatorId,
   reportOperatorName: row.reportOperatorName,

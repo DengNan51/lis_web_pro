@@ -86,7 +86,7 @@ import { ElMessage } from "element-plus";
 import { Refresh, Search } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import searchSelectVal from "@/components/searchSelectVal/index.vue";
-import { getBloodReturnPage } from "@/api/server/xkgl/bloodReturn";
+import { getBloodReturnDetail, getBloodReturnPage } from "@/api/server/xkgl/bloodReturn";
 import { getEnabledBloodProductList } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 import { useDicts } from "@/hooks/useDicts";
 import XythAuditDialog from "./XythAuditDialog.vue";
@@ -243,10 +243,12 @@ const handleVoid = () => {
 };
 
 // 打开修改弹窗并回填当前行。
-const handleOpenEditDialog = () => {
+const handleOpenEditDialog = async () => {
   const row = getCurrentRow();
   if (!row) return;
-  editDialogRef.value?.open?.(getDialogRow(row));
+  const res = await getBloodReturnDetail(row.id);
+  // 修改时优先使用详情接口数据，保留列表中已有但详情未返回的字段。
+  editDialogRef.value?.open?.({ ...row, ...res.data });
 };
 
 // 将接口列表字段转换为原型弹窗字段，弹窗暂不接入保存类接口。
