@@ -343,6 +343,13 @@ const handleTabChange = (name) => {
   activeTab.value = name;
 };
 
+// 按状态文案统一返回标签颜色，保证卡片状态和设计稿一致。
+const getStatusClass = (status) => {
+  if (["待配血", "配好暂出库", "配好强制发血"].includes(status)) return "warning";
+  if (["取消审核", "撤销配血", "撤销出库", "撤销发血"].includes(status)) return "danger";
+  return "success";
+};
+
 // 表格视图按当前选中样本高亮行，保持和卡片选中态一致。
 const getSampleTableRowStyle = ({ row }) => {
   if (row.id == selectedSampleId.value) {
@@ -411,7 +418,7 @@ const getSampleTableRowStyle = ({ row }) => {
             <div class="apply-no">申请单号:{{ item.applyNo }}</div>
             <div class="card-tag-group">
               <span v-if="item.urgent" class="status-pill danger">紧急</span>
-              <span class="status-pill" :class="item.statusType">{{ item.status }}</span>
+              <span class="status-pill" :class="getStatusClass(item.status)">{{ item.status }}</span>
             </div>
           </div>
 
