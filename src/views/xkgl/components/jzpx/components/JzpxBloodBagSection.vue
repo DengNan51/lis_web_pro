@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { ElMessageBox } from "element-plus";
 import { ArrowDown, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
@@ -7,20 +7,40 @@ import CustomForm from "@/components/CustomForm/index.vue";
 const stockKeyword = ref("");
 const isBagEditing = ref(false);
 const issueDialogVisible = ref(false);
+const helpPopupVisible = ref(false);
 const resultOptions = ref(["A型", "B型", "AB型", "O型", "阳性", "阴性", "无凝集无溶血", "匹配"]);
 const crossMethodOptions = ref(["盐水法+特殊介质", "盐水介质法"]);
 const moreActionList = ref(["取消审核", "撤销出库及发血", "撤销出库", "撤销发血"]);
+const toolbarHelpRef = ref();
+const helpPopupRef = ref();
 const receiveUserOptions = ref([
   { id: "1", name: "张亮" },
   { id: "2", name: "李领血" },
   { id: "3", name: "王护士" }
+]);
+const helpPopupColumns = ref([
+  { key: "bloodType", label: "血型", className: "is-type" },
+  { key: "crossSame", label: "交叉类(红细胞)相同性" },
+  { key: "crossCompatible", label: "交叉类(红细胞)相容性" },
+  { key: "nonCrossSame", label: "非交叉类相同性", className: "is-short" },
+  { key: "nonCrossCompatible", label: "非交叉类相容性", className: "is-short" }
+]);
+const helpPopupRows = ref([
+  { bloodType: "O−", crossSame: "O−", crossCompatible: "O−", nonCrossSame: "O", nonCrossCompatible: "任何" },
+  { bloodType: "O−", crossSame: "O+", crossCompatible: "O+,O−", nonCrossSame: "O", nonCrossCompatible: "任何" },
+  { bloodType: "0+", crossSame: "A−", crossCompatible: "A−,O−", nonCrossSame: "A", nonCrossCompatible: "A, AB" },
+  { bloodType: "A−", crossSame: "A+", crossCompatible: "A+,A−,O+,O−", nonCrossSame: "A", nonCrossCompatible: "A, AB" },
+  { bloodType: "A+", crossSame: "B−", crossCompatible: "B−,O−", nonCrossSame: "B", nonCrossCompatible: "B, AB" },
+  { bloodType: "B−", crossSame: "B+", crossCompatible: "B+,B−,O+,O−", nonCrossSame: "B", nonCrossCompatible: "B, AB" },
+  { bloodType: "AB−", crossSame: "AB−", crossCompatible: "AB−, A−, B−,O−", nonCrossSame: "AB", nonCrossCompatible: "仅AB" },
+  { bloodType: "AB+", crossSame: "AB+", crossCompatible: "全部8种", nonCrossSame: "AB", nonCrossCompatible: "仅AB" }
 ]);
 
 const bloodBagRows = ref([
   {
     id: 1,
     status: "已审核",
-    outboundStatus: "已出库",
+    outboundStatus: "待配血",
     bloodBagNo: "0291126012606",
     abo: "AB型",
     rhd: "阳性",
@@ -45,13 +65,109 @@ const bloodBagRows = ref([
     id: 2,
     status: "取消审核",
     outboundStatus: "已出库、已发血",
-    bloodBagNo: "0291126012607",
+    bloodBagNo: "0291126012606",
+    abo: "AB型",
+    rhd: "阳性",
+    productName: "去白细胞悬浮红细胞",
+    volume: "2U",
+    price: "180.00",
+    crossMethod: "盐水法+特殊介质",
+    majorResult: "无凝集无溶血",
+    minorResult: "无凝集无溶血",
+    crossResult: "匹配",
+    remark: "",
+    matchUser: "李配血",
+    matchTime: "2026-12-12 13:10:00",
+    auditUser: "王审核",
+    auditTime: "2026-12-12 13:20:00",
+    outboundUser: "赵出库",
+    outboundTime: "2026-12-12 13:30:00",
+    issueUser: "孙发血",
+    issueTime: "2026-12-12 13:40:00"
+  },
+  {
+    id: 3,
+    status: "已审核",
+    outboundStatus: "已出库",
+    bloodBagNo: "0291126012606",
+    abo: "AB型",
+    rhd: "阳性",
+    productName: "去白细胞悬浮红细胞",
+    volume: "2U",
+    price: "180.00",
+    crossMethod: "盐水法+特殊介质",
+    majorResult: "无凝集无溶血",
+    minorResult: "无凝集无溶血",
+    crossResult: "匹配",
+    remark: "",
+    matchUser: "李配血",
+    matchTime: "2026-12-12 13:10:00",
+    auditUser: "王审核",
+    auditTime: "2026-12-12 13:20:00",
+    outboundUser: "赵出库",
+    outboundTime: "2026-12-12 13:30:00",
+    issueUser: "",
+    issueTime: ""
+  },
+  {
+    id: 4,
+    status: "取消审核",
+    outboundStatus: "已出库、已配血",
+    bloodBagNo: "0291126012606",
+    abo: "AB型",
+    rhd: "阳性",
+    productName: "去白细胞悬浮红细胞",
+    volume: "2U",
+    price: "180.00",
+    crossMethod: "盐水法+特殊介质",
+    majorResult: "无凝集无溶血",
+    minorResult: "无凝集无溶血",
+    crossResult: "匹配",
+    remark: "",
+    matchUser: "李配血",
+    matchTime: "2026-12-12 13:10:00",
+    auditUser: "王审核",
+    auditTime: "2026-12-12 13:20:00",
+    outboundUser: "赵出库",
+    outboundTime: "2026-12-12 13:30:00",
+    issueUser: "孙发血",
+    issueTime: "2026-12-12 13:40:00"
+  },
+  {
+    id: 5,
+    status: "撤销出库",
+    outboundStatus: "已出库、已发血",
+    bloodBagNo: "0291126012606",
+    abo: "AB型",
+    rhd: "阳性",
+    productName: "去白细胞悬浮红细胞",
+    volume: "2U",
+    price: "180.00",
+    crossMethod: "盐水法+特殊介质",
+    majorResult: "无凝集无溶血",
+    minorResult: "无凝集无溶血",
+    crossResult: "匹配",
+    remark: "",
+    matchUser: "李配血",
+    matchTime: "2026-12-12 13:10:00",
+    auditUser: "王审核",
+    auditTime: "2026-12-12 13:20:00",
+    outboundUser: "赵出库",
+    outboundTime: "2026-12-12 13:30:00",
+    issueUser: "孙发血",
+    issueTime: "2026-12-12 13:40:00"
+  },
+  {
+    id: 6,
+    status: "撤销发血",
+    outboundStatus: "已出库、已发血",
+    bloodBagNo: "0291126012606",
     abo: "AB型",
     rhd: "阳性",
     productName: "病毒灭活冰冻血浆",
-    volume: "400ML",
+    volume: "2U",
     price: "180.00",
-    crossMethod: "盐水介质法",
+    crossMethod: "盐水法+特殊介质",
     majorResult: "无凝集无溶血",
     minorResult: "无凝集无溶血",
     crossResult: "匹配",
@@ -237,6 +353,29 @@ const getStaticReceiveUserApi = () => {
 const handleMoreCommand = (command) => {
   return command;
 };
+
+// 帮助图标点击后按设计稿展开血型相容性说明表。
+const handleToggleHelpPopup = () => {
+  helpPopupVisible.value = !helpPopupVisible.value;
+};
+
+// 点击帮助弹层外部时关闭悬浮窗口，保证交互和设计一致。
+const handleDocumentClick = (event) => {
+  if (!helpPopupVisible.value) return;
+  const helpTrigger = toolbarHelpRef.value;
+  const helpPopup = helpPopupRef.value;
+  const target = event.target;
+  if (helpTrigger?.contains(target) || helpPopup?.contains(target)) return;
+  helpPopupVisible.value = false;
+};
+
+onMounted(() => {
+  document.addEventListener("click", handleDocumentClick);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener("click", handleDocumentClick);
+});
 </script>
 
 <template>
@@ -250,7 +389,7 @@ const handleMoreCommand = (command) => {
         <el-button size="small" type="primary" @click="handleConfirmMatch">确认配血</el-button>
         <el-button size="small" type="primary">审核</el-button>
         <el-button size="small" type="primary">出库</el-button>
-        <el-button size="small" class="issue-button" @click="handleOpenIssueDialog">出库并发血</el-button>
+        <el-button size="small" type="primary" @click="handleOpenIssueDialog">发血</el-button>
         <el-dropdown trigger="click" @command="handleMoreCommand">
           <el-button size="small" class="more-button">
             <span>更多</span>
@@ -267,7 +406,7 @@ const handleMoreCommand = (command) => {
         <span class="toolbar-divider"></span>
         <el-button size="small" class="plain-button">发血单打印</el-button>
         <el-button size="small" class="plain-button">条码打印</el-button>
-        <span class="toolbar-help">?</span>
+        <button ref="toolbarHelpRef" type="button" class="toolbar-help" @click.stop="handleToggleHelpPopup">?</button>
       </div>
       <div class="toolbar-right">
         <el-input v-model="stockKeyword" placeholder="请输入或扫描血袋号" clearable>
@@ -279,9 +418,25 @@ const handleMoreCommand = (command) => {
       </div>
     </div>
 
+    <div v-if="helpPopupVisible" ref="helpPopupRef" class="toolbar-help-popup" @click.stop>
+      <div class="help-popup-table">
+        <div class="help-popup-row is-head">
+          <div v-for="column in helpPopupColumns" :key="column.key" class="help-popup-cell" :class="column.className">
+            {{ column.label }}
+          </div>
+        </div>
+        <div v-for="(row, rowIndex) in helpPopupRows" :key="rowIndex" class="help-popup-row">
+          <div v-for="column in helpPopupColumns" :key="column.key" class="help-popup-cell" :class="column.className">
+            {{ row[column.key] }}
+          </div>
+        </div>
+      </div>
+    </div>
+
     <div class="table-wrapper">
-      <el-table :data="bloodBagRows" size="small" border height="100%">
-        <el-table-column type="index" label="序号" width="64" align="center" fixed="left" />
+        <el-table :data="bloodBagRows" size="small" border height="100%">
+        <el-table-column type="selection" width="40" align="center" fixed="left" />
+        <el-table-column type="index" label="序号" width="50" align="center" fixed="left" />
         <el-table-column label="审核状态" min-width="110" fixed="left">
           <template #default="{ row }">
             <span class="table-status-tag" :class="getStatusTagClass(row.status)">{{ row.status }}</span>
@@ -364,12 +519,11 @@ const handleMoreCommand = (command) => {
 
 <style scoped lang="scss">
 .bag-section {
+  position: relative;
   display: flex;
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  border: 1px solid #e7e7e7;
-  border-radius: 8px;
   background: #fff;
 }
 
@@ -377,26 +531,28 @@ const handleMoreCommand = (command) => {
 .toolbar-right {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
 }
 
 .section-toolbar {
   flex-shrink: 0;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 12px;
-  border-bottom: 1px solid #e7e7e7;
+  overflow-x: auto;
+  padding: 0 0 8px;
 }
 
 .toolbar-actions {
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
 }
 
 .toolbar-right {
   gap: 8px;
   margin-left: auto;
+  flex-shrink: 0;
 }
 
 .toolbar-divider {
@@ -409,6 +565,53 @@ const handleMoreCommand = (command) => {
 .table-wrapper {
   min-height: 0;
   flex: 1;
+}
+
+.toolbar-help-popup {
+  position: absolute;
+  top: 40px;
+  right: 0;
+  z-index: 20;
+  width: 574px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.15);
+}
+
+.help-popup-table {
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.help-popup-row {
+  display: flex;
+}
+
+.help-popup-cell {
+  min-width: 0;
+  flex: 1;
+  padding: 6px 12px;
+  border-bottom: 1px solid #e7e7e7;
+  color: rgba(0, 0, 0, 0.9);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.help-popup-row:first-child .help-popup-cell {
+  font-weight: 600;
+}
+
+.help-popup-cell.is-type {
+  flex: 0 0 64px;
+}
+
+.help-popup-cell.is-short {
+  flex: 0 0 113px;
+}
+
+.help-popup-row .help-popup-cell:last-child.is-short {
+  flex-basis: 120px;
 }
 
 .table-status-group {
@@ -449,12 +652,6 @@ const handleMoreCommand = (command) => {
   background: #fff;
 }
 
-.issue-button {
-  color: #fff;
-  background: #31c26a;
-  border-color: #31c26a;
-}
-
 .more-button {
   color: rgba(0, 0, 0, 0.9);
   border-color: rgba(0, 0, 0, 0.6);
@@ -469,9 +666,11 @@ const handleMoreCommand = (command) => {
 
 .toolbar-right :deep(.el-input) {
   width: 186px;
+  flex-shrink: 0;
 }
 
 .toolbar-help {
+  padding: 0;
   display: inline-flex;
   width: 20px;
   height: 20px;
@@ -479,9 +678,11 @@ const handleMoreCommand = (command) => {
   justify-content: center;
   border: 1px solid #3562ec;
   border-radius: 50%;
+  background: #fff;
   color: #3562ec;
   font-size: 14px;
   line-height: 20px;
+  cursor: pointer;
 }
 
 .more-icon {
@@ -514,6 +715,7 @@ const handleMoreCommand = (command) => {
   border-radius: 4px;
   font-size: 14px;
   line-height: 22px;
+  white-space: nowrap;
 }
 
 .section-toolbar :deep(.el-button--primary) {
@@ -537,6 +739,15 @@ const handleMoreCommand = (command) => {
   font-size: 14px;
 }
 
+.section-toolbar::-webkit-scrollbar {
+  height: 6px;
+}
+
+.section-toolbar::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
 .bag-section :deep(.el-table) {
   color: #303133;
   font-size: 14px;
@@ -544,10 +755,11 @@ const handleMoreCommand = (command) => {
 
 .bag-section :deep(.el-table th.el-table__cell) {
   height: 40px;
-  padding: 0;
-  background: #f7f9ff;
+  padding: 0 12px;
+  background: #f5f5f5;
   color: #303133;
   font-weight: 500;
+  text-align: left;
 }
 
 .bag-section :deep(.el-table td.el-table__cell) {

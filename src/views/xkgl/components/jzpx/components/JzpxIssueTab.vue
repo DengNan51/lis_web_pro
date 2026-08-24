@@ -60,8 +60,8 @@ const issueRows = ref([
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
+  border: 1px solid #e7e7e7;
+  border-radius: 0;
   background: #fff;
 }
 
@@ -69,5 +69,25 @@ const issueRows = ref([
   min-height: 0;
   flex: 1;
   overflow: hidden;
+}
+
+.tab-section :deep(.el-table th.el-table__cell) {
+  height: 40px;
+  padding: 0 12px;
+  background: #f5f5f5;
+  color: #303133;
+  font-weight: 500;
+  text-align: left;
+}
+
+.tab-section :deep(.el-table td.el-table__cell) {
+  height: 40px;
+  padding: 0 12px;
+}
+
+.tab-section :deep(.el-table td.el-table__cell),
+.tab-section :deep(.el-table th.el-table__cell.is-leaf) {
+  border-right: 1px solid #e7e7e7;
+  border-bottom: 1px solid #e7e7e7;
 }
 </style>

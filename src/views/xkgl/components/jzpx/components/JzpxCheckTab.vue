@@ -49,8 +49,8 @@ const visibleCheckRows = computed(() => {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  border: 1px solid #ebeef5;
-  border-radius: 8px;
+  border: 1px solid #e7e7e7;
+  border-radius: 0;
   background: #fff;
 }
 
@@ -59,12 +59,12 @@ const visibleCheckRows = computed(() => {
   align-items: center;
   justify-content: flex-start;
   gap: 12px;
-  padding: 8px 10px;
-  border-bottom: 1px solid #ebeef5;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e7e7e7;
 }
 
 .toolbar-input {
-  width: 248px;
+  width: 254px;
 }
 
 .table-wrapper {
@@ -76,6 +76,26 @@ const visibleCheckRows = computed(() => {
 :deep(.el-input__wrapper) {
   min-height: 32px;
   border-radius: 4px;
-  box-shadow: 0 0 0 1px #dcdfe6 inset;
+  box-shadow: 0 0 0 1px #e7e7e7 inset;
+}
+
+.tab-section :deep(.el-table th.el-table__cell) {
+  height: 40px;
+  padding: 0 12px;
+  background: #f5f5f5;
+  color: #303133;
+  font-weight: 500;
+  text-align: left;
+}
+
+.tab-section :deep(.el-table td.el-table__cell) {
+  height: 40px;
+  padding: 0 12px;
+}
+
+.tab-section :deep(.el-table td.el-table__cell),
+.tab-section :deep(.el-table th.el-table__cell.is-leaf) {
+  border-right: 1px solid #e7e7e7;
+  border-bottom: 1px solid #e7e7e7;
 }
 </style>

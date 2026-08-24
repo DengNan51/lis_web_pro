@@ -27,14 +27,14 @@ const tabList = [
 const sampleList = ref([
   {
     id: 1,
-    applyNo: "111111111111111111",
+    applyNo: "1111111111111",
     urgent: true,
     bloodType: "O型/阳性",
     patientName: "迪丽热巴·迪力木拉提",
     gender: "女",
     age: "30岁",
     productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-    codeNo: "11111111",
+    codeNo: "1111111111111",
     collectUser: "张亮",
     collectTime: "2026.12.12 12:00:00",
     status: "待配血",
@@ -64,14 +64,14 @@ const sampleList = ref([
   },
   {
     id: 2,
-    applyNo: "111111111111111112",
+    applyNo: "1111111111111",
     urgent: false,
     bloodType: "O型/阴性",
     patientName: "迪丽热巴·迪力木拉提",
     gender: "女",
     age: "30岁",
     productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-    codeNo: "11111112",
+    codeNo: "1111111111111",
     collectUser: "张亮",
     collectTime: "2026.12.12 12:00:00",
     status: "已审核",
@@ -101,18 +101,18 @@ const sampleList = ref([
   },
   {
     id: 3,
-    applyNo: "111111111111111113",
+    applyNo: "1111111111111",
     urgent: false,
-    bloodType: "A型/阳性",
+    bloodType: "O型/阴性",
     patientName: "迪丽热巴·迪力木拉提",
     gender: "女",
     age: "30岁",
     productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-    codeNo: "11111113",
+    codeNo: "1111111111111",
     collectUser: "张亮",
     collectTime: "2026.12.12 12:00:00",
-    status: "已出库",
-    statusType: "info",
+    status: "已配血",
+    statusType: "success",
     patientInfo: {
       title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
       applyTime: "2026-12-12 09:20:00",
@@ -124,7 +124,7 @@ const sampleList = ref([
       patientName: "迪丽热巴·迪力木拉提",
       gender: "女",
       age: "30岁",
-      bloodType: "A型/阳性",
+      bloodType: "O型/阴性",
       antibody: "阴",
       department: "重症医学科",
       ward: "肠胃外科一病区",
@@ -138,17 +138,17 @@ const sampleList = ref([
   },
   {
     id: 4,
-    applyNo: "111111111111111114",
+    applyNo: "1111111111111",
     urgent: false,
-    bloodType: "AB型/阳性",
+    bloodType: "O型/阴性",
     patientName: "迪丽热巴·迪力木拉提",
     gender: "女",
     age: "30岁",
     productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
-    codeNo: "11111114",
+    codeNo: "1111111111111",
     collectUser: "张亮",
     collectTime: "2026.12.12 12:00:00",
-    status: "已发血",
+    status: "已出库",
     statusType: "success",
     patientInfo: {
       title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
@@ -161,7 +161,7 @@ const sampleList = ref([
       patientName: "迪丽热巴·迪力木拉提",
       gender: "女",
       age: "30岁",
-      bloodType: "AB型/阳性",
+      bloodType: "O型/阴性",
       antibody: "阴",
       department: "重症医学科",
       ward: "肠胃外科一病区",
@@ -171,6 +171,43 @@ const sampleList = ref([
       bedNo: "12",
       collectUser: "张萌",
       collectTime: "2026.12.12 08:10:00"
+    }
+  },
+  {
+    id: 5,
+    applyNo: "1111111111111",
+    urgent: false,
+    bloodType: "O型/阴性",
+    patientName: "迪丽热巴·迪力木拉提",
+    gender: "女",
+    age: "30岁",
+    productName: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
+    codeNo: "1111111111111",
+    collectUser: "张亮",
+    collectTime: "2026.12.12 12:00:00",
+    status: "撤销发血",
+    statusType: "danger",
+    patientInfo: {
+      title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
+      applyTime: "2026-12-12 12:00:00",
+      applyType: "备血",
+      applyDoctor: "张医生",
+      transfusionPurpose: "术前备血",
+      diagnosis: "消化道出血",
+      applyCreatedTime: "2026-12-12 08:40:00",
+      patientName: "迪丽热巴·迪力木拉提",
+      gender: "女",
+      age: "30岁",
+      bloodType: "O型/阴性",
+      antibody: "阴",
+      department: "重症医学科",
+      ward: "肠胃外科一病区",
+      hospitalNo: "IH20250722000005",
+      applyNo: "IH20250722000005",
+      codeNo: "1111111111111",
+      bedNo: "12",
+      collectUser: "张萌",
+      collectTime: "2026.12.12 12:00:00"
     }
   }
 ]);
@@ -196,20 +233,30 @@ const getBloodTypeParts = (bloodType) => {
   return { abo, rhd };
 };
 
-// 头部患者卡复用统一字段，保证顺序和展示稳定。
-const patientInfoFieldList = computed(() => {
+// 头部患者卡分组字段，按设计稿的六列信息组织展示。
+const patientInfoGroupList = computed(() => {
   const patientInfo = currentSample.value?.patientInfo || {};
   return [
-    { label: "血型", value: patientInfo.bloodType },
-    { label: "科室", value: patientInfo.department },
-    { label: "住院号", value: patientInfo.hospitalNo },
-    { label: "条码号", value: patientInfo.codeNo },
-    { label: "采样人", value: patientInfo.collectUser },
-    { label: "抗筛", value: patientInfo.antibody },
-    { label: "病区", value: patientInfo.ward },
-    { label: "申请单号", value: patientInfo.applyNo },
-    { label: "床号", value: patientInfo.bedNo },
-    { label: "采样时间", value: patientInfo.collectTime }
+    [
+      { label: "血型", value: patientInfo.bloodType },
+      { label: "抗筛", value: patientInfo.antibody }
+    ],
+    [
+      { label: "科室", value: patientInfo.department },
+      { label: "病区", value: patientInfo.ward }
+    ],
+    [
+      { label: "住院号", value: patientInfo.hospitalNo },
+      { label: "申请单号", value: patientInfo.applyNo }
+    ],
+    [
+      { label: "条码号", value: patientInfo.codeNo },
+      { label: "床号", value: patientInfo.bedNo }
+    ],
+    [
+      { label: "采样人", value: patientInfo.collectUser },
+      { label: "采样时间", value: patientInfo.collectTime }
+    ]
   ];
 });
 
@@ -414,7 +461,9 @@ const getSampleTableRowStyle = ({ row }) => {
       <div class="patient-card">
         <div class="patient-card-head">
           <div class="patient-title">{{ currentSample.patientInfo.title }}</div>
-          <div class="apply-time">拟用血时间:{{ currentSample.patientInfo.applyTime }}</div>
+          <div class="patient-head-right">
+            <div class="apply-time">拟用血时间:{{ currentSample.patientInfo.applyTime }}</div>
+          </div>
           <el-button type="primary" class="apply-view-button">查看申请</el-button>
         </div>
 
@@ -432,15 +481,17 @@ const getSampleTableRowStyle = ({ row }) => {
           </div>
 
           <div class="patient-grid">
-            <div v-for="item in patientInfoFieldList" :key="item.label" class="info-item">
-              <span class="info-label">{{ item.label }}:</span>
-              <template v-if="item.label == '血型'">
-                <span>{{ currentPatientBloodType.abo }}/</span>
-                <span :class="{ 'blood-rhd-danger': currentPatientBloodType.rhd == '阴性' }">{{ currentPatientBloodType.rhd }}</span>
-              </template>
-              <template v-else>
-                <span>{{ item.value }}</span>
-              </template>
+            <div v-for="(group, groupIndex) in patientInfoGroupList" :key="groupIndex" class="info-group">
+              <div v-for="item in group" :key="item.label" class="info-item">
+                <span class="info-label">{{ item.label }}：</span>
+                <template v-if="item.label == '血型'">
+                  <span>{{ currentPatientBloodType.abo }}/</span>
+                  <span :class="{ 'blood-rhd-danger': currentPatientBloodType.rhd == '阴性' }">{{ currentPatientBloodType.rhd }}</span>
+                </template>
+                <template v-else>
+                  <span class="info-value">{{ item.value }}</span>
+                </template>
+              </div>
             </div>
           </div>
         </div>
@@ -464,7 +515,7 @@ const getSampleTableRowStyle = ({ row }) => {
   height: 100%;
   overflow: hidden;
   gap: 12px;
-  padding: 12px;
+  //padding: 12px;
   background: #fff;
 }
 
@@ -475,8 +526,7 @@ const getSampleTableRowStyle = ({ row }) => {
   flex-direction: column;
   gap: 12px;
   padding: 12px;
-  border: 1px solid #e7e7e7;
-  border-radius: 8px;
+  border-right: 1px solid #e7e7e7;
   background: #fff;
 }
 
@@ -592,7 +642,7 @@ const getSampleTableRowStyle = ({ row }) => {
   padding: 12px;
   border: 1px solid transparent;
   border-top: 3px solid transparent;
-  border-radius: 12px;
+  border-radius: 8px;
   background: #f7f8fa;
   cursor: pointer;
   transition:
@@ -634,7 +684,7 @@ const getSampleTableRowStyle = ({ row }) => {
 .card-tag-group {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
 }
 
 .status-pill {
@@ -760,23 +810,23 @@ const getSampleTableRowStyle = ({ row }) => {
   flex: 1;
   flex-direction: column;
   overflow: hidden;
-  padding: 0;
+  padding: 12px 12px 0 0;
   gap: 8px;
-  background: #fff;
+  background: transparent;
 }
 
 .patient-card {
   flex-shrink: 0;
   overflow: hidden;
   border: 1px solid #e7e7e7;
-  border-radius: 8px;
-  background: #fff;
+  border-radius: 4px;
+  background: #f2f3ff;
 }
 
 .patient-card-head {
-  padding: 10px 12px 8px;
-  border-bottom: 1px solid #dcdcdc;
-  background: #f0f1fb;
+  padding: 8px 12px;
+  border-bottom: 1px solid #c5c5c5;
+  background: #f2f3ff;
   gap: 12px;
 }
 
@@ -789,28 +839,39 @@ const getSampleTableRowStyle = ({ row }) => {
   line-height: 22px;
 }
 
+.patient-head-right {
+  display: flex;
+  min-width: 0;
+  flex: 0 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+}
+
 .apply-time {
   flex-shrink: 0;
-  color: rgba(0, 0, 0, 0.8);
+  color: rgba(0, 0, 0, 0.9);
   font-size: 14px;
   line-height: 22px;
 }
 
 .patient-card-body {
-  gap: 24px;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
   padding: 12px;
-  background: #f0f1fb;
+  background: #f2f3ff;
 }
 
 .patient-base {
-  width: 248px;
+  width: auto;
+  min-width: 220px;
   flex-shrink: 0;
   gap: 12px;
 }
 
 .patient-avatar {
   flex-shrink: 0;
-  background: linear-gradient(180deg, #d9e4ff 0%, #b7cbff 100%);
+  background: linear-gradient(180deg, #b5c7ff 0%, #3562ec 100%);
   color: #3562ec;
 }
 
@@ -818,14 +879,15 @@ const getSampleTableRowStyle = ({ row }) => {
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
-  gap: 6px;
+  justify-content: flex-end;
+  gap: 4px;
 }
 
 .patient-name-line {
   color: rgba(0, 0, 0, 0.9);
-  font-size: 18px;
+  font-size: 16px;
   font-weight: 600;
-  line-height: 26px;
+  line-height: 24px;
 }
 
 .patient-demography {
@@ -847,8 +909,16 @@ const getSampleTableRowStyle = ({ row }) => {
   display: grid;
   min-width: 0;
   flex: 1;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px 18px;
+  grid-template-columns: repeat(5, minmax(102px, 1fr));
+  gap: 12px 28px;
+  align-items: flex-end;
+}
+
+.info-group {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .info-item {
@@ -863,9 +933,16 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .info-label {
-  color: rgba(0, 0, 0, 0.8);
+  flex-shrink: 0;
+  color: rgba(0, 0, 0, 0.9);
   font-size: 14px;
   line-height: 22px;
+}
+
+.info-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .blood-rhd-danger {
@@ -875,7 +952,7 @@ const getSampleTableRowStyle = ({ row }) => {
 .detail-tabs {
   flex-shrink: 0;
   padding: 0;
-  border-bottom: 1px solid #e7e7e7;
+  border-bottom: 1px solid #dcdcdc;
   background: #fff;
 }
 
@@ -912,6 +989,65 @@ const getSampleTableRowStyle = ({ row }) => {
   min-width: 88px;
 }
 
+@media (max-width: 1500px) {
+  .patient-card-head {
+    flex-wrap: wrap;
+  }
+
+  .patient-title {
+    flex-basis: 100%;
+  }
+
+  .patient-head-right {
+    flex: 1 1 260px;
+    justify-content: flex-start;
+  }
+
+  .patient-card-body {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .patient-grid {
+    width: 100%;
+    grid-template-columns: repeat(3, minmax(160px, 1fr));
+  }
+
+  .info-group {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 1200px) {
+  .patient-base {
+    width: 100%;
+  }
+
+  .patient-grid {
+    grid-template-columns: repeat(2, minmax(180px, 1fr));
+    gap: 10px 18px;
+  }
+}
+
+@media (max-width: 900px) {
+  .patient-head-right,
+  .apply-view-button {
+    width: 100%;
+  }
+
+  .apply-view-button {
+    min-width: 0;
+  }
+
+  .info-group {
+    min-width: 0;
+  }
+
+  .patient-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .sample-panel :deep(.el-input__inner),
 .sample-panel :deep(.el-select__selected-item),
 .detail-panel :deep(.el-input__inner),
@@ -939,7 +1075,7 @@ const getSampleTableRowStyle = ({ row }) => {
 
 .detail-tabs :deep(.el-tabs__item) {
   height: 44px;
-  padding: 0 14px;
+  padding: 0 16px 0 0;
   color: rgba(0, 0, 0, 0.6);
   font-size: 14px;
   font-weight: 600;
@@ -952,5 +1088,9 @@ const getSampleTableRowStyle = ({ row }) => {
 .detail-tabs :deep(.el-tabs__active-bar) {
   height: 2px;
   background: #3562ec;
+}
+
+.detail-tabs :deep(.el-tabs__nav-scroll) {
+  padding-left: 0;
 }
 </style>

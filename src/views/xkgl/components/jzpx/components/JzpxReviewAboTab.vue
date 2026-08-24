@@ -5,9 +5,9 @@ const isReviewEditing = ref(false);
 const resultOptions = ref(["A型", "B型", "AB型", "O型", "阳性", "阴性", "无凝集无溶血", "匹配"]);
 
 const reviewRows = ref([
-  { id: 1, itemName: "ABO血型鉴定", shortName: "ABO", result: "A型", resultTime: "", remark: "" },
-  { id: 2, itemName: "RhD血型鉴定", shortName: "RhD", result: "阳性", resultTime: "", remark: "" },
-  { id: 3, itemName: "抗红细胞抗体筛查", shortName: "", result: "阴性", resultTime: "", remark: "" }
+  { id: 1, itemName: "ABO血型鉴定", shortName: "ABO", result: "", resultTime: "", remark: "" },
+  { id: 2, itemName: "ABO血型鉴定", shortName: "ABO", result: "", resultTime: "", remark: "" },
+  { id: 3, itemName: "ABO血型鉴定", shortName: "ABO", result: "", resultTime: "", remark: "" }
 ]);
 
 // 复检结果默认只读，点击编辑后才进入编辑状态。
@@ -75,8 +75,8 @@ const handleReviewSave = () => {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  border: 1px solid #e7e7e7;
-  border-radius: 8px;
+  //border: 1px solid #e7e7e7;
+  border-radius: 0;
   background: #fff;
 }
 
@@ -91,7 +91,7 @@ const handleReviewSave = () => {
   flex-shrink: 0;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 12px;
+  padding-bottom: 8px;
   border-bottom: 1px solid #e7e7e7;
 }
 
@@ -102,7 +102,7 @@ const handleReviewSave = () => {
 }
 
 .toolbar-input {
-  width: 248px;
+  width: 254px;
 }
 
 .table-wrapper {
@@ -152,15 +152,16 @@ const handleReviewSave = () => {
 
 .review-section :deep(.el-table th.el-table__cell) {
   height: 40px;
-  padding: 0;
-  background: #f7f9ff;
+  padding: 0 12px;
+  background: #f5f5f5;
   color: #303133;
   font-weight: 500;
+  text-align: left;
 }
 
 .review-section :deep(.el-table td.el-table__cell) {
   height: 40px;
-  padding: 0;
+  padding: 0 12px;
 }
 
 .review-section :deep(.el-table--border::before),
