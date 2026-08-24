@@ -14,12 +14,12 @@ const statusFilter = ref("全部");
 const keyword = ref("");
 const dateRange = ref(["2025-09-09", "2025-09-16"]);
 
-const tabList = ref([
+const tabList = [
   { label: "复检结果(ABO)", value: "abo", component: JzpxReviewAboTab },
   { label: "检验结果", value: "check", component: JzpxCheckTab },
   { label: "发血记录", value: "issue", component: JzpxIssueTab },
   { label: "计费明细", value: "charge", component: JzpxChargeTab }
-]);
+];
 
 const sampleList = ref([
   {
@@ -254,7 +254,7 @@ const sampleTableColumns = ref([
 ]);
 
 // 当前页签统一通过 component 动态组件渲染。
-const currentTabComponent = computed(() => tabList.value.find((item) => item.value == activeTab.value)?.component || JzpxReviewAboTab);
+const currentTabComponent = computed(() => tabList.find((item) => item.value == activeTab.value)?.component || JzpxReviewAboTab);
 
 // 切换左侧卡片，右侧头卡同步切换 mock 数据。
 const handleSelectSample = (id) => {
