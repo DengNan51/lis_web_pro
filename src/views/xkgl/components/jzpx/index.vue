@@ -360,11 +360,11 @@ const getSampleTableRowStyle = ({ row }) => {
 
 .sample-panel {
   display: flex;
-  width: 480px;
-  min-width: 480px;
+  width: 450px;
+  min-width: 450px;
   flex-direction: column;
   gap: 12px;
-  padding: 16px 12px 16px 16px;
+  padding: 8px;
   border-right: 1px solid #e5e7eb;
   background: #fff;
 }
@@ -560,7 +560,7 @@ const getSampleTableRowStyle = ({ row }) => {
   flex: 1;
   flex-direction: column;
   overflow: hidden;
-  padding: 16px;
+  padding: 8px;
   gap: 12px;
 }
 
@@ -574,7 +574,7 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .patient-card-head {
-  padding: 10px 14px;
+  padding: 10px 12px;
   border-bottom: 1px solid #dbe3f0;
   background: #edf3ff;
   gap: 12px;
@@ -650,6 +650,8 @@ const getSampleTableRowStyle = ({ row }) => {
 
 .info-label {
   color: #4b5563;
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .detail-tabs {

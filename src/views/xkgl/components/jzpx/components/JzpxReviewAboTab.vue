@@ -113,7 +113,7 @@ const bloodBagRows = ref([
 
       <div class="table-wrapper">
         <el-table :data="bloodBagRows" size="small" border height="100%">
-          <el-table-column type="selection" width="52" align="center" />
+          <el-table-column fixed="left" type="selection" width="52" align="center" />
           <el-table-column type="index" label="序号" width="64" align="center" />
           <el-table-column prop="status" label="审核状态" min-width="110" />
           <el-table-column prop="outboundStatus" label="出库状态" min-width="150" />
