@@ -1,11 +1,20 @@
 <script setup>
-import { ref } from "vue";
-import { Delete, Edit, Search } from "@element-plus/icons-vue";
+import { computed, ref } from "vue";
+import { ElMessageBox } from "element-plus";
+import { ArrowDown, Delete, Edit, Search } from "@element-plus/icons-vue";
+import CustomForm from "@/components/CustomForm/index.vue";
 
 const stockKeyword = ref("");
 const isBagEditing = ref(false);
+const issueDialogVisible = ref(false);
 const resultOptions = ref(["A型", "B型", "AB型", "O型", "阳性", "阴性", "无凝集无溶血", "匹配"]);
 const crossMethodOptions = ref(["盐水法+特殊介质", "盐水介质法"]);
+const moreActionList = ref(["取消审核", "撤销出库及发血", "撤销出库", "撤销发血"]);
+const receiveUserOptions = ref([
+  { id: "1", name: "张亮" },
+  { id: "2", name: "李领血" },
+  { id: "3", name: "王护士" }
+]);
 
 const bloodBagRows = ref([
   {
@@ -58,6 +67,105 @@ const bloodBagRows = ref([
   }
 ]);
 
+// 读取当前登录用户，发血人默认回显当前用户名。
+const getCurrentUser = () => {
+  let userInfo = {};
+  try {
+    userInfo = JSON.parse(localStorage.getItem("user-info") || "{}");
+  } catch (error) {
+    userInfo = {};
+  }
+  const userData = userInfo?.data || {};
+  return {
+    id: userData.userId ?? userData.id ?? "",
+    name: userData.name ?? userData.nickname ?? userData.username ?? "",
+    username: userData.username ?? userData.name ?? ""
+  };
+};
+
+// 统一生成当前时间字符串，作为发血时间和领血时间默认值。
+const getCurrentDateTime = () => {
+  const currentDate = new Date();
+  const year = currentDate.getFullYear();
+  const month = `${currentDate.getMonth() + 1}`.padStart(2, "0");
+  const day = `${currentDate.getDate()}`.padStart(2, "0");
+  const hour = `${currentDate.getHours()}`.padStart(2, "0");
+  const minute = `${currentDate.getMinutes()}`.padStart(2, "0");
+  const second = `${currentDate.getSeconds()}`.padStart(2, "0");
+  return `${year}-${month}-${day} ${hour}:${minute}:${second}`;
+};
+
+const currentUser = ref(getCurrentUser());
+const issueFormRef = ref();
+const issueForm = ref({
+  issueUser: currentUser.value.name || currentUser.value.username,
+  receiveUser: "",
+  issueTime: getCurrentDateTime(),
+  receiveTime: getCurrentDateTime()
+});
+const issueFormRules = {
+  issueUser: [{ required: true, message: "请输入发血人", trigger: "blur" }]
+};
+
+// 发血弹窗表单交给 CustomForm 统一渲染，保持默认弹窗样式。
+const issueFormConfig = computed(() => [
+  {
+    type: "input",
+    label: "发血人",
+    prop: "issueUser",
+    span: 12,
+    rules: issueFormRules.issueUser,
+    attrs: {
+      placeholder: "请输入",
+      clearable: true
+    }
+  },
+  {
+    type: "date",
+    label: "发血时间",
+    prop: "issueTime",
+    span: 12,
+    attrs: {
+      type: "datetime",
+      valueFormat: "YYYY-MM-DD HH:mm:ss",
+      format: "YYYY-MM-DD HH:mm:ss",
+      placeholder: "请选择",
+      clearable: true
+    }
+  },
+  {
+    type: "search-select-val",
+    label: "领血人",
+    prop: "receiveUser",
+    span: 12,
+    attrs: {
+      placeholder: "请选择",
+      clearable: true,
+      label: "name",
+      value: "id",
+      listName: "records",
+      pageSizeKey: "pageSize",
+      pageKey: "pageNum",
+      includeKeyword: true,
+      httpFn: getStaticReceiveUserApi,
+      defaults: receiveUserOptions.value
+    }
+  },
+  {
+    type: "date",
+    label: "领血时间",
+    prop: "receiveTime",
+    span: 12,
+    attrs: {
+      type: "datetime",
+      valueFormat: "YYYY-MM-DD HH:mm:ss",
+      format: "YYYY-MM-DD HH:mm:ss",
+      placeholder: "请选择",
+      clearable: true
+    }
+  }
+]);
+
 // 血袋表默认只读，点击编辑后才进入编辑状态。
 const handleBagEdit = () => {
   isBagEditing.value = true;
@@ -66,6 +174,55 @@ const handleBagEdit = () => {
 // 血袋表保存后退出编辑状态。
 const handleBagSave = () => {
   isBagEditing.value = false;
+};
+
+// 确认配血当前未接真实配置，先用 Element 确认框承接二次确认。
+const handleConfirmMatch = async () => {
+  await ElMessageBox.confirm("当前患者血型为A型(阳性),血袋血型为O型(阳性),符合相容性原则,请确认是否确认配血?<br/><br/>当前患者血型复检结果未填写,请确认是否确认配血?", "确认配血", {
+    confirmButtonText: "确认",
+    cancelButtonText: "取消",
+    dangerouslyUseHTMLString: true,
+    type: "warning"
+  }).catch(() => false);
+};
+
+// 打开出库并发血弹窗时，默认回填当前登录用户和当前时间。
+const handleOpenIssueDialog = () => {
+  currentUser.value = getCurrentUser();
+  issueForm.value = {
+    issueUser: currentUser.value.name || currentUser.value.username,
+    receiveUser: "",
+    issueTime: getCurrentDateTime(),
+    receiveTime: getCurrentDateTime()
+  };
+  issueDialogVisible.value = true;
+};
+
+// 出库并发血弹窗关闭时仅收起界面，提交逻辑后续再接。
+const handleIssueDialogClose = () => {
+  issueDialogVisible.value = false;
+};
+
+// 先校验当前已知必填项，再关闭弹窗，提交逻辑后续再接。
+const handleIssueDialogConfirm = async () => {
+  const valid = await issueFormRef.value?.validate?.();
+  if (!valid) return;
+  issueDialogVisible.value = false;
+};
+
+// searchSelectVal 暂无接口时，先用静态下拉占位。
+const getStaticReceiveUserApi = () => {
+  return Promise.resolve({
+    data: {
+      records: receiveUserOptions.value,
+      total: receiveUserOptions.value.length
+    }
+  });
+};
+
+// 更多菜单当前仅补齐界面展示，不处理业务动作。
+const handleMoreCommand = (command) => {
+  return command;
 };
 </script>
 
@@ -80,11 +237,23 @@ const handleBagSave = () => {
           <el-icon><Delete /></el-icon>
         </el-button>
         <el-button size="small" type="primary" :disabled="!isBagEditing" @click="handleBagSave">保存</el-button>
-        <el-button size="small" type="primary">确认配血</el-button>
+        <el-button size="small" type="primary" @click="handleConfirmMatch">确认配血</el-button>
         <el-button size="small" type="primary">审核</el-button>
         <el-button size="small" class="success-button">出库</el-button>
-        <el-button size="small" class="success-button">出库并发血</el-button>
-        <el-button size="small" class="more-button">更多</el-button>
+        <el-button size="small" class="success-button" @click="handleOpenIssueDialog">出库并发血</el-button>
+        <el-dropdown trigger="click" @command="handleMoreCommand">
+          <el-button size="small" class="more-button">
+            <span>更多</span>
+            <el-icon class="more-icon"><ArrowDown /></el-icon>
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu class="more-dropdown-menu">
+              <el-dropdown-item v-for="item in moreActionList" :key="item" :command="item" class="more-dropdown-item">
+                {{ item }}
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
         <el-button size="small">发血单打印</el-button>
         <el-button size="small">条码打印</el-button>
         <el-button size="small" type="primary">库存</el-button>
@@ -157,6 +326,15 @@ const handleBagSave = () => {
         <el-table-column prop="issueTime" label="发血时间" min-width="170" />
       </el-table>
     </div>
+
+    <el-dialog v-model="issueDialogVisible" title="发血" width="720px" append-to-body destroy-on-close>
+      <CustomForm ref="issueFormRef" class="issue-form" :form-data="issueForm" :form-config="issueFormConfig" :form-rules="issueFormRules" label-position="top" :gutter="18" />
+
+      <template #footer>
+        <el-button @click="handleIssueDialogClose">取消</el-button>
+        <el-button type="primary" @click="handleIssueDialogConfirm">确定</el-button>
+      </template>
+    </el-dialog>
   </section>
 </template>
 
@@ -213,5 +391,29 @@ const handleBagSave = () => {
 
 .more-button {
   color: #f56c6c;
+}
+
+.more-icon {
+  margin-left: 4px;
+}
+
+:deep(.more-dropdown-menu) {
+  padding: 6px 0;
+}
+
+:deep(.more-dropdown-item) {
+  min-width: 128px;
+  color: #f56c6c;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+:deep(.more-dropdown-item:not(.is-disabled):hover) {
+  color: #f56c6c;
+  background: #fff5f5;
+}
+
+.issue-form :deep(.el-date-editor.el-input__wrapper) {
+  width: 100%;
 }
 </style>
