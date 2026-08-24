@@ -38,12 +38,14 @@
           <template #resultValue="{ row }">
             <template v-if="isEditMode">
               <el-autocomplete
+                :ref="(el) => el ? resultValueInputRefMap[row.id] = el : delete resultValueInputRefMap[row.id]"
                 v-model="row.resultValue"
                 :fetch-suggestions="(queryString, cb) => getResultPhraseSuggestions(queryString, cb, row)"
                 :trigger-on-focus="true"
                 :class="['w-full', { 'warning-input': [2, 4, 6].includes(row.alertLevel), 'blue-input': [1, 3, 5].includes(row.alertLevel) }]"
                 clearable
                 placeholder="请输入"
+                @keydown.enter.prevent="handleResultValueEnter(row)"
               />
             </template>
             <template v-else>
@@ -207,6 +209,7 @@ const commentInfo = ref({});
 const dialogWjzclRef = ref();
 const dialogAddItemRef = ref();
 const isImageDrawerOpen = ref(false);
+const resultValueInputRefMap = ref({});
 
 const isEditMode = ref(false);
 
@@ -812,6 +815,27 @@ const handleCommentSave = (data) => {
   // TODO: 实现评语保存逻辑
 };
 
+/**
+ * 报告值回车后切换到下一行报告值
+ */
+const handleResultValueEnter = async (row) => {
+  const tableData = tableRef.value?.tableData || [];
+  const currentIndex = tableData.findIndex((item) => item.id == row.id);
+  if (currentIndex == -1) {
+    return;
+  }
+
+  const nextRow = tableData[currentIndex + 1];
+  if (!nextRow) {
+    return;
+  }
+
+  tableRef.value?.elTableRef?.setCurrentRow?.(nextRow);
+  tableClickRow.value = nextRow;
+  await nextTick();
+  resultValueInputRefMap.value[nextRow.id]?.focus?.();
+};
+
 // ========== 单元格编辑功能 ==========
 /**
  * 点击单元格进入编辑模式
@@ -842,39 +866,35 @@ const handleCellCancel = (row) => {
  */
 const handleCellBlur = async (row) => {
   // 如果值没有变化，直接退出编辑模式
-  if (row.resultValue === originalValue.value) {
+  if (row.resultValue == originalValue.value) {
     editingCellId.value = null;
     originalValue.value = null;
     return;
   }
 
   try {
-    // 调用保存接口（保存单行数据）
     const res = await ybjy_ty_ybjg_save([row]);
-
-    if (res.code === 200) {
+    if (res.code == 200) {
       ElMessage.success("保存成功");
-      // 退出编辑模式
-      editingCellId.value = null;
-      originalValue.value = null;
-      // 刷新表格以获取最新数据
+      originalValue.value = row.resultValue;
       if (tableRef.value?.getList) {
-        tableRef.value.getList({}, true);
+        await tableRef.value.getList({}, true);
+        emitter.emit("onRefreshLeftTable");
       }
-    } else {
-      // 保存失败，恢复原始值
-      row.resultValue = originalValue.value;
       editingCellId.value = null;
       originalValue.value = null;
-      ElMessage.error(res.message || "保存失败");
+      return;
     }
-  } catch (error) {
-    // 保存失败，恢复原始值
+
     row.resultValue = originalValue.value;
-    editingCellId.value = null;
-    originalValue.value = null;
+    ElMessage.error(res.message || "保存失败");
+  } catch (error) {
+    row.resultValue = originalValue.value;
     console.error("保存失败:", error);
   }
+
+  editingCellId.value = null;
+  originalValue.value = null;
 };
 
 // 立即初始化列控制数据
