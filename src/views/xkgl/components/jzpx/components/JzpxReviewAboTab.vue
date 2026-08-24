@@ -75,7 +75,7 @@ const handleReviewSave = () => {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  border: 1px solid #ebeef5;
+  border: 1px solid #e7e7e7;
   border-radius: 8px;
   background: #fff;
 }
@@ -91,8 +91,8 @@ const handleReviewSave = () => {
   flex-shrink: 0;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 10px;
-  border-bottom: 1px solid #ebeef5;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e7e7e7;
 }
 
 .toolbar-right {
@@ -112,22 +112,70 @@ const handleReviewSave = () => {
 }
 
 .reject-button {
-  color: #ef4444;
-  border-color: #ef4444;
+  color: #d54941;
+  border-color: #d54941;
   background: #fff;
 }
 
 .toolbar-actions :deep(.el-button),
 .toolbar-right :deep(.el-button) {
   height: 32px;
-  padding: 8px 15px;
-  font-size: 13px;
+  padding: 5px 16px;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.toolbar-actions :deep(.el-button--primary),
+.toolbar-right :deep(.el-button--primary) {
+  background: #3562ec;
+  border-color: #3562ec;
+}
+
+.toolbar-actions :deep(.el-button--primary.is-disabled) {
+  color: rgba(255, 255, 255, 0.9);
+  background: #9fb5f7;
+  border-color: #9fb5f7;
 }
 
 :deep(.el-input__wrapper),
 :deep(.el-select__wrapper) {
   min-height: 32px;
   border-radius: 4px;
-  box-shadow: 0 0 0 1px #dcdfe6 inset;
+  box-shadow: 0 0 0 1px #e7e7e7 inset;
+}
+
+.review-section :deep(.el-table) {
+  color: #303133;
+  font-size: 14px;
+}
+
+.review-section :deep(.el-table th.el-table__cell) {
+  height: 40px;
+  padding: 0;
+  background: #f7f9ff;
+  color: #303133;
+  font-weight: 500;
+}
+
+.review-section :deep(.el-table td.el-table__cell) {
+  height: 40px;
+  padding: 0;
+}
+
+.review-section :deep(.el-table--border::before),
+.review-section :deep(.el-table__inner-wrapper::before) {
+  background: #e7e7e7;
+}
+
+.review-section :deep(.el-table td.el-table__cell),
+.review-section :deep(.el-table th.el-table__cell.is-leaf) {
+  border-right: 1px solid #e7e7e7;
+  border-bottom: 1px solid #e7e7e7;
+}
+
+.review-section :deep(.el-input__inner),
+.review-section :deep(.el-select__selected-item) {
+  font-size: 14px;
 }
 </style>

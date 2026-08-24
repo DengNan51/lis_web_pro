@@ -196,6 +196,26 @@ const getBloodTypeParts = (bloodType) => {
   return { abo, rhd };
 };
 
+// 头部患者卡复用统一字段，保证顺序和展示稳定。
+const patientInfoFieldList = computed(() => {
+  const patientInfo = currentSample.value?.patientInfo || {};
+  return [
+    { label: "血型", value: patientInfo.bloodType },
+    { label: "科室", value: patientInfo.department },
+    { label: "住院号", value: patientInfo.hospitalNo },
+    { label: "条码号", value: patientInfo.codeNo },
+    { label: "采样人", value: patientInfo.collectUser },
+    { label: "抗筛", value: patientInfo.antibody },
+    { label: "病区", value: patientInfo.ward },
+    { label: "申请单号", value: patientInfo.applyNo },
+    { label: "床号", value: patientInfo.bedNo },
+    { label: "采样时间", value: patientInfo.collectTime }
+  ];
+});
+
+// 右侧患者头卡血型拆分展示，阴性使用红色强调。
+const currentPatientBloodType = computed(() => getBloodTypeParts(currentSample.value?.patientInfo?.bloodType));
+
 // 列表视图表格数据单独映射，避免影响左侧卡片展示结构。
 const sampleTableData = computed(() =>
   visibleSampleList.value.map((item, index) => {
@@ -395,58 +415,32 @@ const getSampleTableRowStyle = ({ row }) => {
         <div class="patient-card-head">
           <div class="patient-title">{{ currentSample.patientInfo.title }}</div>
           <div class="apply-time">拟用血时间:{{ currentSample.patientInfo.applyTime }}</div>
-          <el-button type="primary">查看申请</el-button>
+          <el-button type="primary" class="apply-view-button">查看申请</el-button>
         </div>
 
         <div class="patient-card-body">
           <div class="patient-base">
-            <el-avatar :size="64" class="patient-avatar" :icon="UserFilled" />
+            <el-avatar :size="56" class="patient-avatar" :icon="UserFilled" />
             <div class="patient-main-info">
               <div class="patient-name-line">{{ currentSample.patientInfo.patientName }}</div>
-              <div class="patient-demography">{{ currentSample.patientInfo.gender }} {{ currentSample.patientInfo.age }}</div>
+              <div class="patient-demography">
+                <span>{{ currentSample.patientInfo.gender }}</span>
+                <span class="demography-divider"></span>
+                <span>{{ currentSample.patientInfo.age }}</span>
+              </div>
             </div>
           </div>
 
           <div class="patient-grid">
-            <div class="info-item">
-              <span class="info-label">血型：</span>
-              <span>{{ currentSample.patientInfo.bloodType }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">科室：</span>
-              <span>{{ currentSample.patientInfo.department }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">住院号：</span>
-              <span>{{ currentSample.patientInfo.hospitalNo }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">条码号：</span>
-              <span>{{ currentSample.patientInfo.codeNo }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">采样人：</span>
-              <span>{{ currentSample.patientInfo.collectUser }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">抗筛：</span>
-              <span>{{ currentSample.patientInfo.antibody }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">病区：</span>
-              <span>{{ currentSample.patientInfo.ward }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">申请单号：</span>
-              <span>{{ currentSample.patientInfo.applyNo }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">床号：</span>
-              <span>{{ currentSample.patientInfo.bedNo }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">采样时间：</span>
-              <span>{{ currentSample.patientInfo.collectTime }}</span>
+            <div v-for="item in patientInfoFieldList" :key="item.label" class="info-item">
+              <span class="info-label">{{ item.label }}:</span>
+              <template v-if="item.label == '血型'">
+                <span>{{ currentPatientBloodType.abo }}/</span>
+                <span :class="{ 'blood-rhd-danger': currentPatientBloodType.rhd == '阴性' }">{{ currentPatientBloodType.rhd }}</span>
+              </template>
+              <template v-else>
+                <span>{{ item.value }}</span>
+              </template>
             </div>
           </div>
         </div>
@@ -469,17 +463,20 @@ const getSampleTableRowStyle = ({ row }) => {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  gap: 12px;
+  padding: 12px;
   background: #fff;
 }
 
 .sample-panel {
   display: flex;
-  width: 388px;
-  min-width: 388px;
+  width: 387px;
+  min-width: 387px;
   flex-direction: column;
   gap: 12px;
   padding: 12px;
-  border-right: 1px solid #ebedf0;
+  border: 1px solid #e7e7e7;
+  border-radius: 8px;
   background: #fff;
 }
 
@@ -490,7 +487,7 @@ const getSampleTableRowStyle = ({ row }) => {
   flex-shrink: 0;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 4px;
 }
 
 .sample-title-row {
@@ -500,7 +497,7 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .sample-title {
-  color: #303133;
+  color: rgba(0, 0, 0, 0.9);
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
@@ -521,19 +518,20 @@ const getSampleTableRowStyle = ({ row }) => {
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 3px;
-  border-radius: 8px;
-  background: #f5f7fa;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f1f5fe;
+  box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.05);
 }
 
 .view-button {
   display: flex;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   align-items: center;
   justify-content: center;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
   color: #6b7280;
   cursor: pointer;
@@ -542,7 +540,7 @@ const getSampleTableRowStyle = ({ row }) => {
 .view-button.is-active {
   background: #fff;
   color: #3562ec;
-  box-shadow: 0 1px 4px rgba(30, 55, 90, 0.12);
+  box-shadow: 0 2px 8px rgba(53, 98, 236, 0.16);
 }
 
 .view-icon {
@@ -571,9 +569,9 @@ const getSampleTableRowStyle = ({ row }) => {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
   overflow: auto;
-  padding-right: 4px;
+  padding-right: 2px;
 }
 
 .sample-table-wrap {
@@ -587,13 +585,15 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .sample-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
   padding: 12px;
-  border: 1px solid #ebeef5;
+  border: 1px solid transparent;
+  border-top: 3px solid transparent;
   border-radius: 12px;
-  background: #fff;
+  background: #f7f8fa;
   cursor: pointer;
   transition:
     border-color 0.2s ease,
@@ -602,9 +602,10 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .sample-card.is-active {
-  border-color: #c6d2ff;
-  background: #f7f9ff;
-  box-shadow: 0 2px 8px rgba(64, 97, 235, 0.08);
+  border-color: #3562ec;
+  border-top-color: #3562ec;
+  background: linear-gradient(180deg, #cad7ff 0%, #ffffff 100%);
+  box-shadow: 0 4px 3px rgba(53, 98, 236, 0.1);
 }
 
 .card-top,
@@ -625,15 +626,15 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .apply-no {
-  color: #303133;
-  font-size: 13px;
+  color: rgba(0, 0, 0, 0.9);
+  font-size: 14px;
   line-height: 22px;
 }
 
 .card-tag-group {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 16px;
 }
 
 .status-pill {
@@ -641,37 +642,42 @@ const getSampleTableRowStyle = ({ row }) => {
   height: 24px;
   align-items: center;
   justify-content: center;
-  padding: 0 10px;
-  border-radius: 12px;
-  background: #ecf5ff;
-  color: #409eff;
+  padding: 2px 8px;
+  border: 1px solid #c6f3d7;
+  border-radius: 999px;
+  background: #e3f9e9;
+  color: #2ba471;
   font-size: 12px;
   line-height: 20px;
 }
 
 .status-pill.success {
-  background: #f0f9eb;
+  border-color: #c6f3d7;
+  background: #e3f9e9;
   color: #67c23a;
 }
 
 .status-pill.warning {
-  background: #fff7e6;
-  color: #e6a23c;
+  border-color: #ffd9c2;
+  background: #fff1e9;
+  color: #e37318;
 }
 
 .status-pill.info {
-  background: #f4f4f5;
-  color: #909399;
+  border-color: #c6f3d7;
+  background: #e3f9e9;
+  color: #2ba471;
 }
 
 .status-pill.danger {
-  background: #fef0f0;
-  color: #f56c6c;
+  border-color: #ffd8d2;
+  background: #fff0ed;
+  color: #d54941;
 }
 
 .blood-type {
   flex-shrink: 0;
-  color: #303133;
+  color: rgba(0, 0, 0, 0.9);
   font-size: 14px;
   font-weight: 600;
   line-height: 22px;
@@ -689,7 +695,7 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .patient-name {
-  color: #303133;
+  color: rgba(0, 0, 0, 0.9);
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
@@ -698,20 +704,22 @@ const getSampleTableRowStyle = ({ row }) => {
 .patient-meta,
 .card-product,
 .card-footer {
-  color: #4b5563;
-  font-size: 13px;
-  line-height: 20px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 14px;
+  line-height: 22px;
 }
 
 .card-product {
-  color: #606266;
-  font-size: 13px;
+  color: rgba(0, 0, 0, 0.6);
+  font-size: 14px;
 }
 
 .card-footer {
   justify-content: space-between;
   gap: 0;
-  color: #606266;
+  padding-top: 8px;
+  border-top: 1px dashed #dcdcdc;
+  color: rgba(0, 0, 0, 0.6);
 }
 
 .footer-item {
@@ -720,8 +728,8 @@ const getSampleTableRowStyle = ({ row }) => {
   min-width: 0;
   flex: 1;
   flex-direction: column;
-  gap: 4px;
-  padding-right: 12px;
+  gap: 0;
+  padding-right: 18px;
 }
 
 .footer-item:not(:last-child)::after {
@@ -730,7 +738,7 @@ const getSampleTableRowStyle = ({ row }) => {
   right: 0;
   width: 1px;
   height: 36px;
-  background: #ebeef5;
+  background: #dcdcdc;
   content: "";
 }
 
@@ -741,9 +749,9 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .footer-label {
-  color: #909399;
+  color: rgba(0, 0, 0, 0.6);
   font-size: 12px;
-  line-height: 18px;
+  line-height: 20px;
 }
 
 .detail-panel {
@@ -752,56 +760,57 @@ const getSampleTableRowStyle = ({ row }) => {
   flex: 1;
   flex-direction: column;
   overflow: hidden;
-  padding: 8px 10px;
+  padding: 0;
   gap: 8px;
+  background: #fff;
 }
 
 .patient-card {
   flex-shrink: 0;
   overflow: hidden;
-  border: 1px solid #ebeef5;
+  border: 1px solid #e7e7e7;
   border-radius: 8px;
   background: #fff;
 }
 
 .patient-card-head {
-  padding: 8px 12px;
-  border-bottom: 1px solid #ebeef5;
-  background: #f7f9ff;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid #dcdcdc;
+  background: #f0f1fb;
   gap: 12px;
 }
 
 .patient-title {
   min-width: 0;
   flex: 1;
-  color: #1f2a37;
+  color: rgba(0, 0, 0, 0.9);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 22px;
 }
 
 .apply-time {
   flex-shrink: 0;
-  color: #1f2a37;
-  font-size: 13px;
-  line-height: 20px;
+  color: rgba(0, 0, 0, 0.8);
+  font-size: 14px;
+  line-height: 22px;
 }
 
 .patient-card-body {
-  flex-wrap: wrap;
-  gap: 20px;
-  padding: 12px 16px;
+  gap: 24px;
+  padding: 12px;
+  background: #f0f1fb;
 }
 
 .patient-base {
-  width: 240px;
+  width: 248px;
   flex-shrink: 0;
   gap: 12px;
 }
 
 .patient-avatar {
   flex-shrink: 0;
-  background: #dbe7ff;
+  background: linear-gradient(180deg, #d9e4ff 0%, #b7cbff 100%);
   color: #3562ec;
 }
 
@@ -809,20 +818,29 @@ const getSampleTableRowStyle = ({ row }) => {
   min-width: 0;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: 6px;
 }
 
 .patient-name-line {
-  color: #1f2a37;
-  font-size: 16px;
+  color: rgba(0, 0, 0, 0.9);
+  font-size: 18px;
   font-weight: 600;
-  line-height: 24px;
+  line-height: 26px;
 }
 
 .patient-demography {
-  color: #1f2a37;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(0, 0, 0, 0.8);
   font-size: 14px;
   line-height: 22px;
+}
+
+.demography-divider {
+  width: 1px;
+  height: 12px;
+  background: #c8cdd8;
 }
 
 .patient-grid {
@@ -830,27 +848,34 @@ const getSampleTableRowStyle = ({ row }) => {
   min-width: 0;
   flex: 1;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 10px 20px;
+  gap: 10px 18px;
 }
 
 .info-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   min-width: 0;
-  color: #1f2a37;
-  font-size: 13px;
-  line-height: 20px;
+  color: rgba(0, 0, 0, 0.9);
+  font-size: 14px;
+  line-height: 22px;
   white-space: nowrap;
 }
 
 .info-label {
-  color: #4b5563;
-  font-size: 12px;
-  line-height: 18px;
+  color: rgba(0, 0, 0, 0.8);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.blood-rhd-danger {
+  color: #d54941;
 }
 
 .detail-tabs {
   flex-shrink: 0;
-  padding: 0 8px;
-  border-bottom: 1px solid #ebeef5;
+  padding: 0;
+  border-bottom: 1px solid #e7e7e7;
   background: #fff;
 }
 
@@ -863,7 +888,7 @@ const getSampleTableRowStyle = ({ row }) => {
 .sample-panel :deep(.el-select__wrapper) {
   min-height: 32px;
   border-radius: 4px;
-  box-shadow: 0 0 0 1px #dcdfe6 inset;
+  box-shadow: 0 0 0 1px #dcdcdc inset;
 }
 
 .sample-panel :deep(.el-date-editor.el-input__wrapper) {
@@ -879,7 +904,12 @@ const getSampleTableRowStyle = ({ row }) => {
 .sample-panel :deep(.el-button) {
   height: 32px;
   padding: 8px 15px;
-  font-size: 13px;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+.apply-view-button {
+  min-width: 88px;
 }
 
 .sample-panel :deep(.el-input__inner),
@@ -891,8 +921,8 @@ const getSampleTableRowStyle = ({ row }) => {
 
 .sample-panel :deep(.el-range-input),
 .sample-panel :deep(.el-range-separator) {
-  font-size: 13px;
-  color: #1f2a37;
+  font-size: 14px;
+  color: rgba(0, 0, 0, 0.9);
 }
 
 .sample-panel :deep(.jzpx-week-filter-popper .el-select-dropdown__item) {
@@ -908,9 +938,9 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .detail-tabs :deep(.el-tabs__item) {
-  height: 36px;
-  padding: 0 16px;
-  color: #4b5563;
+  height: 44px;
+  padding: 0 14px;
+  color: rgba(0, 0, 0, 0.6);
   font-size: 14px;
   font-weight: 600;
 }
@@ -920,7 +950,7 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .detail-tabs :deep(.el-tabs__active-bar) {
-  height: 3px;
+  height: 2px;
   background: #3562ec;
 }
 </style>

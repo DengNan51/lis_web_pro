@@ -1,7 +1,7 @@
 <script setup>
 import { computed, ref } from "vue";
 import { ElMessageBox } from "element-plus";
-import { ArrowDown, Delete, Edit, Search } from "@element-plus/icons-vue";
+import { ArrowDown, Search } from "@element-plus/icons-vue";
 import CustomForm from "@/components/CustomForm/index.vue";
 
 const stockKeyword = ref("");
@@ -66,6 +66,19 @@ const bloodBagRows = ref([
     issueTime: "2026-12-12 13:40:00"
   }
 ]);
+
+// 表格状态标签按设计稿拆分颜色展示。
+const getStatusTagClass = (status) => {
+  if (["已审核", "已出库", "已发血", "已配血"].includes(status)) return "is-success";
+  if (["待配血", "待配血审核"].includes(status)) return "is-warning";
+  if (["取消审核", "撤销出库", "撤销发血"].includes(status)) return "is-danger";
+  return "";
+};
+
+// 出库状态存在多标签场景，统一拆分渲染。
+const getOutboundStatusList = (status) => {
+  return (status || "").split("、").filter(Boolean);
+};
 
 // 读取当前登录用户，发血人默认回显当前用户名。
 const getCurrentUser = () => {
@@ -230,18 +243,14 @@ const handleMoreCommand = (command) => {
   <section class="bag-section">
     <div class="section-toolbar">
       <div class="toolbar-actions flex gap-2">
-        <el-button size="small" circle class="icon-button" @click="handleBagEdit">
-          <el-icon><Edit /></el-icon>
-        </el-button>
-        <el-button size="small" class="icon-button delete-button" circle>
-          <el-icon><Delete /></el-icon>
-        </el-button>
+        <el-button size="small" type="primary" @click="handleBagEdit">编辑</el-button>
         <el-button size="small" type="primary" :disabled="!isBagEditing" @click="handleBagSave">保存</el-button>
+        <el-button size="small" class="danger-button">删除</el-button>
         <span class="toolbar-divider"></span>
         <el-button size="small" type="primary" @click="handleConfirmMatch">确认配血</el-button>
         <el-button size="small" type="primary">审核</el-button>
-        <el-button size="small" class="success-button">出库</el-button>
-        <el-button size="small" class="success-button" @click="handleOpenIssueDialog">出库并发血</el-button>
+        <el-button size="small" type="primary">出库</el-button>
+        <el-button size="small" class="issue-button" @click="handleOpenIssueDialog">出库并发血</el-button>
         <el-dropdown trigger="click" @command="handleMoreCommand">
           <el-button size="small" class="more-button">
             <span>更多</span>
@@ -256,9 +265,9 @@ const handleMoreCommand = (command) => {
           </template>
         </el-dropdown>
         <span class="toolbar-divider"></span>
-        <el-button size="small">发血单打印</el-button>
-        <el-button size="small">条码打印</el-button>
-        <el-button size="small" type="primary">库存</el-button>
+        <el-button size="small" class="plain-button">发血单打印</el-button>
+        <el-button size="small" class="plain-button">条码打印</el-button>
+        <span class="toolbar-help">?</span>
       </div>
       <div class="toolbar-right">
         <el-input v-model="stockKeyword" placeholder="请输入或扫描血袋号" clearable>
@@ -266,14 +275,27 @@ const handleMoreCommand = (command) => {
             <el-icon><Search /></el-icon>
           </template>
         </el-input>
+        <el-button size="small" type="primary">库存</el-button>
       </div>
     </div>
 
     <div class="table-wrapper">
       <el-table :data="bloodBagRows" size="small" border height="100%">
         <el-table-column type="index" label="序号" width="64" align="center" fixed="left" />
-        <el-table-column prop="status" label="审核状态" min-width="110" fixed="left" />
-        <el-table-column prop="outboundStatus" label="出库状态" min-width="150" fixed="left" />
+        <el-table-column label="审核状态" min-width="110" fixed="left">
+          <template #default="{ row }">
+            <span class="table-status-tag" :class="getStatusTagClass(row.status)">{{ row.status }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="出库状态" min-width="170" fixed="left">
+          <template #default="{ row }">
+            <div class="table-status-group">
+              <span v-for="item in getOutboundStatusList(row.outboundStatus)" :key="item" class="table-status-tag" :class="getStatusTagClass(item)">
+                {{ item }}
+              </span>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column prop="bloodBagNo" label="血袋号" min-width="160" />
         <el-table-column prop="abo" label="ABO" width="92" align="center" />
         <el-table-column prop="rhd" label="RhD" width="92" align="center" />
@@ -346,7 +368,7 @@ const handleMoreCommand = (command) => {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  border: 1px solid #ebeef5;
+  border: 1px solid #e7e7e7;
   border-radius: 8px;
   background: #fff;
 }
@@ -362,12 +384,13 @@ const handleMoreCommand = (command) => {
   flex-shrink: 0;
   justify-content: space-between;
   gap: 12px;
-  padding: 8px 10px;
-  border-bottom: 1px solid #ebeef5;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e7e7e7;
 }
 
 .toolbar-actions {
   align-items: center;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
@@ -376,17 +399,11 @@ const handleMoreCommand = (command) => {
   margin-left: auto;
 }
 
-.icon-button {
-  width: 32px;
-  min-width: 32px;
-  padding: 0;
-}
-
 .toolbar-divider {
   width: 1px;
   height: 24px;
-  margin: 0 2px;
-  background: #dcdfe6;
+  margin: 0 4px;
+  background: #d9dce3;
 }
 
 .table-wrapper {
@@ -394,22 +411,77 @@ const handleMoreCommand = (command) => {
   flex: 1;
 }
 
-.delete-button {
-  color: #f56c6c;
+.table-status-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.success-button {
+.table-status-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 8px;
+  border: 1px solid #c6f3d7;
+  border-radius: 999px;
+  background: #e3f9e9;
+  color: #2ba471;
+  font-size: 12px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.table-status-tag.is-warning {
+  border-color: #ffd9c2;
+  background: #fff1e9;
+  color: #e37318;
+}
+
+.table-status-tag.is-danger {
+  border-color: #ffd8d2;
+  background: #fff0ed;
+  color: #d54941;
+}
+
+.danger-button {
+  color: #d54941;
+  border-color: #d54941;
+  background: #fff;
+}
+
+.issue-button {
   color: #fff;
   background: #31c26a;
   border-color: #31c26a;
 }
 
 .more-button {
-  color: #f56c6c;
+  color: rgba(0, 0, 0, 0.9);
+  border-color: rgba(0, 0, 0, 0.6);
+  background: #fff;
+}
+
+.plain-button {
+  color: rgba(0, 0, 0, 0.9);
+  border-color: rgba(0, 0, 0, 0.6);
+  background: #fff;
 }
 
 .toolbar-right :deep(.el-input) {
   width: 186px;
+}
+
+.toolbar-help {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #3562ec;
+  border-radius: 50%;
+  color: #3562ec;
+  font-size: 14px;
+  line-height: 20px;
 }
 
 .more-icon {
@@ -434,5 +506,68 @@ const handleMoreCommand = (command) => {
 
 .issue-form :deep(.el-date-editor.el-input__wrapper) {
   width: 100%;
+}
+
+.section-toolbar :deep(.el-button) {
+  height: 32px;
+  padding: 5px 16px;
+  border-radius: 4px;
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.section-toolbar :deep(.el-button--primary) {
+  background: #3562ec;
+  border-color: #3562ec;
+}
+
+.section-toolbar :deep(.el-button--primary.is-disabled) {
+  color: rgba(255, 255, 255, 0.9);
+  background: #9fb5f7;
+  border-color: #9fb5f7;
+}
+
+.toolbar-right :deep(.el-input__wrapper) {
+  min-height: 32px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #e7e7e7 inset;
+}
+
+.toolbar-right :deep(.el-input__inner) {
+  font-size: 14px;
+}
+
+.bag-section :deep(.el-table) {
+  color: #303133;
+  font-size: 14px;
+}
+
+.bag-section :deep(.el-table th.el-table__cell) {
+  height: 40px;
+  padding: 0;
+  background: #f7f9ff;
+  color: #303133;
+  font-weight: 500;
+}
+
+.bag-section :deep(.el-table td.el-table__cell) {
+  height: 40px;
+  padding: 0 8px;
+}
+
+.bag-section :deep(.el-table--border::before),
+.bag-section :deep(.el-table__inner-wrapper::before) {
+  background: #e7e7e7;
+}
+
+.bag-section :deep(.el-table td.el-table__cell),
+.bag-section :deep(.el-table th.el-table__cell.is-leaf) {
+  border-right: 1px solid #e7e7e7;
+  border-bottom: 1px solid #e7e7e7;
+}
+
+.bag-section :deep(.el-input__inner),
+.bag-section :deep(.el-select__selected-item) {
+  font-size: 14px;
 }
 </style>
