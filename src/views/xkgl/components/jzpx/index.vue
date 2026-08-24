@@ -424,7 +424,7 @@ const getSampleTableRowStyle = ({ row }) => {
   display: flex;
   width: 100%;
   height: 100%;
-  min-width: 1480px;
+  //min-width: 1480px;
   overflow: hidden;
   background: #f4f6fa;
 }
@@ -658,6 +658,7 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .patient-card-body {
+  flex-wrap: wrap;
   gap: 20px;
   padding: 14px 18px;
 }
@@ -698,7 +699,7 @@ const getSampleTableRowStyle = ({ row }) => {
   display: grid;
   min-width: 0;
   flex: 1;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 12px 24px;
 }
 
