@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from "vue";
-import { Calendar, Grid, List, UserFilled } from "@element-plus/icons-vue";
+import { Grid, List, UserFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import JzpxChargeTab from "./components/JzpxChargeTab.vue";
 import JzpxCheckTab from "./components/JzpxCheckTab.vue";
@@ -12,6 +12,7 @@ const cardView = ref("grid");
 const weekFilter = ref("近一周");
 const statusFilter = ref("全部");
 const keyword = ref("");
+const dateRange = ref(["2025-09-09", "2025-09-16"]);
 
 const tabList = ref([
   { label: "复检结果(ABO)", value: "abo", component: JzpxReviewAboTab },
@@ -38,6 +39,11 @@ const sampleList = ref([
     patientInfo: {
       title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
       applyTime: "2026-12-12 12:00:00",
+      applyType: "备血",
+      applyDoctor: "张医生",
+      transfusionPurpose: "术前备血",
+      diagnosis: "消化道出血",
+      applyCreatedTime: "2026-12-12 10:30:00",
       patientName: "迪丽热巴·迪力木拉提",
       gender: "女",
       age: "30岁",
@@ -70,6 +76,11 @@ const sampleList = ref([
     patientInfo: {
       title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
       applyTime: "2026-12-12 13:30:00",
+      applyType: "备血",
+      applyDoctor: "张医生",
+      transfusionPurpose: "术前备血",
+      diagnosis: "消化道出血",
+      applyCreatedTime: "2026-12-12 11:00:00",
       patientName: "迪丽热巴·迪力木拉提",
       gender: "女",
       age: "30岁",
@@ -102,6 +113,11 @@ const sampleList = ref([
     patientInfo: {
       title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
       applyTime: "2026-12-12 09:20:00",
+      applyType: "备血",
+      applyDoctor: "张医生",
+      transfusionPurpose: "术前备血",
+      diagnosis: "消化道出血",
+      applyCreatedTime: "2026-12-12 08:40:00",
       patientName: "迪丽热巴·迪力木拉提",
       gender: "女",
       age: "30岁",
@@ -134,6 +150,11 @@ const sampleList = ref([
     patientInfo: {
       title: "去白细胞悬浮红细胞 2U; 病毒灭活冰冻血浆 400ML",
       applyTime: "2026-12-12 08:10:00",
+      applyType: "备血",
+      applyDoctor: "张医生",
+      transfusionPurpose: "术前备血",
+      diagnosis: "消化道出血",
+      applyCreatedTime: "2026-12-12 07:40:00",
       patientName: "迪丽热巴·迪力木拉提",
       gender: "女",
       age: "30岁",
@@ -166,19 +187,70 @@ const visibleSampleList = computed(() => {
   });
 });
 
+// 拆分血型字段，生成 ABO 和 RhD 两列展示值。
+const getBloodTypeParts = (bloodType) => {
+  const [abo = "", rhd = ""] = (bloodType || "").split("/");
+  return { abo, rhd };
+};
+
+// 列表视图表格数据单独映射，避免影响左侧卡片展示结构。
+const sampleTableData = computed(() => visibleSampleList.value.map((item, index) => {
+  const patientInfo = item.patientInfo || {};
+  const bloodTypeInfo = getBloodTypeParts(patientInfo.bloodType || item.bloodType);
+
+  return {
+    ...item,
+    serialNo: index + 1,
+    status: item.status,
+    patientName: item.patientName,
+    gender: item.gender,
+    age: item.age,
+    applyType: patientInfo.applyType,
+    productName: item.productName,
+    abo: bloodTypeInfo.abo,
+    rhd: bloodTypeInfo.rhd,
+    antibody: patientInfo.antibody,
+    applyTime: patientInfo.applyTime,
+    applyDoctor: patientInfo.applyDoctor,
+    applyDepartment: patientInfo.department,
+    codeNo: patientInfo.codeNo || item.codeNo,
+    collectUser: patientInfo.collectUser || item.collectUser,
+    collectTime: patientInfo.collectTime || item.collectTime,
+    hospitalNo: patientInfo.hospitalNo,
+    ward: patientInfo.ward,
+    bedNo: patientInfo.bedNo,
+    applyNo: patientInfo.applyNo || item.applyNo,
+    transfusionPurpose: patientInfo.transfusionPurpose,
+    diagnosis: patientInfo.diagnosis,
+    applyCreatedTime: patientInfo.applyCreatedTime
+  };
+}));
+
 // 列表视图直接复用左侧样本数据，统一映射为表格列。
 const sampleTableColumns = ref([
-  { prop: "applyNo", label: "申请单号", minWidth: 180 },
-  { prop: "urgent", label: "紧急", width: 70, format: (row) => (row.urgent ? "是" : "") },
-  { prop: "patientName", label: "姓名", minWidth: 160 },
+  { prop: "serialNo", label: "序号", width: 60, fixed: "left" },
+  { prop: "status", label: "状态", width: 90, fixed: "left" },
+  { prop: "patientName", label: "姓名", minWidth: 160, fixed: "left" },
   { prop: "gender", label: "性别", width: 70 },
   { prop: "age", label: "年龄", width: 90 },
-  { prop: "bloodType", label: "血型", width: 110 },
-  { prop: "productName", label: "血液成分", minWidth: 260 },
+  { prop: "applyType", label: "申请类型", width: 100 },
+  { prop: "productName", label: "血液品种", minWidth: 260 },
+  { prop: "abo", label: "ABO", width: 80 },
+  { prop: "rhd", label: "RhD", width: 80 },
+  { prop: "antibody", label: "抗筛", width: 80 },
+  { prop: "applyTime", label: "拟用血时间", minWidth: 170 },
+  { prop: "applyDoctor", label: "申请医生", width: 100 },
+  { prop: "applyDepartment", label: "申请科室", minWidth: 140 },
   { prop: "codeNo", label: "条码号", minWidth: 120 },
   { prop: "collectUser", label: "采样人", width: 90 },
   { prop: "collectTime", label: "采样时间", minWidth: 170 },
-  { prop: "status", label: "状态", width: 90 }
+  { prop: "hospitalNo", label: "住院号", minWidth: 150 },
+  { prop: "ward", label: "病区", minWidth: 150 },
+  { prop: "bedNo", label: "床号", width: 80 },
+  { prop: "applyNo", label: "申请单号", minWidth: 180 },
+  { prop: "transfusionPurpose", label: "输血目的", minWidth: 120 },
+  { prop: "diagnosis", label: "临床诊断", minWidth: 160 },
+  { prop: "applyCreatedTime", label: "申请时间", minWidth: 170 }
 ]);
 
 // 当前页签统一通过 component 动态组件渲染。
@@ -239,14 +311,13 @@ const getSampleTableRowStyle = ({ row }) => {
       </div>
 
       <div class="sample-filter-bar">
-        <el-select v-model="weekFilter" class="filter-select">
+        <el-select v-model="weekFilter" class="filter-select" popper-class="jzpx-week-filter-popper">
           <el-option label="近一周" value="近一周" />
           <el-option label="近一月" value="近一月" />
+          <el-option label="近半年" value="近半年" />
+          <el-option label="自定义" value="自定义" />
         </el-select>
-        <div class="date-display">
-          <span>2025/09/09 - 2025/09/16</span>
-          <el-icon><Calendar /></el-icon>
-        </div>
+        <el-date-picker v-model="dateRange" class="date-display" type="daterange" range-separator=" - " start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" />
       </div>
 
       <div class="sample-search-bar">
@@ -296,7 +367,7 @@ const getSampleTableRowStyle = ({ row }) => {
         <ShowTable
           class="sample-table"
           :columns="sampleTableColumns"
-          :data="visibleSampleList"
+          :data="sampleTableData"
           :pagination-is-show="false"
           :index-type="false"
           :border="false"
@@ -431,18 +502,8 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .date-display {
-  display: flex;
   min-width: 0;
   flex: 1;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 14px;
-  border: 1px solid #d9dce3;
-  border-radius: 6px;
-  background: #fff;
-  color: #1f2a37;
-  font-size: 14px;
-  line-height: 38px;
 }
 
 .search-input {
@@ -673,6 +734,11 @@ const getSampleTableRowStyle = ({ row }) => {
   box-shadow: 0 0 0 1px #d9dce3 inset;
 }
 
+.sample-panel :deep(.el-date-editor.el-input__wrapper) {
+  width: 100%;
+  padding: 0 14px;
+}
+
 .detail-panel :deep(.el-button) {
   margin-left: 0;
 }
@@ -688,6 +754,16 @@ const getSampleTableRowStyle = ({ row }) => {
 .sample-panel :deep(.el-select__selected-item),
 .detail-panel :deep(.el-input__inner),
 .detail-panel :deep(.el-select__selected-item) {
+  font-size: 13px;
+}
+
+.sample-panel :deep(.el-range-input),
+.sample-panel :deep(.el-range-separator) {
+  font-size: 13px;
+  color: #1f2a37;
+}
+
+.sample-panel :deep(.jzpx-week-filter-popper .el-select-dropdown__item) {
   font-size: 13px;
 }
 
