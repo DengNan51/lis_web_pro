@@ -261,7 +261,7 @@ const handleMoreCommand = (command) => {
         <el-button size="small" type="primary">库存</el-button>
       </div>
       <div class="toolbar-right">
-        <el-input v-model="stockKeyword" size="small" placeholder="请输入或扫描血袋号" clearable>
+        <el-input v-model="stockKeyword" placeholder="请输入或扫描血袋号" clearable>
           <template #suffix>
             <el-icon><Search /></el-icon>
           </template>
