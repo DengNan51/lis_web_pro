@@ -425,9 +425,12 @@ const getSampleTableRowStyle = ({ row }) => {
           <div class="card-patient-row">
             <div class="patient-left">
               <div class="patient-name">{{ item.patientName }}</div>
-              <div class="patient-meta">{{ item.gender }} {{ item.age }}</div>
+              <div class="patient-meta">{{ item.gender }} | {{ item.age }}</div>
             </div>
-            <div class="blood-type">{{ item.bloodType }}</div>
+            <div class="blood-type">
+              <span>{{ getBloodTypeParts(item.bloodType).abo }}/</span>
+              <span :class="{ 'blood-rhd-danger': getBloodTypeParts(item.bloodType).rhd == '阴性' }">{{ getBloodTypeParts(item.bloodType).rhd }}</span>
+            </div>
           </div>
 
           <div class="card-product">{{ item.productName }}</div>
@@ -737,7 +740,9 @@ const getSampleTableRowStyle = ({ row }) => {
 .blood-type {
   flex-shrink: 0;
   color: rgba(0, 0, 0, 0.9);
+  font-family: "PingFang SC";
   font-size: 14px;
+  font-style: normal;
   font-weight: 600;
   line-height: 22px;
 }
