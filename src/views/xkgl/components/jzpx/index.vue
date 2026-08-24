@@ -1,12 +1,14 @@
 <script setup>
 import { computed, ref } from "vue";
-import { Grid, List, UserFilled } from "@element-plus/icons-vue";
+import { UserFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import JzpxChargeTab from "./components/JzpxChargeTab.vue";
 import JzpxBloodBagSection from "./components/JzpxBloodBagSection.vue";
 import JzpxCheckTab from "./components/JzpxCheckTab.vue";
 import JzpxIssueTab from "./components/JzpxIssueTab.vue";
 import JzpxReviewAboTab from "./components/JzpxReviewAboTab.vue";
+import gridIcon from "./icons/grid.svg";
+import listIcon from "./icons/list.svg";
 
 const activeTab = ref("abo");
 const cardView = ref("grid");
@@ -274,13 +276,6 @@ const handleTabChange = (name) => {
   activeTab.value = name;
 };
 
-// 统一渲染左侧状态标签颜色。
-const getStatusTagType = (type) => {
-  if (type == "success") return "success";
-  if (type == "warning") return "warning";
-  return "info";
-};
-
 // 表格视图按当前选中样本高亮行，保持和卡片选中态一致。
 const getSampleTableRowStyle = ({ row }) => {
   if (row.id == selectedSampleId.value) {
@@ -301,14 +296,14 @@ const getSampleTableRowStyle = ({ row }) => {
       <div class="sample-header">
         <div class="sample-title-row">
           <div class="sample-title">配血样本列表</div>
-          <el-icon class="title-icon"><List /></el-icon>
+          <img class="title-icon-image" :src="listIcon" alt="" />
         </div>
         <div class="view-switch">
           <button class="view-button" :class="{ 'is-active': cardView == 'grid' }" @click="cardView = 'grid'">
-            <el-icon><Grid /></el-icon>
+            <img class="view-icon" :src="gridIcon" alt="" />
           </button>
           <button class="view-button" :class="{ 'is-active': cardView == 'list' }" @click="cardView = 'list'">
-            <el-icon><List /></el-icon>
+            <img class="view-icon" :src="listIcon" alt="" />
           </button>
         </div>
       </div>
@@ -344,33 +339,38 @@ const getSampleTableRowStyle = ({ row }) => {
       </div>
 
       <div v-if="cardView == 'grid'" class="sample-list">
-        <div
-          v-for="item in visibleSampleList"
-          :key="item.id"
-          class="sample-card"
-          :class="{ 'is-active': item.id == selectedSampleId }"
-          @click="handleSelectSample(item.id)"
-        >
+        <div v-for="item in visibleSampleList" :key="item.id" class="sample-card" :class="{ 'is-active': item.id == selectedSampleId }" @click="handleSelectSample(item.id)">
           <div class="card-top">
-            <div class="apply-no">
-              <span>申请单号:{{ item.applyNo }}</span>
-              <span v-if="item.urgent" class="urgent-text">紧急</span>
+            <div class="apply-no">申请单号:{{ item.applyNo }}</div>
+            <div class="card-tag-group">
+              <span v-if="item.urgent" class="status-pill danger">紧急</span>
+              <span class="status-pill" :class="item.statusType">{{ item.status }}</span>
             </div>
-            <div class="blood-type">{{ item.bloodType }}</div>
           </div>
 
           <div class="card-patient-row">
-            <div class="patient-name">{{ item.patientName }}</div>
-            <div class="patient-meta">{{ item.gender }} | {{ item.age }}</div>
-            <el-tag :type="getStatusTagType(item.statusType)" effect="light" round>{{ item.status }}</el-tag>
+            <div class="patient-left">
+              <div class="patient-name">{{ item.patientName }}</div>
+              <div class="patient-meta">{{ item.gender }} {{ item.age }}</div>
+            </div>
+            <div class="blood-type">{{ item.bloodType }}</div>
           </div>
 
           <div class="card-product">{{ item.productName }}</div>
 
           <div class="card-footer">
-            <span>条码号:{{ item.codeNo }}</span>
-            <span>采样人:{{ item.collectUser }}</span>
-            <span>采样时间:{{ item.collectTime }}</span>
+            <div class="footer-item">
+              <span class="footer-label">条码号</span>
+              <span>{{ item.codeNo }}</span>
+            </div>
+            <div class="footer-item">
+              <span class="footer-label">采样人</span>
+              <span>{{ item.collectUser }}</span>
+            </div>
+            <div class="footer-item is-time">
+              <span class="footer-label">采样时间</span>
+              <span>{{ item.collectTime }}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -399,54 +399,56 @@ const getSampleTableRowStyle = ({ row }) => {
         </div>
 
         <div class="patient-card-body">
-          <div class="patient-base">
-            <el-avatar :size="64" class="patient-avatar" :icon="UserFilled" />
-            <div class="patient-main-info">
-              <div class="patient-name-line">{{ currentSample.patientInfo.patientName }}</div>
-              <div class="patient-demography">{{ currentSample.patientInfo.gender }} | {{ currentSample.patientInfo.age }}</div>
+          <div class="patient-overview">
+            <div class="patient-base">
+              <el-avatar :size="64" class="patient-avatar" :icon="UserFilled" />
+              <div class="patient-main-info">
+                <div class="patient-name-line">{{ currentSample.patientInfo.patientName }}</div>
+                <div class="patient-demography">{{ currentSample.patientInfo.gender }} {{ currentSample.patientInfo.age }}</div>
+              </div>
             </div>
-          </div>
 
-          <div class="patient-grid">
-            <div class="info-item">
-              <span class="info-label">血型:</span>
-              <span>{{ currentSample.patientInfo.bloodType }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">抗筛:</span>
-              <span>{{ currentSample.patientInfo.antibody }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">科室:</span>
-              <span>{{ currentSample.patientInfo.department }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">病区:</span>
-              <span>{{ currentSample.patientInfo.ward }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">住院号:</span>
-              <span>{{ currentSample.patientInfo.hospitalNo }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">申请单号:</span>
-              <span>{{ currentSample.patientInfo.applyNo }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">条码号:</span>
-              <span>{{ currentSample.patientInfo.codeNo }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">床号:</span>
-              <span>{{ currentSample.patientInfo.bedNo }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">采样人:</span>
-              <span>{{ currentSample.patientInfo.collectUser }}</span>
-            </div>
-            <div class="info-item">
-              <span class="info-label">采样时间:</span>
-              <span>{{ currentSample.patientInfo.collectTime }}</span>
+            <div class="patient-grid">
+              <div class="info-item">
+                <span class="info-label">血型：</span>
+                <span>{{ currentSample.patientInfo.bloodType }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">科室：</span>
+                <span>{{ currentSample.patientInfo.department }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">住院号：</span>
+                <span>{{ currentSample.patientInfo.hospitalNo }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">条码号：</span>
+                <span>{{ currentSample.patientInfo.codeNo }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">抗筛：</span>
+                <span>{{ currentSample.patientInfo.antibody }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">病区：</span>
+                <span>{{ currentSample.patientInfo.ward }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">申请单号：</span>
+                <span>{{ currentSample.patientInfo.applyNo }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">床号：</span>
+                <span>{{ currentSample.patientInfo.bedNo }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">采样人：</span>
+                <span>{{ currentSample.patientInfo.collectUser }}</span>
+              </div>
+              <div class="info-item">
+                <span class="info-label">采样时间：</span>
+                <span>{{ currentSample.patientInfo.collectTime }}</span>
+              </div>
             </div>
           </div>
         </div>
@@ -468,19 +470,18 @@ const getSampleTableRowStyle = ({ row }) => {
   display: flex;
   width: 100%;
   height: 100%;
-  //min-width: 1480px;
   overflow: hidden;
-  background: #f4f6fa;
+  background: #fff;
 }
 
 .sample-panel {
   display: flex;
-  width: 450px;
-  min-width: 450px;
+  width: 388px;
+  min-width: 388px;
   flex-direction: column;
   gap: 12px;
-  padding: 8px;
-  border-right: 1px solid #e5e7eb;
+  padding: 12px;
+  border-right: 1px solid #ebedf0;
   background: #fff;
 }
 
@@ -501,7 +502,7 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .sample-title {
-  color: #1f2a37;
+  color: #303133;
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
@@ -512,19 +513,25 @@ const getSampleTableRowStyle = ({ row }) => {
   font-size: 16px;
 }
 
+.title-icon-image {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
 .view-switch {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px;
+  gap: 4px;
+  padding: 3px;
   border-radius: 8px;
-  background: #f4f6fa;
+  background: #f5f7fa;
 }
 
 .view-button {
   display: flex;
-  width: 34px;
-  height: 34px;
+  width: 30px;
+  height: 30px;
   align-items: center;
   justify-content: center;
   border: 0;
@@ -540,8 +547,14 @@ const getSampleTableRowStyle = ({ row }) => {
   box-shadow: 0 1px 4px rgba(30, 55, 90, 0.12);
 }
 
+.view-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
 .filter-select {
-  width: 144px;
+  width: 109px;
   flex-shrink: 0;
 }
 
@@ -560,7 +573,7 @@ const getSampleTableRowStyle = ({ row }) => {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   overflow: auto;
   padding-right: 4px;
 }
@@ -579,10 +592,10 @@ const getSampleTableRowStyle = ({ row }) => {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 14px 14px;
-  border: 1px solid #e5e9f0;
+  padding: 12px;
+  border: 1px solid #ebeef5;
   border-radius: 12px;
-  background: #f8fafc;
+  background: #fff;
   cursor: pointer;
   transition:
     border-color 0.2s ease,
@@ -591,13 +604,14 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .sample-card.is-active {
-  border-color: #b8cbff;
-  background: #eef4ff;
-  box-shadow: 0 4px 12px rgba(53, 98, 236, 0.08);
+  border-color: #c6d2ff;
+  background: #f7f9ff;
+  box-shadow: 0 2px 8px rgba(64, 97, 235, 0.08);
 }
 
 .card-top,
 .card-patient-row,
+.patient-left,
 .card-footer,
 .patient-card-head,
 .patient-card-body,
@@ -613,31 +627,71 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .apply-no {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: #1f2a37;
-  font-size: 14px;
+  color: #303133;
+  font-size: 13px;
   line-height: 22px;
 }
 
-.urgent-text {
-  color: #ef4444;
+.card-tag-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.status-pill {
+  display: inline-flex;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border-radius: 12px;
+  background: #ecf5ff;
+  color: #409eff;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.status-pill.success {
+  background: #f0f9eb;
+  color: #67c23a;
+}
+
+.status-pill.warning {
+  background: #fff7e6;
+  color: #e6a23c;
+}
+
+.status-pill.info {
+  background: #f4f4f5;
+  color: #909399;
+}
+
+.status-pill.danger {
+  background: #fef0f0;
+  color: #f56c6c;
 }
 
 .blood-type {
   flex-shrink: 0;
-  color: #1f2a37;
+  color: #303133;
   font-size: 14px;
+  font-weight: 600;
   line-height: 22px;
 }
 
 .card-patient-row {
-  gap: 10px;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.patient-left {
+  min-width: 0;
+  flex: 1;
+  gap: 6px;
 }
 
 .patient-name {
-  color: #1f2a37;
+  color: #303133;
   font-size: 16px;
   font-weight: 600;
   line-height: 24px;
@@ -652,14 +706,46 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .card-product {
-  color: #1f2a37;
-  font-size: 14px;
+  color: #606266;
+  font-size: 13px;
 }
 
 .card-footer {
-  flex-wrap: wrap;
-  gap: 16px;
-  color: #6b7280;
+  justify-content: space-between;
+  gap: 0;
+  color: #606266;
+}
+
+.footer-item {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  padding-right: 12px;
+}
+
+.footer-item:not(:last-child)::after {
+  position: absolute;
+  top: 2px;
+  right: 0;
+  width: 1px;
+  height: 36px;
+  background: #ebeef5;
+  content: "";
+}
+
+.footer-item.is-time {
+  flex: 1.4;
+  padding-right: 0;
+  padding-left: 12px;
+}
+
+.footer-label {
+  color: #909399;
+  font-size: 12px;
+  line-height: 18px;
 }
 
 .detail-panel {
@@ -668,23 +754,29 @@ const getSampleTableRowStyle = ({ row }) => {
   flex: 1;
   flex-direction: column;
   overflow: hidden;
-  padding: 8px;
+  padding: 8px 10px;
   gap: 8px;
 }
 
 .patient-card {
   flex-shrink: 0;
   overflow: hidden;
-  border: 1px solid #e5e9f0;
+  border: 1px solid #ebeef5;
   border-radius: 8px;
   background: #fff;
-  box-shadow: 0 2px 8px rgba(30, 55, 90, 0.04);
+}
+
+.patient-overview {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 20px;
 }
 
 .patient-card-head {
-  padding: 10px 12px;
-  border-bottom: 1px solid #dbe3f0;
-  background: #edf3ff;
+  padding: 8px 12px;
+  border-bottom: 1px solid #ebeef5;
+  background: #f7f9ff;
   gap: 12px;
 }
 
@@ -705,13 +797,13 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .patient-card-body {
-  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 20px;
-  padding: 14px 18px;
+  padding: 12px 16px;
 }
 
 .patient-base {
-  width: 240px;
+  width: 220px;
   flex-shrink: 0;
   gap: 12px;
 }
@@ -746,8 +838,8 @@ const getSampleTableRowStyle = ({ row }) => {
   display: grid;
   min-width: 0;
   flex: 1;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px 24px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px 28px;
 }
 
 .info-item {
@@ -755,6 +847,7 @@ const getSampleTableRowStyle = ({ row }) => {
   color: #1f2a37;
   font-size: 13px;
   line-height: 20px;
+  white-space: nowrap;
 }
 
 .info-label {
@@ -766,7 +859,7 @@ const getSampleTableRowStyle = ({ row }) => {
 .detail-tabs {
   flex-shrink: 0;
   padding: 0 8px;
-  border-bottom: 1px solid #e5e7eb;
+  border-bottom: 1px solid #ebeef5;
   background: #fff;
 }
 
@@ -778,8 +871,8 @@ const getSampleTableRowStyle = ({ row }) => {
 .sample-panel :deep(.el-input__wrapper),
 .sample-panel :deep(.el-select__wrapper) {
   min-height: 32px;
-  border-radius: 6px;
-  box-shadow: 0 0 0 1px #d9dce3 inset;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #dcdfe6 inset;
 }
 
 .sample-panel :deep(.el-date-editor.el-input__wrapper) {
@@ -824,8 +917,8 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .detail-tabs :deep(.el-tabs__item) {
-  height: 40px;
-  padding: 0 20px;
+  height: 36px;
+  padding: 0 16px;
   color: #4b5563;
   font-size: 14px;
   font-weight: 600;

@@ -30,7 +30,6 @@ const handleReviewSave = () => {
           <el-button size="small" type="primary" :disabled="!isReviewEditing" @click="handleReviewSave">保存</el-button>
         </div>
         <div class="toolbar-right">
-          <span class="warning-text">当前患者输血申请单未关联样本,请先接收样本</span>
           <el-input v-model="receiveCode" size="small" class="toolbar-input" placeholder="请输入/扫描条码号" clearable />
           <el-button size="small" type="primary">样本接收</el-button>
           <el-button size="small" class="reject-button">拒收</el-button>
@@ -76,10 +75,9 @@ const handleReviewSave = () => {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  border: 1px solid #e5e9f0;
+  border: 1px solid #ebeef5;
   border-radius: 8px;
   background: #fff;
-  box-shadow: 0 2px 8px rgba(30, 55, 90, 0.04);
 }
 
 .section-toolbar,
@@ -93,23 +91,17 @@ const handleReviewSave = () => {
   flex-shrink: 0;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 12px;
+  padding: 8px 10px;
 }
 
 .toolbar-right {
   justify-content: flex-end;
-  gap: 12px;
+  gap: 8px;
   flex-wrap: wrap;
 }
 
-.warning-text {
-  color: #f97316;
-  font-size: 13px;
-  line-height: 20px;
-}
-
 .toolbar-input {
-  width: 300px;
+  width: 248px;
 }
 
 .table-wrapper {
@@ -127,27 +119,7 @@ const handleReviewSave = () => {
 :deep(.el-input__wrapper),
 :deep(.el-select__wrapper) {
   min-height: 32px;
-  border-radius: 6px;
-  box-shadow: 0 0 0 1px #d9dce3 inset;
-}
-
-:deep(.el-button) {
-  margin-left: 0;
-}
-
-:deep(.el-table__header th) {
-  height: 36px;
-  color: #526173;
-  background: #f7f9fc;
-  font-weight: 600;
-}
-
-:deep(.el-table__cell) {
-  height: 36px;
-}
-
-:deep(.el-table .cell) {
-  font-size: 13px;
-  line-height: 20px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #dcdfe6 inset;
 }
 </style>

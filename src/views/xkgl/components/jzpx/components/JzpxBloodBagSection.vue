@@ -230,13 +230,14 @@ const handleMoreCommand = (command) => {
   <section class="bag-section">
     <div class="section-toolbar">
       <div class="toolbar-actions flex gap-2">
-        <el-button size="small" circle @click="handleBagEdit">
+        <el-button size="small" circle class="icon-button" @click="handleBagEdit">
           <el-icon><Edit /></el-icon>
         </el-button>
-        <el-button size="small" class="delete-button" circle>
+        <el-button size="small" class="icon-button delete-button" circle>
           <el-icon><Delete /></el-icon>
         </el-button>
         <el-button size="small" type="primary" :disabled="!isBagEditing" @click="handleBagSave">保存</el-button>
+        <span class="toolbar-divider"></span>
         <el-button size="small" type="primary" @click="handleConfirmMatch">确认配血</el-button>
         <el-button size="small" type="primary">审核</el-button>
         <el-button size="small" class="success-button">出库</el-button>
@@ -254,6 +255,7 @@ const handleMoreCommand = (command) => {
             </el-dropdown-menu>
           </template>
         </el-dropdown>
+        <span class="toolbar-divider"></span>
         <el-button size="small">发血单打印</el-button>
         <el-button size="small">条码打印</el-button>
         <el-button size="small" type="primary">库存</el-button>
@@ -344,10 +346,9 @@ const handleMoreCommand = (command) => {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  border: 1px solid #e5e9f0;
+  border: 1px solid #ebeef5;
   border-radius: 8px;
   background: #fff;
-  box-shadow: 0 2px 8px rgba(30, 55, 90, 0.04);
 }
 
 .section-toolbar,
@@ -361,17 +362,31 @@ const handleMoreCommand = (command) => {
   flex-shrink: 0;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 12px;
-  border-bottom: 1px solid #e5e9f0;
+  padding: 8px 10px;
+  border-bottom: 1px solid #ebeef5;
 }
 
 .toolbar-actions {
+  align-items: center;
   flex-wrap: wrap;
 }
 
 .toolbar-right {
   gap: 8px;
   margin-left: auto;
+}
+
+.icon-button {
+  width: 32px;
+  min-width: 32px;
+  padding: 0;
+}
+
+.toolbar-divider {
+  width: 1px;
+  height: 24px;
+  margin: 0 2px;
+  background: #dcdfe6;
 }
 
 .table-wrapper {
@@ -391,6 +406,10 @@ const handleMoreCommand = (command) => {
 
 .more-button {
   color: #f56c6c;
+}
+
+.toolbar-right :deep(.el-input) {
+  width: 186px;
 }
 
 .more-icon {
