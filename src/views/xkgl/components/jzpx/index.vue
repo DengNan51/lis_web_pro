@@ -3,6 +3,7 @@ import { computed, ref } from "vue";
 import { Grid, List, UserFilled } from "@element-plus/icons-vue";
 import ShowTable from "@/components/showTable/index.vue";
 import JzpxChargeTab from "./components/JzpxChargeTab.vue";
+import JzpxBloodBagSection from "./components/JzpxBloodBagSection.vue";
 import JzpxCheckTab from "./components/JzpxCheckTab.vue";
 import JzpxIssueTab from "./components/JzpxIssueTab.vue";
 import JzpxReviewAboTab from "./components/JzpxReviewAboTab.vue";
@@ -194,37 +195,39 @@ const getBloodTypeParts = (bloodType) => {
 };
 
 // 列表视图表格数据单独映射，避免影响左侧卡片展示结构。
-const sampleTableData = computed(() => visibleSampleList.value.map((item, index) => {
-  const patientInfo = item.patientInfo || {};
-  const bloodTypeInfo = getBloodTypeParts(patientInfo.bloodType || item.bloodType);
+const sampleTableData = computed(() =>
+  visibleSampleList.value.map((item, index) => {
+    const patientInfo = item.patientInfo || {};
+    const bloodTypeInfo = getBloodTypeParts(patientInfo.bloodType || item.bloodType);
 
-  return {
-    ...item,
-    serialNo: index + 1,
-    status: item.status,
-    patientName: item.patientName,
-    gender: item.gender,
-    age: item.age,
-    applyType: patientInfo.applyType,
-    productName: item.productName,
-    abo: bloodTypeInfo.abo,
-    rhd: bloodTypeInfo.rhd,
-    antibody: patientInfo.antibody,
-    applyTime: patientInfo.applyTime,
-    applyDoctor: patientInfo.applyDoctor,
-    applyDepartment: patientInfo.department,
-    codeNo: patientInfo.codeNo || item.codeNo,
-    collectUser: patientInfo.collectUser || item.collectUser,
-    collectTime: patientInfo.collectTime || item.collectTime,
-    hospitalNo: patientInfo.hospitalNo,
-    ward: patientInfo.ward,
-    bedNo: patientInfo.bedNo,
-    applyNo: patientInfo.applyNo || item.applyNo,
-    transfusionPurpose: patientInfo.transfusionPurpose,
-    diagnosis: patientInfo.diagnosis,
-    applyCreatedTime: patientInfo.applyCreatedTime
-  };
-}));
+    return {
+      ...item,
+      serialNo: index + 1,
+      status: item.status,
+      patientName: item.patientName,
+      gender: item.gender,
+      age: item.age,
+      applyType: patientInfo.applyType,
+      productName: item.productName,
+      abo: bloodTypeInfo.abo,
+      rhd: bloodTypeInfo.rhd,
+      antibody: patientInfo.antibody,
+      applyTime: patientInfo.applyTime,
+      applyDoctor: patientInfo.applyDoctor,
+      applyDepartment: patientInfo.department,
+      codeNo: patientInfo.codeNo || item.codeNo,
+      collectUser: patientInfo.collectUser || item.collectUser,
+      collectTime: patientInfo.collectTime || item.collectTime,
+      hospitalNo: patientInfo.hospitalNo,
+      ward: patientInfo.ward,
+      bedNo: patientInfo.bedNo,
+      applyNo: patientInfo.applyNo || item.applyNo,
+      transfusionPurpose: patientInfo.transfusionPurpose,
+      diagnosis: patientInfo.diagnosis,
+      applyCreatedTime: patientInfo.applyCreatedTime
+    };
+  })
+);
 
 // 列表视图直接复用左侧样本数据，统一映射为表格列。
 const sampleTableColumns = ref([
@@ -317,7 +320,16 @@ const getSampleTableRowStyle = ({ row }) => {
           <el-option label="近半年" value="近半年" />
           <el-option label="自定义" value="自定义" />
         </el-select>
-        <el-date-picker v-model="dateRange" class="date-display" type="daterange" range-separator=" - " start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" />
+        <el-date-picker
+          v-model="dateRange"
+          class="date-display"
+          type="daterange"
+          range-separator=" - "
+          start-placeholder="开始日期"
+          end-placeholder="结束日期"
+          format="YYYY-MM-DD"
+          value-format="YYYY-MM-DD"
+        />
       </div>
 
       <div class="sample-search-bar">
@@ -396,16 +408,46 @@ const getSampleTableRowStyle = ({ row }) => {
           </div>
 
           <div class="patient-grid">
-            <div class="info-item"><span class="info-label">血型:</span><span>{{ currentSample.patientInfo.bloodType }}</span></div>
-            <div class="info-item"><span class="info-label">抗筛:</span><span>{{ currentSample.patientInfo.antibody }}</span></div>
-            <div class="info-item"><span class="info-label">科室:</span><span>{{ currentSample.patientInfo.department }}</span></div>
-            <div class="info-item"><span class="info-label">病区:</span><span>{{ currentSample.patientInfo.ward }}</span></div>
-            <div class="info-item"><span class="info-label">住院号:</span><span>{{ currentSample.patientInfo.hospitalNo }}</span></div>
-            <div class="info-item"><span class="info-label">申请单号:</span><span>{{ currentSample.patientInfo.applyNo }}</span></div>
-            <div class="info-item"><span class="info-label">条码号:</span><span>{{ currentSample.patientInfo.codeNo }}</span></div>
-            <div class="info-item"><span class="info-label">床号:</span><span>{{ currentSample.patientInfo.bedNo }}</span></div>
-            <div class="info-item"><span class="info-label">采样人:</span><span>{{ currentSample.patientInfo.collectUser }}</span></div>
-            <div class="info-item"><span class="info-label">采样时间:</span><span>{{ currentSample.patientInfo.collectTime }}</span></div>
+            <div class="info-item">
+              <span class="info-label">血型:</span>
+              <span>{{ currentSample.patientInfo.bloodType }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">抗筛:</span>
+              <span>{{ currentSample.patientInfo.antibody }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">科室:</span>
+              <span>{{ currentSample.patientInfo.department }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">病区:</span>
+              <span>{{ currentSample.patientInfo.ward }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">住院号:</span>
+              <span>{{ currentSample.patientInfo.hospitalNo }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">申请单号:</span>
+              <span>{{ currentSample.patientInfo.applyNo }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">条码号:</span>
+              <span>{{ currentSample.patientInfo.codeNo }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">床号:</span>
+              <span>{{ currentSample.patientInfo.bedNo }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">采样人:</span>
+              <span>{{ currentSample.patientInfo.collectUser }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">采样时间:</span>
+              <span>{{ currentSample.patientInfo.collectTime }}</span>
+            </div>
           </div>
         </div>
       </div>
@@ -415,6 +457,8 @@ const getSampleTableRowStyle = ({ row }) => {
       </el-tabs>
 
       <component :is="currentTabComponent" class="tab-component" />
+
+      <JzpxBloodBagSection class="flex-1" />
     </section>
   </div>
 </template>
@@ -540,7 +584,10 @@ const getSampleTableRowStyle = ({ row }) => {
   border-radius: 12px;
   background: #f8fafc;
   cursor: pointer;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    background 0.2s ease;
 }
 
 .sample-card.is-active {
@@ -622,7 +669,7 @@ const getSampleTableRowStyle = ({ row }) => {
   flex-direction: column;
   overflow: hidden;
   padding: 8px;
-  gap: 12px;
+  gap: 8px;
 }
 
 .patient-card {
