@@ -1,23 +1,60 @@
 <script setup>
-// 计费明细页签静态占位组件。
+import { ref } from "vue";
+
+const chargeRows = ref([
+  { id: 1, bloodName: "去白细胞悬浮红细胞 2U", bloodBagNo: "0291126003130", productCode: "", volume: "1.5", unit: "", price: "230.00", chargeTime: "2026-01-01 12:00:00" },
+  { id: 2, bloodName: "去白细胞悬浮红细胞 2U", bloodBagNo: "0291126003131", productCode: "", volume: "1", unit: "", price: "25.00", chargeTime: "2026-01-01 12:00:00" }
+]);
 </script>
 
 <template>
-  <div class="tab-empty">
-    <el-empty description="计费明细静态内容暂未实现" />
-  </div>
+  <section class="tab-section">
+    <div class="table-wrapper">
+      <el-table :data="chargeRows" size="small" border height="100%">
+        <el-table-column type="index" label="序号" width="64" align="center" />
+        <el-table-column prop="bloodName" label="血液名称" min-width="260" />
+        <el-table-column prop="bloodBagNo" label="血袋号" min-width="140" />
+        <el-table-column prop="productCode" label="产品码" min-width="120" />
+        <el-table-column prop="volume" label="血量" min-width="80" />
+        <el-table-column prop="unit" label="单位" min-width="80" />
+        <el-table-column prop="price" label="价格" min-width="120" />
+        <el-table-column prop="chargeTime" label="计费时间" min-width="180" />
+      </el-table>
+    </div>
+  </section>
 </template>
 
 <style scoped lang="scss">
-.tab-empty {
+.tab-section {
   display: flex;
-  height: 100%;
   min-height: 0;
-  align-items: center;
-  justify-content: center;
+  flex: 1;
+  flex-direction: column;
   border: 1px solid #e5e9f0;
   border-radius: 8px;
   background: #fff;
   box-shadow: 0 2px 8px rgba(30, 55, 90, 0.04);
+}
+
+.table-wrapper {
+  min-height: 0;
+  flex: 1;
+  overflow: hidden;
+}
+
+:deep(.el-table__header th) {
+  height: 36px;
+  color: #526173;
+  background: #f7f9fc;
+  font-weight: 600;
+}
+
+:deep(.el-table__cell) {
+  height: 36px;
+}
+
+:deep(.el-table .cell) {
+  font-size: 13px;
+  line-height: 20px;
 }
 </style>
