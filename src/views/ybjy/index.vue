@@ -77,8 +77,8 @@
 </template>
 
 <script setup>
-import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch, nextTick, shallowRef } from "vue";
-import { ElMessage, ElMessageBox } from "element-plus";
+import { ref, computed, defineAsyncComponent, onMounted, onUnmounted, watch, nextTick, shallowRef, h } from "vue";
+import { ElMessage, ElMessageBox, ElLoading } from "element-plus";
 import { debounce } from "lodash";
 import { usePdfPrint } from "@/hooks/usePdfPrint";
 import { useTemplatePrint } from "@/hooks/useTemplatePrint";
@@ -113,7 +113,8 @@ import {
   ybjy_left_auditProfessorRule, //审核专家审核规则
   ybjy_left_auditProfessorRule_wsw, //审核专家审核规则_微生物
   ybjy_left_checkWjzStatus, //校验是否有危急值
-  ybjy_left_ybxxTableList // 样本列表表格接口
+  ybjy_left_ybxxTableList, // 样本列表表格接口
+  ybjy_left_transferQc // 常规转质控
 } from "@/api/server/ybjy/ybjy_left_yb.js";
 import {
   getGroupSystemCodesApi //获取参数
@@ -198,6 +199,7 @@ const showGraphInfo = ref(true);
 
 const leftClickSampleData = ref(null); // 选中的样本数据
 const leftSelectedSamples = ref([]); // 左边表格选中的样本
+const isConvertingToQC = ref(false); // 常规转质控提交中
 const leftCompRef = ref(); // LeftComp 组件引用
 const rightCompRef = ref(); // RightComp 组件引用（用于WebSocket推送）
 const dialogRef = ref(); // 弹框组件引用
@@ -331,11 +333,12 @@ const btnConfig = computed(() => {
       type: "primary",
       url: ybclImg,
       isHidden: false,
+      loading: isConvertingToQC.value,
       isDropdown: true,
       dropdownProps: { placement: "bottom-start", trigger: "click" },
       buttonProps: { text: false },
       items: [
-        { label: "常规转质控", isHidden: selectedGroup.value.groupType == "2" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("常规转质控") },
+        { label: "常规转质控", isHidden: selectedGroup.value.groupType == "2" || hasAuditedPermission.value, disabled: isConvertingToQC.value, onClick: () => handleAction("常规转质控") },
         { label: "稀释样本结果", isHidden: selectedGroup.value.groupType == "2" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("稀释样本结果") },
         { label: "批量复制", isHidden: selectedGroup.value.groupType == "2" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("批量复制") },
         { label: "合并检验单", isHidden: selectedGroup.value.groupType == "2" || hasAuditedPermission.value, disabled: false, onClick: () => handleAction("合并检验单") },
@@ -1386,8 +1389,69 @@ const handleBatchMicrobeResult = () => {
 /**
  * 常规转质控
  */
-const handleConvertToQC = () => {
+const handleConvertToQCLegacyDialog = () => {
   openDialog("cgzhzk", leftClickSampleData.value);
+};
+
+/**
+ * 常规转质控
+ * - 当前按需求改为二次确认后直接调用新接口
+ * - 原弹窗逻辑保留，后续可直接切回 handleConvertToQCLegacyDialog
+ */
+const handleConvertToQC = async () => {
+  if (isConvertingToQC.value) {
+    return;
+  }
+  const selectedRows = leftSelectedSamples.value.length ? leftSelectedSamples.value : leftClickSampleData.value ? [leftClickSampleData.value] : [];
+  if (!selectedRows.length) {
+    ElMessage.warning("请先选择样本");
+    return;
+  }
+
+  let loadingInstance = null;
+  const deleteOriginalSample = ref(1);
+  try {
+    await ElMessageBox.confirm(h("div", [
+      h("div", `已选择 ${selectedRows.length} 条样本，确认执行常规转质控吗？`),
+      h("label", {
+        style: "display:flex;align-items:center;gap:8px;margin-top:12px;cursor:pointer;"
+      }, [
+        h("input", {
+          type: "checkbox",
+          checked: true,
+          onChange: (event) => {
+            deleteOriginalSample.value = event.target.checked ? 1 : 0;
+          }
+        }),
+        h("span", "转换成功后，删除原样本")
+      ])
+    ]), "常规转质控确认", {
+      confirmButtonText: "确认",
+      cancelButtonText: "取消",
+      type: "warning"
+    });
+
+    isConvertingToQC.value = true;
+    loadingInstance = ElLoading.service({
+      lock: true,
+      text: "常规转质控处理中，请稍候...",
+      background: "rgba(255, 255, 255, 0.7)"
+    });
+
+    const res = await ybjy_left_transferQc({
+      ids: selectedRows.map((item) => item.id),
+      groupId: selectedGroup.value.groupId,
+      deleteOriginalSample: deleteOriginalSample.value
+    });
+    if (res?.code == 200) {
+      ElMessage.success("常规转质控成功");
+      await refreshLeftAndKeepCurrentRow();
+    }
+  } catch (error) {
+  } finally {
+    loadingInstance?.close();
+    isConvertingToQC.value = false;
+  }
 };
 
 /**
