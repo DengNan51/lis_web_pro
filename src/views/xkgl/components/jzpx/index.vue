@@ -498,7 +498,7 @@ const getSampleTableRowStyle = ({ row }) => {
                 <span class="info-label">{{ item.label }}：</span>
                 <template v-if="item.label == '血型'">
                   <span>{{ currentPatientBloodType.abo }}/</span>
-                  <span :class="{ 'blood-rhd-danger': currentPatientBloodType.rhd == '阴性' }">{{ currentPatientBloodType.rhd }}</span>
+                  <span>{{ currentPatientBloodType.rhd }}</span>
                 </template>
                 <template v-else>
                   <span class="info-value">{{ item.value }}</span>
