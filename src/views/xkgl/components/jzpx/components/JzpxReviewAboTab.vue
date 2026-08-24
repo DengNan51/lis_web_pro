@@ -92,6 +92,7 @@ const handleReviewSave = () => {
   justify-content: space-between;
   gap: 12px;
   padding: 8px 10px;
+  border-bottom: 1px solid #ebeef5;
 }
 
 .toolbar-right {
@@ -114,6 +115,13 @@ const handleReviewSave = () => {
   color: #ef4444;
   border-color: #ef4444;
   background: #fff;
+}
+
+.toolbar-actions :deep(.el-button),
+.toolbar-right :deep(.el-button) {
+  height: 32px;
+  padding: 8px 15px;
+  font-size: 13px;
 }
 
 :deep(.el-input__wrapper),

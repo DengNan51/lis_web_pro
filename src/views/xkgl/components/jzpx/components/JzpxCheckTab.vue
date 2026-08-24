@@ -49,10 +49,9 @@ const visibleCheckRows = computed(() => {
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  border: 1px solid #e5e9f0;
+  border: 1px solid #ebeef5;
   border-radius: 8px;
   background: #fff;
-  box-shadow: 0 2px 8px rgba(30, 55, 90, 0.04);
 }
 
 .section-toolbar {
@@ -60,11 +59,12 @@ const visibleCheckRows = computed(() => {
   align-items: center;
   justify-content: flex-start;
   gap: 12px;
-  padding: 10px 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid #ebeef5;
 }
 
 .toolbar-input {
-  width: 320px;
+  width: 248px;
 }
 
 .table-wrapper {
@@ -75,23 +75,7 @@ const visibleCheckRows = computed(() => {
 
 :deep(.el-input__wrapper) {
   min-height: 32px;
-  border-radius: 6px;
-  box-shadow: 0 0 0 1px #d9dce3 inset;
-}
-
-:deep(.el-table__header th) {
-  height: 36px;
-  color: #526173;
-  background: #f7f9fc;
-  font-weight: 600;
-}
-
-:deep(.el-table__cell) {
-  height: 36px;
-}
-
-:deep(.el-table .cell) {
-  font-size: 13px;
-  line-height: 20px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #dcdfe6 inset;
 }
 </style>

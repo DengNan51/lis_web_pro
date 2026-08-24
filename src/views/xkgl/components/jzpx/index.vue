@@ -399,56 +399,54 @@ const getSampleTableRowStyle = ({ row }) => {
         </div>
 
         <div class="patient-card-body">
-          <div class="patient-overview">
-            <div class="patient-base">
-              <el-avatar :size="64" class="patient-avatar" :icon="UserFilled" />
-              <div class="patient-main-info">
-                <div class="patient-name-line">{{ currentSample.patientInfo.patientName }}</div>
-                <div class="patient-demography">{{ currentSample.patientInfo.gender }} {{ currentSample.patientInfo.age }}</div>
-              </div>
+          <div class="patient-base">
+            <el-avatar :size="64" class="patient-avatar" :icon="UserFilled" />
+            <div class="patient-main-info">
+              <div class="patient-name-line">{{ currentSample.patientInfo.patientName }}</div>
+              <div class="patient-demography">{{ currentSample.patientInfo.gender }} {{ currentSample.patientInfo.age }}</div>
             </div>
+          </div>
 
-            <div class="patient-grid">
-              <div class="info-item">
-                <span class="info-label">血型：</span>
-                <span>{{ currentSample.patientInfo.bloodType }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">科室：</span>
-                <span>{{ currentSample.patientInfo.department }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">住院号：</span>
-                <span>{{ currentSample.patientInfo.hospitalNo }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">条码号：</span>
-                <span>{{ currentSample.patientInfo.codeNo }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">抗筛：</span>
-                <span>{{ currentSample.patientInfo.antibody }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">病区：</span>
-                <span>{{ currentSample.patientInfo.ward }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">申请单号：</span>
-                <span>{{ currentSample.patientInfo.applyNo }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">床号：</span>
-                <span>{{ currentSample.patientInfo.bedNo }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">采样人：</span>
-                <span>{{ currentSample.patientInfo.collectUser }}</span>
-              </div>
-              <div class="info-item">
-                <span class="info-label">采样时间：</span>
-                <span>{{ currentSample.patientInfo.collectTime }}</span>
-              </div>
+          <div class="patient-grid">
+            <div class="info-item">
+              <span class="info-label">血型：</span>
+              <span>{{ currentSample.patientInfo.bloodType }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">科室：</span>
+              <span>{{ currentSample.patientInfo.department }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">住院号：</span>
+              <span>{{ currentSample.patientInfo.hospitalNo }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">条码号：</span>
+              <span>{{ currentSample.patientInfo.codeNo }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">采样人：</span>
+              <span>{{ currentSample.patientInfo.collectUser }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">抗筛：</span>
+              <span>{{ currentSample.patientInfo.antibody }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">病区：</span>
+              <span>{{ currentSample.patientInfo.ward }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">申请单号：</span>
+              <span>{{ currentSample.patientInfo.applyNo }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">床号：</span>
+              <span>{{ currentSample.patientInfo.bedNo }}</span>
+            </div>
+            <div class="info-item">
+              <span class="info-label">采样时间：</span>
+              <span>{{ currentSample.patientInfo.collectTime }}</span>
             </div>
           </div>
         </div>
@@ -766,13 +764,6 @@ const getSampleTableRowStyle = ({ row }) => {
   background: #fff;
 }
 
-.patient-overview {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 20px;
-}
-
 .patient-card-head {
   padding: 8px 12px;
   border-bottom: 1px solid #ebeef5;
@@ -797,13 +788,13 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .patient-card-body {
-  align-items: flex-start;
+  flex-wrap: wrap;
   gap: 20px;
   padding: 12px 16px;
 }
 
 .patient-base {
-  width: 220px;
+  width: 240px;
   flex-shrink: 0;
   gap: 12px;
 }
@@ -838,8 +829,8 @@ const getSampleTableRowStyle = ({ row }) => {
   display: grid;
   min-width: 0;
   flex: 1;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px 28px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px 20px;
 }
 
 .info-item {

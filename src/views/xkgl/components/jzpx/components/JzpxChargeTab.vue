@@ -30,31 +30,14 @@ const chargeRows = ref([
   min-height: 0;
   flex: 1;
   flex-direction: column;
-  border: 1px solid #e5e9f0;
+  border: 1px solid #ebeef5;
   border-radius: 8px;
   background: #fff;
-  box-shadow: 0 2px 8px rgba(30, 55, 90, 0.04);
 }
 
 .table-wrapper {
   min-height: 0;
   flex: 1;
   overflow: hidden;
-}
-
-:deep(.el-table__header th) {
-  height: 36px;
-  color: #526173;
-  background: #f7f9fc;
-  font-weight: 600;
-}
-
-:deep(.el-table__cell) {
-  height: 36px;
-}
-
-:deep(.el-table .cell) {
-  font-size: 13px;
-  line-height: 20px;
 }
 </style>
