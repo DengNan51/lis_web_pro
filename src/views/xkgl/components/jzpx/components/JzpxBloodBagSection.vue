@@ -397,7 +397,8 @@ onBeforeUnmount(() => {
           </el-button>
           <template #dropdown>
             <el-dropdown-menu class="more-dropdown-menu">
-              <el-dropdown-item v-for="item in moreActionList" :key="item" :command="item" class="more-dropdown-item">
+              <el-dropdown-item v-for="item in moreActionList" :key="item" :command="item" class="">
+              <!--<el-dropdown-item v-for="item in moreActionList" :key="item" :command="item" class="more-dropdown-item">-->
                 {{ item }}
               </el-dropdown-item>
             </el-dropdown-menu>

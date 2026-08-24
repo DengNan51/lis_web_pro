@@ -430,7 +430,7 @@ const getSampleTableRowStyle = ({ row }) => {
               <span class="footer-label">条码号</span>
               <span>{{ item.codeNo }}</span>
             </div>
-            <div class="footer-item">
+            <div class="footer-item p-0 pl-3">
               <span class="footer-label">采样人</span>
               <span>{{ item.collectUser }}</span>
             </div>
@@ -795,9 +795,19 @@ const getSampleTableRowStyle = ({ row }) => {
 }
 
 .footer-item.is-time {
-  flex: 1.4;
+  flex: 1.55;
   padding-right: 0;
   padding-left: 12px;
+}
+
+.footer-item span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.footer-item.is-time span:last-child {
+  white-space: nowrap;
 }
 
 .footer-label {
