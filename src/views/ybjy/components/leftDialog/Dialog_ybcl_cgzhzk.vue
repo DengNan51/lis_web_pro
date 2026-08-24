@@ -13,6 +13,8 @@
       <!-- 输入区域 -->
       <div class="mb-4">
         <div class="flex items-center gap-4 mb-3">
+          <span class="text-sm whitespace-nowrap">检验时间</span>
+          <el-date-picker v-model="inspectionTime" type="datetime" placeholder="请选择检验时间" format="YYYY-MM-DD HH:mm:ss" value-format="YYYY-MM-DD HH:mm:ss" class="w-[220px]" />
           <span class="text-sm whitespace-nowrap">请输入需转换质控的样本号</span>
           <el-input v-model="sampleNo" placeholder="请输入样本号" class="w-[280px]" clearable @keyup.enter="handleQuery" />
         </div>
@@ -42,6 +44,7 @@
 <script setup>
 import { ref } from "vue";
 import { ElMessage } from "element-plus";
+import dayjs from "dayjs";
 import ShowTable from "@/components/showTable/index.vue";
 import {
   ybjy_left_getSampleInfo, // 通过sampleNo样本号 查询小面的表格信息
@@ -68,7 +71,7 @@ const emptyForm = {
 const visible = ref(false);
 const loading = ref(false);
 const sampleNo = ref("");
-const inspectionTime = ref("");
+const inspectionTime = ref(dayjs().format("YYYY-MM-DD HH:mm:ss"));
 const deleteOriginalSample = ref(1); // 默认勾选
 const tableData = ref([]);
 const tableRef = ref(null);
@@ -84,8 +87,8 @@ const columns = [
 const open = async (data) => {
   console.log("常规转质控 - 选中的样本:", data);
   visible.value = true;
-  // 记录外部传入的检验日期，查询样本信息时原样透传给接口
-  inspectionTime.value = data?.inspectionTime || "";
+  // 记录外部传入的检验时间，查询样本信息时原样透传给接口
+  inspectionTime.value = data?.inspectionTime || dayjs().format("YYYY-MM-DD HH:mm:ss");
   // 重置状态
   // 打开弹窗时优先带入外部选中样本号，便于直接查询
   sampleNo.value = data?.sampleNo || emptyForm.sampleNo;
@@ -160,7 +163,7 @@ const handleConfirm = async () => {
 
 const handleClose = () => {
   visible.value = false;
-  inspectionTime.value = "";
+  inspectionTime.value = dayjs().format("YYYY-MM-DD HH:mm:ss");
   sampleNo.value = emptyForm.sampleNo;
   deleteOriginalSample.value = emptyForm.deleteOriginalSample;
   tableData.value = [];
