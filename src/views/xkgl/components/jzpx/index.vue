@@ -467,6 +467,8 @@ const getSampleTableRowStyle = ({ row }) => {
           <el-button type="primary" class="apply-view-button">查看申请</el-button>
         </div>
 
+        <div class="patient-card-line"></div>
+
         <div class="patient-card-body">
           <div class="patient-base">
             <el-avatar :size="56" class="patient-avatar" :icon="UserFilled" />
@@ -819,15 +821,21 @@ const getSampleTableRowStyle = ({ row }) => {
   flex-shrink: 0;
   overflow: hidden;
   border: 1px solid #e7e7e7;
-  border-radius: 4px;
+  border-radius: 8px;
   background: #f2f3ff;
 }
 
 .patient-card-head {
   padding: 8px 12px;
-  border-bottom: 1px solid #c5c5c5;
+  //border-bottom: 1px solid #c5c5c5;
   background: #f2f3ff;
   gap: 12px;
+}
+
+.patient-card-line {
+  height: 0.5px;
+  margin: 0 12px;
+  background: #c5c5c5;
 }
 
 .patient-title {

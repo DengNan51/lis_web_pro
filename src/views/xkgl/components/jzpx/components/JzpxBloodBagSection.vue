@@ -569,8 +569,8 @@ onBeforeUnmount(() => {
 
 .toolbar-help-popup {
   position: absolute;
-  top: 40px;
   right: 0;
+  bottom: calc(100% + 12px);
   z-index: 20;
   width: 574px;
   padding: 8px;
