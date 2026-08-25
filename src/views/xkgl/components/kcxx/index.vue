@@ -162,7 +162,7 @@ const createQuery = () => ({
   category: "",
   abo: "",
   keyword: "",
-  checked: ["已复检"]
+  checked: []
 });
 
 const query = ref(createQuery());
