@@ -122,7 +122,7 @@ const treeData = ref([
       { path: "kcyjwh", menuName: "库存预警维护" },
       { path: "fxmjpz", menuName: "复检项目配置" },
       { path: "xkzd", menuName: "血库字典" },
-      { path: "xtcs", menuName: "系统参数" }
+      // { path: "xtcs", menuName: "系统参数" }
     ]
   }
 ]);
