@@ -8,7 +8,7 @@
           <div class="stat-icon-box" >
             <img class="stat-icon" :src="item.icon" alt="" />
           </div>
-          <div class="stat-number">{{ item.value }}</div>
+          <div class="stat-number">{{ summary[item.field] }}</div>
         </div>
       </div>
     </div>
@@ -24,11 +24,11 @@
         <div class="pie-body">
           <div ref="pieRef" class="pie-chart"></div>
           <div class="pie-legend">
-            <div v-for="(row, i) in bloodStats" :key="i" class="legend-item">
-              <div class="legend-sq" :style="{ background: row.color }">{{ row.type }}</div>
+            <div v-for="item in bloodTypes" :key="item.label" class="legend-item">
+              <div class="legend-sq" :style="{ background: item.color }">{{ item.label }}</div>
               <div class="legend-meta">
-                <span class="legend-count">{{ row.count }}次</span>
-                <span class="legend-pct">占比{{ row.percent }}%</span>
+                <span class="legend-count">{{ crossMatchStats[item.countField] }}次</span>
+                <span class="legend-pct">占比{{ crossMatchStats[item.ratioField] }}%</span>
               </div>
             </div>
           </div>
@@ -38,15 +38,15 @@
       <!-- 库存预警 -->
       <div class="card">
         <div class="card-head title-md">库存预警</div>
-        <el-table class="yxzy-table" :data="inventoryRows" border>
-          <el-table-column prop="name" label="血液品种" width="173" />
-          <el-table-column prop="abo" label="ABO血型" min-width="120" />
-          <el-table-column prop="rhd" label="RhD血型" min-width="120" />
-          <el-table-column prop="stock" label="库存" min-width="120" />
-          <el-table-column prop="unit" label="单位" min-width="120" />
+        <el-table class="yxzy-table" :data="inventoryRows" border height="100%">
+          <el-table-column prop="bloodName" label="血液品种" width="173" />
+          <el-table-column prop="aboBloodTypeName" label="ABO血型" min-width="120" />
+          <el-table-column prop="rhdBloodTypeName" label="RhD血型" min-width="120" />
+          <el-table-column prop="stockCount" label="库存" min-width="120" />
+          <el-table-column prop="unitName" label="单位" min-width="120" />
           <el-table-column label="库存提示" min-width="120">
             <template #default="{ row }">
-              <el-tag :class="['tag-status', row.alertClass]" effect="plain" size="small">{{ row.alertHint }}</el-tag>
+              <el-tag :class="['tag-status', getAlertClass(row.alertHint)]" effect="plain" size="small">{{ row.alertHint }}</el-tag>
             </template>
           </el-table-column>
         </el-table>
@@ -62,10 +62,10 @@
           <div class="bar-tools">
             <el-select v-model="bloodProduct" class="yxzy-select" placeholder="请选择" clearable>
               <el-option
-                v-for="opt in bloodProductOptions"
-                :key="opt.value"
-                :label="opt.label"
-                :value="opt.value"
+                v-for="item in bloodProductOptions"
+                :key="item.code"
+                :label="item.bloodProduct"
+                :value="item.code"
               />
             </el-select>
             <el-segmented v-model="barPeriod" :options="periods.map((p) => ({ label: p.label, value: p.value }))" />
@@ -77,15 +77,15 @@
       <!-- 过期预警 -->
       <div class="card">
         <div class="card-head title-md">过期预警</div>
-        <el-table class="yxzy-table" :data="expiryRows" border>
-          <el-table-column prop="name" label="血液名称" width="173" />
-          <el-table-column prop="bag" label="血袋号" width="186" />
-          <el-table-column prop="abo" label="ABO血型" width="186" />
-          <el-table-column prop="rhd" label="RhD血型" width="186" />
+        <el-table class="yxzy-table" :data="expiryRows" border height="100%">
+          <el-table-column prop="bloodName" label="血液名称" width="173" />
+          <el-table-column prop="bagCode" label="血袋号" width="186" />
+          <el-table-column prop="aboBloodTypeName" label="ABO血型" width="186" />
+          <el-table-column prop="rhdBloodTypeName" label="RhD血型" width="186" />
           <el-table-column label="过期时间" min-width="120">
             <template #default="{ row }">
               <span class="exp-cell">
-                <span class="exp-dot" :class="row.expired ? 'exp-dot--red' : 'exp-dot--yellow'"></span>
+                <span class="exp-dot" :class="isExpired(row.expiryTime) ? 'exp-dot--red' : 'exp-dot--yellow'"></span>
                 <span>{{ row.expiryTime }}</span>
               </span>
             </template>
@@ -129,31 +129,57 @@ const bloodProduct = ref("");
 
 // 页面统计卡片数据。
 const statCards = ref([
-  { key: "stock", label: "在库血液(袋)", value: 0, icon: stockIcon },
-  { key: "pending", label: "今日待审核(个)", value: 0, icon: pendingIcon },
-  { key: "in", label: "今日入库(袋)", value: 0, icon: inIcon },
-  { key: "out", label: "今日出库(袋)", value: 0, icon: outIcon },
-  { key: "expire", label: "即将过期(袋)", value: 0, icon: expireIcon }
+  { key: "stock", field: "inStockCount", label: "在库血液(袋)", icon: stockIcon },
+  { key: "pending", field: "pendingRecheckCount", label: "今日待审核(个)", icon: pendingIcon },
+  { key: "in", field: "todayInboundCount", label: "今日入库(袋)", icon: inIcon },
+  { key: "out", field: "todayOutboundCount", label: "今日出库(袋)", icon: outIcon },
+  { key: "expire", field: "expiringSoonCount", label: "即将过期(袋)", icon: expireIcon }
 ]);
 
-// 配血统计数据。
-const bloodStats = ref([
-  { type: "A型", color: "#3562EC", count: 0, percent: 0 },
-  { type: "B型", color: "#2BA471", count: 0, percent: 0 },
-  { type: "AB型", color: "#E37318", count: 0, percent: 0 },
-  { type: "O型", color: "#862FED", count: 0, percent: 0 }
-]);
+// 顶部统计接口数据。
+const summary = ref({
+  inStockCount: 0,
+  pendingRecheckCount: 0,
+  todayInboundCount: 0,
+  todayOutboundCount: 0,
+  expiringSoonCount: 0
+});
+
+// 配血统计接口数据及图表展示配置。
+const crossMatchStats = ref({
+  totalCount: 0,
+  typeACount: 0,
+  typeBCount: 0,
+  typeABCount: 0,
+  typeOCount: 0,
+  typeARatio: 0,
+  typeBRatio: 0,
+  typeABRatio: 0,
+  typeORatio: 0
+});
+const bloodTypes = [
+  { label: "A型", color: "#3562EC", countField: "typeACount", ratioField: "typeARatio" },
+  { label: "B型", color: "#2BA471", countField: "typeBCount", ratioField: "typeBRatio" },
+  { label: "AB型", color: "#E37318", countField: "typeABCount", ratioField: "typeABRatio" },
+  { label: "O型", color: "#862FED", countField: "typeOCount", ratioField: "typeORatio" }
+];
 
 // 库存预警数据。
 const inventoryRows = ref([]);
 
 // 临床用血统计数据。
-const clinicalBars = ref([]);
+const clinicalUsage = ref([]);
 
 // 过期预警数据。
 const expiryRows = ref([]);
 const bloodProductOptions = ref([]);
 const alertClassMap = { "血液不足": "tag-error", "库存偏低": "tag-remind", "无血液": "tag-none" };
+
+// 根据接口返回的库存提示设置标签样式。
+const getAlertClass = (alertHint) => alertClassMap[alertHint];
+
+// 根据接口返回的过期时间判断状态颜色。
+const isExpired = (expiryTime) => dayjs(expiryTime).isBefore(dayjs());
 
 // ===== ECharts 实例 =====
 const pieRef = ref(null);
@@ -164,7 +190,6 @@ let ro = null;
 
 // 计算配血统计饼图配置。
 const pieOption = () => {
-  const total = bloodStats.value.reduce((s, i) => s + i.count, 0);
   return {
     tooltip: { show: false },
     series: [
@@ -175,10 +200,10 @@ const pieOption = () => {
         label: { show: false },
         labelLine: { show: false },
         itemStyle: { borderColor: "#fff", borderWidth: 2.2, borderRadius: 4 },
-        data: bloodStats.value.map((i) => ({
-          value: i.count,
-          name: i.type,
-          itemStyle: { color: i.color }
+        data: bloodTypes.map((item) => ({
+          value: crossMatchStats.value[item.countField],
+          name: item.label,
+          itemStyle: { color: item.color }
         }))
       }
     ],
@@ -187,7 +212,7 @@ const pieOption = () => {
         type: "text",
         left: "center",
         top: 72,
-        style: { text: String(total), fontSize: 48, fontWeight: 400, fill: "rgba(0,0,0,0.9)", textAlign: "center", textVerticalAlign: "middle" }
+        style: { text: String(crossMatchStats.value.totalCount), fontSize: 48, fontWeight: 400, fill: "rgba(0,0,0,0.9)", textAlign: "center", textVerticalAlign: "middle" }
       },
       {
         type: "text",
@@ -201,7 +226,7 @@ const pieOption = () => {
 
 // 计算临床用血统计柱状图配置。
 const barOption = () => {
-  const depts = clinicalBars.value.map((i) => i.dept);
+  const depts = clinicalUsage.value.map((item) => item.deptName);
   return {
     grid: { left: 138, right: 64, top: 6, bottom: 6 },
     xAxis: {
@@ -222,7 +247,7 @@ const barOption = () => {
     series: [
       {
         type: "bar",
-        data: clinicalBars.value.map((i) => ({ value: i.value, unit: i.unit })),
+        data: clinicalUsage.value.map((item) => ({ value: item.usageVolume, unit: item.unit })),
         barWidth: 12,
         itemStyle: {
           color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [
@@ -251,39 +276,20 @@ const onResize = () => {
 // 加载顶部统计卡片数据。
 const loadSummary = async () => {
   const res = await getBloodDashboardSummary();
-  const data = res.data;
-  statCards.value[0].value = data.inStockCount;
-  statCards.value[1].value = data.pendingRecheckCount;
-  statCards.value[2].value = data.todayInboundCount;
-  statCards.value[3].value = data.todayOutboundCount;
-  statCards.value[4].value = data.expiringSoonCount;
+  summary.value = res.data;
 };
 
 // 加载配血统计并刷新饼图。
 const loadCrossMatchStats = async () => {
   const res = await getBloodCrossMatchStats({ dateType: periodTypeMap[peiPeriod.value] });
-  const data = res.data;
-  bloodStats.value = [
-    { type: "A型", color: "#3562EC", count: data.typeACount, percent: data.typeARatio },
-    { type: "B型", color: "#2BA471", count: data.typeBCount, percent: data.typeBRatio },
-    { type: "AB型", color: "#E37318", count: data.typeABCount, percent: data.typeABRatio },
-    { type: "O型", color: "#862FED", count: data.typeOCount, percent: data.typeORatio }
-  ];
+  crossMatchStats.value = res.data;
   pieChart && pieChart.setOption(pieOption());
 };
 
 // 加载库存预警列表。
 const loadInventoryAlerts = async () => {
   const res = await getBloodInventoryAlerts();
-  inventoryRows.value = res.data.map((item) => ({
-    name: item.bloodName,
-    abo: item.aboBloodTypeName,
-    rhd: item.rhdBloodTypeName,
-    stock: item.stockCount,
-    unit: item.unitName,
-    alertHint: item.alertHint,
-    alertClass: alertClassMap[item.alertHint]
-  }));
+  inventoryRows.value = res.data;
 };
 
 // 加载临床用血统计并刷新柱状图。
@@ -291,27 +297,20 @@ const loadClinicalUsage = async () => {
   const params = { dateType: periodTypeMap[barPeriod.value] };
   if (bloodProduct.value) params.bloodProduct = bloodProduct.value;
   const res = await getBloodClinicalUsage(params);
-  clinicalBars.value = res.data.map((item) => ({ dept: item.deptName, value: item.usageVolume, unit: item.unit }));
+  clinicalUsage.value = res.data;
   barChart && barChart.setOption(barOption());
 };
 
 // 加载过期预警列表。
 const loadExpiryAlerts = async () => {
   const res = await getBloodExpiryAlerts();
-  expiryRows.value = res.data.map((item) => ({
-    name: item.bloodName,
-    bag: item.bagCode,
-    abo: item.aboBloodTypeName,
-    rhd: item.rhdBloodTypeName,
-    expiryTime: item.expiryTime,
-    expired: dayjs(item.expiryTime).isBefore(dayjs())
-  }));
+  expiryRows.value = res.data;
 };
 
 // 加载已启用血液品种，显示名称并使用编码筛选。
 const loadBloodProductOptions = async () => {
   const res = await getEnabledBloodProductList();
-  bloodProductOptions.value = res.data.map((item) => ({ label: item.bloodProduct, value: item.code }));
+  bloodProductOptions.value = res.data;
 };
 
 watch(peiPeriod, loadCrossMatchStats);
