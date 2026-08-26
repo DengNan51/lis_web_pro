@@ -38,18 +38,16 @@
       <!-- 库存预警 -->
       <div class="card">
         <div class="card-head title-md">库存预警</div>
-        <el-table class="yxzy-table" :data="inventoryRows" border height="100%">
-          <el-table-column prop="bloodName" label="血液品种" width="173" />
-          <el-table-column prop="aboBloodTypeName" label="ABO血型" min-width="120" />
-          <el-table-column prop="rhdBloodTypeName" label="RhD血型" min-width="120" />
-          <el-table-column prop="stockCount" label="库存" min-width="120" />
-          <el-table-column prop="unitName" label="单位" min-width="120" />
-          <el-table-column label="库存提示" min-width="120">
-            <template #default="{ row }">
+        <div class="table-wrapper">
+          <ShowTable :columns="inventoryColumns" :data="inventoryRows" :pagination-is-show="false" :index-type="false">
+            <template #alertHint="{ row }">
               <el-tag :class="['tag-status', getAlertClass(row.alertHint)]" effect="plain" size="small">{{ row.alertHint }}</el-tag>
             </template>
-          </el-table-column>
-        </el-table>
+            <template #empty>
+              暂无数据
+            </template>
+          </ShowTable>
+        </div>
       </div>
     </div>
 
@@ -77,20 +75,19 @@
       <!-- 过期预警 -->
       <div class="card">
         <div class="card-head title-md">过期预警</div>
-        <el-table class="yxzy-table" :data="expiryRows" border height="100%">
-          <el-table-column prop="bloodName" label="血液名称" width="173" />
-          <el-table-column prop="bagCode" label="血袋号" width="186" />
-          <el-table-column prop="aboBloodTypeName" label="ABO血型" width="186" />
-          <el-table-column prop="rhdBloodTypeName" label="RhD血型" width="186" />
-          <el-table-column label="过期时间" min-width="120">
-            <template #default="{ row }">
+        <div class="table-wrapper">
+          <ShowTable :columns="expiryColumns" :data="expiryRows" :pagination-is-show="false" :index-type="false">
+            <template #expiryTime="{ row }">
               <span class="exp-cell">
                 <span class="exp-dot" :class="isExpired(row.expiryTime) ? 'exp-dot--red' : 'exp-dot--yellow'"></span>
                 <span>{{ row.expiryTime }}</span>
               </span>
             </template>
-          </el-table-column>
-        </el-table>
+            <template #empty>
+              暂无数据
+            </template>
+          </ShowTable>
+        </div>
       </div>
     </div>
   </div>
@@ -106,6 +103,7 @@ import pendingIcon from "./icons/pending.svg";
 import inIcon from "./icons/in.svg";
 import outIcon from "./icons/out.svg";
 import expireIcon from "./icons/expire.svg";
+import ShowTable from "@/components/showTable/index.vue";
 import {
   getBloodClinicalUsage,
   getBloodCrossMatchStats,
@@ -174,6 +172,25 @@ const clinicalUsage = ref([]);
 const expiryRows = ref([]);
 const bloodProductOptions = ref([]);
 const alertClassMap = { "血液不足": "tag-error", "库存偏低": "tag-remind", "无血液": "tag-none" };
+
+// ShowTable 库存预警列配置。
+const inventoryColumns = [
+  { prop: "bloodName", label: "血液品种", minWidth: 120 },
+  { prop: "aboBloodTypeName", label: "ABO血型", minWidth: 120 },
+  { prop: "rhdBloodTypeName", label: "RhD血型", minWidth: 120 },
+  { prop: "stockCount", label: "库存", minWidth: 120 },
+  { prop: "unitName", label: "单位", minWidth: 120 },
+  { prop: "alertHint", label: "库存提示", minWidth: 120 }
+];
+
+// ShowTable 过期预警列配置。
+const expiryColumns = [
+  { prop: "bloodName", label: "血液名称", minWidth: 120 },
+  { prop: "bagCode", label: "血袋号", minWidth: 120 },
+  { prop: "aboBloodTypeName", label: "ABO血型", minWidth: 120 },
+  { prop: "rhdBloodTypeName", label: "RhD血型", minWidth: 120 },
+  { prop: "expiryTime", label: "过期时间", minWidth: 120 }
+];
 
 // 根据接口返回的库存提示设置标签样式。
 const getAlertClass = (alertHint) => alertClassMap[alertHint];
@@ -505,33 +522,6 @@ onBeforeUnmount(() => {
   color: rgba(0, 0, 0, 0.9);
 }
 
-/* ===== 表格（复用 el-table）对齐 Figma ===== */
-.yxzy-table {
-  font-size: 14px;
-  --el-table-border-color: #e7e7e7;
-  --el-table-header-bg-color: #f3f3f3;
-  --el-table-header-text-color: rgba(0, 0, 0, 0.9);
-  --el-table-tr-bg-color: #ffffff;
-}
-.yxzy-page :deep(.yxzy-table .el-table__cell) {
-  height: 40px;
-  padding: 0;
-}
-.yxzy-page :deep(.yxzy-table .cell) {
-  padding: 0 12px;
-  line-height: 22px;
-}
-.yxzy-page :deep(.yxzy-table .el-table__header-wrapper) {
-  background-color: #f3f3f3;
-}
-.yxzy-page :deep(.yxzy-table .el-table__header-wrapper th.el-table__cell) {
-  background-color: #f3f3f3 !important;
-  font-weight: 600;
-}
-.yxzy-page :deep(.yxzy-table .el-table__inner-wrapper::before) {
-  background-color: #e7e7e7;
-}
-
 /* 库存提示标签（复用 el-tag） */
 .yxzy-page :deep(.tag-status.el-tag) {
   height: 22px;
@@ -578,6 +568,11 @@ onBeforeUnmount(() => {
   flex: 1;
   width: 100%;
   min-height: 300px;
+}
+
+.table-wrapper {
+  flex: 1;
+  min-height: 0;
 }
 
 /* 过期时间单元格 */
