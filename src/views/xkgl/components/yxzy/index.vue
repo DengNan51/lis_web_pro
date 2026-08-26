@@ -6,7 +6,7 @@
         <div class="stat-label">{{ item.label }}</div>
         <div class="stat-icon-row">
           <div class="stat-icon-box" :style="{ background: item.bg }">
-            <SvgIcon :name="item.key" />
+            <img class="stat-icon-img" :src="statIconMap[item.key]" alt="" />
           </div>
           <div class="stat-number">{{ item.value }}</div>
         </div>
@@ -38,7 +38,7 @@
       <!-- 库存预警 -->
       <div class="card">
         <div class="card-head title-md">库存预警</div>
-        <el-table class="yxzy-table" :data="inventoryRows" border>
+        <el-table class="yxzy-table" :data="inventoryRows" height="100%" border>
           <el-table-column prop="name" label="血液品种" width="173" />
           <el-table-column prop="abo" label="ABO血型" min-width="120" />
           <el-table-column prop="rhd" label="RhD血型" min-width="120" />
@@ -79,7 +79,7 @@
       <!-- 过期预警 -->
       <div class="card">
         <div class="card-head title-md">过期预警</div>
-        <el-table class="yxzy-table" :data="expiryRows" border>
+        <el-table class="yxzy-table" :data="expiryRows" height="100%" border>
           <el-table-column prop="name" label="血液名称" width="173" />
           <el-table-column prop="bag" label="血袋号" width="186" />
           <el-table-column prop="abo" label="ABO血型" width="186" />
@@ -87,7 +87,7 @@
           <el-table-column label="过期时间" min-width="120">
             <template #default="{ row }">
               <span class="exp-cell">
-                <span class="exp-dot" :class="row.status === 'expired' ? 'exp-dot--red' : 'exp-dot--yellow'"></span>
+                <img class="exp-dot-img" :src="row.status === 'expired' ? dotRed : dotYellow" alt="" />
                 <span>{{ row.status === 'expired' ? '已过期' : '3天后到期' }}</span>
               </span>
             </template>
@@ -101,8 +101,21 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, nextTick } from "vue";
 import * as echarts from "echarts";
-import EchartIcon from "@/components/EchartIcon.vue";
-import SvgIcon from "@/components/SvgIcon.vue";
+import iconStock from "./icons/icon-stock.svg";
+import iconPending from "./icons/icon-pending.svg";
+import iconIn from "./icons/icon-in.svg";
+import iconOut from "./icons/icon-out.svg";
+import iconExpire from "./icons/icon-expire.svg";
+import dotYellow from "./icons/dot-yellow.svg";
+import dotRed from "./icons/dot-red.svg";
+
+const statIconMap = {
+  stock: iconStock,
+  pending: iconPending,
+  in: iconIn,
+  out: iconOut,
+  expire: iconExpire
+};
 
 // ===== 图标路径（24x24 viewBox），全部用 ECharts 绘制 =====
 const ICON = {
@@ -196,7 +209,7 @@ function pieOption() {
         center: ["50%", "50%"],
         label: { show: false },
         labelLine: { show: false },
-        itemStyle: { borderColor: "#fff", borderWidth: 2.2, borderRadius: 4 },
+        itemStyle: { borderColor: "#fff", borderWidth: 2, borderRadius: 4 },
         data: bloodStats.value.map((i) => ({
           value: i.count,
           name: i.type,
@@ -208,14 +221,32 @@ function pieOption() {
       {
         type: "text",
         left: "center",
-        top: 72,
-        style: { text: String(total), fontSize: 48, fontWeight: 400, fill: "rgba(0,0,0,0.9)", textAlign: "center", textVerticalAlign: "middle" }
+        top: 70,
+        style: {
+          text: String(total),
+          fontFamily: "'PingFang SC', 'Microsoft YaHei', sans-serif",
+          fontSize: 48,
+          fontWeight: 600,
+          lineHeight: 56,
+          fill: "rgba(0,0,0,0.9)",
+          textAlign: "center",
+          textVerticalAlign: "middle"
+        }
       },
       {
         type: "text",
         left: "center",
         top: 125,
-        style: { text: "总配血(次)", fontSize: 16, fontWeight: 600, fill: "#000", textAlign: "center", textVerticalAlign: "middle" }
+        style: {
+          text: "总配血(次)",
+          fontFamily: "'PingFang SC', 'Microsoft YaHei', sans-serif",
+          fontSize: 16,
+          fontWeight: 600,
+          lineHeight: 24,
+          fill: "#000000",
+          textAlign: "center",
+          textVerticalAlign: "middle"
+        }
       }
     ]
   };
@@ -246,12 +277,13 @@ function barOption() {
       {
         type: "bar",
         data: vals,
-        barWidth: 12,
+        barWidth: 20,
         itemStyle: {
           color: new echarts.graphic.LinearGradient(1, 0, 0, 0, [
             { offset: 0, color: "rgba(0,82,217,1)" },
             { offset: 1, color: "rgba(169,227,252,1)" }
-          ])
+          ]),
+          borderRadius: 0
         },
         label: {
           show: true,
@@ -524,17 +556,16 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: 8px;
 }
-/* 状态球（未过期=黄，已过期=红），参照 Figma 节点 10775:13864 的 12x12 圆点 */
-.exp-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
+.stat-icon-img {
+  width: 56px;
+  height: 56px;
+  display: block;
+}
+/* 状态球（未过期=黄，已过期=红），Figma 14x14 SVG */
+.exp-dot-img {
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
-}
-.exp-dot--yellow {
-  background: #faad14;
-}
-.exp-dot--red {
-  background: #ff4d4f;
+  display: block;
 }
 </style>
