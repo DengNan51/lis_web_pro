@@ -1,7 +1,7 @@
 <template>
   <el-dialog v-model="visible" title="入库登记" width="1200px" destroy-on-close>
     <div class="entry-dialog-toolbar flex gap-2">
-      <el-input v-model="form.scanCode" class="entry-scan-input w-[250px]" placeholder="扫描血码入库" :suffix-icon="Search" clearable maxlength="100" />
+      <el-input v-model="form.scanCode" class="entry-scan-input w-[250px]" placeholder="扫描血码入库" :suffix-icon="Search" clearable maxlength="100" @keyup.enter="handleScanCode" />
       <el-button type="primary" @click="handleSave">保存</el-button>
       <el-button @click="handleRefresh">刷新</el-button>
     </div>
@@ -39,6 +39,7 @@ import CustomForm from "@/components/CustomForm/index.vue";
 import { useDicts } from "@/hooks/useDicts";
 import { getBloodProductPage } from "@/api/server/xkgl/xyjcsjsz/bloodBaseData";
 import { saveBloodInbound } from "@/api/server/xkgl/xyrk/bloodInbound";
+import { Search } from "@element-plus/icons-vue";
 
 const visible = ref(false);
 const formRef = ref(null);
@@ -46,6 +47,7 @@ const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_product_u
 
 // 入库登记表单默认值。
 const createForm = () => ({
+  scanCode: "",
   donationCode: "",
   componentCode: "",
   bloodProduct: "",
@@ -161,6 +163,11 @@ const open = () => {
 const handleRefresh = () => {
   form.value = createForm();
   formRef.value?.clearValidate?.();
+};
+
+// 回车扫描后将扫描码填充到献血码字段。
+const handleScanCode = () => {
+  form.value.donationCode = form.value.scanCode;
 };
 
 // 保存前校验并组装入库登记接口参数。

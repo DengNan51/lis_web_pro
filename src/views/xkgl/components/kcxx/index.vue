@@ -10,7 +10,7 @@
       <div class="filter-group">
         <span class="filter-label">交叉类型</span>
         <el-select v-model="query.crossType" class="filter-control" placeholder="请选择">
-          <el-option v-for="item in crossTypeOptions" :key="item.value" :label="item.name" :value="item.value" />
+          <el-option v-for="item in crossTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </div>
       <div class="filter-group date-group">
@@ -106,7 +106,7 @@ import BloodTypeReviewDialog from "./BloodTypeReviewDialog.vue";
 const tableRef = ref();
 const selectedRows = ref([]);
 const selectedBloodData = ref({});
-const { dicts } = useDicts(["blood_category", "blood_abo_type", "blood_cross_match_method"]);
+const { dicts } = useDicts(["blood_category", "blood_abo_type"]);
 
 const statusOptions = [
   { value: 0, label: "库存" },
@@ -116,9 +116,12 @@ const statusOptions = [
   { value: 4, label: "已消耗" },
   { value: 5, label: "已退回" },
   { value: 6, label: "已删除" },
-  { value: 7, label: "库存锁定" }
+  // { value: 7, label: "库存锁定" }
 ];
-const crossTypeOptions = computed(() => dicts.value.blood_cross_match_method);
+const crossTypeOptions = [
+  { value: "交叉类", label: "交叉类" },
+  { value: "非交叉类", label: "非交叉类" }
+];
 const categoryOptions = computed(() => dicts.value.blood_category);
 const aboOptions = computed(() => dicts.value.blood_abo_type);
 
@@ -159,7 +162,7 @@ const createQuery = () => ({
   category: "",
   abo: "",
   keyword: "",
-  checked: ["已复检"]
+  checked: []
 });
 
 const query = ref(createQuery());

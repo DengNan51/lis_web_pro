@@ -2,10 +2,13 @@
   <el-dialog v-model="visible" class="" title="血型复检" width="80vw" append-to-body destroy-on-close>
     <div class="review-dialog-content">
       <div class="review-toolbar flex gap-2">
-        <el-select v-model="query.recheckStatus" class="review-status" placeholder="请选择">
+        <el-select v-model="query.recheckStatus" class="review-status" placeholder="请选择" @change="handleSearch">
           <el-option v-for="item in reviewStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
-        <el-input v-model="query.keyword" class="review-keyword" placeholder="请输入血液名称/入库单号/献血码/成分码" :suffix-icon="Search" />
+        <el-select v-model="query.bagStatus" class="review-bag-status" placeholder="请选择" @change="handleSearch">
+          <el-option v-for="item in bagStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+        </el-select>
+        <el-input v-model="query.keyword" class="review-keyword" placeholder="请输入血液名称/入库单号/献血码/成分码" :suffix-icon="Search" @keyup.enter="handleSearch" />
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset">重置</el-button>
       </div>
@@ -57,8 +60,8 @@
     <template #footer>
       <div class="dialog-actions flex justify-end gap-2">
         <el-button @click="visible = false">取消</el-button>
-        <el-button type="primary" :disabled="editing" @click="handleEdit">复检修改</el-button>
-        <el-button type="primary" :disabled="!editing" @click="handleConfirm">确定</el-button>
+        <el-button type="primary" :disabled="!selectedRow.id || isFirstReview || editing" @click="handleEdit">复检修改</el-button>
+        <el-button type="primary" :disabled="!selectedRow.id || (!isFirstReview && !editing)" @click="handleConfirm">确定</el-button>
       </div>
     </template>
   </el-dialog>
@@ -80,8 +83,20 @@ const reviewFormRef = ref();
 const selectedRow = ref({});
 const reviewForm = ref({});
 const editing = ref(false);
-const query = ref({ recheckStatus: 0, keyword: "" });
+const query = ref({ bagStatus: 0, recheckStatus: 0, keyword: "" });
+// 根据当前复检状态判断是否为首次复检录入。
+const isFirstReview = computed(() => query.value.recheckStatus == 0);
 const { dicts } = useDicts(["blood_abo_type", "blood_rhd_type", "blood_anti_rbc_antibody_result", "blood_rh_phenotype"]);
+
+const bagStatusOptions = [
+  { value: 0, label: "库存" },
+  { value: 1, label: "已出库" },
+  { value: 2, label: "已发血" },
+  { value: 3, label: "已回收" },
+  { value: 4, label: "已消耗" },
+  { value: 5, label: "已退回" },
+  { value: 6, label: "已删除" }
+];
 
 const reviewStatusOptions = [
   { value: 0, label: "未复检" },
@@ -116,18 +131,19 @@ const reviewColumns = [
 
 // CustomForm 下拉选项需要使用 label/value 对象，字段配置保持与复检表单数据一致。
 const reviewFormConfig = computed(() => [
-  { type: "select", label: "ABO血型复检", prop: "aboRecheck", span: 12, labelPosition: "left", labelWidth: "116px", options: aboReviewOptions.value, attrs: { placeholder: "请选择", disabled: !editing.value, valueKey: "value", labelKey: "label" } },
-  { type: "select", label: "RhD血型复检", prop: "rhdRecheck", span: 12, labelPosition: "left", labelWidth: "116px", options: rhdReviewOptions.value, attrs: { placeholder: "请选择", disabled: !editing.value, valueKey: "value", labelKey: "label" } },
-  { type: "select", label: "抗红细胞抗体", prop: "antiRbcAntibody", span: 12, labelPosition: "left", labelWidth: "116px", options: antibodyOptions.value, attrs: { placeholder: "请选择", disabled: !editing.value, valueKey: "value", labelKey: "label" } },
-  { type: "select", label: "Rh表型", prop: "rhPhenotype", span: 12, labelPosition: "left", labelWidth: "116px", options: rhPhenotypeOptions.value, attrs: { placeholder: "请选择", clearable: true, disabled: !editing.value, valueKey: "value", labelKey: "label" } },
+  { type: "select", label: "ABO血型复检", prop: "aboRecheck", span: 12, labelPosition: "left", labelWidth: "116px", options: aboReviewOptions.value, attrs: { placeholder: "请选择", disabled: !isFirstReview.value && !editing.value, valueKey: "value", labelKey: "label" } },
+  { type: "select", label: "RhD血型复检", prop: "rhdRecheck", span: 12, labelPosition: "left", labelWidth: "116px", options: rhdReviewOptions.value, attrs: { placeholder: "请选择", disabled: !isFirstReview.value && !editing.value, valueKey: "value", labelKey: "label" } },
+  { type: "select", label: "抗红细胞抗体", prop: "antiRbcAntibody", span: 12, labelPosition: "left", labelWidth: "116px", options: antibodyOptions.value, attrs: { placeholder: "请选择", disabled: !isFirstReview.value && !editing.value, valueKey: "value", labelKey: "label" } },
+  { type: "select", label: "Rh表型", prop: "rhPhenotype", span: 12, labelPosition: "left", labelWidth: "116px", options: rhPhenotypeOptions.value, attrs: { placeholder: "请选择", clearable: true, disabled: !isFirstReview.value && !editing.value, valueKey: "value", labelKey: "label" } },
   { type: "input", label: "复检人", prop: "recheckOperatorName", span: 12, labelPosition: "left", labelWidth: "116px", attrs: { disabled: true } },
-  { type: "date", label: "复检时间", prop: "recheckTime", span: 12, labelPosition: "left", labelWidth: "116px", attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择", disabled: !editing.value } }
+  { type: "date", label: "复检时间", prop: "recheckTime", span: 12, labelPosition: "left", labelWidth: "116px", attrs: { type: "datetime", valueFormat: "YYYY-MM-DD HH:mm:ss", placeholder: "请选择", disabled: !isFirstReview.value && !editing.value } }
 ]);
 
 const reviewFormRules = {
-  aboRecheck: [{ required: true, message: "请选择ABO血型复检结果", trigger: "change" }],
-  rhdRecheck: [{ required: true, message: "请选择RhD血型复检结果", trigger: "change" }],
-  recheckTime: [{ required: true, message: "请选择复检时间", trigger: "change" }]
+  aboRecheck: [{ required: true, message: "请选择ABO血型复检结果", trigger: "blur" }],
+  rhdRecheck: [{ required: true, message: "请选择RhD血型复检结果", trigger: "blur" }],
+  antiRbcAntibody: [{ required: true, message: "请选择抗红细胞抗体结果", trigger: "blur" }],
+  recheckTime: [{ required: true, message: "请选择复检时间", trigger: "blur" }]
 };
 
 // 根据接口返回的复检记录生成表单数据。
@@ -162,11 +178,12 @@ const selectFirstRow = () => {
 
 const handleRowChange = (row) => selectRow(row);
 
-// 按当前复检筛选条件请求数据。
+// 按当前库存状态和复检状态筛选条件请求数据。
 const getListApi = (params = {}) => {
   return getBloodRecheckPage({
     pageNum: params.pageNum || 1,
     pageSize: params.pageSize || 20,
+    bagStatus: query.value.bagStatus,
     recheckStatus: query.value.recheckStatus,
     keyword: query.value.keyword
   });
@@ -179,7 +196,7 @@ const handleSearch = () => {
 
 // 重置复检筛选条件。
 const handleReset = () => {
-  query.value = { recheckStatus: 0, keyword: "" };
+  query.value = { bagStatus: 0, recheckStatus: 0, keyword: "" };
   handleSearch();
 };
 
@@ -215,7 +232,7 @@ const handleConfirm = async () => {
 
 // 打开弹窗并查询复检记录。
 const open = async () => {
-  query.value = { recheckStatus: 0, keyword: "" };
+  query.value = { bagStatus: 0, recheckStatus: 0, keyword: "" };
   visible.value = true;
   await nextTick();
   await reviewTableRef.value?.getList?.({}, true);
@@ -283,6 +300,7 @@ defineExpose({ open });
   flex: 0 0 44px;
 }
 
+.review-bag-status,
 .review-status {
   width: 138px;
 }
