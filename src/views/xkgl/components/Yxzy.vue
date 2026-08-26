@@ -391,6 +391,10 @@ onBeforeUnmount(() => {
   border: 1px solid #dcdfe6;
   border-radius: 4px;
   padding: 0;
+
+  .is-selected {
+    color: white;
+  }
 }
 .yxzy-page :deep(.el-segmented__item) {
   height: 32px;
