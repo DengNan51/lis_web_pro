@@ -26,7 +26,7 @@
       <div class="search-right ml-auto">
         <el-form :model="queryForm" inline size="default">
           <el-form-item>
-      <el-checkbox v-model="queryForm.emergency" @change="handleSearch">紧急</el-checkbox>
+      <el-checkbox v-model="queryForm.isUrgent" :true-value="1" :false-value="null" @change="handleSearch">紧急</el-checkbox>
     </el-form-item>
           <el-form-item label="状态">
             <el-select
@@ -161,6 +161,11 @@
           <el-table-column prop="applyRh" label="申请Rh" align="center" />
           <el-table-column prop="applyCount" label="申请量" align="center" />
           <el-table-column prop="unit" label="单位" align="center" />
+          <el-table-column label="库存量" align="center">
+            <template #default="{ row }">
+              {{ row.inventoryVolume }}{{ row.inventoryUnit }}
+            </template>
+          </el-table-column>
           <el-table-column prop="applyNo" label="申请单号" />
           <el-table-column prop="auditTime" label="审核时间" />
         </el-table>
@@ -194,6 +199,14 @@
 import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Close, Refresh, Search } from '@element-plus/icons-vue'
+import {
+  getBloodApplyPage,
+  getBloodApplyDetail,
+  auditBloodApply,
+  rejectBloodApply,
+  cancelBloodApply,
+  getBloodApplyHistory
+} from '@/api/server/xkgl/bloodApply'
 
 // ============================================================
 //  1. 状态定义
@@ -203,11 +216,13 @@ const tabLoading = ref(false)
 const showFloatWin = ref(true)
 const activeTab = ref('item')
 const multipleSelection = ref([])
+const selectedRow = ref(null)
 
 const queryForm = reactive({
   status: '',
   dateRange: [],
-  keyword: ''
+  keyword: '',
+  isUrgent: null
 })
 
 const page = reactive({
@@ -231,8 +246,8 @@ const statistics = reactive({
 // ============================================================
 const getDefaultDateRange = () => {
   const now = new Date()
-  const start = new Date(now.getFullYear(), now.getMonth(), 1)
-  const end = new Date(now.getFullYear(), now.getMonth(), 15)
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 15)
+  const end = now
   const format = (d) => {
     const year = d.getFullYear()
     const month = String(d.getMonth() + 1).padStart(2, '0')
@@ -541,41 +556,78 @@ const tabMockData = {
 const tableData = ref([])
 const tabTableData = ref([])
 
-// 获取主列表数据（包含新增字段的过滤）
+// 状态映射（接口 auditStatus -> 前端 tag 类型）
+const statusMap = {
+  0: { text: '待审核', tag: 'warning' },
+  1: { text: '已审核', tag: 'success' },
+  2: { text: '已退回', tag: 'danger' },
+  3: { text: '取消审核', tag: 'info' },
+  4: { text: '已作废', tag: 'info' }
+}
+
+// 将 detailList 拼接为血液名称（用 / 分隔）
+const formatBloodName = (row) => {
+  const list = row.detailList || []
+  return list.map(d => d.bloodProductName + d.applyAmount + d.unit).join(' / ') || row.bloodName || ''
+}
+
+// 获取主列表数据
 const getList = async () => {
   loading.value = true
   try {
-    await new Promise(resolve => setTimeout(resolve, 300))
-
-    let filtered = [...allMockData]
-
-    if (queryForm.status !== '' && queryForm.status !== null && queryForm.status !== undefined) {
-      filtered = filtered.filter(item => item.status === queryForm.status)
+    const params = {
+      pageNum: page.pageNum,
+      pageSize: page.pageSize,
+      keyword: queryForm.keyword || undefined,
+      isUrgent: queryForm.isUrgent == 1 ? 1 : queryForm.isUrgent == 0 ? 0 : undefined,
+      auditStatus: queryForm.status !== '' ? Number(queryForm.status) : undefined,
+      startTime: queryForm.dateRange && queryForm.dateRange[0] ? `${queryForm.dateRange[0].replace(/\//g, '-')} 00:00:00` : undefined,
+      endTime: queryForm.dateRange && queryForm.dateRange[1] ? `${queryForm.dateRange[1].replace(/\//g, '-')} 23:59:59` : undefined
     }
-
-    if (queryForm.keyword) {
-      const kw = queryForm.keyword.trim().toLowerCase()
-      filtered = filtered.filter(item =>
-        item.name.includes(kw) ||
-        item.inhospitalNo.toLowerCase().includes(kw) ||
-        item.applyNo.toLowerCase().includes(kw)
-      )
+    const res = await getBloodApplyPage(params)
+    const records = res.data?.records || []
+    page.total = res.data?.total || 0
+    tableData.value = records.map((item, index) => {
+      const status = statusMap[item.auditStatus] || { text: item.auditStatusName || '', tag: '' }
+      const firstDetail = item.detailList && item.detailList[0] ? item.detailList[0] : {}
+      return {
+        ...item,
+        seq: (page.pageNum - 1) * page.pageSize + index + 1,
+        status: String(item.auditStatus),
+        statusTag: status.tag,
+        statusText: status.text,
+        name: item.patientName,
+        sex: item.genderName,
+        age: item.age,
+        applyType: item.applyType,
+        bloodName: formatBloodName(item),
+        abo: firstDetail.aboType || '',
+        rhd: firstDetail.rhType || '',
+        antibody: firstDetail.irregularAntibody || '',
+        largeAmount: item.isLargeAmountName,
+        useTime: firstDetail.useBloodTime || '',
+        applyUser: item.applyDoctorName,
+        applyDept: item.applyDeptName,
+        inhospitalNo: item.inpatientNo,
+        applyNo: item.applyNo,
+        transfusionPurpose: item.transfusionPurpose,
+        clinicalDiagnosis: item.clinicalDiagnosis,
+        applyTime: item.applyTime,
+        auditTime: item.auditTime,
+        retrieveTime: item.rejectTime,
+        rejectReason: item.rejectReason,
+        rejectReasonName: item.rejectReasonName
+      }
+    })
+    if (tableData.value.length > 0) {
+      selectedRow.value = tableData.value[0]
+      getTabData()
+    } else {
+      selectedRow.value = null
+      tabTableData.value = []
     }
-
-    // 日期范围过滤
-    if (queryForm.dateRange && queryForm.dateRange.length === 2) {
-      const [start, end] = queryForm.dateRange
-      filtered = filtered.filter(item => {
-        const date = item.applyTime.split(' ')[0].replace(/-/g, '/') // 使用申请时间
-        return date >= start && date <= end
-      })
-    }
-
-    const start = (page.pageNum - 1) * page.pageSize
-    const end = start + page.pageSize
-    page.total = filtered.length
-    tableData.value = filtered.slice(start, end)
   } catch (error) {
+    console.error(error)
     ElMessage.error('加载数据失败')
   } finally {
     loading.value = false
@@ -583,12 +635,49 @@ const getList = async () => {
 }
 
 // 获取 Tab 表格数据
-const getTabData = () => {
+const getTabData = async () => {
+  if (!selectedRow.value) {
+    tabTableData.value = []
+    return
+  }
   tabLoading.value = true
-  setTimeout(() => {
-    tabTableData.value = tabMockData[activeTab.value] || []
+  try {
+    if (activeTab.value === 'item') {
+      const list = selectedRow.value.detailList || []
+      tabTableData.value = list.map(d => ({
+        applyTime: selectedRow.value.applyTime,
+        bloodKind: d.bloodProductName,
+        applyABO: d.aboType,
+        applyRh: d.rhType,
+        applyCount: d.applyAmount,
+        unit: d.unit,
+        inventoryVolume: d.inventoryTotalVolume,
+        inventoryUnit: d.inventoryUnit,
+        applyNo: selectedRow.value.applyNo,
+        auditTime: selectedRow.value.auditTime
+      }))
+    } else if (activeTab.value === 'history') {
+      const res = await getBloodApplyHistory(selectedRow.value.inpatientNo)
+      const list = res.data || []
+      tabTableData.value = list.map(d => ({
+        applyTime: d.applyTime,
+        bloodKind: d.bloodProduct,
+        applyABO: d.aboType,
+        applyRh: d.rhType,
+        applyCount: d.applyAmount,
+        unit: d.unit,
+        inventoryVolume: '',
+        inventoryUnit: '',
+        applyNo: d.applyNo,
+        auditTime: d.auditTime
+      }))
+    }
+  } catch (error) {
+    console.error(error)
+    tabTableData.value = []
+  } finally {
     tabLoading.value = false
-  }, 200)
+  }
 }
 
 // ============================================================
@@ -603,12 +692,18 @@ const handleReset = () => {
   queryForm.status = ''
   queryForm.dateRange = getDefaultDateRange()
   queryForm.keyword = ''
+  queryForm.isUrgent = null
   page.pageNum = 1
   getList()
 }
 
 const handleSelectionChange = (selection) => {
   multipleSelection.value = selection
+}
+
+const handleCurrentChange = (row) => {
+  selectedRow.value = row
+  getTabData()
 }
 
 const handleTabChange = () => {
@@ -627,6 +722,9 @@ const handleAuditPass = async () => {
       '审核通过',
       { type: 'warning' }
     )
+    for (const row of multipleSelection.value) {
+      await auditBloodApply({ id: row.id })
+    }
     ElMessage.success(`已通过 ${multipleSelection.value.length} 条申请`)
     multipleSelection.value = []
     getList()
@@ -644,6 +742,9 @@ const handleAuditReject = async () => {
       '申请驳回',
       { type: 'error' }
     )
+    for (const row of multipleSelection.value) {
+      await rejectBloodApply({ id: row.id, rejectReason: row.rejectReason || '' })
+    }
     ElMessage.success(`已驳回 ${multipleSelection.value.length} 条申请`)
     multipleSelection.value = []
     getList()
@@ -661,13 +762,16 @@ const handleCancelAudit = async () => {
       '取消审核',
       { type: 'warning' }
     )
+    for (const row of multipleSelection.value) {
+      await cancelBloodApply(row.id)
+    }
     ElMessage.success(`已取消 ${multipleSelection.value.length} 条申请的审核`)
     multipleSelection.value = []
     getList()
   } catch {}
 }
 
-const handleViewApply = () => {
+const handleViewApply = async () => {
   if (multipleSelection.value.length === 0) {
     ElMessage.warning('请先选择一条申请')
     return
@@ -676,7 +780,13 @@ const handleViewApply = () => {
     ElMessage.warning('请只选择一条申请查看')
     return
   }
-  ElMessage.info(`查看申请：${multipleSelection.value[0].applyNo} - ${multipleSelection.value[0].name}`)
+  try {
+    const res = await getBloodApplyDetail(multipleSelection.value[0].id)
+    console.log('申请明细', res.data)
+    ElMessage.info(`查看申请：${multipleSelection.value[0].applyNo} - ${multipleSelection.value[0].name}`)
+  } catch (error) {
+    console.error(error)
+  }
 }
 
 const handleRefresh = () => {
