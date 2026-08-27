@@ -207,9 +207,10 @@ const formConfig = computed(() => {
       ? [
           {
             type: "input",
-            label: "检验时长",
+            label: "仪器检验时长",
             labelPosition: "left",
             prop: "instrumentDuration",
+            labelWidth: "100px",
             span: 24,
             attrs: {
               placeholder: "",
