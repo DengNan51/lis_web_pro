@@ -172,33 +172,14 @@
       </div>
     </div>
 
-    <!-- ========== 右下角悬浮通知弹窗 ========== -->
-    <Transition name="fade">
-      <div class="float-notice" v-if="showFloatWin && floatData">
-        <div class="float-header">
-          <span>📋 新的输血申请</span>
-          <el-icon class="float-close" @click="showFloatWin = false"><Close /></el-icon>
-        </div>
-        <div class="float-body">
-          <div class="float-row"><strong>{{ floatData.name }}</strong> / {{ floatData.sex }} / {{ floatData.age }}岁</div>
-          <div class="float-row">ABO血型：{{ floatData.abo }} &nbsp; RhD血型：{{ floatData.rhd }}</div>
-          <div class="float-row">申请科室：{{ floatData.applyDept }}</div>
-          <div class="float-row blood-name">血液名称：{{ floatData.bloodName }}</div>
-          <div class="float-row">拟用血时间：{{ floatData.useTime }}</div>
-          <div class="float-footer">
-            <el-button link type="primary" @click="handleGoProcess">去处理 →</el-button>
-          </div>
-        </div>
-      </div>
-    </Transition>
   </div>
 </template>
 
 
 <script setup>
-import { ref, reactive, onMounted, onBeforeUnmount } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Close, Refresh, Search } from '@element-plus/icons-vue'
+import { Refresh, Search } from '@element-plus/icons-vue'
 import {
   getBloodApplyPage,
   getBloodApplyDetail,
@@ -213,7 +194,6 @@ import {
 // ============================================================
 const loading = ref(false)
 const tabLoading = ref(false)
-const showFloatWin = ref(true)
 const activeTab = ref('item')
 const multipleSelection = ref([])
 const selectedRow = ref(null)
@@ -815,53 +795,16 @@ const handleDelete = async (row) => {
   } catch {}
 }
 
-// 悬浮窗
-const handleGoProcess = () => {
-  showFloatWin.value = false
-  ElMessage.info('跳转到申请详情处理')
-}
-
 // ============================================================
-//  7. 悬浮窗数据
-// ============================================================
-const floatData = ref({
-  name: '张明',
-  sex: '男',
-  age: 35,
-  abo: 'A型',
-  rhd: '阳性',
-  applyDept: '急诊科',
-  bloodName: '去白细胞悬浮红细胞4U',
-  useTime: '2026-08-21 09:30:00'
-})
-
-// ============================================================
-//  8. 悬浮窗自动关闭
-// ============================================================
-let floatTimer = null
-
-const startFloatTimer = () => {
-  if (floatTimer) clearTimeout(floatTimer)
-  floatTimer = setTimeout(() => {
-    showFloatWin.value = false
-  }, 8000)
-}
-
-// ============================================================
-//  9. 生命周期
+//  7. 生命周期
 // ============================================================
 onMounted(() => {
   getList()
   getTabData()
-  startFloatTimer()
-})
-
-onBeforeUnmount(() => {
-  if (floatTimer) clearTimeout(floatTimer)
 })
 
 // ============================================================
-//  10. 暴露
+//  8. 暴露
 // ============================================================
 defineExpose({
   refresh: getList,
@@ -1323,86 +1266,6 @@ $warning-text: #E37318;
 }
 
 // ============================================================
-// 右下角悬浮通知
-// ============================================================
-.float-notice {
-  position: fixed;
-  right: 24px;
-  bottom: 24px;
-  width: 370px;
-  border: 1px solid $gray-3;
-  background: #fff;
-  border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
-  z-index: 999;
-  overflow: hidden;
-  transition: all 0.3s ease;
-
-  .float-header {
-    padding: 10px 16px;
-    background: linear-gradient(135deg, $brand-primary, #2a4ed4);
-    color: #fff;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-weight: 500;
-    font-size: 14px;
-
-    .float-close {
-      cursor: pointer;
-      font-size: 18px;
-      transition: transform 0.2s;
-      &:hover {
-        transform: rotate(90deg);
-      }
-    }
-  }
-
-  .float-body {
-    padding: 14px 16px;
-    line-height: 1.9;
-    font-size: 14px;
-    color: $gray-9;
-
-    .float-row {
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
-    .blood-name {
-      color: $brand-primary;
-      font-weight: 500;
-    }
-
-    .float-footer {
-      text-align: right;
-      margin-top: 8px;
-      padding-top: 8px;
-      border-top: 1px solid $gray-3;
-
-      .el-button {
-        font-size: 14px;
-      }
-    }
-  }
-}
-
-// ============================================================
-// 过渡动画
-// ============================================================
-.fade-enter-active,
-.fade-leave-active {
-  transition: all 0.4s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
-  transform: translateY(30px) scale(0.95);
-}
-
-// ============================================================
 // 响应式
 // ============================================================
 @media (max-width: 1024px) {
@@ -1422,11 +1285,6 @@ $warning-text: #E37318;
 @media (max-width: 768px) {
   .sqsh-page {
     padding: 8px;
-  }
-  .float-notice {
-    right: 12px;
-    bottom: 12px;
-    width: calc(100% - 24px);
   }
 }
 </style>
