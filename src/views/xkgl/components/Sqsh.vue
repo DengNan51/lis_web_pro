@@ -93,32 +93,32 @@
           highlight-current-row
         >
           <el-table-column type="selection" width="40" align="center" fixed="left" />
-          <el-table-column prop="seq" label="序号" width="50" align="center" fixed="left" />
-          <el-table-column prop="statusText" label="状态" width="86" align="center" fixed="left">
+          <el-table-column prop="seq" label="序号" min-width="50" align="center" fixed="left" />
+          <el-table-column prop="statusText" label="状态" min-width="86" align="center" fixed="left">
             <template #default="{ row }">
               <el-tag :type="row.statusTag" size="small" class="figma-status-tag" effect="light">{{ row.statusText }}</el-tag>
             </template>
           </el-table-column>
-          <el-table-column prop="name" label="姓名" width="153" />
-          <el-table-column prop="sex" label="性别" width="72" align="center" />
-          <el-table-column prop="age" label="年龄" width="64" align="center" />
-          <el-table-column prop="applyType" label="申请类型" width="90" align="center" />
+          <el-table-column prop="name" label="姓名" min-width="153" />
+          <el-table-column prop="sex" label="性别" min-width="72" align="center" />
+          <el-table-column prop="age" label="年龄" min-width="64" align="center" />
+          <el-table-column prop="applyType" label="申请类型" min-width="90" align="center" />
           <el-table-column prop="bloodName" label="血液名称" min-width="357" show-overflow-tooltip />
-          <el-table-column prop="abo" label="ABO血型" width="69" align="center" />
-          <el-table-column prop="rhd" label="RhD血型" width="83" align="center" />
-          <el-table-column prop="antibody" label="抗筛" width="115" align="center" />
-          <el-table-column prop="largeAmount" label="是否大量用血" width="163" align="center" />
-          <el-table-column prop="useTime" label="拟用血时间" width="108" />
-          <el-table-column prop="applyUser" label="申请医生" width="132" />
-          <el-table-column prop="applyDept" label="申请科室" width="143" />
-          <el-table-column prop="inhospitalNo" label="住院号" width="175" />
-          <el-table-column prop="applyNo" label="申请单号" width="175" />
-          <el-table-column prop="transfusionPurpose" label="输血目的" width="175" show-overflow-tooltip />
-          <el-table-column prop="clinicalDiagnosis" label="临床诊断" width="175" show-overflow-tooltip />
-          <el-table-column prop="applyTime" label="申请时间" width="108" />
-          <el-table-column prop="auditTime" label="审核时间" width="108" />
-          <el-table-column prop="retrieveTime" label="驳回时间" width="108" />
-          <el-table-column prop="rejectReason" label="驳回原因" width="175"/>
+          <el-table-column prop="abo" label="ABO血型" min-width="69" align="center" />
+          <el-table-column prop="rhd" label="RhD血型" min-width="83" align="center" />
+          <el-table-column prop="antibody" label="抗筛" min-width="115" align="center" />
+          <el-table-column prop="largeAmount" label="是否大量用血" min-width="163" align="center" />
+          <el-table-column prop="useTime" label="拟用血时间" min-width="108" />
+          <el-table-column prop="applyUser" label="申请医生" min-width="132" />
+          <el-table-column prop="applyDept" label="申请科室" min-width="143" />
+          <el-table-column prop="inhospitalNo" label="住院号" min-width="175" />
+          <el-table-column prop="applyNo" label="申请单号" min-width="175" />
+          <el-table-column prop="transfusionPurpose" label="输血目的" min-width="175" show-overflow-tooltip />
+          <el-table-column prop="clinicalDiagnosis" label="临床诊断" min-width="175" show-overflow-tooltip />
+          <el-table-column prop="applyTime" label="申请时间" min-width="108" />
+          <el-table-column prop="auditTime" label="审核时间" min-width="108" />
+          <el-table-column prop="retrieveTime" label="驳回时间" min-width="108" />
+          <el-table-column prop="rejectReason" label="驳回原因" min-width="175"/>
         </el-table>
       </div>
 

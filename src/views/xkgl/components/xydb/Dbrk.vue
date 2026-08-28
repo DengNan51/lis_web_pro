@@ -179,19 +179,19 @@ const orderColumns = [
   { prop: "remark", label: "备注", minWidth: 150 }
 ];
 const bagColumns = [
-  { prop: "inStatus", label: "入库状态", width: 100, align: "center" },
+  { prop: "inStatus", label: "入库状态", minWidth: 100, align: "center" },
   { prop: "donationCode", label: "血袋号", minWidth: 145 },
   { prop: "componentCode", label: "产品码", minWidth: 110 },
   { prop: "bloodProduct", label: "血液名称", minWidth: 180 },
-  { prop: "bloodVolume", label: "血量", width: 72, align: "center" },
-  { prop: "bloodUnit", label: "单位", width: 72, align: "center", format: getBloodUnitName },
-  { prop: "aboBloodType", label: "ABO", width: 80, align: "center", format: getAboBloodTypeName },
-  { prop: "rhdBloodType", label: "RhD", width: 80, align: "center" },
-  { prop: "price", label: "价格", width: 90, align: "right" },
+  { prop: "bloodVolume", label: "血量", minWidth: 72, align: "center" },
+  { prop: "bloodUnit", label: "单位", minWidth: 72, align: "center", format: getBloodUnitName },
+  { prop: "aboBloodType", label: "ABO", minWidth: 80, align: "center", format: getAboBloodTypeName },
+  { prop: "rhdBloodType", label: "RhD", minWidth: 80, align: "center" },
+  { prop: "price", label: "价格", minWidth: 90, align: "right" },
   { prop: "expiryTime", label: "失效时间", minWidth: 160 },
   { prop: "preparationTime", label: "制备时间", minWidth: 160 },
-  { prop: "bagTemperature", label: "血袋温度", width: 100, format: formatBagTemperature },
-  { prop: "inOperatorName", label: "入库人", width: 100 },
+  { prop: "bagTemperature", label: "血袋温度", minWidth: 100, format: formatBagTemperature },
+  { prop: "inOperatorName", label: "入库人", minWidth: 100 },
   { prop: "inTime", label: "入库时间", minWidth: 160 }
 ];
 

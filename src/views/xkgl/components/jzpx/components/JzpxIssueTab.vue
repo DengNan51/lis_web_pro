@@ -33,8 +33,8 @@ const issueRows = ref([
         <el-table-column type="index" label="序号" width="64" align="center" />
         <el-table-column prop="bloodBagNo" label="血袋号" min-width="120" />
         <el-table-column prop="productCode" label="产品码" min-width="100" />
-        <el-table-column prop="abo" label="ABO" width="80" align="center" />
-        <el-table-column prop="rhd" label="RhD" width="80" align="center" />
+        <el-table-column prop="abo" label="ABO" min-width="80" align="center" />
+        <el-table-column prop="rhd" label="RhD" min-width="80" align="center" />
         <el-table-column prop="volume" label="血量" min-width="80" />
         <el-table-column prop="unit" label="单位" min-width="80" />
         <el-table-column prop="crossMethod" label="交叉方法" min-width="100" />
