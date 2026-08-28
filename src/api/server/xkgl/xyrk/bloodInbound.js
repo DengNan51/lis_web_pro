@@ -44,6 +44,16 @@ export const importBloodInbound = (data) => {
   );
 };
 
+// 下载血液入库导入模板。
+export const downloadBloodInboundTemplate = (data = {}, fileName) => {
+  return http.request("get", "/blood/inbound/import/template", {
+    params: data,
+    responseType: "blob",
+    fileName,
+    fileExt: "xlsx"
+  });
+};
+
 // 导出已入库数据。
 export const exportBloodInboundConfirmed = (data) => {
   return http.request("post", "/blood/inbound/confirmed/export", {

@@ -3,13 +3,13 @@
     <div class="filter-bar flex-wrap">
       <div class="filter-group">
         <span class="filter-label">血袋状态</span>
-        <el-select v-model="query.bagStatus" class="filter-control" placeholder="请选择">
+        <el-select v-model="query.bagStatus" class="filter-control" placeholder="请选择" @change="handleSearch">
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </div>
       <div class="filter-group">
         <span class="filter-label">交叉类型</span>
-        <el-select v-model="query.crossType" class="filter-control" placeholder="请选择">
+        <el-select v-model="query.crossType" class="filter-control" placeholder="请选择" clearable @change="handleSearch">
           <el-option v-for="item in crossTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </div>
@@ -24,17 +24,18 @@
           range-separator="~"
           start-placeholder="开始日期"
           end-placeholder="结束日期"
+          @change="handleSearch"
         />
       </div>
       <div class="filter-group">
         <span class="filter-label">血液大类</span>
-        <el-select v-model="query.category" class="filter-control" placeholder="请选择">
+        <el-select v-model="query.category" class="filter-control" placeholder="请选择" clearable @change="handleSearch">
           <el-option v-for="item in categoryOptions" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
       </div>
       <div class="filter-group">
         <span class="filter-label abo-label">ABO血型</span>
-        <el-select v-model="query.abo" class="filter-control" placeholder="请选择">
+        <el-select v-model="query.abo" class="filter-control" placeholder="请选择" clearable @change="handleSearch">
           <el-option v-for="item in aboOptions" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
       </div>
@@ -43,8 +44,10 @@
         class="keyword-input"
         placeholder="请输入血液名称/入库单号/献血码/成分码"
         :suffix-icon="Search"
+        clearable
+        @keyup.enter="handleSearch"
       />
-      <el-checkbox-group v-model="query.checked" class="status-checkboxes">
+      <el-checkbox-group v-model="query.checked" class="status-checkboxes" @change="handleSearch">
         <el-checkbox label="已复检" value="已复检" />
         <el-checkbox label="已过期" value="已过期" />
         <el-checkbox label="RhD阴性" value="RhD阴性" />

@@ -7,6 +7,7 @@
         <el-button type="primary" plain @click="handleEdit">编辑</el-button>
         <el-button type="danger" plain @click="handleRemove">删除</el-button>
         <el-button plain @click="showImportDialog = true">导入</el-button>
+        <el-button plain @click="handleDownloadTemplate">模板下载</el-button>
       </div>
 
       <el-input
@@ -57,6 +58,7 @@ import DialogXyrkEdit from "@/views/xkgl/components/xyrk/Dialog_xyrk_edit.vue";
 import {
   confirmBloodInbound,
   getBloodInboundPendingPage,
+  downloadBloodInboundTemplate,
   importBloodInbound,
   removeBloodInbound
 } from "@/api/server/xkgl/xyrk/bloodInbound";
@@ -166,6 +168,9 @@ const handleImport = async (file) => {
   ElMessage.success("导入成功");
   refreshTable(true);
 };
+
+// 下载血液入库导入模板。
+const handleDownloadTemplate = () => downloadBloodInboundTemplate({}, "血液入库导入模板");
 
 onMounted(() => tableRef.value?.getList?.());
 
