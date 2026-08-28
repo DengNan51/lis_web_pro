@@ -7,6 +7,8 @@
     <div class="flex-1 h-full overflow-hidden bg-white">
       <component :is="activeComp" v-if="activeComp" />
     </div>
+
+    <FloatNotice />
   </div>
 </template>
 
@@ -14,7 +16,8 @@
 import { markRaw, ref, onMounted, nextTick, shallowRef } from "vue";
 import { Box, DataAnalysis, SetUp } from "@element-plus/icons-vue";
 import Tree from "@/views/xtsz/components/tree.vue";
-import Yxzy from "@/views/xkgl/components/Yxzy.vue";
+import FloatNotice from "@/views/xkgl/components/FloatNotice.vue";
+import Yxzy from "@/views/xkgl/components/yxzy/index.vue";
 import Sqsh from "@/views/xkgl/components/Sqsh.vue";
 import Jzpx from "@/views/xkgl/components/jzpx/index.vue";
 import Xyrk from "@/views/xkgl/components/xyrk/index.vue";

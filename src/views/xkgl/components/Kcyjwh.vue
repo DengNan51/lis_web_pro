@@ -25,12 +25,12 @@
         <el-table-column prop="warningValue" label="预警值" min-width="110" />
         <el-table-column prop="remindValue" label="提醒值" min-width="110" />
         <el-table-column prop="unit" label="单位" min-width="80" />
-        <el-table-column label="状态" width="90" align="center">
+        <el-table-column label="状态" min-width="90" align="center">
           <template #default="{ row }">
             <el-tag :type="row.enabled ? 'success' : 'danger'" effect="light" size="small">{{ row.enabled ? "启用" : "停用" }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="112" align="center" fixed="right">
+        <el-table-column label="操作" min-width="112" align="center" fixed="right">
           <template #default="{ row }">
             <div class="operation-actions flex justify-center gap-2">
               <el-button link type="primary" size="small" @click="openEdit(row)">编辑</el-button>

@@ -160,21 +160,21 @@ const getStatusTagType = (status) => {
 };
 
 const columns = [
-  { prop: "operation", label: "操作", width: 110, align: "center", showOverflowTooltip: false },
-  { prop: "returnStatus", label: "状态", width: 90, align: "center", showOverflowTooltip: false },
-  { prop: "bagCode", label: "血袋号", width: 150 },
-  { prop: "componentCode", label: "产品码", width: 150 },
-  { prop: "bloodName", label: "血液品种", width: 190 },
-  { prop: "bloodVolume", label: "血量", width: 70, align: "center" },
-  { prop: "bloodUnit", label: "单位", width: 70, align: "center", format: getBloodUnitName },
-  { prop: "aboBloodType", label: "ABO", width: 78, align: "center", format: getAboBloodTypeName },
-  { prop: "rhdBloodType", label: "Rh", width: 78, align: "center", format: getRhdBloodTypeName },
-  { prop: "expiryTime", label: "失效时间", width: 160 },
-  { prop: "returnReasonName", label: "退回原因", width: 140 },
-  { prop: "returnRemark", label: "退回说明", width: 220 },
-  { prop: "reportOperatorName", label: "上报人", width: 100 },
-  { prop: "reportTime", label: "上报时间", width: 160 },
-  { prop: "auditOpinion", label: "审核意见", width: 180 }
+  { prop: "operation", label: "操作", minWidth: 110, align: "center", showOverflowTooltip: false },
+  { prop: "returnStatus", label: "状态", minWidth: 90, align: "center", showOverflowTooltip: false },
+  { prop: "bagCode", label: "血袋号", minWidth: 150 },
+  { prop: "componentCode", label: "产品码", minWidth: 150 },
+  { prop: "bloodName", label: "血液品种", minWidth: 190 },
+  { prop: "bloodVolume", label: "血量", minWidth: 70, align: "center" },
+  { prop: "bloodUnit", label: "单位", minWidth: 70, align: "center", format: getBloodUnitName },
+  { prop: "aboBloodType", label: "ABO", minWidth: 78, align: "center", format: getAboBloodTypeName },
+  { prop: "rhdBloodType", label: "Rh", minWidth: 78, align: "center", format: getRhdBloodTypeName },
+  { prop: "expiryTime", label: "失效时间", minWidth: 160 },
+  { prop: "returnReasonName", label: "退回原因", minWidth: 140 },
+  { prop: "returnRemark", label: "退回说明", minWidth: 220 },
+  { prop: "reportOperatorName", label: "上报人", minWidth: 100 },
+  { prop: "reportTime", label: "上报时间", minWidth: 160 },
+  { prop: "auditOpinion", label: "审核意见", minWidth: 180 }
 ];
 
 const addDialogRef = ref();

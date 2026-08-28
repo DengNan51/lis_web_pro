@@ -113,20 +113,20 @@ const antibodyOptions = computed(() => getDictOptions(dicts.value.blood_anti_rbc
 const rhPhenotypeOptions = computed(() => getDictOptions(dicts.value.blood_rh_phenotype));
 
 const reviewColumns = [
-  { prop: "bloodName", label: "血液名称", width: 280, showOverflowTooltip: false },
-  { prop: "bagCode", label: "献血码", width: 150 },
-  { prop: "componentCode", label: "产品码", width: 110 },
-  { prop: "bloodVolume", label: "血量", width: 72 },
-  { prop: "bloodUnitName", label: "单位", width: 68 },
-  { prop: "aboBloodTypeName", label: "ABO", width: 80 },
-  { prop: "rhdBloodTypeName", label: "RhD", width: 80 },
-  { prop: "preparationTime", label: "制备时间", width: 150 },
-  { prop: "expiryTime", label: "失效时间", width: 154 },
-  { prop: "inboundOperatorName", label: "入库人", width: 100 },
-  { prop: "inboundTime", label: "入库时间", width: 160 },
-  { prop: "inboundNo", label: "入库单号", width: 108 },
-  { prop: "bloodSourceName", label: "血液来源", width: 132 },
-  { prop: "bagTemperature", label: "血袋温度", width: 143, format: (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "") }
+  { prop: "bloodName", label: "血液名称", minWidth: 280, showOverflowTooltip: false },
+  { prop: "bagCode", label: "献血码", minWidth: 150 },
+  { prop: "componentCode", label: "产品码", minWidth: 110 },
+  { prop: "bloodVolume", label: "血量", minWidth: 72 },
+  { prop: "bloodUnitName", label: "单位", minWidth: 68 },
+  { prop: "aboBloodTypeName", label: "ABO", minWidth: 80 },
+  { prop: "rhdBloodTypeName", label: "RhD", minWidth: 80 },
+  { prop: "preparationTime", label: "制备时间", minWidth: 150 },
+  { prop: "expiryTime", label: "失效时间", minWidth: 154 },
+  { prop: "inboundOperatorName", label: "入库人", minWidth: 100 },
+  { prop: "inboundTime", label: "入库时间", minWidth: 160 },
+  { prop: "inboundNo", label: "入库单号", minWidth: 108 },
+  { prop: "bloodSourceName", label: "血液来源", minWidth: 132 },
+  { prop: "bagTemperature", label: "血袋温度", minWidth: 143, format: (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "") }
 ];
 
 // CustomForm 下拉选项需要使用 label/value 对象，字段配置保持与复检表单数据一致。

@@ -3,13 +3,13 @@
     <div class="filter-bar flex-wrap">
       <div class="filter-group">
         <span class="filter-label">血袋状态</span>
-        <el-select v-model="query.bagStatus" class="filter-control" placeholder="请选择">
+        <el-select v-model="query.bagStatus" class="filter-control" placeholder="请选择" @change="handleSearch">
           <el-option v-for="item in statusOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </div>
       <div class="filter-group">
         <span class="filter-label">交叉类型</span>
-        <el-select v-model="query.crossType" class="filter-control" placeholder="请选择">
+        <el-select v-model="query.crossType" class="filter-control" placeholder="请选择" clearable @change="handleSearch">
           <el-option v-for="item in crossTypeOptions" :key="item.value" :label="item.label" :value="item.value" />
         </el-select>
       </div>
@@ -24,17 +24,18 @@
           range-separator="~"
           start-placeholder="开始日期"
           end-placeholder="结束日期"
+          @change="handleSearch"
         />
       </div>
       <div class="filter-group">
         <span class="filter-label">血液大类</span>
-        <el-select v-model="query.category" class="filter-control" placeholder="请选择">
+        <el-select v-model="query.category" class="filter-control" placeholder="请选择" clearable @change="handleSearch">
           <el-option v-for="item in categoryOptions" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
       </div>
       <div class="filter-group">
         <span class="filter-label abo-label">ABO血型</span>
-        <el-select v-model="query.abo" class="filter-control" placeholder="请选择">
+        <el-select v-model="query.abo" class="filter-control" placeholder="请选择" clearable @change="handleSearch">
           <el-option v-for="item in aboOptions" :key="item.value" :label="item.name" :value="item.value" />
         </el-select>
       </div>
@@ -43,8 +44,10 @@
         class="keyword-input"
         placeholder="请输入血液名称/入库单号/献血码/成分码"
         :suffix-icon="Search"
+        clearable
+        @keyup.enter="handleSearch"
       />
-      <el-checkbox-group v-model="query.checked" class="status-checkboxes">
+      <el-checkbox-group v-model="query.checked" class="status-checkboxes" @change="handleSearch">
         <el-checkbox label="已复检" value="已复检" />
         <el-checkbox label="已过期" value="已过期" />
         <el-checkbox label="RhD阴性" value="RhD阴性" />
@@ -127,31 +130,31 @@ const aboOptions = computed(() => dicts.value.blood_abo_type);
 
 // ShowTable 使用的表格列配置，宽度与 Figma 设计稿保持一致。
 const columns = [
-  { prop: "bloodName", label: "血液名称", width: 355, showOverflowTooltip: false },
-  { prop: "bagStatusName", label: "血袋状态", width: 100 },
-  { prop: "bagCode", label: "献血码", width: 153 },
-  { prop: "componentCode", label: "产品码", width: 93 },
-  { prop: "bloodVolume", label: "血量", width: 69 },
-  { prop: "bloodUnitName", label: "单位", width: 68 },
-  { prop: "aboBloodTypeName", label: "ABO", width: 69 },
-  { prop: "rhdBloodTypeName", label: "RhD", width: 65 },
-  { prop: "price", label: "价格", width: 100 },
-  { prop: "preparationTime", label: "制备时间", width: 150 },
-  { prop: "expiryTime", label: "失效时间", width: 154 },
-  { prop: "inboundOperatorName", label: "入库人", width: 71 },
-  { prop: "inboundTime", label: "入库时间", width: 163 },
-  { prop: "inboundNo", label: "入库单号", width: 108 },
-  { prop: "bloodSourceName", label: "血液来源", width: 132 },
-  { prop: "bagTemperature", label: "血袋温度", width: 143, format: (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "") },
-  { prop: "aboRecheckName", label: "ABO血型复检", width: 143 },
-  { prop: "rhdRecheckName", label: "RhD血型复检", width: 143 },
-  { prop: "rhPhenotypeName", label: "Rh表型", width: 100 },
-  { prop: "antiRbcAntibodyName", label: "抗红细胞抗体", width: 143 },
-  { prop: "recheckOperatorName", label: "复检人", width: 143 },
-  { prop: "recheckTime", label: "复检时间", width: 74 },
-  { prop: "outOperatorName", label: "出库人", width: 74 },
-  { prop: "outTime", label: "出库时间", width: 74 },
-  { prop: "remark", label: "备注", width: 100 }
+  { prop: "bloodName", label: "血液名称", minWidth: 355, showOverflowTooltip: false },
+  { prop: "bagStatusName", label: "血袋状态", minWidth: 100 },
+  { prop: "bagCode", label: "献血码", minWidth: 153 },
+  { prop: "componentCode", label: "产品码", minWidth: 93 },
+  { prop: "bloodVolume", label: "血量", minWidth: 69 },
+  { prop: "bloodUnitName", label: "单位", minWidth: 68 },
+  { prop: "aboBloodTypeName", label: "ABO", minWidth: 69 },
+  { prop: "rhdBloodTypeName", label: "RhD", minWidth: 65 },
+  { prop: "price", label: "价格", minWidth: 100 },
+  { prop: "preparationTime", label: "制备时间", minWidth: 150 },
+  { prop: "expiryTime", label: "失效时间", minWidth: 154 },
+  { prop: "inboundOperatorName", label: "入库人", minWidth: 71 },
+  { prop: "inboundTime", label: "入库时间", minWidth: 163 },
+  { prop: "inboundNo", label: "入库单号", minWidth: 108 },
+  { prop: "bloodSourceName", label: "血液来源", minWidth: 132 },
+  { prop: "bagTemperature", label: "血袋温度", minWidth: 143, format: (row) => (row.bagTemperature || row.bagTemperature == 0 ? `${row.bagTemperature}°C` : "") },
+  { prop: "aboRecheckName", label: "ABO血型复检", minWidth: 143 },
+  { prop: "rhdRecheckName", label: "RhD血型复检", minWidth: 143 },
+  { prop: "rhPhenotypeName", label: "Rh表型", minWidth: 100 },
+  { prop: "antiRbcAntibodyName", label: "抗红细胞抗体", minWidth: 143 },
+  { prop: "recheckOperatorName", label: "复检人", minWidth: 143 },
+  { prop: "recheckTime", label: "复检时间", minWidth: 74 },
+  { prop: "outOperatorName", label: "出库人", minWidth: 74 },
+  { prop: "outTime", label: "出库时间", minWidth: 74 },
+  { prop: "remark", label: "备注", minWidth: 100 }
 ];
 
 // 创建库存查询条件，首次进入不限制入库日期。

@@ -44,7 +44,7 @@
             <el-tag :type="row.enabled ? 'success' : 'danger'" effect="light" size="small">{{ row.enabled ? "启用" : "停用" }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="120" align="center" fixed="right">
+        <el-table-column label="操作" min-width="120" align="center" fixed="right">
           <template #default="{ row }">
             <div class="operation-actions flex justify-center gap-2">
               <el-button link type="danger" size="small" @click.stop="removeRow(row)">删除</el-button>
