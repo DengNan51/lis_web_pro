@@ -18,15 +18,16 @@
             pageKey="pageNum"
             :includeKeyword="true"
             aria-label="血液品种"
+            @change="handleSearch"
           />
         </label>
 
         <label class="stored-filter">
           <span class="stored-filter-label">入库日期</span>
-          <el-date-picker v-model="dateRange" class="stored-date-input" style="" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" clearable aria-label="入库日期" />
+          <el-date-picker v-model="dateRange" class="stored-date-input" style="" type="daterange" range-separator="-" start-placeholder="开始日期" end-placeholder="结束日期" format="YYYY-MM-DD" value-format="YYYY-MM-DD" clearable aria-label="入库日期" @change="handleSearch" />
         </label>
 
-        <el-input v-model="keyword" class="w-[200px]" placeholder="请输入入库单号/献血码/成分码" :suffix-icon="Search" clearable aria-label="入库单号/献血码/成分码" @keyup.enter="handleSearch" />
+        <el-input v-model="keyword" class="w-[200px]" placeholder="请输入入库单号/献血码/成分码" :suffix-icon="Search" clearable aria-label="入库单号/献血码/成分码" @keyup.enter="handleSearch" @change="handleSearch" />
 
         <el-button type="primary" @click="handleSearch">查询</el-button>
         <el-button @click="handleReset">重置</el-button>
