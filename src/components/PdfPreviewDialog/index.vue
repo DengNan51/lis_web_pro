@@ -1,5 +1,5 @@
 <template>
-  <el-dialog v-model="visible" :title="title" width="900px" top="3vh" destroy-on-close class="pdf-preview-dialog">
+  <el-dialog v-model="visible" :title="title" width="850px" top="3vh" destroy-on-close class="pdf-preview-dialog">
     <div class="pdf-preview-dialog__body">
       <div v-if="showPrintBtn" class="pdf-preview-dialog__toolbar">
         <el-button type="primary" :icon="Printer" :loading="isPrinting" @click="handlePrint">打印</el-button>
